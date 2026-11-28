@@ -7,7 +7,7 @@ take it off this list and record it in its plan phase.
 
 ## Being built now
 
-- **Fixes from the round-3 browser check** (branches `editorFix`: Groups, terrain undo, Objects; `playerFix`: third person, the viewmodel, brass, the bullet cam; `lookFix`: exhaust, car snow, round sprites, motocross, the aurora, the moon, the riders' hands, the echo and x-ray views): see Known problems.
+- **Fixes from the round-3 browser check** (branches `playerFix`: third person, the viewmodel, brass, the bullet cam; `lookFix`: exhaust, car snow, round sprites, motocross, the aurora, the moon, the riders' hands, the echo and x-ray views): see Known problems.
 
 ## Next
 
@@ -53,14 +53,14 @@ One line each; the details are under the phase.
 Bugs and look issues to fix, one line each:
 
 **Browser check round 3 (2026-11-28, captures in %TEMP%claudeerify-round3):**
-- **Groups is unusable:** the preview stage throws every frame (`render/enemies.js:764` `world.events.length`, then `.step`; the preview world has no events or voxel fields: `ai/groupBehaviour.js` `previewWorld`, `groups/stage.js:232`), so the view freezes and switching groups or sections does nothing; placing a group fails (`placeGroup → setMode → flush` throws).
+- ~~**Groups is unusable:** the preview stage throws every frame (`render/enemies.js:764` `world.events.length`, then `.step`; the preview world has no events or voxel fields: `ai/groupBehaviour.js` `previewWorld`, `groups/stage.js:232`), so the view freezes and switching groups or sections does nothing; placing a group fails (`placeGroup → setMode → flush` throws).~~ Fixed (branch `editorFix`): the preview world carries an empty voxel grid and no events (ai/groupBehaviour.js `emptyGround`); every preset previews, Place puts the patrol in with its route (test/groupsStage.test.js; captures in %TEMP%claudeedfix-shots).
 - **Sculpt: changing a hairstyle or beard after a build switch** (woman → average) turns the figure into the clothed body drawn as skin (no legs, a floating torso, headset and glasses back); the woman's 1.69 m skeleton sticks after switching back; "short" hair reads as a skin cap; skinny has a dark hole at the neck; the woman keeps the male head with a neck seam; Heavy reads 149 kg in Body and 99 kg in the sculpt; the dog's Groom panel is titled "Soldier".
 - **Third person:** your figure is a flat unlit grey silhouette; the first-person rifle is a blocky low-poly model; the HUD text overlaps the scope.
 - **Weapons as things:** spent cases rest about 20 cm under the ground surface (`sim/brass.js` ground height) so they are not seen; the dropped magazine is not seen; the bullet cam's round is a thin white line; the launcher on the Rig rifle not seen close up.
 - **winterPass:** the exhaust plume never shows (883 live puffs); no snow builds on the parked car; the red car's roof floats on thin pillars over an oversized glass wedge; near-camera snowflakes are large soft squares and hard white squares by the wheels.
 - **Motocross:** dust is hard square pixels; the tyre track is a stair-stepped strip; a black box hangs under the rear fender; the bicycle's wheels read as dark discs without spokes.
-- **Terrain take-over:** undo and redo take ~1.1 s (the stroke itself 0.2 s) and a redone stroke shows untextured grey cubes.
-- **Objects:** the lathe takes the photo's background colour onto the surface along the seam, with horizontal ridges; a sculpted textured import is labelled "Designed" with a ghost region, its dents faceted; a carried log passes through the rifle; the point-cloud mesh is speckled; the 3D view renders at low resolution.
+- ~~**Terrain take-over:** undo and redo take ~1.1 s (the stroke itself 0.2 s) and a redone stroke shows untextured grey cubes.~~ Fixed (branch `editorFix`): on the city the layer is twice in the scene's JSON (its zone too), so `quickRestore` never matched and loaded the scene whole; now undo 0.20 s, redo 0.19 s, in place, the redone bump textured. The grimy building with dark windows is the city's own look in that light: it stays the same through the undo and the redo.
+- **Objects:** ~~the lathe takes the photo's background colour onto the surface along the seam, with horizontal ridges; a sculpted textured import is labelled "Designed" with a ghost region, its dents faceted; a carried log passes through the rifle; the 3D view renders at low resolution~~ (fixed, branch `editorFix`: the ghost, the stale face count and the blurred view were a second Objects stage mounted under the first); still open: the point-cloud mesh is speckled; the lathe keeps faint banding in its shading.
 - **Riders (user, 2026-11-28):** the hands are not always on the grips, on the motorcycle and the bicycle (branch lookFix).
 - **The anatomy views (user, 2026-11-28):** echo: the veins and arteries too straight and their colours too hard: they should curve, branch and taper, in soft ultrasound colours. X-ray: the skeleton too straight and hard; the whole body should read as a grayscale radiograph, translucent, the bones bright and anatomical (branch lookFix).
 - **Night sky:** the aurora's curtains have a hard lower edge (the tops fade); the blood moon has no surface detail.

@@ -92,14 +92,20 @@ test('an imported model made sculptable keeps its textures: its uv and each regi
   for (let i = 0; i < m.pos.length / 3; i++) assert.ok(want.has(key(up, m.uv, i)), `vertex ${i}: ${key(up, m.uv, i)}`);
   // sculpted: its vertices keep their uv, split edges take their ends' (each twin its own)
   const Sc = new MeshSculpt(m);
+  const nf = m.idx.length;
   Sc.begin();
   for (let k = 0; k < 40; k++) Sc.stroke({ kind: 'pull', radius: 0.4, strength: 0.9 }, { p: [0.5, 0.6, 0.1], n: [1, 0, 0] });
-  assert.ok(Sc.end() > 0, 'faces split');
+  Sc.end();
+  assert.ok(m.idx.length > nf, 'faces split (made fine under the brush, then where it stretched them)');
   assert.equal(m.uv.length / 2, m.pos.length / 3, 'a uv a vertex after splitting');
   for (let i = 0; i < m.uv.length; i++) assert.ok(m.uv[i] >= -1e-6 && m.uv[i] <= 1 + 1e-6);
   // saved (designed now) and read back: the map in its .glb, the uv with it
   const E2 = await saveDesign(S, m, { entry: L.entry });
   assert.equal(E2.source, 'designed');
+  // (but listed and labelled where it came from: not "Designed")
+  const { categoryOf } = await import('../src/objects/library.js');
+  assert.equal(E2.design.imported, 'crate.glb', 'its file kept');
+  assert.equal(categoryOf(E2), 'Imported files');
   const L2 = await loadDesign(S, E2.id);
   assert.deepEqual([...L2.mesh.regions[0].map.data], [...png], 'the map kept in the .glb written');
   // (welded back: the twins that agree in place and uv one vertex; a box's corners may share both)

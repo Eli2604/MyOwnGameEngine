@@ -26,7 +26,9 @@ import { regionMaps, uvFlipFor } from './textures.js';
 export const SOURCE_HEADINGS = { designed: 'Designed', scan: 'Scans and point clouds', photo: 'From photos', imported: 'Imported files' };
 export const DESIGN_FILE = 'object.glb';
 
-export const categoryOf = (e) => e.category || SOURCE_HEADINGS[e.source] || 'Imported files';
+// (an imported file sculpted is kept as a designed one (its .glb this module writes) but still listed
+// and labelled where it came from: design.imported, its file's name)
+export const categoryOf = (e) => e.category || (e.design?.imported ? SOURCE_HEADINGS.imported : SOURCE_HEADINGS[e.source]) || 'Imported files';
 export const isDesigned = (e) => e?.source === 'designed' || e?.source === 'scan' || e?.source === 'photo';
 
 /**
@@ -80,6 +82,8 @@ const cellFor = (size) => Math.min(0.25, Math.max(0.01, Math.round((Math.max(...
  * thumb(root, entry): its picture (a browser). → the entry saved.
  */
 export async function saveDesign(store, mesh0, { entry = null, name = 'Object', source = 'designed', design = null, category = null, thumb = null } = {}) {
+  // (an imported file saved as a design (sculpted, painted): where it came from kept, design.imported)
+  if (entry?.source === 'imported') design = { ...(design ?? entry.design ?? {}), imported: entry.design?.imported ?? entry.main ?? entry.name };
   const crease = creaseOf({ design: design ?? entry?.design });
   const { root, mesh } = designRoot(mesh0, { crease });
   const files = [{ name: DESIGN_FILE, data: writeGlb(mesh, { name: entry?.name ?? name, crease }) }];

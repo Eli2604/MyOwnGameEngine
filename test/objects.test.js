@@ -11,7 +11,7 @@ import { booleanMesh, booleanAsync, CSG_WORKER } from '../src/objects/csg.js';
 import { writeGlb, writeObj, writeStl } from '../src/objects/glb.js';
 import { saveDesign, loadDesign, startMesh, duplicateObject, renameObject, deleteObject, objectMenu, uniqueName } from '../src/objects/library.js';
 import { sphereCloud, meshPoints } from '../src/objects/pointCloud.js';
-import { maskFromImage, latheMask, traceOutline, simplifyLoop, extrudeOutline, luminanceDepth, estimateDepth, reliefMesh } from '../src/objects/photo.js';
+import { maskFromImage, bleedSubject, latheMask, traceOutline, simplifyLoop, extrudeOutline, luminanceDepth, estimateDepth, reliefMesh } from '../src/objects/photo.js';
 import { objectState, holds } from '../src/story/story.js';
 import { brushMove } from '../src/sim/bodySculpt.js';
 
@@ -63,6 +63,34 @@ test('the object library: new (designed, kept as a .glb with its shape), read ba
   assert.equal((await S.list()).length, 1);
   assert.equal(getEntry(D.id), null);
   unregisterEntry(E.id);
+});
+
+test('a coarse mesh made fine under the brush before a dab: a dent of many vertices, none of its faces folded over; undo brings the coarse mesh back', async () => {
+  const THREE = await import('three');
+  const { fromGeometry } = await import('../src/objects/design.js');
+  // (a crate of two faces a side, its faces' uv seams kept: an imported low-poly model)
+  const m = fromGeometry(new THREE.BoxGeometry(1, 1, 1, 2, 2, 2), { weld: false });
+  const n0 = m.idx.length;
+  const S = new MeshSculpt(m);
+  S.begin();
+  for (let k = 0; k < 6; k++) S.stroke({ kind: 'push', radius: 0.3, strength: 0.8 }, { p: [0.05, 0.05, 0.5], n: [0, 0, 1] });
+  S.end();
+  assert.ok(m.idx.length > n0 * 4, `refined under the brush (${n0 / 3} → ${m.idx.length / 3} faces)`);
+  let moved = 0, folded = 0;
+  for (let i = 0; i < m.pos.length; i += 3) if (m.pos[i + 2] < 0.49 && m.pos[i + 2] > 0.2 && Math.abs(m.pos[i]) < 0.45 && Math.abs(m.pos[i + 1]) < 0.45) moved++;
+  for (let t = 0; t < m.idx.length; t += 3) {
+    const [a, b, c] = [m.idx[t] * 3, m.idx[t + 1] * 3, m.idx[t + 2] * 3];
+    const cz = (m.pos[a + 2] + m.pos[b + 2] + m.pos[c + 2]) / 3;
+    if (cz < 0.2 || Math.abs((m.pos[a] + m.pos[b] + m.pos[c]) / 3) > 0.4 || Math.abs((m.pos[a + 1] + m.pos[b + 1] + m.pos[c + 1]) / 3) > 0.4) continue;
+    const u = [0, 1, 2].map((k) => m.pos[b + k] - m.pos[a + k]), v = [0, 1, 2].map((k) => m.pos[c + k] - m.pos[a + k]);
+    if (u[0] * v[1] - u[1] * v[0] < -1e-9) folded++;
+  }
+  assert.ok(moved > 12, `the dent: ${moved} vertices in`);
+  assert.equal(folded, 0, `${folded} faces of the dent folded over`);
+  assert.ok(edgeStats({ pos: m.pos, idx: m.idx }).closed, 'not torn: closed');
+  assert.equal(m.uv.length / 2, m.pos.length / 3, 'a uv a vertex');
+  S.undo();
+  assert.equal(m.idx.length, n0, 'undone: the coarse mesh');
 });
 
 test('sculpting a primitive with the body’s brushes changes it (symmetry mirrors it, stretched faces split); undo restores it, redo brings it back', () => {
@@ -373,6 +401,24 @@ test('a photo traced to a silhouette: a vase’s outline lathed (its radius at e
   }
   assert.equal(L.uv.length / 2, L.pos.length / 3, 'uv on every vertex');
   assert.ok(L.uv.every((v) => v >= 0 && v <= 1));
+  // the texture read inside the subject all the way round (the seam took the photo's background)
+  let outside = 0;
+  for (let i = 0; i < L.uv.length / 2; i++) {
+    const x = Math.floor(L.uv[i * 2] * img.w), y = Math.floor((1 - L.uv[i * 2 + 1]) * img.h);
+    for (const dx of [-1, 0, 1]) if (!M[y * img.w + Math.min(img.w - 1, Math.max(0, x + dx))]) outside++;
+  }
+  assert.equal(outside, 0, `${outside} texture reads at or past the subject's edge`);
+  // no ridges: the profile's radius changes smoothly from row to row (the mask's whole-pixel steps smoothed)
+  const rs = L.profile.slice(1, -1).map((q) => q[0]);
+  let kink = 0;
+  for (let i = 1; i < rs.length - 1; i++) kink = Math.max(kink, Math.abs(rs[i + 1] - 2 * rs[i] + rs[i - 1]));
+  assert.ok(kink < 0.4 * k, `the radius bends ${(kink / k).toFixed(2)} px a row at most`);
+  // the texture: the subject's colour bled past its edge, the background far off as it was
+  const T = bleedSubject(img, M);
+  const px = (I, x, y) => Array.from(I.data.slice((y * I.w + x) * 4, (y * I.w + x) * 4 + 3));
+  const edgeX = Math.ceil(64 + r(80));
+  assert.deepEqual(px(T, edgeX + 2, 80), [180, 90, 40], 'just past the edge: the vase’s colour');
+  assert.deepEqual(px(T, 2, 80), [240, 240, 240], 'far off: the background');
   const loop = simplifyLoop(traceOutline(M, img.w, img.h), 0.8);
   assert.ok(loop.length > 8 && loop.length < 80, `a simplified outline (${loop.length})`);
   const E = extrudeOutline(loop, img.w, img.h, { height: 1.2, depth: 0.1 });

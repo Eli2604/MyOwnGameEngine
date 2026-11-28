@@ -194,7 +194,12 @@ export function mountObjectsPanel(root, o = {}) {
     }
     D.mesh = D.sculpt.mesh;
     brush.region = Math.min(brush.region, D.mesh.regions.length - 1);
+    showFaces();
     o.onMesh?.(D, what);
+  }
+  /** The second row's face count: the object shown, now (also after a stroke split its faces). */
+  function showFaces() {
+    readout.textContent = D.mesh ? `${triangleCount(D.mesh).toLocaleString()} faces` : '';
   }
   /** Changed: saved a moment later (or now). */
   function touch(now = false) {
@@ -259,7 +264,7 @@ export function mountObjectsPanel(root, o = {}) {
       list.append(mk('p', 'hint', 'Make one in the top bar: 📦 Objects ▾ › + New object…'));
       return;
     }
-    list.append(mk('p', 'hint', `${categoryOf(E)}${E.tags.length ? ` · ${E.tags.join(', ')}` : ''}`));
+    list.append(mk('p', 'hint', `${categoryOf(E)}${E.design?.imported ? ` · ${E.design.imported}, worked on here` : ''}${E.tags.length ? ` · ${E.tags.join(', ')}` : ''}`));
     if (D.loading) list.append(mk('p', 'hint', 'Reading its mesh…'));
     if (D.mesh) {
       const B = meshBounds(D.mesh);
@@ -283,7 +288,7 @@ export function mountObjectsPanel(root, o = {}) {
     const st = mk('p', 'obj-status', status.text);
     st.dataset.id = 'objStatus';
     list.append(st);
-    readout.textContent = D.mesh ? `${triangleCount(D.mesh).toLocaleString()} faces` : '';
+    showFaces();
   }
 
   /* ---------------- the sections ---------------- */
@@ -622,6 +627,7 @@ export function mountObjectsPanel(root, o = {}) {
     if (!img) return;
     try {
       let mesh, how;
+      let tex = img;
       if (photo.mode === 'relief' || photo.mode === 'slab') {
         say(photo.useModel ? 'Depth: loading the model (once; cached by the browser)…' : 'Depth: by brightness…');
         const d = await P.estimateDepth(img, { useModel: photo.useModel, onProgress: (f, what) => say(`Depth model: ${what} ${Math.round(f * 100)} %`) });
@@ -636,8 +642,10 @@ export function mountObjectsPanel(root, o = {}) {
           mesh = P.extrudeOutline(loop, img.w, img.h, { height: photo.size, depth: photo.depth });
         }
         how = photo.mode === 'lathe' ? 'its silhouette lathed' : 'its silhouette extruded';
+        // (the subject's colours over the background round it: none of the background at the edges)
+        tex = P.bleedSubject(img, M);
       }
-      mesh.texture = await P.pixelsToJpeg(img, 'photo.jpg');
+      mesh.texture = await P.pixelsToJpeg(tex, 'photo.jpg');
       const name = (photo.file?.name ?? 'photo').replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
       await create({ name, mesh, source: 'photo', design: { from: photo.mode, file: photo.file?.name ?? null } });
       say(`Made from ${photo.file?.name ?? 'the photo'}: ${how}.`);

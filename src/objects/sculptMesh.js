@@ -177,6 +177,7 @@ export class MeshSculpt {
     this.layers?.doc.begin();
     this.grabbed = null;
     this.touched = new Set();
+    this.refined = [];
   }
   /** (a step of the undo: the mesh, the mask and the layers as they are; doc: the layers' own step with it) */
   push(doc = false, kind = '') {
@@ -317,9 +318,41 @@ export class MeshSculpt {
     const dabs = [hit];
     if (brush.mirror && Math.abs(hit.p[0]) > 1e-4) dabs.push({ p: [-hit.p[0], hit.p[1], hit.p[2]], n: [-hit.n[0], hit.n[1], hit.n[2]], d: hit.d ? [-hit.d[0], hit.d[1], hit.d[2]] : null });
     const changed = new Set();
+    const moving = brush.kind !== 'paint' && brush.kind !== 'mask' && brush.kind !== 'unmask';
+    if (moving && brush.kind !== 'grab') for (const h of dabs) this.refineUnder(h.p, brush.radius);
     dabs.forEach((h, j) => this.dab(brush, h, changed, j));
-    if (changed.size && brush.kind !== 'paint' && brush.kind !== 'mask' && brush.kind !== 'unmask') this.normals();
+    if (changed.size && moving) this.normals();
     return changed;
+  }
+  /**
+   * The faces under a brush made fine enough for it before it moves them: on a coarse mesh (a box of
+   * a few faces a side, an imported low-poly model) a dab moved the few vertices it covered and the
+   * dent came out in facets, its triangles folded over (torn). Edges near p longer than a quarter of
+   * the radius split (not below a quarter of the mesh's own edge: two halvings at most). Not while a
+   * mask is painted (its places would be numbered anew) or when splitting is off. → edges split.
+   */
+  refineUnder(p, R) {
+    if (!this.subdivide || !(R > 0)) return 0;
+    for (let i = 0; i < this.mask.length; i++) if (this.mask[i] > 0) return 0;
+    // (once per spot of a stroke: the next dabs there find nothing to split)
+    this.refined ??= [];
+    if (this.refined.some((q) => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < R * 0.5)) return 0;
+    this.refined.push(p.slice());
+    if (this.refined.length > 64) this.refined.shift();
+    const target = Math.max(R / 4, this.edge0 / 4);
+    const m = this.mesh;
+    const reach = R * 1.5 + target * 4;
+    const near = (i) => Math.hypot(m.pos[i * 3] - p[0], m.pos[i * 3 + 1] - p[1], m.pos[i * 3 + 2] - p[2]) < reach;
+    // (the places the stroke touched so far, by a vertex of each: splitting adds vertices, numbered after
+    // the old ones, but the places are numbered anew)
+    const keep = this.touched?.size ? [...this.touched].map((q) => this.P.firsts[q]) : null;
+    const split = splitLongEdges(m, target, { near, maxTris: 300000 });
+    if (split) {
+      this.index();
+      if (this.layers) (this.refresh(), this.normals());
+      if (keep) this.touched = new Set(keep.map((v) => this.P.placeOf[v]));
+    }
+    return split;
   }
   dab(brush, h, changed, which) {
     const P = this.P, m = this.mesh;
