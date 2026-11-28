@@ -206,3 +206,31 @@ test('the mode’s helpers: the view from above, an area’s handles and their d
   assert.deepEqual(dragArea(poly, Hp[2], 3, -3).points[1], [3, -3]);
   assert.deepEqual(insertPolygonPoint(poly.points, 0, -2.2), [[-2, -2], [0, -2.2], [2, -2], [0, 2]]);
 });
+
+test('undo of a stroke on a taken-over ground: the layer alone laid back (quickRestore), in a scene of places too (its objects twice in the JSON)', async () => {
+  const { TerrainMode } = await import('../src/editor/terrainMode.js');
+  for (const zoned of [false, true]) {
+    const ob = { type: 'terrain', x: 10, z: 10, params: { heightmap: 'hm', layer: null } };
+    const objects = [{ type: 'house', x: 3, z: 3, params: {} }, ob];
+    const scene = { name: 'Port', objects, ...(zoned ? { zone: 'city', zones: { city: { objects, world: {} } } } : {}) };
+    const state = () => JSON.stringify({ ...scene, weather: { rain: 0 } });
+    const regrounds = [];
+    const T = Object.create(TerrainMode.prototype);
+    T.ed = { node: () => ob, state };
+    T.reground = (old) => (regrounds.push([old.layer, ob.params.layer]), true);
+    // (as a stroke does: the scene kept for undo, then the layer changed)
+    const before = state();
+    ob.params.layer = 'L1';
+    const after = state();
+    if (zoned) assert.equal(after.split('"L1"').length - 1, 2, 'its layer twice in the JSON');
+    assert.equal(T.quickRestore(before), true, `${zoned ? 'zoned' : 'plain'}: undone in place`);
+    assert.equal(ob.params.layer, null);
+    assert.equal(T.quickRestore(after), true, 'redone in place');
+    assert.equal(ob.params.layer, 'L1');
+    assert.deepEqual(regrounds, [['L1', null], [null, 'L1']], 'the ground laid again each time');
+    // (anything else changed: the editor loads the scene whole)
+    ob.x = 11;
+    assert.equal(T.quickRestore(before), false);
+    assert.equal(ob.params.layer, 'L1', 'left as it was');
+  }
+});

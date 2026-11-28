@@ -578,14 +578,20 @@ export class TerrainMode {
     ob.params.layer = MARK;
     const S = ed.state();
     ob.params.layer = keep;
-    const at = S.indexOf(MARK_JSON);
-    if (at < 0) return false;
-    const pre = S.slice(0, at);
-    const post = S.slice(at + MARK_JSON.length);
-    if (json.length < pre.length + post.length || !json.startsWith(pre) || !json.endsWith(post)) return false;
+    // (the marker may be there more than once: a scene of places keeps the place's objects twice, as
+    // its objects and in its zone, editor.js sceneJson; with the first alone the rest never matched, and
+    // every undo on the Port city's ground loaded the scene whole: a second, the look reset, grey cubes)
+    const parts = S.split(MARK_JSON);
+    const k = parts.length - 1;
+    if (k < 1) return false;
+    const fixed = parts.reduce((a, p) => a + p.length, 0);
+    const len = (json.length - fixed) / k;
+    if (!(len >= 0) || len !== Math.floor(len) || !json.startsWith(parts[0])) return false;
+    const text = json.slice(parts[0].length, parts[0].length + len);
+    if (parts.join(text) !== json) return false;
     let layer;
     try {
-      layer = JSON.parse(json.slice(pre.length, json.length - post.length));
+      layer = JSON.parse(text);
     } catch {
       return false;
     }

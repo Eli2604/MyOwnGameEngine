@@ -151,6 +151,14 @@ function sceneJson(scene, weather) {
   return s;
 }
 
+/**
+ * A scene as undo keeps it: the text of JSON.stringify(sceneJson(scene, weather)), in one pass (the
+ * three passes of that over the Port city, its objects twice, took a good part of an undo).
+ */
+function sceneText(scene, weather) {
+  return JSON.stringify({ ...scene, weather, voxelScale: undefined });
+}
+
 /** Metres, without trailing zeros (4.2, 36, 0.05). */
 const metres = (v) => String(Math.round(v * 100) / 100);
 const WHERE = { outdoor: 'Outdoors', indoor: 'Indoors', underground: 'Underground', sealed: 'Sealed' };
@@ -1136,7 +1144,7 @@ export class Editor {
     this.props.replaceChildren();
     const gui = (this.propsGui = new GUI({ container: this.props, title: 'Properties', width: 300 }));
     // the scene before any change made here: what undo goes back to
-    this.pending = JSON.stringify(sceneJson(S, C.weather()));
+    this.pending = sceneText(S, C.weather());
     const e = this.cur();
     const ob = e?.node;
     const change = () => this.commit();
@@ -1542,18 +1550,18 @@ export class Editor {
       this.undo.push(this.pending);
       this.redo.length = 0;
     }
-    this.pending = JSON.stringify(sceneJson(C.scene, C.weather()));
+    this.pending = sceneText(C.scene, C.weather());
     this.cinema.draw();
   }
   /** The scene as it is now (as undo keeps it). */
   state() {
     const C = this.ctx;
-    return JSON.stringify(sceneJson(C.scene, C.weather()));
+    return sceneText(C.scene, C.weather());
   }
   /** The scene as it is now, for undo (before a change). */
   snapshot() {
     const C = this.ctx;
-    this.undo.push(JSON.stringify(sceneJson(C.scene, C.weather())));
+    this.undo.push(sceneText(C.scene, C.weather()));
     if (this.undo.length > 60) this.undo.shift();
     this.redo.length = 0;
     // (a version of its own every few minutes of editing: editor/versions.js)
@@ -1573,13 +1581,13 @@ export class Editor {
   doUndo() {
     const C = this.ctx;
     if (!this.undo.length) return;
-    this.redo.push(JSON.stringify(sceneJson(C.scene, C.weather())));
+    this.redo.push(sceneText(C.scene, C.weather()));
     this.restore(this.undo.pop());
   }
   doRedo() {
     const C = this.ctx;
     if (!this.redo.length) return;
-    this.undo.push(JSON.stringify(sceneJson(C.scene, C.weather())));
+    this.undo.push(sceneText(C.scene, C.weather()));
     this.restore(this.redo.pop());
   }
   rebuild() {
