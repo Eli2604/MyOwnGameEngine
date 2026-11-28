@@ -6065,7 +6065,7 @@ export class OperatorFigure {
     for (const [m, k, i] of this.lod) m.geometry = i < 0 ? src[k] : src[k][i];
     // (his muscle, fat and sculpt: the bake of these meshes for his design, operator/sculptLayers.js)
     if (this.flesh) fleshDetail(this, hi);
-    if (this.beardMesh) this.beardMesh.visible = hi && !this.A.clothBase;
+    if (this.beardMesh) this.beardMesh.visible = hi;
     this.cloth?.carrier();
     return true;
   }

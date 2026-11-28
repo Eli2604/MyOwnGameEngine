@@ -152,7 +152,7 @@ const PART_WX = { torso: [2, 3, 4, 5], neck: [1], head: [0], armL: [6, 8], armR:
 const IDENT = new THREE.Matrix4();
 const EMPTY = (() => {
   const g = new THREE.BufferGeometry();
-  for (const [k, n] of [['position', 3], ['normal', 3], ['skinIndex', 4], ['skinWeight', 4], ['aId', 1], ['aUV', 2], ['aAO', 1], ['aG', 2]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(0), n));
+  for (const [k, n] of [['position', 3], ['normal', 3], ['skinIndex', 4], ['skinWeight', 4], ['aId', 1], ['aUV', 2], ['aAO', 1]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(0), n));
   g.setIndex([]);
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0.01);
   return g;
@@ -256,7 +256,6 @@ export class ClothRig {
       fleshFigure(fig, B);
     }
     fig.hair?.rebuild?.();
-    if (fig.beardMesh) fig.beardMesh.visible = fig.detail && !fig.A.clothBase;
     this.carrier(true);
     this.mode = null;
   }
@@ -313,6 +312,11 @@ export class ClothRig {
     if (!this.items.length) return;
     const fig = this.fig;
     const bare = this.bare;
+    // (his meshes put back by someone else while he is bare (the sculpt mode closing, a bake): taken again)
+    if (bare && fig.detail && !fig.fleshLive) {
+      const legs = (this.legs ??= fig.lod?.find(([, k, i]) => k === 'person' && i === 1)?.[0]);
+      if (legs && legs.geometry !== fig.A.person[1]) this.retake();
+    }
     // far (his low meshes) or not yet bare: his old painted clothes, no garments
     const L = clothLod(LIVE.cloth ?? 1, this.distance(), LIVE.clothNear ?? 4);
     const mode = !bare || !fig.detail || !this.on ? 'painted' : L.mode;
