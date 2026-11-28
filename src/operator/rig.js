@@ -70,7 +70,7 @@ import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton } from '../sim/body.js';
 import { fleshFigure, fleshDetail } from './sculptLayers.js';
 import { SEGMENT, segmentOf } from '../sim/anatomy.js';
-import { anatomyGroups } from '../render/anatomyVision.js';
+import { anatomyGroups, mergeByMaterial } from '../render/anatomyVision.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -7493,32 +7493,59 @@ export class OperatorFigure {
    * His anatomy drawn on him (render/anatomyVision.js anatomyGroups): 'xray' his bones, 'echo' his
    * vessels and organs, 'off' none. Each segment's on its bone (the limbs' turned from the anatomy's
    * standing axis onto the bone's), so it moves with every clip, his own body's (sim/anatomy.js
-   * segmentsOf): what the hit tests meet. Seen through him (the Rig's Body section).
+   * segmentsOf): what the hit tests meet. Seen through him (the Rig's Body section). Drawn cheap: one
+   * skinned mesh a material (2 x-ray, 5 echo; each segment's vertices wholly on its bone), not a mesh
+   * a bone, vessel and organ (34 and 67 a man: four men's x-ray and echo fell to 8–17 fps).
    */
   showAnatomy(mode = 'off') {
     this.anatomyMode = mode;
     for (const o of this.anatomyParts ?? []) {
       o.parent?.remove(o);
-      o.traverse((m) => m.geometry?.dispose());
+      o.geometry?.dispose();
     }
     this.anatomyParts = [];
     if (mode !== 'xray' && mode !== 'echo') return this;
     const Lo = rigLayout(this.body);
+    const skel = this.skel;
+    const meshes = [];
+    const at = new Map(); // mesh → [its bone's index, its frame in the bind pose]
     for (const [id, g] of anatomyGroups(mode, this.body)) {
       const bone = this.bones[SEG_BONE[id]];
-      if (!bone) continue;
+      const k = bone ? skel.bones.indexOf(bone) : -1;
+      if (k < 0) continue;
+      // (its frame on the bone, as it hung there: the limbs' turned from the anatomy's standing axis onto the bone's)
       const w = new THREE.Group();
-      w.userData.anatomy = true;
-      w.renderOrder = 10;
       const q = SEG_AXIS[id];
       const a = id === 'trunk' ? null : V3(segmentOf(this.body, id).a);
       if (q) w.quaternion.copy(q), w.position.copy(a).applyQuaternion(q).negate();
       else if (id.startsWith('foot')) w.position.copy(a).negate();
       else w.position.fromArray(Lo.J[bone.name]).negate();
       w.add(g);
-      w.traverse((m) => (m.frustumCulled = false));
-      bone.add(w);
-      this.anatomyParts.push(w);
+      w.updateMatrixWorld(true);
+      // (skinned with the identity bind: a vertex at the bone's bind frame × its place on the bone)
+      const bind = skel.boneInverses[k].clone().invert();
+      g.traverse((m) => {
+        if (!m.isMesh) return;
+        meshes.push(m);
+        at.set(m, [k, bind.clone().multiply(m.matrixWorld)]);
+      });
+    }
+    const person = this.group.children.find((c) => c.name === 'person') ?? this.group;
+    const skin = (geo, m) => {
+      const n = geo.attributes.position.count;
+      const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+      for (let v = 0; v < n; v++) (si[v * 4] = at.get(m)[0]), (sw[v * 4] = 1);
+      geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
+      geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+    };
+    for (const { material, geometry } of mergeByMaterial(meshes, (m) => at.get(m)[1], skin)) {
+      const sm = new THREE.SkinnedMesh(geometry, material);
+      sm.userData.anatomy = true;
+      sm.renderOrder = 10;
+      sm.frustumCulled = false;
+      person.add(sm);
+      sm.bind(skel, BIND_I);
+      this.anatomyParts.push(sm);
     }
     return this;
   }
