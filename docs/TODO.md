@@ -243,6 +243,7 @@ Captures are in `%TEMP%\claude\verify-round2\`. Being fixed now: the timeLab and
        - body hair is drawn on the bare body (the sculpt mode) only: his clothes cover it in the game; the faces lab's heads and the crowd's stand-ins have no groom;
        - the highlight is not shadowed (a little shine in shade); the hair casts no shadow (the shadow pass would draw it without its shells' and cards' own displacement: a depth material of its own is wanted);
        - the figure's far meshes (setDetail) keep the hair built on his near face mesh (it is painted that far off anyway).
+       - seen in the browser (headless, ~1 fps): long hair, a ponytail, a full beard, the wind and the wet read as such; short hair's shells and stubble are still heavy close up (dense, dark), the brows a little blocky; wet's highlight can glare on a beard's side; the Groom tab's style selects do not follow a hairstyle changed elsewhere until redrawn; a brushed dog's or cat's groom saves ~7 bytes a cell (a heavy session tens of kB).
     4. Cloth.
     5. The weather on all of it: wet, wind, mud, snow, sweat.
 

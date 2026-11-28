@@ -54,10 +54,10 @@ export const HAIR_STYLES = {
 };
 export const BEARD_STYLES = {
   clean: { len: 0, dens: 0 },
-  stubble: { len: 0.0025, dens: 0.75, clump: 0, curl: 0, lie: 0.3 },
+  stubble: { len: 0.0025, dens: 0.5, clump: 0, curl: 0, lie: 0.3 },
   full: { len: 0.02, dens: 0.95, clump: 0.35, curl: 0.3, lie: 0.65 },
 };
-export const BROWS = { len: 0.009, dens: 0.9, clump: 0.2, curl: 0.05, lie: 0.88 };
+export const BROWS = { len: 0.007, dens: 0.75, clump: 0.2, curl: 0.05, lie: 0.88 };
 export const BODY_HAIR = { len: 0.012, dens: 0, clump: 0.1, curl: 0.5, lie: 0.75 };
 
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -334,6 +334,8 @@ export class GroomDoc {
           const dx = i * h - px, dy = j * h - py, dz = k * h - pz;
           const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
           if (d > r) continue;
+          // (only the cells at the surface: a disc under the brush, not the ball round it)
+          if (Math.abs(dx * nrm[0] + dy * nrm[1] + dz * nrm[2]) > h * 1.8) continue;
           const key = keyOf(i, j, k);
           if (B.kind === 'mask' || B.kind === 'unmask') {
             const w = fall(d / r) * s * 2;

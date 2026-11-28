@@ -371,10 +371,11 @@ export async function openCreatureGroom(env) {
   };
   let stored = (isDog ? A.dog.groom : A.animal.groom) ?? null;
   build();
-  // the camera on it, from its side
+  // the camera on it, from its side (framed by its size: its shoulder's height); the men on the stage hidden meanwhile
   const camWas = { p: env.camera.position.clone(), t: env.controls.target.clone() };
-  const box = new THREE.Box3().setFromObject(F.root);
-  const c = box.getCenter(new THREE.Vector3()), r = Math.max(0.15, box.getSize(new THREE.Vector3()).length() * 0.6);
+  env.hideOthers?.(true);
+  const tall = isDog ? (BREEDS[A.dog.breed]?.withers ?? 0.6) * (A.dog.size ?? 1) : (SPECIES[sp]?.shoulder ?? 0.4) * (A.animal.size ?? 1);
+  const c = F.root.position.clone().add(new THREE.Vector3(0, tall * 0.75, 0)), r = Math.max(0.15, tall * 1.3);
   env.controls.target.copy(c);
   env.camera.position.copy(c).add(new THREE.Vector3(r * 2.2, r * 0.6, r * 1.2));
   env.camera.lookAt(c);
@@ -404,6 +405,7 @@ export async function openCreatureGroom(env) {
     },
     weather: (wet, snow) => fg.creatureWeather(F, wet, snow),
     onClose: () => {
+      env.hideOthers?.(false);
       env.scene.remove(F.root);
       F.root.traverse((o) => o.geometry?.dispose());
       env.camera.position.copy(camWas.p);

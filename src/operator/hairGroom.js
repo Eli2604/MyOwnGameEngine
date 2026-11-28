@@ -148,7 +148,8 @@ export function shellGeometry(geo, G, regionOf, style) {
     const lie = Math.min(0.94, q.lie);
     const dir = norm(nrm.map((x, k) => x * (1 - lie) + t[k] * lie));
     // (its edge: the shells sink in as the weight goes, so the hairline is soft)
-    A.set([q.len * Math.min(1, wt[i] * 1.4), q.dens * Math.min(1, 0.4 + wt[i]), q.clump, q.curl], j * 4);
+    // (the shells carry the short layer, to 3 cm: what is longer hangs as cards)
+    A.set([Math.min(q.len, SHELL_MAX) * Math.min(1, wt[i] * 1.4), q.dens * Math.min(1, 0.4 + wt[i]), q.clump, q.curl], j * 4);
     D.set([dir[0], dir[1], dir[2], q.pat], j * 4);
     const root = q.root ?? [0.23, 0.16, 0.11], tip = q.tip ?? root;
     for (let c = 0; c < 3; c++) (C0[j * 3 + c] = Math.round(root[c] * 255)), (C1[j * 3 + c] = Math.round(tip[c] * 255));
@@ -163,6 +164,8 @@ export function shellGeometry(geo, G, regionOf, style) {
   g.userData.verts = nv;
   return g;
 }
+/** The shells' longest (m): longer hair hangs as cards (cardGeometry). */
+export const SHELL_MAX = 0.03;
 const toHeadDir = (v) => [dot(v, H.x), dot(v, H.y), dot(v, H.z)];
 
 /** Which region a face vertex is in (its aId: 19 the scalp; the skin 1 and the beard's 2: beard, brows). */
@@ -400,7 +403,8 @@ transformed += hDir * hs * hL + normal * 0.0003;
 transformed.y -= hs * hs * hL * (0.15 + 0.4 * wet);
 vec3 hT = normalize(hDir - normal * dot(hDir, normal) + 1e-5);
 vec3 hB = cross(normal, hT);
-vSP = vec3(dot(position, hT), dot(position, hB), dot(position, normal));
+// (along the comb in strand lengths: a strand one cell long, as long as it is; across ~1.6 mm)
+vSP = vec3(dot(position, hT) / max(0.0012, hL * 0.9), dot(position, hB), dot(position, normal));
 vHA = aHairA;
 vHA.z = clamp(vHA.z + 0.6 * wet, 0.0, 1.0);
 vPat = aHairDir.w;
@@ -425,12 +429,13 @@ float furOut = vOut;
   float A = acr / sc;
   vec2 sp = vSP.xy;
   // a wave by the curl (across the strand, as it rises)
-  sp.y += sin(vOut * 7.0 + hh(floor(vec2(sp.x * A * 0.08, sp.y * A * 0.2))) * 6.28) * vHA.w * 0.003;
+  sp.x += hh(vec2(floor(sp.y * A), 1.7));
+  sp.y += sin(vOut * 7.0 + hh(floor(vec2(sp.x, sp.y * A * 0.2))) * 6.28) * vHA.w * 0.003;
   // clumps: the strands of a lock (5 across) drawn in towards its middle as they rise
-  vec2 cc = (floor(sp * vec2(A * 0.06, A / 5.0)) + 0.5) / vec2(A * 0.06, A / 5.0);
+  vec2 cc = (floor(sp * vec2(1.0, A / 5.0)) + 0.5) / vec2(1.0, A / 5.0);
   float ck = max(0.22, 1.0 - vHA.z * vOut * 0.85);
   sp = cc + (sp - cc) / vec2(1.0, ck);
-  vec2 q = floor(sp * vec2(A * 0.08, A));
+  vec2 q = floor(sp * vec2(1.0, A));
   float r = hh(q);
   float lenR = 0.45 + 0.55 * hh(q + 5.3);
   float fx = fract(sp.y * A) - 0.5;
@@ -447,7 +452,7 @@ ${FUR_FRAG_COLOUR}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 ${FUR_FRAG_LIGHT}`);
   };
-  m.customProgramCacheKey = () => 'hair-shells-v1';
+  m.customProgramCacheKey = () => 'hair-shells-v2';
   return m;
 }
 function cardMaterial() {

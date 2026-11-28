@@ -1497,6 +1497,8 @@ export function mountRig(root, opts = {}) {
       renderer, camera, controls, scene, host: root, A,
       reframe: () => resize(),
       setGroom: (g, base) => agentUI?.setGroom?.(g, base),
+      // (the men on the stage out of the way meanwhile)
+      hideOthers: (on) => soldiers.forEach((s) => (s.fig.group.visible = !on)),
       onClose: () => (root.classList.remove('sculpting'), resize()),
     });
   }

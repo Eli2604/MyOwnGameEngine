@@ -362,7 +362,7 @@ a dog's and an animal's coat, groomed with brushes and drawn by tier and distanc
     body reads it (`groomAt`). Saved sparse: each cell's key delta-coded and only its non-zero
     channels, base64 (~10 characters a cell; a stroke of a hundred cells ~1 kB).
 - **Brushes** (`GROOM_BRUSHES`, `GroomDoc`): comb (the strands laid along the stroke, on the
-  surface), grow and cut, fill and thin, clump, curl and straighten, paint (a colour), pattern (the
+  surface; a dab writes the cells of a disc under the brush, not the ball round it), grow and cut, fill and thin, clump, curl and straighten, paint (a colour), pattern (the
   region's markings), reset; the mask (paint, erase, invert, clear); radius, strength, falloff;
   symmetry (a man's head mirrored by its own frame: the head is sculpted turned to its aim, so its
   middle is not the figure's x = 0: hairGroom.js `mirrorGroomHit`). Undo and redo by stroke.
@@ -371,7 +371,8 @@ a dog's and an animal's coat, groomed with brushes and drawn by tier and distanc
   - **shells** over the skin where it grows: his face mesh's scalp (id 19), the beard (faceRig.js
     beardMask), the brows' arch (`browMask`, where garment.js paints them), on the bare body (the sculpt
     mode) his body hair by his bones (chest, forearms, shins). One instanced draw of the hair-bearing
-    triangles, each strand a cell of the surface laid along the comb (longer along it than across),
+    triangles, the short layer up to 3 cm (`SHELL_MAX`: what is longer hangs as cards), each strand a
+    cell of the surface laid along the comb (as long along it as the strand, ~1.6 mm across),
     waved by the curl, drawn into locks by the clump, thinning to its tip, its colour root to tip; the
     skin's own painted hair (shader.js id 19, garment.js's beard and brows) is the root under them;
   - **cards** for what grows long (long hair, a ponytail, whatever the grow brush made longer than
