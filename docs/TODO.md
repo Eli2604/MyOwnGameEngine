@@ -23,7 +23,24 @@ In this order:
 3. **Objects: the edge shading** ([PLAN3 CT](plans/PLAN3.md#phase-ct--objects-a-module-for-designing-objects)):
    a welded box or a boolean's cut edges shade with ragged saw-teeth; split the normals at sharp edges,
    in the stage and in the written .glb.
-4. **The older plans' leftovers:**
+4. **Weapons, the view and cameras** (user, 2026-11-28):
+   - **Magazines, rounds and reloads, as things in the world.**
+     - Firing empties the magazine round by round.
+     - Each shot ejects its spent case as an object of its own, which falls, bounces, rolls and lingers (brass on the floor, heard as it lands). Bounded by count and tier.
+     - Reloading is an animation: the empty magazine drops out as an object, a new one comes from the pouch and goes in, and the bolt is worked. Shooting is held back for its time, which depends on skill and the weapon.
+     - Magazines are counted in the loadout. A dropped magazine can be picked up.
+     - Today: the AI soldiers count a magazine and spares and reload with an animation ([ai/soldier.js](../src/ai/soldier.js)). No case or magazine is left in the world, and the player's weapon handling should follow the same rules.
+   - **A camera that follows a bullet, a drone, a grenade, an arrow…:** a film camera's or the walker's view rides with it, slowed or in real time, and comes back when it hits or lands. Usable in Play, in the films and in the Story.
+   - **First person or third person as a game setting.** Both run the same logic for weapon handling, gear and interaction (aiming, reloading, switching, using gear, climbing, driving). Only the camera and what is drawn differ: in first person, your arms and weapon; in third, your whole figure. Today the walker has H / F6 for third person ([walk/walk.js](../src/walk/walk.js)).
+   - **The sniper.**
+     - A kind of human agent whose skills allow the sniper rifle's gear: the scope, the bipod, the ghillie.
+     - Zooming in through the scope.
+     - Holding the breath to steady the reticle's sway: a few seconds of stillness, then the shake comes back stronger.
+     - Heart rate and stance (prone, rested on the bipod) shape the sway.
+     - Range, wind and drop on the bullet's flight, as the ballistics already compute.
+     - The same for the player and the AI snipers.
+     - Today: the marksman rifle (7.62 mm, scoped) is in the loadouts ([ai/loadout.js](../src/ai/loadout.js)) and the Sniper agent exists, but there is no zoom or breath control.
+5. **The older plans' leftovers:**
    - **BK voyages**: answering the crews' talk ([PLAN3 BK](plans/PLAN3.md#phase-bk--voyages-boats-from-harbour-to-harbour-their-crews-ashore)).
    - **AJ police and riots**: the crowd going round each other and the parked cars; a stolen car
      chased on the road ([PLAN3 AJ](plans/PLAN3.md#phase-aj--the-citys-police-crime-and-riots)).
