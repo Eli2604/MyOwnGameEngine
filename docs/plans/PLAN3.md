@@ -2417,14 +2417,21 @@ point clouds, a photo to depth or a silhouette.
   (`{ object, state: present | burning | destroyed }`); saved scenes keep the id, the name and a copy
   of its shape when small (else a missing-object cube named after it).
 - Tests: test/objects.test.js, test/objectsImport.test.js, test/objectsPanel.test.js.
+- **The leftovers, done (2026-11-28, branch `objects2`):**
+  - **Sharp edges:** normals split at edges over a crease angle (35°, per object: Shape › Sharp edges, `design.crease`), on the stage, in the GLB and OBJ written and so in the placed object; the sculpt keeps the welded mesh (read back welded: design.js `creasedMesh`, `weldExact`). A box's faces flat after export and import (test).
+  - **Carrying an object in the Rig:** Gear & loadout › Props from 📦 Objects: ✋ Carry, then its socket (right or left hand, back, belt: the hand bone, the chest, the hips, as the kit), its grip (one hand; two hands, held before the chest, each hand on a side; over the shoulder, the right hand on its front end: a two-bone reach after the pose), offset, turn and size; saved with the agent (`props`), handed to his man in a squad and carried by his full figure in the world (objects/carryProps.js, objects/carry.js; operator/rig.js only calls `carryPose` after the kit).
+  - **The Story's actions with objects:** `{ spawnObject: id or name, at, rot, tag }` builds one in the running world, `{ removeObject: id, name or tag }` takes them out (story/objectActions.js; render/props.js draws props that come later); editable on a choice.
+  - **Textures through sculpting an imported file:** each region's colour map and the uv kept (objects/textures.js), through sculpting, splits, booleans and joins, in the GLB written and the OBJ's .mtl.
+  - **Sculpt layers:** named layers with a strength each, on the body's mechanism (bodySculpt's `Field`, codec and `SculptDoc` over the object's frame: objects/objectLayers.js); kept on the entry and the base in its .glb.
+  - **Booleans on big meshes:** only the faces near the other's box in the BSP (a 7 840-face sphere cut in 43 ms, not 834; 45 696 faces in 158 ms), the clipping iterative (a convex mesh's chain of a tree overflowed the stack), in a worker with its progress (objects/csg.worker.js).
 - What's left:
-  - **Carrying an object in the Rig:** the Rig lists the library's objects; an agent holding one in hand or on his back (a prop as gear, on a bone) is not made yet.
-  - **The Story's actions with objects:** a condition names an object; an action that spawns or removes one in the running world is not there yet.
-  - **Sculpt layers:** the body's sculpt has named layers with strengths; an object's sculpt is one surface (undo by stroke, a mask), no layers.
   - **Screened Poisson:** point clouds are meshed by a signed distance from each point's tangent plane and marching cubes (closed where the scan is; an open scan's edges grow by the band); no screened Poisson.
-  - **Textures through sculpting an imported file:** an imported model made sculptable becomes designed with its parts as regions and their colours; its textures are dropped (a photo object keeps its photo).
-  - **Browser check (2026-11-28, captures in `%TEMP%/claude/objects-shots/`):** the picker, a sculpted sphere, a boolean (a box cut by a sphere, a torus added), a point cloud of 180 000 points meshed in the worker (7 s, 104 000 faces), a photo to a relief slab (the depth model loaded and ran: source "model"), a lathed vase, the five placed in a new scene. Left from it: a welded box or a boolean's cut edges shade with ragged saw-teeth along their sharp edges (smooth normals across 90° edges over the BSP's sliver faces): creased normals for drawing (split at sharp edges) are wanted, in the stage and in the written .glb.
-  - **Booleans on big meshes:** the BSP is quick on primitives (tens of ms) but grows with faces: cuts on a mesh of 100 000 faces take seconds; the cutters are made coarse (detail 0.5). Cut walls are welded but not remeshed (long thin faces until sculpted, when they split).
+  - **Not yet seen in the browser:** the round above (`objects2`) is checked in node only unless its captures say otherwise (below).
+  - **Carrying:** the grip moves the arms only (the fingers keep the clip's hand); a man carrying in two hands or over the shoulder keeps the clip's walk for the rest of him; distant figures (the crowd's, the bare far ones) do not draw what they carry; nothing weighs (the object's kg does not slow him).
+  - **Textures:** the colour map only (no normal, roughness or emissive maps); an FBX's textures only where a file of their name came with it or in a browser (the decoded image, written as PNG); a texture's own repeat and offset are not carried.
+  - **Layers:** the lattice cell is about half the mean edge when the layers start (finer detail later is averaged); the base is kept in the .glb as `_BASE` (exported files leave it out); booleans, a new start, Subdivide all and a new height fold the layers.
+  - **Booleans:** the result is not remeshed (long thin faces and T-junctions where the BSP split them; sculpting splits them); the prefilter's box is the other's whole box (a cutter across a big mesh still sends all it overlaps).
+  - **Story objects:** `at` is world coordinates or the player (not a named place or an object's position); a spawned object is not kept in a saved scene.
 
 ## Phase CU — the night sky
 

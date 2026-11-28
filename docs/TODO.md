@@ -31,10 +31,7 @@ In this order:
    animated"*; [PLAN3 CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)):
    wet, wind, mud by the terrain, snow and frost, sweat, as per-region masks; a weather panel on the
    Rig's stage.
-3. **Objects: the edge shading** ([PLAN3 CT](plans/PLAN3.md#phase-ct--objects-a-module-for-designing-objects)):
-   a welded box or a boolean's cut edges shade with ragged saw-teeth; split the normals at sharp edges,
-   in the stage and in the written .glb.
-4. **The older plans' leftovers:**
+3. **The older plans' leftovers:**
    - **BK voyages**: answering the crews' talk ([PLAN3 BK](plans/PLAN3.md#phase-bk--voyages-boats-from-harbour-to-harbour-their-crews-ashore)).
    - **AJ police and riots**: the crowd going round each other and the parked cars; a stolen car
      chased on the road ([PLAN3 AJ](plans/PLAN3.md#phase-aj--the-citys-police-crime-and-riots)).
@@ -54,7 +51,7 @@ In this order:
 One line each; the details are under the phase.
 
 - **Groups** ([CS](plans/PLAN3.md#phase-cs--groups-a-module-for-groups-of-agents)): Play reading the group's flocking weights; a pack's hunt; the herds' leader and a polygon home in Play; fish and apes on the stage; a Story action that spawns a group; members picked one by one.
-- **Objects** ([CT](plans/PLAN3.md#phase-ct--objects-a-module-for-designing-objects)): carrying one in the Rig; Story actions that spawn or remove one; sculpt layers; screened Poisson; textures kept through sculpting; booleans on big meshes.
+- **Objects** ([CT](plans/PLAN3.md#phase-ct--objects-a-module-for-designing-objects)): screened Poisson; the fingers' grip and the far figures for a carried object; normal and roughness maps of an imported model's textures; booleans' results remeshed; a Story spawn at a named place.
 - **The Rig** ([CJ](plans/PLAN3.md#phase-cj--the-editors-top-bar-in-two-levels-the-rig-laid-out-as-edit-world), [CK](plans/PLAN3.md#phase-ck--the-rig-around-named-agents-the-panels-hit-zones)): Play picking the Rig's agent and running the storyline on ▶ Play; dog and animal markings drawn; their own figures on the stage; Edit world on the one-dock layout.
 - **Animation editing** ([CL](plans/PLAN3.md#phase-cl--editing-any-animation-in-the-rig-parkour-against-its-obstacles)): the animals' skeletons on the stage, the dragon's flow, the docked editors on undo, Bake of the weapon's and fingers' tracks.
 - **Sculpting** ([CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)): a relaxed bind pose; a waiting state in sculpt mode; the woman's own face and pelvis; vessels editable; the near bake off the main thread; flesh for the stand-ins.
@@ -104,7 +101,7 @@ Bugs and look issues to fix, one line each:
 
 Still to see in a real browser:
 
-- **This round, not all seen yet**: Groups ([CS](plans/PLAN3.md#phase-cs--groups-a-module-for-groups-of-agents)); the winter look and wind-blown snow ([CP](plans/PLAN3.md#phase-cp--the-winter-look-and-what-the-wind-carries)); sculpting with the bare body, and mouse-wheel zoom in sculpt mode ([CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)); the new bikes ([CQ](plans/PLAN3.md#phase-cq--riders-on-their-bikes-the-bikes-look-the-kit-on-a-bent-back)); Objects beyond the 2026-11-28 check: import, export, the Rig's and the Story's use ([CT](plans/PLAN3.md#phase-ct--objects-a-module-for-designing-objects)).
+- **This round, not all seen yet**: Groups ([CS](plans/PLAN3.md#phase-cs--groups-a-module-for-groups-of-agents)); the winter look and wind-blown snow ([CP](plans/PLAN3.md#phase-cp--the-winter-look-and-what-the-wind-carries)); sculpting with the bare body, and mouse-wheel zoom in sculpt mode ([CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)); the new bikes ([CQ](plans/PLAN3.md#phase-cq--riders-on-their-bikes-the-bikes-look-the-kit-on-a-bent-back)); Objects beyond the 2026-11-28 check: import, export, the Rig's and the Story's use, and the `objects2` round (sharp edges, carrying, Story spawns, kept textures, sculpt layers, booleans in a worker) where its captures do not show it ([CT](plans/PLAN3.md#phase-ct--objects-a-module-for-designing-objects)).
 - **Not seen or heard**: the road, the weather and the wind on a car in `winterPass` (CH); the dog's scent (BZ, no scene shows it); the creaking floors (CD).
 - **Done in node, mostly not seen** (PLAN3 BI–BU): the sea battle, voyages, a shipyard repair, the intro at speed on a GPU, the ballistics' and the sea's sounds, the forests' creatures, the forest floor, hail, the castle's court, the submarine, the feast; the saves, Access tabs and profiler on an idle machine.
 - **AV, written but not seen**: the scanned sets at the dock, in the great forest and the city; the city's road markings, props and gravel roofs; the fog volume; the steam's wisps ([AV](plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes)).
