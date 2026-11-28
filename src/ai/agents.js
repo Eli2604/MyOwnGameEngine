@@ -2,6 +2,7 @@ import { SPECIES } from '../models/animal.js';
 import { cleanSet, mergeSets } from '../operator/animAdjust.js';
 import { normalizeBody, bodyPreset, presetBody } from '../sim/body.js';
 import { normalizeGroom } from '../sim/groom.js';
+import { normalizeCloth, encodeCloth } from '../sim/clothPattern.js';
 import { presetTree, closeTree, NODES } from './skills.js';
 
 /**
@@ -87,6 +88,10 @@ export function normalizeAgent(a = {}) {
     const g = normalizeGroom(o.looks.groom, 'human');
     if (g) o.looks.groom = g;
     else delete o.looks.groom;
+    // (his clothes by patterns, sim/clothPattern.js: kept compact, the templates' panels left out where unchanged)
+    const c = o.looks.cloth ? encodeCloth(normalizeCloth(o.looks.cloth)) : null;
+    if (c) o.looks.cloth = c;
+    else delete o.looks.cloth;
   }
   if (o.dog) o.dog.groom = normalizeGroom(o.dog.groom, 'dog');
   if (o.animal) o.animal.groom = normalizeGroom(o.animal.groom, 'animal');

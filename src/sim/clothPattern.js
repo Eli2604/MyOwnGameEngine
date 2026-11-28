@@ -49,7 +49,7 @@ export const CLOTH_MATERIALS = {
 };
 export const CLOTH_MATERIAL_KEYS = Object.keys(CLOTH_MATERIALS);
 /** The prints (drawn in its shader: operator/clothFigure.js). */
-export const PRINTS = ['plain', 'stripes', 'check', 'camo', 'dots', 'herringbone'];
+export const PRINTS = ['plain', 'stripes', 'check', 'camo', 'dots', 'herringbone', 'cross'];
 /** Where a panel is placed (sim/clothDrape.js FRAMES). */
 export const PARTS = ['torso', 'armL', 'armR', 'legL', 'legR', 'head', 'neck'];
 export const SHELLS = ['feet', 'hands'];
@@ -337,7 +337,8 @@ export function normalizeGarment(g) {
 }
 /** A man's clothes cleaned: { v: 1, g: [garments] } (layer order kept stable), null when none. */
 export function normalizeCloth(c) {
-  if (typeof c === 'string') c = decodeCloth(c);
+  // (whole or as kept: encodeCloth's, or its JSON)
+  c = decodeCloth(c);
   if (!c || !Array.isArray(c.g)) return null;
   const g = c.g.map(normalizeGarment).filter(Boolean).slice(0, 12);
   return g.length ? { v: 1, g } : null;
