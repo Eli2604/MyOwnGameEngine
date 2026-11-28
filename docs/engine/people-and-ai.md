@@ -418,11 +418,13 @@ a dog's and an animal's coat, groomed with brushes and drawn by tier and distanc
   - **The waiting state**: the first time the sculpt mode opens his bare body is made (a few seconds,
     in workers); till then "Preparing the body…" with a spinner, over the stage and in the panel, and
     the figure hidden (it was his clothed body drawn as skin, without legs).
-- **Cost** (node, the 'game' meshes): a man's short hair's shells ~2 MB of geometry once per look
-  (the scalp's 10.8 k vertices of 35 k), long hair's cards ~1.4 MB (720 locks × 22 vertices); built in
-  ~0.1–0.2 s the first time a look is drawn (cached after); a frame's update a few µs a man (the level,
-  the spring, the mask). At medium two draws at most for his hair (shells instanced; cards one draw),
-  a dog's or animal's fur stays one draw. See the measurements in docs/TODO.md's phase 3.
+- **Cost** (node, the 'game' meshes): a man's shells 1.7 MB of geometry
+  once per look (17 k vertices: the scalp's, the beard's, the brows'), long hair's cards 1.4 MB (720
+  locks × 22 vertices), a ponytail's 0.8 MB; built in 80–160 ms the first time a look is drawn (a
+  second man of the same looks: under 1 ms, cached); a frame's update 2–6 µs a man (the level, the
+  spring, the mask). At medium two draws at most for his hair (the shells instanced; the cards one
+  draw). A dog's groom applied in ~2 ms; its fur +72 kB of attributes and 81 kB of rest data, still
+  one draw.
 - Tests: test/groom.test.js (the brushes' fields, symmetry, undo, save and load with the agent, the
   level of detail by tier and distance, a breed's default coat, the wet), test/groomFigure.test.js
   (the hairstyles on the figure, the LOD and its draws at medium, a combed and cut groom drawn, the

@@ -595,7 +595,8 @@ export class HairRig {
       if (!geo) return null;
       const m = new THREE.SkinnedMesh(geo, mat);
       m.frustumCulled = false;
-      m.castShadow = kind === 'cards';
+      // (no shadow: the shadow pass draws without the shells' and cards' own displacement)
+      m.castShadow = false;
       m.receiveShadow = true;
       m.userData.hair = kind;
       bodyM.parent.add(m);
@@ -629,7 +630,8 @@ export class HairRig {
     const bodyM = this.bodyMesh();
     const m = new THREE.SkinnedMesh(g, (this.cardMat ??= cardMaterial()));
     m.frustumCulled = false;
-    m.castShadow = m.receiveShadow = true;
+    m.castShadow = false;
+    m.receiveShadow = true;
     m.userData.hair = 'cards';
     bodyM.parent.add(m);
     m.bind(this.fig.skel, IDENT);
