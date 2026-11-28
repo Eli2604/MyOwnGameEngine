@@ -45,9 +45,6 @@ In this order:
      - The same for the player and the AI snipers.
      - Today: the marksman rifle (7.62 mm, scoped) is in the loadouts ([ai/loadout.js](../src/ai/loadout.js)) and the Sniper agent exists, but there is no zoom or breath control.
 4. **The older plans' leftovers:**
-   - **BK voyages**: answering the crews' talk ([PLAN3 BK](plans/PLAN3.md#phase-bk--voyages-boats-from-harbour-to-harbour-their-crews-ashore)).
-   - **AJ police and riots**: the crowd going round each other and the parked cars; a stolen car
-     chased on the road ([PLAN3 AJ](plans/PLAN3.md#phase-aj--the-citys-police-crime-and-riots)).
    - **AV the AAA look on the other scenes**: the camp island, the carrier, the interiors; the frame
      time on integrated GPUs; cheaper medium and low tiers ([PLAN3 AV](plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes)).
    - **AW–BC, BF the frigate and open boats**: the frigate under way, her crew's staves and feet, open

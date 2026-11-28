@@ -1312,7 +1312,7 @@ the city's clock, straight when nothing is in the way, else round it (`pathFor`:
 between him and the goal, its footprint on a grid of a metre a cell, a little wider, checked along
 the line, sends him along the pavements from the nearest point of one he can walk to straight,
 over the crossings, to the one by the goal, the corners cut where the line is clear; planned
-again when the goal moves 2 m; test/crowdPaths.test.js); the nearest to the player (within 70 m, at most 24) are people of the
+again when the goal moves 2 m; test/crowdPaths.test.js). They go **round each other and round the cars standing still** (crowd.js `AVOID`: each a disc of 0.3 m, each parked or stopped car a box of its length and width 0.3 m wider): a car's box across his way within 3.2 m sends him to the nearer of its corners as he sees them (the shorter way round), and on; the others within 2.2 m are velocity obstacles (the time to the closest approach from both velocities: the sooner and closer, the harder he steers off; head on, all to the same side), slower when one stands close in his way; a car whose box holds his goal (his patrol car's door, the van) is not in his way. After everyone has moved, `avoidCrowd` (life.js advanceCity) undoes what still overlaps: two closer than 0.6 m pushed apart, half each (one down, held, dead or in the shield line pushed by nobody), a man inside a car out by its nearest side, never into a building. Near a shared goal and no nearer for 1.6 s with someone at it: there. Getting no nearer his goal for 4 s (a patrol car at the kerb by a narrow pavement, both ways round it into a building), he goes through the others and the cars for 4 s. Only at a walk's step of the clock (at most 1.6 m a step); with the clock running fast they go as before. A step of 20 agents ~0.05 ms (test/crowdAvoid.test.js). The nearest to the player (within 70 m, at most 24) are people of the
 world (`world.enemies` records in their outfits: operator/rig.js `police`, `riotPolice` with its
 helmet, visor and shield, `rioter` with his hood and scarf), the rest are drawn as instances.
 
@@ -1342,6 +1342,21 @@ helmet, visor and shield, `rioter` with his hood and scarf), the rest are drawn 
   road slow, pull over to the kerb and wait (traffic.js `yieldTo`, `aside`) while it goes by
   them; at the scene it stops at the kerb (the traffic passes it). The siren is heard
   (audio/sound.js, the alarms' siren: walk/walk.js gives it the city's cars on a call).
+- **A stolen car chased on the road** (src/city/pursuit.js): a car theft called in while the thief
+  still drives it sends the patrol car after the car itself (`startPursuit`), its way planned again
+  to the stolen car's lane every 1.5 s; the thief flees (`flee`: through red lights, 1.15× the
+  road's speed, pulling over for nobody, by the cars pulled over), the patrol car is the quicker
+  (1.25×) and keeps close behind it (traffic.js `pursuing`: a gap of 1 m + 0.35 s). A second free
+  patrol car goes to a point of its way ahead that it can reach 4 s first and stops across the road
+  (`city.blocks`: every lane of that side held; planned again further on if he gets past it first).
+  It ends **boxed in** (stopped, the patrol car within 12 m behind, or the roadblock within 16 m
+  ahead), by the **PIT** (close behind it on a straight, both between 4 and 24 m/s, for 2 s, once
+  the chase has gone on 12 s: it spins half round to a stop; under the world's dynamics a yaw kick
+  and a slide), or **parked** where he was going. Then the thief gets out and the officers' chase on
+  foot and arrest go as for any suspect; the stolen car is left where it stopped (towed after a
+  quarter of an hour). Lost: over 350 m off for 90 s, or 15 minutes. Events `pursuit`, `roadblock`,
+  `boxedIn`, `pit`, `pursuitEnd`, `pursuitLost` (test/cityPursuit.test.js: called in, closed on
+  from 73 m, boxed in after 45 s, the thief run down and arrested; the PIT on a straight).
 - **On the scene**: the officers get out; one walks to the caller (who stands for it, out of
   doors; indoors, at his building's door) and questions him (40 s), the other searches the
   pavements within 30 m of the scene (after a robbery or an assault, once the victim has said
@@ -1459,7 +1474,21 @@ soldiers camps, each second visit the other):
   (`openChat`: story/dialogue.js `newConversation`/`addLine`, a chain of lines, each on to the next,
   its speaker on each; the bar's, the table's, the fire's; the last few on `world.voyageChats`):
   standing by them (within 6 m, 1.2 s still) you hear it in the dialogue box, line by line
-  (src/ship/yardTalk.js `chatNear`), and may walk on. You cannot answer them.
+  (src/ship/yardTalk.js `chatNear`), and may walk on, or **speak to them**.
+- **Answering the crews** (src/voyage/crewTalk.js): <kbd>E</kbd> by one of a crew (ashore, or in
+  their boat at a stop, from the stage or the beach within 4.5 m), or *Speak to them* in the box
+  while you overhear them, opens a conversation of the dialogue system made for him from where the
+  voyage is (`crewConversation`, id `crew-<voyage id>`): where they are bound, when they sail, any
+  news (the berth taken, the alarm); the **skipper's orders** (sail now: the stay cut short, they
+  muster and go; stay a while, a round on you, 2 gold: a minute longer; aboard: wait for me, half a
+  minute, or cast off now), a hand sends you to the skipper; **provisions** bought (2 gold, the item
+  `provisions`, once); **your passage** to the next stop (3 gold, the flag `passage`): the boat waits
+  at the stop after boarding till you sit in it (walk/boatRow.js, a seat with you in it) or two
+  minutes go by, and lands you there (`passengerLanded`). A reply's order is its `crew` field
+  (story/dialogue.js), carried out through the story runner's `crewReply` hook (main.js:
+  `applyCrewReply`), so a Story's own conversation with a crew (its `with` the voyage's name; open
+  where the story has it, used before this one) may carry the same orders; the replies are
+  `said` events for the story's conditions. test/voyageTalk.test.js.
 - **A second house**: the old island has a restaurant over its beach (The Gull's Rest: a `tavern`
   with three tables and two locals); the island's stops know it (`tavern`), so a crew there on
   `auto` eats there by day and camps at night.
