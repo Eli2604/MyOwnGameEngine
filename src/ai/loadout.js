@@ -387,6 +387,8 @@ export function applyKit(m) {
     if (K.mirror) m.mirror ??= true;
     if (K.rope) m.ropes ??= 1;
   }
+  // (a ghillie suit: hard to see, still and in the green: ai/perception.js noticeRate camo)
+  if (K.ghillie) m.camo ??= 0.7;
   if (K.primary === 'none') m.noKnife ??= !K.knife;
   return m;
 }

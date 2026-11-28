@@ -357,6 +357,7 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
     <label class="sl"><span>Fitness</span><input type="range" data-id="loFit" min="0" max="1" step="0.05" value="0.5"><output data-id="loFitO">0.50</output></label>
     <p class="hint" data-id="loInfo"></p>
     <details><summary class="lab">Items and their weight</summary><p class="hint" data-id="loItems"></p></details>
+    <details data-id="attachBox" open></details>
     <div class="lab">Weapon in hand</div>
     <div class="grid" data-id="weapons"></div>
     <details data-id="objProps"><summary class="lab">Props from 📦 Objects</summary><div data-id="objPropList"></div></details>
@@ -1214,6 +1215,8 @@ export function mountRig(root, opts = {}) {
   /* ---------- the loadout (ai/loadout.js): role, every item, fitness; the weight and what it does ---------- */
   // eslint-disable-next-line no-var
   var loReady = false;
+  // eslint-disable-next-line no-var
+  var attachUi = null; // (the Attachments panel: rig/attachPanel.js)
   const loCtl = {};
   for (const r of ROLE_KEYS) $('loRole').appendChild(Object.assign(document.createElement('option'), { value: r, textContent: ROLES[r].label }));
   const LO_LABELS = { primary: KIT_PRIMARY, sidearm: SIDEARM, pack: PACK, armour: ARMOUR, radio: RADIO, medkit: MEDKIT, breather: BREATHER };
@@ -1274,6 +1277,7 @@ export function mountRig(root, opts = {}) {
   const currentKit = (e) => e.kit ?? fullKit(e.role ?? 'rifleman', e.loadout === 'torch' ? { primary: 'flamer' } : e.loadout === 'unarmed' ? { primary: 'none' } : KIT_PRIMARY[e.loadout] ? { primary: e.loadout } : {});
   function showLoadout(e) {
     if (!loReady) return; // (not before the panel is made)
+    attachUi?.refresh(e); // (rig/attachPanel.js)
     const kit = currentKit(e);
     const fit = e.fitness ?? 0.5;
     const key = JSON.stringify([kit, fit, e.role]);
@@ -2721,6 +2725,11 @@ export function mountRig(root, opts = {}) {
   };
   /* ---------- weapon in hand, armour, reload speed, look up / down ---------- */
   const gearTargets = () => (allMode ? soldiers : [selected]).filter((e) => e && !e.d.dead);
+  // what is fitted to his primary: its own panel (rig/attachPanel.js), kept in his kit, drawn on the weapon
+  import('./attachPanel.js').then(({ mountAttachPanel }) => {
+    attachUi = mountAttachPanel(root.querySelector('[data-id="attachBox"]'), { targets: () => gearTargets(), kitOf: (e) => currentKit(e), wear: (e, k) => wearKit(e, k), changed: () => onChange() });
+    if (selected) attachUi.refresh(selected);
+  }).catch(() => {});
   // weapon in hand: what he carries (ai/weapons.js carried: the primary, the carbine, the knife, bare hands), each from its place on him
   const SWITCH_TO = { carbine: 'secondary', knife: 'knife', unarmed: 'fists' };
   let weaponsShown = '';

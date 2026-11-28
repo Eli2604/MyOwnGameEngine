@@ -379,6 +379,8 @@ export function mountStory(root, o = {}) {
       field('Then load scenario (empty: stay)', select([['', '—'], ...(o.scenes ?? [])], e.action?.load ?? '', (v) => (e.action = { ...(e.action ?? {}), load: v || undefined })));
       field('…and its place', text(e.action?.place, (v) => (e.action = { ...(e.action ?? {}), place: v || undefined })));
       field('Message shown', text(e.action?.message, (v) => (e.action = { ...(e.action ?? {}), message: v || undefined })));
+      // (the view rides with what is in the air: cinema/followCam.js; 'shot': your next round)
+      field('Then follow (a camera rides with it)', select([['', '—'], ['shot', 'Your next shot (the bullet cam)'], ['any', 'What is in the air, nearest'], ['grenade', 'A grenade'], ['gl', 'A 40 mm grenade'], ['rocket', 'A rocket'], ['arrow', 'An arrow'], ['drone', 'A drone'], ['bullet', 'A round in flight']], e.action?.followCam?.target ?? '', (v) => (e.action = { ...(e.action ?? {}), followCam: v ? { target: v } : undefined })));
     } else {
       h(S.name);
       field('Story name', text(S.name, (v) => (S.name = v)));

@@ -130,6 +130,8 @@ export class StoryRunner {
       if (a.drawbridge && w) setDrawbridge(w, a.drawbridge === 'toggle' ? 'toggle' : a.drawbridge === 'up', 'story');
       // (the king's feast begun or ended: sim/feast.js)
       if (a.feast && w) setFeast(w, a.feast === 'stop' ? 'stop' : 'start');
+      // (a camera riding with what is in the air: cinema/followCam.js; { target: 'shot' | 'grenade' | 'rocket' | 'arrow' | 'drone' | 'any', speed })
+      if (a.followCam) this.h.followCam?.(typeof a.followCam === 'string' ? { target: a.followCam } : a.followCam);
       const n = nodeOf(S, e.to);
       if (n?.text) this.h.say?.(n.text);
       if (n?.kind === 'scene' && !a.load && n.scene) this.h.load?.(n.scene, n.place ?? null);

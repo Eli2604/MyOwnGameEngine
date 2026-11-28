@@ -119,3 +119,28 @@ test('a long shot drops and drifts as the ballistics say; the hitscan is bent to
   const F = flyRound('rifle', [0, 1, 0], [1, 0, 0], { range: 100 });
   assert.ok(F.pts.length > 5 && F.pts.at(-1)[0] >= 100);
 });
+
+test('the Rig: what is fitted is drawn on the weapon, and the sniper gear wants the marksman branch', async () => {
+  const { attachGroup } = await import('../src/operator/attachMeshes.js');
+  const { attachWhyNot } = await import('../src/rig/attachPanel.js');
+  const bare = attachGroup({}, 'rifle');
+  const full = attachGroup({ optic: 'scope', muzzle: 'suppressor', under: 'gl', bipod: true, light: true, laser: true }, 'rifle');
+  assert.equal(bare.children.length, 0);
+  assert.ok(full.children.length >= 12, `${full.children.length} parts`);
+  const reach = (g) => {
+    let m = 0;
+    g.traverse((o) => {
+      if (!o.geometry) return;
+      o.geometry.computeBoundingSphere();
+      m = Math.max(m, o.geometry.boundingSphere.center.length() + o.geometry.boundingSphere.radius);
+    });
+    return m;
+  };
+  assert.ok(reach(attachGroup({ muzzle: 'suppressor' }, 'rifle')) > 1.1, 'the can out past the muzzle');
+  const rifleman = { skills: ['firearms'] }, sniper = { skills: ['firearms', 'sniperRifle', 'sniperScope', 'bipod'] };
+  assert.match(attachWhyNot(rifleman, 'marksman', 'optic', 'scope'), /Not trained/);
+  assert.equal(attachWhyNot(sniper, 'marksman', 'optic', 'scope'), '');
+  assert.match(attachWhyNot(rifleman, 'rifle', 'bipod', true), /Not trained/);
+  assert.equal(attachWhyNot({}, 'rifle', 'bipod', true), '', 'no tree: anything');
+  assert.match(attachWhyNot(sniper, 'marksman', 'under', 'gl'), /Does not fit/);
+});

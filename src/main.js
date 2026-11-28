@@ -32,7 +32,8 @@ import { PlacesOverlay, placeNear } from './render/places.js';
 import { PlaceScenery } from './render/scenery.js';
 import { Prebuild } from './sim/prebuild.js';
 import { Editor } from './editor/editor.js';
-import { load as loadSettings, canonical, PALETTES } from './ui/settings.js';
+import { load as loadSettings, save as saveSettings, canonical, PALETTES } from './ui/settings.js';
+import { viewModeOf } from './walk/viewMode.js';
 import { seedRandom, setRandomState } from './sim/rng.js';
 import { saveSnapshot, restoreGraph, readMeta, gunzip } from './sim/snapshot.js';
 import { openSaveStore, slotLabel } from './ui/saveStore.js';
@@ -1372,6 +1373,11 @@ const walk = new Walkthrough(view, {
     view.voxels.mode = on ? 'thermal' : state.mode;
     view.smoke.enabled = on ? false : state.smoke;
   },
+  // H / F6: first or third person, kept as the game's setting (walk/viewMode.js)
+  onView: (v) => {
+    settings.game = { ...(settings.game ?? {}), view: v };
+    saveSettings(settings);
+  },
 });
 document.getElementById('walkLeave').addEventListener('click', () => walk.exit());
 document.getElementById('walkDownLeave').addEventListener('click', () => walk.exit());
@@ -1405,6 +1411,8 @@ const story = new StoryRunner({
   player: () => (walk.active ? [walk.pos.x, walk.pos.y, walk.pos.z] : null),
   alarm: (a) => sim?.world.alarms?.length && raiseAlarm(sim.world, a),
   riot: (o) => (pendingRiot = { ...o }),
+  // a camera riding with what is in the air (cinema/followCam.js): your view in Play
+  followCam: (o) => walk.active && walk.followCam?.(o),
 });
 const subtitles = new Subtitles(); // (ui/subtitles.js: what is said, at the bottom of the screen)
 const profiler = new ProfilerView(); // (ui/profiler.js: F3, where a step's time goes)
@@ -1444,6 +1452,7 @@ function applySettings(s) {
   walk.sound?.setVolumes?.(s.sound);
   walk.lookSens = s.controls.sensitivity;
   walk.invertY = s.controls.invertY;
+  walk.setView?.(viewModeOf(s)); // (first or third person: walk/viewMode.js)
   input.refresh();
 }
 const gameMenu = new GameMenu({

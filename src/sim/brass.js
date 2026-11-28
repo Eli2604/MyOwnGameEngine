@@ -27,8 +27,8 @@ export const CASES = {
 };
 /** Magazines by gun (m: length, width, depth; kg empty). */
 export const MAGS = {
-  rifle: { size: [0.19, 0.03, 0.07], kg: 0.12 },
-  carbine: { size: [0.19, 0.03, 0.07], kg: 0.12 },
+  rifle: { size: [0.19, 0.03, 0.07], kg: 0.12, family: '5.56' },
+  carbine: { size: [0.19, 0.03, 0.07], kg: 0.12, family: '5.56' },
   secondary: { size: [0.16, 0.026, 0.04], kg: 0.08 },
   marksman: { size: [0.13, 0.03, 0.07], kg: 0.15 },
   pistol: { size: [0.12, 0.024, 0.035], kg: 0.07 },
@@ -192,7 +192,8 @@ export function pickUpMag(w, p, r = 1.3, o = {}) {
   let best = -1, bd = r;
   B.items.forEach((it, i) => {
     if (it.kind !== 'mag' || !it.rest || (!o.any && !(it.rounds > 0))) return;
-    if (o.gun && it.type !== o.gun) return;
+    // (a magazine that fits: the same gun's, or the same family's: the rifle's and the carbine's 5.56)
+    if (o.gun && it.type !== o.gun && !(MAGS[it.type]?.family && MAGS[it.type].family === MAGS[o.gun]?.family)) return;
     const d = Math.hypot(it.p[0] - p[0], it.p[1] - p[1], it.p[2] - p[2]);
     if (d < bd) (bd = d), (best = i);
   });

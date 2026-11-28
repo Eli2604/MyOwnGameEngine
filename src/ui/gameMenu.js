@@ -1,4 +1,4 @@
-import { ACTIONS, QUALITY, WORLD_SURFACES, WATER_REFLECTIONS, PALETTES, LANGUAGES, keyName, padName, rebind, rebindPad, resetControls, save, defaults } from './settings.js';
+import { ACTIONS, QUALITY, WORLD_SURFACES, WATER_REFLECTIONS, PALETTES, LANGUAGES, VIEWS, keyName, padName, rebind, rebindPad, resetControls, save, defaults } from './settings.js';
 import { t, LANGS, actionLabel, groupLabel } from './i18n.js';
 import { SLOTS, slotLabel, gameTime } from './saveStore.js';
 
@@ -388,6 +388,9 @@ export class GameMenu {
     this.h(body, t('tab.controls'));
     this.slider(body, t('c.sensitivity'), C, 'sensitivity', 0.2, 4, 0.05, (v) => `×${(+v).toFixed(2)}`);
     this.check(body, t('c.invertY'), C, 'invertY');
+    // first or third person (walk/viewMode.js): the same weapon handling, gear and use either way
+    this.s.game ??= { view: 'first' };
+    this.select(body, t('c.view'), this.s.game, 'view', VIEWS.map((v) => [v, { first: 'First person', third: 'Third person' }[v]]));
     this.slider(body, t('c.padLook'), C, 'padLook', 0.2, 4, 0.05, (v) => `×${(+v).toFixed(2)}`);
     this.check(body, t('c.padDrive'), C, 'padDrive');
     this.slider(body, t('c.deadzone'), C, 'deadzone', 0.05, 0.4, 0.01, (v) => `${Math.round(v * 100)} %`);
