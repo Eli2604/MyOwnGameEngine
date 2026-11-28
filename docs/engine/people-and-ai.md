@@ -661,7 +661,7 @@ his clothes by patterns (operator/clothFigure.js), a dog's or an animal's fur (r
   (cold, in the test: 0.12, 0.10 and 0.62 ms); the drops one draw of points; on the GPU the masks' branch
   only where a figure has weather, a garment one uniform lookup more per point. Memory: 80 floats a
   figure, the drops 900 × 14 floats.
-- Tests: test/bodyWeather.test.js (rain on the exposed regions and not under a roof, the wind's side,
+- **Seen in the browser** (2026-11-28, the Rig's sculpt mode, `%TEMP%\claude\bodyWeather-shots\`): the Weather tab
   the sky through leaves and under the eaves, wading to the water line and its mark, drying by the
   air, mud by the surface on the boots walking, the shins running, the front crawling, the knees
   kneeling, a fall's side, its colour; washed off in rain and wading, drying paler and flaking; snow

@@ -312,7 +312,7 @@ export function stepBodyWeather(st, env, act, dt) {
       // (running kicks it up the shins; deep mud splashes there walking)
       const up = (speed > 1.6 ? 0.035 * Math.min(2.5, speed / 2.5) : 0) + ((G.amount ?? 0) > 0.5 ? 0.04 * ((G.amount ?? 0) - 0.4) : 0);
       if (up > 0) for (const i of [R.shinL, R.shinR]) addMud(i, dist * up * sticky);
-      if (speed > 4) for (const i of [R.thighL, R.thighR]) addMud(i, dist * 0.006 * sticky);
+      if (speed > 4 && (G.amount ?? 0) > 0.5) for (const i of [R.thighL, R.thighR]) addMud(i, dist * 0.0015 * sticky);
     }
     if (stance === 'kneel') for (const i of KNEEL) addMud(i, dt * 0.06 * sticky);
     if (stance === 'sit') addMud(R.seat, dt * 0.05 * sticky);
