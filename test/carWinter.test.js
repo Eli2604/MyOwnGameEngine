@@ -318,3 +318,62 @@ test('the winter morning (?scenario=winterMorning): frosted cars; the driver cle
   const man = sim.world.enemies.find((e) => e.civilian);
   assert.ok(man && (man.anim === 'scrapeGlass' || man.inCar === blue), `the driver ${man?.anim}`);
 });
+
+test('the car\'s snow: no box of its voxels round a parked car, no slab on a roof; the cushions on its shaped body', async () => {
+  const THREE = await import('three');
+  const { CarRenderer } = await import('../src/render/cars.js');
+  const { F_HIDDEN } = await import('../src/sim/world.js');
+  const { stepSnowDrift, DRIFT } = await import('../src/sim/snowDrift.js');
+  const { snowCushion } = await import('../src/render/carWinter.js');
+  const { winterPanels } = await import('../src/sim/carWinter.js');
+  const { defaultParams } = await import('../src/models/index.js');
+  // a parked car on a snowfield, a strong wind blowing the snow at it
+  const sim = createSimulation({
+    world: { size: [24, 5, 12], h: 0.25, ground: 'soil' },
+    weather: { windSpeed: 0, ambient: -5 },
+    noFire: true,
+    objects: [{ type: 'terrain', params: { width: 24, depth: 12, base: 0.5, surface: 'snow', snow: 0.3 }, x: 12, z: 6 }, { type: 'car', params: { ...defaultParams('car'), bodyColor: '#2f5fa8' }, x: 14, y: 'auto', z: 6, rotation: 0 }],
+  });
+  const w = sim.world;
+  const c = initCars(w)[0];
+  // its voxels hidden under its shaped body; and still when the body is built again at another tier
+  // (they were shown again then: a dark-blue box of its voxels round the car, frosted at its edges)
+  const R = new CarRenderer(new THREE.Group(), { assets: {} });
+  R.setWorld(w);
+  R.update(0.1);
+  const hidden = () => {
+    if (w.listDirty) w.rebuildLists();
+    let n = 0, h = 0;
+    for (let k = 0; k < w.solidCount; k++) if (w.owner[w.solids[k]] === c.owner) (n++, w.flags[w.solids[k]] & F_HIDDEN && h++);
+    return [n, h];
+  };
+  let [n, h] = hidden();
+  assert.ok(n > 100 && h === n, `hidden under its body (${h} of ${n})`);
+  w.time = 1;
+  R.setQuality({ carBody: R.detail === 2 ? 1 : 2 });
+  for (let k = 0; k < 4; k++) (w.time += 0.6), R.update(0.1);
+  [n, h] = hidden();
+  assert.equal(h, n, `after a tier change, still hidden (${h} of ${n})`);
+  // a gale blowing the snow at it: some on its roof, bonnet and boot, not a slab (it was up to 40 cm)
+  w.snow.rho.fill(150);
+  const fake = { world: w, weather: { windSpeed: 16, windDir: 270, ambient: -5, rain: 0 } };
+  for (let t = 0; t < 120; t++) (w.time += 1), stepSnowDrift(fake, 1, { clear: 0.3 });
+  const W = c.winter;
+  for (const id of ['roof', 'bonnet', 'boot']) assert.ok(W.surf[id].d <= DRIFT.carMax + 1e-9, `${id}: ${(W.surf[id].d * 100).toFixed(1)} cm, no slab`);
+  // each cushion on the shaped body's own top: within its outline, at its line's height
+  const P = winterPanels(c);
+  for (const id of ['roof', 'bonnet', 'boot']) {
+    const g = P[id];
+    const { pos } = snowCushion(g, 16);
+    for (let i = 0; i < pos.length; i += 3) {
+      const x = pos[i], y = pos[i + 1], z = pos[i + 2];
+      // (the body's height and half width there: its line between its samples)
+      const L = g.line, k = Math.max(1, L.findIndex((q) => q[0] >= x));
+      const a = L[Math.min(k, L.length - 1) - 1], b = L[Math.min(k, L.length - 1)];
+      const f = b[0] > a[0] ? Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))) : 0;
+      const ly = a[1] + (b[1] - a[1]) * f, hw = a[2] + (b[2] - a[2]) * f;
+      assert.ok(x >= g.o[0] - 1e-6 && x <= g.o[0] + g.eu[0] + 1e-6 && Math.abs(z) <= hw + 1e-6, `${id}: within the body's outline`);
+      assert.ok(Math.abs(y - ly) < 0.06, `${id}: on the body's line (${(y - ly).toFixed(3)} m off)`);
+    }
+  }
+});
