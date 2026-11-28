@@ -383,7 +383,13 @@ export class CarRenderer {
       this.group.remove(m.plume.group);
       m.plume.dispose();
     }
-    if (m.snap && !c.body) hideCells(this.world, c, m.snap, false);
+    if (m.snap && !c.body) {
+      hideCells(this.world, c, m.snap, false);
+      // (shown again: weighed afresh by showShaped, so a body built again at another tier, setQuality,
+      // hides them again; it kept show true and left the voxels drawn round the shaped body: the
+      // parked car in a dark-blue box of its own voxels, frosted at its edges, winterPass)
+      m.snap.show = null;
+    }
     m.dispose();
     this.items.delete(c);
   }

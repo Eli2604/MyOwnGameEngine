@@ -189,15 +189,28 @@ test('figure: the x-ray and echo of his own anatomy on his bones (the Rig), and 
   const f = new OperatorFigure(stubAssets());
   f.setBody(bodyPreset('tallLean'));
   f.showAnatomy('xray');
-  assert.ok(f.anatomyParts.length >= SEGMENTS.length);
-  assert.ok(f.anatomyParts.every((w) => w.parent?.isBone));
+  // (cheap: one skinned mesh a material on his skeleton, a bone per segment in it)
+  assert.equal(f.anatomyParts.length, 2, 'the bones and the outline of his body: two draws');
+  assert.ok(f.anatomyParts.every((m) => m.isSkinnedMesh && m.skeleton === f.skel));
+  assert.ok(f.anatomyParts.reduce((n, m) => n + m.geometry.userData.parts, 0) >= 2 * SEGMENTS.length);
   f.group.updateMatrixWorld(true);
+  f.skel.update();
+  /** The skinned vertices on a bone of his (the world). */
+  const onBone = (bone) => {
+    const k = f.skel.bones.indexOf(bone), out = [];
+    for (const m of f.anatomyParts) {
+      const si = m.geometry.attributes.skinIndex;
+      for (let i = 0; i < si.count; i++) if (si.getX(i) === k) out.push(m.localToWorld(m.getVertexPosition(i, new THREE.Vector3())));
+    }
+    return out;
+  };
   // the skull on his head, at his height
-  const skull = f.anatomyParts.find((w) => w.parent === f.bones.head);
-  const c = new THREE.Box3().setFromObject(skull).getCenter(new THREE.Vector3());
+  const sk = onBone(f.bones.head);
+  const c = sk.reduce((s, v) => s.add(v), new THREE.Vector3()).multiplyScalar(1 / sk.length);
   assert.ok(Math.abs(c.y - segmentsOf(f.body).find((s) => s.id === 'head').a[1] - 0.1) < 0.12, `skull at ${c.y}`);
   f.showAnatomy('echo');
-  assert.ok(f.anatomyParts.some((w) => w.parent === f.bones.spine), 'the great vessels on his spine');
+  assert.ok(f.anatomyParts.length <= 5, `echo: ${f.anatomyParts.length} draws`);
+  assert.ok(onBone(f.bones.spine).length > 100, 'the great vessels on his spine');
   f.setBody(bodyPreset('teen'));
   assert.equal(f.anatomyMode, 'echo', 'kept through a change of body');
   f.showAnatomy('off');

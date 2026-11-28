@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { segmentsOf, posePoint, stanceOf, bodyPoint } from '../sim/anatomy.js';
 import { tissueOf } from '../sim/bodyLayers.js';
 import { bodyKey } from '../sim/body.js';
@@ -17,15 +18,28 @@ import { bodyKey } from '../sim/body.js';
  * anatomy's posing) and his own body (e.body, sim/body.js: his bones' lengths and widths, the vessels
  * and organs moved with them: sim/anatomy.js segmentsOf), and moved with him; only men within `RANGE`
  * m of the camera are drawn. anatomyGroups: a body's, by segment, for the Rig's figure to wear on its bones.
+ *
+ * Cheap (x-ray and echo on four men fell to 8–17 fps at ~480 draw calls): a figure is one mesh per
+ * see-through material (mergeByMaterial: 2 draws x-ray, 5 echo, was 34 and 67), the Rig's skinned to
+ * his bones (operator/rig.js showAnatomy); further than LOD_FAR from the camera a coarser build (fewer
+ * sides to the bones, vessels and organs: DETAIL).
  */
 export const VISIONS = ['off', 'xray', 'echo'];
 const RANGE = 45;
+/** The sides of the bones' and shells' cylinders, the vessels' tubes and the organs' spheres: near, far. */
+export const DETAIL = [
+  { cyl: 8, tube: 5, tubeSeg: 3, sph: [14, 10], ring: [12, 8] },
+  { cyl: 5, tube: 3, tubeSeg: 1.5, sph: [7, 5], ring: [7, 5] },
+];
+/** Beyond this (m) the world's vision draws a man with the far build. */
+export const LOD_FAR = 14;
+let D = DETAIL[0]; // (the build in progress's)
 
 function cyl(a, b, r, mat) {
   const A = new THREE.Vector3(...a);
   const B = new THREE.Vector3(...b);
   const len = A.distanceTo(B) || 1e-3;
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8, 1), mat);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, D.cyl, 1), mat);
   m.position.copy(A).lerp(B, 0.5);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
   return m;
@@ -34,7 +48,7 @@ function cyl(a, b, r, mat) {
 /** A vessel as a thin tube through its points (Line would be a pixel wide: too thin to read). */
 function tube(pts, r, mat) {
   const curve = new THREE.CatmullRomCurve3(pts.map((p) => (p.isVector3 ? p : new THREE.Vector3(...p))));
-  return new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(4, pts.length * 3), r, 5, false), mat);
+  return new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(4, Math.round(pts.length * D.tubeSeg)), r, D.tube, false), mat);
 }
 
 /** A point at t along a segment, round its axis by ang, off it by `off` (×r), in a stance. */
@@ -75,7 +89,7 @@ function segmentMeshes(seg, mode, stance, B, mats) {
     out.push(cyl(a, b, seg.r, mats.body));
     if (seg.bone.ring || seg.id === 'head') {
       // a ring of bone (the skull, the pelvis): a hollow shape
-      const s = new THREE.Mesh(new THREE.SphereGeometry(seg.bone.r, 12, 8), mats.bone);
+      const s = new THREE.Mesh(new THREE.SphereGeometry(seg.bone.r, ...D.ring), mats.bone);
       s.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
       s.scale.set(1, seg.id === 'head' ? 1.2 : 0.7, 1);
       out.push(s);
@@ -105,7 +119,7 @@ function segmentMeshes(seg, mode, stance, B, mats) {
     out.push(tube(pts, 0.005, mats.vein));
   }
   for (const o of seg.organs ?? []) {
-    const s = new THREE.Mesh(new THREE.SphereGeometry(o.r, 14, 10), mats.organ);
+    const s = new THREE.Mesh(new THREE.SphereGeometry(o.r, ...D.sph), mats.organ);
     s.position.set(...posePoint(o.c, stance, B));
     out.push(s);
   }
@@ -127,7 +141,8 @@ function trunkVessels(stance, B, mats) {
  * echo's great vessels), each in his own frame. The Rig's figure hangs each on its bone
  * (operator/rig.js showAnatomy). B: his body (sim/body.js; none the average man's).
  */
-export function anatomyGroups(mode, B = null, mats = visionMats()) {
+export function anatomyGroups(mode, B = null, mats = visionMats(), lod = 0) {
+  D = DETAIL[lod] ?? DETAIL[0];
   const out = new Map();
   for (const seg of segmentsOf(B)) {
     const g = new THREE.Group();
@@ -139,7 +154,35 @@ export function anatomyGroups(mode, B = null, mats = visionMats()) {
     for (const m of trunkVessels('stand', B, mats)) g.add(m);
     out.set('trunk', g);
   }
+  D = DETAIL[0];
   return out;
+}
+
+/**
+ * Meshes merged into one a material (their geometries in the frame `frame(m)` gives: by default each
+ * mesh's own matrixWorld), only their positions kept (the materials are unlit); attrs(geo, m) may add
+ * attributes to each piece first (the Rig's skin indices). → [{ material, geometry }], each
+ * geometry's userData.parts how many meshes went into it.
+ */
+export function mergeByMaterial(meshes, frame = (m) => m.matrixWorld, attrs = null) {
+  const by = new Map();
+  for (const m of meshes) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', m.geometry.attributes.position.clone());
+    if (m.geometry.index) g.setIndex(m.geometry.index.clone());
+    else g.setIndex([...Array(g.attributes.position.count).keys()]);
+    g.applyMatrix4(frame(m));
+    attrs?.(g, m);
+    if (!by.has(m.material)) by.set(m.material, []);
+    by.get(m.material).push(g);
+    m.geometry.dispose();
+  }
+  return [...by].map(([material, gs]) => {
+    const geometry = mergeGeometries(gs);
+    geometry.userData.parts = gs.length;
+    for (const g of gs) g.dispose();
+    return { material, geometry };
+  });
 }
 
 export class AnatomyVision {
@@ -170,13 +213,25 @@ export class AnatomyVision {
     return this.mode;
   }
 
-  /** The figure of a mode in a stance (his own frame) for a body (sim/body.js; none the average man's), built once and shared. */
-  figure(mode, stance, B = null) {
-    const key = mode + ':' + stance + ':' + bodyKey(B);
+  /**
+   * The figure of a mode in a stance (his own frame) for a body (sim/body.js; none the average man's)
+   * at a detail (0 near, 1 far: DETAIL), built once and shared: one mesh a material.
+   */
+  figure(mode, stance, B = null, lod = 0) {
+    const key = mode + ':' + stance + ':' + bodyKey(B) + ':' + lod;
     if (this.cache[key]) return this.cache[key];
+    D = DETAIL[lod] ?? DETAIL[0];
+    const parts = [];
+    for (const seg of segmentsOf(B)) parts.push(...segmentMeshes(seg, mode, stance, B, this.mats));
+    if (mode === 'echo') parts.push(...trunkVessels(stance, B, this.mats));
+    D = DETAIL[0];
+    for (const m of parts) m.updateMatrix();
     const g = new THREE.Group();
-    for (const seg of segmentsOf(B)) for (const m of segmentMeshes(seg, mode, stance, B, this.mats)) g.add(m);
-    if (mode === 'echo') for (const m of trunkVessels(stance, B, this.mats)) g.add(m);
+    for (const { material, geometry } of mergeByMaterial(parts, (m) => m.matrix)) {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.userData.parts = geometry.userData.parts;
+      g.add(mesh);
+    }
     return (this.cache[key] = g);
   }
 
@@ -190,12 +245,15 @@ export class AnatomyVision {
       if (cam && Math.hypot(e.p[0] - cam[0], e.p[2] - cam[2]) > RANGE) continue;
       live.add(e);
       const stance = stanceOf(e);
+      // (the far build beyond LOD_FAR, a little either way before it changes: no flicker)
+      const dist = cam ? Math.hypot(e.p[0] - cam[0], e.p[1] - cam[1], e.p[2] - cam[2]) : 0;
       let it = this.items.get(e);
-      if (!it || it.stance !== stance || it.body !== (e.body ?? null)) {
+      const lod = it ? (dist > LOD_FAR * (it.lod ? 0.9 : 1.1) ? 1 : 0) : dist > LOD_FAR ? 1 : 0;
+      if (!it || it.stance !== stance || it.body !== (e.body ?? null) || it.lod !== lod) {
         if (it) this.group.remove(it.obj);
         const obj = new THREE.Group();
-        obj.add(this.figure(this.mode, stance, e.body).clone());
-        it = { obj, stance, body: e.body ?? null, marks: new THREE.Group(), nMarks: -1 };
+        obj.add(this.figure(this.mode, stance, e.body, lod).clone());
+        it = { obj, stance, lod, body: e.body ?? null, marks: new THREE.Group(), nMarks: -1 };
         obj.add(it.marks);
         this.group.add(obj);
         this.items.set(e, it);

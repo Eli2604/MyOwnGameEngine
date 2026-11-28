@@ -1,4 +1,4 @@
-import { BODY_FIELDS, BODY_PRESETS, BODY_PRESET_KEYS, BODY_KEYS, normalizeBody, bodyPreset, bodyStats } from '../sim/body.js';
+import { BODY_FIELDS, BODY_PRESETS, BODY_PRESET_KEYS, BODY_KEYS, normalizeBody, presetBody, bodyStats } from '../sim/body.js';
 
 /**
  * The Rig's Body section (the Agent tab, in the properties panel on the right): the skeleton's
@@ -57,7 +57,8 @@ export function mountBodySection(el, o) {
     sel.dataset.id = 'bodyPreset';
     for (const k of BODY_PRESET_KEYS) sel.add(new Option(BODY_PRESETS[k].label, k, false, k === B.preset));
     sel.addEventListener('change', () => {
-      fill({ ...(bodyPreset(sel.value) ?? {}), preset: sel.value });
+      // (the heavy man's and the woman's muscle and fat with their bones: the build shows under his clothes and kit)
+      fill({ ...(presetBody(sel.value, extra) ?? {}), preset: sel.value });
       apply();
     });
     r.append(s, sel);

@@ -245,6 +245,24 @@ export class WorldSurface {
     this.forceAll = true;
   }
 
+  /**
+   * The voxels changed only in the world's columns [x0, x1] × [z0, z1] since geomVersion was `seen`
+   * (a terrain laid again where a brush touched it, models/terrainRebuild.js): the chunks round them
+   * marked to mesh again, and the whole world not hashed for it. If anything else changed since
+   * (the version this had was not `seen`), the usual sweep does it.
+   */
+  markColumns([x0, z0, x1, z1], seen) {
+    const w = this.world;
+    if (!w || !this.chunks || this.forceAll) return;
+    const C = CHUNK;
+    for (const ch of this.chunks) {
+      if (ch.x * C - 6 > x1 || ch.x * C + C + 5 < x0 || ch.z * C - 6 > z1 || ch.z * C + C + 5 < z0) continue;
+      ch.hash = this.chunkHash(ch);
+      ch.dirty = true;
+    }
+    if (this.version === seen) this.version = w.geomVersion;
+  }
+
   disposeBatch(b) {
     if (!b.mesh) return;
     this.group.remove(b.mesh);

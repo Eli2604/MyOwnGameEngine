@@ -70,7 +70,7 @@ import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton } from '../sim/body.js';
 import { fleshFigure, fleshDetail } from './sculptLayers.js';
 import { SEGMENT, segmentOf } from '../sim/anatomy.js';
-import { anatomyGroups } from '../render/anatomyVision.js';
+import { anatomyGroups, mergeByMaterial } from '../render/anatomyVision.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -4532,6 +4532,10 @@ function turnWorld(bone, from, to) {
 const _ikA = new THREE.Vector3(), _ikB = new THREE.Vector3();
 /** A hand's target within this share of his arm's length (applyIKPose reach: the elbow a little bent). */
 const REACH_K = 0.96;
+// (reachFor: how a lean towards the bars is shared, the hips most (the attack position: the back
+// nearly straight); and how far from upright his head may stand, rad: looking ahead, not down)
+const REACH_SHARE = { hips: 0.72, spine: 0.16, chest: 0.12 };
+const HEAD_UP = 0.6;
 export function limbIK(upper, lower, end, T, pole) {
   return armIK(upper, lower, end, T, pole);
 }
@@ -6337,34 +6341,62 @@ export class OperatorFigure {
    * (applyIKPose's) His spine and chest bent (undone next frame) until each hand's world target T.L /
    * T.R is within his arm's reach of its shoulder (REACH_K of the arm's length): a few steps, each
    * turning the torso about the axis that brings the shoulders towards the farthest hand's target.
+   * As an enduro rider's attack position: most of it at the hips (the pelvis tipped forward about his
+   * hip joints, the back kept nearly straight: REACH_SHARE), and his head kept up, looking ahead.
    */
   reachFor(T) {
     const B = this.bones;
     const arm = (s) => B['upperArm' + s].getWorldPosition(_ikA).distanceTo(B['foreArm' + s].getWorldPosition(_ikB)) + B['foreArm' + s].getWorldPosition(_ikA).distanceTo(B['hand' + s].getWorldPosition(_ikB));
     const reach = { L: REACH_K * arm('L'), R: REACH_K * arm('R') };
-    for (let it = 0; it < 5; it++) {
+    // (a bone turned by a world rotation about axis; the hips about his hip joints' middle, which stays put)
+    const turn = (b, axis, a) => {
+      const pq = b.parent.getWorldQuaternion(new THREE.Quaternion());
+      const ql = pq.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(axis, a)).multiply(pq);
+      b.quaternion.premultiply(ql);
+      this.bent.push([b, ql.invert()]);
+      b.updateMatrixWorld(true);
+    };
+    const hinge = (axis, a) => {
+      const mid = B.thighL.getWorldPosition(new THREE.Vector3()).add(B.thighR.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
+      turn(B.hips, axis, a);
+      const now = B.thighL.getWorldPosition(new THREE.Vector3()).add(B.thighR.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
+      this.ikHips ??= B.hips.position.clone();
+      B.hips.position.copy(B.hips.parent.worldToLocal(B.hips.getWorldPosition(_ikA).add(mid.sub(now))));
+      B.hips.updateMatrixWorld(true);
+    };
+    let bent = false;
+    for (let it = 0; it < 6; it++) {
       let worst = 0, side = null;
       for (const s of ['L', 'R']) {
         if (!T?.[s]) continue;
         const ex = B['upperArm' + s].getWorldPosition(_ikA).distanceTo(T[s]) - reach[s];
         if (ex > worst) (worst = ex), (side = s);
       }
-      if (worst < 0.004) return;
-      const piv = B.spine.getWorldPosition(new THREE.Vector3());
+      if (worst < 0.004) break;
+      const piv = B.thighL.getWorldPosition(new THREE.Vector3()).add(B.thighR.getWorldPosition(new THREE.Vector3())).multiplyScalar(0.5);
       const sh = B['upperArm' + side].getWorldPosition(new THREE.Vector3()).sub(piv);
       const to = T[side].clone().sub(piv);
       const axis = new THREE.Vector3().crossVectors(sh, to);
-      if (axis.lengthSq() < 1e-8) return;
+      if (axis.lengthSq() < 1e-8) break;
       axis.normalize();
-      const ang = Math.min(0.5, (1.15 * worst) / Math.max(0.2, sh.length()));
-      for (const [b, k] of [[B.spine, 0.55], [B.chest, 0.45]]) {
-        const pq = b.parent.getWorldQuaternion(new THREE.Quaternion());
-        const ql = pq.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(axis, ang * k)).multiply(pq);
-        b.quaternion.premultiply(ql);
-        this.bent.push([b, ql.invert()]);
-        b.updateMatrixWorld(true);
-      }
+      const ang = Math.min(0.5, (1.1 * worst) / Math.max(0.3, sh.length()));
+      hinge(axis, ang * REACH_SHARE.hips);
+      turn(B.spine, axis, ang * REACH_SHARE.spine);
+      turn(B.chest, axis, ang * REACH_SHARE.chest);
+      bent = true;
     }
+    if (!bent) return;
+    // his head up: the neck and head turned back until his head stands no more than HEAD_UP from upright
+    const up = new THREE.Vector3(0, 1, 0);
+    const nk = B.neck.getWorldPosition(new THREE.Vector3());
+    const dir = B.head.getWorldPosition(new THREE.Vector3()).sub(nk);
+    const tilt = dir.angleTo(up);
+    if (tilt <= HEAD_UP) return;
+    const axis = new THREE.Vector3().crossVectors(dir, up);
+    if (axis.lengthSq() < 1e-8) return;
+    axis.normalize();
+    turn(B.neck, axis, tilt - HEAD_UP);
+    turn(B.head, axis, (tilt - HEAD_UP) * 0.25);
   }
   /**
    * The rope: rappelling, from its anchor (ropeTop: a world point, set by whoever drives the
@@ -7461,32 +7493,59 @@ export class OperatorFigure {
    * His anatomy drawn on him (render/anatomyVision.js anatomyGroups): 'xray' his bones, 'echo' his
    * vessels and organs, 'off' none. Each segment's on its bone (the limbs' turned from the anatomy's
    * standing axis onto the bone's), so it moves with every clip, his own body's (sim/anatomy.js
-   * segmentsOf): what the hit tests meet. Seen through him (the Rig's Body section).
+   * segmentsOf): what the hit tests meet. Seen through him (the Rig's Body section). Drawn cheap: one
+   * skinned mesh a material (2 x-ray, 5 echo; each segment's vertices wholly on its bone), not a mesh
+   * a bone, vessel and organ (34 and 67 a man: four men's x-ray and echo fell to 8–17 fps).
    */
   showAnatomy(mode = 'off') {
     this.anatomyMode = mode;
     for (const o of this.anatomyParts ?? []) {
       o.parent?.remove(o);
-      o.traverse((m) => m.geometry?.dispose());
+      o.geometry?.dispose();
     }
     this.anatomyParts = [];
     if (mode !== 'xray' && mode !== 'echo') return this;
     const Lo = rigLayout(this.body);
+    const skel = this.skel;
+    const meshes = [];
+    const at = new Map(); // mesh → [its bone's index, its frame in the bind pose]
     for (const [id, g] of anatomyGroups(mode, this.body)) {
       const bone = this.bones[SEG_BONE[id]];
-      if (!bone) continue;
+      const k = bone ? skel.bones.indexOf(bone) : -1;
+      if (k < 0) continue;
+      // (its frame on the bone, as it hung there: the limbs' turned from the anatomy's standing axis onto the bone's)
       const w = new THREE.Group();
-      w.userData.anatomy = true;
-      w.renderOrder = 10;
       const q = SEG_AXIS[id];
       const a = id === 'trunk' ? null : V3(segmentOf(this.body, id).a);
       if (q) w.quaternion.copy(q), w.position.copy(a).applyQuaternion(q).negate();
       else if (id.startsWith('foot')) w.position.copy(a).negate();
       else w.position.fromArray(Lo.J[bone.name]).negate();
       w.add(g);
-      w.traverse((m) => (m.frustumCulled = false));
-      bone.add(w);
-      this.anatomyParts.push(w);
+      w.updateMatrixWorld(true);
+      // (skinned with the identity bind: a vertex at the bone's bind frame × its place on the bone)
+      const bind = skel.boneInverses[k].clone().invert();
+      g.traverse((m) => {
+        if (!m.isMesh) return;
+        meshes.push(m);
+        at.set(m, [k, bind.clone().multiply(m.matrixWorld)]);
+      });
+    }
+    const person = this.group.children.find((c) => c.name === 'person') ?? this.group;
+    const skin = (geo, m) => {
+      const n = geo.attributes.position.count;
+      const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+      for (let v = 0; v < n; v++) (si[v * 4] = at.get(m)[0]), (sw[v * 4] = 1);
+      geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
+      geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+    };
+    for (const { material, geometry } of mergeByMaterial(meshes, (m) => at.get(m)[1], skin)) {
+      const sm = new THREE.SkinnedMesh(geometry, material);
+      sm.userData.anatomy = true;
+      sm.renderOrder = 10;
+      sm.frustumCulled = false;
+      person.add(sm);
+      sm.bind(skel, BIND_I);
+      this.anatomyParts.push(sm);
     }
     return this;
   }

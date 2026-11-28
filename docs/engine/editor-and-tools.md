@@ -1378,6 +1378,27 @@ landscape; saving the scene (in the browser or Export JSON) keeps it, and loadin
 terrain's ground in place of the generator's. A built-in scenario stays as it is in code until it
 is saved as a scene.
 
+**A stroke rebuilds only what it touched** (models/terrainRebuild.js). A brush stroke, a road or an
+undo/redo of one on a taken-over ground no longer rebuilds the whole scene (C.restart: every
+generator, the simulation and every renderer, 50–85 s on the city and the great forest): the
+terrain's field before and after (terrainField, a few ms) gives the cells whose column changed
+(their top, surface, make, depth, water, moisture), and one cell round them (a column's depth reads
+its neighbours'); in those voxel columns the terrain's own voxels are cleared and its prims laid
+again (voxelizer.js `placeObject(…, { clip })`), into the empty cells as in a full build, so the box
+comes out voxel for voxel as a whole rebuild lays it (test/terrainRebuild.test.js: a 3 m raise beside
+a building in the city, equal to the full rebuild, then undone, in well under a second). The world's
+lists are brought up to date and the renderers mesh again only the chunks whose voxels changed.
+Undo and redo of a stroke go the same way (editor.js restore → terrainMode.js `quickRestore`: the
+scene differs from this one only in the picked terrain's brush layer). Painted vegetation (it adds
+objects), a turned terrain, a change of its size, or the vegetation its areas planted in the box
+rebuild the scene as before. Left to the next full rebuild: the ground cover's tufts and mushrooms
+over a raised spot keep their height; the snow field's depth from snowfields.
+
+**Structures keep their top.** A raise on a taken-over ground rises in a column only up to the first
+voxel not the terrain's above its top as taken over (models/terrain.js gives its prims a `cap`, the
+voxelizer stops the column there): before, a raise beside a building laid the street's concrete in
+its rooms (209 voxels for a dab beside each of the city's buildings) and over what stood on it.
+
 Where the ground ends: per column, from its lowest solid voxel above the world's ground layer up,
 the voxels of a ground material (soil, grass, sand, gravel, rock, basalt, ash, mud; paving:
 concrete, a street's; not cut stone, sandstone or flagstones: masonry, a statue) laid by *the

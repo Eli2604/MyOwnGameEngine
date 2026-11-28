@@ -223,8 +223,12 @@ a gusty 11 m/s side wind; yours on chains at the start).
   the roof, the bonnet sloping to its nose and the boot, deepest in the middle and rounded off to
   nothing at the edges, ragged where it thins. The cushions are lit as the ground's snow is (the sun,
   the sky's light, shadows: a standard material, its shape raised on the CPU when the depth changes
-  by a millimetre); their own unlit shader made them a dark blue slab at dawn. Snow blown by the wind
-  at a parked car (sim/snowDrift.js) partly lies on it, the rest drifts against its side; a car
+  by a millimetre); their own unlit shader made them a dark blue slab at dawn. The parked car's dark-blue
+  box frosted at its edges (winterPass) was its own voxels drawn round its shaped body: when the
+  bodies are built again at another tier (render/cars.js setQuality → drop) a never-moved car's voxels
+  were shown and never hidden again; they are now weighed afresh (test/carWinter.test.js). Snow blown by
+  the wind at a parked car (sim/snowDrift.js) partly lies on it, at most `DRIFT.carMax` (6 cm: the
+  wind scours a roof; it laid up to 40 cm, a slab), the rest drifts against its side; a car
   driving packs its tracks. Tiers: `frostRes`, `frostTex`, `carSnowSeg`, `plume`, `carBody`.
 
 ## Flying the jet (carrier scenario)
@@ -487,8 +491,11 @@ round that misses ends.
   pillion's feet on his pegs, his hands at the rider's waist. Getting on and the vault weigh the
   saddle and pegs in as he comes over (`w`). render/riderIK.js `riderIK` turns that into the
   figure's IK pose (operator/rig.js `setIKPose`: `seat` moves the clip's hips so his hip joints are
-  there, the legs and arms solved to their points, `reach` bends his back down to the bars when
-  they are further than his arms go), every frame, for the world's riders (render/enemies.js) and
+  there, the legs and arms solved to their points, `reach` leans him down to the bars when
+  they are further than his arms go: `reachFor`, as an enduro rider's attack position, most of it at
+  the hips (the pelvis tipped about his hip joints, `REACH_SHARE` 72 %), the back nearly straight and
+  his head kept up, looking ahead (`HEAD_UP`); up on the pegs his back bent 28°, was 56° with his head
+  hanging 90° from upright, now 34°: test/riders.test.js), every frame, for the world's riders (render/enemies.js) and
   for you and anyone render/cars.js draws; a target that jumps when the clip changes is eased
   there (`RIDE_EASE`), a pedal going round is followed exactly. So he sits on it, his legs either
   side of it, whatever his body, however it leans, steers, wheelies or flies. The clips themselves
@@ -522,7 +529,10 @@ round that misses ends.
   crankcases, the clutch and ignition covers and their bolts, the finned barrel and head, the plug,
   the carburettor and its boot to the airbox, the kick starter, the gear lever, the brake pedal);
   the header (bronze and blue from its heat near the port) round to the silencer, a heat shield; a
-  shaped tank and its shrouds, the seat (rounded foam, its cover), the side panels and the number
+  shaped tank and its radiator shrouds (an angular outline: a straight top along the tank, a raked
+  front edge, the scoop's point low at the front, a cut-back rear; wrapped onto the tank's side at its
+  top and flaring out over the radiator; a white band raked back, a dark pinstripe and the black
+  scoop on it: they read as flat round discs with a white slash), the seat (rounded foam, its cover), the side panels and the number
   plates with their digits, the high front mudguard, the tail, the rear plate; knobbly tyres (rows of
   tread blocks), 36 crossed spokes, the hubs, wave discs and calipers; the chain's plates and
   rollers round both sprockets; the bars with grips, levers, the master cylinder, mirrors; the lamp

@@ -173,6 +173,11 @@ and feet.
   a film camera's **Vision**.
 - **His own body**: each man's figure is built for his body (`e.body`, below): a tall man's skeleton is
   drawn tall.
+- **Cheap**: a figure is one mesh a see-through material (`mergeByMaterial`: 2 draws x-ray, 5 echo; they
+  were 34 and 67 a man, and four men's x-ray and echo in the Rig fell to 8–17 fps at ~480 draw calls);
+  the Rig's is skinned to his bones (operator/rig.js `showAnatomy`: each segment's vertices wholly on
+  its bone). The world's vision draws a man further than `LOD_FAR` (14 m) with a coarser build
+  (`DETAIL`: fewer sides to the bones, vessels and organs, ~half the triangles).
 
 ### His body: the skeleton's proportions (sim/body.js)
 
@@ -183,6 +188,11 @@ agent (ai/agents.js `body`) and carried into scenes and Play (models/squad.js me
   chest (thoracic spine) and waist (lumbar) lengths; the torso's width; shoulder and hip width; each
   arm and leg bone's length and width; hand and foot size. **Presets** (`BODY_PRESETS`): average,
   tall and lean (1.98 m), short and stocky (1.60 m), heavy (120 kg), woman (1.69 m), teenager (1.61 m).
+  Picked in the Rig (rig/bodyPanel.js) or as an agent preset, the heavy man and the woman bring their
+  muscle and fat too (`presetBody`, `PRESET_FLESH`: sim/bodyLayers.js LAYER_PRESETS of the same name),
+  so his clothes and plate carrier, baked over his muscle and fat (operator/sculptLayers.js), show the
+  build (the belly 4 cm out, the bust 2.7 cm; the bones alone barely read dressed); the other presets
+  keep his layers. His brush sculpt is kept.
 - **Height is the result**: `stature(B)` adds the bones up, feet to crown; no field scales the whole.
 - **What follows** (`bodyStats`): mass (each segment's share by its volume), reach, the height he
   reaches, stride, strength (the limbs' cross-section; muscle comes in phase 2).

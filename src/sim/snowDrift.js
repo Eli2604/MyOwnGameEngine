@@ -44,6 +44,7 @@ export const DRIFT = {
   lip: 0.5, // m a drop off an edge for a cornice
   cornice: 0.35, // share of what goes over an edge that stays on its lip
   catchCar: 0.3, // share of what is blown at a parked car that lies on it
+  carMax: 0.06, // m the wind lays on a car's roof, bonnet and boot at most (it scours them: what it blows on lies in its lee, not a 40 cm slab on the roof)
   over: 0.5, // share of what is blown at a wall that goes over it (in the air) into its lee
   relax: 1.5, // m over which what is carried comes to what the wind there can carry
   bare: 0.6, // what the wind carries over bare ground (a road) for what it carries over snow
@@ -323,7 +324,11 @@ export function stepSnowDrift(sim, dt, D = {}) {
     const Wn = carWinter(c, { Tamb: W.ambient ?? 0 });
     const area = (c.spec?.L ?? 4.2) * (c.spec?.W ?? 1.8) * 0.75;
     const dd = m / (DRIFT.laid * area);
-    for (const id of ['roof', 'bonnet', 'boot']) Wn.surf[id].d = Math.min(0.4, Wn.surf[id].d + dd * (id === 'roof' ? 0.9 : 1.1));
+    for (const id of ['roof', 'bonnet', 'boot']) {
+      const S0 = Wn.surf[id];
+      // (topped up to carMax, never more by the wind; snow that fell there may lie deeper)
+      if (S0.d < DRIFT.carMax) S0.d = Math.min(DRIFT.carMax, S0.d + dd * (id === 'roof' ? 0.9 : 1.1));
+    }
   }
   packUnderCars(w, S);
   S.version++;
