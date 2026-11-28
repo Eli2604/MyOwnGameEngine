@@ -4,6 +4,7 @@ import { throwCanister } from '../sim/gas.js';
 import { shoot } from '../sim/wounds.js';
 import { vehicleSide } from './vehicleSides.js';
 import { designate, stepLaserMarks, endMark } from './laserMark.js';
+import { ARTILLERY, batteryOf, artilleryRound } from './artillery.js';
 
 /**
  * Closing in, cornering, and calling fire on it (either side). Over the squad AI (ai/squad.js),
@@ -32,7 +33,8 @@ import { designate, stepLaserMarks, endMark } from './laserMark.js';
  *    (or it is called off: "check fire", the mission dropped).
  *
  *   stepCornered(sim, squads)            reports, cordons, and the leader's call for support
- *   requestSupport(sim, sq, p, kind)     a fire mission: 'heli' | 'jet' | 'sniper' | 'tank'
+ *   requestSupport(sim, sq, p, kind)     a fire mission: 'heli' | 'jet' | 'sniper' | 'tank' | 'artillery'
+ *                                        (the command's own guns: ai/artillery.js, also called from the post)
  *   stepSupport(sim, dt)                 the missions under way (ETA, danger close, the strike)
  */
 export const CORNER = { close: 45, blocked: 5, probe: 6, far: 20, near: 8, again: 30 };
@@ -47,6 +49,8 @@ export const SUPPORT = {
   jet: { eta: 25, danger: 70, via: 'command', label: 'air strike' },
   sniper: { eta: 4, danger: 2, via: 'direct', label: 'overwatch shot' },
   tank: { eta: 8, danger: 18, via: 'direct', label: 'fire mission' },
+  // the command post's own guns (ai/artillery.js ARTILLERY: their eta and danger radius by mortars or howitzers)
+  artillery: { eta: 22, danger: 50, via: 'command', label: 'fire mission' },
 };
 const BEARING = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
@@ -131,6 +135,7 @@ export function pickSupport(sim, sq, E) {
   if (findTank(sim, sq, E)) return 'tank';
   const w = sim.world;
   if ((w.helis ?? []).some((h) => h.ai && !h.ai.crashed && sideOf(h.ai) === sideOf(sq))) return 'heli';
+  if (batteryOf(w, sideOf(sq), E)) return 'artillery';
   if (sq.host.airSupport !== false && w.commandPost !== undefined) return 'jet';
   return null;
 }
@@ -155,6 +160,9 @@ export function requestSupport(sim, sq, p, kind, opts = {}) {
   const lead = opts.by ?? sq.radioMan?.() ?? al[0];
   const unit = kind === 'sniper' ? findSniper(sim, sq, p) : kind === 'tank' ? findTank(sim, sq, p) : null;
   if ((kind === 'sniper' || kind === 'tank') && !unit) return null;
+  const battery = kind === 'artillery' ? batteryOf(w, sideOf(sq), p) : null;
+  if (kind === 'artillery' && !battery) return null;
+  const A = battery ? ARTILLERY[battery.artillery] : null;
   // the mark: smoke at it within a throw, else a laser on it, else its grid
   const near = lead && d2(lead.p, p) < 30;
   let mark = opts.laser ? 'laser' : near ? 'smoke' : lead?.kit?.laser !== false && lead ? 'laser' : 'grid';
@@ -168,13 +176,13 @@ export function requestSupport(sim, sq, p, kind, opts = {}) {
     laser = designate(sim, sq, lead, tgt ?? p.slice());
     if (!laser) mark = 'grid';
   }
-  const callsign = kind === 'heli' ? 'Viper' : kind === 'jet' ? 'Hammer' : kind === 'tank' ? 'Steel' : 'Hawk';
+  const callsign = A ? A.callsign : kind === 'heli' ? 'Viper' : kind === 'jet' ? 'Hammer' : kind === 'tank' ? 'Steel' : 'Hawk';
   const how = (opts.describe ? opts.describe + ', ' : '') + (mark === 'smoke' ? 'marked by red smoke' : mark === 'laser' ? 'laser on' : 'grid');
   const call = S.via === 'command'
-    ? `Command, ${sq.unit}: request ${S.label}, grid ${gridRef(p)}, ${how}, danger close ${S.danger} metres`
+    ? `Command, ${sq.unit}: request ${S.label}, grid ${gridRef(p)}, ${how}, danger close ${A?.danger ?? S.danger} metres`
     : `${callsign}, ${sq.unit}: ${S.label}, grid ${gridRef(p)}, ${how}`;
   sq.say?.(lead, call, 'order');
-  const M = { kind, sq, p: p.slice(), mark, unit, callsign, t0: w.time ?? 0, eta: (w.time ?? 0) + (sq.host.supportEta?.[kind] ?? S.eta), phase: 'inbound', shots: 0, laser };
+  const M = { kind, sq, p: p.slice(), mark, unit, callsign, t0: w.time ?? 0, eta: (w.time ?? 0) + (sq.host.supportEta?.[kind] ?? A?.eta ?? S.eta), phase: 'inbound', shots: 0, laser, ...(A ? { battery, guns: battery.artillery, rounds: Math.min(battery.ammo, A.rounds), danger: A.danger } : {}) };
   if (laser) {
     laser.mission = M;
     laser.until = Math.max(laser.until, M.eta + 40);
@@ -205,13 +213,14 @@ export function stepSupport(sim, dt) {
     }
     const side = sideOf(M.sq);
     // danger close: his side's men within its radius pulled back out of it
-    const close = (w.enemies ?? []).filter((m) => !m.dead && sideOf(m) === side && d2(m.p, M.p) < S.danger && !(M.kind === 'tank' && M.unit?.seats?.some((s) => s.who === m)));
+    const danger = M.danger ?? S.danger;
+    const close = (w.enemies ?? []).filter((m) => !m.dead && sideOf(m) === side && d2(m.p, M.p) < danger && !(M.kind === 'tank' && M.unit?.seats?.some((s) => s.who === m)));
     for (const m of close) {
       if (m.dangerClose === M) continue;
       m.dangerClose = M;
       const v = [m.p[0] - M.p[0], 0, m.p[2] - M.p[2]];
       const L = Math.hypot(v[0], v[2]) || 1;
-      const to = [M.p[0] + (v[0] / L) * (S.danger + 6), m.p[1], M.p[2] + (v[2] / L) * (S.danger + 6)];
+      const to = [M.p[0] + (v[0] / L) * (danger + 6), m.p[1], M.p[2] + (v[2] / L) * (danger + 6)];
       const sq = (M.sq.host.peers?.() ?? [M.sq]).find((q) => q.members().includes(m)) ?? M.sq;
       if (sq.follow && sq.route) sq.follow(m, sq.route(m.p, to, m, { links: true }), 'run', (q) => (q.arrived = true));
       else m.p = to; // (no squad to move him: put out of it)
@@ -250,7 +259,7 @@ function strike(sim, M, dt) {
     M.phase = 'striking';
     M.at = now;
     (w.events ??= []).push({ type: 'supportStrike', pos: M.p.slice(), time: now, name: M.callsign, kind: M.kind });
-    M.sq.say?.(M.sq.radioMan?.() ?? M.sq.members()[0], `${M.sq.unit}, ${M.callsign}: ${M.kind === 'sniper' ? 'on target, sending' : M.kind === 'tank' ? 'on the way' : 'in hot'}`, 'reply');
+    M.sq.say?.(M.sq.radioMan?.() ?? M.sq.members()[0], `${M.sq.unit}, ${M.callsign}: ${M.kind === 'sniper' ? 'on target, sending' : M.kind === 'tank' ? 'on the way' : M.kind === 'artillery' ? 'shot, over' : 'in hot'}`, 'reply');
   }
   if (M.kind === 'sniper') {
     const m = M.unit;
@@ -265,6 +274,8 @@ function strike(sim, M, dt) {
     }
     return M.shots < 2 && !!tgt && now - M.at < 6;
   }
+  // the command's guns (ai/artillery.js): a round every few seconds, plunging onto the point
+  if (M.kind === 'artillery') return artilleryRound(sim, M);
   if (M.kind === 'tank') {
     // its crew lay and fire (ai/tankCrew.js fireMission): done once its rounds are out
     const fm = M.unit?.td?.fireMission;

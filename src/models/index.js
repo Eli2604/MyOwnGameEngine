@@ -121,6 +121,7 @@ import { RAIL_MODELS } from './rail.js';
 import cityBuilding from './cityBuilding.js';
 import cityStreets from './cityStreets.js';
 import { SURVEIL_MODELS } from './surveillance.js';
+import { commandPost } from './commandPost.js';
 
 /**
  * Model registry. Every model is:
@@ -137,6 +138,8 @@ export const MODELS = { officeShell, officeBlock, tree, grass, car, house, candl
 Object.assign(MODELS, { giantSpider, monkeys, apes });
 // security cameras, their power cabinet and server, the monitor wall, mirrors, a guarded office (models/surveillance.js)
 Object.assign(MODELS, SURVEIL_MODELS);
+// the command post: the headcams on its monitor wall, its own artillery (models/commandPost.js, render/commandWall.js, ai/artillery.js)
+Object.assign(MODELS, { commandPost });
 
 export function resolveParams(model, given = {}) {
   const out = {};

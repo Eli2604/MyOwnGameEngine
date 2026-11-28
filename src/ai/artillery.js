@@ -1,0 +1,107 @@
+import { sideOf } from './sides.js';
+
+/**
+ * The command's own artillery (PLAN1 §7; docs/TODO.md): the guns of a command post (models/commandPost.js
+ * `artillery`: mortars or howitzers, off the map behind it, `ammo` rounds with them). A fire mission on
+ * a point is called from the post itself (callArtillery: the command's screen, a test, a story action)
+ * or by one of its teams through the command (ai/fireSupport.js requestSupport 'artillery', picked when
+ * the side has guns in range and no sniper or tank of its own near). Either way it is a mission of
+ * ai/fireSupport.js: inbound for the guns' time of flight, danger close cleared (its men pulled out of
+ * the radius), then the rounds fall: the existing ordnance (sim.fireRocket with its motor off: a ballistic
+ * shell, its blast sim/explosions.js explode), plunging onto the point from up-range, spread round it.
+ *
+ *   ARTILLERY                          the guns: eta (s), danger (m), rounds a mission, gap (s between
+ *                                      rounds), energy (J), spread (m), range (m), fall (s of flight)
+ *   batteryOf(w, side, p?)             the side's command post with guns that can reach p (and rounds left)
+ *   callArtillery(sim, side, p, opts)  a fire mission from the command post: the mission, or null
+ *   artilleryRound(sim, M)             one round onto the mission's point (ai/fireSupport.js strike)
+ */
+export const ARTILLERY = {
+  mortars: { label: 'mortars', callsign: 'Thunder', eta: 22, danger: 50, rounds: 4, gap: 2.2, energy: 1.2e6, spread: 10, range: 6000, fall: 7 },
+  howitzers: { label: 'howitzers', callsign: 'Anvil', eta: 40, danger: 90, rounds: 6, gap: 3, energy: 4e6, spread: 16, range: 20000, fall: 9 },
+};
+const d2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+const gridRef = (p) => `${String(Math.max(0, Math.round(p[0]))).padStart(4, '0')} ${String(Math.max(0, Math.round(p[2]))).padStart(4, '0')}`;
+
+/** The side's command post whose guns reach p (rounds left); null if none. */
+export function batteryOf(w, side, p = null) {
+  for (const cp of w.commandPosts ?? []) {
+    const A = ARTILLERY[cp.artillery];
+    if (!A || cp.side !== side || cp.destroyed || (cp.ammo ?? 0) <= 0) continue;
+    if (p && d2(cp.p, p) > A.range) continue;
+    return cp;
+  }
+  return null;
+}
+
+/**
+ * The command as the caller of its own mission: what ai/fireSupport.js stepSupport reads of a team
+ * (its side, its name on the net, its peers to pull back out of the danger radius, its radio).
+ */
+function commandCaller(sim, side) {
+  const w = sim.world;
+  return {
+    unit: 'Command',
+    side,
+    command: true,
+    time: w.time ?? 0,
+    radioQueue: [],
+    members: () => [],
+    host: { side, peers: () => (sim.squads ?? []).filter((q) => sideOf(q.host ?? q) === side) },
+    say: (m, text, kind) => (w.events ??= []).push({ type: 'commandRadio', time: w.time ?? 0, name: 'Command', side, text, kind }),
+  };
+}
+
+/**
+ * A fire mission from the command post on p: opts.rounds (default the guns'), opts.describe (what the
+ * target is). Returns the mission (in w.fireMissions, run by ai/fireSupport.js stepSupport), or null
+ * (no guns of that side, out of range, or no rounds left).
+ */
+export function callArtillery(sim, side, p, opts = {}) {
+  const w = sim.world;
+  const cp = batteryOf(w, side, p);
+  if (!cp) return null;
+  const A = ARTILLERY[cp.artillery];
+  const sq = opts.by ?? commandCaller(sim, side);
+  const rounds = Math.max(1, Math.min(cp.ammo, opts.rounds ?? A.rounds));
+  const now = w.time ?? 0;
+  const M = { kind: 'artillery', sq, p: p.slice(), mark: 'grid', unit: cp, battery: cp, guns: cp.artillery, callsign: A.callsign, t0: now, eta: now + (opts.eta ?? A.eta), phase: 'inbound', shots: 0, rounds, danger: A.danger, laser: null };
+  (w.fireMissions ??= []).push(M);
+  const call = `${A.callsign}, Command: fire mission, grid ${gridRef(p)}${opts.describe ? ', ' + opts.describe : ''}, ${rounds} rounds HE, danger close ${A.danger} metres`;
+  const ack = `Command, ${A.callsign}: ${rounds} rounds HE, shot over, splash in ${Math.round(M.eta - now)} seconds`;
+  sq.say?.(null, call, 'order');
+  (w.events ??= []).push({ type: 'supportRequested', pos: p.slice(), time: now, name: sq.unit, kind: 'artillery', mark: 'grid', call, ack });
+  (w.events ??= []).push({ type: 'commandRadio', time: now + 2, name: A.callsign, side, text: ack, kind: 'reply' });
+  return M;
+}
+
+/**
+ * One round onto the mission's point (true while there are more to come): every A.gap s, from up-range
+ * of the point (the post's side of it) high over the world, falling for A.fall s onto a spot spread
+ * round it. A round out of the guns' ammunition.
+ */
+export function artilleryRound(sim, M) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  const A = ARTILLERY[M.guns] ?? ARTILLERY.mortars;
+  const cp = M.battery;
+  if (M.shots >= M.rounds || (cp && cp.ammo <= 0)) return false;
+  if (now - (M.lastShot ?? -99) < A.gap) return true;
+  const rnd = M.rand ?? Math.random;
+  const ang = rnd() * Math.PI * 2, r = A.spread * Math.sqrt(rnd());
+  const aim = [M.p[0] + Math.cos(ang) * r, M.p[1], M.p[2] + Math.sin(ang) * r];
+  // (up-range: from the point towards the post, on beyond it; plunging, ~60° down)
+  const back = cp?.p ? [cp.p[0] - M.p[0], cp.p[2] - M.p[2]] : [-1, 0];
+  const L = Math.hypot(back[0], back[1]) || 1;
+  const T = A.fall, G = 9.81;
+  const src = [aim[0] + (back[0] / L) * 260, aim[1] + 420, aim[2] + (back[1] / L) * 260];
+  const vel = [(aim[0] - src[0]) / T, (aim[1] - src[1] + 0.5 * G * T * T) / T, (aim[2] - src[2]) / T];
+  sim.fireRocket?.(src, vel, A.energy);
+  const g = w.projectiles?.[w.projectiles.length - 1];
+  if (g) (g.burn = 0), (g.support = 'artillery'), (g.shell = true); // (no motor: a shell, ballistic)
+  M.shots++;
+  M.lastShot = now;
+  if (cp) cp.ammo--;
+  (w.events ??= []).push({ type: 'supportShot', pos: aim, time: now, name: M.callsign, kind: 'artillery' });
+  return M.shots < M.rounds;
+}

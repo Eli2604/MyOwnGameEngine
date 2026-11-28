@@ -46,6 +46,7 @@ import { voxelDecals } from './decals.js';
 import { LampRenderer } from './lamps.js';
 import { BEAM_UNIFORMS, BEAM_SMOKE, beamScatter, setBeamTier, smokeIn } from './lightBeams.js';
 import { SurveilRenderer } from './surveil.js';
+import { CommandWallRenderer } from './commandWall.js';
 import { LaserRenderer } from './laser.js';
 import { SoldierFx } from './soldierFx.js';
 import { fxOf } from './quality.js';
@@ -299,6 +300,7 @@ export class View {
     this.laserR = new LaserRenderer(this.root); // the laser cutter's beam and sparks, charges on walls (sim/laserCutter.js, sim/acts.js)
     this.lampsR = new LampRenderer(this.root); // flood lights and alarms (sim/alarms.js)
     this.surveilR = new SurveilRenderer(this.root, this); // security cameras, mirrors, the monitor wall's feeds (sim/surveil.js)
+    this.commandWallR = new CommandWallRenderer(this.root, this); // the command post's monitor wall: the headcams (ai/intel.js feeds)
     this.fogBanks = new FogBankRenderer(this.root); // weather zones' fog lying in the valleys (render/weatherZones.js)
     this.shards = new ShardRenderer(this.root); // glass shards falling from a broken pane
     this.vision = new AnatomyVision(this.root); // x-ray (bones) or echo (vessels, organs) through people
@@ -608,6 +610,7 @@ export class View {
     this.fogBanks.setWorld(world);
     this.lampsR.setWorld(world);
     this.surveilR.setWorld(world);
+    this.commandWallR.setWorld(world);
     this.laserR.setWorld(world);
     this.soldierFx.setWorld(world);
     this.catapultR.setWorld(world);
@@ -1364,6 +1367,7 @@ export class View {
     // the grass's fine blades (render/grassFur.js): thinner a level down, none at the lowest two
     this.trees?.setGrassDetail?.((this.grassUser ?? 1) * P.grass);
     this.shoreR?.setDetail(P.shore ?? 1); // (a shore's tufts, wrack and shells: fewer, simpler a level down)
+    this.commandWallR?.setTier(P.name); // (the headcam feeds' size, how many a frame: render/commandWall.js COMMAND_WALL)
     this.surveilR?.setTier(P.name); // (mirrors planar or polished, the monitor feeds' size and rate: render/quality.js SURVEIL_QUALITY)
     // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
@@ -1684,6 +1688,7 @@ export class View {
     this.skyR.starFog(this.scene.fog?.density ?? 0, this.weatherNow?.fog ?? 0);
     this.lampsR.update(this.time ?? 0, this.camera);
     this.surveilR.update(this.time ?? 0, sim);
+    this.commandWallR.update(this.time ?? 0);
     this.laserR.update(dt, this.time ?? 0);
     this.catapultR.update(this.time ?? 0);
     updateGlassRain(dt, sim.weather); // the beads on the glass (render/glassRain.js)
