@@ -5,9 +5,9 @@ import { ModelStore } from '../src/editor/modelStore.js';
 import { getEntry, unregisterEntry, registerEntries } from '../src/models/modelLibrary.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { importedParams, embedDef } from '../src/models/imported.js';
-import { primitive, voxelBlock, meshVolume, meshBounds, edgeStats, transformMesh, cloneMesh, PRIMITIVE_KEYS, fromObject3D, triangleCount } from '../src/objects/design.js';
+import { primitive, voxelBlock, meshVolume, meshBounds, edgeStats, transformMesh, cloneMesh, PRIMITIVE_KEYS, fromObject3D, triangleCount, creasedMesh, weldExact, toGeometry } from '../src/objects/design.js';
 import { MeshSculpt } from '../src/objects/sculptMesh.js';
-import { booleanMesh } from '../src/objects/csg.js';
+import { booleanMesh, booleanAsync, CSG_WORKER } from '../src/objects/csg.js';
 import { writeGlb, writeObj, writeStl } from '../src/objects/glb.js';
 import { saveDesign, loadDesign, startMesh, duplicateObject, renameObject, deleteObject, objectMenu, uniqueName } from '../src/objects/library.js';
 import { sphereCloud, meshPoints } from '../src/objects/pointCloud.js';
@@ -142,6 +142,37 @@ test('booleans: a box minus a sphere at its corner loses an eighth of the sphere
   S.end();
 });
 
+test('booleans on a big mesh: only the faces where they meet enter the BSP (the same result, far quicker); run off the thread where there are workers, with progress', async () => {
+  const a = primitive('sphere', { detail: 1.25 });
+  a.regions[0].map = { name: 'skin.png', mime: 'image/png', data: new Uint8Array([1, 2, 3]) };
+  const b = primitive('box', { size: 0.3, detail: 0.5 });
+  b.regions = [{ name: 'Cut', color: '#ff0000', material: 'stone' }];
+  transformMesh(b, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.45, 0.1, 0, 1]);
+  assert.ok(triangleCount(a) > 6000, `a big mesh (${triangleCount(a)} faces)`);
+  for (const op of ['subtract', 'add', 'intersect']) {
+    let inTree = 0;
+    const t0 = performance.now();
+    const fast = booleanMesh(a, b, op, { onProgress: (f, what) => (inTree ||= +(/trees of ([\d,.\s]+) and/.exec(what)?.[1] ?? '0').replace(/\D/g, '')) });
+    const t1 = performance.now();
+    const slow = booleanMesh(a, b, op, { prefilter: false });
+    const t2 = performance.now();
+    assert.ok(Math.abs(meshVolume(fast) - meshVolume(slow)) < 1e-6, `${op}: the same volume (${meshVolume(fast).toFixed(6)} / ${meshVolume(slow).toFixed(6)})`);
+    assert.equal(triangleCount(fast) > 0, triangleCount(slow) > 0);
+    if (op === 'subtract') {
+      assert.deepEqual(meshBounds(fast).size.map((v) => +v.toFixed(4)), meshBounds(slow).size.map((v) => +v.toFixed(4)), 'the same bounds');
+      assert.ok(inTree > 0 && inTree < triangleCount(a) / 10, `few of its faces in the tree (${inTree} of ${triangleCount(a)})`);
+      assert.ok(t1 - t0 < (t2 - t1) / 2, `quicker (${(t1 - t0).toFixed(0)} ms against ${(t2 - t1).toFixed(0)} ms)`);
+    }
+  }
+  // (node: no workers, so on this thread; the regions' maps put back on the result either way)
+  assert.equal(CSG_WORKER.on, typeof Worker !== 'undefined');
+  const said = [];
+  const R = await booleanAsync(a, b, 'subtract', { onProgress: (f, what) => said.push([f, what]) });
+  assert.ok(Math.abs(meshVolume(R) - meshVolume(booleanMesh(a, b, 'subtract'))) < 1e-9);
+  assert.equal(R.regions[0].map?.name, 'skin.png', 'its texture kept');
+  assert.ok(said.length >= 3 && said[said.length - 1][0] === 1, 'its progress, to the end');
+});
+
 test('export: GLB out and back in (the same vertices and faces), OBJ and STL', async () => {
   const m = primitive('torus');
   m.regions.push({ name: 'Rim', color: '#aa0000', material: 'rubber' });
@@ -161,6 +192,139 @@ test('export: GLB out and back in (the same vertices and faces), OBJ and STL', a
   const stl = writeStl(m);
   assert.equal(new DataView(stl.buffer).getUint32(80, true), m.idx.length / 3);
   assert.equal(stl.length, 84 + 50 * (m.idx.length / 3));
+});
+
+test('sharp edges: a box’s faces have flat normals after export and import (GLB, OBJ); a sphere stays smooth; a cut’s edges are split; welded back to sculpt', async () => {
+  const box = primitive('box');
+  const C = creasedMesh(box, 35);
+  assert.ok(C.pos.length > box.pos.length, 'its edges’ vertices split');
+  assert.equal(C.idx.length, box.idx.length);
+  // each face's corners: the face's own normal (flat)
+  const flat = (pos, idx, nrm, what) => {
+    let worst = 1;
+    for (let t = 0; t < idx.length; t += 3) {
+      const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+      const u = [pos[b] - pos[a], pos[b + 1] - pos[a + 1], pos[b + 2] - pos[a + 2]], v = [pos[c] - pos[a], pos[c + 1] - pos[a + 1], pos[c + 2] - pos[a + 2]];
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const l = Math.hypot(...n);
+      for (const q of [a, b, c]) worst = Math.min(worst, (n[0] * nrm[q] + n[1] * nrm[q + 1] + n[2] * nrm[q + 2]) / l);
+    }
+    assert.ok(worst > 0.9999, `${what}: flat (worst ${worst})`);
+  };
+  flat(C.pos, C.idx, C.nrm, 'creased');
+  // out as a .glb and back in by three.js's loader: its normals as written
+  const glb = writeGlb(box, { name: 'Crate' });
+  const gltf = await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength), '');
+  let geo = null;
+  gltf.scene.traverse((o) => o.isMesh && (geo ??= o.geometry));
+  flat(geo.getAttribute('position').array, geo.index.array, geo.getAttribute('normal').array, 'GLB read back');
+  // the OBJ's vn lines: one a corner's normal, flat
+  const { obj } = writeObj(box, { name: 'crate' });
+  const L = obj.split('\n');
+  const V = L.filter((l) => l.startsWith('v ')).flatMap((l) => l.split(' ').slice(1, 4).map(Number));
+  const N = L.filter((l) => l.startsWith('vn ')).flatMap((l) => l.split(' ').slice(1, 4).map(Number));
+  const F = L.filter((l) => l.startsWith('f ')).flatMap((l) => l.split(' ').slice(1).map((q) => +q.split('/')[0] - 1));
+  flat(V, F, N, 'OBJ');
+  // smooth off (180): one vertex a place, its normals rounded over the edges
+  assert.equal(writeObj(box, { name: 'b', crease: 180 }).obj.split('\n').filter((l) => l.startsWith('v ')).length, box.pos.length / 3);
+  // a sphere: no edge sharp, nothing split
+  const sp = primitive('sphere');
+  assert.equal(creasedMesh(sp, 35).pos.length, sp.pos.length);
+  // a boolean's cut: its rim split, the faces on either side flat across it
+  const T = primitive('sphere', { size: 0.6, detail: 0.5 });
+  transformMesh(T, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.35, 0.35, 0.35, 1]);
+  const cut = booleanMesh(primitive('box'), T, 'subtract');
+  const Cc = creasedMesh(cut, 35);
+  assert.ok(Cc.pos.length > cut.pos.length * 1.05, 'the cut’s rim and the box’s edges split');
+  // the drawn geometry: normals as split, its positions mapped back to the mesh's
+  const g = toGeometry(cut, { crease: 35 });
+  assert.equal(g.getAttribute('position').count, Cc.pos.length / 3);
+  assert.equal(g.userData.src.length, Cc.pos.length / 3);
+  // welded back: the sculpt's mesh again
+  const back = weldExact(fromObject3D(gltf.scene));
+  assert.equal(back.pos.length, box.pos.length, 'one vertex a place again');
+  assert.ok(edgeStats(back).closed);
+});
+
+test('sculpt layers on an object (the body’s mechanism): named, each a strength; undo; kept in its entry and its .glb; folded into the base', async () => {
+  const m = primitive('sphere');
+  const S = new MeshSculpt(m);
+  const p0 = m.pos.slice();
+  S.layersOn('Bumps');
+  assert.ok(m.base && m.base.length === m.pos.length, 'its base: the surface so far');
+  const hit = { p: [0, 0.5, 0], n: [0, 1, 0] };
+  // the vertex nearest the dab
+  let top = 0;
+  for (let i = 0; i < m.pos.length / 3; i++) if (m.pos[i * 3 + 1] > m.pos[top * 3 + 1]) top = i;
+  S.begin();
+  for (let k = 0; k < 6; k++) S.stroke({ kind: 'pull', radius: 0.2, strength: 0.6 }, hit);
+  S.end();
+  const up1 = m.pos[top * 3 + 1] - p0[top * 3 + 1];
+  assert.ok(up1 > 0.03, `pulled out by the layer (${up1.toFixed(3)})`);
+  assert.ok(Math.abs(m.base[top * 3 + 1] - p0[top * 3 + 1]) < 1e-6, 'the base not moved');
+  // its strength: 0 off, 2 twice
+  S.setStrength(0, 0);
+  assert.ok(Math.abs(m.pos[top * 3 + 1] - p0[top * 3 + 1]) < 1e-5, 'off: the base again');
+  S.setStrength(0, 2);
+  const up2 = m.pos[top * 3 + 1] - p0[top * 3 + 1];
+  assert.ok(Math.abs(up2 / up1 - 2) < 0.05, `twice (${(up2 / up1).toFixed(3)})`);
+  S.setStrength(0, 1.5);
+  S.setStrength(0, 1);
+  // a second layer: pushed in elsewhere
+  S.addLayer('Dents');
+  assert.equal(S.layers.active, 1);
+  S.begin();
+  for (let k = 0; k < 4; k++) S.stroke({ kind: 'push', radius: 0.15, strength: 0.5 }, { p: [0.5, 0, 0], n: [1, 0, 0] });
+  S.end();
+  const J = S.layersJSON();
+  assert.deepEqual(J.layers.map((l) => [l.name, l.k]), [['Bumps', 1], ['Dents', 1]]);
+  assert.ok(J.layers.every((l) => l.d.length > 10), 'each layer’s lattice kept, sparse and coded');
+  // undo: the stroke, the new layer, the strength drag (one step), back to as pulled
+  const withDents = m.pos.slice();
+  assert.ok(S.undo() && S.undo());
+  assert.equal(S.layers.layers.length, 1, 'the second layer undone');
+  assert.ok(S.undo(), 'the strength drag: one step');
+  assert.ok(Math.abs(m.pos[top * 3 + 1] - p0[top * 3 + 1] - up1) < 1e-5, 'as before the drag');
+  assert.equal(S.layers.layers[0].k, 1);
+  assert.ok(S.redo() && S.redo() && S.redo());
+  assert.equal(S.layers.layers.length, 2);
+  let worst = 0;
+  for (let i = 0; i < m.pos.length; i++) worst = Math.max(worst, Math.abs(m.pos[i] - withDents[i]));
+  assert.ok(worst < 1e-5, `redone as it was (${worst})`);
+  // the base itself (★ Base): its own sculpt under the layers
+  S.setActive(-1);
+  const b0 = m.base[top * 3 + 1];
+  S.begin();
+  S.stroke({ kind: 'pull', radius: 0.2, strength: 0.6 }, hit);
+  S.end();
+  assert.ok(m.base[top * 3 + 1] > b0 + 0.005, 'the base sculpted');
+  // kept: its layers on its entry, its base in its .glb; read back, the same layers
+  const store = new ModelStore();
+  const E = await saveDesign(store, m, { name: 'Layered', design: { from: 'sphere', layers: S.layersJSON() } });
+  const L = await loadDesign(store, E.id);
+  assert.ok(L.mesh.base, 'its base read back from the .glb');
+  const S2 = new MeshSculpt(L.mesh, { layers: L.entry.design.layers });
+  assert.equal(S2.layers.layers.length, 2);
+  assert.deepEqual(S2.layers.layers.map((l) => l.name), ['Bumps', 'Dents']);
+  const near = (M, p) => {
+    let best = 0, bd = Infinity;
+    for (let i = 0; i < M.pos.length / 3; i++) {
+      const d = Math.hypot(M.pos[i * 3] - p[0], M.pos[i * 3 + 1] - p[1], M.pos[i * 3 + 2] - p[2]);
+      if (d < bd) (bd = d), (best = i);
+    }
+    return best;
+  };
+  const t2 = near(L.mesh, [m.pos[top * 3], m.pos[top * 3 + 1], m.pos[top * 3 + 2]]);
+  const was = L.mesh.pos[t2 * 3 + 1];
+  S2.setStrength(0, 0);
+  assert.ok(L.mesh.pos[t2 * 3 + 1] < was - 0.02, 'its first layer dialled out after reading it back');
+  // folded into the base: no layers after, the surface as it showed
+  const shown = L.mesh.pos.slice();
+  S2.bakeLayers();
+  assert.equal(S2.layers, null);
+  assert.equal(L.mesh.base, undefined);
+  assert.deepEqual([...L.mesh.pos], [...shown]);
+  unregisterEntry(E.id);
 });
 
 test('a point cloud of a sphere meshes to a closed surface of the right radius, coloured from its points', () => {

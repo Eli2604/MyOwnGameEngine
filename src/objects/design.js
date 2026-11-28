@@ -102,6 +102,7 @@ export function cloneMesh(m) {
     col: m.col ? m.col.slice() : null,
     uv: m.uv ? m.uv.slice() : null,
     texture: m.texture ?? null,
+    ...(m.base ? { base: m.base.slice() } : {}),
   };
 }
 
@@ -212,8 +213,9 @@ export function mergeMeshes(a, b) {
     if (a.col) col.set(a.col);
     if (b.col) col.set(b.col, na * 3);
   }
-  const uv = a.uv && b.uv ? new Float32Array((na + nb) * 2) : null;
-  if (uv) uv.set(a.uv), uv.set(b.uv, na * 2);
+  // (uv where either has them: an imported model's texture kept through a join)
+  const uv = a.uv || b.uv ? new Float32Array((na + nb) * 2) : null;
+  if (uv) a.uv && uv.set(a.uv), b.uv && uv.set(b.uv, na * 2);
   return { pos, idx, reg, regions, col, uv, texture: a.texture ?? b.texture ?? null };
 }
 
@@ -252,11 +254,15 @@ export function splitLongEdges(m, maxLen, { near = null, maxTris = 400000, passe
     if (col) col.set(m.col);
     const uv = m.uv ? new Float32Array(nv * 2) : null;
     if (uv) uv.set(m.uv);
+    // (a layered sculpt's base surface: its midpoints too, objects/objectLayers.js)
+    const base = m.base ? new Float32Array(nv * 3) : null;
+    if (base) base.set(m.base);
     add.forEach(([a, b], j) => {
       const v = P.length / 3 + j;
       for (let k = 0; k < 3; k++) pos[v * 3 + k] = (P[a * 3 + k] + P[b * 3 + k]) / 2;
       if (col) for (let k = 0; k < 3; k++) col[v * 3 + k] = (m.col[a * 3 + k] + m.col[b * 3 + k]) / 2;
       if (uv) for (let k = 0; k < 2; k++) uv[v * 2 + k] = (m.uv[a * 2 + k] + m.uv[b * 2 + k]) / 2;
+      if (base) for (let k = 0; k < 3; k++) base[v * 3 + k] = (m.base[a * 3 + k] + m.base[b * 3 + k]) / 2;
     });
     const out = [];
     const reg = [];
@@ -290,6 +296,7 @@ export function splitLongEdges(m, maxLen, { near = null, maxTris = 400000, passe
     m.pos = pos;
     m.col = col;
     m.uv = uv;
+    if (base) m.base = base;
     m.idx = Uint32Array.from(out);
     m.reg = Uint8Array.from(reg);
     if (near) {
@@ -314,12 +321,140 @@ export function meanEdge(m) {
   return n ? s / n : 0.05;
 }
 
-/** three.js's geometry of it: indexed, a group per region (in region order), normals, colours and uv. */
-export function toGeometry(m) {
+/** The angle (degrees) over which an edge is drawn sharp by default (its normals split: creasedMesh). */
+export const CREASE_DEFAULT = 35;
+/** Per-vertex arrays a mesh may carry, and their sizes (copied to the twins a split makes). */
+export const VERTEX_ARRAYS = [['col', 3], ['uv', 2], ['base', 3]];
+
+/**
+ * Its normals for drawing, split at sharp edges: each corner of a face takes the faces round its
+ * place (welded: weldMap) that turn from its own by less than `angle` degrees (area-weighted), so
+ * a box's faces are flat and a sphere stays smooth; a corner whose normal differs from the others
+ * of its vertex gets a vertex of its own (its colour and uv copied). The mesh itself is not changed
+ * (the sculpt keeps working on the welded one). angle ≥ 180: smooth everywhere; 0: every face flat.
+ * → a mesh as design.js's, plus nrm (Float32Array, a normal a vertex) and src (Int32Array: each new
+ * vertex's vertex in m).
+ */
+export function creasedMesh(m, angle = CREASE_DEFAULT) {
+  const P = m.pos, I = m.idx;
+  const nt = I.length / 3, nv = P.length / 3;
+  const W = weldMap(P);
+  // the faces' normals: area-weighted (fa) and unit (fu)
+  const fa = new Float64Array(nt * 3), fu = new Float64Array(nt * 3);
+  for (let t = 0; t < nt; t++) {
+    const a = I[t * 3] * 3, b = I[t * 3 + 1] * 3, c = I[t * 3 + 2] * 3;
+    const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2];
+    const vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz);
+    fa[t * 3] = nx;
+    fa[t * 3 + 1] = ny;
+    fa[t * 3 + 2] = nz;
+    if (l > 0) (fu[t * 3] = nx / l), (fu[t * 3 + 1] = ny / l), (fu[t * 3 + 2] = nz / l);
+  }
+  // the faces round each place
+  const off = new Int32Array(nv + 1);
+  for (let j = 0; j < I.length; j++) off[W[I[j]] + 1]++;
+  for (let v = 0; v < nv; v++) off[v + 1] += off[v];
+  const inc = new Int32Array(I.length);
+  const fill = off.slice(0, nv);
+  for (let j = 0; j < I.length; j++) inc[fill[W[I[j]]]++] = (j / 3) | 0;
+  const smooth = angle >= 180;
+  const cosA = Math.cos((Math.max(0, angle) * Math.PI) / 180) - 1e-6;
+  const src = [], nrm = [];
+  const idx = new Uint32Array(I.length);
+  const made = new Map(); // vertex → [its new vertices]
+  const n = [0, 0, 0];
+  for (let j = 0; j < I.length; j++) {
+    const v = I[j], t = (j / 3) | 0, p = W[v];
+    n[0] = n[1] = n[2] = 0;
+    for (let e = off[p]; e < off[p + 1]; e++) {
+      const f = inc[e];
+      if (e > off[p] && inc[e - 1] === f) continue; // (a face at a place twice: once)
+      if (f !== t && !smooth && fu[f * 3] * fu[t * 3] + fu[f * 3 + 1] * fu[t * 3 + 1] + fu[f * 3 + 2] * fu[t * 3 + 2] < cosA) continue;
+      n[0] += fa[f * 3];
+      n[1] += fa[f * 3 + 1];
+      n[2] += fa[f * 3 + 2];
+    }
+    let l = Math.hypot(n[0], n[1], n[2]);
+    if (!(l > 0)) {
+      n[0] = fu[t * 3];
+      n[1] = fu[t * 3 + 1];
+      n[2] = fu[t * 3 + 2] || (n[0] || n[1] ? 0 : 1);
+      l = Math.hypot(n[0], n[1], n[2]) || 1;
+    }
+    n[0] /= l;
+    n[1] /= l;
+    n[2] /= l;
+    let list = made.get(v);
+    if (!list) made.set(v, (list = []));
+    let k = -1;
+    for (const q of list)
+      if (nrm[q * 3] * n[0] + nrm[q * 3 + 1] * n[1] + nrm[q * 3 + 2] * n[2] > 0.99995) {
+        k = q;
+        break;
+      }
+    if (k < 0) {
+      k = src.length;
+      src.push(v);
+      nrm.push(n[0], n[1], n[2]);
+      list.push(k);
+    }
+    idx[j] = k;
+  }
+  const S = Int32Array.from(src);
+  const take = (A, c) => {
+    const out = new Float32Array(S.length * c);
+    for (let i = 0; i < S.length; i++) for (let q = 0; q < c; q++) out[i * c + q] = A[S[i] * c + q];
+    return out;
+  };
+  const out = { ...m, pos: take(P, 3), idx, nrm: Float32Array.from(nrm), src: S };
+  for (const [k, c] of VERTEX_ARRAYS) if (m[k]) out[k] = take(m[k], c);
+  return out;
+}
+
+/**
+ * The twins a creased mesh (or a file) has at one place welded back into one vertex, where they
+ * agree in everything but their normal (the same uv, colour and base): the mesh a sculpt works on.
+ */
+export function weldExact(m) {
+  const n = m.pos.length / 3;
+  const arrs = [['pos', 3], ...VERTEX_ARRAYS].filter(([k]) => m[k]);
+  const map = new Int32Array(n);
+  const seen = new Map();
+  const keep = [];
+  for (let i = 0; i < n; i++) {
+    let key = '';
+    for (const [k, c] of arrs) for (let q = 0; q < c; q++) key += Math.round(m[k][i * c + q] * 1e6) + ',';
+    const j = seen.get(key);
+    if (j === undefined) {
+      seen.set(key, (map[i] = keep.length));
+      keep.push(i);
+    } else map[i] = j;
+  }
+  if (keep.length === n) return m;
+  const out = { ...m };
+  for (const [k, c] of arrs) {
+    const A = new Float32Array(keep.length * c);
+    keep.forEach((i, j) => A.set(m[k].subarray(i * c, i * c + c), j * c));
+    out[k] = A;
+  }
+  out.idx = Uint32Array.from(m.idx, (i) => map[i]);
+  return out;
+}
+
+/**
+ * three.js's geometry of it: indexed, a group per region (in region order), normals, colours and uv.
+ * crease (degrees, < 180): its normals split at sharp edges (creasedMesh; its positions then a copy,
+ * userData.src mapping them back to m's vertices); none: smooth over the welded mesh.
+ */
+export function toGeometry(m0, { crease = null } = {}) {
+  const m = crease != null && crease < 180 ? creasedMesh(m0, crease) : m0;
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3));
   if (m.col) g.setAttribute('color', new THREE.BufferAttribute(m.col, 3));
   if (m.uv) g.setAttribute('uv', new THREE.BufferAttribute(m.uv, 2));
+  if (m.src) g.userData.src = m.src;
   const nt = m.idx.length / 3;
   const order = Array.from({ length: nt }, (_, t) => t).sort((a, b) => m.reg[a] - m.reg[b] || a - b);
   const I = new Uint32Array(m.idx.length);
@@ -331,7 +466,8 @@ export function toGeometry(m) {
       if (j > start) g.addGroup(start * 3, (j - start) * 3, m.reg[order[start]]);
       start = j;
     }
-  g.computeVertexNormals();
+  if (m.nrm) g.setAttribute('normal', new THREE.BufferAttribute(m.nrm, 3));
+  else g.computeVertexNormals();
   g.computeBoundingSphere();
   return g;
 }
@@ -354,15 +490,19 @@ export function regionMaterials(m, texture = null) {
 /**
  * Any model (an Object3D read from a file) as one mesh: every mesh's triangles in the model's frame
  * (matrix M after), a region for each part (a mesh, or a material of one: guessed materials), its
- * vertex colours or its materials' colours as colours, its uv when every part has one.
+ * vertex colours or its materials' colours as colours, its uv when a part has one (0, 0 where one
+ * has none). materials: the result's `materials` the three.js material of each region (an imported
+ * model's textures are found by them: objects/textures.js regionMaps).
  */
-export function fromObject3D(root, M = null) {
+export function fromObject3D(root, M = null, { materials = false } = {}) {
   root.updateMatrixWorld(true);
   const meshes = [];
   root.traverse((o) => o.isMesh && o.geometry?.getAttribute('position') && meshes.push(o));
   const regions = [];
-  const P = [], C = [], U = [], I = [], R = [];
-  let allUv = true, anyCol = false;
+  const regionMats = [];
+  const P = [], C = [], U = [], I = [], R = [], BS = [];
+  let allBase = true;
+  let anyUv = false, anyCol = false;
   const v = new THREE.Vector3();
   // (a glTF mesh of several primitives: their meshes share the positions; read them once)
   const shared = new Map();
@@ -371,7 +511,10 @@ export function fromObject3D(root, M = null) {
     const pos = g.getAttribute('position');
     const col = g.getAttribute('color');
     const uv = g.getAttribute('uv');
-    if (!uv) allUv = false;
+    // (a layered sculpt's base surface, kept in the .glb as _BASE: objects/objectLayers.js)
+    const bs = g.getAttribute('_base');
+    if (!bs) allBase = false;
+    if (uv) anyUv = true;
     if (col) anyCol = true;
     const W = M ? new THREE.Matrix4().multiplyMatrices(M, mesh.matrixWorld) : mesh.matrixWorld;
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -385,6 +528,10 @@ export function fromObject3D(root, M = null) {
       if (col) C.push(col.getX(i), col.getY(i), col.getZ(i));
       else C.push(-1, -1, -1);
       U.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0);
+      if (bs) {
+        v.fromBufferAttribute(bs, i).applyMatrix4(W);
+        BS.push(v.x, v.y, v.z);
+      }
     }
     const regionOf = new Map();
     const reg = (mi) => {
@@ -393,6 +540,7 @@ export function fromObject3D(root, M = null) {
         const name = [mesh.name || 'mesh', Mt?.name].filter(Boolean).join(' / ');
         const color = Mt?.color?.isColor ? `#${Mt.color.getHexString()}` : '#999999';
         regions.push({ name, color, material: guessMaterial(name, color, { metalness: Mt?.metalness ?? 0, opacity: Mt?.transparent ? Mt.opacity ?? 1 : 1 }), _col: Mt?.color?.isColor ? [Mt.color.r, Mt.color.g, Mt.color.b] : [0.6, 0.6, 0.6] });
+        regionMats.push(Mt ?? null);
         regionOf.set(mi, Math.min(255, regions.length - 1));
       }
       return regionOf.get(mi);
@@ -427,8 +575,10 @@ export function fromObject3D(root, M = null) {
     reg: Uint8Array.from(R),
     regions: regions.length ? regions : [defaultRegion(0)],
     col,
-    uv: allUv && meshes.length ? Float32Array.from(U) : null,
+    uv: anyUv && meshes.length ? Float32Array.from(U) : null,
     texture: null,
+    ...(materials ? { materials: regionMats } : {}),
+    ...(allBase && BS.length === P.length && P.length ? { base: Float32Array.from(BS) } : {}),
   };
 }
 

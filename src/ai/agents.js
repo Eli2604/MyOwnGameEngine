@@ -3,6 +3,7 @@ import { cleanSet, mergeSets } from '../operator/animAdjust.js';
 import { normalizeBody, bodyPreset, presetBody } from '../sim/body.js';
 import { normalizeGroom } from '../sim/groom.js';
 import { presetTree, closeTree, NODES } from './skills.js';
+import { normalizeProps } from '../objects/carryProps.js';
 
 /**
  * Agents and squads as designed in the Rig (PLAN3 V). An agent, in the order it is made: its name
@@ -98,6 +99,10 @@ export function normalizeAgent(a = {}) {
   o.anim = o.kind === 'human' ? cleanSet(a.anim) : null;
   // (the clips added to his skill tree's nodes, his own: { node: [clip ids] })
   o.nodeClips = cleanNodeClips(a.nodeClips);
+  // (a human's objects of the 📦 Objects library carried: objects/carryProps.js; none: no key)
+  const props = o.kind === 'human' ? normalizeProps(a.props) : null;
+  if (props) o.props = props;
+  else delete o.props;
   return o;
 }
 
@@ -243,7 +248,7 @@ export function animOf(a, sets = null) {
 export function agentToMan(a, animSets = null) {
   const A = normalizeAgent(a);
   const anim = animOf(A, animSets);
-  return { name: A.name, archetype: A.archetype, role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(anim ? { anim } : {}), ...(A.nodeClips ? { nodeClips: JSON.parse(JSON.stringify(A.nodeClips)) } : {}) };
+  return { name: A.name, archetype: A.archetype, role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(anim ? { anim } : {}), ...(A.nodeClips ? { nodeClips: JSON.parse(JSON.stringify(A.nodeClips)) } : {}), ...(A.props ? { props: A.props.map((p) => ({ ...p, offset: [...p.offset], rot: [...p.rot] })) } : {}) };
 }
 
 /** The vehicles a squad may have. */

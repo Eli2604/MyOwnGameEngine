@@ -12,9 +12,15 @@
  *   const S = new MeshSculpt(mesh);
  *   S.begin(); S.stroke({ kind: 'pull', radius: 0.1, strength: 0.5, mirror: true }, { p, n }); S.end();
  *   S.undo(); S.redo();
+ *
+ * Layers (objects/objectLayers.js, the body's mechanism): S.layersOn() starts them (the surface so far
+ * the base); then a stroke goes into the active layer (S.setActive(i); -1: the base itself), each
+ * layer's strength dials it (S.setStrength(i, k)), S.addLayer / removeLayer / renameLayer, and
+ * S.bakeLayers() folds them into the base. Every one of these is a step of the undo.
  */
 import { brushMove, FALLOFFS, BRUSH_KEYS, BRUSHES } from '../sim/bodySculpt.js';
 import { weldMap, cloneMesh, splitLongEdges, meanEdge } from './design.js';
+import { ObjectLayers, MAX_OBJECT_LAYERS } from './objectLayers.js';
 
 export { BRUSHES, BRUSH_KEYS, FALLOFFS };
 /** The brushes of an object: the body's, the mask's, and painting a region. */
@@ -23,15 +29,18 @@ export const OBJECT_BRUSHES = { ...BRUSHES, mask: { label: 'Mask', note: 'the br
 const HIST = 16;
 
 export class MeshSculpt {
-  constructor(mesh, { subdivide = true } = {}) {
+  constructor(mesh, { subdivide = true, layers = null } = {}) {
     this.mesh = mesh;
     this.subdivide = subdivide;
     this.undoStack = [];
     this.redoStack = [];
     this.mask = null;
     this.maskInv = false;
-    this.index();
     this.edge0 = meanEdge(mesh);
+    // (its layers as its entry kept them: design.layers, its base in the .glb)
+    this.layers = layers?.layers?.length && mesh.base?.length === mesh.pos.length ? new ObjectLayers(mesh, { saved: layers, edge: this.edge0 }) : null;
+    if (!this.layers) delete mesh.base;
+    this.index();
   }
 
   /** Its places (welded), their neighbours, normals and a grid to find them by. */
@@ -69,11 +78,35 @@ export class MeshSculpt {
     for (let p = 0; p < np; p++) nb.set([...nbS[p]], nbOff[p]);
     const pos = new Float32Array(np * 3);
     for (let p = 0; p < np; p++) pos.set(m.pos.subarray(firsts[p] * 3, firsts[p] * 3 + 3), p * 3);
+    let base = null;
+    if (this.layers && m.base) {
+      base = new Float32Array(np * 3);
+      for (let p = 0; p < np; p++) base.set(m.base.subarray(firsts[p] * 3, firsts[p] * 3 + 3), p * 3);
+    }
     const oldMask = this.mask && this.P && this.P.np === np ? this.mask : null;
-    this.P = { np, placeOf, firsts, twinsOff, twins, nbOff, nb, pos, nrm: new Float32Array(np * 3) };
+    this.P = { np, placeOf, firsts, twinsOff, twins, nbOff, nb, pos, base, nrm: new Float32Array(np * 3) };
     this.mask = oldMask ?? new Float32Array(np);
     this.normals();
     this.grid();
+  }
+  /** (layers) The places given (all: null) read again: each its base plus the layers' offset there, its twins with it. */
+  refresh(places = null) {
+    const P = this.P, m = this.mesh, L = this.layers;
+    if (!L || !P.base) return;
+    const off = [0, 0, 0];
+    const one = (q) => {
+      const o = q * 3;
+      off[0] = off[1] = off[2] = 0;
+      L.offsetAt(P.base[o], P.base[o + 1], P.base[o + 2], off, 0);
+      for (let k = 0; k < 3; k++) P.pos[o + k] = P.base[o + k] + off[k];
+      for (let e = P.twinsOff[q]; e < P.twinsOff[q + 1]; e++) {
+        const v = P.twins[e] * 3;
+        m.pos.set(P.pos.subarray(o, o + 3), v);
+        m.base.set(P.base.subarray(o, o + 3), v);
+      }
+    };
+    if (places) for (const q of places) one(q);
+    else for (let q = 0; q < P.np; q++) one(q);
   }
   normals() {
     const { P, mesh: m } = this;
@@ -140,22 +173,32 @@ export class MeshSculpt {
 
   /** A stroke starts: what it changes can be undone as one. */
   begin() {
-    this.undoStack.push({ mesh: cloneMesh(this.mesh), mask: this.mask.slice() });
-    if (this.undoStack.length > HIST) this.undoStack.shift();
-    this.redoStack.length = 0;
+    this.push();
+    this.layers?.doc.begin();
     this.grabbed = null;
     this.touched = new Set();
+  }
+  /** (a step of the undo: the mesh, the mask and the layers as they are; doc: the layers' own step with it) */
+  push(doc = false, kind = '') {
+    this.undoStack.push({ mesh: cloneMesh(this.mesh), mask: this.mask.slice(), layers: this.layers, doc, kind });
+    if (this.undoStack.length > HIST) this.undoStack.shift();
+    this.redoStack.length = 0;
   }
   /** It ends: its stretched edges split (its faces where it worked), the places found again. → how many edges split. */
   end() {
     this.grabbed = null;
+    const top = this.undoStack[this.undoStack.length - 1];
+    if (this.layers && top) top.doc = this.layers.doc.end();
     let split = 0;
     if (this.subdivide && this.touched?.size) {
       const T = this.touched, P = this.P;
       const near = (i) => T.has(P.placeOf[i]);
       split = splitLongEdges(this.mesh, this.edge0 * 1.8, { near, maxTris: 300000 });
-      if (split) this.index();
-      else this.grid();
+      if (split) {
+        this.index();
+        // (the new vertices read the layers where their base is)
+        if (this.layers) (this.refresh(), this.normals());
+      } else this.grid();
     } else this.grid();
     this.touched = null;
     return split;
@@ -163,33 +206,104 @@ export class MeshSculpt {
   undo() {
     const s = this.undoStack.pop();
     if (!s) return false;
-    this.redoStack.push({ mesh: cloneMesh(this.mesh), mask: this.mask.slice() });
+    this.redoStack.push({ mesh: cloneMesh(this.mesh), mask: this.mask.slice(), layers: this.layers, doc: s.doc, kind: s.kind });
+    if (s.doc) s.layers?.doc.undo();
     this.restore(s);
     return true;
   }
   redo() {
     const s = this.redoStack.pop();
     if (!s) return false;
-    this.undoStack.push({ mesh: cloneMesh(this.mesh), mask: this.mask.slice() });
+    this.undoStack.push({ mesh: cloneMesh(this.mesh), mask: this.mask.slice(), layers: this.layers, doc: s.doc, kind: s.kind });
+    if (s.doc) s.layers?.doc.redo();
     this.restore(s);
     return true;
   }
   restore(s) {
     Object.assign(this.mesh, cloneMesh(s.mesh));
+    if (!s.mesh.base) delete this.mesh.base;
+    if (s.layers !== undefined) this.layers = s.layers;
     this.P = null;
     this.mask = null;
     this.index();
     if (s.mask.length === this.mask.length) this.mask.set(s.mask);
   }
-  /** Replace the mesh (a boolean, a new start): undoable. */
+  /** Replace the mesh (a boolean, a new start): undoable. Its layers are folded into it (undo brings them back). */
   replace(mesh) {
     this.begin();
+    this.layers?.doc.end();
+    this.layers = null;
     Object.assign(this.mesh, mesh);
+    if (!mesh.base) delete this.mesh.base;
     this.mask = null;
     this.P = null;
     this.index();
     this.edge0 = meanEdge(this.mesh);
     this.touched = null;
+  }
+
+  /* ---------------- layers (objects/objectLayers.js) ---------------- */
+  /** Layers started: the surface so far is the base, a first layer active. */
+  layersOn(name = 'Layer 1') {
+    if (this.layers) return this.layers;
+    this.push(false, 'layersOn');
+    this.mesh.base = this.mesh.pos.slice();
+    this.layers = new ObjectLayers(this.mesh, { edge: this.edge0 });
+    this.layers.layers[0].name = name;
+    this.index();
+    return this.layers;
+  }
+  /** A new layer on top, active (layers started if they were not). → it, or null (8 already). */
+  addLayer(name = null) {
+    if (!this.layers) return this.layersOn(name ?? 'Layer 1').layers[0];
+    const D = this.layers.doc;
+    if (D.layers.length >= MAX_OBJECT_LAYERS) return null;
+    const L = D.addLayer(name ?? `Layer ${D.layers.length + 1}`);
+    this.push(true, 'layer');
+    this.layers.active = D.layers.length - 1;
+    return L;
+  }
+  removeLayer(i) {
+    const D = this.layers?.doc;
+    if (!D || D.layers.length <= 1 || !D.layers[i]) return false;
+    D.removeLayer(i);
+    // (the step's mesh: as it was before; the surface then read without the layer)
+    this.push(true, 'layer');
+    this.layers.active = Math.min(this.layers.active, D.layers.length - 1);
+    this.refresh();
+    this.normals();
+    return true;
+  }
+  /** A layer's strength (0 off, 1 as sculpted, up to 2): one slider drag is one step. */
+  setStrength(i, k) {
+    const D = this.layers?.doc;
+    if (!D?.layers[i]) return;
+    const top = this.undoStack[this.undoStack.length - 1];
+    const was = D.undoStack[D.undoStack.length - 1];
+    D.setStrength(i, k);
+    if (!(top?.kind === 'k' + i && was === D.undoStack[D.undoStack.length - 1])) this.push(true, 'k' + i);
+    this.refresh();
+    this.normals();
+  }
+  renameLayer(i, name) {
+    this.layers?.doc.renameLayer(i, name);
+  }
+  /** The layer a stroke goes into (-1: the base). */
+  setActive(i) {
+    if (this.layers) this.layers.active = Math.max(-1, Math.min(this.layers.layers.length - 1, i));
+  }
+  /** The layers folded into the base (the surface as it shows); no layers after. */
+  bakeLayers() {
+    if (!this.layers) return false;
+    this.push(false, 'bake');
+    this.layers = null;
+    delete this.mesh.base;
+    this.index();
+    return true;
+  }
+  /** As kept on its entry (design.layers), or null. */
+  layersJSON() {
+    return this.layers ? this.layers.toJSON() : null;
   }
   invertMask() {
     for (let i = 0; i < this.mask.length; i++) this.mask[i] = 1 - this.mask[i];
@@ -267,6 +381,7 @@ export class MeshSculpt {
       brushMove(kind, v, [P.nrm[o], P.nrm[o + 1], P.nrm[o + 2]], c, n, step, s, w, avg, h.d, d);
       if (d[0] || d[1] || d[2]) moves.push([q, d[0], d[1], d[2]]);
     }
+    if (this.layers && P.base) return this.layered(moves, changed, h, R);
     // (all at once: smoothing reads its neighbours as they were)
     for (const [q, dx, dy, dz] of moves) {
       const o = q * 3;
@@ -277,6 +392,23 @@ export class MeshSculpt {
       changed.add(q);
       this.touched?.add(q);
     }
+  }
+  /** (layers) A dab's moves: into the active layer's lattice, or the base itself; the surface round it read again. */
+  layered(moves, changed, h, R) {
+    const P = this.P, L = this.layers;
+    if (!moves.length) return;
+    let around;
+    if (L.active >= 0) {
+      if (!L.write(moves.map(([q, dx, dy, dz]) => [P.base[q * 3], P.base[q * 3 + 1], P.base[q * 3 + 2], dx, dy, dz]))) return;
+      // (what the lattice's cells reach: the brush and as far again as a stroke spreads)
+      around = this.near(h.p, R + L.reach * 2).map(([q]) => q);
+      for (const [q] of moves) around.push(q);
+    } else {
+      for (const [q, dx, dy, dz] of moves) (P.base[q * 3] += dx), (P.base[q * 3 + 1] += dy), (P.base[q * 3 + 2] += dz);
+      around = moves.map(([q]) => q);
+    }
+    this.refresh(around);
+    for (const q of around) (changed.add(q), this.touched?.add(q));
   }
   maskAt(q) {
     const v = this.mask[q] ?? 0;

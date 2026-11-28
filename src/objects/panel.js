@@ -30,9 +30,9 @@
  */
 import { PRIMITIVES, PRIMITIVE_KEYS, meshBounds, triangleCount, vertexCount, transformMesh, defaultRegion, primitive, splitLongEdges, meanEdge, cloneMesh } from './design.js';
 import { MeshSculpt, OBJECT_BRUSHES, FALLOFFS } from './sculptMesh.js';
-import { booleanMesh, BOOLEAN_OPS } from './csg.js';
+import { booleanMesh, booleanAsync, CSG_WORKER, BOOLEAN_OPS } from './csg.js';
 import { writeGlb, writeObj, writeStl } from './glb.js';
-import { saveDesign, loadDesign, startMesh, isDesigned, categoryOf, uniqueName } from './library.js';
+import { saveDesign, loadDesign, startMesh, isDesigned, categoryOf, uniqueName, creaseOf } from './library.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
 
@@ -189,7 +189,8 @@ export function mountObjectsPanel(root, o = {}) {
     if (D.sculpt && undoable) D.sculpt.replace(mesh);
     else {
       D.mesh = mesh;
-      D.sculpt = new MeshSculpt(mesh, { subdivide: D.sculpt?.subdivide ?? true });
+      // (its sculpt layers as its entry keeps them: design.layers, the base in its .glb)
+      D.sculpt = new MeshSculpt(mesh, { subdivide: D.sculpt?.subdivide ?? true, layers: D.entry?.design?.layers ?? null });
     }
     D.mesh = D.sculpt.mesh;
     brush.region = Math.min(brush.region, D.mesh.regions.length - 1);
@@ -209,7 +210,10 @@ export function mountObjectsPanel(root, o = {}) {
     if (!D.entry || !D.mesh) return;
     const doc = D;
     D.dirty = false;
-    saving = saveDesign(store, doc.mesh, { entry: doc.entry, thumb: o.thumb })
+    // (its sculpt layers into its entry: their lattices; the base goes in the .glb)
+    const { layers: _old, ...design } = doc.entry.design ?? {};
+    const layers = doc.sculpt?.layersJSON();
+    saving = saveDesign(store, doc.mesh, { entry: doc.entry, design: layers ? { ...design, layers } : design, thumb: o.thumb })
       .then((E) => {
         if (doc === D) D.entry = E;
         status.text = `✓ Saved: "${E.name}"`;
@@ -307,19 +311,49 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(btn(`Apply: ${BOOLEAN_OPS[boolT.op].split(' (')[0].toLowerCase()}`, () => applyBoolean(), 'Made at once (undo takes it back)', 'big', 'objBoolApply'));
     to.append(mk('div', 'lab', 'Faces'));
     to.append(btn('Subdivide all (finer faces to sculpt)', () => subdivideAll(), 'Every edge longer than ¾ of the average split', '', 'objSubdivide'));
+    to.append(mk('div', 'lab', 'Sharp edges'));
+    to.append(slider('Crease angle (°)', creaseOf(D.entry), 0, 180, 1, (v) => setCrease(v), 'objCrease'));
+    to.append(mk('p', 'hint', 'Edges whose faces turn more than this are drawn sharp (a box’s, a cut’s), here, in the world and in the GLB and OBJ written; 180: smooth everywhere. The sculpt works on the welded surface.'));
     to.append(mk('div', 'lab', 'Size'));
     const B = meshBounds(D.mesh);
     to.append(field('Height (m)', num(+B.size[1].toFixed(3), 0.01, 500, 0.05, (h) => scaleTo(h, B), 'objHeight')));
   }
-  function applyBoolean() {
+  /** Its crease angle (degrees), kept in its entry (design.crease): drawn again, saved. */
+  function setCrease(v) {
+    if (!D.entry) return;
+    D.entry = { ...D.entry, design: { ...(D.entry.design ?? {}), crease: Math.max(0, Math.min(180, +v || 0)) } };
+    o.onMesh?.(D, 'regions');
+    touch();
+  }
+  /**
+   * The boolean: in the worker where there are workers (its progress in the status; the object kept
+   * as it was until it is done, dropped if it was changed meanwhile), else at once on this thread.
+   */
+  let boolBusy = false;
+  async function applyBoolean() {
+    if (boolBusy) return say('A boolean is under way…');
     const T = primitive(boolT.tool, { size: boolT.size, detail: 0.5 });
     T.regions = [{ ...defaultRegion(D.mesh.regions.length), name: boolT.op === 'subtract' ? 'Cut' : PRIMITIVES[boolT.tool] }];
     transformMesh(T, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, boolT.at[0], boolT.at[1], boolT.at[2], 1]);
     const t0 = Date.now();
-    const R = booleanMesh(D.mesh, T, boolT.op);
+    const doc = D, src = D.mesh, mark = D.sculpt.undoStack[D.sculpt.undoStack.length - 1];
+    const label = BOOLEAN_OPS[boolT.op].split(' (')[0];
+    let R;
+    if (CSG_WORKER.on) {
+      boolBusy = true;
+      say(`${label}: starting…`);
+      try {
+        R = await booleanAsync(src, T, boolT.op, { onProgress: (f, what) => say(`${label}: ${what} (${Math.round(f * 100)} %)`) });
+      } catch (e) {
+        return say(`${label}: it failed (${e.message}).`);
+      } finally {
+        boolBusy = false;
+      }
+      if (D !== doc || D.mesh !== src || D.sculpt.undoStack[D.sculpt.undoStack.length - 1] !== mark) return say(`${label}: the object changed meanwhile; not applied.`);
+    } else R = booleanMesh(src, T, boolT.op);
     if (!R.idx.length) return say('That leaves nothing: nothing changed.');
-    setMesh({ ...R, texture: D.mesh.texture }, { what: 'boolean' });
-    say(`${BOOLEAN_OPS[boolT.op].split(' (')[0]}: done in ${Date.now() - t0} ms.`);
+    setMesh({ ...R, texture: src.texture }, { what: 'boolean' });
+    say(`${label}: done in ${Date.now() - t0} ms.`);
     touch();
     draw();
   }
@@ -352,6 +386,7 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(field('Falloff', select(Object.keys(FALLOFFS).map((k) => [k, k]), brush.falloff, (v) => (brush.falloff = v), 'objFalloff')));
     to.append(check('Symmetry (mirrored across x)', brush.mirror, (v) => (brush.mirror = v), 'objMirror'));
     to.append(check('Split stretched faces after a stroke', D.sculpt.subdivide, (v) => (D.sculpt.subdivide = v), 'objSplit'));
+    drawLayers(to);
     const r = mk('div', 'row');
     r.append(btn('Invert mask', () => (D.sculpt.invertMask(), o.onMesh?.(D, 'mask')), '', '', 'objMaskInv'), btn('Clear mask', () => (D.sculpt.clearMask(), o.onMesh?.(D, 'mask')), '', '', 'objMaskClear'));
     to.append(r);
@@ -359,6 +394,54 @@ export function mountObjectsPanel(root, o = {}) {
     u.append(btn('↶ Undo', () => undo(), 'Ctrl+Z', '', 'objUndo'), btn('↷ Redo', () => redo(), 'Ctrl+Y', '', 'objRedo'));
     to.append(u);
     to.append(mk('p', 'hint', 'Drag with the left button to sculpt, the right to turn the view, the wheel to zoom. Shift: smooth. Ctrl: the other way (push ↔ pull).'));
+  }
+  /** The sculpt's layers (objects/objectLayers.js): the base and each layer, its strength; the one strokes go into ★. */
+  function drawLayers(to) {
+    const S = D.sculpt;
+    to.append(mk('div', 'lab', 'Layers'));
+    const box = mk('div', 'obj-layers');
+    box.dataset.id = 'objLayers';
+    const changed = (what = 'stroke') => (o.onMesh?.(D, what), touch());
+    if (!S.layers) {
+      box.append(btn('+ Layers (the surface so far as the base)', () => (S.layersOn(), changed('regions'), draw()), 'Sculpt in named layers, each with a strength to dial it in or out (as the body’s sculpt)', '', 'objLayersOn'));
+      box.append(mk('p', 'hint', 'Booleans, a new start, Subdivide all and a new height fold the layers into the base (undo brings them back).'));
+      to.append(box);
+      return;
+    }
+    const L = S.layers;
+    const row = (k, name) => {
+      const r = mk('div', 'row');
+      r.dataset.layer = String(k);
+      r.append(btn(L.active === k ? '★' : '☆', () => (S.setActive(k), draw()), 'Strokes go into this one', L.active === k ? 'on' : '', `objLayerPick-${k}`));
+      if (k < 0) r.append(mk('span', null, 'Base'));
+      else {
+        const l = L.layers[k];
+        const nm = mk('input');
+        nm.type = 'text';
+        nm.value = name;
+        nm.dataset.id = `objLayerName-${k}`;
+        nm.addEventListener('change', () => (S.renameLayer(k, nm.value.trim() || name), touch()));
+        const s = mk('input');
+        s.type = 'range';
+        s.min = 0;
+        s.max = 2;
+        s.step = 0.05;
+        s.value = l.k;
+        s.dataset.id = `objLayerK-${k}`;
+        s.title = 'Its strength: 0 off, 1 as sculpted, 2 twice as much';
+        s.addEventListener('input', () => (S.setStrength(k, +s.value), changed('dab')));
+        s.addEventListener('change', () => changed('stroke'));
+        r.append(nm, s);
+        if (L.layers.length > 1) r.append(btn('✕', () => (S.removeLayer(k), changed('stroke'), draw()), 'Remove this layer (undo brings it back)', '', `objLayerDel-${k}`));
+      }
+      box.append(r);
+    };
+    for (let k = L.layers.length - 1; k >= 0; k--) row(k, L.layers[k].name);
+    row(-1, 'Base');
+    const b = mk('div', 'row');
+    b.append(btn('+ Layer', () => (S.addLayer(), touch(), draw()), 'A new layer on top (strokes go into it)', '', 'objLayerAdd'), btn('Fold into the base', () => (S.bakeLayers(), changed('stroke'), draw()), 'The layers as they show made the base; no layers after', '', 'objLayersBake'));
+    box.append(b);
+    to.append(box);
   }
   function undo() {
     if (D.sculpt?.undo()) {
@@ -565,13 +648,19 @@ export function mountObjectsPanel(root, o = {}) {
   function exportAs(fmt) {
     if (!D.mesh || !D.entry) return;
     const base = D.entry.name.replace(/[^\w.-]+/g, '_') || 'object';
-    if (fmt === 'glb') o.download?.(`${base}.glb`, writeGlb(D.mesh, { name: D.entry.name }), 'model/gltf-binary');
+    const crease = creaseOf(D.entry);
+    // (the file as it shows: a layered sculpt's base is kept only in its own .glb)
+    const { base: _b, ...shown } = D.mesh;
+    if (fmt === 'glb') o.download?.(`${base}.glb`, writeGlb(shown, { name: D.entry.name, crease }), 'model/gltf-binary');
     else if (fmt === 'stl') o.download?.(`${base}.stl`, writeStl(D.mesh, { name: D.entry.name }), 'model/stl');
     else {
-      const { obj, mtl } = writeObj(D.mesh, { name: base });
+      const { obj, mtl } = writeObj(D.mesh, { name: base, crease });
       o.download?.(`${base}.obj`, obj, 'text/plain');
       o.download?.(`${base}.mtl`, mtl, 'text/plain');
       if (D.mesh.texture?.data && D.mesh.uv) o.download?.(D.mesh.texture.name ?? 'photo.jpg', D.mesh.texture.data, D.mesh.texture.mime);
+      // (an imported model's textures, kept: each region's map beside the .mtl naming it)
+      const seen = new Set();
+      for (const r of D.mesh.regions) if (r.map?.data && D.mesh.uv && !seen.has(r.map.name)) (seen.add(r.map.name), o.download?.(r.map.name ?? 'texture.png', r.map.data, r.map.mime));
     }
     say(`Exported ${D.entry.name} as ${fmt.toUpperCase()}.`);
   }
@@ -632,6 +721,8 @@ export function mountObjectsPanel(root, o = {}) {
     create,
     active: () => active,
     doc: () => D,
+    crease: () => creaseOf(D.entry),
+    setCrease,
     touch,
     undo,
     redo,

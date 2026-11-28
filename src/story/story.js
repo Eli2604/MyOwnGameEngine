@@ -28,7 +28,10 @@
  *    `set`: { flags: { spared: true }, add: { kills: 1 } } when taken; `action`: { load: scene key,
  *    place?, message?, riot?, drawbridge? } what the game does (main.js: the next scene loaded, a message shown;
  *    riot: { size, at? } a riot breaks out in the city, src/city/riot.js; drawbridge: 'up' | 'down' |
- *    'toggle', the castle's, sim/castleCourt.js; feast: 'start' | 'stop', the king's feast, sim/feast.js).
+ *    'toggle', the castle's, sim/castleCourt.js; feast: 'start' | 'stop', the king's feast, sim/feast.js;
+ *    spawnObject: an object of the 📦 Objects library (its id or name) put into the running world, at
+ *    [x, y, z] | [x, z] | 'player', rot (degrees), tag?; removeObject: those of an id, name or tag taken
+ *    out: story/objectActions.js).
  * A run: where the player is (one node), the flags and counters, the events counted since he came
  * to the node, the path (each edge taken, when). feed(run, events, ctx) takes the edges whose
  * conditions hold (the first that does, in order), as many in a row as hold.
@@ -243,7 +246,7 @@ export function objectState(w, name, entryName = () => null) {
   const own = new Set();
   (w?.objectTree ?? []).forEach((e, k) => {
     const r = e?.rec;
-    if (r?.type !== 'imported') return;
+    if (r?.type !== 'imported' || e.removed) return;
     const n = String(r.params?.name || entryName(r.params?.id) || '').toLowerCase();
     if (n === key) own.add(k);
   });

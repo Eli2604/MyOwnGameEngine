@@ -26,6 +26,9 @@ const bytes = (d) => (d instanceof Uint8Array ? d : d instanceof ArrayBuffer ? n
 const text = (d) => (typeof d === 'string' ? d : new TextDecoder().decode(bytes(d)));
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', bin: 'application/octet-stream', mtl: 'text/plain', gltf: 'model/gltf+json', glb: 'model/gltf-binary', obj: 'text/plain' };
 
+/** A glTF's own JSON and its loader's associations, by the scene read from it (objects/textures.js finds a material's image by them). */
+export const GLTF_INFO = new WeakMap();
+
 /** Which of the files is the model (a .glb, else a .gltf, an .obj, an .fbx, a .ply, an .stl), or null. */
 export function mainFile(files) {
   for (const e of MODEL_EXT) {
@@ -79,6 +82,7 @@ export async function parseModel(files) {
       const gltf = await new GLTFLoader(manager).parseAsync(e === 'glb' ? ab : text(main.data), '');
       const root = gltf.scene;
       root.name ||= main.name;
+      GLTF_INFO.set(root, { json: gltf.parser.json, associations: gltf.parser.associations });
       // (its textures load after this: the manager waits for them in a browser)
       return root;
     }

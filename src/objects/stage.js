@@ -120,8 +120,36 @@ export function mountObjects(root, opts = {}) {
 
   function regionMats(m) {
     for (const q of mats) q.dispose();
-    mats = m.regions.map((r) => new THREE.MeshStandardMaterial({ color: texture || m.col ? 0xffffff : r.color, map: texture, vertexColors: !!m.col, roughness: 0.75, metalness: 0, side: THREE.DoubleSide }));
+    mats = m.regions.map((r) => {
+      // (a region's own colour map, an imported model's texture kept; else the photo over all)
+      const own = r.map?.data && m.uv ? regionTex.get(r.map.data) ?? null : null;
+      const map = own ?? texture;
+      return new THREE.MeshStandardMaterial({ color: own ? r.color : map || m.col ? 0xffffff : r.color, map, vertexColors: !!m.col, roughness: 0.75, metalness: 0, side: THREE.DoubleSide });
+    });
     return mats;
+  }
+  // the regions' own maps, by their bytes (decoded once)
+  const regionTex = new Map();
+  async function imageTexture(T, repeat) {
+    const bmp = await createImageBitmap(new Blob([T.data], { type: T.mime || 'image/png' }));
+    const c = document.createElement('canvas');
+    c.width = bmp.width;
+    c.height = bmp.height;
+    c.getContext('2d').drawImage(bmp, 0, 0);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    return t;
+  }
+  async function loadRegionMaps(m) {
+    const want = new Set(m.regions.map((r) => r.map?.data).filter(Boolean));
+    for (const [d, t] of regionTex) if (!want.has(d)) (t.dispose(), regionTex.delete(d));
+    for (const r of m.regions)
+      if (r.map?.data && !regionTex.has(r.map.data)) {
+        const t = await imageTexture(r.map, true).catch(() => null);
+        if (t) regionTex.set(r.map.data, t);
+      }
   }
   async function loadTexture(m) {
     const t = m.texture;
@@ -148,16 +176,24 @@ export function mountObjects(root, opts = {}) {
       view = null;
       return;
     }
-    if (what === 'dab' && view && view.geometry.getAttribute('position').array === m.pos) {
-      view.geometry.getAttribute('position').needsUpdate = true;
+    const G = view?.geometry;
+    const src = G?.userData.src;
+    if (what === 'dab' && view && (src ? G.userData.of === m.pos : G.getAttribute('position').array === m.pos)) {
+      // (its sharp edges split for drawing: each drawn vertex from its own in the mesh; the faces
+      // round each drawn vertex are its smoothing group, so the normals stay creased as it moves)
+      const A = G.getAttribute('position');
+      if (src) for (let i = 0; i < src.length; i++) A.array.set(m.pos.subarray(src[i] * 3, src[i] * 3 + 3), i * 3);
+      A.needsUpdate = true;
       view.geometry.computeVertexNormals();
       view.geometry.computeBoundingSphere();
       view.geometry.computeBoundingBox();
       return;
     }
     await loadTexture(m);
+    await loadRegionMaps(m);
     if (D.mesh !== m) return;
-    const g = toGeometry(m);
+    const g = toGeometry(m, { crease: panel.crease() });
+    g.userData.of = m.pos;
     g.computeBoundingBox();
     if (view) {
       view.geometry.dispose();

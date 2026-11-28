@@ -6,11 +6,13 @@
  *                             colour, its sim material in extras; the photo as its texture), shared
  *                             positions, normals, colours and uv
  *   writeObj(mesh)            Wavefront OBJ text (a group and `usemtl` a region; uv and normals)
- *   writeStl(mesh)            binary STL (triangles only)
+ *   writeStl(mesh)            binary STL (triangles only, each its own flat normal)
  *
- * Pure JS but for the normals (three.js computes them), so node writes and reads them in the tests.
+ * GLB and OBJ carry normals split at sharp edges (crease, degrees: design.js creasedMesh), so a box
+ * or a cut reads clean wherever it is drawn; a kept object is welded again when read back to sculpt
+ * (design.js weldExact). Pure JS, so node writes and reads them in the tests.
  */
-import { toGeometry } from './design.js';
+import { toGeometry, creasedMesh, CREASE_DEFAULT } from './design.js';
 
 const enc = new TextEncoder();
 const pad4 = (n) => (n + 3) & ~3;
@@ -28,12 +30,24 @@ export function compactRegions(m) {
   return { ...m, reg: Uint8Array.from(m.reg, (r) => map.get(r)), regions: used.map((r) => ({ ...(m.regions[r] ?? { name: `Region ${r + 1}`, color: '#999999', material: 'wood' }) })) };
 }
 
-/** The mesh as a .glb (Uint8Array). */
-export function writeGlb(mesh, { name = 'object' } = {}) {
+/**
+ * The mesh with its normals for a file: split at edges sharper than crease degrees (design.js
+ * creasedMesh: a box's faces flat, a cut's edges clean); crease ≥ 180 (or null): smooth over the
+ * welded mesh. → the mesh (its regions compacted) with nrm.
+ */
+export function drawnMesh(mesh, crease = CREASE_DEFAULT) {
   const m = compactRegions(mesh);
+  if (crease != null && crease < 180) return creasedMesh(m, crease);
   const geo = toGeometry(m);
   const nrm = geo.getAttribute('normal').array;
   geo.dispose();
+  return { ...m, nrm };
+}
+
+/** The mesh as a .glb (Uint8Array); its normals split at edges sharper than crease degrees. */
+export function writeGlb(mesh, { name = 'object', crease = CREASE_DEFAULT } = {}) {
+  const m = drawnMesh(mesh, crease);
+  const nrm = m.nrm;
   const n = m.pos.length / 3;
   const views = [];
   const accessors = [];
@@ -66,24 +80,36 @@ export function writeGlb(mesh, { name = 'object' } = {}) {
     accessors.push({ bufferView: addView(u8(uv), 34962), componentType: 5126, count: n, type: 'VEC2' });
     attrs.TEXCOORD_0 = accessors.length - 1;
   }
-  const json = { asset: { version: '2.0', generator: 'fire-simulation objects' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ name, mesh: 0 }], meshes: [{ name, primitives: [] }], materials: [], accessors, bufferViews: views, buffers: [] };
-  let texture = null;
-  if (m.texture?.data && m.uv) {
-    const iv = addView(m.texture.data);
-    json.images = [{ bufferView: iv, mimeType: m.texture.mime || 'image/jpeg', name: m.texture.name ?? 'photo' }];
-    json.samplers = [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }];
-    json.textures = [{ source: 0, sampler: 0 }];
-    texture = 0;
+  if (m.base) {
+    // (a layered sculpt's base surface: read back to sculpt its layers again, objects/objectLayers.js)
+    accessors.push({ bufferView: addView(u8(Float32Array.from(m.base)), 34962), componentType: 5126, count: n, type: 'VEC3' });
+    attrs._BASE = accessors.length - 1;
   }
+  const json = { asset: { version: '2.0', generator: 'fire-simulation objects' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ name, mesh: 0 }], meshes: [{ name, primitives: [] }], materials: [], accessors, bufferViews: views, buffers: [] };
+  // the images: the photo (clamped), each region's own colour map (an imported model's: repeated)
+  const texOf = new Map();
+  const addTexture = (T, repeat) => {
+    if (texOf.has(T.data)) return texOf.get(T.data);
+    json.images ??= [];
+    json.samplers ??= [];
+    json.textures ??= [];
+    json.images.push({ bufferView: addView(T.data), mimeType: T.mime || 'image/jpeg', name: String(T.name ?? 'photo').replace(/\.[^.]+$/, '') });
+    json.samplers.push(repeat ? { magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497 } : { magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 });
+    json.textures.push({ source: json.images.length - 1, sampler: json.samplers.length - 1 });
+    texOf.set(T.data, json.textures.length - 1);
+    return json.textures.length - 1;
+  };
+  const texture = m.texture?.data && m.uv ? addTexture(m.texture, false) : null;
   m.regions.forEach((r, k) => {
     const tris = [];
     for (let t = 0; t < m.reg.length; t++) if (m.reg[t] === k) tris.push(m.idx[t * 3], m.idx[t * 3 + 1], m.idx[t * 3 + 2]);
     if (!tris.length) return;
     const ia = Uint32Array.from(tris);
     accessors.push({ bufferView: addView(u8(ia), 34963), componentType: 5125, count: ia.length, type: 'SCALAR' });
-    const c = texture != null || m.col ? [1, 1, 1] : hexRgb(r.color).map(srgbToLinear);
-    const mat = { name: r.name, pbrMetallicRoughness: { baseColorFactor: [...c, 1], metallicFactor: 0, roughnessFactor: 0.8 }, doubleSided: true, extras: { simMaterial: r.material, color: r.color } };
-    if (texture != null) mat.pbrMetallicRoughness.baseColorTexture = { index: texture };
+    const own = r.map?.data && m.uv ? addTexture(r.map, true) : null;
+    const c = (texture != null && own == null) || m.col ? [1, 1, 1] : hexRgb(r.color).map(srgbToLinear);
+    const mat = { name: r.name, pbrMetallicRoughness: { baseColorFactor: [...c, 1], metallicFactor: 0, roughnessFactor: 0.8 }, doubleSided: true, extras: { simMaterial: r.material, color: r.color, ...(own != null ? { regionMap: r.map.name ?? 'texture.png' } : {}) } };
+    if (own != null || texture != null) mat.pbrMetallicRoughness.baseColorTexture = { index: own ?? texture };
     json.materials.push(mat);
     json.meshes[0].primitives.push({ attributes: attrs, indices: accessors.length - 1, material: json.materials.length - 1, mode: 4 });
   });
@@ -108,24 +134,36 @@ export function writeGlb(mesh, { name = 'object' } = {}) {
   return out;
 }
 
-/** The sim materials a .glb written here gives its regions (material extras), by region name. */
+/**
+ * The sim materials a .glb written here gives its regions (material extras), by region name, and a
+ * region's own colour map (an imported model's texture, kept: { name, mime, data }).
+ */
 export function glbRegionMaterials(bytes) {
   try {
     const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const jl = dv.getUint32(12, true);
     const J = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + jl)));
-    return (J.materials ?? []).map((q) => ({ name: q.name, material: q.extras?.simMaterial ?? null, color: q.extras?.color ?? null }));
+    const o = 20 + jl;
+    const bin = o + 8 <= bytes.length ? bytes.subarray(o + 8, o + 8 + dv.getUint32(o, true)) : null;
+    const image = (ti) => {
+      const im = J.images?.[J.textures?.[ti]?.source];
+      const v = im ? J.bufferViews[im.bufferView] : null;
+      return v && bin ? { mime: im.mimeType ?? 'image/png', data: bin.slice(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength) } : null;
+    };
+    return (J.materials ?? []).map((q) => {
+      const ti = q.pbrMetallicRoughness?.baseColorTexture?.index;
+      const im = q.extras?.regionMap && ti != null ? image(ti) : null;
+      return { name: q.name, material: q.extras?.simMaterial ?? null, color: q.extras?.color ?? null, ...(im ? { map: { name: q.extras.regionMap, ...im } } : {}) };
+    });
   } catch {
     return [];
   }
 }
 
 /** The mesh as OBJ text (and its .mtl: { obj, mtl }). */
-export function writeObj(mesh, { name = 'object' } = {}) {
-  const m = compactRegions(mesh);
-  const geo = toGeometry(m);
-  const nrm = geo.getAttribute('normal').array;
-  geo.dispose();
+export function writeObj(mesh, { name = 'object', crease = CREASE_DEFAULT } = {}) {
+  const m = drawnMesh(mesh, crease);
+  const nrm = m.nrm;
   const L = [`# ${name}: fire-simulation objects`, `mtllib ${name}.mtl`, `o ${name}`];
   const f = (x) => +x.toFixed(6);
   for (let i = 0; i < m.pos.length; i += 3) L.push(m.col ? `v ${f(m.pos[i])} ${f(m.pos[i + 1])} ${f(m.pos[i + 2])} ${f(m.col[i])} ${f(m.col[i + 1])} ${f(m.col[i + 2])}` : `v ${f(m.pos[i])} ${f(m.pos[i + 1])} ${f(m.pos[i + 2])}`);
@@ -135,7 +173,7 @@ export function writeObj(mesh, { name = 'object' } = {}) {
   m.regions.forEach((r, k) => {
     const id = r.name.replace(/\s+/g, '_') || `region${k}`;
     const c = hexRgb(r.color);
-    mtl.push(`newmtl ${id}`, `Kd ${c.map((v) => v.toFixed(4)).join(' ')}`, ...(m.texture && m.uv ? [`map_Kd ${m.texture.name ?? 'photo.jpg'}`] : []), '');
+    mtl.push(`newmtl ${id}`, `Kd ${c.map((v) => v.toFixed(4)).join(' ')}`, ...(r.map?.data && m.uv ? [`map_Kd ${r.map.name ?? 'texture.png'}`] : m.texture && m.uv ? [`map_Kd ${m.texture.name ?? 'photo.jpg'}`] : []), '');
     L.push(`g ${id}`, `usemtl ${id}`);
     for (let t = 0; t < m.reg.length; t++) {
       if (m.reg[t] !== k) continue;

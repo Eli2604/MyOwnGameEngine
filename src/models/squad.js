@@ -29,6 +29,7 @@ import { ARCHETYPES, ARCHETYPE_KEYS, archetypeKit } from '../ai/archetypes.js';
 import { presetTree, levelFromTree, closeTree } from '../ai/skills.js';
 import { squadPreset } from '../ai/squadSkills.js';
 import { normalizeBody } from '../sim/body.js';
+import { normalizeProps } from '../objects/carryProps.js';
 
 const G = { team: 'Team', exp: 'Experience & temper', wpn: 'Weapons per role', kit: 'Team kit', fire: 'Fire', senses: 'Senses & lights', strat: 'Strategy on contact', threat: 'Threat & place' };
 /** Per-role weapon params: wpn_<role>, 'role' (the role's own: ai/loadout.js ROLES) or a primary. */
@@ -121,6 +122,7 @@ export default {
         ...(m.body ? { body: m.body } : {}),
         // (his clips adjusted his way: the Rig's animation editor; render/enemies.js lays it on his figure)
         ...(m.anim ? { animAdjust: m.anim } : {}),
+        ...(m.props ? { props: m.props } : {}),
         rank: m.rank,
         kit: m.kit,
         fitness: m.fitness,
@@ -231,6 +233,8 @@ export function squadMen(p = {}) {
       ...(own.looks ? { looks: { ...own.looks } } : {}),
       ...(normalizeBody(own.body) ? { body: normalizeBody(own.body) } : {}),
       ...(own.anim && typeof own.anim === 'object' ? { anim: own.anim } : {}),
+      // (the objects of the 📦 Objects library he carries: objects/carryProps.js, drawn by render/enemies.js)
+      ...(normalizeProps(own.props) ? { props: normalizeProps(own.props) } : {}),
       discipline: Number.isFinite(own.discipline) ? own.discipline : p.discipline ?? 0.5,
       rank: own.rank && RANKS.includes(own.rank) ? own.rank : defaultRank(skill, role),
       loadout: PRIMARY[kit.primary].loadout,

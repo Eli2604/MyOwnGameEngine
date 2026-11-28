@@ -57,6 +57,7 @@ import { PEEK_CLIPS, PEEK_LABELS } from '../ai/peek.js';
 import { TORCH_T } from '../ai/flashlight.js';
 import { makeLightBeam } from '../render/lightBeams.js';
 import { followKit } from './kitFollow.js';
+import { carryPose } from '../objects/carry.js';
 import { FAST, ZIP, RAPPEL_QUICK, ROPE_T, WINDOW } from '../ai/rope.js';
 import { RT_T } from '../ai/retreat.js';
 import { WHEEL_PHASE_RANGE } from '../sim/carPhysics.js';
@@ -6198,6 +6199,8 @@ export class OperatorFigure {
     if (this.ikPose) this.applyIKPose();
     // the kit worn on his back and chest kept on it wherever the pose bends his back (operator/kitFollow.js)
     followKit(this, trunk);
+    // (what he carries of the 📦 Objects library: his hands on it, objects/carry.js)
+    if (this.carried?.length) carryPose(this);
     this.updateFace(dt);
     // (his groomed hair: its level of detail, the wind and his motion, the weather: operator/hairGroom.js)
     this.hair?.update(dt);

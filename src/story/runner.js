@@ -2,6 +2,7 @@ import { setDrawbridge } from '../sim/castleCourt.js';
 import { setFeast } from '../sim/feast.js';
 import { newRun, feed, nodeOf, groupState, objectState } from './story.js';
 import { getEntry } from '../models/modelLibrary.js';
+import { spawnObject, removeObject } from './objectActions.js';
 import { talkerNear, startTalk, lineNow, repliesNow, choose, leave, applyAttitude } from './dialogue.js';
 
 /**
@@ -15,7 +16,10 @@ import { talkerNear, startTalk, lineNow, repliesNow, choose, leave, applyAttitud
  * talkNear); while the talk goes on he stands facing you; each reply's events go into the world's
  * (so the story takes them as any other), his attitude into his AI.
  *
- * new StoryRunner({ getSim, place(), load(scene, place), say(text), player() → [x,y,z], alarm(agent), riot({ at?, size }) })
+ * Objects (story/objectActions.js): an action's spawnObject puts an object of the 📦 Objects library
+ * into the running world (at, rot, tag), its removeObject takes those of an id, name or tag out.
+ *
+ * new StoryRunner({ getSim, place(), load(scene, place), say(text), player() → [x,y,z], playerYaw(), alarm(agent), riot({ at?, size }) })
  */
 export class StoryRunner {
   constructor(hooks) {
@@ -130,6 +134,9 @@ export class StoryRunner {
       if (a.drawbridge && w) setDrawbridge(w, a.drawbridge === 'toggle' ? 'toggle' : a.drawbridge === 'up', 'story');
       // (the king's feast begun or ended: sim/feast.js)
       if (a.feast && w) setFeast(w, a.feast === 'stop' ? 'stop' : 'start');
+      // (an object of the 📦 Objects library taken out of the world, or put into it: story/objectActions.js)
+      if (a.removeObject && w) removeObject(w, a.removeObject);
+      if (a.spawnObject && w) spawnObject(w, a, { player: this.h.player?.() ?? null, yaw: this.h.playerYaw?.() ?? 0 });
       const n = nodeOf(S, e.to);
       if (n?.text) this.h.say?.(n.text);
       if (n?.kind === 'scene' && !a.load && n.scene) this.h.load?.(n.scene, n.place ?? null);

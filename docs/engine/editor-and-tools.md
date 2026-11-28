@@ -1149,7 +1149,17 @@ A designed object (a scan, a photo) is kept as a `.glb` the module writes itself
 primitive per region, its sim material in the material's `extras`, the photo as its texture, the
 photo also kept beside it): the world draws it as any imported model and builds its voxels from its
 shape; its mesh is read back to sculpt more (objects/library.js `loadDesign`). An imported file can be
-sculpted too: its parts become regions (its textures are not carried over: it becomes designed).
+sculpted too: its parts become regions, each keeping its colour map and the uv (objects/textures.js: a glTF material's image by the
+loader's associations, an OBJ's `map_Kd`, a file of the name the texture gives, else the image the loader decoded; a glTF's v turned to
+run up the image), carried through sculpting (each vertex keeps its uv, a split edge's twins their own), booleans and joins, and kept in
+the `.glb` written (a texture a region, `extras.regionMap`); it becomes designed.
+
+**Sharp edges.** The object is sculpted welded (one vertex where faces meet), but drawn with its normals split at edges sharper than its
+**crease angle** (Shape › Sharp edges, 35° by default, 0–180: 180 smooth everywhere; kept as the entry's `design.crease`): a box's faces
+flat, a boolean's rim clean (objects/design.js `creasedMesh`: each corner takes the faces round its place turning less than the angle
+from its own, area-weighted; a corner whose normal differs gets a vertex of its own, its uv and colour copied). On the stage (a dab moves
+the split vertices from the welded ones, `userData.src`), in the `.glb` and OBJ written and so in the placed object; read back to sculpt,
+the twins are welded again (`weldExact`: where they agree in place, uv, colour and base).
 
 **The picker** (editor/editor.js `objectsMenu`): a search (name, tags, heading, a part's material),
 the objects under their headings (Designed, Scans and point clouds, From photos, Imported files, or an
@@ -1174,12 +1184,27 @@ drawn mesh is read again).
   enough faces to sculpt) or a **voxel block** (8 × 8 × 8 faces a side); **booleans**: add, subtract or
   intersect another primitive of a size, its middle at x, y, z (objects/csg.js: a BSP of both meshes'
   polygons after Evan Wallace's csg.js; no CSG library was in node_modules; a cut's walls are a region
-  of their own); **Subdivide all**; its height.
+  of their own). Only the faces near the other's box enter the BSP (a face wholly outside it is outside
+  the other's solid: kept or dropped by the operation at once), so a 7 840-face sphere is cut in 43 ms
+  (834 ms whole) and a 45 696-face one in 158 ms; the BSP's clipping is iterative (a convex mesh's tree is
+  a chain as deep as its faces). It runs in a worker (objects/csg.worker.js, `booleanAsync`) with its
+  progress in the status; changed meanwhile, the object keeps its edit and the boolean is dropped.
+  **Subdivide all**; **Sharp edges** (the crease angle, above); its height.
 - **Sculpt**: the body's brushes (push, pull, smooth, inflate, pinch, flatten, crease, grab: one
   move for both, sim/bodySculpt.js `brushMove`), their falloffs, radius and strength, symmetry across
   x, a mask (painted, inverted, cleared), undo / redo by stroke; where a stroke stretched its faces,
   their long edges are split (objects/design.js `splitLongEdges`, on by default): the mesh gains faces
-  where it is worked (objects/sculptMesh.js `MeshSculpt`).
+  where it is worked (objects/sculptMesh.js `MeshSculpt`). **Layers** (objects/objectLayers.js), as the
+  body's sculpt has them: **+ Layers** makes the surface so far the base; up to 8 named layers, each a
+  strength (0 off, 1 as sculpted, 2); a stroke goes into the ★ layer (or the base itself); **+ Layer**,
+  ✕ remove, rename, **Fold into the base**; every step undoable. The same mechanism as the body's
+  (sim/bodySculpt.js): each layer a sparse lattice of offsets (its `Field`, kept by `encodeField`, its
+  layers and their undo by `SculptDoc`) over the object's frame fitted into the body's lattice (a cell
+  about half the mean edge); a vertex reads the layers where its base is (trilinear), a brush's change
+  spread over the cells round its base (as far as the faces are apart). So split faces and subdivision
+  keep the layers. Kept as the entry's `design.layers` and the base as a `_BASE` attribute in the
+  `.glb`; booleans, a new start, Subdivide all and a new height fold them into the base (undo brings
+  them back).
 - **Materials**: its regions, each a name, a colour and a sim material (wood, steel, glass, …: what
   burns, breaks, conducts); **+ Region**, **🖌 Paint** the ★ region on with the brush, **Fill all**.
   A region is a part of the object in the world (its voxels of that material).
@@ -1201,7 +1226,8 @@ drawn mesh is read again).
   the border's colour or a click on the photo's preview, a tolerance; the biggest piece, its holes
   filled; marching squares, simplified) **extruded** to a thickness or **lathed** round its upright
   axis (each row's half width its radius; the photo wrapped so each side shows it as seen from the
-  front). **Export** the object as **GLB**, **OBJ** (+ .mtl, its photo) or **STL**, as downloads; an
+  front). **Export** the object as **GLB**, **OBJ** (+ .mtl, its photo, its regions' maps) or **STL**
+  (its normals split at the crease angle in GLB and OBJ; STL's are flat by nature), as downloads; an
   imported one's original files; the whole library as JSON and back.
 - **Place**: into the scene where Edit world's view looks.
 
@@ -1215,26 +1241,50 @@ drawn mesh is read again).
   copy stands in (its voxels shown, no mesh: render/statue.js), the outliner says "(its copy)"; without
   a copy, the magenta and black **missing-object cube**, the outliner and properties naming it
   ("Missing: Strongbox").
-- **The Rig**: *Gear & loadout › Props from 📦 Objects* lists the library's objects (their heading,
-  size, materials; a click opens one in the module). Carrying one is not made yet.
+- **The Rig**: *Gear & loadout › Props from 📦 Objects*: what the selected man carries and the
+  library's objects (their heading, size, materials; a click opens one in the module, **✋ Carry** gives
+  it to him). Each carried object (up to 4; objects/carryProps.js) has its socket (**right hand, left
+  hand, on the back, on the belt**: the hand bone, the chest, the hips, as the kit hangs), its **grip**
+  (**one hand**; **two hands**: held before his chest, each hand on its side along its own x; **over
+  the shoulder**: on the chest at the right shoulder, the right hand on its front end), an offset (m), a
+  turn (°) and a size. Drawn on him from its library mesh (objects/carry.js `carryOn`; on the chest it
+  follows his bent back with the kit, operator/kitFollow.js), the grip laid over the clip each frame
+  after the pose (`carryPose`, a two-bone reach of the arm; operator/rig.js calls it after the kit).
+  Saved with the agent (ai/agents.js `props`, a human's), handed to his man in a squad (models/squad.js,
+  the scene's man `props`) and carried in the world by his full figure (render/enemies.js).
 - **The Story**: a choice's condition **An object (📦 Objects)**: `{ object: 'Strongbox', state:
   'present' | 'burning' | 'destroyed' }` (story/story.js `objectState`, fed by story/runner.js: the
-  placed objects of that name, their voxels, those alight, destroyed when under half are left).
+  placed objects of that name, their voxels, those alight, destroyed when under half are left). Its
+  actions (story/objectActions.js; on a choice in the Story page: *Then put an object there*, *…at x,
+  y, z* (or *player*), *…turned*, *…its tag*, *Then take objects out*): `{ spawnObject: id or name, at:
+  [x, y, z] | [x, z] | 'player', rot, tag }` builds it in the running world as Edit world places it (y
+  above the ground, none: on what is there; numbered after the scene's own objects, so the condition
+  sees it; render/props.js draws props that come later), `{ removeObject: id, name or tag }` clears the
+  voxels of every such object and hides its mesh; the events `objectSpawned`, `objectRemoved` (and
+  `objectMissing`).
 - `?mode=objects` opens the module (on the object kept).
 
 Tests: test/objects.test.js (the primitives closed; the library's new / read back / duplicate / rename
 / delete and the picker's headings and search; sculpting a sphere with every brush, symmetry, the mask,
-split faces, undo and redo, painting a region; boolean subtract, add and intersect by volume; GLB out
-and back in with the same vertices, OBJ and STL; a sphere's point cloud meshed closed at the right
+split faces, undo and redo, painting a region; boolean subtract, add and intersect by volume; a big
+mesh's boolean the same with and without the box prefilter and quicker with it, its progress, the
+regions' maps kept; GLB out and back in with the same vertices, OBJ and STL; a box's faces flat after
+export and import (GLB, OBJ), a sphere not split, a cut's rim split, welded back; sculpt layers (a
+layer's strength 0, 1, 2; a second layer; undo and redo of strokes, layers and a strength drag; the
+base sculpted; kept and read back; folded); a sphere's point cloud meshed closed at the right
 radius, decimated; a vase's silhouette lathed to its radius at each height, extruded; the depth
 fallback's heightfield, a closed slab; placing in a scene, its copy without the library, the missing
 sign, the Story's object condition), test/objectsImport.test.js (STL, PLY with colours and FBX from
 test/fixtures, made by test/fixtures/makeObjectFixtures.mjs; a PLY of points refused as a model; point
-clouds from PLY, XYZ and LAS, LAZ refused, meshed closed), test/objectsPanel.test.js (with
+clouds from PLY, XYZ and LAS, LAZ refused, meshed closed; a textured .glb imported, made sculptable:
+its uv and its region's map kept through sculpting, saving and the OBJ's .mtl), test/objectsPanel.test.js (with
 test/fakeDom.js: the module after Groups, its sections, the lifecycle Objects → Rig → Groups → Story →
 Scene → Objects bringing its panels and overlays back; a boolean applied and undone, a new start,
-autosaved; a region added and filled; weight; the exports; Place; + New object…; the layout rule at
-1280×720 and 1920×1080), test/topBar.test.js (the five modules).
+autosaved; a region added and filled; weight; the exports; Place; + New object…; layers started, added,
+kept and folded; the crease angle kept; the layout rule at 1280×720 and 1920×1080), test/topBar.test.js
+(the five modules), test/kitFollow.test.js (an object carried: on the hand, back, belt; two hands and
+over the shoulder with the hands on it; saved with the agent and carried by his man in a squad),
+test/story.test.js (an object spawned where said, seen by the condition, removed by its tag).
 
 ## Models from real 3D files (the model library)
 

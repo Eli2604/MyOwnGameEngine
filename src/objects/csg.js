@@ -7,10 +7,28 @@
  *
  *   booleanMesh(a, b, 'add' | 'subtract' | 'intersect') → a new mesh
  *
- * Its cost grows with the faces of both (a BSP of thousands of polygons): the primitives a cut is made
- * with are made coarser (detail 0.5) by the module.
+ * Its cost grows with the faces in the BSP. Only the faces where the two meet enter it: a face of one
+ * wholly outside the other's box (a little grown) is outside the other's solid, so it is kept or
+ * dropped by the operation at once (subtract keeps a's and drops b's; add keeps both; intersect drops
+ * both); a 100 000-face mesh cut at a corner builds its tree of the few hundred faces there. The
+ * module runs it in a worker (booleanAsync: objects/csg.worker.js) with its progress; the primitives a
+ * cut is made with are made coarser (detail 0.5).
+ *
+ * Imports nothing (the worker loads it without an import map).
  */
-import { weldMap } from './design.js';
+/** (design.js weldMap, here so the worker needs nothing else) */
+function weldMap(pos, q = 1e-5) {
+  const n = pos.length / 3;
+  const out = new Int32Array(n);
+  const seen = new Map();
+  for (let i = 0; i < n; i++) {
+    const key = `${Math.round(pos[i * 3] / q)},${Math.round(pos[i * 3 + 1] / q)},${Math.round(pos[i * 3 + 2] / q)}`;
+    const j = seen.get(key);
+    if (j === undefined) seen.set(key, (out[i] = i));
+    else out[i] = j;
+  }
+  return out;
+}
 
 const EPS = 1e-5;
 const COPLANAR = 0, FRONT = 1, BACK = 2, SPANNING = 3;
@@ -125,12 +143,22 @@ class Node {
     }
   }
   clipPolygons(polys) {
-    if (!this.plane) return polys.slice();
-    let f = [], b = [];
-    for (const p of polys) this.plane.split(p, f, b, f, b);
-    if (this.front) f = this.front.clipPolygons(f);
-    b = this.back ? this.back.clipPolygons(b) : [];
-    return f.concat(b);
+    // (iteratively: a convex mesh's tree is a chain as deep as its faces)
+    const out = [];
+    const st = [[this, polys]];
+    while (st.length) {
+      const [n, list] = st.pop();
+      if (!n.plane) {
+        for (const p of list) out.push(p);
+        continue;
+      }
+      const f = [], b = [];
+      for (const p of list) n.plane.split(p, f, b, f, b);
+      if (n.front) f.length && st.push([n.front, f]);
+      else for (const p of f) out.push(p);
+      if (n.back && b.length) st.push([n.back, b]);
+    }
+    return out;
   }
   clipTo(bsp) {
     const st = [this];
@@ -166,11 +194,44 @@ class Node {
   }
 }
 
-/** A mesh's triangles as polygons (each with its region; its colours, its uv). */
-function polygons(m, regOffset = 0) {
+/** A mesh's box: [min x, y, z, max x, y, z]. */
+export function meshBox(m) {
+  const B = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  const P = m.pos;
+  for (let i = 0; i < P.length; i += 3)
+    for (let k = 0; k < 3; k++) {
+      if (P[i + k] < B[k]) B[k] = P[i + k];
+      if (P[i + k] > B[k + 3]) B[k + 3] = P[i + k];
+    }
+  return B;
+}
+/** Does triangle t of m touch the box B (grown by g)? */
+function triTouches(m, t, B, g) {
+  const P = m.pos, I = m.idx;
+  for (let k = 0; k < 3; k++) {
+    const a = P[I[t] * 3 + k], b = P[I[t + 1] * 3 + k], c = P[I[t + 2] * 3 + k];
+    if (Math.max(a, b, c) < B[k] - g || Math.min(a, b, c) > B[k + 3] + g) return false;
+  }
+  return true;
+}
+/**
+ * The faces of m that touch box B (grown by g): { near (a mask a face), count }. The rest are wholly
+ * outside the solid in that box.
+ */
+export function facesNear(m, B, g) {
+  const nt = m.idx.length / 3;
+  const near = new Uint8Array(nt);
+  let count = 0;
+  for (let t = 0; t < nt; t++) if (triTouches(m, t * 3, B, g)) (near[t] = 1), count++;
+  return { near, count };
+}
+
+/** A mesh's triangles as polygons (each with its region; its colours, its uv); only those `keep` says (a mask), or all. */
+function polygons(m, regOffset = 0, keep = null) {
   const out = [];
   const P = m.pos, I = m.idx;
   for (let t = 0; t < I.length; t += 3) {
+    if (keep && !keep[t / 3]) continue;
     const v = [0, 1, 2].map((k) => {
       const i = I[t + k];
       return new Vert([P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], m.col ? [m.col[i * 3], m.col[i * 3 + 1], m.col[i * 3 + 2]] : null, m.uv ? [m.uv[i * 2], m.uv[i * 2 + 1]] : null);
@@ -226,7 +287,7 @@ function toMesh(polys, regions, withCol, withUv) {
  * a op b, both closed meshes in one frame: 'add' (a ∪ b), 'subtract' (a − b), 'intersect' (a ∩ b).
  * The regions: a's, then those of b not in a by name (a cut's walls are b's region).
  */
-export function booleanMesh(a, b, op = 'subtract') {
+export function booleanMesh(a, b, op = 'subtract', { onProgress = null, prefilter = true } = {}) {
   const regions = a.regions.map((r) => ({ ...r }));
   const map = b.regions.map((r) => {
     const k = regions.findIndex((q) => q.name === r.name);
@@ -234,9 +295,25 @@ export function booleanMesh(a, b, op = 'subtract') {
     regions.push({ ...r });
     return regions.length - 1;
   });
-  const pa = polygons(a);
-  const pb = polygons({ ...b, reg: Uint8Array.from(b.reg, (r) => map[r] ?? 0) });
+  const b2 = { ...b, reg: Uint8Array.from(b.reg, (r) => map[r] ?? 0) };
+  onProgress?.(0.05, 'the faces where they meet');
+  // (only the faces near the other's box into the BSP; the others kept or dropped by the operation)
+  let na = null, nb = null;
+  const out = [];
+  if (prefilter) {
+    const Ba = meshBox(a), Bb = meshBox(b);
+    const g = 1e-4 + 1e-3 * Math.max(Ba[3] - Ba[0], Ba[4] - Ba[1], Ba[5] - Ba[2], Bb[3] - Bb[0], Bb[4] - Bb[1], Bb[5] - Bb[2]);
+    na = facesNear(a, Bb, g).near;
+    nb = facesNear(b2, Ba, g).near;
+    const keepA = op !== 'intersect', keepB = op === 'add';
+    if (keepA) out.push(...polygons(a, 0, na.map((v) => 1 - v)));
+    if (keepB) out.push(...polygons(b2, 0, nb.map((v) => 1 - v)));
+  }
+  const pa = polygons(a, 0, na);
+  const pb = polygons(b2, 0, nb);
+  onProgress?.(0.15, `trees of ${pa.length.toLocaleString()} and ${pb.length.toLocaleString()} faces`);
   const A = new Node(pa), B = new Node(pb);
+  onProgress?.(0.45, 'clipping');
   if (op === 'add') {
     A.clipTo(B);
     B.clipTo(A);
@@ -262,7 +339,61 @@ export function booleanMesh(a, b, op = 'subtract') {
     A.build(B.all());
     A.invert();
   }
-  return toMesh(A.all(), regions, !!(a.col || b.col), !!(a.uv && b.uv));
+  onProgress?.(0.85, 'welding');
+  // (uv where either has them: an imported model's textures kept through a cut; the cutter's walls at 0, 0)
+  const R = toMesh(out.concat(A.all()), regions, !!(a.col || b.col), !!(a.uv || b.uv));
+  onProgress?.(1, 'done');
+  return R;
 }
 
 export const BOOLEAN_OPS = { add: 'Add (join)', subtract: 'Subtract (cut away)', intersect: 'Intersect (keep the overlap)' };
+
+/* ---------------- off the main thread ---------------- */
+/** The worker (objects/csg.worker.js), where there are workers; off: on this thread. */
+export const CSG_WORKER = { on: typeof Worker !== 'undefined', make: () => new Worker(new URL('./csg.worker.js', import.meta.url), { type: 'module' }) };
+const plain = (m) => ({ pos: m.pos, idx: m.idx, reg: m.reg, regions: m.regions.map(({ map, ...r }) => r), col: m.col ?? null, uv: m.uv ?? null });
+let worker = null, seq = 0;
+const jobs = new Map();
+/**
+ * booleanMesh in the worker, its progress by onProgress(fraction, what); on this thread where there
+ * are no workers (or it fails to start). The regions' maps (an imported model's textures) are put
+ * back on the result. → a promise of the new mesh.
+ */
+export async function booleanAsync(a, b, op = 'subtract', { onProgress = null } = {}) {
+  const back = (R) => {
+    // (the textures kept by region name: not sent to the worker)
+    const maps = new Map([...a.regions, ...b.regions].filter((r) => r.map).map((r) => [r.name, r.map]));
+    R.regions = R.regions.map((r) => (maps.has(r.name) ? { ...r, map: maps.get(r.name) } : r));
+    return R;
+  };
+  if (CSG_WORKER.on) {
+    try {
+      if (!worker) {
+        worker = CSG_WORKER.make();
+        worker.onmessage = (e) => {
+          const J = jobs.get(e.data.id);
+          if (!J) return;
+          if (e.data.progress != null) return J.onProgress?.(e.data.progress, e.data.what);
+          jobs.delete(e.data.id);
+          if (e.data.error) J.fail(new Error(e.data.error));
+          else J.ok(e.data.mesh);
+        };
+        worker.onerror = (e) => {
+          for (const J of jobs.values()) J.fail(new Error(e.message || 'the boolean worker failed'));
+          jobs.clear();
+          worker?.terminate();
+          worker = null;
+        };
+      }
+      const id = ++seq;
+      const R = await new Promise((ok, fail) => {
+        jobs.set(id, { ok, fail, onProgress });
+        worker.postMessage({ id, a: plain(a), b: plain(b), op });
+      });
+      return back(R);
+    } catch (e) {
+      if (!/worker/i.test(e.message)) throw e;
+    }
+  }
+  return back(booleanMesh(a, b, op, { onProgress }));
+}

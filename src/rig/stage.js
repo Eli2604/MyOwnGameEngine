@@ -485,8 +485,13 @@ export function mountRig(root, opts = {}) {
   root.hidden = true;
   root.innerHTML = `<style>${CSS}</style>${HTML}`;
   const $ = (id) => root.querySelector(`[data-id="${id}"]`);
-  // the 📦 Objects library's objects, listed as props he could carry (objects/rigProps.js; carrying one is not made yet)
-  if (typeof indexedDB !== 'undefined') import('../objects/rigProps.js').then(({ fillObjectProps }) => fillObjectProps(root.querySelector('[data-id="objPropList"]'), { open: opts.openObject })).catch(() => {});
+  // the 📦 Objects library's objects as props he carries (objects/rigProps.js: in a hand, on his back or belt, his grip)
+  let objPropsUI = null;
+  if (typeof indexedDB !== 'undefined')
+    import('../objects/rigProps.js')
+      .then(({ fillObjectProps }) => fillObjectProps(root.querySelector('[data-id="objPropList"]'), { open: opts.openObject, man: () => selected, onChange: () => agentUI?.touch?.() }))
+      .then((ui) => (objPropsUI = ui))
+      .catch(() => {});
   const $$ = (sel) => root.querySelectorAll(sel);
   const toast = (m) => {
     const t = $('toast');
@@ -738,6 +743,8 @@ export function mountRig(root, opts = {}) {
       if (anatomyMode && anatomyMode !== 'off') f.showAnatomy(anatomyMode);
       // his clips his way (the animation editor: his own, over his archetype's)
       f.setAnimAdjust(animOfMan(this));
+      // what he carries of the 📦 Objects library (objects/carry.js: on a socket as the kit, his grip)
+      if (this.props) import('../objects/carry.js').then(({ carryOn }) => this.fig === f && carryOn(f, this.props)).catch(() => {});
       scene.add(f.group);
       old?.dispose();
     }
@@ -1181,6 +1188,7 @@ export function mountRig(root, opts = {}) {
   function select(e) {
     selected = e;
     agentUI?.refreshBody?.();
+    objPropsUI?.refresh();
     const i = soldiers.indexOf(e);
     if (i >= 0) $('memberSel').value = String(i);
     onChange();
@@ -1537,12 +1545,15 @@ export function mountRig(root, opts = {}) {
     e.body = e.d.body = Ag.body ? JSON.parse(JSON.stringify(Ag.body)) : null;
     e.anim = Ag.anim ? JSON.parse(JSON.stringify(Ag.anim)) : null;
     setNodeClips(e, Ag.nodeClips ? JSON.parse(JSON.stringify(Ag.nodeClips)) : null);
+    // (what he carries of the 📦 Objects library: drawn on his figure, makeFigure)
+    e.props = Ag.props ? JSON.parse(JSON.stringify(Ag.props)) : null;
     const kit = fullKit(Ag.role ?? undefined, { ...archetypeKit(e.archetype), ...(Ag.kit ?? {}) });
     e.kit = kit;
     // (his figure made again: the loadout his primary needs, his kit drawn, his outfit, looks, body: makeFigure)
     e.loadout = KIT_PRIMARY[kit.primary]?.rig ?? 'rifle';
     e.makeFigure();
     applyGear(e.fig, e.skill);
+    if (e === selected) objPropsUI?.refresh();
     onChange();
   }
   /** The sections (the top bar's second row) an agent's kind has (rig/agentPanel.js sectionsFor); a man's stage only. */
