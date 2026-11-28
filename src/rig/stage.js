@@ -2735,10 +2735,32 @@ export function mountRig(root, opts = {}) {
     onChange();
   };
   /* ---------- weapon in hand, armour, reload speed, look up / down ---------- */
+  // (the Attachments panel's close-up: the camera 0.75 m from the middle of his weapon and what is
+  // fitted to it, from the side it is seen from now; again: back where it was)
+  let weaponCam = null;
+  function frameWeapon(e, on) {
+    const part = e?.fig?.parts?.rifle;
+    if (on) {
+      if (!part) return false;
+      const c = new THREE.Box3().setFromObject(part).getCenter(new THREE.Vector3());
+      weaponCam ??= [camera.position.clone(), controls.target.clone(), controls.minDistance];
+      controls.minDistance = 0.3; // (the stage's 1 m would hold it off)
+      const d = camera.position.clone().sub(controls.target).normalize();
+      controls.target.copy(c);
+      camera.position.copy(c).addScaledVector(d, 0.75).add(new THREE.Vector3(0, 0.08, 0));
+    } else if (weaponCam) {
+      camera.position.copy(weaponCam[0]);
+      controls.target.copy(weaponCam[1]);
+      controls.minDistance = weaponCam[2];
+      weaponCam = null;
+    }
+    controls.update();
+    return true;
+  }
   const gearTargets = () => (allMode ? soldiers : [selected]).filter((e) => e && !e.d.dead);
   // what is fitted to his primary: its own panel (rig/attachPanel.js), kept in his kit, drawn on the weapon
   import('./attachPanel.js').then(({ mountAttachPanel }) => {
-    attachUi = mountAttachPanel(root.querySelector('[data-id="attachBox"]'), { targets: () => gearTargets(), kitOf: (e) => currentKit(e), wear: (e, k) => wearKit(e, k), changed: () => onChange() });
+    attachUi = mountAttachPanel(root.querySelector('[data-id="attachBox"]'), { targets: () => gearTargets(), kitOf: (e) => currentKit(e), wear: (e, k) => wearKit(e, k), changed: () => onChange(), frameWeapon: (e, on) => frameWeapon(e, on) });
     if (selected) attachUi.refresh(selected);
   }).catch(() => {});
   // weapon in hand: what he carries (ai/weapons.js carried: the primary, the carbine, the knife, bare hands), each from its place on him

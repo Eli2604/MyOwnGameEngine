@@ -7,7 +7,8 @@
  * on a marksman rifle, the bipod) wants the marksman's branch of his tree when he has one
  * (ai/skills.js marksman: sniperScope, bipod; the ghillie suit: ghillie).
  *
- * mountAttachPanel(box, { targets, kitOf, wear, changed, knows }) → { refresh(e) }
+ * mountAttachPanel(box, { targets, kitOf, wear, changed, knows, frameWeapon }) → { refresh(e) }
+ *   frameWeapon(e, on)  the stage's camera close on his weapon (on), or back (false: it could not)
  *   targets()  the men it applies to (the selected one, or all)
  *   kitOf(e)   his kit;  wear(e, kit)  put a kit on him;  changed()  the stage's change hook
  */
@@ -76,6 +77,18 @@ export function mountAttachPanel(box, o = {}) {
     flags.appendChild(b);
   }
   body.appendChild(flags);
+  // a close framing of his weapon (o.frameWeapon: the stage's camera on it; again: back to the view before)
+  const close = mk('button', null, 'Close up on the weapon');
+  close.type = 'button';
+  close.dataset.id = 'weaponClose';
+  close.setAttribute('aria-pressed', 'false');
+  close.title = 'The camera close on his weapon and what is fitted to it (again: back)';
+  close.hidden = !o.frameWeapon;
+  close.addEventListener('click', () => {
+    const on = close.getAttribute('aria-pressed') !== 'true';
+    if (o.frameWeapon?.(cur, on) !== false) close.setAttribute('aria-pressed', String(on));
+  });
+  body.appendChild(close);
   const gl = mk('input');
   Object.assign(gl, { type: 'range', min: 0, max: GL.maxRounds, step: 1 });
   const glOut = mk('output');
