@@ -96,10 +96,10 @@ vec3 milkyWay(vec3 d) {
   float bulge = exp(-l * l / 0.12 - b * b / 0.026);
   float bright = 0.45 + 0.55 * (0.5 + 0.5 * cl) + 0.3 * exp(-pow((l - 1.35) / 0.35, 2.0));
   float n = 0.5, dust = 0.5;
-  if (uMilkyOct > 0) n = mwNoise(g * 9.0);
-  if (uMilkyOct > 1) n = n * 0.6 + 0.4 * mwNoise(g * 23.0);
-  if (uMilkyOct > 0) dust = mwNoise(g * 13.0 + 3.1);
-  if (uMilkyOct > 2) dust = dust * 0.7 + 0.3 * mwNoise(g * 37.0);
+  if (uMilkyOct > 0) n = mwNoise(g * 17.0);
+  if (uMilkyOct > 1) n = n * 0.55 + 0.45 * mwNoise(g * 43.0);
+  if (uMilkyOct > 0) dust = mwNoise(g * 26.0 + 3.1);
+  if (uMilkyOct > 2) dust = dust * 0.65 + 0.35 * mwNoise(g * 70.0);
   float m = band * bright * (0.45 + 0.8 * n) + bulge * (0.7 + 0.5 * n);
   float rift = exp(-pow((b - 0.03 - 0.02 * sin(l * 3.0)) / 0.025, 2.0)) * smoothstep(1.3, 0.5, abs(l - 0.35));
   m *= 1.0 - 0.8 * rift * smoothstep(0.25, 0.65, dust) - 0.35 * band * smoothstep(0.55, 0.85, dust);
@@ -145,7 +145,7 @@ void main() {
     corona += vec3(1.0, 0.22, 0.35) * smoothstep(1.09, 1.0, r) * smoothstep(0.97, 1.0, r) * pow(max(0.0, sin(a * 7.0 + 2.0) * sin(a * 13.0 + 0.5)), 3.0) * 3.0;
     col += corona * uEcl.z * (1.0 - cover);
     // the moon's black disc against it
-    col = mix(col, col * 0.12, cover * uEcl.z);
+    col = mix(col, col * 0.03, cover * uEcl.z);
   }
   // in totality a sunset all round the horizon (the sky beyond the shadow, lit)
   if (uEcl.w > 0.0) col += vec3(1.0, 0.52, 0.22) * uEcl.w * 0.09 * exp(-max(h, 0.0) * 8.0) * smoothstep(-0.06, 0.01, h);
@@ -187,7 +187,7 @@ void main() {
     ecl = vec3(0.18 + 0.82 * pow(pen, 0.9));
     if (ds < uShadow.z) {
       float deep = ds / uShadow.z;
-      ecl = mix(vec3(0.3, 0.075, 0.035), vec3(0.62, 0.21, 0.09), deep * deep) * 0.75 + vec3(0.05, 0.1, 0.14) * exp(-pow((ds - uShadow.z) / (0.12 * uShadow.z), 2.0));
+      ecl = mix(vec3(0.24, 0.045, 0.02), vec3(0.55, 0.16, 0.06), deep * deep) * 0.5 + vec3(0.04, 0.08, 0.12) * exp(-pow((ds - uShadow.z) / (0.12 * uShadow.z), 2.0));
     }
   }
   // its seas: a few darker patches

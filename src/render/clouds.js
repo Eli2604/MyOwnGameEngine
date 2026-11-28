@@ -140,7 +140,7 @@ vec3 skyClouds(vec3 col, vec3 d) {
     // (four bilinear taps half a texel round: a tent over the low-resolution picture, its grain
     // averaged where one tap stretched each texel's jitter over 3–4 pixels as a stipple)
     vec2 uv = gl_FragCoord.xy * uCloudInvRes;
-    vec2 o = uCloudTexel * 0.5;
+    vec2 o = uCloudTexel * 0.75;
     vec4 c = 0.25 * (texture2D(uCloudTex, uv + vec2(-o.x, -o.y)) + texture2D(uCloudTex, uv + vec2(o.x, -o.y)) + texture2D(uCloudTex, uv + vec2(-o.x, o.y)) + texture2D(uCloudTex, uv + vec2(o.x, o.y)));
     return col * (1.0 - c.a) + c.rgb;
   }
@@ -292,7 +292,7 @@ export function blueNoise(n = BLUE_N, seed = 7) {
  * hide one frame's grain. When the light changes (the sun's colour or direction on them, a
  * conjured night) it follows at once, by the time alone.
  */
-export const CLOUD_HOLD = 0.6;
+export const CLOUD_HOLD = 0.75;
 export function cloudHold(dt, flash = false, lightChanged = false) {
   const b = cloudBlend(dt, flash);
   return flash || lightChanged ? b : Math.max(b, CLOUD_HOLD);

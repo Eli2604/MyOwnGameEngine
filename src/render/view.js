@@ -997,8 +997,8 @@ export class View {
       const aur = (S.aurora?.strength ?? 0) * (1 - dayF) * (1 - 0.85 * cloudCover(weather));
       if (aur > 0.01) {
         const ag = (this._aur ??= new THREE.Color(0x3cff8a));
-        this.hemi.color.lerp(ag, 0.35 * aur);
-        this.hemi.intensity += 0.12 * aur;
+        this.hemi.color.lerp(ag, 0.18 * aur);
+        this.hemi.intensity += 0.08 * aur;
         sky.lerp(ag.clone().multiplyScalar(0.25), 0.12 * aur);
       }
       // the eye adapts: the night is dark, not black (the fires, the torches, the windows stand out);

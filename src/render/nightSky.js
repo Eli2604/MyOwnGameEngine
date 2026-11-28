@@ -170,7 +170,7 @@ void main() {
   float green = base * exp(-v * 3.2);
   float red = smoothstep(0.25, 0.75, v) * exp(-(v - 0.7) * (v - 0.7) * 5.0) * (0.35 + uRed);
   float fringe = smoothstep(0.06, 0.0, v) * base * max(0.0, uStrength - 0.65) * 2.5;
-  float ends = smoothstep(1.0, 0.7, abs(u));
+  float ends = smoothstep(1.0, 0.7, abs(u)) * smoothstep(1.0, 0.72, v);
   vec3 c = (vec3(0.12, 1.0, 0.38) * green + vec3(0.85, 0.12, 0.28) * red * 0.6 + vec3(0.9, 0.3, 0.7) * fringe) * rays * pulse * ends;
   float k = uStrength * uK * skyThrough(normalize(vDir)) * smoothstep(-0.01, 0.03, vDir.y);
   c *= k;
@@ -256,7 +256,7 @@ export class NightSky {
     this.rnd = Math.random;
 
     // the aurora: curtains (made for the tier: configure)
-    this.auroraU = { uAz: { value: 0 }, uDist: { value: 0 }, uTime: { value: 0 }, uBase: { value: 105 }, uTop: { value: 320 }, uLen: { value: 1400 }, uStrength: { value: 0 }, uRed: { value: 0.3 }, uK: { value: 0.55 } };
+    this.auroraU = { uAz: { value: 0 }, uDist: { value: 0 }, uTime: { value: 0 }, uBase: { value: 105 }, uTop: { value: 320 }, uLen: { value: 1400 }, uStrength: { value: 0 }, uRed: { value: 0.3 }, uK: { value: 0.42 } };
     this.auroraGroup = new THREE.Group();
     this.auroraGroup.visible = false;
     group.add(this.auroraGroup);
@@ -351,6 +351,9 @@ export class NightSky {
       U.uStrength.value = k;
       U.uRed.value = A.red;
       U.uTop.value = 320 + 8 * (A.kp ?? 2);
+      // (spread across the sky when overhead, close behind one another low over the horizon)
+      const n = this.curtains.length, gap = A.overhead > 0 ? 320 : 140;
+      this.curtains.forEach((c, i) => (c.material.uniforms.uOff.value = (i - (n - 1) / 2) * gap + (i % 2) * 40));
     }
     return lm;
   }

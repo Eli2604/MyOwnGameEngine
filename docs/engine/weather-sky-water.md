@@ -8,8 +8,9 @@ The sky by date and time, the seasons, snow and ice, trees in the wind, lightnin
 Edit world; `&time=hh:mm&day=N&clock=running&timeSpeed=60&lat=…`; sim/sky.js, render/sky.js):
 outdoors the sun and the moon stand where they would for the date, the time and the place on
 the Earth (latitude, longitude, time zone; by default 51.5° N on Greenwich time): the sun by
-the Astronomical Almanac's formulas (its elevation within ~0.1° of NOAA's, sunrise and sunset
-within a minute or two), the moon to a degree or so with its phase (from where the two stand).
+Meeus' chapter 25 (~1"; its elevation within ~0.1° of NOAA's, sunrise and sunset within a minute
+or two), the moon by his chapter 47 (ELP-2000/82's main terms, ~10") seen from the ground (its
+parallax), both with the nutation and ΔT, the moon's phase from where the two stand.
 The sunlight and its shadows come from the sun (golden low down, orange at the horizon), by
 night from the moon (as bright as its phase); the sky goes from day blue through the golden
 hour, the sunset's red round the sun, the civil and nautical twilight to a dark blue night
@@ -125,6 +126,82 @@ snap frozen over, 10 cm: it bears you), a veranda on the shore (models/veranda.j
 table with a book and a candle (models/sideTable.js); in the carrier scene it has a cold snap
 of its own (the zone's weather).
 
+### The night sky: eclipses, stars, planets, meteors, the aurora
+
+(sim/sky.js, sim/eclipses.js, sim/nightSky.js, sim/starCatalogue.js, sim/aurora.js, render/sky.js,
+render/nightSky.js; test/nightSky.test.js.) Everything by the scene's date, time and place.
+Try it: `?scenario=skyValley&date=2026-08-12&time=20:29&lat=42.34&lon=-3.7&tz=2` (the total eclipse
+over Burgos), `&date=2026-08-13&time=01:00` (a moonless night at the Perseids' peak, Saturn in the
+east), `?scenario=winterPass&date=2026-01-15&time=23:00&lat=69.65&lon=18.96&tz=1&kp=6` (the aurora
+over the snow at Tromsø).
+
+- **Eclipses on their real dates**, from the sun's and the moon's own positions (no table):
+  - **Solar** (sim/sky.js `solarEclipse`): the moon's disc over the sun's seen from the place (both
+    topocentric; their real radii and separation): magnitude, obscuration, and the light still coming
+    past the moon (`sunLightPast`, the sun's limb darkened). The sky darkens by the log of that light
+    (`eclipseDark`): half the sun is hardly noticed, 99 % dims it, totality is a deep twilight
+    (`skyEl` −10°: the sky's colours, the eye, the ground's and the clouds' light, `night` and the
+    agents' sight all follow it). The dome draws the moon's disc over the sun's (both magnified alike),
+    the corona with its streamers and pink prominences near and in totality, and a sunset glow all
+    round the horizon; the bright stars and the planets come out (the limiting magnitude ~3.5).
+    Partial or total by place: the 12 August 2026 eclipse is total in Burgos at 18:29 UT, partial
+    (0.93) in Paris; its greatest off Iceland (65.1° N, 25.9° W, 17:46 UT) as published.
+  - **Lunar** (`lunarEclipse`): the Earth's umbra and penumbra (Meeus 54, widened 2 % for the air)
+    round the point opposite the sun; the moon's light left over its disc (the penumbra greys it, the
+    umbra lets ~1/1000 through); the disc drawn greyed in the penumbra and a dull copper-red in the
+    umbra, darker to its middle, a bluish rim at its edge; the moonlight on the ground and in
+    `skyLightOf` falls with it. The total eclipses of 14 March and 7 September 2025 and 3 March 2026
+    come out within 2 minutes and 0.01 of their published greatest times and umbral magnitudes.
+  - **Jump to the next one** (Weather › Sky › Eclipses): the next solar eclipse seen here, the next
+    lunar one seen here (the moon up), the next total lunar one (a blood moon), or the next total
+    solar eclipse (the place moved to where it is greatest: `nextEclipse(W, { here: false })`). The
+    date and the time are set to its greatest. Its read-out under Sky: the eclipse and the aurora now.
+- **The moon by its height** (render/sky.js `moonTint`): its light through the air mass (extinction
+  0.09, 0.15, 0.32 mag per air mass in red, green and blue, more in haze): white high up, yellow, then
+  orange and red at the horizon; larger near the horizon (the moon illusion, ×1.3) and flattened a
+  little by the refraction.
+- **The stars wheel** round the celestial pole for the scene's latitude: the Yale Bright Star Catalogue
+  (5th revised edition, Hoffleit & Warren 1991, NASA ADC / Harvard TDC: public domain; the 5080 stars to
+  V 6.0, 6 bytes each, 42 KB embedded in sim/starCatalogue.js, made by `node scripts/buildStarCatalogue.mjs
+  <bsc5.json>` from the catalogue's JSON form, github.com/brettonw/YaleBrightStarCatalog). One matrix a
+  moment turns them from J2000 to the scene (`starMatrix`: the precession IAU 1976, the apparent
+  sidereal time, the latitude): Polaris stands at the latitude, Sirius, Vega and Arcturus within 0.1°
+  of an independent sum, so the constellations are the real ones. Their colour by the B−V index (the
+  spectral type where the catalogue has none), their brightness by the magnitude against the limiting
+  one (`limitingMag`: the twilight, the moon up, a town's glow, the haze and the weather's grey),
+  dimmed by the air low down (0.22 mag per air mass) and twinkling the more air they are seen through.
+- **The Milky Way**: a faint band in the dome along the galactic equator (`galacticMatrix`: its middle
+  in Sagittarius, wider and brighter there and in Cygnus, mottled with star clouds, the Great Rift and
+  the other dust lanes cut through it by noise; procedural). Seen only under a dark sky (the limiting
+  magnitude over ~4.6: no moon, no town, no twilight).
+- **The planets**: Venus, Mars, Jupiter and Saturn where they stand (Standish's Keplerian elements, JPL,
+  1800–2050; Venus within 0.002° of Meeus' example 33.a, each opposition on its date within a degree),
+  their magnitudes by distance and phase, their colours; the first four points of the stars' draw,
+  steady (they hardly twinkle).
+- **Falling stars** (sim/nightSky.js `meteorRates`, `pickMeteor`; render/nightSky.js): the sporadic
+  meteors any clear night (a few an hour, more before dawn) and the showers on their solar longitudes
+  with their radiants, rates and widths (IMO): the Quadrantids (3–4 Jan), Lyrids (22 Apr), Eta Aquariids
+  (6 May), Perseids (12–13 Aug), Orionids (21 Oct), Leonids (17 Nov), Geminids (14 Dec); the rate by the
+  radiant's height, the limiting magnitude and the cloud. Each flies away from its radiant, its speed
+  on the sky by the shower's; about one in sixty is a fireball (green-white, seconds long, flaring).
+  Their clock is the sky's (a running clock brings them faster). `fire.view.skyR.night.spawnMeteor({
+  fireball: true })` throws one now.
+- **Northern and southern lights** (sim/aurora.js `auroraAt`; Weather › Sky › Solar activity (Kp),
+  `&kp=6`): the place's geomagnetic latitude (the dipole's pole, 80.8° N 72.7° W), the auroral oval's
+  equatorward edge at magnetic midnight (66.5° at Kp 0 to 48° at Kp 9, as NOAA's charts), its width
+  growing with the storm; overhead under the oval, low over the poleward horizon from nearer the equator
+  (the arcs 105–320 km up over the Earth's curve, the tops' red seen farthest), toward the equator from
+  the polar cap; strongest round magnetic midnight, dimmed by the air low down, only in the dark. Drawn
+  as a few curtains (ribbon meshes, a noise shader: fine rays moving along, folds drifting, green below,
+  red above, a pink lower fringe in a storm), behind the clouds. It lights a little: the hemisphere's
+  light turns green and brighter on the snow, the water's sky colour with it, and `skyLightOf` gains
+  up to `LIGHT.aurora` (0.03: a strong aurora about a quarter moon's).
+- **By tier** (render/nightSky.js `SKY_TIERS`): the stars drawn (to V 6.0 on high and ultra, 5.5 on
+  medium, 5.0 low, 4.5 lowest: the catalogue is brightest first, a draw range), the Milky Way's noise
+  octaves, the meteors at once (4 on medium), the curtains and their segments (2 × 72 on medium). One
+  points draw for the stars and planets, one for the meteors, a draw per curtain; the catalogue decoded
+  once, the matrix and the planets per moment, the twinkle, meteors and the aurora's motion per frame.
+
 ### Clouds
 
 (sim/clouds.js, render/clouds.js, render/lightningFlash.js; PLAN3 BW.) Try it: `?scenario=skyValley`
@@ -143,6 +220,14 @@ drifting with the wind aloft and formed by the weather and the magicians' weathe
   wears the edges is looked up twice, turned and scaled apart (`CLOUD_ERODE`: one tile, one scale
   printed its cells as they are); on
   high and ultra the sun's beams through the gaps (`cloudShafts`).
+  The march's jitter is blue noise (`blueNoise`, 48² void and cluster, made once in ~40 ms), its tile
+  shifted and its values turned by the golden ratio every frame; the frames before are held at low
+  frame rates while the light on the clouds is steady (`cloudHold`: at least 0.75 kept; when the light
+  changes it follows by the time alone, `cloudBlend`); where a direction was just outside the last
+  frame (the picture's edge as the camera turns) the nearest of it is kept for a share
+  (`uEdgeKeep`); and the dome reads the picture through a tent of four taps ¾ of a texel round. (The interleaved gradient
+  noise before it showed as a fine stipple over the whole sky at low frame rates and a hexagonal dotted
+  band at the right edge behind the helicopter in the office film.)
 - **Low and lowest**, the environment map and the water's mirror: the flat layer shaded from the same
   field in the sky's shader (render/sky.js).
 - **Shadows**: every material that wears `addCloudShadow` has the sun's light cut where the layer
@@ -259,7 +344,8 @@ burnt white.
 `?scenario=windowEntryNight`, `?scenario=surveilPost`.
 
 - **The night as the agents see it**: the same light model as the AI's (ai/perception.js
-  `skyLightOf`: the moon by its phase and height, the stars, the cloud cover) lights the scene, and the
+  `skyLightOf`: the moon by its phase and height and its eclipse, the stars, the aurora, a solar
+  eclipse's darkness, the cloud cover) lights the scene, and the
   eye is adapted to it (the exposure 1.9–2.8 by how dark it is). A town's glow on the horizon and on the
   clouds' undersides where the world says it is a town (`world.city`, `world.cityGlow`); the night's
   tone in the grade (render/post.js `uNight`: the dim parts grey-blue, the contrast eased).

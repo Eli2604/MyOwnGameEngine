@@ -181,7 +181,7 @@ test('the volume’s jitter is blue noise, held over slow frames while the light
   assert.doesNotMatch(fs, /52\.9829189/);
   assert.match(fs, /uBlend \* uEdgeKeep/);
   // the dome reads the picture through a tent of four taps
-  assert.match(SKY_CLOUDS_GLSL, /uCloudTexel \* 0\.5/);
+  assert.match(SKY_CLOUDS_GLSL, /uCloudTexel \* 0\.75/);
 });
 
 test('the night sky by tier: the laptop’s medium draws fewer stars, fewer meteors and curtains', async () => {
