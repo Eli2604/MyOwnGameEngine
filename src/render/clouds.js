@@ -62,6 +62,7 @@ export const CLOUD_SKY_UNIFORMS = {
   uCloudTex: { value: null },
   uCloudVol: { value: 0 },
   uCloudInvRes: { value: new THREE.Vector2(1, 1) },
+  uCloudTexel: { value: new THREE.Vector2(0, 0) }, // the volume's picture's texel (1 / its size): the dome reads it through a small tent
 };
 
 /** The layer for the weather now (t: the simulated time) and the sun's direction. */
@@ -132,11 +133,15 @@ ${CLOUD_GLSL}
 ${SKY_UNIFORM_GLSL}
 uniform sampler2D uCloudTex;
 uniform float uCloudVol;
-uniform vec2 uCloudInvRes;
+uniform vec2 uCloudInvRes, uCloudTexel;
 vec3 skyClouds(vec3 col, vec3 d) {
   if (uCloudCover <= 0.0) return col;
   if (uCloudVol > 0.5) {
-    vec4 c = texture2D(uCloudTex, gl_FragCoord.xy * uCloudInvRes);
+    // (four bilinear taps half a texel round: a tent over the low-resolution picture, its grain
+    // averaged where one tap stretched each texel's jitter over 3–4 pixels as a stipple)
+    vec2 uv = gl_FragCoord.xy * uCloudInvRes;
+    vec2 o = uCloudTexel * 0.5;
+    vec4 c = 0.25 * (texture2D(uCloudTex, uv + vec2(-o.x, -o.y)) + texture2D(uCloudTex, uv + vec2(o.x, -o.y)) + texture2D(uCloudTex, uv + vec2(-o.x, o.y)) + texture2D(uCloudTex, uv + vec2(o.x, o.y)));
     return col * (1.0 - c.a) + c.rgb;
   }
   float rise = uCloudBase - cameraPosition.y;
@@ -244,6 +249,54 @@ export const CLOUD_ERODE = {
  * light, (a + b × jitter) × a tenth of the layer's depth.
  */
 export const CLOUD_MARCH = { entry: 5, light: [0.7, 0.6] };
+
+/**
+ * The march's jitter: blue noise (BLUE_N a side, tiled over the picture: no lattice, its grain fine
+ * and even), turned each frame by the golden ratio and shifted (a new pattern every frame whose
+ * average over a few frames is flat). The interleaved gradient noise before it had a lattice ~15
+ * pixels across: where the frames before were not there to blend with (the picture's edge as the
+ * camera turns: the office film's band at the right edge, behind the helicopter) it showed as
+ * a hexagonal dotted band, and over the whole sky as a stipple when the frames were slow.
+ * Made once (void and cluster, Ulichney: each next rank in the largest void of the ones before).
+ */
+export const BLUE_N = 48;
+export function blueNoise(n = BLUE_N, seed = 7) {
+  const N = n * n;
+  const energy = new Float32Array(N);
+  const rank = new Int32Array(N).fill(-1);
+  const R = 6, s2 = 2 * 1.9 * 1.9;
+  const ker = [];
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) ker.push([dx, dy, Math.exp(-(dx * dx + dy * dy) / s2)]);
+  let st = seed >>> 0;
+  const rnd = () => ((st = (Math.imul(st, 1664525) + 1013904223) >>> 0) / 4294967296);
+  const tie = new Float32Array(N);
+  for (let i = 0; i < N; i++) tie[i] = rnd() * 1e-4;
+  for (let k = 0; k < N; k++) {
+    let best = -1, be = Infinity;
+    for (let i = 0; i < N; i++) {
+      if (rank[i] >= 0) continue;
+      const e = energy[i] + tie[i];
+      if (e < be) (be = e), (best = i);
+    }
+    rank[best] = k;
+    const x = best % n, y = (best / n) | 0;
+    for (const [dx, dy, w] of ker) energy[((y + dy + n) % n) * n + ((x + dx + n) % n)] += w;
+  }
+  const out = new Uint8Array(N);
+  for (let i = 0; i < N; i++) out[i] = Math.floor((rank[i] / N) * 256);
+  return out;
+}
+/**
+ * The share of the frames before kept, held at low frame rates (CLOUD_HOLD) while the light stays
+ * as it was: at 2 frames a second cloudBlend alone kept a fifth of the last frame, too little to
+ * hide one frame's grain. When the light changes (the sun's colour or direction on them, a
+ * conjured night) it follows at once, by the time alone.
+ */
+export const CLOUD_HOLD = 0.6;
+export function cloudHold(dt, flash = false, lightChanged = false) {
+  const b = cloudBlend(dt, flash);
+  return flash || lightChanged ? b : Math.max(b, CLOUD_HOLD);
+}
 const glf = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
 
 const VOL_VERT = /* glsl */ `
@@ -260,11 +313,11 @@ precision highp sampler3D;
 ${CLOUD_GLSL}
 ${SKY_UNIFORM_GLSL}
 uniform highp sampler3D uCloudNoise;
-uniform sampler2D uHistory;
+uniform sampler2D uHistory, uBlue;
 uniform mat4 uCamWorld, uPrevVP;
 uniform vec2 uTan;
 uniform vec3 uCamPos;
-uniform float uFrame, uBlend;
+uniform float uFrame, uBlend, uEdgeKeep;
 uniform int uSteps, uLightSteps, uShaftSteps;
 varying vec2 vUv;
 // (the layer follows a curve tighter than the Earth's: it meets the horizon within its range)
@@ -298,7 +351,9 @@ void main() {
   vec3 col = vec3(0.0);
   float T = 1.0;
   // (another pattern each frame, not the same one shifted: what is left after the blend is fine grain, not lines)
-  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uFrame, vec2(0.06711056, 0.00583715))));
+  // (blue noise, its tile shifted and its values turned by the golden ratio each frame: CLOUD_MARCH, blueNoise)
+  vec2 bo = floor(fract(vec2(0.7548777, 0.5698403) * uFrame) * ${BLUE_N}.0);
+  float jit = fract(texture2D(uBlue, (gl_FragCoord.xy + bo + 0.5) / ${BLUE_N}.0).r + 0.6180340 * uFrame);
   // where the ray is inside the layer (two spheres round a centre far below the eye)
   float camR = uCamPos.y + RE, r1 = RE + uCloudBase, r2 = r1 + uCloudThick;
   float b = camR * rd.y;
@@ -399,8 +454,12 @@ void main() {
   // the frames before, where this ray's direction was in them
   vec4 pc = uPrevVP * vec4(rd, 0.0);
   vec2 puv = pc.xy / pc.w * 0.5 + 0.5;
-  float keep = pc.w > 0.0 && puv.x > 0.0 && puv.x < 1.0 && puv.y > 0.0 && puv.y < 1.0 ? uBlend : 0.0;
-  gl_FragColor = mix(cur, texture2D(uHistory, puv), keep);
+  // (at the picture's edge, where this direction was just outside the last frame, the nearest of
+  // it kept for a share: the clouds are far, the edge's texels a fraction of a degree off; no band
+  // of raw jitter as the camera turns)
+  bool inside = puv.x > 0.0 && puv.x < 1.0 && puv.y > 0.0 && puv.y < 1.0;
+  float keep = pc.w > 0.0 ? (inside ? uBlend : uBlend * uEdgeKeep) : 0.0;
+  gl_FragColor = mix(cur, texture2D(uHistory, clamp(puv, vec2(0.001), vec2(0.999))), keep);
 }`;
 
 /** The share of the frames before kept in the volume's picture, dt s after the last one (flash: lightning now). */
@@ -449,6 +508,8 @@ export class CloudRenderer {
       uCamPos: { value: new THREE.Vector3() },
       uFrame: { value: 0 },
       uBlend: { value: 0 },
+      uEdgeKeep: { value: 0.75 },
+      uBlue: { value: null },
       uSteps: { value: 12 },
       uLightSteps: { value: 2 },
       uShaftSteps: { value: 0 },
@@ -474,6 +535,15 @@ export class CloudRenderer {
   // the targets (two: this frame's and the one before) at the size asked; the noise; the program's compile begun
   prepare(w, h) {
     const R = this.renderer;
+    if (!this.uniforms.uBlue.value) {
+      const b = new THREE.DataTexture(blueNoise(), BLUE_N, BLUE_N, THREE.RedFormat, THREE.UnsignedByteType);
+      b.wrapS = b.wrapT = THREE.RepeatWrapping;
+      b.magFilter = b.minFilter = THREE.NearestFilter;
+      b.generateMipmaps = false;
+      b.unpackAlignment = 1;
+      b.needsUpdate = true;
+      this.uniforms.uBlue.value = b;
+    }
     if (!this.uniforms.uCloudNoise.value) {
       const t = new THREE.Data3DTexture(cloudNoise(), NOISE_N, NOISE_N, NOISE_N);
       t.format = THREE.RedFormat;
@@ -532,7 +602,7 @@ export class CloudRenderer {
     U.uCamWorld.value.copy(camera.matrixWorld);
     U.uCamPos.value.setFromMatrixPosition(camera.matrixWorld);
     U.uPrevVP.value.copy(this.prevVP);
-    U.uFrame.value = this.frame % 64;
+    U.uFrame.value = this.frame % 4096;
     // How much of the frames before is kept: by the time since the last one (0.9 at 30 frames a
     // second; a third of a second and most of it is gone), so the picture follows the light at any
     // frame rate: at 2 frames a second a share fixed per frame kept the sunset's pink on the clouds
@@ -540,7 +610,13 @@ export class CloudRenderer {
     const now = performance.now();
     const dt = Math.min(1, Math.max(0.001, (now - (this.last ?? now - 33)) / 1000));
     this.last = now;
-    U.uBlend.value = this.fresh ? 0 : cloudBlend(dt, S.uCloudFlash.value.w > 0.01);
+    // (held at low frame rates while the light is as it was: cloudHold)
+    const L = S.uCloudLight.value, Ld = S.uCloudLightDir.value;
+    const lum = 0.3 * L.r + 0.59 * L.g + 0.11 * L.b;
+    const lw = (this._light ??= { lum, x: Ld.x, y: Ld.y, z: Ld.z });
+    const changed = Math.abs(lum - lw.lum) > 0.04 * Math.max(lw.lum, 0.02) || Ld.x * lw.x + Ld.y * lw.y + Ld.z * lw.z < 0.99985;
+    Object.assign(lw, { lum, x: Ld.x, y: Ld.y, z: Ld.z });
+    U.uBlend.value = this.fresh ? 0 : cloudHold(dt, S.uCloudFlash.value.w > 0.01, changed);
     this.fresh = false;
     const was = R.getRenderTarget();
     const auto = R.autoClear;
@@ -554,6 +630,7 @@ export class CloudRenderer {
     this.prevVP.multiplyMatrices(camera.projectionMatrix, rot);
     this.frame++;
     S.uCloudTex.value = dst.texture;
+    S.uCloudTexel.value.set(1 / cw, 1 / ch);
     this.camera = camera;
     this.ok = true;
     return true;
@@ -562,6 +639,7 @@ export class CloudRenderer {
   dispose() {
     this.targets?.forEach((t) => t.dispose());
     this.uniforms.uCloudNoise.value?.dispose();
+    this.uniforms.uBlue.value?.dispose();
     this.material.dispose();
     this.quad.geometry.dispose();
   }

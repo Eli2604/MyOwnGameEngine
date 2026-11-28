@@ -11,7 +11,7 @@ import { skyLightOf, LIGHT } from '../ai/perception.js';
  * (NIGHT.expoMin .. expoMax); a town's glow comes back down off the clouds (the more cloud, the more
  * of it: warm, sodium and the windows), and lights the ground a little.
  *
- *   nightLook({ moonIllumination, moonDir, cover, city })
+ *   nightLook({ moonIllumination, moonDir, cover, city, aurora })
  *     -> { sky (perception's light, 0..1), k (0..1: how light the night looks), hemi (the sky's
  *        light, × its colour), glow (0..1 the town's glow on the clouds), exposure }
  */
@@ -20,8 +20,8 @@ export const NIGHT = { adapt: 0.38, hemiMin: 0.3, hemiSpan: 0.5, expoMin: 1.9, e
 /** A full moon high in a clear sky (perception's light): the brightest night. */
 export const FULL_MOON = LIGHT.moon + LIGHT.stars;
 
-export function nightLook({ moonIllumination = 0, moonDir = [0, -1, 0], cover = 0, city = 0 } = {}) {
-  const sky = skyLightOf({ night: 1, moonDir, moonIllumination }, cover);
+export function nightLook({ moonIllumination = 0, moonDir = [0, -1, 0], cover = 0, city = 0, aurora = 0 } = {}) {
+  const sky = skyLightOf({ night: 1, moonDir, moonIllumination, aurora }, cover);
   const k = Math.min(1, Math.max(0, sky / FULL_MOON)) ** NIGHT.adapt;
   const c = Math.max(0, Math.min(1, cover));
   const glow = Math.max(0, Math.min(1, city)) * (0.35 + 0.65 * c);

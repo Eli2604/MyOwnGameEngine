@@ -945,7 +945,12 @@ export class View {
     let dayF = 1; // 1 by day .. 0 at night (the sun 12° under)
     if (S) {
       const el = S.sun.elevation;
-      this.skyR.set(S, grey, sky);
+      // (in an eclipse of the sun the sky and its light are those of the sun at S.skyEl: a deep
+      // twilight in totality; the sun's own light cut to what comes past the moon, S.sunLight)
+      const elSky = S.skyEl ?? el;
+      const ecl = S.sunLight ?? 1;
+      const cityGlow = this.world?.cityGlow ?? (this.world?.city ? 1 : 0);
+      this.skyR.set(S, grey, sky, { city: cityGlow * (1 - smooth(-12, 0, elSky)), W: weather, haze: (this.scene.fog?.density ?? 0) * 200 });
       // fog and a storm: their grey, as bright as the sky is now
       const lum = Math.min(1, (0.3 * sky.r + 0.59 * sky.g + 0.11 * sky.b) / (0.3 * SKY_CLEAR.r + 0.59 * SKY_CLEAR.g + 0.11 * SKY_CLEAR.b));
       const U = this.skyR.uniforms;
@@ -954,10 +959,10 @@ export class View {
         c.lerp(fc.copy(SKY_FOG).multiplyScalar(lum), weather.fog * 0.7);
         c.lerp(fc.copy(SKY_STORM).multiplyScalar(lum), storm * 0.85);
       }
-      dayF = smooth(-12, 6, el);
+      dayF = smooth(-12, 6, elSky);
       // the night as the agents see it (ai/perception.js skyLightOf: the moon, the stars, the cloud), the
       // eye adapted to it; a town's glow on the horizon and the clouds (render/nightLight.js)
-      const NL = nightLook({ moonIllumination: S.moon.illumination, moonDir: S.moon.dir, cover: cloudCover(weather), city: this.world?.cityGlow ?? (this.world?.city ? 1 : 0) });
+      const NL = nightLook({ moonIllumination: S.moon.light ?? S.moon.illumination, moonDir: S.moon.dir, cover: cloudCover(weather), city: cityGlow, aurora: S.aurora?.strength ?? 0 });
       this.nightLight = NL;
       const glowK = NL.glow * (1 - dayF);
       if (glowK > 0) {
@@ -967,9 +972,9 @@ export class View {
       sky.copy(U.uHorizon.value);
       // the sunlight: fading in and out at the horizon, stronger the higher it stands, golden low down
       const sunUp = smooth(-1.5, 4, el);
-      const sunK = sunUp * (0.3 + 0.7 * Math.min(1.1, Math.sqrt(Math.max(0, Math.sin((el * Math.PI) / 180)) / Math.sin((50 * Math.PI) / 180))));
-      // the moonlight: by its phase, when it is up and the sun is down
-      const moonK = 0.2 * S.moon.illumination * smooth(-1, 8, S.moon.elevation) * (1 - sunUp);
+      const sunK = sunUp * (0.3 + 0.7 * Math.min(1.1, Math.sqrt(Math.max(0, Math.sin((el * Math.PI) / 180)) / Math.sin((50 * Math.PI) / 180)))) * ecl;
+      // the moonlight: by its phase, when it is up and the sun is down (dimmed in the Earth's shadow)
+      const moonK = 0.2 * (S.moon.light ?? S.moon.illumination) * smooth(-1, 8, S.moon.elevation) * (1 - sunUp);
       const useMoon = el <= -2 && S.moon.elevation >= 1;
       // (by night never less than the night sky's own light: a moonless night, or a magician's
       // conjured one with the moon still under the horizon (tankDuel), was pitch black on the ground)
@@ -980,7 +985,7 @@ export class View {
       // the clouds' light (render/clouds.js): the sun's above them (not cut by the weather, as the
       // ground's is), by night the moon's or the night sky's own; the sky's colours on them
       // (up there the sun still shines when it has all but set on the ground)
-      const cloudK = night ? Math.max(useMoon ? moonK : 0, NIGHT_SKY_K * 0.3) : 0.85 * Math.max(sunK, 0.6 * smooth(-2, 1, el));
+      const cloudK = night ? Math.max(useMoon ? moonK : 0, NIGHT_SKY_K * 0.3) : Math.max(0.85 * Math.max(sunK, 0.6 * smooth(-2, 1, el) * ecl), NIGHT_SKY_K * 0.3);
       setCloudLight(this.lightDir(weather), (this._cl ??= new THREE.Color()).copy(this.sun.color).multiplyScalar(cloudK), U.uZenith.value, U.uHorizon.value, night ? 0 : 1 - smooth(1, 14, el));
       this.skyR.group.visible = !(this.spaceT > 0.02);
       // the sky's light: blue by day, a dim blue by night (more under a full moon)
@@ -988,6 +993,14 @@ export class View {
       const nightHemi = NL.hemi;
       this.hemi.intensity = nightHemi + (0.9 + 0.3 * light - nightHemi) * dayF;
       this.hemi.color.set(0x5a6ea8).lerp(CITY_GLOW_HEMI, 0.6 * NL.glow).lerp((this._hc ??= new THREE.Color(0xdfeeff)), dayF);
+      // the aurora's green on the snow and the water, a little (render/nightSky.js draws it)
+      const aur = (S.aurora?.strength ?? 0) * (1 - dayF) * (1 - 0.85 * cloudCover(weather));
+      if (aur > 0.01) {
+        const ag = (this._aur ??= new THREE.Color(0x3cff8a));
+        this.hemi.color.lerp(ag, 0.35 * aur);
+        this.hemi.intensity += 0.12 * aur;
+        sky.lerp(ag.clone().multiplyScalar(0.25), 0.12 * aur);
+      }
       // the eye adapts: the night is dark, not black (the fires, the torches, the windows stand out);
       // the darker the night, the wider open, within bounds
       this.renderer.toneMappingExposure = exposureAt(dayF, NL);
@@ -1389,6 +1402,7 @@ export class View {
     this.post?.configure({ ...P, ao: P.ao && this.aoOn });
     // the clouds: flat or a volume, its steps, its resolution, its range (render/clouds.js; no compile)
     this.clouds?.configure(P);
+    this.skyR.configure(P); // (the night sky's stars, meteors, aurora: render/nightSky.js SKY_TIERS)
     if (this.scene.fog && this.fogRaw !== undefined) this.fogBase = this.scene.fog.density = Math.max(this.fogRaw, this.dark ? 0 : P.fog);
     const scale = P.scale;
     const r = q.base * scale;
@@ -1543,7 +1557,7 @@ export class View {
     // the white water where the ships' hulls meet the sea, their bow waves and wakes (render/ocean.js)
     if (this.sea) this.ocean.setShipFoam(this.world?.frigates?.length ? shipFoamOf(this.world, this.cameraLocal()) : null);
     this.updateWater(dt);
-    this.skyR.update(this.camera);
+    this.skyR.update(this.camera, this.time, dt);
     // the clouds drifting, their shadows on the world (render/clouds.js)
     updateClouds(sim.weather, this.world?.time ?? 0, this.skyR.sunDir);
     // weather zones: their fog banks; the fog round the eye by the zone it is in (render/weatherZones.js)
