@@ -164,3 +164,34 @@ test('the world draws it at its tier: render/cars.js builds the bike at the qual
   R.update(1 / 60);
   assert.equal(R.items.get(c).detail, 2, 'built again at ultra\'s');
 });
+
+test('the radiator shrouds: an angular outline wrapped onto the tank and flaring over the radiator, with graphics (was a flat round disc with a white slash)', () => {
+  const M = buildMotorcycleMesh({ kind: 'motorcycle', bodyColor: '#ff0000', detail: 1 });
+  const fr = M.lod.near.find((m) => /frame/.test(m.name));
+  M.group.updateMatrixWorld(true);
+  const P = fr.geometry.attributes.position, C = fr.geometry.attributes.color;
+  // the painted vertices on the right side, by the radiator (in front of the tank's middle, under its top)
+  const red = [];
+  for (let i = 0; i < P.count; i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(fr.matrixWorld);
+    if (C.getX(i) > 0.9 && C.getY(i) < 0.05 && v.z > 0.12 && v.x > 0.16 && v.x < 0.56 && v.y > 0.58 && v.y < 0.97) red.push(v);
+  }
+  assert.ok(red.length > 50, `${red.length} shroud vertices`);
+  const band = (y0, y1) => red.filter((v) => v.y >= y0 && v.y < y1);
+  const zMax = (a) => Math.max(...a.map((v) => v.z));
+  // wrapped: on the tank's side at its top, further out over the radiator low down
+  assert.ok(zMax(band(0.58, 0.66)) > zMax(band(0.9, 0.97)) + 0.02, `flares out below (${cm(zMax(band(0.58, 0.66)))} vs ${cm(zMax(band(0.9, 0.97)))})`);
+  // angular: the scoop's point low at the front, and a straight raked front edge (not a round disc's arc)
+  assert.ok(red.some((v) => v.x > 0.5 && v.y < 0.67), 'the scoop low at the front');
+  assert.ok(red.some((v) => v.x > 0.53 && v.y > 0.78 && v.y < 0.82), 'the front edge forward of the radiator');
+  // its graphics: white and black on it, outside its paint
+  const col = (r, g, b) => {
+    let n = 0;
+    for (let i = 0; i < P.count; i++) {
+      const v = new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(fr.matrixWorld);
+      if (v.z > 0.15 && v.x > 0.22 && v.x < 0.55 && v.y > 0.6 && v.y < 0.93 && Math.abs(C.getX(i) - r) < 0.08 && Math.abs(C.getY(i) - g) < 0.08 && Math.abs(C.getZ(i) - b) < 0.08) n++;
+    }
+    return n;
+  };
+  assert.ok(col(0.83, 0.83, 0.8) + col(0.92, 0.92, 0.89) > 10, 'a white band');
+});

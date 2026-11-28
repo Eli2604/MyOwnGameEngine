@@ -316,9 +316,26 @@ function buildMoto(ctx, q) {
     pt.z *= 1 - 0.12 * Math.max(0, -u.y); // (the knees' recess low down)
   }, ...q.blob), PAINT);
   F.add(latheY([[0.027, 0], [0.026, 0.006], [0.02, 0.012], [0, 0.012]], q.near ? 18 : 8, V(0.255, 0.996, 0)), LOOK.alloy);
+  // the radiator shrouds: an angular outline (a straight top along the tank, a raked front edge, the
+  // scoop's point low at the front, a cut-back rear), wrapped onto the tank's side at its top and
+  // flaring out over the radiator below (not a flat round disc); its graphics on it: a white band
+  // raked back, a dark pinstripe over it, the black scoop at its foot
   for (const s of [-1, 1]) {
-    F.add(extrude([[0.505, 0.88], [0.535, 0.76], [0.475, 0.62], [0.335, 0.585], [0.235, 0.66], [0.27, 0.8], [0.37, 0.885]], 0.009, { bevel: 0.003, curveSeg: q.near ? 6 : 2 }), PAINT, M4(V(0, 0, s * 0.158), [s * 0.12, 0, 0]));
-    F.add(extrude([[0.49, 0.8], [0.505, 0.745], [0.31, 0.655], [0.275, 0.71]], 0.004, { bevel: 0.0015, curveSeg: q.near ? 4 : 2 }), WHITE, M4(V(0, 0, s * 0.1648), [s * 0.12, 0, 0]));
+    const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+    const wrap = (out) => (g) => {
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i);
+        p.setZ(i, p.getZ(i) + s * (0.147 + 0.036 * sm((0.93 - y) / 0.3) + 0.012 * sm((x - 0.33) / 0.2) + out));
+      }
+      g.computeVertexNormals();
+      return g;
+    };
+    const flat = (pts, t, bevel) => extrude(pts, t, { bevel, bevelSeg: 1, smooth: false });
+    F.add(wrap(0)(flat([[0.17, 0.93], [0.4, 0.955], [0.5, 0.93], [0.545, 0.8], [0.515, 0.64], [0.43, 0.6], [0.3, 0.6], [0.22, 0.7], [0.2, 0.84]], 0.008, 0.0025)), PAINT);
+    F.add(wrap(0.0052)(flat([[0.528, 0.855], [0.54, 0.81], [0.3, 0.665], [0.235, 0.705], [0.25, 0.75]], 0.003, 0.001)), WHITE);
+    F.add(wrap(0.0052)(flat([[0.492, 0.925], [0.5, 0.905], [0.33, 0.82], [0.27, 0.835], [0.29, 0.85]], 0.003, 0.001)), LOOK.blackPlastic);
+    F.add(wrap(0.0052)(flat([[0.505, 0.69], [0.514, 0.646], [0.43, 0.607], [0.33, 0.608], [0.36, 0.655]], 0.003, 0.001)), LOOK.blackPlastic);
   }
   // (the seat: its foam rounded by the bevel, its top at the saddle's height, BIKE_GEO seatTop)
   const st = GEO.seatTop - 0.025;
