@@ -66,6 +66,8 @@ Bugs and look issues to fix, one line each:
 - **Motocross:** dust is hard square pixels; the tyre track is a stair-stepped strip; a black box hangs under the rear fender; the bicycle's wheels read as dark discs without spokes.
 - **Terrain take-over:** undo and redo take ~1.1 s (the stroke itself 0.2 s) and a redone stroke shows untextured grey cubes.
 - **Objects:** the lathe takes the photo's background colour onto the surface along the seam, with horizontal ridges; a sculpted textured import is labelled "Designed" with a ghost region, its dents faceted; a carried log passes through the rifle; the point-cloud mesh is speckled; the 3D view renders at low resolution.
+- **Riders (user, 2026-11-28):** the hands are not always on the grips, on the motorcycle and the bicycle (branch lookFix).
+- **The anatomy views (user, 2026-11-28):** echo: the veins and arteries too straight and their colours too hard: they should curve, branch and taper, in soft ultrasound colours. X-ray: the skeleton too straight and hard; the whole body should read as a grayscale radiograph, translucent, the bones bright and anatomical (branch lookFix).
 - **Night sky:** the aurora's curtains have a hard lower edge (the tops fade); the blood moon has no surface detail.
 
 - Cloth (sculpting phase 4, branch `sculptCloth`, merged 2026-11-28; [CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)): an obese chest pokes through the shirt where it meets the arm; small slits at the shoulder seams and armpits; the plate carrier over cloth not seen in a browser; the drape runs on the main thread the first time (0.3–0.6 s a garment); under a pattern the soldier's headset goes.
