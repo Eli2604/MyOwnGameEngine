@@ -22,14 +22,14 @@ export class BrassRenderer {
     // a case: a cylinder 1 long, 1 across (scaled per case), its axis along x
     const cg = new THREE.CylinderGeometry(0.5, 0.5, 1, 8, 1);
     cg.rotateZ(Math.PI / 2);
-    const brass = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.9, roughness: 0.32 });
+    const brass = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.8, roughness: 0.3, emissive: 0x140e04 }); // (a faint glow of its own: a lit case reads at a few metres where there is no sky to reflect)
     this.cases = new THREE.InstancedMesh(cg, brass, MAXC);
     this.cases.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXC * 3), 3);
     this.cases.count = 0;
     this.cases.frustumCulled = false;
     this.cases.castShadow = false;
     const mg = new THREE.BoxGeometry(1, 1, 1);
-    this.mags = new THREE.InstancedMesh(mg, new THREE.MeshStandardMaterial({ color: 0x24262a, metalness: 0.55, roughness: 0.5 }), MAXM);
+    this.mags = new THREE.InstancedMesh(mg, new THREE.MeshStandardMaterial({ color: 0x3a3c3e, metalness: 0.45, roughness: 0.55 }), MAXM);
     this.mags.count = 0;
     this.mags.frustumCulled = false;
     this.mags.castShadow = true;
@@ -89,11 +89,18 @@ export class BrassRenderer {
         } else {
           if (nm >= MAXM) continue;
           const M = MAGS[it.type];
-          // (lying flat on its side; falling, turning over)
-          this._e.set(it.rest ? Math.PI / 2 : it.yaw * 0.5, it.yaw, 0);
+          // (lying flat on its side: its length along the ground, its thin side down, its centre half
+          // its width up, where the sim rests it; falling: on end, turning over. It was turned so its
+          // depth stood up from a centre at half its width, most of it under the ground)
+          if (it.rest) {
+            this._e.set(0, it.yaw, 0);
+            this._s.set(M.size[0], M.size[1], M.size[2]);
+          } else {
+            this._e.set(it.yaw * 0.5, it.yaw, 0);
+            this._s.set(M.size[1], M.size[0], M.size[2]);
+          }
           this._q.setFromEuler(this._e);
-          this._s.set(M.size[1], M.size[0], M.size[2]);
-          this._p.set(it.p[0], it.p[1] + (it.rest ? M.size[1] / 2 - M.size[1] / 2 : 0), it.p[2]);
+          this._p.set(it.p[0], it.p[1], it.p[2]);
           this._m.compose(this._p, this._q, this._s);
           this.mags.setMatrixAt(nm, this._m);
           nm++;
