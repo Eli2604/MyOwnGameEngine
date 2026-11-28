@@ -333,6 +333,20 @@ faster when running). When the air is at its dew point the grass and the leaves 
 bead with dew (wet, glossy, the drops glinting); below freezing they are white with hoar frost. Dead fuels take up water
 towards what the damp air holds (they are harder to light).
 
+**The weather on people and animals** (sim/bodyWeather.js, render/bodyWeatherFx.js; described in
+[People and AI: the weather on the body](people-and-ai.md#the-weather-on-his-body-hair-fur-and-clothes-simbodyweatherjs-renderbodyweatherfxjs)):
+the rain wets each man region by region, from above and the wind's side, as open as the sky is over
+him along the drops' slant (a roof keeps it off, a tree's leaves some, the wind drives it in under the
+eaves); wading wets him to the water line and leaves its mark while it dries; puddles, passing cars
+and breaking waves splash him; he dries by the air's temperature, humidity, wind and sun. The ground
+under his feet cakes his boots, shins, knees, front or side with mud, sand, dust or blood in its colour,
+washed off by water and rain, drying paler and flaking. Snow settles on his head and shoulders in the
+cold and melts in warmth; a hard frost rimes his beard; his breath shows at his effort's rate; he
+sweats with effort and heat. Hair, fur and live cloth move with the wind at him; he leans into a gale.
+Dogs and animals the same, one value each, and they shake off when they leave the water. Stepped four
+times a second per figure (staggered), drops near the camera only. The Rig's sculpt mode has a
+🌧 Weather tab to set it all by hand on the agent.
+
 **Light close up**: candles standing together (an altar's, a candelabra's) are one soft light
 over them, each about a twentieth of a torch's (their heat release); the helmet lamp dims with
 how near what it falls on is (the eye adapts): a white altar cloth a metre off is no longer
