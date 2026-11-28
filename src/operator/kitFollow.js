@@ -13,17 +13,21 @@ import * as THREE from 'three';
  * between those bones while a 45 cm pack, its bottom down by the hips, swings out with the chest
  * alone: 15 cm off his back on the bike, the slung rifle further.
  *
- * Each such part is moved every frame by the least that puts it back on the skin: two anchors at
- * either end of its long axis are taken where the chest carries them, back to the rest figure
- * (the chest's skinning matrix undone), and skinned as a vertex of the torso there would be (the
- * same weights, the same bones' matrices: setBody's maps included); the part is turned (swing, no
- * twist) so its axis lies along the skinned anchors and moved so its middle is theirs. The
+ * Each such part is moved every frame by the rigid motion that best puts it back on the skin:
+ * points spread over it (KIT_SAMPLES of its own vertices) are taken where the chest carries them,
+ * back to the rest figure (the chest's skinning matrix undone), and skinned as a vertex of the
+ * torso there would be (the same weights, the same bones' matrices: setBody's maps included); the
+ * part is turned and moved by the least-squares fit of the carried points onto the skinned ones
+ * (Horn's quaternion: the rotation the dominant eigenvector of his 4×4 matrix). Two end anchors
+ * (a swing about the middle, as it first was) left the pack's bottom 8-10 cm off a kneeling or
+ * riding man's back over the clips' whole loops; the fit over the whole pack halves the worst. The
  * correction goes into the part's own matrix (its position, quaternion and scale untouched: the
  * code that puts it on, takes it off, fits it to a body or drops it sees what it set), and only
  * while the part is on the bone it is worn from. Nothing is allocated per frame.
  *
  *   followKit(fig, weightsAt)   after the figure's pose is final (operator/rig.js update)
  *   kitAnchors(part)            [a, b] in the part's own space (cached; for the tests)
+ *   kitSamples(part)            the points fitted, in the part's own space (cached)
  */
 const _K = [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()];
 const _Ki = new THREE.Matrix4(), _L = new THREE.Matrix4(), _W = new THREE.Matrix4(), _Pi = new THREE.Matrix4();
@@ -80,6 +84,72 @@ export function kitAnchors(part) {
   return A;
 }
 
+/** How many of a part's vertices are fitted (spread evenly through them). */
+export const KIT_SAMPLES = 32;
+/** The points of a part the fit is made on: KIT_SAMPLES of its shown vertices, in its own space (cached). */
+export function kitSamples(part) {
+  const A = kitAnchors(part);
+  const U = part.userData;
+  if (U.kitSamples && U.kitSamplesKey === U.kitAnchorsKey) return U.kitSamples;
+  const all = [];
+  _Pi.copy(part.matrixWorld).invert();
+  part.traverse((o) => {
+    if (!o.isMesh || !o.visible || !o.geometry?.attributes?.position) return;
+    for (let p = o; p && p !== part; p = p.parent) if (!p.visible) return;
+    _W.multiplyMatrices(_Pi, o.matrixWorld);
+    const P = o.geometry.attributes.position;
+    for (let i = 0; i < P.count; i++) all.push(new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(_W));
+  });
+  const S = [];
+  const step = Math.max(1, Math.floor(all.length / KIT_SAMPLES));
+  for (let i = 0; i < all.length && S.length < KIT_SAMPLES; i += step) S.push(all[i]);
+  if (A) S.push(A[0].clone(), A[1].clone());
+  U.kitSamples = S.length >= 3 ? S : null;
+  U.kitSamplesKey = U.kitAnchorsKey;
+  return U.kitSamples;
+}
+const _c = Array.from({ length: KIT_SAMPLES + 2 }, () => new THREE.Vector3());
+const _t = Array.from({ length: KIT_SAMPLES + 2 }, () => new THREE.Vector3());
+const _N = new Float64Array(16), _e = new Float64Array(4), _e2 = new Float64Array(4);
+/**
+ * The rotation that best takes the points c (about their centroid cc) onto t (about tc), into q:
+ * Horn (1987), the dominant eigenvector of N by power iteration (shifted to be positive), from the identity.
+ */
+function fitRotation(n, cc, tc, q) {
+  let Sxx = 0, Sxy = 0, Sxz = 0, Syx = 0, Syy = 0, Syz = 0, Szx = 0, Szy = 0, Szz = 0;
+  for (let i = 0; i < n; i++) {
+    const ax = _c[i].x - cc.x, ay = _c[i].y - cc.y, az = _c[i].z - cc.z;
+    const bx = _t[i].x - tc.x, by = _t[i].y - tc.y, bz = _t[i].z - tc.z;
+    Sxx += ax * bx; Sxy += ax * by; Sxz += ax * bz;
+    Syx += ay * bx; Syy += ay * by; Syz += ay * bz;
+    Szx += az * bx; Szy += az * by; Szz += az * bz;
+  }
+  const N = _N;
+  N[0] = Sxx + Syy + Szz; N[1] = Syz - Szy; N[2] = Szx - Sxz; N[3] = Sxy - Syx;
+  N[5] = Sxx - Syy - Szz; N[6] = Sxy + Syx; N[7] = Szx + Sxz;
+  N[10] = -Sxx + Syy - Szz; N[11] = Syz + Szy;
+  N[15] = -Sxx - Syy + Szz;
+  N[4] = N[1]; N[8] = N[2]; N[12] = N[3]; N[9] = N[6]; N[13] = N[7]; N[14] = N[11];
+  let shift = 0;
+  for (let i = 0; i < 16; i++) shift += Math.abs(N[i]);
+  for (let i = 0; i < 4; i++) N[i * 5] += shift;
+  const e = _e, e2 = _e2;
+  e[0] = 1; e[1] = e[2] = e[3] = 0;
+  for (let it = 0; it < 40; it++) {
+    let l = 0;
+    for (let r = 0; r < 4; r++) {
+      e2[r] = N[r * 4] * e[0] + N[r * 4 + 1] * e[1] + N[r * 4 + 2] * e[2] + N[r * 4 + 3] * e[3];
+      l += e2[r] * e2[r];
+    }
+    l = Math.sqrt(l) || 1;
+    let d = 0;
+    for (let r = 0; r < 4; r++) (d += Math.abs(e2[r] / l - e[r])), (e[r] = e2[r] / l);
+    if (d < 1e-9) break;
+  }
+  // (Horn's quaternion is (w, x, y, z))
+  return q.set(e[1], e[2], e[3], e[0]).normalize();
+}
+
 /** A rest-figure point skinned as the torso's skin there is (weightsAt(y): [[bone name, w], ...]). */
 function skinPoint(fig, a, weightsAt, out) {
   const W = weightsAt(a.y);
@@ -114,25 +184,26 @@ function fixPart(fig, part, P, w, weightsAt, Kc_i) {
   F.parent = P;
   F.on = false;
   if (!(w > 0.001)) return;
-  const A = kitAnchors(part);
-  if (!A) return;
-  // where the chest carries the anchors (the part's own matrix, without last frame's correction)
+  const S = kitSamples(part);
+  if (!S) return;
+  // where the chest carries its points (the part's own matrix, without last frame's correction);
+  // back to the rest figure (the chest's skinning undone), then skinned as the torso there
   _L.compose(part.position, part.quaternion, part.scale);
   _W.multiplyMatrices(P.matrixWorld, _L);
-  _ca.copy(A[0]).applyMatrix4(_W);
-  _cb.copy(A[1]).applyMatrix4(_W);
-  // back to the rest figure (the chest's skinning undone), then skinned as the torso there
-  _a.copy(_ca).applyMatrix4(Kc_i);
-  _b.copy(_cb).applyMatrix4(Kc_i);
-  skinPoint(fig, _a, weightsAt, _ta);
-  skinPoint(fig, _b, weightsAt, _tb);
-  // the least rigid move from the carried anchors to the skinned: swing about the middle, then shift
-  _m0.copy(_ca).add(_cb).multiplyScalar(0.5);
-  _m1.copy(_ta).add(_tb).multiplyScalar(0.5);
-  _u0.copy(_cb).sub(_ca);
-  _u1.copy(_tb).sub(_ta);
-  if (_u0.lengthSq() < 1e-8 || _u1.lengthSq() < 1e-8) _q.identity();
-  else _q.setFromUnitVectors(_u0.normalize(), _u1.normalize());
+  const n = S.length;
+  _m0.set(0, 0, 0);
+  _m1.set(0, 0, 0);
+  for (let i = 0; i < n; i++) {
+    _c[i].copy(S[i]).applyMatrix4(_W);
+    _a.copy(_c[i]).applyMatrix4(Kc_i);
+    skinPoint(fig, _a, weightsAt, _t[i]);
+    _m0.add(_c[i]);
+    _m1.add(_t[i]);
+  }
+  _m0.multiplyScalar(1 / n);
+  _m1.multiplyScalar(1 / n);
+  // the rigid move that best takes the carried points onto the skinned: turned about their middle, then moved
+  fitRotation(n, _m0, _m1, _q);
   if (w < 1) {
     _q.slerpQuaternions(_ID, _q, w);
     _m1.lerp(_m0, 1 - w);
