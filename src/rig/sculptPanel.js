@@ -7,6 +7,7 @@ import { startSculpt, skinView, skinMasks, WX_CHANNELS } from '../operator/sculp
 import { loadAnatAssets } from '../operator/rig.js';
 import { mirrorGroomHit } from '../operator/hairGroom.js';
 import { groomTab, humanBases } from './groomPanel.js';
+import { clothTab } from './clothPanel.js';
 
 /**
  * The Rig's sculpt mode (the sculpting tool's phase 2; opened from the Agent tab's Body, 🗿 Sculpt…):
@@ -30,6 +31,8 @@ import { groomTab, humanBases } from './groomPanel.js';
  *  - **✂ Groom** (the tab beside 🗿 Body; the sculpting tool's phase 3, rig/groomPanel.js): his hair,
  *    beard, brows and body hair brushed (comb, grow, cut, fill, thin, clump, curl, paint, pattern, the
  *    mask; symmetry by his head's frame), his style, each region's fields; saved in his looks (`groom`).
+ *  - **👕 Cloth** (the sculpting tool's phase 4, rig/clothPanel.js): his garments by patterns (panels,
+ *    seams, material, fit, layer), draped on his bare body; saved in his looks (`cloth`).
  *  - While his bare body is made (the first time, a few seconds): "Preparing the body…" with a spinner,
  *    the figure hidden (not his clothed body drawn as skin without its legs).
  * What is made is his body's (`layers`, `sculpt`): set on him as each stroke or slider ends, saved
@@ -60,7 +63,7 @@ export function openSculpt(env) {
   const own = new Set(fig.lod.filter(([, k]) => k === 'person').map(([m]) => m));
   const kit = [];
   const walk = (o) => {
-    if (o.userData?.anatomy || o.userData?.hair) return; // (his anatomy's x-ray; his groomed hair, shown to groom it)
+    if (o.userData?.anatomy || o.userData?.hair || o.userData?.cloth) return; // (his anatomy's x-ray; his groomed hair, shown to groom it; his clothes by patterns, shown on the Cloth tab)
     if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && !own.has(o)) kit.push(o);
     for (const c of o.children) walk(c);
   };
@@ -241,6 +244,7 @@ export function openSculpt(env) {
     const ev = pending;
     pending = null;
     if (!ev) return;
+    if (state.tab === 'cloth') return;
     const R = rayOf(ev);
     if (state.tab === 'groom') return void groom?.move(R);
     if (stroke?.grab) {
@@ -268,7 +272,7 @@ export function openSculpt(env) {
     paintCursor(S.pick(R.origin.toArray(), R.direction.toArray()) ?? h);
   };
   const onDown = (ev) => {
-    if (ev.target !== canvas || ev.button !== 0 || waiting) return;
+    if (ev.target !== canvas || ev.button !== 0 || waiting || state.tab === 'cloth') return;
     const R = rayOf(ev);
     if (state.tab === 'groom') {
       if (!groom?.down(R)) return;
@@ -437,8 +441,16 @@ export function openSculpt(env) {
     tabs.append(
       btn('🗿 Body', () => setTab('body'), 'His muscle, fat, skin and brush sculpting', state.tab === 'body', 'tab-body'),
       btn('✂ Groom', () => setTab('groom'), 'His hair, beard, brows and body hair: comb, cut, grow, paint', state.tab === 'groom', 'tab-groom'),
+      btn('👕 Cloth', () => setTab('cloth'), 'His garments by patterns: panels, seams, material, fit and layers, draped on him', state.tab === 'cloth', 'tab-cloth'),
     );
     body.append(tabs);
+    if (state.tab === 'cloth') {
+      const cbox = el('div');
+      body.append(cbox);
+      clothT.draw(cbox);
+      readOut();
+      return;
+    }
     if (state.tab === 'groom') {
       const gbox = el('div');
       body.append(gbox);
@@ -546,7 +558,7 @@ export function openSculpt(env) {
     const am = env.anatomyMode?.() ?? 'off';
     for (const [m, label] of [['xray', '🦴 X-ray'], ['echo', '🫀 Echo'], ['off', 'Skin']]) vw.append(btn(label, () => (env.anatomy?.(m), draw()), m === 'echo' ? 'His vessels and organs, his muscle and fat as shells over them' : '', am === m, 'anat-' + m));
     vw.append(
-      btn('👕 Clothes', () => ((state.clothes = !state.clothes), rebase(), draw()), 'Him dressed: his clothes over the body as sculpted (brush through them), or bare', state.clothes, 'clothes'),
+      btn('👕 Clothes', () => ((state.clothes = !state.clothes), rebase(), showCloth(), draw()), 'Him dressed: his clothes over the body as sculpted (brush through them), or bare', state.clothes, 'clothes'),
       btn('🎒 Kit', () => ((state.kit = !state.kit), setKit(state.kit), draw()), 'His helmet, pack, plate carrier and weapons', state.kit),
       btn('⏸ Hold pose', () => ((state.hold = !state.hold), holdPose(state.hold), draw()), 'His clip stopped where it is (sculpt in any pose)', state.hold, 'hold'),
     );
@@ -564,6 +576,7 @@ export function openSculpt(env) {
   const looksOf = () => man.looks ?? fig.looks ?? {};
   const setLooks = (L) => {
     if (!L.groom) delete L.groom;
+    if (!L.cloth) delete L.cloth;
     man.looks = L;
     if (env.setLooks) env.setLooks(L);
     else fig.setLooks?.(L);
@@ -588,13 +601,23 @@ export function openSculpt(env) {
     setBase: (k, v) => setLooks({ ...looksOf(), [k]: v }),
     weather: (wet, snow) => skinMasks(fig).set('head', 'wet', wet).set('head', 'snow', snow),
   });
+  /* ---------- the Cloth tab (rig/clothPanel.js): his garments from his looks' cloth ---------- */
+  const clothT = clothTab({ stored: () => looksOf().cloth ?? null, save: (c) => (setLooks({ ...looksOf(), cloth: c ?? undefined }), showCloth()), stats: () => fig.cloth?.stats() ?? null });
+  // (his clothes by patterns shown on the Cloth tab, or with 👕 Clothes; else the bare body to sculpt)
+  const showCloth = () => {
+    if (!fig.cloth) return;
+    fig.cloth.on = state.tab === 'cloth' || state.clothes;
+    fig.cloth.update(0);
+  };
   const setTab = (t) => {
     state.tab = t;
+    showCloth();
     paintCursor(null);
     ring.visible = false;
     groom.showRing(null);
     draw();
   };
+  showCloth();
   const ov = openOverlay({
     title: `Sculpt: ${man.name}`,
     subtitle: 'Brush on him (the left button); turn round him beside him. His muscle, fat and skin below.',
@@ -647,6 +670,8 @@ export function openSculpt(env) {
     closed = true;
     clearTimeout(commitT);
     groom.close();
+    clothT.close();
+    if (fig.cloth) (fig.cloth.on = true), fig.cloth.update(0);
     endWait();
     window.removeEventListener('pointerdown', onDown, true);
     window.removeEventListener('pointermove', onMove, true);
@@ -694,6 +719,8 @@ export function openSculpt(env) {
     redraw: () => (draw(), buildMask()),
     /** The Groom tab's (rig/groomPanel.js): its doc, brushes, regions. */
     groom,
+    /** The Cloth tab's (rig/clothPanel.js): its api (add, sew, movePoint…), state. */
+    cloth: clothT,
     setTab,
     /** Whether the bare body is still being made (the waiting state). */
     get waiting() {
