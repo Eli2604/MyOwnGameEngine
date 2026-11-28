@@ -206,6 +206,24 @@ test('an object of the 📦 Objects library carried (objects/carry.js): on its s
   assert.ok(near < 0.05, `the right hand on it (${near.toFixed(3)} m)`);
   carryOff(G);
   assert.equal(carriedOf(G).length, 0);
+  // a rifleman with a log in both hands: his rifle slung on his back, out of the log (it went through it)
+  const R = new OperatorFigure(A, { zones: false, loadout: 'rifle' });
+  R.update(0.016);
+  const log = async () => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.1, 10).rotateZ(Math.PI / 2), new THREE.MeshBasicMaterial()));
+    return g;
+  };
+  const LH = await carryOn(R, [{ object: 'log', at: 'handR', grip: 'two' }], { load: log });
+  R.update(0.016);
+  R.group.updateMatrixWorld(true);
+  const box = (o) => new THREE.Box3().setFromObject(o);
+  const fwd = new THREE.Vector3(0, 0, 1).transformDirection(R.group.matrixWorld);
+  const chest = W(R.bones.chest), gun = W(R.bones.weapon);
+  assert.ok(gun.clone().sub(chest).dot(fwd) < 0, 'the weapon on his back');
+  assert.ok(R.bones.weapon.position.distanceTo(A.slung2Pos) < 1e-6, 'where it rides slung');
+  assert.ok(!box(LH[0]).intersectsBox(box(R.parts.rifle)), 'the log clear of the rifle');
+  carryOff(R);
   // saved with the agent (normalized), handed to his men as a squad, and so to the world's man
   const Ag = normalizeAgent({ name: 'Porter', kind: 'human', props: [{ object: 'obj1', name: 'Crate', at: 'back', grip: 'one', offset: [0, 0.1, 9] }, { nothing: true }] });
   assert.deepEqual(Ag.props, [{ object: 'obj1', name: 'Crate', at: 'back', grip: 'one', offset: [0, 0.1, 1.5], rot: [0, 0, 0], scale: 1 }], 'kept, its offset held near him');

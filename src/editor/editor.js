@@ -431,6 +431,12 @@ export class Editor {
   /** The rig or camp stage, built the first time it is needed. */
   async stage(m) {
     if (this.stages[m]) return this.stages[m];
+    // (one mount however many ask while it loads: a mode switched to while a picker loaded its stage
+    // mounted it twice, two panels one over the other, the old one's text showing through)
+    this.stageLoads ??= {};
+    return (this.stageLoads[m] ??= this.mountStage(m).finally(() => delete this.stageLoads[m]));
+  }
+  async mountStage(m) {
     const box = el('div', { 'data-stage': m, class: 'stage' });
     this.stageRoot.append(box);
     box.append(el('div', { class: 'loading' }, m === 'rig' ? 'Loading the rig…' : m === 'story' ? 'Loading the story…' : m === 'groups' ? 'Loading the groups…' : m === 'objects' ? 'Loading the objects…' : 'Loading the camp…'));

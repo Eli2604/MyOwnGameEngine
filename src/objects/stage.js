@@ -66,7 +66,9 @@ export function mountObjects(root, opts = {}) {
   root.append(canvas);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  // (the screen's own pixels, up to 2 a CSS pixel: one object on the screen, sharp; set again on each resize)
+  const pixelRatio = () => Math.min(globalThis.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(pixelRatio());
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
@@ -340,6 +342,9 @@ export function mountObjects(root, opts = {}) {
 
   function resize() {
     const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight - RIG_LAYOUT.bar;
+    // (the drawing buffer the canvas's size on the screen times its pixel ratio: a browser zoom or a
+    // window moved to another screen changes the ratio)
+    if (renderer.getPixelRatio() !== pixelRatio()) renderer.setPixelRatio(pixelRatio());
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     const dl = RIG_LAYOUT.gap * 2 + RIG_LAYOUT.outliner, dr = RIG_LAYOUT.props + RIG_LAYOUT.gap * 2;
@@ -362,6 +367,8 @@ export function mountObjects(root, opts = {}) {
     onObject: (E) => opts.onObject?.(E),
   });
   addEventListener('resize', resize);
+  // (and when the stage's own box changes size: the docks, the bar's rows, shown after being hidden)
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => shown && resize()).observe(root);
 
   return {
     panel,

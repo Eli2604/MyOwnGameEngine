@@ -147,6 +147,16 @@ function armTo(fig, s, T) {
   reach(up, fo, ha, T, pole);
 }
 
+/** The weapon bone (the rifle, the carbine on it) put on his back, slung (the figure's assets: operator/rig.js slung2Pos). */
+export function slingWeapon(fig) {
+  const W = fig.bones?.weapon, A = fig.A;
+  if (!W || !A?.slung2Pos || fig.loadout === 'unarmed') return false;
+  W.position.copy(A.slung2Pos);
+  W.quaternion.copy(A.slung2Q);
+  W.updateMatrixWorld(true);
+  return true;
+}
+
 /**
  * The grips laid over his pose (after it is final: operator/rig.js update): for each object held in two
  * hands, each hand on its side (the left on the side towards his left); over the shoulder, the right
@@ -156,6 +166,9 @@ export function carryPose(fig) {
   const C = fig.carried;
   if (!C?.length || !fig.bones) return;
   const g = fig.group;
+  // (both hands on a load, or one on it over the shoulder: the long gun slung on his back first, where
+  // it rides when the carbine is in his hands; it stayed where the clip held it and the load went through it)
+  if (C.some((h) => h.parent && (h.userData.carry?.grip === 'two' || h.userData.carry?.grip === 'shoulder'))) slingWeapon(fig);
   for (const h of C) {
     const p = h.userData.carry;
     if (!h.parent || p.grip === 'one' || !h.userData.ends) continue;

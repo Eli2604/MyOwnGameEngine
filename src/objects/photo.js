@@ -224,6 +224,45 @@ export function maskFromImage(img, { bg = null, tol = 0.2 } = {}) {
   return keepBiggest(M, w, h);
 }
 
+/**
+ * The photo with the subject's colours bled out over its background, px pixels past the mask M (each
+ * background pixel near it the colour of the subject's pixel it was reached from), and the subject's
+ * own outermost ring too (its soft edge, half background): the texture of a silhouette, so that the
+ * texture's filtering and mipmaps take none of the background in at its edge. → new pixels.
+ */
+export function bleedSubject(img, M, px = 12) {
+  const { w, h } = img;
+  const data = new Uint8ClampedArray(img.data);
+  const reached = new Uint8Array(w * h);
+  let front = [];
+  // (the seeds: subject pixels not on its edge; its edge ring is bled over as the background is)
+  for (let i = 0; i < w * h; i++) {
+    if (!M[i]) continue;
+    const x = i % w, y = (i - x) / w;
+    const edge = x === 0 || y === 0 || x === w - 1 || y === h - 1 || !M[i - 1] || !M[i + 1] || !M[i - w] || !M[i + w];
+    if (!edge) (reached[i] = 1), front.push(i);
+  }
+  if (!front.length) for (let i = 0; i < w * h; i++) if (M[i]) (reached[i] = 1), front.push(i);
+  for (let step = 0; step <= px && front.length; step++) {
+    const next = [];
+    for (const q of front) {
+      const x = q % w, y = (q - x) / w;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const X = x + dx, Y = y + dy;
+        if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
+        const j = Y * w + X;
+        if (reached[j]) continue;
+        reached[j] = 1;
+        data.copyWithin(j * 4, q * 4, q * 4 + 3);
+        data[j * 4 + 3] = 255;
+        next.push(j);
+      }
+    }
+    front = next;
+  }
+  return { data, w, h };
+}
+
 function keepBiggest(M, w, h) {
   const lab = new Int32Array(w * h);
   let best = 0, bestN = 0, next = 0;
@@ -375,7 +414,7 @@ export function extrudeOutline(loop, w, h, { height = 1, depth = 0.1 } = {}) {
  * its radius, height (m) tall, closed (a disc at the foot and the top), textured from the photo (a
  * side seen from the front shows the photo there). rows: the profile's points; segments round.
  */
-export function latheMask(M, w, h, { height = 1, axis = null, rows = 64, segments = 48 } = {}) {
+export function latheMask(M, w, h, { height = 1, axis = null, rows = 96, segments = 64 } = {}) {
   // the rows with the subject, its span in each
   let top = -1, bot = -1, sx = 0, sn = 0;
   const span = [];
@@ -393,35 +432,76 @@ export function latheMask(M, w, h, { height = 1, axis = null, rows = 64, segment
   if (top < 0) throw new Error('Nothing to lathe: the subject was not found');
   const ax = axis ?? sx / sn;
   const k = height / Math.max(1, bot - top + 1);
+  // each row's half width and middle (px), smoothed down the rows: a mask's edge steps a whole pixel
+  // at a time, and lathed as it was those steps were rings of ridges round the pot. (A row with no
+  // subject in a gap takes the last one's.)
+  const H = bot - top + 1;
+  const half = new Float32Array(H), mid = new Float32Array(H), lo = new Float32Array(H), hi = new Float32Array(H);
+  for (let j = 0, last = [ax - 0.5, ax - 0.5]; j < H; j++) {
+    const s = span[top + j] ?? last;
+    last = s;
+    half[j] = Math.max(0.5, (s[1] + 1 - s[0]) / 2);
+    mid[j] = (s[0] + s[1] + 1) / 2;
+    lo[j] = s[0];
+    hi[j] = s[1] + 1;
+  }
+  const sm = Math.max(1, Math.round(H / Math.max(1, rows) / 1.5));
+  const smooth = (F) => {
+    // (a box twice: near a gaussian; the ends held, so the foot and the lip keep their widths)
+    for (let pass = 0; pass < 2; pass++) {
+      const T = F.slice();
+      for (let j = 0; j < H; j++) {
+        let a = 0, n = 0;
+        for (let d = -sm; d <= sm; d++) {
+          const q = j + d;
+          if (q >= 0 && q < H) (a += T[q]), n++;
+        }
+        F[j] = a / n;
+      }
+    }
+    return F;
+  };
+  smooth(half);
+  const at = (F, t) => {
+    const j = Math.max(0, Math.min(H - 1, t)), j0 = Math.floor(j), j1 = Math.min(H - 1, j0 + 1);
+    return F[j0] + (F[j1] - F[j0]) * (j - j0);
+  };
   const prof = [];
-  const n = Math.min(rows, bot - top + 1);
+  const n = Math.min(rows, H);
   for (let i = 0; i <= n; i++) {
-    const y = Math.min(bot, Math.round(top + ((bot - top) * i) / n));
-    const s = span[y];
-    const r = s ? Math.max(0.5, (s[1] + 1 - s[0]) / 2) : 0.5;
-    prof.push([r * k, i === 0 ? height : i === n ? 0 : (bot + 0.5 - y) * k, y]);
+    const t = ((H - 1) * i) / n; // (a row, fractional: from the top)
+    const r = at(half, t);
+    // (the texture read inside the subject: the middle of its rows there (as they are, not smoothed), and
+    // a pixel and a half in from their edges, where the photo's background and the soft edge between them
+    // begin; with the colours bled past the edge (bleedSubject), filtering and mipmaps take no background
+    // in along the seam)
+    const j0 = Math.floor(t), j1 = Math.min(H - 1, Math.ceil(t));
+    const c = axis ?? (mid[j0] + mid[j1]) / 2;
+    const reach = Math.max(0, Math.min(c - Math.max(lo[j0], lo[j1]), Math.min(hi[j0], hi[j1]) - c) - 1.5);
+    prof.push([r * k, i === 0 ? height : i === n ? 0 : (H - 0.5 - t) * k, top + t, c, reach]);
   }
   prof.reverse(); // (from the foot up)
   const P = [], U = [], I = [];
   const S = segments;
-  for (const [r, y, row] of prof)
+  for (const [r, y, row, c, reach] of prof) {
     for (let s = 0; s <= S; s++) {
       const th = (s / S) * Math.PI * 2;
       P.push(r * Math.sin(th), y, r * Math.cos(th));
-      U.push(Math.min(1, Math.max(0, (ax + (r / k) * Math.sin(th)) / w)), 1 - (row + 0.5) / h);
+      U.push(Math.min(1, Math.max(0, (c + reach * Math.sin(th)) / w)), 1 - (row + 0.5) / h);
     }
+  }
   const ring = (j, s) => j * (S + 1) + s;
   for (let j = 0; j < prof.length - 1; j++)
     for (let s = 0; s < S; s++) I.push(ring(j, s), ring(j, s + 1), ring(j + 1, s), ring(j, s + 1), ring(j + 1, s + 1), ring(j + 1, s));
   // the foot and the top: discs
   const foot = P.length / 3;
   P.push(0, prof[0][1], 0);
-  U.push(ax / w, 1 - (prof[0][2] + 0.5) / h);
+  U.push(prof[0][3] / w, 1 - (prof[0][2] + 0.5) / h);
   for (let s = 0; s < S; s++) I.push(foot, ring(0, s + 1), ring(0, s));
   const last = prof.length - 1;
   const cap = P.length / 3;
   P.push(0, prof[last][1], 0);
-  U.push(ax / w, 1 - (prof[last][2] + 0.5) / h);
+  U.push(prof[last][3] / w, 1 - (prof[last][2] + 0.5) / h);
   for (let s = 0; s < S; s++) I.push(cap, ring(last, s), ring(last, s + 1));
   return { pos: Float32Array.from(P), idx: Uint32Array.from(I), reg: new Uint8Array(I.length / 3), regions: [{ ...defaultRegion(0), name: 'Body', material: 'ceramic' }], col: null, uv: Float32Array.from(U), texture: null, profile: prof.map(([r, y]) => [r, y]) };
 }
