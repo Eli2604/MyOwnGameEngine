@@ -68,7 +68,7 @@ export class PropsRenderer {
       this.kept ??= new Map();
       this.kept.delete(this.world);
       this.decals?.off();
-      this.kept.set(this.world, { children: [...this.group.children], spin: this.spin, drawings: this.drawings, lodItems: this.lodItems, decals: this.decals });
+      this.kept.set(this.world, { children: [...this.group.children], spin: this.spin, drawings: this.drawings, lodItems: this.lodItems, decals: this.decals, propsBuilt: this.propsBuilt });
     } else this.decals?.dispose();
     // (at most `keep` kept: the tier may have dropped it, none on the lowest)
     while (this.kept?.size > (this.keep ?? 0)) {
@@ -84,6 +84,7 @@ export class PropsRenderer {
       this.spin = K.spin;
       this.drawings = K.drawings;
       this.lodItems = K.lodItems;
+      this.propsBuilt = K.propsBuilt ?? world.props?.length ?? 0;
       this.decals = K.decals?.apply(this.sunDir ? [this.sunDir.x, this.sunDir.z] : null) ?? null;
       this.restored = (this.restored ?? 0) + 1;
       return;
@@ -92,24 +93,29 @@ export class PropsRenderer {
     this.drawings = []; // props with a life of their own (the church: glass, timber that burns)
     this.lodItems = [];
     this.world = world;
-    for (const pr of world.props ?? []) {
-      const o = this.build(pr);
-      if (!o) continue;
-      o.position.set(pr.p[0], pr.p[1], pr.p[2]);
-      o.rotation.y = pr.heading ?? 0;
-      o.traverse((c) => {
-        if (c.isMesh) {
-          // (light patches and shafts neither cast nor take shadows)
-          c.castShadow = !c.userData.noShadow;
-          c.receiveShadow = !c.userData.noShadow;
-        }
-      });
-      this.group.add(o);
-      this.lodItems.push({ o, state: {}, r: 0, c: new THREE.Vector3(), seen: -1 });
-    }
+    for (const pr of world.props ?? []) this.place(pr);
+    this.propsBuilt = world.props?.length ?? 0;
     // the village's decals (render/decals.js): streaks from its sills and eaves, soot over its
     // flues and, once they have burnt, its openings; read by every library material
     this.decals = villageDecals(world, this.drawings.filter((d) => d instanceof VillageDrawing), this.sunDir ? [this.sunDir.x, this.sunDir.z] : null);
+  }
+
+  /** A prop of the world built and put in its place. */
+  place(pr) {
+    const o = this.build(pr);
+    if (!o) return;
+    o.position.set(pr.p[0], pr.p[1], pr.p[2]);
+    o.rotation.y = pr.heading ?? 0;
+    o.traverse((c) => {
+      if (c.isMesh) {
+        // (light patches and shafts neither cast nor take shadows)
+        c.castShadow = !c.userData.noShadow;
+        c.receiveShadow = !c.userData.noShadow;
+      }
+    });
+    o.userData.prop = pr;
+    this.group.add(o);
+    this.lodItems.push({ o, state: {}, r: 0, c: new THREE.Vector3(), seen: -1 });
   }
 
   /**
@@ -120,6 +126,11 @@ export class PropsRenderer {
    */
   updateLod() {
     for (const it of this.lodItems ?? []) {
+      // (taken out of the world: a Story's removeObject, story/objectActions.js)
+      if (it.o.userData.prop?.gone) {
+        it.o.visible = false;
+        continue;
+      }
       if (it.seen < 0 || (lod.frame - it.seen) % 120 === 0) {
         if (it.seen < 0) it.seen = lod.frame;
         const box = new THREE.Box3().setFromObject(it.o);
@@ -374,6 +385,12 @@ export class PropsRenderer {
   }
 
   update(dt) {
+    // (props that came later: an object a Story put into the running world, story/objectActions.js)
+    const W = this.world;
+    if (W?.props && W.props.length > (this.propsBuilt ?? 0)) {
+      for (let k = this.propsBuilt ?? 0; k < W.props.length; k++) this.place(W.props[k]);
+      this.propsBuilt = W.props.length;
+    }
     for (const s of this.spin) s.o.rotation.y += s.rate * dt;
     for (const d of this.drawings ?? []) d.update(dt);
     this.decals?.update(dt);

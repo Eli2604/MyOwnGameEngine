@@ -99,3 +99,48 @@ test('a story run in Play: the world’s new events through it, its actions done
   assert.equal(kept[0].at, ids.free.id);
   delete globalThis.localStorage;
 });
+
+test('the Story’s actions with objects: one of the 📦 Objects library put into the running world (where, turned, tagged), seen by the object condition, then taken out by its tag', async () => {
+  const { StoryRunner } = await import('../src/story/runner.js');
+  const { ModelStore } = await import('../src/editor/modelStore.js');
+  const { saveDesign, startMesh } = await import('../src/objects/library.js');
+  const { buildScene } = await import('../src/models/voxelizer.js');
+  const { unregisterEntry } = await import('../src/models/modelLibrary.js');
+  const { objectsNamed } = await import('../src/story/objectActions.js');
+  const E = await saveDesign(new ModelStore(), startMesh('box', { size: 0.6 }), { name: 'Crate' });
+  const { world } = buildScene({ world: { size: [6, 4, 6], h: 0.1 }, objects: [] });
+  world.time = 0;
+  world.events = [];
+  const s = newStory('Loot');
+  const st = s.nodes[0];
+  const there = addNode(s, { kind: 'moment', label: 'The crate is there' });
+  const gone = addNode(s, { kind: 'ending', label: 'Gone again' });
+  addEdge(s, st.id, there.id, { action: { spawnObject: 'Crate', at: [3, 0, 2], rot: 90, tag: 'loot' } });
+  addEdge(s, there.id, gone.id, { when: { object: 'Crate', state: 'present' }, action: { removeObject: 'loot' } });
+  const R = new StoryRunner({ getSim: () => ({ world }), place: () => null, say: () => {} });
+  R.start(s);
+  assert.equal(R.run.at, there.id);
+  const k = world.objectTree.length - 1;
+  assert.equal(world.objectTree[k].rec.params.id, E.id, 'built as an imported object of its library id');
+  assert.equal(world.objectTree[k].tag, 'loot');
+  assert.equal(world.objectTree[k].rec.rotation, 90);
+  let n = 0;
+  for (let q = 0; q < world.solidCount; q++) if (world.owner[world.solids[q]] === k) n++;
+  assert.ok(n > 50, `its voxels in the world (${n})`);
+  assert.ok(Math.abs(world.origins[k][0] - 3) < 0.1 && Math.abs(world.origins[k][2] - 2) < 0.1, 'where it was said');
+  assert.ok(world.props.some((p) => p.owner === k && p.type === 'statueMesh' && p.imported === E.id), 'its mesh drawn over them (a prop that came later)');
+  assert.ok(world.events.some((e) => e.type === 'objectSpawned' && e.object === 'Crate' && e.tag === 'loot'));
+  assert.deepEqual(objectsNamed(world, 'Crate'), [k], 'by its name');
+  assert.deepEqual(objectsNamed(world, E.id), [k], 'by its id');
+  // (the condition is measured at most every 0.4 s)
+  await new Promise((r) => setTimeout(r, 450));
+  R.frame(1);
+  assert.equal(R.run.at, gone.id, 'the object condition saw it there');
+  n = 0;
+  for (let q = 0; q < world.solidCount; q++) if (world.owner[world.solids[q]] === k) n++;
+  assert.equal(n, 0, 'taken out by its tag: its voxels gone');
+  assert.ok(world.props.filter((p) => p.owner === k).every((p) => p.gone), 'its mesh with them');
+  assert.ok(world.events.some((e) => e.type === 'objectRemoved' && e.count === 1));
+  assert.deepEqual(objectsNamed(world, 'loot'), [], 'none of that tag left');
+  unregisterEntry(E.id);
+});

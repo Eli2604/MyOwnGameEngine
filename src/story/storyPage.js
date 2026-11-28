@@ -379,6 +379,29 @@ export function mountStory(root, o = {}) {
       field('Then load scenario (empty: stay)', select([['', '—'], ...(o.scenes ?? [])], e.action?.load ?? '', (v) => (e.action = { ...(e.action ?? {}), load: v || undefined })));
       field('…and its place', text(e.action?.place, (v) => (e.action = { ...(e.action ?? {}), place: v || undefined })));
       field('Message shown', text(e.action?.message, (v) => (e.action = { ...(e.action ?? {}), message: v || undefined })));
+      // (an object of the 📦 Objects library put into the running world, or taken out: story/objectActions.js)
+      const objNames = [...new Set(libraryEntries().map((q) => q.name))].sort().map((n) => [n, n]);
+      if (e.action?.spawnObject && !objNames.some((q) => q[0] === e.action.spawnObject)) objNames.unshift([e.action.spawnObject, `${e.action.spawnObject} (not in the library)`]);
+      const act = (patch) => {
+        const a = { ...(e.action ?? {}), ...patch };
+        for (const k of Object.keys(a)) if (a[k] === undefined) delete a[k];
+        if (Object.keys(a).length) e.action = a;
+        else delete e.action;
+      };
+      field('Then put an object there (📦 Objects)', select([['', '—'], ...objNames], e.action?.spawnObject ?? '', (v) => act(v ? { spawnObject: v } : { spawnObject: undefined, at: undefined, rot: undefined, tag: undefined })));
+      if (e.action?.spawnObject) {
+        const at = e.action.at;
+        field('…at x, y, z (m; y empty: on what is there; or “player”)', text(at === 'player' ? 'player' : Array.isArray(at) ? (at.length === 2 ? `${at[0]}, , ${at[1]}` : at.join(', ')) : '', (v) => {
+          const s = v.trim();
+          if (!s) return act({ at: undefined });
+          if (/^player$/i.test(s)) return act({ at: 'player' });
+          const q = s.split(',').map((x) => x.trim());
+          act({ at: q.length >= 3 && q[1] === '' ? [+q[0] || 0, +q[2] || 0] : q.slice(0, 3).map((x) => +x || 0) });
+        }));
+        field('…turned (degrees)', text(e.action.rot ?? 0, (v) => act({ rot: +v || undefined })));
+        field('…its tag (to take it out again)', text(e.action.tag, (v) => act({ tag: v.trim() || undefined })));
+      }
+      field('Then take objects out (an id, name or tag)', text(e.action?.removeObject, (v) => act({ removeObject: v.trim() || undefined })));
     } else {
       h(S.name);
       field('Story name', text(S.name, (v) => (S.name = v)));
