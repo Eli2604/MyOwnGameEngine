@@ -258,3 +258,40 @@ test('the builds: each preset its own silhouette, the muscles\' forms where anat
   assert.ok(ch([0.08, 1.26, 0.11], [0, 0, 1], [0, 1.26], 'chest') > 0.6 && ch([0.08, 1.19, 0.11], [0, 0, 1], [0, 1.19], 'chest') < 0.1, 'the pectoral\'s lower edge');
   assert.ok(ch([0.04, 1.08, 0.1], [0, 0, 1], [0, 1.08], 'abs') > ch([0.04, 1.115, 0.1], [0, 0, 1], [0, 1.115], 'abs') + 0.2, 'the abs\' blocks and the lines between');
 });
+
+test('the heavy man and the woman picked dressed: their muscle and fat with their bones, so the build shows through the clothes and the plate carrier', async () => {
+  const { presetBody, PRESET_FLESH } = await import('../src/sim/body.js');
+  SL.clearFlesh();
+  // (the front's furthest out in a box of the bind pose, of a mesh: the belly, the bust)
+  // (how far the front's vertices in a box of the bind pose came out, on the mean, between two meshes of one make)
+  const out = (geo, base, x0, x1, y0, y1) => {
+    const p = geo.attributes.position.array, q = base.attributes.position.array, n = base.attributes.normal;
+    let sum = 0, cnt = 0;
+    for (let i = 0; i < q.length; i += 3) {
+      if (!(Math.abs(q[i]) >= x0 && Math.abs(q[i]) < x1 && q[i + 1] > y0 && q[i + 1] < y1 && n.getZ(i / 3) > 0.6)) continue;
+      sum += p[i + 2] - q[i + 2];
+      cnt++;
+    }
+    return cnt ? sum / cnt : 0;
+  };
+  assert.deepEqual(PRESET_FLESH, ['heavy', 'woman']);
+  for (const k of PRESET_FLESH) {
+    const f = new OperatorFigure(A);
+    // the bones alone (as the Body section's preset was): his clothes the average man's
+    f.setBody(bodyPreset(k));
+    assert.equal(f.lod[0][0].geometry, A.person[0], `${k}: the bones alone bake nothing`);
+    const B = presetBody(k, { sculpt: null });
+    assert.ok(B.layers && B.preset === k, `${k}: muscle and fat with the bones`);
+    f.setBody(B);
+    const shirt = f.lod[0][0].geometry, carrier = f.lod.find(([, q]) => q === 'carrier')[0].geometry;
+    const box = k === 'heavy' ? [0, 0.08, 0.95, 1.06] : [0.06, 0.13, 1.18, 1.3];
+    const dS = out(shirt, A.person[0], ...box);
+    const dC = out(carrier, A.carrier, 0, 0.15, 1.12, 1.36); // (the carrier: over the chest)
+    console.log(`# ${k}: the clothes ${(dS * 100).toFixed(1)} cm further out at the ${k === 'heavy' ? 'belly' : 'bust'}, the carrier ${(dC * 100).toFixed(1)} cm`);
+    assert.ok(dS > 0.015, `${k}: the clothes over his build (${(dS * 100).toFixed(1)} cm)`);
+    assert.ok(dC > 0.005, `${k}: the carrier over it (${(dC * 100).toFixed(1)} cm)`);
+  }
+  // another preset keeps the layers he had
+  const keep = { layers: layersPreset('bodybuilder') };
+  assert.deepEqual(presetBody('tallLean', keep).layers, normalizeBody(keep).layers);
+});

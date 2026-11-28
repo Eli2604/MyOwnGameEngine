@@ -1,6 +1,6 @@
 import { SPECIES } from '../models/animal.js';
 import { cleanSet, mergeSets } from '../operator/animAdjust.js';
-import { normalizeBody, bodyPreset } from '../sim/body.js';
+import { normalizeBody, bodyPreset, presetBody } from '../sim/body.js';
 import { presetTree, closeTree, NODES } from './skills.js';
 
 /**
@@ -126,7 +126,7 @@ export const AGENT_PRESETS = [
     kit: { primary: 'longsword', armour: 'plates', helmet: false, sidearm: 'none' },
     skills: presetTree('knight', 'veteran'),
     looks: { outfit: '#8a1c1c', outfitAmount: 0.7, hair: 'short', hairColour: '#5a3a1e', beard: 'full', chains: true, skin: 'light', age: 0.45 },
-    body: bodyPreset('heavy'),
+    body: presetBody('heavy'), // (his muscle and fat too: the build shows under his kit)
   },
   {
     name: 'Samurai', kind: 'human', archetype: 'samurai', skill: 'veteran', notes: 'Katana, lacquered armour, his hair tied back.',
@@ -140,7 +140,7 @@ export const AGENT_PRESETS = [
     kit: { primary: 'carbine', medkit: 'bag', helmet: true, armour: 'plates', smoke: 3 },
     skills: tree([...presetTree('soldier', 'recruit'), 'medic', 'radio']),
     looks: { outfit: '#c8c8c0', outfitAmount: 0.15, hair: 'ponytail', hairColour: '#a0703a', beard: 'clean', skin: 'light', age: 0.2 },
-    body: bodyPreset('woman'),
+    body: presetBody('woman'),
   },
   {
     name: 'Officer', kind: 'human', archetype: 'soldier', role: 'leader', skill: 'veteran', rank: 'CPT', notes: 'A pistol, the radio, no pack: he leads.',

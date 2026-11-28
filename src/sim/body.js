@@ -18,7 +18,7 @@
  * (or its own `off` map: the shoulders' width is not the chest's).
  */
 
-import { normalizeLayers, layersKey, layersStats } from './bodyLayers.js';
+import { normalizeLayers, layersKey, layersStats, layersPreset } from './bodyLayers.js';
 import { normalizeSculpt } from './bodySculpt.js';
 
 /** The fields: a factor each (1 the average man), its range, its label (`note`: what it is); `cm`: the average man's length shown beside it. */
@@ -101,6 +101,18 @@ export function normalizeBody(b) {
 }
 /** A preset's body (normalized; the average man: null). */
 export const bodyPreset = (k) => normalizeBody({ ...(BODY_PRESETS[k] ?? {}), preset: k });
+/** The presets whose build is in their muscle and fat as much as in their bones (sim/bodyLayers.js LAYER_PRESETS of the same name). */
+export const PRESET_FLESH = ['heavy', 'woman'];
+/**
+ * A preset picked for a man (the Rig's Body section, rig/bodyPanel.js): its bones, and for the heavy
+ * man and the woman their own muscle and fat too (the bones alone barely read under his clothes and
+ * kit: the clothes and the plate carrier are baked over his muscle and fat, operator/sculptLayers.js);
+ * the others keep his layers. His brush sculpt kept. keep: the body he had (its layers and sculpt).
+ */
+export function presetBody(k, keep = null) {
+  const layers = PRESET_FLESH.includes(k) ? layersPreset(k) : keep?.layers;
+  return normalizeBody({ ...(BODY_PRESETS[k] ?? {}), preset: k, ...(layers ? { layers } : {}), ...(keep?.sculpt ? { sculpt: keep.sculpt } : {}) });
+}
 /** A factor of a body (null: the average man). */
 export const bf = (B, k) => B?.[k] ?? 1;
 /** Are his bones the average man's (his muscle, fat and sculpt aside)? */
