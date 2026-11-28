@@ -204,10 +204,18 @@ a gusty 11 m/s side wind; yours on chains at the start).
   with the air (as breath does): thick white in a frost, next to nothing on a mild dry day, lingering
   in damp; the puffs ride the air's wind, curl and thin. The snow under a tailpipe melts. Each puff a
   soft gaussian sprite (its rim was five-lobed: the plume read as white stars), wide and faint, its
-  density mottled, so that they overlap into one plume.
+  density mottled, so that they overlap into one plume. The mixing line is taken in the vapour's
+  pressure (by moles, as the heat mixes), at the gas's temperature at the pipe's mouth (`mouthRise`:
+  what is over ~60 K above the air lost along the cold pipe); mixed by density, the hot gas's
+  shrinking as it cooled lost most of its vapour, and winterPass's raw morning (0.5 °C, 92 %) showed
+  a mist of 0.16 and no plume (883 live puffs, none seen); now ~0.6.
 - **The car in winter**: each pane a grid of cells (temperature, frost, glaze, snow, a wet film with
   its antifreeze, mist inside), the cabin's air, snow on the roof, bonnet and boot, rime on the paint.
-  A clear freezing night frosts it, snow lies on it parked, breath mists it inside.
+  A clear freezing night frosts it, snow lies on it parked, breath mists it inside. A car standing in a
+  snowy scene starts under the night's snow: the weather's lying snow (`snowCover`), else the snow
+  lying on the ground round it (`groundSnowNear`: a terrain's snowfields 2–8 m off; its own spot may be
+  a cleared lay-by), half of it, at most 12 cm (not a car already driving its lap); falling and blown
+  snow add to it (winterPass's parked car had 0, 0, 0 after 80 s: the scene's snow is its terrain's).
 - **Clearing it**: the heater off the coolant (a cold engine blows cold) clears the screen from the
   vents up; the heated rear window in lines; wipers and washer (winter fluid dissolves frost, plain
   water glazes); a scraper's ragged patch; warm water poured melts, then glazes over; roof snow slides
@@ -218,7 +226,8 @@ a gusty 11 m/s side wind; yours on chains at the start).
 - **Shaped bodies** (sim/carShape.js, render/carShape.js): every plain car of `world.cars` is drawn as
   a lofted body over its hidden voxels (sedan, SUV, van or truck by its size: bonnet, raked screen,
   glasshouse, wheel arches, lamps, grille, mirrors, the seats and dash through the glass, clear-coated
-  paint), dented where its voxels are gone, its paint burnt as they char. The frost is fern frost
+  paint; the glasshouse's A, B and C pillars and a roof panel with its drip rails: without them the roof
+  floated as a plate over a clear glass wedge), dented where its voxels are gone, its paint burnt as they char. The frost is fern frost
   grown from scratches and specks (render/frostCrystals.js); snow lies as cushions on its lines: on
   the roof, the bonnet sloping to its nose and the boot, deepest in the middle and rounded off to
   nothing at the edges, ragged where it thins. The cushions are lit as the ground's snow is (the sun,
@@ -497,7 +506,10 @@ round that misses ends.
   his head kept up, looking ahead (`HEAD_UP`); up on the pegs his back bent 28°, was 56° with his head
   hanging 90° from upright, now 34°: test/riders.test.js), every frame, for the world's riders (render/enemies.js) and
   for you and anyone render/cars.js draws; a target that jumps when the clip changes is eased
-  there (`RIDE_EASE`), a pedal going round is followed exactly. So he sits on it, his legs either
+  there (`RIDE_EASE`), a pedal going round is followed exactly; not the hands, on the grips in every
+  clip (eased, they came off them by up to 17 cm for a fifth of a second at each change), and a rider
+  within ~40 m is posed every frame (every other one, the bars turned between poses); the hands are
+  checked every frame round both laps (test/riders.test.js). So he sits on it, his legs either
   side of it, whatever his body, however it leans, steers, wheelies or flies. The clips themselves
   are baked onto the same points (the legs solved to the pegs and the pedals: pose `lFT`/`rFT`),
   so the Rig's preview of them sits astride too. Getting off (render/enemies.js): the mount clip
@@ -549,8 +561,9 @@ round that misses ends.
     bicycle 8, near or far. The mud is laid by the shader as splashes from a noise of the part's own
     position (it sticks to a turning wheel), more on the tyres and the lower parts (`aPbr.z`: the
     part's share × how low it sits), matte and without metal or clear coat under it.
-  - **Level of detail**: a near build and a far one (no spokes, tread blocks, chain links or small
-    parts, fewer sides: a fifth of the vertices), switched as the frame is drawn by the camera's
+  - **Level of detail**: a near build and a far one (half the spokes, thicker; no tread blocks, chain
+    links or small parts, fewer sides: a fifth of the vertices; with no spokes a wheel read as a dark
+    disc, and the lowest tier draws only the far build), switched as the frame is drawn by the camera's
     distance (`BIKE_LOD`: 18 m at medium, 30 m on high and ultra; a long lens brings it nearer).
     By the tier (render/quality.js `carBody`, render/cars.js `setQuality` builds the bikes again):
     the lowest only the far build; medium and low the near one at 8 sides a tube; high and ultra 12
@@ -2295,7 +2308,11 @@ What the vehicles and ships do not do yet, and what still looks wrong (moved fro
 
 - Cars: no gearbox creep at idle; collisions treat the body as a box; hitting the player gives a
   fixed hit; enemies lose sight of you while you drive or row.
-- Ruts are flat marks (except in snow) and are not saved with the scene; ice never breaks under a car.
+- Ruts are flat marks (except in snow), laid on the drawn ground's ramps and tilted with it
+  (render/groundMarks.js `rampAt`: on the voxel steps' tops they were a stair-stepped strip), and are
+  not saved with the scene; ice never breaks under a car. The wheels' spray and the dust are round soft
+  sprites (render/softPoints.js: they were hard square pixels), lit as the scene is (unlit, a dust
+  cloud glowed as large white blobs over a track at night).
 - Boats cannot run up a beach; the wake does not move the water surface.
 - The gate: sentries walk straight to the barrier; no driver gets out to open an unmanned gate;
   ordinary doors are not managed gates.

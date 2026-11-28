@@ -167,8 +167,18 @@ and feet.
 - The old fields (`bleed`, `canFire`, `speedFactor`, `crawling`) are kept, worked out from this.
 
 **Vision**: see into people, through their clothes and through walls.
-- **X-ray**: the skeleton, with a broken bone marked red.
-- **Echo**: arteries red, veins blue, the organs, a bleeding wound pulsing where it went in.
+- **X-ray**: a radiograph: greys added up where they overlap (the denser, the brighter) over the scene
+  darkened (one draw over the screen); the body's soft tissue translucent, brightest where it is
+  thickest, rounded (capsules, not cylinders); the bones in their shapes, bright at their edges (the
+  cortex): the skull with its face and jaw, the cervical, thoracic and lumbar vertebrae, the ribs
+  curving round from the spine to the sternum, the clavicles and scapulae, the pelvis's wings, sacrum
+  and rings, long bones swelling to their ends (two in the forearm and the shin, the femur's neck and
+  head), the hands' and feet's small bones; a broken bone marked red. Each segment's bones are one
+  mesh, posed point by point into the stance.
+- **Echo**: an ultrasound's look: arteries in muted red, veins in muted blue, glowing softly through
+  each other with a speckle, the organs and the muscle and fat as soft shells; the vessels wander
+  along their run, narrow toward their ends and send off side branches (they were straight tubes); a
+  bleeding wound pulsing where it went in.
 - **How to switch it**: **Y** in the walk-through cycles normal / x-ray / echo; `?vision=xray|echo`;
   a film camera's **Vision**.
 - **His own body**: each man's figure is built for his body (`e.body`, below): a tall man's skeleton is
