@@ -16,7 +16,7 @@ export function loadImportedModel(id) {
   return (async () => {
     const e = getEntry(id) ?? (await S.get(id));
     if (!e) throw new Error(`model ${id} is not in the library`);
-    const key = `${id}:${JSON.stringify(e.transform)}`;
+    const key = `${id}:${e.rev ?? 0}:${JSON.stringify(e.transform)}`;
     if (!cache.has(key))
       cache.set(
         key,

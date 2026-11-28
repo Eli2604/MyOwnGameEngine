@@ -20,6 +20,11 @@
  *            hull as planes [nx, ny, nz, d] (inside: n·p <= d), all in its own frame (metres, y
  *            up, the pivot at the origin), made from the mesh (models/meshTools.js)
  *     thumb                               a small picture (a data URL), rendered on import
+ *     category                            its heading in the 📦 Objects picker (else by its source)
+ *     design: { from, ... }               how a designed object began (objects/library.js: a
+ *                                         primitive, a voxel block, a scan, a photo); its source then
+ *                                         'designed', 'scan' or 'photo' (an imported file: 'imported')
+ *     rev                                 bumped when its mesh changes (the drawn meshes' cache)
  *   }
  *
  * The entries the world knows are registered here (registerEntries): models/imported.js builds an
@@ -120,6 +125,9 @@ export function normalizeEntry(e = {}) {
     kg: Number.isFinite(e.kg) && e.kg > 0 ? e.kg : null,
     shape: e.shape ?? null,
     thumb: e.thumb ?? null,
+    ...(e.category ? { category: String(e.category).slice(0, 40) } : {}),
+    ...(e.design ? { design: e.design } : {}),
+    rev: Number.isFinite(e.rev) ? e.rev : 0,
   };
 }
 

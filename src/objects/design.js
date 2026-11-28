@@ -364,6 +364,8 @@ export function fromObject3D(root, M = null) {
   const P = [], C = [], U = [], I = [], R = [];
   let allUv = true, anyCol = false;
   const v = new THREE.Vector3();
+  // (a glTF mesh of several primitives: their meshes share the positions; read them once)
+  const shared = new Map();
   for (const mesh of meshes) {
     const g = mesh.geometry;
     const pos = g.getAttribute('position');
@@ -373,8 +375,11 @@ export function fromObject3D(root, M = null) {
     if (col) anyCol = true;
     const W = M ? new THREE.Matrix4().multiplyMatrices(M, mesh.matrixWorld) : mesh.matrixWorld;
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-    const base = P.length / 3;
-    for (let i = 0; i < pos.count; i++) {
+    const skey = shared.get(pos);
+    const same = skey && skey.W.equals(W);
+    const base = same ? skey.base : P.length / 3;
+    if (!same) shared.set(pos, { W: W.clone(), base });
+    if (!same) for (let i = 0; i < pos.count; i++) {
       v.fromBufferAttribute(pos, i).applyMatrix4(W);
       P.push(v.x, v.y, v.z);
       if (col) C.push(col.getX(i), col.getY(i), col.getZ(i));
