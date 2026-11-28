@@ -17,6 +17,9 @@ import { KIT_FOLLOW, kitAnchors } from '../src/operator/kitFollow.js';
  * back on the bike; on the skin, its middle does not move and its bottom lifts only as a pack's
  * does when a man leans forward.
  */
+// (a loop's clip starts at a random time, OperatorFigure.play: seeded, so a run is the same run every time)
+let seed = 12345;
+Math.random = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
 const ctx2d = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
 globalThis.document ??= { createElement: () => ({ getContext: () => ctx2d }) };
 const { loadOperatorAssets, OperatorFigure } = await import('../src/operator/rig.js');
@@ -103,11 +106,17 @@ const onBike = (each) => {
   F.group.position.set(0, 0, 0);
   F.group.quaternion.identity();
 };
+/** Each clip through its whole loop (8 times across it, from its start): its most bent moment counted. */
 const clips = (names) => (each) => {
   for (const n of names) {
-    if (!F.A.clips[n]) continue;
-    settle(n, 12);
-    each(n, false);
+    const C = F.A.clips[n];
+    if (!C) continue;
+    F.play(n, { fade: 0, restart: true });
+    for (let k = 0; k < 8; k++) {
+      F.update(C.duration / 8);
+      F.group.updateMatrixWorld(true);
+      each(n, false);
+    }
   }
 };
 

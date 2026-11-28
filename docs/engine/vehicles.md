@@ -558,17 +558,21 @@ round that misses ends.
   slung was rigid on its bone, but the torso's skin is blended between the hips, the spine and the
   chest by height (operator/rig.js `trunk`): bent to the bars by `reachFor` his back folded between
   those bones while a 45 cm pack, its bottom down by his hips, swung out with the chest alone (15 cm
-  off his back). Now every frame, after the pose is final, each such part is moved by the least
-  that puts it back on the skin: two anchors at the ends of its long axis are taken back to the rest
-  figure from where the chest carries them and skinned as the torso's skin there is (the same
-  weights, the same bones' matrices, a body's maps included); the part is swung so its axis lies
-  along them and moved so its middle is theirs. The correction goes into the part's own matrix
-  while it is on the bone it is worn from (its position, quaternion and scale untouched: putting it
-  on, setting it down, fitting it to a body see what they set). On the bike the pack's middle stays
-  on his back (its pairs with the skin under it: median 0, its bottom lifting off his seat 6 cm at
-  the 90th percentile as a pack's does when a man leans forward; rigid it was 11 cm, 15 at worst),
-  the slung rifle on the pack within 3 cm; crouched, prone, crawling and over the vaults, no further
-  off than before. Tests: test/kitFollow.test.js.
+  off his back). Now every frame, after the pose is final, each such part is moved by the rigid
+  motion that best puts it back on the skin: 32 of its own vertices (and its long axis' ends) are
+  taken back to the rest figure from where the chest carries them and skinned as the torso's skin
+  there is (the same weights, the same bones' matrices, a body's maps included), and the part is
+  turned and moved by the least-squares fit of the one set onto the other (Horn's quaternion; a
+  first version only swung its long axis onto two skinned end anchors, which left the pack's
+  bottom 8-10 cm off a kneeling or riding man over the clips' whole loops). The correction goes into
+  the part's own matrix while it is on the bone it is worn from (its position, quaternion and scale
+  untouched: putting it on, setting it down, fitting it to a body see what they set). Measured as
+  the pack's vertices against the skin under them, worst over the lap and over each clip's whole
+  loop (90th percentile / worst): on the bike 7 / 11 cm (rigid 14 / 18: its bottom lifts off his
+  seat as a pack's does when a man leans forward, its middle stays on his back), kneeling to aim
+  4 / 9 (rigid 9 / 12), the mantle and the climbing jump 7 / 10 (rigid 10 / 14), prone and crawling
+  under 1 cm; the slung rifle on the pack within 3.5 cm. (Looped clips start at a random time:
+  the test seeds the random and samples each loop through.) Tests: test/kitFollow.test.js.
 
 ## The people in a vehicle: getting in, seated, and a crash
 
