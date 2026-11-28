@@ -1,0 +1,182 @@
+/**
+ * An object's mesh out as a file (the 📦 Objects module's Export, and how a designed object is kept in
+ * the model store: models/meshTools.js reads it back as any .glb):
+ *
+ *   writeGlb(mesh, { name })  glTF 2.0 binary: one mesh, a primitive a region (its material: its
+ *                             colour, its sim material in extras; the photo as its texture), shared
+ *                             positions, normals, colours and uv
+ *   writeObj(mesh)            Wavefront OBJ text (a group and `usemtl` a region; uv and normals)
+ *   writeStl(mesh)            binary STL (triangles only)
+ *
+ * Pure JS but for the normals (three.js computes them), so node writes and reads them in the tests.
+ */
+import { toGeometry } from './design.js';
+
+const enc = new TextEncoder();
+const pad4 = (n) => (n + 3) & ~3;
+const srgbToLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const hexRgb = (h) => {
+  const v = parseInt(String(h).replace('#', ''), 16) || 0x999999;
+  return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+};
+
+/** Only the regions some triangle is in, in order (a primitive each: the parts read back match). */
+export function compactRegions(m) {
+  const used = [...new Set(m.reg)].sort((a, b) => a - b);
+  if (used.length === m.regions.length && used.every((r, k) => r === k)) return m;
+  const map = new Map(used.map((r, k) => [r, k]));
+  return { ...m, reg: Uint8Array.from(m.reg, (r) => map.get(r)), regions: used.map((r) => ({ ...(m.regions[r] ?? { name: `Region ${r + 1}`, color: '#999999', material: 'wood' }) })) };
+}
+
+/** The mesh as a .glb (Uint8Array). */
+export function writeGlb(mesh, { name = 'object' } = {}) {
+  const m = compactRegions(mesh);
+  const geo = toGeometry(m);
+  const nrm = geo.getAttribute('normal').array;
+  geo.dispose();
+  const n = m.pos.length / 3;
+  const views = [];
+  const accessors = [];
+  const chunks = [];
+  let off = 0;
+  const addView = (bytes, target) => {
+    const bv = { buffer: 0, byteOffset: off, byteLength: bytes.byteLength };
+    if (target) bv.target = target;
+    views.push(bv);
+    chunks.push([off, bytes]);
+    off = pad4(off + bytes.byteLength);
+    return views.length - 1;
+  };
+  const u8 = (a) => new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+  const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  for (let i = 0; i < m.pos.length; i += 3) for (let k = 0; k < 3; k++) (mn[k] = Math.min(mn[k], m.pos[i + k])), (mx[k] = Math.max(mx[k], m.pos[i + k]));
+  const attrs = {};
+  accessors.push({ bufferView: addView(u8(Float32Array.from(m.pos)), 34962), componentType: 5126, count: n, type: 'VEC3', min: mn, max: mx });
+  attrs.POSITION = accessors.length - 1;
+  accessors.push({ bufferView: addView(u8(Float32Array.from(nrm)), 34962), componentType: 5126, count: n, type: 'VEC3' });
+  attrs.NORMAL = accessors.length - 1;
+  if (m.col) {
+    accessors.push({ bufferView: addView(u8(Float32Array.from(m.col)), 34962), componentType: 5126, count: n, type: 'VEC3' });
+    attrs.COLOR_0 = accessors.length - 1;
+  }
+  if (m.uv) {
+    // (glTF's v runs down the image: three.js flips it back on reading)
+    const uv = Float32Array.from(m.uv);
+    for (let i = 1; i < uv.length; i += 2) uv[i] = 1 - uv[i];
+    accessors.push({ bufferView: addView(u8(uv), 34962), componentType: 5126, count: n, type: 'VEC2' });
+    attrs.TEXCOORD_0 = accessors.length - 1;
+  }
+  const json = { asset: { version: '2.0', generator: 'fire-simulation objects' }, scene: 0, scenes: [{ nodes: [0] }], nodes: [{ name, mesh: 0 }], meshes: [{ name, primitives: [] }], materials: [], accessors, bufferViews: views, buffers: [] };
+  let texture = null;
+  if (m.texture?.data && m.uv) {
+    const iv = addView(m.texture.data);
+    json.images = [{ bufferView: iv, mimeType: m.texture.mime || 'image/jpeg', name: m.texture.name ?? 'photo' }];
+    json.samplers = [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }];
+    json.textures = [{ source: 0, sampler: 0 }];
+    texture = 0;
+  }
+  m.regions.forEach((r, k) => {
+    const tris = [];
+    for (let t = 0; t < m.reg.length; t++) if (m.reg[t] === k) tris.push(m.idx[t * 3], m.idx[t * 3 + 1], m.idx[t * 3 + 2]);
+    if (!tris.length) return;
+    const ia = Uint32Array.from(tris);
+    accessors.push({ bufferView: addView(u8(ia), 34963), componentType: 5125, count: ia.length, type: 'SCALAR' });
+    const c = texture != null || m.col ? [1, 1, 1] : hexRgb(r.color).map(srgbToLinear);
+    const mat = { name: r.name, pbrMetallicRoughness: { baseColorFactor: [...c, 1], metallicFactor: 0, roughnessFactor: 0.8 }, doubleSided: true, extras: { simMaterial: r.material, color: r.color } };
+    if (texture != null) mat.pbrMetallicRoughness.baseColorTexture = { index: texture };
+    json.materials.push(mat);
+    json.meshes[0].primitives.push({ attributes: attrs, indices: accessors.length - 1, material: json.materials.length - 1, mode: 4 });
+  });
+  json.buffers.push({ byteLength: off });
+  const bin = new Uint8Array(off);
+  for (const [o, b] of chunks) bin.set(b, o);
+  let js = enc.encode(JSON.stringify(json));
+  const jl = pad4(js.length);
+  const total = 12 + 8 + jl + 8 + off;
+  const out = new Uint8Array(total);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(0, 0x46546c67, true);
+  dv.setUint32(4, 2, true);
+  dv.setUint32(8, total, true);
+  dv.setUint32(12, jl, true);
+  dv.setUint32(16, 0x4e4f534a, true);
+  out.set(js, 20);
+  for (let i = 20 + js.length; i < 20 + jl; i++) out[i] = 0x20;
+  dv.setUint32(20 + jl, off, true);
+  dv.setUint32(24 + jl, 0x004e4942, true);
+  out.set(bin, 28 + jl);
+  return out;
+}
+
+/** The sim materials a .glb written here gives its regions (material extras), by region name. */
+export function glbRegionMaterials(bytes) {
+  try {
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const jl = dv.getUint32(12, true);
+    const J = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + jl)));
+    return (J.materials ?? []).map((q) => ({ name: q.name, material: q.extras?.simMaterial ?? null, color: q.extras?.color ?? null }));
+  } catch {
+    return [];
+  }
+}
+
+/** The mesh as OBJ text (and its .mtl: { obj, mtl }). */
+export function writeObj(mesh, { name = 'object' } = {}) {
+  const m = compactRegions(mesh);
+  const geo = toGeometry(m);
+  const nrm = geo.getAttribute('normal').array;
+  geo.dispose();
+  const L = [`# ${name}: fire-simulation objects`, `mtllib ${name}.mtl`, `o ${name}`];
+  const f = (x) => +x.toFixed(6);
+  for (let i = 0; i < m.pos.length; i += 3) L.push(m.col ? `v ${f(m.pos[i])} ${f(m.pos[i + 1])} ${f(m.pos[i + 2])} ${f(m.col[i])} ${f(m.col[i + 1])} ${f(m.col[i + 2])}` : `v ${f(m.pos[i])} ${f(m.pos[i + 1])} ${f(m.pos[i + 2])}`);
+  if (m.uv) for (let i = 0; i < m.uv.length; i += 2) L.push(`vt ${f(m.uv[i])} ${f(m.uv[i + 1])}`);
+  for (let i = 0; i < nrm.length; i += 3) L.push(`vn ${f(nrm[i])} ${f(nrm[i + 1])} ${f(nrm[i + 2])}`);
+  const mtl = [`# ${name}`];
+  m.regions.forEach((r, k) => {
+    const id = r.name.replace(/\s+/g, '_') || `region${k}`;
+    const c = hexRgb(r.color);
+    mtl.push(`newmtl ${id}`, `Kd ${c.map((v) => v.toFixed(4)).join(' ')}`, ...(m.texture && m.uv ? [`map_Kd ${m.texture.name ?? 'photo.jpg'}`] : []), '');
+    L.push(`g ${id}`, `usemtl ${id}`);
+    for (let t = 0; t < m.reg.length; t++) {
+      if (m.reg[t] !== k) continue;
+      const v = [0, 1, 2].map((j) => m.idx[t * 3 + j] + 1);
+      L.push(`f ${v.map((q) => (m.uv ? `${q}/${q}/${q}` : `${q}//${q}`)).join(' ')}`);
+    }
+  });
+  return { obj: L.join('\n') + '\n', mtl: mtl.join('\n') };
+}
+
+/** The mesh as binary STL. */
+export function writeStl(mesh, { name = 'object' } = {}) {
+  const nt = mesh.idx.length / 3;
+  const out = new Uint8Array(84 + nt * 50);
+  out.set(enc.encode(`fire-simulation ${name}`.slice(0, 79)), 0);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(80, nt, true);
+  const p = mesh.pos;
+  for (let t = 0; t < nt; t++) {
+    const o = 84 + t * 50;
+    const a = mesh.idx[t * 3] * 3, b = mesh.idx[t * 3 + 1] * 3, c = mesh.idx[t * 3 + 2] * 3;
+    const ux = p[b] - p[a], uy = p[b + 1] - p[a + 1], uz = p[b + 2] - p[a + 2];
+    const vx = p[c] - p[a], vy = p[c + 1] - p[a + 1], vz = p[c + 2] - p[a + 2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const l = Math.hypot(nx, ny, nz) || 1;
+    [nx / l, ny / l, nz / l].forEach((v, k) => dv.setFloat32(o + k * 4, v, true));
+    [a, b, c].forEach((q, j) => {
+      for (let k = 0; k < 3; k++) dv.setFloat32(o + 12 + j * 12 + k * 4, p[q + k], true);
+    });
+  }
+  return out;
+}
+
+/** A download of bytes or text (in a browser). */
+export function download(name, data, type = 'application/octet-stream') {
+  const blob = new Blob([data], { type });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}

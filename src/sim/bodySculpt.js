@@ -683,6 +683,35 @@ function near(P, p, r) {
 }
 
 /**
+ * One vertex's move under a brush (shared by the body's sculpt and any mesh's: objects/sculptMesh.js).
+ * kind: BRUSH_KEYS; v: the vertex, nv: its normal; c, n: the middle and normal of what the brush covers;
+ * step: the dab's depth (radius × 0.2 × strength); s: the strength; w: the vertex's weight (falloff ×
+ * mask); avg: its neighbours' middle (smooth); gd: the grab's move. → out ([dx, dy, dz]).
+ */
+export function brushMove(kind, v, nv, c, n, step, s, w, avg, gd, out = [0, 0, 0]) {
+  out[0] = out[1] = out[2] = 0;
+  if (kind === 'push' || kind === 'pull') {
+    const g = (kind === 'push' ? -1 : 1) * step * w;
+    for (let k = 0; k < 3; k++) out[k] = n[k] * g;
+  } else if (kind === 'inflate') {
+    for (let k = 0; k < 3; k++) out[k] = nv[k] * step * w;
+  } else if (kind === 'pinch' || kind === 'crease') {
+    const t = sub(c, v);
+    const a = dot(t, n);
+    for (let k = 0; k < 3; k++) out[k] = (t[k] - n[k] * a) * 0.3 * s * w;
+    if (kind === 'crease') for (let k = 0; k < 3; k++) out[k] -= n[k] * step * 0.6 * w * w;
+  } else if (kind === 'flatten') {
+    const a = dot(sub(v, c), n);
+    for (let k = 0; k < 3; k++) out[k] = -n[k] * a * 0.4 * s * w;
+  } else if (kind === 'smooth' && avg) {
+    for (let k = 0; k < 3; k++) out[k] = (avg[k] - v[k]) * 0.6 * s * w;
+  } else if (kind === 'grab' && gd) {
+    for (let k = 0; k < 3; k++) out[k] = gd[k] * w;
+  }
+  return out;
+}
+
+/**
  * Brushes on a body's displayed meshes. parts: makePart's (each mesh in bind space, its layers and
  * sculpt baked in); doc: the SculptDoc; F: armFrames (symmetry).
  * stroke(brush, hit, o): one dab. brush: { kind (BRUSH_KEYS, 'mask', 'unmask'), radius (m), strength
@@ -766,33 +795,19 @@ export class SculptSession {
         const w = w0 * m;
         if (w <= 1e-4) continue;
         const v = [P.pos[o], P.pos[o + 1], P.pos[o + 2]];
-        d[0] = d[1] = d[2] = 0;
-        if (kind === 'push' || kind === 'pull') {
-          const g = (kind === 'push' ? -1 : 1) * step * w;
-          for (let k = 0; k < 3; k++) d[k] = n[k] * g;
-        } else if (kind === 'inflate') {
-          for (let k = 0; k < 3; k++) d[k] = P.nrm[o + k] * step * w;
-        } else if (kind === 'pinch' || kind === 'crease') {
-          const t = sub(c, v);
-          const a = dot(t, n);
-          for (let k = 0; k < 3; k++) d[k] = (t[k] - n[k] * a) * 0.3 * s * w;
-          if (kind === 'crease') for (let k = 0; k < 3; k++) d[k] -= n[k] * step * 0.6 * w * w;
-        } else if (kind === 'flatten') {
-          const a = dot(sub(v, c), n);
-          for (let k = 0; k < 3; k++) d[k] = -n[k] * a * 0.4 * s * w;
-        } else if (kind === 'smooth') {
+        let avg = null;
+        if (kind === 'smooth') {
           let cnt = 0;
-          const avg = [0, 0, 0];
+          avg = [0, 0, 0];
           for (let e = P.nbOff[i]; e < P.nbOff[i + 1]; e++) {
             const j = P.nb[e] * 3;
             for (let k = 0; k < 3; k++) avg[k] += P.pos[j + k];
             cnt++;
           }
           if (!cnt) continue;
-          for (let k = 0; k < 3; k++) d[k] = (avg[k] / cnt - v[k]) * 0.6 * s * w;
-        } else if (kind === 'grab' && h.d) {
-          for (let k = 0; k < 3; k++) d[k] = h.d[k] * w;
+          for (let k = 0; k < 3; k++) avg[k] /= cnt;
         }
+        brushMove(kind, v, [P.nrm[o], P.nrm[o + 1], P.nrm[o + 2]], c, n, step, s, w, avg, h.d, d);
         if (!d[0] && !d[1] && !d[2]) continue;
         // (the layer's strength: what it moves shows × k)
         const at = P.M.at ?? P.M.base;

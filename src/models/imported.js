@@ -9,13 +9,41 @@
  *   hull    its convex hull, filled; box: its box, filled (both of the material most of it is).
  *
  * Its weight, when its entry gives one, spreads over its voxels (their density); else they are
- * solid. Not in the library (a scene from another browser, an entry deleted): a magenta and black
- * checkered cube stands there, the missing-model sign, until the model is in the library again.
+ * solid. Not in the library (a scene from another browser, an entry deleted): the copy of its shape
+ * the scene kept (params.def, when it was small enough: embedDef) stands there as its voxels; with no
+ * copy, a magenta and black checkered cube, the missing-model sign, named (params.name) in the
+ * outliner, until the model is in the library again.
  */
 import { getEntry, shapeCells, dominantMaterial, solidMass } from './modelLibrary.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
 
 export const MISSING_SIZE = 0.6;
+/** The most a scene keeps of an object's shape as its own copy (its cells' text, characters). */
+export const EMBED_MAX = 48000;
+
+/**
+ * An object's params for a scene (Edit world, the 📦 Objects module's Place): its library id, its name
+ * (the missing sign says it) and, when small, a copy of what builds it (its shape, parts, collision,
+ * weight): the scene then builds it where the library does not have it.
+ */
+export function importedParams(E, scale = 1) {
+  const p = { id: E.id, name: E.name, scale };
+  const def = embedDef(E);
+  if (def) p.def = def;
+  return p;
+}
+export function embedDef(E) {
+  if (!E?.shape?.cells || E.shape.cells.length > EMBED_MAX) return null;
+  const { _cells, ...shape } = E.shape;
+  return { name: E.name, shape, parts: E.parts.map((q) => ({ name: q.name, color: q.color, material: q.material })), collision: E.collision, kg: E.kg ?? null };
+}
+/** What builds it: the library's entry, else the scene's copy (marked: not the library's), else null. */
+export function entryFor(p) {
+  const E = getEntry(p?.id);
+  if (E) return E;
+  if (p?.def?.shape?.cells) return { id: p.id, name: p.def.name ?? p.name ?? 'Object', parts: p.def.parts ?? [], collision: p.def.collision ?? { mode: 'voxels' }, kg: p.def.kg ?? null, shape: p.def.shape, embedded: true };
+  return null;
+}
 
 /** The missing-model sign: a checkered cube (magenta and black), drawn as voxels. */
 function missing(h) {
@@ -35,10 +63,13 @@ export default {
   about: 'An object from a real 3D file (glTF, GLB, OBJ) in the model library: + Add › Model library',
   params: {
     id: { value: '', label: 'Library model (id)' },
+    name: { value: '', label: 'Its name (said when it is missing)' },
+    // a copy of what builds it, when small (the scene stands without the library: embedDef)
+    def: { value: null, list: true, label: 'Its shape as placed' },
     scale: { value: 1, min: 0.1, max: 10, step: 0.05, label: 'Scale (× its size in the library)' },
   },
   build(p, { h }) {
-    const E = getEntry(p.id);
+    const E = entryFor(p);
     const S = E?.shape;
     if (!S?.n || !S.cells) return missing(h);
     const k = p.scale > 0 ? p.scale : 1;
@@ -125,6 +156,7 @@ export default {
     return {
       prims,
       ...(ignite ? { ignite } : {}),
+      // (the scene's copy only: no mesh to draw, its voxels are shown: render/statue.js)
       props: [{ type: 'statueMesh', imported: E.id, materials: [...used], p: [0, 0, 0], scale: k, radius, height: mx[1] + h, base: mn[1] - h }],
     };
   },

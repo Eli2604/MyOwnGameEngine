@@ -1,6 +1,7 @@
 /**
  * Real 3D files into the world (PLAN2 L): reading a glTF / GLB or OBJ (with its .bin, .mtl and
- * textures, when they come with it) with three.js's loaders, its parts (a mesh, or a material of
+ * textures, when they come with it), an STL, a PLY (a mesh; a PLY of points only is marked as a point
+ * cloud for objects/scan.js to mesh) or an FBX, with three.js's loaders, its parts (a mesh, or a material of
  * one), turning it the way the object editor says (up axis, quarter turns, scale or real height,
  * the pivot at its base), and its solid shape from the mesh: cells (which part fills each), and
  * its convex hull. models/imported.js builds a world object from that shape (models/modelLibrary.js
@@ -10,11 +11,14 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { PLYLoader } from 'three/addons/loaders/PLYLoader.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import { encodeCells, guessMaterial, normalizeEntry, newId, toBase64 } from './modelLibrary.js';
 
 /** The files a model can be read from (the one read), and those that may come with it. */
-export const MODEL_EXT = ['glb', 'gltf', 'obj'];
+export const MODEL_EXT = ['glb', 'gltf', 'obj', 'fbx', 'ply', 'stl'];
 export const EXTRA_EXT = ['bin', 'mtl', 'png', 'jpg', 'jpeg', 'webp', 'ktx2'];
 export const ext = (name) => String(name).toLowerCase().split('.').pop();
 
@@ -22,7 +26,7 @@ const bytes = (d) => (d instanceof Uint8Array ? d : d instanceof ArrayBuffer ? n
 const text = (d) => (typeof d === 'string' ? d : new TextDecoder().decode(bytes(d)));
 const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', bin: 'application/octet-stream', mtl: 'text/plain', gltf: 'model/gltf+json', glb: 'model/gltf-binary', obj: 'text/plain' };
 
-/** Which of the files is the model (a .glb, else a .gltf, else an .obj), or null. */
+/** Which of the files is the model (a .glb, else a .gltf, an .obj, an .fbx, a .ply, an .stl), or null. */
 export function mainFile(files) {
   for (const e of MODEL_EXT) {
     const f = files.find((q) => ext(q.name) === e);
@@ -65,7 +69,7 @@ function fileManager(files) {
  */
 export async function parseModel(files) {
   const main = mainFile(files);
-  if (!main) throw new Error('No .glb, .gltf or .obj among the files');
+  if (!main) throw new Error('No .glb, .gltf, .obj, .fbx, .ply or .stl among the files');
   const { manager, done } = fileManager(files);
   try {
     const e = ext(main.name);
@@ -76,6 +80,34 @@ export async function parseModel(files) {
       const root = gltf.scene;
       root.name ||= main.name;
       // (its textures load after this: the manager waits for them in a browser)
+      return root;
+    }
+    if (e === 'stl' || e === 'ply') {
+      const b = bytes(main.data);
+      const ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+      const geo = e === 'stl' ? new STLLoader(manager).parse(ab) : new PLYLoader(manager).parse(ab);
+      const root = new THREE.Group();
+      root.name = main.name;
+      const faces = geo.index ? geo.index.count : e === 'stl' ? geo.getAttribute('position').count : 0;
+      if (!faces) {
+        // (a PLY of points only: a point cloud, meshed by objects/scan.js)
+        root.userData.pointCloud = geo;
+        root.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.01, vertexColors: !!geo.getAttribute('color') })));
+        return root;
+      }
+      if (!geo.getAttribute('normal')) geo.computeVertexNormals();
+      const base = main.name.replace(/\.[^.]+$/, '');
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ name: base, color: geo.getAttribute('color') ? 0xffffff : 0xb0aaa0, vertexColors: !!geo.getAttribute('color'), roughness: 0.8 }));
+      mesh.name = base;
+      root.add(mesh);
+      return root;
+    }
+    if (e === 'fbx') {
+      const b = bytes(main.data);
+      const ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+      const root = new FBXLoader(manager).parse(ab, '');
+      root.name ||= main.name;
+      // (an FBX is often in centimetres: entryFromModel takes a tall one as such)
       return root;
     }
     // an OBJ, with its materials (.mtl) if they came with it

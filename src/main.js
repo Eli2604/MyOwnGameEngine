@@ -1813,10 +1813,10 @@ window.addEventListener('keydown', (e) => {
 updateToolHint();
 editor.setMode('play');
 document.body.dataset.mode ||= editor.mode; // (already in Play: setMode had nothing to change)
-// ...&mode=edit / rig / camp / terrain / story / groups (&group=<id>) (and the old pages' scenarios: the rig, the drone camp)
+// ...&mode=edit / rig / camp / terrain / story / groups (&group=<id>) / objects (&object=<id>) (and the old pages' scenarios: the rig, the drone camp)
 {
   const m = qs.get('mode') ?? pageMode(qs.get('scenario'));
-  if (['edit', 'rig', 'camp', 'terrain', 'story', 'groups'].includes(m)) editor.setMode(m, m === 'groups' ? qs.get('group') ?? undefined : undefined);
+  if (['edit', 'rig', 'camp', 'terrain', 'story', 'groups', 'objects'].includes(m)) editor.setMode(m, m === 'groups' ? qs.get('group') ?? undefined : m === 'objects' ? qs.get('object') ?? undefined : undefined);
 }
 /**
  * The intro movie (?scenario=intro; the Movie panel's ▶ Play intro): the game's opening, played by
@@ -1847,7 +1847,7 @@ function playIntro() {
   }, scene.officeMovie ? OFFICE_FILM : {}).start();
   return intro;
 }
-if ((scene.intro || scene.officeMovie) && !['edit', 'rig', 'camp', 'terrain', 'story', 'groups'].includes(qs.get('mode'))) {
+if ((scene.intro || scene.officeMovie) && !['edit', 'rig', 'camp', 'terrain', 'story', 'groups', 'objects'].includes(qs.get('mode'))) {
   playIntro();
   // ...&beat=kraken: from a beat (its own setup: our ship carried there, the weather, the cast)
   // (&beatAt=20: that far into it)

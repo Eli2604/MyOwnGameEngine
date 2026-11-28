@@ -43,7 +43,9 @@ import { TerrainMode } from './terrainMode.js';
 import { PatrolEditing } from './patrolPanel.js';
 import { CinemaEditing } from './cinemaPanel.js';
 import { squadFolders, guardFolders, remember } from './settingsPanel.js';
-import { getEntry, onRegistered } from '../models/modelLibrary.js';
+import { getEntry, onRegistered, libraryEntries } from '../models/modelLibrary.js';
+// the 📦 Objects module (src/objects/): the model library's objects, designed, imported, scanned, from photos
+import { importedParams, entryFor } from '../models/imported.js';
 import { modelStore } from './modelStore.js';
 import { SceneVersions } from './versions.js';
 import { openOverlay } from '../ui/overlay.js';
@@ -52,6 +54,7 @@ const STORE = 'fireEditor.scenes';
 /** The Rig's and the Story's selections (the top bar's modules), kept in this browser. */
 const RIG_KEY = 'fireEditor.rigObject';
 const STORY_KEY = 'fireEditor.storyline';
+const OBJECT_KEY = 'fireEditor.object';
 const keep = (k, v) => {
   try {
     localStorage.setItem(k, v);
@@ -71,7 +74,7 @@ const remembered = (k, dflt, ok = () => true) => {
 const rigLabel = (kind) => (RIG_OBJECTS.find((o) => o.kind === kind)?.label ?? kind).replace(/ \(.*\)$/, '');
 /** The scene object (models/index.js) that puts a rig object into a world: RIG_TYPES the other way round. */
 /** The editor's modes shown on a stage of their own (the world paused behind it). */
-const STAGE_MODES = ['rig', 'camp', 'story', 'groups'];
+const STAGE_MODES = ['rig', 'camp', 'story', 'groups', 'objects'];
 export const RIG_PLACE = { human: 'enemy', squad: 'squad', dragon: 'dragon', car: 'car', jet: 'jet', boat: 'motorBoat', jetFlight: 'jetFlight', helicopter: 'helicopter', rowBoat: 'rowBoat' };
 /** Objects that are characters (no voxels of their own): rigged figures, shown in the rig. */
 const CHARACTERS = { squad: 'human', enemy: 'human', campPatrol: 'human', dragon: 'dragon' };
@@ -239,7 +242,7 @@ export class Editor {
   /** The model library (editor/modelLibraryUi.js): pick one to place, import 3D files, set them up. */
   async openLibrary() {
     const { openModelLibrary } = await import('./modelLibraryUi.js');
-    openModelLibrary({ groups: GROUPS, onPlace: (type, params) => this.placeFromLibrary(type, params) });
+    openModelLibrary({ groups: GROUPS, onPlace: (type, params) => this.placeFromLibrary(type, params), onOpenObjects: (id) => (id ? this.selectObject(id) : this.openModule('objects')) });
   }
   /** The object editor for an imported object's model. */
   async editModel(id) {
@@ -276,6 +279,9 @@ export class Editor {
     // the Groups' group (ai/groups.js: the library seeded with the presets)
     this.groupId = loadGroupSel() ?? ensureGroups()[0]?.id ?? null;
     this.showGroupSelection();
+    // the Objects' object (the model library's: editor/modelStore.js), kept for the next visit
+    this.objectId = remembered(OBJECT_KEY, null, (v) => !!v);
+    this.showObjectSelection();
     T.setSelection('story', 'Open the Story');
     this.menu = el('div', { id: 'sceneMenu', hidden: true });
     document.body.append(bar, this.menu);
@@ -397,7 +403,7 @@ export class Editor {
     if (STAGE_MODES.includes(m)) {
       this.stageRoot.querySelectorAll(':scope > div').forEach((d) => (d.hidden = d.dataset.stage !== m));
       // (nothing to show: the rig keeps what it had; the first time, the Rig's selection kept in this browser)
-      const target = m === 'rig' ? what ?? this.rigTarget() ?? (this.rigShown ? null : { kind: this.rigKind }) : m === 'groups' ? what ?? null : null;
+      const target = m === 'rig' ? what ?? this.rigTarget() ?? (this.rigShown ? null : { kind: this.rigKind }) : m === 'groups' || m === 'objects' ? what ?? null : null;
       if (m === 'rig') this.rigShown = true;
       const st = await this.stage(m);
       if (this.mode !== m) return;
@@ -419,11 +425,13 @@ export class Editor {
     if (this.stages[m]) return this.stages[m];
     const box = el('div', { 'data-stage': m, class: 'stage' });
     this.stageRoot.append(box);
-    box.append(el('div', { class: 'loading' }, m === 'rig' ? 'Loading the rig…' : m === 'story' ? 'Loading the story…' : m === 'groups' ? 'Loading the groups…' : 'Loading the camp…'));
+    box.append(el('div', { class: 'loading' }, m === 'rig' ? 'Loading the rig…' : m === 'story' ? 'Loading the story…' : m === 'groups' ? 'Loading the groups…' : m === 'objects' ? 'Loading the objects…' : 'Loading the camp…'));
     const back = () => this.setMode(this.lastWorldMode ?? 'play');
     const params = new URLSearchParams(location.search);
     const st =
-      m === 'groups'
+      m === 'objects'
+        ? (await import('../objects/stage.js')).mountObjects(box, this.objectsOpts())
+        : m === 'groups'
         ? (await import('../groups/stage.js')).mountGroups(box, this.groupsOpts())
         : m === 'story'
         ? (async () => {
@@ -449,6 +457,7 @@ export class Editor {
             placeSquad: (node) => this.placeSquad(node),
             // (the squad designer's place now: the 👥 Groups module)
             openGroups: () => this.openModule('groups'),
+            openObject: (id) => this.selectObject(id),
             // laid out as Edit world: its list left, its properties right, its sections in the bar's second row
             layout: 'editor',
             toolbar: this.topBar.tools('rig'),
@@ -543,6 +552,7 @@ export class Editor {
     if (key === 'rig') return this.rigMenu(m, item);
     if (key === 'story') return void this.storyMenu(m, item);
     if (key === 'groups') return this.groupsMenu(m, item);
+    if (key === 'objects') return void this.objectsMenu(m, item);
     const C = this.ctx;
     m.append(el('h4', {}, 'This scene'));
     m.append(
@@ -801,6 +811,133 @@ export class Editor {
     this.setHint(`Placed: the group ${G.name} (${describeGroup(G, ensureLibrary())}).${G.behaviour.mode === 'patrol' ? ' Its route: ◇ Patrols.' : ''}`);
   }
 
+  /* ---------------- the 📦 Objects module (src/objects/) ---------------- */
+
+  /** The Objects' selection in the bar: the object's name. */
+  showObjectSelection(E = null) {
+    const e = E ?? (this.objectId ? getEntry(this.objectId) : null);
+    this.topBar.setSelection('objects', e ? e.name : this.objectId ? 'Object' : 'New object', e ? `${e.name} (${e.source})` : undefined);
+  }
+  /** The Objects stage's options (src/objects/stage.js): the store, the object shown, placing. */
+  objectsOpts() {
+    return {
+      toolbar: this.topBar.tools('objects'),
+      store: modelStore(),
+      objectId: this.objectId,
+      onObject: (E) => {
+        if (!E) return;
+        this.objectId = E.id;
+        keep(OBJECT_KEY, E.id);
+        this.showObjectSelection(E);
+      },
+      onSaved: (E) => E.id === this.objectId && this.showObjectSelection(E),
+      place: (E) => this.placeObject(E),
+    };
+  }
+  /**
+   * The Objects' picker: the library's objects by heading (designed, scans, from photos, imported, or
+   * their own), a search, + New object…, Duplicate, Rename, Delete; + Place it in the scene.
+   */
+  async objectsMenu(m, item) {
+    const S = modelStore();
+    const all = await S.list().catch(() => []);
+    const { objectMenu } = await import('../objects/library.js');
+    const q = el('input', { type: 'search', class: 'objSearch', placeholder: 'Search objects (name, tag, material)…' });
+    const box = el('div', { class: 'objMenuList' });
+    const fill = () => {
+      box.replaceChildren();
+      for (const h of objectMenu(all, q.value)) {
+        box.append(el('h4', {}, h.heading));
+        for (const E of h.entries) box.append(item(`📦 ${E.name}`, () => this.selectObject(E.id), E.id === this.objectId ? 'on' : '', `${E.name}: ${(E.shape?.size ?? []).map((v) => v.toFixed(2)).join(' × ')} m${E.tags.length ? ` · ${E.tags.join(', ')}` : ''}`));
+      }
+      if (!box.children.length) box.append(el('p', { class: 'hint' }, all.length ? 'Nothing matches.' : 'No objects yet: make one.'));
+    };
+    q.addEventListener('input', fill);
+    m.append(q, box);
+    fill();
+    const cur = all.find((e) => e.id === this.objectId) ?? null;
+    m.append(
+      el(
+        'div',
+        { class: 'row agentActs objectActs' },
+        item('+ New object…', () => this.newObject(), 'add', 'Its name, then a primitive, a voxel block, a 3D file, a scan or a photo'),
+        ...(cur
+          ? [
+              item('Duplicate', () => this.objectAct('duplicate', cur), '', `A copy of ${cur.name}`),
+              item('Rename…', () => this.objectAct('rename', cur), '', `Rename ${cur.name}`),
+              item('Delete…', () => this.objectAct('delete', cur), 'x', `Delete ${cur.name} from the library`),
+            ]
+          : []),
+      ),
+    );
+    if (cur) m.append(el('h4', {}, 'Into the scene'), item(`+ Place: ${cur.name}`, () => this.placeObject(cur), '', 'In Edit world, where the view looks'));
+    setTimeout(() => q.focus?.(), 0);
+  }
+  /** An object of the library picked: the Objects module on it. */
+  async selectObject(id) {
+    this.objectId = id;
+    keep(OBJECT_KEY, id);
+    this.showObjectSelection(getEntry(id));
+    if (this.mode !== 'objects') await this.setMode('objects', id);
+    else await this.stages.objects?.select(id);
+  }
+  /** + New object… (src/objects/panel.js openNewObject): made and opened (a file, a scan, a photo: its Import). */
+  async newObject() {
+    const { openNewObject } = await import('../objects/panel.js');
+    openNewObject({
+      onCreate: async ({ name, from }) => {
+        if (this.mode !== 'objects') await this.setMode('objects');
+        const st = await this.stage('objects');
+        if (['import', 'cloud', 'photo'].includes(from)) {
+          st.section('io');
+          st.panel.say(from === 'photo' ? 'Pick a photo (⤒ Photo…), then what to make of it.' : from === 'cloud' ? 'Pick the point cloud (⤒ Point cloud…).' : 'Pick its files (⤒ 3D files…).');
+          return;
+        }
+        const E = await st.panel.create({ name, from });
+        this.selectObject(E.id);
+      },
+    });
+  }
+  /** Duplicate, rename or delete an object of the library. */
+  async objectAct(what, E) {
+    const S = modelStore();
+    const L = await import('../objects/library.js');
+    if (what === 'duplicate') {
+      const c = await L.duplicateObject(S, E.id);
+      return c && this.selectObject(c.id);
+    }
+    if (what === 'rename') {
+      const to = prompt(`Rename the object "${E.name}" to:`, E.name);
+      if (to == null) return;
+      if (!(await L.renameObject(S, E.id, to))) return alert(`"${to.trim()}": that name is taken (or empty).`);
+      if (this.mode === 'objects') await this.stages.objects?.select(E.id);
+      return this.showObjectSelection(getEntry(E.id));
+    }
+    if (what === 'delete') {
+      if (!confirm(`Delete the object "${E.name}" from the library? (Scenes keep its copy when it was small; else a missing-object sign named after it stands there.)`)) return;
+      await L.deleteObject(S, E.id);
+      const rest = await S.list();
+      this.objectId = rest[0]?.id ?? null;
+      keep(OBJECT_KEY, this.objectId ?? '');
+      this.showObjectSelection();
+      if (this.mode === 'objects') this.stages.objects?.select(this.objectId);
+    }
+  }
+  /** An object into the scene where the view looks (an imported object of its library id), selected in Edit world. */
+  async placeObject(E) {
+    const C = this.ctx;
+    const t = C.view.controls?.target;
+    const q = t ? C.view.root.worldToLocal(t.clone()) : null;
+    const [sx, , sz] = C.scene.world?.size ?? [40, 0, 40];
+    const node = { type: 'imported', params: { ...defaultParams('imported'), ...importedParams(getEntry(E.id) ?? E) }, x: +(q?.x ?? sx / 2).toFixed(1), z: +(q?.z ?? sz / 2).toFixed(1), rotation: 0, ignite: false };
+    this.snapshot();
+    C.scene.objects.push(node);
+    await this.setMode('edit');
+    this.rebuild();
+    this.selectNode(node);
+    this.setHint(`Placed: ${E.name} (📦 Objects).`);
+  }
+
   worldMode() {
     return this.mode === 'edit' || this.mode === 'terrain' ? this.mode : 'play';
   }
@@ -958,7 +1095,7 @@ export class Editor {
       const M = MODELS[ob.type];
       const kids = kidsOf(ob).length;
       const tag = ob.type === 'camera' ? ob.params?.name ?? '' : ob.ref ? ob.ref : CHARACTERS[ob.type] ? (ob.type === 'squad' ? ob.params?.unit ?? 'team' : CHARACTERS[ob.type]) : kids ? `${kids} in it` : '';
-      list.append(el('button', { style: pad, class: i === this.sel ? 'on' : '', onclick: () => this.select(i, true) }, el('span', { class: 'n' }, String(i + 1)), ob.type === 'imported' ? getEntry(ob.params?.id)?.name ?? 'Missing model' : M?.label?.replace(/ \(.*\)$/, '') ?? ob.type, tag ? el('span', { class: 'tag' }, tag) : null));
+      list.append(el('button', { style: pad, class: i === this.sel ? 'on' : '', onclick: () => this.select(i, true) }, el('span', { class: 'n' }, String(i + 1)), ob.type === 'imported' ? (getEntry(ob.params?.id)?.name ?? (ob.params?.def ? `${ob.params.def.name ?? ob.params.name} (its copy)` : `Missing: ${ob.params?.name || 'model'}`)) : M?.label?.replace(/ \(.*\)$/, '') ?? ob.type, tag ? el('span', { class: 'tag' }, tag) : null));
       for (const k of ob.children ?? []) row(k, depth + 1);
     };
     for (const ob of S.objects) row(ob, 0);
@@ -1089,9 +1226,11 @@ export class Editor {
     if (ob.type === 'imported') {
       // a model from a real 3D file (models/imported.js): its library entry, or that it is missing
       const E = getEntry(ob.params.id);
-      const info = { s: E ? `${E.name} (${E.collision.mode}, ${E.shape?.size?.map((v) => v.toFixed(2)).join(' × ')} m)` : 'Missing: not in this browser’s library' };
+      const copy = !E ? entryFor(ob.params) : null;
+      const info = { s: E ? `${E.name} (${E.collision.mode}, ${E.shape?.size?.map((v) => v.toFixed(2)).join(' × ')} m)` : copy ? `${copy.name}: not in this browser’s library (the scene’s copy of its shape stands in)` : `Missing: "${ob.params.name || ob.params.id}" is not in this browser’s library` };
       gui.add(info, 's').name('Model').disable();
       if (E) gui.add({ edit: () => this.editModel(E.id) }, 'edit').name('✎ Edit the model (object editor)');
+      if (E) gui.add({ open: () => this.selectObject(E.id) }, 'open').name('📦 Open in Objects (sculpt, materials, export)');
       gui.add({ lib: () => this.openLibrary() }, 'lib').name('📦 Model library');
     }
     if (ob.type === 'terrain') {
@@ -1212,6 +1351,13 @@ export class Editor {
       const g = el('div', { class: 'grp fromGroups' });
       for (const G of GL) g.append(el('button', { class: 'fromGroup', title: `${describeGroup(G, ensureLibrary())}: click where it should go`, onclick: () => this.startPlacing('agentGroup', groupParams(G, ensureLibrary(), { animSets: loadAnimSets() })) }, `${GROUP_KINDS[G.kind]?.icon ?? '👥'} ${G.name}`));
       p.append(el('h4', {}, 'From Groups'), g);
+    }
+    // the objects of the 📦 Objects library (the model library's entries): placed as imported objects of their id
+    const OL = libraryEntries().filter((e) => e.shape).sort((a, b) => a.name.localeCompare(b.name));
+    if (OL.length) {
+      const g = el('div', { class: 'grp fromObjects' });
+      for (const E of OL.slice(0, 60)) g.append(el('button', { class: 'fromObject', title: `${E.name} (${E.source}): click where it should go`, onclick: () => this.startPlacing('imported', importedParams(E)) }, `📦 ${E.name}`));
+      p.append(el('h4', {}, 'From 📦 Objects'), g);
     }
     for (const [t, ks] of GROUPS) add(t, ks);
     add('Other', Object.keys(MODELS).filter((k) => k !== 'imported' && k !== 'agentGroup')); // (an imported model: from the library)

@@ -358,6 +358,7 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
     <details><summary class="lab">Items and their weight</summary><p class="hint" data-id="loItems"></p></details>
     <div class="lab">Weapon in hand</div>
     <div class="grid" data-id="weapons"></div>
+    <details data-id="objProps"><summary class="lab">Props from 📦 Objects</summary><div data-id="objPropList"></div></details>
     <div class="row"><button data-id="tgArmour" type="button" aria-pressed="true">Armour</button></div>
     <div class="lab">Lights (ai/flashlight.js): on the weapon, or the hand torch from the belt</div>
     <div class="row"><button data-id="tgWLight" type="button" aria-pressed="false" title="A light on the weapon in his hands (an attachment: rifle, carbine and shotgun by default)">Light on this weapon</button><button data-id="tgLight" type="button" aria-pressed="false">Light on</button></div>
@@ -483,6 +484,8 @@ export function mountRig(root, opts = {}) {
   root.hidden = true;
   root.innerHTML = `<style>${CSS}</style>${HTML}`;
   const $ = (id) => root.querySelector(`[data-id="${id}"]`);
+  // the 📦 Objects library's objects, listed as props he could carry (objects/rigProps.js; carrying one is not made yet)
+  if (typeof indexedDB !== 'undefined') import('../objects/rigProps.js').then(({ fillObjectProps }) => fillObjectProps(root.querySelector('[data-id="objPropList"]'), { open: opts.openObject })).catch(() => {});
   const $$ = (sel) => root.querySelectorAll(sel);
   const toast = (m) => {
     const t = $('toast');

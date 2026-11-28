@@ -117,23 +117,24 @@ export class ModelStore {
   }
 
   /**
-   * Import files (a .glb; a .gltf with its .bin and textures; an .obj with its .mtl): read, an
+   * Import files (a .glb; a .gltf with its .bin and textures; an .obj with its .mtl; an .fbx, .ply, .stl): read, an
    * entry made (thumb(root, entry): its picture, when there is a renderer), kept. Several models
    * among the files: each its own entry, with the files that are not models shared.
    * → [{ entry, root }].
    */
-  async importFiles(files, { thumb = null } = {}) {
+  async importFiles(files, { thumb = null, fields = {} } = {}) {
     const F = [];
     for (const f of files) F.push({ name: f.name, data: await u8(f.data ?? f) });
-    const isModel = (f) => /\.(glb|gltf|obj)$/i.test(f.name);
+    const isModel = (f) => /\.(glb|gltf|obj|fbx|ply|stl)$/i.test(f.name);
     const models = F.filter(isModel);
-    if (!models.length) throw new Error('No .glb, .gltf or .obj among the files');
+    if (!models.length) throw new Error('No .glb, .gltf, .obj, .fbx, .ply or .stl among the files');
     const extra = F.filter((f) => !isModel(f));
     const out = [];
     for (const m of models) {
       const set = [m, ...extra];
       const root = await parseModel(set);
-      const entry = entryFromModel(root, set);
+      if (root.userData.pointCloud) throw new Error(`${m.name} is a point cloud (no faces): import it in 📦 Objects › Import, which meshes it`);
+      const entry = entryFromModel(root, set, fields);
       if (thumb) entry.thumb = await thumb(root, entry);
       await this.putFiles(entry.id, set);
       out.push({ entry: await this.save(entry), root });

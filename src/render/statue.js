@@ -63,6 +63,8 @@ export class StatueDrawing {
   }
 
   build(scene) {
+    // (its drawing let go before its mesh came in: the scene was built again meanwhile)
+    if (!this.group.parent) return;
     const w = this.world;
     const pr = this.pr;
     const o = scene.clone(true);
