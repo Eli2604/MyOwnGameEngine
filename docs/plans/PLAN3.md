@@ -2155,7 +2155,7 @@ the moves; the parkour legs against their obstacles.
 ## Phase CM — sculpting agents' body, fur and cloth in the Rig
 
 **Status: Phases 1 and 2 done (2026-11-27, branches `sculptBody`, `sculptSkin`), and the sculpt mode's
-look (2026-11-28, branch `sculptLook`); phase 3, fur and hair, being built (branch `sculptFur`); phases 4
+look (2026-11-28, branch `sculptLook`); phase 3, fur and hair, done (2026-11-28, branch `sculptFur`: a groom per agent, the ✂ Groom brushes, shells and cards by tier, the coat of dogs and animals from it, the waiting state; [people-and-ai.md](../engine/people-and-ai.md), "His hair and a creature's coat"; what is left: long hair as flat cards poking through hats, short hair and brows heavy close up, a groomed dog's coat patchy, no shadow from the hair, no groom for hoofed beasts, the fox, apes and monkeys); phases 4
 (cloth) and 5 (the weather on the body) open.** The request (user, 2026-11-27): a full sculpting tool
 for the agents' body, fur and cloth. PLAN3's agent designer asked for *"clothing and looks … skin,
 hair, a dog's fur and markings"*, built only as a few pickers ([ai/agents.js LOOKS](../../src/ai/agents.js)).
@@ -2225,7 +2225,7 @@ hair, a dog's fur and markings"*, built only as a few pickers ([ai/agents.js LOO
    - the faces lab's faces are not sculpted with them (a sculpted face moves with the face rig approximately);
    - vessels and organs are shown in the sculpt view, not yet editable; the crowd's stand-ins have no flesh;
    - ~~the sculpt view draws the soldier's clothes as skin over his clothed sculpt~~ (2026-11-27: the bare body, `anat`).
-3. Fur and hair grooming (being built: branch `sculptFur`).
+3. Fur and hair grooming (done 2026-11-28: branch `sculptFur`).
 4. Cloth, by patterns (open: next).
 5. The weather on all of it: wet, wind, mud, snow, sweat (open: after cloth).
 

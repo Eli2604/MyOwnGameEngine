@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { BREEDS } from '../models/dog.js';
 import { mergeCreature } from './animals.js';
+import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
+import { BREEDS as DOG_BREEDS } from '../models/dog.js';
 
 /**
  * Working dogs drawn (PLAN3 U; sim/dogs.js w.dogs): a body of parts (the chest, the loins, the
@@ -27,22 +29,25 @@ function furMaterial(coat, furLen, part, merged = false) {
     uBelly: { value: new THREE.Color(...coat.belly) },
     uMask: { value: new THREE.Color(...coat.mask) },
     uPart: { value: part }, // 0 trunk, 1 leg, 2 head, 3 tail, 4 muzzle
+    // (merged: its groom by vertex, sim/groom.js; the weather, the wind, the highlight: render/furGroom.js)
+    ...(merged ? groomUniforms(coat.back) : {}),
   };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
   m.userData.fur = { furLen, part, s: 1, density: 220, axis: 0, off: 0 };
   m.userData.mergedMaterial = () => furMaterial(coat, 0, 0, true);
+  if (merged) m.userData.furU = U;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aShell;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;' + (merged ? '\nattribute vec4 aFurA;\nvarying float vPart;' : '\nuniform float uFur;'))
+      .replace('#include <common>', '#include <common>\nattribute float aShell;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;' + (merged ? '\nattribute vec4 aFurA;\nvarying float vPart;\n' + GROOM_VERT_DECL : '\nuniform float uFur;'))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 ${merged ? 'float uFur = aFurA.x;\nvPart = aFurA.y;' : ''}
 vShell = aShell;
 vFP = position;
 vFN = normal;
 // (the shells out along the normal, drooping a little with gravity towards their tips)
-transformed += normal * aShell * uFur;
-transformed.y -= aShell * aShell * uFur * 0.35;`);
+${merged ? groomVertex(0.35) : 'transformed += normal * aShell * uFur;\ntransformed.y -= aShell * aShell * uFur * 0.35;'}`)
+      .replace('#include <project_vertex>', merged ? GROOM_PROJECT + '\n#include <project_vertex>' : '#include <project_vertex>');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform vec3 uBack, uBody, uBelly, uMask;
@@ -50,14 +55,17 @@ ${merged ? 'varying float vPart;' : 'uniform float uPart;'}
 varying float vShell;
 varying vec3 vFP;
 varying vec3 vFN;
+${merged ? GROOM_FRAG_DECL : ''}
 float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
   ${merged ? 'float uPart = floor(vPart + 0.5);' : ''}
   // the strands: a cell of the surface a strand; past the first shell, only where it is long enough
-  vec3 q = floor(vFP * 220.0);
+  ${merged ? groomStrandPoint('220.0') : 'vec3 gP = vFP;'}
+  vec3 q = floor(gP * 220.0);
   float len = fh(q);
   if (vShell > 0.01 && len < vShell * 0.92 + 0.06) discard;
+  ${merged ? GROOM_DISCARD : ''}
   vec3 N = normalize(vFN);
   vec3 c = uBody;
   if (uPart < 0.5) c = mix(mix(uBelly, uBody, smoothstep(-0.7, -0.2, N.y)), uBack, smoothstep(0.25, 0.6, N.y));
@@ -67,10 +75,12 @@ float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.54
   else c = uMask;
   // (each strand its own shade; darker at the root: in the shade of the others)
   c *= (0.82 + 0.3 * fh(q + 3.7)) * (0.55 + 0.45 * vShell + 0.1);
+  ${merged ? GROOM_COLOUR : ''}
   diffuseColor.rgb = c;
-}`);
+}${merged ? GROOM_LIGHT.colour : ''}`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : ''));
   };
-  m.customProgramCacheKey = () => (merged ? 'dog-fur-merged-v1' : 'dog-fur-v1');
+  m.customProgramCacheKey = () => (merged ? 'dog-fur-merged-v2' : 'dog-fur-v1');
   return m;
 }
 
@@ -290,6 +300,12 @@ export function poseDog(F, d, t, dt) {
   if (gait && anim !== 'sniff') F.heat = Math.max(0, (F.heat ?? 0) + dt * (v > 4 ? 0.3 : 0));
 }
 
+/** A dog's coat from its groom (sim/groom.js: its breed's by default, the brushes' over it): render/furGroom.js. */
+export function applyDogGroom(F, d) {
+  F.groomed = d.groom ?? null;
+  return applyCreatureGroom(F, 'dog', { breed: d.breed, size: d.size }, d.groom ?? null, { BREEDS: DOG_BREEDS });
+}
+
 export class DogRenderer {
   constructor(parent) {
     this.parent = parent;
@@ -311,6 +327,9 @@ export class DogRenderer {
       F.root.position.set(d.p[0], d.p[1], d.p[2]);
       F.root.rotation.set(d.dead ? Math.PI / 2 : 0, d.yaw ?? 0, 0, 'YXZ');
       poseDog(F, d.dead ? { anim: 'lie', speed: 0 } : d, time, dt);
+      // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, d.wx)
+      if (F.groomed !== (d.groom ?? null)) applyDogGroom(F, d);
+      updateCreatureFur(F, dt, d.wx);
     }
     for (const [d, F] of this.figs)
       if (!seen.has(d)) {

@@ -32,6 +32,7 @@ import { saveFile } from '../ui/saveFile.js';
 import { mountAgentPanel, sectionsFor } from './agentPanel.js';
 import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_OVERLAY, OVERLAY_WIDTH_CSS } from './layout.js';
 import { openSculpt } from './sculptPanel.js';
+import { openCreatureGroom } from './groomPanel.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { OperatorFigure, loadOperatorAssets, PhysicsWorld, ZONES, showZones, placeZone, LABELS, MOVING, ONCE } from '../operator/rig.js';
@@ -1456,6 +1457,8 @@ export function mountRig(root, opts = {}) {
     },
     anatomyMode: () => anatomyMode,
     // the sculpt mode (rig/sculptPanel.js): his muscle, fat, skin and brushes, the figure large beside its panel
+    // a dog's or an animal's groom on a stand-in (rig/groomPanel.js)
+    openGroom: (A) => openGroomStandIn(A),
     openSculpt: () => {
       const man = selected;
       if (!man) return null;
@@ -1471,6 +1474,12 @@ export function mountRig(root, opts = {}) {
           man.fig.setBody(B);
           if (!live) agentUI?.refreshBody();
         },
+        // (his groom, the Groom tab: his looks on him and in the agent, rig/groomPanel.js)
+        setLooks: (L) => {
+          man.looks = L;
+          man.fig.setLooks?.(L);
+          agentUI?.setGroom?.(L.groom ?? null, L);
+        },
         anatomy: (m) => {
           anatomyMode = m;
           for (const s of soldiers) s.fig.showAnatomy(m);
@@ -1479,6 +1488,23 @@ export function mountRig(root, opts = {}) {
       });
     },
   });
+  /**
+   * A dog's or an animal's agent groomed (the Looks section's ✂ Groom…): on a stand-in of its kind on
+   * the stage (rig/groomPanel.js openCreatureGroom), its groom saved with the agent.
+   */
+  function openGroomStandIn(A) {
+    if (!A || (A.kind !== 'dog' && A.kind !== 'animal')) return null;
+    root.classList.add('sculpting');
+    resize();
+    return openCreatureGroom({
+      renderer, camera, controls, scene, host: root, A,
+      reframe: () => resize(),
+      setGroom: (g, base) => agentUI?.setGroom?.(g, base),
+      // (the men on the stage out of the way meanwhile)
+      hideOthers: (on) => soldiers.forEach((s) => (s.fig.group.visible = !on)),
+      onClose: () => (root.classList.remove('sculpting'), resize()),
+    });
+  }
   /** Deploy the selected human as an archetype: its kit, its outfit, its preset tree. */
   function deployAs(e, key) {
     e.archetype = key;

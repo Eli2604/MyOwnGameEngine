@@ -350,6 +350,98 @@ world's man `e.body`, his figure and his anatomy (the brush sculpt alone changes
   chest the shirt follows) and *the builds* (the presets' silhouettes, the pectorals' shelf, the abs'
   blocks).
 
+### His hair and a creature's coat: grooming (sim/groom.js, operator/hairGroom.js, render/furGroom.js)
+
+The sculpting tool's third layer (docs/TODO.md, phase 3): a man's hair, beard, brows and body hair,
+a dog's and an animal's coat, groomed with brushes and drawn by tier and distance.
+- **The groom** (sim/groom.js), kept with the agent and compact: a man's in his looks
+  (`looks.groom`), a dog's in `dog.groom`, an animal's in `animal.groom` (ai/agents.js
+  normalizeAgent cleans it; it goes into squads, `agentToMan`, and with the dogs' and animals' scene
+  params into the world: models/dog.js, models/animal.js). Null is the base alone.
+  - **The style base** (`groomBase`): a man's hairstyle and beard from his looks (none, short, long,
+    ponytail, beard; clean, stubble, full: `HAIR_STYLES`, `BEARD_STYLES`, brows, body hair), his hair's
+    colour, grey at the tips with age; a dog's breed (each part's length from models/dog.js BREEDS'
+    fur as render/dogs.js builds it, the tail by its kind), an animal's species and coat (a lion's mane).
+  - **Per region** (a man: scalp, brows, beard, body; a creature: trunk, leg, head, tail, muzzle,
+    mane, pale): length, density, clump, curl, lie (straight out .. flat along the comb), the colour at
+    the root and at the tip (null: the coat's own), a pattern (spots, stripes, brindle, saddle,
+    tipped) and its colour. Only what differs from the base is kept.
+  - **Per place**: the brushes' sparse grid over the bind (rest) pose (12 mm cells a man; by its size
+    a creature), 12 channels of a byte each (length as log2, density, clump, curl, the comb's lean,
+    the paint's colour and weight, the pattern's weight), sampled trilinearly, so any mesh over the
+    body reads it (`groomAt`). Saved sparse: each cell's key delta-coded and only its non-zero
+    channels, base64 (~10 characters a cell; a stroke of a hundred cells ~1 kB).
+- **Brushes** (`GROOM_BRUSHES`, `GroomDoc`): comb (the strands laid along the stroke, on the
+  surface; a dab writes the cells of a disc under the brush, not the ball round it), grow and cut, fill and thin, clump, curl and straighten, paint (a colour), pattern (the
+  region's markings), reset; the mask (paint, erase, invert, clear); radius, strength, falloff;
+  symmetry (a man's head mirrored by its own frame: the head is sculpted turned to its aim, so its
+  middle is not the figure's x = 0: hairGroom.js `mirrorGroomHit`). Undo and redo by stroke.
+- **A man's hair drawn** (operator/hairGroom.js `HairRig`, attached by OperatorFigure.setLooks;
+  `fig.hair`):
+  - **shells** over the skin where it grows: his face mesh's scalp (id 19), the beard (faceRig.js
+    beardMask), the brows' arch (`browMask`, where garment.js paints them), on the bare body (the sculpt
+    mode) his body hair by his bones (chest, forearms, shins). One instanced draw of the hair-bearing
+    triangles, the short layer up to 3 cm (`SHELL_MAX`: what is longer hangs as cards), each strand a
+    cell of the surface laid along the comb (as long along it as the strand, ~1.6 mm across),
+    waved by the curl, drawn into locks by the clump, thinning to its tip, its colour root to tip; the
+    skin's own painted hair (shader.js id 19, garment.js's beard and brows) is the root under them;
+  - **cards** for what grows long (long hair, a ponytail, whatever the grow brush made longer than
+    6 cm): locks as ribbons from roots on the scalp, laid along the comb then hanging under gravity
+    round an ellipsoid of his head and a column of his neck and torso, waved by the curl; a ponytail's
+    gathered at its tie and hanging from it. 720 locks long, 420 a ponytail, in one random order:
+    drawn as a prefix (the LOD), wider as there are fewer;
+  - **by tier and distance** (`hairLod`, render/quality.js `hair`, `hairNear`): ultra 12 shells and
+    every card within 6 m; high 8 shells and 60 % of the cards within 4 m; shells only at medium
+    (4, a quarter of the cards; within 7.5 m: the laptop's tier stays cheap, two draws at most); past
+    2.5 × hairNear, and on low and lowest, the painted hair alone (long hair keeps an eighth of its
+    cards, its silhouette). The distance from the camera that draws his body (seen once a frame);
+  - both skinned to his skeleton as his face (bound with his body's inverses: phase 1's bone maps
+    carry them). The geometry cached per face mesh and groom (16 a mesh, shared by every man of the
+    same looks), the cards built only when first drawn.
+- **The dogs' and animals' coats** (render/furGroom.js): their merged fur (render/animals.js
+  mergeCreature, one instanced draw of every shell) keeps each vertex's place in the creature's rest
+  frame, its part and its part's frame; `applyCreatureGroom` sets, by vertex, the length (× the
+  part's own: 1 where the breed's coat is kept), the density, clump and curl, the comb's lean (in the
+  part's frame), the paint and the markings (`uMarkKind`, their colour the region's or the coat's).
+  DogRenderer and AnimalRenderer apply `d.groom` / `a.groom` when it changes (a groom of nothing
+  draws the coat as before). The hoofed beasts and the fox (render/beasts.js, skinned, shared per
+  species), the apes and monkeys (render/apes.js) keep their coats (the weather only, below).
+- **The shading** (render/furShade.js, shared): an anisotropic highlight along the strand in two
+  lobes (Kajiya-Kay, the second shifted to the root and tinted, as Marschner has it) for each
+  directional light, and backlight scatter (the sun through the strands, at their tips).
+- **Wind and motion**: `FUR_WIND` (the wind at the figures; `setFurWind`), one spring per figure
+  (`FurSpring`: the wind less his head's or the creature's velocity, damped; it swings on when he
+  stops) bends the shells and cards by the square of how far out along the strand; each lock
+  flutters by the wind's strength.
+- **The weather hooks for phase 5**: a man's hair reads his head's weather mask (operator/
+  sculptLayers.js skinMasks: head's wet and snow), a creature's fur `d.wx` / `a.wx` ({ wet, snow }) or
+  `creatureWeather(F, wet, snow)`, the shared coats `setCreatureWeather` (`CREATURE_WX`). Wet clumps
+  and flattens the strands (they hang and stick: a quarter shorter, more droop), darkens (× 0.55) and
+  glosses them (the highlight three times as strong and sharper); snow sits white on the strands that
+  face up, their outer shells (sim/groom.js `wetGroom` says the same numbers). Phase 5 only sets the values.
+- **The Rig**: the sculpt mode's **✂ Groom** tab (rig/groomPanel.js, beside 🗿 Body): the brushes on
+  his head and body (picked on his skin, under the hair, in whatever pose he holds), his style
+  (hairstyle, beard), each region's fields, a preview of wet, snow and wind; each stroke drawn at once
+  (his hair rebuilt at most every 120 ms while it goes on) and saved into his looks (the agent's, by
+  agentPanel `setGroom`). A dog's or an animal's agent: **✂ Groom…** in its Looks opens the same tab
+  on a stand-in of its kind on the stage (`openCreatureGroom`: built and merged as the world builds
+  it, standing; picked in its rest frame, `pickCreature`), its breed or coat as the base, saved with it.
+  - **The waiting state**: the first time the sculpt mode opens his bare body is made (a few seconds,
+    in workers); till then "Preparing the body…" with a spinner, over the stage and in the panel, and
+    the figure hidden (it was his clothed body drawn as skin, without legs).
+- **Cost** (node, the 'game' meshes): a man's shells 1.7 MB of geometry
+  once per look (17 k vertices: the scalp's, the beard's, the brows'), long hair's cards 1.4 MB (720
+  locks × 22 vertices), a ponytail's 0.8 MB; built in 80–160 ms the first time a look is drawn (a
+  second man of the same looks: under 1 ms, cached); a frame's update 2–6 µs a man (the level, the
+  spring, the mask). At medium two draws at most for his hair (the shells instanced; the cards one
+  draw). A dog's groom applied in ~2 ms; its fur +72 kB of attributes and 81 kB of rest data, still
+  one draw.
+- Tests: test/groom.test.js (the brushes' fields, symmetry, undo, save and load with the agent, the
+  level of detail by tier and distance, a breed's default coat, the wet), test/groomFigure.test.js
+  (the hairstyles on the figure, the LOD and its draws at medium, a combed and cut groom drawn, the
+  wind's spring and the head's mask, a dog's and an animal's coat from their groom, the sculpt mode's
+  waiting state and Groom tab, a dog groomed on a stand-in).
+
 ### Faces that move
 
 (operator/faceRig.js, operator/faceAnim.js; PLAN3 BV.) The lab page `faces.html` shows a sailor and

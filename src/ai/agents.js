@@ -1,6 +1,7 @@
 import { SPECIES } from '../models/animal.js';
 import { cleanSet, mergeSets } from '../operator/animAdjust.js';
 import { normalizeBody, bodyPreset, presetBody } from '../sim/body.js';
+import { normalizeGroom } from '../sim/groom.js';
 import { presetTree, closeTree, NODES } from './skills.js';
 
 /**
@@ -80,6 +81,15 @@ export function normalizeAgent(a = {}) {
     // (its coat one of its species': else its own)
     if (!SPECIES[sp].coats.includes(o.animal.coat)) o.animal.coat = 'auto';
   }
+  // (its groom, sim/groom.js: a man's hair, beard, brows and body hair in his looks; a dog's or an animal's
+  // coat with it; only what differs from the style's or the breed's base; none: the base)
+  if (o.kind === 'human') {
+    const g = normalizeGroom(o.looks.groom, 'human');
+    if (g) o.looks.groom = g;
+    else delete o.looks.groom;
+  }
+  if (o.dog) o.dog.groom = normalizeGroom(o.dog.groom, 'dog');
+  if (o.animal) o.animal.groom = normalizeGroom(o.animal.groom, 'animal');
   if (o.kind === 'vehicle') o.vehicle = { type: 'car', paint: '#2f5fa8', ...(a.vehicle ?? {}) };
   if (o.kind === 'vehicle' && !VEHICLE_TYPES[o.vehicle.type]) o.vehicle.type = 'car';
   // (a human's body: his skeleton's proportions, sim/body.js; the average man: null)
@@ -251,8 +261,8 @@ export function squadFromAgents({ name = 'Squad', unit = 'Alpha', side = 'red', 
   const A = members.map(normalizeAgent);
   const men = A.filter((a) => a.kind === 'human');
   const dogs = A.filter((a) => a.kind === 'dog');
-  const children = dogs.map((d, k) => ({ type: 'dog', params: { name: d.name, breed: d.dog.breed, size: d.dog.size, side, unit, start: 'heel', tracking: d.dog.tracking, hunting: d.dog.hunting, guarding: d.dog.guarding, search: d.dog.search }, x: 1.2 + k * 0.8, z: -0.8 }));
-  A.filter((a) => a.kind === 'animal').forEach((a, k) => children.push({ type: 'animal', params: { species: a.animal.species, coat: a.animal.coat, size: a.animal.size, hunts: !!a.animal.hunts, count: 1, range: 4 }, x: -1.5 - k * 0.8, z: -1 }));
+  const children = dogs.map((d, k) => ({ type: 'dog', params: { name: d.name, breed: d.dog.breed, size: d.dog.size, side, unit, start: 'heel', tracking: d.dog.tracking, hunting: d.dog.hunting, guarding: d.dog.guarding, search: d.dog.search, ...(d.dog.groom ? { groom: d.dog.groom } : {}) }, x: 1.2 + k * 0.8, z: -0.8 }));
+  A.filter((a) => a.kind === 'animal').forEach((a, k) => children.push({ type: 'animal', params: { species: a.animal.species, coat: a.animal.coat, size: a.animal.size, hunts: !!a.animal.hunts, count: 1, range: 4, ...(a.animal.groom ? { groom: a.animal.groom } : {}) }, x: -1.5 - k * 0.8, z: -1 }));
   const vs = A.filter((a) => a.kind === 'vehicle').map((a) => ({ type: a.vehicle.type, params: VEHICLE_TYPES[a.vehicle.type].paint ? { bodyColor: a.vehicle.paint } : {} }));
   const V = SQUAD_VEHICLES[vehicle];
   if (V) vs.unshift(V);

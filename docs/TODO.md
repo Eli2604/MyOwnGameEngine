@@ -7,9 +7,6 @@ take it off this list and record it in its plan phase.
 
 ## Being built now
 
-- **Sculpting phase 3: fur and hair** (branch `sculptFur`; [PLAN3 CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)):
-  grooming per vertex for dogs, animals, hair and beards (comb, length, density, clump, curl, paint),
-  drawn as shells or strands by tier.
 - **Objects follow-ups** (branch `objects2`; [PLAN3 CT](plans/PLAN3.md#phase-ct--objects-a-module-for-designing-objects)): split normals at sharp edges, an agent carrying an object, Story actions that spawn and remove objects, textures kept through sculpting, sculpt layers, booleans in a worker.
 
 ## Next
@@ -72,6 +69,7 @@ One line each; the details are under the phase.
 
 Bugs and look issues to fix, one line each:
 
+- Hair and fur (sculpting phase 3, branch `sculptFur`, merged 2026-11-28; [CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)): long hair reads as flat stringy cards and pokes through helmets and hats; short hair, stubble and brows are heavy close up; a groomed dog's coat looks patchy with shaggy pale leg columns; the wet highlight can glare on a beard; the hair casts no shadow; hoofed beasts, the fox, apes and monkeys have no groom of their own; the Groom tab's style lists don't refresh when the hairstyle changes elsewhere.
 - After the polish fixes (branch `polishFixes`, merged 2026-11-28; node-tested only): the lapping car's roof slab in winterPass not confirmed gone; snow on the windscreen's foot and in the wheel arches not drawn; after a terrain stroke the ground-cover tufts over a raised spot keep their old height, and painted vegetation still rebuilds the whole scene ([CN](plans/PLAN3.md#phase-cn--the-terrain-mode-on-scenes-built-in-code), [CP](plans/PLAN3.md#phase-cp--the-winter-look-and-what-the-wind-carries)).
 - Night sky: the aurora's curtains end in a hard outline at their top and bottom instead of fading out ([CU](plans/PLAN3.md#phase-cu--the-night-sky); `aurora_overhead.png`); faint vertical stripes in the dark sky in every capture, cause not looked into.
 - Office film: the office came back once without its finishes after the lab and the motorway, cause not found ([CG](plans/PLAN3.md#phase-cg--the-office-raid-the-second-demo-film)).

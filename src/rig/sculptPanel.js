@@ -5,6 +5,8 @@ import { BRUSHES, BRUSH_KEYS, FALLOFFS, nearVertices } from '../sim/bodySculpt.j
 import { normalizeBody, bodyStats, bodyPreset } from '../sim/body.js';
 import { startSculpt, skinView, skinMasks, WX_CHANNELS } from '../operator/sculptLayers.js';
 import { loadAnatAssets } from '../operator/rig.js';
+import { mirrorGroomHit } from '../operator/hairGroom.js';
+import { groomTab, humanBases } from './groomPanel.js';
 
 /**
  * The Rig's sculpt mode (the sculpting tool's phase 2; opened from the Agent tab's Body, 🗿 Sculpt…):
@@ -25,6 +27,11 @@ import { loadAnatAssets } from '../operator/rig.js';
  *  - **See into him**: the x-ray (his bones) and echo (vessels, organs, his muscle and fat as shells).
  *  - The **weather masks** previewed (wet, mud, snow, sweat on every region: phase 5's).
  *  - The read-out: height, mass, fat, the sculpt's bytes as saved.
+ *  - **✂ Groom** (the tab beside 🗿 Body; the sculpting tool's phase 3, rig/groomPanel.js): his hair,
+ *    beard, brows and body hair brushed (comb, grow, cut, fill, thin, clump, curl, paint, pattern, the
+ *    mask; symmetry by his head's frame), his style, each region's fields; saved in his looks (`groom`).
+ *  - While his bare body is made (the first time, a few seconds): "Preparing the body…" with a spinner,
+ *    the figure hidden (not his clothed body drawn as skin without its legs).
  * What is made is his body's (`layers`, `sculpt`): set on him as each stroke or slider ends, saved
  * with the agent (💾 Save agent).
  *
@@ -35,7 +42,7 @@ import { loadAnatAssets } from '../operator/rig.js';
 if (typeof document !== 'undefined' && document.head && !document.getElementById('sculpt-style')) {
   const st = document.createElement('style');
   st.id = 'sculpt-style';
-  st.textContent = '.sculptPanel .sl{display:grid;grid-template-columns:150px 1fr 58px;align-items:center;gap:6px;margin:1px 0}.sculptPanel .sl span{white-space:pre;font-size:12px}.sculptPanel .row{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0;align-items:center}.sculptPanel .lab{margin-top:10px;font-weight:600;border-bottom:1px solid #444}.sculptPanel button.on{background:#e8a33d;color:#111}.sculptPanel .sc-layer input[type=text]{width:90px}.sculptPanel .sumbox{font-size:12px;opacity:.85;margin-bottom:6px}';
+  st.textContent = '.sculptPanel .prep{display:flex;gap:8px;align-items:center;padding:6px;margin-bottom:6px;background:#2a2a2a;border-radius:4px}.sculptPrep{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:10px;align-items:center;padding:10px 16px;background:rgba(20,20,20,.82);color:#eee;border-radius:6px;font:14px sans-serif;pointer-events:none;z-index:5}.scSpin{width:18px;height:18px;border:3px solid #555;border-top-color:#e8a33d;border-radius:50%;animation:scspin 0.9s linear infinite}@keyframes scspin{to{transform:rotate(360deg)}}.sculptPanel .tabs{display:flex;gap:4px;margin-bottom:6px}.sculptPanel .sl{display:grid;grid-template-columns:150px 1fr 58px;align-items:center;gap:6px;margin:1px 0}.sculptPanel .sl span{white-space:pre;font-size:12px}.sculptPanel .row{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0;align-items:center}.sculptPanel .lab{margin-top:10px;font-weight:600;border-bottom:1px solid #444}.sculptPanel button.on{background:#e8a33d;color:#111}.sculptPanel .sc-layer input[type=text]{width:90px}.sculptPanel .sumbox{font-size:12px;opacity:.85;margin-bottom:6px}';
   document.head.append(st);
 }
 
@@ -47,13 +54,13 @@ export function openSculpt(env) {
   let S = startSculpt(fig, normalizeBody(man.body));
   let L = normalizeLayers(man.body?.layers) ?? null;
   let bones = null; // (a preset's skeleton over his: the woman's)
-  const state = { brush: { kind: 'pull', radius: 0.04, strength: 0.5, falloff: 'smooth', mirror: true }, hold: true, kit: false, clothes: false, showMask: true, scar: null, wx: { channel: 'wet', v: 0 }, lastHit: null };
+  const state = { tab: 'body', brush: { kind: 'pull', radius: 0.04, strength: 0.5, falloff: 'smooth', mirror: true }, hold: true, kit: false, clothes: false, showMask: true, scar: null, wx: { channel: 'wet', v: 0 }, lastHit: null };
   // everything he carries hidden (whatever is on his bones but his body's own meshes: the kit, the
   // weapons, the pouches, the holster, the sling, the belt's kit, a beard's shell; not his anatomy's x-ray)
   const own = new Set(fig.lod.filter(([, k]) => k === 'person').map(([m]) => m));
   const kit = [];
   const walk = (o) => {
-    if (o.userData?.anatomy) return;
+    if (o.userData?.anatomy || o.userData?.hair) return; // (his anatomy's x-ray; his groomed hair, shown to groom it)
     if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && !own.has(o)) kit.push(o);
     for (const c of o.children) walk(c);
   };
@@ -79,6 +86,31 @@ export function openSculpt(env) {
     else fig.setPhase(null);
   };
   holdPose(true);
+  // the waiting state: his bare body is made the first time (a few seconds, in workers); till then the
+  // figure hidden and "Preparing the body…" (his clothed body drawn as skin has no legs: not that)
+  let waiting = true;
+  const groupWas = fig.group.visible;
+  fig.group.visible = false;
+  let prepEl = null;
+  const stageEl = canvas.parentElement ?? canvas.parentNode;
+  if (typeof document !== 'undefined' && stageEl) {
+    prepEl = document.createElement('div');
+    prepEl.className = 'sculptPrep';
+    prepEl.dataset.id = 'sculptPrep';
+    const sp = document.createElement('div');
+    sp.className = 'scSpin';
+    const tx = document.createElement('span');
+    tx.textContent = 'Preparing the body…';
+    prepEl.append(sp, tx);
+    stageEl.append(prepEl);
+  }
+  const endWait = () => {
+    if (!waiting) return;
+    waiting = false;
+    fig.group.visible = groupWas;
+    prepEl?.remove();
+    if (body) draw();
+  };
   const camWas = { p: camera.position.clone(), t: controls.target.clone() };
   fig.group.updateMatrixWorld(true);
   const chest = fig.bones.chest.getWorldPosition(new THREE.Vector3());
@@ -210,6 +242,7 @@ export function openSculpt(env) {
     pending = null;
     if (!ev) return;
     const R = rayOf(ev);
+    if (state.tab === 'groom') return void groom?.move(R);
     if (stroke?.grab) {
       // grab: the move in the plane facing the camera through where it took hold, into the bind pose
       const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()).negate(), stroke.at);
@@ -235,8 +268,16 @@ export function openSculpt(env) {
     paintCursor(S.pick(R.origin.toArray(), R.direction.toArray()) ?? h);
   };
   const onDown = (ev) => {
-    if (ev.target !== canvas || ev.button !== 0) return;
+    if (ev.target !== canvas || ev.button !== 0 || waiting) return;
     const R = rayOf(ev);
+    if (state.tab === 'groom') {
+      if (!groom?.down(R)) return;
+      ev.stopImmediatePropagation();
+      ev.preventDefault();
+      controls.enabled = false;
+      stroke = { groom: true };
+      return;
+    }
     const h = S.pick(R.origin.toArray(), R.direction.toArray());
     if (!h) return; // (beside him: the camera turns as ever)
     ev.stopImmediatePropagation();
@@ -271,6 +312,7 @@ export function openSculpt(env) {
   const onUp = () => {
     controls.enabled = true;
     if (!stroke) return;
+    if (stroke.groom) return void ((stroke = null), groom?.up());
     stroke = null;
     if (S.end()) {
       if (state.showMask) paintMask(null);
@@ -320,9 +362,11 @@ export function openSculpt(env) {
     controls.update();
   };
   const undo = () => {
+    if (state.tab === 'groom') return groom?.undo();
     if (S.undo()) after();
   };
   const redo = () => {
+    if (state.tab === 'groom') return groom?.redo();
     if (S.redo()) after();
   };
   const after = () => {
@@ -382,7 +426,26 @@ export function openSculpt(env) {
     body.replaceChildren();
     readEl = el('div', { className: 'sumbox' });
     readEl.dataset.id = 'sculptRead';
+    if (waiting) {
+      const p = el('div', { className: 'prep' }, el('div', { className: 'scSpin' }), el('span', { textContent: 'Preparing the body…' }));
+      p.dataset.id = 'sculptPrepPanel';
+      body.append(p);
+    }
     body.append(readEl);
+    // the tabs: the body's brushes and layers, or his groom (hair, beard, brows, body hair)
+    const tabs = el('div', { className: 'tabs' });
+    tabs.append(
+      btn('🗿 Body', () => setTab('body'), 'His muscle, fat, skin and brush sculpting', state.tab === 'body', 'tab-body'),
+      btn('✂ Groom', () => setTab('groom'), 'His hair, beard, brows and body hair: comb, cut, grow, paint', state.tab === 'groom', 'tab-groom'),
+    );
+    body.append(tabs);
+    if (state.tab === 'groom') {
+      const gbox = el('div');
+      body.append(gbox);
+      groom.draw(gbox);
+      readOut();
+      return;
+    }
     // brushes
     body.append(head('Brush'));
     const br = el('div', { className: 'row' });
@@ -497,6 +560,41 @@ export function openSculpt(env) {
     body.append(el('label', { className: 'sl ag' }, el('span', { textContent: 'Channel' }), ch), slider('Amount', state.wx.v, 0, 1, 0.05, (v) => ((state.wx.v = v), W.clear().each(state.wx.channel, v))));
     readOut();
   };
+  /* ---------- the Groom tab (rig/groomPanel.js): his hair from his looks' groom ---------- */
+  const looksOf = () => man.looks ?? fig.looks ?? {};
+  const setLooks = (L) => {
+    if (!L.groom) delete L.groom;
+    man.looks = L;
+    if (env.setLooks) env.setLooks(L);
+    else fig.setLooks?.(L);
+    // (what his looks hang on him again kept off while he is sculpted: chains, a rope; his hair shown)
+    for (const o of fig.looksParts ?? []) if (!o.userData?.hair && o !== fig.beardMesh && !kitAll.includes(o)) (kitAll.push(o), kitMask.push(o.layers.mask), o.layers.disableAll());
+    if (fig.hair) (fig.hair.body = !!S.bare), fig.hair.rebuild();
+  };
+  const groom = groomTab({
+    kind: 'human',
+    scene,
+    camera,
+    pick: (R) => {
+      const h = S.pick(R.origin.toArray(), R.direction.toArray());
+      return h ? { p: h.p, n: h.n, world: h.world } : null;
+    },
+    mirror: mirrorGroomHit,
+    ctx: looksOf,
+    stored: () => looksOf().groom ?? null,
+    save: (g) => setLooks({ ...looksOf(), groom: g ?? undefined }),
+    live: (regions, doc) => fig.hair?.live(looksOf(), regions, doc),
+    bases: humanBases(looksOf),
+    setBase: (k, v) => setLooks({ ...looksOf(), [k]: v }),
+    weather: (wet, snow) => skinMasks(fig).set('head', 'wet', wet).set('head', 'snow', snow),
+  });
+  const setTab = (t) => {
+    state.tab = t;
+    paintCursor(null);
+    ring.visible = false;
+    groom.showRing(null);
+    draw();
+  };
   const ov = openOverlay({
     title: `Sculpt: ${man.name}`,
     subtitle: 'Brush on him (the left button); turn round him beside him. His muscle, fat and skin below.',
@@ -532,19 +630,24 @@ export function openSculpt(env) {
     S = startSculpt(fig, B, { anat: bare ? anat : null });
     skinView(fig, !state.clothes);
     buildMask();
+    // (his hair on the face now drawn; body hair on the bare body)
+    if (fig.hair) (fig.hair.body = bare), fig.hair.rebuild();
   }
   const ready = loadAnatAssets({ lod: fig.A.lod ?? 'game', sync: env.sync ?? typeof Worker === 'undefined' })
     .then((A) => {
       anat = A;
       rebase();
+      endWait();
       return out;
     })
-    .catch((e) => (console.warn('the bare body for sculpting did not load', e), out));
+    .catch((e) => (console.warn('the bare body for sculpting did not load', e), endWait(), out));
   let closed = false;
   function close() {
     if (closed) return;
     closed = true;
     clearTimeout(commitT);
+    groom.close();
+    endWait();
     window.removeEventListener('pointerdown', onDown, true);
     window.removeEventListener('pointermove', onMove, true);
     window.removeEventListener('pointerup', onUp, true);
@@ -557,6 +660,7 @@ export function openSculpt(env) {
     skinView(fig, false);
     skinMasks(fig).clear();
     setKit(true);
+    if (fig.hair) (fig.hair.body = false), fig.hair.rebuild();
     holdPose(false);
     controls.enabled = true;
     camera.clearViewOffset?.();
@@ -588,6 +692,13 @@ export function openSculpt(env) {
       draw();
     },
     redraw: () => (draw(), buildMask()),
+    /** The Groom tab's (rig/groomPanel.js): its doc, brushes, regions. */
+    groom,
+    setTab,
+    /** Whether the bare body is still being made (the waiting state). */
+    get waiting() {
+      return waiting;
+    },
     env,
   };
   // (the open sculpt mode, for the page's console and captures)

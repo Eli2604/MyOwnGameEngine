@@ -66,6 +66,7 @@ import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt, solve
 import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
 import { garmentOf, faceOf } from './garment.js';
 import { beardShell } from './faceRig.js';
+import { attachHair } from './hairGroom.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton } from '../sim/body.js';
 import { fleshFigure, fleshDetail } from './sculptLayers.js';
@@ -5480,7 +5481,11 @@ export class OperatorFigure {
     // his face's own (garment.js faceOf: brows, lips, stubble, eyes' colour, the jaw and nose), from his seed
     const Fc = faceOf(L?.seed ?? L?.name ?? (this.faceSeed ??= ++FACE_SEED), L ?? {});
     if (U.garment) (U.garment.uFace.value = Fc.face), (U.garment.uFace2.value = Fc.face2), (U.garment.uHair.value = Fc.hair), (U.garment.uBuild.value = Fc.build);
-    if (!L) return this;
+    if (!L) {
+      this.hair?.dispose();
+      this.hair = null;
+      return this;
+    }
     const add = (bone, mesh) => {
       mesh.castShadow = true;
       this.bones[bone]?.add(mesh);
@@ -5488,7 +5493,10 @@ export class OperatorFigure {
       return mesh;
     };
     const hairM = new THREE.MeshStandardMaterial({ color: new THREE.Color(...hex(L.hairColour, [0.23, 0.16, 0.11])).convertSRGBToLinear(), roughness: 0.6, map: strandTexture(), bumpMap: strandTexture(), bumpScale: 1.5 });
-    if (L.hair && L.hair !== 'none') {
+    // his hair, beard and brows groomed (sim/groom.js, drawn by operator/hairGroom.js: shells, cards by tier);
+    // a stand-in whose face has no regions keeps the meshes below
+    const groomed = attachHair(this, L);
+    if (!groomed && L.hair && L.hair !== 'none') {
       // (his crown: the sculpt's own short hair (shader.js id 19, in his hair's colour: garment.js faceOf), not a
       // cap over it; what grows longer hangs off the head bone, its strands drawn: a ponytail, long hair, a beard)
       if (L.hair === 'long') {
@@ -6191,6 +6199,8 @@ export class OperatorFigure {
     // the kit worn on his back and chest kept on it wherever the pose bends his back (operator/kitFollow.js)
     followKit(this, trunk);
     this.updateFace(dt);
+    // (his groomed hair: its level of detail, the wind and his motion, the weather: operator/hairGroom.js)
+    this.hair?.update(dt);
   }
 
   /**
