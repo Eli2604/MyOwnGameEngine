@@ -234,7 +234,7 @@ test('the Story names a group: its members down, alerted, fled (story.js groupSt
 });
 
 test('the top bar: 👥 Groups after the Rig; its sections in the second row; Groups → Rig → Groups brings its panels back as they were', () => {
-  assert.deepEqual(MODULES.map((m) => m.key), ['scene', 'rig', 'groups', 'story']);
+  assert.deepEqual(MODULES.map((m) => m.key), ['scene', 'rig', 'groups', 'objects', 'story']);
   assert.equal(moduleOf('groups'), 'groups');
   const T = new TopBar({});
   doc.body.append(T.el);

@@ -169,7 +169,7 @@ export function openModelLibrary({ onPlace, groups = [], onOpenObjects = null } 
   const queue = [];
   const ov = openOverlay({
     title: 'Model library',
-    subtitle: 'Your 3D files (glTF, GLB, OBJ) and the project’s models: drop files here to import them',
+    subtitle: 'Your 3D files (glTF, GLB, OBJ, FBX, STL, PLY) and the project’s models: drop files here to import them',
     wide: true,
     onClose: () => (alive = false),
     mount(body) {
@@ -192,7 +192,7 @@ export function openModelLibrary({ onPlace, groups = [], onOpenObjects = null } 
           { class: 'ml-bar' },
           search,
           source,
-          el('button', { class: 'ov-btn main', onclick: () => pick.click(), title: 'A .glb; a .gltf with its .bin and textures; an .obj with its .mtl (pick them together)' }, '⤒ Import 3D files…'),
+          el('button', { class: 'ov-btn main', onclick: () => pick.click(), title: 'A .glb; a .gltf with its .bin and textures; an .obj with its .mtl (pick them together); an .fbx, .stl or .ply' }, '⤒ Import 3D files…'),
           el('button', { class: 'ov-btn', onclick: exportLibrary, title: 'Your models and their files as one JSON file' }, 'Export library'),
           onOpenObjects ? el('button', { class: 'ov-btn', onclick: () => (ov.close(), onOpenObjects(null)), title: 'The 📦 Objects module: design objects by sculpting, import files, scans and photos, export them' }, '📦 Objects…') : null,
           el('button', { class: 'ov-btn', onclick: () => pickLib.click() }, 'Import library…'),

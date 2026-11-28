@@ -293,26 +293,30 @@ function orientNormals(pos, N, nbs) {
 export function meshPoints(cloud, { res = 96, maxTris = 120000, onProgress = () => {} } = {}) {
   const n0 = cloud.pos.length / 3;
   if (n0 < 16) throw new Error('Too few points to make a surface of');
-  res = Math.max(24, Math.min(192, Math.round(res)));
+  res = Math.max(8, Math.min(192, Math.round(res)));
   const every = Math.max(1, Math.ceil(n0 / MAX_POINTS));
   onProgress(0.02, 'bounds');
   const { mn: b0, mx: b1 } = boundsOf(cloud.pos);
   const longest = Math.max(b1[0] - b0[0], b1[1] - b0[1], b1[2] - b0[2], 1e-6);
   const h = longest / res;
-  // the grid: a band of 3 cells round the points
-  const mn = b0.map((v) => v - 3 * h);
-  const dims = [0, 1, 2].map((k) => Math.ceil((b1[k] - b0[k]) / h) + 7);
   onProgress(0.08, 'thinning');
-  const T = thin(cloud, mn, h * 0.5, every);
+  const T = thin(cloud, b0, h * 0.5, every);
   const np = T.pos.length / 3;
+  // how far apart the points are (a sparse scan: its planes reach further, so the surface closes)
+  const gap = spacing(T.pos, h);
+  const R = Math.max(h * 2, gap * 1.8);
+  // the grid: a band round the points as wide as their reach
+  const margin = Math.ceil(R / h) + 1;
+  const mn = b0.map((v) => v - margin * h);
+  const dims = [0, 1, 2].map((k) => Math.ceil((b1[k] - b0[k]) / h) + 2 * margin + 1);
   onProgress(0.2, 'normals');
-  const nrm = T.nrm ?? estimateNormals(T.pos, h * 2.2);
+  const nrm = T.nrm ?? estimateNormals(T.pos, Math.max(h * 2.2, gap * 1.6));
   onProgress(0.5, 'distance');
   // the signed distance at the grid's nodes near the points: their tangent planes, weighted
   const [nx, ny, nz] = dims;
   const N = nx * ny * nz;
   const sum = new Float32Array(N), wsum = new Float32Array(N);
-  const R = h * 2.0, R2 = R * R;
+  const R2 = R * R;
   const span = Math.ceil(R / h);
   for (let i = 0; i < np; i++) {
     const px = T.pos[i * 3], py = T.pos[i * 3 + 1], pz = T.pos[i * 3 + 2];
@@ -365,6 +369,27 @@ export function meshPoints(cloud, { res = 96, maxTris = 120000, onProgress = () 
   }
   onProgress(1, 'done');
   return { pos: M.pos, idx: M.idx, col, stats: { points: n0, used: np, cell: h, grid: dims, tris: M.idx.length / 3 } };
+}
+
+/** The points' typical reach: the median distance to the sixth nearest, of a sample of them (up to 8 cells): a scan's planes must reach that far to meet. */
+function spacing(pos, h) {
+  const n = pos.length / 3;
+  const H = new Hash(pos, h);
+  const step = Math.max(1, Math.floor(n / 400));
+  const d = [];
+  const tmp = [];
+  for (let i = 0; i < n; i += step) {
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    for (let r = h; r <= h * 8; r *= 2) {
+      const L = H.near(x, y, z, r, tmp);
+      if (L.length < 7 && r < h * 8) continue;
+      const ds = L.filter((j) => j !== i).map((j) => Math.hypot(pos[j * 3] - x, pos[j * 3 + 1] - y, pos[j * 3 + 2] - z)).sort((a, b) => a - b);
+      if (ds.length) d.push(ds[Math.min(5, ds.length - 1)]);
+      break;
+    }
+  }
+  d.sort((a, b) => a - b);
+  return d.length ? d[d.length >> 1] : h;
 }
 
 /** The zero of F (positive outside) over the grid nodes marked ok: triangles, a vertex an edge crossed. */

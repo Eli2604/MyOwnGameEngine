@@ -64,6 +64,8 @@ export default {
   params: {
     id: { value: '', label: 'Library model (id)' },
     name: { value: '', label: 'Its name (said when it is missing)' },
+    // a copy of what builds it, when small (the scene stands without the library: embedDef)
+    def: { value: null, list: true, label: 'Its shape as placed' },
     scale: { value: 1, min: 0.1, max: 10, step: 0.05, label: 'Scale (× its size in the library)' },
   },
   build(p, { h }) {

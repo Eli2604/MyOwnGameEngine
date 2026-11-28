@@ -6,15 +6,15 @@ import { TopBar, MODULES, SCENE_MODES, moduleOf, selectionText } from '../src/ed
 installFakeDom();
 const text = (n) => n.textContent.replace(/\s+/g, ' ').trim();
 
-test("the editor's top bar, top row: the brand, then the modules Scene, Rig, Groups and Story, each with its selection and its picker", () => {
+test("the editor's top bar, top row: the brand, then the modules Scene, Rig, Groups, Objects and Story, each with its selection and its picker", () => {
   const bar = new TopBar();
   assert.equal(bar.el.id, 'modebar');
   const [top, tools] = bar.el.children;
   assert.ok(top.classList.contains('top') && tools.classList.contains('tools'), 'two levels');
   assert.equal(top.querySelector('.brand').textContent, 'World editor');
   const mods = top.querySelectorAll('.module');
-  assert.deepEqual(mods.map((m) => m.dataset.module), ['scene', 'rig', 'groups', 'story']);
-  assert.deepEqual(MODULES.map((m) => m.key), ['scene', 'rig', 'groups', 'story']);
+  assert.deepEqual(mods.map((m) => m.dataset.module), ['scene', 'rig', 'groups', 'objects', 'story']);
+  assert.deepEqual(MODULES.map((m) => m.key), ['scene', 'rig', 'groups', 'objects', 'story']);
   for (const m of mods) {
     assert.ok(m.querySelector('.mname'), 'its name');
     assert.ok(m.querySelector('.msel').textContent.endsWith('▾'), 'its selection with a drop-down');
@@ -22,7 +22,8 @@ test("the editor's top bar, top row: the brand, then the modules Scene, Rig, Gro
   assert.equal(text(mods[0].querySelector('.mname')), '🌍 Scene:');
   assert.equal(text(mods[1].querySelector('.mname')), '🦴 Rig:');
   assert.equal(text(mods[2].querySelector('.mname')), '👥 Groups:');
-  assert.equal(text(mods[3].querySelector('.mname')), '📖 Story:');
+  assert.equal(text(mods[3].querySelector('.mname')), '📦 Objects:');
+  assert.equal(text(mods[4].querySelector('.mname')), '📖 Story:');
   // no mode buttons in the top row: they are the Scene's tools
   assert.equal(top.querySelectorAll('[data-mode]').length, 0);
 });
@@ -30,8 +31,8 @@ test("the editor's top bar, top row: the brand, then the modules Scene, Rig, Gro
 test('the second row: the active module’s tools; the Scene’s are ▶ Play, ✎ Edit world and ⛰ Terrain (Patrols and Movie join them)', () => {
   const bar = new TopBar();
   const rows = bar.toolsEl.querySelectorAll('.toolrow');
-  assert.deepEqual(rows.map((r) => r.dataset.tools), ['scene', 'rig', 'groups', 'story']);
-  assert.deepEqual(rows.map((r) => r.hidden), [false, true, true, true], 'the Scene active at first');
+  assert.deepEqual(rows.map((r) => r.dataset.tools), ['scene', 'rig', 'groups', 'objects', 'story']);
+  assert.deepEqual(rows.map((r) => r.hidden), [false, true, true, true, true], 'the Scene active at first');
   assert.deepEqual(bar.tools('scene').querySelectorAll('[data-mode]').map((b) => b.dataset.mode), ['play', 'edit', 'terrain']);
   assert.deepEqual(bar.tools('scene').querySelectorAll('[data-mode]').map((b) => b.textContent), SCENE_MODES.map((m) => m[1]));
   assert.deepEqual(SCENE_MODES.map((m) => m[1]), ['▶ Play', '✎ Edit world', '⛰ Terrain']);
@@ -42,22 +43,24 @@ test('the second row: the active module’s tools; the Scene’s are ▶ Play, �
   assert.equal(bar.tools('scene').children.at(-1), b);
   // the Rig active: its tools shown, the Scene's hidden; its name lit
   bar.setMode('rig');
-  assert.deepEqual(rows.map((r) => r.hidden), [true, false, true, true]);
+  assert.deepEqual(rows.map((r) => r.hidden), [true, false, true, true, true]);
   assert.ok(bar.mods.rig.box.classList.contains('on'));
   assert.ok(!bar.mods.scene.box.classList.contains('on'));
   bar.setMode('groups');
-  assert.deepEqual(rows.map((r) => r.hidden), [true, true, false, true]);
+  assert.deepEqual(rows.map((r) => r.hidden), [true, true, false, true, true]);
+  bar.setMode('objects');
+  assert.deepEqual(rows.map((r) => r.hidden), [true, true, true, false, true]);
   bar.setMode('story');
-  assert.deepEqual(rows.map((r) => r.hidden), [true, true, true, false]);
+  assert.deepEqual(rows.map((r) => r.hidden), [true, true, true, true, false]);
   // a mode of the world: the Scene, its button lit
   bar.setMode('edit');
-  assert.deepEqual(rows.map((r) => r.hidden), [false, true, true, true]);
+  assert.deepEqual(rows.map((r) => r.hidden), [false, true, true, true, true]);
   assert.deepEqual(bar.tools('scene').querySelectorAll('[data-mode]').map((b) => b.classList.contains('on')), [false, true, false]);
   assert.equal(bar.el.dataset.active, 'scene');
 });
 
 test('the modes belong to their module: play, edit, terrain and the camp to the Scene', () => {
-  assert.deepEqual(['play', 'edit', 'terrain', 'camp', 'rig', 'groups', 'story'].map(moduleOf), ['scene', 'scene', 'scene', 'scene', 'rig', 'groups', 'story']);
+  assert.deepEqual(['play', 'edit', 'terrain', 'camp', 'rig', 'groups', 'objects', 'story'].map(moduleOf), ['scene', 'scene', 'scene', 'scene', 'rig', 'groups', 'objects', 'story']);
 });
 
 test('the selection labels: set, shown (shortened), read back; clicks go to the module, the picker and the mode', () => {

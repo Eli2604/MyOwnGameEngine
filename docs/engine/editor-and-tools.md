@@ -28,15 +28,16 @@ One page (`index.html`, `src/editor/editor.js`) over one world, the voxel simula
 at the top has two levels (`src/editor/topBar.js`):
 
 - **The top row**: the modules, each showing what is selected in it: **🌍 Scene: <name> ▾**,
-  **🦴 Rig: <object> ▾**, **👥 Groups: <group> ▾**, **📖 Story: <storyline> ▾**. A click on a module's name makes it active
+  **🦴 Rig: <object> ▾**, **👥 Groups: <group> ▾**, **📦 Objects: <object> ▾**, **📖 Story: <storyline> ▾**. A click on a module's name makes it active
   (the Scene comes back in the mode it was in); its selection (▾) opens the module's picker: the
   Scene's (save, version history, export / import JSON, a new empty scene, what you saved, every
   scenario), the Rig's characters and vehicles (and *+ Place* it in Edit world), the groups (by heading; *+ New
-  group…*, Duplicate, Rename, Delete, *+ Place*), the Story's storylines (and a new one). Esc or a click elsewhere closes it.
+  group…*, Duplicate, Rename, Delete, *+ Place*), the objects (by heading, a search; *+ New object…*, Duplicate, Rename, Delete, *+ Place*), the Story's storylines (and a new one). Esc or a click elsewhere closes it.
 - **The second row**: the active module's tools. Scene: ▶ Play · ✎ Edit world · ⛰ Terrain ·
   ◇ Patrols · 🎬 Movie. Rig: its sections (Agent, Skills, Gear & loadout, Clips, Hit zones for a
   human or a squad; one section for the others), the stage's figures on the right. Groups: Members ·
-  Formation · Behaviour · Home area · Place (see [*Groups*](#groups-the--groups-module)). Story: New
+  Formation · Behaviour · Home area · Place (see [*Groups*](#groups-the--groups-module)). Objects: Shape · Sculpt ·
+  Materials · Physics · Import/Export · Place (see [*Objects*](#objects-the--objects-module)). Story: New
   story, + Scene, + Moment, + Ending, + Talk, 💬 Conversations, ✚ Connect, ✕ Delete, ⤓ / ⤒,
   its counts and **▶ Run**.
 - **The selections are used across the editor** and kept in this browser
@@ -1129,9 +1130,116 @@ moving on and fleeing together; a patrol walking its route and waiting at its po
 condition; the lifecycle Groups → Rig → Story → Scene → Groups bringing its panels and overlays back;
 the new group dialog; the layout rule at 1280×720 and 1920×1080), test/topBar.test.js (the four modules).
 
+## Objects (the 📦 Objects module)
+
+The user's words: *"for designing new objects, import, export of objects via sculpting or
+images/pointcloud to 3d; which can be given a name and used throughout the world editor then."*
+
+The top bar's **📦 Objects: <name> ▾**, after the Groups, is the model library (below) promoted to a
+module of its own: its objects are **named**, kept in the browser's model store (IndexedDB:
+editor/modelStore.js), exported as files, placed in Edit world and named by the Rig and the Story.
+An object is a library entry (models/modelLibrary.js) whose source says how it came:
+
+- **designed**: sculpted from a primitive or a voxel block, cut and joined with booleans, painted;
+- **scan**: a photogrammetry mesh or a point cloud meshed in the browser;
+- **photo**: a photo made into a relief, or its silhouette extruded or lathed;
+- **imported**: a 3D file as it came (glTF / GLB, OBJ, FBX, STL, PLY), set up as before.
+
+A designed object (a scan, a photo) is kept as a `.glb` the module writes itself (objects/glb.js: a
+primitive per region, its sim material in the material's `extras`, the photo as its texture, the
+photo also kept beside it): the world draws it as any imported model and builds its voxels from its
+shape; its mesh is read back to sculpt more (objects/library.js `loadDesign`). An imported file can be
+sculpted too: its parts become regions (its textures are not carried over: it becomes designed).
+
+**The picker** (editor/editor.js `objectsMenu`): a search (name, tags, heading, a part's material),
+the objects under their headings (Designed, Scans and point clouds, From photos, Imported files, or an
+entry's own *Heading* from Physics), **+ New object…** (its name, then a primitive, a voxel block, a 3D
+file, a scan or a photo: src/objects/panel.js `openNewObject`), **Duplicate**, **Rename…**,
+**Delete…** of the object picked and **+ Place** it. The object picked is kept for the next visit
+(`fireEditor.object`) and shown in the bar. Edit world's model library overlay has **📦 Objects…**
+(the module) and a **📦** on each of your models (it opens there); its *Place* and *Edit* work as
+before.
+
+**The stage** (src/objects/stage.js; the panels src/objects/panel.js), by the editor's layout rule:
+the object, its size and faces and its **regions** in the left dock (the one painted ★), the section's
+panel in the right dock, the sections in the bar's second row (**Shape · Sculpt · Materials · Physics
+· Import/Export · Place**), the view framed between the docks: the object on a floor with a 10 cm
+grid. The left button sculpts or paints (in Sculpt and Materials), the right turns the view, the
+middle pans, the wheel zooms; Shift smooths, Ctrl turns push into pull (mask into unmask, inflate
+into pinch); Ctrl+Z / Ctrl+Y undo and redo. The brush is a ring on the surface (its mirror fainter).
+Every change is saved a moment later (its `.glb`, its shape, its picture; `rev` bumped so the world's
+drawn mesh is read again).
+
+- **Shape**: start again from a **box, sphere, cylinder, cone, torus, capsule or plane** (1 m, welded,
+  enough faces to sculpt) or a **voxel block** (8 × 8 × 8 faces a side); **booleans**: add, subtract or
+  intersect another primitive of a size, its middle at x, y, z (objects/csg.js: a BSP of both meshes'
+  polygons after Evan Wallace's csg.js; no CSG library was in node_modules; a cut's walls are a region
+  of their own); **Subdivide all**; its height.
+- **Sculpt**: the body's brushes (push, pull, smooth, inflate, pinch, flatten, crease, grab: one
+  move for both, sim/bodySculpt.js `brushMove`), their falloffs, radius and strength, symmetry across
+  x, a mask (painted, inverted, cleared), undo / redo by stroke; where a stroke stretched its faces,
+  their long edges are split (objects/design.js `splitLongEdges`, on by default): the mesh gains faces
+  where it is worked (objects/sculptMesh.js `MeshSculpt`).
+- **Materials**: its regions, each a name, a colour and a sim material (wood, steel, glass, …: what
+  burns, breaks, conducts); **+ Region**, **🖌 Paint** the ★ region on with the brush, **Fill all**.
+  A region is a part of the object in the world (its voxels of that material).
+- **Physics**: name, tags, heading; collision (a box, its hull, voxels and their size), weight; its
+  shape in cells.
+- **Import/Export**: **3D files** (glTF / GLB with its .bin and textures, OBJ with its .mtl, FBX, STL,
+  PLY: models/meshTools.js with three.js's loaders; photogrammetry meshes from Meshroom,
+  RealityCapture or Polycam come in this way, textured); a **point cloud** (PLY of points, XYZ / TXT /
+  PTS / CSV, LAS 1.0–1.4 uncompressed; LAZ is refused) meshed in a worker
+  (objects/pointCloud.worker.js, objects/scan.js) with its progress: at most 2 M points (every k-th),
+  thinned to one a half cell, normals from neighbours turned to agree (Hoppe), a signed distance on a
+  grid of *Detail* cells (32–192) along its longest side, marching cubes, specks under 2 % dropped,
+  decimated past 120 000 faces, coloured from the nearest points; **a photo** (objects/photo.js,
+  nothing uploaded): a **relief panel** or a **closed relief slab** from its depth, by **Depth Anything
+  V2 Small** (Apache-2.0) run in the browser by **transformers.js 3.0.2** (Apache-2.0), both fetched
+  from jsDelivr / Hugging Face on first use, pinned (the model at commit
+  `4472b7362082ad9968fee890ca0f1e5aca36b93d`), cached by the browser; where it cannot load, a
+  **luminance relief** (bright = near) and the status says why; or its **silhouette** (the background
+  the border's colour or a click on the photo's preview, a tolerance; the biggest piece, its holes
+  filled; marching squares, simplified) **extruded** to a thickness or **lathed** round its upright
+  axis (each row's half width its radius; the photo wrapped so each side shows it as seen from the
+  front). **Export** the object as **GLB**, **OBJ** (+ .mtl, its photo) or **STL**, as downloads; an
+  imported one's original files; the whole library as JSON and back.
+- **Place**: into the scene where Edit world's view looks.
+
+**Used everywhere:**
+
+- **Edit world**: *+ Add › From 📦 Objects* (or *Place*, or *+ Place* in the picker) puts it in the
+  scene as an `imported` object of its library id (models/imported.js `importedParams`): its name and,
+  when its shape's cells are small (under 48 000 characters), a **copy of what builds it** (shape,
+  parts, collision, weight: `params.def`). Its properties have **📦 Open in Objects**.
+- **Saved scenes** keep the id, the name and the copy: opened where the library does not have it, the
+  copy stands in (its voxels shown, no mesh: render/statue.js), the outliner says "(its copy)"; without
+  a copy, the magenta and black **missing-object cube**, the outliner and properties naming it
+  ("Missing: Strongbox").
+- **The Rig**: *Gear & loadout › Props from 📦 Objects* lists the library's objects (their heading,
+  size, materials; a click opens one in the module). Carrying one is not made yet.
+- **The Story**: a choice's condition **An object (📦 Objects)**: `{ object: 'Strongbox', state:
+  'present' | 'burning' | 'destroyed' }` (story/story.js `objectState`, fed by story/runner.js: the
+  placed objects of that name, their voxels, those alight, destroyed when under half are left).
+- `?mode=objects` opens the module (on the object kept).
+
+Tests: test/objects.test.js (the primitives closed; the library's new / read back / duplicate / rename
+/ delete and the picker's headings and search; sculpting a sphere with every brush, symmetry, the mask,
+split faces, undo and redo, painting a region; boolean subtract, add and intersect by volume; GLB out
+and back in with the same vertices, OBJ and STL; a sphere's point cloud meshed closed at the right
+radius, decimated; a vase's silhouette lathed to its radius at each height, extruded; the depth
+fallback's heightfield, a closed slab; placing in a scene, its copy without the library, the missing
+sign, the Story's object condition), test/objectsImport.test.js (STL, PLY with colours and FBX from
+test/fixtures, made by test/fixtures/makeObjectFixtures.mjs; a PLY of points refused as a model; point
+clouds from PLY, XYZ and LAS, LAZ refused, meshed closed), test/objectsPanel.test.js (with
+test/fakeDom.js: the module after Groups, its sections, the lifecycle Objects → Rig → Groups → Story →
+Scene → Objects bringing its panels and overlays back; a boolean applied and undone, a new start,
+autosaved; a region added and filled; weight; the exports; Place; + New object…; the layout rule at
+1280×720 and 1920×1080), test/topBar.test.js (the five modules).
+
 ## Models from real 3D files (the model library)
 
-Edit world › **+ Add › 📦 Model library (3D files)…** opens the model library over the view
+Edit world › **+ Add › 📦 Model library (3D files)…** opens the model library over the view (its objects are
+made, sculpted, scanned and exported in the [📦 Objects module](#objects-the--objects-module); **📦 Objects…** and a card's **📦** open it there)
 (editor/modelLibraryUi.js): a grid of pictures of your imported models and of the project's own
 (every model in models/index.js, drawn as its voxels the first time it is shown and kept). Search by
 name, tag or a part's material; filter by source (imported, project models). **Place** puts one in
@@ -1139,7 +1247,7 @@ the world: click where it goes, as with the palette. An imported model is a scen
 `imported`, its params the library id (and a scale).
 
 **Import**: drop files on the library, or **⤒ Import 3D files…**: a `.glb`; a `.gltf` with its
-`.bin` and textures; an `.obj` with its `.mtl` (and textures), picked or dropped together. They are
+`.bin` and textures; an `.obj` with its `.mtl` (and textures); an `.fbx`, `.stl` or `.ply` (a PLY of points only is a point cloud: 📦 Objects meshes it), picked or dropped together. They are
 read with three.js's loaders (models/meshTools.js `parseModel`: the files the model names are found
 among those given) and the original files kept in the browser's IndexedDB (editor/modelStore.js;
 localStorage is too small for them). A picture is rendered at once with an offscreen renderer
