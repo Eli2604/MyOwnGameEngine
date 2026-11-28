@@ -25,7 +25,7 @@
 import { PATROL_PARAMS, drawnPatrol } from '../ai/patrol.js';
 import { ROLES, ROLE_KEYS, PRIMARY, ARMOUR, PACK, defaultComposition, codesFor, fullKit, kitMass, mobility, loadSummary } from '../ai/loadout.js';
 import { LEVELS, RANKS, defaultRank } from '../ai/experience.js';
-import { ARCHETYPES, ARCHETYPE_KEYS, archetypeKit } from '../ai/archetypes.js';
+import { ARCHETYPES, ARCHETYPE_KEYS, archetypeKit, SCULPTS, sculptKeyOf, sculptedLooks, sculptBody } from '../ai/archetypes.js';
 import { presetTree, levelFromTree, closeTree } from '../ai/skills.js';
 import { squadPreset } from '../ai/squadSkills.js';
 import { normalizeBody } from '../sim/body.js';
@@ -225,13 +225,20 @@ export function squadMen(p = {}) {
     const kit = fullKit(role, { ...over, ...archetypeKit(archetype), ...(own.kit ?? {}) });
     const fitness = Number.isFinite(own.fitness) ? own.fitness : p.fitness ?? 0.5;
     const [x, z] = startAt(i, n, i >= n && role === 'drone');
+    // how he is sculpted (ai/archetypes.js SCULPTS): a knight, a samurai, a magician... drawn with his own
+    // build, groom and clothes by patterns where he has none of his own (a soldier keeps his painted
+    // uniform and his side's colour unless he is given a sculpt: own.sculpt)
+    const sk = SCULPTS[own.sculpt] ? own.sculpt : archetype !== 'soldier' ? sculptKeyOf({ archetype, role }) : null;
+    const looks = own.looks ? { ...own.looks } : sk ? sculptedLooks(sk) : null;
+    const body = normalizeBody(own.body) ?? (sk && own.body == null ? sculptBody(sk) : null);
     const W = kitMass(kit);
     return {
       role, code, skill, kit, fitness, archetype, skills,
       // as designed in the Rig (ai/agents.js): his name, his looks
       ...(own.name ? { name: own.name } : {}),
-      ...(own.looks ? { looks: { ...own.looks } } : {}),
-      ...(normalizeBody(own.body) ? { body: normalizeBody(own.body) } : {}),
+      ...(looks ? { looks } : {}),
+      ...(body ? { body } : {}),
+      ...(sk ? { sculpt: sk } : {}),
       ...(own.anim && typeof own.anim === 'object' ? { anim: own.anim } : {}),
       // (the objects of the 📦 Objects library he carries: objects/carryProps.js, drawn by render/enemies.js)
       ...(normalizeProps(own.props) ? { props: normalizeProps(own.props) } : {}),
@@ -240,7 +247,7 @@ export function squadMen(p = {}) {
       loadout: PRIMARY[kit.primary].loadout,
       x, z,
       mass: W.total,
-      mob: mobility(W.total, { fitness, build: normalizeBody(own.body) }),
+      mob: mobility(W.total, { fitness, build: body }),
       summary: loadSummary(kit, fitness),
     };
   });

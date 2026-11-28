@@ -328,6 +328,9 @@ export class ClothRig {
         if (mode !== 'live' && it.simOn) it.simOn = false;
       }
       this.carrier();
+      // (what he is deployed as: its cloth-like pieces, a robe's cone, a sash, give way to the garments near; far, they are his silhouette)
+      const P = fig.outfitParts?.[fig.outfitKey];
+      if (P) for (const m of P) if (m.userData?.clothLike) m.visible = mode === 'painted';
     }
     const W = fig.mat?.userData?.uWx?.value;
     for (const it of this.items) {

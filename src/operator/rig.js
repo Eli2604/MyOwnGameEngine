@@ -6601,8 +6601,11 @@ export class OperatorFigure {
     // (a seaman's or a villager's clothes are each his own: the figure, pooled, may be someone else's next)
     const key = id === 'sailor' || id === 'period' || id === 'pirate' || id === 'royal' || id === 'jester' ? `${id}:${JSON.stringify(o)}` : id;
     if (id !== 'soldier' && !P[key]) P[key] = this.buildOutfit(id, o);
-    for (const [k, list] of Object.entries(P)) for (const m of list) m.visible = k === key;
+    // (its cloth-like pieces, a robe, a sash, a tabard, give way to his clothes by patterns where they are drawn: ClothRig.update)
+    const sewn = !!this.cloth?.mode && this.cloth.mode !== 'painted';
+    for (const [k, list] of Object.entries(P)) for (const m of list) m.visible = k === key && !(sewn && m.userData.clothLike);
     this.outfit = id;
+    this.outfitKey = key;
     // the clothes drawn on the body (garment.js): a period outfit's shirt, waistcoat, coat, breeches, stockings, shoes
     this.setGarment(garmentOf(id, o ?? {}));
     if (id !== 'soldier') {
@@ -6683,6 +6686,8 @@ export class OperatorFigure {
     const B = (x, y, z) => new THREE.BoxGeometry(x, y, z);
     const C = (rt, rb, h, n = 14, open = false) => new THREE.CylinderGeometry(rt, rb, h, n, 1, open);
     const S = (r) => new THREE.SphereGeometry(r, 14, 10);
+    // (a piece that is cloth, not plate: hidden near the camera when he wears clothes by patterns, ai/archetypes.js SCULPTS)
+    const soft = (m) => ((m.userData.clothLike = true), m);
     if (id === 'knight') {
       put(C(0.135, 0.13, 0.27), metal, [0, 0.05, 0.005], 'headFrame'); // the great helm
       put(B(0.2, 0.012, 0.02), dark, [0, 0.07, 0.137], 'headFrame'); // its eye slit
@@ -6694,7 +6699,7 @@ export class OperatorFigure {
       }
       // the tabard: cloth by a pattern (sim/clothPattern.js), front and back sewn at the shoulders, draped over
       // his breastplate to the knee, a cross on it (operator/clothFigure.js drapedPiece; it was two boxes)
-      out.push(this.clothPiece(templateGarment('tabard', { col: srgbHex(o.cloth ?? [0.3, 0.3, 0.3]), col2: srgbHex(o.trim ?? [0.7, 0.55, 0.2]), print: 'cross' }), { off: 0.016, extra: BREASTPLATE, tag: 'knight' }));
+      out.push(soft(this.clothPiece(templateGarment('tabard', { col: srgbHex(o.cloth ?? [0.3, 0.3, 0.3]), col2: srgbHex(o.trim ?? [0.7, 0.55, 0.2]), print: 'cross' }), { off: 0.016, extra: BREASTPLATE, tag: 'knight' })));
       put(C(0.17, 0.17, 0.05), dark, [0, 0.97, 0], 'hips'); // sword belt
     } else if (id === 'king') {
       // a crown (a gilt band, its points), a crimson robe to the ground with an ermine collar, gilt armour under it
@@ -6705,8 +6710,8 @@ export class OperatorFigure {
       }
       put(S(0.016), std([0.7, 0.05, 0.08], { roughness: 0.2 }), [0, 0.13, 0.105], 'headFrame'); // a ruby on its band
       put(B(0.37, 0.36, 0.27), metal, [0, 1.3, 0.005], 'chest'); // the gilt breastplate
-      put(B(0.56, 1.2, 0.03), cloth, [0, 0.88, -0.17], 'chest', [0.06, 0, 0]); // the robe down his back
-      for (const x of [-1, 1]) put(B(0.04, 1.15, 0.2), cloth, [x * 0.27, 0.9, -0.07], 'chest'); // its sides
+      soft(put(B(0.56, 1.2, 0.03), cloth, [0, 0.88, -0.17], 'chest', [0.06, 0, 0])); // the robe down his back
+      for (const x of [-1, 1]) soft(put(B(0.04, 1.15, 0.2), cloth, [x * 0.27, 0.9, -0.07], 'chest')); // its sides
       put(C(0.2, 0.24, 0.1, 18), trim, [0, 1.49, -0.01], 'chest'); // the ermine collar
       for (const [sd, x] of [['L', 1], ['R', -1]]) put(S(0.09), metal, [x * 0.2, 1.42, 0], 'upperArm' + sd, null, [1.1, 0.8, 1.1]);
       put(C(0.17, 0.17, 0.05), metal, [0, 0.97, 0], 'hips'); // a gilt belt
@@ -6721,18 +6726,18 @@ export class OperatorFigure {
         put(C(0.055, 0.05, 0.28), lacq, [x * 0.11, 0.3, 0.05], 'shin' + sd); // suneate
       }
       for (const [x, z, ry] of [[0, 0.15, 0], [0, -0.15, 0], [0.16, 0, Math.PI / 2], [-0.16, 0, Math.PI / 2]]) put(B(0.2, 0.26, 0.02), lacq, [x, 0.84, z], 'hips', [0, ry, 0]); // kusazuri
-      put(C(0.17, 0.17, 0.06), cloth, [0, 0.98, 0], 'hips'); // obi
+      soft(put(C(0.17, 0.17, 0.06), cloth, [0, 0.98, 0], 'hips')); // obi
     } else if (id === 'magician') {
-      put(C(0.2, 0.44, 0.88, 18, true), cloth, [0, 0.53, 0.01], 'hips'); // the robe's skirt
-      put(C(0.15, 0.27, 0.32, 16), cloth, [0, 1.36, 0], 'chest'); // its mantle over the shoulders
-      put(new THREE.ConeGeometry(0.15, 0.32, 16, 1, true), cloth, [0, 0.11, -0.03], 'headFrame', [-0.25, 0, 0]); // the hood
+      soft(put(C(0.2, 0.44, 0.88, 18, true), cloth, [0, 0.53, 0.01], 'hips')); // the robe's skirt
+      soft(put(C(0.15, 0.27, 0.32, 16), cloth, [0, 1.36, 0], 'chest')); // its mantle over the shoulders
+      soft(put(new THREE.ConeGeometry(0.15, 0.32, 16, 1, true), cloth, [0, 0.11, -0.03], 'headFrame', [-0.25, 0, 0])); // the hood
       put(C(0.175, 0.175, 0.04), trim, [0, 0.98, 0], 'hips'); // a gold cord
       const hr = REST.handR;
       put(C(0.014, 0.018, 1.7), std([0.33, 0.22, 0.12]), [hr.x, hr.y + 0.2, hr.z], 'handR'); // the staff, upright in his hand
       put(S(0.045), std([0.5, 0.7, 1], { emissive: new THREE.Color(0.2, 0.4, 0.9), emissiveIntensity: 0.6 }), [hr.x, hr.y + 1.07, hr.z], 'handR'); // its stone
     } else if (id === 'kungfu') {
-      put(C(0.165, 0.165, 0.07), trim, [0, 0.98, 0], 'hips'); // the sash
-      put(B(0.05, 0.22, 0.02), trim, [0.08, 0.86, 0.15], 'hips'); // its knot hanging
+      soft(put(C(0.165, 0.165, 0.07), trim, [0, 0.98, 0], 'hips')); // the sash
+      soft(put(B(0.05, 0.22, 0.02), trim, [0.08, 0.86, 0.15], 'hips')); // its knot hanging
       put(new THREE.TorusGeometry(0.11, 0.012, 6, 20), trim, [0, 0.07, 0.005], 'headFrame', [Math.PI / 2, 0, 0]); // headband
       for (const sd of ['L', 'R']) put(C(0.04, 0.035, 0.12), std([0.9, 0.88, 0.82]), REST['foreArm' + sd].clone().lerp(REST['hand' + sd], 0.8).toArray(), 'foreArm' + sd); // wrist wraps
     } else if (id === 'police') {
