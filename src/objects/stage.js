@@ -85,6 +85,9 @@ export function mountObjects(root, opts = {}) {
   sun.position.set(3, 6, 4);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
+  // (no acne on a sculpted surface's gentle slopes)
+  sun.shadow.bias = -0.0005;
+  sun.shadow.normalBias = 0.02;
   scene.add(sun, sun.target);
   const rim = new THREE.DirectionalLight(0xbfd4ff, 0.8);
   rim.position.set(-4, 3, -3);
@@ -182,6 +185,13 @@ export function mountObjects(root, opts = {}) {
     camera.near = r / 100;
     camera.far = r * 200;
     camera.updateProjectionMatrix();
+    // (the sun's shadow sized to it: sharp on a cup, whole on a house)
+    const s = r * 2.5;
+    Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: r * 0.05, far: r * 20 });
+    sun.shadow.camera.updateProjectionMatrix();
+    sun.position.set(B.center[0] + r * 3, r * 6, B.center[2] + r * 4);
+    sun.target.position.set(B.center[0], 0, B.center[2]);
+    sun.shadow.normalBias = r * 0.02;
     controls.update();
   }
 
