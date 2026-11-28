@@ -554,8 +554,11 @@ export class TerrainMode {
     const rec0 = w.objectTree?.[ed.sel]?.rec;
     if (!rec0) return false;
     const rec = rec0 === ob ? ob : { ...rec0, params: ob.params };
+    const seen = w.geomVersion;
     const r = regroundTerrain(w, rec, ed.sel, old, { nOwn: ed.entries().length });
     if (!r.ok) return false;
+    // (the smooth surface meshes the chunks round the box again, not the whole world hashed for it)
+    if (r.box) C.view?.surface?.markColumns?.(r.box, seen);
     this.lastReground = r;
     if (r.box) this.hint(`Ground laid again in ${r.box[2] - r.box[0] + 1} × ${r.box[3] - r.box[1] + 1} columns (${r.changed} voxels) in ${r.ms.toFixed(0)} ms.`);
     ed.select(ed.sel);
