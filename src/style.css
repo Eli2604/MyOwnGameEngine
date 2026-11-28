@@ -165,6 +165,20 @@ body {
   font: 600 12px/1.5 ui-monospace, monospace;
   text-shadow: 0 0 4px #000;
 }
+/* looking through a scope, or riding the follow cam (walk/walk.js): the readout moved into the black left of the
+   scope's round field (it is 0.46 of the shorter side across each way: walk/scopeView.js), low, so none of it
+   lies over the picture or the cam's caption */
+#maskHud.scoped {
+  left: 12px;
+  bottom: 2%;
+  transform: none;
+  width: max(160px, calc(50% - 47vh - 24px));
+  font-size: 11px;
+}
+#maskHud.scoped .row {
+  flex-direction: column;
+  gap: 0;
+}
 #maskHud .air {
   height: 6px;
   background: rgba(255, 255, 255, 0.15);
