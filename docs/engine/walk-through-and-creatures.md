@@ -963,3 +963,29 @@ dragged under in a bounded time; letting go and going down, the wreck on the bot
 cost; the paths; flinching from shot and blasts; a small boat; sighted and fled from; `rise()`
 with nothing to take), test/krakenPrey.test.js (its arms out of her rig and each other, a man
 taken, the bottom, the swell ridden, a boat pulled for real, the ink).
+
+## Known limits
+
+What the creatures here do not do yet, and what still looks wrong (moved from docs/TODO.md on
+2026-11-28; the ones to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
+
+- The forests' creatures ([PLAN3 phase BO](../plans/PLAN3.md#phase-bo--the-forests-creatures-a-giant-spider-monkeys-songbirds)): the monkeys steal nothing (you carry no small items); the giant spider walks straight over the ground (no path round rocks or walls), its feet find only the ground, the trunk it is on and its web (not branches), it does not leap from tree to tree; its web does not catch arrows or burn, a cocoon cannot be cut open; a person caught and hung in the web is devoured with no way out but someone shooting or burning it off you before; the bird and monkey sounds are simple syntheses. Not yet seen in a browser (the GPU headless Chrome was saturated: every capture timed out, an unchanged scene too): the spider's look, its legs' poses, the web's silk shading, the monkeys' skinned body and poses and the songbirds' coats are checked only in node (finite buffers, draw counts), so tune them on first sight (?scenario=spiderForest, the fog valley ?scenario=foggyForest); (test/scenes.test.js passes with the scenario.)
+- The kraken (sim/kraken.js, render/kraken.js,
+  [walk-through-and-creatures.md](#the-kraken)): a ship at her
+  berth is taken off her voxels (getUnderWay) rather than crushed in them; a man it takes is held
+  round the chest at its arm's tip (a ball joint to the tip, not the arm's coils round him) and only
+  from her open decks or her boats in the water (not a w.floats boat's own crew, not a man aloft);
+  its arms are kept out of her rig by a few capsules (each mast's pieces, the yards, one shroud a
+  side for the fan: not every line, not the stays, the tops or the bowsprit) and out of each other
+  point by point (a point between two of another arm's may slip through); its voice (audio/seaVoices.js) is synthesised, not yet heard in a browser; the roar the
+  sound has (the dragon's): a kraken's own is left to the ship sounds' work; one kraken's swell and
+  two on the sea at most (a swell over a wide ship lifts her columns, not her drawn wake).
+  Its look (looked at in a look-development page with the creatures alone, the GPU Chrome too loaded
+  for the full scene): where an arm coils round a mast tighter than it is thick its rings are squeezed
+  flat on the inside, but the coil itself still shows the simulation's 2 m points as kinks (more
+  points an arm, or a coil laid round the mast in the renderer, would round it); its eyes are
+  mostly hidden behind its own arms from the scene's camera; the water running off its arms is
+  strings and drops in one draw, no spray mist of its own (the splashes are the spray system's).
+- The kraken after a jump to its beat is a flat, unlit red-brown stand-in for a few seconds while its
+  skin's programs compile (A3-kraken-40-a, -41-a): compile them ahead (the beat before, or the
+  place's prebuild).

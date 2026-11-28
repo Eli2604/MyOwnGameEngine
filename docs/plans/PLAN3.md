@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–Y **done**; Z **done**; AA–AU **done** (remainders open: AH's cranes and carriers moving, residents riding the buses; AI's getting out of a car, a tank commander in his hatch, the plain car's footwell, the SUV's ram speed; AJ's shop shutters, the player's riot gear, car thieves seen driving off, the crowd's pathfinding; the step times of the great forest, the city, motocross and the rainy yard; AP's bunker only partly collapsing and its first shot's long step; AR's living room forming no hot layer; AT's dolphin straying from its pod); AV, the AAA look on the other scenes, **open** (the great forest and the city done; the camp island, the carrier and the interiors open); AW–BH **done** (the frigate: her model, sails and hull, rigging, anchors and capstan, guns, crew, sailing master, under way; the railway; hull spray; open boats afloat; the animation editor; custom animations; remainders open: what is not done under way, her crew's sounds and staves, open boats beam on in a gale); BI–BM **done in node, mostly not yet seen in the browser** (BI the sea battle and its tactics, BJ the kraken (seen), BK voyages, BL the docks and the shipyard (the quay seen), BM the intro movie); BN–BU **done in node, mostly not yet seen in the browser** (BN ballistics and the sea's sounds (the range seen), BO the forests' creatures, BP the forest floor, BQ hail, BR the castle's court and approach, BS the submarine, BT the great hall and the king's feast, BU the game layer); BV–CI, the requests of 2026-11-23 and after, **done** (CF, the quality audit, partly; BZ, CD and CH in node only, not yet seen or heard in the browser; the others seen): BV faces, BW clouds, BX shores and dunes, BY water-shy animals, apes and fish, BZ the dog's scent, CA the soldiers' window entry, blocked ways, laser marks and flares, CB mirrors, glass and the light as senses, CC security cameras, CD creaking wood, CE exhaust and the car in winter, CF the quality tiers, CG the office raid film, CH the road, the weather and the wind on a car, CI the night's light and the fixes after verify7. The open items are listed in [docs/TODO.md](../TODO.md#open-plan-items).
+Status: phases M–Y **done**; Z **done**; AA–AU **done** (remainders open: AH's cranes and carriers moving, residents riding the buses; AI's getting out of a car, a tank commander in his hatch, the plain car's footwell, the SUV's ram speed; AJ's shop shutters, the player's riot gear, car thieves seen driving off, the crowd's pathfinding; the step times of the great forest, the city, motocross and the rainy yard; AP's bunker only partly collapsing and its first shot's long step; AR's living room forming no hot layer; AT's dolphin straying from its pod); AV, the AAA look on the other scenes, **open** (the great forest and the city done; the camp island, the carrier and the interiors open); AW–BH **done** (the frigate: her model, sails and hull, rigging, anchors and capstan, guns, crew, sailing master, under way; the railway; hull spray; open boats afloat; the animation editor; custom animations; remainders open: what is not done under way, her crew's sounds and staves, open boats beam on in a gale); BI–BM **done in node, mostly not yet seen in the browser** (BI the sea battle and its tactics, BJ the kraken (seen), BK voyages, BL the docks and the shipyard (the quay seen), BM the intro movie); BN–BU **done in node, mostly not yet seen in the browser** (BN ballistics and the sea's sounds (the range seen), BO the forests' creatures, BP the forest floor, BQ hail, BR the castle's court and approach, BS the submarine, BT the great hall and the king's feast, BU the game layer); BV–CI, the requests of 2026-11-23 and after, **done** (CF, the quality audit, partly; BZ, CD and CH in node only, not yet seen or heard in the browser; the others seen): BV faces, BW clouds, BX shores and dunes, BY water-shy animals, apes and fish, BZ the dog's scent, CA the soldiers' window entry, blocked ways, laser marks and flares, CB mirrors, glass and the light as senses, CC security cameras, CD creaking wood, CE exhaust and the car in winter, CF the quality tiers, CG the office raid film, CH the road, the weather and the wind on a car, CI the night's light and the fixes after verify7; CJ–CT, the requests of 2026-11-27 and after, **done** (CS Groups and parts of CP the winter look, CM's bare body and CQ's new bikes not yet seen in the browser): CJ the top bar in two levels, CK the Rig around named agents, its panels and hit zones, CL editing any animation and parkour against its obstacles, CM sculpting phases 1 and 2 and the sculpt look (phase 3, fur and hair, being built; 4 and 5 open), CN the terrain take-over, CO gravity and time zones and their spells, CP the winter look and what the wind carries, CQ riders, bikes and the kit, CR the office look and the film light, CS Groups, CT Objects; CU the night sky **being built**. The open items, in order, are in [docs/TODO.md](../TODO.md); what each built phase has left is under its phase below.
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open then; K and L since built). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -466,7 +466,7 @@ hips on the sim's body), sim/cars.js (the cushions: 0.48 m in a car, 0.6 m in th
 test/carCrash.test.js, test/carSeat.test.js, test/occupants.test.js. Open: getting out of a car (no
 clip for the AI drivers); a tank commander standing in his hatch; the plain car's feet into its
 dashboard; the SUV reaching the test track's wall at ~10 m/s, not the 16 m/s its ram waypoint asks.
-Listed in [docs/TODO.md](../TODO.md#open-plan-items). The man thrown out as a body of ai/thrown.js and
+The man thrown out as a body of ai/thrown.js and
 the dents were replaced in phase AO (a ragdoll in the sim, sim/bodyRagdoll.js; the crush, sim/crashDeform.js).
 
 - **The crash** seen as a whole pulse (at 60 steps a second the first frame of a wall's pulse was
@@ -514,6 +514,8 @@ car is not chased by the police on the road.
 - Tests: a burglary called in on coming home and answered; a robber run down and arrested; the
   patrols round their beats, more at night, the shift change; your shots reported and you arrested;
   a riot gathering, the line, gas, arrests, dispersal; the story's two paths to an ending; the cost.
+- What's left: the crowd's agents (src/city/crowd.js) go round the buildings but not round each
+  other or the parked cars; a stolen car is not chased on the road.
 
 ## Phase AK — river patrols in the great forest
 
@@ -528,7 +530,7 @@ perch; a long leg planned again), sim/dogs.js (the dog ranging ahead of the poin
 editor/patrolPanel.js (Hold till, Halt; boats' routes). test/riverPatrols.test.js.
 Open: the great forest's step (~180 ms) and its opening camera inside a
 tree crown; the riverPatrol camera facing away from the camp; the camp fire's smoke a large white
-cloud over the tents. Listed in [docs/TODO.md](../TODO.md#performance).
+cloud over the tents. Listed in [Performance and rendering: known limits](../engine/performance-and-rendering.md#step-and-frame-times) and [docs/TODO.md](../TODO.md#known-problems).
 
 - **Day trips**: Alpha with its dog on the north bank at 08:00, Bravo on the south at 08:15, each
   in file, halting at its turn till 15:30, back at the camp by evening.
@@ -582,7 +584,7 @@ compiled ahead, warmUp), render/flashlights.js (an unused light's shadow not dra
 (shadows hidden rather than switched off by the adaptive quality; precompile for the screen and the
 composer; the fire's light reach set by its spread, at least 30 m; a blast's flash up to 60 m).
 test/crowdDraw.test.js. Open: while the figures load, a thrown man's stand-in flies upright;
-`opLoading` is never reset. Listed in [docs/TODO.md](../TODO.md#performance).
+`opLoading` is never reset. Listed in [People and AI: known limits](../engine/people-and-ai.md#known-limits).
 
 - **The lesson**: adding a light or toggling a light's `castShadow` recompiles every lit shader in
   the scene (twice with the composer's pass; 20–40 s in software, the page standing still): the
@@ -642,7 +644,7 @@ bunker 70 m off, the berm, a second tank filmed round its lap). test/armourRange
 test/military.test.js. Described in [Vehicles: the armour range](../engine/vehicles.md#the-armour-range-the-tanks-gun-the-rocket-truck-the-naval-launcher).
 Open: the bunker comes down only in part; the first shot costs a long step (365–514 ms); the lay
 ignores drag; the tracer is a straight line, drawn after the hit; a crewed tank does not fire
-([docs/TODO.md](../TODO.md#known-limits-of-features-already-built)).
+([docs/TODO.md](../engine/vehicles.md#known-limits)).
 
 - **The gun**: traverse and elevation at their drives' rates, laid before each shot, the recoil.
 - **The rounds**: real muzzle velocities, the drop and the drag, HE and APFSDS impacts on the
@@ -687,7 +689,7 @@ furniture's flames gathered once a second), sim/simulation.js (the furniture's h
 Described in [Furniture as bodies](../engine/physics-and-sound.md#furniture-as-bodies-simfurniturejs-plan2-k).
 Open: in the furnished house's open living room the air model mixes the room top to bottom, no
 hot layer forms and there is no flashover; water does not wet a part
-([docs/TODO.md](../TODO.md#known-limits-of-features-already-built)).
+([docs/TODO.md](../engine/fire-and-air.md#limitations)).
 
 - **Spread by radiation**: the sofa's fire reaches the armchair at its corner in ~30 s and the
   coffee table at ~61 s in a closed room; the next room through a door and the bedroom above a
@@ -803,11 +805,29 @@ scene by scene.
   bollards, roof plant (AC units, vents, skylights) and window frames and sills
   (render/cityProps.js), its flat roofs ballast gravel. test/aaaPolish.test.js. Described in
   [The world drawn](../engine/performance-and-rendering.md#the-world-drawn-smooth-textured-surfaces-over-the-voxels).
-- Open: seeing all of the above in the browser; the camp island, the carrier, the interiors (their
-  materials, mapping and weathering); the window reveals (the pane is not recessed); the village's
-  default camera (it loads the great forest); the frame time on integrated GPUs and cheaper medium
-  and low tiers; in the great forest the rounded step of a high terrace, the litter textures past
-  ~10 m (to check with the scans). Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+- Open (moved from docs/TODO.md on 2026-11-28; phase AU built the look and tuned it on the Fantasy
+  world's village; the great forest and the city done; the main materials now scanned CC0 sets,
+  render/pbrScans.js): the materials, their mapping and weathering scene by scene (the camp
+  island, the carrier, the interiors); the village's default camera loads the great forest; the
+  frame time on integrated GPUs (the great forest ~100–200 ms a frame on Intel UHD at high, the
+  city ~70 ms; the dock 137 ms on high with the machine loaded); the medium and low tiers not yet
+  made cheaper. **Written but not yet seen in the browser** (the machine was saturated; check
+  them): the scanned sets' look at the dock, in the great forest and in the city (and the bake's
+  wall time with them: one run measured 182 s with 14 scans and 10 cached layers while the page
+  itself took 590 s to load; `PBR_BAKE.split` says where it goes); the city's road markings
+  (render/cityMarks.js), its street furniture, roof plant and window frames (render/cityProps.js:
+  the frames do not recess the pane, there is no reveal yet) and its flat roofs as gravel; the
+  fog volume on (render/weatherZones.js: the clear before its blend and the ground under the
+  trees mended); the steam as wisps (render/smoke.js `steamDepth`); the bark's fill under the
+  canopy; riverPatrol facing the camp. The ground's terraces of 3 or more voxels are now laid onto
+  a height field blurred over 17×17 columns (render/mesher.js groundOf: soil, grass, sand, gravel;
+  meshing a ground chunk ~2–3× slower); the parked cars of the yards (world.cars at rest) are
+  now shaped bodies over their hidden voxels, as the city's traffic (render/carShape.js, branch
+  cars2: see the winter car item); still open: the
+  armour range not yet dressed (its tests' lines of fire), the tank field's trees (at its metre
+  voxels a tree is a few leaf voxels: none planted), the city's entrance canopies (left out at
+  its 1 m grid: to draw instead); the pine and needle-litter textures smear past ~10 m (to check again
+  with the scans); its opening camera (to check: the TODO had it in a crown).
 
 ## Phase AW — the frigate: her layout, model and drawing
 
@@ -828,7 +848,7 @@ its setters for the simulation; `FRIGATE_LOD`), src/fantasyWorld.js (the `frigat
   (render/frigate.js `linesNoSparkle`; not yet seen in the browser).
 - What's left: seen from far off the hull rides high with the keel showing and the frozen hull
   drawing shows dark gaps at ~280 m
-  ([docs/TODO.md](../TODO.md#known-shortfalls)).
+  ([docs/TODO.md](../engine/vehicles.md#known-limits)).
 
 ## Phase AX — the frigate's sails and the wind, her hull afloat
 
@@ -849,7 +869,7 @@ Described in [Vehicles: the frigate under sail](../engine/vehicles.md#the-frigat
   her; round shot, rockets and arrows meet her hull under way (her stashed voxels broken or heated:
   the hole at her berth); not under way with a fire aboard; her way off her at a crawl (a linear drag
   under 1.5 m/s). test/frigateUnderWay.test.js.
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): the place changes with her only when you
+- What's left ([docs/TODO.md](../engine/vehicles.md#known-limits)): the place changes with her only when you
   are aboard; nothing burns on board under way (a hot spot waits for her berth), no debris from a
   strike under way; she yaws hard wearing in a beam sea.
 
@@ -907,7 +927,7 @@ panel, `\`). test/frigateCrew.test.js. Described in
   crews and the taverns' people (render/bareFigure.js; [People and AI: their
   clothes](../engine/people-and-ai.md#their-clothes-seamen-and-villagers-of-the-age)), not yet
   seen in the browser.
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): no capstan pawl, chanty or fiddle
+- What's left ([docs/TODO.md](../engine/vehicles.md#known-limits)): no capstan pawl, chanty or fiddle
   sound; some feet twist in the capstan gait, long staves are not parented to a hand bone; the
   seaman's hands keep the gloves' shape.
 
@@ -936,7 +956,7 @@ test/frigateWorld.test.js. Described in
   broken voxels are thrown as debris; rifles, tank rounds and bursts find her hull
   (`shipShot`, `shipRay`/`shipRound`, `shipBlast`). test/frigateUnderWay.test.js. Left: the
   fire aboard is not drawn on her hull under way (its smoke and heat are); the far hull drawing (see
-  [docs/TODO.md](../TODO.md#known-shortfalls)).
+  [docs/TODO.md](../engine/vehicles.md#known-limits)).
 
 ## Phase BD — the railway: trains between the Port city and Eastgate
 
@@ -980,7 +1000,7 @@ in [Floating: Archimedes](../engine/physics-and-sound.md#floating-archimedes-boa
 
 - **A 6 m launch** lies out a 14 m/s sea beam on with 300 l in it; swamped it floats on its tanks; in
   a breaking 20 m/s gale head to the sea it rides it out.
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): beam on in the 20 m/s gale a launch
+- What's left ([docs/TODO.md](../engine/vehicles.md#known-limits)): beam on in the 20 m/s gale a launch
   goes over in 13–65 s; the rowBoatHull's floor is flat (no deadrise), so the water aboard spreads
   with a wide free surface; in the browser the motor launch near the breakwater takes green water
   within its first seconds.
@@ -998,7 +1018,7 @@ animation editor*).
 - **✏️ Edit on a clip**, the figure live beside it; saved for him or for his archetype; played so in
   the world. Under 1 ms a frame for a figure (the test's bound).
 - What's left: motion-captured clips; full-body IK on uneven ground
-  ([docs/TODO.md](../TODO.md#animation)).
+  ([docs/TODO.md](../TODO.md#later)).
 
 ## Phase BH — custom animations in the skill tree
 
@@ -1055,7 +1075,7 @@ nation, hauled down when struck). test/frigateBattle.test.js. Described in
   the captain aiming at the hull or the rig and waiting for the roll; a spring on her cable at
   anchor (and off her berth onto a bower to use it). test/frigateSeaDamage.test.js,
   test/frigateBoarding.test.js, test/frigateGunnery.test.js.
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): the holes are decals over her side, not
+- What's left ([docs/TODO.md](../engine/vehicles.md#known-limits)): the holes are decals over her side, not
   cut through it; a body stays where it came to rest; the boarders' hands are the clips' (not on the
   real rail or line); the prisoners are put in their places; a fire at sea is her own (no voxels);
   aground only on her own place's voxels; one enemy at a time; **part 3 not yet seen in the browser (node tests only: the captures timed out on the loaded machine; none of the drawing, the clips, the pirates’ clothes or the ragdolls has been looked at)**.
@@ -1092,7 +1112,7 @@ test/kraken.test.js. Described in
   ink when it flees (a slick and a cloud, render/kraken.js); its roar (the sound's 'roar' event); the
   holes it stoves in and the masts it breaks drawn (render/frigateDamage.js, setMastLost).
   test/krakenPrey.test.js.
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): a ship at her berth is taken off her
+- What's left ([docs/TODO.md](../engine/walk-through-and-creatures.md#known-limits)): a ship at her berth is taken off her
   voxels rather than crushed in them; a man is held at the arm's tip (not in its coils); a few
   capsules for her rig (not every line); its voice is the dragon's roar (its own left to the ship
   sounds); under the surface it is hidden by the sea's own colour until it is nearly through. Seen in the browser by day and
@@ -1141,7 +1161,12 @@ on the island's south beach and the colossus's point). test/voyages.test.js. Des
   render/bareFigure.js): the crews and the boatmen in a seaman's clothes, the tavern's keeper and
   locals in the `period` outfit, all on the seaman's bare body with none of the soldier's kit
   (test/voyages.test.js *dressed for the age*); not yet seen in the browser.
-- What's left: [docs/TODO.md](../TODO.md#open-plan-items) (*BK — voyages, what is left*).
+- What's left: you cannot answer the crews' talk (you hear it in the dialogue box); a boat's voxels
+  within 3 m of a place's edge are left out (a float holed by its hull's shape there); the crews walk
+  round a boat run up on the beach (its voxels are solid), so a camp's stay runs a little longer; the
+  mugs and plates are drawn at the stand-in's hands for the clip when the full figures have not loaded
+  (not seen with the full figures yet); none of it seen in the browser (node tests only:
+  test/voyages.test.js).
 
 ## Phase BL — the docks and the shipyard
 
@@ -1184,7 +1209,7 @@ with his papers.
   booms alongside); an order brings a ship in to the quay by herself (`yard.bringIn`, `toQuay`:
   sailed to the anchorage, anchored, warped in); the hull on the stocks gets on (planked, launched,
   a new keel framed: `stepBuild`, its voxels and drawing with it).
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): the yard at work, a repair and the hull
+- What's left ([docs/TODO.md](../engine/world-and-places.md#known-limits)): the yard at work, a repair and the hull
   on the stocks getting on not seen in the browser (the quay was, once); the men are not the voxel
   walkers (they give way, no A* over the voxels; not hurt by fire or shot); a part of her hull's
   drawing gone with its voxels is not drawn again when they are put back; you cannot answer in the
@@ -1240,7 +1265,7 @@ day with better weather. And then the game starts."*
   kraken surfaced, our flight, the pirate seized and dragged under, aground on the reef, the morning,
   control); the costs; the skip lands at the start of the game.
 - Described in [The editor: the intro movie](../engine/editor-and-tools.md#the-intro-movie-srcintro).
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): see it in the browser (none of its
+- What's left ([docs/TODO.md](../engine/editor-and-tools.md#known-limits)): see it in the browser (none of its
   beats has been) and adjust the shots; no sound or voices of its own; the passengers walk straight lines; the cuts hide the
   warping off the quay and the closing of the range; Wreck Point stands apart from the isle.
 
@@ -1281,7 +1306,7 @@ the kraken's).
   the strikes' sounds, the soldiers' fire discipline); test/seaSound.test.js (the intro's ambience,
   events and voices; the chanty, the pawls, the kraken).
 - Described in [physics-and-sound.md](../engine/physics-and-sound.md#bullets-ricochet-penetration-embedding-simballisticsjs-plan3-bn).
-- What's left ([docs/TODO.md](../TODO.md)): rounds through people (over-penetration) are not
+- What's left ([docs/TODO.md](../engine/physics-and-sound.md#known-limits)): rounds through people (over-penetration) are not
   continued; the shotgun's pellets are one round; the arrows and the tank's shells keep their own
   models (sim/tankGun.js); soldiers do not yet aim a ricochet round cover on purpose; the sounds
   not heard in a browser; recorded samples.
@@ -1305,7 +1330,7 @@ songbirds) and the great forest (capuchins, langurs, songbirds); `?scenario=spid
 test/forestCreatures.test.js. Described in
 [Creatures: the forests' creatures](../engine/walk-through-and-creatures.md#the-forests-creatures-the-giant-spider-monkeys-songbirds).
 
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): the monkeys steal nothing (you carry
+- What's left ([docs/TODO.md](../engine/walk-through-and-creatures.md#known-limits)): the monkeys steal nothing (you carry
   no small items to take); the spider walks straight over the ground (no path round rocks or
   walls), its legs do not feel branches (only the ground, the trunk it is on and its web), and it
   does not leap from tree to tree; the web's threads do not catch arrows or burn; a cocoon is not
@@ -1370,7 +1395,7 @@ demolish stuff."*
   breaks the glass and dents the car, not the concrete; people take cover and come out again; no
   NaN; the cost).
 - Described in [weather-sky-water.md](../engine/weather-sky-water.md#hail-simhailjs-plan3-bq).
-- What's left ([docs/TODO.md](../TODO.md)): hail falls straight down onto the tops of things (the
+- What's left ([docs/TODO.md](../engine/weather-sky-water.md#known-limits)): hail falls straight down onto the tops of things (the
   wind does not drive it onto walls and windows); the cars' dents are data (not drawn into the
   body's mesh); broken tiles fall as voxels (no tile shards); the AI's roof search is a straight
   scan (a roof behind a wall it cannot reach may be chosen); not seen or heard in a browser.
@@ -1403,7 +1428,7 @@ cherry trees."*
 - test/castleCourt.test.js (eight tests); test/fantasy.test.js's castle test (the gate north, the
   bridge's doors).
 - Described in [The castle: its court and its approach](../engine/world-and-places.md#the-castle-its-court-and-its-approach-the-fantasy-world).
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): look at it in the browser (the court, the jets, the bridge up and down, the avenue) and tune; the castle's own walls are still the
+- What's left ([docs/TODO.md](../engine/world-and-places.md#known-limits)): look at it in the browser (the court, the jets, the bridge up and down, the avenue) and tune; the castle's own walls are still the
   smooth voxel surface (not modelled masonry as the court is); the guards do not walk to the windlass
   (one near enough is taken to); no portcullis link (the bridge and the portcullis are worked apart).
 
@@ -1431,7 +1456,7 @@ Described in [Vehicles: the submarine](../engine/vehicles.md#the-submarine-srcsu
   homing torpedo goes down. The scenario: her captain sinks the frigate, the enemy submarine fires on
   her, she hears it and crash dives.
 - **Cost**: her step ~0.1–0.4 ms surfaced, nearly nothing deep; the scenario's step ~20 ms in node.
-- What's left: [docs/TODO.md](../TODO.md#known-limits-of-features-already-built).
+- What's left: [docs/TODO.md](../engine/vehicles.md#known-limits).
 
 ## Phase BT — the king's feast and the jester's fire show
 
@@ -1454,7 +1479,7 @@ integrator renumbers it.)
 - Heard: chatter, the minstrels, applause, the breath (audio/sound.js).
 - test/feast.test.js (six tests).
 - Described in [The great hall and the king's feast](../engine/world-and-places.md#the-great-hall-and-the-kings-feast-the-fantasy-worlds-castle).
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): see it in the browser and tune the
+- What's left ([docs/TODO.md](../engine/world-and-places.md#known-limits)): see it in the browser and tune the
   shots and clips; the servants walk straight lines through the hall; the carried dish and the
   instruments are placed before the figure, not in its hands; the guests do not get up to flee a fire.
 
@@ -1488,7 +1513,7 @@ download on the shared page; full undo and scene version history; a profiler; th
   graph's cases; the meta), test/gameLayer.test.js (settings, i18n complete, analogue keys, the
   gamepad through the input layer, the save store, subtitles, the profiler, the downloads, versions).
 - Described in [The game menu](../engine/editor-and-tools.md#the-game-menu-play).
-- What's left: [docs/TODO.md](../TODO.md#game-layer).
+- What's left: [docs/TODO.md](../engine/editor-and-tools.md#known-limits).
 
 ## Phase BV — faces that move
 
@@ -1523,9 +1548,19 @@ distance, scaled with the quality tier. Branches `faces`, `faces2`.
   `window.fire.figures().people.waiting`).
 - Tests: test/faceAnim.test.js, test/sculptWatch.test.js.
 - Described in [People and AI: faces that move](../engine/people-and-ai.md#faces-that-move).
-- What's left ([docs/TODO.md](../TODO.md#requested-2026-11-23)): brows still painted bands, the hairline
-  the sculpt's staircase, no tongue; beard styles; lips by spelling, not by sound; squads' radio calls
-  and shouts move no lips; the shadow pass draws the face at rest; wrinkles, wet eyes, tears.
+- What's left (the details, moved from docs/TODO.md on 2026-11-28):
+  - the close-ups in the scenes (the captain's papers, the tavern's locals, the intro's gentleman) to
+    be taken again after the merge (seen in the lab: faces.html, `hair=beard`, `clay=1|2`, `cy=`);
+  - the brows are painted bands, the hairline the sculpt's staircase in relief (its colour blended),
+    the upper lid's show a little large; no tongue; the lashes one colour; no wrinkles with the
+    expressions, wet eyes or tears;
+  - beard styles (short, a moustache alone, sideburns) and the shell's strands; grey only by colour;
+  - the lips follow spelling, not sound (no phoneme dictionary, nothing timed to the voice's audio);
+  - the captain's line at sea has no man to say it; yardTalk's lines, the squads' radio calls and
+    shouts move no lips (shoutAt / orderAt are read by faceStateOf, nothing sets them);
+  - no suppression value per man; the frigate's crews show only dead, knocked down and hauling;
+  - a figure on its low meshes has no rig: on ultra figDetail (14 m) cuts faceFar (18 m) short;
+  - the shadow pass draws the face at rest.
 
 ## Phase BW — clouds with shading
 
@@ -1547,10 +1582,15 @@ magicians' weather, lit at night and by lightning, by the quality tier. Branches
 - The stars hidden by the cloud in front of each and by the haze and fog (night2: render/sky.js starFrag).
 - Tests: test/cloudsSky.test.js; the page test/pages/clouds.html (the sky alone, with a bench).
 - Described in [Weather, sky and water: clouds](../engine/weather-sky-water.md#clouds).
-- What's left: the moon's disc drawn over the clouds; the sun's shafts only in the sky's picture (not in
-  front of the scene's geometry); the volume not in the mirror or the environment map; from above the
-  layer the clouds are not drawn over the ground; one map repeated (rows of cloud far off), no cirrus
-  layer, no anvils, no cloud over a weather zone's local shower.
+- What's left (the details, moved from docs/TODO.md on 2026-11-28):
+  - the moon's disc is drawn over the clouds, only dimmed by the cover;
+  - the sun's beams (cloudShafts) are in the sky's picture only, not in front of the scene's geometry
+    (a post pass with the depth, like the ground fog's);
+  - the volume is not in the water's mirror nor the environment map (both get the flat layer); from
+    above the layer (a flight over 1200 m) the clouds are not drawn over the ground;
+  - one map repeated (4 km for cumulus): far off its rows can be told; no cirrus layer, no anvil on a
+    storm's towers, no cloud of its own over a weather zone's shower;
+  - tankDuel's conjured night not looked at again in the browser.
 
 ## Phase BX — shores: sand banks, the swash and dunes
 
@@ -1575,10 +1615,22 @@ dunes with marram, a blow-out and paths behind the beach. Branches `dunes`, `wat
   `shoreSkirt`); the castle pond's jets land in a splash (render/castleCourt.js `splashCover`).
 - Tests: test/shores.test.js, test/shoreWet.test.js, test/groundRamp.test.js, test/waterLook.test.js.
 - Described in [Weather, sky and water: sand banks, the swash and dunes](../engine/weather-sky-water.md#sand-banks-the-swash-and-dunes).
-- What's left: two straight dotted dark lines across the dry sand and dunes (cause not found) and a
-  light lip where the skirt meets the box; the camp island's and the intro's beaches still the old
-  bank; the marram not in the simulation; the swash wets nothing and the sea's own edge does not
-  follow it; the tide does not move the line; the pond's stone ring stands off its water.
+- What's left (the details, moved from docs/TODO.md on 2026-11-28):
+  - two straight dotted dark lines across the dry sand and the dunes (water4's A2-dunes-edge,
+    A2-dunes-a: cause not found; the path's footprints or a terrace edge's faces?) and a light lip
+    where the shore skirt meets the box's edge; the skirt is the edge's profile carried straight on
+    (no dunes out there); the lowest tier keeps the sand's lattice (no hex tiling);
+  - the dune foot (z ≈ 36 m in `dunes`) keeps a trough a few cm deep; render/sand.js's ripple decals
+    are flat quads at the voxels' tops, not on the ramp;
+  - the camp island's south shore and the intro's beach still have the old low bank and turf voxels
+    (pass `rows`, `bars` and lay `beachShore` in models/campIsland.js);
+  - the drawn marram is not in the simulation (it does not burn, shelter or hold the sand);
+  - the swash is drawn only: it does not wet the sand's columns (sim/sand.js), move the shells, or
+    reach a walker's feet (sim/wading.js); the ocean's own surface still runs up the slope over it;
+    the ripple marks follow the wind's waves, not the bars' refraction; the tide does not move the line;
+  - other basins (a trough, a well, a lock) are drawn column by column (`basinsOf` knows only the
+    fountains' ponds); the castle pond's stone ring stands ~0.6 m outside its water with a trench
+    between (render/castleCourt.js).
 
 ## Phase BY — water-shy animals, apes, schools of fish
 
@@ -1606,10 +1658,21 @@ and scatter, drawn instanced. Branches `creatures3`, `creatures4`, `creatures5`.
 - Tests: waterShy, apes, apeSculpt, apeFace, monkeySculpt, fishSchools, fishLook, coatLook, riverBank.
 - Described in [The walk-through and creatures: water-shy animals, apes, sculpted monkeys](../engine/walk-through-and-creatures.md#water-shy-animals-apes-sculpted-monkeys)
   and [Weather, sky and water: schools of fish](../engine/weather-sky-water.md#schools-of-fish).
-- What's left: the young do not ride, no nests, the charge never strikes, a round does not wound an
-  ape; the coat has no self-shadow, no wet look, no hair fibre's highlights; linear skinning; the
-  creatures' eyes do not follow a gaze; the bait ball never feeds its hunter; fish steered on the CPU;
-  the bank felt ahead, not planned round (no bridges or fords sought).
+- What's left (the details, moved from docs/TODO.md on 2026-11-28):
+  - the apes: the young do not ride their mothers; no nests at dusk; a charge always stops short and
+    what the silverback throws does not hurt; no play; their bodies do not collide with men or each
+    other; a round does not wound them (no ray test: sim/fear.js rayAnimal);
+  - the coat's shells have no self-shadowing and no wet look; the sheen is the material's lobe, not a
+    hair fibre's (Kajiya-Kay / Marschner); the saddle laid on by place; monkey strands are the apes'
+    shell at a finer density;
+  - skinning is linear (an armpit, a sitting monkey's rump stretch a few cm); the eyes do not follow a
+    gaze; the lids are shells over the eyeball, not folds of skin;
+  - fish: no feeding or shape by the time of day; an obstacle is a capsule; steered on the CPU (a GPU
+    pass would carry thousands); the bait ball is flattened and never feeds the hunter; the reef's
+    framed school roams off (no camera that follows a school);
+  - the creature sculpt worker is not inlined in the single-file builds (falls back to the main thread);
+  - water-shy: the bank is felt by probing ahead, not planned round (an animal on a spit between two
+    waters can stand stuck); bridges and fords are not sought.
 
 ## Phase BZ — the dog's scent: what fades it
 
@@ -1623,8 +1686,9 @@ rain, masking smells, smoke) and how the wind breaks up the air scent. Branch `s
   `w.scentAir`).
 - Tests: test/dogScent.test.js.
 - Described in [The walk-through and creatures: what fades a scent](../engine/walk-through-and-creatures.md#what-fades-a-scent).
-- What's left: the city's streets are concrete (not tar); rain washes a trail under a roof too;
-  a fire's or a downwash's turbulence does not break the cone; a scene to show it.
+- What's left: tar is only the `pitch` material or a scene's `w.tarAt` (the city's streets are
+  concrete); rain washes a trail under a roof as well; turbulence near a fire or in a downwash does
+  not break the cone; no scene shows it (a trail through a stream, a dog casting on the far bank).
 
 ## Phase CA — soldiers: in through the windows, a blocked way, laser marks, flares
 
@@ -1647,10 +1711,18 @@ way is blocked" calls, marking targets with a laser, a flare gun. Branch `soldie
   light for the AI's eyes: `w.flareBeams`), a burning one lands and ignites; friends come, enemies look.
 - Tests: windowEntry, blockedWay, laserMark, signalFlares.
 - Described in [People and AI: window entry, a blocked way, laser marks and flares](../engine/people-and-ai.md#window-entry-a-blocked-way-laser-marks-and-flares).
-- What's left: laminated glass not entered; no flashbang, no cover from the roof; the clips need a pass
-  in the Rig and the rope does not swing with the man; only squads call and use blocked marks; the
-  player cannot mark a target or fire a flare; the enemy ignores a dot on him; the beam not stopped by
-  glass; no clip of the flare shot; a green star means the same as a red one.
+- What's left (the details, moved from docs/TODO.md on 2026-11-28):
+  - window entry: laminated glass is not entered (no charge or cutter for it); no flashbang before
+    them, no cover from the roof; the clips (rappelHold, placeBreaker, windowSwing) need a pass in the
+    Rig and the rope hangs straight (not swinging with the man); inside they hold their corners (the
+    next rooms are the squad's own clearing); no sound or subtitle for the breaker beyond the glass;
+  - blocked way: the guards and the city's people do not call or use the marks; rubble told from an
+    obstacle by an ownerless voxel; a swimmer just swims; a blocked stair between floors not marked;
+  - laser: no order or key for the player to mark; a jet tasked through ai/flight.js gets the point
+    once; the enemy does not react to a dot on him (`dotsNear` is there); the beam is not stopped by
+    glass or bent by water;
+  - flares: no clip of the shot; the light has no shadows (ultra could); guards and animals do not
+    react; the player has no flare gun; a green star means the same as a red one.
 
 ## Phase CB — senses: mirrors, glass and the light
 
@@ -1676,9 +1748,18 @@ avoid mirrors that betray them, and look through glass by its state and the ligh
   silver below (MIRROR_LOOK).
 - Tests: reflect, glassSight, nightSight.
 - Described in [People and AI: reflections, glass and the light](../engine/people-and-ai.md#reflections-glass-and-the-light).
-- What's left: the avoid step decided, not walked; covering one's own reflection; the glass states not
-  drawn and not in the editor; screen-space reflections; a lit room not in a non-planar mirror; the
-  lights not occluded by walls; an indoor world lit day and night; explosions give no flash.
+- What's left (the details, moved from docs/TODO.md on 2026-11-28):
+  - the avoid step is only decided (e.mirrorAct.to), not walked; covering one's own reflection not done;
+  - the windows' glass states are not drawn (render/windows.js: frosted, misted, blinds, curtains),
+    nor in the window model's editor params; other glass (the office's windows, a car's) is plain
+    unless set in w.paneStates; screen-space reflections not done; the dragon untuned;
+  - the convex mirror shows the room from a cube map at its middle (render/surveil.js convexCube: a
+    face or two drawn again a frame, by tier), not a true reflection of each point (the parallax is
+    off for what is near it); the lowest tier keeps the polished surface (a dark disc at night);
+  - the light: the furniture lamps do not go out with a cabinet's power; the lights are not occluded
+    (LIGHT.through ~1/8 through a wall); a fire's light by voxel counts, not flame size; an indoor
+    world (sky: false) is lit day and night; explosions give no flash; the player's view of the dark
+    is the renderer's; a scene with view.dark counts as underground (no moon).
 
 ## Phase CC — security cameras and their power
 
@@ -1701,9 +1782,12 @@ cable, the power, the server room or a round by its hardening class. Branches `s
   screenState), the monitor wall on its cabinet's power.
 - Scene `surveilPost` (src/surveilScene.js). Tests: test/surveil.test.js.
 - Described in [People and AI: security cameras and their power](../engine/people-and-ai.md#security-cameras-and-their-power).
-- What's left: the cables not drawn; a camera cannot be covered; the darken drill retries only after
-  45 s; the scenario's first contact at ~4 s (a guard's torch over the team: the start wants moving);
-  the feeds have no grain; the monitors give no light; no player UI for the cabinet or a cable.
+- What's left: the cables are drawn as they run (under the ceiling, square to the walls) but go
+  straight through the walls they cross (no ducts, no ceiling void); a camera cannot be covered (a
+  bag, paint); the darken drill stops at contact and tries again only after 45 s; in surveilPost the
+  first contact is still at ~4 s (a guard's torch over the team at ~36 m: the team's start or the
+  guards' round wants moving); the feeds skip post-processing (no CCTV grain); the monitors give no
+  light into the guard room; no UI to switch a cabinet or cut a cable as the player.
 
 ## Phase CD — wooden floors creak
 
@@ -1719,8 +1803,11 @@ creaks under a step by the board, the weight and the step; heard by agents as a 
   audio/sound.js creak, by the tier (creakDetail 0–3, creakVoices 2–8). ~2 µs a step on wood.
 - Tests: test/boardCreak.test.js.
 - Described in [Impacts, rigid bodies, floating and sound: wooden floors creak](../engine/physics-and-sound.md#wooden-floors-creak).
-- What's left: the frigate's decks (not voxels) and her crew, the guards walking alone and the animals
-  make no footfalls; ladders have no caller; a path does not go round a known board; no stair groan.
+- What's left: not heard in a browser yet; the frigate's decks at sea are not voxels (a host.surface
+  of 'oak' would make her crew and a boarding party creak); her crew, the guards walking alone and the
+  animals make no footfalls; ladders have no caller; the player standing still does not shift his
+  weight; a sneaking agent's path does not go round a known board (a path cost on m.knownBoards);
+  stairs have no groan of their own.
 
 ## Phase CE — exhaust, the car in winter, shaped car bodies
 
@@ -1746,10 +1833,19 @@ Branches `winterCar`, `cars2`, `creatures5` (the yard's edge, the cars' sight).
   Tiers: frostRes, frostTex, carSnowSeg, plume, carBody.
 - Scene `winterMorning`. Tests: carWinter (13), carShape (6), carSight (3), edgeSnow.
 - Described in [Vehicles: exhaust and the car in winter](../engine/vehicles.md#exhaust-and-the-car-in-winter).
-- What's left: the city traffic's bodies get no frost; no lamps lit, no doors opening on a shaped body;
-  no player controls for wipers, heater or a scraper; the snow sliding off not drawn; the cabin has no
-  thermostat; no CO and no harm from a garage's fumes; the frost's glints and a deep-snow windscreen to
-  check; the blue car's sight ~0.01 driving off (to look into).
+- What's left (the details, moved from docs/TODO.md on 2026-11-28):
+  - the city traffic's lofted bodies (render/carBodies.js) get no frost or snow; a van's or truck's
+    glass is opaque-ish over its box (no cab, except the office film's van: render/carShape.js
+    vanCab); no lamps lit on the shaped bodies but the office film's; their doors do not open; burnt
+    holes show as dark dents;
+  - no player controls (wipers, washer, heater, a scraper in hand); no brush clip; the snow sliding
+    off is not drawn falling (c.winter.events);
+  - to check: a windscreen under deep snow (a fix went in after the last shot), the frost's glints in
+    a low sun, the driver's scrape pose; the blue car's `sight` stays ~0.01 as it drives off (sightOf);
+    the scene takes ~3 min to be ready on this machine;
+  - the cabin overheats with the heater left on (no thermostat: 45 °C after 15 min); the edge
+    ground's snow keeps the starting height when the snow melts;
+  - hot water on very cold glass does not crack it; no CO of its own; a garage's fumes hurt no one.
 
 ## Phase CF — quality scales with the hardware: the audit
 
@@ -1780,13 +1876,40 @@ resolution and samples, and the same scene still smooth. Branch `qualityAudit`.
   (`shadowEvery`), the trains' shut doors merged, the surface's worker jobs gathered over frames.
   Measured at medium: the dock 200–216 → 167–183 ms, the city 216 → 200–233 (the simulation's), the
   great forest 365–725 → 271–350; draws dock 965 → 302–604, city 1172 → 576–980. 30 fps at medium is
-  not reached: the simulation is 60–100 ms of the frame (docs/TODO.md Performance).
+  not reached: the simulation is 60–100 ms of the frame (docs/engine/performance-and-rendering.md, *Known limits* Performance).
   Tests: test/qualityGovernor.test.js, test/perfTiers.test.js, test/worldSurface.test.js.
 - Described in [Performance and rendering: quality tiers](../engine/performance-and-rendering.md#quality-tiers-every-feature-by-the-hardware).
-- What's left: 2K textures on ultra (arrays of only the layers a scene uses); shadow cascades or a
-  fitted shadow camera, contact shadows; screen-space reflections; hair and cloth on figures; more fur
-  shells, tree density and forest billboards; the caustics' loop and pool sizes; the view distance;
-  the measurements on a discrete GPU; on this laptop 30 fps at medium (the simulation's share).
+- The principle in full (2026-11-23): on the development laptop (Intel UHD, integrated GPU) the best
+  look its performance allows; on better hardware the same scene looks better and still runs
+  smoothly. Every feature has tiers (render/quality.js): the integrated GPU's baseline, made as good
+  as possible, and on a discrete GPU more detail, distance, resolution and samples, full simulation
+  instead of a stand-in. The adaptive quality picks the tier by measured frame time; per-character
+  work (faces, cloth, hair) is level of detail by distance.
+- What's left (the details, moved from docs/TODO.md on 2026-11-28):
+  - **Textures:** 2K sets on ultra (37 layers × 2 arrays are ~1.6 GB at 2048: arrays of only the
+    layers a scene uses, an index table, and the 2K scans fetched by scripts/fetch-textures.mjs); a
+    switch up to 1024 reads each baked layer back for the cache in one go (a stall of ~1 s on the
+    first visit), not spread over frames.
+  - **Shadows:** cascades, or a shadow camera fitted round the view (view.js sizeShadows covers the
+    whole world once); contact shadows.
+  - **Reflections and AO:** screen-space reflections on water and wet ground (none yet); GTAO's
+    samples are a define (8 high, 16 ultra): the climb high → ultra compiles it once.
+  - **Figures:** the clothing shader's weave and folds (no detail knob), hair (a painted texture, no
+    strands), cloth and hair simulation on figures (none yet).
+  - **Creatures:** more fur shells on ultra (built at construction: render/animals.js `SHELLS`,
+    dogs.js, beasts.js); the herds' LOD (sim/animals.js).
+  - **Vegetation:** tree and leaf-card density at build (render/trees.js `cards`), the grass fur's
+    reach (grassFur.js `FUR_RINGS`), forest billboards (none yet).
+  - **Water:** the caustics' loop (render/waterOptics.js, fixed at 3), underwater fog, the spray
+    pools' sizes (waveSpray.js `MAX`). **Effects:** particle pool sizes (flames.js, impactFx.js: built
+    once), the smoke's grid at full resolution (render/volume.js).
+  - **World:** the view distance itself (the far plane is the world's size; viewReach moves only the
+    edge's fade). **Simulation:** the quiet places' 10 Hz heat, the GPU air on a discrete GPU, the
+    sea's spray and buoyancy samples: not touched (tests rely on their outcomes).
+  - On this laptop auto now holds medium (`perfTiers`, 2026-11-26: the governor keeps the look
+    where a lower tier buys no smoothness; see [Performance](../engine/performance-and-rendering.md#known-limits)); medium is still far from
+    30 fps there. On a discrete GPU, see that it starts at high and climbs to ultra, and measure each
+    tier's cost.
 
 ## Phase CG — the office raid: the second demo film
 
@@ -1816,9 +1939,23 @@ vents), with cameras, a blocked way, a laser mark, a flare and creaking floors o
   open behind its glass.
 - Tests: test/officeMovie.test.js (8), test/officeJump.test.js (8).
 - Described in [The editor and tools: the office raid](../engine/editor-and-tools.md#the-office-raid-the-second-film).
-- What's left: the office once drawn without its finishes on a revisit (cause not found); the light
-  panels, the facade plaster and the driver behind the wipers to check; not jump-safe backwards; no
-  stairs; the guards are puppets; the gas hardly leaves the lab; no rotor or radio voices.
+- What's left (the details, moved from docs/TODO.md on 2026-11-28; the office look's mending is
+  phase CR):
+  - seen wrong, not fixed: the office come back to after the lab and the motorway was drawn without
+    its finishes once (E-arrival-building.png: the props kept or rebuilt on the place's return, or the
+    tiles' voxel check after the lab's beat?); the muzzle-flash shot (now exposed for the dark window)
+    and the lab benches' shot (the door leaves moved) not seen again;
+  - to check: the light panels' strength (1.6 emissive), the plaster on the facade, whether the hold
+    reads as a freeze (no loading mark), the driver behind the wipers (he may sit lower than the dash),
+    the lab in gas bright near the lamps, the motorway's tail shot milky (the rain's beams and spray);
+    a sliver of the old surface inside a window's frame;
+  - the finishes are the office block's own (no general facade system for the city); the doors drawn
+    open never close; no stairs (Hawk comes down between beats by a cut);
+  - not jump-safe backwards: windows, the blown door and glassware not restored;
+  - the guards are puppets for the whole film; the laser's fire mission does not strike by itself;
+    the gunner's pane is broken by the film before he fires;
+  - the gas hardly leaves the lab; the choking is a hit clip with no cough;
+  - sound: no heli rotor, no radio voices;
 
 ## Phase CH — the road under the wheels, the weather and the wind on a car
 
@@ -1846,10 +1983,17 @@ push cars from the road"*. Branch `carDynamics`.
   smoothGround).
 - Scene `winterPass`. Tests: test/carDynamics.test.js (9).
 - Described in [Vehicles: the road, the weather and the wind](../engine/vehicles.md#the-road-the-weather-and-the-wind).
-- What's left: see it in the browser; road ice, frost and slush not drawn; the HUD and the sound do not
-  use c.ground.label or c.wind; the SUV, bikes and tank take no wind or split μ; a parked car not blown;
-  terrace corners still caught on 0.5 m grids; no salt, ploughs, polished snow or ABS; a flat-plate
-  aerodynamic model (no shelter).
+- What's left (the details, moved from docs/TODO.md on 2026-11-28):
+  - not yet seen in the browser (`winterPass` still loading after ~5 min on the loaded machine);
+  - the road ice is not drawn (a glaze's shine, frost's white on the road, slush's grey); the HUD does
+    not show c.ground.label / c.wind; the car sound does not use the wind or the slush;
+  - the SUV (sim/suvDynamics.js), the bikes and the tank take no wind or split μ; a parked car asleep
+    is not blown;
+  - the body still meets a terrace's corner on a 0.5 m grid now and then; the grade felt there wavers;
+    a car spun on the bridge's ice takes long to get off it;
+  - no salt or gritting, no snow ploughs, packed snow does not polish to ice, no ABS;
+  - aerodynamics are a flat plate per car (no yaw curves, no shelter behind a truck or in a cutting).
+  - since then the road ice is drawn (wet, black ice, frost: render/roadIce.js, phase CP).
 
 ## Phase CI — the night's light, and the fixes after the seventh browser check
 
@@ -1872,6 +2016,13 @@ branches after it. Branches `verify7`, `night2`, `water2`, `water3`, `water4`, `
   view.js keptPlaces); the white water broken, not discs; the frigate's wet band 1.6 m down to 0.9 m up
   with foam where the sea is; the sea's fine middle follows the camera by whole cells; the submarine's
   jumping wires drawn as lines, her flooding holes a lit recess.
+- Fixed since verify7 (the list the old docs/TODO.md kept): the kraken's white blobs (the stand-ins), the fish
+  not drawn, the torch cones, the night's exposure, the monitors, the stars, the faces' mouth pits, stipple,
+  glasses, beards and hat brims, the figures' load watchdog, the pond's jets, the dunes' lattice, the
+  submarine's wires, the office film's walls, helicopter and jumps. What is left of it, per feature, is in the
+  engine pages' *Known limits* (the frigate's waterline and the submarine's holes in vehicles.md, the kraken
+  in walk-through-and-creatures.md, the beams and the exposure in weather-sky-water.md, the intro in
+  editor-and-tools.md).
 - Tests: test/nightLight.test.js, test/waterLook.test.js, test/viewKeep.test.js, test/oceanRise.test.js,
   test/sprayFoam.test.js.
 - Described in [Weather, sky and water: the night's light](../engine/weather-sky-water.md#the-nights-light).
@@ -1880,9 +2031,419 @@ branches after it. Branches `verify7`, `night2`, `water2`, `water3`, `water4`, `
   seconds after a jump (compile its programs ahead); the frigate's stepped lower planking and her heave;
   the submarine's holes still dashes from afar; the monitors give no light.
 
+## Phase CJ — the editor's top bar in two levels, the Rig laid out as Edit world
+
+**Status: Done (2026-11-27, branch `editorUx`).** The request (user, 2026-11-27): the editor's menus
+and navigation, the top bar in two levels, and the Rig "to the same layout and widgets as Edit world".
+
+- **The top bar in two levels** (editor/topBar.js):
+  - **Top row:** the modules, each showing its current selection: `🌍 Scene: <name> ▾`, `🦴 Rig: <object> ▾`, `📖 Story: <storyline> ▾`.
+    - A module's selection is reused across the system. The rig's object is the one placed and played; the story's storyline is the one run in Play.
+  - **Second row:** the active module's own tools.
+    - Scene: ▶ Play · ✎ Edit world · ⛰ Terrain · ◇ Patrols · 🎬 Movie.
+    - Rig: clips, loadout, gear, hit zones, squad.
+    - Story: scenes, moments, endings, choices, ▶ Run.
+  - Before: the scene picker sat apart on the right, its tools were split across both ends of one flat row, and Rig's and Story's selections were hidden in their panels ([editor.js buildUi](../../src/editor/editor.js)).
+- **The Rig redesigned** (rig/stage.js `layout: 'editor'`): to the same layout and widgets as Edit
+  world: the list on the left, the properties on the right, the stage in the middle, and the same
+  panels, buttons and shortcuts. Before, it had a style of its own and was clumsier.
+- Tests: test/topBar.test.js.
+- Described in [The editor: Play, Edit world, Rig, Story, Terrain](../engine/editor-and-tools.md#the-editor-play-edit-world-rig-story-terrain).
+- What's left: Play does not yet take the Rig's object where it picks a character or vehicle type of
+  its own, only Edit world's palette does; Play runs the Story's storyline only from ▶ Run, not on
+  every ▶ Play; the vehicles' and the dragon's own controls are still their HTML widgets restyled with
+  lil-gui's variables, not lil-gui controllers; room is kept for a clip transport bar at the bottom
+  middle of the stage.
+
+## Phase CK — the Rig around named agents; the panels; hit zones
+
+**Status: Done (2026-11-27, branch `rigAgents`; the browser check's round 2 fixed there too).** The
+request (user, 2026-11-27): *"a foot soldier, a knight, a sniper, … all from the human kind, each with
+a different skill tree, gear, hairstyle, clothes"*; and the panels piling up, hit zones a section of
+their own, subscreens staying on a module switch.
+
+- **The Rig around named agents** ([editor-and-tools.md](../engine/editor-and-tools.md#agents-and-squads-the-rig)):
+  - **done:** the top bar's 🦴 Rig picker lists the agent library by kind (Humans, Dogs, Animals,
+    Vehicles), then the other rig objects; + New agent… (name, kind, start from), Duplicate, Rename,
+    Delete; presets Foot soldier, Sniper, Knight, Samurai, Medic, Officer, Civilian (each its own tree,
+    gear, hair, beard, clothes, skin, age and build); an agent picked is loaded whole onto the figure;
+    **autosave** to the library, its state in the Agent section ("● Saving…", "✓ Saved");
+  - **done:** the Rig's sections per kind: Agent (name, kind, notes) · Looks · Body · Skills · Gear &
+    loadout · Clips · Hit zones; Looks its own section (clothing colour and camouflage, the period
+    garments of operator/garment.js, hair, beard, skin, age, tattoos, chains, ropes); Body its own
+    (bodyPanel and 🗿 Sculpt…); a dog's and an animal's looks (breed or species, coat, size, markings);
+  - **done:** the skill tree as an overlay in the stage (under the top bar, the figure live beside
+    it, Esc or ✕), and a skill's card: ▶ its animations on the figure, + Add animation (any clip, for
+    him or all of his kind), ＋ New animation… on that skill, ✕ remove;
+  - **done:** Edit world's From the Rig places the picked agent (one guard as designed: models/enemy.js `agent`);
+- **The panels** ([editor-and-tools.md](../engine/editor-and-tools.md#the-editors-layout)): one left
+  dock (the outliner or the section's overlay), one right dock (the properties), the transport and
+  Force box in one bottom strip between them (only in Clips and the acts' sections), FPS in the bar,
+  one overlay at a time (stacked with ← Back), the overlays and panels of a module or section hidden
+  when another is active and restored on return (editor/topBar.js, ui/overlay.js).
+- **Hit zones**: the hit zones' list only in the Hit zones section, the zones drawn over the body
+  there (they sat inside it, depth-tested: hidden), the picked one lit; the dragon's, phoenix's,
+  helicopter's and vehicles' hit parts shown while their section is open.
+- **The browser check's round 2 (2026-11-27)**: the Story ▾ picker opened from the Rig no longer
+  draws the Story graph over the Rig (a stage not of the active mode is hidden: src/style.css,
+  editor.js showStages) and Esc closes the picker; the Force box and the transport share the bottom
+  strip; scrubbing, stepping or holding a clip no longer feeds the force and contact read-out (only
+  playing it); Save as… is a popover under its button, not inline in the bar; the game menu's ☰ sits
+  under the bar; place names lifted under the top bar are not drawn there; 🫀 Echo and 🦴 X-ray
+  toggle off on a second click; the Story graph fits the view beside its side panel; sculpting folds
+  the right dock and frames the figure in the free stage.
+- Tests: test/rigAgents.test.js.
+- What's left:
+  - Play does not pick the Rig's agent where it picks a character of its own (the walk-in, the
+    player's man); dog and animal *markings* are kept with the agent but not yet drawn
+    (models/dog.js, render/animals.js draw the breed's or species' coat); a dog, animal or vehicle
+    agent is edited on the Rig's human stage (its own figure is not shown there); squad men of the
+    squad designer carry their agent's added clips, a squad's men edited in Edit world do not.
+  - Edit world keeps its own panels (outliner, properties, palette, the patrol and movie panels) as
+    before: the rule is applied to the Rig; the dragon's, phoenix's, helicopter's and vehicles' acts
+    and hit parts are still one section each (not split into Acts and Hit parts); the Rig's old
+    standalone page (rig.html, without the editor's layout) keeps its old side panel.
+  - Mouse-wheel zoom in sculpt mode: to see in the browser ([docs/TODO.md](../TODO.md#verification)).
+
+## Phase CL — editing any animation in the Rig; parkour against its obstacles
+
+**Status: Done (2026-11-27, branches `animEdit2`, `animEdit3`).** The requests (user, 2026-11-27):
+pause any animation and edit it in the Rig, then a second round: undo, several keys at once, the
+built-in's motion under the edit, bake, the shipped clips in the project, the skeleton and the flow of
+the moves; the parkour legs against their obstacles.
+
+- **The transport and the Clips folder**: the transport bar (play, pause on Space, steps on the
+  arrows, scrub, speed, loop, the hands' and feet's paths), the ✏️ Edit the clip folder (bones by the
+  list, a click or a rotate gizmo; hands and feet dragged or pinned; the root) and Save / Save as /
+  Revert to original (rig/clipTransport.js, rig/stage.js;
+  [editor-and-tools.md](../engine/editor-and-tools.md#editing-any-clip-in-the-rig-the-transport-the-clips-folder-save--save-as)).
+- **Parkour against its obstacles**: the parkour legs are fixed in the code that makes them (foot IK,
+  the vaults' feet on the top, the climbs, drops and slide against their obstacles;
+  [people-and-ai.md](../engine/people-and-ai.md#parkour-over-up-and-down-obstacles-aiparkourjs-operatorrigjs)).
+- **The second round** ([editor-and-tools.md](../engine/editor-and-tools.md#undo-and-redo-and-the-keys-several-at-once)):
+  - **done:** undo and redo per edit (↶ ↷, Ctrl+Z / Ctrl+Y; rig/clipHistory.js) and the keys several
+    at once (the Keys section: picked, moved a frame, copied and pasted, deleted, scaled in time);
+  - **done:** the built-in's own motion under an edited copy's curves and paths (faint, dashed), and
+    ⤓ Bake to keys (the whole clip recorded into keys over the rest pose, to retime it);
+  - **done:** src/data/clips.js, the shipped animations the boot installs under the browser's; ⇪ To the
+    project writes it through the opt-in dev save (`serve.mjs --dev-save`, localhost only, that file
+    only) or downloads clips.json for `node scripts/clips.mjs merge`;
+  - **done:** the far crowd and the stand-ins walk as an overridden walk or run does (ai/crowdGait.js:
+    its swing and period); every OperatorFigure plays the overrides as before;
+  - **done:** a Save-as (duplicate, recording) of a parkour act keeps its move and is carried along its
+    path over the obstacle; the feet at the Obstacle slider's ends fitted to its height
+    (operator/rig.js fitParkour; the vaults' soles within 1.5 cm, the test tightened from 6 cm);
+  - **done:** one transport bar for the Clips folder and both docked editors; the bar above the hint line;
+  - **done:** the skeleton view (over the body, ghosted, alone; the picked bone; humans and the dragon)
+    and the flow of the moves (trails by speed with frame and key ticks, onion, strobe, velocity arrows),
+    built once per clip or edit (rig/motionViz.js).
+- Tests: test/clipOverride.test.js, test/clipTransport.test.js, test/parkourObstacles.test.js,
+  test/clipHistory.test.js, test/clipShip.test.js, test/motionViz.test.js.
+- What's left:
+    - the dog and the other animals are not on the Rig's stage, so their skeletons are not seen there
+      yet (`boneSkeleton` draws any object with bones once it is); the phoenix, helicopters and vehicles
+      have none drawn;
+    - the flow (trails, onion, strobe) is for the human clips on the transport; the dragon has the
+      skeleton only;
+    - the docked editors' own edits (the card's ✏️ adjustments) are not on undo; Bake keeps the 17
+      edited bones and the hips, not the weapon's or the fingers' tracks;
+    - the crowd's instanced figures take the override's swing and period only (their shader walk has
+      no other poses); seated, climbing and lying stand-ins are as before;
+    - the parkour fit moves the feet up and down only (an obstacle's other thickness or distance is the
+      root path's, as before).
+
+## Phase CM — sculpting agents' body, fur and cloth in the Rig
+
+**Status: Phases 1 and 2 done (2026-11-27, branches `sculptBody`, `sculptSkin`), and the sculpt mode's
+look (2026-11-28, branch `sculptLook`); phase 3, fur and hair, being built (branch `sculptFur`); phases 4
+(cloth) and 5 (the weather on the body) open.** The request (user, 2026-11-27): a full sculpting tool
+for the agents' body, fur and cloth. PLAN3's agent designer asked for *"clothing and looks … skin,
+hair, a dog's fur and markings"*, built only as a few pickers ([ai/agents.js LOOKS](../../src/ai/agents.js)).
+
+### The request
+
+  - **The body from the inside out:** the layers are bone, muscle, fat and skin, so what is sculpted is also what the hit tests use.
+    - **Height and proportions** set on the skeleton itself.
+      - Each bone's length and width: stature, limb, torso and neck lengths, shoulder and hip width, hand and foot size.
+      - Height is the result, not a scale: the animations, IK and gear fit follow the new skeleton.
+    - **Muscle:** per muscle group (neck, shoulders, chest, arms, back, core, glutes, thighs, calves), by volume and definition.
+    - **Fat:** body fat overall and where it sits.
+    - **Skin:** the surface over all of it, then sculpted with brushes.
+    - Each layer shapes the one above it.
+  - **The anatomy for the hit calculation:**
+    - **Today:** the skeleton, arteries, veins and organs in [sim/anatomy.js](../../src/sim/anatomy.js) have the same fixed measurements for everyone. Broken bones, cut vessels and bleeding come from them, and the x-ray and echo views ([render/anatomyVision.js](../../src/render/anatomyVision.js)) draw them.
+    - **Wanted:** they follow the sculpted body. Bones scale with the skeleton. Vessels and organs move with the bones and muscles. The depth of muscle and fat over each one is the sculpt's.
+    - So a bullet's or blade's path through a heavy or a thin man meets what is really there:
+      - what reaches a bone or artery;
+      - how deep the protection is;
+      - where an organ sits.
+    - Mass, reach and strength follow from the body as well.
+    - In the sculpt view, every layer can be shown, hidden and edited: bones, vessels and organs drawn as in x-ray and echo, with veins and arteries editable in their main paths.
+  - **Body sculpting:** brush sculpting on the skinned mesh as the main tool.
+    - Brushes: push, pull, smooth, inflate, pinch, flatten, crease, grab.
+    - Symmetry, masks and layers (each a strength to dial in or out). The sculpt is kept as offsets on the base body, so it skins and animates.
+    - Surface detail on the skin: visible veins, scars, tendons.
+    - Faces join the faces lab's work ([faces.html](../../faces.html)).
+  - **Fur and hair:** grooming per vertex for dogs, animals, hair and beards.
+    - Brushes: comb (direction), length, density, clump, curl, and colour or pattern paint.
+    - Drawn as shells or strands by tier.
+  - **Cloth:** a pattern editor.
+    - Garments from panels (shirt, coat, trousers, boots, hat, period clothes), sewn round the body.
+    - Fit, thickness, material (cotton, wool, leather, canvas) and colour.
+    - Drawn with cloth simulation up close, by tier and distance. Garments replace the clothes painted on the soldier's body ([operator/garment.js](../../src/operator/garment.js)).
+  - **Saving:** saved with the agent (its library) and exported. Placed agents carry their sculpt, groom and clothes into scenes, Play and the films. Detail LOD by distance (the quality principle).
+  - **The weather on the body, fur and cloth, animated** (user, 2026-11-27).
+    - **Today:** mud from the terrain colours a figure in three zones, boots, legs and body, with how wet it still is ([sim/mud.js](../../src/sim/mud.js), operator/shader.js `uMud`). Rain and wind don't reach skin, hair, fur or clothes.
+    - **Rain and water:**
+      - Skin, hair, fur and cloth get wet by exposure: rain from above and the wind's side, wading or swimming up to the water line, splashes.
+      - Wet means darker and glossier, cloth heavier and clinging to the body, fur and hair clumped and flattened, drops running and dripping off.
+      - Drying over time by the air's temperature, wind and sun; a shake-off for dogs and animals.
+    - **Wind:** hair, fur and loose cloth (coats, capes, flags of a scarf) move with the wind's speed, gusts and direction, through the cloth and fur simulation. The body leans into a strong wind.
+    - **Mud and dirt by the terrain:**
+      - Splashes and caking where the body touches or kicks it up: feet, legs, knees, hands, a fall's side.
+      - By the ground's surface (mud, sand, snow, dust, blood) and colour.
+      - Fur clotted with it; washed off by rain or water, dried and flaking.
+    - **Snow, frost and cold:** settling on shoulders, hair, fur and brims; rime on a beard; breath fog (exists for the cars' exhaust).
+    - **Heat:** sweat on the skin and dark patches in cloth after effort.
+    - **Simulated, not painted:**
+      - Per-region masks on the sculpted body, fur and garments, driven by the simulation's weather and terrain.
+      - The rig shows them live: the Rig's stage gets a weather panel to preview and tune.
+      - Detail scaled by tier and distance; the masks are cheap.
+
+### Phases
+
+1. ~~The skeleton's proportions and height, with the anatomy (bones, vessels, organs) following them in the hit tests.~~ Done (2026-11-27, [sim/body.js](../../src/sim/body.js); docs/engine/people-and-ai.md "His body"): each bone's length and width per agent (presets and per-bone sliders in the Rig's Agent tab, Body), height from the bones; the figure bound to them through the skeleton's inverses (shared sculpt and shader), the clips fitted each frame (hips by the legs, hands to the grips, feet planted); the anatomy's bones, vessels and organs moved and scaled with the segments in the hit tests and the x-ray and echo (also on the Rig's figure); mass, stride and reach into mobility and the climber; saved with the agent, carried into squads, scenes and Play. Left of it:
+   - the clips' own targets are the average man's: a very short man's hands fall a cm or two short of the rifle's grips at full stretch (the weapon is not pulled in), and contacts other than the grips and the planted feet (a ladder rung, a car's wheel, a partner's body in a drag) are not refitted;
+   - the coarse prefilters before the anatomy (ai/enemies.js hit box 0.45 m, sim/ordnance.js `manHit` 1.85 m tall) and the eye height for sight (1.6 m) are still the average man's;
+   - the crowd's and the city's stand-ins (render/crowdFigures.js), animals and dogs have no body yet;
+   - normals are skinned without the inverse transpose: a strongly non-uniform bone (a very broad, short limb) shades slightly off.
+2. ~~Muscle, fat and skin layers, and brush sculpting.~~ Done (2026-11-27, [sim/bodyLayers.js](../../src/sim/bodyLayers.js), [sim/bodySculpt.js](../../src/sim/bodySculpt.js), [operator/sculptLayers.js](../../src/operator/sculptLayers.js), [rig/sculptPanel.js](../../src/rig/sculptPanel.js); docs/engine/people-and-ai.md "His muscle, fat and skin"): muscle per group (volume, definition), fat (overall and where), skin (veins, tendons, age, scars); the surface baked per design into his own meshes (near full, far coarse, a budget; no program of his own, nothing per frame); the hit anatomy's tissue depths and vessels follow, mass and strength too; brushes (push, pull, smooth, inflate, pinch, flatten, crease, grab) with radius, strength, falloff, X symmetry, masks, layers, undo and redo, stored sparse and quantized in the bind pose; the Rig's sculpt mode (🗿 Sculpt… in the Body step); the weather's per-region masks (`skinMasks`), the mud their first user. Left of it:
+   - a near bake takes ~60 ms on the main thread when a sculpted design first comes within NEAR_DETAIL (a worker, or baking ahead, would hide it);
+   - the lattice's 6 mm cells blur a crease finer than that; thin parts (fingers, ears) take a stroke on both faces;
+   - definition is drawn by the displacement only (no normal-map detail of the fibres); the veins are a pattern, not the anatomy's vessels;
+   - shadows are cast with the average body's low meshes; the hit zones (render ZONES) and the coarse prefilters are not widened with the fat;
+   - the faces lab's faces are not sculpted with them (a sculpted face moves with the face rig approximately);
+   - vessels and organs are shown in the sculpt view, not yet editable; the crowd's stand-ins have no flesh;
+   - ~~the sculpt view draws the soldier's clothes as skin over his clothed sculpt~~ (2026-11-27: the bare body, `anat`).
+3. Fur and hair grooming (being built: branch `sculptFur`).
+4. Cloth, by patterns (open: next).
+5. The weather on all of it: wet, wind, mud, snow, sweat (open: after cloth).
+
+The masks start with phase 2 for the skin, and each later phase adds its own.
+
+Phase 1: tests test/body.test.js; described in [People and AI: his body](../engine/people-and-ai.md#his-body-the-skeletons-proportions-simbodyjs).
+Phase 2: tests test/bodyLayers.test.js, test/sculptFigure.test.js, test/sculptPanel.test.js; described in
+[People and AI: his muscle, fat and skin](../engine/people-and-ai.md#his-muscle-fat-and-skin-and-brush-sculpting-simbodylayersjs-simbodysculptjs).
+
+### The sculpt mode's look (branch `sculptLook`)
+
+Done (2026-11-27/28; [People and AI: the bare body](../engine/people-and-ai.md#his-muscle-fat-and-skin-and-brush-sculpting-simbodylayersjs-simbodysculptjs)):
+a bare anatomical body to sculpt (sculpt.js `anat`, bare head and hands, everything carried hidden),
+the clothes over it reading the sculpt on the skin under them; the muscles' shares are their
+anatomical forms and the presets distinct (woman added); veins raised along the superficial veins'
+paths; a dab stronger, the brush painted on the skin, front/side/back and framing; the sculpt saved
+delta- and Rice-coded (~4× smaller). What is left of it:
+
+  - the bare body is sculpted in the held-rifle bind pose: its hands keep the grip's curl, its arms
+    the rifle's hold (a relaxed or A-pose bind for sculpting would read better);
+  - the pectorals still read a little round on the average man; the bodybuilder's lower thigh and
+    calf show their bellies' ends as steps; the skinny man's pectoral edge shows as a ridge;
+  - the bare foot and toes are simple; no nails on the hands or feet; the neck is the bare head's
+    (thin for a heavy man: the head's mesh has no muscle of its own);
+  - the woman's build is a man's body with her skeleton, breasts and hips: no face or pelvis of her own;
+  - the veins' paths are per arm frame, not per vertex: a heavy sculpt (a grab) on the forearm can
+    move the skin off them by a few mm;
+  - the veins read faintly in the browser check (sculpt3-shots veins-*.png): soft ridges, most of the
+    forearm's on its underside in the held-rifle pose; their width and height want tuning by eye in a
+    relaxed pose (and a normal-map detail at the full LOD).
+  - the first seconds in sculpt mode show the old clothed body as skin without legs, until the bare body is ready (sculpt3-shots build-average-front.png): it needs a waiting state.
+
+## Phase CN — the Terrain mode on scenes built in code
+
+**Status: Done (2026-11-27, branch `terrainTake`).** The request: terrain mode on the scenes built in
+code. **⛰ Take over this ground** beside "+ New terrain" ([editor/terrainMode.js](../../src/editor/terrainMode.js),
+[models/groundTakeover.js](../../src/models/groundTakeover.js), the terrain's height map
+[models/terrainHeightmap.js](../../src/models/terrainHeightmap.js);
+[editor-and-tools.md](../engine/editor-and-tools.md#terrain-the-ground-from-above)). The docks, the city
+and the great forest rebuild from their terrain voxel for voxel; the height maps 5–43 KB saved.
+
+- Tests: test/terrainTakeover.test.js.
+- What's left:
+  - What a generator placed at its own ground's height (trees, props, a quay's posts with a fixed height) stays at that height when the ground under it is raised or lowered; objects with y *auto* do not follow either (they are placed on the generator's ground, before the terrain).
+  - The generator still runs and its ground is stripped each build (~0.1–0.3 s more on the city and the great forest); a generator changed in code later changes what is stripped, not the terrain.
+  - Each place of a world is taken over by itself (its own terrain); the land round a place (render/edgeGround.js, the archipelago) and the sea (not voxels) are not part of it.
+  - Ground under a structure that is lowest in its column (a cellar's floor, a quay wall sunk in the land) and ground above a structure stay the generator's.
+  - Each rebuild after a brush stroke or undo takes 50–85 s in the city and the forest. It needs an
+    incremental rebuild of only the columns touched (being done: branch `polishFixes`).
+  - A raise next to a building lifted its roof's ground and made it grassy.
+
+## Phase CO — gravity and time zones, and their spells
+
+**Status: Done (2026-11-27, branches `zones`, `zonesFix`); seen in the browser (timeLab, gravityLab:
+`%TEMP%\claude\verify-round2\`).** The requests (user, 2026-11-27): everything feels the gravity zones,
+and a gravity spell; time zones (frozen, slow, fast) and a time spell
+([physics-and-sound.md](../engine/physics-and-sound.md#gravity-and-time-zones-simgravityjs-simtimezonesjs),
+[people-and-ai.md](../engine/people-and-ai.md#magic-and-telekinesis-aimagicjs-aitelekinesisjs)).
+
+- **Gravity:**
+  - **Built:** the men, dogs and animals float (drift, grab holds, pull themselves out, land), jump higher and fall slowly in light gravity, are slowed or pinned in heavy (sim/zoneBodies.js), their way-finding keeps out of a zone they would float or be pinned in; ragdolls, rigid bodies and the vehicles' world feel the zones (a car's grip from its weight, lifted in reverse); grenades, arrows, rockets and thrown men bend; hot gas rises against the local pull (a flame weightless a ball); a fountain's jet bends, a pond lifts out as globes weightless (sim/zoneWater.js, models/waterJet.js); sand and snow by the pull. The spells weightless, light, heavy, lift, well, push and dispel (ai/zoneMagic.js), used by the AI casters (ai/zoneTactics.js). Scene `gravityLab` (a guard floating off, fountains).
+  - **Left:** bullets do not bend in a gravity zone (rays; centimetres at fight ranges); the voxel water and a collapse's falling voxels keep the plain gravity (only the fountain's drops and the globes feel it); the squad's nav grid does not route round a zone (a man stops at its edge); a ward against a spell (a dispel ends one); the walker's (your) float is walk/walk.js's own; the gravity spell's look is the zone's shimmer and the cast's flash, no dust and debris pulled yet.
+- **Time zones:**
+  - **Built:** the time zone (models/timeZone.js, Edit world: box or sphere, soft edge, rate 0 stasis .. fast; sim/timeZones.js), the rate blended across its edge (nothing jumps in speed). Inside at its rate: the men, dogs, animals and their clips (held in stasis), rigid bodies, vehicles and ragdolls (a per-body scaled step; fixed in stasis), grenades, arrows, rockets (the fuse too), bullets (crawling through a slow zone as a seen round, hung in stasis, a shot again out of it), the solids' heat and fire (dt × the rate of the air cell over each voxel), the air's heat, smoke, flames, gas and flow in its cells, debris, shards, leaves, water drops, snow settling, the sound from inside (pitched). The look (render/zoneFx.js): the edge shimmering, blue slow, ice stasis, warm fast, trails in fast zones. The spells slow, haste, stasis (and dispel). Scene `timeLab`.
+  - **Cost:** measured in one process, the same scene (a burning stack, three guards, a crate; 28×8×20 m at 0.2 m) stepped in alternating batches against the tree before this work: without zones no difference beyond the noise (2.78–3.16 ms against 2.97–3.36 ms a step, the order of the two deciding which is faster); with a gravity and a time zone over it about 7% more (2.18 against 2.03 ms).
+  - **Left:** something half in (a man's arm reaching in) takes the rate of his middle; from inside, the world outside does not race (the camera and your own walker are not in a zone's time); rain and the drawn snow falling are not slowed (render-side); the air's mixing and its heat exchange with the solids are not split by rate within a step (the change is scaled as a whole); the GPU air does not model zones (the CPU takes over while there is one); the fountain's drops are points, the globes plain spheres (no merging, no surface tension).
+- **What the browser check found** (zonesFix):
+  - **Fixed:** timeLab's bubbles sat with their middles 3.7–4.2 m up (a sphere's middle is half its width over the ground), so no fire, round or guard was in one: sunk round their props (a test checks the rate at each fire, the maple, the rifle's line, the guard's route); the stasis comes on at 6 s (its fire burning first); the jet arcs in from 2 m outside and hangs at the top of its arc, its drops drawn as streaks; a deep core (0.004) on the rifle's line where the rounds crawl, seen (a round hangs only under 0.001 now); the guard deaf to the rifle on a drawn round through the slow bubble. gravityLab's fountains drained their basins in under a minute (their drops landing outside) and then threw nothing: the mains top them up; the jet's speed is for its height under the pull there (weightless it leaves slowly and hangs as a cloud). Its globes drifted to the roof: slow now, kept under 3 m over their water and inside their zone. A brazier per bay; the air in a zone keeps the wind apart from what the fire drives (weightless no draught round the flame), the heater flame stands against the pull (a ball weightless), the drawn flames and sparks rise and fall by the pull; the wind down to 0.8 m/s. The floating guard treads the air with a slow tumble and roll about his hips, swims along a hold. The zone spells on U / Shift+U and I in play; their durations 8–9 s at no skill. The zones tinted as a volume, the gravity colour by its pull (the moon a grey-blue).
+  - **Left:** the float pose is the treadWater and swim clips turned about the hips, not a clip of its own (one in operator/rig.js would be better: arms drifting up and forward, knees half bent, the neutral body of weightlessness); the air grid is 0.4 m in the labs, so a brazier's flame is a cell or two: the ball and the lean show in the drawn flames and the smoke more than in the field; a weightless jet's drops go at 30 s rather than gathering into globes; the volume tint is not cut by what stands inside a zone.
+- Tests: test/gravityZones.test.js, test/timeZones.test.js, test/zoneMagic.test.js.
+
+## Phase CP — the winter look, and what the wind carries
+
+**Status: Done (2026-11-27, branches `winterRoad` and `winterLook`, merged 2026-11-28); not all seen in
+the browser yet.** The requests: the browser check's round 2 on `winterPass` (captures in
+`%TEMP%\claude\verify-round2\`), and (user, 2026-11-27) *"wind can also take sand, leaves, snowflakes
+with it"*.
+
+- **The road** (winterRoad): the land round the box (render/edgeGround.js) a ring with the box's
+  footprint open (the plane through the box lay over the road and the bridge deck, white with blue
+  blotches); road ice drawn (render/roadIce.js: wet darker and glossy, black ice a near-invisible
+  glaze, frost's crystals by the edges; by tier); the cars' way over the bridge deck, a route planned
+  again past its end, rolling back up a hill handled ([vehicles.md](../engine/vehicles.md#the-road-the-weather-and-the-wind)).
+- **The look** (winterLook):
+  - **done:** the exhaust's puffs soft gaussians, wide and faint (a five-lobed rim read as stars);
+    the wet road darker and glossier, the black ice a near-mirror bluish glaze (render/roadIce.js);
+    the bridge deck laid as asphalt (models/wall.js `topFinish`: it was drawn as a roof's ballast
+    gravel); the snow on the fields on the ground's terrace ramps, not voxel stairs (sim/snow.js
+    `groundRamps`: lit treads and dark risers banded the fields in the low sun, the likely cause of
+    the dark streaks: the simulation had no bare ground there); the car's snow cushions lit as the
+    ground's snow (their unlit shader went dark blue at dawn).
+- **What the wind carries** (winterLook, [weather-sky-water.md](../engine/weather-sky-water.md#the-sky-the-seasons-snow-and-ice)):
+    by the wind (sim/snowDrift.js: scour, drifts in the lee, cornices, onto the road, onto parked
+    cars; render/snowDrift.js: a ground blizzard and spindrift); the lee of what stands
+    (sim/windShelter.js); flakes and rain carried by the wind where they are, eddying in a lee
+    (render/rain.js); leaves stopped by walls, piling in corners and the lee (sim/foliage.js); sand
+    carried on across a road (sim/sand.js `F.skin`). Docs: weather-sky-water.md.
+- Tests: test/winterRoad.test.js, test/snowDrift.test.js, test/windDrift.test.js.
+- What's left:
+  - **left:** see the browser check of winterLook (below, or its report) for whether the parked car's
+    dark-blue box and the lapping car's slab over its roof are gone; snow on the windscreen's foot
+    and in the wheel arches is not drawn as its own cushion (the pane's snow lies thickest at its
+    foot); the road on the hill is still stepped paving (not a ramp).
+
+## Phase CQ — riders on their bikes, the bikes' look, the kit on a bent back
+
+**Status: Done (2026-11-27, branch `riders`; 2026-11-28, branches `bikeLook`, `kitFix`).** The report
+(2026-11-27): *"they look as an object put on top of the other"*.
+
+- **Riders seated** (sim/bikeDynamics.js `riderPoints`, render/riderIK.js, the stand-ins astride): a
+  rider's hips on the saddle, his hands on the grips and his feet on the pegs or pedals
+  ([vehicles.md](../engine/vehicles.md#two-wheels-the-motorcycle-and-the-bicycle)).
+- **The kit**: a rider's backpack and slung rifle floated detached above his back when he bent to the
+  bars (the kit did not follow `reachFor`'s spine bend): the worn kit put back on the skin each frame
+  (operator/kitFollow.js), a least-squares rigid fit over the whole part (kitFix).
+- **The bikes' look**: the motorcycle was crude (boxes, flat panels, a block engine): now a real trail
+  bike (frame, fork, swingarm, engine and exhaust, tank and seat shapes, knobbly tyres, PBR materials),
+  the bicycle likewise: rig/motorcycleMesh.js on rig/bikeKit.js (5 draw calls a motorcycle, 8 a
+  bicycle; near and far builds).
+- Tests: test/riders.test.js, test/bikeLook.test.js, test/kitFollow.test.js.
+- What's left: getting off is drawn only for the world's riders (render/enemies.js), not for you (your
+  walking figure takes over where walk/bikeRide.js puts you) and it slides his root sideways to where
+  the AI put him (ai/vehicles.js: 1.3 m out); the body leans with the bike, not more or less than it
+  (no hanging off in a bend, no counter-lean on the dirt); the head is not turned up when his back is
+  bent down to the bars (`reachFor`); a pillion's hands hold the rider's waist as a point, not his
+  body; your own figure on a bike (render/cars.js) is the average man's (no `setBody` there); the
+  rider's attack position (being done: branch `polishFixes`).
+
+## Phase CR — the office film's look, and the film light
+
+**Status: Done (2026-11-27, branches `officeLook`, `filmLight`).** The browser check of the office raid
+(phase CG).
+
+- **The office look** (officeLook): the motorway's smoke wall mended (a jump back read as a 3400 m/s
+  crash, a stalled frame while the place loaded as a 7 m/s one for every car, the steaming wreck's
+  steam piled up in the held air: sim/occupants.js TELEPORT, sim/suvParts.js stepWreck); the window
+  panes' rough stone (a voxel of wall left behind each pane); the walls' and pillars' rock look (the
+  concrete scan calmed, the walls painted); the fume hood and the lab's door modelled; the throw shot
+  side on; the van's speed its own, the convex mirror cheaper. Tests: test/officeLook.test.js.
+- **The film light** (filmLight): the lens's bloom takes only the near-white (render/cinePost.js
+  CINE_BLOOM: three's pass let the misty sky, the motorway's smoke and the lab's ceiling go white and
+  spread); the clouds' honeycomb under a closed deck gone (render/clouds.js: the march's first steps
+  short, the light step jittered). Tests: test/filmLight.test.js.
+- What's left: the fume hood's model stays when its voxels are blown away; the lab door's frame stays
+  when the door is blown (meant); the cables of the office's cameras run under its ceilings through
+  its walls; the clouds' faint lattice at low frame rates
+  ([weather-sky-water.md](../engine/weather-sky-water.md#known-limits)); the sky behind the helicopter:
+  a fine dither over the whole sky, and a hexagonal dotted band at the right edge.
+
+## Phase CS — Groups: a module for groups of agents
+
+**Status: Done (2026-11-27, branch `groups`); not yet seen in the browser.** The request (2026-11-27):
+groups of agents as a module in the top bar.
+
+- `👥 Groups: <name> ▾` after the Rig ([editor-and-tools.md › Groups](../engine/editor-and-tools.md#groups-the--groups-module);
+  [ai/groups.js](../../src/ai/groups.js), [src/groups/](../../src/groups/), [models/agentGroup.js](../../src/models/agentGroup.js)):
+  a library of named groups (squads, patrols, crews; flocks, herds, packs; schools, troops) with
+  members, formation, behaviour, home area and side; ten presets; a stage that previews the
+  behaviour; placed in Edit world as one object that expands into its members; run by Play; named by
+  the Story; kept in saved scenes with a copy of the definition. The Rig's Squad designer moved there.
+- Tests: test/groups.test.js.
+- What's left:
+  - **Play's own flocking:** in Play a flock of birds is the world's birds (sim/animals.js: they walk, lift off together at a fright, wheel and settle), not the group's boids with its weights; a school is sim/fishSchool.js's boids with their own weights. The group's flocking weights (`groupBehaviour` on each animal) are carried but not read by the world's sims yet.
+  - **A pack's own AI:** wolves run as working dogs on their own (ranging and searching round where they stand); no pack hunt (following a leader, surrounding prey) in Play yet.
+  - **Follow the leader, grazing's move-on time and a polygon home area in Play:** the herds of sim/herds.js keep their own leader's way and radius (the group's home radius is used as their range); a polygon home only bounds the preview.
+  - **Fish and apes on the stage:** a school is drawn as small darts (not render/seaLife.js's fish), apes stand where the preview puts them (the troop's sim is not run there).
+  - **The Story** names a group in a choice's condition (down, alerted, fled); an action that brings a group into the running world (`spawn: 'Wolf pack'`) is not there yet.
+  - **A group's members picked one by one on the stage** (to rig one, give one his own role) and a drag to set the formation's spacing in the view.
+
+## Phase CT — Objects: a module for designing objects
+
+**Status: Done (2026-11-28, branch `objects`); the browser check of 2026-11-28 (below).** The request
+(2026-11-27): Objects as a module in the top bar: sculpt new ones, import and export, photogrammetry,
+point clouds, a photo to depth or a silhouette.
+
+- `📦 Objects: <name> ▾` after the Groups ([editor-and-tools.md › Objects](../engine/editor-and-tools.md#objects-the--objects-module);
+  [src/objects/](../../src/objects/)): the model library's entries as named objects by heading, with a
+  search, + New object…, Duplicate, Rename, Delete, Place; the sections Shape · Sculpt · Materials ·
+  Physics · Import/Export · Place; designed objects from the primitives (box, sphere, cylinder, cone,
+  torus, capsule, plane) or a voxel block, sculpted with the body's brushes (one shared move,
+  sim/bodySculpt.js `brushMove`; symmetry, a mask, undo / redo, stretched faces split), booleans (add,
+  subtract, intersect: a BSP of our own, objects/csg.js; no CSG library was in node_modules), regions
+  painted with sim materials; import of FBX, STL and PLY besides glTF / GLB and OBJ; export of one
+  object as GLB, OBJ or STL; point clouds (PLY, XYZ / TXT, LAS) meshed in a worker (normals, signed
+  distance, marching cubes, decimated, coloured); one photo to a relief (Depth Anything V2 Small by
+  transformers.js 3.0.2 from the CDN, pinned, run in the browser; a luminance relief where it cannot
+  load) or a closed slab; a photo's silhouette extruded or lathed; placed in Edit world (+ Add › From
+  📦 Objects), listed in the Rig (Gear & loadout › Props from 📦 Objects), named by the Story
+  (`{ object, state: present | burning | destroyed }`); saved scenes keep the id, the name and a copy
+  of its shape when small (else a missing-object cube named after it).
+- Tests: test/objects.test.js, test/objectsImport.test.js, test/objectsPanel.test.js.
+- What's left:
+  - **Carrying an object in the Rig:** the Rig lists the library's objects; an agent holding one in hand or on his back (a prop as gear, on a bone) is not made yet.
+  - **The Story's actions with objects:** a condition names an object; an action that spawns or removes one in the running world is not there yet.
+  - **Sculpt layers:** the body's sculpt has named layers with strengths; an object's sculpt is one surface (undo by stroke, a mask), no layers.
+  - **Screened Poisson:** point clouds are meshed by a signed distance from each point's tangent plane and marching cubes (closed where the scan is; an open scan's edges grow by the band); no screened Poisson.
+  - **Textures through sculpting an imported file:** an imported model made sculptable becomes designed with its parts as regions and their colours; its textures are dropped (a photo object keeps its photo).
+  - **Browser check (2026-11-28, captures in `%TEMP%/claude/objects-shots/`):** the picker, a sculpted sphere, a boolean (a box cut by a sphere, a torus added), a point cloud of 180 000 points meshed in the worker (7 s, 104 000 faces), a photo to a relief slab (the depth model loaded and ran: source "model"), a lathed vase, the five placed in a new scene. Left from it: a welded box or a boolean's cut edges shade with ragged saw-teeth along their sharp edges (smooth normals across 90° edges over the BSP's sliver faces): creased normals for drawing (split at sharp edges) are wanted, in the stage and in the written .glb.
+  - **Booleans on big meshes:** the BSP is quick on primitives (tens of ms) but grows with faces: cuts on a mesh of 100 000 faces take seconds; the cutters are made coarse (detail 0.5). Cut walls are welded but not remeshed (long thin faces until sculpted, when they split).
+
+## Phase CU — the night sky
+
+**Status: Being built (branch `nightSky`).** The request (user, 2026-11-27).
+
+  - **Today:** the moon's position and phase come from the date, time and place ([sim/sky.js](../../src/sim/sky.js)), and it lights the night by phase. The stars are hidden by cloud and haze.
+  - **Wanted** (all by the scene's date and place where they can be, and lighting the ground and the agents' night sight, [perception.js](../../src/ai/perception.js), where they do):
+    - **Eclipses on their real dates.**
+      - Solar: the sky darkens and the corona shows; partial or total by place.
+      - Lunar: a red "blood moon" in the Earth's shadow.
+    - **The moon's colour by its height:** orange near the horizon.
+    - **Stars that wheel over the night** round the pole: real constellations, the Milky Way, the bright planets (Venus, Jupiter, Mars, Saturn).
+    - **Falling stars:** shooting stars any night, and meteor showers on their dates (Perseids, Geminids, …).
+    - **Northern and southern lights** by latitude and a solar-activity setting: green and red curtains that move, lighting snow and water.
+  - Scaled by quality tier, cheap on the laptop's medium.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

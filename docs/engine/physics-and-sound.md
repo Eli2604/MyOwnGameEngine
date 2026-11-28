@@ -746,7 +746,7 @@ bolt, gust, ward, blink and telekinesis (walk/walk.js `SPELL_ORDER`); I casts it
 8–9 s for those that last (weightless, light, heavy, well, slow, haste, stasis), to about 20 s at
 full skill; lift and push are short throws.
 
-**Cost**: without a zone, the same per step as before (measured: docs/TODO.md). With zones, the
+**Cost**: without a zone, the same per step as before (measured: [PLAN3 phase CO](../plans/PLAN3.md#phase-co--gravity-and-time-zones-and-their-spells)). With zones, the
 air's zone cells are listed once while the zones stay as they are (a spell's fade rebuilds the list
 every twentieth of its ramp), and each thing in reach looks its rate or pull up per step.
 
@@ -754,3 +754,17 @@ every twentieth of its ramp), and each thing in reach looks its rate or pull up 
 the world outside does not race (the camera is not in the zone's time); the voxel water and the
 falling voxels of a collapse keep the plain gravity; tear gas's own settling and the rain keep the
 world's.
+
+## Known limits
+
+What the impacts, bodies and sounds do not do yet (moved from docs/TODO.md on 2026-11-28; the ones
+to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
+
+- Ballistics ([PLAN3 phase BN](../plans/PLAN3.md#phase-bn--ballistics-ricochets-penetration-impacts-the-seas-sounds),  [physics-and-sound.md](#bullets-ricochet-penetration-embedding-simballisticsjs-plan3-bn)):  a round through a man is not continued (no over-penetration); the shotgun's pellets fly as one  round; arrows and the tank's shells keep their own models; the soldiers hold fire for a ricochet  towards their own men but do not yet bounce rounds round cover on purpose; a chewed-out block  falls as a broken pane does (no flying debris); the ricochet whine, the strikes and the sea's  voices (the chanty, the fiddle, the pawls, the kraken, the intro's ambience) not yet heard in a  browser (headless captures have no sound).
+- Furniture as bodies (sim/furniture.js, PLAN2 K): water from a hose, an extinguisher or a
+  sprinkler does not wet a part (a burning piece goes out only for want of oxygen); a plastic part
+  does not melt; the AI walks through furniture (a man walking calmly only brushes what stands on the
+  floor), it does not path round it; a piece's fire reads the air at up to three points a part (a
+  long sofa's base burns as three); after a blast ~60 awake bodies cost the rigid world 10–40 ms a
+  step for a few seconds; a city resident takes the nearest free seat or bed within ~3 m of the spot
+  his room gives him (it may be in the next room through a wall).

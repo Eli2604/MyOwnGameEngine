@@ -72,7 +72,7 @@ Big scenes are split twice over:
     each first cell, at about half its cost;
   - rain per column with the fields at hand (Simulation `rainColumn`, `rainVoxel`), and the rain's
     cooling of the gas looked at only where the gas is over 100 °C.
-  The numbers per scene are in [docs/TODO.md](../TODO.md#performance).
+  The numbers per scene are in *Known limits* below ([step and frame times](#step-and-frame-times)).
 - **Soldiers far off are coarser** (OperatorFigure.setDetail): a soldier is ~570k triangles
   sculpted; beyond 6 m from the camera it swaps to the 'low' sculpt (its shadow too),
   ~54k, sculpted in under a second after the first. The rig page's shadow map is 2048².
@@ -104,7 +104,7 @@ with the machine's load: compare runs made one after the other on one machine. O
 the two kinds and one run can take twice as long as the one before: pin it to the performance
 cores (PowerShell: `$p = Start-Process node -ArgumentList ... -PassThru; $p.ProcessorAffinity = 15`)
 and alternate the versions being compared. The latest figures
-are in [docs/TODO.md](../TODO.md#performance).
+are in *Known limits* below ([step and frame times](#step-and-frame-times)).
 
 Drawing: the voxel renderer draws only exposed
 voxel faces; ossuary bones are drawn only in the chunks near you. The resolution is the same
@@ -484,7 +484,7 @@ by render/quality.js `governFrame` (render/view.js `governQuality` feeds it each
 Tested in test/qualityGovernor.test.js (spikes, compiles, a GPU-bound and a CPU-bound scene, a
 light one, the see-saw).
 
-What medium and below also leave out for the frame (docs/TODO.md Performance): the sun's shadow map is
+What medium and below also leave out for the frame (*Known limits* below): the sun's shadow map is
 drawn every other frame (`shadowEvery`; at once when its fit moves by a tenth: a cut; high and ultra
 every frame); the frigate's and the shipyard's crews are full figures within the tier's `figFar`
 (23 m on medium, 40 on ultra as before; render/frigateCrew.js `crewNear`), their shadows within
@@ -664,3 +664,213 @@ is the smoke particles' white steam over the hot patch in the humid river air (r
 open, docs/TODO.md). The bloom
 takes only what is over its threshold (a soft knee), each pixel's share clamped (render/post.js
 `BLOOM_CLAMP`, 4).
+
+## Known limits
+
+The measurements, what is still too slow, and the tests that fail under load (moved from
+docs/TODO.md on 2026-11-28; what is to be done about them is one line each in
+[docs/TODO.md](../TODO.md#known-problems)).
+
+### Step and frame times
+
+Whole steps measured in node with `node scripts/bench.js <scenario> [warm] [steps] [dt]` (see
+[Performance and rendering](#performance-only-what-is-doing-something-is-computed)),
+in the last testing pass, on a shared machine under load (other agents' test runs at the same
+time): the times swing by up to 2× from run to run, so compare runs made one after the other. The
+scenes still too slow to play smoothly:
+
+- **The heat step's whole-grid scans** (`perfThermo`: what woke, the connected air spaces, the
+  heat arriving in sleeping air, the rain per column; [engine/performance-and-rendering.md](#performance-only-what-is-doing-something-is-computed))
+  were made cheaper with every field the same to the bit. Pinned to the performance cores, the
+  old and new code alternated, the best of 2–4 runs each (ms a step at dt 0.2, the heat step in
+  brackets; the machine was loaded and runs swung by up to 2×, so take differences under ~15 % as
+  noise: the frigate is mostly its motion step):
+
+  | Scene | Before | After |
+  |---|---|---|
+  | greatForest | 63.4 (54.6) | 58.6 (45.2) |
+  | city | 35.4 (32.1) | 28.6 (25.0) |
+  | city2 | 60.5 (61.4) | 38.9 (39.9) |
+  | seaSpray | 51.1 (33.5) | 36.7 (23.0) |
+  | furnishedHouse | 21.0 (19.3) | 20.4 (18.1) |
+  | fantasy | 20.2 (11.6) | 16.8 (10.4) |
+  | colossus | 26.4 (26.0) | 19.1 (18.9) |
+  | frigate | 18.7 (13.1) | 23.5 (14.2) |
+
+  The physics is unchanged: every field (temperatures, skin, moisture, flags, fuel, the air's
+  fields, the oxygen spaces) hashed the same before and after 30–150 steps of the great forest, the
+  orchard set alight (76 voxels lit; 4262 burning, 7177 charred, 14 burnt out, peak 1117 °C, the same
+  in both), the furnished house, city2, seaSpray, the colossus and the frigate.
+
+  What is left in the great forest's heat step (~45 ms): the air step over the awake cells and its
+  sweep of every cell for heat arriving (~14 ms), the check of every air cell and solid for what
+  woke (~10 ms: every one each step at 0.2 s steps, the guarantee that a change made from outside
+  the step is seen within 0.2 s), labelling the air spaces again every other step (~6 ms: a moving
+  body changes faces; an incremental labelling is not done), the rain (~5 ms), the solid passes
+  (~7 ms), the snow (~2 ms). The air on the GPU is the next step ([In progress](../TODO.md#later)).
+- **The great forest** (`?scenario=greatForest`, `riverPatrol`): 224 ms a step at dt 0.2 (the
+  `perf` work measured ~85–135 ms on a quieter machine; ~360 before it), ~59 ms pinned to the
+  performance cores after `perfThermo` (above). Its trees no longer come loose at the start.
+  In the browser (renderPerf, low tier, loaded machine) a frame moved ~25 MB to the GPU whatever the
+  tier: ~12 MB of buffer uploads (the flames', spray's and smoke's pools uploaded whole: now only
+  the live range, render/uploadRange.js) and ~12 MB a step of the GPU air solver's `writeBuffer`
+  (src/sim/gpu/gpuAir.js upload). That was the steps the CPU took over (`cpuFrame`): the GPU's
+  readback took ~350 ms on the shared iGPU, past MAX_GPU_WAIT, a third of the city's steps went to
+  the CPU, and each dropped GPU step marked every mirror invalid, so the next sent all of them
+  (29 MB, 123 ms in the city). Now the shadows take what came back and only the blocks that differ
+  go; the faces and occupancy are compared only when `passVersion` changes.
+- **The frame on the CPU** (`cpuFrame`, 2026-11-23): still far from 30 fps on the shared machine.
+  Frame times in ms (mean / median) at medium, the movie held at the dock, two windows of 5–6 s
+  after the figures were in; the old code (22d40dd) served beside the new and run in turn, the
+  machine loaded by other agents (450 MB free; a window with a shader compile in it is left out):
+
+  | Scene | Before | After |
+  |---|---|---|
+  | dock (intro) | 188 / 162 | 90–138 / 83–125 |
+  | city | 124 / 109 | 102–104 / 90–93 |
+  | greatForest (burning) | 228 / 239 | 210 / 219 |
+
+  The other tiers were not measured again (a switch recompiles for minutes on this machine). The
+  simulation in node at 30 frames a second (`bench.js <scene> 40 90 0.0333`, mean a frame):
+  intro 35 → 22 ms, city 34–36 → 24–26 ms (the heat at 10 Hz while quiet); the great forest burns,
+  so its heat steps at 20 Hz as before (node runs of it swapped: not compared). What went, by its share of the dock's frame: the near
+  place's background meshing (11 % → 1 %), the surface's own meshing and shading (11 % → 1 %), the
+  drawn parts' measuring (4 % → 1 %), the GPU air's uploads (5 % → 1 %); the great forest's heat
+  step 32 % → 19 %. Left over, by their share of a frame:
+  - matrices: `updateMatrixWorld` 2–7 % (the crew's rigs, the renderers' groups; the static props
+    were not set to `matrixAutoUpdate = false` here);
+  - the crew's posing (render/frigateCrew.js pose, operator/rig.js IK: ~5 % at the dock);
+  - the GPU air's round trip (~350 ms, so ~1/3 of the steps still go to the CPU): a lighter
+    readback (only the fields the CPU reads each step, the rest every few) or a longer wait;
+  - the GPU air's compare of its ten uploaded fields with their shadows every step (`same`, ~5 % of
+    the city's frame) and the merge after (~4 %): the CPU's writes to the air between steps are
+    sparse, a list of the cells it touched would replace both scans;
+  - `structure()`: every solid's flags and material looked at each step to find what falls or
+    flows (4–13 ms a step in node: intro, city, great forest) though nothing does; a count kept by
+    what sets F_FALLING / F_LIQUID or lays granular material would skip it (many writers);
+  - the activity scans (sim/activity.js gasRows, solidsAt: 6–8 % of a frame);
+  - the CPU air step's sweep of every cell for heat arriving (`exchange`, 4–10 ms when the CPU
+    steps the air): two cells a compare was only ~30 % faster;
+  - three.js's draw submission (setProgram, uniforms: 10–25 % of a frame) and native time
+    (`(program)`, ~25 %): the draw calls, not this work.
+- **The frame at medium and the auto tier** (`perfTiers`, 2026-11-26; Intel UHD, the machine shared
+  and short of memory, ~70 MB free at times: take differences under ~15 % as noise). Frame time p50 in
+  ms (mean in brackets), the intro held at the dock, ~10–40 s after the loading screen:
+
+  | Scene | Before, medium | After, medium | Before, auto | After, auto |
+  |---|---|---|---|---|
+  | dock (intro) | 200–216 (186–200) | 167–183 (164–180) | lowest, 144 | medium, 149 |
+  | city | 216 (197) | 200–233 (184–228) | lowest, 179 | medium (tried low once, undone), 266–465 (machine at its most loaded) |
+  | greatForest | 365–725 (357–758) | 271–350 (264–337) | lowest (page blocked) | medium (tried low 27 s after the loading screen, undone), 450 (loaded) |
+  | threeTrees | | | medium → lowest at ~58 s | medium (tried low once, undone), 200 (61 draws: the simulation's) |
+
+  Draws a frame at medium (renderer.info, with the shadow pass): dock 965 → 302–604, city 1172 →
+  576–980, forest 589 → 461–583; triangles dock 3.5 M → 1.5–2.6 M, city 4.2 M → 3.2 M. The view's
+  share (the lap profiler, ms a frame): dock 122 → 90–97, city 90 → 74–83, forest 274 → 120.
+  What changed:
+  - **The governor** (render/quality.js `governFrame`, `autoStep`; view.js `governQuality`): the
+    median of ~2 s windows; frames that compiled shaders, while a place is prebuilt, behind the
+    loading screen and 20 s after it, after a switch and lone hitches left out; a step down kept only if the frames
+    came under 40 ms or 25 % faster, else undone and held 5 min. Before, it fell to the lowest in each
+    scene for nothing: lowest was ~12–30 % faster, still 100–180 ms. test/qualityGovernor.test.js.
+  - **The crews** (render/frigateCrew.js): full figures within the tier's `figFar` (medium 23 m,
+    ultra 40 as before; ~20 draws each, ~12 more in the shadow: most of the dock's draws), their
+    shadows within 2 × `figDetail`, posed every frame within 9 m, further by `animRates`; the crew's
+    group matrix only (every figure's bones were composed a third time a frame).
+  - **The sun's shadow** every other frame on medium and below (`shadowEvery`, at once on a refit).
+  - **Trains** (render/railTrain.js): a car's door leaves merged while its doors are shut (a four-car
+    train 288 → 148 draws; the city's trains were ~270 of its ~600 draws a frame).
+  - **The surface's worker jobs** (render/worldSurface.js `chunkJobSteps`): gathered over frames
+    within the meshing budget (a chunk's samples with the ramps' margin are ~170 000 voxels, ~800 000
+    for a coarse one, 20–30 ms each): they were a fifth of the burning forest's frame and ~12 % of the
+    dock's (its neighbouring places meshed in the background).
+  - Tried and reverted: the GPU air left on the CPU while its readback is late (the city's air 40 →
+    59 ms a frame, the dock's 19 → 24: the GPU's late steps cost less than the CPU's own).
+
+  What is left, by its share of the frame at medium (CPU profiles):
+  - **the simulation**: the city ~45–50 % (the heat step: the air 40–45 ms, the activity scans
+    30–43 ms, the solid passes ~20 ms; the city is not quiet, so the heat steps at 20 Hz), the dock
+    ~28 %, the forest ~30 %. At 5–6 fps the heat step runs every frame and the activity scans look
+    at everything (K = 1): the cost falls as the frame does. The GPU air's round trip is 0.25–1 s on
+    the shared iGPU (half its steps late); its uploads in the city ~7 MB a step;
+  - **native time** (`(program)`, ~30–35 %): the GPU's own time and the driver; the GPU timer queries
+    are not available under ANGLE here, so the GPU's frame was not measured apart;
+  - **draw submission** (three.js renderObject, setProgram: ~8–10 %): the city's buildings (~140 draws
+    and 1.3 M triangles a frame under one group), the windows' instanced frames (~0.7 M triangles),
+    the stations (~80 draws: sign panels each with its own texture: an atlas would merge them), the
+    figures (~20 draws each: one skinned mesh per figure would be ~3);
+  - matrices (`updateMatrixWorld` ~3 % now), the crews' posing, `structure()` (2–6 ms a frame).
+  So 30 fps at medium is not reached on this laptop: the view is ~75–120 ms and the simulation
+  60–100 ms of each frame.
+- **The city** (`?scenario=city`): 89 and 63 ms a step in two runs at dt 0.05, almost all of it the
+  world's own step, not the city's life, police or riot (under 1 ms:
+  [people-and-ai.md](people-and-ai.md#the-citys-police-and-riots)).
+- **Motocross** (`?scenario=motocross`): 64–119 ms a step, the slowest 0.35 s (the 1.5 s spikes, a
+  whole-world refresh every 50th step, are gone: the refresh is spread over the steps).
+- **The rainy yard** (`rainyYard`): 33 ms a step (rain on solids at rest no longer wakes their
+  blocks).
+- **The sea battle’s and the kraken’s additions** (seaVisuals; measured with the machine at full load, so to be measured again): a boarding near the eye with its fallen falling as ragdolls was ~65 ms a step before the far-off ones were laid down at once (src/ship/deckRagdoll.js: physics only within 150 m of the eye, at most 4 falling a ship, 1/30 s steps); five bodies falling near the eye ~10–25 ms a 0.2 s step for the 1–2 s they fall; the kraken’s step ~0.95 ms at 1/60 s while crushing (was ~0.2–0.4); two ships in battle 7.1 ms a step (unchanged). The drawing: a torn sail’s holes ~3 ms once when its tear changes, the holes ~4 ms once when a mark is added, two draw calls for all holes, one for the ink; not timed in a browser.
+- The frame time on integrated GPUs with the AAA look (render/worldSurface.js, render/post.js): being
+  worked on (see [PLAN3 phase AV](../plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes)).
+- Scenes to fix while there:
+  - the great forest's opening camera sits inside a tree crown;
+  - `riverPatrol`'s opening camera faces away from the camp
+    ([PLAN3 phase AK](../plans/PLAN3.md#phase-ak--river-patrols-in-the-great-forest));
+  - the river camp fire's smoke is a large white cloud over the tents.
+
+### The load time
+
+- The load time (Intel UHD, ANGLE D3D11, the workstation shared): the shader programs now compile
+  in the background (render/asyncCompile.js, on by default; `?asyncCompile=0` for three's own
+  compile-when-drawn), the loading screen held till the surface and the programs are in (main.js
+  settleScene); the black/white surfaces of the first try were one stand-in shared by every
+  material (its colour never uploaded again). What is left:
+  - the full figures still come in 2–2.5 minutes after the page opens: their sculpt in workers takes
+    ~60–80 s on the loaded machine, then their programs compile. The figures' surface
+    (operator/shader.js with operator/garment.js) was ~55 s to compile alone on D3D, ~30 s now
+    (cloth and skinSurf called once, the noise's corners a loop); surf()'s id chain still inlines
+    fbm and vn in every branch: one noise evaluation for the branch's scales, chosen first, would
+    cut it again. Their programs could be started before the sculpt is done (the material does
+    not depend on it);
+    **2026-11-24:** done, and the sculpt's wait found: the page's thread handed each part to a
+    worker as the last came back, so the sculpt stood still whenever the page was busy building
+    the scene; the bare body's two parts were only asked for after the soldier's nine were in and
+    compiled. Now each worker has its own list (operator/rig.js sculptParts), the bare parts are
+    sculpted beside the soldier's, and a stand-in of three triangles starts the figures' program
+    at once (operatorStub). Measured (squadClash, the machine shared): the sculpt in at 29 s
+    (a lab page alone: 6–8 s for all eleven parts), the figures ready at 57 s after they were asked
+    for, where it was 2–2.5 minutes. What is left is the program itself (~55 s on D3D beside
+    the scene's own; a second visit takes it from the browser's cache in a few seconds): the
+    loading screen's 20 s cap (main.js SETTLE_FIGS_S) still lifts before it, so the stand-ins show
+    for about half a minute. Not measured again in the docks or the intro;
+  - the library's materials (render/pbr.js) are one program per variant (two-sided, instanced,
+    vertex colours, transparent: 5–10 of them a scene, ~3 s each on D3D, the voxel surface ~7 s);
+    merging the variants (one side flag a uniform) would need three's key changed;
+  - the compiles share the browser's one compile pool: a stand-in's small program waits behind the
+    large ones (18 s at worst, the mesh not drawn meanwhile); first the stand-ins, then the rest
+    in the order they are needed, would show the scene sooner;
+  - the intro's film look (render/cinePost.js) and the material bake (pbr.js bakePBR) still compile
+    their programs when first drawn (the page waits a few seconds, behind the loading screen);
+  - two or three 2–4 s waits are left in the scene's own pass, behind the loading screen: a material
+    drawn before whose program changes later (needsUpdate, an instance colour added: the gate knows a
+    material by its kind of draw, not by three's program key) and the RawShaderMaterials (never
+    gated) compile when drawn; the world's build itself holds the page 5–14 s at the start (CPU);
+  - measured (loaded machine, three agents): the loading screen goes after ~35 s (intro), ~40 s
+    (greatForest), ~50 s (city), not yet the 20–30 s aimed at: most of it the programs compiling
+    in the shared pool;
+  - after the loading screen the quality stepped down to the lowest on this machine: the governor
+    now keeps medium where a step down does not make the frames smooth or 25 % faster
+    (`perfTiers`, above).
+
+### Tests
+
+- Tests that fail only on a loaded machine or in a long batch (they pass alone; 2026-11-23, added to 2026-11-26): riverPatrols "a day: both squads out at 08:00…" (random: a boar, the dog's search; it still failed once in a batch beside a browser run), waveSpray "costs… per frame (the spray)" (13–35 ms against 16 with load), frigateCrew "a crew of 60… under a millisecond", forestCreatures "cost bounded", frigateBoarding "the men who go down fall as ragdolls…" (once, a fallen man inside her hull), sceneryPolish "the pasture: the herds keep to their ground…" (once in a batch), animalsHerds' cost bound, the cost bounds of introMovie and officeMovie ("the costs per beat"), submarine "…within a cost bound", kraken "its step is cheap", worldSurface's timing and batch tests ("the surface shaded again within a budget a frame", "a chunk meshed again: only its batch shaded with it"), carSight (the heater clearing the screen over minutes of simulated time) and riverBank ("driven to it, they stop at the edge and call").
+- The full test suite runs about 35–40 min; the tests that fail now and then are listed in this
+  subsection (under load, above; by seed, below).
+- The tests that failed now and then are seeded (test/seed.js; TEST_SEED=n to try one over other
+  seeds) and vehiclePerf measures this thread's CPU time. Over other seeds two still fail at times,
+  for reasons of their own: the catacomb guards leave a door open one time in five (seed 2: no door
+  closed in two minutes), and the dolphins' pod has one dolphin 16 m off one seed in eight (seed 7).
+  Other tests that draw from Math.random unseeded may still flake.
+- test/animalsHerds.test.js "each kind spawns…": the fox does not move in its 40 s (fails on the
+  base too).

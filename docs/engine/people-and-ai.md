@@ -176,7 +176,7 @@ and feet.
 
 ### His body: the skeleton's proportions (sim/body.js)
 
-The sculpting tool's first layer (docs/TODO.md, phase 1): each bone's length and width, kept with the
+The sculpting tool's first layer (PLAN3 phase CM, phase 1): each bone's length and width, kept with the
 agent (ai/agents.js `body`) and carried into scenes and Play (models/squad.js men, the world's man
 `e.body`, models/voxelizer.js). Null is the average man (1.80 m, 80 kg).
 - **Fields** (`BODY_FIELDS`, factors of the average man's): head size; neck length and width; the
@@ -226,7 +226,7 @@ agent (ai/agents.js `body`) and carried into scenes and Play (models/squad.js me
 
 ### His muscle, fat and skin, and brush sculpting (sim/bodyLayers.js, sim/bodySculpt.js)
 
-The sculpting tool's second layer (docs/TODO.md, phase 2), kept in his body (`B.layers`, `B.sculpt`:
+The sculpting tool's second layer (PLAN3 phase CM, phase 2), kept in his body (`B.layers`, `B.sculpt`:
 sim/body.js normalizeBody), so it goes wherever phase 1's body goes: the agent, the squad's men, the
 world's man `e.body`, his figure and his anatomy (the brush sculpt alone changes neither anatomy nor mass).
 - **Muscle** (`MUSCLES`): neck, deltoids, chest, biceps, triceps, forearms, back (lats, traps), core,
@@ -1319,7 +1319,7 @@ the residents, the lane traffic, the police and the riot), not the world's whole
 dynamics near the player (sim/cars.js, not the city's) ~10-12 ms more on that machine. The whole
 step of the city scene (`?scenario=city`: the heat, the air, the people of the world, the cars, and
 the city's step above) is far more: 67–78 ms a step measured in node, almost all of it the world's
-own, not the riot's (listed in [docs/TODO.md](../TODO.md#performance)).
+own, not the riot's (listed in [Performance and rendering: known limits](performance-and-rendering.md#step-and-frame-times)).
 
 ## Voyages: crews ashore
 
@@ -1406,7 +1406,7 @@ next one's: `setOutfit` keys them by what they are). The soldiers of a squad in 
 the soldier's figure, and you the firefighter's (after the intro movie's hand-over too: the
 townsman is the film's figure, not the walk-through's).
 
-Not done ([docs/TODO.md](../TODO.md#known-shortfalls)): **not yet seen in the browser** (the
+Not done ([docs/TODO.md](#known-limits)): **not yet seen in the browser** (the
 node test, test/voyages.test.js *dressed for the age*, checks the outfits and that no soldier's kit
 is given); the clothes are a few rigid pieces over the body, not cloth; the seaman's body is
 sculpted from the soldier's held-rifle pose (his hands keep the gloves' shape, drawn as skin; his
@@ -1454,3 +1454,37 @@ head bowed over them (the pose's `pitch`: `setLook`); speaking (`m.speaking`, se
 dialogue) in his left hand by its edge, the right out; walking, in his left hand; seated in the
 launch, on his lap. Drawn (render/frigateCrew.js Props) on his hands' bones when his full figure
 is, a few sheets, the top one written over; at the pose's point beside the stand-in otherwise.
+
+## Known limits
+
+What the people and the AI do not do yet, and what still looks wrong (moved from docs/TODO.md on
+2026-11-28; the ones to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
+
+- The period figures (operator/garment.js: clothes drawn on the skinned body, faces painted): they are still the soldier's sculpt underneath, so a seaman's or a gentleman's legs keep a trace of the combat trousers' thigh pockets and knee pads (pulled in, not gone) and his feet the boots' shape (shoes and bare feet are painted on it); the shoulders are the soldier's (broad, padded); the coat's skirts are one skinned shell (no cloth simulation: in a deep crouch or a stride a thigh can show through); the folds are bump only (the silhouette is the body's); hats, kerchiefs, aprons, a woman's skirt and shawl are still rigid pieces on the bones; the eyes are real now at the full and game spacings (operator/faceRig.js: eyeballs, lids, the mouth cut; painted only on the far and low sculpts; the mouth's corners sealed since faces2: PLAN3 BV). A sculpt of its own for the bare body (no pockets, no boots, a neck and shoulders of a civilian, the real eye opening) would take these away. The clothed figure costs ~25 % more GPU time per covered pixel than before (figure lab, five figures filling the frame: ~57 → ~71 ms on the shared machine), with half the draw calls (81 against 172).
+- X-ray / echo vision draws the anatomy's simple pose per stance (standing, crouched, lying): the
+  arms hang at the sides even when the figure holds its rifle up. Drive it from the figure's
+  animated bones instead.
+- Intel board (ai/intel.js): the command post's monitor wall (render-to-texture from each headcam) is not built; a drone sees what is under it in the open (40 m round its point; no line-of-sight test from its height).
+- Fire support (ai/fireSupport.js): the air strikes are rockets put on the mark (the helicopter's from
+  where it is; the jet's from an off-map run, a flight of the side ordered to engage as well); a
+  helicopter is not flown on the run itself; no artillery; "cornered" is from walls round the enemy
+  or a team on its other side, not from the ground's escape routes.
+- Wire cutters (ai/wireCut.js): the cut is drawn by the work clip only (no cutters in his hand).
+- Gas thrown back: you pick it up and throw it at once (no held canister, no burn of your hand
+  beyond a little health).
+- Magic (ai/magic.js, ai/weatherMagic.js, ai/magicAI.js): a man held by telekinesis is drawn standing (no struggling clip); the
+  magician does not teach his spells to you (yours are your skill tree's).
+- While the figures load (render/enemies.js: the low-poly stand-ins, render/crowdFigures.js), a man
+  thrown by a throw flies upright (one thrown out of a car is posed from his ragdoll's bones,
+  `posePlain`; a seated or climbing man sits or climbs: only the hip-thrown are left).
+- The full figures take minutes to come in headless on the loaded workstation (their sculpt's
+  results wait for the page's main thread; [people-and-ai.md](#while-the-figures-load-the-stand-ins-rendercrowdfiguresjs)):
+  a still taken on a fixed time shows the stand-ins. Wait on `window.fire.figures().ready` (the
+  capture helper's `FIGS=<s>`). (`opLoading` is reset 5 s after a failed load, and tried again.)
+  (renderPerf: `ready` now false for a crew that has not looked or started loading
+  (render/frigateCrew.js crewReady); `ms` says how long the sculpt and the compile took; the
+  figures' programs compile before the first is drawn, the stand-ins meanwhile. The dock's
+  shaders are much smaller (the point lights a loop, render/lightLoops.js; the library's sampling
+  and the figures' noise loops bounded by uniforms) but a program still takes seconds on D3D.)
+- The stand-ins (render/crowdFigures.js) have no arms that hold anything: a captain's papers float
+  at the pose's point beside his stand-in until his full figure is drawn.

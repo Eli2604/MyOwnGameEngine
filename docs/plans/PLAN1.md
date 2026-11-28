@@ -1,6 +1,6 @@
 # Plan: webs, gas, humans and skill trees, ambush, climbing, comms, anatomy, sound, temple, SUV
 
-Status: **Done.** All its phases are built (on branch `plan-humans-world`), and so are magic and telekinesis. The steps it left for later are listed as open in [docs/TODO.md](../TODO.md#open-plan-items). The next round is [PLAN2.md](PLAN2.md).
+Status: **Done.** All its phases are built (on branch `plan-humans-world`), and so are magic and telekinesis. The steps it left for later are listed as open in [docs/TODO.md](../TODO.md#next). The next round is [PLAN2.md](PLAN2.md).
 
 When it was written: plan only, nothing implemented yet. "Squats" in the request is read as **squads**.
 
@@ -175,7 +175,7 @@ Before starting, seed the flaky tests listed in [TODO.md](../TODO.md). Every fea
 
 ## 3. "Soldier" becomes **human**: archetypes and a skill tree (XL; split into 3a–3d)
 
-**Status: Done** (3a–3e; magic and telekinesis in 3b; telekinesis on people, the weather and time spells, the cast clips and effects, the AI magician casting: ai/telekinesis.js, ai/weatherMagic.js, ai/magicAI.js, render/spellFx.js). Open: sculpted archetype variants, listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done** (3a–3e; magic and telekinesis in 3b; telekinesis on people, the weather and time spells, the cast clips and effects, the AI magician casting: ai/telekinesis.js, ai/weatherMagic.js, ai/magicAI.js, render/spellFx.js). Open: sculpted archetype variants, listed in [docs/TODO.md](../TODO.md#next).
 
 **Today.**
 - A man is a plain object in `w.enemies` ([models/squad.js:86-191](../../src/models/squad.js#L86)).
@@ -441,7 +441,7 @@ Decided: a full rename. The internal kind becomes `'human'` everywhere, not only
 
 ## 7. A headset with a camera under the helmet, constantly linked to command intel (M–L)
 
-**Status: Done**, the command's orders to linked teams and drones on the board too (ai/intel.js commandOrders, droneSightings), and fire support called through it (ai/fireSupport.js). Open: the monitor wall, listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done**, the command's orders to linked teams and drones on the board too (ai/intel.js commandOrders, droneSightings), and fire support called through it (ai/fireSupport.js). Open: the monitor wall, listed in [docs/TODO.md](../TODO.md#next).
 
 **Today.**
 - No command-centre entity exists for squads.
@@ -634,7 +634,7 @@ Decided: a full rename. The internal kind becomes `'human'` everywhere, not only
 
 ## 11. An SUV built from sub-objects, physically driven, coming apart when hit (XL)
 
-**Status: Done.** Open: real jointed suspension arms (computed suspension for now), listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** Open: real jointed suspension arms (computed suspension for now), listed in [docs/TODO.md](../TODO.md#next).
 
 **About the source design.**
 - Use the Cayenne's **class and proportions** as the target: a large luxury AWD SUV, about 4.93 m long, 1.98 m wide, 1.70 m high, 2.90 m wheelbase, about 2.1 t, a turbo V6 of about 250–340 kW, an 8-speed automatic, AWD with a clutch-type centre coupling, adjustable air suspension.
