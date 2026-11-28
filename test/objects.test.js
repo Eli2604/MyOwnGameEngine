@@ -215,6 +215,87 @@ test('sharp edges: a box’s faces have flat normals after export and import (GL
   assert.ok(edgeStats(back).closed);
 });
 
+test('sculpt layers on an object (the body’s mechanism): named, each a strength; undo; kept in its entry and its .glb; folded into the base', async () => {
+  const m = primitive('sphere');
+  const S = new MeshSculpt(m);
+  const p0 = m.pos.slice();
+  S.layersOn('Bumps');
+  assert.ok(m.base && m.base.length === m.pos.length, 'its base: the surface so far');
+  const hit = { p: [0, 0.5, 0], n: [0, 1, 0] };
+  // the vertex nearest the dab
+  let top = 0;
+  for (let i = 0; i < m.pos.length / 3; i++) if (m.pos[i * 3 + 1] > m.pos[top * 3 + 1]) top = i;
+  S.begin();
+  for (let k = 0; k < 6; k++) S.stroke({ kind: 'pull', radius: 0.2, strength: 0.6 }, hit);
+  S.end();
+  const up1 = m.pos[top * 3 + 1] - p0[top * 3 + 1];
+  assert.ok(up1 > 0.03, `pulled out by the layer (${up1.toFixed(3)})`);
+  assert.ok(Math.abs(m.base[top * 3 + 1] - p0[top * 3 + 1]) < 1e-6, 'the base not moved');
+  // its strength: 0 off, 2 twice
+  S.setStrength(0, 0);
+  assert.ok(Math.abs(m.pos[top * 3 + 1] - p0[top * 3 + 1]) < 1e-5, 'off: the base again');
+  S.setStrength(0, 2);
+  const up2 = m.pos[top * 3 + 1] - p0[top * 3 + 1];
+  assert.ok(Math.abs(up2 / up1 - 2) < 0.05, `twice (${(up2 / up1).toFixed(3)})`);
+  S.setStrength(0, 1.5);
+  S.setStrength(0, 1);
+  // a second layer: pushed in elsewhere
+  S.addLayer('Dents');
+  assert.equal(S.layers.active, 1);
+  S.begin();
+  for (let k = 0; k < 4; k++) S.stroke({ kind: 'push', radius: 0.15, strength: 0.5 }, { p: [0.5, 0, 0], n: [1, 0, 0] });
+  S.end();
+  const J = S.layersJSON();
+  assert.deepEqual(J.layers.map((l) => [l.name, l.k]), [['Bumps', 1], ['Dents', 1]]);
+  assert.ok(J.layers.every((l) => l.d.length > 10), 'each layer’s lattice kept, sparse and coded');
+  // undo: the stroke, the new layer, the strength drag (one step), back to as pulled
+  const withDents = m.pos.slice();
+  assert.ok(S.undo() && S.undo());
+  assert.equal(S.layers.layers.length, 1, 'the second layer undone');
+  assert.ok(S.undo(), 'the strength drag: one step');
+  assert.ok(Math.abs(m.pos[top * 3 + 1] - p0[top * 3 + 1] - up1) < 1e-5, 'as before the drag');
+  assert.equal(S.layers.layers[0].k, 1);
+  assert.ok(S.redo() && S.redo() && S.redo());
+  assert.equal(S.layers.layers.length, 2);
+  let worst = 0;
+  for (let i = 0; i < m.pos.length; i++) worst = Math.max(worst, Math.abs(m.pos[i] - withDents[i]));
+  assert.ok(worst < 1e-5, `redone as it was (${worst})`);
+  // the base itself (★ Base): its own sculpt under the layers
+  S.setActive(-1);
+  const b0 = m.base[top * 3 + 1];
+  S.begin();
+  S.stroke({ kind: 'pull', radius: 0.2, strength: 0.6 }, hit);
+  S.end();
+  assert.ok(m.base[top * 3 + 1] > b0 + 0.005, 'the base sculpted');
+  // kept: its layers on its entry, its base in its .glb; read back, the same layers
+  const store = new ModelStore();
+  const E = await saveDesign(store, m, { name: 'Layered', design: { from: 'sphere', layers: S.layersJSON() } });
+  const L = await loadDesign(store, E.id);
+  assert.ok(L.mesh.base, 'its base read back from the .glb');
+  const S2 = new MeshSculpt(L.mesh, { layers: L.entry.design.layers });
+  assert.equal(S2.layers.layers.length, 2);
+  assert.deepEqual(S2.layers.layers.map((l) => l.name), ['Bumps', 'Dents']);
+  const near = (M, p) => {
+    let best = 0, bd = Infinity;
+    for (let i = 0; i < M.pos.length / 3; i++) {
+      const d = Math.hypot(M.pos[i * 3] - p[0], M.pos[i * 3 + 1] - p[1], M.pos[i * 3 + 2] - p[2]);
+      if (d < bd) (bd = d), (best = i);
+    }
+    return best;
+  };
+  const t2 = near(L.mesh, [m.pos[top * 3], m.pos[top * 3 + 1], m.pos[top * 3 + 2]]);
+  const was = L.mesh.pos[t2 * 3 + 1];
+  S2.setStrength(0, 0);
+  assert.ok(L.mesh.pos[t2 * 3 + 1] < was - 0.02, 'its first layer dialled out after reading it back');
+  // folded into the base: no layers after, the surface as it showed
+  const shown = L.mesh.pos.slice();
+  S2.bakeLayers();
+  assert.equal(S2.layers, null);
+  assert.equal(L.mesh.base, undefined);
+  assert.deepEqual([...L.mesh.pos], [...shown]);
+  unregisterEntry(E.id);
+});
+
 test('a point cloud of a sphere meshes to a closed surface of the right radius, coloured from its points', () => {
   const C = sphereCloud(20000, 1, [0.2, 1.5, -0.3], 0.004);
   const M = meshPoints(C, { res: 48 });

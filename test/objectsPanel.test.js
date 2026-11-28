@@ -39,6 +39,15 @@ test('the 📦 Objects module: after Groups in the bar; its sections; the lifecy
   assert.ok(P.el.props.querySelector('[data-id="objBrush-crease"]'), 'the body’s brushes');
   P.el.props.querySelector('[data-id="objBrush-inflate"]').click();
   assert.equal(P.brush.kind, 'inflate');
+  // sculpt layers: started, a second one, kept on its entry when saved
+  P.el.props.querySelector('[data-id="objLayersOn"]').click();
+  assert.ok(P.doc().sculpt.layers, 'layers on');
+  P.el.props.querySelector('[data-id="objLayerAdd"]').click();
+  assert.equal(P.el.props.querySelectorAll('[data-layer]').length, 3, 'two layers and the base');
+  await P.flush();
+  assert.deepEqual((await S.get(E.id)).design.layers.layers.map((l) => l.name), ['Layer 1', 'Layer 2']);
+  P.el.props.querySelector('[data-id="objLayersBake"]').click();
+  assert.equal(P.doc().sculpt.layers, null, 'folded into the base');
   // an overlay of the Objects' and its panels: hidden in the others, back on return
   setOverlaySection('objects', 'sculpt');
   const ov = openOverlay({ title: 'Something of the Objects’', dock: 'left' });
@@ -64,7 +73,13 @@ test('the 📦 Objects module: after Groups in the bar; its sections; the lifecy
   assert.ok(Math.abs(meshVolume(P.doc().mesh) - v0) < 1e-6, 'undone');
   P.el.props.querySelector('[data-id="objStart-cylinder"]').click();
   assert.ok(Math.abs(meshVolume(P.doc().mesh) - 0.78) < 0.02, 'started again from a cylinder');
+  // its sharp edges: the crease angle kept with it
+  const cr = P.el.props.querySelector('[data-id="objCrease"]');
+  cr.value = '20';
+  cr.dispatch('input');
+  assert.equal(P.crease(), 20);
   await P.flush();
+  assert.equal((await S.get(E.id)).design.crease, 20);
   const saved = await S.get(E.id);
   assert.ok(Math.abs(saved.shape.size[0] - 1) < 0.01 && saved.rev > E.rev, 'autosaved, its shape made again');
   // Materials: a region added, made of steel
