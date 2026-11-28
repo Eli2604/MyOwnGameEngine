@@ -32,6 +32,12 @@ In this order:
      - Today: the AI soldiers count a magazine and spares and reload with an animation ([ai/soldier.js](../src/ai/soldier.js)). No case or magazine is left in the world, and the player's weapon handling should follow the same rules.
    - **A camera that follows a bullet, a drone, a grenade, an arrow…:** a film camera's or the walker's view rides with it, slowed or in real time, and comes back when it hits or lands. Usable in Play, in the films and in the Story.
    - **First person or third person as a game setting.** Both run the same logic for weapon handling, gear and interaction (aiming, reloading, switching, using gear, climbing, driving). Only the camera and what is drawn differ: in first person, your arms and weapon; in third, your whole figure. Today the walker has H / F6 for third person ([walk/walk.js](../src/walk/walk.js)).
+   - **Gear with attachments** (user, 2026-11-28): a weapon carries sub-items that change how it works and looks:
+     - an under-barrel grenade launcher (its own rounds, aim and reload);
+     - a scope or red dot (zoom, the sight picture);
+     - a suppressor (quieter, less flash, a little slower round, longer and heavier);
+     - a bipod, a light or laser, a foregrip.
+     - Fitted and removed in the Rig's Gear & loadout, saved with the agent, drawn on the weapon, and counted in its weight and handling.
    - **The sniper.**
      - A kind of human agent whose skills allow the sniper rifle's gear: the scope, the bipod, the ghillie.
      - Zooming in through the scope.
