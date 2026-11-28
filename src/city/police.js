@@ -6,6 +6,7 @@ import { posNow, hourOf, clockText, sendResident, runFrom, releaseResident, hold
 import { addAgent, removeAgent, moveAgent, face, act, OUTFITS, cityFrame } from './crowd.js';
 import { resolveMelee, applyMelee } from '../ai/melee.js';
 import { toggleDoor } from '../sim/doors.js';
+import { startPursuit, stepPursuits } from './pursuit.js';
 
 /**
  * The city's police and its crime (no three.js): patrols, felonies, the calls, the officers' work.
@@ -274,7 +275,11 @@ function freeUnit(city, at) {
   return best;
 }
 
+/** Unit u sent to crime C now (a test, a story): to its scene, or after the stolen car. */
+export const dispatchTo = (city, u, C) => dispatchUnit(city, u, C);
 function dispatchUnit(city, u, C) {
+  // (a car theft whose thief is still at the wheel: after the car itself, src/city/pursuit.js)
+  if (C.kind === 'carTheft' && C.drivingCar?.thief && C.drivingCar.state !== 'parked') return startPursuit(city, u, C, hooks(city));
   const c = u.car;
   u.state = 'toCall';
   u.crime = C;
@@ -952,6 +957,8 @@ export function stepPolice(city, sim, dtc, dt) {
   // the units (in chunks of at most a second of the clock: a chase is quick)
   const n = Math.max(1, Math.ceil(dtc / 1));
   for (let k = 0; k < n; k++) for (const u of P.units.slice()) stepUnit(city, sim, u, dtc / n);
+  // a stolen car chased on the road (src/city/pursuit.js)
+  stepPursuits(city, sim, dtc, hooks(city));
   // the victims let go (a quarter of an hour), the cells emptied in time
   if (P.victims?.length) {
     P.victims = P.victims.filter((v) => {
@@ -968,6 +975,23 @@ export function stepPolice(city, sim, dtc, dt) {
       return false;
     });
   }
+}
+
+/** What src/city/pursuit.js needs of the police's own (the units, the scene, the thief out of the car). */
+// (kept off the city: a saved game leaves out what is not pure, sim/snapshot.js)
+const HOOKS = new WeakMap();
+function hooks(city) {
+  let H = HOOKS.get(city);
+  if (!H) HOOKS.set(city, (H = {
+    onScene: (cy, u) => onScene(cy, u),
+    resumePatrol: (cy, u) => resumePatrol(cy, u),
+    freeUnit: (cy, at) => freeUnit(cy, at),
+    leaveAt: (cy, r, p) => leaveAt(cy, r, p),
+    remove: (cy, c) => removeCar(cy, c),
+    log: (s) => logP(city, s),
+    event: (ev) => pushEvent(city, ev),
+  }));
+  return H;
 }
 
 /** The police cars out now, and what they are doing (an inspector, a test's message). */

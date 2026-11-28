@@ -1547,6 +1547,17 @@ sails on for her next stop. In the Fantasy world the British cruise anchors off 
 (12 m of water, 94 m off its beach) and sends four men to camp on the point (its berth is the
 Heron's: taken, her boat lies off). Tests: test/voyages.test.js.
 
+**Talking to a crew** (src/voyage/crewTalk.js; [People and AI](people-and-ai.md#voyages-crews-ashore)):
+your replies change what the voyage does. The skipper's *sail now* sets the stay's end to now (ashore:
+the muster; at the 'aboard' or 'moored' phase: away), *stay a while* puts it off (a minute ashore,
+half a minute aboard); a passage booked (`V.passenger`: { to, from, until, boarded }) holds the boat
+at the 'aboard' phase (voyages.js `holdForPassenger`) till you sit in it (a seat of its float whose
+`who.player`: walk/boatRow.js) or `CREW_TALK.passage` (120 s) go by (`passengerMissed`); at the next
+stop it is over (`passengerLanded`). Each order on the voyage's log (`ordered`, `traded`, `passage`,
+`asked`) and as a `voyage` world event. test/voyageTalk.test.js (the orders on a bare service; the
+story runner's hook; on stage, told to sail, the crew at the tavern leave long before their 300 s stay
+is out).
+
 **Cost** (node, headless, 20 steps a second; the service's own time, stepVoyages, all in): the
 Fantasy village with its three voyages (two boats on its water, the third as arithmetic, a crew of
 three ashore in the tavern, its keeper and two locals) 0.39 ms a step, ~0.13 ms a boat and crew; the
@@ -1940,7 +1951,8 @@ of either, 1.2 s still) while they talk, each line goes into the dialogue box
 (story/dialogue.js's box, story/dialogueBox.js) as it is said, the speaker named; *Stand by and hear
 them out* (`job.talk.listener`), or *Walk on* (1, Esc): the box closes and that talk is left to them.
 The world is not held. main.js `yardTalk.frame` each frame in the walk-through; the voyages' crews
-talking ashore show the same way (`chatNear`).
+talking ashore show the same way (`chatNear`), with a third choice, *Speak to them* (their crew's
+conversation with you: src/voyage/crewTalk.js, main.js `talkTo`).
 
 **The hull on the stocks** gets on (`yard.build`, `stepBuild`; `SLIP`): planked from the keel up
 (SLIP.planking 1,200 s at pace 1, from the first strakes the docks are drawn with), launched down the

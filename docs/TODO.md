@@ -7,7 +7,8 @@ take it off this list and record it in its plan phase.
 
 ## Being built now
 
-- **Voyage crews answered; the city crowd and the police chase** (branch `crowdsVoyages`): from item 2 under Next (BK and AJ).
+- **Sculpting phase 5: the weather on the body** (branch `bodyWeather`): item 1 under Next.
+- **A browser check of this round** (Groups, Objects, the winter look, sculpting with hair and cloth, bikes, terrain strokes, weapons, the night sky, the crews and the chase).
 
 ## Next
 
@@ -18,9 +19,6 @@ In this order:
    wet, wind, mud by the terrain, snow and frost, sweat, as per-region masks; a weather panel on the
    Rig's stage.
 2. **The older plans' leftovers:**
-   - **BK voyages**: answering the crews' talk ([PLAN3 BK](plans/PLAN3.md#phase-bk--voyages-boats-from-harbour-to-harbour-their-crews-ashore)).
-   - **AJ police and riots**: the crowd going round each other and the parked cars; a stolen car
-     chased on the road ([PLAN3 AJ](plans/PLAN3.md#phase-aj--the-citys-police-crime-and-riots)).
    - **AV the AAA look on the other scenes**: the camp island, the carrier, the interiors; the frame
      time on integrated GPUs; cheaper medium and low tiers ([PLAN3 AV](plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes)).
    - **AW–BC, BF the frigate and open boats**: the frigate under way, her crew's staves and feet, open

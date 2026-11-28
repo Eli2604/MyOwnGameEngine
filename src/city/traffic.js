@@ -219,7 +219,8 @@ function mustStop(city, c, t, toLine) {
   const S = city.S;
   const n = laneEnd(S, c.e, c.dir);
   const N = S.nodes[n];
-  if (c.emergency) return false;
+  // (a stolen car fleeing the police runs the lights too: src/city/pursuit.js)
+  if (c.emergency || c.flee) return false;
   if (crossBusy(city, n, c.e)) return true;
   if (N.ctrl === 'signal') {
     const L = lightOf(S, n, c.e, t);
@@ -251,7 +252,7 @@ const crossBusy = (city, n, e) => (city.cross?.get(n * 100000 + e) ?? 0) > 0;
 /** The acceleration car c wants now. */
 function wantAcc(city, c, t) {
   const S = city.S, E = S.edges[c.e];
-  const v0 = (c.emergency ? E.speed * 1.25 : E.speed * c.vf) * (c.kind === 'bus' ? 0.85 : 1);
+  const v0 = (c.emergency ? E.speed * 1.25 : c.flee ? E.speed * 1.15 : E.speed * c.vf) * (c.kind === 'bus' ? 0.85 : 1);
   let a = idmAcc(c.v, v0, Infinity, 0);
   const L = laneList(city, c.e, c.dir, c.lane);
   const k = L.indexOf(c);
@@ -260,16 +261,20 @@ function wantAcc(city, c, t) {
   // the car in front, on this lane or (near its end) on the next
   // (a car pulled over for a siren is no obstacle to the one with its siren on: it goes by; nor a police car stopped at the kerb at its call to anyone)
   let kq = k - 1;
-  while (kq >= 0 && L[kq].aside > 0.5 && (c.siren || L[kq].state === 'scene')) kq--;
+  while (kq >= 0 && L[kq].aside > 0.5 && (c.siren || c.flee || L[kq].state === 'scene')) kq--;
   if (kq >= 0) {
     const q = L[kq];
-    a = Math.min(a, idmAcc(c.v, v0, q.s - c.s - (q.len + c.len) / 2, c.v - q.v));
+    // (a patrol car after a stolen car keeps close behind it: a gap of 1 m + 0.35 s, src/city/pursuit.js)
+    const gap = q.s - c.s - (q.len + c.len) / 2;
+    a = Math.min(a, idmAcc(c.v, v0, c.pursuing === q ? gap + c.v * (K.T - 0.35) + (K.s0 - 1) : gap, c.v - q.v));
   } else if (!last && E.laneLen - c.s < 70) {
     const [e2, d2] = c.route[c.ri + 1];
     const L2 = city.lanes.get(laneKey(e2, d2, c.lanes[c.ri + 1]));
     const q = L2?.at(-1);
     if (q && q !== c) a = Math.min(a, idmAcc(c.v, v0, E.laneLen - c.s + turnInto(city, c, c.ri + 1).len + q.s - (q.len + c.len) / 2, c.v - q.v));
   }
+  // a police car across the road ahead (a roadblock: every lane of its side, src/city/pursuit.js)
+  if (city.blocks?.length) for (const q of city.blocks) if (q !== c && q.e === c.e && q.dir === c.dir && q.s > c.s) a = Math.min(a, idmAcc(c.v, v0, q.s - c.s - (q.len + c.len) / 2 - 0.5, c.v));
   // the stop line (not once it is over it)
   if (!last && c.s >= 0 && front < E.laneLen - 0.2) {
     const toLine = E.laneLen - front;
@@ -761,7 +766,7 @@ export function lanePointNear(S, x, z, edgeId = null) {
 
 /** A car pulls over (to the kerb, stopped) while one with its siren on comes up behind it on its road. */
 function yieldTo(city, c, h, t) {
-  if (c.siren || c.emergency) {
+  if (c.siren || c.emergency || c.flee) {
     c.aside = 0;
     return;
   }
@@ -882,8 +887,10 @@ function followPhysics(city, c) {
   // the speed it should go (the lane model's), and its points ahead
   const a = wantAcc(city, c, city.t);
   const D = P.drive;
-  D.speed = Math.max(0, Math.min(S.edges[c.e].speed * 1.1, c.v + a * 0.8));
+  D.speed = Math.max(0, Math.min(S.edges[c.e].speed * (c.emergency || c.flee ? 1.3 : 1.1), c.v + a * 0.8));
   if (a < -3 && c.v < 2) D.speed = 0;
+  // (stopped where it is: a patrol car at its scene, a stolen car boxed in or spun out: src/city/pursuit.js)
+  if (c.state === 'scene' || c.state === 'stop') D.speed = 0;
   if (Math.abs(c.s - (c.physPathS ?? -1e9)) > 12 || c.ri !== c.physPathRi || D.done) {
     const pts = aheadPoints(city, c, 70);
     D.path = pts;

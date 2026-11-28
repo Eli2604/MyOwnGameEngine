@@ -49,6 +49,7 @@ import { GameMenu } from './ui/gameMenu.js';
 import { StoryRunner } from './story/runner.js';
 import { DialogueBox } from './story/dialogueBox.js';
 import { YardTalkUI } from './ship/yardTalk.js';
+import { crewNear, crewConversation, applyCrewReply } from './voyage/crewTalk.js';
 import { raiseAlarm } from './sim/alarms.js';
 import { FORMATIONS } from './ai/flight.js';
 import { playSnatch, playFight, AIR_EVENT_TEXT } from './ai/dragonAir.js';
@@ -1492,14 +1493,21 @@ walk.menu = gameMenu;
 // conversations with agents (story/dialogue.js): E by one the story playing has a conversation with
 const dialogueBox = new DialogueBox({ walk, input });
 // the shipyard's captain and master talking (src/ship/yardTalk.js): their lines in it while you stand by
-const yardTalk = new YardTalkUI({ box: dialogueBox });
-function talkTo(p) {
-  if (editor.mode !== 'play' || dialogueBox.isOpen) return false;
-  const near = story.talkNear(p);
-  if (!near) return false;
-  dialogueBox.open(story.open(near));
+const yardTalk = new YardTalkUI({ box: dialogueBox, speak: (p) => talkTo(p, 6) });
+function talkTo(p, reach = undefined) {
+  if (dialogueBox.isOpen) return false;
+  const near = editor.mode === 'play' ? story.talkNear(p) : null;
+  if (near) {
+    dialogueBox.open(story.open(near));
+    return true;
+  }
+  // a voyage's crew (src/voyage/crewTalk.js): ashore or in their boat at a stop, your replies change what they do
+  const crew = crewNear(sim, p, reach);
+  if (!crew) return false;
+  dialogueBox.open(story.open({ agent: crew.e, conv: crewConversation(crew) }));
   return true;
 }
+story.h.crewReply = (agent, crew) => applyCrewReply(sim, agent, crew);
 applySettings(settings);
 
 // ---------------------------------------------------------------------------

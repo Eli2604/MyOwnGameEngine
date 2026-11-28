@@ -15,7 +15,8 @@
  *    · { said: reply id } · { all | any: [ … ] } · { not: … } · {} or none: always.
  *  - its effects: `set` { flags: { bribed: true }, add: { gold: -5 } } (into the story's run, for its
  *    edges to test); `attitude` (ATTITUDES: what he does then); `give` an item he hands you (an item,
- *    and the flag has_<item>); `tell` a place he tells you of (the flag knows_<place>).
+ *    and the flag has_<item>); `tell` a place he tells you of (the flag knows_<place>); `crew` an
+ *    order to a voyage's crew (src/voyage/crewTalk.js applyCrewReply: sail, stay, trade, passage).
  * A talk (one going on): where it is, its flags, counters and items (the run's, with what was said
  * so far), the replies said, the log; choose() returns the world events it makes: 'said' (each reply:
  * the conversation, the node, the choice, its effects: story/story.js feed applies them) and
@@ -48,7 +49,7 @@ export function addReply(c, nodeId, o = {}) {
   const n = lineOf(c, nodeId);
   if (!n) return null;
   const r = { id: o.id ?? cid('r'), text: o.text ?? '…', to: o.to ?? null };
-  for (const k of ['when', 'set', 'attitude', 'give', 'tell']) if (o[k] != null) r[k] = o[k];
+  for (const k of ['when', 'set', 'attitude', 'give', 'tell', 'crew']) if (o[k] != null) r[k] = o[k];
   n.replies.push(r);
   return r;
 }
@@ -169,7 +170,7 @@ export function choose(c, t, id, o = {}) {
   t.log.push({ node: from, choice: r.id, text: r.text });
   const base = { conv: c.id, name: o.name ?? c.with ?? 'agent', time: o.time ?? 0 };
   const ev = [];
-  if (real) ev.push({ type: 'said', ...base, node: from, choice: r.id, text: r.text, ...(Object.keys(set).length ? { set } : {}), ...(r.give ? { give: r.give } : {}), ...(r.tell ? { tell: r.tell } : {}), ...(r.attitude ? { attitude: r.attitude } : {}) });
+  if (real) ev.push({ type: 'said', ...base, node: from, choice: r.id, text: r.text, ...(Object.keys(set).length ? { set } : {}), ...(r.give ? { give: r.give } : {}), ...(r.tell ? { tell: r.tell } : {}), ...(r.attitude ? { attitude: r.attitude } : {}), ...(r.crew ? { crew: r.crew } : {}) });
   if (r.to && lineOf(c, r.to)) {
     t.at = r.to;
     const n = lineOf(c, r.to);

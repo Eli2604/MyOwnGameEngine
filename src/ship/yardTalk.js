@@ -50,7 +50,7 @@ export function chatNear(sim, p, reach = 6) {
 }
 
 /** A talk for the dialogue box (its interface: line, replies, choose, leave, state) over a yard's talk. */
-export function yardTalkView(near, onLeave = () => {}) {
+export function yardTalkView(near, onLeave = () => {}, onSpeak = null) {
   const talk = {
     yard: true,
     near,
@@ -58,9 +58,14 @@ export function yardTalkView(near, onLeave = () => {}) {
     agent: { name: near.line?.name ?? NAMES.master },
     conv: { with: near.line?.name ?? NAMES.master },
     line: () => ({ who: 'agent', text: talk.near.line?.text ?? '…' }),
-    replies: () => [{ id: 'stand', text: 'Stand by and hear them out' }, { id: 'leave', text: 'Walk on' }],
+    // (a voyage's crew talking: you may speak to them, src/voyage/crewTalk.js: main.js talkTo)
+    replies: () => [{ id: 'stand', text: 'Stand by and hear them out' }, ...(onSpeak && talk.near.J.conv ? [{ id: 'speak', text: 'Speak to them' }] : []), { id: 'leave', text: 'Walk on' }],
     choose: (id) => {
-      if (id === 'leave') {
+      if (id === 'speak') {
+        talk.state.done = true;
+        onLeave(talk);
+        onSpeak(talk);
+      } else if (id === 'leave') {
         talk.state.done = true;
         onLeave(talk);
       } else if (talk.near.J.talk) talk.near.J.talk.listener = true;
@@ -76,14 +81,20 @@ export function yardTalkView(near, onLeave = () => {}) {
  * of reach (or walk on: that talk left to them).
  */
 export class YardTalkUI {
-  constructor({ box }) {
+  constructor({ box, speak = null }) {
     this.box = box;
+    this.speak = speak;
     this.left = new WeakSet();
   }
   /** p: you (the sim's frame); dt: the frame's time (s): the box opens once you have stood by them `dwell` s (walking past, it does not stop you). */
   frame(sim, p, dt = 1, dwell = 1.2) {
     const B = this.box;
     if (!B) return null;
+    // (Speak to them chosen: the box closed on its talk, the crew's talk with you opened: main.js talkTo)
+    if (this.speakAfter && !B.isOpen) {
+      this.speakAfter = null;
+      if (this.speak(p)) return B.talk;
+    }
     const near = yardTalkNear(sim, p) ?? chatNear(sim, p);
     const mine = B.isOpen && B.talk?.yard;
     if (!near || !near.line || this.left.has(near.J)) {
@@ -97,7 +108,7 @@ export class YardTalkUI {
       if (this.by?.J !== near.J || Math.hypot(p[0] - this.by.p[0], p[2] - this.by.p[2]) > 0.6) this.by = { J: near.J, p: p.slice(), t: 0 };
       this.by.t += dt;
       if (this.by.t < dwell) return null;
-      const t = yardTalkView(near, (tk) => this.left.add(tk.near.J));
+      const t = yardTalkView(near, (tk) => this.left.add(tk.near.J), this.speak ? () => (this.speakAfter = true) : null);
       B.open(t);
       this.shown = near.i;
       return t;

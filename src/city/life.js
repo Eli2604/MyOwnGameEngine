@@ -9,7 +9,7 @@ import { F_BURNING } from '../sim/world.js';
 import { furnitureSpot } from '../sim/furniture.js';
 import { initPolice, stepPolice, policeCall } from './police.js';
 import { stepRiots } from './riot.js';
-import { agentsLod, agentRecs } from './crowd.js';
+import { agentsLod, agentRecs, avoidCrowd } from './crowd.js';
 import { railService } from '../rail/trains.js';
 import { railTrip } from '../rail/riders.js';
 
@@ -1643,6 +1643,8 @@ export function advanceCity(city, sim, dt, dtc) {
   // the police (patrols, crimes, calls, officers on foot) and the riots (src/city/police.js, riot.js)
   stepPolice(city, sim, dtc, dt);
   stepRiots(city, sim, dtc, dt);
+  // (the people on foot round each other and the cars standing still: crowd.js avoidCrowd)
+  avoidCrowd(city);
   P.police = (P.police ?? 0) + now() - tp;
   tp = now();
   // the detail: who is a person of the world, which cars the world's dynamics drive

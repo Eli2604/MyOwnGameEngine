@@ -9,6 +9,7 @@ import { clockHours } from '../ai/patrol.js';
 import { LANDS } from '../models/fantasyIsland.js';
 import { seamanOutfit } from './dress.js';
 import { stepShipRoutes } from './ships.js';
+import { holdForPassenger, passengerArrived } from './crewTalk.js';
 import { planAshore, stepAshore, stepLocals, placeAshore, abstractAshore, campOf, tavernOf, heardUpTo, CREW_KIT } from './ashore.js';
 
 /**
@@ -466,6 +467,8 @@ function stepVoyage(sim, svc, V, dt) {
       for (const c of V.crew) if (!c.dead) c.aboard = true;
       sync(sim, svc, V);
       if (t < V.until) return;
+      // (your passage booked: it waits at the stop till you are in the boat: src/voyage/crewTalk.js)
+      if (holdForPassenger(svc, V)) return;
       depart(sim, svc, V);
       return;
     }
@@ -686,6 +689,7 @@ function arrive(sim, svc, V) {
     moorAt(svc, f, at);
   }
   note(svc, V, 'arrive', { leg: V.leg, took: +(svc.t - (V.legT ?? svc.t)).toFixed(1) });
+  passengerArrived(svc, V);
 }
 
 /** Ashore: on stage each man by his own AI; off stage the stay as a clock. */

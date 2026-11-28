@@ -500,8 +500,13 @@ Then (branch cityLive): the shops' roller shutters drawn, coming down, forced, u
 the station: riot.js `riotKitNear`, `riotGearHit`, walk/walk.js); a car thief seen at the wheel of
 the stolen car (police.js `thiefAtWheel`, traffic.js `setDriver`); the crowd's agents round the
 buildings in their way (crowd.js `pathFor`). test/riots.test.js, test/cityPolice.test.js,
-test/crowdPaths.test.js. Not done: the agents do not avoid each other or the parked cars; a stolen
-car is not chased by the police on the road.
+test/crowdPaths.test.js. Then (branch crowdsVoyages): the crowd's agents round each other and the
+cars standing still (crowd.js `steer`, `avoidCrowd`, `AVOID`: velocity obstacles between them, a
+car's box gone round by its nearer corner, the overlaps undone after each step, through them a while
+when they get no nearer); a stolen car chased on the road (src/city/pursuit.js: the patrol car after
+the car itself, close behind it, a second one blocking its way ahead, boxed in or the PIT, the thief
+out on foot and arrested; traffic.js `flee`, `pursuing`, `city.blocks`). test/crowdAvoid.test.js,
+test/cityPursuit.test.js.
 
 - **Police**: patrols, crime, calls, dispatch, the officers' work on the scene, the chase, the
   arrest, the report; the player's shots, a car taken, a door broken, a blow reported.
@@ -514,8 +519,11 @@ car is not chased by the police on the road.
 - Tests: a burglary called in on coming home and answered; a robber run down and arrested; the
   patrols round their beats, more at night, the shift change; your shots reported and you arrested;
   a riot gathering, the line, gas, arrests, dispersal; the story's two paths to an ending; the cost.
-- What's left: the crowd's agents (src/city/crowd.js) go round the buildings but not round each
-  other or the parked cars; a stolen car is not chased on the road.
+- What's left: the player's own stolen car (a car of the world's, not the traffic's) is reported but
+  not chased on the road (the officers chase him on foot when he gets out); a car under the world's
+  dynamics spun by the PIT is a yaw kick, not a contact of the two bodies; an officer who gets no
+  nearer his goal for 4 s (a patrol car at the kerb by a narrow pavement) walks through the others
+  and the cars for 4 s; not seen in the browser yet.
 
 ## Phase AK — river patrols in the great forest
 
@@ -1161,7 +1169,16 @@ on the island's south beach and the colossus's point). test/voyages.test.js. Des
   render/bareFigure.js): the crews and the boatmen in a seaman's clothes, the tavern's keeper and
   locals in the `period` outfit, all on the seaman's bare body with none of the soldier's kit
   (test/voyages.test.js *dressed for the age*); not yet seen in the browser.
-- What's left: you cannot answer the crews' talk (you hear it in the dialogue box); a boat's voxels
+- **Answering the crews** (branch crowdsVoyages; src/voyage/crewTalk.js, test/voyageTalk.test.js):
+  E by a crewman ashore or in his boat at a stop (or *Speak to them* while you overhear them): a
+  conversation of the dialogue system made from the voyage's state; questions (where bound, when
+  they sail, news), the skipper's orders (sail now, stay longer, wait, cast off), provisions bought,
+  your passage to the next stop (the boat waits till you are in it); a reply's `crew` order reaches
+  the voyage through the story runner's `crewReply` hook, so a Story's own conversation with a crew
+  carries the same orders.
+- What's left: the passage holds the boat for you but you board it yourself (E at the boat; you may
+  take the oars if you are in before the crew); no talk while you ride in it (E there steps ashore);
+  the Conversation editor has no field for a reply's `crew` order (set in the story's JSON); a boat's voxels
   within 3 m of a place's edge are left out (a float holed by its hull's shape there); the crews walk
   round a boat run up on the beach (its voxels are solid), so a camp's stay runs a little longer; the
   mugs and plates are drawn at the stand-in's hands for the clip when the full figures have not loaded
