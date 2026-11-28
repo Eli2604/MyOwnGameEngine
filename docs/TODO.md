@@ -44,8 +44,12 @@ Captures are in `%TEMP%\claude\verify-round2\`. Being fixed now: the timeLab and
     (sim/windShelter.js); flakes and rain carried by the wind where they are, eddying in a lee
     (render/rain.js); leaves stopped by walls, piling in corners and the lee (sim/foliage.js); sand
     carried on across a road (sim/sand.js `F.skin`). Docs: weather-sky-water.md.
-  - **left:** see the browser check of winterLook (below, or its report) for whether the parked car's
-    dark-blue box and the lapping car's slab over its roof are gone; snow on the windscreen's foot
+  - ~~the parked car's dark-blue box and the lapping car's slab over its roof~~ Done (branch
+    polishFixes, 2026-11-28; vehicles.md "Shaped bodies"): the box was the parked car's own voxels,
+    shown again when its shaped body was rebuilt at another tier and never hidden again
+    (render/cars.js drop); the wind laid up to 40 cm of snow on a car's roof (a slab), now at most 6 cm
+    (sim/snowDrift.js `carMax`).
+  - **left:** snow on the windscreen's foot
     and in the wheel arches is not drawn as its own cushion (the pane's snow lies thickest at its
     foot); the road on the hill is still stepped paving (not a ramp).
 - ~~**Sculpt mode's look:**~~ Done (2026-11-27, docs/engine/people-and-ai.md "The bare body"): a bare
@@ -68,13 +72,25 @@ Captures are in `%TEMP%\claude\verify-round2\`. Being fixed now: the timeLab and
     relaxed pose (and a normal-map detail at the full LOD).
   - the first seconds in sculpt mode show the old clothed body as skin without legs, until the bare body is ready (sculpt3-shots build-average-front.png): it needs a waiting state.
 - **The sky behind the helicopter** in the office film: a fine dither over the whole sky, and a hexagonal dotted band at the right edge.
-- **Terrain take-over:**
-  - Each rebuild after a brush stroke or undo takes 50–85 s in the city and the forest. It needs an incremental rebuild of only the columns touched.
-  - A raise next to a building lifted its roof's ground and made it grassy.
+- ~~**Terrain take-over:**~~ Done (branch polishFixes, 2026-11-28; editor-and-tools.md "A stroke
+  rebuilds only what it touched"):
+  - ~~Each rebuild after a brush stroke or undo takes 50–85 s in the city and the forest.~~ A stroke, a
+    road and their undo lay the ground again only in the columns they changed (models/terrainRebuild.js).
+  - ~~A raise next to a building lifted its roof's ground and made it grassy.~~ A raise stops under the
+    first voxel not the terrain's (structures keep their top).
+  - left: painted vegetation still rebuilds the scene; the ground cover over a raised spot keeps its
+    height until the next full rebuild.
 - **Riders (after the riders fix, merged):**
   - ~~A rider's backpack and slung rifle float detached above his back when he bends to the bars. The kit doesn't follow `reachFor`'s spine bend.~~ Done: the worn kit put back on the skin each frame (operator/kitFollow.js; [vehicles.md](engine/vehicles.md#two-wheels-the-motorcycle-and-the-bicycle)).
   - ~~The motorcycle model itself is crude (boxes, flat panels, a block engine). It needs a real trail bike: frame, fork, swingarm, engine and exhaust, tank and seat shapes, knobbly tyres, PBR materials; the bicycle likewise.~~ Done: rig/motorcycleMesh.js on rig/bikeKit.js (5 draw calls a motorcycle, 8 a bicycle; near and far builds; [vehicles.md](engine/vehicles.md#two-wheels-the-motorcycle-and-the-bicycle)).
-- **Body presets:** under the kit, the woman and heavy builds barely read. With echo on four men, the frame rate falls to 8–17 fps.
+- ~~**Body presets:** under the kit, the woman and heavy builds barely read. With echo on four men, the frame rate falls to 8–17 fps.~~
+  Done (branch polishFixes, 2026-11-28; people-and-ai.md): the heavy and woman presets bring their
+  muscle and fat (sim/body.js `presetBody`), so the clothes and carrier are baked over the build; x-ray
+  and echo one mesh a material (2 and 5 draws a man, were 34 and 67), a coarser build far off.
+- ~~**The rider up on the pegs folds too far forward**~~ Done (polishFixes): `reachFor` bends at the
+  hips, the back nearly straight and the head up (the attack position; vehicles.md).
+- ~~**The motorcycle's tank shrouds** read as flat round discs with a white slash~~ Done (polishFixes):
+  an angular radiator shroud wrapped onto the tank, with graphics (rig/motorcycleMesh.js).
 
 ### Requested 2026-11-27: the editor's menus and navigation
 
