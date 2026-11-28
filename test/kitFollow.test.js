@@ -157,3 +157,62 @@ test('the parts move with the skin\'s own weights: their anchors where the torso
   chest.add(pack);
   F.update(1 / 30);
 });
+
+test('an object of the 📦 Objects library carried (objects/carry.js): on its socket as the kit; held in two hands, over the shoulder; saved with the agent and carried by his men in the world', async () => {
+  const { carryOn, carriedOf, carryOff } = await import('../src/objects/carry.js');
+  const { normalizeAgent, agentToMan, squadFromAgents } = await import('../src/ai/agents.js');
+  const squadModel = (await import('../src/models/squad.js')).default;
+  const plank = async () => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.06, 0.06), new THREE.MeshBasicMaterial()));
+    return g;
+  };
+  const G = new OperatorFigure(A, { zones: false, loadout: 'unarmed' });
+  G.update(0.016);
+  const W = (o) => o.getWorldPosition(new THREE.Vector3());
+  // in the right hand: on its bone, the plank drawn in it
+  let H = await carryOn(G, [{ object: 'plank', name: 'Plank', at: 'handR', grip: 'one', offset: [0, -0.02, 0] }], { load: plank });
+  assert.equal(H.length, 1);
+  assert.equal(H[0].parent, G.bones.handR, 'on the hand');
+  assert.ok(H[0].children.length === 1 && H[0].userData.ends, 'its model in it, its ends known');
+  G.update(0.016);
+  assert.ok(W(H[0]).distanceTo(W(G.bones.handR)) < 0.12, 'in his hand');
+  // on the back, on the belt: the chest and the hips (the chest's follows his back with the kit)
+  for (const [at, bone] of [['back', 'chest'], ['belt', 'hips'], ['handL', 'handL']]) {
+    H = await carryOn(G, [{ object: 'plank', at }], { load: plank });
+    assert.equal(H[0].parent, G.bones[bone], `${at}: on the ${bone}`);
+  }
+  // two hands: held before his chest, each hand on its side, laid over the clip each frame (operator/rig.js update)
+  H = await carryOn(G, [{ object: 'plank', at: 'handR', grip: 'two', scale: 0.6 }], { load: plank });
+  assert.equal(H[0].parent, G.bones.chest, 'in two hands: before his chest');
+  const gap = () => {
+    const [l, r] = H[0].userData.sides.map((q) => H[0].localToWorld(q.clone()));
+    const hl = W(G.bones.handL), hr = W(G.bones.handR);
+    return Math.max(Math.min(hl.distanceTo(l), hl.distanceTo(r)), Math.min(hr.distanceTo(l), hr.distanceTo(r)));
+  };
+  const before = gap();
+  G.update(0.016);
+  G.group.updateMatrixWorld(true);
+  const after = gap();
+  assert.ok(after < 0.05 && after < before, `both hands on it (${before.toFixed(3)} → ${after.toFixed(3)} m)`);
+  // over the shoulder: on the chest, the right hand on its end before him
+  H = await carryOn(G, [{ object: 'plank', at: 'handR', grip: 'shoulder' }], { load: plank });
+  assert.equal(H[0].parent, G.bones.chest, 'on the shoulder: the chest');
+  G.update(0.016);
+  G.group.updateMatrixWorld(true);
+  const [a, b] = H[0].userData.ends;
+  const near = Math.min(W(G.bones.handR).distanceTo(H[0].localToWorld(a.clone())), W(G.bones.handR).distanceTo(H[0].localToWorld(b.clone())));
+  assert.ok(near < 0.05, `the right hand on it (${near.toFixed(3)} m)`);
+  carryOff(G);
+  assert.equal(carriedOf(G).length, 0);
+  // saved with the agent (normalized), handed to his men as a squad, and so to the world's man
+  const Ag = normalizeAgent({ name: 'Porter', kind: 'human', props: [{ object: 'obj1', name: 'Crate', at: 'back', grip: 'one', offset: [0, 0.1, 9] }, { nothing: true }] });
+  assert.deepEqual(Ag.props, [{ object: 'obj1', name: 'Crate', at: 'back', grip: 'one', offset: [0, 0.1, 1.5], rot: [0, 0, 0], scale: 1 }], 'kept, its offset held near him');
+  assert.equal(normalizeAgent({ name: 'Rex', kind: 'dog', props: Ag.props }).props, undefined, 'a human’s only');
+  assert.equal(normalizeAgent({ name: 'Plain' }).props, undefined, 'none: no key');
+  assert.deepEqual(agentToMan(Ag).props, Ag.props);
+  const sq = squadFromAgents({ members: [Ag, { name: 'Other', kind: 'human' }] });
+  const men = squadModel.build({ ...Object.fromEntries(Object.entries(squadModel.params).map(([k, v]) => [k, v.value])), ...sq.params }, { h: 0.1, rng: Math.random }).enemies;
+  assert.deepEqual(men.find((m) => m.name === 'Porter')?.props, Ag.props, 'his man in the world carries it');
+  assert.equal(men.find((m) => m.name === 'Other')?.props, undefined);
+});

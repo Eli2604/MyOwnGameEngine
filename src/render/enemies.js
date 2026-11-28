@@ -2,6 +2,7 @@ import { CUSTOM } from '../ai/customReg.js';
 import { fallbackClip } from '../ai/customAnims.js';
 import { archetypeOf } from '../ai/archetypes.js';
 import { outfitFor } from '../ai/agents.js';
+import { carryOn } from '../objects/carry.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const _Yax = new THREE.Vector3(0, 1, 0);
@@ -960,6 +961,8 @@ export class EnemyRenderer {
       // (his face his own: seeded by who he is, garment.js faceOf)
       f.setLooks?.(looks ? { seed: e.id ?? e.name, ...looks } : null);
     }
+    // what he carries of the 📦 Objects library, as designed in the Rig (objects/carry.js: on its socket, his grip)
+    if (f.bones && f.carryOf !== (e.props ?? null) && (e.props || f.carried?.length)) carryOn(f, e.props ?? null);
     // his body as designed (sim/body.js: his skeleton's proportions; a pooled figure takes each man's)
     if (f.bodyOf !== (e.body ?? null)) {
       f.bodyOf = e.body ?? null;

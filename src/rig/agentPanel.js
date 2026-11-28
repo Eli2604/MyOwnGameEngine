@@ -86,7 +86,7 @@ export function mountAgentPanel(el, o) {
   const fromFigure = () => {
     const e = o.selected?.();
     if (!e || A.kind !== 'human') return normalizeAgent(A);
-    return normalizeAgent({ ...A, archetype: e.archetype ?? A.archetype, skill: e.skill ?? A.skill, role: e.role ?? A.role, kit: e.kit ? { ...e.kit } : A.kit, skills: e.skills ?? null, anim: e.anim ?? null, body: e.body ?? null, nodeClips: 'ownNodeClips' in e ? e.ownNodeClips : A.nodeClips, looks: { ...A.looks } });
+    return normalizeAgent({ ...A, archetype: e.archetype ?? A.archetype, skill: e.skill ?? A.skill, role: e.role ?? A.role, kit: e.kit ? { ...e.kit } : A.kit, skills: e.skills ?? null, anim: e.anim ?? null, body: e.body ?? null, nodeClips: 'ownNodeClips' in e ? e.ownNodeClips : A.nodeClips, looks: { ...A.looks }, props: 'props' in e ? e.props : A.props });
   };
   const show = () => {
     if (A.kind === 'human') o.setLooks?.({ ...A.looks });
