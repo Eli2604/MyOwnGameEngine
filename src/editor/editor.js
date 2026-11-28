@@ -1415,6 +1415,9 @@ export class Editor {
   }
   restore(json) {
     const C = this.ctx;
+    // (a brush stroke on a taken-over ground undone or redone: that ground laid again where it
+    // changed, not the scene rebuilt: editor/terrainMode.js quickRestore)
+    if (this.mode === 'terrain' && this.terrainMode.quickRestore(json)) return;
     const d = JSON.parse(json);
     if (C.scene.zones) d.zone = C.scene.zone;
     C.load(d, false);

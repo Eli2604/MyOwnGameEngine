@@ -349,7 +349,17 @@ export function terrainPrims(p, F) {
         if (lv > y) put(`fluid|${key}`, { material: S.fluid, ...(S.temp ? { temp: S.temp, color: S.fluidColor, variation: 0.05 } : {}) }, c, y, lv);
       }
     }
-  if (HM) for (const L of layers.values()) L.mode = 'fill'; // (a taken-over ground: into the empty cells only)
+  if (HM) {
+    // (a taken-over ground: into the empty cells only; raised, up to the first voxel that is not its
+    // own above its top as taken over (voxelizer.js `cap`): what stood on the ground keeps its top,
+    // nothing is laid under a roof or in a building's rooms; no ground there: from the bottom)
+    const cap = new Float32Array(N);
+    for (let c = 0; c < N; c++) cap[c] = F.ground0[c] >= 0 ? q(F.ground0[c]) : 0;
+    for (const L of layers.values()) {
+      L.mode = 'fill';
+      L.cap = cap;
+    }
+  }
   return [...layers.values()];
 }
 

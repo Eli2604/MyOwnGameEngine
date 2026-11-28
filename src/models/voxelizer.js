@@ -323,7 +323,10 @@ function anchorCutTrees(world) {
 export { rotationMatrix };
 
 /** Voxelise one scene object into the world. */
-export function placeObject(world, obj, ownerIndex = -1) {
+export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
+  // (opts.clip: [x0, z0, x1, z1], voxel columns (inclusive): its prims laid only there; a terrain
+  // laid again where a brush changed it, models/terrainRebuild.js)
+  const clip = opts.clip ?? null;
   const model = MODELS[obj.type];
   if (!model) throw new Error(`Unknown model type '${obj.type}'`);
   const params = resolveParams(model, obj.params);
@@ -601,14 +604,15 @@ export function placeObject(world, obj, ownerIndex = -1) {
         mx[k] = Math.max(mx[k], wp[k]);
       }
     }
-    const x0 = Math.max(0, Math.floor(mn[0] / h) - 1);
-    const x1 = Math.min(world.nx - 1, Math.ceil(mx[0] / h) + 1);
+    const x0 = Math.max(clip ? clip[0] : 0, Math.floor(mn[0] / h) - 1);
+    const x1 = Math.min(clip ? clip[2] : world.nx - 1, Math.ceil(mx[0] / h) + 1);
     // (the world's bottom layer, its ground, is no model's: a primitive inGround may lay itself in it,
     // a road's surface, a verge's turf, kept anchored as the ground is)
     const y0 = Math.max(p.inGround ? 0 : 1, Math.floor(mn[1] / h) - 1);
     const y1 = Math.min(world.ny - 1, Math.ceil(mx[1] / h) + 1);
-    const z0 = Math.max(0, Math.floor(mn[2] / h) - 1);
-    const z1 = Math.min(world.nz - 1, Math.ceil(mx[2] / h) + 1);
+    const z0 = Math.max(clip ? clip[1] : 0, Math.floor(mn[2] / h) - 1);
+    const z1 = Math.min(clip ? clip[3] : world.nz - 1, Math.ceil(mx[2] / h) + 1);
+    if (clip && (x1 < x0 || z1 < z0)) continue;
     const mode = p.mode ?? 'set';
     const id = mode === 'carve' ? 0 : materialId(p.material);
     const fill = p.fill ?? 1;
@@ -699,7 +703,20 @@ export function placeObject(world, obj, ownerIndex = -1) {
           const c = ci + p.nx * ck;
           if (!(p.hi[c] > p.lo[c])) continue;
           const ya = Math.max(y0, Math.floor((p.lo[c] + oy) / h - 0.5) - 1);
-          const yb = Math.min(y1, Math.ceil((p.hi[c] + oy) / h - 0.5) + 1);
+          let yb = Math.min(y1, Math.ceil((p.hi[c] + oy) / h - 0.5) + 1);
+          if (p.cap) {
+            // (a taken-over ground, models/terrain.js: raised above its top as taken over, it rises
+            // only to the first voxel not its own there: a building, a quay, a roof stands on it as
+            // it stood, nothing laid in it or on it)
+            const yc = Math.max(1, Math.round((p.cap[c] + oy) / h));
+            for (let y = yc; y <= yb; y++) {
+              const i = world.idx(x, y, z);
+              if (world.mat[i] && world.owner[i] !== ownerIndex) {
+                yb = y - 1;
+                break;
+              }
+            }
+          }
           for (let y = ya; y <= yb; y++) visit(x, y, z);
         }
     } else

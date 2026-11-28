@@ -30,11 +30,15 @@ import { VEG_PARAMS, VEG_KEYS } from '../models/vegetation.js';
 import { layerFor, encodeLayer, decodeLayer, layerEmpty, applyStroke, strokeCells, emptyLayer } from '../models/terrainLayer.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { isPlace } from '../models/composite.js';
-import { startTakeover } from '../models/groundTakeover.js';
+import { startTakeover, isTakeover } from '../models/groundTakeover.js';
+import { regroundTerrain } from '../models/terrainRebuild.js';
 import { terrainFrame, areaAt } from './terrainPanel.js';
 import { norm360 } from './gizmoPose.js';
 
 const DEG = 180 / Math.PI;
+// (a brush layer's place in the scene's JSON, for undo of a stroke alone: TerrainMode.quickRestore)
+const MARK = '\u0001layer\u0001';
+const MARK_JSON = JSON.stringify(MARK);
 const r2 = (v) => +(+v).toFixed(2);
 
 const el = (tag, attrs = {}, ...kids) => {
@@ -531,8 +535,62 @@ export class TerrainMode {
     const D = layerFor(T.p);
     applyStroke(D, stroke, ground);
     ed.snapshot();
+    const old = { ...T.ob.params };
     T.ob.params.layer = layerEmpty(D) ? null : encodeLayer(D);
-    ed.rebuild();
+    // (painted vegetation puts objects down: the scene built again whole)
+    if (this.tool === 'vegetation' || !this.reground(old)) ed.rebuild();
+  }
+  /**
+   * A taken-over ground laid again only in the columns its params' change touched
+   * (models/terrainRebuild.js), not the whole scene rebuilt (that took 50–85 s on the city and the
+   * forest). old: its params before. → done (false: rebuild the scene).
+   */
+  reground(old) {
+    const ed = this.ed;
+    const C = ed.ctx;
+    const w = C.sim?.world;
+    const ob = ed.node();
+    if (!w || !ob || !isTakeover(ob) || !isTakeover({ type: 'terrain', params: old })) return false;
+    const rec0 = w.objectTree?.[ed.sel]?.rec;
+    if (!rec0) return false;
+    const rec = rec0 === ob ? ob : { ...rec0, params: ob.params };
+    const r = regroundTerrain(w, rec, ed.sel, old, { nOwn: ed.entries().length });
+    if (!r.ok) return false;
+    this.lastReground = r;
+    if (r.box) this.hint(`Ground laid again in ${r.box[2] - r.box[0] + 1} × ${r.box[3] - r.box[1] + 1} columns (${r.changed} voxels) in ${r.ms.toFixed(0)} ms.`);
+    ed.select(ed.sel);
+    return true;
+  }
+  /**
+   * Undo or redo to a scene that differs from this one only in the picked taken-over terrain's
+   * brush layer: that layer back, the ground laid again where it changed (reground). json: the
+   * scene to go to (as undo keeps it). → done (false: the editor loads it whole).
+   */
+  quickRestore(json) {
+    const ed = this.ed;
+    const ob = ed.node();
+    if (!ob || !isTakeover(ob)) return false;
+    // (this scene as undo keeps it, the layer a marker: what is round the marker must be the same)
+    const keep = ob.params.layer;
+    ob.params.layer = MARK;
+    const S = ed.state();
+    ob.params.layer = keep;
+    const at = S.indexOf(MARK_JSON);
+    if (at < 0) return false;
+    const pre = S.slice(0, at);
+    const post = S.slice(at + MARK_JSON.length);
+    if (json.length < pre.length + post.length || !json.startsWith(pre) || !json.endsWith(post)) return false;
+    let layer;
+    try {
+      layer = JSON.parse(json.slice(pre.length, json.length - post.length));
+    } catch {
+      return false;
+    }
+    const old = { ...ob.params };
+    ob.params.layer = layer;
+    if (this.reground(old)) return true;
+    ob.params.layer = keep;
+    return false;
   }
   /** The road drawn: laid into the layer (one undo step). */
   layRoad() {
@@ -545,9 +603,10 @@ export class TerrainMode {
     const D = layerFor(T.p);
     applyStroke(D, { tool: 'road', points: P, width: this.road.width, shoulder: this.road.shoulder, surface: this.road.surface }, ground);
     ed.snapshot();
+    const old = { ...T.ob.params };
     T.ob.params.layer = encodeLayer(D);
+    if (!this.reground(old)) ed.rebuild();
     this.hint(`Road laid: ${P.length} points, ${this.road.width} m of ${this.road.surface}.`);
-    ed.rebuild();
   }
 
   /* ---------------- areas: picking and their handles ---------------- */
