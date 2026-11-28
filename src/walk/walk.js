@@ -62,7 +62,7 @@ import { SubHelm } from './subHelm.js';
 import { PlayerArms, glRange } from './arms.js';
 import { ScopeView } from './scopeView.js';
 import { fitViewModel } from './viewModel.js';
-import { nextView, eyesView } from './viewMode.js';
+import { nextView } from './viewMode.js';
 import { pickFollowable, startFollow, stepFollow, followables } from '../cinema/followCam.js';
 import { spawnCamRound } from '../sim/camRound.js';
 import { ejectCase, dropMag, portOf, pickUpMag as pickMagOffGround } from '../sim/brass.js';
