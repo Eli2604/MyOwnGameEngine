@@ -279,3 +279,14 @@ levels off at a few hundred kW where a real one would reach a few MW. Radiation 
 view factor; further out it comes from a few point sources, shaded along one line each. A voxel stands for its material, so geometry finer than the voxel size is
 represented through effective density and surface factors. Results are qualitatively
 right and of the right order of magnitude, but should not be used for engineering.
+
+
+Known limits of what is built on it (moved from docs/TODO.md on 2026-11-28):
+
+- Wet wood burns too well: a dry surface burns on a soaked core and the burn rate has no moisture term,
+  so test/vehicleBody.test.js's wet-boat check (wet < 0.3 × dry) passes at 0.2995 at yaw 0 (0.28–0.47 turned);
+  a boat's 'wet' seal looks for liquid only within a cell or two at a restamp; cars carry no loose contents.
+- Furniture fire (sim/furniture.js, PLAN3 AR): in the furnished house's big open living room no
+  hot layer forms (~65 °C under the ceiling with the sofa at ~1.4 MW: the air model mixes the room
+  top to bottom), so the spread there is by the flames' radiation alone and there is no flashover;
+  in a closed room the layer does form (~600 °C).

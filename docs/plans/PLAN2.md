@@ -69,7 +69,7 @@ each phase end.
 
 ## Phase E — the sky
 
-**Status: Done.** Shortfall: a weather zone's wind acts on trees and litter only; the air grid keeps the world's wind ([docs/TODO.md](../TODO.md#known-shortfalls)).
+**Status: Done.** Shortfall: a weather zone's wind acts on trees and litter only; the air grid keeps the world's wind ([docs/TODO.md](../engine/weather-sky-water.md#known-limits)).
 
 - **Clouds**: a cloud layer (cover, height, kind: cumulus, stratus, storm) drifting with the
   wind; **cloud shadows** moving over the terrain (a shadow map of the cloud layer on the sun).
@@ -120,7 +120,7 @@ cheap stand-in, a soft pool of light where each beam falls (render/lamps.js; tes
 
 ## Phase I — military equipment
 
-**Status: Done.** Shortfall: no AI crew drives the tank; it fires by itself only at a fixed target ([docs/TODO.md](../TODO.md#known-shortfalls)).
+**Status: Done.** Shortfall: no AI crew drives the tank; it fires by itself only at a fixed target ([docs/TODO.md](../engine/vehicles.md#known-limits)).
 
 - **A main battle tank** (Leopard 2 class): hull, turret on its ring, gun with elevation, tracks
   (drivable: track physics on the per-wheel model of PLAN 11: road wheels, idler, sprocket,
@@ -150,7 +150,7 @@ lorries and the rail spur's train are not served; nobody on the quay.
 
 ## Phase K — the house furnished
 
-**Status: Done.** The furniture as rigid bodies: sim/furniture.js (the bodies, people shoving them, glass and china breaking, the fire coupled through the air grid, collapse into embers, seats and beds from the pose), models/furniturePieces.js (the catalogue: sofa, armchair, chairs, dining, coffee and side tables, floor and table lamps, bookshelves with their books, vases, plants, a TV and its stand, beds, nightstands, a wardrobe, a desk, pots, plates, glasses, mugs, a kettle, a bowl; rugs stay flat voxels), models/furniturePiece.js (one piece in a scene), models/furnishedHouse.js and the `furnishedHouse` scenario (agents sit on its chairs and sofa), render/furniture.js; the city's interiors furnished with bodies (src/city/furnish.js with `bodies`, models/cityBuilding.js), their residents sitting and sleeping on them (src/city/life.js `onFurniture`); test/furniture.test.js. See [physics-and-sound.md](../engine/physics-and-sound.md#furniture-as-bodies-simfurniturejs-plan2-k). Left: water does not wet a part, plastic does not melt, the AI walks through furniture ([docs/TODO.md](../TODO.md#known-limits-of-features-already-built)).
+**Status: Done.** The furniture as rigid bodies: sim/furniture.js (the bodies, people shoving them, glass and china breaking, the fire coupled through the air grid, collapse into embers, seats and beds from the pose), models/furniturePieces.js (the catalogue: sofa, armchair, chairs, dining, coffee and side tables, floor and table lamps, bookshelves with their books, vases, plants, a TV and its stand, beds, nightstands, a wardrobe, a desk, pots, plates, glasses, mugs, a kettle, a bowl; rugs stay flat voxels), models/furniturePiece.js (one piece in a scene), models/furnishedHouse.js and the `furnishedHouse` scenario (agents sit on its chairs and sofa), render/furniture.js; the city's interiors furnished with bodies (src/city/furnish.js with `bodies`, models/cityBuilding.js), their residents sitting and sleeping on them (src/city/life.js `onFurniture`); test/furniture.test.js. See [physics-and-sound.md](../engine/physics-and-sound.md#furniture-as-bodies-simfurniturejs-plan2-k). Left: water does not wet a part, plastic does not melt, the AI walks through furniture ([docs/TODO.md](../engine/physics-and-sound.md#known-limits)).
 
 - Furniture and design objects (sofa, chairs, tables, lamps, shelves with books, vases, plants,
   rugs, a TV, kitchen things) as **physics bodies**: they fall, slide, tip, break (glass, china)
@@ -162,7 +162,7 @@ lorries and the rail spur's train are not served; nobody on the quay.
 editor/modelStore.js), the files read and voxelised (models/meshTools.js), the `imported` object
 (models/imported.js); described in [docs/engine/editor-and-tools.md](../engine/editor-and-tools.md#models-from-real-3d-files-the-model-library).
 Shortfalls: no online source yet (Poly Haven, Sketchfab need a key); a box or a hull is all of one
-material ([docs/TODO.md](../TODO.md#known-shortfalls)).
+material ([docs/TODO.md](../engine/editor-and-tools.md#known-limits)).
 
 - An **object editor** that maps an object to a 3D model file (glTF/GLB, OBJ): import, scale,
   orient, its collision (a box, hull, or voxelised from the mesh: the scannedProp path), its

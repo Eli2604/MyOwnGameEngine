@@ -1001,3 +1001,48 @@ quarter-hourly service), `clock`.
 line's continuity and chaining, the platforms level with the train's floor, the stations on the
 cities' streets, a walk from the street over the footbridge into a standing train, along it into
 its cab and through its gangway, the cars' colliders, Eastgate, the places joined both ways).
+
+## Known limits
+
+What the places do not do yet, and what still looks wrong (moved from docs/TODO.md on 2026-11-28;
+the ones to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
+
+- The forest floor and its webs ([PLAN3 phase BP](../plans/PLAN3.md#phase-bp--the-forest-floor-mushrooms-grass-wildflowers-and-webs-in-the-trees),
+  ?scenario=forestFloor): the ground cover is not trampled (only the webs tear when walked through);
+  the mushrooms and flowers do not burn as fuel (they wilt and vanish in the heat, the fire is the
+  voxels'); no dew on the mushrooms and flowers themselves; the shade is the crowns' at the start (a
+  crown burnt away does not move the mushrooms); webs are not rebuilt by their spiders after tearing;
+  the scenery seen from afar (render/scenery.js) leaves the ground cover out; the great forest's
+  webs and wildflowers and the showcase scene have only been checked in node: none of it has been seen
+  in the browser yet (the close-ups of the mushrooms, the meadow and the dewy webs are still to take).
+- The king's feast ([PLAN3 phase BT](../plans/PLAN3.md#phase-bt--the-kings-feast-and-the-jesters-fire-show)):
+  not yet tuned in the browser (the clips, the shots, the hall's light). The servants walk straight
+  lines through the hall (not the voxels' paths); a servant's dish and jug, the minstrels' lute and
+  tabor and the jester's torches are drawn at the figure, not held in its hands (no hand props on the
+  figures yet). The guests stay seated through a fire in the hall (they flinch, they do not flee).
+  The king's and the knights' dress is plain data (`FEAST_DRESS`), to be unified with the animals
+  branch's king on his war elephant and its knights.
+- The castle's court and approach ([PLAN3 phase BR](../plans/PLAN3.md#phase-br--the-castles-court-and-its-approach)):
+  not yet seen in the browser (every drawn piece, render/castleCourt.js, is built and stepped only in node). The castle's walls, towers and keep are still drawn as the smooth voxel surface, not modelled
+  masonry like the court's pond, fountain wall and ditch. On an alarm the guard who raises the
+  drawbridge is not seen walking to the windlass (a fit guard within 45 m is enough). The pond's level
+  is kept by moving its top layer's mass (the surface drawn at the voxels' tops): a bucket or a fire
+  does not show as a lower level. The bridge and the portcullis are worked apart; cars only drive on the
+  bridge when it is fully down (it is voxels then; moving it is a walk body only).
+- The docks and the shipyard (models/docks.js, src/ship/shipyard.js,
+  [world-and-places.md](#the-docks-and-the-shipyard-the-fantasy-world),
+  [vehicles.md](vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs),
+  [PLAN3 phase BL](../plans/PLAN3.md#phase-bl--the-docks-and-the-shipyard)): the quay seen in the
+  browser once, but the yard at work, a repair and the hull on the stocks getting on never (node
+  tests only); the shipwrights and the captain give way to each other and to you but are the yard's
+  own figures on its ways (not the voxel walkers, not hurt by fire or shot); a repair puts her voxels
+  back, but a part of her hull's drawing gone with them is not drawn again; you hear the captain's
+  talk with the master in the dialogue box but cannot answer; one ship in hand at a time; only
+  frigates (open boats have no such damage); the far stand-in figure shows the apron and the coats as
+  colours only; from the village the docks are the frigate's place's stand-in; the place costs
+  ~24 ms a step in node (21 ms before the quay; its grid is 1.58 M cells for 0.86 M: the passes over
+  every air cell are what is left of the difference).
+- The sea colossus's figure is a smooth mesh over its hidden voxels: soot, heat and spalling on it
+  no longer show (its voxels still take them).
+- The road edges' bands are the city's carriageways only (not the pavement's edge to the lawn,
+  nor the Fantasy world's dirt roads).

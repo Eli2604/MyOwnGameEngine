@@ -762,3 +762,36 @@ Water's surface works as the glass does (render/windows.js), with water's own in
   screen (lower quality steps), the water shows its own colour over its bed as before.
   Graphics › **Water reflections**: *off* (the sky's colour, nothing seen through), *sky only*
   (the refraction), *planar* (both; the default).
+
+## Known limits
+
+What the weather, the sky and the water do not do yet, and what still looks wrong (moved from
+docs/TODO.md on 2026-11-28; the ones to act on are also one line each in
+[docs/TODO.md](../TODO.md#known-problems)).
+
+- The clouds' volume under a closed storm deck (office heliCall): the honeycomb is gone, a faint fine lattice
+  of the interleaved-gradient jitter is left at a few frames a second (the blend with the frames before keeps
+  little when frames are slow: `cloudBlend`). A per-frame rotated or blue-noise jitter would take the rest.
+- Hail ([PLAN3 phase BQ](../plans/PLAN3.md#phase-bq--hail),
+  [weather-sky-water.md](#hail-simhailjs-plan3-bq)): it falls straight down
+  onto the tops of things (the wind does not drive it onto walls and windows); the cars' dents are
+  data (`c.dents`), not drawn into the body; broken tiles fall as voxels (no tile shards); the AI's
+  roof search is a straight scan (it may pick a roof behind a wall it cannot reach); a man under a
+  crown counts as out in the open; not yet seen or heard in a browser (the machine was overloaded).
+- Weather zones change rain, hail, fog, wind and temperature; the air grid itself keeps the world's
+  wind (a zone's wind acts on trees and litter only).
+- The night's beams: no soft edge where one meets a wall or the ground (a soft-particle depth test),
+  no shadow inside it (a window's frame does not cut it); the weather zones' local fog not read; a
+  signal flare's light still soldierFx's own.
+- The exposure is worked out from the light model, not measured from the frame (no histogram);
+  the intro's cinePost lens exposure comes on top; the town's glow only where the world says town.
+- TankDuel at night: the ground was exactly black under the conjured night. Fixed by the browser
+  check verify6 (adb2bcd): the hemisphere's share was cut to 40 % at night as if the environment
+  map carried the sky, but the night's map is near black; it is kept whole by night now. The night
+  pass night2 then set the night's exposure from the light model (render/nightLight.js), and
+  verify7 saw the conjured night navy, not black. Left: its conjured fog barely shows at night.
+- The ships' white water (render/ocean.js setShipFoam) is the frigates' only (world.frigates: not
+  the boats, the submarine, the carrier); their wet band is fixed to the hull (its foam line, since
+  water2, at the waves' height from the open sea's Gerstner sum; since water3 at the drawn
+  surface's, their sideways shift taken in: render/ocean.js oceanRise; still the open sea's waves,
+  no shoaling, no hull's lee).

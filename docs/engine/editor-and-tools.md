@@ -313,7 +313,7 @@ the film is the same each time (headless, Math.random is seeded for the run).
 
 **Cost** (node, 0.2 s steps, the camera far off, so no cloth; ms a step, all in: the place, the ships, the kraken, the director): the docks 30–34 (the frigate's place with the yard, the British cruiser left out; with it, the place alone is ~44–51: [the docks](world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world)), the departure 24, the night 5–8, the pirates 8–9, the kraken 7–11, the wreck 5–10, the morning 5–11 (two runs). Wreck Point's own step is 29 ms with its heat and air running (100 × 20 × 84 m at 0.5 m, its ground a 1.5 m shell); held, ~4 ms. The whole film (about 5½ minutes) runs in ~25 s in node. In the browser, near the camera, a ship's cloth sails add ~10 ms: the pirate's sails are always flat panels (`F.clothOff`, src/ship/frigateWorld.js), so only our ship's are cloth.
 
-**Limits** ([docs/TODO.md](../TODO.md#known-shortfalls)): seen in the browser headless (stills of
+**Limits** ([docs/TODO.md](#known-limits)): seen in the browser headless (stills of
 the dock, the kraken, the wreck and the morning), not played through at speed, and the full figures
 never load headless (the stand-ins). Her shot holes are not drawn on a ship at sea.
 There is no sound of its own (the world's: the guns, the sea). The dialogue box shows
@@ -582,7 +582,7 @@ goes to the place, walks in if you were walking, and writes the saved graph over
 place (objects at the same place in both kept, their meshes and callbacks with them; new ones made
 of their class); a car, boat or helicopter you were in is boarded again. In node a save, load and
 run on is the same to the bit as a run never saved (test/saveGame.test.js). What it cannot keep:
-[docs/TODO.md](../TODO.md#game-layer).
+[docs/TODO.md](#known-limits).
 
 The loading screen (ui/loading.js) is over the page from the start till the first scene is built,
 the materials are baked and the scene has settled, and again while a scene is opened from the menu
@@ -1435,3 +1435,50 @@ after its areas: the deltas laid smoothly over the ground, the painted surfaces 
 vegetation is scattered with the areas' (models/voxelizer.js expandVegetation), a planted cell's
 replacing the areas' there. A terrain made larger keeps its strokes in their place. In Edit world a
 selected terrain's properties have **⛰ Open in Terrain mode**.
+
+## Known limits
+
+What the editor, the films and the game layer do not do yet (moved from docs/TODO.md on 2026-11-28;
+the ones to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
+
+- The intro movie (?scenario=intro, [PLAN3 phase BM](../plans/PLAN3.md#phase-bm--the-intro-movie),
+  [editor-and-tools.md](#the-intro-movie-srcintro)): seen in stills headless
+  (the dock, the kraken, the wreck, the morning), not yet played through at speed on a GPU (the full
+  figures; whether the smooth surfaces are meshed in time for a cut: a still taken too soon after a
+  jump shows Wreck Point's rocks as voxels). Its sound (audio/introSound.js: each beat's
+  ambience, the guns, the kraken) is synthesised and not yet heard; under each line a voice's babble, no recorded speech, and the dialogue box shows the lines. The passengers walk straight lines between
+  their spots. The cuts hide the warping off the quay and the closing of the range (the ships are
+  put there). The broadsides are scripted and the captains' own fire comes on top. The lightning
+  bolts are drawn but strike nothing. Wreck Point is a separate islet: from its beach the isle
+  is only its distant stand-in, and nothing takes you off it yet. Your walk-through figure is the
+  walk's own, not the film's townsman.
+- The intro's own storm beat not captured again (its load is over the browser lock's 5 min); the
+  black band at the horizon under a flash mended by the fog's colour but not seen again.
+- The intro's jump back keeps the dock's surface and props; the trees, the crowds' figures and the
+  frigates' drawings are not kept by place (view.setWorld's ~1 s); the tier stepped down to the
+  lowest by itself mid-film.
+- Jumping back in the intro after the wreck beat: the ship's battering (masts lost) is not mended.
+- Film cameras: one track only; a dissolve needs touching clips; framing ignores roll.
+- Models from real 3D files (PLAN2 L): no online source yet (Poly Haven, Sketchfab need an account or
+  an API key; the library's Online sources area waits for one); a box or a hull collision is all of
+  the one material most of the model is (voxelised keeps each part's); a model is one object (its parts
+  do not come apart as objects of their own, only as its voxels' pieces); its shape is at most 64
+  cells along its longest side; an OBJ's textures (.mtl maps) load after its picture is rendered.
+- Undo: the editor's and the Terrain mode's, whole-scene, 60 steps; the Story and the Rig's panels
+  have none of their own (the Rig's clip edits have theirs: rig/clipHistory.js).
+- Saved games, what is left (PLAN3 phase BU): only the place you are in is saved (the other places
+  of a world you went through are built again as they started); a function an agent holds that
+  captures something (a "then" when he gets there, other than the squad's named ones) is lost (he
+  arrives and does nothing more); a jet you fly is not boarded again (you stand by it); a save is the
+  whole world's fields, gzipped (~1 MB for a small scene, more for a large one; written on the main
+  thread). The walk's on-screen state (the mask's cracks, messages) is not saved. In the browser
+  (headless, the machine at 100 % CPU) the snapshot took 0.3 s and its gzip 0.8 s (squadRange, 13 MB
+  raw, 0.5 MB saved), but IndexedDB was slow: a first read 33 s, a write 3 s (the slots' list is now
+  copied to localStorage); a load was not timed to its end and the Saves / Access tabs, the loading
+  screen and the profiler were not seen. Look at them in a browser on an idle machine.
+- Gamepad: no vibration; the frigate's helm and the train's cab read keys only (not analogue).
+- Localisation: English and Dutch for the game menu, saves, loading, subtitles and the profiler;
+  the editor's panels, the HUD's messages and the agents' lines are English only.
+- Subtitles show the radio, shouts and your replies; a talk's own lines are in the dialogue box.
+  The colour-blind palettes recolour the interface, not the world (the soldiers' sides, the heat
+  view).

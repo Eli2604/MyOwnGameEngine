@@ -1449,7 +1449,7 @@ The same bare body clothes the other seamen and the villagers of the age (the bo
 voyages' crews, the taverns' keepers and locals, the shipwrights): [People and AI: their
 clothes](people-and-ai.md#their-clothes-seamen-and-villagers-of-the-age).
 
-**Not yet** ([docs/TODO.md](../TODO.md#known-shortfalls)): no sound of the capstan's pawls, a
+**Not yet** ([docs/TODO.md](#known-limits)): no sound of the capstan's pawls, a
 chanty or the fiddle; some feet twist in the capstan's gait and the long staves are placed between
 the hands, not parented to a hand bone; the seaman's hands keep the gloves' shape (drawn as skin).
 
@@ -1826,13 +1826,13 @@ point tests a step between ships within 60 m of each other.
 
 
 **Cost** of what draws her damage and brings her men down (node; seaVisuals): see the numbers under
-[the kraken](walk-through-and-creatures.md#the-kraken) and in docs/TODO.md *Performance*.
+[the kraken](walk-through-and-creatures.md#the-kraken) and in [Performance and rendering: known limits](performance-and-rendering.md#step-and-frame-times).
 Tests: test/frigateSeaDamage.test.js (the marks, a sail shot away, the holes, torn sails and tatters
 drawn, the launch off her booms), test/frigateBoarding.test.js (the clips, the crossing, the cutlass
 and the pistol, the fallen as ragdolls, the prisoners, pirates' clothes),
 test/frigateGunnery.test.js (wad fires, the aim, waiting for the roll, the spring).
 
-What is not done ([docs/TODO.md](../TODO.md#known-shortfalls)): **not yet seen in the browser (node tests only: the captures timed out on the loaded machine; none of the drawing, the clips, the pirates’ clothes or the ragdolls has been looked at)**; a fight is between
+What is not done ([docs/TODO.md](#known-limits)): **not yet seen in the browser (node tests only: the captures timed out on the loaded machine; none of the drawing, the clips, the pirates’ clothes or the ragdolls has been looked at)**; a fight is between
 two ships (each fights the first enemy her lookout saw); off her place's grid she grounds on the
 land's height, not on another place's voxels (its piers); the holes are drawn over her side (decals standing a few centimetres out of it), not cut
 through it (no light through them, nothing seen inside); a body comes to rest and stays where it
@@ -2265,3 +2265,97 @@ a chunk's fire and the air round it pause while it flies; chunk impacts do not y
 they hit; ragdolls are drawn only (the sim's casualty stays where he fell; a man thrown alive,
 out of a car or by a throw, is the sim's body, the ragdoll giving only his limbs); boats and helicopters are carried by
 their own models (above).
+
+## Known limits
+
+What the vehicles and ships do not do yet, and what still looks wrong (moved from docs/TODO.md on
+2026-11-28; the ones to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
+
+- Cars: no gearbox creep at idle; collisions treat the body as a box; hitting the player gives a
+  fixed hit; enemies lose sight of you while you drive or row.
+- Ruts are flat marks (except in snow) and are not saved with the scene; ice never breaks under a car.
+- Boats cannot run up a beach; the wake does not move the water surface.
+- The gate: sentries walk straight to the barrier; no driver gets out to open an unmanned gate;
+  ordinary doors are not managed gates.
+- The armour range (sim/tankGun.js, PLAN3 AP): HE breaks at most five voxels a round; a structure's
+  load paths are its voxels' (no reinforcing steel: a slab does not hang off its rebar); a tank crew
+  has no infantry tactics of its own (it does not reverse into cover or keep a hull-down position);
+  the commander in his hatch is drawn as the sculpted figure only (the stand-ins stand in full).
+- Vehicles on the shared physics engine:
+  - Boats and the helicopter are still carried by their own models (velocity tracking); the
+    HullBuoyancy / RotorForce force generators are unused by them. Jets (walk/flight.js) are not
+    bodies in the shared world.
+  - People are bodies only for the cars (near a moving car, this frame); a helicopter or a boat
+    does not meet them.
+  - A helicopter's step costs ~1.5–2× its old model's (~0.2 ms more per simulated second: the
+    carried body's bookkeeping; the old model is tiny); cars and boats are at or under 1.3×.
+- The frigate under way (src/ship/frigateWorld.js): the world changes place with her only when you
+  are aboard (main.js `followShip`; watched from the shore she sails on in her own place, her bed
+  outside its box the world of places' land: she touches and strikes another place's coast, but not
+  its piers or other voxels); a fire aboard under way burns on her stashed voxels but is not drawn on
+  her hull (its heat and smoke are: a heater over it); seen from far off her hull rides high with the
+  keel showing and the frozen hull drawing shows dark gaps at ~280 m (still not looked into in the
+  browser: the GPU browser shared with the other agents did not answer within a capture's minutes);
+  her rigging's lines are kept 0.75 px wide and faded by their coverage (render/frigate.js
+  `linesNoSparkle`), not yet seen in the browser.
+- The frigate's waterline: the foam line is thin from off her side, and the lowest strakes' plank
+  ends make a stepped lower edge where a trough bares them (render/frigateHull.js: boxes per strake,
+  not a smooth skin); she does not heave with the waves (her pose's y is the still sea's).
+- The sea battle (src/ship/battle.js, [vehicles.md](#the-sea-battle-srcshipbattlejs-srcshipshipdamagejs-srcshipnationsjs)):
+  the shot holes are drawn over her side (decals standing out of it), not cut through it; a body on
+  her deck stays where it came to rest (her rolling afterwards does not move it again), and a man
+  knocked down gets straight up out of his body (no getting-up clip from where it lay); the
+  boarders' jump and the line are keyed clips (their hands near the rail and on the zipline clip's
+  line, not on the real rail or rope), the prisoners are put in their places (no walk there, no
+  bonds); a fire at sea burns on her stashed voxels (not in the fire simulation's grid), its party four
+  men (idle ones first, then sail trimmers, then the guns' crews: a gun crew's man taken to it is not
+  given back to his gun's drill by the drill itself); the frigates make only ~3.3 m/s in an 8 m/s wind
+  (all sail), so a forced board or ram from 400 m takes 4–6 minutes and a ship to leeward of her
+  enemy cannot always work up the last 50–70 m to him (the weather gauge); a ship running from a
+  threat in a gale may hang in a wear (she cannot bear away with her after sails drawing) — the
+  flight now stays on her side of the wind and looks ahead for shoal water (steerClear); the sail
+  tears are cut in the shader but not in the sails' shadow (the shadow is whole); off her place's grid a ship grounds on the world of places' land, not on
+  another place's voxels (its piers); a ship fights one enemy (the first her lookout saw), no squadrons; the captain
+  waits for the roll only when the guns are ready and bearing (the half-second tick: a roll seen at
+  2 Hz); the drawn damage, the boarding clips, the prisoners, the pirates’ clothes, the ragdolls and the wad fires are not yet seen in the browser (node tests only: the captures timed out on the loaded machine; none of the drawing, the clips, the pirates’ clothes or the ragdolls has been looked at).
+- The frigate's crew (src/ship/crew.js, render/frigateCrew.js,
+  [vehicles.md](#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)):
+  - some feet twist in the capstan's gait; the long staves (sponge, rammer, linstock, handspike, the
+    bars) are placed between the hands, not parented to a hand bone;
+  - the clothes on the bare body (the boatmen, the voyages' seamen, the taverns' keeper and locals
+    in the `period` outfit, the shipwrights' aprons, the intro's `gentleman`:
+    [people-and-ai.md](people-and-ai.md#their-clothes-seamen-and-villagers-of-the-age)) have
+    not been seen in the browser (node tests only); the soldiers of a squad in a boat and you are
+    still the soldier's and the firefighter's figure;
+  - until the bare body's assets have loaded, those who wear it are drawn as the far crowd's
+    low-poly figure; its 'period' outfit (the keeper's apron, waistcoats, skirts and shawls) is a
+    few simple pieces over the body, no cloth;
+  - the seaman's body is sculpted from the soldier's held-rifle pose: his hands keep the gloves'
+    shape (drawn as skin) and his boots stay under the outfit's bare feet or shoes.
+- Open boats (src/sim/buoyancy.js): at 20 m/s the hull spray breaks ~80% of crests at full height
+  (whitecaps cover ~10% at sea), each dumping 0.5–2 m³ aboard, so a launch lying beam-on goes over in
+  13–65 s; the rowBoatHull floor is flat (no deadrise), so water aboard spreads with a wide free surface;
+  in the browser the motor launch near the breakwater takes green water within its first seconds.
+  In the page the moored launch swamps at wind 20 (5.5 m³ aboard, 65° by 57 s) while node on the same
+  drawn ocean keeps it near 19°, and the motor launch rolls to 38° at wind 12 against 23–27° in node: the
+  page still differs (hull-spray green water on the view's clock, or the 0.02–0.1 s frame steps).
+- The abandon-ship launch: the men sit and row in step, but their hands are not on the oars (the
+  boatRow clip as it is) and they do not roll and pitch with the boat.
+- The submarine (src/sub/): not yet seen in the browser (the GPU headless captures timed out on the
+  loaded machine; her drawing runs in node: ~132 000 triangles inside and out, no errors): the
+  shots surfaced, diving, under the sea, a torpedo run and hit and her decks are still to take. A frigate's guns do not fire at her surfaced, and the frigates' lookouts
+  see her only once she has torpedoed one of them (then they run: `world.seaMonsters`); no depth
+  charges, no deck gun firing, no snorkel, no decoys. Her crew are the instanced low-poly figures
+  (no full figures, no hauling pose at a reload); men are not left on deck when she crash dives
+  (you are, if you stand there: swim). Her hull's damage is not drawn (no holes, no dents) and a
+  flooded compartment is not drawn as water inside her. The torpedoes' trails and her bubbles are
+  the drawing's own particles (not the spray's); the explosion's column is drawn twice over (the
+  spray's and the blast's own). The ocean is hidden whole while the camera is inside her dry spaces
+  (up an open hatch you see the sky, no sea). Under the sea the murk is the scene's fog (no god
+  rays, no caustics on her hull from below). Not placed in the Fantasy world's bay (an 18th-century
+  world: a WW2 boat would not fit there); only `?scenario=submarine`. The walk-through is stopped
+  at the place's edge: aboard her you walk only while she is within the place's 100 m.
+- The submarine's flooding holes still read as rows of dark dashes from afar.
+- A torpedo's track is patches of white water riding the waves (render/submarine.js Track, on
+  the open sea's drawn surface since water3), not foam in the sea's own shader.
+- The moving city car's wheels (the traffic's family body) neither spin nor steer.
