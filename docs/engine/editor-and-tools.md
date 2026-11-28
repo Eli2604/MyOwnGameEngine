@@ -1111,7 +1111,13 @@ its home area (yellow) and a patrol's route (blue, its posts orange) on the grou
 strip along the bottom: **▶ Preview** plays the behaviour there (ai/groupBehaviour.js: boids for a
 flock or a school; grazing a step at a time, head down, the goal moved on; the others keeping their
 places behind a wandering or patrolling leader), **⏸**, **↺ Reset**, **⚠ Threat** (one comes near:
-a herd runs from it together, a flock wheels away). Every change is autosaved to the group.
+a herd runs from it together, a flock wheels away). Every change is autosaved to the group. The
+preview's little world carries what the renderers read of a sim World beside its members
+(ai/groupBehaviour.js `emptyGround`: no events, an empty voxel grid over flat ground at y = 0, the
+collider's floor): without it the men's full figures threw every frame (render/enemies.js reads
+`world.events` and the voxels its ragdolls and lights fall on), the view froze on the first group and
+Place failed in the flush on its way out. A renderer that still fails is said once and stops neither
+the panel nor the view (src/groups/stage.js `drawGroupMembers`).
 Members holds the squad designer's part (the library's agents with counts, by kind), Behaviour its
 tactics' cards; the Rig's Agent section has **👥 Groups: squads…** to come here.
 
@@ -1139,7 +1145,10 @@ their own, the patrol on its route, a crew's vehicle, a herd, a flock aloft, a p
 into a built world; a flock flocking (cohesion, separation, alignment over the steps); a herd grazing,
 moving on and fleeing together; a patrol walking its route and waiting at its posts; the Story's group
 condition; the lifecycle Groups → Rig → Story → Scene → Groups bringing its panels and overlays back;
-the new group dialog; the layout rule at 1280×720 and 1920×1080), test/topBar.test.js (the four modules).
+the new group dialog; the layout rule at 1280×720 and 1920×1080), test/groupsStage.test.js (every preset
+drawn by the stage's renderers, the men as full figures, frame after frame, played and with a threat;
+the patrol's route; switching groups and sections; Place through the panel's flush), test/topBar.test.js
+(the four modules).
 
 ## Objects (the 📦 Objects module)
 
@@ -1163,7 +1172,8 @@ shape; its mesh is read back to sculpt more (objects/library.js `loadDesign`). A
 sculpted too: its parts become regions, each keeping its colour map and the uv (objects/textures.js: a glTF material's image by the
 loader's associations, an OBJ's `map_Kd`, a file of the name the texture gives, else the image the loader decoded; a glTF's v turned to
 run up the image), carried through sculpting (each vertex keeps its uv, a split edge's twins their own), booleans and joins, and kept in
-the `.glb` written (a texture a region, `extras.regionMap`); it becomes designed.
+the `.glb` written (a texture a region, `extras.regionMap`); it becomes designed, but stays listed and
+labelled under *Imported files* (its entry's `design.imported`, the file it came from).
 
 **Sharp edges.** The object is sculpted welded (one vertex where faces meet), but drawn with its normals split at edges sharper than its
 **crease angle** (Shape › Sharp edges, 35° by default, 0–180: 180 smooth everywhere; kept as the entry's `design.crease`): a box's faces
@@ -1205,7 +1215,11 @@ drawn mesh is read again).
   move for both, sim/bodySculpt.js `brushMove`), their falloffs, radius and strength, symmetry across
   x, a mask (painted, inverted, cleared), undo / redo by stroke; where a stroke stretched its faces,
   their long edges are split (objects/design.js `splitLongEdges`, on by default): the mesh gains faces
-  where it is worked (objects/sculptMesh.js `MeshSculpt`). **Layers** (objects/objectLayers.js), as the
+  where it is worked (objects/sculptMesh.js `MeshSculpt`); and before a dab the faces under it are made
+  fine enough for the brush (`refineUnder`: edges longer than a quarter of the radius split, not below a
+  quarter of the mesh's own edge; not while a mask is painted): on a coarse mesh (a box of a few faces a
+  side, a low-poly import) a dab moved the few vertices it covered and the dent came out faceted, its
+  faces folded over. **Layers** (objects/objectLayers.js), as the
   body's sculpt has them: **+ Layers** makes the surface so far the base; up to 8 named layers, each a
   strength (0 off, 1 as sculpted, 2); a stroke goes into the ★ layer (or the base itself); **+ Layer**,
   ✕ remove, rename, **Fold into the base**; every step undoable. The same mechanism as the body's
@@ -1236,8 +1250,10 @@ drawn mesh is read again).
   **luminance relief** (bright = near) and the status says why; or its **silhouette** (the background
   the border's colour or a click on the photo's preview, a tolerance; the biggest piece, its holes
   filled; marching squares, simplified) **extruded** to a thickness or **lathed** round its upright
-  axis (each row's half width its radius; the photo wrapped so each side shows it as seen from the
-  front). **Export** the object as **GLB**, **OBJ** (+ .mtl, its photo, its regions' maps) or **STL**
+  axis (each row's half width its radius, smoothed down the rows so the mask's whole-pixel steps make no
+  ridges; the photo wrapped so each side shows it as seen from the front, read inside the subject: each
+  row's own middle, a pixel and a half in from its edge, over the photo with the subject's colours bled
+  past its edge, `bleedSubject`, so neither the seam nor the texture's filtering takes the background in). **Export** the object as **GLB**, **OBJ** (+ .mtl, its photo, its regions' maps) or **STL**
   (its normals split at the crease angle in GLB and OBJ; STL's are flat by nature), as downloads; an
   imported one's original files; the whole library as JSON and back.
 - **Place**: into the scene where Edit world's view looks.
@@ -1260,7 +1276,10 @@ drawn mesh is read again).
   the shoulder**: on the chest at the right shoulder, the right hand on its front end), an offset (m), a
   turn (°) and a size. Drawn on him from its library mesh (objects/carry.js `carryOn`; on the chest it
   follows his bent back with the kit, operator/kitFollow.js), the grip laid over the clip each frame
-  after the pose (`carryPose`, a two-bone reach of the arm; operator/rig.js calls it after the kit).
+  after the pose (`carryPose`, a two-bone reach of the arm; operator/rig.js calls it after the kit). In
+  two hands or over the shoulder his long gun is slung on his back first (`slingWeapon`: the weapon bone
+  where the rifle rides when the carbine is in his hands): it stayed where the clip held it and a log
+  went through it.
   Saved with the agent (ai/agents.js `props`, a human's), handed to his man in a squad (models/squad.js,
   the scene's man `props`) and carried in the world by his full figure (render/enemies.js).
 - **The Story**: a choice's condition **An object (📦 Objects)**: `{ object: 'Strongbox', state:
@@ -1273,7 +1292,11 @@ drawn mesh is read again).
   sees it; render/props.js draws props that come later), `{ removeObject: id, name or tag }` clears the
   voxels of every such object and hides its mesh; the events `objectSpawned`, `objectRemoved` (and
   `objectMissing`).
-- `?mode=objects` opens the module (on the object kept).
+- `?mode=objects` opens the module (on the object kept). A module's stage is mounted once however many
+  ask for it while it loads (editor.js `stage`): a mode switched to while a picker loaded the Objects
+  mounted it twice, two panels one over the other (an old region showing through, the face count of
+  the other object, a canvas never sized and so drawn blurred). The view draws at the screen's pixel
+  ratio (up to 2) and is resized with its box (a ResizeObserver).
 
 Tests: test/objects.test.js (the primitives closed; the library's new / read back / duplicate / rename
 / delete and the picker's headings and search; sculpting a sphere with every brush, symmetry, the mask,
@@ -1452,7 +1475,16 @@ comes out voxel for voxel as a whole rebuild lays it (test/terrainRebuild.test.j
 a building in the city, equal to the full rebuild, then undone, in well under a second). The world's
 lists are brought up to date and the renderers mesh again only the chunks whose voxels changed.
 Undo and redo of a stroke go the same way (editor.js restore → terrainMode.js `quickRestore`: the
-scene differs from this one only in the picked terrain's brush layer). Painted vegetation (it adds
+scene differs from this one only in the picked terrain's brush layer). In a scene of places (the Port
+city's city) the layer is in the scene's JSON twice, its objects kept as the scene's and in their zone:
+`quickRestore` takes the layer from every place the marker stands, where it used to compare round the
+first alone, never matched, and so every undo and redo there loaded the scene whole (about 1.1 s, the
+look reset, a redone stroke drawn as grey cubes). The scene is kept for undo in one pass of
+`JSON.stringify` (editor.js `sceneText`), not three. Seen in a browser (2026-11-28, the city, a 1.5 m
+raise beside a building): the stroke 0.34 s, undo 0.20 s, redo 0.19 s, all in the same world, the
+redone bump textured. The building beside it looks grimy with dark windows before and after an undo
+or a redo alike: its own look in that light, not something the rebuild did (it clears and lays only
+the terrain's own voxels). Painted vegetation (it adds
 objects), a turned terrain, a change of its size, or the vegetation its areas planted in the box
 rebuild the scene as before. Left to the next full rebuild: the ground cover's tufts and mushrooms
 over a raised spot keep their height; the snow field's depth from snowfields.
