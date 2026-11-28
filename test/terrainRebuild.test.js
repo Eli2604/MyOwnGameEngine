@@ -68,6 +68,7 @@ test('terrain rebuild: a stroke laid in its box equals the whole scene rebuilt, 
   const ms = performance.now() - t0;
   assert.ok(r.ok, r.why);
   assert.ok(r.changed > 0, `${r.changed} voxels changed`);
+  console.log(`# reground: ${ms.toFixed(0)} ms, box ${r.box.join(', ')}, ${r.changed} voxels changed`);
   assert.ok(ms < 1000, `${ms.toFixed(0)} ms`);
   let diff = 0;
   for (let i = 0; i < W.N; i++) if (W.mat[i] !== full.mat[i] || W.owner[i] !== full.owner[i] || W.tint[i * 3] !== full.tint[i * 3] || W.flags[i] !== full.flags[i]) diff++;
