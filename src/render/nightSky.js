@@ -163,13 +163,18 @@ void main() {
   float u = vUV.x, v = vUV.y;
   float t = uTime;
   // its rays: fine upright streaks moving along, brighter bundles
-  float rays = 0.45 + 0.55 * n1(u * 140.0 + t * 0.6 + uPhase * 9.0) * (0.5 + 0.5 * n1(u * 37.0 - t * 0.25 + uPhase));
+  // (softened: two scales of streak blended, less contrast, so they read as rays, not hard straight bars)
+  float fine = 0.6 * n1(u * 140.0 + t * 0.6 + uPhase * 9.0) + 0.4 * n1(u * 61.0 + t * 0.4 + uPhase * 4.0);
+  float rays = 0.6 + 0.4 * fine * (0.55 + 0.45 * n1(u * 37.0 - t * 0.25 + uPhase));
   float pulse = 0.55 + 0.45 * n1(u * 6.0 + t * 0.18 + uPhase * 3.0);
-  // the lower edge sharp, the green fading upward, the red above it
-  float base = smoothstep(0.0, 0.035, v);
-  float green = base * exp(-v * 3.2);
+  // the lower edge: brightest just above it, soft below (it fades out over a few percent of its
+  // height, wavering along the curtain: a crisp line under the green read as a cut edge)
+  float vb = v - 0.06 * n1(u * 23.0 + t * 0.3 + uPhase * 5.0);
+  float base = smoothstep(0.0, 0.16, vb);
+  base *= base;
+  float green = base * exp(-max(0.0, v - 0.1) * 3.2);
   float red = smoothstep(0.25, 0.75, v) * exp(-(v - 0.7) * (v - 0.7) * 5.0) * (0.35 + uRed);
-  float fringe = smoothstep(0.06, 0.0, v) * base * max(0.0, uStrength - 0.65) * 2.5;
+  float fringe = smoothstep(0.24, 0.1, vb) * base * max(0.0, uStrength - 0.65) * 2.5;
   float ends = smoothstep(1.0, 0.7, abs(u)) * smoothstep(1.0, 0.72, v);
   vec3 c = (vec3(0.12, 1.0, 0.38) * green + vec3(0.85, 0.12, 0.28) * red * 0.6 + vec3(0.9, 0.3, 0.7) * fringe) * rays * pulse * ends;
   float k = uStrength * uK * skyThrough(normalize(vDir)) * smoothstep(-0.01, 0.03, vDir.y);
