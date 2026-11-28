@@ -293,7 +293,9 @@ function lodBefore(f, e, k) {
     for (const m of f.lodCasters) m.castShadow = shadow;
   }
   // the animation: every frame near, less often further off or out of view (staggered)
-  const every = f.lodState.inView ? updateEvery(lv, FIGURE_LOD.rates) : FIGURE_LOD.rates.at(-1);
+  // (a rider within ~40 m every frame: posed every other one his hands stayed where the bars were as
+  // they turned, off the grips)
+  const every = f.lodState.inView ? (e.onBike && lv <= 1 ? 1 : updateEvery(lv, FIGURE_LOD.rates)) : FIGURE_LOD.rates.at(-1);
   return every <= 1 || (lod.frame + k) % every === 0;
 }
 

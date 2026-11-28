@@ -33,6 +33,9 @@ export function riderIK(fig, c, s, A, dt = 1 / 30) {
   if (!E || E.c !== c) E = fig.rideEase = { c, anim: A.anim, last: {}, off: {} };
   if (E.anim !== A.anim) {
     for (const k of KEYS) {
+      // (not the hands: they are on the grips in every clip, which move only as the bars turn; eased from
+      // where they were, they came off the grips by up to 17 cm for a fifth of a second at each change)
+      if (k[0] === 'hands') continue;
       const id = k.join(''), p = pick(T, k), was = E.last[id];
       if (p && was) E.off[id] = [was[0] - p[0], was[1] - p[1], was[2] - p[2]];
     }
