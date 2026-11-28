@@ -4,6 +4,7 @@ import { SPECIES, COATS } from '../models/animal.js';
 import { gaitOf, slither, wingbeat } from '../sim/animals.js';
 import { lod as detail } from './lod.js';
 import { buildBeast, poseBeast } from './beasts.js';
+import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, groomAttributes, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 
 /**
  * Animals drawn (models/animal.js; sim/animals.js w.animals), in fur as the working dog is
@@ -46,16 +47,19 @@ function furMaterial(coat, furLen, part, { s = 1, density = 260, axis = 0, off =
     uDensity: { value: density },
     uAxis: { value: axis },
     uOff: { value: off },
+    // (merged: its groom by vertex, sim/groom.js; the weather, the wind, the highlight: render/furGroom.js)
+    ...(merged ? groomUniforms(coat.stripe) : {}),
   };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93 });
   m.userData.fur = { coat, furLen, part, s, density, axis, off };
+  if (merged) m.userData.furU = U;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace(
         '#include <common>',
         merged
-          ? '#include <common>\nattribute float aShell;\nattribute vec4 aFurA;\nattribute vec2 aFurB;\nvarying vec4 vFurA;\nvarying vec2 vFurB;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;'
+          ? '#include <common>\nattribute float aShell;\nattribute vec4 aFurA;\nattribute vec2 aFurB;\nvarying vec4 vFurA;\nvarying vec2 vFurB;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;\n' + GROOM_VERT_DECL
           : '#include <common>\nattribute float aShell;\nuniform float uFur;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;',
       )
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -64,13 +68,13 @@ vShell = aShell;
 vFP = position;
 vFN = normal;
 // (the shells out along the normal, drooping a little towards their tips)
-transformed += normal * aShell * uFur;
-transformed.y -= aShell * aShell * uFur * 0.3;`);
+${merged ? groomVertex(0.3) : 'transformed += normal * aShell * uFur;\ntransformed.y -= aShell * aShell * uFur * 0.3;'}`)
+      .replace('#include <project_vertex>', merged ? GROOM_PROJECT + '\n#include <project_vertex>' : '#include <project_vertex>');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform vec3 uBase, uStripe, uBelly, uMane;
 uniform float uPattern;
-${merged ? 'varying vec4 vFurA;\nvarying vec2 vFurB;' : PER_PART}
+${merged ? 'varying vec4 vFurA;\nvarying vec2 vFurB;\n' + GROOM_FRAG_DECL : PER_PART}
 varying float vShell;
 varying vec3 vFP;
 varying vec3 vFN;
@@ -95,11 +99,13 @@ float worley(vec3 p) {
 {
   ${merged ? 'float uPart = floor(vFurA.y + 0.5), uS = vFurA.z, uDensity = vFurA.w, uAxis = vFurB.x, uOff = vFurB.y;' : ''}
   // the strands: a cell of the surface a strand; past the first shell, only where it is long enough
-  vec3 q = floor(vFP * uDensity);
+  ${merged ? groomStrandPoint('uDensity') : 'vec3 gP = vFP;'}
+  vec3 q = floor(gP * uDensity);
   float len = fh(q);
   // (strands finer than a pixel: no outer shells, no speckle)
   float fineS = smoothstep(0.35, 1.1, length(fwidth(vFP * uDensity)));
   if (vShell > 0.01 && (len < vShell * 0.92 + 0.06 || vShell > 1.05 - fineS)) discard;
+  ${merged ? GROOM_DISCARD : ''}
   vec3 N = normalize(vFN);
   vec3 P = vFP / uS; // (in the body's own units: the pattern the same on a cat and a tiger)
   float along = (uAxis < 0.5 ? P.z : P.y) + uOff;
@@ -131,10 +137,12 @@ float worley(vec3 p) {
   if (uPart > 5.5) c = uMane;
   // (each strand its own shade; darker at the root)
   c *= (0.82 + 0.3 * fh(q + 3.7)) * (0.55 + 0.45 * vShell + 0.1);
+  ${merged ? GROOM_COLOUR : ''}
   diffuseColor.rgb = c;
-}`);
+}${merged ? GROOM_LIGHT.colour : ''}`)
+      .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : ''));
   };
-  m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v1' : 'animal-fur-v1');
+  m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v2' : 'animal-fur-v1');
   return m;
 }
 
@@ -1580,6 +1588,9 @@ export class AnimalRenderer {
       F.root.rotation.set(a.dead ? 0 : (a.pitch ?? 0), a.yaw ?? 0, a.dead ? Math.PI / 2 : a.air ? (a.roll ?? 0) : 0, 'YXZ');
       if (F.beast && a.dead) F.root.position.y += F.T.width * (a.size ?? 1); // (on its side: its flank on the ground)
       poseAnimal(F, a.dead ? { species: a.species, anim: F.beast ? 'dead' : 'lie', speed: 0 } : a, time, dt);
+      // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, a.wx)
+      if (F.shells?.length && F.groomed !== (a.groom ?? null)) applyAnimalGroom(F, a);
+      if (F.groomed !== undefined) updateCreatureFur(F, dt, a.wx);
     }
     for (const [a, F] of this.figs)
       if (!seen.has(a)) {
@@ -1593,6 +1604,12 @@ export class AnimalRenderer {
         this.figs.delete(a);
       }
   }
+}
+
+/** An animal's coat from its groom (sim/groom.js: its species' and coat's by default, the brushes' over it): render/furGroom.js. */
+export function applyAnimalGroom(F, a) {
+  F.groomed = a.groom ?? null;
+  return applyCreatureGroom(F, 'animal', { species: a.species, coat: a.coat, size: a.size }, a.groom ?? null, { SPECIES });
 }
 
 /** The level of detail of an animal d m off: 0 close, 1, 2 far (fewer shells of fur; no shadow; no small parts). */
@@ -1629,6 +1646,9 @@ function plainMaterial(side) {
 const _rootInv = new THREE.Matrix4();
 const _rel = new THREE.Matrix4();
 const _pv = new THREE.Vector3();
+const _pn = new THREE.Vector3();
+const _m3 = new THREE.Matrix3();
+const _nm = new THREE.Matrix3();
 const IDENTITY = new THREE.Matrix4();
 
 /**
@@ -1686,6 +1706,8 @@ export function mergeCreature(F) {
     const A = kind === 'fur' ? new Float32Array(nv * 4) : kind === 'feather' ? new Float32Array(nv * 4) : kind === 'plain' ? new Float32Array(nv * 3) : null; // fur aFurA, feather aFeat, plain colour
     const B = kind === 'fur' ? new Float32Array(nv * 2) : kind === 'plain' ? new Float32Array(nv * 2) : null; // fur aFurB, plain aPlain
     const E = kind === 'plain' ? new Float32Array(nv * 3) : null;
+    // (the fur: each vertex's place and normal in the creature's rest frame, its part and its part's frame, for its groom: render/furGroom.js)
+    const GR = kind === 'fur' ? { rest: new Float32Array(nv * 3), nrm: new Float32Array(nv * 3), part: new Uint8Array(nv), bone: new Uint16Array(nv), rot: new Float32Array(bones.length * 9) } : null;
     const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
     let v0 = 0;
     let i0 = 0;
@@ -1700,6 +1722,16 @@ export function mergeCreature(F) {
       const mat = o.material;
       const fu = mat.userData.fur;
       const fe = mat.userData.feather;
+      if (GR) {
+        _m3.setFromMatrix4(_rel);
+        const e = _m3.elements;
+        // (its rotation, columns normalized: the comb from the rest frame into the part's)
+        for (let c = 0; c < 3; c++) {
+          const l = Math.hypot(e[c * 3], e[c * 3 + 1], e[c * 3 + 2]) || 1;
+          for (let r = 0; r < 3; r++) GR.rot[bone * 9 + c * 3 + r] = e[c * 3 + r] / l;
+        }
+        _nm.getNormalMatrix(_rel);
+      }
       for (let k = 0; k < n; k++) {
         const v = v0 + k;
         pos[v * 3] = P.getX(k);
@@ -1727,6 +1759,12 @@ export function mergeCreature(F) {
           E.set([mat.emissive.r * mat.emissiveIntensity, mat.emissive.g * mat.emissiveIntensity, mat.emissive.b * mat.emissiveIntensity], v * 3);
         }
         box.expandByPoint(_pv.set(P.getX(k), P.getY(k), P.getZ(k)).applyMatrix4(_rel));
+        if (GR) {
+          GR.rest.set([_pv.x, _pv.y, _pv.z], v * 3);
+          if (N) _pn.set(N.getX(k), N.getY(k), N.getZ(k)).applyMatrix3(_nm).normalize(), GR.nrm.set([_pn.x, _pn.y, _pn.z], v * 3);
+          GR.part[v] = fu.part;
+          GR.bone[v] = bone;
+        }
       }
       // (a part mirrored by its scale: its triangles wound back, as three.js draws it)
       const flip = o.matrixWorld.determinant() < 0;
@@ -1761,6 +1799,8 @@ export function mergeCreature(F) {
       geo.setAttribute('aFurB', new THREE.BufferAttribute(B, 2));
       geo.setAttribute('aShell', new THREE.InstancedBufferAttribute(Float32Array.from({ length: SHELLS }, (_, k) => k / (SHELLS - 1)), 1));
       geo.instanceCount = SHELLS;
+      groomAttributes(geo, nv);
+      geo.userData.groomRest = GR;
       material = list[0].material.userData.mergedMaterial?.() ?? furMaterial(list[0].material.userData.fur.coat, 0, 0, {}, true);
     } else if (kind === 'feather') {
       geo.setAttribute('aFeat', new THREE.BufferAttribute(A, 4));

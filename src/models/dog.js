@@ -37,6 +37,6 @@ export default {
   },
   build(p) {
     const B = BREEDS[p.breed] ?? BREEDS.shepherd;
-    return { prims: [], dogs: [{ p: [0, 0, 0], yaw: 0, breed: p.breed ?? 'shepherd', size: p.size ?? 1, name: p.name ?? 'Rex', side: p.side ?? 'red', unit: p.unit || null, mode: p.start ?? 'heel', ...(p.start === 'range' ? { patrol: 'range' } : {}), ...(p.handler > 0 ? { handlerIndex: Math.round(p.handler) } : {}), skills: { tracking: p.tracking ?? 0.8, hunting: p.hunting ?? 0.6, guarding: p.guarding ?? 0.7, search: p.search ?? 0.6 }, health: Math.round(B.kg * 2.5), kg: B.kg * (p.size ?? 1) ** 3 }] };
+    return { prims: [], dogs: [{ p: [0, 0, 0], yaw: 0, breed: p.breed ?? 'shepherd', size: p.size ?? 1, name: p.name ?? 'Rex', side: p.side ?? 'red', unit: p.unit || null, mode: p.start ?? 'heel', ...(p.start === 'range' ? { patrol: 'range' } : {}), ...(p.handler > 0 ? { handlerIndex: Math.round(p.handler) } : {}), skills: { tracking: p.tracking ?? 0.8, hunting: p.hunting ?? 0.6, guarding: p.guarding ?? 0.7, search: p.search ?? 0.6 }, health: Math.round(B.kg * 2.5), kg: B.kg * (p.size ?? 1) ** 3, ...(p.groom ? { groom: p.groom } : {}) }] };
   },
 };

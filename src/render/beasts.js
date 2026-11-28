@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SPECIES, COATS } from '../models/animal.js';
 import { gaitOf } from '../sim/animals.js';
+import { CREATURE_WX, COAT_WX_DECL, coatWeather } from './furShade.js';
 
 /**
  * The hoofed animals and the fox drawn (PLAN3 Z: red deer, wild boar, horses, cattle, sheep, the
@@ -1250,6 +1251,8 @@ function hideMaterial(B, coat) {
     uCurl: { value: B.curl ?? 0 },
     uBump: { value: B.bump ?? 1 },
     uTime: { value: 0 },
+    // (the weather on it: render/furShade.js CREATURE_WX, phase 5's)
+    uCoatWx: CREATURE_WX,
   };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
@@ -1360,9 +1363,11 @@ float worley(vec3 p) {
   c *= 1.0 - 0.3 * (1.0 - vShell) * step(0.006, vHair.x) * (1.0 - fine);
   diffuseColor.rgb = c;
 }`,
-      );
+      )
+      .replace('#include <common>', '#include <common>\n' + COAT_WX_DECL)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell'));
   };
-  m.customProgramCacheKey = () => 'beast-hide-v3';
+  m.customProgramCacheKey = () => 'beast-hide-v4';
   m.userData.U = U;
   return m;
 }

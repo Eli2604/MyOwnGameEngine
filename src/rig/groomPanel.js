@@ -1,0 +1,417 @@
+import * as THREE from 'three';
+import { openOverlay } from '../ui/overlay.js';
+import { GroomDoc, GROOM_BRUSHES, GROOM_BRUSH_KEYS, GROOM_FALLOFFS, HUMAN_REGIONS, CREATURE_REGIONS, PATTERNS, HUMAN_CELL, HAIR_STYLES, BEARD_STYLES, normalizeGroom, resolveGroom, rgbHex, hexRGB } from '../sim/groom.js';
+import { setFurWind, FUR_WIND } from '../render/furShade.js';
+
+/**
+ * The Groom tab (the sculpting tool's phase 3; next to the body's brushes in the Rig's sculpt mode,
+ * rig/sculptPanel.js, and on its own for a dog or an animal on a stand-in of its kind, `openGroom`):
+ *  - **Brushes** (sim/groom.js GROOM_BRUSHES): comb (the strands laid along the stroke), grow and cut,
+ *    fill and thin, clump, curl and straighten, paint (a colour) and pattern (the region's markings),
+ *    reset; the mask's paint and erase (where it holds, nothing is brushed); radius, strength,
+ *    falloff; symmetry (a man's head by its own frame). Undo and redo (Ctrl+Z, Ctrl+Y).
+ *  - **The style base**: a man's hairstyle and beard (his looks), a dog's breed, an animal's coat.
+ *  - **Regions** (a man: scalp, brows, beard, body hair; a creature: its parts): length, density,
+ *    clump, curl, lie, the colour at the root and at the tip, a pattern and its colour.
+ *  - **Preview**: wet and snow (phase 5's values, on his head's mask or the creature's fur), wind.
+ * Every dab drawn at once (the creature's coat at each dab; a man's hair at most every 120 ms while
+ * the stroke goes on, whole at its end); the groom saved as each stroke or slider ends (env.save).
+ *
+ * groomTab(env) → { draw(container), down(ray) → bool, move(ray), up(), undo(), redo(), close(),
+ *   doc, state }. env: { kind ('human' | 'dog' | 'animal'), pick(ray) → { p, n, world } | null,
+ *   mirror(hit), ctx() (looks, { breed, size } or { species, coat }), stored() (the groom saved),
+ *   save(groom), live(regions, doc), setBase(key, value), bases (the style base's choices),
+ *   weather(wet, snow), scene, camera, models }.
+ */
+export function groomTab(env) {
+  const kind = env.kind ?? 'human';
+  const names = kind === 'human' ? HUMAN_REGIONS : CREATURE_REGIONS;
+  const st0 = normalizeGroom(env.stored?.(), kind);
+  const h = st0?.h ?? env.h ?? (kind === 'human' ? HUMAN_CELL : 0.012);
+  const doc = st0?.cells ? GroomDoc.decode(st0.cells, h) : new GroomDoc(h);
+  let regions = JSON.parse(JSON.stringify(st0?.regions ?? {}));
+  const state = { brush: { kind: 'comb', radius: kind === 'human' ? 0.03 : 0.06, strength: 0.5, falloff: 'smooth', mirror: true, colour: '#d8c8a8' }, region: names[0], wet: 0, snow: 0, wind: 0, last: null, lastHit: null };
+  const stored = () => normalizeGroom({ v: 1, regions, cells: doc.encode(), h }, kind);
+  // the brush's ring (turned to the camera) where it is on him
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 40), new THREE.MeshBasicMaterial({ color: 0x9be37a, transparent: true, opacity: 0.6, depthTest: false, side: THREE.DoubleSide }));
+  ring.renderOrder = 21;
+  ring.visible = false;
+  env.scene?.add(ring);
+  const showRing = (hit) => {
+    ring.visible = !!hit;
+    if (!hit) return;
+    ring.position.fromArray(hit.world);
+    if (env.camera) ring.quaternion.copy(env.camera.quaternion);
+    ring.scale.setScalar(state.brush.radius);
+    ring.material.color.set(state.brush.kind === 'mask' || state.brush.kind === 'unmask' ? 0x5a8cff : state.brush.kind === 'cut' || state.brush.kind === 'thin' ? 0xff8a5a : 0x9be37a);
+  };
+  // drawn at once (a man's hair throttled while the stroke goes on)
+  let liveT = 0, liveRaf = 0;
+  const live = (now = false) => {
+    const go = () => {
+      liveRaf = 0;
+      liveT = performance.now();
+      env.live?.(regions, doc);
+      readOut();
+    };
+    if (now || kind !== 'human') return go();
+    if (liveRaf) return;
+    const wait = Math.max(0, 120 - (performance.now() - liveT));
+    liveRaf = setTimeout(go, wait);
+  };
+  let saveT = 0;
+  const save = (now = false) => {
+    clearTimeout(saveT);
+    const go = () => env.save?.(stored());
+    if (now) go();
+    else saveT = setTimeout(go, 200);
+  };
+  let stroke = null;
+  const dab = (hit) => doc.dab(state.brush, hit, env.mirror);
+  const api = {
+    doc,
+    state,
+    get regions() {
+      return regions;
+    },
+    stored,
+    /** The pointer down on him: a stroke begins (false: not on him). */
+    down(R) {
+      const hit = env.pick?.(R);
+      showRing(hit);
+      if (!hit) return false;
+      doc.begin();
+      stroke = { last: hit };
+      state.lastHit = hit.world;
+      if (state.brush.kind !== 'comb') dab(hit);
+      live();
+      return true;
+    },
+    move(R) {
+      const hit = env.pick?.(R);
+      showRing(hit);
+      if (!stroke || !hit) return;
+      const L = stroke.last;
+      const d = [hit.p[0] - L.p[0], hit.p[1] - L.p[1], hit.p[2] - L.p[2]];
+      if (Math.hypot(...d) < state.brush.radius * 0.2) return;
+      dab({ ...hit, d });
+      stroke.last = hit;
+      state.lastHit = hit.world;
+      live();
+    },
+    up() {
+      if (!stroke) return false;
+      stroke = null;
+      const ch = doc.end();
+      live(true);
+      if (ch) save(true);
+      return ch;
+    },
+    /** A dab from outside (a test, a capture): hit { p, n, d? } in the groom's space. */
+    stroke(brush, hits) {
+      Object.assign(state.brush, brush);
+      doc.begin();
+      for (const hit of hits) dab(hit);
+      const ch = doc.end();
+      live(true);
+      if (ch) save(true);
+      return ch;
+    },
+    undo() {
+      if (doc.undo()) (live(true), save(true), draw());
+    },
+    redo() {
+      if (doc.redo()) (live(true), save(true), draw());
+    },
+    setRegion(name, field, v, done = true) {
+      regions[name] = { ...(regions[name] ?? {}), [field]: v };
+      live(true);
+      if (done) save();
+    },
+    setWeather(wet, snow) {
+      state.wet = wet;
+      state.snow = snow;
+      env.weather?.(wet, snow);
+    },
+    setWind(v) {
+      state.wind = v;
+      setFurWind(v, v * 0.25, v > 0 ? 0.6 : 0);
+    },
+    draw: (c) => ((box = c), draw()),
+    close() {
+      clearTimeout(saveT);
+      clearTimeout(liveRaf);
+      if (stroke) api.up();
+      env.save?.(stored());
+      env.scene?.remove(ring);
+      ring.geometry.dispose();
+      ring.material.dispose();
+      if (state.wind) setFurWind(0, 0, 0);
+      if (state.wet || state.snow) env.weather?.(0, 0);
+    },
+    showRing,
+  };
+
+  /* ---------- the panel ---------- */
+  let box = null, readEl = null;
+  const el = (tag, props = {}, ...kids) => {
+    const e = Object.assign(document.createElement(tag), props);
+    e.append(...kids);
+    return e;
+  };
+  const btn = (label, fn, title = '', on = false, id = '') => {
+    const b = el('button', { type: 'button', textContent: label, title, className: on ? 'on' : '' });
+    if (id) b.dataset.id = id;
+    b.addEventListener('click', fn);
+    return b;
+  };
+  const slider = (label, value, min, max, stp, on, fmt = (v) => v.toFixed(2), id = '') => {
+    const row = el('label', { className: 'sl' });
+    const out = el('output', { textContent: fmt(value) });
+    const i = el('input', { type: 'range', min, max, step: stp, value });
+    if (id) i.dataset.id = id;
+    i.addEventListener('input', () => ((out.textContent = fmt(+i.value)), on(+i.value, false)));
+    i.addEventListener('change', () => on(+i.value, true));
+    row.append(el('span', { textContent: label }), i, out);
+    return row;
+  };
+  const head = (t) => el('div', { className: 'lab', textContent: t });
+  const readOut = () => {
+    if (readEl) readEl.textContent = `Groom: ${doc.size} cells brushed · ${doc.bytes()} B saved`;
+  };
+  function draw() {
+    if (!box) return;
+    box.replaceChildren();
+    readEl = el('div', { className: 'sumbox' });
+    readEl.dataset.id = 'groomRead';
+    box.append(readEl);
+    readOut();
+    // the style base
+    if (env.bases?.length) {
+      box.append(head(kind === 'human' ? 'Style (his looks)' : kind === 'dog' ? 'Breed (its coat)' : 'Coat'));
+      for (const [key, label, opts, value] of env.bases) {
+        const s = el('select');
+        s.dataset.id = 'base-' + key;
+        for (const o of opts) s.add(new Option(Array.isArray(o) ? o[1] : o, Array.isArray(o) ? o[0] : o, false, (Array.isArray(o) ? o[0] : o) === value()));
+        s.addEventListener('change', () => (env.setBase?.(key, s.value), live(true), draw()));
+        box.append(el('label', { className: 'sl ag' }, el('span', { textContent: label }), s));
+      }
+    }
+    // the brushes
+    box.append(head('Groom brush'));
+    const br = el('div', { className: 'row' });
+    for (const k of [...GROOM_BRUSH_KEYS, 'mask', 'unmask'])
+      br.append(btn(k === 'mask' ? '🖌 Mask' : k === 'unmask' ? '🧽 Unmask' : GROOM_BRUSHES[k].label, () => ((state.brush.kind = k), draw()), k === 'mask' ? 'Paint the mask: where it is, the brushes do not reach' : k === 'unmask' ? 'Erase the mask' : GROOM_BRUSHES[k].note, state.brush.kind === k, 'groom-' + k));
+    box.append(br);
+    box.append(slider('Radius (cm)', state.brush.radius * 100, 0.5, 25, 0.5, (v) => (state.brush.radius = v / 100), (v) => v.toFixed(1)));
+    box.append(slider('Strength', state.brush.strength, 0.02, 1, 0.01, (v) => (state.brush.strength = v)));
+    const fall = el('select');
+    for (const k of Object.keys(GROOM_FALLOFFS)) fall.add(new Option(k, k, false, k === state.brush.falloff));
+    fall.addEventListener('change', () => (state.brush.falloff = fall.value));
+    const sym = el('input', { type: 'checkbox', checked: state.brush.mirror });
+    sym.addEventListener('change', () => (state.brush.mirror = sym.checked));
+    const col = el('input', { type: 'color', value: state.brush.colour });
+    col.dataset.id = 'groomColour';
+    col.addEventListener('input', () => (state.brush.colour = col.value));
+    box.append(el('label', { className: 'sl ag' }, el('span', { textContent: 'Falloff' }), fall), el('label', { className: 'sl ag' }, el('span', { textContent: 'Symmetry' }), sym), el('label', { className: 'sl ag' }, el('span', { textContent: 'Paint colour' }), col));
+    box.append(el('div', { className: 'row' }, btn('↶ Undo', api.undo, 'Ctrl+Z', false, 'groomUndo'), btn('↷ Redo', api.redo, 'Ctrl+Y', false, 'groomRedo'), btn('⇄ Invert mask', () => (doc.invertMask(), draw()), 'What is held is free, what is free held'), btn('✕ Clear mask', () => (doc.clearMask(), draw()), 'No mask')));
+    // the regions
+    const G = resolveGroom(kind, env.ctx?.() ?? {}, { regions }, env.models ?? {});
+    box.append(head('Region'));
+    const rs = el('select');
+    rs.dataset.id = 'groomRegion';
+    for (const k of names) rs.add(new Option(k, k, false, k === state.region));
+    rs.addEventListener('change', () => ((state.region = rs.value), draw()));
+    box.append(el('label', { className: 'sl ag' }, el('span', { textContent: 'Region' }), rs));
+    const R = G.regions[state.region] ?? {};
+    const r = state.region;
+    const maxLen = kind === 'human' ? (r === 'scalp' ? 0.6 : 0.12) : 0.2;
+    box.append(slider('Length (cm)', (R.len ?? 0) * 100, 0, maxLen * 100, 0.1, (v, done) => api.setRegion(r, 'len', v / 100, done), (v) => v.toFixed(1), 'groomLen'));
+    for (const [f, label] of [['dens', 'Density'], ['clump', 'Clump'], ['curl', 'Curl / wave'], ['lie', 'Lie (flat)']]) box.append(slider(label, R[f] ?? 0, 0, 1, 0.01, (v, done) => api.setRegion(r, f, v, done), undefined, 'groom-' + f));
+    for (const [f, label] of [['root', 'Root colour'], ['tip', 'Tip colour'], ['patCol', 'Pattern colour']]) {
+      const c = el('input', { type: 'color', value: R[f] ?? rgbHex(hexRGB(R.root) ?? [0.4, 0.3, 0.2]) });
+      c.addEventListener('change', () => api.setRegion(r, f, c.value));
+      box.append(el('label', { className: 'sl ag' }, el('span', { textContent: label + (R[f] ? '' : ' (coat)') }), c));
+    }
+    const ps = el('select');
+    for (const p of PATTERNS) ps.add(new Option(p, p, false, p === (R.pattern ?? 'none')));
+    ps.addEventListener('change', () => api.setRegion(r, 'pattern', ps.value));
+    box.append(el('label', { className: 'sl ag' }, el('span', { textContent: 'Pattern' }), ps));
+    box.append(el('div', { className: 'row' }, btn('↺ Region as the base', () => (delete regions[r], live(true), save(), draw()), 'Its fields back to the style or coat')));
+    // the weather and the wind (previewed)
+    box.append(head('Weather and wind (preview)'));
+    box.append(slider('Wet', state.wet, 0, 1, 0.05, (v) => api.setWeather(v, state.snow), undefined, 'groomWet'));
+    box.append(slider('Snow', state.snow, 0, 1, 0.05, (v) => api.setWeather(state.wet, v), undefined, 'groomSnow'));
+    box.append(slider('Wind (m/s)', state.wind, 0, 20, 0.5, (v) => api.setWind(v), (v) => v.toFixed(1), 'groomWind'));
+  }
+  void FUR_WIND;
+  return api;
+}
+
+/** A man's style bases for the Groom tab: his hairstyle and beard (ai/agents.js LOOKS). */
+export const humanBases = (looks) => [
+  ['hair', 'Hairstyle', Object.keys(HAIR_STYLES), () => looks().hair ?? 'short'],
+  ['beard', 'Beard', Object.keys(BEARD_STYLES), () => looks().beard ?? 'clean'],
+];
+
+/**
+ * The Groom on its own (a dog's or an animal's agent: on a stand-in of its kind on the stage; the
+ * left dock): openGroom({ renderer, camera, controls, scene, host, title, ...groomTab's env }) →
+ * the tab's api with close().
+ */
+export function openGroom(env) {
+  const { renderer, camera, controls } = env;
+  const canvas = renderer.domElement;
+  const T = groomTab(env);
+  const closeTab = T.close;
+  const ndc = new THREE.Vector2(), ray = new THREE.Raycaster();
+  const rayOf = (ev) => {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    return ray.ray;
+  };
+  let down = false;
+  const onDown = (ev) => {
+    if (ev.target !== canvas || ev.button !== 0) return;
+    if (!T.down(rayOf(ev))) return;
+    down = true;
+    ev.stopImmediatePropagation();
+    ev.preventDefault();
+    controls.enabled = false;
+  };
+  const onMove = (ev) => {
+    if (ev.target !== canvas && !down) return;
+    T.move(rayOf(ev));
+  };
+  const onUp = () => {
+    controls.enabled = true;
+    if (down) (down = false), T.up();
+  };
+  const onKey = (ev) => {
+    const z = (ev.ctrlKey || ev.metaKey) && ev.code === 'KeyZ';
+    if (z && !ev.shiftKey) (T.undo(), ev.preventDefault());
+    else if ((ev.ctrlKey || ev.metaKey) && (ev.code === 'KeyY' || (z && ev.shiftKey))) (T.redo(), ev.preventDefault());
+  };
+  window.addEventListener('pointerdown', onDown, true);
+  window.addEventListener('pointermove', onMove, true);
+  window.addEventListener('pointerup', onUp, true);
+  window.addEventListener('keydown', onKey);
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    window.removeEventListener('pointerdown', onDown, true);
+    window.removeEventListener('pointermove', onMove, true);
+    window.removeEventListener('pointerup', onUp, true);
+    window.removeEventListener('keydown', onKey);
+    closeTab();
+    controls.enabled = true;
+    if (ov.back?.isConnected) ov.close();
+    env.onClose?.();
+    if (typeof window !== 'undefined' && window.rigGroom === out) window.rigGroom = null;
+  };
+  const ov = openOverlay({
+    title: env.title ?? 'Groom',
+    subtitle: 'Brush its coat (the left button); turn round it beside it.',
+    host: env.host ?? null,
+    dock: 'left',
+    mount: (b) => {
+      b.classList?.add('sculptPanel');
+      T.draw(b);
+      requestAnimationFrame(() => env.reframe?.());
+    },
+    onClose: () => close(),
+  });
+  const out = Object.assign(T, { close, overlay: ov });
+  if (typeof window !== 'undefined') window.rigGroom = out;
+  return out;
+}
+
+/**
+ * A dog's or an animal's agent groomed on a stand-in of its kind on the stage (the Rig has no
+ * creature figure of its own): built as the world builds it (render/dogs.js, render/animals.js,
+ * merged), standing, beside what the camera looks at; its groom applied at each dab (furGroom.js).
+ * env: openGroom's (renderer, camera, controls, scene, host, reframe) and A (the agent: kind 'dog'
+ * or 'animal'), setGroom(groom, { breed | coat }) (the agent's), onClose. A creature with no fur
+ * (a bird, a snake) or one drawn skinned (the hoofed beasts, the fox: render/beasts.js) gets none.
+ */
+export async function openCreatureGroom(env) {
+  const A = env.A;
+  const dogs = await import('../render/dogs.js');
+  const animals = await import('../render/animals.js');
+  const fg = await import('../render/furGroom.js');
+  const { BREEDS } = await import('../models/dog.js');
+  const { SPECIES, COATS } = await import('../models/animal.js');
+  const isDog = A.kind === 'dog';
+  const sp = A.animal?.species;
+  const coatOf = () => (A.animal.coat && A.animal.coat !== 'auto' ? A.animal.coat : SPECIES[sp].coats[0]);
+  const ctx = () => (isDog ? { breed: A.dog.breed, size: A.dog.size } : { species: sp, coat: coatOf(), size: A.animal.size });
+  const models = isDog ? { BREEDS } : { SPECIES };
+  let F = null;
+  const build = () => {
+    if (F) (env.scene.remove(F.root), F.root.traverse((o) => o.geometry?.dispose()));
+    F = isDog ? dogs.buildDog(A.dog.breed, A.dog.size) : animals.buildAnimal(sp, coatOf(), A.animal.size ?? 1, {});
+    if (!F.beast && !F.world) animals.mergeCreature(F);
+    const t = env.controls.target;
+    F.root.position.set(t.x, 0, t.z);
+    env.scene.add(F.root);
+    (isDog ? dogs.poseDog : animals.poseAnimal)(F, isDog ? { anim: 'stand', speed: 0 } : { species: sp, anim: 'stand', speed: 0 }, 0, 0);
+    F.root.updateMatrixWorld(true);
+    fg.applyCreatureGroom(F, A.kind, ctx(), stored, models);
+    // (its fur's wind and weather each frame it is drawn)
+    let last = performance.now();
+    for (const m of F.shells ?? [])
+      m.onBeforeRender = () => {
+        const now = performance.now();
+        fg.updateCreatureFur(F, Math.min(0.1, (now - last) / 1000));
+        last = now;
+      };
+    return F;
+  };
+  let stored = (isDog ? A.dog.groom : A.animal.groom) ?? null;
+  build();
+  // the camera on it, from its side
+  const camWas = { p: env.camera.position.clone(), t: env.controls.target.clone() };
+  const box = new THREE.Box3().setFromObject(F.root);
+  const c = box.getCenter(new THREE.Vector3()), r = Math.max(0.15, box.getSize(new THREE.Vector3()).length() * 0.6);
+  env.controls.target.copy(c);
+  env.camera.position.copy(c).add(new THREE.Vector3(r * 2.2, r * 0.6, r * 1.2));
+  env.camera.lookAt(c);
+  env.controls.update?.();
+  const h = Math.max(0.004, 0.012 * (isDog ? A.dog.size ?? 1 : Math.min(1, (SPECIES[sp]?.shoulder ?? 0.5) / 0.6)));
+  const G = openGroom({
+    ...env,
+    kind: A.kind,
+    h,
+    models,
+    title: `Groom: ${A.name}`,
+    pick: (R) => fg.pickCreature(F, R.origin.toArray(), R.direction.toArray()),
+    mirror: (hit) => ({ ...hit, p: [-hit.p[0], hit.p[1], hit.p[2]], n: [-hit.n[0], hit.n[1], hit.n[2]], ...(hit.d ? { d: [-hit.d[0], hit.d[1], hit.d[2]] } : {}) }),
+    ctx,
+    stored: () => stored,
+    save: (g) => {
+      stored = g;
+      env.setGroom?.(g, isDog ? { breed: A.dog.breed } : { coat: A.animal.coat });
+    },
+    live: (regions, doc) => fg.applyCreatureGroom(F, A.kind, ctx(), { regions }, models, doc),
+    bases: isDog ? [['breed', 'Breed', Object.keys(BREEDS).map((k) => [k, BREEDS[k].label ?? k]), () => A.dog.breed]] : [['coat', 'Coat', SPECIES[sp].coats.filter((k) => COATS[k]), () => coatOf()]],
+    setBase: (k, v) => {
+      if (isDog) A.dog.breed = v;
+      else A.animal.coat = v;
+      build();
+      env.setGroom?.(stored, isDog ? { breed: A.dog.breed } : { coat: A.animal.coat });
+    },
+    weather: (wet, snow) => fg.creatureWeather(F, wet, snow),
+    onClose: () => {
+      env.scene.remove(F.root);
+      F.root.traverse((o) => o.geometry?.dispose());
+      env.camera.position.copy(camWas.p);
+      env.controls.target.copy(camWas.t);
+      env.controls.update?.();
+      env.onClose?.();
+    },
+  });
+  G.figure = () => F;
+  return G;
+}

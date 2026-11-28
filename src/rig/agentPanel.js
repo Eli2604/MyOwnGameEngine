@@ -215,17 +215,31 @@ export function mountAgentPanel(el, o) {
       to.append(field('Breed (build, coat)', sel(Object.keys(BREEDS).map((k) => [k, BREEDS[k].label ?? k]), A.dog.breed, (v) => ((A.dog.breed = v), ch()))));
       to.append(field('Size', Object.assign(inp('range', A.dog.size, (v) => ((A.dog.size = v), ch())), { min: 0.6, max: 1.3, step: 0.05 })));
       to.append(field('Markings', sel(MARKINGS, A.dog.markings, (v) => ((A.dog.markings = v), ch()))));
+      groomButton(to);
     } else if (A.kind === 'animal') {
       head(to, 'Looks: its coat, fur or feathers (drawn in the world: render/animals.js)');
       to.append(field('Species', sel(ANIMALS.map((k) => [k, SPECIES[k].label]), A.animal.species, (v) => ((A = normalizeAgent({ ...A, animal: { ...A.animal, species: v, coat: 'auto' } })), ch(), draw()))));
       to.append(field('Coat', sel(['auto', ...SPECIES[A.animal.species].coats], A.animal.coat, (v) => ((A.animal.coat = v), ch()))));
       to.append(field('Size', Object.assign(inp('range', A.animal.size, (v) => ((A.animal.size = v), ch())), { min: 0.7, max: 1.3, step: 0.05 })));
       to.append(field('Markings', sel(MARKINGS, A.animal.markings, (v) => ((A.animal.markings = v), ch()))));
+      groomButton(to);
     } else {
       head(to, 'Looks');
       to.append(field('Type', sel(Object.entries(VEHICLE_TYPES).map(([k, V]) => [k, V.label]), A.vehicle.type, (v) => ((A.vehicle.type = v), ch(), draw()))));
       if (VEHICLE_TYPES[A.vehicle.type].paint) to.append(field('Paint', inp('color', A.vehicle.paint, (v) => ((A.vehicle.paint = v), ch()))));
     }
+  }
+  /** ✂ Groom…: its coat brushed on a stand-in of its kind (rig/groomPanel.js openCreatureGroom; sim/groom.js). */
+  function groomButton(to) {
+    if (!o.openGroom) return;
+    const b = mk('button');
+    b.type = 'button';
+    b.textContent = '✂ Groom…';
+    b.title = 'Its coat brushed on a stand-in of its kind: comb, cut, grow, thin, clump, curl, paint, markings';
+    b.dataset.id = 'openGroom';
+    b.addEventListener('click', () => o.openGroom(A));
+    const g = (A.kind === 'dog' ? A.dog : A.animal)?.groom;
+    to.append(field(g ? `Groom (${g.cells ? 'brushed' : 'regions'})` : 'Groom (its breed’s coat)', b));
   }
   function drawBody(to) {
     if (split) to.replaceChildren();
@@ -283,6 +297,18 @@ export function mountAgentPanel(el, o) {
       lib.splice(0, lib.length, ...L);
       if (current && !lib.some((a) => a.name === current)) (current = null), (state = 'none');
       draw();
+    },
+    /**
+     * Its groom set (sim/groom.js; the Groom tab, a stand-in's): a man's in his looks (with his style, base: his
+     * looks), a dog's or an animal's with it (base: { breed } or { coat }); saved a moment later.
+     */
+    setGroom(g, base = null) {
+      if (A.kind === 'human') {
+        A.looks = { ...A.looks, ...(base?.hair ? { hair: base.hair } : {}), ...(base?.beard ? { beard: base.beard } : {}), groom: g ?? undefined };
+        if (!g) delete A.looks.groom;
+      } else if (A.kind === 'dog') A.dog = { ...A.dog, ...(base?.breed ? { breed: base.breed } : {}), groom: g ?? null };
+      else if (A.kind === 'animal') A.animal = { ...A.animal, ...(base?.coat ? { coat: base.coat } : {}), groom: g ?? null };
+      touch();
     },
     /** Which sections this agent's kind has (the top bar's second row). */
     sections: () => sectionsFor(A.kind),

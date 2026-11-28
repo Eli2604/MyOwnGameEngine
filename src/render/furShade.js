@@ -1,0 +1,144 @@
+import * as THREE from 'three';
+
+/**
+ * Hair and fur shading, shared (the sculpting tool's phase 3): the human hair's shells and cards
+ * (operator/hairGroom.js), the dogs' and animals' merged fur (render/dogs.js, render/animals.js).
+ *  - **An anisotropic highlight** (Kajiya-Kay, two lobes as Marschner has them: a white one shifted
+ *    towards the tip, a second tinted by the hair's colour shifted towards the root), along the
+ *    strand's tangent, for each directional light.
+ *  - **Backlight scatter**: light coming through the strands from behind them towards the eye (a
+ *    rim of the sun round a head of hair, a dog's coat against the light), stronger at the tips.
+ *  - **The weather** (phase 5 drives the values; sim/groom.js wetGroom says what they do): wet
+ *    darkens and glosses (the highlight sharper and three times as strong), snow sits white on the
+ *    strands that face up (their outer shells). Clumping and flattening are each mesh's own (its
+ *    vertex and strand code reads the same wet value).
+ *  - **Wind and motion**: `FUR_WIND` (the wind at the figures, m/s, world; set by the view or a
+ *    test: `setFurWind`), each figure's own flow (the wind less its velocity, sprung: `FurSpring`)
+ *    bends its shells and cards by the square of how far out along the strand.
+ *
+ * The chunks go into a MeshStandardMaterial's onBeforeCompile: FUR_VERT_DECL and FUR_VERT_TAN
+ * (after skinning: the tangent and the up of the strand), FUR_FRAG_DECL, FUR_FRAG_COLOUR (after the
+ * colour: wet and snow) and FUR_FRAG_LIGHT (after lights_fragment_end). The shader must set
+ * `float furOut` (0 at the root, 1 at the tip) before FUR_FRAG_COLOUR.
+ */
+
+/** The wind at the figures (world, m/s): x, y, z; w the gust (0..1). */
+export const FUR_WIND = { value: new THREE.Vector4(0, 0, 0, 0) };
+export function setFurWind(x = 0, z = 0, gust = 0, y = 0) {
+  FUR_WIND.value.set(x, y, z, gust);
+}
+
+/** The vertex chunk's declarations: the strand's tangent and its up (world) to the fragment. */
+export const FUR_VERT_DECL = 'varying vec3 vFurTan;\nvarying float vFurUp;';
+/**
+ * After the normal is skinned (defaultnormal_vertex): the strand's tangent in view space from a
+ * vec3 expression in the object's (pre-skin) space, and how much it faces up in the world.
+ */
+export const furVertTan = (expr) => `{
+  vec3 furT = ${expr};
+#ifdef USE_SKINNING
+  furT = (skinMatrix * vec4(furT, 0.0)).xyz;
+#endif
+  vFurTan = normalize(normalMatrix * furT + 1e-5);
+  vFurUp = inverseTransformDirection(transformedNormal, viewMatrix).y;
+}`;
+export const FUR_FRAG_DECL = 'uniform vec2 uFurWx;\nuniform vec4 uFurKK;\nvarying vec3 vFurTan;\nvarying float vFurUp;\nfloat furGloss = 1.0;';
+/** After the colour is set (diffuseColor.rgb): wet darker, snow on the strands facing up. */
+export const FUR_FRAG_COLOUR = `{
+  float wet = clamp(uFurWx.x, 0.0, 1.0), snow = clamp(uFurWx.y, 0.0, 1.0);
+  diffuseColor.rgb *= 1.0 - 0.45 * wet;
+  furGloss = 1.0 + 2.0 * wet;
+  float sn = snow * smoothstep(0.15, 0.6, vFurUp) * smoothstep(0.2, 0.9, furOut + 0.25);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.95), sn);
+  furGloss *= 1.0 - 0.8 * sn;
+}`;
+/**
+ * After lights_fragment_end: the two highlights and the scatter, per directional light. uFurKK:
+ * x the first lobe's sharpness, y its strength, z the second's strength (tinted), w the scatter's.
+ */
+export const FUR_FRAG_LIGHT = `
+#if NUM_DIR_LIGHTS > 0
+{
+  vec3 furV = normalize(vViewPosition);
+  vec3 furTn = normalize(vFurTan);
+  float wetK = clamp(uFurWx.x, 0.0, 1.0);
+  for (int fi = 0; fi < NUM_DIR_LIGHTS; fi++) {
+    vec3 furL = directionalLights[fi].direction;
+    vec3 furH = normalize(furL + furV);
+    float nl = clamp(dot(normal, furL) * 0.5 + 0.5, 0.0, 1.0);
+    // (the first lobe shifted towards the tip, the second towards the root and tinted)
+    float t1 = dot(normalize(furTn + normal * 0.08), furH), t2 = dot(normalize(furTn - normal * 0.12), furH);
+    float s1 = pow(sqrt(max(0.0, 1.0 - t1 * t1)), uFurKK.x * (1.0 + wetK));
+    float s2 = pow(sqrt(max(0.0, 1.0 - t2 * t2)), uFurKK.x * 0.35);
+    vec3 spec = directionalLights[fi].color * nl * (s1 * uFurKK.y * furGloss + s2 * uFurKK.z * diffuseColor.rgb);
+    reflectedLight.directSpecular += spec * (0.35 + 0.65 * furOut);
+    // the backlight through the strands
+    float bs = pow(clamp(dot(-furL, furV), 0.0, 1.0), 4.0) * uFurKK.w * (0.25 + 0.75 * furOut);
+    reflectedLight.directDiffuse += directionalLights[fi].color * diffuseColor.rgb * bs;
+  }
+}
+#endif`;
+/** The uniforms of the chunk (a material's own, so each figure's weather is its own). */
+export const furUniforms = (kk = [60, 0.18, 0.25, 0.6]) => ({ uFurWx: { value: new THREE.Vector2(0, 0) }, uFurKK: { value: new THREE.Vector4(...kk) } });
+
+/**
+ * A figure's flow through its hair: the wind less its velocity, sprung (a damped spring per
+ * figure: the hair swings on when it stops and settles). update(pos (world), dt, toLocal(v) →
+ * the figure's frame) → the flow (a Vector3 in the figure's frame, m/s scaled; capped).
+ */
+export class FurSpring {
+  constructor(k = 30, c = 7) {
+    this.k = k;
+    this.c = c;
+    this.o = new THREE.Vector3();
+    this.v = new THREE.Vector3();
+    this.last = null;
+    this.vel = new THREE.Vector3();
+    this.t = 0;
+  }
+  update(pos, dt, quatInv = null) {
+    if (!(dt > 0)) return this.o;
+    this.t += dt;
+    if (this.last) this.vel.copy(pos).sub(this.last).divideScalar(dt);
+    else this.vel.set(0, 0, 0);
+    // (a teleport: no flow from it)
+    if (this.vel.lengthSq() > 400) this.vel.set(0, 0, 0);
+    (this.last ??= new THREE.Vector3()).copy(pos);
+    const W = FUR_WIND.value;
+    const gust = 1 + W.w * 0.6 * Math.sin(this.t * 2.3) * Math.sin(this.t * 0.7 + 1.3);
+    const target = _t.set(W.x * gust - this.vel.x, W.y - this.vel.y * 0.5, W.z * gust - this.vel.z);
+    if (quatInv) target.applyQuaternion(quatInv);
+    // (m/s to a bend: a strong wind, 15 m/s, lays the hair over; a run, 6 m/s, streams it back)
+    target.multiplyScalar(0.07);
+    if (target.length() > 1.1) target.setLength(1.1);
+    const h = Math.min(dt, 1 / 30);
+    const steps = Math.ceil(dt / h);
+    for (let i = 0; i < steps; i++) {
+      _a.copy(target).sub(this.o).multiplyScalar(this.k).addScaledVector(this.v, -this.c);
+      this.v.addScaledVector(_a, dt / steps);
+      this.o.addScaledVector(this.v, dt / steps);
+    }
+    return this.o;
+  }
+}
+const _t = new THREE.Vector3(), _a = new THREE.Vector3();
+
+/**
+ * The weather on the coats drawn shared (the apes' and monkeys', render/apes.js coatMaterial; the
+ * hoofed beasts' and the fox's, render/beasts.js): one value for all of them (their materials are
+ * shared by every creature of a kind), x wet, y snow, 0..1; phase 5 sets it (`setCreatureWeather`).
+ * Wet darker and glossier, snow on what faces up.
+ */
+export const CREATURE_WX = { value: new THREE.Vector2(0, 0) };
+export function setCreatureWeather(wet = 0, snow = 0) {
+  CREATURE_WX.value.set(wet, snow);
+}
+export const COAT_WX_DECL = 'uniform vec2 uCoatWx;';
+/** After emissivemap_fragment (the normal known, the lights not yet): shell, how far out (0..1). */
+export const coatWeather = (shell) => `{
+  float cwW = clamp(uCoatWx.x, 0.0, 1.0), cwS = clamp(uCoatWx.y, 0.0, 1.0);
+  diffuseColor.rgb *= 1.0 - 0.45 * cwW;
+  roughnessFactor = mix(roughnessFactor, 0.3, 0.7 * cwW);
+  float cwUp = inverseTransformDirection(normal, viewMatrix).y;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.95), cwS * smoothstep(0.2, 0.7, cwUp) * smoothstep(0.2, 0.9, ${shell} + 0.3));
+}`;
