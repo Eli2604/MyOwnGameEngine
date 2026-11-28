@@ -63,7 +63,7 @@ import { PlayerArms, glRange } from './arms.js';
 import { ScopeView } from './scopeView.js';
 import { fitViewModel } from './viewModel.js';
 import { nextView } from './viewMode.js';
-import { pickFollowable, startFollow, stepFollow, followables } from '../cinema/followCam.js';
+import { pickFollowable, startFollow, stepFollow, followables, reframe } from '../cinema/followCam.js';
 import { spawnCamRound } from '../sim/camRound.js';
 import { ejectCase, dropMag, portOf, pickUpMag as pickMagOffGround } from '../sim/brass.js';
 import { chordDir, windVec } from '../sim/bulletFlight.js';
@@ -2110,6 +2110,15 @@ export class Walkthrough {
       this.scope?.hide();
     }
   }
+  /** The follow cam put again on its target after the world stepped (main.js; cinema/followCam.js reframe). */
+  reframeFollow() {
+    const c = this.follow ? reframe(this.follow) : null;
+    if (!c) return;
+    const cam = this.view.camera;
+    cam.position.set(c.pos[0], c.pos[1], c.pos[2]);
+    cam.lookAt(c.look[0], c.look[1], c.look[2]);
+    cam.updateMatrixWorld();
+  }
   updateWalk(dt) {
     if (!this.active) return;
     // hyper-focus (sim/focus.js): the world slowed (main.js takes focusWorld), you a little less, the echo vision, sound dulled
@@ -2625,6 +2634,8 @@ export class Walkthrough {
       cam.updateProjectionMatrix();
     }
     this.scoped = !!A && A.fx.overlay === 'scope' && this.aimK > 0.85 && !this.follow;
+    // (the readout out of the scope's field and the cam's caption: style.css #maskHud.scoped)
+    this.el.hud?.classList?.toggle('scoped', this.scoped || !!this.follow);
     const overlay = !A || this.follow ? null : this.scoped ? 'scope' : A.mode === 'gl' ? 'gl' : A.fx.overlay === 'reddot' && this.aimK > 0.85 ? 'reddot' : null;
     if (overlay) {
       // (the reticle where the sway has it: walk/arms.js; the launcher's arc at your pitch)

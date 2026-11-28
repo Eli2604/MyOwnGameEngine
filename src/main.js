@@ -1300,6 +1300,8 @@ function frame(now) {
     sim.patches?.update(view.cameraLocal(), 8);
   } else speed *= 0.9;
   lap('places, proxies, trains, ships');
+  // (the follow cam put where its round is after the step: walk/walk.js reframeFollow)
+  if (walk.active && walk.follow) walk.reframeFollow?.();
   if (scene.zones) updateProxies();
   if (walk.active && walk.onBody?.b?.rail && scene.zones) followTrain();
   if (walk.active && walk.onBody?.b?.ship && scene.zones) followShip();

@@ -89,8 +89,13 @@ export function startFollow(target, o = {}) {
     target,
     kind: target.kind,
     speed: o.speed ?? (bullet ? FOLLOW_SPEEDS.bullet : target.kind === 'drone' ? FOLLOW_SPEEDS.real : FOLLOW_SPEEDS.slow),
-    back: o.back ?? (bullet ? 0.55 : target.kind === 'drone' ? 3.5 : 1.6),
-    up: o.up ?? (bullet ? 0.06 : target.kind === 'drone' ? 1.6 : 0.35),
+    // (a round: close behind, a little up and to its right, so it is seen in three-quarter with its
+    // trail across the picture; from 0.55 m straight behind it was a few pixels and its trail ran
+    // under the camera as a thin vertical line)
+    back: o.back ?? (bullet ? 0.2 : target.kind === 'drone' ? 3.5 : 1.6),
+    up: o.up ?? (bullet ? 0.035 : target.kind === 'drone' ? 1.6 : 0.35),
+    side: o.side ?? (bullet ? 0.055 : 0),
+    ahead: bullet ? 1.2 : 4,
     linger: o.linger ?? 1.2,
     t: 0,
     endT: 0,
@@ -101,6 +106,29 @@ export function startFollow(target, o = {}) {
     ended: false,
     done: false,
   };
+}
+
+/** pos and look from the target at p along F.dir: behind it, up, to its right (across its way, level), looking ahead. */
+function frame(F, p) {
+  const d = F.dir;
+  const hl = Math.hypot(d[0], d[2]) || 1;
+  const rx = -d[2] / hl, rz = d[0] / hl, sd = F.side ?? 0;
+  F.pos = [p[0] - d[0] * F.back + rx * sd, p[1] - d[1] * F.back + F.up, p[2] - d[2] * F.back + rz * sd];
+  const A = F.ahead ?? 4;
+  F.look = [p[0] + d[0] * A, p[1] + d[1] * A, p[2] + d[2] * A];
+}
+/**
+ * The camera put again where the target is now, after the world has stepped (main.js, after
+ * sim.advance): stepFollow runs before the step, and a round slowed to ×0.03 still goes 0.4 m a
+ * frame at 60 fps (more at a lower rate), so from 0.2 m behind it was out of the picture ahead and
+ * only its trail was seen. { pos, look } or null (nothing to follow, landed: as stepFollow left it).
+ */
+export function reframe(F) {
+  if (!F || F.done || F.ended || !F.dir) return null;
+  const s = F.target.get();
+  if (!s || s.landed) return null;
+  frame(F, s.p);
+  return { pos: F.pos, look: F.look };
 }
 
 /**
@@ -126,8 +154,7 @@ export function stepFollow(F, dt) {
     }
     F.dir = d;
     F.lastP = s.p;
-    F.pos = [s.p[0] - d[0] * F.back, s.p[1] - d[1] * F.back + F.up, s.p[2] - d[2] * F.back];
-    F.look = [s.p[0] + d[0] * 4, s.p[1] + d[1] * 4, s.p[2] + d[2] * 4];
+    frame(F, s.p);
     return { pos: F.pos, look: F.look, timeScale: F.speed, done: false, ended: false };
   }
   // landed, hit or gone: the camera stays and looks at the spot, the world back to real time

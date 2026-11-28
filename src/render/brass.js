@@ -13,6 +13,35 @@ import { CASES, MAGS } from '../sim/brass.js';
 export const BRASS_CAP = { ultra: 320, high: 200, medium: 120, low: 60, lowest: 24 };
 export const MAG_CAP = { ultra: 32, high: 20, medium: 12, low: 8, lowest: 4 };
 const MAXC = 320, MAXM = 32;
+/** The bullet cam's round by weapon (m: across, long): 5.56 mm, 7.62 mm, 9 mm. */
+export const ROUND_SIZE = { rifle: { d: 0.0057, len: 0.023 }, carbine: { d: 0.0057, len: 0.023 }, marksman: { d: 0.0078, len: 0.029 }, mg: { d: 0.0078, len: 0.029 }, pistol: { d: 0.009, len: 0.015 }, secondary: { d: 0.009, len: 0.015 } };
+
+/** A jacketed spitzer round, 1 across and 1 long along +z (the tip at +z, the base at 0). */
+export function roundGeometry() {
+  // its profile (radius, along): the boat tail, the bearing surface, the ogive to a point
+  const P = [[0, 0], [0.36, 0], [0.5, 0.12], [0.5, 0.45]];
+  for (let k = 1; k <= 8; k++) {
+    const u = k / 8;
+    P.push([0.5 * Math.sqrt(Math.max(0, 1 - u * u)) * (1 - 0.06 * u), 0.45 + 0.55 * u]);
+  }
+  const g = new THREE.LatheGeometry(P.map(([r, y]) => new THREE.Vector2(r, y)), 14);
+  g.rotateX(Math.PI / 2); // (its axis along +z)
+  g.computeVertexNormals();
+  return g;
+}
+/** The trail: a cone 1 across at the round's base, 1 long behind it (along −z), bright to dark. */
+export function trailGeometry() {
+  const g = new THREE.ConeGeometry(0.5, 1, 10, 1, true);
+  g.rotateX(-Math.PI / 2); // (its point along −z)
+  g.translate(0, 0, -0.5);
+  const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const k = Math.max(0, 1 + pos.getZ(i)) * 0.32;
+    col.set([k * 0.85, k * 0.9, k], i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return g;
+}
 
 export class BrassRenderer {
   constructor(scene) {
@@ -33,15 +62,13 @@ export class BrassRenderer {
     this.mags.count = 0;
     this.mags.frustumCulled = false;
     this.mags.castShadow = true;
-    // the bullet cam's round: a pointed slug and a short streak behind it
-    const slug = new THREE.CylinderGeometry(0.0025, 0.004, 0.03, 8);
-    slug.rotateX(Math.PI / 2);
-    this.round = new THREE.Mesh(slug, new THREE.MeshStandardMaterial({ color: 0xc8823c, metalness: 0.85, roughness: 0.25, emissive: 0x2a1406 }));
+    // the bullet cam's round (roundGeometry: a jacketed spitzer, its ogive, bearing surface and boat
+    // tail, 1 long along +z, the tip at +z; scaled to the calibre) and a faint trail of disturbed air
+    // behind it: a thin cone, bright at the round, gone at its end (vertex colours, additive)
+    this.round = new THREE.Mesh(roundGeometry(), new THREE.MeshStandardMaterial({ color: 0xc8823c, metalness: 0.9, roughness: 0.22, emissive: 0x2a1406 }));
     this.round.visible = false;
-    this.trailGeo = new THREE.BufferGeometry();
-    this.trailPos = new Float32Array(2 * 3);
-    this.trailGeo.setAttribute('position', new THREE.BufferAttribute(this.trailPos, 3));
-    this.trail = new THREE.Line(this.trailGeo, new THREE.LineBasicMaterial({ color: 0xd8e4ff, transparent: true, opacity: 0.35, depthWrite: false }));
+    this.round.frustumCulled = false;
+    this.trail = new THREE.Mesh(trailGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
     this.trail.frustumCulled = false;
     this.trail.visible = false;
     this.group.add(this.cases, this.mags, this.round, this.trail);
@@ -112,17 +139,19 @@ export class BrassRenderer {
       if (this.cases.instanceColor) this.cases.instanceColor.needsUpdate = true;
       this.mags.instanceMatrix.needsUpdate = true;
     }
-    // the bullet cam's round in flight
+    // the bullet cam's round in flight, along its way; its trail stretched by its speed
     const r = (w.camRounds ?? []).find((x) => !x.arrived);
     this.round.visible = this.trail.visible = !!r;
     if (r) {
-      this.round.position.set(r.p[0], r.p[1], r.p[2]);
+      const C = ROUND_SIZE[r.weapon] ?? ROUND_SIZE.rifle;
       const v = this._p.set(r.v[0], r.v[1], r.v[2]);
       const sp = v.length() || 1;
+      this.round.position.set(r.p[0], r.p[1], r.p[2]);
       this.round.lookAt(r.p[0] + v.x / sp, r.p[1] + v.y / sp, r.p[2] + v.z / sp);
-      const L = Math.min(1.2, sp * 0.0016);
-      this.trailPos.set([r.p[0], r.p[1], r.p[2], r.p[0] - (v.x / sp) * L, r.p[1] - (v.y / sp) * L, r.p[2] - (v.z / sp) * L]);
-      this.trailGeo.attributes.position.needsUpdate = true;
+      this.round.scale.set(C.d, C.d, C.len);
+      this.trail.position.copy(this.round.position);
+      this.trail.quaternion.copy(this.round.quaternion);
+      this.trail.scale.set(C.d * 0.9, C.d * 0.9, Math.min(0.45, 0.12 + sp * 0.0003));
     }
   }
 }

@@ -4,7 +4,7 @@ import { World } from '../src/sim/world.js';
 import { Simulation } from '../src/sim/simulation.js';
 import { MAT } from '../src/sim/materials.js';
 import { defaultWeather } from '../src/sim/weather.js';
-import { followables, pickFollowable, startFollow, stepFollow, FOLLOW_SPEEDS } from '../src/cinema/followCam.js';
+import { followables, pickFollowable, startFollow, stepFollow, reframe, FOLLOW_SPEEDS } from '../src/cinema/followCam.js';
 import { spawnCamRound, probeShot, stepCamRounds } from '../src/sim/camRound.js';
 import { subjectsOf } from '../src/cinema/rig.js';
 
@@ -97,4 +97,35 @@ test('a film camera can take what is in the air as its subject (bullet, grenade,
   assert.ok(c.pos[1] > 8 && c.pos[0] < 7, 'behind and above it');
   assert.equal(c.timeScale, 1, 'a drone in real time');
   stepCamRounds(sim, 1);
+});
+
+test('the bullet cam frames its round: close, a little up and to its side, the round well inside the picture; the round is drawn as a bullet with a trail', async () => {
+  const sim = field();
+  const r = spawnCamRound(sim, [2, 1.5, 5], [1, 0, 0], { weapon: 'rifle', range: 80 });
+  const F = startFollow(followables(sim.world).find((x) => x.kind === 'bullet'));
+  let c = null;
+  for (let i = 0; i < 30; i++) {
+    c = stepFollow(F, 1 / 60);
+    sim.advance((1 / 60) * c.timeScale, 1);
+    // (as main.js does: the camera put again on the round after the step, else it is 0.4 m ahead of it)
+    c = { ...c, ...reframe(F) };
+  }
+  assert.ok(!c.ended);
+  const dist = d(c.pos, r.p);
+  assert.ok(dist > 0.12 && dist < 0.3, `close to the round (${dist.toFixed(3)} m)`);
+  assert.ok(Math.abs(c.pos[2] - r.p[2]) > 0.03, 'off to its side: not straight behind it (its trail no line under the camera)');
+  // the round within ~20° of where the camera looks (in the picture, not at its edge)
+  const look = [c.look[0] - c.pos[0], c.look[1] - c.pos[1], c.look[2] - c.pos[2]], to = [r.p[0] - c.pos[0], r.p[1] - c.pos[1], r.p[2] - c.pos[2]];
+  const cos = (look[0] * to[0] + look[1] * to[1] + look[2] * to[2]) / (Math.hypot(...look) * Math.hypot(...to));
+  assert.ok(Math.acos(cos) < (20 * Math.PI) / 180, `the round in the picture (${((Math.acos(cos) * 180) / Math.PI).toFixed(1)}°)`);
+  // drawn: a bullet along its flight (its tip +z), a trail behind it
+  const { BrassRenderer, ROUND_SIZE } = await import('../src/render/brass.js');
+  const THREE = await import('three');
+  const B = new BrassRenderer(new THREE.Scene());
+  B.setWorld(sim.world);
+  B.update('high');
+  assert.ok(B.round.visible && B.trail.visible);
+  const tip = new THREE.Vector3(0, 0, 1).applyQuaternion(B.round.quaternion);
+  assert.ok(tip.x > 0.99, 'pointing along its flight');
+  assert.ok(Math.abs(B.round.scale.z - ROUND_SIZE.rifle.len) < 1e-9 && B.round.geometry.attributes.position.count > 60, 'a shaped round of its calibre, not a line');
 });
