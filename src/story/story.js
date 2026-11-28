@@ -17,6 +17,9 @@
  *      { talked: '<conversation id>', ended: '<line id>' }   that conversation over (at that line;
  *                                 no `ended`: however it ended)
  *      { item: 'key' }            an item an agent gave you
+ *      { object: 'Barrel', state: 'present' | 'burning' | 'destroyed' }   an object of the 📦 Objects
+ *                                 library placed in the world (models/imported.js), by its name: there,
+ *                                 alight, or most of it gone (burnt, broken, melted: under half its voxels)
  *      { group: 'Guard patrol', state: 'down' | 'seen' | 'fled', count? }   a group of the 👥 Groups
  *                                 library, by its name (ai/groups.js; placed: models/agentGroup.js):
  *                                 that many of its members (none given: all) down, alerted, fled
@@ -99,6 +102,11 @@ export function holds(c, run, ctx = {}) {
   if (c.said) return !!run.said?.[c.said];
   if (c.talked) return !!run.talked && c.talked in run.talked && (c.ended == null || run.talked[c.talked] === c.ended);
   if (c.item) return (run.items ?? []).includes(c.item);
+  if (c.object) {
+    const g = ctx.object?.(c.object);
+    if (!g || !g.placed) return false;
+    return c.state === 'burning' ? g.burning > 0 : c.state === 'destroyed' ? g.left < 0.5 : g.voxels > 0;
+  }
   if (c.group) {
     const g = ctx.group?.(c.group);
     if (!g || !g.members) return false;
@@ -216,6 +224,42 @@ export function groupState(w, name) {
   const seen = M.filter((m) => !m.dead && ((m.state && m.state !== 'patrol' && m.state !== 'idle') || m.fear || m.alarm || m.alert)).length;
   const fled = M.filter((m) => !m.dead && m.home && Math.hypot(m.p[0] - m.home[0], m.p[2] - m.home[2]) > (m.range ?? 30) * 1.2).length;
   return { members: M.length, down, seen, fled };
+}
+
+/**
+ * An object's state in a world, by its name (the Story's object condition): the 📦 Objects placed there
+ * (imported objects whose name, or their library entry's, is it), their voxels now, those alight, and
+ * what is left of them (of the most seen). → { placed, voxels, burning, left (0..1) }. Measured at most
+ * every 0.4 s a world and name (it walks the world's solids).
+ */
+const OBJ_SEEN = new WeakMap();
+export function objectState(w, name, entryName = () => null) {
+  const key = String(name ?? '').trim().toLowerCase();
+  let memo = OBJ_SEEN.get(w);
+  if (!memo) OBJ_SEEN.set(w, (memo = { most: new Map(), at: new Map() }));
+  const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+  const last = memo.at.get(key);
+  if (last && now - last.t < 400) return last.s;
+  const own = new Set();
+  (w?.objectTree ?? []).forEach((e, k) => {
+    const r = e?.rec;
+    if (r?.type !== 'imported') return;
+    const n = String(r.params?.name || entryName(r.params?.id) || '').toLowerCase();
+    if (n === key) own.add(k);
+  });
+  let voxels = 0, burning = 0;
+  if (own.size && w.solids && w.owner)
+    for (let q = 0; q < (w.solidCount ?? w.solids.length); q++) {
+      const i = w.solids[q];
+      if (!own.has(w.owner[i])) continue;
+      voxels++;
+      if ((w.flame?.[i] ?? 0) > 0.05) burning++;
+    }
+  const most = Math.max(voxels, memo.most.get(key) ?? 0);
+  memo.most.set(key, most);
+  const s = { placed: own.size, voxels, burning, left: most ? voxels / most : 0 };
+  memo.at.set(key, { t: now, s });
+  return s;
 }
 
 /* ---------------- kept in the browser: the stories, the playthroughs ---------------- */

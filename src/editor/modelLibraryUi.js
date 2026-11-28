@@ -26,6 +26,7 @@ import { insideFn } from '../models/voxelizer.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { searchLibrary, PART_MATERIALS, COLLISION_MODES, UP_AXES, normalizeEntry, shapeCells } from '../models/modelLibrary.js';
 import { meshParts, computeShape, placedModel, collectTriangles, MODEL_EXT, EXTRA_EXT } from '../models/meshTools.js';
+import { importedParams } from '../models/imported.js';
 
 const el = (tag, attrs = {}, ...kids) => {
   const e = document.createElement(tag);
@@ -160,7 +161,7 @@ export function projectEntries(groups = []) {
  * The library overlay. onPlace(type, params): put one in the world ('imported', { id } for a model
  * of yours; a project model's own type). groups: the palette's groups (tags for project models).
  */
-export function openModelLibrary({ onPlace, groups = [] } = {}) {
+export function openModelLibrary({ onPlace, groups = [], onOpenObjects = null } = {}) {
   const S = modelStore();
   const st = { q: '', source: 'all', mine: [], project: projectEntries(groups), status: '' };
   let alive = true;
@@ -193,6 +194,7 @@ export function openModelLibrary({ onPlace, groups = [] } = {}) {
           source,
           el('button', { class: 'ov-btn main', onclick: () => pick.click(), title: 'A .glb; a .gltf with its .bin and textures; an .obj with its .mtl (pick them together)' }, '⤒ Import 3D files…'),
           el('button', { class: 'ov-btn', onclick: exportLibrary, title: 'Your models and their files as one JSON file' }, 'Export library'),
+          onOpenObjects ? el('button', { class: 'ov-btn', onclick: () => (ov.close(), onOpenObjects(null)), title: 'The 📦 Objects module: design objects by sculpting, import files, scans and photos, export them' }, '📦 Objects…') : null,
           el('button', { class: 'ov-btn', onclick: () => pickLib.click() }, 'Import library…'),
           pick,
           pickLib,
@@ -232,7 +234,7 @@ export function openModelLibrary({ onPlace, groups = [] } = {}) {
       say(`Imported ${got.map((g) => g.entry.name).join(', ')}: set it up in the object editor.`);
       await reload();
       // the first straight into the object editor
-      if (got[0]) openObjectEditor(got[0].entry, { root: got[0].root, onPlace, onDone: () => openModelLibrary({ onPlace, groups }) });
+      if (got[0]) openObjectEditor(got[0].entry, { root: got[0].root, onPlace, onDone: () => openModelLibrary({ onPlace, groups, onOpenObjects }) });
     } catch (e) {
       say(`Could not import: ${e.message}`);
     }
@@ -267,8 +269,9 @@ export function openModelLibrary({ onPlace, groups = [] } = {}) {
     const actions = el(
       'div',
       { class: 'ml-actions' },
-      el('button', { class: 'ov-btn main', title: 'Click in the world where it goes', onclick: () => (ov.close(), onPlace?.(mine ? 'imported' : e.type, mine ? { id: e.id } : null)) }, 'Place'),
-      mine ? el('button', { class: 'ov-btn', onclick: () => (ov.close(), openObjectEditor(e, { onPlace, onDone: () => openModelLibrary({ onPlace, groups }) })) }, 'Edit') : null,
+      el('button', { class: 'ov-btn main', title: 'Click in the world where it goes', onclick: () => (ov.close(), onPlace?.(mine ? 'imported' : e.type, mine ? importedParams(e) : null)) }, 'Place'),
+      mine ? el('button', { class: 'ov-btn', onclick: () => (ov.close(), openObjectEditor(e, { onPlace, onDone: () => openModelLibrary({ onPlace, groups, onOpenObjects }) })) }, 'Edit') : null,
+      mine && onOpenObjects ? el('button', { class: 'ov-btn', title: 'Open it in the 📦 Objects module: sculpt, booleans, paint its materials, export', onclick: () => (ov.close(), onOpenObjects(e.id)) }, '📦') : null,
       mine
         ? el('button', { class: 'ov-btn', title: 'Delete from the library', onclick: async () => confirm(`Delete "${e.name}" from the library?`) && (await S.remove(e.id), reload()) }, '✕')
         : null,
@@ -539,7 +542,7 @@ export async function openObjectEditor(entry0, { root = null, onPlace = null, on
     e.thumb = renderThumb(placedModel(root, e, parts));
     const saved = await S.save(e);
     ov.close();
-    if (place && onPlace) onPlace('imported', { id: saved.id });
+    if (place && onPlace) onPlace('imported', importedParams(saved));
     else onDone?.();
   }
   return ov;

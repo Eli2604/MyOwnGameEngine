@@ -3,6 +3,7 @@ import { NODE_KINDS, EVENTS, newStory, addNode, addEdge, removeNode, removeEdge,
 import { newConversation, endingsOf, replyOf } from './dialogue.js';
 import { exampleStories } from './examples.js';
 import { loadGroups } from '../ai/groups.js';
+import { libraryEntries } from '../models/modelLibrary.js';
 
 /**
  * The Story mode (PLAN3 AA): the storylines drawn as a graph, edited here, run in Play.
@@ -321,11 +322,11 @@ export function mountStory(root, o = {}) {
       if (!e) return;
       h(`Choice: ${nodeOf(S, e.from)?.label} → ${nodeOf(S, e.to)?.label}`);
       field('Its name', text(e.label, (v) => (e.label = v)));
-      const kind = e.when.event ? 'event' : e.when.reach ? 'reach' : e.when.time != null ? 'time' : e.when.flag ? 'flag' : e.when.counter ? 'counter' : e.when.said ? 'said' : e.when.talked ? 'talked' : e.when.item ? 'item' : e.when.group ? 'group' : Object.keys(e.when).length ? 'json' : 'now';
+      const kind = e.when.event ? 'event' : e.when.reach ? 'reach' : e.when.time != null ? 'time' : e.when.flag ? 'flag' : e.when.counter ? 'counter' : e.when.said ? 'said' : e.when.talked ? 'talked' : e.when.item ? 'item' : e.when.group ? 'group' : e.when.object ? 'object' : Object.keys(e.when).length ? 'json' : 'now';
       const CV = S.conversations ?? [];
-      field('When', select([['now', 'At once'], ['event', 'An event of the world'], ['reach', 'A place reached'], ['time', 'After a time here'], ['flag', 'A flag set'], ['counter', 'A counter reached'], ['said', 'A reply said (in a conversation)'], ['talked', 'A conversation ended'], ['item', 'An item given'], ['group', 'A group (👥 Groups): down, alerted, fled'], ['json', 'All / any / not (JSON)']], kind, (v) => {
+      field('When', select([['now', 'At once'], ['event', 'An event of the world'], ['reach', 'A place reached'], ['time', 'After a time here'], ['flag', 'A flag set'], ['counter', 'A counter reached'], ['said', 'A reply said (in a conversation)'], ['talked', 'A conversation ended'], ['item', 'An item given'], ['group', 'A group (👥 Groups): down, alerted, fled'], ['object', 'An object (📦 Objects): there, burning, destroyed'], ['json', 'All / any / not (JSON)']], kind, (v) => {
         const c0 = CV.find((c) => c.id === nodeOf(S, e.from)?.conversation) ?? CV[0];
-        e.when = v === 'event' ? { event: 'enemyDown', count: 1 } : v === 'reach' ? { reach: '' } : v === 'time' ? { time: 60 } : v === 'flag' ? { flag: '', is: true } : v === 'counter' ? { counter: '', atLeast: 1 } : v === 'said' ? { said: c0?.nodes.flatMap((n) => n.replies)[0]?.id ?? '?' } : v === 'talked' ? { talked: c0?.id ?? '?' } : v === 'item' ? { item: '' } : v === 'group' ? { group: loadGroups()[0]?.name ?? '', state: 'down' } : v === 'json' ? { all: [] } : {};
+        e.when = v === 'event' ? { event: 'enemyDown', count: 1 } : v === 'reach' ? { reach: '' } : v === 'time' ? { time: 60 } : v === 'flag' ? { flag: '', is: true } : v === 'counter' ? { counter: '', atLeast: 1 } : v === 'said' ? { said: c0?.nodes.flatMap((n) => n.replies)[0]?.id ?? '?' } : v === 'talked' ? { talked: c0?.id ?? '?' } : v === 'item' ? { item: '' } : v === 'group' ? { group: loadGroups()[0]?.name ?? '', state: 'down' } : v === 'object' ? { object: libraryEntries()[0]?.name ?? '', state: 'destroyed' } : v === 'json' ? { all: [] } : {};
       }));
       if (kind === 'event') {
         field('Event', select(Object.entries(EVENTS), e.when.event, (v) => (e.when.event = v)));
@@ -346,6 +347,12 @@ export function mountStory(root, o = {}) {
         field('The group', select(names, e.when.group, (v) => (e.when.group = v)));
         field('Its members', select([['down', 'down (killed)'], ['seen', 'alerted (they have seen you)'], ['fled', 'fled from their home area']], e.when.state ?? 'down', (v) => (e.when.state = v)));
         field('How many (empty: all)', text(e.when.count ?? '', (v) => (+v > 0 ? (e.when.count = +v) : delete e.when.count)));
+      } else if (kind === 'object') {
+        // (by its name: the objects of the 📦 Objects library placed in the scene, models/imported.js)
+        const names = [...new Set(libraryEntries().map((q) => q.name))].sort().map((n) => [n, n]);
+        if (e.when.object && !names.some((q) => q[0] === e.when.object)) names.unshift([e.when.object, `${e.when.object} (not in the library)`]);
+        field('The object', select(names, e.when.object, (v) => (e.when.object = v)));
+        field('It is', select([['present', 'there (placed in the scene)'], ['burning', 'burning'], ['destroyed', 'destroyed (most of it burnt, broken or melted)']], e.when.state ?? 'destroyed', (v) => (e.when.state = v)));
       }
       else if (kind === 'time') field('Seconds here', text(e.when.time, (v) => (e.when.time = +v || 0)));
       else if (kind === 'flag') field('Flag', text(e.when.flag, (v) => (e.when.flag = v)));
@@ -436,6 +443,7 @@ export function describe(c = {}, s = null) {
   }
   if (c.talked) return `talk ended${c.ended ? ` at ${c.ended}` : ''}`;
   if (c.item) return `given ${c.item}`;
+  if (c.object) return `${c.object} ${c.state === 'burning' ? 'burning' : c.state === 'present' ? 'there' : 'destroyed'}`;
   if (c.group) return `${c.count ? `${c.count} of ` : ''}${c.group} ${c.state === 'seen' ? 'alerted' : c.state === 'fled' ? 'fled' : 'down'}`;
   if (c.all) return c.all.map((q) => describe(q, s)).join(' and ');
   if (c.any) return c.any.map((q) => describe(q, s)).join(' or ');
