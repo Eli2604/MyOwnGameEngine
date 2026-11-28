@@ -23,6 +23,28 @@ list (*Deployed as*). The outfits are pieces on the bones over the one sculpt
 (`OperatorFigure.setOutfit`), with the uniform recoloured (the shader's `uCloth`) and the soldier's
 carrier, helmet and pack taken off. Magicians and kung-fu fighters fight bare-handed.
 
+**Sculpted for the role** (`SCULPTS`, ai/archetypes.js; PLAN1 §3b visual pass 2): each archetype, and
+the soldier's own roles (a marksman, a medic, an officer) and the civilian, is its own figure as data:
+- a **build** (sim/body.js bones and sim/bodyLayers.js muscle and fat): the knight heavy-boned and
+  athletic with broad shoulders, the king heavy, the magician tall and skinny, the samurai short and
+  stocky, the medic a woman's build, the officer tall and ageing, the kung-fu fighter lean;
+- a **groom** (sim/groom.js): the knight's and the magician's beards (the magician's long and grey),
+  the samurai's and the medic's ponytails, the kung-fu fighter's shaved head;
+- an **outfit cut from patterns** (sim/clothPattern.js, kept as `encodeCloth` keeps it: a template and
+  what differs): the knight's quilted gambeson and his tabard with its cross, the king's doublet, robe
+  and cloak, the magician's long robe, hood and cloak, the samurai's wide hakama, kosode and tabi, the
+  kung-fu fighter's loose trousers and silk jacket, the soldier's smock and cargo trousers.
+
+`sculptKeyOf(man)` picks it (his own `sculpt`, his role's as a soldier, else his archetype's);
+`sculptedLooks(key, own)` lays his own looks over it, `sculptBody(key)` gives its body. The agent presets
+use them (Foot soldier, Sniper, Knight, Samurai, Medic, Officer, Civilian), and a squad's knights,
+samurai, magicians... without looks of their own are drawn with theirs (models/squad.js; soldiers keep
+the painted uniform and their side's colour). Near the camera the garments and the groom are drawn
+(operator/clothFigure.js, operator/hairGroom.js) and the outfit's cloth-like pieces (a robe's cone, a
+sash, the old tabard) give way to them (`userData.clothLike`); the plate, the helm and the staff stay
+the outfit's pieces. Far off and in the crowds the cheap path is kept: the painted clothes, the
+outfit's pieces, the stand-ins.
+
 **Swords**: a knight carries a longsword and a samurai a katana (`ai/loadout.js` PRIMARY,
 `OperatorFigure.setSword`). With an enemy within 12 m he closes in and cuts or thrusts, as his
 kendo nodes allow (`ai/soldier.js` swordFight).
@@ -778,7 +800,24 @@ cabled to his radio.
   has one (`w.commandPost`: a handheld 1.5 km, a manpack 6 km).
 - **The board** (`w.intel[side]`): each linked man streams what he sees; it reaches the command
   after the link's latency (1 s) and ages out after 60 s (its confidence falling meanwhile). The
-  feeds (one per streaming man) are listed for a monitor wall.
+  feeds (one per streaming man) are shown on the command post's monitor wall.
+- **The command post** (models/commandPost.js, *Military base* › Command post): `w.commandPosts`
+  (the first is the board's `w.commandPost`), its desk, its screens, a map table, a radio mast.
+- **The monitor wall** (render/commandWall.js): each streaming man's headcam rendered from his eye
+  (`eyeOf`: his posture and peek, looking where he faces) into a small render target, a few a frame
+  in turn (`scheduleFeeds`: round-robin, the tier's budget and rate; medium 160 × 120, two a frame at
+  4 Hz each; only while the eye is within ~30 m of the wall). Each man keeps his screen
+  (`assignScreens`); a team in contact goes first, taking a lost man's screen or a quiet one's when
+  none is free. Over each: his unit, team and name, LIVE or a red CONTACT frame; a man gone from the
+  board (his camera shot, jammed) leaves SIGNAL LOST for 8 s; an empty screen NO FEED. A strip under
+  the screens shows the guns: READY, the rounds left, a mission's splash countdown, FIRING n/m.
+- **The command's own artillery** (ai/artillery.js): the post's `artillery` (mortars: 4 rounds, 22 s,
+  danger close 50 m; howitzers: 6 rounds, 40 s, 90 m), `ammo` rounds with them. A fire mission from
+  the post (`callArtillery(sim, side, p)`: "Thunder, Command: fire mission, grid …") or by one of its
+  teams through the command (fire support's `artillery`, picked when no sniper, tank or helicopter of
+  its side is at hand and the guns reach). Danger close clears its own men first; the rounds are the
+  existing ordnance (a rocket with its motor off: a shell plunging from up-range onto a spot within the
+  guns' spread of the point, its blast `explode`).
 - **Back to the teams**: a linked team knows what the board knows, however far off it was seen
   (`knownHostiles`), and the command says so on the radio once: "Bravo, Command: two hostiles
   300 metres north-east of your position, seen by Alpha".
@@ -1775,10 +1814,11 @@ What the people and the AI do not do yet, and what still looks wrong (moved from
 - X-ray / echo vision draws the anatomy's simple pose per stance (standing, crouched, lying): the
   arms hang at the sides even when the figure holds its rifle up. Drive it from the figure's
   animated bones instead.
-- Intel board (ai/intel.js): the command post's monitor wall (render-to-texture from each headcam) is not built; a drone sees what is under it in the open (40 m round its point; no line-of-sight test from its height).
+- Intel board (ai/intel.js): a drone sees what is under it in the open (40 m round its point; no line-of-sight test from its height). The monitor wall (render/commandWall.js, node-tested) draws the scene again from each man's eye with no night-vision or infrared look; the command's guns (ai/artillery.js) are off the map (no battery to find or knock out), their shells fly from 420 m up-range (not from the guns themselves) and sound as rockets.
+- Sculpted archetypes (ai/archetypes.js SCULPTS): the plate armour (a knight's helm and breastplate, a samurai's dō) is still the outfit's pieces on the bones, not sculpted or draped; a sculpt's first drape takes seconds on the main thread (sim/clothDrape.js; cached per design and build after it).
 - Fire support (ai/fireSupport.js): the air strikes are rockets put on the mark (the helicopter's from
   where it is; the jet's from an off-map run, a flight of the side ordered to engage as well); a
-  helicopter is not flown on the run itself; no artillery; "cornered" is from walls round the enemy
+  helicopter is not flown on the run itself; the command's guns are ai/artillery.js's (off the map); "cornered" is from walls round the enemy
   or a team on its other side, not from the ground's escape routes.
 - Wire cutters (ai/wireCut.js): the cut is drawn by the work clip only (no cutters in his hand).
 - Gas thrown back: you pick it up and throw it at once (no held canister, no burn of your hand

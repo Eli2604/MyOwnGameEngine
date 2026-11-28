@@ -456,7 +456,9 @@ class, hardness, loss factor; measured values for ice, rubber, steel, soil...), 
 and spin friction, Baumgarte position correction above a slop, then a relax pass without it (no
 bounce from pushing apart) and restitution e = √(ea·eb) for contacts closing faster than 0.5 m/s.
 **Joints** (`joints.js`): ball (optional swing cone and twist limits, joint friction), hinge (angle
-limits, motor, friction), fixed, distance (rod) / rope (max only), slider (limits, motor); all
+limits, motor, friction), fixed, distance (rod) / rope (max only), slider (limits, motor), spring
+(`SpringJoint`: a coil spring and damper between two points, its force put on both bodies each
+substep, its bump and rebound stops as rows: the SUV's struts, `physics/suspension.js`); all
 breakable (`breakImpulse`). **CCD**: a body moving more than half its inner radius in a substep is
 swept as its inner sphere against the grid and the other bodies and stopped at the first touch (a
 fragment at 400 m/s does not pass through a one-voxel wall). **Sleeping**: islands (contacts and
