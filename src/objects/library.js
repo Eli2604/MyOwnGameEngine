@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { normalizeEntry, newId } from '../models/modelLibrary.js';
 import { computeShape, meshParts, entryMatrix, parseModel } from '../models/meshTools.js';
-import { toGeometry, fromObject3D, primitive, voxelBlock, meshBounds, PRIMITIVES } from './design.js';
+import { toGeometry, fromObject3D, primitive, voxelBlock, meshBounds, weldExact, PRIMITIVES, CREASE_DEFAULT } from './design.js';
 import { writeGlb, compactRegions, glbRegionMaterials } from './glb.js';
 
 /** The picker's headings, by source (an entry's own category first). */
@@ -54,10 +54,13 @@ export function uniqueName(entries, name) {
   for (let k = 2; ; k++) if (!taken.has(`${base} ${k}`.toLowerCase())) return `${base} ${k}`;
 }
 
-/** A designed mesh as a three.js model (one mesh, a material a region, named as the regions). */
-export function designRoot(mesh0, { texture = null } = {}) {
+/** An object's crease angle (degrees: its edges sharper than it drawn sharp), as its entry keeps it. */
+export const creaseOf = (E) => (Number.isFinite(E?.design?.crease) ? Math.max(0, Math.min(180, E.design.crease)) : CREASE_DEFAULT);
+
+/** A designed mesh as a three.js model (one mesh, a material a region, named as the regions; its sharp edges split). */
+export function designRoot(mesh0, { texture = null, crease = CREASE_DEFAULT } = {}) {
   const m = compactRegions(mesh0);
-  const geo = toGeometry(m);
+  const geo = toGeometry(m, { crease });
   const mats = m.regions.map((r) => new THREE.MeshStandardMaterial({ name: r.name, color: texture || m.col ? 0xffffff : r.color, map: texture, vertexColors: !!m.col, roughness: 0.8, side: THREE.DoubleSide }));
   const mesh = new THREE.Mesh(geo, mats.length > 1 ? mats : mats[0]);
   mesh.name = 'object';
@@ -75,8 +78,9 @@ const cellFor = (size) => Math.min(0.25, Math.max(0.01, Math.round((Math.max(...
  * thumb(root, entry): its picture (a browser). → the entry saved.
  */
 export async function saveDesign(store, mesh0, { entry = null, name = 'Object', source = 'designed', design = null, category = null, thumb = null } = {}) {
-  const { root, mesh } = designRoot(mesh0);
-  const files = [{ name: DESIGN_FILE, data: writeGlb(mesh, { name: entry?.name ?? name }) }];
+  const crease = creaseOf({ design: design ?? entry?.design });
+  const { root, mesh } = designRoot(mesh0, { crease });
+  const files = [{ name: DESIGN_FILE, data: writeGlb(mesh, { name: entry?.name ?? name, crease }) }];
   if (mesh.texture?.data) files.push({ name: mesh.texture.name || 'photo.jpg', data: mesh.texture.data });
   const B = meshBounds(mesh);
   const E = normalizeEntry({
@@ -115,6 +119,8 @@ export async function loadDesign(store, id) {
   let m;
   if (isDesigned(E)) {
     m = fromObject3D(root);
+    // (its sharp edges' twins, split for drawing, one vertex again: the sculpt's mesh)
+    m = weldExact(m);
     const glb = files.find((f) => f.name === E.main);
     const named = glb ? glbRegionMaterials(glb.data) : [];
     m.regions = m.regions.map((r, k) => {

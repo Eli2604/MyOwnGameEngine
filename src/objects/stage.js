@@ -148,8 +148,14 @@ export function mountObjects(root, opts = {}) {
       view = null;
       return;
     }
-    if (what === 'dab' && view && view.geometry.getAttribute('position').array === m.pos) {
-      view.geometry.getAttribute('position').needsUpdate = true;
+    const G = view?.geometry;
+    const src = G?.userData.src;
+    if (what === 'dab' && view && (src ? G.userData.of === m.pos : G.getAttribute('position').array === m.pos)) {
+      // (its sharp edges split for drawing: each drawn vertex from its own in the mesh; the faces
+      // round each drawn vertex are its smoothing group, so the normals stay creased as it moves)
+      const A = G.getAttribute('position');
+      if (src) for (let i = 0; i < src.length; i++) A.array.set(m.pos.subarray(src[i] * 3, src[i] * 3 + 3), i * 3);
+      A.needsUpdate = true;
       view.geometry.computeVertexNormals();
       view.geometry.computeBoundingSphere();
       view.geometry.computeBoundingBox();
@@ -157,7 +163,8 @@ export function mountObjects(root, opts = {}) {
     }
     await loadTexture(m);
     if (D.mesh !== m) return;
-    const g = toGeometry(m);
+    const g = toGeometry(m, { crease: panel.crease() });
+    g.userData.of = m.pos;
     g.computeBoundingBox();
     if (view) {
       view.geometry.dispose();

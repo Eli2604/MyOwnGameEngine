@@ -5,7 +5,7 @@ import { ModelStore } from '../src/editor/modelStore.js';
 import { getEntry, unregisterEntry, registerEntries } from '../src/models/modelLibrary.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { importedParams, embedDef } from '../src/models/imported.js';
-import { primitive, voxelBlock, meshVolume, meshBounds, edgeStats, transformMesh, cloneMesh, PRIMITIVE_KEYS, fromObject3D, triangleCount } from '../src/objects/design.js';
+import { primitive, voxelBlock, meshVolume, meshBounds, edgeStats, transformMesh, cloneMesh, PRIMITIVE_KEYS, fromObject3D, triangleCount, creasedMesh, weldExact, toGeometry } from '../src/objects/design.js';
 import { MeshSculpt } from '../src/objects/sculptMesh.js';
 import { booleanMesh } from '../src/objects/csg.js';
 import { writeGlb, writeObj, writeStl } from '../src/objects/glb.js';
@@ -161,6 +161,58 @@ test('export: GLB out and back in (the same vertices and faces), OBJ and STL', a
   const stl = writeStl(m);
   assert.equal(new DataView(stl.buffer).getUint32(80, true), m.idx.length / 3);
   assert.equal(stl.length, 84 + 50 * (m.idx.length / 3));
+});
+
+test('sharp edges: a box’s faces have flat normals after export and import (GLB, OBJ); a sphere stays smooth; a cut’s edges are split; welded back to sculpt', async () => {
+  const box = primitive('box');
+  const C = creasedMesh(box, 35);
+  assert.ok(C.pos.length > box.pos.length, 'its edges’ vertices split');
+  assert.equal(C.idx.length, box.idx.length);
+  // each face's corners: the face's own normal (flat)
+  const flat = (pos, idx, nrm, what) => {
+    let worst = 1;
+    for (let t = 0; t < idx.length; t += 3) {
+      const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+      const u = [pos[b] - pos[a], pos[b + 1] - pos[a + 1], pos[b + 2] - pos[a + 2]], v = [pos[c] - pos[a], pos[c + 1] - pos[a + 1], pos[c + 2] - pos[a + 2]];
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const l = Math.hypot(...n);
+      for (const q of [a, b, c]) worst = Math.min(worst, (n[0] * nrm[q] + n[1] * nrm[q + 1] + n[2] * nrm[q + 2]) / l);
+    }
+    assert.ok(worst > 0.9999, `${what}: flat (worst ${worst})`);
+  };
+  flat(C.pos, C.idx, C.nrm, 'creased');
+  // out as a .glb and back in by three.js's loader: its normals as written
+  const glb = writeGlb(box, { name: 'Crate' });
+  const gltf = await new GLTFLoader().parseAsync(glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength), '');
+  let geo = null;
+  gltf.scene.traverse((o) => o.isMesh && (geo ??= o.geometry));
+  flat(geo.getAttribute('position').array, geo.index.array, geo.getAttribute('normal').array, 'GLB read back');
+  // the OBJ's vn lines: one a corner's normal, flat
+  const { obj } = writeObj(box, { name: 'crate' });
+  const L = obj.split('\n');
+  const V = L.filter((l) => l.startsWith('v ')).flatMap((l) => l.split(' ').slice(1, 4).map(Number));
+  const N = L.filter((l) => l.startsWith('vn ')).flatMap((l) => l.split(' ').slice(1, 4).map(Number));
+  const F = L.filter((l) => l.startsWith('f ')).flatMap((l) => l.split(' ').slice(1).map((q) => +q.split('/')[0] - 1));
+  flat(V, F, N, 'OBJ');
+  // smooth off (180): one vertex a place, its normals rounded over the edges
+  assert.equal(writeObj(box, { name: 'b', crease: 180 }).obj.split('\n').filter((l) => l.startsWith('v ')).length, box.pos.length / 3);
+  // a sphere: no edge sharp, nothing split
+  const sp = primitive('sphere');
+  assert.equal(creasedMesh(sp, 35).pos.length, sp.pos.length);
+  // a boolean's cut: its rim split, the faces on either side flat across it
+  const T = primitive('sphere', { size: 0.6, detail: 0.5 });
+  transformMesh(T, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.35, 0.35, 0.35, 1]);
+  const cut = booleanMesh(primitive('box'), T, 'subtract');
+  const Cc = creasedMesh(cut, 35);
+  assert.ok(Cc.pos.length > cut.pos.length * 1.05, 'the cut’s rim and the box’s edges split');
+  // the drawn geometry: normals as split, its positions mapped back to the mesh's
+  const g = toGeometry(cut, { crease: 35 });
+  assert.equal(g.getAttribute('position').count, Cc.pos.length / 3);
+  assert.equal(g.userData.src.length, Cc.pos.length / 3);
+  // welded back: the sculpt's mesh again
+  const back = weldExact(fromObject3D(gltf.scene));
+  assert.equal(back.pos.length, box.pos.length, 'one vertex a place again');
+  assert.ok(edgeStats(back).closed);
 });
 
 test('a point cloud of a sphere meshes to a closed surface of the right radius, coloured from its points', () => {

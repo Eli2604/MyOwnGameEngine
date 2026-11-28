@@ -6,11 +6,13 @@
  *                             colour, its sim material in extras; the photo as its texture), shared
  *                             positions, normals, colours and uv
  *   writeObj(mesh)            Wavefront OBJ text (a group and `usemtl` a region; uv and normals)
- *   writeStl(mesh)            binary STL (triangles only)
+ *   writeStl(mesh)            binary STL (triangles only, each its own flat normal)
  *
- * Pure JS but for the normals (three.js computes them), so node writes and reads them in the tests.
+ * GLB and OBJ carry normals split at sharp edges (crease, degrees: design.js creasedMesh), so a box
+ * or a cut reads clean wherever it is drawn; a kept object is welded again when read back to sculpt
+ * (design.js weldExact). Pure JS, so node writes and reads them in the tests.
  */
-import { toGeometry } from './design.js';
+import { toGeometry, creasedMesh, CREASE_DEFAULT } from './design.js';
 
 const enc = new TextEncoder();
 const pad4 = (n) => (n + 3) & ~3;
@@ -28,12 +30,24 @@ export function compactRegions(m) {
   return { ...m, reg: Uint8Array.from(m.reg, (r) => map.get(r)), regions: used.map((r) => ({ ...(m.regions[r] ?? { name: `Region ${r + 1}`, color: '#999999', material: 'wood' }) })) };
 }
 
-/** The mesh as a .glb (Uint8Array). */
-export function writeGlb(mesh, { name = 'object' } = {}) {
+/**
+ * The mesh with its normals for a file: split at edges sharper than crease degrees (design.js
+ * creasedMesh: a box's faces flat, a cut's edges clean); crease ≥ 180 (or null): smooth over the
+ * welded mesh. → the mesh (its regions compacted) with nrm.
+ */
+export function drawnMesh(mesh, crease = CREASE_DEFAULT) {
   const m = compactRegions(mesh);
+  if (crease != null && crease < 180) return creasedMesh(m, crease);
   const geo = toGeometry(m);
   const nrm = geo.getAttribute('normal').array;
   geo.dispose();
+  return { ...m, nrm };
+}
+
+/** The mesh as a .glb (Uint8Array); its normals split at edges sharper than crease degrees. */
+export function writeGlb(mesh, { name = 'object', crease = CREASE_DEFAULT } = {}) {
+  const m = drawnMesh(mesh, crease);
+  const nrm = m.nrm;
   const n = m.pos.length / 3;
   const views = [];
   const accessors = [];
@@ -121,11 +135,9 @@ export function glbRegionMaterials(bytes) {
 }
 
 /** The mesh as OBJ text (and its .mtl: { obj, mtl }). */
-export function writeObj(mesh, { name = 'object' } = {}) {
-  const m = compactRegions(mesh);
-  const geo = toGeometry(m);
-  const nrm = geo.getAttribute('normal').array;
-  geo.dispose();
+export function writeObj(mesh, { name = 'object', crease = CREASE_DEFAULT } = {}) {
+  const m = drawnMesh(mesh, crease);
+  const nrm = m.nrm;
   const L = [`# ${name}: fire-simulation objects`, `mtllib ${name}.mtl`, `o ${name}`];
   const f = (x) => +x.toFixed(6);
   for (let i = 0; i < m.pos.length; i += 3) L.push(m.col ? `v ${f(m.pos[i])} ${f(m.pos[i + 1])} ${f(m.pos[i + 2])} ${f(m.col[i])} ${f(m.col[i + 1])} ${f(m.col[i + 2])}` : `v ${f(m.pos[i])} ${f(m.pos[i + 1])} ${f(m.pos[i + 2])}`);

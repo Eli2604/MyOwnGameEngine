@@ -32,7 +32,7 @@ import { PRIMITIVES, PRIMITIVE_KEYS, meshBounds, triangleCount, vertexCount, tra
 import { MeshSculpt, OBJECT_BRUSHES, FALLOFFS } from './sculptMesh.js';
 import { booleanMesh, BOOLEAN_OPS } from './csg.js';
 import { writeGlb, writeObj, writeStl } from './glb.js';
-import { saveDesign, loadDesign, startMesh, isDesigned, categoryOf, uniqueName } from './library.js';
+import { saveDesign, loadDesign, startMesh, isDesigned, categoryOf, uniqueName, creaseOf } from './library.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
 
@@ -307,9 +307,19 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(btn(`Apply: ${BOOLEAN_OPS[boolT.op].split(' (')[0].toLowerCase()}`, () => applyBoolean(), 'Made at once (undo takes it back)', 'big', 'objBoolApply'));
     to.append(mk('div', 'lab', 'Faces'));
     to.append(btn('Subdivide all (finer faces to sculpt)', () => subdivideAll(), 'Every edge longer than ¾ of the average split', '', 'objSubdivide'));
+    to.append(mk('div', 'lab', 'Sharp edges'));
+    to.append(slider('Crease angle (°)', creaseOf(D.entry), 0, 180, 1, (v) => setCrease(v), 'objCrease'));
+    to.append(mk('p', 'hint', 'Edges whose faces turn more than this are drawn sharp (a box’s, a cut’s), here, in the world and in the GLB and OBJ written; 180: smooth everywhere. The sculpt works on the welded surface.'));
     to.append(mk('div', 'lab', 'Size'));
     const B = meshBounds(D.mesh);
     to.append(field('Height (m)', num(+B.size[1].toFixed(3), 0.01, 500, 0.05, (h) => scaleTo(h, B), 'objHeight')));
+  }
+  /** Its crease angle (degrees), kept in its entry (design.crease): drawn again, saved. */
+  function setCrease(v) {
+    if (!D.entry) return;
+    D.entry = { ...D.entry, design: { ...(D.entry.design ?? {}), crease: Math.max(0, Math.min(180, +v || 0)) } };
+    o.onMesh?.(D, 'regions');
+    touch();
   }
   function applyBoolean() {
     const T = primitive(boolT.tool, { size: boolT.size, detail: 0.5 });
@@ -565,10 +575,11 @@ export function mountObjectsPanel(root, o = {}) {
   function exportAs(fmt) {
     if (!D.mesh || !D.entry) return;
     const base = D.entry.name.replace(/[^\w.-]+/g, '_') || 'object';
-    if (fmt === 'glb') o.download?.(`${base}.glb`, writeGlb(D.mesh, { name: D.entry.name }), 'model/gltf-binary');
+    const crease = creaseOf(D.entry);
+    if (fmt === 'glb') o.download?.(`${base}.glb`, writeGlb(D.mesh, { name: D.entry.name, crease }), 'model/gltf-binary');
     else if (fmt === 'stl') o.download?.(`${base}.stl`, writeStl(D.mesh, { name: D.entry.name }), 'model/stl');
     else {
-      const { obj, mtl } = writeObj(D.mesh, { name: base });
+      const { obj, mtl } = writeObj(D.mesh, { name: base, crease });
       o.download?.(`${base}.obj`, obj, 'text/plain');
       o.download?.(`${base}.mtl`, mtl, 'text/plain');
       if (D.mesh.texture?.data && D.mesh.uv) o.download?.(D.mesh.texture.name ?? 'photo.jpg', D.mesh.texture.data, D.mesh.texture.mime);
@@ -632,6 +643,8 @@ export function mountObjectsPanel(root, o = {}) {
     create,
     active: () => active,
     doc: () => D,
+    crease: () => creaseOf(D.entry),
+    setCrease,
     touch,
     undo,
     redo,
