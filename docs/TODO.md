@@ -7,21 +7,17 @@ take it off this list and record it in its plan phase.
 
 ## Being built now
 
-- **Cloth by patterns**, sculpting phase 4 (branch `sculptCloth`): item 1 under Next.
-- **Voyage crews answered; the city crowd and the police chase** (branch `crowdsVoyages`): from item 3 under Next (BK and AJ).
+- **Voyage crews answered; the city crowd and the police chase** (branch `crowdsVoyages`): from item 2 under Next (BK and AJ).
 
 ## Next
 
 In this order:
 
-1. **Sculpting phase 4: cloth by patterns** ([PLAN3 CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)):
-   garments from panels sewn round the body; fit, thickness, material and colour; cloth simulation up
-   close, by tier and distance; they replace the clothes painted on the soldier's body.
-2. **Sculpting phase 5: the weather on the body** (user: *"the weather on the body, fur and cloth,
+1. **Sculpting phase 5: the weather on the body** (user: *"the weather on the body, fur and cloth,
    animated"*; [PLAN3 CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)):
    wet, wind, mud by the terrain, snow and frost, sweat, as per-region masks; a weather panel on the
    Rig's stage.
-3. **The older plans' leftovers:**
+2. **The older plans' leftovers:**
    - **BK voyages**: answering the crews' talk ([PLAN3 BK](plans/PLAN3.md#phase-bk--voyages-boats-from-harbour-to-harbour-their-crews-ashore)).
    - **AJ police and riots**: the crowd going round each other and the parked cars; a stolen car
      chased on the road ([PLAN3 AJ](plans/PLAN3.md#phase-aj--the-citys-police-crime-and-riots)).
@@ -68,6 +64,7 @@ One line each; the details are under the phase.
 
 Bugs and look issues to fix, one line each:
 
+- Cloth (sculpting phase 4, branch `sculptCloth`, merged 2026-11-28; [CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)): an obese chest pokes through the shirt where it meets the arm; small slits at the shoulder seams and armpits; the plate carrier over cloth not seen in a browser; the drape runs on the main thread the first time (0.3–0.6 s a garment); under a pattern the soldier's headset goes.
 - Hair and fur (sculpting phase 3, branch `sculptFur`, merged 2026-11-28; [CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)): long hair reads as flat stringy cards and pokes through helmets and hats; short hair, stubble and brows are heavy close up; a groomed dog's coat looks patchy with shaggy pale leg columns; the wet highlight can glare on a beard; the hair casts no shadow; hoofed beasts, the fox, apes and monkeys have no groom of their own; the Groom tab's style lists don't refresh when the hairstyle changes elsewhere.
 - After the polish fixes (branch `polishFixes`, merged 2026-11-28; node-tested only): the lapping car's roof slab in winterPass not confirmed gone; snow on the windscreen's foot and in the wheel arches not drawn; after a terrain stroke the ground-cover tufts over a raised spot keep their old height, and painted vegetation still rebuilds the whole scene ([CN](plans/PLAN3.md#phase-cn--the-terrain-mode-on-scenes-built-in-code), [CP](plans/PLAN3.md#phase-cp--the-winter-look-and-what-the-wind-carries)).
 - Night sky: the aurora's curtains end in a hard outline at their top and bottom instead of fading out ([CU](plans/PLAN3.md#phase-cu--the-night-sky); `aurora_overhead.png`); faint vertical stripes in the dark sky in every capture, cause not looked into.

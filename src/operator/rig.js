@@ -68,6 +68,8 @@ import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
 import { garmentOf, faceOf } from './garment.js';
 import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
+import { attachCloth, drapedPiece } from './clothFigure.js';
+import { templateGarment } from '../sim/clothPattern.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton } from '../sim/body.js';
 import { fleshFigure, fleshDetail } from './sculptLayers.js';
@@ -4631,6 +4633,19 @@ export function coatSkirtGeometry() {
  * segments (a 24-sided disc 12 mm thick, its square edge dark against the sky, read as a black jagged rim).
  */
 const ROUND_BRIMS = new Map();
+/** A linear rgb as the '#rrggbb' (sRGB) a garment's colour is kept in. */
+const srgbHex = (c) => '#' + c.map((v) => Math.round(255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(Math.max(0, v), 1 / 2.4) - 0.055)).toString(16).padStart(2, '0')).join('');
+/** A knight's breastplate (buildOutfit's box on his chest) as a distance, for his tabard to drape over. */
+const BREASTPLATE = (p) => {
+  const qx = Math.abs(p[0]) - 0.185 + 0.03, qy = Math.abs(p[1] - 1.3) - 0.18 + 0.03, qz = Math.abs(p[2] - 0.005) - 0.135 + 0.03;
+  return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - 0.03;
+};
+/** A village woman's long skirt (the skirt's pattern lengthened to the ankles, fuller at the hem). */
+function longSkirt(col) {
+  const g = templateGarment('skirt', { col, mat: 'wool', thick: 1.5 });
+  for (const p of g.panels) p.pts = p.pts.map(([u, v, b]) => [v > 0.01 ? u * 1.35 : u, v * 1.72, b]);
+  return g;
+}
 function roundBrimGeometry(r1, curl = 0.012, r0 = 0.095) {
   const key = r1 + ':' + curl;
   if (ROUND_BRIMS.has(key)) return ROUND_BRIMS.get(key);
@@ -5485,8 +5500,12 @@ export class OperatorFigure {
     if (!L) {
       this.hair?.dispose();
       this.hair = null;
+      this.cloth?.dispose();
+      this.cloth = null;
       return this;
     }
+    // his clothes by patterns (sim/clothPattern.js, operator/clothFigure.js): over his bare body near the camera
+    attachCloth(this, L, loadAnatAssets);
     const add = (bone, mesh) => {
       mesh.castShadow = true;
       this.bones[bone]?.add(mesh);
@@ -5654,6 +5673,8 @@ export class OperatorFigure {
   setArmour(on) {
     this.armour = !!on;
     this.parts.carrier.visible = this.armour;
+    // (what he wears under it held under it: operator/clothFigure.js)
+    if (this.cloth?.cloth) this.cloth.set(this.cloth.cloth, this.body);
     return this;
   }
   /**
@@ -6046,6 +6067,7 @@ export class OperatorFigure {
     // (his muscle, fat and sculpt: the bake of these meshes for his design, operator/sculptLayers.js)
     if (this.flesh) fleshDetail(this, hi);
     if (this.beardMesh) this.beardMesh.visible = hi;
+    this.cloth?.carrier();
     return true;
   }
   /**
@@ -6204,6 +6226,8 @@ export class OperatorFigure {
     this.updateFace(dt);
     // (his groomed hair: its level of detail, the wind and his motion, the weather: operator/hairGroom.js)
     this.hair?.update(dt);
+    // (his clothes by patterns: baked or live by distance and tier, the weather: operator/clothFigure.js)
+    this.cloth?.update(dt);
   }
 
   /**
@@ -6608,6 +6632,10 @@ export class OperatorFigure {
     const map = { uGOn: G.on, uGShirt: G.shirt, uGWaist: G.waist, uGCoat: G.coat, uGFace: G.facing, uGLegs: G.legs, uGStock: G.stock, uGTrim: G.trim, uGSash: G.sash, uGStripe: G.stripe, uGShoe: G.shoe };
     for (const [k, v] of Object.entries(map)) if (U[k]) U[k].value = v.slice();
   }
+  /** A garment by a pattern draped on him and skinned (operator/clothFigure.js drapedPiece: cached by its design). */
+  clothPiece(g, opts = {}) {
+    return drapedPiece(this, g, opts);
+  }
   /** A long coat's skirts, to the knee (coatSkirtGeometry: skinned to the hips and thighs, drawn by the garment shader). */
   coatSkirts() {
     const m = new THREE.SkinnedMesh(coatSkirtGeometry(), this.mat);
@@ -6664,10 +6692,9 @@ export class OperatorFigure {
         put(C(0.058, 0.05, 0.26), metal, [x * 0.11, 0.3, 0.05], 'shin' + sd); // greave
         put(B(0.08, 0.06, 0.1), metal, REST['hand' + sd].toArray(), 'hand' + sd); // gauntlet
       }
-      put(B(0.32, 0.62, 0.02), cloth, [0, 0.9, 0.15], 'hips'); // the tabard, front
-      put(B(0.32, 0.62, 0.02), cloth, [0, 0.9, -0.15], 'hips'); // and back
-      put(B(0.06, 0.4, 0.022), trim, [0, 0.95, 0.161], 'hips'); // a cross on it
-      put(B(0.24, 0.06, 0.022), trim, [0, 1.02, 0.161], 'hips');
+      // the tabard: cloth by a pattern (sim/clothPattern.js), front and back sewn at the shoulders, draped over
+      // his breastplate to the knee, a cross on it (operator/clothFigure.js drapedPiece; it was two boxes)
+      out.push(this.clothPiece(templateGarment('tabard', { col: srgbHex(o.cloth ?? [0.3, 0.3, 0.3]), col2: srgbHex(o.trim ?? [0.7, 0.55, 0.2]), print: 'cross' }), { off: 0.016, extra: BREASTPLATE, tag: 'knight' }));
       put(C(0.17, 0.17, 0.05), dark, [0, 0.97, 0], 'hips'); // sword belt
     } else if (id === 'king') {
       // a crown (a gilt band, its points), a crimson robe to the ground with an ermine collar, gilt armour under it
@@ -6743,8 +6770,8 @@ export class OperatorFigure {
       if (o.hat === 'knit') put(S(0.104), std(o.cap ?? [0.32, 0.04, 0.035], { roughness: 0.95 }), [0, 0.118, -0.012], 'headFrame', null, [1, 0.5, 1.05]); // a knitted cap
       else if (o.hat === 'tarred') {
         const tar = std([0.06, 0.06, 0.07], { roughness: 0.35 });
-        put(C(0.105, 0.112, 0.08, 18), tar, [0, 0.12, -0.005], 'headFrame'); // a tarred round hat
-        put(roundBrimGeometry(0.16, 0.006), tar, [0, 0.085, -0.005], 'headFrame'); // its brim
+        put(C(0.105, 0.112, 0.08, 18), tar, [0, 0.096, -0.012], 'headFrame'); // a tarred round hat
+        put(roundBrimGeometry(0.16, 0.006), tar, [0, 0.058, -0.012], 'headFrame'); // its brim
       } else if (o.hat === 'cocked') this.cockedHat(put, std, o.facings ?? [0.78, 0.62, 0.2]);
       // a shipwright's leather apron (src/ship/shipyard.js): the bib on his chest, the skirt to his knees
       if (o.apron) {
@@ -6790,11 +6817,13 @@ export class OperatorFigure {
       const dark = std([0.12, 0.1, 0.08], { roughness: 0.4 });
       if (o.dress) {
         const skirt = std(o.dress, { roughness: 0.9 });
-        put(C(0.17, 0.3, 0.86, 28, true), skirt, [0, 0.55, 0.01], 'hips'); // the long skirt to the ankles
-        put(C(0.168, 0.168, 0.1, 24), skirt, [0, 0.96, 0], 'hips', null, [1.06, 1, 0.84]); // its waist
+        // the long skirt to the ankles: cloth by a pattern, gathered at the waist and falling in folds (it was a cone)
+        void skirt;
+        out.push(this.clothPiece(longSkirt(srgbHex(o.dress)), { off: 0.009, tag: 'period' }));
         for (const sd of ['L', 'R']) put(B(0.1, 0.07, 0.25), dark, [REST['foot' + sd].x, REST['foot' + sd].y - 0.06, REST['foot' + sd].z + 0.04], 'foot' + sd); // shoes
       }
-      if (o.apron) put(B(0.34, 0.66, 0.012), std(o.apron, { roughness: 0.85 }), [0, 0.74, 0.168], 'hips'); // the long apron
+      // the long apron: cloth by a pattern, tied at his waist and hanging to below his knees (it was a stiff board)
+      if (o.apron) out.push(this.clothPiece(templateGarment('apron', { col: srgbHex(o.apron), mat: 'cotton', thick: 0.8 }), { off: 0.009, tag: 'period' }));
       if (o.shawl) {
         const sh = std(o.shawl, { roughness: 0.95 });
         put(C(0.15, 0.25, 0.2, 24, true), sh, [0, 1.38, 0.005], 'chest'); // the shawl over the shoulders
@@ -6803,8 +6832,9 @@ export class OperatorFigure {
       if (o.hat === 'cap') put(S(0.104), std(o.capColor ?? [0.9, 0.88, 0.82], { roughness: 0.9 }), [0, 0.11, -0.012], 'headFrame', null, [1, 0.55, 1.05]); // a linen cap
       else if (o.hat === 'felt') {
         const felt = std([0.15, 0.12, 0.1], { roughness: 0.95 });
-        put(C(0.1, 0.108, 0.09, 18), felt, [0, 0.125, -0.005], 'headFrame'); // a felt hat
-        put(roundBrimGeometry(0.17), felt, [0, 0.085, -0.005], 'headFrame'); // its brim
+        // (sat on his head: its band where the head is as wide as the crown, not floating over his crown)
+        put(C(0.1, 0.108, 0.09, 18), felt, [0, 0.098, -0.012], 'headFrame'); // a felt hat
+        put(roundBrimGeometry(0.17), felt, [0, 0.056, -0.012], 'headFrame'); // its brim
       }
     } else if (id === 'gentleman') {
       // a townsman of the 1780s (the intro movie's passengers, src/intro/): his long coat (the cloth), its
@@ -6815,8 +6845,8 @@ export class OperatorFigure {
       out.push(this.coatSkirts());
       if (o.hat === 'tricorne') this.cockedHat(put, std, null);
       else if (o.hat === 'round') {
-        put(C(0.1, 0.108, 0.1, 18), felt, [0, 0.13, -0.006], 'headFrame');
-        put(roundBrimGeometry(0.175), felt, [0, 0.085, -0.006], 'headFrame');
+        put(C(0.1, 0.108, 0.1, 18), felt, [0, 0.103, -0.012], 'headFrame');
+        put(roundBrimGeometry(0.175), felt, [0, 0.056, -0.012], 'headFrame');
       }
     } else if (id === 'royal') {
       // a king (the castle's feast, src/sim/feast.js; plain data: FEAST_DRESS there): a long robe (the cloth)
@@ -7392,6 +7422,8 @@ export class OperatorFigure {
     this.fitBody(Lo);
     // his muscle, fat, skin and brush sculpt (sim/bodyLayers.js, sim/bodySculpt.js): his own bake of the body's meshes
     fleshFigure(this, B);
+    // (his clothes draped on his build again)
+    if (this.cloth) this.cloth.set(this.cloth.cloth, B);
     if (this.anatomyMode && this.anatomyMode !== 'off') this.showAnatomy(this.anatomyMode);
     return this;
   }
