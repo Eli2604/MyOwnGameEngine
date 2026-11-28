@@ -442,6 +442,118 @@ a dog's and an animal's coat, groomed with brushes and drawn by tier and distanc
   wind's spring and the head's mask, a dog's and an animal's coat from their groom, the sculpt mode's
   waiting state and Groom tab, a dog groomed on a stand-in).
 
+### His clothes by patterns (sim/clothPattern.js, sim/clothDrape.js, operator/clothFigure.js)
+
+The sculpting tool's fourth layer (PLAN3 CM, phase 4): garments made as a tailor makes them, from
+flat panels sewn round the body, draped on his bare sculpted body and drawn by tier and distance.
+They replace the clothes painted on the soldier's body; whoever has no pattern (the crowd, the
+period figures, a far man) keeps the old ones.
+- **The pattern** (sim/clothPattern.js), kept in his looks (`looks.cloth`: { v: 1, g: [garments] },
+  ai/agents.js normalizeAgent keeps it compact): a garment is panels and seams.
+  - **A panel**: its outline as points (u across, v down, metres), each edge's curve by a bulge
+    (its handle: the middle pushed off the chord), edges named (neck, shL, ahL, side, hem, cuff,
+    waist, cf…); where it goes on him (`part`: the torso, the neck, the head, an arm, a leg), its
+    angle round the part (`at`: 0 the front, π the back; an arm's 0 its top), how far down (`y`) and
+    the angle it covers (`span`); edges pinned (held on him: a waistband, a collar, a cloak's neck);
+    whether it moves live (a skirt, a cape, a coat's tails, a scarf's end, an apron).
+  - **A seam** joins two edges along their lengths (`[panel, edge, panel, edge]`), their direction
+    the nearer pairing of their ends when placed; an edge a little longer than the one it is sewn
+    to (a sleeve's cap) eases in.
+  - **Per garment**: material (`CLOTH_MATERIALS`: cotton, wool, leather, canvas, denim, silk, nylon:
+    stretch, bend, weight, friction, roughness, sheen, its thickness), colour, print and its colour
+    (plain, stripes, check, camo, dots, herringbone, a cross), fit (`ease`: × 1 + ease across, −10 %
+    tight to +50 % loose), thickness (mm), layer (0 next to the skin: a shirt 1, a jacket or smock 2,
+    a coat 3, a cloak, a tabard or an apron 4, a scarf 5).
+  - **Templates** (`CLOTH_TEMPLATES`, the average man's measures in the held-rifle bind pose): T-shirt,
+    shirt (long sleeves, collar, cuffs), jacket, coat to the knee, combat smock (camo), trousers,
+    cargo trousers (pinned side pockets), breeches to the knee, skirt, dress, waistcoat, period coat
+    (cut away in front, turned cuffs), cloak or cape, hood, tabard, apron, scarf; boots and gloves as
+    shells.
+  - **Saved compact** (`encodeCloth`): a template's panels and seams left out where they are
+    unchanged (a T-shirt, cargo trousers and boots: ~100 characters), an edited outline in mm (an
+    edited shirt ~1.9 kB).
+- **The drape** (sim/clothDrape.js), pure JS (node, a worker, the page):
+  - *the body*: the bare anatomical body's distance field (operator/sculpt.js `SC.skinDepth`, the
+    clothes' skin depths' own), sampled lazily into a 1.5 cm grid once (3 MB when all of it is
+    asked for), his head an ellipsoid; grown by his muscle and fat where they differ from the
+    average man's (sim/bodyLayers.js tissueOf: by height down the trunk, a belly's fat in front and
+    a seat's behind, an arm's own near it; continuous, so nothing catches on a step);
+  - *cut* (`panelMesh`): a 2.5 cm square grid over the outline, the cells with a corner inside kept,
+    the corners outside put on the outline, close ones welded; each border vertex knows its edge
+    and how far along it it is, each corner exact;
+  - *placed* (`placePanel`): wrapped round its part (the torso an ellipse; an arm along shoulder →
+    elbow → wrist, a leg from the waist to the ankle, their frames carried down them), its width over
+    its span, each vertex taken out from the part's axis to where it first leaves the body (the
+    shoulder's top, not the arm beyond it; a bodice's top rays tilted up over the shoulders);
+  - *sewn and settled* (`drapeGarment`): position-based, 70 steps of 12 passes: the edges' lengths
+    as cut (stretch held by the material, compression soft so it folds), bending across each inner
+    edge (the material's bend), the seams drawn together (eased in over the first third), the pinned
+    edges held where they were put on him, a bodice's shoulder seams held once they have closed (it
+    hangs from them), each vertex of a pinned or hung panel never further from its anchor than the
+    cloth between them (long-range attachments), the strain kept under 12 % a step, gravity by its
+    weight, the body pushed out of with friction; the layers each over the ones under it (half its
+    thickness and the thicknesses under it, a gap each: `layerOffsets`);
+  - *skinned* (`weightsAt`) by where each vertex is, whatever panel it is in, so a seam's two sides
+    move together: the trunk by height, an arm by its place from the shoulder to the wrist (blended
+    into the trunk round the armhole), a leg from the hip to the ankle; a skirt's and a coat's tails
+    half with the thighs;
+  - *boots* a tube swept down each leg from the shaft's top to the toe, drawn in onto the bare foot,
+    a sole under it; *gloves* his gloved hands (the soldier's);
+  - cost: a T-shirt 1.4 k vertices in ~0.3 s, trousers 2 k in ~0.3 s, a coat 3.1 k in ~0.5 s (node,
+    the shared machine); once per design and build, shared by every figure of the same.
+- **On the figure** (operator/clothFigure.js `ClothRig`, OperatorFigure.setLooks `attachCloth`;
+  `fig.cloth`):
+  - *his bare body under them*: the anatomical body (operator/rig.js loadAnatAssets, made once in
+    workers when the first clothed man is seen; till then his old clothes) in his person's meshes'
+    place near the camera (`fig.A` swapped, `clothBase` the old one), his flesh baked on it; the
+    soldier's legs' mesh (trousers and boots) not drawn; his far ('low') meshes keep the old
+    painted clothes and no garment is drawn there (the crowd's level of detail);
+  - *baked* most of the time: each garment a skinned mesh bound with his body's inverses (phase 1's
+    bone maps carry it), nothing per frame;
+  - *live close up* (`clothLod`, quality.js `cloth`, `clothNear`): the panels marked live simulated
+    on the CPU (`LiveCloth`: only the constraints with a live end; the rest where his skin carries it,
+    skinned on the CPU; what is live tethered to there by live × 35 cm) against capsules of his posed
+    limbs, with the wind (`FUR_WIND`) and his motion; a plain mesh draws it in the skinned one's
+    place. Ultra 8 iterations twice a frame within 10 m, high 5 within 7 m, medium 3 within 4 m,
+    low and lowest never;
+  - *kit over cloth*: his plate carrier pushed out round his torso by what he wears under it (`kitCap`:
+    the thicknesses and gaps of the torso's garments, less the soldier's shirt; the carrier's geometry
+    cached per amount), his pack back by as much; the clothes under the carrier held within that of
+    his skin by the drape (`kit`);
+  - *the weather* (phase 5's hooks): each garment reads his weather masks (operator/sculptLayers.js
+    skinMasks) over the regions it covers, the most of each: wet darkens it (× 0.55), glosses it,
+    makes the live cloth heavier and pulls the cloth in towards his skin (clinging: by how far it
+    stood off); snow lies white on what faces up. Phase 5 only sets the values;
+  - *its material* (`clothMaterial`): a MeshStandardMaterial with the print drawn by the pattern's own
+    coordinates (it follows the cut), a weave, the material's roughness and sheen; both sides drawn.
+- **The Rig** (rig/clothPanel.js, the sculpt mode's **👕 Cloth** tab beside 🗿 Body and ✂ Groom):
+  his garments in the order he puts them on (▲ ▼, ✕; ＋ a template; the soldier's set: a combat
+  smock, cargo trousers, boots, gloves); per garment its name, material, colour, print and its
+  colour, fit, thickness, layer (a shell its shaft); its pattern laid flat on a canvas: the points as
+  square handles and the curves as round ones (dragged), a point added on an edge (double-click) or
+  taken off (Alt+click), seams drawn in a colour of their own on both edges, sewn by clicking two
+  edges (✂ Sew), unpicked (Unpick), an edge pinned (📌 Pin), a panel live or still, back to its
+  template (↺); every change draped again on him (at most every 400 ms) and saved into his looks
+  (the agent's: 💾 Save agent). On the Body and Groom tabs his garments are put away (the bare body
+  to sculpt), and 👕 Clothes shows them.
+- **The period garments** (operator/rig.js buildOutfit): the tavern keeper's long apron and a
+  village woman's long skirt are draped patterns now (`clothPiece`, operator/clothFigure.js
+  drapedPiece: once per design, over the painted clothes), the knight's tabard too (front and back
+  sewn at the shoulders, draped over his breastplate to his knees, a cross on it; it was two boards);
+  the felt, round and tarred hats sit on the head (their band where the head is as wide as the
+  crown; they floated over it).
+- **Cost** (node, test/clothFigure.test.js, the medium tier): a frame's update of a man in a shirt,
+  cargo trousers and boots, baked, the same as a man in the old clothes (0.06 against 0.09 ms: the
+  noise); far (his low meshes) nothing; a live coat's tails within 4 m ~1.1 ms a frame (the CPU
+  skinning of its 3.1 k vertices and three passes). Memory: the drapes' geometry once per design
+  (a shirt, cargo trousers and boots ~6 k vertices, ~0.5 MB), the field's grid 3 MB at most.
+- Tests: test/clothPattern.test.js (the templates cut and sewn, a closed garment, settled without
+  passing through the body on three builds, a heavier build stretching the same pattern, the
+  materials' drape, the live cloth's LOD and tether and the wind, save and load, the kit's cap),
+  test/clothFigure.test.js (the garments on his bare body and his old clothes far off, two builds,
+  a cape live in the wind, saved with the agent, the carrier over the cloth, the period garments and
+  the tabard, the Rig's Cloth tab, the cost per frame).
+
 ### Faces that move
 
 (operator/faceRig.js, operator/faceAnim.js; PLAN3 BV.) The lab page `faces.html` shows a sailor and
@@ -1512,7 +1624,7 @@ Not done ([docs/TODO.md](#known-limits)): **not yet seen in the browser** (the
 node test, test/voyages.test.js *dressed for the age*, checks the outfits and that no soldier's kit
 is given); the clothes are a few rigid pieces over the body, not cloth; the seaman's body is
 sculpted from the soldier's held-rifle pose (his hands keep the gloves' shape, drawn as skin; his
-boots stay under the bare feet or shoes); no pirate dress (pirates wear the navy's outfit).
+boots stay under the bare feet or shoes); no pirate dress (pirates wear the navy's outfit). The keeper's apron and a woman's long skirt are draped patterns (cloth that folds, not a board or a cone); the felt, round and tarred hats sit on the head.
 
 ### While the figures load: the stand-ins (render/crowdFigures.js)
 
@@ -1562,7 +1674,7 @@ is, a few sheets, the top one written over; at the pose's point beside the stand
 What the people and the AI do not do yet, and what still looks wrong (moved from docs/TODO.md on
 2026-11-28; the ones to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
 
-- The period figures (operator/garment.js: clothes drawn on the skinned body, faces painted): they are still the soldier's sculpt underneath, so a seaman's or a gentleman's legs keep a trace of the combat trousers' thigh pockets and knee pads (pulled in, not gone) and his feet the boots' shape (shoes and bare feet are painted on it); the shoulders are the soldier's (broad, padded); the coat's skirts are one skinned shell (no cloth simulation: in a deep crouch or a stride a thigh can show through); the folds are bump only (the silhouette is the body's); hats, kerchiefs, aprons, a woman's skirt and shawl are still rigid pieces on the bones; the eyes are real now at the full and game spacings (operator/faceRig.js: eyeballs, lids, the mouth cut; painted only on the far and low sculpts; the mouth's corners sealed since faces2: PLAN3 BV). A sculpt of its own for the bare body (no pockets, no boots, a neck and shoulders of a civilian, the real eye opening) would take these away. The clothed figure costs ~25 % more GPU time per covered pixel than before (figure lab, five figures filling the frame: ~57 → ~71 ms on the shared machine), with half the draw calls (81 against 172).
+- The period figures (operator/garment.js: clothes drawn on the skinned body, faces painted): they are still the soldier's sculpt underneath, so a seaman's or a gentleman's legs keep a trace of the combat trousers' thigh pockets and knee pads (pulled in, not gone) and his feet the boots' shape (shoes and bare feet are painted on it); the shoulders are the soldier's (broad, padded); the coat's skirts are one skinned shell (no cloth simulation: in a deep crouch or a stride a thigh can show through); the folds are bump only (the silhouette is the body's); hats, kerchiefs and a woman's shawl are still rigid pieces on the bones (the keeper's apron, a woman's long skirt and the knight's tabard are draped patterns: [his clothes by patterns](#his-clothes-by-patterns-simclothpatternjs-simclothdrapejs-operatorclothfigurejs)); the eyes are real now at the full and game spacings (operator/faceRig.js: eyeballs, lids, the mouth cut; painted only on the far and low sculpts; the mouth's corners sealed since faces2: PLAN3 BV). A sculpt of its own for the bare body (no pockets, no boots, a neck and shoulders of a civilian, the real eye opening) would take these away. The clothed figure costs ~25 % more GPU time per covered pixel than before (figure lab, five figures filling the frame: ~57 → ~71 ms on the shared machine), with half the draw calls (81 against 172).
 - X-ray / echo vision draws the anatomy's simple pose per stance (standing, crouched, lying): the
   arms hang at the sides even when the figure holds its rifle up. Drive it from the figure's
   animated bones instead.

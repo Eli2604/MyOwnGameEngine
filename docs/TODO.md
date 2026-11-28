@@ -13,17 +13,14 @@ take it off this list and record it in its plan phase.
 
 In this order:
 
-1. **Sculpting phase 4: cloth by patterns** ([PLAN3 CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)):
-   garments from panels sewn round the body; fit, thickness, material and colour; cloth simulation up
-   close, by tier and distance; they replace the clothes painted on the soldier's body.
-2. **Sculpting phase 5: the weather on the body** (user: *"the weather on the body, fur and cloth,
+1. **Sculpting phase 5: the weather on the body** (user: *"the weather on the body, fur and cloth,
    animated"*; [PLAN3 CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)):
    wet, wind, mud by the terrain, snow and frost, sweat, as per-region masks; a weather panel on the
    Rig's stage.
-3. **Objects: the edge shading** ([PLAN3 CT](plans/PLAN3.md#phase-ct--objects-a-module-for-designing-objects)):
+2. **Objects: the edge shading** ([PLAN3 CT](plans/PLAN3.md#phase-ct--objects-a-module-for-designing-objects)):
    a welded box or a boolean's cut edges shade with ragged saw-teeth; split the normals at sharp edges,
    in the stage and in the written .glb.
-4. **Weapons, the view and cameras** (user, 2026-11-28):
+3. **Weapons, the view and cameras** (user, 2026-11-28):
    - **Magazines, rounds and reloads, as things in the world.**
      - Firing empties the magazine round by round.
      - Each shot ejects its spent case as an object of its own, which falls, bounces, rolls and lingers (brass on the floor, heard as it lands). Bounded by count and tier.
@@ -46,7 +43,7 @@ In this order:
      - Range, wind and drop on the bullet's flight, as the ballistics already compute.
      - The same for the player and the AI snipers.
      - Today: the marksman rifle (7.62 mm, scoped) is in the loadouts ([ai/loadout.js](../src/ai/loadout.js)) and the Sniper agent exists, but there is no zoom or breath control.
-5. **The older plans' leftovers:**
+4. **The older plans' leftovers:**
    - **BK voyages**: answering the crews' talk ([PLAN3 BK](plans/PLAN3.md#phase-bk--voyages-boats-from-harbour-to-harbour-their-crews-ashore)).
    - **AJ police and riots**: the crowd going round each other and the parked cars; a stolen car
      chased on the road ([PLAN3 AJ](plans/PLAN3.md#phase-aj--the-citys-police-crime-and-riots)).
