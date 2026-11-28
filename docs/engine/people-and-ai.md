@@ -475,9 +475,9 @@ period figures, a far man) keeps the old ones.
 - **The drape** (sim/clothDrape.js), pure JS (node, a worker, the page):
   - *the body*: the bare anatomical body's distance field (operator/sculpt.js `SC.skinDepth`, the
     clothes' skin depths' own), sampled lazily into a 1.5 cm grid once (3 MB when all of it is
-    asked for), his head an ellipsoid; grown by his muscle and fat where they differ from the
-    average man's (sim/bodyLayers.js tissueOf: by height down the trunk, a belly's fat in front and
-    a seat's behind, an arm's own near it; continuous, so nothing catches on a step);
+    asked for), his head an ellipsoid; grown by his muscle and fat exactly as his body's bake
+    grows his skin (`growOf`: sim/bodyLayers.js surfaceWeights and surfaceOffset at the skin's point
+    under the cloth: a heavy man's belly, a bodybuilder's quads; cached by place);
   - *cut* (`panelMesh`): a 2.5 cm square grid over the outline, the cells with a corner inside kept,
     the corners outside put on the outline, close ones welded; each border vertex knows its edge
     and how far along it it is, each corner exact;
@@ -492,7 +492,10 @@ period figures, a far man) keeps the old ones.
     hangs from them), each vertex of a pinned or hung panel never further from its anchor than the
     cloth between them (long-range attachments), the strain kept under 12 % a step, gravity by its
     weight, the body pushed out of with friction; the layers each over the ones under it (half its
-    thickness and the thicknesses under it, a gap each: `layerOffsets`);
+    thickness and the thicknesses under it, a gap each: `layerOffsets`) and pushed out over the
+    garments under it (simple: each vertex in front of the nearest vertex under it by its own
+    thickness, along that one's normal: a shirt over the trousers' waist); the trousers are put on
+    first (layer 0), a shirt over them;
   - *skinned* (`weightsAt`) by where each vertex is, whatever panel it is in, so a seam's two sides
     move together: the trunk by height, an arm by its place from the shoulder to the wrist (blended
     into the trunk round the armhole), a leg from the hip to the ankle; a skirt's and a coat's tails
@@ -534,7 +537,7 @@ period figures, a far man) keeps the old ones.
   taken off (Alt+click), seams drawn in a colour of their own on both edges, sewn by clicking two
   edges (✂ Sew), unpicked (Unpick), an edge pinned (📌 Pin), a panel live or still, back to its
   template (↺); every change draped again on him (at most every 400 ms) and saved into his looks
-  (the agent's: 💾 Save agent). On the Body and Groom tabs his garments are put away (the bare body
+  (the agent's: 💾 Save agent); a whole set at once (`replace`). On the Body and Groom tabs his garments are put away (the bare body
   to sculpt), and 👕 Clothes shows them.
 - **The period garments** (operator/rig.js buildOutfit): the tavern keeper's long apron and a
   village woman's long skirt are draped patterns now (`clothPiece`, operator/clothFigure.js
@@ -542,6 +545,16 @@ period figures, a far man) keeps the old ones.
   sewn at the shoulders, draped over his breastplate to his knees, a cross on it; it was two boards);
   the felt, round and tarred hats sit on the head (their band where the head is as wide as the
   crown; they floated over it).
+- **Seen in the browser** (2026-11-28, the Rig's sculpt mode, `%TEMP%\claude\sculptCloth-shots\`): the Cloth tab and its
+  pattern editor (cloth-01), a shirt and trousers on a lean and an obese build (cloth-02: the obese
+  man's shirt over his belly and chest), a cape and a coat's tails live in the wind (cloth-03), a
+  shirt under a combat smock with cargo trousers and boots (cloth-04), a period coat with breeches,
+  waistcoat and boots (cloth-05), the knight's tabard over his breastplate with its cross
+  (cloth-06), the keeper's felt hat on his head and a woman's long skirt (cloth-07). What showed:
+  where the obese chest meets the arm the skin pokes through the shirt in one place, a few small
+  slits at the shoulder seams and the armpits, the shirt's hem over the trousers patchy where both
+  stand off alike (the layers' push since); the gloves are the bare hands in the sculpt mode (his
+  bare body's hands there).
 - **Cost** (node, test/clothFigure.test.js, the medium tier): a frame's update of a man in a shirt,
   cargo trousers and boots, baked, the same as a man in the old clothes (0.06 against 0.09 ms: the
   noise); far (his low meshes) nothing; a live coat's tails within 4 m ~1.1 ms a frame (the CPU

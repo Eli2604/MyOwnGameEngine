@@ -36,7 +36,7 @@
  *   LiveCloth(D), clothLod(tier, dist, near), BONE_NAMES, bodyCapsules(L)
  */
 import { SC } from '../operator/sculpt.js';
-import { tissueOf } from './bodyLayers.js';
+import { tissueOf, surfaceWeights, surfaceOffset, surfaceValues, armFrames, NCH } from './bodyLayers.js';
 import { CLOTH_MATERIALS, outlineOf, layered, garmentKey } from './clothPattern.js';
 
 const TAU = Math.PI * 2;
@@ -95,7 +95,9 @@ function headDist(p, out) {
  * The distance (m) from p (the bind pose, figure space) to the bare body's skin, less grow(p) (his
  * tissue over the average man's there); out: the way out (unit). Outside the grid: far.
  */
+const _gn = [0, 0, 0];
 export function bodyDistance(p, grow = null, out = null) {
+  if (grow && !out) out = _gn;
   const fx = (p[0] - G0[0]) / GH, fy = (p[1] - G0[1]) / GH, fz = (p[2] - G0[2]) / GH;
   let d;
   if (fx < 0 || fy < 0 || fz < 0 || fx >= GN[0] - 1 || fy >= GN[1] - 1 || fz >= GN[2] - 1) {
@@ -127,7 +129,7 @@ export function bodyDistance(p, grow = null, out = null) {
       if (out) (out[0] = hn[0]), (out[1] = hn[1]), (out[2] = hn[2]);
     }
   }
-  return d - (grow ? grow(p) : 0);
+  return d - (grow ? grow(p, d, out) : 0);
 }
 /** Where on the body p is, for his tissue (sim/anatomy.js segment kinds). */
 function regionOf(p) {
@@ -142,8 +144,50 @@ function regionOf(p) {
   if (p[1] > 0.86) return 'pelvis';
   return p[1] > 0.52 ? 'thigh' : 'shin';
 }
-/** grow(p) for his layers (sim/bodyLayers.js): how much more (or less) muscle and fat over the average man's there. null: none. */
+/** The arms' frames of the bind pose (sim/bodyLayers.js armFrames: the biceps' side), as the bake has them. */
+const FRM = armFrames({ R: { S: ARM[0].S, E: ARM[0].E, W: ARM[0].W }, L: { S: ARM[1].S, E: ARM[1].E, W: ARM[1].W } });
+/** Where a point of the skin is, as operator/rig.js skinWeights' aG has it: [region (0 trunk, 1 arm, 2 leg, 3 head), along]. */
+function regionG(q) {
+  if (q[1] > 1.56 && Math.abs(q[0]) < 0.12) return [3, q[1]];
+  for (const A of ARM) {
+    const u = segParam(q, A.S, A.E), v = segParam(q, A.E, A.W);
+    const t = v.d < u.d ? 1 + v.t : u.t;
+    if (Math.min(u.d, v.d) < 0.085 && t > -0.03) return [1, t];
+  }
+  if (q[1] < 0.93) {
+    const L = LEG[q[0] < 0 ? 0 : 1];
+    const u = segParam(q, L.hip, L.knee), v = segParam(q, L.knee, L.ank);
+    return [2, v.d < u.d ? 1 + v.t : u.t];
+  }
+  return [0, q[1]];
+}
+/**
+ * grow(p, d, n) for his layers: the bake's own displacement of his skin (sim/bodyLayers.js surfaceWeights and
+ * surfaceOffset at the skin's point under p: his muscles' bellies, his fat where it sits), so the cloth sits
+ * on the body he was sculpted as (a heavy man's belly, a bodybuilder's quads). Cached by place (6 mm).
+ * null: the average man.
+ */
 export function growOf(L) {
+  if (!L) return null;
+  const V = surfaceValues(L);
+  if (!V) return null;
+  const w = new Float32Array(NCH);
+  const C = new Map();
+  return (p, d = 0, n = null) => {
+    const k = Math.round(p[0] / 0.006) * 1e8 + Math.round(p[1] / 0.006) * 1e4 + Math.round(p[2] / 0.006);
+    let g = C.get(k);
+    if (g !== undefined) return g;
+    const nn = n ?? [0, 0, 1];
+    const q = [p[0] - nn[0] * d, p[1] - nn[1] * d, p[2] - nn[2] * d];
+    surfaceWeights(q, nn, regionG(q), FRM, w);
+    g = surfaceOffset(w, V);
+    if (C.size > 400000) C.clear();
+    C.set(k, g);
+    return g;
+  };
+}
+/** (the old estimate by region: tissueOf's mean change over each segment; kept for the live cloth's capsules) */
+export function growByRegion(L) {
   if (!L) return null;
   const T = {};
   for (const k of ['neck', 'chest', 'abdomen', 'pelvis', 'upperArm', 'foreArm', 'thigh', 'shin']) {
@@ -548,7 +592,7 @@ export function layerOffsets(gs) {
   let under = 0;
   return gs.map((g) => {
     const t = (g.thick ?? 1) / 1000;
-    const o = under + t / 2 + 0.002;
+    const o = under + t / 2 + 0.004;
     under += t + 0.003;
     return o;
   });
@@ -567,7 +611,7 @@ export function drapeGarment(g, opts = {}) {
   const O = { ...DEF, ...opts };
   const mat = CLOTH_MATERIALS[g.mat] ?? CLOTH_MATERIALS.cotton;
   const grow = opts.grow !== undefined ? opts.grow : growOf(opts.L ?? null);
-  const off = O.off ?? (g.thick ?? mat.thick) / 2000 + 0.002;
+  const off = O.off ?? (g.thick ?? mat.thick) / 2000 + 0.004;
   const ease = g.ease ?? 0;
   // every panel cut and placed
   const meshes = g.panels.map((p) => panelMesh(p, O.h, ease));
@@ -697,6 +741,8 @@ export function drapeGarment(g, opts = {}) {
   const gdt = O.gravity * O.dt * O.dt * (0.8 + 0.4 * Math.min(1, mat.weight));
   const kit = O.kit;
   const touch = new Uint8Array(n);
+  // the garments under it (simple): out over their nearest vertex's face, by its own thickness
+  const under = layerPush(O.under, pos, pin, (g.thick ?? mat.thick) / 2000 + 0.003);
   const lockStep = Math.floor(O.steps * 0.4);
   for (let step = 0; step < O.steps; step++) {
     const ramp = Math.min(1, (step + 1) / (O.steps * 0.35));
@@ -773,6 +819,7 @@ export function drapeGarment(g, opts = {}) {
       if (it % 2 === 1 || it === O.iters - 1) {
         for (let i = 0; i < n; i++) {
           if (pin[i]) continue;
+          if (under) under(i);
           const p = getP(i);
           const d = dist(p, nrm) - off;
           touch[i] = d < 0.002 ? 1 : 0;
@@ -786,7 +833,8 @@ export function drapeGarment(g, opts = {}) {
             pos[o] -= (vx - vn * nrm[0]) * k;
             pos[o + 1] -= (vy - vn * nrm[1]) * k;
             pos[o + 2] -= (vz - vn * nrm[2]) * k;
-          } else if (kit && p[1] > kit.y0 && p[1] < kit.y1 && d + off > kit.cap) {
+          } else if (kit && p[1] > kit.y0 && p[1] < kit.y1 && d + off > kit.cap && regionG([p[0] - nrm[0] * (d + off), p[1] - nrm[1] * (d + off), p[2] - nrm[2] * (d + off)])[0] === 0) {
+            // (only where the skin under it is his trunk's: not a forearm held across his belly)
             // under the plate carrier: held within its cap of the skin
             const o = i * 3;
             const dd = d + off - kit.cap;
@@ -813,7 +861,19 @@ export function drapeGarment(g, opts = {}) {
   }
   // (strain limited: no edge left over 8 % longer than cut)
   limitStrain(pos, E, ER, pin, 1.08, 6);
-  // the seams closed: each pair's sides put together where they are
+  // the seams closed: drawn fully onto each other a few times more (no slit left at a shoulder), then each pair's ends put together
+  for (let pass = 0; pass < 8; pass++)
+    for (let s = 0; s < SM.length; s += 4) {
+      const v = SM[s] * 3, j0 = SM[s + 1] * 3, j1 = SM[s + 2] * 3, f = SM[s + 3];
+      if (pin[v / 3]) continue;
+      for (let q = 0; q < 3; q++) {
+        const t = pos[j0 + q] * (1 - f) + pos[j1 + q] * f;
+        const d = (t - pos[v + q]) * 0.5;
+        pos[v + q] += d;
+        if (!pin[j0 / 3]) pos[j0 + q] -= d * (1 - f);
+        if (!pin[j1 / 3]) pos[j1 + q] -= d * f;
+      }
+    }
   for (let s = 0; s < SM.length; s += 4) {
     const v = SM[s] * 3, j0 = SM[s + 1] * 3, j1 = SM[s + 2] * 3, f = SM[s + 3];
     if (f > 0.02 && f < 0.98) continue;
@@ -823,13 +883,63 @@ export function drapeGarment(g, opts = {}) {
       pos[v + q] = pos[j + q] = m;
     }
   }
-  // a last pass out of the body (a few: his tissue grows outward in places, the belly)
-  for (let pass = 0; pass < 12; pass++)
+  // a last pass out of the body (a few: his tissue grows outward in places, the belly) and over what is under it
+  for (let pass = 0; pass < 24; pass++)
     for (let i = 0; i < n; i++) {
-      const d = dist(getP(i), nrm) - off;
-      if (d < 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * (d - 0.0005);
+      if (under && pass < 3) under(i);
+      const p = getP(i);
+      const d = dist(p, nrm) - off;
+      if (d < 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * (d - 0.001);
+      else if (kit && pass < 3 && p[1] > kit.y0 && p[1] < kit.y1 && d + off > kit.cap && regionG([p[0] - nrm[0] * (d + off), p[1] - nrm[1] * (d + off), p[2] - nrm[2] * (d + off)])[0] === 0) for (let q = 0; q < 3; q++) pos[i * 3 + q] -= nrm[q] * (d + off - kit.cap);
     }
   return finish(g, O, { pos, uv, idx, panel, live, pin, E, ER, Bn, BR, SM, n, off, grow, dist, t0 });
+}
+
+/**
+ * The layers' collision (simple): the drapes under a garment hashed by place (3 cm cells); a vertex of
+ * it nearer than gap in front of the nearest vertex under it (along that one's normal) is pushed out to
+ * gap. → push(i) or null.
+ */
+function layerPush(unders, pos, pin, gap) {
+  if (!unders?.length) return null;
+  const H = 0.03, cell = new Map();
+  const key = (x, y, z) => (Math.floor(x / H) + 512) * 1048576 + (Math.floor(y / H) + 512) * 1024 + (Math.floor(z / H) + 512);
+  const P = [], N = [];
+  for (const D of unders) {
+    if (!D) continue;
+    for (let i = 0; i < D.n; i++) {
+      const k = key(D.pos[i * 3], D.pos[i * 3 + 1], D.pos[i * 3 + 2]);
+      let L = cell.get(k);
+      if (!L) cell.set(k, (L = []));
+      L.push(P.length / 3);
+      P.push(D.pos[i * 3], D.pos[i * 3 + 1], D.pos[i * 3 + 2]);
+      N.push(D.nrm[i * 3], D.nrm[i * 3 + 1], D.nrm[i * 3 + 2]);
+    }
+  }
+  return (i) => {
+    if (pin[i]) return;
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    const cx = Math.floor(x / H), cy = Math.floor(y / H), cz = Math.floor(z / H);
+    let best = 0.0016, bj = -1;
+    for (let a = -1; a <= 1; a++)
+      for (let b = -1; b <= 1; b++)
+        for (let c = -1; c <= 1; c++) {
+          const L = cell.get((cx + a + 512) * 1048576 + (cy + b + 512) * 1024 + (cz + c + 512));
+          if (L) for (const j of L) {
+            const d = (P[j * 3] - x) ** 2 + (P[j * 3 + 1] - y) ** 2 + (P[j * 3 + 2] - z) ** 2;
+            if (d < best) (best = d), (bj = j);
+          }
+        }
+    if (bj < 0) return;
+    const nx = N[bj * 3], ny = N[bj * 3 + 1], nz = N[bj * 3 + 2];
+    const s = (x - P[bj * 3]) * nx + (y - P[bj * 3 + 1]) * ny + (z - P[bj * 3 + 2]) * nz;
+    // (well behind that face: not over it, another part of him; a step at most)
+    if (s >= gap || s < -0.02) return;
+    const k = Math.min(0.01, gap - s);
+    pos[i * 3] += nx * k;
+    pos[i * 3 + 1] += ny * k;
+    pos[i * 3 + 2] += nz * k;
+  };
 }
 
 /** Edges longer than k × their rest put back to it (a few passes: the cloth does not run like rubber). */
@@ -901,6 +1011,14 @@ function finish(g, O, D) {
     const part = g.shell ? g.shell : g.panels[D.panel[i]].part;
     const W = weightsAt(p, part === 'hands' ? (p[0] < 0 ? 'armR' : 'armL') : part, D.live[i] > 0);
     W.forEach(([b, w], k) => ((si[i * 4 + k] = b), (sw[i * 4 + k] = w)));
+  }
+  // (a seam's two ends where they meet skinned alike: they never part as he moves)
+  for (let s = 0; s < (D.SM?.length ?? 0); s += 4) {
+    const f = D.SM[s + 3];
+    if (f > 0.02 && f < 0.98) continue;
+    const v = D.SM[s], j = f <= 0.02 ? D.SM[s + 1] : D.SM[s + 2];
+    const a = Math.min(v, j), b = Math.max(v, j);
+    for (let k = 0; k < 4; k++) (si[b * 4 + k] = si[a * 4 + k]), (sw[b * 4 + k] = sw[a * 4 + k]);
   }
   // the measures: stretch (the mean of the edges' length over their rest), the worst into the body, the seams' worst gap
   let st = 0, stMax = 0;
@@ -1017,9 +1135,12 @@ export function drapeCloth(cloth, opts = {}) {
   const gs = layered(cloth);
   const offs = layerOffsets(gs);
   const cap = kitCap(gs);
+  const done = [];
   return gs.map((g, i) => {
     const kit = opts.kit && !g.shell && g.layer <= 3 ? { y0: 1.0, y1: 1.46, cap } : null;
-    return drapeGarment(g, { ...opts, off: offs[i], kit });
+    const D = drapeGarment(g, { ...opts, off: offs[i], kit, under: g.shell ? null : done.slice() });
+    if (D && !g.shell) done.push(D);
+    return D;
   });
 }
 /** How far out from his skin a plate carrier must sit over these clothes (m): their thicknesses and gaps, a little slack. */

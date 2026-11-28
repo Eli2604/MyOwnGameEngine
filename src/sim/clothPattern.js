@@ -16,7 +16,7 @@
  * direction found when they are placed: the nearer pairing of their ends).
  * A garment: { t (its template), n, mat (CLOTH_MATERIALS), col, col2 ('#rrggbb': the cloth and
  * its print's second colour), print (PRINTS), ease (the fit: × 1 + ease across, −0.1 tight ..
- * 0.5 loose), thick (mm), layer (0 next to the skin: a shirt 1, a jacket 2, a coat 3), panels,
+ * 0.5 loose), thick (mm), layer (0 next to the skin: trousers 0, a shirt 1 over them, a jacket 2, a coat 3), panels,
  * seams } or a shell ({ shell: 'feet' | 'hands', h: a boot's shaft (m) }: boots and gloves, no
  * panels).
  * The clothes of a man: { v: 1, g: [garments] } in his looks (`looks.cloth`, ai/agents.js).
@@ -169,15 +169,15 @@ export const CLOTH_TEMPLATES = {
     label: 'Combat smock', mat: 'canvas', col: '#5a5e44', col2: '#2e3324', print: 'camo', layer: 2, ease: 0.1,
     make: () => ({ panels: [...bodice({ w: 0.255, len: 0.8, neck: 0.08, ah: 0.25 }), sleeve('L', { len: 0.56, w: 0.2, cuffW: 0.14 }), sleeve('R', { len: 0.56, w: 0.2, cuffW: 0.14 }), cuff('L', 0.54, { w: 0.14 }), cuff('R', 0.54, { w: 0.14 }), ...collar(0.06, bodice({ w: 0.255, len: 0.8, neck: 0.08, ah: 0.25 }))], seams: [...BODICE_SEAMS, ...SLEEVE_SEAMS('L'), ...SLEEVE_SEAMS('R'), ...CUFF_SEAMS('L'), ...CUFF_SEAMS('R'), ...COLLAR_SEAMS] }),
   },
-  trousers: { label: 'Trousers', mat: 'cotton', col: '#3c3a36', layer: 1, make: () => ({ panels: [...legs('L'), ...legs('R')], seams: LEG_SEAMS }) },
+  trousers: { label: 'Trousers', mat: 'cotton', col: '#3c3a36', layer: 0, make: () => ({ panels: [...legs('L'), ...legs('R')], seams: LEG_SEAMS }) },
   cargo: {
-    label: 'Cargo trousers', mat: 'canvas', col: '#5a5e44', col2: '#2e3324', print: 'camo', layer: 1, ease: 0.08,
+    label: 'Cargo trousers', mat: 'canvas', col: '#5a5e44', col2: '#2e3324', print: 'camo', layer: 0, ease: 0.08,
     make: () => {
       const pk = (s) => P('pocket' + s, 'leg' + s, s === 'L' ? Math.PI / 2 : -Math.PI / 2, 0.42, [[-0.07, 0, 0], [0.07, 0, 0], [0.07, 0.2, 0], [-0.07, 0.2, 0]], ['top', 'r', 'bottom', 'l'], { pin: ['top', 'r', 'bottom', 'l'] });
       return { panels: [...legs('L', { w: 0.16, hem: 0.11 }), ...legs('R', { w: 0.16, hem: 0.11 }), pk('L'), pk('R')], seams: LEG_SEAMS };
     },
   },
-  breeches: { label: 'Breeches (period, to the knee)', mat: 'wool', col: '#4a3c2e', layer: 1, make: () => ({ panels: [...legs('L', { len: 0.6, hem: 0.085 }), ...legs('R', { len: 0.6, hem: 0.085 })], seams: LEG_SEAMS }) },
+  breeches: { label: 'Breeches (period, to the knee)', mat: 'wool', col: '#4a3c2e', layer: 0, make: () => ({ panels: [...legs('L', { len: 0.6, hem: 0.085 }), ...legs('R', { len: 0.6, hem: 0.085 })], seams: LEG_SEAMS }) },
   skirt: { label: 'Skirt', mat: 'cotton', col: '#5a4a6a', layer: 2, make: () => ({ panels: skirtPanels(), seams: [S('front', 'sideL', 'back', 'sideL'), S('front', 'sideR', 'back', 'sideR')] }) },
   dress: {
     label: 'Dress', mat: 'cotton', col: '#6a3a3a', layer: 2,

@@ -66,6 +66,13 @@ export function clothTab(env) {
       changed(true, true);
       return g;
     },
+    /** A whole set at once (templates and their fields: [[key, over]…]): draped once. */
+    replace(list) {
+      C.g = list.map(([t, o]) => templateGarment(t, o ?? {})).filter(Boolean);
+      state.sel = C.g.length - 1;
+      state.panel = -1;
+      changed(true, true);
+    },
     /** The soldier's: a combat smock, cargo trousers, boots, gloves. */
     soldier() {
       C.g = [templateGarment('cargo'), templateGarment('smock'), templateGarment('boots'), templateGarment('gloves')];

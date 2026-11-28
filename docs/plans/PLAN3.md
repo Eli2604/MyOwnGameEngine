@@ -2237,7 +2237,7 @@ hair, a dog's fur and markings"*, built only as a few pickers ([ai/agents.js LOO
    - gloves are the soldier's gloved hands (no colour of their own), boots a simple swept shell; hats, belts and buttons are not patterns;
    - the editor: no sizes graded, no darts, pleats or patch pockets sewn on (pockets are pinned patches), mirrored panels edited one at a time;
    - the voyages' and the crowd's period figures keep their painted clothes (the period coat, breeches and waistcoat exist as templates, not worn by them: their count); the soldier's headset goes with his clothed head under a pattern (the bare head);
-   - not yet seen in the browser on every template (see the captures under phase 4's check).
+   - seen in the browser (`%TEMP%\claude\sculptCloth-shots\`: the editor, two builds, a cape and a coat in the wind, layers, the period coat, the tabard, the tavern's hat and skirt); what showed: the obese chest poking through a shirt where it meets the arm, small slits at the shoulder seams and armpits, a forearm held across a heavy belly in the bind pose catching the cloth; the plate carrier over the layers not captured (the 🎒 Kit toggle in the capture missed); the live cloth stands still in the sculpt mode (its pose held: the figure's update has no time there).
 5. The weather on all of it: wet, wind, mud, snow, sweat (open: after cloth).
 
 The masks start with phase 2 for the skin, and each later phase adds its own.
