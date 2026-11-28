@@ -349,7 +349,9 @@ world's man `e.body`, his figure and his anatomy (the brush sculpt alone changes
     seat, each upper arm, forearm, hand, thigh, shin, foot) × wet, mud, snow, sweat, a uniform array
     (no texture): `set(region, channel, v)`, `each`, `clear`, `mud(M)`. Wet darkens and glosses,
     snow settles on what faces up, sweat glosses skin and darkens cloth. The world's mud (sim/mud.js,
-    render/enemies.js) goes through `mud()`: the coarse `uMud` as before, and its regions.
+    render/enemies.js) goes through `mud()`: the coarse `uMud` as before, and its regions — until the
+    weather on him (phase 5, below: [the weather on the body](#the-weather-on-his-body-hair-fur-and-clothes-simbodyweatherjs-renderbodyweatherfxjs))
+    steps; then his masks are its, with `uWxE` (the mud's colour and dryness, the water line, the rime).
   - The Rig's sculpt mode edits a live copy (`startSculpt(fig, B, { anat })`): on the bare body (its
     meshes in the person's place, the legs' mesh hidden), the brushes' vertices moved in place and
     uploaded by range; `skinPositions` and `pickMeshes` find the brush on his posed meshes on the CPU
@@ -440,7 +442,11 @@ a dog's and an animal's coat, groomed with brushes and drawn by tier and distanc
   `creatureWeather(F, wet, snow)`, the shared coats `setCreatureWeather` (`CREATURE_WX`). Wet clumps
   and flattens the strands (they hang and stick: a quarter shorter, more droop), darkens (× 0.55) and
   glosses them (the highlight three times as strong and sharper); snow sits white on the strands that
-  face up, their outer shells (sim/groom.js `wetGroom` says the same numbers). Phase 5 only sets the values.
+  face up, their outer shells (sim/groom.js `wetGroom` says the same numbers). Phase 5 drives them
+  ([the weather on the body](#the-weather-on-his-body-hair-fur-and-clothes-simbodyweatherjs-renderbodyweatherfxjs)):
+  his hair the wettest of his head, his face's lower half (the beard) and a sweating brow; rime
+  (`uFurRime`, a hard frost) whitening the tips whichever way they face; each figure's spring its own
+  wind (`windLocal`) where the weather gives it one.
 - **The Rig**: the sculpt mode's **✂ Groom** tab (rig/groomPanel.js, beside 🗿 Body): the brushes on
   his head and body (picked on his skin, under the hair, in whatever pose he holds), his style
   (hairstyle, beard), each region's fields, a preview of wet, snow and wind; each stroke drawn at once
@@ -548,7 +554,10 @@ period figures, a far man) keeps the old ones.
   - *the weather* (phase 5's hooks): each garment reads his weather masks (operator/sculptLayers.js
     skinMasks) over the regions it covers, the most of each: wet darkens it (× 0.55), glosses it,
     makes the live cloth heavier and pulls the cloth in towards his skin (clinging: by how far it
-    stood off); snow lies white on what faces up. Phase 5 only sets the values;
+    stood off); snow lies white on what faces up. Phase 5 drives them, and each point of a garment
+    reads his masks by its own region (its strongest bone and its bind-pose place: `aWxR`, `aBind`;
+    his own arrays, nothing copied): wet to the water line, mud in the ground's colour drying paler,
+    sweat's dark patches spreading from the back's middle, the chest's middle and the armpits;
   - *its material* (`clothMaterial`): a MeshStandardMaterial with the print drawn by the pattern's own
     coordinates (it follows the cut), a weave, the material's roughness and sheen; both sides drawn.
 - **The Rig** (rig/clothPanel.js, the sculpt mode's **👕 Cloth** tab beside 🗿 Body and ✂ Groom):
@@ -588,6 +597,101 @@ period figures, a far man) keeps the old ones.
   test/clothFigure.test.js (the garments on his bare body and his old clothes far off, two builds,
   a cape live in the wind, saved with the agent, the carrier over the cloth, the period garments and
   the tabard, the Rig's Cloth tab, the cost per frame).
+
+### The weather on his body, hair, fur and clothes (sim/bodyWeather.js, render/bodyWeatherFx.js)
+
+The sculpting tool's phase 5 (PLAN3 CM): the weather and the ground make people and animals wet,
+muddy, snowed on and sweaty, region by region, and the wind moves their hair, fur and cloth.
+**Simulated, not painted**: each figure's 18 regions (operator/sculptLayers.js `WX_REGIONS`) × wet,
+mud, snow, sweat are stepped from the scene's weather (sim/weather.js) and the world at him, and
+everything reads them: his skin (operator/skinShader.js `wxSurf`), his hair (operator/hairGroom.js),
+his clothes by patterns (operator/clothFigure.js), a dog's or an animal's fur (render/furGroom.js).
+
+- **The model** (sim/bodyWeather.js, pure, no three.js; `stepBodyWeather(st, env, act, dt)`):
+  - *rain*: each region catches the drops by its share facing up over their fall and its side by how
+    much of their slant comes at it (`catchOf`: rain falls ~6.5 m/s, snow ~1 m/s, the wind carries
+    them aslant: the side facing the wind soaks first), times how open the sky is along that slant
+    (`skyOpen`: up from his head to 14 m, a roof stops it, leaves let ~a quarter less through each
+    voxel, rain driven in under the eaves from the windward side). 2 mm/h soaks his shoulders in about
+    five minutes; under a roof he stays dry;
+  - *the water*: wading, wet up to the water line (its height on him by how he holds himself:
+    kneeling the same water reaches higher; swimming all of him); the line's **mark** kept on him
+    (`line`, `lineWet`: drawn crisp on his skin and clothes) while it dries; the mud and snow under it
+    washed off;
+  - *splashes*: a puddle run through (his boots and, running, his shins), a car going by fast through
+    a puddle or mud within 4 m (his side facing it, low), a wave breaking on him (w.waveImpacts);
+  - *drying*: by the vapour's deficit at his surface (a few degrees over the air: his body's warmth),
+    the wind (× 1 + 0.32 m/s) and the sun (× 1 + W/m² / 500); little in the rain; boots and seat
+    slower, skin faster. Warm, dry and windy in sun: dry in minutes; cool and damp: most of an hour;
+  - *mud and dirt by the ground* (`groundDirt`: sim/mud.js mud, sand (sim/sand.js; wet sand sticks
+    three times as much), dust on dry soil and ash on a dry day, fresh blood on the floor (sim/wounds.js
+    decals), the ground voxel's own colour mixed in): his boots walking (by the distance and how much
+    sticks), the shins running (it is kicked up) or in deep mud, the knees kneeling, the seat sitting,
+    his front and hands crawling, a side and his front at once when he falls, his back lying in it;
+    one colour per man (`mudCol`, mixed by amount); fresh it is wet and dark, drying it goes paler and
+    cracks (`mudDry`), caked dry it flakes off (most of it in an hour or two); washed off wading and,
+    slowly, by rain (what faces up first);
+  - *snow*: settling on what faces up (his head, shoulders, the back's top and a pack: the shader puts
+    it on whatever faces up in the region, a helmet's or a pack's top too) when it falls on him and the
+    air is below ~1.5 °C; melting into wet in warmth and sun (and slowly from his body's warmth);
+    shaken off running; walked into his boots and up his shins in snow lying (sim/snow.js depth);
+    **rime** (`frost`) on his beard and brows in a hard frost (below −5 °C), thawing above −1 °C;
+  - *sweat*: his body's heat (`heat`) rising with his effort (his pace, carrying, climbing, fighting:
+    `activityOf` from his clip and his speed) and the air's heat and sun, falling at rest; sweat made
+    above it on the back, chest, armpits, brow and neck; drying when he rests;
+  - *wind*: the air's wind at him (sim/airAt.js where the air has run: sheltered by walls and round
+    corners; the weather's otherwise; none indoors) and its gusts (`wind`), and a lean into it past
+    7 m/s (`lean`, to 0.2 rad, standing or walking);
+  - *drips* (`drip`, drops a second: soaked, in the rain, just out of the water) and his breath's rate
+    (`breath`, by his heat).
+  - creatures (`stepCreatureWeather`): one value each of wet, snow, mud (clotting its coat: read as
+    wet, clumped and darker), and the **shake-off** when it leaves the water soaked (or is heavy with
+    snow): a second and a bit, most of the wet and nearly all the snow off.
+- **On the figure** (operator/bodyWeatherFig.js `applyBodyWeather`): his skin masks' uniform and its
+  extras `uWxE` (the mud's colour and dryness, the water line's height and wetness, the rime), only
+  when his weather has stepped or the figure is another's (80 floats); the coarse mud uniform cleared
+  (the masks draw his mud now, in its colour). `windOnFigure`: his wind (`windLocal`: his hair's
+  spring and his live cloth use it instead of the view's) and his lean eased in, swaying with the
+  gusts (operator/rig.js `windLean`: the spine and chest bent over his clip, as the look and twist are).
+  The look: wet skin darker and glossier, hair and fur clumped, flattened, darker and glossier, cloth
+  darker, glossier, heavier and clinging; mud caked in the ground's colour, cracking and paler dry;
+  snow white on what faces up; rime pale on the beard and brows (skin and hair tips); sweat a sheen on
+  the skin and dark patches in cloth.
+- **In the scenes** (render/bodyWeatherFx.js, from render/view.js after the people and animals are
+  posed): every man of `w.enemies` (soldiers, a city's people, a voyage's crews), dog and animal.
+  - stepped **4 times a second** (`BW.rate`), each at its own phase (staggered: a hundred men are some
+    seven steps a frame); who has no figure (the far crowd's stand-ins) once a second; the world
+    sampled only then (`sampleEnv`: the sky over him, the air at him, the water at his feet,
+    sim/wading.js, the puddle, the ground's dirt, splashes);
+  - **near the camera only** (within 14 m, `BW.drawNear`): drops falling off him from his hands, chin,
+    forearms and chest (render/bodyDrips.js: one draw of points, at most 900 alive), a dog's
+    shake-off flinging a ring of them and its body twisting fast about its length; further off only
+    the masks' colours; the breath in the cold (render/breath.js) at his effort's rate;
+  - the shared coats (apes, hoofed beasts: `setCreatureWeather`) by the animals' weather on average.
+- **The Rig's 🌧 Weather tab** (rig/weatherPanel.js, the sculpt mode's fifth tab beside 🗿 Body,
+  ✂ Groom and 👕 Cloth, in the left dock): rain, snow, wind and its direction, temperature, humidity,
+  sun, the ground (hard, mud, sand, dust, snow, blood: how much), the water he stands in, what he does
+  (stand, walk, run, crawl, kneel, carry, climb) and the time's speed (×1 to ×120: to watch him dry or
+  the snow melt), run on him by the same model; ▶ Run / ⏸ Pause, ↺ Dry and clean, 👕 Dressed (his
+  clothes on, their weather too); presets (soaked in the rain, after wading, a muddy crossing, a
+  blizzard in a hard frost, a hot run); a read-out of the most of each channel, his heat, the rime,
+  the water line and his lean. Rain and snow fall round him, drops run off him, his breath shows in
+  the cold, the wind moves his hair and live cloth, he leans into a gale.
+- **Cost** (node, this laptop, test/bodyWeatherFig.test.js and a warmed run of the driver alone): a
+  step 4 µs, the world sampled for it 1.6 µs; the driver per frame (stepping, the figures given their
+  weather, their wind and lean, the drops) **4 men ≤ 0.015 ms, 20 men ≤ 0.045 ms, 100 men 0.08–0.15 ms**
+  (cold, in the test: 0.12, 0.10 and 0.62 ms); the drops one draw of points; on the GPU the masks' branch
+  only where a figure has weather, a garment one uniform lookup more per point. Memory: 80 floats a
+  figure, the drops 900 × 14 floats.
+- **Seen in the browser** (2026-11-28, the Rig's sculpt mode, `%TEMP%\claude\bodyWeather-shots\`): the Weather tab
+  the sky through leaves and under the eaves, wading to the water line and its mark, drying by the
+  air, mud by the surface on the boots walking, the shins running, the front crawling, the knees
+  kneeling, a fall's side, its colour; washed off in rain and wading, drying paler and flaking; snow
+  settling when cold and melting when warm, rime; sweat from effort and heat, drying at rest; the
+  lean; a dog's shake-off; the update rate staggered and the step's cost), test/bodyWeatherFig.test.js
+  (the masks and extras on his material, the lean over his clip, his clothes reading them per region,
+  the rime on hair, the scene's driver and its cost for 4, 20 and 100 men, drops only near the camera,
+  a dog's shake-off, the Rig's Weather tab and its presets, the tab in the sculpt mode).
 
 ### Faces that move
 

@@ -148,10 +148,12 @@ function evict(near) {
  * of it when he has a design and it is a body's mesh ('person', 'carrier'), else the base.
  */
 export function fleshGeometry(fig, base, kind) {
+  // (the Rig's sculpt mode has his live copy in its place: whatever his body is set to meanwhile, even the
+  // average man's (no design: no flesh), it stays; else a build switched to average put his clothed meshes back)
+  const live = base && fig.fleshLive?.get(base);
+  if (live) return live;
   const F = fig.flesh;
   if (!F || !base || (kind !== 'person' && kind !== 'carrier') || !base.attributes?.aG || !base.index) return base;
-  const live = fig.fleshLive?.get(base);
-  if (live) return live;
   let m = BAKES.get(base);
   let e = m?.get(F.key);
   if (!e) {

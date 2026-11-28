@@ -7,18 +7,13 @@ take it off this list and record it in its plan phase.
 
 ## Being built now
 
-- **Sculpting phase 5: the weather on the body** (branch `bodyWeather`): item 1 under Next.
 - **A browser check of this round** (Groups, Objects, the winter look, sculpting with hair and cloth, bikes, terrain strokes, weapons, the night sky, the crews and the chase).
 
 ## Next
 
 In this order:
 
-1. **Sculpting phase 5: the weather on the body** (user: *"the weather on the body, fur and cloth,
-   animated"*; [PLAN3 CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)):
-   wet, wind, mud by the terrain, snow and frost, sweat, as per-region masks; a weather panel on the
-   Rig's stage.
-2. **The older plans' leftovers:**
+1. **The older plans' leftovers:**
    - **AV the AAA look on the other scenes**: the camp island, the carrier, the interiors; the frame
      time on integrated GPUs; cheaper medium and low tiers ([PLAN3 AV](plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes)).
    - **AW–BC, BF the frigate and open boats**: the frigate under way, her crew's staves and feet, open
@@ -32,7 +27,7 @@ One line each; the details are under the phase.
 - **Objects** ([CT](plans/PLAN3.md#phase-ct--objects-a-module-for-designing-objects)): screened Poisson; the fingers' grip and the far figures for a carried object; normal and roughness maps of an imported model's textures; booleans' results remeshed; a Story spawn at a named place.
 - **The Rig** ([CJ](plans/PLAN3.md#phase-cj--the-editors-top-bar-in-two-levels-the-rig-laid-out-as-edit-world), [CK](plans/PLAN3.md#phase-ck--the-rig-around-named-agents-the-panels-hit-zones)): Play picking the Rig's agent and running the storyline on ▶ Play; dog and animal markings drawn; their own figures on the stage; Edit world on the one-dock layout.
 - **Animation editing** ([CL](plans/PLAN3.md#phase-cl--editing-any-animation-in-the-rig-parkour-against-its-obstacles)): the animals' skeletons on the stage, the dragon's flow, the docked editors on undo, Bake of the weapon's and fingers' tracks.
-- **Sculpting** ([CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)): a relaxed bind pose; a waiting state in sculpt mode; the woman's own face and pelvis; vessels editable; the near bake off the main thread; flesh for the stand-ins.
+- **Sculpting** ([CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)): a relaxed bind pose; a waiting state in sculpt mode; the woman's own face and pelvis; vessels editable; the near bake off the main thread; flesh for the stand-ins; the weather (phase 5) on the player's own figure, boat and frigate crews and drivers, mud colour per region, a beard of its own for the rime, a splash's spray and the puddles' own splashes drawn, the lean on the crowd's stand-ins.
 - **Terrain take-over** ([CN](plans/PLAN3.md#phase-cn--the-terrain-mode-on-scenes-built-in-code)): what a generator placed following the ground; the land round a place and the sea.
 - **Zones** ([CO](plans/PLAN3.md#phase-co--gravity-and-time-zones-and-their-spells)): bullets bending; the voxel water in a zone; the nav grid round a zone; a float clip of its own; a ward; the GPU air with zones.
 - **Riders** ([CQ](plans/PLAN3.md#phase-cq--riders-on-their-bikes-the-bikes-look-the-kit-on-a-bent-back)): getting off for you; hanging off in a bend; the head up over the bars; your own figure's body.

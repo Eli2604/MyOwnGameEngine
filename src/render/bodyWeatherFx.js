@@ -1,0 +1,184 @@
+import * as THREE from 'three';
+import { BW, createBodyWeather, tickDue, stepBodyWeather, sampleEnv, activityOf, createCreatureWeather, stepCreatureWeather } from '../sim/bodyWeather.js';
+import { applyBodyWeather, windOnFigure } from '../operator/bodyWeatherFig.js';
+import { setCreatureWeather } from './furShade.js';
+import { BodyDrips } from './bodyDrips.js';
+import { airAt } from '../sim/airAt.js';
+
+/**
+ * The weather on the people and animals of a scene, each frame (the sculpting tool's phase 5; the
+ * model sim/bodyWeather.js):
+ *  - each man's (w.enemies: soldiers, a city's people, a voyage's crew) and each dog's and animal's
+ *    weather stepped **a few times a second** (BW.rate), each at its own phase (staggered: a
+ *    hundred men are some seven steps a frame), the world sampled only then (the sky over him along
+ *    the drops' slant, the air's wind and warmth at him, the water at his feet, the ground's dirt,
+ *    splashes from waves and passing cars);
+ *  - put on his figure when it has stepped (operator/bodyWeatherFig.js: his skin masks, which his
+ *    hair and clothes read; 80 floats) and, each frame, his wind and his lean into it;
+ *  - **near the camera only** (BW.drawNear): drops falling off him when he is soaked or just out of
+ *    the water, a dog's shake-off (its spray and its body shaking); further off the masks' colours
+ *    alone. His breath's rate (his effort) for the view's breath in the cold (render/breath.js).
+ *  - the shared coats (apes, hoofed beasts: render/furShade.js setCreatureWeather) by the animals'
+ *    weather on average.
+ * `stats`: the last frame's steps, figures updated, drops, and its cost (ms).
+ */
+export class BodyWeatherFx {
+  constructor(parent) {
+    this.parent = parent;
+    this.drips = new BodyDrips(parent);
+    this.t = 0;
+    this.k = 0;
+    this.stats = { steps: 0, applied: 0, near: 0, drops: 0, ms: 0 };
+  }
+
+  setWorld() {
+    this.drips.clear();
+  }
+
+  /**
+   * dt s; sim (its weather); o: { world, cam [x, y, z] (the root's frame), enemies (render/enemies.js:
+   * its figure pool), dogs, animals (their renderers' figures), scale (points' pixel scale), light }.
+   */
+  update(dt, sim, o = {}) {
+    const t0 = performance.now();
+    const w = o.world;
+    const S = this.stats;
+    S.steps = S.applied = S.near = 0;
+    if (!w || !(dt >= 0)) return S;
+    this.t += dt;
+    const weather = sim?.weather ?? {};
+    let ctx = null;
+    const ctxOf = () => (ctx ??= { blood: freshBlood(w), impacts: recentImpacts(w), cars: w.cars ?? null, indoor: !!w.indoor || !!w.vacuum });
+    const cam = o.cam;
+    const near = (p) => !cam || (p[0] - cam[0]) ** 2 + (p[1] - cam[1]) ** 2 + (p[2] - cam[2]) ** 2 < BW.drawNear * BW.drawNear;
+    // the men
+    for (const e of w.enemies ?? []) {
+      if (e.devoured || !e.p) continue;
+      const st = (e.bw ??= createBodyWeather((this.k++ * 0.618034) % 1));
+      const f = o.enemies?.pool?.of?.(e);
+      // (who has no figure (the far crowd's stand-ins) only once a second: kept going, nothing drawn of it)
+      const t = tickDue(st, dt, f ? BW.rate : BW.farRate);
+      if (t) {
+        stepBodyWeather(st, sampleEnv(w, weather, e.p, ctxOf()), activityOf(e, st, t), t);
+        S.steps++;
+      }
+      if (!f) continue;
+      if (applyBodyWeather(f, st)) S.applied++;
+      windOnFigure(f, st, dt, this.t);
+      if (st.drip > 0.05 && f.group?.visible !== false && near(e.p)) {
+        S.near++;
+        this.dripsOff(f, st, e.p, dt);
+      }
+    }
+    // dogs and animals: one value each, the shake-off
+    let aw = 0, as = 0, an = 0;
+    const creatures = (list, figs, height) => {
+      for (const a of list ?? []) {
+        if (!a.p || a.dead) continue;
+        const st = (a.bw ??= createCreatureWeather((this.k++ * 0.618034) % 1));
+        const t = tickDue(st, dt);
+        if (t) {
+          let speed = 0;
+          if (st.lastP) speed = Math.hypot(a.p[0] - st.lastP[0], a.p[2] - st.lastP[2]) / t;
+          st.lastP = [a.p[0], a.p[1], a.p[2]];
+          const wasShake = st.shake;
+          stepCreatureWeather(st, sampleEnv(w, weather, a.p, ctxOf()), { speed: speed > 20 ? 0 : speed, height: height(a), swim: !!a.swimming }, t);
+          a.wx = st.wx;
+          S.steps++;
+          // (the shake starts: its spray)
+          if (st.shake > 0 && !(wasShake > 0) && near(a.p)) this.drips.shake([a.p[0], a.p[1] + height(a) * 0.8, a.p[2]], height(a) * 0.6, 26, a.p[1]);
+        }
+        aw += st.wet;
+        as += st.snow;
+        an++;
+        const F = figs?.get?.(a);
+        if (!F) continue;
+        const W = (F.windLocal ??= new THREE.Vector4());
+        W.set(...(sampleWind(w, weather, a.p, ctxOf())), 0);
+        // the shake: its body twisting fast about its length, dying away
+        if (st.shake > 0 && F.root && !F.world && F.root.visible) {
+          const k = st.shake / BW.shakeS;
+          F.root.rotation.z += Math.sin(this.t * 48) * 0.32 * k;
+          if (near(a.p) && Math.random() < dt * 30) this.drips.shake([a.p[0], a.p[1] + height(a) * 0.8, a.p[2]], height(a) * 0.5, 2, a.p[1]);
+        } else if (st.drip > 0.3 && near(a.p) && Math.random() < st.drip * dt) this.drips.spawn([a.p[0] + (Math.random() - 0.5) * 0.4, a.p[1] + height(a) * 0.6, a.p[2] + (Math.random() - 0.5) * 0.4], [0, -0.2, 0], a.p[1], 0.01, 1);
+      }
+    };
+    creatures(w.dogs, o.dogs?.figs, (d) => 0.55 * (d.size ?? 1));
+    creatures(w.animals, o.animals?.figs, (a) => 0.7 * (a.size ?? 1));
+    if (an) setCreatureWeather(aw / an, as / an);
+    this.drips.light = o.light ?? 1;
+    this.drips.update(dt, o.scale ?? 800);
+    S.drops = this.drips.n;
+    S.ms = performance.now() - t0;
+    return S;
+  }
+
+  /** Drops off a wet man (dripsFrom). */
+  dripsOff(f, st, p, dt) {
+    dripsFrom(this.drips, this.parent, f, st, p, dt);
+  }
+
+  dispose() {
+    this.drips.dispose();
+  }
+}
+const _v = new THREE.Vector3();
+
+/**
+ * Drops off a wet man (st.drip a second): from his hands, chin, forearms and chest (his figure's
+ * bones), falling to his feet (p). drips: a BodyDrips; parent: the frame they are drawn in.
+ */
+export function dripsFrom(drips, parent, f, st, p, dt) {
+  st.dripAcc = (st.dripAcc ?? 0) + st.drip * dt;
+  if (st.dripAcc < 1) return;
+  const B = f.bones;
+  const from = B ? [B.handL, B.handR, B.head, B.foreArmL, B.foreArmR, B.chest].filter(Boolean) : [];
+  while (st.dripAcc >= 1) {
+    st.dripAcc -= 1;
+    const b = from.length ? from[(Math.random() * from.length) | 0] : null;
+    if (b) {
+      b.getWorldPosition(_v);
+      parent.worldToLocal(_v);
+      if (b === B.head) _v.y -= 0.12; // (off his chin)
+    } else _v.set(p[0], p[1] + 1.2, p[2]);
+    drips.spawn([_v.x + (Math.random() - 0.5) * 0.06, _v.y, _v.z + (Math.random() - 0.5) * 0.06], [0, -0.3, 0], p[1], 0.008 + Math.random() * 0.006, 1.2);
+  }
+}
+
+/** The wind at a creature (its fur's spring): the air's at its back, else the weather's; none indoors. */
+function sampleWind(w, weather, p, ctx) {
+  if (ctx.indoor) return [0, 0, 0];
+  if (w.vx && w.anx && w.windNow) {
+    const A = airAt(w, [p[0], p[1] + 0.5, p[2]], (ctx._air ??= {}));
+    if (A.inside) return [A.vx, 0, A.vz];
+  }
+  const rad = ((weather.windDir ?? 0) * Math.PI) / 180;
+  return [Math.cos(rad) * (weather.windSpeed ?? 0), 0, Math.sin(rad) * (weather.windSpeed ?? 0)];
+}
+
+/** The floor's fresh blood (sim/wounds.js decals: lying, under ten minutes old), gathered once a frame when a step needs it. */
+function freshBlood(w) {
+  const D = w.decals;
+  if (!D?.length) return null;
+  const now = w.time ?? 0;
+  const out = [];
+  for (let i = D.length - 1; i >= 0 && out.length < 200; i--) {
+    const d = D[i];
+    if (d.kind !== 'blood' || (d.n?.[1] ?? 0) < 0.6) continue;
+    if (now - (d.t ?? 0) > 600) break;
+    out.push(d);
+  }
+  return out;
+}
+/** Waves breaking in the last moment (sim/hullSpray.js w.waveImpacts). */
+function recentImpacts(w) {
+  const I = w.waveImpacts;
+  if (!I?.length) return null;
+  const now = w.time ?? 0;
+  const out = [];
+  for (let i = I.length - 1; i >= 0; i--) {
+    if (now - (I[i].time ?? 0) > 0.6) break;
+    out.push(I[i]);
+  }
+  return out;
+}

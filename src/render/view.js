@@ -114,6 +114,7 @@ import { InlandWaterRenderer, WATER_UNIFORMS, setWaterWeather, setWaterSun, setW
 import { WaterMirror } from './waterMirror.js';
 import { StirrerRenderer } from './stirrers.js';
 import { RopeRenderer } from './ropes.js';
+import { BodyWeatherFx } from './bodyWeatherFx.js';
 
 const SKY_CLEAR = new THREE.Color(0x8fb7dc);
 const SKY_GREY = new THREE.Color(0x8d939a);
@@ -347,6 +348,7 @@ export class View {
     this.snowDriftR = new SnowDriftRenderer(this.root); // blowing snow: a ground blizzard, spindrift off the crests (sim/snowDrift.js)
     this.waveSpray = new WaveSprayRenderer(this.root); // the spray the waves throw off what stands in the sea (sim/waveSpray.js)
     this.breath = new BreathRenderer(this.root); // breath that shows in the cold
+    this.bodyWx = new BodyWeatherFx(this.root); // the weather on the people and animals: wet, mud, snow, sweat, wind; drips (sim/bodyWeather.js)
     this.carWinter = new CarWinterRenderer(this.root); // the cars' frost, snow, misted glass and exhaust plumes (sim/carWinter.js, sim/exhaust.js)
     this.tea = new TeaRenderer(this.root); // cups of tea and their steam (sim/tea.js)
     this.smithy = new SmithyRenderer(this.root, this.flames); // a smith at his forge, the blade, the bellows, the shop (sim/smithy.js)
@@ -642,6 +644,7 @@ export class View {
     this.flames.setWorld(world);
     this.patches.clear();
     this.breath.clear();
+    this.bodyWx.setWorld(world);
     this.carWinter.clear();
     this.tea.setWorld(world);
     this.smithy.setWorld(world);
@@ -770,7 +773,8 @@ export class View {
       if (e.dead || e.yaw == null) continue;
       const dir = [Math.sin(e.yaw), 0, Math.cos(e.yaw)];
       const run = ['flee', 'chase', 'charge', 'lure', 'retreat'].includes(e.state);
-      mouths.push({ id: e, p: [e.p[0] + dir[0] * 0.12, e.p[1] + 1.58, e.p[2] + dir[2] * 0.12], dir, rate: run ? 0.55 : 0.28 });
+      // (his breath's rate by his effort when the weather on him knows it: sim/bodyWeather.js heat)
+      mouths.push({ id: e, p: [e.p[0] + dir[0] * 0.12, e.p[1] + 1.58, e.p[2] + dir[2] * 0.12], dir, rate: e.bw ? Math.max(e.bw.breath, run ? 0.5 : 0) : run ? 0.55 : 0.28 });
     }
     const pl = sim.ai?.player;
     if (pl?.head && !w.playerHeld) {
@@ -1606,6 +1610,8 @@ export class View {
     // (the camera: far animals think less often, sim/animals.js, and are drawn cheaply or not at all)
     if (this.world) this.world.eye = [this.camera.position.x, this.camera.position.y, this.camera.position.z];
     this.animals.update(this.world, this.time, dt, this.camera.position);
+    // the weather on them: wet, mud, snow, sweat and the wind, a few times a second each; drips near the camera
+    if (this.world) this.bodyWx.update(dt, sim, { world: this.world, cam: this.cameraLocal(), enemies: this.enemies, dogs: this.dogs, animals: this.animals, scale: this.pointScale(), light: this.breath.light ?? 1 });
     this.seaLife.update(this.world, this.time, dt, this.camera.position, this.sea ? this.ocean.uniforms.uHs.value : 0.3);
     {
       // (the wind that carries a blow's mist off: the weather's over the sea, 3 m up)

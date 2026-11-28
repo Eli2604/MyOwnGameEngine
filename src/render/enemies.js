@@ -785,9 +785,10 @@ export class EnemyRenderer {
       const f = this.pool.of(e);
       if (!f) return;
       this.driveOperator(f, e, world, time, dt, k);
-      // the mud on him (sim/mud.js): boots, legs, body, how wet
+      // the mud on him (sim/mud.js): boots, legs, body, how wet (when the weather on him is not yet
+      // stepped: then his masks are its, render/bodyWeatherFx.js, the mud by the ground's surface among them)
       const u = f.mat?.userData.uMud;
-      if (u && (e.mud || u.value[0] + u.value[1] + u.value[2] > 0)) {
+      if (u && !e.bw && (e.mud || u.value[0] + u.value[1] + u.value[2] > 0)) {
         // (through his skin's weather masks, operator/sculptLayers.js: the coarse uniform and its regions)
         (f.wx ??= skinMasks(f)).mud(e.mud ?? { boots: 0, legs: 0, body: 0, wet: 1 });
       }

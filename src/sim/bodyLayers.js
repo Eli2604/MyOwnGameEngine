@@ -71,7 +71,7 @@ export const LAYER_PRESETS = {
   lean: { label: 'Lean (10 %)', fat: { total: 0.1 }, muscle: { all: { v: 0.1, d: 0.55 } } },
   athletic: { label: 'Athletic (11 %)', fat: { total: 0.11 }, muscle: { all: { v: 0.5, d: 0.65 }, deltoids: { v: 0.6, d: 0.7 }, lats: { v: 0.6, d: 0.65 } } },
   bodybuilder: { label: 'Bodybuilder (6 %)', fat: { total: 0.06 }, muscle: { all: { v: 1, d: 0.95 } }, skin: { veins: 0.9 } },
-  heavy: { label: 'Heavy (30 %)', fat: { total: 0.3, belly: 1.3 }, muscle: { all: { v: 0.2, d: 0.1 } } },
+  heavy: { label: 'Heavy (30 %)', bones: 'heavy', fat: { total: 0.3, belly: 1.3 }, muscle: { all: { v: 0.2, d: 0.1 } } },
   obese: { label: 'Obese (40 %)', fat: { total: 0.4, belly: 1.6, hips: 1.3, chest: 1.5, arms: 1.3, face: 1.5 }, muscle: { all: { v: 0, d: 0 } } },
   old: { label: 'Old (22 %)', fat: { total: 0.22, belly: 1.4, arms: 1.2, chest: 1.3 }, muscle: { all: { v: -0.55, d: 0.1 }, chest: { v: -0.7, d: 0 } }, skin: { age: 0.9, veins: 0.5 } },
   woman: { label: 'Woman (26 %)', bones: 'woman', fat: { total: 0.26, chest: 3, hips: 1.6, belly: 0.75, arms: 1.15 }, muscle: { all: { v: -0.35, d: 0.2 }, neck: { v: -0.6, d: 0.1 }, deltoids: { v: -0.45, d: 0.2 }, lats: { v: -0.5, d: 0.2 } }, skin: { veins: 0.1, tendons: 0.2 } },

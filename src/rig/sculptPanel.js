@@ -2,12 +2,16 @@ import * as THREE from 'three';
 import { openOverlay } from '../ui/overlay.js';
 import { MUSCLES, MUSCLE_KEYS, FAT_REGIONS, FAT_KEYS, FAT_RANGE, LAYERS_AVG, LAYER_PRESETS, LAYER_PRESET_KEYS, layersPreset, normalizeLayers, skinDetail, MAX_SCARS } from '../sim/bodyLayers.js';
 import { BRUSHES, BRUSH_KEYS, FALLOFFS, nearVertices } from '../sim/bodySculpt.js';
-import { normalizeBody, bodyStats, bodyPreset } from '../sim/body.js';
-import { startSculpt, skinView, skinMasks, WX_CHANNELS } from '../operator/sculptLayers.js';
+import { normalizeBody, bodyStats, bodyPreset, BODY_KEYS } from '../sim/body.js';
+
+/** The average man's bones (every factor 1): a build without a skeleton of its own after one with one (the woman's). */
+const AVG_BONES = Object.fromEntries([...BODY_KEYS.map((k) => [k, 1]), ['preset', undefined]]);
+import { startSculpt, skinView, skinMasks } from '../operator/sculptLayers.js';
 import { loadAnatAssets } from '../operator/rig.js';
 import { mirrorGroomHit } from '../operator/hairGroom.js';
 import { groomTab, humanBases } from './groomPanel.js';
 import { clothTab } from './clothPanel.js';
+import { weatherTab } from './weatherPanel.js';
 
 /**
  * The Rig's sculpt mode (the sculpting tool's phase 2; opened from the Agent tab's Body, 🗿 Sculpt…):
@@ -26,13 +30,16 @@ import { clothTab } from './clothPanel.js';
  *  - **Muscle** per group (volume, definition), **fat** (his body fat and where it sits), **skin**
  *    (veins, tendons, age; scars: two clicks on him), each with presets (sim/bodyLayers.js).
  *  - **See into him**: the x-ray (his bones) and echo (vessels, organs, his muscle and fat as shells).
- *  - The **weather masks** previewed (wet, mud, snow, sweat on every region: phase 5's).
  *  - The read-out: height, mass, fat, the sculpt's bytes as saved.
  *  - **✂ Groom** (the tab beside 🗿 Body; the sculpting tool's phase 3, rig/groomPanel.js): his hair,
  *    beard, brows and body hair brushed (comb, grow, cut, fill, thin, clump, curl, paint, pattern, the
  *    mask; symmetry by his head's frame), his style, each region's fields; saved in his looks (`groom`).
  *  - **👕 Cloth** (the sculpting tool's phase 4, rig/clothPanel.js): his garments by patterns (panels,
  *    seams, material, fit, layer), draped on his bare body; saved in his looks (`cloth`).
+ *  - **🌧 Weather** (the sculpting tool's phase 5, rig/weatherPanel.js): rain, wind, snow, the air's
+ *    temperature, humidity and sun, the ground's dirt, the water he stands in and his effort set by hand,
+ *    run on him by the scenes' model (sim/bodyWeather.js): his skin, hair and clothes wet, muddy, snowed
+ *    on, sweaty; rain round him, drops off him, his breath in the cold, the wind in his hair and cloth.
  *  - While his bare body is made (the first time, a few seconds): "Preparing the body…" with a spinner,
  *    the figure hidden (not his clothed body drawn as skin without its legs).
  * What is made is his body's (`layers`, `sculpt`): set on him as each stroke or slider ends, saved
@@ -244,7 +251,7 @@ export function openSculpt(env) {
     const ev = pending;
     pending = null;
     if (!ev) return;
-    if (state.tab === 'cloth') return;
+    if (state.tab === 'cloth' || state.tab === 'weather') return;
     const R = rayOf(ev);
     if (state.tab === 'groom') return void groom?.move(R);
     if (stroke?.grab) {
@@ -272,7 +279,7 @@ export function openSculpt(env) {
     paintCursor(S.pick(R.origin.toArray(), R.direction.toArray()) ?? h);
   };
   const onDown = (ev) => {
-    if (ev.target !== canvas || ev.button !== 0 || waiting || state.tab === 'cloth') return;
+    if (ev.target !== canvas || ev.button !== 0 || waiting || state.tab === 'cloth' || state.tab === 'weather') return;
     const R = rayOf(ev);
     if (state.tab === 'groom') {
       if (!groom?.down(R)) return;
@@ -442,8 +449,16 @@ export function openSculpt(env) {
       btn('🗿 Body', () => setTab('body'), 'His muscle, fat, skin and brush sculpting', state.tab === 'body', 'tab-body'),
       btn('✂ Groom', () => setTab('groom'), 'His hair, beard, brows and body hair: comb, cut, grow, paint', state.tab === 'groom', 'tab-groom'),
       btn('👕 Cloth', () => setTab('cloth'), 'His garments by patterns: panels, seams, material, fit and layers, draped on him', state.tab === 'cloth', 'tab-cloth'),
+      btn('🌧 Weather', () => setTab('weather'), 'The weather on him: rain, wind, snow, cold and heat, mud, the water, his effort (rig/weatherPanel.js)', state.tab === 'weather', 'tab-weather'),
     );
     body.append(tabs);
+    if (state.tab === 'weather') {
+      const wbox = el('div');
+      body.append(wbox);
+      weatherT().draw(wbox);
+      readOut();
+      return;
+    }
     if (state.tab === 'cloth') {
       const cbox = el('div');
       body.append(cbox);
@@ -527,7 +542,9 @@ export function openSculpt(env) {
       L = P ? normalizeLayers({ ...P, skin: { ...P.skin, scars: Lc.skin.scars } }) : null;
       // (a build with a skeleton of its own: the woman's; the others keep his bones)
       const bp = LAYER_PRESETS[mp.value].bones;
+      // (and back to the average man's bones from it: the woman's 1.69 m skeleton does not stay under another build)
       if (bp) bones = (({ layers, sculpt, ...b }) => b)(bodyPreset(bp) ?? {});
+      else if (bones) bones = AVG_BONES;
       layersChanged();
       commit();
       draw();
@@ -563,13 +580,9 @@ export function openSculpt(env) {
       btn('⏸ Hold pose', () => ((state.hold = !state.hold), holdPose(state.hold), draw()), 'His clip stopped where it is (sculpt in any pose)', state.hold, 'hold'),
     );
     body.append(vw);
-    // the weather (phase 5's masks): previewed on every region
-    body.append(head('Weather on his skin (preview)'));
-    const ch = el('select');
-    for (const c of WX_CHANNELS) ch.add(new Option(c, c, false, c === state.wx.channel));
-    const W = skinMasks(fig);
-    ch.addEventListener('change', () => ((state.wx.channel = ch.value), W.clear().each(ch.value, state.wx.v)));
-    body.append(el('label', { className: 'sl ag' }, el('span', { textContent: 'Channel' }), ch), slider('Amount', state.wx.v, 0, 1, 0.05, (v) => ((state.wx.v = v), W.clear().each(state.wx.channel, v))));
+    // the weather (phase 5): its own tab, the simulation's weather set by hand
+    body.append(head('Weather on him'));
+    body.append(el('div', { className: 'row' }, btn('🌧 Rain, wind, snow, mud, sweat…', () => setTab('weather'), 'The weather tab: set it and watch it on him', false, 'toWeather')));
     readOut();
   };
   /* ---------- the Groom tab (rig/groomPanel.js): his hair from his looks' groom ---------- */
@@ -581,7 +594,8 @@ export function openSculpt(env) {
     if (env.setLooks) env.setLooks(L);
     else fig.setLooks?.(L);
     // (what his looks hang on him again kept off while he is sculpted: chains, a rope; his hair shown)
-    for (const o of fig.looksParts ?? []) if (!o.userData?.hair && o !== fig.beardMesh && !kitAll.includes(o)) (kitAll.push(o), kitMask.push(o.layers.mask), o.layers.disableAll());
+    // (the old beard's shell too: his groomed beard is the hair's; it was hidden when the mode opened)
+    for (const o of fig.looksParts ?? []) if (!o.userData?.hair && !kitAll.includes(o)) (kitAll.push(o), kitMask.push(o.layers.mask), o.layers.disableAll());
     if (fig.hair) (fig.hair.body = !!S.bare), fig.hair.rebuild();
   };
   const groom = groomTab({
@@ -606,9 +620,21 @@ export function openSculpt(env) {
   // (his clothes by patterns shown on the Cloth tab, or with 👕 Clothes; else the bare body to sculpt)
   const showCloth = () => {
     if (!fig.cloth) return;
-    fig.cloth.on = state.tab === 'cloth' || state.clothes;
+    fig.cloth.on = state.tab === 'cloth' || state.tab === 'weather' || state.clothes;
     fig.cloth.update(0);
   };
+  /* ---------- the Weather tab (rig/weatherPanel.js): the weather on him, set by hand (made when first opened) ---------- */
+  let wxT = null;
+  const weatherT = () =>
+    (wxT ??= weatherTab({
+      fig,
+      scene,
+      parent: scene,
+      dressed: () => state.clothes,
+      setDressed: (v) => ((state.clothes = !!v), rebase(), showCloth()),
+      // (the points' size on screen: the canvas's height over the view's)
+      scale: () => (canvas.height || 720) / (2 * Math.tan(((camera.fov ?? 50) * Math.PI) / 360)),
+    }));
   const setTab = (t) => {
     state.tab = t;
     showCloth();
@@ -670,6 +696,8 @@ export function openSculpt(env) {
     closed = true;
     clearTimeout(commitT);
     groom.close();
+    wxT?.close();
+    wxT = null;
     clothT.close();
     if (fig.cloth) (fig.cloth.on = true), fig.cloth.update(0);
     endWait();
@@ -721,6 +749,10 @@ export function openSculpt(env) {
     groom,
     /** The Cloth tab's (rig/clothPanel.js): its api (add, sew, movePoint…), state. */
     cloth: clothT,
+    /** The Weather tab's (rig/weatherPanel.js): its state, his weather, set, preset, tick (made when first asked for). */
+    get weather() {
+      return weatherT();
+    },
     setTab,
     /** Whether the bare body is still being made (the waiting state). */
     get waiting() {

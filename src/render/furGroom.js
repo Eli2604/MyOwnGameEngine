@@ -157,7 +157,8 @@ export function updateCreatureFur(F, dt, wx = null) {
   if (dt > 0 && F.root) {
     F.root.getWorldPosition(_p);
     F.root.getWorldQuaternion(_q).invert();
-    F.furSpring.update(_p, dt, _q);
+    // (the wind where it stands, when the weather gives it its own: render/bodyWeatherFx.js windLocal)
+    F.furSpring.update(_p, dt, _q, F.windLocal ?? null);
   }
   const W = wx ?? F.wx;
   for (const m of F.shells) {

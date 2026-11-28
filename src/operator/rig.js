@@ -6148,6 +6148,15 @@ export class OperatorFigure {
     }
     // what he looks at (setLookAt): the head turned part of the way, the eyes the rest (faceAnim.js)
     this.turnHead(dt, bend);
+    // leaning into a strong wind (windLean: [forward, left] radians, set by render/bodyWeatherFx.js from
+    // sim/bodyWeather.js): the spine and chest about his side and front axes, over the clip
+    const wl = this.windLean;
+    if (wl && (wl[0] || wl[1]) && this.shown !== 'die') {
+      const hq = this.bones.hips.quaternion.clone().invert();
+      const ax = new THREE.Vector3(1, 0, 0).applyQuaternion(hq), az = new THREE.Vector3(0, 0, 1).applyQuaternion(hq);
+      for (const [b, k] of [[this.bones.spine, 0.45], [this.bones.chest, 0.55]])
+        bend(b, new THREE.Quaternion().setFromAxisAngle(ax, wl[0] * k).multiply(new THREE.Quaternion().setFromAxisAngle(az, -wl[1] * k)));
+    }
     // the hand torch held by the left arm over the clip; the weapon light's beam (ai/flashlight.js)
     this.holdTorch();
     this.placeLampBeam();

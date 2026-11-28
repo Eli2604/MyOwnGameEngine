@@ -336,6 +336,12 @@ export function openGroom(env) {
  * or 'animal'), setGroom(groom, { breed | coat }) (the agent's), onClose. A creature with no fur
  * (a bird, a snake) or one drawn skinned (the hoofed beasts, the fox: render/beasts.js) gets none.
  */
+/** A dog's or an animal's name for the panel: its own, or its breed's or species' (a new agent is called by the human default, "Soldier"). */
+export function creatureTitle(A, { BREEDS = {}, SPECIES = {} } = {}) {
+  const kind = A.kind === 'dog' ? BREEDS[A.dog?.breed]?.label ?? 'Dog' : SPECIES[A.animal?.species]?.label ?? 'Animal';
+  const own = A.name && A.name !== 'Soldier' ? A.name : null;
+  return own ? `${own} (${kind})` : kind;
+}
 export async function openCreatureGroom(env) {
   const A = env.A;
   const dogs = await import('../render/dogs.js');
@@ -386,7 +392,7 @@ export async function openCreatureGroom(env) {
     kind: A.kind,
     h,
     models,
-    title: `Groom: ${A.name}`,
+    title: `Groom: ${creatureTitle(A, { BREEDS, SPECIES })}`,
     pick: (R) => fg.pickCreature(F, R.origin.toArray(), R.direction.toArray()),
     mirror: (hit) => ({ ...hit, p: [-hit.p[0], hit.p[1], hit.p[2]], n: [-hit.n[0], hit.n[1], hit.n[2]], ...(hit.d ? { d: [-hit.d[0], hit.d[1], hit.d[2]] } : {}) }),
     ctx,

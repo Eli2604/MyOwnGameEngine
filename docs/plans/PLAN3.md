@@ -2176,7 +2176,7 @@ look (2026-11-28, branch `sculptLook`); phase 3, fur and hair, done (2026-11-28,
 cloth by patterns, done (2026-11-28, branch `sculptCloth`: panels and seams, templates, materials, the drape on the
 bare sculpted body, live cloth close up by tier and distance, the 👕 Cloth tab, the kit over it, saved with the agent;
 [people-and-ai.md](../engine/people-and-ai.md), "His clothes by patterns"; what is left: under phase 4 below);
-phase 5 (the weather on the body) open.** The request (user, 2026-11-27): a full sculpting tool
+phase 5, the weather on the body, fur and cloth, done (2026-11-28, branch `bodyWeather`; [people-and-ai.md](../engine/people-and-ai.md), "The weather on his body, hair, fur and clothes"; what is left: under phase 5 below). All five phases done.** The request (user, 2026-11-27): a full sculpting tool
 for the agents' body, fur and cloth. PLAN3's agent designer asked for *"clothing and looks … skin,
 hair, a dog's fur and markings"*, built only as a few pickers ([ai/agents.js LOOKS](../../src/ai/agents.js)).
 
@@ -2255,11 +2255,19 @@ hair, a dog's fur and markings"*, built only as a few pickers ([ai/agents.js LOO
    - the editor: no sizes graded, no darts, pleats or patch pockets sewn on (pockets are pinned patches), mirrored panels edited one at a time;
    - the voyages' and the crowd's period figures keep their painted clothes (the period coat, breeches and waistcoat exist as templates, not worn by them: their count); the soldier's headset goes with his clothed head under a pattern (the bare head);
    - seen in the browser (`%TEMP%\claude\sculptCloth-shots\`: the editor, two builds, a cape and a coat in the wind, layers, the period coat, the tabard, the tavern's hat and skirt); what showed: the obese chest poking through a shirt where it meets the arm, small slits at the shoulder seams and armpits, a forearm held across a heavy belly in the bind pose catching the cloth; the plate carrier over the layers not captured (the 🎒 Kit toggle in the capture missed); the live cloth stands still in the sculpt mode (its pose held: the figure's update has no time there).
-5. The weather on all of it: wet, wind, mud, snow, sweat (open: after cloth).
+5. ~~The weather on all of it: wet, wind, mud, snow, sweat.~~ Done (2026-11-28, branch `bodyWeather`; [sim/bodyWeather.js](../../src/sim/bodyWeather.js), [render/bodyWeatherFx.js](../../src/render/bodyWeatherFx.js), [operator/bodyWeatherFig.js](../../src/operator/bodyWeatherFig.js), [rig/weatherPanel.js](../../src/rig/weatherPanel.js), [render/bodyDrips.js](../../src/render/bodyDrips.js); docs/engine/people-and-ai.md "The weather on his body, hair, fur and clothes"): per figure, per region (the 18 skin-mask regions) wet, mud, snow and sweat stepped from the simulation four times a second, staggered (who has no figure once a second): rain by each region's catch of the drops' slant (from above and the wind's side) times the sky open along it (a roof blocks it, leaves some, rain driven under the eaves); wading to the water line and its mark kept while it dries; splashes (a puddle run through, a car through a puddle or mud, a breaking wave); drying by the vapour's deficit, the wind and the sun; mud by the ground's surface and colour (mud, sand, dust, blood) on the boots walking, the shins running, the knees kneeling, the seat sitting, the front and hands crawling, a side falling, the back lying; washed off by water and rain, drying paler, cracking and flaking; snow settling on what faces up when cold and exposed, melting into wet, shaken off running, walked into the boots; rime on the beard and brows in a hard frost; sweat from effort (pace, carrying, climbing, fighting) and heat, drying at rest; the local wind (the air's where it has run) for each figure's hair spring and live cloth, a lean into it past 7 m/s (operator/rig.js `windLean`, a small layer over the clip). The look: the skin's masks with the mud's colour and dryness, the water line and the rime (`uWxE`); his hair wet, clumped and rimed; each point of a garment reading the region under it (wet to the line, mud, sweat's patches on the back, chest and armpits, snow); dogs and animals one value each, their coats clotted by mud, the shake-off when they leave the water (spray and a twisting body). Drops off him (hands, chin, forearms, chest) and a dog's spray near the camera only (14 m); his breath in the cold at his effort's rate (render/breath.js). The Rig's sculpt mode's 🌧 Weather tab: rain, snow, wind and direction, temperature, humidity, sun, the ground and how much, the water's depth, his exertion, the time's speed; presets; rain and snow falling round him. Cost (node, warm): 4 men ≤ 0.015 ms a frame, 20 ≤ 0.045 ms, 100 0.08–0.15 ms. Left of it:
+   - only `w.enemies` (soldiers, the city's people, the crews ashore), dogs and animals: the player's own figure (walk.js), the boat and frigate crews, the drivers and the camp's figures are not driven; the crowd's stand-ins (far) show none of it;
+   - one mud colour per man (the last ground's, mixed by amount), not per region; the creatures' coats are clotted darker by mud, not coloured;
+   - rime whitens the face's lower half and brow and all his hair's tips (the hair's shells and cards know no beard of their own);
+   - snow on a helmet's or a pack's top is the shader's: whatever faces up in the region gets it, not a cushion of its own; brims are the hats' own meshes, not read;
+   - splashes only wet him: no spray drawn for a car's splash or a puddle run through (the drops are the drips' and a dog's shake);
+   - the lean is the soldier figure's (operator/rig.js): the crowd's instanced figures and the creatures do not lean; the dog's shake twists its whole body (no spine of its own);
+   - the Weather tab runs in the sculpt mode only (the pose held: walking or running there is the masks', not the clip's); the stage outside it has no weather of its own.
 
 The masks start with phase 2 for the skin, and each later phase adds its own.
 
 Phase 1: tests test/body.test.js; described in [People and AI: his body](../engine/people-and-ai.md#his-body-the-skeletons-proportions-simbodyjs).
+Phase 5: tests test/bodyWeather.test.js, test/bodyWeatherFig.test.js; described in [People and AI: the weather on the body](../engine/people-and-ai.md#the-weather-on-his-body-hair-fur-and-clothes-simbodyweatherjs-renderbodyweatherfxjs).
 Phase 4: tests test/clothPattern.test.js, test/clothFigure.test.js; described in [People and AI: his clothes by patterns](../engine/people-and-ai.md#his-clothes-by-patterns-simclothpatternjs-simclothdrapejs-operatorclothfigurejs).
 Phase 2: tests test/bodyLayers.test.js, test/sculptFigure.test.js, test/sculptPanel.test.js; described in
 [People and AI: his muscle, fat and skin](../engine/people-and-ai.md#his-muscle-fat-and-skin-and-brush-sculpting-simbodylayersjs-simbodysculptjs).
@@ -2286,6 +2294,27 @@ delta- and Rice-coded (~4× smaller). What is left of it:
     forearm's on its underside in the held-rifle pose; their width and height want tuning by eye in a
     relaxed pose (and a normal-map detail at the full LOD).
   - the first seconds in sculpt mode show the old clothed body as skin without legs, until the bare body is ready (sculpt3-shots build-average-front.png): it needs a waiting state.
+
+Fixed after the round-3 browser check (2026-11-28, branch `bodyWeather`; `verify-round3\sculpt\`):
+  - ~~a build switched to one with no layers of its own (woman → average) and then any hairstyle or beard
+    changed turned him into his clothed meshes drawn as skin (no legs, a floating torso, the headset,
+    sunglasses and old beard back: s5, s7, s8, s19)~~: his body set to the average man's meanwhile has no
+    design, and the figure's meshes were re-taken from his clothed ones past the sculpt's live copy
+    (operator/sculptLayers.js fleshGeometry: the live copy first now); the old beard's shell kept off
+    when his looks change in the sculpt mode;
+  - ~~the woman's 1.69 m skeleton stayed under the next build~~: a build without bones of its own after
+    one with them takes the average man's (rig/sculptPanel.js `AVG_BONES`);
+  - ~~Heavy 149 kg in the Body section, 99 kg in the sculpt's read-out~~: the sculpt's Heavy takes the heavy
+    skeleton as the Body section's does (sim/bodyLayers.js LAYER_PRESETS.heavy `bones`). Both 149 kg now:
+    the heavy skeleton's widths and 30 % fat together read heavier than the label's (a tuning left);
+  - the dark hole at the base of a skinny man's neck and the woman's neck seam (s3_build_skinny, s18): the
+    layers fade out on both sides of the seam where his body meets his head's own mesh
+    (sim/bodySculpt.js `NECK_SEAM`, 1.38–1.56 m near the neck's axis) — not yet seen in a browser;
+  - ~~the dog's Groom panel titled "Groom: Soldier"~~: its name, or its breed's or species' (rig/groomPanel.js `creatureTitle`);
+  - left: "short" hair reading as a skin cap (s5) was seen in the broken state above (his clothed head
+    under the hair); not changed, to look at again; the woman keeps the male head (no face of her own).
+  Tests: test/sculptPanel.test.js (the build switched and a style changed keeps the bare body, the
+  skeleton the build's, the beard's shell off, Heavy's mass; the dog panel's title).
 
 ## Phase CN — the Terrain mode on scenes built in code
 

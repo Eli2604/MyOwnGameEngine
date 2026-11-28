@@ -6,6 +6,7 @@ import { LIVE } from '../render/quality.js';
 import { lod as LOD } from '../render/lod.js';
 import { FUR_WIND } from '../render/furShade.js';
 import { fleshFigure } from './sculptLayers.js';
+import { REGION_GEO } from '../sim/bodyWeather.js';
 
 /**
  * Cloth by patterns on a figure (the sculpting tool's phase 4; the patterns sim/clothPattern.js, the
@@ -88,10 +89,50 @@ function drapeGeometry(D, skel) {
     cl[i * 4 + 3] = D.live[i];
   }
   g.setAttribute('aCl', new THREE.BufferAttribute(cl, 4));
+  weatherAttributes(g, D);
   g.setIndex(new THREE.BufferAttribute(D.idx, 1));
   g.computeBoundingSphere();
   g.userData.drape = D;
   return g;
+}
+
+/**
+ * The weather's region of a point of his clothes (sculptLayers.js WX_REGIONS' index) by the bone that
+ * carries it most and where it is in the bind pose (the torso's front or back, chest or belly).
+ */
+export function wxRegionOf(bone, p) {
+  const back = p[2] < -0.02;
+  switch (bone) {
+    case 'head': return 0;
+    case 'neck': return 1;
+    case 'chest': return back ? 4 : p[1] > 1.16 ? 2 : 3;
+    case 'spine': return back ? 4 : p[1] > 1.18 ? 2 : 3;
+    case 'hips': case 'root': return back ? 5 : 3;
+    case 'upperArmL': return 6;
+    case 'upperArmR': return 7;
+    case 'foreArmL': return 8;
+    case 'foreArmR': return 9;
+    case 'handL': return 10;
+    case 'handR': return 11;
+    case 'thighL': return 12;
+    case 'thighR': return 13;
+    case 'shinL': return 14;
+    case 'shinR': return 15;
+    case 'footL': return 16;
+    case 'footR': return 17;
+    default: return p[1] > 1.16 ? 2 : p[1] > 0.9 ? 3 : p[1] > 0.45 ? (p[0] >= 0 ? 12 : 13) : p[1] > 0.1 ? (p[0] >= 0 ? 14 : 15) : p[0] >= 0 ? 16 : 17;
+  }
+}
+/** Each vertex's weather region (aWxR) and its bind-pose place (aBind: the water line, the sweat's patches, the mud's noise). */
+function weatherAttributes(g, D) {
+  const r = new Float32Array(D.n);
+  for (let i = 0; i < D.n; i++) {
+    let best = 0;
+    for (let k = 1; k < 4; k++) if (D.sw[i * 4 + k] > D.sw[i * 4 + best]) best = k;
+    r[i] = wxRegionOf(BONE_NAMES[D.si[i * 4 + best]], [D.pos[i * 3], D.pos[i * 3 + 1], D.pos[i * 3 + 2]]);
+  }
+  g.setAttribute('aWxR', new THREE.BufferAttribute(r, 1));
+  g.setAttribute('aBind', g.attributes.position);
 }
 
 const hexRGB = (h) => {
@@ -102,24 +143,27 @@ const hexRGB = (h) => {
  * A garment's material: a MeshStandardMaterial (its colour, the material's roughness and sheen) with
  * its print drawn by the pattern's own coordinates (stripes, check, camo, dots, herringbone: they
  * follow the cut, not the world), a weave, wet (darker, glossier, clinging), snow on what faces up.
- * userData.cloth: its uniforms (uCol2, uPrint, uWx (wet, snow), uOff).
+ * userData.cloth: its uniforms (uCol2, uPrint, uWx (wet, snow, regions on), uOff; uWxR, uWxE: his
+ * weather masks and their extras, the figure's own arrays, read per region of each vertex (aWxR):
+ * wet to the water line, mud in the ground's colour drying paler, sweat's dark patches on the back,
+ * the chest's middle and the armpits, snow on what faces up).
  */
 export function clothMaterial(g) {
   const M = CLOTH_MATERIALS[g.mat] ?? CLOTH_MATERIALS.cotton;
   const mat = new THREE.MeshStandardMaterial({ color: hexRGB(g.col), roughness: M.rough, metalness: 0, side: THREE.DoubleSide });
   if (mat.sheen !== undefined && M.sheen) (mat.sheenColor = hexRGB(g.col).multiplyScalar(0.6)), (mat.sheenRoughness = 0.6);
-  const U = { uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector2(0, 0) }, uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uWeave: { value: g.mat === 'leather' ? 0 : g.mat === 'denim' || g.mat === 'canvas' ? 2 : 1 } };
+  const U = { uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uWeave: { value: g.mat === 'leather' ? 0 : g.mat === 'denim' || g.mat === 'canvas' ? 2 : 1 } };
   mat.userData.cloth = U;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aCl;\nvarying vec4 vCl;\nvarying float vUp;\nuniform vec2 uWx;\nuniform float uOff;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aCl;\nattribute vec3 aBind;\nattribute float aWxR;\nvarying vec4 vCl;\nvarying vec3 vBP;\nflat varying float vWxR;\nvarying float vUp;\nuniform vec3 uWx;\nuniform float uOff;')
       // (wet: clinging, pulled in towards his skin by what stood off it)
-      .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position) - normal * (uWx.x * clamp(aCl.z - uOff, 0., .025) * .7);\nvCl = aCl;')
+      .replace('#include <begin_vertex>', 'vec3 transformed = vec3(position) - normal * (uWx.x * clamp(aCl.z - uOff, 0., .025) * .7);\nvCl = aCl;vBP = aBind;vWxR = aWxR;')
       .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\nvUp = normalize(mat3(modelMatrix) * objectNormal).y;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
-varying vec4 vCl;varying float vUp;uniform vec3 uCol2;uniform float uPrint;uniform vec2 uWx;uniform float uWeave;
+varying vec4 vCl;varying vec3 vBP;flat varying float vWxR;varying float vUp;uniform vec3 uCol2;uniform float uPrint;uniform vec3 uWx;uniform float uWeave;uniform vec4 uWxR[18];uniform vec4 uWxE[2];vec4 clW;
 float clH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float clN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(clH(i),clH(i+vec2(1,0)),f.x),mix(clH(i+vec2(0,1)),clH(i+vec2(1,1)),f.x),f.y);}`)
       .replace(
@@ -136,16 +180,36 @@ float clN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(clH(
   // the weave: threads across and down, finely
   float w=uWeave>1.5?abs(sin((q.x+q.y)*1400.))*.06:uWeave>.5?(abs(sin(q.x*1800.))+abs(sin(q.y*1800.)))*.025:0.;
   diffuseColor.rgb*=1.-w+.04*(clN(q*120.)-.5);
-  // wet: darker; snow on what faces up
-  diffuseColor.rgb*=1.-.45*uWx.x;
-  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.94,.97),uWx.y*smoothstep(.25,.75,vUp));}`,
+  // the weather: his masks by the region under this point (phase 5: sim/bodyWeather.js), or the garment's most
+  clW=vec4(uWx.x,0.,uWx.y,0.);
+  if(uWx.z>.5){clW=uWxR[int(vWxR+.5)];
+   // wet to the water line's mark
+   if(uWxE[1].y>0.)clW.x=max(clW.x,uWxE[1].y*(1.-smoothstep(uWxE[1].x-.025,uWxE[1].x+.012,vBP.y+.01*clN(vBP.xz*40.))));}
+  vec2 bq=vec2(vBP.x+vBP.z*.7,vBP.y);
+  // sweat: dark patches spreading from the back's middle, the chest's middle and the armpits
+  if(clW.w>0.){float ax=abs(vBP.x);
+   float pit=1.-smoothstep(.0,.07,length(vec2(ax-.17,(vBP.y-1.3)*.8)));
+   float bk=step(vBP.z,-.02)*(1.-smoothstep(.04,.2,ax))*smoothstep(.95,1.1,vBP.y)*(1.-smoothstep(1.4,1.48,vBP.y));
+   float ch=step(-.02,vBP.z)*(1.-smoothstep(.02,.09,ax))*smoothstep(1.12,1.2,vBP.y)*(1.-smoothstep(1.38,1.44,vBP.y));
+   float pt=max(max(pit,bk),ch)*(.75+.5*clN(bq*30.));pt=smoothstep(1.-clW.w,1.15-clW.w*.9,pt);
+   diffuseColor.rgb*=1.-.33*pt;clW.x=max(clW.x,pt*.6);}
+  // wet: darker
+  diffuseColor.rgb*=1.-.45*clW.x;
+  // mud: blotches in the ground's colour (uWxE[0]), paler as it dries
+  if(clW.y>0.){float mn=clN(bq*20.)*.6+clN(bq*55.+5.)*.4;float mf=smoothstep(.35,.75,clW.y*(.55+.9*mn));
+   vec3 mc=uWxE[0].x+uWxE[0].y+uWxE[0].z>0.?pow(uWxE[0].rgb,vec3(2.2)):vec3(.15,.1,.06);float dr=uWxE[0].w;
+   mc=mix(mc*.72,mc*1.4,dr);diffuseColor.rgb=mix(diffuseColor.rgb,mc*(.85+.3*mn),mf);clW.x=max(clW.x,mf*(1.-dr)*.7);}
+  // snow on what faces up
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.94,.97),clW.z*smoothstep(.25,.75,vUp));}`,
       )
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor*=1.-.55*uWx.x;');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor*=1.-.55*clW.x;');
   };
-  mat.customProgramCacheKey = () => 'cloth-v1';
+  mat.customProgramCacheKey = () => 'cloth-v2';
   return mat;
 }
 
+/** Each weather region's lowest point (m over his soles: sim/bodyWeather.js REGION_GEO), for the water line's weight. */
+const WX_LO = REGION_GEO.map((g) => g.lo);
 /** The weather's regions (sculptLayers.js WX_REGIONS) a part of the body covers. */
 const PART_WX = { torso: [2, 3, 4, 5], neck: [1], head: [0], armL: [6, 8], armR: [7, 9], legL: [12, 14], legR: [13, 15], feet: [16, 17] };
 
@@ -332,13 +396,19 @@ export class ClothRig {
       const P = fig.outfitParts?.[fig.outfitKey];
       if (P) for (const m of P) if (m.userData?.clothLike) m.visible = mode === 'painted';
     }
-    const W = fig.mat?.userData?.uWx?.value;
+    const W = fig.mat?.userData?.uWx?.value, WE = fig.mat?.userData?.uWxE?.value;
     for (const it of this.items) {
-      // the weather over the regions it covers (the most of each)
+      // the weather over the regions it covers (the most of each: its weight and cling), and his masks
+      // themselves read per region of each point (the figure's own arrays: nothing copied)
       if (W) {
         let wet = 0, snow = 0;
         for (const r of it.wx) (wet = Math.max(wet, W[r * 4])), (snow = Math.max(snow, W[r * 4 + 2]));
-        it.mat.userData.cloth.uWx.value.set(wet, snow);
+        // (wading: the water line over what it covers)
+        if (WE && WE[5] > 0) for (const r of it.wx) if (WX_LO[r] < WE[4]) wet = Math.max(wet, WE[5] * Math.min(1, (WE[4] - WX_LO[r]) / 0.3));
+        const C = it.mat.userData.cloth;
+        C.uWx.value.set(wet, snow, 1);
+        C.uWxR.value = W;
+        if (WE) C.uWxE.value = WE;
         it.wet = wet;
       }
       if (mode === 'live' && it.sim !== false && dt > 0) this.stepLive(it, dt, L);
@@ -354,6 +424,9 @@ export class ClothRig {
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
       g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
       g.setAttribute('aCl', it.mesh.geometry.attributes.aCl);
+      // (the weather read by the bind pose's place and region, as the baked drape's)
+      if (it.mesh.geometry.attributes.aWxR) g.setAttribute('aWxR', it.mesh.geometry.attributes.aWxR);
+      if (it.mesh.geometry.attributes.aBind) g.setAttribute('aBind', it.mesh.geometry.attributes.aBind);
       g.setIndex(it.mesh.geometry.index);
       const m = new THREE.Mesh(g, it.mat);
       m.frustumCulled = false;
@@ -391,7 +464,8 @@ export class ClothRig {
       _v.fromArray(c.A).applyMatrix4(_m).toArray(c.a);
       _v.fromArray(c.B).applyMatrix4(_m).toArray(c.b);
     }
-    const Wd = FUR_WIND.value;
+    // (the wind at him: his own (render/bodyWeatherFx.js, sheltered or gusting where he is), else the view's)
+    const Wd = fig.windLocal ?? FUR_WIND.value;
     const pos = it.sim.step(dt, S, caps, [Wd.x, Wd.y, Wd.z, Wd.w], { iters: L.iters, sub: L.sub, mat: CLOTH_MATERIALS[it.g.mat], wet: it.wet ?? 0 });
     // into the mesh's space (its parent's), its normals
     const m = it.liveMesh;
