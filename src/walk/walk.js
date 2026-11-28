@@ -807,7 +807,11 @@ export class Walkthrough {
     const firing = !!A && (this.armsEv ?? []).some((e) => e.type === 'shot');
     let name = this.crawl ? 'crawl' : !moving || sp < 0.15 ? 'idle' : sp > 2.6 ? 'run' : 'walk';
     if (A && A.aimK > 0.5) name = this.crawl ? (firing ? 'proneShoot' : 'proneAim') : firing || f.shown === 'shoot' && this.trigger ? 'shoot' : moving && sp > 0.15 ? 'aimWalk' : 'aim';
-    if (reloading) {
+    // (a grenade thrown: the throw, as the first-person view has it go)
+    const throwing = w.time - (this.thrownAt ?? -9) < 1.1;
+    if (throwing) {
+      if (f.shown !== 'throwGrenade') f.play('throwGrenade', { restart: true, fade: 0.1 });
+    } else if (reloading) {
       if (f.shown !== 'reload') f.play('reload', { restart: true, fade: 0.12 });
     } else if (f.shown !== name) f.play(name);
     f.update(dt);
@@ -2859,6 +2863,7 @@ export class Walkthrough {
     }
     if (this.throwRequested) {
       this.throwRequested = false;
+      this.thrownAt = w.time; // (your figure throws it too, from behind: thirdView)
       const from = [head[0] + aimFwd.x * 0.4, head[1] - 0.1, head[2] + aimFwd.z * 0.4];
       const vel = [aimFwd.x * 9, aimFwd.y * 9 + 2.5, aimFwd.z * 9];
       if (this.nade === 'gas' || this.nade === 'smoke') sim.throwCanister(this.nade, from, vel);

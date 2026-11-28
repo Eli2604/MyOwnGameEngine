@@ -23,30 +23,7 @@ In this order:
 3. **Objects: the edge shading** ([PLAN3 CT](plans/PLAN3.md#phase-ct--objects-a-module-for-designing-objects)):
    a welded box or a boolean's cut edges shade with ragged saw-teeth; split the normals at sharp edges,
    in the stage and in the written .glb.
-4. **Weapons, the view and cameras** (user, 2026-11-28):
-   - **Magazines, rounds and reloads, as things in the world.**
-     - Firing empties the magazine round by round.
-     - Each shot ejects its spent case as an object of its own, which falls, bounces, rolls and lingers (brass on the floor, heard as it lands). Bounded by count and tier.
-     - Reloading is an animation: the empty magazine drops out as an object, a new one comes from the pouch and goes in, and the bolt is worked. Shooting is held back for its time, which depends on skill and the weapon.
-     - Magazines are counted in the loadout. A dropped magazine can be picked up.
-     - Today: the AI soldiers count a magazine and spares and reload with an animation ([ai/soldier.js](../src/ai/soldier.js)). No case or magazine is left in the world, and the player's weapon handling should follow the same rules.
-   - **A camera that follows a bullet, a drone, a grenade, an arrow…:** a film camera's or the walker's view rides with it, slowed or in real time, and comes back when it hits or lands. Usable in Play, in the films and in the Story.
-   - **First person or third person as a game setting.** Both run the same logic for weapon handling, gear and interaction (aiming, reloading, switching, using gear, climbing, driving). Only the camera and what is drawn differ: in first person, your arms and weapon; in third, your whole figure. Today the walker has H / F6 for third person ([walk/walk.js](../src/walk/walk.js)).
-   - **Gear with attachments** (user, 2026-11-28): a weapon carries sub-items that change how it works and looks:
-     - an under-barrel grenade launcher (its own rounds, aim and reload);
-     - a scope or red dot (zoom, the sight picture);
-     - a suppressor (quieter, less flash, a little slower round, longer and heavier);
-     - a bipod, a light or laser, a foregrip.
-     - Fitted and removed in the Rig's Gear & loadout, saved with the agent, drawn on the weapon, and counted in its weight and handling.
-   - **The sniper.**
-     - A kind of human agent whose skills allow the sniper rifle's gear: the scope, the bipod, the ghillie.
-     - Zooming in through the scope.
-     - Holding the breath to steady the reticle's sway: a few seconds of stillness, then the shake comes back stronger.
-     - Heart rate and stance (prone, rested on the bipod) shape the sway.
-     - Range, wind and drop on the bullet's flight, as the ballistics already compute.
-     - The same for the player and the AI snipers.
-     - Today: the marksman rifle (7.62 mm, scoped) is in the loadouts ([ai/loadout.js](../src/ai/loadout.js)) and the Sniper agent exists, but there is no zoom or breath control.
-5. **The older plans' leftovers:**
+4. **The older plans' leftovers:**
    - **BK voyages**: answering the crews' talk ([PLAN3 BK](plans/PLAN3.md#phase-bk--voyages-boats-from-harbour-to-harbour-their-crews-ashore)).
    - **AJ police and riots**: the crowd going round each other and the parked cars; a stolen car
      chased on the road ([PLAN3 AJ](plans/PLAN3.md#phase-aj--the-citys-police-crime-and-riots)).
@@ -75,6 +52,7 @@ One line each; the details are under the phase.
 - **Riders** ([CQ](plans/PLAN3.md#phase-cq--riders-on-their-bikes-the-bikes-look-the-kit-on-a-bent-back)): getting off for you; hanging off in a bend; the head up over the bars; your own figure's body.
 - **The 2026-11-23 requests**: faces ([BV](plans/PLAN3.md#phase-bv--faces-that-move): lips by sound, wrinkles, beards), clouds ([BW](plans/PLAN3.md#phase-bw--clouds-with-shading)), shores ([BX](plans/PLAN3.md#phase-bx--shores-sand-banks-the-swash-and-dunes)), apes and fish ([BY](plans/PLAN3.md#phase-by--water-shy-animals-apes-schools-of-fish)), scent ([BZ](plans/PLAN3.md#phase-bz--the-dogs-scent-what-fades-it)), window entry and flares ([CA](plans/PLAN3.md#phase-ca--soldiers-in-through-the-windows-a-blocked-way-laser-marks-flares)), mirrors and glass ([CB](plans/PLAN3.md#phase-cb--senses-mirrors-glass-and-the-light)), cameras ([CC](plans/PLAN3.md#phase-cc--security-cameras-and-their-power)), creak ([CD](plans/PLAN3.md#phase-cd--wooden-floors-creak)), the winter car ([CE](plans/PLAN3.md#phase-ce--exhaust-the-car-in-winter-shaped-car-bodies)), the office film ([CG](plans/PLAN3.md#phase-cg--the-office-raid-the-second-demo-film)), the road and wind ([CH](plans/PLAN3.md#phase-ch--the-road-under-the-wheels-the-weather-and-the-wind-on-a-car)), the night's light ([CI](plans/PLAN3.md#phase-ci--the-nights-light-and-the-fixes-after-the-seventh-browser-check)).
 - **Quality tiers** ([CF](plans/PLAN3.md#phase-cf--quality-scales-with-the-hardware-the-audit)): 2K textures on ultra, shadow cascades, screen-space reflections, hair and cloth on figures, forest billboards, the view distance.
+- **Weapons and the view** ([CV](plans/PLAN3.md#phase-cv--weapons-as-things-attachments-the-sniper-first-or-third-person-a-follow-camera)): the AI's grenadiers on the launcher and its tactical reloads; your first-person arms (blocks, the reload a tip of the gun); the ghillie suit drawn and its camo by the green; a range card; the AI's long shots bent by drop and wind; Play picking the Rig's agent (so your attachments come from the scene's loadout).
 - **PLAN2 J's harbour**: its moving equipment is not voxels, the hull does not sail, the gate and the rail spur are not served ([PLAN2 J](plans/PLAN2.md#phase-j--the-harbour)).
 
 ### Later
@@ -118,6 +96,7 @@ Bugs and look issues to fix, one line each:
 
 Still to see in a real browser:
 
+- **Weapons and the view** ([CV](plans/PLAN3.md#phase-cv--weapons-as-things-attachments-the-sniper-first-or-third-person-a-follow-camera)): node-tested; the captures of the browser check are in the phase (brass, a reload, the Rig's attachments, the scope, both views, the bullet and drone cams); not heard yet (the cases' ticks, the suppressed report).
 - **This round, not all seen yet**: Groups ([CS](plans/PLAN3.md#phase-cs--groups-a-module-for-groups-of-agents)); the winter look and wind-blown snow ([CP](plans/PLAN3.md#phase-cp--the-winter-look-and-what-the-wind-carries)); sculpting with the bare body, and mouse-wheel zoom in sculpt mode ([CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)); the new bikes ([CQ](plans/PLAN3.md#phase-cq--riders-on-their-bikes-the-bikes-look-the-kit-on-a-bent-back)); Objects beyond the 2026-11-28 check: import, export, the Rig's and the Story's use ([CT](plans/PLAN3.md#phase-ct--objects-a-module-for-designing-objects)).
 - **Not seen or heard**: the road, the weather and the wind on a car in `winterPass` (CH); the dog's scent (BZ, no scene shows it); the creaking floors (CD).
 - **Done in node, mostly not seen** (PLAN3 BI–BU): the sea battle, voyages, a shipyard repair, the intro at speed on a GPU, the ballistics' and the sea's sounds, the forests' creatures, the forest floor, hail, the castle's court, the submarine, the feast; the saves, Access tabs and profiler on an idle machine.
