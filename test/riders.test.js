@@ -266,3 +266,30 @@ test('far off and before the figures load: the stand-ins sit astride (hips on th
     assert.ok(sd * knee[2] > 0.1, 'its knees either side');
   }
 });
+
+test('up on the pegs: the attack position, bent at the hips, the back nearly straight and the head up', () => {
+  const c = newCar({ lap: lapOf('motorcycle') }, { kind: 'motorcycle', x: 0, z: 0, yaw: 0 });
+  boardCar(c, { name: 'rider', mass: 80, p: [0, 0, 0] }, 'drive');
+  const kicker = (x, z) => (Math.abs(z) < 4 && x > 24 && x < 28 ? ((x - 24) / 4) * 0.9 : 0);
+  const F = figure();
+  const b = F.bones;
+  const up = new THREE.Vector3(0, 1, 0);
+  const deg = (a) => ((a * 180) / Math.PI).toFixed(0) + '°';
+  let n = 0, back = 0, head = 0, lo = Infinity, hi = 0;
+  ride(c, F, 40, { ground: (x, z) => ({ y: kicker(x, z), mu: 0.8, road: false }) }, (D, T, A) => {
+    if (A.anim !== 'bikeStand') return;
+    n++;
+    const ch = wp(b.chest), nk = wp(b.neck);
+    const torso = nk.clone().sub(D.hips);
+    // (the back's bend: between the lower back, hips to chest, and the upper, chest to neck; it was
+    // 56°, the spine folded over the bars and the head hanging to the ground)
+    back = Math.max(back, ch.clone().sub(D.hips).angleTo(nk.clone().sub(ch)));
+    head = Math.max(head, wp(b.head).sub(nk).angleTo(up));
+    lo = Math.min(lo, torso.angleTo(up));
+    hi = Math.max(hi, torso.angleTo(up));
+  });
+  assert.ok(n > 20, `${n} frames up on the pegs`);
+  assert.ok(back < (35 * Math.PI) / 180, `the back nearly straight (bent ${deg(back)})`);
+  assert.ok(head < (40 * Math.PI) / 180, `the head up, looking ahead (${deg(head)} from upright)`);
+  assert.ok(lo > (30 * Math.PI) / 180 && hi < (65 * Math.PI) / 180, `leant forward from the hips (${deg(lo)}–${deg(hi)})`);
+});

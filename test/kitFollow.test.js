@@ -124,7 +124,8 @@ test('on the bike, bent to the bars: the pack and the slung rifle stay on his ba
   const before = over([onBike], false), after = over([onBike], true);
   console.log(`pack median / p90 / worst: rigid ${cm(before.pack)}, following ${cm(after.pack)}; rifle ${cm(before.rifle)} -> ${cm(after.rifle)}`);
   assert.ok(packPairs.length > 100 && riflePairs.length > 100, `paired: ${packPairs.length} pack, ${riflePairs.length} rifle vertices`);
-  assert.ok(before.pack[2] > 0.12, `(rigid, it came off his back: ${cm(before.pack)})`);
+  // (since the attack position, bent at the hips with the back nearly straight, the rigid pack comes off less: 11 cm, was 12+)
+  assert.ok(before.pack[2] > 0.08, `(rigid, it came off his back: ${cm(before.pack)})`);
   assert.ok(after.pack[0] < 0.02, `its middle on his back: ${cm(after.pack)}`);
   assert.ok(after.pack[1] < 0.08 && after.pack[2] < before.pack[2] * 0.75, `its bottom lifts no more than a pack's does: ${cm(after.pack)} (rigid ${cm(before.pack)})`);
   assert.ok(after.rifle[1] < 0.05, `the rifle on the pack and his back: ${cm(after.rifle)}`);
