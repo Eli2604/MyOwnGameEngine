@@ -1646,6 +1646,8 @@ export class View {
     this.patches.update(this.time, sim.patches, this.voxels.mode, dt, scale);
     this.flames.skip = this.patches.coarseSkip;
     this.snow.update(this.time);
+    // (its dust and spray lit as the ground is: by the sun, a little by the sky at night)
+    this.groundMarks.light = Math.min(1, 0.08 + 0.6 * this.sun.intensity) * (this.light ?? 1);
     this.groundMarks.update();
     this.sandR.update(dt, this.cameraLocal());
     this.updateSnowCover();
