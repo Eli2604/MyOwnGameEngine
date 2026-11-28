@@ -7,7 +7,7 @@ take it off this list and record it in its plan phase.
 
 ## Being built now
 
-- **A browser check of this round** (Groups, Objects, the winter look, sculpting with hair and cloth, bikes, terrain strokes, weapons, the night sky, the crews and the chase).
+- **Fixes from the round-3 browser check** (branches `editorFix`: Groups, terrain undo, Objects; `playerFix`: third person, the viewmodel, brass, the bullet cam; `lookFix`: exhaust, car snow, round sprites, motocross, the aurora, the moon, the riders' hands, the echo and x-ray views): see Known problems.
 
 ## Next
 
