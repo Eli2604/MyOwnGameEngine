@@ -168,7 +168,10 @@ Its properties, in folders:
   looks at are separate: stand still and look at the helicopter; follow the jeep and look at the
   dragon; orbit the church and look at a soldier. In Edit world a green line links a camera to
   what it follows, a dashed yellow one to what it looks at. (Old cameras keep their *subject by
-  kind* and *which one*.)
+  kind* and *which one*.) **What is in the air** can be followed too (PLAN3 CV, cinema/followCam.js): a
+  round seen in flight (the bullet cam's), a grenade, a 40 mm grenade, a rocket, an arrow, a
+  soldier's drone, by kind (*Subject by kind*: bullet, grenade, gl, rocket, arrow, drone) or by id
+  (`grenade:1`), each faced along its way so *follow* rides behind it.
 - **Path** (Move: *path*, `cinema/path.js`): the camera travels a path drawn in the world. **✎ Draw
   path** (in Move), then each click in the view adds a point (over what you click, *new points* m
   up; in the air at the last point's height); drag a point (blue ball) to move it at its height,
@@ -544,7 +547,9 @@ Esc, a gamepad's Start, or the ☰ button. It pauses the walk and offers:
   (the LOD bias), the grass's fine blades (0: off), field of view, view distance.
 - **Sound**: master, effects (impacts, shots, steps), ambience (wind, rain, fire, leaves).
 - **Controls**: look sensitivity, invert, the gamepad's look speed, analogue driving (on / off)
-  and the sticks' dead zone, and every action's two keys (or mouse buttons) and its gamepad
+  and the sticks' dead zone, **View** (first person: your arms and weapon; third person: your whole
+  figure over the shoulder; the same weapon handling, gear and use either way: walk/viewMode.js;
+  H or F6 in play switches it and keeps it), and every action's two keys (or mouse buttons) and its gamepad
   button (quick save **F5**, quick load **F9** and the profiler **F3** among them). Click one and
   press the new key; a key another action had is swapped onto it. Back to the defaults at the bottom.
 - **Access**: the language (English, Nederlands; the browser's, at first), subtitles and their
@@ -697,6 +702,12 @@ agent**.
 4. **Skills**: who he is deployed as, his tree in a few lines, **🌳 Open skill tree**; a dog's
    tracking, hunting, guarding and search; an animal's hunting.
 5. **Gear & loadout**, **Clips**, **Hit zones**: as below.
+   **Gear & loadout › Attachments** (rig/attachPanel.js, PLAN3 CV): what is fitted to his primary:
+   the optic (red dot, scope), the muzzle (suppressor), under the barrel (foregrip, the 40 mm launcher
+   and its rounds), bipod, light, laser; what does not fit that gun is greyed out, and the scope on a
+   marksman rifle and the bipod want the marksman's branch of his tree (when he has one). Kept in his
+   kit (saved with the agent), weighed in the loadout, drawn on his weapon (operator/attachMeshes.js);
+   a line says what it does (the report's dB, the rise, the zoom levels, the weight and length).
 
 **The skill tree** (rig/overlays.js `openSkillsOverlay`) opens as an overlay **over the stage, not a
 screen of its own**: in the stage under the top bar (ui/overlay.js `openOverlay({ host })`), as the
@@ -1314,7 +1325,9 @@ by a dog, a crash, a door opened, the phoenix freed, a place reached…), so man
 formed, an arrest, you among the arrested, a burglary, the police called, a shop smashed or
 looted, tear gas). A choice sets flags and counters, and loads the next scene (and its place),
 shows a message, or starts a riot in the city (`riot: { size }`: main.js starts it once the city
-is there). `?mode=story` opens this mode. Drag the nodes; ✚ Connect and click two nodes for a choice; the bar counts the storylines
+is there), or has the view ride with what is in the air (*Then follow*: `followCam: { target }`, your
+next shot by the bullet cam, the nearest thing in the air, a grenade, a rocket, an arrow, a drone:
+cinema/followCam.js, PLAN3 CV). `?mode=story` opens this mode. Drag the nodes; ✚ Connect and click two nodes for a choice; the bar counts the storylines
 from the start to the endings. **▶ Run** (in the bar's second row; the storyline is the one picked in **📖 Story ▾**) plays it from its start: the world's events go through
 it each frame (story/runner.js), the path taken lights up in the graph, and an ending keeps the
 playthrough. The stories are kept in the browser; ⤓ Export / ⤒ Import as JSON.

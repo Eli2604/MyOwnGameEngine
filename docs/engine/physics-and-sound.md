@@ -120,6 +120,48 @@ stuff it meets, the angle and its speed, with a simple physical model rather tha
   0.65–2.6 ms a frame on the CPU (the machine shared with other agents), two draw calls.
 - test/ballistics.test.js.
 
+### A bullet's flight: drop, drift and the bullet cam (sim/bulletFlight.js, sim/camRound.js; PLAN3 CV)
+
+- **The flight** ([sim/bulletFlight.js](../../src/sim/bulletFlight.js)): drag a = −k·|v − wind|·(v − wind)
+  with k = ρ·Cd / (2·BC), the BC a G1 one in kg/m² (lb/in² × 703: the 5.56 mm 0.27, the marksman's
+  7.62 mm match round 0.45, the MG's 0.40, the pistol's 0.15) and Cd ~0.5 above the speed of sound,
+  ~0.25 below it; gravity; the weather's wind (windSpeed, windDir: towards). The marksman's round
+  leaves at 830 m/s, keeps ~560 m/s at 500 m and falls ~2.5 m below its bore line there; 5 m/s of
+  crosswind pushes it ~0.25 m aside at 300 m. The rifle is **zeroed** (100 m; the sight 6 cm over the
+  bore): `holdAt(range)` is how far the round lands above or below the point aimed at.
+- **The hitscan stays**: your shots past 100 m go along `chordDir`, the line from the muzzle to where
+  the curved round is at the range of what the sight is on; a long shot lands low and downwind unless
+  you hold over by the scope's mil-dots (1 mrad: 10 cm at 100 m).
+- **The bullet cam** ([sim/camRound.js](../../src/sim/camRound.js)): a round seen in flight: where the
+  hitscan would end is found first (`probeShot`: the first man by his hit zones or wall on the line,
+  as `shoot` looks for them, without its effects), the flight is flown to it and bent so it arrives
+  exactly there, and the shot is fired for real when it arrives (the same muzzle, direction and
+  options): the hit is the hitscan's, and the man it hits is hit when the round reaches him. The
+  follow camera rides it slowed (cinema/followCam.js). A soldier's round followed (Shift+F7, the
+  snipers' shots) that hits you hurts you as his hitscan would have.
+- **A suppressor** (ai/attachments.js): `shoot(..., { suppressed, dB, velK })`: the report's
+  loudness 27 dB down (ai/perception.js: heard over ~60 % of the range), the round 2 % slower, the
+  `shot` event marked `suppressed` (audio/sound.js: the report a dull cough at ~5 % of the gain, the
+  supersonic crack still there; your own shot likewise).
+
+### Cases and magazines as things (sim/brass.js)
+
+- **Spent cases** ([sim/brass.js](../../src/sim/brass.js) `ejectCase`): out of the port ~45 cm behind
+  the muzzle, 1.8–3.2 m/s to the right, 1.5–2.5 up, a little back, spinning; small rigid bodies
+  (5.56 mm 45 × 9.6 mm, 7.62 mm 51 × 12 mm, 9 mm, a red 12-gauge shell) under gravity, bounced off
+  the voxels (kept: 0.42 of the speed off a hard floor, 0.12 off soil; the impact's friction μ·(1 + e)
+  of the speed it came down at, μ 0.28 hard, 0.6 soft), a wall turning them back, rolling across
+  their axis, then lying. A landing faster than 0.7 m/s ticks: a `brassTick` event (audio/sound.js
+  plays brass on what it hit, or a steel magazine's knock).
+- **Dropped magazines** (`dropMag`): the empty one out of a reload (yours, the AI's: `host.magDrop`),
+  falling, knocking once or twice, lying flat; with rounds left one can be picked up (`pickUpMag`,
+  E: the same gun's, or the same family's: the rifle's and the carbine's 5.56).
+- **Bounded and cheap**: cases and magazines are capped by tier (render/brass.js `BRASS_CAP`: 24 on
+  lowest … 320 on ultra; magazines 4 … 32), the oldest removed first; `stepBrass` does nothing while
+  all lie still (`awake` 0), and the instanced meshes (one for the cases, one for the magazines) are
+  rewritten only when something changed (`ver`).
+- test/weaponState.test.js, test/attachments.test.js, test/followCam.test.js.
+
 ## Sound from physics
 
 The sounds are synthesised, not recorded, and take their parameters from the state of their
@@ -761,6 +803,7 @@ What the impacts, bodies and sounds do not do yet (moved from docs/TODO.md on 20
 to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
 
 - Ballistics ([PLAN3 phase BN](../plans/PLAN3.md#phase-bn--ballistics-ricochets-penetration-impacts-the-seas-sounds),  [physics-and-sound.md](#bullets-ricochet-penetration-embedding-simballisticsjs-plan3-bn)):  a round through a man is not continued (no over-penetration); the shotgun's pellets fly as one  round; arrows and the tank's shells keep their own models; the soldiers hold fire for a ricochet  towards their own men but do not yet bounce rounds round cover on purpose; a chewed-out block  falls as a broken pane does (no flying debris); the ricochet whine, the strikes and the sea's  voices (the chanty, the fiddle, the pawls, the kraken, the intro's ambience) not yet heard in a  browser (headless captures have no sound).
+- Bullet flight and brass (PLAN3 CV, node-tested): the cases are points with a radius (they do not stand on end or roll down a slope by its angle, they do not collide with each other or with people); a case is not kicked by a foot; the drop and drift bend only your shots past 100 m; the bullet cam's round flies through what moves into its way (the hitscan on arrival decides).
 - Furniture as bodies (sim/furniture.js, PLAN2 K): water from a hose, an extinguisher or a
   sprinkler does not wet a part (a burning piece goes out only for want of oxygen); a plastic part
   does not melt; the AI walks through furniture (a man walking calmly only brushes what stands on the

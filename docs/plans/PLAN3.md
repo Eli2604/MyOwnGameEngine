@@ -2444,9 +2444,78 @@ point clouds, a photo to depth or a silhouette.
     - **Northern and southern lights** by latitude and a solar-activity setting: green and red curtains that move, lighting snow and water.
   - Scaled by quality tier, cheap on the laptop's medium.
 
+## Phase CV — weapons as things, attachments, the sniper, first or third person, a follow camera
+
+**Status: Built 2026-11-28 (branch `weapons`); node-tested; the browser check below.** The request
+(user, 2026-11-28, docs/TODO.md *Weapons, the view and cameras*): magazines emptied round by round,
+spent cases and dropped magazines lingering as objects, the reload as an animation that holds the
+shooting back; a camera that follows a bullet, a drone, …; first or third person as a setting on one
+logic; the sniper (zoom, breath control, steadier shots); and, added later, gear with sub-items: a
+grenade launcher, a scope, a suppressor on the weapon.
+
+- **One weapon state for the AI and you** ([ai/weaponState.js](../../src/ai/weaponState.js)): the
+  magazine empties round by round, each spare counted with its own rounds (a **tactical reload** puts
+  a part-used one back in the pouch; a dry one drops the empty), the **reload in phases** (release,
+  draw, insert, the bolt worked when dry; a pump shotgun shell by shell) holding fire for the gun's
+  time × experience × what is fitted; the AI's reload follows the same plan (ai/soldier.js `manage`,
+  the same totals as before) and drops its magazine through `host.magDrop`.
+- **Cases and magazines as things** ([sim/brass.js](../../src/sim/brass.js), drawn instanced by
+  [render/brass.js](../../src/render/brass.js)): out of the port (1.8–3.2 m/s to the right), they fall,
+  bounce off the voxels (brass on stone jumps, on soil it stays), roll, tick as they land (`brassTick`:
+  audio/sound.js plays brass or a steel magazine on what it hit) and lie; capped by tier (cases 24–320,
+  magazines 4–32), the oldest first; nothing a step while all lie still, the instances redrawn only on
+  a change. A magazine with rounds in it is picked up with E (the rifle's and the carbine's fit each other).
+- **Attachments** ([ai/attachments.js](../../src/ai/attachments.js)): optic (red dot ×1.5, a 4–12×
+  scope with a mil-dot reticle), suppressor (the report −27 dB, so the AI hears it over ~60 % of the
+  range by ai/perception.js; the flash ×0.15; 2 % slower; +18 cm, +0.55 kg), foregrip (rise ×0.85),
+  an under-barrel **40 mm launcher** (its own rounds, its arc, its own reload; fired as a world
+  projectile that bursts where it strikes), bipod (deployed prone or rested: the sway ×0.12), light,
+  laser. What fits which gun; kept in the kit (`kit.attach`, saved with the agent), counted in the
+  loadout's weight (ai/loadout.js `kitMass`) and handling (`handlingK`), drawn on the weapon in the
+  Rig, on your figure and on the soldiers ([operator/attachMeshes.js](../../src/operator/attachMeshes.js))
+  and on your first-person gun ([walk/viewModel.js](../../src/walk/viewModel.js)). The Rig's
+  **Gear & loadout › Attachments** ([rig/attachPanel.js](../../src/rig/attachPanel.js)).
+- **The sniper**: the **marksman branch** in [ai/skills.js](../../src/ai/skills.js) (the sniper rifle,
+  the scope, the bipod, breath control, the ghillie suit), not in any archetype's own list; the
+  Sniper agent has it, with a scope, bipod, suppressor and a ghillie suit (ai/loadout.js: camo 0.7
+  for the AI's eyes). The **sway** ([ai/sway.js](../../src/ai/sway.js)): by heart rate, stance
+  (standing, kneeling, prone, rested, the bipod), fatigue and experience; Shift held while aiming holds
+  the breath (× 0.22 for 3–7 s by experience and fitness), then the strain (up to × 2.4, the heart
+  climbing), then a recovery. The scope's picture ([walk/scopeView.js](../../src/walk/scopeView.js))
+  with its reticle wandering by the sway; the wheel steps the zoom. **Drop and wind**
+  ([sim/bulletFlight.js](../../src/sim/bulletFlight.js)): drag by a G1 BC, gravity, the weather's
+  wind; zeroed at 100 m; the hitscan bent to where the curved round lands (`chordDir`): a 7.62 mm
+  round falls ~2.5 m below its bore line at 500 m. **The AI marksman** uses the same sway: on target he
+  holds his breath and fires at a steady moment (ai/soldier.js `sniperTrigger`, ai/squad.js).
+- **First or third person** ([walk/viewMode.js](../../src/walk/viewMode.js)): the game menu's
+  Controls › View and H / F6 (kept as the setting). Your weapon handling is one module
+  ([walk/arms.js](../../src/walk/arms.js)) that does not know the view (test/arms.test.js plays the same
+  script in both and gets the same events); what you breathe, reach, light and shoot from is your
+  eyes (`eyeP`), not the camera: before, in third person the face's air and heat, the lamp, the
+  beam, a strike's reach and the muzzle were taken at the camera 2.6 m behind you. From behind, the
+  shot goes from your muzzle to what the crosshair is on; your figure plays the aim, the shots, the
+  reload; through a scope the view is the scope's in both.
+- **A follow camera** ([cinema/followCam.js](../../src/cinema/followCam.js)): rides behind a round, a
+  grenade, a 40 mm grenade, a rocket, an arrow or a drone, the world slowed (a round × 0.03, the rest
+  × 0.3, a drone in real time), back when it lands. The **bullet cam**
+  ([sim/camRound.js](../../src/sim/camRound.js)): a visible round flown along the ballistic path to
+  where the hitscan ends, the hitscan fired when it arrives (the hit is still the hitscan's). In Play
+  F7 (your next round), Shift+F7 (the snipers' shots), F8 (what is in the air); the films (the
+  subjects 'bullet', 'grenade', 'gl', 'rocket', 'arrow', 'drone': cinema/rig.js); the Story (an action
+  `followCam: { target }`; the edge's *Then follow*).
+- Tests: test/weaponState.test.js, test/attachments.test.js, test/sway.test.js, test/arms.test.js,
+  test/followCam.test.js.
+- **What's left:**
+  - The AI's grenadiers do not use the launcher yet (the hand grenade still); the AI never makes a tactical reload (it reloads dry).
+  - Your first-person arms are blocks (sleeves and gloves), not the operator's arms; the reload is the gun tipping, not hands taking the magazine out.
+  - The ghillie suit is not drawn on the figure (its colour over the camouflage is the looks'); its camo is not tied to the ground's green.
+  - The scope's picture is the camera's zoom with an overlay: no lens distortion, no parallax or eye relief; the mil-dots are at the true scale but there is no range card or windage readout.
+  - A round's flight is bent only past 100 m and only for your shots; the AI's long shots are hitscans as before (he is taken to dial the range).
+  - Play cannot pick the Rig's agent yet (the TODO's Rig item), so in Play your attachments come from the scene's loadout.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
