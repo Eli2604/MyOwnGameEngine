@@ -12,6 +12,9 @@
  *   FixedJoint(a, b, anchor)        glued (breakable with breakImpulse)
  *   DistanceJoint(a, b, anchorA, anchorB, { min, max })   a rod (min = max) or a rope (max only)
  *   SliderJoint(a, b, anchor, axis, { lower, upper, motorSpeed, maxMotorForce })  a piston
+ *   SpringJoint(a, b, anchorA, anchorB, { k, c, rest, min, max })   a coil spring and damper between
+ *       two points (a car's suspension strut): its force along the line, k × (rest − length) − c ×
+ *       the closing speed, put on both bodies each substep; min, max: the bump and rebound stops (rows)
  *
  * Every joint: collideConnected (false: the two bodies do not collide), breakImpulse (N·s in one
  * step: it breaks, joint.broken = true), enabled.
@@ -297,6 +300,52 @@ export class DistanceJoint extends Joint {
     } else this.row(0).lambda = 0;
     if (this.min > 0 && L - this.min < 0.1 * this.min + 0.05) {
       const [la, aa, lb, ab] = J(1);
+      this.ge(this.row(1).set(this.a, this.b, la, aa, lb, ab), L - this.min, h, beta, maxBias);
+    } else this.row(1).lambda = 0;
+  }
+}
+
+export class SpringJoint extends Joint {
+  constructor(a, b, anchorA, anchorB, opts = {}) {
+    super(a, b, { collideConnected: true, ...opts });
+    this.type = 'spring';
+    this.la = this.local(a, anchorA);
+    this.lb = this.local(b, anchorB);
+    const L = vlen(vsub(T(), anchorB, anchorA));
+    this.k = opts.k ?? 0;
+    this.c = opts.c ?? 0;
+    this.rest = opts.rest ?? L;
+    this.min = opts.min ?? null;
+    this.max = opts.max ?? null;
+    this.force = 0; // (N, + pushing apart: its last)
+    this.len = L;
+  }
+  get length() {
+    return vlen(vsub(T(), this.world(this.b, this.lb), this.world(this.a, this.la)));
+  }
+  prepare(h, beta, maxBias) {
+    this.active.length = 0;
+    const pA = this.world(this.a, this.la), pB = this.world(this.b, this.lb);
+    const rA = this.r(this.a, this.la), rB = this.r(this.b, this.lb);
+    const d = vsub(T(), pB, pA);
+    const L = vlen(d);
+    const n = L > 1e-9 ? vscale(T(), d, 1 / L) : [0, 1, 0];
+    const vA = this.a ? this.a.velocityAt(pA) : [0, 0, 0], vB = this.b ? this.b.velocityAt(pB) : [0, 0, 0];
+    const vrel = vdot(vsub(T(), vB, vA), n); // (+: opening)
+    const F = this.k * (this.rest - L) - this.c * vrel;
+    this.force = F;
+    this.len = L;
+    const J = vscale(T(), n, F * h);
+    if (this.b && this.b.im) this.b.applyImpulse(J, pB);
+    if (this.a && this.a.im) this.a.applyImpulse(vscale(T(), J, -1), pA);
+    // the stops: C = max − L ≥ 0 (rebound), L − min ≥ 0 (bump)
+    const Jr = (s) => [vscale(T(), n, -s), vscale(T(), vcross(T(), rA, n), -s), vscale(T(), n, s), vscale(T(), vcross(T(), rB, n), s)];
+    if (this.max !== null && this.max - L < 0.02) {
+      const [la, aa, lb, ab] = Jr(-1);
+      this.ge(this.row(0).set(this.a, this.b, la, aa, lb, ab), this.max - L, h, beta, maxBias);
+    } else this.row(0).lambda = 0;
+    if (this.min !== null && L - this.min < 0.02) {
+      const [la, aa, lb, ab] = Jr(1);
       this.ge(this.row(1).set(this.a, this.b, la, aa, lb, ab), L - this.min, h, beta, maxBias);
     } else this.row(1).lambda = 0;
   }
