@@ -211,6 +211,9 @@ export const SEA_WAVES = {
   uTime: { value: 0 },
   uLevel: { value: 0 },
   uSeaOn: { value: 0 },
+  // (the place's origin in the world of places, its x and z: the waves' phases taken from there, so
+  // the sea is one sea across the places: crossing into another with the frigate it does not jump)
+  uSeaOrigin: { value: new THREE.Vector2() },
 };
 /**
  * The white water laid on the sea in spots [x, z, r, s] (render/waveSpray.js setFoam: the waves
@@ -271,8 +274,11 @@ export const RISE_STEPS = 4;
  * as the sea's own vertex shader moves it (oWaves): waves [{ x, y (its way), z (k), w (amplitude) }],
  * steep (uSteep). -> out [dx, dy, dz].
  */
-export function gerstnerAt(waves, steep, t, x, z, out = [0, 0, 0]) {
+export function gerstnerAt(waves, steep, t, x, z, out = [0, 0, 0], o = SEA_WAVES.uSeaOrigin.value) {
   let dx = 0, dy = 0, dz = 0;
+  // (o: the place's origin in the world of places, uSeaOrigin)
+  x += o.x;
+  z += o.y;
   for (let k = 0; k < waves.length; k++) {
     const w = waves[k];
     const kk = w.z, a = w.w;
@@ -312,12 +318,13 @@ export function riseOver(waves, steep, t, x, z, steps = RISE_STEPS) {
 export const OCEAN_RISE_GLSL = /* glsl */ `
 uniform vec4 uWaves[${MAX_WAVES}];
 uniform float uSteep, uTime, uLevel;
+uniform vec2 uSeaOrigin;
 vec3 oceanDisp(vec2 xz) {
   vec3 d = vec3(0.0);
   for (int k = 0; k < ${MAX_WAVES}; k++) {
     vec4 w = uWaves[k];
     if (w.z <= 0.0) continue;
-    float ph = w.z * dot(w.xy, xz) - sqrt(9.81 * w.z) * uTime + float(k) * 1.7;
+    float ph = w.z * dot(w.xy, xz + uSeaOrigin) - sqrt(9.81 * w.z) * uTime + float(k) * 1.7;
     float q = min(1.0, uSteep / (w.z * max(w.w, 1e-4) * ${MAX_WAVES.toFixed(1)}));
     float c = cos(ph);
     d += vec3(q * w.w * w.x * c, w.w * sin(ph), q * w.w * w.y * c);
@@ -336,6 +343,7 @@ export class Ocean {
       uTime: SEA_WAVES.uTime,
       uWaves: SEA_WAVES.uWaves,
       uSteep: SEA_WAVES.uSteep,
+      uSeaOrigin: SEA_WAVES.uSeaOrigin,
       uHs: { value: 0.3 },
       uWind: { value: 0 },
       uRain: { value: 0 },
@@ -668,6 +676,7 @@ export class Ocean {
     const u = this.uniforms;
     if (!this.mesh) return 0;
     const t = u.uTime.value;
+    const o = SEA_WAVES.uSeaOrigin.value;
     const b = u.uDepthBox.value;
     let dep = DEEP;
     if (this.depthData && this.world) {
@@ -699,7 +708,7 @@ export class Ocean {
     let y = -dip;
     u.uWaves.value.forEach((wv, k) => {
       const om = Math.sqrt(9.81 * wv.z);
-      y += wv.w * damp * Math.sin(wv.z * (wv.x * x + wv.y * z) - om * t + k * 1.7);
+      y += wv.w * damp * Math.sin(wv.z * (wv.x * (x + o.x) + wv.y * (z + o.y)) - om * t + k * 1.7);
     });
     return y;
   }
@@ -711,7 +720,7 @@ export class Ocean {
       Object.assign(shader.uniforms, U, WATER_UNIFORMS);
       const common = /* glsl */ `
 uniform float uTime, uSteep, uHs, uWind, uRain, uGrey, uLevel, uHasHole;
-uniform vec2 uDir;
+uniform vec2 uDir, uSeaOrigin;
 uniform vec4 uWaves[${MAX_WAVES}];
 uniform vec3 uSky;
 uniform sampler2D uDepthTex;
@@ -851,7 +860,7 @@ vec3 oWaves(vec2 xz, float damp, out vec3 n) {
     vec4 w = uWaves[k];
     float kk = w.z, a = w.w * damp;
     float om = sqrt(9.81 * kk);
-    float ph = kk * dot(w.xy, xz) - om * uTime + float(k) * 1.7;
+    float ph = kk * dot(w.xy, xz + uSeaOrigin) - om * uTime + float(k) * 1.7;
     float s = sin(ph), c = cos(ph);
     float q = uSteep / (kk * max(w.w, 1e-4) * ${MAX_WAVES.toFixed(1)});
     q = min(q, 1.0);

@@ -419,11 +419,14 @@ export function framePose(b) {
  * The waves of a weather (as render/ocean.js draws them): significant height of a fully
  * developed sea Hs ≈ 0.15 + 0.0246·U² (capped for the scale of the scenes; above ~10 m/s it grows
  * more slowly, up to 4.5 m), the peak wavelength 0.83·U² (7–110 m), eight components spread round
- * the wind, each travelling at the deep-water speed ω = √(g·k).
+ * the wind, each travelling at the deep-water speed ω = √(g·k). origin: [x, z], the place's origin
+ * in the world of places (world.seaOrigin; render/ocean.js uSeaOrigin): the phases taken from there,
+ * so every place's sea is the one sea (null: the place's own frame, as before).
  */
 export const WAVE_SHARE = [1, 0.63, 0.41, 0.27, 0.18, 0.12, 0.08, 0.055];
 export const WAVE_SPREAD = [0, 0.45, -0.38, 0.8, -0.7, 1.05, -0.95, 0.25];
-export function waveSpectrum(weather = {}) {
+export function waveSpectrum(weather = {}, origin = null) {
+  const ox = origin?.[0] ?? 0, oz = origin?.[1] ?? 0;
   const U = weather.windSpeed ?? 0;
   const dir = ((weather.windDir ?? 0) * Math.PI) / 180;
   const Hs = Math.min(U <= 9.5 ? 2.2 : 2.2 + (U - 9.5) * 0.16, 4.5, 0.15 + 0.0246 * U * U);
@@ -435,7 +438,8 @@ export function waveSpectrum(weather = {}) {
     const a = dir + WAVE_SPREAD[k] * (0.5 + 0.5 * Math.min(1, U / 8));
     const amp = (Hs / 2) * (f / sum) * 1.6 * (k >= 3 ? 1 + 1.5 * turb : 1);
     const kk = (2 * Math.PI) / L;
-    return { dx: Math.cos(a), dz: Math.sin(a), k: kk, amp, omega: Math.sqrt(G * kk), phase: k * 1.7 };
+    const dx = Math.cos(a), dz = Math.sin(a);
+    return { dx, dz, k: kk, amp, omega: Math.sqrt(G * kk), phase: k * 1.7 + ((kk * (dx * ox + dz * oz)) % (2 * Math.PI)) };
   });
   return { Hs, Lp, U, dir, waves };
 }
@@ -1100,10 +1104,11 @@ export function stepFloats(sim, dt) {
         // (no view drawing the sea: the weather's waves, lower in the shallows by the shore as
         // render/ocean.js has them: shoaling, down to 12 % where it is shallower than 1.3·Hs)
         const W = sim.weather ?? {};
-        if (!f.waves || f.wavesU !== W.windSpeed || f.wavesD !== W.windDir) {
+        if (!f.waves || f.wavesU !== W.windSpeed || f.wavesD !== W.windDir || f.wavesO !== w.seaOrigin) {
           f.wavesU = W.windSpeed;
           f.wavesD = W.windDir;
-          const sp = waveSpectrum(W);
+          f.wavesO = w.seaOrigin;
+          const sp = waveSpectrum(W, w.seaOrigin ?? null);
           const shoal = Math.min(1, Math.max(0.12, (f.water.level - f.bottom) / Math.max(0.6, 1.3 * sp.Hs)));
           f.waves = { ...sp, Hs: sp.Hs * shoal, waves: sp.waves.map((wv) => ({ ...wv, amp: wv.amp * shoal })) };
         }

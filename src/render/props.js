@@ -21,6 +21,14 @@ import { colossusFigure } from './colossusFigure.js';
 export const PROP_LOD = [24, 1];
 
 /**
+ * Each frigate prop's drawing (render/frigate.js), kept by the prop: carried into another place with
+ * you aboard (src/ship/frigateWorld.js carryFrigate: the same prop in the next place's world), she
+ * is drawn on by the same drawing, not built again (~0.35 s of building, her crew's figures and her
+ * sails' cloth started again: the hitch at the place's change).
+ */
+export const FRIGATE_DRAWN = new WeakMap();
+
+/**
  * Detail that is drawn but not simulated (`props` of a model): the mast, radars
  * and antennas on a carrier's island, catapult tracks and arresting wires on its
  * deck, the safety nets along the deck edge, painted numbers. They follow the
@@ -80,9 +88,14 @@ export class PropsRenderer {
     this.group.clear();
     if (K) {
       this.world = world;
-      for (const o of K.children) this.group.add(o);
+      // (a frigate that has sailed off into another place since is not here; one carried back is drawn
+      // by the drawing she sailed with: FRIGATE_DRAWN)
+      const gone = (pr) => pr?.type === 'frigate' && !(world.props ?? []).includes(pr);
+      for (const o of K.children) if (!gone(o.userData.prop)) this.group.add(o);
       this.spin = K.spin;
-      this.drawings = K.drawings;
+      this.drawings = K.drawings.filter((d) => !(d instanceof FrigateDrawing && gone(d.pr)));
+      for (const d of this.drawings) if (d instanceof FrigateDrawing) d.rehome(world);
+      K.lodItems = K.lodItems.filter((it) => !gone(it.o.userData.prop));
       this.lodItems = K.lodItems;
       this.propsBuilt = K.propsBuilt ?? world.props?.length ?? 0;
       this.decals = K.decals?.apply(this.sunDir ? [this.sunDir.x, this.sunDir.z] : null) ?? null;
@@ -367,7 +380,11 @@ export class PropsRenderer {
       }
       case 'frigate': {
         // the frigate: its hull modelled over its voxels, its rig, sails, guns and what moves (render/frigate.js)
-        const d = new FrigateDrawing(pr, this.world);
+        // (carried in from another place: the drawing she had there, FRIGATE_DRAWN)
+        const had = FRIGATE_DRAWN.get(pr);
+        const d = had && had.world && had.world !== this.world ? had : new FrigateDrawing(pr, this.world);
+        if (d === had) d.rehome(this.world);
+        FRIGATE_DRAWN.set(pr, d);
         this.drawings.push(d);
         return d.group;
       }

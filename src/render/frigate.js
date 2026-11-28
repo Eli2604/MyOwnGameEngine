@@ -1395,6 +1395,17 @@ export class FrigateDrawing {
     this.sailMesh.castShadow = lv < 2;
   }
 
+  /**
+   * Drawn on in another place's world (render/props.js FRIGATE_DRAWN: she was carried there with you
+   * aboard, src/ship/frigateWorld.js carryFrigate): her simulation looked up there again; her hull
+   * stays as it is (unbound under way, tied to her voxels again once she is berthed at home).
+   */
+  rehome(world) {
+    if (this.world === world) return;
+    this.world = world;
+    this._sim = null;
+  }
+
   update(dt = 0) {
     this.time += dt;
     this.hull.update(dt);
