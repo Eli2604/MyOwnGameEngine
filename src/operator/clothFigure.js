@@ -480,6 +480,16 @@ export function drapedPiece(fig, g, opts = {}) {
   const key = garmentKey(g) + '|' + (opts.off ?? '') + '|' + (opts.tag ?? '');
   let D = PIECES.get(key);
   if (!D) PIECES.set(key, (D = drapeGarment(g, { off: opts.off, extra: opts.extra, h: opts.h ?? 0.03, steps: opts.steps ?? 60 })));
+  if (!fig.skel) {
+    // (a figure with no skeleton: a stand-in of the tests; the drape as it hangs, on his hips)
+    const g2 = new THREE.BufferGeometry();
+    g2.setAttribute('position', new THREE.BufferAttribute(D.pos, 3));
+    g2.setIndex(new THREE.BufferAttribute(D.idx, 1));
+    const m = new THREE.Mesh(g2, clothMaterial(g));
+    m.userData.cloth = g.t;
+    (fig.bones?.hips ?? fig.group)?.add(m);
+    return m;
+  }
   // (every operator figure has the same bones in the same order: one geometry per piece)
   const geo = (D.geo ??= drapeGeometry(D, fig.skel));
   const m = new THREE.SkinnedMesh(geo, clothMaterial(g));
