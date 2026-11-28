@@ -54,6 +54,19 @@ const CSS = `
 #modebar .grp-read{padding:0 8px;font:11px/1.2 ui-monospace,monospace;color:#a9a6a0;white-space:nowrap}
 `;
 
+/** The world's renderers for a group's members (the men, the dogs, the animals and birds, the apes), under parent. */
+export function groupRenderers(parent) {
+  return { men: new EnemyRenderer(parent, null), dogs: new DogRenderer(parent), animals: new AnimalRenderer(parent), apes: new ApeRenderer(parent) };
+}
+/** The members of the preview's world W (ai/groupBehaviour.js previewWorld) drawn by them, dt s on, seen from cam. */
+export function drawGroupMembers(R, W, dt, cam) {
+  W.time ??= 0;
+  R.men.update(W, W.time);
+  R.dogs.update(W, W.time, dt);
+  R.animals.update(W, W.time, dt, cam);
+  R.apes.update(W, W.time, dt, cam);
+}
+
 export function mountGroups(root, opts = {}) {
   root.classList.add('grpst');
   if (!document.getElementById('grpst-css')) {
@@ -113,7 +126,7 @@ export function mountGroups(root, opts = {}) {
   // the members: the world's renderers
   const figures = new THREE.Group();
   scene.add(figures);
-  const R = { men: new EnemyRenderer(figures, null), dogs: new DogRenderer(figures), animals: new AnimalRenderer(figures), apes: new ApeRenderer(figures) };
+  const R = groupRenderers(figures);
   // the fish: small darts, each its species' colours
   let fishMesh = null;
 
@@ -124,6 +137,7 @@ export function mountGroups(root, opts = {}) {
   let last = 0;
   let fitted = null;
   let panel = null;
+  let failed = false;
 
   const lineOf = (pts, color, y = 0.06, closed = true) => {
     const P = pts.map(([x, z]) => new THREE.Vector3(x, y, z));
@@ -228,11 +242,13 @@ export function mountGroups(root, opts = {}) {
       for (let k = 0; k < n; k++) stepGroup(W, dt / n);
     }
     if (W) {
-      W.time ??= 0;
-      R.men.update(W, W.time);
-      R.dogs.update(W, W.time, dt);
-      R.animals.update(W, W.time, dt, camera.position);
-      R.apes.update(W, W.time, dt, camera.position);
+      // (a renderer that fails is said once, not every frame, and stops neither the panel nor the view)
+      try {
+        drawGroupMembers(R, W, dt, camera.position);
+      } catch (err) {
+        if (!failed) console.error('Groups: the preview could not draw the group:', err);
+        failed = true;
+      }
       drawFish();
       if (W.threat) {
         threatMark.visible = true;

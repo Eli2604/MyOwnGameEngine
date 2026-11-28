@@ -38,12 +38,34 @@ function paces(m) {
   return [S?.gaits?.walk ?? 1, S?.gaits?.run ?? 6];
 }
 
+/**
+ * What the world's renderers read of a sim World beside its members (render/enemies.js: the events
+ * it plays, the voxels its ragdolls, physics and lights fall on, physics/voxelCollider.js fromWorld):
+ * an empty grid over flat ground at y = 0 (the collider's floor), no events. The preview has no voxels.
+ */
+export function emptyGround(w, h = 0.25) {
+  return Object.assign(w, {
+    h,
+    nx: 0,
+    ny: 0,
+    nz: 0,
+    mat: new Uint8Array(0),
+    flags: new Uint8Array(0),
+    owner: new Int32Array(0),
+    events: [],
+    inBounds: () => false,
+    idx: () => -1,
+    voxelAt: () => -1,
+  });
+}
+
 /** The group's little world: its members in formation at the origin, the group facing −z. */
 export function previewWorld(g, lib = [], { seed = 1 } = {}) {
   const G = normalizeGroup(g);
   const L = placeMembers(G, lib);
   const side = SIDES[G.side].side;
   const w = { time: 0, group: G, members: [], enemies: [], dogs: [], animals: [], apes: [], fish: [], threat: null, goal: [0, 0], goalT: 0, leg: 0, dir: 1, wait: 0, visited: [], alarm: false, rand: rngOf(seed), size: [80, 10, 80] };
+  emptyGround(w);
   let apeK = 0;
   L.forEach((m, k) => {
     const base = { p: m.slot.slice(), vel: [0, 0, 0], yaw: Math.PI, speed: 0, slot: m.slot.slice(), as: m.as, k, home: m.slot.slice(), group: G.name, seed: w.rand() };
