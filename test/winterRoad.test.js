@@ -150,3 +150,15 @@ test('winter pass: the cars are not stuck in its first 30 s (steps of 0.1 s, as 
   // the car on winter tyres has been over the bridge's black ice (and lived): past it
   assert.ok(st[0].c.x > 125 || st[0].c.lap.i > 4, `the car past the bridge (x ${st[0].c.x.toFixed(0)}, leg ${st[0].c.lap.i})`);
 });
+
+test('winter pass: yours, parked in the lay-by, stands under the night\'s snow (the fields\' snow round it); the lapping cars do not', LONG, () => {
+  // (a browser check: roof, bonnet and boot 0, 0, 0 after 80 s: the weather has no snowCover, the snow is the terrain's)
+  const sim = scene();
+  for (let t = 0; t < 3; t += 0.1) sim.step(0.1);
+  const cars = sim.world.cars;
+  const mine = cars.find((c) => !c.lap);
+  assert.ok(mine?.winter, 'its winter state');
+  const s = mine.winter.surf;
+  assert.ok(s.roof.d > 0.05 && s.bonnet.d > 0.04 && s.boot.d > 0.04, `snow on it ${[s.roof.d, s.bonnet.d, s.boot.d].map((d) => d.toFixed(3))}`);
+  for (const c of cars.filter((c) => c.lap)) assert.ok((c.winter?.surf.roof.d ?? 0) < 0.01, 'a car driving its lap: none');
+});

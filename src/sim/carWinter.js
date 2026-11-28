@@ -140,7 +140,10 @@ export function carWinter(c, env = {}) {
   if (pf === 'heavy') frost = 1;
   else if (pf === 'light') frost = 0.45;
   else if (pf === 'auto' && Tamb <= 1) frost = clamp((1.5 - Tamb) / 5, 0, 1) * clamp((RH - 0.45) / 0.35, 0, 1) * (env.clear ?? 0.5);
-  const snow = Number(c.params?.snowOnCar ?? (env.snowCover > 0 && Tamb < 1.5 ? env.snowCover * 0.6 : 0)) || 0;
+  // (the night's snow: the weather's lying snow, else the snow lying on the ground round it (a
+  // scene's snowfields: groundSnowNear) on a car that stood there, not one already driving its lap)
+  const fromGround = env.groundSnow > 0 && Tamb < 3 && !c.params?.lap ? Math.min(0.12, env.groundSnow * 0.5) : 0;
+  const snow = Number(c.params?.snowOnCar ?? (env.snowCover > 0 && Tamb < 1.5 ? env.snowCover * 0.6 : fromGround)) || 0;
   for (const id of PANES) {
     const P = W.panes[id];
     P.T.fill(Tamb - 2 * (env.clear ?? 0.5));
@@ -424,6 +427,32 @@ export function roofedAt(w, x, y, z) {
   return t >= 0 && (t + 1) * w.h > y;
 }
 
+/**
+ * The snow lying on the ground round car c (m: the mean depth over the snow field's cells 2..8 m
+ * from it that hold any), or 0 where less than a fifth of them do: what the night left on a car
+ * standing there (its own spot may be a cleared lay-by).
+ */
+export function groundSnowNear(w, c) {
+  const S = w?.snow;
+  if (!S?.depth || !(S.sh > 0)) return 0;
+  const R = 8, r0 = 2, n = Math.ceil(R / S.sh);
+  const cx = Math.floor(c.x / S.sh), cz = Math.floor(c.z / S.sh);
+  const st = Math.max(1, Math.floor(n / 16));
+  let sum = 0, cnt = 0, all = 0;
+  for (let dz = -n; dz <= n; dz += st)
+    for (let dx = -n; dx <= n; dx += st) {
+      const d2 = (dx * dx + dz * dz) * S.sh * S.sh;
+      if (d2 > R * R || d2 < r0 * r0) continue;
+      const X = cx + dx, Z = cz + dz;
+      if (X < 0 || Z < 0 || X >= S.sx || Z >= S.sz) continue;
+      const j = X + S.sx * Z;
+      if (!S.cover[j]) continue;
+      all++;
+      if (S.depth[j] > 0.01) (sum += S.depth[j]), cnt++;
+    }
+  return all && cnt >= all * 0.2 ? sum / cnt : 0;
+}
+
 /** Each thermo step: the world's cars (sim/simulation.js). */
 export function stepCarWinter(sim, dt, D = {}) {
   const w = sim.world;
@@ -453,6 +482,7 @@ export function stepCarWinter(sim, dt, D = {}) {
       clear: roofed ? 0 : D.clear ?? 0.5, sunEl: D.sunEl ?? 30, solar: roofed ? 0 : D.solar ?? 0, snowRate: roofed ? 0 : D.snowRate ?? 0,
       // (a car that stood the night under a roof: none of the night's snow on it)
       snowCover: roofed ? 0 : Wx.snowCover ?? 0,
+      groundSnow: roofed || c.winter ? 0 : groundSnowNear(w, c),
     });
   }
 }

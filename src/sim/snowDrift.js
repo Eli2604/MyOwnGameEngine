@@ -1,5 +1,5 @@
 import { windShelter } from './windShelter.js';
-import { carWinter } from './carWinter.js';
+import { carWinter, groundSnowNear } from './carWinter.js';
 
 /**
  * Snow blown by the wind (as sim/sand.js blows sand). Over the snow field (sim/snow.js: its cells,
@@ -321,7 +321,7 @@ export function stepSnowDrift(sim, dt, D = {}) {
   F.active = Int32Array.from(active);
   // a parked car: what was blown at it lies on its roof, bonnet and boot (spread over ~6 m²)
   for (const [c, m] of carHits) {
-    const Wn = carWinter(c, { Tamb: W.ambient ?? 0 });
+    const Wn = carWinter(c, { Tamb: W.ambient ?? 0, snowCover: W.snowCover ?? 0, groundSnow: c.winter ? 0 : groundSnowNear(w, c) });
     const area = (c.spec?.L ?? 4.2) * (c.spec?.W ?? 1.8) * 0.75;
     const dd = m / (DRIFT.laid * area);
     for (const id of ['roof', 'bonnet', 'boot']) {
