@@ -30,7 +30,7 @@
  */
 import { PRIMITIVES, PRIMITIVE_KEYS, meshBounds, triangleCount, vertexCount, transformMesh, defaultRegion, primitive, splitLongEdges, meanEdge, cloneMesh } from './design.js';
 import { MeshSculpt, OBJECT_BRUSHES, FALLOFFS } from './sculptMesh.js';
-import { booleanMesh, BOOLEAN_OPS } from './csg.js';
+import { booleanMesh, booleanAsync, CSG_WORKER, BOOLEAN_OPS } from './csg.js';
 import { writeGlb, writeObj, writeStl } from './glb.js';
 import { saveDesign, loadDesign, startMesh, isDesigned, categoryOf, uniqueName, creaseOf } from './library.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
@@ -325,15 +325,35 @@ export function mountObjectsPanel(root, o = {}) {
     o.onMesh?.(D, 'regions');
     touch();
   }
-  function applyBoolean() {
+  /**
+   * The boolean: in the worker where there are workers (its progress in the status; the object kept
+   * as it was until it is done, dropped if it was changed meanwhile), else at once on this thread.
+   */
+  let boolBusy = false;
+  async function applyBoolean() {
+    if (boolBusy) return say('A boolean is under way…');
     const T = primitive(boolT.tool, { size: boolT.size, detail: 0.5 });
     T.regions = [{ ...defaultRegion(D.mesh.regions.length), name: boolT.op === 'subtract' ? 'Cut' : PRIMITIVES[boolT.tool] }];
     transformMesh(T, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, boolT.at[0], boolT.at[1], boolT.at[2], 1]);
     const t0 = Date.now();
-    const R = booleanMesh(D.mesh, T, boolT.op);
+    const doc = D, src = D.mesh, mark = D.sculpt.undoStack[D.sculpt.undoStack.length - 1];
+    const label = BOOLEAN_OPS[boolT.op].split(' (')[0];
+    let R;
+    if (CSG_WORKER.on) {
+      boolBusy = true;
+      say(`${label}: starting…`);
+      try {
+        R = await booleanAsync(src, T, boolT.op, { onProgress: (f, what) => say(`${label}: ${what} (${Math.round(f * 100)} %)`) });
+      } catch (e) {
+        return say(`${label}: it failed (${e.message}).`);
+      } finally {
+        boolBusy = false;
+      }
+      if (D !== doc || D.mesh !== src || D.sculpt.undoStack[D.sculpt.undoStack.length - 1] !== mark) return say(`${label}: the object changed meanwhile; not applied.`);
+    } else R = booleanMesh(src, T, boolT.op);
     if (!R.idx.length) return say('That leaves nothing: nothing changed.');
-    setMesh({ ...R, texture: D.mesh.texture }, { what: 'boolean' });
-    say(`${BOOLEAN_OPS[boolT.op].split(' (')[0]}: done in ${Date.now() - t0} ms.`);
+    setMesh({ ...R, texture: src.texture }, { what: 'boolean' });
+    say(`${label}: done in ${Date.now() - t0} ms.`);
     touch();
     draw();
   }

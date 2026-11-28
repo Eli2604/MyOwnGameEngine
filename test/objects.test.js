@@ -7,7 +7,7 @@ import { buildScene } from '../src/models/voxelizer.js';
 import { importedParams, embedDef } from '../src/models/imported.js';
 import { primitive, voxelBlock, meshVolume, meshBounds, edgeStats, transformMesh, cloneMesh, PRIMITIVE_KEYS, fromObject3D, triangleCount, creasedMesh, weldExact, toGeometry } from '../src/objects/design.js';
 import { MeshSculpt } from '../src/objects/sculptMesh.js';
-import { booleanMesh } from '../src/objects/csg.js';
+import { booleanMesh, booleanAsync, CSG_WORKER } from '../src/objects/csg.js';
 import { writeGlb, writeObj, writeStl } from '../src/objects/glb.js';
 import { saveDesign, loadDesign, startMesh, duplicateObject, renameObject, deleteObject, objectMenu, uniqueName } from '../src/objects/library.js';
 import { sphereCloud, meshPoints } from '../src/objects/pointCloud.js';
@@ -140,6 +140,37 @@ test('booleans: a box minus a sphere at its corner loses an eighth of the sphere
   S.begin();
   assert.ok(S.stroke({ kind: 'pull', radius: 0.2, strength: 0.5 }, { p: [-0.5, -0.2, 0], n: [-1, 0, 0] }).size > 0);
   S.end();
+});
+
+test('booleans on a big mesh: only the faces where they meet enter the BSP (the same result, far quicker); run off the thread where there are workers, with progress', async () => {
+  const a = primitive('sphere', { detail: 1.25 });
+  a.regions[0].map = { name: 'skin.png', mime: 'image/png', data: new Uint8Array([1, 2, 3]) };
+  const b = primitive('box', { size: 0.3, detail: 0.5 });
+  b.regions = [{ name: 'Cut', color: '#ff0000', material: 'stone' }];
+  transformMesh(b, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0.45, 0.1, 0, 1]);
+  assert.ok(triangleCount(a) > 6000, `a big mesh (${triangleCount(a)} faces)`);
+  for (const op of ['subtract', 'add', 'intersect']) {
+    let inTree = 0;
+    const t0 = performance.now();
+    const fast = booleanMesh(a, b, op, { onProgress: (f, what) => (inTree ||= +(/trees of ([\d,.\s]+) and/.exec(what)?.[1] ?? '0').replace(/\D/g, '')) });
+    const t1 = performance.now();
+    const slow = booleanMesh(a, b, op, { prefilter: false });
+    const t2 = performance.now();
+    assert.ok(Math.abs(meshVolume(fast) - meshVolume(slow)) < 1e-6, `${op}: the same volume (${meshVolume(fast).toFixed(6)} / ${meshVolume(slow).toFixed(6)})`);
+    assert.equal(triangleCount(fast) > 0, triangleCount(slow) > 0);
+    if (op === 'subtract') {
+      assert.deepEqual(meshBounds(fast).size.map((v) => +v.toFixed(4)), meshBounds(slow).size.map((v) => +v.toFixed(4)), 'the same bounds');
+      assert.ok(inTree > 0 && inTree < triangleCount(a) / 10, `few of its faces in the tree (${inTree} of ${triangleCount(a)})`);
+      assert.ok(t1 - t0 < (t2 - t1) / 2, `quicker (${(t1 - t0).toFixed(0)} ms against ${(t2 - t1).toFixed(0)} ms)`);
+    }
+  }
+  // (node: no workers, so on this thread; the regions' maps put back on the result either way)
+  assert.equal(CSG_WORKER.on, typeof Worker !== 'undefined');
+  const said = [];
+  const R = await booleanAsync(a, b, 'subtract', { onProgress: (f, what) => said.push([f, what]) });
+  assert.ok(Math.abs(meshVolume(R) - meshVolume(booleanMesh(a, b, 'subtract'))) < 1e-9);
+  assert.equal(R.regions[0].map?.name, 'skin.png', 'its texture kept');
+  assert.ok(said.length >= 3 && said[said.length - 1][0] === 1, 'its progress, to the end');
 });
 
 test('export: GLB out and back in (the same vertices and faces), OBJ and STL', async () => {
