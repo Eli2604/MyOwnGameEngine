@@ -12,7 +12,8 @@
 export { PhysicsWorld } from './world.js';
 export { Body } from './body.js';
 export { Sphere, Box, Capsule, ConvexHull, Compound, VoxelSet, cylinderHull } from './shapes.js';
-export { BallJoint, HingeJoint, FixedJoint, DistanceJoint, SliderJoint } from './joints.js';
+export { BallJoint, HingeJoint, FixedJoint, DistanceJoint, SliderJoint, SpringJoint } from './joints.js';
+export { SuspensionRig } from './suspension.js';
 export { VoxelGridCollider, rayGrid } from './voxelCollider.js';
 export { surfaceOf, combine } from './materials.js';
 export { buoyancy, waterLevelOfWorld } from './forces.js';

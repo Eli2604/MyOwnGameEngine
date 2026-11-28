@@ -23,12 +23,6 @@ In this order:
      time on integrated GPUs; cheaper medium and low tiers ([PLAN3 AV](plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes)).
    - **AW–BC, BF the frigate and open boats**: the frigate under way, her crew's staves and feet, open
      boats beam on in a gale ([vehicles: known limits](engine/vehicles.md#known-limits)).
-   - **Sculpted archetypes** instead of the accessory layer on the soldier figure
-     ([PLAN1 §3](plans/PLAN1.md#3-soldier-becomes-human-archetypes-and-a-skill-tree-xl-split-into-3a3d)).
-   - **The command post's monitor wall** (render-to-texture of each headcam; the feeds are on the board, `w.intel[side].feeds`)
-     and the command's own artillery ([PLAN1 §7](plans/PLAN1.md#7-a-headset-with-a-camera-under-the-helmet-constantly-linked-to-command-intel-ml)).
-   - **The SUV's jointed suspension arms** (computed suspension for now;
-     [PLAN1 §11](plans/PLAN1.md#11-an-suv-built-from-sub-objects-physically-driven-coming-apart-when-hit-xl)).
 
 ### What the built features have left
 
@@ -45,6 +39,7 @@ One line each; the details are under the phase.
 - **The 2026-11-23 requests**: faces ([BV](plans/PLAN3.md#phase-bv--faces-that-move): lips by sound, wrinkles, beards), clouds ([BW](plans/PLAN3.md#phase-bw--clouds-with-shading)), shores ([BX](plans/PLAN3.md#phase-bx--shores-sand-banks-the-swash-and-dunes)), apes and fish ([BY](plans/PLAN3.md#phase-by--water-shy-animals-apes-schools-of-fish)), scent ([BZ](plans/PLAN3.md#phase-bz--the-dogs-scent-what-fades-it)), window entry and flares ([CA](plans/PLAN3.md#phase-ca--soldiers-in-through-the-windows-a-blocked-way-laser-marks-flares)), mirrors and glass ([CB](plans/PLAN3.md#phase-cb--senses-mirrors-glass-and-the-light)), cameras ([CC](plans/PLAN3.md#phase-cc--security-cameras-and-their-power)), creak ([CD](plans/PLAN3.md#phase-cd--wooden-floors-creak)), the winter car ([CE](plans/PLAN3.md#phase-ce--exhaust-the-car-in-winter-shaped-car-bodies)), the office film ([CG](plans/PLAN3.md#phase-cg--the-office-raid-the-second-demo-film)), the road and wind ([CH](plans/PLAN3.md#phase-ch--the-road-under-the-wheels-the-weather-and-the-wind-on-a-car)), the night's light ([CI](plans/PLAN3.md#phase-ci--the-nights-light-and-the-fixes-after-the-seventh-browser-check)).
 - **Quality tiers** ([CF](plans/PLAN3.md#phase-cf--quality-scales-with-the-hardware-the-audit)): 2K textures on ultra, shadow cascades, screen-space reflections, hair and cloth on figures, forest billboards, the view distance.
 - **Weapons and the view** ([CV](plans/PLAN3.md#phase-cv--weapons-as-things-attachments-the-sniper-first-or-third-person-a-follow-camera)): the AI's grenadiers on the launcher and its tactical reloads; your first-person arms (blocks, the reload a tip of the gun); the ghillie suit drawn and its camo by the green; a range card; the AI's long shots bent by drop and wind; Play picking the Rig's agent (so your attachments come from the scene's loadout).
+- **The older plans' leftovers done 2026-11-28** (sculpted archetypes, the command post's monitor wall and artillery, the SUV's jointed arms: [PLAN1](plans/PLAN1.md)): the plate armour not sculpted; no night look on the wall, the guns off the map; the linkage follows the reduced ride model, no steering in it.
 - **PLAN2 J's harbour**: its moving equipment is not voxels, the hull does not sail, the gate and the rail spur are not served ([PLAN2 J](plans/PLAN2.md#phase-j--the-harbour)).
 
 ### Later

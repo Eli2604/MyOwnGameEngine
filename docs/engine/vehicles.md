@@ -363,6 +363,18 @@ the other cars. It runs on its own dynamics, per wheel (the other cars keep thei
   in there), past it the part comes off and falls as a body of its own, the car lighter by it.
   A sprung door swings open in a turn and slams; flung against its stop, it tears off. The
   crumple zones (bumpers, bonnet, tailgate) take part of a blow.
+- **Jointed arms** (physics/suspension.js, in the shared engine: `armsOf(c)`, `c.susp`): per corner a
+  lower and an upper control arm hinged to the chassis, the upright on a ball joint at each, a tie
+  rod for its toe, and the spring and damper as a `SpringJoint` (the corner's rate and damping over
+  the motion ratio the linkage gives, its preload the corner's weight). Stepped with the car at
+  120 Hz in the car's frame, its hub held at the corner's travel: the arms swing, the upright tilts
+  (about −2° of camber at 6 cm of bump, +1.4° at 6 cm of droop: the shorter upper arm), and its
+  spring carries what the dynamics' corner carries (within 1–2 %). Drawn: the arms, the uprights and
+  the springs under the body, each wheel on its hub with its camber. A hard blow on a wheel (12 % of
+  it into its lower arm; past ~1200 N·s a substep on an arm joint) or a crash that broke the wheel
+  snaps the arms: the wheel and upright come off as a part of their own (`world.carParts`), what is
+  left of the arms hangs, and the body's corner comes down on the ground and scrapes (it slows and
+  pulls the car round).
 
 ## The armour range: the tank's gun, the rocket truck, the naval launcher
 
@@ -2293,6 +2305,10 @@ their own models (above).
 What the vehicles and ships do not do yet, and what still looks wrong (moved from docs/TODO.md on
 2026-11-28; the ones to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
 
+- The SUV's jointed arms (physics/suspension.js): the linkage follows the dynamics' travel (the
+  reduced model at 960 Hz still decides the ride; the arms' geometry gives no camber thrust or bump
+  steer back to the tyres), the steering is not in the linkage (the wheel is turned on its hub), and
+  a corner hangs off its arms or comes off whole (no arm bent but holding).
 - Cars: no gearbox creep at idle; collisions treat the body as a box; hitting the player gives a
   fixed hit; enemies lose sight of you while you drive or row.
 - Ruts are flat marks (except in snow) and are not saved with the scene; ice never breaks under a car.

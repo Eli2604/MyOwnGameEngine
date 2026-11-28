@@ -1,4 +1,5 @@
 import { makeCar, sfx, startEngine, G } from './carPhysics.js';
+import { SuspensionRig } from '../physics/suspension.js';
 
 /**
  * A large luxury SUV's dynamics (docs/plans/PLAN1.md 11), per wheel (opt-in: spec.dyn 'multibody'; the old
@@ -27,6 +28,10 @@ import { makeCar, sfx, startEngine, G } from './carPhysics.js';
  *    steering asks: the outer front braked; pushing wide: the inner rear).
  *  - A flat tyre (c.flats[i]: a shot, sim/wounds.js): it runs lower, softer, with less grip and
  *    much more drag: the car pulls to that side.
+ *  - The arms (armsOf: physics/suspension.js, jointed in the shared engine): each corner's travel
+ *    swings its control arms, tilts its upright, compresses its spring joint, stepped with the car;
+ *    an arm broken off (a blow on the wheel, a crash: sim/suvParts.js) takes the corner off (c.susp.off):
+ *    no tyre under it, the body's corner down on the ground, scraping.
  *
  * Frame as the old car's (x forward, y up, z right; yaw about y, + left; pitch + nose up; roll
  * + right side down); c.y the origin on the ground between the wheels.
@@ -133,6 +138,15 @@ export function makeSuv(spec, at = {}) {
   return c;
 }
 
+/**
+ * Its jointed arms (physics/suspension.js SuspensionRig: made on first use; none with spec.arms false).
+ * A corner's arms broken off are noted on c.armBreaks for sim/suvParts.js (the wheel off as a part).
+ */
+export function armsOf(c) {
+  if (c.spec.arms === false) return null;
+  return (c.susp ??= new SuspensionRig(c.spec, { onBreak: (i, info) => (c.armBreaks ??= []).push({ i, ...info }) }));
+}
+
 /** Advance dt (sub-stepped at SUV_SUBSTEP): env as stepCar's ({ ground(x, z, yFrom), collide? }). */
 export function stepSuv(c, dt, env = {}) {
   const prev = { x: c.x, y: c.y, z: c.z, yaw: c.yaw };
@@ -145,6 +159,8 @@ export function stepSuv(c, dt, env = {}) {
   env.collide?.(c, prev, dt);
   // what the rest of the game reads, as the old car gives it
   const M = c.md;
+  // the arms swung to each corner's travel (the jointed rig: physics/suspension.js)
+  armsOf(c)?.step(dt, M.travel ?? [0, 0, 0, 0]);
   c.omegaF = (M.w[0] + M.w[1]) / 2;
   c.omegaR = (M.w[2] + M.w[3]) / 2;
   c.omega = c.omegaR;
@@ -294,6 +310,9 @@ export function subStepSuv(c, h, env) {
   const travel = (M.travel ??= [0, 0, 0, 0]);
   const Fs = [0, 0, 0, 0];
   const comp = [0, 0, 0, 0];
+  // (a corner whose arms broke off: physics/suspension.js; its body's underside on the ground)
+  const off = c.susp?.off;
+  const scrape = [0, 0, 0, 0];
   const pts = [];
   for (let i = 0; i < 4; i++) {
     const q = K[i];
@@ -306,6 +325,17 @@ export function subStepSuv(c, h, env) {
     const g = castGround(c, env, i, wx, wz, fx * Math.cos(dS) + rx * Math.sin(dS), fz * Math.cos(dS) + rz * Math.sin(dS), Rr, zs + 0.5);
     // the tyre: squashed into the ground
     // (past ~9 cm the rim takes it: stiff, but no more than a hard knock)
+    if (off?.[i]) {
+      // no wheel under it: the sill at the corner (16 cm under the CG's design height) dragged on the ground
+      M.Fz[i] = 0;
+      M.zu[i] = g.y + Rr;
+      M.vzu[i] = 0;
+      const zb = zs + q.x * th - q.y * ph, vzb = M.vzs + q.x * M.wth - q.y * M.wph;
+      const p2 = g.y - (zb - S.cgH + 0.16);
+      Fs[i] = scrape[i] = p2 > 0 ? Math.max(0, 2.5e5 * p2 - 1.5e4 * vzb) : 0;
+      travel[i] = 0;
+      continue;
+    }
     const pen = Math.min(Rr - (M.zu[i] - g.y), 0.12);
     const kt = (flat ? 0.35 : 1) * S.tyreK;
     M.Fz[i] = pen > 0 ? Math.max(0, kt * pen + (pen > 0.09 ? 6 * kt * (pen - 0.09) : 0) - S.tyreC * M.vzu[i]) : 0;
@@ -431,6 +461,20 @@ export function subStepSuv(c, h, env) {
     const vLong = vx * cd - vy * sd;
     const vLat = vx * sd + vy * cd;
     const avl = Math.abs(vLong);
+    if (off?.[i]) {
+      // (no tyre: the sill scrapes along, its friction against the way it slides)
+      const vs = Math.hypot(vLong, vLat), k = (0.55 * scrape[i]) / Math.max(vs, 0.4);
+      M.Fx[i] = -k * vLong;
+      M.Fy[i] = -k * vLat;
+      M.w[i] = 0;
+      M.kap[i] = M.alp[i] = 0;
+      const bx = M.Fx[i] * cd + M.Fy[i] * sd, by = -M.Fx[i] * sd + M.Fy[i] * cd;
+      Fxb += bx;
+      Fyb += by;
+      Mz += q.y * bx - q.x * by;
+      Mpitch += bx;
+      continue;
+    }
     // ABS: the pressure follows the pedal, but held where the wheel's slip is at the tyre's peak
     {
       const sNow = (M.w[i] * Rr - vLong) / Math.max(avl, 1);
@@ -534,6 +578,7 @@ export function subStepSuv(c, h, env) {
   M.ph += M.wph * h;
   // the corners' unsprung masses
   for (let i = 0; i < 4; i++) {
+    if (off?.[i]) continue;
     const f = Fs[i] + Fgeo[i];
     M.vzu[i] += ((M.Fz[i] - f - S.unsprung * G) / S.unsprung) * h;
     M.zu[i] += M.vzu[i] * h;

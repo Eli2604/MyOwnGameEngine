@@ -1,6 +1,7 @@
 import { SUV_PARTS } from '../models/suv.js';
 import { carRot, carToWorld, stopEngine } from './carPhysics.js';
 import { recordCrush, tearOff, stepLeak } from './crashDeform.js';
+import { armsOf } from './suvDynamics.js';
 
 /**
  * The SUV's parts in a crash (docs/plans/PLAN1.md 11 steps 7, 9, 10): what each takes, dents, swings and tears.
@@ -17,7 +18,22 @@ import { recordCrush, tearOff, stepLeak } from './crashDeform.js';
  *  - Bumpers and wings are bolted: they dent, then come off.
  *  - The shell does not come off; the crumple zones (bumpers, bonnet, tailgate) take part of the
  *    blow (c.cabinJ: what reaches the people inside).
+ *  - A blow on a wheel (its corner's box) goes into its jointed arms too (sim/suvDynamics.js armsOf,
+ *    physics/suspension.js: ARM_SHARE of it on the lower arm); past what the joints hold the arms break
+ *    and the wheel and its upright come off as a part of their own (stepSuvParts: world.carParts), the
+ *    corner of the body down on the ground. A crash that broke the wheel (crashDamage) breaks them too.
  */
+/** What of a blow on the wheel reaches its arms (the tyre and the rim take the rest). */
+export const ARM_SHARE = 0.12;
+const CORNERS = SUV_PARTS.filter((P) => P.kind === 'corner');
+/** The corner whose wheel is at a point of the car (its frame), or -1. */
+export function cornerAt(l) {
+  for (const P of CORNERS) {
+    const [a, b] = P.box;
+    if (l[0] >= a[0] - 0.05 && l[0] <= b[0] + 0.05 && l[1] >= a[1] - 0.05 && l[1] <= b[1] + 0.05 && l[2] >= a[2] - 0.12 && l[2] <= b[2] + 0.12) return P.corner;
+  }
+  return -1;
+}
 export const PART_RULES = {
   door: { breakJ: 15000, stiff: 9e4, hinge: true, maxOpen: 1.2, crumple: 0.2 },
   bonnet: { breakJ: 13000, stiff: 8e4, hinge: true, maxOpen: 1.4, crumple: 0.45 },
@@ -71,6 +87,10 @@ export function suvImpact(c, p, J, nIn) {
   const nl = [R[0] * nIn[0] + R[3] * nIn[1] + R[6] * nIn[2], R[1] * nIn[0] + R[4] * nIn[1] + R[7] * nIn[2], R[2] * nIn[0] + R[5] * nIn[1] + R[8] * nIn[2]];
   const w = c.world;
   const out = { part: P.id, dent: 0, off: false };
+  // on a wheel: into its arms (they may break off)
+  const k = cornerAt(l);
+  const rig = k >= 0 ? armsOf(c) : null;
+  if (rig && !rig.off[k]) out.armsOff = rig.hit(k, nl.map((v) => v * J * ARM_SHARE)) ? k : null;
   // what the crumple zone takes (the rest reaches the cabin: the people in it)
   c.cabinJ = (c.cabinJ ?? 0) + J * (1 - rule.crumple);
   if (J > rule.breakJ) {
@@ -124,9 +144,34 @@ export function detach(c, P, J = 0, nIn = [0, 0, 0]) {
   return rec;
 }
 
+/**
+ * A corner's wheel and upright off (its arms broken: physics/suspension.js): a part falling and
+ * rolling to rest (world.carParts), the car lighter by them.
+ */
+export function wheelOff(c, b) {
+  const id = 'wheel' + ['FL', 'FR', 'RL', 'RR'][b.i];
+  const w = c.world;
+  const R = carRot(c.yaw, c.pitch ?? 0, c.roll ?? 0);
+  const h = b.hub ?? [0, c.spec.wheelR ?? 0.36, 0];
+  const pw = [c.x + R[0] * h[0] + R[1] * h[1] + R[2] * h[2], c.y + R[3] * h[0] + R[4] * h[1] + R[5] * h[2], c.z + R[6] * h[0] + R[7] * h[1] + R[8] * h[2]];
+  const out = toWorldDir(c, [0, 0, Math.sign(h[2]) || 1]);
+  const r = c.spec.wheelR ?? 0.365;
+  c.spec.mass -= 45;
+  const rec = {
+    car: c, id, kind: 'wheel', corner: b.i, mass: 45, size: [2 * r, 2 * r, 0.3],
+    p: pw, v: [c.vx + out[0] * 2, (c.vy ?? 0) + 1.2, c.vz + out[2] * 2], yaw: c.yaw, pitch: 0, roll: 0,
+    spin: [0, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 6], ground: c.y, rest: false, t: w?.time ?? 0,
+  };
+  if (w) (w.carParts ??= []).push(rec);
+  w?.events?.push({ type: 'carPartOff', pos: pw.slice(), time: w.time ?? 0, name: c.label ?? 'car', part: id, arms: true });
+  return rec;
+}
+
 /** Every step: the hinged parts that are not latched swing; the parts that came off fall and come to rest. */
 export function stepSuvParts(c, dt) {
   const S = partsOf(c);
+  // arms broken off since (physics/suspension.js): the wheel and its upright a part of their own
+  for (const b of c.armBreaks?.splice(0) ?? []) wheelOff(c, b);
   for (const P of SUV_PARTS) {
     const rule = PART_RULES[P.kind];
     const st = S[P.id];
@@ -258,6 +303,8 @@ export function crashDamage(c, { dv, dir = 1, hit = null, u0 = null }) {
     const id = 'corner' + ['FL', 'FR', 'RL', 'RR'][corner];
     P[id] = Math.min(1, Math.max(P[id] ?? 0, sev / H.broken));
     if (W.wheels[corner] === 2 && Array.isArray(c.flats)) c.flats[corner] = true;
+    // (broken: the knuckle or an arm snapped: its jointed arms off, physics/suspension.js)
+    if (W.wheels[corner] === 2) armsOf(c)?.breakCorner(corner);
   }
   // what comes off: the bumper, the headlights, a mirror, the bonnet, flung off with the blow (sim/crashDeform.js)
   const detachPart = S.dyn === 'multibody' ? (id) => {

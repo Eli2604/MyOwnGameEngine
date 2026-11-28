@@ -1,4 +1,4 @@
-import { hideParts, partMesh, dentsOf } from './suvParts.js';
+import { hideParts, partMesh, dentsOf, poseArms } from './suvParts.js';
 import { deformBody, hideTorn, cutGlass, shatterScreen, buildAirbags, poseAirbags, puddleMesh, plume, wheelHarm, sagOf, pieceBox, sideWindowOf } from './crashDamage.js';
 import { dimsOf } from '../sim/crashDeform.js';
 import { windscreenOf } from '../sim/crashGlass.js';
@@ -336,9 +336,11 @@ export class CarRenderer {
         // (bent or broken in a crash: toed out, cambered: render/crashDamage.js)
         const WH = c.wreck && !c.bk ? wheelHarm(c.wreck, wl) : null;
         wl.steer.rotation.y = (wl.front ? c.steer : 0) + (WH?.toe ?? 0);
-        if (WH) wl.steer.rotation.x = WH.camber;
+        if (WH || c.susp) wl.steer.rotation.x = WH?.camber ?? 0; // (the arms' camber over it: poseArms)
         wl.spin.rotation.z = -(wl.front ? c.spinF : c.spinR);
       }
+      // the SUV's jointed arms (physics/suspension.js): the wheels on their hubs as the arms swing them
+      if (c.susp) poseArms(m, c);
       // its own moving parts (a tank's turret, gun and tracks; a rocket truck's pod)
       m.animate?.(c, c.t ?? 0);
       // the rime on its paint (sim/carWinter.js), on what faces the sky

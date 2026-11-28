@@ -1,6 +1,7 @@
 import { SPECIES } from '../models/animal.js';
 import { cleanSet, mergeSets } from '../operator/animAdjust.js';
-import { normalizeBody, bodyPreset, presetBody } from '../sim/body.js';
+import { normalizeBody } from '../sim/body.js';
+import { SCULPTS, sculptBody, sculptedLooks } from './archetypes.js';
 import { normalizeGroom } from '../sim/groom.js';
 import { normalizeCloth, encodeCloth } from '../sim/clothPattern.js';
 import { presetTree, closeTree, NODES } from './skills.js';
@@ -68,13 +69,15 @@ export const KIND_LABELS = { human: 'Human', dog: 'Dog', animal: 'Animal (cat, b
 /** The animals an agent can be (models/animal.js SPECIES) and the vehicles (their scene objects; the paint their bodyColor where they have one). */
 export const ANIMALS = Object.keys(SPECIES);
 export const VEHICLE_TYPES = { car: { label: 'Car', paint: true }, suv: { label: 'SUV', paint: false }, tank: { label: 'Tank', paint: false }, motorcycle: { label: 'Motorbike', paint: true } };
-const DEFAULT = { name: 'Soldier', kind: 'human', notes: '', nodeClips: null, archetype: 'soldier', role: 'rifleman', skill: 'regular', rank: 'PVT', kit: null, skills: null, looks: null, body: null, dog: null, animal: null, vehicle: null, anim: null };
+const DEFAULT = { name: 'Soldier', kind: 'human', notes: '', nodeClips: null, archetype: 'soldier', role: 'rifleman', skill: 'regular', rank: 'PVT', kit: null, skills: null, looks: null, body: null, dog: null, animal: null, vehicle: null, anim: null, sculpt: null };
 
 export function normalizeAgent(a = {}) {
   const o = { ...DEFAULT, ...a };
   o.name = String(o.name || 'Agent').slice(0, 40);
   o.notes = String(o.notes ?? '').slice(0, 500);
   o.kind = KINDS.includes(o.kind) ? o.kind : 'human';
+  // (how he is sculpted, ai/archetypes.js SCULPTS: his own; null, his role's or his archetype's)
+  o.sculpt = o.kind === 'human' && SCULPTS[a.sculpt] ? a.sculpt : null;
   o.looks = { ...Object.fromEntries(Object.entries(LOOKS).map(([k, F]) => [k, F.value])), ...(a.looks ?? {}) };
   if (o.kind === 'dog') o.dog = { breed: 'shepherd', size: 1, markings: 'none', tracking: 0.8, hunting: 0.6, guarding: 0.7, search: 0.6, ...(a.dog ?? {}) };
   if (o.kind === 'animal') {
@@ -131,50 +134,51 @@ export const AGENT_PRESETS = [
     name: 'Foot soldier', kind: 'human', archetype: 'soldier', role: 'rifleman', skill: 'regular', notes: 'The line infantryman: rifle, helmet, plate carrier.',
     kit: { primary: 'rifle', helmet: true, armour: 'plates', pack: 'assault', sidearm: 'none' },
     skills: presetTree('soldier', 'regular'),
-    looks: { outfitAmount: 0, hair: 'short', hairColour: '#3a2a1c', beard: 'stubble', skin: 'medium', age: 0.25 },
-    body: bodyPreset('average'),
+    looks: sculptedLooks('soldier', { outfitAmount: 0 }),
+    body: sculptBody('soldier'),
   },
   {
     name: 'Sniper', kind: 'human', archetype: 'soldier', role: 'marksman', skill: 'veteran', notes: "A long rifle with its scope, bipod and suppressor, a ghillie suit over the camouflage; the marksman's branch (the scope, breath control, the bipod, the ghillie: ai/skills.js), peeking, stealth, hyper-focus.",
     kit: { primary: 'marksman', helmet: false, armour: 'soft', pack: 'assault', sidearm: 'pistol', frag: 0, flash: 0, ghillie: true, attach: { optic: 'scope', bipod: true, muzzle: 'suppressor' } },
     skills: tree(['firearms', 'peek', 'mirrorPeek', 'radio', 'knife', 'sneak', 'camouflage', 'shadow', 'focus', 'swim', 'jump', 'sniperRifle', 'sniperScope', 'bipod', 'breathControl', 'ghillie']),
-    looks: { outfit: '#4d5a2e', outfitAmount: 0.45, hair: 'short', hairColour: '#6b4a2a', beard: 'full', skin: 'light', age: 0.4 },
-    body: bodyPreset('tallLean'),
+    looks: sculptedLooks('marksman', { outfit: '#4d5a2e', outfitAmount: 0.45 }),
+    body: sculptBody('marksman'),
   },
   {
     name: 'Knight', kind: 'human', archetype: 'knight', skill: 'veteran', notes: 'Longsword, plate armour, a beard.',
     kit: { primary: 'longsword', armour: 'plates', helmet: false, sidearm: 'none' },
     skills: presetTree('knight', 'veteran'),
-    looks: { outfit: '#8a1c1c', outfitAmount: 0.7, hair: 'short', hairColour: '#5a3a1e', beard: 'full', chains: true, skin: 'light', age: 0.45 },
-    body: presetBody('heavy'), // (his muscle and fat too: the build shows under his kit)
+    looks: sculptedLooks('knight', { outfit: '#8a1c1c', outfitAmount: 0.7, chains: true }),
+    body: sculptBody('knight'), // (his muscle too: the build shows under his gambeson and plate)
   },
   {
     name: 'Samurai', kind: 'human', archetype: 'samurai', skill: 'veteran', notes: 'Katana, lacquered armour, his hair tied back.',
     kit: { primary: 'katana', sidearm: 'none' },
     skills: presetTree('samurai', 'veteran'),
-    looks: { hair: 'ponytail', hairColour: '#111111', beard: 'clean', skin: 'tan', age: 0.35 },
-    body: bodyPreset('average'),
+    looks: sculptedLooks('samurai'),
+    body: sculptBody('samurai'),
   },
   {
     name: 'Medic', kind: 'human', archetype: 'soldier', role: 'medic', skill: 'regular', notes: "A carbine and the medic's bag: first aid, carrying the wounded.",
     kit: { primary: 'carbine', medkit: 'bag', helmet: true, armour: 'plates', smoke: 3 },
     skills: tree([...presetTree('soldier', 'recruit'), 'medic', 'radio']),
-    looks: { outfit: '#c8c8c0', outfitAmount: 0.15, hair: 'ponytail', hairColour: '#a0703a', beard: 'clean', skin: 'light', age: 0.2 },
-    body: presetBody('woman'),
+    looks: sculptedLooks('medic', { outfit: '#c8c8c0', outfitAmount: 0.15 }),
+    body: sculptBody('medic'),
   },
   {
     name: 'Officer', kind: 'human', archetype: 'soldier', role: 'leader', skill: 'veteran', rank: 'CPT', notes: 'A pistol, the radio, no pack: he leads.',
     kit: { primary: 'pistol', sidearm: 'none', pack: 'none', helmet: false, armour: 'soft', radio: 'handheld', frag: 0 },
     skills: presetTree('soldier', 'veteran'),
-    looks: { outfit: '#3d4630', outfitAmount: 0.65, hair: 'short', hairColour: '#8a8a86', beard: 'clean', skin: 'medium', age: 0.75 },
-    body: bodyPreset('tallLean'),
+    looks: sculptedLooks('officer', { outfit: '#3d4630', outfitAmount: 0.65 }),
+    body: sculptBody('officer'),
   },
   {
     name: 'Civilian', kind: 'human', archetype: 'soldier', role: 'rifleman', skill: 'recruit', rank: '', notes: 'No weapon, no kit, everyday clothes: he swims, jumps, drives.',
     kit: { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', medkit: 'none', frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
     skills: tree(['swim', 'jump', 'bicycle', 'car']),
-    looks: { outfit: '#6a4f3a', outfitAmount: 1, hair: 'long', hairColour: '#1e1611', beard: 'stubble', skin: 'dark', age: 0.3 },
-    body: bodyPreset('shortStocky'),
+    looks: sculptedLooks('civilian', { outfit: '#6a4f3a', outfitAmount: 1 }),
+    body: sculptBody('civilian'),
+    sculpt: 'civilian',
   },
   { name: 'Rifleman', kind: 'human', archetype: 'soldier', kit: { primary: 'rifle' }, looks: { ropes: true } },
   { name: 'Rex', kind: 'dog', dog: { breed: 'malinois', hunting: 0.9 } },
@@ -253,7 +257,7 @@ export function animOf(a, sets = null) {
 export function agentToMan(a, animSets = null) {
   const A = normalizeAgent(a);
   const anim = animOf(A, animSets);
-  return { name: A.name, archetype: A.archetype, role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(anim ? { anim } : {}), ...(A.nodeClips ? { nodeClips: JSON.parse(JSON.stringify(A.nodeClips)) } : {}), ...(A.props ? { props: A.props.map((p) => ({ ...p, offset: [...p.offset], rot: [...p.rot] })) } : {}) };
+  return { name: A.name, archetype: A.archetype, ...(A.sculpt ? { sculpt: A.sculpt } : {}), role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(anim ? { anim } : {}), ...(A.nodeClips ? { nodeClips: JSON.parse(JSON.stringify(A.nodeClips)) } : {}), ...(A.props ? { props: A.props.map((p) => ({ ...p, offset: [...p.offset], rot: [...p.rot] })) } : {}) };
 }
 
 /** The vehicles a squad may have. */
