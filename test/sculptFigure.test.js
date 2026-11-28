@@ -128,8 +128,12 @@ test('figure: near and far (the full and the coarse bakes), the budget, and the 
       for (let k = 0; k < 5; k++) for (const x of list) x.update(1 / 30);
       return (performance.now() - t) / 5 / list.length;
     };
-    time(plain);
-    const tp = time(plain), ts = time(figs.slice(0, plain.length));
+    // (each the best of 5 runs, the two interleaved: one garbage collection or another process's burst in a
+    // single run of 5 frames was a 15× "frame"; the work per frame is what is compared, the bound as it was)
+    const sculpted = figs.slice(0, plain.length);
+    time(plain), time(sculpted);
+    let tp = Infinity, ts = Infinity;
+    for (let r = 0; r < 5; r++) (tp = Math.min(tp, time(plain))), (ts = Math.min(ts, time(sculpted)));
     console.log(`# ${n} sculpted agents: ${M.designs} bakes, ${(M.bytes / 1e6).toFixed(2)} MB, bake ${bakeMs.toFixed(0)} ms all (${(bakeMs / n).toFixed(1)} ms each); a frame ${(ts * 1000).toFixed(0)} µs a man (plain ${(tp * 1000).toFixed(0)} µs)`);
     assert.ok(ts < tp * 1.6 + 0.05, `a frame per man ${ts} ms (plain ${tp})`);
     for (const g of figs) g.setBody(null);
