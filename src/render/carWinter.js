@@ -595,7 +595,7 @@ export class CarWinterRenderer {
       this.life[i] = 0.8 + 5.5 * mist + 4 * damp * mist + sooty * 2 + Math.random() * 0.8;
       // (puffs overlapping into one plume: each wide and faint, not a bright small sprite)
       this.s0[i] = 0.16 + 0.08 * Math.random() + 0.08 * X.puff;
-      this.a0[i] = Math.min(0.42, 0.08 + 0.3 * show);
+      this.a0[i] = Math.min(0.5, 0.1 + 0.45 * show);
       // (its warmth's rise at the pipe: it fades as it mixes, stepPuffs)
       this.rise[i] = (0.3 + 0.4 * (1 - X.cold)) * (1 - 0.7 * damp);
       this.ph[i] = Math.random() * 6.2832;
