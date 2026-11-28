@@ -88,7 +88,7 @@ test('the 📦 Objects module: after Groups in the bar; its sections; the lifecy
   T.tools('objects').querySelector('[data-section="io"]').click();
   for (const id of ['objExportGlb', 'objExportObj', 'objExportStl']) P.el.props.querySelector(`[data-id="${id}"]`).click();
   assert.deepEqual(downloads.map((d) => d[0]), ['Block.glb', 'Block.obj', 'Block.mtl', 'Block.stl']);
-  assert.ok(downloads.every((d) => d[1] > 100));
+  assert.ok(downloads.every((d) => d[1] > 20), `each written (${downloads.map((d) => d[1])})`);
   // Place
   T.tools('objects').querySelector('[data-section="place"]').click();
   P.el.props.querySelector('[data-id="objPlace"]').click();

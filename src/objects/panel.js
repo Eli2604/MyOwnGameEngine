@@ -26,7 +26,7 @@
  *
  *   const P = mountObjectsPanel(root, { toolbar, store, objectId, onObject(E), onMesh(doc, what), place(E),
  *                                       thumb(root, E), download(name, data, type), importer });
- *   P.select(id); P.section('sculpt'); P.doc(); P.brush; P.flush(); P.reload();
+ *   P.select(id); P.section('sculpt'); P.doc(); P.brush; P.flush(); P.undo(); P.redo();
  */
 import { PRIMITIVES, PRIMITIVE_KEYS, meshBounds, triangleCount, vertexCount, transformMesh, defaultRegion, primitive, splitLongEdges, meanEdge, cloneMesh } from './design.js';
 import { MeshSculpt, OBJECT_BRUSHES, FALLOFFS } from './sculptMesh.js';
@@ -166,7 +166,7 @@ export function mountObjectsPanel(root, o = {}) {
 
   /* ---------------- the document ---------------- */
   /** An object of the library opened: its mesh read to sculpt (a designed one's own; an imported file's, turned). */
-  async function select(id) {
+  async function open(id) {
     clearTimeout(saveT);
     if (saving) await saving;
     if (D.dirty) await save();
@@ -241,7 +241,7 @@ export function mountObjectsPanel(root, o = {}) {
     const all = await store.list();
     const m = mesh ?? startMesh(from);
     const E = await saveDesign(store, m, { name: uniqueName(all, name || PRIMITIVES[from] || 'Object'), source, design: design ?? { from }, category, thumb: o.thumb });
-    await select(E.id);
+    await open(E.id);
     o.onObject?.(E);
     return E;
   }
@@ -479,7 +479,7 @@ export function mountObjectsPanel(root, o = {}) {
       const files = F.map((f) => ({ name: f.name, data: f }));
       const got = await store.importFiles(files, { thumb: o.thumb ? (r, e) => o.thumb(r, e, true) : null, fields: { tags: [] } });
       say(`Imported ${got.map((g) => g.entry.name).join(', ')}.`);
-      await select(got[0].entry.id);
+      await open(got[0].entry.id);
       o.onObject?.(got[0].entry);
     } catch (e) {
       if (/point cloud/.test(e.message)) return importCloud(F.find((f) => /\.ply$/i.test(f.name)));
@@ -620,14 +620,14 @@ export function mountObjectsPanel(root, o = {}) {
   }
 
   draw();
-  const ready = o.objectId ? select(o.objectId) : Promise.resolve(D);
+  const ready = o.objectId ? open(o.objectId) : Promise.resolve(D);
   return {
     el: { list, props, tabs },
     ready,
     brush,
     boolean: boolT,
     photo,
-    select,
+    select: open,
     section,
     create,
     active: () => active,
