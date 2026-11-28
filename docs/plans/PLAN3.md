@@ -2278,6 +2278,27 @@ delta- and Rice-coded (~4× smaller). What is left of it:
     relaxed pose (and a normal-map detail at the full LOD).
   - the first seconds in sculpt mode show the old clothed body as skin without legs, until the bare body is ready (sculpt3-shots build-average-front.png): it needs a waiting state.
 
+Fixed after the round-3 browser check (2026-11-28, branch `bodyWeather`; `verify-round3\sculpt\`):
+  - ~~a build switched to one with no layers of its own (woman → average) and then any hairstyle or beard
+    changed turned him into his clothed meshes drawn as skin (no legs, a floating torso, the headset,
+    sunglasses and old beard back: s5, s7, s8, s19)~~: his body set to the average man's meanwhile has no
+    design, and the figure's meshes were re-taken from his clothed ones past the sculpt's live copy
+    (operator/sculptLayers.js fleshGeometry: the live copy first now); the old beard's shell kept off
+    when his looks change in the sculpt mode;
+  - ~~the woman's 1.69 m skeleton stayed under the next build~~: a build without bones of its own after
+    one with them takes the average man's (rig/sculptPanel.js `AVG_BONES`);
+  - ~~Heavy 149 kg in the Body section, 99 kg in the sculpt's read-out~~: the sculpt's Heavy takes the heavy
+    skeleton as the Body section's does (sim/bodyLayers.js LAYER_PRESETS.heavy `bones`). Both 149 kg now:
+    the heavy skeleton's widths and 30 % fat together read heavier than the label's (a tuning left);
+  - the dark hole at the base of a skinny man's neck and the woman's neck seam (s3_build_skinny, s18): the
+    layers fade out on both sides of the seam where his body meets his head's own mesh
+    (sim/bodySculpt.js `NECK_SEAM`, 1.38–1.56 m near the neck's axis) — not yet seen in a browser;
+  - ~~the dog's Groom panel titled "Groom: Soldier"~~: its name, or its breed's or species' (rig/groomPanel.js `creatureTitle`);
+  - left: "short" hair reading as a skin cap (s5) was seen in the broken state above (his clothed head
+    under the hair); not changed, to look at again; the woman keeps the male head (no face of her own).
+  Tests: test/sculptPanel.test.js (the build switched and a style changed keeps the bare body, the
+  skeleton the build's, the beard's shell off, Heavy's mass; the dog panel's title).
+
 ## Phase CN — the Terrain mode on scenes built in code
 
 **Status: Done (2026-11-27, branch `terrainTake`).** The request: terrain mode on the scenes built in

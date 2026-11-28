@@ -90,3 +90,55 @@ test('the sculpt mode: on his bare body, all he carries hidden, brushes, view an
   assert.equal(fig.mat.userData.uSkL.value[3], 0);
   assert.equal(controls.enabled, true);
 });
+
+test('a build switched (woman, then average) and his hairstyle and beard changed: still his bare body, the skeleton the build\'s, no old beard; Heavy weighs what the Body section says', async () => {
+  const { bodyStats, presetBody } = await import('../src/sim/body.js');
+  const fig = new OperatorFigure(A);
+  fig.play('idle', { fade: 0 });
+  for (let i = 0; i < 4; i++) fig.update(1 / 30);
+  const scene = new THREE.Scene();
+  scene.add(fig.group);
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 100);
+  camera.position.set(0, 1.4, 4);
+  const controls = { target: new THREE.Vector3(0, 1, 0), enabled: true, update() {} };
+  const man = { name: 'Switched', fig, body: null, looks: { hair: 'short', beard: 'none' } };
+  fig.setLooks(man.looks);
+  // (as the stage does: his body and looks set on his figure live)
+  const ui = openSculpt({ renderer: { domElement: doc.createElement('canvas') }, camera, controls, scene, man, setBody: (b) => ((man.body = b), fig.setBody(b)), setLooks: (L) => fig.setLooks(L), anatomy: () => {}, anatomyMode: () => 'off' });
+  await ui.ready;
+  const body = doc.body.querySelector('.ov-body');
+  const person = () => fig.lod.find(([, k, i]) => k === 'person' && i === 0)[0].geometry;
+  const bare = person();
+  const settle = () => new Promise((r) => setTimeout(r, 350));
+  const choose = (v) => {
+    const s = body.querySelectorAll('select').find((s) => [...(s.options ?? s.children)].some((o) => o.value === v));
+    s.value = v;
+    s.dispatch('change');
+  };
+  choose('woman');
+  await settle();
+  assert.ok(bodyStats(man.body).stature < 1.72, 'the woman\'s skeleton');
+  choose('average');
+  await settle();
+  assert.ok(Math.abs(bodyStats(man.body).stature - 1.8) < 0.01, `back to the average man's bones (${bodyStats(man.body).stature.toFixed(2)} m)`);
+  assert.equal(person(), bare, 'still his bare body (not his clothed meshes drawn as skin)');
+  ui.setTab('groom');
+  choose('long');
+  await settle();
+  choose('full');
+  await settle();
+  assert.ok(ui.api.bare && person() === bare, 'a style changed: still the bare body');
+  assert.ok(!fig.beardMesh || fig.beardMesh.layers.mask === 0, 'the old beard shell kept off');
+  ui.setTab('body');
+  choose('heavy');
+  await settle();
+  assert.equal(Math.round(bodyStats(man.body).mass), Math.round(bodyStats(presetBody('heavy')).mass), 'Heavy: the same mass as the Body section\'s');
+  ui.close();
+});
+
+test('a dog\'s Groom panel is titled by its name or its breed, not the human default', async () => {
+  const { creatureTitle } = await import('../src/rig/groomPanel.js');
+  const M = { BREEDS: { shepherd: { label: 'German shepherd' } } };
+  assert.equal(creatureTitle({ kind: 'dog', name: 'Soldier', dog: { breed: 'shepherd' } }, M), 'German shepherd');
+  assert.match(creatureTitle({ kind: 'dog', name: 'Rex', dog: { breed: 'shepherd' } }, M), /^Rex/);
+});

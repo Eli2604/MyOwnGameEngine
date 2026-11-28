@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { openOverlay } from '../ui/overlay.js';
 import { MUSCLES, MUSCLE_KEYS, FAT_REGIONS, FAT_KEYS, FAT_RANGE, LAYERS_AVG, LAYER_PRESETS, LAYER_PRESET_KEYS, layersPreset, normalizeLayers, skinDetail, MAX_SCARS } from '../sim/bodyLayers.js';
 import { BRUSHES, BRUSH_KEYS, FALLOFFS, nearVertices } from '../sim/bodySculpt.js';
-import { normalizeBody, bodyStats, bodyPreset } from '../sim/body.js';
+import { normalizeBody, bodyStats, bodyPreset, BODY_KEYS } from '../sim/body.js';
+
+/** The average man's bones (every factor 1): a build without a skeleton of its own after one with one (the woman's). */
+const AVG_BONES = Object.fromEntries([...BODY_KEYS.map((k) => [k, 1]), ['preset', undefined]]);
 import { startSculpt, skinView, skinMasks } from '../operator/sculptLayers.js';
 import { loadAnatAssets } from '../operator/rig.js';
 import { mirrorGroomHit } from '../operator/hairGroom.js';
@@ -539,7 +542,9 @@ export function openSculpt(env) {
       L = P ? normalizeLayers({ ...P, skin: { ...P.skin, scars: Lc.skin.scars } }) : null;
       // (a build with a skeleton of its own: the woman's; the others keep his bones)
       const bp = LAYER_PRESETS[mp.value].bones;
+      // (and back to the average man's bones from it: the woman's 1.69 m skeleton does not stay under another build)
       if (bp) bones = (({ layers, sculpt, ...b }) => b)(bodyPreset(bp) ?? {});
+      else if (bones) bones = AVG_BONES;
       layersChanged();
       commit();
       draw();
@@ -589,7 +594,8 @@ export function openSculpt(env) {
     if (env.setLooks) env.setLooks(L);
     else fig.setLooks?.(L);
     // (what his looks hang on him again kept off while he is sculpted: chains, a rope; his hair shown)
-    for (const o of fig.looksParts ?? []) if (!o.userData?.hair && o !== fig.beardMesh && !kitAll.includes(o)) (kitAll.push(o), kitMask.push(o.layers.mask), o.layers.disableAll());
+    // (the old beard's shell too: his groomed beard is the hair's; it was hidden when the mode opened)
+    for (const o of fig.looksParts ?? []) if (!o.userData?.hair && !kitAll.includes(o)) (kitAll.push(o), kitMask.push(o.layers.mask), o.layers.disableAll());
     if (fig.hair) (fig.hair.body = !!S.bare), fig.hair.rebuild();
   };
   const groom = groomTab({

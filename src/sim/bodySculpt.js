@@ -596,6 +596,9 @@ export function meshNormals(pos, index, out = new Float32Array(pos.length)) {
  * reads the sculpt, on the skin under it; none: the vertex) }; V: sim/bodyLayers.js surfaceValues (null:
  * none); doc: a SculptDoc, or decoded layers [{ k, field }] (none: no sculpt).
  */
+/** The neck's seam (m, the bind pose): the layers fade out from [0] to [1], none to [1] + 5 cm, back by [2]. */
+export const NECK_SEAM = [1.38, 1.45, 1.56];
+const smooth01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 export function bakeSurface(M, V, doc) {
   const n = M.base.length / 3;
   const pos = new Float32Array(M.base);
@@ -607,7 +610,11 @@ export function bakeSurface(M, V, doc) {
     const o = i * 3;
     if (V) {
       for (let c = 0; c < NCH; c++) w[c] = M.W[i * NCH + c] / 255;
-      const d = surfaceOffset(w, V);
+      let d = surfaceOffset(w, V);
+      // (where his body meets his head's own mesh at the neck, both sides of the seam held to the base: a
+      // thinned neck (the skinny man, the woman) opened a dark gap there, a thick one a step)
+      const sy = M.base[o + 1], sr = Math.hypot(M.base[o], M.base[o + 2] - 0.005);
+      if (sy > NECK_SEAM[0] && sy < NECK_SEAM[2] && sr < 0.11) d *= sy < NECK_SEAM[1] ? 1 - smooth01((sy - NECK_SEAM[0]) / (NECK_SEAM[1] - NECK_SEAM[0])) : sy > NECK_SEAM[1] + 0.05 ? smooth01((sy - NECK_SEAM[1] - 0.05) / (NECK_SEAM[2] - NECK_SEAM[1] - 0.05)) : 0;
       const dn = M.dn ?? M.nrm;
       for (let k = 0; k < 3; k++) layer[o + k] = dn[o + k] * d;
     }
