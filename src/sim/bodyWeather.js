@@ -43,6 +43,7 @@ import { airAt } from './airAt.js';
 
 export const BW = {
   rate: 4, // Hz: the masks stepped a few times a second, each figure at its own phase
+  farRate: 1, // Hz: who has no figure (the far crowd's stand-ins): kept going, more slowly
   wetK: 1 / 450, // wet a second per (mm/h × catch): 2 mm/h on a full catch soaks in ~5 min
   dryK: 1 / 260, // dry a second at a vapour deficit of 1 (20 °C, 0 % RH), still air, no sun
   snowK: 1 / 300, // snow a second per (mm/h of water × catch): 2 mm/h whitens his shoulders in minutes
@@ -50,7 +51,7 @@ export const BW = {
   rimeK: 1 / 150, // rime a second in a hard frost
   washK: 1 / 2400, // mud washed a second per (mm/h × catch)
   flake: 1 / 5400, // mud flaking off a second when caked dry (most of it in an hour or two)
-  sweatK: 1 / 120, // sweat a second at full heat above its start
+  sweatK: 1 / 90, // sweat a second at full heat above its start
   lineDry: 0.7, // the water line's mark dries at this share of the legs' drying
   drawNear: 14, // m: within this the view gives him drips and particles
   shakeS: 1.1, // s: a dog's shake-off
@@ -267,7 +268,7 @@ export function stepBodyWeather(st, env, act, dt) {
     // drying (not under the water)
     if (under < 1) wet = Math.max(0, wet - dry * g.dry * dt * (1 - under));
     // sweat: made by the effort and heat where he sweats; dries in the air (cloth slower)
-    sw = clamp01(sw + sweatMake * g.sw * dt - dry * 0.5 * dt * (st.heat > 0.42 ? 0.3 : 1));
+    sw = clamp01(sw + sweatMake * g.sw * dt - dry * 0.5 * dt * (st.heat > 0.42 ? 0.15 : 1));
     m[k] = wet;
     m[k + 1] = mud;
     m[k + 2] = sn;
@@ -472,7 +473,8 @@ export function sampleEnv(w, weather = {}, p, o = {}) {
   let wind = [0, 0];
   const rad = ((weather.windDir ?? 0) * Math.PI) / 180;
   const W0 = [Math.cos(rad) * (weather.windSpeed ?? 0), Math.sin(rad) * (weather.windSpeed ?? 0)];
-  if (w?.vx && w.anx) {
+  // (the air's own where it has run (sim/air.js w.windNow): sheltered by walls, round corners; else the weather's)
+  if (w?.vx && w.anx && w.windNow) {
     const A = airAt(w, [p[0], p[1] + 1.2, p[2]], o._air ?? (o._air = {}));
     if (A.inside) {
       T = Number.isFinite(A.T) ? A.T : Tamb;

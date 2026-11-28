@@ -8,6 +8,9 @@
  *  - uScA[4], uScB[4]: each scar a segment (a.xyz, its width; b.xyz), in the bind pose.
  *  - uWx[18]: per region of the body (sculptLayers.js WX_REGIONS: head, neck, chest, belly, back, seat,
  *    each arm's upper and fore, each hand, each thigh, shin and foot) wet, mud, snow, sweat (0..1).
+ *  - uWxE[2]: the weather's extras (sim/bodyWeather.js, phase 5): [0] the mud's colour (sRGB; 0: the
+ *    old brown) and how dry it is (0 fresh and wet, 1 caked pale and cracking); [1] the water line's
+ *    mark (its height in the bind pose, m), how wet it still is, the rime on his beard and brows.
  *
  * Veins: the superficial veins where anatomy runs them, raised over the skin (a rounded rise a few mm
  * wide, bluish under thin skin), as strong as his leanness and muscle show them (sim/bodyLayers.js
@@ -21,7 +24,7 @@
  */
 import { SC } from './sculpt.js';
 
-export const SKIN_UNIFORMS = ['uSkL', 'uSkM', 'uScA', 'uScB', 'uWx'];
+export const SKIN_UNIFORMS = ['uSkL', 'uSkM', 'uScA', 'uScB', 'uWx', 'uWxE'];
 
 /* ---------- the frames the veins run in (bind space, shared by every figure: constants of the one program) ---------- */
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -59,9 +62,9 @@ export const HAND_FRAMES = SC.HANDS.map((H) => {
 const VEIN_CONST = VEIN_FRAMES.map((F, i) => `const vec3 VS${i}=${v3(F.S)},VE${i}=${v3(F.E)},VC${i}=${v3(F.C)},VU${i}=${v3(F.u)},VB${i}=${v3(F.b)},VO${i}=${v3(F.out)},VF${i}=${v3(F.f)},VFB${i}=${v3(F.fb)},VFO${i}=${v3(F.fo)};`).join('') +
   HAND_FRAMES.map((H, i) => `const vec3 HW${i}=${v3(H.W)},HA${i}=${v3(nz(sub(H.Km, H.W)))},HC${i}=${v3(H.across)},HB${i}=${v3(H.back)};const vec2 HL${i}=vec2(${H.L.toFixed(4)},${H.Wd.toFixed(4)});`).join('');
 /** Its uniforms' starting values (each material its own). */
-export const skinUniformValues = () => ({ uSkL: { value: [0, 0, 0, 0] }, uSkM: { value: [0, 0, 0, 0] }, uScA: { value: new Float32Array(16) }, uScB: { value: new Float32Array(16) }, uWx: { value: new Float32Array(72) } });
+export const skinUniformValues = () => ({ uSkL: { value: [0, 0, 0, 0] }, uSkM: { value: [0, 0, 0, 0] }, uScA: { value: new Float32Array(16) }, uScB: { value: new Float32Array(16) }, uWx: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) } });
 
-export const SKIN_FRAG_DECL = 'uniform vec4 uSkL;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];' + VEIN_CONST;
+export const SKIN_FRAG_DECL = 'uniform vec4 uSkL;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];uniform vec4 uWxE[2];' + VEIN_CONST;
 
 /** After the garment's functions (vn, vQ, fbm, lin, sc, sr, sh, vG in scope). */
 export const SKIN_FRAG_FN = `
@@ -143,12 +146,23 @@ int wxRegion(vec3 p){
 // (up: how far the surface faces up in the world, 0..1: worked out where the normal's varying is declared)
 void wxSurf(vec3 p,int id,float up){
  vec4 W=uWx[wxRegion(p)];
- if(W.x+W.y+W.z+W.w<=0.)return;
+ // the water line's mark (wading: wet up to it, a soft, slightly ragged edge)
+ if(uWxE[1].y>0.)W.x=max(W.x,uWxE[1].y*(1.-smoothstep(uWxE[1].x-.025,uWxE[1].x+.012,p.y+.01*vn(p*30.))));
+ // rime on the beard and brows (the face's lower half and brow ridge)
+ float rime=0.;if(uWxE[1].z>0.&&vG.x>2.5&&vG.x<3.5&&p.z>.03){vec3 h=headL(p);rime=uWxE[1].z*max(smoothstep(-.03,-.08,h.y)*(1.-smoothstep(-.16,-.2,h.y)),smoothstep(.03,.05,h.y)*(1.-smoothstep(.07,.09,h.y)))*(.5+.5*vn(p*260.));}
+ if(W.x+W.y+W.z+W.w+rime<=0.)return;
  bool skin=id==1||id==16||id==20;
  // wet: darker and glossier
  sc*=mix(1.,skin?.85:.6,W.x);sr=mix(sr,skin?.2:.3,W.x);
- // mud: caked earth, broken by its noise (where the coarse mud (uMud) is on, it draws it: not twice)
- if(W.y>0.&&uMud.x+uMud.y+uMud.z<=0.){float mn=fbm(p*18.)*.6+fbm(p*55.)*.4;float mf=smoothstep(.35,.75,W.y*(.55+.9*mn));sc=mix(sc,lin(vec3(.42,.34,.24))*(.85+.3*mn),mf);sr=mix(sr,.9,mf);}
+ // mud: caked earth, broken by its noise, its colour the ground's (uWxE[0]); drying paler and cracking
+ // (where the coarse mud (uMud) is on, it draws it: not twice)
+ if(W.y>0.&&uMud.x+uMud.y+uMud.z<=0.){float mn=fbm(p*18.)*.6+fbm(p*55.)*.4;float mf=smoothstep(.35,.75,W.y*(.55+.9*mn));
+  vec3 mc=uWxE[0].x+uWxE[0].y+uWxE[0].z>0.?lin(uWxE[0].rgb):lin(vec3(.42,.34,.24));float dr=uWxE[0].w;
+  mc=mix(mc*.72,mix(mc,vec3(dot(mc,vec3(.33))),.25)*1.45,dr);
+  // (caked dry: hairline cracks, and flakes gone where it has broken off)
+  float ck=dr*(1.-smoothstep(0.,.06,abs(vn(p*70.)-.5)));mf*=1.-.55*ck-dr*.35*step(.72,vn(p*24.));
+  sc=mix(sc,mc*(.85+.3*mn),mf);sr=mix(sr,mix(.38,.92,dr),mf);}
+ if(rime>0.){sc=mix(sc,vec3(.82,.86,.9),rime);sr=mix(sr,.6,rime);}
  // snow: on what faces up
  if(W.z>0.){float s=W.z*smoothstep(.15,.7,up)*(.55+.45*vn(p*40.));sc=mix(sc,vec3(.86,.88,.9),s);sr=mix(sr,.75,s);}
  // sweat: a sheen on the skin, dark patches in cloth

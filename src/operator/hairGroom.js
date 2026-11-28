@@ -695,12 +695,19 @@ export class HairRig {
       head.getWorldPosition(_hp);
       this.fig.group.getWorldQuaternion(_q).invert();
       const k = this.fig.group.getWorldScale(_e).x || 1;
-      const o = this.spring.update(_hp.divideScalar(k), dt, _q);
+      // (the wind where he stands, when the weather gives him his own: render/bodyWeatherFx.js windLocal)
+      const o = this.spring.update(_hp.divideScalar(k), dt, _q, this.fig.windLocal ?? null);
       for (const M of [this.shellMat, this.cardMat]) if (M) (M.userData.hair.uFlow.value.copy(o), (M.userData.hair.uTime.value = this.spring.t));
     }
-    // the weather: his head's mask (sculptLayers.js skinMasks: head is region 0; wet, mud, snow, sweat)
-    const W = this.fig.mat?.userData?.uWx?.value;
-    if (W) for (const M of [this.shellMat, this.cardMat]) M?.userData.hair.uFurWx.value.set(W[0], W[2]);
+    // the weather: his head's mask (sculptLayers.js skinMasks: head is region 0, the face's lower half
+    // (the beard) 1; wet, mud, snow, sweat; a sweating brow damp), the rime (uWxE: sim/bodyWeather.js frost)
+    const W = this.fig.mat?.userData?.uWx?.value, E = this.fig.mat?.userData?.uWxE?.value;
+    if (W)
+      for (const M of [this.shellMat, this.cardMat]) {
+        if (!M) continue;
+        M.userData.hair.uFurWx.value.set(Math.max(W[0], W[4], W[3] * 0.5), W[2]);
+        if (M.userData.hair.uFurRime) M.userData.hair.uFurRime.value = E?.[6] ?? 0;
+      }
   }
   /** What is drawn now: { mode, shells, cards (how many), draws }. */
   stats() {

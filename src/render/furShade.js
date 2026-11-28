@@ -42,8 +42,8 @@ export const furVertTan = (expr) => `{
   vFurTan = normalize(normalMatrix * furT + 1e-5);
   vFurUp = inverseTransformDirection(transformedNormal, viewMatrix).y;
 }`;
-export const FUR_FRAG_DECL = 'uniform vec2 uFurWx;\nuniform vec4 uFurKK;\nvarying vec3 vFurTan;\nvarying float vFurUp;\nfloat furGloss = 1.0;';
-/** After the colour is set (diffuseColor.rgb): wet darker, snow on the strands facing up. */
+export const FUR_FRAG_DECL = 'uniform vec2 uFurWx;\nuniform float uFurRime;\nuniform vec4 uFurKK;\nvarying vec3 vFurTan;\nvarying float vFurUp;\nfloat furGloss = 1.0;';
+/** After the colour is set (diffuseColor.rgb): wet darker, snow on the strands facing up, rime (a hard frost) on the tips whichever way they face. */
 export const FUR_FRAG_COLOUR = `{
   float wet = clamp(uFurWx.x, 0.0, 1.0), snow = clamp(uFurWx.y, 0.0, 1.0);
   diffuseColor.rgb *= 1.0 - 0.45 * wet;
@@ -51,6 +51,9 @@ export const FUR_FRAG_COLOUR = `{
   float sn = snow * smoothstep(0.15, 0.6, vFurUp) * smoothstep(0.2, 0.9, furOut + 0.25);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.95), sn);
   furGloss *= 1.0 - 0.8 * sn;
+  float rm = clamp(uFurRime, 0.0, 1.0) * smoothstep(0.35, 1.0, furOut);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.84, 0.88, 0.93), rm * 0.85);
+  furGloss *= 1.0 - 0.6 * rm;
 }`;
 /**
  * After lights_fragment_end: the two highlights and the scatter, per directional light. uFurKK:
@@ -79,7 +82,7 @@ export const FUR_FRAG_LIGHT = `
 }
 #endif`;
 /** The uniforms of the chunk (a material's own, so each figure's weather is its own). */
-export const furUniforms = (kk = [60, 0.18, 0.25, 0.6]) => ({ uFurWx: { value: new THREE.Vector2(0, 0) }, uFurKK: { value: new THREE.Vector4(...kk) } });
+export const furUniforms = (kk = [60, 0.18, 0.25, 0.6]) => ({ uFurWx: { value: new THREE.Vector2(0, 0) }, uFurRime: { value: 0 }, uFurKK: { value: new THREE.Vector4(...kk) } });
 
 /**
  * A figure's flow through its hair: the wind less its velocity, sprung (a damped spring per
@@ -96,7 +99,7 @@ export class FurSpring {
     this.vel = new THREE.Vector3();
     this.t = 0;
   }
-  update(pos, dt, quatInv = null) {
+  update(pos, dt, quatInv = null, wind = null) {
     if (!(dt > 0)) return this.o;
     this.t += dt;
     if (this.last) this.vel.copy(pos).sub(this.last).divideScalar(dt);
@@ -104,7 +107,8 @@ export class FurSpring {
     // (a teleport: no flow from it)
     if (this.vel.lengthSq() > 400) this.vel.set(0, 0, 0);
     (this.last ??= new THREE.Vector3()).copy(pos);
-    const W = FUR_WIND.value;
+    // (the wind at this figure when it has its own: render/bodyWeatherFx.js; else the view's)
+    const W = wind ?? FUR_WIND.value;
     const gust = 1 + W.w * 0.6 * Math.sin(this.t * 2.3) * Math.sin(this.t * 0.7 + 1.3);
     const target = _t.set(W.x * gust - this.vel.x, W.y - this.vel.y * 0.5, W.z * gust - this.vel.z);
     if (quatInv) target.applyQuaternion(quatInv);
