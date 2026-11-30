@@ -1231,8 +1231,8 @@ export class Walkthrough {
     const a = this.aimK;
     const sway = this.moving ? Math.sin((this.hooks.getSim()?.world.time ?? 0) * 9) * 0.008 * (1 - 0.7 * a) : 0;
     // at the hip -> at the eye (the dot on the line of sight; the sculpted viewmodel's origin is on it)
-    const hip = vm ? [0.15, -0.16, -0.28] : [0.19, -0.2, -0.4];
-    const eye = vm ? [0, 0, -0.2] : [0, -0.058, -0.4];
+    const hip = vm ? [0.15, -0.15, -0.32] : [0.19, -0.2, -0.4];
+    const eye = vm ? [0, 0, -0.27] : [0, -0.058, -0.4];
     const lower = (1 - this.gunUp) * 0.45;
     // (the reload, through its phases: walk/arms.js, ai/weaponState.js; the viewmodel's left hand to the
     // magazine and the pouch, the magazine with it: viewModel.js reloadPose; the box model tips over)

@@ -239,10 +239,19 @@ function groupParts(group, bone) {
   return out;
 }
 
-/** The sculpted rifle's laser box on the rail (rifle-local: x, y, z ranges; operator/sculpt.js gFront). */
-const LASER_BOX = [[0.49, 0.6], [0.105, 0.17], [-0.035, 0.035]];
-/** The triangles of a figure-space geometry whose middle is not inside a rifle-local box (all of them: null). */
-function trisOutside(geo, B) {
+/**
+ * What of the sculpted rifle stands in the line of sight (rifle-local x, y, z ranges; operator/sculpt.js
+ * gReceiver, gFront): the laser box on the rail's front, the rear and front sight blocks on the rail
+ * (folded down, as one does under a red dot). In the first captures the rear block filled the sight.
+ */
+const SIGHT_LINE = [
+  [[0.49, 0.6], [0.105, 0.17], [-0.035, 0.035]],
+  [[0.27, 0.315], [0.1, 0.14], [-0.02, 0.02]],
+  [[0.73, 0.76], [0.1, 0.14], [-0.02, 0.02]],
+];
+const LASER_BOX = SIGHT_LINE;
+/** The triangles of a figure-space geometry whose middle is in none of the rifle-local boxes (all of them: null). */
+function trisOutside(geo, boxes) {
   const idx = geo.index?.array, p = geo.attributes.position;
   if (!idx) return null;
   const set = new Set();
@@ -250,7 +259,7 @@ function trisOutside(geo, B) {
     let x = 0, y = 0, z = 0;
     for (let k = 0; k < 3; k++) (x += p.getX(idx[t * 3 + k]) / 3), (y += p.getY(idx[t * 3 + k]) / 3), (z += p.getZ(idx[t * 3 + k]) / 3);
     const l = toLocal(x, y, z);
-    if (!(l[0] > B[0][0] && l[0] < B[0][1] && l[1] > B[1][0] && l[1] < B[1][1] && l[2] > B[2][0] && l[2] < B[2][1])) set.add(t);
+    if (!boxes.some((B) => l[0] > B[0][0] && l[0] < B[0][1] && l[1] > B[1][0] && l[1] < B[1][1] && l[2] > B[2][0] && l[2] < B[2][1])) set.add(t);
   }
   return set;
 }

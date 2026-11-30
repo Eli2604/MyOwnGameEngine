@@ -151,7 +151,7 @@ export class BrassRenderer {
       this.round.scale.set(C.d, C.d, C.len);
       this.trail.position.copy(this.round.position);
       this.trail.quaternion.copy(this.round.quaternion);
-      this.trail.scale.set(C.d * 0.7, C.d * 0.7, Math.min(0.3, 0.08 + sp * 0.0002));
+      this.trail.scale.set(C.d * 0.7, C.d * 0.7, Math.min(0.14, 0.05 + sp * 0.0001));
     }
   }
 }
