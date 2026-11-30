@@ -63,7 +63,7 @@ import { pickScene } from './pick.js';
 import { vehiclePicker } from './pickVehicles.js';
 import { BloodRenderer } from './blood.js';
 import { BrassRenderer } from './brass.js';
-import { Ocean, shipFoamOf } from './ocean.js';
+import { Ocean, shipFoamOf, SEA_WAVES } from './ocean.js';
 import { ArchipelagoRenderer } from './archipelago.js';
 import { VolcanoRenderer } from './volcano.js';
 import { WaterworksRenderer } from './waterworks.js';
@@ -690,6 +690,11 @@ export class View {
     world.waveAt = this.sea ? (x, z) => this.ocean.heightAt(x, z) : null;
     // (the drawn waves' clock: the waves breaking on the faces in the simulation are the ones you see: sim/waveSpray.js)
     world.waveTime = this.sea ? () => this.time : null;
+    // (one sea across the places of a world: the waves' phases from the place's origin in the world of
+    // places, here and in the simulation: sim/buoyancy.js waveSpectrum; the frigate carried into the
+    // next place finds the same waves under her, the sea drawn round her does not jump)
+    if (this.zoneOrigin) world.seaOrigin = [this.zoneOrigin[0], this.zoneOrigin[2]];
+    SEA_WAVES.uSeaOrigin.value.set(world.seaOrigin?.[0] ?? 0, world.seaOrigin?.[1] ?? 0);
     this.waveSpray.setWorld(world, this.sea ? this.ocean : null);
     if (this.ground.geometry !== this.groundPlane) {
       this.ground.geometry.dispose();

@@ -1185,6 +1185,19 @@ the world's lists (`frigates`, `props`, `walkBodies`) to the new place; there sh
 with her while she is under way (as a train's seats do): its portals on her decks (the entry
 port's boat, where you arrive by it: `F.riders`, in her frame, put back at her berth).
 
+**One sea across the places, her drawing carried with her.** The waves' phases are taken from the
+place's origin in the world of places (`world.seaOrigin` [x, z], set by render/view.js from the
+place's origin; sim/buoyancy.js `waveSpectrum(weather, origin)`, sim/waveSpray.js `seaWaves`; the
+drawn sea's render/ocean.js `SEA_WAVES.uSeaOrigin`, in its shaders, `gerstnerAt` and `heightAt`):
+the same point of the world has the same waves under it in every place's frame. Before, each place's
+sea was its own, so at the change of place the waves under her jumped: her heave up to 1.7 m and her
+roll 9° off where she would have been within 20 s, and the sea drawn round her shifted. Now, carried
+across, she is within a centimetre of where she would have been (test/frigateSeaway.test.js). Her
+drawing (render/frigate.js `FrigateDrawing`) is carried into the next place's props with her
+(render/props.js `FRIGATE_DRAWN`, `rehome`): not built again (it was ~0.35 s of building, her
+crew's figures and her sails started again: the hitch at the change), and a kept place she has
+left no longer shows her.
+
 **Shot, fire and damage under way** (her voxels are in the stash, not the grid). Her hull is still
 a target: `hullHit(F, p0, p1)` (a segment against her hull's shape in her frame: the half-breadths
 from keel to rail) is checked by another ship's round shot (`worldHooks` hit), through
@@ -1448,8 +1461,21 @@ preview, and its acts as events (`actsBetween`). Aboard, the logic holds each ma
 phase and lays his IK pose over it (render/frigateCrew.js → operator/rig.js `setIKPose`): hands on
 the rope, the bar, the rungs, the staff, the vent; feet on the rungs, the footrope, the deck as he
 drives the capstan; hips and torso placed (climbing, leaning over a yard, crouched at the gun).
-The long tools (sponge, rammer, linstock, maul, handspike, swab, a bar) are placed between his
-hands; a cartridge or a ball rides his hand bone.
+The long tools (sponge, rammer, linstock, maul, handspike, swab, a bar) are held in his palms:
+after the IK puts his wrists on the logic's points, each arm is solved again so the palm (operator/rig.js
+`PALM`) is there; the staff is then laid through both palms as they are (`staffInHands`: the hands
+whose points lie on it, their places along it and its length kept; a sponge or rammer in the bore
+turned about its head; one hand on it, carried with that palm), so an arm that cannot reach or a
+clip between posings does not leave it floating beside his hands; a cartridge or a ball rides his palm.
+
+**On her heeling deck**: a man standing, working or walking on her deck (not aloft, climbing, on a
+ladder, seated, down or jumping: `onDeck`) stands upright to the world (`CREW_DECK.upright` 0.92 of
+the way), turned about his feet; the feet his clip leaves free are put on her deck's plane by the IK
+(operator/rig.js `setIKPose` `ground` → `groundFeet`: each as far over the deck as the clip has it
+over his level floor, his hips down by what the lower foot needs (up to 25 cm), the sole turned to
+the deck while it is down, the legs put back next frame: `keepBone`). Heeled 15–20° and pitched 5–7°
+both feet stay within 3 cm of their height over the deck flat and do not slide (under 5 cm in her
+frame); walking across a 13° heel no foot goes into the deck (test/frigateCrewFeet.test.js).
 
 **Idle**: coiling down lines at the pin rails, swabbing, at the rail, yarning; a new duty every
 half minute to two minutes.
@@ -1486,9 +1512,9 @@ The same bare body clothes the other seamen and the villagers of the age (the bo
 voyages' crews, the taverns' keepers and locals, the shipwrights): [People and AI: their
 clothes](people-and-ai.md#their-clothes-seamen-and-villagers-of-the-age).
 
-**Not yet** ([docs/TODO.md](#known-limits)): no sound of the capstan's pawls, a
-chanty or the fiddle; some feet twist in the capstan's gait and the long staves are placed between
-the hands, not parented to a hand bone; the seaman's hands keep the gloves' shape (drawn as skin).
+**Not yet** ([docs/TODO.md](#known-limits)): no chanty or fiddle heard (the capstan's pawls are:
+audio/sound.js `capstanPawl`); some feet twist in the capstan's gait (its feet are the logic's
+points); the far stand-ins stand square to her deck; the seaman's hands keep the gloves' shape (drawn as skin).
 
 Tests: test/frigateCrew.test.js (the ways reach every deck; the aloft routes; a sail set by
 topmen on the yard and a gang whose haul alone moves it, furled back; a gang that stops stops the
@@ -2348,8 +2374,10 @@ What the vehicles and ships do not do yet, and what still looks wrong (moved fro
     does not meet them.
   - A helicopter's step costs ~1.5–2× its old model's (~0.2 ms more per simulated second: the
     carried body's bookkeeping; the old model is tiny); cars and boats are at or under 1.3×.
-- The frigate under way (src/ship/frigateWorld.js): the world changes place with her only when you
-  are aboard (main.js `followShip`; watched from the shore she sails on in her own place, her bed
+- The frigate under way (src/ship/frigateWorld.js): the sea is one sea across the places and her
+  drawing is carried with her (no jump of her heave or roll, nor of the sea, nor a rebuild hitch at the
+  change: [one sea across the places](#the-frigate-under-sail-srcship-sails-rigging-hull-anchors-guns));
+  the world changes place with her only when you are aboard (main.js `followShip`; watched from the shore she sails on in her own place, her bed
   outside its box the world of places' land: she touches and strikes another place's coast, but not
   its piers or other voxels); a fire aboard under way burns on her stashed voxels but is not drawn on
   her hull (its heat and smoke are: a heater over it); seen from far off her hull rides high with the
@@ -2359,7 +2387,8 @@ What the vehicles and ships do not do yet, and what still looks wrong (moved fro
   `linesNoSparkle`), not yet seen in the browser.
 - The frigate's waterline: the foam line is thin from off her side, and the lowest strakes' plank
   ends make a stepped lower edge where a trough bares them (render/frigateHull.js: boxes per strake,
-  not a smooth skin); she does not heave with the waves (her pose's y is the still sea's).
+  not a smooth skin). (She heaves: her pose's y 4.4–7.0 m over a still level of 5.75 in a 14 m/s sea
+  in node; the "does not heave" of the water4 capture is not seen again in the browser yet.)
 - The sea battle (src/ship/battle.js, [vehicles.md](#the-sea-battle-srcshipbattlejs-srcshipshipdamagejs-srcshipnationsjs)):
   the shot holes are drawn over her side (decals standing out of it), not cut through it; a body on
   her deck stays where it came to rest (her rolling afterwards does not move it again), and a man
@@ -2379,8 +2408,11 @@ What the vehicles and ships do not do yet, and what still looks wrong (moved fro
   2 Hz); the drawn damage, the boarding clips, the prisoners, the pirates’ clothes, the ragdolls and the wad fires are not yet seen in the browser (node tests only: the captures timed out on the loaded machine; none of the drawing, the clips, the pirates’ clothes or the ragdolls has been looked at).
 - The frigate's crew (src/ship/crew.js, render/frigateCrew.js,
   [vehicles.md](#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)):
-  - some feet twist in the capstan's gait; the long staves (sponge, rammer, linstock, handspike, the
-    bars) are placed between the hands, not parented to a hand bone;
+  - some feet twist in the capstan's gait (the logic's points for his feet); the far stand-ins stand
+    square to her heeled deck (the full figures stand upright, their feet on it by the IK); the feet on
+    the deck and the staves in the palms: browser check 2026-11-30 (seaBattle, heeled 4–7°) shows the men
+    upright on her deck from a few metres off; close-ups of the feet and of a staff in two hands were not
+    captured (the men had moved on by the time the camera was placed);
   - the clothes on the bare body (the boatmen, the voyages' seamen, the taverns' keeper and locals
     in the `period` outfit, the shipwrights' aprons, the intro's `gentleman`:
     [people-and-ai.md](people-and-ai.md#their-clothes-seamen-and-villagers-of-the-age)) have
@@ -2391,9 +2423,16 @@ What the vehicles and ships do not do yet, and what still looks wrong (moved fro
     few simple pieces over the body, no cloth;
   - the seaman's body is sculpted from the soldier's held-rifle pose: his hands keep the gloves'
     shape (drawn as skin) and his boots stay under the outfit's bare feet or shoes.
-- Open boats (src/sim/buoyancy.js): at 20 m/s the hull spray breaks ~80% of crests at full height
-  (whitecaps cover ~10% at sea), each dumping 0.5–2 m³ aboard, so a launch lying beam-on goes over in
-  13–65 s; the rowBoatHull floor is flat (no deadrise), so water aboard spreads with a wide free surface;
+- Open boats (src/sim/buoyancy.js, sim/boatSeaway.js): at 20 m/s the hull spray breaks ~80% of crests
+  at full height (whitecaps cover ~10% at sea), each dumping 0.5–2 m³ aboard, so a launch lying ahull
+  beam-on goes over in 13–65 s (`f.seamanship = false`); with her people at it (sim/boatSeaway.js) she
+  lies to a sea anchor head to the seas, bracing and bailing, and rides it out; a rowed launch makes no
+  way against a 20 m/s gale (blown to leeward at ~2.7 m/s on the edge of the safe way); bailing is not
+  drawn (no bailing clip: the bracing is, the `boatHike` lean), nor the sea anchor and its line;
+  only a boat with a man seated at its oars or tiller is steered to the seas (a scene's `crew` boatmen
+  are loads with no one at the helm: they brace and bail, nobody steers); browser check 2026-11-30
+  (seaSpray, wind 20): the moored launch lay head to the seas, its people bracing, dry; the cast-off
+  launch beam on was not captured; the rowBoatHull floor is flat (no deadrise), so water aboard spreads with a wide free surface;
   in the browser the motor launch near the breakwater takes green water within its first seconds.
   In the page the moored launch swamps at wind 20 (5.5 m³ aboard, 65° by 57 s) while node on the same
   drawn ocean keeps it near 19°, and the motor launch rolls to 38° at wind 12 against 23–27° in node: the

@@ -305,6 +305,20 @@ spray breaks most crests on it at full height, 0.5–2 m³ aboard each), head to
 out (test/boatStability.test.js). The waves' blows and the green water that comes aboard are
 sim/hullSpray.js's: [On what floats](weather-sky-water.md#on-what-floats-boats-a-man-in-the-surf-the-debris).
 
+**Her people in a seaway** (sim/boatSeaway.js `stepSeaway`, each step from sim/boats.js
+`stepDrift`): the seas' danger to her (`seaDanger`: their Hs against her beam, from 0.8 to 1.6 B,
+more as more of them break). Past `SEAWAY.on` the one at the oars or the tiller (an AI) keeps her bow
+within `SEAWAY.safe` (43°) of the seas (under power her stern too, running before it): on his way if
+it lies inside, else on the edge nearest it; with nowhere to go he streams a sea anchor from the stem
+(`f.drogue`: a 0.45 m² canvas cone, its drag against her drift at the bow, sim/boats.js) and lies to
+it head to the seas (drifting ~0.85 m/s instead of ~2.8 beam on in 20 m/s); in again when the sea goes
+down. The others brace (their weight out to 0.4 m to her high side as she rolls: drawn as the
+`boatHike` lean, sim/boatCrew.js) and bail (4 l/s a man; alone, the rower ships his oars to bail
+past 30 % of what she holds). Past 1.3 rad of roll she is over (`f.seaway.capsized`, a `capsize`
+sound); back under 0.6 rad she is up again. In the 20 m/s gale beam on, the same launch lying ahull
+(`f.seamanship = false`) goes over; with her crew at it, from the same seas, it rides them out
+(test/boatStability.test.js).
+
 | `makeBody` option | What it is |
 |---|---|
 | `hull` | the shape (`boxHull`, `rowBoatHull`, `shipHull`, or a spec through `hullFrom`), sampled by `sampleHull` (7 layers) |

@@ -17,8 +17,6 @@ In this order:
 1. **The older plans' leftovers:**
    - **AV the AAA look on the other scenes**: the camp island, the carrier, the interiors; the frame
      time on integrated GPUs; cheaper medium and low tiers ([PLAN3 AV](plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes)).
-   - **AW–BC, BF the frigate and open boats**: the frigate under way, her crew's staves and feet, open
-     boats beam on in a gale ([vehicles: known limits](engine/vehicles.md#known-limits)).
 
 ### What the built features have left
 
@@ -77,7 +75,7 @@ Bugs and look issues to fix, one line each:
 - winterPass: the road on the hill is still stepped paving, not a ramp ([CP](plans/PLAN3.md#phase-cp--the-winter-look-and-what-the-wind-carries)).
 - Shores: two straight dotted dark lines across the dry sand and the dunes, cause not found ([BX](plans/PLAN3.md#phase-bx--shores-sand-banks-the-swash-and-dunes)).
 - The kraken is a flat stand-in for seconds after a jump to its beat: compile its programs ahead ([creatures: known limits](engine/walk-through-and-creatures.md#known-limits)).
-- The frigate's lowest strakes make a stepped edge in a trough, and she does not heave ([vehicles: known limits](engine/vehicles.md#known-limits)).
+- The frigate's lowest strakes make a stepped edge in a trough ([vehicles: known limits](engine/vehicles.md#known-limits)).
 - Open boats swamp in the page where node keeps them up ([vehicles: known limits](engine/vehicles.md#known-limits)).
 - X-ray and echo draw the anatomy's pose per stance, not the figure's animated bones ([people: known limits](engine/people-and-ai.md#known-limits)).
 - While the figures load, a hip-thrown man flies upright and the stand-ins hold nothing in their hands ([people: known limits](engine/people-and-ai.md#known-limits)).

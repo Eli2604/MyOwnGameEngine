@@ -4510,6 +4510,8 @@ const PK_BAND = 0.1;
 const _pkA = new THREE.Vector3();
 const NO_TWIST = 2.3;
 const ROPE_L = V3(P.rw(P.fgp.c)).sub(REST.handL); // the left palm (where it holds the foregrip)
+/** Each palm in its hand bone's frame (where a hand closes on a staff: the foregrip's, the pistol grip's): render/frigateCrew.js. */
+export const PALM = { L: ROPE_L.clone(), R: V3(P.rw(P.pg.c)).sub(REST.handR) };
 const ROPE_H = V3([0, 0.92, 0.17]).sub(REST.hips); // the belay device on the harness
 // aiming at a point on the ground (where the target stands): at his chest, from the shooter's eyes
 const AIM_H = 1.2;
@@ -6309,6 +6311,8 @@ export class OperatorFigure {
    * Or a rider's (render/riderIK.js): `seat` (a world point: his hip joints' middle put there, the
    * clip's hips moved by as much), `w` ({ seat, hands, feet }: how much of each over the clip's own),
    * `reach` (his back bent down towards the hands' targets when his arms do not reach them: reachFor).
+   * `ground` ({ p, n }: a world point of a sloping floor and its normal, a heeling deck): the feet
+   * with no point of their own put on it (groundFeet).
    */
   setIKPose(p) {
     this.ikPose = p;
@@ -6371,6 +6375,10 @@ export class OperatorFigure {
     // (reach: the hands' targets further than his arms go, his back bent towards them until they do:
     // a rider down to his bars whatever his body, up on the pegs with his hips back)
     if (P.reach && (W?.hands ?? 1) > 0) this.reachFor(P.hands);
+    // (a sloping floor under him: the feet the clip leaves free put on it, groundFeet)
+    const GF = P.ground && (W?.feet ?? 1) > 0 ? this.groundFeet(P) : null;
+    // (the grounded legs back as the clip had them next frame: a clip that does not key them would keep them turned)
+    if (GF) for (const s of Object.keys(GF.T)) for (const n of ['thigh', 'shin', 'foot']) this.keepBone(B[n + s]);
     const fwd = new THREE.Vector3(0, 0, 1).transformDirection(g.matrixWorld);
     const up = new THREE.Vector3(0, 1, 0).transformDirection(g.matrixWorld);
     const weigh = (T, end, w) => (w >= 1 ? T : end.getWorldPosition(new THREE.Vector3()).lerp(T, w));
@@ -6379,9 +6387,60 @@ export class OperatorFigure {
       const wh = W?.hands ?? 1, wf = W?.feet ?? 1;
       const T = wh > 0 ? P.hands?.[s] : null;
       if (T) limbIK(B['upperArm' + s], B['foreArm' + s], B['hand' + s], weigh(T, B['hand' + s], wh), P.elbow?.[s] ?? out.clone().multiplyScalar(0.8).addScaledVector(up, -0.6).addScaledVector(fwd, -0.3));
-      const Fp = wf > 0 ? P.feet?.[s] : null;
+      const Fp = wf > 0 ? P.feet?.[s] ?? GF?.T[s] : null;
       if (Fp) limbIK(B['thigh' + s], B['shin' + s], B['foot' + s], weigh(Fp, B['foot' + s], wf), P.knee?.[s] ?? fwd.clone().addScaledVector(out, 0.7).addScaledVector(up, 0.2));
+      // (its sole turned to the floor, as much as it is down on it)
+      const q = GF?.Q[s];
+      if (q && !P.feet?.[s]) {
+        const f = B['foot' + s];
+        const want = q.n.clone().multiply(q.clip);
+        const pq = f.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+        f.quaternion.copy(pq.multiply(want));
+        f.updateMatrixWorld(true);
+      }
     }
+  }
+  /** A bone's turn as it is now put back at the start of the next update (with fitParkour's: pkBent), whatever is laid over it meanwhile. */
+  keepBone(b) {
+    const L = (this.pkBent ??= []);
+    if (!L.some((e) => e[0] === b)) L.push([b, b.quaternion.clone()]);
+  }
+  /**
+   * (applyIKPose's) The feet on a sloping floor (P.ground { p, n }: a world point of it and its world
+   * normal: a heeling, pitching deck, render/frigateCrew.js): each foot the pose has no point for is
+   * put as far over the floor where it is as the clip has it over his own level floor (through his
+   * root), the hips moved down (undone next frame) by as much as the lower foot needs (up to 25 cm),
+   * so both reach; its sole turned to the floor while it is down on it. → { T: { L, R } targets (world),
+   * Q: { L, R } { clip (its world rotation as the clip has it), n (floor turn, weighed) } }, or null.
+   */
+  groundFeet(P) {
+    const B = this.bones, g = this.group;
+    const n = P.ground.n.clone().normalize(), p0 = P.ground.p;
+    if (n.y < 0.3) return null;
+    const floorY = (x, z) => p0.y - (n.x * (x - p0.x) + n.z * (z - p0.z)) / n.y;
+    const root = g.getWorldPosition(new THREE.Vector3());
+    const T = {}, Q = {};
+    let need = Infinity;
+    for (const s of ['L', 'R']) {
+      if (P.feet?.[s]) continue;
+      const f = B['foot' + s].getWorldPosition(new THREE.Vector3());
+      const dy = floorY(f.x, f.z) - root.y;
+      T[s] = f.add(_ikA.set(0, dy, 0));
+      need = Math.min(need, dy);
+      // (how far up the clip has it: the sole turned to the floor near it, not in a stride's swing)
+      const h = T[s].y - floorY(T[s].x, T[s].z);
+      const k = 1 - Math.min(1, Math.max(0, (h - 0.14) / 0.12));
+      const turn = new THREE.Quaternion().setFromUnitVectors(_ikB.set(0, 1, 0), n);
+      Q[s] = { clip: B['foot' + s].getWorldQuaternion(new THREE.Quaternion()), n: new THREE.Quaternion().slerp(turn, k) };
+    }
+    if (!Number.isFinite(need)) return null;
+    const dh = Math.max(-0.25, Math.min(0.1, need));
+    if (Math.abs(dh) > 1e-4) {
+      this.ikHips ??= B.hips.position.clone();
+      B.hips.position.copy(B.hips.parent.worldToLocal(B.hips.getWorldPosition(new THREE.Vector3()).add(_ikA.set(0, dh, 0))));
+      B.hips.updateMatrixWorld(true);
+    }
+    return { T, Q };
   }
   /**
    * (applyIKPose's) His spine and chest bent (undone next frame) until each hand's world target T.L /

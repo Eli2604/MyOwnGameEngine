@@ -24,15 +24,18 @@ const whitecap = (U) => {
 };
 
 /** The launch on the sea of `wind` m/s for s seconds from the waves' time t0: → { f, capsized (s, or null), rollMax (°), water }. */
-function ride({ wind, windDir = 90, s = 60, t0 = 0, water = 0, feed = 0, spray = false, flotation = 0, head = false }) {
+function ride({ wind, windDir = 90, s = 60, t0 = 0, water = 0, feed = 0, spray = false, flotation = 0, head = false, seaman = false, goal = null }) {
   const f = launchBoat(placeRowBoat({ kind: 'row', moored: false, ...LAUNCH, flotation }, [0, 0, 0], 0.1).floats[0], { level: 0 });
   boardSeat(f, { name: 'a' });
   boardSeat(f, { name: 'b' });
   f.body.water = water;
+  // (lying ahull as it lies unless said: its people's seamanship off, sim/boatSeaway.js)
+  if (!seaman) f.seamanship = false;
+  if (goal) f.row.goal = { p: goal, radius: 3 };
   const w = { time: 0, sea: { level: 0 }, floats: [f] };
   const spec = seaWaves(w, { windSpeed: wind, windDir });
   const wd = (windDir * Math.PI) / 180;
-  let capsized = null, rollMax = 0;
+  let capsized = null, rollMax = 0, bailed = 0, rel = [];
   for (let t = t0; t < t0 + s; t += DT) {
     w.time = t;
     // (held head to the sea, as on a sea anchor: its bow into the waves)
@@ -47,8 +50,10 @@ function ride({ wind, windDir = 90, s = 60, t0 = 0, water = 0, feed = 0, spray =
     const r = Math.abs(f.body.roll);
     if (capsized === null) rollMax = Math.max(rollMax, deg(r));
     if (capsized === null && r > 1.3) capsized = t - t0;
+    bailed = Math.max(bailed, f.seaway?.bailing ?? 0);
+    if (t - t0 > 20) rel.push(f.seaway?.rel ?? 0);
   }
-  return { f, capsized, rollMax, water: f.body.water };
+  return { f, capsized, rollMax, water: f.body.water, bailed, rel: rel.reduce((a, b) => a + b, 0) / Math.max(1, rel.length) };
 }
 
 test('the righting arm from the hull as it is: the launch\'s GM at its few layers of cells as at a fine sampling (KB + BM − KG)', () => {
@@ -157,4 +162,26 @@ test('a 20 m/s breaking gale: head to the sea it rides it out; beam on the break
   assert.ok(beam.some((r) => r.capsized !== null), `beam on it goes over (at ${say} s)`);
   assert.ok(times.every((t) => t > 5), `none in the first seconds (${say} s)`);
   assert.ok(times.reduce((a, t) => a + t, 0) / times.length > 15, `on average it lasts a while (${say} s)`);
+});
+
+test('beam on in a 20 m/s gale: lying ahull it goes over past its limit (noted and heard); its crew bringing its bow to the seas, bracing and bailing, it rides it out', () => {
+  const t0s = [0, 37, 81];
+  const ahull = t0s.map((t0) => ride({ wind: 20, spray: true, t0 }));
+  const over = ahull.filter((r) => r.capsized !== null);
+  assert.ok(over.length >= 1, `ahull it goes over (${ahull.map((r) => r.capsized?.toFixed(1) ?? '-').join(', ')} s)`);
+  for (const r of over) {
+    assert.ok(r.f.seaway.capsizes >= 1, 'its capsize noted (f.seaway)');
+    assert.ok(r.f.sfx.some((e) => e.kind === 'capsize'), 'and heard');
+  }
+  const crew = t0s.map((t0) => ride({ wind: 20, spray: true, t0, seaman: true }));
+  for (const r of crew) {
+    assert.equal(r.capsized, null, `its crew at it: upright (rolled to ${r.rollMax.toFixed(0)}°, ${(r.water * 1000).toFixed(0)} l aboard)`);
+    assert.ok(r.rel < 0.75, `its bow to the seas (${((r.rel * 180) / Math.PI).toFixed(0)}° off them on average)`);
+    assert.ok(r.bailed >= 1, 'bailing');
+  }
+  // with somewhere to go straight across the seas: on the edge of the safe way, not beam on (a rowed launch makes no way
+  // against a 20 m/s gale: it is blown down to leeward, but upright)
+  const across = ride({ wind: 20, spray: true, seaman: true, goal: [300, 0], s: 90 });
+  assert.equal(across.capsized, null, `across the seas: upright (rolled to ${across.rollMax.toFixed(0)}°)`);
+  assert.ok(across.rel < 1.1, `never beam on (${((across.rel * 180) / Math.PI).toFixed(0)}° off the seas)`);
 });

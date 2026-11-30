@@ -917,6 +917,9 @@ export function carryFrigate(F, from, to, d) {
   wt._frigateScan = true;
   wf.props = (wf.props ?? []).filter((q) => q !== F.pr);
   (wt.props ??= []).push(F.pr);
+  // (the one sea: the next place's waves are this one's moved by d, sim/buoyancy.js waveSpectrum; the
+  // view sets it too, render/view.js)
+  if (wf.seaOrigin && !wt.seaOrigin) wt.seaOrigin = [wf.seaOrigin[0] + d[0], wf.seaOrigin[1] + d[2]];
   if (F.body) {
     wf.walkBodies = (wf.walkBodies ?? []).filter((q) => q !== F.body);
     (wt.walkBodies ??= []).push(F.body);

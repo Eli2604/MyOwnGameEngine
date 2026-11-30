@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadSailorAssets, OperatorFigure, LABELS, MOVING, operatorStub } from '../operator/rig.js';
+import { loadSailorAssets, OperatorFigure, LABELS, MOVING, operatorStub, limbIK, PALM } from '../operator/rig.js';
 import { CUSTOM } from '../ai/customReg.js';
 import { normalizeClip } from '../ai/customAnims.js';
 import { customClipDefs, CREW_CLIPS } from '../ship/crewClips.js';
@@ -85,6 +85,23 @@ const _c = new THREE.Color();
 const lin = (rgb) => (_c.setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace), [_c.r, _c.g, _c.b]);
 const V = () => new THREE.Vector3();
 const _a = V(), _b = V(), _d = V(), _Y = new THREE.Vector3(0, 1, 0);
+const _c3 = V(), _e = V(), _up = V(), _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+
+/**
+ * On her deck as she heels and pitches: upright: how much of the way a man stands to the world's
+ * vertical (1) rather than square to her deck (0), his feet put on the sloping deck by the IK
+ * (operator/rig.js groundFeet).
+ */
+export const CREW_DECK = { upright: 0.92 };
+
+/** Whether he stands on her deck (his feet on it: not aloft, climbing, on a ladder, seated or down). */
+export function onDeck(m, P) {
+  if (m.aloft || m.body?.bones || m.dead) return false;
+  if (P.kind !== 'stand' && P.kind !== 'work' && P.kind !== 'walk') return false;
+  if (P.torso || P.out || P.standIn?.sit || P.standIn?.down || P.standIn?.climb) return false;
+  // (the ladders, the shrouds, a seat, the boarders' jump and swing: not on the deck's plane)
+  return !/^stairs|climb|ladder|sit|seat|board|vault|jump|swing|zip|fall/i.test(P.clip ?? '');
+}
 
 /**
  * precompile(obj) -> Promise: the figures' shaders compiled ahead, off the scene (render/view.js sets
@@ -290,7 +307,7 @@ export class CrewDrawing {
       for (const m of men) {
         if (dist.get(m) > 140) continue;
         const it = full.has(m) ? this.figs.get(m) : null;
-        for (const p of m.pose?.props ?? []) this.props.add(p, it?.fig, this.group, this.time, m.pose?.yaw ?? m.yaw);
+        for (const p of m.pose?.props ?? []) this.props.add(p, it?.fig, this.group, this.time, m.pose?.yaw ?? m.yaw, m.pose?.hands);
         const ln = m.pose?.line;
         if (ln) this.props.add({ kind: 'line', a: ln.from, b: ln.through }, null, this.group, this.time);
       }
@@ -369,7 +386,51 @@ export class CrewDrawing {
   /** Between his posings (crewEvery): only where he stands and his heading. */
   place(fig, m) {
     fig.group.position.set(m.p[0], m.p[1], m.p[2]);
-    fig.group.rotation.set(0, m.pose?.yaw ?? m.yaw, 0);
+    this.turn(fig.group, m.pose?.yaw ?? m.yaw, onDeck(m, m.pose ?? {}));
+  }
+
+  /**
+   * His heading in her frame; standing on her deck, upright to the world as she heels and pitches (a
+   * seaman stands to the vertical, not square to the deck: CREW_DECK.upright of it), about his feet
+   * (the IK puts them on the sloping deck: CrewDrawing.ik ground).
+   */
+  turn(g, yaw, deck) {
+    if (!deck) {
+      g.rotation.set(0, yaw, 0);
+      return;
+    }
+    // (the world's up in her frame: the crew's group's world turn undone)
+    const qW = this.group.getWorldQuaternion(_q1).invert();
+    _up.set(0, 1, 0).applyQuaternion(qW);
+    _q2.setFromUnitVectors(_Y, _up);
+    _q1.identity().slerp(_q2, CREW_DECK.upright);
+    g.quaternion.setFromAxisAngle(_Y, yaw).premultiply(_q1);
+  }
+
+  /**
+   * After the IK: each hand that has a point moved on by as far as its palm is from its wrist (the IK
+   * puts the wrist on the point), so the hand closes round the staff, the line, the bar there.
+   */
+  palms(fig, o) {
+    if (!o?.hands) return;
+    const B = fig.bones;
+    const g = fig.group;
+    const fwd = _a.set(0, 0, 1).transformDirection(g.matrixWorld).clone();
+    const up = _b.set(0, 1, 0).transformDirection(g.matrixWorld).clone();
+    for (const s of ['L', 'R']) {
+      const T = o.hands[s];
+      if (!T) continue;
+      const hand = B['hand' + s];
+      hand.updateWorldMatrix(true, false);
+      const wrist = hand.getWorldPosition(_d);
+      const palm = hand.localToWorld(_c3.copy(PALM[s]));
+      const off = palm.sub(wrist);
+      if (off.lengthSq() < 1e-6) continue;
+      const out = _e.set(s === 'L' ? 1 : -1, 0, 0).transformDirection(g.matrixWorld);
+      const pole = o.elbow?.[s] ?? out.clone().multiplyScalar(0.8).addScaledVector(up, -0.6).addScaledVector(fwd, -0.3);
+      for (const b of [B['upperArm' + s], B['foreArm' + s]]) fig.keepBone?.(b);
+      limbIK(B['upperArm' + s], B['foreArm' + s], hand, T.clone().sub(off), pole);
+    }
   }
 
   /** His figure where the crew's logic has him: his clip at its phase, his hands and feet on what he works. */
@@ -396,7 +457,8 @@ export class CrewDrawing {
       return;
     }
     g.position.set(m.p[0], m.p[1], m.p[2]);
-    g.rotation.set(0, P.yaw ?? m.yaw, 0);
+    const deck = onDeck(m, P);
+    this.turn(g, P.yaw ?? m.yaw, deck);
     const clip = P.clip ?? 'idle';
     const custom = !!CREW_CLIPS[clip];
     if (fig.shown !== clip) fig.play(clip, { fade: 0.25 });
@@ -409,20 +471,28 @@ export class CrewDrawing {
     // (his head bowed or raised: reading the papers in his hands)
     fig.setLook?.(P.pitch ?? 0);
     g.updateMatrixWorld(true);
-    fig.setIKPose(this.ik(P));
+    const o = this.ik(P, deck ? m.p : null);
+    fig.setIKPose(o);
     // his face (operator/faceAnim.js): a line of his said (m.speech: { text, dur }), knocked down, hauling
     if (m.speech) fig.say(m.speech);
     fig.setFaceState(m.dead ? 'dead' : m.hurt ? 'pain' : P.strain || P.line ? 'strain' : 'calm');
     fig.update(dt);
+    // (his palms on what he holds, not his wrists)
+    this.palms(fig, o);
   }
 
-  /** The logic's pose (her frame) as the figure's IK pose (the world). */
-  ik(P) {
-    if (!P.hands && !P.feet && !P.hips && !P.torso && !P.lean) return null;
+  /**
+   * The logic's pose (her frame) as the figure's IK pose (the world). deck: where he stands on her
+   * deck (her frame): the feet the clip leaves free put on it as she heels and pitches (operator/rig.js
+   * groundFeet: the deck's plane through it, square to her up).
+   */
+  ik(P, deck = null) {
+    if (!P.hands && !P.feet && !P.hips && !P.torso && !P.lean && !deck) return null;
     const M = this.group.matrixWorld;
     const pt = (p) => (p ? new THREE.Vector3(p[0], p[1], p[2]).applyMatrix4(M) : null);
     const dir = (p) => (p ? new THREE.Vector3(p[0], p[1], p[2]).transformDirection(M) : null);
     const o = { hands: { L: pt(P.hands?.L), R: pt(P.hands?.R) }, feet: { L: pt(P.feet?.L), R: pt(P.feet?.R) } };
+    if (deck) o.ground = { p: pt(deck), n: dir([0, 1, 0]) };
     if (P.torso) {
       o.torso = dir(P.torso);
       o.hips = pt(P.hips);
@@ -587,6 +657,65 @@ const POINT = {
   plane: [new THREE.BoxGeometry(0.075, 0.08, 0.36).translate(0, 0.04, 0), 'wood'],
 };
 
+/** The staves that run in a gun's bore (their head there: turned about it, not moved off it). */
+const IN_BORE = new Set(['sponge', 'rammer', 'pricker']);
+/** A hand's point is on the staff when it lies within this of its line (m). */
+export const GRIP_ON = 0.09;
+
+/** A palm in her frame (the figure's hand bone, operator/rig.js PALM). */
+export function palmAt(fig, s, frame, out = new THREE.Vector3()) {
+  const hand = fig.bones['hand' + s];
+  hand.updateWorldMatrix(true, false);
+  return frame.worldToLocal(hand.localToWorld(out.copy(PALM[s])));
+}
+
+/**
+ * A staff (p: { kind, a: its head, b: its end }, her frame) as his hands hold it now: through his
+ * palms where the IK has put them (the logic gives the points; an arm that cannot reach, or the
+ * clip's swing between posings, leaves the hand short of it). The hands whose points (hands: the
+ * logic's, her frame) lie on the staff grip it: two, the staff along the line through both palms,
+ * their places along it kept (its length too); in the bore (a sponge, a rammer) turned about its
+ * head towards them; one, the staff carried with that palm. → { a, b } or null (no hand on it).
+ */
+export function staffInHands(p, fig, frame, hands) {
+  const a = new THREE.Vector3(...p.a), b = new THREE.Vector3(...p.b);
+  const ab = b.clone().sub(a);
+  const L = ab.length();
+  if (!(L > 0.05)) return null;
+  const e = ab.clone().divideScalar(L);
+  const grips = [];
+  for (const s of ['L', 'R']) {
+    const h = hands?.[s];
+    if (!h) continue;
+    const q = new THREE.Vector3(...h);
+    const t = q.clone().sub(a).dot(e);
+    if (t < -0.1 || t > L + 0.1) continue;
+    if (q.distanceTo(a.clone().addScaledVector(e, t)) > GRIP_ON) continue;
+    grips.push({ s, t, palm: palmAt(fig, s, frame) });
+  }
+  if (!grips.length) return null;
+  if (grips.length === 1 || Math.abs(grips[1].t - grips[0].t) < 0.08) {
+    // (one hand on it: carried with that palm)
+    const g = grips[0];
+    const d = g.palm.clone().sub(a.clone().addScaledVector(e, g.t));
+    return { a: a.add(d).toArray(), b: b.add(d).toArray() };
+  }
+  const [g0, g1] = grips[0].t < grips[1].t ? grips : [grips[1], grips[0]];
+  if (IN_BORE.has(p.kind)) {
+    // (its head stays in the bore: the staff turned about it to pass between his palms)
+    const mid = g0.palm.clone().add(g1.palm).multiplyScalar(0.5);
+    const u = mid.sub(a);
+    if (u.lengthSq() < 1e-6) return null;
+    u.normalize();
+    return { a: a.toArray(), b: a.clone().addScaledVector(u, L).toArray() };
+  }
+  const u = g1.palm.clone().sub(g0.palm);
+  if (u.lengthSq() < 1e-6) return null;
+  u.normalize();
+  const a2 = g0.palm.clone().addScaledVector(u, -g0.t);
+  return { a: a2.toArray(), b: a2.clone().addScaledVector(u, L).toArray() };
+}
+
 /** The tools in use this frame, from pools by kind (meshes kept, shown or hidden). */
 class Props {
   constructor(parent) {
@@ -615,7 +744,7 @@ class Props {
     for (const [k, P] of Object.entries(this.pool)) for (let i = this.used[k] ?? 0; i < P.length; i++) P[i].visible = false;
   }
   /** One tool: a staff from a to b (its head at a), a thing at a point, or a thing in his hand (on the figure: its hand bone). */
-  add(p, fig, frame, time, yaw = 0) {
+  add(p, fig, frame, time, yaw = 0, hands = null) {
     const K = KIND[p.kind];
     if (K && p.a && p.b) {
       const rod = this.take(p.kind, () => {
@@ -623,8 +752,10 @@ class Props {
         m.castShadow = true;
         return m;
       });
-      _a.set(p.a[0], p.a[1], p.a[2]);
-      _b.set(p.b[0], p.b[1], p.b[2]);
+      // (in his hands: the staff through his palms where the IK has put them, staffInHands)
+      const fit = fig && hands ? staffInHands(p, fig, frame, hands) : null;
+      _a.set(...(fit?.a ?? p.a));
+      _b.set(...(fit?.b ?? p.b));
       _d.subVectors(_b, _a);
       const L = _d.length();
       rod.position.copy(_a);
@@ -671,11 +802,9 @@ class Props {
         m.position.set(_a.x + s * 0.06 + c * side, _a.y + 0.01, _a.z + c * 0.06 - s * side);
       } else if (p.at) m.position.set(p.at[0], p.at[1], p.at[2]);
       else if (fig && p.hand) {
-        // in his hand (both hands: between them)
-        const B = fig.bones;
-        B.handR.getWorldPosition(_a);
-        if (p.hand === 'both') _a.lerp(B.handL.getWorldPosition(_b), 0.5);
-        frame.worldToLocal(_a);
+        // in his hand, in its palm (both hands: between them)
+        palmAt(fig, 'R', frame, _a);
+        if (p.hand === 'both') _a.lerp(palmAt(fig, 'L', frame, _b), 0.5);
         m.position.copy(_a);
       } else {
         m.visible = false;
@@ -687,10 +816,8 @@ class Props {
       return;
     }
     if (p.kind === 'linstock' && fig && p.hand) {
-      // carried upright in his hand
-      const B = fig.bones;
-      B.handR.getWorldPosition(_a);
-      frame.worldToLocal(_a);
+      // carried upright in his hand (in his palm)
+      palmAt(fig, 'R', frame, _a);
       this.add({ kind: 'linstock', a: [_a.x, _a.y - 0.25, _a.z], b: [_a.x, _a.y + 0.75, _a.z] }, null, frame, time);
     }
   }

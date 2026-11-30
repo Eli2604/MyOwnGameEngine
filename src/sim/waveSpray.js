@@ -124,8 +124,10 @@ export function waveField(spec, x, z, t, depth = 30, out = {}) {
 
 /** The weather's waves (sim/buoyancy.js waveSpectrum), worked out again only when the wind or the chop changes. */
 export function seaWaves(w, weather = {}) {
-  const key = `${weather.windSpeed ?? 0}|${weather.windDir ?? 0}|${weather.waterTurbulence ?? 0}`;
-  if (w.waveSpec?.key !== key) w.waveSpec = { ...waveSpectrum(weather), key };
+  // (w.seaOrigin: the place's origin in the world of places, [x, z]: one sea across the places)
+  const o = w.seaOrigin ?? null;
+  const key = `${weather.windSpeed ?? 0}|${weather.windDir ?? 0}|${weather.waterTurbulence ?? 0}|${o ? o[0] + ',' + o[1] : ''}`;
+  if (w.waveSpec?.key !== key) w.waveSpec = { ...waveSpectrum(weather, o), key };
   return w.waveSpec;
 }
 

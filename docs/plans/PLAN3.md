@@ -877,9 +877,13 @@ Described in [Vehicles: the frigate under sail](../engine/vehicles.md#the-frigat
   her; round shot, rockets and arrows meet her hull under way (her stashed voxels broken or heated:
   the hole at her berth); not under way with a fire aboard; her way off her at a crawl (a linear drag
   under 1.5 m/s). test/frigateUnderWay.test.js.
+- **One sea across the places** (2026-11-30): the waves' phases from the place's origin in the world
+  of places (sim/buoyancy.js `waveSpectrum`, render/ocean.js `uSeaOrigin`): carried into the next
+  place she is within a centimetre of where she would have been (before: her heave up to 1.7 m and
+  her roll 9° off, the drawn sea shifted); her drawing carried with her, not built again
+  (render/props.js `FRIGATE_DRAWN`: the ~0.35 s hitch gone). test/frigateSeaway.test.js.
 - What's left ([docs/TODO.md](../engine/vehicles.md#known-limits)): the place changes with her only when you
-  are aboard; nothing burns on board under way (a hot spot waits for her berth), no debris from a
-  strike under way; she yaws hard wearing in a beam sea.
+  are aboard; she yaws hard wearing in a beam sea; the change of place not yet seen in the browser.
 
 ## Phase AY — the rigging under load
 
@@ -935,9 +939,13 @@ panel, `\`). test/frigateCrew.test.js. Described in
   crews and the taverns' people (render/bareFigure.js; [People and AI: their
   clothes](../engine/people-and-ai.md#their-clothes-seamen-and-villagers-of-the-age)), not yet
   seen in the browser.
-- What's left ([docs/TODO.md](../engine/vehicles.md#known-limits)): no capstan pawl, chanty or fiddle
-  sound; some feet twist in the capstan gait, long staves are not parented to a hand bone; the
-  seaman's hands keep the gloves' shape.
+- **On her heeling deck** (2026-11-30): the men standing, working and walking upright to the world,
+  their free feet put on the sloping deck by the IK (operator/rig.js `groundFeet`: within 3 cm heeled
+  15–20°, not sliding); the palms, not the wrists, on what they hold, the staves laid through both
+  palms (render/frigateCrew.js `staffInHands`). test/frigateCrewFeet.test.js.
+- What's left ([docs/TODO.md](../engine/vehicles.md#known-limits)): no chanty or fiddle sound (the
+  pawls are heard); some feet twist in the capstan gait; the far stand-ins square to her deck; the
+  seaman's hands keep the gloves' shape; the feet and staves not yet seen in the browser.
 
 ## Phase BC — the sailing master
 
@@ -1008,8 +1016,12 @@ in [Floating: Archimedes](../engine/physics-and-sound.md#floating-archimedes-boa
 
 - **A 6 m launch** lies out a 14 m/s sea beam on with 300 l in it; swamped it floats on its tanks; in
   a breaking 20 m/s gale head to the sea it rides it out.
-- What's left ([docs/TODO.md](../engine/vehicles.md#known-limits)): beam on in the 20 m/s gale a launch
-  goes over in 13–65 s; the rowBoatHull's floor is flat (no deadrise), so the water aboard spreads
+- **Her people in a seaway** (2026-11-30, sim/boatSeaway.js): her head (or stern, under power) kept to
+  the seas, a sea anchor streamed lying to, the others bracing and bailing; over past 1.3 rad noted and
+  heard. Lying ahull beam on in the 20 m/s gale she goes over; with her crew at it she rides it out.
+  test/boatStability.test.js.
+- What's left ([docs/TODO.md](../engine/vehicles.md#known-limits)): a rowed launch makes no way against a
+  20 m/s gale; bailing and the sea anchor are not drawn; the rowBoatHull's floor is flat (no deadrise), so the water aboard spreads
   with a wide free surface; in the browser the motor launch near the breakwater takes green water
   within its first seconds.
 
