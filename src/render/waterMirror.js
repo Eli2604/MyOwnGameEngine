@@ -153,12 +153,12 @@ export class WaterMirror {
     U.uWRefr.value = U.uWMirrorOn.value = 0;
     this.stats.mirror = this.stats.captured = false;
     for (const o of hide) if (o?.isMesh) this.attach(o);
-    if (this.mode === 'off' || !view.world) return;
+    if (this.mode === 'off' || !view.world) return void (this.lastOK = false);
     cam.updateMatrixWorld();
     this.vp.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.vp);
     const waters = this.waters(view);
-    if (!waters.length) return;
+    if (!waters.length) return void (this.lastOK = false);
     this.mainCam = cam;
     U.uWViewProj.value.copy(this.vp);
     // the copy of the scene behind the water: the size it is drawn at
@@ -169,8 +169,26 @@ export class WaterMirror {
     }
     U.uWBehindRes.value.set(size.x, size.y);
     this.armed = !this.failed;
-    if (this.mode === 'planar') this.mirrorOK = this.renderMirror(view, waters, hide, size);
+    if (this.mode === 'planar') this.mirrorOK = this.mirrorDue(cam) ? (this.lastOK = this.renderMirror(view, waters, hide, size)) : true;
     this.stats.mirror = this.mirrorOK;
+  }
+
+  /**
+   * Is the mirror drawn again this frame? Every `every` frames (the tier's mirrorEvery: render/quality.js;
+   * 1 on high and ultra), else the last one kept, its texture and its matrix together (the reflection a
+   * frame behind, in rippled water). At once when the eye moved more than half a metre or turned
+   * more than 3° since it was drawn, or the last one failed: a cut, a fast pan. The mirror is the whole
+   * scene drawn again (the city's frame on the integrated GPU: 133 ms with it, 117 without).
+   */
+  mirrorDue(cam) {
+    const k = (this.mirrorN = (this.mirrorN ?? 0) + 1);
+    const e = cam.matrixWorld.elements;
+    const L = (this.mirrorAt ??= new Float32Array(6).fill(1e9));
+    const moved = Math.hypot(e[12] - L[0], e[13] - L[1], e[14] - L[2]) > 0.5 || e[8] * L[3] + e[9] * L[4] + e[10] * L[5] < 0.9986;
+    if ((this.every ?? 1) > 1 && this.lastOK && !moved && k < this.every) return false;
+    this.mirrorN = 0;
+    L.set([e[12], e[13], e[14], e[8], e[9], e[10]]);
+    return true;
   }
 
   /** After the frame: the copy is not taken in any other drawing. */
