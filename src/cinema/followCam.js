@@ -92,7 +92,7 @@ export function startFollow(target, o = {}) {
     // (a round: close behind, a little up and to its right, so it is seen in three-quarter with its
     // trail across the picture; from 0.55 m straight behind it was a few pixels and its trail ran
     // under the camera as a thin vertical line)
-    back: o.back ?? (bullet ? 0.2 : target.kind === 'drone' ? 3.5 : 1.6),
+    back: o.back ?? (bullet ? 0.16 : target.kind === 'drone' ? 3.5 : 1.6),
     up: o.up ?? (bullet ? 0.035 : target.kind === 'drone' ? 1.6 : 0.35),
     side: o.side ?? (bullet ? 0.055 : 0),
     ahead: bullet ? 1.2 : 4,

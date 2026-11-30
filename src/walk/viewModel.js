@@ -124,7 +124,7 @@ export function fitViewModel(g, attach = {}, kind = 'rifle') {
 
 export const VIEWMODEL_LAYER = 3;
 /** The rifle-local point at the viewmodel's origin: the sight line over the receiver (x along the barrel, y up). */
-export const VM_ORIGIN = [0.33, 0.115, 0];
+export const VM_ORIGIN = [0.33, 0.12, 0];
 /** Where the primaries' meshes come from (operator/rig.js PRIMARY_MESH): the rifle's sculpt, their own, their own with the rifle's magazine, the rifle with extras. */
 const MESH_OF = { rifle: 'rifle', mg: 'extra', shotgun: 'own', pistol: 'own', carbine: 'ownMag', marksman: 'ownMag' };
 /** The grips and points the reload goes to (rifle-local): the left hand's on the handguard, the magazine's grab, the pouch, the charging handle. */
@@ -209,6 +209,17 @@ function mergeParts(parts) {
   return g;
 }
 
+/** Where the elbows go in the viewmodel (rifle-local, from the wrist): down, back along the stock, out to the side. */
+export const ELBOW = { right: [-0.16, -0.2, 0.12], left: [-0.12, -0.22, -0.12] };
+/** A copy of a figure-space geometry turned about the wrist W so that the elbow E comes to lie towards dir (rifle-local). */
+function turnedAbout(geo, W, E, dir) {
+  const w = new THREE.Vector3(...W), e = new THREE.Vector3(...E);
+  const o = new THREE.Vector3(...RIG_P.rw([0, 0, 0]));
+  const want = new THREE.Vector3(...RIG_P.rw(dir)).sub(o).normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(e.sub(w).normalize(), want);
+  const M = new THREE.Matrix4().makeTranslation(w.x, w.y, w.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(q)).multiply(new THREE.Matrix4().makeTranslation(-w.x, -w.y, -w.z));
+  return geo.clone().applyMatrix4(M);
+}
 /** A copy of a geometry moved (by a matrix, then an offset: weapon-bone or magazine space into figure space). */
 function offsetGeo(geo, off, matrix = null) {
   const g = geo.clone();
@@ -226,6 +237,22 @@ function groupParts(group, bone) {
     out.push({ geo: offsetGeo(o.geometry, RIG_REST.weapon, o.matrixWorld.clone().premultiply(inv)), bone, id: idOf(o.material), own: true });
   });
   return out;
+}
+
+/** The sculpted rifle's laser box on the rail (rifle-local: x, y, z ranges; operator/sculpt.js gFront). */
+const LASER_BOX = [[0.49, 0.6], [0.105, 0.17], [-0.035, 0.035]];
+/** The triangles of a figure-space geometry whose middle is not inside a rifle-local box (all of them: null). */
+function trisOutside(geo, B) {
+  const idx = geo.index?.array, p = geo.attributes.position;
+  if (!idx) return null;
+  const set = new Set();
+  for (let t = 0; t < idx.length / 3; t++) {
+    let x = 0, y = 0, z = 0;
+    for (let k = 0; k < 3; k++) (x += p.getX(idx[t * 3 + k]) / 3), (y += p.getY(idx[t * 3 + k]) / 3), (z += p.getZ(idx[t * 3 + k]) / 3);
+    const l = toLocal(x, y, z);
+    if (!(l[0] > B[0][0] && l[0] < B[0][1] && l[1] > B[1][0] && l[1] < B[1][1] && l[2] > B[2][0] && l[2] < B[2][1])) set.add(t);
+  }
+  return set;
 }
 
 /** The dominant bone of each vertex of a skinned geometry. */
@@ -263,11 +290,15 @@ export function buildViewModel(A, { kind = 'rifle', attach = {}, mat } = {}) {
   const how = MESH_OF[pk] ?? 'rifle';
   const parts = [];
   // the gun: the rifle's sculpt, or the primary's own (box-built: operator/rig.js weaponKit)
-  if (how === 'rifle' || how === 'extra') parts.push({ geo: offsetGeo(A.rifle, RIG_REST.weapon), bone: 0, own: true });
+  // (the rifle's sculpt without the laser box on its rail's front: it stands in the line of sight)
+  if (how === 'rifle' || how === 'extra') {
+    const rg = offsetGeo(A.rifle, RIG_REST.weapon);
+    parts.push({ geo: rg, bone: 0, own: true, tris: trisOutside(rg, LASER_BOX) });
+  }
   const gunKey = pk === 'mg' ? 'mg' : pk;
   if (how !== 'rifle' && A.guns?.[gunKey]) parts.push(...groupParts(A.guns[gunKey], 0));
   // what is fitted to it (operator/attachMeshes.js, in weapon-bone space)
-  const att = attachGroup(attach, pk);
+  const att = attachGroup(attach, pk, { hollow: true });
   parts.push(...groupParts(att, 0));
   att.traverse((o) => o.geometry?.dispose());
   // its magazine (on its own bone: the reload takes it out)
@@ -281,8 +312,11 @@ export function buildViewModel(A, { kind = 'rifle', attach = {}, mat } = {}) {
     parts.push({ geo: hands, bone: 1, tris: trisOn(hands, L) });
   } else if (hands) parts.push({ geo: hands, bone: 0 });
   if (body?.attributes.skinIndex) {
-    parts.push({ geo: body, bone: 0, tris: trisOn(body, Rr) });
-    parts.push({ geo: body, bone: 1, tris: trisOn(body, L) });
+    // (the sleeves turned about the wrist to come up from below and behind, as when aiming: in the
+    // figure's rest pose the rifle is held low, so its elbows were over the rifle in its frame and a
+    // sleeve crossed the view)
+    parts.push({ geo: turnedAbout(body, RIG_P.WR, RIG_P.ER, ELBOW.right), bone: 0, tris: trisOn(body, Rr), own: true });
+    parts.push({ geo: turnedAbout(body, RIG_P.WL, RIG_P.EL, ELBOW.left), bone: 1, tris: trisOn(body, L), own: true });
   }
   const geo = mergeParts(parts);
   for (const p of parts) if (p.own) p.geo.dispose();

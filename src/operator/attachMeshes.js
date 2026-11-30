@@ -63,8 +63,11 @@ const mats = () => (MATS ??= {
   gl: new THREE.MeshStandardMaterial({ color: 0x484d3e, roughness: 0.5, metalness: 0.5 }),
 });
 
-/** The meshes for what is fitted (a group in weapon-bone space). */
-export function attachGroup(attach = {}, kind = 'rifle') {
+/**
+ * The meshes for what is fitted (a group in weapon-bone space). o.hollow: the red dot without its
+ * glass (the first-person viewmodel looks through it: walk/viewModel.js).
+ */
+export function attachGroup(attach = {}, kind = 'rifle', o = {}) {
   const M = mats();
   const F = frame(kind);
   const g = new THREE.Group();
@@ -86,8 +89,12 @@ export function attachGroup(attach = {}, kind = 'rifle') {
     put(boxG(0.02, 0.014, 0.014, 0.36 + o, y + 0.026), M.steel); // the turrets
     put(boxG(0.02, 0.014, 0.014, 0.36 + o, y, 0.026), M.steel);
   } else if (attach.optic === 'reddot' && kind !== 'carbine') {
-    put(boxG(0.06, 0.035, 0.032, 0.33, F.top + 0.02), M.poly);
-    put(boxG(0.004, 0.024, 0.022, 0.3, F.top + 0.024), M.lens);
+    // (a hood round the line of sight, open front and back: the base, the sides, the top; the glass)
+    put(boxG(0.06, 0.006, 0.032, 0.33, F.top + 0.003), M.poly);
+    put(boxG(0.06, 0.03, 0.004, 0.33, F.top + 0.02, 0.014), M.poly);
+    put(boxG(0.06, 0.03, 0.004, 0.33, F.top + 0.02, -0.014), M.poly);
+    put(boxG(0.06, 0.005, 0.032, 0.33, F.top + 0.036), M.poly);
+    if (!o.hollow) put(boxG(0.003, 0.026, 0.024, 0.31, F.top + 0.02), M.lens);
   }
   if (attach.muzzle === 'suppressor') put(tubeG(0.019, 0.019, F.muzzle - 0.02, F.muzzle + 0.18, F.bore), M.steel);
   const [h0, h1] = F.hg;

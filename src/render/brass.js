@@ -36,7 +36,7 @@ export function trailGeometry() {
   g.translate(0, 0, -0.5);
   const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
-    const k = Math.max(0, 1 + pos.getZ(i)) * 0.32;
+    const k = Math.max(0, 1 + pos.getZ(i)) ** 2 * 0.14;
     col.set([k * 0.85, k * 0.9, k], i * 3);
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -151,7 +151,7 @@ export class BrassRenderer {
       this.round.scale.set(C.d, C.d, C.len);
       this.trail.position.copy(this.round.position);
       this.trail.quaternion.copy(this.round.quaternion);
-      this.trail.scale.set(C.d * 0.9, C.d * 0.9, Math.min(0.45, 0.12 + sp * 0.0003));
+      this.trail.scale.set(C.d * 0.7, C.d * 0.7, Math.min(0.3, 0.08 + sp * 0.0002));
     }
   }
 }

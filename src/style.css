@@ -169,6 +169,7 @@ body {
    scope's round field (it is 0.46 of the shorter side across each way: walk/scopeView.js), low, so none of it
    lies over the picture or the cam's caption */
 #maskHud.scoped {
+  z-index: 7; /* (over the scope's black: walk/scopeView.js is 6) */
   left: 12px;
   bottom: 2%;
   transform: none;
