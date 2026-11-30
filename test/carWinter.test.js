@@ -47,6 +47,9 @@ test('the plume shows by the air: thick white in a frost, next to nothing in mil
   assert.ok(plumeMist(16, 0.4, { Tex: 40, lw: 0.004 }) > mild + 0.1);
   // and the colder, the more
   assert.ok(plumeMist(-15, 0.8, warm) >= frost && frost > plumeMist(2, 0.8, warm));
+  // a raw morning just above freezing (winterPass: 0.5 °C, 92 %): a warm car's gas at the pipe's mouth
+  // shows plainly (mixed by density, the shrinking hot gas lost its vapour: 0.16, never seen)
+  assert.ok(plumeMist(0.5, 0.92, { Tex: 0.5 + 89 }) > 0.45);
 });
 
 test('a cold engine fumes more than a warm one; a rev puffs; a diesel under load is dark', () => {
@@ -332,8 +335,9 @@ test('the car\'s snow: no box of its voxels round a parked car, no slab on a roo
     world: { size: [24, 5, 12], h: 0.25, ground: 'soil' },
     weather: { windSpeed: 0, ambient: -5 },
     noFire: true,
-    objects: [{ type: 'terrain', params: { width: 24, depth: 12, base: 0.5, surface: 'snow', snow: 0.3 }, x: 12, z: 6 }, { type: 'car', params: { ...defaultParams('car'), bodyColor: '#2f5fa8' }, x: 14, y: 'auto', z: 6, rotation: 0 }],
+    objects: [{ type: 'terrain', params: { width: 24, depth: 12, base: 0.5, surface: 'snow', snow: 0.3 }, x: 12, z: 6 }, { type: 'car', params: { ...defaultParams('car'), bodyColor: '#2f5fa8', snowOnCar: 0 }, x: 14, y: 'auto', z: 6, rotation: 0 }],
   });
+  // (snowOnCar 0: bare at the start, not under the night's snow off the field round it, so what the wind lays is measured)
   const w = sim.world;
   const c = initCars(w)[0];
   // its voxels hidden under its shaped body; and still when the body is built again at another tier

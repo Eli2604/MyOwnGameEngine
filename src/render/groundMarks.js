@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { F_HIDDEN } from '../sim/world.js';
+import { softPoints } from './softPoints.js';
 
 /**
  * What wheels and keels leave on the ground and the water (sim/groundContact.js):
@@ -45,21 +46,24 @@ attribute vec3 aColor;
 varying float vAlpha;
 varying vec3 vColor;
 void main() {
-  vAlpha = aAlpha;
   vColor = aColor;
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  gl_PointSize = aSize * 900.0 / max(0.5, -mv.z);
+  // (faded out by the lens and held under ~180 px: a cloud a metre off filled a quarter of the view)
+  vAlpha = aAlpha * smoothstep(1.0, 4.0, -mv.z);
+  gl_PointSize = min(180.0, aSize * 900.0 / max(0.5, -mv.z));
   gl_Position = projectionMatrix * mv;
 }
 `;
 const DUST_FRAG = /* glsl */ `
+uniform float uLight;
 varying float vAlpha;
 varying vec3 vColor;
 void main() {
   vec2 p = gl_PointCoord - 0.5;
   float r = length(p) * 2.0;
   if (r > 1.0) discard;
-  gl_FragColor = vec4(vColor, vAlpha * (1.0 - r * r) * (1.0 - r * 0.3));
+  // (lit as the scene is: unlit, a dust cloud glowed as large white blobs over a track at night)
+  gl_FragColor = vec4(vColor * uLight, vAlpha * (1.0 - r * r) * (1.0 - r * 0.3));
 }
 `;
 const MAX_DUST = 600;
@@ -115,11 +119,69 @@ function trailTexture() {
   return t;
 }
 
+/** A soft round spot (an alpha map: 1 in its middle, to nothing at its rim). */
+function softSpot() {
+  const N = 32, d = new Uint8Array(N * N * 4);
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const r = Math.hypot((x + 0.5) / N - 0.5, (y + 0.5) / N - 0.5) * 2;
+      const t = Math.max(0, Math.min(1, (1 - r) / 0.55));
+      const v = Math.round(255 * t * t * (3 - 2 * t));
+      d.set([v, v, v, 255], (x + N * y) * 4);
+    }
+  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat);
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
 /** Colour of a rut by its ground (pressed and wet: darker than the ground round it). */
 const RUT_COLOR = {
   mud: [0.17, 0.12, 0.08], soil: [0.26, 0.2, 0.13], soilWet: [0.2, 0.15, 0.1], grass: [0.24, 0.22, 0.12], grassWet: [0.2, 0.18, 0.1],
   sand: [0.62, 0.55, 0.4], sandWet: [0.48, 0.42, 0.3], gravel: [0.38, 0.37, 0.35], tephra: [0.15, 0.14, 0.13], snow: [0.7, 0.74, 0.8],
 };
+
+/**
+ * The drawn ground's height at column (cx, cz) (m): its top laid on the ramp of its terrace, as
+ * render/mesher.js rampTop and sim/snow.js groundRamps do it (from the next column a voxel lower
+ * along x or z to the next a voxel higher); flat ground, a ridge, a cliff its own top. t(cx, cz): the
+ * column's top in voxels (or -1e6).
+ */
+export function rampAt(t, nx, nz, h, cx, cz, R = 24) {
+  const tc = t(cx, cz);
+  if (tc < -1e5) return -1;
+  let sw = 0, sf = 0;
+  for (let ax = 0; ax < 2; ax++) {
+    let up = 0, dn = 0, flat = 0;
+    for (const sg of [-1, 1]) {
+      let d = 1;
+      for (; d <= R; d++) {
+        const X = ax ? cx : cx + sg * d, Z = ax ? cz + sg * d : cz;
+        const u = X < 0 || Z < 0 || X >= nx || Z >= nz ? -1e6 : t(X, Z);
+        if (u === tc) continue;
+        if (u === tc + 1 && !up) up = d;
+        else if (u === tc - 1 && !dn) dn = d;
+        else d = -1;
+        break;
+      }
+      if (d > R) flat++;
+      if (d < 0) up = dn = -1;
+    }
+    if (up > 0 && dn > 0 && flat === 0) {
+      sw += 1 / (up + dn - 1);
+      sf += (dn - 0.5) / (up + dn - 1) / (up + dn - 1);
+    } else if (up > 0 && dn === 0 && flat === 1) {
+      const span = up + R;
+      sw += 1 / span;
+      sf += (R + 0.5) / span / span;
+    } else if (dn > 0 && up === 0 && flat === 1) {
+      const span = dn + R;
+      sw += 1 / span;
+      sf += (dn - 0.5) / span / span;
+    }
+  }
+  return (sw > 0 ? tc + sf / sw - 0.5 : tc) * h + h;
+}
 
 export class GroundMarksRenderer {
   constructor(root) {
@@ -128,7 +190,9 @@ export class GroundMarksRenderer {
     quad.rotateX(-Math.PI / 2);
     this.marks = new THREE.InstancedMesh(
       quad,
-      new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0, transparent: true, opacity: 0.88, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+      // (each cell's decal a soft round spot, drawn wider than its cell: they run together into a band with
+      // soft edges; square cells along a diagonal track drew a stair-stepped strip)
+      new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0, transparent: true, opacity: 0.8, alphaMap: softSpot(), depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
       MAX_MARKS,
     );
     this.marks.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_MARKS * 3), 3);
@@ -144,7 +208,8 @@ export class GroundMarksRenderer {
     g.setAttribute('position', new THREE.BufferAttribute(this.sprayPos, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute('color', new THREE.BufferAttribute(this.sprayCol, 3).setUsage(THREE.DynamicDrawUsage));
     g.setDrawRange(0, 0);
-    this.spray = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.07, vertexColors: true, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false }));
+    // (round, soft-edged clods and grains, held to ~22 px near the camera: they drew as hard square pixels)
+    this.spray = new THREE.Points(g, softPoints(new THREE.PointsMaterial({ size: 0.08, vertexColors: true, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false }), { maxPx: 22, minPx: 1.5, soft: 1.6, key: 'spray' }));
     this.spray.frustumCulled = false;
     root.add(this.spray);
     // dust (sim/groundContact.js emitDust)
@@ -158,7 +223,7 @@ export class GroundMarksRenderer {
     dg.setAttribute('aSize', new THREE.BufferAttribute(this.dustSize, 1).setUsage(THREE.DynamicDrawUsage));
     dg.setAttribute('aAlpha', new THREE.BufferAttribute(this.dustAlpha, 1).setUsage(THREE.DynamicDrawUsage));
     dg.setDrawRange(0, 0);
-    this.dust = new THREE.Points(dg, new THREE.ShaderMaterial({ vertexShader: DUST_VERT, fragmentShader: DUST_FRAG, transparent: true, depthWrite: false }));
+    this.dust = new THREE.Points(dg, new THREE.ShaderMaterial({ vertexShader: DUST_VERT, fragmentShader: DUST_FRAG, uniforms: { uLight: { value: 1 } }, transparent: true, depthWrite: false }));
     this.dust.frustumCulled = false;
     this.dust.renderOrder = 4;
     root.add(this.dust);
@@ -214,6 +279,39 @@ export class GroundMarksRenderer {
     this.spray.geometry.setDrawRange(0, 0);
   }
 
+  /**
+   * The drawn ground under (x, z) near height y0 (its step's top): [y, dy/dx, dy/dz], bilinear over
+   * the columns' ramps (rampAt); its step's top where the ground there is not ramped ground.
+   */
+  groundAt(w, x, z, y0) {
+    const { nx, nz, h, colTop } = w;
+    if (!colTop || !h) return [y0, 0, 0];
+    if (this._rampGeom !== w.geomVersion || this._rampW !== w) (this._ramp = new Map()), (this._rampGeom = w.geomVersion), (this._rampW = w);
+    const ref = Math.round(y0 / h) - 1;
+    const t = (X, Z) => {
+      const v = colTop[X + nx * Z];
+      return v < 0 || Math.abs(v - ref) > 2 ? -1e6 : v;
+    };
+    const col = (X, Z) => {
+      X = Math.max(0, Math.min(nx - 1, X));
+      Z = Math.max(0, Math.min(nz - 1, Z));
+      const k = X + nx * Z;
+      let v = this._ramp.get(k);
+      if (v === undefined) this._ramp.set(k, (v = rampAt(t, nx, nz, h, X, Z)));
+      return v;
+    };
+    const px = x / h - 0.5, pz = z / h - 0.5;
+    const x0 = Math.floor(px), z0 = Math.floor(pz);
+    const fx = px - x0, fz = pz - z0;
+    const q = [col(x0, z0), col(x0 + 1, z0), col(x0, z0 + 1), col(x0 + 1, z0 + 1)];
+    // (not all ramped ground round it, or a step more than half a voxel off its own: its own top)
+    if (q.some((v) => v < 0 || Math.abs(v - y0) > h * 0.75)) return [y0, 0, 0];
+    const y = (q[0] * (1 - fx) + q[1] * fx) * (1 - fz) + (q[2] * (1 - fx) + q[3] * fx) * fz;
+    const gx = ((q[1] - q[0]) * (1 - fz) + (q[3] - q[2]) * fz) / h;
+    const gz = ((q[2] - q[0]) * (1 - fx) + (q[3] - q[1]) * fx) / h;
+    return [y, gx, gz];
+  }
+
   /** The marks' decals again (when they have changed, at most ~4 times a second). */
   buildMarks(M, w) {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -236,8 +334,12 @@ export class GroundMarksRenderer {
         const k = Math.min(1, r.d / 0.15);
         c = base.map((v) => v * (0.85 - 0.35 * k));
       } else c = base.map((v) => Math.min(1, v * 1.25 + 0.03)); // (the berm: drier, lighter)
-      this.m.makeScale(cell * 1.02, 1, cell * 1.02);
-      this.m.setPosition(x, r.y0 + 0.004 + (r.d < 0.004 ? 0.002 : 0), z);
+      // (on the drawn ground: its voxel steps laid onto ramps, the mark tilted with it; on its step's
+      // top it was a stair-stepped strip, sunk into the ramp in places, floating in others)
+      const g = r.g && r.gv === w.geomVersion ? r.g : ((r.gv = w.geomVersion), (r.g = this.groundAt(w, x, z, r.y0)));
+      const lift = 0.004 + (r.d < 0.004 ? 0.002 : 0);
+      const s = cell * 1.9;
+      this.m.set(s, 0, 0, x, g[1] * s, 1, g[2] * s, g[0] + lift, 0, 0, s, z, 0, 0, 0, 1);
       this.marks.setMatrixAt(n, this.m);
       col[n * 3] = c[0];
       col[n * 3 + 1] = c[1];
@@ -342,6 +444,10 @@ export class GroundMarksRenderer {
 
   update() {
     const w = this.world;
+    // (the dust and the spray are unlit points: drawn as bright as the scene's light, render/view.js light)
+    const L = Math.max(0.03, Math.min(1, this.light ?? 1));
+    this.dust.material.uniforms.uLight.value = L;
+    this.spray.material.color.setScalar(L);
     this.buildTrails(w);
     this.buildPrints(w);
     const M = w?.groundMarks;
@@ -374,6 +480,8 @@ export class GroundMarksRenderer {
     for (let k = 0; k < nd; k++) {
       const d = du[k];
       this.dustPos.set(d.p, k * 3);
+      // (its middle up off the ground by most of its size: half sunk, a cloud was cut flat along the ground)
+      this.dustPos[k * 3 + 1] += d.r * 0.8;
       this.dustCol.set(d.color, k * 3);
       this.dustSize[k] = d.r * 2;
       const t = d.age / d.life;

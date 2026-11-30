@@ -6,10 +6,14 @@ import { bodyKey } from '../sim/body.js';
 
 /**
  * Seeing into people (sim/anatomy.js), through their clothes and through walls:
- *  - 'xray': the skeleton (each segment's bone, glowing white over a faint outline of the body);
+ *  - 'xray': a radiograph: the skeleton in its shapes (the skull and jaw, the vertebrae, the ribs curving
+ *    round to the sternum, the clavicles and scapulae, the pelvis's wings and rings, long bones swelling
+ *    to their ends, the hands' and feet's small bones) bright where dense over the body's soft tissue in
+ *    greys, translucent, added up where they overlap, the scene behind darkened;
  *    a broken bone (a wound that hit it) marked red where it broke;
  *  - 'echo': the vascular system and the organs, as an ultrasound shows them: arteries red, veins
- *    blue, the organs as soft shapes; a cut vessel, a bleeding wound pulsing where it went in; his
+ *    blue (muted, glowing softly, speckled), wandering and narrowing along their run with side branches,
+ *    the organs as soft shapes; a cut vessel, a bleeding wound pulsing where it went in; his
  *    muscle and fat as faint shells round each segment (sim/bodyLayers.js: how deep they are on him).
  * Off ('off'): nothing drawn. The view sets it (`View.setVision`): the walk-through (Y cycles it),
  * ?vision=xray|echo, a film camera's Vision.
@@ -62,61 +66,300 @@ function aroundAxis(seg, t, ang, off, stance, B = null) {
   return stance === 'lie' ? [ax[0] + fx, ax[1] - fz, ax[2]] : [ax[0] + fx, ax[1], ax[2] + fz];
 }
 
-/** The see-through materials (shared: the world's vision and the Rig's figure). */
+/**
+ * The see-through materials (shared: the world's vision and the Rig's figure, skinned there). X-ray:
+ * a radiograph's greys, added up where they overlap (the denser, the brighter): the soft tissue
+ * brightest where it is thickest (the middle of a limb), the bones brighter at their edges (the
+ * cortex seen edge-on), soft rims. Echo: an ultrasound's muted reds and blues, glowing softly through
+ * one another, a speckle over them. (Unlit: a basic material, its rim from the normal and the view.)
+ */
 let MATS = null;
+const RIM_VERT = ['#include <common>', '#include <common>\nvarying vec3 vAnN;\nvarying vec3 vAnV;'];
+const RIM_VERT2 = ['#include <project_vertex>', '#include <project_vertex>\n  vec3 anN = normal;\n#ifdef USE_SKINNING\n  anN = objectNormal;\n#endif\n  vAnN = normalize(normalMatrix * anN);\n  vAnV = normalize(-mvPosition.xyz);'];
+/** A basic material's alpha (and colour) shaped by f = |n·v| (1 face on, 0 edge on): `code` GLSL setting diffuseColor. */
+function rimShaded(M, key, code) {
+  M.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace(...RIM_VERT).replace(...RIM_VERT2);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vAnN;\nvarying vec3 vAnV;\nfloat anGrain(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }')
+      .replace('#include <alphatest_fragment>', `{
+    float f = abs(dot(normalize(vAnN), normalize(vAnV)));
+    float g = anGrain(gl_FragCoord.xy * 0.5);
+    ${code}
+  }
+#include <alphatest_fragment>`);
+  };
+  M.customProgramCacheKey = () => 'anatomy:' + key;
+  return M;
+}
 export function visionMats() {
   if (MATS) return MATS;
   const seeThrough = (o) => ({ transparent: true, depthTest: false, depthWrite: false, ...o });
+  const add = (o) => seeThrough({ blending: THREE.AdditiveBlending, ...o });
+  // (x-ray) soft tissue: thickest in the middle; bone: its cortex bright edge-on, the marrow dimmer
+  const xBody = 'diffuseColor.a *= pow(f, 1.4) * (0.9 + 0.2 * g);';
+  const xBone = 'diffuseColor.a *= 0.42 + 0.58 * pow(1.0 - f, 1.3);\n    diffuseColor.rgb *= 0.92 + 0.12 * g;';
+  // (echo) a soft glow, brightest along the middle of a vessel, fading to its rim; speckled
+  const eGlow = 'diffuseColor.a *= (0.3 + 0.7 * pow(f, 0.8)) * (0.8 + 0.4 * g);';
+  const eShell = 'diffuseColor.a *= pow(1.0 - f, 1.6) * (0.5 + 1.0 * g);';
   return (MATS = {
-    bone: new THREE.MeshBasicMaterial(seeThrough({ color: 0xe8f2ff, opacity: 0.9 })),
-    body: new THREE.MeshBasicMaterial(seeThrough({ color: 0x3a6ea8, opacity: 0.12 })),
+    bone: rimShaded(new THREE.MeshBasicMaterial(add({ color: 0xd6dade, opacity: 0.85 })), 'xBone', xBone),
+    body: rimShaded(new THREE.MeshBasicMaterial(add({ color: 0x8e979e, opacity: 0.16 })), 'xBody', xBody),
     broken: new THREE.MeshBasicMaterial(seeThrough({ color: 0xff3020, opacity: 0.95 })),
-    artery: new THREE.MeshBasicMaterial(seeThrough({ color: 0xff2a20, opacity: 0.95 })),
-    vein: new THREE.MeshBasicMaterial(seeThrough({ color: 0x2a60ff, opacity: 0.95 })),
-    organ: new THREE.MeshBasicMaterial(seeThrough({ color: 0xff8a90, opacity: 0.5 })),
-    bleed: new THREE.MeshBasicMaterial(seeThrough({ color: 0xff2010, opacity: 0.9 })),
-    muscle: new THREE.MeshBasicMaterial(seeThrough({ color: 0xc04a3a, opacity: 0.2 })),
-    fat: new THREE.MeshBasicMaterial(seeThrough({ color: 0xf2d270, opacity: 0.15 })),
+    artery: rimShaded(new THREE.MeshBasicMaterial(add({ color: 0xd8645a, opacity: 1 })), 'eArt', eGlow),
+    vein: rimShaded(new THREE.MeshBasicMaterial(add({ color: 0x5c80d8, opacity: 0.95 })), 'eVein', eGlow),
+    organ: rimShaded(new THREE.MeshBasicMaterial(add({ color: 0xb08078, opacity: 0.42 })), 'eOrg', eShell),
+    bleed: new THREE.MeshBasicMaterial(seeThrough({ color: 0xd04030, opacity: 0.85 })),
+    muscle: rimShaded(new THREE.MeshBasicMaterial(add({ color: 0x6a4a44, opacity: 0.16 })), 'eMus', eShell),
+    fat: rimShaded(new THREE.MeshBasicMaterial(add({ color: 0x7a7258, opacity: 0.12 })), 'eFat', eShell),
   });
+}
+
+/* ---------- the shapes (each built in his standing frame, then posed vertex by vertex) ---------- */
+
+const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+/** A geometry with only its positions and normals, indexed (to merge). */
+function clean(g) {
+  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+  if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]);
+  return g;
+}
+/** A segment's standing frame: x across, y along a→b (m), z forward (up for a foot along the ground). */
+function segFrame(seg) {
+  const a = v3(...seg.a), b = v3(...seg.b);
+  const Y = b.clone().sub(a);
+  const len = Y.length() || 1e-3;
+  Y.divideScalar(len);
+  const Z = Math.abs(Y.z) > 0.8 ? v3(0, 1, 0) : v3(0, 0, 1);
+  Z.addScaledVector(Y, -Z.dot(Y)).normalize();
+  const X = new THREE.Vector3().crossVectors(Y, Z);
+  return { M: new THREE.Matrix4().makeBasis(X, Y, Z).setPosition(a), len, X, Y, Z };
+}
+/** A long bone: a shaft swelling to its rounded ends (flare × r at each), round its y from 0 to len. */
+function longBone(r, len, f0, f1) {
+  const P = [[0, 0], [r * f0 * 0.7, len * 0.012], [r * f0, len * 0.05], [r * f0 * 0.85, len * 0.1], [r * 1.15, len * 0.2], [r, len * 0.32], [r * 0.92, len * 0.5], [r, len * 0.68], [r * 1.15, len * 0.8], [r * f1 * 0.85, len * 0.9], [r * f1, len * 0.95], [r * f1 * 0.7, len * 0.988], [0, len]];
+  return clean(new THREE.LatheGeometry(P.map(([x, y]) => new THREE.Vector2(x, y)), D.cyl));
+}
+function blobAt(c, r, rot = null) {
+  const g = new THREE.SphereGeometry(1, ...D.ring);
+  g.scale(r[0], r[1], r[2]);
+  if (rot) g.rotateX(rot[0]).rotateY(rot[1]).rotateZ(rot[2]);
+  g.translate(c[0], c[1], c[2]);
+  return clean(g);
+}
+/**
+ * A tube through pts tapering from r0 to r1 (a vessel narrowing to its end, a rib): the tube's rings
+ * scaled about the curve.
+ */
+function taperGeo(pts, r0, r1, seg = null) {
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => (p.isVector3 ? p : v3(...p))));
+  const n = seg ?? Math.max(4, Math.round(pts.length * D.tubeSeg));
+  const g = new THREE.TubeGeometry(curve, n, 1, D.tube, false);
+  const P = g.attributes.position, R = D.tube + 1, c = new THREE.Vector3(), v = new THREE.Vector3();
+  for (let i = 0; i <= n; i++) {
+    curve.getPointAt(i / n, c);
+    const r = r0 + (r1 - r0) * (i / n);
+    for (let j = 0; j < R; j++) {
+      const k = i * R + j;
+      v.fromBufferAttribute(P, k).sub(c).multiplyScalar(r).add(c);
+      P.setXYZ(k, v.x, v.y, v.z);
+    }
+  }
+  return clean(g);
+}
+/** Geometries in the frame M (standing) merged, posed point by point into the stance; one mesh. */
+function posedMesh(geos, M, stance, B, mat) {
+  for (const g of geos) if (M) g.applyMatrix4(M);
+  const g = geos.length > 1 ? mergeGeometries(geos) : geos[0];
+  if (geos.length > 1) for (const q of geos) q.dispose();
+  if (stance !== 'stand') {
+    const P = g.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const q = posePoint([P.getX(i), P.getY(i), P.getZ(i)], stance, B);
+      P.setXYZ(i, q[0], q[1], q[2]);
+    }
+    g.computeVertexNormals();
+  }
+  return new THREE.Mesh(g, mat);
+}
+/** The bones of a segment, as they are (in its frame F, but the trunk's and the head's upright about their a). */
+function boneGeos(seg, F) {
+  const id = seg.id.replace(/[LR]$/, '');
+  const r = seg.bone.r, L = F.len;
+  // (which way is in to the body, in the frame's x: the femur's head, the fibula outside the tibia)
+  const s = Math.sign(seg.a[0]) || 1;
+  const inX = Math.sign(F.X.x * -s) || 1;
+  const fine = D === DETAIL[0];
+  const out = [];
+  if (id === 'upperArm') {
+    out.push(longBone(r, L, 2.3, 1.9));
+  } else if (id === 'foreArm') {
+    // the radius and the ulna side by side, the ulna's end the elbow's point
+    for (const k of [-1, 1]) {
+      const g = longBone(r * 0.68, L, k < 0 ? 1.9 : 1.4, k < 0 ? 1.3 : 2.0);
+      g.translate(k * r * 0.85, 0, -k * r * 0.2);
+      out.push(g);
+    }
+  } else if (id === 'hand') {
+    const w = r / 0.02;
+    out.push(blobAt([0, L * 0.15, 0], [0.022 * w, 0.016 * w, 0.01 * w]));
+    // the metacarpals and the fingers, fanning a little; the thumb off to the side
+    for (let k = 0; k < 4; k++) {
+      const x0 = (k - 1.5) * 0.011 * w;
+      const fl = (k === 0 || k === 3 ? 0.85 : 1) * w;
+      out.push(taperGeo([[x0, L * 0.25, 0], [x0 * 1.15, L * 0.75, 0.004], [x0 * 1.3, L * 0.75 + 0.05 * fl, 0.01], [x0 * 1.35, L * 0.75 + 0.085 * fl, 0.018]], 0.0045 * w, 0.0028 * w, fine ? 6 : 3));
+    }
+    out.push(taperGeo([[-inX * 0.016 * w, L * 0.2, 0.004], [-inX * 0.03 * w, L * 0.5, 0.014], [-inX * 0.036 * w, L * 0.8, 0.022]], 0.005 * w, 0.003 * w, fine ? 5 : 3));
+  } else if (id === 'thigh') {
+    out.push(longBone(r, L, 1.7, 2.4));
+    // its neck and head, in to the hip's socket
+    out.push(taperGeo([[0, L * 0.06, 0], [inX * 0.03, L * 0.02, 0.004], [inX * 0.05, -L * 0.015, 0.006]], r * 1.1, r * 0.9, fine ? 4 : 2));
+    out.push(blobAt([inX * 0.055, -L * 0.02, 0.006], [r * 1.45, r * 1.45, r * 1.45]));
+  } else if (id === 'shin') {
+    out.push(longBone(r, L, 2.3, 1.6));
+    const g = longBone(r * 0.42, L * 0.96, 1.6, 1.8);
+    g.translate(-inX * r * 1.7, L * 0.02, -r * 0.6);
+    out.push(g);
+  } else if (id === 'foot') {
+    const w = r / 0.025;
+    // the heel and the ankle's bones, then the metatarsals and the toes spread
+    out.push(blobAt([0, -0.035 * w, -0.012 * w], [0.022 * w, 0.03 * w, 0.02 * w]));
+    out.push(blobAt([0, 0.02 * w, 0.004 * w], [0.026 * w, 0.03 * w, 0.016 * w]));
+    for (let k = 0; k < 5; k++) {
+      const x0 = (k - 2) * 0.012 * w;
+      out.push(taperGeo([[x0 * 0.7, L * 0.35, 0.004], [x0, L * 0.85, -0.004], [x0 * 1.1, L * 1.12, -0.012]], (k === 0 || k === 4 ? 0.004 : 0.005) * w, 0.003 * w, fine ? 5 : 3));
+    }
+  } else if (id === 'head') {
+    // the cranium, the face's bones under it in front, the jaw's U
+    out.push(blobAt([0, L * 0.6, -r * 0.08], [r * 0.92, r * 1.02, r * 1.1]));
+    out.push(blobAt([0, L * 0.28, r * 0.5], [r * 0.62, r * 0.42, r * 0.42]));
+    for (const k of [-1, 1]) out.push(blobAt([k * r * 0.3, L * 0.42, r * 0.78], [r * 0.2, r * 0.17, r * 0.08])); // (the brows over the eyes)
+    out.push(taperGeo([[-r * 0.68, L * 0.3, -r * 0.12], [-r * 0.58, L * 0.06, r * 0.32], [0, -L * 0.02, r * 0.86], [r * 0.58, L * 0.06, r * 0.32], [r * 0.68, L * 0.3, -r * 0.12]], 0.011, 0.011, fine ? 14 : 6));
+  } else if (id === 'neck' || id === 'abdomen') {
+    // vertebrae: a stack of bodies with their spines behind
+    const n = id === 'neck' ? 7 : 5, k0 = id === 'neck' ? 1 : 1.25;
+    const bk = seg.bone.back ?? 0;
+    for (let i = 0; i < n; i++) {
+      const y = (L * (i + 0.5)) / n;
+      out.push(blobAt([0, y, -bk], [r * 1.1 * k0, (L / n) * 0.36, r * 0.95 * k0]));
+      if (fine) out.push(blobAt([0, y, -bk - r * 1.3], [r * 0.3, (L / n) * 0.25, r * 0.7]));
+    }
+  } else if (id === 'chest') {
+    // the thoracic spine, the ribs curving round from it to the sternum, the clavicles, the scapulae
+    const bk = seg.bone.back ?? 0.11;
+    const R = seg.r, top = 0.29 * (L / 0.18), bot = -0.12 * (L / 0.18);
+    for (let i = 0; i < 12; i++) {
+      const y = bot + ((top - bot) * (i + 0.5)) / 12;
+      out.push(blobAt([0, y, -bk], [r * 0.9, (top - bot) / 30, r * 0.85]));
+    }
+    const nR = fine ? 10 : 7;
+    for (let i = 0; i < nR; i++) {
+      const u = i / (nR - 1);
+      const y = top - 0.03 - u * (top - bot - 0.02);
+      // (the upper ribs small, the middle widest, the lowest short of the front)
+      const wx = R * (0.62 + 0.38 * Math.sin(Math.PI * Math.min(1, 0.25 + u * 0.85))), wz = R * 0.78;
+      const reach = u < 0.75 ? 2.75 : 2.3;
+      for (const sd of [-1, 1]) {
+        const pts = [];
+        for (let k = 0; k <= 6; k++) {
+          const ph = 0.25 + ((reach - 0.25) * k) / 6;
+          pts.push([sd * wx * Math.sin(ph), y + 0.012 - 0.07 * (ph / reach) ** 1.6, -wz * Math.cos(ph) - R * 0.12]);
+        }
+        out.push(taperGeo(pts, 0.006, 0.0045, fine ? 12 : 6));
+      }
+    }
+    out.push(blobAt([0, top - 0.1, R * 0.72], [0.016, 0.085, 0.007]));
+    for (const sd of [-1, 1]) {
+      out.push(taperGeo([[sd * 0.02, top - 0.015, R * 0.66], [sd * 0.1, top + 0.005, R * 0.55], [sd * 0.18, top + 0.01, R * 0.05]], 0.0065, 0.006, fine ? 6 : 3));
+      out.push(blobAt([sd * 0.1, top - 0.08, -R * 0.82], [0.05, 0.075, 0.008], [0, sd * 0.35, 0]));
+    }
+  } else if (id === 'pelvis') {
+    // (upright about its middle: the wings, the sacrum, the rings of the pubis, the hips' sockets)
+    const w = r / 0.1;
+    for (const sd of [-1, 1]) {
+      out.push(blobAt([sd * 0.075 * w, 0.055 * w, -0.012 * w], [0.058 * w, 0.06 * w, 0.016 * w], [0.15, sd * 0.55, sd * -0.2]));
+      const t = new THREE.TorusGeometry(0.024 * w, 0.0075 * w, D.tube + 1, fine ? 14 : 8);
+      t.rotateY(sd * 0.45);
+      t.translate(sd * 0.042 * w, -0.035 * w, 0.03 * w);
+      out.push(clean(t));
+      const a = new THREE.TorusGeometry(0.022 * w, 0.006 * w, D.tube + 1, fine ? 12 : 7);
+      a.rotateY(sd * 1.2);
+      a.translate(sd * 0.085 * w, -0.012 * w, 0.004 * w);
+      out.push(clean(a));
+    }
+    out.push(blobAt([0, 0.02 * w, -0.065 * w], [0.035 * w, 0.06 * w, 0.016 * w], [-0.35, 0, 0]));
+  } else out.push(longBone(r, L, 1.5, 1.5));
+  return out;
+}
+/** The trunk's and the head's bones stand upright (about their a, or the pelvis's middle), not along their axis. */
+function boneFrame(seg, F) {
+  const id = seg.id;
+  if (id === 'pelvis') return new THREE.Matrix4().makeTranslation((seg.a[0] + seg.b[0]) / 2, (seg.a[1] + seg.b[1]) / 2, (seg.a[2] + seg.b[2]) / 2);
+  if (id === 'head' || id === 'neck' || id === 'chest' || id === 'abdomen') return new THREE.Matrix4().makeTranslation(seg.a[0], seg.a[1], seg.a[2]);
+  return F.M;
+}
+/** A segment's soft tissue for the x-ray: rounded (a capsule; the head an egg), not a hard-edged cylinder. */
+function bodyGeo(seg, F) {
+  if (seg.id === 'head') return blobAt([0, F.len * 0.5, 0], [seg.r * 0.9, seg.r * 1.15, seg.r * 1.05]);
+  const g = new THREE.CapsuleGeometry(seg.r, Math.max(0.001, F.len - seg.r * 0.6), D === DETAIL[0] ? 4 : 2, D.cyl + 2);
+  g.translate(0, F.len / 2, 0);
+  return clean(g);
+}
+/** A vessel's points: along its run round the axis, wandering a little (not a straight line), in the standing frame. */
+function vesselPts(seg, v, B, k = 12, dAng = 0, seed = 0) {
+  const pts = [];
+  const h = (seg.id.length * 7.3 + v.name.length * 3.1 + seed) % 6.28;
+  for (let i = 0; i <= k; i++) {
+    const t = v.t[0] + ((v.t[1] - v.t[0]) * i) / k;
+    const ang = v.ang + dAng + 0.22 * Math.sin(t * 9.0 + h) + 0.1 * Math.sin(t * 23.0 + 2 * h);
+    const off = v.off * (1 + 0.14 * Math.sin(t * 13.0 + 3 * h));
+    pts.push(v3(...aroundAxis(seg, t, ang, off, 'stand', B)));
+  }
+  return pts;
+}
+/** Its side branches: short, wandering out from it and tapering to nothing (two, at a third and two thirds). */
+function branchGeos(seg, v, B, r) {
+  const out = [];
+  [0.35, 0.68].forEach((u, j) => {
+    const t0 = v.t[0] + (v.t[1] - v.t[0]) * u;
+    const sg = j ? -1 : 1;
+    const dt = (v.t[1] - v.t[0]) * 0.22;
+    const pts = [];
+    for (let i = 0; i <= 4; i++) pts.push(v3(...aroundAxis(seg, t0 + (dt * i) / 4, v.ang + sg * (0.18 * i + 0.08 * Math.sin(i * 2.1)), v.off * (1 + 0.16 * i), 'stand', B)));
+    out.push(taperGeo(pts, r * 0.55, r * 0.12, D === DETAIL[0] ? 6 : 3));
+  });
+  return out;
 }
 
 /** One segment of a body as a mode draws it, in a stance (his own frame): its meshes. */
 function segmentMeshes(seg, mode, stance, B, mats) {
   const out = [];
-  const a = posePoint(seg.a, stance, B);
-  const b = posePoint(seg.b, stance, B);
+  const F = segFrame(seg);
   if (mode === 'xray') {
-    out.push(cyl(a, b, seg.r, mats.body));
-    if (seg.bone.ring || seg.id === 'head') {
-      // a ring of bone (the skull, the pelvis): a hollow shape
-      const s = new THREE.Mesh(new THREE.SphereGeometry(seg.bone.r, ...D.ring), mats.bone);
-      s.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-      s.scale.set(1, seg.id === 'head' ? 1.2 : 0.7, 1);
-      out.push(s);
-    } else if (seg.bone.back) {
-      // the spine, behind the axis (its back)
-      const off = (p) => (stance === 'lie' ? [p[0], p[1] + seg.bone.back, p[2]] : [p[0], p[1], p[2] - seg.bone.back]);
-      out.push(cyl(off(a), off(b), seg.bone.r, mats.bone));
-    } else out.push(cyl(a, b, seg.bone.r, mats.bone));
+    // (each segment's soft tissue one mesh, its bones one: its bones merged)
+    out.push(posedMesh([bodyGeo(seg, F)], F.M, stance, B, mats.body));
+    out.push(posedMesh(boneGeos(seg, F), boneFrame(seg, F), stance, B, mats.bone));
     return out;
   }
+  const a = posePoint(seg.a, stance, B);
+  const b = posePoint(seg.b, stance, B);
   // his muscle (under the fat and skin) and his fat (to the skin): shells round the segment
   const T = seg.tissue ?? tissueOf(null, seg.id);
   if (mats.muscle && seg.id !== 'head') {
     out.push(cyl(a, b, Math.max(seg.bone.r, seg.r - T.fat - T.skin), mats.muscle));
     out.push(cyl(a, b, seg.r, mats.fat));
   }
+  // the vessels: wandering, narrowing along their run, a branch or two off each (one mesh each)
   for (const v of seg.vessels ?? []) {
-    const pts = [];
-    for (let k = 0; k <= 6; k++) pts.push(new THREE.Vector3(...aroundAxis(seg, v.t[0] + ((v.t[1] - v.t[0]) * k) / 6, v.ang, v.off, stance, B)));
-    out.push(tube(pts, Math.max(0.006, v.r * 1.4), /vein/.test(v.name) ? mats.vein : mats.artery));
+    const r = Math.max(0.005, v.r * 1.3);
+    const geos = [taperGeo(vesselPts(seg, v, B), r, r * 0.6)];
+    if (D === DETAIL[0] || v.r > 0.004) geos.push(...branchGeos(seg, v, B, r));
+    out.push(posedMesh(geos, null, stance, B, /vein/.test(v.name) ? mats.vein : mats.artery));
   }
-  // the limbs' veins alongside their arteries (blue, just beside)
+  // the limbs' veins alongside their arteries (blue, just beside, wandering their own way)
   for (const v of seg.vessels ?? []) {
     if (!v.tourniquet) continue;
-    const pts = [];
-    for (let k = 0; k <= 6; k++) pts.push(new THREE.Vector3(...aroundAxis(seg, v.t[0] + ((v.t[1] - v.t[0]) * k) / 6, v.ang + 0.35, v.off, stance, B)));
-    out.push(tube(pts, 0.005, mats.vein));
+    out.push(posedMesh([taperGeo(vesselPts(seg, v, B, 12, 0.35, 1.7), 0.0055, 0.0035)], null, stance, B, mats.vein));
   }
   for (const o of seg.organs ?? []) {
     const s = new THREE.Mesh(new THREE.SphereGeometry(o.r, ...D.sph), mats.organ);
@@ -127,13 +370,22 @@ function segmentMeshes(seg, mode, stance, B, mats) {
 }
 /** The echo's great vessels the trunk carries up and down (aorta to the iliacs, the carotids up), in a body and stance. */
 function trunkVessels(stance, B, mats) {
-  // (each point of the average man's moved with the trunk segment it is in)
-  const at = (p) => posePoint(bodyPoint(B, p[1] >= 1.45 ? 'neck' : p[1] >= 1.12 ? 'chest' : p[1] >= 0.96 ? 'abdomen' : 'pelvis', p), stance, B);
-  const line = (pts, mat) => tube(pts.map(at), 0.009, mat);
+  // (each point of the average man's moved with the trunk segment it is in; a gentle wander between them)
+  const at = (p) => bodyPoint(B, p[1] >= 1.45 ? 'neck' : p[1] >= 1.12 ? 'chest' : p[1] >= 0.96 ? 'abdomen' : 'pelvis', p);
+  const line = (pts, mat, r0, r1) => {
+    const P = [];
+    for (let i = 0; i < pts.length - 1; i++)
+      for (let k = 0; k < 3; k++) {
+        const u = k / 3, p = pts[i].map((c, j) => c + (pts[i + 1][j] - c) * u);
+        P.push(at([p[0] + 0.006 * Math.sin(i * 2.3 + k * 1.7), p[1], p[2] + 0.005 * Math.cos(i * 1.9 + k)]));
+      }
+    P.push(at(pts[pts.length - 1]));
+    return posedMesh([taperGeo(P.map((p) => v3(...p)), r0, r1)], null, stance, B, mat);
+  };
   return [
-    line([[0, 1.5, 0.02], [0, 1.3, -0.04], [0, 0.95, -0.03], [0.06, 0.88, 0.02], [0.1, 0.9, 0.04]], mats.artery),
-    line([[0, 0.95, -0.03], [-0.06, 0.88, 0.02], [-0.1, 0.9, 0.04]], mats.artery),
-    line([[0.01, 1.45, 0.0], [0.02, 1.3, -0.02], [0.02, 0.95, -0.04]], mats.vein),
+    line([[0, 1.5, 0.02], [0, 1.3, -0.04], [0, 0.95, -0.03], [0.06, 0.88, 0.02], [0.1, 0.9, 0.04]], mats.artery, 0.011, 0.006),
+    line([[0, 0.95, -0.03], [-0.06, 0.88, 0.02], [-0.1, 0.9, 0.04]], mats.artery, 0.008, 0.006),
+    line([[0.01, 1.45, 0.0], [0.02, 1.3, -0.02], [0.02, 0.95, -0.04]], mats.vein, 0.009, 0.012),
   ];
 }
 /**
@@ -160,7 +412,7 @@ export function anatomyGroups(mode, B = null, mats = visionMats(), lod = 0) {
 
 /**
  * Meshes merged into one a material (their geometries in the frame `frame(m)` gives: by default each
- * mesh's own matrixWorld), only their positions kept (the materials are unlit); attrs(geo, m) may add
+ * mesh's own matrixWorld), their positions and normals kept (the materials are unlit, their rims by the normal); attrs(geo, m) may add
  * attributes to each piece first (the Rig's skin indices). → [{ material, geometry }], each
  * geometry's userData.parts how many meshes went into it.
  */
@@ -169,6 +421,8 @@ export function mergeByMaterial(meshes, frame = (m) => m.matrixWorld, attrs = nu
   for (const m of meshes) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', m.geometry.attributes.position.clone());
+    // (and its normals: the see-through materials shade their rims by them)
+    if (m.geometry.attributes.normal) g.setAttribute('normal', m.geometry.attributes.normal.clone());
     if (m.geometry.index) g.setIndex(m.geometry.index.clone());
     else g.setIndex([...Array(g.attributes.position.count).keys()]);
     g.applyMatrix4(frame(m));
@@ -197,6 +451,23 @@ export class AnatomyVision {
     this.time = 0;
     this.mats = visionMats();
     this.cache = {}; // per mode, stance and body: the figure's group (cloned per man)
+    // the view behind them darkened (one draw over the whole screen, under the figures; nearly opaque:
+    // the scene is drawn in HDR before its tone mapping, a bright sky through 25 % stayed white): a
+    // radiograph's black for the x-ray, an ultrasound's speckled dark for the echo
+    this.overlayU = { uCol: { value: new THREE.Color(0.015, 0.018, 0.022) }, uAlpha: { value: 0.96 }, uGrain: { value: 0 } };
+    this.overlay = new THREE.Mesh(
+      new THREE.PlaneGeometry(2, 2),
+      new THREE.ShaderMaterial({
+        uniforms: this.overlayU,
+        vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: 'uniform vec3 uCol; uniform float uAlpha, uGrain; void main() { float g = fract(sin(dot(floor(gl_FragCoord.xy * 0.5), vec2(12.9898, 78.233))) * 43758.5453); gl_FragColor = vec4(uCol * (1.0 + uGrain * (g - 0.5) * 2.0), uAlpha); }',
+        transparent: true, depthTest: false, depthWrite: false, fog: false,
+      }),
+    );
+    this.overlay.frustumCulled = false;
+    this.overlay.renderOrder = 9;
+    this.overlay.userData.noAO = true;
+    this.group.add(this.overlay);
   }
 
   setWorld(world) {
@@ -208,6 +479,8 @@ export class AnatomyVision {
   setMode(mode) {
     this.mode = VISIONS.includes(mode) ? mode : 'off';
     this.group.visible = this.mode !== 'off';
+    if (this.mode === 'echo') this.overlayU.uCol.value.setRGB(0.02, 0.022, 0.026), (this.overlayU.uAlpha.value = 0.93), (this.overlayU.uGrain.value = 0.25);
+    else this.overlayU.uCol.value.setRGB(0.015, 0.018, 0.022), (this.overlayU.uAlpha.value = 0.96), (this.overlayU.uGrain.value = 0);
     for (const it of this.items.values()) this.group.remove(it.obj);
     this.items.clear();
     return this.mode;

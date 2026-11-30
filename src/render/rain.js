@@ -3,6 +3,7 @@ import { snowShare } from '../sim/snow.js';
 import { swirlPoint } from '../sim/stirrers.js';
 import { windShelter } from '../sim/windShelter.js';
 import { airAt } from '../sim/airAt.js';
+import { softPoints } from './softPoints.js';
 
 const SW = [0, 0];
 
@@ -28,7 +29,8 @@ export class RainRenderer {
     const fg = new THREE.BufferGeometry();
     this.fattr = new THREE.BufferAttribute(this.fpos, 3).setUsage(THREE.DynamicDrawUsage);
     fg.setAttribute('position', this.fattr);
-    this.flakes = new THREE.Points(fg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.035, transparent: true, opacity: 0.85, depthWrite: false }));
+    // (round and soft, no bigger than ~14 px however near: a flake by the lens drew as a large square)
+    this.flakes = new THREE.Points(fg, softPoints(new THREE.PointsMaterial({ color: 0xffffff, size: 0.04, transparent: true, opacity: 0.9, depthWrite: false }), { maxPx: 14, minPx: 1.5, soft: 2, key: 'flakes' }));
     this.flakes.frustumCulled = false;
     this.flakes.visible = false;
     scene.add(this.flakes);

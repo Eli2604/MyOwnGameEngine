@@ -47,7 +47,9 @@ export const BIKE_LOD = { near: [0, 18, 30] };
 const P2 = Math.PI / 2;
 /** How fine a build is. */
 function quality(detail, near) {
-  if (!near) return { near: false, rad: 5, ring: 20, blob: [12, 8], spokes: 0, knobs: false, links: false, small: false, fins: 3 };
+  // (the far build, and the only one at detail 0, keeps half its spokes, thicker: without them a
+  // wheel read as a dark disc, even close up on the lowest tier)
+  if (!near) return { near: false, rad: 5, ring: 20, blob: [12, 8], spokes: 0.5, knobs: false, links: false, small: false, fins: 3 };
   return detail >= 2
     ? { near: true, rad: 12, ring: 56, blob: [30, 20], spokes: 1, knobs: true, links: true, small: true, fins: 8 }
     : { near: true, rad: 8, ring: 40, blob: [22, 14], spokes: 1, knobs: true, links: true, small: true, fins: 7 };
@@ -350,9 +352,8 @@ function buildMoto(ctx, q) {
   }
   F.add(sweep([V(-0.42, 0.835), V(-0.62, 0.84), V(-0.86, 0.833), V(-1.02, 0.81), V(-1.12, 0.775)], channel(0.18, 0.035, 0.004)), WHITE);
   F.add(blob(V(-1.065, 0.792, 0), V(0.014, 0.022, 0.042), null, ...q.blob), LOOK.tail);
-  // (the rear plate's holder hanging under the tail, the plate on it)
-  F.add(extrude([[0.09, 0.06], [-0.09, 0.06], [-0.09, -0.06], [0.09, -0.06]], 0.006, { bevel: 0.002, smooth: false }), LOOK.blackPlastic, M4(V(-1.075, 0.69, 0), [0, P2, 0]));
-  F.add(extrude([[0.075, 0.045], [-0.075, 0.045], [-0.075, -0.045], [0.075, -0.045]], 0.003, { bevel: 0.001, smooth: false }), WHITE, M4(V(-1.08, 0.69, 0), [0, P2, 0]));
+  // (no rear plate's holder: a motocrosser carries its numbers on its sides; the black plate hung under
+  // the tail read as a box from the front and the side)
   /* ---------- the swingarm, the rear shock */
   for (const s of [-1, 1]) {
     F.add(sweep([V(-0.25, 0.372, s * 0.113), V(-0.47, 0.352, s * 0.11), V(-0.7, 0.322, s * 0.108)], roundRect(0.03, 0.062, 0.009, 2), { scale: (t) => [1, 1 - 0.32 * t] }), CASE);
@@ -446,7 +447,7 @@ function buildMoto(ctx, q) {
     for (const g of tyre(R, w, hgt, { seg: q.ring, side: q.near ? 10 : 5, knob: q.knobs ? { n: knobN, size: isFront ? [0.024, 0.016, 0.022] : [0.03, 0.018, 0.028] } : null })) P.add(g, tint(LOOK.rubber, { mudFlat: 1 }));
     P.add(lathe([[Rr + 0.004, 0.026], [Rr - 0.012, 0.023], [Rr - 0.02, 0.012], [Rr - 0.02, -0.012], [Rr - 0.012, -0.023], [Rr + 0.004, -0.026]], q.ring), tint(LOOK.anodBlack, { mudFlat: 0.8 }));
     P.add(lathe([[0.012, -0.065], [0.03, -0.064], [0.034, -0.05], [0.056, -0.045], [0.056, -0.034], [0.036, -0.028], [0.036, 0.028], [0.056, 0.034], [0.056, 0.045], [0.034, 0.05], [0.03, 0.064], [0.012, 0.065]], q.near ? 24 : 10), tint(LOOK.anodBlue, { mudFlat: 0.5 }));
-    if (q.spokes) for (const g of spokes(36, 0.05, 0.039, Rr - 0.016, 0.007, 0.0022, 3)) P.add(g, tint(LOOK.steel, { mudFlat: 0.5 }));
+    if (q.spokes) for (const g of q.spokes < 1 ? spokes(18, 0.05, 0.039, Rr - 0.016, 0.007, 0.0034, 2, 3) : spokes(36, 0.05, 0.039, Rr - 0.016, 0.007, 0.0024, 3)) P.add(g, tint(LOOK.steel, { mudFlat: 0.5 }));
   };
   wheel(WF, 0.085, 0.075, 44, true);
   WF.add(q.near ? petalDisc(0.13, 0.066, 0.004, 12, 18) : lathe([[0.066, -0.002], [0.13, -0.002], [0.13, 0.002], [0.066, 0.002]], 20), tint(LOOK.steel, { mudFlat: 0.4 }), M4(V(0, 0, -0.062)));
@@ -586,7 +587,8 @@ function buildCycle(ctx, q) {
     for (const g of tyre(R, w, hgt, { seg: q.ring + 8, side: q.near ? 8 : 4, knob: q.knobs ? { n: 72, size: [0.011, 0.006, 0.009], rows: [[0, 0, 0], [0.55, 1, 0.1], [-0.55, 1, 0.1], [0.9, 0, 0.35], [-0.9, 0, 0.35]] } : null })) P.add(g, tint(LOOK.rubber, { mudFlat: 0.8 }));
     P.add(lathe([[Rr + 0.003, 0.0125], [Rr - 0.02, 0.01], [Rr - 0.028, 0.003], [Rr - 0.028, -0.003], [Rr - 0.02, -0.01], [Rr + 0.003, -0.0125]], q.ring + 8), tint(LOOK.anodBlack, { mudFlat: 0.5 }));
     P.add(lathe([[0.008, -0.05], [0.016, -0.05], [0.026, -0.034], [0.026, -0.028], [0.014, -0.02], [0.014, 0.02], [0.026, 0.028], [0.026, 0.034], [0.016, 0.05], [0.008, 0.05]], q.near ? 18 : 8), tint(LOOK.anodBlack, { mudFlat: 0.3 }));
-    if (q.spokes) for (const g of spokes(32, 0.024, 0.031, Rr - 0.026, 0.003, 0.0011, 3, 3)) P.add(g, tint(LOOK.steel, { mudFlat: 0.3 }));
+    // (a bicycle's spokes 2 mm across are under a pixel a few metres off: drawn a little thicker, bright)
+    if (q.spokes) for (const g of q.spokes < 1 ? spokes(16, 0.024, 0.031, Rr - 0.026, 0.003, 0.0026, 2, 3) : spokes(32, 0.024, 0.031, Rr - 0.026, 0.003, 0.0017, 3, 3)) P.add(g, tint(LOOK.steel, { mudFlat: 0.2 }));
     P.add(q.near ? petalDisc(0.08, 0.045, 0.0018, 10, 12) : lathe([[0.045, -0.001], [0.08, -0.001], [0.08, 0.001], [0.045, 0.001]], 16), tint(LOOK.steel, { mudFlat: 0.3 }), M4(V(0, 0, isRear ? -0.042 : -0.045)));
     if (isRear)
       // the cassette: nine sprockets from 34 teeth to 11, outboard to the right

@@ -14,7 +14,10 @@ parallax), both with the nutation and ΔT, the moon's phase from where the two s
 The sunlight and its shadows come from the sun (golden low down, orange at the horizon), by
 night from the moon (as bright as its phase); the sky goes from day blue through the golden
 hour, the sunset's red round the sun, the civil and nautical twilight to a dark blue night
-with stars and the moon's disc lit on the sun's side. The sky's light and the eye's adaptation
+with stars and the moon's disc lit on the sun's side, its face drawn (render/sky.js `moonAlbedo`: the
+maria where they are, Imbrium, Serenitatis, Tranquillitatis, Crisium, Procellarum and the rest, the
+highlands mottled with small craters, Tycho's and Copernicus's rays; at every phase and in the
+Earth's shadow: the blood moon was a plain red disc). The sky's light and the eye's adaptation
 dim the night but never so far that you cannot see; fires, torches and candles stand out.
 The fog, the sea's and the ponds' mirror and the glitter on the water follow (the moon's at
 night). The sun on the ground follows its height (Haurwitz's clear-sky curve through the
@@ -82,7 +85,8 @@ sand is: once a second over the snow field,
 Drawn near the camera (render/snowDrift.js; tier `snowDrift`: 4 000 / 3 000 / 1 500 / 600 / none
 puffs): a ground blizzard of faint soft puffs skimming a hand's breadth over the snow where it
 moves, hopping downwind, and spindrift lifted off the crests a metre or two, swirling and thinning.
-The falling flakes (render/rain.js) are carried by the wind where they are, integrated frame by
+The falling flakes (render/rain.js) are round and soft, no more than ~14 px across however near
+(render/softPoints.js: by the lens they were large soft squares), carried by the wind where they are, integrated frame by
 frame (a gust eased in: their drift had been the wind × the time they had fallen, so a gust moved
 every flake in the sky at once), slowed in the lee of what stands and wheeling in its eddy, the
 air's own where it is stirred (a hose, a rotor's downwash, a fire's draught); the rain falls
@@ -193,7 +197,9 @@ over the snow at Tromsø).
   (the arcs 105–320 km up over the Earth's curve, the tops' red seen farthest), toward the equator from
   the polar cap; strongest round magnetic midnight, dimmed by the air low down, only in the dark. Drawn
   as a few curtains (ribbon meshes, a noise shader: fine rays moving along, folds drifting, green below,
-  red above, a pink lower fringe in a storm), behind the clouds. It lights a little: the hemisphere's
+  red above, a pink lower fringe in a storm), behind the clouds; the lower edge fades out softly over a
+  few percent of the curtain's height, wavering along it (it was a crisp cut line), the rays two scales
+  of streak at less contrast (they read as hard straight bars). It lights a little: the hemisphere's
   light turns green and brighter on the snow, the water's sky colour with it, and `skyLightOf` gains
   up to `LIGHT.aurora` (0.03: a strong aurora about a quarter moon's).
 - **By tier** (render/nightSky.js `SKY_TIERS`): the stars drawn (to V 6.0 on high and ultra, 5.5 on

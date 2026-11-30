@@ -62,18 +62,24 @@ export function tailpipe(c) {
  */
 export function plumeMist(T, RH, { Tex = 90, lw = 0 } = {}) {
   if (!(Tex > T)) return 0;
-  const vb = Math.min(satDensity(Tex), (0.12 * 101325 * 0.018) / (8.314 * (Tex + 273.15))) + lw;
-  const va = satDensity(T) * clamp(RH, 0, 1);
+  // mixed by the vapour's pressure (by moles, as the heat mixes), not by its density: the hot gas
+  // shrinks as it cools into the air, so mixing densities lost most of its vapour (no plume at 0 °C)
+  const es = (t) => satDensity(t) * 461.5 * (t + 273.15);
+  const eb = Math.min(es(Tex), 0.12 * 101325) + lw * 461.5 * (Tex + 273.15);
+  const ea = es(T) * clamp(RH, 0, 1);
   let worst = 0;
-  for (let f = 0.02; f < 1; f += 0.04) {
+  for (let f = 0.01; f < 1; f += 0.02) {
     const Tm = T + (Tex - T) * f;
-    const over = (va + (vb - va) * f) / satDensity(Tm) - 1;
+    const over = (ea + (eb - ea) * f) / es(Tm) - 1;
     if (over > worst) worst = over;
   }
   // damp air: the little that condenses does not evaporate again (it lingers)
   const damp = RH > 0.85 && T < 18 ? (0.25 * (RH - 0.85)) / 0.15 : 0;
   return clamp(worst + damp, 0, 1);
 }
+
+/** The exhaust's rise over the air at the tailpipe's mouth (K) for its rise at the engine: a hot gas loses most of what is over ~60 K along the pipe. */
+const mouthRise = (d) => (d <= 60 ? d : 60 + (d - 60) * 0.3);
 
 /** The engine's warmth (its coolant, °C), stepped: from c.engineT (else the air's). */
 export function stepEngineHeat(c, dt, Tamb, heatIn = 0) {
@@ -207,7 +213,8 @@ export function stepExhaust(sim, dt, D = {}, o = {}) {
     const back = carToWorld(c, [T.at[0] + T.dir[0], T.at[1] + T.dir[1], T.at[2] + T.dir[2]]);
     c.exhaust = {
       on: true, p, dir: [back[0] - p[0], back[1] - p[1], back[2] - p[2]],
-      mist: plumeMist(Math.min(Ta, Tamb + 3), RH, { Tex: X.Tex, lw: 0.004 * X.cold }),
+      // (the gas at the pipe's mouth: X.Tex is the engine's, its heat over ~60 K lost along the cold tailpipe)
+      mist: plumeMist(Math.min(Ta, Tamb + 3), RH, { Tex: Tamb + mouthRise(X.Tex - Tamb), lw: 0.004 * X.cold }),
       rate: X.water, puff: X.puff, dark: X.dark, soot: X.soot, cold: X.cold, load: X.load,
       v: [c.vx ?? 0, 0, c.vz ?? 0],
     };

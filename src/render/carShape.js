@@ -56,6 +56,37 @@ float rimeH(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.
   return M;
 }
 
+/** A bar from p0 to p1 (car frame), w wide along wv (squared to its run), t thick: a pillar. */
+function bar(p0, p1, wv, w, t, rgb = [1, 1, 1]) {
+  const a = new THREE.Vector3(...p0), b = new THREE.Vector3(...p1);
+  const ex = b.clone().sub(a);
+  const len = ex.length();
+  ex.normalize();
+  const ez = new THREE.Vector3(...wv);
+  ez.addScaledVector(ex, -ez.dot(ex)).normalize();
+  const ey = new THREE.Vector3().crossVectors(ez, ex);
+  const g = new THREE.BoxGeometry(1, 1, 1);
+  g.applyMatrix4(new THREE.Matrix4().makeBasis(ex.multiplyScalar(len + 0.04), ey.multiplyScalar(t), ez.multiplyScalar(w)).setPosition(a.add(b).multiplyScalar(0.5)));
+  return part(g, rgb);
+}
+
+/**
+ * The glasshouse's pillars (a shaped car with S.glass): the A pillars up the windscreen's sides,
+ * the B pillars between the doors, the wide C pillars down the rear window's sides; without them
+ * the roof stood on its glass alone (a plate over a clear wedge).
+ */
+function pillars(S) {
+  const out = [];
+  const ws = S.ws, rr = S.rear, sd = S.side;
+  const xB = (sd.x0f + sd.x1f) / 2 + 0.12, xBt = (sd.x0t + sd.x1t) / 2 + 0.08;
+  for (const s of [-1, 1]) {
+    out.push(bar([ws.foot[0], ws.foot[1] - 0.02, s * (ws.hf + 0.0)], [ws.top[0], ws.top[1] + 0.02, s * (ws.ht + 0.0)], [0, 0, 1], 0.11, 0.06));
+    out.push(bar([rr.foot[0], rr.foot[1] - 0.02, s * (rr.hf - 0.02)], [rr.top[0], rr.top[1] + 0.02, s * (rr.ht - 0.02)], [0, 0, 1], 0.2, 0.06));
+    out.push(bar([xB, sd.y0 - 0.03, s * (sd.zf - 0.01)], [xBt, sd.y1 + 0.04, s * (sd.zt - 0.01)], [1, 0, 0], 0.09, 0.05, [0.08, 0.08, 0.085]));
+  }
+  return out;
+}
+
 /** The body's stations along x: every ~0.2 m, the shape's keys, dense over the arches. */
 function stations(S, step) {
   const xs = new Set();
@@ -103,7 +134,9 @@ export function shapeGeometry(S, detail = 1) {
   if (S.glass) {
     const R = S.roofLine;
     const roofX = [R.x0, R.x0 + 0.1, (R.x0 + R.x1) / 2, R.x1 - 0.1, R.x1];
-    paints.push(loft(roofX.map((x, k) => ({ x, y0: R.y0, y1: k === 0 || k === roofX.length - 1 ? R.y0 + 0.025 : R.y1, hw0: R.hw0, hw1: R.hw1, r: 0.6 })), () => [1, 1, 1], arc));
+    // (the roof a panel with an edge to it: its drip rails; a plate 5 cm thick read as floating)
+    paints.push(loft(roofX.map((x, k) => ({ x, y0: R.y0 - 0.05, y1: k === 0 || k === roofX.length - 1 ? R.y0 + 0.02 : R.y1, hw0: R.hw0 + 0.01, hw1: R.hw1, r: 0.6 })), () => [1, 1, 1], arc));
+    paints.push(...pillars(S));
     glass = loft(S.glass.map((s) => ({ ...s, r: 0.25 })), () => [1, 1, 1], arc);
   } else {
     // a box to the roof: its glass panes just proud of it
@@ -247,7 +280,7 @@ let glassMat = null, detailMat = null, wheelMat = null, headMat = null, tailMat 
 function shared() {
   // (glass, not a mirror: metalness 0, its reflection the Fresnel's; a metal-like 0.7 threw the bright
   // sky of a dusk in the rain back off the windscreen white, the cab behind it lost)
-  glassMat ??= wearRain(new THREE.MeshStandardMaterial({ color: 0x18242b, metalness: 0, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0.75 }));
+  glassMat ??= wearRain(new THREE.MeshStandardMaterial({ color: 0x18242b, metalness: 0, roughness: 0.06, transparent: true, opacity: 0.56, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0.75 }));
   detailMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 });
   wheelMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.3 });
   headMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.93, 0.8).multiplyScalar(1.4) });

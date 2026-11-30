@@ -293,3 +293,36 @@ test('up on the pegs: the attack position, bent at the hips, the back nearly str
   assert.ok(head < (40 * Math.PI) / 180, `the head up, looking ahead (${deg(head)} from upright)`);
   assert.ok(lo > (30 * Math.PI) / 180 && hi < (65 * Math.PI) / 180, `leant forward from the hips (${deg(lo)}–${deg(hi)})`);
 });
+
+test('the hands stay on the grips every frame round the lap, the bars turning, through every change of clip (motorcycle, bicycle)', () => {
+  // (a report: "the hands are not always properly at the steering wheel": eased from where they were at
+  // each change of clip, they came off the grips by up to 17 cm for a fifth of a second)
+  for (const kind of ['motorcycle', 'bicycle']) {
+    const c = newCar({ lap: lapOf(kind) }, { kind, x: 0, z: 0, yaw: 0 });
+    const m = { name: 'rider', mass: 80, p: [0, 0, 0] };
+    assert.equal(boardCar(c, m, 'drive'), 0);
+    const kicker = (x, z) => (Math.abs(z) < 4 && x > 24 && x < 28 ? ((x - 24) / 4) * 0.9 : 0);
+    const ctx = { ground: (x, z) => ({ y: kicker(x, z), mu: 0.8, road: false }) };
+    const F = figure();
+    const s = c.seats.find((q) => q.drive);
+    const anims = new Set();
+    let worst = 0, at = '', maxSteer = 0, n = 0;
+    for (let i = 0; i < 30 / DT; i++) {
+      stepCarList([c], DT, ctx);
+      placeAboard(c);
+      const A = riderAnim(c, s, s.who);
+      const D = drawn(F, c, s, DT);
+      const P = riderPoints(c, s, A);
+      anims.add(A.anim);
+      maxSteer = Math.max(maxSteer, Math.abs(c.steer ?? 0));
+      for (const sd of ['L', 'R']) {
+        if (!P?.hands[sd] || (P.w?.hands ?? 1) < 1) continue;
+        const e = D.hands[sd].distanceTo(V(bikeToWorld(c, P.hands[sd])));
+        n++;
+        if (e > worst) (worst = e), (at = `${A.anim} ${sd}`);
+      }
+    }
+    assert.ok(n > 1000 && anims.size >= 2 && maxSteer > 0.2, `${kind}: ridden, steered (${maxSteer.toFixed(2)} rad), in ${[...anims]}`);
+    assert.ok(worst < 0.02, `${kind}: the hands on the grips (worst ${cm(worst)}, ${at})`);
+  }
+});
