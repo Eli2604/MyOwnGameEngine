@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { material, PBR, PBR_BASE_LINEAR } from './pbr.js';
 import { carrierHullEnds, carrierLines } from '../models/carrierLines.js';
 
 /**
@@ -124,21 +125,12 @@ export function buildCarrierHull(pr) {
   hullGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   hullGeo.setIndex(idx);
   hullGeo.computeVertexNormals();
-  const hullMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.35, side: THREE.DoubleSide });
-  hullMat.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHP = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHP;').replace(
-      '#include <color_fragment>',
-      `#include <color_fragment>
-// plating: strakes every 1.4 m, frames every 2.4 m, faint weld lines; streaks of rust below the scuppers
-float strake = 1.0 - smoothstep(0.0, 0.025, abs(fract(vHP.y / 1.4) - 0.5) - 0.47);
-float frame = 1.0 - smoothstep(0.0, 0.02, abs(fract(vHP.x / 2.4) - 0.5) - 0.48);
-diffuseColor.rgb *= 1.0 - 0.12 * max(strake, frame * 0.7);
-float streak = smoothstep(0.7, 1.0, fract(sin(floor(vHP.x / 1.7) * 91.7) * 4375.5)) * smoothstep(${(T + 0.5).toFixed(2)}, ${(D - 1.5).toFixed(2)}, vHP.y) * (1.0 - smoothstep(${(D - 1.5).toFixed(2)}, ${(D - 0.8).toFixed(2)}, vHP.y));
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.13, 0.08), streak * 0.35 * smoothstep(0.3, 0.8, fract(vHP.x / 1.7)) * (1.0 - smoothstep(0.8, 1.0, fract(vHP.x / 1.7))));`,
-    );
-  };
-  hullMat.customProgramCacheKey = () => 'carrier-hull-v1';
+  // (the material library's painted steel, phase AV: its plates and welded seams, rust weeping down
+  // from them, the paint chipped; the bands' colours, boot topping and haze grey, from the vertices)
+  const hullMat = material('paintedSteel', { space: 'object', side: THREE.DoubleSide });
+  hullMat.vertexColors = true;
+  // (the vertices' colours are the paint's own: the layer's mean albedo divided out)
+  hullMat.color.setRGB(...PBR_BASE_LINEAR[PBR.paintedSteel].map((c) => 1 / c));
   g.add(new THREE.Mesh(hullGeo, hullMat));
 
   // ---- the flight deck: the outline of the whole deck (top view), the slice inside it

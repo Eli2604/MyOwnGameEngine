@@ -35,7 +35,7 @@ export const carrierDeck = {
     const D = p.deckHeight;
     const hx = L / 2;
     const hz = B / 2;
-    const steel = { material: 'steel', anchored: true, variation: 0.02 };
+    const steel = { material: 'steel', anchored: true, variation: 0.02, finish: 'paintedSteel' }; // (haze grey paint over it: render/pbr.js)
     const deck = { material: 'deckSteel', anchored: true, variation: 0.015 };
     const prims = [
       // hull sides and the flight deck (the space below it is another zone)
@@ -253,11 +253,11 @@ export const carrierBelow = {
     const hz = B / 2;
     const cw = 0.8; // half corridor width
     const t = Math.max(1.5 * h, 0.25); // bulkheads: thick enough that carving on both sides always leaves a voxel
-    const bulk = { material: 'steel', density: thin(0.008), color: [0.82, 0.83, 0.8] };
+    const bulk = { material: 'steel', finish: 'paintedSteel', density: thin(0.008), color: [0.82, 0.83, 0.8] };
     const prims = [
       // floor, overhead, outer bulkheads
-      { shape: 'box', min: [-hx, 0, -hz], max: [hx, h, hz], material: 'steel', density: thin(0.015), anchored: true, color: [0.35, 0.37, 0.38], hull: p.waterline > 0 },
-      { shape: 'box', min: [-hx, H, -hz], max: [hx, H + h, hz], material: 'steel', density: thin(0.015), anchored: true, color: [0.6, 0.6, 0.58] },
+      { shape: 'box', min: [-hx, 0, -hz], max: [hx, h, hz], material: 'steel', finish: 'nonSkid', density: thin(0.015), anchored: true, color: [0.35, 0.37, 0.38], hull: p.waterline > 0 },
+      { shape: 'box', min: [-hx, H, -hz], max: [hx, H + h, hz], material: 'steel', finish: 'paintedSteel', density: thin(0.015), anchored: true, color: [0.6, 0.6, 0.58] },
       { shape: 'box', min: [-hx, h, -hz], max: [hx, H, hz], ...bulk, hull: p.waterline > 0 },
       // the main corridor and a cross corridor
       { shape: 'box', min: [-hx + 1, h * 1.01, -cw], max: [hx - 1, H - 0.01, cw], mode: 'carve' },
@@ -271,7 +271,7 @@ export const carrierBelow = {
     // cable runs along the corridor overhead
     prims.push({ shape: 'box', min: [-hx + 1, H - 0.25, -cw + 0.1], max: [hx - 1, H - 0.15, -cw + 0.45], material: 'cable', density: 0.4 });
     // the sea-water main (fire fighting, cooling) along the other side of the overhead
-    prims.push({ shape: 'cylinder', a: [-hx + 1, H - 0.3, cw - 0.2], b: [hx - 1, H - 0.3, cw - 0.2], r: Math.max(0.04, h * 0.6), material: 'steel', color: [0.2, 0.45, 0.25], density: thin(0.004), anchored: true, waterPipe: { rate: 20, label: 'sea-water main' } });
+    prims.push({ shape: 'cylinder', a: [-hx + 1, H - 0.3, cw - 0.2], b: [hx - 1, H - 0.3, cw - 0.2], r: Math.max(0.04, h * 0.6), material: 'steel', finish: 'paintedSteel', color: [0.2, 0.45, 0.25], density: thin(0.004), anchored: true, waterPipe: { rate: 20, label: 'sea-water main' } });
     // the gas line (galley gas) under the deckhead of the main passageway, between the cable tray
     // and the sea-water main: it bursts on its timer (or only when a fire heats a joint or a blast
     // hits it, sim/explosions.js), and the burning jet plays across the passageway onto the cables
@@ -280,7 +280,7 @@ export const carrierBelow = {
     const gasY = H - 0.15;
     const gasZ = 0.2;
     const gasJet = { height: 2 * cw * 0.9, dir: [0.3, -0.75, -0.6] }; // (across and down: it stays in the passageway)
-    if (p.gasPipe) prims.push({ shape: 'cylinder', a: [-hx + 2.4, gasY, gasZ], b: [hx - 1, gasY, gasZ], r: Math.max(0.03, h * 0.6), material: 'steel', color: [0.85, 0.7, 0.1], density: thin(0.003), anchored: true, gasPipe: { power: p.gasPipePower, jetHeight: gasJet.height, dir: gasJet.dir } });
+    if (p.gasPipe) prims.push({ shape: 'cylinder', a: [-hx + 2.4, gasY, gasZ], b: [hx - 1, gasY, gasZ], r: Math.max(0.03, h * 0.6), material: 'steel', finish: 'paintedSteel', color: [0.85, 0.7, 0.1], density: thin(0.003), anchored: true, gasPipe: { power: p.gasPipePower, jetHeight: gasJet.height, dir: gasJet.dir } });
     const gasBurstX = -hx + 2.4 + p.gasPipeBurstAt * (L - 3.4);
     const doors = [];
     const room = (x0, x1, z0, z1, name, fill) => {
