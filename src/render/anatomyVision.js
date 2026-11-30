@@ -100,15 +100,15 @@ export function visionMats() {
   const xBody = 'diffuseColor.a *= pow(f, 1.4) * (0.9 + 0.2 * g);';
   const xBone = 'diffuseColor.a *= 0.42 + 0.58 * pow(1.0 - f, 1.3);\n    diffuseColor.rgb *= 0.92 + 0.12 * g;';
   // (echo) a soft glow, brightest along the middle of a vessel, fading to its rim; speckled
-  const eGlow = 'diffuseColor.a *= (0.25 + 0.75 * pow(f, 0.8)) * (0.6 + 0.8 * g);';
+  const eGlow = 'diffuseColor.a *= (0.3 + 0.7 * pow(f, 0.8)) * (0.8 + 0.4 * g);';
   const eShell = 'diffuseColor.a *= pow(1.0 - f, 1.6) * (0.5 + 1.0 * g);';
   return (MATS = {
     bone: rimShaded(new THREE.MeshBasicMaterial(add({ color: 0xd6dade, opacity: 0.85 })), 'xBone', xBone),
     body: rimShaded(new THREE.MeshBasicMaterial(add({ color: 0x8e979e, opacity: 0.16 })), 'xBody', xBody),
     broken: new THREE.MeshBasicMaterial(seeThrough({ color: 0xff3020, opacity: 0.95 })),
-    artery: rimShaded(new THREE.MeshBasicMaterial(add({ color: 0xb8504a, opacity: 0.75 })), 'eArt', eGlow),
-    vein: rimShaded(new THREE.MeshBasicMaterial(add({ color: 0x4a6ab0, opacity: 0.7 })), 'eVein', eGlow),
-    organ: rimShaded(new THREE.MeshBasicMaterial(add({ color: 0x9a7068, opacity: 0.32 })), 'eOrg', eShell),
+    artery: rimShaded(new THREE.MeshBasicMaterial(add({ color: 0xd8645a, opacity: 1 })), 'eArt', eGlow),
+    vein: rimShaded(new THREE.MeshBasicMaterial(add({ color: 0x5c80d8, opacity: 0.95 })), 'eVein', eGlow),
+    organ: rimShaded(new THREE.MeshBasicMaterial(add({ color: 0xb08078, opacity: 0.42 })), 'eOrg', eShell),
     bleed: new THREE.MeshBasicMaterial(seeThrough({ color: 0xd04030, opacity: 0.85 })),
     muscle: rimShaded(new THREE.MeshBasicMaterial(add({ color: 0x6a4a44, opacity: 0.16 })), 'eMus', eShell),
     fat: rimShaded(new THREE.MeshBasicMaterial(add({ color: 0x7a7258, opacity: 0.12 })), 'eFat', eShell),
@@ -451,9 +451,10 @@ export class AnatomyVision {
     this.time = 0;
     this.mats = visionMats();
     this.cache = {}; // per mode, stance and body: the figure's group (cloned per man)
-    // the view behind them darkened (one draw over the whole screen, under the figures): a
+    // the view behind them darkened (one draw over the whole screen, under the figures; nearly opaque:
+    // the scene is drawn in HDR before its tone mapping, a bright sky through 25 % stayed white): a
     // radiograph's black for the x-ray, an ultrasound's speckled dark for the echo
-    this.overlayU = { uCol: { value: new THREE.Color(0.015, 0.018, 0.022) }, uAlpha: { value: 0.82 }, uGrain: { value: 0 } };
+    this.overlayU = { uCol: { value: new THREE.Color(0.015, 0.018, 0.022) }, uAlpha: { value: 0.96 }, uGrain: { value: 0 } };
     this.overlay = new THREE.Mesh(
       new THREE.PlaneGeometry(2, 2),
       new THREE.ShaderMaterial({
@@ -478,8 +479,8 @@ export class AnatomyVision {
   setMode(mode) {
     this.mode = VISIONS.includes(mode) ? mode : 'off';
     this.group.visible = this.mode !== 'off';
-    if (this.mode === 'echo') this.overlayU.uCol.value.setRGB(0.02, 0.022, 0.026), (this.overlayU.uAlpha.value = 0.74), (this.overlayU.uGrain.value = 0.9);
-    else this.overlayU.uCol.value.setRGB(0.015, 0.018, 0.022), (this.overlayU.uAlpha.value = 0.82), (this.overlayU.uGrain.value = 0);
+    if (this.mode === 'echo') this.overlayU.uCol.value.setRGB(0.02, 0.022, 0.026), (this.overlayU.uAlpha.value = 0.93), (this.overlayU.uGrain.value = 0.25);
+    else this.overlayU.uCol.value.setRGB(0.015, 0.018, 0.022), (this.overlayU.uAlpha.value = 0.96), (this.overlayU.uGrain.value = 0);
     for (const it of this.items.values()) this.group.remove(it.obj);
     this.items.clear();
     return this.mode;
