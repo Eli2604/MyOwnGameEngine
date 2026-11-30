@@ -186,7 +186,7 @@ float mare(vec2 q, vec2 c, vec2 r, float rag) { vec2 d = (q - c) / r; return smo
 // craters, Tycho's and Copernicus's bright rays; on a sphere, so it foreshortens to the limb
 float moonAlbedo(vec2 q, vec3 n) {
   vec2 s = n.xy / (0.6 + 0.4 * n.z); // (a little of the sphere's foreshortening into the noise)
-  float rag = (mF(s * 6.0) - 0.5) * 0.5;
+  float rag = (mF(s * 6.0) - 0.5) * 0.7 + (mF(s * 17.0) - 0.5) * 0.25;
   float m = 0.0;
   m = max(m, mare(q, vec2(-0.3, 0.42), vec2(0.27, 0.24), rag));   // Imbrium
   m = max(m, mare(q, vec2(0.17, 0.42), vec2(0.15, 0.15), rag));   // Serenitatis
@@ -206,9 +206,11 @@ float moonAlbedo(vec2 q, vec3 n) {
   vec2 cg = s * 22.0;
   vec2 ci = floor(cg), cf = fract(cg) - 0.5;
   float cr = mH(ci);
-  float ring = cr > 0.62 ? smoothstep(0.32, 0.22, abs(length(cf) - 0.22 * cr)) : 0.0;
-  hi += 0.12 * ring - 0.1 * (cr > 0.62 ? smoothstep(0.2 * cr, 0.0, length(cf)) : 0.0);
-  float sea = 0.5 + 0.1 * mF(s * 14.0 + 3.0);
+  vec2 jit = vec2(mH(ci + 7.1), mH(ci + 3.3)) - 0.5;
+  float cl = length(cf - jit * 0.4);
+  float ring = cr > 0.8 ? smoothstep(0.08, 0.0, abs(cl - 0.12 * cr)) : 0.0;
+  hi += 0.06 * ring - 0.05 * (cr > 0.8 ? smoothstep(0.1 * cr, 0.0, cl) : 0.0);
+  float sea = 0.6 + 0.12 * mF(s * 14.0 + 3.0);
   float a = mix(hi, sea, m);
   // the rayed craters: Tycho (south), Copernicus, Kepler: bright cores, streaks across the maria
   for (int k = 0; k < 3; k++) {
@@ -217,8 +219,8 @@ float moonAlbedo(vec2 q, vec3 n) {
     vec2 d = q - c;
     float L = length(d);
     float ang = atan(d.y, d.x);
-    float ray = pow(mN(vec2(ang * 9.0, float(k) * 7.0)), 6.0) * smoothstep(0.75 * sz, 0.05, L);
-    a += 0.28 * ray + 0.45 * smoothstep(0.045 * sz, 0.012, L);
+    float ray = pow(mN(vec2(ang * 9.0, float(k) * 7.0)), 6.0) * smoothstep(0.75 * sz, 0.05, L) * (0.6 + 0.4 * mF(q * 30.0));
+    a += 0.12 * ray + 0.3 * smoothstep(0.04 * sz, 0.01, L);
   }
   return a;
 }
