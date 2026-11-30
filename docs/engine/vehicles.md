@@ -2389,7 +2389,9 @@ What the vehicles and ships do not do yet, and what still looks wrong (moved fro
   [vehicles.md](#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)):
   - some feet twist in the capstan's gait (the logic's points for his feet); the far stand-ins stand
     square to her heeled deck (the full figures stand upright, their feet on it by the IK); the feet on
-    the deck and the staves in the palms are node tests only, not yet seen in the browser;
+    the deck and the staves in the palms: browser check 2026-11-30 (seaBattle, heeled 4–7°) shows the men
+    upright on her deck from a few metres off; close-ups of the feet and of a staff in two hands were not
+    captured (the men had moved on by the time the camera was placed);
   - the clothes on the bare body (the boatmen, the voyages' seamen, the taverns' keeper and locals
     in the `period` outfit, the shipwrights' aprons, the intro's `gentleman`:
     [people-and-ai.md](people-and-ai.md#their-clothes-seamen-and-villagers-of-the-age)) have
@@ -2405,7 +2407,11 @@ What the vehicles and ships do not do yet, and what still looks wrong (moved fro
   beam-on goes over in 13–65 s (`f.seamanship = false`); with her people at it (sim/boatSeaway.js) she
   lies to a sea anchor head to the seas, bracing and bailing, and rides it out; a rowed launch makes no
   way against a 20 m/s gale (blown to leeward at ~2.7 m/s on the edge of the safe way); bailing is not
-  drawn (no bailing clip: the bracing is, the `boatHike` lean), nor the sea anchor and its line; the rowBoatHull floor is flat (no deadrise), so water aboard spreads with a wide free surface;
+  drawn (no bailing clip: the bracing is, the `boatHike` lean), nor the sea anchor and its line;
+  only a boat with a man seated at its oars or tiller is steered to the seas (a scene's `crew` boatmen
+  are loads with no one at the helm: they brace and bail, nobody steers); browser check 2026-11-30
+  (seaSpray, wind 20): the moored launch lay head to the seas, its people bracing, dry; the cast-off
+  launch beam on was not captured; the rowBoatHull floor is flat (no deadrise), so water aboard spreads with a wide free surface;
   in the browser the motor launch near the breakwater takes green water within its first seconds.
   In the page the moored launch swamps at wind 20 (5.5 m³ aboard, 65° by 57 s) while node on the same
   drawn ocean keeps it near 19°, and the motor launch rolls to 38° at wind 12 against 23–27° in node: the
