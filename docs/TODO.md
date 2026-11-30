@@ -7,6 +7,8 @@ take it off this list and record it in its plan phase.
 
 ## Being built now
 
+- **The frigate under way, her crew's feet and staves, open boats beam on in a gale** (branch `frigateBoats`): item 1 under Next.
+- **AV, the AAA look on the other scenes** (branch `aaaScenes`): item 1 under Next.
 
 ## Next
 
