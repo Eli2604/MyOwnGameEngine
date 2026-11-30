@@ -208,7 +208,9 @@ a gusty 11 m/s side wind; yours on chains at the start).
   pressure (by moles, as the heat mixes), at the gas's temperature at the pipe's mouth (`mouthRise`:
   what is over ~60 K above the air lost along the cold pipe); mixed by density, the hot gas's
   shrinking as it cooled lost most of its vapour, and winterPass's raw morning (0.5 °C, 92 %) showed
-  a mist of 0.16 and no plume (883 live puffs, none seen); now ~0.6.
+  a mist of 0.16 and no plume (883 live puffs, none seen); now ~0.6. A wind mixes it away sooner (a
+  puff's life ÷ (1 + wind/4): in 11 m/s each was carried ~100 m, too thin to see), each puff in within a
+  tenth of a second of the pipe, the vapour lit at least as the sky (seen in the browser 2026-11-30).
 - **The car in winter**: each pane a grid of cells (temperature, frost, glaze, snow, a wet film with
   its antifreeze, mist inside), the cabin's air, snow on the roof, bonnet and boot, rime on the paint.
   A clear freezing night frosts it, snow lies on it parked, breath mists it inside. A car standing in a
@@ -2309,7 +2311,9 @@ What the vehicles and ships do not do yet, and what still looks wrong (moved fro
 - Cars: no gearbox creep at idle; collisions treat the body as a box; hitting the player gives a
   fixed hit; enemies lose sight of you while you drive or row.
 - Ruts are flat marks (except in snow), laid on the drawn ground's ramps and tilted with it
-  (render/groundMarks.js `rampAt`: on the voxel steps' tops they were a stair-stepped strip), and are
+  (render/groundMarks.js `rampAt`: on the voxel steps' tops they were a stair-stepped strip), each cell a
+  soft round spot drawn wider than itself so they run into a band (square cells on a diagonal drew
+  stairs in plan), and are
   not saved with the scene; ice never breaks under a car. The wheels' spray and the dust are round soft
   sprites (render/softPoints.js: they were hard square pixels), lit as the scene is (unlit, a dust
   cloud glowed as large white blobs over a track at night).
