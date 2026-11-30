@@ -46,10 +46,11 @@ attribute vec3 aColor;
 varying float vAlpha;
 varying vec3 vColor;
 void main() {
-  vAlpha = aAlpha;
   vColor = aColor;
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  gl_PointSize = aSize * 900.0 / max(0.5, -mv.z);
+  // (faded out by the lens and held under ~180 px: a cloud a metre off filled a quarter of the view)
+  vAlpha = aAlpha * smoothstep(1.0, 4.0, -mv.z);
+  gl_PointSize = min(180.0, aSize * 900.0 / max(0.5, -mv.z));
   gl_Position = projectionMatrix * mv;
 }
 `;
@@ -118,6 +119,22 @@ function trailTexture() {
   return t;
 }
 
+/** A soft round spot (an alpha map: 1 in its middle, to nothing at its rim). */
+function softSpot() {
+  const N = 32, d = new Uint8Array(N * N * 4);
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const r = Math.hypot((x + 0.5) / N - 0.5, (y + 0.5) / N - 0.5) * 2;
+      const t = Math.max(0, Math.min(1, (1 - r) / 0.55));
+      const v = Math.round(255 * t * t * (3 - 2 * t));
+      d.set([v, v, v, 255], (x + N * y) * 4);
+    }
+  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat);
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
 /** Colour of a rut by its ground (pressed and wet: darker than the ground round it). */
 const RUT_COLOR = {
   mud: [0.17, 0.12, 0.08], soil: [0.26, 0.2, 0.13], soilWet: [0.2, 0.15, 0.1], grass: [0.24, 0.22, 0.12], grassWet: [0.2, 0.18, 0.1],
@@ -173,7 +190,9 @@ export class GroundMarksRenderer {
     quad.rotateX(-Math.PI / 2);
     this.marks = new THREE.InstancedMesh(
       quad,
-      new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0, transparent: true, opacity: 0.88, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+      // (each cell's decal a soft round spot, drawn wider than its cell: they run together into a band with
+      // soft edges; square cells along a diagonal track drew a stair-stepped strip)
+      new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0, transparent: true, opacity: 0.8, alphaMap: softSpot(), depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
       MAX_MARKS,
     );
     this.marks.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_MARKS * 3), 3);
@@ -319,7 +338,7 @@ export class GroundMarksRenderer {
       // top it was a stair-stepped strip, sunk into the ramp in places, floating in others)
       const g = r.g && r.gv === w.geomVersion ? r.g : ((r.gv = w.geomVersion), (r.g = this.groundAt(w, x, z, r.y0)));
       const lift = 0.004 + (r.d < 0.004 ? 0.002 : 0);
-      const s = cell * 1.02;
+      const s = cell * 1.9;
       this.m.set(s, 0, 0, x, g[1] * s, 1, g[2] * s, g[0] + lift, 0, 0, s, z, 0, 0, 0, 1);
       this.marks.setMatrixAt(n, this.m);
       col[n * 3] = c[0];
@@ -461,6 +480,8 @@ export class GroundMarksRenderer {
     for (let k = 0; k < nd; k++) {
       const d = du[k];
       this.dustPos.set(d.p, k * 3);
+      // (its middle up off the ground by most of its size: half sunk, a cloud was cut flat along the ground)
+      this.dustPos[k * 3 + 1] += d.r * 0.8;
       this.dustCol.set(d.color, k * 3);
       this.dustSize[k] = d.r * 2;
       const t = d.age / d.life;

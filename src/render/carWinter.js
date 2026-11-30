@@ -592,10 +592,13 @@ export class CarWinterRenderer {
       }
       this.age[i] = 0;
       // (in a frost it hangs: seconds; in mild dry air it is gone at once; damp air holds it longer, low)
-      this.life[i] = 0.8 + 5.5 * mist + 4 * damp * mist + sooty * 2 + Math.random() * 0.8;
+      // (a wind mixes it away sooner: in winterPass's 11 m/s its ~9 s carried each puff 100 m, spread
+      // too thin to see; it lasts ~2.5 s there, a plume streaming a few metres behind the car)
+      const ww = this.wind ? Math.hypot(this.wind[0], this.wind[2]) : 0;
+      this.life[i] = (0.8 + 5.5 * mist + 4 * damp * mist + sooty * 2 + Math.random() * 0.8) / (1 + 0.25 * ww);
       // (puffs overlapping into one plume: each wide and faint, not a bright small sprite)
       this.s0[i] = 0.16 + 0.08 * Math.random() + 0.08 * X.puff;
-      this.a0[i] = Math.min(0.5, 0.1 + 0.45 * show);
+      this.a0[i] = Math.min(0.62, 0.14 + 0.52 * show);
       // (its warmth's rise at the pipe: it fades as it mixes, stepPuffs)
       this.rise[i] = (0.3 + 0.4 * (1 - X.cold)) * (1 - 0.7 * damp);
       this.ph[i] = Math.random() * 6.2832;
@@ -618,7 +621,8 @@ export class CarWinterRenderer {
    */
   stepPuffs(dt, air) {
     let j = 0;
-    const L = this.light;
+    // (the vapour scatters the sky's light: never as dark as the ground's at dawn and dusk)
+    const L = Math.max(this.light ?? 1, 0.55);
     const ww = this.wind ?? [0, 0, 0];
     const wW = Math.hypot(ww[0], ww[2]);
     this.time = (this.time ?? 0) + dt;
@@ -656,7 +660,9 @@ export class CarWinterRenderer {
       if (this.pos[k3 + 1] < 0.05 + 0.2 * s) this.pos[k3 + 1] = 0.05 + 0.2 * s;
       const t = age / this.life[i];
       this.size[i] = this.s0[i] * (1 + 7 * Math.sqrt(t) + 2 * t);
-      const a = (this.a0[i] * Math.min(1, t * 12) * (1 - t) ** 1.2) / (1 + 0.5 * t);
+      // (in within a tenth of a second of the pipe, not a twelfth of its life: a long-lived puff came in
+      // metres downwind, the plume's dense start never drawn)
+      const a = (this.a0[i] * Math.min(1, age * 10) * (1 - t) ** 1.2) / (1 + 0.5 * t);
       if (j !== i) this.copy(i, j);
       const o = j * 4;
       this.col[o] = this.tint[j * 3] * L;
