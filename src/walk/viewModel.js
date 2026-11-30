@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { P as RIG_P, REST as RIG_REST, BI as RIG_BI, MGRAB as RIG_MGRAB } from '../operator/rig.js';
+import { attachGroup } from '../operator/attachMeshes.js';
 
 /**
  * Your arms and weapon in first person (walk/walk.js updateGun builds the gun; this fits what is on
@@ -101,4 +103,298 @@ export function fitViewModel(g, attach = {}, kind = 'rifle') {
   // a marksman rifle's longer barrel
   if (kind === 'marksman') add(tube(0.0095, 0.0105, -0.56, -0.66, 0, 0.004, S));
   return g;
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * The first-person viewmodel from the operator figure's sculpt (browser check round 3: the rifle was
+ * a blocky black box model, the arms plain blocks): the sculpted rifle (operator/sculpt.js, the one
+ * the soldiers and your third-person figure carry) with what is fitted to it (operator/attachMeshes.js
+ * attachGroup), its magazine, his gloved hands (the figure's own) and his sleeves from the elbow (the
+ * body's forearms), all in one skinned mesh drawn with the figure's material (operator/shader.js: its
+ * camouflage, polymer, metal and gloves worked out per pixel), so it is lit and textured as the
+ * soldiers are: one draw. Three bones: the gun (the right hand on its grip goes with it), the left
+ * hand, the magazine; the reload moves the left hand to the magazine, out to the pouch and back, the
+ * magazine with it (reloadPose), not the gun tipping. On its own camera layer (VIEWMODEL_LAYER: only
+ * your eyes' camera draws it, no other camera, mirror or film camera of the scene).
+ *
+ * Its frame (the gun group's, a child of the camera): the barrel along -z, y up, x to the right; the
+ * origin on the line of sight over the receiver (rifle-local VM_ORIGIN), so at the eye the sight is
+ * on the camera's axis.
+ * ---------------------------------------------------------------------------------------------- */
+
+export const VIEWMODEL_LAYER = 3;
+/** The rifle-local point at the viewmodel's origin: the sight line over the receiver (x along the barrel, y up). */
+export const VM_ORIGIN = [0.33, 0.12, 0];
+/** Where the primaries' meshes come from (operator/rig.js PRIMARY_MESH): the rifle's sculpt, their own, their own with the rifle's magazine, the rifle with extras. */
+const MESH_OF = { rifle: 'rifle', mg: 'extra', shotgun: 'own', pistol: 'own', carbine: 'ownMag', marksman: 'ownMag' };
+/** The grips and points the reload goes to (rifle-local): the left hand's on the handguard, the magazine's grab, the pouch, the charging handle. */
+export const VM_POINTS = { left: [0.56, -0.046, 0], magGrab: [0.452, -0.175, 0], pouch: [0.18, -0.5, -0.2], bolt: [0.2, 0.07, -0.03] };
+// the material ids of operator/shader.js for the attachments' and box-built guns' materials
+const ID_METAL = 6, ID_POLY = 5, ID_LENS = 7, ID_TAN = 10;
+
+/** A figure-space point into rifle-local (the rifle's frame: operator/sculpt.js P.rl). */
+const toLocal = (x, y, z) => RIG_P.rl([x, y, z]);
+/** Rifle-local into the viewmodel's frame (x right = local z, y up, z = minus along the barrel), from VM_ORIGIN. */
+export function localToVM(l) {
+  return [l[2] - VM_ORIGIN[2], l[1] - VM_ORIGIN[1], -(l[0] - VM_ORIGIN[0])];
+}
+/** A rifle-local offset (a delta) into the viewmodel's frame. */
+export const deltaToVM = (d) => [d[2], d[1], -d[0]];
+
+/** The material id a plain material stands for in the figure's shader. */
+function idOf(m) {
+  if (!m) return ID_POLY;
+  if (m.isMeshBasicMaterial || (m.roughness ?? 1) < 0.1) return ID_LENS;
+  if ((m.metalness ?? 0) >= 0.45) return ID_METAL;
+  const c = m.color;
+  if (c && c.r > 0.15 && c.r > c.b * 1.3) return ID_TAN; // (wood, olive, tan)
+  return ID_POLY;
+}
+
+/**
+ * Parts in figure space into one geometry in the viewmodel's frame, skinned to its bones (one bone a
+ * part): parts [{ geo, bone, tris?: Set of triangles to keep, id?: material id for one without aId }].
+ */
+function mergeParts(parts) {
+  let nv = 0, ni = 0;
+  const plan = parts.map((p) => {
+    const g = p.geo;
+    const idx = g.index ? g.index.array : null;
+    const nTri = idx ? idx.length / 3 : g.attributes.position.count / 3;
+    const keep = [];
+    for (let t = 0; t < nTri; t++) if (!p.tris || p.tris.has(t)) keep.push(t);
+    const used = new Map();
+    for (const t of keep)
+      for (let k = 0; k < 3; k++) {
+        const v = idx ? idx[t * 3 + k] : t * 3 + k;
+        if (!used.has(v)) used.set(v, used.size);
+      }
+    const r = { p, g, idx, keep, used, v0: nv };
+    nv += used.size;
+    ni += keep.length * 3;
+    return r;
+  });
+  const pos = new Float32Array(nv * 3), nrm = new Float32Array(nv * 3), id = new Float32Array(nv), uv = new Float32Array(nv * 2), ao = new Float32Array(nv).fill(1), gg = new Float32Array(nv * 2);
+  const si = new Uint16Array(nv * 4), sw = new Float32Array(nv * 4);
+  const index = new Uint32Array(ni);
+  let ii = 0;
+  const o0 = toLocal(0, 0, 0), ax = [toLocal(1, 0, 0), toLocal(0, 1, 0), toLocal(0, 0, 1)].map((a) => [a[0] - o0[0], a[1] - o0[1], a[2] - o0[2]]);
+  const dirLocal = (x, y, z) => [0, 1, 2].map((k) => ax[0][k] * x + ax[1][k] * y + ax[2][k] * z);
+  for (const r of plan) {
+    const A = r.g.attributes;
+    for (const [v, j] of r.used) {
+      const o = r.v0 + j;
+      pos.set(localToVM(toLocal(A.position.getX(v), A.position.getY(v), A.position.getZ(v))), o * 3);
+      if (A.normal) nrm.set(deltaToVM(dirLocal(A.normal.getX(v), A.normal.getY(v), A.normal.getZ(v))), o * 3);
+      id[o] = A.aId ? A.aId.getX(v) : r.p.id ?? ID_POLY;
+      if (A.aUV) uv.set([A.aUV.getX(v), A.aUV.getY(v)], o * 2);
+      if (A.aAO) ao[o] = A.aAO.getX(v);
+      if (A.aG) gg.set([A.aG.getX(v), A.aG.getY(v)], o * 2);
+      si[o * 4] = r.p.bone;
+      sw[o * 4] = 1;
+    }
+    for (const t of r.keep) for (let k = 0; k < 3; k++) index[ii++] = r.v0 + r.used.get(r.idx ? r.idx[t * 3 + k] : t * 3 + k);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  g.setAttribute('aId', new THREE.BufferAttribute(id, 1));
+  g.setAttribute('aUV', new THREE.BufferAttribute(uv, 2));
+  g.setAttribute('aAO', new THREE.BufferAttribute(ao, 1));
+  g.setAttribute('aG', new THREE.BufferAttribute(gg, 2));
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  g.setIndex(new THREE.BufferAttribute(nv > 65535 ? index : new Uint16Array(index), 1));
+  g.computeBoundingSphere();
+  return g;
+}
+
+/** Where the elbows go in the viewmodel (rifle-local, from the wrist): down, back along the stock, out to the side. */
+export const ELBOW = { right: [-0.16, -0.2, 0.12], left: [-0.12, -0.22, -0.12] };
+/** A copy of a figure-space geometry turned about the wrist W so that the elbow E comes to lie towards dir (rifle-local). */
+function turnedAbout(geo, W, E, dir) {
+  const w = new THREE.Vector3(...W), e = new THREE.Vector3(...E);
+  const o = new THREE.Vector3(...RIG_P.rw([0, 0, 0]));
+  const want = new THREE.Vector3(...RIG_P.rw(dir)).sub(o).normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(e.sub(w).normalize(), want);
+  const M = new THREE.Matrix4().makeTranslation(w.x, w.y, w.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(q)).multiply(new THREE.Matrix4().makeTranslation(-w.x, -w.y, -w.z));
+  return geo.clone().applyMatrix4(M);
+}
+/** A copy of a geometry moved (by a matrix, then an offset: weapon-bone or magazine space into figure space). */
+function offsetGeo(geo, off, matrix = null) {
+  const g = geo.clone();
+  if (matrix) g.applyMatrix4(matrix);
+  g.translate(off.x, off.y, off.z);
+  return g;
+}
+/** The meshes of a group (weapon-bone space, box-built: operator/rig.js weaponKit, attachMeshes.js) as parts on a bone. */
+function groupParts(group, bone) {
+  const out = [];
+  group.updateMatrixWorld(true);
+  const inv = group.matrixWorld.clone().invert();
+  group.traverse((o) => {
+    if (!o.isMesh || !o.geometry || o.visible === false) return;
+    out.push({ geo: offsetGeo(o.geometry, RIG_REST.weapon, o.matrixWorld.clone().premultiply(inv)), bone, id: idOf(o.material), own: true });
+  });
+  return out;
+}
+
+/**
+ * What of the sculpted rifle stands in the line of sight (rifle-local x, y, z ranges; operator/sculpt.js
+ * gReceiver, gFront): the laser box on the rail's front, the rear and front sight blocks on the rail
+ * (folded down, as one does under a red dot). In the first captures the rear block filled the sight.
+ */
+const SIGHT_LINE = [
+  [[0.49, 0.6], [0.105, 0.17], [-0.035, 0.035]],
+  [[0.27, 0.315], [0.1, 0.14], [-0.02, 0.02]],
+  [[0.73, 0.76], [0.1, 0.14], [-0.02, 0.02]],
+];
+const LASER_BOX = SIGHT_LINE;
+/** The triangles of a figure-space geometry whose middle is in none of the rifle-local boxes (all of them: null). */
+function trisOutside(geo, boxes) {
+  const idx = geo.index?.array, p = geo.attributes.position;
+  if (!idx) return null;
+  const set = new Set();
+  for (let t = 0; t < idx.length / 3; t++) {
+    let x = 0, y = 0, z = 0;
+    for (let k = 0; k < 3; k++) (x += p.getX(idx[t * 3 + k]) / 3), (y += p.getY(idx[t * 3 + k]) / 3), (z += p.getZ(idx[t * 3 + k]) / 3);
+    const l = toLocal(x, y, z);
+    if (!boxes.some((B) => l[0] > B[0][0] && l[0] < B[0][1] && l[1] > B[1][0] && l[1] < B[1][1] && l[2] > B[2][0] && l[2] < B[2][1])) set.add(t);
+  }
+  return set;
+}
+
+/** The dominant bone of each vertex of a skinned geometry. */
+function boneOf(geo) {
+  const S = geo.attributes.skinIndex, W = geo.attributes.skinWeight;
+  const n = geo.attributes.position.count, out = new Int16Array(n).fill(-1);
+  if (!S || !W) return out;
+  for (let v = 0; v < n; v++) {
+    let b = -1, bw = -1;
+    for (let k = 0; k < 4; k++) {
+      const w = W.getComponent(v, k);
+      if (w > bw) (bw = w), (b = S.getComponent(v, k));
+    }
+    out[v] = b;
+  }
+  return out;
+}
+/** The triangles of a skinned geometry all of whose corners are on the given bones. */
+function trisOn(geo, bones) {
+  const B = boneOf(geo), idx = geo.index?.array;
+  const set = new Set();
+  if (!idx) return set;
+  for (let t = 0; t < idx.length / 3; t++) if (bones.has(B[idx[t * 3]]) && bones.has(B[idx[t * 3 + 1]]) && bones.has(B[idx[t * 3 + 2]])) set.add(t);
+  return set;
+}
+
+/**
+ * The viewmodel for a primary (kind: walk/arms.js gun kind; the compact carbine as the carbine) with
+ * what is fitted (attach), from the operator's assets A (operator/rig.js loadOperatorAssets), drawn
+ * with mat (the figure's material: operator/shader.js makeOperatorMaterial). Returns { group, mesh,
+ * bones: { gun, left, mag }, muzzle (in the frame), hasMag, kind, draws }.
+ */
+export function buildViewModel(A, { kind = 'rifle', attach = {}, mat } = {}) {
+  const pk = { secondary: 'carbine' }[kind] ?? kind;
+  const how = MESH_OF[pk] ?? 'rifle';
+  const parts = [];
+  // the gun: the rifle's sculpt, or the primary's own (box-built: operator/rig.js weaponKit)
+  // (the rifle's sculpt without the laser box on its rail's front: it stands in the line of sight)
+  if (how === 'rifle' || how === 'extra') {
+    const rg = offsetGeo(A.rifle, RIG_REST.weapon);
+    parts.push({ geo: rg, bone: 0, own: true, tris: trisOutside(rg, LASER_BOX) });
+  }
+  const gunKey = pk === 'mg' ? 'mg' : pk;
+  if (how !== 'rifle' && A.guns?.[gunKey]) parts.push(...groupParts(A.guns[gunKey], 0));
+  // what is fitted to it (operator/attachMeshes.js, in weapon-bone space)
+  const att = attachGroup(attach, pk, { hollow: true });
+  parts.push(...groupParts(att, 0));
+  att.traverse((o) => o.geometry?.dispose());
+  // its magazine (on its own bone: the reload takes it out)
+  const hasMag = how !== 'own' && !!A.mag;
+  if (hasMag) parts.push({ geo: offsetGeo(A.mag, RIG_MGRAB), bone: 2, own: true });
+  // his gloved hands (the figure's own, on the grips in its rest pose) and his sleeves from the elbow
+  const hands = A.person?.[3], body = A.person?.[0];
+  const L = new Set([RIG_BI.handL, RIG_BI.foreArmL]), Rr = new Set([RIG_BI.handR, RIG_BI.foreArmR]);
+  if (hands?.attributes.skinIndex) {
+    parts.push({ geo: hands, bone: 0, tris: trisOn(hands, Rr) });
+    parts.push({ geo: hands, bone: 1, tris: trisOn(hands, L) });
+  } else if (hands) parts.push({ geo: hands, bone: 0 });
+  if (body?.attributes.skinIndex) {
+    // (the sleeves turned about the wrist to come up from below and behind, as when aiming: in the
+    // figure's rest pose the rifle is held low, so its elbows were over the rifle in its frame and a
+    // sleeve crossed the view)
+    parts.push({ geo: turnedAbout(body, RIG_P.WR, RIG_P.ER, ELBOW.right), bone: 0, tris: trisOn(body, Rr), own: true });
+    parts.push({ geo: turnedAbout(body, RIG_P.WL, RIG_P.EL, ELBOW.left), bone: 1, tris: trisOn(body, L), own: true });
+  }
+  const geo = mergeParts(parts);
+  for (const p of parts) if (p.own) p.geo.dispose();
+  // one skinned mesh, three bones at its origin (identity binds: a bone's position is its part's offset)
+  const mesh = new THREE.SkinnedMesh(geo, mat);
+  mesh.name = 'viewmodel';
+  mesh.frustumCulled = false;
+  mesh.castShadow = false;
+  mesh.receiveShadow = true; // (as the figures are: the same program)
+  const bones = { gun: new THREE.Bone(), left: new THREE.Bone(), mag: new THREE.Bone() };
+  for (const b of Object.values(bones)) mesh.add(b);
+  mesh.updateMatrixWorld(true);
+  mesh.bind(new THREE.Skeleton([bones.gun, bones.left, bones.mag]), new THREE.Matrix4());
+  mesh.layers.set(VIEWMODEL_LAYER);
+  const group = new THREE.Group();
+  group.name = 'viewmodelGroup';
+  group.add(mesh);
+  const muzzleX = (pk === 'carbine' ? 0.84 : pk === 'marksman' ? 1.25 : pk === 'mg' ? 1.1 : pk === 'pistol' ? 0.43 : pk === 'shotgun' ? 0.97 : 0.99) + (attach.muzzle === 'suppressor' ? 0.2 : 0);
+  const bore = pk === 'rifle' || pk === 'mg' ? 0.045 : 0.02;
+  return { group, mesh, bones, hasMag, kind: pk, muzzle: localToVM([muzzleX + 0.03, bore, 0]), draws: 1 };
+}
+
+const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+const ease = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+
+/**
+ * The reload in the viewmodel at t s into its plan (ai/weaponState.js reloadPlan: release, draw,
+ * insert, bolt): where the left hand and the magazine are (rifle-local offsets from where they sit),
+ * whether the magazine is shown, and a little cant of the gun towards the hand (rad). Pure.
+ *   release  the left hand off the handguard to the magazine; the empty one drops out of the well
+ *   draw     the hand down to the pouch (out of view) and back with a fresh one under the well
+ *   insert   the magazine up into the well; the hand back to the handguard (when there is no bolt)
+ *   bolt     the hand up to the charging handle, a pull, and back to the handguard
+ */
+export function reloadPose(plan, t) {
+  const rest = [0, 0, 0];
+  const P = VM_POINTS;
+  const toMag = sub3(P.magGrab, P.left), toPouch = sub3(P.pouch, P.left), toBolt = sub3(P.bolt, P.left);
+  const ph = plan?.phases ?? [];
+  const at = (n) => ph.find((p) => p.name === n)?.at;
+  const total = plan?.total ?? 0;
+  if (!plan || !(t >= 0) || t >= total) return { hand: rest, mag: [0, 0, 0], shown: true, cant: 0 };
+  const tD = at('draw') ?? total, tI = at('insert') ?? total, tB = at('bolt');
+  const end = tB ?? total;
+  const held = (h) => sub3(h, toMag); // (the magazine in the hand: its grab where the hand is)
+  const under = sub3(toMag, [0, 0.07, 0]);
+  if (t < tD) {
+    // release: the hand to the magazine (the first 55 %), then the empty one drops away
+    const k = t / Math.max(1e-3, tD);
+    const f = Math.max(0, (k - 0.5) / 0.5);
+    return { hand: lerp3(rest, toMag, ease(k / 0.55)), mag: [0.02 * f, -0.6 * f * f - 0.05 * f, -0.04 * f], shown: f < 0.95, cant: 0.12 * ease(k / 0.4) };
+  }
+  if (t < tI) {
+    // draw: down to the pouch and back under the well with a fresh one
+    const k = (t - tD) / Math.max(1e-3, tI - tD);
+    const hand = k < 0.5 ? lerp3(toMag, toPouch, ease(k / 0.5)) : lerp3(toPouch, under, ease((k - 0.5) / 0.5));
+    return { hand, mag: held(hand), shown: k > 0.35, cant: 0.12 };
+  }
+  if (t < end) {
+    // insert: up into the well, then the hand back (when there is no bolt to work)
+    const k = (t - tI) / Math.max(1e-3, end - tI);
+    const back = tB == null ? ease((k - 0.55) / 0.45) : 0;
+    const hand = k < 0.45 ? lerp3(under, toMag, ease(k / 0.45)) : lerp3(toMag, rest, back);
+    return { hand, mag: k < 0.45 ? held(hand) : [0, 0, 0], shown: true, cant: 0.12 * (1 - back) };
+  }
+  // the bolt: up to the charging handle, pulled back, let go, the hand back on the handguard
+  const k = (t - end) / Math.max(1e-3, total - end);
+  const pulled = sub3(toBolt, [0.07, 0, 0]);
+  const hand = k < 0.35 ? lerp3(toMag, toBolt, ease(k / 0.35)) : k < 0.55 ? lerp3(toBolt, pulled, Math.sin(((k - 0.35) / 0.2) * Math.PI)) : lerp3(toBolt, rest, ease((k - 0.55) / 0.45));
+  return { hand, mag: [0, 0, 0], shown: true, cant: 0.12 * (1 - ease((k - 0.5) / 0.5)) };
 }

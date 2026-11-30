@@ -2569,10 +2569,34 @@ grenade launcher, a scope, a suppressor on the weapon.
   subjects 'bullet', 'grenade', 'gl', 'rocket', 'arrow', 'drone': cinema/rig.js); the Story (an action
   `followCam: { target }`; the edge's *Then follow*).
 - Tests: test/weaponState.test.js, test/attachments.test.js, test/sway.test.js, test/arms.test.js,
-  test/followCam.test.js.
+  test/followCam.test.js, test/playerView.test.js.
+- **After the browser check round 3** (branch `playerFix`, 2026-11-28): third person was a flat grey
+  silhouette (the async compile's stand-in: the figures' program was started only when H was pressed;
+  now from the walk's start) and unarmed (made unarmed, then given `setLoadout('rifle')`, which takes a
+  kit); now the operator figure with the weapon in your hands and your loadout. First person: the
+  viewmodel from the figure's sculpt (rifle, attachments, magazine, gloved hands, sleeves; one skinned
+  mesh, one draw, its own camera layer), the reload moving the left hand and the magazine. The cases
+  lay under the ground (a long step through the ground row): now on the voxel column's top; the
+  magazine drawn lying on its side above the ground. The bullet cam's round: a bullet of its calibre
+  with a faint trail, the camera close and to its side, put on the round after the step. The HUD out
+  of the scope's field (`#maskHud.scoped`). The attachments at the sculpted rifle's own bore, rail
+  and handguard (the launcher had lain a hand's breadth under the handguard, behind the foregrip),
+  the launcher drawn in olive-grey with its muzzle ring, mount, breech and trigger; the Rig's
+  Attachments panel a *Close up on the weapon*. The red dot is a hood round the line of sight (in
+  first person looked through: no glass), and the sculpted rifle's laser box and rear and front sight
+  blocks are left out of the viewmodel (they stood in the line of sight); the sleeves are turned about
+  the wrists to come up from below (in the figure's low-ready rest pose its elbows were over the
+  rifle). Seen in a browser 2026-11-30 (captures in %TEMP%claudeerify-round3playerFix: `pf_third`,
+  `pf2_third_aim`, `pf3_first`, `pf3_first_aim`, `pf3_reload_*`, `pf2_mag_ground`, `pf3_bullet_cam`,
+  `pf2_scope`, `pf_rig_launcher`): your figure lit and textured with the rifle, pack and helmet; the
+  red dot looked through; the cases and the magazine lying on the ground; the round a copper bullet with
+  a trail; the HUD beside the scope; the launcher clear under the handguard.
 - **What's left:**
   - The AI's grenadiers do not use the launcher yet (the hand grenade still); the AI never makes a tactical reload (it reloads dry).
-  - Your first-person arms are blocks (sleeves and gloves), not the operator's arms; the reload is the gun tipping, not hands taking the magazine out.
+  - The viewmodel's gloves are the figure's rest-pose ones at the game LOD: the right glove reads as a round lump close under the sight when aiming; no finger on the trigger; the right hand stays on the grip through a reload; a pistol is held with the rifle's two-handed grip.
+  - The reload's left hand is mostly below the picture at the hip (only the cant and the magazine falling show); not looked at frame by frame.
+  - A small dark block still shows at the back of the red dot's hood (a part of the sculpted receiver).
+  - In a scene with no soldiers the figures' program still compiles once (tens of seconds the first time on D3D); until then your figure and hands are its khaki stand-in.
   - The ghillie suit is not drawn on the figure (its colour over the camouflage is the looks'); its camo is not tied to the ground's green.
   - The scope's picture is the camera's zoom with an overlay: no lens distortion, no parallax or eye relief; the mil-dots are at the true scale but there is no range card or windage readout.
   - A round's flight is bent only past 100 m and only for your shots; the AI's long shots are hitscans as before (he is taken to dial the range).

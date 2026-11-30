@@ -101,11 +101,25 @@ function solidAt(w, x, y, z) {
   const hard = M.density > 1500 || (M.combustible && M.density > 300 && !/grass|leaf|soil/.test(M.name));
   return { hard: hard && !/soil|grass|mud|sand|ash/.test(M.name), mat: M.name };
 }
-/** The top of the solid under p (y of the floor it rests on). */
-function floorTop(w, x, y, z) {
-  if (!w.size || !w.voxelAt) return w.floorY ?? 0;
+/**
+ * The floor met moving down from y0 to y1 at (x, z): { top, hard, mat } or null. The voxel column
+ * is swept row by row, so a fast case (a long sim step) cannot pass through a thin floor, a roof's
+ * slab or the one row of ground; under the world's bottom it is the ground layer's top (h: walk/
+ * walk.js floorAt's floor where the bottom row is open). Before, a case stepped through the soil
+ * row and lay on y 0, under the drawn ground, and was not seen.
+ */
+export function floorBelow(w, x, y0, y1, z) {
+  if (!w.size || !w.voxelAt) {
+    const f = w.floorY ?? 0;
+    return y1 <= f ? { top: f, hard: !!w.floorHard, mat: w.floorHard ? 'concrete' : 'soil' } : null;
+  }
   const h = w.h;
-  return Math.floor(y / h + 1e-6) * h + h;
+  const r0 = Math.min(Math.round(w.size[1] / h) - 1, Math.floor(y0 / h)), r1 = Math.floor(y1 / h);
+  for (let r = r0; r >= Math.max(0, r1); r--) {
+    const s = solidAt(w, x, (r + 0.5) * h, z);
+    if (s) return { top: (r + 1) * h, ...s };
+  }
+  return y1 < h ? { top: h, hard: false, mat: 'soil' } : null;
 }
 
 /**
@@ -130,9 +144,9 @@ export function stepBrass(w, dt) {
       if (solidAt(w, nx, it.p[1] + R, it.p[2])) it.v[0] *= -0.4;
       if (solidAt(w, it.p[0], it.p[1] + R, nz)) it.v[2] *= -0.4;
       const px = it.p[0] + it.v[0] * h, pz = it.p[2] + it.v[2] * h;
-      const under = it.v[1] <= 0 ? solidAt(w, px, ny - R, pz) : null;
+      const under = it.v[1] <= 0 ? floorBelow(w, px, it.p[1] - R, ny - R, pz) : null;
       if (under) {
-        const top = floorTop(w, px, ny - R, pz);
+        const top = under.top;
         const vy = -it.v[1];
         it.p = [px, Math.max(ny, top + R), pz];
         const e = under.hard ? BOUNCE.hard : BOUNCE.soft;

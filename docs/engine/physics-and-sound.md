@@ -137,8 +137,13 @@ stuff it meets, the angle and its speed, with a simple physical model rather tha
   as `shoot` looks for them, without its effects), the flight is flown to it and bent so it arrives
   exactly there, and the shot is fired for real when it arrives (the same muzzle, direction and
   options): the hit is the hitscan's, and the man it hits is hit when the round reaches him. The
-  follow camera rides it slowed (cinema/followCam.js). A soldier's round followed (Shift+F7, the
-  snipers' shots) that hits you hurts you as his hitscan would have.
+  follow camera rides it slowed (cinema/followCam.js): 0.2 m behind it, 3.5 cm up and 5.5 cm to its
+  right, so it is seen in three-quarter with its trail across the picture, and put again on the round
+  after the world steps (main.js, `reframe`: slowed to × 0.03 a rifle round still goes 0.4 m a frame
+  at 60 fps; placed before the step, it was out of the picture ahead and only its trail was seen, a
+  thin vertical line). It is drawn (render/brass.js) as a jacketed spitzer of its calibre (5.56, 7.62
+  or 9 mm: `ROUND_SIZE`), along its flight, with a faint additive trail behind it. A soldier's round
+  followed (Shift+F7, the snipers' shots) that hits you hurts you as his hitscan would have.
 - **A suppressor** (ai/attachments.js): `shoot(..., { suppressed, dB, velK })`: the report's
   loudness 27 dB down (ai/perception.js: heard over ~60 % of the range), the round 2 % slower, the
   `shot` event marked `suppressed` (audio/sound.js: the report a dull cough at ~5 % of the gain, the
@@ -152,9 +157,15 @@ stuff it meets, the angle and its speed, with a simple physical model rather tha
   the voxels (kept: 0.42 of the speed off a hard floor, 0.12 off soil; the impact's friction μ·(1 + e)
   of the speed it came down at, μ 0.28 hard, 0.6 soft), a wall turning them back, rolling across
   their axis, then lying. A landing faster than 0.7 m/s ticks: a `brassTick` event (audio/sound.js
-  plays brass on what it hit, or a steel magazine's knock).
+  plays brass on what it hit, or a steel magazine's knock). They land on the voxel column's top
+  (`floorBelow`: the column swept from where it was to where it goes, so a long sim step cannot carry
+  a case through a thin floor, a roof's slab or the one row of ground; under an open bottom row, the
+  ground layer's top, as the walk's floor). Before, a fast case stepped through the ground row and
+  lay on y 0, under the drawn ground, and was not seen.
 - **Dropped magazines** (`dropMag`): the empty one out of a reload (yours, the AI's: `host.magDrop`),
-  falling, knocking once or twice, lying flat; with rounds left one can be picked up (`pickUpMag`,
+  falling, knocking once or twice, lying flat on its side (drawn so: its length along the ground, its
+  thin side down; it was drawn with its depth standing up from a centre half its width up, most of it
+  under the ground); with rounds left one can be picked up (`pickUpMag`,
   E: the same gun's, or the same family's: the rifle's and the carbine's 5.56).
 - **Bounded and cheap**: cases and magazines are capped by tier (render/brass.js `BRASS_CAP`: 24 on
   lowest … 320 on ultra; magazines 4 … 32), the oldest removed first; `stepBrass` does nothing while

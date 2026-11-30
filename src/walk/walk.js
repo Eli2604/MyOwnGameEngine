@@ -11,7 +11,7 @@ import { seatNear } from '../sim/acts.js';
 import { alarmNear, pressAlarm, lampNear, pressLamp } from '../sim/alarms.js';
 import { gravityAt } from '../sim/gravity.js';
 import { rustleOf } from '../sim/foliage.js';
-import { loadOperatorAssets, OperatorFigure } from '../operator/rig.js';
+import { loadOperatorAssets, OperatorFigure, operatorStub } from '../operator/rig.js';
 import { canTakedown } from '../ai/takedown.js';
 import * as THREE from 'three';
 import { defaultSpawn, spawnFloor } from '../sim/createSimulation.js';
@@ -61,9 +61,10 @@ import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, leave
 import { SubHelm } from './subHelm.js';
 import { PlayerArms, glRange } from './arms.js';
 import { ScopeView } from './scopeView.js';
-import { fitViewModel } from './viewModel.js';
+import { fitViewModel, buildViewModel, reloadPose, deltaToVM, VIEWMODEL_LAYER } from './viewModel.js';
+import { makeOperatorMaterial } from '../operator/shader.js';
 import { nextView } from './viewMode.js';
-import { pickFollowable, startFollow, stepFollow, followables } from '../cinema/followCam.js';
+import { pickFollowable, startFollow, stepFollow, followables, reframe } from '../cinema/followCam.js';
 import { spawnCamRound } from '../sim/camRound.js';
 import { ejectCase, dropMag, portOf, pickUpMag as pickMagOffGround } from '../sim/brass.js';
 import { chordDir, windVec } from '../sim/bulletFlight.js';
@@ -107,6 +108,9 @@ export const SPELL_ORDER = ['fireBolt', 'gust', 'ward', 'blink', 'telekinesis', 
 const BASIC_LABEL = { fireBolt: 'fire bolt', gust: 'gust', ward: 'ward (a wall of mist)', blink: 'blink', telekinesis: 'telekinesis (I: take hold / throw)' };
 /** What a spell is called where you pick it. */
 export const spellLabel = (s) => BASIC_LABEL[s] ?? ZONE_SPELLS[s]?.label ?? s;
+
+/** Your figure's stand-in colour while its program compiles (linear: the camouflage's mid tone). */
+export const ME_STAND = [0.2, 0.17, 0.11];
 
 export class Walkthrough {
   constructor(view, hooks) {
@@ -755,12 +759,22 @@ export class Walkthrough {
    */
   thirdView(dt, moving, w) {
     if (!this.third) return;
-    if (!this.meFig && !this.meFigLoading) {
+    this.warmOperator();
+    // (your figure made with what is in your hands: the rifle's, or bare hands (a loadout of its own,
+    // operator/rig.js needsRebuild); both kept once made, the other hidden. It was made unarmed once and
+    // given setLoadout('rifle'), which takes a kit, so the rifle never came into your hands)
+    const want = this.tool === 'rifle' ? 'rifle' : 'unarmed';
+    if (this.meFig && this.meFig.loadout !== want) {
+      this.meFig.group.visible = false;
+      this.meFig = this.meFigs?.[want] ?? null;
+    }
+    if (!this.meFig && !this.meFigLoading && this.opAssets) this.meFig = this.makeMeFig(want);
+    else if (!this.meFig && !this.meFigLoading) {
       this.meFigLoading = true;
       loadOperatorAssets({ lod: 'game' }).then((A) => {
-        this.meFig = new OperatorFigure(A, { zones: false, loadout: 'unarmed' });
-        this.view.scene.add(this.meFig.group);
-      }, () => {});
+        this.opAssets = A;
+        this.meFigLoading = false;
+      }, () => (this.meFigLoading = false));
     }
     // (your eye to the scope: its picture, as in first person; your figure out of the way)
     if (this.scoped) {
@@ -789,8 +803,14 @@ export class Walkthrough {
     const prev = this.thirdLast ?? [this.pos.x, this.pos.z];
     const sp = Math.hypot(this.pos.x - prev[0], this.pos.z - prev[1]) / Math.max(dt, 1e-3);
     this.thirdLast = [this.pos.x, this.pos.z];
-    const want = this.tool === 'rifle' ? 'rifle' : 'unarmed';
-    if (f.loadout !== want && f.setLoadout && !f.needsRebuild) f.setLoadout(want);
+    // what you carry, worn (your loadout: the pack, the helmet, the carrier, the pouches: operator/rig.js setLoadout)
+    const K = this.gear().kit;
+    const kk = JSON.stringify(K);
+    if (f.kitShown !== kk && f.setLoadout) {
+      f.kitShown = kk;
+      f.setLoadout(K);
+      f.outfit = null; // (updateRiotGear puts his outfit back over it)
+    }
     // (the weapon in your hands as it is: your primary, what is fitted to it: operator/attachMeshes.js)
     const A = this.tool === 'rifle' ? this.arms : null;
     if (A && f.loadout === 'rifle') {
@@ -815,6 +835,38 @@ export class Walkthrough {
       if (f.shown !== 'reload') f.play('reload', { restart: true, fade: 0.12 });
     } else if (f.shown !== name) f.play(name);
     f.update(dt);
+  }
+
+  /**
+   * The figures' program compiling in the background from the walk's start (render/view.js
+   * precompile, as render/enemies.js does where there are soldiers), and the figures' assets loading:
+   * your figure in third person and your hands in first person are drawn with it. It is a large
+   * program (tens of seconds the first time on D3D); started only when you pressed H, your figure
+   * was the async compile's flat grey stand-in all that while (render/asyncCompile.js).
+   */
+  warmOperator() {
+    if (this.opWarm || typeof window === 'undefined') return;
+    this.opWarm = true;
+    const pre = this.view?.enemies?.precompile;
+    const stub = pre ? operatorStub() : null;
+    if (stub)
+      try {
+        Promise.resolve(pre(stub)).catch(() => {});
+      } catch {
+        // (compiled when first drawn, then)
+      }
+    loadOperatorAssets({ lod: 'game' }).then((A) => (this.opAssets ??= A), () => {});
+  }
+  /** Your figure (third person) made with what is in your hands ('rifle' | 'unarmed'), kept. */
+  makeMeFig(loadout) {
+    const f = new OperatorFigure(this.opAssets, { zones: false, loadout });
+    // (while its program still compiles: a khaki stand-in, not a grey one: render/asyncCompile.js standColor)
+    if (f.mat) f.mat.userData.standColor = ME_STAND;
+    f.group.name = 'you';
+    f.group.visible = false;
+    this.view.scene.add(f.group);
+    (this.meFigs ??= {})[loadout] = f;
+    return f;
   }
 
   /** Onto a rock face (walk/rockClimb.js): you climb it from behind your shoulder. */
@@ -1164,30 +1216,79 @@ export class Walkthrough {
     const g = this.gun;
     // (in first person: your arms and weapon, its attachments fitted (walk/viewModel.js); through the scope, its picture instead)
     const want = this.tool === 'rifle' && !this.downed && !this.flight && !this.third && this.arm?.mode !== 'mask' && !this.scoped && !this.follow;
-    if (this.arms && g.userData.fitted !== this.arms.kitKey) {
+    // (the viewmodel from the figure's sculpt once its assets are in: walk/viewModel.js buildViewModel;
+    // the box model till then)
+    if (this.arms && this.opAssets && g.userData.vmKey !== this.arms.kitKey) this.fitSculptVM(g);
+    else if (this.arms && !g.userData.vm && g.userData.fitted !== this.arms.kitKey) {
       fitViewModel(g, this.arms.gun.attach, this.arms.gun.kind);
       g.userData.fitted = this.arms.kitKey;
     }
+    const vm = g.userData.vm;
     this.gunUp += ((want ? 1 : 0) - this.gunUp) * Math.min(1, dt * 7);
     g.visible = this.gunUp > 0.02;
     if (!g.visible) return;
     this.kick = Math.max(0, (this.kick ?? 0) - dt * 14);
     const a = this.aimK;
     const sway = this.moving ? Math.sin((this.hooks.getSim()?.world.time ?? 0) * 9) * 0.008 * (1 - 0.7 * a) : 0;
-    // at the hip -> at the eye (the dot on the line of sight)
-    const hip = [0.19, -0.2, -0.4];
-    const eye = [0, -0.058, -0.4];
+    // at the hip -> at the eye (the dot on the line of sight; the sculpted viewmodel's origin is on it)
+    const hip = vm ? [0.15, -0.15, -0.32] : [0.19, -0.2, -0.4];
+    const eye = vm ? [0, 0, -0.27] : [0, -0.058, -0.4];
     const lower = (1 - this.gunUp) * 0.45;
-    // (the reload's tilt, through its phases: walk/arms.js, ai/weaponState.js)
+    // (the reload, through its phases: walk/arms.js, ai/weaponState.js; the viewmodel's left hand to the
+    // magazine and the pouch, the magazine with it: viewModel.js reloadPose; the box model tips over)
     const RL = this.arms?.gun.reload;
-    const rl = RL ? Math.sin(Math.min(1, ((this.hooks.getSim()?.world.time ?? 0) - RL.start) / RL.plan.total) * Math.PI) : 0;
+    const rt = RL ? (this.hooks.getSim()?.world.time ?? 0) - RL.start : 0;
+    let rl = RL ? Math.sin(Math.min(1, rt / RL.plan.total) * Math.PI) : 0;
+    if (vm) {
+      const R = reloadPose(RL?.plan ?? null, rt);
+      vm.bones.left.position.set(...deltaToVM(R.hand));
+      vm.bones.mag.position.set(...deltaToVM(R.mag));
+      vm.bones.mag.scale.setScalar(vm.hasMag && R.shown ? 1 : 1e-4);
+      rl = 0;
+      g.userData.cant = R.cant;
+    }
     g.position.set(hip[0] + (eye[0] - hip[0]) * a + sway, hip[1] + (eye[1] - hip[1]) * a - lower - 0.06 * rl + Math.abs(sway) * 0.5, hip[2] + (eye[2] - hip[2]) * a + 0.035 * this.kick);
-    g.rotation.set(0.05 * this.kick * (1 - 0.5 * a) - 0.35 * rl - lower, 0.06 * (1 - a), 0.5 * rl);
+    g.rotation.set(0.05 * this.kick * (1 - 0.5 * a) - 0.35 * rl - lower, 0.06 * (1 - a), 0.5 * rl + (vm ? g.userData.cant ?? 0 : 0));
     this.flashT = Math.max(0, (this.flashT ?? 0) - dt);
     if (this.flashK > 0) this.flashK *= Math.exp(-dt / 1.8); // the flashbang's white fades
     this.gunFlash.visible = this.flashT > 0;
     if (this.gunFlash.visible) this.gunFlash.rotation.y = Math.random() * Math.PI;
     this.gunLight.intensity = this.flashT > 0 ? 6 : 0;
+  }
+
+  /**
+   * Your weapon in first person from the figure's sculpt (walk/viewModel.js buildViewModel): the
+   * rifle and what is fitted to it, your gloved hands and sleeves, one skinned mesh with the figure's
+   * material on its own camera layer; made again when what you carry changes. The box model's parts
+   * hidden, the muzzle flash and its light moved to the muzzle.
+   */
+  fitSculptVM(g) {
+    const A = this.arms;
+    g.userData.vmKey = A.kitKey;
+    const old = g.userData.vm;
+    if (old) {
+      g.remove(old.group);
+      old.mesh.geometry.dispose();
+      old.mesh.skeleton?.dispose();
+    }
+    if (!this.vmMat) {
+      this.vmMat = makeOperatorMaterial();
+      this.vmMat.userData.standColor = ME_STAND; // (while its program compiles: render/asyncCompile.js)
+    }
+    let vm = null;
+    try {
+      vm = buildViewModel(this.opAssets, { kind: A.gun.kind, attach: A.gun.attach ?? {}, mat: this.vmMat });
+    } catch (err) {
+      console.warn('the viewmodel was not built:', err);
+    }
+    g.userData.vm = vm;
+    const keep = new Set([g.userData.flash, g.userData.flashLight, vm?.group]);
+    for (const c of g.children) if (!keep.has(c)) c.visible = !vm;
+    if (!vm) return;
+    g.add(vm.group);
+    this.view.camera.layers.enable(VIEWMODEL_LAYER);
+    g.userData.flash?.position.set(vm.muzzle[0], vm.muzzle[1], vm.muzzle[2] - 0.07);
+    g.userData.flashLight?.position.set(vm.muzzle[0], vm.muzzle[1], vm.muzzle[2] - 0.1);
   }
 
   /**
@@ -2069,6 +2170,7 @@ export class Walkthrough {
 
   update(dt) {
     if (!this.active) return;
+    this.warmOperator(); // (your figure's and hands' program, from the start: warmOperator)
     this.updateWalk(dt);
     this.stepFollowCam(dt);
   }
@@ -2109,6 +2211,15 @@ export class Walkthrough {
       if (!this.focus) this.focusWorld = 1;
       this.scope?.hide();
     }
+  }
+  /** The follow cam put again on its target after the world stepped (main.js; cinema/followCam.js reframe). */
+  reframeFollow() {
+    const c = this.follow ? reframe(this.follow) : null;
+    if (!c) return;
+    const cam = this.view.camera;
+    cam.position.set(c.pos[0], c.pos[1], c.pos[2]);
+    cam.lookAt(c.look[0], c.look[1], c.look[2]);
+    cam.updateMatrixWorld();
   }
   updateWalk(dt) {
     if (!this.active) return;
@@ -2625,6 +2736,8 @@ export class Walkthrough {
       cam.updateProjectionMatrix();
     }
     this.scoped = !!A && A.fx.overlay === 'scope' && this.aimK > 0.85 && !this.follow;
+    // (the readout out of the scope's field and the cam's caption: style.css #maskHud.scoped)
+    this.el.hud?.classList?.toggle('scoped', this.scoped || !!this.follow);
     const overlay = !A || this.follow ? null : this.scoped ? 'scope' : A.mode === 'gl' ? 'gl' : A.fx.overlay === 'reddot' && this.aimK > 0.85 ? 'reddot' : null;
     if (overlay) {
       // (the reticle where the sway has it: walk/arms.js; the launcher's arc at your pitch)

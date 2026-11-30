@@ -140,3 +140,30 @@ test('the AI soldier reloads by the same plan: blocked for its time, the empty m
   assert.deepEqual(phasesCrossed(plan, -1e-9, 0).map((p) => p.name), ['release']);
   assert.ok(Math.abs(GUN.mg.full - TIMES.reload * 1.6) < 1e-9);
 });
+
+test('spent cases and a dropped magazine rest on the voxel column\'s top, even with a long sim step: the ground, a deeper ground, a roof', () => {
+  // (the browser check: cases lay at y ≈ 0.005, under the drawn ground: a long step took them through the one row of soil)
+  for (const dt of [1 / 60, 0.1, 0.25]) {
+    const w = floor(MAT.soil);
+    ejectCase(w, [1, 1.6, 2], [1, 0, 0], 'c556', { rand: () => 0.5 });
+    dropMag(w, [1.5, 1.2, 2], [0.4, -0.6, 0], 'rifle', 0, { rand: () => 0.5 });
+    run(w, 4, dt);
+    const [c, m] = brassOf(w).items;
+    assert.ok(c.rest && Math.abs(c.p[1] - (0.1 + 0.0048)) < 0.005, `the case on the soil's top at dt ${dt} (y ${c.p[1].toFixed(3)})`);
+    assert.ok(m.rest && Math.abs(m.p[1] - (0.1 + 0.015)) < 0.005, `the magazine on its side on the soil at dt ${dt} (y ${m.p[1].toFixed(3)})`);
+  }
+  // an open bottom row: the ground layer's top all the same (walk.js floorAt's)
+  const open = new World({ size: [4, 2, 4], h: 0.1, ambient: 15 });
+  open.events = [];
+  open.time = 0;
+  ejectCase(open, [1, 1.6, 2], [1, 0, 0], 'c556', { rand: () => 0.5 });
+  run(open, 4, 0.2);
+  assert.ok(Math.abs(open.brass.items[0].p[1] - 0.1048) < 0.005, `on the ground layer (y ${open.brass.items[0].p[1].toFixed(3)})`);
+  // a roof slab one row thick at 1 m: the case lies on it, not under it
+  const roof = floor();
+  for (let z = 0; z < roof.nz; z++) for (let x = 0; x < roof.nx; x++) roof.setVoxel(roof.idx(x, 10, z), MAT.concrete, { anchored: true });
+  roof.rebuildLists();
+  ejectCase(roof, [1, 1.9, 2], [1, 0, 0], 'c762', { rand: () => 0.5 });
+  run(roof, 4, 0.25);
+  assert.ok(Math.abs(roof.brass.items[0].p[1] - (1.1 + 0.006)) < 0.006, `on the roof (y ${roof.brass.items[0].p[1].toFixed(3)})`);
+});

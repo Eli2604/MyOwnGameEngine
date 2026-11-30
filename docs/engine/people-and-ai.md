@@ -1186,9 +1186,21 @@ The same weapon rules for the soldiers and for you ([ai/weaponState.js](../../sr
 - **First or third person** (the game menu's Controls › View; H or F6 in play; kept as the setting:
   [walk/viewMode.js](../../src/walk/viewMode.js)): the same logic either way (test/arms.test.js plays
   one script in both and compares every event); only the camera and what is drawn differ. In first
-  person your arms and weapon with what is fitted ([walk/viewModel.js](../../src/walk/viewModel.js));
-  in third your whole figure over the shoulder playing the aim, the shots and the reload, the shot
-  from your muzzle to what the crosshair is on. What you breathe, reach, light and shoot from is
+  person the **viewmodel** ([walk/viewModel.js](../../src/walk/viewModel.js) `buildViewModel`): the
+  figure's sculpted rifle (the one the soldiers carry) with what is fitted to it, its magazine, the
+  figure's gloved hands and its sleeves from the elbow, all in one skinned mesh drawn with the
+  figure's material (lit and textured as the soldiers are; one draw), on its own camera layer
+  (`VIEWMODEL_LAYER`: only your eyes' camera draws it). Three bones: the gun (the right hand on its
+  grip goes with it), the left hand and the magazine; the reload (`reloadPose`, by the plan's phases)
+  takes the left hand to the magazine, the empty one drops, the hand goes down to the pouch and comes
+  back with a fresh one, seats it and works the charging handle; the gun cants a little, it does not
+  tip. Until the figure's assets are in, the old box model stands in. In third your whole figure
+  over the shoulder (made with the weapon in your hands: the rifle's figure or the bare-handed one,
+  each kept once made; your loadout worn: pack, helmet, carrier, pouches) playing the aim, the shots
+  and the reload, the shot from your muzzle to what the crosshair is on. The figures' program (a
+  large one, tens of seconds the first time on D3D) is compiled in the background from the walk's
+  start (`warmOperator`); started only when H was pressed, your figure was the async compile's flat
+  grey stand-in all that while (browser check round 3). Its stand-in while it compiles is khaki. What you breathe, reach, light and shoot from is
   your eyes in both (`eyeP`): before, in third person, the face's air and heat, the helmet lamp's
   glare, the flashlight's beam, a strike's reach and the muzzle were all taken at the camera 2.6 m
   behind you. Through a scope the view is the scope's in both.
