@@ -9,7 +9,7 @@
  *   stepBattle(ctx, dt)   ctx: sim/ordnance.js battleCtx(world, sim?)
  *   manVehicles(ctx)      the crews in (once each)
  */
-import { boardSequence, doorOf } from '../sim/occupants.js';
+import { boardSequence, doorOf, feetOnGround } from '../sim/occupants.js';
 import { stepOrdnance, stepVehicleFires, battleCtx } from '../sim/ordnance.js';
 import { stepMountedGuns } from './mountedGuns.js';
 import { boardCar } from '../sim/cars.js';
@@ -68,7 +68,8 @@ export function manVehicles(ctx) {
         if (!s) continue;
         const D = doorOf(v, s);
         m.p = carToWorld(v, [D.stand[0] - 1.5, 0, D.stand[2] + D.side * 3]);
-        m.p[1] = v.y - 0.3;
+        // (on the ground there, not 0.3 m under it as before: sim/occupants.js feetOnGround keeps him on it)
+        feetOnGround(w, m, v.y);
         m.belted = v.params?.belts !== 'off';
         boardSequence(v, m, v.seats.indexOf(s));
       } else if (kind === 'car') {
