@@ -421,7 +421,7 @@ export class CrewDrawing {
       const T = o.hands[s];
       if (!T) continue;
       const hand = B['hand' + s];
-      hand.updateMatrixWorld(true);
+      hand.updateWorldMatrix(true, false);
       const wrist = hand.getWorldPosition(_d);
       const palm = hand.localToWorld(_c3.copy(PALM[s]));
       const off = palm.sub(wrist);
@@ -430,7 +430,6 @@ export class CrewDrawing {
       const pole = o.elbow?.[s] ?? out.clone().multiplyScalar(0.8).addScaledVector(up, -0.6).addScaledVector(fwd, -0.3);
       for (const b of [B['upperArm' + s], B['foreArm' + s]]) fig.keepBone?.(b);
       limbIK(B['upperArm' + s], B['foreArm' + s], hand, T.clone().sub(off), pole);
-      hand.updateMatrixWorld(true);
     }
   }
 
@@ -666,7 +665,7 @@ export const GRIP_ON = 0.09;
 /** A palm in her frame (the figure's hand bone, operator/rig.js PALM). */
 export function palmAt(fig, s, frame, out = new THREE.Vector3()) {
   const hand = fig.bones['hand' + s];
-  hand.updateMatrixWorld(true);
+  hand.updateWorldMatrix(true, false);
   return frame.worldToLocal(hand.localToWorld(out.copy(PALM[s])));
 }
 

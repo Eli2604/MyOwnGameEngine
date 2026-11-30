@@ -1096,6 +1096,8 @@ export function stepFloats(sim, dt) {
       wind: sim.weather?.windSpeed ? { speed: sim.weather.windSpeed, dir: ((sim.weather.windDir ?? 0) * Math.PI) / 180 } : null,
       rain: sim.weather?.rain ?? 0,
     };
+    // (the sea's waves as the boat's people read them: sim/boatSeaway.js, its head to the seas)
+    if (f.water.sea && w.waveSpec?.Hs > 0) env.seaSpec = w.waveSpec;
     if (f.water.sea) {
       if (w.waveAt) {
         env.surface = (x, z) => f.water.level + w.waveAt(x, z);

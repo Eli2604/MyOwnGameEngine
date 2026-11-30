@@ -114,6 +114,7 @@ export function makeMotor(spec = {}) {
   return { kind: 'outboard', power, cyl: spec.cyl ?? (power > 15 ? 3 : 2), strokes: spec.strokes ?? 4, n: 0, rpm: 0, running: false, cranking: 0, throttle: 0, steer: 0, load: 0, cav: 0, imm: 1, thrust: 0, racing: false, stalled: false, why: '' };
 }
 const clamp = (v, a = -1, b = 1) => (v < a ? a : v > b ? b : v);
+import { stepSeaway } from './boatSeaway.js';
 import { isCore } from '../physics/vehicleCore.js';
 import { stepBoatsCore } from '../physics/boatCore.js';
 
@@ -506,6 +507,8 @@ export function stepDrift(f, dt, env = {}) {
       R.arrived = env.t ?? b.t;
     }
   }
+  // her people in a seaway: her head to the seas, bracing, bailing; over past her limit (sim/boatSeaway.js)
+  stepSeaway(f, dt, env);
   const cur = typeof env.current === 'function' ? env.current(b.X, b.Z) : env.current ?? [0, 0];
   const cx = cur[0] ?? 0, cz = cur[1] ?? 0;
   const wind = env.wind?.speed ? [env.wind.speed * Math.cos(env.wind.dir), env.wind.speed * Math.sin(env.wind.dir)] : [0, 0];
@@ -582,6 +585,19 @@ export function stepDrift(f, dt, env = {}) {
         m.tension = F;
         force(F * nx, F * nz, rx, rz);
       } else m.tension = 0;
+    }
+    // a sea anchor streamed from the stem (sim/boatSeaway.js: lying to in a breaking sea): a canvas
+    // cone on a line, dragging against her drift through the water at her bow: her head held to the seas
+    const D = f.drogue;
+    if (D?.out) {
+      const xb = hull.x1 - 0.1;
+      const p = toWorld(b, [xb, hull.sheer(xb) - 0.03, 0]);
+      const rx = p[0] - b.X, rz = p[2] - b.Z;
+      const vpx = b.vx - cx + b.wy * rz, vpz = b.vz - cz - b.wy * rx;
+      const v = Math.hypot(vpx, vpz);
+      const k = 0.5 * b.rho * (D.Cd ?? 1.4) * D.A * v;
+      D.tension = k * v;
+      if (v > 1e-3) force(-k * vpx, -k * vpz, rx, rz);
     }
     // the motor: its thrust at the prop, turned by the tiller
     if (M) {

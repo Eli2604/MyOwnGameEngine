@@ -98,6 +98,9 @@ function work(f, s, who, k) {
   // a passenger: up with his weapon at a threat, firing over the side
   if (who?.vehFiring) return { anim: 'sitShoot', phase: null, seatYaw: 0 };
   if (who?.aimAt || who?.aiming) return { anim: 'sitAim', phase: null, seatYaw: 0 };
+  // (in a seaway: his weight thrown to her high side as she rolls, sim/boatSeaway.js f.seaway.brace)
+  const br = f.seaway?.brace ?? 0;
+  if (Math.abs(br) > 0.15 && !f.seaway?.capsized) return { anim: 'boatHike', phase: clamp(0.5 - 0.35 * br, 0, 1), seatYaw: 0 };
   return { anim: 'boatSit', phase: null, seatYaw: 0 };
 }
 
