@@ -428,6 +428,7 @@ export class CrewDrawing {
       if (off.lengthSq() < 1e-6) continue;
       const out = _e.set(s === 'L' ? 1 : -1, 0, 0).transformDirection(g.matrixWorld);
       const pole = o.elbow?.[s] ?? out.clone().multiplyScalar(0.8).addScaledVector(up, -0.6).addScaledVector(fwd, -0.3);
+      for (const b of [B['upperArm' + s], B['foreArm' + s]]) fig.keepBone?.(b);
       limbIK(B['upperArm' + s], B['foreArm' + s], hand, T.clone().sub(off), pole);
       hand.updateMatrixWorld(true);
     }

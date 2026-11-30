@@ -54,7 +54,8 @@ function aboard(pose, p = [0, 6, 0], yaw = 0.3) {
 
 test('standing on a heeling, pitching deck: upright to the world, both feet on the deck (within a few cm), not sliding as she rolls', async () => {
   await setup();
-  const A = aboard({ kind: 'stand', clip: 'idle' });
+  // (the seaman's stand held at one phase: the same pose flat and heeled)
+  const A = aboard({ kind: 'stand', clip: 'c_shipStand', u: 0.3 });
   A.heel(0, 0);
   A.run();
   const flat = A.feet();
@@ -77,33 +78,37 @@ test('standing on a heeling, pitching deck: upright to the world, both feet on t
 
 test('walking across a heeled deck: no foot sinks into it, the foot down stays down on it', async () => {
   await setup();
-  const A = aboard({ kind: 'walk', clip: 'walk', speed: 1.3 });
-  A.heel(0, 0);
-  A.run(4);
-  let base = Infinity;
-  for (let k = 0; k < 60; k++) {
-    A.run(1);
-    base = Math.min(base, ...A.feet().map((f) => f.h));
-  }
-  A.heel(0.22, 0.05);
+  // (the stride at the same phases flat and heeled)
+  const P = { kind: 'walk', clip: 'walk', speed: 1.3, phase: 0 };
+  const A = aboard(P);
+  const lowest = (roll, pitch) => {
+    A.heel(roll, pitch);
+    const out = [];
+    for (let u = 0; u < 1; u += 0.05) {
+      P.phase = u;
+      A.run(3);
+      out.push(Math.min(...A.feet().map((f) => f.h)));
+    }
+    return out;
+  };
+  const flat = lowest(0, 0), heeled = lowest(0.22, 0.05);
   let sunk = 0, lifted = 0;
-  for (let k = 0; k < 60; k++) {
-    A.run(1);
-    const hs = A.feet().map((f) => f.h);
-    sunk = Math.max(sunk, base - Math.min(...hs));
-    lifted = Math.max(lifted, Math.min(...hs) - base);
-  }
+  heeled.forEach((h, i) => {
+    sunk = Math.max(sunk, flat[i] - h);
+    lifted = Math.max(lifted, h - flat[i]);
+  });
   assert.ok(sunk < 0.03, `no foot into the deck (${(sunk * 100).toFixed(1)} cm at most)`);
-  assert.ok(lifted < 0.06, `the foot down on it (${(lifted * 100).toFixed(1)} cm over at most)`);
+  assert.ok(lifted < 0.03, `the foot down on it (${(lifted * 100).toFixed(1)} cm over at most)`);
 });
 
 test('staves in both hands: a handspike through both palms, out of reach or not; a rammer turned about its head in the bore', async () => {
   await setup();
   const lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   const offLine = (q, a, b) => {
-    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), Q = q.clone();
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
     const e = B.clone().sub(A).normalize();
-    return Q.sub(A).sub(e.multiplyScalar(Q.clone().sub(A).dot(e))).length();
+    const r = q.clone().sub(A);
+    return r.sub(e.multiplyScalar(r.dot(e))).length();
   };
   // a handspike under a gun's breech, raised: in front of him (his +z with yaw 0); and one set too far out for his arms
   for (const reach of [0, 0.35]) {

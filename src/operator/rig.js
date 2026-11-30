@@ -6377,6 +6377,8 @@ export class OperatorFigure {
     if (P.reach && (W?.hands ?? 1) > 0) this.reachFor(P.hands);
     // (a sloping floor under him: the feet the clip leaves free put on it, groundFeet)
     const GF = P.ground && (W?.feet ?? 1) > 0 ? this.groundFeet(P) : null;
+    // (the grounded legs back as the clip had them next frame: a clip that does not key them would keep them turned)
+    if (GF) for (const s of Object.keys(GF.T)) for (const n of ['thigh', 'shin', 'foot']) this.keepBone(B[n + s]);
     const fwd = new THREE.Vector3(0, 0, 1).transformDirection(g.matrixWorld);
     const up = new THREE.Vector3(0, 1, 0).transformDirection(g.matrixWorld);
     const weigh = (T, end, w) => (w >= 1 ? T : end.getWorldPosition(new THREE.Vector3()).lerp(T, w));
@@ -6397,6 +6399,11 @@ export class OperatorFigure {
         f.updateMatrixWorld(true);
       }
     }
+  }
+  /** A bone's turn as it is now put back at the start of the next update (with fitParkour's: pkBent), whatever is laid over it meanwhile. */
+  keepBone(b) {
+    const L = (this.pkBent ??= []);
+    if (!L.some((e) => e[0] === b)) L.push([b, b.quaternion.clone()]);
   }
   /**
    * (applyIKPose's) The feet on a sloping floor (P.ground { p, n }: a world point of it and its world
