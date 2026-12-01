@@ -297,7 +297,7 @@ export function breakEnergy(M) {
   return 4e5 * (rho / 700) ** 1.15;
 }
 
-const GROUND = new Set(['soil', 'quarrySand', 'grass', 'beachSand', 'sand', 'gravel', 'mud', 'tephra', 'water'].map((n) => MAT[n]).filter((v) => v != null));
+const GROUND = new Set(['soil', 'quarrySand', 'grass', 'beachSand', 'sand', 'gravel', 'mud', 'tephra', 'water', 'whiteSand', 'blackSand', 'desertSand', 'pebbles'].map((n) => MAT[n]).filter((v) => v != null));
 
 /** The world's side of her shot: what is in its way, what it breaks, its splashes. */
 export function worldHooks(sim, F) {

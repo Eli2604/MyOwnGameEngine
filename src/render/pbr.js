@@ -171,6 +171,9 @@ const OF_SIM = {
   wax: 'plaster', beeswax: 'plaster', wick: 'cloth', gasoline: 'glass', propane: 'glass', water: 'glass', charcoal: 'char', ash: 'ash',
   ashlar: 'stoneAshlar', beachSand: 'sand', hillRock: 'rock', cotton: 'cloth', polyester: 'cloth', brass: 'steel', sandstone: 'stoneAshlar',
   pitch: 'char', mud: 'waterEdge', tephra: 'ash', liion: 'steel', butane: 'glass', forgeCoal: 'char',
+  // (the Terrain editor's grounds, PLAN3 CW)
+  whiteSand: 'sand', blackSand: 'wetSand', desertSand: 'sand', pebbles: 'cobbles', coral: 'stoneRubble', seaweed: 'algae', kelp: 'algae',
+  seagrass: 'algae', glacierIce: 'glass', sinter: 'clay',
 };
 // the shader's hash and value noise (pbrH22, pbrVN), for the twins on the CPU
 const fract = (x) => x - Math.floor(x);

@@ -2,6 +2,7 @@ import { VEG_PARAMS } from './vegetation.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { applyLayer } from './terrainLayer.js';
 import { decodeHeightmap, applyHeightmap } from './terrainHeightmap.js';
+import { CHARACTER_PARAMS, applyCharacters, geothermalSources, duneProfile, heatBand, cellHash } from './terrainCharacter.js';
 
 /**
  * Terrain: the ground of a place, shaped by areas. A flat bed of ground (`base` metres thick, of
@@ -51,7 +52,22 @@ export const SURFACES = {
   snow: { label: 'Snow (on frozen soil)', top: 'soil', under: 'soil', snow: true, color: [0.4, 0.36, 0.3] },
   water: { label: 'Water (a lake bed of mud, filled to its level)', top: 'mud', under: 'soil', fluid: 'water' },
   lava: { label: 'Lava (molten basalt, filled to its level)', top: 'basalt', under: 'basalt', fluid: 'basalt', temp: 1180, fluidColor: [0.25, 0.12, 0.08] },
+  // ---- the Terrain editor's grounds (PLAN3 CW): models/terrainCharacter.js, sim/geothermal.js
+  whiteSand: { label: 'White sand (coral beach)', top: 'whiteSand', under: 'whiteSand' },
+  blackSand: { label: 'Black sand (volcanic)', top: 'blackSand', under: 'basalt', thick: 3 },
+  pebbles: { label: 'Pebbles (shingle, loose)', top: 'pebbles', under: 'soil', thick: 2, loose: true },
+  desert: { label: 'Desert sand with dunes', top: 'desertSand', under: 'desertSand', dunes: true },
+  beach: { label: 'Beach (sand falling into the water to its level)', top: 'beachSand', under: 'beachSand', fluid: 'water', beach: true },
+  seagrass: { label: 'Sea grass (under water, on sand)', top: 'beachSand', under: 'beachSand', fluid: 'water', plants: { material: 'seagrass', height: 0.5, fill: 0.55 } },
+  kelp: { label: 'Kelp forest (under water, on rock)', top: 'hillRock', under: 'hillRock', fluid: 'water', plants: { material: 'kelp', reach: 0.4, fill: 0.85, every: 0.12 } },
+  coral: { label: 'Coral reef (under water)', top: 'coral', under: 'hillRock', thick: 3, fluid: 'water', coral: true },
+  seaweed: { label: 'Seaweed on rock (under water)', top: 'hillRock', under: 'hillRock', fluid: 'water', plants: { material: 'seaweed', height: 0.25, fill: 0.6 } },
+  hotSpring: { label: 'Hot spring (hot water, steaming, a sinter rim)', top: 'sinter', under: 'hillRock', thick: 2, fluid: 'water', temp: 70, heat: 70 },
+  glacier: { label: 'Glacier ice (snow on it that never melts)', top: 'glacierIce', under: 'hillRock', thick: 6, snow: true, keep: true },
+  hotGround: { label: 'Hot volcanic ground (steaming)', top: 'tephra', under: 'basalt', thick: 2, heat: 160 },
 };
+/** The coral's colours (a reef in its living colours, a voxel column each). */
+const CORAL_COLOURS = [[0.86, 0.45, 0.42], [0.92, 0.66, 0.36], [0.62, 0.36, 0.58], [0.88, 0.84, 0.74], [0.45, 0.62, 0.6]];
 export const SURFACE_KEYS = Object.keys(SURFACES);
 
 /** An area's fields: their defaults and how the editor shows them (as a model's params). */
@@ -75,6 +91,9 @@ export const AREA_PARAMS = {
   tall: { value: null, min: 0, max: 1.5, step: 0.05, label: 'Tall grass above the turf (m)' },
   level: { value: -0.2, min: -10, max: 20, step: 0.05, label: 'Water / lava level (m above the base ground)' },
   snow: { value: 0.3, min: 0, max: 2, step: 0.05, label: 'Snow depth (m)' },
+  // its character (models/terrainCharacter.js: volcanic, eternal snow, a boulder field) and the
+  // desert's dunes, a beach's fall
+  ...CHARACTER_PARAMS,
   // what grows on it (models/vegetation.js: trees by kind or a mix, their age, shrubs, flowers, stones)
   ...VEG_PARAMS,
 };
@@ -218,6 +237,12 @@ export function terrainField(p, h) {
   const spec = HM ? new Uint16Array(N) : null; // (1 + its palette entry: the generator's materials; 0: the surface's own)
   const depth = HM ? new Float32Array(N) : null; // (its column's depth under the top, m)
   const ground0 = HM ? new Float32Array(N).fill(-1) : null; // (its ground as taken over: -1 none)
+  // (PLAN3 CW: the heat the ground is held at (°C; 0 none), the snow that never melts (m), the cells
+  // a brush painted (the characters leave them), the steam vents: models/terrainCharacter.js)
+  const heat = new Float32Array(N).fill(HM ? 0 : S0.heat ?? 0);
+  const keep = new Float32Array(N).fill(S0.keep && !HM ? p.snow ?? 0.3 : 0);
+  const painted = new Uint8Array(N);
+  const vents = [];
   if (HM) applyHeightmap({ nx, nz, hx, hz, h, ground, surf, fluid, spec, depth, ground0 }, HM, { SURFACE_KEYS });
   // the border: a slope down to the world's ground (or a cliff)
   if (p.edge > 0 && !HM)
@@ -249,6 +274,9 @@ export function terrainField(p, h) {
         const rough = a.noise > 0 ? a.noise * roughness(x, z, seed) * w : 0;
         if (a.mode === 'level') ground[c] += (base + a.height + rough - ground[c]) * w;
         else ground[c] += a.height * w + rough;
+        // a desert's dunes, a beach falling across its depth to its waterline (towards its +z side)
+        if (S?.dunes && a.dunes > 0) ground[c] += a.dunes * w * duneProfile(x, z, a.duneDir ?? 0, seed);
+        if (S?.beach && a.beachDrop > 0) ground[c] -= a.beachDrop * w * Math.min(1, Math.max(0, 0.5 + toArea(a, x, z)[1] / Math.max(0.2, a.depth)));
         if (!S) continue; // ('keep': its height only)
         surf[c] = si;
         if (spec) spec[c] = 0;
@@ -256,12 +284,17 @@ export function terrainField(p, h) {
         tall[c] = S.grass ? a.tall ?? p.tall ?? 0 : 0;
         fluid[c] = S.fluid ? base + a.level : -Infinity;
         snow[c] = S.snow ? a.snow : 0;
+        heat[c] = S.heat ?? 0;
+        keep[c] = S.keep ? a.snow : 0;
       }
   });
   // the brushes' layer over the areas (models/terrainLayer.js)
-  if (p.layer) applyLayer({ nx, nz, hx, hz, h, ground, surf, moist, tall, fluid, snow, spec }, p, { SURFACES, SURFACE_KEYS });
+  if (p.layer) applyLayer({ nx, nz, hx, hz, h, ground, surf, moist, tall, fluid, snow, spec, heat, keep, painted }, p, { SURFACES, SURFACE_KEYS });
+  // the areas' characters over it all (models/terrainCharacter.js: volcanic, eternal snow)
+  const AR = (p.areas ?? []).filter((a) => a && a.enabled !== false && a.character && a.character !== 'none').map(resolveArea);
+  if (AR.length) applyCharacters({ nx, nz, hx, hz, h, ground, surf, fluid, snow, heat, keep, painted, vents, spec }, p, AR, { SURFACES, SURFACE_KEYS, areaInside, areaWeight, areaRadius });
   for (let c = 0; c < N; c++) if (ground[c] < 0) ground[c] = 0;
-  return { nx, nz, hx, hz, x0, z0, h, ground, surf, moist, tall, fluid, snow, ...(HM ? { spec, depth, ground0, palette: HM.palette } : {}) };
+  return { nx, nz, hx, hz, x0, z0, h, ground, surf, moist, tall, fluid, snow, heat, keep, vents, ...(HM ? { spec, depth, ground0, palette: HM.palette } : {}) };
 }
 
 /** The colour of grass of a moisture (as the grass patch: cured straw to green). */
@@ -331,22 +364,40 @@ export function terrainPrims(p, F) {
       }
       const thick = (S.thick ?? 1) * h;
       const m = Math.round(moist[c] * 100) / 100;
+      // (held hot: volcanic ground, a hot spring's bed (PLAN3 CW), laid at its band's heat; a coral's colour of its own)
+      const hb = F.heat ? heatBand(F.heat[c]) : 0;
+      const cc = S.coral ? Math.floor(cellHash(i, k, 77) * CORAL_COLOURS.length) : -1;
       const topSpec = S.grass
         ? { material: 'grass', moisture: m, color: grassColor(m), anchored: true }
-        : { material: S.top, color: S.color ?? MATERIALS[MAT[S.top]].color, anchored: true };
-      const topKey = `top|${S.top}|${S.grass ? m : key}`;
+        : { material: S.top, color: cc >= 0 ? CORAL_COLOURS[cc] : S.color ?? MATERIALS[MAT[S.top]].color, anchored: !S.loose, ...(hb ? { temp: hb } : {}), ...(cc >= 0 ? { variation: 0.14 } : {}) };
+      const topKey = `top|${S.top}|${S.grass ? m : key}${hb ? '|' + hb : ''}${cc >= 0 ? '|' + cc : ''}`;
       if (S.top === S.under) put(topKey, topSpec, c, bottom, y);
       else {
         // (under the turf: soil a shade darker, as on the island)
-        put(`under|${S.under}|${S.grass ? 'turf' : ''}`, { material: S.under, color: S.grass ? [0.3, 0.24, 0.16] : MATERIALS[MAT[S.under]].color, anchored: true }, c, bottom, Math.max(bottom, y - thick));
+        put(`under|${S.under}|${S.grass ? 'turf' : ''}${hb ? '|' + hb : ''}`, { material: S.under, color: S.grass ? [0.3, 0.24, 0.16] : MATERIALS[MAT[S.under]].color, anchored: true, ...(hb ? { temp: hb } : {}) }, c, bottom, Math.max(bottom, y - thick));
         put(topKey, topSpec, c, Math.max(bottom, y - thick), y);
       }
       // tall grass over the turf: blades standing in the air (they let it through; a fire runs in them)
       if (S.grass && tall[c] >= h * 0.5) put(`tall|${m}`, { material: 'grass', moisture: m, color: grassColor(m), fill: 0.75, seed: p.seed ?? 1, variation: 0.18 }, c, y, y + q(tall[c]));
-      // water to its level over the lake bed; lava (molten basalt) over its bed
+      // under water (PLAN3 CW): sea grass and seaweed standing on the bed, kelp up towards the surface
+      // (a stipe a column here and there), coral heads on the reef
+      const lv0 = S.fluid ? q(fluid[c]) : -Infinity;
+      if (S.plants && lv0 > y) {
+        const Pl = S.plants;
+        if (!Pl.every || cellHash(i, k, 31) < Pl.every) {
+          const top = Pl.reach != null ? lv0 - q(Pl.reach) : Math.min(lv0, y + q(Math.max(h, Pl.height)));
+          put(`plant|${Pl.material}`, { material: Pl.material, color: MATERIALS[MAT[Pl.material]].color, fill: Pl.fill, seed: p.seed ?? 1, variation: 0.2, anchored: true }, c, y, Math.max(y, top));
+        }
+      }
+      if (S.coral && lv0 > y + h && cellHash(i, k, 41) < 0.35) {
+        const ht = q(Math.min(lv0 - y - h, h * (1 + Math.floor(cellHash(i, k, 43) * 3))));
+        if (ht > 0) put(`coralHead|${cc}`, { material: 'coral', color: CORAL_COLOURS[cc], variation: 0.16, fill: 0.8, seed: (p.seed ?? 1) + cc, anchored: true }, c, y, y + ht);
+      }
+      // water to its level over the lake bed (in the cells the plants left: 'fill'); lava (molten basalt) over its bed
       if (S.fluid) {
-        const lv = q(fluid[c]);
-        if (lv > y) put(`fluid|${key}`, { material: S.fluid, ...(S.temp ? { temp: S.temp, color: S.fluidColor, variation: 0.05 } : {}) }, c, y, lv);
+        const lv = lv0;
+        const hot = S.temp && S.fluid !== 'water';
+        if (lv > y) put(`fluid|${key}`, { material: S.fluid, ...(hot ? { temp: S.temp, color: S.fluidColor, variation: 0.05 } : S.temp ? { temp: S.temp } : {}), ...(S.plants || S.coral ? { mode: 'fill' } : {}) }, c, y, lv);
       }
     }
   if (HM) {
@@ -360,7 +411,8 @@ export function terrainPrims(p, F) {
       L.cap = cap;
     }
   }
-  return [...layers.values()];
+  // (the water last: under water the plants and the coral stand in it, the water fills round them)
+  return [...layers.entries()].sort(([a], [b]) => (a.startsWith('fluid|') ? 1 : 0) - (b.startsWith('fluid|') ? 1 : 0)).map(([, L]) => L);
 }
 
 /** The surface height (m, terrain frame) at a point, as voxelised (on whole voxels), and its surface. */
@@ -422,6 +474,15 @@ export default {
       const k = Math.round(z / h) + F.hz;
       return i < 0 || k < 0 || i >= F.nx || k >= F.nz ? 0 : F.snow[i + F.nx * k];
     } : null;
-    return { prims, ignite, ...(snow ? { snow } : {}) };
+    // the snow that never melts (an eternal snow's, a glacier's: sim/snow.js keeps it), the geothermal
+    // sources (volcanic ground, its vents, hot springs, lava held molten: sim/geothermal.js)
+    const anyKeep = F.keep.some((d) => d > 0);
+    const snowKeep = anyKeep ? (x, z) => {
+      const i = Math.round(x / h) + F.hx;
+      const k = Math.round(z / h) + F.hz;
+      return i < 0 || k < 0 || i >= F.nx || k >= F.nz ? 0 : F.keep[i + F.nx * k];
+    } : null;
+    const geothermal = F.heat.some((t) => t >= 30) || F.vents.length ? geothermalSources(F, { SURFACE_KEYS }) : null;
+    return { prims, ignite, ...(snow ? { snow } : {}), ...(snowKeep ? { snowKeep } : {}), ...(geothermal ? { geothermal } : {}) };
   },
 };

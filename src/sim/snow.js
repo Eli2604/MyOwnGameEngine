@@ -38,7 +38,7 @@ export const SNOW = {
 };
 
 // (the ground and trees have no eaves: a step in a hillside, a branch, is not a roof's edge)
-const NO_EAVE = new Set(['soil', 'grass', 'basalt', 'hillRock', 'bedrock', 'mud', 'tephra', 'beachSand', 'quarrySand', 'pine', 'oak', 'willow', 'bark', 'twigs', 'leaves', 'needles']);
+const NO_EAVE = new Set(['soil', 'grass', 'basalt', 'hillRock', 'bedrock', 'mud', 'tephra', 'beachSand', 'quarrySand', 'whiteSand', 'blackSand', 'desertSand', 'pebbles', 'coral', 'sinter', 'glacierIce', 'pine', 'oak', 'willow', 'bark', 'twigs', 'leaves', 'needles']);
 // (the vehicles of sim/cars.js: their snow is sim/carWinter.js's)
 const CAR_TYPES = new Set(['car', 'suv', 'rocketTruck']);
 const NO_SNOW_ON = new Set(['leaves', 'needles', 'twigs', 'water', 'gasoline']);
@@ -137,6 +137,30 @@ export class SnowField {
     // lying snow is a few days old: settled a little
     if (depth > 0) this.rho.fill(180);
     this.seenGeom = world.geomVersion;
+    this.keepFrom(world, false); // (raised to it once a terrain's snow is added: initSnow)
+  }
+  /**
+   * The snow that never melts (PLAN3 CW: a terrain's eternal snow and glaciers, world.snowKeep0: m
+   * per voxel column): per cell the depth it keeps whatever the weather (null: none anywhere).
+   */
+  keepFrom(world, raise = true) {
+    const K = world.snowKeep0;
+    if (!K) return void (this.keep = null);
+    const n = this.sx * this.sz;
+    this.keep = new Float32Array(n);
+    for (let z = 0; z < this.sz; z++)
+      for (let x = 0; x < this.sx; x++) {
+        const j = x + this.sx * z;
+        const d = K[Math.floor(x / this.k) + world.nx * Math.floor(z / this.k)];
+        if (d > 0 && this.cover[j] > 0) {
+          this.keep[j] = d * this.cover[j];
+          if (raise && this.depth[j] < this.keep[j]) {
+            this.depth[j] = this.keep[j];
+            this.rho[j] = 300; // (old snow, firn: settled)
+          }
+        }
+      }
+    this.version++;
   }
 
   /** Where snow can lie, on what, and its air cell: after the scene's shape has changed. */
@@ -394,6 +418,7 @@ export function stepSnow(sim, dt, D) {
   const clear = w.dark || w.indoor ? 0 : D.clear ?? Math.min(1, solar / 500);
   const skyLoss = 40 * clear + 5;
   const { depth, rho, base, cover, air, top } = S;
+  const keepD = S.keep; // (the snow that never melts: keepFrom)
   const { airT, radField, temp, skin, airQ } = w;
   const A = S.sh * S.sh;
   const cap = 1.2 * 1005 * w.ah ** 3; // J/K of an air cell
@@ -493,6 +518,8 @@ export function stepSnow(sim, dt, D) {
     if (r < SNOW.settled) r += (SNOW.settled - r) * settle;
     rho[j] = r;
     depth[j] = m > 1e-4 ? m / r : 0;
+    // (an eternal snow's: never below its depth, PLAN3 CW)
+    if (keepD && depth[j] < keepD[j]) depth[j] = keepD[j];
   }
   if (changed || fall > 0 || hailF > 0) S.version++;
   // where it drips (for drawing): the eaves dripping now
@@ -572,6 +599,11 @@ export function initSnow(world, depth = 0) {
         }
       }
     S.version++;
+  }
+  if (world.snowKeep0 && world.snow.keep) {
+    // (the snow that never melts: at least that deep from the start)
+    const S = world.snow;
+    for (let j = 0; j < S.keep.length; j++) if (S.depth[j] < S.keep[j]) (S.depth[j] = S.keep[j]), (S.rho[j] = 300);
   }
   return world.snow;
 }

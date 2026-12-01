@@ -58,6 +58,7 @@ import { stepCamRounds, spawnCamRound } from './camRound.js';
 import { attachEffects } from '../ai/attachments.js';
 import { GUN, gunKey } from '../ai/weaponState.js';
 import { stepVolcanoes } from './volcano.js';
+import { stepGeothermal } from './geothermal.js';
 import { stepSprinklers, stepWater, stepFlood, stepLeaks, waterDamage } from './water.js';
 import { stepFloats } from './buoyancy.js';
 import { stepCars } from './cars.js';
@@ -341,6 +342,7 @@ export class Simulation {
 
     lap('heaters, water');
     this.applyHeaters(dt);
+    if (w.geothermal) stepGeothermal(this, dt); // volcanic ground, steam vents, hot springs (sim/geothermal.js)
     this.applyWater(dt, D);
     lap('snow, ice, cups, power');
     // snow: falls when it is freezing, lies, settles, melts in a fire's heat, packs under feet

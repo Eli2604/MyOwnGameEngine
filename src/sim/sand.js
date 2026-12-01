@@ -7,7 +7,8 @@ const GS = [0, 0, 0];
 
 /**
  * Wind-blown sand (PLAN3 AB). Per column of the world whose top is sand (beachSand: a beach, an
- * island's shore, a terrain's sandy area), once a second:
+ * island's shore, a terrain's sandy area; the white, black and desert sands of PLAN3 CW, each its
+ * grain: SANDS), once a second:
  *
  *  - wet or dry: the strand by the sea (its top within ~0.3 m of the sea's level, or a column
  *    beside standing water) is always wet; rain soaks the rest (where it reaches: the puddles'
@@ -48,10 +49,30 @@ export const SAND = {
   hz: 1, // updates a second
 };
 
-/** Bagnold's threshold friction speed (m/s) of dry sand; damp sand needs more (none moves wet). */
-export function sandThreshold(moist = 0, g = SAND.g) {
+/**
+ * The sands that blow (PLAN3 CW: the Terrain editor's grounds), each its grain: d (m) and its
+ * grains' density (kg/m³), and the colour a drift of it is laid in. Bagnold's threshold goes with
+ * √((ρs − ρ) d): the desert's fine rounded grains lift at the least wind, the heavy basalt grains
+ * of a black beach need the most.
+ */
+export const SANDS = {
+  beachSand: { d: 2.5e-4, rhoS: 2650, color: [0.84, 0.77, 0.58] },
+  whiteSand: { d: 3.5e-4, rhoS: 2000, color: [0.94, 0.91, 0.83] }, // (coral and shell: coarse but light)
+  blackSand: { d: 4e-4, rhoS: 2950, color: [0.14, 0.13, 0.13] }, // (basalt)
+  desertSand: { d: 1.8e-4, rhoS: 2650, color: [0.86, 0.66, 0.42] },
+};
+const SAND_NAMES = Object.keys(SANDS);
+/** Per material id: 1 + its index in SANDS (0: not a sand that blows). */
+const SAND_KIND = new Uint8Array(256);
+SAND_NAMES.forEach((n, k) => MAT[n] !== undefined && (SAND_KIND[MAT[n]] = k + 1));
+/** A sand's threshold over the beach sand's (√(ρs d) against it). */
+const KIND_SCALE = [1, ...SAND_NAMES.map((n) => Math.sqrt(((SANDS[n].rhoS - SAND.rhoAir) * SANDS[n].d) / ((SAND.rhoS - SAND.rhoAir) * SAND.d)))];
+
+/** Bagnold's threshold friction speed (m/s) of dry sand; damp sand needs more (none moves wet). kind: a SANDS name (the beach's by default). */
+export function sandThreshold(moist = 0, g = SAND.g, kind = 'beachSand') {
   const { A, rhoS, rhoAir, d } = SAND;
-  return A * Math.sqrt(((rhoS - rhoAir) / rhoAir) * g * d) * (1 + 6 * Math.max(0, moist));
+  const K = SANDS[kind] ? Math.sqrt(((SANDS[kind].rhoS - rhoAir) * SANDS[kind].d) / ((rhoS - rhoAir) * d)) : 1;
+  return A * Math.sqrt(((rhoS - rhoAir) / rhoAir) * g * d) * K * (1 + 6 * Math.max(0, moist));
 }
 
 /** The friction speed (m/s) of a wind u (m/s) measured z metres up (the log profile over sand). */
@@ -61,11 +82,12 @@ export const frictionSpeed = (u, z = 2) => (SAND.kappa * Math.max(0, u)) / Math.
 export const thresholdWind = (z = 2) => (sandThreshold(0) * Math.log(z / SAND.z0)) / SAND.kappa;
 
 /** The sand's mass flux (kg/m/s) at a friction speed u* (Lettau–Lettau); 0 under the threshold or wet. */
-export function sandFlux(uStar, moist = 0, g = SAND.g) {
+export function sandFlux(uStar, moist = 0, g = SAND.g, scale = 1) {
   if (moist >= SAND.wetStop) return 0;
   // (g: the pull there, a gravity zone's: sim/gravity.js; lighter, the grains lift at less wind and fly further)
   const gg = Math.max(0.3, g);
-  const ut = sandThreshold(moist, gg);
+  // (scale: the sand's own threshold over the beach's, KIND_SCALE)
+  const ut = sandThreshold(moist, gg) * scale;
   if (!(uStar > ut)) return 0;
   return ((SAND.C * SAND.rhoAir) / gg) * uStar * uStar * (uStar - ut);
 }
@@ -73,7 +95,6 @@ export function sandFlux(uStar, moist = 0, g = SAND.g) {
 /** The world's sand columns: found once (the whole world), then kept up near them (things moving, the sand's own drifts). */
 function layout(w, F) {
   const { nx, ny, nz, mat, flags, colTop } = w;
-  const sandId = MAT.beachSand;
   const full = !F.bbox;
   const [i0, k0, i1, k1] = full ? [0, 0, nx - 1, nz - 1] : F.bbox;
   const level = w.sea && !w.vacuum ? w.sea.level : -Infinity;
@@ -92,7 +113,7 @@ function layout(w, F) {
         }
       }
       // (as it was: nothing to do; the usual case, a car or a door moving elsewhere)
-      if (!full && top === F.top[c] && (top < 0 || (mat[top] === sandId) === !!F.sand[c] || F.y[c] < level - 0.05)) continue;
+      if (!full && top === F.top[c] && (top < 0 || SAND_KIND[mat[top]] === F.sand[c] || F.y[c] < level - 0.05)) continue;
       changed = true;
       F.top[c] = top;
       if (top < 0) {
@@ -105,7 +126,8 @@ function layout(w, F) {
       F.y[c] = (y + 1) * w.h;
       F.liquid[c] = flags[top] & F_LIQUID || mat[top] === water ? 1 : 0;
       // (under the sea: the sea floor, not a beach)
-      F.sand[c] = mat[top] === sandId && F.y[c] >= level - 0.05 ? 1 : 0;
+      // (1 + which sand: SANDS)
+      F.sand[c] = F.y[c] >= level - 0.05 ? SAND_KIND[mat[top]] : 0;
     }
   F.seenGeom = w.geomVersion;
   F.laidT = w.time ?? 0;
@@ -264,7 +286,7 @@ export function stepSand(sim, dt) {
         dz = air.vz / Math.hypot(air.vx, air.vz);
       }
     }
-    const f = sandFlux(frictionSpeed(u, 2), m, w.gravityZones ? Math.max(0, -gravityAt(w, [((c % nx) + 0.5) * h, Y[c] + 0.5, (((c / nx) | 0) + 0.5) * h], GS)[1]) : SAND.g);
+    const f = sandFlux(frictionSpeed(u, 2), m, w.gravityZones ? Math.max(0, -gravityAt(w, [((c % nx) + 0.5) * h, Y[c] + 0.5, (((c / nx) | 0) + 0.5) * h], GS)[1]) : SAND.g, KIND_SCALE[F.sand[c]] ?? 1);
     q[c] = f;
     qx[c] = f * dx;
     qz[c] = f * dz;
@@ -378,14 +400,16 @@ function settle(w, F) {
         drift[c] = h * 0.99;
         continue;
       }
-      w.setVoxel(i, MAT.beachSand, { anchored: true, color: [0.84, 0.77, 0.58], variation: 0.05, moisture: 0.01 });
+      // (a drift of the sand there: its own kind, as it lies)
+      const sn = SAND_NAMES[(F.sand[c] || 1) - 1];
+      w.setVoxel(i, MAT[sn], { anchored: true, color: SANDS[sn].color, variation: 0.05, moisture: 0.01 });
       top[c] = i;
       F.y[c] += h;
       drift[c] -= h;
     } else if (d <= -h) {
       const i = top[c];
       const below = i - nx;
-      if (below < 0 || w.mat[below] !== MAT.beachSand) {
+      if (below < 0 || !SAND_KIND[w.mat[below]]) {
         drift[c] = -h;
         continue;
       }

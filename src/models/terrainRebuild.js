@@ -1,5 +1,6 @@
 import { MODELS, resolveParams } from './index.js';
 import { terrainField } from './terrain.js';
+import { heatBand } from './terrainCharacter.js';
 import { placeObject } from './voxelizer.js';
 
 /**
@@ -21,7 +22,9 @@ import { placeObject } from './voxelizer.js';
  *
  * Not done here (the next full rebuild does them): the ground cover's tufts and mushrooms over a
  * raised or lowered spot keep their height; the snow field's depth from snowfields; vegetation a
- * stroke paints (it adds objects: the editor rebuilds the scene for those).
+ * stroke paints (it adds objects: the editor rebuilds the scene for those). The geothermal sources
+ * (PLAN3 CW: hot ground, vents, hot springs) are the terrain's whole set again (voxelizer.js keeps
+ * one set per owner), the snow that never melts is added to.
  */
 
 const q = (v, h) => Math.round(v / h);
@@ -47,6 +50,8 @@ export function changedBox(pOld, pNew, h) {
         q(A.tall[c], h) === q(B.tall[c], h) &&
         (A.fluid[c] === B.fluid[c] || q(A.fluid[c], h) === q(B.fluid[c], h)) &&
         A.snow[c] === B.snow[c] &&
+        heatBand(A.heat[c]) === heatBand(B.heat[c]) &&
+        A.keep[c] === B.keep[c] &&
         (!A.spec || (A.spec[c] === B.spec[c] && A.depth[c] === B.depth[c]));
       if (same) continue;
       if (i < i0) i0 = i;

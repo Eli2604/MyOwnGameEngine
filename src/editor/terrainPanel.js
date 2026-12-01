@@ -10,7 +10,7 @@
  *
  * Every change is a change of the scene (undo, redo, saved with it), and rebuilds it.
  */
-import { VEG_KEYS } from '../models/vegetation.js';
+import { VEG_KEYS, FORESTS } from '../models/vegetation.js';
 import * as THREE from 'three';
 import { AREA_PARAMS, SURFACES, DEFAULT_AREAS, newArea, resolveArea, areaPolygon, areaInside, fromArea, terrainAt } from '../models/terrain.js';
 import { MODELS, resolveParams } from '../models/index.js';
@@ -38,6 +38,17 @@ const PRESETS = {
   Plateau: { name: 'Plateau', shape: 'rectangle', width: 8, depth: 6, height: 1.5, mode: 'level', slope: 1.5, surface: 'rock' },
   Patch: { name: 'Patch', shape: 'ellipse', width: 5, depth: 4, height: 0, slope: 0, surface: 'sand' },
   Polygon: { name: 'Polygon', shape: 'polygon', width: 6, depth: 6, height: 1, slope: 1.5, surface: 'volcanic', points: [[-3, -2], [2.5, -3], [3.5, 1.5], [0, 3.2], [-3.2, 1.2]] },
+  // areas with a character, the forests, the new grounds (PLAN3 CW: models/terrainCharacter.js)
+  Volcanic: { name: 'Volcanic', shape: 'ellipse', width: 14, depth: 12, height: 1.5, slope: 4, noise: 0.4, surface: 'keep', character: 'volcanic', heat: 1150, vents: 3 },
+  'Snow peak': { name: 'Snow peak', shape: 'ellipse', width: 16, depth: 16, height: 9, slope: 7, noise: 0.6, surface: 'rock', character: 'eternalSnow', snowLine: 4, glacier: 3, snow: 0.6 },
+  'Boulder field': { name: 'Boulders', shape: 'ellipse', width: 12, depth: 10, height: 0, slope: 0, surface: 'keep', character: 'boulders', boulders: 10, boulderSize: 1.2, boulderSpread: 0.6 },
+  'Needle forest': { name: 'Needle forest', shape: 'ellipse', width: 20, depth: 16, height: 0, slope: 0, surface: 'soil', ...FORESTS.needle },
+  'Broadleaf wood': { name: 'Broadleaf wood', shape: 'ellipse', width: 20, depth: 16, height: 0, slope: 0, surface: 'grass', ...FORESTS.broadleaf },
+  Jungle: { name: 'Jungle', shape: 'ellipse', width: 20, depth: 16, height: 0, slope: 0, surface: 'mud', ...FORESTS.jungle },
+  'Hot spring': { name: 'Hot spring', shape: 'ellipse', width: 5, depth: 4, height: -0.8, slope: 1, surface: 'hotSpring', level: -0.2 },
+  Desert: { name: 'Desert', shape: 'rectangle', width: 24, depth: 20, height: 0, slope: 3, surface: 'desert', dunes: 1.5, duneDir: 0 },
+  Beach: { name: 'Beach', shape: 'rectangle', width: 16, depth: 10, height: 0, slope: 0, surface: 'beach', beachDrop: 1.6, level: -0.4 },
+  Reef: { name: 'Reef', shape: 'ellipse', width: 12, depth: 10, height: -2.5, slope: 2, surface: 'coral', level: 0 },
 };
 
 /** A polygon's corners as text ("x z; x z; …") and back. */
@@ -364,6 +375,13 @@ export class TerrainEditing {
     if (S?.grass) ['moisture', 'tall'].forEach(add);
     if (S?.fluid) add('level');
     if (S?.snow) add('snow');
+    if (S?.dunes) ['dunes', 'duneDir'].forEach(add);
+    if (S?.beach) add('beachDrop');
+    // its character (PLAN3 CW): volcanic, eternal snow, a boulder field, and what each takes
+    add('character');
+    if (r.character === 'volcanic') ['heat', 'vents'].forEach(add);
+    if (r.character === 'eternalSnow') ['snowLine', 'glacier', ...(S?.snow ? [] : ['snow'])].forEach(add);
+    if (r.character === 'boulders') ['boulders', 'boulderSize', 'boulderSpread'].forEach(add);
     // what grows on it: trees (a kind or a mix) by their age, shrubs, flowers, stones (models/vegetation.js)
     const fv = fe.addFolder('Vegetation: trees, shrubs, flowers, stones');
     for (const k of VEG_KEYS) add(k, fv);

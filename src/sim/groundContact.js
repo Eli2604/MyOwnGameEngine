@@ -84,7 +84,7 @@ const KIND_OF = {
   wood: 'wood', oak: 'wood', pine: 'wood', steel: 'metal', aluminium: 'metal', iron: 'metal',
   soil: 'soil', grass: 'grass', mud: 'mud', beachSand: 'sand', quarrySand: 'gravel', tephra: 'tephra', ash: 'tephra', ice: 'ice',
 };
-const SOFT_GROUND = new Set(['soil', 'grass', 'mud', 'beachSand', 'quarrySand', 'tephra', 'ash']);
+const SOFT_GROUND = new Set(['soil', 'grass', 'mud', 'beachSand', 'quarrySand', 'tephra', 'ash', 'whiteSand', 'blackSand', 'desertSand', 'pebbles']);
 const SKIP = new Set(['leaves', 'needles', 'twigs', 'water']);
 const NAME = MATERIALS.map((m) => m.name);
 const KIND_M = NAME.map((n) => KIND_OF[n] ?? null);

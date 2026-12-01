@@ -31,6 +31,8 @@ import { encodeHeightmap } from './terrainHeightmap.js';
 export const GROUND_SURFACE = {
   grass: 'grass', soil: 'soil', mud: 'mud', beachSand: 'sand', quarrySand: 'gravel', hillRock: 'rock', bedrock: 'rock',
   basalt: 'volcanic', tephra: 'ash', concrete: 'paving',
+  // (the Terrain editor's grounds, PLAN3 CW)
+  whiteSand: 'whiteSand', blackSand: 'blackSand', desertSand: 'desert', pebbles: 'pebbles', coral: 'coral', sinter: 'hotSpring', glacierIce: 'glacier',
 };
 const PAVING = new Set(['concrete']);
 const IS_GROUND = new Uint8Array(MATERIALS.length);
