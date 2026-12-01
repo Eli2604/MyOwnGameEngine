@@ -1917,7 +1917,10 @@ function figuresStatus() {
     if (c && 'A' in c) crews.push({ name: o.name, loading: !!c.loading && !c.A, ready: crewReady(c), lo: !!c.A?.lo, ms: c.times });
   });
   // (a crew or the people not yet loading because they have not been asked yet are not ready either)
-  const people = { loading: !!E.opLoading && !E.op, ready: E.opNeeded ? !!E.op : !E.opLoading, lo: !!E.op?.lo, ms: E.opTimes };
+  // (no one to draw yet, loaded or not loading: ready. A scene opened in the same page after one with
+  // people (the showcase: main.js openPage) has them loaded, opLoading left on; its own people come
+  // with its first step, which waits on this: it waited the full SETTLE_FIGS_S for nothing)
+  const people = { loading: !!E.opLoading && !E.op, ready: E.opNeeded ? !!E.op : !E.opLoading || !!E.op, lo: !!E.op?.lo, ms: E.opTimes };
   // (what the figures' sculpt still waits on: each part out, how long, how long its worker has been silent; the
   // workers given up and tried again (operator/rig.js SCULPT_WATCH); none: the compile then (ms.compiled))
   const sc = sculptStatus();
