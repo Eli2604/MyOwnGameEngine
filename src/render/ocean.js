@@ -6,6 +6,8 @@ import { WATER_UNIFORMS, setWaterSwash } from './waterSurface.js';
 import { SWASH } from './waterOptics.js';
 import { funnelDepth } from '../sim/stirrers.js';
 import { waveSpectrum } from '../sim/buoyancy.js';
+import { shoalFactor, shoreWave } from '../sim/seaState.js';
+import { SHORE_UNIFORMS, SHORE_GLSL, ShoreField } from './oceanShore.js';
 import { halfBreadth, stemX, sternX } from '../ship/frigateLayout.js';
 
 /**
@@ -25,8 +27,10 @@ import { halfBreadth, stemX, sternX } from '../ship/frigateLayout.js';
  *    scene behind it is there to be seen, the floor is seen through the water bent by
  *    Snell's law and shifted by the waves' slopes (the floor drawn under the sea is
  *    tinted for its depth already: render/waterSurface.js addUnderwater).
- *  - Against land: the waves shoal (they get lower and steeper in shallow water)
- *    and break: lines of surf run in to the beach, foam lies along the waterline.
+ *  - Against land: the waves shoal (by the depth: Ks = √(c_g0 / c_g), no higher than 0.78 of it),
+ *    turn to face the shore (refraction) and break, spilling or plunging by the beach's slope
+ *    (render/oceanShore.js, the simulation's sim/seaState.js); foam lies along the waterline. The
+ *    tide moves the sea's level (sim/seaState.js stepSeaState): the shoreline and the wet sand with it.
  *  - Against a hull: the waves are damped in its lee and slap against it, with
  *    foam along the waterline of the hull. Whitecaps on the crests in a strong wind.
  *  - Optics (render/waterOptics.js): the light coming back up is the floor's (sand in the
@@ -374,7 +378,9 @@ export class Ocean {
       uShipA: { value: Array.from({ length: SHIP_FOAM }, () => new THREE.Vector4()) },
       uShipB: { value: Array.from({ length: SHIP_FOAM }, () => new THREE.Vector4()) },
       uShipN: { value: 0 },
+      ...SHORE_UNIFORMS,
     };
+    this.shore = new ShoreField();
     this.material = this.makeMaterial();
     this.weather = { windSpeed: 3, windDir: 0, rain: 0, fog: 0 };
   }
@@ -492,6 +498,7 @@ export class Ocean {
     SEA_WAVES.uSeaOn.value = 0;
     this.mesh?.geometry.dispose();
     this.depthTex?.dispose();
+    this.shore.dispose();
     this.mesh = null;
   }
 
@@ -509,6 +516,7 @@ export class Ocean {
     if (!w?.sea) return;
     if (!force && (w.time ?? 0) - this.depthStamp < 3) return;
     this.depthStamp = w.time ?? 0;
+    this.shore.update(w); // (the shore's wave field: render/oceanShore.js)
     const { nx, ny, nz, h, mat } = w;
     if (!this.depthData || this.depthData.length !== nx * nz * 4) {
       this.depthTex?.dispose();
@@ -640,6 +648,8 @@ export class Ocean {
     u.uHs.value = Hs;
     u.uWind.value = U;
     u.uSteep.value = 0.35 + 0.45 * Math.min(1, U / 12) + 0.3 * turb; // choppier in a strong wind
+    u.uTp.value = sp.Tp; // (the shore's waves' period: render/oceanShore.js)
+    this.spec = sp;
     u.uRain.value = Math.min(1, (weather.rain ?? 0) / 20);
     if (sky) u.uSky.value.copy(sky);
     u.uGrey.value = grey ?? 0;
@@ -649,6 +659,8 @@ export class Ocean {
 
   update(time) {
     this.uniforms.uTime.value = time;
+    // (the tide: the sea's level moves, sim/seaState.js)
+    if (this.world?.sea && !this.world.sea.ship) this.uniforms.uLevel.value = this.world.sea.level;
     this.updateDepth();
   }
 
@@ -686,7 +698,8 @@ export class Ocean {
       if (ix >= 0 && iz >= 0 && ix < nx && iz < nz) dep = (this.depthOnly[ix + nx * iz] / 255) * DEEP;
     }
     const Hs = u.uHs.value;
-    const shoal = Math.min(1, Math.max(0.12, dep / Math.max(0.6, 1.3 * Hs)));
+    // (shoaling and breaking by the depth: sim/seaState.js shoalFactor, as the shader's oShoalDamp)
+    const shoal = shoalFactor(dep, Hs, u.uTp.value);
     let damp = shoal;
     if (u.uHasHole.value > 0.5) {
       const hb = u.uHull.value;
@@ -710,6 +723,11 @@ export class Ocean {
       const om = Math.sqrt(9.81 * wv.z);
       y += wv.w * damp * Math.sin(wv.z * (wv.x * (x + o.x) + wv.y * (z + o.y)) - om * t + k * 1.7);
     });
+    // near the shore: its own wave, turned to face it (render/oceanShore.js oShore)
+    if (u.uShoreOn.value > 0.5 && this.spec) {
+      const S = shoreWave(this.world.seaFloor, this.spec, x, z, t);
+      if (S && S.m > 0) y = (1 - S.m) * y - S.m * 0.5 * S.H * Math.sin(S.phase);
+    }
     return y;
   }
 
@@ -816,6 +834,7 @@ float oNoise(vec2 p) {
   return mix(mix(oHash(i), oHash(i + vec2(1, 0)), u.x), mix(oHash(i + vec2(0, 1)), oHash(i + vec2(1, 1)), u.x), u.y);
 }
 ${SPRAY_FOAM_GLSL}
+${SHORE_GLSL}
 // depth of the water at world (x, z): the map inside the scene, a shelf falling away outside it
 float oDepth(vec2 xz) {
   vec2 uv = (xz - uDepthBox.xy) / (uDepthBox.zw - uDepthBox.xy);
@@ -848,7 +867,7 @@ float oHull(vec2 xz) {
 }
 // waves are lower and steeper in shallow water, and damped in the lee of a hull
 float oDamp(vec2 xz, float depth) {
-  float shoal = clamp(depth / max(0.6, 1.3 * uHs), 0.12, 1.0);
+  float shoal = oShoalDamp(depth); // (render/oceanShore.js: Ks by the depth, broken at 0.78 of it)
   float hull = smoothstep(-1.0, 6.0 + 3.0 * uHs, oHull(xz));
   return shoal * mix(0.6, 1.0, hull) * oVortCalm(xz);
 }
@@ -886,6 +905,14 @@ vec3 oW = (modelMatrix * vec4(position, 1.0)).xyz;
 float oDep = oDepth(oW.xz);
 vec3 oN;
 vec3 oD = oWaves(oW.xz, oDamp(oW.xz, oDep) * (1.0 - oIce(oW.xz)), oN);
+// near the shore its own wave takes over: turned to face it, shoaling, breaking (render/oceanShore.js)
+{
+  vec3 sN; float sB, sM;
+  vec3 sD = oShore(oW.xz, oDep, sN, sB, sM);
+  sM *= 1.0 - oIce(oW.xz);
+  oD = mix(oD, sD, sM);
+  oN = normalize(mix(oN, sN, sM));
+}
 // local frame of the sea plane: x = world x, y = -world z, z = up
 // a swell over something coming up under the sea: lifted there, its slope in the normal
 for (int k = 0; k < 2; k++) {
@@ -924,6 +951,12 @@ float oHd = oHull(oxz);
 float oDmp = oDamp(oxz, oDep);
 vec3 oN;
 oWaves(oxz, oDmp, oN);
+float oSB, oSM;
+{
+  vec3 sN;
+  oShore(oxz, oDep, sN, oSB, oSM);
+  oN = normalize(mix(oN, sN, oSM));
+}
 // ripples (wind) and rain rings: only in the normal
 float rip = (0.02 + 0.012 * min(uWind, 12.0) + 0.05 * uRain) * (1.0 + 2.5 * uWTurb) * (1.0 - 0.85 * oSlick);
 vec2 p1 = oxz * 1.7 + vec2(uTime * 0.6, uTime * 0.2);
@@ -987,6 +1020,8 @@ float drift = smoothstep(0.66, 0.92, oNoise(vec2(along * 0.12 - uTime * 0.9, acr
 caps = max(caps, smoothstep(0.55, 1.1, vOCrest) * smoothstep(14.0, 22.0, capW));
 // turbulent water: patches of churned foam everywhere
 float chop = uWTurb * smoothstep(0.5, 0.85, fn + 0.25 * clamp(vOCrest, 0.0, 1.0));
+// (the shore's wave breaking, spilling or plunging: render/oceanShore.js; its surf over the lines' above)
+surf = mix(surf, oShoreFoam(oxz, oDep, oSB, oSM), uShoreOn * smoothstep(0.0, 0.3, oSM));
 float cover = max(max(surf, edge), max(max(hull * 0.9, caps), max(drift * 0.8, chop * 0.8)));
 cover = max(cover, oSprayFoam(oxz));
 cover = max(cover, oShipFoam(oxz, uTime)); // (round the ships afloat: their waterline, bow wave and wake)
@@ -1034,7 +1069,7 @@ outgoingLight += (wGlint(vONw, oV, oxz, oSlick) + wSheen(vONw, oV, oxz, oSlick) 
 #include <opaque_fragment>`,
         );
     };
-    m.customProgramCacheKey = () => 'ocean-v4';
+    m.customProgramCacheKey = () => 'ocean-v5';
     return m;
   }
 }

@@ -1,5 +1,6 @@
 import { waveSpectrum, G, RHO_SEA, RHO_AIR } from './buoyancy.js';
 import { MAT } from './materials.js';
+import { shoalFactor } from './seaState.js';
 import { F_LIQUID } from './world.js';
 
 /**
@@ -71,7 +72,9 @@ export function dispersion(k, h = Infinity) {
 }
 
 /** How much of the waves is left in water `depth` deep (the ocean's shoaling: render/ocean.js oDamp). */
-export function shoal(depth, Hs) {
+export function shoal(depth, Hs, Tp = null, slope = 0.03) {
+  // (with the sea's period: shoaling and breaking by the depth, sim/seaState.js; without it the old rule)
+  if (Tp > 0) return shoalFactor(depth, Hs, Tp, slope);
   return Math.min(1, Math.max(0.12, depth / Math.max(0.6, 1.3 * Hs)));
 }
 
@@ -81,7 +84,7 @@ export function shoal(depth, Hs) {
  * way it runs), amp }. Into `out` if given.
  */
 export function waveField(spec, x, z, t, depth = 30, out = {}) {
-  const sh = shoal(depth, spec.Hs);
+  const sh = shoal(depth, spec.Hs, spec.Tp);
   let eta = 0, de = 0, ux = 0, uz = 0, wk = 0, wkk = 0, wdx = 0, wdz = 0, wom = 0;
   for (const wv of spec.waves) {
     const a = wv.amp * sh;
@@ -126,7 +129,7 @@ export function waveField(spec, x, z, t, depth = 30, out = {}) {
 export function seaWaves(w, weather = {}) {
   // (w.seaOrigin: the place's origin in the world of places, [x, z]: one sea across the places)
   const o = w.seaOrigin ?? null;
-  const key = `${weather.windSpeed ?? 0}|${weather.windDir ?? 0}|${weather.waterTurbulence ?? 0}|${o ? o[0] + ',' + o[1] : ''}`;
+  const key = `${weather.windSpeed ?? 0}|${weather.windDir ?? 0}|${weather.waterTurbulence ?? 0}|${weather.fetch ?? ''}|${o ? o[0] + ',' + o[1] : ''}`;
   if (w.waveSpec?.key !== key) w.waveSpec = { ...waveSpectrum(weather, o), key };
   return w.waveSpec;
 }
@@ -178,7 +181,8 @@ export function findWaterline(w, force = false) {
   if (!w.sea || w.vacuum) return null;
   const C = w.waterline;
   const now = w.time ?? 0;
-  if (C && !force && (C.version === w.geomVersion || now - C.at < SPRAY.rebuild)) return C;
+  // (again when the tide has moved the level half a voxel: sim/seaState.js)
+  if (C && !force && (C.version === w.geomVersion || now - C.at < SPRAY.rebuild) && !(Math.abs((C.level ?? w.sea.level) - w.sea.level) > w.h * 0.5 && now - C.at >= SPRAY.rebuild)) return C;
   const { nx, ny, nz, h, mat } = w;
   const level = w.sea.level;
   const yL = Math.floor((level - 1e-3) / h);
@@ -343,7 +347,7 @@ export function stepWaveSpray(sim, dt) {
     const was = WL.prev[i];
     WL.prev[i] = F.deta;
     if (first || !(was > 0 && F.deta <= 0)) continue; // (a crest: η at its top now)
-    const Hs = spec.Hs * shoal(WL.depth[i], spec.Hs);
+    const Hs = spec.Hs * shoal(WL.depth[i], spec.Hs, spec.Tp);
     if (F.eta < Math.max(0.04, 0.2 * Hs)) continue;
     if (t - WL.last[i] < 0.4 * F.T) continue;
     WL.last[i] = t;

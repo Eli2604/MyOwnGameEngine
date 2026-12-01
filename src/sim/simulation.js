@@ -14,6 +14,7 @@ import { stepLights, FIRE_SAMPLE } from './lights.js';
 import { stepWindows, catchWindowGlass, breakPane } from './windows.js';
 import { stepPuddles } from './rainPuddles.js';
 import { stepOpenWater } from './openWater.js';
+import { stepSeaState } from './seaState.js';
 import { stepFoliage } from './foliage.js';
 import { brushThrough, stepBends, cutPlants } from './undergrowth.js';
 import { tread, stepTrails, hasGrass, findTrail, followTrail } from './trails.js';
@@ -456,6 +457,7 @@ export class Simulation {
     stepBends(w, dt); // the branches people pushed aside springing back (sim/undergrowth.js)
     stepTrails(w, dt); // trodden grass rising again (sim/trails.js)
     stepRings(w); // the ripples from people wading (sim/wading.js)
+    if (w.sea) stepSeaState(this, dt); // the tide on the sea, its floor's field for the waves near the shore (sim/seaState.js)
     if (w.sea) stepWaveSpray(this, dt); // the waves breaking on what stands in the sea: impacts, run-up, surges (sim/waveSpray.js)
     for (const m of this.world.enemies) if (m.tk) stepTelekinesis(m, dt);
     if (this.playerMage?.tk) stepTelekinesis(this.playerMage, dt);

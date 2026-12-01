@@ -438,6 +438,11 @@ export default {
     level: { value: -0.2, min: -10, max: 20, step: 0.05, label: 'Water / lava level (base surface water or lava, m)' },
     snow: { value: 0.3, min: 0, max: 2, step: 0.05, label: 'Snow depth (base surface snow, m)' },
     edge: { value: 0, min: 0, max: 20, step: 0.1, label: 'Border slope (m; 0: a cliff at its edge)' },
+    // the open sea at the base water level (PLAN3 CX: sim/seaState.js): drawn as the ocean, its waves
+    // shoaling, turning and breaking on the terrain's floor, its tide rising and falling over hours
+    sea: { value: false, label: 'The open sea at the base water level (waves, tides)' },
+    tideRange: { value: 0, min: 0, max: 12, step: 0.1, label: 'Tidal range at springs (m; neaps ~⅓ of it)' },
+    fetch: { value: 0, min: 0, max: 2000, step: 1, label: 'The wind’s fetch over the sea (km; 0: the open ocean)' },
     shell: { value: 1.2, min: 0.4, max: 6, step: 0.1, label: 'Ground under the surface (m; hollow below)' },
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Random seed (roughness)' },
     areas: { value: DEFAULT_AREAS, list: true, label: 'Areas' },
@@ -483,6 +488,8 @@ export default {
       return i < 0 || k < 0 || i >= F.nx || k >= F.nz ? 0 : F.keep[i + F.nx * k];
     } : null;
     const geothermal = F.heat.some((t) => t >= 30) || F.vents.length ? geothermalSources(F, { SURFACE_KEYS }) : null;
-    return { prims, ignite, ...(snow ? { snow } : {}), ...(snowKeep ? { snowKeep } : {}), ...(geothermal ? { geothermal } : {}) };
+    // the open sea at its base water level (its tide's range and the wind's fetch: sim/seaState.js)
+    const sea = p.sea ? { sea: { level: (p.base ?? 1) + (p.level ?? -0.2), box: [0, 0, 0, 0], tideRange: p.tideRange ?? 0, fetch: p.fetch ?? 0 } } : {};
+    return { prims, ignite, ...(snow ? { snow } : {}), ...(snowKeep ? { snowKeep } : {}), ...(geothermal ? { geothermal } : {}), ...sea };
   },
 };

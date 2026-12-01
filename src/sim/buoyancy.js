@@ -8,6 +8,7 @@ import { placeCrew } from './boatCrew.js';
 import { boatGround, rutAt } from './groundContact.js';
 import { isCore, vehicleWorld, stepVehicles } from '../physics/vehicleCore.js';
 import { shipsOf } from '../physics/shipCore.js';
+import { fetchLimited, shoalFactor, shoreWave } from './seaState.js';
 import { swellFn, swellMax } from './swells.js';
 import { beginBoat, trackBoat, endBoat } from '../physics/boatCore.js';
 
@@ -421,7 +422,9 @@ export function framePose(b) {
  * more slowly, up to 4.5 m), the peak wavelength 0.83·U² (7–110 m), eight components spread round
  * the wind, each travelling at the deep-water speed ω = √(g·k). origin: [x, z], the place's origin
  * in the world of places (world.seaOrigin; render/ocean.js uSeaOrigin): the phases taken from there,
- * so every place's sea is the one sea (null: the place's own frame, as before).
+ * so every place's sea is the one sea (null: the place's own frame, as before). A fetch
+ * (weather.fetch, km: the open water the wind blows over) holds the sea lower and shorter
+ * (sim/seaState.js fetchLimited, PLAN3 CX). Tp: the peak period (s).
  */
 export const WAVE_SHARE = [1, 0.63, 0.41, 0.27, 0.18, 0.12, 0.08, 0.055];
 export const WAVE_SPREAD = [0, 0.45, -0.38, 0.8, -0.7, 1.05, -0.95, 0.25];
@@ -429,8 +432,14 @@ export function waveSpectrum(weather = {}, origin = null) {
   const ox = origin?.[0] ?? 0, oz = origin?.[1] ?? 0;
   const U = weather.windSpeed ?? 0;
   const dir = ((weather.windDir ?? 0) * Math.PI) / 180;
-  const Hs = Math.min(U <= 9.5 ? 2.2 : 2.2 + (U - 9.5) * 0.16, 4.5, 0.15 + 0.0246 * U * U);
-  const Lp = Math.min(110, Math.max(7, 0.83 * U * U));
+  let Hs = Math.min(U <= 9.5 ? 2.2 : 2.2 + (U - 9.5) * 0.16, 4.5, 0.15 + 0.0246 * U * U);
+  let Lp = Math.min(110, Math.max(7, 0.83 * U * U));
+  if (weather.fetch > 0) {
+    // (over a short fetch: lower and shorter, a lake's or a sound's chop)
+    const F = fetchLimited(U, weather.fetch, { Hs, Lp });
+    Hs = Math.max(0.03, F.Hs);
+    Lp = Math.max(2, F.Lp);
+  }
   const turb = Math.max(0, Math.min(1, weather.waterTurbulence ?? 0));
   const sum = WAVE_SHARE.reduce((a, b) => a + b, 0);
   const waves = WAVE_SHARE.map((f, k) => {
@@ -441,7 +450,7 @@ export function waveSpectrum(weather = {}, origin = null) {
     const dx = Math.cos(a), dz = Math.sin(a);
     return { dx, dz, k: kk, amp, omega: Math.sqrt(G * kk), phase: k * 1.7 + ((kk * (dx * ox + dz * oz)) % (2 * Math.PI)) };
   });
-  return { Hs, Lp, U, dir, waves };
+  return { Hs, Lp, Tp: Math.sqrt((2 * Math.PI * Lp) / G), U, dir, waves };
 }
 
 /** The height of those waves (m, over the still level) at (x, z) at time t. */
@@ -1103,18 +1112,28 @@ export function stepFloats(sim, dt) {
         env.surface = (x, z) => f.water.level + w.waveAt(x, z);
         env.ampMax = 3;
       } else {
-        // (no view drawing the sea: the weather's waves, lower in the shallows by the shore as
-        // render/ocean.js has them: shoaling, down to 12 % where it is shallower than 1.3·Hs)
+        // (no view drawing the sea: the weather's waves, shoaling and broken in the shallows by
+        // the shore as render/ocean.js has them: sim/seaState.js shoalFactor; the floor's slope)
         const W = sim.weather ?? {};
-        if (!f.waves || f.wavesU !== W.windSpeed || f.wavesD !== W.windDir || f.wavesO !== w.seaOrigin) {
+        if (!f.waves || f.wavesU !== W.windSpeed || f.wavesD !== W.windDir || f.wavesO !== w.seaOrigin || f.wavesF !== W.fetch || Math.abs((f.wavesL ?? 0) - f.water.level) > 0.05) {
           f.wavesU = W.windSpeed;
           f.wavesD = W.windDir;
           f.wavesO = w.seaOrigin;
+          f.wavesF = W.fetch;
+          f.wavesL = f.water.level; // (the tide: sim/seaState.js)
           const sp = waveSpectrum(W, w.seaOrigin ?? null);
-          const shoal = Math.min(1, Math.max(0.12, (f.water.level - f.bottom) / Math.max(0.6, 1.3 * sp.Hs)));
-          f.waves = { ...sp, Hs: sp.Hs * shoal, waves: sp.waves.map((wv) => ({ ...wv, amp: wv.amp * shoal })) };
+          const shoal = shoalFactor(f.water.level - f.bottom, sp.Hs, sp.Tp, slopeUnder(w, f));
+          f.waves = { ...sp, Hs: sp.Hs * shoal, waves: sp.waves.map((wv) => ({ ...wv, amp: wv.amp * shoal })), open: { Hs: sp.Hs, Tp: sp.Tp } };
         }
         env.waves = f.waves;
+        // near the shore the crests turn to face it (refraction) and run in shoaling: the shore's
+        // wave (sim/seaState.js shoreWave) at the boat, as a plane wave over its length
+        const S = w.seaFloor && f.body ? shoreWave(w.seaFloor, f.waves.open, f.body.X, f.body.Z, w.time) : null;
+        if (S && S.m > 0.01) {
+          const deep = surfaceOf(env), lv = f.water.level, x0 = f.body.X, z0 = f.body.Z, a = 0.5 * S.H;
+          env.surface = (x, z) => lv + (1 - S.m) * (deep(x, z) - lv) - S.m * a * Math.sin(S.phase - S.k * (S.dir[0] * (x - x0) + S.dir[1] * (z - z0)));
+          env.ampMax = 3;
+        }
       }
     }
     // (a swell over something coming up under the sea, the kraken's: the boat rides it, sim/swells.js)
@@ -1145,6 +1164,14 @@ export function stepFloats(sim, dt) {
       afterFloats(sim, afloat, dt);
     });
   } else afterFloats(sim, afloat, dt);
+}
+
+/** The sea floor's slope under a float (sim/seaState.js seaFloor), or a gentle beach's. */
+function slopeUnder(w, f) {
+  const F = w.seaFloor;
+  if (!F || !f.body) return 0.03;
+  const cx = Math.floor(f.body.X / F.h), cz = Math.floor(f.body.Z / F.h);
+  return cx >= 0 && cz >= 0 && cx < F.nx && cz < F.nz ? F.slope[cx + F.nx * cz] : 0.03;
 }
 
 let floatNaNWarned = false;

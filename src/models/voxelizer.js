@@ -611,6 +611,9 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     world.sea = { level: oy + built.sea.level, box: [Math.min(a[0], b[0]), Math.min(a[2], b[2]), Math.max(a[0], b[0]), Math.max(a[2], b[2])] };
     if (built.sea.shelfFrom != null) world.sea.shelfFrom = built.sea.shelfFrom; // (a beach's banks: the made-up shelf starts beyond them)
     if (built.sea.deep) world.sea.deep = true; // (drawn as deep water all over: render/ocean.js updateDepth)
+    // its tide's range and the wind's fetch over it (sim/seaState.js: the weather's own, if set, first)
+    if (built.sea.tideRange > 0) world.sea.tideRange = built.sea.tideRange;
+    if (built.sea.fetch > 0) world.sea.fetch = built.sea.fetch;
     // a ship that floats (it sinks deeper, lists and trims as water comes aboard: water.js)
     if (built.sea.ship) world.sea.ship = { ...built.sea.ship, keel: oy + (built.sea.ship.keel ?? 0), deck: oy + built.sea.ship.deck };
   }
