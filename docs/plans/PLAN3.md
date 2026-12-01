@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–Y **done**; Z **done**; AA–AU **done** (remainders open: AH's cranes and carriers moving, residents riding the buses; AI's getting out of a car, a tank commander in his hatch, the plain car's footwell, the SUV's ram speed; AJ's shop shutters, the player's riot gear, car thieves seen driving off, the crowd's pathfinding; the step times of the great forest, the city, motocross and the rainy yard; AP's bunker only partly collapsing and its first shot's long step; AR's living room forming no hot layer; AT's dolphin straying from its pod); AV, the AAA look on the other scenes, **open** (the great forest and the city done; the camp island, the carrier and the interiors open); AW–BH **done** (the frigate: her model, sails and hull, rigging, anchors and capstan, guns, crew, sailing master, under way; the railway; hull spray; open boats afloat; the animation editor; custom animations; remainders open: what is not done under way, her crew's sounds and staves, open boats beam on in a gale); BI–BM **done in node, mostly not yet seen in the browser** (BI the sea battle and its tactics, BJ the kraken (seen), BK voyages, BL the docks and the shipyard (the quay seen), BM the intro movie); BN–BU **done in node, mostly not yet seen in the browser** (BN ballistics and the sea's sounds (the range seen), BO the forests' creatures, BP the forest floor, BQ hail, BR the castle's court and approach, BS the submarine, BT the great hall and the king's feast, BU the game layer); BV–CI, the requests of 2026-11-23 and after, **done** (CF, the quality audit, partly; BZ, CD and CH in node only, not yet seen or heard in the browser; the others seen): BV faces, BW clouds, BX shores and dunes, BY water-shy animals, apes and fish, BZ the dog's scent, CA the soldiers' window entry, blocked ways, laser marks and flares, CB mirrors, glass and the light as senses, CC security cameras, CD creaking wood, CE exhaust and the car in winter, CF the quality tiers, CG the office raid film, CH the road, the weather and the wind on a car, CI the night's light and the fixes after verify7; CJ–CT, the requests of 2026-11-27 and after, **done** (CS Groups and parts of CP the winter look, CM's bare body and CQ's new bikes not yet seen in the browser): CJ the top bar in two levels, CK the Rig around named agents, its panels and hit zones, CL editing any animation and parkour against its obstacles, CM sculpting phases 1–4 and the sculpt look (phase 4, cloth by patterns, done 2026-11-28; 5 open), CN the terrain take-over, CO gravity and time zones and their spells, CP the winter look and what the wind carries, CQ riders, bikes and the kit, CR the office look and the film light, CS Groups, CT Objects; CU the night sky **being built**. The open items, in order, are in [docs/TODO.md](../TODO.md); what each built phase has left is under its phase below.
+Status: phases M–Y **done**; Z **done**; AA–AU **done** (remainders open: AH's cranes and carriers moving, residents riding the buses; AI's getting out of a car, a tank commander in his hatch, the plain car's footwell, the SUV's ram speed; AJ's shop shutters, the player's riot gear, car thieves seen driving off, the crowd's pathfinding; the step times of the great forest, the city, motocross and the rainy yard; AP's bunker only partly collapsing and its first shot's long step; AR's living room forming no hot layer; AT's dolphin straying from its pod); AV, the AAA look on the other scenes, **done** (2026-11-30; the dressed scenes not yet seen in the browser); AW–BH **done** (the frigate: her model, sails and hull, rigging, anchors and capstan, guns, crew, sailing master, under way; the railway; hull spray; open boats afloat; the animation editor; custom animations; remainders open: what is not done under way, her crew's sounds and staves, open boats beam on in a gale); BI–BM **done in node, mostly not yet seen in the browser** (BI the sea battle and its tactics, BJ the kraken (seen), BK voyages, BL the docks and the shipyard (the quay seen), BM the intro movie); BN–BU **done in node, mostly not yet seen in the browser** (BN ballistics and the sea's sounds (the range seen), BO the forests' creatures, BP the forest floor, BQ hail, BR the castle's court and approach, BS the submarine, BT the great hall and the king's feast, BU the game layer); BV–CI, the requests of 2026-11-23 and after, **done** (CF, the quality audit, partly; BZ, CD and CH in node only, not yet seen or heard in the browser; the others seen): BV faces, BW clouds, BX shores and dunes, BY water-shy animals, apes and fish, BZ the dog's scent, CA the soldiers' window entry, blocked ways, laser marks and flares, CB mirrors, glass and the light as senses, CC security cameras, CD creaking wood, CE exhaust and the car in winter, CF the quality tiers, CG the office raid film, CH the road, the weather and the wind on a car, CI the night's light and the fixes after verify7; CJ–CT, the requests of 2026-11-27 and after, **done** (CS Groups and parts of CP the winter look, CM's bare body and CQ's new bikes not yet seen in the browser): CJ the top bar in two levels, CK the Rig around named agents, its panels and hit zones, CL editing any animation and parkour against its obstacles, CM sculpting phases 1–4 and the sculpt look (phase 4, cloth by patterns, done 2026-11-28; 5 open), CN the terrain take-over, CO gravity and time zones and their spells, CP the winter look and what the wind carries, CQ riders, bikes and the kit, CR the office look and the film light, CS Groups, CT Objects; CU the night sky **being built**. The open items, in order, are in [docs/TODO.md](../TODO.md); what each built phase has left is under its phase below.
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open then; K and L since built). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -773,7 +773,7 @@ test/worldSurface.test.js. Described in
 
 ## Phase AV — the AAA look on the other scenes
 
-**Status: Open; the great forest and the city done.** Phase AU was tuned on the village; AV goes
+**Status: Done (2026-11-30), with what's left below.** Phase AU was tuned on the village; AV went
 scene by scene.
 
 - **The great forest** (done): render/forestFloor.js (the floor under the crowns: leaf or needle
@@ -836,6 +836,35 @@ scene by scene.
   voxels a tree is a few leaf voxels: none planted), the city's entrance canopies (left out at
   its 1 m grid: to draw instead); the pine and needle-litter textures smear past ~10 m (to check again
   with the scans); its opening camera (to check: the TODO had it in a crown).
+- **The other scenes** (done 2026-11-30, branch `aaaScenes`; node-tested, not yet seen in the
+  browser): render/pbr.js and render/pbrBake.js `nonSkid` (the carrier's flight deck: its deckSteel
+  was bare polished steel), `paintedSteel` (the island, bulkheads, deckheads, pipes; the hull drawn
+  round the slice, render/hull.js; the camp's doors, tanks, gate post) and `floorTiles`;
+  models/voxelizer.js mode `'finish'` (a surface drawn as another layer, its voxels untouched; with
+  a material, only that one's cells): the furnished house plastered inside, its ceilings, an oak
+  floor in the living room, tiles in the kitchen and hall; the armour range's grass either side of
+  its firing lane in the ground's own layer and the meadow round it; the tank field's tree lines
+  past its long sides (render/edgeTrees.js: each kind grown once in a small world at 0.25 m and
+  copied into one TreeBatch); the city's entrance canopies on its metre grid (render/cityProps.js);
+  the bake's cache keyed per layer (`bakeSourceOf`: a layer added no longer bakes the rest again).
+  test/aaaScenes.test.js. Described in
+  [The world drawn](../engine/performance-and-rendering.md#the-world-drawn-smooth-textured-surfaces-over-the-voxels)
+  (*The other scenes*).
+- **Cheaper medium and low tiers** (done 2026-11-30): render/detailCull.js (`detailPx`, `shadowPx`:
+  under a pixel or two not drawn, a few pixels across no shadow; medium, low, lowest),
+  render/waterMirror.js `mirrorDue` (`mirrorEvery`: the planar mirror kept 1–3 frames on medium and
+  below, at once on a cut or a turn), low and lowest nearer (figures, leaf cards, cover, flames,
+  smoke steps, spray, mirror size, ocean). Measured on the Intel UHD: the city's frame is the mirror
+  and the pixels' shading, not the post passes or the shadow (each switched off: no change); the
+  forest's draws 1090 → 843 at medium, the low dock 83 → 50 ms. test/aaaScenes.test.js,
+  test/qualityTiers.test.js. The table is in
+  [Known limits](../engine/performance-and-rendering.md#step-and-frame-times).
+- What's left: the dressed scenes seen in the browser (the carrier's deck and hull, the house's
+  rooms, the camp, the range, the tree lines, the canopies) and captures before and after; the
+  frame times again on a quiet machine with mirrorEvery in (the city at medium and low, the house);
+  the medium tier's own shading cheaper (a dynamic resolution under the tier's scale); the great
+  forest's fog volume at medium drew a dark screen-aligned band on the path and a stipple
+  (base-medium-greatForest, not yet looked into); the items still **written but not yet seen** above.
 
 ## Phase AW — the frigate: her layout, model and drawing
 
