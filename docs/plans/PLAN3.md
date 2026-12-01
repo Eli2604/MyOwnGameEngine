@@ -2701,9 +2701,76 @@ downhill, waves by the sea floor, wind and moon, water that evaporates and flood
   - Lianas are bark segments (no leaves along them but a ball at the top); the jungle's tree LOD is the
     oak family's.
 
+## Phase CX — water on the land and the sea by its floor: run-off, mudflows, evaporation, floods, waves, tides
+
+**Status: built 2026-12-01 (branch `terrainWater`, part 2 of CW's request); node-tested; seen in a
+browser (below).** The request (user, 2026-11-30, docs/TODO.md *The Terrain editor, more*): "A lot of
+rain on a hill should result in waterflow / mudstream going downhill"; "determine waves (height and
+shape depend on the underground, wind, moon: tides)"; "have physics consider evaporation and overrun
+of rivers and ponds due to sun / rain". Engine page: [weather-sky-water.md](../engine/weather-sky-water.md#water-on-the-land-run-off-mudflows-evaporation-and-floods),
+[the sea by its floor](../engine/weather-sky-water.md#the-sea-by-its-floor-the-wind-and-the-moon),
+[physics-and-sound.md](../engine/physics-and-sound.md#floating-archimedes-boats-the-carrier).
+
+- **Run-off downhill** ([sim/runoff.js](../../src/sim/runoff.js), on the rain water's field
+  [sim/rainPuddles.js](../../src/sim/rainPuddles.js)): the rain the ground cannot take (by the
+  ground: rock and paving none, sand much, soil some, saturated soil hardly) runs downhill as a
+  local-inertial shallow-water flow on the column grid (Bates et al. 2010; Manning's roughness;
+  critical flow over a voxel's step; the volume conserved), sub-stepped by its stability limit,
+  4 Hz at most, only where there is water; the voxel terraces laid as a ramp under it. It gathers in
+  the valleys into streams, runs into ponds, rivers (their voxels) and the sea, and out over an
+  open world's edge. The voxel path's own rain run-off on the open ground is the field's now
+  (sim/simulation.js `groundRunoff`): no stacks of water voxels on a soaked lawn.
+- **Mudflows**: excess shear (τ = ρ·g·d·S over the ground's threshold) picks up earth
+  (Partheniades), the flow carries it (up to 55 %; over 20 % a mudflow), it settles where the flow
+  slows; a voxel's worth taken lowers the ground a voxel, laid is a voxel of mud.
+- **Drawn** ([render/rainPuddles.js](../../src/render/rainPuddles.js)): running water's ripples and
+  foam streaks carried at its speed, brown with the earth it carries.
+- **Evaporation and floods** ([sim/openWater.js](../../src/sim/openWater.js)): Penman's open-water
+  evaporation (sun, warmth, wind, the air's humidity) off the puddles and off the ponds' and rivers'
+  surfaces (their top voxels, every 2 s); rain and run-off raise them; over their banks the water
+  left on the land is a sheet of the rain water's field again (it runs back, soaks, dries); a river
+  running out of the world runs on at its starting level over a weir at the edge. The ledger
+  (w.waterLedger): the water conserved apart from rain, evaporation and what runs out.
+- **Waves by the floor, the wind and the moon** ([sim/seaState.js](../../src/sim/seaState.js),
+  [render/oceanShore.js](../../src/render/oceanShore.js)): the wind's fetch (JONSWAP) in
+  `waveSpectrum`; shoaling (Ks = √(c_g0/c_g)) and depth-limited breaking (0.78 h for the boats and
+  the drawn sea; Weggel's index by the beach's slope for the surf) as one rule (`shoalFactor`) for the
+  boats, the spray's impacts and the shader; spilling, plunging or surging by the Iribarren number;
+  refraction by the sea floor's travel-time field (the eikonal from the shore): the shore's wave's
+  crests along the depth contours, running in, in the shader (a half-float texture of the field)
+  and for the boats; the tide (the equilibrium tide of the moon and the sun from sim/sky.js, scaled to
+  the scene's spring range; springs and neaps, ~50 min later each day) moving the sea's level, the
+  shoreline and the wet sand, the boats' and the frigates' water level, the spray's waterline.
+- **The Terrain editor**: a terrain's `sea` (the open sea at its base water level), `tideRange`,
+  `fetch` (models/terrain.js; in the Water level folder); the map's *Run-off and floods* colour
+  (editor/topoMap.js `flowLayer`: where the rain gathers by the area draining through each cell, the
+  low ground a rise of the water by `flood` m floods, the water on the ground in the simulation now).
+- **A showcase scene**: `?scenario=terrainWater` (a valley down to a sandy shore, a river across a
+  flood plain, a bare soil slope; a 3 m spring tide).
+- **Tests**: [test/runoff.test.js](../../test/runoff.test.js) (rock sheds, sand soaks; a stream in a
+  valley; a mudflow moves earth downhill; the map's flow and flood),
+  [test/openWater.test.js](../../test/openWater.test.js) (evaporation by the weather; a pond
+  evaporates in sun and rises in rain; a river overflows and drains back; the water conserved),
+  [test/seaState.test.js](../../test/seaState.test.js) (the fetch; shoaling and breaking; spilling and
+  plunging; refraction over a beach; the tide with springs and neaps; the sea's level in the sim).
+- **Costs**: a 72 × 72 m terrain at 0.25 m (82 944 columns, node): dry 0.01 ms a step; in 60 mm/h ~35–39 ms a 0.25 s step (2 sub-steps), ~140–160 ms a simulated second (a few per cent of that world's voxel step); draining ~27 ms a step; the open water ~0.6 ms every 2 s; the sea floor field ~60 ms once per half-voxel of tide; the tide ~3 ms a second while the clock moves. The 20 × 8 m test slopes: ~0.25 ms a step.
+- **Seen in a browser**: BROWSER_PLAN
+- **Left**: 
+  - The captures are dark (the forest fog's dark frame of CW, likely: the other agent's darkFog work), so the
+    looks of the running water, the mud and the shore's waves are not judged yet.
+  - The sheet and the ponds' voxels are two models joined at the bank: a pond rises a voxel layer at a
+    time and its surface spreads by the voxels' slow random walk; the flood's sheet is handed back to
+    the run-off every 2 s. The soil's moisture under a sheet and the sheet's soaking are two stores.
+  - Evaporation does not go into the air's humidity; a river's own source (sim/river.js) does not feel
+    the rain; no bank undercutting or landslides; the mud is laid a voxel at a time.
+  - The tide's range is the scene's (no amphidromes or resonance; the diurnal part a fixed tenth); one
+    shore wave of the peak period (no groups or sets), no rip currents, longshore drift or set-up.
+  - The run-off costs ~150 ms a simulated second on a 72 m terrain in heavy rain: a coarser grid
+    (0.5 m cells) for big worlds would cut it ~8×.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
