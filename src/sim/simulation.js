@@ -629,6 +629,7 @@ export class Simulation {
     stepSprinklers(this, dt);
     // (weather zones: the rain per column, a shower over one hill: sim/weatherZones.js)
     const RF = rainField(w, this.weather);
+    w.rainingNow = D.rainRate > 0 || RF ? 1 : 0;
     if (D.rainRate > 0 || RF) {
       const per0 = D.rainRate * h * h * dt;
       const liquid = D.rainRate > 0 ? D.rainRate / Math.max(1e-9, (this.weather.rain ?? 0) / 3600) : snowShare(this.weather.ambient) >= 1 ? 0 : 1;
@@ -1348,11 +1349,14 @@ export class Simulation {
           mo += take / dry;
           ws = 1;
           // what it cannot absorb runs off and collects (puddles; on water: it joins it, a puddle
-          // on its surface becomes a water voxel on top: sim/water.js)
+          // on its surface becomes a water voxel on top: sim/water.js; on the open ground the rain
+          // water's field has it: groundRunoff)
           if (rest - take > 0) {
             const c = x + nx * z;
-            w.runoff[c] += rest - take;
-            (w.runoffY ??= new Int16Array(nx * w.nz))[c] = y;
+            if (!groundRunoff(w, i, c, rest - take)) {
+              w.runoff[c] += rest - take;
+              (w.runoffY ??= new Int16Array(nx * w.nz))[c] = y;
+            }
           }
         }
         // cold water on a hot brittle wall: thermal shock cracks it
@@ -2679,8 +2683,21 @@ function rainVoxel(R, i, m, c, y) {
   const take = Math.min(rest, Math.max(0, (M.maxMoisture - mo) * dry));
   moist[i] = mo + take / dry;
   if (moist[i] > 0) R.wetSkin[i] = 1;
-  if (rest - take > 0) {
+  if (rest - take > 0 && !groundRunoff(R.w, i, c, rest - take)) {
     R.runoff[c] += rest - take;
     (R.runoffY ??= R.w.runoffY ??= new Int16Array(R.nx * R.w.nz))[c] = y;
   }
+}
+
+/**
+ * Water running off voxel i (the top of column c, kg) onto the open ground: the rain water's field
+ * (sim/rainPuddles.js) has it, so it does not stand as voxels there too. While it rains the field
+ * has its own rain (true: gone); else (a hose, a sprinkler, the snow melting) it is put into the
+ * field. False: not the field's ground (no field, a roof, water).
+ */
+function groundRunoff(w, i, c, kg) {
+  const P = w.puddles;
+  if (!P || P.top[c] !== i || P.sink[c]) return false;
+  if (!(w.rainingNow > 0)) P.depth[c] += kg / (1000 * P.h * P.h);
+  return true;
 }

@@ -24,7 +24,8 @@ import { MATERIALS, MAT } from './materials.js';
  *    what runs in and give nothing back: their water is the voxels' (handOff: a voxel's worth of
  *    it becomes a water voxel on the pond: sim/water.js run-off), the sea's is the sea.
  *  - The world's edge (an open field: the land goes on past it): what reaches it runs on out at
- *    its normal depth (Manning: q = d^(5/3)·√S / n, S the slope down to the edge, at least 0.2 %).
+ *    its normal depth (Manning: q = d^(5/3)·√S / n, S the slope down to the edge, at least 0.2 %
+ *    on the flat; none where the ground rises to the edge, a rim).
  *  - Earth (sediment): the flow's shear on the ground, τ = ρ·g·d·S (S the slope of its surface), over the
  *    ground's own critical shear (loose soil ~2 Pa, sand ~0.4, turf held by its roots ~15,
  *    gravel ~8; rock and paving not at all) lets it carry earth up to a share by volume
@@ -186,12 +187,18 @@ function subStep(P, dt, B, sedOn) {
       } else qz[c] = 0;
       // over an open field's edge: it runs on at its normal depth
       if (open && dc > wet && !sink[c] && (cx === 0 || cz === 0 || cx === nx - 1 || cz === nz - 1)) {
-        let sides = 0, S = RUNOFF.edgeSlope;
-        if (cx === 0) (sides++, (S = Math.max(S, (base[c + 1] - base[c]) / h)));
-        if (cx === nx - 1) (sides++, (S = Math.max(S, (base[c - 1] - base[c]) / h)));
-        if (cz === 0) (sides++, (S = Math.max(S, (base[c + nx] - base[c]) / h)));
-        if (cz === nz - 1) (sides++, (S = Math.max(S, (base[c - nx] - base[c]) / h)));
-        edge[c] = (sides * Math.pow(dc, 5 / 3) * Math.sqrt(Math.min(S, 1))) / rough[c];
+        // (the ground going on past the edge as it comes to it: falling, flat (a gentle fall
+        // assumed), or rising (the edge a rim: nothing runs out over it))
+        let q = 0;
+        const out = (inner) => {
+          const S = (base[inner] - base[c]) / h;
+          if (S > -0.001) q += Math.sqrt(Math.min(1, Math.max(RUNOFF.edgeSlope, S)));
+        };
+        if (cx === 0) out(c + 1);
+        if (cx === nx - 1) out(c - 1);
+        if (cz === 0) out(c + nx);
+        if (cz === nz - 1) out(c - nx);
+        edge[c] = (q * Math.pow(dc, 5 / 3)) / rough[c];
       } else edge[c] = 0;
     }
   }

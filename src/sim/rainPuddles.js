@@ -111,6 +111,7 @@ export class PuddleField {
     this.acc = 0;
     this.layout(world);
     this.seenGeom = world.geomVersion;
+    this.pond0 = Uint8Array.from(this.liquid); // (the ponds and rivers as they were: sim/openWater.js strandedToSheet)
     if (fallenMm > 0) this.prefill(world, fallenMm);
   }
 
@@ -206,6 +207,9 @@ export class PuddleField {
       this.depth[c] = d;
     }
     for (let k = 0; k < 400; k++) this.flow(0.25);
+    let tot = 0;
+    for (const d of this.depth) tot += d;
+    this.total = tot * this.h * this.h; // (so that it steps on: it dries, soaks, runs into the ponds)
     this.version++;
   }
 
@@ -255,8 +259,9 @@ export class PuddleField {
       const r = (field ? (field[c] / 3.6e6) * t : rain) * catchRain[c];
       rained += r;
       if (sink[c]) {
-        // (on a pond, a river, the sea: into it, sim/runoff.js handOff)
-        depth[c] += r;
+        // (on the sea: into it, sim/runoff.js handOff; on a pond, a river: the rain on their
+        // voxels raises them, sim/water.js run-off)
+        if (!this.liquid[c]) depth[c] += r;
         continue;
       }
       let d = depth[c] + r;

@@ -39,15 +39,15 @@ export const esat = (T) => 6.112 * Math.exp((17.67 * T) / (T + 243.5));
 export function evaporationRate(W = {}, D = {}, Tw = null) {
   if ((W.rain ?? 0) > 0 && W.ambient > -1) return 0;
   const Ta = W.ambient ?? 15;
-  const rh = Math.max(0, Math.min(1, D.rh ?? W.humidity ?? 0.6));
+  const rh = Math.max(0, Math.min(1, Number.isFinite(D.rh) ? D.rh : W.humidity ?? 0.6));
   const u = Math.max(0, W.windSpeed ?? 0);
   const es = esat(Ta) / 10; // kPa
   const ea = rh * es;
   const delta = (4098 * es) / (Ta + 237.3) ** 2; // kPa/K
   const gamma = 0.066;
   const lambda = 2.45e6;
-  const solar = D.solar ?? 600 * (W.sunshine ?? 0.5);
-  const Rn = Math.max(0, 0.94 * solar - 70 * (D.clear ?? W.sunshine ?? 0.5));
+  const solar = Number.isFinite(D.solar) ? D.solar : 600 * (W.sunshine ?? 0.5);
+  const Rn = Math.max(0, 0.94 * solar - 70 * (Number.isFinite(D.clear) ? D.clear : W.sunshine ?? 0.5));
   const fu = (0.26 * (1 + 0.54 * u)) / 86400; // kg/(m²·s·hPa)
   const Ea = fu * Math.max(0, (es - ea) * 10);
   let E = (delta * (Rn / lambda) + gamma * Ea) / (delta + gamma);
@@ -125,6 +125,8 @@ export function stepOpenWater(sim, dt, D = {}) {
       if (E <= 0) continue;
       L.evaporated += takeWater(w, i, E * area * t, voxelMass);
     }
+  // the water a flood left on the land: a sheet the rain water's field runs back down
+  if (w.puddles) strandedToSheet(w, w.puddles, voxelMass);
   // the rivers out over the edge: what stands over their level at the start runs out
   for (const [c, y0] of S.weir) {
     const cx = c % nx, cz = (c - cx) / nx;
@@ -135,6 +137,44 @@ export function stepOpenWater(sim, dt, D = {}) {
       w.clearVoxel(i);
     }
   }
+}
+
+/**
+ * Water over the banks: a river or a pond that rose over them leaves water on the land beside
+ * it, a voxel deep or a film (sim/water.js run-off) on ground that was dry at the start. That is
+ * a sheet on the ground, not a pond: it goes into the rain water's field (sim/rainPuddles.js),
+ * which runs it back down into the river as it falls, soaks it in, dries it off.
+ */
+export function strandedToSheet(w, P, voxelMass = 1000 * w.h ** 3) {
+  const { nx, ny, mat, fuel, colTop, runoff } = w;
+  const pond0 = (P.pond0 ??= Uint8Array.from(P.liquid));
+  const m2 = 1000 * P.h * P.h; // kg per m of depth
+  let n = 0;
+  for (let c = 0; c < pond0.length; c++) {
+    if (pond0[c]) continue;
+    // a film of run-off on the land
+    const ry = w.runoffY?.[c];
+    if (runoff[c] > 0 && ry != null) {
+      const cx = c % nx, cz = (c - cx) / nx;
+      const f = cx + nx * (ry + ny * cz);
+      if (mat[f] && mat[f] !== MAT.water) {
+        P.depth[c] += runoff[c] / m2;
+        runoff[c] = 0;
+      }
+    }
+    // a voxel of water lying on the land (nothing over it, ground under it)
+    const y = colTop?.[c] ?? -1;
+    if (y < 1) continue;
+    const cx = c % nx, cz = (c - cx) / nx;
+    const i = cx + nx * (y + ny * cz);
+    if (mat[i] !== MAT.water || !mat[i - nx] || mat[i - nx] === MAT.water) continue;
+    if (y + 1 < ny && mat[i + nx]) continue;
+    P.depth[c] += (fuel[i] * voxelMass) / m2;
+    w.clearVoxel(i);
+    n++;
+  }
+  if (n) P.version++;
+  return n;
 }
 
 /**
