@@ -1428,6 +1428,8 @@ export function climbIK(P) {
     knee[s] =
       t === 'drop' ? torso.clone().multiplyScalar(-1).addScaledVector(side, -0.45).addScaledVector(out, 0.45)
       : t === 'heel' || t === 'toeHook' ? side.clone().multiplyScalar(0.35).addScaledVector(torso, 0.4).addScaledVector(out, 1)
+      // (topping out, ai/climbAI.js topOutStep: the knee up forward over the top, then standing on it)
+      : t === 'mantle' ? out.clone().multiplyScalar(-1).addScaledVector(torso, 0.3).addScaledVector(side, 0.15)
       : side.clone().multiplyScalar(0.9).addScaledVector(out, 0.6).addScaledVector(torso, 0.1);
   }
   return { hips: v(P.hips), torso, twist: P.twist ?? 0, hands: { L: v(P.hands.L), R: v(P.hands.R) }, feet: { L: v(P.feet.L), R: v(P.feet.R) }, knee, elbow };

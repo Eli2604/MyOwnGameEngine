@@ -60,7 +60,8 @@ test('the crag: up each face (the overhang too) with his head and shoulders off 
     men.forEach((e, i) => {
       seen[i].add(e.climber.state);
       const C = e.onRock;
-      if (!C?.pose || C.fall) return;
+      // (the top-out goes over the lip onto the top, above the face: test/climber.test.js has it)
+      if (!C?.pose || C.fall || C.topOut) return;
       const P = C.pose;
       const W = C.frame;
       const F = C.cl.F;
@@ -105,8 +106,9 @@ test('the crag: up each face (the overhang too) with his head and shoulders off 
 test('on an overhang, feet on: his body along the face, leaning back with it (not upright into it); a drop knee turns his hips in', () => {
   const o = face(25);
   const F = o.F;
-  const hands = [contactOf('handL', { hold: hold('jug', o.at(0.25, 2.1)) }, F), contactOf('handR', { hold: hold('jug', o.at(-0.25, 2.1)) }, F)];
-  const feet = [contactOf('footL', { hold: hold('ledge', o.at(0.15, 0.7)) }, F), contactOf('footR', { hold: hold('ledge', o.at(-0.15, 0.7)) }, F)];
+  // (his left is −x in the rock's frame: ai/climb.js sideX)
+  const hands = [contactOf('handL', { hold: hold('jug', o.at(-0.25, 2.1)) }, F), contactOf('handR', { hold: hold('jug', o.at(0.25, 2.1)) }, F)];
+  const feet = [contactOf('footL', { hold: hold('ledge', o.at(-0.15, 0.7)) }, F), contactOf('footR', { hold: hold('ledge', o.at(0.15, 0.7)) }, F)];
   const b = bodyPosition([...hands, ...feet], F);
   assert.ok(b.ok && !b.hang);
   assert.ok(b.d >= CLEAR.overhang[0] - 1e-6 && b.d <= CLEAR.overhang[1] + 1e-6, `hips ${b.d.toFixed(2)} m out`);
@@ -116,7 +118,7 @@ test('on an overhang, feet on: his body along the face, leaning back with it (no
   for (const s of [BODY.shoulderUp, BODY.head]) assert.ok(outOf(F, add(b.com, b.up, s)) >= CLEAR.chest - 0.011);
   // footholds wide apart at knee height: a drop knee on one, that hip turned in (+ the right, - the left),
   // and his hips closer in than they could be square to the wall
-  const drop = [contactOf('footL', { hold: hold('ledge', o.at(0.15, 0.7)) }, F), contactOf('footR', { hold: hold('ledge', o.at(-0.6, 1.0)) }, F)];
+  const drop = [contactOf('footL', { hold: hold('ledge', o.at(-0.15, 0.7)) }, F), contactOf('footR', { hold: hold('ledge', o.at(0.6, 1.0)) }, F)];
   const bd = bodyPosition([...hands, ...drop], F);
   assert.ok(bd.ok && !bd.hang);
   const dk = Object.entries(bd.tech).find(([, t]) => t === 'drop')?.[0];

@@ -1314,7 +1314,7 @@ export class SquadAI {
       m.pathI = 0;
       m.climbRest = null;
       if (!m.path) m.arrived = true;
-      this.setAnim(m, 'mantle');
+      this.setAnim(m, 'idle'); // (topped out on the rock: ai/climbAI.js topOutStep)
     } else if (r === 'fell') {
       this.host.fallen?.(m, m.climbFall?.from ?? 0);
       m.path = null;

@@ -70,6 +70,13 @@ export const STRENGTH = { novice: 0.75, regular: 1, veteran: 1.2, elite: 1.45 };
 export const FOOT = { cap: 2.0, smearMu: 1.1 };
 const HANDS = new Set(['handL', 'handR']);
 export const LIMBS = ['handL', 'handR', 'footL', 'footR'];
+/**
+ * A limb's own side across the face, in the rock's frame (x across): he faces the rock (along −z),
+ * so his left is −x, as the figure draws him (render/enemies.js climbIK) and as startHolds picks
+ * his first holds. (It was +x here: his left hip and shoulder on his right, so each move put his
+ * left foot and hand on holds across his body, his legs crossed as he pushed up.)
+ */
+export const sideX = (limb) => (limb.endsWith('L') ? -1 : 1);
 
 /* ------------------------------------------------------------------ NNLS */
 /**
@@ -298,7 +305,16 @@ export function torsoDir(com, d, hm, F, feetOn = true) {
   const v = unit(sub(hm, com));
   const k0 = dot(v, F.N);
   const inPlane = sub(v, mul(F.N, k0));
-  const a = len(inPlane) > 1e-6 ? unit(inPlane) : F.U;
+  let a = len(inPlane) > 1e-6 ? unit(inPlane) : F.U;
+  // (his trunk stays up the face: with his hands low or out to the side (pressing on a slab, at the
+  // end of a traverse) it does not lie over towards them, nor point down at them, his shoulders
+  // on the rock; at most ~50° off the line up the face)
+  const upK = dot(a, F.U);
+  if (upK < 0.65) {
+    const side = sub(a, mul(F.U, upK));
+    const s = len(side) > 1e-6 ? unit(side) : [1, 0, 0];
+    a = add(mul(F.U, 0.65), mul(s, Math.sqrt(1 - 0.65 * 0.65)));
+  }
   let k = k0;
   if (feetOn && F.t > OVERHANG) k = Math.max(k, 0);
   k = Math.max(k, (CLEAR.chest - d) / BODY.shoulderUp, (CLEAR.head - d) / BODY.head);
@@ -318,7 +334,7 @@ export function footTech(contacts, com, F) {
   let twist = 0;
   for (const k of contacts) {
     if (HANDS.has(k.limb) || k.limb === 'body') continue;
-    const side = k.limb.endsWith('L') ? 1 : -1;
+    const side = sideX(k.limb);
     if (!k.hold) {
       tech[k.limb] = 'smear';
       continue;
@@ -333,8 +349,8 @@ export function footTech(contacts, com, F) {
     }
     tech[k.limb] = t;
     // (the hip of that leg turned in: + for the right, - for the left)
-    if (t === 'drop') twist += -side * 0.6;
-    else if (t === 'heel' || t === 'toeHook') twist += -side * 0.25;
+    if (t === 'drop') twist += side * 0.6;
+    else if (t === 'heel' || t === 'toeHook') twist += side * 0.25;
   }
   return { tech, twist: Math.max(-0.7, Math.min(0.7, twist)) };
 }
@@ -371,7 +387,7 @@ export function bodyPosition(contacts, F, opts = {}) {
   const outOf = (com) => (com[2] - faceZ(com[1])) * Math.cos(Math.atan(F.t));
   const reachOk = (com, up, tech) => {
     for (const k of contacts) {
-      const side = k.limb.endsWith('L') ? 1 : -1;
+      const side = sideX(k.limb);
       if (HANDS.has(k.limb)) {
         const sh = add(add(com, mul(up, BD.shoulderUp)), [side * BD.shoulderW, 0, 0]);
         if (len(sub(k.p, sh)) > BD.arm + 0.04) return false;
@@ -527,7 +543,7 @@ export function stepClimber(cl, dt) {
  */
 export function bestMove(cl, limb, dir = [0, 1, 0], opts = {}) {
   const hand = HANDS.has(limb);
-  const side = limb.endsWith('L') ? 1 : -1;
+  const side = sideX(limb);
   const com = cl.com ?? [0, 1, 0.3];
   const D = cl.dims ?? BODY;
   const root = hand ? add(add(com, mul(cl.body?.up ?? cl.F.U, D.shoulderUp)), [side * D.shoulderW, 0, 0]) : add(com, [side * D.hipW, 0, 0]);
@@ -536,7 +552,12 @@ export function bestMove(cl, limb, dir = [0, 1, 0], opts = {}) {
   const place = !hand && !cl.limbs[limb] && opts.place;
   const from = cl.limbs[limb]?.hold?.p ?? cl.limbs[limb]?.p ?? root;
   const taken = new Set(LIMBS.filter((l) => l !== limb && cl.limbs[l]?.hold).map((l) => cl.limbs[l].hold));
-  const cand = holdsNear(cl.H, root, reach, (h) => !taken.has(h) && (hand ? h.kind !== 'smear' : h.foot) && (!opts.allow || opts.allow(h, limb)));
+  // (each limb on its own side of its pair: the left foot not across the right, the hands not crossed
+  // over: a hand may come to the other's side by a little, matching on a hold beside it)
+  const pair = (hand ? (limb === 'handL' ? 'handR' : 'handL') : limb === 'footL' ? 'footR' : 'footL');
+  const px = (cl.limbs[pair]?.hold?.p ?? cl.limbs[pair]?.p)?.[0];
+  const ownSide = (h) => px == null || (h.p[0] - px) * side >= (hand ? -0.06 : 0.04);
+  const cand = holdsNear(cl.H, root, reach, (h) => !taken.has(h) && (hand ? h.kind !== 'smear' : h.foot) && ownSide(h) && (!opts.allow || opts.allow(h, limb)));
   let best = null;
   for (const h of cand) {
     const gain = place ? 0 : dot(sub(h.p, from), dir);
@@ -565,7 +586,7 @@ export function dynoTarget(cl, dir = [0, 1, 0], opts = {}) {
   let best = null;
   for (const limb of ['handL', 'handR']) {
     const other = limb === 'handL' ? 'handR' : 'handL';
-    const side = limb.endsWith('L') ? 1 : -1;
+    const side = sideX(limb);
     const root = add(add(com, mul(cl.F.U, D.shoulderUp)), [side * D.shoulderW, 0, 0]);
     const from = cl.limbs[limb]?.hold?.p ?? root;
     const cand = holdsNear(H, root, D.arm + 0.25 + DYNO.reach, (h) => h.kind !== 'smear' && h.kind !== 'undercling' && (!opts.allow || opts.allow(h, limb)));
@@ -633,7 +654,8 @@ export function startHolds(H, p, allow = () => true) {
   const hL = pick([p[0] - 0.25, y + 1.85, (y + 1.85) * t], false, []);
   const hR = pick([p[0] + 0.25, y + 1.85, (y + 1.85) * t], false, [hL]);
   const fL = pick([p[0] - 0.15, y + 0.4, (y + 0.4) * t], true, [hL, hR]);
-  const fR = pick([p[0] + 0.15, y + 0.4, (y + 0.4) * t], true, [hL, hR, fL]);
+  // (the right foot to the right of the left: his left is −x, sideX; not across it)
+  const fR = holdsNear(H, [p[0] + 0.15, y + 0.4, (y + 0.4) * t], 0.55, (h) => h.foot && ![hL, hR, fL].includes(h) && (!fL || h.p[0] > fL.p[0] + 0.04) && allow(h, 'foot'))[0];
   return { handL: hL, handR: hR, footL: fL, footR: fR };
 }
 
@@ -646,7 +668,17 @@ export function nextMove(cl, dir, allow, turn = 0) {
   const lowest = (ls) => [...ls].sort((a, b) => y(a) - y(b));
   const highest = (ls) => [...ls].sort((a, b) => y(b) - y(a));
   let order;
-  if (dir[1] > 0.5) order = gap < 1.55 ? [...lowest(hands), ...lowest(feet)] : [...lowest(feet), ...lowest(hands)];
+  if (dir[1] > 0.5) {
+    // up: hand and foot by turns, as a climber goes (three on the rock, one moving): after a hand
+    // a foot, after a foot a hand, and of those the one across from the limb that last moved (the
+    // right hand, then the left foot) unless the other is well lower. Stretched out (the hands far
+    // over the feet) a foot first whatever came before; bunched up, a hand. (Before, the hands
+    // went up while they could and then the feet, two and two.)
+    const last = cl.last ?? null;
+    const across = (ls) => [...ls].sort((a, b) => y(a) + (last && a.slice(-1) === last.slice(-1) ? 0.25 : 0) - (y(b) + (last && b.slice(-1) === last.slice(-1) ? 0.25 : 0)));
+    const handsFirst = gap < 0.95 || (gap < 1.55 && !last?.startsWith('hand'));
+    order = handsFirst ? [...across(hands), ...across(feet)] : [...across(feet), ...across(hands)];
+  }
   else if (dir[1] < -0.5) order = gap > 1.0 ? [...highest(feet), ...highest(hands)] : [...highest(hands), ...highest(feet)];
   else {
     // sideways: the leading hand, the leading foot, the trailing hand, the trailing foot

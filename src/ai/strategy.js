@@ -373,7 +373,7 @@ export function stepStrategy(sq, dt) {
       const alt = choose(sq, a, S.kind);
       sq.say(sq.radioMan() ?? al[0], `${sq.unit}, the flank is exposed, pulling back`, 'order');
       apply(sq, alt, a);
-    } else if (want.kind !== S.kind && sq.time - S.t > 12 && S.phase === 'move' && S.kind !== 'withdraw') apply(sq, want, a);
+    } else if (want.kind !== S.kind && sq.time - S.t > (S.kind === 'highGround' ? 30 : 12) && S.phase === 'move' && S.kind !== 'withdraw' && !al.some((m) => m.onRock && !m.onRock.fall)) apply(sq, want, a); // (not while a man is up the rock: he climbs on and tops out first, ai/climbAI.js; a climb by a lane, one man after another, takes its time)
   }
   const P = sq.strategy;
   if (P.kind === 'bound') return false;

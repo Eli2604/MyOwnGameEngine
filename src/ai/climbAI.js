@@ -49,6 +49,7 @@ export function climbLanes(rec, level = 'regular', allow = () => true) {
           }
           const m = nextMove(cl, [0, 1, 0], allow);
           if (!m) break;
+          cl.last = m.limb;
           cl.limbs[m.limb] = { hold: m.hold };
           if (!settle(cl).ok) break;
         }
@@ -93,6 +94,8 @@ export function stepAIClimb(m, dt) {
   if (!C) return null;
   if (C.fall?.rope) return stepRope(m, dt);
   if (C.fall) return stepFall(m, dt);
+  if (C.topOut && !m.dead && !m.down) return topOutStep(m, dt);
+  if (C.topOut) return (C.topOut = null), fallOff(m);
   const cl = C.cl;
   const S = C.rec.spec;
   stepPump(cl, cl.sol, dt);
@@ -108,29 +111,118 @@ export function stepAIClimb(m, dt) {
   }
   if (m.dead || m.down) cl.falling = true;
   if (cl.falling) return fallOff(m);
-  // over the top
-  if (topped(cl, S)) {
-    const top = C.frame.toWorld([cl.com[0], S.h, S.h * cl.F.t - 0.5]);
-    m.p = [top[0], top[1], top[2]];
-    m.onRock = null;
-    m.anim = 'mantle';
-    return 'top';
+  // over the top: once the hand that reached it is on, the top-out (topOutStep: hands onto the
+  // top, the press, a knee up, standing). Before, he was put on the top at once, the mantle clip
+  // played there: he seemed to jump straight up from the lip.
+  if (topped(cl, S) && !C.from) {
+    C.topOut = startTopOut(C);
+    return topOutStep(m, 0);
   }
   C.moveT -= dt;
   if (C.moveT <= 0) {
     const m2 = nextMove(cl, [0, 1, 0], C.allow);
     if (!m2) return fallOff(m, true);
-    // (where the limb comes from; a foot that was off: from below his hips, hanging)
-    const was = cl.limbs[m2.limb]?.hold?.p ?? cl.limbs[m2.limb]?.p ?? add(cl.com, mul(cl.body?.up ?? cl.F.U, m2.limb.startsWith('foot') ? -0.85 : 0.6));
+    // (where the limb comes from; one that was off: where it was drawn, flagged out to its own side
+    // or hanging; else from below his hips)
+    const drawnAt = C.pose && (m2.limb.startsWith('foot') ? C.pose.feet : C.pose.hands)[m2.limb.slice(-1)];
+    const was = cl.limbs[m2.limb]?.hold?.p ?? cl.limbs[m2.limb]?.p ?? (drawnAt ? C.frame.toLocal(drawnAt) : null) ?? add(cl.com, mul(cl.body?.up ?? cl.F.U, m2.limb.startsWith('foot') ? -0.85 : 0.6));
     C.from = { limb: m2.limb, p: was.slice(), com: (C.drawn?.com ?? cl.com).slice(), up: (C.drawn?.up ?? cl.body?.up ?? cl.F.U).slice() };
     C.moveE = 0;
+    cl.last = m2.limb; // (the next move: the other kind of limb, across from this one: nextMove)
     cl.limbs[m2.limb] = { hold: m2.hold };
     if (!settle(cl).ok) cl.falling = true;
     C.moveT = (MOVE_T[C.level] ?? 1.4) * (1 + 0.6 * Math.max(cl.pump.handL, cl.pump.handR));
-    C.moveDur = Math.min(0.6, C.moveT * 0.6);
+    // (a step up and the push on it take longer than a reach: ~0.9 s against 0.6)
+    C.moveDur = m2.limb.startsWith('foot') ? Math.min(0.9, C.moveT * 0.75) : Math.min(0.6, C.moveT * 0.6);
   }
   poseOf(m, dt);
   return 'climbing';
+}
+
+/**
+ * The top-out (s, by his climbing): a mantle over the lip, as a climber does it, not a jump.
+ *  - hands: one hand and then the other off their holds onto the top, just behind the lip;
+ *  - the press: he pulls and then pushes down on them, straight arms, his hips up to the lip's
+ *    height and his chest over the top, his feet walking up the face under him;
+ *  - a knee up: one foot onto the top beside his hands, his knee forward over it, his hips over it;
+ *  - standing: up onto that foot, the other brought up beside it, a step back from the edge.
+ * TOP_OUT.keys: where each part ends, as a share of the whole.
+ */
+export const TOP_OUT = { regular: 3.0, veteran: 2.6, elite: 2.2, keys: { hands: 0.22, press: 0.58, knee: 0.8, stand: 1 } };
+
+/** The top-out's frames (local points): from where he is drawn now to standing on the top. */
+function startTopOut(C) {
+  const cl = C.cl, S = C.rec.spec, F = cl.F;
+  const P = C.pose ?? poseOf({ onRock: C, p: [0, 0, 0] }, 0);
+  const L = (q) => (q ? C.frame.toLocal(q) : null);
+  const com = (C.drawn?.com ?? cl.com).slice(), up = (C.drawn?.up ?? cl.body?.up ?? F.U).slice();
+  const x = com[0];
+  const zl = S.h * F.t; // (the lip: the face's top edge; the top runs back from it, along −z)
+  const on = (dx, back) => [x + dx, S.h, zl - back];
+  const face = (dx, y) => [x + dx, y, y * F.t + 0.03];
+  const hands0 = { L: L(P.hands.L) ?? add(com, [-0.25, 0.9, 0.1]), R: L(P.hands.R) ?? add(com, [0.25, 0.9, 0.1]) };
+  const feet0 = { L: L(P.feet.L) ?? face(-0.15, com[1] - 0.8), R: L(P.feet.R) ?? face(0.15, com[1] - 0.8) };
+  const K = TOP_OUT.keys;
+  // (his left at −x: ai/climb.js sideX)
+  const handsTop = { L: on(-0.24, 0.18), R: on(0.24, 0.18) };
+  const frames = [
+    { u: 0, hips: com, up, hands: hands0, feet: feet0 },
+    { u: K.hands, hips: com, up, hands: handsTop, feet: feet0 },
+    // pressed out: his hips at the lip, a little out from it; his chest over the top; his feet high on the face
+    { u: K.press, hips: [x, S.h - 0.08, zl + 0.24], up: unit([0, 0.55, -0.83]), hands: handsTop, feet: { L: face(-0.14, S.h - 0.72), R: face(0.16, S.h - 0.62) } },
+    // the knee up: his left foot on the top by his hand, his hips over it
+    { u: K.knee, hips: [x, S.h + 0.32, zl - 0.12], up: unit([0, 0.8, -0.6]), hands: handsTop, feet: { L: on(-0.13, 0.3), R: face(0.16, S.h - 0.5) }, tech: { L: 'mantle' } },
+    // standing, a step back from the edge, his hands off the top
+    { u: K.stand, hips: [x, S.h + 0.97, zl - 0.5], up: [0, 1, 0], hands: { L: null, R: null }, feet: { L: on(-0.12, 0.5), R: on(0.12, 0.5) } },
+  ];
+  // (no part hurried: his hips at no more than ~0.8 m/s on average over each; from under an
+  // overhang the press is a long way up and in)
+  let dur = TOP_OUT[C.level] ?? TOP_OUT.regular;
+  for (let i = 1; i < frames.length; i++) dur = Math.max(dur, Math.hypot(...[0, 1, 2].map((k) => frames[i].hips[k] - frames[i - 1].hips[k])) / (0.8 * (frames[i].u - frames[i - 1].u)));
+  return { t: 0, dur, frames, stand: on(0, 0.5) };
+}
+
+/** A step of the top-out: 'topping' while it goes on, then 'top' (on his feet on the top, m.onRock gone). */
+function topOutStep(m, dt) {
+  const C = m.onRock, T = C.topOut, W = C.frame;
+  T.t += dt;
+  const u = Math.min(1, T.t / T.dur);
+  if (u >= 1) {
+    const top = W.toWorld(T.stand);
+    m.p = [top[0], top[1], top[2]];
+    m.onRock = null;
+    m.anim = 'idle';
+    return 'top';
+  }
+  const fr = T.frames;
+  let i = 0;
+  while (i < fr.length - 2 && u > fr[i + 1].u) i++;
+  const a = fr[i], b = fr[i + 1];
+  const e = smooth(Math.min(1, Math.max(0, (u - a.u) / (b.u - a.u))));
+  const mix = (p, q) => p.map((v, k) => v + (q[k] - v) * e);
+  // (a hand or foot that moves goes up and over: lifted off the rock on the way)
+  const limb = (p, q, i0 = 0) => {
+    if (!p || !q) return e < 0.5 ? p : q;
+    const d = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+    if (d < 0.03) return q;
+    // (one hand after the other onto the top: the left in the first half, the right in the second)
+    const k = i === 0 ? smooth(Math.min(1, Math.max(0, (e - i0 * 0.45) / 0.55))) : e;
+    const lift = Math.sin(Math.PI * k) * Math.min(0.12, d * 0.5);
+    return p.map((v, j) => v + (q[j] - v) * k + (j === 1 ? lift : C.cl.F.N[j] * lift));
+  };
+  const hips = mix(a.hips, b.hips);
+  const up = unit(mix(a.up, b.up));
+  const pts = { handL: limb(a.hands.L, b.hands.L, 0), handR: limb(a.hands.R, b.hands.R, 1), footL: limb(a.feet.L, b.feet.L), footR: limb(a.feet.R, b.feet.R) };
+  const P = climbPose({ F: C.cl.F, body: { tech: {}, twist: 0 } }, W, hips, up, pts);
+  // (the knee that comes up: forward over the top, not out to the side: render/enemies.js climbIK)
+  if (b.tech?.L || a.tech?.L) P.tech.L = 'mantle';
+  if (u > TOP_OUT.keys.knee) P.tech.R = 'mantle';
+  P.topOut = u;
+  C.pose = P;
+  C.drawn = { com: hips, up };
+  m.p = [P.hips[0], P.hips[1] - 0.97, P.hips[2]];
+  m.yaw = P.yaw;
+  return 'topping';
 }
 
 /** How long he lies where he landed before he gets up (s); hurt worse than this, he stays down. */
@@ -168,8 +260,8 @@ function hangPose(m, h) {
   const t = Math.tan(S.lean);
   const fz = (y) => y * t;
   const pts = {
-    handL: [h[0] + 0.06, h[1] + 0.55, h[2] - 0.05], handR: [h[0] - 0.06, h[1] + 0.45, h[2] - 0.05],
-    footL: [h[0] + 0.18, h[1] - 0.8, fz(h[1] - 0.8)], footR: [h[0] - 0.18, h[1] - 0.75, fz(h[1] - 0.75)],
+    handL: [h[0] - 0.06, h[1] + 0.55, h[2] - 0.05], handR: [h[0] + 0.06, h[1] + 0.45, h[2] - 0.05],
+    footL: [h[0] - 0.18, h[1] - 0.8, fz(h[1] - 0.8)], footR: [h[0] + 0.18, h[1] - 0.75, fz(h[1] - 0.75)],
   };
   C.pose = climbPose(C.cl, C.frame, h, [0, 1, 0], pts);
   m.p = [C.pose.hips[0], C.pose.hips[1] - 0.97, C.pose.hips[2]];
@@ -307,9 +399,13 @@ export function poseOf(m, dt = 0) {
   if (C.from && C.moveDur) {
     C.moveE = Math.min(1, (C.moveE ?? 0) + dt / C.moveDur);
     const t = C.moveE;
-    // (his hips over first, the first half; the limb in the second, lifted off the rock)
-    const eh = smooth(Math.min(1, t / 0.5));
-    const el = smooth(Math.max(0, (t - 0.35) / 0.65));
+    // a hand: his hips over first, the first half; the hand in the second, lifted off the rock.
+    // A foot: the foot up first onto its hold, his hips where they were; then he stands up on it,
+    // his hips rising over it (before, his hips went up first, as if pushed up by nothing, and
+    // the foot came after them)
+    const foot = C.from.limb.startsWith('foot');
+    const eh = foot ? smooth(Math.min(1, Math.max(0, (t - 0.4) / 0.6))) : smooth(Math.min(1, t / 0.5));
+    const el = foot ? smooth(Math.min(1, t / 0.5)) : smooth(Math.max(0, (t - 0.35) / 0.65));
     com = C.from.com.map((v, i) => v + (cl.com[i] - v) * eh);
     up = unit(C.from.up.map((v, i) => v + (up[i] - v) * eh));
     const to = pts[C.from.limb];
@@ -364,7 +460,7 @@ export function climbPose(cl, W, com, up, pts) {
   const b = cl.body ?? {};
   pts = { ...pts };
   const tech = { L: b.tech?.footL ?? null, R: b.tech?.footR ?? null };
-  for (const [l, s] of [['footL', 1], ['footR', -1]]) {
+  for (const [l, s] of [['footL', -1], ['footR', 1]]) {
     if (pts[l]) continue;
     if (b.hang) {
       const q = add(add(com, mul(up, -0.9)), [s * 0.12, 0, 0]);
