@@ -1066,6 +1066,11 @@ export class SoundScape {
       this.noiseTo(pl.out, pl.t0 + 0.03, d * 0.6, 'bandpass', 2400, 1.2, Math.max(0.0002, 0.4 * pl.gain));
     } else if (s.kind === 'swish') {
       this.noiseTo(pl.out, pl.t0, s.dur ?? 0.25, 'bandpass', s.tone ?? 900, 1.4, Math.max(0.0002, pl.gain));
+    } else if (s.kind === 'boom') {
+      // a sonic boom (sim/shake.js): the N-wave's two cracks a tenth of a second apart, low and hard,
+      // and the windows rattling after them
+      for (const dt of [0, 0.11]) this.noiseTo(pl.out, pl.t0 + dt, 0.09, 'lowpass', 180, 0.9, Math.max(0.0002, pl.gain));
+      for (let k = 0; k < 8; k++) this.noiseTo(pl.out, pl.t0 + 0.15 + k * 0.045 + Math.random() * 0.02, 0.03, 'bandpass', 2200 + Math.random() * 1500, 3, Math.max(0.0002, 0.15 * pl.gain * (1 - k / 8)));
     }
   }
 

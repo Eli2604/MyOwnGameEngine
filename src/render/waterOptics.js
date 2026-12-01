@@ -154,8 +154,29 @@ uniform vec4 uWSplash[8];
 uniform vec4 uWSplashW[8];
 // the white water round a splash: x, z, radius (m), strength 0..1
 uniform vec4 uWSplashFoam[8];
-vec2 wSplashRings(vec2 p) {
+// the ground trembling under still water (sim/shake.js: a tank going by, a rotor low, a blast's
+// wave): uWShake x, z, PPV0 (mm/s at 10 m), the ground's loss α (1/m). The PPV there as the field
+// has it, fine rings running out from the source and the standing ripples of the shaken water
+uniform vec4 uWShake[4];
+vec2 wShakeRipples(vec2 p) {
   vec2 g = vec2(0.0);
+  for (int k = 0; k < 4; k++) {
+    vec4 S = uWShake[k];
+    if (S.z <= 0.0) continue;
+    vec2 dv = p - S.xy;
+    float d = max(length(dv), 1.0);
+    float a = S.z * sqrt(10.0 / d) * exp(-S.w * max(0.0, d - 10.0));
+    float amp = clamp(a * 0.06, 0.0, 0.6);
+    if (amp < 0.004) continue;
+    float ph = uWTime * 31.0;
+    g += dv / d * sin(d * 40.0 - ph) * amp;
+    g += vec2(sin(p.x * 47.0 + ph * 0.7), sin(p.y * 43.0 - ph * 0.9)) * amp * 0.5;
+  }
+  return g;
+}
+// (the splash rings with the tremble's: every water that draws the one draws the other)
+vec2 wSplashRings(vec2 p) {
+  vec2 g = wShakeRipples(p);
   for (int k = 0; k < 8; k++) {
     vec4 R = uWSplash[k];
     if (R.w <= 0.0) continue;

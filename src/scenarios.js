@@ -1035,6 +1035,37 @@ export const SCENARIOS = {
       { type: 'motorBoat', params: { length: 6, beam: 2.1, depth: 1.0, motorPower: 30, crewMen: 1, side: 'blue', moored: false, hullColor: '#b8b2a2', stripeColor: '#7a1f1f', label: 'Motor launch', unit: 'Launch', lap: [[0, 0, 9], [34, 0, 9], [34, -5, 9], [0, -5, 9]], dayFrom: 0, dayTo: 24, patrolPause: 0, turnPause: 0 }, x: 26, z: 75, y: 9 },
     ],
   },
+  shakeLand: {
+    name: 'Shaking ground: a tank past a pond, trees and grass in the pressure waves (PLAN3 CY)',
+    description: 'A grassy rise with a pond, oaks and birches round it, a lone tank driving its round past the water: the ground trembles as it comes (felt by the man on the far side before he sees it), the pond ripples, the leaves shiver and the grass quivers, loose things rattle, the camera shakes as it passes close. Set a blast off on the grass (&blast=x,y,z,energy) and the grass is flattened out from it and springs back; a jet low over the trees bends them. sim/shake.js, render/shakeFx.js.',
+    world: { size: [80, 14, 60], h: 0.5, ground: 'soil' },
+    weather: w({ ambient: 19, humidity: 0.55, windSpeed: 1, windDir: 30, time: 15, day: 200, season: 'summer', sunshine: 0.9, clouds: 0.2 }),
+    timeScale: 1,
+    view: { camera: [30, 6, 50], target: [40, 1.5, 30] },
+    walkStart: { p: [40, null, 46], yaw: Math.PI },
+    objects: [
+      { type: 'terrain', params: { width: 80, depth: 60, base: 1, surface: 'grass', moisture: 0.3, areas: [
+        { name: 'Rise', shape: 'ellipse', x: -22, z: -14, width: 30, depth: 22, height: 3, slope: 9, noise: 0.3, surface: 'grass' },
+        { name: 'Track', shape: 'rectangle', x: 0, z: -6, width: 80, depth: 5, height: 0, slope: 0, surface: 'soil' },
+        { name: 'Pond', shape: 'ellipse', x: 2, z: 6, width: 12, depth: 8, height: -1.2, slope: 2.5, surface: 'water', level: -0.2 },
+      ] }, x: 40, z: 30 },
+      ...[[30, 40, 'oak', 7], [52, 42, 'birch', 8], [48, 26, 'oak', 6], [24, 33, 'birch', 7], [60, 36, 'maple', 8], [36, 46, 'oak', 6]].map(([x, z, species, height], k) => ({ type: 'tree', params: { species, height, crownRadius: height * 0.32, seed: 11 + k }, x, z, y: 'auto' })),
+      { type: 'tank', params: { side: 'blue', crewMen: 1, lap: [[0, 0, 7], [0, 60, 7], [-6, 60, 4], [-6, 0, 4]] }, x: 8, z: 24, y: 'auto', rotation: 90 },
+    ],
+  },
+  shakeSea: {
+    name: 'Rotor wash and a blast at sea: spray rings, a dome and a plume, waves up the beach (PLAN3 CY)',
+    description: 'A sandy shore, the sea to the south. A helicopter hovers low over the water off the beach: its wash blows a ring of spray and ripples out across the sea, flattens the marram on the dunes when it drifts in. Set a charge off in the water (&blast=x,y,z,energy, under the sea level): the surface lifts into a white dome, the plume bursts up through it, the rings run out and break up the beach, the fish near it stunned. sim/shake.js, render/shakeFx.js.',
+    world: { size: [80, 30, 90], h: 0.5, ground: 'none' },
+    weather: w({ ambient: 18, humidity: 0.6, windSpeed: 2, windDir: 270, time: 16.5, day: 200, season: 'summer', sunshine: 0.85, clouds: 0.25 }),
+    timeScale: 1,
+    view: { camera: [20, 9, 30], target: [42, 3, 62] },
+    walkStart: { p: [40, null, 30], yaw: 0 },
+    objects: [
+      { type: 'beach', params: { length: 80, depth: 90, seaLevel: 3, offshore: 40, strand: 6, dry: 10, dunes: 30, duneHeight: 2.4, rows: 2, blowout: false, paths: 0, bars: 1, marram: 0.6, driftwood: 1, tideLine: 1, seed: 5 }, x: 40, z: 45 },
+      { type: 'helicopter', params: { side: 'friendly', mission: 'hover', start: 'air', soldiers: 0, doorGuns: 'none', fromX: -20, fromZ: 0, altitude: 12, hoverAlt: 6, cruise: 15, callsign: 'Dustoff' }, x: 46, z: 72, rotation: 0 },
+    ],
+  },
   dunes: {
     name: 'Dunes: a sandy shore in an onshore wind (sand banks, the swash, a tide line; dunes with marram, a blow-out, a path)',
     description: 'A stretch of sandy shore late on a windy afternoon, the wind (8 m/s) blowing in off the sea. From the sea up: the swell shoals and breaks over a sand bank some metres out (pale through the water, a channel cut through it), a low ridge and its runnel close in, then the waterline, where each wave sends a sheet of water up the sand, a lacy line of foam at its edge, and it drains back; the sand it washes is dark and glossy, the sand above its reach pale and dry. Ripple marks lie on the sand under the shallows and on the wet strand, their crests along the waves. Along the tide line shells and clumps of wrack; driftwood above it. Behind the beach three rows of dunes shaped by the wind: each a long gentle slope to the sea, a crest, and a steep slip face to the land, their crests wandering along the shore; marram grass in tufts on the crests and the sides, bending in the gusts; a blow-out scoured through the first dune (bare sand, a lobe of it laid down behind) and a path winding through the ridges. The dry sand blows off the crests and drifts in their lee (Weather › Wind: over ~6 m/s it moves; a calm lays it). models/beach.js, models/dunes.js, render/shore.js, render/waterSurface.js (the swash), sim/sand.js.',
