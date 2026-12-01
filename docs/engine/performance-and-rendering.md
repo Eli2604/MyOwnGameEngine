@@ -826,11 +826,27 @@ scenes still too slow to play smoothly:
     next 3 s left out: those frames are what came into view being built, not the scene's pace. The
     ladder stepped on them (in `?scenario=winterMorning`, medium ↔ low 1–2 s after a cut, measured
     in a headless GPU Chrome), and a step changes the whole picture: the resolution, the grade, bloom,
-    fog and the shadows (low is ~45 % brighter there), every rebuilt material drawn plain for a frame
+    fog and the shadows (low was ~45 % brighter there: see the next point), every rebuilt material drawn plain for a frame
     (render/asyncCompile.js stand-ins, ~120 at a step) and the shadows gone until their depth
     programs are in: the flicker the user saw on changing the camera (2026-12-01). And where a step
     down never helps (the headless GPU Chrome: 55–70 ms at medium and at low), it was tried again every
     5 min, a step down and back each time; now 5, 10, 20, 40, then every 80 min.
+  - **The tiers' brightness, the dark scenes** (branch `darkFog`, 2026-12-01): the x-ray and echo's
+    screen overlay (render/anatomyVision.js: a full-screen quad, 96 % of a near black, under the
+    figures) sat in a group that was only hidden by `setMode`, never at the start, so every scene on
+    every tier was drawn under it from the round-3 x-ray work on: the Terrain CW showcase's summer
+    afternoon (sun 2.27, exposure 1, dayF 1) at a fifth of its brightness, the great forest's "dark
+    screen-aligned rectangle and stipple" (the fog volume's dithered steps and its edge showing against
+    the near black), and the tier step: what came through the overlay was crushed further by medium's
+    grade (its contrast S), so low read ~40 % brighter. The light, the exposure, the night and eclipse
+    factors (view.js `applySky`) and the fog volume's bounds were all right. Now hidden until a vision
+    is chosen (test/anatomyVision.test.js). Measured in a headless GPU Chrome (mean luminance of the
+    frame, 0–255, before → after): winterMorning medium 25 → 154, low 34 → 158 (medium and low within
+    ~3 %; the grade off at medium +3 %, bloom, shadows and fog ±1 %); the great forest at medium
+    30 → 71, no rectangle, no stipple; the Terrain CW showcase at medium: the desert 21 → 137, the
+    snow peak 16 → 85, the needle forest 12 → 40 (at low 140, 94, 57: the exposure the same on both,
+    1; what is left between them is medium's own shadows under and in the dense crowns and its grade,
+    not a brightness of the tier).
   - **The crews** (render/frigateCrew.js): full figures within the tier's `figFar` (medium 23 m,
     ultra 40 as before; ~20 draws each, ~12 more in the shadow: most of the dock's draws), their
     shadows within 2 × `figDetail`, posed every frame within 9 m, further by `animRates`; the crew's

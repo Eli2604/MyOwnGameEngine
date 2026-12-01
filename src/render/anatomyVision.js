@@ -444,6 +444,11 @@ export class AnatomyVision {
     this.group = new THREE.Group();
     this.group.name = 'anatomyVision';
     this.group.renderOrder = 10;
+    // (hidden until a vision is chosen: the group holds the overlay that darkens the whole screen. It
+    // was left visible at 'off', so from the overlay's addition every scene was drawn through it,
+    // 96 % dark: the Terrain CW showcase a summer afternoon at a fifth of its brightness, the great
+    // forest's "dark rectangle", every tier alike)
+    this.group.visible = false;
     root.add(this.group);
     this.mode = 'off';
     this.items = new Map();
