@@ -21,7 +21,7 @@ In this order:
    - ~~**More grounds:** white sand, black (volcanic) sand, pebbles, desert dunes and beaches; underwater seaweed, coral and sea grass; hot springs.~~ Done (CW).
    - **Waves by the sea floor, wind and moon:** wave height and shape from the depth below (shoaling, breaking on a shallow shore), the wind, and the tide from the moon (and sun) with its range.
    - **Water that evaporates and floods:** ponds and rivers lose water to sun and warmth and rise in rain until they overflow their banks.
-   - **Vibration and pressure waves:** a tank, helicopter or jet shakes the ground, ripples water and makes leaves and trees tremble, also over the sea (rotor downwash spray). A bomb sends a shockwave across water, with its splash.
+   - ~~**Vibration and pressure waves:** a tank, helicopter or jet shakes the ground, ripples water and makes leaves and trees tremble, also over the sea (rotor downwash spray). A bomb sends a shockwave across water, with its splash.~~ Done ([CY](plans/PLAN3.md#phase-cy--vibration-and-pressure-waves-the-ground-shaken-the-air-pushed-the-water-struck), branch `terrainShake`).
    - Existing to build on: the volcano and island models (models/archipelago.js, models/fantasyIsland.js), the sea's wave spectrum (sim/buoyancy.js `waveSpectrum`), rain puddles (sim/rainPuddles.js), the moon's position (sim/sky.js), evaporation in the air (sim/air.js).
 
 

@@ -2701,9 +2701,68 @@ downhill, waves by the sea floor, wind and moon, water that evaporates and flood
   - Lianas are bark segments (no leaves along them but a ball at the top); the jungle's tree LOD is the
     oak family's.
 
+## Phase CY — vibration and pressure waves: the ground shaken, the air pushed, the water struck
+
+**Status: built 2026-12-01 (branch `terrainShake`, part 3 of 3 of CW's request); node-tested; seen in a browser.**
+The request (user, 2026-11-30): "A tank, heli, jet,... shakes ground and vibrates water, trembling and
+moving of leafs and trees (foliage) due to pressure waves. Also when hovering above water/ocean, or a
+bomb that gives a shockwave/splash in the water."
+
+- **One field** ([sim/shake.js](../../src/sim/shake.js), `w.shake`): steady sources gathered from the
+  vehicles ten times a second (a tank or a heavy truck moving, a helicopter's rotor, a jet and its
+  path of the last 3 s), passing blasts added by `explode` / `battleBlast` (`shakeBlast`) and a jet's
+  sonic boom. Sampled by each system: `groundShakeAt` (PPV by distance and ground: √(r0/r) spreading,
+  Bornitz loss by rock / hard / soil / sand / mud; a blast by the USBM law, its front at the ground's
+  wave speed), `airShakeAt` (rotor wash as a wall jet from vi = √(mg/2ρA), a jet's wake, a blast's
+  wind by Sadovsky and Rankine–Hugoniot; also inside sim/airAt.js), `feels`, `cameraShake`,
+  `shakeView` (for the renderer). Details: [physics-and-sound.md](../engine/physics-and-sound.md#vibration-and-pressure-waves-simshakejs-plan3-cy).
+- **Ground vibration shows** as the camera shaking (walk/walk.js), loose things rattling, creeping and
+  hopping (`w.loose`), dust shaken up (`w.debris`), ripples on puddles, ponds and the sea
+  (render/waterOptics.js `wShakeRipples`), leaves shivering and grass quivering (render/shakeFx.js
+  `SHAKE_GLSL` in render/trees.js and render/grassFur.js). **The AI** hears it as a `'rumble'` noise
+  carrying the source's felt range (~200 m for a tank on soil): felt behind a wall before it is seen.
+- **Pressure waves in the air**: rotor wash and a jet's low pass lean the trees and flatten the grass
+  out from them (springing back), strip leaves and whirl the litter (sim/foliage.js through airAt),
+  blow the sand; a supersonic jet's boom rattles windows and breaks a weak pane under a low one, its
+  double crack heard (audio/sound.js `'boom'`).
+- **Over water**: a hovering helicopter's wash blows a ring of spray, ripples and white water; a jet
+  under 30 m leaves a spray trail (render/shakeFx.js `spawnWash`, into render/cetaceans.js's pool).
+- **In the water**: a blast in or by it lifts a dome, then a plume (~9 W^¼ m), sends two rings (the
+  long one to the shore, where foam and spray are thrown up the beach), foam and the whump, stuns the
+  fish within ~6 W^⅓ (sim/fishSchool.js: they drift up still) and scatters the schools round it. Its
+  blast across the ground leans the trees and flattens the grass outward.
+- **Cost**: quiet, each sample returns at once (~40 ns); busy (a tank and a rotor) ~200 ns a sample;
+  `stepShake` 0.03–0.06 ms a step in the showcase scenes (node); the renderer's update 0.1–0.6 ms.
+  Nothing per voxel.
+- **Scenes**: `?scenario=shakeLand` (a tank round a pond among trees), `?scenario=shakeSea` (a
+  helicopter hovering off a beach; a charge set off in the water with `&blast=`).
+- **Tests**: [test/shake.test.js](../../test/shake.test.js): falls off with distance, further on rock
+  than sand; a tank felt and its rumble heard by a man behind a wall; rotor wash outward in a ring,
+  down under the disc, weaker higher up, in airAt, spray ring and ripples over the sea, the bends for
+  the renderer; a jet's wake and spray trail, the sonic boom and the windows; an underwater blast's
+  dome, plume, rings, the fish stunned within its radius and rising, none on land; the waves reaching
+  the beach; a blast's lean out and back, its wind, a cup hopping; quiet costs nothing (timed).
+- **Seen in a browser** (2026-12-01, one headless GPU Chrome; captures in %TEMP%\claude\shake-shots):
+  the land scene builds in ~75 s, the sea scene in ~55 s; the pond, the trees and the tank draw with
+  the new shaders and no console errors; the helicopter's ring of spray on the sea reads clearly (its
+  mist puffs rather big); the charge's column rises white, the rings cross the water and the foam
+  runs up the beach. The stills cannot show the trembling and the swaying (motion); the blast on the
+  grass is washed out by the explosion's own flash in the frames taken.
+- **Left**:
+  - An underwater charge still shows explode()'s fireball and flash (it should be all water); the
+    frames could not be timed to catch the dome alone before the plume.
+  - The helicopter 28 m from a 10 kg charge is crippled by the existing blast-on-helicopter model.
+  - The jet captured was the leader's mesh outside the view; its spray trail showed, its bending
+    of the trees needs a video to judge.
+  - Loose things' rattle (`o.rattle`) is data: render/loose.js does not jitter them yet; furniture and
+    rigid bodies are not shaken.
+  - The run-up on the beach is foam and spray at the waterline, not the swash itself (the ocean's
+    swash is render/ocean.js's, the terrainWater branch's).
+  - Up to four sources reach the shaders (the strongest near the eye).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
