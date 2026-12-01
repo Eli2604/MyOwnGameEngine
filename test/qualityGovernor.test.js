@@ -207,3 +207,21 @@ test('a camera cut: the view jumping (a film cut, another view) is told from the
   }
   assert.equal(step, null, 'no quality step from the slow frames after each cut');
 });
+
+test('a step down that never helps is tried again less and less often (5, 10, 20 min…), not every 5 min', () => {
+  const q = { level: AUTO_BEST + 1 };
+  const tries = [];
+  let now = 0;
+  // frames slow at every level (a step down gains nothing): each try is a step down and back
+  for (let i = 0; i < 4000 * 2; i++) {
+    now += 0.5;
+    const to = autoStep(q, 60, now);
+    if (to != null) {
+      if (to > q.level) tries.push(Math.round(now));
+      q.level = to;
+    }
+  }
+  const gaps = tries.slice(1).map((t, i) => t - tries[i]);
+  assert.ok(tries.length >= 3, `tried ${tries.length} times`);
+  for (let i = 1; i < gaps.length; i++) assert.ok(gaps[i] > gaps[i - 1] * 1.6 || gaps[i] >= LADDER.uselessS * 16, `the gaps grow: ${gaps}`);
+});

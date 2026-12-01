@@ -180,7 +180,10 @@ export function autoStep(q, ms, now, { top = AUTO_TOP, floor = QUALITY_LEVELS.le
       const gain = 1 - ms / J.before;
       if ((gain < L.gainMin || (ms > L.slowMs && gain < L.gainBig)) && J.from >= top) {
         q.useless = J.from;
-        q.uselessUntil = now + L.uselessS;
+        // (held 5 min, then 10, 20, 40, 80: each try is a step down and back up, the whole picture
+        // changing twice; on a machine where it never helps, it was tried again every 5 min)
+        q.uselessN = (q.uselessN ?? 0) + 1;
+        q.uselessUntil = now + L.uselessS * 2 ** Math.min(4, q.uselessN - 1);
         q.slowFor = q.fastFor = q.ultraFor = 0;
         q.upAt = null;
         return J.from;
