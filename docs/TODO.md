@@ -7,8 +7,7 @@ take it off this list and record it in its plan phase.
 
 ## Being built now
 
-- **The frigate under way, her crew's feet and staves, open boats beam on in a gale** (branch `frigateBoats`): item 1 under Next.
-- **AV, the AAA look on the other scenes** (branch `aaaScenes`): item 1 under Next.
+- **The user's bugs of 2026-11-30** (branch `userBugs`): item 1 under Next.
 
 ## Next
 
@@ -31,9 +30,6 @@ In this order:
    - **Vibration and pressure waves:** a tank, helicopter or jet shakes the ground, ripples water and makes leaves and trees tremble, also over the sea (rotor downwash spray). A bomb sends a shockwave across water, with its splash.
    - Existing to build on: the volcano and island models (models/archipelago.js, models/fantasyIsland.js), the sea's wave spectrum (sim/buoyancy.js `waveSpectrum`), rain puddles (sim/rainPuddles.js), the moon's position (sim/sky.js), evaporation in the air (sim/air.js).
 
-3. **The older plans' leftovers:**
-   - **AV the AAA look on the other scenes**: the camp island, the carrier, the interiors; the frame
-     time on integrated GPUs; cheaper medium and low tiers ([PLAN3 AV](plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes)).
 
 ### What the built features have left
 
@@ -68,6 +64,7 @@ One line each; the details are under the phase.
 
 Bugs and look issues to fix, one line each:
 
+- **The AAA look on the other scenes** (AV, branch `aaaScenes`, merged 2026-12-01, node-tested only): the dressed carrier, house, armour range, tank field and city canopies not yet seen in the browser; the great forest's fog volume draws a dark screen-aligned rectangle and a fine stipple at medium; the city and house not re-measured at medium and low.
 - **After the round-3 fixes (2026-11-30):** the first-person view is still poor: a blocky rifle and the right glove a round lump under the sight, no finger on the trigger; a pistol held with the rifle's two-handed grip; in the x-ray and echo views the knights' armour and helmets are dark opaque blocks over the radiograph; the aurora's ribbons end in a straight vertical edge seen edge-on; the echo's organs faint.
 **Browser check round 3 (2026-11-28, captures in %TEMP%claudeerify-round3):**
 - ~~**Groups is unusable:** the preview stage throws every frame (`render/enemies.js:764` `world.events.length`, then `.step`; the preview world has no events or voxel fields: `ai/groupBehaviour.js` `previewWorld`, `groups/stage.js:232`), so the view freezes and switching groups or sections does nothing; placing a group fails (`placeGroup → setMode → flush` throws).~~ Fixed (branch `editorFix`): the preview world carries an empty voxel grid and no events (ai/groupBehaviour.js `emptyGround`); every preset previews, Place puts the patrol in with its route (test/groupsStage.test.js; captures in %TEMP%claudeedfix-shots).
@@ -113,7 +110,7 @@ Still to see in a real browser:
 - **This round, not all seen yet**: Groups ([CS](plans/PLAN3.md#phase-cs--groups-a-module-for-groups-of-agents)); the winter look and wind-blown snow ([CP](plans/PLAN3.md#phase-cp--the-winter-look-and-what-the-wind-carries)); sculpting with the bare body, and mouse-wheel zoom in sculpt mode ([CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)); the new bikes ([CQ](plans/PLAN3.md#phase-cq--riders-on-their-bikes-the-bikes-look-the-kit-on-a-bent-back)); Objects beyond the 2026-11-28 check: import, export, the Rig's and the Story's use ([CT](plans/PLAN3.md#phase-ct--objects-a-module-for-designing-objects)).
 - **Not seen or heard**: the road, the weather and the wind on a car in `winterPass` (CH); the dog's scent (BZ, no scene shows it); the creaking floors (CD).
 - **Done in node, mostly not seen** (PLAN3 BI–BU): the sea battle, voyages, a shipyard repair, the intro at speed on a GPU, the ballistics' and the sea's sounds, the forests' creatures, the forest floor, hail, the castle's court, the submarine, the feast; the saves, Access tabs and profiler on an idle machine.
-- **AV, written but not seen**: the scanned sets at the dock, in the great forest and the city; the city's road markings, props and gravel roofs; the fog volume; the steam's wisps ([AV](plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes)).
+- **AV, written but not seen**: the scanned sets at the dock, in the great forest and the city; the city's road markings, props and gravel roofs; the fog volume (a dark band on the forest's path at medium, to look into); the steam's wisps; the scenes dressed 2026-11-30 (the carrier's non-skid deck and painted hull, the house's rooms, the camp, the armour range's grass, the tank field's tree lines, the city's canopies); the frame times again with the mirror's beat on a quiet machine ([AV](plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes)).
 - **Faces**: the close-ups in the scenes (the captain's papers, the tavern's locals, the intro's gentleman) taken again ([BV](plans/PLAN3.md#phase-bv--faces-that-move)).
 - **On a discrete GPU**: that auto starts at high and climbs to ultra, and each tier's cost ([CF](plans/PLAN3.md#phase-cf--quality-scales-with-the-hardware-the-audit)).
 - **The older list**: poses, sounds, film cameras, sailing, driving, the gate, the smithy, the seated drivers and the crash, the riot, the river patrols, the reef (its GPU frame time), the dolphins and the whale, the colossus and the spray, the armour range, the crash's ragdoll, the furniture fire, the seamen's and villagers' clothes. Most are covered by node tests only.

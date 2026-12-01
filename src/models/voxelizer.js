@@ -31,7 +31,10 @@ import { spotToWorld, voyageToWorld } from '../voyage/spots.js';
  * Common options:
  *  material   material name
  *  mode       'set' (default) | 'fill' (only empty cells) | 'carve' (make empty)
- *             | 'replace' (only occupied cells)
+ *             | 'replace' (only occupied cells) | 'finish' (only the occupied cells' finish
+ *             set: what their surface is drawn as, their material and state untouched; a
+ *             room's plaster over the inner face of its brick: render/worldSurface.js; with a
+ *             material, only that material's cells: not the glass in a wall's windows)
  *  fill       0..1 probability per voxel (foliage, grass)
  *  moisture   override default moisture
  *  temp       initial temperature
@@ -621,7 +624,9 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     const z1 = Math.min(clip ? clip[3] : world.nz - 1, Math.ceil(mx[2] / h) + 1);
     if (clip && (x1 < x0 || z1 < z0)) continue;
     const mode = p.mode ?? 'set';
-    const id = mode === 'carve' ? 0 : materialId(p.material);
+    const id = mode === 'carve' || mode === 'finish' ? 0 : materialId(p.material);
+    // (a finish over one material only: given, the others in its box are left as they are)
+    const finishOnly = mode === 'finish' && p.material ? materialId(p.material) : null;
     const fill = p.fill ?? 1;
     const salt = Math.floor((p.seed ?? 0) * 1000) + ownerIndex * 31;
     const group = p.group ? ++world.groupCounter : 0; // one rigid panel per primitive
@@ -662,6 +667,10 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
           if (mode === 'fill' && world.mat[i]) return;
           if (mode === 'replace' && !world.mat[i]) return;
           if (fill < 1 && hash3(i * 13 + salt) > fill) return;
+          if (mode === 'finish') {
+            if (world.mat[i] && (finishOnly == null || world.mat[i] === finishOnly)) world.setFinish(i, p.finish);
+            return;
+          }
           if (mode === 'carve') {
             if (world.mat[i]) world.clearVoxel(i);
             return;

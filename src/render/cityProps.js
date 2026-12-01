@@ -16,6 +16,9 @@ import { MAT } from '../sim/materials.js';
  *  - on the flat roofs (not the houses' gables): air-conditioning units, vent stacks with their
  *    cowls, a skylight or two on the bigger ones (the roof itself drawn as ballast gravel:
  *    render/worldSurface.js streetLayer);
+ *  - a canopy over a block's main entrance (on the coarse grid only: models/cityBuilding.js lays a
+ *    thin slab of voxels on a fine one, and leaves it out at a metre, where it was a metre-thick
+ *    lump): a slab on two tie rods to the wall above it, a painted fascia along its front edge;
  *  - the windows: the city's panes are its glass voxels, a metre each; round every pane that
  *    looks out a frame (its jambs, head and a mullion, standing a few cm proud of the wall) and a
  *    sill under it, so a facade reads as windows set in a wall, not a grid of dark blobs (the pane
@@ -50,6 +53,8 @@ export class CityProps {
       vent: { geo: ventStack(), mat: pale },
       skyFrame: { geo: skylightFrame(), mat: pale },
       skyGlass: { geo: skylightGlass(), mat: pane },
+      canopy: { geo: canopySlab(), mat: material('concrete', { color: '#d9d7d2', space: 'object' }) },
+      canopyMetal: { geo: canopyMetal(), mat: paint },
       winFrame: { geo: null, mat: material('steel', { color: '#e4e2dc', roughness: 2.2, metalness: 0.05, space: 'object' }) },
       winSill: { geo: null, mat: material('stoneAshlar', { color: '#d8d4cc', scale: 0.5, space: 'object' }) },
     };
@@ -71,7 +76,7 @@ export class CityProps {
       if (i < 0 || k < 0 || i >= nx || k >= nz) return S.y + h;
       return (colTop[i + nx * k] + 1) * h;
     };
-    const at = { post: [], lens: [], bin: [], benchWood: [], benchIron: [], bollard: [], ac: [], acFan: [], vent: [], skyFrame: [], skyGlass: [], winFrame: [], winSill: [] };
+    const at = { post: [], lens: [], bin: [], benchWood: [], benchIron: [], bollard: [], ac: [], acFan: [], vent: [], skyFrame: [], skyGlass: [], canopy: [], canopyMetal: [], winFrame: [], winSill: [] };
     // (yaw: the prop's +x towards the road)
     const put = (kind, x, z, yaw) => at[kind].push([x, yAt(x, z), z, yaw]);
     for (const e of S.edges) {
@@ -116,6 +121,13 @@ export class CityProps {
       if (b.kind === 'house' || !b.rect) continue;
       const [x0, z0, x1, z1] = b.rect.map((v, i) => v + (i % 2 ? oz : ox));
       const w = x1 - x0, d = z1 - z0;
+      // (a canopy over its main entrance, out from the wall it faces the street by: on the coarse grid)
+      const out = { n: [0, -1], s: [0, 1], e: [1, 0], w: [-1, 0] }[b.facing];
+      const E = b.entrances?.find((q) => q.kind === 'main' && !q.floor) ?? null;
+      if (h > 0.3 && out && E) {
+        const yaw = Math.atan2(-out[1], out[0]);
+        for (const kind of ['canopy', 'canopyMetal']) at[kind].push([E.p[0] + ox, yAt(E.p[0] + ox + out[0] * 1.5, E.p[1] + oz + out[1] * 1.5), E.p[1] + oz, yaw]);
+      }
       if (w < 6 || d < 6) continue;
       let seed = (b.seed ?? 1) * 9301 + 49297;
       const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -316,6 +328,22 @@ function skylightGlass() {
     p.rotateX(-Math.PI / 2 + s * 0.33);
     p.translate(0, 0.46, s * 0.47);
     g.push(p);
+  }
+  return merge(g);
+}
+
+/** A canopy's slab: 1.4 m out from the wall (+x), 3 m wide, its underside 2.8 m up. */
+export function canopySlab() {
+  return new THREE.BoxGeometry(1.4, 0.14, 3).translate(0.7, 2.87, 0);
+}
+function canopyMetal() {
+  const g = [new THREE.BoxGeometry(0.05, 0.26, 3.04).translate(1.42, 2.88, 0)];
+  // two tie rods from the wall 1.3 m above the slab down to its front edge
+  for (const z of [-1.2, 1.2]) {
+    const rod = new THREE.CylinderGeometry(0.02, 0.02, Math.hypot(1.35, 1.25), 6);
+    rod.rotateZ(Math.atan2(1.35, 1.25));
+    rod.translate(0.68, 2.94 + 0.62, z);
+    g.push(rod, new THREE.BoxGeometry(0.03, 0.18, 0.12).translate(0.015, 4.2, z));
   }
   return merge(g);
 }

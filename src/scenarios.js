@@ -538,9 +538,14 @@ export const SCENARIOS = {
     world: { size: [300, 16, 120], h: 1, ground: 'soil' },
     weather: w({ ambient: 16, windSpeed: 3, windDir: 0, time: 11, season: 'summer' }),
     timeScale: 1,
-    view: { camera: [6, 14, 18] },
+    view: { camera: [6, 14, 18], edge: 'grass' }, // (meadow round the range: render/edgeGround.js)
     walkStart: { p: [12, null, 52], yaw: 0 },
     objects: [
+      // (phase AV) the range dressed: green grass either side of the firing lane (in the world's own
+      // ground layer: no step, nothing in a line of fire), the lane itself (z 30-50, from the
+      // firing point to the berm) the beaten earth the rounds fall in
+      { type: 'road', params: { length: 282, width: 30, material: 'grass', color: '#5f7a3a', inGround: true, centreLine: false, posts: false }, x: 141, z: 15 },
+      { type: 'road', params: { length: 282, width: 70, material: 'grass', color: '#5f7a3a', inGround: true, centreLine: false, posts: false }, x: 141, z: 85 },
       // the backstop: an earth berm across the end of the range (what misses ends in it)
       { type: 'terrain', params: { width: 16, depth: 118, base: 0.2, surface: 'soil', moisture: 0.1, areas: [{ name: 'Berm', shape: 'rectangle', x: 0, z: 0, width: 12, depth: 116, height: 9, slope: 4, profile: 'smooth', surface: 'soil' }] }, x: 290, z: 60 },
       { type: 'tank', params: { fireEvery: 12, fireAtX: 0, fireAtZ: 70, ammo: 'HE HE APFSDS' }, x: 20, z: 40, y: 'auto' },
@@ -639,7 +644,9 @@ export const SCENARIOS = {
     world: { size: [360, 12, 80], h: 1, ground: 'soil' },
     weather: w({ ambient: 18, windSpeed: 3, windDir: 0, time: 15, season: 'summer' }),
     timeScale: 1,
-    view: { camera: [10, 7, 22], target: [60, 2, 42], edge: 'grass' },
+    // (tree lines along the field's long sides, past its edge: at its metre voxels a tree is a few
+    // leaf voxels, so they stand on the edge ground, drawn, not simulated: render/edgeTrees.js)
+    view: { camera: [10, 7, 22], target: [60, 2, 42], edge: 'grass', edgeTrees: { kinds: ['oak', 'birch', 'oak'], sides: ['n', 's'], spacing: 8, depth: 16 } },
     walkStart: { p: [12, null, 30], yaw: Math.PI / 2 },
     objects: [
       // the ground: grassland over the soil, low rises along both edges, a churned dirt track down

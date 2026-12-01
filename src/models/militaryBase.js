@@ -85,13 +85,13 @@ export const hqBuilding = {
     for (const s of [-1, 1]) prims.push({ shape: 'box', min: [s * W - (s > 0 ? t : 0.01), 1.0, -1], max: [s * W + (s > 0 ? 0.01 : t), Math.min(H - 0.6, 2.3), 1], material: 'glass', color: [0.35, 0.45, 0.5], density: thin(0.006) });
     // the door (steel, painted), a canopy over it and a step before it
     prims.push(
-      { shape: 'box', min: [dx - 0.6, 0, D - t], max: [dx + 0.6, 2.2, D + 0.01], material: 'steel', color: [0.24, 0.3, 0.22], density: thin(0.004), anchored: true },
+      { shape: 'box', min: [dx - 0.6, 0, D - t], max: [dx + 0.6, 2.2, D + 0.01], material: 'steel', finish: 'paintedSteel', color: [0.24, 0.3, 0.22], density: thin(0.004), anchored: true },
       { shape: 'box', min: [dx - 1.3, 2.6, D], max: [dx + 1.3, 2.6 + Math.max(h, 0.15), D + 1.4], material: 'concrete', color: [0.5, 0.5, 0.48], anchored: true },
     );
     // on the roof: two air-conditioning units, the antenna mast
     prims.push(
-      { shape: 'box', min: [W - 3.2, H, -D + 1.2], max: [W - 1.8, H + 1.0, -D + 2.4], material: 'steel', color: [0.7, 0.72, 0.7], density: 0.15 },
-      { shape: 'box', min: [W - 5.2, H, -D + 1.2], max: [W - 3.8, H + 1.0, -D + 2.4], material: 'steel', color: [0.7, 0.72, 0.7], density: 0.15 },
+      { shape: 'box', min: [W - 3.2, H, -D + 1.2], max: [W - 1.8, H + 1.0, -D + 2.4], material: 'steel', finish: 'paintedSteel', color: [0.7, 0.72, 0.7], density: 0.15 },
+      { shape: 'box', min: [W - 5.2, H, -D + 1.2], max: [W - 3.8, H + 1.0, -D + 2.4], material: 'steel', finish: 'paintedSteel', color: [0.7, 0.72, 0.7], density: 0.15 },
     );
     if (p.mast) prims.push({ shape: 'cylinder', a: [-W + 2, H, -D + 2], b: [-W + 2, H + 7, -D + 2], r: 0.12, material: 'steel', density: thin(0.004), anchored: true });
     if (p.flag) {
@@ -237,7 +237,7 @@ export const guardPost = {
     prims.push({ shape: 'box', min: [bx - 0.45, Math.max(h, 0.1), bz + s * (B - t) - 0.01], max: [bx + 0.45, 2.1, bz + s * B + 0.01], mode: 'carve' });
     // the barrier: its post on the booth's side, the arm (red and white) across the road; up: E
     const pz = s * (half + 0.3);
-    prims.push({ shape: 'box', min: [-0.2, 0, pz - 0.2], max: [0.2, 1.1, pz + 0.2], material: 'steel', color: [0.3, 0.3, 0.3], density: 0.3, anchored: true });
+    prims.push({ shape: 'box', min: [-0.2, 0, pz - 0.2], max: [0.2, 1.1, pz + 0.2], material: 'steel', finish: 'paintedSteel', color: [0.3, 0.3, 0.3], density: 0.3, anchored: true });
     const seg = Math.max(0.5, h);
     for (let z = -half, k = 0; z < half - 1e-9; z += seg, k++) {
       prims.push({ shape: 'box', min: [-0.06, 0.9, z], max: [0.06, 1.1, Math.min(half, z + seg)], material: 'aluminium', color: k % 2 ? [0.9, 0.9, 0.88] : [0.8, 0.12, 0.1], density: thin(0.01), door: 'gate barrier', doorOpen: p.barrierOpen });

@@ -9,7 +9,7 @@ import { pbrSwitchPlan } from '../src/render/pbr.js';
 
 const AUDIT = ['tex', 'aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg'];
 // (better is lower: the frames between a far figure's animation updates)
-const LOWER_IS_MORE = new Set(['animRates', 'shadowEvery']);
+const LOWER_IS_MORE = new Set(['animRates', 'shadowEvery', 'detailPx', 'shadowPx', 'mirrorEvery']);
 const RANK = { aa: ['none', 'fxaa', 'smaa'], clouds: ['flat', 'volume'], mirror: ['env', 'planar'] };
 
 /** a ≥ b in quality (for the field k). */
@@ -56,10 +56,13 @@ test('the audit: ultra has room above high, high above the laptop', () => {
   assert.ok(P.ultra.waterMirror > P.high.waterMirror);
 });
 
-test('the laptop keeps its numbers: medium and below as tuned, LIVE defaults medium', () => {
+test('the laptop keeps its numbers: medium as tuned (low and lowest cheaper: PLAN3 AV), LIVE defaults medium', () => {
   const P = QUALITY_PRESETS;
   const was = { aniso: 8, waterMirror: 0.5, figFar: 23, figFull: 4, figDetail: 6, animRates: [1, 2, 4, 8], creatureLod: 1, leafNear: 20, cover: 1, sprayNear: 160, flameNear: 12, smokeSteps: 96, viewReach: 1, crowdNear: 1, oceanSeg: 1 };
-  for (const L of ['medium', 'low', 'lowest']) for (const k in was) assert.deepEqual(P[L][k], was[k], `${L}.${k}`);
+  for (const k in was) assert.deepEqual(P.medium[k], was[k], `medium.${k}`);
+  // (low and lowest: the integrated GPU's cheaper tiers, nearer detail distances; never more than medium)
+  for (const L of ['low', 'lowest']) for (const k in was) assert.ok(atLeast(k, P.medium[k], P[L][k]), `${L}.${k}`);
+  for (const k of ['figFar', 'leafNear', 'cover', 'smokeSteps', 'waterMirror']) assert.ok(P.low[k] < P.medium[k], `low.${k} cheaper`);
   for (const k in was) assert.deepEqual(LIVE[k], was[k], `LIVE.${k}`);
   assert.equal(P.medium.tex, 512);
   assert.equal(P.lowest.tex, 256);
@@ -166,8 +169,8 @@ test('a switch moves the features’ numbers, and back (render/qualityApply.js)'
   assert.ok(COVER_RANGE.grass > before.cover.grass);
   assert.ok(leafShare(30) > before.leaf, 'all the leaf cards further out');
   assert.ok(animalLod(20) < before.animal, 'the fur shells further out');
-  // the laptop's tier: exactly as before
-  applyQualityKnobs(presetOf(4));
+  // the laptop's tier (medium): exactly as before
+  applyQualityKnobs(presetOf(2));
   assert.deepEqual({ ...FIGURE_FAR }, before.far);
   assert.deepEqual(FIGURE_LOD.rates, before.rates);
   assert.equal(lod.budgets.character, before.full);
@@ -183,4 +186,16 @@ test('a face animates only where its figure is at full detail: figDetail reaches
     const P = QUALITY_PRESETS[lv];
     assert.ok(P.figDetail >= P.faceFar, `${lv}: figDetail ${P.figDetail} m ≥ faceFar ${P.faceFar} m`);
   }
+});
+
+test('low and lowest nearer than medium: the figures, the leaves, the cover (PLAN3 AV: the cheaper tiers)', async () => {
+  const { applyQualityKnobs } = await import('../src/render/qualityApply.js');
+  const { FIGURE_FAR } = await import('../src/render/enemies.js');
+  const { COVER_RANGE } = await import('../src/render/groundCover.js');
+  const { leafShare } = await import('../src/render/trees.js');
+  applyQualityKnobs(presetOf(2));
+  const med = { far: FIGURE_FAR.in, cover: COVER_RANGE.grass, leaf: leafShare(18) };
+  applyQualityKnobs(presetOf(3));
+  assert.ok(FIGURE_FAR.in < med.far && COVER_RANGE.grass < med.cover && leafShare(18) < med.leaf);
+  applyQualityKnobs(presetOf(2));
 });

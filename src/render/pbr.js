@@ -149,6 +149,13 @@ export const PBR_LAYERS = [
   // voxels by their colour and lie (render/worldSurface.js cityLayer)
   L('asphalt', 2, [0.4, 0.4, 0.41], { relief: 0.006, dirt: 0.5, sharp: 1, tw: 0.3, hex: 1 }),
   L('paving', 2, [0.6, 0.58, 0.55], { relief: 0.008, moss: 0.4, dirt: 0.7, sharp: 1, tw: 0.3 }),
+  // the other scenes (phase AV): the carrier's flight deck (its deckSteel: a non-skid coat, not bare
+  // polished metal), painted steel (a ship's hull and island, the camp's doors and plant: a prim's
+  // finish over its steel, the paint's colour the voxel's own), glazed floor tiles (a kitchen's, a
+  // bathroom's, a galley's: a finish over a slab)
+  L('nonSkid', 4, [0.33, 0.33, 0.34], { relief: 0.004, dirt: 0.5, sharp: 1, tw: 0.9, hex: 1, decal: 0.3 }),
+  L('paintedSteel', 2, [0.52, 0.54, 0.55], { relief: 0.003, moss: 0.1, dirt: 0.6, sharp: 1, tw: 1 }),
+  L('floorTiles', 1.2, [0.78, 0.76, 0.72], { relief: 0.003, dirt: 0.4, sharp: 1, tw: 0.8, decal: 0 }),
 ];
 export const PBR_NAMES = PBR_LAYERS.map((l) => l.name);
 export const PBR = Object.fromEntries(PBR_NAMES.map((n, k) => [n, k]));
@@ -159,7 +166,7 @@ const OF_SIM = {
   soil: 'soil', wood: 'timberPlanks', bark: 'bark', oak: 'bark', willow: 'bark', pine: 'barkPine', deadWood: 'timberBeam', twigs: 'bark',
   leaves: 'leafLitter', needles: 'needleLitter', grass: 'grass', steel: 'steel', basalt: 'rock', aluminium: 'steel', copper: 'steel', glass: 'glass',
   ceramic: 'clay', brick: 'brick', concrete: 'concrete', plaster: 'plaster', ceilingTile: 'plaster', steelProfile: 'steel', cable: 'iron',
-  stone: 'stoneAshlar', deckSteel: 'steel', bedrock: 'rock', quarrySand: 'gravel', ossuary: 'stoneRubble', bone: 'plaster', tiles: 'roofTiles',
+  stone: 'stoneAshlar', deckSteel: 'nonSkid', bedrock: 'rock', quarrySand: 'gravel', ossuary: 'stoneRubble', bone: 'plaster', tiles: 'roofTiles',
   shingles: 'shingles', rubber: 'concrete', plastic: 'plaster', foam: 'plaster', fabric: 'cloth', paper: 'plaster', pages: 'plaster', books: 'cloth',
   wax: 'plaster', beeswax: 'plaster', wick: 'cloth', gasoline: 'glass', propane: 'glass', water: 'glass', charcoal: 'char', ash: 'ash',
   ashlar: 'stoneAshlar', beachSand: 'sand', hillRock: 'rock', cotton: 'cloth', polyester: 'cloth', brass: 'steel', sandstone: 'stoneAshlar',
@@ -483,14 +490,23 @@ export function pbrTick(renderer) {
 }
 
 // the cache of baked procedural layers: IndexedDB, keyed by the bake's source and the layer's own
-// numbers (an edit to either bakes it afresh)
-const CACHE_V = (() => {
+// numbers (an edit to either bakes it afresh). The source is the layer's own: the shared code round
+// the layers' functions and its own function (a layer added, or another's edited, leaves the rest
+// cached: with the whole source as the key, every layer was baked again, minutes on the laptop)
+const fnv = (s) => {
   let h = 2166136261;
-  const s = BAKE_FRAG + BAKE_VERT;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return (h >>> 0).toString(36);
-})();
-const cacheKey = (k, size) => `${CACHE_V}|${size}|${k}|${JSON.stringify(PBR_LAYERS[k])}`;
+};
+/** The bake's source a layer is keyed by: the shared prelude and main(), and its own #if block. */
+export function bakeSourceOf(k, frag = BAKE_FRAG) {
+  const a = frag.indexOf('#if LAYER == 0'), z = frag.lastIndexOf('#endif');
+  if (a < 0 || z < 0) return frag;
+  const m = frag.slice(a, z).match(new RegExp(`#(?:el)?if LAYER == ${k}\\n([\\s\\S]*?)(?=#elif LAYER|$)`));
+  return frag.slice(0, a) + (m ? m[1] : `#${k}`) + frag.slice(z) + BAKE_VERT;
+}
+const CACHE_V = PBR_LAYERS.map((_, k) => fnv(bakeSourceOf(k)));
+const cacheKey = (k, size) => `${CACHE_V[k]}|${size}|${k}|${JSON.stringify(PBR_LAYERS[k])}`;
 let db = null;
 function idb() {
   if (!db)

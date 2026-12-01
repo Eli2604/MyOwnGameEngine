@@ -115,6 +115,8 @@ import { WaterMirror } from './waterMirror.js';
 import { StirrerRenderer } from './stirrers.js';
 import { RopeRenderer } from './ropes.js';
 import { BodyWeatherFx } from './bodyWeatherFx.js';
+import { DetailCull } from './detailCull.js';
+import { EdgeTrees } from './edgeTrees.js';
 
 const SKY_CLEAR = new THREE.Color(0x8fb7dc);
 const SKY_GREY = new THREE.Color(0x8d939a);
@@ -582,6 +584,42 @@ export class View {
     return this.vision.setMode(mode);
   }
 
+  /**
+   * The trees past a scene's edge (its view.edgeTrees, main.js sets this.edgeTreesSpec: { kinds, sides,
+   * spacing, depth }), standing on the edge ground at y: each kind grown once in a small world of its
+   * own at 0.25 m (the tree model, render/trees.js's build), copied to every spot (render/edgeTrees.js).
+   * Fewer on the low tiers (their share). Built after the scene is in (a dynamic import: the simulation's
+   * code is not the view's).
+   */
+  plantEdgeTrees(world, y) {
+    this.edgeTrees?.dispose();
+    const spec = this.edgeTreesSpec;
+    if (!spec || y == null || !this.trees) return;
+    const token = (this._edgeTreesFor = world);
+    import('../sim/createSimulation.js').then(({ createSimulation }) => {
+      if (this._edgeTreesFor !== token || this.world !== world) return;
+      const TPL = new Map();
+      const grow = (kind) => {
+        if (TPL.has(kind)) return TPL.get(kind);
+        let it = null;
+        try {
+          const P = { oak: { height: 11, crownRadius: 4.6, trunkRadius: 0.4, branches: 8 }, birch: { height: 12, crownRadius: 3, trunkRadius: 0.2 }, pine: { height: 14, crownRadius: 3, trunkRadius: 0.3 }, beech: { height: 13, crownRadius: 4.5, trunkRadius: 0.35 } }[kind] ?? {};
+          const R = Math.ceil((P.crownRadius ?? 4) + 1.5);
+          const sim = createSimulation({ world: { size: [2 * R, (P.height ?? 10) + 3, 2 * R], h: 0.25 }, weather: { ambient: 15 }, objects: [{ type: 'tree', params: { species: kind, ...P, seed: 3 + TPL.size }, x: R, z: R }] });
+          const t = sim.world.trees?.[0];
+          if (t) it = this.trees.build(sim.world, t);
+        } catch (e) {
+          console.warn('edge trees: no', kind, e);
+        }
+        TPL.set(kind, it);
+        return it;
+      };
+      const share = (this.preset?.cover ?? 1) * (spec.share ?? 1);
+      this.edgeTrees ??= new EdgeTrees(this.trees);
+      this.edgeTrees.build(world, grow, () => y, { ...spec, share: Math.min(1, share) });
+    });
+  }
+
   setWorld(world, cameraOffset, keepCamera = false, markers = []) {
     this.world = world;
     this.markers.setMarkers(markers, world);
@@ -726,6 +764,8 @@ export class View {
       this.ground.rotation.x = 0;
       this.ground.scale.set(1, 1, 1);
     }
+    // trees past the edge, on that ground (a scene's view.edgeTrees: the tank field's tree lines, render/edgeTrees.js)
+    this.plantEdgeTrees(world, edge ? edge.y : null);
     // a shore's land (a beach, its dunes) carried on past the box's sides, the sea's side left to the
     // ocean: the world's edge no longer a cut through the beach (render/edgeGround.js shoreSkirt)
     if (this.skirt) {
@@ -1416,6 +1456,7 @@ export class View {
     }
     this.sun.shadow.radius = P.softness;
     this.post?.configure({ ...P, ao: P.ao && this.aoOn });
+    this.waterMirror.every = P.mirrorEvery ?? 1; // (the water's mirror drawn every so many frames: render/waterMirror.js mirrorDue)
     // the clouds: flat or a volume, its steps, its resolution, its range (render/clouds.js; no compile)
     this.clouds?.configure(P);
     this.skyR.configure(P); // (the night sky's stars, meteors, aurora: render/nightSky.js SKY_TIERS)
@@ -1750,6 +1791,13 @@ export class View {
       this.clouds.render(this.camera, db.x, db.y);
     } else this.clouds.ok = false;
     this.fitShadows();
+    // small things far off left out of this frame (render/detailCull.js; the tier's detailPx, shadowPx):
+    // under a pixel or two not drawn, a few pixels across not drawn into the sun's map; put back after
+    if (this.preset?.detailPx || this.preset?.shadowPx) {
+      this.camera.updateMatrixWorld();
+      const db = r.getDrawingBufferSize((this._cullRes ??= new THREE.Vector2()));
+      (this.detailCull ??= new DetailCull()).apply(this.scene, this.camera, db.y, { detailPx: this.preset.detailPx, shadowPx: this.preset.shadowPx, shadows: this.sun.shadow.intensity > 0 && this.sun.shadow.autoUpdate });
+    }
     // the water's mirror drawn, the copy of the scene behind it armed (render/waterMirror.js)
     this.waterMirror.prepare(this, [this.inland.mesh, this.rainPuddles.mesh, this.puddles.mesh, this.sea, this.waterworks.group]);
     // the weather zones' fog banks: a volume in the post-processing, else the points
@@ -1773,6 +1821,7 @@ export class View {
       overlayDone = true;
     } else r.render(this.scene, this.camera);
     this.waterMirror.finish();
+    this.detailCull?.restore();
     // overlay: flames, sparks, spray. After the volume (or AO) pass the screen has no depth
     // buffer, so the particles test against the scene depth texture themselves.
     const depth = useVolume ? this.volume.target.depthTexture : aoDepth;

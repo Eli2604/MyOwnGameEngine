@@ -897,6 +897,94 @@ Surf surf(vec2 uv) {
   s.m = 0.0;
   return s;
 }
+#elif LAYER == 39
+// non-skid: a carrier's flight deck coat (a 4 m tile): dark grey epoxy with grit rolled into it (a
+// fine sharp grain catching the light), the deck plates' welded seams under it every 2 m, the
+// tyres' rubber laid in streaks along the deck, fuel and hydraulic stains, the coat worn paler
+// in patches where it is walked and towed over
+Surf surf(vec2 uv) {
+  vec3 g = vor(uv * 220.0, vec2(220.0), 1.0);
+  float grit = (1.0 - smoothstep(0.08, 0.3, g.z)) * (0.5 + 0.5 * g.y);
+  vec2 pf = fract(uv * 2.0);
+  float seam = 1.0 - smoothstep(0.0, 0.004, min(min(pf.x, 1.0 - pf.x), min(pf.y, 1.0 - pf.y)));
+  float f1 = fbm(uv, vec2(5.0), 5), f2 = fbm(uv, vec2(40.0), 3);
+  // (the tyre marks: long thin dark streaks along u, broken)
+  float lane = fbm(vec2(uv.x * 0.25, uv.y), vec2(1.0, 24.0), 3);
+  float tyre = smoothstep(0.62, 0.72, lane) * smoothstep(0.35, 0.65, fbm(uv + 4.0, vec2(3.0, 2.0), 3));
+  float stain = smoothstep(0.66, 0.8, fbm(uv + 17.0, vec2(4.0), 4));
+  float worn = smoothstep(0.55, 0.75, fbm(uv + 9.0, vec2(3.0), 4));
+  Surf s;
+  vec3 coat = uBase * (0.9 + 0.2 * f1) * (0.94 + 0.12 * f2);
+  coat = mix(coat, coat * 1.25, worn * 0.6);
+  vec3 a = mix(coat, coat * 1.35, grit * 0.5);
+  a = mix(a, vec3(0.05, 0.05, 0.055), tyre * 0.75);
+  a = mix(a, a * vec3(0.6, 0.58, 0.55), stain * 0.7);
+  a *= 1.0 - 0.35 * seam;
+  s.a = a;
+  s.h = 0.45 + 0.4 * grit + 0.05 * f2 - 0.25 * seam + 0.05 * tyre;
+  s.r = clamp(0.82 - 0.25 * grit * (1.0 - tyre) + 0.08 * tyre - 0.35 * stain - 0.1 * worn, 0.3, 1.0);
+  s.m = 0.0;
+  return s;
+}
+#elif LAYER == 40
+// painted steel: a ship's or a building's plating under its paint (a 2 m tile): plates 2 m × 1 m with
+// welded seams (a bead each side), the plates dished a little between their frames, the paint's
+// orange-peel; rust weeping in streaks down from a few points (the tile's v is down a wall's height),
+// the paint chipped to rust here and there, salt and grime in patches
+Surf surf(vec2 uv) {
+  vec2 pq = vec2(uv.x, uv.y * 2.0), pid = floor(pq), pf = fract(pq);
+  float e = min(min(pf.x, 1.0 - pf.x) * 2.0, min(pf.y, 1.0 - pf.y) * 1.0);
+  float bead = 1.0 - smoothstep(0.0, 0.006, e);
+  float dish = smoothstep(0.0, 0.25, e);
+  float peel = fbm(uv, vec2(160.0), 2);
+  float f1 = fbm(uv, vec2(6.0), 5);
+  // rust: from sources (one in some cells of a coarse grid), weeping down v
+  vec2 rq = uv * vec2(6.0, 3.0), rid = mod(floor(rq), vec2(6.0, 3.0)), rf = fract(rq);
+  vec2 rs = h22(rid + uSeed * 2.3);
+  float hasR = step(0.55, h12(rid * 1.9 + uSeed));
+  float dx = abs(rf.x - rs.x) - 0.04 * fbm(uv + rid.x, vec2(2.0, 30.0), 2);
+  float below = rf.y - rs.y * 0.5;
+  float streak = hasR * step(0.0, below) * (1.0 - smoothstep(0.0, 0.05 + 0.08 * below, dx)) * (1.0 - smoothstep(0.2, 1.0, below));
+  float chip = smoothstep(0.74, 0.8, fbm(uv + 23.0, vec2(30.0), 4));
+  float grime = smoothstep(0.55, 0.85, fbm(uv + 31.0, vec2(4.0), 4));
+  Surf s;
+  vec3 paint = uBase * (0.95 + 0.1 * f1) * (0.98 + 0.04 * peel);
+  vec3 rust = vec3(0.26, 0.11, 0.04) * (0.7 + 0.6 * fbm(uv, vec2(80.0), 3));
+  vec3 a = mix(paint, paint * vec3(0.78, 0.66, 0.55), streak * 0.65);
+  a = mix(a, rust, chip);
+  a = mix(a, a * 0.8, grime * 0.5);
+  a *= 1.0 - 0.18 * bead;
+  s.a = a;
+  s.h = 0.5 + 0.1 * dish + 0.25 * bead + 0.03 * peel - 0.15 * chip;
+  s.r = clamp(0.5 + 0.1 * peel + 0.3 * chip + 0.15 * grime + 0.1 * streak, 0.3, 1.0);
+  s.m = 0.0;
+  return s;
+}
+#elif LAYER == 41
+// floor tiles: glazed ceramic squares (0.3 m, four to the tile's 1.2 m) in pale grout, each tile its
+// own shade, the glaze a little wavy and glossy, the grout darker with dirt, a hairline-cracked tile
+Surf surf(vec2 uv) {
+  vec2 q = uv * 4.0, id = mod(floor(q), vec2(4.0)), f = fract(q);
+  float rnd = h12(id * 1.31 + uSeed);
+  float e = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)) * 0.3;
+  float tile = smoothstep(0.002, 0.004, e);
+  float bev = smoothstep(0.0, 0.01, e);
+  float wav = fbm(uv + rnd * 7.0, vec2(12.0), 3);
+  float speck = step(0.9, vor(uv * 120.0, vec2(120.0), 1.0).y) * 0.5;
+  vec2 cd = normalize(vec2(1.0, rnd * 2.0 - 1.0));
+  float crk = step(0.93, rnd) * (1.0 - smoothstep(0.0, 0.003, abs(dot(f - 0.5, vec2(-cd.y, cd.x)) * 0.3 + (wav - 0.5) * 0.01)));
+  float dirt = fbm(uv, vec2(10.0), 3);
+  Surf s;
+  vec3 glaze = uBase * (0.92 + 0.14 * rnd) * (0.97 + 0.06 * wav) * (1.0 - 0.15 * speck);
+  vec3 grout = uBase * vec3(0.62, 0.6, 0.57) * (0.7 + 0.4 * dirt);
+  vec3 a = mix(grout, glaze, tile);
+  a *= 1.0 - 0.6 * crk;
+  s.a = a;
+  s.h = tile * (0.6 + 0.1 * bev + 0.03 * wav) + (1.0 - tile) * 0.3 - 0.2 * crk;
+  s.r = mix(0.85, 0.12 + 0.1 * wav, tile);
+  s.m = 0.0;
+  return s;
+}
 #endif
 
 void main() {

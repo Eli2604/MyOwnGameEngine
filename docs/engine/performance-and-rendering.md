@@ -252,11 +252,11 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
   first) and the glow of hot material; the thermal view as it was. Only chunks with an awake block
   (sim/activity.js) are shaded again (the cubes too: render/voxels.js shades only the awake blocks,
   all of them after a rebuild, and uploads only what changed).
-- **Materials** (render/pbr.js, render/pbrBake.js): 39 procedural materials (stone ashlar and
+- **Materials** (render/pbr.js, render/pbrBake.js): 42 procedural materials (stone ashlar and
   rubble, brick, plaster, planks, beams, bark, soil, grass, sand, wet sand, gravel, cobbles, moss,
   thatch, roof tiles, shingles, iron, steel, glass, cloth, rock, concrete, the water's edge, char,
   ash, clay, rope, net, leather, burlap, straw, wrought iron, algae; for the forest leaf litter,
-  needle litter and pine bark; for the city asphalt and paving), each a GLSL function of its tile baked once on the GPU into two texture arrays (albedo +
+  needle litter and pine bark; for the city asphalt and paving; for the carrier and the rooms non-skid, painted steel and floor tiles), each a GLSL function of its tile baked once on the GPU into two texture arrays (albedo +
   height; normal + roughness + metalness), sampled triplanar, hex-tiled where the pattern has no
   courses (no repeat shows), with a large-scale variation, and weathered: dirt in crevices (the
   texture's hollows, the mesh's occlusion) and near the ground, moss on what faces up. A triangle
@@ -383,6 +383,39 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
     lanes coming into each junction and a zebra at each crossing; thin quads just over the road (its
     height from the world's columns), one mesh, one draw call, worn white paint (a noise in the
     alpha).
+- **The other scenes** (phase AV, after the forest and the city; written and node-tested, not yet
+  seen in the browser: the browser time went to the frame-time measurements):
+  - *The carrier*: its flight deck (deckSteel) is the `nonSkid` layer, a dark grey coat with grit
+    rolled into it, the plates' welded seams under it, tyre streaks and fuel stains, worn paler in
+    patches (it was the library's bare, polished steel: a mirror); the painted markings keep their
+    voxels' colours (its tint weight 0.9). The island, the bulkheads, deckheads and pipes below are
+    `paintedSteel` (2 × 1 m plates, welded seams, rust weeping down from a few points, chipped
+    paint: the voxel's colour the paint's), the passageways' decks non-skid, and the hull drawn
+    round the slice (render/hull.js) in the same painted steel, its bands' colours from its
+    vertices (it was a plain metallic grey).
+  - *Finishes without voxels* (models/voxelizer.js mode `'finish'`, with a material only its
+    cells): what a surface is drawn as, set over what is there and nothing else (no material, no
+    state changed). The furnished house: its brick plastered inside, the ceilings plaster under
+    the first floor's boards and the roof slab, an oak floor (`timberPlanks`) in the living room and
+    `floorTiles` (glazed 0.3 m tiles in grout) in the kitchen and the hall; the windows' glass in
+    the walls left as glass.
+  - *The camp*: its doors, water tanks and gate post painted steel.
+  - *The armour range*: grass (moist, green) either side of the firing lane in the ground's own
+    layer (models/militaryBase.js road, `inGround`: no step, nothing raised into a line of fire),
+    the lane itself beaten earth from the firing point to the berm, the meadow round it
+    (`view.edge: 'grass'`).
+  - *The tank field's tree lines* (render/edgeTrees.js; a scene's `view.edgeTrees`): at metre voxels
+    a tree is a few leaf voxels, so trees stand past the field's long sides on its edge ground, in
+    clumps with gaps, drawn and never simulated: each kind (oak, birch) grown once in a small world
+    of its own at 0.25 m and drawn by render/trees.js, its bark segments and leaf cards copied to
+    every spot (turned, scaled about its foot) into one TreeBatch a kind: two draws a kind, four
+    with the shadow, whatever their number; the wind and the season as the forest's. Fewer on the
+    low tiers (their `cover`).
+  - *The city's entrance canopies* (render/cityProps.js): over every block's main entrance on its
+    metre grid (where models/cityBuilding.js leaves its voxel slab out), a slab 1.4 m out at 2.8 m
+    on two tie rods, a painted fascia: two instanced draws for all of them.
+  - *The bake's cache keyed per layer* (render/pbr.js `bakeSourceOf`): the shared code and the
+    layer's own function. Three layers added no longer bake the other 39 again on every machine.
 - **Light and the frame** (render/view.js, render/post.js): the sky dome (and a dark ground) as
   an environment map (PMREM, made again when the sky changes, at most every 2 s, always the same
   size: no compiles), the hemisphere light turned down by as much; the sun's shadow fitted round
@@ -483,6 +516,21 @@ by render/quality.js `governFrame` (render/view.js `governQuality` feeds it each
 
 Tested in test/qualityGovernor.test.js (spikes, compiles, a GPU-bound and a CPU-bound scene, a
 light one, the see-saw).
+
+The cheaper medium and low tiers (phase AV; *Known limits* below for the measurements):
+
+- **small things far off** (render/detailCull.js; `detailPx`, `shadowPx`): on medium a mesh under
+  1 pixel across on the screen is not drawn that frame (nor into the water's mirror), one under 3
+  casts no shadow into the sun's map; low 1.5 and 4, lowest 2 and 4; high and ultra draw all of it.
+  Bounding spheres only, childless meshes only, what is not frustum culled left alone; put back
+  after the frame;
+- **the water's planar mirror** (render/waterMirror.js `mirrorDue`; `mirrorEvery`: 1 high and ultra,
+  2 medium, 3 low, 4 lowest): the whole scene drawn a second time, kept for a frame or more (its
+  texture and matrix together), at once when the eye moves over 0.5 m or turns over 3°;
+- **low and lowest nearer**: the full figures (`figFar` 18 and 14 m, medium 23), their animation
+  rates, the leaf cards (`leafNear` 14 and 10 m), the ground cover (× 0.75, × 0.5), the flames, the
+  smoke's steps (64, 48), the sea's spray, the edge's reach, the mirror's size (0.35, 0.25), the
+  ocean's rings. Medium keeps the numbers it was tuned to on the laptop.
 
 What medium and below also leave out for the frame (*Known limits* below): the sun's shadow map is
 drawn every other frame (`shadowEvery`; at once when its fit moves by a tenth: a cut; high and ultra
@@ -810,8 +858,30 @@ scenes still too slow to play smoothly:
 - **The rainy yard** (`rainyYard`): 33 ms a step (rain on solids at rest no longer wakes their
   blocks).
 - **The sea battle’s and the kraken’s additions** (seaVisuals; measured with the machine at full load, so to be measured again): a boarding near the eye with its fallen falling as ragdolls was ~65 ms a step before the far-off ones were laid down at once (src/ship/deckRagdoll.js: physics only within 150 m of the eye, at most 4 falling a ship, 1/30 s steps); five bodies falling near the eye ~10–25 ms a 0.2 s step for the 1–2 s they fall; the kraken’s step ~0.95 ms at 1/60 s while crushing (was ~0.2–0.4); two ships in battle 7.1 ms a step (unchanged). The drawing: a torn sail’s holes ~3 ms once when its tear changes, the holes ~4 ms once when a mark is added, two draw calls for all holes, one for the ink; not timed in a browser.
-- The frame time on integrated GPUs with the AAA look (render/worldSurface.js, render/post.js): being
-  worked on (see [PLAN3 phase AV](../plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes)).
+- **The frame time on integrated GPUs with the AAA look** (phase AV, 2026-11-30; Intel UHD, headless
+  Chrome on D3D11 at 1100 × 700, the machine shared; the frame times are quantised to the display's
+  16.7 ms steps and swing by up to a third between runs, so take differences under ~20 % as noise).
+  Frame time p50 / mean in ms, two windows each, draws and triangles a frame with the shadow pass,
+  the view's own CPU time (the lap profiler):
+
+  | Scene | Before, medium | Before, low | After (cull, nearer low), medium | After, low |
+  |---|---|---|---|---|
+  | dock (intro, held) | 67 / 68, 67 / 75; 549 draws, 2.7 M tris; view 46 | 83 / 89 (a fresh bake at 256 in it); 536 draws | 100 / 97, 84 / 91 (the same: the first load on a new origin, baking); 812 draws | 50 / 60, 50 / 61; 418 draws, 1.9 M tris; view 44 |
+  | city | 133 / 129, 117 / 123; 1220 draws, 5.6 M tris; view 36 | 83 / 106, 67 / 106; 1003 draws | 133 / 128 (cull on or off the same) | (not measured) |
+  | greatForest | 100 / 108, 167 / 164; 1090 draws, 6.9 M tris; view 96 | 167 / 168, 183 / 167; 706 draws | 100 / 120, 84 / 108; 843 draws, 5.7 M tris; view 71 | 83 / 94, 83 / 100; 614 draws, 4.5 M tris; view 55 |
+  | furnishedHouse | 50 / 55, 34 / 57; 212 draws, 1.9 M tris; view 28 | 33 / 41, 33 / 44; 198 draws | (not measured) | (not measured) |
+
+  The "after" runs were made before the mirror's beat (mirrorEvery) went in, the medium dock's while
+  the new origin baked its layers. What the city showed, each switched in turn at medium (the
+  frame's p50 / mean): as it was 133 / 128; the shadows off 133 / 135, the bloom off 133 / 144, the
+  clouds flat 133 / 131, the firefly guard, grade and FXAA off 133 / 129: none of them; the water's
+  mirror off 117 / 124; the resolution at half 100 / 116. So the city's frame on the laptop is
+  the scene drawn twice (the mirror) and its pixels' shading, and the JavaScript (57 ms of laps, 36
+  of it the view): no post pass or the sun's shadow is worth taking off on medium. The cull left out
+  105 of 815 meshes in the city at night, 0 at the dock; the forest's draws 1090 → 843 at medium and
+  706 → 614 at low. Not done: the scene's own shading cheaper on medium (its triplanar layers skip a
+  projection under 3 % already; a dynamic resolution under the tier's), the mirror's and the main
+  frame's measurements again with mirrorEvery, a quieter machine for the comparison.
 - Scenes to fix while there:
   - the great forest's opening camera sits inside a tree crown;
   - `riverPatrol`'s opening camera faces away from the camp

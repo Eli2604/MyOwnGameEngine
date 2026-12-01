@@ -84,6 +84,20 @@ export default {
       B(3.4, f0, -iz, 4.0, f0 + 0.9, -iz + 0.6, { material: 'steel', color: [0.85, 0.85, 0.86], density: 0.15 }),
       B(4.05, f0, -iz, ix, f0 + 1.8, -iz + 0.64, { material: 'steel', color: [0.93, 0.93, 0.94], density: 0.1 }),
     );
+    // the rooms' finishes (drawn over the voxels, their materials as they are: models/voxelizer.js
+    // mode 'finish'): the brick's inner face plastered, the ceilings plaster under the boards and
+    // the roof slab, the living room's slab an oak floor, the kitchen's and the hall's tiled
+    const fin = (x0, y0, z0, x1, y1, z1, finish, material) => prims.push(B(x0, y0, z0, x1, y1, z1, { mode: 'finish', finish, material }));
+    for (const [y0, y1] of [[f0, ST], [f1, 2 * ST + 0.2]]) {
+      fin(-ix - h, y0, -iz, -ix, y1, iz, 'plaster', 'brick');
+      fin(ix, y0, -iz, ix + h, y1, iz, 'plaster', 'brick');
+      fin(-ix, y0, -iz - h, ix, y1, -iz, 'plaster', 'brick');
+      fin(-ix, y0, iz, ix, y1, iz + h, 'plaster', 'brick');
+    }
+    fin(-ix, ST, -iz, ix, ST + h, iz, 'plaster', 'wood');
+    fin(-ix, 2 * ST + 0.2, -iz, ix, 2 * ST + 0.2 + h, iz, 'plaster', 'concrete');
+    fin(-ix, 0, -iz, 0.5 + IW, f0, iz, 'timberPlanks', 'concrete');
+    fin(0.5 + IW, 0, -iz, ix, f0, iz, 'floorTiles', 'concrete');
     // rugs (flat: fabric on the floor, not bodies)
     prims.push(B(-3.4, f0, -2.6, -1.0, f0 + h * 0.5, -1.0, { material: 'fabric', color: [0.55, 0.2, 0.2], density: thin(0.01) }));
     prims.push(B(-3.4, f1, -1.4, -1.0, f1 + h * 0.5, -0.4, { material: 'fabric', color: [0.3, 0.35, 0.5], density: thin(0.01) }));
