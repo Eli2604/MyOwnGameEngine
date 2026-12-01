@@ -219,7 +219,11 @@ function stepBoarding(sim, m, dt) {
   const yawCar = c.yaw;
   // a frosted or snowed-in car: the driver clears its glass first (sim/carWinter.js), unless the
   // scene has him drive off half blind (params.clearGlass 'none')
-  if (B.phase === 'walk' && !B.cleared && s.drive) {
+  // (not before the car's winter state is there: sim/carWinter.js sets it up on a step of its own;
+  // in the browser the first step could come before it, and he walked past his frosted glass and
+  // drove off blind)
+  const winterDue = c.params?.frost && c.params.frost !== 'none' && !c.winter;
+  if (B.phase === 'walk' && !B.cleared && s.drive && !winterDue) {
     B.cleared = true;
     const jobs = c.winter && c.params?.clearGlass !== 'none' && c.winter.sight < 0.6 ? clearingJobs(c) : null;
     if (jobs?.length) {

@@ -13,7 +13,7 @@ import { DebrisRenderer } from './debris.js';
 import { WorldSurface } from './worldSurface.js';
 import { PostFX } from './post.js';
 import { bakePBR, pbrTick, setPBRQuality } from './pbr.js';
-import { presetOf, AUTO_BEST, QUALITY_LEVELS, governFrame, governReset, gpuClass, startLevel } from './quality.js';
+import { presetOf, AUTO_BEST, QUALITY_LEVELS, governFrame, governReset, gpuClass, startLevel, cameraCut, CUT } from './quality.js';
 import { applyQualityKnobs } from './qualityApply.js';
 import { setFaceView } from '../operator/faceAnim.js';
 import { VolumeRenderer } from './volume.js';
@@ -1466,6 +1466,14 @@ export class View {
     if (this.loadingHold) {
       governReset(q, now); // (and ~20 s after it lifts: the scene settling)
       return;
+    }
+    // a camera cut: the window forgotten and the next CUT.holdS left out (quality.js cameraCut)
+    const cp = this.camera.getWorldPosition((this._gqP ??= new THREE.Vector3()));
+    const cd = this.camera.getWorldDirection((this._gqD ??= new THREE.Vector3()));
+    if (cameraCut(q, [cp.x, cp.y, cp.z], [cd.x, cd.y, cd.z])) {
+      governReset(q);
+      q.skipUntil = Math.max(q.skipUntil ?? 0, now + CUT.holdS);
+      q.cuts = (q.cuts ?? 0) + 1;
     }
     const progs = this.renderer.info?.programs?.length ?? 0;
     if (progs !== q.progs) {

@@ -179,3 +179,31 @@ test('after a load, the scene settling is not judged (nothing gathered for LADDE
   }
   assert.ok(l3.length > 0);
 });
+
+test('a camera cut: the view jumping (a film cut, another view) is told from the camera moving; the ladder held after it', async () => {
+  const { cameraCut, CUT } = await import('../src/render/quality.js');
+  const st = {};
+  assert.equal(cameraCut(st, [0, 2, 0], [0, 0, 1]), false, 'the first frame: nothing to compare');
+  // an orbit, a walk, a car followed at 30 m/s: no cut
+  assert.equal(cameraCut(st, [0.5, 2, 0], [0.05, 0, 0.998]), false);
+  assert.equal(cameraCut(st, [1, 2, 0.1], [0.1, 0, 0.995]), false);
+  // a jump to another place, or a sharp turn: a cut
+  assert.equal(cameraCut(st, [26, 4, -9], [0.1, 0, 0.995]), true);
+  assert.equal(cameraCut(st, [26, 4, -9], [1, 0, 0]), true);
+  assert.equal(cameraCut(st, [26.2, 4, -9], [0.99, 0, 0.1]), false);
+  // the governor with a cut in the middle of slow frames: its window forgotten (as View.governQuality does), no step down on them
+  const q = { level: AUTO_BEST + 1 };
+  let now = 0, step = null;
+  for (let i = 0; i < 60 * 30 && step == null; i++) {
+    now += 1 / 30;
+    // (a cut every 4 s, the frames slow for the 3 s after it, as what comes into view is built)
+    const sinceCut = now % 4;
+    if (sinceCut < 1 / 30) {
+      governReset(q);
+      q.skipUntil = now + CUT.holdS;
+    }
+    const skip = now < (q.skipUntil ?? 0);
+    step = governFrame(q, sinceCut < 3 ? 60 : 30, now, skip);
+  }
+  assert.equal(step, null, 'no quality step from the slow frames after each cut');
+});

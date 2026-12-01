@@ -250,6 +250,28 @@ export function governFrame(q, ms, now, skip = false, opts = {}) {
 }
 
 /**
+ * A camera cut: the view jumped since the last frame (moved more than CUT.move m, or turned more
+ * than CUT.turn rad), a film's cut or you changing view (the walk, third person, another camera).
+ * st: kept between frames; pos and dir: the camera's place and its look (unit), [x, y, z].
+ * The frames just after a cut are not the scene's pace (what comes into view is meshed, its
+ * detail built, its programs compiled): the ladder stepped on them, a level down and soon back up,
+ * and each step changed the picture (its resolution, the grade, bloom and shadows, the materials
+ * rebuilt and drawn plain for a frame, the shadows gone till their programs were in): the flicker
+ * on changing the camera in ?scenario=winterMorning. View.governQuality holds the ladder after one.
+ */
+export const CUT = { move: 3, turn: 0.45, holdS: 3 };
+export function cameraCut(st, pos, dir) {
+  const was = st.camPos;
+  st.camPos = [pos[0], pos[1], pos[2]];
+  const wd = st.camDir;
+  st.camDir = [dir[0], dir[1], dir[2]];
+  if (!was) return false;
+  const moved = Math.hypot(pos[0] - was[0], pos[1] - was[1], pos[2] - was[2]);
+  const cos = wd ? wd[0] * dir[0] + wd[1] * dir[1] + wd[2] * dir[2] : 1;
+  return moved > CUT.move || Math.acos(Math.max(-1, Math.min(1, cos))) > CUT.turn;
+}
+
+/**
  * Forget the window being gathered (a scene loading, the governor off): it starts afresh; with now
  * (s), nothing is gathered for loadS after (each frame of a load pushes it on).
  */
