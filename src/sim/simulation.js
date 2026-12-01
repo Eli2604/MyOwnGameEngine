@@ -13,6 +13,7 @@ import { stepSurveil } from './surveil.js';
 import { stepLights, FIRE_SAMPLE } from './lights.js';
 import { stepWindows, catchWindowGlass, breakPane } from './windows.js';
 import { stepPuddles } from './rainPuddles.js';
+import { stepOpenWater } from './openWater.js';
 import { stepFoliage } from './foliage.js';
 import { brushThrough, stepBends, cutPlants } from './undergrowth.js';
 import { tread, stepTrails, hasGrass, findTrail, followTrail } from './trails.js';
@@ -658,6 +659,7 @@ export class Simulation {
     if (this.spray) this.applySpray(dt);
     // the rain water standing on the ground: puddles in the hollows, soaking and drying away (sim/rainPuddles.js)
     stepPuddles(this, dt, D);
+    stepOpenWater(this, dt, D); // ponds and rivers evaporating, rivers running out over the world's edge (sim/openWater.js)
     stepMud(this, dt); // soaked ground turning to mud, drying (sim/mud.js)
     stepSand(this, dt); // dry sand blown by the wind, drifting in the lee (sim/sand.js)
   }
