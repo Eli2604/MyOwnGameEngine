@@ -96,6 +96,38 @@ One line each; the details are under the phase.
 
 Bugs and look issues to fix, one line each:
 
+**Browser check round 5 (2026-12-02, captures in %TEMP%\claude\verify-round5\):**
+
+- **Groups:** after placing a group, the properties panel shows the World and Weather settings instead of the group (editor.js `placeGroup` → `selectNode`).
+- **Grass reads as water:** blue, glossy and tiled, with a hard edge, on the armour range and the tank field (worldSurface, the grass layer in pbrScans and pbrBake).
+- **First person:** the gloves draw as big tan balls, not hands; at the hip only the right hand shows and the rifle is half off the corner; the pistol is barely visible; the breathing-apparatus HUD sits over the weapon (walk/viewModel.js).
+- **X-ray and echo:** knights' helms and armour are dark opaque blocks (anatomyVision.js). Without the vision, the knight's helm is a plain untextured cylinder.
+- **Tank field:** the tree lines are leaf clumps floating with no trunks (render/edgeTrees.js).
+- **Water on the land:**
+  - run-off and mudflows draw as terrace strips, and the flooded plain as voxel squares (render/rainPuddles.js);
+  - a grey see-through V-shaped plane sits at the shoreline at high tide (render/oceanShore.js);
+  - at low tide, the sea looks like a canal between meadows.
+- **Coral and kelp** can't be seen, from above or below the surface (the CW undersea grounds, the underwater view).
+- **City:** the window-glass reflections spill past the frames as blue blotches; the entrance canopies are black bars (render/cityProps.js).
+- **seaSpray:** a vertical seam splits the view into underwater and above water. The launch with seamanship off capsizes within 12 s.
+- **Underwater charge:** an over-bright glowing blob, with no clear dome (render/shakeFx.js, the bloom).
+- **Terrain CW showcase:**
+  - the snow peak shows stair-stepped terraces, with a dotted band at the snow line;
+  - area outlines climb the tree crowns as white zigzags;
+  - the volcanic area is a glow sprite over grey slabs;
+  - ground patches have blocky edges.
+- **The furnished house:** shadowed walls turn saturated indigo, and the plaster has heavy blotches.
+- **The carrier:** the deck is blurred from the default overview.
+- **Pond (shakeLand):** hard faceted shards at the near bank.
+- **The wrong people for the scene:**
+  - soldiers in full kit sit on the house's sofa, drive the winter car, and climb the crag;
+  - the seamen's bare feet are boot shapes;
+  - a handspike man's torso is a striped cylinder.
+
+  (sim/occupants.js, models/climber.js, render/frigateCrew.js.)
+- **The crag's rock** is a flat grey block with sphere and pill holds, like an indoor wall.
+- **Winter yard:** the snow has a dark border where it meets the edge ground.
+
 - **The AAA look on the other scenes** (AV, branch `aaaScenes`, merged 2026-12-01, node-tested only): the dressed carrier, house, armour range, tank field and city canopies not yet seen in the browser; ~~the great forest's fog volume draws a dark screen-aligned rectangle and a fine stipple at medium~~ (fixed, branch `darkFog`: not the fog volume but the x-ray and echo's full-screen dark overlay, drawn with the vision off; the fog's dithered steps and its edge showed against that near black. With it hidden the forest at medium is 2.3 × brighter, no rectangle, no stipple; the Terrain CW showcase was the same bug); the city and house not re-measured at medium and low.
 - **After the round-3 fixes (2026-11-30):** the first-person view is still poor: a blocky rifle and the right glove a round lump under the sight, no finger on the trigger; a pistol held with the rifle's two-handed grip; in the x-ray and echo views the knights' armour and helmets are dark opaque blocks over the radiograph; the aurora's ribbons end in a straight vertical edge seen edge-on; the echo's organs faint.
 **Browser check round 3 (2026-11-28, captures in %TEMP%claudeerify-round3):**
