@@ -123,3 +123,27 @@ test('Place: the panel flushed (the stage hidden on the way to Edit world) draws
   assert.match(placed.params.patrolPath, /^0,0 6s look; 16,0; 16,-16 6s look; 0,-16$/, 'its route, editable in ◇ Patrols');
   box.remove();
 });
+
+test('Place: the group placed is the one selected, its own properties shown (not the World and Weather)', async () => {
+  globalThis.localStorage ??= memory();
+  const { Editor } = await import('../src/editor/editor.js');
+  const scene = { objects: [{ type: 'crate', x: 2, z: 2 }], world: { size: [40, 10, 40] } };
+  const shown = [];
+  const ed = Object.create(Editor.prototype);
+  Object.assign(ed, {
+    ctx: { scene, view: {}, restart() {}, state: {} },
+    sel: -1,
+    mode: 'groups',
+    snapshot() {},
+    setHint() {},
+    async setMode(m) { ed.mode = m; },
+    // (select shows the panel: what is selected when the rebuild shows it)
+    select(i) { ed.sel = i; shown.push(ed.node()?.type ?? 'world'); },
+  });
+  await ed.placeGroup(preset('preset-guards'));
+  assert.equal(ed.node()?.type, 'agentGroup');
+  assert.equal(shown.at(-1), 'agentGroup', 'the rebuild shows the group placed');
+  // (picked from the outliner: its params are the model's, so the panel has them)
+  const { MODELS } = await import('../src/models/index.js');
+  for (const k of ['name', 'kind', 'side']) assert.ok(k in MODELS.agentGroup.params && k in ed.node().params, k);
+});

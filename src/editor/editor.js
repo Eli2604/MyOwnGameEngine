@@ -507,8 +507,8 @@ export class Editor {
     this.snapshot();
     C.scene.objects.push(node);
     await this.setMode('edit');
-    this.rebuild();
     this.selectNode(node);
+    this.rebuild();
     this.setHint(`Placed: the squad ${node.params?.name ?? ''} (${node.params?.men?.length ?? 0} men${node.children?.length ? `, ${node.children.length} more` : ''}).`);
   }
 
@@ -820,8 +820,9 @@ export class Editor {
     this.snapshot();
     C.scene.objects.push(node);
     await this.setMode('edit');
-    this.rebuild();
+    // (selected before the rebuild, which shows it: the group's properties, not the world's)
     this.selectNode(node);
+    this.rebuild();
     this.setHint(`Placed: the group ${G.name} (${describeGroup(G, ensureLibrary())}).${G.behaviour.mode === 'patrol' ? ' Its route: ◇ Patrols.' : ''}`);
   }
 
@@ -947,8 +948,8 @@ export class Editor {
     this.snapshot();
     C.scene.objects.push(node);
     await this.setMode('edit');
-    this.rebuild();
     this.selectNode(node);
+    this.rebuild();
     this.setHint(`Placed: ${E.name} (📦 Objects).`);
   }
 
