@@ -381,3 +381,30 @@ test('the car\'s snow: no box of its voxels round a parked car, no slab on a roo
     }
   }
 });
+
+test('the winter morning: the driver walks to his car on the ground (not 0.3 m under it) and reaches it', async () => {
+  const { openScenario } = await import('../src/scenarios.js');
+  const { defaultParams } = await import('../src/models/index.js');
+  const sc = openScenario('winterMorning');
+  for (const o of sc.objects) o.params = { ...defaultParams(o.type), ...o.params };
+  const sim = createSimulation(sc);
+  sim.step(0.1);
+  const blue = sim.world.cars[0];
+  const man = sim.world.enemies.find((e) => e.civilian);
+  const from = man.p.slice();
+  let walked = 0, worst = 0, best = Infinity;
+  for (let t = 0; t < 30; t += 0.1) {
+    const q = man.p.slice();
+    sim.step(0.1);
+    if (man.anim === 'walk') {
+      walked += Math.hypot(man.p[0] - q[0], man.p[2] - q[2]);
+      // (the yard's top: one 0.2 m layer of soil; his feet on it as he walks)
+      worst = Math.max(worst, Math.abs(man.p[1] - 0.2));
+    }
+    best = Math.min(best, Math.hypot(man.p[0] - blue.x, man.p[2] - blue.z));
+  }
+  assert.ok(Math.abs(from[1] - 0.2) < 0.05, `placed on the ground (${from[1].toFixed(2)})`);
+  assert.ok(walked > 3, `he walked (${walked.toFixed(1)} m)`);
+  assert.ok(worst < 0.05, `his feet on the ground as he walks (${worst.toFixed(2)} m off)`);
+  assert.ok(best < 2, `he reached his car (${best.toFixed(2)} m from it)`);
+});

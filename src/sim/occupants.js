@@ -60,6 +60,24 @@ export function boardSequence(c, m, i = 'drive') {
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 /**
+ * His feet on the ground as he walks round the car. The walk and the clearing set only x and z, so
+ * he kept the height he was placed at: 0.3 m under the yard in ?scenario=winterMorning, his legs in
+ * the ground and the snow, and he seemed not to walk at all. This is the top of the ground under him,
+ * looked for from half a metre over his feet down (not the car's own voxels: he keeps clear of it by
+ * its corners), or the car's floor line yRef where there is none in reach.
+ */
+export function feetOnGround(w, m, yRef) {
+  const h = w?.h;
+  if (!h || !w.voxelAt || !w.mat || m.p[0] < 0 || m.p[2] < 0 || m.p[0] >= w.size[0] || m.p[2] >= w.size[2]) return (m.p[1] = yRef);
+  for (let y = Math.min(Math.max(m.p[1], yRef) + 0.5, w.size[1] - h * 0.5); y > yRef - 1.2 && y > 0; y -= h) {
+    const i = w.voxelAt(m.p[0], y, m.p[2]);
+    if (i < 0 || w.mat[i] === 0) continue;
+    return (m.p[1] = (Math.floor(y / h) + 1) * h);
+  }
+  return (m.p[1] = yRef);
+}
+
+/**
  * The way from p round car c to its `side` (−1 left, +1 right): the world direction [dx, dz] to the
  * next corner he must pass (clear of it by CORNER m), or null when the door is in plain view (he is
  * on its side already).
@@ -119,7 +137,7 @@ function clearingJobs(c) {
 }
 
 /** One step of clearing (B.jobs): to each job's place round the car, then the job. */
-function stepClearing(c, m, B, dt) {
+function stepClearing(c, m, B, dt, w) {
   const J = B.jobs[0];
   if (!J) {
     B.phase = 'walk';
@@ -139,6 +157,7 @@ function stepClearing(c, m, B, dt) {
       m.p[0] += (wx / wd) * step;
       m.p[2] += (wz / wd) * step;
       m.yaw = Math.atan2(wx, wz);
+      feetOnGround(w, m, at[1]);
       m.anim = 'walk';
       return true;
     }
@@ -200,7 +219,11 @@ function stepBoarding(sim, m, dt) {
   const yawCar = c.yaw;
   // a frosted or snowed-in car: the driver clears its glass first (sim/carWinter.js), unless the
   // scene has him drive off half blind (params.clearGlass 'none')
-  if (B.phase === 'walk' && !B.cleared && s.drive) {
+  // (not before the car's winter state is there: sim/carWinter.js sets it up on a step of its own;
+  // in the browser the first step could come before it, and he walked past his frosted glass and
+  // drove off blind)
+  const winterDue = c.params?.frost && c.params.frost !== 'none' && !c.winter;
+  if (B.phase === 'walk' && !B.cleared && s.drive && !winterDue) {
     B.cleared = true;
     const jobs = c.winter && c.params?.clearGlass !== 'none' && c.winter.sight < 0.6 ? clearingJobs(c) : null;
     if (jobs?.length) {
@@ -209,7 +232,7 @@ function stepBoarding(sim, m, dt) {
       B.t = 0;
     }
   }
-  if (B.phase === 'clear') return stepClearing(c, m, B, dt);
+  if (B.phase === 'clear') return stepClearing(c, m, B, dt, sim.world);
   if (B.phase === 'walk') {
     const dx = at[0] - m.p[0], dz = at[2] - m.p[2], d = Math.hypot(dx, dz);
     if (d < 0.08) {
@@ -224,6 +247,7 @@ function stepBoarding(sim, m, dt) {
       m.p[0] += (wx / wd) * step;
       m.p[2] += (wz / wd) * step;
       m.yaw = Math.atan2(wx, wz);
+      feetOnGround(sim.world, m, at[1]);
       m.anim = 'walk';
     }
     return true;

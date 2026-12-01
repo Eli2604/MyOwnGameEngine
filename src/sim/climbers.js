@@ -53,7 +53,7 @@ export function stepClimbers(sim, dt) {
       if (r === 'top') {
         C.state = 'top';
         C.t = C.rest ?? 4;
-        e.anim = 'mantle';
+        e.anim = 'idle'; // (the top-out done on the rock, ai/climbAI.js topOutStep: not the parkour mantle again on the top)
         C.top = e.p.slice();
       } else if (r === 'fell') {
         // landed: hurt by the height he fell (the first 2 m are nothing much)

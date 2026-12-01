@@ -7,18 +7,12 @@ take it off this list and record it in its plan phase.
 
 ## Being built now
 
-- **The user's bugs of 2026-11-30** (branch `userBugs`): item 1 under Next.
 
 ## Next
 
 In this order:
 
-1. **Bugs reported by the user (2026-11-30):**
-   - **A freezing morning** (`winterMorning`): the driver does not walk; a lot of flicker when the camera changes.
-   - **The crag** (`crag`): the soldiers climb, but unnaturally: legs crossed to push up, and at the ledge they jump straight up instead of mantling over it.
-   - **Going back in a Chrome tab does not free the memory**, so the machine stays slow: likely the back/forward cache keeping the page (its WebGL context, workers and world) alive. Release everything on `pagehide` (dispose the renderer, terminate the workers, drop the world) or opt out of the cache.
-   - **The showcase reloads shaders every time a card is opened** (each card opens `?scenario=…` as a new page). Switch scenes inside one page that stays loaded, and compile the shared shader programs once while the showcase opens, so each scene runs smoothly.
-2. **The Terrain editor, more** (user, 2026-11-30):
+1. **The Terrain editor, more** (user, 2026-11-30):
    - **A topographic map:** contour lines and height colouring, with the ground materials and the vegetation drawn clearly.
    - **Weather in the editor:** set wind, rain, snow and temperature there and see their effect at once (trees swaying, rain, snow cover).
    - **Areas with a character:** paint an area as volcanic (hot ground, steam, lava where it is hot enough: no volcano object needed), eternal snow (a snow line, glaciers), or boulder fields.
@@ -34,6 +28,8 @@ In this order:
 ### What the built features have left
 
 One line each; the details are under the phase.
+
+- **The user's bugs of 2026-11-30, done 2026-12-01** (docs/engine: vehicles, people-and-ai, performance-and-rendering, editor-and-tools): your own climb (walk/rockClimb.js, E at the top) still tops out the old way; the stand-in figures (before the sculpt is in) are not posed on the rock; low is ~45 % brighter than medium in winterMorning (a step of the ladder still shows); entering the walk froze the headless page 33–44 s the first time; the winterMorning driver is drawn with a rifle on his back; the bfcache path not measured (headless CDP never caches the page).
 
 - **Groups** ([CS](plans/PLAN3.md#phase-cs--groups-a-module-for-groups-of-agents)): Play reading the group's flocking weights; a pack's hunt; the herds' leader and a polygon home in Play; fish and apes on the stage; a Story action that spawns a group; members picked one by one.
 - **Objects** ([CT](plans/PLAN3.md#phase-ct--objects-a-module-for-designing-objects)): screened Poisson; the fingers' grip and the far figures for a carried object; normal and roughness maps of an imported model's textures; booleans' results remeshed; a Story spawn at a named place.

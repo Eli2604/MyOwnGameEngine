@@ -185,7 +185,10 @@ export function autoStep(q, ms, now, { top = AUTO_TOP, floor = QUALITY_LEVELS.le
       const gain = 1 - ms / J.before;
       if ((gain < L.gainMin || (ms > L.slowMs && gain < L.gainBig)) && J.from >= top) {
         q.useless = J.from;
-        q.uselessUntil = now + L.uselessS;
+        // (held 5 min, then 10, 20, 40, 80: each try is a step down and back up, the whole picture
+        // changing twice; on a machine where it never helps, it was tried again every 5 min)
+        q.uselessN = (q.uselessN ?? 0) + 1;
+        q.uselessUntil = now + L.uselessS * 2 ** Math.min(4, q.uselessN - 1);
         q.slowFor = q.fastFor = q.ultraFor = 0;
         q.upAt = null;
         return J.from;
@@ -252,6 +255,28 @@ export function governFrame(q, ms, now, skip = false, opts = {}) {
   const to = autoStep(q, m, now, opts);
   if (to != null) q.settleUntil = now + L.settleS;
   return to;
+}
+
+/**
+ * A camera cut: the view jumped since the last frame (moved more than CUT.move m, or turned more
+ * than CUT.turn rad), a film's cut or you changing view (the walk, third person, another camera).
+ * st: kept between frames; pos and dir: the camera's place and its look (unit), [x, y, z].
+ * The frames just after a cut are not the scene's pace (what comes into view is meshed, its
+ * detail built, its programs compiled): the ladder stepped on them, a level down and soon back up,
+ * and each step changed the picture (its resolution, the grade, bloom and shadows, the materials
+ * rebuilt and drawn plain for a frame, the shadows gone till their programs were in): the flicker
+ * on changing the camera in ?scenario=winterMorning. View.governQuality holds the ladder after one.
+ */
+export const CUT = { move: 3, turn: 0.45, holdS: 3 };
+export function cameraCut(st, pos, dir) {
+  const was = st.camPos;
+  st.camPos = [pos[0], pos[1], pos[2]];
+  const wd = st.camDir;
+  st.camDir = [dir[0], dir[1], dir[2]];
+  if (!was) return false;
+  const moved = Math.hypot(pos[0] - was[0], pos[1] - was[1], pos[2] - was[2]);
+  const cos = wd ? wd[0] * dir[0] + wd[1] * dir[1] + wd[2] * dir[2] : 1;
+  return moved > CUT.move || Math.acos(Math.max(-1, Math.min(1, cos))) > CUT.turn;
 }
 
 /**

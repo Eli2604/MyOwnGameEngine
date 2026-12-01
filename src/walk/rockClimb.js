@@ -397,8 +397,8 @@ export class RockClimb {
     // drawn hanging: your hands on the rope over you, your feet on the face
     const h = T.at, t = Math.tan(this.rec.spec.lean);
     const pts = {
-      handL: [h[0] + 0.06, h[1] + 0.55, h[2] - 0.05], handR: [h[0] - 0.06, h[1] + 0.45, h[2] - 0.05],
-      footL: [h[0] + 0.18, h[1] - 0.8, (h[1] - 0.8) * t], footR: [h[0] - 0.18, h[1] - 0.75, (h[1] - 0.75) * t],
+      handL: [h[0] - 0.06, h[1] + 0.55, h[2] - 0.05], handR: [h[0] + 0.06, h[1] + 0.45, h[2] - 0.05],
+      footL: [h[0] - 0.18, h[1] - 0.8, (h[1] - 0.8) * t], footR: [h[0] + 0.18, h[1] - 0.75, (h[1] - 0.75) * t],
     };
     const W = this.frame;
     const comW = W.toWorld(h);

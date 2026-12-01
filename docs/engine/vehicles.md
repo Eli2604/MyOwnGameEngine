@@ -197,6 +197,14 @@ a gusty 11 m/s side wind; yours on chains at the start).
 (sim/exhaust.js, sim/carWinter.js, render/carWinter.js, models/garage.js; PLAN3 CE.) Try it:
 `?scenario=winterMorning` (a yard after a night at −7 °C).
 
+- **The driver who walks to his car** (`crewBoard: 'walk in'`, sim/occupants.js): placed on the
+  ground a few metres off his door and kept on it as he walks and works round the car
+  (`feetOnGround`: the top of the ground under him). He was placed 0.3 m under the car's floor line
+  and the walk set only x and z: in winterMorning he went round his car with his legs in the yard and
+  the snow and seemed not to walk (fixed 2026-12-01). Whether he clears the glass is decided once
+  the car's winter state is there (in the browser the first step could come before it: he got in and
+  drove off blind). test/carWinter.test.js.
+
 - **Exhaust**: every running engine (cars, the SUV, vans, trucks, a hybrid's engine; not an EV) puts
   its exhaust into the air grid at its tailpipe each heat step: heat, water (more from a cold engine),
   a diesel's soot by its load and on a rev, its oxygen used. It drifts with the air and fills a closed

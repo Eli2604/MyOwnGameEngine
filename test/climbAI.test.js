@@ -56,7 +56,7 @@ test('a man who has learnt it is routed up the face; he climbs it, one at a time
     if (on.length === 2 && on[0].onRock.lane === on[1].onRock.lane && Math.abs(on[0].onRock.cl.com[1] - on[1].onRock.cl.com[1]) < 0.8) together = true;
     for (const m of on) {
       const P = m.onRock.pose;
-      assert.ok(P.hands.L || P.hands.R, 'a hand on the rock');
+      assert.ok(P.hands.L || P.hands.R || P.topOut > 0.8, 'a hand on the rock (off it only standing up at the top)');
       assert.ok(Math.abs(m.p[1] - (P.hips[1] - 0.97)) < 1e-6, 'his place: under his hips');
     }
   }
