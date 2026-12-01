@@ -2681,7 +2681,18 @@ downhill, waves by the sea floor, wind and moon, water that evaporates and flood
   its water and the air; the snow line holds while other snow melts; a boulder field; each forest plants
   its species, the jungle giant's buttresses and lianas; areas saved and rebuilt, in place on a taken-over
   ground equal to a full rebuild.
+- **Seen in a browser** (2026-12-01, one headless GPU Chrome, a 72 × 72 m showcase terrain with every
+  area, captures in %TEMP%\claude\tw2\shots2): it builds in 83–128 s (170 trees and plants, 85
+  geothermal sources, ~1.7 GB of JS heap); the map draws (12 contour levels at 1 m, 83 k cells, the
+  legend, the trees by group) from above and tilted; the snow peak's cap, the lava and the coral show.
+  The whole frame is dark in every capture although the light is a summer afternoon's (sun 2.27,
+  exposure 1, dayF 1): most likely the forest's fog volume (docs/TODO.md *Known problems*: its dark
+  screen-aligned rectangle), so the forests' close-ups are black and the looks are not judged yet. The
+  weather run reached 4–8 s of sim time in a minute at ×20: the 5.3 M-voxel world steps at ~0.5× real
+  time on the CPU (node: 46 steps in 20 s), so the preview's speed is capped by the world's size; the
+  geothermal step is 0.3 ms.
 - **Left**:
+  - The captures dark (above): to be looked at again once the forest fog's dark rectangle is fixed.
   - The sea plants and coral are voxels (coloured, no swaying fronds); the fish schools and sea life are
     not placed by them.
   - The hot ground's heat into the air is a fixed share; no hot-spring runoff, no sinter growing.

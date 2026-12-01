@@ -192,10 +192,10 @@ export class TopoOverlay {
     this.group.visible = false;
     this.group.renderOrder = 6;
     root.add(this.group);
-    this.sheet = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide }));
-    this.lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x3b2a1a, transparent: true, opacity: 0.75, depthWrite: false }));
-    this.index = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x1a0f05, transparent: true, opacity: 0.95, depthWrite: false }));
-    this.trees = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ vertexColors: true, size: 4, sizeAttenuation: true, transparent: true, depthWrite: false }));
+    this.sheet = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+    this.lines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x3b2a1a, transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false, fog: false }));
+    this.index = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x1a0f05, transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false, fog: false }));
+    this.trees = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ vertexColors: true, size: 4, sizeAttenuation: true, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
     for (const [o, r] of [[this.sheet, 6], [this.lines, 7], [this.index, 7], [this.trees, 8]]) {
       o.renderOrder = r;
       o.frustumCulled = false;
