@@ -13,6 +13,8 @@ import { stepSurveil } from './surveil.js';
 import { stepLights, FIRE_SAMPLE } from './lights.js';
 import { stepWindows, catchWindowGlass, breakPane } from './windows.js';
 import { stepPuddles } from './rainPuddles.js';
+import { stepOpenWater } from './openWater.js';
+import { stepSeaState } from './seaState.js';
 import { stepFoliage } from './foliage.js';
 import { brushThrough, stepBends, cutPlants } from './undergrowth.js';
 import { tread, stepTrails, hasGrass, findTrail, followTrail } from './trails.js';
@@ -455,6 +457,7 @@ export class Simulation {
     stepBends(w, dt); // the branches people pushed aside springing back (sim/undergrowth.js)
     stepTrails(w, dt); // trodden grass rising again (sim/trails.js)
     stepRings(w); // the ripples from people wading (sim/wading.js)
+    if (w.sea) stepSeaState(this, dt); // the tide on the sea, its floor's field for the waves near the shore (sim/seaState.js)
     if (w.sea) stepWaveSpray(this, dt); // the waves breaking on what stands in the sea: impacts, run-up, surges (sim/waveSpray.js)
     for (const m of this.world.enemies) if (m.tk) stepTelekinesis(m, dt);
     if (this.playerMage?.tk) stepTelekinesis(this.playerMage, dt);
@@ -628,6 +631,7 @@ export class Simulation {
     stepSprinklers(this, dt);
     // (weather zones: the rain per column, a shower over one hill: sim/weatherZones.js)
     const RF = rainField(w, this.weather);
+    w.rainingNow = D.rainRate > 0 || RF ? 1 : 0;
     if (D.rainRate > 0 || RF) {
       const per0 = D.rainRate * h * h * dt;
       const liquid = D.rainRate > 0 ? D.rainRate / Math.max(1e-9, (this.weather.rain ?? 0) / 3600) : snowShare(this.weather.ambient) >= 1 ? 0 : 1;
@@ -658,6 +662,7 @@ export class Simulation {
     if (this.spray) this.applySpray(dt);
     // the rain water standing on the ground: puddles in the hollows, soaking and drying away (sim/rainPuddles.js)
     stepPuddles(this, dt, D);
+    stepOpenWater(this, dt, D); // ponds and rivers evaporating, rivers running out over the world's edge (sim/openWater.js)
     stepMud(this, dt); // soaked ground turning to mud, drying (sim/mud.js)
     stepSand(this, dt); // dry sand blown by the wind, drifting in the lee (sim/sand.js)
   }
@@ -1346,11 +1351,14 @@ export class Simulation {
           mo += take / dry;
           ws = 1;
           // what it cannot absorb runs off and collects (puddles; on water: it joins it, a puddle
-          // on its surface becomes a water voxel on top: sim/water.js)
+          // on its surface becomes a water voxel on top: sim/water.js; on the open ground the rain
+          // water's field has it: groundRunoff)
           if (rest - take > 0) {
             const c = x + nx * z;
-            w.runoff[c] += rest - take;
-            (w.runoffY ??= new Int16Array(nx * w.nz))[c] = y;
+            if (!groundRunoff(w, i, c, rest - take)) {
+              w.runoff[c] += rest - take;
+              (w.runoffY ??= new Int16Array(nx * w.nz))[c] = y;
+            }
           }
         }
         // cold water on a hot brittle wall: thermal shock cracks it
@@ -2677,8 +2685,21 @@ function rainVoxel(R, i, m, c, y) {
   const take = Math.min(rest, Math.max(0, (M.maxMoisture - mo) * dry));
   moist[i] = mo + take / dry;
   if (moist[i] > 0) R.wetSkin[i] = 1;
-  if (rest - take > 0) {
+  if (rest - take > 0 && !groundRunoff(R.w, i, c, rest - take)) {
     R.runoff[c] += rest - take;
     (R.runoffY ??= R.w.runoffY ??= new Int16Array(R.nx * R.w.nz))[c] = y;
   }
+}
+
+/**
+ * Water running off voxel i (the top of column c, kg) onto the open ground: the rain water's field
+ * (sim/rainPuddles.js) has it, so it does not stand as voxels there too. While it rains the field
+ * has its own rain (true: gone); else (a hose, a sprinkler, the snow melting) it is put into the
+ * field. False: not the field's ground (no field, a roof, water).
+ */
+function groundRunoff(w, i, c, kg) {
+  const P = w.puddles;
+  if (!P || P.top[c] !== i || P.sink[c]) return false;
+  if (!(w.rainingNow > 0)) P.depth[c] += kg / (1000 * P.h * P.h);
+  return true;
 }

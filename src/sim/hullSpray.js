@@ -243,7 +243,7 @@ export function hullSprayBoat(w, f, dt, ctx) {
   const P = [0, 0, 0], Q = [0, 0, 0];
   const Hs = spec?.Hs ?? 0;
   const depth = Math.max(0.3, level - (f.bottom ?? level - 30));
-  const shoaled = spec ? Hs * shoal(depth, Hs) : 0;
+  const shoaled = spec ? Hs * shoal(depth, Hs, spec.Tp) : 0;
   // (the share of the big crests a gale breaks at it, whitecaps: none under ~6 m/s, most of them past ~18)
   const pBreak = ctx.pBreak ?? (spec ? 0.8 * smooth(6, 18, spec.U ?? 0) : 0);
   const bw = (S.burst ??= []);

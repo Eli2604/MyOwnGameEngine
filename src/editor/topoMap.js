@@ -9,12 +9,17 @@
  *    sand, rock, snow, the new grounds…);
  *  - the vegetation: each tree a dot of its kind's colour (needle, broadleaf, jungle and palms,
  *    the undergrowth), as big as its crown;
- *  - a legend of what the colours mean.
+ *  - a legend of what the colours mean;
+ *  - run-off and floods (PLAN3 CX): where the rain gathers and runs (the area draining through
+ *    each cell, D8: blue lines thickening down the valleys, sim/runoff.js flowAccumulation), the low
+ *    ground a rise of the rivers and ponds by `flood` m would flood (sim/runoff.js floodZone), and
+ *    where water stands or runs in the simulation now (the rain water's field).
  *
  * The pure parts (the grid, the contours, the colours) are tested in node (test/terrainCharacter.test.js);
  * TopoOverlay draws them with three.js for the Terrain mode (editor/terrainMode.js).
  */
 import * as THREE from 'three';
+import { flowAccumulation, floodZone } from '../sim/runoff.js';
 
 /** The surfaces' colours on the map and their legend's names (models/terrain.js SURFACES keys). */
 export const SURFACE_MAP = {
@@ -148,9 +153,47 @@ export function contourLines(G, interval, { indexEvery = 5, maxLevels = 400 } = 
   return out;
 }
 
+/**
+ * The run-off and flood layer of a map grid (in place): G.acc the area draining through each cell
+ * (m²), G.flood the low ground a rise of `rise` m floods, G.live the water on the ground in the
+ * simulation now (m; w: its world, T: the terrain, its frame), if any.
+ */
+export function flowLayer(G, rise = 0.5, w = null, T = null) {
+  G.acc = flowAccumulation(G.H, G.nx, G.nz, G.cell);
+  G.flood = floodZone(G.H, G.W, G.nx, G.nz, rise);
+  const P = w?.puddles;
+  if (P && T?.frame) {
+    G.live = new Float32Array(G.nx * G.nz);
+    for (let k = 0; k < G.nz; k++)
+      for (let i = 0; i < G.nx; i++) {
+        const [x, , z] = T.frame.toWorld(G.x0 + i * G.cell, 0, G.z0 + k * G.cell);
+        G.live[i + G.nx * k] = P.depthAt(x, z);
+      }
+  } else G.live = null;
+  return G;
+}
+
 /** The colour of a map cell: by height (t of the range) or by its surface; water over it blue. */
 export function cellColor(G, c, mode, SURFACE_KEYS) {
   const water = G.W[c] === G.W[c];
+  if (mode === 'flow' && G.acc) {
+    // the ground pale by its height, the streams blue by the area they drain (log), the flood
+    // zone amber, water running in the simulation now bright cyan
+    const t = (G.H[c] - G.min) / Math.max(0.5, G.max - G.min);
+    let col = water ? [0.25, 0.45, 0.85] : [0.82 + 0.1 * t, 0.82 + 0.08 * t, 0.78 + 0.06 * t];
+    if (!water && G.flood?.[c]) col = [0.95, 0.72, 0.35];
+    const s = Math.max(0, Math.min(1, Math.log10(G.acc[c] / (G.cell * G.cell)) / 3)); // (1 cell .. 1000 cells)
+    if (!water && s > 0.33) {
+      const k = (s - 0.33) / 0.67;
+      col = [col[0] * (1 - k) + 0.1 * k, col[1] * (1 - k) + 0.35 * k, col[2] * (1 - k) + 0.9 * k];
+    }
+    const d = G.live?.[c] ?? 0;
+    if (d > 0.002) {
+      const k = Math.min(1, d / 0.03);
+      col = [col[0] * (1 - k), col[1] * (1 - k) + 0.85 * k, col[2] * (1 - k) + 0.95 * k];
+    }
+    return col;
+  }
   if (mode === 'materials') {
     const key = SURFACE_KEYS[G.S[c]];
     const col = SURFACE_MAP[key]?.[0] ?? [0.7, 0.7, 0.7];
@@ -166,7 +209,12 @@ export function cellColor(G, c, mode, SURFACE_KEYS) {
 /** What the map's legend lists: [[colour, label], …] for the mode, the surfaces present, the trees. */
 export function legendItems(G, mode, SURFACE_KEYS, treeKinds = []) {
   const out = [];
-  if (mode === 'materials') {
+  if (mode === 'flow') {
+    out.push([[0.1, 0.35, 0.9], 'Where the rain gathers and runs (darker: more of it)']);
+    out.push([[0.95, 0.72, 0.35], 'Floods when the water rises']);
+    out.push([[0.25, 0.45, 0.85], 'Water (ponds, rivers, the sea)']);
+    out.push([[0, 0.85, 0.95], 'Water on the ground now (the simulation)']);
+  } else if (mode === 'materials') {
     const seen = new Set(G.S);
     for (const s of seen) {
       const key = SURFACE_KEYS[s];

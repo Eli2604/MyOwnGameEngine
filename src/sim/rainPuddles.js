@@ -1,5 +1,7 @@
 import { MATERIALS, MAT } from './materials.js';
 import { F_LIQUID } from './world.js';
+import { flowSheet, layoutGround, stepEarth, handOff } from './runoff.js';
+import { evaporationRate, ledgerOf } from './openWater.js';
 
 /**
  * Rain water on the ground (PLAN2 C): a depth of water per voxel column, on the top surface the
@@ -8,10 +10,12 @@ import { F_LIQUID } from './world.js';
  *  - It rains into it (less under a crown: the leaves hold some), it soaks away into what it
  *    lies on (sand and gravel fast, soil and turf slower, mud hardly, paving and rock almost not),
  *    and dries off after (the sun, the wind, the warmth; not while it rains).
- *  - It runs downhill: each cell gives to its lower neighbours by the difference of the water
- *    surfaces (ground + depth), so what falls on a slope gathers in the hollows: puddles. The
- *    ground has a little relief of its own (turf bumps, uneven paving) so that on the flat too
- *    the water stands in patches. Into the sea, a pond, a river: gone; over the world's edge: gone.
+ *  - It runs downhill (sim/runoff.js: a shallow-water flow on the column grid, PLAN3 CX), so what
+ *    falls on a slope runs off, gathers in the hollows (puddles) and in the valleys (rills and
+ *    streams), and runs into the ponds, rivers and the sea (their water: the voxels'); on loose
+ *    ground a heavy flow carries earth down (a mudflow). The ground has a little relief of its own
+ *    (turf bumps, uneven paving) so that on the flat too the water stands in patches. An open
+ *    field (the world's ground goes on past its edge: stepPuddles) lets it run out over the edge.
  *  - What has rained before the scene starts (weather.rainFallen, mm) is there at the start,
  *    already run together.
  * The water: field.depth (m) per column; the surface it lies on: field.base (m).
@@ -45,8 +49,49 @@ const hash = (i) => {
   return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
 };
 
+/**
+ * The voxel ground's terraces (steps one voxel high) laid as a ramp: each column's height eased
+ * towards its neighbours' that are at most a voxel off (two passes of a 5 × 5 mean), never more
+ * than half a voxel from its own top; higher steps (a wall, a kerb, a cliff) are left as they are.
+ */
+export function rampTerraces(base, nx, nz, h, top) {
+  const raw = Float32Array.from(base);
+  const tmp = new Float32Array(base.length);
+  let src = raw;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let cz = 0; cz < nz; cz++)
+      for (let cx = 0; cx < nx; cx++) {
+        const c = cx + nx * cz;
+        if (top[c] < 0) {
+          tmp[c] = src[c];
+          continue;
+        }
+        const b = raw[c];
+        let s = 0, n = 0;
+        for (let dz = -2; dz <= 2; dz++) {
+          const z = cz + dz;
+          if (z < 0 || z >= nz) continue;
+          for (let dx = -2; dx <= 2; dx++) {
+            const x = cx + dx;
+            if (x < 0 || x >= nx) continue;
+            const j = x + nx * z;
+            if (top[j] < 0 || Math.abs(raw[j] - b) > h * 1.01) continue;
+            s += src[j];
+            n++;
+          }
+        }
+        const v = s / n;
+        tmp[c] = Math.max(b - h * 0.5, Math.min(b + h * 0.5, v));
+      }
+    src = Float32Array.from(tmp);
+  }
+  base.set(src);
+}
+
 export class PuddleField {
-  constructor(world, fallenMm = 0) {
+  constructor(world, fallenMm = 0, { open = false } = {}) {
+    this.open = open;
+    this.ledger = ledgerOf(world);
     this.nx = world.nx;
     this.nz = world.nz;
     this.h = world.h;
@@ -55,16 +100,18 @@ export class PuddleField {
     this.base = new Float32Array(n); // the surface it lies on (with the relief), m
     this.soak = new Float32Array(n); // m/s it soaks away
     this.catchRain = new Float32Array(n); // share of the rain that reaches it (0 under a roof)
-    this.sink = new Uint8Array(n); // water there (a pond, the sea): what runs in is gone
+    this.sink = new Uint8Array(n); // water there (a pond, the sea): what runs in goes into it (sim/runoff.js handOff)
+    this.liquid = new Uint8Array(n); // its top is a liquid (a pond's water, lava)
+    this.seaSink = new Uint8Array(n); // under the sea's level (the tide moves it: seaLevel)
     this.drain = new Float32Array(n); // m/s it runs off (paving to its gutters; not out of a hollow)
     this.store = new Float32Array(n); // m of water the ground under it can still take in
     this.top = new Int32Array(n).fill(-1); // the voxel it lies on
-    this.next = new Float32Array(n);
     this.version = 0;
     this.total = 0; // m³ standing
     this.acc = 0;
     this.layout(world);
     this.seenGeom = world.geomVersion;
+    this.pond0 = Uint8Array.from(this.liquid); // (the ponds and rivers as they were: sim/openWater.js strandedToSheet)
     if (fallenMm > 0) this.prefill(world, fallenMm);
   }
 
@@ -73,6 +120,7 @@ export class PuddleField {
     const { nx, nz, ny, mat, flags, owner } = w;
     const trees = new Set((w.trees ?? []).map((t) => t.owner).filter((o) => o != null));
     const cars = w.carOwners;
+    const rel = new Float32Array(nx * nz); // (the ground's own relief, over the ramped voxels)
     for (let cz = 0; cz < nz; cz++)
       for (let cx = 0; cx < nx; cx++) {
         const c = cx + nx * cz;
@@ -106,19 +154,27 @@ export class PuddleField {
         const y = Math.floor(found / nx) % ny;
         const name = MATERIALS[mat[found]].name;
         const liquid = flags[found] & F_LIQUID || name === 'water';
-        this.sink[c] = liquid ? 1 : 0;
+        this.liquid[c] = liquid ? 1 : 0;
         // (on a roof it runs down the steps and off the edge onto the ground below; a flat one holds it)
         this.catchRain[c] = share;
         const relief = PAVED.has(name) ? PUDDLE.relief.paved : PUDDLE.relief.natural;
-        this.base[c] = (y + 1) * w.h + (hash(c) - 0.5) * relief + (hash(c * 7 + 3) - 0.5) * relief * 0.5;
+        this.base[c] = (y + 1) * w.h;
+        rel[c] = (hash(c) - 0.5) * relief + (hash(c * 7 + 3) - 0.5) * relief * 0.5;
         this.soak[c] = (INFILTRATION[name] ?? 0.05) / 3.6e6;
         this.drain[c] = PAVED.has(name) ? PUDDLE.drain / 3.6e6 : 0;
         if (!this.laid) this.store[c] = (STORE[name] ?? 0.5) / 1000;
       }
+    // a slope of the voxel ground is terraces a voxel high: the ground the water runs on is laid
+    // over them as a ramp (as the ground is drawn: render/mesher.js GROUND_RAMP), so it runs down a
+    // slope rather than standing on each terrace; a wall, a kerb two voxels high stays a step
+    rampTerraces(this.base, nx, nz, w.h, this.top);
+    for (let c = 0; c < nx * nz; c++) if (this.top[c] >= 0) this.base[c] += rel[c];
     // a hollow: lower than the ground round it (a few cm): what runs into it stays; elsewhere
     // the paving's fall takes the water to its gutters (the voxel ground is flat; paving is not)
     this.laid = true;
     const { base, top, drain } = this;
+    layoutGround(this, w);
+    this.seaLevel(w, true);
     for (let cz = 0; cz < nz; cz++)
       for (let cx = 0; cx < nx; cx++) {
         const c = cx + nx * cz;
@@ -151,46 +207,34 @@ export class PuddleField {
       this.depth[c] = d;
     }
     for (let k = 0; k < 400; k++) this.flow(0.25);
+    let tot = 0;
+    for (const d of this.depth) tot += d;
+    this.total = tot * this.h * this.h; // (so that it steps on: it dries, soaks, runs into the ponds)
     this.version++;
   }
 
-  /** The water evening out between neighbours, downhill; into a sink or over the edge: gone. */
+  /**
+   * The sea's level (the tide moves it, sim/seaState.js): the columns under it are the sea's.
+   * Again when it has moved a centimetre.
+   */
+  seaLevel(w, force = false) {
+    const lv = w.sea && !w.sea.ship && !w.vacuum ? w.sea.level : -Infinity;
+    if (!force && Math.abs(lv - (this.seaLv ?? -Infinity)) < 0.01) return;
+    this.seaLv = lv;
+    const { base, top, liquid, sink, seaSink } = this;
+    for (let c = 0; c < base.length; c++) {
+      seaSink[c] = top[c] < 0 || base[c] > lv ? 0 : 1;
+      sink[c] = liquid[c] || seaSink[c] ? 1 : 0;
+    }
+  }
+
+  /** The water running downhill (sim/runoff.js): into a pond, the sea, over an open edge. */
   flow(dt) {
-    const { nx, nz, depth, base, sink, next } = this;
-    next.set(depth);
-    const k = Math.min(0.24, PUDDLE.flow * dt);
-    for (let cz = 0; cz < nz; cz++)
-      for (let cx = 0; cx < nx; cx++) {
-        const c = cx + nx * cz;
-        const d = depth[c];
-        if (d <= 1e-6 || sink[c]) continue;
-        const H = base[c] + d;
-        let out = 0;
-        const give = [0, 0, 0, 0];
-        const to = [cx + 1 < nx ? c + 1 : -1, cx > 0 ? c - 1 : -1, cz + 1 < nz ? c + nx : -1, cz > 0 ? c - nx : -1];
-        for (let e = 0; e < 4; e++) {
-          const j = to[e];
-          if (j < 0) {
-            // (over the world's edge: it runs off if the edge is lower than the water)
-            give[e] = 0;
-            continue;
-          }
-          const Hj = sink[j] ? -Infinity : base[j] + depth[j];
-          if (Hj >= H) continue;
-          const g = Math.min(d, H - Hj) * k;
-          give[e] = g;
-          out += g;
-        }
-        if (out <= 0) continue;
-        const s = out > d ? d / out : 1;
-        next[c] -= out * s;
-        for (let e = 0; e < 4; e++) if (give[e] > 0 && !sink[to[e]]) next[to[e]] += give[e] * s;
-      }
-    depth.set(next);
+    flowSheet(this, dt);
   }
 
   /** A step of the weather on it: rain in, soak and dry away, run together. */
-  step(w, dt, weather = {}, rainRate = 0, field = null) {
+  step(w, dt, weather = {}, rainRate = 0, field = null, D = {}) {
     // (the scene's shape changed: again, at most every 2 s: a moving car changes it all the time)
     if (w.geomVersion !== this.seenGeom && (w.time ?? 0) - (this.laidT ?? -9) >= 2) {
       this.laidT = w.time ?? 0;
@@ -201,28 +245,47 @@ export class PuddleField {
     if (this.acc < 1 / PUDDLE.hz) return;
     const t = this.acc;
     this.acc = 0;
-    if (rainRate <= 0 && !field && this.total <= 0) return;
+    if (rainRate <= 0 && !field && this.total <= 0 && !this.sedAny) return;
+    this.seaLevel(w);
     const { depth, soak, catchRain, sink } = this;
+    const L = this.ledger;
+    const area = this.h * this.h * 1000; // kg per m of depth
     const rain = (rainRate / 3.6e6) * t; // m of water (rainRate: mm/h)
-    // drying: ~0.1 mm/h on a grey still day, ~0.6 in sun and wind and warmth; not while it rains
-    const T = weather.ambient ?? 15;
-    const dry = rainRate > 0 || field ? 0 : ((0.1 + 0.4 * (weather.sunshine ?? 0.5) + 0.04 * (weather.windSpeed ?? 0)) * Math.max(0.2, (T + 5) / 25) * t) / 3.6e6;
+    // drying: evaporation off the water (sim/openWater.js: the sun, the warmth, the wind, the dry
+    // air; ~0.03 mm/h on a grey still day, ~0.9 at a summer noon); not while it rains
+    const dry = rainRate > 0 || field ? 0 : (evaporationRate(weather, D) * t) / 1000;
+    let rained = 0, soaked = 0, dried = 0;
     for (let c = 0; c < depth.length; c++) {
+      const r = (field ? (field[c] / 3.6e6) * t : rain) * catchRain[c];
+      rained += r;
       if (sink[c]) {
-        depth[c] = 0;
+        // (on the sea: into it, sim/runoff.js handOff; on a pond, a river: the rain on their
+        // voxels raises them, sim/water.js run-off)
+        if (!this.liquid[c]) depth[c] += r;
         continue;
       }
-      let d = depth[c] + (field ? (field[c] / 3.6e6) * t : rain) * catchRain[c];
+      let d = depth[c] + r;
       // (soaking in: fast while the ground has room, then at its saturated rate; the room comes back slowly when dry)
       const room = this.store[c];
       let take = soak[c] * t * (room > 0 ? 3 : 1);
       if (take > d) take = d;
       this.store[c] = room > 0 ? Math.max(0, room - take) : d <= 0 && !rain ? Math.min(0.002, room + soak[c] * t * 0.05) : room;
+      soaked += take;
+      if (d - take > 0) dried += Math.min(dry, d - take);
       d -= take + dry;
-      if (d > PUDDLE.hold && this.drain[c]) d = Math.max(PUDDLE.hold, d - this.drain[c] * t);
+      if (d > PUDDLE.hold && this.drain[c]) {
+        const dd = Math.max(PUDDLE.hold, d - this.drain[c] * t);
+        soaked += d - dd; // (paving's gutters: into the drains, out of the world's water)
+        d = dd;
+      }
       depth[c] = d > 0 ? d : 0;
     }
+    L.rain += rained * area;
+    L.soaked += soaked * area;
+    L.evaporated += dried * area;
     this.flow(t);
+    stepEarth(this, w, t);
+    handOff(this, w);
     let tot = 0;
     for (let c = 0; c < depth.length; c++) tot += depth[c];
     this.total = tot * this.h * this.h;
@@ -245,8 +308,9 @@ export function stepPuddles(sim, dt, D) {
   if (!w.puddles) {
     if (w.noPuddles || (rate <= 0 && !w.rainField && !(W.rainFallen > 0))) return;
     if (W.ambient != null && W.ambient < -1 && rate <= 0) return;
-    w.puddles = new PuddleField(w, W.rainFallen ?? 0);
+    // (an open field: the ground goes on past the world's edge, the water runs on out over it)
+    w.puddles = new PuddleField(w, W.rainFallen ?? 0, { open: !w.closedEdges });
   }
   // (a zone's shower: the rain per column, sim/weatherZones.js)
-  w.puddles.step(w, dt, W, rate * 3600, w.rainField && w.weatherZones?.length ? w.rainField : null);
+  w.puddles.step(w, dt, W, rate * 3600, w.rainField && w.weatherZones?.length ? w.rainField : null, D);
 }

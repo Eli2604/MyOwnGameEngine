@@ -419,6 +419,66 @@ and the vent glow. Fresh lava open to the air crusts over: dark rock glowing dul
 bright cracks that shift as the flow moves under it. Lava that reaches the sea is quenched:
 it sets within seconds and the sea boils off it in clouds of steam.
 
+## Water on the land: run-off, mudflows, evaporation and floods
+
+(sim/runoff.js, sim/rainPuddles.js, sim/openWater.js, render/rainPuddles.js; PLAN3 CX.) Try it:
+`?scenario=terrainWater&rain=80` (a valley down to a sandy shore; Weather › Rain).
+
+- **What soaks in and what runs off.** The rain on the open ground is the rain water's field
+  (sim/rainPuddles.js: a depth of water per voxel column). Each ground takes it in by what it is:
+  rock and paving next to nothing (0.1–0.5 mm/h), sand much (25–30 mm/h after a first 30–40 mm),
+  soil and turf some (4–5 mm/h after a first 8–10 mm), mud and saturated soil hardly. What it
+  cannot take runs off: in ten minutes of 30 mm/h on a 1:4 slope, rock sheds ~95 %, soil ~60 %,
+  sand nothing.
+- **Downhill** (sim/runoff.js): a shallow-water flow on the column grid, the local inertial form
+  of the shallow-water equations (Bates, Horritt and Fewtrell 2010): a discharge per metre on every
+  face between two columns, driven by the slope of the water's surface, slowed by Manning's
+  roughness (paving 0.015, bare ground 0.03, grass 0.045), no more than critical flow over a
+  voxel's step (a weir), no column giving more than it holds: the volume is conserved exactly.
+  Sub-stepped by its stability limit (Δt ≤ 0.7·Δx/√(g·d)), four times a second at most, and only
+  over the box of columns with water in it. The voxel ground's terraces (steps a voxel high) are laid
+  as a ramp under the water (`rampTerraces`), so it runs down a slope instead of standing on each
+  step; a wall, a kerb two voxels high stays a step. A sheet a millimetre deep creeps at a few
+  cm/s; in the V of a valley it gathers into a stream (on a 1:4 grassy valley in 80 mm/h: ~1.2 l/s
+  at its foot against 0.05 l/s across as wide a strip of its side), running at tens of cm/s.
+- **Into the ponds, the rivers and the sea.** A column whose top is water takes what runs in and
+  gives nothing back: a pond's or a river's water is voxels, so the run-off becomes its run-off
+  (sim/water.js: a voxel's worth over its surface is a new layer of water voxels); the sea (a
+  column under the sea's level, the tide's: sim/seaState.js) takes it. An open field (the world's
+  ground goes on past its edge) lets it run out over the edge at its normal depth (Manning).
+- **Mudflows.** The flow's shear on the ground, τ = ρ·g·d·S (S the slope of its surface), over the
+  ground's own threshold (loose soil ~2 Pa, mud 1.2, ash 0.6, sand 0.3–0.6, turf held by its roots
+  ~15, gravel ~8; rock and paving never) picks up earth at k·(τ − τc) (Partheniades; k = 5·10⁻⁵
+  m/(s·Pa) for loose soil), up to a share C = min(0.55, 0.06·(τ − τc)) of the flow; the earth goes
+  with the water and settles (~1 cm/s) where the flow carries more than it can: the slope eases,
+  the stream spreads, the water stands. More than a fifth of earth is a mudflow: drawn brown and
+  opaque, and the ground under it muddy (sim/mud.js). Earth taken from a column a voxel's worth at a
+  time lowers it a voxel; earth laid down is a voxel of mud on top (at most 120 voxels a step). A
+  cloudburst (100 mm/h) on a bare 1:2 soil slope: ~2 m³ of earth moved in twenty minutes, the
+  flow up to half earth, a fan of mud at the foot.
+- **Drawn** (render/rainPuddles.js): the sheet as before (the sky and the scene mirrored, the
+  ground seen through it, the rain's rings), and where it runs, ripples carried along at its speed
+  (two layers half a period apart, so the pattern never stretches), rougher and streaked with foam
+  the faster; brown with the earth it carries.
+- **Evaporation** (sim/openWater.js `evaporationRate`, Penman 1948 for open water): E = (Δ·Rn/λ +
+  γ·Ea)/(Δ + γ), Rn the sun the water takes in less what it radiates to the sky, Ea Penman's wind
+  function 0.26·(1 + 0.54·u) mm/day/hPa times how dry the air is; water warmer than the air at
+  least as Dalton gives from its own temperature. A summer noon (28 °C, 35 %, 4 m/s, sun): ~0.9
+  mm/h; a grey autumn day: ~0.03; none while it rains. The puddles dry by it; the ponds and rivers
+  (each column's top water voxel, every 2 s) lose it from their surfaces (a hot spring's water, 50 °C
+  and more, is sim/geothermal.js's).
+- **Rain and floods.** The rain on a pond or a river is its own (sim/water.js); the run-off of
+  everything round it runs in. A river or a pond risen over its banks spills: the water left on the
+  land beside it (a voxel deep, or a film) is a sheet of the rain water's field again
+  (`strandedToSheet`), which runs back down into the river as it falls, soaks in and dries. A river
+  that runs out of the world runs on past the edge at the level it had at the start (a weir there:
+  what rises over it runs out). A flash flood of 6 l/s into a channel 0.6 m wide: it rises, spreads
+  over the flood plain, and when it has passed the plain drains and the river falls back.
+- **The ledger** (w.waterLedger): kg of rain, evaporated, soaked in, run out over the edge, into
+  the sea, into the ponds, earth eroded and laid: the water is conserved apart from the rain and
+  evaporation (test/openWater.test.js).
+- Costs: on a 72 × 72 m terrain at 0.25 m (82 944 columns; node): dry, nothing (0.01 ms a step: the field is not even made until it rains); in 60 mm/h ~35–39 ms a step of 0.25 s (2 sub-steps; the earth once a second), ~140–160 ms a simulated second, ~27 ms a step while it drains after; the open water's look every 2 s ~0.6 ms. Against the voxel world of that size (~2 s a simulated second on the CPU) a few per cent.
+
 ## The sea, storms and the island group
 
 The **sea** (render/ocean.js) is a sum of Gerstner waves travelling with the wind: the
@@ -429,8 +489,8 @@ rings. Its colour comes from the depth down to the real bottom under it (the vox
 up to date): clear turquoise over sand where it is shallow (you see the bottom), dark blue
 where it is deep, grey-green under a grey sky; the sky and the scene are mirrored in it by the
 Fresnel law (*Reflection and refraction*, below).
-On the shore the waves shoal (lower and steeper) and break in lines of surf, with foam along
-the waterline; against a hull they are damped in its lee and slap against it in foam.
+On the shore the waves shoal, turn to face it and break, spilling or plunging (*The sea by its
+floor, the wind and the moon*, below), with foam along the waterline; against a hull they are damped in its lee and slap against it in foam.
 
 **Storms** (Weather › Storm, or `&storm=1`): a gale (the wind goes up to 35 m/s) with
 driving rain under a low dark sky and lightning flashing over the sea. The sea builds with
@@ -456,6 +516,50 @@ in the wind (its strength and direction, gusts running across). A lighter sets i
 **Swimming**: the open sea is water to the walk-through too. In deep water you float with
 your head out, riding the waves; hold C / Ctrl to dive and Space to come up; under water
 you swim where you look (W and the mouse) and breathe from your mask.
+
+### The sea by its floor, the wind and the moon
+
+(sim/seaState.js, render/oceanShore.js; PLAN3 CX.) Try it: `?scenario=terrainWater` (Weather › time
+12:15 and 18:30: high and low water, a 3.2 m spring range), `?scenario=dunes`.
+
+- **The wind's fetch.** Over a fetch F (weather.fetch, km; a terrain's sea: its `fetch`) the sea
+  grows only so far (JONSWAP): g·Hs/U² = 0.0016·(g·F/U²)^½, g·Tp/U = 0.286·(g·F/U²)^⅓, at most the
+  fully developed sea. 10 m/s over 10 km: Hs ≈ 0.5 m, Tp ≈ 2.9 s (the open ocean: 2.2 m, 7 s). No
+  fetch given: the open sea, as before.
+- **Shoaling.** A wave keeps its energy flux as the water shallows: its height goes as
+  Ks = √(c_g0/c_g) (ω² = g·k·tanh(k·h)): a little lower at middle depths (~0.91), then higher,
+  shorter, slower and steeper towards the shore. It breaks at H ≈ γ·h: 0.78 for the drawn sea and the
+  boats (`shoalFactor`: one rule for both, at least 12 %), the beach's own index for the surf
+  (Weggel: higher on a steeper beach and for a longer swell); in the surf zone it stays at γ·h.
+  The spray's impacts on what stands in the sea take the same rule (sim/waveSpray.js `shoal`).
+- **Breaking: spilling or plunging** by the Iribarren number ξ = tan β / √(H0/L0) of the beach
+  (Battjes): under 0.5 spilling (white water tumbling down the front of a long crest; the surf zone
+  white behind it), up to 3.3 plunging (the crest sharper, leaning forward, a line of white where it
+  lands), surging past that (it runs up a steep face unbroken).
+- **Refraction.** The part of a crest in shallower water goes slower, so the crests turn to lie
+  along the depth contours (Snell: sin θ / c the same along a ray; the rays spreading Kr =
+  √(cos θ0/cos θ)). The sea's floor field (`seaFloor`: per column the depth under the level now, its
+  slope, and the time a wave of the sea's period takes from there to the shore: the eikonal over the
+  depths, each crossed at its own speed) gives, in water shallower than ~0.4 of the waves' deep-water
+  length, the shore's own wave: its crests the lines of equal travel time, running in along its
+  slope, higher by shoaling and Kr, steeper as they go, broken at the beach's index. It takes over
+  from the open sea's waves there (`shoreWave`; the shader's `oShore`, a half-float texture of the
+  field). Again when the tide has moved half a voxel or the ground changed (at most every 4 s).
+- **The tide** (`tideAt`, `stepSeaState`): the equilibrium tide of the moon and the sun where
+  sim/sky.js has them: the semi-diurnal part of the tide-generating potential, (3/4)·K·cos²φ·cos²δ·
+  cos 2H (K = (M/M_E)·(R_E/d)³·R_E: 0.36 m for the moon at its mean distance, 0.16 m for the sun),
+  with a tenth of the diurnal part (sin 2φ·sin 2δ·cos H), scaled to the scene's spring range
+  (`tideRange`, m; a coast's lag `tideLag`, h). Two highs and two lows a lunar day, each day's ~50
+  minutes later; springs at new and full moon (the scene's range: 3–4.5 m for 4), neaps at the
+  quarters (~a third of it); a near moon (perigee) more. It needs the sky's clock to move: with
+  `clock: 'running'` the sea rises and falls over the hours; set the time and it is that hour's tide.
+  The sea's level moves (sea.level0 the mean), and with it the drawn ocean, the shoreline, the
+  swash and the wet sand (the depth map, every 3 s), what floats on the sea (the boats' water level,
+  the frigates'), the waterline the spray breaks on, the rain water's sea columns.
+- **In the simulation and the view alike**: the boats feel the shoaling and breaking (their waves
+  by the depth under them) and, in the shallows, the shore's turned wave as a plane wave over the
+  hull (sim/buoyancy.js stepFloats); with a view the very waves drawn (render/ocean.js heightAt).
+- Costs: the sea floor field ~60 ms on that grid, again only when the tide has moved half a voxel (every ~10–20 minutes of a 3 m tide) or the ground changed (at most every 4 s); the tide ~3 ms once a second while the clock moves (the sun and the moon by Meeus), nothing without a range; the shader: three more texture reads a vertex near the shore, the shore's wave a sine.
 
 ## Sea life
 
@@ -784,6 +888,18 @@ Water's surface works as the glass does (render/windows.js), with water's own in
   (the refraction), *planar* (both; the default).
 
 ## Known limits
+
+- Water on the land and the sea by its floor (PLAN3 CX): the run-off's sheet and the ponds' voxels are
+  two models joined at the bank (a pond rises a voxel layer at a time, its surface spreading by the
+  voxels' own slow random walk; the sheet over the banks is handed back to the run-off every 2 s);
+  the voxel ground's moisture under a sheet is not the sheet's soaking (two soil stores); the
+  evaporated water does not go into the air's humidity; a river's own source (sim/river.js) does not
+  feel the rain; no undercutting of banks, no landslides (the mud is laid a voxel at a time where it
+  settles); the tide's range is the scene's (no amphidromes, no resonance; the diurnal part a fixed
+  tenth); the shore's wave is one wave of the sea's peak period (no groups, no set waves), its
+  phase from the travel-time field 8 m beyond the voxels fading into the open sea's; no rip
+  currents, no longshore drift, no wave set-up; the boats feel the shore's wave as a plane wave over
+  the hull.
 
 What the weather, the sky and the water do not do yet, and what still looks wrong (moved from
 docs/TODO.md on 2026-11-28; the ones to act on are also one line each in

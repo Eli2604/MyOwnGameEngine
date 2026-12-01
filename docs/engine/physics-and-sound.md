@@ -432,6 +432,25 @@ level against the hull rises by how much deeper the hull floats than at rest, an
 tilts by the heel and trim (the ocean, the flooding through the holes and the HUD go by it).
 The hull drawn round the deck (`render/hull.js`) keeps its draft line; the sea comes up it.
 
+
+**The sea by its floor and the moon** (PLAN3 CX, sim/seaState.js; [weather-sky-water.md](weather-sky-water.md#the-sea-by-its-floor-the-wind-and-the-moon)):
+what floats on the sea feels the waves as the depth under it has them and the tide's level.
+
+- *Shoaling and breaking*: a boat's waves (without a view: the weather's spectrum) are the open
+  sea's times `shoalFactor(depth, Hs, Tp)`: Ks = √(c_g0/c_g) by the depth under its keel (a little
+  lower at middle depths, higher in the shallows), no higher than 0.78 of the depth (broken), at
+  least 12 %; worked out again when the wind, the fetch or the level (the tide) changes. In deep
+  water as before (Ks = 1): the open-sea tests are unchanged.
+- *Refraction*: in water shallower than ~0.4 of the waves' deep-water length the shore's wave takes
+  over (`shoreWave`: its crests along the depth contours, running in to the shore), felt over the
+  hull as a plane wave through its middle; with a view the very waves drawn (render/ocean.js
+  `heightAt`, `oShore`).
+- *The tide*: the sea's level rises and falls (`stepSeaState`, once a second); the boats' water
+  level and the frigates' (`F.level`) with it, so a boat moored in the shallows lifts off and
+  settles on the sand with the tide.
+- *The fetch*: a sea over a short fetch is lower and shorter (`waveSpectrum` with weather.fetch):
+  a lake's chop rocks a boat more quickly and less.
+
 ## Rigid-body physics (src/physics)
 
 One shared rigid-body engine for everything that tumbles, rolls, swings or drives, colliding with

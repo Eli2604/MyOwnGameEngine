@@ -41,7 +41,7 @@ import { startTakeover, isTakeover } from '../models/groundTakeover.js';
 import { regroundTerrain } from '../models/terrainRebuild.js';
 import { terrainFrame, areaAt } from './terrainPanel.js';
 import { norm360 } from './gizmoPose.js';
-import { TopoOverlay, topoGrid, contourLines, legendItems } from './topoMap.js';
+import { TopoOverlay, topoGrid, contourLines, legendItems, flowLayer } from './topoMap.js';
 import { FORESTS } from '../models/vegetation.js';
 import { SEASONS } from '../sim/weather.js';
 
@@ -216,7 +216,7 @@ export class TerrainMode {
     this.group.add(this.handles);
     this.handleList = [];
     // the topographic map (editor/topoMap.js) and its legend; the weather's preview run
-    this.topo = { on: false, mode: 'height', interval: 1, trees: true };
+    this.topo = { on: false, mode: 'height', interval: 1, trees: true, flood: 0.5 };
     this.topoOverlay = new TopoOverlay(v.root);
     this.legend = el('div', { id: 'topoLegend', hidden: true });
     document.body.append(this.legend);
@@ -887,6 +887,12 @@ export class TerrainMode {
     fw.add(lv, 'painted', -10, 20, 0.05).name('Painted water (m above the base)').onFinishChange(change);
     T.ob.params.level ??= T.p.level;
     fw.add(T.ob.params, 'level', -10, 20, 0.05).name('Base water / lava (m)').onFinishChange(change);
+    // the open sea at the base water level: its tide, the wind's fetch over it (PLAN3 CX: sim/seaState.js)
+    for (const k of ['sea', 'tideRange', 'fetch']) {
+      const s = MODELS.terrain.params[k];
+      T.ob.params[k] ??= s.value;
+      (typeof s.value === 'boolean' ? fw.add(T.ob.params, k) : fw.add(T.ob.params, k, s.min, s.max, s.step)).name(s.label).onFinishChange(change);
+    }
     // the ground itself
     const fg = gui.addFolder('Ground (the terrain’s own)').close();
     for (const k of ['width', 'depth', 'base', 'surface', 'moisture', 'tall', 'edge', 'seed']) {
@@ -910,7 +916,8 @@ export class TerrainMode {
     const redraw = () => this.drawTopo();
     f.add(this.topo, 'on').name('Show it').onChange(() => this.refresh());
     f.add(this.topo, 'interval', 0.1, 20, 0.1).name('Contour interval (m)').onFinishChange(redraw);
-    f.add(this.topo, 'mode', { 'By height': 'height', 'By ground (materials)': 'materials', 'Lines only': 'none' }).name('Colour').onChange(redraw);
+    f.add(this.topo, 'mode', { 'By height': 'height', 'By ground (materials)': 'materials', 'Run-off and floods': 'flow', 'Lines only': 'none' }).name('Colour').onChange(redraw);
+    f.add(this.topo, 'flood', 0.1, 5, 0.1).name('Flood: the water rising (m)').onFinishChange(redraw);
     f.add(this.topo, 'trees').name('Trees and plants').onChange(redraw);
   }
   /** The map over the ground as it is now (its legend too); hidden when it is off. */
@@ -924,6 +931,9 @@ export class TerrainMode {
     const F = terrainField(T.p, w.h);
     const G = topoGrid(F);
     const lines = contourLines(G, Math.max(0.05, this.topo.interval));
+    // where the rain runs and gathers, the low ground a rise of the water floods (PLAN3 CX), and where
+    // the simulation has it running now (the rain water's field, sim/rainPuddles.js)
+    if (this.topo.mode === 'flow') flowLayer(G, this.topo.flood, w, T);
     // the trees in the terrain's box (their trunk's foot, their crown's reach)
     const trees = [];
     if (this.topo.trees)
@@ -941,7 +951,7 @@ export class TerrainMode {
     const items = legendItems(G, this.topo.mode === 'none' ? 'height' : this.topo.mode, SURFACE_KEYS, trees.map((t) => t.kind));
     const hex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
     this.legend.replaceChildren(
-      el('h4', {}, this.topo.mode === 'materials' ? 'Ground and vegetation' : 'Height and vegetation'),
+      el('h4', {}, this.topo.mode === 'materials' ? 'Ground and vegetation' : this.topo.mode === 'flow' ? 'Run-off and floods' : 'Height and vegetation'),
       el('div', { class: 'item' }, el('span', { class: 'sw line' }), `Contours every ${this.topo.interval} m (thick: every ${+(this.topo.interval * 5).toFixed(2)} m)`),
       ...items.map(([c, label]) => el('div', { class: 'item' }, el('span', { class: 'sw', style: `background:${hex(c)}` }), label)),
       el('div', { class: 'muted small' }, `${G.min.toFixed(1)}–${G.max.toFixed(1)} m above the world's ground · ${lines.length} contour levels · ${trees.length} trees`),
