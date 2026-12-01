@@ -13,12 +13,12 @@ take it off this list and record it in its plan phase.
 In this order:
 
 1. **The Terrain editor, more** (user, 2026-11-30):
-   - **A topographic map:** contour lines and height colouring, with the ground materials and the vegetation drawn clearly.
-   - **Weather in the editor:** set wind, rain, snow and temperature there and see their effect at once (trees swaying, rain, snow cover).
-   - **Areas with a character:** paint an area as volcanic (hot ground, steam, lava where it is hot enough: no volcano object needed), eternal snow (a snow line, glaciers), or boulder fields.
+   - ~~**A topographic map:** contour lines and height colouring, with the ground materials and the vegetation drawn clearly.~~ Done ([CW](plans/PLAN3.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds), branch `terrainEditor2`).
+   - ~~**Weather in the editor:** set wind, rain, snow and temperature there and see their effect at once (trees swaying, rain, snow cover).~~ Done (CW).
+   - ~~**Areas with a character:** paint an area as volcanic (hot ground, steam, lava where it is hot enough: no volcano object needed), eternal snow (a snow line, glaciers), or boulder fields.~~ Done (CW).
    - **Water flowing downhill:** heavy rain on a slope runs off into rills and streams, and becomes a mudflow on loose soil.
-   - **More forests and vegetation:** needle forest, oak and mixed broadleaf, jungle (palms, lianas, ferns, broad leaves), each by area.
-   - **More grounds:** white sand, black (volcanic) sand, pebbles, desert dunes and beaches; underwater seaweed, coral and sea grass; hot springs.
+   - ~~**More forests and vegetation:** needle forest, oak and mixed broadleaf, jungle (palms, lianas, ferns, broad leaves), each by area.~~ Done (CW).
+   - ~~**More grounds:** white sand, black (volcanic) sand, pebbles, desert dunes and beaches; underwater seaweed, coral and sea grass; hot springs.~~ Done (CW).
    - **Waves by the sea floor, wind and moon:** wave height and shape from the depth below (shoaling, breaking on a shallow shore), the wind, and the tide from the moon (and sun) with its range.
    - **Water that evaporates and floods:** ponds and rivers lose water to sun and warmth and rise in rain until they overflow their banks.
    - **Vibration and pressure waves:** a tank, helicopter or jet shakes the ground, ripples water and makes leaves and trees tremble, also over the sea (rotor downwash spray). A bomb sends a shockwave across water, with its splash.
@@ -36,6 +36,7 @@ One line each; the details are under the phase.
 - **The Rig** ([CJ](plans/PLAN3.md#phase-cj--the-editors-top-bar-in-two-levels-the-rig-laid-out-as-edit-world), [CK](plans/PLAN3.md#phase-ck--the-rig-around-named-agents-the-panels-hit-zones)): Play picking the Rig's agent and running the storyline on ▶ Play; dog and animal markings drawn; their own figures on the stage; Edit world on the one-dock layout.
 - **Animation editing** ([CL](plans/PLAN3.md#phase-cl--editing-any-animation-in-the-rig-parkour-against-its-obstacles)): the animals' skeletons on the stage, the dragon's flow, the docked editors on undo, Bake of the weapon's and fingers' tracks.
 - **Sculpting** ([CM](plans/PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)): a relaxed bind pose; a waiting state in sculpt mode; the woman's own face and pelvis; vessels editable; the near bake off the main thread; flesh for the stand-ins; the weather (phase 5) on the player's own figure, boat and frigate crews and drivers, mud colour per region, a beard of its own for the rime, a splash's spray and the puddles' own splashes drawn, the lean on the crowd's stand-ins.
+- **The Terrain editor, more** ([CW](plans/PLAN3.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds), part 1): the sea plants as voxels (no swaying, the fish not placed by them); no glacier flow; the weather panel not on undo; lianas without leaves along them.
 - **Terrain take-over** ([CN](plans/PLAN3.md#phase-cn--the-terrain-mode-on-scenes-built-in-code)): what a generator placed following the ground; the land round a place and the sea.
 - **Zones** ([CO](plans/PLAN3.md#phase-co--gravity-and-time-zones-and-their-spells)): bullets bending; the voxel water in a zone; the nav grid round a zone; a float clip of its own; a ward; the GPU air with zones.
 - **Riders** ([CQ](plans/PLAN3.md#phase-cq--riders-on-their-bikes-the-bikes-look-the-kit-on-a-bent-back)): getting off for you; hanging off in a bend; the head up over the bars; your own figure's body.
