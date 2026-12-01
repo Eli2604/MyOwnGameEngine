@@ -12,6 +12,13 @@ test('vision: off draws nothing; x-ray a skeleton per man near the camera, echo 
   const far = { p: [200, 0, 2], yaw: 0 };
   v.setWorld({ enemies: [near, lying, far] });
   assert.deepEqual(VISIONS, ['off', 'xray', 'echo']);
+  // (off from the start: the group holds the screen's 96 % dark overlay; it was visible before any
+  // setMode, and every scene was drawn under it, on every tier)
+  assert.equal(v.group.visible, false, 'a new vision is off: nothing drawn, the overlay hidden');
+  v.setMode('xray');
+  assert.equal(v.group.visible, true);
+  v.setMode('off');
+  assert.equal(v.group.visible, false);
   v.update(0.016, [0, 1.6, 0]);
   assert.equal(v.items.size, 0, 'off');
   v.setMode('xray');
