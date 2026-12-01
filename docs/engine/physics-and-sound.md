@@ -48,6 +48,58 @@ from a blast than solid construction; steel deck plate takes a rocket. The flash
 blast lasts 0.8 s on the clock and, indoors, lights the place up without washing it out.
 `&blast=x,y,z,energy` sets one off (for testing; a grenade is ~6e5 J).
 
+## Vibration and pressure waves (sim/shake.js; PLAN3 CY)
+
+One shared field of what shakes the ground and pushes the air, `w.shake`, sampled by everything
+that shows it. Its **sources** are gathered from the vehicles ten times a second: a tank (or a truck
+over 3.5 t) moving, a helicopter with its rotor turning, a jet; its **blasts** are added by
+`explode()` (sim/explosions.js) and `battleBlast()` (sim/ordnance.js) through `shakeBlast(sim, p,
+E)`, and by a supersonic jet's boom.
+
+- **The ground**: the peak particle velocity of surface waves, PPV(r) = PPV0 · √(r0/r) ·
+  e^(−α(r−r0)), r0 = 10 m, with Bornitz's loss α = π f η / c of the ground at both ends (`GROUNDS`:
+  rock c 1500 m/s η 0.02, hard ground 600/0.04, soil 250/0.06, sand 180/0.1, mud 100/0.15, by the
+  column's top material). A tank at 10 m: ~0.3 + 0.28 v mm/s (~3 mm/s at 9 m/s; idling 0.3), at
+  6 + 0.4 v Hz; a truck by its weight; a helicopter's blade beat through the air, 0.5 mm/s under a
+  low one, fading with its height; a jet ~1.2 (v/250)² mm/s, fading with its height. A blast: the
+  USBM law PPV = 1140 (r/√W)^−1.6 mm/s (W kg of TNT, E / 4.6 MJ), its front running out at the
+  ground's c, a sharp rise and a 0.35 s decay. `groundShakeAt(w, p)` sums them (root of squares) and
+  names the strongest.
+- **Felt and heard**: ~0.1 mm/s standing, 0.04 lying (`feels(w, p, { prone })`: the way to it and
+  its kind). Each moving source puts a `'rumble'` noise in `w.noises` once a second that carries its
+  felt range (`feltRange`), so the AI that listens (ai/perception.js `hears`) hears it as it feels it:
+  a tank on soil is felt ~200 m off (further on rock, less on sand), behind a hill or a wall, before
+  it is seen.
+- **The camera**: `cameraShake(w, p)` (0..0.6, from log₁₀(PPV / 0.3 mm/s)) into walk/walk.js's shake,
+  beside the impacts' `shakeAt`.
+- **Loose things** (`w.loose`): past 2 mm/s they rattle (`o.rattle`) and creep a few millimetres a
+  second, a cup more than a crate; past 50 mm/s (a blast close by) they hop (`w.thrown`).
+- **Dust**: shaken up round a heavy one on dry ground, and blown out from under a rotor (flakes into
+  `w.debris`, drawn by render/debris.js).
+- **The air** (`airShakeAt`, also inside sim/airAt.js `airAt`, so the leaves, the litter, the sand
+  and the rain feel it): a rotor's wash, its induced velocity vi = √(m g / 2ρA) (~10 m/s for 5.2 t on
+  an 8 m rotor) down under the disc and turned out along the ground in ground effect as a wall jet,
+  1.4 vi (R/r) at the ground, ~0.25 r + 2 m thick, weaker the higher it hovers (e^(−h/2R)); a jet's
+  wake, down and out from its path of the last three seconds, dying in about a second; a blast's air
+  wave, Sadovsky's overpressure ΔP = 95/Z + 390/Z² + 1300/Z³ kPa (Z = r/W^⅓) and the wind behind the
+  front by Rankine–Hugoniot, drawn over a few tenths of a second, then a little suck back.
+- **A sonic boom** (a jet over 0.98 Mach, every 2 s): ~2 kPa under one at 100 m, ~70 Pa at 10 km
+  (∝ h^−¾); windows within the carpet rattle (`W.rattle`, past 50 Pa), a pane breaks past 1.5 kPa
+  (sim/windows.js `breakPane`); the two cracks and the windows' rattle in audio/sound.js (`plant`,
+  kind `'boom'`).
+- **Over water**: a rotor's wash within four rotor radii of the water blows a ring of spray just
+  beyond the disc (`w.shake.fx` `'wash'`), ripples running out (`w.splashRings`) and white water under
+  it (`w.splashFoam`); a jet under 30 m over it leaves a trail of spray.
+- **In the water** (a blast whose point is in or a little over water: the sea or a pond's voxels):
+  the dome (the surface lifted white, radius ~1.6 W^⅓ + 0.6 depth), then the plume (~9 W^¼ m, a
+  little later the deeper it was), two rings (a long one, λ ~ 4 W^¼, that runs on to the shore, and a
+  short steep one), the foam, the whump (audio: the cetaceans' splash sound); the fish within ~6 W^⅓
+  stunned (sim/fishSchool.js: still, drifting up for 4–60 s by how near), the schools round it
+  scattered; and the waves sent at the shore (16 ways out to where the water ends, arriving at the
+  long ring's group speed): foam and spray thrown up the beach there (`'blastSurge'` events).
+- **Cost**: quiet, every sampler returns at its first line (~40 ns a call, measured in the test);
+  busy (a tank and a rotor) ~200 ns a sample; `stepShake` gathers ten times a second, nothing per voxel.
+
 ## Bullets: ricochet, penetration, embedding (sim/ballistics.js; PLAN3 BN)
 
 Every rifle, pistol, machine-gun and carbine round (yours, the soldiers', the helicopter gunners',

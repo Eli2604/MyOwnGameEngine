@@ -748,6 +748,36 @@ under way), `&wind=12` a fresh gale. In the full 20 m/s gale the moored launch l
 line and rides it out; the motor launch, beam on to the breakers on its turns, can be filled and
 rolled over.
 
+## Shaken water and blown leaves: rotor wash, a jet's pass, blasts in the water (sim/shake.js; PLAN3 CY)
+
+The shake field ([physics-and-sound.md](physics-and-sound.md#vibration-and-pressure-waves-simshakejs-plan3-cy))
+on the water and the plants:
+
+- **Ripples**: the ground's tremble under still water: fine rings from each source and the standing
+  ripples of the shaken water, as strong as the PPV there (`uWShake`, render/waterOptics.js
+  `wShakeRipples`, inside `wSplashRings`, so the sea, the inland water and the voxel water draw them;
+  the rain puddles add them to their rain rings). A tank going by sets a pond shivering; a blast's wave
+  crosses it.
+- **Rotor wash on water**: a helicopter within four rotor radii of the water blows a ring of spray out
+  from just beyond its disc (drops torn off and flung out, the mist they make blown further:
+  render/shakeFx.js `spawnWash`, into the splashes' particle pool of render/cetaceans.js), ripples
+  running out every half second, a disc of white water under it. A jet under 30 m over the water leaves
+  a trail of spray.
+- **A blast in the water** (a shell, a bomb, a depth charge; `explode` or `battleBlast` with its point
+  in or just over the water): the dome (the surface lifted white over it, render/shakeFx.js, a quarter
+  of a second and more the deeper), the plume through it (drops thrown up to ~9 W^¼ m and falling back,
+  mist off its top and a base surge round its foot), the rings (a long one that runs on to the shore, a
+  short steep one), the foam, the whump; the fish within its reach stunned, drifting up still for up to
+  a minute, the schools round it scattered (sim/fishSchool.js); the waves reaching the shore throw foam
+  and spray up the beach there.
+- **The plants**: the field's four strongest sources near the eye go to the grass, the fur of blades
+  and the trees' shaders (`SHAKE_GLSL`: `shkLean`, the push out from a rotor's wash, a jet's wake or a
+  blast's front, gusting, springing back; `shkTrem`, the leaves shivering and the blades quivering with
+  the ground). The air's push is also in `airAt`, so the gust strips leaves, the litter on the ground
+  is whirled up (sim/foliage.js) and dry sand blown (sim/sand.js) under a hovering helicopter.
+- Scenes: `?scenario=shakeLand` (a tank past a pond among trees), `?scenario=shakeSea` (a helicopter
+  hovering off a beach; `&blast=x,y,z,energy` under the sea level for a charge in the water).
+
 ## Reflection and refraction
 
 Water's surface works as the glass does (render/windows.js), with water's own index, n = 1.333
