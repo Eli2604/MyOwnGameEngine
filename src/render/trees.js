@@ -7,11 +7,30 @@ import { lod as detail } from './lod.js';
 import { GrassFur, FUR_RINGS } from './grassFur.js';
 import { material } from './pbr.js';
 import { canopyOf, litterAt } from './forestFloor.js';
+import { SHAKE_U, SHAKE_GLSL } from './shakeFx.js';
 
 // pushed aside by the people going through (sim/undergrowth.js w.bends: up to four springs, each
 // its place, how far it pushes out, its reach): what is round it parts, away from its middle,
-// less higher or lower than it; let go it swings back past its rest and settles
-const PUSH_HEAD = 'uniform vec4 uPush[4];\nuniform float uPushR[4];';
+// less higher or lower than it; let go it swings back past its rest and settles. (And the shake
+// field's, render/shakeFx.js: a rotor's wash, a jet's wake, a blast leaning them out, the ground's
+// tremble shivering them: SHAKE_GLSL.)
+const PUSH_HEAD = 'uniform vec4 uPush[4];\nuniform float uPushR[4];\n' + SHAKE_GLSL;
+// the grass (v its vertex, gH its height share): flattened out from a source, quivering
+const SHAKE_GRASS = `{
+  vec2 sl = shkLean(gBase.xz);
+  float sh = gH * gH * uCardH;
+  mvPosition.xz += sl * sh * 1.4;
+  mvPosition.y -= min(1.0, dot(sl, sl)) * sh * 0.6;
+  mvPosition.xz += vec2(sin(uShkTime * 41.0 + gBase.x * 5.0), cos(uShkTime * 37.0 + gBase.z * 5.0)) * shkTrem(gBase.xz) * gH * 2.0;
+}`;
+// a tree: leaned out whole (more towards its top), its branches and leaves shivering
+const SHAKE_TREE = (leaf) => `{
+  vec2 sl = shkLean(uBase.xz);
+  tp.xz += sl * 0.07 * uHt * hr * hr;
+  tp.y -= 0.02 * dot(sl, sl) * uHt * hr * hr;
+  float st = shkTrem(uBase.xz);
+  tp += vec3(sin(uShkTime * 29.0 + tp.y * 9.0 + ph), sin(uShkTime * 37.0 + tp.x * 7.0), cos(uShkTime * 31.0 + tp.z * 8.0)) * st * ${leaf ? '(0.6 + rr) * 2.5' : '0.4 * hr'};
+}`;
 const PUSH_GLSL = (v, grass) => `for (int k = 0; k < 4; k++) {
   vec4 P = uPush[k];
   if (P.w == 0.0) continue;
@@ -56,6 +75,7 @@ float bend = (uWindStr * gust + flutter) * gH * gH;
 mvPosition.xz += uWindDir * bend * uCardH;
 mvPosition.y -= 0.45 * bend * bend * uCardH;
 ${PUSH_GLSL('mvPosition', true)}
+${SHAKE_GRASS}
 vGPos = gBase + position;
 vGH = gH;
 mvPosition = modelViewMatrix * mvPosition;
@@ -79,6 +99,7 @@ dd += vec2(sin(uTime * 2.1 + tp.x * 1.3 + ph), cos(uTime * 1.7 + tp.z * 1.1 + ph
 tp.xz += dd;
 tp.y -= 0.3 * dot(dd, dd) / max(uHt * hr, 0.1);
 ${PUSH_GLSL('tp', false)}
+${SHAKE_TREE(leaf)}
 ${leaf ? 'tp += vec3(sin(uTime * 9.0 + tp.y * 7.0 + ph), sin(uTime * 11.0 + tp.x * 5.0), cos(uTime * 8.0 + tp.z * 6.0)) * 0.012 * (0.25 + uWindStr);\n// the drops knocking the leaves down and letting them spring back (each its own beat)\ntp.y -= uRain * 0.02 * max(0.0, sin(uTime * 23.0 + ph * 13.0 + tp.x * 17.0) * sin(uTime * 7.0 + ph * 5.0));' : ''}
 mvPosition = modelViewMatrix * vec4(tp, 1.0);
 gl_Position = projectionMatrix * mvPosition;`;
@@ -678,7 +699,7 @@ function grassTuft(H, foot) {
 
 export class TreeRenderer {
   constructor(scene) {
-    this.windU = { uFurR: { value: 0 }, uPush: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uPushR: { value: [1, 1, 1, 1] }, uRain: { value: 0 }, uTime: { value: 0 }, uWindStr: { value: 0.2 }, uWindDir: { value: new THREE.Vector2(1, 0) }, uCardH: { value: 0.4 }, uDew: { value: 0 }, uFrost: { value: 0 } };
+    this.windU = { ...SHAKE_U, uFurR: { value: 0 }, uPush: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uPushR: { value: [1, 1, 1, 1] }, uRain: { value: 0 }, uTime: { value: 0 }, uWindStr: { value: 0.2 }, uWindDir: { value: new THREE.Vector2(1, 0) }, uCardH: { value: 0.4 }, uDew: { value: 0 }, uFrost: { value: 0 } };
     // the season's colours of the leaves, per species (see setSeason)
     this.leafU = {};
     // the leaf cards' translucency and how far their normals bend out from the crown (shared)

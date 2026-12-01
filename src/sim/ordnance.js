@@ -39,6 +39,7 @@ import { boatShot, holeBoat, boatBlast, toLocal as boatLocal, stopMotor, seatWor
 import { toWorld as hullToWorld } from './buoyancy.js';
 import { raySolid, bulletHole, wound } from './wounds.js';
 import { explode } from './explosions.js';
+import { shakeBlast } from './shake.js';
 import { blastVehicles } from '../physics/vehicleCore.js';
 import { heliRayHit, heliToWorld } from '../ai/helicopter.js';
 import { vehicleKind } from '../ai/vehicleSides.js';
@@ -449,7 +450,7 @@ function effect(ctx, g, hit, d) {
   } else if (hit.kind === 'prox' && hit.ref) {
     // (a missile bursting beside its target: the blast does it)
   }
-  if (big) battleBlast(ctx, p, S.he ?? 1.5e6, { name: g.type === 'missile' ? 'missile' : 'rocket', owner: by, exclude: hit.kind === 'heli' ? null : null });
+  if (big) battleBlast(ctx, p, S.he ?? 1.5e6, { name: g.type === 'missile' ? 'missile' : 'rocket', owner: by, exclude: hit.kind === 'heli' ? null : null, water: hit.kind === 'water' });
   else if (S.he) fragBlast(ctx, p, S.heR ?? 1.5, S.fragAmount ?? 45, { skip: hit, owner: by });
 }
 
@@ -724,10 +725,11 @@ export function battleBlast(ctx, p, E, o = {}) {
   const w = ctx.world;
   const R = Math.max(1.5, 0.4 * Math.cbrt(E / 1000));
   const inGrid = w.size && p[0] > -R && p[2] > -R && p[1] > -R && p[0] < w.size[0] + R && p[2] < w.size[2] + R && p[1] < w.size[1] + R;
-  if (ctx.sim && w.mat && inGrid) explode(ctx.sim, p, E, { name: o.name ?? 'rocket' });
+  if (ctx.sim && w.mat && inGrid) explode(ctx.sim, p, E, { name: o.name ?? 'rocket', water: o.water });
   else {
     w.events?.push({ type: 'explosion', pos: p.slice(), time: w.time ?? 0, energy: E, radius: R, name: o.name ?? 'rocket' });
     blastVehicles(w, p, E, R * 1.5); // (the bodies of the cars, boats and helicopters round it: physics/vehicleCore.js; in the grid explode() does it)
+    shakeBlast(ctx.sim ?? { world: w }, p, E, { water: o.water }); // (its waves: sim/shake.js; in the grid explode() does it)
     for (const h of helisOf(w)) {
       if (len(sub(h.p, p)) > R * 2 + 12) continue;
       for (const Z of vehicleZones('helicopter')) {

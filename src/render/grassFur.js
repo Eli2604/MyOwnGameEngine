@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MATERIALS } from '../sim/materials.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { canopyOf, litterAt } from './forestFloor.js';
+import { SHAKE_GLSL } from './shakeFx.js';
 
 /**
  * Grass close up as a fur of fine blades (PLAN3 P): hundreds a square metre, each a thin, tapering,
@@ -76,6 +77,7 @@ uniform vec2 uWindDir, uGridN;
 uniform vec3 uCam;
 uniform vec4 uPush[4];
 uniform float uPushR[4];
+${SHAKE_GLSL}
 uniform vec4 uSeason;
 varying vec3 vFur;
 `;
@@ -108,6 +110,11 @@ for (int k = 0; k < 4; k++) {
   vec2 pd = wxz - P.xz;
   float pl = length(pd) + 1e-4;
   bend += pd / pl * P.w * 3.0 * (1.0 - smoothstep(0.15, uPushR[k], pl));
+}
+// (and the shake field's: a rotor's wash, a jet's wake, a blast flattening it out; the ground's tremble: render/shakeFx.js)
+{
+  bend += shkLean(wxz) * 2.2;
+  bend += vec2(sin(uShkTime * 41.0 + seed * 40.0), cos(uShkTime * 37.0 + seed * 31.0)) * shkTrem(wxz) * 25.0;
 }
 float bl = length(bend);
 vec2 hd = bl > 1e-4 ? bend / bl : vec2(1.0, 0.0);
@@ -188,7 +195,7 @@ export class GrassFur {
       const RU = { uBladeW: { value: R.width }, uRingIn: { value: k ? FUR_RINGS[k - 1].radius : 0 }, uRingOut: { value: R.radius } };
       mat.onBeforeCompile = (sh) => {
         Object.assign(sh.uniforms, this.U, RU, {
-          uTime: this.shared.uTime, uWindStr: this.shared.uWindStr, uWindDir: this.shared.uWindDir, uPush: this.shared.uPush, uPushR: this.shared.uPushR,
+          uTime: this.shared.uTime, uWindStr: this.shared.uWindStr, uWindDir: this.shared.uWindDir, uPush: this.shared.uPush, uPushR: this.shared.uPushR, uShk: this.shared.uShk, uShkT: this.shared.uShkT, uShkTime: this.shared.uShkTime,
         });
         sh.vertexShader = sh.vertexShader
           .replace('#include <common>', '#include <common>\n' + HEAD)

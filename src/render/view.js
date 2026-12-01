@@ -81,6 +81,7 @@ import { DragonRenderer } from './dragon.js';
 import { DogRenderer } from './dogs.js';
 import { SeaLifeRenderer } from './seaLife.js';
 import { CetaceanRenderer } from './cetaceans.js';
+import { ShakeFxRenderer } from './shakeFx.js';
 import { KrakenRenderer } from './kraken.js';
 import { GiantSpiderRenderer } from './giantSpider.js';
 import { MonkeyRenderer } from './monkeys.js';
@@ -411,6 +412,7 @@ export class View {
     this.animals = new AnimalRenderer(this.root); // cats, squirrels, rabbits, mice in fur, snakes in scales, birds in feathers: their gaits and acts (render/animals.js)
     this.seaLife = new SeaLifeRenderer(this.root); // sharks, fish schools, octopuses, jellyfish, crabs, rays; kelp, seagrass, coral (render/seaLife.js)
     this.cetaceans = new CetaceanRenderer(this.root); // dolphins and whales, their splashes, blows and rings (render/cetaceans.js)
+    this.shakeFx = new ShakeFxRenderer(this.root); // the ground's tremble and the air's push on grass, trees and water; rotor wash spray, a water blast's dome and plume (render/shakeFx.js)
     this.kraken = new KrakenRenderer(this.root); // the kraken: its body, its arms, its suckers (render/kraken.js)
     this.giantSpiders = new GiantSpiderRenderer(this.root); // the forest's giant spider, its web, its cocoons (render/giantSpider.js)
     this.monkeys = new MonkeyRenderer(this.root); // monkeys in the trees: one skinned mesh for a troop (render/monkeys.js)
@@ -631,6 +633,7 @@ export class View {
     this.vehicles.setWorld(world);
     this.flights.setWorld(world);
     this.helis.setWorld(world);
+    this.shakeFx.setWorld(world);
     this.tankFx.setWorld(world);
     this.spellFx.setWorld(world);
     this.zoneFx.setWorld(world);
@@ -1670,6 +1673,7 @@ export class View {
     {
       // (the wind that carries a blow's mist off: the weather's over the sea, 3 m up)
       const wv = seaWind(sim.weather, 3);
+      if (this.world) this.shakeFx.update(this.world, this.cameraLocal(), this.cetaceans.pool); // (its spray into the splashes' pool, drawn with them)
       this.cetaceans.update(this.world, this.time, dt, this.camera.position, { scale: this.pointScale(), sun: { color: this.sun.color, intensity: this.sun.intensity }, amb: (this._cetAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), wind: [wv[0], wv[2]] });
     }
     if (this.world?.krakens?.length || this.kraken.items.size) {

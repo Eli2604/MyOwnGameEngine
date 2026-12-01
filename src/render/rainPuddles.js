@@ -36,7 +36,7 @@ export class RainPuddleRenderer {
           `#include <color_fragment>
 // a film fades into the wet ground, a puddle stands
 diffuseColor.a = smoothstep(${PUDDLE.min.toFixed(4)}, 0.012, vPD) * 0.92;
-vec2 pr = wRainRings(vPW.xz);
+vec2 pr = wRainRings(vPW.xz) + wShakeRipples(vPW.xz); // (and the ground's tremble: sim/shake.js)
 float pn = (wNoise(vPW.xz * 3.0 + uWTime * 0.3) - 0.5) * 0.04;
 pwN = normalize(vec3(pr.x + pn, 1.0, pr.y - pn));
 // running water: ripples carried along at its speed (two layers, half a period apart, so the

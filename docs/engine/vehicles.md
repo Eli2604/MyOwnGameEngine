@@ -2349,6 +2349,24 @@ they hit; ragdolls are drawn only (the sim's casualty stays where he fell; a man
 out of a car or by a throw, is the sim's body, the ragdoll giving only his limbs); boats and helicopters are carried by
 their own models (above).
 
+## What the vehicles shake and push (sim/shake.js; PLAN3 CY)
+
+Every vehicle heavy or loud enough is a source of the shake field
+([physics-and-sound.md](physics-and-sound.md#vibration-and-pressure-waves-simshakejs-plan3-cy)),
+gathered ten times a second from `w.cars`, `w.helis` and `w.flights`:
+
+- **The tank** (and a truck over 3.5 t): its tracks and weight through the ground, ~0.3 + 0.28 v mm/s
+  at 10 m (~3 mm/s at 9 m/s), carried far on rock, less on soil, least on sand and mud. Felt ~200 m off
+  on soil (a `'rumble'` noise the AI hears, `feels(w, p)` for one lying down), the camera shaking as it
+  passes, a pond rippling, the leaves shivering, cups rattling and creeping, dust off the ground.
+- **The helicopter**: its rotor wash, vi = √(m g / 2ρA), down under the disc and out along the ground
+  in a ring (strongest under ~2 rotor radii of height): the grass flattened out from under it, the
+  trees leaning away, the leaves and litter whirled, the dry sand and dust blown out; over the water
+  a ring of spray and ripples. Its blades' beat is felt in the ground under a low one.
+- **The jet**: a low pass leaves a wake down and out from its path (the trees bent and swinging back,
+  the litter lifted), a trail of spray under 30 m over the water; supersonic, a boom every two seconds
+  along its carpet (the windows rattled, a weak pane broken under a very low one, the double crack heard).
+
 ## Known limits
 
 What the vehicles and ships do not do yet, and what still looks wrong (moved from docs/TODO.md on

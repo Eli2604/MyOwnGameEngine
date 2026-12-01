@@ -32,6 +32,8 @@ export const WATER_UNIFORMS = {
   uWSplash: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   uWSplashW: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1, 1, 1, 0)) },
   uWSplashFoam: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
+  // the ground's tremble under still water (sim/shake.js: a tank, a rotor, a blast's wave): x, z, PPV0 (mm/s at 10 m), the ground's loss (1/m) (render/shakeFx.js sets them)
+  uWShake: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
   // the sea, for the floors under it
   uWHasSea: { value: 0 },
   uWSeaLevel: { value: 0 },

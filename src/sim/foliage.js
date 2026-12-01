@@ -6,6 +6,7 @@ import { weatherAt } from './weatherZones.js';
 import { F_LIQUID } from './world.js';
 import { airAt as airCell } from './airAt.js';
 import { shelterAt } from './windShelter.js';
+import { airShakeAt } from './shake.js';
 const GV = [0, -9.81, 0]; // (a gravity zone's pull: sim/gravity.js)
 
 /**
@@ -66,6 +67,7 @@ function airAt(w, p, out, W) {
   } else {
     const u = W?.windSpeed ?? 0, d = ((W?.windDir ?? 0) * Math.PI) / 180;
     out[0] = u * Math.cos(d); out[1] = 0; out[2] = u * Math.sin(d);
+    if (w.shake) airShakeAt(w, p, out); // (a rotor's wash, a jet's wake, a blast: sim/shake.js; inside the grid airAt has it)
   }
   return out;
 }
