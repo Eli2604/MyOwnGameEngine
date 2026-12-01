@@ -12,6 +12,51 @@ take it off this list and record it in its plan phase.
 
 In this order:
 
+1. **Requested 2026-12-01: nature's forces** (one agent each where large):
+   - **Earthquakes and tsunamis**, triggered by a Story event (and the editor):
+     - the terrain itself shakes and shifts: ground cracks, slopes slide, buildings rock and crumble by their strength;
+     - the camera shakes;
+     - an undersea quake raises a tsunami that draws the sea back, then runs in as a wall of water over the shore and floods inland.
+     - Builds on sim/shake.js (CY), the sea state and run-off (CX), structural collapse.
+   - **Tornadoes and whirlwinds:** a vortex that travels across the land, lifts dust and debris, pulls in loose objects, people and cars, and throws them out; damage along its path. Builds on the water vortex and sim/airAt.js.
+   - **Meteor and comet showers that strike:** a comet in the sky (its tail away from the sun) and meteors that reach the ground: a fireball, a crater, a shockwave, fires lit. The night sky has visual meteors only (sim/nightSky.js).
+   - **Clouds by the weather:** clouds form, grow and merge with humidity and rain (cumulus to cumulonimbus), darken as they thicken, show rain shafts falling from them, and flash inside with lightning. Drawn from the weather, not a fixed layer (render/clouds.js, sim/clouds.js).
+   - **The Terrain editor:**
+     - show the wind's direction and strength (arrows or streamlines on the map and in the view);
+     - bamboo forests (a bamboo grove as a forest type).
+2. **Requested 2026-12-01: water and fluids:**
+   - **Blood mixing into water:** blood spreads and dilutes as a cloud in water (ponds, the sea, a river carrying it downstream), reddening it by concentration.
+   - **Moving through water:** wading, running, swimming or driving through water makes a bow wave, a wake and splashes, by speed and depth. The wading ripples of PLAN3 R exist; extend them to a real wave shape on the surface.
+3. **Requested 2026-12-01: forces, damage and destruction:**
+   - **Action and reaction:** every shot kicks back its gun, the shooter and the vehicle. A tank rocks on its suspension when it fires, a rifle lifts, a heavy gun pushes its gunner back. Recoil exists in part; make it a force on the bodies.
+   - **Fragments that hit:** an explosion's pieces (and a wall's debris) strike agents and walls with their momentum: wounds, knock-downs, holes.
+   - **Walls that fall under their own weight:** a wall shot through or blasted loses support and crumbles or topples by its load, falling on whoever is beneath (crushed, killed).
+   - **Tanks crush what they drive over** by their weight: crates, barrels, cars (flattened), fences, small walls. Add to the armour range showcase a car, crates and a small pond to drive over and through.
+4. **Requested 2026-12-01: agents:**
+   - **Spells:**
+     - invisibility: a shimmer when moving; seen by dogs or heat;
+     - every spell can be aimed at a place, with a radius;
+     - spell areas drawn with a fluid-like shader edge (the zones' shimmer exists: CO).
+   - **What can happen to a body:**
+     - set on fire (exists in part: bodyFire);
+     - crushed by falling bricks;
+     - thrown aside by a blast;
+     - losing limbs or the head to a sword stroke or an explosion (severed parts with the anatomy, bleeding).
+   - **Crews with skills:**
+     - ships, tanks and other vehicles have a crew whose skills matter: gunner, driver, helmsman, loader;
+     - a ship has gear and a load (cargo, powder, shot) that weigh and burn;
+     - fire arrows on a crew, a burning deck.
+   - **Senses:**
+     - dust (from a blast in sand, a sandstorm) blinds and makes them cough;
+     - a flashbang blinds for seconds (flashbangs exist in part);
+     - a close bang deafens for a while (muffled sound, ringing), makes them dizzy, and spoils the aim.
+   - **Rigging on vehicles and doors:** cars, doors, hatches and boats rigged and animated in the Rig (doors opening and closing, getting in and out, boarding and leaving a boat), and used by the agents.
+   - **Groups use the skill trees:** a group assigns its members to positions by their skills (the archer with fire arrows, the best driver at the wheel, the medic), and a group's own skills shape its tactics.
+   - **Skills gained in the Story:** learning by training at a place (a training camp, a school, a master), unlocking nodes of the tree.
+   - **Securing a vehicle before getting in:** under fire, or suspecting a threat, a squad secures the area (covering arcs, checking) before mounting.
+   - **A soundtrack for rigged animations:** an editor panel in the Rig to add sounds and music to a clip on its timeline (cues, volume, loop).
+5. **Requested 2026-12-01: sculpting faces:** eye colour and size, the mouth and lips, teeth, eyebrows (shape, thickness, colour), and the rest of the face, as sculpt sliders and brushes (with the faces lab, faces.html).
+
 1. **The Terrain editor, more** (user, 2026-11-30):
    - ~~**A topographic map:** contour lines and height colouring, with the ground materials and the vegetation drawn clearly.~~ Done ([CW](plans/PLAN3.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds), branch `terrainEditor2`).
    - ~~**Weather in the editor:** set wind, rain, snow and temperature there and see their effect at once (trees swaying, rain, snow cover).~~ Done (CW).
