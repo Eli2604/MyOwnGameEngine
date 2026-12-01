@@ -1,3 +1,5 @@
+// (first: every worker and sound the page makes from here on kept, to be let go on pagehide: ui/pageLife.js)
+import { installPageLife, releaseRenderer } from './ui/pageLife.js';
 import { saveFile } from './ui/saveFile.js';
 import GUI from 'lil-gui';
 import { MOUSE, Raycaster, Vector2, Vector3 } from 'three';
@@ -63,6 +65,7 @@ import { installCrewClips, crewReady } from './render/frigateCrew.js';
 import { IntroPlayer } from './intro/introPlayer.js';
 import { OFFICE_FILM } from './office/officeFilm.js';
 import { followShips } from './render/followShips.js';
+import { warmScene } from './ui/showcaseWarm.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
 installCustom();
@@ -1230,6 +1233,7 @@ let last = performance.now();
 let weatherClock = 0;
 let skyClock = 0;
 function frame(now) {
+  if (pageGone) return; // (let go on pagehide: ui/pageLife.js; a restored page loads again)
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
   if (view.paused) {
@@ -1697,9 +1701,15 @@ if (Number(qs.get('detailvoxel')) > 0) state.patchScale = PATCH.scale = Number(q
 if (view.softwareGpu) PATCH.maxActive = 4;
 // (old keys that are now a place of a world: ?scenario=laundry opens the carrier's world at the
 // lake house's garden, ?scenario=catacombs under the church, ?scenario=winterTea the lake frozen)
-const asked = resolveScenario(qs.get('scenario'));
-if (asked && !SCENARIOS[asked.scenario].page) state.scenario = asked.scenario;
-{
+/**
+ * The scene a link asks for (?scenario=…&zone=…&cam=…&look=…&time=…&season=…), its description set
+ * up as the link says: at the page's start, and for another scene opened in this page (openPage).
+ * ?warm=1 without a scenario: the showcase's warm-up (ui/showcaseWarm.js), not the carrier.
+ */
+function sceneOfQuery(qs) {
+  if (qs.get('warm') && !qs.get('scenario')) return warmScene();
+  const asked = resolveScenario(qs.get('scenario'));
+  if (asked && !SCENARIOS[asked.scenario].page) state.scenario = asked.scenario;
   const sc = asked?.scenario === state.scenario ? openScenario(qs.get('scenario')) : cloneScene(SCENARIOS[state.scenario]);
   const zone = qs.get('zone');
   if (sc.zones && sc.zones[zone]) sc.startZone = zone;
@@ -1744,8 +1754,15 @@ if (asked && !SCENARIOS[asked.scenario].page) state.scenario = asked.scenario;
     for (const [k, key] of [['lat', 'latitude'], ['lon', 'longitude'], ['tz', 'utcOffset'], ['kp', 'kp']]) if (qs.get(k) !== null && Number.isFinite(Number(qs.get(k)))) o[key] = Number(qs.get(k));
     if (Object.keys(o).length) startWeather(o);
   }
-  load(sc);
+  return sc;
 }
+load(sceneOfQuery(qs));
+/**
+ * What a link asks for once its scene is loaded: the snow, the weather, a blast, a riot, where you
+ * are put down, walking (&walk=1&at=…), the scene run on (&advance=s). At the page's start and after
+ * openPage.
+ */
+async function applyQuery(qs) {
 // ...&snow=0.4: that much snow lying
 if (qs.get('snow') !== null && Number.isFinite(Number(qs.get('snow')))) setSnow(Number(qs.get('snow')));
 // ...&storm=1: a gale with rain; ...&wind=12&rain=8: the weather to start with (wind m/s, rain mm/h)
@@ -1824,6 +1841,8 @@ if (Number(qs.get('advance')) > 0) {
     sim.patches?.update(eye, 1e9);
   }
 }
+}
+await applyQuery(qs);
 // F1: show / hide the information pane (the scene, its description and the figures)
 window.addEventListener('keydown', (e) => {
   if (e.code !== 'F1') return;
@@ -1938,5 +1957,71 @@ async function settleScene() {
   }
 }
 
+/**
+ * Another scene opened in this page, as its link would open it in a page of its own (the showcase,
+ * showcase.html, keeps one page and switches scenes in it: the shader programs compiled, the
+ * figures' sculpt, the textures and the workers stay; a page load started all of it again). false
+ * when it needs a page of its own: another page (the Rig, the camp), a mode (&mode=…), or a film
+ * (the intro, the office movie) asked for or running. Resolves once the scene has settled (the
+ * loading screen's steps: built, baked, its programs in).
+ */
+async function openPage(search) {
+  const q = new URLSearchParams(search);
+  const key = q.get('scenario');
+  const asked = resolveScenario(key);
+  const S = asked && SCENARIOS[asked.scenario];
+  if (!S || S.page || pageMode(key) || q.get('mode') || S.intro || S.officeMovie || intro || scene?.intro || scene?.officeMovie) return false;
+  // (the scene before it still coming in, the warm-up's: it finishes first, its programs kept)
+  view.paused = false;
+  while (loading.busy) await new Promise((r) => setTimeout(r, 100));
+  if (gameMenu.isOpen) gameMenu.close();
+  if (walk.active) walk.exit();
+  view.paused = false;
+  await loading.run(t('load.scene', { name: S.name }), [
+    [t('load.world'), () => editor.open(sceneOfQuery(q), asked.scenario), 4],
+    [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex).catch(() => {}), 1],
+    [t('load.settle'), () => settleScene(), 2],
+  ]);
+  await applyQuery(q);
+  return true;
+}
+/** The world held still and nothing drawn (the showcase's grid over it), or going again. */
+function pausePage(on = true) {
+  view.paused = !!on;
+  if (!on) last = performance.now();
+}
+
+/**
+ * The page let go when the tab goes elsewhere (ui/pageLife.js): kept in Chrome's back/forward
+ * cache it held its WebGL context, its workers and its world, and the machine stayed slow. The
+ * frame loop stopped, the renderer disposed and its context lost (the GPU's memory freed), the
+ * world and its sims dropped; the workers and the sound are ended by pageLife. Back from the
+ * cache, the page loads again.
+ */
+let pageGone = false;
+installPageLife({
+  teardown: () => {
+    pageGone = true;
+    try {
+      walk?.active && walk.exit();
+    } catch {
+      // (going anyway)
+    }
+    try {
+      sim?.airSolver?.release();
+      for (const z of Object.values(zoneSims)) z?.airSolver?.release();
+    } catch {
+      // (its GPU buffers go with the device)
+    }
+    prebuild.reset?.();
+    releaseRenderer(view.renderer);
+    view.scene.clear();
+    view.world = null;
+    sim = null;
+    zoneSims = {};
+    scene = null;
+  },
+});
+
 // handy for debugging from the console
-window.fire = { figures: figuresStatus, sceneReady, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };
+window.fire = { figures: figuresStatus, sceneReady, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };
