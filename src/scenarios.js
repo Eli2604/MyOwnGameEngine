@@ -1045,6 +1045,27 @@ export const SCENARIOS = {
     walkStart: { p: [24, null, 44], yaw: 0 },
     objects: [{ type: 'beach', params: { length: 48, depth: 66, seaLevel: 3, offshore: 17, strand: 5, dry: 8, dunes: 30, duneHeight: 2.4, rows: 3, blowout: true, paths: 1, bars: 1, marram: 0.5, driftwood: 1, tideLine: 1, seed: 3 }, x: 24, z: 33 }],
   },
+  terrainWater: {
+    name: 'Water on the land and the sea by its floor: run-off, a mudflow, a river in flood, waves breaking, the tide',
+    description: 'A valley running down to a sandy shore (PLAN3 CX). Rain the ground cannot take runs down the slopes in sheets, gathers into rills in the V of the valley and runs into the river (Weather › Rain: 60 mm/h and more); on the bare soil of the slope to the west a heavy flow carries the earth down as a mudflow and lays it where the slope eases. The river, in its channel across the flood plain, rises with the run-off, overflows onto the plain beside it and drains back when the rain stops; ponds and rivers evaporate in the sun. The sea along the south: its waves shoal over the sloping sand, turn to face the shore and break (spilling on the gentle beach); the tide (a 3 m range at springs) rises and falls over the hours with the moon (Weather › time). sim/runoff.js, sim/openWater.js, sim/seaState.js, render/oceanShore.js.',
+    world: { size: [40, 9, 40], h: 0.25, ground: 'none' },
+    weather: w({ ambient: 16, humidity: 0.7, windSpeed: 7, windDir: 90, rain: 0, sunshine: 0.7, clouds: 0.4, time: 15, season: 'summer', day: 195, tideRange: 3 }),
+    timeScale: 1,
+    view: { camera: [6, 9, 46], target: [20, 2.5, 22] },
+    walkStart: { p: [14, null, 16], yaw: Math.PI },
+    objects: [{ type: 'terrain', params: { width: 40, depth: 40, base: 2.5, surface: 'grass', moisture: 0.3, level: -1.4, sea: true, tideRange: 3, fetch: 0, seed: 7, areas: [
+      // the land rising inland (north, -z) and a valley down its middle to the river
+      { name: 'Hills', shape: 'rectangle', x: 0, z: -20, width: 60, depth: 30, height: 4, slope: 14, profile: 'linear', surface: 'keep' },
+      { name: 'Valley west side', shape: 'rectangle', x: -10, z: -12, width: 14, depth: 16, height: 1.5, slope: 6, profile: 'linear', surface: 'keep' },
+      { name: 'Valley east side', shape: 'rectangle', x: 10, z: -12, width: 14, depth: 16, height: 1.5, slope: 6, profile: 'linear', surface: 'keep' },
+      // the bare soil slope (a mudflow on it in a downpour)
+      { name: 'Bare slope', shape: 'rectangle', x: -14, z: -10, width: 10, depth: 12, height: 0, slope: 0, surface: 'soil', mode: 'add' },
+      // the river across the flood plain, its water a little under the plain
+      { name: 'River', shape: 'rectangle', x: 0, z: 2, width: 60, depth: 1.6, height: -0.7, slope: 0.25, surface: 'water', level: -0.45 },
+      // the shore: sand falling into the sea along the south
+      { name: 'Beach', shape: 'rectangle', x: 0, z: 18, width: 60, depth: 22, height: -3.2, slope: 13, profile: 'linear', surface: 'sand' },
+    ] }, x: 20, z: 20 }],
+  },
   seaBattle: {
     name: 'Sea battle: a Spanish and a British frigate meet in the open sea',
     description: 'Two frigates of the 1780s, one under the Spanish flag, one under the British, cruising in the open sea on opposite courses a mile apart in a fresh breeze. Their lookouts sight each other: the crews beat to quarters, the guns cast loose and run out, and the captains take them in: closing for the weather gauge and across the bow, then broadside to broadside, the guns laid for the range and fired as they bear, reloaded by their crews. Round shot holes the hulls (the sea comes in through the holes under the waterline, the pumps against it), tears the sails and parts the lines (three strikes bring a mast down), and drives splinters among the men. The one beaten strikes her colours: the flag comes down and her guns fall silent. A small place (only the sea), so it builds in seconds. src/ship/battle.js, src/ship/shipDamage.js, src/ship/nations.js.',
