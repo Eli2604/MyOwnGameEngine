@@ -57,18 +57,7 @@ In this order:
    - **A soundtrack for rigged animations:** an editor panel in the Rig to add sounds and music to a clip on its timeline (cues, volume, loop).
 5. **Requested 2026-12-01: sculpting faces:** eye colour and size, the mouth and lips, teeth, eyebrows (shape, thickness, colour), and the rest of the face, as sculpt sliders and brushes (with the faces lab, faces.html).
 
-1. **The Terrain editor, more** (user, 2026-11-30):
-   - ~~**A topographic map:** contour lines and height colouring, with the ground materials and the vegetation drawn clearly.~~ Done ([CW](plans/PLAN3.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds), branch `terrainEditor2`).
-   - ~~**Weather in the editor:** set wind, rain, snow and temperature there and see their effect at once (trees swaying, rain, snow cover).~~ Done (CW).
-   - ~~**Areas with a character:** paint an area as volcanic (hot ground, steam, lava where it is hot enough: no volcano object needed), eternal snow (a snow line, glaciers), or boulder fields.~~ Done (CW).
-   - ~~**Water flowing downhill:** heavy rain on a slope runs off into rills and streams, and becomes a mudflow on loose soil.~~ Done ([CX](plans/PLAN3.md#phase-cx--water-on-the-land-and-the-sea-by-its-floor-run-off-mudflows-evaporation-floods-waves-tides), branch `terrainWater`).
-   - ~~**More forests and vegetation:** needle forest, oak and mixed broadleaf, jungle (palms, lianas, ferns, broad leaves), each by area.~~ Done (CW).
-   - ~~**More grounds:** white sand, black (volcanic) sand, pebbles, desert dunes and beaches; underwater seaweed, coral and sea grass; hot springs.~~ Done (CW).
-   - ~~**Waves by the sea floor, wind and moon:** wave height and shape from the depth below (shoaling, breaking on a shallow shore), the wind, and the tide from the moon (and sun) with its range.~~ Done (CX).
-   - ~~**Water that evaporates and floods:** ponds and rivers lose water to sun and warmth and rise in rain until they overflow their banks.~~ Done (CX).
-   - ~~**Vibration and pressure waves:** a tank, helicopter or jet shakes the ground, ripples water and makes leaves and trees tremble, also over the sea (rotor downwash spray). A bomb sends a shockwave across water, with its splash.~~ Done ([CY](plans/PLAN3.md#phase-cy--vibration-and-pressure-waves-the-ground-shaken-the-air-pushed-the-water-struck), branch `terrainShake`).
-   - Existing to build on: the volcano and island models (models/archipelago.js, models/fantasyIsland.js), the sea's wave spectrum (sim/buoyancy.js `waveSpectrum`), rain puddles (sim/rainPuddles.js), the moon's position (sim/sky.js), evaporation in the air (sim/air.js).
-
+- **The Terrain editor, more** (user, 2026-11-30): all done, PLAN3 [CW](plans/PLAN3.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds), CX, CY.
 
 ### What the built features have left
 
