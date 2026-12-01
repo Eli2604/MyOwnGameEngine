@@ -1049,7 +1049,7 @@ export const SCENARIOS = {
     name: 'Water on the land and the sea by its floor: run-off, a mudflow, a river in flood, waves breaking, the tide',
     description: 'A valley running down to a sandy shore (PLAN3 CX). Rain the ground cannot take runs down the slopes in sheets, gathers into rills in the V of the valley and runs into the river (Weather › Rain: 60 mm/h and more); on the bare soil of the slope to the west a heavy flow carries the earth down as a mudflow and lays it where the slope eases. The river, in its channel across the flood plain, rises with the run-off, overflows onto the plain beside it and drains back when the rain stops; ponds and rivers evaporate in the sun. The sea along the south: its waves shoal over the sloping sand, turn to face the shore and break (spilling on the gentle beach); the tide (a 3 m range at springs) rises and falls over the hours with the moon (Weather › time). sim/runoff.js, sim/openWater.js, sim/seaState.js, render/oceanShore.js.',
     world: { size: [40, 9, 40], h: 0.25, ground: 'none' },
-    weather: w({ ambient: 16, humidity: 0.7, windSpeed: 7, windDir: 90, rain: 0, sunshine: 0.7, clouds: 0.4, time: 15, season: 'summer', day: 195, tideRange: 3 }),
+    weather: w({ ambient: 16, humidity: 0.7, windSpeed: 7, windDir: 270, rain: 0, sunshine: 0.7, clouds: 0.4, time: 15, season: 'summer', day: 195, tideRange: 3 }),
     timeScale: 1,
     view: { camera: [6, 9, 46], target: [20, 2.5, 22] },
     walkStart: { p: [14, null, 16], yaw: Math.PI },

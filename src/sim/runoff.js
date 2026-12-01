@@ -418,20 +418,30 @@ export function handOff(P, w) {
     if (!sink[c]) continue;
     const d = depth[c];
     if (d <= 0) continue;
-    depth[c] = 0;
-    if (P.sed) P.sed[c] = 0;
     const kg = d * area;
     const i = top[c];
     if (P.seaSink?.[c] || i < 0) {
+      depth[c] = 0;
+      if (P.sed) P.sed[c] = 0;
       P.ledger.toSea += kg;
       continue;
     }
-    if (w.mat[i] !== MAT.water || w.temp[i] > 100) {
-      // (lava: it boils off; a liquid that is not water: gone)
-      P.ledger.boiled += kg;
-      if (w.steam && w.faceAir) w.steam[w.faceAir[i]] += kg;
+    if (w.mat[i] !== MAT.water) {
+      if (w.mat[i] && w.temp[i] > 100) {
+        // (lava, a hot liquid: it boils off)
+        depth[c] = 0;
+        P.ledger.boiled += kg;
+        if (w.steam && w.faceAir) w.steam[w.faceAir[i]] += kg;
+      } else {
+        // (the water there has gone since the field's layout, a flood's sheet handed back: the
+        // ground again, till the layout catches up)
+        P.sink[c] = 0;
+        P.liquid[c] = 0;
+      }
       continue;
     }
+    depth[c] = 0;
+    if (P.sed) P.sed[c] = 0;
     const y = Math.floor(i / nx) % ny;
     w.runoff[c] += kg;
     (w.runoffY ??= new Int16Array(nx * w.nz))[c] = y;
