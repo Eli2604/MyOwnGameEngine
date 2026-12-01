@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { defaultSpawn, spawnFloor } from '../sim/createSimulation.js';
 import { SoundScape } from '../audio/sound.js';
 import { shakeAt, bodyLanding } from '../sim/impact.js';
+import { cameraShake } from '../sim/shake.js';
 import { FireAudio } from '../sim/fireAudio.js';
 import { F_FALLING } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
@@ -2549,6 +2550,8 @@ export class Walkthrough {
     const cam = v.camera;
     // a big impact near you (a dragon landing, a crash): the ground shakes, and you with it (sim/impact.js shakeAt)
     this.shake = (this.shake ?? 0) * Math.exp(-dt * 5);
+    // (and the ground trembling under you: a tank going by, a rotor low overhead, a blast's wave: sim/shake.js)
+    if (w.shake) this.shake = Math.max(this.shake, cameraShake(w, [this.pos.x, this.pos.y, this.pos.z]));
     const sh = this.shake > 0.002 ? this.shake : 0;
     cam.position.set(this.pos.x + (Math.random() - 0.5) * sh * 0.3, this.pos.y + eye - dip + bob + (Math.random() - 0.5) * sh * 0.4, this.pos.z + (Math.random() - 0.5) * sh * 0.3);
     cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');

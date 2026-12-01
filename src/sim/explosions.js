@@ -16,6 +16,7 @@ import { fellTree } from './trees.js';
 import { blastVehicles } from '../physics/vehicleCore.js';
 import { stepCanister } from './gas.js';
 import { projectileCandles } from './candleHits.js';
+import { shakeBlast } from './shake.js';
 
 /**
  * Explosions (hand grenades) and gas pipes.
@@ -227,6 +228,7 @@ export function explode(sim, center, E, opts = {}) {
   if (w.frigates?.length) sim.shipBlast?.(center, blastR, E, opts.name); // (a frigate under way: src/ship/frigateWorld.js shipBlast)
   sim.rigid?.explosion(center, E, blastR * 1.5); // rigid bodies (physics/simPhysics.js): debris chunks, loose things, ragdolls
   blastVehicles(w, center, E, blastR * 1.5); // the cars, boats and helicopters' bodies pushed (physics/vehicleCore.js)
+  shakeBlast(sim, center, E, { water: opts.water }); // its waves through the ground and the air; in the water its dome, plume, rings, the fish stunned (sim/shake.js)
 }
 
 /** Distance from p to the segment a–b. */

@@ -32,6 +32,7 @@ import { stepVoyages } from '../voyage/voyages.js';
 import { stepAnimals } from './animals.js';
 import { stepForestLife } from './forestLife.js';
 import { stepSea } from './seaLife.js';
+import { stepShake } from './shake.js';
 import { wiredAt, wireAcross, wireCrossing, cutWire } from './wire.js';
 import { stepClimbers } from './climbers.js';
 import { castSpell, stepMagic } from '../ai/magic.js';
@@ -550,6 +551,7 @@ export class Simulation {
     if (w.flights?.length) stepWorldFlights(this, dt);
     // (and the battle's step: crews put in cars and boats, mounted guns, ordnance: even with no helicopter)
     if (w.helis?.length || w.cars?.some((c) => !c.manned && (c.params?.crewMen ?? 0) > 0) || w.ordnance?.length) this.heliAI.step(dt);
+    if (w.shake || w.cars?.length || w.helis?.length || w.flights?.length) stepShake(this, dt); // the ground shaken, the air pushed: tanks, rotors, jets, blasts (sim/shake.js)
     lap('vehicle physics');
     endVehicleFrame(w);
     if (w.gasPipes.length && this.stats.steps % 5 === 0) stepGasPipes(this);

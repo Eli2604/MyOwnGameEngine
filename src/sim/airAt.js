@@ -1,3 +1,4 @@
+import { addShakeAir } from './shake.js';
 /**
  * The air at a point (world coordinates, metres): what a small thing there feels.
  *
@@ -22,6 +23,7 @@ export function airAt(w, p, out = {}) {
     out.vx = out.vy = out.vz = out.speed = 0;
     out.T = w.ambient ?? 20;
     out.o2 = w.o2Out ?? 0.232;
+    if (w.shake) addShakeAir(w, p, out); // (a rotor's wash, a jet's wake, a blast's wind: sim/shake.js)
     return out;
   }
   gx = gx < 0 ? 0 : gx > anx - 1 ? anx - 1 : gx;
@@ -66,5 +68,7 @@ export function airAt(w, p, out = {}) {
     out.vz = w.windNow[1] * prof * sh * open * open;
     out.speed = Math.hypot(out.vx, out.vz);
   }
+  // (and the field's push where something is shaking: a rotor's wash, a jet's wake, a blast's wind: sim/shake.js)
+  if (w.shake) addShakeAir(w, p, out);
   return out;
 }

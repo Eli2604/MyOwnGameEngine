@@ -193,6 +193,7 @@ function boidStep(w, s, dt, env) {
   const F = SEA_SPECIES[s.species];
   const { n, pos, v, bed, top, acc } = s;
   const now = w.time ?? 0;
+  const stun = s.stun && s.stunUntil > now ? s.stun : null; // (sim/shake.js stunFish)
   const panic = now < s.panicT;
   const alarmed = now - s.alarm < 3;
   const ball = env.ball ?? null;
@@ -288,6 +289,20 @@ function boidStep(w, s, dt, env) {
     const k = i * 3;
     const px = pos[k], py = pos[k + 1], pz = pos[k + 2];
     let vx = v[k], vy = v[k + 1], vz = v[k + 2];
+    // stunned by a blast in the water (sim/shake.js stunFish): still, drifting slowly up, till it comes to
+    if (stun && stun[i] > now) {
+      const hiS = top[i] - BOID.off;
+      vx *= 1 - Math.min(1, dt * 2);
+      vz *= 1 - Math.min(1, dt * 2);
+      vy = py < hiS ? 0.08 : 0;
+      pos[k] = px + vx * dt;
+      pos[k + 1] = py < hiS ? Math.min(hiS, py + vy * dt) : py;
+      pos[k + 2] = pz + vz * dt;
+      v[k] = vx;
+      v[k + 1] = vy;
+      v[k + 2] = vz;
+      continue;
+    }
     let ax = 0, ay = 0, az = 0;
     if (!panic && ((i + s.tick) & 1) === 0) {
       // its neighbours (looked at every other step, its steering by them kept between): off from
