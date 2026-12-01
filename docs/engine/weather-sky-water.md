@@ -519,8 +519,8 @@ you swim where you look (W and the mouse) and breathe from your mask.
 
 ### The sea by its floor, the wind and the moon
 
-(sim/seaState.js, render/oceanShore.js; PLAN3 CX.) Try it: `?scenario=terrainWater` (and
-`&time=12.25` / `&time=18.5`: high and low water), `?scenario=dunes`.
+(sim/seaState.js, render/oceanShore.js; PLAN3 CX.) Try it: `?scenario=terrainWater` (Weather › time
+12:15 and 18:30: high and low water, a 3.2 m spring range), `?scenario=dunes`.
 
 - **The wind's fetch.** Over a fetch F (weather.fetch, km; a terrain's sea: its `fetch`) the sea
   grows only so far (JONSWAP): g·Hs/U² = 0.0016·(g·F/U²)^½, g·Tp/U = 0.286·(g·F/U²)^⅓, at most the

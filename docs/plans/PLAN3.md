@@ -2754,7 +2754,17 @@ of rivers and ponds due to sun / rain". Engine page: [weather-sky-water.md](../e
   [test/seaState.test.js](../../test/seaState.test.js) (the fetch; shoaling and breaking; spilling and
   plunging; refraction over a beach; the tide with springs and neaps; the sea's level in the sim).
 - **Costs**: a 72 × 72 m terrain at 0.25 m (82 944 columns, node): dry 0.01 ms a step; in 60 mm/h ~35–39 ms a 0.25 s step (2 sub-steps), ~140–160 ms a simulated second (a few per cent of that world's voxel step); draining ~27 ms a step; the open water ~0.6 ms every 2 s; the sea floor field ~60 ms once per half-voxel of tide; the tide ~3 ms a second while the clock moves. The 20 × 8 m test slopes: ~0.25 ms a step.
-- **Seen in a browser**: BROWSER_PLAN
+- **Seen in a browser** (2026-12-01, one headless GPU Chrome, the terrainWater showcase and dunes,
+  captures in %TEMP%claude	errainWater-shots): the scene builds and runs (40 × 9 × 40 m at 0.25 m); the
+  ocean's shader with the shore's wave compiles (no errors; the shore's field on, Tp 8.4 s in a
+  12 m/s onshore wind, 5.8 s in dunes); 80 s of 90 mm/h: ~4 900 columns running faster than 10 cm/s,
+  ~2 100 kg into the sea, ~80 kg out over the edge; 90 s more at 160 mm/h: ~900 columns of mudflow
+  (over a fifth earth), ~0.5 m³ of earth moved; a 60 l/s flash flood into the river over the flood plain
+  and back (the first run counted ~1 200 kg run into the river as boiled: a stale top after the flood's
+  sheet was handed back, fixed: it stays a sheet). The tide on the same shore: high water at 12:15
+  (+1.74 m, the beach under water to the grass) and low at 18:30 (−1.44 m, the sand flats out to the
+  bar bare). Every frame is dark (the same dark frame as CW's captures: the forest fog's rectangle,
+  likely; the darkFog work), so the running water, the mud and the breakers' look are not judged.
 - **Left**: 
   - The captures are dark (the forest fog's dark frame of CW, likely: the other agent's darkFog work), so the
     looks of the running water, the mud and the shore's waves are not judged yet.
