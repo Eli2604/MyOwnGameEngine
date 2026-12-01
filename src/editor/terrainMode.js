@@ -19,6 +19,13 @@
  *   Road       a polyline: click its points, Enter (or a double click) lays it: a strip of its
  *              surface, its width, flattened along it; Esc drops it, Backspace its last point.
  *
+ * Over them (PLAN3 CW): 🗺 Map (M), a topographic map over the ground in the top and the tilted view
+ * (contour lines at an interval, the ground coloured by height or by what it is, the trees by their
+ * kind, a legend: editor/topoMap.js); ☁ Weather, the scene's wind, rain and snow, temperature,
+ * time of day and season set here and seen at once, the simulation run at a chosen speed to watch
+ * the trees sway, the rain fall, the snow build and the ground get wet; the Plant brush's forests
+ * (needle, broadleaf, jungle) in one click.
+ *
  * What the brushes do is the terrain's brush layer (models/terrainLayer.js), saved with the scene
  * and applied when the terrain builds, after its areas. Ctrl+Z / Ctrl+Y undo and redo here too.
  */
@@ -34,6 +41,9 @@ import { startTakeover, isTakeover } from '../models/groundTakeover.js';
 import { regroundTerrain } from '../models/terrainRebuild.js';
 import { terrainFrame, areaAt } from './terrainPanel.js';
 import { norm360 } from './gizmoPose.js';
+import { TopoOverlay, topoGrid, contourLines, legendItems } from './topoMap.js';
+import { FORESTS } from '../models/vegetation.js';
+import { SEASONS } from '../sim/weather.js';
 
 const DEG = 180 / Math.PI;
 // (a brush layer's place in the scene's JSON, for undo of a stroke alone: TerrainMode.quickRestore)
@@ -205,6 +215,12 @@ export class TerrainMode {
     this.handles.frustumCulled = false;
     this.group.add(this.handles);
     this.handleList = [];
+    // the topographic map (editor/topoMap.js) and its legend; the weather's preview run
+    this.topo = { on: false, mode: 'height', interval: 1, trees: true };
+    this.topoOverlay = new TopoOverlay(v.root);
+    this.legend = el('div', { id: 'topoLegend', hidden: true });
+    document.body.append(this.legend);
+    this.run = { on: false, speed: 20, snowSpeed: 60 };
     // the panel
     this.panel = el('div', { id: 'terrainMode', hidden: true });
     document.body.append(this.panel);
@@ -247,6 +263,9 @@ export class TerrainMode {
     this.roadPts = [];
     this.panel.hidden = true;
     this.group.visible = false;
+    this.topoOverlay.show(false);
+    this.legend.hidden = true;
+    if (this.run.on) this.runWeather(false);
     this.gui?.destroy();
     this.gui = null;
   }
@@ -371,6 +390,7 @@ export class TerrainMode {
     c.minPolarAngle = 0;
     c.maxPolarAngle = t ? Math.PI * 0.48 : 0;
     c.update();
+    this.topoOverlay.setTop(!t);
     this.panel.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('on', (b.dataset.view === 'tilt') === t));
   }
   toggleTilt() {
@@ -746,6 +766,7 @@ export class TerrainMode {
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'KeyV') return this.toggleTilt();
+    if (e.code === 'KeyM') return void ((this.topo.on = !this.topo.on), this.refresh());
     if (e.code === 'KeyF') return this.fit();
     if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
       const b = this.brush;
@@ -807,7 +828,7 @@ export class TerrainMode {
     if (T.p.heightmap && this.tookOver) P.append(el('p', { class: 'hint' }, this.tookOver));
     // the view
     P.append(
-      el('div', { class: 'row' }, el('button', { 'data-view': 'top', class: this.tilt ? '' : 'on', title: 'Straight down (V)', onclick: () => this.tilt && this.toggleTilt() }, '⊤ Top'), el('button', { 'data-view': 'tilt', class: this.tilt ? 'on' : '', title: 'Tilted, to look at it in 3D: the middle button or Alt + drag turns it (V)', onclick: () => this.tilt || this.toggleTilt() }, '◿ Tilt 3D'), el('button', { title: 'The whole terrain in view (F)', onclick: () => this.fit() }, '⤢ Fit')),
+      el('div', { class: 'row' }, el('button', { 'data-view': 'top', class: this.tilt ? '' : 'on', title: 'Straight down (V)', onclick: () => this.tilt && this.toggleTilt() }, '⊤ Top'), el('button', { 'data-view': 'tilt', class: this.tilt ? 'on' : '', title: 'Tilted, to look at it in 3D: the middle button or Alt + drag turns it (V)', onclick: () => this.tilt || this.toggleTilt() }, '◿ Tilt 3D'), el('button', { title: 'The whole terrain in view (F)', onclick: () => this.fit() }, '⤢ Fit'), el('button', { class: this.topo.on ? 'on' : '', title: 'A topographic map over the ground: contour lines, the ground by height or by what it is, the trees (M)', onclick: () => ((this.topo.on = !this.topo.on), this.refresh()) }, '🗺 Map'), el('button', { class: this.run.on ? 'on' : '', title: 'Run the weather here at its speed: the trees sway, the rain falls, the snow builds, the ground gets wet', onclick: () => this.runWeather(!this.run.on) }, this.run.on ? '⏸ Weather' : '▶ Weather')),
       el('p', { class: 'muted small' }, 'Wheel: zoom · right drag: pan · [ ]: brush size · 1–0: tools · Ctrl+Z: undo'),
     );
     // the tools
@@ -845,6 +866,10 @@ export class TerrainMode {
       }
       if (this.tool === 'paint') gui.add(b, 'surface', SURFACE_KEYS).name('Surface');
       if (this.tool === 'vegetation') {
+        // the forests (PLAN3 CW): their trees, undergrowth and forest floor in one click
+        const ff = gui.addFolder('Forests (fill the fields below)');
+        const names = { needle: '🌲 Needle forest (spruce, fir, pine)', broadleaf: '🌳 Oak and mixed broadleaf', jungle: '🌴 Jungle (giants, palms, lianas, ferns)' };
+        for (const [k, v] of Object.entries(FORESTS)) ff.add({ go: () => (Object.assign(this.veg, v), this.refresh()) }, 'go').name(names[k] ?? k);
         for (const k of VEG_KEYS) {
           if (k === 'vegSeed') continue;
           const s = VEG_PARAMS[k];
@@ -853,6 +878,8 @@ export class TerrainMode {
         this.hint('Each stroke plants these (trees none and nothing else: clears the planting, the areas’ too)');
       } else this.hint(TOOLS.find(([k]) => k === this.tool)?.[2] ?? '');
     }
+    this.mapFolder(gui);
+    this.weatherFolder(gui);
     // water: the painted water's level, the base surface's
     const D = decodeLayer(T.ob.params.layer);
     const fw = gui.addFolder('Water level').close();
@@ -873,6 +900,105 @@ export class TerrainMode {
     fl.add({ s: stats }, 's').name('Cells').disable();
     fl.add({ clear: () => { if (!D || !confirm('Clear everything the brushes did on this terrain?')) return; ed.snapshot(); T.ob.params.layer = null; ed.rebuild(); } }, 'clear').name('Clear the brush layer');
     P.scrollTop = scroll;
+    this.drawTopo(T);
+  }
+
+  /* ---------------- the topographic map (PLAN3 CW) ---------------- */
+  mapFolder(gui) {
+    const f = gui.addFolder('🗺 Topographic map (M)');
+    if (!this.topo.on) f.close();
+    const redraw = () => this.drawTopo();
+    f.add(this.topo, 'on').name('Show it').onChange(() => this.refresh());
+    f.add(this.topo, 'interval', 0.1, 20, 0.1).name('Contour interval (m)').onFinishChange(redraw);
+    f.add(this.topo, 'mode', { 'By height': 'height', 'By ground (materials)': 'materials', 'Lines only': 'none' }).name('Colour').onChange(redraw);
+    f.add(this.topo, 'trees').name('Trees and plants').onChange(redraw);
+  }
+  /** The map over the ground as it is now (its legend too); hidden when it is off. */
+  drawTopo(T = this.cur()) {
+    const show = this.topo.on && !!T && this.on();
+    this.topoOverlay.show(show);
+    this.legend.hidden = !show;
+    if (!show) return;
+    const w = this.ed.ctx.sim?.world;
+    if (!w) return;
+    const F = terrainField(T.p, w.h);
+    const G = topoGrid(F);
+    const lines = contourLines(G, Math.max(0.05, this.topo.interval));
+    // the trees in the terrain's box (their trunk's foot, their crown's reach)
+    const trees = [];
+    if (this.topo.trees)
+      for (const t of w.trees ?? []) {
+        const s0 = t.segs?.[0];
+        if (!s0) continue;
+        const [lx, , lz] = T.frame.toLocal(...s0.a);
+        if (Math.abs(lx) > T.p.width / 2 || Math.abs(lz) > T.p.depth / 2) continue;
+        let r = 0.5;
+        for (let n = 0; n < t.segs.length; n += 4) r = Math.max(r, Math.hypot(t.segs[n].b[0] - s0.a[0], t.segs[n].b[2] - s0.a[2]));
+        trees.push({ x: s0.a[0], y: s0.a[1], z: s0.a[2], r, kind: t.kind });
+      }
+    this.topoOverlay.setTop(!this.tilt);
+    this.topoOverlay.draw(G, lines, { mode: this.topo.mode, trees, toWorld: (x, y, z) => T.frame.toWorld(x, y, z), lift: w.h * 0.6 + 0.04, SURFACE_KEYS, showTrees: this.topo.trees });
+    const items = legendItems(G, this.topo.mode === 'none' ? 'height' : this.topo.mode, SURFACE_KEYS, trees.map((t) => t.kind));
+    const hex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
+    this.legend.replaceChildren(
+      el('h4', {}, this.topo.mode === 'materials' ? 'Ground and vegetation' : 'Height and vegetation'),
+      el('div', { class: 'item' }, el('span', { class: 'sw line' }), `Contours every ${this.topo.interval} m (thick: every ${+(this.topo.interval * 5).toFixed(2)} m)`),
+      ...items.map(([c, label]) => el('div', { class: 'item' }, el('span', { class: 'sw', style: `background:${hex(c)}` }), label)),
+      el('div', { class: 'muted small' }, `${G.min.toFixed(1)}–${G.max.toFixed(1)} m above the world's ground · ${lines.length} contour levels · ${trees.length} trees`),
+    );
+    this.lastTopo = { levels: lines.length, trees: trees.length, cells: G.nx * G.nz };
+  }
+
+  /* ---------------- the weather, seen at once (PLAN3 CW) ---------------- */
+  /** The scene's weather here: set it and it is in the simulation and the view at once (no rebuild). */
+  weatherFolder(gui) {
+    const C = this.ed.ctx;
+    const W = C.weatherHere?.();
+    if (!W) return;
+    const f = gui.addFolder('☁ Weather (seen at once)');
+    if (!this.run.on) f.close();
+    const apply = () => {
+      C.applyWeather?.();
+      this.hint(`Weather: ${W.ambient} °C, wind ${W.windSpeed} m/s towards ${W.windDir}°, ${W.rain} mm/h ${W.ambient <= 0 ? 'snow' : 'rain'}, ${W.season}${this.run.on ? ` · running ×${this.run.speed}` : ' · ▶ Weather runs it'}`);
+    };
+    f.add(W, 'windSpeed', 0, 35, 0.1).name('Wind (m/s)').onChange(apply);
+    f.add(W, 'windDir', 0, 360, 5).name('Wind towards (°)').onChange(apply);
+    f.add(W, 'rain', 0, 50, 0.5).name('Rain / snow (mm/h; snow at ≤ 0 °C)').onChange(apply);
+    f.add(W, 'ambient', -25, 45, 0.5).name('Temperature (°C)').onChange(apply);
+    f.add(W, 'humidity', 0, 1, 0.01).name('Humidity').onChange(apply);
+    f.add(W, 'sunshine', 0, 1, 0.05).name('Sunshine').onChange(apply);
+    f.add(W, 'fog', 0, 1, 0.01).name('Fog').onChange(apply);
+    W.time ??= 12;
+    f.add(W, 'time', 0, 23.99, 0.25).name('Time of day (h)').onChange(apply);
+    f.add(W, 'season', ['spring', 'summer', 'autumn', 'winter']).name('Season').onChange((s) => {
+      // (a season's typical day: its air, rain, sun; the rest as set)
+      const S = SEASONS[s];
+      if (S) for (const k of ['ambient', 'humidity', 'sunshine']) W[k] = S[k];
+      gui.controllersRecursive().forEach((c) => c.updateDisplay());
+      apply();
+    });
+    // the preview run: the simulation at a speed, the snow and its melt faster still
+    f.add(this.run, 'speed', 1, 200, 1).name('Run at (× real time)').onChange(() => this.run.on && (C.state.timeScale = this.run.speed));
+    f.add(this.run, 'snowSpeed', 1, 600, 1).name('Snow builds / melts faster (×)').onChange((v) => ((W.snowSpeed = v), apply()));
+    f.add({ go: () => this.runWeather(!this.run.on) }, 'go').name(this.run.on ? '⏸ Stop the weather' : '▶ Run the weather');
+    f.add({ reset: () => (this.runWeather(false), C.restart()) }, 'reset').name('⟲ Back to the ground as edited');
+  }
+  /** Run (or stop) the simulation here, at the preview's speed: the weather's effect seen at once. */
+  runWeather(on) {
+    const C = this.ed.ctx;
+    this.run.on = !!on;
+    if (on) {
+      this.run.scale0 ??= C.state.timeScale;
+      C.state.timeScale = this.run.speed;
+      const W = C.weatherHere?.();
+      if (W) W.snowSpeed = this.run.snowSpeed;
+      C.applyWeather?.();
+    } else if (this.run.scale0 != null) {
+      C.state.timeScale = this.run.scale0;
+      this.run.scale0 = null;
+    }
+    C.state.running = this.run.on;
+    if (this.on()) this.refresh();
   }
 }
 

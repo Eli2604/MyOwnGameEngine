@@ -149,6 +149,7 @@ export function updateActivity(sim, D) {
     for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) raw[x + bx * (y + by * z)] = 1;
   };
   for (const ht of w.heaters) if (ht.on && !(ht.start !== undefined && w.time < ht.start - 1)) mark(ht.pos, Math.max(ht.radius, ht.height ?? 0) + w.ah);
+  for (const g of w.geothermal ?? []) if (g.kind === 'vent' || g.kind === 'spring') mark(g.p, g.r + w.ah); // (sim/geothermal.js)
   for (const d of w.debris) mark(d.p, w.ah);
   for (const p of w.projectiles) mark(p.p, w.ah * 2);
   for (const q of w.furnitureHot ?? []) mark(q.p, q.r); // (burning furniture: sim/furniture.js)

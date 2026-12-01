@@ -177,6 +177,10 @@ export function applyLayer(F, p, S) {
       snow[c] = Sf.snow ? p.snow ?? 0.3 : 0;
       fluid[c] = Sf.fluid ? base + D.water : -Infinity;
       if (Sf.fluid) ground[c] = Math.min(ground[c], base + D.water - 0.4);
+      // (PLAN3 CW: a hot ground's or hot spring's heat, a glacier's snow that stays; the areas' characters leave it)
+      if (F.heat) F.heat[c] = Sf.heat ?? 0;
+      if (F.keep) F.keep[c] = Sf.keep ? p.snow ?? 0.3 : 0;
+      if (F.painted) F.painted[c] = 1;
     }
 }
 

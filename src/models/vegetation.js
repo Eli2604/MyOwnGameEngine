@@ -17,8 +17,30 @@ export const VEG_MIXES = {
   conifers: [['spruce', 3], ['fir', 2], ['pine', 2]],
   alpine: [['larch', 2], ['dwarfPine', 3], ['juniper', 2]],
   orchard: [['apple', 1]],
+  // the Terrain editor's forests (PLAN3 CW): FORESTS below
+  needle: [['spruce', 4], ['fir', 3], ['pine', 3], ['larch', 1]],
+  broadleaf: [['oak', 4], ['beech', 3], ['maple', 2], ['birch', 2], ['plane', 1]],
+  jungle: [['jungleGiant', 2], ['kapok', 1], ['fig', 2], ['palm', 3], ['treeFern', 2]],
+};
+/** The undergrowth's mixes (a shrub kind 'mix: …'): what grows under each forest's trees. */
+export const SHRUB_MIXES = {
+  needle: [['juniper', 2], ['fern', 2], ['shrub', 1]],
+  broadleaf: [['shrub', 3], ['fern', 2]],
+  jungle: [['fern', 4], ['banana', 3], ['treeFern', 1], ['shrub', 1]],
+};
+/**
+ * The forests (PLAN3 CW), painted by area or with the Plant brush: the vegetation fields each sets
+ * (its trees, how dense and old, its undergrowth, the forest floor's dead wood and mushrooms). The
+ * densities are kept to what the tiers carry (render/trees.js: far trees as billboards, the
+ * undergrowth's small plants dropped first with the distance).
+ */
+export const FORESTS = {
+  needle: { trees: 'mix: needle', treeDensity: 7, treeAge: 60, ageSpread: 0.5, shrubs: 6, shrubKind: 'mix: needle', deadWood: 1.5, mushrooms: 0.1, grassTufts: 0.5, flowers: 0 },
+  broadleaf: { trees: 'mix: broadleaf', treeDensity: 4, treeAge: 70, ageSpread: 0.6, shrubs: 8, shrubKind: 'mix: broadleaf', deadWood: 2, mushrooms: 0.15, grassTufts: 1, flowers: 0.5, flowerColor: 'wildflowers' },
+  jungle: { trees: 'mix: jungle', treeDensity: 6, treeAge: 50, ageSpread: 0.7, shrubs: 24, shrubKind: 'mix: jungle', deadWood: 1, mushrooms: 0.05, grassTufts: 0, flowers: 0.3, flowerColor: 'mixed' },
 };
 const KIND_OPTIONS = ['none', ...Object.keys(VEG_MIXES).map((k) => 'mix: ' + k), ...Object.keys(TREE_KINDS)];
+const SHRUB_OPTIONS = ['shrub', 'juniper', 'dwarfPine', 'treeFern', 'fern', 'banana', ...Object.keys(SHRUB_MIXES).map((k) => 'mix: ' + k)];
 
 /** The vegetation fields (an area's, a patch's): their defaults and how the editor shows them. */
 export const VEG_PARAMS = {
@@ -27,7 +49,7 @@ export const VEG_PARAMS = {
   treeAge: { value: 40, min: 1, max: 300, step: 1, label: 'Age of the trees (years)' },
   ageSpread: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'Ages varied (0 all alike .. 1 seedlings to old)' },
   shrubs: { value: 0, min: 0, max: 80, step: 0.5, label: 'Shrubs per 100 m²' },
-  shrubKind: { value: 'shrub', options: ['shrub', 'juniper', 'dwarfPine', 'treeFern'], label: 'Shrub kind' },
+  shrubKind: { value: 'shrub', options: SHRUB_OPTIONS, label: 'Shrub kind (or a forest’s undergrowth: mix)' },
   flowers: { value: 0, min: 0, max: 40, step: 0.5, label: 'Flowers per m²' },
   flowerColor: { value: 'mixed', options: ['mixed', 'red', 'yellow', 'white', 'blue', 'purple', 'alpine', 'wildflowers'], label: 'Flowers (a colour, or wildflowers: daisies, poppies, cornflowers… in the sun)' },
   // the ground cover (PLAN3 BP): mushrooms, grass of several kinds, wildflowers, placed by their
@@ -61,10 +83,10 @@ function rng(seed) {
   let s = Math.floor(seed * 9973) % 2147483647 || 1;
   return () => ((s = (s * 16807) % 2147483647) / 2147483647);
 }
-function pickKind(trees, r) {
+function pickKind(trees, r, MIXES = VEG_MIXES) {
   if (!trees || trees === 'none') return null;
   if (trees.startsWith('mix: ')) {
-    const M = VEG_MIXES[trees.slice(5)] ?? VEG_MIXES.temperate;
+    const M = MIXES[trees.slice(5)] ?? MIXES.temperate ?? Object.values(MIXES)[0];
     const tot = M.reduce((s, [, w]) => s + w, 0);
     let x = r() * tot;
     for (const [k, w] of M) if ((x -= w) <= 0) return k;
@@ -109,7 +131,11 @@ export function scatter(v0, inside, box, at, opts = {}) {
     const k = pickKind(v.trees, r);
     if (k) tree(k, ageOf(r), x, z, r);
   }, 1);
-  grid(v.shrubs / 100, (x, z, r) => tree(v.shrubKind, ageOf(r) * 0.4 + 2, x, z, r), 2);
+  grid(v.shrubs / 100, (x, z, r) => {
+    // (a forest's undergrowth: a mix of its plants, SHRUB_MIXES)
+    const k = pickKind(v.shrubKind, r, SHRUB_MIXES) ?? 'shrub';
+    tree(k, ageOf(r) * 0.4 + 2, x, z, r);
+  }, 2);
   grid(v.stones / 100, (x, z, r) => {
     const p = at(x, z);
     out.push({ type: 'boulder', params: { size: +(v.stoneSize * (0.5 + r())).toFixed(2), seed: Math.floor(r() * 9999) + 1 }, x: p.x, z: p.z, y: 'auto', rotation: Math.floor(r() * 360), generated: true });

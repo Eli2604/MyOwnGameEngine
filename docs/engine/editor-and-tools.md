@@ -1577,6 +1577,36 @@ Under the tool's settings: **Water level** (the level painted water stands at: a
 at least 40 cm under it; the base surface's water or lava), **Ground** (the terrain's own size, base,
 surface, grass), **Brush layer** (how many cells are shaped, painted, planted; clear it).
 
+**🗺 Map** (M; PLAN3 CW, editor/topoMap.js): a topographic map over the ground, in the top view and
+the tilted one: contour lines every *interval* metres (every fifth an index contour, darker), traced by
+marching squares over the terrain's height field and draped at their own heights; the ground coloured
+by its height (green lowland to white peaks, water blue by its depth), or by what it is (its surface),
+or lines only; each tree a dot of its group's colour (needle, broadleaf, jungle and palms, the
+undergrowth); a legend at the bottom right. Drawn again whenever the terrain changes.
+
+**☁ Weather** (PLAN3 CW): the scene's wind and its direction, rain (snow at ≤ 0 °C), temperature,
+humidity, sunshine, fog, time of day and season (a season sets its typical air and sun), set in the
+Terrain panel and put into the simulation and the view at once (no rebuild: main.js
+`applyWeather`). **▶ Weather** runs the simulation here at *Run at* × real time (the snow building
+and melting *Snow faster* × more): the trees and grass sway in the wind, the rain falls and wets the
+ground, snow builds up; **⏸** stops it, **⟲ Back to the ground as edited** rebuilds the world as it
+was. The weather is saved with the scene (not an undo step).
+
+**Areas with a character and the new grounds** (PLAN3 CW, see [*Terrain*](world-and-places.md#terrain)):
+an area's *Character* (volcanic: its heat and vents; eternal snow: the snow line and the glacier; a
+boulder field: how many, their size and spread), the desert's dunes, a beach's fall; the presets
+*+ Volcanic*, *+ Snow peak*, *+ Boulder field*, *+ Needle forest*, *+ Broadleaf wood*, *+ Jungle*,
+*+ Hot spring*, *+ Desert*, *+ Beach*, *+ Reef*. The Paint brush paints the new grounds too (white and
+black sand, pebbles, desert, beach, sea grass, kelp, coral, seaweed, hot spring, glacier, hot ground);
+the Plant brush has the three **forests** in one click (needle: spruce, fir, pine, larch over juniper
+and ferns; oak and mixed broadleaf: oak, beech, maple, birch, plane over shrubs and ferns; jungle:
+the jungle giant on its buttress roots with lianas hanging from its limbs, kapok, fig, palms, tree
+ferns over ferns and banana plants). New kinds: beech, jungleGiant, banana, fern (models/treeKinds.js),
+the undergrowth's mixes (models/vegetation.js `SHRUB_MIXES`, a shrub kind `mix: jungle`).
+On a taken-over ground they are laid in place like a stroke (models/terrainRebuild.js compares the
+heat and the snow kept too; the geothermal sources are replaced as a set); a boulder field adds
+objects and rebuilds the scene.
+
 What the brushes do is the terrain's **brush layer** (models/terrainLayer.js), its `params.layer`,
 saved with the scene: a grid over the terrain (half-metre cells, a metre over a big one) of height
 deltas (cm), painted surfaces (a palette of surface names) and painted vegetation (the strokes'

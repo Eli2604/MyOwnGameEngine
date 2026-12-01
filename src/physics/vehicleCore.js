@@ -59,7 +59,7 @@ export const VEHICLE_DT = 1 / 120;
 const SOFT = new Set(['grass', 'leaves', 'needles', 'twigs', 'snow', 'water']);
 const SOFT_M_ = Uint8Array.from(MATERIALS, (m) => (SOFT.has(m.name) ? 1 : 0));
 /** A soft bed a keel ploughs into (sim/groundContact.js boatGround's furrow and drag), not a hard stop for a boat. */
-const BED = new Set([...SOFT, 'soil', 'beachSand', 'quarrySand', 'mud', 'ash', 'tephra']);
+const BED = new Set([...SOFT, 'soil', 'beachSand', 'quarrySand', 'mud', 'ash', 'tephra', 'whiteSand', 'blackSand', 'desertSand', 'pebbles']);
 const BED_M = Uint8Array.from(MATERIALS, (m) => (BED.has(m.name) ? 1 : 0));
 
 /** The owners whose voxels are vehicles' own (stamped where their bodies are). */

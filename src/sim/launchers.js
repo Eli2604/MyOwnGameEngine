@@ -174,7 +174,7 @@ export function laySolution(c, p, kind = 'he') {
   return { yaw, el, R, tof };
 }
 
-const GROUNDS = new Set(['soil', 'quarrySand', 'grass', 'beachSand', 'sand', 'gravel', 'mud', 'tephra'].map((n) => MAT[n]).filter((v) => v != null));
+const GROUNDS = new Set(['soil', 'quarrySand', 'grass', 'beachSand', 'sand', 'gravel', 'mud', 'tephra', 'whiteSand', 'blackSand', 'desertSand', 'pebbles'].map((n) => MAT[n]).filter((v) => v != null));
 /**
  * Where to lay on a target standing at p (its foot): low on it (0.8 m up: shot away at its foot, a
  * wall comes down), or, once that is gone, what is left of it nearest there (within 4 m, the

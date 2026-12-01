@@ -1344,6 +1344,12 @@ const editor = new Editor({
   },
   weather: () => weather,
   weatherHere: () => settingsNow(), // the settings of where you are (the zone's own, or the scene's)
+  // (the weather's settings changed: into the simulation and the view at once, no rebuild; the
+  // Terrain mode's weather panel, PLAN3 CW)
+  applyWeather: () => {
+    syncWeather();
+    if (sim) view.applySky?.(sim.weather);
+  },
   place: () => placeNow(),
   load,
   restart,

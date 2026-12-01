@@ -472,6 +472,65 @@ const DEFS = {
     maxMoisture: 1.0, extinctionMoisture: 0.3, charColor: [0.08, 0.075, 0.07], maxBurnTemp: 950,
     draught: 3, draughtHeat: 160, maxBlastTemp: 1350, glows: true,
   },
+  // ---- the Terrain editor's grounds (PLAN3 CW): each a ground of its own, its look and its behaviour
+  // (appended: the older materials keep their ids, saved scenes their meaning)
+  whiteSand: {
+    // coral sand (a tropical beach): broken shells and coral, white; it blows as sand does
+    // (sim/sand.js: a little coarser and lighter than quartz), reflects the sun (stays cooler)
+    label: 'White sand (coral)', color: [0.93, 0.9, 0.82], density: 1450, specificHeat: 830, conductivity: 0.3,
+    emissivity: 0.9, maxMoisture: 0.25, moisture: 0.06, charColor: [0.35, 0.33, 0.3], photo: 'sand',
+  },
+  blackSand: {
+    // volcanic sand: basalt ground fine by the surf; dark, it takes the sun in (hot underfoot),
+    // heavy grains (basalt's density): it needs more wind to blow
+    label: 'Black sand (volcanic)', color: [0.13, 0.12, 0.12], density: 1750, specificHeat: 840, conductivity: 0.35,
+    emissivity: 0.95, maxMoisture: 0.22, moisture: 0.06, charColor: [0.08, 0.08, 0.08], photo: 'sand',
+  },
+  desertSand: {
+    // dune sand of a desert: fine, rounded, dry, reddish (iron oxide); the lightest wind lifts it
+    label: 'Desert sand (dunes)', color: [0.86, 0.67, 0.43], density: 1550, specificHeat: 800, conductivity: 0.25,
+    maxMoisture: 0.2, moisture: 0.005, charColor: [0.3, 0.24, 0.18], photo: 'sand',
+  },
+  pebbles: {
+    // a shingle beach, a stream bed: rounded stones lying loose (granular: they roll, a blast throws
+    // them, wheels slip); the gaps drain at once, they hold little water
+    label: 'Pebbles (shingle)', color: [0.55, 0.53, 0.5], density: 1650, specificHeat: 850, conductivity: 0.7,
+    granular: true, fluidity: 0.05, maxMoisture: 0.04, moisture: 0.01, charColor: [0.2, 0.19, 0.18],
+  },
+  coral: {
+    // a reef: calcium carbonate laid down by the coral, hard and brittle (it breaks, it does not
+    // give), in its living colours; it does not burn and does not melt (it calcines past ~800 °C)
+    label: 'Coral (reef)', color: [0.85, 0.5, 0.45], density: 1900, specificHeat: 850, conductivity: 1.3,
+    brittle: true, maxMoisture: 0.15, moisture: 0.1, oxidizeTemp: 800, charColor: [0.8, 0.78, 0.74],
+  },
+  seaweed: {
+    // wrack and low weed on the rocks of a sea bed (and thrown up on a beach): wet through, it does
+    // not burn; out of the water it dries over days
+    label: 'Seaweed (wrack)', color: [0.24, 0.26, 0.1], density: 1050, specificHeat: 3800, conductivity: 0.5,
+    moisture: 4, maxMoisture: 5, extinctionMoisture: 0.3, charColor: [0.08, 0.07, 0.05],
+  },
+  kelp: {
+    // a kelp forest: stipes standing from the sea bed up towards the surface, buoyed by their bladders
+    label: 'Kelp', color: [0.33, 0.27, 0.09], density: 1030, specificHeat: 3900, conductivity: 0.5,
+    moisture: 6, maxMoisture: 7, extinctionMoisture: 0.3, charColor: [0.08, 0.07, 0.05],
+  },
+  seagrass: {
+    // a meadow of sea grass on a sandy bed in shallow water (Posidonia, Zostera): ribbon blades
+    label: 'Sea grass', color: [0.2, 0.36, 0.14], density: 1020, specificHeat: 3800, conductivity: 0.5,
+    moisture: 4, maxMoisture: 5, extinctionMoisture: 0.3, charColor: [0.08, 0.07, 0.05],
+  },
+  glacierIce: {
+    // a glacier's ice above the snow line: compacted snow turned blue ice. It does not melt here
+    // (a glacier's balance is over years, not minutes: the eternal snow holds it below freezing)
+    label: 'Glacier ice', color: [0.72, 0.84, 0.93], density: 900, specificHeat: 2100, conductivity: 2.2,
+    emissivity: 0.97, brittle: true, maxMoisture: 0, charColor: [0.6, 0.7, 0.78],
+  },
+  sinter: {
+    // the rim of a hot spring: silica and travertine laid down by its water, white to ochre,
+    // stained by the microbes of the warm runoff
+    label: 'Sinter (hot spring rock)', color: [0.86, 0.79, 0.62], density: 2000, specificHeat: 850, conductivity: 1.2,
+    brittle: true, maxMoisture: 0.1, moisture: 0.05, oxidizeTemp: 600, charColor: [0.3, 0.27, 0.22],
+  },
 };
 
 /** id -> material definition. id 0 is air/empty. */
@@ -692,6 +751,16 @@ const MECH = {
   mud: { ...GROUND, E: 5e6, eta: 0.6, hardness: 0.08 },
   tephra: { ...GROUND, E: 30e6, eta: 0.4, hardness: 0.3 },
   ash: { ...GROUND, E: 5e6, eta: 0.5, burnSound: 'smoulder' },
+  whiteSand: { ...GROUND, E: 80e6, eta: 0.4 },
+  blackSand: { ...GROUND, E: 90e6, eta: 0.4 },
+  desertSand: { ...GROUND, E: 70e6, eta: 0.45 },
+  pebbles: { ...GROUND, E: 300e6, eta: 0.25, hardness: 0.6, radiation: 0.006 }, // (a clatter of stones)
+  coral: { ...STONE, E: 30e9, strength: 20e6, brittle: true },
+  sinter: { ...STONE, E: 20e9, strength: 15e6, brittle: true },
+  glacierIce: { E: 9e9, nu: 0.33, eta: 0.005, hardness: 0.7, strength: 5e6, radiation: 0.012, shape: 'block', brittle: true, pop: 0, alpha: 50e-6 },
+  seaweed: { ...SOFT, E: 1e6, eta: 0.6, pop: 0 },
+  kelp: { ...SOFT, E: 1e6, eta: 0.6, pop: 0 },
+  seagrass: { ...SOFT, E: 1e6, eta: 0.6, pop: 0 },
   grass: { ...GROUND, E: 10e6, eta: 0.45, pop: 0.35, grain: 0.004, burnSound: 'hiss' },
   wood: { ...WOOD, E: 10e9, pop: 0.6, grain: 0.08 },
   pine: { ...WOOD, E: 9e9, pop: 1.0, grain: 0.1 },

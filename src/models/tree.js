@@ -294,6 +294,34 @@ function branching({ p, S: K, h, rng, H, CR, seg, leafBall, trunk, deadBranches,
     }
   }
   if (p.deadBranches > 0) deadBranches(p.deadBranches, Math.max(h, crownBase * 0.3), Math.max(h * 2, crownBase * 0.95));
+  // (PLAN3 CW) a jungle tree's buttresses: thin plank roots flaring out from the bole's foot, each a
+  // fin of a few segments falling to the ground; and its lianas: woody vines hanging from the limbs
+  // to the undergrowth, swaying with the tree (drawn as its bark), leafy at their tops
+  if (K.buttress > 0) {
+    const R0 = p.trunkRadius;
+    for (let k = 0; k < K.buttress; k++) {
+      const a = (k / K.buttress) * Math.PI * 2 + (rng() - 0.5) * 0.6;
+      const c = Math.cos(a), s = Math.sin(a);
+      const up = R0 * (3 + rng() * 2.5), out = R0 * (2.6 + rng() * 1.6);
+      // a fin: stacked thin segments from high on the bole down and out to the ground
+      for (let f = 0; f < 3; f++) {
+        const t = f / 3;
+        seg([c * R0 * 0.8, up * (1 - t) + 0.05, s * R0 * 0.8], [c * (R0 + out * (1 - t * 0.2)), 0.02 + 0.08 * t, s * (R0 + out * (1 - t * 0.2))], Math.max(0.03, R0 * 0.16 * (1 - t * 0.4)));
+      }
+    }
+  }
+  if (K.lianas > 0) {
+    for (let k = 0; k < K.lianas; k++) {
+      const a = rng() * Math.PI * 2, out = CR * (0.35 + rng() * 0.5);
+      const top = [Math.cos(a) * out, crownBase + (H - crownBase) * (0.2 + rng() * 0.4), Math.sin(a) * out];
+      const low = Math.max(0.4, top[1] * (0.05 + rng() * 0.25));
+      // (a slack loop down, then hanging straight)
+      const mid = [top[0] * 0.8 + (rng() - 0.5), (top[1] + low) / 2, top[2] * 0.8 + (rng() - 0.5)];
+      seg(top, mid, 0.035);
+      seg(mid, [mid[0] * 0.95, low, mid[2] * 0.95], 0.03);
+      leafBall(top, 0.6);
+    }
+  }
   const ignite = { p: [0, Math.max(h, Math.min(crownBase * 0.6, H * 0.2)), 0], radius: Math.max(0.3, h * 2), power: 20000 };
   return { prims, ignite, tree: tree() };
 }
@@ -307,18 +335,21 @@ function palm({ p, S: K, h, rng, H, CR, seg, add, norm, tree, prims }) {
     const f = k / n;
     return [Math.cos(lean) * bend * f * f, H * 0.92 * f, Math.sin(lean) * bend * f * f];
   };
-  for (let k = 0; k < n; k++) seg(at(k), at(k + 1), p.trunkRadius * (1 - 0.25 * (k / n)), 'bark');
-  const top = at(n);
+  // (a fern: no stem, its fronds from the ground; PLAN3 CW)
+  if (!K.stemless) for (let k = 0; k < n; k++) seg(at(k), at(k + 1), p.trunkRadius * (1 - 0.25 * (k / n)), 'bark');
+  const top = K.stemless ? [0, Math.max(h * 0.5, 0.05), 0] : at(n);
+  const fw = K.frondWidth ?? 0.28; // (a frond's leaf, either side of its rib: a banana's paddle is broad)
+  const fs = K.frondSegs ?? 3;
   const frond = (a, rise, droop, dead) => {
     let q = top;
     let d = norm([Math.cos(a), rise, Math.sin(a)]);
-    const L = CR / 3;
-    for (let s = 0; s < 3; s++) {
+    const L = CR / fs;
+    for (let s = 0; s < fs; s++) {
       const e = add(q, d, L);
       if (dead) seg(q, e, 0.03, 'deadWood');
       else {
         seg(q, e, 0.025);
-        prims.push({ shape: 'capsule', a: q, b: e, r: 0.28, material: K.leaves, mode: 'fill', fill: p.foliageDensity * 0.8, moisture: p.foliageMoisture, color: K.leafColor, variation: 0.18, seed: rng() });
+        prims.push({ shape: 'capsule', a: q, b: e, r: fw, material: K.leaves, mode: 'fill', fill: p.foliageDensity * 0.8, moisture: p.foliageMoisture, color: K.leafColor, variation: 0.18, seed: rng() });
       }
       q = e;
       d = norm([d[0], d[1] - droop, d[2]]);

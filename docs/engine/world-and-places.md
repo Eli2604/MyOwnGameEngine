@@ -255,6 +255,38 @@ list of **areas** in `params.areas`, saved with the scene like any parameter:
   cools), or `keep` (only the height changes).
 - **Stacking**: areas apply in their order; heights add up (or level what is there), the last
   surface covering a spot wins. `enabled: false` leaves one out.
+- **More grounds** (PLAN3 CW): `whiteSand` (coral sand), `blackSand` (volcanic, on basalt),
+  `pebbles` (shingle: granular, laid unanchored, loose), `desert` (desert sand with `dunes` metres
+  of transverse dunes built by the wind towards `duneDir`°: a gentle windward rise, a steep lee),
+  `beach` (sand falling `beachDrop` metres across its depth to its +z side, water to its `level`),
+  under water `seagrass` (blades on sand), `kelp` (stipes on rock up to 40 cm under the surface, a
+  column in eight), `coral` (a reef of coral in five colours, coral heads on it), `seaweed` (low
+  weed on rock), `hotSpring` (a sinter rim, water at 70 °C held hot), `glacier` (glacier ice under
+  snow that never melts), `hotGround` (steaming tephra on basalt at 160 °C). Each is a material of its
+  own (sim/materials.js: whiteSand, blackSand, desertSand, pebbles, coral, seaweed, kelp, seagrass,
+  glacierIce, sinter; appended, so older ids keep their meaning) with its look (render/pbr.js) and its
+  behaviour: the sands blow by their grain (sim/sand.js `SANDS`: Bagnold's threshold ∝ √((ρs − ρ) d):
+  the desert's at the least wind, the black basalt grains at the most; a drift is laid in its own
+  sand), pebbles are loose, coral is hard and brittle, the sea plants do not burn, the sands, pebbles,
+  coral and sinter count as ground for wheels, blasts, crushing and the take-over.
+- **Character** (`character`, PLAN3 CW, models/terrainCharacter.js), applied after the areas and the
+  brushes (the brushes' painted cells are left as painted):
+  - `volcanic`: a heat field over it (`heat` °C the hottest, in patches ~4 m across, falling to its
+    edge with its slope): ≥ 1050 °C the ground sinks into a pool of lava (molten basalt, held molten),
+    ≥ 250 °C bare basalt, cooler ash and cinders and black sand; `vents` steam vents per 100 m² where
+    it is over 80 °C. The ground is laid at its heat and held there (sim/geothermal.js below); no
+    volcano object is needed.
+  - `eternalSnow`: above the snow line (`snowLine` m over the base, ragged by ± 40 cm) snow `snow`
+    m deep that never melts below that depth (world.snowKeep0 → the snow field's `keep`, sim/snow.js);
+    `glacier` m higher, glacier ice under it.
+  - `boulders`: `boulders` per 100 m² (models/boulder.js), sizes round `boulderSize` spread by
+    `boulderSpread` (a heavy tail of big ones), scattered when the scene is built (voxelizer.js
+    expandVegetation).
+- **Geothermal** (sim/geothermal.js, the terrain's `geothermal` built into world.geothermal, one set per
+  terrain): vents (~30 kW and 10 g/s of steam each into the air), hot ground in ~2 m tiles (its top
+  three voxels held at their heat: it melts snow on it, rain does not cool it; ~8 W/m²K into the air),
+  hot springs (their water held at 70 °C, ~1.5 kW/m² and 0.6 g/s/m² of steam into the air), lava pools
+  (held at 1180 °C, molten). A vent or a spring keeps its air block awake.
 
 It is a height field voxelised as columns (the voxelizer's `columns` shape): under the hills only
 a shell of ground (`shell` metres; the rest hollow, as the island's), down at least to the

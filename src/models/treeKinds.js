@@ -166,6 +166,36 @@ export const TREE_KINDS = {
     form: 'ancientOak', wood: 'oak', leaves: 'leaves', leafColor: [0.2, 0.37, 0.12], render: 'oak',
     defaults: { height: 13, crownRadius: 7, trunkRadius: 0.95, branches: 7, deadBranches: 2, foliageDensity: 0.6, seed: 1 },
   },
+  // ---- the Terrain editor's forests (PLAN3 CW): the beech of the mixed broadleaf wood, the jungle's
+  // giant (buttress roots, lianas hanging from its limbs), its broad-leaved plants and ferns
+  beech: {
+    label: 'Beech',
+    about: 'The broadleaf wood\'s shade tree: a smooth grey bole, a tall dense dome of glossy leaves, so dark under it that little grows there. Hardwood.',
+    form: 'branching', excurrent: false, crownBase: 0.3, taper: 0.6, divergence: 137.5, branchAngle: 48,
+    kids: 2, orders: 3, lengthRatio: 0.66, radiusRatio: 0.58, gravitropism: 0.04, shape: 'ovoid', leafSize: 0.42,
+    wood: 'oak', leaves: 'leaves', leafColor: [0.22, 0.42, 0.13], render: 'oak',
+    defaults: { height: 18, crownRadius: 5, trunkRadius: 0.32, branches: 6, deadBranches: 0, foliageDensity: 0.75, seed: 1 },
+  },
+  jungleGiant: {
+    label: 'Jungle giant (buttress roots, lianas)',
+    about: 'An emergent of the jungle on great plank buttresses running out over the ground; lianas hang from its limbs to the undergrowth. Wet, dense leaves.',
+    form: 'branching', excurrent: false, crownBase: 0.62, taper: 0.55, divergence: 137.5, branchAngle: 66,
+    kids: 2, orders: 3, lengthRatio: 0.62, radiusRatio: 0.55, gravitropism: -0.02, shape: 'umbrella', leafSize: 0.6,
+    wood: 'oak', leaves: 'leaves', leafColor: [0.13, 0.36, 0.1], render: 'oak', buttress: 6, lianas: 5,
+    defaults: { height: 26, crownRadius: 7, trunkRadius: 0.6, branches: 6, deadBranches: 0, foliageDensity: 0.6, foliageMoisture: 1.7, seed: 1 },
+  },
+  banana: {
+    label: 'Banana (large broad-leaved plant)',
+    about: 'The jungle\'s undergrowth giant herb: a soft stem of leaf sheaths and a crown of huge paddle leaves, torn by the wind into ribbons. Too wet to burn.',
+    form: 'palm', frondWidth: 0.55, frondSegs: 2, wood: 'bark', leaves: 'leaves', leafColor: [0.28, 0.5, 0.15], render: 'willow',
+    defaults: { height: 3.5, crownRadius: 2, trunkRadius: 0.1, branches: 8, deadBranches: 2, foliageDensity: 0.85, foliageMoisture: 1.8, seed: 1 },
+  },
+  fern: {
+    label: 'Fern (ground fern)',
+    about: 'A clump of fronds from the forest floor, knee to waist high: the undergrowth of the damp woods and the jungle.',
+    form: 'palm', frondWidth: 0.2, stemless: true, wood: 'bark', leaves: 'leaves', leafColor: [0.2, 0.44, 0.12], render: 'willow',
+    defaults: { height: 0.9, crownRadius: 0.8, trunkRadius: 0.03, branches: 10, deadBranches: 0, foliageDensity: 0.75, foliageMoisture: 1.6, seed: 1 },
+  },
   sakura: {
     label: 'Japanese cherry (sakura)',
     about: 'A flowering cherry: a short dark trunk with banded bark, limbs spreading wide into a flat-topped vase; in spring a cloud of pale pink blossom before the leaves, its petals drifting down in the wind and lying on the ground. Hardwood.',
@@ -186,6 +216,7 @@ export const GROWTH = {
   fir: { max: 30, tau: 50 }, apple: { max: 7, tau: 15 }, palm: { max: 15, tau: 20 }, kapok: { max: 45, tau: 60 },
   fig: { max: 25, tau: 40 }, treeFern: { max: 8, tau: 30 }, larch: { max: 30, tau: 50 }, dwarfPine: { max: 3.5, tau: 40 },
   juniper: { max: 4, tau: 30 }, shrub: { max: 3, tau: 8 }, ancientOak: { max: 16, tau: 160 }, sakura: { max: 8, tau: 18 },
+  beech: { max: 35, tau: 60 }, jungleGiant: { max: 50, tau: 70 }, banana: { max: 6, tau: 3 }, fern: { max: 1.4, tau: 4 },
 };
 
 /** A tree of kind k at age (years): { height, crownRadius, trunkRadius } (its kind's defaults scaled). */

@@ -2,6 +2,7 @@ import { spotsOf } from './furniturePieces.js';
 import { scatter, hasVegetation, patchInside, VEG_KEYS } from './vegetation.js';
 import { areaInside, resolveArea, areaRadius } from './terrain.js';
 import { layerVegetation } from './terrainLayer.js';
+import { boulderField } from './terrainCharacter.js';
 import { MAT, materialId } from '../sim/materials.js';
 import { World, hash3, F_ANCHOR } from '../sim/world.js';
 import { MODELS, resolveParams } from './index.js';
@@ -232,6 +233,13 @@ export function expandVegetation(objects = [], h = 0.25) {
         extra.push(...scatter(a, (x, z) => areaInside(a, x, z) >= 0 && !L?.painted(x, z), [a.x - R, a.z - R, a.x + R, a.z + R], place(o)));
       }
       if (L) extra.push(...L.objects(place(o)));
+      // the boulder fields among its areas (models/terrainCharacter.js)
+      for (const a0 of o.params?.areas ?? []) {
+        const a = resolveArea(a0);
+        if (a.enabled === false || a.character !== 'boulders' || !(a.boulders > 0)) continue;
+        const R = areaRadius(a);
+        extra.push(...boulderField(a, (x, z) => areaInside(a, x, z) >= 0, [a.x - R, a.z - R, a.x + R, a.z + R], place(o)));
+      }
     }
     if (o.type === 'vegetation') {
       const p = o.params ?? {};
@@ -537,6 +545,27 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
         const c = cx + world.nx * cz;
         if (d > S[c]) S[c] = d;
       }
+  }
+  // the snow that never melts (a terrain's eternal snow, its glaciers: PLAN3 CW): per voxel column,
+  // the depth the snow field keeps whatever the weather (sim/snow.js)
+  if (built.snowKeep) {
+    const S = (world.snowKeep0 ??= new Float32Array(world.nx * world.nz));
+    for (let cz = 0; cz < world.nz; cz++)
+      for (let cx = 0; cx < world.nx; cx++) {
+        const wx = (cx + 0.5) * h - ox;
+        const wz = (cz + 0.5) * h - oz;
+        const d = built.snowKeep(R[0] * wx + R[6] * wz, R[2] * wx + R[8] * wz);
+        const c = cx + world.nx * cz;
+        if (d > S[c]) S[c] = d;
+      }
+    if (world.snow) world.snow.keepFrom?.(world);
+  }
+  // geothermal sources (a terrain's volcanic ground, its steam vents, hot springs, lava held molten:
+  // sim/geothermal.js): this owner's replaced (a terrain laid again in part keeps one set)
+  if (built.geothermal || (clip && world.geothermal?.some((g) => g.owner === ownerIndex))) {
+    const G = (world.geothermal ??= []).filter((g) => g.owner !== ownerIndex);
+    for (const g of built.geothermal ?? []) G.push({ ...g, p: toWorld(...g.p), owner: ownerIndex });
+    world.geothermal = G;
   }
   for (const c of built.cups ?? []) world.cups.push({ ...c, p: toWorld(...c.p), owner: ownerIndex });
   // a smith's forge, the smith and his shop (sim/smithy.js): kept on their own, drawn by render/smithy.js

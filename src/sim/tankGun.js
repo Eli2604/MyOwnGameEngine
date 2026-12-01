@@ -55,7 +55,7 @@ const G = 9.81;
 const SEG = 30; // the longest straight piece of a flight tested at once (m)
 const KEEP = 16; // shots and impacts kept for the renderer
 const CHIPS = 240; // chips (flakes) of struck faces in the air at once, at most
-const GROUND_M = new Set(['soil', 'quarrySand', 'grass', 'beachSand', 'sand', 'gravel', 'mud', 'tephra'].map((n) => MAT[n]).filter((v) => v != null));
+const GROUND_M = new Set(['soil', 'quarrySand', 'grass', 'beachSand', 'sand', 'gravel', 'mud', 'tephra', 'whiteSand', 'blackSand', 'desertSand', 'pebbles'].map((n) => MAT[n]).filter((v) => v != null));
 const BREAKS = new Set(['concrete', 'brick', 'stone', 'ashlar', 'sandstone', 'plaster', 'hillRock', 'basalt'].map((n) => MAT[n]).filter((v) => v != null));
 
 const len = (a) => Math.hypot(a[0], a[1], a[2]);

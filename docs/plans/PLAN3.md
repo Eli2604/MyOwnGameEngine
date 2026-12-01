@@ -2643,9 +2643,67 @@ grenade launcher, a scope, a suppressor on the weapon.
   - A round's flight is bent only past 100 m and only for your shots; the AI's long shots are hitscans as before (he is taken to dial the range).
   - Play cannot pick the Rig's agent yet (the TODO's Rig item), so in Play your attachments come from the scene's loadout.
 
+## Phase CW — the Terrain editor, more: a topographic map, weather, areas with a character, forests, grounds
+
+**Status: part 1 of 3 built 2026-12-01 (branch `terrainEditor2`); node-tested; the browser check below.**
+The request (user, 2026-11-30, docs/TODO.md *The Terrain editor, more*). Part 1 (this branch): the map,
+the weather, the characters, the forests, the grounds, saved; parts 2 and 3 (other agents): water flowing
+downhill, waves by the sea floor, wind and moon, water that evaporates and floods; vibration and pressure waves.
+
+- **The topographic map** ([editor/topoMap.js](../../src/editor/topoMap.js)): 🗺 Map (M) in the Terrain
+  mode, over the top and the tilted view: contour lines by marching squares over the terrain's height field
+  at an interval (index contours every fifth), draped at their own heights; the ground by height
+  (hypsometric) or by its surface, or lines only; the trees as dots by group; a legend. Drawn again on
+  every change of the terrain.
+- **Weather in the editor** ([editor/terrainMode.js](../../src/editor/terrainMode.js) `weatherFolder`,
+  `runWeather`; main.js `applyWeather`): wind and direction, rain/snow, temperature, humidity, sun,
+  fog, time of day, season, put into the sim and the view at once; ▶ Weather runs the sim at a chosen
+  speed (snow faster still): the trees sway, rain falls and wets, snow builds; ⟲ back to the ground as edited.
+- **Areas with a character** ([models/terrainCharacter.js](../../src/models/terrainCharacter.js)): an
+  area's `character` volcanic (a patchy heat field: lava pools ≥ 1050 °C, basalt, ash and black sand,
+  steam vents), eternal snow (a ragged snow line, snow kept at its depth: sim/snow.js `keep`; glacier
+  ice above), a boulder field (boulders by density, sizes spread). Heat held by
+  [sim/geothermal.js](../../src/sim/geothermal.js) (vents, hot ground, hot springs, lava), its vents and
+  springs breathing heat and steam into the air (sim/exhaust.js `emitInto`). The archipelago's volcano
+  is kept as it was: the lava is the same molten basalt at 1180 °C the terrain's lava surface already laid.
+- **Forests** (models/vegetation.js `FORESTS`, `SHRUB_MIXES`): needle, oak and mixed broadleaf, jungle,
+  by area (the presets) or with the Plant brush; new kinds beech, jungleGiant (buttress roots, lianas:
+  models/tree.js), banana, fern (models/treeKinds.js). The densities kept to the scatter's cap (4000
+  objects an area) and the tiers' tree LOD (render/trees.js, unchanged).
+- **Grounds** (models/terrain.js SURFACES; sim/materials.js): white, black and desert sand (blowing by
+  their grain: sim/sand.js `SANDS`), pebbles (loose), desert dunes, beaches, sea grass, kelp, coral,
+  seaweed, hot springs, glacier, hot ground; ten materials appended.
+- **Saving**: all of it is in the terrain's params (areas, the brush layer's palette); on a taken-over
+  ground a change is laid in place (models/terrainRebuild.js compares the heat and the snow kept; the
+  geothermal set replaced per terrain), a boulder field or a forest rebuilds the scene.
+- **Tests**: [test/terrainCharacter.test.js](../../test/terrainCharacter.test.js): contours at their
+  heights; each ground lays its material; volcanic ground held hot with lava and vents; a hot spring heats
+  its water and the air; the snow line holds while other snow melts; a boulder field; each forest plants
+  its species, the jungle giant's buttresses and lianas; areas saved and rebuilt, in place on a taken-over
+  ground equal to a full rebuild.
+- **Seen in a browser** (2026-12-01, one headless GPU Chrome, a 72 × 72 m showcase terrain with every
+  area, captures in %TEMP%\claude\tw2\shots2): it builds in 83–128 s (170 trees and plants, 85
+  geothermal sources, ~1.7 GB of JS heap); the map draws (12 contour levels at 1 m, 83 k cells, the
+  legend, the trees by group) from above and tilted; the snow peak's cap, the lava and the coral show.
+  The whole frame is dark in every capture although the light is a summer afternoon's (sun 2.27,
+  exposure 1, dayF 1): most likely the forest's fog volume (docs/TODO.md *Known problems*: its dark
+  screen-aligned rectangle), so the forests' close-ups are black and the looks are not judged yet. The
+  weather run reached 4–8 s of sim time in a minute at ×20: the 5.3 M-voxel world steps at ~0.5× real
+  time on the CPU (node: 46 steps in 20 s), so the preview's speed is capped by the world's size; the
+  geothermal step is 0.3 ms.
+- **Left**:
+  - The captures dark (above): to be looked at again once the forest fog's dark rectangle is fixed.
+  - The sea plants and coral are voxels (coloured, no swaying fronds); the fish schools and sea life are
+    not placed by them.
+  - The hot ground's heat into the air is a fixed share; no hot-spring runoff, no sinter growing.
+  - A glacier does not flow or calve; the eternal snow's depth is kept, not grown by a season's balance.
+  - The weather panel's changes are not undo steps; the preview run changes the world until ⟲.
+  - Lianas are bark segments (no leaves along them but a ball at the top); the jungle's tree LOD is the
+    oak family's.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
