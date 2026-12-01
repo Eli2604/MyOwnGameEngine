@@ -773,6 +773,16 @@ scenes still too slow to play smoothly:
     loading screen and 20 s after it, after a switch and lone hitches left out; a step down kept only if the frames
     came under 40 ms or 25 % faster, else undone and held 5 min. Before, it fell to the lowest in each
     scene for nothing: lowest was ~12–30 % faster, still 100–180 ms. test/qualityGovernor.test.js.
+    **After a camera cut** (quality.js `cameraCut`: the camera moved over 3 m or turned over ~26° in
+    a frame; a film's cut, the walk or third person, another view) the window is forgotten and the
+    next 3 s left out: those frames are what came into view being built, not the scene's pace. The
+    ladder stepped on them (in `?scenario=winterMorning`, medium ↔ low 1–2 s after a cut, measured
+    in a headless GPU Chrome), and a step changes the whole picture: the resolution, the grade, bloom,
+    fog and the shadows (low is ~45 % brighter there), every rebuilt material drawn plain for a frame
+    (render/asyncCompile.js stand-ins, ~120 at a step) and the shadows gone until their depth
+    programs are in: the flicker the user saw on changing the camera (2026-12-01). And where a step
+    down never helps (the headless GPU Chrome: 55–70 ms at medium and at low), it was tried again every
+    5 min, a step down and back each time; now 5, 10, 20, 40, then every 80 min.
   - **The crews** (render/frigateCrew.js): full figures within the tier's `figFar` (medium 23 m,
     ultra 40 as before; ~20 draws each, ~12 more in the shadow: most of the dock's draws), their
     shadows within 2 × `figDetail`, posed every frame within 9 m, further by `animRates`; the crew's

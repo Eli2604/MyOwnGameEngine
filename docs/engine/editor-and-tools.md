@@ -598,6 +598,40 @@ full figures for at most 20 s of it; 90 s at most in all (`?settle=s`). `window.
 (and `fire.figures().ready`, which captures wait on) is true only once the figures, the surface and
 the programs are all in.
 
+### The showcase in one page; the page let go when you leave
+
+**The showcase** (showcase.html, ui/showcaseHost.js; 2026-12-01): its cards open their scenes inside
+one page that stays loaded. The game (index.html) runs in a frame over the cards: while you read
+them it loads `?warm=1`, a small scene of what most scenes share (two men walking, terrain with a
+stream, a tree, grass tufts, flowers and stones, the sky: ui/showcaseWarm.js), its programs compiled
+in the background, then held still (`fire.pausePage`). A card's link opens its scene in that page
+(main.js `openPage`: the editor's scene load, as the Scene picker and the game menu do, then the
+rest of the link: the walk, `at`, the weather, `advance`…; `sceneOfQuery` and `applyQuery` are
+the start's own link handling): the programs compiled, the figures' sculpt, the textures and the
+workers are there for the next scene. The address follows (`showcase.html?scenario=…` by
+pushState); Back returns to the cards, the scene held still behind them; `showcase.html?scenario=…`
+opened directly starts in it; **◀ Showcase** top right goes back. The films (the intro, the office
+movie), the modes (`&mode=…`), the other pages (the Rig, the labs) and a link opened in a new tab
+open as before, a page of their own; `index.html?scenario=…` is unchanged. test/showcaseHost.test.js.
+Measured in a headless GPU Chrome (D3D11), from a card to its first steady frame (30 frames with no
+hitch): crag, winterMorning, riverBank one after another 21.2, 11.6 and 16.2 s as pages of their own;
+9.4, 5.0 and 4.3 s in the showcase (the warm-up in and held 14.5 s after it opens). A scene opened
+after one with people no longer waits for its figures when they are loaded already (main.js
+figuresStatus: it waited the full 20 s).
+
+**Leaving the page** (ui/pageLife.js): Chrome keeps a page you go back from in its back/forward
+cache, frozen and whole: its WebGL context and everything in the GPU, the workers, the world. On
+`pagehide` the page now lets it all go: the frame loop stopped, the renderer disposed and its
+context lost (the GPU's memory freed at once), the air solvers released, the world, its places and
+the scene dropped; every Worker and AudioContext the page made (their constructors wrapped from the
+first import on) terminated and closed. Back out of the cache (`pageshow` persisted) the page
+loads again. test/pageLife.test.js. Checked in the browser (a pagehide dispatched): 6 workers ended,
+the WebGL context lost, the frame loop and the world gone. The cache itself could not be had in a
+headless Chrome driven over CDP (`BrowsingInstanceNotSwapped`; `npm run serve` also sends
+`no-store`, which keeps a page out of it); without it, after going back the old page's memory is
+the renderer's garbage until a GC (~900 MB → ~300 MB after one) and the GPU process keeps ~650 MB
+against ~300 MB before the scene, with or without the teardown (~20–90 MB less with it).
+
 ### Subtitles, the profiler
 
 **Subtitles** (ui/subtitles.js): the radio, the shouts and your replies in a talk, at the bottom of

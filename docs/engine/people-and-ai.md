@@ -904,6 +904,22 @@ behind your shoulder, pulled in where a wall is in the way) and back to your eye
   is his way. He climbs a move at a time at his level's pace, one man at a time on a lane,
   pumps, falls if he loses his stance, and mantles over the top. He is drawn with his hands and
   feet on the holds.
+- **How he moves** (fixed 2026-12-01: the user saw his legs crossed as he pushed up, and a jump
+  straight up at the ledge): his left is −x in the rock's frame (ai/climb.js `sideX`, as the figure
+  draws him); each limb goes to holds on its own side of its pair (the left foot never across the
+  right, the hands at most a matched hold over). Up, hand and foot by turns, the one across from the
+  limb that last moved (the right hand, then the left foot), a foot first when he is stretched out,
+  a hand when bunched up. A hand: his hips over first, then the reach. A foot: the step up first,
+  then he stands up on it (~0.9 s). His trunk stays within ~50° of the line up the face whatever
+  his hands do (low on a slab, out to the side). **The top-out** (ai/climbAI.js `topOutStep`,
+  `TOP_OUT`): his hands one after the other onto the top behind the lip; the press, his hips up to
+  the lip and his chest over the top, his feet walking up the face; a knee up (his left foot on the
+  top by his hand, the knee forward over it: render/enemies.js climbIK `mantle`); standing, a step
+  back from the edge. 2.2–3 s by his level, longer when his hips have far to go (from under an
+  overhang: no faster than ~0.8 m/s). The scene's climbers and the squad's stand on the top after
+  it (no parkour mantle clip again there); a squad's high-ground plan is not changed while a man is
+  on the rock. Tests: test/climber.test.js (by turns, never crossed, the mantle on all three faces),
+  test/overhang.test.js, test/climbAI.test.js.
 
 ### The headset camera and the command's intel board (ai/intel.js)
 
