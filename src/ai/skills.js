@@ -192,6 +192,34 @@ export const DISCIPLINES = {
       shootWhileRiding: { label: 'Shooting from the saddle', tier: 3, acts: ['shootRiding', 'bikeAim', 'bikeShoot'], requires: ['motorcycle', 'firearms'] },
     },
   },
+  // a vehicle's or a ship's crew at their posts (ai/crewSkills.js: who takes which post, how well
+  // he does it: the reload, the lay, the helm, the sails, the damage party). Not in any
+  // archetype's own list: a man is given them (an agent's tree, a ship's crew rated, the Story's
+  // training: ai/training.js).
+  crew: {
+    label: 'Crew posts',
+    icon: '⚓',
+    nodes: {
+      helm: { label: 'The helm (steering a ship, a boat: holding a course)', tier: 1, acts: ['takeHelm'] },
+      seamanship: { label: 'Seamanship: aloft, the sails set and furled, the yards braced', tier: 1, acts: ['goAloft'] },
+      gunnery: { label: 'Gunlaying (a ship\'s gun, a tank\'s, a mounted gun)', tier: 2, acts: ['layGun'] },
+      loading: { label: 'Loading (the powder and shot, a tank\'s rounds)', tier: 1, acts: ['loadGun'] },
+      tankDriving: { label: 'Driving a tank (the tracks, the gears, the short halt)', tier: 2, acts: ['driveTank'], requires: ['car'] },
+      command: { label: 'Commanding a crew (the targets called, the posts kept)', tier: 3, acts: ['commandCrew'], requires: ['radio'] },
+      damageControl: { label: 'Damage control: holes plugged, lines spliced, wreckage cut away, the pumps', tier: 2, acts: ['plugHole', 'spliceLine', 'cutAway'] },
+      fireParty: { label: 'Fighting a fire aboard (buckets, wet swabs, the hoses)', tier: 1, acts: ['fightFire'] },
+    },
+  },
+  // the bow (sim/explosions.js the fire arrow: it sticks and sets alight; a ship's deck and sails: src/ship/shipParts.js)
+  archery: {
+    label: 'Archery',
+    icon: '🏹',
+    nodes: {
+      bow: { label: 'The bow', tier: 1, acts: ['shootBow'] },
+      fireArrows: { label: 'Fire arrows (lit, loosed at a deck, a sail, a thatch)', tier: 2, acts: ['fireArrow'], requires: ['bow'] },
+      volley: { label: 'Volleys (loosed together, high, onto an area)', tier: 3, acts: ['volley'], requires: ['bow'] },
+    },
+  },
 };
 
 export const DISCIPLINE_KEYS = Object.keys(DISCIPLINES);

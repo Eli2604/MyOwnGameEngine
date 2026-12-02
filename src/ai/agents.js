@@ -6,6 +6,7 @@ import { normalizeGroom } from '../sim/groom.js';
 import { normalizeFace } from '../sim/faceSculpt.js';
 import { normalizeCloth, encodeCloth } from '../sim/clothPattern.js';
 import { presetTree, closeTree, NODES } from './skills.js';
+import { groupTactics } from './crewSkills.js';
 import { normalizeProps } from '../objects/carryProps.js';
 
 /**
@@ -286,9 +287,16 @@ export function squadFromAgents({ name = 'Squad', unit = 'Alpha', side = 'red', 
   const V = SQUAD_VEHICLES[vehicle];
   if (V) vs.unshift(V);
   vs.forEach((v, k) => children.push({ type: v.type, params: { ...v.params, side, ...(v.type === 'motorcycle' ? {} : { crewBoard: 'walk in' }) }, x: 5 + k * 5, z: -4, y: 'auto' }));
+  // its members at their posts by their skills (the best at the wheel, the medic, the fire archers),
+  // and what its skills make of its tactics (ai/crewSkills.js groupTactics: the leader's aggression, the team's morale)
+  const menDef = men.map((m) => agentToMan(m, animSets));
+  const T = groupTactics(menDef, Array.isArray(tactics) ? tactics : null, { vehicle: vs[0]?.type ?? null });
   return {
     type: 'squad',
-    params: { name, unit, side, size: Math.max(2, men.length), men: men.map((m) => agentToMan(m, animSets)), ...(Array.isArray(tactics) ? { training: 'custom', squadSkills: tactics.slice() } : {}) },
+    params: {
+      name, unit, side, size: Math.max(2, men.length), men: menDef, ...(Array.isArray(tactics) ? { training: 'custom', squadSkills: tactics.slice() } : {}),
+      ...(T.style !== 'steady' ? { style: T.style, aggression: T.aggression, morale: T.morale } : {}),
+    },
     ...(children.length ? { children } : {}),
   };
 }

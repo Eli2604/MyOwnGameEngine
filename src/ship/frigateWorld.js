@@ -14,6 +14,8 @@ import { stepBattle, shotThroughRigs } from './battle.js';
 import { stepDeckBodies } from './deckRagdoll.js';
 import { swellFn } from '../sim/swells.js';
 import { wadFire, stepShipFire } from './shipFire.js';
+import { stepShipParts, arrowAboard, blastAboard } from './shipParts.js';
+import { rateCrew, shipPosts } from '../ai/crewSkills.js';
 import { stepLinks, stepCollisions, stepBoarding, placeFighters, endBoarding, stepAbandon, stepGrounding } from './tactics.js';
 import { captainOrder } from './battle.js';
 import { friends } from './nations.js';
@@ -117,6 +119,8 @@ export function stepFrigates(sim, dt) {
     stepBattle(sim, F, dt);
     // her fires at sea (src/ship/shipFire.js), her men who went down (src/ship/deckRagdoll.js)
     if (F.fires?.length) stepShipFire(sim, F, dt);
+    // her rigging, masts, sails, rudder, load and wreckage piece by piece (src/ship/shipParts.js)
+    if (F.mode !== 'berth') stepShipParts(sim, F, dt);
     stepDeckBodies(sim, F, dt);
     for (const e of ship.fx) {
       if (e.id <= F.seen) continue;
@@ -181,6 +185,16 @@ export function addFrigate(sim, pr, opts = {}) {
     // (the crew's routine waits while the sailing master has her: sailDemo, F.demo)
     F.demoOpts = { seaward: seaward(F, ship), anchor: 'bower.starboard', paused: () => !!F.demo || F.mode !== 'berth' || !!F.battle || !!F.struck };
     if ((opts.crewDemo ?? cp.crewDemo) !== false && !atSea) F.crewDemo = F.crew.order('demo', null, F.demoOpts);
+    // (her crew by their skills: each man a tree and a level, her posts by them: ai/crewSkills.js)
+    const lvl = opts.crewLevel ?? cp.crewLevel;
+    if (lvl && lvl !== 'unrated') {
+      rateCrew(F.crew, { level: lvl, seed: (pr.seed ?? 7) | 0 || 7 });
+      shipPosts(F);
+    }
+  }
+  // her gear and load (src/ship/shipParts.js), when the scene gives one
+  if (cp.cargo || cp.powder != null || cp.shot != null || opts.load) {
+    F.load = opts.load ?? { cargo: cp.cargo ? { kind: cp.cargo, kg: cp.cargoKg ?? 0, secured: cp.cargoSecured !== false } : null, powder: cp.powder ?? 6000, shot: cp.shot ?? 30000 };
   }
   if (atSea) {
     getUnderWay(sim, F);
@@ -847,7 +861,13 @@ export function missileHitsHer(sim, p, type, g) {
   const w = sim.world;
   if (type !== 'arrow' && type !== 'rocket') return false;
   for (const F of w.frigates ?? []) {
-    if (F.mode === 'berth' || !F.stash) continue;
+    if (F.mode === 'berth' || F.wreck) continue;
+    // (an arrow over her: a sail, a man, a line, her deck: src/ship/shipParts.js)
+    if (type === 'arrow' && arrowAboard(sim, F, p, g)) {
+      F.hits = (F.hits ?? 0) + 1;
+      return true;
+    }
+    if (!F.stash) continue;
     const q = [0, 0, 0];
     if (!insideHull(F, p, q, 0.05)) continue;
     const S = F.stash;
@@ -1164,7 +1184,10 @@ export function shipBlast(sim, c, r, E, name = '') {
   const rb = Math.min(1.4, 0.25 * Math.cbrt(Math.max(0, E) / 1e5));
   let broke = 0;
   for (const F of w.frigates ?? []) {
-    if (F.mode === 'berth' || F.wreck || !F.stash) continue;
+    if (F.mode === 'berth' || F.wreck) continue;
+    // (her rig: the lines it parts, a mast it breaks, the sails it tears: src/ship/shipParts.js)
+    blastAboard(sim, F, c, E);
+    if (!F.stash) continue;
     const q = [0, 0, 0];
     if (!insideHull(F, c, q, rb + 0.3)) continue;
     const S = F.stash;

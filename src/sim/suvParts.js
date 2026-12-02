@@ -2,6 +2,7 @@ import { SUV_PARTS } from '../models/suv.js';
 import { carRot, carToWorld, stopEngine } from './carPhysics.js';
 import { recordCrush, tearOff, stepLeak } from './crashDeform.js';
 import { armsOf } from './suvDynamics.js';
+import { partsInput } from './vehicleParts.js';
 
 /**
  * The SUV's parts in a crash (docs/plans/PLAN1.md 11 steps 7, 9, 10): what each takes, dents, swings and tears.
@@ -341,6 +342,8 @@ export function wreckInput(c) {
   out.steer = Math.max(-1, Math.min(1, (raw.steer ?? 0) + W.pull * k));
   if (Number.isFinite(W.vmax)) out.throttle = Math.min(raw.throttle ?? 0, Math.max(0, (W.vmax - v) * 0.4));
   if (W.drag > 0 && v > 0.3) out.brake = Math.max(raw.brake ?? 0, W.drag);
+  // (its steering and its engine hit, piece by piece: sim/vehicleParts.js)
+  if (W.parts) partsInput(c, out);
   c.input = out;
 }
 

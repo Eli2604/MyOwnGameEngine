@@ -116,6 +116,8 @@ export default {
         archetype: m.archetype,
         ...(p.training && p.training !== 'all' ? { squadSkills: p.squadSkills ?? squadPreset(p.training) } : p.squadSkills ? { squadSkills: p.squadSkills } : {}),
         ...(m.skills ? { skills: m.skills } : {}),
+        // (his post in the group by his skills: the driver, the medic, a fire archer: ai/crewSkills.js groupTactics)
+        ...(m.post ? { post: m.post } : {}),
         ...(m.name ? { name: m.name } : {}),
         ...(m.looks ? { looks: m.looks } : {}),
         // (his body: his skeleton's proportions, sim/body.js; the anatomy his hits meet, his figure, his stride)
@@ -236,6 +238,7 @@ export function squadMen(p = {}) {
       role, code, skill, kit, fitness, archetype, skills,
       // as designed in the Rig (ai/agents.js): his name, his looks
       ...(own.name ? { name: own.name } : {}),
+      ...(typeof own.post === 'string' ? { post: own.post } : {}),
       ...(looks ? { looks } : {}),
       ...(body ? { body } : {}),
       ...(sk ? { sculpt: sk } : {}),
