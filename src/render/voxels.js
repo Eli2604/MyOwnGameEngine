@@ -293,7 +293,9 @@ export function shadeVoxel(w, i, time, mode, col, glow, o) {
     b += (cc[2] - b) * ch;
   }
   // wet surfaces look darker: being rained on / sprayed, or soaked above their normal moisture
-  let wet = (moist[i] - M.moisture) / (0.25 * M.maxMoisture + 0.02);
+  // (wetFrom: a living sward holds its water in the blade, not on it: grass at 0.7 is not wet; it
+  // read as a glossy blue sheet of water on the armour range)
+  let wet = (moist[i] - Math.max(M.moisture, M.wetFrom ?? 0)) / (0.25 * M.maxMoisture + 0.02);
   if (waterIn[i] > 0 && wet < 0.7) wet = 0.7;
   SHADE_OUT.wet = mode === 'thermal' || wet <= 0 ? 0 : wet > 1 ? 1 : wet;
   if (wet > 0) {

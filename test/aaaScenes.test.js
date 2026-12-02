@@ -9,6 +9,7 @@ import { QUALITY_PRESETS, QUALITY_LEVELS } from '../src/render/quality.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { SCENARIOS, cloneScene } from '../src/scenarios.js';
 import { MATERIALS, MAT } from '../src/sim/materials.js';
+import { shadeVoxel, SHADE_OUT } from '../src/render/voxels.js';
 
 // Phase AV, the AAA look on the other scenes: the carrier's deck and paint, the rooms' finishes,
 // the armour range's grass, the city's entrance canopies; the cheaper medium and low tiers.
@@ -187,4 +188,18 @@ test("the water's mirror drawn every mirrorEvery frames on the lower tiers, at o
   const { QUALITY_PRESETS: P } = await import('../src/render/quality.js');
   assert.equal(P.high.mirrorEvery, 1);
   assert.equal(P.medium.mirrorEvery, 2);
+});
+
+test("the armour range's sward is not drawn wet (it read as a glossy blue sheet of water)", () => {
+  const sim = createSimulation(cloneScene(SCENARIOS.armourRange));
+  const w = sim.world;
+  const i = w.voxelAt(200.5, 0.5, 5.5);
+  assert.equal(MATERIALS[w.mat[i]].name, 'grass');
+  assert.ok(w.moist[i] > 0.5, 'the green sward holds its water (it does not burn)');
+  shadeVoxel(w, i, 0, 'realistic', [0, 0, 0], [0, 0, 0], 0);
+  assert.equal(SHADE_OUT.wet, 0, 'no wet sheen');
+  // rained on, it still looks wet
+  w.moist[i] = 1.6;
+  shadeVoxel(w, i, 0, 'realistic', [0, 0, 0], [0, 0, 0], 0);
+  assert.ok(SHADE_OUT.wet > 0.9);
 });
