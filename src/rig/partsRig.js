@@ -510,6 +510,8 @@ export class PartsRig {
     const st = mountSoundtrack(stBox, { get: () => self.draft, changed: () => self.edited(), time: () => self.now(), length: () => self.T(), seek: (t) => self.seek(t / self.T()), preview });
     const sliders = {};
     function rebuild() {
+      // (before a kind is on the stage: nothing yet; setKind builds it)
+      if (!RIGS[self.kind]) return;
       kindSel.value = self.kind;
       partsBox.replaceChildren();
       for (const id of Object.keys(RIGS[self.kind].parts)) {
