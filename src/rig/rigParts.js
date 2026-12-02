@@ -263,6 +263,9 @@ export function normalizePartClip(c = {}) {
   }
   o.poses = (Array.isArray(c.poses) ? c.poses : []).filter((p) => Array.isArray(p) && typeof p[1] === 'string').map((p) => [clamp(num(p[0], 0), 0, L), p[1].slice(0, 40)]).sort((a, b) => a[0] - b[0]);
   if (c.base) o.base = String(c.base);
+  if (c.seatAt != null && Number.isFinite(+c.seatAt)) o.seatAt = clamp(+c.seatAt, 0, L);
+  // (named stretches of it: the world's code and tests follow the phases of getting in by them)
+  if (Array.isArray(c.phases)) o.phases = c.phases.filter((p) => Array.isArray(p) && typeof p[1] === 'string').map((p) => [clamp(num(p[0], 0), 0, L), p[1].slice(0, 20)]).sort((a, b) => a[0] - b[0]);
   return o;
 }
 /** A channel's value at t: its keys eased between (smoothstep), held before the first and after the last. */
@@ -300,6 +303,12 @@ export function keyTimes(c) {
   if (c.person) for (const K of Object.values(c.person)) for (const k of K) s.add(+k[0].toFixed(3));
   return [...s].sort((a, b) => a - b);
 }
+/** The named stretch of the clip at t (its phases; null: none named). */
+export function phaseAt(c, t) {
+  let n = null;
+  for (const [t0, name] of c.phases ?? []) if (t >= t0 - 1e-9) n = name;
+  return n;
+}
 /** The figure clip and its phase at t (the pose key before it, played over its span to the next). */
 export function poseAt(c, t) {
   const P = c.poses;
@@ -326,10 +335,11 @@ export function samplePartClip(c, t, at = DEFAULT_SEAT[c.kind] ?? [0, 0, -1]) {
   const person = c.person ? { w: evalTrack(c.person.w, tt), up: evalTrack(c.person.up, tt), turn: evalTrack(c.person.turn, tt) } : null;
   return { t: tt, parts, open, person, pose: poseAt(c, tt) };
 }
-/** When the person takes his seat (in: the first time w reaches 1) or leaves it (out: the last time w is 1); null for a one-actor clip. */
+/** When the person takes his seat (in: the first time w reaches 1) or leaves it (out: the last time w is 1; or the clip's seatAt); null for a one-actor clip. */
 export function seatTime(c) {
   const K = c.person?.w;
   if (!K?.length) return null;
+  if (c.seatAt != null) return c.seatAt;
   if (c.end === 'out') {
     let t = 0;
     for (const k of K) if (k[1] >= 0.999) t = k[0];
@@ -354,14 +364,14 @@ function openCloseClips(k) {
 }
 // (the car's: as sim/occupants.js had them in code, BOARD and ALIGHT: the same times, the same door)
 const CAR_IN = {
-  length: 2.95, end: 'in',
+  length: 2.95, end: 'in', phases: [[0, 'reach'], [0.5, 'open'], [1.05, 'sit'], [2.15, 'close']],
   parts: { '@door': [[0, 0], [0.5, 0], [1.05, 1], [2.4, 1], [2.9, 0], [2.95, 0]] },
   person: { w: [[0, 0], [1.38, 0], [2.15, 1]], up: [[0, 0]], turn: [[0, 0], [1.38, 0], [2.15, 1]] },
   poses: [[0, 'carEnter'], [2.15, 'carDoorClose'], [2.95, 'carSit']],
   cues: [{ t: 0.5, sound: 'doorOpen', volume: 0.8 }, { t: 0.62, sound: 'doorCreak', volume: 0.5 }, { t: 1.4, sound: 'footstep', volume: 0.7 }, { t: 1.75, sound: 'seatCreak', volume: 0.5 }, { t: 2.86, sound: 'doorSlam', volume: 1 }],
 };
 const CAR_OUT = {
-  length: 2.4, end: 'out',
+  length: 2.4, end: 'out', seatAt: 0.6, phases: [[0, 'open'], [0.6, 'out'], [1.7, 'close']],
   parts: { '@door': [[0, 0], [0.2, 0], [0.6, 1], [1.945, 1], [2.33, 0], [2.4, 0]] },
   person: { w: [[0, 1], [0.93, 1], [1.7, 0]], up: [[0, 0]], turn: [[0, 1], [0.6, 1], [1.095, 2], [1.7, 2], [1.98, 0]] },
   poses: [[0, 'carExit']],

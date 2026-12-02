@@ -9,6 +9,8 @@ import { ROLL } from '../ai/thrown.js';
 import { throwBody, stepBodies } from './bodyRagdoll.js';
 import { beltInjuries, dashInjuries, outcome, healthOf, injuryList } from './injury.js';
 import { crashGlass, windscreenThrough } from './crashGlass.js';
+import { startRun, stepRun, rigKindOf } from './boarding.js';
+import { phaseAt } from '../rig/rigParts.js';
 
 /**
  * The people in a vehicle (PLAN3 W).
@@ -41,7 +43,7 @@ export function doorOf(c, s) {
   return { id, side, stand: [s.at[0] - 0.15, 0, side * ((c.spec?.W ?? 1.9) / 2 + 0.55)] };
 }
 
-/** The phases of getting in (s, from its start): walk (as long as it takes), then these. */
+/** The phases of getting in (s, from its start): walk (as long as it takes), then these (the car.getIn clip's as shipped: rig/rigParts.js). */
 export const BOARD = { reach: 0.5, open: 0.55, sit: 1.1, close: 0.8 };
 /** Of the sit: the share he spends ducking at the door before he goes in (operator/rig.js carEnterPose ducks over it). */
 export const SIT_DUCK = 0.3;
@@ -96,7 +98,9 @@ export function aroundCar(c, p, side) {
   const ax = sx * (hl + CORNER) - lx, az = tz * (hw + CORNER) - lz;
   return [ax * cy + az * sy, -ax * sy + az * cy];
 }
-function setDoor(c, id, open) {
+/** How far (rad) a car's door swings at its openness 1 (sim/suvParts.js parts: their angle). */
+export const DOOR_OPEN = 1.15;
+export function setDoor(c, id, open) {
   if (!c.spec?.suv && c.kind !== 'suv' && !c.parts && !c.label?.includes('SUV')) {
     (c.doorOpen ??= {})[id] = open; // (a car without hinged parts: drawn from this, if it can)
     return;
@@ -252,61 +256,49 @@ function stepBoarding(sim, m, dt) {
     }
     return true;
   }
-  // facing the car (into it, across the seat), then turned to face along it as he sits
-  const into = (() => {
-    const q = carToWorld(c, [D.stand[0], 0, 0]);
-    return Math.atan2(q[0] - at[0], q[2] - at[2]);
-  })();
-  const along = Math.atan2(Math.cos(yawCar), -Math.sin(yawCar)); // (the car's forward, as a man's yaw: atan2(dx, dz))
-  const T1 = BOARD.reach, T2 = T1 + BOARD.open, T3 = T2 + BOARD.sit;
-  if (B.phase === 'reach' || B.phase === 'open' || B.phase === 'sit') {
-    const t = B.t;
-    m.anim = 'carEnter';
-    m.animPhase = Math.min(1, t / T3); // (the clip's place: operator/rig.js carEnter)
-    if (t < T2) {
-      m.p = at.slice();
-      m.yaw = into;
-      // the door: from the handle's pull (after the reach) to open
-      setDoor(c, D.id, 1.15 * smooth((t - T1) / BOARD.open));
-      B.phase = t < T1 ? 'reach' : 'open';
-    } else if (t < T3) {
-      B.phase = 'sit';
-      // he ducks and bends his knees at the door first (the clip), then goes in under its frame and
-      // down onto the seat
-      const u = smooth(((t - T2) / BOARD.sit - SIT_DUCK) / (1 - SIT_DUCK));
-      const seat = carToWorld(c, [s.at[0], s.at[1] - SEAT_DROP, s.at[2]]);
-      m.p = [at[0] + (seat[0] - at[0]) * u, at[1] + (seat[1] - at[1]) * u, at[2] + (seat[2] - at[2]) * u];
-      const dy = Math.atan2(Math.sin(along - into), Math.cos(along - into));
-      m.yaw = into + dy * u;
-    } else {
-      // in his seat: the door pulled shut
-      s.coming = null;
-      if (boardCar(c, m, B.seat) < 0) {
-        m.boarding = null;
-        return false;
-      }
-      m.inCar = c;
-      B.phase = 'close';
-      B.t = 0;
-    }
-    return true;
-  }
-  if (B.phase === 'close') {
-    m.anim = 'carDoorClose';
-    m.animPhase = Math.min(1, B.t / BOARD.close);
-    setDoor(c, D.id, 1.15 * (1 - smooth((B.t - 0.25) / (BOARD.close - 0.3))));
-    if (B.t >= BOARD.close) {
-      setDoor(c, D.id, 0);
-      if (c._clearKeep) c.keepRunning = c._clearKeep = false;
-      if (c.kind !== 'suv' && c.parts?.[D.id]) c.parts[D.id].latched = true;
-      m.anim = s.drive ? 'carDrive' : 'carSit';
-      m.animPhase = null;
+  // the rest is the getting-in clip (rig/rigParts.js car.getIn, sim/boarding.js: the Rig's, edited
+  // there, its sound cues and all): the reach and the pull on the handle, the door swung open, in and
+  // down onto the seat (his seat taken at its time: sim/cars.js boardCar), the door pulled shut
+  if (!B.run) {
+    B.run = startRun({
+      kind: rigKindOf(c) === 'tank' ? 'car' : rigKindOf(c) ?? 'car', clip: 'in', at: s.at, W: c.spec?.W, from: m.p.slice(), ease: 0.15, by: m,
+      toWorld: (l) => carToWorld(c, l),
+      setPart: (id, u) => setDoor(c, id, DOOR_OPEN * u),
+      onSeat: () => {
+        s.coming = null;
+        if (boardCar(c, m, B.seat) < 0) return (B.failed = true);
+        m.inCar = c;
+      },
+    });
+    if (!B.run) {
       m.boarding = null;
-      (sim.world.events ??= []).push({ type: 'boarded', pos: m.p.slice(), time: sim.world.time, name: m.name ?? 'a man' });
       return false;
     }
-    return true;
   }
+  const R = B.run;
+  const going = stepRun(R, B.ran ? dt : 0);
+  B.ran = true;
+  if (B.failed) {
+    m.boarding = null;
+    return false;
+  }
+  B.t = R.t;
+  B.phase = phaseAt(R.c, R.t) ?? (R.seated ? 'close' : 'sit');
+  m.p = R.p;
+  m.yaw = R.yaw;
+  m.anim = R.anim ?? 'carEnter';
+  m.animPhase = R.animPhase;
+  if (going) return true;
+  // in, the door shut
+  for (const id of Object.keys(R.open)) {
+    setDoor(c, id, 0);
+    if (c.kind !== 'suv' && c.parts?.[id]) c.parts[id].latched = true;
+  }
+  if (c._clearKeep) c.keepRunning = c._clearKeep = false;
+  m.anim = s.drive ? 'carDrive' : 'carSit';
+  m.animPhase = null;
+  m.boarding = null;
+  (sim.world.events ??= []).push({ type: 'boarded', pos: m.p.slice(), time: sim.world.time, name: m.name ?? 'a man' });
   return false;
 }
 
@@ -314,7 +306,8 @@ function stepBoarding(sim, m, dt) {
  * Getting out (the way in backwards): in his seat he reaches for the inside handle and pushes the
  * door open (open), swings his legs out, ducks under the frame and stands up beside the door,
  * turned out of the car (out: sim/cars.js leaveCar as he goes), then turns back and pushes it shut
- * (close). The clip is operator/rig.js carExit; its u runs 0..1 over all three phases.
+ * (close). The getting-out clip (rig/rigParts.js car.getOut: the Rig's), its figure clip
+ * operator/rig.js carExit, its u 0..1 over all three phases.
  */
 export const ALIGHT = { open: 0.6, out: 1.1, close: 0.7 };
 /** Start man m getting out of car c (he must be in it). o.done(m) is called when he is out. Returns the sequence, or null. */
@@ -332,63 +325,50 @@ function stepAlighting(sim, m, dt) {
     m.alighting = null;
     return false;
   }
-  const D = doorOf(c, s);
-  const at = carToWorld(c, D.stand);
-  const seat = carToWorld(c, [s.at[0], s.at[1] - SEAT_DROP, s.at[2]]);
-  const q = carToWorld(c, [D.stand[0], 0, 0]);
-  const into = Math.atan2(q[0] - at[0], q[2] - at[2]);
-  const outYaw = into + Math.PI;
-  const along = Math.atan2(Math.cos(c.yaw), -Math.sin(c.yaw));
-  const T = ALIGHT.open + ALIGHT.out + ALIGHT.close;
-  A.t += dt;
-  m.anim = 'carExit';
-  m.animPhase = Math.min(1, A.t / T);
-  if (A.phase === 'open') {
-    m.p = seat;
-    m.yaw = along;
-    setDoor(c, D.id, 1.15 * smooth((A.t - 0.2) / (ALIGHT.open - 0.2)));
-    if (A.t >= ALIGHT.open) {
+  if (!A.run) {
+    A.run = startRun({
+      kind: rigKindOf(c) === 'tank' ? 'car' : rigKindOf(c) ?? 'car', clip: 'out', at: s.at, W: c.spec?.W, by: m,
+      toWorld: (l) => carToWorld(c, l),
+      setPart: (id, u) => setDoor(c, id, DOOR_OPEN * u),
       // out of the seat (his weight off it): the rest is on his own feet
-      if (s.who === m) leaveCar(c, m);
-      m.inCar = null;
-      m.aboard = null;
-      m.frame = null;
-      A.phase = 'out';
-      A.t0 = A.t;
+      onSeat: () => {
+        if (s.who === m) leaveCar(c, m);
+        m.inCar = null;
+        m.aboard = null;
+        m.frame = null;
+      },
+    });
+    if (!A.run) {
+      m.alighting = null;
+      return false;
     }
-    return true;
+    A.ran = false;
   }
-  if (A.phase === 'out') {
-    const v = (A.t - A.t0) / ALIGHT.out;
-    // the legs out and the turn first, then up and out under the frame
-    const turn = smooth(v / 0.45);
-    const dy = Math.atan2(Math.sin(outYaw - along), Math.cos(outYaw - along));
-    m.yaw = along + dy * turn;
-    const u = smooth((v - 0.3) / 0.7);
-    m.p = [seat[0] + (at[0] - seat[0]) * u, seat[1] + (at[1] - seat[1]) * u, seat[2] + (at[2] - seat[2]) * u];
-    setDoor(c, D.id, 1.15);
-    if (v >= 1) {
-      A.phase = 'close';
-      A.t0 = A.t;
-    }
-    return true;
+  const R = A.run;
+  const going = stepRun(R, A.ran ? dt : 0);
+  A.ran = true;
+  A.t = R.t;
+  const ph = phaseAt(R.c, R.t) ?? (R.seated ? 'open' : 'out');
+  if (ph !== A.phase) {
+    A.phase = ph;
+    A.t0 = R.t;
   }
-  // close: turned back to it, a hand on the door and a push
-  const v = (A.t - A.t0) / ALIGHT.close;
-  m.p = at.slice();
-  m.yaw = outYaw + Math.atan2(Math.sin(into - outYaw), Math.cos(into - outYaw)) * smooth(v / 0.4);
-  setDoor(c, D.id, 1.15 * (1 - smooth((v - 0.35) / 0.55)));
-  if (v >= 1) {
-    setDoor(c, D.id, 0);
-    if (c.kind !== 'suv' && c.parts?.[D.id]) c.parts[D.id].latched = true;
-    m.alighting = null;
-    m.anim = 'idle';
-    m.animPhase = null;
-    (sim.world.events ??= []).push({ type: 'alighted', pos: m.p.slice(), time: sim.world.time, name: m.name ?? 'a man' });
-    A.done?.(m);
-    return false;
+  m.p = R.p;
+  m.yaw = R.yaw;
+  m.anim = R.anim ?? 'carExit';
+  m.animPhase = R.animPhase;
+  if (going) return true;
+  for (const id of Object.keys(R.open)) {
+    setDoor(c, id, 0);
+    if (c.kind !== 'suv' && c.parts?.[id]) c.parts[id].latched = true;
   }
-  return true;
+  if (s.who === m) leaveCar(c, m);
+  m.alighting = null;
+  m.anim = 'idle';
+  m.animPhase = null;
+  (sim.world.events ??= []).push({ type: 'alighted', pos: m.p.slice(), time: sim.world.time, name: m.name ?? 'a man' });
+  A.done?.(m);
+  return false;
 }
 
 /** Every step: people getting in and out; the vehicles' crashes on the people in them and on what makes them go; those thrown out. */
