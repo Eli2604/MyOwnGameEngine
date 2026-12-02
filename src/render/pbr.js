@@ -1140,7 +1140,7 @@ PbrS pbrMain(vec3 nw) {
 varying vec3 vPbrP;
 varying vec3 vPbrN;
 ${useUv ? 'varying vec2 vPbrUv;' : ''}
-${voxel ? 'flat varying vec3 vPbrIds;\nvarying vec3 vPbrBary;\nvarying vec4 vPbrMisc;' : ''}
+${voxel ? 'flat varying vec3 vPbrIds;\nvarying vec3 vPbrBary;\nvarying vec4 vPbrMisc;\nvarying float vPbrRoof;' : ''}
 ${uniformsMesh}`,
     )
     .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>
