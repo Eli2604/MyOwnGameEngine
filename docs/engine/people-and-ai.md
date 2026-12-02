@@ -2053,6 +2053,71 @@ is, a few sheets, the top one written over; at the pose's point beside the stand
   of his side within 1.6 m digs him out a piece every 0.7 s (`f.digging`), `digOut(sim, e, n)` for
   anyone else; free of it he gets up (event `dugOut`).
 
+## Crews and groups by their skills; training; securing a vehicle (PLAN3 DG)
+
+**The posts** (ai/crewSkills.js). A man's skill at a post — the driver, the gunner, the loader, the
+commander, the helmsman, a topman, the carpenter, the fire party, the medic, the archer with fire
+arrows, the marksman — from his skill tree (ai/skills.js: two new disciplines, ⚓ *Crew posts*: helm,
+seamanship, gunnery, loading, tank driving, command, damage control, the fire party; 🏹 *Archery*: the
+bow, fire arrows, volleys; neither in any archetype's own list, so the old presets are unchanged) and
+his level (m.skill): `postSkill(m, post, kind)` 0..1, the post's own node counted whole, the ones that
+help it half; an untrained man next to nothing. A man with neither tree nor level is *unrated*:
+`null`, and everything he does is as before (×1). `timeK(s)` (× a job's time: by level alone a
+regular 1, an elite 0.72, a recruit 1.14; trained at the post a regular ~0.82, an elite ~0.72;
+untrained ~1.3) and `errK(s)` (× a lay's scatter). Costs: `crewOf` ~13 µs (every 2 s a vehicle),
+`shipPosts` 1.5–3 ms (every 5 s a rated ship), `stepTraining` ~1.5 µs a trainee a frame.
+
+- **Filling posts** (`assignPosts(men, slots)`): in their order of need, each post to the free man
+  best at it less what he would be worth at a post still to fill that nobody else could do as well
+  (the archer who can drive is kept for his bow while another drives better).
+- **A vehicle's crew** (`crewOf(V)`, kept on `V.crewK`, looked at every 2 s; ai/tankCrew.js asks it):
+  the loader's skill on the reload (sim/tankDynamics.js `fireGun`: 6 s × it; one man at the gun and
+  the rounds 15 % slower), the gunner's on the lay (a gunner worse than a regular lays off by up to
+  ~1.5 mrad, a different way each round), the driver's.
+- **Who takes the wheel** (ai/vehicles.js `assignSeats`): as before the man before the last, unless
+  another is clearly better at the wheel, the helm or the oars (or his group made him its driver,
+  `m.post`).
+- **A ship's crew** (`rateCrew(crew, { level, seed })`; the frigate model's *Her crew's skill*): every
+  man a seaman (seamanship, loading, the fire party), one in eight a gunner, two helmsmen, the
+  carpenter and his mates, the boys only loading; levels about the crew's. `shipPosts(F)` (every 5 s
+  under way, src/ship/shipParts.js) puts her best helmsman at the wheel (`ship.helmK`: the rudder put
+  over as quick as he is), her carpenters at the damage party (`F.crewK.repair`), and her gangs'
+  skill on the sails (`ship.sailK`: the rate they haul) and her fire party's on dousing
+  (`F.crewK.fire`). Each gun's four (src/ship/crew.js GunCrew) are put in their places by skill
+  (`gunPosts`: the best gunlayer the captain, the best loader the loader) and their drill takes
+  `timeK` of theirs. Unrated (the default): as before.
+- **A group** (`groupTactics(men, squadSkills, { vehicle })`; ai/agents.js `squadFromAgents`, the
+  👥 Groups and the Rig's squad designer): its members at their posts (`m.post`, saved with the scene's
+  men: the driver, the medic, the fire archers, a marksman, riflemen) and what its skills make of its
+  tactics: *fire* (two or more fire archers: they open with fire from range), *standoff* (a marksman
+  and no breach drills: engage from range, hold), *assault* (veterans drilled to breach), else
+  *steady*; the squad's aggression and morale (models/squad.js, the leader's choices in
+  ai/strategy.js) from it, a medic with them steadying it.
+
+**Training** (ai/training.js). A place teaches some disciplines to a tier: a training camp (soldiering,
+driving, the bow, swimming… to tier 3), a school (the crew posts, vehicles, swimming, to tier 2), a
+master (only what he knows, to tier 4, half again as quick). `startTraining(w, who, place)`; while he
+stays within its reach (12 m) he learns the next node he can take there (its prerequisites had; what
+he came for and what leads to it first, then the cheapest), each after its cost × 40 s of training
+(× 1.3 the first of a discipline he knows nothing of). Each learnt is a `skillLearnt` world event
+({ node, discipline, who }), the end a `trainingDone`. A man with no tree is given his archetype's at
+his level first. In the Story (story/runner.js): the action `{ train: { place, at?, r?, disciplines?,
+nodes?, who?, master? } }` starts it (for you, or an agent by name), the runner steps it each frame,
+and an edge can wait for `{ event: 'skillLearnt', match: { node: 'fireArrows' } }`.
+
+**Securing a vehicle before getting in** (ai/squadVehicle.js, a phase between *gather* and *board*):
+under a threat, or suspecting one (`sq.suspect`, or the vehicle's `ref.suspect`: left standing, it may
+be watched or rigged), the squad secures it first: the leader calls "Secure the vehicle! Covering
+arcs!" (`vehicle:secure:arcs:<n>`), the men take a full ring round it 3.2 m out, each facing out over
+his arc (the first on the threat's side: `arcSlots`); one man (two with five or more, each half of it)
+goes round it, down on a knee at each corner to look under it and at the door to look in
+(`vehicle:secure:check:<role>`); all looked at and the ring in place, "Vehicle clear!"
+(`vehicle:secure:clear`), and they board as before, the ring holding its arcs as their posts. A hostile
+within 8 m of it meanwhile: "Contact at the vehicle!", the boarding given up
+(`vehicle:abort:contact at the vehicle`). When (`host.secureVehicle`): *auto* (default) when they
+suspect a threat, or a threat is known and they are not falling back under it (a retreat already
+guards the vehicle as they get in, as before); *always*; *never*.
+
 ## Known limits
 
 What the people and the AI do not do yet, and what still looks wrong (moved from docs/TODO.md on

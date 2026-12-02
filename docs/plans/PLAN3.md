@@ -3188,9 +3188,112 @@ streamlines on the map and in the view)" and "bamboo forests (a bamboo grove as 
   - Bamboo: the leaf sprays read as clusters from afar; no culms bursting with a crack in a fire; dark
     dead-wood blocks under the grove (the forest's `deadWood` objects) not looked into.
 
+## Phase DG — Crews and groups by their skills, ships damaged piece by piece
+
+**Status: built 2026-12-02 (branch `crewsShips`); node-tested; seen in a browser (below).**
+The requests (user, 2026-12-01 and 2026-12-02; docs/TODO.md items 4 and 6): "ships, tanks and other
+vehicles have a crew whose skills matter: gunner, driver, helmsman, loader; a ship has gear and a load
+(cargo, powder, shot) that weigh and burn; fire arrows on a crew, a burning deck"; "a group assigns its
+members to positions by their skills (the archer with fire arrows, the best driver at the wheel, the
+medic), and a group's own skills shape its tactics"; "learning by training at a place (a training camp, a
+school, a master), unlocking nodes of the tree"; "under fire, or suspecting a threat, a squad secures the
+area (covering arcs, checking) before mounting"; and boats and vehicles damaged piece by piece: "a breach
+takes on water (the boat lists, settles and can sink); fire on the deck spreads and burns through; masts
+and spars break (a shot, a blast, a storm, too much sail in a gale), falling with their rigging; ropes
+snap: cut by a blade, an arrow or a shot, or by overload; a cut stay or sheet lets its mast or sail go;
+sails tear and split, get holes, and catch fire; speed, steering and heeling follow what is left. Vehicles
+likewise: wheels, tracks, engine and steering damaged piece by piece."
+
+Built on what was there: the frigate and her crew (BC), the sea battle's damage and fires (BI:
+src/ship/shipDamage.js, shipFire.js), the docks' repairs (BL), the tank crew (AP: ai/tankCrew.js), the
+skill trees (ai/skills.js, ai/squadSkills.js: CS), the groups (ai/groups.js), the Story (AA), getting in
+by a clip (DA: sim/boarding.js, ai/squadVehicle.js), a crash's harm (sim/suvParts.js) and the hit zones
+(sim/ordnance.js).
+
+- **Crews by their skills** ([ai/crewSkills.js](../../src/ai/crewSkills.js); [people-and-ai.md](../engine/people-and-ai.md#crews-and-groups-by-their-skills-training-securing-a-vehicle-plan3-dg)):
+  two new disciplines in the tree (⚓ *Crew posts*: helm, seamanship, gunnery, loading, tank driving,
+  command, damage control, the fire party; 🏹 *Archery*: the bow, fire arrows, volleys); a man's skill at
+  a post from his tree and level (`postSkill`); posts filled by skill (`assignPosts`); × on a job's time
+  and a lay's scatter (`timeK`, `errK`; a regular 1×; an unrated man as before). A tank's loader on its
+  reload, its gunner on its lay (`crewOf`, ai/tankCrew.js, sim/tankDynamics.js); the best at the wheel
+  takes it (ai/vehicles.js `assignSeats`); a ship's crew rated (`rateCrew`, the frigate's *Her crew's
+  skill*): her helm (`ship.helmK`), her gangs on the sails (`ship.sailK`), her gun crews put in their
+  places and drilled by skill (src/ship/crew.js GunCrew), her carpenter's party, her fire party.
+- **A ship's gear and load** (src/ship/shipParts.js `F.load`; the frigate's *Her cargo*, *Powder*, *Round
+  shot*): they weigh her down (120 t of grain: 0.26 m deeper), each gun fired takes its charge and ball,
+  an unsecured cargo shifts to her low side; a cargo that burns feeds a fire on her gun deck; her
+  magazine blows up only with powder in it, with its energy.
+- **Fire arrows on a crew, a burning deck** (`arrowAboard`, from src/ship/frigateWorld.js
+  missileHitsHer): into a sail (alight), a line (cut), a man (struck, burning, a fire at his feet), her
+  deck (a fire); her deck's fires spread downwind and burn through to the gun deck.
+- **Groups use the skill trees** (`groupTactics`, ai/agents.js `squadFromAgents`): its members at their
+  posts by skill (the driver, the medic, the fire archers, a marksman: `m.post`, kept in the scene), and
+  its style from its skills (*fire*, *standoff*, *assault*, *steady*) setting its aggression and morale.
+- **Skills gained in the Story** ([ai/training.js](../../src/ai/training.js)): a training camp, a school, a
+  master teach their disciplines to a tier; staying there he learns node by node (its cost × 40 s);
+  `skillLearnt` / `trainingDone` events; the Story's action `{ train: { place, nodes?, … } }`
+  (story/runner.js), an edge waiting for `{ event: 'skillLearnt', match: { node } }`.
+- **Securing a vehicle before getting in** (ai/squadVehicle.js, the phase *secure*): suspecting a threat,
+  or under one and not falling back, the ring round it covering every arc, a man (two) round it looking
+  under it and in at the door, "Vehicle clear!", then the boarding as before; a hostile at it: "Contact at
+  the vehicle!", given up. The scene *secureVehicle*.
+- **Ships damaged piece by piece** ([src/ship/shipParts.js](../../src/ship/shipParts.js); [vehicles.md](../engine/vehicles.md#damaged-piece-by-piece-ships-and-vehicles-plan3-dg)):
+  her lines one by one (parted by a ball within 0.35 m, a blade, an arrow, fire, overload over their
+  breaking strength: a sheet gone the sail flogs, a halyard the sail comes down, shrouds and stays her
+  mast held the less); her masts by the load on them against what holds them (too much sail in a gale
+  blows her topgallants out; her weather shrouds shot away, the mainmast goes in a 14 m/s breeze; a
+  heavy blast at its foot: `blastAboard`), over
+  the side to leeward, falling with their yards and sails, the wreckage alongside heeling her and
+  dragging her round until her men cut it away; sails split in a breeze, blow out, burn (up to the sail
+  over it, scraps onto her deck, its lines burnt through); her rudder struck (it goes over only so far);
+  the hull's breach as before (she lists to it, settles, founders), her carpenter's party plugging holes
+  and splicing lines at sea. Speed (each sail's `keep`), steering (`rudderK`) and heel (`partLoads`)
+  follow what is left. Drawn by [render/shipWreckage.js](../../src/render/shipWreckage.js): a mast
+  falling and lying alongside, a sail burning, a parted line hanging.
+- **Vehicles piece by piece** ([sim/vehicleParts.js](../../src/sim/vehicleParts.js)): each hit finds the part it struck
+  (`partAt`): a tyre flat or a wheel broken (it pulls, drags, slower), a tank's track thrown (it only
+  slews round it), the engine (its power falls), the steering (sluggish, then jammed); whoever drives
+  feels it (sim/suvParts.js `wreckInput`).
+- **Costs** (node): her parts ~0.05–0.13 ms a step (the first ~1 ms); `shipPosts` 1.5–3 ms every 5 s (a
+  rated crew only); `crewOf` ~13 µs every 2 s a vehicle; training ~1.5 µs a trainee a frame; the secure
+  phase a few distances a step. The frigate's own step under way 3–12 ms as before. In the browser (medium, the sea battle, one frigate at sea, her parts and their drawing on): her parts 0.5 ms a step on average (the browser's clock, coarser; the first ~34 ms with the index built), the frame 42 ms median (60 max) with a mast down and six sails burning.
+- **Tests**: [test/crewsShips.test.js](../../test/crewsShips.test.js) (17: the posts and the trees, a
+  group's posts and style, the seats; a tank's and a ship's crews by skill; training and the Story;
+  securing a vehicle, contact; lines parted by shot, flogging, a halyard; a mast broken by its load, the
+  wreckage, cut away; a gale; a sail burning; fire arrows, a deck fire spreading and burning through; a blast in her rig; a
+  breach, the rudder; the load and the magazine; vehicles part by part; a parted line drawn; costs);
+  skills, squadSkills, squadVehicle, tankCrew, groups, agents, story, retreat, retreatRadio, frigate,
+  frigateSeaDamage, frigateBattle, frigateTactics, frigateBoarding, frigateCrew, frigateGunnery, frigateGuns,
+  frigateUnderWay, frigateWorld, frigateSails, frigatePilot, frigateFx, kraken, shipyard, suvParts, crashDamage,
+  carCrash, armourRange, inspectVehicles, vehiclesCore, boatFire, introMovie, scenes as before (all pass; the intro's
+  storm with all sail set blows her topgallants out now, her masts hold; a man aloft on the crosstrees when she was
+  abandoned no longer throws: src/ship/crew.js aloftIdlePose).
+- **In a browser** (2026-12-02, one headless GPU Chrome, medium; captures in %TEMP%claudecrewsShips): the sea
+  battle's frigate with a veteran crew (`ds-1-crew-at-quarters.png`, `ds-1b-crew-on-deck.png`: her helmsman
+  picked, ×1.3 at the helm, ×1.22 on the sails), holed five times under her waterline: 162 m³ in her in 45 s,
+  heeled 6.6° (`ds-2-holed-listing-from-ahead.png`, `ds-2b-holed-side.png`); her mainmast going over the side
+  (`ds-3-mast-falling.png`), down with her fore sails burning, the fire going up her foremast and out on her
+  headsails (`ds-4-mast-down-sails-burning.png`), the wreck alongside on its shrouds (`ds-5-wreck-alongside.png`);
+  the *secureVehicle* scene: the ring round the jeep with "Secure the vehicle! Covering arcs!"
+  (`sv-1-arcs.png`, `sv-2-checking.png`), a man going round it (`sv-3-checking-more.png`), "Vehicle clear!", the
+  best driver in first (`sv-4-boarding.png`). Found there and fixed: the pennant and the ensign hung in the air
+  over a lost main or mizzen (render/frigate.js waveFlags: gone with their mast); the fallen mast's yards were
+  not drawn.
+- **Left**:
+  - A topmast over-pressed blows its sails out; it does not carry away on its own (a mast that breaks
+    goes whole, its stump left: the drawing has no topmast of its own to drop).
+  - The wreckage alongside is a weight and a drag, not a body in the water; its rags are drawn as
+    panels, not cloth.
+  - A man struck by a fire arrow carries `m.burning` and starts a fire at his feet; his body burning is
+    bodyFire's (branch `bodyCombat`), not drawn here.
+  - Only the frigate is damaged piece by piece; the small boats (sim/boats.js) keep their own holes.
+  - Groups' styles set aggression and morale; no new tactic of their own (a fire archers' opening volley
+    is their aggression, not a drill).
+  - The Story editor has no form for the training action yet (it is written in the action's JSON).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DG (crews, groups, ship damage: `crewsShips`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
