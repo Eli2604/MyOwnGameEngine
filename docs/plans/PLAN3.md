@@ -3475,9 +3475,63 @@ run as the scene opens); a bake of every place of the Port city is large (hundre
 whole; nothing shared between bakes of one world; the big worlds' generators are still code (above);
 Save into the file it came from needs the File System Access API (Chrome, Edge): elsewhere Save downloads.
 
+## Phase DJ — Scene looks fixed after the round-5 check
+
+The look problems the round-5 browser check found (docs/TODO.md, its Known problems), each looked at
+in headless GPU Chrome before and after (captures in %TEMP%\claude\sceneLook-work\shots\). Several had
+fixes made on the night of the check and never seen; they were seen now, and the rest fixed here.
+
+- **Water in the smooth surface** (render/worldSurface.js `waterTop`, render/view.js): a pond's or a
+  lagoon's water voxels were meshed into the opaque world surface, a glossy blob under the water's
+  sheet. The refraction showed its rounded top for the bed (the shakeLand pond's faceted shards), its
+  sides stood over the bank (the armour range's pond), and it hid what grows under the water (the
+  coral and kelp of the undersea grounds). Where the water is seen through (Graphics › Water
+  reflections not off) the water open to the sky is now left out, as the cubes already did
+  (render/voxels.js waterTops): the bed and the banks are meshed and drawn through the sheet. The
+  sheet's edge against the bank is seen through (render/waterSurface.js `aIWE`): its columns' square
+  steps no longer stand over the bank's smoothed slope.
+- **A pane drawn on its own faces** (render/mesher.js `fmat`, render/worldSurface.js `paneByFace`): a
+  triangle's layers came from its corners, each the material most of the voxels round it are; on the
+  city's 1 m grid a window two panes wide had all-glass corners round its middle and the triangles'
+  diagonals carried the glass a metre past its frame (the blue blotches), and the house's panes had
+  wavy edges. A quad of the surface is one voxel's face: each triangle now knows its face's voxel, a
+  pane's faces are glass and no wall's face is.
+- **The entrance canopies** (render/cityProps.js): their fascia and rods were brushed steel (metalness
+  0.6) and mirrored the dusk: a dark bar. A matt light paint now.
+- **The underwater charge** (render/cetaceans.js, render/shakeFx.js): the spray's mist was lit at the
+  sun's 1.2 over the sky's light, past the bloom's threshold, and the plume's 320 puffs up to 10 m piled
+  into one glowing cloud. The mist is lit no brighter than 0.8; the puffs fewer and smaller, the base
+  surge thinner; the dome streaked spray, greyer at its foot (`domeStreaks`).
+- **The crag's holds** (render/climbRock.js `rockWarp`): warped a few centimetres into lumps and flakes
+  of the rock (the relief and the scanned rock were already there); where they are is the model's.
+- **The winter yard's edge** (render/snow.js `SNOW_LIP`): the snow's mesh reaches 0.3 m over the land
+  round the box; at the edge the ground's side under the snow showed as a thin dotted dark line.
+- **Seen, fixed before** (the round-5 night's commits): the range's grass green (a sward's moisture not
+  a wet sheen), the tank field's edge trees with their trunks, the house's shadowed walls grey-white
+  under its roof, the seaSpray view with no seam, the knights' great helm, and their kit see-through
+  in the x-ray and the echo. The seaSpray launch capsizing with seamanship off is the physics as meant
+  (lying ahull, beam-on to breaking seas far over her beam, no one bailing).
+
+**Tests:** test/worldSurface.test.js (a window two voxels wide: every triangle on it all glass, none
+on the wall round it; the water left out of the surface when seen through, the bed drawn),
+test/edgeSnow.test.js (the snow's lip), test/sceneLook.test.js (a pond sheet's edge corners and its
+shader, the mist's cap and the plume's puffs, the dome's streaks, the canopy's paint, the holds'
+warp bounded).
+
+**Measured** (node): leaving the water out costs one pass over the columns when the voxels or the ice
+change (`waterTops`); `paneByFace` one pass over a chunk's triangles as it is meshed; the sheet's
+edge one texture read a fragment of water; the crag's face mesh is built once, the warp adding about
+half its build time. Nothing a frame.
+
+**Left:** the carrier's deck from the overview stays soft at medium (its painted lines are voxel
+colours spread over a metre at the far mesh's 1 m: crisp markings want a decal texture); the crag is
+still a tilted slab with its holds in even rows (the model's); the winter yard's land round it drawn
+with a blotchier snow than the yard's, and its shadows on the snow a very dark brown at sunrise; the
+seaSpray causeway's foam in hard squares; the range's grass strips show a faint grid.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
