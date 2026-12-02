@@ -6,6 +6,7 @@ import { LABELS, ONCE } from '../operator/rig.js';
 import { ADJ_BONES, evalKeys, setKey } from '../operator/animAdjust.js';
 import { MOVES as PK_MOVES } from './parkour.js';
 import SHIPPED from '../data/clips.js';
+import { normalizeCues, normalizeAudio } from '../audio/cues.js';
 import './crowdGait.js'; // (the crowd and stand-ins walk as an overridden walk or run does)
 
 /**
@@ -24,6 +25,8 @@ import './crowdGait.js'; // (the crowd and stand-ins walk as an overridden walk 
  *     events: [{ u (phase), type: 'sound'|'hit'|'release'|'footstep', to (a hit's window end),
  *                damage, reach: [min, max], stun, zone, limb, sound }],
  *     needs: { hands: (customReg.js HANDS), kinds: ['human', 'dog', 'animal', 'vehicle'] },
+ *     cues: [audio/cues.js cue] (its soundtrack: sounds and music at their times, the Rig's
+ *           Soundtrack panel), audio: { name: data URL } (audio files imported for its cues),
  *     skill: null | { discipline, node, label, tier (1..4), cost, requires: [node ids] } }
  *
  *   of: (a built-in clip's edited copy only) the built-in it stands in for (its base too, unless baked)
@@ -108,6 +111,11 @@ export function normalizeClip(c = {}) {
     o.events.push(E);
   }
   o.events.sort((a, b) => a.u - b.u);
+  // its soundtrack (left out when it has none: the clips without stay as they were)
+  const au = normalizeAudio(c.audio);
+  if (au) o.audio = au;
+  const cues = normalizeCues(c.cues, o.length, au ?? {});
+  if (cues.length) o.cues = cues;
   const S = c.skill;
   if (S && typeof S === 'object' && S.discipline) {
     const tier = clamp(Math.round(num(S.tier, 1)), 1, 4);

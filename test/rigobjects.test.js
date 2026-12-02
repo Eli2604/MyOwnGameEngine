@@ -5,7 +5,7 @@ import { RIG_OBJECTS, RIG_KINDS, VEHICLES, VEHICLE_ACTS, rigKind, rigTargetFor, 
 import { MODELS } from '../src/models/index.js';
 
 test('the Object drop-down: soldier, squad, dragon, phoenix, car, jet, boat; every vehicle has its acts', () => {
-  assert.deepEqual(RIG_KINDS, ['human', 'squad', 'dragon', 'phoenix', 'car', 'jet', 'jetFlight', 'pilot', 'boat', 'helicopter', 'rowBoat']);
+  assert.deepEqual(RIG_KINDS, ['human', 'squad', 'dragon', 'phoenix', 'car', 'jet', 'jetFlight', 'pilot', 'boat', 'helicopter', 'rowBoat', 'parts']);
   assert.ok(RIG_OBJECTS.every((o) => o.label && RIG_BUTTON[o.kind]));
   for (const k of ['squad', 'car', 'jet', 'boat', 'dragon', 'phoenix', 'human']) assert.equal(rigKind({ kind: k }), k);
   assert.equal(rigKind({ kind: 'soldier' }), 'human', 'an old saved soldier: the human');

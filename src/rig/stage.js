@@ -82,6 +82,10 @@ import { ensureStageFonts } from '../stageFonts.js';
 import { BODY_MASS, impactsOf } from './objects.js';
 import { impact, computeImpact, actImpactArgs, ACT_FORCE, actForce } from '../sim/impact.js';
 import { SoundScape } from '../audio/sound.js';
+import { PartsRig } from './partsRig.js';
+import { setCueSink, cueSink } from '../audio/cues.js';
+import { cueSinkFor } from '../audio/cueSounds.js';
+import { mountSoundtrack } from '../editor/soundtrackPanel.js';
 import GUI from 'lil-gui';
 
 /* Layout: full-bleed field; tabbed control panel docked left; FPS readout top-right; build progress centered */
@@ -235,7 +239,10 @@ const CSS = `
 .rigst.ed .rig-strip > *{pointer-events:auto}
 .rigst.ed .rig-strip .transport.transport{position:static;left:auto;right:auto;bottom:auto;transform:none;margin:0;flex:1 1 380px;max-width:640px;min-width:0}
 .rigst.ed .rig-strip .forcebox{position:static;left:auto;right:auto;bottom:auto;top:auto;flex:0 1 250px;width:auto;min-width:200px}
-.rigst.ed:not([data-section="anim"]):not([data-section="dragon"]):not([data-section="phoenix"]):not([data-section="heli"]):not([data-section="vehicle"]) .rig-strip{display:none}
+.rigst.ed:not([data-section="anim"]):not([data-section="dragon"]):not([data-section="phoenix"]):not([data-section="heli"]):not([data-section="vehicle"]):not([data-section="parts"]) .rig-strip{display:none}
+.prPart{margin:4px 0 8px}.prLim{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:11px}.prLim input{width:56px}.prClips button{font-size:11px}.prKeys{font-size:11px;opacity:.85;margin:4px 0}
+.soundtrack{font-size:12px}.stHead{font-weight:600;margin:2px 0 4px}.stStrip{position:relative;height:30px;background:#1d2229;border:1px solid #39424e;border-radius:4px;margin:4px 0;overflow:hidden}.stNow{position:absolute;top:0;bottom:0;width:2px;background:#ffcc55}.stMark{position:absolute;top:3px;height:12px;min-width:12px;padding:0 2px;font-size:10px;line-height:12px;background:#4b7fd0;color:#fff;border-radius:3px;cursor:pointer}.stMark.music{top:16px;background:#8a5fc8}.stMark.on{outline:2px solid #ffcc55}.stRow{display:flex;flex-wrap:wrap;gap:3px;align-items:center;padding:3px;border-bottom:1px solid #2b323b}.stRow.on{background:#2a3340}.stRow select{max-width:150px}.stNum{width:54px}.stVol{width:64px}.stTrack{width:90px}.stAdd{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.stAdd select{max-width:170px}.stBreak{flex-basis:100%;height:0}
+.soundtrack input,.soundtrack select,.soundtrack button{width:auto!important;min-width:0;flex:0 0 auto}.soundtrack .stNum{width:54px!important}.soundtrack .stVol{width:64px!important}.soundtrack .stTrack{width:90px!important}.soundtrack select{max-width:150px!important}.prClips button{white-space:normal;height:auto!important;min-height:22px;line-height:1.2}
 .rigst.ed .toast{bottom:auto;top:12px;left:calc((var(--dockL) + 100% - var(--dockR)) / 2)}
 .rigst.ed .build{left:calc((var(--dockL) + 100% - var(--dockR)) / 2)}
 #modebar .rig-fps{position:static;display:flex;gap:6px;align-items:baseline;padding:0 8px;font:11px/1.2 ui-monospace,monospace;color:#a9a6a0;white-space:nowrap;background:none;border:0;min-width:0}
@@ -295,6 +302,7 @@ const HTML = `
     <button type="button" role="tab" data-tab="phoenix" hidden title="The phoenix's acts, flame wings and hit zones">Acts &amp; hit zones</button>
     <button type="button" role="tab" data-tab="heli" hidden title="The helicopter's flight, crew, door guns and hit parts">Flight, crew &amp; hit parts</button>
     <button type="button" role="tab" data-tab="vehicle" hidden title="The vehicle's acts and hit parts">Acts &amp; hit parts</button>
+    <button type="button" role="tab" data-tab="parts" hidden title="The moving parts (doors, hatches, ramps), their clips (open, close, getting in and out) and their soundtrack">Parts, clips &amp; sound</button>
   </div>
   <section data-pane="agent" hidden><div data-id="agentPanel"></div></section>
   <section data-pane="looks" hidden><div data-id="looksPanel"></div></section>
@@ -446,6 +454,7 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
       <div class="hp"><i data-id="vHp"></i></div>
     </div>
     <div class="grid" data-id="vActs"></div>
+    <div class="row"><button data-id="vParts" type="button" title="Its doors, bonnet, boot, hatches and steps on their pivots, and the clips of getting in and out (with their sounds)">🚪 Parts &amp; boarding…</button></div>
     <div class="sel" data-id="vFlight" hidden>
       <label class="sl"><span>Jet</span><select data-id="vMember" style="grid-column:2/4"></select></label>
       <label class="sl"><span>Jets</span><input type="range" data-id="vCount" min="2" max="8" step="1"><output data-id="vCountO"></output></label>
@@ -466,6 +475,10 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
     <pre data-id="vParts"></pre>
     <p class="hint" data-id="vLastHit"></p>
     <p class="hint">The hit parts are models/vehicleZones.js (VEHICLE_ZONES): edits change that table. The simulation does not use it yet (a car burns from its voxels; the jet's flight model keeps its own five parts), it is there for it to take up.</p>
+  </section>
+  <section data-pane="parts" hidden>
+    <div data-id="partsPane"></div>
+    <p class="hint">rig/rigParts.js: each part on its pivot, about its axis, within its limits; its clips on the transport (Space, ←, →): pause and move a part or the person to key it there. 💾 Save: the world plays it so (the AI and you getting in and out, the doors).</p>
   </section>
 </aside>
 `;
@@ -1999,6 +2012,26 @@ export function mountRig(root, opts = {}) {
   // clips edited here (drafts: a built-in's copy, ai/customAnims.js overrideClip, played in its
   // place once edited; a custom clip itself) and whether they are saved; the bone picked, its
   // rotate gizmo, the hand and foot balls; the paths of the hands and feet over the clip.
+  // the rigged parts' stage (made the first time it is picked: makePartsRig)
+  // eslint-disable-next-line no-var
+  var partsRig = null;
+  /** The sound on (Sound on, the Force box's), by a click: the clips' cues are heard. */
+  function cueSoundOn() {
+    if (forceSound.running) return;
+    forceSound.start();
+    $('tgFSound')?.setAttribute('aria-pressed', 'true');
+  }
+  /** One cue heard now (the Soundtrack panel's ▶). */
+  function cuePreview(cue, clip) {
+    cueSoundOn();
+    cueSink()?.({ cue, clip, dur: cue.dur ?? (cue.music ? 6 : null), at: null });
+  }
+  /** Has the clip on the bar sound cues? */
+  function cuesShown() {
+    if (partsRig?.active) return !!partsRig.clip?.cues?.length;
+    const id = TR.id;
+    return !!id && !!(TR.drafts[id]?.clip ?? CUSTOM[id] ?? OVERRIDE[id])?.cues?.length;
+  }
   // eslint-disable-next-line no-var
   var TR = { clock: new TransportClock(), e: null, id: null, held: false, pick: null, drafts: {}, ui: null, edFor: undefined, bone: null, gizmos: null, gizmosOn: true, lines: null, pathsOn: true, pathsDirty: true, pathsAt: 0, lastU: 0, bar: null, save: null, boneDragging: false };
   // (the undo and redo of each clip's edits: rig/clipHistory.js; the clip sampled once per edit, S,
@@ -2347,6 +2380,7 @@ export function mountRig(root, opts = {}) {
     if (TR.histDirty) trHistFlush();
     TR.bar?.tick();
     TR.ui?.tick();
+    TR.st?.tick();
     if (Math.random() < 0.1) TR.save?.refresh();
     const on = !!e && TR.held;
     // the hand and foot balls (where the clip, and its pins, have them)
@@ -2465,6 +2499,7 @@ export function mountRig(root, opts = {}) {
     TR.ui = null;
     TR.edFor = id;
     TR.bone = null;
+    TR.st?.refresh();
     if (!id) {
       el.replaceChildren(Object.assign(document.createElement('p'), { className: 'hint', textContent: 'Play a clip on him (🎬 Clips…), pause it (Space, or the bar at the bottom), then pick a bone (click it on him) or drag a hand or foot ball: the edit is keyed at that frame. A built-in clip is edited as a copy over it; Save (the second row) makes it play in its place everywhere.' }));
       return;
@@ -2613,12 +2648,17 @@ export function mountRig(root, opts = {}) {
   }
   TR.bar = mountTransport(root, {
     clock: TR.clock,
-    state: trState,
+    // (the rigged parts on the stage: their clip on the bar, rig/partsRig.js)
+    state: () => (partsRig?.active ? partsRig.trState() : trState()),
     // (a docked editor open: the bar plays its clip on the same clock)
-    pause: () => (animEd ? (TR.clock.playing = false) : trPause()),
-    play: () => (animEd ? (TR.clock.playing = true) : trPlay()),
-    step: (k) => (animEd ? trEdStep(k) : trStepK(k)),
-    seek: (u) => (animEd ? trEdSeek(u) : trSeek(u)),
+    pause: () => (partsRig?.active ? partsRig.pause() : animEd ? (TR.clock.playing = false) : trPause()),
+    play: () => {
+      // (a clip with sound cues: the sound on, by this click)
+      if (cuesShown()) cueSoundOn();
+      return partsRig?.active ? partsRig.play() : animEd ? (TR.clock.playing = true) : trPlay();
+    },
+    step: (k) => (partsRig?.active ? partsRig.step(k) : animEd ? trEdStep(k) : trStepK(k)),
+    seek: (u) => (partsRig?.active ? partsRig.seek(u) : animEd ? trEdSeek(u) : trSeek(u)),
     paths: (on) => {
       TR.pathsOn = on;
       TR.pathsDirty = true;
@@ -2628,7 +2668,7 @@ export function mountRig(root, opts = {}) {
     skeleton: (m) => (TR.skel ??= new SkeletonView(scene)).setMode(m),
     flowState: TR.flowF,
     flow: () => (TR.pathsDirty = TR.pathsDirty || !TR.S),
-    active: () => shown && (trOn() || !!animEd),
+    active: () => shown && (trOn() || !!animEd || !!partsRig?.active),
   });
   // (in the editor: in the bottom strip, with the Force box)
   ED?.strip.append(TR.bar.el);
@@ -2650,6 +2690,26 @@ export function mountRig(root, opts = {}) {
     det.append(sum);
     $('clipEdit')?.after(det);
     mountFlowOptions(det, TR.flowF, () => TR.flow?.invalidate());
+    // the clip's soundtrack (editor/soundtrackPanel.js): sounds and music at their times, saved with it
+    const sd = document.createElement('details');
+    sd.className = 'clipEdit soundEdit';
+    sd.dataset.id = 'soundEdit';
+    const ss = document.createElement('summary');
+    ss.className = 'lab';
+    ss.textContent = '🔊 Soundtrack (sounds, music)';
+    sd.append(ss);
+    det.after(sd);
+    TR.st = mountSoundtrack(sd, {
+      get: () => (TR.e && TR.id ? draftOf(TR.id).clip : null),
+      changed: () => trEditing(),
+      time: () => {
+        const c = trClip();
+        return c ? TR.clock.shown(c.T, c.loops) : 0;
+      },
+      length: () => trClip()?.T ?? 1,
+      seek: (t) => trSeek(t / (trClip()?.T ?? 1)),
+      preview: cuePreview,
+    });
   }
   // the Obstacle slider: the selected act's range; moving it replays the act over the new height
   let pkLast = null;
@@ -2963,7 +3023,16 @@ export function mountRig(root, opts = {}) {
   let heliRig = null; // (rig/heli.js, built the first time it is picked)
   const vehicleRig = new VehicleRig({ scene, camera, controls, renderer, toast, $, qs });
   /** The soldiers are on the stage (not the dragon or a vehicle). */
-  const people = () => !dragonRig?.active && !phoenixRig?.active && !heliRig?.active && !vehicleRig.active;
+  const people = () => !dragonRig?.active && !phoenixRig?.active && !heliRig?.active && !vehicleRig.active && !partsRig?.active;
+  /* ================= the rigged parts: vehicles' and doors' moving parts, their clips, getting in and out (rig/partsRig.js) ================= */
+  function makePartsRig() {
+    const r = new PartsRig({ scene, camera, controls, clock: TR.clock, toast, makeFigure: () => (A ? new OperatorFigure(A, { zones: false, loadout: 'unarmed' }) : null) });
+    r.mountUI($('partsPane'), { preview: cuePreview });
+    // (?rigDebug=1: on window.__rigParts, for the browser checks)
+    if (qs.get('rigDebug')) globalThis.__rigParts = r;
+    return r;
+  }
+  $('vParts')?.addEventListener('click', () => setKind('parts', { rig: vehicleRig.kind === 'rowBoat' ? 'boat' : vehicleRig.kind === 'jetFlight' || vehicleRig.kind === 'pilot' ? 'jet' : vehicleRig.kind ?? 'car' }));
 
   /* ================= the squad: a fire team in formation (models/squad.js's roles) ================= */
   const ROLE = { CMD: 'commander', MG: 'gunner', R1: 'rifleman', R2: 'rifleman', UAV: 'drone operator' };
@@ -3028,6 +3097,7 @@ export function mountRig(root, opts = {}) {
     pilot: 'render/pilotFigure.js · sim/ejection.js · seat, canopy, PLF',
     jetFlight: 'ai/flight.js · formations, the leader’s orders, hit parts per jet',
     boat: 'Motorboat on a sea · outboard, cabin',
+    parts: 'rig/rigParts.js · rig/partsRig.js · doors, hatches, ramps, steps on their pivots · getting in and out · soundtrack',
     rowBoat: 'models/rowBoat.js · sim/buoyancy.js · Archimedes: draft, heave, roll, swamping',
     helicopter: 'ai/helicopter.js · render/heliMesh.js · crew, door guns, fast-rope, hit parts, crashes',
   };
@@ -3040,6 +3110,7 @@ export function mountRig(root, opts = {}) {
     if (kind !== 'dragon') dragonRig?.setActive(false);
     if (kind !== 'phoenix') phoenixRig?.setActive(false);
     if (kind !== 'helicopter') heliRig?.setActive(false);
+    if (kind !== 'parts') partsRig?.setActive(false);
     const vehicle = VEHICLE_STAGE.includes(kind);
     if (!vehicle) vehicleRig.setKind(null);
     if (kind === 'dragon') {
@@ -3055,8 +3126,12 @@ export function mountRig(root, opts = {}) {
       heliRig.setActive(true);
     }
     if (vehicle) vehicleRig.setKind(kind, what.params ?? null);
-    const pane = man ? null : kind === 'dragon' || kind === 'phoenix' ? kind : kind === 'helicopter' ? 'heli' : 'vehicle';
-    if (ED) for (const b of tabsEl.querySelectorAll('button')) b.hidden = man ? /^(dragon|phoenix|heli|vehicle)$/.test(b.dataset.tab) : b.dataset.tab !== pane;
+    if (kind === 'parts') {
+      partsRig ??= makePartsRig();
+      partsRig.setActive(true, what.rig ?? partsRig.kind ?? 'car');
+    }
+    const pane = man ? null : kind === 'dragon' || kind === 'phoenix' ? kind : kind === 'helicopter' ? 'heli' : kind === 'parts' ? 'parts' : 'vehicle';
+    if (ED) for (const b of tabsEl.querySelectorAll('button')) b.hidden = man ? /^(dragon|phoenix|heli|vehicle|parts)$/.test(b.dataset.tab) : b.dataset.tab !== pane;
     else tabsEl.hidden = !man;
     $('selBox').hidden = !man;
     $('squadBox').hidden = kind !== 'squad';
@@ -3253,6 +3328,8 @@ export function mountRig(root, opts = {}) {
   // simulation's own code (ai/dragon.js impactOf: its events); the jet's crash and a car door
   // slamming from what the vehicle does.
   const forceSound = new SoundScape();
+  // the clips' soundtracks (audio/cues.js) heard on it in the Rig (the figure's clips, the parts' clips)
+  setCueSink(cueSinkFor(forceSound, { listener: () => camera.position.toArray() }));
   const FBONE = { feet: ['footL', 'footR'], body: ['hips'], hips: ['hips'], back: ['chest'], shoulder: ['upperArmR'], knee: ['shinR'], elbow: ['foreArmR'], head: ['head'], fist: ['handR'], weapon: ['handR'], shinR: ['footR'], shinL: ['footL'] };
   const fArrow = new THREE.ArrowHelper(new THREE.Vector3(0, -1, 0), new THREE.Vector3(), 1, 0xffb347, 0.22, 0.14);
   fArrow.visible = false;
@@ -3568,6 +3645,8 @@ export function mountRig(root, opts = {}) {
       if (heliRig?.active) forceSound.heliEvents(heliRig.stage.world.events);
     }
     vehicleRig.update(dt);
+    partsRig?.update(dt);
+    if (partsRig?.active) TR.bar?.tick();
     if (A) trSkeleton();
     controls.update();
     renderer.render(scene, camera);
@@ -3638,6 +3717,7 @@ export function mountRig(root, opts = {}) {
     clearTimeout(toast.h);
     for (const e of soldiers) e.dispose();
     vehicleRig.dispose();
+    partsRig?.dispose();
     forceSound.stop();
     soldiers.length = 0;
     controls.dispose();

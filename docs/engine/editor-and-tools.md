@@ -1098,6 +1098,87 @@ edit, the trails' ticks and colours, onion and strobe frames, the arrow), test/c
 editor on the one transport, the Keys section, the base line in the curves),
 test/parkourObstacles.test.js (the feet at every height).
 
+#### The soundtrack of a clip (🔊: editor/soundtrackPanel.js, audio/cues.js)
+
+- **🔊 Soundtrack (sounds, music)**, a folder under the Clips folder (and in the parts' pane, below):
+  the clip shown on the transport, a strip its length with each cue a mark at its time (♪; a music
+  track ♫ on a lane of its own, as long as it plays), the time shown as a line; a click on a mark
+  goes there. Under it a row per cue:
+  - what it plays: a **sound of the library** (synthesised, audio/cueSounds.js, by group: Doors (the
+    latch and swing, a hinge creaking, a slam, a sliding door's run and thud, a hatch's clang, a
+    gate's motor), Vehicles (the engine's starter and idle, a seat, water on the hull), Steps (on the
+    ground, on steel, a ladder's rung, a knock on wood), Effects (splash, whoosh, thump, glass, a
+    shot), Music (tension, march, calm: beds of chords)), or a **file imported** with the clip;
+  - its **time** (s; ◆ to the time shown), **volume** (0–2), **loop** (again and again to the clip's
+    end, or for its length), its **length** (a loop's or a music bed's; empty: to the end), ▶ to hear
+    it, ✕ to take it out; a music track's name.
+- **+ Sound here** (the library's sound picked, at the time shown), **+ Music track** (a bed and its
+  name, from the time shown to the end), **⤒ Import audio…** (a file of one's own, at most 1.5 MB,
+  kept with the clip as a data URL in its `audio`; "as music" puts it on the music lane).
+- **Saved with the clip**: a cue is `{ t, sound | file, volume, loop, dur, music, track }` in the
+  clip's `cues` (ai/customAnims.js `normalizeClip`; a clip with none has no `cues`). A built-in's edit
+  is its override's, so it goes with **💾 Save** (and Revert) like the keys, into the browser's
+  library, the export and **⇪ To the project**; a custom clip's with its own save. The parts' clips
+  keep theirs in their own library (below).
+- **Played** wherever the clip is: the figure passes them as it plays (operator/rig.js `clipEvents`
+  → audio/cues.js `fireCues`: each once, round the end of a looping clip, none while held), to the
+  sink set by the page (audio/cues.js `setCueSink`): in the Rig the Force box's sound (rig/stage.js:
+  pressing ▶ on a clip with cues turns the sound on), in Play and the films the walk's SoundScape
+  (walk/walk.js). Heard by how far the man is from the camera (full within 6 m, none past 80 m).
+  The parts' clips and the world's getting in and out fire theirs the same way (sim/boarding.js).
+
+### Vehicle parts, doors and getting in and out (🚪 Parts: rig/partsRig.js, rig/rigParts.js)
+
+The Rig's object **Vehicle parts, doors & boarding** (or **🚪 Parts & boarding…** in a vehicle's Acts
+section) puts a vehicle or a door on the stage with its moving parts rigged. Its section, **Parts,
+clips & sound**:
+
+- **Rig**: a car, an SUV, a van, a tank, the helicopter, a boat, the jet; a door (hinged), a sliding
+  door, a double door, a barrier gate.
+- **Parts**: each on its **pivot**, about its **axis** (the vehicle's frame: x forward, y up, z to
+  its right), within its **limits** (rad for a hinge, shown in °; m for a slide). Where the mesh has
+  the part it is that part (the car's front doors, the SUV's four doors, bonnet and tailgate, the
+  helicopter's sliding doors, the jet's canopy on a hinge at its back edge); where it has none a
+  panel is put on (the car's back doors, boot and bonnet; the van's cab doors, sliding door, rear
+  doors, loading ramp, bonnet; the tank's commander's and loader's hatches on its turret's roof, the
+  driver's sliding hatch; the boat's gunwale step, stern ladder, cabin door; a door's leaf, a double
+  door's two, the barrier's arm). A slider moves one (held at its limits); its limits are two fields
+  (kept: rig/rigParts.js `partDef` lays them over the rig's).
+- **Clips**: each part's **open** and **close** (`car.doorFL.open`, …, with their sound), and the
+  **two-actor** clips (👥: a person and the part together): the car's and SUV's *open the door, step
+  in, sit, close* and *open, step out, close* (`car.getIn`, `car.getOut`; the times are the ones
+  sim/occupants.js had in code), the van's through its sliding door, the tank's *up onto the hull,
+  open the hatch, climb in, close it* and out, the helicopter's *slide the door back, up on the skid,
+  in, sit, slide it shut* and out, the boat's *over the side by the gunwale step* and back ashore,
+  and *from the water up the ladder*. Played on the **one transport** (Space, ←, →, the scrub): the
+  person is the Rig's figure playing his clips at their phases (carEnter, crouch, tankHatch, boatSit…).
+- **Editing** (paused at a time): a part's slider **keys** it there (its openness 0..1 between shut
+  and open, eased between keys); the person's line is three channels keyed the same way: **in** (0 at
+  his stand outside the door or side, 1 in the seat), **up** (m over that line: a climb), **turn**
+  (0 facing in, 1 along the vehicle, 2 facing out); his clip from that time (a name). **✕ Keys
+  here** takes the keys at the time out. A track `@door` (`@hatch`) is the door of the seat being got
+  into (`doorFor`: its side, front or back, the van's sliding door for its back, the tank's hatch).
+- **💾 Save clip** keeps it (the browser: `fireSim.partClips`, `{ clips, limits }`), over the built-in;
+  **↺ Revert** back to it. **The world plays it so**: the AI and you getting in and out
+  (sim/boarding.js, [vehicles.md](vehicles.md#getting-in-and-out-by-the-rigged-clips-plan3-da)), the
+  world's doors and gates (below).
+- **The world's doors and gates** (render/doors.js, render/gates.js): a door opens and shuts by its
+  rig's open and close clip (rig/rigParts.js `doorSwing`: from where it is, eased, its creak cued
+  where it stands), a hinged leaf swung, a sliding one (a prim's `doorRig: 'sliding'`) run along its
+  width; a barrier's arm rises by the gate's clip at the sim's progress (`gateOpenness`: sim/gates.js
+  still decides when it is passable).
+
+Tests: test/rigParts.test.js (every part's pivot, axis and limits, its value and transform within
+them; each kind on the Rig's stage, a part beyond its limits held there, the meshes' own parts used; a
+clip keyed at a time within the limits; every boarding clip leaves the person seated (or outside) and
+the door, hatch or step shut; a clip edited and saved in the Rig is the one played; the doors' swing
+and the gate's arm by their clips), test/rigBoardAI.test.js (the squad gets into a boat by its clip:
+each man the clip's time, over the side and seated, the step out and back; an edited clip's length
+taken), test/soundtrack.test.js (cues at their times, once, round a loop, none held; a figure's custom
+clip and an override sounding; the boarding clips' door, steps and slam at their times; saved with
+custom clips, overrides, their files and the parts' clips; the panel: add, time, volume, loop, music,
+import, take out).
+
 ## Groups (the 👥 Groups module)
 
 The user's words: *"The menu should also allow for grouping of agents and saving these as flocks,
@@ -1624,6 +1705,13 @@ selected terrain's properties have **⛰ Open in Terrain mode**.
 What the editor, the films and the game layer do not do yet (moved from docs/TODO.md on 2026-11-28;
 the ones to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
 
+- The rigged parts (PLAN3 DA): the world draws a double door as one leaf (its clip times only; the
+  Rig draws both); the car's back doors, boot and bonnet, the van and the tank's hatches are panels
+  over the mesh, not cut from it; the person on a two-actor clip goes along a straight line from his
+  stand to the seat (in, up, turn), his hands not pinned to the handle; the films' and Play's figure
+  cues play only for custom clips and edited built-ins (the built-ins as made have none); an imported
+  file is decoded on its first play (a moment's delay); the tank crews and the frigate's boats keep
+  their own ways aboard.
 - The intro movie (?scenario=intro, [PLAN3 phase BM](../plans/PLAN3.md#phase-bm--the-intro-movie),
   [editor-and-tools.md](#the-intro-movie-srcintro)): seen in stills headless
   (the dock, the kraken, the wreck, the morning), not yet played through at speed on a GPU (the full

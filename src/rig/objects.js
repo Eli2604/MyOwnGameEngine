@@ -19,6 +19,8 @@ export const RIG_OBJECTS = [
   { kind: 'boat', label: 'Boat' },
   { kind: 'helicopter', label: 'Helicopter (crew, door guns, fast-rope)' },
   { kind: 'rowBoat', label: 'Row boat (oars; floats by Archimedes)' },
+  // (rig/partsRig.js: a car's, SUV's, van's, tank's, helicopter's, boat's or jet's moving parts, or a door's or gate's, and their clips)
+  { kind: 'parts', label: 'Vehicle parts, doors & boarding (clips, sound)' },
 ];
 export const RIG_KINDS = RIG_OBJECTS.map((o) => o.kind);
 /** The vehicles (rig/vehicles.js draws and moves them). */
@@ -79,6 +81,7 @@ export const RIG_BUTTON = {
   boat: '🦴 Rig the boat (sea, cruise, hit parts)',
   helicopter: '🦴 Rig the helicopter (flight, crew, door guns, fast-rope, hit parts, crashes)',
   rowBoat: '🦴 Rig the row boat (afloat: load, waves, holed, hit parts)',
+  parts: '🦴 Rig its parts (doors, hatches, ramps; getting in and out; sound)',
 };
 
 /* ---------- parkour acts (soldier and squad): each over a prop of its own, of adjustable height ---------- */

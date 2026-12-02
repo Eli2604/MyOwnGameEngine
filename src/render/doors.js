@@ -4,6 +4,7 @@ import { F_HIDDEN } from '../sim/world.js';
 import { doorGlassBroken } from '../sim/doors.js';
 import { raycastDrawn, nearestOf, toSim } from './pickThings.js';
 import { mergeByMaterial } from './mergeStatic.js';
+import { doorRigOf, doorSwing } from '../rig/rigParts.js';
 
 /**
  * Doors drawn as doors. A door is simulated as voxels (they burn, char, break,
@@ -282,7 +283,7 @@ export class DoorRenderer {
     // hide the voxels it stands for
     for (const i of d.voxels) w.flags[i] |= F_HIDDEN;
     w.geomVersion++;
-    return { d, k, pivot, leaf, angle: 0, n0: d.voxels.length, glassMeshes: parts?.glass ?? [], mats: parts?.mats ?? [], gone: false };
+    return { d, k, pivot, leaf, W, angle: 0, n0: d.voxels.length, glassMeshes: parts?.glass ?? [], mats: parts?.mats ?? [], gone: false };
   }
 
   box(parent, mat, w, h, t, x, y, z) {
@@ -498,10 +499,16 @@ export class DoorRenderer {
     for (const it of this.items) {
       if (it.gone) continue;
       const d = it.d;
-      // swing to open / shut
-      const want = d.open ? -1.55 : 0;
-      it.angle += (want - it.angle) * Math.min(1, dt * 5);
-      it.leaf.rotation.y = it.angle;
+      // open / shut by its clip (rig/rigParts.js: the Rig's door clips, their creak and all): a
+      // hinged leaf swung on its hinge, a sliding one run along its width
+      const k = doorRigOf(d), u = doorSwing((it.swing ??= {}), k, d.open, dt, d.center);
+      if (k === 'doorSliding') {
+        it.leaf.position.x = -u * (it.W ?? 1) * 0.95;
+        it.angle = u * -1e-3;
+      } else {
+        it.angle = -1.55 * u;
+        it.leaf.rotation.y = it.angle;
+      }
       // (swinging: drawn by itself from now on)
       if (it.batched && (d.open || Math.abs(it.angle) > 1e-4)) this.unbatch(it);
       // burnt or blown away for the most part: show what is left of the voxels instead

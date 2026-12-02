@@ -2837,9 +2837,61 @@ bomb that gives a shockwave/splash in the water."
     swash is render/ocean.js's, the terrainWater branch's).
   - Up to four sources reach the shaders (the strongest near the eye).
 
+## Phase DA — rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack
+
+**Status: built 2026-12-02 (branch `rigVehicles`); node-tested; seen in a browser (below).**
+The request (user, 2026-12-01; docs/TODO.md item 4): "Rigging also on cars, doors, boats ... ->
+animation of doors open/close, boarding/offboarding, ..." and "Rigged animation can have soundtrack,
+so editor panel required."
+
+- **Rigged parts** ([rig/rigParts.js](../../src/rig/rigParts.js) `RIGS`): a car, an SUV, a van, a tank,
+  the helicopter, a boat and the jet, and the world's doors (hinged, sliding, double) and barrier
+  gates, each part on a pivot, about an axis, within its limits (`partDef`, `clampPart`,
+  `partTransform`): doors (hinged; the van's sliding), the boot, the bonnet, the tailgate, the van's
+  rear doors and loading ramp, the tank's hatches, the jet's canopy, a boat's gunwale step, stern
+  ladder and cabin door, a door's leaf or leaves, the barrier's arm. Limits edited in the Rig are kept.
+- **Clips of parts** (`partClip`, `clipsOf`): each part's open and close, and the **two-actor** clips
+  of a person and a part (`car.getIn` / `getOut`, the SUV's, the van's by its sliding door, the tank's
+  hatch, the helicopter's skid and door, the boat's gunwale step, from the water up its ladder): the
+  part's openness keyed over time, the person's line from his stand to the seat (in, up, turn) and his
+  figure's clips, their named phases and seat time, their sound cues. Kept edited in the browser
+  (`fireSim.partClips`).
+- **The Rig** ([rig/partsRig.js](../../src/rig/partsRig.js); object *Vehicle parts, doors & boarding*,
+  or 🚪 in a vehicle's section): the mesh's own parts where it has them, panels where not; every clip on
+  the one transport, the person the Rig's figure; a part or the person keyed at the time shown; Save,
+  Revert. ([editor-and-tools.md](../engine/editor-and-tools.md#vehicle-parts-doors-and-getting-in-and-out--parts-rigpartsrigjs-rigrigpartsjs))
+- **Getting in and out by them** ([sim/boarding.js](../../src/sim/boarding.js)): the cars' walk-in
+  crews (sim/occupants.js, the same times and phases as before), the squads mounting up
+  (ai/squadVehicle.js through ai/vehicles.js `boardingRun`: no more crouch-and-snap), you
+  (walk/boardClip.js: from your eyes before you take the wheel, the controls or the oars); the seat
+  logic stays each vehicle's. ([vehicles.md](../engine/vehicles.md#getting-in-and-out-by-the-rigged-clips-plan3-da))
+- **The world's doors and gates on their clips** (render/doors.js `doorSwing`, render/gates.js
+  `gateOpenness`): eased from where they are, the creak cued at the door.
+- **A clip's soundtrack** ([audio/cues.js](../../src/audio/cues.js), [audio/cueSounds.js](../../src/audio/cueSounds.js),
+  [editor/soundtrackPanel.js](../../src/editor/soundtrackPanel.js)): cues on a clip's timeline (a
+  synthesised sound of the library, or an audio file imported and kept with the clip; time, volume,
+  loop, length; music tracks on their own lane), in the Clips folder and the parts' pane; saved with
+  custom clips and overrides (ai/customAnims.js) and the parts' clips; played in the Rig, in Play and
+  the films (operator/rig.js `clipEvents`, `setCueSink`). Door creaks, the latch and slam, steps on the
+  ground and on steel, a ladder's rungs, the engine starting: the boarding clips' defaults.
+- **Tests**: [test/rigParts.test.js](../../test/rigParts.test.js), [test/rigBoardAI.test.js](../../test/rigBoardAI.test.js),
+  [test/soundtrack.test.js](../../test/soundtrack.test.js); occupants, carSeat, squadVehicle and the
+  Rig's tests as before.
+- **Seen in a browser** (2026-12-02, one headless GPU Chrome; captures in %TEMP%claudeigVehicles-shots): the
+  car with its four doors, boot and bonnet open; getting in mid-way (the figure at the open door);
+  the tank, the commander up on the hull by the open hatch; over the boat's side by the gunwale step;
+  the Soundtrack panel on car.getIn with its five cues and a music track; no exceptions. The panel's
+  rows were stretched by the dock's full-width inputs (fixed after, not re-captured); a mount-order bug
+  (the pane before a kind) fixed.
+- **Left**: the squads getting out of a boat or a helicopter still step out at once (the cars' by the
+  clip); the world draws a double door as one leaf; the car's back doors, boot and bonnet, the van
+  and the tank's hatches are panels over the mesh; the person's hands are not pinned to the handle;
+  the tank crews (ai/tankCrew.js) and the frigate's boats keep their own ways aboard; the built-in
+  figure clips as made carry no cues (an edit adds them).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

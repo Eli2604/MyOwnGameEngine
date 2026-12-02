@@ -20,6 +20,9 @@
  *   V.driver(), V.needsDriver()  who drives (its own pilot; else a man in its drive seat)
  *   V.usable(), V.stationary()   fit to go (not crashed, sunk or burning; a pilot); sitting still
  *   V.entry(i)              where a man gets in to seat i (beside it, on the ground)
+ *   V.rigKind, V.setPart(id, u)  its rigged parts (rig/rigParts.js: the kind whose clips it plays
+ *                           getting in and out; a door, hatch or step set to openness u)
+ *   boardingRun(V, m, i)    man m getting into seat i by the kind's two-actor clip (sim/boarding.js)
  *   V.go(to), V.step(dt), V.arrived(), V.moving()   off it goes: its own pilot flies a helicopter
  *                           (a 'land' mission to `to`: it spins up, flies, lands); a car of the
  *                           world (sim/cars.js) is driven by the man at its wheel (ai/carDriver.js:
@@ -46,7 +49,8 @@ import { framePose, toWorld as hullToWorld } from '../sim/buoyancy.js';
 import { initBoat, boardSeat, leaveSeat, rower } from '../sim/boats.js';
 import { placeCrew } from '../sim/boatCrew.js';
 import { boardCar, leaveCar, carUsable, placeAboard } from '../sim/cars.js';
-import { exitSequence } from '../sim/occupants.js';
+import { exitSequence, setDoor, DOOR_OPEN } from '../sim/occupants.js';
+import { startRun, rigKindOf } from '../sim/boarding.js';
 import { carToWorld, startEngine } from '../sim/carPhysics.js';
 import { driveTo } from './carDriver.js';
 
@@ -142,6 +146,11 @@ function heliAdapter(h) {
     moving: () => !!V.started && !V.arrived(),
     arrived: () => !!V.started && h.landed && (h.mode === 'landed' || h.mode === 'shutdown') && d2(h.p, V.dest) < 15,
     place: () => h.placeCrew(),
+    rigKind: 'helicopter',
+    setPart(id, u) {
+      (h.rigOpen ??= {})[id] = u;
+      if (id === 'doorL' || id === 'doorR') (h.doorsWant ??= {})[id.slice(4)] = u > 0.05 ? 1 : h.doorsWant?.[id.slice(4)] ?? 0;
+    },
   };
   V.free = () => freeSeats(V);
   V.entry = (i) => entryOf(V, i);
@@ -243,6 +252,8 @@ function floatAdapter(x) {
       if (!x.row) initBoat(x);
       placeCrew(x);
     },
+    rigKind: 'boat',
+    setPart: (id, u) => ((x.rigOpen ??= {})[id] = u),
   };
   V.free = () => freeSeats(V);
   V.entry = (i) => entryOf(V, i);
@@ -314,6 +325,8 @@ function carAdapter(c) {
     moving: () => !!V.dest,
     arrived: () => !!V.started && !V.dest,
     place: () => placeAboard(c),
+    rigKind: rigKindOf(c) === 'tank' ? 'tank' : rigKindOf(c) ?? 'car',
+    setPart: (id, u) => (/^door/.test(id) ? setDoor(c, id, DOOR_OPEN * u) : ((c.rigOpen ??= {})[id] = u)),
   };
   V.free = () => freeSeats(V);
   V.entry = (i) => entryOf(V, i);
@@ -438,12 +451,26 @@ function plainAdapter(x, kind) {
       }
     },
   };
+  V.rigKind = kind === 'boat' ? 'boat' : kind === 'car' ? (x.kind === 'suv' || x.kind === 'van' || x.kind === 'tank' ? x.kind : 'car') : null;
+  V.setPart = (id, u) => ((x.rigOpen ??= {})[id] = u);
   V.free = () => freeSeats(V);
   V.entry = (i) => entryOf(V, i);
   return V;
 }
 
 /* ------------------------------------------------------------------ shared */
+
+/**
+ * Man m getting into seat i of V by its kind's getting-in clip (rig/rigParts.js, sim/boarding.js: the
+ * door opened, in, seated, shut; up a tank and down its hatch; over a boat's side; up onto a
+ * helicopter's skid), from where he stands. stepRun(R, dt) moves him; null when V has no such clip
+ * (he climbs in as before).
+ */
+export function boardingRun(V, m, i, dir = 'in') {
+  const s = V.seats[i];
+  if (!s || !V.rigKind) return null;
+  return startRun({ kind: V.rigKind, clip: dir, at: s.at, W: 2 * (V.halfW ?? 0.9), toWorld: (l) => V.toWorld(l), setPart: (id, u, v) => V.setPart?.(id, u, v), from: dir === 'in' ? m.p.slice() : null, by: m });
+}
 
 /** The seats a squad man may take: not the vehicle's own crew's, no one in them. */
 export function freeSeats(V) {

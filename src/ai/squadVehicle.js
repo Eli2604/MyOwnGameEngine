@@ -38,7 +38,8 @@
  * Each man the boarding has (walking to his post or the door, climbing in, aboard) has m.vehTask
  * (ai/squad.js: not the squad's to move, as ownMove) and m.inVehicle (the adapter) once aboard.
  */
-import { findVehicles, assignSeats, freeSeats } from './vehicles.js';
+import { findVehicles, assignSeats, freeSeats, boardingRun } from './vehicles.js';
+import { stepRun } from '../sim/boarding.js';
 import { srand } from './strategy.js';
 import { aimPoint, spend, weaponKind, canShoot } from './soldier.js';
 import { canShootRiding } from './riding.js';
@@ -363,8 +364,26 @@ function stepJob(sq, B, dt) {
         J.phase = 'in';
         J.t = 0;
         sq.face(m, V.p(), 1, 10);
-        sq.setAnim(m, 'crouch', CLIMB_T);
+        // in by the vehicle's getting-in clip (the door opened and shut, the hatch, the gunwale
+        // step: rig/rigParts.js, ai/vehicles.js boardingRun); without one, he climbs in
+        J.run = boardingRun(V, m, B.seats.get(m));
+        if (!J.run) sq.setAnim(m, 'crouch', CLIMB_T);
       } else sq.setAnim(m, 'run');
+    } else if (J.run) {
+      const R = J.run, going = stepRun(R, dt);
+      m.p = R.p.slice();
+      m.yaw = R.yaw;
+      m.moving = false;
+      m.speed = 0;
+      if (R.anim) m.anim = R.anim;
+      m.animPhase = R.animPhase;
+      if (!going) {
+        m.animPhase = null;
+        J.run = null;
+        seat(sq, B, m);
+        B.i++;
+        B.cur = null;
+      }
     } else if (J.t >= CLIMB_T) {
       seat(sq, B, m);
       B.i++;

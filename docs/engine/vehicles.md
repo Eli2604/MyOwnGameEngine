@@ -658,6 +658,32 @@ round that misses ends.
   getting in to every seat from either side round the car, ducking, the head never through the
   roof; render/enemies.js draws him with the car clip), test/occupants.test.js.
 
+### Getting in and out by the rigged clips (PLAN3 DA)
+
+- **One clip for a person and a part together** (rig/rigParts.js, sim/boarding.js `startRun` /
+  `stepRun`): a vehicle kind's getting-in and getting-out clips, the same the Rig shows and edits
+  ([editor-and-tools.md](editor-and-tools.md#vehicle-parts-doors-and-getting-in-and-out--parts-rigpartsrigjs-rigrigpartsjs)):
+  the door's (hatch's, step's) openness keyed over time, the person's place on a line from his stand
+  outside the seat's door to the seat (in, up for a climb, his turn) and his figure's clips, and its
+  sound cues (the latch, the creak, his steps, the slam, a tank's engine). The seat logic stays the
+  vehicle's: the run calls its `onSeat` at the clip's seat time (sim/cars.js `boardCar`, `leaveCar`).
+- **The cars and SUVs** (sim/occupants.js): after the walk round the car, `stepBoarding` and
+  `stepAlighting` play `car.getIn` / `car.getOut` (its door by `setDoor`, `DOOR_OPEN` 1.15 rad at
+  openness 1); the phases (`reach`, `open`, `sit`, `close`; `open`, `out`, `close`) are the clip's
+  named stretches, the times as before (`BOARD`, `ALIGHT`).
+- **The squads mounting up** (ai/squadVehicle.js, ai/vehicles.js `boardingRun`): at the door each man
+  plays his vehicle's clip (a car's, an SUV's, a van's, a tank's hatch, a boat's gunwale step, a
+  helicopter's skid and sliding door: each adapter's `rigKind` and `setPart`) instead of crouching a
+  second and being put in his seat; seated (`V.board`) at its end. A vehicle with no clip: as before.
+- **You** (walk/boardClip.js `PlayerBoard`): E at a car, a landed helicopter or a boat plays its
+  getting-in clip from your eyes (the door opened, in, seated, shut), then you are at the wheel, the
+  controls or the oars (walk.js `boardCarNow`, `boardHeliNow`, `boardBoatNow`; a saved game puts you
+  back in at once).
+- **Their parts in the world**: a car's doors as sim/suvParts.js has them; a helicopter's sliding
+  doors through `doorsWant`; the rest in the vehicle's `rigOpen` (by part id, 0..1).
+- Tests: test/occupants.test.js and test/carSeat.test.js (as before, now by the clip),
+  test/rigParts.test.js, test/rigBoardAI.test.js, test/soundtrack.test.js.
+
 ### A crash, and what it does to the car
 
 - **Seen** (`crashWatch`, every step for every car): the vehicle's speed along itself over the
