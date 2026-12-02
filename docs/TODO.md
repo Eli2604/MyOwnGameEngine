@@ -50,11 +50,11 @@ In this order:
      - dust (from a blast in sand, a sandstorm) blinds and makes them cough;
      - a flashbang blinds for seconds (flashbangs exist in part);
      - a close bang deafens for a while (muffled sound, ringing), makes them dizzy, and spoils the aim.
-   - **Rigging on vehicles and doors:** cars, doors, hatches and boats rigged and animated in the Rig (doors opening and closing, getting in and out, boarding and leaving a boat), and used by the agents.
+   - ~~**Rigging on vehicles and doors:** cars, doors, hatches and boats rigged and animated in the Rig (doors opening and closing, getting in and out, boarding and leaving a boat), and used by the agents.~~ Done (branch `rigVehicles`, [DA](plans/PLAN3.md#phase-da--rigged-vehicles-and-doors-getting-in-and-out-by-a-clip-a-clips-soundtrack)).
    - **Groups use the skill trees:** a group assigns its members to positions by their skills (the archer with fire arrows, the best driver at the wheel, the medic), and a group's own skills shape its tactics.
    - **Skills gained in the Story:** learning by training at a place (a training camp, a school, a master), unlocking nodes of the tree.
    - **Securing a vehicle before getting in:** under fire, or suspecting a threat, a squad secures the area (covering arcs, checking) before mounting.
-   - **A soundtrack for rigged animations:** an editor panel in the Rig to add sounds and music to a clip on its timeline (cues, volume, loop).
+   - ~~**A soundtrack for rigged animations:** an editor panel in the Rig to add sounds and music to a clip on its timeline (cues, volume, loop).~~ Done (branch `rigVehicles`, [DA](plans/PLAN3.md#phase-da--rigged-vehicles-and-doors-getting-in-and-out-by-a-clip-a-clips-soundtrack)).
 5. **Requested 2026-12-01: sculpting faces:** eye colour and size, the mouth and lips, teeth, eyebrows (shape, thickness, colour), and the rest of the face, as sculpt sliders and brushes (with the faces lab, faces.html).
 
 - **The Terrain editor, more** (user, 2026-11-30): all done, PLAN3 [CW](plans/PLAN3.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds), CX, CY.
