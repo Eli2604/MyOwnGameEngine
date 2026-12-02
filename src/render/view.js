@@ -39,7 +39,7 @@ import { LitterRenderer } from './litter.js';
 import { RainPuddleRenderer } from './rainPuddles.js';
 import { UnderseaDressing } from './underseaDressing.js';
 import { updateClouds, CloudRenderer, setCloudLight, setCloudFlash, CLOUD_UNIFORMS } from './clouds.js';
-import { cloudCover } from '../sim/clouds.js';
+import { cloudCover, stormCoreNear } from '../sim/clouds.js';
 import { nightLook, exposureAt } from './nightLight.js';
 import { flashEnvelope, flashLight, flashExposure } from './lightningFlash.js';
 import { FogBankRenderer, fogAt } from './weatherZones.js';
@@ -1186,16 +1186,25 @@ export class View {
    * In a storm, now and then lightning somewhere in the clouds round the eye: a flicker of two
    * strokes (its light: flashOn, for the frame's draw).
    */
-  lightning(dt) {
-    if (!(this.storm > 0.35) || this.dark || this.space || !this.skyBase) {
+  lightning(dt, weather) {
+    // (the sky's flashes: a gale's storm; and the weather's lightning once its clouds have grown into
+    // cumulonimbus (sim/clouds.js, PLAN3 DE): most flashes stay inside the cloud, three for each
+    // strike to the ground)
+    const L = this.cloudL;
+    const grown = L && L.cover > 0 ? Math.max(0, Math.min(1, (L.growth - 0.6) / 0.3)) : 0;
+    const rate = (this.storm > 0.35 ? 0.06 * this.storm : 0) + (((weather?.lightning ?? 0) * 3) / 60) * grown;
+    if (!(rate > 0) || this.dark || this.space || !this.skyBase) {
       this.bolt = null;
       return;
     }
-    if (!this.bolt && Math.random() < dt * 0.06 * this.storm) {
+    if (!this.bolt && Math.random() < dt * rate) {
+      const c = this.camera.position;
+      // (in a storm's core: the deepest of a few places round, where the cloud is thickest)
       const a = Math.random() * Math.PI * 2;
       const r = 300 + Math.random() * 2200;
-      const c = this.camera.position;
-      this.bolt = { t: 0, len: 0.12 + Math.random() * 0.25, at: [c.x + Math.cos(a) * r, c.y + CLOUD_UNIFORMS.uCloudBase.value + 300, c.z + Math.sin(a) * r] };
+      const core = L && L.cover > 0 ? stormCoreNear(L, c.x, c.z, 300, 2500) : null;
+      const at = core ? [core[0], c.y + CLOUD_UNIFORMS.uCloudBase.value + 300 + 0.2 * (L.thick ?? 0), core[1]] : [c.x + Math.cos(a) * r, c.y + CLOUD_UNIFORMS.uCloudBase.value + 300, c.z + Math.sin(a) * r];
+      this.bolt = { t: 0, len: 0.12 + Math.random() * 0.25, at };
     }
     const b = this.bolt;
     if (!b) return;
@@ -1672,7 +1681,7 @@ export class View {
     this.updateWater(dt);
     this.skyR.update(this.camera, this.time, dt);
     // the clouds drifting, their shadows on the world (render/clouds.js)
-    updateClouds(sim.weather, this.world?.time ?? 0, this.skyR.sunDir);
+    this.cloudL = updateClouds(sim.weather, this.world?.time ?? 0, this.skyR.sunDir, sim.cloudLife);
     // weather zones: their fog banks; the fog round the eye by the zone it is in (render/weatherZones.js)
     if (this.world?.weatherZones?.length) {
       this.fogBanks.update(this.time ?? 0, this.renderer?.domElement?.height ?? 800, this.scene.fog?.color, this.airLight());
@@ -1681,7 +1690,7 @@ export class View {
       // (drawn as a volume, the bank closes round the eye by itself: render/weatherZones.js GroundFogPass)
       if (this.scene.fog && !(this.spaceT > 0.02)) this.scene.fog.density = f == null || this.groundFogOn ? this.fogBase : f > 0 ? (f * 3.5) / this.diag : 0.02 / this.diag;
     }
-    this.lightning(dt);
+    this.lightning(dt, sim.weather);
     // underground the torches and the lamp cast the shadows; the whole voxel world going into
     // their six-sided shadow maps would cost far too much (and its walls block the light anyway)
     if (this.voxels.mesh) this.voxels.mesh.castShadow = !(this.dark && this.torchShadows);

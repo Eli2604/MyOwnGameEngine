@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { cloudLayer, cloudMap, CLOUD_GLSL, MAP_N } from '../sim/clouds.js';
+import { cloudLayer, cloudMap, CLOUD_GLSL, MAP_N, rainShaftParams, RAIN_SHAFT } from '../sim/clouds.js';
 
 /**
  * The clouds as drawn (sim/clouds.js has the layer and its field):
@@ -41,6 +41,9 @@ export const CLOUD_UNIFORMS = {
   uCloudDark: { value: 0 },
   uCloudSun: { value: new THREE.Vector3(0, 1, 0) },
   uCloudLift: { value: 0 }, // 1: the directional light is not the sun's but lightning's, under the clouds (render/view.js flashOn)
+  // (the heaps merging as they grow: the big cells' field, how much of it; PLAN3 DE)
+  uCloudScale2: { value: 1360 },
+  uCloudMerge: { value: 0 },
 };
 
 /** The sky's own: the layer's depth, its light, the volume's picture. */
@@ -63,14 +66,26 @@ export const CLOUD_SKY_UNIFORMS = {
   uCloudVol: { value: 0 },
   uCloudInvRes: { value: new THREE.Vector2(1, 1) },
   uCloudTexel: { value: new THREE.Vector2(0, 0) }, // the volume's picture's texel (1 / its size): the dome reads it through a small tent
+  // the rain shafts under the base (PLAN3 DE; sim/clouds.js rainShaftParams): strength, the level
+  // it rains over, its reach below the base (m), its fade (m); their lean downwind (m per m fallen)
+  uRainShaft: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uRainLean: { value: new THREE.Vector2(0, 0) },
 };
 
-/** The layer for the weather now (t: the simulated time) and the sun's direction. */
-export function updateClouds(weather, t, sunDir) {
-  const L = cloudLayer(weather ?? {}, t);
+/**
+ * The layer for the weather now (t: the simulated time), the sun's direction, and the clouds' life
+ * (sim/clouds.js stepCloudLife: grown as far as they have; none: as the weather makes them).
+ */
+export function updateClouds(weather, t, sunDir, life = null) {
+  const L = cloudLayer(weather ?? {}, t, life);
   const U = CLOUD_UNIFORMS, S = CLOUD_SKY_UNIFORMS;
   U.uCloudDrift.value.set(L.drift[0] % 1e5, L.drift[1] % 1e5);
   U.uCloudScale.value = L.scale;
+  U.uCloudScale2.value = L.scale2;
+  U.uCloudMerge.value = L.merge;
+  const R = rainShaftParams(L);
+  S.uRainShaft.value.set(R[0], R[1], R[2], R[3]);
+  S.uRainLean.value.set(L.lean[0], L.lean[1]);
   U.uCloudCover.value = weather?.sky === false || !Number.isFinite(weather?.time) ? 0 : L.cover;
   U.uCloudEdge.value = L.edge;
   U.uCloudSoft.value = L.soft;
@@ -125,6 +140,39 @@ vec3 cloudFlashAt(vec3 p) {
   // (a glow round where it is, a few hundred metres across: the cloud's forms lit from inside, not the whole sky)
   float r2 = dot(fd, fd) * 1.2e-5;
   return vec3(0.72, 0.8, 1.0) * (uCloudFlash.w / (1.0 + r2 * r2));
+}
+// the rain shafts (PLAN3 DE; sim/clouds.js rainShaftAt): how thick the rain is over xz, \`below\` m
+// under the base: under the cores, leaning downwind, short of the ground in dry air (virga)
+uniform vec4 uRainShaft;
+uniform vec2 uRainLean;
+float rainShaft(vec2 xz, float below) {
+  if (below <= 0.0 || below > uRainShaft.z) return 0.0;
+  float f = cloudField(xz - uRainLean * below) - uRainShaft.y;
+  float fade = uRainShaft.w > 0.0 ? min(1.0, (uRainShaft.z - below) / uRainShaft.w) : 1.0;
+  return uRainShaft.x * smoothstep(0.0, ${RAIN_SHAFT.soft.toFixed(3)}, f) * fade;
+}
+// the rain along a ray (o + d t, t0..t1, n steps, jittered by jit): its light (premultiplied) and
+// how much it hides behind it. Grey, darker than the sky behind it: lit by the ground's light and a
+// little of the sky's (the cloud over it shades it), by lightning; fading into the haze far off. The layer bends down to the
+// horizon with the volume's curve (RE 90 km): its base is lower far off.
+vec4 rainAlong(vec3 o, vec3 d, float t0, float t1, int n, float jit) {
+  vec4 acc = vec4(0.0);
+  if (uRainShaft.x <= 0.0 || t1 <= t0 || n <= 0) return acc;
+  float dt = (t1 - t0) / float(n);
+  vec3 rc = (mix(uCloudAmbBot, uCloudAmbTop, 0.25) * 0.85 + uCloudLight * 0.03) * (1.0 - 0.4 * uCloudDark);
+  for (int i = 0; i < n; i++) {
+    float t = t0 + (float(i) + jit) * dt;
+    vec3 p = o + d * t;
+    float below = uCloudBase - p.y - t * t * ${(1 / 180000).toExponential(4)};
+    if (below <= 0.0 && d.y > 0.0) break;
+    float s = rainShaft(p.xz, below);
+    if (s <= 0.0) continue;
+    float a = 1.0 - exp(-s * ${RAIN_SHAFT.opacity.toExponential(3)} * dt);
+    vec3 c = mix(uCloudHaze, rc + cloudFlashAt(p) * 0.3, exp(-t / uCloudRange));
+    acc.rgb += (1.0 - acc.a) * a * c;
+    acc.a += (1.0 - acc.a) * a;
+  }
+  return acc;
 }`;
 
 /** The clouds seen in the sky: the dome's colour along d, the volume's picture over it or the flat layer. */
@@ -134,6 +182,7 @@ ${SKY_UNIFORM_GLSL}
 uniform sampler2D uCloudTex;
 uniform float uCloudVol;
 uniform vec2 uCloudInvRes, uCloudTexel;
+vec3 flatCloud(vec3 col, vec3 d, float t);
 vec3 skyClouds(vec3 col, vec3 d) {
   if (uCloudCover <= 0.0) return col;
   if (uCloudVol > 0.5) {
@@ -148,6 +197,13 @@ vec3 skyClouds(vec3 col, vec3 d) {
   if (d.y <= 0.0 || rise <= 0.0) return col;
   // (the layer bent down to the horizon, as the Earth's curve does)
   float t = rise / (d.y + 0.045);
+  col = flatCloud(col, d, t);
+  // the rain shafts under it, in front of it (PLAN3 DE): three looks along the way to it
+  vec4 rain = rainAlong(cameraPosition, d, 0.0, min(t, uCloudRange), 3, 0.5);
+  return col * (1.0 - rain.a) + rain.rgb;
+}
+// the flat layer seen along d, t m off (its hit)
+vec3 flatCloud(vec3 col, vec3 d, float t) {
   vec2 hit = cameraPosition.xz + d.xz * t;
   float den = cloudDensity(hit);
   if (den <= 0.0) return col;
@@ -318,7 +374,7 @@ uniform mat4 uCamWorld, uPrevVP;
 uniform vec2 uTan;
 uniform vec3 uCamPos;
 uniform float uFrame, uBlend, uEdgeKeep;
-uniform int uSteps, uLightSteps, uShaftSteps;
+uniform int uSteps, uLightSteps, uShaftSteps, uRainSteps;
 varying vec2 vUv;
 // (the layer follows a curve tighter than the Earth's: it meets the horizon within its range)
 const float RE = 90000.0;
@@ -369,6 +425,9 @@ void main() {
   }
   float enter = t0;
   t1 = min(t1, uCloudRange);
+  // the rain shafts under the base (PLAN3 DE), in front of the cloud: from the eye to where the ray
+  // enters the layer (uRainSteps of them, jittered as the march is)
+  vec4 rain = camR < r1 && uRainSteps > 0 ? rainAlong(uCamPos, rd, 0.0, min(t0, uCloudRange), uRainSteps, jit) : vec4(0.0);
   if (t1 > t0 && uCloudCover > 0.0) {
     // Long steps through the clear air; one that lands in a cloud is taken back and gone over
     // again in short ones (a quarter), on through the cloud and a little past it. A low ray is
@@ -441,6 +500,8 @@ void main() {
     col *= fade;
     T = mix(1.0, T, fade);
   }
+  col = rain.rgb + (1.0 - rain.a) * col;
+  T *= 1.0 - rain.a;
   // the sun's light in the air under a broken sky: bright where the way to the sun is clear,
   // dim in a cloud's shadow (its beams); none under a clear sky or a closed one
   if (uShaftSteps > 0 && uCloudSun.y > 0.02) {
@@ -477,6 +538,7 @@ export function cloudTier(P = {}) {
     res: volume ? Math.max(0.1, Math.min(1, P.cloudRes ?? 0.25)) : 0,
     range: Math.max(2000, P.cloudRange ?? 8000),
     shafts: volume ? Math.max(0, Math.min(16, P.cloudShafts ?? 0)) : 0,
+    rain: volume ? Math.max(0, Math.min(24, P.cloudRain ?? 6)) : 0, // (the rain shafts' steps, PLAN3 DE)
   };
 }
 
@@ -513,6 +575,7 @@ export class CloudRenderer {
       uSteps: { value: 12 },
       uLightSteps: { value: 2 },
       uShaftSteps: { value: 0 },
+      uRainSteps: { value: 6 },
     };
     this.material = new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: VOL_VERT, fragmentShader: VOL_FRAG, depthTest: false, depthWrite: false });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material);
@@ -528,6 +591,7 @@ export class CloudRenderer {
     U.uSteps.value = this.tier.steps;
     U.uLightSteps.value = this.tier.light;
     U.uShaftSteps.value = this.tier.shafts;
+    U.uRainSteps.value = this.tier.rain;
     CLOUD_SKY_UNIFORMS.uCloudRange.value = this.tier.range;
     this.fresh = true;
   }

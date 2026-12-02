@@ -26,7 +26,7 @@ for (const [name, T] of Object.entries({ QUALITY_PRESETS, FX_TIERS, SURVEIL_QUAL
     assert.deepEqual(Object.keys(T), QUALITY_LEVELS);
     const keys = new Set(QUALITY_LEVELS.flatMap((L) => Object.keys(T[L])));
     // (the volume clouds' own numbers only where the clouds are a volume)
-    const only = name === 'QUALITY_PRESETS' ? new Set(['cloudSteps', 'cloudLight', 'cloudRes', 'cloudShafts']) : new Set();
+    const only = name === 'QUALITY_PRESETS' ? new Set(['cloudSteps', 'cloudLight', 'cloudRes', 'cloudShafts', 'cloudRain']) : new Set();
     for (const L of QUALITY_LEVELS)
       for (const k of keys) if (!only.has(k) || T[L].clouds === 'volume') assert.ok(k in T[L], `${name}.${L} has no ${k}`);
   });

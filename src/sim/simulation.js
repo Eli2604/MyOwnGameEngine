@@ -111,6 +111,7 @@ import { stepSmithies } from './smithy.js';
 import { stepPower } from './power.js';
 import { impact, bodyLanding, shockwave, groundMaterial } from './impact.js';
 import { stepLightning } from './lightning.js';
+import { stepCloudLife } from './clouds.js';
 import { radiationGain, FLAME_TEMP } from './air.js';
 import { AirSolver } from './solverBackend.js';
 import { stepFlameWind } from './flameWind.js';
@@ -373,6 +374,8 @@ export class Simulation {
     stepExhaust(this, dt, D); // the cars' exhaust into the air: heat, steam, soot (sim/exhaust.js)
     stepCarWinter(this, dt, D); // the cars' snow, frost and misted glass, the heater, the wipers (sim/carWinter.js)
     stepPower(this, dt, D); // wind turbines, solar parks and the camps they power (sim/power.js)
+    // the clouds forming, growing and merging, raining themselves out (sim/clouds.js, PLAN3 DE)
+    this.cloudLife = stepCloudLife(this.cloudLife, this.weather, dt);
     stepLightning(this, dt);
     stepVessels(this, dt);
     stepBatteries(this, dt); // lithium-ion packs: thermal runaway, cell to cell, venting (sim/batteries.js)
