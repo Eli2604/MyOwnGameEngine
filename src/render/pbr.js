@@ -1065,7 +1065,9 @@ PbrS pbrMain(vec3 nw) {
     PbrS t = pbrSampleD(L, vPbrP, dpx, dpy, nw, 1.0);
     if (i == 3) { c = t; break; }
     // (×4: the same ratios, kept clear of underflow at the 32nd power)
-    float k = lw[i] * (t.h + 0.25) * 4.0;
+    // (a pane by the corners' weights alone, not the wall's relief: by the brick's mortar and pits
+    // the glass's edge wandered out past the window frames as irregular blue blotches)
+    float k = lw[i] * (glass ? 1.25 : t.h + 0.25) * 4.0;
     k = k * k; k = k * k;
     if (glass) { k = k * k; k = k * k; k = k * k; }
     s.a += t.a * k; s.h += t.h * k; s.r += t.r * k; s.m += t.m * k; s.n += t.n * k;
