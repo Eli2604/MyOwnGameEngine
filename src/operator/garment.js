@@ -24,7 +24,8 @@
  *   GARMENT_*           the shader's pieces (vertex and fragment)
  */
 import { SC } from './sculpt.js';
-import { FACE_VERT, BEARD_GLSL } from './faceRig.js';
+import { FACE_VERT, FACE_SHAPE_GLSL, BEARD_GLSL } from './faceRig.js';
+import { FX_N } from '../sim/faceSculpt.js';
 
 const lin1 = (v) => Math.pow(Math.max(0, v), 2.2);
 const linA = (c) => c.map(lin1);
@@ -114,7 +115,11 @@ export function faceOf(seed = 1, L = {}) {
 const HF = SC.P.H;
 const v3 = (a) => `vec3(${a.map((x) => x.toFixed(6)).join(',')})`;
 const HEAD = `const vec3 HO=${v3(HF.o)};const vec3 HX=${v3(HF.x)};const vec3 HY=${v3(HF.y)};const vec3 HZ=${v3(HF.z)};`;
-const UNI = 'uniform vec4 uGOn,uGShirt,uGWaist,uGCoat,uGFace,uGLegs,uGStock,uGTrim,uGSash,uGStripe,uGShoe,uFace,uFace2,uHair,uBuild,uFA,uFB,uFG;';
+// (uFX: the face's sculpt, sim/faceSculpt.js faceUniforms: its eyes, mouth, teeth, brows and shape; one array, no
+// program of its own: every figure the same program, its values its own)
+const UNI = `uniform vec4 uGOn,uGShirt,uGWaist,uGCoat,uGFace,uGLegs,uGStock,uGTrim,uGSash,uGStripe,uGShoe,uFace,uFace2,uHair,uBuild,uFA,uFB,uFG;uniform vec4 uFX[${FX_N}];`;
+/** The face's sculpt's uniform (an array of FX_N vec4s: sim/faceSculpt.js faceUniforms). */
+export const FACE_FX_UNIFORM = 'uFX';
 
 /** The uniforms' names (shader.js: each figure's material its own). */
 export const GARMENT_UNIFORMS = ['uGOn', 'uGShirt', 'uGWaist', 'uGCoat', 'uGFace', 'uGLegs', 'uGStock', 'uGTrim', 'uGSash', 'uGStripe', 'uGShoe', 'uFace', 'uFace2', 'uHair', 'uBuild', 'uFA', 'uFB', 'uFG'];
@@ -132,6 +137,8 @@ export const GARMENT_VERT_NORMAL = FACE_VERT.replace('FACE_SHAPE', `{vec3 r=fH;v
  d2.x+=sign(r.x)*(uFace2.z-.5)*.005*exp(-((abs(r.x)-.05)*(abs(r.x)-.05)+(r.y+.005)*(r.y+.005))/.0005)*step(.02,r.z);
  // (a painted face's eyes (the far and low sculpts) a little forward in their sockets: the sculpt sets them deep)
  if(fid==16)d2+=normalize(r-vec3(sign(r.x)*.031,.017,.06))*.0022+vec3(0.,0.,.0012);
+ // (the face as sculpted: sim/faceSculpt.js, faceRig.js faceShape)
+ ${FACE_SHAPE_GLSL}
  h+=d2;}`);
 /** After begin_vertex: the garment's thickness, and the face where its rig put it. */
 export const GARMENT_VERT = `vG=aG;
@@ -164,6 +171,12 @@ float e2(vec2 d){return exp(-dot(d,d));}
 float sq(float x){return x*x;}
 // (gReal: a head with eyes of its own, faceRig.js: none painted on it)
 bool gReal=false;
+// the iris's colour: the face's sculpt's (uFX[0]), else his seed's (uFace2.w: dark brown, hazel, blue)
+vec3 irisC(){return uFX[0].w>.5?uFX[0].rgb:mix(mix(lin(vec3(.2,.12,.06)),lin(vec3(.36,.36,.2)),smoothstep(0.,.5,uFace2.w)),lin(vec3(.32,.46,.62)),smoothstep(.5,1.,uFace2.w));}
+// the brows as sculpted (sim/faceSculpt.js; hairGroom.js browMask the same): their line's height at |x|, half their
+// thickness, where they start by the nose
+float browY(float ax){return .041+.004*uFX[8].x+.005*(1.-sq((ax-.033)/.024))-.004*smoothstep(.042,.058,ax)
+ +.004*uFX[7].y*(1.-sq((ax-.035)/.02))+.0045*uFX[7].z*(max(0.,1.-abs(ax-.044)/.026)-.4);}
 void skinSurf(vec3 p,bool face){
  vec3 t=lin(uSkin.a>0.?uSkin.rgb:vec3(.80,.58,.45));
  sc=t*(.94+.1*vn(p*45.));
@@ -178,12 +191,12 @@ void skinSurf(vec3 p,bool face){
  vec3 h=headL(p);float ax=abs(h.x);
  float flush=e2(vec2(ax-.046,h.y+.014)/vec2(.02,.018))*step(.035,h.z)+.7*e2(vec2(h.x,h.y+.012)/vec2(.011,.02))*step(.085,h.z)+.5*smoothstep(.068,.082,ax);
  sc=mix(sc,t*vec3(1.04,.74,.7),.3*flush*(.5+.5*uFace2.z));
- float by=.041+.005*(1.-sq((ax-.033)/.024))-.004*smoothstep(.042,.058,ax);
- float bth=.0032*(.75+.7*uFace2.x)*(1.-.6*smoothstep(.03,.058,ax));
- float brow=step(.011,ax)*(1.-smoothstep(.054,.06,ax))*(1.-smoothstep(bth*.55,bth,abs(h.y-by)))*step(.05,h.z);
+ float by=browY(ax);
+ float bth=.0032*(.75+.7*uFace2.x)*(1.-.6*smoothstep(.03,.058,ax))*(1.+.5*uFX[7].w);
+ float brow=step(.011+.004*uFX[8].y,ax)*(1.-smoothstep(.054,.06,ax))*(1.-smoothstep(bth*.55,bth,abs(h.y-by)))*step(.05,h.z);
  float strand=smoothstep(.3,.7,vQ(vec3(h.x*1400.,h.y*300.+ax*600.,2.),1400.));
  vec3 hc=mix(uHair.a>0.?uHair.rgb:lin(vec3(.23,.16,.11)),lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z))*.75;
- sc=mix(sc,hc,brow*(.55+.45*strand));sr=mix(sr,.75,brow);
+ sc=mix(sc,uFX[8].z>.5?uFX[9].rgb:hc,brow*(.55+.45*strand));sr=mix(sr,.75,brow);
  vec3 E=vec3(sign(h.x)*.031,.017,.071);float de=length(h-E);
  // the eye open over its socket (the sculpt sets the eyeball too deep to read): an almond of white, the iris and
  // pupil, the upper lid's lashes dark along it, the lower lid's edge, the lid's crease above, the socket shaded
@@ -194,16 +207,20 @@ void skinSurf(vec3 p,bool face){
  if(gReal){open=0.;lash=0.;lowl=0.;}
  sc*=mix(gReal?vec3(.9,.86,.88):vec3(.8),vec3(1.),smoothstep(.6,2.2,length(vec2(ex,ey*.5)))); // (the socket's shade: a rig's eye its own shadow, a little)
  if(open>0.){vec2 ir=vec2((ax-.0305)/.0058,(h.y-.0168)/.0058);float r=length(ir);
-  vec3 ic=mix(mix(lin(vec3(.2,.12,.06)),lin(vec3(.36,.36,.2)),smoothstep(0.,.5,uFace2.w)),lin(vec3(.32,.46,.62)),smoothstep(.5,1.,uFace2.w))*(.7+.55*vn(vec3(atan(ir.y,ir.x)*5.,r*9.,3.)));
-  vec3 ec=mix(lin(vec3(.84,.8,.76))*(.85+.15*smoothstep(1.,.3,abs(ex))),ic*(1.-.45*smoothstep(.75,1.,r)),1.-smoothstep(.92,1.,r));
-  ec=mix(ec,vec3(.005),1.-smoothstep(.36,.44,r));
+  // (painted far off: the sculpt's iris, its limbal ring, the pupil's size, the sclera's tint)
+  vec3 ic=irisC()*(.7+.55*vn(vec3(atan(ir.y,ir.x)*5.,r*9.,3.)));float pp=.4*(1.+.45*uFX[1].x);
+  vec3 scl=mix(mix(lin(vec3(.84,.8,.76)),lin(vec3(.8,.72,.5)),uFX[1].y),lin(vec3(.82,.5,.46)),.5*uFX[1].z);
+  vec3 ec=mix(scl*(.85+.15*smoothstep(1.,.3,abs(ex))),ic*(1.-(.45+.35*uFX[1].w)*smoothstep(.75,1.,r)),1.-smoothstep(.92,1.,r));
+  ec=mix(ec,vec3(.005),1.-smoothstep(pp-.04,pp+.04,r));
   ec*=1.-.45*smoothstep(-.2,.9,ey);
   sc=mix(sc,ec,open);sr=mix(sr,.05,open);sEm*=1.-open;}
  sc=mix(sc,lin(vec3(.05,.035,.03)),.9*lash+.35*lowl);
  // the lips (sculpt.js: their volume): the upper's red over its roll, the lower's fuller; fine upright creases on them
- float lyy=h.y+.0528;vec2 lq=vec2(h.x/.0215,lyy/(lyy>0.?.0064:.0082));float lip=step(.07,h.z)*(1.-smoothstep(.8,1.,length(lq)));
+ // (as sculpted, sim/faceSculpt.js: wider, each lip fuller, the cupid's bow's peaks; their own colour)
+ float lyy=h.y+.0528;lyy-=step(0.,lyy)*.0011*uFX[4].w*(exp(-sq((ax-.0055)/.0035))-.7*exp(-sq(h.x/.0025)));
+ vec2 lq=vec2(h.x/(.0215*(1.+.16*uFX[4].x)),lyy/(lyy>0.?.0064*(1.+.3*uFX[4].y):.0082*(1.+.3*uFX[4].z)));float lip=step(.07,h.z)*(1.-smoothstep(.8,1.,length(lq)));
  sh+=.000022*lip*sin(h.x*2300.+3.*sin(h.x*310.))*aF(370.);
- sc=mix(sc,t*mix(vec3(.84,.52,.52),vec3(.7,.43,.43),uFace2.y)*mix(.86,1.,step(h.y,-.0528)),lip);
+ sc=mix(sc,(uFX[5].w>.5?uFX[5].rgb:t*mix(vec3(.84,.52,.52),vec3(.7,.43,.43),uFace2.y))*mix(.86,1.,step(h.y,-.0528)),lip);
  float ml=lip*(1.-smoothstep(.0004,.0011,abs(h.y+.0528+.0018*(1.-cos(h.x*70.)))));
  sc*=1.-.65*ml;sr=mix(sr,.3,lip);
  float bm=smoothstep(-.016,-.03,h.y)*smoothstep(-.128,-.108,h.y)*step(-.015,h.z)*(1.-lip)*(1.-smoothstep(.074,.084,ax));
@@ -214,21 +231,36 @@ void skinSurf(vec3 p,bool face){
  sr-=.13*(smoothstep(.045,.075,h.y)*step(.04,h.z)+e2(vec2(h.x,h.y+.012)/vec2(.012,.03))*step(.08,h.z));
  sh+=.00001*vA(h,2400.)*(1.-lip);
  // age: lines at the eyes' corners, across the brow, from the nose to the mouth's corners
- float ag=smoothstep(.35,1.,uBuild.z);
+ float ag=clamp(smoothstep(.35,1.,uBuild.z)+uFX[8].w,0.,1.);
  float crow=step(.045,ax)*(1.-smoothstep(.06,.07,ax))*(1.-smoothstep(.0,.014,abs(h.y-E.y)))*pow(.5+.5*cos(((h.y-E.y)*260.+ax*90.)*6.2832),6.)*aF(300.);
  float fore=smoothstep(.055,.065,h.y)*(1.-smoothstep(.085,.095,h.y))*pow(.5+.5*cos((h.y*130.+.3*sin(h.x*60.))*6.2832),10.)*step(.06,h.z);
  float naso=(1.-smoothstep(.0,.004,abs(ax-.018-(-.012-h.y)*.35)))*smoothstep(-.05,-.042,h.y)*smoothstep(-.012,-.02,h.y)*smoothstep(.07,.08,h.z)*.6;
  float lines=ag*(crow*.6+fore+naso*.8);
  sc*=1.-.18*lines;sh-=.0003*lines;
 }
+// an eyeball (faceRig.js, id 23; its vUV from its front, the iris's edge at .425): the iris as it grows (fibres out
+// from the pupil, the collarette's ring, crypts, a warmer ring round the pupil, the limbal ring at its edge) in the
+// sculpt's colour; the pupil its size; the sclera tinted (yellowed, bloodshot veins from its edge). Its fine detail
+// only where it resolves (aF: near the camera), painted plain further off
 void eyeSurf(){
- float er=length(vUV);
- vec3 ic=mix(mix(lin(vec3(.2,.12,.06)),lin(vec3(.36,.36,.2)),smoothstep(0.,.5,uFace2.w)),lin(vec3(.32,.46,.62)),smoothstep(.5,1.,uFace2.w));
- ic*=.7+.55*vn(vec3(atan(vUV.y,vUV.x)*6.,er*14.,3.));
- vec3 scl=mix(lin(vec3(.86,.83,.79)),lin(vec3(.8,.62,.58)),smoothstep(.75,1.,er)*.4);
- sc=mix(scl,ic,1.-smoothstep(.39,.44,er));
- sc*=1.-.5*(1.-smoothstep(.0,.035,abs(er-.425)));
- sc=mix(sc,vec3(.004),1.-smoothstep(.12,.17,er));
+ float er=length(vUV),an=atan(vUV.y,vUV.x);
+ const float IR=.425;float pr=clamp(.145*(1.+.45*uFX[1].x),.07,.3);
+ float t=clamp((er-pr)/(IR-pr),0.,1.);
+ float dd=aF(2200.),d2=aF(5000.);
+ vec3 ic=irisC();
+ float fib=mix(.5,vn(vec3(an*15.,er*4.,1.)),dd)*.6+mix(.5,vn(vec3(an*44.,er*9.,4.)),d2)*.4;
+ float crypt=dd*smoothstep(.62,.8,vn(vec3(an*9.,t*7.,8.)))*(1.-smoothstep(.55,.8,t))*smoothstep(.25,.4,t);
+ vec3 c=ic*(.55+.75*fib);
+ c=mix(c,ic*1.45+vec3(.03,.02,0.),exp(-sq((t-.33)/.07))*.45*dd+.15*exp(-sq((t-.33)/.12))); // the collarette
+ c=mix(c,ic*vec3(1.25,1.,.55)+lin(vec3(.25,.16,.04))*.3,(1.-smoothstep(0.,.3,t))*.4);  // the pupil's warm ring
+ c*=1.-.5*crypt;
+ c*=1.-(.3+.45*max(uFX[1].w+.4,0.))*smoothstep(.72,1.,t); // the limbal ring
+ vec3 scl=mix(mix(lin(vec3(.86,.83,.79)),lin(vec3(.82,.74,.5)),uFX[1].y),lin(vec3(.8,.62,.58)),smoothstep(.75,1.,er)*.4);
+ float vein=smoothstep(.45,1.,er)*smoothstep(.52,.6,vn(vec3(an*7.,er*16.,5.)))*(1.-smoothstep(.0,.08,abs(vn(vec3(an*13.,er*6.,9.))-.5)));
+ scl=mix(scl,lin(vec3(.72,.2,.18)),vein*(.15+.85*uFX[1].z)*.8*mix(.4,1.,dd));
+ sc=mix(scl,c,1.-smoothstep(IR-.02,IR+.015,er));
+ sc*=1.-.35*(1.-smoothstep(.0,.035,abs(er-IR)));
+ sc=mix(sc,vec3(.004),1.-smoothstep(pr-.025,pr+.02,er));
  sr=.06;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;
 }
 void cloth(vec3 c,int k,vec3 p){
@@ -327,7 +359,14 @@ export const GARMENT_FRAG = `
  else if(id==1&&vUV.x>1.001){float rd=smoothstep(1.,1.35,vUV.x);sc*=mix(1.,.22,rd);sr=mix(sr,.35,rd);} // (a lip's rim into the mouth: faceRig.js, darker in)
  else if(id==23){eyeSurf();vec3 hl=headL(p);sc*=1.-.5*smoothstep(.001,.0085,hl.y-.017);}
  else if(id==21){float tg=1.-smoothstep(-.6,-.15,vUV.y);sc=mix(vec3(.012,.003,.003),lin(vec3(.55,.2,.2)),tg*.7);sr=.85;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
- else if(id==22){sc=lin(vec3(.88,.85,.76))*(1.-.45*(1.-smoothstep(0.,.07,abs(fract(vUV.y*4.5+.5)-.5))));sr=.22;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
+ // (teeth as sculpted, sim/faceSculpt.js: their shade, the gaps between them, the missing ones the mouth's dark;
+ // ten a row across vUV.y, the upper row vUV.x 0, the lower 1)
+ else if(id==22){float ta=vUV.y*4.5;float tf=fract(ta);float db=min(tf,1.-tf);int k=clamp(int(floor(ta))+5,0,9)+(vUV.x>.5?10:0);
+  vec3 tc=mix(lin(vec3(.9,.88,.8)),lin(vec3(.72,.6,.38)),uFX[6].y)*(.92+.1*vA(p,3000.));
+  sc=tc*(1.-.45*(1.-smoothstep(0.,.07,db)));float gp=.25*uFX[6].w;
+  if(gp>0.)sc=mix(sc,vec3(.012,.003,.003),1.-smoothstep(gp,gp+.05,db));
+  if(((int(uFX[7].x+.5)>>k)&1)==1)sc=vec3(.012,.003,.003);
+  sr=.22;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
  // (the eyeball (16) drawn as the face paints the eye over it: skinSurf)
  if(id==19&&uHair.a>0.)sc=mix(uHair.rgb,lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*(.5+.5*vA(p,900.)))*(.75+.4*vn(p*160.))*(.8+.3*sh/.0004);
  // (hair or beard by the skin: its triangle's skin side the skin's, sculpt.js uvHead)

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { resolveGroom, groomAt, hairLod } from '../sim/groom.js';
-import { beardMask } from './faceRig.js';
+import { beardMask, faceShape, eyeMove } from './faceRig.js';
 import { SC } from './sculpt.js';
 import { LIVE } from '../render/quality.js';
 import { lod as LOD } from '../render/lod.js';
@@ -55,12 +55,22 @@ const tangentOf = (v, n) => {
   return [v[0] - d * n[0], v[1] - d * n[1], v[2] - d * n[2]];
 };
 
-/** The brows' arch at a head-local point (garment.js paints them there): 0..1. */
-export function browMask(x, y, z) {
+/**
+ * The brows' line at |x| (head-local; garment.js browY the same): their height, as sculpted (sim/faceSculpt.js uFX, X:
+ * height, arch, angle).
+ */
+export function browY(ax, X = null) {
+  let by = 0.041 + 0.005 * (1 - ((ax - 0.033) / 0.024) ** 2) - 0.004 * sstep(0.042, 0.058, ax);
+  if (X) by += 0.004 * X[32] + 0.004 * X[29] * (1 - ((ax - 0.035) / 0.02) ** 2) + 0.0045 * X[30] * (Math.max(0, 1 - Math.abs(ax - 0.044) / 0.026) - 0.4);
+  return by;
+}
+/** The brows' arch at a head-local point (garment.js paints them there): 0..1. X: the face's sculpt (their line, thickness, gap). */
+export function browMask(x, y, z, X = null) {
   const ax = Math.abs(x);
-  const by = 0.041 + 0.005 * (1 - ((ax - 0.033) / 0.024) ** 2) - 0.004 * sstep(0.042, 0.058, ax);
-  const th = 0.0052 * (1 - 0.5 * sstep(0.03, 0.058, ax));
-  return sstep(0.009, 0.013, ax) * (1 - sstep(0.054, 0.061, ax)) * (1 - sstep(th * 0.6, th, Math.abs(y - by))) * sstep(0.045, 0.055, z);
+  const by = browY(ax, X);
+  const th = 0.0052 * (1 - 0.5 * sstep(0.03, 0.058, ax)) * (1 + 0.5 * (X?.[31] ?? 0));
+  const g = 0.004 * (X?.[33] ?? 0);
+  return sstep(0.009 + g, 0.013 + g, ax) * (1 - sstep(0.054, 0.061, ax)) * (1 - sstep(th * 0.6, th, Math.abs(y - by))) * sstep(0.045, 0.055, z);
 }
 /** The crown's whorl (head-local): the short hair grows away from it. */
 const WHORL = [0.012, 0.118, -0.05];
@@ -99,7 +109,7 @@ function combOf(region, style, h, n) {
  * skinIndex and weights), each vertex its region's and the groom's fields. regionOf(i, h) →
  * [region, weight] (h head-local). null where nothing grows.
  */
-export function shellGeometry(geo, G, regionOf, style) {
+export function shellGeometry(geo, G, regionOf, style, X = null) {
   const P = geo.attributes.position.array, N = geo.attributes.normal.array, I = geo.index?.array;
   if (!I) return null;
   const n = P.length / 3;
@@ -136,6 +146,19 @@ export function shellGeometry(geo, G, regionOf, style) {
     g.setAttribute(k, new THREE.BufferAttribute(out, w, a.normalized));
   };
   for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) copy(k);
+  // (a face as sculpted, sim/faceSculpt.js: its skin moved as the vertex shader moves it, faceRig.js eyeMove and
+  // faceShape, so the brows, the beard and the hairline stay on it; the brows in the sculpt's own colour)
+  const browC = X && X[34] > 0.5 ? [36, 37, 38].map((i) => Math.pow(X[i], 1 / 2.2)) : null;
+  if (X && style !== 'body') {
+    const P2 = g.attributes.position.array, ID = geo.attributes.aId?.array, d = [0, 0, 0], E = { c: [0, 0, 0], d: [0, 0, 0] };
+    for (let j = 0; j < nv; j++) {
+      const h = F[verts[j]].h, id = ID ? ID[verts[j]] : 1;
+      faceShape(h, id, X, d);
+      if (eyeMove(h, id, X, E)) for (let c = 0; c < 3; c++) d[c] += E.d[c];
+      const w = fromHeadDir(d);
+      for (let c = 0; c < 3; c++) P2[j * 3 + c] += w[c];
+    }
+  }
   const A = new Float32Array(nv * 4), D = new Float32Array(nv * 4), C0 = new Uint8Array(nv * 3), C1 = new Uint8Array(nv * 3);
   for (let j = 0; j < nv; j++) {
     const i = verts[j], q = F[i], r = reg[i];
@@ -151,7 +174,7 @@ export function shellGeometry(geo, G, regionOf, style) {
     // (the shells carry the short layer, to 3 cm: what is longer hangs as cards)
     A.set([Math.min(q.len, SHELL_MAX) * Math.min(1, wt[i] * 1.4), q.dens * Math.min(1, 0.4 + wt[i]), q.clump, q.curl], j * 4);
     D.set([dir[0], dir[1], dir[2], q.pat], j * 4);
-    const root = q.root ?? [0.23, 0.16, 0.11], tip = q.tip ?? root;
+    const root = (r === 'brows' && browC) || (q.root ?? [0.23, 0.16, 0.11]), tip = (r === 'brows' && browC) || (q.tip ?? root);
     for (let c = 0; c < 3; c++) (C0[j * 3 + c] = Math.round(root[c] * 255)), (C1[j * 3 + c] = Math.round(tip[c] * 255));
   }
   g.setAttribute('aHairA', new THREE.BufferAttribute(A, 4));
@@ -169,13 +192,13 @@ export const SHELL_MAX = 0.03;
 const toHeadDir = (v) => [dot(v, H.x), dot(v, H.y), dot(v, H.z)];
 
 /** Which region a face vertex is in (its aId: 19 the scalp; the skin 1 and the beard's 2: beard, brows). */
-export function faceRegions(geo) {
+export function faceRegions(geo, X = null) {
   const id = geo.attributes.aId?.array;
   if (!id) return null;
   return (i, h) => {
     if (id[i] === 19) return ['scalp', 1];
     if (id[i] === 1 || id[i] === 2) {
-      const b = browMask(h[0], h[1], h[2]);
+      const b = browMask(h[0], h[1], h[2], X);
       if (b > 0.02) return ['brows', b];
       const m = beardMask(h[0], h[1], h[2]);
       if (m > 0.02) return ['beard', m];
@@ -594,7 +617,9 @@ export class HairRig {
     this.clear();
     const face = this.faceGeo(), bodyM = this.bodyMesh();
     if (!face?.attributes?.aId || !bodyM?.parent) return;
-    const G = this.G, key = G.key + '|' + this.style;
+    // (his face as sculpted, operator/rig.js applyFace: the shells follow it; cached by it)
+    const X = this.fig.faceKeyNow ? this.fig.faceFX : null;
+    const G = this.G, key = G.key + '|' + this.style + (X ? '|' + this.fig.faceKeyNow : '');
     const sm = (this.shellMat ??= shellMaterial());
     const add = (geo, mat, kind) => {
       if (!geo) return null;
@@ -610,7 +635,7 @@ export class HairRig {
       this.meshes.push(m);
       return m;
     };
-    const fg = cached(face, 'shells|' + key, () => shellGeometry(face, G, faceRegions(face), this.style));
+    const fg = cached(face, 'shells|' + key, () => shellGeometry(face, G, faceRegions(face, X), this.style, X));
     this.shells = [];
     const fs = add(fg, sm, 'shells');
     if (fs) this.shells.push(fs);

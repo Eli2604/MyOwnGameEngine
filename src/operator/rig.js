@@ -67,6 +67,7 @@ import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt, solve
 import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
 import { fireCues } from '../audio/cues.js';
 import { garmentOf, faceOf } from './garment.js';
+import { faceUniforms, faceKey } from '../sim/faceSculpt.js';
 import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
 import { attachCloth, drapedPiece } from './clothFigure.js';
@@ -5526,6 +5527,23 @@ export class OperatorFigure {
    * The clothing's colour only when it is asked for (outfitAmount > 0): else what he is deployed
    * as keeps its own (a knight's tabard: setOutfit), so call it after setOutfit.
    */
+  /**
+   * His face as sculpted (sim/faceSculpt.js, his looks' `face`; the woman's head when his body is the
+   * woman's and his face does not say otherwise): the material's uFX set (no program of its own, no mesh);
+   * `faceFX` kept for his hair's shells (hairGroom.js: his brows and beard follow it). face: a face to
+   * show in place of his looks' (the Rig's Face tab, live). rebuild: his hair made again if it changed.
+   */
+  applyFace(rebuild = true, face = undefined) {
+    const f = face !== undefined ? face : this.looks?.face ?? null;
+    const ctx = { woman: this.body?.preset === 'woman' };
+    const U = this.mat?.userData?.garment?.uFX;
+    this.faceFX = faceUniforms(f, ctx, U?.value ?? this.faceFX ?? undefined);
+    const k = faceKey(f, ctx);
+    const was = this.faceKeyNow;
+    this.faceKeyNow = k;
+    if (rebuild && was !== undefined && was !== k && this.hair) this.hair.rebuild();
+    return this;
+  }
   setLooks(L) {
     for (const o of this.looksParts ?? []) o.parent?.remove(o);
     this.looksParts = [];
@@ -5545,6 +5563,8 @@ export class OperatorFigure {
     // his face's own (garment.js faceOf: brows, lips, stubble, eyes' colour, the jaw and nose), from his seed
     const Fc = faceOf(L?.seed ?? L?.name ?? (this.faceSeed ??= ++FACE_SEED), L ?? {});
     if (U.garment) (U.garment.uFace.value = Fc.face), (U.garment.uFace2.value = Fc.face2), (U.garment.uHair.value = Fc.hair), (U.garment.uBuild.value = Fc.build);
+    // his face as sculpted (sim/faceSculpt.js: the Rig's 😀 Face tab), the woman's head under a woman's body
+    this.applyFace(false);
     if (!L) {
       this.hair?.dispose();
       this.hair = null;
@@ -7561,6 +7581,8 @@ export class OperatorFigure {
     this.fitBody(Lo);
     // his muscle, fat, skin and brush sculpt (sim/bodyLayers.js, sim/bodySculpt.js): his own bake of the body's meshes
     fleshFigure(this, B);
+    // (his face: the woman's head under a woman's body, sim/faceSculpt.js)
+    this.applyFace(true);
     // (his clothes draped on his build again)
     if (this.cloth) this.cloth.set(this.cloth.cloth, B);
     if (this.anatomyMode && this.anatomyMode !== 'off') this.showAnatomy(this.anatomyMode);

@@ -1,0 +1,208 @@
+/**
+ * A face sculpted by sliders (the sculpting tool's face, the Rig's 😀 Face tab: rig/facePanel.js),
+ * kept with the agent in his looks (`looks.face`) and compact: only what differs from the base face.
+ * Pure data (no three.js): the figure turns it into one uniform array (`faceUniforms`, the operator
+ * material's `uFX`: operator/faceRig.js FACE_VERT and FACE_SHAPE_GLSL move the head's vertices by
+ * it, operator/garment.js paints the eyes, lips, teeth and brows by it), so every face is the same
+ * shader program and no mesh of its own.
+ *
+ *  - **Eyes**: the iris's colour (its pattern, the limbal ring and the pupil drawn by the shader), the
+ *    pupil's size, the sclera's tint (yellowed, bloodshot), the eyes' size, spacing, height and tilt,
+ *    their shape (the upper lid's arc, the lower lid's, a hood over the lid, a monolid).
+ *  - **Mouth**: its width, the upper and lower lip's fullness, the cupid's bow, the corners, the lips' colour.
+ *  - **Teeth**: their colour (white to stained), size, the gaps between them, missing teeth (0..9 the
+ *    upper row from his right to his left, 10..19 the lower).
+ *  - **Brows**: arch, angle (a peak), thickness, height, the gap between them, colour (null: his hair's).
+ *  - **The rest**: the nose (length, width, bridge, tip), cheekbones, jaw, chin, ears (size, out),
+ *    forehead, the face's width, age lines (over his age's).
+ *  - **fem**: the woman's head (0 the man's .. 1 the woman's; null: by his body, sim/body.js preset
+ *    'woman' → 1): her proportions as deltas over the sliders (FEM) and a softer brow ridge.
+ *
+ *   FACE_FIELDS, FACE_GROUPS   the sliders (key → { group, label, min, max })
+ *   FACE_PRESETS               whole faces and parts (eye shapes, brow shapes, irises)
+ *   normalizeFace(f)           → the compact face (null: the base)
+ *   faceUniforms(f, ctx)       → Float32Array(FX_N * 4): the shader's uFX ({ woman, age })
+ *   faceKey(f, ctx)            a short key (the hair's shells cached by it)
+ */
+export const FX_N = 13;
+
+/** The sliders: key → [group, label, min, max] (each 0 at the base face but where noted). */
+const F = (group, label, min = -1, max = 1) => ({ group, label, min, max });
+export const FACE_FIELDS = {
+  pupil: F('eyes', 'Pupil size'),
+  sclera: F('eyes', 'Sclera: yellowed', 0, 1),
+  scleraRed: F('eyes', 'Sclera: bloodshot', 0, 1),
+  limbal: F('eyes', 'Limbal ring'),
+  eyeSize: F('eyes', 'Eye size'),
+  eyeSpacing: F('eyes', 'Eye spacing'),
+  eyeHeight: F('eyes', 'Eye height'),
+  eyeTilt: F('eyes', 'Tilt (outer corner up)'),
+  eyeOpen: F('eyes', 'Upper lid: arc'),
+  eyeLower: F('eyes', 'Lower lid: arc'),
+  hood: F('eyes', 'Hooded lid', 0, 1),
+  monolid: F('eyes', 'Monolid', 0, 1),
+  mouthWidth: F('mouth', 'Mouth width'),
+  upperLip: F('mouth', 'Upper lip fullness'),
+  lowerLip: F('mouth', 'Lower lip fullness'),
+  bow: F('mouth', "Cupid's bow"),
+  corners: F('mouth', 'Corners (down .. up)'),
+  teethShade: F('teeth', 'Teeth: white .. stained', 0, 1),
+  teethSize: F('teeth', 'Teeth size'),
+  teethGap: F('teeth', 'Gaps between them', 0, 1),
+  browArch: F('brows', 'Arch (straight .. arched)'),
+  browAngle: F('brows', 'Angle (a peak)'),
+  browThick: F('brows', 'Thickness'),
+  browHeight: F('brows', 'Height'),
+  browGap: F('brows', 'Gap between them'),
+  noseLength: F('face', 'Nose length'),
+  noseWidth: F('face', 'Nose width'),
+  noseBridge: F('face', 'Nose bridge'),
+  noseTip: F('face', 'Nose tip (up, out)'),
+  cheekbones: F('face', 'Cheekbones'),
+  jaw: F('face', 'Jaw width'),
+  chin: F('face', 'Chin'),
+  ears: F('face', 'Ears: size'),
+  earsOut: F('face', 'Ears: out'),
+  forehead: F('face', 'Forehead'),
+  faceWidth: F('face', 'Face width'),
+  lines: F('face', 'Age lines (over his age)'),
+  fem: F('face', "Woman's head (0 man .. 1 woman)", 0, 1),
+};
+export const FACE_KEYS = Object.keys(FACE_FIELDS);
+/** The colours (hex '#rrggbb'; null: the base's: the seed's iris, the skin's lips, his hair's brows). */
+export const FACE_COLOURS = { iris: 'Iris', lips: 'Lips', brows: 'Brows' };
+export const FACE_GROUPS = [
+  ['eyes', '👁 Eyes'],
+  ['mouth', '👄 Mouth and lips'],
+  ['teeth', '🦷 Teeth'],
+  ['brows', '〰 Eyebrows'],
+  ['face', '👃 Nose, cheeks, jaw, ears'],
+];
+/** Teeth: 20 (10 a row), as the shader counts them (garment.js: across the arc, his right first). */
+export const TEETH = 20;
+
+/** Irises (sRGB): what the swatches offer. */
+export const IRISES = { brown: '#5a3a1e', dark: '#2e1d10', hazel: '#7a6a36', amber: '#a06a22', green: '#4f7a4a', blue: '#5a86b4', grey: '#8a96a0', violet: '#6a5a8c' };
+
+/**
+ * The presets: whole faces, and parts (an eye shape, a brow shape) laid over what is there
+ * (`part: true`: only its own keys set).
+ */
+export const FACE_PRESETS = {
+  base: { label: 'Base face', face: {} },
+  woman: { label: "Woman's head", face: { fem: 1 } },
+  delicate: { label: 'Delicate', face: { fem: 0.4, noseWidth: -0.4, noseLength: -0.3, jaw: -0.5, chin: -0.3, eyeSize: 0.3, upperLip: 0.2, lowerLip: 0.3, browThick: -0.3 } },
+  rugged: { label: 'Rugged', face: { jaw: 0.8, chin: 0.6, cheekbones: 0.5, noseWidth: 0.4, noseBridge: 0.5, browThick: 0.6, browHeight: -0.5, browArch: -0.6, eyeSize: -0.2, forehead: -0.3 } },
+  broad: { label: 'Broad', face: { faceWidth: 0.8, jaw: 0.6, noseWidth: 0.6, mouthWidth: 0.4, eyeSpacing: 0.4, ears: 0.3 } },
+  narrow: { label: 'Narrow, long', face: { faceWidth: -0.7, jaw: -0.4, noseLength: 0.6, chin: 0.5, eyeSpacing: -0.4, mouthWidth: -0.3 } },
+  aged: { label: 'Weathered', face: { lines: 0.6, sclera: 0.45, scleraRed: 0.2, teethShade: 0.7, teethGap: 0.3, missing: [3, 12], hood: 0.5, lowerLip: -0.3, corners: -0.4 } },
+  pirate: { label: 'Old salt', face: { lines: 0.5, teethShade: 0.9, teethGap: 0.45, missing: [2, 5, 11, 16], noseWidth: 0.5, noseTip: -0.3, browThick: 0.7, browAngle: 0.5, scleraRed: 0.35, sclera: 0.5 } },
+  // the eyes' shapes
+  almond: { label: 'Almond eyes', part: true, face: { eyeOpen: -0.15, eyeLower: -0.25, eyeTilt: 0.35, hood: 0, monolid: 0 } },
+  round: { label: 'Round eyes', part: true, face: { eyeOpen: 0.7, eyeLower: 0.6, eyeTilt: 0, hood: 0, monolid: 0 } },
+  hooded: { label: 'Hooded eyes', part: true, face: { eyeOpen: -0.1, eyeLower: 0, hood: 0.85, monolid: 0 } },
+  mono: { label: 'Monolid', part: true, face: { eyeOpen: -0.35, eyeLower: -0.2, eyeTilt: 0.3, hood: 0.35, monolid: 1 } },
+  // the brows' shapes
+  straight: { label: 'Straight brows', part: true, face: { browArch: -0.9, browAngle: 0 } },
+  arched: { label: 'Arched brows', part: true, face: { browArch: 0.9, browAngle: 0 } },
+  angled: { label: 'Angled brows', part: true, face: { browArch: -0.2, browAngle: 0.9 } },
+};
+export const FACE_PRESET_KEYS = Object.keys(FACE_PRESETS);
+
+/** The woman's head: what fem 1 adds to the sliders (her proportions, jaw and brow, lips). */
+export const FEM = {
+  jaw: -0.6, chin: -0.35, noseWidth: -0.4, noseLength: -0.3, noseBridge: -0.35, noseTip: 0.3, cheekbones: 0.35,
+  upperLip: 0.45, lowerLip: 0.4, bow: 0.4, mouthWidth: -0.1, eyeSize: 0.3, eyeOpen: 0.15, browHeight: 0.45,
+  browThick: -0.55, browArch: 0.5, faceWidth: -0.3, forehead: 0.35, ears: -0.25,
+};
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const HEX = /^#?([0-9a-f]{6})$/i;
+const hexOf = (v) => {
+  const m = HEX.exec(String(v ?? ''));
+  return m ? '#' + m[1].toLowerCase() : null;
+};
+const lin = (hex) => {
+  const v = parseInt(hex.slice(1), 16);
+  return [16, 8, 0].map((b) => Math.pow(((v >> b) & 255) / 255, 2.2));
+};
+
+/** A face made whole: the sliders in range (2 decimals), the colours hex, the missing teeth sorted; only what is set. null: the base. */
+export function normalizeFace(f) {
+  if (!f || typeof f !== 'object') return null;
+  const o = {};
+  for (const k of FACE_KEYS) {
+    const v = f[k];
+    if (!Number.isFinite(v)) continue;
+    const D = FACE_FIELDS[k];
+    const x = +clamp(v, D.min, D.max).toFixed(2);
+    // (fem: 0 is kept, a man's head under a woman's body)
+    if (x !== 0 || k === 'fem') o[k] = x;
+  }
+  for (const k of Object.keys(FACE_COLOURS)) {
+    const h = hexOf(f[k]);
+    if (h) o[k] = h;
+  }
+  if (Array.isArray(f.missing)) {
+    const m = [...new Set(f.missing.filter((i) => Number.isInteger(i) && i >= 0 && i < TEETH))].sort((a, b) => a - b);
+    if (m.length) o.missing = m;
+  }
+  return Object.keys(o).length ? o : null;
+}
+
+/** A preset laid over a face (a part: over it; a whole face: in its place, its colours kept). */
+export function applyFacePreset(f, k) {
+  const P = FACE_PRESETS[k];
+  if (!P) return normalizeFace(f);
+  if (P.part) return normalizeFace({ ...(f ?? {}), ...P.face });
+  const keep = {};
+  for (const c of Object.keys(FACE_COLOURS)) if (f?.[c]) keep[c] = f[c];
+  return normalizeFace({ ...keep, ...P.face });
+}
+
+/** How much of the woman's head (fem): his face's own, else by his body (ctx.woman). */
+export const femOf = (f, ctx = {}) => (Number.isFinite(f?.fem) ? clamp(f.fem, 0, 1) : ctx.woman ? 1 : 0);
+
+/** A slider's value as the shader gets it: his own plus the woman's head's (fem × FEM), in its range. */
+export function faceValue(f, k, ctx = {}) {
+  const D = FACE_FIELDS[k];
+  return clamp((Number.isFinite(f?.[k]) ? f[k] : 0) + femOf(f, ctx) * (FEM[k] ?? 0), D.min, D.max);
+}
+
+/**
+ * The shader's uniform array (FX_N vec4s; operator/faceRig.js and garment.js read it by these slots):
+ *  0 iris rgb (linear), iris on · 1 pupil, sclera, scleraRed, limbal · 2 eyeSize, eyeSpacing, eyeHeight, eyeTilt
+ *  3 eyeOpen, eyeLower, hood, monolid · 4 mouthWidth, upperLip, lowerLip, bow · 5 lips rgb, lips on
+ *  6 corners, teethShade, teethSize, teethGap · 7 missing (a bit a tooth), browArch, browAngle, browThick
+ *  8 browHeight, browGap, brows on, lines · 9 brows rgb, fem · 10 noseLength, noseWidth, noseBridge, noseTip
+ *  11 cheekbones, jaw, chin, ears · 12 earsOut, forehead, faceWidth, 0
+ */
+export function faceUniforms(f, ctx = {}, out = new Float32Array(FX_N * 4)) {
+  out.fill(0);
+  const v = (k) => faceValue(f, k, ctx);
+  const put = (slot, a, b, c, d) => out.set([a, b, c, d], slot * 4);
+  if (f?.iris) put(0, ...lin(f.iris), 1);
+  put(1, v('pupil'), v('sclera'), v('scleraRed'), v('limbal'));
+  put(2, v('eyeSize'), v('eyeSpacing'), v('eyeHeight'), v('eyeTilt'));
+  put(3, v('eyeOpen'), v('eyeLower'), v('hood'), v('monolid'));
+  put(4, v('mouthWidth'), v('upperLip'), v('lowerLip'), v('bow'));
+  if (f?.lips) put(5, ...lin(f.lips), 1);
+  put(6, v('corners'), v('teethShade'), v('teethSize'), v('teethGap'));
+  let bits = 0;
+  for (const i of f?.missing ?? []) bits |= 1 << i;
+  put(7, bits, v('browArch'), v('browAngle'), v('browThick'));
+  put(8, v('browHeight'), v('browGap'), f?.brows ? 1 : 0, v('lines'));
+  if (f?.brows) out.set(lin(f.brows), 36);
+  out[39] = femOf(f, ctx);
+  put(10, v('noseLength'), v('noseWidth'), v('noseBridge'), v('noseTip'));
+  put(11, v('cheekbones'), v('jaw'), v('chin'), v('ears'));
+  put(12, v('earsOut'), v('forehead'), v('faceWidth'), 0);
+  return out;
+}
+/** Is a uniform array the base face's (every slot 0)? */
+export const isBaseFace = (FX) => !FX || FX.every((x) => x === 0);
+/** A short key for a face as drawn (his own and the woman's head): '' the base. */
+export function faceKey(f, ctx = {}) {
+  const U = faceUniforms(f, ctx);
+  return isBaseFace(U) ? '' : Array.from(U, (x) => +x.toFixed(3)).join(',');
+}
