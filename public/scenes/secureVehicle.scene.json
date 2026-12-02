@@ -1,0 +1,97 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "secureVehicle",
+ "name": "Securing a vehicle: a squad checks a jeep left standing before it mounts (PLAN3 DG)",
+ "description": "A blue squad of five on a dirt yard, a jeep left standing 14 m off. Told to mount up while suspecting it (window.fire.sim.squads[0].suspect, then ai/squadVehicle.js startBoarding), they secure it first: the leader calls \"Secure the vehicle! Covering arcs!\", the men take a ring round it each facing out over his arc, two go round it crouching at its corners to look under it and at the door to look in; \"Vehicle clear!\", then they get in one by one, the best driver at the wheel (ai/crewSkills.js). A hostile near it while they check: \"Contact at the vehicle!\", the boarding given up.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Securing a vehicle: a squad checks a jeep left standing before it mounts (PLAN3 DG)",
+  "description": "A blue squad of five on a dirt yard, a jeep left standing 14 m off. Told to mount up while suspecting it (window.fire.sim.squads[0].suspect, then ai/squadVehicle.js startBoarding), they secure it first: the leader calls \"Secure the vehicle! Covering arcs!\", the men take a ring round it each facing out over his arc, two go round it crouching at its corners to look under it and at the door to look in; \"Vehicle clear!\", then they get in one by one, the best driver at the wheel (ai/crewSkills.js). A hostile near it while they check: \"Contact at the vehicle!\", the boarding given up.",
+  "world": {
+   "size": [
+    40,
+    6,
+    40
+   ],
+   "h": 0.25,
+   "ground": "soil"
+  },
+  "weather": {
+   "ambient": 16,
+   "humidity": 0.5,
+   "windSpeed": 2,
+   "windDir": 0,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 15,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    8,
+    14,
+    2
+   ],
+   "target": [
+    20,
+    0,
+    24
+   ]
+  },
+  "objects": [
+   {
+    "type": "car",
+    "params": {
+     "side": "blue",
+     "heavy": true,
+     "crewMen": 0
+    },
+    "x": 20,
+    "z": 26,
+    "y": "auto",
+    "rotation": 90
+   },
+   {
+    "type": "squad",
+    "params": {
+     "unit": "Alpha",
+     "side": "blue",
+     "size": 5,
+     "threatX": 0,
+     "threatZ": 40
+    },
+    "x": 20,
+    "z": 10
+   }
+  ]
+ }
+}

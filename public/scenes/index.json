@@ -327,6 +327,16 @@
    "bytes": 3502
   },
   {
+   "id": "secureVehicle",
+   "name": "Securing a vehicle: a squad checks a jeep left standing before it mounts (PLAN3 DG)",
+   "file": "secureVehicle.scene.json",
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A blue squad of five on a dirt yard, a jeep left standing 14 m off. Told to mount up while suspecting it (window.fire.sim.squads[0].suspect, then…",
+   "bytes": 2761
+  },
+  {
    "id": "spiderForest",
    "name": "Spider forest: the giant spider in its web, monkeys in the trees, songbirds",
    "file": "spiderForest.scene.json",
