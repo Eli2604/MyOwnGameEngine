@@ -14,7 +14,8 @@
  *         with lateral branches (whorled, or spiralled by the divergence angle), or a bole
  *         breaking up into limbs, each branching again by order, bent by gravitropism, their
  *         reach set by the crown's shape; (palm) a leaning stem, arching fronds, a skirt of
- *         dead ones
+ *         dead ones; (bamboo) a clump of jointed culms, branches from the upper nodes, sprays of
+ *         narrow leaves (PLAN3 DE)
  *
  * Branches thinner than a voxel get an effective density (real cross-section /
  * voxel cross-section), so they carry the right fuel and burn through quickly.
@@ -88,8 +89,9 @@ export default {
     let ignite;
 
     const tree = (o = {}) => ({ species, kind, skeleton, ...(p.bloom >= 0 ? { bloom: p.bloom } : {}), ...o });
-    const G = { p, S, h, rng, H, CR, prims, seg, leafBall, trunk, deadBranches, add, norm, tree };
+    const G = { p, S, h, rng, H, CR, prims, seg, leafBall, trunk, deadBranches, add, norm, tree, skeleton };
     if (S.form === 'branching') return branching(G);
+    if (S.form === 'bamboo') return bamboo(G);
     if (S.form === 'palm') return palm(G);
     if (S.form === 'ancientOak') return ancientOak(G);
 
@@ -360,6 +362,72 @@ function palm({ p, S: K, h, rng, H, CR, seg, add, norm, tree, prims }) {
   for (let k = 0; k < (p.deadBranches ?? 0); k++) frond(rng() * Math.PI * 2, -1.6, 0.3, true);
   const ignite = { p: [top[0], top[1] - 0.5, top[2]], radius: Math.max(0.3, h * 2), power: 20000 };
   return { prims, ignite, tree: tree() };
+}
+
+/**
+ * A bamboo clump (PLAN3 DE): p.branches culms from a small disc of rhizome (denser in the middle),
+ * each its own height (the young ones shorter) and thickness (p.trunkRadius the tallest's at its foot,
+ * tapering to under half at its top), leaning out a little and bowing at the top under its leaves.
+ * A culm is jointed: internodes short at its foot, longest at mid height, shorter again up top; each
+ * skeleton segment is three internodes, its foot on a node (render/trees.js rings the nodes from
+ * that). Hollow: its wood a third of a solid stem's (it burns quickly, the charred culms snap). From
+ * every other node of its upper part a thin branch, alternating sides, rising then levelling, a spray
+ * of leaves along its outer half (shorter toward the top); a plume of leaves at the tip. Dead culms,
+ * dry and leaning out of the clump (p.deadBranches: a chance of one each).
+ */
+function bamboo({ p, h, rng, H, CR, prims, seg, tree, skeleton, S: K }) {
+  const n = Math.max(1, Math.round(p.branches));
+  const r0 = p.trunkRadius;
+  const spread = Math.min(CR * 0.4, 0.12 + 0.045 * n);
+  const leaf = (a, b, r) => prims.push({ shape: 'capsule', a, b, r, material: K.leaves, mode: 'fill', fill: p.foliageDensity * 0.75, moisture: p.foliageMoisture, color: K.leafColor, variation: 0.2, seed: rng() });
+  const culm = (c, dead) => {
+    const az = (c / n) * Math.PI * 2 + rng() * 0.9;
+    const rr = spread * Math.sqrt(rng());
+    const dx = Math.cos(az), dz = Math.sin(az);
+    const Hc = H * (dead ? 0.5 + 0.2 * rng() : 0.62 + 0.38 * rng());
+    const rc = Math.max(0.012, r0 * (0.6 + 0.4 * (Hc / H)));
+    // (out from the clump's middle, more for the outer ones; the top bowing out under its leaves)
+    const lean = (dead ? 0.35 : 0.03 + 0.08 * rng()) * (0.4 + rr / Math.max(spread, 1e-3));
+    const arch = dead ? 0.05 : 0.06 + 0.1 * rng();
+    const at = (f) => {
+      const off = (lean * f + arch * f * f * f) * Hc;
+      return [rr * dx + dx * off, Hc * f * (1 - 0.35 * (lean * f) ** 2), rr * dz + dz * off];
+    };
+    // the nodes (fractions of its length): internodes from ~0.8 % of it at the foot to ~3 % at mid height
+    const nodes = [0];
+    for (let f = 0; f < 1; ) {
+      f += 0.008 + 0.03 * Math.sin(Math.PI * Math.min(1, f * 1.1));
+      nodes.push(Math.min(1, f));
+    }
+    // the culm: a segment every three internodes, its foot on a node
+    for (let k = 0; k + 1 < nodes.length; k += 3) {
+      const f0 = nodes[k], f1 = nodes[Math.min(nodes.length - 1, k + 3)];
+      seg(at(f0), at(f1), rc * (1 - 0.55 * (f0 + f1) * 0.5), dead ? 'deadWood' : K.wood);
+      prims[prims.length - 1].density *= 0.35; // (hollow)
+      skeleton[skeleton.length - 1].culm = true;
+    }
+    if (dead) return;
+    // the branches from every other node of its upper part, alternating sides, and their leaves
+    let side = rng() < 0.5 ? 1 : -1;
+    for (let k = 2; k < nodes.length - 1; k += 2) {
+      const f = nodes[k];
+      if (f < 0.4) continue;
+      side = -side;
+      const q = at(f);
+      const ba = az + side * (0.9 + 0.6 * rng()) + (rng() - 0.5) * 0.6;
+      const reach = CR * (0.35 + 0.65 * Math.sin((Math.PI * (f - 0.4)) / 0.62)) * (0.7 + 0.5 * rng());
+      const mid = [q[0] + Math.cos(ba) * reach * 0.5, q[1] + reach * 0.32, q[2] + Math.sin(ba) * reach * 0.5];
+      const end = [q[0] + Math.cos(ba) * reach, q[1] + reach * 0.12, q[2] + Math.sin(ba) * reach];
+      // (one thin segment: a second for its bend doubled the bark drawn for little seen)
+      seg(q, [end[0], end[1] + reach * 0.1, end[2]], 0.008);
+      leaf(mid, [end[0], end[1] - reach * 0.12, end[2]], 0.16 + 0.1 * (reach / Math.max(CR, 0.1)));
+    }
+    // the plume at its tip
+    leaf(at(0.88), at(1), 0.22);
+  };
+  for (let c = 0; c < n; c++) culm(c, false);
+  for (let k = 0; k < (p.deadBranches ?? 0); k++) if (rng() < 0.6) culm(rng() * n, true);
+  return { prims, ignite: { p: [0, 0.3, 0], radius: Math.max(0.3, h * 2), power: 15000 }, tree: tree() };
 }
 
 /**

@@ -65,6 +65,7 @@ const PRESETS = {
   'Needle forest': { name: 'Needle forest', shape: 'ellipse', width: 20, depth: 16, height: 0, slope: 0, surface: 'soil', ...FORESTS.needle },
   'Broadleaf wood': { name: 'Broadleaf wood', shape: 'ellipse', width: 20, depth: 16, height: 0, slope: 0, surface: 'grass', ...FORESTS.broadleaf },
   Jungle: { name: 'Jungle', shape: 'ellipse', width: 20, depth: 16, height: 0, slope: 0, surface: 'mud', ...FORESTS.jungle },
+  'Bamboo grove': { name: 'Bamboo grove', shape: 'ellipse', width: 16, depth: 12, height: 0, slope: 0, surface: 'soil', ...FORESTS.bamboo },
   'Hot spring': { name: 'Hot spring', shape: 'ellipse', width: 5, depth: 4, height: -0.8, slope: 1, surface: 'hotSpring', level: -0.2 },
   Desert: { name: 'Desert', shape: 'rectangle', width: 24, depth: 20, height: 0, slope: 3, surface: 'desert', dunes: 1.5, duneDir: 0 },
   Beach: { name: 'Beach', shape: 'rectangle', width: 16, depth: 10, height: 0, slope: 0, surface: 'beach', beachDrop: 1.6, level: -0.4 },

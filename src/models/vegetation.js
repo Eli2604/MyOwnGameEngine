@@ -21,12 +21,15 @@ export const VEG_MIXES = {
   needle: [['spruce', 4], ['fir', 3], ['pine', 3], ['larch', 1]],
   broadleaf: [['oak', 4], ['beech', 3], ['maple', 2], ['birch', 2], ['plane', 1]],
   jungle: [['jungleGiant', 2], ['kapok', 1], ['fig', 2], ['palm', 3], ['treeFern', 2]],
+  // the bamboo grove (PLAN3 DE): clumps of culms, little else under them
+  bamboo: [['bamboo', 1]],
 };
 /** The undergrowth's mixes (a shrub kind 'mix: …'): what grows under each forest's trees. */
 export const SHRUB_MIXES = {
   needle: [['juniper', 2], ['fern', 2], ['shrub', 1]],
   broadleaf: [['shrub', 3], ['fern', 2]],
   jungle: [['fern', 4], ['banana', 3], ['treeFern', 1], ['shrub', 1]],
+  bamboo: [['fern', 3], ['shrub', 1]],
 };
 /**
  * The forests (PLAN3 CW), painted by area or with the Plant brush: the vegetation fields each sets
@@ -38,9 +41,11 @@ export const FORESTS = {
   needle: { trees: 'mix: needle', treeDensity: 7, treeAge: 60, ageSpread: 0.5, shrubs: 6, shrubKind: 'mix: needle', deadWood: 1.5, mushrooms: 0.1, grassTufts: 0.5, flowers: 0 },
   broadleaf: { trees: 'mix: broadleaf', treeDensity: 4, treeAge: 70, ageSpread: 0.6, shrubs: 8, shrubKind: 'mix: broadleaf', deadWood: 2, mushrooms: 0.15, grassTufts: 1, flowers: 0.5, flowerColor: 'wildflowers' },
   jungle: { trees: 'mix: jungle', treeDensity: 6, treeAge: 50, ageSpread: 0.7, shrubs: 24, shrubKind: 'mix: jungle', deadWood: 1, mushrooms: 0.05, grassTufts: 0, flowers: 0.3, flowerColor: 'mixed' },
+  // (a clump every ~2.5 m, their culms 8–16 m; the dense shade leaves only a few ferns and the litter)
+  bamboo: { trees: 'mix: bamboo', treeDensity: 16, treeAge: 8, ageSpread: 0.5, shrubs: 3, shrubKind: 'mix: bamboo', deadWood: 0.5, mushrooms: 0.05, grassTufts: 0, flowers: 0 },
 };
 const KIND_OPTIONS = ['none', ...Object.keys(VEG_MIXES).map((k) => 'mix: ' + k), ...Object.keys(TREE_KINDS)];
-const SHRUB_OPTIONS = ['shrub', 'juniper', 'dwarfPine', 'treeFern', 'fern', 'banana', ...Object.keys(SHRUB_MIXES).map((k) => 'mix: ' + k)];
+const SHRUB_OPTIONS = ['shrub', 'juniper', 'dwarfPine', 'treeFern', 'fern', 'banana', 'bamboo', ...Object.keys(SHRUB_MIXES).map((k) => 'mix: ' + k)];
 
 /** The vegetation fields (an area's, a patch's): their defaults and how the editor shows them. */
 export const VEG_PARAMS = {

@@ -55,12 +55,13 @@ export const TREE_GROUPS = {
   broadleaf: [[0.35, 0.7, 0.2], 'Broadleaf trees'],
   jungle: [[0.05, 0.6, 0.45], 'Jungle and palms'],
   undergrowth: [[0.7, 0.85, 0.3], 'Undergrowth (shrubs, ferns)'],
+  bamboo: [[0.55, 0.8, 0.15], 'Bamboo'],
 };
 const NEEDLE = new Set(['pine', 'spruce', 'fir', 'larch', 'conifer']);
 const JUNGLE = new Set(['palm', 'kapok', 'fig', 'treeFern', 'jungleGiant']);
 const UNDER = new Set(['shrub', 'juniper', 'dwarfPine', 'fern', 'banana']);
 /** A tree kind's group on the map. */
-export const treeGroup = (kind) => (NEEDLE.has(kind) ? 'needle' : JUNGLE.has(kind) ? 'jungle' : UNDER.has(kind) ? 'undergrowth' : 'broadleaf');
+export const treeGroup = (kind) => (kind === 'bamboo' ? 'bamboo' : NEEDLE.has(kind) ? 'needle' : JUNGLE.has(kind) ? 'jungle' : UNDER.has(kind) ? 'undergrowth' : 'broadleaf');
 
 /** The hypsometric ramp: t 0 (lowest) .. 1 (highest) → [r, g, b]. */
 const RAMP = [
