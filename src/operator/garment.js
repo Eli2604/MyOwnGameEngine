@@ -256,8 +256,8 @@ void eyeSurf(){
  c*=1.-.5*crypt;
  c*=1.-(.3+.45*max(uFX[1].w+.4,0.))*smoothstep(.72,1.,t); // the limbal ring
  vec3 scl=mix(mix(lin(vec3(.86,.83,.79)),lin(vec3(.82,.74,.5)),uFX[1].y),lin(vec3(.8,.62,.58)),smoothstep(.75,1.,er)*.4);
- float vein=smoothstep(.45,1.,er)*smoothstep(.52,.6,vn(vec3(an*7.,er*16.,5.)))*(1.-smoothstep(.0,.08,abs(vn(vec3(an*13.,er*6.,9.))-.5)));
- scl=mix(scl,lin(vec3(.72,.2,.18)),vein*(.15+.85*uFX[1].z)*.8*mix(.4,1.,dd));
+ float vein=smoothstep(.45,.95,er)*(1.-smoothstep(.0,.06+.05*uFX[1].z,abs(vn(vec3(an*11.,er*5.,9.))-.5)))*mix(.5,1.,smoothstep(.4,.6,vn(vec3(an*5.,er*3.,5.))));
+ scl=mix(scl,lin(vec3(.72,.2,.18)),vein*(.12+.88*uFX[1].z)*.85*mix(.4,1.,dd));
  sc=mix(scl,c,1.-smoothstep(IR-.02,IR+.015,er));
  sc*=1.-.35*(1.-smoothstep(.0,.035,abs(er-IR)));
  sc=mix(sc,vec3(.004),1.-smoothstep(pr-.025,pr+.02,er));
@@ -363,7 +363,7 @@ export const GARMENT_FRAG = `
  // ten a row across vUV.y, the upper row vUV.x 0, the lower 1)
  else if(id==22){float ta=vUV.y*4.5;float tf=fract(ta);float db=min(tf,1.-tf);int k=clamp(int(floor(ta))+5,0,9)+(vUV.x>.5?10:0);
   vec3 tc=mix(lin(vec3(.9,.88,.8)),lin(vec3(.72,.6,.38)),uFX[6].y)*(.92+.1*vA(p,3000.));
-  sc=tc*(1.-.45*(1.-smoothstep(0.,.07,db)));float gp=.25*uFX[6].w;
+  sc=tc*(1.-.45*(1.-smoothstep(0.,.07,db)));float gp=.13*uFX[6].w;
   if(gp>0.)sc=mix(sc,vec3(.012,.003,.003),1.-smoothstep(gp,gp+.05,db));
   if(((int(uFX[7].x+.5)>>k)&1)==1)sc=vec3(.012,.003,.003);
   sr=.22;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}

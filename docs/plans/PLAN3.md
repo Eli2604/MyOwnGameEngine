@@ -2891,7 +2891,7 @@ so editor panel required."
 
 ## Phase DB — sculpted faces: eyes, mouth, teeth, brows, the woman's head
 
-**Status: built 2026-12-02 (branch `sculptFaces`); node-tested.**
+**Status: built 2026-12-02 (branch `sculptFaces`); node-tested; seen in a browser (below).**
 The request (user, 2026-12-01; docs/TODO.md item 5): "Further improving sculpting: eyes colours, size,
 mouth, teeth, eyebrows, ..." ([people-and-ai.md](../engine/people-and-ai.md#his-face-sculpted-eyes-mouth-teeth-brows-the-womans-head-simfacesculptjs-rigfacepaneljs))
 
@@ -2916,6 +2916,18 @@ mouth, teeth, eyebrows, ..." ([people-and-ai.md](../engine/people-and-ai.md#his-
   the face framed, the body's brushes on his head; live, saved as each slider ends.
 - **Tests**: [test/faceSculpt.test.js](../../test/faceSculpt.test.js), test/sculptPanel.test.js *the 😀 Face
   tab*; faceAnim, garment, groom, groomFigure, bodyLayers, rigAgents, sculptFigure as before.
+- **Seen in a browser** (2026-12-02, one headless GPU Chrome; captures in %TEMP%/claude/sculptFaces-shots,
+  df-01..12): the program compiles (D3D11); three faces sculpted apart in the lab (blue round eyes and
+  full red lips; a green-eyed monolid with angled brows and a broad jaw; grey hooded eyes, straight
+  pale brows, a long nose, big ears), and angry; the iris close (fibres, crypts, collarette, limbal
+  ring; amber with a wide pupil and a yellowed sclera); teeth with gaps and three missing seen with the
+  jaw open, none shut; the woman's head beside the man's (front and three-quarter); the 😀 Face tab in
+  the Rig's sculpt mode, a face set through it and saved. After it: the gaps between teeth narrowed
+  (they read as a barcode at 0.6) and the bloodshot veins made stronger (not re-captured).
+- **Left**: the faces' fields do not reach the long hair's cards (only the shells follow); the lower
+  lid stands a little off the skin below it in a close-up (as before this phase); the Face tab frames
+  the face off-centre beside the panel; the vertex normals are not turned by the shape's fields (a
+  slider at its end shades a little flat); the woman's neck seam (docs/TODO.md) not looked at.
 
 ## Order
 
