@@ -40,6 +40,9 @@ float snowNoise(vec2 p) {
 }
 `;
 
+/** How far (m) the snow's mesh reaches out over the land round the box (the seam at its edge covered). */
+export const SNOW_LIP = 0.3;
+
 export class SnowRenderer {
   constructor(root) {
     this.root = root;
@@ -186,11 +189,13 @@ export class SnowRenderer {
     for (let z = 0; z < sz; z++)
       for (let x = 0; x < sx; x++) {
         const j = x + sx * z;
-        // (the outer cells' vertices out to the box's edge: at their middles a strip of half a cell
-        // of bare ground was left round the scene, a dark border against the snowy land round it)
-        pos[j * 3] = x === 0 ? 0 : x === sx - 1 ? sx * sh : (x + 0.5) * sh;
+        // (the outer cells' vertices out past the box's edge by SNOW_LIP: at their middles a strip of
+        // half a cell of bare ground was left round the scene, a dark border against the snowy land
+        // round it; at the edge itself the ground's side under the snow's few centimetres still
+        // showed as a thin dark dotted line)
+        pos[j * 3] = x === 0 ? -SNOW_LIP : x === sx - 1 ? sx * sh + SNOW_LIP : (x + 0.5) * sh;
         pos[j * 3 + 1] = base[j];
-        pos[j * 3 + 2] = z === 0 ? 0 : z === sz - 1 ? sz * sh : (z + 0.5) * sh;
+        pos[j * 3 + 2] = z === 0 ? -SNOW_LIP : z === sz - 1 ? sz * sh + SNOW_LIP : (z + 0.5) * sh;
         cell[j * 2] = x;
         cell[j * 2 + 1] = z;
       }

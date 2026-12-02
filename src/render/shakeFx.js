@@ -92,13 +92,41 @@ export function spawnPlume(pool, f, rnd = Math.random) {
     const out = (r / Math.max(0.1, f.R)) * (0.6 + 0.12 * v0) * (0.5 + rnd());
     pool.add(x + Math.cos(a) * r, y + 0.1, z + Math.sin(a) * r, Math.cos(a) * out, up, Math.sin(a) * out, 2 * up / 9.81 + 1, (0.06 + 0.03 * f.R) * (0.5 + rnd()), 0, 0.12, 0, y - 0.05);
   }
-  const nm = Math.min(320, Math.round(30 + 12 * f.H));
+  // (the puffs off its top fewer and smaller than they were: 320 of up to 10 m piled into one white
+  // cloud over the column; the column's drops and the base surge read now)
+  const nm = Math.min(160, Math.round(20 + 5 * f.H));
   for (let k = 0; k < nm; k++) {
     const a = rnd() * TAU;
-    const top = rnd() < 0.6;
+    const top = rnd() < 0.45;
     const r = top ? f.R * rnd() : f.R * (1 + 2 * rnd());
-    pool.add(x + Math.cos(a) * r, y + (top ? f.H * (0.3 + 0.6 * rnd()) : 0.4), z + Math.sin(a) * r, Math.cos(a) * (top ? 1 : 3 + 0.2 * f.H), top ? v0 * 0.25 : 0.6, Math.sin(a) * (top ? 1 : 3 + 0.2 * f.H), 4 + 3 * rnd(), (0.8 + 0.15 * f.H) * (0.6 + rnd()), 1, top ? 0.8 : 0.6, 0.6);
+    pool.add(x + Math.cos(a) * r, y + (top ? f.H * (0.3 + 0.6 * rnd()) : 0.4), z + Math.sin(a) * r, Math.cos(a) * (top ? 1 : 3 + 0.2 * f.H), top ? v0 * 0.25 : 0.6, Math.sin(a) * (top ? 1 : 3 + 0.2 * f.H), 4 + 3 * rnd(), (top ? 0.5 + 0.06 * f.H : 0.6 + 0.05 * f.H) * (0.6 + rnd()), 1, top ? 0.8 : 0.6, top ? 0.6 : 0.3);
   }
+}
+
+/**
+ * The dome's spray (a texture over the hemisphere: u round it, v up it): streaks running up its
+ * sides, broken, whiter toward the top, the foot darker (the sea showing through the thinning spray).
+ */
+export function domeStreaks(W = 128, H = 32, rnd = Math.random) {
+  const data = new Uint8Array(W * H * 4);
+  const col = Array.from({ length: W }, () => 0.75 + 0.25 * rnd());
+  for (let i = 0; i < W; i++) col[i] = (col[i] + col[(i + 1) % W] + col[(i + W - 1) % W]) / 3;
+  for (let j = 0; j < H; j++)
+    for (let i = 0; i < W; i++) {
+      const v = j / (H - 1);
+      const s = col[i] * (0.62 + 0.38 * Math.sqrt(v)) * (0.92 + 0.08 * rnd());
+      const k = (i + W * j) * 4;
+      data[k] = Math.round(255 * Math.min(1, s * 0.93));
+      data[k + 1] = Math.round(255 * Math.min(1, s * 0.97));
+      data[k + 2] = Math.round(255 * Math.min(1, s));
+      data[k + 3] = 255;
+    }
+  const t = new THREE.DataTexture(data, W, H, THREE.RGBAFormat);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
 }
 
 /** The dome: the surface over the blast lifted, white with spray, for a fraction of a second. */
@@ -120,8 +148,10 @@ export class ShakeFxRenderer {
     this.view = { push: [], trem: [], ripple: [] };
     this.seen = 0;
     this.pending = [];
-    this.domeGeo = new THREE.SphereGeometry(1, 28, 10, 0, TAU, 0, Math.PI / 2);
-    this.domeMat = new THREE.MeshStandardMaterial({ color: 0xe9f1f2, roughness: 0.55, transparent: true, opacity: 0.95, depthWrite: false });
+    this.domeGeo = new THREE.SphereGeometry(1, 40, 12, 0, TAU, 0, Math.PI / 2);
+    // (the shattered surface: spray streaking up its sides, greyer and thinner down at its foot where
+    // the sea's colour shows through; a smooth white cap of 0.91 albedo bloomed into a glowing blob)
+    this.domeMat = new THREE.MeshStandardMaterial({ color: 0xc9d3d6, map: domeStreaks(), roughness: 0.85, transparent: true, opacity: 0.95, depthWrite: false });
     this.domes = [];
     this.stats = { sources: 0, ms: 0 };
   }
@@ -207,6 +237,7 @@ export class ShakeFxRenderer {
     this.parent.remove(this.group);
     this.domeGeo.dispose();
     for (const d of this.domes) d.mesh.material.dispose();
+    this.domeMat.map?.dispose();
     this.domeMat.dispose();
   }
 }
