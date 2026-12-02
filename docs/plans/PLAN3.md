@@ -3289,9 +3289,92 @@ makes them dizzy, and spoils the aim".
   shown your own shimmer; the unseen without the post pass (the low tiers) are hidden still and seen
   running; the AI does not shield its eyes from a flash or put on goggles in a storm.
 
+## Phase DH — the editor's files: new, open, save as, bake; scenes as data
+
+**Status: built 2026-12-02 (branch `sceneFiles`); node-tested; seen in a browser (below).**
+The request (user, 2026-12-02; docs/TODO.md item 7): "New, Open, Save, Save as for a scene: the scene,
+its objects, agents, terrain, weather, stories, clips and sounds saved as data, not code; Bake:
+precompute what a scene needs to start fast into its file; the scenes in code become example files
+loaded by the editor, using only the engine, objects and sounds; a scene file can be opened to edit,
+played as a movie or played as an environment."
+([editor-and-tools.md](../engine/editor-and-tools.md#scene-files-new-open-save-save-as-bake-plan3-dh))
+
+- **The format** (editor/sceneFile.js): one JSON file, `<name>.scene.json`: `{ format: 'fireSim.scene',
+  version: 1, id?, name, description, start: { as: 'environment' | 'movie' | 'edit', walk?, zone? },
+  scene: { … }, library?: { agents, groups, stories, clips, partClips, animSets }, bake?: { file,
+  version, keys } }`. `scene` is the description src/scenarios.js always had (world, weather,
+  timeScale, view, objects or zones and places; terrain brush layers, film cameras, the movie, groups
+  with their definitions are all in it already). A variant of another file (`base` + `at`: its place,
+  weather, camera, walk start) stands for the old scenario keys that are a place of a world now. An
+  old Export JSON (a bare scene) opens as version 1. One file, not a folder or zip: the scenes need no
+  assets of their own (models are the engine's, imported models live in the model library, a clip's
+  imported audio is a data URL in its clip); the bake goes beside it (`<name>.bake`) because it is
+  binary, large, and made again from the file.
+- **The library a file takes with it** (`pickLibrary` / `mergeLibrary`): the agents and groups it names
+  (and the agents those groups name), the stories with a node of this scene, the clip libraries
+  edited (custom clips with their sound cues, part clips, anim sets); opened, they are merged into
+  the editor's (an entry of the same name or id replaced).
+- **The File menu** (editor/fileMenu.js, in 🌍 Scene ▾): New, Open… (Ctrl+O; the browser's open dialog
+  where it has one, else a file input; a .bake chosen with it is used; drag and drop on the page),
+  Open example ▸ (public/scenes/index.json), Save (Ctrl+S: written into the file it came from through
+  the File System Access handle; else Save as), Save as… (Ctrl+Shift+S: the save dialog, else a
+  download through ui/saveFile.js), Bake / Bake every place / Save bake as…, *Starts as* (a place —
+  walking in it or not —, its movie, to edit) with ▶ to play it each way now. A • before the scene's
+  name in the bar when it changed (set by every undo step; the text compared before asking); New,
+  Open and the examples ask *Save / Don't save / Cancel*. Examples and files opened by address are
+  never written back (Save on one is Save as). `?scene=<id or address>&as=…&walk=1` opens a file at
+  the page's start.
+- **Bake** (sim/bake.js): per place (the start place, or every place of a world), its world built as
+  createSimulation builds it, with the drivers' map of its ground (ai/carDriver.js navGrid, unless a
+  door starts open), kept as its snapshot (sim/snapshot.js snapshotGraph; read back by the new
+  `readGraph`: new objects, each buffer unpacked once, a sparse buffer of zeros left as the zeros a new
+  buffer is). Keyed by what a build depends on (`bakeKey`: the place's world and voxel size, its objects'
+  parameters with their defaults, `within`, the starting air temperature, and `BAKE_VERSION`): an edit,
+  the quality setting's finer voxels, another air temperature or another engine version make it stale,
+  and the place is built as ever. main.js `load` and `zoneSim` take a baked place from the open
+  scene's `BakeStore`; a restart starts from it too while nothing changed (a running sky clock that
+  has moved the air temperature counts as a change). Kept in this browser
+  (IndexedDB `fire-bakes`, by the start place's key, the last 6), and as a gzipped `.bake` file.
+  Not baked: the renderer's meshes (made from the world in the page, the surface in its worker),
+  lighting (none precomputed in this engine; the PBR textures have their own cache), the simulation's
+  start (fires lit, the air settled).
+- **The scenes as data** (scripts/scenes.mjs `export | check | bake | list`): all 51 scenes of
+  src/scenarios.js are pure data once built (no functions, no classes: checked), so each is written as
+  a file; the 36 old keys as variant files; public/scenes/ (1.8 MB, index.json lists them). The editor's
+  examples open from these files (from the code only where they cannot be fetched). `check` (and the
+  test) say when a scene changed in code and its file did not.
+
+**What stays in code, and why:** no scene needs code of its own to play: the 51 scenes are written as
+data, and the behaviour they show comes from the engine's models and systems, never a scene key. What
+is still code is the *authoring* of the large ones: src/fantasyWorld.js, src/portCity.js (its 131
+places), src/campIsland.js, src/heliBattle.js, src/intro/introScene.js, src/office/officeScene.js and the
+lap films (cinema/routeFilm.js) generate their data with loops and helpers; the files hold the result.
+Editing those scenes as files (and dropping their generators) needs no new engine feature, only the
+decision to make the files the source (the films' scripts, src/intro/ and src/office/officeFilm.js,
+are code the movie runs: a generic data 'script' block for them is the feature that would be needed).
+
+**Tests** (test/sceneFiles.test.js, 12): a file written and read back the same, saved twice the same
+text; what the page adds not saved; old exports open, bad files refused; how a file starts; the
+library picked and merged; a baked place the same world as a build and the same run of the
+simulation; stale after an object moved, finer voxels, another air temperature, another bake version;
+gzipped and back; start place or every place; every example the same as its code scene, opened as the
+code opens it (variants too), building the same voxels, people, animals, doors and heaters; the File
+menu's unsaved changes, Save into its file, a file started as it says.
+
+**Bake, measured** (node, the start place of each of the 49 scenes with a world: build + drivers' map
+against a baked take): 8.8 s in all built, 1.4 s from bakes, ×6.4 (×2 the arena … ×16 the tank duel and
+the helicopter battle; the carrier 572 → 47 ms, the dunes 680 → 45 ms). In the browser (headless Chrome, the carrier's flight deck opened from its file): the world built in 2221 ms, from its bake in 78 ms (×28; the bake made in 2.3 s, 31 MB); the whole open ~88 s either way in that headless run, held by the settle (the shader programs compiled, the figures' sculpt: up to 90 s), which a bake does not touch.
+
+**Seen in a browser** (headless Chrome, captures in %TEMP%\claude\sceneFiles-work\shots\): squadRange opened from its file by `?scene=squadRange` (started as a place, as it says); the File menu (File · squadRange.scene.json, New … Bake, Starts as with ▶, In this browser, Examples); an object moved: *Save the changes…?* asked, Cancel kept it open; the file's text written and opened again: the same scene text, the same file text, 40 649 voxels and 18 objects both, not dirty; the carrier opened unbaked, baked, opened again from the bake (above); `temple` (a variant) opened from its file in the Fantasy world at the temple. A restart missed the bake there: the carrier's sky clock runs, the air temperature it starts at had moved (part of the key).
+
+**Left:** the renderer's meshes and the drawn trees are not baked (the surface mesher and the scatter
+run as the scene opens); a bake of every place of the Port city is large (hundreds of MB) and is read
+whole; nothing shared between bakes of one world; the big worlds' generators are still code (above);
+Save into the file it came from needs the File System Access API (Chrome, Edge): elsewhere Save downloads.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DH (scene files: `sceneFiles`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
