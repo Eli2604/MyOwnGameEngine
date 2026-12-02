@@ -17,18 +17,28 @@ const MAX = 80000;
  */
 export class RainPuddleRenderer {
   constructor(parent) {
-    const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-    this.aDepth = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1);
+    // one continuous sheet (puddleSheet): a vertex at each corner of the wet columns, shared by the
+    // columns round it, its height and depth theirs averaged (it was a flat square a column, at the
+    // voxel's top: run-off drew as a ladder of strips, one a terrace, a flooded plain as a checkerboard)
+    const geo = new THREE.BufferGeometry();
+    const V = MAX * 2;
+    this.aPos = new THREE.BufferAttribute(new Float32Array(V * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('position', this.aPos);
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(V * 3).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
+    this.aDepth = new THREE.BufferAttribute(new Float32Array(V), 1).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aDepth', this.aDepth);
     // (its flow: x and z speed, m/s, and the share of earth it carries)
-    this.aFlow = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
+    this.aFlow = new THREE.BufferAttribute(new Float32Array(V * 3), 3).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('aFlow', this.aFlow);
+    this.aIndex = new THREE.BufferAttribute(new Uint32Array(MAX * 6), 1).setUsage(THREE.DynamicDrawUsage);
+    geo.setIndex(this.aIndex);
+    geo.setDrawRange(0, 0);
     const mat = new THREE.MeshStandardMaterial({ color: 0x141a1f, roughness: 0.04, metalness: 0, transparent: true, depthWrite: false });
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, WATER_UNIFORMS);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float aDepth;\nattribute vec3 aFlow;\nvarying float vPD;\nvarying vec3 vPW;\nvarying vec3 vPF;')
-        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvPD = aDepth;\nvPF = aFlow;\nvPW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvPD = aDepth;\nvPF = aFlow;\nvPW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>\nvarying float vPD;\nvarying vec3 vPW;\nvarying vec3 vPF;\nuniform vec3 uWSky;\nvec3 pwN;\nfloat pwFoam;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}`)
         .replace(
@@ -87,26 +97,25 @@ diffuseColor.a = max(diffuseColor.a, pm * 0.95 * smoothstep(0.0005, 0.004, vPD))
 #include <opaque_fragment>`,
         );
     };
-    mat.customProgramCacheKey = () => 'rain-puddles-v3';
-    this.mesh = new THREE.InstancedMesh(geo, mat, MAX);
-    this.mesh.count = 0;
+    mat.customProgramCacheKey = () => 'rain-puddles-v4';
+    this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;
     parent.add(this.mesh);
-    this.m = new THREE.Matrix4();
   }
 
   setWorld(world) {
     this.world = world;
     this.seen = -1;
-    this.mesh.count = 0;
+    this.mesh.geometry.setDrawRange(0, 0);
     this.levels = [];
   }
 
   update(dt) {
     const P = this.world?.puddles;
+    const geo = this.mesh.geometry;
     if (!P) {
-      this.mesh.count = 0;
+      geo.setDrawRange(0, 0);
       this.levels = [];
       return;
     }
@@ -114,39 +123,84 @@ diffuseColor.a = max(diffuseColor.a, pm * 0.95 * smoothstep(0.0005, 0.004, vPD))
     if (P.version === this.seen || this.t < 0.5) return;
     this.t = 0;
     this.seen = P.version;
-    const { nx, nz, h, depth, base } = P;
-    const m = this.m;
-    const ad = this.aDepth.array;
-    const af = this.aFlow.array;
-    const vx = P.vx, vz = P.vz, sed = P.sed;
-    let n = 0;
-    const levels = {};
-    for (let cz = 0; cz < nz && n < MAX; cz++)
-      for (let cx = 0; cx < nx && n < MAX; cx++) {
-        const c = cx + nx * cz;
-        const d = depth[c];
-        if (d < PUDDLE.min) continue;
-        // (the relief is the water's: drawn no lower than the voxel's top it lies on)
-        const y = Math.max(base[c] + d, Math.round(base[c] / h) * h);
-        m.makeScale(h * 1.02, 1, h * 1.02).setPosition((cx + 0.5) * h, y + 0.004, (cz + 0.5) * h);
-        this.mesh.setMatrixAt(n, m);
-        ad[n] = d;
-        af[n * 3] = vx ? vx[c] : 0;
-        af[n * 3 + 1] = vz ? vz[c] : 0;
-        af[n * 3 + 2] = sed && d > 1e-4 ? sed[c] / d : 0;
-        n++;
-        // the levels the puddles lie at (by 10 cm), and where: the mirror's (render/waterMirror.js)
-        const L = (levels[Math.round(y * 10)] ??= { y: y + 0.004, n: 0, box: [cx * h, cz * h, (cx + 1) * h, (cz + 1) * h] });
-        L.n++;
-        L.box[0] = Math.min(L.box[0], cx * h);
-        L.box[1] = Math.min(L.box[1], cz * h);
-        L.box[2] = Math.max(L.box[2], (cx + 1) * h);
-        L.box[3] = Math.max(L.box[3], (cz + 1) * h);
-      }
-    this.levels = Object.values(levels);
-    this.mesh.count = n;
-    this.mesh.instanceMatrix.needsUpdate = true;
-    this.aDepth.needsUpdate = true;
-    this.aFlow.needsUpdate = true;
+    const S = puddleSheet(P, { pos: this.aPos.array, depth: this.aDepth.array, flow: this.aFlow.array, index: this.aIndex.array }, MAX);
+    this.levels = S.levels;
+    geo.setDrawRange(0, S.triangles * 3);
+    for (const a of [this.aPos, this.aDepth, this.aFlow, this.aIndex]) {
+      a.clearUpdateRanges?.();
+      a.needsUpdate = true;
+    }
   }
+}
+
+/**
+ * The puddles' sheet (sim/rainPuddles.js's field P): two triangles a wet column, a vertex at each
+ * of its corners shared with the wet columns round it. A corner's height is the mean of their
+ * water's surfaces (the ground's ramp under it: sim/rainPuddles.js rampTerraces), so the water
+ * lies as one smooth sheet down a slope; its depth, flow and mud the mean over the four columns
+ * round it, a dry one counting none, so a sheet thins out into the wet ground at its edges.
+ * out: { pos, depth, flow, index } typed arrays filled; returns { vertices, triangles, levels }
+ * (levels: the heights it lies at by 10 cm and where, for the mirror: render/waterMirror.js).
+ */
+export function puddleSheet(P, out, maxCells = MAX) {
+  const { nx, nz, h, depth, base } = P;
+  const vx = P.vx, vz = P.vz, sed = P.sed;
+  const NX = nx + 1;
+  const wet = (cx, cz) => cx >= 0 && cz >= 0 && cx < nx && cz < nz && depth[cx + nx * cz] >= PUDDLE.min;
+  const corner = (P._corner?.length === NX * (nz + 1) ? P._corner : (P._corner = new Int32Array(NX * (nz + 1)))).fill(-1);
+  const { pos, depth: dep, flow, index } = out;
+  const maxV = Math.floor(dep.length);
+  let nv = 0, ni = 0, cells = 0;
+  const levels = {};
+  // (a corner's vertex: made the first time a wet column round it asks)
+  const vertexAt = (x, z) => {
+    const k = x + NX * z;
+    if (corner[k] >= 0) return corner[k];
+    if (nv >= maxV) return -1;
+    let ys = 0, yn = 0, d = 0, fx = 0, fz = 0, mud = 0;
+    for (let dz = -1; dz <= 0; dz++)
+      for (let dx = -1; dx <= 0; dx++) {
+        const cx = x + dx, cz = z + dz;
+        if (!wet(cx, cz)) continue;
+        const c = cx + nx * cz;
+        const dc = depth[c];
+        ys += base[c] + dc;
+        yn++;
+        d += dc;
+        if (vx) fx += vx[c];
+        if (vz) fz += vz[c];
+        if (sed && dc > 1e-4) mud += sed[c] / dc;
+      }
+    const v = nv++;
+    pos[v * 3] = x * h;
+    pos[v * 3 + 1] = ys / yn + 0.004;
+    pos[v * 3 + 2] = z * h;
+    // (thinned at the edge: a corner with dry columns round it, by their share)
+    dep[v] = (d / yn) * Math.sqrt(yn / 4);
+    flow[v * 3] = fx / yn;
+    flow[v * 3 + 1] = fz / yn;
+    flow[v * 3 + 2] = mud / yn;
+    corner[k] = v;
+    return v;
+  };
+  for (let cz = 0; cz < nz && cells < maxCells; cz++)
+    for (let cx = 0; cx < nx && cells < maxCells; cx++) {
+      if (!wet(cx, cz)) continue;
+      const a = vertexAt(cx, cz), b = vertexAt(cx + 1, cz), c = vertexAt(cx, cz + 1), e = vertexAt(cx + 1, cz + 1);
+      if (a < 0 || b < 0 || c < 0 || e < 0) break;
+      // (split along the diagonal whose ends are nearer in height: no fold across a valley)
+      if (Math.abs(pos[a * 3 + 1] - pos[e * 3 + 1]) <= Math.abs(pos[b * 3 + 1] - pos[c * 3 + 1])) {
+        index.set([a, c, e, a, e, b], ni);
+      } else index.set([a, c, b, b, c, e], ni);
+      ni += 6;
+      cells++;
+      const y = base[cx + nx * cz] + depth[cx + nx * cz];
+      const L = (levels[Math.round(y * 10)] ??= { y: y + 0.004, n: 0, box: [cx * h, cz * h, (cx + 1) * h, (cz + 1) * h] });
+      L.n++;
+      L.box[0] = Math.min(L.box[0], cx * h);
+      L.box[1] = Math.min(L.box[1], cz * h);
+      L.box[2] = Math.max(L.box[2], (cx + 1) * h);
+      L.box[3] = Math.max(L.box[3], (cz + 1) * h);
+    }
+  return { vertices: nv, triangles: ni / 3, cells, levels: Object.values(levels) };
 }
