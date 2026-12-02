@@ -1,7 +1,7 @@
 import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { carrierHullEnds } from './hull.js';
-import { WATER_GLSL, WATER_SURFACE_GLSL } from './waterOptics.js';
+import { WATER_GLSL, WATER_SURFACE_GLSL, WAKE_GLSL } from './waterOptics.js';
 import { WATER_UNIFORMS, setWaterSwash } from './waterSurface.js';
 import { SWASH } from './waterOptics.js';
 import { funnelDepth } from '../sim/stirrers.js';
@@ -894,9 +894,11 @@ vec3 oWaves(vec2 xz, float damp, out vec3 n) {
 varying vec3 vOWorld;
 varying vec2 vOLocal;
 varying float vOCrest;
+varying vec3 vOK;
 `;
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\n' + common)
+        // (the wake's and the blood's textures read in the vertex shader only: sim/waterWake.js, sim/bloodWater.js)
+        .replace('#include <common>', '#include <common>\n' + common + WAKE_GLSL)
         .replace(
           '#include <begin_vertex>',
           /* glsl */ `#include <begin_vertex>
@@ -925,6 +927,7 @@ for (int k = 0; k < 2; k++) {
 }
 // the waves of bodies moving through it near the eye (sim/waterWake.js): a real height
 oD.y += wWakeH(oW.xz);
+vOK = wWakeVary(oW.xz);
 transformed += vec3(oD.x, -oD.z, oD.y);
 vOCrest = oD.y / max(uHs * 0.5, 0.05);
 vOWorld = oW + oD;
@@ -979,7 +982,7 @@ if (uRain > 0.0) {
 }
 // the rings of people wading in it (sim/wading.js)
 {
-  vec2 wr = wWadeRings(oxz) + wSplashRings(oxz); // (and a splash's: sim/cetaceans.js)
+  vec2 wr = wWadeRings(oxz) + wSplashRings(oxz) + vOK.xy; // (and a splash's: sim/cetaceans.js)
   oN = normalize(oN + vec3(wr.x, 0.0, wr.y));
 }
 vec3 oV = normalize(cameraPosition - vOWorld);
@@ -998,7 +1001,7 @@ wcol = mix(wcol, vec3(0.16, 0.22, 0.23) * (0.6 + 0.4 * (1.0 - exp(-dep / 3.0))),
 // light scattered in the crests (thin water lit through)
 wcol += vec3(0.02, 0.10, 0.09) * clamp(vOCrest, 0.0, 1.0) * (1.0 - uGrey * 0.6) * (1.0 - 0.6 * oT);
 // blood in it (sim/bloodWater.js): reddened by how much is over each square metre
-wcol = wBloodTint(wcol, oxz, wPath(normalize(cameraPosition - vOWorld)), vec3(1.0));
+wcol = wBloodTint(wcol, vOK.z, wPath(normalize(cameraPosition - vOWorld)), vec3(1.0));
 // foam: surf breaking on the shore, along the waterline, against the hull, whitecaps
 float fn = oNoise(oxz * 2.2 + uTime * 0.15) * 0.6 + oNoise(oxz * 7.0 - uTime * 0.3) * 0.4;
 float surf = 0.0;
@@ -1063,7 +1066,7 @@ vec3 oRefl = wReflection(vOWorld, vONw, uSky * 0.95);
 if (wRefrOn() > 0.5 && gl_FrontFacing && oV.y > 0.0) {
   // the floor where the bent ray meets it, under the water's own scattered light (its opacity by
   // the depth), the reflection over it all: one opaque colour
-  vec3 oSeen = wBloodTint(wRefracted(vOWorld, vONw, oV, oDep), oxz, 2.0, vec3(1.0));
+  vec3 oSeen = wBloodTint(wRefracted(vOWorld, vONw, oV, oDep), vOK.z, 2.0, vec3(1.0));
   outgoingLight = mix(oSeen, outgoingLight, clamp(max(vOAlpha, vOFoam), 0.0, 1.0));
   outgoingLight = mix(outgoingLight, oRefl, vOFres * (1.0 - vOFoam));
   diffuseColor.a = 1.0;
@@ -1073,7 +1076,7 @@ outgoingLight += (wGlint(vONw, oV, oxz, oSlick) + wSheen(vONw, oV, oxz, oSlick) 
 #include <opaque_fragment>`,
         );
     };
-    m.customProgramCacheKey = () => 'ocean-v6';
+    m.customProgramCacheKey = () => 'ocean-v7';
     return m;
   }
 }

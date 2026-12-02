@@ -3007,7 +3007,7 @@ mouth, teeth, eyebrows, ..." ([people-and-ai.md](../engine/people-and-ai.md#his-
 
 ## Phase DD — moving through water and blood in it: bow waves, wakes, splashes, a red cloud carried downstream
 
-**Status: built 2026-12-02 (branch `waterFx`); node-tested; BROWSER_STATUS.**
+**Status: built 2026-12-02 (branch `waterFx`); node-tested; loaded in a browser, its effects not yet seen (below).**
 The request (user, 2026-12-01; docs/TODO.md item 2): "Further enhancements to water: blood mixes in the
 water; moving/running through water/fluid results in wave shape on water and splashes."
 ([weather-sky-water.md](../engine/weather-sky-water.md#moving-through-water-bow-waves-wakes-splashes-blood-in-the-water-simwaterwakejs-simbloodwaterjs-plan3-dd))
@@ -3037,7 +3037,14 @@ water; moving/running through water/fluid results in wave shape on water and spl
 - **Tests**: [test/waterWake.test.js](../../test/waterWake.test.js), [test/bloodWater.test.js](../../test/bloodWater.test.js);
   wading, wounds, waterOptics, water, waterConservation, rainPuddles, runoff, seaState, hullSpray, dive,
   shake as before.
-- BROWSER_SEEN
+- **In a browser** (2026-12-02, one headless GPU Chrome; captures in %TEMP%/claude/waterFx-shots): the
+  scenes load and the shaders compile (no failed programs), the field and the blood step in the page
+  (the stream of riverBank: 1.5 l spreading over 3–6 tiles, ~0.2–0.6 ms a step; a runner across it: the
+  field live at ~0.7–1 ms a step, his splashes in the pool; a swimmer down it). But the inland water of
+  riverBank and shakeLand draws black in headless Chrome on this base (f1646905) with or without this
+  branch (base-stream.png against mine-stream.png), so the blood's red and the waves' shape could not be
+  seen there; terrainWater has no sim/river.js river (the run-off's) and the tank in shakeLand did not
+  take a lap set across its pond: the river and the ford are node-tested only.
 - **Left**: no dispersion in the field (a fast boat's V narrows past Kelvin's 19.5°; deep water's slow
   movers send rings, not Kelvin's fan); 40 m round the eye only; the waves move no floating things; the
   blood is one layer through the depth (no plume seen from under the water), not carried by the

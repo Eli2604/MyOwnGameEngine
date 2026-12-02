@@ -995,7 +995,7 @@ ion tail and a broader yellow-white dust tail curving to one side, shown as the 
 - **Drawn** ([render/waterFx.js](../../src/render/waterFx.js)): the field as a float texture
   (uWWake, uWWakeBox) uploaded when it has stepped; every water's vertices rise by it (a real height:
   render/waterSurface.js's ponds and rivers, render/rainPuddles.js's sheet, render/ocean.js's sea near
-  the eye) and its slope tilts their normals (`wWakeSlope`, inside `wSplashRings`), so the mirror, the
+  the eye) and its slope tilts their normals (`wWakeSlope`; both it and the blood read in the vertex shader, WAKE_GLSL `wWakeVary`, and handed on as a varying, so the fragment shaders, near their 16 texture units, take none more), so the mirror, the
   refraction and the glint all bend with it.
 - **Costs**: nothing while nobody moves in the water (a body standing still makes no field; the field
   stops stepping 6 s after the last one moved and is let go after 30). Live, ~0.25–0.3 ms a step

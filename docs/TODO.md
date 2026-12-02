@@ -92,6 +92,8 @@ One line each; the details are under the phase.
 
 Bugs and look issues to fix, one line each:
 
+- **Inland water draws black** in headless GPU Chrome on plan-humans-world f1646905 (riverBank's stream, shakeLand's pond; blue in round 5's cy1b-pond-close): with or without the `waterFx` branch (%TEMP%\claude\waterFx-shots\base-stream.png); no failed shader programs. It hides DD's blood and waves there.
+
 **Browser check round 5 (2026-12-02, captures in %TEMP%\claude\verify-round5\):**
 
 - **Groups:** after placing a group, the properties panel shows the World and Weather settings instead of the group (editor.js `placeGroup` → `selectNode`).

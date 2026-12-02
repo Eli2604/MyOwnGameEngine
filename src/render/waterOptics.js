@@ -101,8 +101,11 @@ const BLOOD_ABS_GLSL = [200, 28000, 15000];
  * GLSL: the waves of bodies moving through the water (sim/waterWake.js w.wake, uploaded by
  * render/waterFx.js): uWWake its rise η (m) in a texture, uWWakeBox its corner x, z, 1/its size
  * (m), the cell (m; 0: none). wWakeH(xz) the rise there (for the vertices: a real height on the
- * drawn surface), wWakeSlope(xz) its slope as the rings' functions give theirs (−∇η, for the normal).
- * Needs nothing else: the vertex shaders of the water include it alone.
+ * drawn surface), wWakeSlope(xz) its slope as the rings' functions give theirs (−∇η, for the normal);
+ * wBloodAt(xz) the blood over a square metre there (l/m², sim/bloodWater.js; uWBlood, uWBloodBox).
+ * For the vertex shaders only: their textures are read there and handed on as a varying (the slope
+ * and the blood: wWakeVary), so the water's fragment shaders, near their limit of texture units
+ * (the mirror, the scene behind, the depth, the shadows), take none more.
  */
 export const WAKE_GLSL = /* glsl */ `
 uniform sampler2D uWWake;
@@ -120,6 +123,16 @@ vec2 wWakeSlope(vec2 p) {
   if (e <= 0.0) return vec2(0.0);
   return -vec2(wWakeH(p + vec2(e, 0.0)) - wWakeH(p - vec2(e, 0.0)), wWakeH(p + vec2(0.0, e)) - wWakeH(p - vec2(0.0, e))) / (2.0 * e);
 }
+uniform sampler2D uWBlood;
+uniform vec4 uWBloodBox;
+float wBloodAt(vec2 p) {
+  if (uWBloodBox.w <= 0.0) return 0.0;
+  vec2 uv = (p - uWBloodBox.xy) * uWBloodBox.z;
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 0.0;
+  return max(0.0, texture2D(uWBlood, uv).r);
+}
+// (for the varying: the slope x, z and the blood)
+vec3 wWakeVary(vec2 p) { return vec3(wWakeSlope(p), wBloodAt(p)); }
 `;
 
 /**
@@ -181,22 +194,12 @@ uniform vec4 uWSplash[8];
 uniform vec4 uWSplashW[8];
 // the white water round a splash: x, z, radius (m), strength 0..1
 uniform vec4 uWSplashFoam[8];
-${WAKE_GLSL}
-// blood in the water (sim/bloodWater.js, render/waterFx.js): the blood over each square metre (l/m²)
-// round the eye, uWBloodBox its corner x, z, 1/its size (m), on (> 0). Haemoglobin takes the green
-// and blue out of the light going down and back up; its cells scatter a dark red back
-uniform sampler2D uWBlood;
-uniform vec4 uWBloodBox;
-float wBloodAt(vec2 p) {
-  if (uWBloodBox.w <= 0.0) return 0.0;
-  vec2 uv = (p - uWBloodBox.xy) * uWBloodBox.z;
-  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 0.0;
-  return max(0.0, texture2D(uWBlood, uv).r);
-}
-// the water's colour c (seen from above: its body, the bed through it) reddened by the blood at p;
-// k: the path's length over the depth (down and back up, more at a slant); lit: the light on it
-vec3 wBloodTint(vec3 c, vec2 p, float k, vec3 lit) {
-  float b = wBloodAt(p);
+// blood in the water (sim/bloodWater.js, render/waterFx.js): the water's colour c (seen from above:
+// its body, the bed through it) reddened by b, the blood over a square metre there (l/m², read in the
+// vertex shader: WAKE_GLSL wBloodAt). Haemoglobin takes the green and blue out of the light going down
+// and back up; its cells scatter a dark red back. k: the path's length over the depth (down and back
+// up, more at a slant); lit: the light on it
+vec3 wBloodTint(vec3 c, float b, float k, vec3 lit) {
   if (b <= 0.0) return c;
   vec3 od = b * 1e-3 * ${v3(BLOOD_ABS_GLSL)} * k;
   float seen = smoothstep(2e-5, 2e-4, b);
@@ -227,7 +230,7 @@ vec2 wShakeRipples(vec2 p) {
 }
 // (the splash rings with the tremble's: every water that draws the one draws the other)
 vec2 wSplashRings(vec2 p) {
-  vec2 g = wShakeRipples(p) + wWakeSlope(p); // (and the waves of bodies moving through the water: sim/waterWake.js)
+  vec2 g = wShakeRipples(p);
   for (int k = 0; k < 8; k++) {
     vec4 R = uWSplash[k];
     if (R.w <= 0.0) continue;
