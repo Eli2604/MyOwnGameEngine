@@ -439,3 +439,63 @@ test('under a roof the sky light comes in grey (roofShare): a room 1, the yard 0
   assert.equal(at(15, 15), 0, 'under the crown');
   assert.match((await import('../src/render/pbr.js')).PBR_ROOF_GLSL, /vPbrRoof/);
 });
+
+test('a pane drawn on its own faces: a window two voxels wide all glass, the wall round it none (paneByFace)', () => {
+  const w = new World({ size: [2, 2, 1], h: 0.1 });
+  // a brick wall 3 voxels thick at z 4..6, a 2 x 2 window of glass through it at x 9..10, y 6..7
+  for (let x = 0; x < 20; x++) for (let y = 0; y < 14; y++) for (let z = 4; z < 7; z++) w.setVoxel(w.idx(x, y, z), x >= 9 && x <= 10 && y >= 6 && y <= 7 ? MAT.glass : MAT.brick);
+  w.rebuildLists();
+  const s = surfaceOf(w);
+  let glassOut = 0, glassIn = 0, paneTris = 0;
+  for (const b of s.batches)
+    if (b.mesh) {
+      const g = b.mesh.geometry, P = g.attributes.position.array, I = g.attributes.aPbrIds.array;
+      for (let t = 0; t < g.attributes.position.count; t += 3) {
+        const cx = (P[t * 3] + P[t * 3 + 3] + P[t * 3 + 6]) / 3 / 0.1, cy = (P[t * 3 + 1] + P[t * 3 + 4] + P[t * 3 + 7]) / 3 / 0.1, cz = (P[t * 3 + 2] + P[t * 3 + 5] + P[t * 3 + 8]) / 3 / 0.1;
+        if (cz > 3.95 && cz < 7.05 && Math.abs(cz - 4) > 0.05 && Math.abs(cz - 7) > 0.05) continue; // (the faces on the wall's front and back only)
+        const onPane = cx > 9 && cx < 11 && cy > 6 && cy < 8;
+        const anyGlass = [0, 1, 2, 3, 4, 5, 6, 7, 8].some((k) => I[t * 3 + k] === PBR.glass);
+        const allGlass = [0, 1, 2, 3, 4, 5, 6, 7, 8].every((k) => I[t * 3 + k] === PBR.glass);
+        if (onPane) (paneTris++, allGlass && glassIn++);
+        else if (anyGlass) glassOut++;
+      }
+    }
+  assert.ok(paneTris >= 8, `${paneTris} triangles on the panes`);
+  assert.equal(glassIn, paneTris, 'every triangle on a pane all glass');
+  assert.equal(glassOut, 0, 'no glass on the wall round it');
+});
+
+test('water seen through is left out of the surface: the bed and the banks drawn, not an opaque blob under the sheet', () => {
+  const w = new World({ size: [4, 1, 4], h: 0.1 });
+  for (let x = 0; x < 40; x++)
+    for (let z = 0; z < 40; z++) {
+      const r = Math.hypot(x - 20, z - 20);
+      const bed = r < 8 ? 2 : r < 11 ? 3 + Math.floor(r - 8) : 5;
+      for (let y = 0; y < 8; y++) {
+        if (y <= bed) w.setVoxel(w.idx(x, y, z), y === bed ? MAT.grass : MAT.soil);
+        else if (y <= 4) w.setVoxel(w.idx(x, y, z), MAT.water);
+      }
+    }
+  w.rebuildLists();
+  const glassCorners = (see) => {
+    const s = new WorldSurface(new THREE.Scene());
+    s.seeThroughWater = see;
+    s.setWorld(w);
+    s.setVisible(true);
+    for (let k = 0; k < 20 && !s.ready; k++) s.update(0);
+    let n = 0, low = Infinity;
+    for (const b of s.batches)
+      if (b.mesh) {
+        const g = b.mesh.geometry, I = g.attributes.aPbrIds.array, P = g.attributes.position.array;
+        for (let v = 0; v < g.attributes.position.count; v++) {
+          if ([0, 1, 2].some((k) => I[v * 3 + k] === PBR.glass)) n++;
+          if (Math.hypot(P[v * 3] - 2, P[v * 3 + 2] - 2) < 0.3) low = Math.min(low, P[v * 3 + 1]);
+        }
+      }
+    return { n, low };
+  };
+  const drawn = glassCorners(false), seen = glassCorners(true);
+  assert.ok(drawn.n > 0 && drawn.low > 0.45, 'without the refraction the water is drawn (the sheet hides it)');
+  assert.equal(seen.n, 0, 'seen through: no water in the surface');
+  assert.ok(seen.low < 0.31, `the bed drawn at the pond's middle (${seen.low.toFixed(2)} m)`);
+});

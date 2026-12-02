@@ -320,13 +320,13 @@ export class InlandWaterRenderer {
     this.material.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, WATER_UNIFORMS);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nattribute float aIWD;\nvarying float vIWD;\nvarying vec3 vIWK;\n${WAKE_GLSL}`)
+        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nattribute float aIWD;\nvarying float vIWD;\nattribute float aIWE;\nvarying float vIWE;\nvarying vec3 vIWK;\n${WAKE_GLSL}`)
         // (the waves of bodies moving through it: a real height on the surface, sim/waterWake.js; their
         // slope and the blood in it read here, handed on: the fragment shader takes no more textures)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvIWK = wWakeVary(transformed.xz);\ntransformed.y += wWakeH(transformed.xz);') // (the world's own x, z: as the rings')
-        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvIW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvIWL = transformed.xz;\nvIWD = aIWD;');
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvIW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvIWL = transformed.xz;\nvIWD = aIWD;\nvIWE = aIWE;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nvarying float vIWD;\nvarying vec3 vIWK;\nuniform vec3 uWSky;\nuniform float uWWind;\nvec3 iwN; float iwSlick;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}`)
+        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nvarying float vIWD;\nvarying float vIWE;\nvarying vec3 vIWK;\nuniform vec3 uWSky;\nuniform float uWWind;\nvec3 iwN; float iwSlick;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}`)
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
@@ -376,11 +376,14 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
   }
   outgoingLight = mix(outgoingLight, wReflection(vIW, iwN, uWSky * 0.95), fr);
   outgoingLight += wGlint(iwN, V, vIW.xz, iwSlick) + wSheen(iwN, V, vIW.xz, iwSlick) * uWSky;
+  // (at its edge against the bank, seen through to it: the sheet's outline, a column's square steps
+  // standing over the bank's smoothed slope, not seen)
+  if (wRefrOn() > 0.5) outgoingLight = mix(outgoingLight, texture2D(uWBehind, gl_FragCoord.xy / uWBehindRes).rgb, smoothstep(0.45, 1.0, vIWE));
 }
 #include <opaque_fragment>`,
         );
     };
-    this.material.customProgramCacheKey = () => 'inland-water-v6';
+    this.material.customProgramCacheKey = () => 'inland-water-v7';
   }
 
   setWorld(world) {
@@ -427,6 +430,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
     const col = [];
     const idx = [];
     const dep = [];
+    const edg = []; // (1 at a corner on the water's edge: aIWE)
     const levels = {};
     const ice = w.ice;
     let n = 0;
@@ -466,7 +470,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
         f2 += C.floor[2];
         k++;
       }
-      return { depth: d / k, floor: [f0 / k, f1 / k, f2 / k] };
+      return { depth: d / k, floor: [f0 / k, f1 / k, f2 / k], edge: k < 4 ? 1 : 0 };
     };
     for (const C of sm.values()) {
       if (n >= 60000) break;
@@ -481,6 +485,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
           const rgb = waterColour(V.depth, V.floor, s);
           col.push(rgb[0], rgb[1], rgb[2]);
           dep.push(V.depth);
+          edg.push(V.edge);
         }
         // the levels the water lies at, and where (render/waterMirror.js mirrors the scene at one)
         const L = (levels[y] ??= { y: top, n: 0, box: [x0, z0, x0 + h, z0 + h] });
@@ -503,6 +508,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
         pos.push(S.pos[q], S.pos[q + 1], S.pos[q + 2]);
         col.push(rgb[0], rgb[1], rgb[2]);
         dep.push(B.depth);
+        edg.push(0);
       }
       for (const q of S.idx) idx.push(vn + q);
       vn += S.pos.length / 3;
@@ -516,6 +522,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
     g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setAttribute('aIWD', new THREE.Float32BufferAttribute(dep, 1)); // the depth down to the bed (m)
+    g.setAttribute('aIWE', new THREE.Float32BufferAttribute(edg, 1)); // its edge (1 at a corner on the bank)
     g.setIndex(idx);
     g.computeBoundingSphere();
     this.mesh = new THREE.Mesh(g, this.material);

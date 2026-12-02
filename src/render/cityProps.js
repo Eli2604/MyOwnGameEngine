@@ -54,9 +54,10 @@ export class CityProps {
       skyFrame: { geo: skylightFrame(), mat: pale },
       skyGlass: { geo: skylightGlass(), mat: pane },
       canopy: { geo: canopySlab(), mat: material('concrete', { color: '#d9d7d2', space: 'object' }) },
-      // (its fascia and rods brushed steel, light: in the lamp posts' black paint the fascia hid the
-      // slab and the canopy drew as a black bar across the front)
-      canopyMetal: { geo: canopyMetal(), mat: material('steel', { color: '#b9bcbc', roughness: 1.4, metalness: 0.6, space: 'object' }) },
+      // (its fascia and rods painted a light grey, matt: in the lamp posts' black paint the fascia hid
+      // the slab and the canopy drew as a black bar across the front; as brushed steel (metalness 0.6)
+      // it mirrored the dusk sky and the street and still drew as a dark navy bar)
+      canopyMetal: { geo: canopyMetal(), mat: material('steel', { color: '#d0d2cf', roughness: 1.8, metalness: 0.05, space: 'object' }) },
       winFrame: { geo: null, mat: material('steel', { color: '#e4e2dc', roughness: 2.2, metalness: 0.05, space: 'object' }) },
       winSill: { geo: null, mat: material('stoneAshlar', { color: '#d8d4cc', scale: 0.5, space: 'object' }) },
     };

@@ -1545,6 +1545,11 @@ export class View {
   setWaterReflections(mode) {
     this.waterMirror.setMode(mode);
     this.voxels.seeThroughWater = this.waterMirror.mode !== 'off';
+    // (and the smooth surface: render/worldSurface.js waterTop)
+    if (this.surface && this.surface.seeThroughWater !== this.voxels.seeThroughWater) {
+      this.surface.seeThroughWater = this.voxels.seeThroughWater;
+      this.surface.forceAll = true;
+    }
   }
 
   /**

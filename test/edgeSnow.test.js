@@ -39,8 +39,8 @@ test('the snow over it: white where the cover is whole, the ground where there i
   assert.ok(sh.uniforms.uEdgeSnow, 'its uniform');
 });
 
-test("the yard's snow reaches the box's edge (a strip of bare ground was left round it: a dark border)", async () => {
-  const { SnowRenderer } = await import('../src/render/snow.js');
+test("the yard's snow reaches over the box's edge (a strip of bare ground was left round it: a dark border; then a thin dark line at the edge)", async () => {
+  const { SnowRenderer, SNOW_LIP } = await import('../src/render/snow.js');
   const sc = SCENARIOS.winterMorning;
   const sim = createSimulation({ world: sc.world, weather: sc.weather, noFire: true, objects: [] });
   const w = sim.world;
@@ -51,7 +51,8 @@ test("the yard's snow reaches the box's edge (a strip of bare ground was left ro
   const p = R.mesh.geometry.attributes.position.array;
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   for (let k = 0; k < p.length; k += 3) (minX = Math.min(minX, p[k])), (maxX = Math.max(maxX, p[k])), (minZ = Math.min(minZ, p[k + 2])), (maxZ = Math.max(maxZ, p[k + 2]));
-  assert.ok(minX < 1e-6 && minZ < 1e-6, `from the edge (${minX}, ${minZ})`);
-  assert.ok(Math.abs(maxX - S.sx * S.sh) < 1e-6 && Math.abs(maxZ - S.sz * S.sh) < 1e-6, 'to the far edge');
+  assert.ok(SNOW_LIP > 0.1 && SNOW_LIP < 1, 'a lip over the land round it');
+  assert.ok(Math.abs(minX + SNOW_LIP) < 1e-6 && Math.abs(minZ + SNOW_LIP) < 1e-6, `from over the edge (${minX}, ${minZ})`);
+  assert.ok(Math.abs(maxX - S.sx * S.sh - SNOW_LIP) < 1e-5 && Math.abs(maxZ - S.sz * S.sh - SNOW_LIP) < 1e-5, 'to over the far edge');
   assert.ok(Math.abs(S.sx * S.sh - w.nx * w.h) < w.h, 'the box');
 });

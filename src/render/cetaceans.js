@@ -493,7 +493,9 @@ void main() {
   if (r > 1.0) discard;
   // a drop: a bright bead with a rim; mist: a soft puff
   float a = vKind < 0.5 ? smoothstep(1.0, 0.55, r) : (1.0 - r) * (1.0 - r);
-  vec3 col = uAmb + uSunCol * (vKind < 0.5 ? 0.85 + 0.4 * smoothstep(0.5, 0.0, length(q + vec2(0.3, -0.3))) : 0.75);
+  // (mist lit as a cloud is, under the bloom's threshold: piled up in a blast's plume, the sun's 1.2
+  // over the sky's light made a white blob glowing past the threshold, its column lost in the bloom)
+  vec3 col = vKind < 0.5 ? uAmb + uSunCol * (0.85 + 0.4 * smoothstep(0.5, 0.0, length(q + vec2(0.3, -0.3)))) : min(uAmb + uSunCol * 0.75, vec3(0.8));
   gl_FragColor = vec4(col, a * vAlpha);
 }`;
 

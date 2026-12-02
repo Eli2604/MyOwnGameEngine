@@ -101,7 +101,13 @@ export function rockFaceMesh(spec, step = 0.03, band = 0.3) {
   // holds grown out of it, where a flat slab with clean spheres and pills read as an indoor wall;
   // the holds the climbers use are found on the plain field, models/climbRock.js extractHolds)
   const plain = rockSDF(spec);
-  const sdf = (x, y, z) => plain(x, y, z) + rockRelief(x, y, z);
+  // (and the holds' clean shapes warped: the pills' straight edges and the spheres broken into lumpy
+  // flakes and knobs, a few centimetres either way, so they read as the rock's own, not bolted-on
+  // resin; where the climbers' hands go moves no more than that)
+  const sdf = (x, y, z) => {
+    const [wx, wy, wz] = rockWarp(x, y, z);
+    return plain(x + wx, y + wy, z + wz) + rockRelief(x, y, z);
+  };
   const t = Math.tan(spec.lean);
   const c = Math.cos(spec.lean);
   const nx = Math.ceil((spec.w + 0.2) / step) + 1;
@@ -152,6 +158,11 @@ function vnoise3(x, y, z) {
   const fx = s(x - i), fy = s(y - j), fz = s(z - k);
   const l = (a, b, t) => a + (b - a) * t;
   return l(l(l(hashN(i, j, k), hashN(i + 1, j, k), fx), l(hashN(i, j + 1, k), hashN(i + 1, j + 1, k), fx), fy), l(l(hashN(i, j, k + 1), hashN(i + 1, j, k + 1), fx), l(hashN(i, j + 1, k + 1), hashN(i + 1, j + 1, k + 1), fx), fy), fz);
+}
+/** The warp of the face's holds (m): a few centimetres, at a few per metre (rockFaceMesh). */
+export function rockWarp(x, y, z) {
+  const a = 0.05;
+  return [a * vnoise3(x * 7.3 + 3.1, y * 7.3, z * 7.3), a * vnoise3(x * 7.3, y * 7.3 + 9.7, z * 7.3), a * vnoise3(x * 7.3, y * 7.3, z * 7.3 + 5.3)];
 }
 /** The rock's relief over its plain face (m, added to the SDF): broad swells, knobs, and bedding planes across it. */
 export function rockRelief(x, y, z) {

@@ -243,6 +243,19 @@ sea's surface (render/view.js `keepEyeOutOfSea`); a charge under water draws no 
 (sim/explosions.js); the snow's mesh reaches the box's edge (render/snow.js); the crag drawn with
 the rock's relief and the library's rock (render/climbRock.js `rockRelief`).)
 
+(Round-5 looks seen and fixed, PLAN3 DJ, branch `sceneLook`. Lessons: **what the refraction sees is
+whatever is opaque under the water**: the smooth surface meshed the water's own voxels, so every pond
+showed its own glossy top for a bed; the water seen through is left out of the surface
+(`WorldSurface.waterTop`, as render/voxels.js did), and the sheet's edge is seen through to the bank
+(`aIWE`) so its square steps do not stand over the smoothed slope. **A layer by its corners is a
+layer by majority**: a pane's glass spread a voxel past its frame along the triangles' diagonals;
+for a material that must keep its edges (glass), the triangle's own face voxel decides
+(render/mesher.js `fmat`, `paneByFace`). **Spray piled up passes the bloom's threshold**: hundreds
+of mist puffs lit at the sun's 1.2 became one glowing blob; the mist is capped at 0.8. A metal
+fascia at dusk mirrors the dusk: props meant to read as painted are matt. None of it costs a frame:
+a pass over the columns when the voxels change, one over a chunk's triangles as it is meshed, one
+texture read a water fragment.)
+
 The voxels stay the simulation; what is drawn over them is a mesh (*Graphics › World surface*:
 **smooth**, the default, or **cubes**, the voxels as they are, render/voxels.js).
 

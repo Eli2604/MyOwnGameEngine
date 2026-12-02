@@ -444,7 +444,10 @@ export function meshChunk(sample, box, opts = {}) {
     return id;
   };
   const idx = [];
-  const quad = (a, b, c, d, flip) => {
+  // each triangle's face voxel's material: a quad is one voxel's face, the solid sample's of its edge
+  // (render/worldSurface.js: a pane drawn on its own faces, not by its corners' majority)
+  const fmat = [];
+  const quad = (a, b, c, d, flip, fm) => {
     if (a < 0 || b < 0 || c < 0 || d < 0) return;
     // (split along the shorter diagonal: the smoother of the two)
     const d02 = dist2(pos, a, c), d13 = dist2(pos, b, d);
@@ -453,14 +456,16 @@ export function meshChunk(sample, box, opts = {}) {
       else idx.push(a, b, c, a, c, d);
     } else if (flip) idx.push(a, d, b, b, d, c);
     else idx.push(a, b, d, b, c, d);
+    fmat.push(fm, fm);
   };
+  const matAt = (gx, gy, gz) => mat[L(gx, gy, gz)];
   for (let z = z0; z < z1; z++)
     for (let y = y0; y < y1; y++)
       for (let x = x0; x < x1; x++) {
         const s = solid(x, y, z);
-        if (s !== solid(x + 1, y, z)) quad(vert(x, y - 1, z - 1), vert(x, y, z - 1), vert(x, y, z), vert(x, y - 1, z), !s);
-        if (s !== solid(x, y + 1, z)) quad(vert(x - 1, y, z - 1), vert(x - 1, y, z), vert(x, y, z), vert(x, y, z - 1), !s);
-        if (s !== solid(x, y, z + 1)) quad(vert(x - 1, y - 1, z), vert(x, y - 1, z), vert(x, y, z), vert(x - 1, y, z), !s);
+        if (s !== solid(x + 1, y, z)) quad(vert(x, y - 1, z - 1), vert(x, y, z - 1), vert(x, y, z), vert(x, y - 1, z), !s, s ? matAt(x, y, z) : matAt(x + 1, y, z));
+        if (s !== solid(x, y + 1, z)) quad(vert(x - 1, y, z - 1), vert(x - 1, y, z), vert(x, y, z), vert(x, y, z - 1), !s, s ? matAt(x, y, z) : matAt(x, y + 1, z));
+        if (s !== solid(x, y, z + 1)) quad(vert(x - 1, y - 1, z), vert(x, y - 1, z), vert(x, y, z), vert(x - 1, y, z), !s, s ? matAt(x, y, z) : matAt(x, y, z + 1));
       }
   if (!idx.length) return null;
   return {
@@ -471,6 +476,7 @@ export function meshChunk(sample, box, opts = {}) {
     mat: Uint16Array.from(vmat),
     cell: Int32Array.from(cells),
     idx: Uint32Array.from(idx),
+    fmat: Uint16Array.from(fmat),
   };
 }
 
