@@ -36,10 +36,19 @@ const shellFrag = /* glsl */ `
   uniform vec3 uCenter; uniform vec3 uHalf; uniform float uYaw; uniform float uSphere; uniform float uVol;
   varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec3 vW;
   vec3 toLocal(vec3 v) { float c = cos(uYaw), s = sin(uYaw); return vec3(c * v.x - s * v.z, v.y, s * v.x + c * v.z); }
+  // (the fluid edge, PLAN3 DF: noise whose domain is warped by itself and carried along at the zone's pace)
+  float hh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+  float nn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(hh(i), hh(i + vec3(1, 0, 0)), f.x), mix(hh(i + vec3(0, 1, 0)), hh(i + vec3(1, 1, 0)), f.x), f.y),
+               mix(mix(hh(i + vec3(0, 0, 1)), hh(i + vec3(1, 0, 1)), f.x), mix(hh(i + vec3(0, 1, 1)), hh(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+  float fb(vec3 p) { return 0.55 * nn(p) + 0.3 * nn(p * 2.1 + 3.7) + 0.15 * nn(p * 4.3 + 9.1); }
   void main() {
     float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
     float rim = pow(f, 2.5);
-    float rip = 0.5 + 0.5 * sin(vP.y * 9.0 + vP.x * 5.0 - uTime * uSpeed * 3.0) * sin(vP.z * 7.0 + uTime * uSpeed * 2.0);
+    float tt = uTime * uSpeed * 0.45;
+    vec3 pp = vP * 3.2;
+    vec3 wv = vec3(fb(pp + vec3(tt, 0.0, -tt)), fb(pp + vec3(-tt, tt, 5.2)), 0.0);
+    float rip = smoothstep(0.25, 0.85, fb(pp + 2.4 * wv + vec3(0.0, -tt * 1.3, 0.0)));
     float a = uAlpha * (0.05 + rim * (0.55 + 0.45 * rip));
     vec3 col = uColor * (0.6 + 0.8 * rim);
     if (!gl_FrontFacing) {

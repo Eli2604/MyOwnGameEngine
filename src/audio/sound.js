@@ -81,6 +81,32 @@ export class SoundScape {
   }
 
   /** The room acoustics' settings ({ enabled, amount 0..2, occlusion }): the Sound menu. */
+  /**
+   * The ringing in the ears after a close bang (PLAN3 DF): a thin tone near 4 kHz, a little unsteady,
+   * past the muffle (it is in the ears, not the world); made the first time, silent at 0.
+   */
+  ringing(t, k) {
+    if (!this.ctx) return;
+    if (!this.tinnitus) {
+      if (!(k > 0.01)) return;
+      const o = this.ctx.createOscillator();
+      o.type = 'sine';
+      o.frequency.value = 4100;
+      const lfo = this.ctx.createOscillator();
+      lfo.frequency.value = 0.7;
+      const lg = this.ctx.createGain();
+      lg.gain.value = 35;
+      lfo.connect(lg).connect(o.frequency);
+      const g = this.ctx.createGain();
+      g.gain.value = 0;
+      o.connect(g).connect(this.out ?? this.ctx.destination);
+      o.start();
+      lfo.start();
+      this.tinnitus = { o, lfo, g };
+    }
+    this.tinnitus.g.gain.setTargetAtTime(0.05 * Math.max(0, Math.min(1, k)), t, 0.15);
+  }
+
   /** Hyper-focus (sim/focus.js): the world's sound dulled and deepened (0..1). */
   setDull(k) {
     if (!this.ctx || !this.muffle) return;
@@ -371,7 +397,11 @@ export class SoundScape {
     const dtF = Math.min(0.1, Math.max(0, t - (this.lastT ?? t)));
     this.lastT = t;
     this.state = state;
-    this.muffle.frequency.setTargetAtTime(state.underwater ? 450 : 20000, t, 0.1);
+    // (under water everything muffled; deafened by a bang, PLAN3 DF sim/senses.js: the world dulled, a high
+    // ringing over it fading as the ears come back; state.deaf { k 0..1, ring 0..1 })
+    const deafK = state.deaf?.k ?? 0;
+    this.muffle.frequency.setTargetAtTime(state.underwater ? 450 : deafK > 0.01 ? 20000 * Math.pow(400 / 20000, Math.min(1, deafK)) : 20000, t, 0.1);
+    this.ringing(t, state.deaf?.ring ?? 0);
     // the space around the listener: probe a little more, reverb and echoes (audio/roomReverb.js)
     this.room?.update(state.world, state.listener, !!state.underwater);
     // the fire: roar, crackle, hiss, ticks, per region (physics: audio/physics.js)

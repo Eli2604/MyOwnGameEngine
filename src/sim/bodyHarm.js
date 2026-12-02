@@ -1,5 +1,4 @@
 import { SEGMENT, posed, toWorld, stanceOf } from './anatomy.js';
-import { BW_REGIONS } from './bodyWeather.js';
 import { thrownHost } from './thrown.js';
 import { splatter, addDecal } from './wounds.js';
 import { PERSON_KG } from './impact.js';
@@ -72,6 +71,8 @@ export const CUT_J = { longsword: 130, katana: 140, machete: 120, sword: 130, ax
 export const MAX_PARTS = 24;
 
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
+/** His body's regions (sim/bodyWeather.js BW_REGIONS, the same order: not imported, that module reaches this one). */
+export const BW_REGIONS = ['head', 'neck', 'chest', 'belly', 'back', 'seat', 'upperArmL', 'upperArmR', 'foreArmL', 'foreArmR', 'handL', 'handR', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR'];
 const RI = Object.fromEntries(BW_REGIONS.map((r, i) => [r, i]));
 /** Each region's neighbours: [region, 'up' | 'down' | 'side']. */
 const ADJ = (() => {

@@ -8,6 +8,7 @@ import { senses, perceive, invisK, LOUDNESS } from '../src/ai/perception.js';
 import { castSpell, spellAim, spellArea, SPELLS, SPELL_AREA } from '../src/ai/magic.js';
 import { hitAt } from '../src/sim/anatomy.js';
 import { BW_REGIONS } from '../src/sim/bodyWeather.js';
+import { BW_REGIONS as HARM_REGIONS } from '../src/sim/bodyHarm.js';
 
 // Spells aimed and unseen, what can happen to a body, the senses dulled (PLAN3 DF).
 
@@ -168,6 +169,7 @@ test('every spell aimed at a place with a radius: the circle clamped to its rang
 
 test('set on fire: his clothes burn upwards, he panics and runs, then stops, drops and rolls the flames out; charred where it burnt', () => {
   const e = { p: [5, 0, 5], skill: 'regular', health: 100 };
+  assert.deepEqual(HARM_REGIONS, BW_REGIONS, 'the burn regions are the weather masks (the char drawn through them)');
   setOnFire(e, ['shinL'], 0);
   const B = e.burn;
   let t = 0;
@@ -296,4 +298,57 @@ test('the costs stay bounded: forty men, a fire, the dust and the senses a step;
   console.log(`# costs: idle ${(idle * 1000).toFixed(1)} µs a step (40 men); busy ${(busy * 1000).toFixed(1)} µs (10 burning, 10 blinded, a dust cloud, 6 parts flying)`);
   assert.ok(idle < 0.2, `idle ${idle.toFixed(3)} ms`);
   assert.ok(busy < 1.5, `busy ${busy.toFixed(3)} ms`);
+});
+
+test('drawn: the parts and their cut, a stump on the figure, the spell circles laid on the ground, the unseen handed to the post pass', async () => {
+  const THREE = await import('three');
+  const { BodyHarmFx } = await import('../src/render/bodyHarmFx.js');
+  const { SpellAreas } = await import('../src/render/spellAreas.js');
+  const sim = men(2);
+  const w = sim.world;
+  const [A, B] = w.enemies;
+  A.p = [6, 0.25, 6];
+  B.p = [9, 0.25, 6];
+  A.health = B.health = 1e6;
+  sever(sim, A, 'foreArmL', { dir: [1, 0, 0] });
+  crushBody(sim, B, 'head', 300);
+  B.invisible = { k: 1 };
+  const root = new THREE.Group();
+  const fx = new BodyHarmFx(root);
+  // a stand-in figure with the rig's bones (render/enemies.js's pool hands it)
+  const bones = {};
+  for (const n of ['hips', 'chest', 'neck', 'head', 'upperArmL', 'foreArmL', 'handL']) bones[n] = new THREE.Bone();
+  bones.chest.add(bones.neck, bones.upperArmL);
+  bones.neck.add(bones.head);
+  bones.upperArmL.add(bones.foreArmL);
+  bones.foreArmL.add(bones.handL);
+  bones.handL.position.set(0, -0.25, 0);
+  const figs = new Map([[A, { bones, group: new THREE.Group() }], [B, { bones: { head: new THREE.Bone() }, group: new THREE.Group() }]]);
+  const camera = new THREE.PerspectiveCamera(60, 1.5, 0.1, 500);
+  camera.position.set(7, 1.7, 1);
+  camera.lookAt(7, 1, 6);
+  camera.updateMatrixWorld();
+  const senses = { material: { uniforms: { uCapA: { value: [0, 1, 2, 3].map(() => new THREE.Vector2()) }, uCapB: { value: [0, 1, 2, 3].map(() => new THREE.Vector2()) }, uCapW: { value: [0, 0, 0, 0] }, uCapK: { value: [0, 0, 0, 0] }, uN: { value: 0 }, uBlind: { value: 0 }, uDust: { value: 0 }, uDizzy: { value: 0 }, uTime: { value: 0 }, uAspect: { value: 1 } } }, enabled: false };
+  const S = fx.update(1 / 60, { world: w, enemies: { pool: { of: (e) => figs.get(e) } }, camera, root, post: { senses } });
+  assert.equal(S.parts, 1, 'the forearm drawn');
+  assert.ok(bones.foreArmL.scale.x < 0.01, 'folded on the figure');
+  assert.equal(S.stumps, 1, 'its stump');
+  assert.ok(figs.get(B).bones.head.scale.y < 0.95, 'his head squashed');
+  assert.ok(S.unseen === 1 && senses.enabled && figs.get(B).group.visible === false, 'the unseen hidden, his shimmer in the pass');
+  // given back: the figure to another man, restored
+  figs.set(B, figs.get(A));
+  figs.delete(A);
+  fx.update(1 / 60, { world: w, enemies: { pool: { of: (e) => figs.get(e) } }, camera, root });
+  assert.equal(bones.foreArmL.scale.x, 1, 'the figure whole again for its next man');
+  // the circles
+  const areas = new SpellAreas(root);
+  w.spellAim = { at: [7, 0.25, 6], r: 2, spell: 'fireBolt', ok: true };
+  w.spellAreas = [{ spell: 'slow', c: [5, 0.25, 5], r: 3, t0: w.time, until: w.time + 5 }];
+  areas.setWorld(w);
+  areas.update(1 / 60);
+  assert.equal(areas.stats.drawn, 2);
+  const P = areas.discs[1].m.geometry.attributes.position.array;
+  let ok = true;
+  for (let k = 1; k < P.length / 3; k++) ok &&= Math.abs(Math.hypot(P[k * 3] - 5, P[k * 3 + 2] - 5)) <= 3.001 && P[k * 3 + 1] > 0.2;
+  assert.ok(ok, 'laid on the ground, within its radius');
 });

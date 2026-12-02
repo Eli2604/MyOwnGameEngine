@@ -89,6 +89,8 @@ export const REGION_GEO = [
   { lo: 0, hi: 0.12, up: 0.3, upP: 0.3, face: 'a', s: 0.45, dry: 0.55, sw: 0 },
 ];
 const R = Object.fromEntries(BW_REGIONS.map((r, i) => [r, i]));
+/** A burnt body's crust (linear 0..1, as the mud's colours). */
+const SOOT = [0.035, 0.028, 0.022];
 /** Where he touches the ground: kneeling, crawling (his front), lying (his back), a fall's side. */
 const KNEEL = [R.shinL, R.shinR, R.footL, R.footR];
 const CRAWL = [R.chest, R.belly, R.thighL, R.thighR, R.shinL, R.shinR, R.foreArmL, R.foreArmR, R.handL, R.handR, R.footL, R.footR];
@@ -367,6 +369,21 @@ export function stepBodyWeather(st, env, act, dt) {
   const outOfWater = wasIn > 0.3 && lineNow <= 0 ? 25 * Math.min(1, wasIn) : 0;
   st.drip = Math.max(st.drip * Math.exp(-dt / 2.5), up > 0.35 ? (up - 0.35) * 10 + rain * open * 0.4 : 0, outOfWater);
   st.breath = 0.28 + 0.35 * st.heat;
+  // charred (PLAN3 DF, sim/bodyHarm.js): a soot crust where he burnt, through the mud mask's channel
+  // (the figure's skin and clothes read it: operator/bodyWeatherFig.js), its colour a burnt black-brown
+  if (act.char) {
+    let mx = 0;
+    for (let i = 0; i < NR; i++) {
+      const c = act.char[i] ?? 0;
+      if (c > 0) m[i * 4 + 1] = Math.max(m[i * 4 + 1], Math.min(1, c * 1.6));
+      mx = Math.max(mx, c);
+    }
+    if (mx > 0) {
+      const k = Math.min(1, mx * 2);
+      for (let c = 0; c < 3; c++) st.mudCol[c] += (SOOT[c] - st.mudCol[c]) * k;
+      st.mudDry = Math.min(st.mudDry, 0.6);
+    }
+  }
   st.lastStance = stance;
   st.version++;
   return st;
@@ -394,7 +411,9 @@ export function activityOf(e, st, dt) {
   if (speed > 0.5 && (e.kitKg ?? 0) > 20) exert += Math.min(0.3, ((e.kitKg ?? 0) - 20) / 60);
   const fell = stance === 'lying' && st.lastStance !== 'lying' && st.lastStance !== 'swim';
   const side = (Math.floor(((p[0] * 7.13 + p[2] * 3.7) % 2) + 2) % 2) ? 'L' : 'R';
-  return { speed, stance, yaw: e.yaw ?? 0, exert: Math.min(1, exert), fell, side };
+  // (burnt: sim/bodyHarm.js e.burn.char per region, the soot crust; heat of the flames on him)
+  if (e.burn?.lit) exert += 0.5;
+  return { speed, stance, yaw: e.yaw ?? 0, exert: Math.min(1, exert), fell, side, char: e.burn?.char ?? null };
 }
 
 /* ---------- the world at him ---------- */
