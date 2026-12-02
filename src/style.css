@@ -1320,7 +1320,8 @@ body[data-mode='play']:not(.gm-open) #gameMenuButton { display: block; }
   width: 100%;
 }
 /* the topographic map's legend (editor/topoMap.js, PLAN3 CW) */
-#topoLegend {
+#topoLegend,
+#windLegend {
   position: fixed;
   right: 12px;
   bottom: 12px;
@@ -1333,18 +1334,21 @@ body[data-mode='play']:not(.gm-open) #gameMenuButton { display: block; }
   max-height: 50vh;
   overflow-y: auto;
 }
-#topoLegend h4 {
+#topoLegend h4,
+#windLegend h4 {
   margin: 0 0 6px;
   font-size: 12px;
   color: var(--accent);
 }
-#topoLegend .item {
+#topoLegend .item,
+#windLegend .item {
   display: flex;
   align-items: center;
   gap: 6px;
   margin: 2px 0;
 }
-#topoLegend .sw {
+#topoLegend .sw,
+#windLegend .sw {
   width: 14px;
   height: 10px;
   border-radius: 2px;
@@ -1358,6 +1362,10 @@ body[data-mode='play']:not(.gm-open) #gameMenuButton { display: block; }
   border-left: 0;
   border-right: 0;
   border-bottom: 0;
+}
+/* the wind's legend (editor/windMap.js, PLAN3 DE): beside the map's */
+#windLegend {
+  right: 284px;
 }
 #terrainMode .gui .lil-gui {
   --width: 100%;
