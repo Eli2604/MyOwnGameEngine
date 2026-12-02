@@ -11,7 +11,7 @@ import { toWorld as hullToWorld } from '../sim/buoyancy.js';
  * over (walk.js boardCarNow, boardHeliNow, boardBoatNow). Before, you were put straight into the seat.
  */
 export class PlayerBoard {
-  /** o: { kind, at (the seat), toWorld, setPart, W, then() (what takes over), say } */
+  /** o: { kind, at (the seat), toWorld, setPart, W, dir ('in' | 'out'), then(run) (what takes over) } */
   constructor(walk, sim, o) {
     this.walk = walk;
     this.view = walk.view;
@@ -19,12 +19,13 @@ export class PlayerBoard {
     this.o = o;
     this.look = [0, 0];
     this.done = false;
-    this.run = startRun({ kind: o.kind, clip: 'in', at: o.at, W: o.W, toWorld: o.toWorld, setPart: o.setPart, from: [walk.pos.x, walk.pos.y, walk.pos.z], by: { player: true } });
+    const dir = o.dir ?? 'in';
+    this.run = startRun({ kind: o.kind, clip: dir, at: o.at, W: o.W, toWorld: o.toWorld, setPart: o.setPart, from: dir === 'in' ? [walk.pos.x, walk.pos.y, walk.pos.z] : null, by: { player: true } });
   }
   /** A vehicle of the world as walk.js boards it: the run's options, or null (no clip for it: in at once). */
-  static forCar(c) {
+  static forCar(c, dir = 'in') {
     const s = c.seats?.find((q) => q.drive);
-    if (!s || s.who || c.bk) return null;
+    if (!s || (dir === 'in' && s.who) || c.bk) return null;
     return { kind: rigKindOf(c) === 'tank' ? 'tank' : rigKindOf(c) ?? 'car', at: s.at, W: c.spec?.W, toWorld: (l) => carToWorld(c, l), setPart: (id, u) => (/^door/.test(id) ? setDoor(c, id, DOOR_OPEN * u) : ((c.rigOpen ??= {})[id] = u)) };
   }
   static forHeli(spec) {
@@ -60,7 +61,7 @@ export class PlayerBoard {
     if (going) return;
     this.done = true;
     if (w.flight === this) w.flight = null;
-    this.o.then?.();
+    this.o.then?.(R);
   }
   /** (E while it plays: nothing; it is quick) */
   tryExit() {}

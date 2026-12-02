@@ -3027,6 +3027,8 @@ export function mountRig(root, opts = {}) {
   function makePartsRig() {
     const r = new PartsRig({ scene, camera, controls, clock: TR.clock, toast, makeFigure: () => (A ? new OperatorFigure(A, { zones: false, loadout: 'unarmed' }) : null) });
     r.mountUI($('partsPane'), { preview: cuePreview });
+    // (?rigDebug=1: on window.__rigParts, for the browser checks)
+    if (qs.get('rigDebug')) globalThis.__rigParts = r;
     return r;
   }
   $('vParts')?.addEventListener('click', () => setKind('parts', { rig: vehicleRig.kind === 'rowBoat' ? 'boat' : vehicleRig.kind === 'jetFlight' || vehicleRig.kind === 'pilot' ? 'jet' : vehicleRig.kind ?? 'car' }));
