@@ -271,12 +271,14 @@ export function faceShape(r, id, X, d = [0, 0, 0]) {
   const lipK = id === FID.mouth || id === FID.teeth ? 0 : 1, eyeK = id === FID.eye || id === FID.lid ? 0 : 1;
   // the mouth: its width; the lips' fullness (forward and away from the line), the bow, the corners
   d[0] += x * 0.18 * X[16] * Math.exp(-(x * x / 0.0009 + sq(y - FC.MY) / 0.00016)) * front;
-  const upS = y >= mouthY(x) ? 1 : 0, zl = sstep(0.07, 0.085, z) * lipK;
-  const gUL = Math.exp(-(x * x / 0.00045 + sq(y + 0.0497) / 0.000036)) * zl * upS;
-  const gLL = Math.exp(-(x * x / 0.0004 + sq(y + 0.0575) / 0.00005)) * zl * (1 - upS);
-  d[2] += 0.0022 * X[17] * gUL + 0.0026 * X[18] * gLL;
-  d[1] += 0.001 * X[17] * gUL - 0.0014 * X[18] * gLL;
-  d[1] += 0.0011 * X[19] * (Math.exp(-sq((ax - 0.0055) / 0.0035)) - 0.7 * Math.exp(-sq(x / 0.0025))) * Math.exp(-sq((y + 0.046) / 0.004)) * zl * upS;
+  // (at the mouth's line both lips alike, so a shut mouth stays shut: their mean forward, none apart)
+  const ml = mouthY(x), upS = y >= ml ? 1 : 0, zl = sstep(0.07, 0.085, z) * lipK, lk = sstep(0, 0.003, Math.abs(y - ml));
+  const gU = (yy) => 0.0022 * X[17] * Math.exp(-(x * x / 0.00045 + sq(yy + 0.0497) / 0.000036));
+  const gL = (yy) => 0.0026 * X[18] * Math.exp(-(x * x / 0.0004 + sq(yy + 0.0575) / 0.00005));
+  const own = upS ? gU(y) : gL(y), mean = 0.5 * (gU(ml) + gL(ml));
+  d[2] += (mean + (own - mean) * lk) * zl;
+  d[1] += (upS ? (0.001 / 0.0022) * own : -(0.0014 / 0.0026) * own) * lk * zl;
+  d[1] += 0.0011 * X[19] * (Math.exp(-sq((ax - 0.0055) / 0.0035)) - 0.7 * Math.exp(-sq(x / 0.0025))) * Math.exp(-sq((y + 0.046) / 0.004)) * zl * upS * lk;
   d[1] += 0.0022 * X[24] * Math.exp(-(sq(ax - FC.MW) + sq(y - mouthY(FC.MW))) / 0.000144) * front * lipK;
   // the nose
   const gTip = Math.exp(-(x * x / 0.00018 + sq(y + 0.016) / 0.00012)) * sstep(0.08, 0.095, z);
@@ -371,10 +373,11 @@ export const FACE_SHAPE_GLSL = `if(uFX[4]!=vec4(0.)||uFX[6].x!=0.||uFX[10]!=vec4
  float ax=abs(r.x),sx=r.x<0.?-1.:1.;float front=smoothstep(.04,.06,r.z);
  float lipK=(fid==${FID.mouth}||fid==${FID.teeth})?0.:1.,eyeK=(fid==${FID.eye}||fid==${FID.lid})?0.:1.;
  d2.x+=r.x*.18*uFX[4].x*exp(-(r.x*r.x/.0009+sq(r.y-(${f(FC.MY)}))/.00016))*front;
- float upS=r.y>=${f(FC.MY)}-${f(FC.MC)}*(1.-cos(${f(FC.MK)}*r.x))?1.:0.;float zl=smoothstep(.07,.085,r.z)*lipK;
- float gUL=exp(-(r.x*r.x/.00045+sq(r.y+.0497)/.000036))*zl*upS,gLL=exp(-(r.x*r.x/.0004+sq(r.y+.0575)/.00005))*zl*(1.-upS);
- d2.z+=.0022*uFX[4].y*gUL+.0026*uFX[4].z*gLL;d2.y+=.001*uFX[4].y*gUL-.0014*uFX[4].z*gLL;
- d2.y+=.0011*uFX[4].w*(exp(-sq((ax-.0055)/.0035))-.7*exp(-sq(r.x/.0025)))*exp(-sq((r.y+.046)/.004))*zl*upS;
+ float ml=${f(FC.MY)}-${f(FC.MC)}*(1.-cos(${f(FC.MK)}*r.x));float upS=r.y>=ml?1.:0.;float zl=smoothstep(.07,.085,r.z)*lipK,lk=smoothstep(0.,.003,abs(r.y-ml));
+ float rx2=r.x*r.x;float gU=.0022*uFX[4].y*exp(-(rx2/.00045+sq(r.y+.0497)/.000036)),gL=.0026*uFX[4].z*exp(-(rx2/.0004+sq(r.y+.0575)/.00005));
+ float own=upS>.5?gU:gL,mean=.5*(.0022*uFX[4].y*exp(-(rx2/.00045+sq(ml+.0497)/.000036))+.0026*uFX[4].z*exp(-(rx2/.0004+sq(ml+.0575)/.00005)));
+ d2.z+=(mean+(own-mean)*lk)*zl;d2.y+=(upS>.5?.4545455*own:-.5384615*own)*lk*zl;
+ d2.y+=.0011*uFX[4].w*(exp(-sq((ax-.0055)/.0035))-.7*exp(-sq(r.x/.0025)))*exp(-sq((r.y+.046)/.004))*zl*upS*lk;
  d2.y+=.0022*uFX[6].x*exp(-(sq(ax-${f(FC.MW)})+sq(r.y-(${f(mouthY(FC.MW))})))/.000144)*front*lipK;
  float gTip=exp(-(r.x*r.x/.00018+sq(r.y+.016)/.00012))*smoothstep(.08,.095,r.z),gBr=exp(-(r.x*r.x/.00006+sq(r.y-.012)/.00035))*smoothstep(.078,.09,r.z);
  d2.y+=-.005*uFX[10].x*(gTip+.4*gBr)+.0015*uFX[10].w*gTip;
