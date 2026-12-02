@@ -20,6 +20,7 @@ import { launch } from '../sim/ordnance.js';
 import { carToWorld } from '../sim/carPhysics.js';
 import { toWorld as hullToWorld } from '../sim/buoyancy.js';
 import { seatWorld } from '../sim/boats.js';
+import { ROUND_MASS, roundImpulse, pushVehicle, gunnerPush, stepGunnerPush } from '../sim/reaction.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const len = (a) => Math.hypot(a[0], a[1], a[2]);
@@ -89,6 +90,7 @@ export function stepMountedGuns(ctx, dt) {
     const man = gunnerOf(v);
     if (G.man && G.man !== man) G.man.vehFiring = false;
     G.man = man;
+    stepGunnerPush(man, dt);
     if (!man || vehicleDead(v) || G.ammo <= 0) {
       G.target = null;
       continue;
@@ -137,6 +139,15 @@ export function stepMountedGuns(ctx, dt) {
       const sp = (M.round.spread ?? 0.005) * (2.4 + moving * 0.1) * (man.skill === 'veteran' || man.skill === 'elite' ? 0.8 : man.skill === 'recruit' ? 1.6 : 1);
       const d = norm([sol.dir[0] + (ctx.rand() - 0.5) * 2 * sp, sol.dir[1] + (ctx.rand() - 0.5) * 2 * sp, sol.dir[2] + (ctx.rand() - 0.5) * 2 * sp]);
       launch(ctx, { type: 'round', spec: M.round, p: from, v: d.map((x, i) => x * M.round.v0 + P.vel[i]), owner: v, shooter: v, side, tracer: G.n % 3 === 0 });
+      // action and reaction (sim/reaction.js): each round's momentum back into the mount (the
+      // vehicle's body, at the gun: it shakes and rocks) and a share into the gunner's grips
+      const RM = ROUND_MASS[M.spec.round];
+      if (RM) {
+        const I = roundImpulse({ m: RM.m, v: M.round.v0, charge: RM.charge });
+        pushVehicle(v, [-d[0] * I * 0.7, -d[1] * I * 0.7, -d[2] * I * 0.7], from);
+        gunnerPush(man, I, 0.3);
+        G.impulse = I;
+      }
       G.flash = now;
       G.burst++;
       if (G.burst >= M.spec.burst) {

@@ -17,6 +17,8 @@ import { blastVehicles } from '../physics/vehicleCore.js';
 import { stepCanister } from './gas.js';
 import { projectileCandles } from './candleHits.js';
 import { shakeBlast, waterAt } from './shake.js';
+import { throwFragments } from './fragments.js';
+import { markDamaged } from './collapse.js';
 
 /**
  * Explosions (hand grenades) and gas pipes.
@@ -225,6 +227,11 @@ export function explode(sim, center, E, opts = {}) {
     }
   }
   emitSound(w, { pos: center, loudness_dB: opts.name === 'grenade' || !opts.name ? LOUDNESS.grenade : LOUDNESS.explosion, kind: 'explosion' });
+  // a cased charge's fragments (sim/fragments.js): tracked pieces and the rest's hits by the
+  // anatomy, walls chipped and holed, glass broken; the blast's push knocks men down by its impulse
+  if (!under) throwFragments(sim, center, E, { name: opts.name ?? 'grenade', owner: opts.owner });
+  // what it broke and cracked carries its load on what is left (sim/collapse.js: rows crushed, spans sagging, a wall toppling)
+  markDamaged(w, center, Math.max(crackR * 1.5, 2 * h));
   sim.ai?.blast(center, blastR);
   sim.dragonAI?.blast(center, blastR);
   sim.phoenixAI?.blast(center, blastR);

@@ -557,6 +557,18 @@ export const SCENARIOS = {
       { type: 'rocketTruck', params: { fireEvery: 60, fireAtX: 0, fireAtZ: 230 }, x: 20, z: 80, y: 'auto' },
       ...[[245, 74], [252, 80], [248, 88]].map(([x, z]) => ({ type: 'wall', params: { length: 5, height: 2.5, thickness: 1, material: 'concrete' }, x, z, y: 'auto', rotation: 90 })),
       { type: 'navalLauncher', params: { every: 25 }, x: 14, z: 108, y: 'auto', rotation: 90 },
+      // (PLAN3 DC) on the driving tank's lap, out of the lines of fire (the firing lane is z 30-50):
+      // a car across its way, crates and drums, a fence (from its start towards the bunker's flank,
+      // z 21-24), crushed under its weight (sim/tankCrush.js); a small pond it wades through with a
+      // bow wave and a sapling it snaps (on its way back round, z 87 and 80)
+      { type: 'car', params: { bodyColor: '#7a8a96', label: 'Wreck-to-be' }, x: 60, z: 21, y: 'auto', rotation: 90 },
+      { type: 'looseProps', params: { kind: 'crate', count: 3, spacing: 1.2, stack: true }, x: 70, z: 21.5, y: 'auto', rotation: 90 },
+      { type: 'looseProps', params: { kind: 'drum', count: 3, spacing: 1.1 }, x: 79, z: 22.5, y: 'auto', rotation: 85 },
+      { type: 'fence', params: { length: 6 }, x: 87, z: 24, y: 'auto', rotation: 75 },
+      // (the pond in a low grassy bank, the world's ground being one voxel deep: its bed a metre up,
+      // a metre of water in it; across the lap's leg from (110, 82) to (70, 86): it runs at z ~87)
+      { type: 'terrain', params: { width: 34, depth: 28, base: 0, surface: 'grass', moisture: 0.12, areas: [{ name: 'Bank', shape: 'ellipse', x: 0, z: 0, width: 30, depth: 24, height: 2, slope: 7, surface: 'grass' }, { name: 'Pond', shape: 'ellipse', x: 0, z: 0, width: 14, depth: 8, height: -1, slope: 1.5, surface: 'water', level: 1.6 }] }, x: 90, z: 87 },
+      { type: 'tree', params: { species: 'birch', height: 4, crownRadius: 1.3, seed: 5 }, x: 52.5, z: 80.3, y: 'auto' },
     ],
   },
   ricochet: {

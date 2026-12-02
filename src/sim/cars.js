@@ -1,6 +1,7 @@
 import { tankSpec, makeTank, stepTank } from './tankDynamics.js';
 import { POD } from './launchers.js';
 import { crush } from './crush.js';
+import { tankCrush } from './tankCrush.js';
 import { driveTo } from '../ai/carDriver.js';
 import { suvImpact, stepSuvParts, stepCarParts, wreckInput } from './suvParts.js';
 import { suvSpec, makeSuv, stepSuv } from './suvDynamics.js';
@@ -484,25 +485,10 @@ function collideWorld(c, prev, dt, ctx) {
 function crushAhead(c, ctx) {
   if (!ctx.sim?.forSphere || Math.abs(c.u) < 0.8 || c.t - (c._crushT ?? -9) < 0.15) return;
   c._crushT = c.t;
-  const S = c.spec, sgn = Math.sign(c.u);
-  const f = [Math.cos(c.yaw) * sgn, 0, -Math.sin(c.yaw) * sgn], r = [Math.sin(c.yaw), 0, Math.cos(c.yaw)];
-  const bow = S.L / 2 + 0.35;
-  // (what is ahead too hard to crush or climb: rock, steel, a dense masonry block: that stops it)
-  const w = ctx.world;
-  let hard = 0;
-  if (w?.mat)
-    for (let k = -S.W / 2 + 0.3; k <= S.W / 2 - 0.3 + 1e-6; k += 0.55)
-      for (const h of [1.2, 2.0]) {
-        const i = w.voxelAt(c.x + f[0] * bow + r[0] * k, c.y + h, c.z + f[2] * bow + r[2] * k);
-        const M = i >= 0 && w.mat[i] && w.owner[i] !== c.owner ? MATERIALS[w.mat[i]] : null; // (not its own gun)
-        if (M && (M.density > 2600 || /rock|bedrock|basalt|steel/.test(M.name))) hard++;
-      }
-  c.td.blocked = hard > 0;
-  for (const h of [0.6, 1.5])
-    for (let k = -S.W / 2 + 0.3; k <= S.W / 2 - 0.3 + 1e-6; k += 0.55) {
-      const q = [c.x + f[0] * bow + r[0] * k, c.y + h, c.z + f[2] * bow + r[2] * k];
-      crush(ctx.sim, q, 0.55, 4, [c.x, q[1], c.z]);
-    }
+  // by its weight against each thing's strength (sim/tankCrush.js): walls and crates by their
+  // bending strength (a bunker stops it), cars crushed flat and shoved, loose things flattened,
+  // small trees snapped, a pond waded with a bow wave
+  tankCrush(c, ctx);
 }
 
 /** It hit something at p, closing at v along n: damage, the impact (what it breaks, the sound). */
@@ -694,7 +680,7 @@ export function stepCarList(cars, dt, ctx = {}) {
     const inp = c.input ?? {};
     const moving = Math.hypot(c.vx, c.vz) > 0.01 || Math.abs(c.wz) > 0.01 || c.vy !== 0 || c.air;
     // (a tank turns on the spot: steering alone moves it; its turret and gun too)
-    const tracked = c.spec.tracked && (Math.abs(inp.steer ?? 0) > 0 || (inp.brake ?? 0) > 0 || c.td?.turretIn || c.td?.elevIn || c.td?.recoil > 0);
+    const tracked = c.spec.tracked && (Math.abs(inp.steer ?? 0) > 0 || (inp.brake ?? 0) > 0 || c.td?.turretIn || c.td?.elevIn || c.td?.recoil > 0 || Math.abs(c.td?.rock ?? 0) + Math.abs(c.td?.roll ?? 0) > 1e-4);
     // (a bike tipping over, held up, being got on: stepped until it is at rest)
     const leaning = c.bk && !c.bk.settled;
     if (!(moving || tracked || leaning || c.running || c.crank > 0 || (inp.throttle ?? 0) > 0)) continue;

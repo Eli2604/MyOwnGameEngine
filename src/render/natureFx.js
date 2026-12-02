@@ -51,8 +51,9 @@ export class NatureFxRenderer {
     this.comet = points(cp, cc, cs, this.sprite, false);
     this.comet.userData.seed = Float32Array.from({ length: COMET_PTS * 3 }, (_, k) => hash(k));
     this.group.add(this.comet);
+    // (in the scene from the start, dark until a strike: a light shown later changes the lights' count
+    // and recompiles every lit shader in the scene: the strike's ~20-50 s stall, PLAN3 DC; render/enemies.js)
     this.flash = new THREE.PointLight(0xffd9a0, 0, 400, 1.6);
-    this.flash.visible = false;
     this.group.add(this.flash);
     this.shakeOff = new THREE.Vector3();
     this.stats = { ms: 0 };
@@ -182,7 +183,7 @@ export class NatureFxRenderer {
     this.fire.geometry.attributes.color.needsUpdate = true;
     this.fire.geometry.attributes.size.needsUpdate = true;
     this.fire.visible = n > 0;
-    this.flash.visible = flashK > 0;
+    if (!(flashK > 0)) this.flash.intensity = 0;
     if (flashAt) {
       this.flash.position.set(flashAt[0], flashAt[1] + 8, flashAt[2]);
       this.flash.intensity = 3e4 * flashK;

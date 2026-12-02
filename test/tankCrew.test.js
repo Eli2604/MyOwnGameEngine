@@ -80,8 +80,10 @@ test('no route of its own: it drives to where it last saw the enemy', () => {
   const sim = field([]);
   const blue = sim.world.cars[0];
   const K = (blue.td.crew = { scanT: 9, target: null, seen: [200, 1, 20], seenT: sim.world.time - 5, shots: 0, kills: 0, advancing: false });
-  run(sim, 6);
-  assert.ok(K.advancing, 'moving up');
+  // (on its tracks now, PLAN3 DC: it gets within 150 m of the place in under 6 s; seen moving up on the way)
+  let moving = false;
+  run(sim, 6, () => void (moving ||= K.advancing && !!blue.drive));
+  assert.ok(moving, 'moving up');
   assert.ok(blue.drive && Math.abs(blue.drive.target[0] - 200) < 1, 'to where it was seen');
   assert.ok(blue.x > 24, `on its way (${blue.x.toFixed(1)})`);
 });

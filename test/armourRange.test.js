@@ -255,7 +255,8 @@ test('shot away at its foot, the bunker comes down whole (its load has no way do
   };
   const u0 = upper();
   let whole = null;
-  run(sim, 50, () => (whole ??= w.events.find((e) => e.type === 'collapse' && e.whole)));
+  // (nine or ten rounds: its foot shot away at ~47-53 s, as the rounds spread over it)
+  run(sim, 62, () => (whole ??= w.events.find((e) => e.type === 'collapse' && e.whole)));
   assert.ok(whole, 'it came down whole');
   assert.ok(/foot|tips/.test(whole.name), whole.name);
   const u1 = upper();
@@ -284,4 +285,18 @@ test('the tracer flies with the round (its head where the round is, a streak beh
   const { head, tail } = tracerStreak(s.path, 1050 * 0.05);
   assert.ok(head[0] > c.x + 15 && head[0] < 90, `its head out along the range (${head[0].toFixed(1)})`);
   assert.ok(Math.hypot(head[0] - tail[0], head[2] - tail[2]) <= 1050 * 0.05 + 1e-6, 'a streak behind it');
+});
+
+test('the driving tank’s lap (PLAN3 DC): it crushes the car, flattens the crates and drums, snaps the sapling and wades the pond', () => {
+  const sim = createSimulation(cloneScene(SCENARIOS.armourRange));
+  sim.step(sim.dt);
+  const w = sim.world;
+  const t2 = w.cars[1];
+  const car = w.cars.find((c) => !c.spec.tracked && !c.rl && c.spec.L < 6);
+  let wade = 0;
+  run(sim, 36, () => (wade = Math.max(wade, t2.td.wading ?? 0)));
+  assert.ok(car?.crushed?.flat > 0.5, 'the car crushed flat');
+  assert.ok(w.loose.filter((o) => o.broken).length >= 6, `${w.loose.filter((o) => o.broken).length} of ${w.loose.length} crates and drums flattened`);
+  assert.ok(wade > 0.3, `it waded the pond (${wade.toFixed(2)} m)`);
+  assert.ok(w.trees.some((t) => t.fall), 'the sapling snapped');
 });

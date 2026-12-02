@@ -125,6 +125,38 @@ export function recoveryTime(R, control = 1) {
 export function stepClimb(m, R, dt, fired, control = 1) {
   m.climb = (m.climb ?? 0) * Math.exp(-dt / Math.max(0.02, R.recovery * control));
   const now = m.climb;
-  if (fired) m.climb += R.rise;
+  if (fired) {
+    const hold = { bipod: !!m.bipodDown };
+    m.climb += riseFor(R, hold);
+    // the kick into his shoulder and the nudge to him (sim/reaction.js: the round's momentum back)
+    const K = shotReaction(R.kind, hold);
+    m.recoilPush = (m.recoilPush ?? 0) * Math.exp(-dt / 0.08) + K.shoulderV;
+    m.recoilImpulse = K.impulse;
+  }
   return now;
+}
+
+/**
+ * How he holds it (PLAN3 DC: one rule for the AI and for you): the share of the weapon's rise a
+ * round lifts the muzzle by, and the mass that takes the kick with it (kg: the arms and shoulder,
+ * the body behind a bipod). Shouldered and aimed is the weapon's own rise (1).
+ */
+export const HOLD = {
+  aimed: { rise: 1, mass: 6 },
+  hip: { rise: 1 / 0.6, mass: 3 },
+  bipod: { rise: 0.35, mass: 40 },
+};
+const holdOf = (h = {}) => (h.bipod ? HOLD.bipod : h.hip ? HOLD.hip : HOLD.aimed);
+/** The muzzle's rise (rad) a round gives in that hold (the AI's climb; your view's kick is VIEW_SHARE of it). */
+export const riseFor = (R, hold = {}) => R.rise * holdOf(hold).rise;
+/** Your view takes this share of the gun's rise (the rest is the gun turning in your hands, drawn: walk/arms.js). */
+export const VIEW_SHARE = 0.096;
+/**
+ * A round's reaction on the man (Newton's third law): the free recoil impulse I (N·s), the gun's
+ * run back I / M (m/s), the shoulder's kick I / (M + m_hold), the whole man's nudge I / (M + 85).
+ */
+export function shotReaction(kind, hold = {}) {
+  const g = GUNS[kind] ?? GUNS.rifle;
+  const { impulse } = freeRecoil(kind);
+  return { impulse, gunV: impulse / g.mass, shoulderV: impulse / (g.mass + holdOf(hold).mass), bodyV: impulse / (g.mass + 85) };
 }

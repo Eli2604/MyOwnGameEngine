@@ -1,4 +1,6 @@
 import { lap, PROF } from './profile.js';
+import { stepFragments } from './fragments.js';
+import { stepCollapse } from './collapse.js';
 import { rainField } from './weatherZones.js';
 import { stepLaunchers } from './launchers.js';
 import { stepGunRests } from './gunRest.js';
@@ -424,6 +426,8 @@ export class Simulation {
     this.structure(dt);
     lap('debris, rigid bodies, furniture');
     stepDebris(this, dt);
+    if (w.blastFrags?.length) stepFragments(this, dt); // a blast's tracked fragments (sim/fragments.js)
+    if (w.collapse || w.buried?.length) stepCollapse(this, dt); // walls failing under their load, men buried (sim/collapse.js)
     this.rigid?.step(dt); // rigid bodies: debris chunks, knocked loose things, fragments (physics/simPhysics.js)
     if (w.furniture?.length) stepFurniture(this, dt); // the furniture as bodies: shoved, broken, burning, its seats (sim/furniture.js)
     stepStirrers(this, dt); // whirlpools and wind hoses: what floats and what is light goes with them

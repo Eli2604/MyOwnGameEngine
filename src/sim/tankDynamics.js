@@ -1,5 +1,7 @@
 import { carSpec, makeCar } from './carPhysics.js';
-import { fireRound } from './tankGun.js';
+import { fireRound, ROUNDS } from './tankGun.js';
+import { hullKick, roundImpulse, ROUND_MASS } from './reaction.js';
+import { rideHeight } from './tankCrush.js';
 
 /**
  * A main battle tank (PLAN2 I, after the Leopard 2's class: 62 t, 1.1 MW, 7.7 m hull, 3.7 m wide,
@@ -38,9 +40,12 @@ function ground(c, env) {
   const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
   const f = [cy, -sy], r = [sy, cy];
   const hx = TANK.contact / 2, hz = TANK.B / 2;
-  const pts = [[hx, -hz], [hx, hz], [-hx, -hz], [-hx, hz]].map(([a, b]) => [c.x + f[0] * a + r[0] * b, c.z + f[1] * a + r[1] * b]);
-  const y = pts.map(([x, z]) => env.ground?.(x, z, c.y + 1.5)?.y ?? c.y);
-  return { y, mu: env.ground?.(c.x, c.z, c.y + 1.5)?.mu ?? TANK.mu };
+  // (the four ends, then the middle of each track: a hump under its middle carries it too, its
+  // tracks span it: it does not sit on its belly on a bank of coarse voxel steps)
+  const pts = [[hx, -hz], [hx, hz], [-hx, -hz], [-hx, hz], [0, -hz], [0, hz]].map(([a, b]) => [c.x + f[0] * a + r[0] * b, c.z + f[1] * a + r[1] * b]);
+  // (and what it rides up on: a car crushed under it, sim/tankCrush.js)
+  const all = pts.map(([x, z]) => Math.max(env.ground?.(x, z, c.y + 1.5)?.y ?? c.y, c.td?.over?.length ? rideHeight(c, x, z) : -Infinity));
+  return { y: all.slice(0, 4), mid: Math.max(all[4], all[5]), mu: env.ground?.(c.x, c.z, c.y + 1.5)?.mu ?? TANK.mu };
 }
 
 /** Advance dt: the tracks' speeds from the controls, the hull's motion over the ground. */
@@ -98,7 +103,7 @@ export function stepTank(c, dt, env = {}) {
   c.v = 0;
   c.ax = a;
   // its height on the ground under the tracks; its pitch and roll (eased: 62 t on its torsion bars)
-  const gy = Math.max(...G.y.map((v) => (Number.isFinite(v) ? v : -Infinity)));
+  const gy = Math.max(...G.y.map((v) => (Number.isFinite(v) ? v : -Infinity)), Number.isFinite(G.mid) ? G.mid : -Infinity);
   const yAvg = G.y.reduce((s, v) => s + v, 0) / 4;
   const y = Number.isFinite(gy) ? Math.max(yAvg, gy - 0.25) : c.y;
   c.y += (y - c.y) * Math.min(1, dt * 8);
@@ -122,9 +127,13 @@ export function stepTank(c, dt, env = {}) {
   // the gun runs back on its recoil and out again (~0.4 s); the hull rocks back on its torsion
   // bars with the shot (a damped swing: render/cars.js tilts the body by c.pitchS)
   T.recoil = Math.max(0, T.recoil - dt * 2.5);
+  // (and, the turret turned, rolls away from it: sim/reaction.js hullKick; a stiffer, quicker roll)
   T.rockV = (T.rockV ?? 0) - ((T.rock ?? 0) * 60 + (T.rockV ?? 0) * 5) * dt;
   T.rock = (T.rock ?? 0) + T.rockV * dt;
+  T.rollV = (T.rollV ?? 0) - ((T.roll ?? 0) * 90 + (T.rollV ?? 0) * 6) * dt;
+  T.roll = (T.roll ?? 0) + T.rollV * dt;
   c.pitchS = T.rock;
+  c.rollS = T.roll;
   T.reload = Math.max(0, T.reload - dt);
   // what it runs into: only what is too hard to crush or climb stops it (sim/cars.js crushAhead);
   // rubble and the rest it rides up over on its tracks (its height: the ground under them)
@@ -160,7 +169,11 @@ export function fireGun(sim, c, kind = null) {
   const round = fireRound(sim, c, muzzle, dir, kind);
   T.reload = TANK.reload;
   T.recoil = 1;
-  T.rockV = (T.rockV ?? 0) + 0.12 * Math.cos(T.turret); // (the shot's kick along the gun: the hull's pitch)
+  // action and reaction (sim/reaction.js): the round's momentum and its gases' back into the hull:
+  // it surges back on its tracks, nods on its torsion bars, rolls away from a shot to the side
+  const M = ROUND_MASS[round.kind] ?? ROUND_MASS.he;
+  T.lastImpulse = roundImpulse({ m: M.m, v: (ROUNDS[round.kind] ?? ROUNDS.he).v0, charge: M.charge });
+  hullKick(c, T.lastImpulse, dir, TANK.mass + (c.load ?? 0));
   T.fired = (T.fired ?? 0) + 1;
   T.lastShot = { from: muzzle, kind: round.kind, time: sim.world.time };
   return { round, muzzle, dir };

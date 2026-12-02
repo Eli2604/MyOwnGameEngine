@@ -1,0 +1,505 @@
+import { MATERIALS, mechanics } from './materials.js';
+import { F_ANCHOR, F_FALLING } from './world.js';
+import { launchVoxel } from './vessels.js';
+import { impact, knockBack, PERSON_KG } from './impact.js';
+import { hitZone } from './wounds.js';
+import { stanceOf } from './anatomy.js';
+
+/**
+ * Walls that fall under their own weight (PLAN3 DC): a wall shot through, blasted or chipped by
+ * fragments carries its load on what is left of it, by its material.
+ *
+ *  - The damage marks the place (markDamaged: a bullet hole, a blast, a fragment's chip); twice a
+ *    second (COLLAPSE.every) the structures marked are looked at in a window round the place
+ *    (±COLLAPSE.window m, the structure's height; where the window cuts the wall, the wall beyond
+ *    holds it up):
+ *      · its rows: what stands of each row of it (cracked voxels counting for what is left of them)
+ *        carries the masonry over it: the stress ρ g H_above / f (f the share of the row left) past
+ *        the material's strength in the wall (COLLAPSE.wallK of its crushing strength: joints,
+ *        eccentric load) crushes the row: it cracks a step at a time and crumbles;
+ *      · each voxel's way down to the foot (up a column free, sideways or hanging costing the
+ *        distance): past the material's span (SPAN: laid masonry hardly any, an arch's worth;
+ *        concrete a little; timber and steel more) it hangs on nothing: it cracks and sags a step
+ *        at a time (COLLAPSE.sag a look) and comes down;
+ *      · its foot and balance (the whole structure in the window): under COLLAPSE.footMin of its
+ *        foot, or its centre of mass past what is left of it, it topples whole, thrown over
+ *        outwards (the higher the further).
+ *  - What comes down lands on whoever is beneath it (stepFalling): each falling piece (a voxel
+ *    flying, a rigid chunk) swept against the men round it; a hit's harm is its energy (½ m v²:
+ *    a 30 kg block from 3 m, ~900 J, kills on the head), where it lands on him by the anatomy's
+ *    zones, its momentum knocks him down (sim/impact.js).
+ *  - Buried: a man with rubble lying in his body's room (COLLAPSE.bury m³ of it) is pinned under
+ *    it (e.buried: he cannot move, the weight on him hurts as it lies, more the more of it); his
+ *    friends beside him dig him out a piece at a time (COLLAPSE.digEvery s a piece), and so can
+ *    anyone through digOut; with the rubble off him he gets up.
+ *
+ *   markDamaged(w, i | p, r)     a damaged voxel, or a place and radius
+ *   stepCollapse(sim, dt)        the checks, the falling pieces, the buried
+ *   loadCheck(sim, owner, at)    one structure's look (tests), → { crushed, sagging, fell, why }
+ *   buriedUnder(w, e)            the rubble voxels in his body's room
+ *   digOut(sim, e, n)            n pieces off him
+ */
+export const COLLAPSE = { every: 0.4, window: 4, wallK: 0.012, sag: 0.4, crush: 0.45, footMin: 0.5, bury: 0.05, digEvery: 0.7, maxCells: 250000, life: 6 };
+/** How far each material spans with nothing under it (m). */
+export function spanOf(M) {
+  const n = M.name;
+  if (/steel|iron|aluminium|copper|brass/.test(n)) return 5;
+  if (M.combustible) return 3;
+  if (n === 'concrete') return 1.2;
+  if (M.brittle || /stone|brick|ashlar|sandstone|plaster|tiles/.test(n)) return 0.6;
+  return 1;
+}
+
+const GROUND = /soil|sand|grass|gravel|hillRock|bedrock|basalt|mud|tephra|pebbles|coral|sinter|snow|ice/;
+const isGroundMat = (M) => !M || GROUND.test(M.name) || M.fluidity >= 0.95 || M.granular;
+const C = () => (typeof performance !== 'undefined' ? performance.now() : 0);
+
+function stateOf(w) {
+  return (w.collapse ??= { marks: [], t: 0, falling: new Map(), structs: new Map(), stats: { checks: 0, crushed: 0, sagged: 0, fell: 0, toppled: 0, hits: 0, killed: 0, buried: 0, dug: 0, ms: 0 } });
+}
+
+/** A damaged voxel (index), or a place [x, y, z] and a radius: looked at the next check. */
+export function markDamaged(w, i, r = 0) {
+  if (!w?.mat) return;
+  const S = stateOf(w);
+  if (S.marks.length > 64) S.marks.shift();
+  if (Array.isArray(i)) S.marks.push({ p: i.slice(), r });
+  else if (i >= 0) S.marks.push({ p: w.center(...w.coords(i)), r: 0 });
+}
+
+const vehicleOwner = (w, o) => (w.cars ?? []).some((c) => c.owner === o) || (w.trees ?? []).some((t) => t.owner === o);
+
+/** The owners of structures (not ground, cars, trees) round a mark. */
+function ownersAt(w, m) {
+  const h = w.h;
+  const r = Math.max(2 * h, 0.75, m.r); // (round the hole: what is left of the wall beside it)
+  const out = new Set();
+  const x0 = Math.max(0, Math.floor((m.p[0] - r) / h)), x1 = Math.min(w.nx - 1, Math.floor((m.p[0] + r) / h));
+  const y0 = Math.max(1, Math.floor((m.p[1] - r) / h)), y1 = Math.min(w.ny - 1, Math.floor((m.p[1] + r) / h));
+  const z0 = Math.max(0, Math.floor((m.p[2] - r) / h)), z1 = Math.min(w.nz - 1, Math.floor((m.p[2] + r) / h));
+  const step = Math.max(1, Math.floor((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) / 20000) ** (1 / 3) | 0);
+  for (let z = z0; z <= z1; z += step)
+    for (let y = y0; y <= y1; y += step)
+      for (let x = x0; x <= x1; x += step) {
+        const i = w.idx(x, y, z);
+        if (!w.mat[i] || w.owner[i] < 0) continue;
+        if (isGroundMat(MATERIALS[w.mat[i]])) continue;
+        out.add(w.owner[i]);
+      }
+  for (const o of out) if (vehicleOwner(w, o)) out.delete(o);
+  return out;
+}
+
+/** An owner's box (found once). */
+function boxOf(w, owner) {
+  const S = stateOf(w).structs;
+  let T = S.get(owner);
+  if (T) return T;
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -1, y1 = -1, z1 = -1;
+  for (let k = 0; k < w.solidCount; k++) {
+    const i = w.solids[k];
+    if (w.owner[i] !== owner || !w.mat[i]) continue;
+    const x = i % w.nx, y = Math.floor(i / w.nx) % w.ny, z = Math.floor(i / (w.nx * w.ny));
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+  }
+  T = { owner, box: [x0, y0, z0, x1, y1, z1], foot0: new Map() };
+  S.set(owner, T);
+  return T;
+}
+
+/**
+ * One structure's look round a place (at: [x, y, z] m): its rows' load, each voxel's span, its
+ * foot and balance. What fails cracks (and comes down when cracked through). Returns
+ * { crushed, sagging, fell, why }.
+ */
+export function loadCheck(sim, owner, at) {
+  const w = sim.world, h = w.h;
+  const St = stateOf(w);
+  const T = boxOf(w, owner);
+  if (!(T.box[3] >= T.box[0])) return null;
+  const R = Math.ceil(COLLAPSE.window / h);
+  const ax = Math.floor(at[0] / h), az = Math.floor(at[2] / h);
+  const x0 = Math.max(T.box[0], ax - R), x1 = Math.min(T.box[3], ax + R);
+  const z0 = Math.max(T.box[2], az - R), z1 = Math.min(T.box[5], az + R);
+  const y0 = T.box[1], y1 = T.box[4];
+  const cutX0 = x0 > T.box[0], cutX1 = x1 < T.box[3], cutZ0 = z0 > T.box[2], cutZ1 = z1 < T.box[5];
+  const X = x1 - x0 + 1, Y = y1 - y0 + 1, Z = z1 - z0 + 1, N = X * Y * Z;
+  if (N <= 0 || N > COLLAPSE.maxCells) return null;
+  const at3 = (x, y, z) => x - x0 + X * (y - y0 + Y * (z - z0));
+  const cell = new Int32Array(N).fill(-1);
+  const rowN = new Float64Array(Y);
+  let mat = 0, n = 0, mx = 0, mz = 0;
+  for (let z = z0; z <= z1; z++)
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const i = w.idx(x, y, z);
+        if (!w.mat[i] || w.owner[i] !== owner || w.flags[i] & F_FALLING) continue;
+        cell[at3(x, y, z)] = i;
+        rowN[y - y0] += 1 - Math.min(1, w.crack[i] ?? 0);
+        mat ||= w.mat[i];
+        n++;
+        mx += x;
+        mz += z;
+      }
+  if (!n) return { crushed: 0, sagging: 0, fell: 0, why: null };
+  const M = MATERIALS[mat];
+  const mech = mechanics(mat);
+  const rho = M.density ?? 2000;
+  const sigma = COLLAPSE.wallK * mech.strength;
+  // its rows: the share of each left (of the widest row seen in this window: the intact wall's)
+  const key = `${x0},${z0},${x1},${z1}`;
+  let full = T.foot0.get(key) ?? 0;
+  for (let y = 0; y < Y; y++) full = Math.max(full, rowN[y]);
+  T.foot0.set(key, full);
+  // the load on each row: what stands over it (its height in the wall), over the share of the row left
+  let crushedRow = -1;
+  let above = 0;
+  for (let y = Y - 1; y >= 0; y--) {
+    const f = rowN[y] / (full || 1);
+    if (above > 0 && rowN[y] > 0) {
+      const H = (above / (full || 1)) * h; // (the masonry over it, as a full wall's height)
+      const stress = (rho * 9.81 * H) / Math.max(0.02, f);
+      if (stress > sigma && crushedRow < 0) crushedRow = y;
+    }
+    above += rowN[y];
+  }
+  let crushed = 0, sagging = 0, fell = 0, why = null;
+  const crack = (i, k) => {
+    if (w.flags[i] & F_ANCHOR) return false;
+    w.crack[i] = (w.crack[i] ?? 0) + k;
+    if (w.crack[i] >= 1) {
+      w.flags[i] |= F_FALLING;
+      fell++;
+      return true;
+    }
+    return false;
+  };
+  if (crushedRow >= 0) {
+    for (let z = z0; z <= z1; z++)
+      for (let x = x0; x <= x1; x++) {
+        const i = cell[at3(x, crushedRow + y0, z)];
+        if (i < 0) continue;
+        crushed++;
+        crack(i, COLLAPSE.crush);
+      }
+    why = 'its load crushed what was left of a row';
+  }
+  // its foot and balance (only where the window holds the whole of it)
+  const whole = !cutX0 && !cutX1 && !cutZ0 && !cutZ1;
+  let foot = 0, fx0 = Infinity, fx1 = -Infinity, fz0 = Infinity, fz1 = -Infinity;
+  for (let z = z0; z <= z1; z++)
+    for (let x = x0; x <= x1; x++) {
+      const i = cell[at3(x, y0, z)];
+      if (i < 0) continue;
+      foot += 1 - Math.min(1, w.crack[i] ?? 0);
+      fx0 = Math.min(fx0, x);
+      fx1 = Math.max(fx1, x);
+      fz0 = Math.min(fz0, z);
+      fz1 = Math.max(fz1, z);
+    }
+  T.footFull ??= foot;
+  mx /= n;
+  mz /= n;
+  const tips = whole && foot > 0 && (mx < fx0 - 0.5 || mx > fx1 + 0.5 || mz < fz0 - 0.5 || mz > fz1 + 0.5);
+  if (whole && Y > 2 && (foot < COLLAPSE.footMin * T.footFull || tips)) {
+    why = tips ? 'it tips over' : 'its foot shot away';
+    St.stats.toppled++;
+    topple(sim, cell, X, Y, Z, x0, y0, z0, [fx0, fx1, fz0, fz1], owner);
+    fell += n;
+    return { crushed, sagging, fell, why };
+  }
+  // each voxel's way down: up free, sideways and down a voxel each; held by the foot row and,
+  // where the window cuts the wall, by the wall beyond
+  const INF = 0xffff;
+  const cost = new Uint16Array(N).fill(INF);
+  const dq = new Int32Array(2 * N + 2);
+  let head = N, tail = N;
+  for (let z = z0; z <= z1; z++)
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const k = at3(x, y, z);
+        if (cell[k] < 0) continue;
+        const held = y === y0 || (cutX0 && x === x0) || (cutX1 && x === x1) || (cutZ0 && z === z0) || (cutZ1 && z === z1) || w.flags[cell[k]] & F_ANCHOR;
+        if (!held) continue;
+        cost[k] = 0;
+        dq[tail++] = k;
+      }
+  while (head < tail) {
+    const k = dq[head++];
+    const c = cost[k];
+    const x = k % X, y = Math.floor(k / X) % Y, z = Math.floor(k / (X * Y));
+    for (const [a, b, d, s] of [[x, y + 1, z, 0], [x, y - 1, z, 1], [x + 1, y, z, 1], [x - 1, y, z, 1], [x, y, z + 1, 1], [x, y, z - 1, 1]]) {
+      if (a < 0 || b < 0 || d < 0 || a >= X || b >= Y || d >= Z) continue;
+      const j = a + X * (b + Y * d);
+      if (cell[j] < 0 || cost[j] <= c + s) continue;
+      cost[j] = c + s;
+      if (s) dq[tail++] = j;
+      else dq[--head] = j;
+    }
+  }
+  const reach = spanOf(M) / h;
+  for (let k = 0; k < N; k++) {
+    if (cell[k] < 0 || cost[k] <= reach) continue;
+    sagging++;
+    crack(cell[k], cost[k] === INF ? 1 : COLLAPSE.sag);
+  }
+  if (sagging && !why) why = 'what hangs over the gap sags and comes down';
+  St.stats.crushed += crushed;
+  St.stats.sagged += sagging;
+  St.stats.fell += fell;
+  if (fell || crushed || sagging) {
+    w.structureDirty = true;
+    w.events?.push({ type: fell ? 'collapse' : 'wallCracks', pos: at.slice(), time: w.time ?? 0, name: why ?? 'the wall gives', fell, sagging, crushed });
+    // (still failing: looked at again)
+    if (sagging || crushed) markDamaged(w, at, 0);
+  }
+  return { crushed, sagging, fell, why };
+}
+
+/** It comes down whole: thrown over outwards from its foot's middle, the higher the further. */
+function topple(sim, cell, X, Y, Z, x0, y0, z0, [fx0, fx1, fz0, fz1], owner) {
+  const w = sim.world, h = w.h;
+  const lx = (fx0 + fx1) / 2, lz = (fz0 + fz1) / 2;
+  // (it goes over the way its weight leans: towards its thinner side if the foot is lost evenly)
+  let mx = 0, mz = 0, n = 0;
+  for (let k = 0; k < cell.length; k++) if (cell[k] >= 0) (mx += x0 + (k % X)), (mz += z0 + Math.floor(k / (X * Y))), n++;
+  mx /= n || 1;
+  mz /= n || 1;
+  let lean = [mx - lx, mz - lz];
+  if (Math.hypot(lean[0], lean[1]) < 0.2) lean = X < Z ? [sim.rand() < 0.5 ? -1 : 1, 0] : [0, sim.rand() < 0.5 ? -1 : 1];
+  const ll = Math.hypot(lean[0], lean[1]) || 1;
+  let thrown = 0;
+  for (let k = 0; k < cell.length; k++) {
+    const i = cell[k];
+    if (i < 0 || w.flags[i] & F_ANCHOR) continue;
+    const y = Math.floor(k / X) % Y;
+    if (y === 0) {
+      w.flags[i] |= F_FALLING;
+      continue;
+    }
+    // (over its foot: the top falls the furthest, ~√(2 g H) at the top)
+    const s = Math.sqrt(2 * 9.81 * y * h) * 0.7 * (0.85 + 0.3 * sim.rand());
+    w.crack[i] = Math.max(w.crack[i] ?? 0, 0.6);
+    launchVoxel(w, i, [(lean[0] / ll) * s + (sim.rand() - 0.5) * 0.4, -0.3 * s, (lean[1] / ll) * s + (sim.rand() - 0.5) * 0.4]);
+    const d = w.debris[w.debris.length - 1];
+    if (d) d.fromWall = owner;
+    thrown++;
+  }
+  w.structureDirty = true;
+  w.listDirty = true;
+  w.events?.push({ type: 'collapse', pos: w.center(Math.round(lx), y0, Math.round(lz)), time: w.time ?? 0, name: `the wall topples (${thrown} pieces)`, whole: true });
+}
+
+/** A man's room: his height and radius by his stance. */
+function room(e) {
+  const st = stanceOf(e);
+  return st === 'lie' ? { H: 0.45, r: 0.5 } : st === 'crouch' ? { H: 1.15, r: 0.35 } : { H: 1.75, r: 0.3 };
+}
+const alive = (e) => e && !e.dead && e.p && e.aboard == null;
+
+/** The falling pieces (voxels in flight, rigid chunks) against the men under them. */
+function stepFalling(sim, dt) {
+  const w = sim.world;
+  const St = stateOf(w);
+  const men = (w.enemies ?? []).filter((e) => e?.p && e.aboard == null && !e.held);
+  if (!men.length) return;
+  const hitPiece = (e, p, v, m, key) => {
+    const sp = Math.hypot(v[0], v[1], v[2]);
+    if (sp < 1.2 || m < 0.5) return;
+    const seen = (e._crushedBy ??= new Set());
+    if (seen.has(key)) return;
+    seen.add(key);
+    St.stats.hits++;
+    const zone = hitZone(e, p) ?? (p[1] - e.p[1] > 1.45 ? 'head' : 'torso');
+    // its harm: the energy it brings (a 30 kg block from 3 m ~900 J: as debris, ai/enemies.js debrisHits)
+    const E = 0.5 * m * sp * sp;
+    const harm = Math.min(150, (E / 8) * (zone === 'head' ? 1.6 : zone === 'torso' ? 1 : 0.6));
+    if (!e.dead) {
+      sim.ai?.damage(e, harm);
+      (e.crushWounds ??= []).push({ zone, E, t: w.time ?? 0 });
+      w.events?.push({ type: 'crushed', pos: p.slice(), time: w.time ?? 0, name: `${zone} under falling masonry (${Math.round(E)} J)` });
+      if (e.dead) St.stats.killed++;
+      impact(sim, { pos: p.slice(), mass: m, velocity: v.slice(), materials: ['stone', 'flesh'], radius: 0.12, target: e, zone, kind: 'debris', name: 'falling masonry', effects: { damage: false, crush: false } });
+      if (!e.dead) {
+        const dv = (m * sp) / PERSON_KG;
+        if (dv > 0.6) knockBack(w, e, { knock: dv >= 1.5 ? 'knockdown' : 'stagger', dv, dir: [v[0] / sp, -0.2, v[2] / sp] }, w.time ?? 0);
+      }
+    }
+  };
+  for (const d of w.debris ?? []) {
+    if (d.flake || d.dust || d.chip) continue;
+    const v = d.v;
+    if (Math.hypot(v[0], v[1], v[2]) < 1.2) continue;
+    const m = (MATERIALS[d.mat]?.density ?? 1000) * (d.dens ?? 1) * w.h ** 3;
+    if (m < 0.5) continue;
+    for (const e of men) {
+      const R = room(e);
+      // (swept: where it was a step ago to where it is)
+      const q = [d.p[0] - v[0] * dt, d.p[1] - v[1] * dt, d.p[2] - v[2] * dt];
+      const near = distSegCyl(q, d.p, e.p, R.r + w.h * 0.5, R.H);
+      if (near) {
+        hitPiece(e, near, v, m, d);
+        d.hitEnemy = true;
+      }
+    }
+  }
+  for (const c of w.rigidChunks ?? []) {
+    const b = c.body;
+    if (!b || b.sleeping) continue;
+    const m = b.invMass ? 1 / b.invMass : 50;
+    const r = 0.5 * Math.cbrt(c.n ?? 1) * (c.h ?? w.h);
+    for (const e of men) {
+      const R = room(e);
+      const q = [b.pos[0] - b.vel[0] * dt, b.pos[1] - b.vel[1] * dt, b.pos[2] - b.vel[2] * dt];
+      const near = distSegCyl(q, b.pos, e.p, R.r + r, R.H);
+      if (near) hitPiece(e, near, b.vel, m, c);
+    }
+  }
+}
+
+/** Does segment a–b come within r of his upright cylinder (feet at p, H high)? The nearest point on it, else null. */
+function distSegCyl(a, b, p, r, H) {
+  const N = 6;
+  for (let k = 0; k <= N; k++) {
+    const t = k / N;
+    const x = a[0] + (b[0] - a[0]) * t, y = a[1] + (b[1] - a[1]) * t, z = a[2] + (b[2] - a[2]) * t;
+    if (y < p[1] - 0.1 || y > p[1] + H + r * 0.5) continue;
+    if (Math.hypot(x - p[0], z - p[2]) < r) return [x, Math.min(y, p[1] + H), z];
+  }
+  return null;
+}
+
+/** The rubble voxels in his body's room (cells of anything that is not ground). */
+export function buriedUnder(w, e) {
+  const h = w.h, R = room({ ...e, dead: false, prone: true });
+  const out = [];
+  if (!w.mat) return out;
+  const r = Math.max(R.r, h * 0.75);
+  const x0 = Math.floor((e.p[0] - r) / h), x1 = Math.floor((e.p[0] + r) / h);
+  const z0 = Math.floor((e.p[2] - r) / h), z1 = Math.floor((e.p[2] + r) / h);
+  const y0 = Math.floor((e.p[1] + 0.02) / h), y1 = Math.floor((e.p[1] + 0.9) / h);
+  for (let z = z0; z <= z1; z++)
+    for (let x = x0; x <= x1; x++)
+      for (let y = Math.max(1, y0); y <= y1; y++) {
+        if (x < 0 || z < 0 || x >= w.nx || z >= w.nz || y >= w.ny) continue;
+        const i = w.idx(x, y, z);
+        if (!w.mat[i] || w.flags[i] & F_FALLING) continue;
+        const M = MATERIALS[w.mat[i]];
+        if (isGroundMat(M) && !(w.crack[i] > 0)) continue;
+        if (w.owner[i] >= 0 && vehicleOwner(w, w.owner[i])) continue;
+        out.push(i);
+      }
+  return out;
+}
+
+/** n pieces of the rubble taken off him (thrown aside). Returns how many. */
+export function digOut(sim, e, n = 1) {
+  const w = sim.world;
+  const cells = buriedUnder(w, e).sort((a, b) => Math.floor(b / w.nx) % w.ny - Math.floor(a / w.nx) % w.ny);
+  let k = 0;
+  for (const i of cells) {
+    if (k >= n) break;
+    const c = w.center(...w.coords(i));
+    const d = [c[0] - e.p[0], c[2] - e.p[2]];
+    const l = Math.hypot(d[0], d[1]) || 1;
+    launchVoxel(w, i, [(d[0] / l) * 2.2, 1.5, (d[1] / l) * 2.2]);
+    const piece = w.debris[w.debris.length - 1];
+    if (piece) piece.flake = true; // (set aside, not a blow)
+    k++;
+  }
+  if (k) {
+    w.listDirty = true;
+    w.structureDirty = true;
+    stateOf(w).stats.dug += k;
+  }
+  return k;
+}
+
+/** Who is under rubble now; the weight on them; their friends digging. */
+function stepBuried(sim, dt) {
+  const w = sim.world;
+  const St = stateOf(w);
+  const now = w.time ?? 0;
+  St.buryT = (St.buryT ?? 0) - dt;
+  const look = St.buryT <= 0;
+  if (look) St.buryT = 0.5;
+  const list = (w.buried ??= []);
+  if (look)
+    for (const e of w.enemies ?? []) {
+      if (!e?.p || e.aboard != null || e.buried || !(now - (e._crushT ?? -99) < 8 || (e.crushWounds?.length && now - e.crushWounds.at(-1).t < 8))) continue;
+      const cells = buriedUnder(w, e);
+      if (cells.length * w.h ** 3 < COLLAPSE.bury) continue;
+      e.buried = { since: now, n: cells.length, dig: 0 };
+      e.pinned = true;
+      e.down = true;
+      list.push(e);
+      St.stats.buried++;
+      w.events?.push({ type: 'buried', pos: e.p.slice(), time: now, name: `${e.name ?? 'a man'} buried under ${cells.length} pieces of rubble` });
+    }
+  for (const e of list) {
+    if (!e.buried) continue;
+    e.stunnedUntil = Math.max(e.stunnedUntil ?? 0, now + 0.5);
+    if (look) {
+      const cells = buriedUnder(w, e);
+      e.buried.n = cells.length;
+      if (cells.length * w.h ** 3 < COLLAPSE.bury * 0.5) {
+        e.buried = null;
+        e.pinned = false;
+        if (!e.dead) {
+          e.down = false;
+          w.events?.push({ type: 'dugOut', pos: e.p.slice(), time: now, name: `${e.name ?? 'a man'} dug out` });
+        }
+        continue;
+      }
+    }
+    // the weight on him (crush asphyxia: slowly, more under more)
+    if (!e.dead) sim.ai?.damage(e, Math.min(4, e.buried.n * w.h ** 3 * 8) * dt);
+    // his friends beside him dig
+    for (const f of w.enemies ?? []) {
+      if (f === e || !alive(f) || f.buried || f.knockedDown > now) continue;
+      if ((f.side ?? f.team ?? null) !== (e.side ?? e.team ?? null)) continue;
+      if (Math.hypot(f.p[0] - e.p[0], f.p[2] - e.p[2]) > 1.6) continue;
+      e.buried.dig += dt;
+      f.digging = now;
+      if (e.buried.dig >= COLLAPSE.digEvery) {
+        e.buried.dig -= COLLAPSE.digEvery;
+        digOut(sim, e, 1);
+      }
+      break;
+    }
+  }
+  if (list.some((e) => !e.buried)) w.buried = list.filter((e) => e.buried);
+}
+
+/** Each step: the checks (twice a second, for what was marked), the falling pieces, the buried. */
+export function stepCollapse(sim, dt) {
+  const w = sim.world;
+  const St = stateOf(w);
+  const t0 = C();
+  St.t -= dt;
+  if (St.t <= 0 && St.marks.length) {
+    St.t = COLLAPSE.every;
+    const marks = St.marks.splice(0);
+    const done = new Set();
+    for (const m of marks)
+      for (const o of ownersAt(w, m)) {
+        const key = `${o}:${Math.floor(m.p[0] / COLLAPSE.window)}:${Math.floor(m.p[2] / COLLAPSE.window)}`;
+        if (done.has(key)) continue;
+        done.add(key);
+        St.stats.checks++;
+        const r = loadCheck(sim, o, m.p);
+        if (r?.fell) {
+          St.active = (w.time ?? 0) + COLLAPSE.life;
+          for (const e of w.enemies ?? []) if (e?.p && Math.hypot(e.p[0] - m.p[0], e.p[2] - m.p[2]) < COLLAPSE.window + 3) e._crushT = w.time ?? 0;
+        }
+      }
+  }
+  if ((St.active ?? -1) > (w.time ?? 0) || w.debris?.some((d) => d.fromWall)) stepFalling(sim, dt);
+  if ((St.active ?? -1) > (w.time ?? 0) - 8 || w.buried?.length) stepBuried(sim, dt);
+  St.stats.ms += C() - t0;
+}
