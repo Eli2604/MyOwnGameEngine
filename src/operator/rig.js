@@ -74,7 +74,7 @@ import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton } from '../sim/body.js';
 import { fleshFigure, fleshDetail } from './sculptLayers.js';
 import { SEGMENT, segmentOf } from '../sim/anatomy.js';
-import { anatomyGroups, mergeByMaterial } from '../render/anatomyVision.js';
+import { anatomyGroups, mergeByMaterial, dressForVision } from '../render/anatomyVision.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -4656,6 +4656,16 @@ function roundBrimGeometry(r1, curl = 0.012, r0 = 0.095) {
   ROUND_BRIMS.set(key, g);
   return g;
 }
+/**
+ * A knight's great helm (headFrame space: y up, the face towards +z): plate turned on a profile, a little
+ * fuller at the cheeks than at its rim, its crown rounded over to a low dome; open at the bottom.
+ */
+export function greatHelmGeometry() {
+  const prof = [[0.127, -0.088], [0.131, -0.05], [0.136, 0.02], [0.137, 0.09], [0.134, 0.14], [0.126, 0.168], [0.106, 0.186], [0.07, 0.197], [0.03, 0.201], [0.001, 0.202]];
+  const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 28);
+  g.computeVertexNormals();
+  return g;
+}
 /** A cocked hat's brim (head frame, about its crown): turned up on three sides, a point at the front and two behind. */
 let BRIM_GEO = null;
 function cockedBrimGeometry() {
@@ -6757,8 +6767,22 @@ export class OperatorFigure {
     // (a piece that is cloth, not plate: hidden near the camera when he wears clothes by patterns, ai/archetypes.js SCULPTS)
     const soft = (m) => ((m.userData.clothLike = true), m);
     if (id === 'knight') {
-      put(C(0.135, 0.13, 0.27), metal, [0, 0.05, 0.005], 'headFrame'); // the great helm
-      put(B(0.2, 0.012, 0.02), dark, [0, 0.07, 0.137], 'headFrame'); // its eye slit
+      // the great helm (browser check round 5: it was a plain cylinder): a barrel of plate turned on a
+      // profile, swelling a little at the cheeks, its crown rounded over; a riveted brow band, a ridge
+      // down the face between the two eye slits, the breaths pierced in a cross on the right cheek
+      put(greatHelmGeometry(), metal, [0, 0, 0.005], 'headFrame');
+      const band = std(o.metal ? o.metal.map((c) => c * 0.8) : [0.48, 0.48, 0.5], { metalness: 0.9, roughness: 0.3 });
+      put(C(0.139, 0.139, 0.02, 28, true), band, [0, 0.094, 0.005], 'headFrame'); // the brow band
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        put(new THREE.SphereGeometry(0.0055, 6, 4), band, [Math.sin(a) * 0.14, 0.094, 0.005 + Math.cos(a) * 0.14], 'headFrame'); // its rivets
+      }
+      put(B(0.024, 0.25, 0.012), band, [0, 0.03, 0.137], 'headFrame', [-0.03, 0, 0]); // the ridge down the face
+      for (const x of [-1, 1]) put(B(0.072, 0.011, 0.03), dark, [x * 0.05, 0.068, 0.13], 'headFrame', [0, x * 0.37, 0]); // the eye slits
+      for (const [dx, dy] of [[0, 0], [0.015, 0], [-0.015, 0], [0, 0.015], [0, -0.015], [0, -0.03]]) {
+        const a = -0.55 + dx / 0.135;
+        put(B(0.007, 0.007, 0.02), dark, [Math.sin(a) * 0.131, 0.0 + dy, 0.005 + Math.cos(a) * 0.131], 'headFrame', [0, a, 0]); // the breaths
+      }
       put(B(0.37, 0.36, 0.27), metal, [0, 1.3, 0.005], 'chest'); // breast- and backplate
       for (const [sd, x] of [['L', 1], ['R', -1]]) {
         put(S(0.095), metal, [x * 0.2, 1.42, 0], 'upperArm' + sd, null, [1.1, 0.8, 1.1]); // pauldron
@@ -7666,6 +7690,22 @@ export class OperatorFigure {
       this.anatomyParts.push(sm);
     }
     return this;
+  }
+  /**
+   * His kit in a vision (render/anatomyVision.js dressForVision): in the x-ray and the echo what he wears
+   * and carries is drawn see-through, graded by density (plate, a helm, his weapons as metal), not as
+   * dark slabs over his bones and vessels; 'off' gives it its own materials back. His body (the sculpt's
+   * meshes, his hair) as it is.
+   */
+  visionKit(mode = 'off') {
+    const body = new Set((this.lod ?? []).filter((r) => r[1] === 'person').map((r) => r[0]));
+    const arms = [this.parts?.rifle, this.parts?.secondary, this.parts?.knife, this.parts?.sidePistol, this.sword].filter(Boolean);
+    const inArms = (o) => {
+      for (let p = o; p; p = p.parent) if (arms.includes(p)) return true;
+      return false;
+    };
+    this.visionMode = mode;
+    return dressForVision(this.group, mode, { skip: (o) => body.has(o) || !!o.userData.hair, metal: inArms });
   }
   dispose() {
     for (const s of this.flames ?? []) s.parent?.remove(s);

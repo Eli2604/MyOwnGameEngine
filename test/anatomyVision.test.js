@@ -61,3 +61,36 @@ test('vision: cheap on a squad: one mesh a material a man, and the far build coa
     assert.ok(tris(v.figure(mode, 'stand', null, 1)) < tris(v.figure(mode, 'stand', null, 0)) * 0.6, `${mode}: far ${tris(v.figure(mode, 'stand', null, 1))} triangles, near ${tris(v.figure(mode, 'stand', null, 0))}`);
   }
 });
+
+test('vision: what people wear drawn see-through, graded by density (browser check round 5: the knights’ helms and plate were dark slabs); given back at off', async () => {
+  const { dressForVision, kitVisionMats, VISION } = await import('../src/render/anatomyVision.js');
+  const root = new THREE.Group();
+  const own = { plate: new THREE.MeshStandardMaterial({ metalness: 0.85 }), cloth: new THREE.MeshStandardMaterial({ metalness: 0 }), skin: new THREE.MeshStandardMaterial() };
+  const helm = new THREE.Mesh(new THREE.BoxGeometry(), own.plate);
+  const tabard = new THREE.Mesh(new THREE.BoxGeometry(), own.cloth);
+  const sword = new THREE.Mesh(new THREE.BoxGeometry(), own.cloth); // (drawn with a plain material: metal by what it is)
+  const body = new THREE.Mesh(new THREE.BoxGeometry(), own.skin);
+  helm.renderOrder = 2;
+  root.add(helm, tabard, sword, body);
+  const opts = { skip: (o) => o === body, metal: (o) => o === sword };
+  const v = new AnatomyVision(new THREE.Group());
+  v.setMode('xray');
+  assert.equal(VISION.mode, 'xray', 'the renderers know the vision');
+  assert.equal(dressForVision(root, 'xray', opts), 3);
+  const X = kitVisionMats().xray, E = kitVisionMats().echo;
+  assert.equal(helm.material, X.metal);
+  assert.equal(sword.material, X.metal);
+  assert.equal(tabard.material, X.soft);
+  assert.equal(body.material, own.skin, 'his body as it is');
+  for (const m of [X.metal, X.soft, E.metal, E.soft]) assert.ok(m.transparent && !m.depthTest && !m.depthWrite && m.blending === THREE.AdditiveBlending, 'see-through, over the dark');
+  assert.ok(X.metal.opacity > X.soft.opacity * 2, 'metal brighter than cloth in the x-ray');
+  assert.ok(E.metal.opacity < 0.1 && E.soft.opacity < 0.03, 'all but gone in the echo');
+  assert.ok(helm.renderOrder > v.overlay.renderOrder, 'drawn after the vision’s darkening');
+  // the echo, then off: its own materials and order back
+  dressForVision(root, 'echo', opts);
+  assert.equal(helm.material, E.metal);
+  dressForVision(root, 'off', opts);
+  assert.deepEqual([helm.material, tabard.material, sword.material, helm.renderOrder], [own.plate, own.cloth, own.cloth, 2]);
+  v.setMode('off');
+  assert.equal(VISION.mode, 'off');
+});
