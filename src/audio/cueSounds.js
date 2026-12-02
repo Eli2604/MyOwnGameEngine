@@ -139,7 +139,7 @@ const SYN = {
   },
   musicMarch(S, out, t, v, dur = 8) {
     bed(S, out, t, v * 0.7, dur, [98, 146.8, 196, 246.9], 'square', 900);
-    for (let b = 0; b < dur / 0.5; b++) S.noiseTo(out, t + b * 0.5, b % 2 ? 0.08 : 0.15, b % 2 ? 'bandpass' : 'lowpass', b % 2 ? 1800 : 160, 1, (b % 2 ? 0.25 : 0.6) * v);
+    for (let b = 0; b < Math.min(120, dur / 0.5); b++) S.noiseTo(out, t + b * 0.5, b % 2 ? 0.08 : 0.15, b % 2 ? 'bandpass' : 'lowpass', b % 2 ? 1800 : 160, 1, (b % 2 ? 0.25 : 0.6) * v);
   },
 };
 function bed(S, out, t, v, dur, notes, type, cut) {
@@ -223,7 +223,7 @@ export function cueSinkFor(S, o = {}) {
     if (!f) return false;
     const own = CUE_SOUNDS[cue.sound]?.dur ?? 0.5;
     if (CUE_SOUNDS[cue.sound]?.music || cue.sound === 'gateMotor' || cue.sound === 'engineIdle') {
-      f(S, out, t, v, dur ?? own);
+      f(S, out, t, v, Math.min(120, dur ?? own));
       return true;
     }
     // a loop: again every its own length, for as long as it may (to the clip's end, or its dur)
