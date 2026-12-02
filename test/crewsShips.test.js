@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { DISCIPLINES, NODES } from '../src/ai/skills.js';
 import { postSkill, assignPosts, timeK, errK, crewOf, rateCrew, shipPosts, gunPosts, groupTactics, vehiclePosts } from '../src/ai/crewSkills.js';
-import { startTraining, stepTraining, nextNode, TRAIN } from '../src/ai/training.js';
+import { startTraining, stepTraining, nextNode, TRAIN, trainForm, trainOfForm, trainAction } from '../src/ai/training.js';
 import { squadFromAgents } from '../src/ai/agents.js';
 import { SquadAI } from '../src/ai/squad.js';
 import { vehicleOf, assignSeats } from '../src/ai/vehicles.js';
@@ -170,6 +170,27 @@ test('skills gained by training at a place: a camp teaches the bow, then fire ar
   for (let k = 0; k < 400 && !R.run.done; k++) R.frame(1);
   assert.ok(R.run.done && R.run.at === end.id, `the story went on when he learnt it (${R.run.at})`);
   assert.ok(hero.skills.includes('fireArrows'));
+});
+
+test('the Story editor’s form for training (PLAN3 DI): the action as text and back, what is not known left out', () => {
+  // (empty: you, where you stand, the place's reach and disciplines)
+  assert.deepEqual(trainForm({ place: 'school' }), { place: 'school', who: '', at: '', r: '', disciplines: '', nodes: '', master: '' });
+  assert.deepEqual(trainOfForm(trainForm({ place: 'school' })).train, { place: 'school' });
+  // a master's, every field, labels taken for ids, an unknown one reported
+  const { train, unknown } = trainOfForm({ place: 'master', who: 'Cai', at: '12, 30', r: '8', disciplines: 'Archery, military, juggling', nodes: 'fireArrows, Firearms', master: 'Old Ben' });
+  assert.deepEqual(train, { place: 'master', who: 'Cai', at: [12, 30], r: 8, disciplines: ['archery', 'military'], nodes: ['fireArrows', 'firearms'], master: 'Old Ben' });
+  assert.deepEqual(unknown, ['juggling']);
+  // back to the form as it was written (by id), and the same action again
+  assert.deepEqual(trainOfForm(trainForm(train)).train, train);
+  // (a master only at a master's; 'player' is you; a 3-point place as x, z)
+  assert.equal(trainOfForm({ place: 'camp', master: 'Old Ben', who: 'player' }).train.master, undefined);
+  assert.equal(trainOfForm({ place: 'camp', who: 'player' }).train.who, undefined);
+  assert.equal(trainForm({ place: 'camp', at: [1, 0, 2] }).at, '1, 2');
+  // the form's action runs: Cai starts training at the camp where it says
+  const w = { time: 0, events: [] };
+  const cai = { name: 'Cai', p: [12, 0, 30], skill: 'regular', archetype: 'soldier' };
+  const T = trainAction(w, trainOfForm({ place: 'camp', who: 'Cai', at: '12, 30', nodes: 'fireArrows' }).train, { find: (n) => (n === 'Cai' ? cai : null) });
+  assert.ok(T && T.place.at[0] === 12 && T.place.at[2] === 30 && T.place.nodes[0] === 'fireArrows');
 });
 
 /* ------------------------------------------------------------------ securing a vehicle */
