@@ -1077,7 +1077,11 @@ PbrS pbrMain(vec3 nw) {
   }
   ks = max(ks, 1e-30);
   s.a /= ks; s.h /= ks; s.r /= ks; s.m /= ks;
-  s.n = normalize(s.n + nw * 1e-5);
+  // (the normal's sum scaled down before its length is taken: a pane's weights reach 5^32, their
+  // square passed the float's range in normalize, the normal came out nothing and the light NaN.
+  // The stream's bed against its water (whose layer is glass) went NaN, and the water, which shows
+  // the scene behind it, drew black)
+  s.n = normalize(s.n / ks + nw * 1e-5);
   ids.x = Ltop;
   // (vPbrMisc: x the mesh's occlusion, y metres above the ground, z char, w wet)
   pbrWeather(s, ids.x, vPbrP, nw, vPbrMisc.x, vPbrMisc.y, 1.0, 1.0);
