@@ -279,7 +279,10 @@ const SUV_FILM = lapFilm(SUV_LAP, 20, 30, 'car:luxury suv:1', 'SUV', 0.4);
 const WINTER_PASS_PTS = [[55, 13, 15], [105, 13, 14], [129, 13, 10], [137, 9, 6], [145, 14, 5], [141, 21, 5], [131, 17, 8], [105, 17, 14], [55, 17, 13], [21, 17, 10], [13, 21, 6], [5, 16, 5], [9, 9, 5], [19, 13, 8], [35, 13, 14]];
 const WINTER_PASS_LAP = (x0, k) => WINTER_PASS_PTS.map(([x, z, v]) => [x - x0, z - 13, Math.round(v * k * 10) / 10]);
 const WINTER_PASS_DECK = 2; // (its base: the deck 1 m thick, its top level with the road)
-const TANK_LAP = [[30, 0, 8], [70, 10, 9], [95, 35, 7], [80, 62, 8], [40, 66, 9], [10, 45, 7]];
+// (straight at them, 'ram': along the crates, the drums and the fence to (88, 23), over the sapling to (50, 79);
+// and through the pond by a waypoint in its middle (90, 87): planned over the ground, a route keeps clear of what it
+// meant to crush, and round the water it skirts it, PLAN3 DI)
+const TANK_LAP = [[30, 0, 8], [58, 3, 8, 'ram'], [70, 10, 9], [95, 35, 7], [80, 62, 8], [60, 67, 6], [20, 59, 8, 'ram'], [10, 45, 7]];
 const TANK_FILM = lapFilm(TANK_LAP, 30, 20, 'car:tank:2', 'Tank', 0);
 // the ricochet range (PLAN3 BN): its targets turned to the firing point at (1.5, 7) (square on), the
 // one steel plate turned to 15° off the line of fire (a graze), the rifle's aim points

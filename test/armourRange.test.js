@@ -7,6 +7,7 @@ import { laySolution, aimPoint } from '../src/sim/launchers.js';
 import { ROUNDS, ballisticEl, ballisticSolution, dropAt } from '../src/sim/tankGun.js';
 import { tracerStreak } from '../src/render/tankFx.js';
 import { MAT } from '../src/sim/materials.js';
+import { navGrid, planPath, wadeDepth } from '../src/ai/carDriver.js';
 
 // The armour range (PLAN2 I; src/scenarios.js armourRange): the tank's turret and gun on their
 // drives, its fire control, its rounds' flight (sim/tankGun.js), what they do to the bunker.
@@ -294,9 +295,50 @@ test('the driving tank’s lap (PLAN3 DC): it crushes the car, flattens the crat
   const t2 = w.cars[1];
   const car = w.cars.find((c) => !c.spec.tracked && !c.rl && c.spec.L < 6);
   let wade = 0;
-  run(sim, 36, () => (wade = Math.max(wade, t2.td.wading ?? 0)));
+  run(sim, 40, () => (wade = Math.max(wade, t2.td.wading ?? 0)));
   assert.ok(car?.crushed?.flat > 0.5, 'the car crushed flat');
   assert.ok(w.loose.filter((o) => o.broken).length >= 6, `${w.loose.filter((o) => o.broken).length} of ${w.loose.length} crates and drums flattened`);
   assert.ok(wade > 0.3, `it waded the pond (${wade.toFixed(2)} m)`);
   assert.ok(w.trees.some((t) => t.fall), 'the sapling snapped');
+});
+
+test('the range as a driver sees it (PLAN3 DI): the meadow is ground, the pond waded by what can wade it, the tank on round its lap', () => {
+  const sim = createSimulation(cloneScene(SCENARIOS.armourRange));
+  sim.step(sim.dt);
+  const w = sim.world;
+  const G = navGrid(w);
+  const cell = (x, z) => Math.floor(x / G.cs) + G.nx * Math.floor(z / G.cs);
+  // (the meadow laid in the world's ground layer is grass from the floor up: ground, not air; it was
+  // no way at all, and a route from the firing lane ended at its edge)
+  for (const [x, z] of [[50, 87], [30, 20], [125, 55]]) assert.equal(G.ok[cell(x, z)], 1, `the meadow at (${x}, ${z}) is ground`);
+  const mid = cell(90, 87);
+  assert.ok(G.depth[mid] > 0.8 && G.depth[mid] < 1.2, `the pond ${G.depth[mid].toFixed(2)} m deep in its middle`);
+  assert.ok(Math.abs(G.height[mid] - 2) < 0.1, `driven on its bed (${G.height[mid]})`);
+  const t2 = w.cars[1];
+  assert.equal(wadeDepth(t2), 1.2);
+  // into the pond's middle: the tank there, a jeep (0.5 m) only to the edge of what it can wade; a
+  // car's way across it round it, the tank's no longer than the jeep's
+  const inPond = (path) => path.some((p) => G.depth[cell(p[0], p[2])] > 0.5);
+  const to = (wade, a, b) => planPath(G, a, b, { wade });
+  const jeepWade = wadeDepth({ spec: { heavy: true, L: 4.2 } });
+  assert.equal(jeepWade, 0.5);
+  const tk = to(1.2, [112, 1, 87], [90, 1, 87]), jp = to(jeepWade, [112, 1, 87], [90, 1, 87]);
+  assert.ok(Math.hypot(tk.at(-1)[0] - 90, tk.at(-1)[2] - 87) < 2, 'the tank to the middle');
+  assert.ok(inPond(tk), 'through the water');
+  assert.ok(Math.hypot(jp.at(-1)[0] - 90, jp.at(-1)[2] - 87) > 3 && !inPond(jp), 'the jeep short of it, out of the deep water');
+  const across = (wade) => to(wade, [104, 1, 87], [76, 1, 87]);
+  assert.ok(!inPond(across(jeepWade)), 'a jeep round it');
+  // round its lap: through the pond, never standing still for long (in the browser it stood at
+  // (106.7, 38.5) for good: no stuck for a tank, which keeps no `running`)
+  let wade = 0, still = 0, stillMax = 0, last = [t2.x, t2.z], from = t2.lap.i;
+  run(sim, 75, () => {
+    wade = Math.max(wade, t2.td.wading ?? 0);
+    const d = Math.hypot(t2.x - last[0], t2.z - last[1]);
+    last = [t2.x, t2.z];
+    still = d < 0.02 ? still + sim.dt : 0;
+    stillMax = Math.max(stillMax, still);
+  });
+  assert.ok(wade > 0.4, `it waded the pond (${wade.toFixed(2)} m)`);
+  assert.ok(stillMax < 4, `never stood still long (${stillMax.toFixed(1)} s)`);
+  assert.ok(t2.lap.i - from >= 8, `round its lap (${t2.lap.i - from} waypoints)`);
 });

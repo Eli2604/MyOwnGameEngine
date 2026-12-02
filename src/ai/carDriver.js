@@ -5,7 +5,7 @@
  *
  *  - The way: a route over a grid of the ground (navGrid: 1 m cells, or 2 voxels on a fine grid):
  *    each cell's height (the lowest surface with a car's headroom over it), whether it can be
- *    driven (not water, nothing standing in it: a wall, a tree, a building; not a step of more than
+ *    driven (nothing standing in it: a wall, a tree, a building; not a step of more than
  *    ~0.6 m to its neighbour), and whether it is road (concrete, stone: the military base's roads,
  *    the street). A* over it (8 neighbours), off-road costing 2.2 × a road's and close to what
  *    stands in the way more: so it keeps to the roads where there are any, takes the shortest way
@@ -80,7 +80,7 @@ export function navGrid(w) {
   const nx = Math.floor(w.size[0] / cs), nz = Math.floor(w.size[2] / cs);
   if (nx * nz > NAV_MAX) return (w._carNav = null);
   const N = nx * nz;
-  const G = { cs, nx, nz, h, height: new Float32Array(N), ok: new Uint8Array(N), road: new Uint8Array(N), dist: new Uint8Array(N), gate: new Uint8Array(N) };
+  const G = { cs, nx, nz, h, height: new Float32Array(N), depth: new Float32Array(N), ok: new Uint8Array(N), road: new Uint8Array(N), dist: new Uint8Array(N), gate: new Uint8Array(N) };
   gateTags(w, G);
   for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) navCell(w, G, i, k);
   navDist(G, 0, 0, nx - 1, nz - 1);
@@ -121,18 +121,24 @@ function navCell(w, G, i, k) {
   // into the parapet). A road under it (an underpass) is still the way; ground that is no road under
   // a road deck open to the sky, a slab ≤ DECK m thick: the deck is.
   const DECK = 1.5;
+  // Growth (grass, leaves, snow) is driven through, but turf from the floor up is the ground: a
+  // world whose ground layer is grass (a meadow laid in the ground: the armour range) had no ground
+  // at all there, every cell no way, and no route planned (the tank drove its lap blind, straight).
+  // Water is a surface with its bed under it (bed: the top of the last dry solid below it).
   const surf = (cx, cz) => {
-    let top = -1, run = 0, under = 0, cand = null, low = null, slab = -1;
+    let top = -1, run = 0, under = 0, cand = null, low = null, slab = -1, turf = true, dry = 0;
     for (let y = 0; y < w.ny; y++) {
       const i = cx + w.nx * (y + w.ny * cz);
       const m = mats[i];
-      const empty = !m || own.has(w.owner[i]) || VEG[m] || (gd.size && w.doorTag?.[i] && gd.has(w.doorTag[i]));
+      if (turf && !(m && VEG[m])) turf = false;
+      const empty = !m || own.has(w.owner[i]) || (VEG[m] && !turf) || (gd.size && w.doorTag?.[i] && gd.has(w.doorTag[i]));
       if (empty) {
         if (top >= 0) {
           run++;
-          if (run >= need && !cand) cand = { y: (top + 1) * h, m: under };
+          if (run >= need && !cand) cand = { y: (top + 1) * h, m: under, bed: WATER[under] ? dry : (top + 1) * h };
         }
       } else {
+        if (!WATER[m]) dry = (y + 1) * h;
         if (cand) {
           if (!terr.has(w.owner[i])) {
             if (low || ROADM[cand.m]) return low ?? cand;
@@ -146,12 +152,12 @@ function navCell(w, G, i, k) {
         run = 0;
       }
     }
-    const hi = cand ?? (top >= 0 ? { y: (top + 1) * h, m: under } : null);
+    const hi = cand ?? (top >= 0 ? { y: (top + 1) * h, m: under, bed: WATER[under] ? dry : (top + 1) * h } : null);
     if (low) return hi && ROADM[hi.m] && hi.y - slab * h <= DECK ? hi : low;
     return hi;
   };
   const c = i + G.nx * k;
-  let lo = Infinity, hi = -Infinity, wet = false, roads = 0, n = 0;
+  let lo = Infinity, hi = -Infinity, wet = false, roads = 0, n = 0, deep = 0;
   const ys = [];
   for (let a = 0; a < per; a++)
     for (let b = 0; b < per; b++) {
@@ -163,15 +169,17 @@ function navCell(w, G, i, k) {
         wet = true;
         continue;
       }
-      if (WATER[s.m]) wet = true;
+      // (water: driven on its bed, as deep as it is; who may wade it is the route's business: cellCost)
+      if (WATER[s.m]) deep = Math.max(deep, s.y - s.bed);
       if (ROADM[s.m]) roads++;
-      ys.push(s.y);
-      lo = Math.min(lo, s.y);
-      hi = Math.max(hi, s.y);
+      ys.push(s.bed);
+      lo = Math.min(lo, s.bed);
+      hi = Math.max(hi, s.bed);
     }
   ys.sort((p, q) => p - q);
   G.height[c] = ys.length ? ys[ys.length >> 1] : 0;
-  G.ok[c] = !wet && ys.length && hi - lo <= Math.max(0.6, 1.05 * h) ? 1 : 0;
+  G.depth[c] = deep;
+  G.ok[c] =!wet && ys.length && hi - lo <= Math.max(0.6, 1.05 * h) ? 1 : 0;
   G.road[c] = roads * 2 > n ? 1 : 0;
 }
 
@@ -240,17 +248,46 @@ export const GATE_COST = 30;
 function cellCost(G, c, ends) {
   const gx = G.gate?.[c] && ends.gateCost ? ends.gateCost(G.gate[c] - 1) : 0;
   if (gx === Infinity) return Infinity;
-  if (ends.has(c)) return (G.road[c] ? 1 : 2.2) + gx;
+  // water: up to the depth it can wade (ends.wade, m: wadeDepth), deeper is no way; nor water that
+  // deep within its half width of the cell (G.depth: 0 dry); wading costs more the deeper it is
+  const wade = ends.wade ?? 0;
+  const dp = G.depth?.[c] ?? 0;
+  if (dp > wade) return Infinity;
+  const wet = dp > 0 ? 1.2 * (dp / Math.max(0.1, wade)) : 0;
+  if (ends.has(c)) return (G.road[c] ? 1 : 2.2) + gx + wet;
   if (!G.ok[c]) return Infinity;
   const d = G.dist[c] * G.cs;
   if (d < 1.6) return Infinity; // (no room for its width)
-  return (G.road[c] ? 1 : 2.2) + (d < 2.6 ? 2 : d < 3.6 ? 0.6 : 0) + gx;
+  if (G.depth) {
+    const r = Math.ceil(1.6 / G.cs) - 1;
+    if (r > 0) {
+      const i = c % G.nx, k = (c - i) / G.nx;
+      for (let b = Math.max(0, k - r); b <= Math.min(G.nz - 1, k + r); b++)
+        for (let a = Math.max(0, i - r); a <= Math.min(G.nx - 1, i + r); a++) if (G.depth[a + G.nx * b] > wade) return Infinity;
+    }
+  }
+  return (G.road[c] ? 1 : 2.2) + (d < 2.6 ? 2 : d < 3.6 ? 0.6 : 0) + gx + wet;
+}
+
+/**
+ * How deep a vehicle may wade (m: what it fords unprepared, its air intake and engine kept dry): a
+ * tank 1.2 (a Leopard 2 class without its snorkel), a truck 0.75, a jeep or an SUV 0.5, a car 0.3,
+ * a bike 0.25; spec.wade where its spec says.
+ */
+export function wadeDepth(car) {
+  const S = car?.spec ?? {};
+  if (S.wade != null) return S.wade;
+  if (S.tracked) return 1.2;
+  if (car?.bk) return 0.25;
+  if (S.heavy) return S.L >= 5 ? 0.75 : 0.5;
+  if (S.dyn === 'multibody') return 0.5;
+  return 0.3;
 }
 
 /**
  * A* from a to b (world points) over G: the cells' centres, or null. o: { gates (the world's,
  * sim/gates.js: a closed one costs GATE_COST a cell more, an open one nothing), avoid (a Set of
- * gate indices not to go through: refused, unanswered) }.
+ * gate indices not to go through: refused, unanswered), wade (m: the water it may drive through, wadeDepth; 0: none) }.
  */
 export function planPath(G, a, b, o = {}) {
   const s = cellOf(G, a[0], a[2]), t = cellOf(G, b[0], b[2]);
@@ -288,12 +325,14 @@ export function planPath(G, a, b, o = {}) {
   const ends = new Set();
   const gates = o.gates ?? [];
   ends.gateCost = (k) => (o.avoid?.has(k) ? Infinity : gates[k] && gatePassable(gates[k]) ? 0 : GATE_COST);
-  // (the start and the end: a few cells round them are let through, a car may stand by a wall)
+  ends.wade = o.wade ?? 0;
+  // (the start and the end: a few cells round them are let through, a car may stand by a wall; not
+  // water deeper than it wades)
   for (const e of [s, t]) {
     const i0 = e % G.nx, k0 = (e - i0) / G.nx;
     for (let dk = -2; dk <= 2; dk++) for (let di = -2; di <= 2; di++) {
-      const i = i0 + di, k = k0 + dk;
-      if (i >= 0 && k >= 0 && i < G.nx && k < G.nz && G.ok[i + G.nx * k]) ends.add(i + G.nx * k);
+      const i = i0 + di, k = k0 + dk, c = i + G.nx * k;
+      if (i >= 0 && k >= 0 && i < G.nx && k < G.nz && G.ok[c] && !(G.depth?.[c] > ends.wade)) ends.add(c);
     }
     ends.add(e);
   }
@@ -455,7 +494,10 @@ export function stepDriver(car, dt, ctx = {}) {
     const G = ctx.world ? navGrid(ctx.world) : null;
     const gates = G ? initGates(ctx.world) : [];
     // (no map, a test's open range: the straight line from where it is, which it keeps to)
-    D.path = (!D.direct && G && planPath(G, p, D.target, { gates, avoid: D.avoid })) || (G || D.direct || car.bk ? [D.target.slice()] : [p.slice(), D.target.slice()]);
+    const planned = !D.direct && G ? planPath(G, p, D.target, { gates, avoid: D.avoid, wade: wadeDepth(car) }) : null;
+    // (from where it is, not its cell's centre: a lap's line over what it means to crush stays the line)
+    if (planned?.length > 1) planned[0] = [p[0], planned[0][1], p[2]];
+    D.path = planned || (G || D.direct || car.bk ? [D.target.slice()] : [p.slice(), D.target.slice()]);
     // (that line's start is where it was, not a corner to slow for: cornerSpeed)
     D.noMap = !G && !D.direct && !car.bk;
     D.plans++;
@@ -476,7 +518,9 @@ export function stepDriver(car, dt, ctx = {}) {
       setMode(car, 'D');
       car.input = { throttle: 0, brake: car.u < -1.2 ? 0.7 : car.u > -0.6 ? 0 : 0.12, steer: 0, handbrake: false };
     } else {
-      const pd = pedals(car, 0, 0.6);
+      // (a tank has no gears to put in R: its brake held when still is reverse, sim/tankDynamics.js;
+      // the gearbox's R gave it throttle, and it pushed on into what had stopped it)
+      const pd = S.tracked ? { throttle: 0, brake: 0.6 } : pedals(car, 0, 0.6);
       car.input = { ...pd, steer: D.backSteer, handbrake: false };
     }
     if (D.backT <= 0) {
@@ -570,7 +614,11 @@ export function stepDriver(car, dt, ctx = {}) {
   // half blind: he creeps; next to blind he waits a while for the heater to clear it (then goes all the same)
   let vBlind = blindSpeed(sight);
   if (sight < 0.12 && (D.blindWait = (D.blindWait ?? 0) + dt) < 90) vBlind = 0;
-  const vWant = Math.min(D.speed, vBend, vEnd + 0.8, vObs, gs?.vCap ?? Infinity, cornerSpeed(D, p, -car.yaw) * R.corner, vBlind, R.vMax);
+  // (a tank facing well off its way: near still, it slews round on its tracks (a pivot), not round
+  // a wide arc at speed: off the lap's waypoint at 4 m/s it swung onto the brick wall's end beside
+  // it and stood bellied on the rubble)
+  const vPivot = S.tracked && Math.abs(alpha) > 0.6 ? 1.2 + 3 * Math.max(0, 1.2 - Math.abs(alpha)) : Infinity;
+  const vWant = Math.min(D.speed, vBend, vEnd + 0.8, vObs, gs?.vCap ?? Infinity, cornerSpeed(D, p, -car.yaw) * R.corner, vBlind, R.vMax, vPivot);
   const e = vWant - car.u;
   let thr = clamp(0.15 + e * 0.35, 0, 1), brk = clamp(-e * 0.5, 0, 1);
   if (vWant < 0.2 && car.u < 0.3) {
@@ -609,8 +657,9 @@ export function stepDriver(car, dt, ctx = {}) {
   }
   car.input = { throttle: thr, brake: brk, steer: steerOut, handbrake: false };
   D.seen = { ahead: ob, want: vWant };
-  // stuck: the foot down, not going
-  if (thr > 0.3 && speed < 0.3 && car.running) D.stuckT += dt;
+  // stuck: the foot down, not going (a tank's tracks have no key: sim/tankDynamics.js keeps no
+  // `running`, and one stuck stood there for good, its foot down: the armour range in the browser)
+  if (thr > 0.3 && speed < 0.3 && (car.running || (S.tracked && !car.dead))) D.stuckT += dt;
   else D.stuckT = Math.max(0, D.stuckT - dt);
   // (straight at it and stopped by it: that was the point; on to the next)
   if (D.direct && D.stuckT > 0.8) {
@@ -621,7 +670,9 @@ export function stepDriver(car, dt, ctx = {}) {
   if (D.stuckT > 2) {
     D.stuckT = 0;
     D.backT = 2;
-    D.backSteer = -steer || 1;
+    // (a tank straight back: it turns on the spot once clear; slewing back, its side swung into the
+    // wall end it had caught and it stood pinned there)
+    D.backSteer = S.tracked ? 0 : -steer || 1;
     D.log.push('stuck');
   }
 }
@@ -824,7 +875,7 @@ function gateStep(car, D, ctx, dt) {
     X.triedRound = true;
     const G = navGrid(w);
     const avoid = new Set([...D.avoid, X.k]);
-    const alt = G && planPath(G, [car.x, car.y, car.z], D.target, { gates: initGates(w), avoid });
+    const alt = G && planPath(G, [car.x, car.y, car.z], D.target, { gates: initGates(w), avoid, wade: wadeDepth(car) });
     const end = alt?.at(-1);
     if (end && Math.hypot(end[0] - D.target[0], end[2] - D.target[2]) < D.radius + 2 * G.cs) {
       D.avoid = avoid;
