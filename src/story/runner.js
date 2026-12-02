@@ -5,6 +5,7 @@ import { getEntry } from '../models/modelLibrary.js';
 import { spawnObject, removeObject } from './objectActions.js';
 import { talkerNear, startTalk, lineNow, repliesNow, choose, leave, applyAttitude } from './dialogue.js';
 import { natureAction, NATURE_KEYS } from '../sim/nature.js';
+import { trainAction, stepTraining } from '../ai/training.js';
 
 /**
  * A story played (PLAN3 AA): each frame the world's new events (w.events since the last frame) and
@@ -122,6 +123,8 @@ export class StoryRunner {
       this.world = w;
       this.seen = 0;
     }
+    // (those training at a place learn while they stay there: ai/training.js; their 'skillLearnt' events are news below)
+    if (w?.trainees?.length) stepTraining(w, dt);
     const E = w?.events ?? [];
     const news = E.slice(this.seen);
     this.seen = E.length;
@@ -144,6 +147,8 @@ export class StoryRunner {
       if (w && NATURE_KEYS.some((k) => a[k] !== undefined)) natureAction(this.h.getSim(), a);
       // (a camera riding with what is in the air: cinema/followCam.js; { target: 'shot' | 'grenade' | 'rocket' | 'arrow' | 'drone' | 'any', speed })
       if (a.followCam) this.h.followCam?.(typeof a.followCam === 'string' ? { target: a.followCam } : a.followCam);
+      // (training at a place: a camp, a school, a master; his skill tree's nodes learnt there: ai/training.js)
+      if (a.train && w) trainAction(w, a.train, { player: this.h.playerMan?.() ?? this.h.getSim()?.ai?.player ?? null, find: (name) => (w.enemies ?? []).find((m) => m.name === name && !m.dead) ?? null });
       const n = nodeOf(S, e.to);
       if (n?.text) this.h.say?.(n.text);
       if (n?.kind === 'scene' && !a.load && n.scene) this.h.load?.(n.scene, n.place ?? null);

@@ -2405,6 +2405,88 @@ gathered ten times a second from `w.cars`, `w.helis` and `w.flights`:
   the litter lifted), a trail of spray under 30 m over the water; supersonic, a boom every two seconds
   along its carpet (the windows rattled, a weak pane broken under a very low one, the double crack heard).
 
+## Damaged piece by piece: ships and vehicles (PLAN3 DG)
+
+On top of the sea battle's damage (src/ship/shipDamage.js: her hull's soundness, the holes and the
+sea through them, a mast with three balls in it over the side, torn sails) and her fires
+(src/ship/shipFire.js), src/ship/shipParts.js keeps what is left of her part by part, and her
+ship's own step feels it (src/ship/frigateSim.js: a sail's `s.keep`, `ship.rudderK`,
+`ship.partLoads`). Stepped under way (src/ship/frigateWorld.js, after her fires): ~0.05–0.13 ms a
+step (the first ~1 ms, building her index of lines by mast and side).
+
+- **Lines** (`ship.parted`: id → { by, t }). Parted by a ball passing within `PARTS.shotR` (0.35 m)
+  of one (`rigStruck` → `shotThroughLines`: the ball's step against each line's rest polyline,
+  boxes first), cut by a blade (`cutLine(sim, F, id, 'blade')`), by an arrow (a 25 % chance within
+  0.1 m), burnt through by a sail burning on them, or snapped by overload (its tension from
+  src/ship/rigging.js when near, or its sail's pull: over its kind's breaking strength `PARTS.breakN`
+  — a shroud 250 kN, a stay 300 kN, a sheet 70 kN, a brace 50 kN — for `PARTS.overT` 1.5 s). A sheet
+  or a tack gone: the sail flogs (it draws `PARTS.flog` 15 %, and in a breeze it tears itself to rags);
+  a brace: it draws 60 %; the halyard or the jeers: the yard comes down, it cannot be set; a shroud,
+  backstay or stay: its mast held the less.
+- **Masts.** Each holds in bending what its spar and its standing rigging hold (`PARTS.mastM`: main
+  6.0 MN·m about the upper deck, fore 5.6, mizzen 2.2), × (0.05 + 0.95·support^1.5), support = ¾ its
+  weather shrouds' and backstays' share left + ¼ its stays' (or backstays', as the pull goes). The
+  load: each of its sails' pull × its height over the deck. Over it for `PARTS.mastT` 4 s (a gust's peak, a wave's roll ridden out) it breaks (`dropMast`):
+  over the side to her low side, its sails and the lines up to it with it (`ship.mastFall`: drawn
+  falling, render/shipWreckage.js). All plain sail in a 14 m/s breeze loads the main ~1.9 MN·m; its
+  weather shrouds shot away, it goes. The sails over the cap pull it about the cap (`PARTS.topM`):
+  over that, they blow out of their bolt-ropes (shot away, tatters) — a 22 m/s gale takes her
+  topgallants, her masts hold.
+- **The wreckage alongside** (`F.wreckage`): the fallen mast held by its rigging: its weight on her
+  chains on that side (6×10⁴ N: she lies over to it) and its drag (½ρ·9 m²·v², at her side: she
+  slows and her head swings), until her men cut it away (`PARTS.cutAway` 45 s × her carpenters'
+  skill). In a calm she heels ~0.02 rad to it.
+- **Sails.** Holed or torn, a breeze over 160 Pa on the cloth splits them further; over 650 Pa for
+  1.5 s they blow out. Burning (`igniteSail`: a fire arrow, her deck's fire up the rigging, the sail
+  below): the canvas goes at 0.012 + 0.0016·U a second (~35 s in a 10 m/s wind), what is burnt
+  draws nothing; at 0.35 the sail over it catches, at 0.5 burning scraps fall on her deck under it
+  (a fire there), at 0.8 its sheets and halyard burn through, at 1 it is gone (burnt: tatters).
+- **Her deck's fires spread** (src/ship/shipFire.js `F.fires`): one over 2.2 m sets the planking
+  downwind of it alight every 8 s; burning 50 s on her upper deck it burns through to the gun deck
+  (`F.deckHoles`); on her gun deck over a cargo that burns (rum, oil, cloth, timber, grain) it grows
+  faster and eats the cargo. Her fire party douses × its skill.
+- **Her rudder** (`D.rudder` 1 → 0): a strike under her counter, low at her stern (aft of
+  `DAMAGE.sternX`), takes 25 % and more of it; `ship.rudderK` holds the rudder to that share of its
+  throw (src/ship/frigateSim.js controls), gone she cannot be steered. `repair(ship, 'rudder', k)`.
+- **Her gear and load** (`F.load`: { cargo: { kind, kg, secured }, powder, shot } kg; the frigate
+  model's *Her cargo*, *Powder*, *Round shot*): over what her lines were drawn for (`LOAD_STD`: 6 t of
+  powder, 30 t of shot) she sits deeper (120 t of grain: 0.26 m), less lifts her; each gun fired takes
+  its 2.7 kg charge and 8.2 kg ball; an unsecured cargo heeled past 15° shifts to her low side and
+  stays (she lists). Her magazine blows up only with 200 kg of powder in it or more, with the
+  powder's energy (3 MJ/kg).
+- **Fire arrows on her** (`arrowAboard`, asked by src/ship/frigateWorld.js missileHitsHer for every
+  arrow's sub-step over her): into a sail set (alight, 75 %), a line (cut, 25 %), a man on her deck (a
+  blow: sim/injury.js; burning, a fire at his feet: `m.burning`), her deck (a burning arrow: a fire,
+  40 %, a third of that in the rain).
+- **A blast in her rig** (`blastAboard`, asked by src/ship/frigateWorld.js shipBlast for every burst
+  near her: a shell, a grenade, a mine): within 2.5·∛(E / 1 MJ) m her lines parted, her sails torn
+  (and alight, a heavy one), a mast within half that of its foot struck; over 20 MJ it breaks.
+- **Her carpenter's party** (`F.damageControl`, or a crew rated by skill): the wreckage cut away
+  first, then a hole plugged every 40 s, then a line spliced every 20 s (sheets and halyards first),
+  × their skill.
+- **Mended** (`repair`): 'lines' splices `ship.parted`; 'masts' clears the fall, the wreckage and the
+  lines up to it; 'rudder'. `partsState(F)` says what is left (parted, masts, falling, wreckage, each
+  sail's torn / burn / keep / lost / burnt / flogging, rudder, water, leaks, fires, load).
+- **Drawn** (render/shipWreckage.js, from render/frigateSail.js): a falling mast (its spar, yards and
+  the rags of its sails pivoting over the side about its stump, faster and faster, lying half under
+  alongside, its shrouds to her chains; cut away, it drifts astern and sinks); a sail burning (flames
+  over its cloth, a column of smoke downwind, a glow); a parted line hanging from its upper end,
+  streaming to leeward (`dangling`).
+
+**Vehicles** (sim/vehicleParts.js; on top of a crash's harm, sim/suvParts.js `crashDamage`, and the
+hit zones, sim/ordnance.js `carHit`): each hit on a car, an SUV, a truck or a tank finds the part it
+struck (`partAt(c, zone, local)`) and hurts it (`vehiclePartHit`, by `PART_HP`: a wheel 30, a track
+150, the engine 160, the steering 70):
+- a tyre flat (≥ 0.5: it pulls to that side, ≤ 16 m/s), a wheel broken (1: the rim on the ground, it
+  drags and pulls hard, ≤ 5 m/s);
+- a tank's track (low on its side) thrown at 1: that side drives nothing, the tank only slews round
+  the dead track (sim/tankDynamics.js), both thrown: it cannot move;
+- the engine: its power falls with it (`W.power`: the tank's drive, the throttle held to it), dead at 1;
+- the steering (a front corner low in the engine bay; a tank's final drives at its back): sluggish
+  (× 1 − 0.6·s), jammed where it was at 1.
+Whoever drives feels it through `wreckInput` (sim/suvParts.js → `partsInput`). `partsOf(c)` says
+what is left.
+
 ## Known limits
 
 What the vehicles and ships do not do yet, and what still looks wrong (moved from docs/TODO.md on

@@ -30,6 +30,7 @@
  *   stepVehicleFires(ctx, dt)    burning cars: the men get out, the tank bursts
  */
 import { springLatch } from './suvParts.js';
+import { partAt, vehiclePartHit, hitSev } from './vehicleParts.js';
 import { SUV_PARTS, suvPartRay } from '../models/suv.js';
 import { VEHICLE_ZONES, VEHICLE_WEAPONS, vehicleZones, rayZone, hitPart, integrity } from '../models/vehicleZones.js';
 import { carRot, carToWorld, stopEngine } from './carPhysics.js';
@@ -500,6 +501,9 @@ export function carHit(ctx, c, k, amount, p, dir = null, o = {}) {
   c.lastHitT = w.time ?? 0;
   const heavy = o.he || o.big || amount >= VEHICLE_WEAPONS.shell;
   const S = c.spec;
+  // what makes it go, piece by piece: a wheel, a track, the engine, the steering (sim/vehicleParts.js)
+  const part = partAt(c, k, l);
+  if (part) vehiclePartHit(c, part, hitSev(part, amount), { heavy });
   // an EV's or a hybrid's pack: in the floor, under the cabin
   if (S.battery && l[1] < 0.55 * (S.H / 1.45) && Math.abs(l[0]) < S.L * 0.33) packHit(ctx, c, p, heavy ? 0.9 : 0.35 * (amount / VEHICLE_WEAPONS.bullet));
   if (k === 'fuel') {

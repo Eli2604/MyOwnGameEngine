@@ -28,7 +28,7 @@ export const SHIPFIRE = {
   grow: 0.016, wind: 0.0022, windMax: 14,
   douse: 0.07, party: 4, reach: 2.2, burn: 0.0025, rig: 2.6,
   // her magazine: a fire this size, burning this long with nobody at it (it has to eat down to her powder)
-  magazine: 4.5, magazineT: 75,
+  magazine: 4.5, magazineT: 75, powderMin: 200, // kg: less in her magazine, it burns, it does not blow her up
   max: 6, maxSize: 9,
 };
 
@@ -124,7 +124,8 @@ export function stepShipFire(sim, F, dt) {
         m.p = [m.p[0] + (f.q[0] - m.p[0]) * k, f.q[1] - 0.2, m.p[2] + (f.q[2] - m.p[2]) * k];
         m.pose = { kind: 'walk', clip: 'run', speed: 2.4, yaw, standIn: { speed: 2.4 } };
       } else {
-        if (f.t > 4) douse += SHIPFIRE.douse;
+        // (as well as her fire party knows the work: ai/crewSkills.js shipPosts, 1 unrated)
+        if (f.t > 4) douse += SHIPFIRE.douse * (F.crewK?.fire ?? 1);
         m.pose = { kind: 'work', clip: 'c_shipSwab', u: (f.t * 0.55 + (m.id ?? 0) * 0.3) % 1, yaw, standIn: { lean: 0.35 } };
       }
     }
@@ -144,14 +145,18 @@ export function stepShipFire(sim, F, dt) {
       if (best) best.torn = Math.min(0.9, (best.torn ?? 0) + 0.5);
       w.events?.push({ type: 'frigate', time: w.time ?? 0, name: 'the fire is in her rigging' });
     }
-    if (f.size > SHIPFIRE.magazine && f.t > SHIPFIRE.magazineT && !f.party.length && !F.exploded) {
+    // (her magazine: only with powder in it, as hard as the powder in it, ~3 MJ/kg: F.load, src/ship/shipParts.js)
+    const powder = F.load?.powder;
+    if (f.size > SHIPFIRE.magazine && f.t > SHIPFIRE.magazineT && !f.party.length && !F.exploded && !(powder != null && powder < SHIPFIRE.powderMin)) {
       F.exploded = { t: w.time ?? 0, at: f.q.slice() };
       D.hull = 0;
       D.sunk = true;
       D.sinkT = 0;
       D.water = Math.max(D.water, 520);
       const p = F.ship.toWorld([0, 0, 0]);
-      w.events?.push({ type: 'explosion', time: w.time ?? 0, pos: p, energy: 4e9, name: 'the fire reaches her magazine: she blows up' });
+      const energy = powder != null ? powder * 3e6 : 4e9;
+      if (F.load) F.load.powder = 0;
+      w.events?.push({ type: 'explosion', time: w.time ?? 0, pos: p, energy, name: 'the fire reaches her magazine: she blows up' });
     }
     if (f.size <= 0.02) {
       for (const m of f.party) (m.fire = null), (m.task = null);

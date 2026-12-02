@@ -53,6 +53,7 @@ import { exitSequence, setDoor, DOOR_OPEN } from '../sim/occupants.js';
 import { startRun, rigKindOf } from '../sim/boarding.js';
 import { carToWorld, startEngine } from '../sim/carPhysics.js';
 import { driveTo } from './carDriver.js';
+import { postSkill } from './crewSkills.js';
 
 const d2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const ADAPTER = new WeakMap();
@@ -504,7 +505,16 @@ export function assignSeats(V, men, isCas = (m) => !!m.down) {
   if (V.needsDriver() && (!drive || !able.length)) return null;
   if (drive) left.delete(drive);
   for (const m of cas) out.set(m, (take((s) => !s.shoot) ?? take(() => true)).i);
-  const driverMan = drive ? able[Math.max(0, able.length - 2)] : null;
+  let driverMan = drive ? able[Math.max(0, able.length - 2)] : null;
+  // (the best at the wheel, the helm, the oars, if one of them is clearly better: ai/crewSkills.js;
+  // a man given the post by his group, m.post 'driver', before anyone)
+  if (drive) {
+    const post = V.kind === 'boat' ? 'helmsman' : 'driver';
+    const kind = rigKindOf(V) === 'tank' ? 'tank' : null;
+    const sk = (m) => (m.post === 'driver' ? 2 : postSkill(m, post, kind) ?? -1);
+    const best = able.reduce((b, m) => (sk(m) > sk(b) ? m : b), driverMan);
+    if (sk(best) > sk(driverMan) + 0.05) driverMan = best;
+  }
   for (const m of able) {
     if (m === driverMan) {
       out.set(m, drive.i);

@@ -7,6 +7,7 @@ import { cablePoints } from '../ship/anchors.js';
 import { worldToShip } from '../ship/hullDynamics.js';
 import { setHoles, setTorn, setLaunchAway, launchModel, tearMaterial, grapnelLines } from './frigateDamage.js';
 import { boatPlaces, rowPhase, BOAT_STROKE } from '../ship/tactics.js';
+import { driveWreckage, dangling } from './shipWreckage.js';
 
 /**
  * The frigate's drawing (render/frigate.js FrigateDrawing) following her simulation
@@ -161,6 +162,11 @@ export function driveFrigate(d, dt) {
       if (!ln) continue;
       const pts = linePointsNow(ship.rig, ship.lineAttach, R2.id);
       if (!pts) continue;
+      // (parted: hanging from its upper end, streaming to leeward: render/shipWreckage.js)
+      if (ship.parted?.[R2.id]) {
+        d.setLine(R2.id, apart(dangling(pts, d.wind ?? [0, 0, 0])));
+        continue;
+      }
       const T = ship.tension[R2.id] ?? 1000;
       // (a sheet eased further than its clew has gone: the rest of it hangs in a bight)
       const slack = R2.kind === 'sheet' ? sheetSlack(ship, R2) : 0;
@@ -333,6 +339,8 @@ function fx(d, ship, F, dt, S) {
     X.smoke(p.clone().add(new THREE.Vector3(0, 0.6 * s + 0.5, 0)), 0.8 + 0.6 * s, new THREE.Vector3(wind[0] * 0.3, 2 + s, wind[2] * 0.3), 6 + 3 * s, '#3a3530');
     if (s > 0.6) X.glare(p.clone().add(new THREE.Vector3(0, 0.4 * s, 0)), 1.2 * s, 0.1);
   }
+  // a mast falling and its wreckage alongside, the sails burning (render/shipWreckage.js)
+  if (ship.mastFall || Object.values(ship.sails).some((q) => q.burn > 0)) driveWreckage(d, F, dt, X);
   X.update(dt, wind);
   // the balls in flight
   X.balls.count = 0;

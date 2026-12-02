@@ -68,7 +68,8 @@ export function stepTank(c, dt, env = {}) {
   // the drive's force: the power over the speed, at most what the tracks grip (μ m g)
   const grip = (G.mu ?? TANK.mu) * m * 9.81;
   // (at the sprockets: what the transmission, the final drives and the tracks themselves leave of it)
-  const Fdrive = Math.min(grip, (TANK.eta * TANK.power) / Math.max(2, Math.abs(u)));
+  // (its engine hit: the power it has left, sim/vehicleParts.js)
+  const Fdrive = Math.min(grip, (TANK.eta * TANK.power * (c.wreck?.power ?? 1)) / Math.max(2, Math.abs(u)));
   // the slope along it, the tracks' rolling resistance
   const pitch = Math.atan2((G.y[0] + G.y[1]) / 2 - (G.y[2] + G.y[3]) / 2, TANK.contact);
   const roll = Math.atan2((G.y[1] + G.y[3]) / 2 - (G.y[0] + G.y[2]) / 2, TANK.B);
@@ -80,9 +81,17 @@ export function stepTank(c, dt, env = {}) {
   u += a * dt;
   if (Math.abs(u) < 0.02 && !thr && !brk) u = 0;
   // the turn: the tracks at different speeds (slower turning at speed: what the tracks can slew)
-  const wz = steer * TANK.turnRate * (1 - 0.45 * Math.min(1, Math.abs(u) / TANK.vmax)) * (u < -0.2 ? -1 : 1);
+  let wz = steer * TANK.turnRate * (1 - 0.45 * Math.min(1, Math.abs(u) / TANK.vmax)) * (u < -0.2 ? -1 : 1);
   T.vl = u - (wz * TANK.B) / 2;
   T.vr = u + (wz * TANK.B) / 2;
+  // (a track thrown, sim/vehicleParts.js: that side drives nothing, it slews round the dead track)
+  const tr = c.wreck?.parts?.tracks;
+  if (tr && (tr[0] >= 1 || tr[1] >= 1)) {
+    if (tr[0] >= 1) T.vl = 0;
+    if (tr[1] >= 1) T.vr = 0;
+    u = (T.vl + T.vr) / 2;
+    wz = (T.vr - T.vl) / TANK.B;
+  }
   T.track[0] += T.vl * dt;
   T.track[1] += T.vr * dt;
   c.wz = wz;
@@ -167,7 +176,8 @@ export function fireGun(sim, c, kind = null) {
   if (T.reload > 0) return null;
   const { muzzle, dir } = gunLine(c);
   const round = fireRound(sim, c, muzzle, dir, kind);
-  T.reload = TANK.reload;
+  // (as quick as its loader is: ai/crewSkills.js crewOf, 1 unrated)
+  T.reload = TANK.reload * (c.crewK?.k?.reload ?? 1);
   T.recoil = 1;
   // action and reaction (sim/reaction.js): the round's momentum and its gases' back into the hull:
   // it surges back on its tracks, nods on its torsion bars, rolls away from a shot to the side

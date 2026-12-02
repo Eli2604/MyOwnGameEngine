@@ -45,7 +45,7 @@ src/camp/       the drone operations camp stage (stage.js; opened from the edito
 src/city/       the city (no three.js): its layout, floor plans, furniture, streets, traffic and residents' life
 src/rail/       the railway (no three.js but train.js, which re-exports the drawn train): the line, routes, train dynamics, signals, timetable, riders, walk bodies aboard
 src/ship/       the frigate (no three.js): her layout, sails, rigging, hull, anchors, guns, crew and their clips, the sailing master,
-                under way (frigateWorld.js, frigateDecks.js); the sea battle (battle.js, tactics.js, shipDamage.js, nations.js);
+                under way (frigateWorld.js, frigateDecks.js); the sea battle (battle.js, tactics.js, shipDamage.js, shipParts.js: piece by piece, nations.js);
                 the shipyard (shipyard.js: the shipwrights who mend her)
 src/voyage/     voyages (no three.js): routes planned by sea, boats from harbour to harbour, the crews ashore (camp, tavern),
                 their clothes (dress.js), the frigates on routes (ships.js)

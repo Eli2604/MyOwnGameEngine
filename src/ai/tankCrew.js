@@ -6,6 +6,7 @@ import { driveTo } from './carDriver.js';
 import { fireGun } from '../sim/tankDynamics.js';
 import { lineClear } from '../sim/tankGun.js';
 import { carToWorld } from '../sim/carPhysics.js';
+import { crewOf } from './crewSkills.js';
 
 /**
  * A tank's crew at war (PLAN3 AP; sim/launchers.js tankFireControl hands them the gun when a crew
@@ -101,6 +102,8 @@ export function stepTankCrew(sim, c, dt, t, laySolution) {
   const w = sim.world;
   const T = c.td;
   const K = (T.crew ??= { scanT: 0, target: null, seen: null, seenT: -1e9, shots: 0, kills: 0, advancing: false });
+  // its men at their posts and how good they are there (ai/crewSkills.js: the loader's reload, the gunner's lay)
+  crewOf(c, t);
   // knocked out: its gun silent
   if (c.dead || c.wrecked || c.armsWreck) {
     T.lay = null;
@@ -169,6 +172,12 @@ export function stepTankCrew(sim, c, dt, t, laySolution) {
   for (let k = 0; k < 2; k++) {
     aim = [tg.p[0] + tg.vel[0] * L.tof, tg.p[1] + tg.vel[1] * L.tof, tg.p[2] + tg.vel[2] * L.tof];
     L = laySolution(c, aim, kind);
+  }
+  // (a gunner worse than a regular lays off by a little, a different way each round: ai/crewSkills.js errK)
+  const off = Math.max(0, (c.crewK?.k?.lay ?? 1) - 1);
+  if (off > 0) {
+    const u = ((K.shots * 7919 + 3) % 13) / 6 - 1;
+    L = { ...L, yaw: L.yaw + off * 1.5e-3 * u, el: L.el + off * 0.8e-3 * (((K.shots * 104729 + 5) % 11) / 5 - 1) };
   }
   T.lay = { yaw: L.yaw, el: L.el };
   T.laying = true;

@@ -1123,6 +1123,18 @@ export const SCENARIOS = {
       { type: 'frigate', params: { hull: false, nation: 'britain', sails: 'set', cruise: 270, way: -1, seed: 2 }, x: 330, z: 1500, y: 7, rotation: 90 },
     ],
   },
+  secureVehicle: {
+    name: 'Securing a vehicle: a squad checks a jeep left standing before it mounts (PLAN3 DG)',
+    description: 'A blue squad of five on a dirt yard, a jeep left standing 14 m off. Told to mount up while suspecting it (window.fire.sim.squads[0].suspect, then ai/squadVehicle.js startBoarding), they secure it first: the leader calls "Secure the vehicle! Covering arcs!", the men take a ring round it each facing out over his arc, two go round it crouching at its corners to look under it and at the door to look in; "Vehicle clear!", then they get in one by one, the best driver at the wheel (ai/crewSkills.js). A hostile near it while they check: "Contact at the vehicle!", the boarding given up.',
+    world: { size: [40, 6, 40], h: 0.25, ground: 'soil' },
+    weather: w({ ambient: 16, windSpeed: 2, time: 15, season: 'summer' }),
+    timeScale: 1,
+    view: { camera: [8, 14, 2], target: [20, 0, 24] },
+    objects: [
+      { type: 'car', params: { side: 'blue', heavy: true, crewMen: 0 }, x: 20, z: 26, y: 'auto', rotation: 90 },
+      { type: 'squad', params: { unit: 'Alpha', side: 'blue', size: 5, threatX: 0, threatZ: 40 }, x: 20, z: 10 },
+    ],
+  },
   spiderForest: {
     name: 'Spider forest: the giant spider in its web, monkeys in the trees, songbirds',
     description: 'A small stand of pines and oaks on a misty morning (the creatures of the Fantasy world’s forests, close up and quick to build). Between two pines a giant spider’s web (4 m high, its prey wrapped in it): the spider (legs spanning 3.4 m) waits at its hub, head down. Walk into the web and you stick; it feels the web shake and rushes to you. Come near it on the ground and it climbs a trunk over your way and drops onto you on its thread; it bites (its venom slows you), wraps you in silk and drags you to its web. A torch (2) or fire drives it off; shoot it (7) and it falls, its legs curling up. A troop of macaques moves through the crowns (climbing, leaping from tree to tree, grooming, eating, calling), comes down to the ground now and then and flees up the trees from you, a shot or the spider; a young one comes to look at you if you stand still. Songbirds flit from crown to crown and sing. src/sim/giantSpider.js, src/sim/monkeys.js, src/render/giantSpider.js, src/render/monkeys.js.',

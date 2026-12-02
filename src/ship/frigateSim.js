@@ -340,8 +340,9 @@ export class Frigate {
     for (const s of Object.values(this.sails)) {
       stepSail(s, this.rig, dt, wind, g, this.t, this.near);
       // (shot through: a torn sail draws less, src/ship/shipDamage.js)
-      if (s.torn > 0) {
-        const keep = Math.max(0, 1 - s.torn);
+      // (and piece by piece, src/ship/shipParts.js: s.keep, a sheet parted (flogging), a brace gone, burning)
+      if (s.torn > 0 || s.keep < 1) {
+        const keep = Math.max(0, 1 - (s.torn ?? 0)) * (s.keep ?? 1);
         for (let k = 0; k < 3; k++) (s.F[k] *= keep), (s.M[k] *= keep);
       }
       for (let k = 0; k < 3; k++) {
@@ -378,6 +379,8 @@ export class Frigate {
       for (const ld of this.loads) addAt(body, this.H, ld.at, ld.F, F, T);
       // (ropes and a fouled stem to another ship: src/ship/tactics.js stepLinks)
       for (const ld of this.extra ?? []) addAt(body, this.H, ld.at, ld.F, F, T);
+      // (her gear and load over what she was built for, wreckage alongside on its rigging: src/ship/shipParts.js)
+      for (const ld of this.partLoads ?? []) addAt(body, this.H, ld.at, ld.F, F, T);
       const pw = [Wd.x, Wd.y, 0];
       const va = this.apparent(pw);
       const half = 0.5 * RHO_AIR * Wd.cd;
@@ -520,9 +523,13 @@ export class Frigate {
       // (+ yaw turns her bow to starboard... the rudder + to port turns it to port: yaw falls)
       const want = -this.autopilot.gain * e + 6 * this.body.wy;
       this.rudder.target = Math.max(-this.rudder.max, Math.min(this.rudder.max, want));
-      this.rudder.rate = 0.2;
+      // (as quick as her helmsman is: ai/crewSkills.js shipPosts, 1 unrated)
+      this.rudder.rate = 0.2 * (this.helmK ?? 1);
     }
-    this.rudder.angle = toward(this.rudder.angle, this.rudder.target, this.rudder.rate);
+    // (her rudder shot through or its head sprung: it goes over only so far, none if it is gone: src/ship/shipParts.js)
+    const rk = this.rudderK ?? 1;
+    const t = rk < 1 ? Math.max(-this.rudder.max * rk, Math.min(this.rudder.max * rk, this.rudder.target)) : this.rudder.target;
+    this.rudder.angle = toward(this.rudder.angle, t, this.rudder.rate);
   }
 
   /** Her state for the crew and the screen. */

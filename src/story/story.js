@@ -31,7 +31,9 @@
  *    'toggle', the castle's, sim/castleCourt.js; feast: 'start' | 'stop', the king's feast, sim/feast.js;
  *    spawnObject: an object of the 📦 Objects library (its id or name) put into the running world, at
  *    [x, y, z] | [x, z] | 'player', rot (degrees), tag?; removeObject: those of an id, name or tag taken
- *    out: story/objectActions.js).
+ *    out: story/objectActions.js; train: { place: 'camp' | 'school' | 'master', at?, r?, disciplines?,
+ *    nodes?, who?, master? } training there, his tree's nodes learnt while he stays: ai/training.js,
+ *    each a 'skillLearnt' event).
  * A run: where the player is (one node), the flags and counters, the events counted since he came
  * to the node, the path (each edge taken, when). feed(run, events, ctx) takes the edges whose
  * conditions hold (the first that does, in order), as many in a row as hold.
@@ -46,6 +48,8 @@ export const EVENTS = {
   swept: 'swept away by water', doorOpen: 'a door opened', explosion: 'an explosion', lightSeen: 'seen by his light', shout: 'spotted by the enemy',
   drawbridge: 'the drawbridge raised or let down', feast: 'the king\'s feast begun or ended', jesterAct: 'the jester starts an act', fireBreath: 'the jester breathes fire', dragonDown: 'the dragon killed', phoenixFree: 'the phoenix freed', gateBroken: 'a gate smashed', weaponDone: 'a weapon forged', placeReached: 'a place reached', sceneDone: 'the scene finished',
   said: 'a reply chosen in a conversation', talkEnded: 'a conversation ended', injured: 'someone hurt (his injuries by body part)', killed: 'someone killed (by his injuries)',
+  // training at a place (ai/training.js: the action { train: { place, nodes?, … } })
+  skillLearnt: 'a skill learnt (match: node, discipline, who)', trainingDone: 'training at a place done',
   // the city's police and riots (src/city/police.js, src/city/riot.js)
   riotStarted: 'a riot broke out', riotDispersed: 'the riot dispersed', policeLine: 'the riot police formed a line', arrest: 'someone arrested (suspect: player, you)',
   burglary: 'a flat broken into', callPolice: 'the police called', shopLooted: 'a shop looted', shopSmashed: 'a shop window smashed', tearGas: 'tear gas thrown',

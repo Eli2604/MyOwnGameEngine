@@ -151,6 +151,8 @@ export function startBoarding(sq, V, o) {
     call: o.call ?? null, onArrive: o.onArrive ?? null, phase: 'signal', i: 0, cur: null, t0: sq.time, t: 0, acks: new Map(),
     slots: o.slots ?? guardSlots(sq, V, F, order.filter((m) => !m.down), lead, seats), seq: [],
   };
+  // (secure it first: under fire or suspecting a threat, see secureWanted)
+  B.secure = o.secure ?? secureWanted(sq, V, B);
   sq.board = B;
   for (const m of order) m.vehBoard = B;
   return B;
@@ -220,6 +222,155 @@ function seat(sq, B, m) {
   if (!m.down) shout(sq, m, 'In!', 'IN!');
 }
 
+/* ------------------------------------------------------------------ securing it first */
+
+/**
+ * Securing a vehicle before getting in (PLAN3 DG): under fire, or suspecting a threat (the squad's
+ * sq.suspect, a vehicle left standing V.ref.suspect: it may be watched, rigged, someone in it), the
+ * squad secures the area round it before anyone mounts:
+ *   arcs    the men round it in a full ring (SECURE.r m out), each covering his arc outwards (the
+ *           first on the threat's side, if one is known): "Secure the vehicle! Covering arcs!"
+ *           ('vehicle:secure:arcs:<n>')
+ *   check   one man (two with five or more) goes round it, crouching at each corner to look under it
+ *           and at the door to look in ('vehicle:secure:check:<role>')
+ *   clear   all of it looked at, the ring in place: "Vehicle clear!" ('vehicle:secure:clear'); they
+ *           board as before, the ring holding its arcs (their posts) while the rest get in
+ *   contact a hostile within SECURE.near m of it while they check: "Contact at the vehicle!", the
+ *           boarding given up ('vehicle:secure:contact', 'vehicle:abort:contact at the vehicle')
+ * When (host.secureVehicle): 'auto' (the default) when they suspect a threat, or when one is known
+ * and they are not falling back under it (a retreat already guards the vehicle as they get in);
+ * 'always' under any threat or suspicion; 'never'.
+ */
+export const SECURE = { r: 3.2, around: 0.9, look: 1.2, door: 1.5, near: 8, max: 60 };
+
+export function secureWanted(sq, V, B) {
+  const pol = sq.host?.secureVehicle ?? 'auto';
+  if (pol === 'never') return false;
+  const suspect = !!(sq.suspect || V.ref?.suspect);
+  const threat = !!sq.threat;
+  if (pol === 'always') return suspect || threat;
+  return suspect || (threat && B.why !== 'retreat');
+}
+
+/** The ring of arcs round it: map man → { at, face }, the first on the threat's side. */
+export function arcSlots(V, men, T = null) {
+  const P = V.p();
+  const a0 = T ? Math.atan2(T[2] - P[2], T[0] - P[0]) : 0;
+  const R = V.radius + SECURE.r;
+  const out = new Map();
+  men.forEach((m, i) => {
+    const a = a0 + (i / Math.max(1, men.length)) * Math.PI * 2;
+    out.set(m, { at: [P[0] + Math.cos(a) * R, m.p[1], P[2] + Math.sin(a) * R], face: [P[0] + Math.cos(a) * (R + 20), m.p[1], P[2] + Math.sin(a) * (R + 20)], arc: (360 / Math.max(1, men.length)).toFixed(0) });
+  });
+  return out;
+}
+
+function stepSecure(sq, B, dt, men, lead) {
+  const V = B.V;
+  const able = men.filter((m) => !m.down);
+  if (!B.sec) {
+    // the checkers: the last able men in the order (not the signaller), the rest the ring
+    const pool = able.filter((m) => m !== lead);
+    const nCheck = Math.min(pool.length, able.length >= 5 ? 2 : 1);
+    const checkers = pool.slice(pool.length - nCheck);
+    const ring = able.filter((m) => !checkers.includes(m));
+    const arcs = arcSlots(V, ring, sq.threat ?? B.face);
+    const P = V.p(), R = V.radius + SECURE.around;
+    const corners = [0, 1, 2, 3].map((k) => {
+      const a = Math.PI / 4 + (k * Math.PI) / 2 + (V.yaw?.() ?? 0);
+      return [P[0] + Math.cos(a) * R, P[1], P[2] + Math.sin(a) * R];
+    });
+    B.sec = { arcs, checkers, ring, t: 0, done: new Set() };
+    const who = lead ?? ring[0] ?? able[0];
+    if (who) shout(sq, who, 'Secure the vehicle! Covering arcs!', 'SECURE · ARCS');
+    vnote(sq, `vehicle:secure:arcs:${ring.length}`);
+    checkers.forEach((m, j) => {
+      // (two: each takes half of it, the second from the far corner)
+      const pts = nCheck === 2 ? (j === 0 ? corners.slice(0, 2) : corners.slice(2)) : corners;
+      m.vehTask = { kind: 'check', pts: [...pts, V.entry(B.seats.get(m) ?? 0)], k: 0, pause: 0, way: null, wi: 0, t: 0 };
+      m.rescueRole = 'vehicle';
+      vnote(sq, `vehicle:secure:check:${m.squad}`);
+    });
+  }
+  const S = B.sec;
+  S.t += dt;
+  // a hostile at it
+  const P = V.p();
+  for (const h of sq.host?.hostiles?.() ?? []) {
+    if (!h?.p || h.dead) continue;
+    if (d2(h.p, P) < SECURE.near) {
+      const by = S.checkers.find((m) => !m.dead) ?? able[0];
+      if (by) shout(sq, by, 'Contact at the vehicle!', 'CONTACT');
+      vnote(sq, 'vehicle:secure:contact');
+      return 'contact';
+    }
+  }
+  // the ring to its arcs, facing out
+  let ringIn = true;
+  for (const m of S.ring) {
+    if (m.dead || m.down) continue;
+    const A = S.arcs.get(m);
+    if (d2(m.p, A.at) < 0.8) {
+      if (m.vehTask?.kind === 'arc') release(sq, m, A.at);
+      sq.face(m, A.face, dt, 8);
+      m.arc = A;
+      continue;
+    }
+    ringIn = false;
+    if (m.vehTask?.kind !== 'arc') sendTo(sq, m, A.at, 'arc');
+    if (walk(sq, m, dt, SPEED.walk, A.face)) release(sq, m, A.at);
+    else sq.setAnim(m, 'aimWalk');
+  }
+  // the checkers round it
+  let checked = true;
+  for (const m of S.checkers) {
+    if (m.dead || m.down || S.done.has(m)) continue;
+    checked = false;
+    const J = m.vehTask;
+    if (!J || J.kind !== 'check') {
+      S.done.add(m);
+      continue;
+    }
+    J.t += dt;
+    if (J.pause > 0) {
+      J.pause -= dt;
+      sq.face(m, P, dt, 8);
+      if (J.pause <= 0) {
+        J.k++;
+        J.way = null;
+        if (J.k >= J.pts.length) {
+          S.done.add(m);
+          m.vehTask = null;
+          m.rescueRole = null;
+          m.checked = true;
+          release(sq, m);
+        }
+      }
+      continue;
+    }
+    const to = J.pts[J.k];
+    if (!J.way) {
+      J.way = [to.slice()];
+      J.wi = 0;
+    }
+    if (walk(sq, m, dt, SPEED.walk, to)) {
+      // (at a corner: down on a knee, looking under it; at the door: looking in)
+      const door = J.k === J.pts.length - 1;
+      J.pause = door ? SECURE.door : SECURE.look;
+      sq.setAnim(m, 'crouch', J.pause);
+    } else sq.setAnim(m, 'aimWalk');
+  }
+  if ((checked && ringIn) || S.t > SECURE.max) {
+    const by = S.checkers.find((m) => !m.dead && !m.down) ?? lead ?? able[0];
+    if (by) shout(sq, by, 'Vehicle clear!', 'CLEAR');
+    vnote(sq, 'vehicle:secure:clear');
+    // (the ring holds its arcs while the rest get in: their posts)
+    for (const [m, A] of S.arcs) B.slots.set(m, A.at);
+    return 'clear';
+  }
+  return 'secure';
+}
+
 /** Each step of the boarding and the drive (ai/squad.js step, through stepVehicles). */
 export function stepBoarding(sq, dt) {
   const B = sq.board;
@@ -273,6 +424,15 @@ export function stepBoarding(sq, dt) {
         else sq.setAnim(m, 'run');
       }
       if (all || B.t > 40) {
+        B.phase = B.secure ? 'secure' : 'board';
+        B.t = 0;
+      }
+      return B.phase;
+    }
+    case 'secure': {
+      const r = stepSecure(sq, B, dt, men, lead);
+      if (r === 'contact') return abort(sq, B, 'contact at the vehicle');
+      if (r === 'clear') {
         B.phase = 'board';
         B.t = 0;
       }

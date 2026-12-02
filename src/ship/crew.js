@@ -2,6 +2,7 @@ import { frigateLayout, DECK_Y, BREAKS, innerHalf, railY } from './frigateLayout
 import { onYard, braceFor } from './sails.js';
 import { ventOf, muzzleOf, GUN } from './guns.js';
 import { CLIP, CREW_CLIPS, actsBetween } from './crewClips.js';
+import { gunPosts, postSkill, timeK } from '../ai/crewSkills.js';
 
 /**
  * The frigate's crew (src/ship/frigateSim.js Frigate; drawn by render/frigateCrew.js): 40 to 60
@@ -983,6 +984,8 @@ function aloftIdlePose(crew, m) {
   const sg = A.segs[A.i];
   if (sg.kind === 'yard' || sg.kind === 'step') {
     const Y = crew.ship.yards[sg.b.yard];
+    // (a step onto the crosstrees, no yard there: standing on them)
+    if (!Y) return standPose('idle');
     return yardPose(crew, m, Y, segPoint(crew, sg.b), 0, null);
   }
   if (sg.kind === 'onto') return standPose('idle');
@@ -1166,8 +1169,10 @@ class SailTask extends Task {
       const k = this.gang.length ? at.length / this.gang.length : 0;
       this.hauling = at.length > 0;
       if (this.hauling) {
-        ship.setFraction(this.sailId, want, CREW.setRate * k);
-        if (s.hoists) ship.hoist(this.sailId, want, CREW.hoistRate * k);
+        // (as quick as her topmen and gangs are: ship.sailK, ai/crewSkills.js shipPosts; 1 unrated)
+        const q = k * (ship.sailK ?? 1);
+        ship.setFraction(this.sailId, want, CREW.setRate * q);
+        if (s.hoists) ship.hoist(this.sailId, want, CREW.hoistRate * q);
       } else this.freeze();
       const there = this.mode === 'set' ? s.set >= 0.999 && (!s.hoists || s.hoist >= 0.999) : s.set <= 0.001 && (!s.hoists || s.hoist <= 0.001);
       if (there) {
@@ -1783,8 +1788,12 @@ class GunCrew {
     this.side = G.side;
     this.index = G.index + (G.deck === 'gun' ? 0 : 100);
     this.g = this.ship.guns[G.id];
-    const [captain, sponger, loader, tackle] = men;
+    // (by their skills, if they have any: the best gunlayer the captain, the best loader the loader: ai/crewSkills.js)
+    const [captain, sponger, loader, tackle] = gunPosts(men);
     this.m = { captain, sponger, loader, tackle };
+    // (how quick they are at the drill: the loader's and the captain's skill; unrated men 1×)
+    const sk = [postSkill(loader, 'loader'), postSkill(captain, 'gunner')].filter((x) => x != null);
+    this.k = sk.length ? timeK(sk.reduce((x, y) => x + y, 0) / sk.length) : 1;
     for (const [role, m] of Object.entries(this.m)) m.gunRole = role;
     this.state = 'muster';
     this.orders = 0;
@@ -1810,7 +1819,7 @@ class GunCrew {
     return [G.at[0] + dx, G.at[1], G.carriage.front[2] - this.s * inboard];
   }
   T(step) {
-    return DRILL_T[step] / this.crew.pace;
+    return (DRILL_T[step] / this.crew.pace) * (this.k ?? 1);
   }
   muster() {
     const { captain, sponger, loader, tackle } = this.m;

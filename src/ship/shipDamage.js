@@ -1,5 +1,6 @@
 import { blow, outcome } from '../sim/injury.js';
 import { railY } from './frigateLayout.js';
+import { shotThroughLines, dropMast } from './shipParts.js';
 
 /**
  * What round shot does to a ship (src/ship/battle.js; the shot: src/ship/guns.js, its strike on a
@@ -35,6 +36,7 @@ export const DAMAGE = {
   founder: 520, // m³ of water aboard: she goes down
   splinter: 3.5, // m: the splinters' reach inboard
   mastHits: 3,
+  sternX: -20.2, // m: a strike aft of this, low, finds her rudder
 };
 const G = 9.81;
 const MASTS = { fore: 15.5, main: 1, mizzen: -14 };
@@ -111,12 +113,25 @@ export function repair(x, part, amount = 1) {
       for (const id of ids) {
         if (s.mastLost) s.mastLost[id] = false;
         D.masts[id] = 0;
-        for (const q of Object.values(s.sails)) if (q.def.mast === id) (q.lost = false), (q.torn = 0), (q.shotAway = false);
+        for (const q of Object.values(s.sails)) if (q.def.mast === id) (q.lost = false), (q.torn = 0), (q.shotAway = false), (q.burnt = false), (q.burn = 0);
+        // (its fall and its wreckage done with, its lines rove anew: src/ship/shipParts.js)
+        if (s.mastFall) delete s.mastFall[id];
+        if (x.wreckage) x.wreckage = x.wreckage.filter((W) => W.mast !== id);
+        for (const lid of Object.keys(s.parted ?? {})) if (lid.startsWith(id) || s._parts?.lines[lid]?.mast === id) delete s.parted[lid];
       }
       break;
     }
-    case 'lines':
+    case 'lines': {
       D.lines = Math.max(0, D.lines - Math.round(n(amount)));
+      // (the parted ones spliced or rove anew, as many)
+      const ids = Object.keys(s.parted ?? {}).slice(0, Math.round(n(amount)));
+      for (const lid of ids) delete s.parted[lid];
+      for (const q of Object.values(s.sails)) if (q.keep != null) (q.keep = 1), (q.halyardGone = false), (q.flogging = false);
+      break;
+    }
+    case 'rudder':
+      D.rudder = Math.min(1, (D.rudder ?? 1) + n(amount));
+      s.rudderK = D.rudder;
       break;
     default:
       throw new Error(`repair: no such part: ${part}`);
@@ -173,6 +188,12 @@ export function hullStruck(sim, F, q, dirShip, E, o = {}) {
   if (q[1] < DAMAGE.wash) D.leaks.push({ q: q.slice(), A });
   const kind = o.kind ?? (A > 0.1 ? 'crush' : 'shot');
   mark(D, q, dirShip, kind, kind === 'shot' ? 0.15 + 0.05 * rnd(F) : Math.max(0.6, Math.min(1.6, Math.sqrt(A) * 2.4)));
+  // (under her counter, low at her stern: her rudder struck, it goes over only so far: src/ship/shipParts.js)
+  if (q[0] < DAMAGE.sternX && q[1] < 3 && Math.abs(q[2]) < 3) {
+    D.rudder = Math.max(0, (D.rudder ?? 1) - 0.25 - E / 2e6);
+    if (F.ship) F.ship.rudderK = D.rudder;
+    sim?.world?.events?.push({ type: 'shipPart', time: sim.world.time ?? 0, name: `her rudder struck (${Math.round(D.rudder * 100)} % left)`, part: 'rudder' });
+  }
   splinters(sim, F, q, dirShip);
   return D;
 }
@@ -233,17 +254,15 @@ export function rigStruck(sim, F, a, b) {
   if (y < railY(x) + 0.5 || y > 42 || x < -24 || x > 26 || Math.abs(z) > 9) return null;
   D.rigHits++;
   D.lines += 1 + Math.floor(rnd(F) * 3);
+  // (the lines it passed close to, parted one by one: src/ship/shipParts.js)
+  shotThroughLines(sim, F, a, b);
   // a mast in its way
   let hit = null;
   for (const [id, mx] of Object.entries(MASTS)) if (Math.abs(x - mx) < 0.5 && Math.abs(z) < 0.5) hit = id;
   if (hit && !s.mastLost?.[hit]) {
     D.masts[hit]++;
-    if (D.masts[hit] >= DAMAGE.mastHits) {
-      // over the side: her yards and sails on it
-      (s.mastLost ??= {})[hit] = true;
-      for (const q of Object.values(s.sails)) if (q.def.mast === hit) (q.lost = true), (q.torn = 1);
-      sim?.world?.events?.push({ type: 'frigate', time: sim.world.time ?? 0, name: `the ${hit} mast goes over the side` });
-    }
+    // over the side: her yards and sails on it, falling to leeward, its wreckage alongside (src/ship/shipParts.js)
+    if (D.masts[hit] >= DAMAGE.mastHits) dropMast(sim, F, hit, 'shot through');
   }
   // the sail nearest its way: on the mast it passes, at the height it passes
   let best = null, bd = 6;

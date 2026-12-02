@@ -38,26 +38,26 @@ In this order:
      - ~~crushed by falling bricks;~~
      - ~~thrown aside by a blast;~~
      - ~~losing limbs or the head to a sword stroke or an explosion (severed parts with the anatomy, bleeding).~~
-   - **Crews with skills:**
-     - ships, tanks and other vehicles have a crew whose skills matter: gunner, driver, helmsman, loader;
-     - a ship has gear and a load (cargo, powder, shot) that weigh and burn;
-     - fire arrows on a crew, a burning deck.
+   - ~~**Crews with skills:**~~ Done (branch `crewsShips`, [DG](plans/PLAN3.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece)):
+     - ~~ships, tanks and other vehicles have a crew whose skills matter: gunner, driver, helmsman, loader~~;
+     - ~~a ship has gear and a load (cargo, powder, shot) that weigh and burn~~;
+     - ~~fire arrows on a crew, a burning deck~~.
    - ~~**Senses:**~~ Done (branch `bodyCombat`, [DF](plans/PLAN3.md#phase-df--spells-aimed-and-unseen-what-can-happen-to-a-body-the-senses-dulled)).
      - ~~dust (from a blast in sand, a sandstorm) blinds and makes them cough;~~
      - ~~a flashbang blinds for seconds (flashbangs exist in part);~~
      - ~~a close bang deafens for a while (muffled sound, ringing), makes them dizzy, and spoils the aim.~~
    - ~~**Rigging on vehicles and doors:** cars, doors, hatches and boats rigged and animated in the Rig (doors opening and closing, getting in and out, boarding and leaving a boat), and used by the agents.~~ Done (branch `rigVehicles`, [DA](plans/PLAN3.md#phase-da--rigged-vehicles-and-doors-getting-in-and-out-by-a-clip-a-clips-soundtrack)).
-   - **Groups use the skill trees:** a group assigns its members to positions by their skills (the archer with fire arrows, the best driver at the wheel, the medic), and a group's own skills shape its tactics.
-   - **Skills gained in the Story:** learning by training at a place (a training camp, a school, a master), unlocking nodes of the tree.
-   - **Securing a vehicle before getting in:** under fire, or suspecting a threat, a squad secures the area (covering arcs, checking) before mounting.
+   - ~~**Groups use the skill trees:** a group assigns its members to positions by their skills (the archer with fire arrows, the best driver at the wheel, the medic), and a group's own skills shape its tactics.~~ Done ([DG](plans/PLAN3.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece): ai/crewSkills.js groupTactics).
+   - ~~**Skills gained in the Story:** learning by training at a place (a training camp, a school, a master), unlocking nodes of the tree.~~ Done ([DG](plans/PLAN3.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece): ai/training.js).
+   - ~~**Securing a vehicle before getting in:** under fire, or suspecting a threat, a squad secures the area (covering arcs, checking) before mounting.~~ Done ([DG](plans/PLAN3.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece): ai/squadVehicle.js, the *secure* phase).
    - ~~**A soundtrack for rigged animations:** an editor panel in the Rig to add sounds and music to a clip on its timeline (cues, volume, loop).~~ Done (branch `rigVehicles`, [DA](plans/PLAN3.md#phase-da--rigged-vehicles-and-doors-getting-in-and-out-by-a-clip-a-clips-soundtrack)).
 5. ~~**Requested 2026-12-01: sculpting faces:** eye colour and size, the mouth and lips, teeth, eyebrows (shape, thickness, colour), and the rest of the face, as sculpt sliders and brushes (with the faces lab, faces.html).~~ Done (branch `sculptFaces`, [DB](plans/PLAN3.md#phase-db--sculpted-faces-eyes-mouth-teeth-brows-the-womans-head)): the sculpt mode's 😀 Face tab; the woman's own head.
-6. **Requested 2026-12-02: boats and vehicles damaged piece by piece:**
-   - **The hull:** a breach takes on water (the boat lists, settles and can sink); fire on the deck spreads and burns through.
-   - **Masts and spars** break (a shot, a blast, a storm, too much sail in a gale), falling with their rigging.
-   - **Ropes snap:** cut by a blade, an arrow or a shot, or by overload; a cut stay or sheet lets its mast or sail go.
-   - **Sails** tear and split, get holes, and catch fire.
-   - **The damage changes the handling:** speed, steering and heeling follow what is left (sail area, rudder, the water taken on, the rigging still holding). Vehicles likewise: wheels, tracks, engine and steering damaged piece by piece.
+6. ~~**Requested 2026-12-02: boats and vehicles damaged piece by piece:**~~ Done (branch `crewsShips`, [DG](plans/PLAN3.md#phase-dg--crews-and-groups-by-their-skills-ships-damaged-piece-by-piece); the frigate's parts: src/ship/shipParts.js, the vehicles': sim/vehicleParts.js):
+   - ~~**The hull:** a breach takes on water (the boat lists, settles and can sink); fire on the deck spreads and burns through.~~
+   - ~~**Masts and spars** break (a shot, a blast, a storm, too much sail in a gale), falling with their rigging.~~
+   - ~~**Ropes snap:** cut by a blade, an arrow or a shot, or by overload; a cut stay or sheet lets its mast or sail go.~~
+   - ~~**Sails** tear and split, get holes, and catch fire.~~
+   - ~~**The damage changes the handling:** speed, steering and heeling follow what is left (sail area, rudder, the water taken on, the rigging still holding). Vehicles likewise: wheels, tracks, engine and steering damaged piece by piece.~~
 7. **Requested 2026-12-02: the editor's files: new, open, save as, bake:**
    - **New, Open, Save, Save as** for a scene: the scene, its objects, agents, terrain, weather, stories, clips and sounds saved as data, not code.
    - **Bake:** precompute what a scene needs to start fast (terrain, meshes, lighting, nav) into its file.

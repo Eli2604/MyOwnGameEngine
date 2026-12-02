@@ -20,6 +20,15 @@ const hid = { hidden: true, anchored: true };
 const WOOD = { material: 'oak', color: [0.36, 0.26, 0.17], ...hid };
 const PLANK = { material: 'wood', color: [0.62, 0.5, 0.34], ...hid };
 const IRON = { material: 'steel', color: [0.12, 0.12, 0.12], ...hid };
+/** Her crew's skill and her gear and load, as the prop carries them (only what differs from the defaults). */
+function gearParams(p) {
+  const o = {};
+  if (p.crewLevel && p.crewLevel !== 'unrated') o.crewLevel = p.crewLevel;
+  if (p.cargo && p.cargo !== 'none') (o.cargo = p.cargo), (o.cargoKg = p.cargoKg ?? 0), (o.cargoSecured = p.cargoSecured !== false);
+  if (p.powder != null && p.powder !== 6000) o.powder = p.powder;
+  if (p.shot != null && p.shot !== 30000) o.shot = p.shot;
+  return o;
+}
 /** m: how thick the hold's fill (ballast and stores) is under the gun deck and inside her planking; hollow within. */
 const HOLD_SHELL = 0.75;
 
@@ -38,11 +47,18 @@ export const frigate = {
     land: { value: '', label: 'The land round her place (models/fantasyIsland.js LANDS: her bed off its grid)' },
     landX: { value: 0, min: -5000, max: 5000, step: 0.1, label: 'Her place’s origin in the land’s world: x (m)' },
     landZ: { value: 0, min: -5000, max: 5000, step: 0.1, label: 'Her place’s origin in the land’s world: z (m)' },
+    // her crew by their skills and her gear and load (PLAN3 DG: ai/crewSkills.js, src/ship/shipParts.js)
+    crewLevel: { value: 'unrated', options: ['unrated', 'recruit', 'regular', 'veteran', 'elite'], label: 'Her crew’s skill (rated: each man a tree; who takes the helm, the guns, the carpenter’s party by it; unrated: as before)' },
+    cargo: { value: 'none', options: ['none', 'grain', 'rum', 'timber', 'cloth', 'oil'], label: 'Her cargo (it weighs her down; rum, oil and cloth burn hard)' },
+    cargoKg: { value: 0, min: 0, max: 200000, step: 1000, label: 'Her cargo’s weight (kg)' },
+    cargoSecured: { value: true, label: 'Her cargo secured (unsecured, it shifts to her low side when she heels hard over)' },
+    powder: { value: 6000, min: 0, max: 20000, step: 100, label: 'Powder in her magazine (kg: under 200 a fire there burns, it does not blow her up)' },
+    shot: { value: 30000, min: 0, max: 60000, step: 500, label: 'Round shot in her lockers (kg)' },
   },
   build(p, { h }) {
     const L = frigateLayout();
     // (a ship at sea: no voxels, only her simulation and drawing: src/ship/frigateWorld.js frees her)
-    const prop = { type: 'frigate', params: { seed: p.seed, sails: p.sails, nation: p.nation ?? 'spain', hull: p.hull !== false, cruise: p.cruise ?? -1, way: p.way ?? 0, land: p.land || '', landX: p.landX ?? 0, landZ: p.landZ ?? 0 }, p: [0, 0, 0] };
+    const prop = { type: 'frigate', params: { seed: p.seed, sails: p.sails, nation: p.nation ?? 'spain', hull: p.hull !== false, cruise: p.cruise ?? -1, way: p.way ?? 0, land: p.land || '', landX: p.landX ?? 0, landZ: p.landZ ?? 0, ...gearParams(p) }, p: [0, 0, 0] };
     if (p.hull === false) return { prims: [], portals: [], props: [prop] };
     const g = DECK_Y.gun;
     const u = DECK_Y.upper;
