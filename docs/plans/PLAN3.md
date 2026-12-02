@@ -3118,9 +3118,79 @@ showcase (riding over car, crate, having a small pond, ...)."
   collapse looks at a 4 m window; a sagging span is not drawn bending; the tank crushes by rule, not
   by contact forces, and not boats or tanks; the crater's re-meshing costs a ~3 s frame.
 
+## Phase DE — clouds by the weather, the wind on the map, bamboo
+
+**Status: built 2026-12-02 (branch `weatherLook`); node-tested; seen in a browser (below).**
+The request (user, 2026-12-01; docs/TODO.md item 1, *nature's forces*): "clouds form, grow and merge with
+humidity and rain (cumulus to cumulonimbus), darken as they thicken, show rain shafts falling from them,
+and flash inside with lightning"; in the Terrain editor "show the wind's direction and strength (arrows or
+streamlines on the map and in the view)" and "bamboo forests (a bamboo grove as a forest type)".
+
+- **Clouds by the weather** ([sim/clouds.js](../../src/sim/clouds.js) `cloudTarget`, `stepCloudLife`,
+  `cloudLayer(weather, t, life)`; [weather-sky-water.md](../engine/weather-sky-water.md#clouds-by-the-weather-plan3-de)):
+  the sky's life, stepped by the simulation (`sim.cloudLife`, in the sky clock's time): *growth* (fair
+  cumulus → congestus → cumulonimbus, from humidity × warmth × sun, showers, lightning, hail, a downpour or
+  a storm called), *sheet* (nimbostratus, fog's deck) and *cover* (more as the air nears saturation), each
+  approaching its target (growth ~4 min, decay ~8). As they grow the heaps merge (a second field of cells
+  four times as big mixed in: `uCloudMerge`, one more texture lookup only then), deepen (0.5 → 3.2 km),
+  their base sinks, they darken and grow denser. Without a life (pages, tests) the steady state.
+- **Rain shafts** (`rainShaftAt`, `rainShaftParams`; render/clouds.js `rainShaft`, `rainAlong`): under the
+  cores (a share of the sky growing with the rain, always within the cloud), leaning downwind, a veil under
+  a sheet, virga in dry air; marched from the eye to the layer in front of the volume's clouds (`cloudRain`
+  steps: 6 medium, 8 high, 12 ultra; render/quality.js), three looks on the flat layer.
+- **Lightning in the cores**: in a grown cumulonimbus the sky flashes three times for each ground strike
+  (the weather's `lightning`, no longer only in a gale), each in the deepest of twelve places looked at
+  round the eye (`stormCoreNear`; render/view.js `lightning`).
+- **The wind on the map** ([editor/windMap.js](../../src/editor/windMap.js); [editor-and-tools.md](../engine/editor-and-tools.md)):
+  🌬 Wind (W) in the Terrain mode: arrows on a grid (filled, as long as the wind is strong, Beaufort
+  colours) or streamlines (midpoint steps both ways from seeds), on the map in the top view and at a
+  height in the tilted 3D view (tilting with the air's rise), a legend; from the simulation's air
+  (sim/airAt.js) or the weather's profile; redrawn twice a second while ▶ Weather runs.
+- **Bamboo** ([models/tree.js](../../src/models/tree.js) `bamboo`, models/treeKinds.js, render/trees.js
+  `BAMBOO_SIM_GLSL`, `bamboo` leaf cards): a clump of jointed, hollow culms (internodes 10 → 40 cm, a
+  bark segment every three, nodes ringed in the shader, waxy green to olive), branches from every other
+  upper node with sprays of narrow leaves, a plume at the tip, a dead culm now and then; evergreen; sways
+  ×2.6 a tree (`uSwayK`); burns (a crown fire through the leaves, the culms charred: willow's wood at a
+  third of its density). The forest *🎋 Bamboo grove* (`FORESTS.bamboo`: a clump every ~2.5 m over a few
+  ferns), the area preset *Bamboo grove*, the map's group *Bamboo*. Instanced and LOD'd as every tree
+  (TreeBatch; leaf cards thinned with distance; the culms kept where twigs go).
+- **Costs** (node): a cloud-life step ~0.7 µs a simulation step; a shaft looked up in JS ~10 µs, a flash's core found ~25 µs; the wind's arrows
+  (256 on a 48 m terrain) 9–15 ms a redraw in the page (92 ms the first in the 3D view), streamlines ~40
+  ms; a bamboo clump of 9 culms builds in ~0.2–0.3 s (306 segments, ~2000 wood and ~1000 leaf voxels at
+  0.2 m). In the browser: see below.
+- **Tests**: [test/weatherLook.test.js](../../test/weatherLook.test.js) (the clouds' stages in order,
+  merging, deepening, darkening, decaying slower; humidity's cover; nimbostratus; shafts under the cores,
+  leaning, virga; flashes in the cores; the sim's life; the arrows and streamlines along the wind, in a
+  turned frame too; the bamboo clump's culms, internodes, hollowness, branches, the grove's scatter; a
+  grove burning); cloudsSky, clouds, terrainCharacter (the bamboo forest's species), terrainMode,
+  treekinds, vegetation, trees, foliage, qualityTiers (`cloudRain` a volume field), sky, nightSky,
+  windDrift as before.
+- **In a browser** (2026-12-02, one headless GPU Chrome, medium; a 48 × 48 m terrain with a hill and a
+  bamboo grove of 32 clumps, 6672 bark segments, built in 77–148 s; captures in
+  %TEMP%\claude\weatherLook-shots): the wind's arrows on the map (`r2-wind-map-arrows.png`: filled,
+  yellow at the 7 m/s breeze's 9 m/s; 256 arrows in 9–15 ms), the streamlines (`wind-map-streamlines.png`,
+  2108 segments in 40 ms), the arrows over the topographic map and in the tilted view (`wind-3d-arrows.png`);
+  the grove close up (`r2-bamboo-closer.png`: ringed nodes, green to olive culms) and from afar
+  (`bamboo-far.png`), in a gale (`bamboo-gale.png`); the sky from fair cumulus
+  (`r2-clouds-1-cumulus.png`) through congestus to a cumulonimbus deck with rain shafts slanting under it
+  near the horizon (`r3-clouds-3b-shafts-far.png`). The cloud pass at medium (263 × 154): 2.8 ms fair,
+  3.3 ms congestus, 3.4–3.6 ms a storm with its shafts, the shafts' march within the noise (±0.2 ms).
+  The whole frame on this laptop ran ~1 s with the grove in view (the scene's, with or without the new
+  work: the arrows on, the bamboo close or far, the clouds all within it).
+- **Left**:
+  - The rain shafts read pale far off (the haze they fade into); they are in the sky's picture only, not
+    in front of the scene's geometry; a weather zone's shower has no cloud or shaft of its own.
+  - The flash in a core is not told apart in a still (the flash's own light dominates the frame).
+  - The cloud life is not saved with the scene (a scene starts with its sky grown); no anvil on the
+    cumulonimbus; the heaps merge by a second field, not by moving cells.
+  - The wind's arrows at 2 m mostly show the weather's wind (the air's grid is asleep in the open: it
+    follows the profile there); the hill's lee shows only where the air is awake.
+  - Bamboo: the leaf sprays read as clusters from afar; no culms bursting with a crack in a fire; dark
+    dead-wood blocks under the grove (the forest's `deadWood` objects) not looked into.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

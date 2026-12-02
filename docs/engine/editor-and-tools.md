@@ -1668,6 +1668,18 @@ by its height (green lowland to white peaks, water blue by its depth), or by wha
 or lines only; each tree a dot of its group's colour (needle, broadleaf, jungle and palms, the
 undergrowth); a legend at the bottom right. Drawn again whenever the terrain changes.
 
+**🌬 Wind** (W; PLAN3 DE, editor/windMap.js): the wind's direction and strength over the terrain, on
+the map (top view: flat over it, on top of everything) and in the tilted 3D view (at *Height over the
+ground*, the arrows tilting with the air's rise and fall, hidden behind the hills). As **arrows** on a
+grid (*Spacing*), each as long as its wind is strong against the strongest there, or as
+**streamlines** that follow the wind from seeds round the hills and through the gaps (both ways, a
+midpoint step), coloured by speed on a Beaufort ramp (calm blue, breeze green, strong breeze yellow,
+gale orange, storm red, hurricane magenta) with its legend beside the map's. The wind is the
+simulation's air (sim/airAt.js: its grid's velocity, the lee of a hill, the gaps, a tornado's hose)
+where it has it, else the weather's at that height (its profile over the ground); drawn again twice a
+second while ▶ Weather runs and whenever the weather panel changes. A redraw costs ~1–3 ms (arrows) to
+tens of ms (streamlines) on the main thread, nothing while it is off.
+
 **☁ Weather** (PLAN3 CW): the scene's wind and its direction, rain (snow at ≤ 0 °C), temperature,
 humidity, sunshine, fog, time of day and season (a season sets its typical air and sun), set in the
 Terrain panel and put into the simulation and the view at once (no rebuild: main.js
@@ -1685,11 +1697,27 @@ black sand, pebbles, desert, beach, sea grass, kelp, coral, seaweed, hot spring,
 the Plant brush has the three **forests** in one click (needle: spruce, fir, pine, larch over juniper
 and ferns; oak and mixed broadleaf: oak, beech, maple, birch, plane over shrubs and ferns; jungle:
 the jungle giant on its buttress roots with lianas hanging from its limbs, kapok, fig, palms, tree
-ferns over ferns and banana plants). New kinds: beech, jungleGiant, banana, fern (models/treeKinds.js),
+ferns over ferns and banana plants; and, PLAN3 DE, the bamboo grove: clumps of bamboo every ~2.5 m
+over a few ferns, *+ Bamboo grove* among the presets). New kinds: beech, jungleGiant, banana, fern,
+bamboo (models/treeKinds.js),
 the undergrowth's mixes (models/vegetation.js `SHRUB_MIXES`, a shrub kind `mix: jungle`).
 On a taken-over ground they are laid in place like a stroke (models/terrainRebuild.js compares the
 heat and the snow kept too; the geothermal sources are replaced as a set); a boulder field adds
 objects and rebuilds the scene.
+
+**Bamboo** (PLAN3 DE; models/tree.js `bamboo`, render/trees.js): a tree object of kind `bamboo` is a
+clump of culms (its *Main branches*: 9 by default) from a small disc of rhizome, each its own height and
+thickness, leaning out a little and bowing at the top. A culm is jointed: internodes ~10 cm at its foot,
+~40 cm at mid height, shorter again up top; each bark segment is three internodes with its foot on a
+node, so the culm's shader (`BAMBOO_SIM_GLSL`, in place of the bark's) rings each node (a darker raised
+ring, a pale band of wax under it) and colours the culm smooth, waxy green to olive by its age, streaked
+along its length, browner low in the clump's shade. Hollow (a third of a solid stem's wood): it burns
+quickly, a crown fire running from clump to clump through the leaves; charred culms snap (willow's
+wood). From every other node of its upper part a thin branch, alternating sides, with a spray of leaves
+(`bamboo` leaf cards: fans of five to nine narrow lance leaves hanging from thin twigs); a plume at the
+tip; evergreen (sim/foliage.js). The clump sways ×2.6 a tree's (`uSwayK`). Drawn as every tree is:
+instanced with the others of its kind nearby (TreeBatch), the leaf cards thinned and enlarged with the
+distance, the culms kept far off where a tree's twigs go (`culm` segments).
 
 What the brushes do is the terrain's **brush layer** (models/terrainLayer.js), its `params.layer`,
 saved with the scene: a grid over the terrain (half-metre cells, a metre over a big one) of height

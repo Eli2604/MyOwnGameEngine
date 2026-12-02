@@ -241,6 +241,39 @@ drifting with the wind aloft and formed by the weather and the magicians' weathe
 - At night the stars are hidden by the cloud in front of each and by haze and fog; a lightning flash
   is capped by the exposure (the tone mapping's and the film camera's).
 
+#### Clouds by the weather (PLAN3 DE)
+
+The sky is not a fixed layer: it **grows and dies with the weather** (sim/clouds.js `cloudTarget`,
+`stepCloudLife`, stepped by the simulation each step as `sim.cloudLife`, in the sky's time: × the
+clock's speed when it runs). Three numbers follow what the weather makes of them, each at its own pace:
+
+- **growth** 0 fair-weather cumulus .. ~0.35 congestus .. 1 cumulonimbus. Warm, moist air lifted by the
+  sun grows the heaps (humidity × warmth × sun: up to congestus without rain), a shower grows them on,
+  lightning, hail, a downpour or a storm called by its kind is a cumulonimbus. It comes in ~4 min (time
+  constant `CLOUD_LIFE.grow`) and goes in ~8 (`decay`): a storm builds over ~10 minutes and rains
+  itself out more slowly.
+- **sheet** 0 heaps .. 1 a sheet: steady rain (nimbostratus) or fog's low deck, unless the air is warm
+  and moist enough to heap it into showers.
+- **cover**: cloudCover's (the sunshine, the rain, the fog, the cover set) and more as the air nears
+  saturation (cloud forms in moist air); new heaps form where the field's tops break the rising level.
+
+`cloudLayer(weather, t, life)` turns them into the layer: as the heaps grow they **merge** (the field
+mixes in a second one of cells four times as big, `uCloudMerge`: neighbours run together into one mass;
+its spread kept so the cover is still the share of the sky covered), **deepen** (520 m to 3.2 km),
+their base sinks (1200 to 700 m), they **darken** (the light dies in their depth) and grow denser.
+Without a life (a page, a test) the layer is the steady state.
+
+**Rain shafts** (`rainShaftAt`, the shaders' `rainShaft`/`rainAlong` in render/clouds.js): under the
+cores of the heaps (the field's tops: a share of the sky growing with the rain, 10–45 %, always inside
+the cloud), from the base to the ground, leaning downwind (the drops falling at ~7 m/s); a thinner veil
+under a sheet; **virga** when the rain is light and the air under the base dry (the shaft ends in the
+air). Grey, lit by the sky's and the ground's light, by the sun a little, by lightning; fading into the
+haze. Marched from the eye to the layer (`cloudRain` steps: 6 medium, 8 high, 12 ultra) in front of the
+volume's clouds; three looks along the way on the flat layer (low, lowest, the mirror, the environment).
+**Lightning** in a grown cumulonimbus (growth over 0.6) flashes in the sky at three for each ground
+strike (the weather's `lightning`), in the deepest of a few places looked at round the eye
+(`stormCoreNear`): the cloud's core lit from inside (render/view.js `lightning`).
+
 ## Hail (sim/hail.js; PLAN3 BQ)
 
 The weather's **`hail`** (mm/h of water falling as ice, next to `rain`) and **`hailSize`** (the
