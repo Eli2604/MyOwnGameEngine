@@ -782,8 +782,10 @@ export class View {
       g.setAttribute('position', new THREE.Float32BufferAttribute(sk.pos, 3));
       g.setIndex(sk.idx);
       g.computeVertexNormals();
-      this.skirt = new THREE.Mesh(g, edgeMaterial(sk.layer));
-      setEdgeFade(this.skirt.material, diag);
+      // (the land's own ground, and the strand along the tide's reach in sand: one material each)
+      const mats = sk.groups.map((G, k) => (g.addGroup(G.start, G.count, k), edgeMaterial(G.layer)));
+      this.skirt = new THREE.Mesh(g, mats);
+      for (const m of mats) setEdgeFade(m, diag);
       this.skirt.name = 'shore skirt';
       this.skirt.receiveShadow = true;
       this.root.add(this.skirt);
