@@ -402,6 +402,17 @@ export function mountStory(root, o = {}) {
         field('…its tag (to take it out again)', text(e.action.tag, (v) => act({ tag: v.trim() || undefined })));
       }
       field('Then take objects out (an id, name or tag)', text(e.action?.removeObject, (v) => act({ removeObject: v.trim() || undefined })));
+      // (nature's forces: sim/nature.js natureAction; the strength: a quake's magnitude, a tsunami's height (m), a tornado's EF, a meteor's size (m))
+      const NAT = [['', '—'], ['earthquake', 'An earthquake'], ['undersea', 'An undersea quake (and its tsunami)'], ['tsunami', 'A tsunami'], ['tornado', 'A tornado'], ['dustDevil', 'A dust devil'], ['meteor', 'A meteor strike'], ['meteorShower', 'A meteor shower'], ['comet', 'A comet in the sky']];
+      const natNow = e.action?.earthquake ? (e.action.earthquake.undersea ? 'undersea' : 'earthquake') : NAT.find((q) => q[0] && e.action?.[q[0]] !== undefined)?.[0] ?? '';
+      const natClear = Object.fromEntries(NAT.filter((q) => q[0] && q[0] !== 'undersea').map((q) => [q[0], undefined]));
+      const natOf = (k, v) => (k === 'earthquake' ? { magnitude: v ?? 6.5 } : k === 'undersea' ? { earthquake: { magnitude: v ?? 7.8, undersea: true } } : k === 'tsunami' ? { height: v ?? 4 } : k === 'tornado' ? { strength: v ?? 2 } : k === 'meteor' ? { size: v ?? 0.5 } : true);
+      field('Then nature strikes', select(NAT, natNow, (v) => act({ ...natClear, ...(v === 'undersea' ? natOf(v) : v ? { [v]: natOf(v) } : {}) })));
+      if (natNow && natNow !== 'meteorShower' && natNow !== 'comet' && natNow !== 'dustDevil') {
+        const k = natNow === 'undersea' ? 'earthquake' : natNow;
+        const key = { earthquake: 'magnitude', tsunami: 'height', tornado: 'strength', meteor: 'size' }[k];
+        field(`…its ${key} (${{ magnitude: 'M', height: 'm', strength: 'EF 0–5', size: 'm across' }[key]})`, text(e.action[k]?.[key] ?? '', (v) => act({ [k]: { ...(e.action[k] ?? {}), [key]: +v || undefined } })));
+      }
       // (the view rides with what is in the air: cinema/followCam.js; 'shot': your next round)
       field('Then follow (a camera rides with it)', select([['', '—'], ['shot', 'Your next shot (the bullet cam)'], ['any', 'What is in the air, nearest'], ['grenade', 'A grenade'], ['gl', 'A 40 mm grenade'], ['rocket', 'A rocket'], ['arrow', 'An arrow'], ['drone', 'A drone'], ['bullet', 'A round in flight']], e.action?.followCam?.target ?? '', (v) => (e.action = { ...(e.action ?? {}), followCam: v ? { target: v } : undefined })));
     } else {

@@ -4,6 +4,7 @@ import { newRun, feed, nodeOf, groupState, objectState } from './story.js';
 import { getEntry } from '../models/modelLibrary.js';
 import { spawnObject, removeObject } from './objectActions.js';
 import { talkerNear, startTalk, lineNow, repliesNow, choose, leave, applyAttitude } from './dialogue.js';
+import { natureAction, NATURE_KEYS } from '../sim/nature.js';
 
 /**
  * A story played (PLAN3 AA): each frame the world's new events (w.events since the last frame) and
@@ -139,6 +140,8 @@ export class StoryRunner {
       // (an object of the 📦 Objects library taken out of the world, or put into it: story/objectActions.js)
       if (a.removeObject && w) removeObject(w, a.removeObject);
       if (a.spawnObject && w) spawnObject(w, a, { player: this.h.player?.() ?? null, yaw: this.h.playerYaw?.() ?? 0 });
+      // (nature's forces: an earthquake, a tsunami, a tornado, a meteor, a shower, a comet: sim/nature.js)
+      if (w && NATURE_KEYS.some((k) => a[k] !== undefined)) natureAction(this.h.getSim(), a);
       // (a camera riding with what is in the air: cinema/followCam.js; { target: 'shot' | 'grenade' | 'rocket' | 'arrow' | 'drone' | 'any', speed })
       if (a.followCam) this.h.followCam?.(typeof a.followCam === 'string' ? { target: a.followCam } : a.followCam);
       const n = nodeOf(S, e.to);
