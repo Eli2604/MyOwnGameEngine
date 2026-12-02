@@ -88,10 +88,10 @@ export function addAudio(clip, name, dataUrl) {
  */
 export function cuesCrossed(cues, t0, t1, length, loops = false) {
   if (!cues?.length || t1 === t0) return [];
-  if (t1 > t0) return cues.filter((c) => c.t > t0 && c.t <= t1 + 1e-9);
+  if (t1 > t0) return cues.filter((c) => c.t > t0 && c.t <= t1);
   if (!loops) return [];
   // round its end: from t0 to the end, then from the start to t1
-  return cues.filter((c) => c.t > t0 || c.t <= t1 + 1e-9);
+  return cues.filter((c) => c.t > t0 || c.t <= t1);
 }
 
 let SINK = null;
