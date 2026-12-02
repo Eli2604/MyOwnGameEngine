@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { addCloudShadow } from './clouds.js';
 import { addUnderwater } from './waterSurface.js';
-import { shadeVoxel, SHADE_OUT } from './voxels.js';
+import { shadeVoxel, SHADE_OUT, waterTops } from './voxels.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { MAT } from '../sim/materials.js';
 import { AB } from '../sim/activity.js';
@@ -142,9 +142,32 @@ export class WorldSurface {
     this.shadeAt = 0;
     this.frozen = false; // (a frozen world's surface: shaded all over once, then only what is meshed again)
     this.stats = { meshed: 0, meshMs: 0, tris: 0, batches: 0 };
+    // water seen through (render/view.js setWaterReflections): the water open to the sky left out of
+    // the surface, its bed and banks drawn under render/waterSurface.js's sheet, as render/voxels.js
+    // does (drawn, the pond was an opaque glossy blob under the sheet: what the refraction showed for
+    // its bed, hard faceted shards where its rounded top met the bank, and its sides over the bank)
+    this.seeThroughWater = false;
+    this.wTop = null;
+    this.wKey = null;
+  }
+
+  /** Per column the lowest layer of the water open to the sky (render/voxels.js waterTops), or null; kept until the voxels or the ice change. */
+  waterTop() {
+    const w = this.world;
+    if (!this.seeThroughWater || !w?.colTop) return null;
+    // (asked for every sample at a chunk's border: two numbers compared, no key built)
+    const g = w.geomVersion, iv = w.ice?.version ?? -1;
+    if (this.wKey !== w || this.wGeom !== g || this.wIce !== iv) {
+      this.wKey = w;
+      this.wGeom = g;
+      this.wIce = iv;
+      this.wTop = waterTops(w);
+    }
+    return this.wTop;
   }
 
   setWorld(world) {
+    this.wKey = null; // (the water's tops found again for this world)
     // (the place left kept built, hidden, while `keep` allows: back to it, its meshes are shown
     // again and only the chunks whose voxels changed meshed again; a jump back to the docks from the
     // sea rebuilt the whole surface)
@@ -279,6 +302,7 @@ export class WorldSurface {
     if (y === 0 && !this.showGround) return 0;
     const i = x + w.nx * (y + w.ny * z);
     const m = w.mat[i];
+    if (m === MAT.water && y >= (this.waterTop()?.[x + w.nx * z] ?? w.ny)) return 0;
     return m && !(w.flags[i] & F_HIDDEN) ? m : 0;
   }
 
@@ -288,6 +312,7 @@ export class WorldSurface {
     const w = this.world;
     const { nx, ny, nz, mat, flags } = w;
     let hsh = (2166136261 ^ this.cutZ ^ (ch.lod << 20)) >>> 0;
+    const top = this.waterTop(), water = MAT.water;
     const xa = Math.max(0, ch.x * C - 5), xb = Math.min(nx - 1, ch.x * C + C + 5);
     const ya = Math.max(0, ch.y * C - 5), yb = Math.min(ny - 1, ch.y * C + C + 5);
     const za = Math.max(0, ch.z * C - 5), zb = Math.min(nz - 1, Math.min(this.cutZ - 1, ch.z * C + C + 5));
@@ -295,7 +320,7 @@ export class WorldSurface {
       for (let y = ya; y <= yb; y++) {
         let i = xa + nx * (y + ny * z);
         for (let x = xa; x <= xb; x++, i++) {
-          const m = mat[i] && !(flags[i] & F_HIDDEN) ? mat[i] : 0;
+          const m = mat[i] && !(flags[i] & F_HIDDEN) && !(mat[i] === water && top && y >= top[x + nx * z]) ? mat[i] : 0;
           hsh = Math.imul(hsh ^ m, 16777619);
         }
       }
@@ -562,6 +587,7 @@ export class WorldSurface {
     const w = this.world;
     const { nx, ny, nz, mat, flags } = w;
     const zEnd = Math.min(nz, this.cutZ ?? nz);
+    const top = this.waterTop(), water = MAT.water;
     let k = 0;
     for (let z = o[2]; z < o[2] + n[2]; z++, yield)
       for (let y = o[1]; y < o[1] + n[1]; y++) {
@@ -576,7 +602,7 @@ export class WorldSurface {
           else {
             const i = row + x;
             const m = mat[i];
-            data[k] = m && !(flags[i] & F_HIDDEN) ? m : 0;
+            data[k] = m && !(flags[i] & F_HIDDEN) && !(m === water && top && y >= top[x + nx * z]) ? m : 0;
           }
         }
       }
@@ -723,6 +749,7 @@ export class WorldSurface {
     // (the layers this chunk shows: baked when first seen, render/pbr.js pbrWant)
     for (let v = 0; v < lay.length; v++) pbrWant(lay[v]);
     for (let t = 0; t < e.count; t += 3) for (let q = 0; q < 3; q++) ids[t * 3 + q] = ids[t * 3 + 3 + q] = ids[t * 3 + 6 + q] = lay[e.vert[t + q]];
+    if (m.fmat) paneByFace(ids, m.fmat, e.count);
     ch.data = { m, e, nv, cells, step: s, above, ids, roof: roofShare(w, m.pos, m.nrm, nv), col: new Float32Array(nv * 3), glow: new Float32Array(nv * 3), misc: new Float32Array(nv * 2) };
   }
 
@@ -989,11 +1016,29 @@ export class WorldSurface {
 export { CHUNK, BATCH, SHARP_OF_MAT, PBR };
 
 /**
- * Per vertex (pos, nrm: a chunk's mesh, nv of them), how far it is under a roof (0 open to the
- * sky .. 1 roofed): of its column (half a voxel out along its normal) and the four round it, the
- * share with something solid over the vertex (render/pbr.js PBR_ROOF_GLSL: indoors the sky's
- * light comes in grey and less of it). The world's colTop: the highest solid of each column.
+ * A pane drawn on its own voxel's faces (ids: a chunk's triangles' three layers each, fmat: each
+ * triangle's face voxel's material, render/mesher.js): a triangle on a pane's face all glass, one on
+ * a wall's face with no glass. By its corners (each corner the layer most of its voxels round it
+ * are) a pane spilled past its frame onto the wall as a slanted blue blotch, its edges along the
+ * triangles' diagonals, and on a 1 m city grid a window two panes wide showed blue a metre off it.
  */
+export function paneByFace(ids, fmat, count) {
+  const G = PBR.glass;
+  for (let t = 0; t < count; t += 3) {
+    const own = PBR_OF_MAT[fmat[t / 3]];
+    const o = t * 3;
+    let other = -1;
+    for (let q = 0; q < 3; q++) if (ids[o + q] !== G) other = ids[o + q];
+    if (own === G) {
+      if (other < 0) continue;
+      for (let c = 0; c < 9; c++) ids[o + c] = G;
+    } else if (other < 0 || ids[o] === G || ids[o + 1] === G || ids[o + 2] === G) {
+      const L = other < 0 ? own : other;
+      for (let c = 0; c < 9; c++) if (ids[o + c] === G) ids[o + c] = L;
+    }
+  }
+}
+
 /**
  * What glows (molten rock, embers, hot iron: the voxels' heat colour) glows from its cracks: by the
  * surface's relief and a crust's broken plates, the hollows bright, the crust dark and cooling
@@ -1010,6 +1055,12 @@ export const GLOW_CRUST_GLSL = `
   }
 }`;
 
+/**
+ * Per vertex (pos, nrm: a chunk's mesh, nv of them), how far it is under a roof (0 open to the
+ * sky .. 1 roofed): of its column (half a voxel out along its normal) and the four round it, the
+ * share with something solid over the vertex (render/pbr.js PBR_ROOF_GLSL: indoors the sky's
+ * light comes in grey and less of it). The world's colTop: the highest solid of each column.
+ */
 export function roofShare(w, pos, nrm, nv) {
   const out = new Float32Array(nv);
   const { nx, nz, h, colTop } = w;
