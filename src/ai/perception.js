@@ -97,6 +97,23 @@ export function nightSightOf(a = {}) {
   if (a.kit?.nvg || a.nvg === true) return NIGHT_KIT.nvg;
   return null;
 }
+/** What a blinded man still makes out (m): sim/senses.js DULL.blindSight. */
+const DULLED_SIGHT = 3;
+/**
+ * Unseen by a spell (ai/magic.js invisibility: target.invisible { k 0..1 }): still, all but invisible
+ * (INVIS.still of him shows, only close); moving, a shimmer of the light bent round him (INVIS.moving,
+ * more the faster; seen out to INVIS.range). Heat sights (thermals: obs.thermal, prof.heat) see his
+ * warmth as ever; a dog smells him (sim/dogs.js: it never looks).
+ */
+export const INVIS = { still: 0.02, moving: 0.12, perMs: 0.06, stillRange: 2.5, range: 30 };
+export function invisK(target, prof) {
+  const I = target?.invisible;
+  if (!I || prof?.heat) return null;
+  const k = I.k ?? 1;
+  const sp = target.speed ?? (target.moving ? 1.2 : 0);
+  const show = sp > 0.3 ? Math.min(0.6, INVIS.moving + INVIS.perMs * sp) : INVIS.still;
+  return { exposure: 1 - k * (1 - show), range: sp > 0.3 ? INVIS.range / Math.max(0.05, k) : INVIS.stillRange / Math.max(0.05, k) };
+}
 const KIND_OF = (a) => normalizeKind(a.senseKind) ?? (a.guard ? 'guard' : 'human');
 
 /** An agent's senses: its kind's defaults, its own params, scaled by its experience. */
@@ -105,15 +122,19 @@ export function senses(a = {}, kind = KIND_OF(a)) {
   const base = SENSES[kind] ?? SENSES.human;
   const sk = SKILL_SENSES[a.skill] ?? SKILL_SENSES.regular;
   const num = (v, d) => (Number.isFinite(v) ? v : d);
+  // (blinded by a flash or by dust, deafened by a bang: sim/senses.js e.dulled; blinded he still makes out what is at arm's length)
+  const D = a.dulled;
+  const sight = num(a.sightRange, base.sightRange) * sk.sight;
   return {
     kind,
-    sightRange: num(a.sightRange, base.sightRange) * sk.sight,
+    sightRange: D && D.sightK < 1 ? Math.min(sight, D.blindNow > 0.5 ? DULLED_SIGHT : Math.max(sight * D.sightK, DULLED_SIGHT)) : sight,
     fov: num(a.fov, base.fov),
     peripheral: num(a.peripheral, base.peripheral),
     react: num(a.react, base.react) * sk.react,
     nightSight: num(a.nightSight, nightSightOf(a) ?? base.nightSight),
-    hearing: num(a.hearing, base.hearing) * sk.hearing,
-    hearingPad: num(a.hearingPad, base.hearingPad),
+    hearing: num(a.hearing, base.hearing) * sk.hearing * (D?.hearK ?? 1),
+    hearingPad: num(a.hearingPad, base.hearingPad) * (D?.hearK ?? 1),
+    heat: !!a.thermal || !!a.heatSight,
     investigate: num(a.investigateRange, base.investigate),
     restRange: base.restRange,
   };
@@ -451,6 +472,12 @@ export function perceive(obs, target, dt, ctx = {}) {
       range = min(range, BUBBLE_RANGE * rK);
       exposure = 0.3;
     } else range = min(range, sub);
+  }
+  // a man made unseen by a spell: the shimmer of him only (ai/magic.js invisibility); heat sights see him
+  const iv = invisK(target, prof);
+  if (iv) {
+    exposure *= iv.exposure;
+    range = min(range, iv.range);
   }
   const view = viewFactor(obs, eye, at, prof);
   let visible = d <= range && view > 0;

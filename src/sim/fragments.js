@@ -2,6 +2,7 @@ import { MATERIALS, mechanics } from './materials.js';
 import { F_ANCHOR, F_FALLING } from './world.js';
 import { raySolid, addDecal, wound, hitZone } from './wounds.js';
 import { knockBack, KNOCK, PERSON_KG } from './impact.js';
+import { blastThrow } from './bodyHarm.js';
 import { stanceOf } from './anatomy.js';
 import { markDamaged } from './collapse.js';
 
@@ -190,8 +191,15 @@ export function throwFragments(sim, center, E, opts = {}) {
         }
       }
     }
-    if (!e.dead) knock(w, e, J);
-    else e.blastV = J.map((x) => x / PERSON_KG); // (the dead thrown with it: the ragdolls)
+    // (hard enough: thrown as a body, the dead too: sim/bodyHarm.js blastThrow)
+    const up = [J[0], Math.max(0, J[1] ?? 0), J[2]];
+    if (!e.dead) {
+      knock(w, e, J);
+      blastThrow(sim, e, up);
+    } else {
+      e.blastV = J.map((x) => x / PERSON_KG); // (the dead thrown with it: the ragdolls)
+      blastThrow(sim, e, up);
+    }
   }
   // the walls round it scarred by the rest (a few rays)
   if (F && w.mat)

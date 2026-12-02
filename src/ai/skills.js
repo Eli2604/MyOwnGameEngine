@@ -121,6 +121,8 @@ export const DISCIPLINES = {
       ward: { label: 'Ward (a wall of mist)', tier: 2, acts: ['ward'] },
       telekinesis: { label: 'Telekinesis', tier: 2, acts: ['telekinesis'] },
       blink: { label: 'Blink', tier: 3, acts: ['blink'], requires: ['ward'] },
+      // unseen (ai/magic.js castInvisibility: a shimmer moving, all but gone still; heat and a dog's nose find him)
+      invisibility: { label: 'Invisibility (cost 40, 20 s)', tier: 3, acts: ['invisibility'], requires: ['ward'] },
       telekinesisPerson: { label: 'Telekinesis on people', tier: 4, acts: ['telekinesisPerson'], requires: ['telekinesis'] },
       // the weather and the day (ai/weatherMagic.js: the real weather turned)
       windStorm: { label: 'Storm wind (cost 40, 25 s)', tier: 2, acts: ['windStorm'], requires: ['gust'] },

@@ -94,6 +94,8 @@ import { HeliAI } from '../ai/helicopter.js';
 import { sideOf, squadHostiles, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { applyMelee } from '../ai/melee.js';
 import { stepThrownMen, stepThrowPairs } from './thrown.js';
+import { stepBodyHarm, trySever } from './bodyHarm.js';
+import { stepDulled } from './senses.js';
 import { shoot, wound, anatomyRecord, ricochetRisk } from './wounds.js';
 import { posed, toWorld, SEGMENT } from './anatomy.js';
 import { stepVacuum } from './vacuum.js';
@@ -444,6 +446,7 @@ export class Simulation {
     stepWounds(this, dt); // bleeding, drops of blood
     stepPhysiology(this, dt); // what the wounds do: blood, shock, pain, his limbs, self-aid (sim/physiology.js)
     stepGasExposure(this, dt); // tear gas breathed in: coughing, streaming eyes, out of the fight (sim/gas.js)
+    stepDulled(this, dt); // blinded, deafened, dizzy, dust in the eyes and coughing (sim/senses.js)
     stepThrowBack(this, dt); // an elite man throwing a canister back (sim/gas.js)
     stepMagic(this.magicHost(), dt); // spells: focus back, gusts spent, fire bolts flying (ai/magic.js)
     stepMagicAI(this, dt);
@@ -499,6 +502,7 @@ export class Simulation {
     if (w.cars?.length) stepOccupants(this, dt); // getting in; a crash on the people in it (sim/occupants.js)
     if (w.enemies.some((e) => e.throwPair)) stepThrowPairs(this, dt); // sparring pairs (models/throwPair.js)
     if (w.enemies.some((e) => e.thrown)) stepThrownMen(this, dt); // men thrown hand-to-hand: through the air, off walls, down (sim/thrown.js)
+    if (w.enemies.length || w.bodyParts?.length) stepBodyHarm(this, dt); // men on fire, rolling; severed parts flying (sim/bodyHarm.js)
     lap('leaks, breach, smithies, inert gas');
     stepLeaks(this, dt);
     stepBreach(this, dt); // a hull breach: the sea pushes loose things in, the escaping air pulls them out
@@ -2235,6 +2239,12 @@ export class Simulation {
       fire: (e, target, weapon = 'rifle') => {
         const muzzle = [e.p[0] + Math.sin(e.yaw) * 0.6, e.p[1] + 1.1, e.p[2] + Math.cos(e.yaw) * 0.6];
         const dir = [target[0] - muzzle[0], target[1] - muzzle[1], target[2] - muzzle[2]];
+        // (blinded, dizzy, coughing in dust: his aim off by that much, sim/senses.js)
+        const err = e.dulled?.aim ?? 0;
+        if (err > 0) {
+          const L0 = Math.hypot(...dir);
+          for (let k = 0; k < 3; k++) dir[k] += (this.rand() - 0.5) * 2 * err * L0;
+        }
         // (he knows a round off a steel plate or a wall at a graze goes on and hurts whoever it finds:
         // with his own men near its way off the face, he holds his fire: sim/wounds.js ricochetRisk)
         const friends = w.enemies.filter((o) => o !== e && !o.dead && !hostile(side, sideOf(o)) && Math.abs(o.p[0] - e.p[0]) + Math.abs(o.p[2] - e.p[2]) < 60);
@@ -2346,6 +2356,8 @@ export class Simulation {
         const at = bladeAt(e, h, seg);
         // (a cut goes where the plates are not; a thrust into the body meets them)
         wound(this, h, SEGMENT[seg].zone, kind, at.p, at.dir, { underArmour: move !== 'thrust' });
+        // a cut through a limb or the neck may take it off (sim/bodyHarm.js: by the blade and the bone)
+        if (move !== 'thrust') trySever(this, h, seg, kind, at.dir, { power: { elite: 1.3, veteran: 1.15, regular: 1, recruit: 0.85 }[e.skill] ?? 1 });
       },
       // hand-to-hand (ai/melee.js): a punch, a kick or a throw into you
       melee: (e, h, res) => {
@@ -2443,6 +2455,9 @@ export class Simulation {
       weather: () => this.weatherSettings?.() ?? this.weather,
       weatherChanged: () => this.onWeatherChange?.(),
       casters: () => [...this.world.enemies.filter((e) => e.focus != null), ...(this.playerMage ? [this.playerMage] : [])],
+      // (you: an invisibility on yourself or your circle, ai/magic.js castInvisibility)
+      player: () => this.ai?.player ?? null,
+      playerMage: () => this.playerMage ?? null,
     });
   }
   /** A spell cast by m (a man of the world, or the player's mage: walk/walk.js): ai/magic.js. */

@@ -19,6 +19,8 @@ import { projectileCandles } from './candleHits.js';
 import { shakeBlast, waterAt } from './shake.js';
 import { throwFragments } from './fragments.js';
 import { markDamaged } from './collapse.js';
+import { bangAt, flashAt, dustCloud } from './senses.js';
+import { blastSever } from './bodyHarm.js';
 
 /**
  * Explosions (hand grenades) and gas pipes.
@@ -230,6 +232,12 @@ export function explode(sim, center, E, opts = {}) {
   // a cased charge's fragments (sim/fragments.js): tracked pieces and the rest's hits by the
   // anatomy, walls chipped and holed, glass broken; the blast's push knocks men down by its impulse
   if (!under) throwFragments(sim, center, E, { name: opts.name ?? 'grenade', owner: opts.owner });
+  // a limb close to it torn off; the bang deafening (and the nearest dizzy); dust thrown up off sand or soil (sim/bodyHarm.js, sim/senses.js)
+  if (!under) {
+    blastSever(sim, center, E, { rand: () => sim.rand() });
+    bangAt(sim, center, opts.name === 'grenade' || !opts.name ? LOUDNESS.grenade : LOUDNESS.explosion);
+    dustCloud(w, center, E);
+  }
   // what it broke and cracked carries its load on what is left (sim/collapse.js: rows crushed, spans sagging, a wall toppling)
   markDamaged(w, center, Math.max(crackR * 1.5, 2 * h));
   sim.ai?.blast(center, blastR);
@@ -319,6 +327,9 @@ export function flashbang(sim, p, by = null) {
   const w = sim.world;
   w.events.push({ type: 'flashbang', pos: p.slice(), time: w.time, name: 'flashbang' });
   emitSound(w, { pos: p, loudness_dB: LOUDNESS.flashbang, kind: 'flashbang' });
+  // blinded by how each faces it, deafened and the nearest dizzy by its bang (sim/senses.js)
+  flashAt(sim, p, { by });
+  bangAt(sim, p, LOUDNESS.flashbang);
   for (const e of w.enemies) {
     if (e.dead || (by && e.unit === by)) continue;
     const d = Math.hypot(e.p[0] - p[0], e.p[1] + 1.5 - p[1], e.p[2] - p[2]);

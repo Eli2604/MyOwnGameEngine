@@ -68,11 +68,12 @@ export function castZone(host, m, spell, o = {}) {
   if (!S) return { ok: false, why: 'no such spell' };
   const c = o.self ? [m.p[0], m.p[1] + 1, m.p[2]] : aimPoint(host, m, o);
   if (S.kind === 'dispel') {
-    const r = zoneRadius(m, spell);
+    const r = o.r ?? zoneRadius(m, spell);
     if (!dispelAt(w, c, r, now)) return { ok: false, why: 'no spell there to dispel' };
     return { ok: true, at: c };
   }
-  const r = zoneRadius(m, spell);
+  // (aimed with a circle of his own (o.r: ai/magic.js spellAim): as wide as he made it)
+  const r = o.r ?? zoneRadius(m, spell);
   const params = { shape: 'sphere', width: 2 * r, height: 2 * r, depth: 2 * r, edge: Math.min(r * 0.5, 0.6 + 0.15 * r), dirX: 0, dirY: -1, dirZ: 0, strength: 9.81, ...S.zone };
   const Z = { params, c, across: [1, 0, 0], fade: 0, spell, by: m };
   const list = S.kind === 'time' ? 'timeZones' : 'gravityZones';

@@ -1018,6 +1018,8 @@ export class EnemyRenderer {
       if (!f.A?.clips?.[name]) name = { kneelAim: 'crouchAim', kneelShoot: 'crouchShoot' }[name] ?? name; // (a figure without the kneeling clips)
     }
     else if (sq) name = e.anim ?? 'crouchAim';
+    // (alight, his own body's run and stop-drop-roll: sim/bodyHarm.js e.bodyCtl)
+    else if (e.bodyCtl && e.anim && f.A?.clips?.[e.anim]) name = e.anim;
     else if (e.trav?.roll) name = e.trav.kind; // a combat roll (ai/evade.js), the guard AI's or the dragon's snatch's
     else if (e.crawling) name = 'crawl';
     else if (e.state === 'lure') name = 'crouch';
@@ -1226,7 +1228,8 @@ export class EnemyRenderer {
       f.bones.handL.getWorldPosition(p);
       this.flames.spawn(p.x, p.y + 0.15, p.z, 0, 0.8, 0, 0.25, 0.12, 0, 0.8);
     }
-    if (e.onFire > 0 && this.flames)
+    // (his clothes burning region by region: render/bodyHarmFx.js; this for one alight without that state)
+    if (e.onFire > 0 && !e.burn?.lit && this.flames)
       for (let k2 = 0; k2 < 4; k2++) this.flames.spawn(e.p[0] + (Math.random() - 0.5) * 0.5, e.p[1] + Math.random() * 1.7, e.p[2] + (Math.random() - 0.5) * 0.5, 0, 1, 0, 0.3, 0.25, 0, 0.8);
   }
 
@@ -1410,7 +1413,7 @@ export class EnemyRenderer {
         f.torch.getWorldPosition(p);
         this.flames.spawn(p.x, p.y + 0.15, p.z, 0, 0.8, 0, 0.25, 0.12, 0, 0.8);
       }
-      if (e.onFire > 0 && this.flames)
+      if (e.onFire > 0 && !e.burn?.lit && this.flames)
         for (let k2 = 0; k2 < 4; k2++) this.flames.spawn(e.p[0] + (Math.random() - 0.5) * 0.5, e.p[1] + Math.random() * 1.7, e.p[2] + (Math.random() - 0.5) * 0.5, 0, 1, 0, 0.3, 0.25, 0, 0.8);
     });
   }

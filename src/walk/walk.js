@@ -38,6 +38,8 @@ import { HorseRide } from './horseRide.js';
 import { RockClimb } from './rockClimb.js';
 import { knows } from '../ai/skills.js';
 import { ZONE_SPELLS } from '../ai/zoneMagic.js';
+import { spellArea, spellAim } from '../ai/magic.js';
+import { dulledState, flashOn, bangOn, dustOn, earDb, dustAt, stepDulledState, DULL } from '../sim/senses.js';
 import { pressureAt, suctionAt } from '../sim/vacuum.js';
 import { waterStirAt } from '../sim/stirrers.js';
 import { shoot, WEAPONS } from '../sim/wounds.js';
@@ -108,8 +110,8 @@ const AIR_LITRES = 2040;
  * warnings. Sound: breathing apparatus, fire, gas jet, hose, alarms.
  */
 /** The spells U goes through (ai/magic.js, ai/telekinesis.js; the zones: ai/zoneMagic.js). */
-export const SPELL_ORDER = ['fireBolt', 'gust', 'ward', 'blink', 'telekinesis', ...Object.keys(ZONE_SPELLS)];
-const BASIC_LABEL = { fireBolt: 'fire bolt', gust: 'gust', ward: 'ward (a wall of mist)', blink: 'blink', telekinesis: 'telekinesis (I: take hold / throw)' };
+export const SPELL_ORDER = ['fireBolt', 'gust', 'ward', 'blink', 'invisibility', 'telekinesis', ...Object.keys(ZONE_SPELLS)];
+const BASIC_LABEL = { fireBolt: 'fire bolt', gust: 'gust', ward: 'ward (a wall of mist)', blink: 'blink', invisibility: 'invisibility (unseen: a shimmer moving; thermals and dogs find you)', telekinesis: 'telekinesis (I: take hold / throw)' };
 /** What a spell is called where you pick it. */
 export const spellLabel = (s) => BASIC_LABEL[s] ?? ZONE_SPELLS[s]?.label ?? s;
 
@@ -208,6 +210,11 @@ export class Walkthrough {
     });
     // the wheel while aiming: the optic's zoom levels (walk/arms.js; a scope 4×, 8×, 12×)
     document.addEventListener('wheel', (e) => {
+      // (the spell's circle while I is held: wider or narrower)
+      if (this.active && this.spellAiming) {
+        this.spellR = (this.spellR ?? 1) * (e.deltaY < 0 ? 1.15 : 1 / 1.15);
+        return;
+      }
       if (!this.active || !this.engaged || this.flight || this.tool !== 'rifle' || !this.aiming) return;
       this.armsNow().zoomStep(e.deltaY < 0 ? 1 : -1);
     }, { passive: true });
@@ -269,7 +276,7 @@ export class Walkthrough {
       }
       // magic (ai/magic.js, ai/telekinesis.js, ai/zoneMagic.js): U the next spell (Shift+U the one before), I cast it
       if (e.code === 'KeyU' && !e.repeat) this.nextSpell(e.shiftKey ? -1 : 1);
-      if (e.code === 'KeyI' && !e.repeat) this.castSpell();
+      if (e.code === 'KeyI' && !e.repeat) this.aimSpell();
       // see into people: x-ray (the bones), echo (the vessels and organs), off (render/anatomyVision.js)
       if (e.code === 'KeyY' && !e.repeat && this.view?.setVision) {
         const order = ['off', 'xray', 'echo'];
@@ -366,6 +373,8 @@ export class Walkthrough {
     window.addEventListener('keyup', (e) => {
       this.keys.delete(e.code);
       if (e.code === 'KeyP' && this.focus?.on) stopFocus(this.focus);
+      // (the spell's circle let go: cast where it is, as wide as you made it)
+      if (e.code === 'KeyI' && this.spellAiming) this.castSpell(true);
     });
     document.getElementById('walkGo').addEventListener('click', () => this.resume());
   }
@@ -690,8 +699,59 @@ export class Walkthrough {
     this.spell = order[(i + step + order.length) % order.length];
     this.say(`Spell: ${spellLabel(this.spell)} (I: cast; U / Shift+U: the next / the one before)`, 2.5);
   }
-  /** I: cast it where you look (your focus: 100, back by itself). */
-  castSpell() {
+  /**
+   * I pressed: a spell with a circle (ai/magic.js spellArea) is aimed while I is held: the circle on
+   * the ground where you look (w.spellAim, render/spellAreas.js), the wheel its size; let go, cast.
+   * One without (telekinesis, the global weather): cast at once.
+   */
+  aimSpell() {
+    const sim = this.hooks.getSim();
+    this.spell ??= 'fireBolt';
+    const me = sim ? (sim.playerMage ??= { focus: 100, p: [0, 0, 0] }) : null;
+    if (!sim || !spellArea(me, this.spell) || this.spell === 'telekinesis') return this.castSpell();
+    this.spellAiming = true;
+    this.spellR = spellArea(me, this.spell).r0;
+    this.say('Aim the circle: the wheel its size, let go of I to cast', 1.5);
+  }
+  /** Where you look, on the first solid along it (as far as `range`): the point the circle sits on. */
+  lookPoint(sim, range = 30) {
+    const d = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ'));
+    const e = this.eyeP ?? new THREE.Vector3(this.pos.x, this.pos.y + 1.6, this.pos.z);
+    const w = sim.world;
+    for (let t = 0.5; t <= range; t += 0.2) {
+      const q = [e.x + d.x * t, e.y + d.y * t, e.z + d.z * t];
+      const i = w.voxelAt(q[0], q[1], q[2]);
+      if ((i >= 0 && w.mat[i]) || q[1] < 0) return [e.x + d.x * (t - 0.2), Math.max(0, e.y + d.y * (t - 0.2)), e.z + d.z * (t - 0.2)];
+    }
+    // (nothing in the way: on the ground under the far end)
+    const q = [e.x + d.x * range, e.y + d.y * range, e.z + d.z * range];
+    let y = q[1];
+    for (; y > 0; y -= 0.2) {
+      const i = w.voxelAt(q[0], y, q[2]);
+      if (i >= 0 && w.mat[i]) break;
+    }
+    return [q[0], Math.max(0, y + 0.2), q[2]];
+  }
+  /** Each frame while aiming: the circle where you look (w.spellAim), clamped to the spell's range and size. */
+  stepSpellAim(sim) {
+    const w = sim?.world;
+    if (!w) return;
+    if (!this.spellAiming) {
+      if (w.spellAim?.by === 'player') w.spellAim = null;
+      return;
+    }
+    const me = (sim.playerMage ??= { focus: 100, p: [0, 0, 0] });
+    me.p = [this.pos.x, this.pos.y, this.pos.z];
+    const A = spellArea(me, this.spell);
+    if (!A) return (this.spellAiming = false);
+    this.spellR = Math.max(A.rMin, Math.min(A.rMax, this.spellR ?? A.r0));
+    const aim = spellAim(me, this.spell, this.lookPoint(sim, A.range + 2), this.spellR, w.time ?? 0);
+    w.spellAim = { by: 'player', spell: this.spell, at: aim.at, r: aim.r, ok: aim.ok, why: aim.why, cost: aim.cost };
+  }
+  /** I: cast it where you look (your focus: 100, back by itself); aimed: on its circle. */
+  castSpell(aimed = false) {
+    const circle = aimed && this.spellAiming ? this.hooks.getSim()?.world?.spellAim : null;
+    this.spellAiming = false;
     const sim = this.hooks.getSim();
     if (!sim?.castSpell) return;
     this.spell ??= 'fireBolt';
@@ -702,7 +762,8 @@ export class Walkthrough {
     me.aimDir = [d.x, d.y, d.z];
     me.yaw = Math.atan2(d.x, d.z);
     me.pitch = Math.asin(Math.max(-1, Math.min(1, d.y)));
-    const r = this.spell === 'telekinesis' ? sim.telekinesis(me) : sim.castSpell(me, this.spell, { dir: me.aimDir });
+    const r = this.spell === 'telekinesis' ? sim.telekinesis(me) : sim.castSpell(me, this.spell, circle?.at ? { dir: me.aimDir, at: circle.at, r: circle.r } : { dir: me.aimDir });
+    if (circle) sim.world.spellAim = null;
     if (!r.ok) return this.say(r.why, 1.5);
     if (this.spell === 'blink') this.pos.set(me.p[0], me.p[1], me.p[2]);
     this.say(`${this.spell === 'telekinesis' ? (r.thrown ? 'Thrown' : 'Held') : 'Cast'}: focus ${Math.round(me.focus)}`, 1.2);
@@ -1787,6 +1848,52 @@ export class Walkthrough {
     return { gas, rad, flame, smokeC };
   }
 
+  /** How you face p from your head (1 in front .. DULL.flash.behind behind). */
+  facingK(p, head) {
+    const v = [p[0] - head[0], p[2] - head[2]];
+    const L = Math.hypot(v[0], v[1]) || 1;
+    const c = (-Math.sin(this.yaw) * v[0] - Math.cos(this.yaw) * v[1]) / L;
+    return c > 0.5 ? 1 : c > -0.2 ? DULL.flash.side : DULL.flash.behind;
+  }
+  /** A bang of dB (at 1 m) d m off: deafened, dizzy close (your ear protection, if the kit has it, takes 25 dB). */
+  bangOnMe(dB, d) {
+    const st = (this.dulled ??= dulledState());
+    const r = bangOn(st, earDb(dB, d) - (this.gear?.()?.kit?.earPro ? 25 : 0));
+    if (r.dizzy > 1) this.say('Your head spins – the ground sways', 2.5);
+    else if (r.deaf > 4) this.say('Your ears ring – everything sounds far away', 2.5);
+  }
+  /**
+   * Each frame: your dulled senses (the dust where your head is, looked at four times a second: grit,
+   * a cough the guards hear), worn off; what they do: the view's sway and wander while dizzy, the
+   * screen (render/post.js senses: white, the dust's haze, double sight), the sound muffled and ringing.
+   */
+  stepSenses(dt, sim, head) {
+    const w = sim?.world;
+    if (!w) return null;
+    const st = (this.dulled ??= dulledState());
+    if ((this.dustT = (this.dustT ?? 0) - dt) <= 0) {
+      this.dustT = 0.25;
+      const k = dustAt(w, head, sim.weather?.windSpeed ?? 0);
+      if (k > 0.02 || st.eyes > 0) dustOn(st, k, 0.25, !!this.maskOn);
+      else st.dust = 0;
+      if (st.dust > DULL.dust.cough && !this.maskOn && (this.coughAt ?? 0) <= (w.time ?? 0)) {
+        this.coughAt = (w.time ?? 0) + 1.5 + Math.random() * 1.5;
+        st.cough = 0.6;
+        emitSound(w, { pos: head.slice(), loudness_dB: 62, kind: 'cough', source: sim.ai?.player ?? null });
+        this.say('*cough* – dust in your eyes and throat', 1.2);
+      }
+    }
+    stepDulledState(st, dt);
+    this.view.playerSenses = { blind: st.blindNow ?? 0, dust: Math.max(st.dust ?? 0, st.eyes ?? 0), dizzy: st.dizzyNow ?? 0 };
+    // dizzy: your aim wanders (the view drifts, unevenly)
+    if (st.sway > 0) {
+      const t = w.time ?? 0;
+      this.yaw += st.sway * 0.5 * Math.sin(t * 0.9) * Math.sin(t * 0.37 + 1) * dt;
+      this.pitch += st.sway * 0.3 * Math.sin(t * 1.3 + 2) * dt;
+    }
+    return st;
+  }
+
   /** Visor overlay: cracks, glare of bright lights, smoke lit up by the helmet lamp. */
   drawVisor(sim, cam, smokeSigma) {
     const c = this.el.canvas;
@@ -1796,8 +1903,19 @@ export class Walkthrough {
     const g = c.getContext('2d');
     g.clearRect(0, 0, W, H);
     // blinded by a flashbang: white, fading
-    if (this.flashK > 0.01) {
-      g.fillStyle = `rgba(255,255,250,${Math.min(1, this.flashK)})`;
+    // (and a blindness that lingers after it: sim/senses.js, white fading to a grey veil)
+    const bl = this.dulled?.blindNow ?? 0;
+    if (this.flashK > 0.01 || bl > 0.01) {
+      g.fillStyle = `rgba(255,255,250,${Math.min(1, Math.max(this.flashK ?? 0, bl * 0.85))})`;
+      g.fillRect(0, 0, W, H);
+    }
+    // dust in your eyes: a brown haze, thicker at the edges (sim/senses.js)
+    const du = Math.max(this.dulled?.dust ?? 0, this.dulled?.eyes ?? 0);
+    if (du > 0.02) {
+      const gr = g.createRadialGradient(W / 2, H / 2, W * 0.1, W / 2, H / 2, W * 0.7);
+      gr.addColorStop(0, `rgba(176,146,104,${0.35 * du})`);
+      gr.addColorStop(1, `rgba(140,112,76,${0.75 * du})`);
+      g.fillStyle = gr;
       g.fillRect(0, 0, W, H);
     }
     // the helmet lamp lights up the smoke right in front of you ("white wall")
@@ -2590,6 +2708,12 @@ export class Walkthrough {
     const sh = this.shake > 0.002 ? this.shake : 0;
     cam.position.set(this.pos.x + (Math.random() - 0.5) * sh * 0.3, this.pos.y + eye - dip + bob + (Math.random() - 0.5) * sh * 0.4, this.pos.z + (Math.random() - 0.5) * sh * 0.3);
     cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
+    // dizzy (a close bang: sim/senses.js): the view rolls slowly and unevenly, a lurch now and then
+    const sway = this.dulled?.sway ?? 0;
+    if (sway > 0) {
+      cam.rotation.z += sway * (Math.sin(w.time * 1.1) + 0.5 * Math.sin(w.time * 2.7 + 1));
+      cam.position.y -= sway * 0.4 * Math.abs(Math.sin(w.time * 0.8));
+    }
     // leaning round a corner, rising over a low wall (Z / X): the head goes out, the view tilts a little
     const lean = this.stepLean(dt, locked, eye);
     if (Math.abs(lean.out) > 1e-3 || lean.rise > 1e-3) {
@@ -2993,8 +3117,16 @@ export class Walkthrough {
         const d = Math.hypot(ev.pos[0] - head[0], ev.pos[1] - head[1], ev.pos[2] - head[2]);
         if (d < 14 && sim.ai.sees(head, [ev.pos[0], ev.pos[1] + 0.2, ev.pos[2]])) {
           this.flashK = Math.max(this.flashK ?? 0, 1.15 - d / 14);
+          // (blind by how you face it, the sim's rule: sim/senses.js)
+          flashOn((this.dulled ??= dulledState()), d, this.facingK(ev.pos, head));
           this.say('FLASHBANG – blinded, ears ringing', 3);
         }
+        this.bangOnMe(172, d);
+      }
+      // a close bang: deafened (the world muffled, ringing), the nearest dizzy (sim/senses.js)
+      else if (ev.type === 'explosion' && !ev.under && !this.downed) {
+        const d = Math.hypot(ev.pos[0] - head[0], ev.pos[1] - head[1], ev.pos[2] - head[2]);
+        this.bangOnMe(ev.name === 'grenade' ? 175 : 180, d);
       }
       // the dragon
       else if (ev.type === 'roar' && !this.downed) this.say('A DRAGON ROARS', 2.5);
@@ -3086,8 +3218,12 @@ export class Walkthrough {
     cam.getWorldDirection(fwd);
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
     const fl = v.fireLight;
+    // your senses dulled (sim/senses.js) and a spell's circle while you aim it (ai/magic.js)
+    const dull = this.stepSenses(dt, sim, head);
+    this.stepSpellAim(sim);
     this.sound.update({
       listener: { pos: head, forward: [fwd.x, fwd.y, fwd.z], up: [up.x, up.y, up.z] },
+      deaf: dull ? { k: dull.deafNow ?? 0, ring: dull.ring ?? 0 } : null,
       world: w, // the space around you: reverb, echoes, walls between (audio/roomReverb.js)
       fire: sim.stats.hrr > 0 ? { pos: [fl.position.x, fl.position.y, fl.position.z], hrr: sim.stats.hrr } : null,
       // the fire per region, from the simulation (sim/fireAudio.js), and what carries the sound

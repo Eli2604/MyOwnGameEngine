@@ -171,7 +171,7 @@ export class SquadAI {
     // lowering a rope) is not this AI's to move either
     const own = host.ownMove;
     // (nor a man the vehicle drill has: going to his post or the door, climbing in, aboard: ai/squadVehicle.js)
-    host.ownMove = (m) => !!m.ropeTask || !!m.vehTask || !!m.gateTask || !!m.actTask || !!m.boarding || !!m.alighting || !!m.inCar || !!m.throwBack || !!m.tkHeld || m.cutting?.phase === 'cut' || !!m.ejected || !!m.thrown || !!own?.call(host, m);
+    host.ownMove = (m) => !!m.ropeTask || !!m.vehTask || !!m.gateTask || !!m.actTask || !!m.boarding || !!m.alighting || !!m.inCar || !!m.throwBack || !!m.tkHeld || m.cutting?.phase === 'cut' || !!m.ejected || !!m.thrown || !!m.bodyCtl || !!own?.call(host, m);
     this.threat = host.threat ? host.threat.slice() : null;
     this.on = true;
     this.phase = 'bound';
@@ -1851,7 +1851,10 @@ export class SquadAI {
       // (guards on their rounds have nothing to hide: in the dark their torches are on, but for a
       // man with night vision; a team hunting keeps dark till it is in contact)
       const guards = this.members().some((m) => m.guard);
-      const wantT = v < 40, wantL = !!H.dark?.() && (guards || !this.stealthy()) && !wantT;
+      // (an enemy made unseen by a spell near them: on thermals, which see his heat: sim/bodyHarm.js, ai/perception.js)
+      const c0 = centroid(this.members().filter((m) => !m.dead));
+      const ghost = !!c0 && (H.hostiles?.() ?? []).some((h) => h.invisible && !h.dead && h.p && Math.hypot(h.p[0] - c0[0], h.p[2] - c0[2]) < 80);
+      const wantT = v < 40 || ghost, wantL = !!H.dark?.() && (guards || !this.stealthy()) && !wantT;
       const calls = [];
       if (wantT !== this.gear.thermal) calls.push(wantT ? 'switch to thermals' : 'thermals off');
       if (wantL !== this.gear.light) calls.push(wantL ? 'lights on' : this.stealthy() ? 'lights off, do not give away our position' : 'lights off');

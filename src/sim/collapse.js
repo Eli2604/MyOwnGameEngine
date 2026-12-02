@@ -4,6 +4,7 @@ import { launchVoxel } from './vessels.js';
 import { impact, knockBack, PERSON_KG } from './impact.js';
 import { hitZone } from './wounds.js';
 import { stanceOf } from './anatomy.js';
+import { crushBody } from './bodyHarm.js';
 
 /**
  * Walls that fall under their own weight (PLAN3 DC): a wall shot through, blasted or chipped by
@@ -322,6 +323,8 @@ function stepFalling(sim, dt) {
     if (!e.dead) {
       sim.ai?.damage(e, harm);
       (e.crushWounds ??= []).push({ zone, E, t: w.time ?? 0 });
+      // the part under it crushed (drawn so; a skull or a chest past what it bears: dead): sim/bodyHarm.js
+      crushBody(sim, e, zone, E, [v[0] / sp, v[1] / sp, v[2] / sp]);
       w.events?.push({ type: 'crushed', pos: p.slice(), time: w.time ?? 0, name: `${zone} under falling masonry (${Math.round(E)} J)` });
       if (e.dead) St.stats.killed++;
       impact(sim, { pos: p.slice(), mass: m, velocity: v.slice(), materials: ['stone', 'flesh'], radius: 0.12, target: e, zone, kind: 'debris', name: 'falling masonry', effects: { damage: false, crush: false } });

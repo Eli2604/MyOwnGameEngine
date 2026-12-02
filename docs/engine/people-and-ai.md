@@ -2053,6 +2053,107 @@ is, a few sheets, the top one written over; at the pose's point beside the stand
   of his side within 1.6 m digs him out a piece every 0.7 s (`f.digging`), `digOut(sim, e, n)` for
   anyone else; free of it he gets up (event `dugOut`).
 
+## What can happen to a body, the senses dulled, spells aimed and unseen (PLAN3 DF)
+
+**Burning** (sim/bodyHarm.js `stepBodyHarm`, `stepBurn`; for every man of the world): what puts
+`e.onFire` on him (flames over 0.3 at his knees, caught at 2 a second, looked at every 0.25 s; a fire
+arrow; the dragon; a fire bolt's burst) sets his clothes alight on a region (`e.burn`: per region of
+sim/bodyWeather.js's 18, `r` the flames, `fuel` the clothes left, `char`, `pre` the heat building in
+the cloth next to it). The flames grow on the cloth (on bare skin to a third), spread up ×2.2, round ×1,
+down ×0.5, ×1.6 when he runs; his harm 9 /s with all of him alight. He **panics** (runs where he faces,
+turning off walls, shouting) for 1.2 s (elite) to 4.5 s (a recruit, a civilian), then **stops, drops and
+rolls** (rollLeft / rollRight in turn, 1.6 m a roll; nothing grows while he rolls, 0.45 of each
+region's flames off a second), and gets up once out (`getUp`). Water (wading over 0.6 m, swimming) or a
+downpour over 20 mm/h puts him out. A dead or downed man burns where he is till his clothes are gone.
+While alight his AI is off (`e.bodyCtl`: the guards' and the squads' leave him be). The char is drawn as
+a soot crust through his weather masks' mud channel (sim/bodyWeather.js `act.char`: black-brown, where
+it burnt); the flames per region alight (render/bodyHarmFx.js; LOD by his distance).
+
+**Crushed** (`crushBody`, from sim/collapse.js): each piece of falling masonry adds to `e.crushed.zones`
+(its energy over 1500 J); his figure's bones there squashed across the blow (the head flattened, the
+chest pressed in, a shin or forearm flattened; the bones beyond scaled back); a skull past 600 J or a
+chest past 1400 J kills; blood pressed out under him.
+
+**Thrown by a blast** (`blastThrow`, from sim/fragments.js's push on him: the blast's impulse over his
+area and his fragments' momentum): past 2.2 m/s he flies as a thrown body (sim/thrown.js kind 'blast':
+out along the push, up by 0.45 of it, at most 14 m/s; walls, drops, rolling, hurt by what he meets;
+drawn limp, the ragdoll). A grenade throws only who is on it; a charge of 3 MJ a metre off throws him.
+
+**Severed** (`sever`, `trySever`, `blastSever`; `PARTS`): the head (at the neck), an arm (at the
+shoulder), a forearm, a hand, a leg (at the hip), a lower leg. A sword's cut (sim/simulation.js slash:
+the neck, an upper arm, a forearm, a thigh) takes it off by `severChance` = clamp((E − 0.6 F) / 1.2 F)
+(E the blade's cut, 120–140 J × his hand: elite 1.3, recruit 0.85; F the bone's fracture energy: a
+forearm 160, an upper arm 220, the neck 200 × 0.6, a thigh 600: never). A blast tears a limb off by its
+impulse at the limb (past 380 Pa·s, surely by 1030; the head a quarter as likely; two at most). Then:
+`e.severed` (the segments gone: sim/anatomy.js `posed` leaves them out, so a shot where the arm was
+finds nothing), `e.cuts` (the bone folded on his figure, the cut's anatomy: `cutOf`: the segment's
+radius, the bone's, the marrow, the fat), a wound of type 'amputation', the stump bleeding its artery
+(a thigh 6 health /s, an arm 3.5, a forearm 1.8), an arm off and he cannot fire, a leg off and he
+crawls, the head off and he is dead. The part goes into `w.bodyParts` (24 at most): thrown off along the
+cut or the blast, tumbling (its axis turned by its spin), bouncing off the ground and walls, rolling to
+rest; it bleeds from its cut end for 6 s and leaves a pool. Drawn (render/bodyHarmFx.js): a limb of his
+clothes' colour with the hand or the boot, the head with its hair; at the cut a disc of the anatomy
+(skin, fat, muscle in bundles, the bone's ivory ring and its marrow; the radius and ulna, the tibia and
+fibula; the neck's spine, windpipe and carotids); on his figure the bone scaled to nothing at its joint,
+the same cut disc on the stump facing along the limb; restored when the pool hands the figure on.
+
+**The senses dulled** (sim/senses.js; `e.dulled`, made when something first dulls him and dropped when
+it has worn off; you: walk/walk.js `this.dulled`, the same rules):
+- a **flash** (`flashAt`, the flashbang: sim/explosions.js `flashbang`, whose old stun stays): who has
+  it in sight is blinded up to 5 s, by how he faces it (in front all of it, the side 0.35, behind 0.08)
+  and its distance (14 m nothing); blinded he sees 3 m;
+- a **bang** (`bangAt`: every explosion and the flashbang): its level at his ears (`earDb`: dB at 1 m −
+  20 log₁₀ d − the walls between, ai/perception.js `wallLoss`; ear protection −25 dB) over 140 dB
+  deafens him 0.6 s a dB (a grenade at 3 m ~15 s, at 30 m ~3 s; at most 30 s), his hearing down to ×0.06;
+  over 158 dB he is dizzy 0.6 s a dB (a grenade within ~2 m): he sways, stumbles now and then, his aim off;
+- **dust** (`dustCloud`: a blast on sand, soil, ash or tephra, by the ground's dustiness; growing over
+  2.2 s to 3.2× the blast's radius, carried by the wind, thinning and settling in ~14 s; `stormDust`:
+  the blowing sand of sim/sand.js where he stands, or a gale over dry sand): looked at four times a second
+  (staggered); grit in his eyes (cleared in 3.5 s out of it; goggles, `kit.goggles`, or his mask keep
+  it out), a cough every 1.2–3 s over 0.25 (heard, 62 dB: it gives him away).
+- What it does (`stepDulledState`): `sightK` (his sight range ×; ai/perception.js `senses`), `hearK`
+  (how far he hears ×), `aim` (radians added to his shots: the squads' (sim/simulation.js fire) and the
+  guards' (ai/enemies.js fireAt) spread), `sway` and `stumble` (dizzy).
+- **You** (walk/walk.js `stepSenses`, `bangOnMe`): the flash's white lingers as blindness and comes
+  back blurred (the visor overlay and render/post.js's senses pass), dust a sandy haze and blur, dizzy
+  the picture doubled and the view rolling and wandering (your aim with it), deafened the world muffled
+  (audio/sound.js: the master's low-pass down to 400 Hz) and a ringing near 4 kHz fading as your hearing
+  comes back; you cough in the dust (the guards hear it).
+
+**Invisibility** (ai/magic.js `castInvisibility`, `stepInvisibility`; the Magic branch's *Invisibility*,
+cost 40, 20 s): on himself (or you on yourself), or aimed: everyone of his side in his circle; 12 s ×
+(0.7 + 0.8 skill); `e.invisible` { k (fading in 0.6 s, out 1 s), until }; a shot of his own (his muzzle
+flash) shows him to 35 % for a moment. Perception (ai/perception.js `invisK`, `INVIS`): still, 2 % of
+him shows and only within 2.5 m; moving, 12 % + 6 % a m/s (at most 60 %), out to 30 m: noticed slowly,
+close. Heat sights (thermals: `m.thermal`, the squads' gear; `prof.heat`) see him as ever; dogs smell
+him (sim/dogs.js never looks). A squad with an unseen enemy within 80 m switches to thermals; a hurt
+magician pressed casts it on himself, if the man on him has no thermals on (ai/magicAI.js). Drawn:
+his figure hidden; render/post.js's senses pass bends the picture behind his outline (a capsule from his
+feet to his head, a flowing noise, a faint bright edge where it bends most): faint still, strong running;
+the 4 nearest within 80 m (render/bodyHarmFx.js). Without the post (the low tiers): hidden still, seen
+running.
+
+**Spells aimed at a place, with a radius** (ai/magic.js `SPELL_AREA`, `spellArea`, `spellAim`;
+`castSpell(host, m, spell, { at, r })`): each spell's circle (r0 its usual radius, rMin–rMax, range: a
+fire bolt 0.6 m, 0.4–3, 30 m; a gust 1.5, 1–4, 12 m; a ward 2.5, 1.5–6, 20 m; invisibility 1, 0.6–6, 25
+m; the local weather 30, 8–45, 60 m; a gravity or time zone its radius by skill, ½–1.6×, 30 m); the
+point pulled in to the range, the radius clamped, the cost × r / r0 (at least 0.6). Cast: a fire bolt
+flies to the point and bursts over the circle (fires round its edge, the men in it alight); a gust's jet
+reaches it, as wide as the circle; a ward as wide as its diameter; a weather spell a zone there of that
+size (ai/weatherMagic.js `o.at`, `o.r`); a zone spell that big (ai/zoneMagic.js `o.r`). The area kept
+for its look while it lasts (`w.spellAreas`). You: **I** held shows the circle where you look
+(`w.spellAim`; red when it cannot be cast, its cost), the **mouse wheel** sizes it, letting go of **I**
+casts; telekinesis and the global weather (storm wind, turning the day) cast at once.
+**Drawn** (render/spellAreas.js): the targeting circle (a crisp ring, a dashed ring turning inside, a
+cross at its middle) and each area as a disc on the voxels' tops with a **fluid edge**: four octaves of
+noise, its domain warped by itself and carried round and outwards, a band of curls round a wandering rim,
+a veil inside; the gravity and time zones' spheres (render/zoneFx.js) flow the same way at their rim, at
+the zone's pace, with a disc under them.
+
+**Costs** (node, 40 men; the laptop under load, so a range): idle 6–45 µs a simulation step (the catch-fire
+lookups, nothing else), busy 80–370 µs (10 men burning, 10 blinded, a dust cloud, 6 parts flying). Drawn:
+see PLAN3 DF.
+
 ## Known limits
 
 What the people and the AI do not do yet, and what still looks wrong (moved from docs/TODO.md on
@@ -2074,6 +2175,12 @@ What the people and the AI do not do yet, and what still looks wrong (moved from
   beyond a little health).
 - Magic (ai/magic.js, ai/weatherMagic.js, ai/magicAI.js): a man held by telekinesis is drawn standing (no struggling clip); the
   magician does not teach his spells to you (yours are your skill tree's).
+- What can happen to a body (PLAN3 DF): a severed part is a simple limb of his clothes' colour, not his
+  figure's own skinned mesh cut off; a crushed part is squashed by its bones, not dented by the blow;
+  the burning man's roll is the side roll on flat ground; the dust cloud is not drawn of its own (the
+  blast's puffs are what shows) and a sandstorm's dust is the sand's flux where he stands; you do not see
+  your own shimmer; the unseen without the post pass are hidden still and seen running; the AI does not
+  shield its eyes from a flash or put goggles on in a storm.
 - While the figures load (render/enemies.js: the low-poly stand-ins, render/crowdFigures.js), a man
   thrown by a throw flies upright (one thrown out of a car is posed from his ragdoll's bones,
   `posePlain`; a seated or climbing man sits or climbs: only the hip-thrown are left).

@@ -88,6 +88,10 @@ export class PostFX {
     composer.addPass(new OutputPass());
     this.grade = new ShaderPass(GRADE);
     composer.addPass(this.grade);
+    // the senses (PLAN3 DF): the unseen's shimmer, your blindness, the dust in your eyes, double sight (off unless needed)
+    this.senses = new ShaderPass(SENSES);
+    this.senses.enabled = false;
+    composer.addPass(this.senses);
     this.smaa = new SMAAPass(size.x, size.y);
     composer.addPass(this.smaa);
     this.fxaa = new ShaderPass(FXAAShader);
@@ -290,6 +294,82 @@ class OverlayPass extends Pass {
 }
 
 /** The grade, in display space (after tone mapping). */
+/**
+ * The senses pass (PLAN3 DF; render/bodyHarmFx.js sets it each frame, on only while it has work):
+ *  - **the unseen** (ai/magic.js invisibility): up to 4 men, each a capsule on the screen (feet uCapA,
+ *    head uCapB, half width uCapW): inside it the picture behind is bent by a flowing noise (the
+ *    light refracted round him: uCapK his shimmer, ~0.1 still, 1 moving fast), a faint bright edge
+ *    where it bends most;
+ *  - **your senses** (sim/senses.js): blinded (uBlind: white, the picture coming back blurred), dust
+ *    (uDust: a sandy haze, blurred, the colours lost), dizzy (uDizzy: the picture doubled and drifting).
+ */
+const SENSES = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uTime: { value: 0 },
+    uAspect: { value: 1 },
+    uN: { value: 0 },
+    uCapA: { value: [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()] },
+    uCapB: { value: [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()] },
+    uCapW: { value: [0, 0, 0, 0] },
+    uCapK: { value: [0, 0, 0, 0] },
+    uBlind: { value: 0 },
+    uDust: { value: 0 },
+    uDizzy: { value: 0 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse; uniform float uTime; uniform float uAspect; uniform int uN;
+    uniform vec2 uCapA[4]; uniform vec2 uCapB[4]; uniform float uCapW[4]; uniform float uCapK[4];
+    uniform float uBlind; uniform float uDust; uniform float uDizzy;
+    varying vec2 vUv;
+    float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+    vec3 blur(vec2 uv, float r) {
+      vec3 s = texture2D(tDiffuse, uv).rgb * 0.2;
+      for (int k = 0; k < 8; k++) { float a = float(k) * 0.785398; s += texture2D(tDiffuse, uv + vec2(cos(a), sin(a) * uAspect) * r).rgb * 0.1; }
+      return s;
+    }
+    void main() {
+      vec2 uv = vUv;
+      float edge = 0.0;
+      // the unseen: the light bent round each of them
+      for (int i = 0; i < 4; i++) {
+        if (i >= uN) break;
+        vec2 a = uCapA[i], b = uCapB[i];
+        vec2 p = vec2(uv.x * uAspect, uv.y), A = vec2(a.x * uAspect, a.y), B = vec2(b.x * uAspect, b.y);
+        vec2 ab = B - A;
+        float t = clamp(dot(p - A, ab) / max(1e-6, dot(ab, ab)), 0.0, 1.0);
+        float d = length(p - A - ab * t) / max(1e-4, uCapW[i] * uAspect);
+        // (a man's shape, roughly: narrower at the head and the feet)
+        d /= 0.55 + 0.45 * sin(3.14159 * clamp(t * 1.1, 0.0, 1.0));
+        float m = 1.0 - smoothstep(0.55, 1.0, d);
+        if (m <= 0.0) continue;
+        vec2 q = (p - A) / max(1e-4, uCapW[i] * uAspect) * 3.0;
+        vec2 wv = vec2(n(q + vec2(uTime * 1.7, 0.0)), n(q + vec2(0.0, -uTime * 2.1) + 4.3)) - 0.5;
+        uv += wv * m * uCapK[i] * uCapW[i] * 1.1;
+        edge += m * (1.0 - m) * 4.0 * uCapK[i];
+      }
+      vec3 c;
+      float bl = max(uDust * 0.006, uBlind * 0.012);
+      if (uDizzy > 0.001) {
+        vec2 o = vec2(sin(uTime * 0.9), cos(uTime * 0.7)) * uDizzy * 0.02;
+        c = mix(texture2D(tDiffuse, uv + o * 0.3).rgb, texture2D(tDiffuse, uv + o).rgb, 0.45 * min(1.0, uDizzy * 1.5));
+      } else c = bl > 0.0005 ? blur(uv, bl) : texture2D(tDiffuse, uv).rgb;
+      if (uDizzy > 0.001 && bl > 0.0005) c = mix(c, blur(uv, bl), 0.6);
+      c += vec3(0.1) * edge;
+      // dust: a sandy haze, the colours flattened
+      float g = dot(c, vec3(0.299, 0.587, 0.114));
+      c = mix(c, mix(vec3(g), vec3(0.62, 0.52, 0.38) * (0.6 + 0.5 * g), 0.6), clamp(uDust * 0.45, 0.0, 0.6));
+      // blinded: the picture washed out and blurred (the white itself: walk/walk.js's visor overlay)
+      c = c * (1.0 - 0.3 * uBlind) + vec3(0.3) * uBlind;
+      gl_FragColor = vec4(c, 1.0);
+    }`,
+};
+
 const GRADE = {
   uniforms: {
     tDiffuse: { value: null },
