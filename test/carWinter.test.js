@@ -207,6 +207,25 @@ test('the heater clears the screen from the vents outwards; the mist inside clea
   assert.ok(paneClear(e, 'ws') < 0.2, `cold heater ${paneClear(e, 'ws')}`);
 });
 
+test('the heater left on holds the cabin at its set point (PLAN3 DI: a thermostat; it went on to 45 °C)', () => {
+  // (defrosting, until the screen is clear, it holds the cabin 8 °C warmer)
+  for (const [set, lo, hi] of [[undefined, 19, 23.5], [26, 24, 28.5]]) {
+    const c = nightCar(NIGHT, set ? { cabinT: set, heater: 'on' } : { heater: 'on' });
+    sitIn(c);
+    c.running = true;
+    let top = -99, late = -99;
+    for (let t = 0; t < 1800; t++) {
+      c.engineT = 88; // (a warm engine, its coolant held by its own thermostat)
+      stepOneCar(c, 1, MORNING);
+      top = Math.max(top, c.winter.Tc);
+      if (t > 1200) late = Math.max(late, c.winter.Tc);
+    }
+    assert.ok(paneClear(c, 'ws') > 0.85, `the screen cleared (${paneClear(c, 'ws').toFixed(2)})`);
+    assert.ok(c.winter.Tc > lo && c.winter.Tc < hi && late < hi, `set ${set ?? 21}: the cabin ${c.winter.Tc.toFixed(1)} °C after 30 min (at most ${late.toFixed(1)} in the last 10)`);
+    assert.ok(top < hi + 8.5, `never hot (${top.toFixed(1)} °C at most, defrosting)`);
+  }
+});
+
 test('breath mists the glass inside a cold car; the heater clears it', () => {
   const env = { ...MORNING, clear: 0, Tamb: 2, RH: 0.9 };
   const c = newCar({ frost: 'none' });
