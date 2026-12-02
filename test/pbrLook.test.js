@@ -192,3 +192,16 @@ test('decals: the soot grows only as the simulation burns, a slice of the map at
   const far = map.cellOf(map.x0 + 0.1, map.z0 + 0.1);
   assert.equal(map.e2[far * 4 + 3], 0);
 });
+
+test('the voxel surface blends its normal in range: a glass corner (water) does not make the bed NaN', async () => {
+  const { injectPBR } = await import('../src/render/pbr.js');
+  const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+  injectPBR(sh, 'voxel');
+  // (a pane's weight is (4 × 1.25 × its corner's)^32: 5^32 at a corner; the sum's square in
+  // normalize passed the float's range, the normal came out nothing, the light NaN, and the water
+  // over the bed, which shows the scene behind it, drew black)
+  const k = 5 ** 32;
+  assert.equal(Math.fround(Math.fround(k * k) * 3), Infinity, 'unscaled, the length squared overflows a float');
+  assert.ok(sh.fragmentShader.includes('s.n = normalize(s.n / ks'), 'the sum divided by the weights first');
+  assert.ok(!/s\.n = normalize\(s\.n \+/.test(sh.fragmentShader));
+});
