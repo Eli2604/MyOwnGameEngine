@@ -15,9 +15,10 @@
  *               handles in the view, brushes (raise, lower, smooth, flatten, noise, paint a
  *               surface, plant vegetation, erase), roads, water; tilted to look at it in 3D.
  *
- * Scenes: the built-in scenarios, scenes saved in this browser (localStorage), a new empty one,
- * JSON import / export. The drone camp, a world of another scale (a swarm over kilometres of
- * hills), opens as a stage of its own (camp/stage.js).
+ * Scenes: files (editor/fileMenu.js: new, open, save, save as, bake; the built-in scenes are example
+ * files, public/scenes/), scenes saved in this browser (localStorage), their version history. The
+ * drone camp, a world of another scale (a swarm over kilometres of hills), opens as a stage of its
+ * own (camp/stage.js).
  *
  * main.js gives the context (ctx): the view, the scene and the simulation, load / restart, the
  * Play GUI, and the walk-through.
@@ -47,6 +48,7 @@ import { getEntry, onRegistered, libraryEntries } from '../models/modelLibrary.j
 // the 📦 Objects module (src/objects/): the model library's objects, designed, imported, scanned, from photos
 import { importedParams, entryFor } from '../models/imported.js';
 import { modelStore } from './modelStore.js';
+import { SceneFiles } from './fileMenu.js';
 import { SceneVersions } from './versions.js';
 import { openOverlay } from '../ui/overlay.js';
 
@@ -192,6 +194,8 @@ export class Editor {
     this.redo = [];
     this.versions = new SceneVersions(); // the scene's version history (editor/versions.js)
     this.stages = {};
+    // the scene as a file: new, open, save, save as, bake, how it starts (editor/fileMenu.js)
+    this.files = new SceneFiles(this);
     this.buildUi();
     // the gizmo: moves (on the ground plane, and up) and turns (about the vertical) a stand-in
     // for the selected object; the scene is rebuilt when you let go
@@ -320,7 +324,7 @@ export class Editor {
 
   /** The Scene module's selection: the scene's name. */
   showScene() {
-    const n = this.ctx.scene?.name ?? 'Scene';
+    const n = (this.ctx.scene?.name ?? 'Scene') + (this.files?.mark() ?? ''); // (• unsaved changes)
     if (n !== this.topBar.selection('scene')) this.topBar.setSelection('scene', n);
   }
 
@@ -568,13 +572,12 @@ export class Editor {
     if (key === 'groups') return this.groupsMenu(m, item);
     if (key === 'objects') return void this.objectsMenu(m, item);
     const C = this.ctx;
-    m.append(el('h4', {}, 'This scene'));
+    // File: new, open, open example, save, save as, bake, how it starts (editor/fileMenu.js)
+    this.files.menu(m, item);
+    m.append(el('h4', {}, 'In this browser'));
     m.append(
       item('Save in this browser…', () => this.save()),
       item('🕘 Version history…', () => this.showVersions()),
-      item('Export JSON', () => C.io.exportJson()),
-      item('Import JSON…', () => C.io.importJson()),
-      item('New empty scene', () => this.newScene()),
     );
     const mine = store.all();
     if (Object.keys(mine).length) {
@@ -584,15 +587,19 @@ export class Editor {
           el(
             'div',
             { class: 'row' },
-            item(name, () => this.open(cloneScene(mine[name]))),
+            item(name, async () => (await this.files.confirmLeave()) && (this.open(cloneScene(mine[name])), this.files.opened({ name }))),
             el('button', { class: 'x', title: 'Delete', onclick: (e) => (e.stopPropagation(), confirm(`Delete "${name}"?`) && (store.drop(name), this.toggleMenu(true))) }, '✕'),
           ),
         );
     }
-    m.append(el('h4', {}, 'Scenarios'));
+    // the built-in scenes: each a scene file (public/scenes/, File › Open example); from the code
+    // (src/scenarios.js) where the files cannot be read (a page opened from disk, the one-file build)
+    m.append(el('h4', {}, 'Examples'));
     for (const [k, s] of Object.entries(SCENARIOS)) {
       if (s.page === 'rig.html') continue; // the rig is a mode
-      m.append(item(s.name, () => (s.page === 'camp.html' ? (this.lastWorldMode = this.worldMode(), this.setMode('camp')) : this.open(cloneScene(SCENARIOS[k]), k)), C.state.scenario === k ? 'on' : ''));
+      const fromCode = () => (this.open(cloneScene(SCENARIOS[k]), k), this.files.opened({ name: `${k}.scene.json`, id: k, example: true }));
+      const fromFile = () => this.files.openExample(k).catch((e) => (console.warn('example file', e), fromCode()));
+      m.append(item(s.name, () => (s.page === 'camp.html' ? (this.lastWorldMode = this.worldMode(), this.setMode('camp')) : fromFile()), C.state.scenario === k ? 'on' : ''));
     }
   }
 
@@ -965,6 +972,8 @@ export class Editor {
     this.undo.length = this.redo.length = 0;
     C.load(desc);
     if (this.mode === 'edit' || this.mode === 'terrain') C.state.running = false;
+    // (opened from the code, this browser's store, a story's next scene: no file of its own; File › Open sets its own)
+    if (!this.files?.opening) this.files?.opened({ id: key ?? null, example: !!key, name: key ? `${key}.scene.json` : null });
     this.refresh();
     if (this.mode === 'terrain') this.terrainMode.refresh(), this.terrainMode.fit();
   }
@@ -1571,6 +1580,7 @@ export class Editor {
     this.undo.push(sceneText(C.scene, C.weather()));
     if (this.undo.length > 60) this.undo.shift();
     this.redo.length = 0;
+    this.files?.changed(); // (unsaved: the • in the bar, asked before New and Open)
     // (a version of its own every few minutes of editing: editor/versions.js)
     this.versions?.maybeAuto(this.versionKey(), this.undo[this.undo.length - 1]).catch(() => {});
   }
@@ -1590,12 +1600,14 @@ export class Editor {
     if (!this.undo.length) return;
     this.redo.push(sceneText(C.scene, C.weather()));
     this.restore(this.undo.pop());
+    this.files?.changed();
   }
   doRedo() {
     const C = this.ctx;
     if (!this.redo.length) return;
     this.undo.push(sceneText(C.scene, C.weather()));
     this.restore(this.redo.pop());
+    this.files?.changed();
   }
   rebuild() {
     const C = this.ctx;
@@ -1701,6 +1713,8 @@ export class Editor {
     if (document.querySelector('.ov-back')) return; // (an overlay open over it: the model library, the object editor)
     const C = this.ctx;
     if (C.walk.active) return;
+    // Ctrl+S save, Ctrl+Shift+S save as, Ctrl+O open (the scene's files: editor/fileMenu.js)
+    if (moduleOf(this.mode) === 'scene' && this.mode !== 'camp' && this.files.key(e)) return;
     // modes: P play, E edit, R rig (not while typing; not in the camp's own stage keys; in the
     // Rig as in Edit world, its overlays aside: the animation and clip editors take keys there)
     if (e.code === 'Escape' && !this.menu.hidden) return this.toggleMenu(false);

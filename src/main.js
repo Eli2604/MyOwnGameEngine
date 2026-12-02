@@ -33,6 +33,7 @@ import { ProxyRenderer } from './render/proxies.js';
 import { PlacesOverlay, placeNear } from './render/places.js';
 import { PlaceScenery } from './render/scenery.js';
 import { Prebuild } from './sim/prebuild.js';
+import { BakeStore } from './sim/bake.js';
 import { Editor } from './editor/editor.js';
 import { load as loadSettings, save as saveSettings, canonical, PALETTES } from './ui/settings.js';
 import { viewModeOf } from './walk/viewMode.js';
@@ -88,6 +89,10 @@ view.places = new PlacesOverlay(view.scene); // a world of places: each a labell
 view.places.camera = view.camera; // (its names kept apart on the screen)
 view.scenery = new PlaceScenery(view.root); // the places you are not in, as they look, with level of detail
 const prebuild = new Prebuild(); // their worlds built ahead, in a worker (never simulated)
+// the scene file's bake (sim/bake.js, editor/fileMenu.js): its places' worlds built ahead and kept;
+// a place it holds as it is now starts from it (load, zoneSim), else it is built as ever
+const bakes = new BakeStore();
+let lastBuild = null; // { ms, baked } (how long the world took: a capture reads it)
 prebuild.onReady = () => updateProxies(true);
 
 const state = {
@@ -154,7 +159,7 @@ function zoneSim(name) {
   if (!zoneSims[name]) {
     const desc = zoneDesc(name);
     // (the world built ahead for its scenery, if it was: sim/prebuild.js)
-    zoneSims[name] = createSimulation(desc, prebuild.take(name, desc));
+    zoneSims[name] = createSimulation(desc, prebuild.take(name, desc) ?? bakes.take(desc));
   }
   return zoneSims[name];
 }
@@ -509,7 +514,10 @@ function load(desc, fresh = true) {
   scene.weather = weather;
   for (const o of scene.objects) o.params = { ...defaultParams(o.type), ...(o.params ?? {}) };
   sim?.airSolver.release();
-  sim = createSimulation(scene);
+  const tb = performance.now();
+  const baked = bakes.take(scene); // (its bake, if it has one that holds this place as it is now)
+  sim = createSimulation(scene, baked);
+  lastBuild = { ms: Math.round(performance.now() - tb), baked: !!baked, at: Date.now() };
   useSolver(sim);
   syncWeather(false);
   if (walk?.active) walk.exit();
@@ -1363,6 +1371,18 @@ const editor = new Editor({
     return story;
   },
   io,
+  // the scene's files (editor/fileMenu.js): their bakes, how a scene is played (walking, its film)
+  files: { bakes, startWalk: () => startWalk(), playMovie: () => (scene.intro || scene.officeMovie ? !!playIntro() : false) },
+  /** A scene opened behind the loading screen (as the game's menu opens one): built, its textures, settled. */
+  openScene: async (desc, key, name) => {
+    while (loading.busy) await new Promise((r) => setTimeout(r, 100));
+    if (walk.active) walk.exit();
+    await loading.run(t('load.scene', { name: name ?? desc.name ?? '' }), [
+      [t('load.world'), () => editor.open(desc, key), 4],
+      [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex).catch(() => {}), 1],
+      [t('load.settle'), () => settleScene(), 2],
+    ]);
+  },
   activateZone,
   goToPlace,
   deploy,
@@ -1717,6 +1737,8 @@ if (view.softwareGpu) PATCH.maxActive = 4;
  */
 function sceneOfQuery(qs) {
   if (qs.get('warm') && !qs.get('scenario')) return warmScene();
+  // ...&scene=<example id or a .scene.json's address>: a scene file (opened once the page is up: below), a small ground till then
+  if (qs.get('scene') && !qs.get('scenario')) return { name: 'Opening…', world: { size: [8, 4, 8], h: 0.25, ground: 'soil' }, objects: [] };
   const asked = resolveScenario(qs.get('scenario'));
   if (asked && !SCENARIOS[asked.scenario].page) state.scenario = asked.scenario;
   const sc = asked?.scenario === state.scenario ? openScenario(qs.get('scenario')) : cloneScene(SCENARIOS[state.scenario]);
@@ -2036,4 +2058,16 @@ installPageLife({
 });
 
 // handy for debugging from the console
-window.fire = { figures: figuresStatus, sceneReady, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };
+/**
+ * ...&scene=suvTrack (an example: public/scenes/suvTrack.scene.json) or &scene=<address of a .scene.json>,
+ * &as=environment|movie|edit (how it starts: the file's own by default), &walk=1 (as a place, walking):
+ * a scene file opened in the page (editor/fileMenu.js).
+ */
+if (qs.get('scene') && !qs.get('scenario')) {
+  const F = editor.files;
+  const as = ['environment', 'movie', 'edit'].includes(qs.get('as')) ? qs.get('as') : null;
+  const s = qs.get('scene');
+  (/[/.]/.test(s) ? F.openUrl(s, { as, ask: false, walk: !!qs.get('walk') }) : F.openExample(s, { as, ask: false, walk: !!qs.get('walk') })).catch((e) => toast(`Could not open ${s}: ${e.message}`));
+}
+
+window.fire = { files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };

@@ -73,6 +73,7 @@ const TYPES = {
   '.gif': 'image/gif',
   '.ico': 'image/x-icon',
   '.bin': 'application/octet-stream',
+  '.bake': 'application/octet-stream',
   '.gltf': 'model/gltf+json',
   '.glb': 'model/gltf-binary',
   '.wasm': 'application/wasm',
@@ -104,12 +105,17 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/__dev/clips') return await devClips(req, res);
     let path = decodeURIComponent(url.pathname);
     if (path.endsWith('/')) path += 'index.html';
-    const file = normalize(join(ROOT, path));
+    let file = normalize(join(ROOT, path));
     if (file !== ROOT && !file.startsWith(ROOT + sep)) {
       res.writeHead(403).end('forbidden');
       return;
     }
-    const st = await stat(file).catch(() => null);
+    let st = await stat(file).catch(() => null);
+    // (as Vite serves it: what is not at the root, from public/ — the example scene files, public/scenes/)
+    if (!st) {
+      const pub = normalize(join(ROOT, 'public', path));
+      if (pub.startsWith(join(ROOT, 'public') + sep)) (file = pub), (st = await stat(file).catch(() => null));
+    }
     if (!st || !st.isFile()) {
       res.writeHead(404, { 'content-type': 'text/plain' }).end(`not found: ${path}`);
       return;

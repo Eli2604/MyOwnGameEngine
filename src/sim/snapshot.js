@@ -24,6 +24,8 @@
  *   gzip(bytes) / gunzip(bytes) → Promise<Uint8Array>
  *   saveSnapshot(root, meta, opts) → Promise<Uint8Array> (gzipped), loadSnapshot(bytes, fresh, opts) → Promise<{ root, meta }>
  *   readMeta(bytes) → the meta alone (a save slot's description)
+ *   readGraph(bytes, { classes }) → { root, meta }: a snapshot made into new objects, no fresh graph
+ *     to write into (a scene's bake, sim/bake.js: quicker than restoreGraph, each buffer unpacked once)
  */
 import { randomState, setRandomState } from './rng.js';
 
@@ -574,6 +576,89 @@ function dec0(v) {
   if ('n' in v) return v.n === 'NaN' ? NaN : v.n === 'Inf' ? Infinity : v.n === '-Inf' ? -Infinity : -0;
   if ('g' in v) return BigInt(v.g);
   return undefined;
+}
+
+/**
+ * A snapshot made into new objects (PLAN3 DH: a scene's bake, sim/bake.js): nothing to write over,
+ * so no walk side by side; each buffer unpacked once into a buffer of its own (a sparse one of
+ * zeros only where it is not zero: a new buffer is zeros already), its typed arrays views of it.
+ * classes: { name: class } for the objects' prototypes (others plain objects). → { root, meta, unknownClasses }
+ */
+export function readGraph(bytes, { classes = null } = {}) {
+  const { doc, bytes: all, start } = parse(bytes);
+  const { nodes, buffers } = doc;
+  const P = new Map([['Object', Object.prototype], ['Array', Array.prototype]]);
+  for (const [k, v] of Object.entries(classes ?? {})) P.set(k, v.prototype ?? v);
+  const unknown = new Set();
+  const bufs = new Array(buffers.length);
+  const buf = (b) => {
+    if (bufs[b]) return bufs[b];
+    const [off, len, base, n, w] = buffers[b];
+    if (base === undefined) return (bufs[b] = all.slice(start + off, start + off + len).buffer);
+    const out = new ArrayBuffer(len);
+    const T = w === 4 ? Uint32Array : w === 2 ? Uint16Array : Uint8Array;
+    const W = new T(out);
+    if (base !== 0) W.fill(base);
+    const raw = all.slice(start + off, start + off + n * 4 + n * w).buffer;
+    const idx = new Uint32Array(raw, 0, n);
+    const val = new T(raw, n * 4, n);
+    for (let k = 0; k < n; k++) W[idx[k]] = val[k];
+    return (bufs[b] = out);
+  };
+  const target = nodes.map((n) => {
+    switch (n[0]) {
+      case 'o': {
+        if (n[1] === '#null') return Object.create(null);
+        let p = P.get(n[1]);
+        if (!p) {
+          unknown.add(n[1]);
+          p = Object.prototype;
+        }
+        return p === Object.prototype ? {} : Object.create(p);
+      }
+      case 'a':
+        return new Array(n[1].length);
+      case 't':
+        return n[1] === 'DataView' ? new DataView(buf(n[2]), n[3], n[4]) : new TYPED[n[1]](buf(n[2]), n[3], n[4]);
+      case 'b':
+        return buf(n[1]);
+      case 'm':
+        return new Map();
+      case 's':
+        return new Set();
+      case 'd':
+        return new Date(n[1]);
+    }
+    return {};
+  });
+  const dec = (v) => {
+    if (v === null || typeof v !== 'object') return v;
+    if ('r' in v) return target[v.r];
+    if ('n' in v) return v.n === 'NaN' ? NaN : v.n === 'Inf' ? Infinity : v.n === '-Inf' ? -Infinity : -0;
+    if ('g' in v) return BigInt(v.g);
+    if ('f' in v) return fromSource(v.f);
+    return undefined;
+  };
+  for (let id = 0; id < nodes.length; id++) {
+    const n = nodes[id], t = target[id];
+    switch (n[0]) {
+      case 'o':
+        for (const k in n[2]) t[k] = dec(n[2][k]);
+        break;
+      case 'a': {
+        const a = n[1];
+        for (let k = 0; k < a.length; k++) t[k] = dec(a[k]);
+        break;
+      }
+      case 'm':
+        for (const [k, v] of n[1]) t.set(dec(k), dec(v));
+        break;
+      case 's':
+        for (const v of n[1]) t.add(dec(v));
+        break;
+    }
+  }
+  return { root: target[0], meta: doc.meta, unknownClasses: [...unknown] };
 }
 
 // ------------------------------------------------------------------ compression
