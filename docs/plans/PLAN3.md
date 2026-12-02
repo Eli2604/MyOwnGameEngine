@@ -2965,9 +2965,77 @@ so editor panel required."
   the tank crews (ai/tankCrew.js) and the frigate's boats keep their own ways aboard; the built-in
   figure clips as made carry no cues (an edit adds them).
 
+## Phase DC — forces, damage and destruction: action and reaction, fragments that hit, walls that fall, tanks that crush
+
+**Status: built 2026-12-02 (branch `destruction`); node-tested; seen in a browser (below).**
+The request (user, 2026-12-01; docs/TODO.md item 3): "Shooting: action = reaction, the tanks, guns
+also move slightly due to force back." "Exploding pieces also have impact on agent, walls, ..; a wall
+can crumble on its own weight after being shot at and fall on an agent who dies, ..." "Tank driving
+over objects will crush them due to its weight eg crates, cars, ...; Add this also to the Armour range
+showcase (riding over car, crate, having a small pond, ...)."
+
+- **Action and reaction** ([sim/reaction.js](../../src/sim/reaction.js)): every shot pushes back on
+  what fired it by the round's momentum and its gases' (I = m v + m_c · 1500 m/s): the tank's hull
+  surges, nods back on its torsion bars and rolls from a shot to the side (`hullKick`, 26–35 kN·s);
+  a 12.7 mm on a pintle shakes its jeep's or boat's body (an impulse at the gun) and pushes its gunner
+  (`gunnerPush`); the rifle's rise one rule for the AI and for you (ai/recoil.js `riseFor`, by the
+  hold: aimed, the hip, a bipod) and its kick into the shoulder (`shotReaction`); the command post's
+  howitzers run back and slide on their trails (`trailRecoil`).
+  ([physics-and-sound.md](../engine/physics-and-sound.md#action-and-reaction-simreactionjs))
+- **Fragments** ([sim/fragments.js](../../src/sim/fragments.js)): a cased charge's pieces by the
+  Gurney speed and the air's drag; 24 a burst tracked (96 at most) against men and voxels, the rest
+  statistically (Poisson hits on the men in the open); wounds by the anatomy, knock-downs by the
+  blast's impulse and the pieces' momentum, masonry chipped and cracked, thin walls holed, glass broken.
+  ([physics-and-sound.md](../engine/physics-and-sound.md#fragments-simfragmentsjs))
+- **Walls that fall under their own weight** ([sim/collapse.js](../../src/sim/collapse.js)): a wall
+  shot, blasted or chipped is looked at round the damage: a row crushed by the load over it, a span
+  over a breach sagging (cracking a step at a time) and coming down, a wall without its foot toppling;
+  what falls crushes, wounds or kills the men under it by its energy and buries them; their friends
+  dig them out. ([physics-and-sound.md](../engine/physics-and-sound.md#walls-that-fall-under-their-own-weight-simcollapsejs))
+- **Tanks crush what they drive over** ([sim/tankCrush.js](../../src/sim/tankCrush.js)): walls and
+  crates by their bending strength against its push (a 2 m bunker stops it), cars shoved, climbed and
+  flattened (roof to the sills, glass out), loose crates and drums flattened, saplings snapped, a pond
+  waded with a bow wave and the water's drag; its drivers no longer stop for them; it sits on its
+  tracks (sim/groundContact.js). The **armour range** has them on the driving tank's lap, out of the
+  firing lane: a car, five crates, three drums, a fence, a pond in a low bank, a sapling
+  (models/looseProps.js for the loose ones). ([vehicles.md](../engine/vehicles.md#the-armour-range-the-tanks-gun-the-rocket-truck-the-naval-launcher))
+- **The meteor strike's stall** (CZ's): the simulation alone does not stall in node (a strike's first
+  steps a few hundred ms); what a strike throws at the page at once is bounded: at most 8 new rigid
+  chunks a step (4000 voxels; physics/simPhysics.js `capture`), at most 16 debris landings a step
+  heard (sim/vessels.js `LANDINGS`: each was a synthesised impact sound).
+- **Tests**: [test/destruction.test.js](../../test/destruction.test.js) (recoil momentum = the round's;
+  the hull nods and rolls; fragments wound and knock down; a breached wall comes down on a man, buries
+  him, he is dug out; a tank crushes a car, crates, drums, a fence and a sapling but not a bunker; the
+  strike's cost bounded); test/armourRange.test.js (the driving tank's lap through the props; the
+  bunker test given 62 s for its nine or ten rounds); test/tankCrew.test.js (the crew's advance seen on
+  its way: on its tracks it gets there in under 6 s); recoil, arms, weaponState, sway, ballistics,
+  impact, wounds, combat, fixes, furniture, carCrash, crashDamage, cars, rigid, nature, quake, shake,
+  military as before.
+
+- **The stall traced in the browser** (2026-12-02, one headless GPU Chrome, `shakeLand`, low): the
+  culprit was not the fragments: the strike made 2–5 rigid chunks (felled trees) and ~300 ejecta. The
+  meteor's flash (render/natureFx.js) was a PointLight hidden until the strike: shown, it changed the
+  scene's light count and every lit shader recompiled (this machine's first compile of the scene's
+  programs: ~38 s in `getProgramInfoLog`). Kept in the scene, dark until used (as render/enemies.js
+  does its flash-bang's): the strike's frames after it at most 3.2 s (the crater re-meshed on the
+  main thread: "world surface meshing back on the main thread"), no stall.
+- **Seen in a browser** (2026-12-02; captures in %TEMP%\claude\destruction-shots): the firing tank's
+  hull nodding back with the shot (`tank-fire-1.png`, 35.4 kN·s, its nod 0.39°, settled in 0.25 s);
+  the driving tank's lap: the car crushed flat with its glass out, the crates and drums flattened in
+  its tracks (`crush-12.png`); a grenade beside a man by the brick wall: he is down, nine fragment
+  wounds by the anatomy, the wall chipped (`frag-2.png`); a breach shot through the wall's foot: the
+  brickwork over it sags and comes down on the man in it, 960 J on his head, dead and buried under 24
+  pieces (`wall-fall-3.png`).
+- **Left**: in the browser the driving tank's lap went round the pond (its route there differs from
+  node's, where it wades 0.86 m deep), and the pond's bank drew as a black block (the dark terrain
+  water seen in CW's captures) — not looked into; the AI's figure does not show the shoulder's kick;
+  tracked fragments are not drawn; the statistical hits do not reach the player or animals; a
+  collapse looks at a 4 m window; a sagging span is not drawn bending; the tank crushes by rule, not
+  by contact forces, and not boats or tanks; the crater's re-meshing costs a ~3 s frame.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01:, CZ (nature's forces: `natureForces`) DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01:, CZ (nature's forces: `natureForces`) DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DC (forces, damage and destruction: `destruction`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

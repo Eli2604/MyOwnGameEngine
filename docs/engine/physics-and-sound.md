@@ -968,6 +968,131 @@ the world outside does not race (the camera is not in the zone's time); the voxe
 falling voxels of a collapse keep the plain gravity; tear gas's own settling and the rain keep the
 world's.
 
+## Forces, damage and destruction (PLAN3 DC)
+
+What the user asked (2026-12-01): "Shooting: action = reaction, the tanks, guns also move slightly
+due to force back." "Exploding pieces also have impact on agent, walls, ..; a wall can crumble on
+its own weight after being shot at and fall on an agent who dies, ..." "Tank driving over objects
+will crush them due to its weight eg crates, cars, ..."
+
+### Action and reaction (sim/reaction.js)
+
+Every shot pushes back on what fired it with the round's momentum and its powder gases':
+**I = m·v + m_charge·1500 m/s** (N·s; `roundImpulse`; the masses in `ROUND_MASS`).
+
+| Gun | Round | I (N·s) | What takes it |
+|---|---|---|---|
+| 5.56 mm rifle (ai/recoil.js `GUNS`) | 4 g at 940 m/s, 1.7 g of powder | 6.3 | the gun back at I / 3.4 kg (1.9 m/s); the shoulder and arms at I / (M + 6 kg); on a bipod the body behind it (40 kg); the man I / (M + 85 kg) |
+| 12.7 mm on a pintle (ai/mountedGuns.js) | 46 g at 890 m/s, 15 g | 63 | 70 % into the vehicle's body as an impulse at the gun (physics/body.js `applyImpulse`: it rocks and shakes, a few cm/s a round in a 2.5 t jeep); 30 % into the gunner's grips (`gunnerPush`: his lean back, eased off in 0.25 s) |
+| 120 mm HE, APFSDS (sim/tankDynamics.js `fireGun`) | 23 kg at 1050, 8.4 kg at 1700 m/s, ~8 kg of propellant | 35 400, 26 400 | the hull (`hullKick`): a surge back I / 62 t (~0.5 m/s, braked out in a few cm), a nod Δω = I·h / J_pitch (the trunnions ~1 m over the centre of mass, J = m(L²+H²)/12: ~0.1 rad/s, ~0.8° at its peak on the torsion bars), with the turret turned a roll Δω = I·h·sin(turret) / J_roll (~0.34 rad/s, ~2.5°); `c.pitchS`, `c.rollS` drawn by render/cars.js |
+| 155 mm howitzer (ai/artillery.js, off the map) | 43.5 kg at 820 m/s, 12 kg | 53 700 | `trailRecoil`: the barrel (2.6 t) runs back at ~21 m/s over 1.3 m, the recoil force m v² / 2s ~430 kN against the spade's grip (350 kN): the piece slides back ~0.15 m and its wheels hop (`cp.gunKick`) |
+
+The rifle's muzzle rise is one rule for the AI and for you: `riseFor(R, hold)` (aimed: the weapon's
+own rise; at the hip 1/0.6 of it; on a bipod 0.35); the AI's climb (`stepClimb`) adds it a round, your
+view's kick is `VIEW_SHARE` (0.096) of it (walk/arms.js: the rest is the gun turning in your hands).
+`shotReaction(kind, hold)` gives the gun's, the shoulder's and the man's speeds back (m/s).
+
+### Fragments (sim/fragments.js)
+
+A cased charge (by its name: a grenade, a shell or mortar bomb, a 120 mm HE, a rocket; not a gas
+cylinder, a meteor, lightning: `CASED`) bursts into pieces at its Gurney speed:
+
+- C = E / 4.6 MJ kg of explosive, a casing of k·C kg (a grenade 2×, a rocket 3×, a mortar 6×, a tank
+  shell 9×) broken into pieces of m_f (0.4 g a grenade's, 5 g a shell's): N = M_c / m_f (~700 for a
+  grenade, ~3900 for the 120 mm HE); V0 = 2400 √(β / (1 + β/2)), β = C / M_c (~1500 m/s a grenade,
+  ~780 a shell); slowed over L = 2 m_f / (ρ C_d A) (~40 m a grenade's piece, ~95 m a shell's).
+- **Tracked**: `FRAG.perBlast` (24) a burst, `FRAG.max` (96) at once (the oldest dropped): fast
+  pieces with their mass and speed, a segment a step against the men (a capsule by his stance) and
+  the voxels (sim/wounds.js `raySolid`), the first met taking the hit. A man: a wound where it went
+  in (sim/wounds.js `wound`, kind `fragment`, by the anatomy: the segment, the vessels and organs on
+  its path; its damage by the piece's energy over a rifle round's, `dmgK`) and its momentum (a knock
+  when it adds up). Glass breaks; a thin wall (a board, a sheet) is holed when the piece brings its
+  perforation energy π a t² σ / 2, the piece going on with what is left; masonry is chipped (a scar,
+  cracked by E / 2500 J, broken out when cracked through: many pieces in one place make a breach).
+- **The rest, statistically**: each man in the open to the burst (a ray to his chest not stopped:
+  a wall between takes them) takes a Poisson number of hits λ = N_rest · A / 4πd² (A his presented
+  area: 0.7 m² standing, 0.4 crouched, 0.15 lying), each at a point on him by the anatomy, while a
+  piece still brings more than `FRAG.wound` (80 J); `FRAG.marks` (12) more rays scar the walls round it.
+- **The blast's push**: the reflected impulse on him i_r ≈ 300 W^⅓ (1.8 / Z)^1.3 Pa·s (`blastImpulse`;
+  W kg of TNT, Z = d / W^⅓), over his area (a quarter of it behind cover), plus his pieces'
+  momentum, over 85 kg: staggered at Δv 0.6 m/s, knocked down at 1.5 (sim/impact.js `knockBack`):
+  a grenade knocks a man down within ~1 m, not at 3 m. The dead are thrown with it (`e.blastV`).
+- Cost: a grenade's burst ~6 ms (the men, the rays); the tracked pieces ~0.1 ms a step.
+
+### Walls that fall under their own weight (sim/collapse.js)
+
+What damages a wall marks the place (`markDamaged`: a bullet hole in masonry or concrete,
+sim/wounds.js `bulletHole`; a blast, sim/explosions.js; a fragment's chip or hole). Twice a second
+(`COLLAPSE.every`) each structure marked (its owner: not the ground, a car, a tree) is looked at in a
+window ±4 m round the place, its full height (`loadCheck`); where the window cuts the wall, the wall
+beyond holds it up:
+
+- **Its rows' load**: what stands of each row (a cracked voxel counting for what is left of it, f the
+  share of the widest row) carries the masonry over it: the stress ρ g H_above / f past the wall's
+  strength `COLLAPSE.wallK` × the material's crushing strength (1.2 %: joints, eccentric load; brick
+  240 kPa, concrete 360 kPa) crushes the row: it cracks a step a look and crumbles (a 3 m brick wall
+  goes when a row is shot down to under ~23 % of itself).
+- **Its spans**: each voxel's way down to the foot (up a column free, sideways or hanging costing the
+  distance); past its material's span (`spanOf`: laid masonry 0.6 m, an arch's worth; concrete 1.2;
+  timber 3; steel 5) it hangs on nothing: it **cracks and sags** a step a look (`COLLAPSE.sag`, an
+  event `wallCracks`: it gives a moment's warning) and comes down after ~1 s (cut off altogether: at
+  once).
+- **Its foot and balance** (the whole structure in the window): under half its foot, or its centre
+  of mass past what is left of it, it **topples** whole, thrown over the way its weight leans (the
+  top at ~√(2 g H)).
+- **On whoever is beneath it**: each falling piece (a voxel in flight, a rigid chunk) swept against the
+  men round it (`stepFalling`): its harm is its energy ½ m v² (a 30 kg block from 3 m, ~900 J;
+  more on the head), where by the anatomy's zones, its momentum knocks him down (event `crushed`).
+- **Buried**: rubble lying in a man's room (≥ 0.05 m³ of anything that is not the ground) pins him
+  (`e.buried`, `e.pinned`): he cannot move, the weight on him hurts slowly; his friends within 1.6 m
+  dig him out a piece every 0.7 s (`COLLAPSE.digEvery`), anyone can through `digOut(sim, e, n)`; with
+  the rubble off him he gets up (event `dugOut`).
+- The tank gun's own check on its target (sim/tankGun.js `undermine`) stays as it was.
+- Cost: a look ~0.5–3 ms (a 4 m window of a wall at 0.25 m); nothing without a mark.
+
+### Tanks crush what they drive over (sim/tankCrush.js)
+
+By its weight and push against each thing's strength (the push: ~450 kN, μ m g of 62 t; its weight on
+what it climbs ~600 kN):
+
+- **Walls, fences, crates of voxels**: each probe across its bow finds what stands there, its
+  thickness t (a plank's fill counted) and its material; a cantilever from the ground, broken in
+  bending when σ_t b t² / 6 < F y (σ_t: masonry and concrete a tenth of their crushing strength, wood
+  half; F the bow's share of the push, y the probe's height) — or shoved along when μ m g of the
+  whole thing is under the push (a crate, a barrel built of voxels). A brick garden wall (0.25–0.5 m)
+  goes down, a fence, a crate; a 2 m concrete bunker neither breaks nor shifts: it stops the tank
+  (`c.td.blocked`). Rock and steel (not a car's) stop it as before. `breaksInBending(M, t, F, y)`.
+- **Cars** (under its bow or its tracks): shoved (the tank's momentum shared, a plastic hit), then
+  climbed: the roof (holding ~3× its car's weight, `CAR_ROOF`) crushed down to the sills
+  (`c.crushed.flat`: render/cars.js squashes its body), its glass burst (sim/crashGlass.js), the men
+  in it hurt, the car wrecked; the tank rides up over what is left (`c.td.over`, sim/tankDynamics.js:
+  its hull pitches over it).
+- **Loose things** (world.loose: crates, drums): flattened and broken under its tracks (`o.broken`,
+  drawn flat by render/loose.js; a rigid body taken out of the world). models/looseProps.js puts a
+  row of them (or a stack of crates) in a scene.
+- **Trees**: a small one (trunk ≤ 0.22 m radius, `SNAP_R`) snapped at its foot and felled forward
+  (sim/trees.js `fellTree`); one of 0.4 m or more stops it.
+- **Water**: wading a pond (more than 0.15 m at its bow) its hull drives a bow wave (rings,
+  sim/wading.js `ring`, drawn on the water; a splash at the bow, sim/hullSpray.js `bodySplash`) and the
+  water's drag ½ ρ C_d (W · depth) u² holds it back.
+- The tank's drivers (ai/carDriver.js `ahead`) no longer stop for what it crushes (cars under 20 t,
+  walls it breaks), only for men and for what stopped it. On the ground it sits on its tracks (the
+  middle of each track counted, a 0.64 m track's long patch for its sinkage, 0.5 m under its hull:
+  sim/groundContact.js); before, it sank 0.2 m on dry soil and bellied on a bank of coarse voxels.
+
+### The meteor strike's stall (PLAN3 CZ's, traced)
+
+A strike on `shakeLand` froze the page ~20 s in the browser. In node the strike costs a few hundred
+ms over its first steps (the crater, ~300 ejecta, 2–4 rigid chunks of felled trees): the simulation
+alone does not stall. What it throws at the page at once is bounded now: at most `RIGID_DEFAULTS.perStep`
+(8) new rigid chunks a step and `voxelsPerStep` (4000) voxels in them (physics/simPhysics.js
+`capture`: the rest falls the old way), and at most `LANDINGS` (16) debris landings a step heard and
+noted (sim/vessels.js: each was an impact sound synthesised, modal partials and noise, ~300 at once
+for a strike's ejecta). The stall itself, traced in the browser: the meteor's flash, a PointLight
+hidden until the strike (render/natureFx.js), changed the scene's light count when shown and every lit
+shader recompiled; it is kept in the scene now, dark until used. After it the strike's worst frame is
+~3 s (the crater re-meshed on the main thread).
+
 ## Known limits
 
 - Nature's forces (PLAN3 CZ): a quake's building damage is by material, not by the structure's
@@ -975,6 +1100,18 @@ world's.
   rock, only the ground's tremble shows; fissures are lowered columns, not a fault's offset; slides
   move voxels a column at a time (no flowing mass with speed); cars are not shaken. A meteor's crater
   is a simple bowl (no central peak); its ejecta are the voxel debris, not a ray pattern.
+
+- Forces and destruction (PLAN3 DC): the AI's figure does not show the shoulder's kick (`m.recoilPush`
+  is a number; the climb is drawn as before); a vehicle-mounted gun shakes a car's or a boat's body,
+  not a tank's (its coaxial and roof guns are not modelled); the artillery's slide is on the command
+  post's off-map guns (no piece on the map to see it). Fragments: tracked ones are points, not drawn
+  (what they do is: wounds, chips, holes, glass); the statistical hits do not reach the player (the
+  ordnance's `playerHits` do) nor the animals. A collapse looks at a 4 m window of a wall (a building
+  as one owner is looked at in pieces); a sagging span cracks but is not drawn bending; burying
+  counts the rubble's voxels in the man's room (a rigid chunk lying on him counts once it is stamped
+  back). The tank crushes cars and loose things by rule (the car's mesh squashed, not deformed by the
+  tracks), not by contact forces in the rigid world; it does not crush a boat or another tank; the
+  bow wave is rings and a splash on the voxel water, not a displaced surface.
 
 What the impacts, bodies and sounds do not do yet (moved from docs/TODO.md on 2026-11-28; the ones
 to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).

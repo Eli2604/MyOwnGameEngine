@@ -23,11 +23,11 @@ In this order:
 2. **Requested 2026-12-01: water and fluids:**
    - **Blood mixing into water:** blood spreads and dilutes as a cloud in water (ponds, the sea, a river carrying it downstream), reddening it by concentration.
    - **Moving through water:** wading, running, swimming or driving through water makes a bow wave, a wake and splashes, by speed and depth. The wading ripples of PLAN3 R exist; extend them to a real wave shape on the surface.
-3. **Requested 2026-12-01: forces, damage and destruction:**
-   - **Action and reaction:** every shot kicks back its gun, the shooter and the vehicle. A tank rocks on its suspension when it fires, a rifle lifts, a heavy gun pushes its gunner back. Recoil exists in part; make it a force on the bodies.
-   - **Fragments that hit:** an explosion's pieces (and a wall's debris) strike agents and walls with their momentum: wounds, knock-downs, holes.
-   - **Walls that fall under their own weight:** a wall shot through or blasted loses support and crumbles or topples by its load, falling on whoever is beneath (crushed, killed).
-   - **Tanks crush what they drive over** by their weight: crates, barrels, cars (flattened), fences, small walls. Add to the armour range showcase a car, crates and a small pond to drive over and through.
+3. ~~**Requested 2026-12-01: forces, damage and destruction:**~~ Done (branch `destruction`, [DC](plans/PLAN3.md#phase-dc--forces-damage-and-destruction-action-and-reaction-fragments-that-hit-walls-that-fall-tanks-that-crush)).
+   - ~~**Action and reaction:** every shot kicks back its gun, the shooter and the vehicle. A tank rocks on its suspension when it fires, a rifle lifts, a heavy gun pushes its gunner back. Recoil exists in part; make it a force on the bodies.~~
+   - ~~**Fragments that hit:** an explosion's pieces (and a wall's debris) strike agents and walls with their momentum: wounds, knock-downs, holes.~~
+   - ~~**Walls that fall under their own weight:** a wall shot through or blasted loses support and crumbles or topples by its load, falling on whoever is beneath (crushed, killed).~~
+   - ~~**Tanks crush what they drive over** by their weight: crates, barrels, cars (flattened), fences, small walls. Add to the armour range showcase a car, crates and a small pond to drive over and through.~~
 4. **Requested 2026-12-01: agents:**
    - **Spells:**
      - invisibility: a shimmer when moving; seen by dogs or heat;
@@ -58,6 +58,8 @@ In this order:
 ### What the built features have left
 
 One line each; the details are under the phase.
+
+- **Forces, damage and destruction** ([DC](plans/PLAN3.md#phase-dc--forces-damage-and-destruction-action-and-reaction-fragments-that-hit-walls-that-fall-tanks-that-crush)): the AI figure does not show the shoulder's kick; tracked fragments not drawn and the statistical ones not on the player or animals; a collapse looks at a 4 m window; a sagging span not drawn bending; the tank crushes by rule (no contact forces), not boats or tanks; the crater's re-meshing costs a ~3 s frame after a meteor strike (the meshing falls back to the main thread).
 
 - **The user's bugs of 2026-11-30, done 2026-12-01** (docs/engine: vehicles, people-and-ai, performance-and-rendering, editor-and-tools): your own climb (walk/rockClimb.js, E at the top) still tops out the old way; the stand-in figures (before the sculpt is in) are not posed on the rock; ~~low is ~45 % brighter than medium in winterMorning (a step of the ladder still shows)~~ (fixed, branch `darkFog`: the x-ray's 96 % dark screen overlay was drawn over every scene with the vision off, and medium's grade crushed what came through it further; without it medium and low within ~3 %); entering the walk froze the headless page 33–44 s the first time; the winterMorning driver is drawn with a rifle on his back; the bfcache path not measured (headless CDP never caches the page).
 

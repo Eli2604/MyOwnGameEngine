@@ -408,8 +408,20 @@ round that misses ends.
 - **The turret and the gun** (sim/tankDynamics.js; the tank 62 t, 1.1 MW, reload 6 s): the turret
   traverses at its drive's **40°/s** and the gun elevates at **4°/s** (−9° to +20°, stabilised),
   laid by the fire control (`c.td.lay`) or by hand. Firing, the barrel recoils (back 0.55 m over
-  ~0.46 s, drawn) and the hull rocks on its springs. A parked tank (handbrake on, no throttle) stays
-  where it is. The mesh (rig/tankMesh.js) eases to the stepped angles each frame, so the turret
+  ~0.46 s, drawn) and the hull takes the round's momentum (PLAN3 DC, sim/reaction.js `hullKick`: a
+  120 mm HE 35 kN·s, an APFSDS 26 kN·s): it surges back ~0.5 m/s (braked out in a few cm), nods back
+  on its torsion bars (~0.8°) and, the turret turned, rolls away from the shot (~2.5°), drawn by
+  `c.pitchS` and `c.rollS`. A parked tank (handbrake on, no throttle) stays where it is.
+- **Crushing what it drives over** (PLAN3 DC, sim/tankCrush.js; [physics-and-sound.md](physics-and-sound.md#tanks-crush-what-they-drive-over-simtankcrushjs)):
+  walls, fences and crates by their bending strength against its push (a brick garden wall goes
+  down, the 2 m concrete bunker stops it), cars shoved, climbed and crushed flat (the roof to the
+  sills, the glass out, the hull riding up over them), loose crates and drums flattened, a sapling
+  snapped, a pond waded with a bow wave. Its drivers no longer stop for what it crushes. The range
+  has them on the driving tank's lap, out of the firing lane (z 30–50): a car across its way at
+  (60, 21), three crates and two stacked (70, 21.5), three drums (79, 22.5), a fence (87, 24) on its
+  way out; a pond in a low bank (90, 87; a metre of water) and a birch sapling (52.5, 80) on its way
+  back. On the ground it sits on its tracks (sim/groundContact.js: a track's long patch, 0.5 m under
+  its hull; it had sunk 0.2 m on dry soil and bellied on the bank's voxel steps). The mesh (rig/tankMesh.js) eases to the stepped angles each frame, so the turret
   turns smoothly between the sim's steps; the recoil and the muzzle flash run on the screen's clock.
 - **The fire control** (sim/launchers.js `tankFireControl`): between shots it watches its sector
   (±50° at 15°/s, a pause at each end); 4.5 s before a shot it lays on the target (`laySolution`:

@@ -1974,6 +1974,29 @@ dialogue) in his left hand by its edge, the right out; walking, in his left hand
 launch, on his lap. Drawn (render/frigateCrew.js Props) on his hands' bones when his full figure
 is, a few sheets, the top one written over; at the pose's point beside the stand-in otherwise.
 
+## Recoil, fragments and falling masonry on a man (PLAN3 DC)
+
+- **His weapon's kick** (ai/recoil.js `riseFor`, `shotReaction`; sim/reaction.js): each round's
+  momentum and its gases' (I = m v + m_c · 1500 m/s; 6.3 N·s a 5.56 mm round, 9.5 a 7.62) goes back
+  into the gun (I / M), his shoulder and arms (I / (M + 6 kg); on a bipod his body, 40 kg) and him
+  (I / (M + 85 kg)). The muzzle's rise is one rule for the AI and for you: the weapon's own aimed,
+  1/0.6 of it at the hip, 0.35 on a bipod; the AI's climb (`stepClimb`) takes it whole, your view
+  `VIEW_SHARE` of it. `m.recoilPush` (m/s of his shoulder, eased off in ~0.1 s) and
+  `m.recoilImpulse` are kept on the man. A mounted gun's gunner (ai/mountedGuns.js) takes 30 % of each
+  round in his grips: `m.recoilLean` (rad), eased off in 0.25 s.
+- **Fragments** (sim/fragments.js; [physics-and-sound.md](physics-and-sound.md#fragments-simfragmentsjs)):
+  a grenade's, a shell's, a rocket's pieces wound him where they go in, by the anatomy (sim/wounds.js
+  `wound`, kind `fragment`: `e.woundList` has the segment, the vessels and organs on its path), a
+  piece's damage by its energy over a rifle round's; a wall between him and the burst takes them. The
+  blast's impulse and his pieces' momentum, over his mass, stagger him (Δv 0.6 m/s) or knock him
+  down (1.5: a grenade within ~1 m). Lying down he presents a fifth of his standing area.
+- **Falling masonry** (sim/collapse.js; [physics-and-sound.md](physics-and-sound.md#walls-that-fall-under-their-own-weight-simcollapsejs)):
+  a piece of a wall coming down on him hurts him by its energy, where it lands by his zones (the head
+  1.6×), knocks him down by its momentum (`e.crushWounds`, event `crushed`). Rubble lying in his room
+  buries him (`e.buried`, `e.pinned`, `e.down`): he cannot move, its weight hurts him slowly; a friend
+  of his side within 1.6 m digs him out a piece every 0.7 s (`f.digging`), `digOut(sim, e, n)` for
+  anyone else; free of it he gets up (event `dugOut`).
+
 ## Known limits
 
 What the people and the AI do not do yet, and what still looks wrong (moved from docs/TODO.md on
