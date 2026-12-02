@@ -2,8 +2,11 @@
  * A climber (a showcase of ai/climbAI.js): a man who climbs a lane of the climbing rock nearest
  * him (models/climbRock.js) — his hands and feet on its holds, a move at a time, his forearms
  * pumping — tops out, rests, abseils back down its face and starts again (sim/climbers.js).
- * Put him by a rock's foot.
+ * Put him by a rock's foot. Dressed as a climber (ai/archetypes.js dressedAs: light trousers, a bright
+ * T-shirt, climbing shoes; no soldier's kit), each level his own colours.
  */
+import { dressedAs } from '../ai/archetypes.js';
+
 export default {
   label: 'Climber (climbs the nearest rock, over and over)',
   params: {
@@ -13,6 +16,7 @@ export default {
   },
   build(p) {
     const skills = { regular: ['vault', 'mantle', 'climbJump', 'rockClimb'], veteran: ['vault', 'mantle', 'climbJump', 'rockClimb', 'crimping'], elite: ['vault', 'mantle', 'climbJump', 'rockClimb', 'crimping', 'overhangs', 'dyno'] }[p.level] ?? null;
-    return { prims: [], enemies: [{ p: [0, 0, 0], climber: { lane: p.lane, rest: p.rest }, guardCtl: true, skills, loadout: 'unarmed' }] };
+    const k = ['regular', 'veteran', 'elite'].indexOf(p.level) + Math.max(0, p.lane);
+    return { prims: [], enemies: [{ p: [0, 0, 0], climber: { lane: p.lane, rest: p.rest }, guardCtl: true, skills, loadout: 'unarmed', ...dressedAs('climber', k) }] };
   },
 };

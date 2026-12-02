@@ -711,10 +711,11 @@ export const SCENARIOS = {
     walkStart: { p: [8.4, null, 9.6], yaw: Math.PI },
     objects: [
       { type: 'furnishedHouse', params: {}, x: 9, z: 7 },
-      { type: 'actor', params: { act: 'sit', delay: 2 }, x: 6.6, z: 6.4, y: 0.1 },
-      { type: 'actor', params: { act: 'sit', delay: 4 }, x: 7.6, z: 5.6, y: 0.1 },
-      { type: 'actor', params: { act: 'sit', delay: 3 }, x: 11.6, z: 7.6, y: 0.1 },
-      { type: 'actor', params: { act: 'sit', delay: 5 }, x: 8.2, z: 9.4, y: 3.0 },
+      // (the family at home in their own clothes, not soldiers in kit: models/actor.js dress)
+      { type: 'actor', params: { act: 'sit', delay: 2, dress: 'civilian' }, x: 6.6, z: 6.4, y: 0.1 },
+      { type: 'actor', params: { act: 'sit', delay: 4, dress: 'civilian' }, x: 7.6, z: 5.6, y: 0.1 },
+      { type: 'actor', params: { act: 'sit', delay: 3, dress: 'civilian' }, x: 11.6, z: 7.6, y: 0.1 },
+      { type: 'actor', params: { act: 'sit', delay: 5, dress: 'civilian' }, x: 8.2, z: 9.4, y: 3.0 },
     ],
   },
   gravityLab: {

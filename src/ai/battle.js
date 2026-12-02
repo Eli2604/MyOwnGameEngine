@@ -17,6 +17,7 @@ import { carToWorld } from '../sim/carPhysics.js';
 import { boardSeat, seatWorld } from '../sim/boats.js';
 import { driveTo } from './carDriver.js';
 import { vehicleKind } from './vehicleSides.js';
+import { dressedAs } from './archetypes.js';
 
 export function stepBattle(ctx, dt) {
   manVehicles(ctx);
@@ -52,6 +53,8 @@ export function manVehicles(ctx) {
         guardCtl: true, // (in his seat: neither the guard AI nor a squad moves him)
         name: `${v.label ?? kind} ${i === 0 ? 'driver' : i === n - 1 && (v.mountedGun ?? v.params?.mountedGun) ? 'gunner' : `crew ${i + 1}`}`,
       };
+      // (a civilian in his own clothes, no soldier's kit; a coat and a scarf on a cold day: ai/archetypes.js dressedAs)
+      if (civ) Object.assign(m, dressedAs((w.ambient ?? 15) < 5 ? 'winter' : 'home', i + Math.round(Math.abs(v.x ?? 0) * 7 + Math.abs(v.z ?? 0) * 3)));
       if (v.bk && i === 0 && v.params?.crewStart === 'vault') {
         // a stunt rider: off to its side; he runs at it and vaults on (sim/bikeDynamics.js stepRiders)
         m.p = carToWorld(v, [-4, 0, -4.5]);

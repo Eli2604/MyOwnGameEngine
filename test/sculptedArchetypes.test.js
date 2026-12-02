@@ -126,3 +126,28 @@ test('the outfit\'s cloth-like pieces give way to the garments near; the plate s
   f.setOutfit(ARCHETYPES.magician.outfit);
   assert.ok(f.outfitParts.magician.every((m) => m.visible), 'far: all of it, his silhouette');
 });
+
+test('people dressed for where they are (browser check round 5: soldiers in full kit on the sofa, at the wheel, on the crag)', async () => {
+  const { dressedAs, DRESS_KINDS } = await import('../src/ai/archetypes.js');
+  const { MODELS, defaultParams } = await import('../src/models/index.js');
+  const { SCENARIOS } = await import('../src/scenarios.js');
+  const noKit = (m, what) => {
+    assert.equal(m.outfit?.id, 'civilian', `${what}: in his own clothes`);
+    assert.ok(m.kitGiven && m.kit.armour === 'none' && !m.kit.helmet && m.kit.pack === 'none' && m.kit.radio === 'none' && !m.kit.nvg, `${what}: no soldier's kit`);
+    assert.ok(m.looks?.cloth && m.looks.groom, `${what}: clothes by patterns, his own groom`);
+  };
+  for (const kind of DRESS_KINDS) for (let k = 0; k < 4; k++) noKit(dressedAs(kind, k), `${kind} ${k}`);
+  const txt = (kind, k = 0) => JSON.stringify(dressedAs(kind, k).looks.cloth);
+  assert.ok(/coat/.test(txt('winter')) && /scarf/.test(txt('winter')) && !/coat/.test(txt('home')), 'a coat and a scarf out on a winter morning');
+  assert.ok(/Climbing shoes/.test(txt('climber')), 'climbing shoes on the rock');
+  assert.notEqual(JSON.stringify(dressedAs('home', 0).looks), JSON.stringify(dressedAs('home', 1).looks), 'each his own');
+  // the crag's climbers, the furnished house's family
+  const climber = MODELS.climber.build(defaultParams('climber')).enemies[0];
+  noKit(climber, 'the climber');
+  assert.equal(climber.kit.primary, 'none');
+  const sit = (o) => MODELS.actor.build({ ...defaultParams('actor'), ...o }).enemies[0];
+  noKit(sit({ dress: 'civilian' }), 'a civilian actor');
+  assert.equal(sit({}).outfit, undefined, 'an actor a soldier unless dressed otherwise');
+  const fam = SCENARIOS.furnishedHouse.objects.filter((o) => o.type === 'actor');
+  assert.ok(fam.length === 4 && fam.every((o) => o.params.dress === 'civilian'), 'the house’s people at home');
+});
