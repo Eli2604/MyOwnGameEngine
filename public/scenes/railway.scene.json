@@ -1,0 +1,13 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "railway",
+ "name": "Port city – Railway (to Eastgate)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "portCity",
+ "at": {
+  "zone": "railway"
+ }
+}

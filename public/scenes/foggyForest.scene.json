@@ -1,0 +1,13 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "foggyForest",
+ "name": "Fantasy world – Forest in the fog valley",
+ "start": {
+  "as": "environment"
+ },
+ "base": "fantasy",
+ "at": {
+  "zone": "forest"
+ }
+}

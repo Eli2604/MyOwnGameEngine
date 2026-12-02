@@ -1,0 +1,173 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "terrainWater",
+ "name": "Water on the land and the sea by its floor: run-off, a mudflow, a river in flood, waves breaking, the tide",
+ "description": "A valley running down to a sandy shore (PLAN3 CX). Rain the ground cannot take runs down the slopes in sheets, gathers into rills in the V of the valley and runs into the river (Weather › Rain: 60 mm/h and more); on the bare soil of the slope to the west a heavy flow carries the earth down as a mudflow and lays it where the slope eases. The river, in its channel across the flood plain, rises with the run-off, overflows onto the plain beside it and drains back when the rain stops; ponds and rivers evaporate in the sun. The sea along the south: its waves shoal over the sloping sand, turn to face the shore and break (spilling on the gentle beach); the tide (a 3 m range at springs) rises and falls over the hours with the moon (Weather › time). sim/runoff.js, sim/openWater.js, sim/seaState.js, render/oceanShore.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Water on the land and the sea by its floor: run-off, a mudflow, a river in flood, waves breaking, the tide",
+  "description": "A valley running down to a sandy shore (PLAN3 CX). Rain the ground cannot take runs down the slopes in sheets, gathers into rills in the V of the valley and runs into the river (Weather › Rain: 60 mm/h and more); on the bare soil of the slope to the west a heavy flow carries the earth down as a mudflow and lays it where the slope eases. The river, in its channel across the flood plain, rises with the run-off, overflows onto the plain beside it and drains back when the rain stops; ponds and rivers evaporate in the sun. The sea along the south: its waves shoal over the sloping sand, turn to face the shore and break (spilling on the gentle beach); the tide (a 3 m range at springs) rises and falls over the hours with the moon (Weather › time). sim/runoff.js, sim/openWater.js, sim/seaState.js, render/oceanShore.js.",
+  "world": {
+   "size": [
+    40,
+    9,
+    40
+   ],
+   "h": 0.25,
+   "ground": "none"
+  },
+  "weather": {
+   "ambient": 16,
+   "humidity": 0.7,
+   "windSpeed": 7,
+   "windDir": 270,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.7,
+   "clouds": 0.4,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 195,
+   "year": 2026,
+   "time": 15,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2,
+   "tideRange": 3
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    6,
+    9,
+    46
+   ],
+   "target": [
+    20,
+    2.5,
+    22
+   ]
+  },
+  "walkStart": {
+   "p": [
+    14,
+    null,
+    16
+   ],
+   "yaw": 3.141592653589793
+  },
+  "objects": [
+   {
+    "type": "terrain",
+    "params": {
+     "width": 40,
+     "depth": 40,
+     "base": 2.5,
+     "surface": "grass",
+     "moisture": 0.3,
+     "level": -1.4,
+     "sea": true,
+     "tideRange": 3,
+     "fetch": 0,
+     "seed": 7,
+     "areas": [
+      {
+       "name": "Hills",
+       "shape": "rectangle",
+       "x": 0,
+       "z": -20,
+       "width": 60,
+       "depth": 30,
+       "height": 4,
+       "slope": 14,
+       "profile": "linear",
+       "surface": "keep"
+      },
+      {
+       "name": "Valley west side",
+       "shape": "rectangle",
+       "x": -10,
+       "z": -12,
+       "width": 14,
+       "depth": 16,
+       "height": 1.5,
+       "slope": 6,
+       "profile": "linear",
+       "surface": "keep"
+      },
+      {
+       "name": "Valley east side",
+       "shape": "rectangle",
+       "x": 10,
+       "z": -12,
+       "width": 14,
+       "depth": 16,
+       "height": 1.5,
+       "slope": 6,
+       "profile": "linear",
+       "surface": "keep"
+      },
+      {
+       "name": "Bare slope",
+       "shape": "rectangle",
+       "x": -14,
+       "z": -10,
+       "width": 10,
+       "depth": 12,
+       "height": 0,
+       "slope": 0,
+       "surface": "soil",
+       "mode": "add"
+      },
+      {
+       "name": "River",
+       "shape": "rectangle",
+       "x": 0,
+       "z": 2,
+       "width": 60,
+       "depth": 1.6,
+       "height": -0.7,
+       "slope": 0.25,
+       "surface": "water",
+       "level": -0.45
+      },
+      {
+       "name": "Beach",
+       "shape": "rectangle",
+       "x": 0,
+       "z": 18,
+       "width": 60,
+       "depth": 22,
+       "height": -3.2,
+       "slope": 13,
+       "profile": "linear",
+       "surface": "sand"
+      }
+     ]
+    },
+    "x": 20,
+    "z": 20
+   }
+  ]
+ }
+}

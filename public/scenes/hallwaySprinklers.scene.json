@@ -1,0 +1,13 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "hallwaySprinklers",
+ "name": "Carrier, islands and a spaceship – HQ corridor (sprinklers)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "carrier",
+ "at": {
+  "zone": "headquarters"
+ }
+}

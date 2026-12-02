@@ -1,0 +1,25 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "winterTea",
+ "name": "Carrier, islands and a spaceship – Lake house: tea on the veranda (a cold snap: the lake frozen)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "carrier",
+ "at": {
+  "zone": "lake",
+  "weather": {
+   "ambient": -4,
+   "humidity": 0.85,
+   "windSpeed": 1.5,
+   "windDir": 60,
+   "rain": 0.5,
+   "fog": 0.05,
+   "sunshine": 0.35,
+   "season": "winter",
+   "snowCover": 0.12,
+   "iceCover": 0.1
+  }
+ }
+}

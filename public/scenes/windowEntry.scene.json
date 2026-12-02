@@ -1,0 +1,348 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "windowEntry",
+ "name": "Office block: in through the windows off the roof",
+ "description": "An office block (a simple shell: two storeys, the upper one glazed on its east side) at dusk. A blue fire team on its flat roof with the objective in the room under it: the leader signals a window entry; each man with a rope goes to the edge over his window, ties it off and throws it down; they go over together, down the wall, and hang braced beside the panes; each sets a glass breaker on his pane, and on \"Go!\" the panes shatter at once and they go in through the openings; the others follow down the ropes; inside each takes his side of the window, weapon up, and the leader calls the room clear (ai/windowEntry.js). Set the Window entry of the squad to \"swing\" (or take away its glass breakers) and they go in by force: a swing out from the wall and back in through the glass feet first. The leader carries a flare gun (sim/signalFlares.js) and a laser designator (ai/laserMark.js); a second blue team waits on the ground to the east.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Office block: in through the windows off the roof",
+  "description": "An office block (a simple shell: two storeys, the upper one glazed on its east side) at dusk. A blue fire team on its flat roof with the objective in the room under it: the leader signals a window entry; each man with a rope goes to the edge over his window, ties it off and throws it down; they go over together, down the wall, and hang braced beside the panes; each sets a glass breaker on his pane, and on \"Go!\" the panes shatter at once and they go in through the openings; the others follow down the ropes; inside each takes his side of the window, weapon up, and the leader calls the room clear (ai/windowEntry.js). Set the Window entry of the squad to \"swing\" (or take away its glass breakers) and they go in by force: a swing out from the wall and back in through the glass feet first. The leader carries a flare gun (sim/signalFlares.js) and a laser designator (ai/laserMark.js); a second blue team waits on the ground to the east.",
+  "world": {
+   "size": [
+    40,
+    11,
+    24
+   ],
+   "h": 0.2,
+   "ground": "concrete"
+  },
+  "weather": {
+   "ambient": 17,
+   "humidity": 0.5,
+   "windSpeed": 1.5,
+   "windDir": 0,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 20.2,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    27,
+    7.5,
+    21
+   ],
+   "target": [
+    15,
+    5,
+    11
+   ]
+  },
+  "walkStart": {
+   "p": [
+    24,
+    null,
+    17
+   ],
+   "yaw": -2.2
+  },
+  "objects": [
+   {
+    "type": "officeShell",
+    "params": {
+     "width": 10,
+     "depth": 10,
+     "storeys": 2
+    },
+    "x": 10,
+    "z": 12
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "tempered",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 14.8,
+    "z": 9.6,
+    "y": 0.9,
+    "rotation": 90
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "tempered",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 14.8,
+    "z": 12,
+    "y": 0.9,
+    "rotation": 90
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "tempered",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 14.8,
+    "z": 14.4,
+    "y": 0.9,
+    "rotation": 90
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "tempered",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 14.8,
+    "z": 9.6,
+    "y": 4.3,
+    "rotation": 90
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "tempered",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 14.8,
+    "z": 12,
+    "y": 4.3,
+    "rotation": 90
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "tempered",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 14.8,
+    "z": 14.4,
+    "y": 4.3,
+    "rotation": 90
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "laminated",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 7.6,
+    "z": 16.8,
+    "y": 0.9,
+    "rotation": 0
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "laminated",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 10,
+    "z": 16.8,
+    "y": 0.9,
+    "rotation": 0
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "laminated",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 12.4,
+    "z": 16.8,
+    "y": 0.9,
+    "rotation": 0
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "laminated",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 7.6,
+    "z": 16.8,
+    "y": 4.3,
+    "rotation": 0
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "laminated",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 10,
+    "z": 16.8,
+    "y": 4.3,
+    "rotation": 0
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "laminated",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 12.4,
+    "z": 16.8,
+    "y": 4.3,
+    "rotation": 0
+   },
+   {
+    "type": "squad",
+    "params": {
+     "unit": "Alpha",
+     "side": "blue",
+     "threatX": 1,
+     "threatZ": 0,
+     "threatDown": 3.2,
+     "level": 7,
+     "ropes": 4,
+     "glassBreakers": true,
+     "flareGun": true,
+     "training": "elite"
+    },
+    "x": 10,
+    "z": 12
+   },
+   {
+    "type": "squad",
+    "params": {
+     "unit": "Bravo",
+     "side": "blue",
+     "threatX": -8,
+     "threatZ": 0,
+     "size": 2
+    },
+    "x": 33,
+    "z": 12
+   }
+  ]
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "grassFire",
+ "name": "Carrier, islands and a spaceship – Meadow: grass fire",
+ "start": {
+  "as": "environment"
+ },
+ "base": "carrier",
+ "at": {
+  "zone": "meadow"
+ }
+}

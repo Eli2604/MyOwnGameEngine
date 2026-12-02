@@ -1,0 +1,13 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "gasCylinders",
+ "name": "Carrier, islands and a spaceship – Below deck (the gas cylinders in the store room)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "carrier",
+ "at": {
+  "zone": "below"
+ }
+}

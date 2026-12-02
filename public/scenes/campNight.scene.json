@@ -1,0 +1,48 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "campNight",
+ "name": "Carrier, islands and a spaceship – Military base (camp island) (at night)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "carrier",
+ "at": {
+  "zone": "camp",
+  "weather": {
+   "ambient": 12,
+   "humidity": 0.7,
+   "windSpeed": 4,
+   "windDir": 20,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.9,
+   "clouds": 0.15,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 23.5,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  }
+ }
+}

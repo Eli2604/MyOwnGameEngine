@@ -1,0 +1,181 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "riverBank",
+ "name": "At the bank: water-shy animals stop at a stream and call (sim/waterShy.js)",
+ "description": "A meadow on a still afternoon, a stream across it (four metres wide, waist deep). On its west bank a flock of sheep, rabbits, a cat and a troop of macaques. A man walks the west side of the meadow, up and down along the hedge: what he comes near moves off from him, east, and so to the water. None of them goes in: at the edge each stops, looks over the water and calls (a bleat, a squeal, a bark), hesitates and goes along the bank instead. Fire a shot (or walk up) and they flee along it, not through it. Sheep, rabbits, cats, monkeys and the apes are water-shy (a paddle deep at most); deer, dogs and horses would swim. sim/waterShy.js, sim/animals.js, sim/monkeys.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "At the bank: water-shy animals stop at a stream and call (sim/waterShy.js)",
+  "description": "A meadow on a still afternoon, a stream across it (four metres wide, waist deep). On its west bank a flock of sheep, rabbits, a cat and a troop of macaques. A man walks the west side of the meadow, up and down along the hedge: what he comes near moves off from him, east, and so to the water. None of them goes in: at the edge each stops, looks over the water and calls (a bleat, a squeal, a bark), hesitates and goes along the bank instead. Fire a shot (or walk up) and they flee along it, not through it. Sheep, rabbits, cats, monkeys and the apes are water-shy (a paddle deep at most); deer, dogs and horses would swim. sim/waterShy.js, sim/animals.js, sim/monkeys.js.",
+  "world": {
+   "size": [
+    40,
+    8,
+    28
+   ],
+   "h": 0.25,
+   "ground": "none"
+  },
+  "weather": {
+   "ambient": 18,
+   "humidity": 0.6,
+   "windSpeed": 1,
+   "windDir": 90,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.85,
+   "clouds": 0.3,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 190,
+   "year": 2026,
+   "time": 15.5,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    29.5,
+    3.3,
+    9.5
+   ],
+   "target": [
+    19.5,
+    1.7,
+    14.5
+   ]
+  },
+  "walkStart": {
+   "p": [
+    34,
+    null,
+    14
+   ],
+   "yaw": -1.5707963267948966
+  },
+  "objects": [
+   {
+    "type": "terrain",
+    "params": {
+     "width": 40,
+     "depth": 28,
+     "base": 1.5,
+     "surface": "grass",
+     "moisture": 0.5,
+     "areas": [
+      {
+       "name": "Stream",
+       "shape": "rectangle",
+       "x": 4.5,
+       "z": 0,
+       "width": 4,
+       "depth": 30,
+       "height": -1.2,
+       "slope": 0.6,
+       "surface": "water",
+       "level": -0.4
+      }
+     ]
+    },
+    "x": 20,
+    "z": 14
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "sheep",
+     "count": 6,
+     "range": 6,
+     "seed": 3
+    },
+    "x": 18,
+    "z": 12,
+    "y": "auto"
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "rabbit",
+     "count": 3,
+     "range": 4,
+     "seed": 5
+    },
+    "x": 19,
+    "z": 19,
+    "y": "auto"
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "cat",
+     "count": 1,
+     "range": 4,
+     "seed": 2
+    },
+    "x": 20,
+    "z": 7,
+    "y": "auto"
+   },
+   {
+    "type": "monkeys",
+    "params": {
+     "species": "macaque",
+     "count": 5,
+     "range": 5,
+     "seed": 4
+    },
+    "x": 17,
+    "z": 17,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 8,
+     "crownRadius": 2.6,
+     "seed": 5
+    },
+    "x": 10,
+    "z": 21,
+    "y": "auto"
+   },
+   {
+    "type": "enemy",
+    "params": {
+     "count": 1,
+     "weapon": "unarmed",
+     "patrol": "route",
+     "patrolWidth": 3,
+     "patrolDepth": 20,
+     "patrolOffsetX": 0,
+     "patrolOffsetZ": 0
+    },
+    "x": 7,
+    "z": 14
+   }
+  ]
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "neighbourhood",
+ "name": "Carrier, islands and a spaceship – Garden on a dry day",
+ "start": {
+  "as": "environment"
+ },
+ "base": "carrier",
+ "at": {
+  "zone": "dryGarden"
+ }
+}

@@ -1,0 +1,361 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "gravityLab",
+ "name": "Gravity zones: weightless, the moon, sideways (PLAN2 F)",
+ "description": "Three bays, each with its own gravity: weightless (the shards of its window and the leaves of its maple drift off and keep drifting; walk in and you float: Space up, C down), the moon's 1.6 m/s² (they sink slowly, bounce high) and a field pulling sideways (everything lands on one side). The windows break by themselves one after another; throw a grenade (3) at the crates. A guard walks his rounds into the weightless bay and floats off, tumbling slowly, treading the air, grabbing at what he drifts past. A fountain in each bay (its jet as high as the pull there lets it: weightless it slows and hangs as a cloud of drops, and the basin’s water lifts out as globes drifting about the bay; on the moon it rises slowly and falls back slowly; sideways it arcs off to the side). A brazier burns in each bay: weightless its flame is a ball round the coals, its smoke hanging round it; on the moon a short slow flame; sideways the flame and its smoke lean away from the pull. Edit world › Gravity zone: a box or a sphere, its strength and direction. sim/gravity.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Gravity zones: weightless, the moon, sideways (PLAN2 F)",
+  "description": "Three bays, each with its own gravity: weightless (the shards of its window and the leaves of its maple drift off and keep drifting; walk in and you float: Space up, C down), the moon's 1.6 m/s² (they sink slowly, bounce high) and a field pulling sideways (everything lands on one side). The windows break by themselves one after another; throw a grenade (3) at the crates. A guard walks his rounds into the weightless bay and floats off, tumbling slowly, treading the air, grabbing at what he drifts past. A fountain in each bay (its jet as high as the pull there lets it: weightless it slows and hangs as a cloud of drops, and the basin’s water lifts out as globes drifting about the bay; on the moon it rises slowly and falls back slowly; sideways it arcs off to the side). A brazier burns in each bay: weightless its flame is a ball round the coals, its smoke hanging round it; on the moon a short slow flame; sideways the flame and its smoke lean away from the pull. Edit world › Gravity zone: a box or a sphere, its strength and direction. sim/gravity.js.",
+  "world": {
+   "size": [
+    36,
+    12,
+    16
+   ],
+   "h": 0.2,
+   "ground": "concrete"
+  },
+  "weather": {
+   "ambient": 14,
+   "humidity": 0.5,
+   "windSpeed": 0.8,
+   "windDir": 90,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "autumn",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 300,
+   "year": 2026,
+   "time": 15,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    18,
+    5,
+    24
+   ]
+  },
+  "walkStart": {
+   "p": [
+    18,
+    null,
+    3
+   ],
+   "yaw": 1.5707963267948966
+  },
+  "objects": [
+   {
+    "type": "gravityZone",
+    "params": {
+     "shape": "box",
+     "width": 11,
+     "height": 14,
+     "depth": 16,
+     "strength": 0,
+     "edge": 0.5
+    },
+    "x": 7,
+    "z": 8,
+    "y": -2
+   },
+   {
+    "type": "crate",
+    "params": {
+     "size": 0.8
+    },
+    "x": 5,
+    "z": 9,
+    "y": "auto"
+   },
+   {
+    "type": "crate",
+    "params": {
+     "size": 0.8
+    },
+    "x": 6,
+    "z": 9,
+    "y": "auto"
+   },
+   {
+    "type": "crate",
+    "params": {
+     "size": 0.6
+    },
+    "x": 5.5,
+    "z": 9,
+    "y": 0.9
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.4,
+     "height": 1.6,
+     "glass": "float",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "grid",
+     "cols": 2,
+     "rows": 2,
+     "breakAt": 5
+    },
+    "x": 9,
+    "z": 6,
+    "y": 0.8
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "maple",
+     "height": 4.5,
+     "crownRadius": 1.6,
+     "seed": 7
+    },
+    "x": 8,
+    "z": 12,
+    "y": "auto"
+   },
+   {
+    "type": "enemy",
+    "params": {
+     "count": 1,
+     "spread": 0,
+     "patrol": "route",
+     "patrolWidth": 14,
+     "patrolDepth": 1
+    },
+    "x": 11,
+    "z": 4
+   },
+   {
+    "type": "waterJet",
+    "params": {
+     "radius": 0.8,
+     "height": 2.5,
+     "rate": 1
+    },
+    "x": 4,
+    "z": 4
+   },
+   {
+    "type": "brazier",
+    "params": {
+     "height": 0.9,
+     "radius": 0.4,
+     "smoke": 0.8
+    },
+    "x": 4.5,
+    "z": 7
+   },
+   {
+    "type": "gravityZone",
+    "params": {
+     "shape": "box",
+     "width": 11,
+     "height": 14,
+     "depth": 16,
+     "strength": 1.62,
+     "dirY": -1,
+     "edge": 0.5
+    },
+    "x": 18,
+    "z": 8,
+    "y": -2
+   },
+   {
+    "type": "crate",
+    "params": {
+     "size": 0.8
+    },
+    "x": 16,
+    "z": 9,
+    "y": "auto"
+   },
+   {
+    "type": "crate",
+    "params": {
+     "size": 0.8
+    },
+    "x": 17,
+    "z": 9,
+    "y": "auto"
+   },
+   {
+    "type": "crate",
+    "params": {
+     "size": 0.6
+    },
+    "x": 16.5,
+    "z": 9,
+    "y": 0.9
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.4,
+     "height": 1.6,
+     "glass": "float",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "grid",
+     "cols": 2,
+     "rows": 2,
+     "breakAt": 8
+    },
+    "x": 20,
+    "z": 6,
+    "y": 0.8
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "maple",
+     "height": 4.5,
+     "crownRadius": 1.6,
+     "seed": 18
+    },
+    "x": 19,
+    "z": 12,
+    "y": "auto"
+   },
+   {
+    "type": "waterJet",
+    "params": {
+     "radius": 0.8,
+     "height": 2.5,
+     "rate": 1
+    },
+    "x": 15,
+    "z": 4
+   },
+   {
+    "type": "brazier",
+    "params": {
+     "height": 0.9,
+     "radius": 0.4,
+     "smoke": 0.8
+    },
+    "x": 15.5,
+    "z": 7
+   },
+   {
+    "type": "gravityZone",
+    "params": {
+     "shape": "box",
+     "width": 11,
+     "height": 14,
+     "depth": 16,
+     "strength": 9.81,
+     "dirX": 1,
+     "dirY": -0.4,
+     "edge": 0.5
+    },
+    "x": 29,
+    "z": 8,
+    "y": -2
+   },
+   {
+    "type": "crate",
+    "params": {
+     "size": 0.8
+    },
+    "x": 27,
+    "z": 9,
+    "y": "auto"
+   },
+   {
+    "type": "crate",
+    "params": {
+     "size": 0.8
+    },
+    "x": 28,
+    "z": 9,
+    "y": "auto"
+   },
+   {
+    "type": "crate",
+    "params": {
+     "size": 0.6
+    },
+    "x": 27.5,
+    "z": 9,
+    "y": 0.9
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.4,
+     "height": 1.6,
+     "glass": "float",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "grid",
+     "cols": 2,
+     "rows": 2,
+     "breakAt": 11
+    },
+    "x": 31,
+    "z": 6,
+    "y": 0.8
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "maple",
+     "height": 4.5,
+     "crownRadius": 1.6,
+     "seed": 29
+    },
+    "x": 30,
+    "z": 12,
+    "y": "auto"
+   },
+   {
+    "type": "waterJet",
+    "params": {
+     "radius": 0.8,
+     "height": 2.5,
+     "rate": 1
+    },
+    "x": 26,
+    "z": 4
+   },
+   {
+    "type": "brazier",
+    "params": {
+     "height": 0.9,
+     "radius": 0.4,
+     "smoke": 0.8
+    },
+    "x": 32.5,
+    "z": 7
+   }
+  ]
+ }
+}

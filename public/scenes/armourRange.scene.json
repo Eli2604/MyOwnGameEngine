@@ -1,0 +1,441 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "armourRange",
+ "name": "Armour range: a tank, a rocket truck, a naval launcher (PLAN2 I)",
+ "description": "A firing range. A main battle tank (after the Leopard 2 class) watches its sector, lays its gun on a concrete bunker 70 m off and fires every 12 s, two HE rounds and an APFSDS in turn (real ballistics, a tracer): the HE bursts on the bunker (the face broken out, the blast, fragments, fire, dust, chips), the long rod punches through it and spalls its back; shot away at its foot, the bunker comes down. Rounds that miss end in the earth berm at the end of the range. A second tank drives round the range, its gunner sweeping his sector and laying on the targets. A rocket launcher truck (after the HIMARS class) raises its pod and ripples six rockets at targets 230 m down the range every 60 s. A naval canister launcher (after the Mk 141 class) on the quay sends a missile out of each of its four canisters in turn. Walk up to the tank or the truck and take them (E): W/S, A/D (the tank turns on the spot), J/L the turret or the pod, I/K the gun, Space fires. Drive the tank through the brick wall. sim/tankDynamics.js, sim/launchers.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "movie": {
+   "version": 2,
+   "active": 0,
+   "sequences": [
+    {
+     "name": "Tank: the route",
+     "clips": [
+      {
+       "camera": "Tank tracking",
+       "start": 0,
+       "dur": 76,
+       "from": 0,
+       "transition": "cut",
+       "tdur": 0.6
+      }
+     ],
+     "clock": "sim",
+     "simSpeed": 1,
+     "fadeIn": 0.5,
+     "fadeOut": 1,
+     "restart": true
+    }
+   ]
+  },
+  "name": "Armour range: a tank, a rocket truck, a naval launcher (PLAN2 I)",
+  "description": "A firing range. A main battle tank (after the Leopard 2 class) watches its sector, lays its gun on a concrete bunker 70 m off and fires every 12 s, two HE rounds and an APFSDS in turn (real ballistics, a tracer): the HE bursts on the bunker (the face broken out, the blast, fragments, fire, dust, chips), the long rod punches through it and spalls its back; shot away at its foot, the bunker comes down. Rounds that miss end in the earth berm at the end of the range. A second tank drives round the range, its gunner sweeping his sector and laying on the targets. A rocket launcher truck (after the HIMARS class) raises its pod and ripples six rockets at targets 230 m down the range every 60 s. A naval canister launcher (after the Mk 141 class) on the quay sends a missile out of each of its four canisters in turn. Walk up to the tank or the truck and take them (E): W/S, A/D (the tank turns on the spot), J/L the turret or the pod, I/K the gun, Space fires. Drive the tank through the brick wall. sim/tankDynamics.js, sim/launchers.js.",
+  "world": {
+   "size": [
+    300,
+    16,
+    120
+   ],
+   "h": 1,
+   "ground": "soil"
+  },
+  "weather": {
+   "ambient": 16,
+   "humidity": 0.5,
+   "windSpeed": 3,
+   "windDir": 0,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 11,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    6,
+    14,
+    18
+   ],
+   "edge": "grass"
+  },
+  "walkStart": {
+   "p": [
+    12,
+    null,
+    52
+   ],
+   "yaw": 0
+  },
+  "objects": [
+   {
+    "type": "road",
+    "params": {
+     "length": 282,
+     "width": 30,
+     "material": "grass",
+     "color": "#5f7a3a",
+     "inGround": true,
+     "centreLine": false,
+     "posts": false
+    },
+    "x": 141,
+    "z": 15
+   },
+   {
+    "type": "road",
+    "params": {
+     "length": 282,
+     "width": 70,
+     "material": "grass",
+     "color": "#5f7a3a",
+     "inGround": true,
+     "centreLine": false,
+     "posts": false
+    },
+    "x": 141,
+    "z": 85
+   },
+   {
+    "type": "terrain",
+    "params": {
+     "width": 16,
+     "depth": 118,
+     "base": 0.2,
+     "surface": "soil",
+     "moisture": 0.1,
+     "areas": [
+      {
+       "name": "Berm",
+       "shape": "rectangle",
+       "x": 0,
+       "z": 0,
+       "width": 12,
+       "depth": 116,
+       "height": 9,
+       "slope": 4,
+       "profile": "smooth",
+       "surface": "soil"
+      }
+     ]
+    },
+    "x": 290,
+    "z": 60
+   },
+   {
+    "type": "tank",
+    "params": {
+     "fireEvery": 12,
+     "fireAtX": 0,
+     "fireAtZ": 70,
+     "ammo": "HE HE APFSDS"
+    },
+    "x": 20,
+    "z": 40,
+    "y": "auto"
+   },
+   {
+    "type": "tank",
+    "params": {
+     "side": "blue",
+     "crewMen": 1,
+     "lap": [
+      [
+       30,
+       0,
+       8
+      ],
+      [
+       70,
+       10,
+       9
+      ],
+      [
+       95,
+       35,
+       7
+      ],
+      [
+       80,
+       62,
+       8
+      ],
+      [
+       40,
+       66,
+       9
+      ],
+      [
+       10,
+       45,
+       7
+      ]
+     ]
+    },
+    "x": 30,
+    "z": 20,
+    "y": "auto"
+   },
+   {
+    "type": "camera",
+    "x": 52,
+    "z": 20,
+    "y": 3,
+    "follow": "car:tank:2",
+    "lookAt": "car:tank:2",
+    "params": {
+     "name": "Tank tracking",
+     "move": "follow",
+     "look": "subject",
+     "radius": 9,
+     "height": 3,
+     "lag": 0.6,
+     "lookLag": 0.2,
+     "focal": 35,
+     "focusMode": "subject",
+     "cutAways": "Tank cut 1, Tank cut 2",
+     "cutRadius": 12.6
+    }
+   },
+   {
+    "type": "camera",
+    "x": 103.61,
+    "z": 24,
+    "y": 1.4,
+    "lookAt": "car:tank:2",
+    "params": {
+     "name": "Tank cut 1",
+     "look": "subject",
+     "lens": "50 mm",
+     "focal": 50,
+     "lookLag": 0.1,
+     "focusMode": "subject"
+    }
+   },
+   {
+    "type": "camera",
+    "x": 66.98,
+    "z": 92.32,
+    "y": 0.6,
+    "lookAt": "car:tank:2",
+    "params": {
+     "name": "Tank cut 2",
+     "look": "subject",
+     "lens": "50 mm",
+     "focal": 35,
+     "lookLag": 0.1,
+     "focusMode": "subject"
+    }
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 8,
+     "height": 3,
+     "thickness": 2,
+     "material": "concrete"
+    },
+    "x": 90,
+    "z": 40,
+    "y": "auto",
+    "rotation": 90
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 6,
+     "height": 2,
+     "thickness": 0.4,
+     "material": "brick"
+    },
+    "x": 40,
+    "z": 60,
+    "y": "auto",
+    "rotation": 90
+   },
+   {
+    "type": "rocketTruck",
+    "params": {
+     "fireEvery": 60,
+     "fireAtX": 0,
+     "fireAtZ": 230
+    },
+    "x": 20,
+    "z": 80,
+    "y": "auto"
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 5,
+     "height": 2.5,
+     "thickness": 1,
+     "material": "concrete"
+    },
+    "x": 245,
+    "z": 74,
+    "y": "auto",
+    "rotation": 90
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 5,
+     "height": 2.5,
+     "thickness": 1,
+     "material": "concrete"
+    },
+    "x": 252,
+    "z": 80,
+    "y": "auto",
+    "rotation": 90
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 5,
+     "height": 2.5,
+     "thickness": 1,
+     "material": "concrete"
+    },
+    "x": 248,
+    "z": 88,
+    "y": "auto",
+    "rotation": 90
+   },
+   {
+    "type": "navalLauncher",
+    "params": {
+     "every": 25
+    },
+    "x": 14,
+    "z": 108,
+    "y": "auto",
+    "rotation": 90
+   },
+   {
+    "type": "car",
+    "params": {
+     "bodyColor": "#7a8a96",
+     "label": "Wreck-to-be"
+    },
+    "x": 60,
+    "z": 21,
+    "y": "auto",
+    "rotation": 90
+   },
+   {
+    "type": "looseProps",
+    "params": {
+     "kind": "crate",
+     "count": 3,
+     "spacing": 1.2,
+     "stack": true
+    },
+    "x": 70,
+    "z": 21.5,
+    "y": "auto",
+    "rotation": 90
+   },
+   {
+    "type": "looseProps",
+    "params": {
+     "kind": "drum",
+     "count": 3,
+     "spacing": 1.1
+    },
+    "x": 79,
+    "z": 22.5,
+    "y": "auto",
+    "rotation": 85
+   },
+   {
+    "type": "fence",
+    "params": {
+     "length": 6
+    },
+    "x": 87,
+    "z": 24,
+    "y": "auto",
+    "rotation": 75
+   },
+   {
+    "type": "terrain",
+    "params": {
+     "width": 34,
+     "depth": 28,
+     "base": 0,
+     "surface": "grass",
+     "moisture": 0.12,
+     "areas": [
+      {
+       "name": "Bank",
+       "shape": "ellipse",
+       "x": 0,
+       "z": 0,
+       "width": 30,
+       "depth": 24,
+       "height": 2,
+       "slope": 7,
+       "surface": "grass"
+      },
+      {
+       "name": "Pond",
+       "shape": "ellipse",
+       "x": 0,
+       "z": 0,
+       "width": 14,
+       "depth": 8,
+       "height": -1,
+       "slope": 1.5,
+       "surface": "water",
+       "level": 1.6
+      }
+     ]
+    },
+    "x": 90,
+    "z": 87
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "birch",
+     "height": 4,
+     "crownRadius": 1.3,
+     "seed": 5
+    },
+    "x": 52.5,
+    "z": 80.3,
+    "y": "auto"
+   }
+  ]
+ }
+}

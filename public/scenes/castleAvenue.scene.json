@@ -1,0 +1,26 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "castleAvenue",
+ "name": "Fantasy world – Castle (the cherry avenue)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "fantasy",
+ "at": {
+  "zone": "castle",
+  "view": {
+   "camera": [
+    16,
+    10.3,
+    0.4
+   ],
+   "target": [
+    16,
+    12,
+    14
+   ],
+   "walk": false
+  }
+ }
+}

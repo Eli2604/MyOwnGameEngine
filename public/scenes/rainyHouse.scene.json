@@ -1,0 +1,25 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "rainyHouse",
+ "name": "Carrier, islands and a spaceship – Lake house: tea on the veranda (in steady rain)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "carrier",
+ "at": {
+  "zone": "lake",
+  "weather": {
+   "ambient": 10,
+   "humidity": 0.9,
+   "windSpeed": 1,
+   "windDir": 20,
+   "rain": 15,
+   "fog": 0,
+   "sunshine": 0.2,
+   "season": "autumn",
+   "snowCover": 0,
+   "iceCover": 0
+  }
+ }
+}

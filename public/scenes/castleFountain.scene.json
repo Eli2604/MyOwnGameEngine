@@ -1,0 +1,26 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "castleFountain",
+ "name": "Fantasy world – Castle (the fountain wall)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "fantasy",
+ "at": {
+  "zone": "castle",
+  "view": {
+   "camera": [
+    17.2,
+    11.9,
+    29.2
+   ],
+   "target": [
+    15.4,
+    11.3,
+    34.2
+   ],
+   "walk": false
+  }
+ }
+}

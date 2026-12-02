@@ -1,0 +1,13 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "hallway",
+ "name": "Carrier, islands and a spaceship – Below deck (the passageway's gas line)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "carrier",
+ "at": {
+  "zone": "below"
+ }
+}

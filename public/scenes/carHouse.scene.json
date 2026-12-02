@@ -1,0 +1,13 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "carHouse",
+ "name": "Carrier, islands and a spaceship – Car fire by a house",
+ "start": {
+  "as": "environment"
+ },
+ "base": "carrier",
+ "at": {
+  "zone": "carHouse"
+ }
+}

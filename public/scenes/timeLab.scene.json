@@ -1,0 +1,226 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "timeLab",
+ "name": "Time zones: a stasis, a slow bubble, a fast one",
+ "description": "Three bubbles of time of their own, each sunk into the ground round what it holds. In the stasis (left), which comes on after six seconds, a fountain’s jet arcs in from outside and stops where it enters: its drops hang in the air at the top of the arc, more and more, and a log stack burning since the start stands frozen in its flame. In the slow one (middle, a quarter speed) a stack burns at a crawl, its smoke rising slowly; a rifle on its rest fires across it, and in the bubble’s deep core (a hundredth of a speed and less) its rounds crawl, seen, then crack on at full speed out of the far side; a guard on his rounds (ear defenders on: the shots do not draw him) slows as he walks through it. In the fast one (right, twice as fast) a maple sheds its leaves in the wind at double time, a stack burns out twice as fast and what moves leaves trails. Each bubble tinted through and its edge shimmering: blue slow, ice stasis, warm fast; sounds from inside are pitched down or up. Edit world › Time zone: its shape, size, rate, edge and when it comes on. sim/timeZones.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Time zones: a stasis, a slow bubble, a fast one",
+  "description": "Three bubbles of time of their own, each sunk into the ground round what it holds. In the stasis (left), which comes on after six seconds, a fountain’s jet arcs in from outside and stops where it enters: its drops hang in the air at the top of the arc, more and more, and a log stack burning since the start stands frozen in its flame. In the slow one (middle, a quarter speed) a stack burns at a crawl, its smoke rising slowly; a rifle on its rest fires across it, and in the bubble’s deep core (a hundredth of a speed and less) its rounds crawl, seen, then crack on at full speed out of the far side; a guard on his rounds (ear defenders on: the shots do not draw him) slows as he walks through it. In the fast one (right, twice as fast) a maple sheds its leaves in the wind at double time, a stack burns out twice as fast and what moves leaves trails. Each bubble tinted through and its edge shimmering: blue slow, ice stasis, warm fast; sounds from inside are pitched down or up. Edit world › Time zone: its shape, size, rate, edge and when it comes on. sim/timeZones.js.",
+  "world": {
+   "size": [
+    36,
+    12,
+    16
+   ],
+   "h": 0.2,
+   "ground": "concrete"
+  },
+  "weather": {
+   "ambient": 14,
+   "humidity": 0.5,
+   "windSpeed": 2.5,
+   "windDir": 270,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "autumn",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 300,
+   "year": 2026,
+   "time": 15,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    18,
+    6,
+    26
+   ]
+  },
+  "walkStart": {
+   "p": [
+    18,
+    null,
+    2
+   ],
+   "yaw": 1.5707963267948966
+  },
+  "objects": [
+   {
+    "type": "timeZone",
+    "params": {
+     "shape": "sphere",
+     "width": 8,
+     "rate": 0,
+     "edge": 0.8,
+     "delay": 6
+    },
+    "x": 7,
+    "z": 8,
+    "y": -3.2
+   },
+   {
+    "type": "waterJet",
+    "params": {
+     "radius": 0.7,
+     "height": 3,
+     "rate": 1.2,
+     "lean": 30
+    },
+    "x": 1.2,
+    "z": 8
+   },
+   {
+    "type": "woodPile",
+    "params": {
+     "arrangement": "stack",
+     "logs": 8,
+     "logLength": 0.8,
+     "logRadius": 0.08,
+     "stones": false,
+     "kindling": true
+    },
+    "x": 8,
+    "z": 8.5,
+    "ignite": true
+   },
+   {
+    "type": "timeZone",
+    "params": {
+     "shape": "sphere",
+     "width": 10,
+     "rate": 0.25,
+     "edge": 1
+    },
+    "x": 18,
+    "z": 7.5,
+    "y": -3.8
+   },
+   {
+    "type": "timeZone",
+    "params": {
+     "shape": "sphere",
+     "width": 2.4,
+     "rate": 0.004,
+     "edge": 0.8
+    },
+    "x": 18,
+    "z": 6,
+    "y": 0
+   },
+   {
+    "type": "woodPile",
+    "params": {
+     "arrangement": "stack",
+     "logs": 8,
+     "logLength": 0.8,
+     "logRadius": 0.08,
+     "stones": false,
+     "kindling": true
+    },
+    "x": 18,
+    "z": 10,
+    "ignite": true
+   },
+   {
+    "type": "gunRest",
+    "params": {
+     "every": 1.5,
+     "weapon": "rifle",
+     "spread": 0.002,
+     "aims": "25.5, 1.3, 6"
+    },
+    "x": 11,
+    "z": 6
+   },
+   {
+    "type": "rangeTarget",
+    "params": {
+     "material": "steel",
+     "width": 0.8,
+     "height": 0.8,
+     "thickness": 0.1,
+     "raise": 0.4
+    },
+    "x": 25.8,
+    "z": 6,
+    "rotation": 90
+   },
+   {
+    "type": "enemy",
+    "params": {
+     "count": 1,
+     "spread": 0,
+     "hearing": 0,
+     "patrolPath": "-5.5,0; 6.5,0",
+     "patrolOrder": "back and forth"
+    },
+    "x": 18,
+    "z": 8.5
+   },
+   {
+    "type": "timeZone",
+    "params": {
+     "shape": "sphere",
+     "width": 9,
+     "rate": 2,
+     "edge": 0.8
+    },
+    "x": 30,
+    "z": 8,
+    "y": -3.2
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "maple",
+     "height": 4.5,
+     "crownRadius": 1.6,
+     "seed": 31
+    },
+    "x": 30,
+    "z": 9,
+    "y": "auto"
+   },
+   {
+    "type": "woodPile",
+    "params": {
+     "arrangement": "stack",
+     "logs": 8,
+     "logLength": 0.8,
+     "logRadius": 0.08,
+     "stones": false,
+     "kindling": true
+    },
+    "x": 28.5,
+    "z": 7,
+    "ignite": true
+   }
+  ]
+ }
+}

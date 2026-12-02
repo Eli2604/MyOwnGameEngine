@@ -1,0 +1,299 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "wildlife",
+ "name": "Wildlife: rabbits, squirrels, cats, mice, snakes, birds and a tiger",
+ "description": "A summer meadow by a copse. Rabbits graze in the open and sit up with their ears up; squirrels forage under the trees and sit up on their haunches to eat; a tabby and a ginger cat doze on a crate and a low wall, groom, wander. Walk out to them: a rabbit thumps, freezes, then flees zigzagging to cover; a squirrel darts up the nearest trunk and out along a branch; the cats keep their distance or hide behind a tree. Mice scurry along the low wall in darts and freeze, and are gone into their nest when you come; an adder basks on a warm stone (step too close: it coils, rises and strikes; it never follows you), a grass snake slithers off through the grass; pigeons and crows walk and peck on the meadow and lift off together at a shot or at you, wheel round and settle elsewhere (on the wall, in a tree); a buzzard soars in circles overhead. A shot scatters them all. At the far end of the meadow a tiger is set to hunt: it stalks you low and slow, round to downwind of you (the wind blows from the west), charges, pounces and bites. sim/animals.js, render/animals.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Wildlife: rabbits, squirrels, cats, mice, snakes, birds and a tiger",
+  "description": "A summer meadow by a copse. Rabbits graze in the open and sit up with their ears up; squirrels forage under the trees and sit up on their haunches to eat; a tabby and a ginger cat doze on a crate and a low wall, groom, wander. Walk out to them: a rabbit thumps, freezes, then flees zigzagging to cover; a squirrel darts up the nearest trunk and out along a branch; the cats keep their distance or hide behind a tree. Mice scurry along the low wall in darts and freeze, and are gone into their nest when you come; an adder basks on a warm stone (step too close: it coils, rises and strikes; it never follows you), a grass snake slithers off through the grass; pigeons and crows walk and peck on the meadow and lift off together at a shot or at you, wheel round and settle elsewhere (on the wall, in a tree); a buzzard soars in circles overhead. A shot scatters them all. At the far end of the meadow a tiger is set to hunt: it stalks you low and slow, round to downwind of you (the wind blows from the west), charges, pounces and bites. sim/animals.js, render/animals.js.",
+  "world": {
+   "size": [
+    90,
+    10,
+    60
+   ],
+   "h": 0.25,
+   "ground": "grass"
+  },
+  "weather": {
+   "ambient": 20,
+   "humidity": 0.5,
+   "windSpeed": 3,
+   "windDir": 0,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 9,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "view": {
+   "camera": [
+    30,
+    9,
+    58
+   ]
+  },
+  "walkStart": {
+   "p": [
+    12,
+    null,
+    54
+   ],
+   "yaw": 3.141592653589793
+  },
+  "objects": [
+   {
+    "type": "vegetation",
+    "params": {
+     "shape": "ellipse",
+     "width": 22,
+     "depth": 16,
+     "trees": "mix: temperate",
+     "treeDensity": 5,
+     "treeAge": 35,
+     "shrubs": 6,
+     "vegSeed": 7
+    },
+    "x": 22,
+    "z": 14
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 8,
+     "crownRadius": 3,
+     "seed": 1
+    },
+    "x": 46,
+    "z": 30,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 7.5,
+     "crownRadius": 2.8,
+     "seed": 2
+    },
+    "x": 58,
+    "z": 18,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "birch",
+     "height": 8,
+     "crownRadius": 1.8,
+     "seed": 5
+    },
+    "x": 36,
+    "z": 42,
+    "y": "auto"
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 8,
+     "height": 0.9,
+     "thickness": 0.4,
+     "material": "stone"
+    },
+    "x": 14,
+    "z": 40,
+    "y": "auto"
+   },
+   {
+    "type": "crate",
+    "params": {
+     "size": 0.8
+    },
+    "x": 20,
+    "z": 46,
+    "y": "auto"
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "rabbit",
+     "count": 7,
+     "range": 14,
+     "seed": 4
+    },
+    "x": 38,
+    "z": 34
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "squirrel",
+     "coat": "red",
+     "count": 2,
+     "range": 6,
+     "seed": 2
+    },
+    "x": 22,
+    "z": 16
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "squirrel",
+     "coat": "grey",
+     "count": 1,
+     "range": 6,
+     "seed": 5
+    },
+    "x": 47,
+    "z": 28
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "cat",
+     "coat": "tabby",
+     "range": 8,
+     "seed": 3
+    },
+    "x": 16,
+    "z": 42
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "cat",
+     "coat": "ginger",
+     "range": 8,
+     "seed": 6
+    },
+    "x": 22,
+    "z": 46
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "tiger",
+     "hunts": true,
+     "range": 10,
+     "seed": 1
+    },
+    "x": 82,
+    "z": 10
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "mouse",
+     "count": 3,
+     "range": 3,
+     "seed": 2
+    },
+    "x": 14,
+    "z": 40.45
+   },
+   {
+    "type": "boulder",
+    "params": {
+     "size": 0.9,
+     "seed": 3
+    },
+    "x": 62,
+    "z": 46,
+    "y": "auto"
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "adder",
+     "range": 4,
+     "seed": 1
+    },
+    "x": 62,
+    "z": 46,
+    "y": "auto"
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "grassSnake",
+     "range": 6,
+     "seed": 2
+    },
+    "x": 52,
+    "z": 38
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "pigeon",
+     "count": 10,
+     "range": 20,
+     "seed": 3
+    },
+    "x": 30,
+    "z": 50
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "crow",
+     "count": 4,
+     "range": 16,
+     "seed": 4
+    },
+    "x": 62,
+    "z": 28
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "buzzard",
+     "range": 30,
+     "seed": 5
+    },
+    "x": 45,
+    "z": 30
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "fox",
+     "range": 14,
+     "seed": 2
+    },
+    "x": 30,
+    "z": 26
+   }
+  ]
+ }
+}

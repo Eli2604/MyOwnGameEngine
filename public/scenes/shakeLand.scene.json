@@ -1,0 +1,235 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "shakeLand",
+ "name": "Shaking ground: a tank past a pond, trees and grass in the pressure waves (PLAN3 CY)",
+ "description": "A grassy rise with a pond, oaks and birches round it, a lone tank driving its round past the water: the ground trembles as it comes (felt by the man on the far side before he sees it), the pond ripples, the leaves shiver and the grass quivers, loose things rattle, the camera shakes as it passes close. Set a blast off on the grass (&blast=x,y,z,energy) and the grass is flattened out from it and springs back; a jet low over the trees bends them. sim/shake.js, render/shakeFx.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Shaking ground: a tank past a pond, trees and grass in the pressure waves (PLAN3 CY)",
+  "description": "A grassy rise with a pond, oaks and birches round it, a lone tank driving its round past the water: the ground trembles as it comes (felt by the man on the far side before he sees it), the pond ripples, the leaves shiver and the grass quivers, loose things rattle, the camera shakes as it passes close. Set a blast off on the grass (&blast=x,y,z,energy) and the grass is flattened out from it and springs back; a jet low over the trees bends them. sim/shake.js, render/shakeFx.js.",
+  "world": {
+   "size": [
+    80,
+    14,
+    60
+   ],
+   "h": 0.5,
+   "ground": "soil"
+  },
+  "weather": {
+   "ambient": 19,
+   "humidity": 0.55,
+   "windSpeed": 1,
+   "windDir": 30,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.9,
+   "clouds": 0.2,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 200,
+   "year": 2026,
+   "time": 15,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    30,
+    6,
+    50
+   ],
+   "target": [
+    40,
+    1.5,
+    30
+   ]
+  },
+  "walkStart": {
+   "p": [
+    40,
+    null,
+    46
+   ],
+   "yaw": 3.141592653589793
+  },
+  "objects": [
+   {
+    "type": "terrain",
+    "params": {
+     "width": 80,
+     "depth": 60,
+     "base": 1,
+     "surface": "grass",
+     "moisture": 0.3,
+     "areas": [
+      {
+       "name": "Rise",
+       "shape": "ellipse",
+       "x": -22,
+       "z": -14,
+       "width": 30,
+       "depth": 22,
+       "height": 3,
+       "slope": 9,
+       "noise": 0.3,
+       "surface": "grass"
+      },
+      {
+       "name": "Track",
+       "shape": "rectangle",
+       "x": 0,
+       "z": -6,
+       "width": 80,
+       "depth": 5,
+       "height": 0,
+       "slope": 0,
+       "surface": "soil"
+      },
+      {
+       "name": "Pond",
+       "shape": "ellipse",
+       "x": 2,
+       "z": 6,
+       "width": 12,
+       "depth": 8,
+       "height": -1.2,
+       "slope": 2.5,
+       "surface": "water",
+       "level": -0.2
+      }
+     ]
+    },
+    "x": 40,
+    "z": 30
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 7,
+     "crownRadius": 2.24,
+     "seed": 11
+    },
+    "x": 30,
+    "z": 40,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "birch",
+     "height": 8,
+     "crownRadius": 2.56,
+     "seed": 12
+    },
+    "x": 52,
+    "z": 42,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 6,
+     "crownRadius": 1.92,
+     "seed": 13
+    },
+    "x": 48,
+    "z": 26,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "birch",
+     "height": 7,
+     "crownRadius": 2.24,
+     "seed": 14
+    },
+    "x": 24,
+    "z": 33,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "maple",
+     "height": 8,
+     "crownRadius": 2.56,
+     "seed": 15
+    },
+    "x": 60,
+    "z": 36,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 6,
+     "crownRadius": 1.92,
+     "seed": 16
+    },
+    "x": 36,
+    "z": 46,
+    "y": "auto"
+   },
+   {
+    "type": "tank",
+    "params": {
+     "side": "blue",
+     "crewMen": 1,
+     "lap": [
+      [
+       0,
+       0,
+       7
+      ],
+      [
+       0,
+       60,
+       7
+      ],
+      [
+       -6,
+       60,
+       4
+      ],
+      [
+       -6,
+       0,
+       4
+      ]
+     ]
+    },
+    "x": 8,
+    "z": 24,
+    "y": "auto",
+    "rotation": 90
+   }
+  ]
+ }
+}

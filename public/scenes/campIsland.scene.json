@@ -1,0 +1,13 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "campIsland",
+ "name": "Carrier, islands and a spaceship – Military base (camp island)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "carrier",
+ "at": {
+  "zone": "camp"
+ }
+}

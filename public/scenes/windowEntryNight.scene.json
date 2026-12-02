@@ -1,0 +1,234 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "windowEntryNight",
+ "name": "Office block at night: in through the glass by force, flares",
+ "description": "The office block of the window entry at night. The blue team on the roof carries no glass breakers: on \"Go!\" each man pushes off, swings out from the wall on his rope and comes back in through the pane feet first (ai/windowEntry.js, ai/rope.js). The leader carries a flare gun (sim/signalFlares.js): an illumination flare lights the ground under it for everyone, a red star calls the second team.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Office block at night: in through the glass by force, flares",
+  "description": "The office block of the window entry at night. The blue team on the roof carries no glass breakers: on \"Go!\" each man pushes off, swings out from the wall on his rope and comes back in through the pane feet first (ai/windowEntry.js, ai/rope.js). The leader carries a flare gun (sim/signalFlares.js): an illumination flare lights the ground under it for everyone, a red star calls the second team.",
+  "world": {
+   "size": [
+    40,
+    11,
+    24
+   ],
+   "h": 0.2,
+   "ground": "concrete"
+  },
+  "weather": {
+   "ambient": 12,
+   "humidity": 0.6,
+   "windSpeed": 2,
+   "windDir": 0,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 23.5,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    27,
+    7.5,
+    21
+   ],
+   "target": [
+    15,
+    5,
+    11
+   ]
+  },
+  "walkStart": {
+   "p": [
+    24,
+    null,
+    17
+   ],
+   "yaw": -2.2
+  },
+  "objects": [
+   {
+    "type": "officeShell",
+    "params": {
+     "width": 10,
+     "depth": 10,
+     "storeys": 2
+    },
+    "x": 10,
+    "z": 12
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "float",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 14.8,
+    "z": 9.6,
+    "y": 0.9,
+    "rotation": 90
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "float",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 14.8,
+    "z": 12,
+    "y": 0.9,
+    "rotation": 90
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "float",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 14.8,
+    "z": 14.4,
+    "y": 0.9,
+    "rotation": 90
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "float",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 14.8,
+    "z": 9.6,
+    "y": 4.3,
+    "rotation": 90
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "float",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 14.8,
+    "z": 12,
+    "y": 4.3,
+    "rotation": 90
+   },
+   {
+    "type": "window",
+    "params": {
+     "width": 1.5,
+     "height": 1.9,
+     "shape": "rect",
+     "glass": "float",
+     "frame": "aluminium",
+     "frameWidth": 0.05,
+     "inlets": "single",
+     "wall": 0.5,
+     "breakAt": -1,
+     "tint": "#cfe3ea"
+    },
+    "x": 14.8,
+    "z": 14.4,
+    "y": 4.3,
+    "rotation": 90
+   },
+   {
+    "type": "squad",
+    "params": {
+     "unit": "Alpha",
+     "side": "blue",
+     "threatX": 1,
+     "threatZ": 0,
+     "threatDown": 3.2,
+     "level": 7,
+     "ropes": 4,
+     "windowEntry": "swing",
+     "flareGun": true
+    },
+    "x": 10,
+    "z": 12
+   },
+   {
+    "type": "squad",
+    "params": {
+     "unit": "Bravo",
+     "side": "blue",
+     "threatX": -8,
+     "threatZ": 0,
+     "size": 2,
+     "flareGun": true
+    },
+    "x": 33,
+    "z": 12
+   }
+  ]
+ }
+}
