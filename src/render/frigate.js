@@ -1347,6 +1347,11 @@ export class FrigateDrawing {
     for (const f of this.flags) {
       // (struck: hauled down, the ensign to the taffrail, the colours down the mast: flagHoist 1 → 0)
       const down = (1 - (this.flagHoist ?? 1)) * (f.kind === 'pennant' ? f.anchor[1] - 9 : f.anchor[1] - 8.5);
+      // (its mast gone over the side, the colours on it with it: the pennant the main's, the ensign the mizzen's gaff)
+      if (this.lost?.has(f.kind === 'pennant' ? 'main' : 'mizzen')) {
+        for (let k = f.start * 3; k < (f.start + f.nu * f.nv) * 3; k += 3) (P[k] = f.anchor[0]), (P[k + 1] = -50), (P[k + 2] = f.anchor[2]);
+        continue;
+      }
       for (let j = 0; j < f.nv; j++)
         for (let i = 0; i < f.nu; i++) {
           const u = i / (f.nu - 1);

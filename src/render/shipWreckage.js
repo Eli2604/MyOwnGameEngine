@@ -38,7 +38,7 @@ function buildMast(d, id, f) {
   spar.castShadow = true;
   pivot.add(spar);
   // its yards (across it) and the rags of its sails between them
-  const ys = (M.yards ?? []).map((yid) => L.yards[yid]).filter(Boolean).filter((Y) => Y.y > stump);
+  const ys = (M.yards ?? []).map((y) => (typeof y === "string" ? L.yards[y] : y)).filter(Boolean).filter((Y) => Y.y > stump);
   const yardY = [];
   for (const Y of ys) {
     const yl = Y.length ?? 14;
