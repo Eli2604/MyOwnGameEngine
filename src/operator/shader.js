@@ -12,6 +12,7 @@
  * uHit (0..1) flashes it red when hit; uClay shows the bare sculpt.
  */
 import * as THREE from 'three';
+import { FX_N } from '../sim/faceSculpt.js';
 import { GARMENT_UNIFORMS, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_VERT_NORMAL, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
 import { SKIN_UNIFORMS, skinUniformValues, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_VIEW, SKIN_AFTER } from './skinShader.js';
 
@@ -30,18 +31,20 @@ export function makeOperatorMaterial() {
   const U = { clay: clayUniform, hit: { value: 0 }, cloth: { value: [0.5, 0.5, 0.5, 0] }, mud: { value: [0, 0, 0, 1] }, skin: { value: [0, 0, 0, 0] }, tattoo: { value: 0 } };
   // the clothes drawn on him and his face (garment.js: setOutfit's garmentOf, setLooks' faceOf)
   for (const k of GARMENT_UNIFORMS) U[k] = { value: [0, 0, 0, 0] };
+  // his face as sculpted (sim/faceSculpt.js faceUniforms: eyes, mouth, teeth, brows, its shape): one array, all 0 the base face
+  U.uFX = { value: new Float32Array(FX_N * 4) };
   // his skin's detail and the weather's masks (skinShader.js; operator/sculptLayers.js sets them)
   Object.assign(U, skinUniformValues());
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   m.onBeforeCompile = (sh) => operatorShader(sh, U);
-  m.customProgramCacheKey = () => 'operator-v11';
+  m.customProgramCacheKey = () => 'operator-v12';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
   m.userData.uMud = U.mud;
   // his looks (ai/agents.js, OperatorFigure.setLooks): the skin's tone, tattoos
   m.userData.uSkin = U.skin;
   m.userData.uTattoo = U.tattoo;
-  m.userData.garment = Object.fromEntries(GARMENT_UNIFORMS.map((k) => [k, U[k]]));
+  m.userData.garment = Object.fromEntries([...GARMENT_UNIFORMS, 'uFX'].map((k) => [k, U[k]]));
   for (const k of SKIN_UNIFORMS) m.userData[k] = U[k];
   return m;
 }
@@ -53,7 +56,7 @@ const LENS = `if(int(vId+.5)==7&&uClay<.5){vec3 vd=normalize(vViewPosition);vec3
  env+=vec3(.9)*smoothstep(.55,.7,k)*(1.-smoothstep(.85,.95,k))*.6;
  float fr=.04+.96*pow(1.-clamp(dot(normal,vd),0.,1.),5.);totalEmissiveRadiance+=env*(fr*.85+.07);}`;
 function operatorShader(sh, U) {
-  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];
+  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];
   sh.vertexShader=sh.vertexShader
    .replace('#include <common>','#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;'+GARMENT_VERT_DECL)
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+GARMENT_VERT_NORMAL)

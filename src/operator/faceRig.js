@@ -98,17 +98,19 @@ export function jawWeight(x, y, z) {
  * .. 1 (its root); upper or lower; lid (how far shut, < 0 wide), squint. → out [x, y, z] and the
  * normal in out[3..5].
  */
-export function lidPoint(side, u, v, upper, lid, squint, out = []) {
+export function lidPoint(side, u, v, upper, lid, squint, out = [], X = null) {
   const k = 1 - u * u;
   const c = FC.TILT * u;
-  const low = c - FC.AL * k * (1 - 0.6 * squint);
+  // (the face's sculpt, sim/faceSculpt.js uFX: the upper lid's arc, the lower's, a monolid's fuller lid)
+  const AU = FC.AU * (1 + 0.35 * (X?.[12] ?? 0)), AL = FC.AL * (1 + 0.3 * (X?.[13] ?? 0)), mono = X?.[15] ?? 0;
+  const low = c - AL * k * (1 - 0.6 * squint);
   let phi;
   if (upper) {
-    const open = c + FC.AU * k;
+    const open = c + AU * k;
     const edge = lid >= 0 ? open + (low - 0.03 * k - open) * Math.min(lid, 1) : open - lid * FC.WIDE * k;
     phi = edge + (FC.ROOT_U - edge) * v;
   } else phi = low + (FC.ROOT_L - low) * v;
-  const th = u * FC.TH, r = (upper ? FC.RLU : FC.RLL) + FC.FLARE * v * v;
+  const th = u * FC.TH, r = (upper ? FC.RLU + 0.0008 * mono * Math.sin(Math.PI * v) : FC.RLL) + FC.FLARE * v * v;
   const nx = side * Math.sin(th) * Math.cos(phi), ny = Math.sin(phi), nz = Math.cos(th) * Math.cos(phi);
   out[0] = side * FC.E[0] + r * nx;
   out[1] = FC.E[1] + r * ny;
@@ -144,7 +146,7 @@ export function lashAt(p, upper, u, t, show) {
  * Where a head's vertex goes for a pose: h its place at rest (head-local), id its material id, uv
  * its aUV; pose { A, B, G } (each four numbers). The vertex shader's maths (FACE_VERT), for the tests.
  */
-export function deformHead(h, id, uv, pose, out = []) {
+export function deformHead(h, id, uv, pose, out = [], X = null) {
   const A = pose.A, B = pose.B, G = pose.G;
   let x = h[0], y = h[1], z = h[2];
   const sx = x < 0 ? -1 : 1;
@@ -158,7 +160,7 @@ export function deformHead(h, id, uv, pose, out = []) {
     z = FC.E[2] - qx * sy + z1 * cy;
   } else if (id === FID.lid) {
     const lash = uv[1] > 3.5, upper = lash ? uv[1] < 5.5 : uv[1] < 1.5;
-    const p = lidPoint(sx, uv[0], lash ? 0 : upper ? uv[1] : uv[1] - 2, upper, sx > 0 ? A[1] : A[2], G[2]);
+    const p = lidPoint(sx, uv[0], lash ? 0 : upper ? uv[1] : uv[1] - 2, upper, sx > 0 ? A[1] : A[2], G[2], [], X);
     if (lash) lashAt(p, upper, uv[0], uv[1] - (upper ? 4 : 6), G[3]);
     x = p[0];
     y = p[1];
@@ -189,7 +191,15 @@ export function deformHead(h, id, uv, pose, out = []) {
       x += dx;
       y += dy;
       z += dz;
-    } else w = uv[0];
+    } else {
+      w = uv[0];
+      // (the teeth's size: each row from its root, sim/faceSculpt.js)
+      if (id === FID.teeth && X) {
+        const y0 = uv[0] > 0.5 ? FC.MY - 0.012 : FC.MY + 0.009;
+        y = y0 + (y - y0) * (1 + 0.15 * X[26]);
+        x *= 1 + 0.06 * X[26];
+      }
+    }
     const a = A[0] * FC.JAW * w;
     if (a !== 0) {
       const qy = y - FC.J[1], qz = z - FC.J[2], c = Math.cos(a), s = Math.sin(a);
@@ -197,10 +207,115 @@ export function deformHead(h, id, uv, pose, out = []) {
       z = FC.J[2] + qy * s + qz * c;
     }
   }
+  if (X) {
+    // the eyes moved by the sculpt (eyeMove: the eyeballs, the lids and the painted eyes all of the way, the skin
+    // round them less as it is further out), then the face's own shape (faceShape) from where it is at rest
+    const E = eyeMove(h, id, X, _em);
+    if (E) {
+      if (id === FID.eye || id === FID.lid || id === 16) {
+        const q0 = x - sx * FC.E[0], q1 = y - FC.E[1], q2 = z - FC.E[2];
+        x = E.c[0] + E.s * (q0 * E.ca - q1 * E.sa);
+        y = E.c[1] + E.s * (q0 * E.sa + q1 * E.ca);
+        z = E.c[2] + E.s * q2;
+      } else (x += E.d[0]), (y += E.d[1]), (z += E.d[2]);
+    }
+    const d = faceShape(h, id, X, _fd);
+    x += d[0];
+    y += d[1];
+    z += d[2];
+  }
   out[0] = x;
   out[1] = y;
   out[2] = z;
   return out;
+}
+const _em = { c: [0, 0, 0], d: [0, 0, 0], s: 1, ca: 1, sa: 0 }, _fd = [0, 0, 0];
+
+/**
+ * The eyes as sculpted (sim/faceSculpt.js: size, spacing, height, tilt): about each eye's middle, its
+ * new middle c, scale s, turn (ca, sa about z, the outer corner up); for a vertex of the skin, d: how
+ * far it goes with them (all of the way in the pit, none 3.4 cm out). r its place at rest. null: unmoved.
+ */
+export function eyeMove(r, id, X, o = { c: [0, 0, 0], d: [0, 0, 0] }) {
+  if (!X || (X[8] === 0 && X[9] === 0 && X[10] === 0 && X[11] === 0)) return null;
+  const sx = r[0] < 0 ? -1 : 1, ex = sx * FC.E[0];
+  o.c[0] = ex + sx * 0.003 * X[9];
+  o.c[1] = FC.E[1] + 0.003 * X[10];
+  o.c[2] = FC.E[2];
+  o.s = 1 + 0.14 * X[8];
+  const a = sx * 0.18 * X[11];
+  o.ca = Math.cos(a);
+  o.sa = Math.sin(a);
+  if (id === FID.eye || id === FID.lid || id === 16) return o;
+  const q0 = r[0] - ex, q1 = r[1] - FC.E[1], q2 = r[2] - FC.E[2];
+  const w = (1 - sstep(0.016, 0.034, Math.hypot(q0, q1, q2))) * sstep(0.035, 0.045, r[2]);
+  o.d[0] = w * (o.c[0] + o.s * (q0 * o.ca - q1 * o.sa) - r[0]);
+  o.d[1] = w * (o.c[1] + o.s * (q0 * o.sa + q1 * o.ca) - r[1]);
+  o.d[2] = w * (o.c[2] + o.s * q2 - r[2]);
+  return o;
+}
+
+/**
+ * The face's own shape (sim/faceSculpt.js uFX, X): how far a head's vertex moves from where it is at
+ * rest (r, head-local; id its material's), by smooth fields round each feature: the mouth's width, the
+ * lips' fullness, the cupid's bow, the corners; the nose's length, width, bridge and tip; the
+ * cheekbones, the jaw, the chin, the ears, the forehead, the face's width; a hood over the lid and a
+ * monolid's fold; the woman's head's softer brow ridge, rounder jaw and narrower chin (X[39]). The
+ * vertex shader's maths (FACE_SHAPE_GLSL); the hair's shells are moved by it too (hairGroom.js).
+ */
+export function faceShape(r, id, X, d = [0, 0, 0]) {
+  d[0] = d[1] = d[2] = 0;
+  if (!X) return d;
+  const x = r[0], y = r[1], z = r[2], ax = Math.abs(x), sx = x < 0 ? -1 : 1;
+  const front = sstep(0.04, 0.06, z);
+  const lipK = id === FID.mouth || id === FID.teeth ? 0 : 1, eyeK = id === FID.eye || id === FID.lid ? 0 : 1;
+  // the mouth: its width; the lips' fullness (forward and away from the line), the bow, the corners
+  d[0] += x * 0.18 * X[16] * Math.exp(-(x * x / 0.0009 + sq(y - FC.MY) / 0.00016)) * front;
+  // (at the mouth's line both lips alike, so a shut mouth stays shut: their mean forward, none apart)
+  const ml = mouthY(x), upS = y >= ml ? 1 : 0, zl = sstep(0.07, 0.085, z) * lipK, lk = sstep(0, 0.003, Math.abs(y - ml));
+  const gU = (yy) => 0.0022 * X[17] * Math.exp(-(x * x / 0.00045 + sq(yy + 0.0497) / 0.000036));
+  const gL = (yy) => 0.0026 * X[18] * Math.exp(-(x * x / 0.0004 + sq(yy + 0.0575) / 0.00005));
+  const own = upS ? gU(y) : gL(y), mean = 0.5 * (gU(ml) + gL(ml));
+  d[2] += (mean + (own - mean) * lk) * zl;
+  d[1] += (upS ? (0.001 / 0.0022) * own : -(0.0014 / 0.0026) * own) * lk * zl;
+  d[1] += 0.0011 * X[19] * (Math.exp(-sq((ax - 0.0055) / 0.0035)) - 0.7 * Math.exp(-sq(x / 0.0025))) * Math.exp(-sq((y + 0.046) / 0.004)) * zl * upS * lk;
+  d[1] += 0.0022 * X[24] * Math.exp(-(sq(ax - FC.MW) + sq(y - mouthY(FC.MW))) / 0.000144) * front * lipK;
+  // the nose
+  const gTip = Math.exp(-(x * x / 0.00018 + sq(y + 0.016) / 0.00012)) * sstep(0.08, 0.095, z);
+  const gBr = Math.exp(-(x * x / 0.00006 + sq(y - 0.012) / 0.00035)) * sstep(0.078, 0.09, z);
+  d[1] += -0.005 * X[40] * (gTip + 0.4 * gBr) + 0.0015 * X[43] * gTip;
+  d[0] += x * 0.35 * X[41] * Math.exp(-(x * x / 0.0004 + sq(y + 0.016) / 0.00008)) * sstep(0.075, 0.09, z);
+  d[2] += 0.0035 * X[42] * gBr + 0.004 * X[43] * gTip;
+  // the cheekbones, the jaw, the chin
+  const gCh = Math.exp(-(sq(ax - 0.05) / 0.0003 + sq(y + 0.004) / 0.00025)) * sstep(0.02, 0.05, z) * X[44];
+  d[0] += sx * 0.0025 * gCh;
+  d[1] += 0.0007 * gCh;
+  d[2] += 0.0037 * gCh;
+  d[0] += x * 0.12 * X[45] * Math.exp(-sq(y + 0.075) / 0.0012) * sstep(-0.02, 0.03, z) * sstep(-0.14, -0.11, y);
+  const gCn = Math.exp(-(x * x + sq(y + 0.092)) / 0.0006) * sstep(0.02, 0.05, z);
+  d[2] += 0.007 * X[46] * gCn;
+  d[1] -= 0.005 * X[46] * gCn;
+  // the ears: their size about their root, out from the head
+  const gE = Math.exp(-(sq(ax - 0.085) / 0.0002 + sq(y - 0.004) / 0.0012 + sq(z + 0.014) / 0.0005));
+  d[0] += sx * (0.18 * X[47] * (ax - 0.075) + 0.008 * X[48] * sstep(0.074, 0.09, ax)) * gE;
+  d[1] += 0.18 * X[47] * (y - 0.004) * gE;
+  d[2] += 0.18 * X[47] * (z + 0.014) * gE;
+  // the forehead, the face's width (below the hairline, not the neck)
+  d[2] += 0.004 * X[49] * Math.exp(-(x * x / 0.0025 + sq(y - 0.055) / 0.00025)) * sstep(0.03, 0.07, z);
+  d[0] += x * 0.07 * X[50] * (1 - sstep(0.02, 0.06, y)) * sstep(-0.13, -0.1, y) * sstep(-0.03, 0.03, z);
+  // a hood: the skin over the upper lid down over it; a monolid's fold over the inner corner
+  const gH = Math.exp(-(sq(ax - 0.033) / 0.0002 + sq(y - 0.029) / 0.00004)) * sstep(0.06, 0.075, z) * eyeK * X[14];
+  d[1] -= 0.0025 * gH;
+  d[2] += 0.001 * gH;
+  d[0] += sx * 0.0015 * X[15] * Math.exp(-(sq(ax - 0.017) / 0.00003 + sq(y - 0.018) / 0.00004)) * front * eyeK;
+  // the woman's head: the brow ridge in, the jaw's angle in, the chin narrower
+  const fm = X[39];
+  if (fm) {
+    d[2] -= 0.0028 * fm * Math.exp(-(sq(ax - 0.03) / 0.0006 + sq(y - 0.037) / 0.00008)) * sstep(0.06, 0.08, z);
+    d[0] -= x * 0.15 * fm * gCn;
+    d[0] -= sx * 0.004 * fm * Math.exp(-(sq(ax - 0.055) / 0.0003 + sq(y + 0.08) / 0.0004)) * sstep(-0.03, 0.02, z);
+  }
+  return d;
 }
 
 const f = (v) => {
@@ -221,11 +336,11 @@ if(fHead){int fid=int(aId+.5);vec3 fq=position-HO;vec3 h=vec3(dot(fq,HX),dot(fq,
   float y1=q.y*cp+q.z*sp,z1=-q.y*sp+q.z*cp;h=e+vec3(q.x*cy+z1*sy,y1,-q.x*sy+z1*cy);
   y1=fn.y*cp+fn.z*sp;z1=-fn.y*sp+fn.z*cp;fn=vec3(fn.x*cy+z1*sy,y1,-fn.x*sy+z1*cy);}
  else if(fid==${FID.lid}){bool lash=aUV.y>3.5;bool up=lash?aUV.y<5.5:aUV.y<1.5;float u=aUV.x,v=lash?0.:up?aUV.y:aUV.y-2.;float lid=fsx>0.?uFA.y:uFA.z;
-  float k=1.-u*u,c=${f(FC.TILT)}*u;float low=c-${f(FC.AL)}*k*(1.-.6*uFG.z);float phi;
-  if(up){float open=c+${f(FC.AU)}*k;float edge=lid>=0.?mix(open,low-.03*k,min(lid,1.)):open-lid*${f(FC.WIDE)}*k;phi=mix(edge,${f(FC.ROOT_U)},v);}
+  float k=1.-u*u,c=${f(FC.TILT)}*u;float low=c-${f(FC.AL)}*(1.+.3*uFX[3].y)*k*(1.-.6*uFG.z);float phi;
+  if(up){float open=c+${f(FC.AU)}*(1.+.35*uFX[3].x)*k;float edge=lid>=0.?mix(open,low-.03*k,min(lid,1.)):open-lid*${f(FC.WIDE)}*k;phi=mix(edge,${f(FC.ROOT_U)},v);}
   else phi=mix(low,${f(FC.ROOT_L)},v);
   float th=u*${f(FC.TH)};fn=vec3(fsx*sin(th)*cos(phi),sin(phi),cos(th)*cos(phi));
-  h=vec3(fsx*FE.x,FE.yz)+fn*((up?${f(FC.RLU)}:${f(FC.RLL)})+${f(FC.FLARE)}*v*v);
+  h=vec3(fsx*FE.x,FE.yz)+fn*((up?${f(FC.RLU)}+.0008*uFX[3].w*sin(3.14159265*v):${f(FC.RLL)})+${f(FC.FLARE)}*v*v);
   if(lash){float t=aUV.y-(up?4.:6.),s=up?1.:-1.;float L=(up?${f(FC.LASH[0])}:${f(FC.LASH[1])})*(1.-.55*u*u)*uFG.w*(.75+.5*fract(sin(u*91.7)*437.5));
    h+=normalize(fn+vec3(0.,.3*s,0.))*L*t+fn*.0003+vec3(0.,s*(up?.0034:.0012)*t*t*uFG.w,0.);}}
  else if(fid==1||fid==2||fid==${FID.mouth}||fid==${FID.teeth}){float w;
@@ -240,12 +355,45 @@ if(fHead){int fid=int(aId+.5);vec3 fq=position-HO;vec3 h=vec3(dot(fq,HX),dot(fq,
    float gM=exp(-(sq(h.x/.02)+sq((h.y-(${f(FC.MY)}))/.012)))*front;d.z+=.004*pk*gM;d.x-=h.x*.25*pk*gM;
    float gU=exp(-(sq(h.x/.018)+sq((h.y-(${f(FC.MY + 0.006)}))/.008)))*front;d.y+=.0035*uFB.w*gU*(1.-w0);
    h+=d;}
-  else w=aUV.x;
+  else{w=aUV.x;if(fid==${FID.teeth}){float y0=aUV.x>.5?${f(FC.MY - 0.012)}:${f(FC.MY + 0.009)};h.y=y0+(h.y-y0)*(1.+.15*uFX[6].z);h.x*=1.+.06*uFX[6].z;}}
   float a=uFA.x*${f(FC.JAW)}*w;float ca=cos(a),sa=sin(a);vec2 q=h.yz-FJ.yz;h.yz=FJ.yz+vec2(q.x*ca-q.y*sa,q.x*sa+q.y*ca);
   fn.yz=vec2(fn.y*ca-fn.z*sa,fn.y*sa+fn.z*ca);}
+ if(uFX[2]!=vec4(0.)){vec3 E0=vec3(fsx*FE.x,FE.yz);vec3 E1=E0+vec3(fsx*.003*uFX[2].y,.003*uFX[2].z,0.);float es=1.+.14*uFX[2].x;float ea=fsx*.18*uFX[2].w;float ce=cos(ea),se=sin(ea);
+  if(fid==${FID.eye}||fid==${FID.lid}||fid==16){vec3 q=h-E0;h=E1+es*vec3(q.x*ce-q.y*se,q.x*se+q.y*ce,q.z);fn=vec3(fn.x*ce-fn.y*se,fn.x*se+fn.y*ce,fn.z);}
+  else{vec3 q=fH-E0;float ew=(1.-smoothstep(.016,.034,length(q)))*smoothstep(.035,.045,fH.z);h+=ew*(E1+es*vec3(q.x*ce-q.y*se,q.x*se+q.y*ce,q.z)-fH);}}
  FACE_SHAPE
  fP=HO+HX*h.x+HY*h.y+HZ*h.z;objectNormal=HX*fn.x+HY*fn.y+HZ*fn.z;}
 `;
+
+/**
+ * faceShape in GLSL (garment.js puts it in FACE_SHAPE): with r (the vertex at rest, head-local: fH),
+ * fid, and the face's sculpt uFX; leaves the move in d2 (added to h after it).
+ */
+export const FACE_SHAPE_GLSL = `if(uFX[4]!=vec4(0.)||uFX[6].x!=0.||uFX[10]!=vec4(0.)||uFX[11]!=vec4(0.)||uFX[12]!=vec4(0.)||uFX[3].z+uFX[3].w+uFX[9].w>0.){
+ float ax=abs(r.x),sx=r.x<0.?-1.:1.;float front=smoothstep(.04,.06,r.z);
+ float lipK=(fid==${FID.mouth}||fid==${FID.teeth})?0.:1.,eyeK=(fid==${FID.eye}||fid==${FID.lid})?0.:1.;
+ d2.x+=r.x*.18*uFX[4].x*exp(-(r.x*r.x/.0009+sq(r.y-(${f(FC.MY)}))/.00016))*front;
+ float ml=${f(FC.MY)}-${f(FC.MC)}*(1.-cos(${f(FC.MK)}*r.x));float upS=r.y>=ml?1.:0.;float zl=smoothstep(.07,.085,r.z)*lipK,lk=smoothstep(0.,.003,abs(r.y-ml));
+ float rx2=r.x*r.x;float gU=.0022*uFX[4].y*exp(-(rx2/.00045+sq(r.y+.0497)/.000036)),gL=.0026*uFX[4].z*exp(-(rx2/.0004+sq(r.y+.0575)/.00005));
+ float own=upS>.5?gU:gL,mean=.5*(.0022*uFX[4].y*exp(-(rx2/.00045+sq(ml+.0497)/.000036))+.0026*uFX[4].z*exp(-(rx2/.0004+sq(ml+.0575)/.00005)));
+ d2.z+=(mean+(own-mean)*lk)*zl;d2.y+=(upS>.5?.4545455*own:-.5384615*own)*lk*zl;
+ d2.y+=.0011*uFX[4].w*(exp(-sq((ax-.0055)/.0035))-.7*exp(-sq(r.x/.0025)))*exp(-sq((r.y+.046)/.004))*zl*upS*lk;
+ d2.y+=.0022*uFX[6].x*exp(-(sq(ax-${f(FC.MW)})+sq(r.y-(${f(mouthY(FC.MW))})))/.000144)*front*lipK;
+ float gTip=exp(-(r.x*r.x/.00018+sq(r.y+.016)/.00012))*smoothstep(.08,.095,r.z),gBr=exp(-(r.x*r.x/.00006+sq(r.y-.012)/.00035))*smoothstep(.078,.09,r.z);
+ d2.y+=-.005*uFX[10].x*(gTip+.4*gBr)+.0015*uFX[10].w*gTip;
+ d2.x+=r.x*.35*uFX[10].y*exp(-(r.x*r.x/.0004+sq(r.y+.016)/.00008))*smoothstep(.075,.09,r.z);
+ d2.z+=.0035*uFX[10].z*gBr+.004*uFX[10].w*gTip;
+ float gCh=exp(-(sq(ax-.05)/.0003+sq(r.y+.004)/.00025))*smoothstep(.02,.05,r.z)*uFX[11].x;d2+=vec3(sx*.0025,.0007,.0037)*gCh;
+ d2.x+=r.x*.12*uFX[11].y*exp(-sq(r.y+.075)/.0012)*smoothstep(-.02,.03,r.z)*smoothstep(-.14,-.11,r.y);
+ float gCn=exp(-(r.x*r.x+sq(r.y+.092))/.0006)*smoothstep(.02,.05,r.z);d2.z+=.007*uFX[11].z*gCn;d2.y-=.005*uFX[11].z*gCn;
+ float gE=exp(-(sq(ax-.085)/.0002+sq(r.y-.004)/.0012+sq(r.z+.014)/.0005));
+ d2.x+=sx*(.18*uFX[11].w*(ax-.075)+.008*uFX[12].x*smoothstep(.074,.09,ax))*gE;d2.y+=.18*uFX[11].w*(r.y-.004)*gE;d2.z+=.18*uFX[11].w*(r.z+.014)*gE;
+ d2.z+=.004*uFX[12].y*exp(-(r.x*r.x/.0025+sq(r.y-.055)/.00025))*smoothstep(.03,.07,r.z);
+ d2.x+=r.x*.07*uFX[12].z*(1.-smoothstep(.02,.06,r.y))*smoothstep(-.13,-.1,r.y)*smoothstep(-.03,.03,r.z);
+ float gH=exp(-(sq(ax-.033)/.0002+sq(r.y-.029)/.00004))*smoothstep(.06,.075,r.z)*eyeK*uFX[3].z;d2.y-=.0025*gH;d2.z+=.001*gH;
+ d2.x+=sx*.0015*uFX[3].w*exp(-(sq(ax-.017)/.00003+sq(r.y-.018)/.00004))*front*eyeK;
+ float fm=uFX[9].w;if(fm>0.){d2.z-=.0028*fm*exp(-(sq(ax-.03)/.0006+sq(r.y-.037)/.00008))*smoothstep(.06,.08,r.z);
+  d2.x-=r.x*.15*fm*gCn;d2.x-=sx*.004*fm*exp(-(sq(ax-.055)/.0003+sq(r.y+.08)/.0004))*smoothstep(-.03,.02,r.z);}}`;
 
 /* ================= the parts added to a sculpted head ================= */
 

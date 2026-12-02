@@ -746,6 +746,62 @@ a soldier close up (`hair=beard`, `clay=1|2`, `cy=`).
 - Apes and monkeys have faces of their own on the same animation (render/apeFace.js: brows, lids,
   lips, corners; the display's bared teeth, the pant-hoot).
 
+### His face sculpted: eyes, mouth, teeth, brows, the woman's head (sim/faceSculpt.js, rig/facePanel.js)
+
+(PLAN3 DB; docs/TODO.md item 5.) The sculpting tool's face: sliders, presets and the body's brushes in
+the sculpt mode's **😀 Face** tab, kept in his looks (`looks.face`, only what differs from the base
+face: ai/agents.js normalizeAgent cleans it; it goes into squads with his looks, `agentToMan`).
+- **What it holds** (`FACE_FIELDS`, each −1..1 or 0..1, 0 the base face): the **eyes**: the iris's
+  colour (null: his seed's, garment.js faceOf), the pupil, the sclera yellowed and bloodshot, the limbal
+  ring; the eyes' size, spacing, height, tilt; the upper and lower lid's arc, a hood, a monolid. The
+  **mouth**: width, the upper and lower lip's fullness, the cupid's bow, the corners, the lips' colour.
+  The **teeth**: shade (white to stained), size, gaps, and which of the twenty are missing (0..9 the
+  upper row from his right, 10..19 the lower). The **brows**: arch, angle (a peak at the outer third),
+  thickness, height, the gap between them, colour (null: his hair's). **The rest**: the nose (length,
+  width, bridge, tip), cheekbones, jaw, chin, ears (size, out), forehead, the face's width, age lines
+  over his age's; and **fem**, the woman's head. Presets (`FACE_PRESETS`): whole faces (the woman's
+  head, delicate, rugged, broad, narrow and long, weathered, an old salt; the colours kept) and parts
+  laid over his face (almond, round, hooded, monolid eyes; straight, arched, angled brows).
+- **Drawn by one uniform array, one program** (`faceUniforms` → the operator material's `uFX`, 13
+  vec4s; operator/shader.js 'operator-v12'): no mesh, no morph target and no program per man; the
+  figure sets it (OperatorFigure.applyFace, from setLooks and setBody). In the vertex shader
+  (operator/faceRig.js): the eyes moved and scaled about their middles (`eyeMove`: the eyeball, its
+  lids, lashes and a far head's painted eye all of the way, the skin round them less out to 3.4 cm, so
+  the pit follows), the lids' arcs and a monolid's fuller lid in `lidPoint`, the teeth longer from their
+  roots; then the face's own shape (`faceShape`, FACE_SHAPE_GLSL: smooth fields round each feature, from
+  where the vertex is at rest; at the mouth's line both lips alike, so a shut mouth stays shut). The
+  same maths in JS for the tests and the hair. In the fragment shader (operator/garment.js): the
+  eyeball's iris as it grows (fibres from the pupil, the collarette, crypts, a warm ring round the
+  pupil, the limbal ring; its fine detail only where it resolves, `aF`: full near, plain far), the
+  pupil's size, the sclera's tint and veins; a far head's painted eye in the same colours; the lips'
+  colour and their painted shape (width, fullness, the bow); the teeth's shade, the gaps between them,
+  a missing tooth the mouth's dark; the brows' line (`browY`), thickness, gap and colour; age lines.
+- **The animation drives it as before**: the pose (uFA, uFB, uFG: the jaw, the blinks, the gaze, the
+  brows, the lips by speech, the expressions) moves the head first, the sculpt's fields after; the
+  teeth show only when the jaw opens (speech, fear, a shout). The level of detail is the face's (its
+  rig near, painted far, faceAnim.js by distance); the sculpt's fields apply at every spacing.
+- **The woman's head** (fem): a woman's body (sim/body.js preset 'woman', the Rig's Woman build) gets
+  it unless her face says otherwise (`fem: 0` keeps a man's head under it): her proportions as deltas
+  over the sliders (`FEM`: a narrower jaw and smaller chin, a smaller nose with an upturned tip, fuller
+  lips and a bow, higher cheekbones, larger eyes, higher, thinner, more arched brows, a narrower face,
+  a rounder forehead, smaller ears) and a softer brow ridge and rounder jaw angle in the shader.
+- **His hair follows** (operator/hairGroom.js): the groom's shells are moved by the same fields
+  (`shellGeometry` with the figure's `faceFX`: his brows, beard and hairline stay on his skin), the
+  brows' region by the sculpted line (`browMask(x, y, z, X)`) and colour; cached by the face's key
+  (`faceKey`), rebuilt when it changes.
+- **The 😀 Face tab** (rig/facePanel.js, beside 🗿 Body in the sculpt mode): his face framed close when
+  it opens; presets; the groups (👁 Eyes with iris swatches and any colour, 👄 Mouth, 🦷 Teeth with each
+  tooth's toggle, 〰 Brows, 👃 the rest); a preview (🗣 a line said: his lips and teeth; the expressions;
+  ⌖ the face); the body's brushes on his head (sim/bodySculpt.js, as on 🗿 Body). Each slider shown at
+  once (the uniforms only), saved in his looks as it ends (agentPanel `setGroom` carries `face`).
+- **Cost**: 208 bytes of uniforms a figure; the vertex shader's fields ~60 ALU on the head's vertices
+  only (skipped when the sliders are 0); a saved face is tens of bytes (`{"eyeSize":0.5,"iris":"#6a5a8c"}`).
+- Tests: test/faceSculpt.test.js (the compact face, its slots, the sliders moving the face where they
+  are, the iris's colour, the teeth hidden shut and seen open on the base, a sculpted and the woman's
+  face, the animation on a sculpted face, the brows' mask, saving with the agent), test/sculptPanel.test.js
+  *the 😀 Face tab* (live and saved, the iris, a tooth out, the presets, the brushes there, speech, a
+  woman's build giving her head).
+
 ### The takedown from behind (ai/takedown.js)
 
 Up close (1.3 m) behind a man who has not noticed him, the knife across his throat and a hand over

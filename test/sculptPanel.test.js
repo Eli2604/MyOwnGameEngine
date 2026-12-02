@@ -142,3 +142,67 @@ test('a dog\'s Groom panel is titled by its name or its breed, not the human def
   assert.equal(creatureTitle({ kind: 'dog', name: 'Soldier', dog: { breed: 'shepherd' } }, M), 'German shepherd');
   assert.match(creatureTitle({ kind: 'dog', name: 'Rex', dog: { breed: 'shepherd' } }, M), /^Rex/);
 });
+
+test("the 😀 Face tab: its sliders, presets, iris swatches and teeth set his face live and save it in his looks; the brushes on his head; he speaks; a woman's build gives her own head", async () => {
+  const fig = new OperatorFigure(A);
+  fig.play('idle', { fade: 0 });
+  fig.setLooks({ hair: 'short', face: { eyeSize: 0.3 } });
+  const U = fig.mat.userData.garment.uFX;
+  assert.ok(Math.abs(U.value[8] - 0.3) < 1e-6, 'his face from his looks');
+  const scene = new THREE.Scene();
+  scene.add(fig.group);
+  const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 100);
+  camera.position.set(0, 1.4, 4);
+  const controls = { target: new THREE.Vector3(0, 1, 0), enabled: true, update() {} };
+  const man = { name: 'Faced', fig, body: null, looks: fig.looks };
+  let saved = null;
+  const ui = openSculpt({ renderer: { domElement: doc.createElement('canvas') }, camera, controls, scene, man, setBody: (b) => fig.setBody(b), setLooks: (L) => ((saved = L), fig.setLooks(L)), anatomy: () => {}, anatomyMode: () => 'off' });
+  await ui.ready;
+  ui.setTab('face');
+  const body = doc.body.querySelector('.ov-body');
+  assert.ok(body.querySelector('[data-id="tab-face"]').className.includes('on'));
+  assert.ok(body.querySelector('[data-id="faceTab"]'));
+  for (const g of ['eyes', 'mouth', 'teeth', 'brows', 'face']) assert.ok(body.querySelector(`[data-id="faceGroup-${g}"]`), g);
+  for (const k of ['pull', 'push', 'smooth', 'mask']) assert.ok(body.querySelector(`[data-id="brush-${k}"]`), 'the brushes on his head: ' + k);
+  // his face framed close
+  const head = fig.bones.head.getWorldPosition(new THREE.Vector3());
+  assert.ok(camera.position.distanceTo(head) < 0.8 && controls.target.distanceTo(head) < 0.08, 'his face framed');
+  // a slider: shown at once (the material's uniforms), saved as it ends
+  const nose = body.querySelector('[data-id="face-noseLength"]').querySelector('input');
+  nose.value = 0.6;
+  nose.dispatch('input');
+  assert.ok(Math.abs(U.value[40] - 0.6) < 1e-6, 'live');
+  nose.dispatch('change');
+  assert.equal(saved.face.noseLength, 0.6);
+  assert.equal(saved.face.eyeSize, 0.3, 'what he had kept');
+  // an iris, a tooth out, an eye shape, a brow shape
+  body.querySelector('[data-id="iris-green"]').click();
+  assert.equal(saved.face.iris, '#4f7a4a');
+  assert.equal(U.value[3], 1);
+  body.querySelector('[data-id="tooth-4"]').click();
+  assert.deepEqual(saved.face.missing, [4]);
+  assert.equal(U.value[28], 16);
+  body.querySelector('[data-id="preset-mono"]').click();
+  assert.equal(U.value[15], 1);
+  body.querySelector('[data-id="preset-arched"]').click();
+  assert.ok(U.value[29] > 0.8);
+  assert.equal(ui.face.face.noseLength, 0.6, 'a part laid over his face');
+  // the material's program the same as every figure's (no program of its own)
+  assert.equal(fig.mat.customProgramCacheKey(), new OperatorFigure(A).mat.customProgramCacheKey());
+  // he speaks: his jaw opens (his teeth shown), on his sculpted face
+  body.querySelector('[data-id="faceSpeak"]').click();
+  let jaw = 0;
+  for (let i = 0; i < 60; i++) (fig.update(1 / 60), (jaw = Math.max(jaw, fig.face.A[0])));
+  assert.ok(jaw > 0.3, 'his lips move');
+  // a woman's build: her own head (unless her face says), and back
+  fig.setBody(bodyPreset('woman'));
+  assert.equal(U.value[39], 1, "the woman's head");
+  assert.ok(U.value[45] < -0.4, 'her jaw');
+  fig.setBody(null);
+  assert.equal(U.value[39], 0);
+  // the base face again
+  body.querySelector('[data-id="faceReset"]').click();
+  assert.equal(saved.face, undefined);
+  assert.ok(U.value.every((v) => v === 0));
+  ui.close();
+});

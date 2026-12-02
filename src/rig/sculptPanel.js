@@ -12,6 +12,7 @@ import { mirrorGroomHit } from '../operator/hairGroom.js';
 import { groomTab, humanBases } from './groomPanel.js';
 import { clothTab } from './clothPanel.js';
 import { weatherTab } from './weatherPanel.js';
+import { faceTab } from './facePanel.js';
 
 /**
  * The Rig's sculpt mode (the sculpting tool's phase 2; opened from the Agent tab's Body, 🗿 Sculpt…):
@@ -31,6 +32,10 @@ import { weatherTab } from './weatherPanel.js';
  *    (veins, tendons, age; scars: two clicks on him), each with presets (sim/bodyLayers.js).
  *  - **See into him**: the x-ray (his bones) and echo (vessels, organs, his muscle and fat as shells).
  *  - The read-out: height, mass, fat, the sculpt's bytes as saved.
+ *  - **😀 Face** (rig/facePanel.js, sim/faceSculpt.js): his face by sliders and presets (eyes: the iris,
+ *    pupil, sclera, size, spacing, tilt, the lids' shape; the mouth and lips; the teeth; the brows; nose,
+ *    cheekbones, jaw, chin, ears, forehead; the woman's head), the body's brushes on his head; a line
+ *    said and the expressions to see it move; saved in his looks (`face`).
  *  - **✂ Groom** (the tab beside 🗿 Body; the sculpting tool's phase 3, rig/groomPanel.js): his hair,
  *    beard, brows and body hair brushed (comb, grow, cut, fill, thin, clump, curl, paint, pattern, the
  *    mask; symmetry by his head's frame), his style, each region's fields; saved in his looks (`groom`).
@@ -254,6 +259,7 @@ export function openSculpt(env) {
     if (state.tab === 'cloth' || state.tab === 'weather') return;
     const R = rayOf(ev);
     if (state.tab === 'groom') return void groom?.move(R);
+    // (the Face tab: the body's brushes, on his head)
     if (stroke?.grab) {
       // grab: the move in the plane facing the camera through where it took hold, into the bind pose
       const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()).negate(), stroke.at);
@@ -447,6 +453,7 @@ export function openSculpt(env) {
     const tabs = el('div', { className: 'tabs' });
     tabs.append(
       btn('🗿 Body', () => setTab('body'), 'His muscle, fat, skin and brush sculpting', state.tab === 'body', 'tab-body'),
+      btn('😀 Face', () => setTab('face'), 'His face: eyes, mouth and lips, teeth, brows, nose, jaw, ears; presets; the brushes on his head', state.tab === 'face', 'tab-face'),
       btn('✂ Groom', () => setTab('groom'), 'His hair, beard, brows and body hair: comb, cut, grow, paint', state.tab === 'groom', 'tab-groom'),
       btn('👕 Cloth', () => setTab('cloth'), 'His garments by patterns: panels, seams, material, fit and layers, draped on him', state.tab === 'cloth', 'tab-cloth'),
       btn('🌧 Weather', () => setTab('weather'), 'The weather on him: rain, wind, snow, cold and heat, mud, the water, his effort (rig/weatherPanel.js)', state.tab === 'weather', 'tab-weather'),
@@ -473,8 +480,21 @@ export function openSculpt(env) {
       readOut();
       return;
     }
+    if (state.tab === 'face') {
+      const fbox = el('div');
+      fbox.dataset.id = 'faceTab';
+      body.append(fbox);
+      faceT.draw(fbox);
+      readOut();
+      return;
+    }
     // brushes
     body.append(head('Brush'));
+    brushUI(body);
+    bodyRest();
+  };
+  /** The brushes' row, radius, strength, falloff, symmetry, undo (the Body tab's; the Face tab's on his head). */
+  const brushUI = (body) => {
     const br = el('div', { className: 'row' });
     for (const k of [...BRUSH_KEYS, 'mask', 'unmask'])
       br.append(btn(k === 'mask' ? '🖌 Mask' : k === 'unmask' ? '🧽 Unmask' : BRUSHES[k].label, () => ((state.brush.kind = k), (state.scar = null), draw()), k === 'mask' ? 'Paint the mask: where it is, the brushes do not reach' : k === 'unmask' ? 'Erase the mask' : BRUSHES[k].note, state.brush.kind === k, 'brush-' + k));
@@ -491,6 +511,9 @@ export function openSculpt(env) {
     const hist = el('div', { className: 'row' });
     hist.append(btn('↶ Undo', undo, 'Ctrl+Z', false, 'undo'), btn('↷ Redo', redo, 'Ctrl+Y', false, 'redo'));
     body.append(hist);
+  };
+  /** The Body tab's rest: the view, the mask, layers, muscle, fat, skin, see into him. */
+  const bodyRest = () => {
     // the view
     const vrow = el('div', { className: 'row' });
     vrow.append(
@@ -590,6 +613,7 @@ export function openSculpt(env) {
   const setLooks = (L) => {
     if (!L.groom) delete L.groom;
     if (!L.cloth) delete L.cloth;
+    if (!L.face) delete L.face;
     man.looks = L;
     if (env.setLooks) env.setLooks(L);
     else fig.setLooks?.(L);
@@ -615,6 +639,27 @@ export function openSculpt(env) {
     setBase: (k, v) => setLooks({ ...looksOf(), [k]: v }),
     weather: (wet, snow) => skinMasks(fig).set('head', 'wet', wet).set('head', 'snow', snow),
   });
+  /* ---------- the Face tab (rig/facePanel.js): his face from his looks' face ---------- */
+  /** His face framed close (the Face tab's ⌖; opening it). */
+  const frameFace = () => {
+    fig.group.updateMatrixWorld(true);
+    const c = fig.bones.head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.03, 0).applyQuaternion(fig.group.getWorldQuaternion(new THREE.Quaternion())));
+    const dir = facing();
+    controls.target.copy(c);
+    camera.position.copy(c).addScaledVector(dir, 0.16 / Math.tan(((camera.fov ?? 36) * Math.PI) / 360)).add(new THREE.Vector3(0, 0.01, 0));
+    camera.lookAt(c);
+    controls.update();
+  };
+  const faceT = faceTab({
+    stored: () => looksOf().face ?? null,
+    save: (f) => setLooks({ ...looksOf(), face: f ?? undefined }),
+    live: (f, done) => fig.applyFace?.(done, f),
+    ctx: () => ({ woman: normalizeBody({ ...S.body(), ...(bones ?? {}) })?.preset === 'woman' }),
+    speak: (t) => fig.say?.(t, 3.2),
+    express: (e) => fig.setFaceState?.(e),
+    frame: frameFace,
+    brushUI: (b) => brushUI(b),
+  });
   /* ---------- the Cloth tab (rig/clothPanel.js): his garments from his looks' cloth ---------- */
   const clothT = clothTab({ stored: () => looksOf().cloth ?? null, save: (c) => (setLooks({ ...looksOf(), cloth: c ?? undefined }), showCloth()), stats: () => fig.cloth?.stats() ?? null });
   // (his clothes by patterns shown on the Cloth tab, or with 👕 Clothes; else the bare body to sculpt)
@@ -636,6 +681,8 @@ export function openSculpt(env) {
       scale: () => (canvas.height || 720) / (2 * Math.tan(((camera.fov ?? 50) * Math.PI) / 360)),
     }));
   const setTab = (t) => {
+    // (the Face tab: his face framed the first time it opens)
+    if (t === 'face' && state.tab !== 'face' && !state.faceFramed) (state.faceFramed = true), frameFace();
     state.tab = t;
     showCloth();
     paintCursor(null);
@@ -696,6 +743,7 @@ export function openSculpt(env) {
     closed = true;
     clearTimeout(commitT);
     groom.close();
+    faceT.close();
     wxT?.close();
     wxT = null;
     clothT.close();
@@ -747,6 +795,9 @@ export function openSculpt(env) {
     redraw: () => (draw(), buildMask()),
     /** The Groom tab's (rig/groomPanel.js): its doc, brushes, regions. */
     groom,
+    /** The Face tab's (rig/facePanel.js): its face, set(face). */
+    face: faceT,
+    frameFace,
     /** The Cloth tab's (rig/clothPanel.js): its api (add, sew, movePoint…), state. */
     cloth: clothT,
     /** The Weather tab's (rig/weatherPanel.js): its state, his weather, set, preset, tick (made when first asked for). */
