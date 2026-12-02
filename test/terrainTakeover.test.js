@@ -190,6 +190,23 @@ test('a brush stroke on the taken-over ground changes the ground only; save and 
   assert.ok(topAt(R, spot[2], spot[3]) >= before + 0.75);
 });
 
+test('a raise over a house on the taken-over ground: the ground under it stays, it is added to, not lifted (PLAN3 DI)', () => {
+  // (the docks' house at (48.2, 13.2), 5 × 3.5 m: the stroke over it and the ground round it)
+  const o = S1.objects[TI];
+  const S2 = strokeScene(S1, { tool: 'raise', points: [[49 - o.x + A.h / 2, 13.2 - o.z + A.h / 2]], radius: 3, strength: 1, falloff: 0.5 });
+  const C = buildWorld(S2).world;
+  let gone = 0, raised = 0, moved = 0;
+  for (let i = 0; i < B.N; i++) {
+    if (B.mat[i] && B.owner[i] === TI && !C.mat[i]) gone++;
+    if (!B.mat[i] && C.mat[i] && C.owner[i] === TI) raised++;
+    if (B.mat[i] && B.owner[i] !== TI && (C.mat[i] !== B.mat[i] || C.owner[i] !== B.owner[i])) moved++;
+  }
+  // (lifted whole, a raised column left a void under it: the ground under the house's floor went)
+  assert.equal(gone, 0, `${gone} voxels of ground gone from under what was raised`);
+  assert.ok(raised > 50, `${raised} voxels of ground added`);
+  assert.equal(moved, 0, 'the house and all else as it was');
+});
+
 test('take over in steps (the editor spreads it over frames): the same terrain as at once', () => {
   const T = startTakeover(A, { name: 'docks' });
   let r, n = 0;
