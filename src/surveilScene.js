@@ -55,12 +55,16 @@ export function surveilScene() {
       lamp(X + 4.5, Z + 4.25, 180),
       lamp(X - 1.5, Z + 4.7, 0, { height: 2.8, tilt: 45, cone: 80, range: 14, when: 'night', intensity: 1 }),
       // the guards: one at the monitors, two outside (round the back, out of the team's sight as it comes)
-      { type: 'enemy', params: { count: 1, patrol: 'area', patrolWidth: 1.5, patrolDepth: 1.5, level: 0.25, seed: 3 }, x: X - 5.2, z: Z + 0.5, y: 0.25 },
+      // (spread 0.5: the default 4 m put him outside the west wall, walking its length with his torch on,
+      // and he had the team in his light at 36 m in the 4th second: PLAN3 DI)
+      { type: 'enemy', params: { count: 1, patrol: 'area', patrolWidth: 1.5, patrolDepth: 1.5, spread: 0.5, level: 0.25, seed: 3 }, x: X - 5.2, z: Z + 0.5, y: 0.25 },
       { type: 'enemy', params: { count: 2, patrol: 'area', patrolWidth: 24, patrolDepth: 5, seed: 7 }, x: X, z: Z - 9 },
       // a car in the yard (its wing mirrors, its dark paint)
       { type: 'car', params: {}, x: X - 8, z: Z + 9, rotation: 90 },
       // the blue team, from the south, for the office
-      { type: 'squad', params: { unit: 'Alpha', side: 'blue', threatX: 0, threatZ: -34 }, x: X + 2, z: Z + 39 },
+      // (from the south-east: out of the sight of the guard room's front window; from the south, straight
+      // in front of it, they saw him at the monitors in the first second and the drill was off: PLAN3 DI)
+      { type: 'squad', params: { unit: 'Alpha', side: 'blue', threatX: -16, threatZ: -28 }, x: X + 18, z: Z + 33 },
     ],
   };
 }

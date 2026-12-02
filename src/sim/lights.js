@@ -6,7 +6,8 @@
  *  - fires: the burning voxels, sampled by the burn pass (sim.fireSamples), gathered in 3 m cells;
  *  - the wall torches, braziers and candles (w.heaters with light, lit);
  *  - the lamps (furniture with a light, lit and whole); the flood lights and the flares come as
- *    beams (w.lampBeams: sim/alarms.js, out with the power: sim/surveil.js; w.flareBeams);
+ *    beams (w.lampBeams: sim/alarms.js, out with the power: sim/surveil.js; w.flareBeams); a flood
+ *    light under a ceiling lights its room too (a point light: what the walls throw back);
  *  - muzzle flashes (the shot events of the last moment; a suppressed weapon's, faint);
  *  - the cars with the engine running, by night: their headlights ahead;
  *  - a lit room's windows: a glow just outside them (a dark yard by a lit window is not dark).
@@ -92,6 +93,14 @@ export function stepLights(sim, dt, o = {}) {
     if (!P.lit || P.state !== 'ok' || !P.lightAt) continue;
     const r = P.def?.light?.range ?? 6;
     pts.push({ p: P.lightAt, I: 0.9, s: r / 2.5, indoor: ins(P.lightAt), kind: 'lamp' });
+  }
+  // a flood light under a ceiling (a room's light, sim/alarms.js; out with its power): its beam lights
+  // what is in it, and the room round it by what its walls and ceiling throw back. Counted as a beam
+  // only, a guard at the monitors in the lit guard room was in the dark: he put his light on, and
+  // through the glazed front the team saw it from 40 m in the first second (surveilPost, PLAN3 DI)
+  for (const L of w.lamps ?? []) {
+    if (!L.on || !L.p || !ins(L.p)) continue;
+    pts.push({ p: L.p, I: min(1, 0.6 + 0.3 * (L.intensity ?? 1)), s: max(2, (L.range ?? 4) / 1.5), indoor: true, kind: 'room' });
   }
   // muzzle flashes (the events of the last moment, newest last)
   const ev = w.events ?? [];
