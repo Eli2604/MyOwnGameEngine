@@ -1170,9 +1170,10 @@ float pbrAO = mix(1.0, smoothstep(0.0, 0.7, pbr.h), uPbrInfo[${voxel ? 'int(vPbr
  */
 export const PBR_ROOF_GLSL = `
 {
-  float pbrIn = clamp(vPbrRoof, 0.0, 1.0);
+  // (not a pane: from inside it shows the daylight beyond it, not a dark wall)
+  float pbrIn = clamp(vPbrRoof, 0.0, 1.0) * (vPbrIds.x == PBR_GLASS || vPbrIds.y == PBR_GLASS || vPbrIds.z == PBR_GLASS ? 0.0 : 1.0);
   vec3 idl = reflectedLight.indirectDiffuse;
-  reflectedLight.indirectDiffuse = mix(idl, vec3(dot(idl, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.06, 1.0, 0.9), 0.85 * pbrIn) * (1.0 - 0.4 * pbrIn);
+  reflectedLight.indirectDiffuse = mix(idl, vec3(dot(idl, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.06, 1.0, 0.9), 0.85 * pbrIn) * (1.0 - 0.25 * pbrIn);
   vec3 isp = reflectedLight.indirectSpecular;
   reflectedLight.indirectSpecular = mix(isp, vec3(dot(isp, vec3(0.2126, 0.7152, 0.0722))), 0.85 * pbrIn) * (1.0 - 0.5 * pbrIn);
 }`;
