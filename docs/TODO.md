@@ -52,6 +52,16 @@ In this order:
    - **Securing a vehicle before getting in:** under fire, or suspecting a threat, a squad secures the area (covering arcs, checking) before mounting.
    - ~~**A soundtrack for rigged animations:** an editor panel in the Rig to add sounds and music to a clip on its timeline (cues, volume, loop).~~ Done (branch `rigVehicles`, [DA](plans/PLAN3.md#phase-da--rigged-vehicles-and-doors-getting-in-and-out-by-a-clip-a-clips-soundtrack)).
 5. ~~**Requested 2026-12-01: sculpting faces:** eye colour and size, the mouth and lips, teeth, eyebrows (shape, thickness, colour), and the rest of the face, as sculpt sliders and brushes (with the faces lab, faces.html).~~ Done (branch `sculptFaces`, [DB](plans/PLAN3.md#phase-db--sculpted-faces-eyes-mouth-teeth-brows-the-womans-head)): the sculpt mode's 😀 Face tab; the woman's own head.
+6. **Requested 2026-12-02: boats and vehicles damaged piece by piece:**
+   - **The hull:** a breach takes on water (the boat lists, settles and can sink); fire on the deck spreads and burns through.
+   - **Masts and spars** break (a shot, a blast, a storm, too much sail in a gale), falling with their rigging.
+   - **Ropes snap:** cut by a blade, an arrow or a shot, or by overload; a cut stay or sheet lets its mast or sail go.
+   - **Sails** tear and split, get holes, and catch fire.
+   - **The damage changes the handling:** speed, steering and heeling follow what is left (sail area, rudder, the water taken on, the rigging still holding). Vehicles likewise: wheels, tracks, engine and steering damaged piece by piece.
+7. **Requested 2026-12-02: the editor's files: new, open, save as, bake:**
+   - **New, Open, Save, Save as** for a scene: the scene, its objects, agents, terrain, weather, stories, clips and sounds saved as data, not code.
+   - **Bake:** precompute what a scene needs to start fast (terrain, meshes, lighting, nav) into its file.
+   - **The scenes in code become example files** loaded by the editor, using only the engine, objects and sounds, with no code of their own. A scene file can be opened to edit, played as a movie (its clips and story) or played as an environment (a playable place).
 
 - **The Terrain editor, more** (user, 2026-11-30): all done, PLAN3 [CW](plans/PLAN3.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds), CX, CY.
 
