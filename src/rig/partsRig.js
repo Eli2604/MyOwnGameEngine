@@ -140,12 +140,25 @@ export class PartsRig {
 
   /* ---------------- on the stage ---------------- */
   setActive(on, kind = this.kind ?? 'car') {
+    const was = this.active;
     this.active = !!on;
     this.holder.visible = this.active;
     if (!on) {
       this.clock.playing = false;
+      // the stage as it was: its figures and props shown again, the camera back
+      this.hidden?.forEach((o) => (o.visible = true));
+      this.hidden = null;
+      if (was && this.cam) {
+        this.camera.position.copy(this.cam.p);
+        this.controls.target.copy(this.cam.t);
+      }
       return;
     }
+    if (!was) {
+      this.hidden = new Set();
+      this.cam = { p: this.camera.position.clone(), t: this.controls.target.clone() };
+    }
+    this.hideRange();
     if (kind !== this.kind || !this.m) this.setKind(kind);
     this.frame();
   }
@@ -297,9 +310,20 @@ export class PartsRig {
     }
     f.update(1 / 60);
   }
+  /** The rest of the stage hidden while it is shown (its figures, props; not the ground or the lights). */
+  hideRange() {
+    if (!this.hidden) return;
+    for (const o of this.scene.children) {
+      const ground = o.isMesh && o.geometry?.type === 'PlaneGeometry' && o.geometry.parameters?.width >= 100;
+      if (o === this.holder || o.isLight || ground || !(o.visible || this.hidden.has(o))) continue;
+      o.visible = false;
+      this.hidden.add(o);
+    }
+  }
   /** Each frame: the clock on (playing), the clip applied, its cues heard as it passes them. */
   update(dt) {
     if (!this.active) return;
+    this.hideRange();
     const c = this.draft;
     if (c && this.clock.playing) {
       const t0 = this.clock.t;
