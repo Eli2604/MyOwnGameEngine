@@ -29,6 +29,7 @@ import { AGENTS } from '../sim/simulation.js';
 import { Flight } from './flight.js';
 import { HeliFlight } from './heliFlight.js';
 import { BoatRow } from './boatRow.js';
+import { PlayerBoard } from './boardClip.js';
 import { CarDrive } from './carDrive.js';
 import { BikeRide } from './bikeRide.js';
 import { HorseRide } from './horseRide.js';
@@ -903,8 +904,28 @@ export class Walkthrough {
     this.lamp.intensity = 0;
   }
 
-  /** Into a rowing boat, at its oars (see boatRow.js). */
+  /**
+   * Into a vehicle by its getting-in clip first (walk/boardClip.js: the door, the skid, the gunwale
+   * step; the Rig's clip), then `then`; false when it has none (in at once).
+   */
+  boardByClip(o, then) {
+    if (!o || this.flight) return false;
+    const B = new PlayerBoard(this, this.hooks.getSim(), { ...o, then });
+    if (!B.ok) return false;
+    this.spraying = false;
+    this.arm = null;
+    if (this.gun) this.gun.visible = false;
+    this.aiming = false;
+    this.flight = B;
+    return true;
+  }
+
+  /** Into a rowing boat, at its oars (see boatRow.js): over its side by its step first. */
   boardBoat(f) {
+    if (this.boardByClip(PlayerBoard.forBoat(f), () => this.boardBoatNow(f))) return;
+    return this.boardBoatNow(f);
+  }
+  boardBoatNow(f) {
     const sim = this.hooks.getSim();
     this.spraying = false;
     this.arm = null;
@@ -923,8 +944,12 @@ export class Walkthrough {
     this.say(`${how}, mouse to look, C cast off / make fast, E step ashore (Shift+E: over the side)`, 6);
   }
 
-  /** Into a car's driver's seat and drive it (see carDrive.js). */
+  /** Into a car's driver's seat and drive it (see carDrive.js): the door opened, in, shut first. */
   boardCar(c) {
+    if (this.boardByClip(PlayerBoard.forCar(c), () => this.boardCarNow(c))) return;
+    return this.boardCarNow(c);
+  }
+  boardCarNow(c) {
     const sim = this.hooks.getSim();
     this.spraying = false;
     this.arm = null;
@@ -945,8 +970,12 @@ export class Walkthrough {
     this.say(`W/S on / brake (S held at a standstill: reverse), A/D steer, Space handbrake, H horn, R engine, mouse to look, E get out${c.burning ? '. IT IS ON FIRE' : c.dead ? `. It will not go: ${c.why ?? 'wrecked'}` : ''}`, 6);
   }
 
-  /** Into the helicopter's pilot seat and fly it (see heliFlight.js). */
+  /** Into the helicopter's pilot seat and fly it (see heliFlight.js): up on the skid and in first. */
   boardHeli(spec) {
+    if (this.boardByClip(PlayerBoard.forHeli(spec), () => this.boardHeliNow(spec))) return;
+    return this.boardHeliNow(spec);
+  }
+  boardHeliNow(spec) {
     const sim = this.hooks.getSim();
     this.spraying = false;
     this.arm = null;

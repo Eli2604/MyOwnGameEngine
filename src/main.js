@@ -1557,9 +1557,10 @@ function reboard(ride) {
       st.who = null;
       if (v.load) v.load = Math.max(0, v.load - 85);
     }
-  if (ride.kind === 'car') walk.boardCar(v);
-  else if (ride.kind === 'boat') walk.boardBoat(v);
-  else if (ride.kind === 'heli') walk.boardHeli(v);
+  // (back in at once: not by the getting-in clip, walk/boardClip.js)
+  if (ride.kind === 'car') walk.boardCarNow(v);
+  else if (ride.kind === 'boat') walk.boardBoatNow(v);
+  else if (ride.kind === 'heli') walk.boardHeliNow(v);
 }
 const sceneJSON = () => {
   try {
