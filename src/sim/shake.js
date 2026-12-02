@@ -119,7 +119,50 @@ export const shockWind = (dP) => ((5 * dP) / (7 * P0)) * C_AIR / Math.sqrt(1 + (
 /** A sonic boom's overpressure (Pa) under a jet flying at alt m (~2 kPa at 100 m, ~70 Pa at 10 km). */
 export const boomPressure = (alt) => 2000 * Math.pow(100 / Math.max(30, alt), 0.75);
 
-export const shakeOf = (w) => (w.shake ??= { src: [], blasts: [], fx: [], surges: [], gatherT: 1e9, seq: 0, ms: 0, steps: 0 });
+export const shakeOf = (w) => (w.shake ??= { src: [], blasts: [], fx: [], surges: [], quakes: [], gatherT: 1e9, seq: 0, ms: 0, steps: 0 });
+
+/**
+ * Earthquakes (PLAN3 CZ; sim/quake.js starts and steps them): the ground motion of a quake of
+ * magnitude M at a hypocentral distance R km, its peak ground velocity (cm/s) on rock,
+ *   log10 PGV = 0.73·M − 1.6·log10 R − 1.4   (R = √(epicentral² + depth²), at least 3 km)
+ * (the form of the strong-motion relations, Joyner and Boore 1981: ~14 cm/s at 14 km from an M 6,
+ * ~70 from an M 7), amplified by the ground under the point (soft ground more: QUAKE.site), at
+ * most QUAKE.maxPgv. The intensity felt (Modified Mercalli) by Wald et al. 1999: MMI = 3.47·log10
+ * PGV + 2.35 (V and over). The waves arrive by distance: the P waves at R / 6 km/s (a quarter of
+ * the shaking), the S waves at R / 3.5 (the strong phase, its duration by M, then dying away).
+ */
+export const QUAKE = {
+  site: { rock: 0.8, hard: 1.0, soil: 1.4, sand: 1.7, mud: 2.0 },
+  maxPgv: 300, // cm/s
+  vp: 6, // km/s
+  vs: 3.5,
+  f: 1.5, // Hz: the shaking a building sways at
+};
+/** The peak ground velocity (cm/s) on rock of an M quake R km (hypocentral) off. */
+export const quakePgv = (M, R) => Math.min(QUAKE.maxPgv, 10 ** (0.73 * M - 1.6 * Math.log10(Math.max(3, R)) - 1.4));
+/** The Modified Mercalli intensity of a peak ground velocity (cm/s) (Wald et al. 1999). */
+export const mmiOf = (pgv) => (pgv <= 0 ? 1 : Math.max(1, Math.min(12, pgv >= 1.5 ? 3.47 * Math.log10(pgv) + 2.35 : 2.9 + 2.1 * Math.log10(pgv))));
+/** The strong phase's duration (s) of an M quake. */
+export const quakeDuration = (M) => 2.5 * 10 ** (0.33 * (M - 4));
+/** A quake's envelope (0..1) at s since its origin, R km off: its waves' arrival, the strong phase, the coda. */
+export function quakeEnvelope(q, s, R) {
+  const tp = R / QUAKE.vp, ts = R / QUAKE.vs;
+  if (s < tp) return 0;
+  if (s < ts) return 0.25 * Math.min(1, (s - tp) / 0.5);
+  const u = s - ts, D = q.dur;
+  if (u < 0.3 * D) return Math.min(1, 0.25 + u / 1.2);
+  return Math.exp(-(u - 0.3 * D) / (0.35 * D));
+}
+/** When (s since its origin) a quake has died away R km off. */
+export const quakeEnd = (q, R) => R / QUAKE.vs + 1.6 * q.dur;
+/** A quake's hypocentral distance (km) from p (m). */
+export const quakeDist = (q, p) => Math.hypot((p[0] - q.p[0]) / 1000, (p[2] - q.p[2]) / 1000, q.depth);
+/** A quake's peak ground velocity (cm/s) at p now (by the ground kind there, its envelope). */
+export function quakePgvAt(q, p, now, kind = 'soil') {
+  const R = quakeDist(q, p);
+  const e = quakeEnvelope(q, now - q.t0, R);
+  return e <= 0 ? 0 : quakePgv(q.M, R) * (QUAKE.site[kind] ?? 1) * e;
+}
 
 /** The water at (x, z): { y (its surface), depth, sea } or null (dry). */
 export function waterAt(w, x, z) {
@@ -214,7 +257,7 @@ function gather(w) {
 }
 
 /** Is anything shaking at all? */
-export const shaking = (w) => !!w?.shake && (w.shake.src.length > 0 || w.shake.blasts.length > 0);
+export const shaking = (w) => !!w?.shake && (w.shake.src.length > 0 || w.shake.blasts.length > 0 || w.shake.quakes?.length > 0);
 
 /**
  * The ground's tremble at p: into out { ppv (mm/s), f (Hz), dir [x, z] (from the strongest),
@@ -226,9 +269,21 @@ export function groundShakeAt(w, p, out = {}) {
   out.kind = null;
   out.from = null;
   const S = w?.shake;
-  if (!S || (!S.src.length && !S.blasts.length)) return out;
+  if (!S || (!S.src.length && !S.blasts.length && !S.quakes?.length)) return out;
   const rk = groundKindAt(w, p[0], p[2]);
   let sum = 0, best = 0;
+  // an earthquake's waves (PLAN3 CZ): cm/s, here in mm/s
+  if (S.quakes?.length)
+    for (const q of S.quakes) {
+      const v = 10 * quakePgvAt(q, p, w.time ?? 0, rk);
+      sum += v * v;
+      if (v > best) {
+        best = v;
+        out.f = QUAKE.f;
+        out.kind = 'quake';
+        out.from = q.p;
+      }
+    }
   for (const s of S.src) {
     const r = Math.hypot(p[0] - s.p[0], p[2] - s.p[2], s.slant ?? 0);
     const a = 0.5 * (s.alpha + lossOf(rk, s.f));
@@ -578,7 +633,7 @@ export function stepShake(sim, dt) {
   if (S.blasts.length && now - S.blasts[0].t0 > S.blasts[0].life) S.blasts = S.blasts.filter((b) => now - b.t0 <= b.life);
   if (S.fx.length && now - S.fx[0].t > 3) S.fx = S.fx.filter((f) => now - f.t <= 3);
   S.gatherT += dt;
-  const busy = !!(w.cars?.length || w.helis?.length || w.flights?.length || S.src.length || S.blasts.length);
+  const busy = !!(w.cars?.length || w.helis?.length || w.flights?.length || S.src.length || S.blasts.length || S.quakes?.length);
   if (busy && S.gatherT >= SHAKE.every) {
     const span = Math.min(S.gatherT, 0.5);
     S.gatherT = 0;
@@ -596,7 +651,7 @@ export function stepShake(sim, dt) {
       if (s.supersonic) sonicBoom(sim, w, s, now);
       if (rand() < span * 4) dust(w, s, rand);
     }
-    if (S.src.length || S.blasts.length) rattleLoose(w, span, rand);
+    if (S.src.length || S.blasts.length || S.quakes?.length) rattleLoose(w, span, rand);
   } else if (!busy && S.src.length) S.src = [];
   // the waves a water blast sent reaching the shore: spray and foam up the beach
   if (S.surges?.length) {
@@ -612,7 +667,7 @@ export function stepShake(sim, dt) {
     }
     S.surges = left;
   }
-  if (S.src.length || S.blasts.length) {
+  if (S.src.length || S.blasts.length || S.quakes?.length) {
     S.ms += performance.now() - t0;
     S.steps++;
   }
@@ -626,9 +681,16 @@ export function stepShake(sim, dt) {
 export function shakeView(w, eye, n = 4, out = { push: [], trem: [], ripple: [] }) {
   out.push.length = out.trem.length = out.ripple.length = 0;
   const S = w?.shake;
-  if (!S || (!S.src.length && !S.blasts.length)) return out;
+  if (!S || (!S.src.length && !S.blasts.length && !S.quakes?.length)) return out;
   const now = w.time ?? 0;
   const L = [];
+  // an earthquake: the whole ground trembles (its displacement ~ PGV / 2πf), everywhere at once
+  for (const q of S.quakes ?? []) {
+    const c = eye ?? q.p;
+    const v = quakePgvAt(q, c, now, 'soil') / 100;
+    if (v < 0.005) continue;
+    L.push({ x: c[0], z: c[2], y: c[1] ?? 0, lean: 0, reach: 0, tremA: clamp(v / (TAU * QUAKE.f), 0, 0.15), f: QUAKE.f, tremR: 1e5, key: 1e6, ripA: 10 * v, alpha: 1e-5 });
+  }
   for (const s of S.src) {
     const d = eye ? Math.hypot(s.p[0] - eye[0], s.p[2] - eye[2]) : 0;
     let lean = 0, reach = 0;

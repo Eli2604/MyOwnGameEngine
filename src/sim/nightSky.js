@@ -252,3 +252,29 @@ export function pickMeteor(rates, rnd = Math.random) {
   if (fireball) mag = -3 - rnd() * 4;
   return { shower: src?.name ?? null, radiant: src?.radiant ?? null, v: src?.v ?? 20 + rnd() * 45, mag, fireball };
 }
+
+/**
+ * A comet (PLAN3 CZ, sim/meteors.js setComet): its head's direction in the scene (x east, y up,
+ * z south) from where it stands, az (° from the north, through the east) and alt (°).
+ */
+export function cometDir({ az = 120, alt = 25 } = {}) {
+  return [sin(az) * cos(alt), sin(alt), -cos(az) * cos(alt)];
+}
+
+/**
+ * Which way its tail runs across the sky from its head c (a unit vector): away from the sun s (a
+ * unit vector) — the sun's light and wind push the dust and the gas straight back from it, so on
+ * the sky the tail lies along the great circle from the sun through the head, beyond it. The unit
+ * tangent at c (perpendicular to c) pointing away from the sun.
+ */
+export function cometTail(c, s) {
+  const d = c[0] * s[0] + c[1] * s[1] + c[2] * s[2];
+  let t = [c[0] * d - s[0], c[1] * d - s[1], c[2] * d - s[2]];
+  let l = Math.hypot(t[0], t[1], t[2]);
+  if (l < 1e-6) {
+    // (the sun right behind it or in front: any way across)
+    t = Math.abs(c[1]) < 0.9 ? [-c[2], 0, c[0]] : [1, 0, 0];
+    l = Math.hypot(t[0], t[1], t[2]);
+  }
+  return [t[0] / l, t[1] / l, t[2] / l];
+}

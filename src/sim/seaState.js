@@ -332,11 +332,12 @@ export function stepSeaState(sim, dt) {
       S.range = T.range;
     }
   } else S.eta = 0;
-  const level = sea.level0 + S.eta;
+  // (and a tsunami's draw-back and surge: sim/tsunami.js w.seaSurge)
+  const level = sea.level0 + S.eta + (w.seaSurge ?? 0);
   if (Math.abs(level - sea.level) > 1e-4) {
     sea.level = level;
     // what floats on the sea rises and falls with it
-    for (const f of w.floats ?? []) if (f.water?.sea) f.water.level = level;
+    for (const f of w.floats ?? []) if (f.water?.sea && !f.tsuInland) f.water.level = level;
     for (const F of w.frigates ?? []) F.level = level;
   }
   // the sea's floor under it (refraction, breaking): again when the level moved half a voxel, the ground changed

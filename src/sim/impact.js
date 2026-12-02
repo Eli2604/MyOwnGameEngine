@@ -193,7 +193,7 @@ function hurt(sim, w, e, dmg, zone) {
 }
 
 /** A person hit hard: staggers (a moment) or goes down (seconds), knocked back along the blow. */
-function knockBack(w, e, r, time) {
+export function knockBack(w, e, r, time) {
   const down = r.knock === 'knockdown';
   const until = time + (down ? 2.5 + Math.min(2, r.dv - KNOCK.knockdown) : 0.5 + 0.6 * Math.min(1, r.dv));
   const m = e.d ?? e;
