@@ -1549,6 +1549,15 @@ body.gm-open #subtitles { display: none; }
   gap: 8px;
   margin-top: 12px;
 }
+.fileDialog button {
+  background: #2a2b31;
+  color: #eee;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  padding: 5px 12px;
+  font: inherit;
+  cursor: pointer;
+}
 .fileDialog button.primary {
   border-color: var(--accent, #e08a5a);
   color: var(--accent, #e08a5a);

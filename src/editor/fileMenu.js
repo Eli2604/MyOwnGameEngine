@@ -169,9 +169,9 @@ export class SceneFiles {
       return true;
     }
   }
-  /** What the bar says after the scene's name. */
+  /** What the bar says before the scene's name (• unsaved). */
   mark() {
-    return this.dirty ? ' •' : '';
+    return this.dirty ? '• ' : '';
   }
 
   /**

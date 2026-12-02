@@ -324,7 +324,7 @@ export class Editor {
 
   /** The Scene module's selection: the scene's name. */
   showScene() {
-    const n = (this.ctx.scene?.name ?? 'Scene') + (this.files?.mark() ?? ''); // (• unsaved changes)
+    const n = (this.files?.mark() ?? '') + (this.ctx.scene?.name ?? 'Scene'); // (• unsaved changes: first, the name may be cut short)
     if (n !== this.topBar.selection('scene')) this.topBar.setSelection('scene', n);
   }
 

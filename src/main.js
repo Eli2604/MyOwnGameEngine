@@ -2001,6 +2001,20 @@ async function settleScene() {
  */
 async function openPage(search) {
   const q = new URLSearchParams(search);
+  // (a scene file, ?scene=…&as=…&walk=1: opened in this page by the editor's files, editor/fileMenu.js)
+  if (q.get('scene') && !q.get('scenario') && !q.get('mode') && !intro && !scene?.intro && !scene?.officeMovie) {
+    const s = q.get('scene');
+    const as = ['environment', 'movie', 'edit'].includes(q.get('as')) ? q.get('as') : null;
+    // (a film, as with ?scenario=intro: a page of its own)
+    const ex = (await editor.files.listExamples()).find((e) => e.id === s);
+    if (as === 'movie' || (!as && ex?.start?.as === 'movie')) return false;
+    view.paused = false;
+    while (loading.busy) await new Promise((r) => setTimeout(r, 100));
+    if (gameMenu.isOpen) gameMenu.close();
+    const o = { as, ask: false, walk: !!q.get('walk') };
+    await (/[/.]/.test(s) ? editor.files.openUrl(s, o) : editor.files.openExample(s, o));
+    return true;
+  }
   const key = q.get('scenario');
   const asked = resolveScenario(key);
   const S = asked && SCENARIOS[asked.scenario];

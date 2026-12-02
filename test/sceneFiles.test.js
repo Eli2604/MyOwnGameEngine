@@ -300,7 +300,7 @@ test("the editor's files: unsaved changes asked about, saved into the file, a fi
   assert.equal(F.isDirty(), false, 'changed and back: the text is the same');
   scene.objects[0].x += 1;
   assert.equal(F.isDirty(), true);
-  assert.equal(F.mark(), ' •');
+  assert.equal(F.mark(), '• ');
   assert.equal(await F.confirmLeave(async () => 'cancel'), false, 'Cancel: it stays open');
   assert.equal(await F.confirmLeave(async () => 'discard'), true, "Don't save: on");
   // Save into its file (a File System Access handle)
