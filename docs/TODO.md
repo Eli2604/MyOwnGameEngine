@@ -107,6 +107,10 @@ One line each; the details are under the phase.
 ## Known problems
 
 - **skyValley (user, 2026-12-02):** moving the camera changes the lighting and makes parts of the scene partly disappear (popping, culling or level-of-detail switches); the snow on the west hill's top is a blocky patch map, not snow lying over the landscape and the trees (snow cover on slopes, drifts, snow on branches, a soft edge by height and exposure).
+- **dunes (user, 2026-12-02), not yet photoreal:**
+  - **blown sand:** in strong wind it should become a low drifting haze of sand streaming over the ground (saltation sheets, streamers off the crests, a sand fog in a storm), not separate splashes;
+  - **the sea at the sides:** it runs in but never draws back; the water vanishes instead of retreating;
+  - **the shoreline:** the incoming wave and the wash running up the sand are two separate effects that visibly don't match; the breaking wave, its run-up (swash) and backwash should be one continuous water surface.
 Bugs and look issues to fix, one line each:
 
 - ~~**Inland water draws black** in headless GPU Chrome on plan-humans-world f1646905 (riverBank's stream, shakeLand's pond; blue in round 5's cy1b-pond-close): with or without the `waterFx` branch (%TEMP%\claude\waterFx-shots\base-stream.png); no failed shader programs. It hides DD's blood and waves there.~~ Fixed (branch `blackWater`: since 5594fb70 a glass corner's layer weight reached 5^32 in the voxel surface's blend (render/pbr.js pbrMain), the normals' sum squared passed the float's range and the light came out NaN; water's layer is glass, so every bed against its water drew NaN into the scene copied behind the water, and the refraction showed it black. The sum is now scaled before it is normalized; the stream, the pond, the blood and the wakes seen again in the browser. [Weather, sky and water](engine/weather-sky-water.md#reflection-and-refraction)).
