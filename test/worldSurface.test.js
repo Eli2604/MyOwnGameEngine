@@ -421,3 +421,21 @@ test('a job gathered over frames (a background place, the meshing budget): the s
     assert.deepEqual(positions(away), positions(here), far ? 'coarse' : 'fine');
   }
 });
+
+test('under a roof the sky light comes in grey (roofShare): a room 1, the yard 0, under a crown 0', async () => {
+  const { roofShare } = await import('../src/render/worldSurface.js');
+  const w = new World({ size: [10, 4, 10], h: 0.5, ambient: 15 });
+  const put = (x, y, z, m) => w.setVoxel(w.idx(x, y, z), m);
+  for (let x = 0; x < 20; x++) for (let z = 0; z < 20; z++) put(x, 0, z, MAT.soil);
+  // a room's roof over x, z 2..9 at 2.5 m; a tree's crown over 14..18
+  for (let x = 2; x < 10; x++) for (let z = 2; z < 10; z++) put(x, 5, z, MAT.plaster);
+  for (let x = 13; x < 19; x++) for (let z = 13; z < 19; z++) put(x, 5, z, MAT.leaves);
+  w.rebuildLists();
+  w.updateDerived();
+
+  const at = (x, z) => roofShare(w, [x * 0.5 + 0.25, 0.5, z * 0.5 + 0.25], [0, 1, 0], 1)[0];
+  assert.equal(at(5, 5), 1, 'in the room');
+  assert.equal(at(12, 2), 0, 'in the yard');
+  assert.equal(at(15, 15), 0, 'under the crown');
+  assert.match((await import('../src/render/pbr.js')).PBR_ROOF_GLSL, /vPbrRoof/);
+});
