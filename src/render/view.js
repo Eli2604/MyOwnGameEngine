@@ -892,6 +892,25 @@ export class View {
     if (this.surface) this.surface.keep = this.props.keep = keptPlaces(this.preset?.keepPlaces, n);
   }
 
+  /**
+   * The orbit camera kept clear of the sea's surface: with its eye in the surface a crest passing
+   * through it split the view down a hard line into the water's underside and the sky (seaSpray in
+   * a gale). Within a band about the surface (wider in a higher sea) it is lifted over the wave
+   * there, its target with it; well under the water it stays under (a deliberate look below).
+   */
+  keepEyeOutOfSea() {
+    const sea = this.world?.sea;
+    if (!sea || sea.ship || this.world.vacuum || !this.world.waveAt) return;
+    const [x, y, z] = this.cameraLocal();
+    const Hs = this.ocean.uniforms?.uHs?.value ?? 0;
+    const surf = (sea.level ?? 0) + this.world.waveAt(x, z);
+    const up = 0.25 + 0.5 * Hs, down = 0.35 + 0.5 * Hs;
+    if (y >= surf + up || y < surf - down) return;
+    const dy = surf + up - y;
+    this.camera.position.y += dy;
+    this.controls.target.y += dy;
+  }
+
   cameraLocal() {
     const c = this.root.worldToLocal(this._camLocal.copy(this.camera.position));
     return [c.x, c.y, c.z];
@@ -1621,6 +1640,7 @@ export class View {
     if (this.voxels.mesh) this.voxels.mesh.visible = !smoothShown;
     this.updateSea();
     if (this.sea) this.ocean.update(this.time);
+    if (this.sea && this.controls.enabled && !this.cinema?.active) this.keepEyeOutOfSea();
     // (its fine middle under the camera: a ship a mile out sat on its coarse outer cells)
     if (this.sea) this.ocean.follow(this.cameraLocal(), this.world.sea?.slopeX ?? 0, this.world.sea?.slopeZ ?? 0);
     if (this.sea) this.ocean.updateIce(this.world?.ice);
