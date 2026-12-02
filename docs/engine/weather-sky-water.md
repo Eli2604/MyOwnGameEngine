@@ -1065,6 +1065,13 @@ Water's surface works as the glass does (render/windows.js), with water's own in
   screen (lower quality steps), the water shows its own colour over its bed as before.
   Graphics › **Water reflections**: *off* (the sky's colour, nothing seen through), *sky only*
   (the refraction), *planar* (both; the default).
+- **A NaN under the water draws it black**: the water shows the copy as it is, so a surface whose
+  light comes out NaN under the water (unseen on the screen, the water covers it) draws the water
+  black. The voxel surface blends a triangle's layers by weights up to 5^32 at a pane's corner, and
+  water's layer is glass: the bed against the water is such a triangle. Their normals' sum is
+  scaled by the weights' total before it is normalized, else its squared length passes the float's
+  range (render/pbr.js pbrMain; from 5594fb70 every pond and stream drew black until branch
+  `blackWater`). A black water: read the copy (WaterMirror.behind) for NaN before the water's shader.
 
 ## Known limits
 
