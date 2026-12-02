@@ -2877,7 +2877,7 @@ so editor panel required."
 - **Tests**: [test/rigParts.test.js](../../test/rigParts.test.js), [test/rigBoardAI.test.js](../../test/rigBoardAI.test.js),
   [test/soundtrack.test.js](../../test/soundtrack.test.js); occupants, carSeat, squadVehicle and the
   Rig's tests as before.
-- **Seen in a browser** (2026-12-02, one headless GPU Chrome; captures in %TEMP%claudeigVehicles-shots): the
+- **Seen in a browser** (2026-12-02, one headless GPU Chrome; captures in %TEMP%claudeigVehicles-shots): the
   car with its four doors, boot and bonnet open; getting in mid-way (the figure at the open door);
   the tank, the commander up on the hull by the open hatch; over the boat's side by the gunwale step;
   the Soundtrack panel on car.getIn with its five cues and a music track; no exceptions. The panel's
