@@ -231,6 +231,18 @@ activity, `updateDerived`, the change scan grow with the grid).
 
 ## The world drawn: smooth, textured surfaces over the voxels
 
+(Round-5 fixes, 2026-12-02: a sward's moisture is not drawn as a wet sheen (`wetFrom` on grass,
+render/voxels.js); indoors, under a roof (render/worldSurface.js `roofShare`, render/pbr.js
+`PBR_ROOF_GLSL`), the sky's light comes in grey-warm and less of it, the panes left out; a pane's
+edge against its wall by the corners' weights alone, not the brick's relief; what glows (lava)
+glows from its cracks, its crust dark (`GLOW_CRUST_GLSL`); glacier ice drawn as firn (matt, relaxed
+as ground) and pebbles as gravel; the undersea grounds dressed with kelp and sea-grass blades and coral
+heads (render/underseaDressing.js) and the camera's murk under a lake's or lagoon's water
+(render/submarine.js `cameraWater`, run with or without submarines); the orbit camera kept out of the
+sea's surface (render/view.js `keepEyeOutOfSea`); a charge under water draws no fireball or flash
+(sim/explosions.js); the snow's mesh reaches the box's edge (render/snow.js); the crag drawn with
+the rock's relief and the library's rock (render/climbRock.js `rockRelief`).)
+
 The voxels stay the simulation; what is drawn over them is a mesh (*Graphics › World surface*:
 **smooth**, the default, or **cubes**, the voxels as they are, render/voxels.js).
 

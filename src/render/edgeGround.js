@@ -161,6 +161,10 @@ export function shoreSkirt(world) {
   if (!sea || sea.deep || !nx || !nz || !mat) return null;
   if (sea.box && sea.box[2] - sea.box[0] > 0.01) return null;
   const level = sea.level ?? 0;
+  // (the tide's reach: the mean level, half the spring range either side; the sand's band up to a
+  // little over its high water)
+  const mean = sea.level0 ?? level, half = Math.max(0, sea.tideRange ?? 0) / 2;
+  const low = Math.min(level, mean - half), high = Math.max(level, mean + half);
   const W = nx * h, D = nz * h;
   // the column's top (m) at (x, z): its highest solid that is not a liquid; null: none
   const top = (x, z) => {
@@ -179,7 +183,7 @@ export function shoreSkirt(world) {
     { n: nx, at: (k) => [k, 0], out: [0, -1], along: [1, 0], o: [0, 0], len: W, run: false },
     { n: nx, at: (k) => [k, nz - 1], out: [0, 1], along: [1, 0], o: [0, D], len: W, run: false },
   ];
-  const pos = [], idx = [];
+  const pos = [], land = [], sand = [];
   const count = new Map();
   const hash = (a, b) => {
     const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
@@ -193,17 +197,17 @@ export function shoreSkirt(world) {
   };
   for (const S of sides) {
     const prof = [];
-    let land = 0;
+    let dry = 0;
     for (let k = 0; k < S.n; k++) {
       const [x, z] = S.at(k);
       const t = top(x, z);
       prof.push(t ? t.y : null);
       if (t && t.y > level - 0.05) {
-        land++;
+        dry++;
         count.set(t.layer, (count.get(t.layer) ?? 0) + 1);
       }
     }
-    if (land < S.n * 0.3) continue;
+    if (dry < S.n * 0.3) continue;
     // (gaps (water, nothing) filled from their neighbours; then smoothed a little and, wider, a lot)
     let last = prof.find((v) => v != null) ?? level - 1;
     for (let k = 0; k < S.n; k++) prof[k] = prof[k] ?? last, (last = prof[k]);
@@ -227,7 +231,14 @@ export function shoreSkirt(world) {
         const f = Math.min(1, d / 40);
         // (a gentle roll along the coast and out from it, growing with the distance)
         const roll = (vnoise(a / 37, d / 53) - 0.5) * Math.min(1.2, d * 0.012);
-        const y = near[k] + (far[k] - near[k]) * f + roll - 0.03;
+        const b = near[k] + (far[k] - near[k]) * f;
+        let y = b + roll - 0.03;
+        // the sea's floor stays under the sea (no roll lifting it out as a meadow), and past the
+        // corner on the sea's end it falls away as the ocean's floor does (it ran on at the
+        // shore's height to the horizon: the sea a canal between meadows at low tide)
+        if (b < high + 0.3) y = Math.min(y, b - 0.03);
+        const over = a < 0 ? -a : a > S.len ? a - S.len : 0;
+        if (over > 0 && b < high + 0.3) y = Math.min(y, b - 0.03 - 0.06 * over);
         pos.push(S.o[0] + S.along[0] * a + S.out[0] * d, y, S.o[1] + S.along[1] * a + S.out[1] * d);
       }
     }
@@ -237,15 +248,22 @@ export function shoreSkirt(world) {
         const p = base + i * R + r, q = p + R;
         // (wound to face up whichever way the side looks)
         // (the normal's y has the sign of along × out's: z·x − x·z)
-        if (S.along[1] * S.out[0] - S.along[0] * S.out[1] > 0) idx.push(p, q, q + 1, p, q + 1, p + 1);
-        else idx.push(p, q + 1, q, p, p + 1, q + 1);
+        const t = S.along[1] * S.out[0] - S.along[0] * S.out[1] > 0 ? [p, q, q + 1, p, q + 1, p + 1] : [p, q + 1, q, p, p + 1, q + 1];
+        // (the strand: what lies within the tide's reach and a little over, sand; inland the land's own)
+        for (let j = 0; j < 6; j += 3) {
+          const top = Math.max(pos[t[j] * 3 + 1], pos[t[j + 1] * 3 + 1], pos[t[j + 2] * 3 + 1]);
+          (top < high + 0.9 ? sand : land).push(t[j], t[j + 1], t[j + 2]);
+        }
       }
   }
-  if (!idx.length) return null;
+  if (!land.length && !sand.length) return null;
   let layer = 'sand', best = 0;
   for (const [k, n] of count) if (n > best) (best = n), (layer = k);
   if (!GROUNDS.has(layer)) layer = 'sand';
-  return { pos, idx, layer };
+  // idx: the land's triangles, then the strand's (groups: each with its layer; one when the land is sand)
+  const idx = land.concat(sand);
+  const groups = layer === 'sand' ? [{ start: 0, count: idx.length, layer }] : [{ start: 0, count: land.length, layer }, { start: land.length, count: sand.length, layer: 'sand' }].filter((g) => g.count);
+  return { pos, idx, layer, groups };
 }
 
 /**

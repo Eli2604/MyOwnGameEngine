@@ -57,3 +57,43 @@ test('soaking: sand drinks it, concrete holds it', async () => {
   assert.ok(INFILTRATION.beachSand > 50 * INFILTRATION.concrete);
   assert.ok(INFILTRATION.grass > INFILTRATION.mud);
 });
+
+test("the puddles' sheet is one smooth surface: shared corners down a ramp, depths evened across columns", async () => {
+  const { puddleSheet } = await import('../src/render/rainPuddles.js');
+  const nx = 12, nz = 6, h = 0.25;
+  const depth = new Float32Array(nx * nz), base = new Float32Array(nx * nz);
+  // a run-off sheet down a slope of terraces (ramped: rampTerraces), its depth alternating column
+  // to column (what drew as a checkerboard)
+  for (let z = 0; z < nz; z++)
+    for (let x = 0; x < nx; x++) {
+      base[x + nx * z] = x * 0.05;
+      depth[x + nx * z] = (x + z) % 2 ? 0.004 : 0.012;
+    }
+  const V = 1000;
+  const out = { pos: new Float32Array(V * 3), depth: new Float32Array(V), flow: new Float32Array(V * 3), index: new Uint32Array(V * 6) };
+  const S = puddleSheet({ nx, nz, h, depth, base }, out);
+  assert.equal(S.cells, nx * nz);
+  assert.equal(S.vertices, (nx + 1) * (nz + 1), 'each corner one vertex, shared');
+  assert.equal(S.triangles, nx * nz * 2);
+  // inner corners: the mean of the four columns round them, not one column's
+  let lo = Infinity, hi = -Infinity;
+  for (let v = 0; v < S.vertices; v++) {
+    const x = Math.round(out.pos[v * 3] / h), z = Math.round(out.pos[v * 3 + 2] / h);
+    if (x === 0 || z === 0 || x === nx || z === nz) continue;
+    lo = Math.min(lo, out.depth[v]);
+    hi = Math.max(hi, out.depth[v]);
+  }
+  assert.ok(hi - lo < 1e-6, `inner depths even (${lo}..${hi})`);
+  // down the slope: no step between neighbouring corners steeper than the ramp
+  for (let t = 0; t < S.triangles * 3; t += 3) {
+    const [a, b, c] = [out.index[t], out.index[t + 1], out.index[t + 2]];
+    for (const [p, q] of [[a, b], [b, c], [c, a]]) {
+      const dy = Math.abs(out.pos[p * 3 + 1] - out.pos[q * 3 + 1]);
+      const dx = Math.hypot(out.pos[p * 3] - out.pos[q * 3], out.pos[p * 3 + 2] - out.pos[q * 3 + 2]);
+      assert.ok(dy <= dx * 0.2 + 0.009, `a step of ${dy.toFixed(3)} m over ${dx.toFixed(2)} m`);
+    }
+  }
+  // its edge thinner than its middle (it fades into the wet ground)
+  const edge = out.depth[0];
+  assert.ok(edge < 0.008 && edge > 0, `the corner ${edge}`);
+});

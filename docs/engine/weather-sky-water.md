@@ -459,7 +459,11 @@ it sets within seconds and the sea boils off it in clouds of steam.
 - **Drawn** (render/rainPuddles.js): the sheet as before (the sky and the scene mirrored, the
   ground seen through it, the rain's rings), and where it runs, ripples carried along at its speed
   (two layers half a period apart, so the pattern never stretches), rougher and streaked with foam
-  the faster; brown with the earth it carries.
+  the faster; brown with the earth it carries. One continuous sheet (`puddleSheet`): a vertex at
+  each corner of the wet columns, shared by the columns round it, its height their water's mean over
+  the ground's ramp and its depth their mean (a dry column counting none, so it thins out at its
+  edges); it was a flat square a column at the voxel's top, so run-off drew as a ladder of strips, one
+  a terrace, and a flooded plain as a checkerboard.
 - **Evaporation** (sim/openWater.js `evaporationRate`, Penman 1948 for open water): E = (Δ·Rn/λ +
   γ·Ea)/(Δ + γ), Rn the sun the water takes in less what it radiates to the sky, Ea Penman's wind
   function 0.26·(1 + 0.54·u) mm/day/hPa times how dry the air is; water warmer than the air at
@@ -708,7 +712,10 @@ PLAN3 BX.) Try it: `?scenario=dunes`.
   bending in the gusts; a blow-out scoured through the first dune with its lobe of sand behind; a path
   winding through. The dry sand blows as above (sim/sand.js). The sand is hex-tiled on every tier but
   the lowest (quality.js `hexGround`); past the world's edge the beach's cross-section carries on
-  (render/edgeGround.js `shoreSkirt`).
+  (render/edgeGround.js `shoreSkirt`). The skirt's sea floor stays under the sea (no roll lifts it
+  out) and falls away past the corner on the sea's end, as the ocean's floor does; the strand within
+  the tide's reach is drawn as sand, the land inland as its own ground (at low tide the sea was a
+  canal between meadows running to the horizon).
 
 ## Waves breaking on what stands in the sea, and their spray
 

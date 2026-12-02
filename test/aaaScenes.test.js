@@ -9,6 +9,7 @@ import { QUALITY_PRESETS, QUALITY_LEVELS } from '../src/render/quality.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { SCENARIOS, cloneScene } from '../src/scenarios.js';
 import { MATERIALS, MAT } from '../src/sim/materials.js';
+import { shadeVoxel, SHADE_OUT } from '../src/render/voxels.js';
 
 // Phase AV, the AAA look on the other scenes: the carrier's deck and paint, the rooms' finishes,
 // the armour range's grass, the city's entrance canopies; the cheaper medium and low tiers.
@@ -187,4 +188,34 @@ test("the water's mirror drawn every mirrorEvery frames on the lower tiers, at o
   const { QUALITY_PRESETS: P } = await import('../src/render/quality.js');
   assert.equal(P.high.mirrorEvery, 1);
   assert.equal(P.medium.mirrorEvery, 2);
+});
+
+test("the armour range's sward is not drawn wet (it read as a glossy blue sheet of water)", () => {
+  const sim = createSimulation(cloneScene(SCENARIOS.armourRange));
+  const w = sim.world;
+  const i = w.voxelAt(200.5, 0.5, 5.5);
+  assert.equal(MATERIALS[w.mat[i]].name, 'grass');
+  assert.ok(w.moist[i] > 0.5, 'the green sward holds its water (it does not burn)');
+  shadeVoxel(w, i, 0, 'realistic', [0, 0, 0], [0, 0, 0], 0);
+  assert.equal(SHADE_OUT.wet, 0, 'no wet sheen');
+  // rained on, it still looks wet
+  w.moist[i] = 1.6;
+  shadeVoxel(w, i, 0, 'realistic', [0, 0, 0], [0, 0, 0], 0);
+  assert.ok(SHADE_OUT.wet > 0.9);
+});
+
+test("the tank field's edge trees keep their trunks: the template shaded against its own small world", async () => {
+  const { growTemplate, placedItem } = await import('../src/render/edgeTrees.js');
+  const { TreeRenderer } = await import('../src/render/trees.js');
+  const R = new TreeRenderer(new THREE.Scene());
+  // the scene's world (another one, empty where the template's voxels are)
+  R.world = createSimulation({ world: { size: [20, 4, 20], h: 1, ground: 'soil' }, weather: { ambient: 15 }, objects: [] }).world;
+  const sim = createSimulation({ world: { size: [12, 14, 12], h: 0.25 }, weather: { ambient: 15 }, objects: [{ type: 'tree', params: { species: 'oak', height: 11, crownRadius: 4.6, trunkRadius: 0.4, seed: 3 }, x: 6, z: 6 }] });
+  const it = growTemplate(R, sim.world, sim.world.trees[0]);
+  const P = placedItem(it, { x: 50, z: -10, yaw: 0, s: 1 }, 2);
+  const m = P.segMesh.instanceMatrix.array;
+  let sized = 0;
+  for (let k = 0; k < P.segMesh.count; k++) if (Math.hypot(m[k * 16], m[k * 16 + 1], m[k * 16 + 2]) > 1e-4) sized++;
+  assert.ok(sized > P.segMesh.count * 0.9, `${sized} of ${P.segMesh.count} bark segments drawn`);
+  assert.equal(R.world.nx, 20, "the view's world put back");
 });

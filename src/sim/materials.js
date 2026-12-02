@@ -154,6 +154,8 @@ const DEFS = {
     surfaceFactor: 9, combustible: true, ignitionTemp: 250, pyrolysisTemp: 190, heatOfCombustion: 17e6,
     burnRate: 0.04, selfHeating: 0.25, residue: 0.05, smokeYield: 0.012, smokeColor: [0.68, 0.66, 0.6], photo: 'grass',
     smolderColor: [0.9, 0.9, 0.86], moisture: 0.1, maxMoisture: 2.0, deadFuel: true, timeLag: 900,
+    // (drawn wet only over this: a green sward's water is in its blades; render/voxels.js shadeVoxel)
+    wetFrom: 0.8,
     extinctionMoisture: 0.35, charColor: [0.1, 0.09, 0.07],
   },
   steel: {

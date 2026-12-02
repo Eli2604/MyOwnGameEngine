@@ -110,7 +110,7 @@ export const PBR_LAYERS = [
   L('stoneAshlar', 2, [0.64, 0.6, 0.53], { relief: 0.025, moss: 0.8, dirt: 0.8, sharp: 1, tw: 0.35 }),
   L('stoneRubble', 2, [0.56, 0.53, 0.48], { relief: 0.05, moss: 1, dirt: 0.9, sharp: 0.7, tw: 0.35, hex: 1 }),
   L('brick', 2, [0.56, 0.3, 0.22], { relief: 0.014, moss: 0.6, dirt: 0.7, sharp: 1, tw: 0.4 }),
-  L('plaster', 2, [0.84, 0.81, 0.74], { relief: 0.004, moss: 0.3, dirt: 0.8, sharp: 1, tw: 1, hex: 1, calm: 0.5 }),
+  L('plaster', 2, [0.84, 0.81, 0.74], { relief: 0.004, moss: 0.3, dirt: 0.8, sharp: 1, tw: 1, hex: 1, calm: 0.75 }),
   L('timberPlanks', 2, [0.5, 0.38, 0.26], { relief: 0.008, moss: 0.4, dirt: 0.6, sharp: 1, tw: 0.6 }),
   L('timberBeam', 2, [0.42, 0.31, 0.21], { relief: 0.01, moss: 0.3, dirt: 0.6, sharp: 1, tw: 0.6 }),
   L('bark', 1, [0.43, 0.37, 0.3], { relief: 0.05, moss: 0.8, dirt: 0.3, sharp: 0.3, tw: 0.4, hex: 1 }),
@@ -172,8 +172,9 @@ const OF_SIM = {
   ashlar: 'stoneAshlar', beachSand: 'sand', hillRock: 'rock', cotton: 'cloth', polyester: 'cloth', brass: 'steel', sandstone: 'stoneAshlar',
   pitch: 'char', mud: 'waterEdge', tephra: 'ash', liion: 'steel', butane: 'glass', forgeCoal: 'char',
   // (the Terrain editor's grounds, PLAN3 CW)
-  whiteSand: 'sand', blackSand: 'wetSand', desertSand: 'sand', pebbles: 'cobbles', coral: 'stoneRubble', seaweed: 'algae', kelp: 'algae',
-  seagrass: 'algae', glacierIce: 'glass', sinter: 'clay',
+  whiteSand: 'sand', blackSand: 'wetSand', desertSand: 'sand', pebbles: 'gravel', // (pebbles: loose, not the laid cobbles' courses)
+  coral: 'stoneRubble', seaweed: 'algae', kelp: 'algae',
+  seagrass: 'algae', glacierIce: 'sand', sinter: 'clay', // (glacier ice as firn: matt, white by its colour, relaxed as ground; as glass it stood in sharp glossy steps)
 };
 // the shader's hash and value noise (pbrH22, pbrVN), for the twins on the CPU
 const fract = (x) => x - Math.floor(x);
@@ -1000,7 +1001,7 @@ export function injectPBR(shader, mode, space = 'world', useUv = false, hook = n
 varying vec3 vPbrP;
 varying vec3 vPbrN;
 ${useUv ? 'varying vec2 vPbrUv;' : ''}
-${voxel ? 'attribute vec3 aPbrIds;\nattribute float aPbrCorner;\nattribute vec4 aPbrMisc;\nflat varying vec3 vPbrIds;\nvarying vec3 vPbrBary;\nvarying vec4 vPbrMisc;' : ''}`,
+${voxel ? 'attribute vec3 aPbrIds;\nattribute float aPbrCorner;\nattribute vec4 aPbrMisc;\nattribute float aPbrRoof;\nflat varying vec3 vPbrIds;\nvarying vec3 vPbrBary;\nvarying vec4 vPbrMisc;\nvarying float vPbrRoof;' : ''}`,
     )
     .replace(
       '#include <project_vertex>',
@@ -1017,7 +1018,7 @@ ${voxel ? 'attribute vec3 aPbrIds;\nattribute float aPbrCorner;\nattribute vec4 
   #endif
   ${objSpace ? 'vPbrP = pp.xyz; vPbrN = pn;' : 'vPbrP = (modelMatrix * pp).xyz; vPbrN = mat3(modelMatrix) * pn;'}
   ${useUv ? 'vPbrUv = uv;' : ''}
-  ${voxel ? 'vPbrIds = aPbrIds; vPbrBary = vec3(aPbrCorner < 0.5 ? 1.0 : 0.0, aPbrCorner > 0.5 && aPbrCorner < 1.5 ? 1.0 : 0.0, aPbrCorner > 1.5 ? 1.0 : 0.0); vPbrMisc = aPbrMisc;' : ''}
+  ${voxel ? 'vPbrIds = aPbrIds; vPbrBary = vec3(aPbrCorner < 0.5 ? 1.0 : 0.0, aPbrCorner > 0.5 && aPbrCorner < 1.5 ? 1.0 : 0.0, aPbrCorner > 1.5 ? 1.0 : 0.0); vPbrMisc = aPbrMisc; vPbrRoof = aPbrRoof;' : ''}
 }`,
     );
   const uniformsMesh = voxel
@@ -1065,7 +1066,9 @@ PbrS pbrMain(vec3 nw) {
     PbrS t = pbrSampleD(L, vPbrP, dpx, dpy, nw, 1.0);
     if (i == 3) { c = t; break; }
     // (×4: the same ratios, kept clear of underflow at the 32nd power)
-    float k = lw[i] * (t.h + 0.25) * 4.0;
+    // (a pane by the corners' weights alone, not the wall's relief: by the brick's mortar and pits
+    // the glass's edge wandered out past the window frames as irregular blue blotches)
+    float k = lw[i] * (glass ? 1.25 : t.h + 0.25) * 4.0;
     k = k * k; k = k * k;
     if (glass) { k = k * k; k = k * k; k = k * k; }
     s.a += t.a * k; s.h += t.h * k; s.r += t.r * k; s.m += t.m * k; s.n += t.n * k;
@@ -1138,7 +1141,7 @@ PbrS pbrMain(vec3 nw) {
 varying vec3 vPbrP;
 varying vec3 vPbrN;
 ${useUv ? 'varying vec2 vPbrUv;' : ''}
-${voxel ? 'flat varying vec3 vPbrIds;\nvarying vec3 vPbrBary;\nvarying vec4 vPbrMisc;' : ''}
+${voxel ? 'flat varying vec3 vPbrIds;\nvarying vec3 vPbrBary;\nvarying vec4 vPbrMisc;\nvarying float vPbrRoof;' : ''}
 ${uniformsMesh}`,
     )
     .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>
@@ -1157,8 +1160,24 @@ float pbrAO = mix(1.0, smoothstep(0.0, 0.7, pbr.h), uPbrInfo[${voxel ? 'int(vPbr
     .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor *= pbr.r;')
     .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = pbr.m;')
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\nnormal = ${toView};`)
-    .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= pbrAO;\nreflectedLight.indirectSpecular *= pbrAO;');
+    .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= pbrAO;\nreflectedLight.indirectSpecular *= pbrAO;' + (voxel ? PBR_ROOF_GLSL : ''));
 }
+
+/**
+ * Under a roof (vPbrRoof: the share of the columns round a vertex covered over it, render/
+ * worldSurface.js roofShare) the sky's light comes in only through the windows and doors, bounced
+ * off the walls and floors: less of it, and grey-warm, not the sky's blue (the furnished house's
+ * shadowed walls were a saturated indigo under the sky's image-based light).
+ */
+export const PBR_ROOF_GLSL = `
+{
+  // (not a pane: from inside it shows the daylight beyond it, not a dark wall)
+  float pbrIn = clamp(vPbrRoof, 0.0, 1.0) * (vPbrIds.x == PBR_GLASS || vPbrIds.y == PBR_GLASS || vPbrIds.z == PBR_GLASS ? 0.0 : 1.0);
+  vec3 idl = reflectedLight.indirectDiffuse;
+  reflectedLight.indirectDiffuse = mix(idl, vec3(dot(idl, vec3(0.2126, 0.7152, 0.0722))) * vec3(1.06, 1.0, 0.9), 0.85 * pbrIn) * (1.0 - 0.25 * pbrIn);
+  vec3 isp = reflectedLight.indirectSpecular;
+  reflectedLight.indirectSpecular = mix(isp, vec3(dot(isp, vec3(0.2126, 0.7152, 0.0722))), 0.85 * pbrIn) * (1.0 - 0.5 * pbrIn);
+}`;
 
 const toColor = (c) => (c == null ? new THREE.Color(1, 1, 1) : c.isColor ? c.clone() : Array.isArray(c) ? new THREE.Color().setRGB(c[0], c[1], c[2], THREE.SRGBColorSpace) : new THREE.Color(c));
 const compileFns = new Map();

@@ -16,7 +16,7 @@ import { fellTree } from './trees.js';
 import { blastVehicles } from '../physics/vehicleCore.js';
 import { stepCanister } from './gas.js';
 import { projectileCandles } from './candleHits.js';
-import { shakeBlast } from './shake.js';
+import { shakeBlast, waterAt } from './shake.js';
 
 /**
  * Explosions (hand grenades) and gas pipes.
@@ -28,6 +28,11 @@ import { shakeBlast } from './shake.js';
 export function explode(sim, center, E, opts = {}) {
   const w = sim.world;
   const h = w.h;
+  // a charge under the water: no fireball, no flash, nothing lit or scorched (the water takes it:
+  // the dome, the plume and the rings are sim/shake.js's); it drew as an over-bright glowing blob
+  const wa = opts.flash !== false ? waterAt(w, center[0], center[2]) : null;
+  const under = !!wa && center[1] < wa.y - 0.05;
+  if (under) opts = { ...opts, flash: false, water: true };
   const V = h ** 3;
   const blastR = Math.max(3 * h, 0.4 * Math.cbrt(E / 1000));
   const v0 = Math.min(80, 8 + Math.sqrt(E / 2000));
@@ -211,7 +216,7 @@ export function explode(sim, center, E, opts = {}) {
   }
   w.structureDirty = true;
   w.listDirty = true;
-  w.events.push({ type: 'explosion', pos: center, time: w.time, energy: E, radius: blastR, name: opts.name ?? 'grenade', flash: opts.flash !== false });
+  w.events.push({ type: 'explosion', pos: center, time: w.time, energy: E, radius: blastR, name: opts.name ?? 'grenade', flash: opts.flash !== false, ...(under ? { under: true } : {}) });
   // scorched where the fireball met a surface: the ground under it, a wall beside it
   if (opts.flash !== false) {
     for (const dir of [[0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) {

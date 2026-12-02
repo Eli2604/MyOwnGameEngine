@@ -16,6 +16,26 @@ import { AREA_PARAMS, SURFACES, DEFAULT_AREAS, newArea, resolveArea, areaPolygon
 import { MODELS, resolveParams } from '../models/index.js';
 import { rotationMatrix } from '../models/composite.js';
 import { norm360 } from './gizmoPose.js';
+import { F_HIDDEN } from '../sim/world.js';
+import { MATERIALS } from '../sim/materials.js';
+
+// (what stands on the ground, not the ground: a tree's crown and trunk, plants)
+const NOT_GROUND = new Set(['leaves', 'needles', 'twigs', 'bark', 'oak', 'pine', 'willow', 'deadWood', 'wood', 'grass', 'kelp', 'seaweed', 'seagrass', 'water']);
+/**
+ * The ground's top (m) in column (cx, cz): down from the column's top past the trees, the plants and
+ * what is drawn as a mesh (the area outlines climbed the crowns as white zigzags); -1 off the world.
+ */
+export function groundTopAt(w, cx, cz) {
+  if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return -1;
+  const top = w.colTop ? w.colTop[cx + w.nx * cz] : w.ny - 1;
+  for (let y = top; y >= 0; y--) {
+    const i = cx + w.nx * (y + w.ny * cz);
+    const m = w.mat[i];
+    if (!m || (w.flags && w.flags[i] & F_HIDDEN) || NOT_GROUND.has(MATERIALS[m]?.name)) continue;
+    return (y + 1) * w.h;
+  }
+  return 0;
+}
 
 const DEG = 180 / Math.PI;
 const r2 = (v) => +(+v).toFixed(2);
@@ -181,11 +201,9 @@ export class TerrainEditing {
       if (!a) return;
       const pts = areaOutline(a).map(([x, z]) => {
         const p = T.frame.toWorld(x, 0, z);
-        // draped over what is there (the top of its voxel column), a little above it
-        const cx = Math.floor(p[0] / h);
-        const cz = Math.floor(p[2] / h);
-        const top = cx >= 0 && cz >= 0 && cx < w.nx && cz < w.nz ? w.colTop[cx + w.nx * cz] : -1;
-        return new THREE.Vector3(p[0], (top + 1) * h + 0.06, p[2]);
+        // draped over the ground (not over the trees on it), a little above it
+        const y = groundTopAt(w, Math.floor(p[0] / h), Math.floor(p[2] / h));
+        return new THREE.Vector3(p[0], Math.max(0, y) + 0.06, p[2]);
       });
       const on = k === this.area;
       const mat = new THREE.LineBasicMaterial({ color: on ? 0xffb347 : a.enabled === false ? 0x777777 : 0xffffff, transparent: true, opacity: on ? 1 : 0.55, depthTest: false });

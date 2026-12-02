@@ -157,6 +157,16 @@ test("a beach's land carried on past the box (the dunes' world edge): its own cr
       const z = Math.min(nz - 1, Math.floor(P[k + 2] / h));
       assert.ok(Math.abs(P[k + 1] - topOf(z) * h) < 0.35, `at z ${P[k + 2]}: ${P[k + 1]} vs ${topOf(z) * h}`);
     }
+  // past the corner on the sea's end it falls away under the sea (it ran on at the shore's height:
+  // a canal of sea between meadows to the horizon at low tide), deeper the further it goes
+  for (let k = 0; k < P.length; k += 3) if (P[k + 2] < -5) assert.ok(P[k + 1] < 3 - 0.2, `past the corner at z ${P[k + 2]}: ${P[k + 1]}`);
+  // with a tide: under even its low water; the strand (within the tide's reach) sand, inland the land's own
+  const g = { ...w, mat: w.mat.slice(), sea: { level: 3, level0: 3, tideRange: 2, box: [0, 0, 0, 0] } };
+  for (let z = Math.floor(nz / 2); z < nz; z++) for (let x = 0; x < nx; x++) g.mat[at(x, topOf(z) - 1, z)] = MAT.grass;
+  const T = shoreSkirt(g);
+  for (let k = 0; k < T.pos.length; k += 3) if (T.pos[k + 2] < -5) assert.ok(T.pos[k + 1] < 2, 'under the low water');
+  assert.deepEqual(T.groups.map((G) => G.layer), ['grass', 'sand']);
+  assert.equal(T.groups[0].count + T.groups[1].count, T.idx.length);
   // none: no sea, the open sea, a ship's box at sea
   assert.equal(shoreSkirt({ ...w, sea: null }), null);
   assert.equal(shoreSkirt({ ...w, sea: { level: 3, deep: true } }), null);

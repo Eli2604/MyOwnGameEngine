@@ -3,6 +3,7 @@ import { addCloudShadow } from './clouds.js';
 import { addUnderwater } from './waterSurface.js';
 import { shadeVoxel, SHADE_OUT } from './voxels.js';
 import { F_HIDDEN } from '../sim/world.js';
+import { MAT } from '../sim/materials.js';
 import { AB } from '../sim/activity.js';
 import { meshChunk, expandMesh, sampleMargin, SAMPLE_MARGIN_Y, GROUND_RAMP } from './mesher.js';
 import { meshPool } from './meshPool.js';
@@ -118,7 +119,7 @@ export class WorldSurface {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vGlow;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + GLOW_CRUST_GLSL);
       injectPBR(shader, 'voxel', 'world', false, { head: ROAD_ICE_HEAD, body: ROAD_ICE_BODY });
       addCloudShadow(shader);
       // (and the shore at the sea's edge: the swash, the ripple marks on its sand)
@@ -645,6 +646,7 @@ export class WorldSurface {
     return { sample, box, s };
   }
 
+
   /** The voxel under vertex v of mesh m (half a voxel in from its surface along its normal), or −1. */
   voxelUnder(m, v) {
     const w = this.world;
@@ -721,7 +723,7 @@ export class WorldSurface {
     // (the layers this chunk shows: baked when first seen, render/pbr.js pbrWant)
     for (let v = 0; v < lay.length; v++) pbrWant(lay[v]);
     for (let t = 0; t < e.count; t += 3) for (let q = 0; q < 3; q++) ids[t * 3 + q] = ids[t * 3 + 3 + q] = ids[t * 3 + 6 + q] = lay[e.vert[t + q]];
-    ch.data = { m, e, nv, cells, step: s, above, ids, col: new Float32Array(nv * 3), glow: new Float32Array(nv * 3), misc: new Float32Array(nv * 2) };
+    ch.data = { m, e, nv, cells, step: s, above, ids, roof: roofShare(w, m.pos, m.nrm, nv), col: new Float32Array(nv * 3), glow: new Float32Array(nv * 3), misc: new Float32Array(nv * 2) };
   }
 
   /** One mesh of a batch's chunks (their arrays end to end). */
@@ -748,6 +750,15 @@ export class WorldSurface {
     geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
     geo.setAttribute('aPbrIds', new THREE.BufferAttribute(ids, 3));
     geo.setAttribute('aPbrCorner', new THREE.BufferAttribute(corner, 1));
+    // (under a roof, 0..1: render/pbr.js PBR_ROOF_GLSL)
+    const roof = new Float32Array(n);
+    let q = 0;
+    for (const c of parts) {
+      const e = c.data.e, R = c.data.roof;
+      if (R) for (let k = 0; k < e.count; k++) roof[q + k] = R[e.vert[k]];
+      q += e.count;
+    }
+    geo.setAttribute('aPbrRoof', new THREE.BufferAttribute(roof, 1));
     geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('aPbrMisc', new THREE.BufferAttribute(new Float32Array(n * 4).fill(1), 4).setUsage(THREE.DynamicDrawUsage));
@@ -976,3 +987,52 @@ export class WorldSurface {
 }
 
 export { CHUNK, BATCH, SHARP_OF_MAT, PBR };
+
+/**
+ * Per vertex (pos, nrm: a chunk's mesh, nv of them), how far it is under a roof (0 open to the
+ * sky .. 1 roofed): of its column (half a voxel out along its normal) and the four round it, the
+ * share with something solid over the vertex (render/pbr.js PBR_ROOF_GLSL: indoors the sky's
+ * light comes in grey and less of it). The world's colTop: the highest solid of each column.
+ */
+/**
+ * What glows (molten rock, embers, hot iron: the voxels' heat colour) glows from its cracks: by the
+ * surface's relief and a crust's broken plates, the hollows bright, the crust dark and cooling
+ * (a lava pool was a flat grey slab under one even glow that bloomed into a sprite).
+ */
+export const GLOW_CRUST_GLSL = `
+{
+  float gl = max(vGlow.r, max(vGlow.g, vGlow.b));
+  if (gl > 0.0) {
+    float plates = abs(pbrVN(vPbrP.xz * 1.3 + 7.1) - pbrVN(vPbrP.xz * 1.3 + 2.3));
+    float crk = smoothstep(0.6, 0.3, pbr.h + 0.35 * smoothstep(0.02, 0.16, plates) - 0.2);
+    // (the crust over a bright melt dark, its cracks bright; the brightest held under the bloom's blow-out)
+    totalEmissiveRadiance += vGlow * mix(0.14, 1.5, crk) / (1.0 + 0.25 * gl);
+  }
+}`;
+
+export function roofShare(w, pos, nrm, nv) {
+  const out = new Float32Array(nv);
+  const { nx, nz, h, colTop } = w;
+  if (!colTop) return out;
+  for (let v = 0; v < nv; v++) {
+    const x = pos[v * 3] / h + nrm[v * 3] * 0.5, y = pos[v * 3 + 1] / h + nrm[v * 3 + 1] * 0.5, z = pos[v * 3 + 2] / h + nrm[v * 3 + 2] * 0.5;
+    const cx = Math.floor(x), cz = Math.floor(z);
+    let n = 0, c = 0;
+    for (const [dx, dz] of ROUND5) {
+      const ix = cx + dx * 2, iz = cz + dz * 2;
+      if (ix < 0 || iz < 0 || ix >= nx || iz >= nz) continue;
+      n++;
+      // (a solid at least a voxel and a half over it: a ceiling, a roof; not the vertex's own voxel)
+      const t = colTop[ix + nx * iz];
+      if (t + 1 <= y + 1.5) continue;
+      // (a tree's crown is not a roof: the forest floor keeps the sky's light)
+      const i = ix + nx * (t + w.ny * iz);
+      if ((w.flags && w.flags[i] & F_HIDDEN) || OPEN_OVER.has(w.mat[i])) continue;
+      c++;
+    }
+    out[v] = n ? c / n : 0;
+  }
+  return out;
+}
+const ROUND5 = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
+const OPEN_OVER = new Set(['leaves', 'needles', 'twigs', 'bark', 'oak', 'pine', 'willow', 'deadWood'].map((n) => MAT[n]).filter((m) => m != null));

@@ -38,3 +38,20 @@ test('the snow over it: white where the cover is whole, the ground where there i
   assert.ok(f.indexOf('PbrS pbr') < at && f.indexOf('#include <normal_fragment_maps>') < at && f.indexOf('#include <metalnessmap_fragment>') < at, 'after what it uses is declared');
   assert.ok(sh.uniforms.uEdgeSnow, 'its uniform');
 });
+
+test("the yard's snow reaches the box's edge (a strip of bare ground was left round it: a dark border)", async () => {
+  const { SnowRenderer } = await import('../src/render/snow.js');
+  const sc = SCENARIOS.winterMorning;
+  const sim = createSimulation({ world: sc.world, weather: sc.weather, noFire: true, objects: [] });
+  const w = sim.world;
+  const S = w.snow;
+  assert.ok(S?.cover, 'a snow field');
+  const R = new SnowRenderer(new THREE.Group());
+  R.build(S, w);
+  const p = R.mesh.geometry.attributes.position.array;
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (let k = 0; k < p.length; k += 3) (minX = Math.min(minX, p[k])), (maxX = Math.max(maxX, p[k])), (minZ = Math.min(minZ, p[k + 2])), (maxZ = Math.max(maxZ, p[k + 2]));
+  assert.ok(minX < 1e-6 && minZ < 1e-6, `from the edge (${minX}, ${minZ})`);
+  assert.ok(Math.abs(maxX - S.sx * S.sh) < 1e-6 && Math.abs(maxZ - S.sz * S.sh) < 1e-6, 'to the far edge');
+  assert.ok(Math.abs(S.sx * S.sh - w.nx * w.h) < w.h, 'the box');
+});
