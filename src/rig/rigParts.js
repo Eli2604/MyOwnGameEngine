@@ -416,18 +416,18 @@ const BOARDING = {
   },
   helicopter: {
     getIn: {
-      label: 'Helicopter: slide the door back, step up on the skid, in, sit', length: 3.0, end: 'in',
-      parts: { '@door': [[0, 0], [0.3, 0], [1.1, 1]] },
+      label: 'Helicopter: slide the door back, step up on the skid, in, sit, slide it shut', length: 3.4, end: 'in',
+      parts: { '@door': [[0, 0], [0.3, 0], [1.1, 1], [2.7, 1], [3.3, 0]] },
       person: { w: [[0, 0], [1.1, 0], [1.6, 0.45], [2.5, 1]], up: [[0, 0], [1.1, 0], [1.6, 0.45], [2.5, 0]], turn: [[0, 0], [1.8, 0], [2.5, 1]] },
       poses: [[0, 'walk'], [1.1, 'stairsUp'], [1.9, 'crouch'], [2.5, 'deskSit']],
-      cues: [{ t: 0.3, sound: 'slideRun', volume: 0.9 }, { t: 1.05, sound: 'slideThud', volume: 0.7 }, { t: 1.55, sound: 'footstepMetal', volume: 0.8 }, { t: 2.3, sound: 'seatCreak', volume: 0.5 }],
+      cues: [{ t: 0.3, sound: 'slideRun', volume: 0.9 }, { t: 1.05, sound: 'slideThud', volume: 0.7 }, { t: 1.55, sound: 'footstepMetal', volume: 0.8 }, { t: 2.3, sound: 'seatCreak', volume: 0.5 }, { t: 2.7, sound: 'slideRun', volume: 0.7 }, { t: 3.25, sound: 'slideThud', volume: 0.9 }],
     },
     getOut: {
-      label: 'Helicopter: up, out over the skid, down', length: 2.4, end: 'out',
-      parts: { '@door': [[0, 1]] },
+      label: 'Helicopter: slide the door open, out over the skid, down, slide it shut', length: 3.0, end: 'out',
+      parts: { '@door': [[0, 0], [0.5, 1], [2.3, 1], [2.9, 0]] },
       person: { w: [[0, 1], [0.6, 1], [1.4, 0.45], [2.0, 0]], up: [[0, 0], [1.4, 0.45], [2.0, 0]], turn: [[0, 1], [0.9, 2]] },
       poses: [[0, 'crouch'], [1.4, 'stairsDown'], [2.0, 'idle']],
-      cues: [{ t: 1.35, sound: 'footstepMetal', volume: 0.8 }, { t: 1.95, sound: 'footstep', volume: 0.9 }],
+      cues: [{ t: 0.05, sound: 'slideRun', volume: 0.8 }, { t: 1.35, sound: 'footstepMetal', volume: 0.8 }, { t: 1.95, sound: 'footstep', volume: 0.9 }, { t: 2.85, sound: 'slideThud', volume: 0.9 }],
     },
   },
   boat: {
