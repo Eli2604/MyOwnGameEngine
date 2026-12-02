@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { WATER_GLSL, WATER_SURFACE_GLSL } from './waterOptics.js';
+import { WATER_GLSL, WATER_SURFACE_GLSL, WAKE_GLSL } from './waterOptics.js';
 import { WATER_UNIFORMS } from './waterSurface.js';
 import { PUDDLE } from '../sim/rainPuddles.js';
 
@@ -37,16 +37,21 @@ export class RainPuddleRenderer {
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, WATER_UNIFORMS);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute float aDepth;\nattribute vec3 aFlow;\nvarying float vPD;\nvarying vec3 vPW;\nvarying vec3 vPF;')
+        .replace('#include <common>', `#include <common>\nattribute float aDepth;\nattribute vec3 aFlow;\nvarying float vPD;\nvarying vec3 vPW;\nvarying vec3 vPF;\nvarying vec3 vPK;\n${WAKE_GLSL}`)
+        // (the waves of someone running through it: sim/waterWake.js; a sheet a centimetre deep damps them
+        // fast. Their slope and the blood in it read here and handed on: the fragment takes no more textures)
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec2 pkW = (modelMatrix * vec4(transformed, 1.0)).xz;\nvPK = wWakeVary(pkW);\ntransformed.y += wWakeH(pkW);')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvPD = aDepth;\nvPF = aFlow;\nvPW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying float vPD;\nvarying vec3 vPW;\nvarying vec3 vPF;\nuniform vec3 uWSky;\nvec3 pwN;\nfloat pwFoam;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}`)
+        .replace('#include <common>', `#include <common>\nvarying float vPD;\nvarying vec3 vPW;\nvarying vec3 vPF;\nvarying vec3 vPK;\nuniform vec3 uWSky;\nvec3 pwN;\nfloat pwFoam;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}`)
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
 // a film fades into the wet ground, a puddle stands
 diffuseColor.a = smoothstep(${PUDDLE.min.toFixed(4)}, 0.012, vPD) * 0.92;
-vec2 pr = wRainRings(vPW.xz) + wShakeRipples(vPW.xz); // (and the ground's tremble: sim/shake.js)
+vec2 pr = wRainRings(vPW.xz) + wShakeRipples(vPW.xz) + vPK.xy; // (and the ground's tremble: sim/shake.js; the waves of someone running through it: sim/waterWake.js)
+// blood in it (sim/bloodWater.js)
+diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vPK.z, 2.0, vec3(1.0));
 float pn = (wNoise(vPW.xz * 3.0 + uWTime * 0.3) - 0.5) * 0.04;
 pwN = normalize(vec3(pr.x + pn, 1.0, pr.y - pn));
 // running water: ripples carried along at its speed (two layers, half a period apart, so the
@@ -97,7 +102,7 @@ diffuseColor.a = max(diffuseColor.a, pm * 0.95 * smoothstep(0.0005, 0.004, vPD))
 #include <opaque_fragment>`,
         );
     };
-    mat.customProgramCacheKey = () => 'rain-puddles-v4';
+    mat.customProgramCacheKey = () => 'rain-puddles-v6';
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;

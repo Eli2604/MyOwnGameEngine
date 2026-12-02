@@ -10,6 +10,8 @@ import { boatShot } from './boats.js';
 import { cellsShot } from './batteries.js';
 import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { armourPen, armourDamageK } from '../ai/loadout.js';
+import { bleedIntoWater, BLOOD } from './bloodWater.js';
+import { waterSurfaceAt } from './stirrers.js';
 import { rayAnimal, hurtAnimal } from './fear.js';
 import { SPECIES } from '../models/animal.js';
 import { timeRateAt } from './timeZones.js';
@@ -628,6 +630,9 @@ export function stepWounds(sim, dt) {
     if (sim.rand() < dt * Math.min(6, e.bleed * 1.5)) {
       const s = e.stains?.[e.stains.length - 1];
       const from = s ? [e.p[0] + s.at[0], e.p[1] + s.at[1], e.p[2] + s.at[2]] : [e.p[0], e.p[1] + 1, e.p[2]];
+      // a wound under the water (wading, swimming, a body in it): the blood goes into the water (sim/bloodWater.js)
+      const sw = waterSurfaceAt(w, from[0], from[2], from[1] + 0.5);
+      if (sw != null && from[1] < sw && bleedIntoWater(w, from[0], from[2], BLOOD.drop)) continue;
       w.drops.push({ p: from, v: [(sim.rand() - 0.5) * 0.3, 0, (sim.rand() - 0.5) * 0.3], life: 3 });
     }
   }
@@ -637,6 +642,11 @@ export function stepWounds(sim, dt) {
     const to = [d.p[0] + d.v[0] * dt, d.p[1] + d.v[1] * dt, d.p[2] + d.v[2] * dt];
     const hit = raySolid(w, d.p, [to[0] - d.p[0], to[1] - d.p[1], to[2] - d.p[2]], Math.hypot(to[0] - d.p[0], to[1] - d.p[1], to[2] - d.p[2]) + w.h * 0.4);
     d.life -= dt;
+    // a drop of blood falling into the water: a cloud of it there (not the wine or the oil some drops are)
+    if (!d.colour && !hit) {
+      const sw = waterSurfaceAt(w, to[0], to[2], d.p[1]);
+      if (sw != null && to[1] < sw && d.p[1] >= sw - 0.3 && bleedIntoWater(w, to[0], to[2], BLOOD.drop)) continue;
+    }
     if (hit) addDecal(w, hit.p, hit.n, 0.018 + Math.random() * 0.03, 'blood');
     else if (d.life > 0 && to[1] > 0) {
       d.p = to;

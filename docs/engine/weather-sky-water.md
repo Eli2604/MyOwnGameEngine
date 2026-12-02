@@ -961,6 +961,76 @@ ion tail and a broader yellow-white dust tail curving to one side, shown as the 
   the hollows to the run-off; an undersea quake's tsunami; a tornado lifting and throwing a man, not a
   lorry, a crate, not a drum; tearing up a shed; a comet's tail away from the sun; the Story's actions).
 
+## Moving through water: bow waves, wakes, splashes; blood in the water (sim/waterWake.js, sim/bloodWater.js; PLAN3 DD)
+
+**Bodies moving through the water** ([sim/waterWake.js](../../src/sim/waterWake.js)):
+
+- **One wave field round the eye** (`w.wake`): 160² cells of 0.25 m (40 m across) where the camera
+  looks (`w.wakeFocus`, set by render/waterFx.js; in node round the first body moving in the water),
+  holding the surface's rise η over whatever water lies there: a pond's or a river's voxels, the
+  run-off's sheet (sim/rainPuddles.js), the sea (`waterDepthAt`). It steps shallow water's linear wave
+  equation η_tt = c²∇²η − γη_t with c = √(g·min(h, 0.26 m)) by the depth there: the shallows slow the
+  waves (they bend towards the bank), a sheet a centimetre deep damps them in tenths of a second. A bank
+  is a wall (the wave turned back) whose water is damped: a little of a wave comes back off it, most dies
+  on it. The field's edges are a sponge. It follows the eye (whole cells, the waves kept) when it moves
+  6 m, reads its depths again every 4 s.
+- **The bodies** (`wakeBody`): a man wading, running or swimming (from sim/wading.js `wade`, so the
+  agents and you: `manInWater`; running through a puddle too), a car, truck or tank in a ford (w.cars),
+  a boat under way (w.floats). Each step the water in front of it is held up to its **bow wave**, a share
+  of the stagnation head V²/2g (`bowWave`: 0.28 for a blunt body, 0.4 of that for a boat's fine bow), no
+  more than 0.6 of the depth nor its own height, and the water behind it drawn down (the stern's
+  trough), over its beam and length; the faster, the harder it is held (its shape moves on at V).
+- **The wake**: faster than the waves (V > c) the waves it sheds fall behind it in a V of half angle
+  asin(c/V), narrower the faster and the shallower: a runner at 4 m/s in 0.4 m of water ~24–28°, at
+  6 m/s ~18°; in 0.1 m ~15°. Slower, rings run out ahead of it (a walk). (`wakeHalfAngle` has
+  Havelock's angle for reference: Kelvin's 19.47° in deep water, opening to 90° as V/√(gh) nears 1,
+  asin(√(gh)/V) past it.)
+- **Splashes** by speed: a runner's feet at each stride (`legSplash`: none at a walk under 1.3 m/s; the
+  crown's strength, the mass and the speed it is thrown up at growing with V, most at shin depth, less
+  ankle deep, his legs pushing through waist deep); a swimmer's arm at each stroke (`armSplash`); a
+  sheet of spray off each side of a vehicle's wheels or tracks (`wheelSheet`: ρ·width·depth·V a second,
+  a share thrown up at ~0.55 V and out at 0.35 V; a track wider than a tyre). Into the existing pools:
+  the splashes' crowns (w.splashFx, render/cetaceans.js) and the spray (w.waveImpacts 'splash',
+  render/waveSpray.js). The wading rings (w.wadeRings, PLAN3 R) and the slosh go on as before.
+- **Drawn** ([render/waterFx.js](../../src/render/waterFx.js)): the field as a float texture
+  (uWWake, uWWakeBox) uploaded when it has stepped; every water's vertices rise by it (a real height:
+  render/waterSurface.js's ponds and rivers, render/rainPuddles.js's sheet, render/ocean.js's sea near
+  the eye) and its slope tilts their normals (`wWakeSlope`; both it and the blood read in the vertex shader, WAKE_GLSL `wWakeVary`, and handed on as a varying, so the fragment shaders, near their 16 texture units, take none more), so the mirror, the
+  refraction and the glint all bend with it.
+- **Costs**: nothing while nobody moves in the water (a body standing still makes no field; the field
+  stops stepping 6 s after the last one moved and is let go after 30). Live, ~0.25–0.3 ms a step
+  (node, test/waterWake.test.js), ~0.4 MB; its depths read again ~5 ms (every 4 s or 6 m of the eye).
+
+**Blood in the water** ([sim/bloodWater.js](../../src/sim/bloodWater.js)):
+
+- **In**: a drop of blood (sim/wounds.js, not wine or oil) falling into a pond, a river, the sea or a
+  puddle; a wounded man's wound under the water (wading, swimming, a body in it) bleeds straight into it
+  (`bleedIntoWater`, 12 ml a drop).
+- **The field** (`w.bloodWater`): tiles of 16² cells of 0.5 m (8 m), made where the blood is and goes,
+  let go where it has thinned away: nothing at all with no blood about. Each cell holds the blood over
+  its square metre (l/m², mixed down through the water).
+- **Carried and spread** every 0.2 s (finite volumes, so none is made or lost on the way; sub-steps
+  under the Courant and diffusion limits): by the water's current (a river's, sim/river.js; a
+  whirlpool's; on open water a drift of 3 % of the wind), by its eddies (K = 0.01 + 0.15·|u|·h +
+  0.06·Hs m²/s: a still pond spreads a cloud a metre or so in a minute, a river ten times that), never
+  onto the land (a bank holds it). A river at 0.8 m/s carries 2 l 32 m downstream in 40 s, ~4 m across.
+- **Fading**: its red cells settle and it breaks down (900 s); a tile whose blood is everywhere under
+  10 µl/m² is let go.
+- **Its colour** (render/waterOptics.js `wBloodTint`, from a 128² texture of 0.5 m round the eye laid
+  four times a second while there is any): haemoglobin takes the green and blue out of the light going
+  down and back up (whole blood ~200, 28 000, 15 000 /m in red, green, blue, by the blood over each square
+  metre), its cells scatter a dark red back: pink where thin, dark red where thick, on the ponds' and
+  rivers' body and the bed seen through them, the sea's colour and the floor through it, the puddles.
+- **Costs**: ~0.7 ms a step (every 0.2 s) for a cloud of 13 tiles carried down a river (node), up to
+  ~4 ms when its tiles' water is read again (every 3 s).
+- **Tests**: [test/bloodWater.test.js](../../test/bloodWater.test.js) (a cloud in a still pond spreading,
+  thinning, all kept until it fades, held by the banks, gone in the end; a river carrying it downstream
+  at its speed and spreading it more; a wounded man in the water and a drop falling in; wine not;
+  nothing without blood), [test/waterWake.test.js](../../test/waterWake.test.js) (the V's angle by speed
+  and depth near asin(c/V), Havelock's; the bow wave by speed and depth, the trough; a ring reflecting a
+  little off a bank; splashes by speed; a man running through a ford: his bow wave, his wake to the side,
+  his feet splashing, a walk none; a car's sheets and bow wave; no field on dry land, let go when idle).
+
 ## Reflection and refraction
 
 Water's surface works as the glass does (render/windows.js), with water's own index, n = 1.333
@@ -997,6 +1067,15 @@ Water's surface works as the glass does (render/windows.js), with water's own in
   (the refraction), *planar* (both; the default).
 
 ## Known limits
+
+- Moving through water and blood in it (PLAN3 DD): the wave field has no dispersion, so a fast body's
+  V narrows with its speed (asin(c/V)) instead of keeping Kelvin's 19.5° in deep water, and a slow one
+  in deep water sheds rings, not Kelvin's fan; it covers 40 m round the eye only (a boat's wake further
+  off is its white water as before); the waves do not move floating things, nor the blood. The blood
+  is one layer through the water's depth (no cloud sinking or rising, no plume under the surface seen
+  from below the water); it does not go into the run-off's flow (a puddle's blood stays where it went
+  in) nor out of the world's edge; past 96 tiles (~6 000 m²) a cloud spreads no further and new blood
+  elsewhere is not added.
 
 - Nature's forces (PLAN3 CZ): the tsunami is a run-up line over the ground (its front's speed, the
   water's height falling off inland, joined to the sea), not a solved shallow-water wave: it does not
