@@ -350,7 +350,8 @@ test('the seaman\'s body: the sculpt bare (no shemagh, ear cups, glasses, beard;
   for (const id of [2, 5, 7, 8]) assert.ok(!face.has(id), `no ${id} on his face`);
   for (const id of [1, 16, 19]) assert.ok(face.has(id), `his ${id}`);
   assert.ok(!ids(S.person[3]).has(4) && ids(S.person[3]).has(1), 'bare hands');
-  assert.equal(S.person[1], A.person[1]);
+  // (the legs his own: the boots shrink-wrapped onto bare feet, operator/rig.js bareFeet; the soldier's untouched)
+  assert.ok(S.person[1] !== A.person[1] && S.person[1].attributes.position.count === A.person[1].attributes.position.count, 'his legs: bare feet (the soldier keeps his boots)');
   assert.ok(S.person[3].attributes.position === A.person[3].attributes.position, 'the hands\' geometry shared');
   // closed and no dearer: every edge of the bare face in two triangles; fewer triangles than the soldier's
   const edges = new Map(), I = S.person[2].index.array;
