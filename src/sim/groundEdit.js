@@ -96,10 +96,13 @@ export function raiseColumn(w, cx, cz, k, id, tint = null) {
   return n;
 }
 
-/** Move the top voxel of column a onto column b (a landslide's step): the shell under a kept. */
+/**
+ * Move the top voxel of column a onto column b (a landslide's step): the shell under a kept. Only
+ * onto ground (not into a pond's water, onto a roof or a car: it would heap on their top).
+ */
 export function slideTop(w, ax, az, bx, bz) {
   const i = topIndex(w, ax, az);
-  if (i < 0 || !isGround(w.mat[i])) return false;
+  if (i < 0 || !isGround(w.mat[i]) || !groundTop(w, bx, bz)) return false;
   const id = w.mat[i];
   const tint = [w.tint[i * 3], w.tint[i * 3 + 1], w.tint[i * 3 + 2]];
   if (!lowerColumn(w, ax, az, 1)) return false;

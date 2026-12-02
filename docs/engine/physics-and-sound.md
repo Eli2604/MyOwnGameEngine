@@ -126,9 +126,12 @@ gets its shell laid again under its foot (no hole ever opens through the ground)
   length through the strong phase; dust where they break.
 - **Landslides** (MMI ≥ 6): loose ground stands on a slope up to its static angle (its repose, tan φ:
   sand 0.6, soil 0.75, gravel 0.8, plus its cohesion and roots: soil +0.6, turf +0.9). Shaken at a
-  peak acceleration k_h (g, ≈ PGV / 90 cm/s) it holds only the pseudo-static slope
+  peak acceleration k_h (g, ≈ PGV / 100 cm/s, at most 0.8) it holds only the pseudo-static slope
   (tan φ − k_h) / (1 + k_h·tan φ); a steeper column (measured over two columns, the voxel ground's
-  terraces smoothed) sheds its top voxel downhill, a step or two, by how much it is over.
+  terraces smoothed; never one gentler than 37°: a shaken slope moves a limited way, Newmark's
+  block, not until it lies flat) sheds its top voxel downhill, a step or two, by how much it is
+  over, only onto ground (not into a pond, onto a roof or a car). Trees, cars and boats are not
+  cracked: they are shaken.
 - **Buildings**: each built voxel (not ground, plants or water) cracks while the shaking at it is over
   what its material stands (`SEISMIC`, cm/s: plaster 18, brick 28, stone 32, concrete 60, timber
   85, steel 160), faster the more (`w.crack`); cracked through, brittle stuff crumbles out as a

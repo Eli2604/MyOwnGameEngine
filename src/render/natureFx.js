@@ -132,13 +132,14 @@ export class NatureFxRenderer {
         P[v * 3] = (cx + 0.5) * h;
         P[v * 3 + 1] = wet ? Math.max(g, lv) + d : Math.max(g, lv) - 0.05;
         P[v * 3 + 2] = (cz + 0.5) * h;
-        // brown-green with silt; white where it runs fast and shallow (the bore's front, the broken water)
-        const u = Math.abs(T.speed[c]);
-        const foam = wet ? Math.min(1, Math.max(0, (u / Math.sqrt(9.81 * Math.max(0.05, d)) - 0.9) * 1.5) + (d < 0.3 ? 0.3 : 0)) : 0;
-        C[v * 4] = 0.28 + 0.62 * foam;
-        C[v * 4 + 1] = 0.32 + 0.58 * foam;
-        C[v * 4 + 2] = 0.26 + 0.64 * foam;
-        C[v * 4 + 3] = wet ? Math.min(0.92, 0.35 + d * 0.8) : 0;
+        // grey-green with silt; white at the bore's front and in the thin water at its edge
+        const s = P[v * 3] * T.dir[0] + P[v * 3 + 2] * T.dir[1];
+        const front = T.phase === 'run' ? Math.exp(-Math.max(0, T.front - s) / 4) : 0;
+        const foam = wet ? Math.min(1, front + (d < 0.12 ? 0.35 : 0) + 0.15 * Math.min(1, Math.abs(T.speed[c]) / 10)) : 0;
+        C[v * 4] = 0.16 + 0.74 * foam;
+        C[v * 4 + 1] = 0.24 + 0.68 * foam;
+        C[v * 4 + 2] = 0.22 + 0.7 * foam;
+        C[v * 4 + 3] = wet ? Math.min(0.88, 0.45 + d * 0.5 + 0.3 * foam) : 0;
       }
     this.flood.geometry.attributes.position.needsUpdate = true;
     this.flood.geometry.attributes.color.needsUpdate = true;
@@ -184,7 +185,7 @@ export class NatureFxRenderer {
     this.flash.visible = flashK > 0;
     if (flashAt) {
       this.flash.position.set(flashAt[0], flashAt[1] + 8, flashAt[2]);
-      this.flash.intensity = 4e5 * flashK;
+      this.flash.intensity = 3e4 * flashK;
     }
   }
 

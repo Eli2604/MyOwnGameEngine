@@ -22,8 +22,9 @@ import { startTsunami } from './tsunami.js';
  *  - Landslides: loose ground (soil, sand, gravel, ash, mud) holds a slope up to its static angle
  *    (its angle of repose plus what its cohesion and roots give: SLIDE.cohesion); shaken, it holds
  *    less: the pseudo-static slope (tan φ − k_h) / (1 + k_h·tan φ), k_h the ground's peak
- *    acceleration in g (PGA ≈ PGV / 90 cm/s per g). Steeper columns shed their top voxels downhill,
- *    the slope running out at its toe; dust thrown up.
+ *    acceleration in g (PGA ≈ PGV / 100 cm/s per g, at most 0.8). Steeper columns (and never
+ *    gentler than 37°: a shaken slope moves a limited way, not until it lies flat) shed their top
+ *    voxels downhill, the slope running out at its toe; dust thrown up.
  *  - Buildings: each voxel of what is built (not ground, not plants, not water) cracks while the
  *    shaking exceeds what its material stands (SEISMIC: cm/s, unreinforced masonry and plaster
  *    first, then concrete, timber that bends, steel last), faster the more it is exceeded; cracked
@@ -58,7 +59,7 @@ export const SEISMIC = {
   steel: 160, steelProfile: 160, deckSteel: 160, aluminium: 120, copper: 120, brass: 120, cable: 200, plastic: 70, rubber: 150, foam: 150, fabric: 200, cotton: 200, polyester: 200,
 };
 /** Cohesion's share of a slope's static stability (tan): roots and clay hold it steeper than its repose. */
-export const SLIDE = { cohesion: { soil: 0.6, grass: 0.9, mud: 0.2, pebbles: 0.3, tephra: 0.3 }, sandCohesion: 0.1, k: 2 };
+export const SLIDE = { cohesion: { soil: 0.6, grass: 0.9, mud: 0.2, pebbles: 0.3, tephra: 0.3 }, sandCohesion: 0.1, k: 2, maxKh: 0.8, minSlope: 0.75 };
 const PLANTS = new Set(['leaves', 'needles', 'twigs', 'grass', 'seaweed', 'kelp', 'seagrass']);
 const BRITTLE = new Set(['plaster', 'ceilingTile', 'glass', 'tiles', 'ceramic', 'brick', 'stone', 'ashlar', 'sandstone', 'concrete', 'ossuary', 'bone', 'coral', 'shingles']);
 
@@ -259,10 +260,13 @@ function slides(sim, q, pgv, span) {
       if (best < 0) continue;
       const name = MATERIALS[mat[i]].name;
       const site = QUAKE.site[name.includes('Sand') || name === 'ash' ? 'sand' : name === 'mud' ? 'mud' : 'soil'];
-      const kh = (pgv * site) / 90;
+      // (the peak acceleration ~ PGV / 100 cm/s per g, at most ~0.8 g: strong ground motion seldom more)
+      const kh = Math.min(SLIDE.maxKh, (pgv * site) / 100);
       const s0 = tanPhi + (SLIDE.cohesion[name] ?? SLIDE.sandCohesion);
       const crit = (s0 - kh) / (1 + kh * s0);
-      if (bs <= crit) continue;
+      // (and never on ground gentler than SLIDE.minSlope: a slope shaken slides a limited way, the
+      // Newmark block's displacement, not until it lies flat; a voxel step on the level is no slope)
+      if (bs <= crit || bs < SLIDE.minSlope) continue;
       if (Rn() > Math.min(1, (bs - crit) * SLIDE.k * span * 4)) continue;
       const bx = cx + D[best][0], bz = cz + D[best][1];
       // (down to the lower of the next two: a slide runs on)
@@ -297,6 +301,9 @@ function buildings(sim, q, pgv, span) {
   const dt = span * S; // (each voxel is looked at every S passes)
   // the ground's amplification under each column, made once a quake (its top's ground kind)
   const site = siteOf(w);
+  // (the trees sway and stand: what is built cracks, not a living trunk)
+  // (nor a vehicle: a car or a tank is shaken, not broken; a boat floats)
+  const trees = w.trees?.length || w.carOwners?.size || w.floats?.length ? (q.treeOwners ??= new Set([...(w.trees ?? []).map((t) => t.owner), ...(w.carOwners ?? []), ...(w.floats ?? []).map((f) => f.owner)])) : null;
   let broke = 0;
   // the shaking throws what it shakes loose: a part coming down in a quake does not drop straight
   // (a wall falling cell by cell stood itself up again where it was), it topples out, the higher
@@ -313,7 +320,7 @@ function buildings(sim, q, pgv, span) {
   for (let k = 0; k < n && toppled < QUAKES.maxCrumble; k++) {
     const i = w.solids[k];
     const m = mat[i];
-    if (!m || !C[m] || !(flags[i] & F_FALLING) || flags[i] & F_LIQUID) continue;
+    if (!m || !C[m] || !(flags[i] & F_FALLING) || flags[i] & F_LIQUID || trees?.has(w.owner[i])) continue;
     const x = i % nx, r = (i - x) / nx, y = r % ny, z = (r - y) / ny;
     launchVoxel(w, i, sway(x, y, z));
     toppled++;
@@ -321,7 +328,7 @@ function buildings(sim, q, pgv, span) {
   for (let k = part; k < n && broke < QUAKES.maxCrumble; k += S) {
     const i = w.solids[k];
     const m = mat[i];
-    if (!m || !C[m] || flags[i] & (F_LIQUID | F_FALLING)) continue;
+    if (!m || !C[m] || flags[i] & (F_LIQUID | F_FALLING) || trees?.has(w.owner[i])) continue;
     const x = i % nx, r = (i - x) / nx, y = r % ny, z = (r - y) / ny;
     if (y === 0) continue;
     const demand = pgv * site[x + nx * z];

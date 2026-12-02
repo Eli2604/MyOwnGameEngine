@@ -2839,7 +2839,7 @@ bomb that gives a shockwave/splash in the water."
 
 ## Phase CZ — nature's forces: earthquakes, tsunamis, tornadoes and dust devils, meteors and comets
 
-**Status: built 2026-12-02 (branch `natureForces`); node-tested; BROWSER_STATUS**
+**Status: built 2026-12-02 (branch `natureForces`); node-tested; seen in a browser (three runs, one headless GPU Chrome).**
 The request (user, 2026-12-01): "Tsunami and earthquake modeling, triggered by an event from the
 story, shaking camera and actual terrain, ...", "Wind hose, similar to vortex in the water but moves
 across the land and pulls in objects, ...", "Meteor, comet shower." (docs/TODO.md, the first three
@@ -2885,7 +2885,21 @@ bullets of "nature's forces".)
   one standing; aftershocks; people's reactions; a tsunami drawing back then flooding by the ground's
   height; an undersea quake's tsunami; a tornado lifting a light body, not a heavy one; tearing up a
   shed; a crater with its rim, ejecta and fires; a comet's tail; the Story's actions).
-BROWSER_NOTES
+- **Seen in a browser** (2026-12-02; captures in %TEMP%claude
+ature-shots): a quake on
+  `shakeLand` with a brick and a steel (first concrete) tower and a soil mound added: debris thrown
+  from the brick tower's foot, the steel one standing; the page's simulation ran at about half real
+  time through the strong phase, so the stills show the start of the collapse, not its end; the
+  fissures (a voxel deep at 0.5 m) hide under the grass fur. The first run found the trees broken
+  into voxels and a flat field "sliding" everywhere (PGA from PGV overestimated, slides onto the pond
+  and over the voxel steps of level ground): fixed (trees, cars and boats are shaken, not cracked;
+  PGA ≤ 0.8 g; no slide gentler than 37°, only onto ground). A tsunami on `terrainWater`: the flood
+  reads as clear grey-green water over the grass with the bore as a pale wall over the sea (the first
+  colouring was all foam: now only the front and the thin edge). The tornado's funnel of dust over
+  `shakeLand`, tearing grass and a tree; the comet over the sea at night, its tail away from the set
+  sun; a strike's fireball, its flash (first too bright: dimmed) and a crater dug (2069 voxels, a rim
+  of 928) under the explosion's own fire and smoke, which still hide the bowl 9 s on. A strike on
+  `shakeLand` stalled the page ~20 s (its blast's fragments; with rigid bodies on): not yet traced.
 - **Left**:
   - A quake's building damage is by material only (no storeys, no resonance, no structural model of
     frames); the buildings do not visibly rock; a fissure is lowered columns, not a fault's offset.
@@ -2894,7 +2908,10 @@ BROWSER_NOTES
   - A tornado's funnel is the wind hose's points (no debris cloud of its own); a lifted car is placed
     where its throw lands rather than flown.
   - A comet stays where it is put (no orbit); the shower's streaks are drawn by render/natureFx.js,
-    not render/nightSky.js's pool.
+    not render/nightSky.js's pool; no capture of a shower yet.
+  - A strike on a large scene stalls the page for seconds (to trace: explode's fragments as rigid
+    bodies); the crater is hidden by the blast's smoke for a while.
+  - The wind hose's dust (render/stirrers.js) is unlit: it glows at night.
 
 ## Order
 

@@ -37,7 +37,7 @@ export const METEOR = {
   depth: 0.35, // the bowl's depth over its radius
   rim: 0.12, // the rim's height over the radius
   eject: 0.45, // of what is dug out, the share thrown as ejecta (the rest heaps the rim)
-  maxEject: 500,
+  maxEject: 300,
   fires: 6,
 };
 
@@ -212,9 +212,10 @@ export function impactAt(sim, M) {
     w.listDirty = true;
     w.structureDirty = true;
   }
-  // the blast at its place (its fireball, flash, what it throws and lights), at a radius of about
-  // twice the crater's; its waves at its own energy; people knocked down round it
-  const Eb = 1000 * ((2 * Rc) / 0.4) ** 3;
+  // the blast at its place (its fireball, flash, what it throws and lights), at a radius a little
+  // past the crater's (what is further off is the shockwave's); its waves at its own energy;
+  // people knocked down round it
+  const Eb = 1000 * ((1.3 * Rc) / 0.4) ** 3;
   const c = [x, gy + 0.6, z];
   if (sim.ignite && w.solids) explode(sim, c, Eb, { name: 'meteor' });
   shakeBlast(sim, c, M.E, { kind: 'blast' });
