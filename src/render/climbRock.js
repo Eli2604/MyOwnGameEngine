@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { prefetchHolds } from '../models/climbHolds.js';
 import { rockSDF, sdfNormal } from '../models/climbRock.js';
+import { material } from './pbr.js';
 
 /**
  * The climbing rocks drawn finely (models/climbRock.js): the face as a mesh of its SDF at a few
@@ -96,7 +97,11 @@ export function surfaceNets(f, at, nx, ny, nz, normal = null) {
 
 /** The face of a rock as a mesh (local): a band of ±band m about its face, every `step` m. */
 export function rockFaceMesh(spec, step = 0.03, band = 0.3) {
-  const sdf = rockSDF(spec);
+  // (drawn with the rock's own relief over it: swells, knobs and bedding a few centimetres deep, the
+  // holds grown out of it, where a flat slab with clean spheres and pills read as an indoor wall;
+  // the holds the climbers use are found on the plain field, models/climbRock.js extractHolds)
+  const plain = rockSDF(spec);
+  const sdf = (x, y, z) => plain(x, y, z) + rockRelief(x, y, z);
   const t = Math.tan(spec.lean);
   const c = Math.cos(spec.lean);
   const nx = Math.ceil((spec.w + 0.2) / step) + 1;
@@ -133,7 +138,28 @@ function hullGeometry(spec) {
   return g;
 }
 
-const ROCK_MAT = () => new THREE.MeshStandardMaterial({ color: '#8a857c', roughness: 0.92, metalness: 0, flatShading: false });
+// (the material library's rock: the scanned set, triplanar on the rock's own frame)
+const ROCK_MAT = () => material('rock', { color: '#a39d92', scale: 0.6, space: 'object' });
+
+const hashN = (i, j, k) => {
+  let h = Math.imul(i, 374761393) + Math.imul(j, 668265263) + Math.imul(k, 1440662683);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296 - 0.5;
+};
+function vnoise3(x, y, z) {
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z);
+  const s = (t) => t * t * (3 - 2 * t);
+  const fx = s(x - i), fy = s(y - j), fz = s(z - k);
+  const l = (a, b, t) => a + (b - a) * t;
+  return l(l(l(hashN(i, j, k), hashN(i + 1, j, k), fx), l(hashN(i, j + 1, k), hashN(i + 1, j + 1, k), fx), fy), l(l(hashN(i, j, k + 1), hashN(i + 1, j, k + 1), fx), l(hashN(i, j + 1, k + 1), hashN(i + 1, j + 1, k + 1), fx), fy), fz);
+}
+/** The rock's relief over its plain face (m, added to the SDF): broad swells, knobs, and bedding planes across it. */
+export function rockRelief(x, y, z) {
+  const swell = 0.05 * vnoise3(x * 0.9, y * 0.9, z * 0.9);
+  const knobs = 0.018 * vnoise3(x * 3.7 + 11, y * 3.7, z * 3.7);
+  const bed = 0.006 * Math.sin(y * 11 + 3 * vnoise3(x * 0.6, y * 0.6 + 5, z * 0.6));
+  return swell + knobs + bed;
+}
 
 export class ClimbRockRenderer {
   constructor(parent) {
