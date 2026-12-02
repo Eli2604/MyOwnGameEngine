@@ -3,6 +3,7 @@ import { cleanSet, mergeSets } from '../operator/animAdjust.js';
 import { normalizeBody } from '../sim/body.js';
 import { SCULPTS, sculptBody, sculptedLooks } from './archetypes.js';
 import { normalizeGroom } from '../sim/groom.js';
+import { normalizeFace } from '../sim/faceSculpt.js';
 import { normalizeCloth, encodeCloth } from '../sim/clothPattern.js';
 import { presetTree, closeTree, NODES } from './skills.js';
 import { normalizeProps } from '../objects/carryProps.js';
@@ -96,6 +97,10 @@ export function normalizeAgent(a = {}) {
     const c = o.looks.cloth ? encodeCloth(normalizeCloth(o.looks.cloth)) : null;
     if (c) o.looks.cloth = c;
     else delete o.looks.cloth;
+    // (his face as sculpted, sim/faceSculpt.js: the Rig's 😀 Face tab; only what differs from the base face)
+    const fc = normalizeFace(o.looks.face);
+    if (fc) o.looks.face = fc;
+    else delete o.looks.face;
   }
   if (o.dog) o.dog.groom = normalizeGroom(o.dog.groom, 'dog');
   if (o.animal) o.animal.groom = normalizeGroom(o.animal.groom, 'animal');

@@ -5538,10 +5538,8 @@ export class OperatorFigure {
     const ctx = { woman: this.body?.preset === 'woman' };
     const U = this.mat?.userData?.garment?.uFX;
     this.faceFX = faceUniforms(f, ctx, U?.value ?? this.faceFX ?? undefined);
-    const k = faceKey(f, ctx);
-    const was = this.faceKeyNow;
-    this.faceKeyNow = k;
-    if (rebuild && was !== undefined && was !== k && this.hair) this.hair.rebuild();
+    this.faceKeyNow = faceKey(f, ctx);
+    if (rebuild && this.hair && this.hair.faceKey !== this.faceKeyNow) this.hair.rebuild();
     return this;
   }
   setLooks(L) {

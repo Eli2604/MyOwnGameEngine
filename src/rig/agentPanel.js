@@ -306,6 +306,11 @@ export function mountAgentPanel(el, o) {
       if (A.kind === 'human') {
         A.looks = { ...A.looks, ...(base?.hair ? { hair: base.hair } : {}), ...(base?.beard ? { beard: base.beard } : {}), groom: g ?? undefined };
         if (!g) delete A.looks.groom;
+        // (his face as sculpted, the sculpt mode's 😀 Face tab: sim/faceSculpt.js; none: the base face)
+        if (base && 'face' in base) {
+          if (base.face) A.looks.face = base.face;
+          else delete A.looks.face;
+        }
       } else if (A.kind === 'dog') A.dog = { ...A.dog, ...(base?.breed ? { breed: base.breed } : {}), groom: g ?? null };
       else if (A.kind === 'animal') A.animal = { ...A.animal, ...(base?.coat ? { coat: base.coat } : {}), groom: g ?? null };
       touch();

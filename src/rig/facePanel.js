@@ -1,0 +1,147 @@
+import { FACE_FIELDS, FACE_KEYS, FACE_GROUPS, FACE_PRESETS, FACE_PRESET_KEYS, IRISES, TEETH, normalizeFace, applyFacePreset, faceValue } from '../sim/faceSculpt.js';
+
+/**
+ * The sculpt mode's 😀 Face tab (rig/sculptPanel.js; sim/faceSculpt.js): his face by sliders and
+ * presets, and the body's brushes on his head.
+ *  - **Presets**: whole faces (the woman's head, delicate, rugged, broad, narrow, weathered, an old
+ *    salt), the eyes' shapes (almond, round, hooded, monolid), the brows' (straight, arched, angled).
+ *  - **👁 Eyes**: the iris's colour (swatches or any colour; ✕ his own from his seed), the pupil, the
+ *    sclera (yellowed, bloodshot), the limbal ring; size, spacing, height, tilt; the lids' arcs, a hood,
+ *    a monolid. **👄 Mouth**: width, each lip's fullness, the cupid's bow, the corners, the lips'
+ *    colour. **🦷 Teeth**: shade, size, gaps, and each tooth missing or not (two rows of ten).
+ *    **〰 Brows**: arch, angle, thickness, height, the gap, their colour (✕ his hair's). **👃 The rest**:
+ *    nose, cheekbones, jaw, chin, ears, forehead, the face's width, age lines, the woman's head.
+ *  - **Preview**: 🗣 a line said (his lips, the teeth showing), the expressions, ⌖ the face framed.
+ *  - **Brushes**: the body's (sim/bodySculpt.js) on his head, as on the 🗿 Body tab.
+ * Each slider shown at once on him (env.live: the material's uniforms only), saved in his looks as it ends (env.save).
+ *
+ * faceTab(env) → { draw(container), get face(), set(face), close() }. env: { stored() (his looks' face),
+ *   save(face), live(face, done), ctx() ({ woman }), speak(text), express(name), frame(), brushUI(box) }.
+ */
+export function faceTab(env) {
+  let face = normalizeFace(env.stored?.()) ?? null;
+  const open = new Set(['eyes']);
+  let box = null;
+  const el = (tag, props = {}, ...kids) => {
+    const e = Object.assign(document.createElement(tag), props);
+    e.append(...kids);
+    return e;
+  };
+  const btn = (label, fn, title = '', on = false, id = '') => {
+    const b = el('button', { type: 'button', textContent: label, title, className: on ? 'on' : '' });
+    if (id) b.dataset.id = id;
+    b.addEventListener('click', fn);
+    return b;
+  };
+  const set = (f, done = true, redraw = false) => {
+    face = normalizeFace(f);
+    env.live?.(face, done);
+    if (done) env.save?.(face);
+    if (redraw) draw();
+  };
+  const slider = (k) => {
+    const D = FACE_FIELDS[k];
+    const own = face?.[k] ?? 0;
+    const row = el('label', { className: 'sl', title: k === 'fem' ? 'Her proportions, jaw and brow, lips (a woman\'s body: 1 unless set)' : '' });
+    row.dataset.id = 'face-' + k;
+    const fmt = (v) => (D.min < 0 && v > 0 ? '+' : '') + v.toFixed(2);
+    // (fem unset: the woman's head by his body; shown as what it is)
+    const shown = k === 'fem' && !Number.isFinite(face?.fem) ? faceValue(face, 'fem', env.ctx?.() ?? {}) : own;
+    const out = el('output', { textContent: fmt(shown) });
+    const i = el('input', { type: 'range', min: D.min, max: D.max, step: 0.05, value: shown });
+    i.addEventListener('input', () => {
+      out.textContent = fmt(+i.value);
+      set({ ...(face ?? {}), [k]: +i.value }, false);
+    });
+    i.addEventListener('change', () => set({ ...(face ?? {}), [k]: +i.value }, true));
+    row.append(el('span', { textContent: D.label }), i, out);
+    return row;
+  };
+  const colour = (k, label, def, swatches = null) => {
+    const row = el('div', { className: 'row' });
+    row.dataset.id = 'face-' + k;
+    const c = el('input', { type: 'color', value: face?.[k] ?? def, title: label });
+    c.addEventListener('input', () => set({ ...(face ?? {}), [k]: c.value }, false));
+    c.addEventListener('change', () => set({ ...(face ?? {}), [k]: c.value }, true, true));
+    row.append(el('span', { textContent: label + (face?.[k] ? '' : ' (his own)') }), c);
+    for (const [n, hex] of Object.entries(swatches ?? {})) {
+      const b = btn('', () => set({ ...(face ?? {}), [k]: hex }, true, true), n, face?.[k] === hex, `iris-${n}`);
+      b.style.cssText = `background:${hex};width:20px;height:20px;padding:0;border-radius:50%;border:2px solid ${face?.[k] === hex ? '#e8a33d' : '#333'}`;
+      row.append(b);
+    }
+    row.append(btn('✕', () => set({ ...(face ?? {}), [k]: undefined }, true, true), k === 'brows' ? 'His hair\'s colour' : 'His own'));
+    return row;
+  };
+  const teeth = () => {
+    const wrap = el('div');
+    const miss = new Set(face?.missing ?? []);
+    for (const [row, from] of [['Upper', 0], ['Lower', 10]]) {
+      const r = el('div', { className: 'row' });
+      r.append(el('span', { textContent: row, style: 'width:44px;font-size:12px' }));
+      for (let i = from; i < from + 10; i++) {
+        const gone = miss.has(i);
+        const b = btn(gone ? '·' : '▮', () => {
+          gone ? miss.delete(i) : miss.add(i);
+          set({ ...(face ?? {}), missing: [...miss] }, true, true);
+        }, `Tooth ${i - from + 1} of the ${row.toLowerCase()} row (his right first): ${gone ? 'missing' : 'there'}`, gone, 'tooth-' + i);
+        b.style.cssText = 'width:20px;padding:0 2px';
+        r.append(b);
+      }
+      wrap.append(r);
+    }
+    return wrap;
+  };
+  function draw(b = box) {
+    if (!b) return;
+    box = b;
+    b.replaceChildren();
+    // presets
+    const P = el('div', { className: 'lab', textContent: 'Presets' });
+    const whole = el('select');
+    whole.dataset.id = 'facePreset';
+    whole.add(new Option('Start from…', ''));
+    for (const k of FACE_PRESET_KEYS) if (!FACE_PRESETS[k].part) whole.add(new Option(FACE_PRESETS[k].label, k));
+    whole.addEventListener('change', () => whole.value && set(applyFacePreset(face, whole.value), true, true));
+    const parts = el('div', { className: 'row' });
+    for (const k of FACE_PRESET_KEYS) if (FACE_PRESETS[k].part) parts.append(btn(FACE_PRESETS[k].label, () => set(applyFacePreset(face, k), true, true), 'Laid over his face', false, 'preset-' + k));
+    b.append(P, el('label', { className: 'sl ag' }, el('span', { textContent: 'Face' }), whole), parts);
+    // preview
+    const pv = el('div', { className: 'row' });
+    pv.append(
+      btn('🗣 Speak', () => env.speak?.('Aye, and what of it? Open your mouth and say ah!'), 'A line said: his lips and teeth as he speaks', false, 'faceSpeak'),
+      ...['calm', 'fear', 'anger', 'pain', 'shout'].map((e) => btn(e, () => env.express?.(e), 'His expression', false, 'expr-' + e)),
+      btn('⌖ Face', () => env.frame?.(), 'His face framed, close', false, 'faceFrame'),
+    );
+    b.append(el('div', { className: 'lab', textContent: 'Preview' }), pv);
+    // the groups
+    for (const [g, label] of FACE_GROUPS) {
+      const d = el('details', { open: open.has(g) });
+      d.dataset.id = 'faceGroup-' + g;
+      d.addEventListener('toggle', () => (d.open ? open.add(g) : open.delete(g)));
+      d.append(el('summary', { className: 'lab', textContent: label }));
+      if (g === 'eyes') d.append(colour('iris', 'Iris', '#5a3a1e', IRISES));
+      if (g === 'mouth') d.append(colour('lips', 'Lips', '#b06a5e'));
+      if (g === 'brows') d.append(colour('brows', 'Colour', '#3a2a1c'));
+      for (const k of FACE_KEYS) if (FACE_FIELDS[k].group === g) d.append(slider(k));
+      if (g === 'teeth') d.append(el('div', { className: 'lab', textContent: 'Missing teeth' }), teeth());
+      b.append(d);
+    }
+    b.append(el('div', { className: 'row' }, btn('↺ Base face', () => set(null, true, true), 'Every slider back to his base face', false, 'faceReset')));
+    // the brushes (the body's, on his head)
+    if (env.brushUI) {
+      b.append(el('div', { className: 'lab', textContent: 'Brushes (on his head)' }));
+      env.brushUI(b);
+    }
+  }
+  return {
+    draw,
+    get face() {
+      return face;
+    },
+    /** A face set from outside (a test, a capture): shown and saved. */
+    set: (f) => set(f, true, true),
+    close() {
+      box = null;
+    },
+  };
+}

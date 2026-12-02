@@ -619,6 +619,7 @@ export class HairRig {
     if (!face?.attributes?.aId || !bodyM?.parent) return;
     // (his face as sculpted, operator/rig.js applyFace: the shells follow it; cached by it)
     const X = this.fig.faceKeyNow ? this.fig.faceFX : null;
+    this.faceKey = this.fig.faceKeyNow ?? '';
     const G = this.G, key = G.key + '|' + this.style + (X ? '|' + this.fig.faceKeyNow : '');
     const sm = (this.shellMat ??= shellMaterial());
     const add = (geo, mat, kind) => {
