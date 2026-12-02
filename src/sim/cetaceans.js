@@ -449,7 +449,8 @@ function podStep(sim, pod, dt, men, M) {
       // (one with open water ahead: a leap runs on 10–15 m, and come down in the shallows or past
       // the beach it would have to find its way back)
       const deep = (m, r) => (seaAt(w, m.p[0] + Math.sin(m.yaw) * r, m.p[2] + Math.cos(m.yaw) * r)?.depth ?? 0) >= 1.5;
-      const free = pod.members.filter((m) => m.mode === 'swim' && deep(m, 6) && deep(m, 12));
+      // (and going the pod's way: one still turning with it leapt the old way, and came down 16 m off it)
+      const free = pod.members.filter((m) => m.mode === 'swim' && Math.abs(wrap(m.yaw - pod.yaw)) < 0.6 && deep(m, 6) && deep(m, 12));
       if (free.length) startLeap(free[Math.floor(Math.random() * free.length)], pod);
     }
   }
@@ -548,6 +549,13 @@ function dolphinStep(sim, pod, d, dt, c, s) {
       // (along with the pod: at where its slot will be in a few seconds, so it comes down among them)
       const sl = pod.slots[d.i];
       const ax = pod.c[0] + sl[0] * c + sl[2] * s + pod.vel[0] * 4 - d.p[0], az = pod.c[2] - sl[0] * s + sl[2] * c + pod.vel[2] * 4 - d.p[2];
+      // (the pod turned about as it charged, its slot well behind it: no leap, it turns with them)
+      if (Math.hypot(ax, az) > 3 && Math.abs(wrap(Math.atan2(ax, az) - d.yaw)) > 1.2) {
+        d.mode = 'swim';
+        d.modeT = 0;
+        d.leap = null;
+        return;
+      }
       const yawW = Math.hypot(ax, az) > 1 ? d.yaw + clamp(wrap(Math.atan2(ax, az) - d.yaw), -1, 1) * Math.min(1, dt * 3) : d.yaw;
       want[0] = Math.sin(yawW) * Lp.v0 * Lp.cosT;
       want[2] = Math.cos(yawW) * Lp.v0 * Lp.cosT;

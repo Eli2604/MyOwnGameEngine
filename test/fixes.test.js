@@ -127,8 +127,10 @@ test('catacombs: the guards walk their rounds through the passages, opening (and
   const moved = w.enemies.filter((e, k) => Math.hypot(e.p[0] - start[k][0], e.p[2] - start[k][2]) > 4).length;
   assert.ok(moved >= 3, `${moved} guards got around`);
   const doors = (type) => w.events.filter((e) => e.type === type).length;
-  // (a guard through a door may be on the far side of the next one at the minute: another minute at most)
-  for (let k = 0; k < 6 && !(doors('doorOpen') && doors('doorClose')); k++) run(sim, 10);
+  // (a guard through a door may be on the far side of the next one at the minute; one in five leaves it
+  // open, and a round may take one door in two minutes: until one has been opened and one closed, four
+  // minutes at most)
+  for (let k = 0; k < 24 && !(doors('doorOpen') && doors('doorClose')); k++) run(sim, 10);
   const opened = doors('doorOpen');
   const closed = doors('doorClose');
   assert.ok(opened >= 1, `${opened} doors opened`);

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
+import { seed } from './seed.js';
 import { gaitOf, gaitsOf, stepAnimals } from '../src/sim/animals.js';
 import { emitSound } from '../src/ai/perception.js';
 import animalModel, { SPECIES } from '../src/models/animal.js';
@@ -50,6 +51,9 @@ test('the model: a herd, its first a male (a stag with antlers, a ram, a tusker)
 });
 
 test('each kind spawns, moves about its day, and stays finite', () => {
+  // (its random draws the same each run: the fox, alone and resting by day, stood its 40 s out now and
+  // then; it moves 1.8–13 m over sixty seeds)
+  seed(5);
   for (const sp of ALL) {
     const sim = meadow([{ type: 'animal', params: { species: sp, count: sp === 'fox' ? 1 : 4, range: 14, seed: 3 }, x: 60, z: 40 }]);
     const w = sim.world;

@@ -284,6 +284,7 @@ function whaleSea() {
 }
 
 test('the whale: up every few minutes for 3–5 tall bushy blows 12–20 s apart, 3–4 m high', () => {
+  seed(2); // (its own draws, not what the tests before it left of the stream)
   const { sim, w, wh } = whaleSea();
   run(sim, 1500, 0.2);
   const B = wh.blows;
