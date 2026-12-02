@@ -1928,6 +1928,8 @@ export class View {
         continue;
       }
       if (e.type !== 'explosion' || e.name === 'lightning') continue;
+      // (under the water: no flash, no burning sparks; its dome and plume are render/shakeFx.js's)
+      if (e.under) continue;
       // no white flash where there is no fireball (an eruption: rock and ash, lit by the lava)
       // (its own power where the event gives one: a shell bursting in daylight lights its surroundings, not the whole range)
       if (e.flash !== false) this.flash = { t: 0, pos: e.pos, power: e.flashPower ?? Math.min(4, 0.5 + Math.cbrt(e.energy / 1e5)) };

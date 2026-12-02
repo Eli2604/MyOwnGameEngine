@@ -233,3 +233,19 @@ test('quiet costs nothing: no source, no change and no time', () => {
   assert.ok(SHAKE.feel > 0);
   assert.ok(shakeOf(busy).src.length === 2);
 });
+
+test('a charge under the sea: no fireball, no flash (the dome shown long enough, the plume through it)', async () => {
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { explode } = await import('../src/sim/explosions.js');
+  const s = createSimulation({ world: { size: [20, 4, 20], h: 0.5, ground: 'none' }, weather: { ambient: 15 }, objects: [{ type: 'openSea', params: { width: 20, depth: 20, level: 3 }, x: 10, z: 10 }] });
+  const w = s.world;
+  const heaters = w.heaters.length;
+  explode(s, [10, w.sea.level - 2, 10], 4.6e6);
+  const ev = w.events.find((e) => e.type === 'explosion');
+  assert.equal(ev.flash, false);
+  assert.equal(ev.under, true);
+  assert.equal(w.heaters.length, heaters, 'no fireball');
+  const dome = w.shake.fx.find((f) => f.kind === 'dome'), plume = w.shake.fx.find((f) => f.kind === 'plume');
+  assert.ok(dome.life >= 0.45, `the dome ${dome.life} s`);
+  assert.ok(plume.delay > 0.2 && plume.delay < dome.life, 'the plume as the dome tops out');
+});

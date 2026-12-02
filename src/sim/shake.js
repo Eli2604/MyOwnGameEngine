@@ -395,8 +395,11 @@ function waterBlast(sim, w, b, wa) {
   const shallow = Math.exp(-depth / (6 * c3 + 1));
   const H = clamp(9 * Math.pow(W, 0.25) * (0.35 + 0.65 * Math.min(1, depth / (1.5 * c3 + 0.3)) ** 0.5) * (0.4 + 0.6 * shallow), 0.8, 120);
   const Rd = clamp(1.6 * c3 + 0.6 * depth, 0.6, 60);
-  S.fx.push({ kind: 'dome', p: [x, y, z], R: Rd, H: clamp(0.8 * Math.pow(W, 0.25), 0.2, 12), t: now, life: 0.25 + 0.05 * depth, id: ++S.seq });
-  S.fx.push({ kind: 'plume', p: [x, y, z], H, R: clamp(0.5 * c3 + 0.2 * depth, 0.3, 30), t: now, delay: 0.08 + 0.02 * depth, id: ++S.seq });
+  // (the dome held long enough to be seen, a large charge's longer; the plume breaking through it
+  // as it tops out: the white dome first, then the spray, then the rings running out)
+  const domeLife = clamp(0.45 + 0.05 * depth + 0.08 * c3, 0.45, 2.5);
+  S.fx.push({ kind: 'dome', p: [x, y, z], R: Rd, H: clamp(0.8 * Math.pow(W, 0.25), 0.2, 12), t: now, life: domeLife, id: ++S.seq });
+  S.fx.push({ kind: 'plume', p: [x, y, z], H, R: clamp(0.5 * c3 + 0.2 * depth, 0.3, 30), t: now, delay: 0.55 * domeLife, id: ++S.seq });
   // the rings: a short steep one and a long one that runs to the shore
   const R = (w.splashRings ??= []);
   const lam = clamp(4 * Math.pow(W, 0.25), 1.2, 25);
