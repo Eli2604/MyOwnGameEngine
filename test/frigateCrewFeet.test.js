@@ -142,3 +142,25 @@ test('staves in both hands: a handspike through both palms, out of reach or not;
     assert.ok(after < 0.04, `${s} palm ${(after * 100).toFixed(1)} cm off the rammer's staff`);
   }
 });
+
+test('a seaman’s bare feet are feet, not the soldier’s boots drawn as skin (browser check round 5)', async () => {
+  await setup();
+  const rig = await import('../src/operator/rig.js');
+  const { SC } = await import('../src/operator/sculpt.js');
+  const A = await rig.loadOperatorAssets({ lod: 'low', sync: true, distant: false });
+  const boots = A.person[1], feet = S.person[1];
+  assert.notEqual(feet, boots, 'his own legs');
+  assert.equal(rig.bareFeet(boots), feet, 'cached');
+  // on the bare body's skin below the shin; the soldier's boots stand off it
+  const off = (g) => {
+    const p = g.attributes.position;
+    let s = 0, n = 0;
+    for (let i = 0; i < p.count; i++) if (p.getY(i) < rig.BARE_FEET.full) (s += Math.abs(SC.skinDepth(p.getX(i), p.getY(i), p.getZ(i)))), n++;
+    return s / n;
+  };
+  const b = off(boots), f = off(feet);
+  assert.ok(f < 0.004 && f < b * 0.4, `on the skin: ${(f * 1000).toFixed(1)} mm off it, the boots ${(b * 1000).toFixed(1)} mm`);
+  // up the leg, as they were
+  const P0 = boots.attributes.position, P1 = feet.attributes.position;
+  for (let i = 0; i < P0.count; i += 7) if (P0.getY(i) > rig.BARE_FEET.top) assert.equal(P1.getY(i), P0.getY(i));
+});

@@ -3868,10 +3868,44 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
   });
   return cache[key];
 }
-/** The person's four meshes, bare: his body and face sculpted bare, the legs as they are, the hands ungloved. */
+/** The person's four meshes, bare: his body and face sculpted bare, the legs with bare feet (bareFeet), the hands ungloved. */
 function bareSet(A, R) {
   toFigure(P.H, R.faceBare);
-  return [geometryOf(R.personBare, null, 'body'), A.person[1], geometryOf(R.faceBare, null, 'face'), bareHands(A.person[3])];
+  return [geometryOf(R.personBare, null, 'body'), bareFeet(A.person[1]), geometryOf(R.faceBare, null, 'face'), bareHands(A.person[3])];
+}
+/**
+ * The legs with bare feet (browser check round 5: a seaman's bare feet were the soldier's boots drawn as
+ * skin, boot shapes): the boots and the trouser hems shrink-wrapped onto the bare body's feet and calves
+ * (sculpt.js skinDepth: its legs with the ankle's bones, the heel, the arch and the toes), fading out up
+ * the shin, BARE_FEET.top. A copy (cached per geometry); the soldier's legs are untouched. Shoes and
+ * stockings are painted on it (operator/garment.js), a period shoe is foot-shaped too.
+ */
+export const BARE_FEET = { top: 0.3, full: 0.22, steps: 3, eps: 0.0015 };
+const BARE_FEET_CACHE = new WeakMap();
+export function bareFeet(legs) {
+  if (!legs?.attributes?.position) return legs;
+  if (BARE_FEET_CACHE.has(legs)) return BARE_FEET_CACHE.get(legs);
+  const g = legs.clone();
+  const p = g.attributes.position, e = BARE_FEET.eps;
+  const sd = (x, y, z) => SC.skinDepth(x, y, z);
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    if (y > BARE_FEET.top) continue;
+    const w = y < BARE_FEET.full ? 1 : 1 - (y - BARE_FEET.full) / (BARE_FEET.top - BARE_FEET.full);
+    for (let s = 0; s < BARE_FEET.steps; s++) {
+      const d = sd(x, y, z);
+      const gx = sd(x + e, y, z) - d, gy = sd(x, y + e, z) - d, gz = sd(x, y, z + e) - d;
+      const n = Math.hypot(gx, gy, gz) || 1;
+      const k = (d * w) / n;
+      x -= gx * k;
+      y -= gy * k;
+      z -= gz * k;
+    }
+    p.setXYZ(i, x, Math.max(0.001, y), z);
+  }
+  g.computeVertexNormals();
+  BARE_FEET_CACHE.set(legs, g);
+  return g;
 }
 /**
  * The gloved hands as bare ones: the same geometry (its buffers shared), the gloves' id (4) as skin's (1);
