@@ -37,6 +37,7 @@ import { WebRenderer } from './webs.js';
 import { ClimbRockRenderer } from './climbRock.js';
 import { LitterRenderer } from './litter.js';
 import { RainPuddleRenderer } from './rainPuddles.js';
+import { UnderseaDressing } from './underseaDressing.js';
 import { updateClouds, CloudRenderer, setCloudLight, setCloudFlash, CLOUD_UNIFORMS } from './clouds.js';
 import { cloudCover } from '../sim/clouds.js';
 import { nightLook, exposureAt } from './nightLight.js';
@@ -295,6 +296,7 @@ export class View {
     this.webs = new WebRenderer(this.root); // spider webs, close up (sim/webs.js)
     this.climbRocks = new ClimbRockRenderer(this.root); // climbing rocks, their faces fine (models/climbRock.js)
     this.litter = new LitterRenderer(this.root); // fallen leaves and petals, flying and lying (sim/foliage.js)
+    this.undersea = new UnderseaDressing(this.root); // kelp, sea grass and coral standing on their beds (the CW grounds)
     this.rainPuddles = new RainPuddleRenderer(this.root); // rain water standing on the ground (sim/rainPuddles.js)
     this.windowsR = new WindowRenderer(this.root); // windows: frames, panes, shards (sim/windows.js)
     this.flowersR = new FlowerRenderer(this.root); // flowers on the ground (models/vegetation.js)
@@ -649,6 +651,7 @@ export class View {
     this.climbWorld = world;
     this.litter.setWorld(world);
     this.rainPuddles.setWorld(world);
+    this.undersea.setWorld(world);
     this.windowsR.setWorld(world);
     this.fogBanks.setWorld(world);
     this.lampsR.setWorld(world);
@@ -1726,6 +1729,8 @@ export class View {
     }
     if (this.world?.apes?.length || this.world?.apeThrown?.length || this.apes.figs.size) this.apes.update(this.world, this.time, dt, (this._apeEye ??= new THREE.Vector3()).set(...this.cameraLocal()));
     if (this.world?.subs?.length || this.world?.torpedoes?.length || this.subs.active) this.subs.update(this.world, this.time, dt, this.camera, { sea: this.sea, ocean: this.sea ? this.ocean : null, scene: this.scene, scale: this.pointScale(), sky: this.skyR });
+    // (the camera's water, the sea's or a lake's murk round it, with no submarine about too)
+    else if (this.world) this.subs.cameraWater(this.world, this.camera, { sea: this.sea, scene: this.scene, sky: this.skyR }, this.world.sea?.level ?? 0, this.time);
     // (the sea's spray, and the boats' own on a lake or a river: sim/hullSpray.js)
     if (this.sea || this.world?.floats?.length) this.waveSpray.update(dt, { cam: this.cameraLocal(), weather: sim.weather, sun: { dir: this.skyR.sunDir, color: this.sun.color, intensity: this.sun.intensity }, amb: (this._sprayAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), scale: this.pointScale(), lens: !this.controls.enabled && !this.cinema?.active });
     if (this.wire.world !== this.world) this.wire.setWorld(this.world);
@@ -1768,6 +1773,7 @@ export class View {
     this.climbRocks.update(this.climbWorld);
     this.litter.update();
     this.rainPuddles.update(dt);
+    this.undersea.update(this.time);
     this.windowsR.update();
     this.updateBeams(sim);
     // (the night's tone in the grade: render/post.js; underground and in a dark hall, some of it)

@@ -3,6 +3,7 @@ import { OCEAN_RISE_GLSL } from './ocean.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { material } from './pbr.js';
 import { addUnderwater } from './waterSurface.js';
+import { waterAt } from '../sim/shake.js';
 import { CrowdFigures, figureLook } from './crowdFigures.js';
 import { NATIONS } from '../ship/nations.js';
 import { SUB, hullFull, pressureR, casingHalf, casingY, sailHalf, innerHalf, subDeckBoxes } from '../sub/subLayout.js';
@@ -1395,9 +1396,22 @@ export class SubmarineFx {
     // under the sea: the water's murk (not inside a submarine)
     const sc = o.scene;
     const wave = w?.waveAt ? w.waveAt(cp.x, cp.z) : 0;
-    const under = !!(w?.sea && !inside && cp.y < level + wave - 0.05);
+    const seaUnder = !!(w?.sea && !inside && cp.y < level + wave - 0.05);
+    // (or under a lake's, a lagoon's water: voxel water over the camera's column; clear and green-blue,
+    // the bed, its weed and its coral seen some metres off, where it was an empty pale void)
+    const inl = !seaUnder && w?.colTop && !inside ? waterAt(w, cp.x, cp.z) : null;
+    const lake = !!inl && !inl.sea && cp.y < inl.y - 0.03 && cp.y > inl.y - inl.depth - 0.5;
+    const under = seaUnder || lake;
     if (sc) {
-      if (under) {
+      if (lake) {
+        if (!this.under) this.under = { fog: sc.fog ? { color: sc.fog.color.clone(), density: sc.fog.density } : null, bg: sc.background };
+        const col = new THREE.Color().setRGB(0.07, 0.3, 0.3);
+        if (!sc.fog || !sc.fog.isFogExp2) sc.fog = new THREE.FogExp2(col, 0.08);
+        sc.fog.color.copy(col);
+        sc.fog.density = 0.09;
+        sc.background = col;
+        o.sky?.setUnderwater(col);
+      } else if (under) {
         if (!this.under) this.under = { fog: sc.fog ? { color: sc.fog.color.clone(), density: sc.fog.density } : null, bg: sc.background };
         const depth = level - cp.y;
         const k = clamp(depth / 80, 0, 1);
