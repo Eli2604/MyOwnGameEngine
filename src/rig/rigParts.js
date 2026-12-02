@@ -24,7 +24,7 @@
  *   The values between keys are eased (smoothstep), so a door swings as a door does. '@door' is the
  *   door of the seat being got into (its side, front or back: doorFor); '@hatch' its hatch.
  */
-import { normalizeCues, normalizeAudio } from '../audio/cues.js';
+import { normalizeCues, normalizeAudio, fireCues } from '../audio/cues.js';
 
 const D2R = Math.PI / 180;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -481,5 +481,54 @@ export function boardingClip(k, dir = 'in') {
   const n = kk === 'boat' ? (dir === 'in' ? 'board' : 'leave') : dir === 'in' ? 'getIn' : 'getOut';
   return partClip(`${kk}.${n}`);
 }
+/* ---------- the world's doors and gates on their clips (render/doors.js, render/gates.js) ---------- */
+/** The rig of a world door (sim/doors.js: the model's prim doorRig 'hinged' | 'sliding' | 'double'). */
+export const doorRigOf = (d) => (d?.rig === 'sliding' || d?.style === 'sliding' ? 'doorSliding' : d?.rig === 'double' ? 'doorDouble' : 'door');
+/** The time into clip c at which track K is nearest to openness u (where a swing starts from, part way). */
+function timeAt(c, K, u) {
+  let best = 0, bd = Infinity;
+  for (let i = 0; i <= 32; i++) {
+    const t = (c.length * i) / 32, d = Math.abs(evalTrack(K, t) - u);
+    if (d < bd - 1e-9) (bd = d), (best = t);
+  }
+  return best;
+}
+/**
+ * A world door of rig k following its open and close clips (the Rig's: edited there, their sound
+ * cues and all): S its state (kept by the caller), on by dt towards open (true / false). A change
+ * starts the clip from where the door is. Returns its openness (0 shut .. 1 open); cues at `at`.
+ */
+export function doorSwing(S, k, open, dt, at = null) {
+  const leaf = Object.keys(RIGS[k]?.parts ?? {})[0];
+  if (!leaf) return 0;
+  if (S.open === undefined) {
+    // (as it was when the world was made: no swing, no sound)
+    S.open = !!open;
+    S.u = open ? 1 : 0;
+    return S.u;
+  }
+  if (S.open !== !!open) {
+    S.open = !!open;
+    S.clip = partClip(`${k}.${leaf}.${open ? 'open' : 'close'}`);
+    const K = S.clip?.parts[leaf];
+    S.t = K ? timeAt(S.clip, K, S.u ?? 0) : 0;
+    S.fresh = true;
+  }
+  const c = S.clip, K = c?.parts[leaf];
+  if (!K) return S.u ?? 0;
+  const t0 = S.t;
+  S.t = Math.min(c.length, S.t + dt);
+  if (S.t > t0 || S.fresh) fireCues(c, S.fresh && t0 === 0 ? -1 : t0, S.t, { at, loops: false });
+  S.fresh = false;
+  S.u = clamp(evalTrack(K, S.t), 0, 1);
+  return S.u;
+}
+/** A barrier gate's arm at the sim's progress gt (0 down .. 1 up: sim/gates.js): its openness by the gate's clip. */
+export function gateOpenness(gt) {
+  const c = partClip('gate.arm.open');
+  const K = c?.parts.arm;
+  return K ? clamp(evalTrack(K, clamp(gt, 0, 1) * c.length), 0, 1) : gt;
+}
+
 /** Is clip id edited (saved over the built-in) in the Rig? */
 export const isPartClipEdited = (id) => !!LIB.clips[id] && !!builtinPartClips()[id];

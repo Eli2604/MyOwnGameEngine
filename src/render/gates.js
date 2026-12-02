@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { gateOpenness } from '../rig/rigParts.js';
 
 /**
  * The gates' arms as they swing (sim/gates.js): a barrier is its voxels while it is down (closed);
@@ -53,7 +54,7 @@ export class GateRenderer {
       // along the arm (horizontal), turned up about the road's direction by t × 85°
       const ax = g.tip[0] - g.pivot[0], az = g.tip[2] - g.pivot[2];
       const yaw = Math.atan2(-az, ax);
-      const t = g.t * g.t * (3 - 2 * g.t); // (eased: it starts and stops gently)
+      const t = gateOpenness(g.t); // (by the gate's clip, the Rig's: it starts and stops gently)
       m.group.position.set(g.pivot[0], g.pivot[1], g.pivot[2]);
       m.group.rotation.set(0, yaw, t * UP, 'YXZ');
     }
