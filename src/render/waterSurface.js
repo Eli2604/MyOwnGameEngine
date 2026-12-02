@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MATERIALS, MAT } from '../sim/materials.js';
-import { WATER_GLSL, WATER_SURFACE_GLSL, waterColour, waterSettings, SWASH, swashReach } from './waterOptics.js';
+import { WATER_GLSL, WATER_SURFACE_GLSL, WAKE_GLSL, waterColour, waterSettings, SWASH, swashReach } from './waterOptics.js';
 
 /**
  * The water's light, shared by everything drawn in or under it (render/waterOptics.js has the
@@ -28,6 +28,11 @@ export const WATER_UNIFORMS = {
   uWWind: { value: 0 },
   uWRain: { value: 0 }, // the rain's rings (0..1)
   uWWade: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, // people wading: their rings (sim/wading.js)
+  // the waves of bodies moving through the water (sim/waterWake.js) and the blood in it (sim/bloodWater.js): render/waterFx.js sets them
+  uWWake: { value: null },
+  uWWakeBox: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uWBlood: { value: null },
+  uWBloodBox: { value: new THREE.Vector4(0, 0, 0, 0) },
   // splashes (sim/cetaceans.js: a dolphin's leap, a whale's breach): their rings and their foam (render/cetaceans.js sets them)
   uWSplash: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   uWSplashW: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1, 1, 1, 0)) },
@@ -315,7 +320,9 @@ export class InlandWaterRenderer {
     this.material.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, WATER_UNIFORMS);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nattribute float aIWD;\nvarying float vIWD;')
+        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nattribute float aIWD;\nvarying float vIWD;\n${WAKE_GLSL}`)
+        // (the waves of bodies moving through it: a real height on the surface, sim/waterWake.js)
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.y += wWakeH(transformed.xz);') // (the world's own x, z: as the rings')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvIW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvIWL = transformed.xz;\nvIWD = aIWD;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nvarying float vIWD;\nuniform vec3 uWSky;\nuniform float uWWind;\nvec3 iwN; float iwSlick;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}`)
@@ -338,7 +345,9 @@ float iwFoam = uWTurb * smoothstep(0.62, 0.9, wNoise(vIW.xz * 3.0 + uWTime * 0.4
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.88, 0.88), iwFoam);
 // a splash's white water (sim/cetaceans.js), lacy
 float iwSp = wSplashFoam(vIWL) * smoothstep(0.35, 0.75, wNoise(vIW.xz * 4.0 + uWTime * 0.2) * 0.6 + wNoise(vIW.xz * 13.0) * 0.4 + 0.2);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.96), iwSp);`,
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.96), iwSp);
+// blood in it (sim/bloodWater.js): reddened by how much is over each square metre
+diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWL, 2.0, vec3(1.0));`,
         )
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize((viewMatrix * vec4(iwN, 0.0)).xyz);')
         .replace(
@@ -361,6 +370,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.96), iwSp);`,
     vec3 bed = wRefracted(vIW, iwN, V, vIWD) * (1.0 + 0.8 * ca);
     vec3 lit = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(material.diffuseColor, vec3(1e-3));
     vec3 body = bed * (0.6 * T + 0.4 * Ta * exp(-0.5 * k * s * vIWD)) + wDeep(t) * (1.0 - T) * lit + reflectedLight.directSpecular;
+    body = wBloodTint(body, vIWL, k, lit);
     outgoingLight = mix(body, outgoingLight, iwFoam);
   }
   outgoingLight = mix(outgoingLight, wReflection(vIW, iwN, uWSky * 0.95), fr);
@@ -369,7 +379,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.96), iwSp);`,
 #include <opaque_fragment>`,
         );
     };
-    this.material.customProgramCacheKey = () => 'inland-water-v4';
+    this.material.customProgramCacheKey = () => 'inland-water-v5';
   }
 
   setWorld(world) {

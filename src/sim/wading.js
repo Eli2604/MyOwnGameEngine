@@ -2,6 +2,7 @@ import { waterStirAt, waterSurfaceAt } from './stirrers.js';
 import { emitSound } from '../ai/perception.js';
 import { waveField, surgeAt } from './waveSpray.js';
 import { bodySplash } from './hullSpray.js';
+import { manInWater, waterDepthAt } from './waterWake.js';
 
 /**
  * Wading (PLAN3 R): a man walking through shallow water (to the waist or so).
@@ -94,6 +95,10 @@ export function wade(w, b, dt) {
   const W = waterAtFeet(w, b.p[0], b.p[2], b.p[1]);
   if (!W || W.depth < 0.08) {
     st.swept = false;
+    // running through a puddle, the run-off's sheet, the shallows' edge: its waves and splashes (sim/waterWake.js)
+    const moving = Math.hypot(b.v?.[0] ?? 0, b.v?.[1] ?? 0) > 0.5;
+    const P = !moving ? null : W && W.depth > 0.01 ? W : w.puddles ? waterDepthAt(w, b.p[0], b.p[2]) : null;
+    if (P && P.depth > 0.01 && P.surface > b.p[1] - 0.05) manInWater(w, b, { depth: P.depth, surface: P.surface }, st, dt, false);
     return out;
   }
   out.depth = W.depth;
@@ -120,6 +125,8 @@ export function wade(w, b, dt) {
     }
     st.deta = F.deta;
   }
+  // his waves (a bow wave, a wake) on the water and his splashes: his feet running, his arms swimming (sim/waterWake.js)
+  manInWater(w, b, W, st, dt, !!(b.source?.swimming || b.swim || W.depth > 1.3));
   // the ripples: the power he puts into the water (pushing it aside), and his steps
   const sp = Math.hypot(v[0], v[1]);
   const fw = wadeForces({ depth: W.depth, current: [0, 0], walk: v, mass: b.mass ?? 95 });

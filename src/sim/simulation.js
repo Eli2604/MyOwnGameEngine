@@ -21,6 +21,8 @@ import { tread, stepTrails, hasGrass, findTrail, followTrail } from './trails.js
 import { wade, stepRings, safeToWade } from './wading.js';
 import { stepWaveSpray } from './waveSpray.js';
 import { stepHullSpray } from './hullSpray.js';
+import { stepWaterFx } from './waterWake.js';
+import { stepBloodWater } from './bloodWater.js';
 import { stepFrigates } from '../ship/frigateWorld.js';
 import { stepKrakens } from './kraken.js';
 import { stepSubs } from '../sub/subWorld.js';
@@ -472,6 +474,8 @@ export class Simulation {
     if (w.voyages || w.voyageSpecs || w.voyageSpots) stepVoyages(this, dt); // boats on voyages from harbour to harbour, their crews ashore (src/voyage/voyages.js)
     stepFloats(this, dt); // rowing boats afloat (Archimedes: sim/buoyancy.js), on the waves, taking water
     if (w.floats?.length) stepHullSpray(this, dt); // the waves on their sides, their bow's spray, slams, wake, oars (sim/hullSpray.js)
+    if (w.wake || w.cars?.length || w.floats?.length) stepWaterFx(this, dt); // the waves and splashes of bodies moving through the water (sim/waterWake.js)
+    if (w.bloodWater) stepBloodWater(this, dt); // blood in the water: spreading, carried, thinning (sim/bloodWater.js)
     stepFrigates(this, dt); // the frigate: her hull on the waves, her sails, anchors and guns (src/ship/frigateWorld.js)
     if (w.krakens?.length || !w._krakenScan) stepKrakens(this, dt); // the kraken: its body, its arms on a ship, the ships it sinks (sim/kraken.js)
     if (w.subs?.length || w.torpedoes?.length || !w._subScan) stepSubs(this, dt); // submarines: dived and surfaced, their torpedoes (src/sub/subWorld.js)

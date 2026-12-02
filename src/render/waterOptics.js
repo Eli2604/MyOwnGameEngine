@@ -94,6 +94,33 @@ export function waterColour(depth, floor, opts = {}) {
 }
 
 const v3 = (a) => `vec3(${a.map((x) => x.toFixed(5)).join(', ')})`;
+// whole blood's absorption (1/m), as sim/bloodWater.js BLOOD_ABS (kept here: the optics import nothing from the sim)
+const BLOOD_ABS_GLSL = [200, 28000, 15000];
+
+/**
+ * GLSL: the waves of bodies moving through the water (sim/waterWake.js w.wake, uploaded by
+ * render/waterFx.js): uWWake its rise η (m) in a texture, uWWakeBox its corner x, z, 1/its size
+ * (m), the cell (m; 0: none). wWakeH(xz) the rise there (for the vertices: a real height on the
+ * drawn surface), wWakeSlope(xz) its slope as the rings' functions give theirs (−∇η, for the normal).
+ * Needs nothing else: the vertex shaders of the water include it alone.
+ */
+export const WAKE_GLSL = /* glsl */ `
+uniform sampler2D uWWake;
+uniform vec4 uWWakeBox;
+float wWakeH(vec2 p) {
+  if (uWWakeBox.w <= 0.0) return 0.0;
+  vec2 uv = (p - uWWakeBox.xy) * uWWakeBox.z;
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 0.0;
+  // (faded out over the last metres of its window)
+  vec2 e = min(uv, 1.0 - uv) / (uWWakeBox.z * 2.0);
+  return texture2D(uWWake, uv).r * clamp(min(e.x, e.y), 0.0, 1.0);
+}
+vec2 wWakeSlope(vec2 p) {
+  float e = uWWakeBox.w;
+  if (e <= 0.0) return vec2(0.0);
+  return -vec2(wWakeH(p + vec2(e, 0.0)) - wWakeH(p - vec2(e, 0.0)), wWakeH(p + vec2(0.0, e)) - wWakeH(p - vec2(0.0, e))) / (2.0 * e);
+}
+`;
 
 /**
  * GLSL: the same optics. Needs the uniforms of render/waterSurface.js (WATER_UNIFORMS).
@@ -154,6 +181,30 @@ uniform vec4 uWSplash[8];
 uniform vec4 uWSplashW[8];
 // the white water round a splash: x, z, radius (m), strength 0..1
 uniform vec4 uWSplashFoam[8];
+${WAKE_GLSL}
+// blood in the water (sim/bloodWater.js, render/waterFx.js): the blood over each square metre (l/m²)
+// round the eye, uWBloodBox its corner x, z, 1/its size (m), on (> 0). Haemoglobin takes the green
+// and blue out of the light going down and back up; its cells scatter a dark red back
+uniform sampler2D uWBlood;
+uniform vec4 uWBloodBox;
+float wBloodAt(vec2 p) {
+  if (uWBloodBox.w <= 0.0) return 0.0;
+  vec2 uv = (p - uWBloodBox.xy) * uWBloodBox.z;
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 0.0;
+  return max(0.0, texture2D(uWBlood, uv).r);
+}
+// the water's colour c (seen from above: its body, the bed through it) reddened by the blood at p;
+// k: the path's length over the depth (down and back up, more at a slant); lit: the light on it
+vec3 wBloodTint(vec3 c, vec2 p, float k, vec3 lit) {
+  float b = wBloodAt(p);
+  if (b <= 0.0) return c;
+  vec3 od = b * 1e-3 * ${v3(BLOOD_ABS_GLSL)} * k;
+  float seen = smoothstep(2e-5, 2e-4, b);
+  vec3 T = exp(-od);
+  // (its cells' back-scatter: dark red, as much as the green it takes)
+  vec3 red = vec3(0.16, 0.006, 0.006) * (1.0 - T.g) * lit;
+  return mix(c, c * T + red, seen);
+}
 // the ground trembling under still water (sim/shake.js: a tank going by, a rotor low, a blast's
 // wave): uWShake x, z, PPV0 (mm/s at 10 m), the ground's loss α (1/m). The PPV there as the field
 // has it, fine rings running out from the source and the standing ripples of the shaken water
@@ -176,7 +227,7 @@ vec2 wShakeRipples(vec2 p) {
 }
 // (the splash rings with the tremble's: every water that draws the one draws the other)
 vec2 wSplashRings(vec2 p) {
-  vec2 g = wShakeRipples(p);
+  vec2 g = wShakeRipples(p) + wWakeSlope(p); // (and the waves of bodies moving through the water: sim/waterWake.js)
   for (int k = 0; k < 8; k++) {
     vec4 R = uWSplash[k];
     if (R.w <= 0.0) continue;

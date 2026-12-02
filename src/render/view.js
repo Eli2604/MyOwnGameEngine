@@ -114,6 +114,7 @@ import { skyState } from '../sim/sky.js';
 import { SkyRenderer, sunColor } from './sky.js';
 import { lod, projection } from './lod.js';
 import { InlandWaterRenderer, WATER_UNIFORMS, setWaterWeather, setWaterSun, setWaterSea } from './waterSurface.js';
+import { WaterFxRenderer } from './waterFx.js';
 import { WaterMirror } from './waterMirror.js';
 import { StirrerRenderer } from './stirrers.js';
 import { RopeRenderer } from './ropes.js';
@@ -344,6 +345,7 @@ export class View {
     this.puddles = new PuddleRenderer(this.root);
     this.ice = new IceRenderer(this.root); // ice on the water (sim/ice.js)
     this.inland = new InlandWaterRenderer(this.root); // the surface of ponds, lakes, the canal (render/waterSurface.js)
+    this.waterFx = new WaterFxRenderer(); // the waves of bodies moving through the water, the blood in it (render/waterFx.js)
     // water's reflection (the scene mirrored at its level) and refraction (the scene behind it bent) (render/waterMirror.js)
     this.waterMirror = new WaterMirror(this.renderer);
     this.setWaterReflections('planar');
@@ -1135,6 +1137,15 @@ export class View {
     setWaterSun(d, this.sun.color, this.dark ? 0 : this.sun.intensity / 2.4);
     if (!this.world) return;
     this.inland.update(dt, this.waterWeather);
+    // the waves of bodies moving through the water round where the eye looks, the blood in it (render/waterFx.js)
+    {
+      const c = this.cameraLocal();
+      const tg = this.controls.enabled ? this.root.worldToLocal((this._wfx ??= new THREE.Vector3()).copy(this.controls.target)) : null;
+      const dir = this.camera.getWorldDirection((this._wfd ??= new THREE.Vector3()));
+      const far = Math.min(14, Math.max(4, c[1] - (this.world.sea?.level ?? 0)));
+      const f = tg && Math.hypot(tg.x - c[0], tg.z - c[2]) < 60 ? [tg.x, tg.z] : [c[0] + dir.x * far, c[2] + dir.z * far];
+      this.waterFx.update(this.world, f, dt);
+    }
     this.stirrers.update(this.world.time ?? 0);
     if (this.sea) this.ocean.setVortices(this.stirrers.vortices());
   }
