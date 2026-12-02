@@ -120,8 +120,9 @@ body {
 #mask .vignette {
   position: absolute;
   inset: 0;
-  /* the visor of a full face mask: clear in the middle, frame and shadow around */
-  background: radial-gradient(ellipse 62% 58% at 50% 46%, transparent 60%, rgba(0, 0, 0, 0.55) 78%, rgba(8, 8, 10, 0.97) 92%);
+  /* the visor of a full face mask: clear in the middle, a soft shadow of its frame at the edges (browser check
+     round 5: the near-black frame closed in on the view and the weapon) */
+  background: radial-gradient(ellipse 74% 70% at 50% 48%, transparent 68%, rgba(0, 0, 0, 0.22) 84%, rgba(6, 6, 8, 0.62) 100%);
 }
 #mask .fog {
   position: absolute;
@@ -155,12 +156,13 @@ body {
   border: 2px solid rgba(255, 255, 255, 0.55);
   border-radius: 50%;
 }
+/* the breathing apparatus's readout: low on the left, clear of the weapon (held on the right at the hip, in
+   the middle aimed) and of the crosshair (browser check round 5: it lay over the rifle) */
 #maskHud {
   position: absolute;
-  left: 50%;
-  bottom: 13%;
-  transform: translateX(-50%);
-  width: min(520px, 80vw);
+  left: 24px;
+  bottom: 5%;
+  width: min(400px, 34vw);
   color: #d8ffe0;
   font: 600 12px/1.5 ui-monospace, monospace;
   text-shadow: 0 0 4px #000;
