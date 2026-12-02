@@ -13,13 +13,9 @@ take it off this list and record it in its plan phase.
 In this order:
 
 1. **Requested 2026-12-01: nature's forces** (one agent each where large):
-   - **Earthquakes and tsunamis**, triggered by a Story event (and the editor):
-     - the terrain itself shakes and shifts: ground cracks, slopes slide, buildings rock and crumble by their strength;
-     - the camera shakes;
-     - an undersea quake raises a tsunami that draws the sea back, then runs in as a wall of water over the shore and floods inland.
-     - Builds on sim/shake.js (CY), the sea state and run-off (CX), structural collapse.
-   - **Tornadoes and whirlwinds:** a vortex that travels across the land, lifts dust and debris, pulls in loose objects, people and cars, and throws them out; damage along its path. Builds on the water vortex and sim/airAt.js.
-   - **Meteor and comet showers that strike:** a comet in the sky (its tail away from the sun) and meteors that reach the ground: a fireball, a crater, a shockwave, fires lit. The night sky has visual meteors only (sim/nightSky.js).
+   - ~~**Earthquakes and tsunamis**, triggered by a Story event (and the editor): the terrain shakes and shifts (cracks, slides, buildings crumbling by their strength), the camera shakes; an undersea quake's tsunami draws the sea back, runs in and floods inland.~~ Done (branch `natureForces`, [CZ](plans/PLAN3.md#phase-cz--natures-forces-earthquakes-tsunamis-tornadoes-and-dust-devils-meteors-and-comets)); buildings do not visibly rock (left there).
+   - ~~**Tornadoes and whirlwinds:** a vortex that travels across the land, lifts dust and debris, pulls in loose objects, people and cars, and throws them out; damage along its path.~~ Done (CZ: sim/tornado.js, a travelling wind hose; dust devils too).
+   - ~~**Meteor and comet showers that strike:** a comet in the sky (its tail away from the sun) and meteors that reach the ground: a fireball, a crater, a shockwave, fires lit.~~ Done (CZ: sim/meteors.js, render/natureFx.js).
    - **Clouds by the weather:** clouds form, grow and merge with humidity and rain (cumulus to cumulonimbus), darken as they thicken, show rain shafts falling from them, and flash inside with lightning. Drawn from the weather, not a fixed layer (render/clouds.js, sim/clouds.js).
    - **The Terrain editor:**
      - show the wind's direction and strength (arrows or streamlines on the map and in the view);

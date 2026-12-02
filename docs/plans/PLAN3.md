@@ -2837,6 +2837,82 @@ bomb that gives a shockwave/splash in the water."
     swash is render/ocean.js's, the terrainWater branch's).
   - Up to four sources reach the shaders (the strongest near the eye).
 
+## Phase CZ — nature's forces: earthquakes, tsunamis, tornadoes and dust devils, meteors and comets
+
+**Status: built 2026-12-02 (branch `natureForces`); node-tested; seen in a browser (three runs, one headless GPU Chrome).**
+The request (user, 2026-12-01): "Tsunami and earthquake modeling, triggered by an event from the
+story, shaking camera and actual terrain, ...", "Wind hose, similar to vortex in the water but moves
+across the land and pulls in objects, ...", "Meteor, comet shower." (docs/TODO.md, the first three
+bullets of "nature's forces".)
+
+- **One entry** ([sim/nature.js](../../src/sim/nature.js)): `natureAction(sim, { earthquake | tsunami |
+  tornado | dustDevil | meteor | meteorShower | comet })`, from a Story edge's action
+  (story/runner.js; the Story page's "Then nature strikes" and its strength), the Terrain editor's
+  🌋 Nature's forces (where the view looks) or the console; `w.nature` stepped by `stepNature`
+  (sim/simulation.js, before the vibration field), nothing while none is on. The ground's columns
+  changed with the terrain's shell kept ([sim/groundEdit.js](../../src/sim/groundEdit.js)).
+- **Earthquakes** ([sim/quake.js](../../src/sim/quake.js); the ground motion in sim/shake.js `QUAKE`):
+  PGV by magnitude, hypocentral distance and the ground (a Joyner–Boore form; MMI by Wald 1999), the
+  P and S waves arriving by distance, the strong phase by M; through the vibration field the camera,
+  the grass and trees, loose things and the AI feel it. Fissures past MMI 7.6, landslides of loose
+  ground past the pseudo-static slope, buildings cracking and crumbling by their material (SEISMIC)
+  and the support check bringing down what they held, toppling outward; windows broken; people
+  stumbling, falling, taking cover indoors and running out (`e.refuge`, ai/enemies.js); aftershocks
+  (Båth, Gutenberg–Richter, Omori); under the sea, a tsunami. Details:
+  [physics-and-sound.md](../engine/physics-and-sound.md#earthquakes-and-meteor-strikes-simquakejs-simmeteorsjs-plan3-cz).
+- **Tsunamis** ([sim/tsunami.js](../../src/sim/tsunami.js)): the sea draws back (the tide's level plus
+  `w.seaSurge`: sim/seaState.js), a bore runs in, the flood stands under the run-up line by the
+  ground's height and only where joined to the sea, sweeps people, carries loose things and boats,
+  breaks what is built at its front, drains back, the rest left to the run-off sheet. Drawn as a
+  heightfield of the flood (render/natureFx.js). Details:
+  [weather-sky-water.md](../engine/weather-sky-water.md#tsunamis-tornadoes-and-dust-devils-meteor-showers-and-comets-plan3-cz).
+- **Tornadoes and dust devils** ([sim/tornado.js](../../src/sim/tornado.js)): a travelling, wandering
+  wind hose (sim/stirrers.js, into the air model: fire, smoke, foliage, sand and airAt feel it; its
+  funnel render/stirrers.js's), EF0–5 and dust devils (by themselves on a hot, dry, still afternoon
+  over bare ground); people and cars lifted by drag over weight, spun up and thrown out; light loose
+  things whirled, heavy ones not; what is built and the crowns torn off along its path.
+- **Meteors and comets** ([sim/meteors.js](../../src/sim/meteors.js), sim/nightSky.js `cometDir`,
+  `cometTail`): a strike's fireball, crater (bowl, ejecta, raised rim, a hot floor), blast,
+  shockwave and fires; showers of streaks with a rare strike; a comet with its tails away from the
+  sun. Drawn by render/natureFx.js (also: the orbit camera shaken by the ground).
+- **Cost**: nothing without one (a dust devil's chance every 5 s on a hot day: a few comparisons). A
+  quake: a quarter of the columns and an eighth of the solids four times a second; a tsunami: a flood
+  fill of the column grid four times a second; a tornado: its hose in the air model and the columns
+  under it; a strike: its crater once. The renderer: the flood's mesh rewritten when it changes, a
+  few hundred points for the sky.
+- **Tests**: [test/quake.test.js](../../test/quake.test.js), [test/nature.test.js](../../test/nature.test.js)
+  (the shaking by magnitude, distance and ground; cracks and slides; a weak building down, a strong
+  one standing; aftershocks; people's reactions; a tsunami drawing back then flooding by the ground's
+  height; an undersea quake's tsunami; a tornado lifting a light body, not a heavy one; tearing up a
+  shed; a crater with its rim, ejecta and fires; a comet's tail; the Story's actions).
+- **Seen in a browser** (2026-12-02; captures in %TEMP%claude
+ature-shots): a quake on
+  `shakeLand` with a brick and a steel (first concrete) tower and a soil mound added: debris thrown
+  from the brick tower's foot, the steel one standing; the page's simulation ran at about half real
+  time through the strong phase, so the stills show the start of the collapse, not its end; the
+  fissures (a voxel deep at 0.5 m) hide under the grass fur. The first run found the trees broken
+  into voxels and a flat field "sliding" everywhere (PGA from PGV overestimated, slides onto the pond
+  and over the voxel steps of level ground): fixed (trees, cars and boats are shaken, not cracked;
+  PGA ≤ 0.8 g; no slide gentler than 37°, only onto ground). A tsunami on `terrainWater`: the flood
+  reads as clear grey-green water over the grass with the bore as a pale wall over the sea (the first
+  colouring was all foam: now only the front and the thin edge). The tornado's funnel of dust over
+  `shakeLand`, tearing grass and a tree; the comet over the sea at night, its tail away from the set
+  sun; a strike's fireball, its flash (first too bright: dimmed) and a crater dug (2069 voxels, a rim
+  of 928) under the explosion's own fire and smoke, which still hide the bowl 9 s on. A strike on
+  `shakeLand` stalled the page ~20 s (its blast's fragments; with rigid bodies on): not yet traced.
+- **Left**:
+  - A quake's building damage is by material only (no storeys, no resonance, no structural model of
+    frames); the buildings do not visibly rock; a fissure is lowered columns, not a fault's offset.
+  - The tsunami is a run-up line over the ground, not a solved wave (no reflection, no funnelling up
+    a bay); the sea's draw-back and set-up are of the whole sea at once; cars are not carried.
+  - A tornado's funnel is the wind hose's points (no debris cloud of its own); a lifted car is placed
+    where its throw lands rather than flown.
+  - A comet stays where it is put (no orbit); the shower's streaks are drawn by render/natureFx.js,
+    not render/nightSky.js's pool; no capture of a shower yet.
+  - A strike on a large scene stalls the page for seconds (to trace: explode's fragments as rigid
+    bodies); the crater is hidden by the blast's smoke for a while.
+  - The wind hose's dust (render/stirrers.js) is unlit: it glows at night.
+
 ## Phase DA — rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack
 
 **Status: built 2026-12-02 (branch `rigVehicles`); node-tested; seen in a browser (below).**
@@ -2891,7 +2967,7 @@ so editor panel required."
 
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01:, CZ (nature's forces: `natureForces`) DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

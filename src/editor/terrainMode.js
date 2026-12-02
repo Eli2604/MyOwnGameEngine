@@ -44,6 +44,7 @@ import { norm360 } from './gizmoPose.js';
 import { TopoOverlay, topoGrid, contourLines, legendItems, flowLayer } from './topoMap.js';
 import { FORESTS } from '../models/vegetation.js';
 import { SEASONS } from '../sim/weather.js';
+import { natureAction } from '../sim/nature.js';
 
 const DEG = 180 / Math.PI;
 // (a brush layer's place in the scene's JSON, for undo of a stroke alone: TerrainMode.quickRestore)
@@ -880,6 +881,7 @@ export class TerrainMode {
     }
     this.mapFolder(gui);
     this.weatherFolder(gui);
+    this.natureFolder(gui);
     // water: the painted water's level, the base surface's
     const D = decodeLayer(T.ob.params.layer);
     const fw = gui.addFolder('Water level').close();
@@ -993,6 +995,46 @@ export class TerrainMode {
     f.add({ go: () => this.runWeather(!this.run.on) }, 'go').name(this.run.on ? '⏸ Stop the weather' : '▶ Run the weather');
     f.add({ reset: () => (this.runWeather(false), C.restart()) }, 'reset').name('⟲ Back to the ground as edited');
   }
+  /**
+   * Nature's forces (PLAN3 CZ: sim/nature.js), started here at the middle of the view (where the
+   * camera looks): an earthquake (its magnitude; under the sea: its tsunami too), a tsunami, a
+   * tornado (its EF) or a dust devil, a meteor strike (its size), a meteor shower, a comet. The
+   * simulation runs to show it (▶ Weather's run at real time if it was stopped).
+   */
+  natureFolder(gui) {
+    const C = this.ed.ctx;
+    const f = gui.addFolder('🌋 Nature’s forces').close();
+    const N = (this.natureP ??= { magnitude: 6.8, undersea: false, height: 4, ef: 2, size: 0.5 });
+    const here = () => {
+      const t = C.view?.controls?.target;
+      if (!t) return null;
+      const l = C.view.root ? C.view.root.worldToLocal(t.clone()) : t;
+      return [l.x, l.z];
+    };
+    const go = (a, what) => {
+      const sim = C.sim;
+      if (!sim?.world) return;
+      natureAction(sim, a);
+      if (!C.state.running) {
+        C.state.timeScale = 1;
+        C.state.running = true;
+      }
+      this.hint(`${what}: started (the simulation runs to show it)`);
+    };
+    f.add(N, 'magnitude', 3, 9.5, 0.1).name('Quake magnitude (M)');
+    f.add(N, 'undersea').name('…under the sea (a tsunami)');
+    f.add({ q: () => go({ earthquake: { magnitude: N.magnitude, epicentre: here(), undersea: N.undersea || undefined } }, `An M ${N.magnitude} earthquake`) }, 'q').name('〰 Earthquake here');
+    f.add(N, 'height', 0.5, 20, 0.5).name('Tsunami height (m)');
+    f.add({ t: () => go({ tsunami: { height: N.height } }, `A ${N.height} m tsunami`) }, 't').name('🌊 Tsunami');
+    f.add(N, 'ef', 0, 5, 1).name('Tornado strength (EF)');
+    f.add({ t: () => go({ tornado: { strength: N.ef, at: here() } }, `An EF${N.ef} tornado`) }, 't').name('🌪 Tornado here');
+    f.add({ d: () => go({ dustDevil: { at: here() } }, 'A dust devil') }, 'd').name('Dust devil here');
+    f.add(N, 'size', 0.1, 3, 0.05).name('Meteor size (m)');
+    f.add({ m: () => go({ meteor: { size: N.size, at: here() } }, `A ${N.size} m meteor`) }, 'm').name('☄ Meteor strike here');
+    f.add({ s: () => go({ meteorShower: { duration: 180 } }, 'A meteor shower') }, 's').name('✨ Meteor shower');
+    f.add({ c: () => go({ comet: C.sim?.world?.nature?.comet ? false : { az: 250, alt: 22 } }, 'A comet') }, 'c').name('Comet in the sky (on / off)');
+  }
+
   /** Run (or stop) the simulation here, at the preview's speed: the weather's effect seen at once. */
   runWeather(on) {
     const C = this.ed.ctx;

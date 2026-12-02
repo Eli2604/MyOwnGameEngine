@@ -567,6 +567,16 @@ export class EnemyAI {
           e.repath = 1.5;
           e.route = this.path(e.p, e.goal, 1200);
         }
+      } else if (e.refuge && (e.refuge.until ?? Infinity) > w.time && !e.coverQuake) {
+        // nature's forces (sim/nature.js): out of the buildings in a quake, up from a tsunami, away from a tornado
+        if (e.state !== 'flee') w.events.push({ type: 'shout', pos: head, time: w.time, name: e.refuge.why ?? 'run' });
+        e.state = 'flee';
+        if (Math.hypot(e.refuge.p[0] - e.p[0], e.refuge.p[2] - e.p[2]) < 0.6) e.goal = e.route = null;
+        else if (e.repath <= 0 || !e.goal) {
+          e.goal = e.refuge.p.slice();
+          e.repath = 1.5;
+          e.route = this.path(e.p, e.goal, 1200);
+        }
       } else if (e.state === 'flee' && !(e.onFire > 0)) e.state = 'patrol';
       // a guard's team in action (a threat, or something to look into): the squad AI has him
       if (e.guard) {
