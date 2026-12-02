@@ -1,0 +1,183 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "rainyYard",
+ "name": "A yard in the rain (PLAN2 C)",
+ "description": "An autumn afternoon of steady rain: the paving and the lawn darkened and glossy, the water standing in the hollows and running together (it rained before: 18 mm), rings on the pond and the puddles, splashes round you, the beads on the car windows gathering and running down, the leaves twitching under the drops and beaten off. Stop the rain (Weather › Rain) and watch it soak away and dry. sim/rainPuddles.js, sim/glassDrops.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "A yard in the rain (PLAN2 C)",
+  "description": "An autumn afternoon of steady rain: the paving and the lawn darkened and glossy, the water standing in the hollows and running together (it rained before: 18 mm), rings on the pond and the puddles, splashes round you, the beads on the car windows gathering and running down, the leaves twitching under the drops and beaten off. Stop the rain (Weather › Rain) and watch it soak away and dry. sim/rainPuddles.js, sim/glassDrops.js.",
+  "world": {
+   "size": [
+    40,
+    6,
+    30
+   ],
+   "h": 0.25,
+   "ground": "soil"
+  },
+  "weather": {
+   "ambient": 11,
+   "humidity": 0.95,
+   "windSpeed": 3,
+   "windDir": 30,
+   "rain": 12,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0.1,
+   "sunshine": 0.15,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "autumn",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 290,
+   "year": 2026,
+   "time": 15,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2,
+   "rainFallen": 22
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    21,
+    4.5,
+    33
+   ]
+  },
+  "walkStart": {
+   "p": [
+    17,
+    null,
+    24
+   ],
+   "yaw": -1.5707963267948966
+  },
+  "objects": [
+   {
+    "type": "terrain",
+    "params": {
+     "width": 40,
+     "depth": 30,
+     "base": 0.5,
+     "surface": "grass",
+     "moisture": 0.3,
+     "areas": [
+      {
+       "name": "Yard",
+       "shape": "rectangle",
+       "x": -8,
+       "z": 4,
+       "width": 18,
+       "depth": 13,
+       "height": 0,
+       "slope": 0,
+       "surface": "paving"
+      },
+      {
+       "name": "Dip in the yard",
+       "shape": "ellipse",
+       "x": -12,
+       "z": 6,
+       "width": 3.4,
+       "depth": 2.2,
+       "height": -0.25,
+       "slope": 1,
+       "surface": "paving"
+      },
+      {
+       "name": "Hollow",
+       "shape": "ellipse",
+       "x": 6,
+       "z": -6,
+       "width": 4.5,
+       "depth": 3.2,
+       "height": -0.25,
+       "slope": 2,
+       "surface": "mud"
+      },
+      {
+       "name": "Pond",
+       "shape": "ellipse",
+       "x": 12,
+       "z": 7,
+       "width": 7,
+       "depth": 5,
+       "height": -1,
+       "slope": 2,
+       "surface": "water",
+       "level": -0.2
+      }
+     ]
+    },
+    "x": 20,
+    "z": 15
+   },
+   {
+    "type": "suv",
+    "params": {
+     "side": "blue",
+     "crewMen": 0
+    },
+    "x": 13,
+    "z": 20,
+    "y": "auto",
+    "rotation": 0
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "maple",
+     "height": 6.5,
+     "crownRadius": 2.4,
+     "seed": 3
+    },
+    "x": 27,
+    "z": 6,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 7.5,
+     "crownRadius": 2.8,
+     "seed": 1
+    },
+    "x": 6,
+    "z": 7,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "birch",
+     "height": 7,
+     "crownRadius": 1.7,
+     "seed": 5
+    },
+    "x": 35,
+    "z": 24,
+    "y": "auto"
+   }
+  ]
+ }
+}

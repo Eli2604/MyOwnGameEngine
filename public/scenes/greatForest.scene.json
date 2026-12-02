@@ -1,0 +1,13 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "greatForest",
+ "name": "Fantasy world – Great forest",
+ "start": {
+  "as": "environment"
+ },
+ "base": "fantasy",
+ "at": {
+  "zone": "greatForest"
+ }
+}

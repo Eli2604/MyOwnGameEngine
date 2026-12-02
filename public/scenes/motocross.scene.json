@@ -1,0 +1,273 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "motocross",
+ "name": "Motocross: a motorcycle and a bicycle on a dirt track (PLAN3 AE)",
+ "description": "A dirt circuit with kickers on its straights. A rider laps it on a trail bike: leaning into the bends (tan φ = v²/gR; the counter-steer falls out of the bike's own balance), off the kickers into the air, standing on the pegs over the rough, his foot down when he stops; if he comes off, he gets up, walks back, picks it up and gets on again. A stunt rider runs at a bicycle on its stand and vaults onto it, and pedals round the infield. A spare motorcycle stands by the start for you: E by it, W/S, A/D (it leans), Space a hop, held a wheelie; a click fires one-handed. Riding is a skill (Skills › Vehicles): a man without it does not take the bars. sim/bikeDynamics.js, ai/riding.js, rig/motorcycleMesh.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Motocross: a motorcycle and a bicycle on a dirt track (PLAN3 AE)",
+  "description": "A dirt circuit with kickers on its straights. A rider laps it on a trail bike: leaning into the bends (tan φ = v²/gR; the counter-steer falls out of the bike's own balance), off the kickers into the air, standing on the pegs over the rough, his foot down when he stops; if he comes off, he gets up, walks back, picks it up and gets on again. A stunt rider runs at a bicycle on its stand and vaults onto it, and pedals round the infield. A spare motorcycle stands by the start for you: E by it, W/S, A/D (it leans), Space a hop, held a wheelie; a click fires one-handed. Riding is a skill (Skills › Vehicles): a man without it does not take the bars. sim/bikeDynamics.js, ai/riding.js, rig/motorcycleMesh.js.",
+  "world": {
+   "size": [
+    110,
+    6,
+    64
+   ],
+   "h": 0.25,
+   "ground": "soil"
+  },
+  "weather": {
+   "ambient": 21,
+   "humidity": 0.35,
+   "windSpeed": 2,
+   "windDir": 0,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 15,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    30,
+    9,
+    62
+   ]
+  },
+  "walkStart": {
+   "p": [
+    14,
+    null,
+    24
+   ],
+   "yaw": 1.5707963267948966
+  },
+  "objects": [
+   {
+    "type": "terrain",
+    "params": {
+     "width": 110,
+     "depth": 64,
+     "base": 0.4,
+     "surface": "soil",
+     "moisture": 0.1,
+     "areas": [
+      {
+       "name": "Kicker 1",
+       "shape": "rectangle",
+       "x": -10,
+       "z": -2,
+       "width": 6.5,
+       "depth": 14,
+       "height": 1,
+       "slope": 3,
+       "profile": "linear",
+       "surface": "soil"
+      },
+      {
+       "name": "Kicker 2",
+       "shape": "rectangle",
+       "x": 0,
+       "z": 16,
+       "width": 5.7,
+       "depth": 14,
+       "height": 0.8,
+       "slope": 2.6,
+       "profile": "linear",
+       "surface": "soil"
+      },
+      {
+       "name": "Whoops",
+       "shape": "rectangle",
+       "x": -20,
+       "z": 16,
+       "width": 8,
+       "depth": 6,
+       "height": 0.15,
+       "slope": 1,
+       "noise": 0.12,
+       "surface": "soil"
+      },
+      {
+       "name": "Infield (grass)",
+       "shape": "ellipse",
+       "x": 0,
+       "z": 8,
+       "width": 50,
+       "depth": 12,
+       "height": 0,
+       "slope": 0,
+       "surface": "grass"
+      }
+     ]
+    },
+    "x": 55,
+    "z": 32
+   },
+   {
+    "type": "motorcycle",
+    "params": {
+     "kind": "motorcycle",
+     "side": "blue",
+     "crewMen": 1,
+     "bodyColor": "#c2401c",
+     "lap": [
+      [
+       20,
+       0,
+       12
+      ],
+      [
+       50,
+       0,
+       14
+      ],
+      [
+       70,
+       4,
+       9
+      ],
+      [
+       74,
+       12,
+       7
+      ],
+      [
+       66,
+       18,
+       9
+      ],
+      [
+       40,
+       18,
+       13
+      ],
+      [
+       10,
+       18,
+       10
+      ],
+      [
+       -6,
+       12,
+       7
+      ],
+      [
+       -6,
+       3,
+       7
+      ],
+      [
+       4,
+       0,
+       9
+      ]
+     ]
+    },
+    "x": 15,
+    "z": 30,
+    "y": "auto",
+    "rotation": 0
+   },
+   {
+    "type": "motorcycle",
+    "params": {
+     "kind": "bicycle",
+     "side": "blue",
+     "crewMen": 1,
+     "crewStart": "vault",
+     "bodyColor": "#2a7fb8",
+     "lap": [
+      [
+       12,
+       0,
+       6
+      ],
+      [
+       26,
+       -1,
+       5
+      ],
+      [
+       30,
+       -5,
+       4
+      ],
+      [
+       22,
+       -7,
+       5
+      ],
+      [
+       2,
+       -7,
+       6
+      ],
+      [
+       -6,
+       -4,
+       4
+      ],
+      [
+       -4,
+       0,
+       5
+      ]
+     ]
+    },
+    "x": 34,
+    "z": 43,
+    "y": "auto",
+    "rotation": 0
+   },
+   {
+    "type": "motorcycle",
+    "params": {
+     "kind": "motorcycle",
+     "bodyColor": "#d8b020"
+    },
+    "x": 14,
+    "z": 21,
+    "y": "auto",
+    "rotation": 0
+   },
+   {
+    "type": "crate",
+    "params": {
+     "size": 0.8
+    },
+    "x": 9,
+    "y": "auto",
+    "z": 22
+   }
+  ]
+ }
+}

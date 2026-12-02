@@ -1,0 +1,13 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "city2",
+ "name": "Port city – Eastgate",
+ "start": {
+  "as": "environment"
+ },
+ "base": "portCity",
+ "at": {
+  "zone": "city2"
+ }
+}

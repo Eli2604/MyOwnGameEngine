@@ -1,0 +1,26 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "castleCourt",
+ "name": "Fantasy world – Castle (the courtyard)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "fantasy",
+ "at": {
+  "zone": "castle",
+  "view": {
+   "camera": [
+    19.5,
+    13.4,
+    25
+   ],
+   "target": [
+    14.5,
+    11.2,
+    33.5
+   ],
+   "walk": false
+  }
+ }
+}

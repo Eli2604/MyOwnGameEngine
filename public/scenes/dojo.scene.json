@@ -1,0 +1,129 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "dojo",
+ "name": "Dojo yard: throws (a wall, a ledge, open ground)",
+ "description": "Three sparring pairs (models/throwPair.js): in each one throws the other, again and again: a hip throw, a foot sweep, a shoulder throw. The man thrown goes as a body with the momentum of the throw (ai/thrown.js, drawn as a ragdoll): on the left into a brick wall, which he hits (an impact that hurts) and comes back off; in the middle off the edge of a terrace and down it, hurt by the fall; on the right onto open ground, where he lands and rolls on. Then he lies a moment and gets up, walks back to his mark, and it goes again. Walk in and throw one yourself (B), or get thrown.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Dojo yard: throws (a wall, a ledge, open ground)",
+  "description": "Three sparring pairs (models/throwPair.js): in each one throws the other, again and again: a hip throw, a foot sweep, a shoulder throw. The man thrown goes as a body with the momentum of the throw (ai/thrown.js, drawn as a ragdoll): on the left into a brick wall, which he hits (an impact that hurts) and comes back off; in the middle off the edge of a terrace and down it, hurt by the fall; on the right onto open ground, where he lands and rolls on. Then he lies a moment and gets up, walks back to his mark, and it goes again. Walk in and throw one yourself (B), or get thrown.",
+  "world": {
+   "size": [
+    26,
+    8,
+    16
+   ],
+   "h": 0.2,
+   "ground": "grass"
+  },
+  "weather": {
+   "ambient": 18,
+   "humidity": 0.5,
+   "windSpeed": 1,
+   "windDir": 0,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 14,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    13,
+    4.5,
+    15
+   ]
+  },
+  "walkStart": {
+   "p": [
+    13,
+    null,
+    13.5
+   ],
+   "yaw": 0
+  },
+  "objects": [
+   {
+    "type": "wall",
+    "params": {
+     "length": 5,
+     "height": 2.4,
+     "thickness": 0.4,
+     "material": "brick"
+    },
+    "x": 5,
+    "z": 8
+   },
+   {
+    "type": "throwPair",
+    "params": {
+     "kind": "mixed",
+     "every": 7,
+     "delay": 2
+    },
+    "x": 5,
+    "z": 6
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 6,
+     "height": 1.6,
+     "thickness": 4,
+     "material": "concrete"
+    },
+    "x": 13,
+    "z": 5
+   },
+   {
+    "type": "throwPair",
+    "params": {
+     "kind": "mixed",
+     "every": 8,
+     "delay": 3,
+     "up": 1.6
+    },
+    "x": 13,
+    "z": 5.6
+   },
+   {
+    "type": "throwPair",
+    "params": {
+     "kind": "mixed",
+     "every": 7,
+     "delay": 4
+    },
+    "x": 21,
+    "z": 6
+   }
+  ]
+ }
+}

@@ -1,0 +1,13 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "threeTrees",
+ "name": "Carrier, islands and a spaceship – Oak, willow & pine: grass fire",
+ "start": {
+  "as": "environment"
+ },
+ "base": "carrier",
+ "at": {
+  "zone": "trees"
+ }
+}

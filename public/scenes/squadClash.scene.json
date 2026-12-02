@@ -1,0 +1,186 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "squadClash",
+ "name": "Squad against squad: two blue teams meet a red one",
+ "description": "Teams of two sides on a long desert range (the squad's Side param: blue fight on your side, red against you and the blue teams). Two blue fire teams, Alpha and Bravo, come down from the north; a red team, Charlie, comes up from the south. They make each other out across the range (sight, the dark, smoke and walls as ever: ai/perception.js), each team going for the nearest enemy it has seen, each man firing at the nearest he sees, with bounding overwatch between the brick walls and crates. Nobody fires at his own side, and the blue teams never at you. The red team is outnumbered two to one: its leader counts every enemy his men have seen (and the blue leaders count the teams beside them as their strength), seeing two to one he breaks contact at once, and once rounds crack past his men (pinned down) or he loses men, he calls the retreat: the word passed round, man by man back to the rally point under covering fire (ai/retreat.js). Walk in (you are blue) and help, or change a team's side in the editor.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Squad against squad: two blue teams meet a red one",
+  "description": "Teams of two sides on a long desert range (the squad's Side param: blue fight on your side, red against you and the blue teams). Two blue fire teams, Alpha and Bravo, come down from the north; a red team, Charlie, comes up from the south. They make each other out across the range (sight, the dark, smoke and walls as ever: ai/perception.js), each team going for the nearest enemy it has seen, each man firing at the nearest he sees, with bounding overwatch between the brick walls and crates. Nobody fires at his own side, and the blue teams never at you. The red team is outnumbered two to one: its leader counts every enemy his men have seen (and the blue leaders count the teams beside them as their strength), seeing two to one he breaks contact at once, and once rounds crack past his men (pinned down) or he loses men, he calls the retreat: the word passed round, man by man back to the rally point under covering fire (ai/retreat.js). Walk in (you are blue) and help, or change a team's side in the editor.",
+  "world": {
+   "size": [
+    40,
+    5,
+    80
+   ],
+   "h": 0.2,
+   "ground": "quarrySand"
+  },
+  "weather": {
+   "ambient": 27,
+   "humidity": 0.25,
+   "windSpeed": 1.5,
+   "windDir": 0,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 10,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    42,
+    30,
+    40
+   ]
+  },
+  "objects": [
+   {
+    "type": "wall",
+    "params": {},
+    "x": 12,
+    "z": 56,
+    "rotation": 0
+   },
+   {
+    "type": "wall",
+    "params": {},
+    "x": 28,
+    "z": 56,
+    "rotation": 0
+   },
+   {
+    "type": "crate",
+    "params": {},
+    "x": 20,
+    "z": 52,
+    "rotation": 0
+   },
+   {
+    "type": "wall",
+    "params": {},
+    "x": 8,
+    "z": 46,
+    "rotation": 90
+   },
+   {
+    "type": "wall",
+    "params": {},
+    "x": 32,
+    "z": 46,
+    "rotation": 90
+   },
+   {
+    "type": "wall",
+    "params": {},
+    "x": 20,
+    "z": 42,
+    "rotation": 0
+   },
+   {
+    "type": "crate",
+    "params": {},
+    "x": 15,
+    "z": 38,
+    "rotation": 0
+   },
+   {
+    "type": "crate",
+    "params": {},
+    "x": 25,
+    "z": 38,
+    "rotation": 0
+   },
+   {
+    "type": "wall",
+    "params": {},
+    "x": 12,
+    "z": 28,
+    "rotation": 0
+   },
+   {
+    "type": "wall",
+    "params": {},
+    "x": 28,
+    "z": 28,
+    "rotation": 0
+   },
+   {
+    "type": "crate",
+    "params": {},
+    "x": 20,
+    "z": 24,
+    "rotation": 0
+   },
+   {
+    "type": "wall",
+    "params": {},
+    "x": 20,
+    "z": 18,
+    "rotation": 0
+   },
+   {
+    "type": "squad",
+    "params": {
+     "unit": "Alpha",
+     "side": "blue",
+     "threatX": 6,
+     "threatZ": -40
+    },
+    "x": 13,
+    "z": 72
+   },
+   {
+    "type": "squad",
+    "params": {
+     "unit": "Bravo",
+     "side": "blue",
+     "threatX": -6,
+     "threatZ": -40
+    },
+    "x": 27,
+    "z": 72
+   },
+   {
+    "type": "squad",
+    "params": {
+     "unit": "Charlie",
+     "side": "red",
+     "skill": "veteran",
+     "threatX": 0,
+     "threatZ": 40
+    },
+    "x": 20,
+    "z": 6
+   }
+  ]
+ }
+}

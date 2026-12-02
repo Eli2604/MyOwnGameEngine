@@ -1,0 +1,13 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "city",
+ "name": "Port city – City",
+ "start": {
+  "as": "environment"
+ },
+ "base": "portCity",
+ "at": {
+  "zone": "city"
+ }
+}

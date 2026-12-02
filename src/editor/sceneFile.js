@@ -1,0 +1,267 @@
+/**
+ * Scene files (PLAN3 DH): a scene as a data file, opened, edited, saved, played; the built-in
+ * scenes are such files (public/scenes/, made from src/scenarios.js by scripts/scenes.mjs).
+ *
+ * A scene file is JSON (`<name>.scene.json`), one file: the scene and what it brings with it.
+ *
+ *   {
+ *     "format": "fireSim.scene", "version": 1,
+ *     "id": "suvTrack",                    the example's key (?scenario=…); a scene of your own: none
+ *     "name": "…", "description": "…",
+ *     "start": { "as": "environment" | "movie" | "edit", "walk": false, "zone": null },
+ *                                          how it starts by default (startOf): played as a place
+ *                                          (walk: walking in it), its movie played, or opened to edit
+ *     "scene": { world, weather, timeScale, view, objects | zones + startZone, places, … }
+ *                                          the scene's description, as src/scenarios.js has it: the
+ *                                          engine's models (src/models/index.js MODELS) with their
+ *                                          parameters, the terrain's areas and brush layer
+ *                                          (models/terrainLayer.js, in its params), the weather,
+ *                                          the film cameras and the movie (cinema/), the groups
+ *                                          placed (models/agentGroup.js: their definitions with them)
+ *     — or, a variant of another file (the old scenario keys that are now a place of a world):
+ *     "base": "fantasy", "at": { "zone": "temple", "weather": {…}, "view": {…}, "walkStart": {…} },
+ *     "library": { "agents": […], "groups": […], "stories": […], "clips": {…}, "partClips": {…},
+ *                  "animSets": {…} }      what of the editor's libraries it uses (pickLibrary):
+ *                                          the agents and groups it names, the stories that play
+ *                                          it, the clips edited (their sound cues: audio/cues.js)
+ *     "bake": { "file": "suvTrack.bake", "version": 1, "keys": […] }
+ *                                          its bake beside it (sim/bake.js), if it has one
+ *   }
+ *
+ * An older file (the editor's Export JSON: the scene description bare) opens too (readSceneFile).
+ *
+ * No DOM, no three.js (the tests and scripts/scenes.mjs use it in node).
+ */
+
+export const SCENE_FORMAT = 'fireSim.scene';
+export const SCENE_VERSION = 1;
+export const SCENE_EXT = '.scene.json';
+/** How a scene file starts: played as a place you are in, its movie played, opened to edit. */
+export const START_MODES = ['environment', 'movie', 'edit'];
+
+const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+
+/** Is it a scene's description (world and objects, or zones)? */
+export function isSceneDesc(d) {
+  if (!d || typeof d !== 'object') return false;
+  if (d.page) return true; // (a page of its own: the Rig, the drone camp)
+  if (d.zones && typeof d.zones === 'object') return Object.values(d.zones).every((z) => z?.world && Array.isArray(z.objects));
+  return !!d.world && Array.isArray(d.objects);
+}
+
+/** Does the scene have a movie to play: the intro's or the office's film, or a place's movie of camera clips (cinema/)? */
+export function hasMovie(scene) {
+  if (!scene) return false;
+  if (scene.intro || scene.officeMovie) return true;
+  const seqs = (m) => (m?.sequences ?? []).some((s) => (s.clips ?? s.shots ?? []).length);
+  if (seqs(scene.movie)) return true;
+  return Object.values(scene.zones ?? {}).some((z) => seqs(z.movie));
+}
+
+/** The default start of a scene: its film played if it is one (the intro, the office), else played as a place. */
+export function defaultStart(scene) {
+  if (scene?.intro || scene?.officeMovie) return { as: 'movie' };
+  return { as: 'environment' };
+}
+
+/** A file's start, made sound: { as, walk, zone }. */
+export function startOf(file) {
+  const s = file?.start ?? {};
+  const as = START_MODES.includes(s.as) ? s.as : defaultStart(file?.scene).as;
+  const o = { as, walk: !!s.walk };
+  if (typeof s.zone === 'string' && s.zone) o.zone = s.zone;
+  return o;
+}
+
+/**
+ * A scene as a file. scene: its description (as the editor has it: the simulation's additions
+ * left out); opts: { id, start, library, bake, weather (the weather as it is now, for the scene's) }.
+ */
+export function toSceneFile(scene, opts = {}) {
+  const s = clone({ ...scene, ...(opts.weather ? { weather: opts.weather } : {}) });
+  // (what the page added as it ran: not the scene's)
+  delete s.voxelScale;
+  if (s.zones) delete s.zone;
+  if (s.zones) {
+    delete s.world;
+    delete s.objects;
+  }
+  const f = { format: SCENE_FORMAT, version: SCENE_VERSION };
+  if (opts.id) f.id = opts.id;
+  f.name = s.name ?? 'Untitled scene';
+  if (s.description) f.description = s.description;
+  const st = startOf({ start: { ...defaultStart(s), ...(opts.start ?? {}) }, scene: s });
+  f.start = { as: st.as, ...(st.walk ? { walk: true } : {}), ...(st.zone ? { zone: st.zone } : {}) };
+  f.scene = s;
+  const lib = opts.library && libraryEmpty(opts.library) ? null : opts.library;
+  if (lib) f.library = clone(lib);
+  if (opts.bake) f.bake = clone(opts.bake);
+  return f;
+}
+
+/** A variant of another file: its base (an id) and where it starts (zone, weather, view, walkStart). */
+export function variantFile(id, base, at, meta = {}) {
+  const f = { format: SCENE_FORMAT, version: SCENE_VERSION, id };
+  if (meta.name) f.name = meta.name;
+  if (meta.description) f.description = meta.description;
+  f.start = { as: 'environment', ...(meta.start ?? {}) };
+  f.base = base;
+  f.at = clone(at);
+  return f;
+}
+
+/** The file's text: stable (keys as they are), indented when small, compact when large. */
+export function sceneFileText(file, { pretty = null } = {}) {
+  const compact = JSON.stringify(file);
+  if (pretty === false || (pretty == null && compact.length > 200000)) return compact + '\n';
+  return JSON.stringify(file, null, 1) + '\n';
+}
+
+/**
+ * A file's text (or its parsed JSON) read: → { file, scene?, base?, at?, start, library, id, name, legacy }.
+ * Throws with a reason when it is not a scene file. An old file (a bare scene description) is
+ * taken as version 1's scene (legacy: true).
+ */
+export function readSceneFile(text) {
+  let d;
+  try {
+    d = typeof text === 'string' ? JSON.parse(text) : text;
+  } catch (e) {
+    throw new Error(`Not a scene file (not JSON: ${e.message})`);
+  }
+  if (!d || typeof d !== 'object') throw new Error('Not a scene file');
+  const legacy = d.format === undefined && isSceneDesc(d);
+  if (legacy) d = toSceneFile(d, {});
+  else if (d.format !== SCENE_FORMAT) throw new Error(`Not a scene file (format ${JSON.stringify(d.format ?? null)})`);
+  if (!Number.isInteger(d.version) || d.version < 1) throw new Error('Not a scene file (no version)');
+  if (d.version > SCENE_VERSION) throw new Error(`A newer scene file (version ${d.version}; this editor reads up to ${SCENE_VERSION})`);
+  if (d.base) {
+    if (typeof d.base !== 'string') throw new Error('A variant names its base by id');
+  } else if (!isSceneDesc(d.scene)) throw new Error('Not a scene file (no world and objects, nor places)');
+  return { file: d, scene: d.scene ?? null, base: d.base ?? null, at: d.at ?? null, start: startOf(d), library: d.library ?? null, id: d.id ?? null, name: d.name ?? d.scene?.name ?? null, legacy };
+}
+
+/**
+ * A variant's scene: its base's scene with where it starts (as src/scenarios.js openScenario does
+ * for an old key): the start place, its weather (over the weather it has, or shares: weatherOf),
+ * its camera, where you start walking. weathers: named weathers (a name instead of the values).
+ */
+export function applyAt(baseScene, at = {}, weathers = {}) {
+  const sc = clone(baseScene);
+  const zone = at.zone;
+  if (zone && sc.zones?.[zone]) {
+    sc.startZone = zone;
+    const w = typeof at.weather === 'string' ? weathers[at.weather] : at.weather;
+    if (w) {
+      const zd = sc.zones[zone];
+      const src = sc.zones[zd.weatherOf] ?? zd;
+      src.weather = { ...(src.weather ?? {}), ...w };
+    }
+    if (at.view) sc.zones[zone].view = { ...(sc.zones[zone].view ?? {}), ...at.view };
+    if (at.walkStart) sc.zones[zone].walkStart = { ...at.walkStart, p: at.walkStart.p.slice() };
+  }
+  return sc;
+}
+
+/**
+ * A file read (readSceneFile) to its scene: a variant's base loaded (loadBase(id) → a promise of
+ * the base's file read) and its start applied. → Promise<scene> (a copy, to edit).
+ */
+export async function sceneOfFile(read, loadBase = null) {
+  if (!read.base) return clone(read.scene);
+  if (!loadBase) throw new Error(`This scene is a variant of "${read.base}": open it from the examples`);
+  const b = await loadBase(read.base);
+  const base = b.base ? await sceneOfFile(b, loadBase) : b.scene;
+  return applyAt(base, read.at ?? {});
+}
+
+/* ------------------------------------------------------------------ the editor's libraries */
+
+/** Every string in a value (deep): what a scene names. */
+function stringsIn(v, out = new Set()) {
+  if (typeof v === 'string') out.add(v);
+  else if (Array.isArray(v)) for (const x of v) stringsIn(x, out);
+  else if (v && typeof v === 'object') for (const x of Object.values(v)) stringsIn(x, out);
+  return out;
+}
+
+const libraryEmpty = (L) => !L || Object.values(L).every((v) => (Array.isArray(v) ? !v.length : !v || !Object.keys(v).length || Object.values(v).every((x) => x && typeof x === 'object' && !Object.keys(x).length)));
+
+/**
+ * What of the editor's libraries a scene file takes with it: the agents (ai/agents.js) and groups
+ * (ai/groups.js) it names (by name or id, anywhere in it: a group placed, an agent in a group), the
+ * agents those groups name, the stories that play it (story/story.js: a node of the scene `id`), and
+ * the clip libraries edited (ai/customAnims.js clips with their sound cues, rig/rigParts.js part
+ * clips, ai/agents.js anim sets) when they hold anything. lib: { agents, groups, stories, clips,
+ * partClips, animSets } as the editor has them.
+ */
+export function pickLibrary(scene, lib = {}, { id = null } = {}) {
+  const named = stringsIn(scene);
+  const groups = (lib.groups ?? []).filter((g) => named.has(g.id) || named.has(g.name));
+  const agentNames = new Set([...named, ...groups.flatMap((g) => (g.members ?? []).map((m) => m.agent).filter(Boolean))]);
+  const agents = (lib.agents ?? []).filter((a) => agentNames.has(a.name));
+  const stories = id ? (lib.stories ?? []).filter((s) => (s.nodes ?? []).some((n) => n.scene === id)) : [];
+  const out = {};
+  if (agents.length) out.agents = clone(agents);
+  if (groups.length) out.groups = clone(groups);
+  if (stories.length) out.stories = clone(stories);
+  const hasAny = (o) => o && Object.values(o).some((v) => v && typeof v === 'object' && Object.keys(v).length);
+  if (hasAny(lib.clips)) out.clips = clone(lib.clips);
+  if (hasAny(lib.partClips)) out.partClips = clone(lib.partClips);
+  if (lib.animSets && Object.keys(lib.animSets).length) out.animSets = clone(lib.animSets);
+  return out;
+}
+
+/**
+ * A file's library merged into the editor's (a new entry added, one of the same name or id
+ * replaced by the file's; the clip libraries by clip id). → { agents, groups, stories, clips,
+ * partClips, animSets, added: { agents, groups, stories, clips } } (the libraries as they are to be kept).
+ */
+export function mergeLibrary(cur = {}, file = {}) {
+  const added = { agents: 0, groups: 0, stories: 0, clips: 0 };
+  const byKey = (list, extra, key, what) => {
+    const out = [...(list ?? [])];
+    for (const e of extra ?? []) {
+      const i = out.findIndex((q) => key(q) === key(e));
+      if (i >= 0) out[i] = clone(e);
+      else out.push(clone(e));
+      added[what]++;
+    }
+    return out;
+  };
+  const clipLib = (a, b) => {
+    if (!b) return a;
+    const o = clone(a ?? {}) ?? {};
+    for (const [k, v] of Object.entries(b)) {
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        o[k] = { ...(o[k] ?? {}), ...clone(v) };
+        added.clips += Object.keys(v).length;
+      } else o[k] = clone(v);
+    }
+    return o;
+  };
+  return {
+    agents: byKey(cur.agents, file.agents, (a) => a.name, 'agents'),
+    groups: byKey(cur.groups, file.groups, (g) => g.id ?? g.name, 'groups'),
+    stories: byKey(cur.stories, file.stories, (s) => s.id ?? s.name, 'stories'),
+    clips: clipLib(cur.clips, file.clips),
+    partClips: clipLib(cur.partClips, file.partClips),
+    animSets: { ...(cur.animSets ?? {}), ...(clone(file.animSets) ?? {}) },
+    added,
+  };
+}
+
+/* ------------------------------------------------------------------ names */
+
+/** A file name for a scene: its name, plain (a-z, 0-9, -), with .scene.json. */
+export function sceneFileName(name, ext = SCENE_EXT) {
+  const base =
+    String(name ?? 'scene')
+      .normalize('NFKD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 60) || 'scene';
+  return base + ext;
+}

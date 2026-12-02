@@ -1,0 +1,26 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "tavern",
+ "name": "Fantasy world – Harbour village (landing stage) (the tavern from the landing stage)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "fantasy",
+ "at": {
+  "zone": "village",
+  "view": {
+   "camera": [
+    16,
+    4.4,
+    23.5
+   ],
+   "target": [
+    12.3,
+    4.4,
+    17.2
+   ],
+   "walk": false
+  }
+ }
+}

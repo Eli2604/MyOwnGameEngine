@@ -1,0 +1,231 @@
+/**
+ * A scene's bake (PLAN3 DH): what it needs to start, built ahead and kept, so that opening it
+ * again starts from it instead of building it.
+ *
+ * What is baked, per place (the scene's start place, or every place of a world): the place's world
+ * as createSimulation builds it (models/voxelizer.js buildScene: the voxels, their materials,
+ * owners, fuel and temperatures, the doors, the heaters, the characters and vehicles as they are
+ * put down), and the drivers' map of its ground (ai/carDriver.js navGrid: kept on the world). Not
+ * baked: what the renderer makes from the world (its meshes: they come from the world in the
+ * page, render/voxels.js, in a worker for the smooth surface), the textures (render/pbr.js keeps
+ * its own cache), the simulation's start (the fires lit, the air settled: quick, and they depend on
+ * the weather of the day).
+ *
+ * A place's bake is the snapshot of its built world (sim/snapshot.js: snapshotGraph; read back
+ * with readGraph, its buffers unpacked once). It is keyed by what the build depends on (bakeKey):
+ * the place's world (size, voxels), its objects (their parameters as the build sees them, the
+ * defaults filled in), the place it is in (within) and the air temperature it starts at, with
+ * BAKE_VERSION, the engine's. A place edited since (an object moved, the voxels made finer by the
+ * quality setting) has another key: its bake is stale, not used, and the place is built as ever.
+ * Bump BAKE_VERSION when what the voxelizer or a model builds changes, so old bakes are stale.
+ *
+ * The file (a scene's .bake beside its .scene.json, or in the browser's own store):
+ *   'FSBK' · u32 version · u32 JSON length · JSON { format, version, scene, places: [{ place, key,
+ *   at, len, ms }] } · (padding to 8) · each place's snapshot (uncompressed), padded to 8
+ * gzipped whole when it is written to a file (bakeFile / readBakeFile).
+ *
+ *   bakeKey(desc)                       → string: what a build of desc depends on, hashed
+ *   bakePlaces(scene, { places })       → [{ place, desc }]: what to build (createSimulation's descriptions)
+ *   bakeScene(scene, opts)              → Uint8Array: the container (uncompressed)
+ *   readBake(bytes)                     → { meta, entries: Map(key → Uint8Array), raw, stale }
+ *   takeBaked(bake, desc)               → { world, ignitions, spawn } (a fresh copy) or null (stale, none)
+ *   bakeFile(bytes) / readBakeFile(b)   → gzipped for a file / the container back (gzipped or not)
+ *   BakeStore: the bakes of the scene open (main.js: load, zoneSim), take(desc) → a built world or null
+ *
+ * No DOM, no three.js (the tests and scripts/scenes.mjs bake in node).
+ */
+import { buildWorld, prepareScene } from './createSimulation.js';
+import { snapshotGraph, readGraph, gzip, gunzip } from './snapshot.js';
+import { World } from './world.js';
+import { navGrid } from '../ai/carDriver.js';
+import { defaultParams } from '../models/index.js';
+import { liftPlaces } from '../models/composite.js';
+
+/** The engine's bake version: a bake of another is stale. Bump it when what a build makes changes. */
+export const BAKE_VERSION = 1;
+export const BAKE_FORMAT = 'fireSim.bake';
+const MAGIC = [0x46, 0x53, 0x42, 0x4b]; // 'FSBK'
+
+/** A string's 53-bit hash (cyrb53), as 14 hex digits. */
+export function hashText(s, seed = 0) {
+  let h1 = 0xdeadbeef ^ seed,
+    h2 = 0x41c6ce57 ^ seed;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16).padStart(14, '0');
+}
+
+/**
+ * What a build of desc (createSimulation's description: a scene, a zone's) depends on, hashed: its
+ * world, objects, the place it is in, the air temperature (to the hundredth of a degree), and the
+ * engine's BAKE_VERSION.
+ */
+export function bakeKey(desc) {
+  const { scene: sc, weather } = prepareScene(desc);
+  const text = JSON.stringify({ v: BAKE_VERSION, world: sc.world, objects: sc.objects ?? [], within: sc.within ?? null, ambient: Math.round((weather.ambient ?? 15) * 100) / 100 });
+  return `${BAKE_VERSION}-${hashText(text)}`;
+}
+
+/** A zone's objects (or the scene's) with their parameters' defaults filled in, as main.js load / useZone do. */
+function withDefaults(objects) {
+  for (const o of objects ?? []) o.params = { ...defaultParams(o.type), ...(o.params ?? {}) };
+}
+
+/**
+ * The places to bake of a scene (a copy of it is made: the scene is not changed): its start place
+ * (places: 'start', the default) or every place of a world ('all'), each as the description the
+ * page builds it from when the scene loads in that place (main.js load: the scene, its zone
+ * current). voxelScale: the voxels' factor (the quality setting: main.js state.voxelScale).
+ */
+export function bakePlaces(scene, { places = 'start', voxelScale = 1 } = {}) {
+  const sc = liftPlaces(JSON.parse(JSON.stringify(scene)));
+  sc.voxelScale = voxelScale;
+  if (!sc.zones) {
+    withDefaults(sc.objects);
+    return [{ place: null, desc: sc }];
+  }
+  const start = sc.startZone ?? Object.keys(sc.zones)[0];
+  const names = places === 'all' ? Object.keys(sc.zones) : Array.isArray(places) ? places : [start];
+  return names
+    .filter((n) => sc.zones[n])
+    .map((name) => {
+      const zd = sc.zones[name];
+      withDefaults(zd.objects);
+      return { place: name, desc: { ...sc, zone: name, world: zd.world, objects: zd.objects, view: zd.view ?? sc.view } };
+    });
+}
+
+/** A built world's drivers' map (ai/carDriver.js navGrid) made now, kept on it: unless a door starts open (its state changes the map). */
+function bakeNav(world) {
+  if ((world.doors ?? []).some((d) => d.startOpen)) return;
+  try {
+    navGrid(world);
+  } catch {
+    delete world._carNav; // (made when it is first needed instead)
+  }
+}
+
+/**
+ * The scene baked: each place built (buildWorld, as createSimulation builds it) and kept as its
+ * snapshot. → Uint8Array (the container, uncompressed). opts: { places, voxelScale, id, onPlace(place, ms) }.
+ */
+export function bakeScene(scene, opts = {}) {
+  const parts = [];
+  const places = [];
+  for (const { place, desc } of bakePlaces(scene, opts)) {
+    const t0 = now();
+    const built = buildWorld(desc);
+    bakeNav(built.world);
+    const ms = Math.round(now() - t0);
+    const snap = snapshotGraph({ world: built.world, ignitions: built.ignitions, spawn: built.spawn });
+    places.push({ place, key: bakeKey(desc), len: snap.length, ms });
+    parts.push(snap);
+    opts.onPlace?.(place, ms);
+  }
+  return packBake({ format: BAKE_FORMAT, version: BAKE_VERSION, scene: opts.id ?? scene.name ?? null, places }, parts);
+}
+
+function packBake(meta, parts) {
+  let at = 0;
+  for (let k = 0; k < parts.length; k++) {
+    meta.places[k].at = at;
+    at += (parts[k].length + 7) & ~7;
+  }
+  const json = new TextEncoder().encode(JSON.stringify(meta));
+  const start = (12 + json.length + 7) & ~7;
+  const out = new Uint8Array(start + at);
+  out.set(MAGIC, 0);
+  const dv = new DataView(out.buffer);
+  dv.setUint32(4, BAKE_VERSION, true);
+  dv.setUint32(8, json.length, true);
+  out.set(json, 12);
+  parts.forEach((p, k) => out.set(p, start + meta.places[k].at));
+  return out;
+}
+
+/** Is it a bake container (uncompressed)? */
+export const isBake = (b) => b?.length > 12 && MAGIC.every((m, k) => b[k] === m);
+
+/** The container read: { meta, entries: Map(key → the place's snapshot) (views of the bytes, not copies), raw: the bytes, stale: another engine's }. */
+export function readBake(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (!isBake(b)) throw new Error('not a bake');
+  const dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const n = dv.getUint32(8, true);
+  const meta = JSON.parse(new TextDecoder().decode(b.subarray(12, 12 + n)));
+  if (meta.format !== BAKE_FORMAT) throw new Error('not a bake');
+  const start = (12 + n + 7) & ~7;
+  const entries = new Map();
+  for (const p of meta.places ?? []) entries.set(p.key, b.subarray(start + p.at, start + p.at + p.len));
+  return { meta, entries, raw: b, stale: meta.version !== BAKE_VERSION };
+}
+
+/** Whether a bake (read) holds desc's place as it is now (its key) and is of this engine. */
+export function bakeFits(bake, desc) {
+  return !!bake && !bake.stale && bake.entries.has(bakeKey(desc));
+}
+
+/**
+ * desc's place from the bake: a fresh copy of its built world (createSimulation(desc, taken)), or
+ * null when the bake does not hold it as it is now (stale: edited since, another engine).
+ */
+export function takeBaked(bake, desc, key = null) {
+  if (!bake || bake.stale) return null;
+  const snap = bake.entries.get(key ?? bakeKey(desc));
+  if (!snap) return null;
+  const { root } = readGraph(snap, { classes: { World } });
+  return root?.world instanceof World ? root : null;
+}
+
+/** For a file: gzipped. */
+export const bakeFile = (bytes) => gzip(bytes);
+/** A bake's file (gzipped or not) → its container read. */
+export async function readBakeFile(bytes) {
+  const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  return readBake(b[0] === 0x1f && b[1] === 0x8b ? await gunzip(b) : b);
+}
+
+/**
+ * The bakes of the scene open (main.js): set with a bake read (readBake / readBakeFile); take(desc)
+ * gives a place's world built from it when it holds that place as it is now, else null (built as
+ * ever). stats: what it did (hits, misses: stale places, ms spent reading).
+ */
+export class BakeStore {
+  constructor() {
+    this.bake = null;
+    this.stats = { hits: 0, misses: 0, ms: 0, last: null };
+  }
+  set(bake) {
+    this.bake = bake ?? null;
+  }
+  clear() {
+    this.bake = null;
+  }
+  has(desc) {
+    return bakeFits(this.bake, desc);
+  }
+  take(desc) {
+    if (!this.bake) return null;
+    const t0 = now();
+    let built = null;
+    try {
+      built = takeBaked(this.bake, desc);
+    } catch (e) {
+      console.warn('bake', e);
+    }
+    const ms = Math.round(now() - t0);
+    if (built) {
+      this.stats.hits++;
+      this.stats.ms += ms;
+    } else this.stats.misses++;
+    this.stats.last = { hit: !!built, ms };
+    return built;
+  }
+}
+
+const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());

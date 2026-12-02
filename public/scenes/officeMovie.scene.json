@@ -1,0 +1,2457 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "officeMovie",
+ "name": "The office raid (the movie): a van in the rain, an office building, a lab",
+ "description": "The second showcase film, played with the engine’s own systems: a van with soldiers drives along a motorway in mist and rain, its wipers going; it comes to an office building at dusk and the team gets out. One of them radios for the helicopter; it comes in and a second team fast-ropes onto the roof, goes over the edge on ropes and in through the upper windows (one with a glass breaker, one swinging in feet first); a gunfight and hand-to-hand in the corridor and the offices. The first team crosses the car park under the security cameras, cuts their power at the cabinet, blows the lab’s steel door with a charge and fights through to the lab: a man thrown over a desk, glassware and chemicals smashed, screens broken, and gas let into the lab through its ceiling vents spreading through the air; the men pull their masks on or choke. Along the way a man calls a blocked way, a gunner at a window is laser-marked and called in to the helicopter, a flare goes up for help, the parquet creaks. Esc skips to the end: you walk from the lab. src/office/officeMovie.js.",
+ "start": {
+  "as": "movie"
+ },
+ "scene": {
+  "name": "The office raid (the movie): a van in the rain, an office building, a lab",
+  "description": "The second showcase film, played with the engine’s own systems: a van with soldiers drives along a motorway in mist and rain, its wipers going; it comes to an office building at dusk and the team gets out. One of them radios for the helicopter; it comes in and a second team fast-ropes onto the roof, goes over the edge on ropes and in through the upper windows (one with a glass breaker, one swinging in feet first); a gunfight and hand-to-hand in the corridor and the offices. The first team crosses the car park under the security cameras, cuts their power at the cabinet, blows the lab’s steel door with a charge and fights through to the lab: a man thrown over a desk, glassware and chemicals smashed, screens broken, and gas let into the lab through its ceiling vents spreading through the air; the men pull their masks on or choke. Along the way a man calls a blocked way, a gunner at a window is laser-marked and called in to the helicopter, a flare goes up for help, the parquet creaks. Esc skips to the end: you walk from the lab. src/office/officeMovie.js.",
+  "officeMovie": true,
+  "places": true,
+  "startZone": "motorway",
+  "weather": {
+   "ambient": 9,
+   "humidity": 0.96,
+   "windSpeed": 5,
+   "windDir": 250,
+   "rain": 12,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0.22,
+   "sunshine": 0.12,
+   "clouds": 1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "autumn",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 300,
+   "year": 2026,
+   "time": 16.2,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "zones": {
+   "motorway": {
+    "name": "The motorway in the rain",
+    "label": "Motorway",
+    "group": "officeMovie",
+    "origin": [
+     0,
+     0,
+     0
+    ],
+    "world": {
+     "size": [
+      400,
+      10,
+      40
+     ],
+     "h": 0.5,
+     "ground": "soil"
+    },
+    "view": {
+     "camera": [
+      20,
+      6,
+      30
+     ],
+     "target": [
+      40,
+      1,
+      17
+     ]
+    },
+    "walkStart": {
+     "p": [
+      20,
+      null,
+      8
+     ],
+     "yaw": 0
+    },
+    "proxy": {
+     "color": "#3a3c40",
+     "height": 2,
+     "fill": 0.5
+    },
+    "objects": [
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 8,
+       "color": "#2a2b2e",
+       "centreLine": true,
+       "posts": false,
+       "inGround": true,
+       "material": "concrete"
+      },
+      "x": 60,
+      "z": 16
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 8,
+       "color": "#2a2b2e",
+       "centreLine": true,
+       "posts": false,
+       "inGround": true,
+       "material": "concrete"
+      },
+      "x": 60,
+      "z": 26
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 2,
+       "color": "#4a4b4c",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "concrete"
+      },
+      "x": 60,
+      "z": 21
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 10.5,
+       "color": "#4a5a30",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "grass"
+      },
+      "x": 60,
+      "z": 5.25
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 1.5,
+       "color": "#5d5a52",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "quarrySand"
+      },
+      "x": 60,
+      "z": 11.25
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 1.5,
+       "color": "#5d5a52",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "quarrySand"
+      },
+      "x": 60,
+      "z": 30.75
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 8.5,
+       "color": "#4a5a30",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "grass"
+      },
+      "x": 60,
+      "z": 35.75
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 8,
+       "color": "#2a2b2e",
+       "centreLine": true,
+       "posts": false,
+       "inGround": true,
+       "material": "concrete"
+      },
+      "x": 180,
+      "z": 16
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 8,
+       "color": "#2a2b2e",
+       "centreLine": true,
+       "posts": false,
+       "inGround": true,
+       "material": "concrete"
+      },
+      "x": 180,
+      "z": 26
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 2,
+       "color": "#4a4b4c",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "concrete"
+      },
+      "x": 180,
+      "z": 21
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 10.5,
+       "color": "#4a5a30",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "grass"
+      },
+      "x": 180,
+      "z": 5.25
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 1.5,
+       "color": "#5d5a52",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "quarrySand"
+      },
+      "x": 180,
+      "z": 11.25
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 1.5,
+       "color": "#5d5a52",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "quarrySand"
+      },
+      "x": 180,
+      "z": 30.75
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 8.5,
+       "color": "#4a5a30",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "grass"
+      },
+      "x": 180,
+      "z": 35.75
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 8,
+       "color": "#2a2b2e",
+       "centreLine": true,
+       "posts": false,
+       "inGround": true,
+       "material": "concrete"
+      },
+      "x": 300,
+      "z": 16
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 8,
+       "color": "#2a2b2e",
+       "centreLine": true,
+       "posts": false,
+       "inGround": true,
+       "material": "concrete"
+      },
+      "x": 300,
+      "z": 26
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 2,
+       "color": "#4a4b4c",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "concrete"
+      },
+      "x": 300,
+      "z": 21
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 10.5,
+       "color": "#4a5a30",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "grass"
+      },
+      "x": 300,
+      "z": 5.25
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 1.5,
+       "color": "#5d5a52",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "quarrySand"
+      },
+      "x": 300,
+      "z": 11.25
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 1.5,
+       "color": "#5d5a52",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "quarrySand"
+      },
+      "x": 300,
+      "z": 30.75
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 8.5,
+       "color": "#4a5a30",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "grass"
+      },
+      "x": 300,
+      "z": 35.75
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 8,
+       "color": "#2a2b2e",
+       "centreLine": true,
+       "posts": false,
+       "inGround": true,
+       "material": "concrete"
+      },
+      "x": 340,
+      "z": 16
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 8,
+       "color": "#2a2b2e",
+       "centreLine": true,
+       "posts": false,
+       "inGround": true,
+       "material": "concrete"
+      },
+      "x": 340,
+      "z": 26
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 2,
+       "color": "#4a4b4c",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "concrete"
+      },
+      "x": 340,
+      "z": 21
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 10.5,
+       "color": "#4a5a30",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "grass"
+      },
+      "x": 340,
+      "z": 5.25
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 1.5,
+       "color": "#5d5a52",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "quarrySand"
+      },
+      "x": 340,
+      "z": 11.25
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 1.5,
+       "color": "#5d5a52",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "quarrySand"
+      },
+      "x": 340,
+      "z": 30.75
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 120,
+       "width": 8.5,
+       "color": "#4a5a30",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "grass"
+      },
+      "x": 340,
+      "z": 35.75
+     },
+     {
+      "type": "crashBarrier",
+      "params": {
+       "length": 400,
+       "kind": "concrete"
+      },
+      "x": 200,
+      "z": 21,
+      "y": "auto"
+     },
+     {
+      "type": "crashBarrier",
+      "params": {
+       "length": 400,
+       "kind": "steel"
+      },
+      "x": 200,
+      "z": 11.4,
+      "y": "auto"
+     },
+     {
+      "type": "crashBarrier",
+      "params": {
+       "length": 400,
+       "kind": "steel"
+      },
+      "x": 200,
+      "z": 30.6,
+      "y": "auto"
+     },
+     {
+      "type": "lightMast",
+      "params": {
+       "height": 11,
+       "kind": "road",
+       "arm": 5
+      },
+      "x": 25,
+      "z": 21,
+      "y": "auto"
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 10.7,
+       "pan": 0,
+       "tilt": 90,
+       "cone": 125,
+       "range": 18,
+       "colour": "#ffb46a",
+       "intensity": 0.6,
+       "when": "always"
+      },
+      "x": 25,
+      "z": 16,
+      "y": 0
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 10.7,
+       "pan": 0,
+       "tilt": 90,
+       "cone": 125,
+       "range": 18,
+       "colour": "#ffb46a",
+       "intensity": 0.6,
+       "when": "always"
+      },
+      "x": 25,
+      "z": 26,
+      "y": 0
+     },
+     {
+      "type": "lightMast",
+      "params": {
+       "height": 11,
+       "kind": "road",
+       "arm": 5
+      },
+      "x": 75,
+      "z": 21,
+      "y": "auto"
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 10.7,
+       "pan": 0,
+       "tilt": 90,
+       "cone": 125,
+       "range": 18,
+       "colour": "#ffb46a",
+       "intensity": 0.6,
+       "when": "always"
+      },
+      "x": 75,
+      "z": 16,
+      "y": 0
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 10.7,
+       "pan": 0,
+       "tilt": 90,
+       "cone": 125,
+       "range": 18,
+       "colour": "#ffb46a",
+       "intensity": 0.6,
+       "when": "always"
+      },
+      "x": 75,
+      "z": 26,
+      "y": 0
+     },
+     {
+      "type": "lightMast",
+      "params": {
+       "height": 11,
+       "kind": "road",
+       "arm": 5
+      },
+      "x": 125,
+      "z": 21,
+      "y": "auto"
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 10.7,
+       "pan": 0,
+       "tilt": 90,
+       "cone": 125,
+       "range": 18,
+       "colour": "#ffb46a",
+       "intensity": 0.6,
+       "when": "always"
+      },
+      "x": 125,
+      "z": 16,
+      "y": 0
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 10.7,
+       "pan": 0,
+       "tilt": 90,
+       "cone": 125,
+       "range": 18,
+       "colour": "#ffb46a",
+       "intensity": 0.6,
+       "when": "always"
+      },
+      "x": 125,
+      "z": 26,
+      "y": 0
+     },
+     {
+      "type": "lightMast",
+      "params": {
+       "height": 11,
+       "kind": "road",
+       "arm": 5
+      },
+      "x": 175,
+      "z": 21,
+      "y": "auto"
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 10.7,
+       "pan": 0,
+       "tilt": 90,
+       "cone": 125,
+       "range": 18,
+       "colour": "#ffb46a",
+       "intensity": 0.6,
+       "when": "always"
+      },
+      "x": 175,
+      "z": 16,
+      "y": 0
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 10.7,
+       "pan": 0,
+       "tilt": 90,
+       "cone": 125,
+       "range": 18,
+       "colour": "#ffb46a",
+       "intensity": 0.6,
+       "when": "always"
+      },
+      "x": 175,
+      "z": 26,
+      "y": 0
+     },
+     {
+      "type": "lightMast",
+      "params": {
+       "height": 11,
+       "kind": "road",
+       "arm": 5
+      },
+      "x": 225,
+      "z": 21,
+      "y": "auto"
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 10.7,
+       "pan": 0,
+       "tilt": 90,
+       "cone": 125,
+       "range": 18,
+       "colour": "#ffb46a",
+       "intensity": 0.6,
+       "when": "always"
+      },
+      "x": 225,
+      "z": 16,
+      "y": 0
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 10.7,
+       "pan": 0,
+       "tilt": 90,
+       "cone": 125,
+       "range": 18,
+       "colour": "#ffb46a",
+       "intensity": 0.6,
+       "when": "always"
+      },
+      "x": 225,
+      "z": 26,
+      "y": 0
+     },
+     {
+      "type": "lightMast",
+      "params": {
+       "height": 11,
+       "kind": "road",
+       "arm": 5
+      },
+      "x": 275,
+      "z": 21,
+      "y": "auto"
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 10.7,
+       "pan": 0,
+       "tilt": 90,
+       "cone": 125,
+       "range": 18,
+       "colour": "#ffb46a",
+       "intensity": 0.6,
+       "when": "always"
+      },
+      "x": 275,
+      "z": 16,
+      "y": 0
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 10.7,
+       "pan": 0,
+       "tilt": 90,
+       "cone": 125,
+       "range": 18,
+       "colour": "#ffb46a",
+       "intensity": 0.6,
+       "when": "always"
+      },
+      "x": 275,
+      "z": 26,
+      "y": 0
+     },
+     {
+      "type": "lightMast",
+      "params": {
+       "height": 11,
+       "kind": "road",
+       "arm": 5
+      },
+      "x": 325,
+      "z": 21,
+      "y": "auto"
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 10.7,
+       "pan": 0,
+       "tilt": 90,
+       "cone": 125,
+       "range": 18,
+       "colour": "#ffb46a",
+       "intensity": 0.6,
+       "when": "always"
+      },
+      "x": 325,
+      "z": 16,
+      "y": 0
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 10.7,
+       "pan": 0,
+       "tilt": 90,
+       "cone": 125,
+       "range": 18,
+       "colour": "#ffb46a",
+       "intensity": 0.6,
+       "when": "always"
+      },
+      "x": 325,
+      "z": 26,
+      "y": 0
+     },
+     {
+      "type": "lightMast",
+      "params": {
+       "height": 11,
+       "kind": "road",
+       "arm": 5
+      },
+      "x": 375,
+      "z": 21,
+      "y": "auto"
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 10.7,
+       "pan": 0,
+       "tilt": 90,
+       "cone": 125,
+       "range": 18,
+       "colour": "#ffb46a",
+       "intensity": 0.6,
+       "when": "always"
+      },
+      "x": 375,
+      "z": 16,
+      "y": 0
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 10.7,
+       "pan": 0,
+       "tilt": 90,
+       "cone": 125,
+       "range": 18,
+       "colour": "#ffb46a",
+       "intensity": 0.6,
+       "when": "always"
+      },
+      "x": 375,
+      "z": 26,
+      "y": 0
+     },
+     {
+      "type": "signGantry",
+      "params": {
+       "span": 10,
+       "signs": 2
+      },
+      "x": 240,
+      "z": 16,
+      "y": "auto"
+     },
+     {
+      "type": "car",
+      "params": {
+       "length": 5.4,
+       "width": 2,
+       "height": 2.3,
+       "bodyColor": "#4a5058",
+       "upholstery": "#202020",
+       "side": "blue",
+       "crewMen": 2,
+       "powertrain": "diesel",
+       "film": "van"
+      },
+      "x": 14,
+      "z": 17.8,
+      "rotation": 0
+     },
+     {
+      "type": "car",
+      "params": {
+       "bodyColor": "#9aa0a6",
+       "crewMen": 1,
+       "crewKind": "civilian",
+       "film": "oncoming"
+      },
+      "x": 300,
+      "z": 25,
+      "rotation": 180
+     },
+     {
+      "type": "car",
+      "params": {
+       "bodyColor": "#3d5a7a",
+       "crewMen": 1,
+       "crewKind": "civilian",
+       "film": "oncoming"
+      },
+      "x": 360,
+      "z": 27.5,
+      "rotation": 180
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "birch",
+       "height": 9,
+       "crownRadius": 2.2,
+       "seed": 30
+      },
+      "x": 30,
+      "z": 6,
+      "y": "auto"
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "birch",
+       "height": 9,
+       "crownRadius": 2.2,
+       "seed": 68
+      },
+      "x": 68,
+      "z": 8,
+      "y": "auto"
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "birch",
+       "height": 9,
+       "crownRadius": 2.2,
+       "seed": 106
+      },
+      "x": 106,
+      "z": 7,
+      "y": "auto"
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "birch",
+       "height": 9,
+       "crownRadius": 2.2,
+       "seed": 144
+      },
+      "x": 144,
+      "z": 6,
+      "y": "auto"
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "birch",
+       "height": 9,
+       "crownRadius": 2.2,
+       "seed": 182
+      },
+      "x": 182,
+      "z": 8,
+      "y": "auto"
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "birch",
+       "height": 9,
+       "crownRadius": 2.2,
+       "seed": 220
+      },
+      "x": 220,
+      "z": 7,
+      "y": "auto"
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "birch",
+       "height": 9,
+       "crownRadius": 2.2,
+       "seed": 258
+      },
+      "x": 258,
+      "z": 6,
+      "y": "auto"
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "birch",
+       "height": 9,
+       "crownRadius": 2.2,
+       "seed": 296
+      },
+      "x": 296,
+      "z": 8,
+      "y": "auto"
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "birch",
+       "height": 9,
+       "crownRadius": 2.2,
+       "seed": 334
+      },
+      "x": 334,
+      "z": 7,
+      "y": "auto"
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "birch",
+       "height": 9,
+       "crownRadius": 2.2,
+       "seed": 372
+      },
+      "x": 372,
+      "z": 6,
+      "y": "auto"
+     }
+    ]
+   },
+   "office": {
+    "name": "The office building and its lab",
+    "label": "Office",
+    "group": "officeMovie",
+    "origin": [
+     440,
+     0,
+     -6
+    ],
+    "world": {
+     "size": [
+      56,
+      12,
+      48
+     ],
+     "h": 0.25,
+     "ground": "concrete"
+    },
+    "view": {
+     "camera": [
+      10,
+      9,
+      44
+     ],
+     "target": [
+      28,
+      3,
+      17
+     ]
+    },
+    "walkStart": {
+     "p": [
+      38,
+      null,
+      15
+     ],
+     "yaw": 3.141592653589793
+    },
+    "proxy": {
+     "color": "#8a8c90",
+     "height": 7.5,
+     "fill": 0.3
+    },
+    "objects": [
+     {
+      "type": "road",
+      "params": {
+       "length": 56,
+       "width": 6,
+       "color": "#2c2d30",
+       "centreLine": true,
+       "posts": false,
+       "inGround": true
+      },
+      "x": 28,
+      "z": 45
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 0.15,
+       "width": 5,
+       "color": "#d8d8d0",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true
+      },
+      "x": 16,
+      "z": 30.5
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 0.15,
+       "width": 5,
+       "color": "#d8d8d0",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true
+      },
+      "x": 20,
+      "z": 30.5
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 0.15,
+       "width": 5,
+       "color": "#d8d8d0",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true
+      },
+      "x": 24,
+      "z": 30.5
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 0.15,
+       "width": 5,
+       "color": "#d8d8d0",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true
+      },
+      "x": 32,
+      "z": 30.5
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 0.15,
+       "width": 5,
+       "color": "#d8d8d0",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true
+      },
+      "x": 36,
+      "z": 30.5
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 0.15,
+       "width": 5,
+       "color": "#d8d8d0",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true
+      },
+      "x": 40,
+      "z": 30.5
+     },
+     {
+      "type": "officeBlock",
+      "params": {
+       "furnished": true
+      },
+      "x": 28,
+      "z": 17,
+      "y": "auto"
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 16.125,
+      "z": 13,
+      "y": 1,
+      "rotation": 270
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 16.125,
+      "z": 13,
+      "y": 4.5,
+      "rotation": 270
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 16.125,
+      "z": 21,
+      "y": 1,
+      "rotation": 270
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 16.125,
+      "z": 21,
+      "y": 4.5,
+      "rotation": 270
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 17,
+      "z": 23.875,
+      "y": 1,
+      "rotation": 0
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 22.5,
+      "z": 23.875,
+      "y": 1,
+      "rotation": 0
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 25.5,
+      "z": 23.875,
+      "y": 1,
+      "rotation": 0
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 28.5,
+      "z": 23.875,
+      "y": 1,
+      "rotation": 0
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 32,
+      "z": 23.875,
+      "y": 1,
+      "rotation": 0
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 35.5,
+      "z": 23.875,
+      "y": 1,
+      "rotation": 0
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 38.5,
+      "z": 23.875,
+      "y": 1,
+      "rotation": 0
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 17.5,
+      "z": 23.875,
+      "y": 4.5,
+      "rotation": 0
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 20,
+      "z": 23.875,
+      "y": 4.5,
+      "rotation": 0
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 22.25,
+      "z": 23.875,
+      "y": 4.5,
+      "rotation": 0
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 25.5,
+      "z": 23.875,
+      "y": 4.5,
+      "rotation": 0
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 28,
+      "z": 23.875,
+      "y": 4.5,
+      "rotation": 0
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 30.5,
+      "z": 23.875,
+      "y": 4.5,
+      "rotation": 0
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 33.75,
+      "z": 23.875,
+      "y": 4.5,
+      "rotation": 0
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 36,
+      "z": 23.875,
+      "y": 4.5,
+      "rotation": 0
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 38.5,
+      "z": 23.875,
+      "y": 4.5,
+      "rotation": 0
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.5,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 18,
+      "z": 10.125,
+      "y": 1.25,
+      "rotation": 180
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.5,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 22,
+      "z": 10.125,
+      "y": 1.25,
+      "rotation": 180
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.5,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 31.5,
+      "z": 10.125,
+      "y": 1.25,
+      "rotation": 180
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.5,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 34,
+      "z": 10.125,
+      "y": 1.25,
+      "rotation": 180
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 17.5,
+      "z": 10.125,
+      "y": 4.5,
+      "rotation": 180
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 20,
+      "z": 10.125,
+      "y": 4.5,
+      "rotation": 180
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 22.25,
+      "z": 10.125,
+      "y": 4.5,
+      "rotation": 180
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 25.5,
+      "z": 10.125,
+      "y": 4.5,
+      "rotation": 180
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 28,
+      "z": 10.125,
+      "y": 4.5,
+      "rotation": 180
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 30.5,
+      "z": 10.125,
+      "y": 4.5,
+      "rotation": 180
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 33.75,
+      "z": 10.125,
+      "y": 4.5,
+      "rotation": 180
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 36,
+      "z": 10.125,
+      "y": 4.5,
+      "rotation": 180
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 38.5,
+      "z": 10.125,
+      "y": 4.5,
+      "rotation": 180
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 39.875,
+      "z": 14,
+      "y": 1,
+      "rotation": 90
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 39.875,
+      "z": 22.5,
+      "y": 1,
+      "rotation": 90
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 39.875,
+      "z": 13,
+      "y": 4.5,
+      "rotation": 90
+     },
+     {
+      "type": "window",
+      "params": {
+       "width": 1.5,
+       "height": 1.9,
+       "shape": "rect",
+       "glass": "tempered",
+       "frame": "aluminium",
+       "frameWidth": 0.06,
+       "inlets": "single",
+       "wall": 0.8,
+       "breakAt": -1,
+       "tint": "#c8dde6"
+      },
+      "x": 39.875,
+      "z": 21,
+      "y": 4.5,
+      "rotation": 90
+     },
+     {
+      "type": "powerCabinet",
+      "params": {
+       "name": "Cabinet A",
+       "feeds": "office",
+       "side": "red"
+      },
+      "x": 40.15,
+      "z": 20.2,
+      "y": 0,
+      "rotation": 90
+     },
+     {
+      "type": "powerCabinet",
+      "params": {
+       "name": "Cabinet B",
+       "feeds": "lab",
+       "side": "red"
+      },
+      "x": 16.4,
+      "z": 11.5,
+      "y": 0.25,
+      "rotation": 90
+     },
+     {
+      "type": "serverRack",
+      "params": {
+       "name": "Recorder",
+       "side": "red",
+       "analytics": false,
+       "response": "careful"
+      },
+      "x": 21.5,
+      "z": 10.8,
+      "y": 0.25,
+      "rotation": 0
+     },
+     {
+      "type": "monitorWall",
+      "params": {
+       "server": "Recorder",
+       "side": "red",
+       "cols": 3,
+       "rows": 2
+      },
+      "x": 27,
+      "z": 18.3,
+      "y": 0.25,
+      "rotation": 0
+     },
+     {
+      "type": "cctv",
+      "params": {
+       "name": "Car park",
+       "side": "red",
+       "cabinet": "Cabinet A",
+       "server": "Recorder",
+       "kind": "fixed",
+       "mount": "pole",
+       "height": 5,
+       "pan": 0,
+       "tilt": 18,
+       "fov": 70,
+       "range": 40
+      },
+      "x": 47,
+      "z": 40,
+      "y": 0,
+      "rotation": -118
+     },
+     {
+      "type": "cctv",
+      "params": {
+       "name": "Entrance",
+       "side": "red",
+       "cabinet": "Cabinet A",
+       "server": "Recorder",
+       "kind": "fixed",
+       "mount": "wall",
+       "height": 2.9,
+       "pan": 0,
+       "tilt": 25,
+       "fov": 75,
+       "range": 26,
+       "hardening": "vandal"
+      },
+      "x": 19.5,
+      "z": 24.2,
+      "y": 0.25,
+      "rotation": 0
+     },
+     {
+      "type": "cctv",
+      "params": {
+       "name": "Lab door",
+       "side": "red",
+       "cabinet": "Cabinet A",
+       "server": "Recorder",
+       "kind": "fixed",
+       "mount": "wall",
+       "height": 3,
+       "pan": 0,
+       "tilt": 22,
+       "fov": 70,
+       "range": 24
+      },
+      "x": 40.2,
+      "z": 14,
+      "y": 0,
+      "rotation": 55
+     },
+     {
+      "type": "cctv",
+      "params": {
+       "name": "Corridor",
+       "side": "red",
+       "cabinet": "Cabinet A",
+       "server": "Recorder",
+       "kind": "dome",
+       "mount": "ceiling",
+       "height": 2.95,
+       "fov": 360,
+       "range": 14
+      },
+      "x": 32,
+      "z": 17,
+      "y": 0.25,
+      "rotation": 0
+     },
+     {
+      "type": "cctv",
+      "params": {
+       "name": "Lab",
+       "side": "red",
+       "cabinet": "Cabinet B",
+       "server": "Recorder",
+       "kind": "dome",
+       "mount": "ceiling",
+       "height": 2.95,
+       "fov": 360,
+       "range": 12
+      },
+      "x": 35,
+      "z": 13,
+      "y": 0.25,
+      "rotation": 0
+     },
+     {
+      "type": "cctv",
+      "params": {
+       "name": "Upstairs",
+       "side": "red",
+       "cabinet": "Cabinet A",
+       "server": "Recorder",
+       "kind": "dome",
+       "mount": "ceiling",
+       "height": 2.95,
+       "fov": 360,
+       "range": 14
+      },
+      "x": 24,
+      "z": 17,
+      "y": 3.75,
+      "rotation": 0
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 2.6,
+       "pan": 0,
+       "tilt": 75,
+       "cone": 90,
+       "range": 5,
+       "when": "always",
+       "group": "office",
+       "intensity": 0.7,
+       "colour": "#f4f6ff"
+      },
+      "x": 20,
+      "z": 23.7,
+      "y": 0.25,
+      "rotation": 180
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 2.6,
+       "pan": 0,
+       "tilt": 75,
+       "cone": 90,
+       "range": 5,
+       "when": "always",
+       "group": "office",
+       "intensity": 0.7,
+       "colour": "#f4f6ff"
+      },
+      "x": 27,
+      "z": 23.7,
+      "y": 0.25,
+      "rotation": 180
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 2.6,
+       "pan": 0,
+       "tilt": 75,
+       "cone": 90,
+       "range": 8,
+       "when": "always",
+       "group": "office",
+       "intensity": 0.7,
+       "colour": "#f4f6ff"
+      },
+      "x": 22,
+      "z": 17.85,
+      "y": 0.25,
+      "rotation": 180
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 2.6,
+       "pan": 0,
+       "tilt": 75,
+       "cone": 90,
+       "range": 8,
+       "when": "always",
+       "group": "office",
+       "intensity": 0.7,
+       "colour": "#f4f6ff"
+      },
+      "x": 22,
+      "z": 17.85,
+      "y": 3.75,
+      "rotation": 180
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 2.6,
+       "pan": 0,
+       "tilt": 75,
+       "cone": 90,
+       "range": 8,
+       "when": "always",
+       "group": "office",
+       "intensity": 0.7,
+       "colour": "#f4f6ff"
+      },
+      "x": 34,
+      "z": 17.85,
+      "y": 3.75,
+      "rotation": 180
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 2.6,
+       "pan": 0,
+       "tilt": 75,
+       "cone": 90,
+       "range": 5,
+       "when": "always",
+       "group": "office",
+       "intensity": 0.7,
+       "colour": "#f4f6ff"
+      },
+      "x": 20,
+      "z": 10.3,
+      "y": 3.75,
+      "rotation": 0
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 2.6,
+       "pan": 0,
+       "tilt": 75,
+       "cone": 90,
+       "range": 5,
+       "when": "always",
+       "group": "office",
+       "intensity": 0.7,
+       "colour": "#f4f6ff"
+      },
+      "x": 20,
+      "z": 23.7,
+      "y": 3.75,
+      "rotation": 180
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 2.6,
+       "pan": 0,
+       "tilt": 75,
+       "cone": 90,
+       "range": 7,
+       "when": "always",
+       "group": "lab",
+       "intensity": 0.7,
+       "colour": "#f4f6ff"
+      },
+      "x": 33,
+      "z": 10.3,
+      "y": 0.25,
+      "rotation": 0
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 2.6,
+       "pan": 0,
+       "tilt": 75,
+       "cone": 90,
+       "range": 7,
+       "when": "always",
+       "group": "lab",
+       "intensity": 0.7,
+       "colour": "#f4f6ff"
+      },
+      "x": 37,
+      "z": 15.7,
+      "y": 0.25,
+      "rotation": 180
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 2.6,
+       "pan": 0,
+       "tilt": 75,
+       "cone": 90,
+       "range": 5,
+       "when": "always",
+       "group": "lab",
+       "intensity": 0.7,
+       "colour": "#f4f6ff"
+      },
+      "x": 37,
+      "z": 23.7,
+      "y": 0.25,
+      "rotation": 180
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "wall",
+       "height": 2.6,
+       "pan": 0,
+       "tilt": 75,
+       "cone": 90,
+       "range": 6,
+       "when": "always",
+       "group": "lab",
+       "intensity": 0.7,
+       "colour": "#f4f6ff"
+      },
+      "x": 37,
+      "z": 17.85,
+      "y": 0.25,
+      "rotation": 180
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "pole",
+       "height": 7,
+       "pan": 0,
+       "tilt": 55,
+       "cone": 100,
+       "range": 30,
+       "when": "night",
+       "group": "office",
+       "intensity": 1.2
+      },
+      "x": 10,
+      "z": 34,
+      "rotation": 70
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "mount": "pole",
+       "height": 7,
+       "pan": 0,
+       "tilt": 55,
+       "cone": 100,
+       "range": 30,
+       "when": "night",
+       "group": "office",
+       "intensity": 1.2
+      },
+      "x": 45,
+      "z": 33,
+      "rotation": -70
+     },
+     {
+      "type": "car",
+      "params": {
+       "bodyColor": "#8a8f96"
+      },
+      "x": 18,
+      "z": 33,
+      "rotation": 90
+     },
+     {
+      "type": "car",
+      "params": {
+       "bodyColor": "#5a1d22"
+      },
+      "x": 34,
+      "z": 33,
+      "rotation": 90
+     },
+     {
+      "type": "car",
+      "params": {
+       "bodyColor": "#1f2a3a"
+      },
+      "x": 38,
+      "z": 33,
+      "rotation": 90
+     },
+     {
+      "type": "car",
+      "params": {
+       "length": 5.4,
+       "width": 2,
+       "height": 2.3,
+       "bodyColor": "#4a5058",
+       "upholstery": "#202020",
+       "side": "blue",
+       "powertrain": "diesel",
+       "film": "van"
+      },
+      "x": 3,
+      "z": 45.2,
+      "rotation": 0
+     },
+     {
+      "type": "enemy",
+      "params": {
+       "count": 9,
+       "spread": 1.5,
+       "patrol": "wander",
+       "seed": 3,
+       "skill": "regular",
+       "weapon": "rifle",
+       "sightRange": 30
+      },
+      "x": 30,
+      "z": 17,
+      "y": 0.25
+     },
+     {
+      "type": "squad",
+      "params": {
+       "unit": "Bravo",
+       "side": "blue",
+       "threatX": 0,
+       "threatZ": -20,
+       "size": 4,
+       "training": "elite",
+       "skill": "veteran",
+       "gas": "masks",
+       "flareGun": true,
+       "ropes": 0,
+       "nvg": "none"
+      },
+      "x": 8,
+      "z": 40
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 48,
+       "width": 11,
+       "color": "#323335",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "concrete"
+      },
+      "x": 28,
+      "z": 33
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 56,
+       "width": 8,
+       "color": "#4c5a32",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "grass"
+      },
+      "x": 28,
+      "z": 4
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 10,
+       "width": 18,
+       "color": "#4c5a32",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "grass"
+      },
+      "x": 5,
+      "z": 17
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 30,
+       "width": 3,
+       "color": "#8d8b85",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "concrete"
+      },
+      "x": 28,
+      "z": 26
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 5,
+       "width": 18,
+       "color": "#8d8b85",
+       "centreLine": false,
+       "posts": false,
+       "inGround": true,
+       "material": "concrete"
+      },
+      "x": 44.5,
+      "z": 17
+     }
+    ]
+   }
+  }
+ }
+}

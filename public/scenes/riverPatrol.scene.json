@@ -1,0 +1,68 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "riverPatrol",
+ "name": "Fantasy world – Great forest (the river patrols at dawn)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "fantasy",
+ "at": {
+  "zone": "greatForest",
+  "weather": {
+   "ambient": 22,
+   "humidity": 0.85,
+   "windSpeed": 1.2,
+   "windDir": 270,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0.1,
+   "sunshine": 0.7,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 245,
+   "year": 2026,
+   "time": 7.75,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "running",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "view": {
+   "camera": [
+    61,
+    10,
+    61
+   ],
+   "target": [
+    75,
+    4,
+    44
+   ]
+  },
+  "walkStart": {
+   "p": [
+    64,
+    null,
+    33
+   ],
+   "yaw": -2.29
+  }
+ }
+}

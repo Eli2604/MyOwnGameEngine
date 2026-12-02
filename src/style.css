@@ -1514,3 +1514,77 @@ body.gm-open #subtitles { display: none; }
 #profiler .pf-bar i { display: block; height: 100%; background: var(--c-accent); }
 #profiler .pf-ms { text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) { #profiler { width: calc(100vw - 24px); } }
+/* the scene's files (editor/fileMenu.js): the File menu's play buttons, "save changes?", a file dropped, a note */
+#sceneMenu .row button.play {
+  width: auto;
+  padding-inline: 10px;
+}
+.fileDialogBack {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+.fileDialog {
+  width: min(380px, calc(100vw - 32px));
+  background: rgba(24, 24, 28, 0.98);
+  color: #eee;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 16px 18px;
+  font: 14px system-ui, sans-serif;
+}
+.fileDialog p {
+  margin: 0 0 8px;
+}
+.fileDialog .small {
+  color: var(--muted, #9aa);
+  font-size: 12px;
+}
+.fileDialog .row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+.fileDialog button {
+  background: #2a2b31;
+  color: #eee;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  padding: 5px 12px;
+  font: inherit;
+  cursor: pointer;
+}
+.fileDialog button.primary {
+  border-color: var(--accent, #e08a5a);
+  color: var(--accent, #e08a5a);
+}
+body.fileDrop::after {
+  content: 'Drop a .scene.json (and its .bake) to open it';
+  position: fixed;
+  inset: 12px;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  border: 3px dashed var(--accent, #e08a5a);
+  border-radius: 14px;
+  background: rgba(10, 10, 14, 0.55);
+  color: #fff;
+  font: 600 18px system-ui, sans-serif;
+  pointer-events: none;
+}
+.fileToast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+  z-index: 55;
+  background: rgba(18, 18, 22, 0.92);
+  color: #eee;
+  padding: 9px 14px;
+  border-radius: 8px;
+  font: 13px system-ui, sans-serif;
+}

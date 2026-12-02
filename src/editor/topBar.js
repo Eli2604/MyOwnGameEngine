@@ -27,7 +27,7 @@ import { setOverlayModule } from '../ui/overlay.js';
 
 /** The modules, in the bar's order. */
 export const MODULES = [
-  { key: 'scene', icon: '🌍', name: 'Scene', title: 'The scene: play it, edit its world, its ground, its patrols and its movie', pick: 'Open a scene, save this one, start a new one, import or export' },
+  { key: 'scene', icon: '🌍', name: 'Scene', title: 'The scene: play it, edit its world, its ground, its patrols and its movie', pick: 'File: new, open, save, save as, bake; the examples (each a scene file)' },
   { key: 'rig', icon: '🦴', name: 'Rig', title: 'Characters and vehicles (human, squad, dragon, car, jet, boat, …): their animations, gear and hit zones (R in Edit world)', pick: 'Pick the character or vehicle to rig' },
   { key: 'groups', icon: '👥', name: 'Groups', title: 'Groups of agents: squads, patrols, crews; flocks, herds, packs; schools, troops. Named, saved, placed in the world as one, run by Play, named by the Story', pick: 'Pick the group, or make a new one' },
   { key: 'objects', icon: '📦', name: 'Objects', title: 'Objects: designed by sculpting (primitives, voxel blocks, booleans, painted materials), imported (glTF, OBJ, FBX, STL, PLY), scanned (point clouds) or made from a photo; named, kept, exported, placed in the world', pick: 'Pick the object, or make a new one' },

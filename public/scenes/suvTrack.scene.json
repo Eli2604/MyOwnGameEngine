@@ -1,0 +1,424 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "suvTrack",
+ "name": "Test track: the luxury SUV (per-wheel dynamics)",
+ "description": "A dirt circuit with the luxury SUV lapping it by itself (a driver at the wheel): over a row of humps (the suspension working: pitch and roll), through a puddle (the splash), round a mud drift pad sideways, along a gravel back straight, and straight into a brick wall each lap (dents, parts torn off, bricks flying, until there is nothing left of it). Its tyres leave ruts and throw dirt. Walk up to it (you start beside the start line) and take it yourself: E at the driver door when it stops, W/S/A/D. Its dynamics: sim/suvDynamics.js; its parts: sim/suvParts.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "movie": {
+   "version": 2,
+   "active": 0,
+   "sequences": [
+    {
+     "name": "SUV: the route",
+     "clips": [
+      {
+       "camera": "SUV tracking",
+       "start": 0,
+       "dur": 46,
+       "from": 0,
+       "transition": "cut",
+       "tdur": 0.6
+      }
+     ],
+     "clock": "sim",
+     "simSpeed": 1,
+     "fadeIn": 0.5,
+     "fadeOut": 1,
+     "restart": true
+    }
+   ]
+  },
+  "name": "Test track: the luxury SUV (per-wheel dynamics)",
+  "description": "A dirt circuit with the luxury SUV lapping it by itself (a driver at the wheel): over a row of humps (the suspension working: pitch and roll), through a puddle (the splash), round a mud drift pad sideways, along a gravel back straight, and straight into a brick wall each lap (dents, parts torn off, bricks flying, until there is nothing left of it). Its tyres leave ruts and throw dirt. Walk up to it (you start beside the start line) and take it yourself: E at the driver door when it stops, W/S/A/D. Its dynamics: sim/suvDynamics.js; its parts: sim/suvParts.js.",
+  "world": {
+   "size": [
+    130,
+    5,
+    60
+   ],
+   "h": 0.25,
+   "ground": "soil"
+  },
+  "weather": {
+   "ambient": 22,
+   "humidity": 0.35,
+   "windSpeed": 2,
+   "windDir": 0,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 15,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    8,
+    7,
+    44
+   ]
+  },
+  "walkStart": {
+   "p": [
+    17,
+    null,
+    37
+   ],
+   "yaw": 1.5707963267948966
+  },
+  "objects": [
+   {
+    "type": "terrain",
+    "params": {
+     "width": 130,
+     "depth": 60,
+     "base": 0.4,
+     "surface": "soil",
+     "moisture": 0.1,
+     "areas": [
+      {
+       "name": "Hump 1",
+       "shape": "rectangle",
+       "x": -30,
+       "z": -1,
+       "width": 0.9,
+       "depth": 1.7,
+       "height": 0.2,
+       "slope": 0.5,
+       "profile": "smooth",
+       "surface": "soil"
+      },
+      {
+       "name": "Hump 2",
+       "shape": "rectangle",
+       "x": -27,
+       "z": 1,
+       "width": 0.9,
+       "depth": 1.7,
+       "height": 0.2,
+       "slope": 0.5,
+       "profile": "smooth",
+       "surface": "soil"
+      },
+      {
+       "name": "Hump 3",
+       "shape": "rectangle",
+       "x": -24,
+       "z": -1,
+       "width": 0.9,
+       "depth": 1.7,
+       "height": 0.2,
+       "slope": 0.5,
+       "profile": "smooth",
+       "surface": "soil"
+      },
+      {
+       "name": "Hump 4",
+       "shape": "rectangle",
+       "x": -21,
+       "z": 1,
+       "width": 0.9,
+       "depth": 1.7,
+       "height": 0.2,
+       "slope": 0.5,
+       "profile": "smooth",
+       "surface": "soil"
+      },
+      {
+       "name": "Hump 5",
+       "shape": "rectangle",
+       "x": -18,
+       "z": -1,
+       "width": 0.9,
+       "depth": 1.7,
+       "height": 0.2,
+       "slope": 0.5,
+       "profile": "smooth",
+       "surface": "soil"
+      },
+      {
+       "name": "Puddle",
+       "shape": "ellipse",
+       "x": -5,
+       "z": 0,
+       "width": 9,
+       "depth": 6,
+       "height": -0.25,
+       "slope": 3,
+       "surface": "water",
+       "level": -0.08
+      },
+      {
+       "name": "Drift pad (mud)",
+       "shape": "ellipse",
+       "x": 30,
+       "z": -10,
+       "width": 28,
+       "depth": 26,
+       "height": 0,
+       "slope": 0,
+       "surface": "mud"
+      },
+      {
+       "name": "Back straight (gravel)",
+       "shape": "rectangle",
+       "x": -15,
+       "z": -18,
+       "width": 70,
+       "depth": 7,
+       "height": 0,
+       "slope": 0,
+       "surface": "gravel"
+      }
+     ]
+    },
+    "x": 65,
+    "z": 30
+   },
+   {
+    "type": "suv",
+    "params": {
+     "side": "blue",
+     "crewMen": 1,
+     "crewBoard": "walk in",
+     "belts": "off",
+     "lap": [
+      [
+       30,
+       0,
+       13
+      ],
+      [
+       50,
+       0,
+       14
+      ],
+      [
+       72,
+       -3,
+       10,
+       "drift"
+      ],
+      [
+       78,
+       -12,
+       9,
+       "drift"
+      ],
+      [
+       68,
+       -18,
+       12
+      ],
+      [
+       32,
+       -18,
+       16,
+       "ram"
+      ],
+      [
+       18,
+       -18,
+       12
+      ],
+      [
+       -5,
+       -16,
+       9
+      ],
+      [
+       -10,
+       -7,
+       8
+      ],
+      [
+       0,
+       0,
+       10
+      ]
+     ]
+    },
+    "x": 20,
+    "y": "auto",
+    "z": 30
+   },
+   {
+    "type": "camera",
+    "x": 42,
+    "z": 30,
+    "y": 3.4,
+    "follow": "car:luxury suv:1",
+    "lookAt": "car:luxury suv:1",
+    "params": {
+     "name": "SUV tracking",
+     "move": "follow",
+     "look": "subject",
+     "radius": 9,
+     "height": 3,
+     "lag": 0.6,
+     "lookLag": 0.2,
+     "focal": 35,
+     "focusMode": "subject",
+     "cutAways": "SUV cut 1, SUV cut 2, SUV cut 3, SUV cut 4, SUV cut 5",
+     "cutRadius": 12.6
+    }
+   },
+   {
+    "type": "camera",
+    "x": 76.13,
+    "z": 33.38,
+    "y": 1.8,
+    "lookAt": "car:luxury suv:1",
+    "params": {
+     "name": "SUV cut 1",
+     "look": "subject",
+     "lens": "50 mm",
+     "focal": 50,
+     "lookLag": 0.1,
+     "focusMode": "subject"
+    }
+   },
+   {
+    "type": "camera",
+    "x": 98.91,
+    "z": 28.11,
+    "y": 1,
+    "lookAt": "car:luxury suv:1",
+    "params": {
+     "name": "SUV cut 2",
+     "look": "subject",
+     "lens": "50 mm",
+     "focal": 35,
+     "lookLag": 0.1,
+     "focusMode": "subject"
+    }
+   },
+   {
+    "type": "camera",
+    "x": 104.99,
+    "z": 17.56,
+    "y": 1.8,
+    "lookAt": "car:luxury suv:1",
+    "params": {
+     "name": "SUV cut 3",
+     "look": "subject",
+     "lens": "50 mm",
+     "focal": 50,
+     "lookLag": 0.1,
+     "focusMode": "subject"
+    }
+   },
+   {
+    "type": "camera",
+    "x": 94.79,
+    "z": 10.28,
+    "y": 1,
+    "lookAt": "car:luxury suv:1",
+    "params": {
+     "name": "SUV cut 4",
+     "look": "subject",
+     "lens": "50 mm",
+     "focal": 35,
+     "lookLag": 0.1,
+     "focusMode": "subject"
+    }
+   },
+   {
+    "type": "camera",
+    "x": 8.11,
+    "z": 12.78,
+    "y": 1.8,
+    "lookAt": "car:luxury suv:1",
+    "params": {
+     "name": "SUV cut 5",
+     "look": "subject",
+     "lens": "50 mm",
+     "focal": 50,
+     "lookLag": 0.1,
+     "focusMode": "subject"
+    }
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 8,
+     "height": 1.6,
+     "thickness": 0.6,
+     "material": "brick"
+    },
+    "x": 54,
+    "y": "auto",
+    "z": 10,
+    "rotation": 90
+   },
+   {
+    "type": "crate",
+    "params": {
+     "size": 1.1
+    },
+    "x": 34,
+    "y": "auto",
+    "z": 8.4
+   },
+   {
+    "type": "crate",
+    "params": {
+     "size": 1.1
+    },
+    "x": 35.3,
+    "y": "auto",
+    "z": 8.4
+   },
+   {
+    "type": "crate",
+    "params": {
+     "size": 0.8
+    },
+    "x": 46,
+    "y": "auto",
+    "z": 8.6
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 10,
+     "height": 0.8,
+     "thickness": 0.4,
+     "material": "concrete"
+    },
+    "x": 116,
+    "y": "auto",
+    "z": 20,
+    "rotation": 90
+   }
+  ]
+ }
+}

@@ -1,0 +1,127 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "furnishedHouse",
+ "name": "The house furnished: furniture as bodies that fall, tip, break and burn (PLAN2 K)",
+ "description": "A two-storey house with everything in it a rigid body: the sofa, armchairs, the dining table and its chairs, the coffee table with a vase and a bowl, the TV on its stand, bookshelves full of books (each a body), lamps lit, plants, the kitchen's pots, plates, glasses and kettle, the bed upstairs. Four people come in and sit down on the sofa, the armchairs and a dining chair (the seat is where the body is: a chair knocked over is not sat on). Walk into a chair and it slides; shove a bookshelf over and its books spill; throw a grenade (3) and it all flies, the china and the glass shatter, the lamps go out; set the sofa alight (the fire tool) and it burns, chars, sets the room going and collapses into embers. sim/furniture.js, models/furniturePieces.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "The house furnished: furniture as bodies that fall, tip, break and burn (PLAN2 K)",
+  "description": "A two-storey house with everything in it a rigid body: the sofa, armchairs, the dining table and its chairs, the coffee table with a vase and a bowl, the TV on its stand, bookshelves full of books (each a body), lamps lit, plants, the kitchen's pots, plates, glasses and kettle, the bed upstairs. Four people come in and sit down on the sofa, the armchairs and a dining chair (the seat is where the body is: a chair knocked over is not sat on). Walk into a chair and it slides; shove a bookshelf over and its books spill; throw a grenade (3) and it all flies, the china and the glass shatter, the lamps go out; set the sofa alight (the fire tool) and it burns, chars, sets the room going and collapses into embers. sim/furniture.js, models/furniturePieces.js.",
+  "world": {
+   "size": [
+    18,
+    7,
+    16
+   ],
+   "h": 0.1,
+   "ground": "soil"
+  },
+  "weather": {
+   "ambient": 14,
+   "humidity": 0.5,
+   "windSpeed": 1.5,
+   "windDir": 0,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.5,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "autumn",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 290,
+   "year": 2026,
+   "time": 18.5,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "noFire": true,
+  "view": {
+   "camera": [
+    5.2,
+    2.3,
+    10.4
+   ]
+  },
+  "walkStart": {
+   "p": [
+    8.4,
+    null,
+    9.6
+   ],
+   "yaw": 3.141592653589793
+  },
+  "objects": [
+   {
+    "type": "furnishedHouse",
+    "params": {},
+    "x": 9,
+    "z": 7
+   },
+   {
+    "type": "actor",
+    "params": {
+     "act": "sit",
+     "delay": 2,
+     "dress": "civilian"
+    },
+    "x": 6.6,
+    "z": 6.4,
+    "y": 0.1
+   },
+   {
+    "type": "actor",
+    "params": {
+     "act": "sit",
+     "delay": 4,
+     "dress": "civilian"
+    },
+    "x": 7.6,
+    "z": 5.6,
+    "y": 0.1
+   },
+   {
+    "type": "actor",
+    "params": {
+     "act": "sit",
+     "delay": 3,
+     "dress": "civilian"
+    },
+    "x": 11.6,
+    "z": 7.6,
+    "y": 0.1
+   },
+   {
+    "type": "actor",
+    "params": {
+     "act": "sit",
+     "delay": 5,
+     "dress": "civilian"
+    },
+    "x": 8.2,
+    "z": 9.4,
+    "y": 3
+   }
+  ]
+ }
+}

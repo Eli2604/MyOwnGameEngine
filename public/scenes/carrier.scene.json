@@ -1,0 +1,2516 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "carrier",
+ "name": "Carrier, islands and a spaceship",
+ "description": "The flight deck of a carrier at sea with a jet fighter: walk up to it and press E to fly it (W/S throttle, mouse to pitch and roll, A/D rudder, Space or click for rockets, E to climb out once stopped on deck). The hatch next to the island (E) leads below deck: corridors, mess, berthing, a store room and a server room behind a locked glass door, where a rack catches fire after 25 s. A ladder at its forward end leads down to the lower decks below the waterline: after 30 s a fuel line bursts against the hull there, the vapour explodes and tears the plating open, and the sea pours in, filling the lower deck from the bottom up (close the watertight doors; under water you breathe from your mask) while the ship settles and lists. Its inert-gas system floods the room when the ceiling gets hot, but only works if the door is shut. Take the boat from the stern to the islet out on the reef (a campfire on dry grass), or fly there. Rockets hit whatever they reach and the jet can be damaged by blasts, flames and scrapes; X ejects. Hold B to boost: climb out of the atmosphere and dock (slowly) at the spaceship in orbit, 2.4 km up. Its hull holds the air: breach it with a grenade or a rocket, or open the outer airlock door, and the ship decompresses. From the islet a boat goes on to the lake house on a small island, on a mild early-autumn afternoon of its own: tea on a veranda by its lake (a cold snap freezes the lake over: Weather › Presets › Cold snap); on the shore beside it its garden, where the wash on the line catches from a spark of the barbecue half a minute in and burns away (15× time), and a meadow of dry grass lit on its upwind edge, the wind driving the fire towards trees and a fence (3× time), and east of it a grass fire running under an oak, a weeping willow and a pine (4× time): the pine goes up in a crown fire, the willow drops burning branches, the limbs of the oak burn where they are. Along the street beyond them a car parked by a wooden house catches fire in its engine bay: as the whole car burns, its heat cracks the windows of the house, the curtains behind them catch, and the fascia, the gutter and the shingles go up (10× time); and in the garden on a dry day next door a fire starts on the sofa of a brick house with a car in the drive, trees, a dried-out conifer hedge, a woodpile and a fence (10× time). South-west of the ship lies the camp island, a military base: inside its blast walls, past the guard post at the gate, a drone camp powered by a solar park and a wind turbine, a squad on its round about it, barracks, a helicopter parked on its helipad (fly it: E), a vehicle park and the headquarters, whose door (E) leads into its office corridor: there the gas pipe in the ceiling bursts after 20 s and the glass-bulb sprinklers go off one by one at 68 °C, cooling the smoke and wetting everything; take the extinguisher or the hose reel off the wall (E) and close the office doors. Deploy on the landing ground behind the ridge, out of sight of the guards. Zoomed out, every place shows as a labelled box (Edit world too): click one to go there. Only the place you are in is simulated; the others are built the first time you get there and frozen while you are away.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Carrier, islands and a spaceship",
+  "description": "The flight deck of a carrier at sea with a jet fighter: walk up to it and press E to fly it (W/S throttle, mouse to pitch and roll, A/D rudder, Space or click for rockets, E to climb out once stopped on deck). The hatch next to the island (E) leads below deck: corridors, mess, berthing, a store room and a server room behind a locked glass door, where a rack catches fire after 25 s. A ladder at its forward end leads down to the lower decks below the waterline: after 30 s a fuel line bursts against the hull there, the vapour explodes and tears the plating open, and the sea pours in, filling the lower deck from the bottom up (close the watertight doors; under water you breathe from your mask) while the ship settles and lists. Its inert-gas system floods the room when the ceiling gets hot, but only works if the door is shut. Take the boat from the stern to the islet out on the reef (a campfire on dry grass), or fly there. Rockets hit whatever they reach and the jet can be damaged by blasts, flames and scrapes; X ejects. Hold B to boost: climb out of the atmosphere and dock (slowly) at the spaceship in orbit, 2.4 km up. Its hull holds the air: breach it with a grenade or a rocket, or open the outer airlock door, and the ship decompresses. From the islet a boat goes on to the lake house on a small island, on a mild early-autumn afternoon of its own: tea on a veranda by its lake (a cold snap freezes the lake over: Weather › Presets › Cold snap); on the shore beside it its garden, where the wash on the line catches from a spark of the barbecue half a minute in and burns away (15× time), and a meadow of dry grass lit on its upwind edge, the wind driving the fire towards trees and a fence (3× time), and east of it a grass fire running under an oak, a weeping willow and a pine (4× time): the pine goes up in a crown fire, the willow drops burning branches, the limbs of the oak burn where they are. Along the street beyond them a car parked by a wooden house catches fire in its engine bay: as the whole car burns, its heat cracks the windows of the house, the curtains behind them catch, and the fascia, the gutter and the shingles go up (10× time); and in the garden on a dry day next door a fire starts on the sofa of a brick house with a car in the drive, trees, a dried-out conifer hedge, a woodpile and a fence (10× time). South-west of the ship lies the camp island, a military base: inside its blast walls, past the guard post at the gate, a drone camp powered by a solar park and a wind turbine, a squad on its round about it, barracks, a helicopter parked on its helipad (fly it: E), a vehicle park and the headquarters, whose door (E) leads into its office corridor: there the gas pipe in the ceiling bursts after 20 s and the glass-bulb sprinklers go off one by one at 68 °C, cooling the smoke and wetting everything; take the extinguisher or the hose reel off the wall (E) and close the office doors. Deploy on the landing ground behind the ridge, out of sight of the guards. Zoomed out, every place shows as a labelled box (Edit world too): click one to go there. Only the place you are in is simulated; the others are built the first time you get there and frozen while you are away.",
+  "weather": {
+   "ambient": 16,
+   "humidity": 0.7,
+   "windSpeed": 8,
+   "windDir": 0,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 240,
+   "year": 2026,
+   "time": 9.8,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "startZone": "deck",
+  "places": true,
+  "archipelago": {
+   "seed": 7,
+   "extent": 2600,
+   "zones": [
+    {
+     "box": [
+      310.5,
+      -404.5,
+      319.5,
+      -396.5
+     ],
+     "floor": -1.6
+    },
+    {
+     "box": [
+      241,
+      151,
+      261,
+      168
+     ],
+     "floor": -1.6
+    },
+    {
+     "box": [
+      -54,
+      162,
+      70,
+      254
+     ],
+     "floor": -1.6
+    }
+   ],
+   "banks": [
+    {
+     "box": [
+      -200,
+      -24,
+      92,
+      56
+     ],
+     "floor": -12
+    }
+   ],
+   "islands": [
+    {
+     "c": [
+      950,
+      -700
+     ],
+     "rx": 600,
+     "rz": 330,
+     "rot": 0.35,
+     "peak": 140,
+     "reef": 1.35
+    },
+    {
+     "c": [
+      -700,
+      -1000
+     ],
+     "rx": 700,
+     "rz": 170,
+     "rot": -0.45,
+     "peak": 80,
+     "reef": 1.5
+    },
+    {
+     "c": [
+      560,
+      420
+     ],
+     "rx": 110,
+     "peak": 30,
+     "reef": 1.8
+    },
+    {
+     "c": [
+      -320,
+      440
+     ],
+     "rx": 70,
+     "peak": 20,
+     "reef": 2
+    },
+    {
+     "c": [
+      820,
+      250
+     ],
+     "rx": 160,
+     "peak": 75,
+     "reef": 1.45,
+     "cone": true
+    },
+    {
+     "c": [
+      1450,
+      120
+     ],
+     "rx": 90,
+     "rz": 60,
+     "rot": 0.8,
+     "peak": 25,
+     "reef": 1.9
+    },
+    {
+     "c": [
+      -1100,
+      150
+     ],
+     "rx": 130,
+     "peak": 45,
+     "reef": 1.6
+    },
+    {
+     "c": [
+      -220,
+      -320
+     ],
+     "rx": 80,
+     "peak": -1.2,
+     "reef": 1.5
+    },
+    {
+     "c": [
+      1250,
+      900
+     ],
+     "rx": 200,
+     "rz": 140,
+     "rot": -0.3,
+     "peak": 60,
+     "reef": 1.5
+    },
+    {
+     "c": [
+      -450,
+      1200
+     ],
+     "rx": 150,
+     "peak": 35,
+     "reef": 1.7
+    }
+   ]
+  },
+  "zones": {
+   "deck": {
+    "name": "Flight deck",
+    "origin": [
+     -160,
+     -1.6,
+     -10
+    ],
+    "world": {
+     "size": [
+      212,
+      25,
+      52
+     ],
+     "h": 0.5,
+     "ground": "none"
+    },
+    "view": {
+     "camera": [
+      -40,
+      45,
+      85
+     ],
+     "walk": true
+    },
+    "proxy": {
+     "shape": "carrier",
+     "length": 210,
+     "beam": 48,
+     "deck": 11,
+     "draft": 4,
+     "at": [
+      106,
+      0,
+      26
+     ],
+     "color": "#6d7175",
+     "height": 8,
+     "fill": 0.9,
+     "sea": 4
+    },
+    "objects": [
+     {
+      "type": "carrier",
+      "params": {
+       "hatchTo": "below",
+       "length": 210,
+       "beam": 48,
+       "deckHeight": 11,
+       "draft": 4,
+       "helipads": 3,
+       "boatTo": "islet",
+       "boatLabel": "Boat ladder: to the islet"
+      },
+      "x": 106,
+      "z": 26,
+      "rotation": 0,
+      "children": [
+       {
+        "type": "jet",
+        "params": {
+         "color": "#6f7b86"
+        },
+        "x": 39,
+        "z": -6,
+        "y": 11,
+        "rotation": 0
+       },
+       {
+        "type": "jet",
+        "params": {
+         "color": "#7a8590"
+        },
+        "x": 39,
+        "z": 4,
+        "y": 11,
+        "rotation": 0
+       },
+       {
+        "type": "jet",
+        "params": {
+         "color": "#6f7b86"
+        },
+        "x": -21,
+        "z": -15.6,
+        "y": 11,
+        "rotation": 0
+       },
+       {
+        "type": "jet",
+        "params": {
+         "color": "#7a8590"
+        },
+        "x": -21,
+        "z": -4.8,
+        "y": 11,
+        "rotation": 0
+       },
+       {
+        "type": "jet",
+        "params": {
+         "rockets": 4
+        },
+        "x": 44,
+        "z": 16.5,
+        "y": 11,
+        "rotation": 90
+       },
+       {
+        "type": "jet",
+        "params": {
+         "rockets": 4
+        },
+        "x": 55,
+        "z": 16.5,
+        "y": 11,
+        "rotation": 90
+       },
+       {
+        "type": "jet",
+        "params": {
+         "rockets": 4
+        },
+        "x": 66,
+        "z": 16.5,
+        "y": 11,
+        "rotation": 90
+       },
+       {
+        "type": "jet",
+        "params": {
+         "rockets": 4
+        },
+        "x": 77,
+        "z": 16.5,
+        "y": 11,
+        "rotation": 90
+       },
+       {
+        "type": "jet",
+        "params": {
+         "rockets": 4
+        },
+        "x": 54,
+        "z": -18.6,
+        "y": 11,
+        "rotation": -90
+       },
+       {
+        "type": "jet",
+        "params": {
+         "rockets": 4
+        },
+        "x": 65,
+        "z": -18.6,
+        "y": 11,
+        "rotation": -90
+       },
+       {
+        "type": "jet",
+        "params": {
+         "rockets": 4
+        },
+        "x": 76,
+        "z": -18.6,
+        "y": 11,
+        "rotation": -90
+       },
+       {
+        "type": "jet",
+        "params": {
+         "rockets": 4
+        },
+        "x": 87,
+        "z": -18.6,
+        "y": 11,
+        "rotation": -90
+       },
+       {
+        "type": "jet",
+        "params": {
+         "rockets": 0,
+         "fuelLiters": 800
+        },
+        "x": -44,
+        "z": 16.5,
+        "y": 11,
+        "rotation": 90
+       },
+       {
+        "type": "jet",
+        "params": {
+         "rockets": 0,
+         "fuelLiters": 800
+        },
+        "x": -33,
+        "z": 16.5,
+        "y": 11,
+        "rotation": 90
+       },
+       {
+        "type": "jet",
+        "params": {
+         "rockets": 0,
+         "fuelLiters": 800
+        },
+        "x": -22,
+        "z": 16.5,
+        "y": 11,
+        "rotation": 90
+       },
+       {
+        "type": "jet",
+        "params": {
+         "rockets": 0,
+         "fuelLiters": 800
+        },
+        "x": -11,
+        "z": 16.5,
+        "y": 11,
+        "rotation": 90
+       },
+       {
+        "type": "jetFlight",
+        "params": {
+         "count": 4,
+         "altitude": 160,
+         "orbitRadius": 600
+        },
+        "x": 0,
+        "z": 0
+       },
+       {
+        "type": "car",
+        "params": {
+         "length": 2.8,
+         "width": 1.6,
+         "height": 1.1,
+         "bodyColor": "#d8b21c",
+         "fuelLiters": 30,
+         "tankMaterial": "steel"
+        },
+        "x": -1.5,
+        "z": 13.5,
+        "y": "auto",
+        "rotation": 90
+       },
+       {
+        "type": "gasCylinder",
+        "params": {
+         "capacity": 40,
+         "fill": 0.9,
+         "color": "#2f6b3a"
+        },
+        "x": 1.6,
+        "z": 22.2,
+        "y": "auto"
+       },
+       {
+        "type": "gasCylinder",
+        "params": {
+         "capacity": 11,
+         "fill": 0.8
+        },
+        "x": 2.3,
+        "z": 22.3,
+        "y": "auto"
+       },
+       {
+        "type": "scannedProp",
+        "params": {
+         "asset": "drum"
+        },
+        "x": 3.4,
+        "z": 22.1,
+        "y": "auto"
+       },
+       {
+        "type": "scannedProp",
+        "params": {
+         "asset": "drum"
+        },
+        "x": 4.1,
+        "z": 22.2,
+        "y": "auto",
+        "rotation": 40
+       },
+       {
+        "type": "place",
+        "key": "below",
+        "name": "Below deck",
+        "indoor": true,
+        "x": 0,
+        "y": 6.7,
+        "z": 0,
+        "world": {
+         "size": [
+          32,
+          3.6,
+          17
+         ],
+         "h": 0.2,
+         "ground": "none"
+        },
+        "view": {
+         "camera": [
+          16,
+          14,
+          -8
+         ],
+         "walk": true
+        },
+        "objects": [
+         {
+          "type": "carrierBelow",
+          "params": {
+           "downTo": "lower",
+           "upTo": ".."
+          },
+          "x": 16,
+          "z": 8.5
+         },
+         {
+          "type": "enemy",
+          "params": {
+           "count": 2,
+           "spread": 1,
+           "level": 0.2,
+           "patrol": "route",
+           "patrolWidth": 18,
+           "patrolDepth": 1,
+           "patrolOffsetX": -4
+          },
+          "x": 24,
+          "z": 8.5
+         },
+         {
+          "type": "enemy",
+          "params": {
+           "count": 2,
+           "spread": 1.5,
+           "level": 0.2,
+           "seed": 2
+          },
+          "x": 8,
+          "z": 4.5
+         },
+         {
+          "type": "gasCylinder",
+          "params": {
+           "capacity": 33,
+           "fill": 0.8,
+           "color": "#2f6b3a"
+          },
+          "x": 2.75,
+          "z": 10.5,
+          "y": 0
+         },
+         {
+          "type": "gasCylinder",
+          "params": {
+           "capacity": 11,
+           "fill": 0.8
+          },
+          "x": 2.7,
+          "z": 11.2,
+          "y": 0
+         },
+         {
+          "type": "gasCylinder",
+          "params": {
+           "capacity": 11,
+           "fill": 0.5
+          },
+          "x": 2.7,
+          "z": 11.75,
+          "y": 0
+         },
+         {
+          "type": "place",
+          "key": "lower",
+          "name": "Lower decks (below the waterline)",
+          "indoor": true,
+          "x": 16,
+          "y": -7.2,
+          "z": 8.5,
+          "world": {
+           "size": [
+            18,
+            7.2,
+            9.2
+           ],
+           "h": 0.2,
+           "ground": "none"
+          },
+          "view": {
+           "camera": [
+            -3,
+            10,
+            14
+           ],
+           "walk": true
+          },
+          "objects": [
+           {
+            "type": "shipSection",
+            "params": {
+             "upTo": ".."
+            },
+            "x": 9,
+            "z": 4.5
+           }
+          ],
+          "within": "below",
+          "box": [
+           -63,
+           -1.6,
+           11.4
+          ]
+         }
+        ],
+        "within": "deck",
+        "box": [
+         -70,
+         5.6,
+         7.5
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "below": {
+    "type": "place",
+    "key": "below",
+    "name": "Below deck",
+    "indoor": true,
+    "x": 0,
+    "y": 6.7,
+    "z": 0,
+    "world": {
+     "size": [
+      32,
+      3.6,
+      17
+     ],
+     "h": 0.2,
+     "ground": "none"
+    },
+    "view": {
+     "camera": [
+      16,
+      14,
+      -8
+     ],
+     "walk": true
+    },
+    "objects": [
+     {
+      "type": "carrierBelow",
+      "params": {
+       "downTo": "lower",
+       "upTo": ".."
+      },
+      "x": 16,
+      "z": 8.5
+     },
+     {
+      "type": "enemy",
+      "params": {
+       "count": 2,
+       "spread": 1,
+       "level": 0.2,
+       "patrol": "route",
+       "patrolWidth": 18,
+       "patrolDepth": 1,
+       "patrolOffsetX": -4
+      },
+      "x": 24,
+      "z": 8.5
+     },
+     {
+      "type": "enemy",
+      "params": {
+       "count": 2,
+       "spread": 1.5,
+       "level": 0.2,
+       "seed": 2
+      },
+      "x": 8,
+      "z": 4.5
+     },
+     {
+      "type": "gasCylinder",
+      "params": {
+       "capacity": 33,
+       "fill": 0.8,
+       "color": "#2f6b3a"
+      },
+      "x": 2.75,
+      "z": 10.5,
+      "y": 0
+     },
+     {
+      "type": "gasCylinder",
+      "params": {
+       "capacity": 11,
+       "fill": 0.8
+      },
+      "x": 2.7,
+      "z": 11.2,
+      "y": 0
+     },
+     {
+      "type": "gasCylinder",
+      "params": {
+       "capacity": 11,
+       "fill": 0.5
+      },
+      "x": 2.7,
+      "z": 11.75,
+      "y": 0
+     },
+     {
+      "type": "place",
+      "key": "lower",
+      "name": "Lower decks (below the waterline)",
+      "indoor": true,
+      "x": 16,
+      "y": -7.2,
+      "z": 8.5,
+      "world": {
+       "size": [
+        18,
+        7.2,
+        9.2
+       ],
+       "h": 0.2,
+       "ground": "none"
+      },
+      "view": {
+       "camera": [
+        -3,
+        10,
+        14
+       ],
+       "walk": true
+      },
+      "objects": [
+       {
+        "type": "shipSection",
+        "params": {
+         "upTo": ".."
+        },
+        "x": 9,
+        "z": 4.5
+       }
+      ],
+      "within": "below",
+      "box": [
+       -63,
+       -1.6,
+       11.4
+      ]
+     }
+    ],
+    "within": "deck",
+    "box": [
+     -70,
+     5.6,
+     7.5
+    ]
+   },
+   "lower": {
+    "type": "place",
+    "key": "lower",
+    "name": "Lower decks (below the waterline)",
+    "indoor": true,
+    "x": 16,
+    "y": -7.2,
+    "z": 8.5,
+    "world": {
+     "size": [
+      18,
+      7.2,
+      9.2
+     ],
+     "h": 0.2,
+     "ground": "none"
+    },
+    "view": {
+     "camera": [
+      -3,
+      10,
+      14
+     ],
+     "walk": true
+    },
+    "objects": [
+     {
+      "type": "shipSection",
+      "params": {
+       "upTo": ".."
+      },
+      "x": 9,
+      "z": 4.5
+     }
+    ],
+    "within": "below",
+    "box": [
+     -63,
+     -1.6,
+     11.4
+    ]
+   },
+   "islet": {
+    "name": "Islet with a campfire",
+    "origin": [
+     310,
+     0.32,
+     -405
+    ],
+    "world": {
+     "size": [
+      10,
+      4.5,
+      9
+     ],
+     "h": 0.08,
+     "ground": "none"
+    },
+    "view": {
+     "camera": [
+      12,
+      5,
+      12
+     ],
+     "walk": true
+    },
+    "proxy": {
+     "shape": "hill",
+     "color": "#7a8a4a",
+     "height": 2,
+     "fill": 0.8,
+     "sea": 2.9
+    },
+    "weather": {
+     "humidity": 0.4,
+     "windSpeed": 0.5
+    },
+    "objects": [
+     {
+      "type": "island",
+      "params": {
+       "width": 9,
+       "depth": 8,
+       "seaLevel": 2.5,
+       "hill": 0.6,
+       "plateau": 0.35,
+       "plateauEast": 0.7,
+       "canal": false,
+       "pond": false,
+       "pierLength": 3,
+       "catacombs": "",
+       "boatTo": "deck",
+       "boatLabel": "Boat: back to the ship",
+       "ferryTo": "lake",
+       "ferryLabel": "Boat: to the lake island",
+       "hut": false,
+       "seed": 9
+      },
+      "x": 5,
+      "z": 4.5
+     },
+     {
+      "type": "grass",
+      "params": {
+       "width": 3.6,
+       "depth": 3.2,
+       "height": 0.16,
+       "density": 0.6,
+       "moisture": 0.12,
+       "clearRadius": 0.8
+      },
+      "x": 4.6,
+      "z": 5.4,
+      "y": "auto"
+     },
+     {
+      "type": "woodPile",
+      "params": {
+       "logs": 8,
+       "logLength": 0.8,
+       "logRadius": 0.08
+      },
+      "x": 4.6,
+      "z": 5.4,
+      "y": "auto",
+      "ignite": true
+     },
+     {
+      "type": "seaLife",
+      "params": {
+       "width": 10,
+       "depth": 9,
+       "kind": "reef",
+       "sharks": 0,
+       "schools": 1,
+       "fishPerSchool": 20,
+       "octopi": 0,
+       "seed": 2
+      },
+      "x": 5,
+      "z": 4.5
+     }
+    ]
+   },
+   "lake": {
+    "name": "Lake island: tea on the veranda",
+    "label": "Lake house: tea on the veranda",
+    "group": "lake",
+    "origin": [
+     240,
+     1.8,
+     150
+    ],
+    "world": {
+     "size": [
+      22,
+      7,
+      19
+     ],
+     "h": 0.1,
+     "ground": "none"
+    },
+    "view": {
+     "camera": [
+      2.5,
+      1.5,
+      -8.5
+     ],
+     "walk": true
+    },
+    "proxy": {
+     "shape": "hill",
+     "color": "#6f8f4a",
+     "height": 1.5,
+     "fill": 0.85,
+     "sea": 2.9
+    },
+    "timeScale": 1,
+    "weather": {
+     "ambient": 19,
+     "humidity": 0.45,
+     "windSpeed": 2.5,
+     "windDir": 20,
+     "rain": 0,
+     "fog": 0,
+     "sunshine": 0.8,
+     "season": "autumn",
+     "snowCover": 0,
+     "iceCover": 0
+    },
+    "objects": [
+     {
+      "type": "island",
+      "params": {
+       "width": 20,
+       "depth": 17,
+       "seaLevel": 1,
+       "hill": 1.2,
+       "plateau": 0.9,
+       "plateauEast": 0.7,
+       "canal": false,
+       "pond": true,
+       "pondX": 0.05,
+       "pondZ": -0.3,
+       "pondRadius": 4.2,
+       "pondRadiusZ": 2.4,
+       "pondDepth": 0.8,
+       "pierLength": 4,
+       "catacombs": "",
+       "hut": false,
+       "boatTo": "deck",
+       "boatLabel": "Boat: to the ship",
+       "ferryTo": "islet",
+       "ferryLabel": "Boat: back to the islet",
+       "seed": 21
+      },
+      "x": 11,
+      "z": 9.5
+     },
+     {
+      "type": "seaLife",
+      "params": {
+       "width": 22,
+       "depth": 19,
+       "kind": "river",
+       "sharks": 0,
+       "density": 0.8,
+       "seed": 4
+      },
+      "x": 11,
+      "z": 9.5
+     },
+     {
+      "type": "veranda",
+      "params": {
+       "width": 3.6,
+       "depth": 2.6
+      },
+      "x": 12,
+      "z": 12.2,
+      "y": 1.9
+     },
+     {
+      "type": "couch",
+      "params": {},
+      "x": 11.8,
+      "z": 12.85,
+      "y": 2.1
+     },
+     {
+      "type": "sideTable",
+      "params": {},
+      "x": 13.25,
+      "z": 12.75,
+      "y": 2.1
+     },
+     {
+      "type": "teaCup",
+      "params": {
+       "temp": 88
+      },
+      "x": 13.35,
+      "z": 12.62,
+      "y": 2.7
+     },
+     {
+      "type": "candle",
+      "params": {
+       "height": 0.09,
+       "radius": 0.03
+      },
+      "x": 13.3,
+      "z": 12.92,
+      "y": 2.7,
+      "ignite": true
+     },
+     {
+      "type": "woodPile",
+      "params": {
+       "arrangement": "stack",
+       "logs": 10,
+       "logLength": 0.9,
+       "logRadius": 0.08,
+       "stones": false,
+       "kindling": false
+      },
+      "x": 9.6,
+      "z": 13.1,
+      "y": "auto"
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "pine",
+       "height": 4.6,
+       "crownRadius": 1.4,
+       "seed": 4
+      },
+      "x": 5.2,
+      "z": 8.2,
+      "y": "auto"
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "pine",
+       "height": 4.2,
+       "crownRadius": 1.2,
+       "seed": 8
+      },
+      "x": 17.6,
+      "z": 6.6,
+      "y": "auto"
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "pine",
+       "height": 3.8,
+       "crownRadius": 1.1,
+       "seed": 9
+      },
+      "x": 16.4,
+      "z": 13.8,
+      "y": "auto"
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "oak",
+       "height": 4,
+       "crownRadius": 1.9,
+       "seed": 6
+      },
+      "x": 6.4,
+      "z": 13,
+      "y": "auto"
+     }
+    ]
+   },
+   "garden": {
+    "name": "Garden: washing line and barbecue",
+    "label": "Washing line & barbecue",
+    "group": "lake",
+    "origin": [
+     263,
+     3,
+     159
+    ],
+    "world": {
+     "size": [
+      7,
+      3,
+      5
+     ],
+     "h": 0.05,
+     "ground": "soil"
+    },
+    "view": {
+     "camera": [
+      1.2,
+      2.4,
+      6.4
+     ],
+     "walk": true,
+     "around": {
+      "y": -0.2,
+      "color": "#2c5d78"
+     }
+    },
+    "proxy": {
+     "sea": 0,
+     "color": "#5f8f3a",
+     "height": 0.1,
+     "fill": 1,
+     "cell": 0.1
+    },
+    "timeScale": 15,
+    "weatherOf": "lake",
+    "objects": [
+     {
+      "type": "grass",
+      "params": {
+       "width": 6.8,
+       "depth": 4.8,
+       "height": 0.05,
+       "density": 0.45,
+       "moisture": 2,
+       "clearRadius": 0
+      },
+      "x": 3.5,
+      "z": 2.5
+     },
+     {
+      "type": "clothesline",
+      "params": {
+       "length": 5,
+       "height": 1.9,
+       "wet": 0.2,
+       "sparkAfter": 30
+      },
+      "x": 3.5,
+      "z": 2.6
+     },
+     {
+      "type": "woodPile",
+      "params": {
+       "arrangement": "teepee",
+       "logs": 5,
+       "logLength": 0.35,
+       "logRadius": 0.035,
+       "moisture": 0.08,
+       "stones": true
+      },
+      "x": 2,
+      "z": 1.4,
+      "ignite": true
+     },
+     {
+      "type": "scannedProp",
+      "params": {
+       "asset": "bench"
+      },
+      "x": 5.5,
+      "z": 4.2,
+      "rotation": 15
+     },
+     {
+      "type": "scannedProp",
+      "params": {
+       "asset": "jerrycan"
+      },
+      "x": 1.1,
+      "z": 3.7,
+      "rotation": 30
+     }
+    ]
+   },
+   "meadow": {
+    "name": "Meadow by the lake house: a wind-driven grass fire",
+    "label": "Meadow: grass fire",
+    "group": "lake",
+    "origin": [
+     258,
+     2.85,
+     170.5
+    ],
+    "world": {
+     "size": [
+      24,
+      9,
+      14
+     ],
+     "h": 0.2
+    },
+    "view": {
+     "camera": [
+      -10,
+      9,
+      16
+     ],
+     "around": {
+      "y": -0.05,
+      "color": "#2c5d78"
+     }
+    },
+    "proxy": {
+     "sea": 0,
+     "color": "#b8a55a",
+     "height": 0.6,
+     "fill": 1,
+     "cell": 0.2
+    },
+    "timeScale": 3,
+    "weather": {
+     "ambient": 28,
+     "humidity": 0.25,
+     "windSpeed": 4,
+     "windDir": 0,
+     "rain": 0,
+     "fog": 0,
+     "sunshine": 1,
+     "season": "autumn",
+     "snowCover": 0,
+     "iceCover": 0
+    },
+    "objects": [
+     {
+      "type": "grass",
+      "params": {
+       "width": 23,
+       "depth": 13,
+       "height": 0.4,
+       "density": 0.85,
+       "moisture": 0.07
+      },
+      "x": 12,
+      "z": 7
+     },
+     {
+      "type": "grass",
+      "params": {
+       "width": 2,
+       "depth": 2,
+       "height": 0.05,
+       "density": 1,
+       "moisture": 0.07
+      },
+      "x": 1.5,
+      "z": 7,
+      "ignite": true
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "pine",
+       "height": 6,
+       "crownRadius": 1.6,
+       "foliageMoisture": 0.8
+      },
+      "x": 15,
+      "z": 5
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "willow",
+       "height": 6,
+       "crownRadius": 2.2,
+       "seed": 3
+      },
+      "x": 17,
+      "z": 9.5
+     },
+     {
+      "type": "fence",
+      "params": {
+       "length": 8
+      },
+      "x": 20,
+      "z": 7,
+      "rotation": 90
+     }
+    ]
+   },
+   "carHouse": {
+    "name": "Street: car fire next to a house",
+    "label": "Car fire by a house",
+    "group": "lake",
+    "origin": [
+     284,
+     2.9,
+     172
+    ],
+    "world": {
+     "size": [
+      14,
+      8,
+      11
+     ],
+     "h": 0.15
+    },
+    "view": {
+     "camera": [
+      8,
+      7,
+      11
+     ],
+     "around": {
+      "y": -0.1,
+      "color": "#2c5d78"
+     }
+    },
+    "proxy": {
+     "sea": 0,
+     "color": "#7a8a5a",
+     "height": 3.5,
+     "fill": 0.5,
+     "cell": 0.2
+    },
+    "timeScale": 10,
+    "weather": {
+     "ambient": 15,
+     "humidity": 0.5,
+     "windSpeed": 1.5,
+     "windDir": 90,
+     "rain": 0,
+     "hail": 0,
+     "hailSize": 15,
+     "fog": 0,
+     "sunshine": 1,
+     "clouds": -1,
+     "cloudKind": "auto",
+     "cloudBase": 0,
+     "lightning": 0,
+     "season": "summer",
+     "snowCover": 0,
+     "iceCover": 0,
+     "iceSpeed": 1,
+     "snowSpeed": 1,
+     "vary": "fixed",
+     "waterClarity": 0.9,
+     "turbidity": 0,
+     "grease": 0,
+     "waterTurbulence": 0,
+     "day": null,
+     "year": 2026,
+     "time": 10,
+     "latitude": 51.5,
+     "longitude": 0,
+     "utcOffset": 0,
+     "clock": "fixed",
+     "timeSpeed": 60,
+     "seasonFollowsDate": false,
+     "kp": 2
+    },
+    "objects": [
+     {
+      "type": "house",
+      "params": {
+       "width": 7,
+       "depth": 5,
+       "wallMaterial": "wood",
+       "roofMaterial": "wood shingles"
+      },
+      "x": 7,
+      "z": 7.5
+     },
+     {
+      "type": "car",
+      "params": {
+       "bodyColor": "#a8322f"
+      },
+      "x": 6.5,
+      "z": 2.6,
+      "ignite": true
+     },
+     {
+      "type": "tree",
+      "params": {
+       "height": 5,
+       "crownRadius": 1.5
+      },
+      "x": 12,
+      "z": 3
+     }
+    ]
+   },
+   "dryGarden": {
+    "name": "Street: garden on a dry day",
+    "label": "Garden on a dry day",
+    "group": "lake",
+    "origin": [
+     272,
+     2.85,
+     150
+    ],
+    "world": {
+     "size": [
+      22,
+      9,
+      18
+     ],
+     "h": 0.2
+    },
+    "view": {
+     "camera": [
+      -6,
+      12,
+      20
+     ],
+     "around": {
+      "y": -0.05,
+      "color": "#2c5d78"
+     }
+    },
+    "proxy": {
+     "sea": 0,
+     "color": "#8a9a4a",
+     "height": 3,
+     "fill": 0.6,
+     "cell": 0.2
+    },
+    "timeScale": 10,
+    "weather": {
+     "ambient": 25,
+     "humidity": 0.3,
+     "windSpeed": 2,
+     "windDir": 30,
+     "rain": 0,
+     "hail": 0,
+     "hailSize": 15,
+     "fog": 0,
+     "sunshine": 1,
+     "clouds": -1,
+     "cloudKind": "auto",
+     "cloudBase": 0,
+     "lightning": 0,
+     "season": "summer",
+     "snowCover": 0,
+     "iceCover": 0,
+     "iceSpeed": 1,
+     "snowSpeed": 1,
+     "vary": "fixed",
+     "waterClarity": 0.9,
+     "turbidity": 0,
+     "grease": 0,
+     "waterTurbulence": 0,
+     "day": null,
+     "year": 2026,
+     "time": 10,
+     "latitude": 51.5,
+     "longitude": 0,
+     "utcOffset": 0,
+     "clock": "fixed",
+     "timeSpeed": 60,
+     "seasonFollowsDate": false,
+     "kp": 2
+    },
+    "objects": [
+     {
+      "type": "grass",
+      "params": {
+       "width": 21,
+       "depth": 17,
+       "height": 0.2,
+       "density": 0.7,
+       "moisture": 0.12
+      },
+      "x": 11,
+      "z": 9
+     },
+     {
+      "type": "house",
+      "params": {
+       "width": 8,
+       "depth": 6,
+       "windowsPerSide": 3
+      },
+      "x": 9,
+      "z": 8,
+      "ignite": true
+     },
+     {
+      "type": "car",
+      "params": {
+       "bodyColor": "#e0e0e0"
+      },
+      "x": 9,
+      "z": 2.3,
+      "rotation": 0
+     },
+     {
+      "type": "woodPile",
+      "params": {
+       "arrangement": "stack",
+       "logs": 15,
+       "logLength": 1.2,
+       "logRadius": 0.1,
+       "stones": false,
+       "kindling": false
+      },
+      "x": 15,
+      "z": 11.5,
+      "rotation": 90
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "oak",
+       "height": 7,
+       "crownRadius": 2.4
+      },
+      "x": 17,
+      "z": 5
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "willow",
+       "height": 6,
+       "crownRadius": 2.2,
+       "seed": 4
+      },
+      "x": 3.5,
+      "z": 4.5
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "pine",
+       "height": 7,
+       "crownRadius": 1.4
+      },
+      "x": 3,
+      "z": 14
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "pine",
+       "height": 5,
+       "crownRadius": 1.2,
+       "seed": 5
+      },
+      "x": 18.5,
+      "z": 14
+     },
+     {
+      "type": "fence",
+      "params": {
+       "length": 14
+      },
+      "x": 11,
+      "z": 16.5
+     },
+     {
+      "type": "hedge",
+      "params": {
+       "kind": "conifer",
+       "length": 10,
+       "height": 1.8,
+       "thickness": 0.8,
+       "dryness": 0.6
+      },
+      "x": 21,
+      "z": 9,
+      "rotation": 90
+     }
+    ]
+   },
+   "trees": {
+    "name": "Oak, willow and pine in a grass fire",
+    "label": "Oak, willow & pine: grass fire",
+    "group": "lake",
+    "origin": [
+     283,
+     2.85,
+     185
+    ],
+    "world": {
+     "size": [
+      22,
+      11,
+      12
+     ],
+     "h": 0.2
+    },
+    "view": {
+     "camera": [
+      -6,
+      8,
+      18
+     ],
+     "around": {
+      "y": -0.05,
+      "color": "#2c5d78"
+     }
+    },
+    "proxy": {
+     "sea": 0,
+     "color": "#a99a52",
+     "height": 0.6,
+     "fill": 1,
+     "cell": 0.2
+    },
+    "timeScale": 4,
+    "weather": {
+     "ambient": 30,
+     "humidity": 0.25,
+     "windSpeed": 3,
+     "windDir": 0,
+     "rain": 0,
+     "fog": 0,
+     "sunshine": 1,
+     "season": "autumn",
+     "snowCover": 0,
+     "iceCover": 0
+    },
+    "objects": [
+     {
+      "type": "grass",
+      "params": {
+       "width": 21.5,
+       "depth": 11.5,
+       "height": 0.4,
+       "density": 0.85,
+       "moisture": 0.06
+      },
+      "x": 11,
+      "z": 6
+     },
+     {
+      "type": "grass",
+      "params": {
+       "width": 1.5,
+       "depth": 1.5,
+       "height": 0.05,
+       "density": 1,
+       "moisture": 0.06
+      },
+      "x": 1.2,
+      "z": 6,
+      "ignite": true
+     },
+     {
+      "type": "oakTree",
+      "params": {
+       "height": 8,
+       "crownRadius": 3,
+       "seed": 1
+      },
+      "x": 8,
+      "z": 6
+     },
+     {
+      "type": "willowTree",
+      "params": {
+       "height": 7,
+       "crownRadius": 2.6,
+       "seed": 2
+      },
+      "x": 13.5,
+      "z": 6
+     },
+     {
+      "type": "pineTree",
+      "params": {
+       "height": 9,
+       "crownRadius": 2.2,
+       "seed": 3
+      },
+      "x": 18.5,
+      "z": 6
+     }
+    ]
+   },
+   "spaceship": {
+    "name": "Spaceship in orbit",
+    "origin": [
+     60,
+     2400,
+     40
+    ],
+    "approach": 60,
+    "world": {
+     "size": [
+      34,
+      7,
+      13
+     ],
+     "h": 0.2,
+     "ground": "none"
+    },
+    "weather": {
+     "ambient": 20,
+     "humidity": 0.3,
+     "windSpeed": 0,
+     "rain": 0,
+     "fog": 0
+    },
+    "view": {
+     "space": true,
+     "walk": true,
+     "camera": [
+      -12,
+      10,
+      22
+     ]
+    },
+    "proxy": {
+     "color": "#c8ccd2",
+     "height": 4.4,
+     "fill": 0.9,
+     "sea": 0.6
+    },
+    "objects": [
+     {
+      "type": "spaceship",
+      "params": {},
+      "x": 17.5,
+      "z": 6.5
+     },
+     {
+      "type": "enemy",
+      "params": {
+       "count": 2,
+       "spread": 1,
+       "level": 0.9,
+       "patrol": "route",
+       "patrolWidth": 18,
+       "patrolDepth": 1
+      },
+      "x": 17.5,
+      "z": 6.5
+     }
+    ]
+   },
+   "camp": {
+    "name": "Military base island: drone camp, headquarters, barracks and helipad",
+    "label": "Military base (camp island)",
+    "origin": [
+     -56,
+     -0.10000000000000009,
+     160
+    ],
+    "world": {
+     "size": [
+      128,
+      30,
+      96
+     ],
+     "h": 0.5,
+     "ground": "none"
+    },
+    "view": {
+     "camera": [
+      120,
+      44,
+      120
+     ],
+     "walk": true
+    },
+    "proxy": {
+     "shape": "hill",
+     "color": "#6b7a45",
+     "height": 8,
+     "fill": 0.9,
+     "sea": 2.9
+    },
+    "weather": {
+     "windSpeed": 7,
+     "windDir": 20,
+     "humidity": 0.6,
+     "sunshine": 0.85,
+     "vary": "gentle"
+    },
+    "deploy": {
+     "label": "Deploy here: the landing ground behind the ridge"
+    },
+    "objects": [
+     {
+      "type": "campIsland",
+      "params": {
+       "width": 124,
+       "depth": 92,
+       "seaLevel": 2.5,
+       "ground": 1,
+       "pad": 1.4,
+       "padEast": 0.2,
+       "ridge": 11,
+       "ridgeX": 0.26,
+       "ridgeWidth": 5,
+       "landingX": 0.66,
+       "beach": true,
+       "beachFrom": 85,
+       "beachTo": 120,
+       "pierLength": 7,
+       "boatTo": "deck",
+       "boatLabel": "Boat: to the ship",
+       "seed": 21
+      },
+      "x": 64,
+      "z": 48
+     },
+     {
+      "type": "seaLife",
+      "params": {
+       "width": 128,
+       "depth": 96,
+       "kind": "coast",
+       "density": 0.8,
+       "dolphins": 1,
+       "roam": 40,
+       "seed": 5
+      },
+      "x": 64,
+      "z": 48
+     },
+     {
+      "type": "droneCamp",
+      "params": {
+       "gate": 90
+      },
+      "x": 32,
+      "z": 41,
+      "y": "auto"
+     },
+     {
+      "type": "solarPark",
+      "params": {
+       "rows": 3,
+       "columns": 7,
+       "tilt": 30,
+       "azimuth": 180,
+       "cableX": -19.219999999999995,
+       "cableZ": 27.4
+      },
+      "x": 56,
+      "z": 17,
+      "y": "auto"
+     },
+     {
+      "type": "windTurbine",
+      "params": {
+       "cableX": -3.1999999999999993,
+       "cableZ": 26.4
+      },
+      "x": 34,
+      "z": 18,
+      "y": "auto"
+     },
+     {
+      "type": "campPatrol",
+      "params": {
+       "count": 4,
+       "radius": 12.5,
+       "corners": 8,
+       "unit": "Kilo"
+      },
+      "x": 32,
+      "z": 41,
+      "y": 4
+     },
+     {
+      "type": "hqBuilding",
+      "params": {
+       "width": 14,
+       "depth": 8,
+       "doorX": -3,
+       "doorTo": "headquarters"
+      },
+      "x": 56,
+      "z": 36.5,
+      "y": 4,
+      "rotation": 0,
+      "children": [
+       {
+        "type": "place",
+        "key": "headquarters",
+        "name": "Headquarters: office corridor with sprinklers",
+        "label": "HQ corridor (sprinklers)",
+        "indoor": true,
+        "exposure": "indoor",
+        "world": {
+         "size": [
+          17,
+          4.2,
+          7.6
+         ],
+         "h": 0.1
+        },
+        "weather": {
+         "ambient": 18,
+         "humidity": 0.5
+        },
+        "timeScale": 1,
+        "view": {
+         "camera": [
+          1.2,
+          3.8,
+          -1.5
+         ],
+         "walk": true
+        },
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "objects": [
+         {
+          "type": "hallway",
+          "params": {
+           "sprinklers": true,
+           "exitTo": "..",
+           "exitLabel": "Door: out to the base"
+          },
+          "x": 9.5,
+          "z": 2
+         }
+        ],
+        "within": "camp",
+        "box": [
+         -8.5,
+         4.4,
+         192.7
+        ]
+       }
+      ]
+     },
+     {
+      "type": "blastWall",
+      "params": {
+       "length": 44
+      },
+      "x": 46,
+      "z": 24,
+      "y": 4,
+      "rotation": 0
+     },
+     {
+      "type": "blastWall",
+      "params": {
+       "length": 44
+      },
+      "x": 46,
+      "z": 72,
+      "y": 4,
+      "rotation": 0
+     },
+     {
+      "type": "blastWall",
+      "params": {
+       "length": 36
+      },
+      "x": 18,
+      "z": 48,
+      "y": 4,
+      "rotation": 270
+     },
+     {
+      "type": "blastWall",
+      "params": {
+       "length": 8.49
+      },
+      "x": 21,
+      "z": 27,
+      "y": 4,
+      "rotation": 45
+     },
+     {
+      "type": "blastWall",
+      "params": {
+       "length": 8.49
+      },
+      "x": 21,
+      "z": 69,
+      "y": 4,
+      "rotation": 315
+     },
+     {
+      "type": "blastWall",
+      "params": {
+       "length": 20.5
+      },
+      "x": 68,
+      "z": 34.25,
+      "y": 4,
+      "rotation": 270
+     },
+     {
+      "type": "blastWall",
+      "params": {
+       "length": 20.5
+      },
+      "x": 68,
+      "z": 61.75,
+      "y": 4,
+      "rotation": 270
+     },
+     {
+      "type": "guardPost",
+      "params": {
+       "roadWidth": 6,
+       "side": "-z"
+      },
+      "x": 68,
+      "z": 48,
+      "y": 4,
+      "rotation": 0
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "height": 7,
+       "pan": 180,
+       "tilt": 40,
+       "cone": 70,
+       "range": 30,
+       "when": "night",
+       "group": "base"
+      },
+      "x": 49,
+      "z": 44,
+      "y": 4,
+      "rotation": 0
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "height": 7,
+       "pan": 0,
+       "tilt": 40,
+       "cone": 70,
+       "range": 30,
+       "when": "night",
+       "group": "base"
+      },
+      "x": 50,
+      "z": 53,
+      "y": 4,
+      "rotation": 0
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "height": 7,
+       "pan": 45,
+       "tilt": 40,
+       "cone": 70,
+       "range": 30,
+       "when": "night",
+       "group": "base"
+      },
+      "x": 54.5,
+      "z": 57.5,
+      "y": 4,
+      "rotation": 0
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "height": 7,
+       "pan": -90,
+       "tilt": 35,
+       "cone": 70,
+       "range": 35,
+       "when": "night",
+       "group": "base"
+      },
+      "x": 40,
+      "z": 44,
+      "y": 4,
+      "rotation": 0
+     },
+     {
+      "type": "alarm",
+      "params": {
+       "trigger": "button",
+       "sound": "siren",
+       "side": "red",
+       "group": "base",
+       "duration": 90,
+       "height": 2.6
+      },
+      "x": 58,
+      "z": 41.5,
+      "y": 4,
+      "rotation": 0
+     },
+     {
+      "type": "floodLight",
+      "params": {
+       "height": 6,
+       "pan": 90,
+       "tilt": 22,
+       "cone": 50,
+       "range": 40,
+       "when": "night",
+       "group": "gate"
+      },
+      "x": 67,
+      "z": 42,
+      "y": 4,
+      "rotation": 0
+     },
+     {
+      "type": "alarm",
+      "params": {
+       "trigger": "camera",
+       "sound": "bell",
+       "side": "red",
+       "group": "gate",
+       "range": 45,
+       "field": 50,
+       "height": 3.2,
+       "duration": 30
+      },
+      "x": 67,
+      "z": 54,
+      "y": 4,
+      "rotation": 90
+     },
+     {
+      "type": "campPatrol",
+      "params": {
+       "count": 2,
+       "radius": 1.8,
+       "corners": 4,
+       "unit": "Lima"
+      },
+      "x": 61.5,
+      "z": 42.6,
+      "y": 4
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 28,
+       "width": 6,
+       "posts": false
+      },
+      "x": 56,
+      "z": 48,
+      "y": 4,
+      "rotation": 0
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 4.5,
+       "width": 2,
+       "posts": false,
+       "centreLine": false
+      },
+      "x": 53,
+      "z": 42.75,
+      "y": 4,
+      "rotation": 90
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 3.5,
+       "width": 3,
+       "posts": false,
+       "centreLine": false
+      },
+      "x": 46,
+      "z": 52.75,
+      "y": 4,
+      "rotation": 90
+     },
+     {
+      "type": "road",
+      "params": {
+       "length": 19,
+       "width": 10,
+       "posts": false,
+       "centreLine": false,
+       "color": "#5b5a52"
+      },
+      "x": 61,
+      "z": 60,
+      "y": 4,
+      "rotation": 90
+     },
+     {
+      "type": "barracks",
+      "params": {
+       "length": 11,
+       "width": 6
+      },
+      "x": 27,
+      "z": 59,
+      "y": 4,
+      "rotation": 0
+     },
+     {
+      "type": "barracks",
+      "params": {
+       "length": 11,
+       "width": 6
+      },
+      "x": 28.5,
+      "z": 67.5,
+      "y": 4,
+      "rotation": 0
+     },
+     {
+      "type": "helipad",
+      "params": {
+       "size": 13
+      },
+      "x": 46,
+      "z": 61,
+      "y": 4,
+      "rotation": 0
+     },
+     {
+      "type": "helicopter",
+      "params": {
+       "side": "enemy",
+       "mission": "land",
+       "start": "ground",
+       "autoStart": false,
+       "fromX": 0,
+       "fromZ": 0,
+       "soldiers": 0,
+       "callsign": "Raven"
+      },
+      "x": 46,
+      "z": 61,
+      "y": 4,
+      "rotation": 0
+     },
+     {
+      "type": "car",
+      "params": {
+       "length": 4.4,
+       "width": 1.9,
+       "height": 1.9,
+       "bodyColor": "#4b5320",
+       "fuelLiters": 60
+      },
+      "x": 57.5,
+      "z": 62,
+      "y": "auto",
+      "rotation": 90
+     },
+     {
+      "type": "car",
+      "params": {
+       "length": 5.5,
+       "width": 2.2,
+       "height": 2,
+       "bodyColor": "#3f4a2c",
+       "fuelLiters": 80,
+       "tankMaterial": "steel"
+      },
+      "x": 61,
+      "z": 62.5,
+      "y": "auto",
+      "rotation": 90
+     },
+     {
+      "type": "car",
+      "params": {
+       "length": 5.5,
+       "width": 2.2,
+       "height": 2,
+       "bodyColor": "#3f4a2c",
+       "fuelLiters": 80,
+       "tankMaterial": "steel"
+      },
+      "x": 64.5,
+      "z": 62.5,
+      "y": "auto",
+      "rotation": 90
+     },
+     {
+      "type": "scannedProp",
+      "params": {
+       "asset": "drum"
+      },
+      "x": 65.2,
+      "z": 68.3,
+      "y": "auto"
+     },
+     {
+      "type": "scannedProp",
+      "params": {
+       "asset": "drum"
+      },
+      "x": 65.9,
+      "z": 68.4,
+      "y": "auto",
+      "rotation": 40
+     },
+     {
+      "type": "gasCylinder",
+      "params": {
+       "capacity": 33,
+       "fill": 0.8
+      },
+      "x": 67,
+      "z": 68.2,
+      "y": "auto"
+     },
+     {
+      "type": "gasCylinder",
+      "params": {
+       "capacity": 11,
+       "fill": 0.6
+      },
+      "x": 67,
+      "z": 69,
+      "y": "auto"
+     },
+     {
+      "type": "gasCylinder",
+      "params": {
+       "capacity": 11,
+       "fill": 0.7
+      },
+      "x": 33.1,
+      "z": 60.6,
+      "y": "auto"
+     },
+     {
+      "type": "gasCylinder",
+      "params": {
+       "capacity": 11,
+       "fill": 0.3,
+       "color": "#3a6fb0",
+       "gas": "butane"
+      },
+      "x": 33.1,
+      "z": 61.2,
+      "y": "auto"
+     },
+     {
+      "type": "crate",
+      "params": {
+       "size": 1.2
+      },
+      "x": 60.5,
+      "z": 29,
+      "y": "auto"
+     },
+     {
+      "type": "crate",
+      "params": {
+       "size": 1
+      },
+      "x": 61.9,
+      "z": 28.6,
+      "y": "auto"
+     },
+     {
+      "type": "crate",
+      "params": {
+       "size": 1.1
+      },
+      "x": 61,
+      "z": 27.4,
+      "y": "auto"
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "pine",
+       "height": 6.5,
+       "crownRadius": 1.7,
+       "seed": 31
+      },
+      "x": 76,
+      "z": 40,
+      "y": "auto"
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "pine",
+       "height": 7,
+       "crownRadius": 1.8,
+       "seed": 32
+      },
+      "x": 84,
+      "z": 57,
+      "y": "auto"
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "pine",
+       "height": 5.5,
+       "crownRadius": 1.5,
+       "seed": 33
+      },
+      "x": 86,
+      "z": 33,
+      "y": "auto"
+     },
+     {
+      "type": "tree",
+      "params": {
+       "species": "oak",
+       "height": 6,
+       "crownRadius": 2.4,
+       "seed": 34
+      },
+      "x": 108,
+      "z": 60,
+      "y": "auto"
+     },
+     {
+      "type": "crate",
+      "params": {
+       "size": 1.1
+      },
+      "x": 106.5,
+      "z": 52.5,
+      "y": "auto"
+     },
+     {
+      "type": "crate",
+      "params": {
+       "size": 0.9
+      },
+      "x": 107.8,
+      "z": 53.2,
+      "y": "auto"
+     }
+    ]
+   },
+   "headquarters": {
+    "type": "place",
+    "key": "headquarters",
+    "name": "Headquarters: office corridor with sprinklers",
+    "label": "HQ corridor (sprinklers)",
+    "indoor": true,
+    "exposure": "indoor",
+    "world": {
+     "size": [
+      17,
+      4.2,
+      7.6
+     ],
+     "h": 0.1
+    },
+    "weather": {
+     "ambient": 18,
+     "humidity": 0.5
+    },
+    "timeScale": 1,
+    "view": {
+     "camera": [
+      1.2,
+      3.8,
+      -1.5
+     ],
+     "walk": true
+    },
+    "x": 0,
+    "y": 0,
+    "z": 0,
+    "objects": [
+     {
+      "type": "hallway",
+      "params": {
+       "sprinklers": true,
+       "exitTo": "..",
+       "exitLabel": "Door: out to the base"
+      },
+      "x": 9.5,
+      "z": 2
+     }
+    ],
+    "within": "camp",
+    "box": [
+     -8.5,
+     4.4,
+     192.7
+    ]
+   }
+  }
+ }
+}

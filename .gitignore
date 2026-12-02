@@ -6,3 +6,4 @@ dist/
 # ready-made assets are loaded from where they are published (render/assets.js), not kept here
 src/render/models/*/
 src/render/photo/
+public/scenes/*.bake

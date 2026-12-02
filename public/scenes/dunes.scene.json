@@ -1,0 +1,104 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "dunes",
+ "name": "Dunes: a sandy shore in an onshore wind (sand banks, the swash, a tide line; dunes with marram, a blow-out, a path)",
+ "description": "A stretch of sandy shore late on a windy afternoon, the wind (8 m/s) blowing in off the sea. From the sea up: the swell shoals and breaks over a sand bank some metres out (pale through the water, a channel cut through it), a low ridge and its runnel close in, then the waterline, where each wave sends a sheet of water up the sand, a lacy line of foam at its edge, and it drains back; the sand it washes is dark and glossy, the sand above its reach pale and dry. Ripple marks lie on the sand under the shallows and on the wet strand, their crests along the waves. Along the tide line shells and clumps of wrack; driftwood above it. Behind the beach three rows of dunes shaped by the wind: each a long gentle slope to the sea, a crest, and a steep slip face to the land, their crests wandering along the shore; marram grass in tufts on the crests and the sides, bending in the gusts; a blow-out scoured through the first dune (bare sand, a lobe of it laid down behind) and a path winding through the ridges. The dry sand blows off the crests and drifts in their lee (Weather › Wind: over ~6 m/s it moves; a calm lays it). models/beach.js, models/dunes.js, render/shore.js, render/waterSurface.js (the swash), sim/sand.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Dunes: a sandy shore in an onshore wind (sand banks, the swash, a tide line; dunes with marram, a blow-out, a path)",
+  "description": "A stretch of sandy shore late on a windy afternoon, the wind (8 m/s) blowing in off the sea. From the sea up: the swell shoals and breaks over a sand bank some metres out (pale through the water, a channel cut through it), a low ridge and its runnel close in, then the waterline, where each wave sends a sheet of water up the sand, a lacy line of foam at its edge, and it drains back; the sand it washes is dark and glossy, the sand above its reach pale and dry. Ripple marks lie on the sand under the shallows and on the wet strand, their crests along the waves. Along the tide line shells and clumps of wrack; driftwood above it. Behind the beach three rows of dunes shaped by the wind: each a long gentle slope to the sea, a crest, and a steep slip face to the land, their crests wandering along the shore; marram grass in tufts on the crests and the sides, bending in the gusts; a blow-out scoured through the first dune (bare sand, a lobe of it laid down behind) and a path winding through the ridges. The dry sand blows off the crests and drifts in their lee (Weather › Wind: over ~6 m/s it moves; a calm lays it). models/beach.js, models/dunes.js, render/shore.js, render/waterSurface.js (the swash), sim/sand.js.",
+  "world": {
+   "size": [
+    48,
+    10,
+    66
+   ],
+   "h": 0.25,
+   "ground": "none"
+  },
+  "weather": {
+   "ambient": 17,
+   "humidity": 0.6,
+   "windSpeed": 8,
+   "windDir": 270,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.9,
+   "clouds": 0.25,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 200,
+   "year": 2026,
+   "time": 17.5,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    9,
+    5.4,
+    53
+   ],
+   "target": [
+    30,
+    3.2,
+    38
+   ]
+  },
+  "walkStart": {
+   "p": [
+    24,
+    null,
+    44
+   ],
+   "yaw": 0
+  },
+  "objects": [
+   {
+    "type": "beach",
+    "params": {
+     "length": 48,
+     "depth": 66,
+     "seaLevel": 3,
+     "offshore": 17,
+     "strand": 5,
+     "dry": 8,
+     "dunes": 30,
+     "duneHeight": 2.4,
+     "rows": 3,
+     "blowout": true,
+     "paths": 1,
+     "bars": 1,
+     "marram": 0.5,
+     "driftwood": 1,
+     "tideLine": 1,
+     "seed": 3
+    },
+    "x": 24,
+    "z": 33
+   }
+  ]
+ }
+}

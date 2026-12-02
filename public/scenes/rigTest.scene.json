@@ -1,0 +1,15 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "rigTest",
+ "name": "Soldier rig test (animations, hit areas, gear)",
+ "description": "The sculpted operator on its own page: every animation, the hit areas, the detachable gear, and the squad AI on a range you edit.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Soldier rig test (animations, hit areas, gear)",
+  "description": "The sculpted operator on its own page: every animation, the hit areas, the detachable gear, and the squad AI on a range you edit.",
+  "page": "rig.html"
+ }
+}

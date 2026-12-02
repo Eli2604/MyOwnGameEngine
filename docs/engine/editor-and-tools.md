@@ -645,6 +645,86 @@ the squads' AI, the animals, the dragons and helicopters, the vehicle physics...
 the frame (input, the walk, the places, the render, the HUD), as bars, most first, averaged over
 about a second, with the steps a frame. Off, each mark costs one test of a flag.
 
+### Scene files: new, open, save, save as, bake (PLAN3 DH)
+
+A scene is a data file, `<name>.scene.json` (editor/sceneFile.js), opened, edited, saved and played
+as in an engine's editor. **🌍 Scene ▾ › File**:
+
+- **New scene** — an empty piece of ground (it opens in Edit world).
+- **Open…** (Ctrl+O) — a `.scene.json` from disk: the browser's open dialog (Chrome, Edge), else a file
+  input. Choose its `.bake` with it to start from that. A file dropped on the page opens too.
+- **Open example ▸** — the built-in scenes, each a file of `public/scenes/` (listed in its
+  `index.json`). The *Examples* list below the File menu opens the same files (from the code only
+  where the files cannot be fetched: a page opened from disk, the one-file build).
+- **Save** (Ctrl+S) — into the file it was opened from or last saved as (written in place through the
+  File System Access API); an example, or where the browser has no such API, goes to Save as.
+- **Save as…** (Ctrl+Shift+S) — a new file: the save dialog, else a download (ui/saveFile.js; on a
+  shared page its `downloads` capability).
+- **Bake / Bake every place / Save bake as…** — below.
+- **Starts as** — how the file starts when it is opened: *played as a place* (Play; tick *Walking in
+  it* to start walking), *its movie played* (the intro's or the office raid's film, or the place's 🎬
+  Movie of camera clips), *opened to edit* (Edit world). ▶ beside each plays it that way now.
+
+A **•** before the scene's name in the bar means it changed since it was opened or saved. New, Open
+and the examples ask first: **Save**, **Don't save** or **Cancel**. *Save in this browser* and the
+version history are as before, under *In this browser*.
+
+**The file** (version 1):
+
+```json
+{
+  "format": "fireSim.scene", "version": 1,
+  "id": "suvTrack",
+  "name": "Test track: the luxury SUV (per-wheel dynamics)", "description": "…",
+  "start": { "as": "environment", "walk": false },
+  "scene": { "world": { "size": [130, 5, 60], "h": 0.25, "ground": "soil" }, "weather": { … },
+             "timeScale": 1, "view": { … }, "objects": [ { "type": "terrain", "params": { … }, "x": 65, "z": 30 }, … ],
+             "movie": { … } },
+  "library": { "agents": [ … ], "groups": [ … ], "stories": [ … ], "clips": { … }, "partClips": { … }, "animSets": { … } },
+  "bake": { "file": "suvtrack.bake", "version": 1, "keys": [ "1-…" ] }
+}
+```
+
+- `scene` is a scene description as src/scenarios.js has always written one: the engine's models
+  (src/models/index.js `MODELS`) with their parameters, a terrain's areas and brush layer (its
+  `params.layer`), the weather, a world of places (`zones`, `startZone`, `places`), film cameras and
+  the movie, groups placed with their definitions. Nothing in it is code.
+- `start.as`: `environment` | `movie` | `edit` (`walk`, `zone` optional). Without it: a film (the
+  intro, the office raid) starts as a movie, anything else as a place.
+- A **variant** has `base` (another file's id) and `at` (`zone`, `weather`, `view`, `walkStart`)
+  instead of `scene`: the old scenario keys that are now a place of a world (`temple`: the Fantasy
+  world, starting at the temple).
+- `library`: what of the editor's libraries the scene uses: the agents and groups it names, the
+  stories with a node of it, the clips edited (with their sound cues and imported audio). Opened,
+  they go into the editor's libraries (one of the same name replaced).
+- An older Export JSON (a bare scene description) opens as a version-1 file.
+- One file, not a folder or a zip: a scene has no assets of its own (models are the engine's;
+  imported models are in the model library; a clip's audio is a data URL in its clip). Its bake, being
+  binary, large and made again from the file, goes beside it.
+
+**Bake** (sim/bake.js): builds the start place's world now (or every place of a world: *Bake every
+place*) — its voxels, materials, owners, fuel and temperatures, doors, heaters, people and vehicles
+as they are put down, and the drivers' map of its ground — and keeps it: in this browser (the last
+6 bakes), and with *Save bake as…* as a `.bake` file to keep beside the scene file. Opened again (or restarted while nothing changed, the air temperature included: a running sky
+clock moves it), the place starts from the bake instead of building (the world ×6 quicker in node
+over all the examples; the carrier's flight deck 2.2 s → 0.08 s in the browser). The rest of
+opening a scene (shader programs, figures, textures) is not shortened by it. A bake is keyed by what the
+build depends on: change an object, the voxel size (the quality setting changes it too), the air
+temperature it starts at, or update the engine past a new `BAKE_VERSION`, and it is stale: the place
+is built as ever (re-bake to have it quick again). Not baked: the renderer's meshes, the textures
+(they have their own cache), the fires and the air at the start. Engine developers: bump
+`BAKE_VERSION` in sim/bake.js when what the voxelizer or a model builds changes.
+
+**Opening a file from a link:** `?scene=suvTrack` (an example), `?scene=scenes/my.scene.json` (an
+address), with `&as=environment|movie|edit` and `&walk=1`.
+
+**Adding an example:** write the scene in src/scenarios.js as before (or save it from the editor
+with Save as and put the file in `public/scenes/`), then `node scripts/scenes.mjs export` writes its
+file and the list (`index.json`); `node scripts/scenes.mjs check` (and test/sceneFiles.test.js) says
+when a scene in code and its file differ. `node scripts/scenes.mjs bake [id …] [--all-places]` bakes
+examples to `public/scenes/<id>.bake` for a build or a demo machine (not kept in git); the editor
+uses a served bake when it still fits. `node scripts/scenes.mjs list` lists them.
+
 ### Scene version history
 
 **🌍 Scene ▾ › 🕘 Version history…** (editor/versions.js): the scene's versions, newest first, kept in
@@ -1578,7 +1658,7 @@ lays it again into the empty cells only (models/voxelizer.js buildScene): before
 world is the same voxel for voxel (the docks, the city, the great forest, the village, the castle,
 the temple, the harbour: no voxel differs, the tints within one step of 255; see the differences
 below). From then on the brushes, areas, roads and water edit the real
-landscape; saving the scene (in the browser or Export JSON) keeps it, and loading it lays the
+landscape; saving the scene (in the browser or as a scene file) keeps it, and loading it lays the
 terrain's ground in place of the generator's. A built-in scenario stays as it is in code until it
 is saved as a scene.
 

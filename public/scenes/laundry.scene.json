@@ -1,0 +1,13 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "laundry",
+ "name": "Carrier, islands and a spaceship – Washing line & barbecue",
+ "start": {
+  "as": "environment"
+ },
+ "base": "carrier",
+ "at": {
+  "zone": "garden"
+ }
+}

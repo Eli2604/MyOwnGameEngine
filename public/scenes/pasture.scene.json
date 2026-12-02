@@ -1,0 +1,279 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "pasture",
+ "name": "Pasture: deer, wild boar, a fox, horses, cattle and sheep",
+ "description": "A summer pasture under a wooded ridge. Two knights on barded horses ride along its foot, and the king’s war elephant walks up and down by the cattle with the king and his archers in its howdah; a golden eagle soars over the ridge and stoops on the rabbits. A herd of red deer grazes at the wood’s edge (the stag with his antlers bellows now and then); a sounder of wild boar roots in the ground under the oaks; a fox hunts mice along the old wall and rabbits on the grass (stalking low, then its mousing jump, up and down onto one from above); horses graze in the open, one saddled by the gate (E by it to ride: W/S through the walk, trot, canter and gallop, A/D to turn, E to get down); cattle (a Holstein, a Hereford, a brown cow) graze and lie chewing the cud; a flock of sheep keeps close together. Each herd grazes together, a step at a time, drifting over its ground, and keeps together; walk out to them: one sees you, looks up, and the herd takes flight with it (deer from far off, sheep bunching, cattle only when you are close), at a gallop, then a canter, and stops at a distance to look back. A shot or a fire scatters them all. Come on a boar suddenly at close quarters, corner it or wound it, and it charges. sim/herds.js, render/beasts.js, ai/riding.js, walk/horseRide.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Pasture: deer, wild boar, a fox, horses, cattle and sheep",
+  "description": "A summer pasture under a wooded ridge. Two knights on barded horses ride along its foot, and the king’s war elephant walks up and down by the cattle with the king and his archers in its howdah; a golden eagle soars over the ridge and stoops on the rabbits. A herd of red deer grazes at the wood’s edge (the stag with his antlers bellows now and then); a sounder of wild boar roots in the ground under the oaks; a fox hunts mice along the old wall and rabbits on the grass (stalking low, then its mousing jump, up and down onto one from above); horses graze in the open, one saddled by the gate (E by it to ride: W/S through the walk, trot, canter and gallop, A/D to turn, E to get down); cattle (a Holstein, a Hereford, a brown cow) graze and lie chewing the cud; a flock of sheep keeps close together. Each herd grazes together, a step at a time, drifting over its ground, and keeps together; walk out to them: one sees you, looks up, and the herd takes flight with it (deer from far off, sheep bunching, cattle only when you are close), at a gallop, then a canter, and stops at a distance to look back. A shot or a fire scatters them all. Come on a boar suddenly at close quarters, corner it or wound it, and it charges. sim/herds.js, render/beasts.js, ai/riding.js, walk/horseRide.js.",
+  "world": {
+   "size": [
+    110,
+    12,
+    80
+   ],
+   "h": 0.25,
+   "ground": "grass",
+   "era": 1400
+  },
+  "weather": {
+   "ambient": 21,
+   "humidity": 0.5,
+   "windSpeed": 2.5,
+   "windDir": 0,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 9.5,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "view": {
+   "camera": [
+    90,
+    4.5,
+    78
+   ],
+   "target": [
+    52,
+    1.2,
+    50
+   ]
+  },
+  "walkStart": {
+   "p": [
+    55,
+    null,
+    70
+   ],
+   "yaw": 3.141592653589793
+  },
+  "objects": [
+   {
+    "type": "vegetation",
+    "params": {
+     "shape": "ellipse",
+     "width": 60,
+     "depth": 18,
+     "trees": "mix: temperate",
+     "treeDensity": 5,
+     "treeAge": 40,
+     "shrubs": 5,
+     "vegSeed": 9
+    },
+    "x": 55,
+    "z": 9
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 9,
+     "crownRadius": 3.4,
+     "seed": 3
+    },
+    "x": 88,
+    "z": 30,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 8,
+     "crownRadius": 3,
+     "seed": 4
+    },
+    "x": 96,
+    "z": 40,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "birch",
+     "height": 8,
+     "crownRadius": 1.8,
+     "seed": 6
+    },
+    "x": 22,
+    "z": 30,
+    "y": "auto"
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 14,
+     "height": 0.9,
+     "thickness": 0.4,
+     "material": "stone"
+    },
+    "x": 30,
+    "z": 62,
+    "y": "auto"
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "deer",
+     "count": 7,
+     "range": 22,
+     "seed": 3
+    },
+    "x": 55,
+    "z": 26
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "boar",
+     "count": 5,
+     "range": 12,
+     "seed": 4
+    },
+    "x": 90,
+    "z": 36
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "fox",
+     "range": 12,
+     "seed": 2
+    },
+    "x": 34,
+    "z": 58
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "mouse",
+     "coat": "woodMouse",
+     "count": 4,
+     "range": 4,
+     "seed": 3
+    },
+    "x": 30,
+    "z": 62.45
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "rabbit",
+     "count": 5,
+     "range": 10,
+     "seed": 5
+    },
+    "x": 40,
+    "z": 50
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "horse",
+     "count": 4,
+     "range": 16,
+     "seed": 6
+    },
+    "x": 72,
+    "z": 56
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "horse",
+     "coat": "bay",
+     "tack": true,
+     "range": 2,
+     "seed": 7
+    },
+    "x": 58,
+    "z": 66
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "cattle",
+     "count": 5,
+     "range": 14,
+     "seed": 8
+    },
+    "x": 18,
+    "z": 44
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "sheep",
+     "count": 12,
+     "range": 14,
+     "seed": 9
+    },
+    "x": 82,
+    "z": 66
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "eagle",
+     "range": 40,
+     "seed": 4
+    },
+    "x": 55,
+    "z": 30
+   },
+   {
+    "type": "cavalry",
+    "params": {
+     "kind": "knights",
+     "count": 2,
+     "route": "0,0; 34,0",
+     "side": "blue",
+     "seed": 3
+    },
+    "x": 38,
+    "z": 75
+   },
+   {
+    "type": "cavalry",
+    "params": {
+     "kind": "elephants",
+     "count": 1,
+     "route": "0,0; 0,-14",
+     "side": "blue",
+     "archers": 2,
+     "seed": 4
+    },
+    "x": 8,
+    "z": 66
+   }
+  ]
+ }
+}

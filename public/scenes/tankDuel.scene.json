@@ -1,0 +1,388 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "tankDuel",
+ "name": "Tanks at war, magicians, fire support (ai/tankCrew.js, ai/magicAI.js, ai/fireSupport.js)",
+ "description": "Open ground. A blue tank and a red one, each with a crew of two, the commander up in his hatch: they find each other, lay on with the rod and fire (a short halt for a long shot); hit, the commander goes down inside. Between them a blue fire team and a team of red magicians: the magicians cast at them (fire bolts, gusts, lifting a man and flinging him, fog and a blink when hurt, rain on a fire, night for the dark), and the blue team, closing in, reports it and calls the tank in on them.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Tanks at war, magicians, fire support (ai/tankCrew.js, ai/magicAI.js, ai/fireSupport.js)",
+  "description": "Open ground. A blue tank and a red one, each with a crew of two, the commander up in his hatch: they find each other, lay on with the rod and fire (a short halt for a long shot); hit, the commander goes down inside. Between them a blue fire team and a team of red magicians: the magicians cast at them (fire bolts, gusts, lifting a man and flinging him, fog and a blink when hurt, rain on a fire, night for the dark), and the blue team, closing in, reports it and calls the tank in on them.",
+  "world": {
+   "size": [
+    360,
+    12,
+    80
+   ],
+   "h": 1,
+   "ground": "soil"
+  },
+  "weather": {
+   "ambient": 18,
+   "humidity": 0.5,
+   "windSpeed": 3,
+   "windDir": 0,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 15,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    10,
+    7,
+    22
+   ],
+   "target": [
+    60,
+    2,
+    42
+   ],
+   "edge": "grass",
+   "edgeTrees": {
+    "kinds": [
+     "oak",
+     "birch",
+     "oak"
+    ],
+    "sides": [
+     "n",
+     "s"
+    ],
+    "spacing": 8,
+    "depth": 16
+   }
+  },
+  "walkStart": {
+   "p": [
+    12,
+    null,
+    30
+   ],
+   "yaw": 1.5707963267948966
+  },
+  "objects": [
+   {
+    "type": "terrain",
+    "params": {
+     "width": 180,
+     "depth": 80,
+     "base": 1,
+     "surface": "grass",
+     "moisture": 0.32,
+     "seed": 3,
+     "edge": 0,
+     "areas": [
+      {
+       "name": "Rise (north edge)",
+       "shape": "ellipse",
+       "x": -25,
+       "z": -33,
+       "width": 90,
+       "depth": 18,
+       "height": 3,
+       "slope": 12,
+       "profile": "smooth",
+       "noise": 0.5,
+       "surface": "grass"
+      },
+      {
+       "name": "Rise (south edge)",
+       "shape": "ellipse",
+       "x": 35,
+       "z": 34,
+       "width": 80,
+       "depth": 16,
+       "height": 4,
+       "slope": 12,
+       "profile": "smooth",
+       "noise": 0.5,
+       "surface": "grass"
+      },
+      {
+       "name": "Track",
+       "shape": "rectangle",
+       "x": 0,
+       "z": 2,
+       "width": 182,
+       "depth": 5,
+       "height": 0,
+       "slope": 0,
+       "surface": "soil"
+      },
+      {
+       "name": "Mud",
+       "shape": "ellipse",
+       "x": 30,
+       "z": -9,
+       "width": 12,
+       "depth": 7,
+       "height": 0,
+       "slope": 0,
+       "surface": "mud"
+      },
+      {
+       "name": "Crater",
+       "shape": "ellipse",
+       "x": -15,
+       "z": 14,
+       "width": 7,
+       "depth": 7,
+       "height": -1,
+       "slope": 2.5,
+       "profile": "dome",
+       "surface": "soil"
+      },
+      {
+       "name": "Crater 2",
+       "shape": "ellipse",
+       "x": 55,
+       "z": -18,
+       "width": 6,
+       "depth": 6,
+       "height": -1,
+       "slope": 2,
+       "profile": "dome",
+       "surface": "soil"
+      }
+     ]
+    },
+    "x": 90,
+    "z": 40
+   },
+   {
+    "type": "terrain",
+    "params": {
+     "width": 180,
+     "depth": 80,
+     "base": 1,
+     "surface": "grass",
+     "moisture": 0.32,
+     "seed": 4,
+     "edge": 0,
+     "areas": [
+      {
+       "name": "Rise (north edge)",
+       "shape": "ellipse",
+       "x": 20,
+       "z": -33,
+       "width": 90,
+       "depth": 18,
+       "height": 3,
+       "slope": 12,
+       "profile": "smooth",
+       "noise": 0.5,
+       "surface": "grass"
+      },
+      {
+       "name": "Rise (south edge)",
+       "shape": "ellipse",
+       "x": -30,
+       "z": 34,
+       "width": 80,
+       "depth": 16,
+       "height": 4,
+       "slope": 12,
+       "profile": "smooth",
+       "noise": 0.5,
+       "surface": "grass"
+      },
+      {
+       "name": "Track",
+       "shape": "rectangle",
+       "x": 0,
+       "z": -1,
+       "width": 182,
+       "depth": 5,
+       "height": 0,
+       "slope": 0,
+       "surface": "soil"
+      },
+      {
+       "name": "Mud",
+       "shape": "ellipse",
+       "x": -40,
+       "z": -9,
+       "width": 12,
+       "depth": 7,
+       "height": 0,
+       "slope": 0,
+       "surface": "mud"
+      },
+      {
+       "name": "Crater",
+       "shape": "ellipse",
+       "x": 10,
+       "z": 14,
+       "width": 7,
+       "depth": 7,
+       "height": -1,
+       "slope": 2.5,
+       "profile": "dome",
+       "surface": "soil"
+      },
+      {
+       "name": "Crater 2",
+       "shape": "ellipse",
+       "x": -60,
+       "z": -18,
+       "width": 6,
+       "depth": 6,
+       "height": -1,
+       "slope": 2,
+       "profile": "dome",
+       "surface": "soil"
+      }
+     ]
+    },
+    "x": 270,
+    "z": 40
+   },
+   {
+    "type": "villageHouse",
+    "params": {
+     "width": 7,
+     "depth": 5,
+     "storeys": 1,
+     "ground": "stone",
+     "roof": "tiles",
+     "plasterColor": "white",
+     "seed": 21
+    },
+    "x": 205,
+    "z": 12,
+    "y": "auto",
+    "rotation": 15
+   },
+   {
+    "type": "woodPile",
+    "params": {
+     "arrangement": "stack",
+     "logs": 12,
+     "logLength": 2,
+     "logRadius": 0.18,
+     "moisture": 0.2,
+     "stones": false
+    },
+    "x": 196,
+    "z": 16,
+    "y": "auto"
+   },
+   {
+    "type": "boulder",
+    "params": {
+     "size": 1.4,
+     "seed": 31
+    },
+    "x": 64,
+    "z": 22,
+    "y": "auto"
+   },
+   {
+    "type": "boulder",
+    "params": {
+     "size": 1.1,
+     "seed": 32
+    },
+    "x": 140,
+    "z": 50,
+    "y": "auto"
+   },
+   {
+    "type": "boulder",
+    "params": {
+     "size": 1.6,
+     "seed": 33
+    },
+    "x": 232,
+    "z": 30,
+    "y": "auto"
+   },
+   {
+    "type": "boulder",
+    "params": {
+     "size": 1.2,
+     "seed": 34
+    },
+    "x": 300,
+    "z": 60,
+    "y": "auto"
+   },
+   {
+    "type": "tank",
+    "params": {
+     "side": "blue",
+     "crewMen": 2
+    },
+    "x": 20,
+    "z": 40,
+    "y": "auto"
+   },
+   {
+    "type": "tank",
+    "params": {
+     "side": "red",
+     "crewMen": 2
+    },
+    "x": 320,
+    "z": 44,
+    "y": "auto",
+    "rotation": 180
+   },
+   {
+    "type": "squad",
+    "params": {
+     "unit": "Alpha",
+     "side": "blue",
+     "size": 4,
+     "threatX": 0,
+     "threatZ": 60
+    },
+    "x": 120,
+    "z": 20
+   },
+   {
+    "type": "squad",
+    "params": {
+     "unit": "Magi",
+     "side": "red",
+     "size": 3,
+     "archetype": "magician",
+     "skill": "elite",
+     "threatX": 0,
+     "threatZ": -40
+    },
+    "x": 150,
+    "z": 62
+   }
+  ]
+ }
+}

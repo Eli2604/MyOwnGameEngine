@@ -1,0 +1,26 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "castleBridge",
+ "name": "Fantasy world – Castle (the drawbridge)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "fantasy",
+ "at": {
+  "zone": "castle",
+  "view": {
+   "camera": [
+    16,
+    11.6,
+    9.4
+   ],
+   "target": [
+    16,
+    11.4,
+    18
+   ],
+   "walk": false
+  }
+ }
+}

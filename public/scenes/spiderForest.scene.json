@@ -1,0 +1,259 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "spiderForest",
+ "name": "Spider forest: the giant spider in its web, monkeys in the trees, songbirds",
+ "description": "A small stand of pines and oaks on a misty morning (the creatures of the Fantasy world’s forests, close up and quick to build). Between two pines a giant spider’s web (4 m high, its prey wrapped in it): the spider (legs spanning 3.4 m) waits at its hub, head down. Walk into the web and you stick; it feels the web shake and rushes to you. Come near it on the ground and it climbs a trunk over your way and drops onto you on its thread; it bites (its venom slows you), wraps you in silk and drags you to its web. A torch (2) or fire drives it off; shoot it (7) and it falls, its legs curling up. A troop of macaques moves through the crowns (climbing, leaping from tree to tree, grooming, eating, calling), comes down to the ground now and then and flees up the trees from you, a shot or the spider; a young one comes to look at you if you stand still. Songbirds flit from crown to crown and sing. src/sim/giantSpider.js, src/sim/monkeys.js, src/render/giantSpider.js, src/render/monkeys.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Spider forest: the giant spider in its web, monkeys in the trees, songbirds",
+  "description": "A small stand of pines and oaks on a misty morning (the creatures of the Fantasy world’s forests, close up and quick to build). Between two pines a giant spider’s web (4 m high, its prey wrapped in it): the spider (legs spanning 3.4 m) waits at its hub, head down. Walk into the web and you stick; it feels the web shake and rushes to you. Come near it on the ground and it climbs a trunk over your way and drops onto you on its thread; it bites (its venom slows you), wraps you in silk and drags you to its web. A torch (2) or fire drives it off; shoot it (7) and it falls, its legs curling up. A troop of macaques moves through the crowns (climbing, leaping from tree to tree, grooming, eating, calling), comes down to the ground now and then and flees up the trees from you, a shot or the spider; a young one comes to look at you if you stand still. Songbirds flit from crown to crown and sing. src/sim/giantSpider.js, src/sim/monkeys.js, src/render/giantSpider.js, src/render/monkeys.js.",
+  "world": {
+   "size": [
+    30,
+    14,
+    26
+   ],
+   "h": 0.25,
+   "ground": "grass"
+  },
+  "weather": {
+   "ambient": 12,
+   "humidity": 0.88,
+   "windSpeed": 1,
+   "windDir": 60,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0.25,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "autumn",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 270,
+   "year": 2026,
+   "time": 8.5,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "view": {
+   "camera": [
+    13.4,
+    1.75,
+    8.3
+   ],
+   "target": [
+    14.3,
+    2.35,
+    12.7
+   ]
+  },
+  "walkStart": {
+   "p": [
+    12,
+    null,
+    4
+   ],
+   "yaw": 0
+  },
+  "objects": [
+   {
+    "type": "grass",
+    "params": {
+     "width": 28,
+     "depth": 24,
+     "height": 0.25,
+     "density": 0.5,
+     "moisture": 0.5,
+     "clearRadius": 0
+    },
+    "x": 15,
+    "z": 13,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "pine",
+     "height": 8,
+     "crownRadius": 1.6,
+     "seed": 2
+    },
+    "x": 12,
+    "z": 12,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "pine",
+     "height": 9,
+     "crownRadius": 1.6,
+     "seed": 3
+    },
+    "x": 16.5,
+    "z": 13,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "pine",
+     "height": 10,
+     "crownRadius": 1.6,
+     "seed": 4
+    },
+    "x": 8,
+    "z": 16,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 7,
+     "crownRadius": 2.6,
+     "seed": 5
+    },
+    "x": 20,
+    "z": 17,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "pine",
+     "height": 9,
+     "crownRadius": 1.6,
+     "seed": 6
+    },
+    "x": 13,
+    "z": 20,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "pine",
+     "height": 10,
+     "crownRadius": 1.6,
+     "seed": 7
+    },
+    "x": 6,
+    "z": 10,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "pine",
+     "height": 8,
+     "crownRadius": 1.6,
+     "seed": 8
+    },
+    "x": 24,
+    "z": 11,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 7,
+     "crownRadius": 2.6,
+     "seed": 9
+    },
+    "x": 17,
+    "z": 23,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "pine",
+     "height": 10,
+     "crownRadius": 1.6,
+     "seed": 10
+    },
+    "x": 9,
+    "z": 22,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "pine",
+     "height": 8,
+     "crownRadius": 1.6,
+     "seed": 11
+    },
+    "x": 22,
+    "z": 6,
+    "y": "auto"
+   },
+   {
+    "type": "giantSpider",
+    "params": {
+     "span": 3.4,
+     "cocoons": 4,
+     "seed": 5
+    },
+    "x": 14.3,
+    "z": 12.5,
+    "y": "auto"
+   },
+   {
+    "type": "monkeys",
+    "params": {
+     "species": "macaque",
+     "count": 6,
+     "range": 12,
+     "seed": 2
+    },
+    "x": 14,
+    "z": 17,
+    "y": "auto"
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "songbird",
+     "count": 7,
+     "range": 9,
+     "seed": 4
+    },
+    "x": 12,
+    "z": 18
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "rabbit",
+     "count": 2,
+     "range": 5,
+     "seed": 6
+    },
+    "x": 22,
+    "z": 20
+   }
+  ]
+ }
+}

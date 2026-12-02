@@ -1,0 +1,273 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "apeGlade",
+ "name": "Ape glade: a troop of gorillas behind its silverback, a pool they will not cross",
+ "description": "A glade in a warm forest on a still morning, a pool along its east side. A troop of gorillas lives here: a silverback (the silver saddle of his back, the crest of his skull), females, a blackback and the young. He feeds a while and moves on to another spot of the glade, knuckle-walking; the troop follows him and settles round him where he stops: sitting and feeding (a hand to the mouth, the jaw chewing), pulling up stems and carrying them off to eat, grooming each other, the young up a tree and down again. They are afraid of water: the pool bounds their range; come to its edge they stop, hesitate and hoot, and fleeing they go along the bank, not through it. Walk up to them: the silverback puts himself between you and his troop, rises on his legs, hoots and beats his chest, tears up a branch and throws it at you, then charges on all fours and stops short of you, slapping the ground. Stay and he does it again; a shot sends the whole troop off (he goes last). Sculpted bodies (their muscles, hands with fingers, a face that reads), their hair in shells; how fine by the quality (Graphics). sim/apes.js, sim/waterShy.js, render/apes.js, render/apeAnatomy.js, render/sculpt.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Ape glade: a troop of gorillas behind its silverback, a pool they will not cross",
+  "description": "A glade in a warm forest on a still morning, a pool along its east side. A troop of gorillas lives here: a silverback (the silver saddle of his back, the crest of his skull), females, a blackback and the young. He feeds a while and moves on to another spot of the glade, knuckle-walking; the troop follows him and settles round him where he stops: sitting and feeding (a hand to the mouth, the jaw chewing), pulling up stems and carrying them off to eat, grooming each other, the young up a tree and down again. They are afraid of water: the pool bounds their range; come to its edge they stop, hesitate and hoot, and fleeing they go along the bank, not through it. Walk up to them: the silverback puts himself between you and his troop, rises on his legs, hoots and beats his chest, tears up a branch and throws it at you, then charges on all fours and stops short of you, slapping the ground. Stay and he does it again; a shot sends the whole troop off (he goes last). Sculpted bodies (their muscles, hands with fingers, a face that reads), their hair in shells; how fine by the quality (Graphics). sim/apes.js, sim/waterShy.js, render/apes.js, render/apeAnatomy.js, render/sculpt.js.",
+  "world": {
+   "size": [
+    44,
+    14,
+    36
+   ],
+   "h": 0.25,
+   "ground": "none"
+  },
+  "weather": {
+   "ambient": 24,
+   "humidity": 0.7,
+   "windSpeed": 1,
+   "windDir": 60,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0.05,
+   "sunshine": 0.8,
+   "clouds": 0.3,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 180,
+   "year": 2026,
+   "time": 9.5,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    25.5,
+    3.1,
+    16.2
+   ],
+   "target": [
+    17.5,
+    1.9,
+    18.5
+   ]
+  },
+  "walkStart": {
+   "p": [
+    10,
+    null,
+    6
+   ],
+   "yaw": 0.4
+  },
+  "objects": [
+   {
+    "type": "terrain",
+    "params": {
+     "width": 44,
+     "depth": 36,
+     "base": 1.5,
+     "surface": "grass",
+     "moisture": 0.4,
+     "areas": [
+      {
+       "name": "Pool",
+       "shape": "ellipse",
+       "x": 13,
+       "z": 2,
+       "width": 12,
+       "depth": 26,
+       "height": -1.3,
+       "slope": 2.5,
+       "surface": "water",
+       "level": -0.25
+      },
+      {
+       "name": "Rise",
+       "shape": "ellipse",
+       "x": -10,
+       "z": 6,
+       "width": 16,
+       "depth": 12,
+       "height": 0.7,
+       "slope": 6,
+       "surface": "grass"
+      }
+     ]
+    },
+    "x": 22,
+    "z": 18
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 9,
+     "crownRadius": 3,
+     "seed": 3
+    },
+    "x": 8,
+    "z": 12,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 10,
+     "crownRadius": 3,
+     "seed": 4
+    },
+    "x": 13,
+    "z": 22,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "beech",
+     "height": 11,
+     "crownRadius": 3,
+     "seed": 5
+    },
+    "x": 20,
+    "z": 26,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 9,
+     "crownRadius": 3,
+     "seed": 6
+    },
+    "x": 22,
+    "z": 12,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "beech",
+     "height": 10,
+     "crownRadius": 3,
+     "seed": 7
+    },
+    "x": 6,
+    "z": 24,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 9,
+     "crownRadius": 3,
+     "seed": 8
+    },
+    "x": 16,
+    "z": 30,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "beech",
+     "height": 10,
+     "crownRadius": 3,
+     "seed": 9
+    },
+    "x": 25,
+    "z": 31,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 9,
+     "crownRadius": 3,
+     "seed": 10
+    },
+    "x": 4,
+    "z": 5,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "beech",
+     "height": 10,
+     "crownRadius": 3,
+     "seed": 11
+    },
+    "x": 19,
+    "z": 4,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "oak",
+     "height": 9,
+     "crownRadius": 3,
+     "seed": 12
+    },
+    "x": 40,
+    "z": 8,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "beech",
+     "height": 10,
+     "crownRadius": 3,
+     "seed": 13
+    },
+    "x": 41,
+    "z": 26,
+    "y": "auto"
+   },
+   {
+    "type": "apes",
+    "params": {
+     "species": "gorilla",
+     "count": 8,
+     "range": 14,
+     "seed": 4
+    },
+    "x": 17,
+    "z": 18,
+    "y": "auto"
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "songbird",
+     "count": 6,
+     "range": 10,
+     "seed": 4
+    },
+    "x": 12,
+    "z": 20
+   }
+  ]
+ }
+}

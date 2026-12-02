@@ -1,0 +1,123 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "shakeSea",
+ "name": "Rotor wash and a blast at sea: spray rings, a dome and a plume, waves up the beach (PLAN3 CY)",
+ "description": "A sandy shore, the sea to the south. A helicopter hovers low over the water off the beach: its wash blows a ring of spray and ripples out across the sea, flattens the marram on the dunes when it drifts in. Set a charge off in the water (&blast=x,y,z,energy, under the sea level): the surface lifts into a white dome, the plume bursts up through it, the rings run out and break up the beach, the fish near it stunned. sim/shake.js, render/shakeFx.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Rotor wash and a blast at sea: spray rings, a dome and a plume, waves up the beach (PLAN3 CY)",
+  "description": "A sandy shore, the sea to the south. A helicopter hovers low over the water off the beach: its wash blows a ring of spray and ripples out across the sea, flattens the marram on the dunes when it drifts in. Set a charge off in the water (&blast=x,y,z,energy, under the sea level): the surface lifts into a white dome, the plume bursts up through it, the rings run out and break up the beach, the fish near it stunned. sim/shake.js, render/shakeFx.js.",
+  "world": {
+   "size": [
+    80,
+    30,
+    90
+   ],
+   "h": 0.5,
+   "ground": "none"
+  },
+  "weather": {
+   "ambient": 18,
+   "humidity": 0.6,
+   "windSpeed": 2,
+   "windDir": 270,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.85,
+   "clouds": 0.25,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 200,
+   "year": 2026,
+   "time": 16.5,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    20,
+    9,
+    30
+   ],
+   "target": [
+    42,
+    3,
+    62
+   ]
+  },
+  "walkStart": {
+   "p": [
+    40,
+    null,
+    30
+   ],
+   "yaw": 0
+  },
+  "objects": [
+   {
+    "type": "beach",
+    "params": {
+     "length": 80,
+     "depth": 90,
+     "seaLevel": 3,
+     "offshore": 40,
+     "strand": 6,
+     "dry": 10,
+     "dunes": 30,
+     "duneHeight": 2.4,
+     "rows": 2,
+     "blowout": false,
+     "paths": 0,
+     "bars": 1,
+     "marram": 0.6,
+     "driftwood": 1,
+     "tideLine": 1,
+     "seed": 5
+    },
+    "x": 40,
+    "z": 45
+   },
+   {
+    "type": "helicopter",
+    "params": {
+     "side": "friendly",
+     "mission": "hover",
+     "start": "air",
+     "soldiers": 0,
+     "doorGuns": "none",
+     "fromX": -20,
+     "fromZ": 0,
+     "altitude": 12,
+     "hoverAlt": 6,
+     "cruise": 15,
+     "callsign": "Dustoff"
+    },
+    "x": 46,
+    "z": 72,
+    "rotation": 0
+   }
+  ]
+ }
+}

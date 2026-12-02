@@ -1,0 +1,106 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "feast",
+ "name": "The king's feast: the jester's fire show in the great hall",
+ "description": "The castle's great hall on its own (as it stands in the Fantasy world's castle: models/greatHall.js), on an autumn evening: a hammer-beam roof, tapestries and banners, a fire in the great fireplace, chandeliers of candles, the king on his throne on the dais, his nobles at the high table, lords, ladies and knights down the long tables, servants bringing dishes and wine, minstrels by the fire. On the open floor the jester in motley juggles lit torches, breathes fire (a real jet of flame and heat: what it reaches catches) and spins fire poi; the hall claps, laughs and flinches. sim/feast.js, render/greatHall.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "The king's feast: the jester's fire show in the great hall",
+  "description": "The castle's great hall on its own (as it stands in the Fantasy world's castle: models/greatHall.js), on an autumn evening: a hammer-beam roof, tapestries and banners, a fire in the great fireplace, chandeliers of candles, the king on his throne on the dais, his nobles at the high table, lords, ladies and knights down the long tables, servants bringing dishes and wine, minstrels by the fire. On the open floor the jester in motley juggles lit torches, breathes fire (a real jet of flame and heat: what it reaches catches) and spins fire poi; the hall claps, laughs and flinches. sim/feast.js, render/greatHall.js.",
+  "world": {
+   "size": [
+    16,
+    12,
+    13
+   ],
+   "h": 0.25,
+   "ground": "concrete"
+  },
+  "weather": {
+   "ambient": 12,
+   "humidity": 0.5,
+   "windSpeed": 0.5,
+   "windDir": 0,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "autumn",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 290,
+   "year": 2026,
+   "time": 20.5,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "exposure": "indoor",
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    3,
+    4.2,
+    9.8
+   ],
+   "target": [
+    11.5,
+    1.5,
+    5.4
+   ]
+  },
+  "walkStart": {
+   "p": [
+    6,
+    null,
+    6.6
+   ],
+   "yaw": -1.5707963267948966
+  },
+  "objects": [
+   {
+    "type": "greatHall",
+    "params": {
+     "standalone": true
+    },
+    "x": 11,
+    "z": 14.6,
+    "y": 1
+   },
+   {
+    "type": "woodPile",
+    "params": {
+     "arrangement": "teepee",
+     "logs": 6,
+     "logLength": 0.9,
+     "logRadius": 0.09,
+     "moisture": 0.08,
+     "stones": false
+    },
+    "x": 2.42,
+    "z": 6.6,
+    "y": "auto",
+    "ignite": true
+   }
+  ]
+ }
+}

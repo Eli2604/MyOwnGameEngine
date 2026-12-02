@@ -1,0 +1,13 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "heliBattleCamp",
+ "name": "Helicopter battle: carrier and military base – Military base (camp island)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "heliBattle",
+ "at": {
+  "zone": "camp"
+ }
+}

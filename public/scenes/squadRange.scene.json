@@ -1,0 +1,215 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "squadRange",
+ "name": "Squad on a range: bounding overwatch",
+ "description": "A fire team of sculpted, rigged soldiers (a commander, a gunner and two riflemen) advances on a threat across a desert range by bounding overwatch: one team runs or walks with rifles up to cover behind the brick walls and wooden crates while the other covers it, crouched and firing bursts (real rounds: tracers and holes in the walls), then the commander signals and they swap. On first contact, when the threat moves and when a man is down, the radio man of each team calls it in on the radio on his chest and the other team (Bravo, on the left flank) answers. The second rifleman of Bravo is a flame trooper: close to the threat he stands up and fires his flame gun (it sets the crates alight); he cannot fire it crouched. Everyone carries a compact carbine on his back. The drone operator of Alpha stays back: on contact he takes his backpack off, kneels, takes a quadcopter out, sets it down, pulls his goggles on and flies it over the threat. A rifleman throws hand grenades at the threat (the same grenades and blasts as the grenade tool). West of the walls stands a lookout: a concrete deck 3 m up on pillars with a staircase and glass rails; the gunners climb the stairs and take it as overwatch (from up there they see over the walls), and come down by the stairs when the team moves on. Throw your own grenades at them, place walls and crates (Place new object) or move the threat (tool: Squad: set the threat). The rig test page (Soldier rig test) has every animation, the hit areas and the gear on its own.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Squad on a range: bounding overwatch",
+  "description": "A fire team of sculpted, rigged soldiers (a commander, a gunner and two riflemen) advances on a threat across a desert range by bounding overwatch: one team runs or walks with rifles up to cover behind the brick walls and wooden crates while the other covers it, crouched and firing bursts (real rounds: tracers and holes in the walls), then the commander signals and they swap. On first contact, when the threat moves and when a man is down, the radio man of each team calls it in on the radio on his chest and the other team (Bravo, on the left flank) answers. The second rifleman of Bravo is a flame trooper: close to the threat he stands up and fires his flame gun (it sets the crates alight); he cannot fire it crouched. Everyone carries a compact carbine on his back. The drone operator of Alpha stays back: on contact he takes his backpack off, kneels, takes a quadcopter out, sets it down, pulls his goggles on and flies it over the threat. A rifleman throws hand grenades at the threat (the same grenades and blasts as the grenade tool). West of the walls stands a lookout: a concrete deck 3 m up on pillars with a staircase and glass rails; the gunners climb the stairs and take it as overwatch (from up there they see over the walls), and come down by the stairs when the team moves on. Throw your own grenades at them, place walls and crates (Place new object) or move the threat (tool: Squad: set the threat). The rig test page (Soldier rig test) has every animation, the hit areas and the gear on its own.",
+  "world": {
+   "size": [
+    36,
+    5,
+    36
+   ],
+   "h": 0.2,
+   "ground": "quarrySand"
+  },
+  "weather": {
+   "ambient": 31,
+   "humidity": 0.2,
+   "windSpeed": 2,
+   "windDir": 0,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 10,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    14,
+    16,
+    26
+   ]
+  },
+  "objects": [
+   {
+    "type": "wall",
+    "params": {},
+    "x": 14.5,
+    "z": 23.5,
+    "rotation": 0
+   },
+   {
+    "type": "crate",
+    "params": {},
+    "x": 20.6,
+    "z": 24.2,
+    "rotation": 0
+   },
+   {
+    "type": "crate",
+    "params": {},
+    "x": 21.7,
+    "z": 24.2,
+    "rotation": 0
+   },
+   {
+    "type": "wall",
+    "params": {},
+    "x": 22.6,
+    "z": 19.5,
+    "rotation": 90
+   },
+   {
+    "type": "crate",
+    "params": {},
+    "x": 16.8,
+    "z": 19.6,
+    "rotation": 0
+   },
+   {
+    "type": "wall",
+    "params": {},
+    "x": 13,
+    "z": 16.5,
+    "rotation": 90
+   },
+   {
+    "type": "wall",
+    "params": {},
+    "x": 16.5,
+    "z": 14.4,
+    "rotation": 0
+   },
+   {
+    "type": "crate",
+    "params": {},
+    "x": 21.2,
+    "z": 13.8,
+    "rotation": 0
+   },
+   {
+    "type": "wall",
+    "params": {},
+    "x": 23.4,
+    "z": 10.6,
+    "rotation": 0
+   },
+   {
+    "type": "crate",
+    "params": {},
+    "x": 14.4,
+    "z": 10.2,
+    "rotation": 0
+   },
+   {
+    "type": "crate",
+    "params": {},
+    "x": 18.6,
+    "z": 9.4,
+    "rotation": 0
+   },
+   {
+    "type": "deck",
+    "params": {},
+    "x": 4.5,
+    "z": 18
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 8,
+     "height": 0.9,
+     "thickness": 0.3
+    },
+    "x": 18,
+    "z": 26.6
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 4,
+     "height": 0.6,
+     "thickness": 0.3
+    },
+    "x": 11,
+    "z": 26.6
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 4,
+     "height": 1.6,
+     "thickness": 1,
+     "material": "concrete"
+    },
+    "x": 11,
+    "z": 21.5
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 4,
+     "height": 1.6,
+     "thickness": 1,
+     "material": "concrete"
+    },
+    "x": 11,
+    "z": 22.5
+   },
+   {
+    "type": "squad",
+    "params": {
+     "unit": "Alpha",
+     "threatX": 0,
+     "threatZ": -21,
+     "droneOperator": true
+    },
+    "x": 18,
+    "z": 29
+   },
+   {
+    "type": "squad",
+    "params": {
+     "unit": "Bravo",
+     "threatX": 12,
+     "threatZ": -21,
+     "flameTrooper": true
+    },
+    "x": 6,
+    "z": 29
+   }
+  ]
+ }
+}
