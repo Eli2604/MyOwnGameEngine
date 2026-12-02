@@ -119,7 +119,7 @@ export class WorldSurface {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vGlow;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + GLOW_CRUST_GLSL);
       injectPBR(shader, 'voxel', 'world', false, { head: ROAD_ICE_HEAD, body: ROAD_ICE_BODY });
       addCloudShadow(shader);
       // (and the shore at the sea's edge: the swash, the ripple marks on its sand)
@@ -994,6 +994,22 @@ export { CHUNK, BATCH, SHARP_OF_MAT, PBR };
  * share with something solid over the vertex (render/pbr.js PBR_ROOF_GLSL: indoors the sky's
  * light comes in grey and less of it). The world's colTop: the highest solid of each column.
  */
+/**
+ * What glows (molten rock, embers, hot iron: the voxels' heat colour) glows from its cracks: by the
+ * surface's relief and a crust's broken plates, the hollows bright, the crust dark and cooling
+ * (a lava pool was a flat grey slab under one even glow that bloomed into a sprite).
+ */
+export const GLOW_CRUST_GLSL = `
+{
+  float gl = max(vGlow.r, max(vGlow.g, vGlow.b));
+  if (gl > 0.0) {
+    float plates = abs(pbrVN(vPbrP.xz * 1.3 + 7.1) - pbrVN(vPbrP.xz * 1.3 + 2.3));
+    float crk = smoothstep(0.6, 0.3, pbr.h + 0.35 * smoothstep(0.02, 0.16, plates) - 0.2);
+    // (the crust over a bright melt dark, its cracks bright; the brightest held under the bloom's blow-out)
+    totalEmissiveRadiance += vGlow * mix(0.14, 1.5, crk) / (1.0 + 0.25 * gl);
+  }
+}`;
+
 export function roofShare(w, pos, nrm, nv) {
   const out = new Float32Array(nv);
   const { nx, nz, h, colTop } = w;
