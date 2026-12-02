@@ -350,7 +350,7 @@ const SENSES = {
         if (m <= 0.0) continue;
         vec2 q = (p - A) / max(1e-4, uCapW[i] * uAspect) * 3.0;
         vec2 wv = vec2(n(q + vec2(uTime * 1.7, 0.0)), n(q + vec2(0.0, -uTime * 2.1) + 4.3)) - 0.5;
-        uv += wv * m * uCapK[i] * uCapW[i] * 0.55;
+        uv += wv * m * uCapK[i] * uCapW[i] * 1.1;
         edge += m * (1.0 - m) * 4.0 * uCapK[i];
       }
       vec3 c;
@@ -360,7 +360,7 @@ const SENSES = {
         c = mix(texture2D(tDiffuse, uv + o * 0.3).rgb, texture2D(tDiffuse, uv + o).rgb, 0.45 * min(1.0, uDizzy * 1.5));
       } else c = bl > 0.0005 ? blur(uv, bl) : texture2D(tDiffuse, uv).rgb;
       if (uDizzy > 0.001 && bl > 0.0005) c = mix(c, blur(uv, bl), 0.6);
-      c += vec3(0.06) * edge;
+      c += vec3(0.1) * edge;
       // dust: a sandy haze, the colours flattened
       float g = dot(c, vec3(0.299, 0.587, 0.114));
       c = mix(c, mix(vec3(g), vec3(0.62, 0.52, 0.38) * (0.6 + 0.5 * g), 0.6), clamp(uDust * 0.45, 0.0, 0.6));

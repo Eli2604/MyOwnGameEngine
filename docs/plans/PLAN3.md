@@ -3188,9 +3188,110 @@ streamlines on the map and in the view)" and "bamboo forests (a bamboo grove as 
   - Bamboo: the leaf sprays read as clusters from afar; no culms bursting with a crack in a fire; dark
     dead-wood blocks under the grove (the forest's `deadWood` objects) not looked into.
 
+## Phase DF — spells aimed and unseen, what can happen to a body, the senses dulled
+
+**Status: built 2026-12-02 (branch `bodyCombat`); node-tested; seen in a browser (below).****
+The request (user, 2026-12-01; docs/TODO.md item 4, *agents*: the bullets *Spells*, *What can happen to
+a body*, *Senses*): "invisibility: a shimmer when moving; seen by dogs or heat; every spell can be aimed
+at a place, with a radius; spell areas drawn with a fluid-like shader edge"; "set on fire; crushed by
+falling bricks; thrown aside by a blast; losing limbs or the head to a sword stroke or an explosion
+(severed parts with the anatomy, bleeding)"; "dust (from a blast in sand, a sandstorm) blinds and makes
+them cough; a flashbang blinds for seconds; a close bang deafens for a while (muffled sound, ringing),
+makes them dizzy, and spoils the aim".
+([people-and-ai.md](../engine/people-and-ai.md#what-can-happen-to-a-body-the-senses-dulled-spells-aimed-and-unseen-plan3-df))
+
+- **Invisibility** (ai/magic.js `castInvisibility`, a node of the Magic branch under Ward): on him, or on
+  everyone of his side in his circle, for 8–20 s by skill (fading in 0.6 s, out 1 s; a shot of his own
+  shows him a moment). Seen (ai/perception.js `invisK`): still, 2 % of him and only within 2.5 m;
+  moving, a shimmer (12 % + 6 % a m/s, out to 30 m). Thermals and any heat sight (`prof.heat`: m.thermal)
+  see him as ever; a dog's nose (sim/dogs.js) never looked. A squad with an unseen enemy within 80 m
+  goes on thermals; a hurt magician casts it on himself if they have none on (ai/magicAI.js). Drawn: his
+  figure hidden, the light behind bent round his outline in a post pass (render/post.js SENSES: up to 4,
+  the nearest within 80 m; faint still, strong as he runs).
+- **Every spell aimed with a radius** (ai/magic.js `spellArea`, `spellAim`; `castSpell(… { at, r })`):
+  a circle within the spell's range and size (fire bolt 0.4–3 m to 30 m, gust, ward, invisibility,
+  the local weather 8–45 m, the gravity and time zones ½–1.6× their radius), its cost × r / r0: a fire
+  bolt bursts over its circle (fire round its edge, the men in it alight), a gust reaches it, a ward as
+  wide, a weather zone or a zone that big there. You: **I held** shows the circle where you look (red
+  when it cannot be cast), **the wheel** sizes it, **let go** casts (walk/walk.js); telekinesis and the
+  global weather cast at once.
+- **Spell areas with a fluid edge** (render/spellAreas.js): each area a disc on the voxels' tops, its
+  edge a band of domain-warped noise flowing round and out (ink in water), brightest at the rim, a veil
+  inside, swelling in and thinning out; the targeting circle crisp with a turning dashed ring. The
+  zones' spheres (render/zoneFx.js) flow the same way at their rim, at the zone's pace.
+- **Set on fire** (sim/bodyHarm.js, from `e.onFire` as before: walking into flames, a fire arrow, the
+  dragon, a bolt): his clothes burn region by region (the 18 of sim/bodyWeather.js), climbing ×2.2 faster
+  than round and ×4 faster than down, faster as he runs; the clothes' fuel used up, the skin charred under
+  them (`char`, drawn as a soot crust through the figure's mud mask); harm 9 /s all alight. He panics and
+  runs (1.2 s elite … 4.5 s a recruit or a civilian), then **stops, drops and rolls** (rollLeft/rollRight,
+  the flames smothered), up once out; water or a downpour puts him out; the dead burn on. Flames drawn
+  per region alight, lying along him when down (render/bodyHarmFx.js; LOD 1 / ½ / ⅕ / 0 at 25 / 60 /
+  120 m). For all the world's men now (the guards' own catch-fire moved there).
+- **Crushed** (`crushBody`, from sim/collapse.js's falling masonry): the part flattened on his figure
+  (its bones squashed across the blow, the parts beyond kept), blood pressed out under him; a skull
+  past 600 J or a chest past 1400 J dead.
+- **Thrown by a blast** (`blastThrow`, from sim/fragments.js's push): past 2.2 m/s of Δv (a 3 MJ charge
+  a metre off; a grenade only at contact) he goes as a body through sim/thrown.js (kind 'blast': up and
+  out, off walls, down, rolling, hurt by what he meets), drawn limp.
+- **Severed** (`sever`; a sword's cut by `severChance`: the blade's energy against the bone's
+  strength, a forearm likelier than an upper arm, the neck rarely, a thigh never; a blast by its
+  impulse at each limb, `blastSever`: past 380 Pa·s, sure by 1030, two at most): the segments gone
+  (sim/anatomy.js `posed`: shots pass where it was), the stump bleeding its artery's rate, an arm
+  off no gun, a leg off crawling, the head off dead. The part a body of its own (`w.bodyParts`, 24 at
+  most): tumbling, bouncing, rolling to rest, bleeding from its cut, a pool under it; drawn with its
+  sleeve or trouser leg, the hand or the boot, the cut showing the anatomy (skin, fat, muscle in
+  bundles, the bone's ring and marrow; two bones in a forearm or shin; the neck's spine, windpipe and
+  arteries); on his figure the bone folded to nothing and the same cut on the stump.
+- **The senses dulled** (sim/senses.js; `e.dulled`, the same rules for you: walk/walk.js): a **flash**
+  blinds by how he faces it (in front 5 s at 2 m, to the side a third, behind a twelfth), sight down to
+  3 m; a **bang** deafens by its level at his ears (the source's dB at 1 m − 20 log d − the walls; over
+  140 dB, 0.6 s a dB, up to 30 s: hearing ×0.06) and over 158 dB makes him **dizzy** (sway, stumbles,
+  aim off); **dust** (a blast on sand, soil, ash: a cloud growing to 3.2× the blast's radius, drifting
+  with the wind, gone in ~14 s; a sandstorm: sim/sand.js's blowing sand) fills his eyes (cleared over
+  3.5 s out of it; goggles or a mask keep it out) and makes him cough (heard, 62 dB). The AI: its sight
+  and hearing cut (ai/perception.js `senses`), its shots off by `e.dulled.aim` (the squads' fire, the
+  guards'). You: the white and a blur (the visor and the post pass), a sandy haze, double sight, the
+  view swaying and wandering while dizzy, the sound muffled (the master's low-pass to 400 Hz) with a
+  ringing that fades (audio/sound.js `ringing`), coughing.
+- **Costs** (node, 40 men): idle 6–45 µs a step (a flame lookup a man every 0.25 s; the timings spread
+  with the machine's load), busy 80–370 µs (10 burning, 10 blinded, a dust cloud, 6 parts flying);
+  invisibility, aimed spells: nothing a step but the spell's own. Drawn: render/bodyHarmFx.js 0.1 ms a frame (0.2–0.3 at most) with an unseen man, a burning one, a part and
+  its stump; the senses pass one full-screen pass only while it has work (off otherwise); the circles a draw each.
+- **Tests**: [test/bodyCombat.test.js](../../test/bodyCombat.test.js) (the flash by facing, the bang by
+  level, dizzy close, worn off; a flashbang in a world; dust on sand and not on concrete, coughing,
+  goggles; invisibility still and moving, thermals; the aimed circles' range, size and cost, a zone of
+  the circle's size, invisibility on one's own side; burning upwards, panic, the roll, out, char; crushed
+  to death; thrown by a charge; severed by a sword, the part at rest bleeding, the head, a blast; the
+  costs; the parts, stumps, circles and the unseen drawn); destruction, wounds, anatomy, magic,
+  zoneMagic, skills, senses, combat, throws, dogScent, nightSight, gravityZones, timeZones, dragon,
+  tactics, takedown, archetypes, focus, bodyWeather, bodyWeatherFig, playerView, gunSound,
+  soundphysics, fixes, nightLight, drawCalls, perfTiers, frameCost, scenes as before.
+- **In a browser** (2026-12-02, one headless GPU Chrome, `dojo`; captures in
+  %TEMP%\claude\bodyCombat-shots): the unseen man walking along the brick wall: the bricks behind his
+  outline bent and rippling, he himself not drawn (`r4-unseen-moving.png`, `r6-unseen-moving.png`); the
+  targeting circle (crisp orange ring, the dashed ring, the cross) and two cast areas with their flowing
+  fluid edge, one climbing the terrace's side (`r8-spell-circle-and-areas.png`); a man alight running,
+  the flames off his legs and hips (`r8-burning-run.png`), then rolling (`r9-burning-roll-1.png`), out
+  after 3 rolls and up; a forearm cut off lying in its blood, the stump on his figure (`r3-severed.png`,
+  `r2-severed-part.png`); a man thrown up and back by a 3 MJ charge a metre off, limp in the air
+  (`blast-thrown-air.png`); the dizzy and blinded player's view (the picture doubled and blurred,
+  `senses-flashbang-dizzy.png`) and the dust's haze (`senses-dust.png`, through the post pass with the
+  editor's camera). Found and fixed there: the discs faced down (culled from above); a guard's own clip
+  for the roll (render/enemies.js now plays `e.anim` while `e.bodyCtl`); the shimmer made twice as strong;
+  the char quicker. The frame on this laptop ~40–75 ms with or without it (the scene's). The shader
+  programs all linked.
+- **Left**: the char does not show on the soldier's uniform in the browser (his weather masks' mud
+  channel did not reach those clothes: checked by eye only); a running man's flames are left behind him
+  (the flames are the world's particles, not carried with him); the severed part is a simple limb of its clothes' colour (not the figure's own skinned
+  mesh cut off); a crushed figure is squashed by its bones, not deformed by the blow's shape; the roll is
+  the side roll clip on flat ground; the dust cloud is not drawn of its own (the blast's debris puffs
+  are what is seen), and the sandstorm's dust is the sand's flux, not a dust field in the air; you are not
+  shown your own shimmer; the unseen without the post pass (the low tiers) are hidden still and seen
+  running; the AI does not shield its eyes from a flash or put on goggles in a storm.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

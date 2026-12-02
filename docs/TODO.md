@@ -29,23 +29,23 @@ In this order:
    - ~~**Walls that fall under their own weight:** a wall shot through or blasted loses support and crumbles or topples by its load, falling on whoever is beneath (crushed, killed).~~
    - ~~**Tanks crush what they drive over** by their weight: crates, barrels, cars (flattened), fences, small walls. Add to the armour range showcase a car, crates and a small pond to drive over and through.~~
 4. **Requested 2026-12-01: agents:**
-   - **Spells:**
-     - invisibility: a shimmer when moving; seen by dogs or heat;
-     - every spell can be aimed at a place, with a radius;
-     - spell areas drawn with a fluid-like shader edge (the zones' shimmer exists: CO).
-   - **What can happen to a body:**
-     - set on fire (exists in part: bodyFire);
-     - crushed by falling bricks;
-     - thrown aside by a blast;
-     - losing limbs or the head to a sword stroke or an explosion (severed parts with the anatomy, bleeding).
+   - ~~**Spells:**~~ Done (branch `bodyCombat`, [DF](plans/PLAN3.md#phase-df--spells-aimed-and-unseen-what-can-happen-to-a-body-the-senses-dulled)).
+     - ~~invisibility: a shimmer when moving; seen by dogs or heat;~~
+     - ~~every spell can be aimed at a place, with a radius;~~
+     - ~~spell areas drawn with a fluid-like shader edge (the zones' shimmer exists: CO).~~
+   - ~~**What can happen to a body:**~~ Done (branch `bodyCombat`, [DF](plans/PLAN3.md#phase-df--spells-aimed-and-unseen-what-can-happen-to-a-body-the-senses-dulled)).
+     - ~~set on fire (exists in part: bodyFire);~~
+     - ~~crushed by falling bricks;~~
+     - ~~thrown aside by a blast;~~
+     - ~~losing limbs or the head to a sword stroke or an explosion (severed parts with the anatomy, bleeding).~~
    - **Crews with skills:**
      - ships, tanks and other vehicles have a crew whose skills matter: gunner, driver, helmsman, loader;
      - a ship has gear and a load (cargo, powder, shot) that weigh and burn;
      - fire arrows on a crew, a burning deck.
-   - **Senses:**
-     - dust (from a blast in sand, a sandstorm) blinds and makes them cough;
-     - a flashbang blinds for seconds (flashbangs exist in part);
-     - a close bang deafens for a while (muffled sound, ringing), makes them dizzy, and spoils the aim.
+   - ~~**Senses:**~~ Done (branch `bodyCombat`, [DF](plans/PLAN3.md#phase-df--spells-aimed-and-unseen-what-can-happen-to-a-body-the-senses-dulled)).
+     - ~~dust (from a blast in sand, a sandstorm) blinds and makes them cough;~~
+     - ~~a flashbang blinds for seconds (flashbangs exist in part);~~
+     - ~~a close bang deafens for a while (muffled sound, ringing), makes them dizzy, and spoils the aim.~~
    - ~~**Rigging on vehicles and doors:** cars, doors, hatches and boats rigged and animated in the Rig (doors opening and closing, getting in and out, boarding and leaving a boat), and used by the agents.~~ Done (branch `rigVehicles`, [DA](plans/PLAN3.md#phase-da--rigged-vehicles-and-doors-getting-in-and-out-by-a-clip-a-clips-soundtrack)).
    - **Groups use the skill trees:** a group assigns its members to positions by their skills (the archer with fire arrows, the best driver at the wheel, the medic), and a group's own skills shape its tactics.
    - **Skills gained in the Story:** learning by training at a place (a training camp, a school, a master), unlocking nodes of the tree.
@@ -58,6 +58,8 @@ In this order:
 ### What the built features have left
 
 One line each; the details are under the phase.
+
+- **Spells, bodies, senses** ([DF](plans/PLAN3.md#phase-df--spells-aimed-and-unseen-what-can-happen-to-a-body-the-senses-dulled)): the char not seen on the soldier's uniform in the browser; a runner's flames left behind him; a severed part a simple limb (not the figure's mesh cut); crushed by bones, not dented; the dust cloud not drawn of its own; no shimmer of your own; the unseen on the low tiers hidden still, seen running; the AI does not shield its eyes or put goggles on.
 
 - **Forces, damage and destruction** ([DC](plans/PLAN3.md#phase-dc--forces-damage-and-destruction-action-and-reaction-fragments-that-hit-walls-that-fall-tanks-that-crush)): the AI figure does not show the shoulder's kick; tracked fragments not drawn and the statistical ones not on the player or animals; a collapse looks at a 4 m window; a sagging span not drawn bending; the tank crushes by rule (no contact forces), not boats or tanks; the crater's re-meshing costs a ~3 s frame after a meteor strike (the meshing falls back to the main thread).
 

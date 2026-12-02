@@ -14,35 +14,38 @@ import * as THREE from 'three';
  * One material per disc (a pool of POOL); nothing drawn, nothing looked at, without any.
  */
 const POOL = 10, SEG = 72, RINGS = 6;
+/** Over the voxels' tops (m): above the smoothed ground surface and the grass' shells drawn on it. */
+const LIFT = 0.12;
 const COLOR = { fireBolt: 0xff7a2a, gust: 0xbfe0ff, ward: 0xf2f2ff, blink: 0xc9a8ff, invisibility: 0x9ff0e8, weather: 0x9a7cff, weightless: 0xb69cff, light: 0xc8b8ff, heavy: 0x6a4cc8, lift: 0xd0a8ff, well: 0x7a5ad8, push: 0xe0c8ff, slow: 0x6fb8ff, haste: 0xffa040, stasis: 0xbfefff, dispel: 0xffffff };
 const WEATHER = new Set(['rainCall', 'fogCall', 'hailCall', 'snowCall', 'clearSky']);
 export const spellColor = (s) => COLOR[s] ?? (WEATHER.has(s) ? COLOR.weather : 0xc0a0ff);
 
+// (the polar place from the vertex itself, round uC: no attribute of its own)
 const vert = /* glsl */ `
-  attribute vec2 aPolar;
-  varying vec2 vP; varying float vR;
+  uniform vec3 uC;
+  varying vec2 vQ;
   void main() {
-    vP = aPolar; vR = aPolar.x;
+    vQ = position.xz - uC.xz;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }`;
 // (vP: (r / R, angle); the fluid: fbm of a domain warped by another, flowing round and out)
 const frag = /* glsl */ `
   uniform vec3 uColor; uniform float uAlpha; uniform float uTime; uniform float uR; uniform float uAim; uniform float uBad;
-  varying vec2 vP; varying float vR;
+  varying vec2 vQ;
   float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
   float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int k = 0; k < 4; k++) { s += a * n(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }
   void main() {
-    float r = vR, ang = vP.y;
-    vec2 q = vec2(cos(ang), sin(ang)) * r * uR;
+    vec2 q = vQ;
+    float r = length(q) / uR, ang = atan(q.y, q.x);
     vec3 col = mix(uColor, vec3(1.0, 0.25, 0.2), uBad);
     if (uAim > 0.5) {
       // the targeting circle: a crisp ring, a faint fill, a dashed inner ring turning
       float ring = smoothstep(0.93, 0.975, r) * (1.0 - smoothstep(0.985, 1.0, r));
       float dash = step(0.5, fract(ang * 6.0 / 3.14159 + uTime * 0.6)) * smoothstep(0.6, 0.63, r) * (1.0 - smoothstep(0.65, 0.68, r));
-      float cross = (1.0 - smoothstep(0.0, 0.02, abs(q.x) / uR)) + (1.0 - smoothstep(0.0, 0.02, abs(q.y) / uR));
-      float a = ring * 0.9 + dash * 0.45 + 0.07 + cross * step(r, 0.12) * 0.6;
+      float crs = (1.0 - smoothstep(0.0, 0.02, abs(q.x) / uR)) + (1.0 - smoothstep(0.0, 0.02, abs(q.y) / uR));
+      float a = ring * 0.9 + dash * 0.45 + 0.07 + crs * step(r, 0.12) * 0.6;
       gl_FragColor = vec4(col * (0.7 + 0.6 * ring), a * uAlpha);
       return;
     }
@@ -93,7 +96,7 @@ export class SpellAreas {
     this.root.name = 'spellAreas';
     parent.add(this.root);
     this.discs = Array.from({ length: POOL }, () => {
-      const mat = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms: { uColor: { value: new THREE.Color() }, uAlpha: { value: 0 }, uTime: { value: 0 }, uR: { value: 1 }, uAim: { value: 0 }, uBad: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+      const mat = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms: { uC: { value: new THREE.Vector3() }, uColor: { value: new THREE.Color() }, uAlpha: { value: 0 }, uTime: { value: 0 }, uR: { value: 1 }, uAim: { value: 0 }, uBad: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       const m = new THREE.Mesh(discGeometry(), mat);
       m.frustumCulled = false;
       m.visible = false;
@@ -136,7 +139,7 @@ export class SpellAreas {
       const rr = Q[k * 2] * r, a = Q[k * 2 + 1];
       const x = c[0] + Math.cos(a) * rr, z = c[2] + Math.sin(a) * rr;
       P[k * 3] = x;
-      P[k * 3 + 1] = this.groundY(x, z, y0) + 0.04;
+      P[k * 3 + 1] = this.groundY(x, z, y0) + LIFT;
       P[k * 3 + 2] = z;
     }
     g.attributes.position.needsUpdate = true;
@@ -155,6 +158,7 @@ export class SpellAreas {
       const D = this.discs[k++];
       this.lay(D, c, r);
       const U = D.m.material.uniforms;
+      U.uC.value.set(c[0], c[1], c[2]);
       U.uColor.value.setHex(spellColor(spell));
       U.uAlpha.value = alpha;
       U.uTime.value = this.t;

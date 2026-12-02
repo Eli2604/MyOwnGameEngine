@@ -43,7 +43,7 @@ import { emitSound } from '../ai/perception.js';
 export const BURN = {
   catchFlame: 0.3, catchRate: 2, // (a flame over CATCH_FLAME in the air at his hips: caught at this rate a second)
   grow: 0.35, spread: 0.25, up: 2.2, down: 0.5, runK: 1.6, // (a region's flames: /s; to a neighbour: /s, up, down; running)
-  fuel: 0.03, charClothes: 0.03, charSkin: 0.11, // (clothes used up /s at full flame; the skin charred /s, under clothes and bare)
+  fuel: 0.03, charClothes: 0.07, charSkin: 0.2, // (clothes used up /s at full flame; the skin charred /s, under clothes and bare)
   dmg: 9, // (health /s with all of him alight)
   panic: [1.2, 4.5], // (s of running: an elite man's .. a recruit's or a civilian's)
   roll: { dur: 1.1, dist: 1.6, put: 0.45 }, // (a roll: s, m, flame taken off each region a second while rolling)

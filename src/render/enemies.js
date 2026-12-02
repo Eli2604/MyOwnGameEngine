@@ -1018,6 +1018,8 @@ export class EnemyRenderer {
       if (!f.A?.clips?.[name]) name = { kneelAim: 'crouchAim', kneelShoot: 'crouchShoot' }[name] ?? name; // (a figure without the kneeling clips)
     }
     else if (sq) name = e.anim ?? 'crouchAim';
+    // (alight, his own body's run and stop-drop-roll: sim/bodyHarm.js e.bodyCtl)
+    else if (e.bodyCtl && e.anim && f.A?.clips?.[e.anim]) name = e.anim;
     else if (e.trav?.roll) name = e.trav.kind; // a combat roll (ai/evade.js), the guard AI's or the dragon's snatch's
     else if (e.crawling) name = 'crawl';
     else if (e.state === 'lure') name = 'crouch';

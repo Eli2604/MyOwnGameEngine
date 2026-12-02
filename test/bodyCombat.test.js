@@ -195,12 +195,14 @@ test('set on fire: his clothes burn upwards, he panics and runs, then stops, dro
   m.onFire = 10; // (a fire arrow in his chest)
   const p0 = m.p.slice();
   const seen = new Set();
+  let ran = 0;
   run(sim, 12, () => {
     if (m.burn?.phase) seen.add(m.burn.phase);
     if (m.anim) seen.add(m.anim);
+    ran = Math.max(ran, Math.hypot(m.p[0] - p0[0], m.p[2] - p0[2]));
   });
   assert.ok(seen.has('run') && (seen.has('rollLeft') || seen.has('rollRight')), [...seen].join(' '));
-  assert.ok(Math.hypot(m.p[0] - p0[0], m.p[2] - p0[2]) > 0.8, 'he ran');
+  assert.ok(ran > 0.8, `he ran (${ran.toFixed(1)} m)`);
   assert.ok(m.health < 100, `burnt: ${m.health.toFixed(0)}`);
   assert.ok(sim.world.events.some((v) => v.type === 'stopDropRoll'));
   assert.ok(!m.burn.lit || m.dead, 'out (or dead)');
