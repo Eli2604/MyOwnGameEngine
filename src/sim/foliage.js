@@ -104,6 +104,7 @@ export const PHENOLOGY = {
   palm: { evergreen: true, needleDrop: 0 },
   kapok: { evergreen: true, needleDrop: 0.001 }, fig: { evergreen: true, needleDrop: 0.001 }, treeFern: { evergreen: true, needleDrop: 0 },
   dwarfPine: { evergreen: true, needleDrop: 0.003 }, juniper: { evergreen: true, needleDrop: 0.002 },
+  bamboo: { evergreen: true, needleDrop: 0.002 }, // (PLAN3 DE: evergreen, its old leaves dropping a few at a time)
   larch: { bud: 120, full: 150, colour: 268, fall: [282, 310], autumn: [0.85, 0.66, 0.16] },
   shrub: { bud: 100, full: 125, colour: 275, fall: [290, 320], autumn: [0.7, 0.35, 0.12] },
   // (a cherry flowers before its leaves: most of its crown pink; share: of its cards in flower, cover: shown)

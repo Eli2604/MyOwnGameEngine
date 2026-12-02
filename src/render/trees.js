@@ -94,7 +94,7 @@ float hr = clamp((tp.y - uBase.y) / uHt, 0.0, 1.0);
 float rr = clamp(length(tp.xz - uBase.xz) / (0.5 * uHt), 0.0, 1.5);
 float ph = dot(uBase.xz, vec2(0.37, 0.71));
 float sway = uWindStr * (0.55 + 0.45 * sin(uTime * 0.9 + ph)) + 0.06;
-vec2 dd = uWindDir * sway * 0.05 * uHt * hr * hr;
+vec2 dd = uWindDir * sway * 0.05 * uSwayK * uHt * hr * hr;
 dd += vec2(sin(uTime * 2.1 + tp.x * 1.3 + ph), cos(uTime * 1.7 + tp.z * 1.1 + ph)) * 0.03 * uHt * rr * hr * (uWindStr + 0.08);
 tp.xz += dd;
 tp.y -= 0.3 * dot(dd, dd) / max(uHt * hr, 0.1);
@@ -103,10 +103,10 @@ ${SHAKE_TREE(leaf)}
 ${leaf ? 'tp += vec3(sin(uTime * 9.0 + tp.y * 7.0 + ph), sin(uTime * 11.0 + tp.x * 5.0), cos(uTime * 8.0 + tp.z * 6.0)) * 0.012 * (0.25 + uWindStr);\n// the drops knocking the leaves down and letting them spring back (each its own beat)\ntp.y -= uRain * 0.02 * max(0.0, sin(uTime * 23.0 + ph * 13.0 + tp.x * 17.0) * sin(uTime * 7.0 + ph * 5.0));' : ''}
 mvPosition = modelViewMatrix * vec4(tp, 1.0);
 gl_Position = projectionMatrix * mvPosition;`;
-const TREE_HEAD = 'uniform float uTime, uWindStr, uHt, uLeafScale, uRain;\nuniform vec2 uWindDir;\nuniform vec3 uBase;\n' + PUSH_HEAD;
+const TREE_HEAD = 'uniform float uTime, uWindStr, uHt, uLeafScale, uRain, uSwayK;\nuniform vec2 uWindDir;\nuniform vec3 uBase;\n' + PUSH_HEAD;
 // (the trees drawn together, render/trees.js TreeBatch: each instance carries its tree's foot and
 // height, and its leaf cards' scale, in place of the one tree's uniforms)
-const BATCH_HEAD = 'uniform float uTime, uWindStr, uRain;\nuniform vec2 uWindDir;\nattribute vec4 aTree;\nattribute float aLeafS;\n' + PUSH_HEAD;
+const BATCH_HEAD = 'uniform float uTime, uWindStr, uRain, uSwayK;\nuniform vec2 uWindDir;\nattribute vec4 aTree;\nattribute float aLeafS;\n' + PUSH_HEAD;
 const BATCH_LOCALS = 'vec3 uBase = aTree.xyz;\nfloat uHt = aTree.w;\nfloat uLeafScale = aLeafS;\n';
 // a bark segment's taper (the unit cylinder's radius at its top against its foot's). Batched, per
 // instance (aLeafS carries it on the bark): down to the radius of the segment that carries on from
@@ -114,6 +114,11 @@ const BATCH_LOCALS = 'vec3 uBase = aTree.xyz;\nfloat uHt = aTree.w;\nfloat uLeaf
 // 0.82 at its top (the shadow, drawn without this, and a tree drawn on its own, falling, as before):
 // batched, it is scaled from that to the instance's taper
 const BARK_TAPER = (batched) => (batched ? 'transformed.xz *= mix(1.0, aLeafS / 0.82, clamp(position.y, 0.0, 1.0));\n' : '');
+
+// how far each kind leans with the wind against a tree's (TREE_WIND_GLSL uSwayK): bamboo's culms are
+// a grass's, thin and springy: the whole clump bows (PLAN3 DE)
+const SWAY_K = { bamboo: { value: 2.6 } };
+const SWAY_ONE = { value: 1 };
 
 /** The bark's unit segment: an open tube of `sides`, its foot at 0 (radius 1), its top at 1 (0.82; batched: the shader's taper). */
 export function barkGeometry(sides) {
@@ -146,7 +151,7 @@ export function segTapers(segs, h) {
 // each kind's bark in the material library (render/pbr.js): the oak's deep furrows, the willow's
 // greyer and finer, the pine's scaly plates
 // (the cherry's: darker, redder, finer: render/castleCourt.js's avenue)
-const BARK_PBR = { oak: ['bark', { scale: 0.8 }], willow: ['bark', { scale: 0.6, color: [0.92, 0.9, 0.84] }], pine: ['barkPine', { scale: 0.9 }], sakura: ['bark', { scale: 0.42, color: [0.6, 0.44, 0.42] }] };
+const BARK_PBR = { oak: ['bark', { scale: 0.8 }], willow: ['bark', { scale: 0.6, color: [0.92, 0.9, 0.84] }], pine: ['barkPine', { scale: 0.9 }], sakura: ['bark', { scale: 0.42, color: [0.6, 0.44, 0.42] }], bamboo: ['plaster', { scale: 0.5, dirt: 0.15, moss: 0.25 }] };
 
 // the simulation on the bark (fragment, in place of the instance colour's multiply): render/trees.js
 // shade writes b = 1 - 0.85 char and r - b = 1.5 glow. Charred: the char's alligatored surface over
@@ -161,6 +166,41 @@ float tGlow = clamp((vColor.r - vColor.b) / 1.5, 0.0, 1.0);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.075, 0.02) * (0.75 + 0.6 * pbr.h), moss * 0.85);
   diffuseColor.rgb *= 1.0 - 0.3 * foot * (1.0 - moss);
   pbr.r = mix(pbr.r, 0.97, moss);
+}
+if (tCh > 0.02) {
+  PbrS cs = pbrSample(PBR_CHAR, vPbrP, pbrNw, 0.5);
+  float k = smoothstep(0.0, 0.55, tCh + (pbr.h - 0.5) * 0.5);
+  diffuseColor.rgb = mix(diffuseColor.rgb, cs.a, k);
+  pbr.r = mix(pbr.r, cs.r, k);
+  pbr.n = normalize(mix(pbr.n, cs.n, k));
+  pbr.h = mix(pbr.h, cs.h, k);
+}`;
+// bamboo's culm (PLAN3 DE; in place of BARK_SIM_GLSL): smooth and waxy, green, older culms yellower,
+// fine streaks along it; its nodes: a raised, darker ring with a pale band of wax just under it. A
+// segment is three internodes, its foot on a node (models/tree.js bamboo): vSegY its height in the
+// segment (0..1), vSegL its length (m). Charred and glowing as the bark does.
+const BAMBOO_SIM_GLSL = `
+float tCh = clamp((1.0 - vColor.b) / 0.85, 0.0, 1.0);
+float tGlow = clamp((vColor.r - vColor.b) / 1.5, 0.0, 1.0);
+{
+  float iy = vSegY * 3.0;
+  float li = vSegL / 3.0;
+  float fn = fract(iy);
+  // (m to the node at the internode's foot and to the one at its top)
+  float dFoot = fn * li, dTop = (1.0 - fn) * li;
+  float ring = 1.0 - smoothstep(0.004, 0.012, min(dFoot, dTop));
+  float wax = smoothstep(0.008, 0.016, dTop) * (1.0 - smoothstep(0.016, 0.045, dTop));
+  // (each culm its own age: green to olive and yellow; darker and browner low down in the clump's shade)
+  float age = fract(sin(dot(floor(vBambooC.xz * 4.0), vec2(12.9898, 78.233))) * 43758.5453);
+  vec3 col = mix(vec3(0.2, 0.36, 0.09), vec3(0.46, 0.47, 0.17), age * age);
+  float streak = pbrVN(vec2((vPbrP.x + vPbrP.z) * 55.0, vPbrP.y * 1.5)) * 0.6 + pbrVN(vec2((vPbrP.x - vPbrP.z) * 140.0, vPbrP.y * 4.0)) * 0.4;
+  col *= 0.86 + 0.28 * streak;
+  col = mix(col * vec3(0.8, 0.72, 0.55), col, smoothstep(0.0, 1.4, vTreeUp));
+  col = mix(col, col * 1.25 + vec3(0.06, 0.06, 0.05), wax * 0.5);
+  col *= 1.0 - 0.45 * ring;
+  diffuseColor.rgb = col;
+  pbr.r = mix(0.38, 0.6, ring + 0.4 * (1.0 - streak));
+  pbr.h = 0.5 + 0.4 * ring;
 }
 if (tCh > 0.02) {
   PbrS cs = pbrSample(PBR_CHAR, vPbrP, pbrNw, 0.5);
@@ -197,17 +237,20 @@ function barkMaterial(species, U, batched) {
   bark.onBeforeCompile = function (sh) {
     pbrCompile.call(this, sh); // (the library's surface: render/pbr.js; its position the tree's at rest)
     addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
-    Object.assign(sh.uniforms, U);
+    Object.assign(sh.uniforms, U, { uSwayK: SWAY_K[species] ?? SWAY_ONE });
+    // (bamboo: where in its segment, the segment's length, the culm's foot: its nodes and its age)
+    const bam = species === 'bamboo';
+    const segV = bam ? '\nvarying float vSegY, vSegL;\nvarying vec3 vBambooC;' : '';
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nvarying float vTreeUp;')
-      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + BARK_TAPER(batched) + TREE_WIND_GLSL(false) +'\nvTreeUp = (instanceMatrix * vec4(transformed, 1.0)).y - uBase.y;');
+      .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nvarying float vTreeUp;' + segV)
+      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + BARK_TAPER(batched) + TREE_WIND_GLSL(false) +'\nvTreeUp = (instanceMatrix * vec4(transformed, 1.0)).y - uBase.y;' + (bam ? '\nvSegY = position.y;\nvSegL = length(instanceMatrix[1].xyz);\nvBambooC = instanceMatrix[3].xyz - uBase;' : ''));
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying float vTreeUp;')
-      .replace('#include <color_fragment>', BARK_SIM_GLSL)
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying float vTreeUp;' + segV)
+      .replace('#include <color_fragment>', bam ? BAMBOO_SIM_GLSL : BARK_SIM_GLSL)
       .replace('#include <emissivemap_fragment>', BARK_EMBER_GLSL)
       .replace('#include <lights_fragment_end>', BARK_FILL_GLSL);
   };
-  bark.customProgramCacheKey = () => (batched ? 'bark-pbr-batch-v3' : 'bark-pbr-v3');
+  bark.customProgramCacheKey = () => (batched ? 'bark-pbr-batch-v3' : 'bark-pbr-v3') + (species === 'bamboo' ? '-bamboo' : '');
   return bark;
 }
 
@@ -243,6 +286,7 @@ const LEAF_LOOK = {
   willow: { uLeafTrans: { value: 0.75 }, uLeafBend: { value: 0.55 } },
   pine: { uLeafTrans: { value: 0.4 }, uLeafBend: { value: 0.2 } },
   sakura: { uLeafTrans: { value: 0.9 }, uLeafBend: { value: 0.5 } },
+  bamboo: { uLeafTrans: { value: 0.85 }, uLeafBend: { value: 0.45 } },
 };
 const RE_DIR = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
 
@@ -251,7 +295,7 @@ function leafMaterial(species, U, batched) {
   const leafMat = new THREE.MeshStandardMaterial({ map: leafTex(species), color: 0xffffff, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
   leafMat.onBeforeCompile = (sh) => {
     addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
-    Object.assign(sh.uniforms, U, LEAF_LOOK[species] ?? LEAF_LOOK.oak);
+    Object.assign(sh.uniforms, U, LEAF_LOOK[species] ?? LEAF_LOOK.oak, { uSwayK: SWAY_K[species] ?? SWAY_ONE });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nuniform float uLeafBend;\nvarying vec3 vLeafN;')
       .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + TREE_WIND_GLSL(true) + LEAF_NORMAL_GLSL);
@@ -518,6 +562,35 @@ function leafTexture(species) {
         }
         const [tx, ty] = at(1);
         for (let k = 0; k < 3; k++) leaf(tx + (r() - 0.5) * 3 * S, ty + 4 * S, (8 + r() * 4) * S, 1.8 * S, Math.PI + (r() - 0.5) * 0.8, 120 + 100 * depth, 0);
+      }
+      return;
+    }
+    if (species === 'bamboo') {
+      // bamboo's sprays (PLAN3 DE): thin twigs across the card, at each tip a fan of five to nine
+      // narrow lance leaves hanging down and out, long and pointed (each ~7 × its width), a pale
+      // midrib; the ones behind darker; gaps between the sprays (the light comes through)
+      const S = w / 256;
+      for (let t = 0; t < 7; t++) {
+        const depth = 0.2 + 0.8 * (t / 6);
+        const x0 = w * (0.1 + 0.8 * r()), y0 = h * (0.08 + 0.35 * r());
+        const ta = Math.PI * 0.5 + (r() - 0.5) * 1.2; // (the twig: down and to one side)
+        const tl = (25 + r() * 30) * S;
+        const x1 = x0 + Math.cos(ta) * tl, y1 = y0 + Math.sin(ta) * tl;
+        ctx.strokeStyle = `rgba(${Math.round(95 + 50 * depth)},${Math.round(100 + 40 * depth)},55,0.9)`;
+        ctx.lineWidth = 1.3 * S;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+        const n = 5 + Math.floor(r() * 5);
+        for (let k = 0; k < n; k++) {
+          // (its tip's direction: the fan spread round straight down, the outer ones more level)
+          const a = Math.PI + (k / Math.max(1, n - 1) - 0.5) * (1.6 + 0.6 * r()) + (r() - 0.5) * 0.25;
+          const len = (34 + r() * 26) * S;
+          const along = r() * 0.25;
+          const px = x0 + (x1 - x0) * (0.75 + along), py = y0 + (y1 - y0) * (0.75 + along);
+          leaf(px + (Math.sin(a) * len) / 2, py - (Math.cos(a) * len) / 2, len, len * 0.15, a, 100 + 120 * depth * (0.85 + 0.15 * r()), 0);
+        }
       }
       return;
     }
@@ -852,6 +925,11 @@ export class TreeRenderer {
           const ps = 0.75 + 0.5 * hash(i, k, 8);
           sc = this.s.set(ps, ps, ps);
           pos.y += (hash(i, k, 9) - 0.5) * h * 1.2;
+        } else if (t.species === 'bamboo') {
+          // (bamboo's sprays: near upright, drooping a little, turned every way, each a size of its own)
+          e.set((r1 - 0.5) * 0.9, r2 * Math.PI * 2, (hash(i, k, 3) - 0.5) * 0.7, 'YXZ');
+          const bs = 0.8 + 0.45 * hash(i, k, 8);
+          sc = this.s.set(bs, bs * 1.15, bs);
         } else e.set((r1 - 0.5) * 1.6, r2 * Math.PI * 2, (hash(i, k, 3) - 0.5) * 1.2, 'YXZ');
         this.m.compose(pos, this.q.setFromEuler(e), sc);
         leafMesh.setMatrixAt(n++, this.m);
@@ -985,7 +1063,7 @@ export class TreeRenderer {
         }
       const there = vox.length === 0 ? true : left >= vox.length * 0.5;
       // (far off the thin twigs are not drawn: the leaves cover them; felled, the stump is its own)
-      const show = !there || s.r < it.rmin || it.stumpOnly?.has(k) ? 0 : 1;
+      const show = !there || (s.r < it.rmin && !s.culm) || it.stumpOnly?.has(k) ? 0 : 1;
       if (show !== shown[k] || it.cutSeg?.has(k)) {
         shown[k] = show;
         changed = true;

@@ -21,7 +21,8 @@
  *
  * Over them (PLAN3 CW): 🗺 Map (M), a topographic map over the ground in the top and the tilted view
  * (contour lines at an interval, the ground coloured by height or by what it is, the trees by their
- * kind, a legend: editor/topoMap.js); ☁ Weather, the scene's wind, rain and snow, temperature,
+ * kind, a legend: editor/topoMap.js); 🌬 Wind (W), the wind's arrows or streamlines on the map and in
+ * the tilted view (PLAN3 DE: editor/windMap.js); ☁ Weather, the scene's wind, rain and snow, temperature,
  * time of day and season set here and seen at once, the simulation run at a chosen speed to watch
  * the trees sway, the rain fall, the snow build and the ground get wet; the Plant brush's forests
  * (needle, broadleaf, jungle) in one click.
@@ -42,6 +43,7 @@ import { regroundTerrain } from '../models/terrainRebuild.js';
 import { terrainFrame, areaAt } from './terrainPanel.js';
 import { norm360 } from './gizmoPose.js';
 import { TopoOverlay, topoGrid, contourLines, legendItems, flowLayer } from './topoMap.js';
+import { WindOverlay, windSamples, arrowShapes, streamlines, streamShapes, windLegend } from './windMap.js';
 import { FORESTS } from '../models/vegetation.js';
 import { SEASONS } from '../sim/weather.js';
 import { natureAction } from '../sim/nature.js';
@@ -222,6 +224,11 @@ export class TerrainMode {
     this.legend = el('div', { id: 'topoLegend', hidden: true });
     document.body.append(this.legend);
     this.run = { on: false, speed: 20, snowSpeed: 60 };
+    // the wind on the map and in the view (editor/windMap.js, PLAN3 DE)
+    this.wind = { on: false, mode: 'arrows', above: 2, spacing: 4 };
+    this.windOverlay = new WindOverlay(v.root);
+    this.windLegendEl = el('div', { id: 'windLegend', hidden: true });
+    document.body.append(this.windLegendEl);
     // the panel
     this.panel = el('div', { id: 'terrainMode', hidden: true });
     document.body.append(this.panel);
@@ -266,6 +273,7 @@ export class TerrainMode {
     this.group.visible = false;
     this.topoOverlay.show(false);
     this.legend.hidden = true;
+    this.showWind(false);
     if (this.run.on) this.runWeather(false);
     this.gui?.destroy();
     this.gui = null;
@@ -392,6 +400,8 @@ export class TerrainMode {
     c.maxPolarAngle = t ? Math.PI * 0.48 : 0;
     c.update();
     this.topoOverlay.setTop(!t);
+    this.windOverlay.setTop(!t);
+    if (this.wind.on) this.drawWind();
     this.panel.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('on', (b.dataset.view === 'tilt') === t));
   }
   toggleTilt() {
@@ -768,6 +778,7 @@ export class TerrainMode {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'KeyV') return this.toggleTilt();
     if (e.code === 'KeyM') return void ((this.topo.on = !this.topo.on), this.refresh());
+    if (e.code === 'KeyW') return void ((this.wind.on = !this.wind.on), this.refresh());
     if (e.code === 'KeyF') return this.fit();
     if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
       const b = this.brush;
@@ -829,7 +840,7 @@ export class TerrainMode {
     if (T.p.heightmap && this.tookOver) P.append(el('p', { class: 'hint' }, this.tookOver));
     // the view
     P.append(
-      el('div', { class: 'row' }, el('button', { 'data-view': 'top', class: this.tilt ? '' : 'on', title: 'Straight down (V)', onclick: () => this.tilt && this.toggleTilt() }, '⊤ Top'), el('button', { 'data-view': 'tilt', class: this.tilt ? 'on' : '', title: 'Tilted, to look at it in 3D: the middle button or Alt + drag turns it (V)', onclick: () => this.tilt || this.toggleTilt() }, '◿ Tilt 3D'), el('button', { title: 'The whole terrain in view (F)', onclick: () => this.fit() }, '⤢ Fit'), el('button', { class: this.topo.on ? 'on' : '', title: 'A topographic map over the ground: contour lines, the ground by height or by what it is, the trees (M)', onclick: () => ((this.topo.on = !this.topo.on), this.refresh()) }, '🗺 Map'), el('button', { class: this.run.on ? 'on' : '', title: 'Run the weather here at its speed: the trees sway, the rain falls, the snow builds, the ground gets wet', onclick: () => this.runWeather(!this.run.on) }, this.run.on ? '⏸ Weather' : '▶ Weather')),
+      el('div', { class: 'row' }, el('button', { 'data-view': 'top', class: this.tilt ? '' : 'on', title: 'Straight down (V)', onclick: () => this.tilt && this.toggleTilt() }, '⊤ Top'), el('button', { 'data-view': 'tilt', class: this.tilt ? 'on' : '', title: 'Tilted, to look at it in 3D: the middle button or Alt + drag turns it (V)', onclick: () => this.tilt || this.toggleTilt() }, '◿ Tilt 3D'), el('button', { title: 'The whole terrain in view (F)', onclick: () => this.fit() }, '⤢ Fit'), el('button', { class: this.topo.on ? 'on' : '', title: 'A topographic map over the ground: contour lines, the ground by height or by what it is, the trees (M)', onclick: () => ((this.topo.on = !this.topo.on), this.refresh()) }, '🗺 Map'), el('button', { class: this.wind.on ? 'on' : '', title: 'The wind: its direction and strength as arrows (or streamlines) over the map and in the tilted view (W)', onclick: () => ((this.wind.on = !this.wind.on), this.refresh()) }, '🌬 Wind'), el('button', { class: this.run.on ? 'on' : '', title: 'Run the weather here at its speed: the trees sway, the rain falls, the snow builds, the ground gets wet', onclick: () => this.runWeather(!this.run.on) }, this.run.on ? '⏸ Weather' : '▶ Weather')),
       el('p', { class: 'muted small' }, 'Wheel: zoom · right drag: pan · [ ]: brush size · 1–0: tools · Ctrl+Z: undo'),
     );
     // the tools
@@ -869,7 +880,7 @@ export class TerrainMode {
       if (this.tool === 'vegetation') {
         // the forests (PLAN3 CW): their trees, undergrowth and forest floor in one click
         const ff = gui.addFolder('Forests (fill the fields below)');
-        const names = { needle: '🌲 Needle forest (spruce, fir, pine)', broadleaf: '🌳 Oak and mixed broadleaf', jungle: '🌴 Jungle (giants, palms, lianas, ferns)' };
+        const names = { needle: '🌲 Needle forest (spruce, fir, pine)', broadleaf: '🌳 Oak and mixed broadleaf', jungle: '🌴 Jungle (giants, palms, lianas, ferns)', bamboo: '🎋 Bamboo grove (clumps of culms)' };
         for (const [k, v] of Object.entries(FORESTS)) ff.add({ go: () => (Object.assign(this.veg, v), this.refresh()) }, 'go').name(names[k] ?? k);
         for (const k of VEG_KEYS) {
           if (k === 'vegSeed') continue;
@@ -880,6 +891,7 @@ export class TerrainMode {
       } else this.hint(TOOLS.find(([k]) => k === this.tool)?.[2] ?? '');
     }
     this.mapFolder(gui);
+    this.windFolder(gui);
     this.weatherFolder(gui);
     this.natureFolder(gui);
     // water: the painted water's level, the base surface's
@@ -909,6 +921,7 @@ export class TerrainMode {
     fl.add({ clear: () => { if (!D || !confirm('Clear everything the brushes did on this terrain?')) return; ed.snapshot(); T.ob.params.layer = null; ed.rebuild(); } }, 'clear').name('Clear the brush layer');
     P.scrollTop = scroll;
     this.drawTopo(T);
+    this.showWind(this.wind.on);
   }
 
   /* ---------------- the topographic map (PLAN3 CW) ---------------- */
@@ -961,6 +974,62 @@ export class TerrainMode {
     this.lastTopo = { levels: lines.length, trees: trees.length, cells: G.nx * G.nz };
   }
 
+  /* ---------------- the wind on the map and in the view (PLAN3 DE) ---------------- */
+  windFolder(gui) {
+    const f = gui.addFolder('🌬 Wind on the map (W)');
+    if (!this.wind.on) f.close();
+    const redraw = () => this.drawWind();
+    f.add(this.wind, 'on').name('Show it').onChange(() => this.refresh());
+    f.add(this.wind, 'mode', { 'Arrows': 'arrows', 'Streamlines': 'streamlines' }).name('As').onChange(redraw);
+    f.add(this.wind, 'above', 0.5, 40, 0.5).name('Height over the ground (m)').onFinishChange(redraw);
+    f.add(this.wind, 'spacing', 1, 20, 0.5).name('Spacing (m)').onFinishChange(redraw);
+  }
+  /** The wind shown (and drawn again twice a second while it is: the weather may be running) or hidden. */
+  showWind(on) {
+    const show = !!on && this.on() && !!this.cur();
+    this.windOverlay.show(show);
+    this.windLegendEl.hidden = !show;
+    clearInterval(this.windTimer);
+    this.windTimer = null;
+    if (!show) return;
+    this.drawWind();
+    this.windTimer = setInterval(() => {
+      if (!this.on() || !this.wind.on) return this.showWind(false);
+      if (this.ed.ctx.state?.running) this.drawWind();
+    }, 500);
+  }
+  /** The wind over the terrain as it is now: arrows or streamlines, their legend. */
+  drawWind(T = this.cur()) {
+    const sim = this.ed.ctx.sim;
+    if (!T || !sim?.world) return;
+    const t0 = performance.now();
+    const F = (this.windF?.p === T.p && this.windF.h === sim.world.h ? this.windF : (this.windF = { p: T.p, h: sim.world.h, F: terrainField(T.p, sim.world.h) })).F;
+    const ground = groundSampler(F);
+    const W = this.wind;
+    const o = { width: T.p.width, depth: T.p.depth, spacing: W.spacing, above: W.above, ground, toWorld: (x, y, z) => T.frame.toWorld(x, y, z), toLocal: (x, y, z) => T.frame.toLocal(x, y, z) };
+    const lift = sim.world.h * 0.6 + 0.1;
+    let shapes, max = 0;
+    if (W.mode === 'streamlines') {
+      const lines = streamlines(sim, { ...o, seedEvery: W.spacing * 2, step: Math.max(0.5, W.spacing / 3), steps: 40 });
+      for (const L of lines) for (const v of L.speeds) max = Math.max(max, v);
+      shapes = streamShapes(lines, { lift, head: Math.max(0.4, W.spacing * 0.25) });
+    } else {
+      const S = windSamples(sim, o);
+      max = S.max;
+      shapes = arrowShapes(S, { flat: !this.tilt, lift });
+    }
+    this.windOverlay.setTop(!this.tilt);
+    this.windOverlay.draw(shapes);
+    const Wx = sim.weather ?? {};
+    const hex = (c) => '#' + c.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255).toString(16).padStart(2, '0')).join('');
+    this.windLegendEl.replaceChildren(
+      el('h4', {}, `Wind ${W.above} m over the ground`),
+      ...windLegend(max).map(([c, label]) => el('div', { class: 'item' }, el('span', { class: 'sw', style: `background:${hex(c)}` }), label)),
+      el('div', { class: 'muted small' }, `The weather's: ${Wx.windSpeed ?? 0} m/s towards ${Wx.windDir ?? 0}° · here up to ${max.toFixed(1)} m/s`),
+    );
+    this.lastWind = { mode: W.mode, max, segs: shapes.lines.length / 6, ms: performance.now() - t0 };
+  }
+
   /* ---------------- the weather, seen at once (PLAN3 CW) ---------------- */
   /** The scene's weather here: set it and it is in the simulation and the view at once (no rebuild). */
   weatherFolder(gui) {
@@ -971,6 +1040,7 @@ export class TerrainMode {
     if (!this.run.on) f.close();
     const apply = () => {
       C.applyWeather?.();
+      if (this.wind.on) this.drawWind();
       this.hint(`Weather: ${W.ambient} °C, wind ${W.windSpeed} m/s towards ${W.windDir}°, ${W.rain} mm/h ${W.ambient <= 0 ? 'snow' : 'rain'}, ${W.season}${this.run.on ? ` · running ×${this.run.speed}` : ' · ▶ Weather runs it'}`);
     };
     f.add(W, 'windSpeed', 0, 35, 0.1).name('Wind (m/s)').onChange(apply);

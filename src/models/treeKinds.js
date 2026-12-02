@@ -196,6 +196,13 @@ export const TREE_KINDS = {
     form: 'palm', frondWidth: 0.2, stemless: true, wood: 'bark', leaves: 'leaves', leafColor: [0.2, 0.44, 0.12], render: 'willow',
     defaults: { height: 0.9, crownRadius: 0.8, trunkRadius: 0.03, branches: 10, deadBranches: 0, foliageDensity: 0.75, foliageMoisture: 1.6, seed: 1 },
   },
+  // ---- the bamboo grove (PLAN3 DE): a forest of its own in the Terrain editor
+  bamboo: {
+    label: 'Bamboo (a clump of culms)',
+    about: 'A clump of tall, hollow, jointed culms (a giant grass: moso, Phyllostachys), green and waxy, their nodes ringed; thin branches from the upper nodes carrying sprays of narrow leaves; the tops bowing and the whole clump swaying far in the wind. Light, dry and quick to burn once it catches: charred culms snap.',
+    form: 'bamboo', wood: 'willow', leaves: 'leaves', leafColor: [0.33, 0.5, 0.16], render: 'bamboo',
+    defaults: { height: 12, crownRadius: 1.8, trunkRadius: 0.05, branches: 9, deadBranches: 1, foliageDensity: 0.7, foliageMoisture: 1.3, seed: 1 },
+  },
   sakura: {
     label: 'Japanese cherry (sakura)',
     about: 'A flowering cherry: a short dark trunk with banded bark, limbs spreading wide into a flat-topped vase; in spring a cloud of pale pink blossom before the leaves, its petals drifting down in the wind and lying on the ground. Hardwood.',
@@ -217,6 +224,7 @@ export const GROWTH = {
   fig: { max: 25, tau: 40 }, treeFern: { max: 8, tau: 30 }, larch: { max: 30, tau: 50 }, dwarfPine: { max: 3.5, tau: 40 },
   juniper: { max: 4, tau: 30 }, shrub: { max: 3, tau: 8 }, ancientOak: { max: 16, tau: 160 }, sakura: { max: 8, tau: 18 },
   beech: { max: 35, tau: 60 }, jungleGiant: { max: 50, tau: 70 }, banana: { max: 6, tau: 3 }, fern: { max: 1.4, tau: 4 },
+  bamboo: { max: 16, tau: 3 }, // (a culm is full grown in one season; the clump's tallest with its years)
 };
 
 /** A tree of kind k at age (years): { height, crownRadius, trunkRadius } (its kind's defaults scaled). */

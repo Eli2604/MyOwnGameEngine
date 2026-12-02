@@ -224,7 +224,7 @@ test('each forest plants its species: needle (spruce, fir, pine), broadleaf (oak
     const trees = o.filter((t) => t.type === 'tree');
     return { all: new Set(trees.map((t) => t.params.species)), n: trees.length };
   };
-  const need = { needle: ['spruce', 'fir', 'pine'], broadleaf: ['oak', 'beech', 'maple', 'birch'], jungle: ['jungleGiant', 'palm', 'treeFern', 'fern', 'banana'] };
+  const need = { needle: ['spruce', 'fir', 'pine'], broadleaf: ['oak', 'beech', 'maple', 'birch'], jungle: ['jungleGiant', 'palm', 'treeFern', 'fern', 'banana'], bamboo: ['bamboo', 'fern'] };
   for (const [k, f] of Object.entries(FORESTS)) {
     const { all, n } = kinds(f);
     for (const s of need[k]) assert.ok(all.has(s), `${k}: ${s} among ${[...all]}`);
