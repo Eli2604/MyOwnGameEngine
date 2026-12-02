@@ -185,3 +185,32 @@ test('beam on in a 20 m/s gale: lying ahull it goes over past its limit (noted a
   assert.equal(across.capsized, null, `across the seas: upright (rolled to ${across.rollMax.toFixed(0)}°)`);
   assert.ok(across.rel < 1.1, `never beam on (${((across.rel * 180) / Math.PI).toFixed(0)}° off the seas)`);
 });
+
+test('seaSpray: the launch cast off and lying ahull in the gale is not thrown out of the water; the surf rolls it over in tens of seconds, not seconds (browser check round 5)', async () => {
+  const { openScenario } = await import('../src/scenarios.js');
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { shoreWave } = await import('../src/sim/seaState.js');
+  const sim = createSimulation(openScenario('seaSpray'));
+  const w = sim.world;
+  sim.step(0.1);
+  const f = w.floats.find((q) => q.mooring);
+  f.mooring = null;
+  f.seamanship = false;
+  const b = f.body;
+  // (its own voxels are not the sea floor under it: read as the floor they switched its shore wave
+  // off and on from one rebuild to the next, the sea under it jumping metres: it flew 9 m up)
+  let vyMax = 0, capsized = null, m0 = null, flips = 0;
+  for (let t = 0; t < 40; t += 0.1) {
+    sim.step(0.1);
+    vyMax = Math.max(vyMax, Math.abs(b.vy));
+    const S = shoreWave(w.seaFloor, f.waves.open, b.X, b.Z, w.time);
+    const m = S ? Math.round(S.m) : null;
+    if (m0 !== null && m !== m0) flips++;
+    m0 = m;
+    if (capsized === null && f.seaway?.capsized) capsized = t;
+  }
+  assert.ok(vyMax < 5, `heaving with the sea, not thrown (|vy| up to ${vyMax.toFixed(1)} m/s)`);
+  assert.ok(flips <= 1, `its shore wave steady (${flips} flips)`);
+  assert.ok(capsized === null || capsized > 12, `over at ${capsized?.toFixed(1)} s`);
+  assert.ok(Math.abs(f.seaway.rel - Math.PI / 2) < 1.2, 'where the seas come from kept when it lies ahull');
+});

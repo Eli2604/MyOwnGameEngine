@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { operatorClips, OperatorFigure, solve, pose0, weaponKit, P, BI, REST } from '../src/operator/rig.js';
-import { buildViewModel, reloadPose, localToVM, deltaToVM, VIEWMODEL_LAYER, VM_POINTS } from '../src/walk/viewModel.js';
+import { buildViewModel, reloadPose, localToVM, deltaToVM, VIEWMODEL_LAYER, VM_POINTS, VM_HOLD, SUPPORT, TRIGGER, moveGrip, fingerLines } from '../src/walk/viewModel.js';
 import { reloadPlan } from '../src/ai/weaponState.js';
 
 /**
@@ -120,6 +120,43 @@ test('first person: the viewmodel is the sculpted rifle, gloved hands and sleeve
   }
 });
 
+test('first person: the hands hold the gun (browser check round 5): the forefinger on the trigger, the left hand on the handguard, the pistol in a two-handed grip on the sight line', () => {
+  const A = assets();
+  const mat = new THREE.MeshPhysicalMaterial();
+  const near = (a, b, e) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < e;
+  // the forefinger: from its knuckle, no longer along the receiver but curled onto the trigger's face
+  for (const T of [TRIGGER.rifle, TRIGGER.pistol]) {
+    const { straight, curled } = fingerLines(T);
+    assert.deepEqual(curled[0], straight[0], 'from the same knuckle');
+    assert.ok(near(curled.at(-1), T, 0.008), `its tip on the trigger (${curled.at(-1).map((x) => x.toFixed(3))})`);
+    assert.ok(straight.at(-1)[0] - T[0] > 0.05, 'it was laid along the receiver, out past the trigger');
+  }
+  // the left hand: its grip moved from the vertical grip to the handguard's axis
+  const M = moveGrip(P.fgp.c, Math.PI / 2, [...SUPPORT.rifle, 0]);
+  const at = new THREE.Vector3(...P.rw(P.fgp.c)).applyMatrix4(M);
+  assert.ok(near(P.rl(at.toArray()), [...SUPPORT.rifle, 0], 1e-6));
+  const vm = buildViewModel(A, { kind: 'rifle', attach: {}, mat });
+  const g = vm.mesh.geometry, si = g.attributes.skinIndex, pos = g.attributes.position;
+  let ly = -1e9;
+  for (let v = 0; v < pos.count; v++) if (si.getX(v) === 1) ly = Math.max(ly, pos.getY(v));
+  assert.ok(ly > localToVM([0, SUPPORT.rifle[1] - 0.06, 0])[1], `the left hand up at the handguard (its top ${ly.toFixed(3)})`);
+  // the pistol: raised so its sights are on the line of sight, held out further, its own hold
+  const pv = buildViewModel(A, { kind: 'pistol', attach: {}, mat });
+  pv.mesh.geometry.computeBoundingBox();
+  const top = pv.mesh.geometry.boundingBox.max.y;
+  assert.ok(Math.abs(top) < 0.015, `the pistol's sights on the line of sight (top ${top.toFixed(3)})`);
+  assert.deepEqual([pv.hip, pv.eye], [VM_HOLD.pistol.hip, VM_HOLD.pistol.eye]);
+  assert.ok(pv.eye[2] < vm.eye[2] - 0.15, 'the pistol out at arm’s length');
+  assert.ok(pv.muzzle[2] < -0.05 && Math.abs(pv.muzzle[1]) < 0.04, `the pistol's muzzle (${pv.muzzle.map((x) => x.toFixed(2))})`);
+  // its left hand cupped round the right, on the grip (not out at the rifle's handguard)
+  let lz = -1e9;
+  for (let v = 0; v < pv.mesh.geometry.attributes.position.count; v++) if (pv.mesh.geometry.attributes.skinIndex.getX(v) === 1) lz = Math.max(lz, pv.mesh.geometry.attributes.position.getZ(v));
+  assert.ok(lz > -0.05, `the left hand by the grip (${lz.toFixed(3)})`);
+  // at the hip both hands and the gun in a 72° view: the right glove in front of the camera
+  const R = localToVM(P.rl(P.WR)), z = vm.hip[2] + R[2], y = vm.hip[1] + R[1];
+  assert.ok(z < -0.25 && Math.atan2(-y, -z) < (36 * Math.PI) / 180, `the right hand in the view at the hip (${((Math.atan2(-y, -z) * 180) / Math.PI).toFixed(0)}° down)`);
+});
+
 test('first person: the reload takes the left hand to the magazine, to the pouch and back, the magazine with it; the gun does not tip', () => {
   const plan = reloadPlan('rifle');
   const toMag = VM_POINTS.magGrab.map((x, k) => x - VM_POINTS.left[k]);
@@ -138,7 +175,8 @@ test('first person: the reload takes the left hand to the magazine, to the pouch
   // insert: home in the well
   assert.ok(near(reloadPose(plan, tI + (tB - tI) * 0.6).mag, [0, 0, 0], 1e-9));
   // the bolt, then the hand back on the handguard
-  assert.ok(reloadPose(plan, tB + (plan.total - tB) * 0.4).hand[1] > 0.05, 'up at the charging handle');
+  const atBolt = reloadPose(plan, tB + (plan.total - tB) * 0.4).hand;
+  assert.ok(atBolt[1] > 0.01 && atBolt[0] < -0.3, 'back and up at the charging handle (from the handguard)');
   assert.ok(near(reloadPose(plan, plan.total - 1e-4).hand, [0, 0, 0], 0.005), 'back on the handguard');
   for (let t = 0; t < plan.total; t += 0.05) assert.ok(Math.abs(reloadPose(plan, t).cant) <= 0.15, 'a little cant, no tipping');
   // a tactical reload (no bolt): the hand back after the insert

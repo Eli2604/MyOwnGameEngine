@@ -293,6 +293,17 @@ const smooth = (a, b, v) => {
 
 /* ------------------------------------------------------------------ in the simulation */
 
+/** The cells the floating things (world.floats: the boats) have stamped into the grid, or null (as render/ocean.js). */
+export function floatCells(w) {
+  let s = null;
+  for (const f of w.floats ?? []) {
+    const B = f.mb;
+    if (B) for (let j = 0; j < B.nCells; j++) (s ??= new Set()).add(B.cellList[j]);
+    else for (const i of f.own ?? f.voxels ?? []) (s ??= new Set()).add(i);
+  }
+  return s;
+}
+
 /**
  * Every step: the tide on the world's sea (its level moves; the boats', the frigates' with it),
  * the sea's floor field again when the level or the ground has changed. The sea's mean level is
@@ -333,7 +344,10 @@ export function stepSeaState(sim, dt) {
   const Tp = sp?.Tp ?? (sp?.Lp ? Math.sqrt((TAU * sp.Lp) / G) : 4);
   const F = w.seaFloor;
   if (!F || Math.abs(F.level - level) > w.h * 0.5 || Math.abs(F.Tp - Tp) > 0.15 * Tp || (F.geom !== w.geomVersion && (w.time ?? 0) - F.at >= SEA_FLOOR.every)) {
-    w.seaFloor = seaFloor(w, Tp, level);
+    // (what floats on it is not its bottom: a launch's own voxels read as the floor under it flipped its
+    // shore wave on and off from one rebuild to the next, the sea under it jumping metres, and threw it
+    // out of the water: browser check round 5, seaSpray's launch over in seconds)
+    w.seaFloor = seaFloor(w, Tp, level, floatCells(w));
     w.seaFloor.geom = w.geomVersion;
     w.seaFloor.at = w.time ?? 0;
     w.seaFloor.version = (F?.version ?? 0) + 1;

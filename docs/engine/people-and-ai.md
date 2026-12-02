@@ -13,7 +13,9 @@ a sense profile) is read as the human (`normalizeKind`, `normalizeSubjectId`).
 **Archetypes** (`ai/archetypes.js`): what a human is deployed as. Each is a kit, an outfit, the
 skills it starts with and how it fights:
 - **Soldier**: as before.
-- **Knight**: great helm, breast- and backplate, pauldrons, greaves, a tabard with a cross.
+- **Knight**: great helm (turned on a profile, a riveted brow band, a ridge down the face, two eye
+  slits, the breaths in a cross: operator/rig.js `greatHelmGeometry`; it was a plain cylinder),
+  breast- and backplate, pauldrons, greaves, a tabard with a cross.
 - **Samurai**: lacquered kabuto with its neck guard and crest, dō, sode, skirt plates.
 - **Magician**: robe, hood and mantle, a staff with a glowing stone.
 - **Kung-fu fighter**: dark clothes, a red sash and headband, wrist wraps.
@@ -22,6 +24,15 @@ The squad model's *Deployed as* sets the team's archetype; each man can be anoth
 list (*Deployed as*). The outfits are pieces on the bones over the one sculpt
 (`OperatorFigure.setOutfit`), with the uniform recoloured (the shader's `uCloth`) and the soldier's
 carrier, helmet and pack taken off. Magicians and kung-fu fighters fight bare-handed.
+
+**People who are no soldiers, dressed for where they are** (ai/archetypes.js `dressedAs`; browser check
+round 5: men in full kit sat on the furnished house's sofa, drove the winter car and climbed the crag):
+the civilian sculpt's face and groom with each his own hair, skin and age, clothes by patterns and no
+soldier's kit (`CIVIL_KIT`): `home` (trousers or jeans, a shirt or a T-shirt, shoes), `winter` (a coat
+and a scarf over them), `climber` (light trousers, a bright T-shirt, climbing shoes). The furnished
+house's family (models/actor.js `dress: 'civilian'`), a civilian car crew (ai/battle.js; a coat under
+5 °C: the winter morning's driver) and the crag's climbers (models/climber.js) wear them. (No sculpted
+body for them: a man's `body` is also his ragdoll's in a crash.)
 
 **Sculpted for the role** (`SCULPTS`, ai/archetypes.js; PLAN1 §3b visual pass 2): each archetype, and
 the soldier's own roles (a marksman, a medic, an officer) and the civilian, is its own figure as data:
@@ -201,6 +212,12 @@ and feet.
   each other with a speckle, the organs and the muscle and fat as soft shells; the vessels wander
   along their run, narrow toward their ends and send off side branches (they were straight tubes); a
   bleeding wound pulsing where it went in.
+- **What they wear and carry** (`dressForVision`, operator/rig.js `visionKit`, render/enemies.js): drawn
+  see-through after the darkening, graded by density, not as dark slabs over the radiograph (browser
+  check round 5: the knights' great helms and plate hid the head and the vessels). In the x-ray metal
+  (plate, a helm, the weapons) a pale translucent shell, brightest edge-on, faint face-on so the skull
+  shows through; cloth and polymer fainter; in the echo all but gone. Their own materials come back at
+  off (`VISION.mode`, set by `AnatomyVision.setMode`).
 - **How to switch it**: **Y** in the walk-through cycles normal / x-ray / echo; `?vision=xray|echo`;
   a film camera's **Vision**.
 - **His own body**: each man's figure is built for his body (`e.body`, below): a tall man's skeleton is
@@ -1210,7 +1227,18 @@ The same weapon rules for the soldiers and for you ([ai/weaponState.js](../../sr
   grip goes with it), the left hand and the magazine; the reload (`reloadPose`, by the plan's phases)
   takes the left hand to the magazine, the empty one drops, the hand goes down to the pouch and comes
   back with a fresh one, seats it and works the charging handle; the gun cants a little, it does not
-  tip. Until the figure's assets are in, the old box model stands in. In third your whole figure
+  tip. The hands hold it (browser check round 5: the gloves were big tan balls): each glove's cuff
+  turned with its sleeve and a little slimmer (`bendCuff`: they pointed at the figure's rest-pose
+  elbows, the right one a hand's breadth from your eye), the forefinger curled from along the receiver
+  onto the trigger (`fingerOnTrigger`, `TRIGGER`), the left hand moved from the vertical grip onto the
+  handguard, under it, its fingers up its sides (`moveGrip`, `SUPPORT` per gun; the rifle's vertical
+  grip left out). The pistol its own (`pistolParts`: the slide with its serrations, ejection port and
+  sights, the frame, the guard and trigger, the raked grip, the base plate), raised onto the line of
+  sight (`PISTOL_LIFT`) and held out at arm's length in a two-handed grip, the left hand cupped round
+  the right. Where it sits before the eye is the viewmodel's (`VM_HOLD`: at the hip far enough out
+  that both hands and the gun show). The breathing apparatus's readout sits low on the left, clear of
+  the weapon, and the visor's vignette is softer (src/style.css). Until the figure's assets are in,
+  the old box model stands in. In third your whole figure
   over the shoulder (made with the weapon in your hands: the rifle's figure or the bare-handed one,
   each kept once made; your loadout worn: pack, helmet, carrier, pouches) playing the aim, the shots
   and the reload, the shot from your muzzle to what the crosshair is on. The figures' program (a
@@ -1951,7 +1979,7 @@ is, a few sheets, the top one written over; at the pose's point beside the stand
 What the people and the AI do not do yet, and what still looks wrong (moved from docs/TODO.md on
 2026-11-28; the ones to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
 
-- The period figures (operator/garment.js: clothes drawn on the skinned body, faces painted): they are still the soldier's sculpt underneath, so a seaman's or a gentleman's legs keep a trace of the combat trousers' thigh pockets and knee pads (pulled in, not gone) and his feet the boots' shape (shoes and bare feet are painted on it); the shoulders are the soldier's (broad, padded); the coat's skirts are one skinned shell (no cloth simulation: in a deep crouch or a stride a thigh can show through); the folds are bump only (the silhouette is the body's); hats, kerchiefs and a woman's shawl are still rigid pieces on the bones (the keeper's apron, a woman's long skirt and the knight's tabard are draped patterns: [his clothes by patterns](#his-clothes-by-patterns-simclothpatternjs-simclothdrapejs-operatorclothfigurejs)); the eyes are real now at the full and game spacings (operator/faceRig.js: eyeballs, lids, the mouth cut; painted only on the far and low sculpts; the mouth's corners sealed since faces2: PLAN3 BV). A sculpt of its own for the bare body (no pockets, no boots, a neck and shoulders of a civilian, the real eye opening) would take these away. The clothed figure costs ~25 % more GPU time per covered pixel than before (figure lab, five figures filling the frame: ~57 → ~71 ms on the shared machine), with half the draw calls (81 against 172).
+- The period figures (operator/garment.js: clothes drawn on the skinned body, faces painted): they are still the soldier's sculpt underneath, so a seaman's or a gentleman's legs keep a trace of the combat trousers' thigh pockets and knee pads (pulled in, not gone) and his feet the boots shrink-wrapped onto the bare body's feet (operator/rig.js `bareFeet`; shoes and bare feet painted on them); the shoulders are the soldier's (broad, padded); the coat's skirts are one skinned shell (no cloth simulation: in a deep crouch or a stride a thigh can show through); the folds are bump only (the silhouette is the body's); hats, kerchiefs and a woman's shawl are still rigid pieces on the bones (the keeper's apron, a woman's long skirt and the knight's tabard are draped patterns: [his clothes by patterns](#his-clothes-by-patterns-simclothpatternjs-simclothdrapejs-operatorclothfigurejs)); the eyes are real now at the full and game spacings (operator/faceRig.js: eyeballs, lids, the mouth cut; painted only on the far and low sculpts; the mouth's corners sealed since faces2: PLAN3 BV). A sculpt of its own for the bare body (no pockets, no boots, a neck and shoulders of a civilian, the real eye opening) would take these away. The clothed figure costs ~25 % more GPU time per covered pixel than before (figure lab, five figures filling the frame: ~57 → ~71 ms on the shared machine), with half the draw calls (81 against 172).
 - Weapons as things (PLAN3 CV, node-tested): the AI never makes a tactical reload and its grenadiers do not use the under-barrel launcher; your first-person arms are blocks and the reload is the gun tipping (no hands on the magazine); the ghillie suit is not drawn on the figure and its camo is not tied to the green round him; the scope is the camera's zoom with an overlay (no lens distortion, no range card); only your rounds past 100 m are bent by drop and wind (the AI's long shots are hitscans: he is taken to dial the range).
 - X-ray / echo vision draws the anatomy's simple pose per stance (standing, crouched, lying): the
   arms hang at the sides even when the figure holds its rifle up. Drive it from the figure's

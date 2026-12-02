@@ -215,3 +215,52 @@ export function sculptedLooks(key, own = null) {
   if (!own?.cloth && S.cloth) o.cloth = copy(S.cloth);
   return o;
 }
+
+/* ---------- people who are no soldiers, dressed for where they are ---------- */
+
+/** What someone carries who is no soldier: nothing in his hands, no armour, helmet, pack, radio or belt. */
+export const CIVIL_KIT = { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false };
+/** The kinds of dress: at home, out on a winter morning, on the rock. */
+export const DRESS_KINDS = ['home', 'winter', 'climber'];
+const pick = (a, k) => a[((Math.floor(k) % a.length) + a.length) % a.length];
+const rgbOf = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2);
+/**
+ * A person dressed for where he is, not in a soldier's kit (browser check round 5: men in full kit sat
+ * on the furnished house's sofa, drove the winter car, climbed the crag): the civilian sculpt's face and
+ * groom (SCULPTS.civilian) with his own hair, skin and age, and clothes by patterns (sim/clothPattern.js),
+ * varied by k:
+ *   home     trousers or jeans, a shirt or a T-shirt, shoes
+ *   winter   the same under a coat to the knee and a scarf
+ *   climber  light stretch trousers, a bright T-shirt, tight climbing shoes
+ * → the man's fields: { looks, outfit (the figure's civilian outfit in his top's colour), kitGiven, kit }.
+ * (No sculpted body: a man's `body` is also his ragdoll's in a crash, sim/bodyRagdoll.js.)
+ */
+export function dressedAs(kind = 'home', k = 0) {
+  const S = sculptOf('civilian');
+  const hair = pick([['short', 0.016, 0], ['long', 0.2, 0.3], ['short', 0.03, 0.2], ['ponytail', 0.24, 0]], k);
+  const groom = normalizeGroom({ regions: { scalp: { len: hair[1], curl: hair[2] } } }, 'human');
+  const g = [];
+  if (kind === 'climber') {
+    g.push(G('trousers', { col: pick(['#b8b2a2', '#56606c', '#8a7a58', '#3c4a5a'], k), ease: 0.05 }));
+    g.push(G('tshirt', { col: pick(['#c8402a', '#2a7ab0', '#e0a020', '#3a8a4a'], k) }));
+    g.push(G('boots', { n: 'Climbing shoes', col: pick(['#c83a2a', '#2a2a30', '#d8a820'], k), h: 0.06 }));
+  } else {
+    g.push(G('trousers', { mat: k % 2 ? 'denim' : 'cotton', col: pick(['#2e3c5a', '#4a4236', '#23262c', '#5a5048'], k), ease: 0.04 }));
+    g.push(G(k % 2 ? 'tshirt' : 'shirt', { col: pick(['#d8d2c4', '#6a4f3a', '#7a8aa0', '#a04a3a', '#3e5a48'], k) }));
+    g.push(G('boots', { n: 'Shoes', col: pick(['#3a2a1e', '#1c1a18', '#5a3e28'], k), h: 0.08 }));
+    if (kind === 'winter') g.push(G('coat', { col: pick(['#2e2a26', '#3a4250', '#5a4a3a'], k) }), G('scarf', { col: pick(['#7a2a24', '#c8b070', '#2a4a6a'], k) }));
+  }
+  const cloth = encodeCloth(normalizeCloth({ v: 1, g }));
+  const top = g.find((x) => x.t === 'coat') ?? g.find((x) => x.t === 'tshirt' || x.t === 'shirt');
+  const looks = {
+    ...S.looks,
+    hair: hair[0],
+    beard: pick(['clean', 'stubble', 'clean', 'full'], k),
+    hairColour: pick(['#3a2a1a', '#1e1611', '#8a6a40', '#c8b080', '#5a4a3a'], k),
+    skin: pick(['light', 'medium', 'dark', 'light', 'medium'], k + 1),
+    age: pick([0.3, 0.45, 0.25, 0.6], k),
+    groom,
+    cloth,
+  };
+  return { looks, outfit: { id: 'civilian', cloth: rgbOf(top.col), mix: 1 }, kitGiven: true, kit: { ...CIVIL_KIT } };
+}

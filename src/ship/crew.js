@@ -2139,7 +2139,11 @@ function primePose(g) {
   };
 }
 
-/** The handspike under the carriage's rear, levered to train it. */
+/**
+ * The handspike under the carriage's rear, levered to train it. (He leans a little towards it and out
+ * from the gun, his side of it: leaning well over towards the muzzle, his chest went into the breech
+ * and from behind only his striped middle showed under the barrel: browser check round 5.)
+ */
 function handspikePose(G, g) {
   return (m, u) => {
     const rear = G.carriage.rear;
@@ -2147,7 +2151,7 @@ function handspikePose(G, g) {
     const foot = [rear[0] + 0.1, rear[1] + 0.12, rear[2] + s * (0.1 - g.x)];
     const lift = Math.sin(u * Math.PI * 3) * 0.12;
     const top = [foot[0] + 0.25, foot[1] + 1.0 + lift, foot[2] - s * 0.95];
-    return { kind: 'work', yaw: yawOf(G.axis), hips: local(m.p, G.axis, 0, 0.78, -0.15), torso: norm([G.axis[0] * 0.6, 0.8, G.axis[2] * 0.6]), hands: { R: lerp(foot, top, 0.85), L: lerp(foot, top, 0.65) }, feet: { L: local(m.p, G.axis, 0.18, 0.1, 0.15), R: local(m.p, G.axis, -0.18, 0.1, -0.2) }, props: [{ kind: 'handspike', a: foot, b: top }], standIn: { lean: 0.5 } };
+    return { kind: 'work', yaw: yawOf(G.axis), hips: local(m.p, G.axis, 0, 0.78, -0.15), torso: norm([G.axis[0] * 0.32 + 0.14, 0.92, G.axis[2] * 0.32]), hands: { R: lerp(foot, top, 0.85), L: lerp(foot, top, 0.65) }, feet: { L: local(m.p, G.axis, 0.18, 0.1, 0.15), R: local(m.p, G.axis, -0.18, 0.1, -0.2) }, props: [{ kind: 'handspike', a: foot, b: top }], standIn: { lean: 0.5 } };
   };
 }
 

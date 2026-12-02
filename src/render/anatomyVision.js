@@ -388,6 +388,64 @@ function trunkVessels(stance, B, mats) {
     line([[0.01, 1.45, 0.0], [0.02, 1.3, -0.02], [0.02, 0.95, -0.04]], mats.vein, 0.009, 0.012),
   ];
 }
+/*
+ * What people wear and carry, in the visions (browser check round 5: the knights' great helms and plate
+ * were dark opaque slabs over the radiograph and the echo, hiding the head and the vessels): drawn
+ * see-through over the dark, graded by density. In the x-ray metal (plate, a helm, a blade, a barrel)
+ * a pale translucent shell, brightest edge-on where the ray crosses most of it, faint face-on so the
+ * skull and bones inside show; cloth, leather and polymer fainter still. In the echo hardly anything:
+ * metal a faint rim, the rest all but gone (sound does not cross a helm's air gap; the vessels are
+ * what is drawn). The vision current for the renderers: VISION.mode (AnatomyVision.setMode).
+ */
+export const VISION = { mode: 'off' };
+let KIT_MATS = null;
+/** The kit's materials in a vision: { xray: { metal, soft }, echo: { metal, soft } }. */
+export function kitVisionMats() {
+  if (KIT_MATS) return KIT_MATS;
+  const see = (o) => ({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, ...o });
+  const edge = (lo, p) => `diffuseColor.a *= ${lo} + ${(1 - lo).toFixed(2)} * pow(1.0 - f, ${p});`;
+  return (KIT_MATS = {
+    xray: {
+      metal: rimShaded(new THREE.MeshBasicMaterial(see({ color: 0xc4cad0, opacity: 0.34 })), 'kXMetal', edge(0.18, '1.2')),
+      soft: rimShaded(new THREE.MeshBasicMaterial(see({ color: 0x8e979e, opacity: 0.09 })), 'kXSoft', edge(0.15, '1.6')),
+    },
+    echo: {
+      metal: rimShaded(new THREE.MeshBasicMaterial(see({ color: 0x6f7c86, opacity: 0.07 })), 'kEMetal', `diffuseColor.a *= pow(1.0 - f, 2.0) * (0.6 + 0.8 * g);`),
+      soft: rimShaded(new THREE.MeshBasicMaterial(see({ color: 0x5a6068, opacity: 0.015 })), 'kESoft', `diffuseColor.a *= pow(1.0 - f, 2.0);`),
+    },
+  });
+}
+/** How dense a material reads: 'metal' (metalness ≥ 0.45) or 'soft'. */
+export const densityOf = (m) => ((Array.isArray(m) ? m[0] : m)?.metalness ?? 0) >= 0.45 ? 'metal' : 'soft';
+/**
+ * A figure's kit dressed for a vision (mode 'xray' or 'echo'), or given back its own materials ('off'):
+ * every mesh under root but his body (skip(mesh) true) and the anatomy drawn on him. metal(mesh): true
+ * for a mesh to read as metal whatever its material (a weapon drawn with the figure's own shader).
+ * Drawn after the vision's darkening (renderOrder 10). Returns how many meshes it dressed.
+ */
+export function dressForVision(root, mode, { skip = () => false, metal = () => false } = {}) {
+  const on = mode === 'xray' || mode === 'echo';
+  const M = on ? kitVisionMats()[mode] : null;
+  let n = 0;
+  root.traverse((o) => {
+    if (!o.isMesh || o.userData.anatomy) return;
+    const pre = o.userData.preVision;
+    if (!on || skip(o)) {
+      if (pre) {
+        o.material = pre.material;
+        o.renderOrder = pre.renderOrder;
+        delete o.userData.preVision;
+      }
+      return;
+    }
+    if (!pre) o.userData.preVision = { material: o.material, renderOrder: o.renderOrder };
+    o.material = M[metal(o) ? 'metal' : densityOf(o.userData.preVision.material)];
+    o.renderOrder = 10;
+    n++;
+  });
+  return n;
+}
+
 /**
  * A body's anatomy as a mode draws it, standing, by segment: Map id → Group (and 'trunk': the
  * echo's great vessels), each in his own frame. The Rig's figure hangs each on its bone
@@ -484,6 +542,7 @@ export class AnatomyVision {
   setMode(mode) {
     this.mode = VISIONS.includes(mode) ? mode : 'off';
     this.group.visible = this.mode !== 'off';
+    VISION.mode = this.mode; // (the figures' kit dressed for it: operator/rig.js visionKit, render/enemies.js)
     if (this.mode === 'echo') this.overlayU.uCol.value.setRGB(0.02, 0.022, 0.026), (this.overlayU.uAlpha.value = 0.93), (this.overlayU.uGrain.value = 0.25);
     else this.overlayU.uCol.value.setRGB(0.015, 0.018, 0.022), (this.overlayU.uAlpha.value = 0.96), (this.overlayU.uGrain.value = 0);
     for (const it of this.items.values()) this.group.remove(it.obj);

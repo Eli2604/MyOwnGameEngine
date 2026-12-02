@@ -128,7 +128,7 @@ export const VM_ORIGIN = [0.33, 0.12, 0];
 /** Where the primaries' meshes come from (operator/rig.js PRIMARY_MESH): the rifle's sculpt, their own, their own with the rifle's magazine, the rifle with extras. */
 const MESH_OF = { rifle: 'rifle', mg: 'extra', shotgun: 'own', pistol: 'own', carbine: 'ownMag', marksman: 'ownMag' };
 /** The grips and points the reload goes to (rifle-local): the left hand's on the handguard, the magazine's grab, the pouch, the charging handle. */
-export const VM_POINTS = { left: [0.56, -0.046, 0], magGrab: [0.452, -0.175, 0], pouch: [0.18, -0.5, -0.2], bolt: [0.2, 0.07, -0.03] };
+export const VM_POINTS = { left: [0.6, 0.045, 0], magGrab: [0.452, -0.175, 0], pouch: [0.18, -0.5, -0.2], bolt: [0.2, 0.07, -0.03] };
 // the material ids of operator/shader.js for the attachments' and box-built guns' materials
 const ID_METAL = 6, ID_POLY = 5, ID_LENS = 7, ID_TAN = 10;
 
@@ -220,6 +220,168 @@ function turnedAbout(geo, W, E, dir) {
   const M = new THREE.Matrix4().makeTranslation(w.x, w.y, w.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(q)).multiply(new THREE.Matrix4().makeTranslation(-w.x, -w.y, -w.z));
   return geo.clone().applyMatrix4(M);
 }
+
+/*
+ * The hands in the viewmodel (browser check round 5: the gloves were big tan balls, the cuffs pointing
+ * at the figure's rest-pose elbows while the sleeves were turned to come from below, the right glove's
+ * cuff a hand's breadth from your eye; the forefinger laid along the receiver; the pistol held in the
+ * rifle's grip, the left hand out in the air where the rifle's handguard would be):
+ *  - each glove's cuff turned with its sleeve (bendCuff) and a little slimmer;
+ *  - the right forefinger curled onto the trigger (fingerOnTrigger);
+ *  - the left hand moved from the vertical grip onto the handguard, under it, its fingers up its sides
+ *    (moveGrip: a turn about the barrel's side axis), the rifle's vertical grip left out;
+ *  - with a pistol, the left hand cupped round the right on the grip (a two-handed grip), the arms out.
+ */
+/** Where the elbows go with a pistol held out (rifle-local, from the wrist): back towards you, a little down and out. */
+export const ELBOW_PISTOL = { right: [-0.24, -0.09, 0.07], left: [-0.24, -0.09, -0.1] };
+/** Where the left hand holds, per kind (rifle-local x, y of the handguard's or the pump's axis). */
+export const SUPPORT = { rifle: [0.6, 0.045], mg: [0.6, 0.045], carbine: [0.6, 0.018], marksman: [0.66, 0.02], shotgun: [0.57, 0.003] };
+/** The trigger's face (rifle-local) where the forefinger's pad goes: the sculpted rifle's, the pistol's. */
+export const TRIGGER = { rifle: [0.329, -0.046, 0], pistol: [0.318, -0.04, 0] };
+/** The rifle's vertical grip (rifle-local box): left out, the left hand on the handguard instead. */
+const FOREGRIP_BOX = [[0.53, 0.59], [-0.1, 0.005], [-0.03, 0.03]];
+/** How far the pistol is raised in the viewmodel: its sights (rifle-local y 0.034) onto the line of sight. */
+export const PISTOL_LIFT = VM_ORIGIN[1] - 0.034;
+/** Where the viewmodel's origin sits before the eye (walk.js updateGun): at the hip and aimed, rifles and the pistol (out at arm's length). */
+export const VM_HOLD = { rifle: { hip: [0.12, -0.085, -0.5], eye: [0, 0, -0.27] }, pistol: { hip: [0.09, -0.13, -0.47], eye: [0, 0, -0.5] } };
+
+const smooth = (a, b, x) => {
+  const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
+/** Rifle-local into figure space (a matrix), and back. */
+const RW = (() => {
+  const o = RIG_P.rw([0, 0, 0]);
+  const ax = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((a) => new THREE.Vector3(...RIG_P.rw(a).map((v, k) => v - o[k])));
+  return new THREE.Matrix4().makeBasis(ax[0], ax[1], ax[2]).setPosition(o[0], o[1], o[2]);
+})();
+const RW_INV = RW.clone().invert();
+/** A grip moved (rifle-local: turned by angle about z round c, c then at `to`), as a figure-space matrix. */
+export function moveGrip(c, angle, to) {
+  const T = new THREE.Matrix4().makeTranslation(to[0], to[1], to[2]).multiply(new THREE.Matrix4().makeRotationZ(angle)).multiply(new THREE.Matrix4().makeTranslation(-c[0], -c[1], -c[2]));
+  return RW.clone().multiply(T).multiply(RW_INV);
+}
+/** A rifle-local direction turned back by a turn about z (after the hand's turn it points as dir). */
+const unturn = (d, a) => [d[0] * Math.cos(a) + d[1] * Math.sin(a), -d[0] * Math.sin(a) + d[1] * Math.cos(a), d[2]];
+
+/**
+ * A copy of a glove's geometry whose cuff (what lies beyond the wrist W towards the elbow E) is turned
+ * as its sleeve is (turnedAbout: the elbow towards dir), blending in over the first 3 cm, and slimmed.
+ */
+function bendCuff(geo, W, E, dir, slim = 0.85) {
+  const g = geo.clone();
+  const w0 = new THREE.Vector3(...W), n = new THREE.Vector3(...E).sub(w0).normalize();
+  const o = new THREE.Vector3(...RIG_P.rw([0, 0, 0]));
+  const want = new THREE.Vector3(...RIG_P.rw(dir)).sub(o).normalize();
+  const q = new THREE.Quaternion().setFromUnitVectors(n, want), I = new THREE.Quaternion(), qk = new THREE.Quaternion();
+  const p = g.attributes.position, nr = g.attributes.normal, v = new THREE.Vector3(), r = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).sub(w0);
+    const t = v.dot(n), k = smooth(-0.005, 0.03, t);
+    if (k <= 0) continue;
+    r.copy(n).multiplyScalar(t);
+    v.sub(r).multiplyScalar(1 - (1 - slim) * k).add(r);
+    qk.slerpQuaternions(I, q, k);
+    v.applyQuaternion(qk).add(w0);
+    p.setXYZ(i, v.x, v.y, v.z);
+    if (nr) {
+      r.fromBufferAttribute(nr, i).applyQuaternion(qk);
+      nr.setXYZ(i, r.x, r.y, r.z);
+    }
+  }
+  return g;
+}
+
+/** A point at arc length s along a polyline. */
+function along(pts, s) {
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    if (s <= L || i === pts.length - 1) {
+      const k = L ? Math.min(1, s / L) : 0;
+      return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+    }
+    s -= L;
+  }
+  return pts[pts.length - 1];
+}
+const polyLen = (pts) => pts.slice(1).reduce((s, b, i) => s + Math.hypot(b[0] - pts[i][0], b[1] - pts[i][1], b[2] - pts[i][2]), 0);
+/** The forefinger's line in the sculpt (operator/sculpt.js buildHand, pistol: straight along the receiver's side), and curled onto the trigger T. */
+export function fingerLines(T) {
+  const G = RIG_P.pgM, sz = -G.s[2];
+  const k0 = RIG_P.gp(G, -0.046, -0.006, -0.034);
+  const straight = [k0, [0.355, -0.024, 0.031 * sz], [0.392, -0.026, 0.029 * sz]];
+  const curled = [k0, [k0[0] + 0.03, k0[1] - 0.004, k0[2] - 0.004 * sz], [T[0] + 0.017, T[1] + 0.004, T[2] + 0.017 * sz], [T[0] + 0.004, T[1] - 0.004, T[2] + 0.004 * sz]];
+  return { straight, curled };
+}
+/** A copy of the right glove (figure space) with its forefinger curled from along the receiver onto the trigger T (rifle-local). */
+function fingerOnTrigger(geo, T) {
+  const g = geo.clone();
+  const { straight, curled } = fingerLines(T);
+  const L0 = polyLen(straight), L1 = polyLen(curled);
+  const p = g.attributes.position;
+  const loc = [0, 0, 0];
+  for (let i = 0; i < p.count; i++) {
+    const l = toLocal(p.getX(i), p.getY(i), p.getZ(i));
+    if (l[0] < straight[0][0] - 0.004) continue;
+    // the nearest point of the straight finger's line: its arc length, the distance
+    let best = 1e9, bs = 0, s0 = 0;
+    for (let k = 1; k < straight.length; k++) {
+      const a = straight[k - 1], b = straight[k];
+      const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(ab[0], ab[1], ab[2]);
+      const t = Math.max(0, Math.min(1, ((l[0] - a[0]) * ab[0] + (l[1] - a[1]) * ab[1] + (l[2] - a[2]) * ab[2]) / (L * L)));
+      const d = Math.hypot(l[0] - a[0] - ab[0] * t, l[1] - a[1] - ab[1] * t, l[2] - a[2] - ab[2] * t);
+      if (d < best) (best = d), (bs = s0 + t * L);
+      s0 += L;
+    }
+    const w = smooth(0.004, 0.018, bs) * (1 - smooth(0.012, 0.017, best));
+    if (w <= 0) continue;
+    const from = along(straight, bs), to = along(curled, (bs / L0) * L1);
+    for (let k = 0; k < 3; k++) loc[k] = l[k] + (to[k] - from[k]) * w;
+    const f = RIG_P.rw(loc);
+    p.setXYZ(i, f[0], f[1], f[2]);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+/**
+ * The pistol in the viewmodel (rifle-local, its grip where the rifle's is): the slide with its rear
+ * serrations, ejection port and sights (a notch, a post), the frame and its dust cover, the trigger
+ * guard and the trigger, the grip with its beavertail and the magazine's base plate. Figure-space
+ * parts with their material ids (metal, polymer).
+ */
+function pistolParts() {
+  const out = [];
+  const put = (g, id) => {
+    g.deleteAttribute('uv');
+    g.applyMatrix4(RW);
+    out.push({ geo: g, bone: 0, id, own: true });
+  };
+  const box = (w, h, d, x, y, z, id, rz = 0) => put(new THREE.BoxGeometry(w, h, d).rotateZ(rz).translate(x, y, z), id);
+  // the slide, its top narrower, the serrations at its back, the ejection port, the bore
+  box(0.19, 0.026, 0.026, 0.335, 0.007, 0, ID_METAL);
+  box(0.19, 0.008, 0.02, 0.335, 0.022, 0, ID_METAL);
+  for (let k = 0; k < 6; k++) box(0.0025, 0.022, 0.0275, 0.248 + k * 0.006, 0.008, 0, ID_METAL);
+  box(0.04, 0.004, 0.0205, 0.36, 0.026, 0.001, ID_POLY);
+  put(new THREE.CylinderGeometry(0.0055, 0.0055, 0.004, 12).rotateZ(-Math.PI / 2).translate(0.4305, 0.009, 0), ID_POLY);
+  // the sights: a notch at the back (two posts on a base), a post at the front
+  box(0.008, 0.006, 0.022, 0.246, 0.028, 0, ID_METAL);
+  box(0.008, 0.006, 0.006, 0.246, 0.033, 0.008, ID_METAL);
+  box(0.008, 0.006, 0.006, 0.246, 0.033, -0.008, ID_METAL);
+  box(0.005, 0.01, 0.004, 0.418, 0.031, 0, ID_METAL);
+  // the frame and its dust cover (a rail's slot under it), the trigger guard, the trigger
+  box(0.15, 0.02, 0.024, 0.35, -0.016, 0, ID_POLY);
+  box(0.06, 0.004, 0.026, 0.385, -0.026, 0, ID_POLY);
+  box(0.055, 0.02, 0.024, 0.3, -0.028, 0, ID_POLY);
+  box(0.006, 0.03, 0.012, 0.347, -0.04, 0, ID_POLY, -0.35);
+  box(0.052, 0.006, 0.012, 0.318, -0.054, 0, ID_POLY);
+  box(0.005, 0.02, 0.006, 0.318, -0.036, 0, ID_METAL, 0.25);
+  // the grip (raked back), its beavertail over the web of the hand, the magazine's base plate
+  box(0.034, 0.105, 0.03, 0.276, -0.075, 0, ID_POLY, -0.35);
+  box(0.024, 0.01, 0.026, 0.245, -0.008, 0, ID_POLY, 0.3);
+  box(0.038, 0.008, 0.032, 0.257, -0.127, 0, ID_METAL, -0.35);
+  return out;
+}
 /** A copy of a geometry moved (by a matrix, then an offset: weapon-bone or magazine space into figure space). */
 function offsetGeo(geo, off, matrix = null) {
   const g = geo.clone();
@@ -297,15 +459,19 @@ function trisOn(geo, bones) {
 export function buildViewModel(A, { kind = 'rifle', attach = {}, mat } = {}) {
   const pk = { secondary: 'carbine' }[kind] ?? kind;
   const how = MESH_OF[pk] ?? 'rifle';
+  const pistol = pk === 'pistol';
   const parts = [];
-  // the gun: the rifle's sculpt, or the primary's own (box-built: operator/rig.js weaponKit)
-  // (the rifle's sculpt without the laser box on its rail's front: it stands in the line of sight)
+  // the gun: the rifle's sculpt, or the primary's own (box-built: operator/rig.js weaponKit; the
+  // pistol's own here: pistolParts)
+  // (the rifle's sculpt without the laser box on its rail's front: it stands in the line of sight;
+  // nor its vertical grip: the left hand is on the handguard)
   if (how === 'rifle' || how === 'extra') {
     const rg = offsetGeo(A.rifle, RIG_REST.weapon);
-    parts.push({ geo: rg, bone: 0, own: true, tris: trisOutside(rg, LASER_BOX) });
+    parts.push({ geo: rg, bone: 0, own: true, tris: trisOutside(rg, [...LASER_BOX, FOREGRIP_BOX]) });
   }
   const gunKey = pk === 'mg' ? 'mg' : pk;
-  if (how !== 'rifle' && A.guns?.[gunKey]) parts.push(...groupParts(A.guns[gunKey], 0));
+  if (pistol) parts.push(...pistolParts());
+  else if (how !== 'rifle' && A.guns?.[gunKey]) parts.push(...groupParts(A.guns[gunKey], 0));
   // what is fitted to it (operator/attachMeshes.js, in weapon-bone space)
   const att = attachGroup(attach, pk, { hollow: true });
   parts.push(...groupParts(att, 0));
@@ -313,22 +479,33 @@ export function buildViewModel(A, { kind = 'rifle', attach = {}, mat } = {}) {
   // its magazine (on its own bone: the reload takes it out)
   const hasMag = how !== 'own' && !!A.mag;
   if (hasMag) parts.push({ geo: offsetGeo(A.mag, RIG_MGRAB), bone: 2, own: true });
-  // his gloved hands (the figure's own, on the grips in its rest pose) and his sleeves from the elbow
+  // his gloved hands (the figure's own, sculpted on the grips) and his sleeves from the elbow: the
+  // cuffs turned with the sleeves, the forefinger on the trigger, the left hand on the handguard (with
+  // a pistol: cupped round the right one)
   const hands = A.person?.[3], body = A.person?.[0];
   const L = new Set([RIG_BI.handL, RIG_BI.foreArmL]), Rr = new Set([RIG_BI.handR, RIG_BI.foreArmR]);
+  const EL = pistol ? ELBOW_PISTOL : ELBOW;
+  const sup = SUPPORT[pk] ?? SUPPORT.rifle;
+  const turnL = pistol ? -0.35 : Math.PI / 2;
+  const toL = pistol ? [RIG_P.pg.c[0] + 0.02, RIG_P.pg.c[1] - 0.012, -0.012] : [sup[0], sup[1], 0];
+  const ML = moveGrip(RIG_P.fgp.c, turnL, toL);
+  const dirL = unturn(EL.left, turnL);
   if (hands?.attributes.skinIndex) {
-    parts.push({ geo: hands, bone: 0, tris: trisOn(hands, Rr) });
-    parts.push({ geo: hands, bone: 1, tris: trisOn(hands, L) });
+    parts.push({ geo: fingerOnTrigger(bendCuff(hands, RIG_P.WR, RIG_P.ER, EL.right), TRIGGER[pistol ? 'pistol' : 'rifle']), bone: 0, tris: trisOn(hands, Rr), own: true });
+    parts.push({ geo: bendCuff(hands, RIG_P.WL, RIG_P.EL, dirL).applyMatrix4(ML), bone: 1, tris: trisOn(hands, L), own: true });
   } else if (hands) parts.push({ geo: hands, bone: 0 });
   if (body?.attributes.skinIndex) {
     // (the sleeves turned about the wrist to come up from below and behind, as when aiming: in the
     // figure's rest pose the rifle is held low, so its elbows were over the rifle in its frame and a
-    // sleeve crossed the view)
-    parts.push({ geo: turnedAbout(body, RIG_P.WR, RIG_P.ER, ELBOW.right), bone: 0, tris: trisOn(body, Rr), own: true });
-    parts.push({ geo: turnedAbout(body, RIG_P.WL, RIG_P.EL, ELBOW.left), bone: 1, tris: trisOn(body, L), own: true });
+    // sleeve crossed the view; the left one then moved with its hand)
+    parts.push({ geo: turnedAbout(body, RIG_P.WR, RIG_P.ER, EL.right), bone: 0, tris: trisOn(body, Rr), own: true });
+    parts.push({ geo: turnedAbout(body, RIG_P.WL, RIG_P.EL, dirL).applyMatrix4(ML), bone: 1, tris: trisOn(body, L), own: true });
   }
   const geo = mergeParts(parts);
   for (const p of parts) if (p.own) p.geo.dispose();
+  // (the pistol raised so that its sights are on the line of sight)
+  const lift = pistol ? PISTOL_LIFT : 0;
+  if (lift) geo.translate(0, lift, 0);
   // one skinned mesh, three bones at its origin (identity binds: a bone's position is its part's offset)
   const mesh = new THREE.SkinnedMesh(geo, mat);
   mesh.name = 'viewmodel';
@@ -343,9 +520,13 @@ export function buildViewModel(A, { kind = 'rifle', attach = {}, mat } = {}) {
   const group = new THREE.Group();
   group.name = 'viewmodelGroup';
   group.add(mesh);
-  const muzzleX = (pk === 'carbine' ? 0.84 : pk === 'marksman' ? 1.25 : pk === 'mg' ? 1.1 : pk === 'pistol' ? 0.43 : pk === 'shotgun' ? 0.97 : 0.99) + (attach.muzzle === 'suppressor' ? 0.2 : 0);
-  const bore = pk === 'rifle' || pk === 'mg' ? 0.045 : 0.02;
-  return { group, mesh, bones, hasMag, kind: pk, muzzle: localToVM([muzzleX + 0.03, bore, 0]), draws: 1 };
+  const muzzleX = (pk === 'carbine' ? 0.84 : pk === 'marksman' ? 1.25 : pk === 'mg' ? 1.1 : pistol ? 0.4 : pk === 'shotgun' ? 0.97 : 0.99) + (attach.muzzle === 'suppressor' ? 0.2 : 0);
+  const bore = pk === 'rifle' || pk === 'mg' ? 0.045 : pistol ? 0.009 : 0.02;
+  const muzzle = localToVM([muzzleX + 0.03, bore, 0]);
+  muzzle[1] += lift;
+  // (where its origin sits before the eye, at the hip and aimed: walk.js updateGun)
+  const hold = VM_HOLD[pistol ? 'pistol' : 'rifle'];
+  return { group, mesh, bones, hasMag, kind: pk, muzzle, draws: 1, hip: hold.hip, eye: hold.eye };
 }
 
 const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];

@@ -60,14 +60,15 @@ export function stepSeaway(f, dt, env = {}) {
   S.danger = spec ? seaDanger(f, spec) : 0;
   S.steer = null;
   S.bailing = 0;
-  if (b.sunk || S.capsized || f.seamanship === false) return S;
-  const people = (b.loads ?? []).filter((L) => L.label === 'person' && !L.who?.down && !L.who?.dead);
-  if (!people.length) return S;
   // the seas: they travel along the wind's way (sim/buoyancy.js waveSpectrum), so come from the other
+  // (where they come from off her bow kept whether or not her people do anything about it: lying ahull too)
   if (spec) {
     S.from = spec.dir + Math.PI;
     S.rel = Math.abs(wrap(S.from - headingOf(b)));
   }
+  if (b.sunk || S.capsized || f.seamanship === false) return S;
+  const people = (b.loads ?? []).filter((L) => L.label === 'person' && !L.who?.down && !L.who?.dead);
+  if (!people.length) return S;
   const helm = rower(f);
   const driveL = helm ? people.find((L) => L.who === helm) : null;
   const motor = !!f.motor?.running;

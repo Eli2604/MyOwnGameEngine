@@ -320,6 +320,8 @@ test('the winter morning (?scenario=winterMorning): frosted cars; the driver cle
   assert.ok(blue.exhaust?.on && blue.exhaust.mist > 0.5, 'its plume in the frost');
   const man = sim.world.enemies.find((e) => e.civilian);
   assert.ok(man && (man.anim === 'scrapeGlass' || man.inCar === blue), `the driver ${man?.anim}`);
+  // (in his own clothes, a coat and a scarf, not a soldier's kit: browser check round 5)
+  assert.ok(man.outfit?.id === 'civilian' && man.kit.armour === 'none' && !man.kit.helmet && /coat/.test(JSON.stringify(man.looks.cloth)), 'the driver dressed for a winter morning');
 });
 
 test('the car\'s snow: no box of its voxels round a parked car, no slab on a roof; the cushions on its shaped body', async () => {

@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const _Yax = new THREE.Vector3(0, 1, 0);
 import { loadOperatorAssets, OperatorFigure, PhysicsWorld, MOVING, ONCE, CAR_WORK, operatorStub } from '../operator/rig.js';
+import { VISION } from './anatomyVision.js';
 import { skinMasks } from '../operator/sculptLayers.js';
 import { faceStateOf } from '../operator/faceAnim.js';
 import { SquadViz } from '../operator/squadviz.js';
@@ -1160,6 +1161,13 @@ export class EnemyRenderer {
         f.attachKey = key;
         attachToFigure(f, e.kit.attach, f.primaryKind);
       }
+    }
+    // in the x-ray or the echo (render/anatomyVision.js): his kit see-through, graded by density, not dark
+    // slabs over his bones; dressed again when what he wears or carries changes, given back at 'off'
+    const vk = VISION.mode === 'off' ? 'off' : `${VISION.mode}|${f.outfitShown}|${f.kitShown}|${f.attachKey}|${f.weapon}|${f.sword?.uuid ?? ''}`;
+    if (f.visionKit && vk !== (f.visionKey ?? 'off')) {
+      f.visionKey = vk;
+      f.visionKit(VISION.mode);
     }
     // the level of detail: the animation less often further off (the time it skipped made up)
     // (in a time zone his clips run at its rate: sim/timeZones.js e.timeRate; still in stasis)

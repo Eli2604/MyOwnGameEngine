@@ -74,7 +74,7 @@ import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton } from '../sim/body.js';
 import { fleshFigure, fleshDetail } from './sculptLayers.js';
 import { SEGMENT, segmentOf } from '../sim/anatomy.js';
-import { anatomyGroups, mergeByMaterial } from '../render/anatomyVision.js';
+import { anatomyGroups, mergeByMaterial, dressForVision } from '../render/anatomyVision.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -3868,10 +3868,44 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
   });
   return cache[key];
 }
-/** The person's four meshes, bare: his body and face sculpted bare, the legs as they are, the hands ungloved. */
+/** The person's four meshes, bare: his body and face sculpted bare, the legs with bare feet (bareFeet), the hands ungloved. */
 function bareSet(A, R) {
   toFigure(P.H, R.faceBare);
-  return [geometryOf(R.personBare, null, 'body'), A.person[1], geometryOf(R.faceBare, null, 'face'), bareHands(A.person[3])];
+  return [geometryOf(R.personBare, null, 'body'), bareFeet(A.person[1]), geometryOf(R.faceBare, null, 'face'), bareHands(A.person[3])];
+}
+/**
+ * The legs with bare feet (browser check round 5: a seaman's bare feet were the soldier's boots drawn as
+ * skin, boot shapes): the boots and the trouser hems shrink-wrapped onto the bare body's feet and calves
+ * (sculpt.js skinDepth: its legs with the ankle's bones, the heel, the arch and the toes), fading out up
+ * the shin, BARE_FEET.top. A copy (cached per geometry); the soldier's legs are untouched. Shoes and
+ * stockings are painted on it (operator/garment.js), a period shoe is foot-shaped too.
+ */
+export const BARE_FEET = { top: 0.3, full: 0.22, steps: 3, eps: 0.0015 };
+const BARE_FEET_CACHE = new WeakMap();
+export function bareFeet(legs) {
+  if (!legs?.attributes?.position) return legs;
+  if (BARE_FEET_CACHE.has(legs)) return BARE_FEET_CACHE.get(legs);
+  const g = legs.clone();
+  const p = g.attributes.position, e = BARE_FEET.eps;
+  const sd = (x, y, z) => SC.skinDepth(x, y, z);
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    if (y > BARE_FEET.top) continue;
+    const w = y < BARE_FEET.full ? 1 : 1 - (y - BARE_FEET.full) / (BARE_FEET.top - BARE_FEET.full);
+    for (let s = 0; s < BARE_FEET.steps; s++) {
+      const d = sd(x, y, z);
+      const gx = sd(x + e, y, z) - d, gy = sd(x, y + e, z) - d, gz = sd(x, y, z + e) - d;
+      const n = Math.hypot(gx, gy, gz) || 1;
+      const k = (d * w) / n;
+      x -= gx * k;
+      y -= gy * k;
+      z -= gz * k;
+    }
+    p.setXYZ(i, x, Math.max(0.001, y), z);
+  }
+  g.computeVertexNormals();
+  BARE_FEET_CACHE.set(legs, g);
+  return g;
 }
 /**
  * The gloved hands as bare ones: the same geometry (its buffers shared), the gloves' id (4) as skin's (1);
@@ -4654,6 +4688,16 @@ function roundBrimGeometry(r1, curl = 0.012, r0 = 0.095) {
   const P = [[r0, -0.006], [r1 * 0.72, -0.005], [r1 - 0.007, -0.002 + curl * 0.55], [r1, curl], [r1 + 0.0032, 0.0045 + curl], [r1, 0.0085 + curl], [r1 - 0.007, 0.006 + curl * 0.55], [r1 * 0.72, 0.004], [r0, 0.005]];
   const g = new THREE.LatheGeometry(P.map(([x, y]) => new THREE.Vector2(x, y)), 64);
   ROUND_BRIMS.set(key, g);
+  return g;
+}
+/**
+ * A knight's great helm (headFrame space: y up, the face towards +z): plate turned on a profile, a little
+ * fuller at the cheeks than at its rim, its crown rounded over to a low dome; open at the bottom.
+ */
+export function greatHelmGeometry() {
+  const prof = [[0.127, -0.088], [0.131, -0.05], [0.136, 0.02], [0.137, 0.09], [0.134, 0.14], [0.126, 0.168], [0.106, 0.186], [0.07, 0.197], [0.03, 0.201], [0.001, 0.202]];
+  const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 28);
+  g.computeVertexNormals();
   return g;
 }
 /** A cocked hat's brim (head frame, about its crown): turned up on three sides, a point at the front and two behind. */
@@ -6757,8 +6801,22 @@ export class OperatorFigure {
     // (a piece that is cloth, not plate: hidden near the camera when he wears clothes by patterns, ai/archetypes.js SCULPTS)
     const soft = (m) => ((m.userData.clothLike = true), m);
     if (id === 'knight') {
-      put(C(0.135, 0.13, 0.27), metal, [0, 0.05, 0.005], 'headFrame'); // the great helm
-      put(B(0.2, 0.012, 0.02), dark, [0, 0.07, 0.137], 'headFrame'); // its eye slit
+      // the great helm (browser check round 5: it was a plain cylinder): a barrel of plate turned on a
+      // profile, swelling a little at the cheeks, its crown rounded over; a riveted brow band, a ridge
+      // down the face between the two eye slits, the breaths pierced in a cross on the right cheek
+      put(greatHelmGeometry(), metal, [0, 0, 0.005], 'headFrame');
+      const band = std(o.metal ? o.metal.map((c) => c * 0.8) : [0.48, 0.48, 0.5], { metalness: 0.9, roughness: 0.3 });
+      put(C(0.139, 0.139, 0.02, 28, true), band, [0, 0.094, 0.005], 'headFrame'); // the brow band
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        put(new THREE.SphereGeometry(0.0055, 6, 4), band, [Math.sin(a) * 0.14, 0.094, 0.005 + Math.cos(a) * 0.14], 'headFrame'); // its rivets
+      }
+      put(B(0.024, 0.25, 0.012), band, [0, 0.03, 0.137], 'headFrame', [-0.03, 0, 0]); // the ridge down the face
+      for (const x of [-1, 1]) put(B(0.072, 0.011, 0.03), dark, [x * 0.05, 0.068, 0.13], 'headFrame', [0, x * 0.37, 0]); // the eye slits
+      for (const [dx, dy] of [[0, 0], [0.015, 0], [-0.015, 0], [0, 0.015], [0, -0.015], [0, -0.03]]) {
+        const a = -0.55 + dx / 0.135;
+        put(B(0.007, 0.007, 0.02), dark, [Math.sin(a) * 0.131, 0.0 + dy, 0.005 + Math.cos(a) * 0.131], 'headFrame', [0, a, 0]); // the breaths
+      }
       put(B(0.37, 0.36, 0.27), metal, [0, 1.3, 0.005], 'chest'); // breast- and backplate
       for (const [sd, x] of [['L', 1], ['R', -1]]) {
         put(S(0.095), metal, [x * 0.2, 1.42, 0], 'upperArm' + sd, null, [1.1, 0.8, 1.1]); // pauldron
@@ -7666,6 +7724,22 @@ export class OperatorFigure {
       this.anatomyParts.push(sm);
     }
     return this;
+  }
+  /**
+   * His kit in a vision (render/anatomyVision.js dressForVision): in the x-ray and the echo what he wears
+   * and carries is drawn see-through, graded by density (plate, a helm, his weapons as metal), not as
+   * dark slabs over his bones and vessels; 'off' gives it its own materials back. His body (the sculpt's
+   * meshes, his hair) as it is.
+   */
+  visionKit(mode = 'off') {
+    const body = new Set((this.lod ?? []).filter((r) => r[1] === 'person').map((r) => r[0]));
+    const arms = [this.parts?.rifle, this.parts?.secondary, this.parts?.knife, this.parts?.sidePistol, this.sword].filter(Boolean);
+    const inArms = (o) => {
+      for (let p = o; p; p = p.parent) if (arms.includes(p)) return true;
+      return false;
+    };
+    this.visionMode = mode;
+    return dressForVision(this.group, mode, { skip: (o) => body.has(o) || !!o.userData.hair, metal: inArms });
   }
   dispose() {
     for (const s of this.flames ?? []) s.parent?.remove(s);
