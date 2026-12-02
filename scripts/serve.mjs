@@ -131,7 +131,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`fire-simulation (unbundled) on http://localhost:${PORT}/`);
+  console.log(`My own game engine (unbundled) on http://localhost:${PORT}/`);
   console.log(`  e.g. http://localhost:${PORT}/?scenario=temple&walk=1`);
   if (DEV_SAVE) console.log('  --dev-save: the Rig may write src/data/clips.js (POST /__dev/clips, from this machine only)');
 });

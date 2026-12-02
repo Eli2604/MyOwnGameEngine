@@ -1,7 +1,7 @@
 {
-  "name": "fire-simulation",
+  "name": "my-own-game-engine",
   "version": "0.1.0",
-  "description": "Voxel based, physically inspired fire simulation: heat conduction, combustion, melting, smoke and weather on parameterisable 3D models.",
+  "description": "My own game engine: a browser game engine and world editor on a voxel based, physically inspired simulation: heat conduction, combustion, melting, smoke and weather on parameterisable 3D models.",
   "type": "module",
   "private": true,
   "scripts": {

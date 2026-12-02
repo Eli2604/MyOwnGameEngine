@@ -1,6 +1,7 @@
-# Fire simulation
+# My own game engine
 
-A browser-based, physically inspired fire simulation on parameterisable 3D models.
+A browser-based game engine and world editor, built around a physically inspired simulation
+(fire, heat, water, weather, destruction) on parameterisable 3D models.
 Objects are built from voxels of real materials. Heat conducts through them, they
 dry, melt, pyrolyse, ignite, burn, char and collapse. Flames, hot gas and radiation
 spread the fire to neighbouring objects. Smoke and steam depend on the material,
