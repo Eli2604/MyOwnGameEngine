@@ -30,6 +30,8 @@ import { Flight } from './flight.js';
 import { HeliFlight } from './heliFlight.js';
 import { BoatRow } from './boatRow.js';
 import { PlayerBoard } from './boardClip.js';
+import { setCueSink } from '../audio/cues.js';
+import { cueSinkFor } from '../audio/cueSounds.js';
 import { CarDrive } from './carDrive.js';
 import { BikeRide } from './bikeRide.js';
 import { HorseRide } from './horseRide.js';
@@ -131,6 +133,8 @@ export class Walkthrough {
     this.maskK = 1; // how far on it is (0 off .. 1 on, sealed)
     this.aimK = 0; // the rifle brought up to the eye (0 .. 1)
     this.sound = new SoundScape();
+    // the clips' soundtracks (audio/cues.js) heard in Play and the films, by how far they are from the camera
+    setCueSink(cueSinkFor(this.sound, { listener: () => (view?.camera ? view.camera.position.toArray() : null) }));
     // (the sound by the quality tier: render/view.js setQuality passes it on)
     if (view) {
       view.sound = this.sound;

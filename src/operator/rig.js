@@ -65,6 +65,7 @@ import { BIKES, BIKE_GEO, HIP_UP, ANKLE_ON, WRIST_BACK, gripAt, pedalAt, bikeToF
 import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
 import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt, solveLimb } from './animAdjust.js';
 import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
+import { fireCues } from '../audio/cues.js';
 import { garmentOf, faceOf } from './garment.js';
 import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
@@ -4831,6 +4832,7 @@ function ik2(S, T, a, b, pole, out) {
   pp.normalize();
   return out.copy(S).addScaledVector(dir, a * c).addScaledVector(pp, a * s);
 }
+const CUE_AT = new THREE.Vector3();
 export class OperatorFigure {
   constructor(A, { zones = true, loadout = 'rifle' } = {}) {
     this.A = A;
@@ -5926,6 +5928,12 @@ export class OperatorFigure {
     const u0 = this.evU ?? -1;
     this.evU = u;
     this.hitWindow = null;
+    // its soundtrack (audio/cues.js: the Rig's Soundtrack panel): the cues it passed, where he is
+    const cl = a && (CUSTOM[this.shown] ?? OVERRIDE[this.shown]);
+    if (cl?.cues?.length && u !== u0) {
+      const L = cl.length, p = this.group.getWorldPosition(CUE_AT);
+      fireCues(cl, u0 < 0 ? -1 : u0 * L, u * L, { length: L, loops: !!cl.loop, at: [p.x, p.y, p.z], by: this, rate: a.getEffectiveTimeScale() || 1 });
+    }
     if (!E?.length) return;
     for (const ev of E) {
       if (ev.type === 'hit' && u >= ev.u && u <= ev.to) this.hitWindow = ev;
