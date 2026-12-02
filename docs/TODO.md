@@ -95,6 +95,7 @@ One line each; the details are under the phase.
 Bugs and look issues to fix, one line each:
 
 - **Inland water draws black** in headless GPU Chrome on plan-humans-world f1646905 (riverBank's stream, shakeLand's pond; blue in round 5's cy1b-pond-close): with or without the `waterFx` branch (%TEMP%\claude\waterFx-shots\base-stream.png); no failed shader programs. It hides DD's blood and waves there.
+- **Destruction (DC) leftovers:** on the armour range in the browser the driving tank goes round the pond instead of wading it (in node it wades 0.86 m deep), and the pond's bank draws as a black block; the AI figure does not show the shoulder kick; tracked fragments are not drawn, and statistical hits do not reach the player or animals; a sagging span is not drawn bending; the tank crushes by rule, not contact forces, and not boats or other tanks; re-meshing a meteor crater costs one frame of about 3 s.
 
 **Browser check round 5 (2026-12-02, captures in %TEMP%\claude\verify-round5\):**
 
