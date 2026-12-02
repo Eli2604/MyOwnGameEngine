@@ -1598,7 +1598,9 @@ looted, tear gas). A choice sets flags and counters, and loads the next scene (a
 shows a message, or starts a riot in the city (`riot: { size }`: main.js starts it once the city
 is there), or has the view ride with what is in the air (*Then follow*: `followCam: { target }`, your
 next shot by the bullet cam, the nearest thing in the air, a grenade, a rocket, an arrow, a drone:
-cinema/followCam.js, PLAN3 CV). `?mode=story` opens this mode. Drag the nodes; ✚ Connect and click two nodes for a choice; the bar counts the storylines
+cinema/followCam.js, PLAN3 CV), or sends you or an agent to train at a place (*Then train*: the place,
+who, where, within how far, the disciplines, the nodes he came for, the master: `train: { … }`, ai/training.js
+`trainForm` / `trainOfForm`, a name or label not known left out and said so; PLAN3 DG, DI). `?mode=story` opens this mode. Drag the nodes; ✚ Connect and click two nodes for a choice; the bar counts the storylines
 from the start to the endings. **▶ Run** (in the bar's second row; the storyline is the one picked in **📖 Story ▾**) plays it from its start: the world's events go through
 it each frame (story/runner.js), the path taken lights up in the graph, and an ending keeps the
 playthrough. The stories are kept in the browser; ⤓ Export / ⤒ Import as JSON.
@@ -1691,6 +1693,9 @@ over a raised spot keep their height; the snow field's depth from snowfields.
 voxel not the terrain's above its top as taken over (models/terrain.js gives its prims a `cap`, the
 voxelizer stops the column there): before, a raise beside a building laid the street's concrete in
 its rooms (209 voxels for a dab beside each of the city's buildings) and over what stood on it.
+A raised column is added to, not lifted (PLAN3 DI): it is laid down to its bottom as taken over; laid
+from its new top as deep as it was, it came up whole and left a void under it, the ground gone from
+under a house's floor (the docks' house on air) and the raised ground up against it.
 
 Where the ground ends: per column, from its lowest solid voxel above the world's ground layer up,
 the voxels of a ground material (soil, grass, sand, gravel, rock, basalt, ash, mud; paving:

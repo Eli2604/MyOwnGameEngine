@@ -348,7 +348,11 @@ export function terrainPrims(p, F) {
       const nb = Math.min(nbt(c - 1, i === 0, y), nbt(c + 1, i === nx - 1, y), nbt(c - nx, k === 0, y), nbt(c + nx, k === nz - 1, y));
       // (a taken-over column whose ground and neighbours' are as they were: exactly as deep as it was)
       const asWas = HM && F.depth[c] > 0 && same(c, false) && same(c - 1, i === 0) && same(c + 1, i === nx - 1) && same(c - nx, k === 0) && same(c + nx, k === nz - 1);
-      const bottom = asWas ? Math.max(0, y - F.depth[c]) : Math.max(0, Math.min(y - (HM && F.depth[c] > 0 ? F.depth[c] : shell), nb - h));
+      let bottom = asWas ? Math.max(0, y - F.depth[c]) : Math.max(0, Math.min(y - (HM && F.depth[c] > 0 ? F.depth[c] : shell), nb - h));
+      // (raised, a taken-over column is added to, not lifted: down to its bottom as taken over. Lifted
+      // whole, it left a void under it: a house standing on it stood on air, its ground gone from under
+      // its floor, and the raised ground went up against it: PLAN3 CN, DI)
+      if (HM && !asWas && F.ground0[c] >= 0 && F.depth[c] > 0) bottom = Math.min(bottom, Math.max(0, q(F.ground0[c]) - F.depth[c]));
       const E = HM && F.spec[c] ? PAL[F.spec[c] - 1] : null;
       if (E) {
         // its layers from the top down, each as thick as it was, the last one down to the bottom

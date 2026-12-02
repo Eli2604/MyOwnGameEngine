@@ -148,6 +148,21 @@ export function oxygenFactor(o) {
   return f < 0 ? 0 : f > 1 ? 1 : f;
 }
 
+/**
+ * How much slower a bulk fuel (a log, a plank, a hull: one that burns per exposed area) burns for
+ * the water in it (× its dry rate), mo its moisture (kg water / kg dry). It burns as fast as the heat
+ * reaching its surface gasifies it: each kg of dry wood takes its heat of gasification (L ≈ 1.8 MJ/kg,
+ * Tewarson) and, wet, its water heated and boiled off with it (cw·80 K + Lv ≈ 2.59 MJ/kg):
+ * × L / (L + 2.59 mo). Its burnRate is its rate at its own moisture (M.moisture: as the tables give
+ * it, for wood conditioned to ~10-15 %), so wetter than that it is × (1 + 1.44 m0) / (1 + 1.44 mo):
+ * pine (12 %) soaked to 100 %: 0.48; at 30 %: 0.82. The dry skin it lit on burns down into the wet
+ * wood under it. (Fine fuels, grass and leaves, burn out in a residence time set for their usual
+ * dead-fuel moisture; too wet, past their moisture of extinction, they do not burn at all.)
+ */
+export function moistureDamping(mo, m0 = 0) {
+  return mo > m0 ? (1 + 1.44 * m0) / (1 + 1.44 * mo) : 1;
+}
+
 const SKIN_DEPTH = 0.004; // m, thickness of the surface layer of bulk materials
 /** Density factor (thickness / voxel) under which a voxel is a plank or board: two broad faces. */
 const PLANK_DENS = 0.5;
@@ -1560,6 +1575,9 @@ export class Simulation {
                 ? ((fuelMass0 / M.burnTime) * tf * windO2 * dt * faces) / 3 // fine fuel: residence time
                 : M.burnRate * A * faces * tf * windO2 * dt; // bulk fuel: regression per surface area
             dm *= sf * ox; // water, foam, powder, and the oxygen left, set how fast it can burn
+            // the water in it: what burns must be dried first (moistureDamping: a soaked log's dry
+            // skin burned as fast as a dry one's)
+            if (mo > M.moisture && !(M.burnTime > 0)) dm *= moistureDamping(mo, M.moisture);
             // forge charcoal: blown air (the bellows through the tuyere: sim/smithy.js) burns it
             // faster and hotter: the forced air's speed through the air cell in front of it
             // (world.forcedAir, m/s, written by what blows: not the fire's own updraught, or a
@@ -1600,6 +1618,15 @@ export class Simulation {
             dm = Math.min(dm, fuel[i] * fuelMass0);
             fuel[i] -= dm / fuelMass0;
             q += (dm * M.heatOfCombustion) / dt;
+            // the water in what burnt (wetter than the material as its rate was measured: moistureDamping)
+            // boiled off at the burning surface, its heat the surface's: its steam into the flame. It
+            // went with its fuel for nothing, and a soaked plank's lit skin burned on as a dry one's
+            const wet = mo - M.moisture;
+            if (wet > 0 && dm > 0 && !M.wickIds && !(M.burnTime > 0)) {
+              const wq = wet * dm;
+              Ts -= (wq * (CW * Math.max(0, 100 - T) + LV)) / Csurf;
+              steam[fa] += wq;
+            }
             // part of the heat keeps the fuel surface hot (pyrolysis)...
             const selfQ = q * M.selfHeating * dt;
             const cap = blast > 0 ? Math.min(M.maxBlastTemp, M.maxBurnTemp + M.draughtHeat * blast) : M.maxBurnTemp;

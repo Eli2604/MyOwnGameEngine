@@ -229,7 +229,8 @@ export function tankCrush(c, ctx) {
   // wading: a bow wave, the water's drag
   if (w.colTop) {
     const bx = c.x + f[0] * (bow - 0.3), bz = c.z + f[2] * (bow - 0.3);
-    const wa = waterAt(w, bx, bz);
+    // (under its own hull: the column's top over the water is the tank itself)
+    const wa = waterAt(w, bx, bz, w.carOwners);
     if (wa && wa.depth > 0.15 && wa.y > c.y) {
       const d = Math.min(wa.depth, wa.y - c.y);
       c.td.wading = d;

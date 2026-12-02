@@ -162,6 +162,8 @@ export function carWinter(c, env = {}) {
   W.surf.boot.d = snow * 0.9;
   // (the heater as it was left: on; and on in a car left running to warm up, as its driver leaves it, unless set off)
   if (c.params?.heater === 'on' || (c.params?.engine === 'running' && c.params?.heater !== 'off')) W.heater = true;
+  // (its climate control's set point, °C: stepOneCar)
+  W.setT = Number(c.params?.cabinT) || 21;
   if (c.params?.rearHeat === 'on') W.rearHeat = true;
   return (c.winter = W);
 }
@@ -378,11 +380,17 @@ export function stepOneCar(c, dt, env) {
   const n = Math.max(1, Math.ceil(dt / 1 - 1e-9)), h = dt / n;
   const e = { Tamb: env.Tamb, RH: env.RH, hOut, qSky, qSun, snowRate: sp < 3 ? env.snowRate ?? 0 : 0, Tc: W.Tc, Tv: W.Tc, fan: 0, rhoC: W.rhoC, rear: W.rearHeat && (c.running || c.ice?.on), Te };
   for (let s = 0; s < n; s++) {
-    // the heater's air: off the coolant (a cold engine blows cold air)
+    // the heater's air: off the coolant (a cold engine blows cold air), at most its core's; its
+    // thermostat (climate control: W.setT, 21 °C) blends in fresh air to hold the cabin there, the
+    // losses through the body and the fresh air fed forward and what it is off by made up (× 3); a
+    // screen not yet clear has it held 8 °C warmer (defrost). With none the cabin went on to 45 °C in
+    // 15 min.
     const fan = heaterOn ? 1 : 0;
-    const Tv = heaterOn ? W.Tc + Math.max(0, Te - 4 - W.Tc) * 0.85 : W.Tc;
-    let Ph = heaterOn ? Math.min(WINTER.heaterMax, 220 * Math.max(0, Tv - W.Tc)) : 0;
-    if (Ph > 0 && c.engineT != null) c.engineT -= (Ph * h) / 60e3; // (the heat is the coolant's)
+    const TvMax = W.Tc + Math.max(0, Te - 4 - W.Tc) * 0.85;
+    const setT = (W.setT ?? 21) + ((W.sight ?? 1) < 0.85 ? 8 : 0);
+    const Tv = !heaterOn ? W.Tc : clamp(setT + ((WINTER.cabinUA + 25) * (setT - env.Tamb) - 90 * people) / 220 + 3 * (setT - W.Tc), Math.min(env.Tamb, TvMax), TvMax);
+    let Ph = heaterOn ? Math.min(WINTER.heaterMax, 220 * (Tv - W.Tc)) : 0;
+    if (Ph > 0 && c.engineT != null) c.engineT -= (Ph * h) / 60e3; // (the heat is the coolant's; blown cooler than the cabin: fresh air, none of it)
     e.Tc = W.Tc;
     e.Tv = Tv;
     e.fan = fan;

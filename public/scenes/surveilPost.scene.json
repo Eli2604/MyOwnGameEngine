@@ -384,6 +384,7 @@
      "patrol": "area",
      "patrolWidth": 1.5,
      "patrolDepth": 1.5,
+     "spread": 0.5,
      "level": 0.25,
      "seed": 3
     },
@@ -415,11 +416,11 @@
     "params": {
      "unit": "Alpha",
      "side": "blue",
-     "threatX": 0,
-     "threatZ": -34
+     "threatX": -16,
+     "threatZ": -28
     },
-    "x": 24,
-    "z": 56
+    "x": 40,
+    "z": 50
    }
   ]
  }

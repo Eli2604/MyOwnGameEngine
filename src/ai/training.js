@@ -114,3 +114,48 @@ export function trainAction(w, a, ctx = {}) {
   const master = a.master ? ctx.find?.(a.master) ?? null : null;
   return startTraining(w, who, { kind: a.place ?? 'camp', at, r: a.r ?? TRAIN.r, ...(a.disciplines ? { disciplines: a.disciplines } : {}), ...(a.nodes ? { nodes: a.nodes } : {}), ...(master ? { master } : {}) });
 }
+
+/* ---------------- the Story editor's form for it (story/storyPage.js) ---------------- */
+
+/**
+ * A training action as the Story editor's form shows it: { place, who, at, r, disciplines, nodes,
+ * master } as text ('' each where the action has none: you, where you stand, TRAIN.r, the place's).
+ */
+export function trainForm(a = {}) {
+  const at = a.at;
+  return {
+    place: a.place ?? 'camp',
+    who: a.who && a.who !== 'player' ? a.who : '',
+    at: at === 'player' || !Array.isArray(at) ? '' : (at.length === 2 ? at : [at[0], at[2]]).join(', '),
+    r: a.r != null ? String(a.r) : '',
+    disciplines: (a.disciplines ?? []).join(', '),
+    nodes: (a.nodes ?? []).join(', '),
+    master: a.master ?? '',
+  };
+}
+
+/**
+ * The form's text back to a training action ({ train: … }'s value): only what it says (the place
+ * always); disciplines and nodes kept to the known ones (ai/skills.js), by id or by label; a master
+ * only at a master's. → { train, unknown: [what was not known] }.
+ */
+export function trainOfForm(f = {}) {
+  const place = TRAINING_PLACES[f.place] ? f.place : 'camp';
+  const t = { place };
+  const list = (s) => String(s ?? '').split(',').map((q) => q.trim()).filter(Boolean);
+  const unknown = [];
+  const who = String(f.who ?? '').trim();
+  if (who && !/^(player|you)$/i.test(who)) t.who = who;
+  const xz = list(f.at).map(Number);
+  if (xz.length >= 2 && xz.every(Number.isFinite)) t.at = [xz[0], xz[xz.length - 1]];
+  const r = Number(f.r);
+  if (String(f.r ?? '').trim() && r > 0) t.r = r;
+  const byLabel = (pool, s) => (pool[s] ? s : Object.keys(pool).find((k) => pool[k].label?.toLowerCase() === s.toLowerCase()));
+  const ds = list(f.disciplines).map((s) => byLabel(DISCIPLINES, s) ?? (unknown.push(s), null)).filter(Boolean);
+  if (ds.length) t.disciplines = [...new Set(ds)];
+  const ns = list(f.nodes).map((s) => byLabel(NODES, s) ?? (unknown.push(s), null)).filter(Boolean);
+  if (ns.length) t.nodes = [...new Set(ns)];
+  const master = String(f.master ?? '').trim();
+  if (place === 'master' && master) t.master = master;
+  return { train: t, unknown };
+}

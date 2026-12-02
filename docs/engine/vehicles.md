@@ -127,12 +127,16 @@ below).
   On the move its voxels are hidden and `render/cars.js` draws it with its wheels turning and
   steering and its body on its springs.
 - **AI drivers** (`ai/carDriver.js`): `driveTo(car, target, { speed })` plans a route over the
-  ground (A* on 1 m cells: roads cost less, walls, trees and water are out, steps of more than
+  ground (A* on 1 m cells: roads cost less, walls and trees are out, steps of more than
   ~0.6 m too; a cell's surface the lowest with headroom over it, but a road deck open to the sky
-  over ground that is no road, a bridge over a gully, is the deck), follows it by pure pursuit,
+  over ground that is no road, a bridge over a gully, is the deck; grass from the floor up is ground,
+  growth over other ground is driven through; water is driven on its bed, up to the depth the
+  vehicle wades, `wadeDepth`: a tank 1.2 m, a truck 0.75, a jeep or an SUV 0.5, a car 0.3, a bike
+  0.25, costing more the deeper, deeper water within half its width out; PLAN3 DI), follows it by pure pursuit,
   slows for bends, stops for what is ahead (another car by its box turned to its way) and steers
   round cars and men just off its line, backs out when stuck (not under power down a hill: let back
-  down on the brakes). Past the end of a route that stops short of its target it plans again, then
+  down on the brakes; a tank on its brake, straight back, and it slows to pivot on its tracks when
+  facing well off its way). Past the end of a route that stops short of its target it plans again, then
   gives the leg up, rather than turning at full lock there. A squad falling back to a car, or
   mounting up to back up a team that called, is driven by the man at its wheel
   (`ai/vehicles.js` car adapter: seats with their weight).
@@ -227,7 +231,8 @@ a gusty 11 m/s side wind; yours on chains at the start).
   a cleared lay-by), half of it, at most 12 cm (not a car already driving its lap); falling and blown
   snow add to it (winterPass's parked car had 0, 0, 0 after 80 s: the scene's snow is its terrain's).
 - **Clearing it**: the heater off the coolant (a cold engine blows cold) clears the screen from the
-  vents up; the heated rear window in lines; wipers and washer (winter fluid dissolves frost, plain
+  vents up (its thermostat holds the cabin at its set point, 21 °C or `params.cabinT`, blending in fresh
+  air, 8 °C warmer until the screen is clear: PLAN3 DI); the heated rear window in lines; wipers and washer (winter fluid dissolves frost, plain
   water glazes); a scraper's ragged patch; warm water poured melts, then glazes over; roof snow slides
   forward onto the screen on a hard stop, off a warmed roof, or blows off at speed.
 - **Driving half blind** (`sightOf`): an AI driver sees obstacles later, creeps, or waits up to 90 s
@@ -416,7 +421,7 @@ round that misses ends.
   walls, fences and crates by their bending strength against its push (a brick garden wall goes
   down, the 2 m concrete bunker stops it), cars shoved, climbed and crushed flat (the roof to the
   sills, the glass out, the hull riding up over them), loose crates and drums flattened, a sapling
-  snapped, a pond waded with a bow wave. Its drivers no longer stop for what it crushes. The range
+  snapped, a pond waded with a bow wave (its depth read under its own hull: `waterAt(w, x, z, under)`). Its drivers no longer stop for what it crushes; its lap goes straight ('ram') at the crates and the sapling and plans through the pond by a waypoint in its middle (PLAN3 DI). The range
   has them on the driving tank's lap, out of the firing lane (z 30–50): a car across its way at
   (60, 21), three crates and two stacked (70, 21.5), three drums (79, 22.5), a fence (87, 24) on its
   way out; a pond in a low bank (90, 87; a metre of water) and a birch sapling (52.5, 80) on its way

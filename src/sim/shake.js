@@ -164,13 +164,19 @@ export function quakePgvAt(q, p, now, kind = 'soil') {
   return e <= 0 ? 0 : quakePgv(q.M, R) * (QUAKE.site[kind] ?? 1) * e;
 }
 
-/** The water at (x, z): { y (its surface), depth, sea } or null (dry). */
-export function waterAt(w, x, z) {
+/**
+ * The water at (x, z): { y (its surface), depth, sea } or null (dry). under: a Set of owners whose
+ * voxels are looked under (a vehicle's own hull over the water it wades: the column's top is its
+ * deck, and the water was read as none: the tank's first pass through the pond read 0 m).
+ */
+export function waterAt(w, x, z, under = null) {
   const h = w.h;
   const inGrid = w.colTop && x >= 0 && z >= 0 && x < w.nx * h && z < w.nz * h;
   if (inGrid) {
     const ix = Math.floor(x / h), iz = Math.floor(z / h);
     let y = w.colTop[ix + w.nx * iz];
+    if (under?.size && w.owner)
+      for (let i; y >= 0 && (!w.mat[(i = ix + w.nx * (y + w.ny * iz))] || under.has(w.owner[i])); ) y--;
     // (voxel water: the column's liquid top, and the bed under it)
     if (y >= 0 && w.flags && w.flags[ix + w.nx * (y + w.ny * iz)] & F_LIQUID) {
       const top = (y + 1) * h;

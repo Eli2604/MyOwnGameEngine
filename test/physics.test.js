@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { World, F_LIQUID, F_BURNING } from '../src/sim/world.js';
-import { Simulation } from '../src/sim/simulation.js';
+import { Simulation, moistureDamping } from '../src/sim/simulation.js';
 import { MAT, MATERIALS } from '../src/sim/materials.js';
 import { defaultWeather } from '../src/sim/weather.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
@@ -58,6 +58,34 @@ test('a torch ignites wood, which burns, releases heat and smoke and chars', () 
   let charred = 0;
   for (let k = 0; k < w.solidCount; k++) if (w.char[w.solids[k]] > 0.3) charred++;
   assert.ok(charred > 0, 'surface is charred');
+});
+
+test('soaked wood burns slower than seasoned wood, its dry skin lit or not (PLAN3 DI: the water in it dried as it burns)', () => {
+  assert.equal(moistureDamping(0.12, 0.12), 1);
+  assert.ok(Math.abs(moistureDamping(1, 0.12) - 0.48) < 0.01, 'soaked pine: about half the rate');
+  const used = {};
+  for (const mo of [MATERIALS[MAT.wood].moisture, 0.9]) {
+    const w = makeWorld([1, 1, 1], 0.05);
+    const ids = [];
+    for (let x = 6; x < 14; x++) for (let z = 8; z < 12; z++) for (let y = 1; y < 4; y++) {
+      const i = w.idx(x, y, z);
+      w.setVoxel(i, MAT.wood, { moisture: mo });
+      ids.push(i);
+    }
+    const sim = new Simulation(w, defaultWeather());
+    // its skin dried and lit all over (a wet log over a hot fire: the skin's water gone first)
+    for (const i of ids) {
+      w.wetSkin[i] = 0;
+      w.skin[i] = 520;
+      w.flags[i] |= F_BURNING;
+    }
+    sim.addTorch([0.5, 0.06, 0.5], 6000, 60, 0.1);
+    run(sim, 30);
+    used[mo] = ids.reduce((s, i) => s + (1 - w.fuel[i]), 0);
+  }
+  const [dry, wet] = Object.values(used);
+  assert.ok(dry > 0, 'the seasoned block burns');
+  assert.ok(wet < 0.75 * dry, `soaked ${wet.toFixed(3)} of fuel burnt, seasoned ${dry.toFixed(3)}`);
 });
 
 test('wet grass does not ignite where dry grass does', () => {

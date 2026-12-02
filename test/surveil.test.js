@@ -5,6 +5,9 @@ import { cameraState, switchCabinet, cutCable, strikeDevice, inCameraView, inCam
 import { shoot } from '../src/sim/wounds.js';
 import { explode } from '../src/sim/explosions.js';
 import { entryPlan } from '../src/ai/darken.js';
+import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { ambientLight } from '../src/ai/perception.js';
+import { SURVEIL_OFFICE } from '../src/surveilScene.js';
 
 /**
  * A yard (40 × 30 m): a camera on a pole at (10, 10) looking along +z (towards the player's side),
@@ -237,4 +240,24 @@ test('a fire team sent at a watched place cuts the power at the cabinet before i
   assert.ok(w.events.some((e) => e.type === 'radio' && /power's off/.test(e.name)));
   const sq = sim.squads.find((s) => s.unit === 'Alpha');
   assert.ok(sq.threat, 'then on to the objective');
+});
+
+test('surveilPost: the guard at the monitors in his lit room, his light off; no contact before the team is on its way (PLAN3 DI)', () => {
+  const sim = createSimulation(cloneScene(SCENARIOS.surveilPost));
+  sim.step(sim.dt);
+  const w = sim.world;
+  const [X, Z] = SURVEIL_OFFICE;
+  // (spread over the office's west wall by the default 4 m, he walked it outside, his torch on: the
+  // team was in its light at 36 m in the 4th second)
+  const g = w.enemies.find((e) => e.unit === 'Bravo');
+  assert.ok(g.p[0] > X - 7 && g.p[0] < X - 2 && g.p[2] > Z - 4.5 && g.p[2] < Z + 4.5, `in the guard room (${g.p[0].toFixed(1)}, ${g.p[2].toFixed(1)})`);
+  let contact = null, seen = 0;
+  for (let t = 0; t < 12; t += sim.dt) {
+    sim.step(sim.dt);
+    for (; seen < w.events.length; seen++) if (!contact && w.events[seen].type === 'radio' && /contact/.test(w.events[seen].name)) contact = w.time;
+  }
+  // (his room lit by its lamps: the room's light, not their beams' alone; he needs no light of his own)
+  assert.ok(ambientLight(w, [g.p[0], g.p[1] + 1.6, g.p[2]]).level >= 0.15, 'his room is lit');
+  assert.equal(g.lightOn, false, 'his light off');
+  assert.equal(contact, null, `no contact in the first 12 s (${contact?.toFixed(1)})`);
 });

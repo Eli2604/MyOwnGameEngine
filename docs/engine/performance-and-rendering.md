@@ -989,9 +989,12 @@ scenes still too slow to play smoothly:
 - The full test suite runs about 35–40 min; the tests that fail now and then are listed in this
   subsection (under load, above; by seed, below).
 - The tests that failed now and then are seeded (test/seed.js; TEST_SEED=n to try one over other
-  seeds) and vehiclePerf measures this thread's CPU time. Over other seeds two still fail at times,
-  for reasons of their own: the catacomb guards leave a door open one time in five (seed 2: no door
-  closed in two minutes), and the dolphins' pod has one dolphin 16 m off one seed in eight (seed 7).
-  Other tests that draw from Math.random unseeded may still flake.
-- test/animalsHerds.test.js "each kind spawns…": the fox does not move in its 40 s (fails on the
-  base too).
+  seeds) and vehiclePerf measures this thread's CPU time. The two that failed over other seeds for
+  reasons of their own are robust now (PLAN3 DI): the catacomb guards leave a door open one time in
+  five and a round may take one door in two minutes, so the test waits up to four minutes for one
+  opened and one closed; the dolphins' pod had one dolphin 16 m off one seed in eight (seed 7: it
+  began a leap as the pod turned about, and leapt the old way): a leap now only along the pod's
+  heading, a charge given up when its slot swings well behind it (seeds 1-12: 5.8-12.7 m at most).
+  The whale's surfacings test and the fox's ("each kind spawns…": resting by day it stood its 40 s
+  out now and then) were unseeded: seeded now. Other tests that draw from Math.random unseeded may
+  still flake.

@@ -53,7 +53,7 @@
     "as": "environment"
    },
    "summary": "A small guarded office at night. Five security cameras watch it (a vandal-proof one over the glazed front doors, a pan camera sweeping the yard from a pole,…",
-   "bytes": 9516
+   "bytes": 9538
   },
   {
    "id": "squadClash",
@@ -74,7 +74,7 @@
    },
    "movie": true,
    "summary": "A firing range. A main battle tank (after the Leopard 2 class) watches its sector, lays its gun on a concrete bunker 70 m off and fires every 12 s, two HE…",
-   "bytes": 9032
+   "bytes": 9438
   },
   {
    "id": "ricochet",

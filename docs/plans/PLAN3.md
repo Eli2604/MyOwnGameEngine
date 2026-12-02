@@ -3529,9 +3529,69 @@ still a tilted slab with its holds in even rows (the model's); the winter yard's
 with a blotchier snow than the yard's, and its shadows on the snow a very dark brown at sunrise; the
 seaSpray causeway's foam in hard squares; the range's grass strips show a faint grid.
 
+## Phase DI — Open points and logic bugs after DH
+
+**Status: Done (2026-12-02, branch `openFixes`); node-tested; the tank's lap, the movie, the save dialog,
+Groups and the sculpt seen in a browser (captures in %TEMP%\claude\openFixes-work\shots\).** The request (2026-12-02):
+the open points and logic bugs of docs/TODO.md's known problems, each to its cause, fixed and tested.
+
+- **The tank and the pond** (armour range; ai/carDriver.js, sim/shake.js, sim/tankCrush.js): the
+  drivers' map read grass from the floor up (the range's meadow laid in the ground layer) as no
+  ground, every cell no way. In node no route was ever planned (the tank drove its lap blind, straight
+  through the pond); in the browser it reached a waypoint a little further on, in the soil firing
+  lane, planned from there (the meadow out of reach: legs given up, the pond's leg a 9-point route to
+  the lane's edge) and stuck, and a tank never counted as stuck (`car.running`, which a tank has not),
+  so it stood there for good. Now turf from the floor up is ground, water a surface over its bed
+  (`G.depth`), passable up to the vehicle's wading depth (`wadeDepth`: tank 1.2 m, truck 0.75, jeep and
+  SUV 0.5, car 0.3, bike 0.25), a tank counts as stuck, backs on its brake and straight, and slows to
+  pivot when facing well off its way (it had swung onto the brick wall's end). The tank's own hull
+  over the water hid it from its wading check (`waterAt(w, x, z, under)`: its first pass read 0 m).
+  The lap goes straight ('ram') over the crates and the sapling and through the pond by a waypoint
+  in its middle (a route planned over the ground skirts what it is meant to crush, and the water).
+  Seen in the browser: four laps in two minutes, through the pond each time (0.93 m deep at most),
+  never standing still (tank-wading.png).
+- **Groups** (editor.js `placeGroup`): the panel showed the World because the group was selected after
+  the rebuild; selected before it since 02baf1e5 (after the round-5 check). Seen now: placed, the
+  panel is the group's ("1. Group …").
+- **Play as movie**: `?scene=suvTrack&as=movie` starts the lap's film once the scene has settled (~60 s
+  headless), and the File menu's ▶ on *Its movie played* plays it; nothing to fix. The restyled *Save
+  the changes…?* dialog captured.
+- **The Story's training action** (story/storyPage.js, ai/training.js `trainForm` / `trainOfForm`):
+  *Then train*: the place, who, where, within, disciplines, the nodes he came for, the master.
+- **Sculpt after a build switch** (woman → average, then a hairstyle or a beard): fixed in node by
+  branch `bodyWeather` (PLAN3 DB); seen in the browser now (below).
+- **Terrain** (models/terrain.js): a raised taken-over column was laid from its new top down as deep as
+  it was: it came up whole and left a void under it, the ground under the docks' house's floor gone
+  and the raised ground against it. It is laid to its bottom as taken over now.
+- **Wet wood** (sim/simulation.js `moistureDamping`): a bulk fuel wetter than its tables' moisture
+  burns × (1 + 1.44 m0) / (1 + 1.44 mo) (its heat of gasification, ~1.8 MJ/kg, and its water's,
+  2.59 MJ/kg); the water in what burns boils off with the surface's heat. A soaked block with its skin
+  lit had burnt as a seasoned one (0.423 against 0.424).
+- **The car's cabin** (sim/carWinter.js): a thermostat: the heater's air blended to hold the set point
+  (21 °C, `params.cabinT`), 8 °C warmer while the screen is not clear. It had gone on to 45 °C.
+- **surveilPost** (src/surveilScene.js, sim/lights.js, ai/squad.js): the guard at the monitors was
+  spread 4 m over the office's west wall, walked it outside and had the team in his torch at 36 m in
+  the 4th second. Kept inside, his room was dark to him (a flood light counted only as its beam), his
+  light went on and the team saw it through the window at 40 m in the first second. A flood light
+  under a ceiling lights its room now, a man where it is lit keeps his light off, and the team comes
+  from the south-east, out of the window's sight: first contact at ~18 s or later.
+- **Tests that failed on some seeds**: the dolphins' pod (a leap begun as the pod turned about went the
+  old way: a leap only along the pod's heading), the whale and the fox (seeded), the catacomb door
+  (the test waits up to four minutes for one opened and one closed).
+
+Tests: test/armourRange.test.js (the range as a driver sees it), test/physics.test.js (soaked wood),
+test/carWinter.test.js (the set point), test/surveil.test.js (surveilPost), test/terrainTakeover.test.js
+(a raise over a house), test/crewsShips.test.js (the training form), test/dolphins.test.js,
+test/animalsHerds.test.js, test/fixes.test.js. Scene files re-exported: armourRange, surveilPost.
+
+Left: the wet boat (test/vehicleBody.test.js, failing on the base too: the two-node model has no
+drying front, so a wet hull's lit skin spreads nearly as a dry one's: 0.48 of the dry boat's burning
+voxels, 0.33 of its heat); a lap's legs planned round what it would crush unless marked 'ram'; the
+sculpt's skinny neck and the woman's neck seam not looked at.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

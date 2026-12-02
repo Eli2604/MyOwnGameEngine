@@ -1873,9 +1873,12 @@ export class SquadAI {
     // hand free; on when the team has lights on, and for the men searching in the dark (a last
     // known position, a blast) though the team keeps dark; the torch drawn and put away by hand
     const searching = this.inv && (this.inv.urgent || this.inv.why === 'last known position' || this.inv.clearing);
+    // (not where it is lit: a guard at the monitors in the lit guard room had his on, and the team saw
+    // it through the glazed front from 40 m in the first second: surveilPost, PLAN3 DI)
+    const litHere = (m) => typeof H.lightAt === 'function' && H.lightAt([m.p[0], m.p[1] + 1.2, m.p[2]]) >= 0.15;
     for (const m of al) {
       if (m.squad === 'UAV') continue;
-      const want = !!m.light || (this.searchLights && !!searching && this.inv.men.includes(m));
+      const want = (!!m.light && !litHere(m)) || (this.searchLights && !!searching && this.inv.men.includes(m));
       const act = stepLight(m, want, dt, 1 / Math.max(0.5, skillOf(m).reload));
       if (act && !this.busy(m) && !m.path && !m.trav) this.setAnim(m, act, 0.7);
     }
