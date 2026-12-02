@@ -100,6 +100,76 @@ E)`, and by a supersonic jet's boom.
 - **Cost**: quiet, every sampler returns at its first line (~40 ns a call, measured in the test);
   busy (a tank and a rotor) ~200 ns a sample; `stepShake` gathers ten times a second, nothing per voxel.
 
+## Earthquakes and meteor strikes (sim/quake.js, sim/meteors.js; PLAN3 CZ)
+
+Nature's forces start from a Story action (an edge's `action`: story/runner.js), the editor
+(⛰ Terrain → 🌋 Nature's forces, where the view looks) or `natureAction(sim, { … })`
+([sim/nature.js](../../src/sim/nature.js)); their state is `w.nature`, stepped every simulation step
+and costing nothing while none is on. The ground's columns they change go through
+[sim/groundEdit.js](../../src/sim/groundEdit.js): the terrain is a shell of voxels, so a column lowered
+gets its shell laid again under its foot (no hole ever opens through the ground), a raised one grows.
+
+**An earthquake** `{ earthquake: { magnitude, epicentre: [x, z], depth (km), duration, undersea } }`:
+
+- **The ground motion** is a source in the vibration field (sim/shake.js `QUAKE`, `quakePgv`): the
+  peak ground velocity on rock log10 PGV (cm/s) = 0.73·M − 1.6·log10 R − 1.4 (R the hypocentral
+  distance, km: the form of Joyner and Boore's strong-motion relations; ~14 cm/s at 14 km from an M 6,
+  ~70 from an M 7), times the ground's amplification (rock 0.8, gravel 1, soil 1.4, sand 1.7, mud 2),
+  its intensity by Wald et al. 1999 (MMI = 3.47·log10 PGV + 2.35: VI ≈ 11 cm/s, VIII ≈ 43). Its waves
+  arrive by distance (the P waves at R / 6 km/s, a quarter of the shaking; the S waves at R / 3.5, the
+  strong phase of 2.5·10^(0.33(M−4)) s: ~11 s for an M 6, ~24 for an M 7, then dying away). Through
+  the field everything that already feels vibration feels it: `groundShakeAt` (kind `'quake'`), the
+  camera (walk/walk.js; the orbit camera: render/natureFx.js), the grass and the trees trembling
+  (`shakeView`), loose things rattling and hopping past 50 mm/s, the AI's rumble.
+- **Fissures** (MMI ≥ 7.6): wandering cracks across the ground, square to the line to the epicentre,
+  a voxel or two wide (wider in their middle), 0.4–3 m deep by the intensity, opening along their
+  length through the strong phase; dust where they break.
+- **Landslides** (MMI ≥ 6): loose ground stands on a slope up to its static angle (its repose, tan φ:
+  sand 0.6, soil 0.75, gravel 0.8, plus its cohesion and roots: soil +0.6, turf +0.9). Shaken at a
+  peak acceleration k_h (g, ≈ PGV / 90 cm/s) it holds only the pseudo-static slope
+  (tan φ − k_h) / (1 + k_h·tan φ); a steeper column (measured over two columns, the voxel ground's
+  terraces smoothed) sheds its top voxel downhill, a step or two, by how much it is over.
+- **Buildings**: each built voxel (not ground, plants or water) cracks while the shaking at it is over
+  what its material stands (`SEISMIC`, cm/s: plaster 18, brick 28, stone 32, concrete 60, timber
+  85, steel 160), faster the more (`w.crack`); cracked through, brittle stuff crumbles out as a
+  fragment and the rest breaks loose (F_FALLING) for the support check to bring down what it held. A
+  part coming down while the ground shakes topples out (thrown by the sway at its height, further the
+  higher), not cell by cell where it stood. Windows' panes break past 22 cm/s. An eighth of the
+  solids is looked at a pass (each voxel every 2 s), four passes a second.
+- **People** (`w.enemies`): past V a shout; past VI they stumble (a stagger, sim/impact.js
+  `knockBack`), past VIII they fall; indoors (something over their heads) they take cover while it
+  shakes (`e.coverQuake`), then run out to open ground (`e.refuge`, ai/enemies.js runs them there:
+  the same for the tsunami's high ground and the tornado's way out).
+- **Aftershocks**: Båth's law (the largest ~1.2 under the main shock), Gutenberg–Richter below it,
+  up to six, their times spread as Omori's 1/t over the next 15–240 s.
+- **Under the sea** (its epicentre over the sea, or `undersea`): an M 6.5 or more raises a tsunami
+  (sim/tsunami.js: weather-sky-water.md), its height 1.5·10^(0.5(M−7)) m.
+
+**A meteor strike** `{ meteor: { at, size (m), speed (km/s at the ground), angle, heading } }`: a
+stony-iron body (5000 kg/m³) that reaches the ground slowed to a few km/s, E = ½·m·v² (a 0.5 m one at
+3 km/s: 1.5 GJ, ~320 kg of TNT). Its fireball comes down over 2.6 s from 1.6 km up (drawn by
+render/natureFx.js), then:
+
+- **the crater**: a simple bowl of radius cbrt(E / 4.6 MJ) m (as sim/explosions.js digs: ~7 m for
+  the 0.5 m body), 0.35 of it deep; a share of what it digs (45 %) thrown out as ejecta (fragments
+  flying out and up at √(g·R)·(1..1.9), landing round it), the rest heaped into a raised rim (highest
+  at its edge, ~0.12 R); the bowl's floor glowing hot and charred;
+- **the blast** (sim/explosions.js `explode`, at a radius of about twice the crater's: its fireball,
+  flash, what it throws, lights and breaks), its waves through the ground and the air at its own
+  energy (sim/shake.js `shakeBlast`), people round it knocked down (sim/impact.js `shockwave`);
+- **fires** lit round it (six spots 1.1–2.6 R out: the grass and the trees catch).
+
+A shower `{ meteorShower: { duration, rate, strikes } }` and a comet `{ comet: { az, alt, tail } }`
+are in weather-sky-water.md (the night sky).
+
+- **Cost**: nothing without them. A quake: the columns (a quarter a pass) and an eighth of the solids
+  four times a second, ~2–15 ms a pass in the test worlds (node); a strike's crater once.
+- **Tests**: [test/quake.test.js](../../test/quake.test.js) (the shaking by magnitude, distance and
+  ground, arriving late, dying away; fissures and slides, none from a weak far one; a brick tower
+  down and a steel one standing; aftershocks; people stumbling, taking cover, running out),
+  [test/nature.test.js](../../test/nature.test.js) (a meteor's crater, rim, ejecta, blast and fires;
+  the Story's actions).
+
 ## Bullets: ricochet, penetration, embedding (sim/ballistics.js; PLAN3 BN)
 
 Every rifle, pistol, machine-gun and carbine round (yours, the soldiers', the helicopter gunners',
@@ -896,6 +966,12 @@ falling voxels of a collapse keep the plain gravity; tear gas's own settling and
 world's.
 
 ## Known limits
+
+- Nature's forces (PLAN3 CZ): a quake's building damage is by material, not by the structure's
+  shape (no storeys, no resonance; a timber frame and a timber wall alike); buildings do not visibly
+  rock, only the ground's tremble shows; fissures are lowered columns, not a fault's offset; slides
+  move voxels a column at a time (no flowing mass with speed); cars are not shaken. A meteor's crater
+  is a simple bowl (no central peak); its ejecta are the voxel debris, not a ray pattern.
 
 What the impacts, bodies and sounds do not do yet (moved from docs/TODO.md on 2026-11-28; the ones
 to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
