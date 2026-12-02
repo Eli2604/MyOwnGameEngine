@@ -203,3 +203,19 @@ test("the armour range's sward is not drawn wet (it read as a glossy blue sheet 
   shadeVoxel(w, i, 0, 'realistic', [0, 0, 0], [0, 0, 0], 0);
   assert.ok(SHADE_OUT.wet > 0.9);
 });
+
+test("the tank field's edge trees keep their trunks: the template shaded against its own small world", async () => {
+  const { growTemplate, placedItem } = await import('../src/render/edgeTrees.js');
+  const { TreeRenderer } = await import('../src/render/trees.js');
+  const R = new TreeRenderer(new THREE.Scene());
+  // the scene's world (another one, empty where the template's voxels are)
+  R.world = createSimulation({ world: { size: [20, 4, 20], h: 1, ground: 'soil' }, weather: { ambient: 15 }, objects: [] }).world;
+  const sim = createSimulation({ world: { size: [12, 14, 12], h: 0.25 }, weather: { ambient: 15 }, objects: [{ type: 'tree', params: { species: 'oak', height: 11, crownRadius: 4.6, trunkRadius: 0.4, seed: 3 }, x: 6, z: 6 }] });
+  const it = growTemplate(R, sim.world, sim.world.trees[0]);
+  const P = placedItem(it, { x: 50, z: -10, yaw: 0, s: 1 }, 2);
+  const m = P.segMesh.instanceMatrix.array;
+  let sized = 0;
+  for (let k = 0; k < P.segMesh.count; k++) if (Math.hypot(m[k * 16], m[k * 16 + 1], m[k * 16 + 2]) > 1e-4) sized++;
+  assert.ok(sized > P.segMesh.count * 0.9, `${sized} of ${P.segMesh.count} bark segments drawn`);
+  assert.equal(R.world.nx, 20, "the view's world put back");
+});

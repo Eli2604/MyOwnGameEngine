@@ -118,7 +118,7 @@ import { StirrerRenderer } from './stirrers.js';
 import { RopeRenderer } from './ropes.js';
 import { BodyWeatherFx } from './bodyWeatherFx.js';
 import { DetailCull } from './detailCull.js';
-import { EdgeTrees } from './edgeTrees.js';
+import { EdgeTrees, growTemplate } from './edgeTrees.js';
 
 const SKY_CLEAR = new THREE.Color(0x8fb7dc);
 const SKY_GREY = new THREE.Color(0x8d939a);
@@ -611,7 +611,10 @@ export class View {
           const R = Math.ceil((P.crownRadius ?? 4) + 1.5);
           const sim = createSimulation({ world: { size: [2 * R, (P.height ?? 10) + 3, 2 * R], h: 0.25 }, weather: { ambient: 15 }, objects: [{ type: 'tree', params: { species: kind, ...P, seed: 3 + TPL.size }, x: R, z: R }] });
           const t = sim.world.trees?.[0];
-          if (t) it = this.trees.build(sim.world, t);
+          // (shaded against its own small world: against the scene's, whose voxels at those places are
+          // other things, every bark segment was found gone and drawn at no size: crowns floating with
+          // no trunks)
+          if (t) it = growTemplate(this.trees, sim.world, t);
         } catch (e) {
           console.warn('edge trees: no', kind, e);
         }

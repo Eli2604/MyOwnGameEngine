@@ -62,6 +62,22 @@ export function placedItem(it, spot, y) {
   return { t: it.t, segMesh, leafMesh, foot: [spot.x, y, spot.z], TU, taper: it.taper, leafS: 1, dirty: true, geo: it.geo };
 }
 
+/**
+ * A kind's tree grown in its own small world (trees: the view's TreeRenderer; w, t: that world and its
+ * tree) and shaded against it: shaded against the scene's world, whose voxels at those places are other
+ * things, every bark segment was found gone and set to no size (the tank field's crowns floated with
+ * no trunks).
+ */
+export function growTemplate(trees, w, t) {
+  const was = trees.world;
+  trees.world = w;
+  try {
+    return trees.build(w, t);
+  } finally {
+    trees.world = was;
+  }
+}
+
 export class EdgeTrees {
   constructor(trees) {
     this.trees = trees;
