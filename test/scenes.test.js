@@ -136,6 +136,11 @@ test('every model builds voxels with its default parameters', () => {
       assert.ok((world.props ?? []).some((pr) => pr.type === type), `a ${type} is its prop, not voxels`);
       continue;
     }
+    if (type === 'looseProps') {
+      // loose crates or drums, not voxels: world.loose (rigid bodies, crushed by a tank: sim/tankCrush.js)
+      assert.ok((world.loose ?? []).length > 0, 'loose props are loose things, not voxels');
+      continue;
+    }
     if (type === 'jetFlight') {
       assert.equal(world.flights.length, 1, 'a flight of jets flies (ai/flight.js), not voxels');
       continue;
