@@ -1,6 +1,7 @@
 import { carSpec, makeCar } from './carPhysics.js';
 import { fireRound, ROUNDS } from './tankGun.js';
 import { hullKick, roundImpulse, ROUND_MASS } from './reaction.js';
+import { rideHeight } from './tankCrush.js';
 
 /**
  * A main battle tank (PLAN2 I, after the Leopard 2's class: 62 t, 1.1 MW, 7.7 m hull, 3.7 m wide,
@@ -39,9 +40,12 @@ function ground(c, env) {
   const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
   const f = [cy, -sy], r = [sy, cy];
   const hx = TANK.contact / 2, hz = TANK.B / 2;
-  const pts = [[hx, -hz], [hx, hz], [-hx, -hz], [-hx, hz]].map(([a, b]) => [c.x + f[0] * a + r[0] * b, c.z + f[1] * a + r[1] * b]);
-  const y = pts.map(([x, z]) => env.ground?.(x, z, c.y + 1.5)?.y ?? c.y);
-  return { y, mu: env.ground?.(c.x, c.z, c.y + 1.5)?.mu ?? TANK.mu };
+  // (the four ends, then the middle of each track: a hump under its middle carries it too, its
+  // tracks span it: it does not sit on its belly on a bank of coarse voxel steps)
+  const pts = [[hx, -hz], [hx, hz], [-hx, -hz], [-hx, hz], [0, -hz], [0, hz]].map(([a, b]) => [c.x + f[0] * a + r[0] * b, c.z + f[1] * a + r[1] * b]);
+  // (and what it rides up on: a car crushed under it, sim/tankCrush.js)
+  const all = pts.map(([x, z]) => Math.max(env.ground?.(x, z, c.y + 1.5)?.y ?? c.y, c.td?.over?.length ? rideHeight(c, x, z) : -Infinity));
+  return { y: all.slice(0, 4), mid: Math.max(all[4], all[5]), mu: env.ground?.(c.x, c.z, c.y + 1.5)?.mu ?? TANK.mu };
 }
 
 /** Advance dt: the tracks' speeds from the controls, the hull's motion over the ground. */
@@ -99,7 +103,7 @@ export function stepTank(c, dt, env = {}) {
   c.v = 0;
   c.ax = a;
   // its height on the ground under the tracks; its pitch and roll (eased: 62 t on its torsion bars)
-  const gy = Math.max(...G.y.map((v) => (Number.isFinite(v) ? v : -Infinity)));
+  const gy = Math.max(...G.y.map((v) => (Number.isFinite(v) ? v : -Infinity)), Number.isFinite(G.mid) ? G.mid : -Infinity);
   const yAvg = G.y.reduce((s, v) => s + v, 0) / 4;
   const y = Number.isFinite(gy) ? Math.max(yAvg, gy - 0.25) : c.y;
   c.y += (y - c.y) * Math.min(1, dt * 8);

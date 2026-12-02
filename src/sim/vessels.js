@@ -794,7 +794,10 @@ function impact(sim, d, x, y, z, M) {
     }
   }
   if (d.flags & F_BURNING && M.combustible) sim.ignite(d.p, w.h * 1.2);
-  if (E > 50 && !d.silent) {
+  // (a shower of them landing at once, a meteor's ejecta, a toppled wall: at most LANDINGS a step are
+  // heard and noted, the loudest first come first; the rest land as quietly as one of them)
+  const n = w.time === w._landT ? ++w._landN : ((w._landT = w.time), (w._landN = 1));
+  if (E > 50 && !d.silent && n <= LANDINGS) {
     w.noises.push({ p: d.p.slice(), loud: Math.min(40, 5 + Math.sqrt(E) * 0.5), time: w.time, kind: 'impact' });
     // (its sound: the fragment's material on what it hit, from its mass and speed: audio/physics.js)
     if (E > 300) w.events.push({ type: 'impact', pos: d.p.slice(), time: w.time, energy: E, name: M.label, materials: [M.name, hitName], mass: m, speed: Math.hypot(d.v[0], d.v[1], d.v[2]), size: 1, sizeA: w.h, radius: w.h * 0.3, kind: 'debris' });
@@ -959,6 +962,8 @@ export function launchVoxel(w, i, vel) {
 
 /** Ballistic flight with air drag; fragments land back in the grid, still hot or burning. */
 const AIR = [0, 0, 0];
+/** At most this many debris landings a step make a sound and a noise (the rest land quietly). */
+export const LANDINGS = 16;
 export function stepDebris(sim, dt) {
   const w = sim.world;
   if (!w.debris.length) return;

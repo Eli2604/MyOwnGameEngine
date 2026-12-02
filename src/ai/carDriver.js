@@ -395,13 +395,18 @@ function ahead(car, ctx, range, skip = null) {
   // middle, was in the way of a circle its length across, and the van behind it stopped for good)
   for (const o of ctx.cars ?? ctx.world?.cars ?? []) {
     if (o === car) continue;
+    // (a tank drives over a car: it crushes it, sim/tankCrush.js)
+    if (S.tracked && !o.spec?.tracked && (o.mass ?? o.spec?.mass ?? 1500) < 20000) continue;
     const c = Math.abs(Math.cos((o.yaw ?? 0) - car.yaw)), s = Math.abs(Math.sin((o.yaw ?? 0) - car.yaw));
     look([o.x, o.y, o.z], (c * o.spec.L + s * o.spec.W) / 2, 'car', (c * o.spec.W + s * o.spec.L) / 2);
   }
   for (const e of ctx.people?.() ?? []) if (!e.dead && e.aboard !== car.id && !car.seats.some((s) => s.who === e)) look(e.p, 0.4, 'man');
   // walls: the voxels a little over its bumper, along its heading
   const w = ctx.world;
-  if (w?.mat && ctx.hardIn) {
+  // (a tank: what it can crush is no wall to it, sim/tankCrush.js; what stopped it is)
+  if (S.tracked) {
+    if (car.td?.blocked && (!best || best.d > 0.5)) best = { d: 0.5, off: 0, what: 'wall' };
+  } else if (w?.mat && ctx.hardIn) {
     const R = carRot(car.yaw);
     // (the ground followed along its way, so a ramp, a hill's terraces, is ground to drive up, not a
     // wall: ctx.groundAt, sim/cars.js voxelGround)

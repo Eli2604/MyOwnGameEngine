@@ -49,7 +49,7 @@ import { debrisCollider, deferRigid, stepAlone } from './vehicleCore.js';
 const F_LIQUID = 1, F_FALLING = 2, F_ANCHOR = 4, F_HIDDEN = 64;
 const DEBRIS_GROUP = 1 << 1;
 
-export const RIGID_DEFAULTS = { minVoxels: 3, maxVoxels: 1500, maxBodies: 120, maxAge: 25, substeps: 2 };
+export const RIGID_DEFAULTS = { minVoxels: 3, maxVoxels: 1500, maxBodies: 120, maxAge: 25, substeps: 2, perStep: 8, voxelsPerStep: 4000 };
 
 /** The shapes of the loose things (ai/dragonAir.js addLoose: r, half). */
 export function looseShape(o) {
@@ -108,6 +108,9 @@ export class SimPhysics {
     const rest = [];
     const { nx, ny } = w;
     const nxy = nx * ny;
+    // (a budget a step: at most perStep new bodies, voxelsPerStep voxels in them; what is over it
+    // falls the old way: a big collapse, a strike's crater, is not a hundred bodies made at once)
+    if (this.capT !== w.time) (this.capT = w.time), (this.capN = 0), (this.capV = 0);
     for (const i of loose) {
       if (seen.has(i)) continue;
       // the piece: face neighbours that are loose too (and of the same panel group)
@@ -124,10 +127,12 @@ export class SimPhysics {
         }
       }
       const glass = comp.some((c) => MATERIALS[w.mat[c]].shatterTemp !== Infinity);
-      if (glass || comp.length < o.minVoxels || comp.length > o.maxVoxels || this.chunks.length >= o.maxBodies) {
+      if (glass || comp.length < o.minVoxels || comp.length > o.maxVoxels || this.chunks.length >= o.maxBodies || this.capN >= o.perStep || this.capV + comp.length > o.voxelsPerStep) {
         for (const c of comp) rest.push(c);
         continue;
       }
+      this.capN++;
+      this.capV += comp.length;
       const rnd = this.physics.rng;
       this.knockChunk(comp, [(rnd() - 0.5) * 0.2, 0, (rnd() - 0.5) * 0.2], [(rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3, (rnd() - 0.5) * 0.3]);
     }

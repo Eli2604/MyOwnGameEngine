@@ -456,6 +456,9 @@ const slideOf = (kappa, alpha) => clamp((Math.max(kappa, alpha * 2) - 0.15) / 0.
 
 /* ------------------------------------------------------------------ a car on it (sim/cars.js) */
 
+/** A track's run on the ground as a wheel's radius: the flat patch 2√(R z) of a ~2.5 m half-track at a few cm of sinkage. */
+const TRACK_R = 30;
+
 /** The car's ground-contact state (made once). */
 function gcOf(c) {
   if (c.gc) return c.gc;
@@ -463,8 +466,9 @@ function gcOf(c) {
   c.gc = {
     wheels: [0, 1, 2, 3].map((k) => ({ k, x: NaN, z: NaN, px: NaN, pz: NaN, S: null, T: null, y: 0, load: 0 })),
     belly: 0, R: 0, lat: 0, stuckT: 0,
-    width: S.tyreWidth ?? (S.heavy ? 0.28 : 0.2),
-    clearance: S.clearance ?? (S.heavy ? 0.27 : 0.16),
+    // (a tank's track: 0.64 m wide, its ~5 m on the ground a long flat patch, not a tyre's; 0.5 m under its hull)
+    width: S.tracked ? 0.64 : S.tyreWidth ?? (S.heavy ? 0.28 : 0.2),
+    clearance: S.clearance ?? (S.tracked ? 0.5 : S.heavy ? 0.27 : 0.16),
   };
   c.ground = { surface: null, mu: 1, spin: 0, slip: 0, sink: 0, rut: 0, belly: 0, stuck: false, rr: 0 };
   return c.gc;
@@ -506,7 +510,7 @@ export function wheelContact(w, c, x, z, g) {
   const load = (m * G * (k < 2 ? Sp.b : Sp.a)) / L / 2;
   const S = onTyres(surfaceAt(w, g, x, z, { speed: Math.abs(c.u ?? 0), load: (load / G) * 2 }), Sp.tyres, w.ambient ?? 10);
   const sl = wheelSlip(c, k);
-  const T = wheelOn(S, load * (1 - gc.belly), gc.width, Sp.wheelR, slideOf(sl.kappa, sl.alpha));
+  const T = wheelOn(S, load * (1 - gc.belly), gc.width, Sp.tracked ? TRACK_R : Sp.wheelR, slideOf(sl.kappa, sl.alpha));
   const wl = gc.wheels[k];
   wl.x = x;
   wl.z = z;

@@ -292,6 +292,8 @@ export class CarRenderer {
       // the ground's slope on the whole; the springs on the body
       m.group.rotation.set(c.rollG ?? 0, c.yaw, c.pitchG ?? 0);
       m.body.rotation.set(c.rollS ?? 0, 0, c.pitchS ?? 0);
+      // crushed flat under a tank (sim/tankCrush.js): its roof down to the sills
+      m.body.scale.y = 1 - (c.crushed?.flat ?? 0);
       // sagging onto a broken corner (render/crashDamage.js)
       if (c.wreck && !c.bk) {
         const g = sagOf(c.wreck, dimsOf(c));

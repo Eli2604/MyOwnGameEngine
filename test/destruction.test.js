@@ -8,7 +8,12 @@ import { GUNS, freeRecoil, recoilSpec, riseFor, shotReaction, stepClimb } from '
 import { explode } from '../src/sim/explosions.js';
 import { fragmentSpec, blastImpulse, FRAG } from '../src/sim/fragments.js';
 import { markDamaged, digOut } from '../src/sim/collapse.js';
-import { MAT } from '../src/sim/materials.js';
+import { MAT, MATERIALS } from '../src/sim/materials.js';
+import { breaksInBending, TANK_PUSH } from '../src/sim/tankCrush.js';
+import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { natureAction } from '../src/sim/nature.js';
+import { RIGID_DEFAULTS } from '../src/physics/simPhysics.js';
+import { LANDINGS } from '../src/sim/vessels.js';
 
 // Forces, damage and destruction (PLAN3 DC): action and reaction, fragments that hit, walls that
 // fall under their own weight, tanks that crush what they drive over.
@@ -180,4 +185,76 @@ test('a wall shot through: what hangs over the breach sags and comes down on the
   let side = 0;
   for (let y = 8; y < 12; y++) if (w.mat[w.idx(24, y, 20)] === MAT.brick) side++;
   assert.ok(side >= 3, 'the wall either side of the breach still stands');
+});
+
+test('a tank crushes what it drives over by its weight against its strength: a car, crates, a fence, a sapling; not a bunker', () => {
+  const sim = createSimulation({
+    world: { size: [90, 10, 30], h: 0.5, ground: 'soil' },
+    noFire: true,
+    objects: [
+      { type: 'tank', params: {}, x: 8, z: 15, y: 'auto' },
+      { type: 'car', params: { bodyColor: '#a8322f' }, x: 22, z: 15, rotation: 90 },
+      { type: 'crate', params: { size: 1.1 }, x: 32, z: 15 },
+      { type: 'looseProps', params: { kind: 'drum', count: 3, spacing: 1.1 }, x: 37, z: 15, rotation: 90 },
+      { type: 'fence', params: { length: 6 }, x: 42, z: 15, rotation: 90 },
+      { type: 'tree', params: { species: 'birch', height: 4, crownRadius: 1.2, seed: 5 }, x: 48, z: 15.5, y: 'auto' },
+      { type: 'wall', params: { length: 6, height: 3, thickness: 2, material: 'concrete' }, x: 70, z: 15, y: 'auto', rotation: 90 },
+    ],
+  });
+  sim.step(sim.dt);
+  const w = sim.world;
+  const c = w.cars.find((q) => q.spec.tracked);
+  const car = w.cars.find((q) => q !== c);
+  c.player = true; // (driven by hand: straight on)
+  const conc = () => {
+    let n = 0;
+    for (let k = 0; k < w.N; k++) if (w.mat[k] === MAT.concrete) n++;
+    return n;
+  };
+  const c0 = conc();
+  let maxY = 0;
+  run(sim, 26, () => {
+    c.input = { throttle: 0.4, steer: 0 };
+    maxY = Math.max(maxY, c.y);
+  });
+  // the car: shoved, its roof down to the sills, its glass out, wrecked; the tank rode up over it
+  assert.ok(car.crushed && car.crushed.flat > 0.5 && car.wrecked, JSON.stringify(car.crushed));
+  assert.ok(car.ws?.state || Object.keys(car.sideWindows ?? {}).length, 'its glass burst');
+  assert.ok(maxY > 0.6, `it rode up over the car (${maxY.toFixed(2)})`);
+  // the drums flattened; the crate, the fence and the sapling gone down
+  assert.ok(w.loose.every((o) => o.broken), 'the drums flattened');
+  assert.ok(w.trees.every((t) => t.fall), 'the sapling snapped');
+  // the bunker stopped it, and stands
+  assert.ok(c.td.blocked && c.x < 67, `stopped at the bunker (x ${c.x.toFixed(1)})`);
+  assert.ok(conc() >= c0 * 0.97, `the bunker stands (${c0} → ${conc()})`);
+  // the law: a 0.4 m brick wall breaks under its push, 2 m of concrete does not
+  assert.ok(breaksInBending(MATERIALS[MAT.brick], 0.4, TANK_PUSH * 0.15, 1));
+  assert.ok(!breaksInBending(MATERIALS[MAT.concrete], 2, TANK_PUSH * 0.15, 1));
+});
+
+test('a meteor strike on the shaking-ground scene: its cost bounded (no stall), its rigid bodies and its landings’ sounds budgeted', () => {
+  const sc = cloneScene(SCENARIOS.shakeLand);
+  sc.rigidBodies = true;
+  const sim = createSimulation(sc);
+  for (let k = 0; k < 3; k++) sim.step(sim.dt);
+  const w = sim.world;
+  natureAction(sim, { meteor: { at: [30, 38], size: 0.5, flight: 0.2 } });
+  let total = 0, worst = 0, maxNew = 0, maxSounds = 0;
+  let chunks = sim.rigid.stats.chunks;
+  for (let k = 0; k < 20; k++) {
+    const nEv = w.events.length;
+    const a = performance.now();
+    sim.step(sim.dt);
+    const ms = performance.now() - a;
+    total += ms;
+    worst = Math.max(worst, ms);
+    maxNew = Math.max(maxNew, sim.rigid.stats.chunks - chunks);
+    chunks = sim.rigid.stats.chunks;
+    maxSounds = Math.max(maxSounds, w.events.slice(nEv).filter((e) => e.type === 'impact' && e.kind === 'debris').length);
+  }
+  assert.ok(w.events.some((e) => e.type === 'meteorImpact'), 'it struck');
+  assert.ok(maxNew <= RIGID_DEFAULTS.perStep, `new rigid bodies a step ${maxNew}`);
+  assert.ok(maxSounds <= LANDINGS, `debris landings heard a step ${maxSounds}`);
+  // (a loaded machine: generous; the page froze ~20 s before)
+  assert.ok(worst < 4000 && total < 30000, `worst step ${worst.toFixed(0)} ms, 20 steps ${total.toFixed(0)} ms`);
 });
