@@ -75,8 +75,10 @@ export function castWeather(host, m, spell, o = {}) {
   const to = S.set(W, d, o);
   if (o.local && spell !== 'windStorm' && spell !== 'timeShift') {
     // a zone round him: its rain, fog, temperature, wind (sim/weatherZones.js), eased in
-    const params = { width: LOCAL_R, depth: LOCAL_R, edge: LOCAL_R * 0.25, rain: -1, fog: -1, windSpeed: -1, temperature: -99 };
-    const Z = { params, c: m.p.slice(), across: [1, 0, 0], spell };
+    // (aimed: on the place he points at, as wide as his circle, o.at and o.r: ai/magic.js)
+    const LR = o.r ? 2 * o.r : LOCAL_R;
+    const params = { width: LR, depth: LR, edge: LR * 0.25, rain: -1, fog: -1, windSpeed: -1, temperature: -99 };
+    const Z = { params, c: (o.at ?? m.p).slice(), across: [1, 0, 0], spell };
     (w.weatherZones ??= []).push(Z);
     const target = { rain: to.rain ?? 0, fog: to.fog ?? 0, windSpeed: to.windSpeed ?? W.windSpeed ?? 0, temperature: to.ambient ?? W.ambient ?? 15 };
     const from = { rain: W.rain ?? 0, fog: W.fog ?? 0, windSpeed: W.windSpeed ?? 0, temperature: W.ambient ?? 15 };

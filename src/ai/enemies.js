@@ -434,7 +434,8 @@ export class EnemyAI {
       if (e.rope) continue; // on a rope or a cable: ai/rope.js has him
       if (e.mount) continue; // on a horse, in a howdah: sim/mounts.js has him (and drops him when he is thrown)
       if (e.gateTask || e.actTask || e.actor || e.catapultCrew || e.boarding || e.alighting || e.throwBack || e.tkHeld || e.ejected) continue; // (getting into a car, thrown from one: sim/occupants.js) a sentry gone to work the gate (sim/gates.js has him till it is down again); an act of his own (sim/acts.js)
-      if (e.climber || e.throwPair) continue; // (a scene's climber, a sparring pair: sim/climbers.js, sim/thrown.js have them, their place and facing too)
+      if (e.climber || e.throwPair) continue;
+      if (e.bodyCtl) continue; // (alight: running, then rolling: sim/bodyHarm.js has him) // (a scene's climber, a sparring pair: sim/climbers.js, sim/thrown.js have them, their place and facing too)
       // a combat roll under way (ai/evade.js): carried along it (one the dragon's snatch started, it carries him itself)
       if (e.trav && (!e.squad || e.guardCtl)) {
         if (e.trav.ext) continue;
@@ -454,13 +455,9 @@ export class EnemyAI {
       if (a >= 0) {
         const T = w.airT[a];
         if (T > 60) this.damage(e, ((T - 60) / 12) * dt);
-        if (w.flame[a] > 0.3 && !e.onFire && Math.random() < dt * 2) e.onFire = 12;
       }
-      if (e.onFire > 0) {
-        e.onFire -= dt;
-        this.damage(e, 8 * dt);
-        e.state = 'flee';
-      }
+      // (catching fire, his clothes burning, the harm of it, his run and his roll: sim/bodyHarm.js)
+      if (e.onFire > 0) e.state = 'flee';
       if (e.dead) continue;
       if ((e.stunnedUntil ?? 0) > w.time) {
         e.moving = e.aiming = false;
@@ -1152,7 +1149,8 @@ export class EnemyAI {
     if (e.burst <= 0) e.burst = 3;
     const muzzle = [e.p[0] + Math.sin(e.yaw) * 0.5, e.p[1] + 1.45, e.p[2] + Math.cos(e.yaw) * 0.5];
     const target = [pl.p[0], pl.p[1] + 1.2, pl.p[2]];
-    const spread = 0.025 + d * 0.003 + (e.bleed ? 0.04 : 0) + (pl.moving ? 0.03 : 0);
+    // (blinded, dizzy, coughing in dust: sim/senses.js e.dulled.aim)
+    const spread = 0.025 + d * 0.003 + (e.bleed ? 0.04 : 0) + (pl.moving ? 0.03 : 0) + (e.dulled?.aim ?? 0);
     const dir = [0, 1, 2].map((k) => target[k] - muzzle[k] + (Math.random() - 0.5) * 2 * spread * d);
     e.flashUntil = w.time + 0.06;
     const hit = shoot(this.sim, muzzle, dir, { shooter: e, player: this.player });

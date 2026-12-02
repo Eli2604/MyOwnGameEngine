@@ -9,8 +9,8 @@ import { zoneTactics } from './zoneTactics.js';
  * before this he only fought with his staff). Every THINK s he looks at what is round him and casts
  * what fits, if he has learnt it and has the focus (ai/magic.js whyNotSpell):
  *  - fire burning by him or his own: rain called down on it (rainCall: the real rain puts it out);
- *  - hurt and the enemy close: fog round him to get away in (fogCall, local), then a blink away
- *    from them;
+ *  - hurt and the enemy close: unseen (invisibility, if they have no thermals on), else fog round
+ *    him to get away in (fogCall, local), then a blink away from them;
  *  - the enemy near and not yet onto him, by day: the day turned to night (timeShift) for the dark
  *    to hide him (once a fight);
  *  - fire or smoke by him and the enemy beyond it: a storm wind driving it at them (windStorm);
@@ -92,6 +92,8 @@ export function stepMagicAI(sim, dt) {
     // 2. hurt, the enemy close: fog round him, then away
     const close = near[0];
     if ((m.health ?? 100) < 50 && close && close.d < REACH.escape) {
+      // (unseen first, if he has it and they have no thermals on: then away, slowly, a shimmer at most)
+      if (!m.invisible && knows(m, 'invisibility') && !close.h.thermal && cast(sim, m, 'invisibility', { self: true })) continue;
       if (!m.fogged && cast(sim, m, 'fogCall', { local: true })) {
         m.fogged = now;
         continue;

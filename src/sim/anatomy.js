@@ -252,7 +252,9 @@ export function bodyPoint(B, id, p) {
 export function posed(e) {
   const st = stanceOf(e);
   const o = bodyOf(e.body);
-  return (o.segs ?? SEGMENTS).map((seg) => ({ seg, a: pose(seg.a, st, o.G), b: pose(seg.b, st, o.G), stance: st }));
+  // (a part cut off him is not there: sim/bodyHarm.js e.severed)
+  const S = e.severed;
+  return (o.segs ?? SEGMENTS).filter((seg) => !S?.[seg.id]).map((seg) => ({ seg, a: pose(seg.a, st, o.G), b: pose(seg.b, st, o.G), stance: st }));
 }
 
 /** A world point in his frame (his feet at the origin, +z his front, +x his left). */
