@@ -116,6 +116,10 @@ One line each; the details are under the phase.
   - **the tree** shows fixed specks, as if raindrops were stuck on it;
   - **the small puddle's ripples** are not physically right at its edges: they should reflect off the edge and die out in the shallows, not cut off or run past it;
   - **the car's windows** are drawn smashed, though nothing broke them.
+- **hailstorm (user, 2026-12-02):**
+  - **the cars' glass** is drawn broken from the start (as in rainyYard: likely one bug in how car glass is drawn);
+  - **the hail looks like rain:** the stones should read as white ice balls by their size, falling fast, bouncing and lying on the ground, roofs and cars, and rattling;
+  - **no damage seen:** sim/hail.js already dents cars and breaks windows and roof tiles (PLAN3 BQ, node only); draw the dents on the car bodies, cracked and broken panes where a stone broke them, and broken or knocked-off roof tiles.
 Bugs and look issues to fix, one line each:
 
 - ~~**Inland water draws black** in headless GPU Chrome on plan-humans-world f1646905 (riverBank's stream, shakeLand's pond; blue in round 5's cy1b-pond-close): with or without the `waterFx` branch (%TEMP%\claude\waterFx-shots\base-stream.png); no failed shader programs. It hides DD's blood and waves there.~~ Fixed (branch `blackWater`: since 5594fb70 a glass corner's layer weight reached 5^32 in the voxel surface's blend (render/pbr.js pbrMain), the normals' sum squared passed the float's range and the light came out NaN; water's layer is glass, so every bed against its water drew NaN into the scene copied behind the water, and the refraction showed it black. The sum is now scaled before it is normalized; the stream, the pond, the blood and the wakes seen again in the browser. [Weather, sky and water](engine/weather-sky-water.md#reflection-and-refraction)).
