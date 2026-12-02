@@ -1,4 +1,5 @@
 import { sideOf } from './sides.js';
+import { ROUND_MASS, roundImpulse, trailRecoil } from '../sim/reaction.js';
 
 /**
  * The command's own artillery (PLAN1 §7; docs/TODO.md): the guns of a command post (models/commandPost.js
@@ -102,6 +103,13 @@ export function artilleryRound(sim, M) {
   M.shots++;
   M.lastShot = now;
   if (cp) cp.ammo--;
+  // the gun's reaction (sim/reaction.js trailRecoil: the round's momentum back; the barrel runs
+  // back on its recoil system, the piece slides on its trail by what its spade does not hold)
+  if (cp) {
+    const RM = ROUND_MASS[M.guns] ?? ROUND_MASS.mortars;
+    const piece = (cp.gunPiece ??= M.guns === 'howitzers' ? { mass: 6900, recoilMass: 2600, stroke: 1.3, spadeGrip: 3.5e5, trail: 4.5, trunnionH: 1.4 } : { mass: 300, recoilMass: 150, stroke: 0.15, spadeGrip: 4e5, trail: 0.6, trunnionH: 0.4 });
+    cp.gunKick = { ...trailRecoil(piece, roundImpulse(RM)), t: now };
+  }
   (w.events ??= []).push({ type: 'supportShot', pos: aim, time: now, name: M.callsign, kind: 'artillery' });
   return M.shots < M.rounds;
 }

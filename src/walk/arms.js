@@ -22,7 +22,7 @@
  */
 import { newGun, fireRound, beginReload, stepGun, cancelReload, pickUpMag, fireGL, reloadGL, whyNotFire, roundsOf, GUN, gunKey } from '../ai/weaponState.js';
 import { swayState, stepSway, stanceOf, holdMaxOf } from '../ai/sway.js';
-import { recoilSpec } from '../ai/recoil.js';
+import { recoilSpec, riseFor, shotReaction, VIEW_SHARE } from '../ai/recoil.js';
 import { GL } from '../ai/attachments.js';
 import { EXPERIENCE } from '../ai/experience.js';
 
@@ -168,8 +168,12 @@ export class PlayerArms {
         this.shotCd = Math.max(G.gap, this.R.gap ?? 0);
         const fx = this.fx;
         const bip = this.bipodDown(st);
-        const kick = 0.16 * this.R.rise * fx.recoilK * (this.aimK > 0.5 ? 0.6 : 1) * (bip ? 0.35 : 1);
-        ev.push({ type: 'shot', offset: this.offset(rand), weapon: this.gun.kind, velK: fx.velK, suppressed: fx.suppressed, dB: fx.dB, flashK: fx.flashK, kick, case: r.case, bulletCam: this.bulletCam, climb: this.climb });
+        // (the same rise as the AI's climb, by how it is held: ai/recoil.js riseFor; the view takes its share)
+        const hold = { hip: this.aimK <= 0.5, bipod: bip };
+        const kick = VIEW_SHARE * riseFor(this.R, hold) * fx.recoilK;
+        // the round's momentum back into your shoulder (sim/reaction.js: Newton's third law)
+        this.push = shotReaction(this.R.kind, hold);
+        ev.push({ type: 'shot', push: this.push.shoulderV, offset: this.offset(rand), weapon: this.gun.kind, velK: fx.velK, suppressed: fx.suppressed, dB: fx.dB, flashK: fx.flashK, kick, case: r.case, bulletCam: this.bulletCam, climb: this.climb });
         this.climb += kick;
         if (this.bulletCam) this.bulletCam = false;
         if (this.gun.mag === 0) ev.push({ type: 'say', text: this.gun.spares.length ? 'Magazine empty – R to reload' : 'Out of ammunition' });

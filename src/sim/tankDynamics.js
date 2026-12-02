@@ -1,5 +1,6 @@
 import { carSpec, makeCar } from './carPhysics.js';
-import { fireRound } from './tankGun.js';
+import { fireRound, ROUNDS } from './tankGun.js';
+import { hullKick, roundImpulse, ROUND_MASS } from './reaction.js';
 
 /**
  * A main battle tank (PLAN2 I, after the Leopard 2's class: 62 t, 1.1 MW, 7.7 m hull, 3.7 m wide,
@@ -122,9 +123,13 @@ export function stepTank(c, dt, env = {}) {
   // the gun runs back on its recoil and out again (~0.4 s); the hull rocks back on its torsion
   // bars with the shot (a damped swing: render/cars.js tilts the body by c.pitchS)
   T.recoil = Math.max(0, T.recoil - dt * 2.5);
+  // (and, the turret turned, rolls away from it: sim/reaction.js hullKick; a stiffer, quicker roll)
   T.rockV = (T.rockV ?? 0) - ((T.rock ?? 0) * 60 + (T.rockV ?? 0) * 5) * dt;
   T.rock = (T.rock ?? 0) + T.rockV * dt;
+  T.rollV = (T.rollV ?? 0) - ((T.roll ?? 0) * 90 + (T.rollV ?? 0) * 6) * dt;
+  T.roll = (T.roll ?? 0) + T.rollV * dt;
   c.pitchS = T.rock;
+  c.rollS = T.roll;
   T.reload = Math.max(0, T.reload - dt);
   // what it runs into: only what is too hard to crush or climb stops it (sim/cars.js crushAhead);
   // rubble and the rest it rides up over on its tracks (its height: the ground under them)
@@ -160,7 +165,11 @@ export function fireGun(sim, c, kind = null) {
   const round = fireRound(sim, c, muzzle, dir, kind);
   T.reload = TANK.reload;
   T.recoil = 1;
-  T.rockV = (T.rockV ?? 0) + 0.12 * Math.cos(T.turret); // (the shot's kick along the gun: the hull's pitch)
+  // action and reaction (sim/reaction.js): the round's momentum and its gases' back into the hull:
+  // it surges back on its tracks, nods on its torsion bars, rolls away from a shot to the side
+  const M = ROUND_MASS[round.kind] ?? ROUND_MASS.he;
+  T.lastImpulse = roundImpulse({ m: M.m, v: (ROUNDS[round.kind] ?? ROUNDS.he).v0, charge: M.charge });
+  hullKick(c, T.lastImpulse, dir, TANK.mass + (c.load ?? 0));
   T.fired = (T.fired ?? 0) + 1;
   T.lastShot = { from: muzzle, kind: round.kind, time: sim.world.time };
   return { round, muzzle, dir };

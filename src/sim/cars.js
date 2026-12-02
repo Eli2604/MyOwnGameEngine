@@ -694,7 +694,7 @@ export function stepCarList(cars, dt, ctx = {}) {
     const inp = c.input ?? {};
     const moving = Math.hypot(c.vx, c.vz) > 0.01 || Math.abs(c.wz) > 0.01 || c.vy !== 0 || c.air;
     // (a tank turns on the spot: steering alone moves it; its turret and gun too)
-    const tracked = c.spec.tracked && (Math.abs(inp.steer ?? 0) > 0 || (inp.brake ?? 0) > 0 || c.td?.turretIn || c.td?.elevIn || c.td?.recoil > 0);
+    const tracked = c.spec.tracked && (Math.abs(inp.steer ?? 0) > 0 || (inp.brake ?? 0) > 0 || c.td?.turretIn || c.td?.elevIn || c.td?.recoil > 0 || Math.abs(c.td?.rock ?? 0) + Math.abs(c.td?.roll ?? 0) > 1e-4);
     // (a bike tipping over, held up, being got on: stepped until it is at rest)
     const leaning = c.bk && !c.bk.settled;
     if (!(moving || tracked || leaning || c.running || c.crank > 0 || (inp.throttle ?? 0) > 0)) continue;
