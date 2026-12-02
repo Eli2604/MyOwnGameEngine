@@ -234,3 +234,19 @@ test('undo of a stroke on a taken-over ground: the layer alone laid back (quickR
     assert.equal(ob.params.layer, 'L1', 'left as it was');
   }
 });
+
+test("an area's outline lies on the ground, not over the trees' crowns (groundTopAt)", async () => {
+  const { groundTopAt } = await import('../src/editor/terrainPanel.js');
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const sim = createSimulation({ world: { size: [12, 14, 12], h: 0.5, ground: 'soil' }, weather: { ambient: 15 }, objects: [{ type: 'tree', params: { species: 'oak', height: 9, crownRadius: 3, seed: 2 }, x: 6, z: 6 }] });
+  const w = sim.world;
+  let crown = 0;
+  for (let cz = 6; cz < 18; cz++)
+    for (let cx = 6; cx < 18; cx++) {
+      const g = groundTopAt(w, cx, cz);
+      assert.ok(g <= 1.01, `the ground at ${cx},${cz}: ${g}`);
+      if ((w.colTop[cx + w.nx * cz] + 1) * w.h > 3) crown++;
+    }
+  assert.ok(crown > 10, 'the crown over those columns');
+  assert.equal(groundTopAt(w, -1, 0), -1);
+});
