@@ -20,9 +20,9 @@ In this order:
    - **The Terrain editor:**
      - show the wind's direction and strength (arrows or streamlines on the map and in the view);
      - bamboo forests (a bamboo grove as a forest type).
-2. **Requested 2026-12-01: water and fluids:**
-   - **Blood mixing into water:** blood spreads and dilutes as a cloud in water (ponds, the sea, a river carrying it downstream), reddening it by concentration.
-   - **Moving through water:** wading, running, swimming or driving through water makes a bow wave, a wake and splashes, by speed and depth. The wading ripples of PLAN3 R exist; extend them to a real wave shape on the surface.
+2. ~~**Requested 2026-12-01: water and fluids:**~~ Done (branch `waterFx`, [DD](plans/PLAN3.md#phase-dd--moving-through-water-and-blood-in-it-bow-waves-wakes-splashes-a-red-cloud-carried-downstream)).
+   - ~~**Blood mixing into water:** blood spreads and dilutes as a cloud in water (ponds, the sea, a river carrying it downstream), reddening it by concentration.~~
+   - ~~**Moving through water:** wading, running, swimming or driving through water makes a bow wave, a wake and splashes, by speed and depth. The wading ripples of PLAN3 R exist; extend them to a real wave shape on the surface.~~
 3. **Requested 2026-12-01: forces, damage and destruction:**
    - **Action and reaction:** every shot kicks back its gun, the shooter and the vehicle. A tank rocks on its suspension when it fires, a rifle lifts, a heavy gun pushes its gunner back. Recoil exists in part; make it a force on the bodies.
    - **Fragments that hit:** an explosion's pieces (and a wall's debris) strike agents and walls with their momentum: wounds, knock-downs, holes.
