@@ -1173,6 +1173,13 @@ cabinet, a server room and a guard at a monitor wall.
   burnt over 75 °C, soaked by a sprinkler for 3 s); the camera itself by its hardening against each
   round's energy, a blow or a blast. The cabinet's lamps and the monitor wall go out with it; the
   guards notice a dead feed and a power cut and send a man.
+- **Lit rooms** (PLAN3 DI): a flood light under a ceiling lights its room as a point light too
+  (sim/lights.js: what its walls and ceiling throw back), and a man where it is lit (≥ 0.15) keeps his
+  own light off (ai/squad.js). In surveilPost the guard at the monitors was spread 4 m over the
+  office's west wall and walked it outside, his torch on the team at 36 m in the 4th second; kept
+  inside, his room dark to him, his light showed him through the window at 40 m in the first second.
+  Now the team comes from the south-east, out of the guard room window's sight, and the first contact
+  comes at ~18 s or later (a guard's torch past the building's side).
 - **A squad** whose objective is watched (ai/darken.js) cuts the power at the cabinet, or shoots each
   camera from a spot out of its view, or cuts an armoured one's cable.
 - **Drawn**: the housings, the pan head turning, the LED; each monitor shows its camera's picture as
@@ -2204,7 +2211,8 @@ he came for and what leads to it first, then the cheapest), each after its cost 
 ({ node, discipline, who }), the end a `trainingDone`. A man with no tree is given his archetype's at
 his level first. In the Story (story/runner.js): the action `{ train: { place, at?, r?, disciplines?,
 nodes?, who?, master? } }` starts it (for you, or an agent by name), the runner steps it each frame,
-and an edge can wait for `{ event: 'skillLearnt', match: { node: 'fireArrows' } }`.
+and an edge can wait for `{ event: 'skillLearnt', match: { node: 'fireArrows' } }`. The Story editor
+has a form for it on a choice (*Then train*: trainForm / trainOfForm, PLAN3 DI).
 
 **Securing a vehicle before getting in** (ai/squadVehicle.js, a phase between *gather* and *board*):
 under a threat, or suspecting one (`sq.suspect`, or the vehicle's `ref.suspect`: left standing, it may

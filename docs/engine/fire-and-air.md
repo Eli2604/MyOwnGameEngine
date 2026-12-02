@@ -41,7 +41,9 @@ The world is a regular voxel grid (`World`, `src/sim/world.js`). A coarser air g
    - about 30% is radiated,
    - the rest heats the gas, and the burning gas is carried by the flow as **flames**.
 
-   Bulk fuels burn per exposed area (kg/m²·s); fine fuels burn out in a residence time.
+   Bulk fuels burn per exposed area (kg/m²·s), slower when wetter than the moisture their rate was
+   measured at (`moistureDamping`: the water in what burns is heated and boiled off with it, from the
+   surface's heat); fine fuels burn out in a residence time.
    Before ignition, hot material **smoulders** and gives off light-coloured smoke. Wood
    chars into glowing **charcoal embers** that burn slowly and leave **ash**, which
    settles like sand. Glass cracks from thermal shock (from about 150 °C at its surface), and a
@@ -283,9 +285,12 @@ right and of the right order of magnitude, but should not be used for engineerin
 
 Known limits of what is built on it (moved from docs/TODO.md on 2026-11-28):
 
-- Wet wood burns too well: a dry surface burns on a soaked core and the burn rate has no moisture term,
-  so test/vehicleBody.test.js's wet-boat check (wet < 0.3 × dry) passes at 0.2995 at yaw 0 (0.28–0.47 turned);
-  a boat's 'wet' seal looks for liquid only within a cell or two at a restamp; cars carry no loose contents.
+- ~~Wet wood burns too well: the burn rate has no moisture term~~ (PLAN3 DI: a bulk fuel wetter than
+  its tables' moisture burns × (1 + 1.44 m0) / (1 + 1.44 mo), `moistureDamping`: its heat of
+  gasification and its water's; the water in what burns boils off with the surface's heat). Still: the
+  two-node model has no drying front into the wood, so a wet boat's lit skin spreads nearly as a dry
+  one's: test/vehicleBody.test.js's wet-boat check (wet < 0.3 × dry burning) fails, on the base too
+  (0.50; with the term 0.48 burning, 0.33 of the heat); a boat's 'wet' seal looks for liquid only within a cell or two at a restamp; cars carry no loose contents.
 - Furniture fire (sim/furniture.js, PLAN3 AR): in the furnished house's big open living room no
   hot layer forms (~65 °C under the ceiling with the sofa at ~1.4 MW: the air model mixes the room
   top to bottom), so the spread there is by the flames' radiation alone and there is no flashover;
