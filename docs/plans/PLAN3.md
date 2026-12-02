@@ -2877,7 +2877,14 @@ so editor panel required."
 - **Tests**: [test/rigParts.test.js](../../test/rigParts.test.js), [test/rigBoardAI.test.js](../../test/rigBoardAI.test.js),
   [test/soundtrack.test.js](../../test/soundtrack.test.js); occupants, carSeat, squadVehicle and the
   Rig's tests as before.
-- **Left**: the world draws a double door as one leaf; the car's back doors, boot and bonnet, the van
+- **Seen in a browser** (2026-12-02, one headless GPU Chrome; captures in %TEMP%claudeigVehicles-shots): the
+  car with its four doors, boot and bonnet open; getting in mid-way (the figure at the open door);
+  the tank, the commander up on the hull by the open hatch; over the boat's side by the gunwale step;
+  the Soundtrack panel on car.getIn with its five cues and a music track; no exceptions. The panel's
+  rows were stretched by the dock's full-width inputs (fixed after, not re-captured); a mount-order bug
+  (the pane before a kind) fixed.
+- **Left**: the squads getting out of a boat or a helicopter still step out at once (the cars' by the
+  clip); the world draws a double door as one leaf; the car's back doors, boot and bonnet, the van
   and the tank's hatches are panels over the mesh; the person's hands are not pinned to the handle;
   the tank crews (ai/tankCrew.js) and the frigate's boats keep their own ways aboard; the built-in
   figure clips as made carry no cues (an edit adds them).
