@@ -5,6 +5,10 @@ import { fireGun, TANK } from '../src/sim/tankDynamics.js';
 import { ROUNDS } from '../src/sim/tankGun.js';
 import { ROUND_MASS, roundImpulse, pushVehicle, trailRecoil, V_GAS } from '../src/sim/reaction.js';
 import { GUNS, freeRecoil, recoilSpec, riseFor, shotReaction, stepClimb } from '../src/ai/recoil.js';
+import { explode } from '../src/sim/explosions.js';
+import { fragmentSpec, blastImpulse, FRAG } from '../src/sim/fragments.js';
+import { markDamaged, digOut } from '../src/sim/collapse.js';
+import { MAT } from '../src/sim/materials.js';
 
 // Forces, damage and destruction (PLAN3 DC): action and reaction, fragments that hit, walls that
 // fall under their own weight, tanks that crush what they drive over.
@@ -83,4 +87,97 @@ test('the tank’s hull: surges back by the round’s momentum, nods back on its
   rmax = 0;
   run(sim, 1, () => (rmax = Math.max(rmax, Math.abs(c.rollS ?? 0))));
   assert.ok(rmax > 0.01, `a shot to the side rolls it ${(rmax * 57.3).toFixed(2)}°`);
+});
+
+test('fragments: a grenade’s pieces wound by the anatomy, the blast’s momentum knocks men down, walls chipped, cover holds', () => {
+  const sim = createSimulation({
+    world: { size: [20, 4, 14], h: 0.25, ground: 'soil' },
+    noFire: true,
+    objects: [
+      { type: 'enemy', params: { count: 1, spread: 0 }, x: 7, z: 6 },
+      { type: 'enemy', params: { count: 1, spread: 0 }, x: 10.8, z: 6 },
+      { type: 'wall', params: { length: 4, height: 2.5, thickness: 0.5, material: 'brick' }, x: 10, z: 9, y: 'auto' },
+      { type: 'enemy', params: { count: 1, spread: 0 }, x: 10, z: 11 },
+    ],
+  });
+  sim.step(sim.dt);
+  const w = sim.world;
+  const [far, near, behind] = w.enemies;
+  for (const e of w.enemies) e.stunnedUntil = 1e9;
+  far.p = [7, 0.25, 6];
+  near.p = [10.7, 0.25, 6];
+  behind.p = [10, 0.25, 11];
+  // the spec: a grenade's ~700 pieces at ~1500 m/s, slowed over ~40 m
+  const F = fragmentSpec(8e5, 'grenade');
+  assert.ok(F.N > 400 && F.N < 1200 && F.V0 > 1200 && F.V0 < 1800 && F.L > 25 && F.L < 60, JSON.stringify(F));
+  assert.equal(fragmentSpec(1e7, 'meteor'), null, 'a meteor is not cased');
+  // the push: knocked down close in, not at 4 m (Δv = i A / m)
+  assert.ok((blastImpulse(8e5, 0.8) * 0.7) / 85 >= 1.5);
+  assert.ok((blastImpulse(8e5, 4) * 0.7) / 85 < 0.6);
+  explode(sim, [10, 0.4, 6], 8e5, { name: 'grenade' });
+  run(sim, 1);
+  const S = w.fragStats;
+  assert.ok(S.tracked > 0 && S.tracked <= FRAG.perBlast, `tracked ${S.tracked}`);
+  assert.ok(w.blastFrags.length === 0, 'the tracked ones all landed or stopped');
+  // wounds by the anatomy (a segment, the fragment's kind) on the men in the open
+  for (const e of [far, near]) assert.ok((e.woundList ?? []).some((r) => r.kind === 'fragment' && r.seg), `wounded: ${(e.woundList ?? []).map((r) => r.seg).join(' ')}`);
+  assert.ok(near.dead || near.knockedDown, 'the man beside it knocked down (or killed)');
+  assert.ok(!(far.knockedDown > 0), 'not the man 3 m off');
+  // behind the wall: no fragment reached him
+  assert.ok(!(behind.woundList ?? []).some((r) => r.kind === 'fragment'), 'the wall took them');
+  let cracked = 0;
+  for (let k = 0; k < w.N; k++) if (w.mat[k] === MAT.brick && w.crack[k] > 0) cracked++;
+  assert.ok(S.chips > 0 && cracked > 0, `the wall chipped (${S.chips}, ${cracked} cracked)`);
+});
+
+/** A brick wall 5 m long, 3 m high, a breach shot through its foot (1.5 m wide, 1.75 m high), a man in it. */
+function breach(rigidBodies = false) {
+  const sim = createSimulation({
+    world: { size: [16, 5, 10], h: 0.25, ground: 'soil' },
+    noFire: true,
+    rigidBodies,
+    objects: [
+      { type: 'wall', params: { length: 5, height: 3, thickness: 0.5, material: 'brick' }, x: 8, z: 5, y: 'auto' },
+      { type: 'enemy', params: { count: 1, spread: 0 }, x: 8, z: 5 },
+    ],
+  });
+  const w = sim.world;
+  for (let x = 29; x < 35; x++) for (let y = 1; y < 8; y++) for (let z = 0; z < w.nz; z++) if (w.mat[w.idx(x, y, z)] === MAT.brick) w.clearVoxel(w.idx(x, y, z));
+  w.rebuildLists();
+  const e = w.enemies[0];
+  e.p = [8, 0.25, 5];
+  e.stunnedUntil = 1e9;
+  markDamaged(w, [8, 1, 5], 0.5);
+  return { sim, w, e };
+}
+
+test('a wall shot through: what hangs over the breach sags and comes down on the man in it (crushed, buried, dug out)', () => {
+  for (const rigid of [false, true]) {
+    const { sim, w, e } = breach(rigid);
+    const above = () => {
+      let n = 0;
+      for (let x = 31; x < 33; x++) for (let y = 8; y < 12; y++) for (let z = 0; z < w.nz; z++) if (w.mat[w.idx(x, y, z)] === MAT.brick && !(w.flags[w.idx(x, y, z)] & 2)) n++;
+      return n;
+    };
+    assert.ok(above() > 0);
+    run(sim, 6);
+    const St = w.collapse.stats;
+    assert.ok(St.sagged > 0 && St.fell > 0, JSON.stringify(St));
+    assert.equal(above(), 0, `${rigid ? 'rigid' : 'voxels'}: nothing hangs over the gap`);
+    assert.ok(w.events.some((v) => v.type === 'wallCracks'), 'it cracked first (it sags before it goes)');
+    assert.ok(e.crushWounds?.length > 0 && (e.dead || e.health < 60), `${rigid ? 'rigid' : 'voxels'}: crushed (${e.health?.toFixed?.(0)}): ${(e.crushWounds ?? []).map((c) => c.zone + ' ' + c.E.toFixed(0) + ' J').join(', ')}`);
+    assert.ok(e.buried, 'buried under the rubble');
+    // dug out: the rubble off him, he is free of it
+    for (let k = 0; k < 10 && e.buried; k++) {
+      digOut(sim, e, 8);
+      run(sim, 0.6);
+    }
+    assert.equal(e.buried, null, 'dug out');
+  }
+  // the rest of the wall stands (held by its ends)
+  const { sim, w } = breach();
+  run(sim, 4);
+  let side = 0;
+  for (let y = 8; y < 12; y++) if (w.mat[w.idx(24, y, 20)] === MAT.brick) side++;
+  assert.ok(side >= 3, 'the wall either side of the breach still stands');
 });

@@ -13,6 +13,7 @@ import { armourPen, armourDamageK } from '../ai/loadout.js';
 import { rayAnimal, hurtAnimal } from './fear.js';
 import { SPECIES } from '../models/animal.js';
 import { timeRateAt } from './timeZones.js';
+import { markDamaged } from './collapse.js';
 
 /** A round's way into a time zone slower than this: it crawls through it as a projectile (sim/explosions.js 'round'). */
 export const CRAWL_RATE = 0.6;
@@ -510,6 +511,8 @@ export function layerAlong(w, p, d, max = 1.2) {
 export function bulletHole(sim, hit, kind = 'hole', o = {}) {
   const w = sim.world;
   const M = MATERIALS[w.mat[hit.i]];
+  // (the wall shot through carries its load on what is left: sim/collapse.js looks at it)
+  if (M?.brittle || M?.name === 'concrete') markDamaged(w, hit.i);
   const cls = surfaceClass(M);
   const bc = ballisticClass(M);
   const B = BALLISTICS[o.weapon ?? (kind === 'arrow' ? 'arrow' : 'rifle')] ?? BALLISTICS.rifle;

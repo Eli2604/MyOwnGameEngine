@@ -1174,7 +1174,7 @@ export class EnemyAI {
     for (const e of w.enemies) {
       if (e.dead) continue;
       for (const d of w.debris) {
-        if (d.flake || d.hitEnemy) continue;
+        if (d.flake || d.hitEnemy || d.fromWall) continue; // (a toppling wall's: sim/collapse.js sweeps them against the men)
         const v = Math.hypot(...d.v);
         if (v < 3) continue;
         if (Math.hypot(d.p[0] - e.p[0], d.p[2] - e.p[2]) < 0.35 && d.p[1] > e.p[1] && d.p[1] < e.p[1] + 1.8) {
