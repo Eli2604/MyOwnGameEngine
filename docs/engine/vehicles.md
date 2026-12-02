@@ -2448,10 +2448,15 @@ What the vehicles and ships do not do yet, and what still looks wrong (moved fro
     low-poly figure; its 'period' outfit (the keeper's apron, waistcoats, skirts and shawls) is a
     few simple pieces over the body, no cloth;
   - the seaman's body is sculpted from the soldier's held-rifle pose: his hands keep the gloves'
-    shape (drawn as skin) and his boots stay under the outfit's bare feet or shoes.
+    shape (drawn as skin); his feet are the boots shrink-wrapped onto the bare body's feet (operator/rig.js
+    `bareFeet`: heel, arch and toes; shoes painted on them; browser check round 5: they were boot shapes).
 - Open boats (src/sim/buoyancy.js, sim/boatSeaway.js): at 20 m/s the hull spray breaks ~80% of crests
   at full height (whitecaps cover ~10% at sea), each dumping 0.5–2 m³ aboard, so a launch lying ahull
-  beam-on goes over in 13–65 s (`f.seamanship = false`); with her people at it (sim/boatSeaway.js) she
+  beam-on goes over in 13–65 s (`f.seamanship = false`; in seaSpray, cast off by the stack and drifting
+  into the surf, ~15–20 s, where it was 4–10 s: the sea's floor map read the launch's own voxels as the
+  bottom under it, so its shore wave switched on and off between rebuilds, the sea under it jumping
+  metres, and it was thrown ~9 m up: sim/seaState.js `floatCells` now leaves what floats out; where the
+  seas come from, `f.seaway.rel`, is kept when it lies ahull); with her people at it (sim/boatSeaway.js) she
   lies to a sea anchor head to the seas, bracing and bailing, and rides it out; a rowed launch makes no
   way against a 20 m/s gale (blown to leeward at ~2.7 m/s on the edge of the safe way); bailing is not
   drawn (no bailing clip: the bracing is, the `boatHike` lean), nor the sea anchor and its line;

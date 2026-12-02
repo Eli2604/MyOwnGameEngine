@@ -1113,7 +1113,10 @@ patrols and crews**; **Flocks, herds and packs**; **Schools and troops**. Then *
 name, its kind, what it starts from: blank, a preset of that kind, a copy of one in the library:
 src/groups/panel.js `openNewGroup`), **Duplicate**, **Rename…**, **Delete…** of the group picked
 (a scene that holds it keeps its copy), and **+ Place** it. The group picked is kept for the next
-visit (`fireSim.group`) and shown in the bar.
+visit (`fireSim.group`) and shown in the bar. Placed (src/editor/editor.js `placeGroup`; a squad, an
+object the same), it is the object selected in Edit world and the properties panel shows its own
+settings (selected before the rebuild that shows the panel: before, it was selected after, and the
+panel kept the World and Weather settings; browser check round 5).
 
 **A group** (`normalizeGroup`):
 
