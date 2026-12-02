@@ -172,7 +172,8 @@ const OF_SIM = {
   ashlar: 'stoneAshlar', beachSand: 'sand', hillRock: 'rock', cotton: 'cloth', polyester: 'cloth', brass: 'steel', sandstone: 'stoneAshlar',
   pitch: 'char', mud: 'waterEdge', tephra: 'ash', liion: 'steel', butane: 'glass', forgeCoal: 'char',
   // (the Terrain editor's grounds, PLAN3 CW)
-  whiteSand: 'sand', blackSand: 'wetSand', desertSand: 'sand', pebbles: 'cobbles', coral: 'stoneRubble', seaweed: 'algae', kelp: 'algae',
+  whiteSand: 'sand', blackSand: 'wetSand', desertSand: 'sand', pebbles: 'gravel', // (pebbles: loose, not the laid cobbles' courses)
+  coral: 'stoneRubble', seaweed: 'algae', kelp: 'algae',
   seagrass: 'algae', glacierIce: 'sand', sinter: 'clay', // (glacier ice as firn: matt, white by its colour, relaxed as ground; as glass it stood in sharp glossy steps)
 };
 // the shader's hash and value noise (pbrH22, pbrVN), for the twins on the CPU
