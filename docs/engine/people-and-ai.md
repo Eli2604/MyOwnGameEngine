@@ -1475,6 +1475,57 @@ The same weapon rules for the soldiers and for you ([ai/weaponState.js](../../sr
   glare, the flashlight's beam, a strike's reach and the muzzle were all taken at the camera 2.6 m
   behind you. Through a scope the view is the scope's in both.
 
+### Solid bodies: one step for every body (sim/bodies.js; PLAN3 DX)
+
+Every man is a solid body, and so are you and the animals big enough to be in the way: no one walks
+through another. **The audit** (before): the guards were nudged apart by `separate` in ai/enemies.js
+(1.2 m/s at most, the squads' men skipped: the arena's knights and samurai walked into each other),
+stopped short by `crowded` when another stood where they stepped; the city's agents had their own pass
+(src/city/crowd.js `avoidCrowd`) and steering (velocity obstacles); the squads' men (ai/squad.js
+`move`), the climbing gym's and the feast's people (w.enemies, moved by their routines), the throw
+pairs, the dogs and the animals had none; the player walked through everyone. Now one step:
+
+- **The body** (`manBody`, `animalBody`): a disc on the ground, an upright capsule seen from above, its
+  radius from the shoulders (0.27 m), a shield's 0.13 m more, lying along the ground 0.08 m more; its
+  mass his own (78 kg × his build) and his kit's and armour's (`kitKg`, `BODIES.armour`). An animal a
+  disc round its middle from its shoulder height and its mass (a sheep, a horse, an elephant; a cat, a
+  rabbit or a bird not: they go between the feet). Height apart more than 1.2 m: one is above the other.
+- **Apart** (`resolveBodies`, once a step after everyone has moved: `stepBodies` in
+  sim/simulation.js after the squads, before the plants): two closer than their radii pushed apart
+  by their inverse masses, the one driving into the other counted heavier by his speed into him
+  (`BODIES.lean`: at 1.5 m/s his mass double), so a man running into one standing shoves him along and
+  is slowed, two walking into each other share it; never into a wall or off a ledge (each body's
+  `free`: the floor there within 0.45 m and nothing solid; the move that is not free goes to the other);
+  `anchor` (down, seated, at his spot in the gym, a routine that puts him somewhere, guard-controlled
+  and still) pushed by nobody; meant pairs (`meantClose`: a clinch, a sparring pair of one object, one
+  carrying or dragging another, a rider and his mount) left close; out of it altogether: in a car, on
+  a mount, thrown through the air, on a rope or a rock face, mid-vault.
+- **A shove** (the impulse of the closing speed, J = μ·v, μ the reduced mass; one a body each
+  `BODIES.cooldown`): over `BODIES.stagger` (95 N·s: a jog into a man standing) he staggers (the
+  melee's hit reaction), over `BODIES.knock` (210 N·s: a sprint; from behind or the side he is less
+  braced, ×1.15, facing it ×0.8) he goes over backwards along the shove (ai/melee.js `applyMelee`'s
+  knock-down, up again by `stepKnocked`); the thud of it an impact event (`bodyMaterial`: flesh, a
+  knight's plate, a shield's oak).
+- **Round each other** (`avoidOthers`: the city crowd's velocity obstacles, moved here and used by
+  crowd.js too): a walker looks 2.2 m and 2.5 s ahead, bends off the soonest and closest of those near
+  him (head on: all to the same side), slows behind one standing in his way. The guards
+  (`ai/enemies.js move`) and the squads' men (`ai/squad.js move`, not when in a file through a narrow
+  place) steer by the last step's grid (`steerBodies`); the man at the end of his path (the one he
+  goes for) is not gone round: a fight keeps its range (the sword's 2 m, the fists' reach).
+- **The player** (walk/walk.js): `ai.player` carries your velocity, your mass (90 kg, 110 with the
+  firefighter's kit) and `moveBy` (you are moved only where you can stand): you shove a man aside and
+  are stopped by one braced against a wall.
+- **Cost**: a spatial hash of 1.2 m cells (reused, no garbage), the candidate pairs once (3×3 cells,
+  near enough to touch this step), two passes over them: 0.03 ms for 10 bodies, 0.16 ms for 50,
+  0.43 ms for 200 packed shoulder to shoulder, 1.6 ms for 500 (Node); in the arena 0.1–0.2 ms a step
+  (`w.bodyStats`: n, pairs, moved, shoves, ms). Its state is kept off the world's enumerable keys (a
+  saved game plays on the same: test/saveGame.test.js).
+
+Left: the bodies are discs (a man lying down, a horse: one round body, not a capsule along it); heavy
+furniture does not block people (light pieces are pushed: sim/furniture.js `pushByPeople`), and their
+routes do not know it; a shove does not throw a man as a ragdoll; the animals push each other only by
+their herds' rules; cloth is not pushed aside by bodies yet.
+
 ### Hand-to-hand: boxing and judo
 
 A man with no weapon (loadout *unarmed*: the squad's *Riflemen carry*, the guards' *Weapon*; or

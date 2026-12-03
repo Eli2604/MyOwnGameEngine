@@ -382,6 +382,66 @@ Wired to the soldiers' footfalls and weight shifts, the player's steps, landings
 on). The voice is a stick-slip sawtooth through the board's ring, by the tier (`creakDetail` 0–3,
 `creakVoices` 2–8). ~2 µs a step on wood.
 
+### The scene's sound: one owner, its ambience from what is in it, the blades (PLAN3 DX)
+
+**The audit** (before): the walk-through's SoundScape (audio/sound.js, and over it the car, boat and
+helicopter voices, the sea, the forest, the smithy, the cues) lived and died with the walk; the radio
+(audio/radio.js: its own context for the squelch, and the browser's speech synthesis for the voices
+and shouts) and the intro's (audio/introSound.js) had their own; nothing knew what was playing. Leaving
+a scene stopped the SoundScape only if you were walking, never the radio's context nor the speech: the
+squads' queued shouts and radio voices went on into the next scene (the arena's "Alpha, no response"
+still speaking in the climbing gym two minutes later). Nothing held the sound when the page was
+hidden or the showcase paused the world. And the arena sounded military: its knights shouted a fire
+team's drill ("Moving!", "Covering!") and called on the radio, because `periodMan` read only an
+`outfit` the archetypes do not set on the man; the walk-through gave you a firefighter's breathing set
+there; the swords made one stock steel-on-flesh knock and no swing.
+
+- **One owner** (audio/sceneSound.js, the page's `sceneSound`): `context(ctx, name, { close })` wraps a
+  context's source makers (buffer sources, oscillators, constant sources) so each source it starts is
+  kept till its `ended`; `own(name, { dispose })` for things with an end of their own (the SoundScape,
+  the intro's sound); `speak(u)` for speech. `leave(why)` (main.js `load`: another scene, a restart,
+  Play stopped through the editor's restart; the page's teardown): every live source stopped and
+  disconnected, the owned things disposed, the scene's contexts closed (the radio's kept, silent, for
+  the next scene), the speech cancelled; returns its counts. `hold(why)`/`release()`: the page hidden
+  (visibilitychange) or the world held still (main.js `pausePage`, the showcase's grid): the contexts
+  suspended, the speech cancelled, back on release. `info()` (`window.fire.sceneSound.info()`): the
+  scene, the sources playing, the contexts, the owned, the last leave: the audio log of the checks.
+- **The ambience from what is in the scene** (audio/ambience.js `sceneAmbience(w, o)`): guns (a man
+  with a firearm, a mounted gun, your own), radios (a man with a working set), engines (cars,
+  helicopters, motor boats, trains, the terminal), period (every man of a time before radio, or the
+  place's era), outdoors, birds (outdoors, by day, something growing underfoot or trees, nothing fired
+  for 25 s, no songbirds of its own, not in rain or a gale), the people near (a street's agents, the
+  civilians round you). The walk's sound state carries it (every 2 s); the SoundScape sings a bird's
+  song now and then from 12–32 m round you (the forest's songbird voices: audio/forestSounds.js) and
+  murmurs a crowd's voices in front of you (the feast's chatter voice, by how many). `sceneKit(w)`:
+  'civilian' where every man is of a time before radio (main.js's walk hook: no breathing set, no
+  helmet lamp in the arena, the dojo yard, the 1780s docks). Gunfire, radio and engines already come
+  only from what fires, keys a set or runs: what was wrong was the knights' radio and drill calls
+  (ai/comms.js `periodMan` by the archetype too; `periodShout`: the fire team's drill not shouted, a
+  call for help or a charge in his words) and the firefighter's kit. A shout is not repeated within
+  5 s nor queued behind a voice still waiting (radio.js `shoutSay`).
+- **The blades** (audio/blades.js, pure numbers; `BLADES`: a longsword 0.95 m, a katana 0.72 m, a knife,
+  a sabre, a machete, a spear's shaft):
+  - the swing (`swingWhoosh`): vortices shed off the blade at the Strouhal frequency f = 0.2·v/d (d its
+    thickness across the flow: a longsword's cut at 15 m/s ≈ 500 Hz at the tip), a band swept up from
+    the hilt's to the tip's speed and down; its power a compact dipole's, ∝ ρv⁶Ld/c³ (+60 dB a decade of
+    speed): a fast cut a loud whoosh, a slow one a breath. ai/soldier.js `swordFight`/`knifeFight` call
+    the host's `swing` as the cut starts; the event's delay puts its peak on the blow; SoundScape
+    `swish` plays it;
+  - the blow (`targetOf`, `bladeHit`): what the edge meets (a parry: the other blade; a thrust: a
+    knight's plate, a samurai's lamellar, a shield; a cut: where the armour is not, flesh) as an impact's
+    fields for audio/physics.js `impactSound`: the material pair, the shapes (the blade a bar ringing
+    across its width, edge to edge: 260 Hz, 0.7, 1.4, 2.3 kHz for a longsword; a plate on its padding
+    damped; lamellar scales; oak), the effective mass at the centre of percussion, the edge's speed and
+    its small contact (bright on metal). Blade on blade rings for seconds and binds: the scrape
+    (`bladeScrape`: a rough band as long as the slide over its speed, brighter the faster, the blade's
+    own partials under it; SoundScape `scrape`); a thrust on plate clangs, and what gets between the
+    plates thuds after it; flesh is a dull thud. sim/simulation.js `slash` sends them; SoundScape
+    `impact` now passes an event's `shapes`, `thick` and `damp` on to `impactSound`.
+
+The orbit view still has no sound of its own (the radio and the shouts excepted): the swords are heard
+walking (Play › Walk through).
+
 ## Floating: Archimedes (boats, the carrier)
 
 `sim/buoyancy.js` floats a rigid hull. The hull is a shape (keel line, sheer line, the

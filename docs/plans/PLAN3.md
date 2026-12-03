@@ -4402,9 +4402,102 @@ on land does not meet a car; the house on the range's 1 m grid is coarse (its 0.
 the tank rides up; timber breaks out as voxels, not splinters); the tank field (tankDuel) has no
 building yet; the exhaust's plume at a few frames a second is still a trail of soft sprites.
 
+## Phase DX — One engine: bodies that collide, sound that belongs to its scene
+
+(Branch `bodiesSound`; TODO "One engine for all scenes" and "arena and dojoYard (user, 2026-12-03)": the
+bodies passing through each other, the sound left playing, the wrong sounds and the silent swords.) The
+bodies were kept apart three ways or not at all: the guards by `separate` in ai/enemies.js (a fixed
+1.2 m/s nudge, the squads' men skipped, so the arena's knights, samurai and kung-fu fighters walked
+into each other), the city's agents by their own pass (src/city/crowd.js `avoidCrowd`), the player
+by nothing (he walked through everyone); the steering round others only in the city. The sound had no
+owner: the walk-through's SoundScape stopped with the walk, but the radio's context and the speech
+(the squads' shouts and radio voices, spoken by the browser and queued) went on into the next scene;
+nothing held it when the page was hidden or the showcase paused it. And in the arena the knights
+shouted a fire team's drill ("Moving!", "Covering!") and called on the radio ("Alpha, no response"):
+`periodMan` read their outfit, which the archetypes do not set on the man; the walk-through gave you a
+firefighter's breathing set there; the swords made a stock steel-on-flesh knock, no swing, no clash.
+The audit, the shared step and the owner: [docs/engine/people-and-ai.md "Solid bodies"](../engine/people-and-ai.md#solid-bodies-one-step-for-every-body-simbodiesjs-plan3-dx)
+and [docs/engine/physics-and-sound.md "The scene's sound"](../engine/physics-and-sound.md#the-scenes-sound-one-owner-its-ambience-from-what-is-in-it-the-blades-plan3-dx).
+
+**Done:**
+- **One body step** (sim/bodies.js `stepBodies`, after the AI, the squads, the dogs and the animals
+  have moved): every man of `w.enemies` (guards, squads, civilians, the climbing gym's people, the
+  feast's), the player (walk/walk.js gives `ai.player` its velocity, mass and `moveBy`), the dogs and
+  the animals big enough to be in the way, each a disc with a mass (`manBody`: shoulders 0.27 m, a
+  shield +0.13, the kit and armour's kilograms); the overlaps undone by inverse mass, the one driving
+  into the other counted heavier by his speed into him (a running man shoves a standing one along),
+  never into a wall or off a ledge (the move that is not free goes to the other); one down, seated, at
+  his spot or in a routine (`anchor`) is pushed by nobody; meant pairs (a clinch, a sparring pair, a
+  man dragging or carrying another, a rider) left close. A hard shove (J = μ·v over `BODIES.stagger`,
+  95 N·s) staggers him, over `BODIES.knock` (210 N·s, less braced from behind) knocks him down (the
+  melee's knock-down, ai/melee.js `applyMelee`), with the thud (flesh or armour on flesh). A spatial
+  hash of 1.2 m, the candidate pairs once, two passes over them: 0.03 ms for 10 bodies, 0.16 ms for 50,
+  0.43 ms for 200 packed shoulder to shoulder, 1.6 ms for 500 (Node); in the arena 0.1–0.2 ms a step.
+  `enemies.separate` is gone; its state off the world's enumerable keys (a saved game the same).
+- **One steering** (`avoidOthers`, the city crowd's velocity obstacles moved here): the city's agents,
+  the guards (`ai/enemies.js move`) and the squads' men (`ai/squad.js move`, not in a file) bend off the
+  soonest and closest of those near them, all to the same side head on, slower behind one standing in
+  the way; the man he goes for (his path's end) is not gone round, so a fight keeps its range (the
+  sword's 2 m, the fists'); the city's overlaps through the same kernel (`resolveBodies`), its cars'
+  boxes as before.
+- **The scene's sound owner** (audio/sceneSound.js `sceneSound`): the SoundScape, the radio's and the
+  intro's contexts register with it, each source they start kept till it ends; the speech through it.
+  `leave(why)` from main.js `load` (another scene, a restart, Play stopped: the editor's restart) and the
+  page's teardown: every source stopped and disconnected, the owned things disposed, the scene's
+  contexts closed (the radio's kept, silent), the speech cancelled; `hold`/`release` when the page is
+  hidden (visibilitychange) or the showcase pauses the world (`pausePage`). `fire.sceneSound.info()`:
+  the audio log.
+- **The ambience from what is in the scene** (audio/ambience.js `sceneAmbience`, `sceneKit`): guns,
+  radios, engines, period, outdoors, birds, a crowd, read off the world; birds by day outdoors where
+  something grows and nothing has fired for 25 s (the forest's songbirds' voices), the murmur of the
+  people round you in a street (the feast's chatter voice); the walk-through's kit civilian where every
+  man is of a time before radio (no breathing set in the arena, the dojo yard, the docks). `periodMan`
+  by the archetype too (the knights, samurai and kung-fu fighters: no radio, their calls in their
+  words), `periodShout` (no fire team's drill shouted); a shout not repeated within 5 s nor queued
+  behind a voice still waiting.
+- **The blades** (audio/blades.js): the swing's whoosh (the Strouhal band f = 0.2·v/d swept with the
+  blade's speed, a dipole's power ∝ v⁶: a slow cut a breath, a fast one loud), ai/soldier.js
+  `swordFight`/`knifeFight` → the simulation's `swing` → SoundScape `swish`, peaking as it lands; the
+  blow by what the edge meets (`targetOf`, `bladeHit` → audio/physics.js `impactSound`: blade on blade
+  two steel bars ringing across their width, 260 Hz–2.3 kHz, and the bind's scrape (`bladeScrape`); a
+  thrust on a knight's plate a damped clang, on a samurai's lamellar a clack, into a shield a knock,
+  into flesh a thud); the impact events carry their shapes, thicknesses and damping
+  (`impact(e)` passes them on).
+
+**Tests:** test/bodiesSound.test.js (9: no overlap after 40 passes in a crowd of 60 dropped on 4 m²; a
+runner into a standing man pushes him, one shove felt, a wall behind him stops the runner instead;
+anchored and meant pairs; armour and shields widen; the steering; the world step on a squad and a
+sprint into a man's back knocking him over; a scene's sounds all stopped on leave, held and released;
+the arena: no guns, radios or engines, birds, a civilian kit, 25 s of fighting without radio or drill
+calls; a sword clash steel on steel with a scrape, plate clangs, flesh thuds, a faster swing louder and
+higher, swings and blows in the arena's events). Related files, one at a time: melee 5, swords 4,
+squad 11, combat 9, takedown 2, crowdAvoid 3, crowdPaths 2, throws 8, cityLife 9, climbGym 6, animals
+17, animalsHerds 22, soundphysics 8, gunSound 4, acoustics 8, pageLife 2, introMovie 7, bodyCombat 11,
+squadSkills 3, squadSides 5, dogs 4, feast 7, saveGame 3, archetypes 3, playerView 4, seaSound 2,
+smithSound 5, heliSound 9, periodRadio 5: all pass.
+
+**Captures** (headless GPU Chrome at medium, `%TEMP%/claude/bodiesSound-work/shots`; the arena 2–3 min to
+load): before-arena-walk, before-arena-fight (the subtitles "Shout: Covering! Moving! Covering!") and
+after1-arena-walk, after1-arena-fight ("Man down! Help him!"; the knights shoulder to shoulder, not in
+each other); before-dojo, after1-dojo. The audio log (`cap-before.log`, `cap-after1.log`): before, in
+the arena the speech queue was "moving!", "covering!", "alpha, no response", "bravo, no response",
+… and the SoundScape never sounded a swing; after leaving it for the dojo the speech went on
+(`speaking: true` 145 s later, in the climbing gym) and the radio's context ran. After, 24 s by the
+fight: 32 swings (`swish`), 58 impacts (24 steel on flesh, 2 steel on steel plate, 1 on lamellar, a
+parry with its scrape), footsteps, your own breathing without a mask; leaving the arena: no source
+playing, no context open, the speech cancelled (31 utterances), `speaking: false`.
+
+**Left:** the cloth pushed aside by bodies (TODO "Next" item 19's first sub-bullet: a curtain or the
+laundry parted by a body) not reached: the laundry is drawn swaying over its voxels, not simulated, so
+there is nothing yet for a capsule to push; heavy furniture does not block people (they still walk
+through a sofa; light pieces are pushed, sim/furniture.js), their routes do not know it; the bodies are
+discs (one capsule seen from above: a man lying down or a horse is one round body, not two); a shove
+does not turn a man or throw him as a ragdoll; animals push each other only by their herds' own rules;
+the orbit view has no sound of its own (only the speech): the swords are heard walking.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DX (bodies and sound: `bodiesSound`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
