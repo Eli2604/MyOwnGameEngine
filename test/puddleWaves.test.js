@@ -46,3 +46,13 @@ test('it dies out faster in a shallow puddle than in a deep one', () => {
   assert.ok(energy(shallow) / e0s < 0.3 * (energy(deep) / e0d), `${(energy(shallow) / e0s).toFixed(4)} left of the shallow one's, ${(energy(deep) / e0d).toFixed(4)} of the deep one's`);
   assert.ok(PUDDLE.min > 0);
 });
+
+test("the rain on a pond is the pond's: no puddle sheet drawn over its columns (it flickered in the columns' squares over the pond)", async () => {
+  const { puddleSheet } = await import('../src/render/rainPuddles.js');
+  const nx = 6, nz = 6, n = nx * nz;
+  const P = { nx, nz, h: 0.25, depth: new Float32Array(n).fill(0.004), base: new Float32Array(n), sink: new Uint8Array(n) };
+  for (let c = 0; c < n; c++) if (c % nx < 3) P.sink[c] = 1; // the left half a pond's
+  const out = { pos: new Float32Array(n * 12), depth: new Float32Array(n * 4), flow: new Float32Array(n * 12), index: new Uint32Array(n * 6) };
+  const S = puddleSheet(P, out);
+  assert.equal(S.cells, 18, 'only the columns off the pond');
+});

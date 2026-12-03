@@ -104,12 +104,16 @@ vec3 oShore(vec2 xz, float depth, out vec3 n, out float brk, out float m) {
   m = 0.0;
   if (uShoreOn < 0.5 || depth <= 0.0) return vec3(0.0);
   vec2 size = uDepthBox.zw - uDepthBox.xy;
-  vec2 uv = (xz - uDepthBox.xy) / size;
+  // (past a side the shore's land is carried on past, as at the edge: render/ocean.js oSkirtUv)
+  vec2 uv = oSkirtUv((xz - uDepthBox.xy) / size);
   if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return vec3(0.0);
   float L0 = 1.5613 * uTp * uTp;
   m = 1.0 - smoothstep(0.15 * L0, 0.4 * L0, depth);
-  // (fading in from the field's edge: the waves come in from the open sea there)
+  // (fading in from the field's edge: the waves come in from the open sea there; not along a side
+  // the shore goes on past)
   vec2 inside = min(uv, 1.0 - uv) * size;
+  inside.x = (uSkirt.x > 0.5 && uv.x < 0.5) || (uSkirt.y > 0.5 && uv.x >= 0.5) ? 1e3 : inside.x;
+  inside.y = (uSkirt.z > 0.5 && uv.y < 0.5) || (uSkirt.w > 0.5 && uv.y >= 0.5) ? 1e3 : inside.y;
   m *= smoothstep(0.0, 6.0, min(inside.x, inside.y));
   if (m <= 0.0) return vec3(0.0);
   vec4 s = texture2D(uShoreTex, uv);
@@ -156,7 +160,7 @@ vec3 oShore(vec2 xz, float depth, out vec3 n, out float brk, out float m) {
 // front, the surf zone white behind it; plunging: a sharp line where the curl lands)
 float oShoreFoam(vec2 xz, float depth, float brk, float m) {
   if (m <= 0.0 || brk <= 0.0) return 0.0;
-  vec2 uv = (xz - uDepthBox.xy) / (uDepthBox.zw - uDepthBox.xy);
+  vec2 uv = oSkirtUv((xz - uDepthBox.xy) / (uDepthBox.zw - uDepthBox.xy));
   float ph = 6.2831853 * ((texture2D(uShoreTex, uv).r + uTime) / uTp + swJit(xz));
   float plunge = step(2.0, brk);
   float b = brk - 2.0 * plunge;

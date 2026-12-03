@@ -171,7 +171,11 @@ export function puddleSheet(P, out, maxCells = MAX) {
   const { nx, nz, h, depth, base } = P;
   const vx = P.vx, vz = P.vz, sed = P.sed;
   const NX = nx + 1;
-  const wet = (cx, cz) => cx >= 0 && cz >= 0 && cx < nx && cz < nz && depth[cx + nx * cz] >= PUDDLE.min;
+  // (not over a pond, a river, the sea: the rain on them is handed to their own water each step
+  // (sim/runoff.js handOff), and between two hand-offs it stood there a moment as a sheet in the
+  // columns' squares over the pond's smooth surface: the pond switching between the two looks)
+  const sink = P.sink;
+  const wet = (cx, cz) => cx >= 0 && cz >= 0 && cx < nx && cz < nz && depth[cx + nx * cz] >= PUDDLE.min && !(sink && sink[cx + nx * cz]);
   const corner = (P._corner?.length === NX * (nz + 1) ? P._corner : (P._corner = new Int32Array(NX * (nz + 1)))).fill(-1);
   const { pos, depth: dep, flow, index } = out;
   const maxV = Math.floor(dep.length);

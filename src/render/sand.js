@@ -151,7 +151,7 @@ export class SandRenderer {
     }
     // (the haze lit by the sun and the sky: the water's shared light, render/waterSurface.js)
     const U = WATER_UNIFORMS;
-    this.light.copy(U.uWSky.value).multiplyScalar(0.55).add(this._sun.copy(U.uWSunCol.value).multiplyScalar(0.75 * Math.min(1.2, U.uWSun.value)));
+    this.light.copy(U.uWSky.value).multiplyScalar(0.38).add(this._sun.copy(U.uWSunCol.value).multiplyScalar(0.5 * Math.min(1.2, U.uWSun.value)));
     this.haze.update(dt, this.light, LIVE.sandHaze ?? 0);
     const h = w.h;
     // the sources and the decals, again when the sand changed or the camera moved
@@ -440,13 +440,13 @@ void main() {
   float across = dot(vHW.xz, side);
   // streaks: long along the wind, narrow across, braiding as they go
   float st = hNoise(vec2(along * 0.35, across * 2.2 + 0.3 * sin(along * 0.2))) * 0.55 + hNoise(vec2(along * 1.1, across * 6.0)) * 0.3 + hNoise(vec2(along * 3.0, across * 15.0)) * 0.15;
-  float streak = mix(smoothstep(0.32, 0.8, st), 0.35 + 0.65 * st, uHazeStorm);
+  float streak = mix(smoothstep(0.32, 0.8, st), smoothstep(0.1, 0.9, st), uHazeStorm);
   // gusts: patches of denser sand running downwind
   float gust = 0.6 + 0.8 * hNoise(vec2(along * 0.06, across * 0.1));
   float rho = vHD * exp(-vHH / uHazeHs) * streak * gust;
   // (each layer the slab of air round its height: thicker apart higher up)
   float slab = uHazeTop / uHazeN * (1.0 + 0.6 * vHH / max(uHazeTop, 0.01));
-  float a = 1.0 - exp(-rho * slab * 18.0);
+  float a = 1.0 - exp(-rho * slab * mix(18.0, 7.0, uHazeStorm));
   // (fading out far off, and close round the eye: no sheet cut across the view)
   float dist = distance(cameraPosition, vHW);
   a *= smoothstep(0.4, 2.0, dist) * (1.0 - smoothstep(45.0, 70.0, dist));
@@ -470,7 +470,7 @@ export class SandHaze {
       uHazeHs: { value: HAZE.hs[0] },
       uHazeStorm: { value: 0 },
       uHazeLight: { value: new THREE.Color(1, 1, 1) },
-      uHazeColor: { value: new THREE.Color(0.84, 0.77, 0.6) },
+      uHazeColor: { value: new THREE.Color(0.8, 0.7, 0.52) },
     };
     this.material = new THREE.ShaderMaterial({ vertexShader: HAZE_VERT, fragmentShader: HAZE_FRAG, uniforms: this.uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide });
     this.mesh = null;

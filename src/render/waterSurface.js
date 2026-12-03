@@ -158,7 +158,9 @@ ${WATER_GLSL}`,
   }`
       : ''
   }
-  if (uwIn) {
+${shore ? `  // (on the shore: not where the swash's backwash has drawn the water off it, render/oceanShore.js)
+  if (uwIn && uwD < 0.15 && uWSwash.w > 0.5 && -uwD > swashAt(uwP.xz, uWTime).x) uwIn = false;
+` : ''}  if (uwIn) {
     float tE = wTurbidAt(uwD);
     // caustics: sharp near the surface, fading with depth and in murky water
     float cg = wAbsorb(tE).g + wScatter(tE);

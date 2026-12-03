@@ -419,6 +419,9 @@ export class Ocean {
       uBathyBox: { value: new THREE.Vector4(0, 0, 1, 1) },
       uHasBathy: { value: 0 },
       uHull: { value: new THREE.Vector4(0, 0, 0, 0) }, // the waterline of the whole ship (foam, damping)
+      // the sides of the box the shore's land is carried on past (render/edgeGround.js shoreSkirt: x0, x1, z0, z1):
+      // the sea's floor, its shore wave and its swash go on as at the edge there, not falling away
+      uSkirt: { value: new THREE.Vector4(0, 0, 0, 0) },
       uLevel: SEA_WAVES.uLevel,
       // the sea frozen over (sim/ice.js): no waves under the ice, and it is drawn instead
       uIceTex: { value: null },
@@ -804,7 +807,14 @@ uniform vec2 uDir, uSeaOrigin;
 uniform vec4 uWaves[${MAX_WAVES}];
 uniform vec3 uSky;
 uniform sampler2D uDepthTex;
-uniform vec4 uDepthBox, uHole, uHull, uBathyBox;
+uniform vec4 uDepthBox, uHole, uHull, uBathyBox, uSkirt;
+// a point past a side the shore's land is carried on past (render/edgeGround.js shoreSkirt): as at the
+// edge (the beach's cross-section goes on along the coast), its uv pulled back in along that axis
+vec2 oSkirtUv(vec2 uv) {
+  if ((uv.x < 0.0 && uSkirt.x > 0.5) || (uv.x > 1.0 && uSkirt.y > 0.5)) uv.x = clamp(uv.x, 0.0, 1.0);
+  if ((uv.y < 0.0 && uSkirt.z > 0.5) || (uv.y > 1.0 && uSkirt.w > 0.5)) uv.y = clamp(uv.y, 0.0, 1.0);
+  return uv;
+}
 uniform sampler2D uBathy;
 uniform float uHasBathy;
 uniform sampler2D uIceTex;
@@ -907,9 +917,13 @@ float oDepth(vec2 xz) {
   // (the shallows: the finer, smoothed channel)
   d = mix(dt.b * ${SHALLOW.toFixed(1)}, d, smoothstep(${(SHALLOW * 0.7).toFixed(2)}, ${SHALLOW.toFixed(2)}, d));
   vec2 size = uDepthBox.zw - uDepthBox.xy;
+  // (past a side the shore is carried on past: as at the edge, no falling away)
+  uv = oSkirtUv(uv);
   vec2 o = max(max(-uv, uv - 1.0), 0.0) * size;
   // the bottom falls away towards the edge of the scene (the voxels stop there): no square shelf
   vec2 inside = min(uv, 1.0 - uv) * size;
+  inside.x = (uSkirt.x > 0.5 && uv.x < 0.5) || (uSkirt.y > 0.5 && uv.x >= 0.5) ? 1e3 : inside.x;
+  inside.y = (uSkirt.z > 0.5 && uv.y < 0.5) || (uSkirt.w > 0.5 && uv.y >= 0.5) ? 1e3 : inside.y;
   float edge = max(0.0, 5.0 - min(inside.x, inside.y));
   if (uHasBathy > 0.5) {
     // the island group's sea floor (render/archipelago.js) outside the zone, blending into
@@ -925,7 +939,7 @@ float oDepth(vec2 xz) {
 // the ground's height over the still sea at (x, z) (the depth map's fourth channel, ELEV: at its
 // low end the water deeper), its slope
 float oElev(vec2 xz) {
-  vec2 uv = (xz - uDepthBox.xy) / (uDepthBox.zw - uDepthBox.xy);
+  vec2 uv = oSkirtUv((xz - uDepthBox.xy) / (uDepthBox.zw - uDepthBox.xy));
   if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return -0.5;
   return -0.5 + texture2D(uDepthTex, uv).a * 1.5;
 }
