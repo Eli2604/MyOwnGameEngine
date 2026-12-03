@@ -490,7 +490,14 @@ it sets within seconds and the sea boils off it in clouds of steam.
   cloudburst (100 mm/h) on a bare 1:2 soil slope: ~2 m³ of earth moved in twenty minutes, the
   flow up to half earth, a fan of mud at the foot.
 - **Drawn** (render/rainPuddles.js): the sheet as before (the sky and the scene mirrored, the
-  ground seen through it, the rain's rings), and where it runs, ripples carried along at its speed
+  ground seen through it, the rain's rings; near the eye the rings are waves, PLAN3 DL,
+  render/puddleWaves.js: a wave field of 2.5 cm cells over a window round the eye (12, 8, 4.8 m by the tier:
+  `puddleWaves`, none on low and lowest), the wave equation at the ripples' speed (0.23 m/s, slower
+  under 6 mm), the dry edge a wall they reflect off, damped by γ = 2 + 2.5·10⁻⁵ / d² so they die out
+  in the last millimetres; further off the rings fade out as the water thins; not over a pond, a river
+  or the sea, nor on its bank within 3 columns and 15 cm over its level (`pondMargin`): the rain there is
+  theirs, and it was drawn there in the columns' squares over the pond's edge, the pond switching
+  between that and its own smooth sheet; the depth drawn eases down over 4 s, `SHOWN_FALL`), and where it runs, ripples carried along at its speed
   (two layers half a period apart, so the pattern never stretches), rougher and streaked with foam
   the faster; brown with the earth it carries. One continuous sheet (`puddleSheet`): a vertex at
   each corner of the wet columns, shared by the columns round it, its height their water's mean over
@@ -701,7 +708,13 @@ island's shore, a terrain's sandy area):
 
 Drawn (render/sand.js) only near the camera: low streamers of grains skimming and hopping
 downwind a hand's breadth over the dry sand, as many as the flux (none where it does not
-move); ripples on the dry sand, ~10 cm apart, their crests across the wind that made them
+move); in a strong wind (PLAN3 DL, `SandHaze`) a haze of blowing sand instead: its density by the
+flux (`sandHazeOf`) carried on downwind over the columns in the wind's order, thinning over a few
+metres (further in a storm), going on at its height off a crest (streamers over the slip face,
+coming down further on: `hazeField`, 5 times a second), drawn as layers over the ground
+(render/quality.js `sandHaze`: 10/8/5/3/0) up to a hand high in a fresh wind and ~1.8 m in a storm
+(22 m/s), its density falling off with the height, streaked along the wind and running with it; the
+wisps fade into it. 0-3 ms a frame in a gale on the laptop (medium); ripples on the dry sand, ~10 cm apart, their crests across the wind that made them
 (the rain smooths them); fresh drifts paler, rain-soaked sand darker.
 
 Sand blown onto what is not sand (a road, a path, a pad beside the beach) lies there as a skin
@@ -732,11 +745,26 @@ PLAN3 BX.) Try it: `?scenario=dunes`.
   runnel close in (models/beach.js `seaFloor`, the beach's `bars`); the swell shoals and breaks over
   them. Ripple marks on the sand under the shallows and on the wet strand, their crests along the
   waves.
-- **The swash** (render/waterSurface.js `addUnderwater` shore, render/waterOptics.js `SWASH`; the
-  depth map's second channel says where the shore is: render/ocean.js `shoreNear`): each wave sends a
-  sheet up the sand with a lacy line of foam at its ragged front and drains back. The sand it washes is
-  drawn dark and glossy to a ragged line about its reach, a damp fringe fading into the dry
-  (`addUnderwater` `wet`). The strand's one-voxel terraces are laid onto one ramp (mesher.js
+- **The swash** (PLAN3 DL; render/oceanShore.js `SWASH_GLSL`, sim/seaState.js `swashAt` and the rest:
+  the same rules): the breaking wave, its run-up and its backwash are one water surface. One swash a
+  wave: the wave count u = (time to the shore + t) / Tp + a wander along the shore (`swashJit`); the
+  crest that reaches the waterline at u = n + 0.75 starts swash n. Its front (a ballistic swash slowed
+  by friction and the water soaking in): up fast to its reach in 0.35 of the period, back slower and a
+  quarter of its reach under the still level (the run-down) as the next arrives. Its reach by the waves
+  (`swashReach`), by the wave (the groups, 0.7..1.3, the sea's own wave as high: `swashGroupAt`) and in
+  lobes along the shore that change from wave to wave, its edge ragged. The sea's surface itself runs
+  up the sand (render/ocean.js: the ground's height over the still sea in the depth map's fourth
+  channel, the terraces smoothed as the mesh ramps them: `groundElevation`): a sheet thin at its front
+  and deeper behind (at most 3-14 cm by the waves), lying as the sand does, nothing past its front; the
+  bore's foam carried up and back on it, a lacy band at its front, thick going up and thinning as it
+  drains. The sand it leaves glossy and darker with the film soaking in, matt again in ~2.5 s
+  (`swLeft`: the time since its front went back down past it); dark to a ragged line about its highest
+  reach (1.3 × the mean), dry and pale above (`addUnderwater` `wet`); the sand the backwash draws the
+  water off is not tinted as under water. The open sea's waves have no floor on the sand at the
+  waterline any more (sim/seaState.js `shoalFactor`: a 12 % floor lifted them a fifth of a metre over
+  the beach and dropped them under it: the water vanished instead of drawing back). Past the sides the
+  beach is carried on past (render/edgeGround.js `shoreSkirt` `sides`, render/ocean.js `uSkirt`) the
+  sea's floor, the shore's wave and the swash go on as at the edge. The strand's one-voxel terraces are laid onto one ramp (mesher.js
   `GROUND_RAMP`, its reach by the tier: `groundRamp`); the beach's colours fade over a few metres.
 - **The tide line**: shells, clumps of wrack and weathered driftwood logs (models/beach.js
   `beachShore`, render/shore.js, by the quality's `shore`; drawn only: they do not burn).

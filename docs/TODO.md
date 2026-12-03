@@ -112,13 +112,13 @@ One line each; the details are under the phase.
 
 - **skyValley (user, 2026-12-02):** moving the camera changes the lighting and makes parts of the scene partly disappear (popping, culling or level-of-detail switches); the snow on the west hill's top is a blocky patch map, not snow lying over the landscape and the trees (snow cover on slopes, drifts, snow on branches, a soft edge by height and exposure).
 - **dunes (user, 2026-12-02), not yet photoreal:**
-  - **blown sand:** in strong wind it should become a low drifting haze of sand streaming over the ground (saltation sheets, streamers off the crests, a sand fog in a storm), not separate splashes;
-  - **the sea at the sides:** it runs in but never draws back; the water vanishes instead of retreating;
-  - **the shoreline:** the incoming wave and the wash running up the sand are two separate effects that visibly don't match; the breaking wave, its run-up (swash) and backwash should be one continuous water surface.
+  - ~~**blown sand:** in strong wind it should become a low drifting haze of sand streaming over the ground (saltation sheets, streamers off the crests, a sand fog in a storm), not separate splashes~~ Done (DL: render/sand.js SandHaze, a sheet by the flux carried downwind, streamers off the crests, a low fog in a storm);
+  - ~~**the sea at the sides:** it runs in but never draws back; the water vanishes instead of retreating~~ Done (DL: the 12 % floor of the shoaling lifted the sea over the sand and dropped it under it; past the sides the sea fell away to full waves over the skirt's sand; the swash draws back now);
+  - ~~**the shoreline:** the incoming wave and the wash running up the sand are two separate effects that visibly don't match; the breaking wave, its run-up (swash) and backwash should be one continuous water surface~~ Done (DL: render/oceanShore.js SWASH_GLSL, the swash the sea's own surface on the same wave, the backwash under the still level, the foam carried up, the sand glossy and drying).
 - **rainyYard (user, 2026-12-02):**
-  - **the pond** keeps switching between its voxel look and its smooth water surface;
+  - ~~**the pond** keeps switching between its voxel look and its smooth water surface~~ Done (DL: the rain on it and on its shelf, at its level, drawn as a puddle sheet in the columns' squares over its edge, coming and going as it filled and drained);
   - **the tree** shows fixed specks, as if raindrops were stuck on it;
-  - **the small puddle's ripples** are not physically right at its edges: they should reflect off the edge and die out in the shallows, not cut off or run past it;
+  - ~~**the small puddle's ripples** are not physically right at its edges: they should reflect off the edge and die out in the shallows, not cut off or run past it~~ Done (DL: render/puddleWaves.js, a wave field near the eye, the edge a wall, damped by the depth);
   - **the car's windows** are drawn smashed, though nothing broke them.
 - **hailstorm (user, 2026-12-02):**
   - **the cars' glass** is drawn broken from the start (as in rainyYard: likely one bug in how car glass is drawn);
