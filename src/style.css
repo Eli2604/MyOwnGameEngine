@@ -1604,7 +1604,7 @@ body.fileDrop::after {
    showcase's and the help's navigation pane (src/ui/navPane.css), the form of the beat or cue picked below. */
 #filmPane {
   position: fixed;
-  top: 52px;
+  top: 72px;
   left: 0;
   bottom: 0;
   width: 290px;

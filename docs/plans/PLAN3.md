@@ -3920,8 +3920,14 @@ editor, with a navigation pane.) In docs/engine/editor-and-tools.md, [Films scri
   keeps a file's film; check compares the rest with the code.
 - **Checked against the code**: both films recorded headless before the conversion (every mark with its
   time, every 5 s the cast's positions and the camera) and after: the intro whole (317.2 s) and the office
-  raid to its upstairs beat (118.6 s) the same to the hundredth (test/filmScript.test.js plays them from
-  the files against test/fixtures/filmScriptRef.json, to the night and to the helicopter call).
+  raid to its upstairs beat (118.6 s) the same to the hundredth, and its later beats jumped to and played
+  on (upstairs 12 s, the car park 30 s, the lab 12 s: the lab steps at ~25 s a second of film in node, so
+  the whole raid is not run in one go) the same too (test/filmScript.test.js plays them from the files
+  against test/fixtures/filmScriptRef.json, to the night and to the helicopter call). test/officeJump.test.js's
+  first test fails at upstairs' "the blows" with the converted script and with the coded one alike.
+- **Seen in the browser** (headless, %TEMP%claudeilmScript-workshots): the pane with a script of three
+  beats and its lane (1), a beat's form (2), a cue's form (3), the search (4), ＋ Shot from view (5), the
+  office raid's film in the pane (6) and playing from its file (7). It caught a quote that broke main.js.
 - **The film pane** (src/editor/filmPane.js; 🎬 Movie › 🗂 Film pane): the sequences and clips, the
   cameras (look, draw a path, a key at the playhead), the script's beats and cues, a film's beats, cues
   and shots, in a tree with the help's search (src/ui/navPane.js's words and marks) and folding; a click

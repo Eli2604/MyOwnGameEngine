@@ -411,7 +411,8 @@ saved scene plays its edit), else the shipped file's. `node scripts/scenes.mjs e
 `film` as the file has it (the rest of the scene still comes from src/scenarios.js); `check` compares
 the rest. Converted by a one-off script from the coded films and checked in node against their runs
 before the conversion: the intro whole (317 s: every mark at its time, every 5 s the cast's positions
-and the camera) and the office raid to its upstairs beat (118.6 s) were the same to the hundredth;
+and the camera) and the office raid to its upstairs beat (118.6 s) were the same to the hundredth, its
+later beats too (each jumped to and played on for 12–30 s);
 test/filmScript.test.js plays both from their files against those runs (test/fixtures/filmScriptRef.json).
 
 **The film pane** (src/editor/filmPane.js; **🎬 Movie › 🗂 Film pane**): on the left, a tree as the

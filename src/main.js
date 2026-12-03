@@ -1918,7 +1918,7 @@ function filmOfScene(sc) {
   try {
     return { ...base, script: sc.officeMovie ? officeScript(sc.film) : introScript(sc.film) };
   } catch (e) {
-    console.warn('the scene's film script does not play (its code's hooks?):', e);
+    console.warn('the film script of this scene does not play (its code hooks?):', e);
     return base;
   }
 }
