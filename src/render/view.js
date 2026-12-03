@@ -100,6 +100,8 @@ import { PhoenixRenderer } from './phoenix.js';
 import { PatchRenderer } from './patches.js';
 import { SnowRenderer } from './snow.js';
 import { GroundMarksRenderer } from './groundMarks.js';
+import { GroundDustRenderer } from './groundDust.js';
+import { setDustTier, setDustFocus } from '../sim/groundDust.js';
 import { SandRenderer } from './sand.js';
 import { SnowDriftRenderer } from './snowDrift.js';
 import { ShoreRenderer } from './shore.js';
@@ -391,7 +393,8 @@ export class View {
     this.setWaterReflections('planar');
     this.stirrers = new StirrerRenderer(this.root); // whirlpools, wind hoses, wind jets (sim/stirrers.js)
     this.snow = new SnowRenderer(this.root); // snow lying (sim/snow.js)
-    this.groundMarks = new GroundMarksRenderer(this.root); // ruts, furrows, wheel spray, boats' wakes (sim/groundContact.js)
+    this.groundMarks = new GroundMarksRenderer(this.root); // ruts, berms, tracks, prints, wheel spray, boats' wakes (sim/groundMarks.js)
+    this.groundDustR = new GroundDustRenderer(this.root); // the dust off the ground as a lit volume (sim/groundDust.js)
     this.sandR = new SandRenderer(this.root); // wind-blown sand: grains skimming, ripples, drifts (sim/sand.js)
     this.snowDriftR = new SnowDriftRenderer(this.root); // blowing snow: a ground blizzard, spindrift off the crests (sim/snowDrift.js)
     this.waveSpray = new WaveSprayRenderer(this.root); // the spray the waves throw off what stands in the sea (sim/waveSpray.js)
@@ -754,6 +757,8 @@ export class View {
     this.smithy.setWorld(world);
     this.snow.setWorld(world);
     this.groundMarks.setWorld(world);
+    this.groundDustR.setWorld(world);
+    if (this.preset?.name) setDustTier(world, this.preset.name);
     this.sandR.setWorld(world);
     this.snowDriftR.setWorld(world);
     this.smoke.setWorld(world);
@@ -1523,6 +1528,10 @@ export class View {
     // the grass's fine blades (render/grassFur.js): thinner a level down, none at the lowest two
     this.trees?.setGrassDetail?.((this.grassUser ?? 1) * P.grass);
     this.shoreR?.setDetail(P.shore ?? 1); // (a shore's tufts, wrack and shells: fewer, simpler a level down)
+    // the ground's marks and the dust's volume: their reach, counts, the dust's box and slices (render/groundMarks.js MARKS_TIERS, sim/groundDust.js DUST_TIERS)
+    this.groundMarks?.setTier(P.name);
+    this.groundDustR?.setTier(P.name);
+    if (this.world) setDustTier(this.world, P.name);
     this.commandWallR?.setTier(P.name); // (the headcam feeds' size, how many a frame: render/commandWall.js COMMAND_WALL)
     this.surveilR?.setTier(P.name); // (mirrors planar or polished, the monitor feeds' size and rate: render/quality.js SURVEIL_QUALITY)
     // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)
@@ -1836,7 +1845,19 @@ export class View {
     if (this.snow.mesh) this.snow.drawBed(this.renderer, this.scene, this.surface);
     // (its dust and spray lit as the ground is: by the sun, a little by the sky at night)
     this.groundMarks.light = Math.min(1, 0.08 + 0.6 * this.sun.intensity) * (this.light ?? 1);
-    this.groundMarks.update();
+    {
+      // the marks lit by the sun's way and its share of the light; the dust's volume round the eye
+      const camL = this.cameraLocal();
+      const sd = this.skyR.sunDir;
+      const GM = this.groundMarks;
+      if (sd) GM.sun.set(sd.x, sd.y, sd.z).normalize();
+      const sunI = Math.max(0, this.sun.intensity) * (sd && sd.y > 0 ? 1 : 0), hemiI = this.hemi.intensity;
+      GM.sunK = sunI / (sunI + hemiI * 0.9 + 1e-3);
+      GM.update(camL);
+      if (this.world) setDustFocus(this.world, camL);
+      const wn = this.world?.windNow ?? [0, 0];
+      this.groundDustR.update(this.camera, dt, { sunDir: GM.sun, sun: (this._dustSun ??= new THREE.Color()).copy(this.sun.color).multiplyScalar(this.sun.intensity), sky: (this._dustSky ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.55 * this.hemi.intensity), wind: wn });
+    }
     this.sandR.update(dt, this.cameraLocal());
     this.updateSnowCover();
     this.updateBreath(dt, sim, scale);

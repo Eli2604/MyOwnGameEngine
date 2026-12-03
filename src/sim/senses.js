@@ -1,6 +1,7 @@
 import { emitSound, wallLoss } from '../ai/perception.js';
 import { groundMaterial } from './impact.js';
 import { sandAt } from './sand.js';
+import { dustAt as dustVolumeAt, DUST } from './groundDust.js';
 
 /**
  * The senses dulled (PLAN3 DF): a man blinded by a flash or by dust, deafened and made dizzy by a
@@ -202,8 +203,11 @@ export function dustAt(w, p, wind = 0) {
     const d = Math.hypot(p[0] - c.p[0], (p[1] - c.p[1]) * 1.4, p[2] - c.p[2]);
     if (d < c.r) k = Math.max(k, c.k * (1 - (d / c.r) ** 2));
   }
+  // (and the dust raised off the ground in the air there: a bike's plume, a tank's, sim/groundDust.js: its optical depth over a metre)
+  if (w.groundDust?.rho && !w.groundDust.empty) k = Math.max(k, Math.min(1, dustVolumeAt(w, [p[0], p[1] + 1.5, p[2]], DV).rho * DUST.K));
   return Math.min(1, k + stormDust(w, p, wind));
 }
+const DV = {};
 /**
  * A sandstorm at p (0..1): the blowing sand where it moves (sim/sand.js: its flux at his column,
  * kg/m/s; the dust it lifts rises to his eyes in a gale), or the weather's gale over a sandy ground.
@@ -242,7 +246,7 @@ export function stepDulled(sim, dt) {
   const a = ((W.windDir ?? 0) * Math.PI) / 180;
   const wind = [W.windX ?? Math.cos(a) * u, W.windZ ?? Math.sin(a) * u];
   stepClouds(w, dt, wind);
-  const dusty = !!w.dustClouds?.length || (u > DULL.dust.storm && !!w.sand && !w.sand.none);
+  const dusty = !!w.dustClouds?.length || (u > DULL.dust.storm && !!w.sand && !w.sand.none) || (!!w.groundDust?.rho && !w.groundDust.empty);
   if (!dusty && !w.enemies?.some((e) => e.dulled)) return;
   const now = w.time ?? 0;
   for (const e of w.enemies ?? []) {

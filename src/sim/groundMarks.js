@@ -1,0 +1,567 @@
+import { groundTop, surfaceAt } from './groundContact.js';
+import { raiseDust } from './groundDust.js';
+
+/**
+ * The ground's marks and deformation, one field for every scene (PLAN3 DT): what wheels, tracks,
+ * feet, hooves, keels and bodies leave on the ground's surface, read by the physics (the rut a
+ * wheel runs in, the water standing in it: sim/groundContact.js) and drawn by render/groundMarks.js
+ * (relief shading, damp soil in the ruts, loose soil in the berms, crushed grass, prints).
+ *
+ * 1. The field (w.groundMarks.tiles): over the voxels' top, in tiles of MARK_TILE² cells of
+ *    MARK_CELL m (64 × 5 cm: 3.2 m a side), made where something marks the ground and kept with the
+ *    world (a plain object of typed arrays: the save, sim/snapshot.js, takes it as it is). Per cell:
+ *      dh     height off the ground as it was (Int16, 0.1 mm: − pressed or dug, + a berm of what was pushed aside)
+ *      water  water standing in it (Uint16, 0.1 mm: the rain gathered in a rut)
+ *      crush  0..255: grass laid flat, ground scuffed, a wet tyre's mark on tarmac
+ *      dust   0..255: the thin layer of dust settled on it (sim/groundDust.js)
+ *      kind   the ground (MARK_KINDS: soil, mud, sand, grass, ...): how it keeps a mark, its colour
+ *      y0     the ground's top there when it was first marked (m)
+ * 2. The prints (w.groundMarks.prints): a foot's, a boot's, a hoof's: each its place, turn, side,
+ *    sole, depth (by the weight on it and the ground's give: Bekker), heel and toe (by the gait),
+ *    scuff (a turn on it, a fight), each drawn with its own sole's shape (sharper than the field).
+ * 3. What writes it:
+ *      stampStrip(w, o)        the general press: a capsule from a to b (a wheel's or a track's patch
+ *                              over a frame), pressed to a depth with a tread's pattern, dug, the
+ *                              displaced soil heaped in berms beside it (more to one side: a pivot turn)
+ *      footfall(w, st, p, dir, dist, dt, o)   a walker's feet: a print a stride, left and right
+ *      stampBody(w, o)         a body falling or lying on the ground: a shallow dent, grass flattened
+ *      addDust(w, x, z, mm)    dust settling (sim/groundDust.js)
+ * 4. Weathering (stepMarks, once a second, a slice of the tiles each time): rain gathers in the
+ *    ruts and soaks away; rain slowly softens the marks in soil and sand; the wind over ~6 m/s
+ *    smooths sand (marks and prints) within minutes; mud prints fill in over half an hour; crushed
+ *    grass rises again over hours; a wet tyre's mark on tarmac dries in a minute.
+ *
+ * Read: rutAt(w, x, z) (m deep, the cell's 3×3 mean), markAt(w, x, z) ({ d, berm, water, kind,
+ * crush } or null), marksStats(w).
+ */
+export const MARK_CELL = 0.05;
+export const MARK_TILE = 64;
+const N = MARK_TILE * MARK_TILE;
+const DH = 1e-4; // m per unit of dh and water
+const DH_MIN = -0.45, DH_MAX = 0.2;
+export const PRINT_MAX = 4000;
+const SPRAY_MAX = 1500;
+
+/** The ground kinds a mark knows (index: tile.kind). */
+export const MARK_KINDS = ['', 'soil', 'soilWet', 'mud', 'sand', 'sandWet', 'gravel', 'grass', 'grassWet', 'tephra', 'snow', 'slush', 'asphalt', 'cobbles', 'tiles', 'rock', 'wood', 'metal', 'frozen', 'ice', 'frost', 'other'];
+const KIND_ID = Object.fromEntries(MARK_KINDS.map((k, i) => [k, i]));
+export const kindId = (k) => KIND_ID[k] ?? KIND_ID.other;
+/**
+ * How each kind keeps a mark: hold (the tread's detail it keeps, 0..1), loose (how much of what is
+ * pressed goes into a berm beside it), wind (sand: the wind smooths it), rain (s of rain at 10 mm/h to
+ * soften a mark by 1/e), fill (s for a print to fill in on its own: mud), crush (grass: laid flat).
+ */
+export const MARK_GROUND = {
+  soil: { hold: 0.8, loose: 0.45, rain: 6 * 3600, fill: 0 },
+  soilWet: { hold: 1, loose: 0.6, rain: 4 * 3600, fill: 0 },
+  mud: { hold: 1, loose: 0.8, rain: 2 * 3600, fill: 1800 },
+  sand: { hold: 0.35, loose: 0.9, wind: 1, rain: 3 * 3600, fill: 0 },
+  sandWet: { hold: 0.9, loose: 0.6, wind: 0.2, rain: 3 * 3600, fill: 0 },
+  gravel: { hold: 0.25, loose: 0.5, rain: 0, fill: 0 },
+  grass: { hold: 0.5, loose: 0.3, rain: 0, fill: 0, crush: 1 },
+  grassWet: { hold: 0.7, loose: 0.4, rain: 0, fill: 0, crush: 1 },
+  tephra: { hold: 0.5, loose: 0.9, wind: 0.6, rain: 3 * 3600, fill: 0 },
+  snow: { hold: 1, loose: 0.3, rain: 3600, fill: 0 },
+  slush: { hold: 0.4, loose: 0.6, rain: 1200, fill: 600 },
+};
+const GROUND_OF = MARK_KINDS.map((k) => MARK_GROUND[k] ?? null);
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const tkey = (tx, tz) => (tx + 32768) * 65536 + (tz + 32768);
+
+/** The marks of a world (made when first needed): the field's tiles, the prints, the wheels' spray, a boat's wake. */
+export function marksOf(w) {
+  const M = w.groundMarks;
+  if (M?.tiles) return M;
+  w.groundMarks = {
+    cell: MARK_CELL, tile: MARK_TILE, tiles: new Map(), version: 0, prints: [], printsV: 0,
+    spray: [], wake: [], seed: 12345, rainWet: 0, fxT: -1, wear: new Map(), weatherT: 0, weatherK: 0, anyWater: false,
+  };
+  return w.groundMarks;
+}
+
+function newTile(tx, tz) {
+  return {
+    tx, tz, dh: new Int16Array(N), water: new Uint16Array(N), crush: new Uint8Array(N), dust: new Uint8Array(N), kind: new Uint8Array(N), y0: new Float32Array(N),
+    v: 0, t: 0, live: 0,
+  };
+}
+
+/** The tile holding cell (cx, cz) (made if `make`), or null. */
+export function tileAt(M, cx, cz, make = false) {
+  const tx = Math.floor(cx / MARK_TILE), tz = Math.floor(cz / MARK_TILE);
+  const k = tkey(tx, tz);
+  let T = M.tiles.get(k);
+  if (!T && make) M.tiles.set(k, (T = newTile(tx, tz)));
+  return T ?? null;
+}
+const cellIdx = (cx, cz) => (cx - Math.floor(cx / MARK_TILE) * MARK_TILE) + MARK_TILE * (cz - Math.floor(cz / MARK_TILE) * MARK_TILE);
+
+/** A cell's record (made if `make`): { T, j }. Reuses `out`. */
+function cellRef(M, cx, cz, make, out) {
+  const T = tileAt(M, cx, cz, make);
+  if (!T) return null;
+  out.T = T;
+  out.j = cellIdx(cx, cz);
+  return out;
+}
+const REF = { T: null, j: 0 };
+
+/** Rut depth (m below the ground as it was) at (x, z): the mean over its cell and the eight round it (a wheel's width, not one tread block). */
+export function rutAt(w, x, z) {
+  const M = w.groundMarks;
+  if (!M?.tiles?.size) return 0;
+  const cx = Math.floor(x / MARK_CELL), cz = Math.floor(z / MARK_CELL);
+  let s = 0;
+  for (let dz = -1; dz <= 1; dz++)
+    for (let dx = -1; dx <= 1; dx++) {
+      const r = cellRef(M, cx + dx, cz + dz, false, REF);
+      if (r) {
+        const v = r.T.dh[r.j];
+        if (v < 0) s -= v;
+      }
+    }
+  return (s / 9) * DH;
+}
+
+/** The mark at (x, z): { d (m deep), berm (m up), water (m), kind, crush (0..1), dust (mm) }, or null (none there). */
+export function markAt(w, x, z) {
+  const M = w.groundMarks;
+  if (!M?.tiles?.size) return null;
+  const r = cellRef(M, Math.floor(x / MARK_CELL), Math.floor(z / MARK_CELL), false, REF);
+  if (!r) return null;
+  const { T, j } = r;
+  const dh = T.dh[j];
+  if (!dh && !T.water[j] && !T.crush[j] && !T.dust[j]) return null;
+  return { d: Math.max(0, -dh) * DH, berm: Math.max(0, dh) * DH, water: T.water[j] * DH, kind: MARK_KINDS[T.kind[j]], crush: T.crush[j] / 255, dust: T.dust[j] / 510, y0: T.y0[j] };
+}
+
+/** Counts over the field: { tiles, cells (marked), deepest (m), highest berm (m), water cells, crushed, prints }. */
+export function marksStats(w) {
+  const M = w.groundMarks;
+  const o = { tiles: 0, cells: 0, deepest: 0, berm: 0, water: 0, crushed: 0, dusted: 0, prints: M?.prints?.length ?? 0 };
+  if (!M?.tiles) return o;
+  for (const T of M.tiles.values()) {
+    o.tiles++;
+    for (let j = 0; j < N; j++) {
+      const d = T.dh[j];
+      if (d || T.crush[j]) o.cells++;
+      if (-d * DH > o.deepest) o.deepest = -d * DH;
+      if (d * DH > o.berm) o.berm = d * DH;
+      if (T.water[j]) o.water++;
+      if (T.crush[j] > 20) o.crushed++;
+      if (T.dust[j]) o.dusted++;
+    }
+  }
+  return o;
+}
+
+function rand(M) {
+  M.seed = (M.seed * 1103515245 + 12345) & 0x7fffffff;
+  return M.seed / 0x7fffffff;
+}
+
+/* ------------------------------------------------------------------ treads */
+
+/**
+ * A tread's pattern at (u along the way it rolls, m; v across it, −1..1): −1 (a groove: less
+ * pressed) .. +1 (a block or a grouser: pressed deeper). Fixed to the ground as it rolls (u is the
+ * world's distance along the way): the imprint of a tyre that grips.
+ */
+export function treadAt(kind, u, v) {
+  const fr = (x) => x - Math.floor(x);
+  switch (kind) {
+    case 'knobby': {
+      // a motocross tyre: square knobs in staggered rows (pitch 10 cm), open between them
+      const row = v < 0 ? 0 : 0.5;
+      const a = fr(u / 0.1 + row);
+      return a < 0.45 && Math.abs(v) < 0.92 ? 1 : -0.6;
+    }
+    case 'allTerrain': {
+      // an off-roader's: chevron blocks, the voids between them running out to the shoulders
+      const a = fr(u / 0.12 + Math.abs(v) * 0.45);
+      return a < 0.55 ? 0.8 : -0.8;
+    }
+    case 'grouser': {
+      // a tank's track: a bar across each shoe (pitch ~0.18 m), the gaps between the shoes, the
+      // end connectors at the edges pressed flatter
+      const a = fr(u / 0.18);
+      const bar = a < 0.32 ? 1 : a > 0.92 ? -1 : 0.1;
+      return Math.abs(v) > 0.86 ? bar * 0.4 - 0.2 : bar;
+    }
+    case 'road': {
+      // a road tyre: ribs along it, four grooves round it, fine sipes across the ribs
+      const g = fr((v + 1) * 2.5);
+      return g < 0.18 ? -1 : 0.4 + 0.3 * (fr(u / 0.035) < 0.5 ? 1 : -1);
+    }
+    case 'bicycle':
+      return fr(u / 0.04 + (v < 0 ? 0.5 : 0)) < 0.5 ? 0.4 : -0.3;
+    default:
+      return 0;
+  }
+}
+
+/* ------------------------------------------------------------------ the press */
+
+/**
+ * Press a strip into the field: the capsule from (ax, az) to (bx, bz), r m either side of its
+ * middle. o: {
+ *   ax, az, bx, bz, r, y0 (the ground's top), kind (MARK_KINDS name),
+ *   press  m: pressed as deep as this (where it is not deeper already) — the sinkage
+ *   add    m: deeper by this on each pass (soft ground pushed aside), × frac (the share of the patch rolled)
+ *   dig    m: dug out this frame (a spinning wheel; what is dug is thrown: the return)
+ *   maxD   m: no deeper than this
+ *   tread  the pattern (treadAt) and its amplitude (m, × the kind's hold): tread, amp
+ *   fx, fz the way it runs (for the pattern, when it does not move: spinning on the spot)
+ *   bumps  braking: the strip's depth rippled along it (braking bumps, growing each lap), 0..1
+ *   loose  share of the pressed soil heaped in the berms (default the kind's)
+ *   side   +1 / −1: the berm heaped more to that side (the outside of a pivot turn), sideK 0..1
+ *   crush  0..1: grass laid flat (or a wet mark on tarmac) under it
+ *   bermW  m: the berm's width beside it (default ~0.6 r, at least 6 cm)
+ * } → { thrown (m³ dug out), pressed (m³), cells }.
+ */
+export function stampStrip(w, o) {
+  const M = marksOf(w);
+  const c = MARK_CELL;
+  const { ax, az } = o;
+  const bx = o.bx ?? ax, bz = o.bz ?? az;
+  const r = Math.max(c * 0.6, o.r);
+  const bw = o.bermW ?? Math.max(0.06, r * 0.6);
+  const rb = r + bw;
+  const sx = bx - ax, sz = bz - az, L2 = sx * sx + sz * sz, L = Math.sqrt(L2);
+  let fx = o.fx, fz = o.fz;
+  if (L > 1e-4) (fx = sx / L), (fz = sz / L);
+  if (!(fx * fx + fz * fz > 0)) (fx = 1), (fz = 0);
+  const k = kindId(o.kind);
+  const G = GROUND_OF[k];
+  const hold = G?.hold ?? 0;
+  const loose = o.loose ?? G?.loose ?? 0;
+  const amp = o.tread ? (o.amp ?? Math.min(0.012, 0.3 * (o.press ?? 0) + 0.003)) * hold : 0;
+  const press = o.press ?? 0, add = o.add ?? 0, dig = o.dig ?? 0;
+  const maxD = Math.min(-DH_MIN, o.maxD ?? 0.4);
+  const crush = clamp(o.crush ?? 0, 0, 1) * 255;
+  const x0 = Math.floor((Math.min(ax, bx) - rb) / c), x1 = Math.floor((Math.max(ax, bx) + rb) / c);
+  const z0 = Math.floor((Math.min(az, bz) - rb) / c), z1 = Math.floor((Math.max(az, bz) + rb) / c);
+  const area = c * c;
+  let pressedV = 0, thrown = 0, cells = 0;
+  const berm = (M._berm ??= []);
+  berm.length = 0;
+  let bwSum = 0;
+  const now = w.time ?? 0;
+  for (let cz = z0; cz <= z1; cz++)
+    for (let cx = x0; cx <= x1; cx++) {
+      const px = (cx + 0.5) * c, pz = (cz + 0.5) * c;
+      const t = L2 > 1e-12 ? clamp(((px - ax) * sx + (pz - az) * sz) / L2, 0, 1) : 0;
+      const qx = px - (ax + sx * t), qz = pz - (az + sz * t);
+      const d = Math.hypot(qx, qz);
+      if (d > rb) continue;
+      const across = (qx * -fz + qz * fx) / r; // −1..1 across it (signed)
+      if (d <= r) {
+        const ref = cellRef(M, cx, cz, true, REF);
+        const { T, j } = ref;
+        // the rut's section: flat-bottomed, its shoulders rounded
+        const e = d < 0.7 * r ? 1 : Math.cos(((d - 0.7 * r) / (0.3 * r)) * Math.PI * 0.5) ** 0.7;
+        const u = px * fx + pz * fz;
+        let target = press * e;
+        if (amp > 0 && press > 0.001) target += amp * treadAt(o.tread, u, across) * e;
+        if (o.bumps) target *= 1 + 0.35 * o.bumps * Math.sin((u / 0.85) * Math.PI * 2);
+        const cur = -T.dh[j] * DH;
+        let nd = Math.max(cur, target);
+        nd += (add * e) * (o.bumps ? 1 + 0.6 * Math.sin((u / 0.85) * Math.PI * 2) : 1);
+        nd += dig * e;
+        nd = Math.min(nd, maxD);
+        if (!T.live) T.y0.fill(o.y0 ?? 0);
+        if (T.kind[j] === 0 || nd > cur) T.kind[j] = k;
+        if (T.y0[j] === 0 || !T.dh[j]) T.y0[j] = o.y0 ?? T.y0[j];
+        if (crush > T.crush[j]) T.crush[j] = crush * e;
+        if (nd > cur + 1e-5) {
+          const dd = nd - cur;
+          T.dh[j] = Math.round(-nd / DH);
+          pressedV += dd * area;
+          thrown += Math.min(dd, dig * e) * area;
+          cells++;
+        }
+        T.v++;
+        T.t = now;
+        T.live = 1;
+      } else if (loose > 0) {
+        // beside it: where the pushed soil goes (more to one side in a turn)
+        let wgt = 1 - (d - r) / bw;
+        if (o.side) wgt *= 1 + (o.sideK ?? 0.6) * Math.sign(across) * o.side;
+        if (wgt > 0) {
+          berm.push(cx, cz, wgt);
+          bwSum += wgt;
+        }
+      }
+    }
+  // the berms: what was pressed (less what was dug out and thrown), heaped beside the strip
+  const heap = (pressedV - thrown) * loose * 0.8;
+  if (heap > 1e-7 && bwSum > 0) {
+    for (let q = 0; q < berm.length; q += 3) {
+      const ref = cellRef(M, berm[q], berm[q + 1], true, REF);
+      const { T, j } = ref;
+      const add2 = (heap * berm[q + 2]) / bwSum / area;
+      const nv = Math.min(DH_MAX, T.dh[j] * DH + add2);
+      if (!T.live) T.y0.fill(o.y0 ?? 0);
+      if (!T.kind[j]) T.kind[j] = k;
+      if (!T.dh[j]) T.y0[j] = o.y0 ?? T.y0[j];
+      T.dh[j] = Math.round(nv / DH);
+      T.v++;
+      T.t = now;
+      T.live = 1;
+    }
+  }
+  if (cells || heap > 0 || crush > 0) M.version++;
+  return { thrown, pressed: pressedV, cells };
+}
+
+/** A clod or a stone landed at (x, z): a little lump on the ground (sim/vessels.js stepDebris). */
+export function addClod(w, x, z, size, y0, kind = 'soil') {
+  const M = marksOf(w);
+  const ref = cellRef(M, Math.floor(x / MARK_CELL), Math.floor(z / MARK_CELL), true, REF);
+  const { T, j } = ref;
+  if (!T.live) T.y0.fill(y0);
+  if (!T.kind[j]) T.kind[j] = kindId(kind);
+  if (!T.dh[j]) T.y0[j] = y0;
+  T.dh[j] = Math.round(Math.min(0.04, T.dh[j] * DH + size * 0.3) / DH);
+  T.v++;
+  T.live = 1;
+  T.t = w.time ?? 0;
+  M.version++;
+}
+
+/** Dust settling at (x, z): mm laid on what is marked there (where the field has a tile: the tracks, the paths). → laid or not. */
+export function addDust(w, x, z, mm) {
+  const M = w.groundMarks;
+  if (!M?.tiles?.size || !(mm > 0)) return false;
+  const ref = cellRef(M, Math.floor(x / MARK_CELL), Math.floor(z / MARK_CELL), false, REF);
+  if (!ref) return false;
+  const { T, j } = ref;
+  const nv = Math.min(255, T.dust[j] + mm * 510);
+  if ((nv | 0) === T.dust[j]) return true;
+  T.dust[j] = nv;
+  T.v++;
+  return true;
+}
+
+/* ------------------------------------------------------------------ feet */
+
+/**
+ * Soles: their length, width (m), area on the ground (m²), and how a print of them looks (render/
+ * groundMarks.js PRINT_SHAPES: 0 boot, 1 shoe, 2 bare foot, 3 hoof, 4 paw).
+ */
+export const SOLES = {
+  boot: { L: 0.3, W: 0.11, A: 0.026, shape: 0 },
+  shoe: { L: 0.27, W: 0.1, A: 0.022, shape: 1 },
+  bare: { L: 0.25, W: 0.095, A: 0.016, shape: 2 },
+  hoof: { L: 0.14, W: 0.13, A: 0.013, shape: 3 },
+  paw: { L: 0.1, W: 0.08, A: 0.005, shape: 4 },
+};
+
+/**
+ * Sinkage of a sole pressing p (kPa) into surface S (sim/groundContact.js surfaceAt: Bekker's n, kc,
+ * kφ), width b (m): z = (p / (kc/b + kφ))^(1/n), m (a rigid plate's; no deeper than 0.15 m).
+ */
+export function soleSink(S, pKPa, b) {
+  const B = S?.bek;
+  if (!B || S.frozen) return 0;
+  return Math.min(0.15, Math.pow(pKPa / (B.kc / b + B.kphi), 1 / B.n));
+}
+
+/**
+ * A walker's feet (each step of a man, the player, an animal): a print left and right a stride
+ * apart, pressed by his weight into the ground there. st: his state ({} the first time: the
+ * stride, the side, the way he faced); p: his feet (m), dir: the way he went (radians, atan2(dx,
+ * dz)), dist: m this step. o: { weight (kg, all of him and what he carries), sole ('boot', 'shoe',
+ * 'bare', 'hoof', 'paw'), speed (m/s), crawl, fight (0..1: stepping about in a fight), legs (2 or 4),
+ * gauge (m between the feet: 0.2) }. On snow (sim/snow.js presses it itself) and hard ground no
+ * print. → the print made (or null).
+ */
+export function footfall(w, st, p, dir, dist, dt, o = {}) {
+  if (!w?.mat || !st) return null;
+  const sp = o.speed ?? (dt > 0 ? dist / dt : 0);
+  // turning: how fast his heading swings (rad/s, smoothed)
+  if (st.dir !== undefined && dist > 1e-4) {
+    let a = dir - st.dir;
+    a -= Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
+    st.turn = (st.turn ?? 0) * Math.exp(-dt * 3) + Math.abs(a);
+  } else st.turn = (st.turn ?? 0) * Math.exp(-dt * 3);
+  if (dist > 1e-4) st.dir = dir;
+  st.stride = (st.stride ?? 0) + Math.max(0, dist);
+  // (in a fight he shuffles: steps come with little ground covered)
+  const fight = o.fight ?? 0;
+  if (fight > 0 && dt > 0) st.stride += dt * fight * 0.6;
+  const legs = o.legs ?? 2;
+  const pace = o.crawl ? 0.45 : legs > 2 ? clamp(0.5 + 0.18 * sp, 0.5, 1.6) : clamp(0.55 + 0.22 * sp, 0.62, 1.7);
+  if (st.stride < pace) return null;
+  st.stride = Math.min(st.stride - pace, pace);
+  st.side = -(st.side || -1);
+  st.n = (st.n ?? 0) + 1;
+  const sole = SOLES[o.sole ?? (legs > 2 ? 'hoof' : 'boot')] ?? SOLES.boot;
+  const yaw = st.dir ?? dir;
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const gauge = (o.gauge ?? (legs > 2 ? 0.28 : 0.2)) / 2;
+  const x = p[0] + c * gauge * st.side, z = p[2] - s * gauge * st.side;
+  const g = groundTop(w, x, z, (p[1] ?? 0) + 0.6);
+  if (!g) return null;
+  const S = surfaceAt(w, g, x, z);
+  if (S.snow || S.ice || S.water > 0.03) return null;
+  const run = clamp((sp - 2.2) / 2.5, 0, 1);
+  // the load on the foot: his weight, more at a heel strike, much more running
+  const W = (o.weight ?? 85) * 9.81 * (legs > 2 ? 0.5 : 1) * (1.15 + 1.2 * run);
+  const pKPa = W / sole.A / 1000;
+  let d = soleSink(S, pKPa, sole.W);
+  const M = marksOf(w);
+  const G = GROUND_OF[kindId(S.kind)];
+  const crush = G?.crush ? 1 : 0;
+  const turn = clamp((st.turn ?? 0) / 1.2 + fight * 0.5, 0, 1);
+  const wetTar = !S.bek && (M.rainWet ?? 0) > 0.3 && S.kind === 'asphalt';
+  if (d < 0.0015 && !crush && !wetTar) return null;
+  // walking: the heel strikes deepest; running: the forefoot, the heel barely
+  const heel = legs > 2 ? 1 : 1 - 0.65 * run;
+  const toe = legs > 2 ? 1 : 0.8 + 0.45 * run;
+  const pr = {
+    x, z, y: S.y, yaw, side: st.side, shape: sole.shape, L: sole.L * (o.crawl ? 1.6 : 1), W: sole.W * (o.crawl ? 1.3 : 1),
+    d: Math.max(d, crush ? 0.004 : 0), d0: d, heel, toe, scuff: turn, sdir: rand(M) < 0.5 ? -1 : 1, kind: S.kind, crush, t: w.time ?? 0,
+    wet: wetTar ? 1 : S.kind === 'mud' || S.kind === 'soilWet' || S.kind === 'sandWet' ? 1 : 0,
+  };
+  const P = M.prints;
+  if (P.length >= PRINT_MAX) P.shift();
+  P.push(pr);
+  M.printsV++;
+  // a turn on it, a fight: the ground scuffed and churned (into the field: it builds up where they fight)
+  if (turn > 0.25 && S.bek) {
+    const a = yaw + pr.sdir * 0.8;
+    stampStrip(w, {
+      ax: x - Math.sin(a) * 0.08, az: z - Math.cos(a) * 0.08, bx: x + Math.sin(a) * 0.1, bz: z + Math.cos(a) * 0.1, r: sole.W * 0.6, y0: S.y,
+      kind: S.kind, press: d * 0.5, dig: 0.004 * turn * (G?.loose ?? 0.4), crush: crush * turn, loose: (G?.loose ?? 0.4) * 1.2, bermW: 0.05,
+    });
+  }
+  // a runner on dry sand kicks a little of it up
+  if (run > 0.2 && (S.kind === 'sand' || S.kind === 'tephra' || S.kind === 'soil') && !(S.wet > 0.4)) raiseDust(w, [x, S.y + 0.05, z], 0.0008 * run * (S.kind === 'soil' ? 0.4 : 1), { color: S.spray, v: [Math.sin(yaw) * -0.5, 0.4, Math.cos(yaw) * -0.5], r: 0.25 });
+  return pr;
+}
+
+/** A body falling or lying on the ground (a thrown man, a fallen one): a shallow dent its length, grass flattened. o: { x, z, yaw, len, wid, weight } */
+export function stampBody(w, o) {
+  const g = groundTop(w, o.x, o.z, (o.y ?? w.ny * w.h) + 0.5);
+  if (!g) return null;
+  const S = surfaceAt(w, g, o.x, o.z);
+  if (S.snow || S.ice) return null;
+  const len = o.len ?? 1.7, wid = o.wid ?? 0.45;
+  const A = len * wid * 0.6;
+  const d = soleSink(S, ((o.weight ?? 80) * 9.81 * (o.impact ?? 2.5)) / A / 1000, wid);
+  const c = Math.sin(o.yaw ?? 0), s = Math.cos(o.yaw ?? 0);
+  const h = len / 2 - wid / 2;
+  return stampStrip(w, {
+    ax: o.x - c * h, az: o.z - s * h, bx: o.x + c * h, bz: o.z + s * h, r: wid / 2, y0: S.y, kind: S.kind,
+    press: d, crush: GROUND_OF[kindId(S.kind)]?.crush ? 1 : 0, bermW: 0.08,
+  });
+}
+
+/* ------------------------------------------------------------------ the spray list (shared by wheels, feet) */
+
+/** Bits of the ground thrown (wet ground: mud, water) at p with velocity v: drawn as points (render/groundMarks.js). */
+export function pushSpray(w, p, v, color, o = {}) {
+  const M = marksOf(w);
+  if (M.spray.length >= SPRAY_MAX) M.spray.shift();
+  M.spray.push({ p: p.slice(), v: v.slice(), age: 0, life: o.life ?? 0.6 + 0.6 * rand(M), floor: o.floor ?? p[1] - 0.3, color, size: o.size ?? 0.035 + 0.04 * rand(M), water: !!o.water });
+}
+
+/* ------------------------------------------------------------------ weathering */
+
+/**
+ * Once a second (sim/simulation.js; a share of the tiles each time, all within ~8 s): the rain
+ * gathers in the ruts and the prints and soaks away, softens the marks; the wind over ~6 m/s smooths
+ * sand; mud prints fill; crushed grass rises; a wet tyre's mark on tarmac dries. Prints weather by
+ * the same rules. ctx: { rain (mm/h), wind (m/s at 2 m) } (else the simulation's weather).
+ */
+export function stepMarks(w, dt, sim = null, ctx = {}) {
+  const M = w.groundMarks;
+  if (!M?.tiles) return;
+  // (once a step of the world: called by the simulation and by the vehicles' ground work both)
+  if (M.marksT === w.time && w.time !== undefined) return;
+  M.marksT = w.time;
+  M.weatherT = (M.weatherT ?? 0) + dt;
+  if (M.weatherT < 1) return;
+  const T0 = M.weatherT;
+  M.weatherT = 0;
+  const rain = ctx.rain ?? sim?.weather?.rain ?? 0; // mm/h
+  const wind = ctx.wind ?? w.sand?.u ?? sim?.weather?.windSpeed ?? 0;
+  const windK = Math.max(0, wind - 6) / 6; // (sand moving: ~1/e in a few minutes at 12 m/s)
+  // the prints: all of them each tick (they are few)
+  const P = M.prints;
+  if (P?.length) {
+    let k = 0;
+    for (const pr of P) {
+      const G = MARK_GROUND[pr.kind];
+      let f = 1;
+      if (G?.wind && windK > 0) f *= Math.exp(-T0 * windK * G.wind / 240);
+      if (G?.rain && rain > 0) f *= Math.exp(-T0 * (rain / 10) / G.rain);
+      if (G?.fill) f *= Math.exp(-T0 / G.fill);
+      if (pr.crush) pr.crush *= Math.exp(-T0 / 7200);
+      if (pr.wet && !G) pr.wet *= Math.exp(-T0 / 60);
+      pr.d *= f;
+      if (pr.d > 0.0015 || pr.crush > 0.05 || (pr.wet > 0.05 && !G)) P[k++] = pr;
+    }
+    if (k !== P.length) {
+      P.length = k;
+      M.printsV++;
+    } else if (rain > 0 || windK > 0) M.printsV++;
+  }
+  if (!M.tiles.size) return;
+  // the tiles: a share of them each tick
+  const tiles = [...M.tiles.values()];
+  const share = Math.max(1, Math.ceil(tiles.length / 8));
+  const start = (M.weatherK ?? 0) % tiles.length;
+  M.weatherK = start + share;
+  const span = T0 * Math.min(8, tiles.length / share);
+  // (the rut gathers the rain off ~3 times its own area; it soaks away and dries at ~1 mm/h: in whole 0.1 mm, the rest carried)
+  const addM = ((rain / 1000 / 3600) * 3 * span) / DH, loseM = ((1 / 1000 / 3600) * span) / DH;
+  let anyWater = false;
+  for (let q = 0; q < share; q++) {
+    const T = tiles[(start + q) % tiles.length];
+    let changed = false, live = 0;
+    T.addAcc = (T.addAcc ?? 0) + addM;
+    T.loseAcc = (T.loseAcc ?? 0) + loseM;
+    const add = Math.floor(T.addAcc), lose = Math.floor(T.loseAcc);
+    T.addAcc -= add;
+    T.loseAcc -= lose;
+    const kinds = T.kind, dh = T.dh, water = T.water, crush = T.crush;
+    for (let j = 0; j < N; j++) {
+      const v = dh[j];
+      if (!v && !water[j] && !crush[j] && !T.dust[j]) continue;
+      const G = GROUND_OF[kinds[j]];
+      // the rain: water gathered in a hollow (up to its depth), soaking away
+      if (v < 0 && (add > 0 || water[j])) {
+        const nw = clamp(water[j] + add - lose, 0, -v);
+        if (nw !== water[j]) (water[j] = nw), (changed = true);
+      } else if (water[j]) (water[j] = 0), (changed = true);
+      if (water[j]) anyWater = true;
+      // softened: the wind on dry sand, the rain on soil and sand
+      let f = 1;
+      if (G?.wind && windK > 0) f *= Math.exp(-span * windK * G.wind / 240);
+      if (G?.rain && rain > 0) f *= Math.exp(-span * (rain / 10) / G.rain);
+      if (f < 1 && v) {
+        const nv = Math.trunc(v * f);
+        if (nv !== v) (dh[j] = nv), (changed = true);
+      }
+      // grass rising again; a wet mark on tarmac drying
+      if (crush[j]) {
+        const tau = G?.crush ? 7200 : 60;
+        const nc = Math.floor(crush[j] * Math.exp(-span / tau));
+        if (nc !== crush[j]) (crush[j] = nc), (changed = true);
+      }
+      if (dh[j] || water[j] || crush[j] || T.dust[j]) live++;
+    }
+    if (changed) {
+      T.v++;
+      M.version++;
+    }
+    if (!live) {
+      M.tiles.delete(tkey(T.tx, T.tz));
+      M.version++;
+    }
+  }
+  M.anyWater = anyWater || (M.anyWater && rain > 0);
+}

@@ -4,6 +4,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { newCar, stepCarList } from '../src/sim/cars.js';
 import { startEngine, pedals } from '../src/sim/carPhysics.js';
 import { surfaceProps, surfaceGrip, rutAt, wheelOn, surfaceAt, groundTop } from '../src/sim/groundContact.js';
+import { marksStats } from '../src/sim/groundMarks.js';
 import { stepFloats } from '../src/sim/buoyancy.js';
 import { boardSeat, row } from '../src/sim/boats.js';
 import { initIce } from '../src/sim/ice.js';
@@ -117,13 +118,13 @@ test('ruts: the wheels leave them in mud, deeper with each pass; the car sits in
   const T0 = wheelOn(S0, 3200);
   assert.ok(T.depth > T0.depth && T.rr > T0.rr, `in the rut: ${(T.depth * 100).toFixed(1)} cm, rr ${T.rr.toFixed(3)} vs ${(T0.depth * 100).toFixed(1)} cm, ${T0.rr.toFixed(3)}`);
   // its berm and the decal drawn
-  assert.ok([...w.groundMarks.cells.values()].some((r) => r.berm > 0.003), 'mud pushed up beside the ruts');
+  assert.ok(marksStats(w).berm > 0.003, 'mud pushed up beside the ruts');
   return import('../src/render/groundMarks.js').then(async ({ GroundMarksRenderer }) => {
     const THREE = await import('three');
     const R = new GroundMarksRenderer(new THREE.Group());
     R.setWorld(w);
-    R.update();
-    assert.ok(R.marks.count > 50, `ruts drawn: ${R.marks.count}`);
+    R.update([14, 2, 5]);
+    assert.ok(R.stats.tiles >= 2, `ruts drawn: ${R.stats.tiles} tiles of the field`);
   });
 });
 

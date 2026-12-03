@@ -2,6 +2,10 @@ import { MATERIALS, MAT } from './materials.js';
 import { F_ANCHOR, F_LIQUID } from './world.js';
 import { massOf, wheelPoints, G } from './carPhysics.js';
 import { iceBears } from './ice.js';
+import { marksOf, rutAt, markAt, stampStrip, stepMarks, pushSpray } from './groundMarks.js';
+import { raiseDust, roost } from './groundDust.js';
+
+export { marksOf, rutAt, markAt, MARK_CELL } from './groundMarks.js';
 
 /**
  * What wheels and keels do to the ground and the ground to them: grip, sinkage, resistance,
@@ -97,8 +101,6 @@ const TYRE = 0.6;
 const TYRE_R = 0.35;
 /** Deepest a wheel sinks or a rut goes (m): beyond it the car is on its belly anyway. */
 const SINK_MAX = 0.4;
-/** Cells of the marks field (m). */
-export const MARK_CELL = 0.1;
 const SPRAY_MAX = 1500;
 const WAKE_MAX = 600;
 
@@ -212,37 +214,11 @@ export function onTyres(S, t, temp = 10) {
   return { ...S, muPeak: Math.min(1.1, S.muPeak * k), muSlide: Math.min(0.95, S.muSlide * k) };
 }
 
-/* ------------------------------------------------------------------ the marks: ruts, berms, furrows */
+/* ------------------------------------------------------------------ the marks: ruts, berms, furrows (sim/groundMarks.js) */
 
-/** The marks field of a world (made when first needed): sparse 10 cm cells, kept as long as the world. */
-export function marksOf(w) {
-  if (w.groundMarks) return w.groundMarks;
-  w.groundMarks = { cell: MARK_CELL, cells: new Map(), version: 0, spray: [], wake: [], seed: 12345, rainWet: 0, fxT: -1, wear: new Map() };
-  return w.groundMarks;
-}
-const key = (cx, cz) => cx + cz * 65536;
 function rand(M) {
   M.seed = (M.seed * 1103515245 + 12345) & 0x7fffffff;
   return M.seed / 0x7fffffff;
-}
-
-/** Rut depth (m below the ground as it was) at (x, z): 0 where nothing has passed. */
-export function rutAt(w, x, z) {
-  const M = w.groundMarks;
-  if (!M || !M.cells.size) return 0;
-  const r = M.cells.get(key(Math.floor(x / M.cell), Math.floor(z / M.cell)));
-  return r ? r.d : 0;
-}
-/** The mark record at (x, z) (null: none). */
-export function markAt(w, x, z) {
-  const M = w.groundMarks;
-  return M?.cells.get(key(Math.floor(x / M.cell), Math.floor(z / M.cell))) ?? null;
-}
-function markCell(M, cx, cz, y0, kind) {
-  const k = key(cx, cz);
-  let r = M.cells.get(k);
-  if (!r) M.cells.set(k, (r = { cx, cz, d: 0, berm: 0, water: 0, y0, kind, passes: 0 }));
-  return r;
 }
 
 /* ------------------------------------------------------------------ the ground under a point */
@@ -327,10 +303,10 @@ export function surfaceAt(w, g, x, z, opts = {}) {
     }
     if (!water && w.runoff && col >= 0) water = (w.runoff[col] ?? 0) / (1000 * h * h);
   }
-  const mark = M?.cells.size ? M.cells.get(key(Math.floor(x / MARK_CELL), Math.floor(z / MARK_CELL))) : null;
+  const mark = M?.tiles?.size ? markAt(w, x, z) : null;
   if (mark) {
     out.mark = mark;
-    out.rut = out.snow ? 0 : mark.d;
+    out.rut = out.snow ? 0 : rutAt(w, x, z);
     water += mark.water;
   }
   out.water = water;
@@ -630,11 +606,27 @@ export function groundWork(w, c, dt, ctx = {}) {
   });
 }
 
-/** What wheel wl does to the ground this frame: presses and digs its rut, packs snow, wears grass, throws spray. */
+/**
+ * The tread a vehicle's tyres or tracks leave (sim/groundMarks.js treadAt): its spec's own, else a
+ * tank's grousers, a trail bike's knobs, a bicycle's fine blocks, an off-roader's chevrons, a road
+ * tyre's ribs and grooves.
+ */
+export function treadOf(Sp) {
+  if (Sp.tread) return Sp.tread;
+  if (Sp.tracked) return 'grouser';
+  if (Sp.dyn === 'bike') return Sp.bicycle ? 'bicycle' : 'knobby';
+  if (Sp.dyn === 'multibody' || Sp.offroad) return 'allTerrain';
+  return 'road';
+}
+
+/** What wheel wl does to the ground this frame: presses and digs its rut, packs snow, wears grass, throws roost and dust. */
 function deform(w, M, c, wl, sl, dt, fwd) {
   const S = wl.S, T = wl.T;
   const gc = c.gc;
-  const R = c.spec.wheelR;
+  const Sp = c.spec;
+  const R = Sp.wheelR;
+  // (a bike: one line, its two wheels' points either side of it stamped as the one tyre on it)
+  if (Sp.dyn === 'bike' && (wl.k === 1 || wl.k === 3)) return;
   const ds = Number.isFinite(wl.px) ? Math.hypot(wl.x - wl.px, wl.z - wl.pz) : 0;
   const spin = Math.abs(sl.sv);
   const slide = sl.lat;
@@ -643,15 +635,32 @@ function deform(w, M, c, wl, sl, dt, fwd) {
   // material thrown: by a spinning wheel (what it digs), by one sliding sideways (less)
   let thrown = 0;
   if (S.snow) thrown = packSnow(w, wl, S, T, ds, spin, slide, dt, gc.width);
-  else if (S.bek && !S.frozen && ds + spin * dt > 1e-4) thrown = rutGround(w, M, wl, S, T, ds, spin, slide, dt, gc.width, R);
+  else if (S.bek && !S.frozen && Sp.tracked) thrown = trackGround(w, c, wl, S, T, dt);
+  else if (S.bek && !S.frozen && ds + spin * dt > 1e-4) thrown = rutGround(w, M, c, wl, S, T, ds, spin, slide, sl, dt, Sp.dyn === 'bike' ? (Sp.bicycle ? 0.05 : 0.11) : gc.width, R);
+  else if (!S.bek && !S.snow && (M.rainWet ?? 0) > 0.3 && ds > 0.01 && ds < 2 && (S.kind === 'asphalt' || S.kind === 'cobbles')) {
+    // a wet road: the tyre's line pressed through the film, a darker mark drying in a minute
+    stampStrip(w, { ax: wl.px, az: wl.pz, bx: wl.x, bz: wl.z, r: gc.width / 2, y0, kind: S.kind, crush: 0.7 });
+  }
   // grass: tall blades flattened, the turf worn and torn
   if (S.material === 'grass' && !S.snow && S.i >= 0) wearGrass(w, M, S.i, wl, ds, spin + slide, dt, c.u);
-  // spray: what the wheel digs out is thrown behind it; water splashes at speed
   const speed = Math.hypot(c.vx, c.vz);
   const col = S.snow ? SURFACE.snow.spray : S.spray ?? [0.4, 0.35, 0.3];
-  if (thrown > 0) emitSpray(M, wl.x, gyY + (S.snow?.depth ?? 0) * 0.5 + 0.05, wl.z, fwd, Math.sign(sl.sv) || 1, 0.6 + 0.45 * Math.min(spin, 12), col, Math.min(14, thrown * 2e4), R);
-  // dust: off dry dirt, gravel, sand, ash at speed (more sliding): a cloud that rises, grows, drifts
-  if (DUSTY.has(S.kind) && !S.snow && !(S.water > 0.002) && (speed > 3 || slide > 1.5)) emitDust(M, wl.x, gyY, wl.z, c, speed, slide, S.spray, dt);
+  // (what is dug out of turf and rises off it as dust is the soil under the blades)
+  const soilCol = S.kind === 'grass' || S.kind === 'grassWet' ? SURFACE.soil.spray : col;
+  const wet = !!S.snow || S.kind === 'mud' || S.kind === 'slush' || (S.wet ?? 0) > 0.55 || S.water > 0.002;
+  // what the wheel digs out is thrown behind it: wet, a spray of mud (points); dry, the roost (clods
+  // and grit as debris, a cloud of dust: sim/groundDust.js)
+  if (thrown > 0) {
+    const dir = Math.sign(sl.sv) || 1;
+    const v = 0.6 + 0.45 * Math.min(spin, 12);
+    if (wet) emitSpray(M, wl.x, gyY + (S.snow?.depth ?? 0) * 0.5 + 0.05, wl.z, fwd, dir, v, col, Math.min(14, thrown * 2e4), R);
+    else roost(w, { x: wl.x - fwd[0] * dir * R * 0.9, y: gyY + 0.08, z: wl.z - fwd[1] * dir * R * 0.9, fx: -fwd[0] * dir, fz: -fwd[1] * dir, v, m3: thrown, color: soilCol, kind: S.kind, dt });
+  }
+  // dust: off dry dirt, gravel, sand, ash at speed (more sliding, spinning): into the dust volume
+  if (DUSTY.has(S.kind) && !wet && (speed > 2 || slide > 1 || spin > 2)) {
+    const kgs = (0.0016 * Math.max(0, speed - 2) + 0.004 * slide + 0.003 * Math.min(spin, 10)) * (Sp.tracked ? 4 : Sp.dyn === 'bike' ? 1.6 : 1) * (S.kind === 'gravel' ? 0.5 : 1);
+    raiseDust(w, [wl.x - c.vx * 0.06, gyY + 0.25, wl.z - c.vz * 0.06], kgs * dt * 0.25, { color: soilCol, v: [0, 1.2 + 0.12 * speed, 0], r: Sp.tracked ? 1 : 0.55 });
+  }
   if (S.water > 0.002 && speed > 1.5) {
     const k = Math.min(1, S.water / 0.02) * Math.min(1, speed / 10);
     emitSplash(M, wl.x, y0 + 0.02, wl.z, c.vx, c.vz, Math.min(16, speed * dt * 40 * k + (rand(M) < k ? 1 : 0)));
@@ -662,59 +671,62 @@ function deform(w, M, c, wl, sl, dt, fwd) {
   }
 }
 
-/** The rut under a wheel: pressed to its sinkage, deeper each pass, dug by its spin; berms beside it. → m³ thrown. */
-function rutGround(w, M, wl, S, T, ds, spin, slide, dt, b, R) {
-  const cell = M.cell;
+/**
+ * The rut under a wheel (sim/groundMarks.js stampStrip): pressed to its sinkage with its tread's
+ * pattern, deeper each pass, dug by its spin, the soil pushed into berms beside it; braking hard,
+ * the rut ripples (braking bumps, growing lap on lap). → m³ thrown.
+ */
+function rutGround(w, M, c, wl, S, T, ds, spin, slide, sl, dt, b, R) {
   const patch = Math.max(0.12, 2 * Math.sqrt(R * Math.max(T.z, 0.005)));
   const frac = Math.min(1, ds / patch);
-  const maxD = Math.min(SINK_MAX, S.rut + (S.give ?? 0));
-  // the wheel's path this frame: a capsule round the segment from where it was, half its width wide
-  const ax = Number.isFinite(wl.px) && ds < 2 ? wl.px : wl.x, az = Number.isFinite(wl.pz) && ds < 2 ? wl.pz : wl.z;
-  const r = b / 2, rb = r + 0.13;
-  const x0 = Math.floor((Math.min(ax, wl.x) - rb) / cell), x1 = Math.floor((Math.max(ax, wl.x) + rb) / cell);
-  const z0 = Math.floor((Math.min(az, wl.z) - rb) / cell), z1 = Math.floor((Math.max(az, wl.z) + rb) / cell);
-  const sx = wl.x - ax, sz = wl.z - az, L2 = sx * sx + sz * sz;
-  // what the spin digs (m of depth this frame), what sliding sideways scrapes
-  const dig = digRate(S, spin, slide) * dt;
-  let thrown = 0;
-  const kindKey = S.kind;
-  const area = cell * cell;
-  const yTop = S.y; // (the ground as it was: the voxels' top)
-  for (let cz = z0; cz <= z1; cz++)
-    for (let cx = x0; cx <= x1; cx++) {
-      const px = (cx + 0.5) * cell, pz = (cz + 0.5) * cell;
-      const t = L2 > 1e-12 ? clamp(((px - ax) * sx + (pz - az) * sz) / L2, 0, 1) : 0;
-      const d = Math.hypot(px - (ax + sx * t), pz - (az + sz * t));
-      if (d > rb) continue;
-      if (d <= r) {
-        const m = markCell(M, cx, cz, yTop, kindKey);
-        const before = m.d;
-        // pressed as deep as the wheel sank (what stays of it); more with each pass (pushed aside)
-        let nd = Math.max(m.d, T.z * (S.keep ?? 0.7));
-        nd += (S.pass ?? 0.1) * Math.max(T.z0 ?? T.z, 0.01) * frac;
-        nd += dig;
-        nd = Math.min(nd, maxD);
-        if (nd > before) {
-          const dd = nd - before;
-          m.d = nd;
-          m.kind = kindKey;
-          if (frac > 0.3) m.passes += frac;
-          // what the spin dug out is thrown; what the pass pushed aside is in the berms
-          thrown += Math.min(dd, dig) * area;
-          M.version++;
-        }
-        // the water in it: a rut deeper than its water is filled up again when it rains (stepGroundFx)
-      } else if (S.soft >= 0.4) {
-        // the berm beside the rut: the soft stuff pushed out of it
-        const m = markCell(M, cx, cz, yTop, kindKey);
-        const add = ((S.pass ?? 0.1) * Math.max(T.z0 ?? T.z, 0.01) * frac + dig * 0.3) * 0.35 * S.soft;
-        if (add > 1e-5 && m.d < 0.01) {
-          m.berm = Math.min(0.12, m.berm + add);
-          M.version++;
-        }
-      }
-    }
-  return thrown;
+  let ax = Number.isFinite(wl.px) && ds < 2 ? wl.px : wl.x, az = Number.isFinite(wl.pz) && ds < 2 ? wl.pz : wl.z;
+  let bx = wl.x, bz = wl.z;
+  if (c.spec.dyn === 'bike') {
+    // (a bike's two points either side of its one tyre's line, half its track off it)
+    const o = (c.spec.track ?? 0) / 2, ox = Math.sin(c.yaw) * o, oz = Math.cos(c.yaw) * o;
+    (ax += ox), (az += oz), (bx += ox), (bz += oz);
+  }
+  const braking = sl.sv < -0.6 && (c.u ?? 0) > 2 ? Math.min(1, -sl.sv / 4) : 0;
+  const r = stampStrip(w, {
+    ax, az, bx, bz, r: b / 2, y0: S.y, kind: S.kind,
+    // (pressed to what it sinks into fresh ground, T.z0: the rut it runs in is not pressed again by itself, only deepened each pass)
+    press: (T.z0 ?? T.z) * (S.keep ?? 0.7), add: (S.pass ?? 0.1) * Math.max(T.z0 ?? T.z, 0.01) * frac, dig: digRate(S, spin, slide) * dt,
+    maxD: Math.min(SINK_MAX, S.rut + (S.give ?? 0)), tread: treadOf(c.spec), fx: Math.cos(c.yaw), fz: -Math.sin(c.yaw),
+    bumps: braking, loose: (S.soft ?? 0.3) >= 0.25 ? 0.35 + 0.5 * (S.soft ?? 0.3) : 0, crush: S.kind === 'grass' || S.kind === 'grassWet' ? 1 : 0,
+  });
+  return r.thrown;
+}
+
+/**
+ * A track's run on the ground (a tank's: the rear point of each side's track to its front, the whole
+ * of what it lies on, 0.64 m wide): pressed with its grousers, the soil squeezed out to its sides;
+ * turning on the spot its ends sweep sideways and tear the ground, the soil heaped up on the outside
+ * of each end's sweep. → m³ thrown.
+ */
+function trackGround(w, c, wl, S, T, dt) {
+  if (wl.k < 2) return 0; // (the rear point of each side draws its whole track)
+  const front = c.gc.wheels[wl.k - 2];
+  if (!Number.isFinite(front.x)) return 0;
+  const moved = Number.isFinite(wl.px) ? Math.hypot(wl.x - wl.px, wl.z - wl.pz) + Math.hypot(front.x - (front.px ?? front.x), front.z - (front.pz ?? front.z)) : 1;
+  const wz = c.wz ?? 0;
+  const L = Math.hypot(front.x - wl.x, front.z - wl.z);
+  const sweep = Math.abs(wz) * L * 0.5; // m/s the ends slide sideways
+  if (moved < 0.02 && sweep * dt < 0.01) return 0;
+  const b = c.gc.width;
+  const fx = (front.x - wl.x) / (L || 1), fz = (front.z - wl.z) / (L || 1);
+  const tear = Math.min(1, sweep / 1.5);
+  const dig = digRate(S, 0, sweep * 2) * dt * (0.5 + tear);
+  const base = {
+    r: b / 2, y0: S.y, kind: S.kind, press: (T.z0 ?? T.z) * (S.keep ?? 0.7) + 0.01 * (S.soft ?? 0.3), add: (S.pass ?? 0.1) * Math.max(T.z0 ?? T.z, 0.01) * Math.min(1, moved / 2 / Math.max(1, L)), // (each point under it pressed once a pass: a share of it each frame)
+    maxD: Math.min(SINK_MAX, S.rut + (S.give ?? 0) + 0.05), tread: 'grouser', amp: 0.02 + 0.02 * (S.soft ?? 0.3), fx, fz, loose: 0.5 + 0.4 * (S.soft ?? 0.3), bermW: 0.35, crush: S.kind === 'grass' || S.kind === 'grassWet' ? 1 : 0,
+  };
+  if (tear < 0.1) return stampStrip(w, { ...base, ax: wl.x, az: wl.z, bx: front.x, bz: front.z, dig: dig * 0.3 }).thrown;
+  // a pivot: the rear half swept one way, the front the other: each heaped on its own outside
+  const mx = (wl.x + front.x) / 2, mz = (wl.z + front.z) / 2;
+  const s = Math.sign(wz);
+  const a = stampStrip(w, { ...base, ax: wl.x, az: wl.z, bx: mx, bz: mz, dig, side: s, sideK: tear });
+  const f = stampStrip(w, { ...base, ax: mx, az: mz, bx: front.x, bz: front.z, dig, side: -s, sideK: tear });
+  return a.thrown + f.thrown;
 }
 
 /** The snow under a wheel packed down (its mass kept) and dug out by a spinning wheel. → m³ thrown. */
@@ -824,22 +836,6 @@ function emitSpray(M, x, y, z, fwd, dir, v, color, n, R = 0.33) {
 }
 /** The ground kinds a dry wheel raises dust off. */
 const DUSTY = new Set(['soil', 'gravel', 'sand', 'tephra']);
-export const DUST_MAX = 600;
-/** Dust raised by a wheel at (x, y, z): puffs (by its speed and slide this frame), its colour paler. */
-function emitDust(M, x, y, z, c, speed, slide, color, dt) {
-  const list = (M.dust ??= []);
-  M.dustAcc = (M.dustAcc ?? 0) + dt * (0.6 * Math.max(0, speed - 3) + 2 * slide);
-  while (M.dustAcc >= 1) {
-    M.dustAcc -= 1;
-    if (list.length >= DUST_MAX) list.shift();
-    const col = (color ?? [0.4, 0.33, 0.25]).map((v) => Math.min(1, v * 1.25 + 0.12));
-    list.push({
-      p: [x + (rand(M) - 0.5) * 0.4, y + 0.15, z + (rand(M) - 0.5) * 0.4],
-      v: [c.vx * 0.15 + (rand(M) - 0.5) * 0.8, 0.25 + 0.4 * rand(M), c.vz * 0.15 + (rand(M) - 0.5) * 0.8],
-      r: 0.25 + 0.15 * rand(M), grow: 0.5 + 0.4 * rand(M), age: 0, life: 3 + 3 * rand(M), color: col, alpha: 0.35 + 0.2 * rand(M),
-    });
-  }
-}
 /** Water splashed out sideways and up from a wheel going through it at (vx, vz). */
 function emitSplash(M, x, y, z, vx, vz, n) {
   const sp = Math.hypot(vx, vz) || 1;
@@ -857,7 +853,8 @@ function emitSplash(M, x, y, z, vx, vz, n) {
 
 /**
  * Once a frame (from the cars and the boats; the first of them does it): the spray flies and
- * falls, the wake spreads and fades, the rain wets the ground and fills the ruts, they dry.
+ * falls, the wake spreads and fades, the rain wets the ground; the marks weather (sim/groundMarks.js
+ * stepMarks: the ruts fill with rain and soak dry).
  */
 export function stepGroundFx(w, dt, sim = null) {
   const M = marksOf(w);
@@ -878,24 +875,6 @@ export function stepGroundFx(w, dt, sim = null) {
     if (s.age < s.life && s.p[1] > s.floor) list[k++] = s;
   }
   list.length = k;
-  // the dust: rising a little, slowing, drifting with the wind, spreading out, thinning
-  if (M.dust?.length) {
-    const ws = sim?.weather?.windSpeed ?? 0, wd = ((sim?.weather?.windDir ?? 0) * Math.PI) / 180;
-    const wx = Math.cos(wd) * ws, wz = Math.sin(wd) * ws;
-    let j = 0;
-    for (const d of M.dust) {
-      d.age += dt;
-      const k2 = Math.min(1, dt * 0.8);
-      d.v[0] += (wx - d.v[0]) * k2;
-      d.v[2] += (wz - d.v[2]) * k2;
-      d.v[1] *= Math.max(0, 1 - 0.5 * dt);
-      for (let a = 0; a < 3; a++) d.p[a] += d.v[a] * dt;
-      d.r += d.grow * dt;
-      d.grow *= Math.max(0, 1 - 0.3 * dt);
-      if (d.age < d.life) M.dust[j++] = d;
-    }
-    M.dust.length = j;
-  }
   const wk = M.wake;
   k = 0;
   for (const p of wk) {
@@ -908,30 +887,11 @@ export function stepGroundFx(w, dt, sim = null) {
     if (p.age < p.life) wk[k++] = p;
   }
   wk.length = k;
-  // the rain: the ground's surface wet (it dries in ~20 min after), water standing in the ruts
+  // the rain: the ground's surface wet (it dries in ~20 min after)
   const rain = sim?.weather?.rain ?? 0; // mm/h
   const target = clamp(rain / 2, 0, 1);
   M.rainWet += (target - M.rainWet) * Math.min(1, dt * (target > M.rainWet ? 1 / 60 : 1 / 1200));
-  if (M.cells.size && (rain > 0 || M.anyWater)) {
-    M.rainT = (M.rainT ?? 0) + dt;
-    if (M.rainT >= 1) {
-      const T = M.rainT;
-      M.rainT = 0;
-      let any = false;
-      // (the rut gathers the rain off ~3 times its own area; it soaks away and dries at ~1 mm/h)
-      const add = (rain / 1000 / 3600) * 3 * T, lose = (1 / 1000 / 3600) * T;
-      for (const r of M.cells.values()) {
-        if (r.d < 0.01) continue;
-        const nwv = clamp(r.water + add - lose, 0, r.d);
-        if (nwv !== r.water) {
-          r.water = nwv;
-          M.version++;
-        }
-        if (nwv > 0) any = true;
-      }
-      M.anyWater = any;
-    }
-  }
+  stepMarks(w, dt, sim);
 }
 
 /* ------------------------------------------------------------------ boats (sim/buoyancy.js stepFloats) */
@@ -991,7 +951,7 @@ export function boatGround(sim, f, dt, opts) {
     // aside (the rest is pressed under it: it still bears the boat)
     const width = keelW + 4 * Math.max(0, pen);
     F += 2.5e4 * Math.max(0, pen) * width * (Sx.soft ?? 0.5) * Math.min(1, speed / 0.3 + 0.2);
-    if (speed > 0.03) furrow(M, p[0], p[2], fwd, width, Math.min(SINK_MAX, (Sx.y - p[1]) * (0.25 + 0.4 * (Sx.soft ?? 0.5)) + 0.005), Sx);
+    if (speed > 0.03) furrow(w, p[0], p[2], fwd, width, Math.min(SINK_MAX, (Sx.y - p[1]) * (0.25 + 0.4 * (Sx.soft ?? 0.5)) + 0.005), Sx);
   }
   if (touching && speed > 1e-4) {
     const dv = (F / mass) * dt;
@@ -1023,34 +983,12 @@ function pushWake(M, p) {
 }
 
 /** A keel's furrow at (x, z): cut to depth d over the keel's width, the berm pushed up beside it. */
-function furrow(M, x, z, fwd, width, d, S) {
-  const cell = M.cell;
-  const r = width / 2, rb = r + 0.15;
-  const n = Math.ceil(rb / cell);
-  const cx0 = Math.floor(x / cell), cz0 = Math.floor(z / cell);
-  const yTop = S.y;
-  for (let dz = -n; dz <= n; dz++)
-    for (let dx = -n; dx <= n; dx++) {
-      const px = (cx0 + dx + 0.5) * cell - x, pz = (cz0 + dz + 0.5) * cell - z;
-      const across = Math.abs(px * -fwd[1] + pz * fwd[0]);
-      const along = Math.abs(px * fwd[0] + pz * fwd[1]);
-      if (along > cell) continue;
-      if (across <= r) {
-        const m = markCell(M, cx0 + dx, cz0 + dz, yTop, S.kind);
-        if (d > m.d) {
-          m.d = d;
-          m.keel = true;
-          M.version++;
-        }
-      } else if (across <= rb) {
-        const m = markCell(M, cx0 + dx, cz0 + dz, yTop, S.kind);
-        if (m.d < 0.01 && m.berm < d * 0.5) {
-          m.berm = Math.min(0.12, d * 0.5);
-          M.version++;
-        }
-      }
-    }
+function furrow(w, x, z, fwd, width, d, S) {
+  // (a keel's slice this step: across its width, a cell long, the bed pushed out to the sides)
+  const h = MARK_CELL_L;
+  stampStrip(w, { ax: x - fwd[0] * h, az: z - fwd[1] * h, bx: x + fwd[0] * h, bz: z + fwd[1] * h, r: width / 2, y0: S.y, kind: S.kind, press: d, loose: 0.5, bermW: 0.15, fx: fwd[0], fz: fwd[1] });
 }
+const MARK_CELL_L = 0.05;
 
 /** How fast a wheel spinning (m/s of slip) and sliding sideways digs into what it is on (m/s of depth: mud, ~4 cm/s flat out). */
 function digRate(S, spin, slide) {

@@ -155,6 +155,12 @@ a gusty 11 m/s side wind; yours on chains at the start).
   tiles 0.7, wet 0.35; gravel, soil, turf, mud, sand, ash; snow by depth, packed into tracks; slush
   0.3, heavy and planing above ~40 km/h; hoar frost 0.3; black ice and glaze 0.1, wet 0.05; lake
   ice), a wet surface and a water film (aquaplaning), sinkage and rolling resistance, ruts.
+- **What the wheels and tracks leave** (PLAN3 DT): every vehicle's ruts, tread marks, berms, braking
+  bumps, a tank's grousers and its pivot turns' torn ground, and the dust and roost they raise, go
+  through the one field of marks (sim/groundMarks.js) and the one dust volume (sim/groundDust.js): no
+  vehicle needs code of its own; a tread other than its kind's is `spec.tread` ('grouser', 'knobby',
+  'bicycle', 'allTerrain', 'road'). See [performance-and-rendering.md "One engine: the ground's marks
+  and the dust off it"](performance-and-rendering.md#one-engine-the-grounds-marks-and-the-dust-off-it-plan3-dt).
   **Tyres** (params.tyres): all-season, summer (worse on snow and ice and in the cold), winter
   (×1.35 on snow, ×1.3 on ice), snow chains (×1.9 snow, ×2.6 ice, ×0.8 on a dry road; an AI keeps
   under 50 km/h). params.mass and params.cargo load vans and trucks.

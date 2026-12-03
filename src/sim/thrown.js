@@ -3,6 +3,7 @@ import { impact, computeImpact, groundMaterial, PERSON_KG } from './impact.js';
 import { REACT, MELEE, PAIR_D, resolveMelee, applyMelee, startMelee } from '../ai/melee.js';
 import { MATERIALS } from './materials.js';
 import { gravityAt } from './gravity.js';
+import { stampBody } from './groundMarks.js';
 
 const GT = [0, 0, 0];
 
@@ -99,6 +100,9 @@ export function thrownImpact(sim, m, kind, ev, hurtFn) {
     const own = computeImpact({ ...args, velocity: [0, -ownLanding(kind), 0] });
     harm = Math.max(0, r.damage - own.damage);
     if (m.thrown) m.thrown.landHurt = (m.thrown.landHurt ?? 0) + harm;
+    // his body's dent in the ground (soft ground: sand, soil, mud; grass laid flat: sim/groundMarks.js)
+    const vel = m.thrown?.v;
+    stampBody(w, { x: ev.pos[0], z: ev.pos[2], y: ev.pos[1], yaw: vel && Math.hypot(vel[0], vel[2]) > 0.2 ? Math.atan2(vel[0], vel[2]) : m.yaw ?? 0, weight: PERSON_KG, impact: 1 + Math.min(4, ev.vy / 2) });
   }
   if (harm > 0) hurtFn(harm);
   return harm;
