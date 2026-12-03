@@ -7,6 +7,8 @@ import { climbIK } from '../render/enemies.js';
 import { PhysicsWorld as RigidWorld, VoxelGridCollider } from '../physics/index.js';
 import { FigureRagdoll } from '../operator/ragdoll.js';
 import { ROPE, ropeCatch, anchorOf } from '../ai/topRope.js';
+import { requestPlan, PLAN } from '../ai/climbPlan.js';
+import { gripFor } from '../ai/climbTech.js';
 
 /**
  * Climbing a rock face yourself (docs/plans/PLAN1.md 5), seen from behind over your shoulder (you drawn: the
@@ -21,6 +23,13 @@ import { ROPE, ropeCatch, anchorOf } from '../ai/topRope.js';
  * pumped hand lets go, and with no stance left you fall: limp, a ragdoll (physics/ragdoll.js) on
  * the rock's and the ground's voxels, pushed off the face with the swing you had, the camera
  * following you down; where you come to rest you get up, hurt by the height you fell (fallStart).
+ *
+ * Your route (ai/climbPlan.js, as the climbers read theirs): read from where you get on (in a worker
+ * in the browser) and shown with the 🧗 Routes toggle (render/climbRoute.js: world.playerClimbPlan);
+ * W goes up it, move by move (its limb, its hold and its grip), while you are on it; a move of your
+ * own off it (A/D, S, a dyno, a shake-out) and the rest of it is read again from where you are. Each
+ * hand takes its hold with the grip it suits (ai/climbTech.js gripFor: a crimp, an open hand, a
+ * pinch, a sloper's palm), drawn so and pumping your arms by it.
  *
  * Your skills (ai/skills.js): rock climbing to start at all; crimping for crimps and pockets;
  * overhangs for a face leaning out; the dyno (Space: a jump for a hold out of reach).
@@ -105,6 +114,8 @@ export class RockClimb {
       return;
     }
     this.anim = null; // the move under way: { limb, from, to, t }
+    this.level = level;
+    this.readRoute();
     this.drawn = { com: this.cl.com.slice(), up: (this.cl.body.up ?? this.cl.F.U).slice(), limbs: this.limbPoints() };
     this.hud = document.createElement('div');
     this.hud.className = 'flightHud';
@@ -124,6 +135,37 @@ export class RockClimb {
       () => {},
     );
     this.walk.say('On the rock: W/A/S/D climb (hold to keep going), Q shake out, X let go, E top out / step off, V closer', 6);
+  }
+
+  /** Your route read from where you are (ai/climbPlan.js): stepped in update until it is in. */
+  readRoute() {
+    const cl = this.cl;
+    this.plan = null;
+    this.read = requestPlan(this.rec.holds, cl.limbs, { level: this.level, crimp: this.knows('crimp'), pump: { ...cl.pump }, last: cl.last ?? null });
+    this.showPlan();
+  }
+  /** Your route for the view (render/climbRoute.js): the world's playerClimbPlan. */
+  showPlan() {
+    const w = this.sim?.world;
+    if (w) w.playerClimbPlan = this.plan ? { rec: this.rec, res: this.plan.res, i: this.plan.i } : null;
+  }
+  /** Your stance (each limb's hold) is the one the route has you in now. */
+  onPlan() {
+    const P = this.plan;
+    return !!P && LIMBS.every((l) => (P.at[l] ?? null) === (this.cl.limbs[l]?.hold ?? null));
+  }
+  /** W on your route: its next move (null: none, or you are off it). */
+  planMove() {
+    const P = this.plan;
+    if (!P || !this.onPlan()) return null;
+    const step = P.res.steps[P.i];
+    if (!step || step.hold?.broken || !step.hold || !this.allow(step.hold, step.limb.startsWith('hand') ? 'hand' : 'foot')) return null;
+    return step;
+  }
+  /** A hand on a hold: the grip it suits (ai/climbTech.js), a foot just on it. */
+  take(limb, hold, grip = null) {
+    const cl = this.cl;
+    this.cl.limbs[limb] = { hold, grip: limb.startsWith('hand') ? grip ?? gripFor(hold, limb, cl.com, cl) : null };
   }
 
   /** Each limb's point now (local). */
@@ -153,9 +195,22 @@ export class RockClimb {
     }
     // a shake-out: the arm back on its hold after a while
     if (this.shake && (this.shake.t -= dt) <= 0) {
-      cl.limbs[this.shake.limb] = { hold: this.shake.hold };
+      this.take(this.shake.limb, this.shake.hold);
       this.shake = null;
       settle(cl);
+    }
+    // your route being read (in a worker in the browser): on it once it is in and starts where you are
+    if (this.read) {
+      if (!this.read.done) this.read.step(PLAN.budget);
+      if (this.read.done) {
+        const res = this.read.result;
+        this.read = null;
+        if (res?.ok && LIMBS.every((l) => (res.start[l]?.hold ?? null) === (cl.limbs[l]?.hold ?? null))) {
+          this.plan = { res, i: 0, at: Object.fromEntries(LIMBS.map((l) => [l, cl.limbs[l]?.hold ?? null])) };
+          this.walk.say(`Your route read: ${res.steps.length} moves${res.crux >= 0 ? `, the crux at move ${res.crux + 1}` : ''} (W goes up it; 🧗 Routes shows it)`, 3);
+        }
+        this.showPlan();
+      }
     }
     // the next move: the key held
     if (!this.anim && !cl.falling) {
@@ -189,6 +244,28 @@ export class RockClimb {
   /** The next move that way (local dir). */
   move(dir) {
     const cl = this.cl;
+    // up: the route's next move while you are on it
+    if (dir[1] > 0.5 && dir[0] === 0) {
+      const step = this.planMove();
+      if (step) {
+        const from = (cl.limbs[step.limb]?.hold?.p ?? cl.limbs[step.limb]?.p ?? cl.com).slice();
+        const was = cl.limbs[step.limb];
+        this.take(step.limb, step.hold, step.grip);
+        if (settle(cl).ok) {
+          const P = this.plan;
+          P.at[step.limb] = step.hold;
+          P.i++;
+          cl.last = step.limb;
+          this.showPlan();
+          this.anim = { limb: step.limb, from, to: step.hold.p.slice(), t: 0 };
+          return;
+        }
+        // (it does not hold you as planned: back, and the rest read again from here)
+        cl.limbs[step.limb] = was;
+        settle(cl);
+        this.readRoute();
+      }
+    }
     const m = nextMove(cl, dir, this.allow, this.turn);
     if (!m) {
       this.walk.say(dir[1] > 0.5 && cl.com[1] > this.rec.spec.h - 1.4 ? 'At the top: E to top out' : 'Nothing in reach that way', 1.2);
@@ -196,9 +273,12 @@ export class RockClimb {
     }
     if (dir[1] === 0) this.turn++;
     const from = (cl.limbs[m.limb]?.hold?.p ?? cl.limbs[m.limb]?.p ?? cl.com).slice();
-    cl.limbs[m.limb] = { hold: m.hold };
+    this.take(m.limb, m.hold);
+    cl.last = m.limb;
     settle(cl);
     this.anim = { limb: m.limb, from, to: m.hold.p.slice(), t: 0 };
+    // (off your route: the rest read again from here)
+    if (this.plan && !this.onPlan()) this.readRoute();
   }
 
   /** Space: a jump for a hold out of reach (the dyno: your skills); caught, or off you come. */
@@ -220,6 +300,7 @@ export class RockClimb {
       return;
     }
     this.anim = { limb: d.limb, from, to: d.hold.p.slice(), t: 0 };
+    if (this.plan) this.readRoute();
   }
 
   /** Q: the more pumped arm off its hold to shake out, if you can hang without it. */
@@ -451,6 +532,7 @@ export class RockClimb {
     this.done = true;
     this.fig?.ragdoll?.dispose?.();
     this.rec.playerRope = null;
+    if (this.sim?.world) this.sim.world.playerClimbPlan = null;
     if (this.fig) this.fig.ragdoll = null;
     this.hud?.remove();
     if (this.fig) this.view.scene.remove(this.fig.group);
