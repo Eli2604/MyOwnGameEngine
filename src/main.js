@@ -66,6 +66,8 @@ import { installCustom } from './ai/customAnims.js';
 import { installCrewClips, crewReady } from './render/frigateCrew.js';
 import { IntroPlayer } from './intro/introPlayer.js';
 import { OFFICE_FILM } from './office/officeFilm.js';
+import { officeScript } from './office/officeScript.js';
+import { introScript } from './intro/introScript.js';
 import { followShips } from './render/followShips.js';
 import { warmScene } from './ui/showcaseWarm.js';
 
@@ -1909,6 +1911,17 @@ document.body.dataset.mode ||= editor.mode; // (already in Play: setMode had not
  * the engine (src/intro/introPlayer.js); at its end, or skipped (Esc), you walk from where you woke.
  */
 let intro = null;
+/** The film the scene plays: its own script (scene.film: from its file, as the editor left it: PLAN3 DO) through its code's hooks. */
+function filmOfScene(sc) {
+  const base = sc.officeMovie ? OFFICE_FILM : {};
+  if (!sc.film?.beats?.length) return base;
+  try {
+    return { ...base, script: sc.officeMovie ? officeScript(sc.film) : introScript(sc.film) };
+  } catch (e) {
+    console.warn('the scene's film script does not play (its code's hooks?):', e);
+    return base;
+  }
+}
 function playIntro() {
   if (!scene.intro && !scene.officeMovie) return null;
   if (walk.active) walk.exit();
@@ -1930,7 +1943,7 @@ function playIntro() {
     ready: () => figuresStatus().ready,
     onEnd: () => (intro = null),
     // (the office movie: the same player with its own director and script, src/office/officeFilm.js)
-  }, scene.officeMovie ? OFFICE_FILM : {}).start();
+  }, filmOfScene(scene)).start();
   return intro;
 }
 if ((scene.intro || scene.officeMovie) && !['edit', 'rig', 'camp', 'terrain', 'story', 'groups', 'objects'].includes(qs.get('mode'))) {

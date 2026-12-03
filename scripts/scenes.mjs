@@ -17,7 +17,8 @@
  * The files are written from the scenes as the code builds them (src/scenarios.js, and the worlds
  * it calls: src/fantasyWorld.js, src/portCity.js, …): pure data, the engine's models and their
  * parameters. A scene changed in code is a file changed: `check` (and test/sceneFiles.test.js) says
- * when they differ.
+ * when they differ. A film's script (scene.film: the intro's, the office raid's; PLAN3 DO) is the file's
+ * own: export keeps it as the file has it, and the code only plays it.
  */
 import { mkdir, readFile, writeFile, readdir, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -45,6 +46,12 @@ const VARIANT_NOTES = {
   eastgate: 'Eastgate',
 };
 
+/** A film's script as its file has it (scene.film: the intro's, the office raid's), or null. */
+async function filmOf(id) {
+  const text = await readFile(join(DIR, `${id}.scene.json`), 'utf8').catch(() => null);
+  return text ? JSON.parse(text).scene?.film ?? null : null;
+}
+
 /** Every example: { id, file } (the file object to write), from the scenes in code. */
 export async function exampleFiles() {
   const { SCENARIOS, SCENARIO_ALIASES, WEATHERS } = await imp('src/scenarios.js');
@@ -52,6 +59,9 @@ export async function exampleFiles() {
   const out = [];
   for (const [id, s] of Object.entries(SCENARIOS)) {
     const scene = JSON.parse(JSON.stringify(s));
+    // (a film's script is the file's own, edited in the editor: kept, never written from code: PLAN3 DO)
+    const film = await filmOf(id);
+    if (film) scene.film = film;
     out.push({ id, file: toSceneFile(scene, { id, start: defaultStart(scene) }) });
   }
   for (const [id, a] of Object.entries(SCENARIO_ALIASES)) {
