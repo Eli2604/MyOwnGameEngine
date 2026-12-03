@@ -46,7 +46,10 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export function suvSpec(p = {}) {
   const L = p.length ?? 4.93, W = p.width ?? 1.98, H = p.height ?? 1.7;
   const wb = p.wheelbase ?? 2.9;
-  const mass = p.mass ?? 2100;
+  // (0 or none: its own 2.1 t. The model's mass param is 0, "by its size", as the editor fills it in:
+  // taken as 0 kg the body had no mass and no inertia, and on the first step with a driver in, it and
+  // he went to NaN: he vanished as he sat down)
+  const mass = p.mass > 0 ? p.mass : 2100;
   const frontShare = p.frontShare ?? 0.52; // (of the weight on the front axle)
   const unsprung = 45;
   const ms = mass - 4 * unsprung;

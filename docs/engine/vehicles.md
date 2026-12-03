@@ -788,6 +788,10 @@ round that misses ends.
   0.47 m over the floor), as the full figures do.
 - **On the test track** (`suvTrack`) the SUV's driver walks up and gets in unbelted: at the ram
   into the wall (at ~15 of the 16 m/s its waypoint asks: a driver going straight at it, ai/carDriver.js `direct`, does not ease off for the line he takes in) he goes through the windscreen and the engine dies.
+  The SUV's empty mass: its `mass` param, 0 (the model's default, "by its size", as the editor
+  fills it in) its own 2.1 t (sim/suvDynamics.js `suvSpec`; taken as 0 kg the parked SUV had no
+  mass or inertia and went to NaN on the first step with its driver in: he vanished as he sat
+  down, and the car with him; test/occupants.test.js builds it with the editor's params).
 - Tests: test/carCrash.test.js (the SUV track's ram as the browser steps it: the driver out
   through the windscreen, the engine dead; a light bump: dented, still drivable, slower and
   pulling; a hard one belted: he stays in, hurt little, the AI gives up; the harm by Δv: a tank

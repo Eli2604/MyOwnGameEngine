@@ -4,6 +4,7 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { crashWatch, crashOccupants, stepOccupants, exitSequence, CRASH_DV, EJECT_DV } from '../src/sim/occupants.js';
 import { carExitPose, EXIT_U, CAR_WORK } from '../src/operator/rig.js';
 import { newCar } from '../src/sim/cars.js';
+import { defaultParams } from '../src/models/index.js';
 
 test('getting in: he walks to the door, opens it, sits, pulls it shut; then he drives', () => {
   const sim = createSimulation({ world: { size: [40, 4, 24], h: 0.25, ground: 'soil' }, weather: { windSpeed: 0 }, noFire: true, objects: [{ type: 'suv', params: { side: 'blue', crewMen: 1, crewBoard: 'walk in', lap: [[12, 0, 6], [12, 6, 6]] }, x: 10, z: 12 }] });
@@ -115,4 +116,25 @@ test('the getting-out clip: seated, then standing, a hand out to the door each e
   assert.ok(a.lTW[0] > 0.4, 'his left hand out to the inside handle');
   assert.ok(z.rTW[2] > 0.3, 'his right hand on the door, pushing it');
   assert.ok(b && EXIT_U.open < EXIT_U.out);
+});
+
+test('the SUV as the editor builds it (every param, mass 0: by its size): his getting in hands off to him seated, nothing NaN', () => {
+  // (the editor fills in the model's params, mass 0 among them: taken as 0 kg, the SUV had no mass and
+  // went to NaN on the first step with him in, and he with it: he vanished as he sat down, suvTrack)
+  const params = { ...defaultParams('suv'), side: 'blue', crewMen: 1, crewBoard: 'walk in', belts: 'off', lap: [[12, 0, 6], [12, 6, 6]] };
+  const sim = createSimulation({ world: { size: [40, 4, 24], h: 0.25, ground: 'soil' }, weather: { windSpeed: 0 }, noFire: true, objects: [{ type: 'suv', params, x: 10, z: 12 }] });
+  const w = sim.world;
+  const c = () => w.cars[0];
+  while (w.time < 20 && !w.events.some((e) => e.type === 'boarded')) sim.step(sim.dt);
+  assert.ok(c().spec.mass > 1000, `its mass its own (${c().spec.mass} kg)`);
+  for (let t = 0; t < 3; t += sim.dt) {
+    sim.step(sim.dt);
+    const m = w.enemies[0];
+    assert.ok([c().x, c().y, c().z, c().yaw].every(Number.isFinite), `the car where it is (t ${w.time.toFixed(2)})`);
+    assert.ok(m.p.every(Number.isFinite), `and he in it (t ${w.time.toFixed(2)})`);
+  }
+  const m = w.enemies[0];
+  assert.equal(c().seats.find((s) => s.drive).who, m, 'at the wheel');
+  assert.equal(m.anim, 'carDrive', 'his hands on it');
+  assert.ok(Math.hypot(m.p[0] - c().x, m.p[2] - c().z) < 2, 'seated in it');
 });
