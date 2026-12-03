@@ -256,7 +256,9 @@ function stepFloat(sim, m, dt0, solid) {
   m.anim = Z.hold ? 'swim' : 'treadWater';
   m.moving = false;
   // the pull down again and his feet on the floor: he lands
-  if (F.kind !== 'float' && p[1] - floor < 0.04 && Z.t > 0.2) {
+  // (within a voxel's bump of it: the move above stops him 5 cm over the floor, solid(q[1] + 0.05), so at
+  // 4 cm a man pushed along the ground glided on over it, never landing, out of the place: the spell hall)
+  if (F.kind !== 'float' && p[1] - floor < 0.08 && Z.t > 0.2) {
     const vd = Math.max(0, -v[1]);
     m.zoneFloat = null;
     m.gravGait = undefined;

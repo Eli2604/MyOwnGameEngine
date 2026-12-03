@@ -67,6 +67,10 @@ import { installCrewClips, crewReady } from './render/frigateCrew.js';
 import { IntroPlayer } from './intro/introPlayer.js';
 import { OFFICE_FILM } from './office/officeFilm.js';
 import { officeScript } from './office/officeScript.js';
+import { SPELL_FILM } from './spellHall/spellHallFilm.js';
+import { spellFilm, spellScript } from './spellHall/spellFilm.js';
+/** A scene that is a film played by the intro's player: the intro, the office raid, the spell hall. */
+const isFilm = (sc) => !!(sc?.intro || sc?.officeMovie || sc?.spellHall);
 import { introScript } from './intro/introScript.js';
 import { followShips } from './render/followShips.js';
 import { warmScene } from './ui/showcaseWarm.js';
@@ -1375,7 +1379,7 @@ const editor = new Editor({
   },
   io,
   // the scene's files (editor/fileMenu.js): their bakes, how a scene is played (walking, its film)
-  files: { bakes, startWalk: () => startWalk(), playMovie: () => (scene.intro || scene.officeMovie ? !!playIntro() : false) },
+  files: { bakes, startWalk: () => startWalk(), playMovie: () => (isFilm(scene) ? !!playIntro() : false) },
   /** A scene opened behind the loading screen (as the game's menu opens one): built, its textures, settled. */
   openScene: async (desc, key, name) => {
     while (loading.busy) await new Promise((r) => setTimeout(r, 100));
@@ -1913,6 +1917,12 @@ document.body.dataset.mode ||= editor.mode; // (already in Play: setMode had not
 let intro = null;
 /** The film the scene plays: its own script (scene.film: from its file, as the editor left it: PLAN3 DO) through its code's hooks. */
 function filmOfScene(sc) {
+  // (the spell hall: its film made from the skill tree, over the one saved with the scene: spellHall/spellFilm.js;
+  // kept on the scene for the film pane, one beat per spell)
+  if (sc.spellHall) {
+    sc.film = spellFilm(sc.film);
+    return { ...SPELL_FILM, script: spellScript(sc.film) };
+  }
   const base = sc.officeMovie ? OFFICE_FILM : {};
   if (!sc.film?.beats?.length) return base;
   try {
@@ -1923,7 +1933,7 @@ function filmOfScene(sc) {
   }
 }
 function playIntro() {
-  if (!scene.intro && !scene.officeMovie) return null;
+  if (!isFilm(scene)) return null;
   if (walk.active) walk.exit();
   intro = new IntroPlayer({
     scene,
@@ -1937,7 +1947,7 @@ function playIntro() {
     startWalk: (h) => {
       if (h?.p) sim.spawn = { p: h.p.slice(), yaw: h.yaw ?? 0 };
       startWalk();
-      walk.say(scene.officeMovie ? 'The lab' : 'Wreck Point', 4);
+      walk.say(scene.spellHall ? 'The spell hall' : scene.officeMovie ? 'The lab' : 'Wreck Point', 4);
     },
     held: () => loading.busy,
     ready: () => figuresStatus().ready,
@@ -1946,7 +1956,7 @@ function playIntro() {
   }, filmOfScene(scene)).start();
   return intro;
 }
-if ((scene.intro || scene.officeMovie) && !['edit', 'rig', 'camp', 'terrain', 'story', 'groups', 'objects'].includes(qs.get('mode'))) {
+if (isFilm(scene) && !['edit', 'rig', 'camp', 'terrain', 'story', 'groups', 'objects'].includes(qs.get('mode'))) {
   playIntro();
   // ...&beat=kraken: from a beat (its own setup: our ship carried there, the weather, the cast)
   // (&beatAt=20: that far into it)
@@ -2031,7 +2041,7 @@ async function settleScene() {
 async function openPage(search) {
   const q = new URLSearchParams(search);
   // (a scene file, ?scene=…&as=…&walk=1: opened in this page by the editor's files, editor/fileMenu.js)
-  if (q.get('scene') && !q.get('scenario') && !q.get('mode') && !intro && !scene?.intro && !scene?.officeMovie) {
+  if (q.get('scene') && !q.get('scenario') && !q.get('mode') && !intro && !isFilm(scene)) {
     const s = q.get('scene');
     const as = ['environment', 'movie', 'edit'].includes(q.get('as')) ? q.get('as') : null;
     // (a film, as with ?scenario=intro: a page of its own)
@@ -2047,7 +2057,7 @@ async function openPage(search) {
   const key = q.get('scenario');
   const asked = resolveScenario(key);
   const S = asked && SCENARIOS[asked.scenario];
-  if (!S || S.page || pageMode(key) || q.get('mode') || S.intro || S.officeMovie || intro || scene?.intro || scene?.officeMovie) return false;
+  if (!S || S.page || pageMode(key) || q.get('mode') || isFilm(S) || intro || isFilm(scene)) return false;
   // (the scene before it still coming in, the warm-up's: it finishes first, its programs kept)
   view.paused = false;
   while (loading.busy) await new Promise((r) => setTimeout(r, 100));

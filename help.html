@@ -281,7 +281,7 @@
           <li><b>🎬 Movie</b> (the Scene's tools) opens the timeline of the place you are in. A place has <b>sequences</b> (＋ new, ⧉ duplicate, ✎ rename, 🗑 delete); the one marked <i>plays</i> is what ▶ Play movie plays.</li>
           <li>Drag a <b>camera</b> chip onto the track to put a clip there (double click: at the playhead). Drag a clip to move it, its edges to trim it; everything snaps (<kbd>Shift</kbd>: no snapping). A clip's badge is how it comes in: a cut, a dissolve or a fade through black.</li>
           <li>The <b>playhead</b>: click or drag the ruler. <b>👁 Look</b> looks through the camera on, <b>▶ Preview</b> plays the sequence, <b>▶ Play movie</b> plays it in the running world, <b>⏺ Record</b> records it.</li>
-          <li>The two films: <b>▶ Play intro</b> (<a href="#intro">the intro</a>) and <b>▶ Play the office raid</b> (<a href="#officeMovie">the office raid</a>).</li>
+          <li>The films: <b>▶ Play intro</b> (<a href="#intro">the intro</a>), <b>▶ Play the office raid</b> (<a href="#officeMovie">the office raid</a>) and <b>▶ Play the spell hall</b> (<a href="#spellHall">every spell, one by one</a>).</li>
           <li><a href="#editor-filmPane">🗂 The film pane</a> lists it all; <a href="#editor-filmScript">the script lane</a> under the clips says what happens.</li>
         </ul>
         <div class="links"><a href="./?scenario=suvTrack&amp;mode=edit">The filmed test track</a></div>
@@ -853,6 +853,19 @@
         <div class="links"><a href="./?scenario=officeMovie">Play the film</a><a href="./showcase.html#officeMovie">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">src/office/officeMovie.js · src/office/officeScript.js · src/office/officeScene.js · models/officeBlock.js · render/officeDress.js · render/heliMesh.js</p>
+      </article>
+      <article class="topic" id="spellHall">
+        <h3>The spell hall: every spell, one by one</h3>
+        <p class="lede">A magician in a walled courtyard casts every spell of the skill tree’s Magic branch, each at a target fit for it, and the hall is put back as it was before the next. Jump to any spell from the film pane, or walk the hall.</p>
+        <h4>What you’ll see</h4>
+        <p>A courtyard under an open autumn sky: walls of stone, brick, wood and steel, a small house with its door, a pond, three straw training dummies, three brutes, the magician’s two apprentices, a dog, a smoking brazier, a wood pile, a chair, a side table, a vase and a pot. The magician steps through the Magic branch’s nodes in the tree’s order, each a beat of its own: a caption names the spell and its node, the camera looks over his shoulder at the target and then at what it does, and before the next one the hall is put back (the weather, the zones, the burnt straw, the thrown chair, the men where they stood).</p>
+        <p>A gust at the brazier’s smoke; a fire bolt bursting on a dummy; a ward of mist; a chair lifted and thrown at the wooden wall; a blink; an invisibility on his circle (the dog still smells them); a brute lifted and flung into the pond; the storm wind, fog, a grey sky cleared, rain, snow, hail and the day turned to dusk; a heavy zone dispelled; weightless, light gravity (things tossed fall slowly), heavy (the brutes pinned), a lift, a well, a push; slow time (the brutes crawl), haste (the apprentices hurry round him) and a stasis (things tossed hang in the air). The spells come from the skill tree itself: a spell added to it later gets a beat by itself, cast at the brutes until it has a target of its own. About five and a half minutes.</p>
+        <h4>How to try it</h4>
+        <p class="keys"><kbd>Esc</kbd> skips to the end: you walk the hall (everyone in it on your side). 🎬 Movie › 🗂 Film pane: one beat per spell, a click plays the film from it. 🎬 Movie › ▶ Play the spell hall. In the console: fire.intro.jump('spell:hailCall').</p>
+        <h4>Open it</h4>
+        <div class="links"><a href="./?scenario=spellHall">Play the film</a><a href="./?scenario=spellHall&amp;beat=spell:telekinesisPerson">From telekinesis on people</a><a href="./?scenario=spellHall&amp;beat=spell:weightless">From the gravity spells</a><a href="./showcase.html#spellHall">Its card in the showcase</a></div>
+        <h4>Source files</h4>
+        <p class="src">src/spellHall/spellFilm.js · src/spellHall/spellRules.js · src/spellHall/spellDirector.js · src/spellHall/hallReset.js · src/spellHall/spellHallScene.js · models/trainingDummy.js · src/ai/skills.js · src/ai/magic.js</p>
       </article>
       <article class="topic" id="kraken">
         <h3>The kraken: a ship taken, crushed and dragged under</h3>

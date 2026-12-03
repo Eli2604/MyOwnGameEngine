@@ -1,0 +1,190 @@
+/**
+ * The spell hall's film (PLAN3 DW) as a film script (cinema/filmScript.js, PLAN3 DO): a beat per node
+ * of the Magic branch, made from the skill tree when it plays (so a spell added to ai/skills.js is
+ * in it by itself), each: the hall put back as it was (its enter), a caption naming the spell and its
+ * node, what the spell needs set up, the cast at its target (spellRules.js), a second act (a throw, a
+ * toss), time to watch it work and end; its camera over his shoulder at the target and on it, the
+ * sky for the weather. Then the end: the hall is yours to walk.
+ *
+ * The film is data (beats, cues, shots; its code is the hooks below, by name), as the editor's film
+ * pane shows and edits it (scene.film); a film saved with the scene keeps its beats, and a node of
+ * the tree with no beat in it gets its own (spellFilm(saved)).
+ *
+ *   spellFilm(saved?)   the film's data
+ *   SPELL_HOOKS         reset, prep, cast, then, handOver
+ *   spellScript(film)   the film hydrated for the director (spellHall/spellDirector.js)
+ */
+import { hydrateFilm } from '../cinema/filmScript.js';
+import { HALL } from './spellHallScene.js';
+import { magicNodes, ruleOf, TARGETS } from './spellRules.js';
+
+/** The ground's top in the court (the paving): the shots' heights over it. */
+const G = HALL.ground;
+const r2 = (v) => Math.round(v * 100) / 100;
+const P = (v) => v.map(r2);
+const norm2 = (x, z) => {
+  const L = Math.hypot(x, z) || 1;
+  return [x / L, z / L];
+};
+
+/** Where a target is as the film begins (for its cameras: data, not the world's). */
+function staticPoint(name) {
+  if (Array.isArray(name)) return name;
+  const T = TARGETS[name];
+  if (!T) return [HALL.brutes.brute2[0], G + 1, HALL.brutes.brute2[1]];
+  if (T.man) {
+    const xz = HALL.brutes[T.man] ?? HALL.apprentices[T.man] ?? HALL.mark;
+    return [xz[0], G + (T.up ?? 1.2), xz[1]];
+  }
+  if (T.body) {
+    const xz = HALL.props[T.body] ?? HALL.mark;
+    return [xz[0], G + 0.6, xz[1]];
+  }
+  if (T.men) {
+    const ps = T.men.map((id) => HALL.brutes[id]);
+    return [ps.reduce((a, p) => a + p[0], 0) / ps.length, G + (T.up ?? 1), ps.reduce((a, p) => a + p[1], 0) / ps.length];
+  }
+  return [T.at[0], G + (T.up ?? 0) + (T.up ? 0 : 0.8), T.at[1]];
+}
+
+/** The beat's cameras (shots) by its rule. */
+function shotsOf(R) {
+  const M = [HALL.mark[0], G, HALL.mark[1]];
+  const after = R.castAt + 0.6;
+  if (R.shot === 'sky') {
+    return [
+      { at: 0, cam: 'static', name: 'the court, the sky over it', pos: P([M[0] + 2, G + 1.5, 25.2]), look: P([M[0] - 1, G + 6.5, 6]), lens: { fov: 62 } },
+      { at: R.castAt + 3.5, cam: 'move', name: 'the hall in its weather', from: P([31, G + 3, 25]), to: P([29, G + 7, 27]), look: P([16, G + 1.5, 11]), dur: R.watch, lens: { fov: 58 } },
+    ];
+  }
+  const T = R.self || R.shot === 'self' ? (R.target ? staticPoint(R.target) : [M[0], G + 1, M[1]]) : staticPoint(R.tk ?? R.target ?? 'brutes');
+  if (R.shot === 'self') {
+    return [
+      { at: 0, cam: 'static', name: 'the magician', pos: P([M[0] + 3.2, G + 1.9, M[1] + 4.2]), look: P([M[0], G + 1.3, M[1] - 0.5]), lens: { fov: 44 } },
+      { at: after, cam: 'static', name: 'round him', pos: P([M[0] + 6.5, G + 3.4, M[1] + 7.5]), look: P([(M[0] + T[0]) / 2, G + 1, (M[1] + T[2]) / 2]), lens: { fov: 50 } },
+    ];
+  }
+  const [dx, dz] = norm2(T[0] - M[0], T[2] - M[1]);
+  const side = [-dz, dx];
+  const D = Math.hypot(T[0] - M[0], T[2] - M[1]);
+  const back = Math.max(2.8, Math.min(4.5, D * 0.35));
+  // the second shot: across, from the side the camera of the first is on, far enough to have it all
+  const off = Math.max(5, Math.min(9, D * 0.8));
+  const thrown = R.throwAt ? staticPoint(R.throwAt) : null;
+  const L2 = thrown ? [(T[0] + thrown[0]) / 2, G + 1, (T[2] + thrown[2]) / 2] : T;
+  return [
+    { at: 0, cam: 'static', name: 'over his shoulder', pos: P([M[0] - dx * back + side[0] * 1.3, G + 2.2, M[1] - dz * back + side[1] * 1.3]), look: P([(M[0] + T[0]) / 2, G + 1.2, (M[1] + T[2]) / 2]), lens: { fov: 50 } },
+    { at: after, cam: 'static', name: 'on its target', pos: P([L2[0] + side[0] * off - dx * 2, G + 2.6, L2[2] + side[1] * off - dz * 2]), look: P([L2[0], Math.max(G + 0.8, L2[1]), L2[2]]), lens: { fov: 52 } },
+  ];
+}
+
+const hook = (name, args = {}) => ({ act: 'hook', name, ...args });
+
+/** One beat: a node of the Magic branch cast. */
+export function spellBeat(node, k, n) {
+  const R = ruleOf(node.id);
+  const dur = r2(R.castAt + R.watch);
+  const cues = [{ at: 0.3, do: [{ act: 'caption', text: `${k}/${n} · ${node.label} — Magic › ${node.id} (tier ${node.tier}${node.requires.length ? `, after ${node.requires.join(', ')}` : ''})` }] }];
+  if (R.prep) cues.push({ at: R.prepAt ?? 0.5, do: [hook('prep', { spell: node.id })] });
+  cues.push({ at: R.castAt, do: [hook('cast', { spell: node.id })] });
+  if (R.then) cues.push({ at: r2(R.castAt + (R.after ?? 2)), do: [hook('then', { spell: node.id })] });
+  return { id: `spell:${node.id}`, title: node.label, dur, enter: [hook('reset', { spell: node.id })], cues, shots: shotsOf(R) };
+}
+
+function introBeat(n) {
+  return {
+    id: 'intro',
+    title: 'The spell hall',
+    dur: 7,
+    enter: [hook('reset')],
+    cues: [{ at: 0.6, do: [{ act: 'caption', text: `The spell hall: the ${n} spells of the Magic branch, one after the other` }] }],
+    shots: [{ at: 0, cam: 'move', name: 'the hall', from: [34, 9, 31], to: [26, 5, 27], look: [18, 1.2, 13], dur: 7, lens: { fov: 55 } }],
+  };
+}
+function endBeat(n) {
+  return {
+    id: 'end',
+    title: 'The hall is yours',
+    dur: 5,
+    enter: [hook('reset')],
+    cues: [{ at: 0.4, do: [{ act: 'caption', text: `All ${n} spells cast. The hall is yours to walk.` }] }],
+    shots: [{ at: 0, cam: 'move', name: 'the hall at the end', from: [18, 4, 27], to: [18, 9, 31], look: [18, 1.2, 12], dur: 5, lens: { fov: 55 } }],
+  };
+}
+
+/**
+ * The film's data: from the tree as it is now; over a film saved with the scene (its beats as they
+ * are, in its order), the tree's nodes it has no beat for added before its end, beats of spells no
+ * longer in the tree left out.
+ */
+export function spellFilm(saved = null) {
+  const nodes = magicNodes();
+  const n = nodes.length;
+  const fresh = [introBeat(n), ...nodes.map((N, k) => spellBeat(N, k + 1, n)), endBeat(n)];
+  if (!saved?.beats?.length) return { hooks: 'spellHall', handOver: { hook: 'handOver' }, beats: fresh };
+  const ids = new Set(nodes.map((N) => `spell:${N.id}`));
+  const beats = saved.beats.filter((B) => !String(B.id).startsWith('spell:') || ids.has(B.id));
+  const have = new Set(beats.map((B) => B.id));
+  const missing = fresh.filter((B) => !have.has(B.id));
+  const end = beats.findIndex((B) => B.id === 'end');
+  beats.splice(end < 0 ? beats.length : end, 0, ...missing.filter((B) => B.id !== 'intro' && B.id !== 'end'));
+  if (!have.has('intro')) beats.unshift(missing.find((B) => B.id === 'intro'));
+  if (!have.has('end')) beats.push(missing.find((B) => B.id === 'end'));
+  return { hooks: 'spellHall', handOver: { hook: 'handOver' }, ...saved, beats };
+}
+
+// ---------------------------------------------------------------- the film's code (by name)
+
+/** What a rule's prep sets up. */
+export const PREPS = {
+  /** A grey, misty sky (for the clear sky to clear). */
+  overcast: (I) => I.weather({ clouds: 1, cloudKind: 'stratus', sunshine: 0.12, fog: 0.35, rain: 2, humidity: 0.92 }),
+  /** A heavy zone on the brutes, to dispel. */
+  zoneFirst: (I) => I.castNow('heavy', { target: 'brutes' }),
+  /** The brutes walking west across where the zone will be. */
+  walkBrutes: (I) => {
+    for (const id of ['brute1', 'brute2', 'brute3']) {
+      const e = I.man(id);
+      if (e) I.walk(id, [[e.p[0] - 5.5, e.p[1], e.p[2]]], { speed: 1.1, anim: 'idle' });
+    }
+  },
+  /** His apprentices walking round him, twice. */
+  circleApprentices: (I) => {
+    const c = I.at(HALL.mark);
+    ['ada', 'bo'].forEach((id, j) => {
+      const pts = [];
+      for (let k = 1; k <= 16; k++) {
+        const a = Math.PI * (j + k / 4);
+        pts.push([c[0] + Math.cos(a) * 2.2, c[1], c[2] + Math.sin(a) * 2.2]);
+      }
+      I.walk(id, pts, { speed: 1.2, anim: 'idle' });
+    });
+  },
+};
+
+export const SPELL_HOOKS = {
+  reset(I, a = {}) {
+    I.reset(a.spell ?? null);
+  },
+  prep(I, a = {}) {
+    const R = ruleOf(a.spell);
+    PREPS[R.prep]?.(I, R);
+  },
+  cast(I, a = {}) {
+    I.castNow(a.spell);
+  },
+  then(I, a = {}) {
+    const R = ruleOf(a.spell);
+    if (R.then === 'throw') I.throwHeld(R.throwAt);
+    else if (R.then === 'toss') I.toss();
+  },
+  handOver(I) {
+    const s = HALL.mark;
+    I.stage.handOver?.({ p: I.at([s[0], 24]), yaw: Math.PI });
+  },
+};
+
+/** The film hydrated for the director (a saved film: its beats kept, the tree's new nodes added). */
+export function spellScript(film = null) {
+  return hydrateFilm(spellFilm(film), SPELL_HOOKS);
+}

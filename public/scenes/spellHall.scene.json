@@ -1,0 +1,441 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "spellHall",
+ "name": "The spell hall: a magician casts every spell of the skill tree",
+ "description": "A walled courtyard under an open sky where a magician steps through every node of the skill tree’s Magic branch, one spell after the other, each at a target fit for it: a gust at a smoking brazier, a fire bolt into a straw dummy, a ward of mist, a chair lifted and thrown at the wooden wall, a blink, his circle made unseen (the dog still smells them), a brute lifted and flung into the pond, the storm wind, fog, a clear sky, rain, snow, hail, the day turned, a gravity zone dispelled, weightless, light and heavy gravity, a lift, a well, a push, slow time, haste and a stasis. A caption names each spell and its node; the area is put back as it was before the next. The film pane lists one beat per spell (jump to any); Esc skips to the end and you walk the hall. Walls of stone, brick, wood and steel, a house with a door, a pond, training dummies, brutes, his apprentices, a dog, things to lift. src/spellHall/.",
+ "start": {
+  "as": "movie"
+ },
+ "scene": {
+  "name": "The spell hall: a magician casts every spell of the skill tree",
+  "description": "A walled courtyard under an open sky where a magician steps through every node of the skill tree’s Magic branch, one spell after the other, each at a target fit for it: a gust at a smoking brazier, a fire bolt into a straw dummy, a ward of mist, a chair lifted and thrown at the wooden wall, a blink, his circle made unseen (the dog still smells them), a brute lifted and flung into the pond, the storm wind, fog, a clear sky, rain, snow, hail, the day turned, a gravity zone dispelled, weightless, light and heavy gravity, a lift, a well, a push, slow time, haste and a stasis. A caption names each spell and its node; the area is put back as it was before the next. The film pane lists one beat per spell (jump to any); Esc skips to the end and you walk the hall. Walls of stone, brick, wood and steel, a house with a door, a pond, training dummies, brutes, his apprentices, a dog, things to lift. src/spellHall/.",
+  "spellHall": true,
+  "world": {
+   "size": [
+    36,
+    10,
+    26
+   ],
+   "h": 0.25,
+   "ground": "stone"
+  },
+  "weather": {
+   "ambient": 16,
+   "humidity": 0.55,
+   "windSpeed": 1.2,
+   "windDir": 200,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.85,
+   "clouds": 0.25,
+   "cloudKind": "cumulus",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "autumn",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 270,
+   "year": 2026,
+   "time": 14.5,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    18,
+    8,
+    33
+   ],
+   "target": [
+    18,
+    2.5,
+    13
+   ],
+   "edge": "grass"
+  },
+  "walkStart": {
+   "p": [
+    18,
+    null,
+    24
+   ],
+   "yaw": 3.141592653589793
+  },
+  "objects": [
+   {
+    "type": "terrain",
+    "params": {
+     "width": 36,
+     "depth": 26,
+     "base": 1.5,
+     "surface": "grass",
+     "moisture": 0.25,
+     "edge": 0,
+     "areas": [
+      {
+       "name": "Court",
+       "shape": "rectangle",
+       "x": 4,
+       "z": 0,
+       "width": 26,
+       "depth": 24,
+       "height": 0,
+       "slope": 0,
+       "surface": "paving"
+      },
+      {
+       "name": "Pond",
+       "shape": "ellipse",
+       "x": -11.5,
+       "z": 3,
+       "width": 7,
+       "depth": 5.5,
+       "height": -1.3,
+       "slope": 1.6,
+       "surface": "water",
+       "level": -0.2
+      }
+     ]
+    },
+    "x": 18,
+    "z": 13
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 4.5,
+     "height": 2.6,
+     "thickness": 0.5,
+     "material": "stone"
+    },
+    "x": 6,
+    "z": 4.5,
+    "y": "auto"
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 4.5,
+     "height": 2.6,
+     "thickness": 0.5,
+     "material": "brick"
+    },
+    "x": 12,
+    "z": 4.5,
+    "y": "auto"
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 4.5,
+     "height": 2.6,
+     "thickness": 0.25,
+     "material": "wood"
+    },
+    "x": 18,
+    "z": 4.5,
+    "y": "auto"
+   },
+   {
+    "type": "wall",
+    "params": {
+     "length": 4.5,
+     "height": 2.6,
+     "thickness": 0.25,
+     "material": "steel"
+    },
+    "x": 24,
+    "z": 4.5,
+    "y": "auto"
+   },
+   {
+    "type": "villageHouse",
+    "params": {
+     "width": 6,
+     "depth": 4.5,
+     "storeys": 1,
+     "ground": "stone",
+     "roof": "tiles",
+     "plasterColor": "white",
+     "seed": 24
+    },
+    "x": 31,
+    "z": 5.5,
+    "y": "auto"
+   },
+   {
+    "type": "trainingDummy",
+    "params": {},
+    "x": 25,
+    "z": 12.5,
+    "y": "auto"
+   },
+   {
+    "type": "trainingDummy",
+    "params": {},
+    "x": 27.5,
+    "z": 14.5,
+    "y": "auto"
+   },
+   {
+    "type": "trainingDummy",
+    "params": {},
+    "x": 25,
+    "z": 16.5,
+    "y": "auto"
+   },
+   {
+    "type": "brazier",
+    "params": {
+     "height": 0.95,
+     "radius": 0.35,
+     "smoke": 1.1
+    },
+    "x": 13,
+    "z": 10.5,
+    "y": "auto"
+   },
+   {
+    "type": "woodPile",
+    "params": {
+     "arrangement": "stack",
+     "logs": 10,
+     "logLength": 1.2,
+     "logRadius": 0.12,
+     "moisture": 0.15,
+     "stones": false
+    },
+    "x": 21,
+    "z": 10,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "birch",
+     "height": 6.5,
+     "crownRadius": 2.2,
+     "seed": 41
+    },
+    "x": 3,
+    "z": 23,
+    "y": "auto"
+   },
+   {
+    "type": "tree",
+    "params": {
+     "species": "maple",
+     "height": 6.5,
+     "crownRadius": 2.2,
+     "seed": 42
+    },
+    "x": 33,
+    "z": 24,
+    "y": "auto"
+   },
+   {
+    "type": "furniturePiece",
+    "params": {
+     "kind": "chair",
+     "variant": "wooden"
+    },
+    "x": 11.5,
+    "z": 15,
+    "y": "auto"
+   },
+   {
+    "type": "furniturePiece",
+    "params": {
+     "kind": "sideTable"
+    },
+    "x": 10.5,
+    "z": 17.5,
+    "y": "auto"
+   },
+   {
+    "type": "furniturePiece",
+    "params": {
+     "kind": "vase"
+    },
+    "x": 12.8,
+    "z": 17.8,
+    "y": "auto"
+   },
+   {
+    "type": "furniturePiece",
+    "params": {
+     "kind": "pot"
+    },
+    "x": 12.2,
+    "z": 19.6,
+    "y": "auto"
+   },
+   {
+    "type": "enemy",
+    "params": {
+     "count": 1,
+     "spread": 0,
+     "weapon": "unarmed",
+     "patrol": "area",
+     "patrolWidth": 1,
+     "patrolDepth": 1,
+     "hearing": 0,
+     "sightRange": 5,
+     "fov": 60,
+     "flashlight": false,
+     "agent": {
+      "name": "Magus",
+      "archetype": "magician",
+      "skill": "elite"
+     }
+    },
+    "x": 18,
+    "z": 17,
+    "y": "auto"
+   },
+   {
+    "type": "enemy",
+    "params": {
+     "count": 1,
+     "spread": 0,
+     "weapon": "unarmed",
+     "patrol": "area",
+     "patrolWidth": 1,
+     "patrolDepth": 1,
+     "hearing": 0,
+     "sightRange": 5,
+     "fov": 60,
+     "flashlight": false,
+     "agent": {
+      "name": "Ada",
+      "archetype": "magician",
+      "skills": []
+     }
+    },
+    "x": 15.8,
+    "z": 18.6,
+    "y": "auto"
+   },
+   {
+    "type": "enemy",
+    "params": {
+     "count": 1,
+     "spread": 0,
+     "weapon": "unarmed",
+     "patrol": "area",
+     "patrolWidth": 1,
+     "patrolDepth": 1,
+     "hearing": 0,
+     "sightRange": 5,
+     "fov": 60,
+     "flashlight": false,
+     "agent": {
+      "name": "Bo",
+      "archetype": "magician",
+      "skills": []
+     }
+    },
+    "x": 20.2,
+    "z": 18.6,
+    "y": "auto"
+   },
+   {
+    "type": "enemy",
+    "params": {
+     "count": 1,
+     "spread": 0,
+     "weapon": "unarmed",
+     "patrol": "area",
+     "patrolWidth": 1,
+     "patrolDepth": 1,
+     "hearing": 0,
+     "sightRange": 5,
+     "fov": 60,
+     "flashlight": false,
+     "agent": {
+      "name": "Brute 1",
+      "archetype": "soldier",
+      "skills": []
+     }
+    },
+    "x": 27.5,
+    "z": 19.5,
+    "y": "auto"
+   },
+   {
+    "type": "enemy",
+    "params": {
+     "count": 1,
+     "spread": 0,
+     "weapon": "unarmed",
+     "patrol": "area",
+     "patrolWidth": 1,
+     "patrolDepth": 1,
+     "hearing": 0,
+     "sightRange": 5,
+     "fov": 60,
+     "flashlight": false,
+     "agent": {
+      "name": "Brute 2",
+      "archetype": "soldier",
+      "skills": []
+     }
+    },
+    "x": 30,
+    "z": 21,
+    "y": "auto"
+   },
+   {
+    "type": "enemy",
+    "params": {
+     "count": 1,
+     "spread": 0,
+     "weapon": "unarmed",
+     "patrol": "area",
+     "patrolWidth": 1,
+     "patrolDepth": 1,
+     "hearing": 0,
+     "sightRange": 5,
+     "fov": 60,
+     "flashlight": false,
+     "agent": {
+      "name": "Brute 3",
+      "archetype": "soldier",
+      "skills": []
+     }
+    },
+    "x": 27,
+    "z": 22.5,
+    "y": "auto"
+   },
+   {
+    "type": "dog",
+    "params": {
+     "breed": "shepherd",
+     "name": "Grim",
+     "start": "guard",
+     "side": "blue"
+    },
+    "x": 23.5,
+    "z": 21.5,
+    "y": "auto"
+   }
+  ]
+ }
+}

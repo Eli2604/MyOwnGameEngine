@@ -515,6 +515,17 @@
    "bytes": 48359
   },
   {
+   "id": "spellHall",
+   "name": "The spell hall: a magician casts every spell of the skill tree",
+   "file": "spellHall.scene.json",
+   "start": {
+    "as": "movie"
+   },
+   "movie": true,
+   "summary": "A walled courtyard under an open sky where a magician steps through every node of the skill tree’s Magic branch, one spell after the other, each at a target…",
+   "bytes": 9075
+  },
+  {
    "id": "feast",
    "name": "The king's feast: the jester's fire show in the great hall",
    "file": "feast.scene.json",
