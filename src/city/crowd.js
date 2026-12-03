@@ -38,6 +38,8 @@ export function blockGrid(city) {
     if (!f?.length) continue;
     rects.push([Math.min(...f.map((q) => q[0])), Math.min(...f.map((q) => q[1])), Math.max(...f.map((q) => q[0])), Math.max(...f.map((q) => q[1]))]);
   }
+  // (what else stands in the city: the climbing gym, src/portCity.js)
+  for (const r of city.layout.extraBlocks ?? []) rects.push(r.slice());
   let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
   for (const [a, b, c, d] of rects) {
     x0 = Math.min(x0, a);

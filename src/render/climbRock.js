@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { prefetchHolds } from '../models/climbHolds.js';
 import { rockSDF, sdfNormal } from '../models/climbRock.js';
 import { material } from './pbr.js';
+import { gymWallGroup, gymWallMaterials } from './climbGymWall.js';
+import { anchorOf } from '../ai/topRope.js';
+import { lod } from './lod.js';
 
 /**
  * The climbing rocks drawn finely (models/climbRock.js): the face as a mesh of its SDF at a few
@@ -195,6 +198,15 @@ export class ClimbRockRenderer {
     g.matrixAutoUpdate = false;
     g.matrix.copy(M);
     g.matrixWorldNeedsUpdate = true;
+    // (a gym's wall: plywood, volumes and resin holds in their routes' colours: render/climbGymWall.js)
+    if (rec.spec.surface === 'gym') {
+      g.add(gymWallGroup(rec, (this.gymM ??= gymWallMaterials())));
+      g.userData.chalk = new THREE.Group();
+      g.add(g.userData.chalk);
+      this.root.add(g);
+      this.made.set(rec, g);
+      return g;
+    }
     const m = rockFaceMesh(rec.spec);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(m.positions, 3));
@@ -229,34 +241,92 @@ export class ClimbRockRenderer {
    * his belayer at its foot; an anchor bolt on the top over each lane of a roped rock.
    */
   ropes(world, rocks) {
-    if (!this.ropeLine) {
-      this.ropeGeo = new THREE.BufferGeometry();
-      this.ropeGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6 * 3 * 16), 3));
-      this.ropeLine = new THREE.LineSegments(this.ropeGeo, new THREE.LineBasicMaterial({ color: '#d8462a' }));
-      this.ropeLine.frustumCulled = false;
-      this.root.add(this.ropeLine);
+    // (the ropes as thin tubes, a cylinder per straight stretch: a line was a pixel wide at any distance)
+    if (!this.ropeMesh) {
+      const geo = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).translate(0, 0.5, 0);
+      this.ropeMesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 }), 256);
+      this.ropeMesh.frustumCulled = false;
+      this.ropeMesh.castShadow = true;
+      this.root.add(this.ropeMesh);
+      this.ropeTmp = { m: new THREE.Matrix4(), q: new THREE.Quaternion(), a: new THREE.Vector3(), d: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), s: new THREE.Vector3(), c: new THREE.Color() };
     }
-    const P = this.ropeGeo.attributes.position.array;
+    const I = this.ropeMesh, T = this.ropeTmp;
     let n = 0;
-    const seg = (a, b) => {
-      if (n + 6 > P.length) return;
-      P.set(a, n);
-      P.set(b, n + 3);
-      n += 6;
+    const seg = (a, b, col = '#d8462a', r = 0.0055) => {
+      if (n >= I.count) return;
+      T.a.set(a[0], a[1], a[2]);
+      T.d.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+      const L = T.d.length();
+      if (L < 1e-4) return;
+      T.q.setFromUnitVectors(T.up, T.d.multiplyScalar(1 / L));
+      // (no thinner than about a pixel from the camera: a 1 cm rope 10 m off breaks into dots)
+      const C = lod.cam;
+      if (C) r = Math.max(r, 0.0007 * Math.hypot(a[0] + (b[0] - a[0]) / 2 - C[0], a[1] + (b[1] - a[1]) / 2 - C[1], a[2] + (b[2] - a[2]) / 2 - C[2]));
+      T.s.set(r, L, r);
+      T.m.compose(T.a, T.q, T.s);
+      I.setMatrixAt(n, T.m);
+      I.setColorAt(n, T.c.set(col));
+      n++;
     };
+    const Wof = (rec) => {
+      const R = rec.R ?? [1, 0, 0, 0, 1, 0, 0, 0, 1], o = rec.origin;
+      return (q) => [o[0] + R[0] * q[0] + R[1] * q[1] + R[2] * q[2], o[1] + R[3] * q[0] + R[4] * q[1] + R[5] * q[2], o[2] + R[6] * q[0] + R[7] * q[1] + R[8] * q[2]];
+    };
+    const COLS = ['#d8462a', '#2a7fd8', '#e3b21f', '#3aa35a'];
     const roped = [];
-    for (const m of world?.enemies ?? []) if (m.onRock?.rope && m.onRock.pose?.hips) roped.push({ rec: m.onRock.rec, x: m.onRock.lane.x, hips: m.onRock.pose.hips, anchor: m.onRock.rope.anchor });
+    for (const m of world?.enemies ?? []) if (m.onRock?.rope && m.onRock.pose?.hips) roped.push({ rec: m.onRock.rec, x: m.onRock.lane.x, hips: m.onRock.pose.hips, anchor: m.onRock.rope.anchor, rope: m.onRock.rope });
     for (const rec of rocks) if (rec.playerRope) roped.push({ rec, ...rec.playerRope });
+    const used = new Set();
     for (const r of roped) {
-      const R = r.rec.R ?? [1, 0, 0, 0, 1, 0, 0, 0, 1], o = r.rec.origin;
-      const W = (q) => [o[0] + R[0] * q[0] + R[1] * q[1] + R[2] * q[2], o[1] + R[3] * q[0] + R[4] * q[1] + R[5] * q[2], o[2] + R[6] * q[0] + R[7] * q[1] + R[8] * q[2]];
-      const A = W(r.anchor), foot = W([r.anchor[0] + 0.5, 0.9, 1.6]);
-      seg([r.hips[0], r.hips[1] - 0.05, r.hips[2]], A);
-      seg(A, foot);
+      const W = Wof(r.rec);
+      const col = COLS[Math.abs(Math.round(r.x * 3)) % COLS.length];
+      used.add(`${r.rec.origin.join()}|${r.x.toFixed(2)}`);
+      const hips = [r.hips[0], r.hips[1] - 0.05, r.hips[2]];
+      if (r.rope?.auto) {
+        // an auto-belay: its strap from the box on the top down to his harness
+        const S = r.rec.spec;
+        seg(hips, W([r.x, S.h + 0.1, S.h * Math.tan(S.lean) + 0.15]), '#1f3f8f', 0.012);
+        continue;
+      }
+      const belay = r.rope?.belayer ?? W([r.anchor[0] + 0.5, 0.9, 1.6]);
+      if (r.rope?.lead) {
+        // on lead: from his harness down through the quickdraws he has clipped, to his belayer
+        const via = (r.rope.via ?? []).slice().reverse().map(W);
+        let a = hips;
+        for (const q of via) {
+          seg(a, q, col);
+          a = q;
+        }
+        seg(a, belay, col);
+        continue;
+      }
+      const A = W(r.anchor);
+      seg(hips, A, col);
+      seg(A, belay, col);
     }
-    this.ropeGeo.setDrawRange(0, n / 3);
-    this.ropeGeo.attributes.position.needsUpdate = true;
-    this.ropeLine.visible = n > 0;
+    // the top ropes no one is on: both strands down from the anchor to the floor, coiled at its foot
+    for (const rec of rocks) {
+      const S = rec.spec;
+      if (S.surface !== 'gym' || !S.routes) continue;
+      const W = Wof(rec);
+      for (const rt of S.routes) {
+        if (used.has(`${rec.origin.join()}|${rt.u.toFixed(2)}`)) continue;
+        if (S.belay === 'top rope') {
+          const A = anchorOf(S, rt.u);
+          const col = COLS[Math.abs(Math.round(rt.u * 3)) % COLS.length];
+          seg(W([A[0] - 0.03, 0.05, 0.45]), W(A), col);
+          seg(W(A), W([A[0] + 0.05, 0.05, 0.55]), col);
+        } else if (S.belay === 'auto-belay') {
+          // its strap hooked low on the wall, ready
+          const top = W([rt.u, S.h + 0.1, S.h * Math.tan(S.lean) + 0.15]);
+          seg(W([rt.u + 0.35, 1.1, 0.06]), top, '#1f3f8f', 0.012);
+        }
+      }
+    }
+    I.count = Math.max(0, n);
+    I.instanceMatrix.needsUpdate = true;
+    if (I.instanceColor) I.instanceColor.needsUpdate = true;
+    I.visible = n > 0;
   }
   /** Chalk on these holds (local points) of a rock. */
   chalk(rec, holds) {

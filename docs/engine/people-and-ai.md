@@ -2200,6 +2200,92 @@ dialogue) in his left hand by its edge, the right out; walking, in his left hand
 launch, on his lap. Drawn (render/frigateCrew.js Props) on his hands' bones when his full figure
 is, a few sheets, the top one written over; at the pose's point beside the stand-in otherwise.
 
+## The climbing gym's people: members, belayers, the bar (sim/climbGym.js; PLAN3 DR)
+
+The climbing gym in the Port city (world-and-places.md "The climbing gym") has a life of its own,
+pure logic in [sim/climbGym.js](../../src/sim/climbGym.js), stepped with the world (sim/simulation.js);
+its people are people of the world (`w.enemies`: civilians, nobody's enemy, their AI held off with
+`actTask 'gym'`), drawn as anyone is (render/enemies.js: the figures' detail by distance, the faces
+near), their drinks, gear and the chalk dust by render/climbGym.js.
+
+**Who comes, when.** `busyAt(hour)`: closed from 23:00 to 07:00, quiet mornings (0.15–0.3), a lunch
+bump (0.5 at 12:30), packed evenings (1.0 at 18:30–20:30), emptying by 22:30. The target is
+`cap × busyAt × members` (the model's `members` param), `cap` = `GYM.cap` (22) × the quality's
+`crowdNear` (medium and below 22, high 33, ultra 44): the gym full is bounded. On the first step it
+is already as busy as the hour makes it (people mid-session); then arrivals every ~9 s at the
+busiest, fewer as it fills, none past the target; at closing everyone's stay is up.
+
+**A member** (`newMember`): a name, his own looks (ai/archetypes.js `dressedAs`: street clothes,
+a coat when it is cold; climbing clothes — light trousers, a bright T-shirt, climbing shoes — the same
+face, hair and skin), a level (regular, veteran, elite: the hardest route he tries, `MAX_D`), what he
+comes for (bouldering, ropes — most in a pair who arrive together — or training), his pace, his stay
+(7–17 minutes of the world's time), whether he is thirsty after and what he drinks.
+
+**His visit**, a list of tasks done in turn (`stepPerson`), his ways along the hall's way-points
+(`gymLayout` nodes and edges, the shortest path: `nodePath`), the floor under him the mats' tops where
+he is on them (`floorAt`):
+
+1. along the street from either end, in at the door, to the **desk**: his card scanned, a word with
+   the receptionist (a `cardPay` event);
+2. into the **changing room** (men's or women's): on the bench by the lockers, out of his street
+   clothes into his climbing ones (`dress`: his looks and outfit swapped, his gear on: shoes, a chalk
+   bag, a harness for the ropes);
+3. the **warm-up** mats: stretching (the `stretch` clip: arms up and side bends, arm circles, a fold),
+   then chalking up;
+4. **his session**, until his stay is up:
+   - a **boulder problem** (`stepClimb`): a free route not too hard for him; to its foot on the mats,
+     chalk up (`chalkUp`), read it (ai/climbPlan.js: his route's colour only — `m.route`; in a worker
+     in the browser), climb it (ai/climbAI.js: the technique rules, PLAN3 DP); at the top hold
+     (`'topHold'`: a gym's wall is not topped out) matched a moment, then let go: a drop onto the mats,
+     knees bent (`matLand`); on a route near his limit he comes off now and then (`maybeFall`: a foot
+     slips — more often the nearer it is to his hardest), the climb's own fall onto the mats;
+   - **a roped pair** (`stepRopePair`, on the top-rope or the lead wall): both to the route's foot;
+     tying in (`tieIn`), the partner check ("On belay?" "Belay on." "Climbing." "Climb on."); one climbs,
+     the other belays (`belay`: looking up at him, the guide hand up the rope, the brake hand low,
+     taking in); on the lead wall he clips the quickdraws as his hands pass them (`ropeClip`) and the
+     rope runs through those he has clipped (`m.onRock.rope.via`): a fall is a lead fall from the last
+     clip, the slack and the rope's stretch (ai/topRope.js `ropeCatch`, its anchor the last clip); at the
+     top "Take!" and he is lowered off (ai/climbAI.js `lowerOff`); then they swap;
+   - **an auto-belay**: alone, clipped to its strap; let down slowly at the top or after a fall;
+   - **training**: sets on a hangboard (seven seconds hanging, `hang`, a rest, `shakeOut`), ladders up
+     the campus board (`campus`), problems on the system board;
+   - **a rest** on a bench before the walls he climbs on, watching whoever climbs near him (his head
+     turned to the climber), a word with the one beside him now and then (a talk of the story's
+     dialogue, story/dialogue.js, on `w.voyageChats` for the dialogue box);
+5. **the bar** (most, after): see below;
+6. back to the changing room (his street clothes again), out by the door and away along the street.
+
+**The bar** (`stepBar`, `stepBarman`). A queue at the counter (its places `G.bar.queue`); at its head,
+when the bartender is free, he orders (a word each), pays (`payCard`: the card on the reader; the
+takings counted), and waits at the pick-up end. The bartender makes it where it is made: the espresso
+machine (`makeCoffee`: grinding, tamping, the shot, the milk steamed; 16 s for a flat white), the tap
+(`pourWine`: 9 s for a pint), the fridge (a bottle out and opened); carries it to the pick-up end
+(`carryDrink`) and sets it down. The member takes it to a free seat at a table (more likely one where
+someone sits already), sets it before him and drinks (`drinkSit`; `talkSit` when there are others at
+the table, a talk opened), its level going down; he leaves the empty on the table. When a few empties
+stand and no one waits, the bartender goes round the end of the counter, collects them onto his tray
+and washes them at the sink. Each drink's state: ordered, making, carried, ready, held, table, empty,
+tray, clean.
+
+**The climbers' detail** (`climbLod`): the climbs are the costly part (a climber's step ~1 ms in node:
+his statics, his pose). The nearest few to the focus (the player walking, else the camera:
+render/climbGym.js sets `G.focus`; `CLIMB_LOD.full` 3 × crowdNear) within 14 m every step, the rest
+within 26 m every 2nd, beyond every 3rd (the time gone by in one: their moves keep their pace, their
+drawn pose updates less often); a fall, a catch and a lowering every step.
+
+**Cost** (node, warm; the gym full at 18:36, 22 people, ~5–6 on the walls): the gym's world (0.3 m, 1.12 M cells) a
+7.3 ms step empty (it was 24.8 at 0.25 m: the grid made coarser for it); full a median 14 ms, a mean 24 ms a 0.2 s step, of
+which the climbs ~14 ms (a climber's step a median 0.86 ms, p90 9.9, p99 52: the long ones are his route read again —
+ai/climbPlan.js, in a worker in the browser, here in the step) and the rest of the people and the bar ~0.3 ms. In the
+browser (headless GPU Chrome, medium): the gym's step 2.6–3.2 ms on average (the climbs with their LOD, the routes read
+off the main thread), a frame a median 34 ms, p95 64 (no baseline taken). Bounded: at most 22 people (× crowdNear: 33
+high, 44 ultra), the climbs one a route, the far climbers stepped every 2nd or 3rd step; the gear and its meshes only
+within 22 m; the dust a few hundred points.
+
+**Clips** (operator/rig.js ACT_CLIPS): `stretch`, `chalkUp`, `tieIn`, `belay`, `hang`, `campus`,
+`shakeOut`, `payCard`, `carryDrink`, `makeCoffee`; with the bar's (`drinkBar`, `talk`, `wipeBar`,
+`pourWine`), the seated ones (`sitChair`, `drinkSit`, `talkSit`) and the climb's own.
+
 ## Recoil, fragments and falling masonry on a man (PLAN3 DC)
 
 - **His weapon's kick** (ai/recoil.js `riseFor`, `shotReaction`; sim/reaction.js): each round's

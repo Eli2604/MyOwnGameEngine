@@ -20,9 +20,9 @@
    "start": {
     "as": "environment"
    },
-   "places": 131,
+   "places": 132,
    "summary": "A world of its own: a flat coast on the North Sea, a grey breezy morning. You are put down on the quay of a container terminal (after Antwerp's…",
-   "bytes": 734013
+   "bytes": 737707
   },
   {
    "id": "carrier",
@@ -456,16 +456,6 @@
    },
    "summary": "Three sparring pairs (models/throwPair.js): in each one throws the other, again and again: a hip throw, a foot sweep, a shoulder throw. The man thrown goes…",
    "bytes": 3107
-  },
-  {
-   "id": "crag",
-   "name": "Crag: rock climbing (a cliff, a slab, an overhang)",
-   "file": "crag.scene.json",
-   "start": {
-    "as": "environment"
-   },
-   "summary": "Three faces of natural rock side by side on a meadow: a vertical cliff (medium holds), a slab leaning back (easy) and an overhang (hard), each with an arête,…",
-   "bytes": 4558
   },
   {
    "id": "droneCamp",
@@ -929,6 +919,28 @@
    "base": "portCity",
    "zone": "city2",
    "bytes": 201
+  },
+  {
+   "id": "crag",
+   "name": "Port city – Climbing gym (BLOC & ROPE) (the climbing gym, busy on an evening (the Crag that was))",
+   "file": "crag.scene.json",
+   "start": {
+    "as": "environment"
+   },
+   "base": "portCity",
+   "zone": "climbGym",
+   "bytes": 266
+  },
+  {
+   "id": "climbGym",
+   "name": "Port city – Climbing gym (BLOC & ROPE) (the climbing gym)",
+   "file": "climbGym.scene.json",
+   "start": {
+    "as": "environment"
+   },
+   "base": "portCity",
+   "zone": "climbGym",
+   "bytes": 230
   }
  ]
 }

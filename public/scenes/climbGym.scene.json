@@ -1,0 +1,13 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "climbGym",
+ "name": "Port city – Climbing gym (BLOC & ROPE) (the climbing gym)",
+ "start": {
+  "as": "environment"
+ },
+ "base": "portCity",
+ "at": {
+  "zone": "climbGym"
+ }
+}

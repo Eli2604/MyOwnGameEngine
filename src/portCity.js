@@ -3,6 +3,7 @@ import { cityPlace as buildCity } from './city/cityPlace.js';
 import { SEA_Y, LAND, HARBOUR, HIGHWAY, CITY, CITY2, RAILWAY, QUAY_Z, CITY_ENTRY, ROAD_Z, HW, CROSS, SLIP, BLOCKS, GATE_X, TRACKS } from './models/portCoast.js';
 import { STATIONS, TRACK_Z } from './rail/line.js';
 import { STATION, CROSSING } from './rail/plan.js';
+import { gymPlace, GYM_SIZE } from './models/climbGym.js';
 
 /**
  * The Port city world (scenarios.js `portCity`; ?scenario=harbour, highway, city open it at that
@@ -166,6 +167,24 @@ const lineSign = (P, key) => {
   return { type: 'signpost', params: { to: 'railway', label: east ? `Along the line: east to ${CITY2_NAME} (the railway)` : 'Along the line: west to the Port city (the railway)', arriveX: east ? -1.6 : 1.6, arriveZ: 0, arriveYaw: east ? 180 : 0 }, x, z, y: 'auto' };
 };
 
+/**
+ * The climbing gym (PLAN3 DR, models/climbGym.js): in the city's frame, the south end of the car park
+ * by the station road, its glass front on the main avenue (the highway's way in). Its inside a place of
+ * its own ('climbGym'), in by its door; the car park's bays under it left out.
+ */
+export const GYM_AT = { x: 205, z: 121.5, key: 'climbGym' };
+function gymInCity(P, built) {
+  const { W, D } = GYM_SIZE;
+  const r = [GYM_AT.x - W / 2 - 1.5, GYM_AT.z - D / 2 - 1.5, GYM_AT.x + W / 2 + 1.5, GYM_AT.z + D / 2 + 1.5];
+  const L = built?.layout;
+  if (L) {
+    for (const lot of L.parking ?? []) if (lot.spaces) lot.spaces = lot.spaces.filter((s) => s.p[0] < r[0] || s.p[0] > r[2] || s.p[1] < r[1] || s.p[1] > r[3]);
+    // (a block the people on foot go round: src/city/crowd.js blockGrid)
+    (L.extraBlocks ??= []).push([r[0] + 1.5, r[1] + 1.5, r[2] - 1.5, r[3] - 1.5]);
+  }
+  return { type: 'climbGym', name: 'Climbing gym', params: { part: 'outside', doorTo: GYM_AT.key }, x: GYM_AT.x, z: GYM_AT.z, y: P.h, children: [gymPlace(GYM_AT.key)] };
+}
+
 /** The city: its ground and waterfront, the highway's end; in it what the city builder makes. */
 function cityPlace() {
   const P = CITY;
@@ -193,6 +212,8 @@ function cityPlace() {
     objects: [
       { ...landOf(P), params: { ...landOf(P).params, seaOnly: true } },
       ...(built?.objects ?? []),
+      // the climbing gym on the main avenue (its inside a place of its own)
+      ...(built ? [gymInCity(P, built)] : []),
       // where the highway comes in: back out along it
       sign(P, [P.origin[0] + 3, P.origin[2] + CITY_ENTRY[1] - 15], 'highway', 'Road: the highway, west to the harbour', [1.6, 0], 0),
       // the railway: its tracks, the station on the north edge (its trains: the service's, src/rail/trains.js); the way along the line
@@ -259,7 +280,7 @@ function city2Place() {
 }
 
 export const PORT_DESCRIPTION =
-  'A world of its own: a flat coast on the North Sea, a grey breezy morning. You are put down on the quay of a container terminal (after Antwerp\'s Deurganckdok): three ship-to-shore gantry cranes on their rails work a container ship moored alongside, their spreaders swinging boxes over its deck; behind the quay the yard, blocks of stacked 20 and 40 ft containers in the shipping lines\' colours worked by straddle carriers, a block of reefers in their rack, the freight station\'s shed, light masts; along its back a rail spur with a container train; in the east the terminal\'s offices and its gate (four lanes, booths, a canopy, the OCR portal) where the access road leaves for the highway. The highway runs east from the gate: a dual carriageway with a concrete barrier on its median and lighting masts, across the polder, a diamond interchange half way (a crossroad on a bridge over it, slip roads off and on), sign gantries before the exits, to the city\'s west edge. The city lies on the coast beyond: a place of its own, ~300 × 300 m, its waterfront to the south. Signposts at the roads\' ends take you along them (E); zoomed out each place shows as a box.';
+  'A world of its own: a flat coast on the North Sea, a grey breezy morning. You are put down on the quay of a container terminal (after Antwerp\'s Deurganckdok): three ship-to-shore gantry cranes on their rails work a container ship moored alongside, their spreaders swinging boxes over its deck; behind the quay the yard, blocks of stacked 20 and 40 ft containers in the shipping lines\' colours worked by straddle carriers, a block of reefers in their rack, the freight station\'s shed, light masts; along its back a rail spur with a container train; in the east the terminal\'s offices and its gate (four lanes, booths, a canopy, the OCR portal) where the access road leaves for the highway. The highway runs east from the gate: a dual carriageway with a concrete barrier on its median and lighting masts, across the polder, a diamond interchange half way (a crossroad on a bridge over it, slip roads off and on), sign gantries before the exits, to the city\'s west edge. The city lies on the coast beyond: a place of its own, ~300 × 300 m, its waterfront to the south; on its main avenue a climbing gym (BLOC & ROPE: bouldering and rope walls, a training area, a bar; its members coming and going), in by its door. Signposts at the roads\' ends take you along them (E); zoomed out each place shows as a box.';
 
 /** The Port city world scene. */
 export function portCityWorld() {

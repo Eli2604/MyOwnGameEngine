@@ -494,16 +494,17 @@
     <h2 id="sec-humans-skills-and-squads">Humans, skills and squads</h2>
     <div class="topics">
       <article class="topic" id="crag">
-        <h3>Crag: climbing</h3>
-        <p class="lede">A cliff, a slab and an overhang, a climber on each, hand and foot on the holds, resting on top and abseiling down. Then pick a face and climb it yourself.</p>
+        <h3>Climbing gym: bouldering, ropes and a bar</h3>
+        <p class="lede">A busy evening in the city’s climbing gym (BLOC &amp; ROPE, on the Port city’s main avenue): boulderers on the mats, roped pairs on the lead wall, the training area, the bar. People come in from the street, climb their routes by colour and go home. Then pick a route and climb it yourself.</p>
         <h4>What you’ll see</h4>
-        <p>A cliff, a slab and an overhang of natural rock (an arête, a corner with a crack up it, a roof or a bulge, a ledge), a climber on each. At the foot he reads the wall and plans his route; then he climbs it as a climber does: his weight shifted before each reach, his hand shaped to the hold (a crimp, an open hand on a sloper, a pinch, a gaston, a jam in the crack), his feet on their edges, a backstep, a drop knee, a heel hook, a flag against the barn door, a deadpoint for a hold out of reach, a rest to shake out where he tires. A rest on top, an abseil down. Climb yourself.</p>
+        <p>A tall steel hall behind a glass front. Along its back wall the bouldering walls over thick blue crash mats (a slab, a vertical wall, an overhang, a 45° cave, a competition wall with volumes) and the rope walls, 12.5 m high (auto-belays, top ropes with their belayers, a lead wall with quickdraws); routes set in coloured resin holds, each its own grade (Font on the boulders, French on the ropes), chalk on their tops. A training area (hangboards, a campus board, a system board), the warm-up mats, benches to rest and watch, the changing rooms, the desk, and the bar and café by the windows, the city beyond them.</p>
+        <p>Its people, each with his own look: they come along the street, check in at the desk, change out of their street clothes (climbing shoes, a chalk bag, a harness for the ropes), warm up, and climb. A boulderer chalks up, reads his route from its foot and climbs it on its colour only, by the technique rules (his weight over before each reach, his grip shaped to the hold, flags, drop knees, heel hooks), matches the top hold and drops to the mats; pumped on a hard one he falls onto them. Pairs tie in, check each other (“On belay?” “Belay on.”), one leads, clipping the quickdraws as he goes (a fall is a lead fall from his last clip, caught by his partner), is lowered off and they swap. Some train on the hangboards and the campus board. They rest on the benches, watch the others and chat; most end at the bar: queue, order, pay at the reader, wait at the pick-up end while the bartender makes it (the espresso machine, the tap, a bottle from the fridge), take it to a table and drink; he collects the empties and washes them. Then they change again and leave. Quiet in the morning, a lunch bump, packed in the evening, closed at night.</p>
         <h4>How to try it</h4>
-        <p class="keys">Walk to a face, <kbd>E</kbd>; <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> climb, <kbd>Space</kbd> dyno, <kbd>Q</kbd> shake out, <kbd>X</kbd> let go. <kbd>H</kbd> third person on foot.</p>
+        <p class="keys">Walk in (or in by its door from the city's avenue), walk to a wall, <kbd>E</kbd>; <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> climb, <kbd>Space</kbd> dyno, <kbd>Q</kbd> shake out, <kbd>X</kbd> let go. <kbd>H</kbd> third person on foot. The <b>🧗 Routes</b> toggle shows the routes they read.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=crag">Watch</a><a href="./?scenario=crag&amp;walk=1">Walk in</a><a href="./showcase.html#crag">Its card in the showcase</a></div>
+        <div class="links"><a href="./?scenario=crag">Watch</a><a href="./?scenario=crag&amp;walk=1">Walk in</a><a href="./?scenario=city">The city (its door on the main avenue)</a><a href="./showcase.html#crag">Its card in the showcase</a></div>
         <h4>Source files</h4>
-        <p class="src">models/climbRock.js · ai/climb.js · ai/climbTech.js · ai/climbPlan.js · ai/climbAI.js · walk/rockClimb.js</p>
+        <p class="src">models/climbGym.js · sim/climbGym.js · render/climbGym.js · render/climbGymWall.js · models/climbRock.js · ai/climb.js · ai/climbTech.js · ai/climbPlan.js · ai/climbAI.js · walk/rockClimb.js</p>
       </article>
       <article class="topic" id="climb-routes">
         <h3>Climbing routes: the plan he reads</h3>
@@ -511,9 +512,9 @@
         <h4>What you’ll see</h4>
         <p>With <b>🧗 Routes</b> on, over each climber's wall: a line through the holds in the order he will take them, each with its number (hands orange, feet blue, the crux red, <b>R</b> where he rests and shakes out), the moves he has done greyed; and see-through ghosts of him in the positions he expects to take along it (his own figure posed by his IK at those stances). A hold that breaks, or a stance that does not hold him, and he reads the wall again from where he hangs: the route redrawn.</p>
         <h4>How to try it</h4>
-        <p class="keys">The <b>🧗 Routes</b> toggle: in the editor's Scene tools, or in the Rig's bar (one setting). Open the crag and watch.</p>
+        <p class="keys">The <b>🧗 Routes</b> toggle: in the editor's Scene tools, or in the Rig's bar (one setting). Open the climbing gym and watch.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=crag">The crag</a><a href="#crag">Crag: climbing</a></div>
+        <div class="links"><a href="./?scenario=crag">The climbing gym</a><a href="#crag">Climbing gym: bouldering, ropes and a bar</a></div>
         <h4>Source files</h4>
         <p class="src">ai/climbPlan.js · ai/climbPlan.worker.js · ai/climbTech.js · render/climbRoute.js · ui/routeToggle.js</p>
       </article>

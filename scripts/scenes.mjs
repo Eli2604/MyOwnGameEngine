@@ -44,6 +44,8 @@ const VARIANT_NOTES = {
   gasCylinders: 'the gas cylinders in the store room',
   hallway: "the passageway's gas line",
   eastgate: 'Eastgate',
+  crag: 'the climbing gym, busy on an evening (the Crag that was)',
+  climbGym: 'the climbing gym',
 };
 
 /** A film's script as its file has it (scene.film: the intro's, the office raid's), or null. */

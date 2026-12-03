@@ -98,6 +98,10 @@ export const SCENARIO_ALIASES = {
   railway: { scenario: 'portCity', zone: 'railway' },
   city2: { scenario: 'portCity', zone: 'city2' },
   eastgate: { scenario: 'portCity', zone: 'city2' },
+  // the climbing gym in the city (PLAN3 DR, models/climbGym.js; the Crag that was a scene of its own):
+  // inside, on a busy evening (its own clock), from the lobby over the bouldering hall; walking in by the door
+  crag: { scenario: 'portCity', zone: 'climbGym' },
+  climbGym: { scenario: 'portCity', zone: 'climbGym' },
 };
 
 /** A scenario key (old or new) as { scenario, zone, weather? } (zone: null for the scenario's start). */
@@ -1381,24 +1385,6 @@ export const SCENARIOS = {
       { type: 'throwPair', params: { kind: 'mixed', every: 7, delay: 4 }, x: 21, z: 6 },
     ],
   },
-  crag: {
-    name: 'Crag: rock climbing (a cliff, a slab, an overhang)',
-    description: 'Three faces of natural rock side by side on a meadow: a vertical cliff (medium holds), a slab leaning back (easy) and an overhang (hard), each with an arête, a corner with a crack up it, a bulge or a roof and a ledge, the holds the rock’s own. A climber on each reads his wall from its foot and plans his route (🧗 Routes shows it, and ghosts of him along it), climbs it as a climber does (his weight over before each reach, his grip shaped to the hold, his feet on their edges, backsteps, drop knees, heel hooks and flags, a deadpoint where a hold is out of reach, a rest to shake out where he tires), rests on top and abseils down again: watch his hands and feet on the holds, his hips out on the slab and tucked in under the overhang. Walk up to one (Walk through), E to get on: you climb it in third person, W/A/S/D for the next move that way (hold the key), your hands and feet on its holds: jugs, crimps, ledges, pockets, slopers, cracks (models/climbRock.js). On the slab your hips come out over your feet; on the overhang your arms do the work, and your forearms pump on poor holds (watch the bars): Q to shake one out, or you come off. E at the top to top out, X to let go.',
-    world: { size: [32, 12, 22], h: 0.2, ground: 'grass' },
-    weather: w({ ambient: 18, humidity: 0.5, windSpeed: 2, windDir: 0, time: 15, season: 'summer' }),
-    timeScale: 1,
-    view: { camera: [9.5, 3.2, 18.5] },
-    walkStart: { p: [11, null, 19.5], yaw: 0 },
-    objects: [
-      { type: 'climbRock', params: { kind: 'cliff', width: 4, height: 6, grade: 'medium', seed: 3, relief: 'natural' }, x: 6, z: 13 },
-      { type: 'climbRock', params: { kind: 'slab', width: 4, height: 4.5, grade: 'easy', seed: 5, relief: 'natural' }, x: 15, z: 13 },
-      { type: 'climbRock', params: { kind: 'overhang', width: 4, height: 4.5, grade: 'hard', seed: 7, relief: 'natural' }, x: 24, z: 12 },
-      // climbers on each face (models/climber.js): up, a rest on top, an abseil down, and again
-      { type: 'climber', params: { level: 'veteran', rest: 3 }, x: 6, z: 14.2 },
-      { type: 'climber', params: { level: 'regular', rest: 4 }, x: 15, z: 14.2 },
-      { type: 'climber', params: { level: 'elite', rest: 5 }, x: 24, z: 14.2 },
-    ],
-  },
   droneCamp: {
     name: 'Military camp: drone operations desk',
     description: 'A camp with a swarm of drones flown by the group logic of the drones repo (vendor/drones); a drone operator walks to his desk with a monitor per drone and a tactical map; jammers cut the link to the camp or GNSS.',
@@ -1442,6 +1428,30 @@ export const FEAST_SHOTS = {
   king: { cam: [9.4, 2.0, 6.6], look: [13.4, 1.8, 6.6] },
   fireplace: { cam: [7.5, 2.2, 8.4], look: [2.4, 1.2, 6.6] },
   roof: { cam: [8.5, 1.8, 5.2], look: [8, 7.5, 6.6] },
+};
+
+/**
+ * The crag that was a scene of its own (PLAN3 DP: three faces of natural rock on a meadow, a climber on
+ * each): ?scenario=crag is now the climbing gym in the Port city (PLAN3 DR, SCENARIO_ALIASES); the
+ * natural rock and its climbers kept as data (the climbing tests' faces: test/overhang.test.js).
+ */
+export const CRAG_ROCKS = {
+  name: 'Crag: rock climbing (a cliff, a slab, an overhang)',
+  description: 'Three faces of natural rock side by side on a meadow: a vertical cliff (medium holds), a slab leaning back (easy) and an overhang (hard), each with an arête, a corner with a crack up it, a bulge or a roof and a ledge, the holds the rock’s own. A climber on each reads his wall from its foot and plans his route (🧗 Routes shows it, and ghosts of him along it), climbs it as a climber does (his weight over before each reach, his grip shaped to the hold, his feet on their edges, backsteps, drop knees, heel hooks and flags, a deadpoint where a hold is out of reach, a rest to shake out where he tires), rests on top and abseils down again: watch his hands and feet on the holds, his hips out on the slab and tucked in under the overhang. Walk up to one (Walk through), E to get on: you climb it in third person, W/A/S/D for the next move that way (hold the key), your hands and feet on its holds: jugs, crimps, ledges, pockets, slopers, cracks (models/climbRock.js). On the slab your hips come out over your feet; on the overhang your arms do the work, and your forearms pump on poor holds (watch the bars): Q to shake one out, or you come off. E at the top to top out, X to let go.',
+  world: { size: [32, 12, 22], h: 0.2, ground: 'grass' },
+  weather: w({ ambient: 18, humidity: 0.5, windSpeed: 2, windDir: 0, time: 15, season: 'summer' }),
+  timeScale: 1,
+  view: { camera: [9.5, 3.2, 18.5] },
+  walkStart: { p: [11, null, 19.5], yaw: 0 },
+  objects: [
+    { type: 'climbRock', params: { kind: 'cliff', width: 4, height: 6, grade: 'medium', seed: 3, relief: 'natural' }, x: 6, z: 13 },
+    { type: 'climbRock', params: { kind: 'slab', width: 4, height: 4.5, grade: 'easy', seed: 5, relief: 'natural' }, x: 15, z: 13 },
+    { type: 'climbRock', params: { kind: 'overhang', width: 4, height: 4.5, grade: 'hard', seed: 7, relief: 'natural' }, x: 24, z: 12 },
+    // climbers on each face (models/climber.js): up, a rest on top, an abseil down, and again
+    { type: 'climber', params: { level: 'veteran', rest: 3 }, x: 6, z: 14.2 },
+    { type: 'climber', params: { level: 'regular', rest: 4 }, x: 15, z: 14.2 },
+    { type: 'climber', params: { level: 'elite', rest: 5 }, x: 24, z: 14.2 },
+  ],
 };
 
 /** A copy of a scene to edit (its places in objects zones again: models/composite.js). */

@@ -14,6 +14,7 @@ import { railDrawing } from './rail.js';
 import { ShipyardDrawing } from './shipyardDrawing.js';
 import { CastleCourtDrawing } from './castleCourt.js';
 import { GreatHallDrawing } from './greatHall.js';
+import { ClimbGymDrawing } from './climbGym.js';
 import { OfficeDress } from './officeDress.js';
 import { colossusFigure } from './colossusFigure.js';
 
@@ -369,6 +370,12 @@ export class PropsRenderer {
       case 'greatHall': {
         // the castle's great hall and the feast in it (render/greatHall.js)
         const d = new GreatHallDrawing(pr, this.world);
+        this.drawings.push(d);
+        return d.group;
+      }
+      case 'climbGym': {
+        // the climbing gym: its hall, bar, mats, training area, the city through its windows; its drinks and dust (render/climbGym.js)
+        const d = new ClimbGymDrawing(pr, this.world);
         this.drawings.push(d);
         return d.group;
       }
