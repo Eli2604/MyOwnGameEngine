@@ -278,6 +278,7 @@ export class Editor {
       onModule: (k) => this.openModule(k),
       onPick: (k, at) => this.toggleMenu(this.menu.hidden || this.menuFor !== k, k, at),
       onMode: (m) => this.setMode(m),
+      onHelp: () => this.onHelp?.(), // (main.js: the help over the page, on this mode's topic)
     }));
     const bar = (this.bar = T.el);
     // (the Patrols and Movie toggles go with the scene's tools: editor/patrolPanel.js, cinemaPanel.js)

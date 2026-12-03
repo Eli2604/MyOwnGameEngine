@@ -1,7 +1,8 @@
 /**
  * The editor's top bar, in two levels (editor/editor.js builds it, the panels add to it):
  *
- *   top row      the brand, then the modules: 🌍 Scene, 🦴 Rig, 👥 Groups, 📦 Objects, 📖 Story. Each shows
+ *   top row      the brand, then the modules: 🌍 Scene, 🦴 Rig, 👥 Groups, 📦 Objects, 📖 Story, and at its
+ *                end ? Help (onHelp: main.js opens the help on the mode's topic, as F1 does). Each module shows
  *                what is selected in it (the scene, the character or vehicle, the group, the object, the
  *                storyline): its name
  *                makes the module active, its selection (▾) opens the module's picker.
@@ -61,7 +62,7 @@ const make = (tag, cls, text) => {
 
 export class TopBar {
   /**
-   * @param {{ brand?: string, onModule?: (key: string) => void, onPick?: (key: string, anchor: HTMLElement) => void, onMode?: (mode: string) => void, onLeave?: (key: string) => void, onEnter?: (key: string) => void }} o
+   * @param {{ brand?: string, onHelp?: () => void, onModule?: (key: string) => void, onPick?: (key: string, anchor: HTMLElement) => void, onMode?: (mode: string) => void, onLeave?: (key: string) => void, onEnter?: (key: string) => void }} o
    */
   constructor(o = {}) {
     this.o = o;
@@ -97,6 +98,12 @@ export class TopBar {
       this.rows[M.key] = row;
     }
     top.append(mods);
+    // ? Help at the row's end (PLAN3 DN): the help over the page, on the topic of the mode you are in (F1 too)
+    const help = (this.helpBtn = make('button', 'help', '? Help'));
+    help.dataset.help = '';
+    help.title = 'Help (F1): how to use this mode, the editor and the game';
+    help.addEventListener('click', () => this.o.onHelp?.());
+    top.append(help);
     const tools = (this.toolsEl = make('div', 'tools'));
     tools.append(...Object.values(this.rows));
     bar.append(top, tools);

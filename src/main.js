@@ -36,6 +36,7 @@ import { Prebuild } from './sim/prebuild.js';
 import { BakeStore } from './sim/bake.js';
 import { Editor } from './editor/editor.js';
 import { load as loadSettings, save as saveSettings, canonical, PALETTES } from './ui/settings.js';
+import { createHelpOverlay, helpTopicFor } from './ui/helpOverlay.js';
 import { viewModeOf } from './walk/viewMode.js';
 import { seedRandom, setRandomState } from './sim/rng.js';
 import { saveSnapshot, restoreGraph, readMeta, gunzip } from './sim/snapshot.js';
@@ -1874,11 +1875,26 @@ if (Number(qs.get('advance')) > 0) {
 }
 }
 await applyQuery(qs);
-// F1: show / hide the information pane (the scene, its description and the figures)
+// F2 (ui/settings.js info; F1 before PLAN3 DN): show / hide the information pane (the scene, its description and the figures).
+// F1 (help, rebindable): the help over the page (ui/helpOverlay.js, help.html) on the topic for where you are:
+// the controls when walking, else the editor's mode (the Movie's with its panel up).
+const helpOverlay = createHelpOverlay({
+  onScene: async (search) => {
+    if (!(await openPage(search))) location.href = './index.html' + search;
+  },
+});
+const helpTopic = () => helpTopicFor({ mode: editor.mode, walking: walk.active, movie: document.getElementById('moviePanel')?.hidden === false });
+editor.onHelp = () => helpOverlay.open(helpTopic());
 window.addEventListener('keydown', (e) => {
-  if (e.code !== 'F1') return;
-  e.preventDefault();
-  document.getElementById('hud').classList.toggle('shown');
+  const is = (id) => settings.controls.keys[id]?.includes(e.code) || e.code === canonical(id);
+  if (e.repeat || input.capture || (!/^Fd+$/.test(e.code) && e.target?.closest?.('input, textarea, select, [contenteditable]'))) return;
+  if (is('help')) {
+    e.preventDefault();
+    helpOverlay.toggle(helpTopic());
+  } else if (is('info')) {
+    e.preventDefault();
+    document.getElementById('hud').classList.toggle('shown');
+  }
 });
 updateToolHint();
 editor.setMode('play');

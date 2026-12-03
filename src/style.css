@@ -417,6 +417,18 @@ body {
 #modebar .module .msel .caret {
   color: var(--muted);
 }
+/* ? Help at the top row's end (PLAN3 DN) */
+#modebar .top .help {
+  margin-left: auto;
+  padding: 4px 10px;
+  color: var(--muted);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+#modebar .top .help:hover {
+  color: var(--text);
+}
 #modebar .module.on {
   background: var(--accent);
 }

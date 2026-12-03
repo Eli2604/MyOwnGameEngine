@@ -88,6 +88,9 @@ test('the showcase opens its scenes in one page that stays loaded: warmed up fir
   assert.equal(P.win.location.href, './index.html?scenario=intro');
   assert.equal(P.click('./?scenario=crag', { ctrlKey: true }).defaultPrevented, false);
   assert.equal(P.click('./rig.html?tab=skills').defaultPrevented, false);
+  // the help's links (a card's How to ▸, the Help entries) are not the host's: the help opens over the cards (ui/helpOverlay.js)
+  assert.equal(P.click('./help.html#crag').defaultPrevented, false);
+  assert.equal(P.click('./help.html').defaultPrevented, false);
 });
 
 test('showcase.html?scenario=… opened directly starts in that scene (the frame loads it, no warm-up)', async () => {
