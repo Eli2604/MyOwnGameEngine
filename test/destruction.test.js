@@ -258,3 +258,32 @@ test('a meteor strike on the shaking-ground scene: its cost bounded (no stall), 
   // (a loaded machine: generous; the page froze ~20 s before)
   assert.ok(worst < 4000 && total < 30000, `worst step ${worst.toFixed(0)} ms, 20 steps ${total.toFixed(0)} ms`);
 });
+
+test('a building of many stuffs bears its floors by each row’s own: plaster on its walls, concrete slabs, brick walls (not all of the first voxel’s plaster: crushed by a check)', async () => {
+  const { loadCheck } = await import('../src/sim/collapse.js');
+  const sim = createSimulation({ world: { size: [10, 10, 10], h: 0.2, ground: 'concrete' }, objects: [] });
+  const w = sim.world;
+  const O = 7;
+  const put = (x, y, z, m) => {
+    const i = w.idx(x, y, z);
+    w.setVoxel(i, m);
+    w.owner[i] = O;
+  };
+  // three storeys, 8 m square: a 0.4 m slab under each, brick walls 0.4 m thick round it and across it, a plaster skim outside
+  for (let s = 0; s < 3; s++) {
+    const y0 = 1 + s * 15;
+    for (let x = 5; x < 45; x++) for (let z = 5; z < 45; z++) for (let y = y0; y < y0 + 2; y++) put(x, y, z, MAT.concrete);
+    for (let y = y0 + 2; y < y0 + 15; y++)
+      for (let x = 5; x < 45; x++)
+        for (let z = 5; z < 45; z++) {
+          const edge = x < 7 || x >= 43 || z < 7 || z >= 43 || (x >= 24 && x < 26);
+          if (edge) put(x, y, z, MAT.brick);
+        }
+  }
+  for (let y = 1; y < 46; y++) for (let x = 5; x < 45; x++) put(x, y, 4, MAT.plaster);
+  w.rebuildLists?.();
+  const r = loadCheck(sim, O, [5, 6, 1]);
+  assert.ok(r, 'looked at');
+  assert.equal(r.crushed, 0, `nothing crushed (${r.why})`);
+  assert.equal(r.fell, 0);
+});
