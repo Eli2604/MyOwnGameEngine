@@ -13,8 +13,9 @@ import { SNOW_GROUND } from '../sim/snow.js';
  *
  * The surface it lies on is the one drawn (PLAN3 DK): the world's surface (render/worldSurface.js)
  * is drawn from above into a height map now and then (its bed: SnowRenderer.drawBed), and each
- * vertex stands on it where it is within a voxel and a half of the snow's own bed (the simulation's,
- * on the ground's ramps). The drawn ground is smoothed and relaxed off the voxels, coarser far off:
+ * vertex stands on it, eased back to the snow's own bed (the simulation's,
+ * on the ground's ramps) where the two are more than three voxels apart. The drawn ground is smoothed
+ * and relaxed off the voxels (on a slope ~0.7 m over the ramps), coarser far off:
  * on a hill's top the snow stood a metre over it, a white table with its edge in the air, and far
  * off the coarse ground rose through it in squares. The look: a ripple of the wind in it and its
  * grain (in the normal, fading with distance), glints of its crystals catching the sun (each a facet
@@ -233,8 +234,8 @@ export class SnowRenderer {
       this.uniforms.uCell.value = S.sh;
       SNOW_MAP.uSnowMap.value = this.tex;
       SNOW_MAP.uSnowMapK.value.set(1 / S.sh, 1);
-      // (the drawn bed within a voxel and a half of the snow's own)
-      this.uniforms.uBedK.value.w = Math.max(0.3, 1.5 * w.h);
+      // (the drawn bed within three voxels of the snow's own)
+      this.uniforms.uBedK.value.w = Math.max(0.5, 3 * w.h);
     }
     if (S.geomVersion !== this.geomVersion) this.build(S, w);
     // copy the field over a few times a second at most (and when footprints are made)
@@ -328,7 +329,7 @@ export class SnowRenderer {
     scene.background = was.bg;
     scene.fog = was.fog;
     this.uniforms.uBed.value = this.bedRT.texture;
-    U.set(1 / W, 1 / D, 1, Math.max(0.3, 1.5 * (this.world?.h ?? 0.2)));
+    U.set(1 / W, 1 / D, 1, Math.max(0.5, 3 * (this.world?.h ?? 0.2)));
   }
 
   build(S, w) {
@@ -357,7 +358,7 @@ export class SnowRenderer {
       }
     // quads between four cells that can all hold snow, not over a wall's edge
     const step = w.h * 0.8;
-    // (over the ground a voxel's step is joined: the snow there stands on the drawn ground, its
+    // (over the ground a step of a voxel or two is joined: the snow there stands on the drawn ground, its
     // slope, drawBed; where a terrace's ramps cross, the step was left in the snow's own bed and the
     // snow had holes along it in crosses)
     const ground = (j) => S.top[j] >= 0 && SNOW_GROUND.has(MATERIALS[w.mat[S.top[j]]].name);
@@ -371,7 +372,7 @@ export class SnowRenderer {
         if (!cover[a] || !cover[b] || !cover[c] || !cover[d]) continue;
         const lo = Math.min(base[a], base[b], base[c], base[d]);
         const hi = Math.max(base[a], base[b], base[c], base[d]);
-        if (hi - lo > step && !(hi - lo <= w.h * 1.6 && ground(a) && ground(b) && ground(c) && ground(d))) continue;
+        if (hi - lo > step && !(hi - lo <= w.h * 2.6 && ground(a) && ground(b) && ground(c) && ground(d))) continue;
         idx.push(a, c, b, b, c, d);
       }
     if (!idx.length) return;
