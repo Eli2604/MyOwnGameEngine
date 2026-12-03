@@ -57,23 +57,23 @@ function shotsOf(R) {
       { at: R.castAt + 3.5, cam: 'move', name: 'the hall in its weather', from: P([31, G + 3, 25]), to: P([29, G + 7, 27]), look: P([16, G + 1.5, 11]), dur: R.watch, lens: { fov: 58 } },
     ];
   }
-  const T = R.self || R.shot === 'self' ? (R.target ? staticPoint(R.target) : [M[0], G + 1, M[1]]) : staticPoint(R.tk ?? R.target ?? 'brutes');
+  const T = R.self || R.shot === 'self' ? (R.target ? staticPoint(R.target) : [M[0], G + 1, M[2]]) : staticPoint(R.tk ?? R.target ?? 'brutes');
   if (R.shot === 'self') {
     return [
-      { at: 0, cam: 'static', name: 'the magician', pos: P([M[0] + 3.2, G + 1.9, M[1] + 4.2]), look: P([M[0], G + 1.3, M[1] - 0.5]), lens: { fov: 44 } },
-      { at: after, cam: 'static', name: 'round him', pos: P([M[0] + 6.5, G + 3.4, M[1] + 7.5]), look: P([(M[0] + T[0]) / 2, G + 1, (M[1] + T[2]) / 2]), lens: { fov: 50 } },
+      { at: 0, cam: 'static', name: 'the magician', pos: P([M[0] + 3.2, G + 1.9, M[2] + 4.2]), look: P([M[0], G + 1.3, M[2] - 0.5]), lens: { fov: 44 } },
+      { at: after, cam: 'static', name: 'round him', pos: P([M[0] + 6.5, G + 3.4, M[2] + 7.5]), look: P([(M[0] + T[0]) / 2, G + 1, (M[2] + T[2]) / 2]), lens: { fov: 50 } },
     ];
   }
-  const [dx, dz] = norm2(T[0] - M[0], T[2] - M[1]);
+  const [dx, dz] = norm2(T[0] - M[0], T[2] - M[2]);
   const side = [-dz, dx];
-  const D = Math.hypot(T[0] - M[0], T[2] - M[1]);
+  const D = Math.hypot(T[0] - M[0], T[2] - M[2]);
   const back = Math.max(2.8, Math.min(4.5, D * 0.35));
   // the second shot: across, from the side the camera of the first is on, far enough to have it all
   const off = Math.max(5, Math.min(9, D * 0.8));
   const thrown = R.throwAt ? staticPoint(R.throwAt) : null;
   const L2 = thrown ? [(T[0] + thrown[0]) / 2, G + 1, (T[2] + thrown[2]) / 2] : T;
   return [
-    { at: 0, cam: 'static', name: 'over his shoulder', pos: P([M[0] - dx * back + side[0] * 1.3, G + 2.2, M[1] - dz * back + side[1] * 1.3]), look: P([(M[0] + T[0]) / 2, G + 1.2, (M[1] + T[2]) / 2]), lens: { fov: 50 } },
+    { at: 0, cam: 'static', name: 'over his shoulder', pos: P([M[0] - dx * back + side[0] * 1.3, G + 2.2, M[2] - dz * back + side[1] * 1.3]), look: P([(M[0] + T[0]) / 2, G + 1.2, (M[2] + T[2]) / 2]), lens: { fov: 50 } },
     { at: after, cam: 'static', name: 'on its target', pos: P([L2[0] + side[0] * off - dx * 2, G + 2.6, L2[2] + side[1] * off - dz * 2]), look: P([L2[0], Math.max(G + 0.8, L2[1]), L2[2]]), lens: { fov: 52 } },
   ];
 }
@@ -98,7 +98,7 @@ function introBeat(n) {
     dur: 7,
     enter: [hook('reset')],
     cues: [{ at: 0.6, do: [{ act: 'caption', text: `The spell hall: the ${n} spells of the Magic branch, one after the other` }] }],
-    shots: [{ at: 0, cam: 'move', name: 'the hall', from: [34, 9, 31], to: [26, 5, 27], look: [18, 1.2, 13], dur: 7, lens: { fov: 55 } }],
+    shots: [{ at: 0, cam: 'move', name: 'the hall', from: P([34, G + 8, 31]), to: P([27, G + 4, 27.5]), look: P([18, G + 0.6, 13]), dur: 7, lens: { fov: 55 } }],
   };
 }
 function endBeat(n) {
@@ -108,7 +108,7 @@ function endBeat(n) {
     dur: 5,
     enter: [hook('reset')],
     cues: [{ at: 0.4, do: [{ act: 'caption', text: `All ${n} spells cast. The hall is yours to walk.` }] }],
-    shots: [{ at: 0, cam: 'move', name: 'the hall at the end', from: [18, 4, 27], to: [18, 9, 31], look: [18, 1.2, 12], dur: 5, lens: { fov: 55 } }],
+    shots: [{ at: 0, cam: 'move', name: 'the hall at the end', from: P([18, G + 3, 27]), to: P([18, G + 7.5, 31]), look: P([18, G + 0.6, 12]), dur: 5, lens: { fov: 55 } }],
   };
 }
 

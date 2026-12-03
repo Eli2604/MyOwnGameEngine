@@ -1,5 +1,5 @@
 /**
- * The spell hall (?scenario=spellHall; docs/TODO.md item 24, PLAN3 DW): a walled courtyard under
+ * The spell hall (?scenario=spellHall; docs/TODO.md item 24, PLAN3 DW): a courtyard under
  * an open sky where a magician casts every spell of the skill tree's Magic branch, one after the
  * other, each at a target fit for it (src/spellHall/spellFilm.js), so each can be looked at.
  *
@@ -109,7 +109,7 @@ export function spellHallScene() {
   return {
     name: 'The spell hall: a magician casts every spell of the skill tree',
     description:
-      'A walled courtyard under an open sky where a magician steps through every node of the skill tree’s Magic branch, one spell after the other, each at a target fit for it: a gust at a smoking brazier, a fire bolt into a straw dummy, a ward of mist, a chair lifted and thrown at the wooden wall, a blink, his circle made unseen (the dog still smells them), a brute lifted and flung into the pond, the storm wind, fog, a clear sky, rain, snow, hail, the day turned, a gravity zone dispelled, weightless, light and heavy gravity, a lift, a well, a push, slow time, haste and a stasis. A caption names each spell and its node; the area is put back as it was before the next. The film pane lists one beat per spell (jump to any); Esc skips to the end and you walk the hall. Walls of stone, brick, wood and steel, a house with a door, a pond, training dummies, brutes, his apprentices, a dog, things to lift. src/spellHall/.',
+      'A courtyard under an open sky where a magician steps through every node of the skill tree’s Magic branch, one spell after the other, each at a target fit for it: a gust at a smoking brazier, a fire bolt into a straw dummy, a ward of mist, a chair lifted and thrown at the wooden wall, a blink, his circle made unseen (the dog still smells them), a brute lifted and flung into the pond, the storm wind, fog, a clear sky, rain, snow, hail, the day turned, a gravity zone dispelled, weightless, light and heavy gravity, a lift, a well, a push, slow time, haste and a stasis. A caption names each spell and its node; the area is put back as it was before the next. The film pane lists one beat per spell (jump to any); Esc skips to the end and you walk the hall. Walls of stone, brick, wood and steel, a house with a door, a pond, training dummies, brutes, his apprentices, a dog, things to lift. src/spellHall/.',
     spellHall: true,
     world: { size: HALL.size.slice(), h: HALL.h, ground: 'stone' },
     weather: w(HALL_WEATHER),
