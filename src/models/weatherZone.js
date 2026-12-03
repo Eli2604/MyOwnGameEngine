@@ -18,6 +18,7 @@ export default {
     fogHeight: { value: 8, min: 1, max: 100, step: 0.5, label: 'Fog bank height (m)' },
     windSpeed: { value: -1, min: -1, max: 40, step: 0.5, label: 'Wind (m/s, -1: the world’s)' },
     temperature: { value: -99, min: -99, max: 45, step: 0.5, label: 'Air temperature (°C, -99: the world’s)' },
+    dust: { value: -1, min: -1, max: 1, step: 0.05, label: 'Dust in the air (0..1: a still, dusty room; its motes in the sun’s shafts; -1: the world’s)' },
   },
   build(p) {
     return { prims: [], weatherZone: { ...p } };

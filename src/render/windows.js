@@ -158,8 +158,12 @@ export class WindowRenderer {
       for (let k = 0; k + 1 < pts.length; k++) g.add(bar(pts[k], pts[k + 1], t, d, fm));
       for (const b of W.layout?.bars ?? []) g.add(bar(b.a, b.b, t * 0.6, d * 0.8, fm));
       const tint = p.glass === 'stained' ? null : hexRgb(p.tint) ?? GLASS_TYPES.float.tint;
+      const frosted = p.glass === 'frosted' || p.surface === 'frosted';
       const panes = (W.panes ?? []).map((q) => {
-        const mesh = new THREE.Mesh(paneGeometry(p, q), glassMaterial(q.colour ?? tint, q.colour ? 0.72 : 0.16));
+        const mesh = new THREE.Mesh(paneGeometry(p, q), glassMaterial(q.colour ?? tint, q.colour ? 0.72 : frosted ? 0.62 : p.glass === 'thick' ? 0.3 : 0.16));
+        // (frosted: the etched face a matt, milky white; thick: its ripples blur what is seen in it)
+        if (frosted) mesh.material.roughness = 0.6;
+        else if (p.glass === 'thick') mesh.material.roughness = 0.18;
         mesh.renderOrder = 3;
         g.add(mesh);
         return mesh;

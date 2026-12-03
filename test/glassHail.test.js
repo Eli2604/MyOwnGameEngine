@@ -146,3 +146,50 @@ test('walking over broken glass: it crunches; barefoot it cuts the soles, in boo
   walk(C, crawler);
   assert.ok((C.world.playerHits ?? []).some((h) => h.weapon === 'glass'), 'crawling bare-handed: cut');
 });
+
+test('the light through the glass: each kind its own patch; the shafts only where the air scatters', async () => {
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { GlassLight, glassTransmission, shaftAir } = await import('../src/render/glassLight.js');
+  const THREE = await import('three');
+  const sim = createSimulation(cloneScene(SCENARIOS.glassGallery));
+  const w = sim.world;
+  sim.step(sim.dt);
+  const byKind = {};
+  for (const W of w.windows) byKind[glassTransmission(W).kind] ??= glassTransmission(W);
+  assert.deepEqual(Object.keys(byKind).sort(), ['clear', 'frosted', 'leaded', 'stained', 'thick']);
+  const mean = (X) => {
+    let s = [0, 0, 0], n = 0;
+    for (let k = 0; k < X.nu * X.nv; k++) if (X.T[k * 3] < 1 || X.T[k * 3 + 1] < 1) (s[0] += X.T[k * 3]), (s[1] += X.T[k * 3 + 1]), (s[2] += X.T[k * 3 + 2]), n++;
+    return s.map((x) => x / n);
+  };
+  const dark = (X) => X.T.filter((x, i) => i % 3 === 0 && x < 0.1).length / (X.nu * X.nv);
+  assert.ok(mean(byKind.clear)[0] > 0.8, 'float: clear');
+  assert.ok(mean(byKind.frosted)[0] < 0.5 && byKind.frosted.pad > 0, 'frosted: dimmed, a glow round it');
+  assert.ok(dark(byKind.leaded) > 0.05 && dark(byKind.clear) === 0, 'quarries: the cames drawn');
+  const st = mean(byKind.stained);
+  assert.ok(Math.max(...st) - Math.min(...st) > 0.05, 'stained: coloured');
+  assert.ok(byKind.thick.B && byKind.thick.B.some((x) => x > 0.8), 'thick: caustics');
+  // the shafts: in the dusty hall, not in the clean air outside; outdoors fog or rain shows them
+  assert.ok(shaftAir(w, sim.weather, [12, 1.5, 5]) > 0.3);
+  assert.equal(shaftAir(w, sim.weather, [12, 1.5, 13]), 0);
+  assert.ok(shaftAir(w, { ...sim.weather, fog: 0.5 }, [12, 1.5, 13]) > 0.3);
+  assert.ok(shaftAir(w, { ...sim.weather, rain: 10 }, [12, 1.5, 13]) > 0.1);
+  // the patches on the floor behind the windows, moving with the sun
+  const G = new GlassLight(new THREE.Group());
+  G.setWorld(w);
+  G.update(1, [0.37, 0.82, 0.43], 1, sim.weather);
+  const P0 = G.items.map((it) => it.mul.geometry.attributes.position.getX(2));
+  assert.ok(G.items.every((it) => it.g.visible && it.mul.geometry.attributes.position.getY(0) < 0.3), 'on the floor');
+  assert.ok(G.items.every((it) => it.shafts.every((m) => m.visible)), 'shafts in the dust');
+  G.update(1, [0.1, 0.82, 0.55], 1, sim.weather);
+  const P1 = G.items.map((it) => it.mul.geometry.attributes.position.getX(2));
+  assert.ok(P0.every((x, k) => Math.abs(x - P1[k]) > 0.1), 'moved with the sun');
+  G.update(1, [0.1, 0.82, 0.55], 0, sim.weather);
+  assert.ok(G.items.every((it) => !it.g.visible), 'under cloud: none');
+  const t0 = performance.now();
+  for (let k = 0; k < 20; k++) G.update(0.3, [0.37, 0.82, 0.43], 1, sim.weather);
+  const ms = (performance.now() - t0) / 20;
+  console.log(`  glass light: ${ms.toFixed(2)} ms an update (every 0.25 s), ${G.items.length} windows`);
+  assert.ok(ms < 5);
+});
