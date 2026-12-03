@@ -13,12 +13,41 @@ import { DUST } from '../sim/groundDust.js';
  *   DUST_DRAW[level]: slices, steps of the sun's march per cell, uploads a second.
  */
 export const DUST_DRAW = {
-  ultra: { slices: 72, sunSteps: 16, hz: 20 },
-  high: { slices: 52, sunSteps: 12, hz: 15 },
-  medium: { slices: 36, sunSteps: 10, hz: 12 },
-  low: { slices: 22, sunSteps: 6, hz: 8 },
-  lowest: { slices: 12, sunSteps: 4, hz: 6 },
+  ultra: { slices: 48, sunSteps: 16, hz: 15 },
+  high: { slices: 32, sunSteps: 12, hz: 12 },
+  medium: { slices: 22, sunSteps: 10, hz: 10 },
+  low: { slices: 14, sunSteps: 6, hz: 6 },
+  lowest: { slices: 8, sunSteps: 4, hz: 5 },
 };
+
+/** A tiling 3D value noise (32³, two octaves baked): the wisps sampled from it, not hashed per pixel. */
+function noiseTexture() {
+  const N = 32, d = new Uint8Array(N * N * N);
+  const h = (x, y, z) => {
+    let s = ((x & 31) * 73856093) ^ ((y & 31) * 19349663) ^ ((z & 31) * 83492791);
+    s = (s ^ (s >>> 13)) * 1274126177;
+    return ((s ^ (s >>> 16)) >>> 0) / 4294967296;
+  };
+  const vn = (x, y, z, f) => {
+    const X = x * f, Y = y * f, Z = z * f;
+    const xi = Math.floor(X), yi = Math.floor(Y), zi = Math.floor(Z);
+    const sm = (t) => t * t * (3 - 2 * t);
+    const fx = sm(X - xi), fy = sm(Y - yi), fz = sm(Z - zi);
+    const m = Math.round(32 * f); // (the lattice's cells across the texture: periodic over it)
+    const md = (v) => ((v % m) + m) % m;
+    const g = (a, b, c) => h(md(xi + a) + 7 * m, md(yi + b), md(zi + c));
+    const l = (a, b, t) => a + (b - a) * t;
+    return l(l(l(g(0, 0, 0), g(1, 0, 0), fx), l(g(0, 1, 0), g(1, 1, 0), fx), fy), l(l(g(0, 0, 1), g(1, 0, 1), fx), l(g(0, 1, 1), g(1, 1, 1), fx), fy), fz);
+  };
+  for (let z = 0; z < N; z++) for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) d[x + N * (y + N * z)] = Math.round(255 * (0.65 * vn(x, y, z, 1 / 8) + 0.35 * vn(x, y, z, 1 / 4)));
+  const t = new THREE.Data3DTexture(d, N, N, N);
+  t.format = THREE.RedFormat;
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
+  t.unpackAlignment = 1;
+  t.needsUpdate = true;
+  return t;
+}
 const RHO_MAX = 0.004; // kg/m³ at the top of the texture's range (τ ~ 2.4 a metre)
 
 const VERT = /* glsl */ `
@@ -45,6 +74,7 @@ const FRAG = /* glsl */ `
 precision highp sampler3D;
 uniform sampler3D uDen;
 uniform sampler3D uSunT;
+uniform sampler3D uNoise;
 uniform vec3 uBoxMin, uBoxSize, uSunDir, uSunCol, uSkyCol;
 uniform float uRhoMax, uK, uDz, uTime;
 uniform vec2 uWind;
@@ -67,7 +97,8 @@ void main() {
   if (rho < 2e-6) discard;
   // wisps: the cells' density eroded by a noise drifting with the wind, boiling up slowly
   vec3 q = p * 1.6 - vec3(uWind.x, 0.0, uWind.y) * uTime * 0.9 - vec3(0.0, uTime * 0.25, 0.0);
-  float n = vn3(q) * 0.6 + vn3(q * 2.7 + 5.0) * 0.3 + vn3(q * 6.1 + 11.0) * 0.1;
+  // (the noise texture tiles every 32 of its texels: 6.4 m at this scale)
+  float n = texture(uNoise, q * 0.15625).r * 0.7 + texture(uNoise, q * 0.47 + 0.31).r * 0.3;
   rho *= mix(0.35, 1.45, smoothstep(0.2, 0.8, n));
   float alpha = 1.0 - exp(-uK * rho * uDz);
   if (alpha < 0.002) discard;
@@ -95,7 +126,7 @@ export class GroundDustRenderer {
     this.skyCol = new THREE.Color(0.5, 0.55, 0.6);
     this.stats = { slices: 0, ms: 0, cells: 0 };
     this.uniforms = {
-      uDen: { value: null }, uSunT: { value: null },
+      uDen: { value: null }, uSunT: { value: null }, uNoise: { value: noiseTexture() },
       uProjInv: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() }, uRootInv: { value: new THREE.Matrix4() },
       uNear: { value: 1 }, uFar: { value: 10 }, uN: { value: 32 }, uRect: { value: new THREE.Vector4(-1, -1, 1, 1) },
       uBoxMin: { value: new THREE.Vector3() }, uBoxSize: { value: new THREE.Vector3(1, 1, 1) },

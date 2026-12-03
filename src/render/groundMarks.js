@@ -81,8 +81,7 @@ varying vec3 vN;
 varying vec3 vW;
 ${COMMON}
 float hAt(vec2 uv, vec2 wp, float k) {
-  float h = texture2D(uTex, uv).r;
-  return h + uMicro * k * clamp(abs(h) / 0.006, 0.0, 1.0) * gmMicro(wp);
+  return texture2D(uTex, uv).r;
 }
 void main() {
   vec4 t = texture2D(uTex, vUv);
@@ -96,6 +95,15 @@ void main() {
   vec2 dx = vec2(e, 0.0), dz = vec2(0.0, e);
   float hx = (hAt(vUv + dx, wp + vec2(uCell, 0.0), 1.0) - hAt(vUv - dx, wp - vec2(uCell, 0.0), 1.0)) / (2.0 * uCell);
   float hz = (hAt(vUv + dz, wp + vec2(0.0, uCell), 1.0) - hAt(vUv - dz, wp - vec2(0.0, uCell), 1.0)) / (2.0 * uCell);
+  // clods and grit where the ground was worked: the micro relief's slope (forward differences)
+  if (uMicro > 0.0) {
+    float wk = clamp(abs(h) / 0.006, 0.0, 1.0);
+    if (wk > 0.0) {
+      float m0 = gmMicro(wp);
+      hx += wk * (gmMicro(wp + vec2(0.01, 0.0)) - m0) / 0.01;
+      hz += wk * (gmMicro(wp + vec2(0.0, 0.01)) - m0) / 0.01;
+    }
+  }
   vec3 nG = normalize(vN);
   vec3 n = normalize(nG + vec3(-hx, 0.0, -hz) * uRelief);
   // the sun's shadow across the marks: a few steps towards it over the heights
@@ -265,8 +273,8 @@ void main() {
   if (abs(h) < 0.0002 && vGait.z * inside < 0.02 && vGait.w * inside < 0.02) discard;
   // the slope of it (m per m): along and across, into the world's x and z
   float ea = 0.02, L = vSize.x, W = vSize.y;
-  float ha = 1.6 * (printH(q + vec2(ea, 0.0)) - printH(q - vec2(ea, 0.0))) / (2.0 * ea * L);
-  float hb = 1.6 * (printH(q + vec2(0.0, ea)) - printH(q - vec2(0.0, ea))) / (2.0 * ea * W);
+  float ha = 1.6 * (printH(q + vec2(ea, 0.0)) - h) / (ea * L);
+  float hb = 1.6 * (printH(q + vec2(0.0, ea)) - h) / (ea * W);
   vec2 fwd = vec2(vRot.y, vRot.x), right = vec2(vRot.x, -vRot.y);
   vec2 g = fwd * ha + right * hb;
   vec3 nG = normalize(vec3(-vSlope.x, 1.0, -vSlope.y));
@@ -278,9 +286,9 @@ void main() {
     // (the sun's way in the print's own frame)
     vec2 sq = vec2(dot(sd, fwd) / L, dot(sd, right) / W);
     float tanE = uSun.y / sl;
-    for (int k = 1; k <= 4; k++) {
+    for (int k = 1; k <= 3; k++) {
       if (k > uShadow) break;
-      float d = float(k) * 0.012;
+      float d = float(k) * 0.016;
       float hk = printH(q + sq * d);
       shadow = min(shadow, 1.0 - 0.85 * clamp((hk - h - d * tanE) / 0.004, 0.0, 1.0));
     }
