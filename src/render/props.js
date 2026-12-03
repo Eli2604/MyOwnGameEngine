@@ -51,6 +51,9 @@ function canvasText(text, w, h, color = '#e8e8e0') {
   return t;
 }
 
+/** Pixels a metre of a deck's markings' decal (case 'deckMarks'; at most a 4096 texture). */
+export const DECK_PPM = 16;
+
 export class PropsRenderer {
   constructor(scene) {
     this.group = new THREE.Group();
@@ -288,6 +291,43 @@ export class PropsRenderer {
         const m = this.mesh(new THREE.PlaneGeometry(pr.w ?? 6, pr.h ?? 4), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 }), g, 0, 0.02, 0);
         m.rotation.x = -Math.PI / 2;
         m.rotation.z = pr.turn ?? 0;
+        return g;
+      }
+      case 'deckMarks': {
+        // a deck's painted markings as one decal over it (models/carrier.js: lines, the foul line, the
+        // spots' rings): drawn on a canvas at DECK_PPM pixels a metre (as far as the GPU's texture
+        // goes), mipmapped, filtered anisotropically: crisp near, not blurred to the far mesh's metre
+        if (typeof document === 'undefined' || typeof document.createElement('canvas').getContext !== 'function') return null;
+        const L = pr.L, B = pr.B;
+        const ppm = Math.min(DECK_PPM, 4096 / Math.max(L, B));
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(L * ppm);
+        cv.height = Math.round(B * ppm);
+        const ctx = cv.getContext('2d');
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        const ox = pr.p[0], oz = pr.p[2];
+        const css = (c) => `rgb(${c.map((v) => Math.round(Math.min(1, v) * 255)).join(',')})`;
+        for (const k of pr.marks) {
+          ctx.globalCompositeOperation = k.clear ? 'destination-out' : 'source-over';
+          ctx.fillStyle = k.clear ? '#000' : css(k.color);
+          if (k.box) ctx.fillRect((k.box[0] - ox) * ppm, (k.box[1] - oz) * ppm, (k.box[2] - k.box[0]) * ppm, (k.box[3] - k.box[1]) * ppm);
+          else {
+            ctx.beginPath();
+            ctx.arc((k.disc[0] - ox) * ppm, (k.disc[1] - oz) * ppm, k.disc[2] * ppm, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.globalCompositeOperation = 'source-over';
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 8;
+        t.generateMipmaps = true;
+        t.minFilter = THREE.LinearMipmapLinearFilter;
+        // (worn paint on a steel deck: matt, a little rougher than the deck's own)
+        const m = this.mesh(new THREE.PlaneGeometry(L, B), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.02, roughness: 0.82, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false }), g, L / 2, 0.012, B / 2);
+        m.rotation.x = -Math.PI / 2;
+        m.receiveShadow = true;
+        m.renderOrder = 1;
         return g;
       }
       case 'helipad': {

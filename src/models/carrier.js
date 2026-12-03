@@ -138,6 +138,19 @@ export const carrierDeck = {
       );
       props.push({ type: 'helipad', p: [c[0], D, c[1]], r: 3.3, text: String(k + 1) });
     }
+    // the markings painted on the deck drawn as one decal (render/props.js deckMarks: crisp at any
+    // distance, its texels mipmapped and filtered at a grazing view), not as the deck's voxels'
+    // colours, which the far mesh (a metre a cell) spread into blurs: the deck under them its grey
+    const GREY = [0.36, 0.37, 0.38];
+    const marks = [];
+    for (const q of prims) {
+      if (q.material !== deck.material || q.mode !== 'replace' || !q.color) continue;
+      const c = q.color;
+      if (q.shape === 'box') marks.push({ box: [q.min[0], q.min[2], q.max[0], q.max[2]], color: c.slice() });
+      else if (q.shape === 'cylinder') marks.push({ disc: [q.a[0], q.a[2], q.r], color: c.slice(), clear: c.every((v, i) => v === GREY[i]) });
+      q.color = GREY;
+    }
+    if (marks.length) props.push({ type: 'deckMarks', p: [-hx, D, -hz], L, B, marks });
     // the hatch down below deck, next to the island
     const hatch = [ix - IL / 2 - 2.5, D, iz - 1];
     prims.push(
