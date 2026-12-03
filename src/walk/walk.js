@@ -43,6 +43,7 @@ import { spellArea, spellAim } from '../ai/magic.js';
 import { dulledState, flashOn, bangOn, dustOn, earDb, dustAt, stepDulledState, DULL } from '../sim/senses.js';
 import { pressureAt, suctionAt } from '../sim/vacuum.js';
 import { waterStirAt } from '../sim/stirrers.js';
+import { startPlunge, stepPlunge, exhale } from '../sim/waterBody.js';
 import { shoot, WEAPONS } from '../sim/wounds.js';
 import { riotKitNear, riotGearHit } from '../city/riot.js';
 import { friendlyInLine, friendlyFireOn } from '../ai/friendlyFire.js';
@@ -2735,7 +2736,20 @@ export class Walkthrough {
     // kept); a weaker or stronger one, you come down slower or faster
     const gz = w.gravityZones ? gravityAt(w, [this.pos.x, this.pos.y + 1, this.pos.z]) : null;
     const gN = gz ? Math.hypot(gz[0], gz[1], gz[2]) : 9.81;
-    if (gN < 1.5 && !this.swimming && !this.trav && !this.ropeRider) {
+    // falling or jumping into deep water from a height (more than a metre over it): you plunge in by
+    // your speed, the water's drag slowing you, and come back up by your lift (what you carry: a heavy
+    // load takes you down), with the splash, the cavity, your air in bubbles (sim/waterBody.js)
+    if (this.swimming && !this.plunge && !this.trav && !this.ropeRider && this.water.air && this.pos.y - this.water.surface > 1) {
+      const S = this.swimAb;
+      this.plunge = startPlunge(w, { p: [this.pos.x, this.pos.y + 0.875, this.pos.z], v: [0, 0, 0], mass: 80 + (this.gear().loadKg ?? 0), kitLift: S?.cls === 'sinks' ? -15 : S?.cls === 'struggles' ? -6 : 0, flat: 1, source: 'player' });
+    }
+    if (this.plunge) {
+      const P = this.plunge;
+      stepPlunge(w, P, dt);
+      // (your feet under your middle; afloat again, the swimming takes you from there)
+      this.pos.y = Math.max(floor, P.y - P.h / 2);
+      if (P.done || !this.swimming) this.plunge = null;
+    } else if (gN < 1.5 && !this.swimming && !this.trav && !this.ropeRider) {
       if (!this.floatSaid) {
         this.say('Weightless – Space to push up, C / Ctrl down; you drift', 4);
         this.floatSaid = true;
@@ -3017,6 +3031,8 @@ export class Walkthrough {
         else if (g.event === 'empty') this.say(`Your ${G.kit.breather === 'scuba' ? 'tank' : 'rebreather'} is empty – up!`, 3);
         fromSet = g.breathing;
         this.bubbles = g.bubbles;
+        // (your breath out from the set, rising: sim/waterBody.js)
+        if (this.bubbles) exhale(sim.world, this, [this.pos.x, this.pos.y + 1.4, this.pos.z], dt, 0.3);
       }
       if (!this.wasUnder) {
         // (a held breath lasts as long as a soldier's would: your fitness, your wind, your health, ai/dive.js)

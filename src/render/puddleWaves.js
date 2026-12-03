@@ -81,7 +81,8 @@ uniform vec4 uDepthBox; // the depth map's box (m)
 uniform vec2 uOrigin; // the window's low corner (m)
 uniform vec2 uShift; // cells the window moved since the last step
 uniform float uN, uCell, uDt, uRain, uStep, uC, uDSlow, uG0, uNu, uMin, uBlock;
-float pwHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// (a hash without sin: sin of a large argument loses its digits on a GPU, the noise in squares far out: PLAN3 DU)
+float pwHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float depthAt(vec2 xz) {
   vec2 uv = (xz - uDepthBox.xy) / (uDepthBox.zw - uDepthBox.xy);
   if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 0.0;

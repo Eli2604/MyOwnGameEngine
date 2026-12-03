@@ -201,11 +201,14 @@ export function groundElevation(w, raw, fine, level, out = new Float32Array(w.nx
           dst[k] = v0;
           continue;
         }
+        // (and over the water's columns next to it: the waterline's voxel steps were a jump from the
+        // water's smoothed depth to the land's smoothed top, so the swash's front, crossing it at its
+        // low heights, filled the sand in the waterline's squares; across it the ramp runs on: PLAN3 DU)
         let sum = 0, m = 0;
         for (let j = Math.max(0, i - r); j <= Math.min(len - 1, i + r); j++) {
           const kk = alongX ? j + nx * o : o + nx * j;
           const v = src[kk];
-          if (raw[kk] > 0 || Math.abs(v - v0) > 0.6) continue;
+          if (Math.abs(v - v0) > 0.6) continue;
           sum += v;
           m++;
         }
@@ -899,7 +902,8 @@ float oIce(vec2 xz) {
   if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 0.0;
   return texture2D(uIceTex, uv).r;
 }
-float oHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// (a hash without sin: sin of a large argument loses its digits on a GPU, the noise in squares far out: PLAN3 DU)
+float oHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float oNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);
@@ -1079,7 +1083,10 @@ float oSwB = 0.0, oSwFoam = 0.0, oSheet = 0.0;
     vec4 sw = swashAt(oxz, uTime);
     float y = oSwash(e, sw, oSwB);
     float s = sw.x - e;
-    if (s < 0.0 && e > -0.2) discard;
+    // (the run-down too: the front drawn back under the still level bares the beach's face as it
+    // goes, its ragged lobed edge; cut only above −0.2 m the edge was that depth's contour, a straight
+    // line along the beach in a backwash frame)
+    if (s < 0.0 && e > -0.42) discard;
     // (and where the mesh between its vertices dips under the sand: the edge where the sand says, not along the triangles)
     if (e > -0.05 && vOWorld.y - uLevel < e - 0.004) discard;
     oSheet = max(0.0, mix(oDep + vOWorld.y - uLevel, y - e, oSwB));

@@ -254,6 +254,7 @@ export function terrainField(p, h) {
         const t = Math.max(0, Math.min(1, d / p.edge));
         ground[i + nx * k] = base * t * t * (3 - 2 * t);
       }
+  let bankOf = null;
   (p.areas ?? []).forEach((a0, n) => {
     if (!a0 || a0.enabled === false) return;
     const a = resolveArea(a0);
@@ -280,6 +281,8 @@ export function terrainField(p, h) {
         if (S?.dunes && a.dunes > 0) ground[c] += a.dunes * w * duneProfile(x, z, a.duneDir ?? 0, seed);
         if (S?.beach && a.beachDrop > 0) ground[c] -= a.beachDrop * w * Math.min(1, Math.max(0, 0.5 + toArea(a, x, z)[1] / Math.max(0.2, a.depth)));
         if (!S) continue; // ('keep': its height only)
+        // (a pond's bed: the surface it lies in kept, for its bank above the water: below)
+        if (a.surface === 'water' && surf[c] !== si) (bankOf ??= new Int16Array(N).fill(-1))[c] = surf[c];
         surf[c] = si;
         if (spec) spec[c] = 0;
         moist[c] = a.moisture ?? p.moisture;
@@ -296,6 +299,13 @@ export function terrainField(p, h) {
   const AR = (p.areas ?? []).filter((a) => a && a.enabled !== false && a.character && a.character !== 'none').map(resolveArea);
   if (AR.length) applyCharacters({ nx, nz, hx, hz, h, ground, surf, fluid, snow, heat, keep, painted, vents, spec }, p, AR, { SURFACES, SURFACE_KEYS, areaInside, areaWeight, areaRadius });
   for (let c = 0; c < N; c++) if (ground[c] < 0) ground[c] = 0;
+  // a pond's bank above its water is the ground it was dug in (the grass, the soil), its mud only at
+  // the water and a hand or two over it, where the water wets it (PLAN3 DU: a mud ring in the voxels'
+  // squares round every pond, up the whole slope of its hollow)
+  if (bankOf) {
+    const wetUp = Math.max(0.3, 0.6 * h);
+    for (let c = 0; c < N; c++) if (bankOf[c] >= 0 && ground[c] > fluid[c] + wetUp && !painted?.[c]) surf[c] = bankOf[c];
+  }
   return { nx, nz, hx, hz, x0, z0, h, ground, surf, moist, tall, fluid, snow, heat, keep, vents, ...(HM ? { spec, depth, ground0, palette: HM.palette } : {}) };
 }
 

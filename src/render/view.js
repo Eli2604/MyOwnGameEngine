@@ -120,6 +120,7 @@ import { SkyRenderer, sunColor } from './sky.js';
 import { lod, projection } from './lod.js';
 import { InlandWaterRenderer, WATER_UNIFORMS, setWaterWeather, setWaterSun, setWaterSea } from './waterSurface.js';
 import { WaterFxRenderer } from './waterFx.js';
+import { BubbleRenderer } from './bubbles.js';
 import { WaterMirror } from './waterMirror.js';
 import { StirrerRenderer } from './stirrers.js';
 import { RopeRenderer } from './ropes.js';
@@ -388,6 +389,7 @@ export class View {
     this.ice = new IceRenderer(this.root); // ice on the water (sim/ice.js)
     this.inland = new InlandWaterRenderer(this.root); // the surface of ponds, lakes, the canal (render/waterSurface.js)
     this.waterFx = new WaterFxRenderer(); // the waves of bodies moving through the water, the blood in it (render/waterFx.js)
+    this.bubbles = new BubbleRenderer(this.root); // the air under water rising (sim/waterBody.js w.bubbles)
     // water's reflection (the scene mirrored at its level) and refraction (the scene behind it bent) (render/waterMirror.js)
     this.waterMirror = new WaterMirror(this.renderer);
     this.setWaterReflections('planar');
@@ -767,6 +769,7 @@ export class View {
     this.puddles.setWorld(world);
     this.ice.setWorld(world);
     this.inland.setWorld(world);
+    this.bubbles.setWorld(world);
     this.stirrers.setWorld(world);
     this.ropes.setWorld(world);
     this.volume.setWorld(world);
@@ -1205,6 +1208,7 @@ export class View {
       const f = tg && Math.hypot(tg.x - c[0], tg.z - c[2]) < 60 ? [tg.x, tg.z] : [c[0] + dir.x * far, c[2] + dir.z * far];
       this.waterFx.update(this.world, f, dt);
     }
+    this.bubbles.update(this.camera, this.renderer?.domElement?.height ?? 720);
     this.stirrers.update(this.world.time ?? 0);
     if (this.sea) this.ocean.setVortices(this.stirrers.vortices());
   }

@@ -1185,6 +1185,125 @@ Water's surface works as the glass does (render/windows.js), with water's own in
   range (render/pbr.js pbrMain; from 5594fb70 every pond and stream drew black until branch
   `blackWater`). A black water: read the copy (WaterMirror.behind) for NaN before the water's shader.
 
+## One engine: the water (PLAN3 DU)
+
+The water was drawn and simulated by about a dozen pieces, so a fix in one scene did not reach the others
+(docs/TODO.md "One engine for all scenes"): the wakes and splashes worked on rainyYard's pond, while the
+armour range's pond was blocky and the tank drove through it without a wave or a splash. The audit
+(2026-12-03):
+
+| Piece | What it does | Scenes | Overlap, and now |
+|---|---|---|---|
+| render/waterOptics.js | the optics of natural water as GLSL (`WATER_GLSL` absorption, scattering, turbidity, caustics, glint, Fresnel; `WATER_SURFACE_GLSL` reflection and refraction; `WAKE_GLSL` the wave field's height and slope, the blood) | every water | already the one shader; kept |
+| render/waterSurface.js | `WATER_UNIFORMS` (the sun, the weather's water, the wake and blood textures, the rings, the mirror); `addUnderwater` (floors seen through the sea); `InlandWaterRenderer` (ponds, lakes, canals, rivers' voxel water) | every scene with voxel water | the inland sheet was a quad per voxel column: on a 1 m world a pond in 1 m steps and the bow waves read at 1 m; a vehicle standing in it cut a hole. Now subdivided to ~0.25 m, its outline rounded off the voxels' steps, a hull seen through (below) |
+| render/ocean.js, render/oceanShore.js | the sea: Gerstner waves by the sea state, the shore's wave (shoaling, refraction, breaking), the swash up the sand (DL) | the sea scenes | the same optics and wake (`WAKE_GLSL`); kept |
+| render/rainPuddles.js, render/puddleWaves.js | the rain's water on the ground (sim/rainPuddles.js) as a sheet; near the eye its ripples as a GPU wave field | rainy scenes | the same optics and wake; kept (the puddle's fine ripples are the wake field's scale below 0.25 m) |
+| render/puddles.js | water spilled on floors (sim/water.js `w.runoff`: hoses, sprinklers, a breach) as flat blue instanced quads, not the shared shader | fire scenes | a duplicate left (see Left) |
+| render/waterMirror.js | the planar mirror and the copy of the scene behind the water (refraction), one level a frame, by tier | every water | the one optics path; kept |
+| render/waterFx.js | uploads the wake field and the blood tiles as textures | every water | the one interaction layer's drawing; kept |
+| render/waveSpray.js (+ sim/waveSpray.js, sim/hullSpray.js) | spray as a lit volume of soft billboards: waves on rocks and walls, a boat's bow, a vehicle's sheet off its wheels, a runner's feet | the sea, fords | the one spray path; the new entry's sheet goes in it too |
+| render/cetaceans.js (+ sim/cetaceans.js `splashAt`) | the crown of drops, the foam, the rings, the sound of a body hitting the water (dolphins, whales, the kraken) | the sea | now the splash of everything going in (`intoWater`) |
+| render/spray.js | the extinguishers' and hoses' jets (points) | fire scenes | a jet, not a water body: left |
+| render/waterworks.js (+ sim/river.js) | the waterfall's sheet, its mist, the river's flow, the wheels | island, mill | the river's current is the water model's flow (`waterBody(...).flow`) |
+| render/shore.js | marram, wrack and shells on a beach | dunes | not water: left |
+| sim/seaState.js | the sea by its floor, the wind and the moon (fetch, shoaling, refraction, breakers, the tide, the swash) | the sea | the waves of the water model's `sea` kind |
+| sim/rainPuddles.js, sim/runoff.js, sim/openWater.js | the rain's water on the ground, its run-off and rills, evaporation | rain, the valley | the water model's `puddle` and `sheet` kinds |
+| sim/waterWake.js | the wave field round the eye (bow waves, wakes, splashes of men, cars, tanks, boats) | every water | the one interaction layer; its `waterDepthAt` now an adapter of the model, so it finds the water under a hull |
+| sim/bloodWater.js | blood in the water, carried and spread | every water | through the same field and textures; kept |
+| sim/wading.js | the forces on a man wading, his rings (`w.wadeRings`, 16 a frame) and his strides' splashes | every water | the rings are older than the wake field and drawn beside it (see Left) |
+| sim/tankCrush.js | a tank's bow: rings and a body splash (`wading.js ring`, `hullSpray.js bodySplash`) and the water's drag | armour range | the tank's waves and sheets now come from the shared layer as every vehicle's (its own rings left: the vehicles' file) |
+| water lookups: sim/seaLife.js `waterColumn`, sim/cetaceans.js `seaAt`, sim/shake.js `waterAt`, sim/stirrers.js `waterSurfaceAt`, physics/forces.js `waterLevelOfWorld`, walk/walk.js `waterAt` | "is there water here, how deep" each its own way (seaAt and the wake field stopped at a tank's top voxel: no water under a hull) | | **sim/waterBody.js** `waterBody`, the one model; the wake field and the physics bodies use it (the others left: see Left) |
+| physics/forces.js `buoyancy` | Archimedes over a body's sample points, the water's drag (debris, crates, vehicles in the shared physics world) | everywhere | now with `onEnter`: a body meeting the water falls in through `intoWater` |
+
+### The model: sim/waterBody.js
+
+`waterBody(w, x, z, { flow, own, from })` → `{ kind, surface, bed, depth, flow [vx, vz], open, mat }` or null.
+One code path for every water; the kinds differ by size, depth and flow: `sea` (at the sea's level, `open` past
+the world's edge, deepening outwards), `lake` (standing, deeper than `LAKE_DEPTH` 3 m), `pond`, `river` (the
+same column running faster than `RIVER_FLOW` 0.15 m/s: sim/river.js, a whirlpool), `puddle` and `sheet` (the
+rain's water on the ground, sim/rainPuddles.js), `spill` (water on a floor, sim/water.js `w.runoff`). A
+vehicle's or a boat's own voxels in a column are seen through (`own`: `w.carOwners`, the floats'), and where a
+hull stands where the water was the level round it (within ~4 m) is taken: a tank wading a pond is in the pond.
+`flow: false` skips the current (the wave field's layout, 25 600 reads every 4 s).
+
+### Going into the water: one interaction layer
+
+- **Moving through it** (as before, PLAN3 DD): `wakeBody` presses a body's bow wave and trough into the wave
+  field (sim/waterWake.js), `stepWaterFx` does every car, truck and tank in a ford and every boat under way, the
+  wading men theirs (sim/wading.js `manInWater`). The armour range's tank had none: the field read its pond
+  through `seaAt`, which stopped at the tank's top voxel. Through `waterBody` it now finds the pond under its
+  hull: its bow wave (0.19 m in node), the sheets off its tracks, the crowns.
+- **Falling in** (`intoWater(w, { p, v, L, mass, air, flat })`): the splash and crown by the speed down and the
+  size (sim/cetaceans.js `splashAt`: S = v·L^¾·flat, its ring, foam and sound); the cavity (`cavityOf`: about
+  the body's size wide, 0.3·L·√Fr + 0.2·L deep, Fr = v²/gL, no deeper than the water) pressed into the wave
+  field as a hole with its rim (`pressCavity`), which the field closes and sends out as rings on every water
+  drawn; a sheet of spray off a hard flat entry; the air taken down (its own, and ~4 % of the cavity's volume
+  trapped as it closes) as bubbles. Entries within 1 m and 0.25 s are one splash (a ragdoll's limbs, a crate's
+  corners).
+- **Down and back up** (`plungeStep`, `startPlunge`, `stepPlunge`): gravity, Archimedes' lift by the share of
+  the body under (its height against the surface), the drag ½·ρ·Cd·A·|v|·v (semi-implicit), the water dragged
+  along (added mass, half its volume's), at the surface a heave damping (the waves it makes carry it away). A
+  man's volume (`manVolume`): his body at 1010 kg/m³, a breath held (4 l), the air in his clothes (3 l), his
+  kit's own lift (ai/dive.js `buoyancy` less the lungs': armour and a pack below 0, a life vest +15 kg). In
+  his clothes he goes down a metre or two from a 5 m fall and comes up afloat with ~90 % of him under; in
+  armour he sinks to the bed; in a vest he floats higher. The air in his clothes seeps out as he goes down.
+- **Bubbles** (`w.bubbles`, `bubbleBurst`, `stepBubbles`; drawn by render/bubbles.js): up to 800, each rising
+  at its terminal speed by its size (`bubbleRise`, Clift, Grace & Weber: ~0.1 m/s at 1 mm, ~0.25-0.3 for
+  2-15 mm wobbling ellipsoids, 0.71·√(g·d) for the caps), growing as the pressure falls (Boyle), zigzagging,
+  bursting at the surface (a fleck of foam into `w.splashFoam`), the big caps breaking up, carried by the
+  current where they were let go; a scuba diver's breath out a burst every few seconds (`exhale`: the squad's
+  `m.bubbles`, yours). Drawn as opaque points before the water, so
+  the water's refraction shows them through the surface, bent and tinted as the bed is.
+- **Who goes in**: a man thrown (a blast, a throw: sim/thrown.js) over water deep enough (`PLUNGE.minDepth`
+  0.9 m) no longer lands on its bed: he plunges (`m.plunge`, `stepPlunges`), his feet under his middle, until
+  the swimming takes him (he is wet: `m.gearWet`); into shallower water he lands on its bed, with the splash;
+  water is no floor to a thrown man (sim/thrown.js `thrownHost`); you, walking or falling off a height (more than a metre)
+  into deep water, fall through the air, go in with the splash and come back up (walk/walk.js); a ragdoll's
+  limbs (sim/bodyRagdoll.js) and the debris, crates and vehicles of the shared physics world
+  (physics/simPhysics.js) get Archimedes and the drag and splash going in (`waterForces`, `bodyEnters`).
+
+### The surface: one renderer, by tier
+
+The sea (render/ocean.js), the inland water (render/waterSurface.js `InlandWaterRenderer`) and the rain's water
+(render/rainPuddles.js) all draw with the one optics (render/waterOptics.js) and read the one wave field and the
+blood; the reflection and refraction by tier (render/waterMirror.js `WATER_REFLECTIONS`, render/quality.js). The
+inland sheet now:
+
+- each voxel column's water in S × S quads, S = h / 0.25 (4 on a 1 m world, 2 at 0.5 m, 1 at 0.25), fewer when
+  more than 48 000 quads would be drawn: the wave field's bow waves, wakes and rings (0.25 m cells) are a real
+  height at its vertices;
+- its outline rounded off the voxels' steps: each corner's coverage (the share of the four columns round it
+  that are water at its level), bilinear across the quads; the water ends where it is a half (`vIWE > 1`
+  discarded), so a stair of columns along a slanting bank is drawn as the slant, a convex corner cut round; the
+  bank's columns at its level or higher carry the sheet where the outline crosses them, under their ground; the
+  edge still fades into the scene behind it where the refraction is on;
+- a vehicle or a boat standing in it seen through (the water under and round the hull, not a hole), and past
+  the air a vehicle has just left (its column's top not yet lowered);
+- a pond's bank above the water is the ground it was dug in (models/terrain.js: the 'water' surface's mud only
+  up to max(0.3 m, 0.6 of a voxel) over its level), not a mud ring in the voxels' squares up its whole hollow.
+
+The sea's and the swash's (DL leftovers): the run-down cut at its ragged front everywhere in the swash band
+(cut only above −0.2 m, the edge was that depth's contour: a straight line along the beach in a backwash
+frame); the swash's ground (render/ocean.js `groundElevation`) smoothed across the waterline, land and water
+together (the front, crossing the jump from the water's depth to the land's top at its low heights, filled the
+sand in the waterline's squares); the water's value noise hashed without `sin` (render/ocean.js `oHash`,
+oceanShore.js `swHash`, waterOptics.js `wHash`, puddleWaves.js, waveSpray.js: sin of a large argument loses its
+digits on the GPU, the foam in squares far from the origin: seaSpray's "square foam").
+
+### Left
+
+- The other water lookups (sim/seaLife.js `waterColumn`, sim/cetaceans.js `seaAt`, sim/shake.js `waterAt`,
+  sim/stirrers.js `waterSurfaceAt`, physics/forces.js `waterLevelOfWorld`, walk/walk.js `waterAt`) still each
+  their own (they agree on still water; only the model sees through a hull and knows the kinds): to move onto
+  `waterBody` one at a time.
+- Three ring systems beside the wave field: the wading rings (`w.wadeRings`), the cetaceans' (`w.splashRings`)
+  and the shake's tremble; a tank's own bow rings (sim/tankCrush.js, the vehicles' file) now beside its wake.
+- render/puddles.js (water spilled on floors) still flat blue quads, not the shared surface.
+- A diver's breath out by his rate, effort and depth, a breath-holder's trickle; the surface's patch of rings
+  spread by the depth. The swash a little coarse at grazing views far off (the sea's mesh).
+- The squad's men knocked into the water by other means than a throw (a fall off a deck, a slip) still settle
+  to the swimming level as before.
+
 ## Known limits
 
 - Moving through water and blood in it (PLAN3 DD): the wave field has no dispersion, so a fast body's
