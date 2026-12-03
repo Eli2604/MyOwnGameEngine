@@ -303,7 +303,7 @@ export function terrainField(p, h) {
   // the water and a hand or two over it, where the water wets it (PLAN3 DU: a mud ring in the voxels'
   // squares round every pond, up the whole slope of its hollow)
   if (bankOf) {
-    const wetUp = Math.max(0.3, 1.5 * h);
+    const wetUp = Math.max(0.3, 0.6 * h);
     for (let c = 0; c < N; c++) if (bankOf[c] >= 0 && ground[c] > fluid[c] + wetUp && !painted?.[c]) surf[c] = bankOf[c];
   }
   return { nx, nz, hx, hz, x0, z0, h, ground, surf, moist, tall, fluid, snow, heat, keep, vents, ...(HM ? { spec, depth, ground0, palette: HM.palette } : {}) };

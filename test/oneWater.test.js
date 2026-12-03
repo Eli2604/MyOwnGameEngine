@@ -247,3 +247,19 @@ test("a diver's breath out: a burst each breath, rising 3 m in ~10 s, carried do
   assert.ok(n0 > 5 && t > 6 && t < 30, `up from 2.8 m in ${t.toFixed(1)} s`);
   assert.ok(mx > 10, `carried downstream (to x ${mx.toFixed(1)})`);
 });
+
+test('thrown into water too shallow to go under (0.75 m): he lands on its bed, but it splashes', async () => {
+  const { w, surface } = pool(0.75);
+  const { blastThrow } = await import('../src/sim/bodyHarm.js');
+  const { stepThrownMen } = await import('../src/sim/thrown.js');
+  w.time = 0;
+  const m = { p: [2.5, surface, 10], health: 100, name: 'test', yaw: 0 };
+  w.enemies = [m];
+  blastThrow({ world: w }, m, [80 * 6, 80 * 5, 0]);
+  for (let t = 0; t < 3; t += 1 / 60) {
+    w.time = t;
+    if (m.thrown) stepThrownMen({ world: w }, 1 / 60);
+  }
+  assert.ok(!m.plunge, 'no plunge');
+  assert.ok((w.splashFx ?? []).some((f) => f.kind === 'crown'), 'a splash');
+});

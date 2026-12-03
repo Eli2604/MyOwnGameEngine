@@ -5,7 +5,7 @@ import { MATERIALS } from './materials.js';
 import { gravityAt } from './gravity.js';
 import { stampBody } from './groundMarks.js';
 import { F_LIQUID } from './world.js';
-import { waterBody, startPlunge, stepPlunge, PLUNGE } from './waterBody.js';
+import { waterBody, startPlunge, stepPlunge, intoWater, PLUNGE } from './waterBody.js';
 import { buoyancy as kitBuoyancy } from '../ai/dive.js';
 
 const GT = [0, 0, 0];
@@ -92,7 +92,13 @@ function plungeIn(w, m) {
   const T = m.thrown;
   if (!T.c || !T.v || T.v[1] >= 0) return false;
   const W = waterBody(w, T.c[0], T.c[2], { flow: false });
-  if (!W || W.depth < PLUNGE.minDepth || T.c[1] - BODY.lie > W.surface + Math.max(0.05, -T.v[1] * 0.02)) return false;
+  if (!W || W.depth < 0.15 || T.c[1] - BODY.lie > W.surface + Math.max(0.05, -T.v[1] * 0.02)) return false;
+  // (too shallow to go under: he lands on its bed, but the water splashes as he goes in)
+  if (W.depth < PLUNGE.minDepth) {
+    if (!T.splashed) intoWater(w, { p: [T.c[0], W.surface, T.c[2]], v: T.v.slice(), L: 1.2, mass: m.mass ?? PERSON_KG, air: 1, flat: 2, source: m });
+    T.splashed = true;
+    return false;
+  }
   const P = startPlunge(w, { p: T.c.slice(), v: T.v.slice(), mass: m.mass ?? PERSON_KG, kitLift: kitLiftOf(m), flat: 2, source: m });
   if (!P) return false;
   m.plunge = P;
