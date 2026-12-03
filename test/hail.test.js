@@ -182,7 +182,9 @@ test('hail breaks the tempered panes too: the rear window under big stones, a si
   const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
   const { hailOnTempered, HAIL_TEMPERED } = await import('../src/sim/crashGlass.js');
   const sc = cloneScene(SCENARIOS.hailstorm);
-  Object.assign(sc.weather, { hailSize: 70, windSpeed: 12 });
+  // (a heavy storm, 50 mm/h of 70 mm stones: a rear window is a small target, and at the scene's 10 mm/h its first hit
+  // comes anywhere from 8 to past 60 s by the seed; at 50 it is hit within seconds whatever the seed)
+  Object.assign(sc.weather, { hailSize: 70, windSpeed: 12, hail: 50 });
   const sim = createSimulation(sc);
   const w = sim.world;
   for (let t = 0; t < 25 && !(w.cars ?? []).some((c) => c.rearWindow); t += sim.dt) sim.step(sim.dt);
