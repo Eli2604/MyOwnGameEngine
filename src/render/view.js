@@ -1815,7 +1815,7 @@ export class View {
     this.coverR?.update(this.cameraLocal());
     this.climbRocks.update(this.climbWorld);
     this.litter.update();
-    this.rainPuddles.update(dt);
+    this.rainPuddles.update(dt, this.renderer, this.cameraLocal()); // (the rain's waves on them near the eye: render/puddleWaves.js)
     this.undersea.update(this.time);
     this.windowsR.update();
     this.updateBeams(sim);

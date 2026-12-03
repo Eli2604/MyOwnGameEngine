@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { WATER_GLSL, WATER_SURFACE_GLSL, WAKE_GLSL } from './waterOptics.js';
 import { WATER_UNIFORMS } from './waterSurface.js';
 import { PUDDLE } from '../sim/rainPuddles.js';
+import { PuddleWaves, PUDDLE_WAVES_GLSL } from './puddleWaves.js';
+import { LIVE } from './quality.js';
 
 const MAX = 80000;
 
@@ -13,7 +15,9 @@ const MAX = 80000;
  * drawn under it is that), the sun's glint, the rain's rings on it; shallow ones fading out at
  * their edges into wet ground. Where it runs (sim/runoff.js, PLAN3 CX): ripples and streaks of
  * foam carried along at its speed, the faster the rougher; brown and opaque with the earth a
- * mudflow carries.
+ * mudflow carries. The rain's rings near the eye are waves (render/puddleWaves.js): they run out,
+ * reflect off the puddle's edge and die out in its shallows; further off drawn as rings, fading out
+ * where it thins to its edge.
  */
 export class RainPuddleRenderer {
   constructor(parent) {
@@ -34,8 +38,9 @@ export class RainPuddleRenderer {
     geo.setIndex(this.aIndex);
     geo.setDrawRange(0, 0);
     const mat = new THREE.MeshStandardMaterial({ color: 0x141a1f, roughness: 0.04, metalness: 0, transparent: true, depthWrite: false });
+    this.waves = new PuddleWaves();
     mat.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, WATER_UNIFORMS);
+      Object.assign(sh.uniforms, WATER_UNIFORMS, this.waves.out);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>\nattribute float aDepth;\nattribute vec3 aFlow;\nvarying float vPD;\nvarying vec3 vPW;\nvarying vec3 vPF;\nvarying vec3 vPK;\n${WAKE_GLSL}`)
         // (the waves of someone running through it: sim/waterWake.js; a sheet a centimetre deep damps them
@@ -43,13 +48,17 @@ export class RainPuddleRenderer {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec2 pkW = (modelMatrix * vec4(transformed, 1.0)).xz;\nvPK = wWakeVary(pkW);\ntransformed.y += wWakeH(pkW);')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvPD = aDepth;\nvPF = aFlow;\nvPW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying float vPD;\nvarying vec3 vPW;\nvarying vec3 vPF;\nvarying vec3 vPK;\nuniform vec3 uWSky;\nvec3 pwN;\nfloat pwFoam;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}`)
+        .replace('#include <common>', `#include <common>\nvarying float vPD;\nvarying vec3 vPW;\nvarying vec3 vPF;\nvarying vec3 vPK;\nuniform vec3 uWSky;\nvec3 pwN;\nfloat pwFoam;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}\n${PUDDLE_WAVES_GLSL}`)
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
 // a film fades into the wet ground, a puddle stands
 diffuseColor.a = smoothstep(${PUDDLE.min.toFixed(4)}, 0.012, vPD) * 0.92;
-vec2 pr = wRainRings(vPW.xz) + wShakeRipples(vPW.xz) + vPK.xy; // (and the ground's tremble: sim/shake.js; the waves of someone running through it: sim/waterWake.js)
+// the rain's rings: near the eye the waves (render/puddleWaves.js: off the edge, dying in the
+// shallows), further off drawn as rings, fading out as the water thins to its edge
+vec3 pwW = pwSlope(vPW.xz);
+vec2 pr = wRainRings(vPW.xz) * (1.0 - pwW.z) * smoothstep(${PUDDLE.min.toFixed(4)}, 0.008, vPD) - pwW.xy * 8.0;
+pr += wShakeRipples(vPW.xz) + vPK.xy; // (and the ground's tremble: sim/shake.js; the waves of someone running through it: sim/waterWake.js)
 // blood in it (sim/bloodWater.js)
 diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vPK.z, 2.0, vec3(1.0));
 float pn = (wNoise(vPW.xz * 3.0 + uWTime * 0.3) - 0.5) * 0.04;
@@ -102,7 +111,7 @@ diffuseColor.a = max(diffuseColor.a, pm * 0.95 * smoothstep(0.0005, 0.004, vPD))
 #include <opaque_fragment>`,
         );
     };
-    mat.customProgramCacheKey = () => 'rain-puddles-v6';
+    mat.customProgramCacheKey = () => 'rain-puddles-v7';
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;
@@ -116,13 +125,24 @@ diffuseColor.a = max(diffuseColor.a, pm * 0.95 * smoothstep(0.0005, 0.004, vPD))
     this.levels = [];
   }
 
-  update(dt) {
+  /** dt (s); renderer, eye ([x, y, z] in the world's frame): for the waves near the eye (render/puddleWaves.js). */
+  update(dt, renderer = null, eye = null) {
     const P = this.world?.puddles;
     const geo = this.mesh.geometry;
     if (!P) {
       geo.setDrawRange(0, 0);
       this.levels = [];
+      this.waves.out.uPWOn.value = 0;
       return;
+    }
+    if (this.waves.P !== P || this.wavesSeen !== P.version) {
+      this.wavesSeen = P.version;
+      this.waves.setDepth(P);
+    }
+    if (eye) {
+      const cx = Math.floor(eye[0] / P.h), cz = Math.floor(eye[2] / P.h);
+      const ground = cx >= 0 && cz >= 0 && cx < P.nx && cz < P.nz ? P.base[cx + P.nx * cz] : 0;
+      this.waves.update(renderer, eye, ground, WATER_UNIFORMS.uWRain.value, LIVE.puddleWaves ?? 0, dt);
     }
     this.t = (this.t ?? 0) + dt;
     if (P.version === this.seen || this.t < 0.5) return;
