@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { AnatomyVision, VISIONS } from '../src/render/anatomyVision.js';
-import { SEGMENTS } from '../src/sim/anatomy.js';
+import { SEGMENTS, STRUCTURES } from '../src/sim/anatomy.js';
 
 test('vision: off draws nothing; x-ray a skeleton per man near the camera, echo his vessels and organs; his wounds marked', () => {
   const root = new THREE.Group();
@@ -27,7 +27,9 @@ test('vision: off draws nothing; x-ray a skeleton per man near the camera, echo 
   // (one mesh a material: userData.parts the pieces merged into it)
   const parts = (g, ...mats) => g.children.filter((m) => mats.includes(m.material)).reduce((n, m) => n + m.userData.parts, 0);
   assert.equal(v.figure('xray', 'stand').children.length, 2, 'x-ray: two draws a man');
-  assert.equal(parts(v.figure('xray', 'stand'), v.mats.bone), SEGMENTS.length, 'a bone per segment');
+  // (a bone per segment, and the anatomy's own: the ribs, sternum, clavicles, scapulae, the pelvis's: sim/anatomy.js STRUCTURES)
+  const nStruct = new Set(STRUCTURES.filter((x) => x.kind === 'bone').map((x) => x.seg)).size;
+  assert.equal(parts(v.figure('xray', 'stand'), v.mats.bone), SEGMENTS.length + nStruct, 'a bone per segment, and the structures with each');
   assert.equal(v.items.get(lying).stance, 'lie');
   assert.equal(v.items.get(lying).marks.children.length, 1, 'the broken bone marked');
   v.setMode('echo');
@@ -35,7 +37,8 @@ test('vision: off draws nothing; x-ray a skeleton per man near the camera, echo 
   const echo = v.figure('echo', 'stand');
   assert.ok(echo.children.length <= 5, `echo: ${echo.children.length} draws a man`);
   assert.ok(parts(echo, v.mats.artery, v.mats.vein) > 10, 'vessels');
-  assert.ok(parts(echo, v.mats.organ) >= 8, 'organs');
+  // (the organs merged by the segment each moves with: the head's, the neck's, the chest's, the abdomen's, the pelvis's)
+  assert.ok(parts(echo, v.mats.organ) >= 5, 'organs');
   assert.equal(v.items.get(lying).marks.children.length, 1, 'the bleed marked');
   // it moves with him
   near.p = [3, 0, 1];

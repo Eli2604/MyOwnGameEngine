@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { MUSCLES, MUSCLE_KEYS, FAT_KEYS, NCH, normalizeLayers, layersPreset, LAYER_PRESET_KEYS, surfaceValues, surfaceOffset, tissueOf, skinDetail, layersStats } from '../src/sim/bodyLayers.js';
 import { Field, encodeField, decodeField, SculptDoc, SculptSession, makePart, bakeSurface, meshNormals, surfaceBasis, mirrorHit, normalizeSculpt, LAT } from '../src/sim/bodySculpt.js';
 import { normalizeBody, bodyStats, bodyPreset, bodyKey, isAverage } from '../src/sim/body.js';
-import { segmentOf, hitAt, pathThrough } from '../src/sim/anatomy.js';
+import { segmentOf, hitAt, pathThrough, vesselRun } from '../src/sim/anatomy.js';
 import { anatomyRecord } from '../src/sim/wounds.js';
 import { normalizeAgent, putAgent, saveLibrary, loadLibrary, agentToMan, squadFromAgents } from '../src/ai/agents.js';
 import { MODELS } from '../src/models/index.js';
@@ -76,7 +76,9 @@ test('layers shape the surface (the shared basis × his values) and the tissue d
     assert.ok(s.r > s0.r + 0.01, `${k}: thigh ${s.r}`);
     assert.ok(s.tissue[more] > 0.01, k);
     const fem = (S) => S.vessels.find((v) => v.name === 'femoral artery');
-    assert.ok(s.r * (1 - fem(s).off) > s0.r * (1 - fem(s0).off) + deeper, `${k}: the femoral artery deeper under his skin`);
+    // (its offset from the axis at mid thigh: sim/anatomy.js vesselRun)
+    const off = (S) => vesselRun(fem(S), 0.4)[1];
+    assert.ok(s.r * (1 - off(s)) > s0.r * (1 - off(s0)) + deeper, `${k}: the femoral artery deeper under his skin`);
   }
   const skinny = normalizeBody({ layers: layersPreset('skinny') });
   assert.ok(segmentOf(skinny, 'upperArmL').r < segmentOf(null, 'upperArmL').r);
