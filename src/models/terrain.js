@@ -49,7 +49,9 @@ export const SURFACES = {
   rock: { label: 'Rock', top: 'hillRock', under: 'hillRock' },
   volcanic: { label: 'Volcanic rock (basalt)', top: 'basalt', under: 'basalt' },
   ash: { label: 'Volcanic ash and cinders', top: 'tephra', under: 'basalt', thick: 2 },
-  snow: { label: 'Snow (on frozen soil)', top: 'soil', under: 'soil', snow: true, color: [0.4, 0.36, 0.3] },
+  // (under its snow the frozen ground of a mountain's snow line: frost-shattered stone and grit, grey
+  // with frost, not the dark loam of a field: seen through the snow's thin patches, PLAN3 DK)
+  snow: { label: 'Snow (on frozen soil)', top: 'soil', under: 'soil', snow: true, color: [0.5, 0.49, 0.47] },
   water: { label: 'Water (a lake bed of mud, filled to its level)', top: 'mud', under: 'soil', fluid: 'water' },
   lava: { label: 'Lava (molten basalt, filled to its level)', top: 'basalt', under: 'basalt', fluid: 'basalt', temp: 1180, fluidColor: [0.25, 0.12, 0.08] },
   // ---- the Terrain editor's grounds (PLAN3 CW): models/terrainCharacter.js, sim/geothermal.js
