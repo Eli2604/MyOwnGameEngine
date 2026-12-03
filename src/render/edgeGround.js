@@ -152,7 +152,8 @@ export const SKIRT_ROWS = [0, 1, 3, 7, 15, 30, 60, 120, 240, 480, 960];
  * into the haze. The sea's side is left to the ocean (its floor falls away there). The sides along
  * x run on past the corners, so no notch shows there.
  *
- * shoreSkirt(world) -> { pos: [x, y, z, ...], idx: [...], layer } in the world's frame, or null
+ * shoreSkirt(world) -> { pos: [x, y, z, ...], idx: [...], layer, sides: [x0, x1, z0, z1] (1: that side carried
+ * on: the sea's depth and its shore go on with it there, render/ocean.js uSkirt) } in the world's frame, or null
  * (no sea, a ship's box at sea, the open sea, or no side of land).
  */
 export function shoreSkirt(world) {
@@ -195,7 +196,8 @@ export function shoreSkirt(world) {
     const p = hash(ia, ib), q = hash(ia + 1, ib), r = hash(ia, ib + 1), t = hash(ia + 1, ib + 1);
     return p + (q - p) * ua + (r - p) * ub + (p - q - r + t) * ua * ub;
   };
-  for (const S of sides) {
+  const carried = [0, 0, 0, 0];
+  for (const [si, S] of sides.entries()) {
     const prof = [];
     let dry = 0;
     for (let k = 0; k < S.n; k++) {
@@ -208,6 +210,7 @@ export function shoreSkirt(world) {
       }
     }
     if (dry < S.n * 0.3) continue;
+    carried[si] = 1;
     // (gaps (water, nothing) filled from their neighbours; then smoothed a little and, wider, a lot)
     let last = prof.find((v) => v != null) ?? level - 1;
     for (let k = 0; k < S.n; k++) prof[k] = prof[k] ?? last, (last = prof[k]);
@@ -263,7 +266,7 @@ export function shoreSkirt(world) {
   // idx: the land's triangles, then the strand's (groups: each with its layer; one when the land is sand)
   const idx = land.concat(sand);
   const groups = layer === 'sand' ? [{ start: 0, count: idx.length, layer }] : [{ start: 0, count: land.length, layer }, { start: land.length, count: sand.length, layer: 'sand' }].filter((g) => g.count);
-  return { pos, idx, layer, groups };
+  return { pos, idx, layer, groups, sides: carried };
 }
 
 /**

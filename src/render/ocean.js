@@ -6,8 +6,8 @@ import { WATER_UNIFORMS, setWaterSwash } from './waterSurface.js';
 import { SWASH } from './waterOptics.js';
 import { funnelDepth } from '../sim/stirrers.js';
 import { waveSpectrum } from '../sim/buoyancy.js';
-import { shoalFactor, shoreWave } from '../sim/seaState.js';
-import { SHORE_UNIFORMS, SHORE_GLSL, ShoreField } from './oceanShore.js';
+import { shoalFactor, shoreWave, SWASH_RUN } from '../sim/seaState.js';
+import { SHORE_UNIFORMS, SHORE_GLSL, SWASH_GLSL, ShoreField } from './oceanShore.js';
 import { halfBreadth, stemX, sternX } from '../ship/frigateLayout.js';
 
 /**
@@ -123,6 +123,8 @@ export function shipFoamOf(world, eye = null) {
 const DEEP = 12; // depth (m) the depth map saturates at
 const SHALLOW = 2; // depth (m) the depth map's fine channel saturates at
 const SHALLOW_R = 2.5; // m: how far the shallows' depth is smoothed each way (a beach's terraces)
+/** The ground's height over the still sea in the depth map's fourth channel: from ELEV[0] (and the water deeper) to ELEV[1] m. */
+export const ELEV = [-0.5, 1];
 
 /**
  * The shallows' depth smoothed over the voxels' terraces (a beach's steps a quarter metre high and
@@ -159,6 +161,61 @@ export function shallowDepth(raw, nx, nz, r, out = new Float32Array(nx * nz * 2)
   }
   // (land stays land: the sea meets the sand where the voxels say)
   for (let k = 0; k < n; k++) if (raw[k] <= 0) A[k] = 0;
+  return A;
+}
+
+/** A height over the still sea (m) as the depth map's fourth channel's byte (ELEV). */
+export const elevByte = (e) => Math.round(Math.max(0, Math.min(1, (e - ELEV[0]) / (ELEV[1] - ELEV[0]))) * 255);
+
+/**
+ * The ground's height over the still sea per column (m; the water: minus its depth, the shallows'
+ * smoothed one), the land's tops smoothed over the voxels' terraces as the shallows are (a box of
+ * SHALLOW_R each way, twice, over the land's columns not more than 0.6 m off: a wall kept sharp),
+ * as the surface's mesh ramps them (render/mesher.js): the ground the swash runs up
+ * (render/oceanShore.js). raw: the water's depth per column (0 on land), fine: shallowDepth's;
+ * out: nx·nz·2 floats to work in. Returns out[0 .. nx·nz).
+ */
+export function groundElevation(w, raw, fine, level, out = new Float32Array(w.nx * w.nz * 2)) {
+  const { nx, nz, ny, h, mat } = w;
+  const n = nx * nz;
+  const A = out.subarray(0, n), B = out.subarray(n, 2 * n);
+  for (let c = 0; c < n; c++) {
+    if (raw[c] > 0) {
+      A[c] = -Math.min(fine[c], -ELEV[0] + 0.5);
+      continue;
+    }
+    const cx = c % nx, cz = (c / nx) | 0;
+    let y = w.colTop ? w.colTop[c] : ny - 1;
+    if (!w.colTop) while (y > 0 && !mat[cx + nx * (y + ny * cz)]) y--;
+    A[c] = Math.min(ELEV[1] + 0.5, (y + 1) * h - level);
+  }
+  const r = Math.max(1, Math.round(SHALLOW_R / h));
+  const pass = (src, dst, alongX) => {
+    const len = alongX ? nx : nz, other = alongX ? nz : nx;
+    for (let o = 0; o < other; o++)
+      for (let i = 0; i < len; i++) {
+        const k = alongX ? i + nx * o : o + nx * i;
+        const v0 = src[k];
+        // (the water's: shallowDepth's already; the land's smoothed over the land's columns only)
+        if (raw[k] > 0) {
+          dst[k] = v0;
+          continue;
+        }
+        let sum = 0, m = 0;
+        for (let j = Math.max(0, i - r); j <= Math.min(len - 1, i + r); j++) {
+          const kk = alongX ? j + nx * o : o + nx * j;
+          const v = src[kk];
+          if (raw[kk] > 0 || Math.abs(v - v0) > 0.6) continue;
+          sum += v;
+          m++;
+        }
+        dst[k] = sum / m;
+      }
+  };
+  for (let it = 0; it < 2; it++) {
+    pass(A, B, true);
+    pass(B, A, false);
+  }
   return A;
 }
 
@@ -362,6 +419,9 @@ export class Ocean {
       uBathyBox: { value: new THREE.Vector4(0, 0, 1, 1) },
       uHasBathy: { value: 0 },
       uHull: { value: new THREE.Vector4(0, 0, 0, 0) }, // the waterline of the whole ship (foam, damping)
+      // the sides of the box the shore's land is carried on past (render/edgeGround.js shoreSkirt: x0, x1, z0, z1):
+      // the sea's floor, its shore wave and its swash go on as at the edge there, not falling away
+      uSkirt: { value: new THREE.Vector4(0, 0, 0, 0) },
       uLevel: SEA_WAVES.uLevel,
       // the sea frozen over (sim/ice.js): no waves under the ice, and it is drawn instead
       uIceTex: { value: null },
@@ -536,7 +596,8 @@ export class Ocean {
     // place likewise (models/openSea.js: its sand is only the simulation's floor)
     if (w.sea.box[2] - w.sea.box[0] > 0.01 || w.sea.deep) {
       D.fill(255);
-      for (let k = 0; k < nx * nz; k++) (RG[k * 4] = 255), (RG[k * 4 + 1] = 0), (RG[k * 4 + 2] = 255); // (no shore out here)
+      for (let k = 0; k < nx * nz; k++) (RG[k * 4] = 255), (RG[k * 4 + 1] = 0), (RG[k * 4 + 2] = 255), (RG[k * 4 + 3] = 0); // (no shore out here)
+      WATER_UNIFORMS.uWSwash.value.w = 0;
       this.depthTex.needsUpdate = true;
       return;
     }
@@ -590,7 +651,11 @@ export class Ocean {
     }
     const near = shoreNear(D, nx, nz, SWASH.near / h, this.nearBuf);
     const fine = shallowDepth(raw, nx, nz, Math.round(SHALLOW_R / h), (this.fineBuf = this.fineBuf?.length === nx * nz * 2 ? this.fineBuf : new Float32Array(nx * nz * 2)));
-    for (let k = 0; k < nx * nz; k++) (RG[k * 4] = D[k]), (RG[k * 4 + 1] = near[k]), (RG[k * 4 + 2] = Math.round(Math.min(1, fine[k] / SHALLOW) * 255));
+    // (the ground's height over the still sea near it, the beach's terraces smoothed as the mesh's
+    // ramp lays them: the swash runs up it, render/oceanShore.js)
+    const elev = groundElevation(w, raw, fine, level, (this.elevBuf = this.elevBuf?.length === nx * nz * 2 ? this.elevBuf : new Float32Array(nx * nz * 2)));
+    for (let k = 0; k < nx * nz; k++) (RG[k * 4] = D[k]), (RG[k * 4 + 1] = near[k]), (RG[k * 4 + 2] = Math.round(Math.min(1, fine[k] / SHALLOW) * 255)), (RG[k * 4 + 3] = elevByte(elev[k]));
+    WATER_UNIFORMS.uWSwash.value.w = 1;
     this.depthTex.needsUpdate = true;
   }
 
@@ -654,7 +719,7 @@ export class Ocean {
     if (sky) u.uSky.value.copy(sky);
     u.uGrey.value = grey ?? 0;
     u.uDir.value.set(Math.cos(dir), Math.sin(dir));
-    setWaterSwash(Hs, dir); // (the swash on the shore: render/waterSurface.js addUnderwater)
+    setWaterSwash(Hs, dir, sp.Tp); // (the swash on the shore: render/oceanShore.js, render/waterSurface.js addUnderwater)
   }
 
   update(time) {
@@ -742,7 +807,14 @@ uniform vec2 uDir, uSeaOrigin;
 uniform vec4 uWaves[${MAX_WAVES}];
 uniform vec3 uSky;
 uniform sampler2D uDepthTex;
-uniform vec4 uDepthBox, uHole, uHull, uBathyBox;
+uniform vec4 uDepthBox, uHole, uHull, uBathyBox, uSkirt;
+// a point past a side the shore's land is carried on past (render/edgeGround.js shoreSkirt): as at the
+// edge (the beach's cross-section goes on along the coast), its uv pulled back in along that axis
+vec2 oSkirtUv(vec2 uv) {
+  if ((uv.x < 0.0 && uSkirt.x > 0.5) || (uv.x > 1.0 && uSkirt.y > 0.5)) uv.x = clamp(uv.x, 0.0, 1.0);
+  if ((uv.y < 0.0 && uSkirt.z > 0.5) || (uv.y > 1.0 && uSkirt.w > 0.5)) uv.y = clamp(uv.y, 0.0, 1.0);
+  return uv;
+}
 uniform sampler2D uBathy;
 uniform float uHasBathy;
 uniform sampler2D uIceTex;
@@ -834,6 +906,8 @@ float oNoise(vec2 p) {
   return mix(mix(oHash(i), oHash(i + vec2(1, 0)), u.x), mix(oHash(i + vec2(0, 1)), oHash(i + vec2(1, 1)), u.x), u.y);
 }
 ${SPRAY_FOAM_GLSL}
+uniform vec4 uWSwash;
+${SWASH_GLSL}
 ${SHORE_GLSL}
 // depth of the water at world (x, z): the map inside the scene, a shelf falling away outside it
 float oDepth(vec2 xz) {
@@ -843,9 +917,13 @@ float oDepth(vec2 xz) {
   // (the shallows: the finer, smoothed channel)
   d = mix(dt.b * ${SHALLOW.toFixed(1)}, d, smoothstep(${(SHALLOW * 0.7).toFixed(2)}, ${SHALLOW.toFixed(2)}, d));
   vec2 size = uDepthBox.zw - uDepthBox.xy;
+  // (past a side the shore is carried on past: as at the edge, no falling away)
+  uv = oSkirtUv(uv);
   vec2 o = max(max(-uv, uv - 1.0), 0.0) * size;
   // the bottom falls away towards the edge of the scene (the voxels stop there): no square shelf
   vec2 inside = min(uv, 1.0 - uv) * size;
+  inside.x = (uSkirt.x > 0.5 && uv.x < 0.5) || (uSkirt.y > 0.5 && uv.x >= 0.5) ? 1e3 : inside.x;
+  inside.y = (uSkirt.z > 0.5 && uv.y < 0.5) || (uSkirt.w > 0.5 && uv.y >= 0.5) ? 1e3 : inside.y;
   float edge = max(0.0, 5.0 - min(inside.x, inside.y));
   if (uHasBathy > 0.5) {
     // the island group's sea floor (render/archipelago.js) outside the zone, blending into
@@ -857,6 +935,24 @@ float oDepth(vec2 xz) {
     return mix(b, d, smoothstep(0.0, 6.0, min(inside.x, inside.y)));
   }
   return d + edge * edge * 0.45 + length(o) * 0.6;
+}
+// the ground's height over the still sea at (x, z) (the depth map's fourth channel, ELEV: at its
+// low end the water deeper), its slope
+float oElev(vec2 xz) {
+  vec2 uv = oSkirtUv((xz - uDepthBox.xy) / (uDepthBox.zw - uDepthBox.xy));
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return -0.5;
+  return -0.5 + texture2D(uDepthTex, uv).a * 1.5;
+}
+vec2 oElevGrad(vec2 xz) {
+  float e = 0.25;
+  return vec2(oElev(xz + vec2(e, 0.0)) - oElev(xz - vec2(e, 0.0)), oElev(xz + vec2(0.0, e)) - oElev(xz - vec2(0.0, e))) / (2.0 * e);
+}
+// the swash (render/oceanShore.js): the sea's surface run up the sand on the same wave. e: the
+// ground's height over the still sea; sw: swashAt's. Its height over the still sea, and the share
+// it takes over from the waves (blend: 0 out at sea, 1 on the sand and the last decimetres of water)
+float oSwash(float e, vec4 sw, out float blend) {
+  blend = smoothstep(-0.4, -0.12, e);
+  return e + swThick(sw.x - e, sw.y);
 }
 // distance (m) from the hull's footprint (0 inside it), large without a hull
 float oHull(vec2 xz) {
@@ -915,6 +1011,18 @@ vec3 oD = oWaves(oW.xz, oDamp(oW.xz, oDep) * (1.0 - oIce(oW.xz)), oN);
   oD = mix(oD, sD, sM);
   oN = normalize(mix(oN, sN, sM));
 }
+// the swash: where the wave reaches the waterline its water runs on up the sand as a thin sheet and
+// drains back (render/oceanShore.js): the surface lifted onto the sand under it, sunk under the sand
+// past its front (hidden), the waves and their sway fading out into it
+float oSwB = 0.0;
+{
+  float e = oElev(oW.xz);
+  if (uWSwash.w > 0.5 && e > -0.45 && e < 1.2) {
+    float y = oSwash(e, swashAt(oW.xz, uTime), oSwB);
+    oD.xz *= 1.0 - oSwB;
+    oD.y = mix(oD.y, y, oSwB);
+  }
+}
 // local frame of the sea plane: x = world x, y = -world z, z = up
 // a swell over something coming up under the sea: lifted there, its slope in the normal
 for (int k = 0; k < 2; k++) {
@@ -929,7 +1037,7 @@ for (int k = 0; k < 2; k++) {
 oD.y += wWakeH(oW.xz);
 vOK = wWakeVary(oW.xz);
 transformed += vec3(oD.x, -oD.z, oD.y);
-vOCrest = oD.y / max(uHs * 0.5, 0.05);
+vOCrest = oD.y / max(uHs * 0.5, 0.05) * (1.0 - oSwB); // (the swash's sheet on the sand is no crest)
 vOWorld = oW + oD;
 // (the world's x and -z: the hole is in the world, the mesh follows the camera)
 vOLocal = vec2(oW.x, -oW.z);`,
@@ -962,6 +1070,36 @@ float oSB, oSM;
   oShore(oxz, oDep, sN, oSB, oSM);
   oN = normalize(mix(oN, sN, oSM));
 }
+// the swash (render/oceanShore.js): past its front no water (the sand); on the sand a sheet as deep
+// as it is, lying as the sand does; the bore's foam carried up and back on it, a lacy line at its front
+float oSwB = 0.0, oSwFoam = 0.0, oSheet = 0.0;
+{
+  float e = oElev(oxz);
+  if (uWSwash.w > 0.5 && e > -0.45 && e < 1.2) {
+    vec4 sw = swashAt(oxz, uTime);
+    float y = oSwash(e, sw, oSwB);
+    float s = sw.x - e;
+    if (s < 0.0 && e > -0.2) discard;
+    // (and where the mesh between its vertices dips under the sand: the edge where the sand says, not along the triangles)
+    if (e > -0.05 && vOWorld.y - uLevel < e - 0.004) discard;
+    oSheet = max(0.0, mix(oDep + vOWorld.y - uLevel, y - e, oSwB));
+    vec2 g = oElevGrad(oxz);
+    float gl = length(g);
+    oN = normalize(mix(oN, normalize(vec3(-g.x, 1.0, -g.y)), oSwB * smoothstep(0.0, 0.05, s)));
+    float run = clamp(sw.x / max(sw.z, 1e-3), 0.0, 1.0);
+    float up = step(sw.y, ${SWASH_RUN.up.toFixed(3)});
+    float lace = oNoise(oxz * 5.0 + uTime * 0.25) * 0.6 + oNoise(oxz * 14.0) * 0.4;
+    // (the front: a band a few cm deep behind it, thick going up, thinning as it drains back)
+    float band = (1.0 - smoothstep(0.006, 0.03 + 0.05 * lace, s)) * smoothstep(0.0, 0.004, s);
+    band *= mix(0.25 + 0.6 * run, 1.0, up) * smoothstep(0.25, 0.55, lace + 0.3 * band);
+    // (the bore's white water on the sheet, carried up and back with it and fading as it drains:
+    // the pattern moved up the sand's slope with the front)
+    vec2 inl = gl > 1e-4 ? g / gl : vec2(0.0);
+    vec2 fp = oxz - inl * (sw.x / max(gl, 0.04)) * 0.6;
+    float carried = exp(-sw.y * 3.0) * smoothstep(0.42, 0.78, oNoise(fp * 3.0) * 0.6 + oNoise(fp * 9.0) * 0.4);
+    oSwFoam = max(band, carried * smoothstep(0.0, 0.02, s)) * oSwB;
+  }
+}
 // ripples (wind) and rain rings: only in the normal
 float rip = (0.02 + 0.012 * min(uWind, 12.0) + 0.05 * uRain) * (1.0 + 2.5 * uWTurb) * (1.0 - 0.85 * oSlick);
 vec2 p1 = oxz * 1.7 + vec2(uTime * 0.6, uTime * 0.2);
@@ -991,7 +1129,7 @@ float oFres = wFresnel(oCos);
 // water colour by depth (render/waterOptics.js): the light that comes back up, off the sandy
 // floor in the shallows (red absorbed first: turquoise), scattered by the water itself deep down
 // (dark blue; brown-green when turbid, stirred up near the shore when turbulent)
-float dep = max(oDep, 0.0);
+float dep = max(mix(oDep, oSheet, oSwB), 0.0);
 // (no island group's floor, and deeper than the depth map: the open ocean)
 float depO = uHasBathy > 0.5 ? dep : dep + smoothstep(8.0, 11.5, dep) * 400.0;
 float oT = wTurbidAt(depO);
@@ -1008,11 +1146,11 @@ float surf = 0.0;
 if (dep < 1.4 * max(0.6, uHs)) {
   float band = sin(dep * 7.0 / max(0.5, uHs) + uTime * 1.5 - fn * 2.0);
   // (lines of surf running in, lacy, not white water over the whole of the shallows)
-  surf = smoothstep(0.8, 1.0, band) * (1.0 - dep / (1.4 * max(0.6, uHs))) * 0.85;
+  surf = smoothstep(0.8, 1.0, band) * (1.0 - dep / (1.4 * max(0.6, uHs))) * 0.85 * (1.0 - oSwB);
 }
 // where the sea meets the sand: a thin lacy line (the swash's foam carries on up the sand from it,
 // render/waterSurface.js), coming and going with the waves
-float edge = (1.0 - smoothstep(0.0, 0.05 + 0.05 * uHs, dep)) * (0.55 + 0.25 * sin(uTime * 0.9 + fn * 4.0));
+float edge = (1.0 - smoothstep(0.0, 0.05 + 0.05 * uHs, dep)) * (0.55 + 0.25 * sin(uTime * 0.9 + fn * 4.0)) * (1.0 - oSwB);
 float hull = (1.0 - smoothstep(0.0, 0.8 + 0.6 * uHs, oHd)) * (0.55 + 0.45 * sin(uTime * 1.9 + oxz.x * 0.7 + oxz.y * 0.5));
 // whitecaps: on the steepest crests, streaked along the wind
 // (turbulent water breaks as in a stronger wind)
@@ -1033,6 +1171,7 @@ float cover = max(max(surf, edge), max(max(hull * 0.9, caps), max(drift * 0.8, c
 cover = max(cover, oSprayFoam(oxz));
 cover = max(cover, oShipFoam(oxz, uTime)); // (round the ships afloat: their waterline, bow wave and wake)
 cover = max(cover, wSplashFoam(oxz)); // (round a dolphin's splash, a whale's: sim/cetaceans.js)
+cover = max(cover, oSwFoam); // (the swash's: render/oceanShore.js)
 float foam = clamp(cover * mix(lace, 1.0, cover * cover * 0.6) * smoothstep(0.3, 0.6, fn + 0.2), 0.0, 1.0) * 0.9 * (1.0 - 0.75 * oSlick);
 diffuseColor.rgb = mix(wcol, vec3(0.92, 0.95, 0.96), foam);
 // clear where it is shallow (you see the bottom), opaque deep down and at grazing angles
@@ -1066,7 +1205,7 @@ vec3 oRefl = wReflection(vOWorld, vONw, uSky * 0.95);
 if (wRefrOn() > 0.5 && gl_FrontFacing && oV.y > 0.0) {
   // the floor where the bent ray meets it, under the water's own scattered light (its opacity by
   // the depth), the reflection over it all: one opaque colour
-  vec3 oSeen = wBloodTint(wRefracted(vOWorld, vONw, oV, oDep), vOK.z, 2.0, vec3(1.0));
+  vec3 oSeen = wBloodTint(wRefracted(vOWorld, vONw, oV, dep), vOK.z, 2.0, vec3(1.0));
   outgoingLight = mix(oSeen, outgoingLight, clamp(max(vOAlpha, vOFoam), 0.0, 1.0));
   outgoingLight = mix(outgoingLight, oRefl, vOFres * (1.0 - vOFoam));
   diffuseColor.a = 1.0;
@@ -1076,7 +1215,7 @@ outgoingLight += (wGlint(vONw, oV, oxz, oSlick) + wSheen(vONw, oV, oxz, oSlick) 
 #include <opaque_fragment>`,
         );
     };
-    m.customProgramCacheKey = () => 'ocean-v7';
+    m.customProgramCacheKey = () => 'ocean-v8';
     return m;
   }
 }

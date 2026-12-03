@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { WATER_GLSL, WATER_SURFACE_GLSL, WAKE_GLSL, waterColour, waterSettings, SWASH, swashReach } from './waterOptics.js';
+import { SWASH_GLSL } from './oceanShore.js';
 
 /**
  * The water's light, shared by everything drawn in or under it (render/waterOptics.js has the
@@ -45,8 +46,11 @@ export const WATER_UNIFORMS = {
   uWDepthTex: { value: null },
   uWDepthBox: { value: new THREE.Vector4(0, 0, 1, 1) },
   uWHole: { value: new THREE.Vector4(0, 0, 0, 0) },
-  // the swash on the shore: its reach over the still sea (m), cycles a second, where the waves run to (x, z)
-  uWSwash: { value: new THREE.Vector4(0, 1 / SWASH.T, 0, -1) },
+  // the swash on the shore (render/oceanShore.js SWASH_GLSL): its mean reach over the still sea (m),
+  // waves a second (1/Tp), the sheet's depth at most (m), 1 where there is a shore (render/ocean.js);
+  // where the waves run to (x, z: the ripple marks' crests across it)
+  uWSwash: { value: new THREE.Vector4(0, 1 / SWASH.T, 0.05, 0) },
+  uWSwashDir: { value: new THREE.Vector2(0, -1) },
   // the surface's optics (render/waterMirror.js, WATER_SURFACE_GLSL): the scene mirrored at one
   // level (its texture, the matrix into it, the part of it drawn), the scene behind the water
   // (colour and depth) for the refraction, the camera's matrix to find a point in it
@@ -84,10 +88,17 @@ export function setWaterSun(dir, color, strength) {
   WATER_UNIFORMS.uWSun.value = Math.max(0, strength);
 }
 
-/** The waves for the shore (render/ocean.js setWeather): their height Hs (m), the direction they run to (radians). */
-export function setWaterSwash(Hs, dir) {
-  WATER_UNIFORMS.uWSwash.value.set(swashReach(Hs), 1 / SWASH.T, Math.cos(dir), Math.sin(dir));
+/**
+ * The waves for the shore (render/ocean.js setWeather): their height Hs (m), the direction they run
+ * to (radians), their period Tp (s): the swash runs up on each (its sheet SWASH.thick deep at most).
+ */
+export function setWaterSwash(Hs, dir, Tp = SWASH.T) {
+  const U = WATER_UNIFORMS;
+  U.uWSwash.value.set(swashReach(Hs), 1 / Math.max(1, Tp), swashThickness(Hs), U.uWSwash.value.w);
+  U.uWSwashDir.value.set(Math.cos(dir), Math.sin(dir));
 }
+/** The swash's sheet's depth at most (m) behind its front, for waves Hs high. */
+export const swashThickness = (Hs) => Math.min(0.14, 0.03 + 0.05 * Math.max(0, Hs));
 
 /** The sea (its level, depth map, a ship's hole), or none. */
 export function setWaterSea(world, ocean) {
@@ -109,10 +120,11 @@ export function setWaterSea(world, ocean) {
  *
  * shore (the world's ground: a GLSL condition, true where the fragment is sand): the shore drawn
  * on the ground at the sea's edge (within SWASH.near of the water: the depth map's second channel):
- *  - the swash: each wave's sheet of water running up the sand and back (render/waterOptics.js
- *    swashRun), in lobes along the shore, a lacy line of foam at its edge (thick on the way up,
- *    thinning as it drains back); the sand under it dark and glassy, the sand it just left wet
- *    with a sheen up to its reach, dry and matt above;
+ *  - the swash (its water is the sea's own surface, run up the sand on the same wave:
+ *    render/oceanShore.js, render/ocean.js): the sand it just left glossy with the film of water
+ *    draining into it and darker, drying to matt in seconds (swLeft: the time since its front went
+ *    back down past it, this wave's or the last's); the sand it reaches dark up to a ragged line about
+ *    its highest reach, dry and pale above;
  *  - ripple marks on the sand under the shallows and on the wet strand: ridges a hand apart, their
  *    crests along the waves' (across the way they run), forking; in the normal and a little in the
  *    colour (the troughs darker), near the camera only (they would shimmer far off).
@@ -126,6 +138,7 @@ export function addUnderwater(shader, P, { voxels = false, shore = null, wet = n
 uniform float uWHasSea, uWSeaLevel;
 uniform sampler2D uWDepthTex;
 uniform vec4 uWDepthBox, uWHole${shore ? ', uWSwash' : ''};
+${shore ? 'uniform vec2 uWSwashDir;\n' + SWASH_GLSL : ''}
 ${WATER_GLSL}`,
     )
     .replace(
@@ -145,7 +158,9 @@ ${WATER_GLSL}`,
   }`
       : ''
   }
-  if (uwIn) {
+${shore ? `  // (on the shore: not where the swash's backwash has drawn the water off it, render/oceanShore.js)
+  if (uwIn && uwD < 0.15 && uWSwash.w > 0.5 && -uwD > swashAt(uwP.xz, uWTime).x) uwIn = false;
+` : ''}  if (uwIn) {
     float tE = wTurbidAt(uwD);
     // caustics: sharp near the surface, fading with depth and in murky water
     float cg = wAbsorb(tE).g + wScatter(tE);
@@ -155,18 +170,18 @@ ${WATER_GLSL}`,
   ${
     shore
       ? `float swH = -uwD;
-  if (uWHasSea > 0.5 && swH > -1.5 && swH < max(uWSwash.x + 0.08, ${wet ? (wet.top + wet.ragged + wet.soft + 0.03).toFixed(3) : '0.0'}) && dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz) > 0.6) {
+  if (uWHasSea > 0.5 && swH > -1.5 && swH < max(uWSwash.x * ${SWASH.high.toFixed(2)} + 0.08, ${wet ? (wet.top + wet.ragged + wet.soft + 0.03).toFixed(3) : '0.0'}) && dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz) > 0.6) {
     vec2 swUv = (uwP.xz - uWDepthBox.xy) / (uWDepthBox.zw - uWDepthBox.xy);
     float swNear = texture2D(uWDepthTex, clamp(swUv, 0.0, 1.0)).g;
     if (swNear > 0.02) {
       if (${shore}) {
         // (their crests wander a crest's width and more, and they come in patches, fading out between:
         // warped a few centimetres only they were ruled straight stripes down the whole strand)
-        float swA = (dot(uwP.xz, uWSwash.zw) + 0.34 * wNoise(uwP.xz * 0.55) + 0.1 * wNoise(uwP.xz * 1.9) + 0.03 * wNoise(uwP.xz * 3.1)) * ${(6.2832 / SWASH.ripple).toFixed(2)};
-        float swR = (1.0 - smoothstep(7.0, 18.0, distance(cameraPosition, uwP))) * smoothstep(uWSwash.x + 0.08, uWSwash.x - 0.04, swH) * smoothstep(0.25, 0.65, wNoise(uwP.xz * 0.3 + 5.3));
+        float swA = (dot(uwP.xz, uWSwashDir) + 0.34 * wNoise(uwP.xz * 0.55) + 0.1 * wNoise(uwP.xz * 1.9) + 0.03 * wNoise(uwP.xz * 3.1)) * ${(6.2832 / SWASH.ripple).toFixed(2)};
+        float swR = (1.0 - smoothstep(7.0, 18.0, distance(cameraPosition, uwP))) * smoothstep(uWSwash.x * ${SWASH.high.toFixed(2)} + 0.08, uWSwash.x * ${SWASH.high.toFixed(2)} - 0.04, swH) * smoothstep(0.25, 0.65, wNoise(uwP.xz * 0.3 + 5.3));
         // (its length kept: the normal here need not be of length 1, and normalized in this band and
         // not outside it the light changed at a hard line along the beach, the band's top)
-        normal = normalize(normal + (viewMatrix * vec4(uWSwash.z, 0.0, uWSwash.w, 0.0)).xyz * (cos(swA) * 0.16 * swR)) * length(normal);
+        normal = normalize(normal + (viewMatrix * vec4(uWSwashDir.x, 0.0, uWSwashDir.y, 0.0)).xyz * (cos(swA) * 0.16 * swR)) * length(normal);
         diffuseColor.rgb *= 1.0 - 0.07 * swR * (0.5 - 0.5 * sin(swA));
       }
       ${
@@ -174,28 +189,22 @@ ${WATER_GLSL}`,
           ? `// the sand the swash wets: dark up to a ragged line about its reach, a damp fringe over it
       // fading into the dry (no hard edge along a contour of the slope)
       if (${wet.sand}) {
-        float swTop = ${wet.top.toFixed(3)} + ${wet.ragged.toFixed(3)} * (wNoise(uwP.xz * 0.55 + 3.1) * 1.3 + wNoise(uwP.xz * 2.2 + 1.7) * 0.7 - 1.0);
+        // (about the highest the swash reaches now: render/oceanShore.js; the scene's own line without a sea's waves)
+        float swTop = mix(${wet.top.toFixed(3)}, uWSwash.x * ${SWASH.high.toFixed(2)}, uWSwash.w) + ${wet.ragged.toFixed(3)} * (wNoise(uwP.xz * 0.55 + 3.1) * 1.3 + wNoise(uwP.xz * 2.2 + 1.7) * 0.7 - 1.0);
         float swDamp = smoothstep(swTop + ${wet.soft.toFixed(3)}, swTop - 0.02, swH + 0.015 * (wNoise(uwP.xz * 9.0) - 0.5)) * smoothstep(0.02, 0.2, swNear);
         diffuseColor.rgb *= mix(vec3(1.0), vec3(${wet.tint.map((v) => v.toFixed(3)).join(', ')}), swDamp);
         roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.62), swDamp);
       }`
           : ''
       }
-      if (swH > -0.1) {
-        // (each stretch of the shore its own wave: the phase wanders along it at two scales, so the
-        // lobes are short and of many sizes, not long and straight)
-        float swP = fract(uWTime * uWSwash.y + wNoise(uwP.xz * 0.09) * 2.0 + wNoise(uwP.xz * 0.37 + 4.1) * 0.35);
-        float swRun = swP < ${SWASH.up.toFixed(2)} ? 1.0 - pow(1.0 - swP / ${SWASH.up.toFixed(2)}, 2.0) : pow(1.0 - (swP - ${SWASH.up.toFixed(2)}) / ${(1 - SWASH.up).toFixed(2)}, 1.6);
-        // (its reach by place at three scales: the front a ragged, cusped edge with tongues and bays)
-        float swF = uWSwash.x * swRun * (0.5 + 0.3 * wNoise(uwP.xz * 0.4 + 7.3) + 0.14 * wNoise(uwP.xz * 1.3 + 2.9) + 0.06 * wNoise(uwP.xz * 4.1));
-        float swU = smoothstep(swF + 0.006, swF - 0.006, swH);
-        float swL = wNoise(uwP.xz * 5.0 + uWTime * 0.25) * 0.6 + wNoise(uwP.xz * 14.0) * 0.4;
-        float swE = swU * smoothstep(swF - 0.045 - 0.04 * swL, swF - 0.004, swH);
-        float swFoam = swE * (swP < ${SWASH.up.toFixed(2)} ? 1.0 : 0.25 + 0.6 * swRun) * smoothstep(0.25, 0.55, swL + 0.35 * swE) * min(1.0, swNear * 4.0);
-        // (the sheet glassy; the sand it just left a duller sheen: it would mirror the whole sky else, grey)
-        float swWet = smoothstep(uWSwash.x + 0.04, uWSwash.x - 0.04, swH);
-        diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.1 * swU), vec3(0.93, 0.95, 0.95), swFoam);
-        roughnessFactor = mix(roughnessFactor, mix(0.5, 0.28, swU), max(swU, 0.7 * swWet) * (1.0 - swFoam));
+      if (uWSwash.w > 0.5 && swH > -0.3) {
+        // the swash (render/oceanShore.js: the sea's own wave run up the sand; its water drawn by
+        // render/ocean.js): under it the sand dark and smooth; behind it, as it drains back, a film
+        // of water soaking in, glossy and darker, matt again in a few seconds
+        float swLt = swLeft(uwP.xz, swH, uWTime);
+        float swFilm = exp(-swLt / ${SWASH.film.toFixed(2)});
+        diffuseColor.rgb *= 1.0 - 0.16 * swFilm;
+        roughnessFactor = mix(roughnessFactor, 0.16, swFilm);
       }
     }
   }`

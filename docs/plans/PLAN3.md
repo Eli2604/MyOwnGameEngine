@@ -3682,9 +3682,75 @@ soil is dark brown, its edge with the grass in column steps; a few slits remain 
 than two voxels; the world box's edge shows as a pale line against the land round it, and the east hill's
 ground-cover tufts look like dark pits (both older); not measured on the laptop's own GPU at medium.
 
+## Phase DL — The dunes' sand and shore as one, the rain yard's pond and puddle
+
+(Branch `waterSand`; the user's check of 2026-12-02, docs/TODO.md "Known problems": dunes and rainyYard.)
+
+- **The shoreline** (render/oceanShore.js `SWASH_GLSL`, sim/seaState.js `swashAt`, render/ocean.js,
+  render/waterSurface.js): the breaking wave and the wash running up the sand were two separate
+  effects: the sea's shore wave on its own phase (the travel time to the shore), and a swash painted on
+  the sand on a 7 s cycle of its own, wandering by noise, never meeting the sea's surface (a straight
+  line where the two met). Now one surface: the wave count u = (time to the shore + t) / Tp (+ a
+  wander along the shore, the same on the sea and the sand); the crest reaching the waterline starts
+  the swash; its front runs up fast, back slower and under the still level (the run-down), its reach
+  by the wave's own height (the groups, which the sea's wave has too) and in lobes. The sea's own
+  surface is lifted onto the sand under the sheet (the ground's height over the sea in the depth map's
+  fourth channel, the terraces smoothed: `groundElevation`) and cut at its ragged front; the bore's
+  foam is carried up and back on it, a lacy band at its front; the sand it leaves glossy and darker,
+  matt again in seconds (`swLeft`), dark to about its highest reach.
+- **The sea at the sides** ran in and vanished: the open sea's waves kept 12 % of their height on the
+  sand at the waterline (`shoalFactor`'s floor, "the swash still moves"), so in the dunes' fresh
+  breeze (Hs 1.7 m) the sea's plane was lifted ~0.2 m over the beach and dropped under it again: a
+  flood that appeared and vanished instead of drawing back. Past the box's sides, where the beach is
+  carried on (render/edgeGround.js `shoreSkirt`), the sea's floor fell away to deep water with full
+  waves over the skirt's sand. The floor is gone at the waterline (none on the sand, full past half
+  Hs of depth); past a carried-on side the sea's floor, the shore's wave and the swash go on as at the
+  edge (`uSkirt`); the backwash draws the water back down the sand.
+- **Blown sand** (render/sand.js `SandHaze`): in a strong wind a haze, not separate wisps: the density
+  by the flux (`sandHazeOf`) carried downwind over the columns in the wind's order and thinning over
+  metres, going on at its height off a crest (streamers over the slip face), drawn as layers up to a
+  hand high in a fresh wind and ~1.8 m in a storm, streaked along the wind and running with it.
+  Layers by the tier (render/quality.js `sandHaze`: 10/8/5/3/0).
+- **The pond** (render/rainPuddles.js `puddleSheet`): the rain falling on it stands in the puddles'
+  field a moment between two hand-offs to its voxels (sim/runoff.js `handOff`), and the puddles' sheet
+  drew it in its columns' squares over the pond and its shelf, coming and going every second or two
+  (browser probe) — the pond switching between that and its own smooth sheet. Not the
+  camera's distance, the level-of-detail or the water's level (its voxels did not change: node and
+  browser probes). Hiding the puddles' mesh steadied it; hiding the pond's showed the puddles'
+  sheet on the pond's shelf (the bed's columns round its water) at its level, its refraction showing
+  the shelf's terraces over the pond's edge, as 67 to 92 of the margin's columns filled and drained.
+  The pond still switched after the first fix: a ring of the puddles' sheet in squares on its bank,
+  12 cm over the water (64 to 82 columns at that level, coming and going). A sink's columns and its
+  margin (within 3 columns, under 15 cm over its level: pondMargin) are the pond's and its bank's now,
+  the rain there running into it, not drawn by the puddles; and the depth the puddles are drawn by
+  eases down over 4 s (SHOWN_FALL), so a puddle there on and off stays drawn.
+- **The puddle's ripples** (render/puddleWaves.js): the rain's rings were a pattern drawn over the
+  sheet, cut off at its edge. Near the eye they are waves now: a field of 2.5 cm cells over a window
+  of 8 m (the tier: `puddleWaves`), the wave equation at the ripples' speed, the dry edge a wall, the
+  damping by the depth (γ = 2 + 2.5·10⁻⁵ / d²): they reflect off the edge and die out in the
+  shallows; further off the rings fade as the water thins. (The first browser check found the
+  waves drawn far too strong: a churned, glittering field; drawn at a quarter of that now, damped
+  more, the window's edge faded over 1.5 m.)
+
+Cost (the laptop, medium, headless Chrome): the shore runs at the frame rate it had (32 frames a
+second looking along it; a few texture reads more a vertex and a fragment near the waterline only);
+the haze 0-3 ms a frame in a gale (24.1 against 24.2 frames a second at 24 m/s, 28.3 against 31.6 at
+14); the puddle's waves ~5 ms at first (an 8 m window, two steps a frame), within the noise after
+cutting medium to a 4.8 m window and one step (20.4 against 18.9 frames a second).
+
+Tests: test/swash.test.js (one wave one swash, the groups, the sheet and the drying, no waves on the
+sand at the waterline, the simulation's wave count, the ground's height), test/sandHaze.test.js,
+test/puddleWaves.test.js (reflection, the damping by depth, no sheet over a pond), test/seaState.test.js
+and test/shoreWet.test.js updated.
+
+Left: the swash's sheet a little coarse at grazing views far off (the sea's mesh, ~0.4 m); the
+haze's layers can show as bands seen edge-on from inside a storm on the lowest tiers with haze (3
+layers); senses.js stormDust still reads the flux, not the haze's field. Captures:
+%TEMP%/claude/waterSand-work/shots (before-*, after1-*, after2-*, after3-*, r5-*).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

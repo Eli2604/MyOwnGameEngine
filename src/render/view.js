@@ -837,6 +837,8 @@ export class View {
       this.skirt = null;
     }
     const sk = world.sea && !world.vacuum && !this.archSpec ? shoreSkirt(world) : null;
+    // (the sea along it: its floor, its shore's wave and swash carried on past those sides too, render/ocean.js uSkirt)
+    this.ocean.uniforms.uSkirt.value.fromArray(sk?.sides ?? [0, 0, 0, 0]);
     if (sk) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(sk.pos, 3));
@@ -1861,7 +1863,7 @@ export class View {
     this.coverR?.update(this.cameraLocal());
     this.climbRocks.update(this.climbWorld);
     this.litter.update();
-    this.rainPuddles.update(dt);
+    this.rainPuddles.update(dt, this.renderer, this.cameraLocal()); // (the rain's waves on them near the eye: render/puddleWaves.js)
     this.undersea.update(this.time);
     this.windowsR.update();
     this.updateBeams(sim);

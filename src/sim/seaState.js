@@ -113,8 +113,9 @@ export function shoal(H0, T, h, m = 0.02) {
 
 /**
  * The waves' height in water `depth` deep as a share of the open sea's (Hs at period Tp): shoaling
- * and, in the surf zone, breaking; at least 12 % (the swash still moves). The one rule the drawn
- * sea (render/ocean.js oDamp, heightAt) and the boats (sim/buoyancy.js stepFloats) go by.
+ * and, in the surf zone, breaking (at most 0.78 of the depth: none on the sand at the waterline,
+ * where the swash takes over: render/oceanShore.js). The one rule the drawn sea (render/ocean.js
+ * oDamp, heightAt) and the boats (sim/buoyancy.js stepFloats) go by.
  */
 export function shoalFactor(depth, Hs, Tp) {
   if (!(Hs > 0)) return 1;
@@ -124,7 +125,10 @@ export function shoalFactor(depth, Hs, Tp) {
   const Ks = Math.max(1, Math.sqrt((G * Tp) / (4 * Math.PI) / S.cg));
   // (broken: at most 0.78 of the depth, the shader's rule too; the beach's own index is shoal's,
   // for the surf's look and the spray)
-  return Math.max(0.12, Math.min(1.6, Ks, (0.78 * Math.max(0, depth)) / Hs));
+  // (a floor of 12 % once lifted the open sea a fifth of a metre over the sand itself in a fresh breeze:
+  // it ran in over the beach in a sheet and dropped back under it, the water vanishing, not drawing
+  // back; at the side of a beach's field, where the shore's own wave fades out, that was all there was)
+  return Math.max(0.12 * smooth(0, 0.5 * Hs, depth), Math.min(1.6, Ks, (0.78 * Math.max(0, depth)) / Hs));
 }
 
 /**
@@ -282,8 +286,81 @@ export function shoreWave(SF, spec, x, z, t) {
   const gx = floorAt(SF, SF.time, x + e, z) - floorAt(SF, SF.time, x - e, z);
   const gz = floorAt(SF, SF.time, x, z + e) - floorAt(SF, SF.time, x, z - e);
   const gl = Math.hypot(gx, gz) || 1;
-  const S = shoal(spec.Hs, spec.Tp, d, floorAt(SF, SF.slope, x, z));
-  return { m, H: S.H, phase: (TAU / spec.Tp) * (T + t), dir: [-gx / gl, -gz / gl], broken: S.broken, breaking: S.breaking, type: S.type, k: S.k };
+  // (the wave count here: its crests at n + 0.75, the same one the swash runs up the sand on; each
+  // wave its own height, the groups: swashGroupAt, still breaking at 0.78 of the depth)
+  const u = (T + t) / spec.Tp + swashJit(x, z);
+  const S = shoal(spec.Hs * swashGroupAt(u), spec.Tp, d, floorAt(SF, SF.slope, x, z));
+  return { m, H: S.H, phase: TAU * u, dir: [-gx / gl, -gz / gl], broken: S.broken, breaking: S.breaking, type: S.type, k: S.k };
+}
+
+/* ------------------------------------------------------------------ the swash */
+
+/**
+ * The swash: the sheet of water each wave sends up the sand when it reaches the waterline, and
+ * that drains back down it before the next (render/oceanShore.js draws it as the sea's own surface,
+ * render/waterSurface.js the sand it wets; these are the shaders' rules, the same numbers).
+ *
+ *  - One wave, one swash: the wave count u = (time to the shore + t) / Tp + swashJit (the crests
+ *    a little skew to the shore, wandering along it); a crest at u = n + 0.75 reaches the waterline
+ *    at the time the swash n starts: the bore collapses into the uprush.
+ *  - Its front (Shen and Meyer's ballistic swash, slowed by friction and the water soaking in):
+ *    up fast, slowing to its reach (SWASH.up of the period), then back slower, down a quarter of
+ *    its reach under the still sea (the run-down: the backwash draws the water off the sand the sea
+ *    stands on between waves) as the next one arrives.
+ *  - Its reach R by the waves' height (swashReach), by the wave (the groups: 0.7..1.3 of the mean,
+ *    swashGroup) and along the shore in lobes that change from wave to wave (swashLobe).
+ *  - Its sheet: thin at the front, thicker behind it (k · the height under the front, at most
+ *    thick), thinning as it drains.
+ */
+export const SWASH_RUN = { up: 0.35, down: 0.25, k: 0.6, kBack: 0.25 };
+/** The phase (cycles) the crests' line wanders by along the shore (sums of sines: the shader's own, to the digit). */
+export const swashJit = (x, z) => 0.12 * Math.sin(0.21 * x + 0.07 * z + 1.3) + 0.08 * Math.sin(0.13 * z - 0.29 * x + 4.1) + 0.05 * Math.sin(0.47 * x + 0.31 * z);
+const fract = (v) => v - Math.floor(v);
+/** Wave n's height against the mean (0.7..1.3). */
+export const swashGroup = (n) => 0.7 + 0.6 * fract(3.1 * Math.sin(1.7 * n) + 0.618 * n);
+/** The height at wave count u: each crest its wave's, eased from one to the next. */
+export function swashGroupAt(u) {
+  const c = u - 0.75, n = Math.floor(c);
+  return swashGroup(n) + (swashGroup(n + 1) - swashGroup(n)) * smooth(0, 1, c - n);
+}
+/** Wave n's reach along the shore at (x, z) against its mean, 0..1 (lobes some 8 m apart). */
+export const swashLobe = (x, z, n) => 0.5 + 0.3 * Math.sin(0.8 * x + 1.9 * n) * Math.sin(0.8 * z + 1.3 * n) + 0.2 * Math.sin(2.1 * x - 1.7 * z + 3.1 * n);
+/** The front (0 .. 1 of the reach, under 0 the run-down) at phase ph of its wave. */
+export function swashFrontAt(ph) {
+  const U = SWASH_RUN.up;
+  const run = ph < U ? 1 - (1 - ph / U) ** 2 : (1 - (ph - U) / (1 - U)) ** 1.6;
+  return (1 + SWASH_RUN.down) * run - SWASH_RUN.down;
+}
+/**
+ * The swash at (x, z), time t, for a mean reach R (m over the still sea) and waves of period Tp:
+ * { front (m over the still sea), ph (0 at the bore's arrival .. 1), reach (this wave's, here), n }.
+ */
+export function swashAt(x, z, t, R, Tp) {
+  const u = t / Tp + swashJit(x, z);
+  const n = Math.floor(u - 0.75);
+  const ph = u - 0.75 - n;
+  const reach = R * swashGroup(n) * (0.75 + 0.5 * swashLobe(x, z, n));
+  return { front: reach * swashFrontAt(ph), ph, reach, n };
+}
+/** The sheet's depth (m) s m under its front (s < 0: over it, under the sand), in phase ph, at most thick. */
+export function swashThick(s, ph, thick) {
+  if (s <= 0) return Math.max(s - 0.02, -0.3);
+  const b = smooth(SWASH_RUN.up, 1, ph);
+  return Math.min(thick * (1 - 0.55 * b), (SWASH_RUN.k + (SWASH_RUN.kBack - SWASH_RUN.k) * b) * s + 0.006);
+}
+/** The phase at which the backwash's front passes r (share of its reach) on the way down. */
+export function swashDownAt(r) {
+  const U = SWASH_RUN.up;
+  const run = Math.max(0, Math.min(1, (r + SWASH_RUN.down) / (1 + SWASH_RUN.down)));
+  return U + (1 - U) * (1 - run ** (1 / 1.6));
+}
+/** Seconds since the water left sand e m over the still sea at (x, z) (0: under it now; Infinity: no wave of the last two reached it). */
+export function swashLeft(x, z, e, t, R, Tp) {
+  const S = swashAt(x, z, t, R, Tp);
+  if (e <= S.front) return 0;
+  if (S.ph > SWASH_RUN.up && e < S.reach) return (S.ph - swashDownAt(e / S.reach)) * Tp;
+  const Rl = R * swashGroup(S.n - 1) * (0.75 + 0.5 * swashLobe(x, z, S.n - 1));
+  return e < Rl ? (S.ph + 1 - swashDownAt(e / Rl)) * Tp : Infinity;
 }
 
 const smooth = (a, b, v) => {

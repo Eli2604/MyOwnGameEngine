@@ -2,8 +2,12 @@ import * as THREE from 'three';
 import { WATER_GLSL, WATER_SURFACE_GLSL, WAKE_GLSL } from './waterOptics.js';
 import { WATER_UNIFORMS } from './waterSurface.js';
 import { PUDDLE } from '../sim/rainPuddles.js';
+import { PuddleWaves, PUDDLE_WAVES_GLSL } from './puddleWaves.js';
+import { LIVE } from './quality.js';
 
 const MAX = 80000;
+// s the depth drawn takes to fall to 1/e of what it was (RainPuddleRenderer.update)
+const SHOWN_FALL = 4;
 
 /**
  * The rain water standing on the ground (sim/rainPuddles.js): a still sheet over each column with
@@ -13,7 +17,9 @@ const MAX = 80000;
  * drawn under it is that), the sun's glint, the rain's rings on it; shallow ones fading out at
  * their edges into wet ground. Where it runs (sim/runoff.js, PLAN3 CX): ripples and streaks of
  * foam carried along at its speed, the faster the rougher; brown and opaque with the earth a
- * mudflow carries.
+ * mudflow carries. The rain's rings near the eye are waves (render/puddleWaves.js): they run out,
+ * reflect off the puddle's edge and die out in its shallows; further off drawn as rings, fading out
+ * where it thins to its edge.
  */
 export class RainPuddleRenderer {
   constructor(parent) {
@@ -34,8 +40,9 @@ export class RainPuddleRenderer {
     geo.setIndex(this.aIndex);
     geo.setDrawRange(0, 0);
     const mat = new THREE.MeshStandardMaterial({ color: 0x141a1f, roughness: 0.04, metalness: 0, transparent: true, depthWrite: false });
+    this.waves = new PuddleWaves();
     mat.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, WATER_UNIFORMS);
+      Object.assign(sh.uniforms, WATER_UNIFORMS, this.waves.out);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>\nattribute float aDepth;\nattribute vec3 aFlow;\nvarying float vPD;\nvarying vec3 vPW;\nvarying vec3 vPF;\nvarying vec3 vPK;\n${WAKE_GLSL}`)
         // (the waves of someone running through it: sim/waterWake.js; a sheet a centimetre deep damps them
@@ -43,13 +50,17 @@ export class RainPuddleRenderer {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvec2 pkW = (modelMatrix * vec4(transformed, 1.0)).xz;\nvPK = wWakeVary(pkW);\ntransformed.y += wWakeH(pkW);')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvPD = aDepth;\nvPF = aFlow;\nvPW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying float vPD;\nvarying vec3 vPW;\nvarying vec3 vPF;\nvarying vec3 vPK;\nuniform vec3 uWSky;\nvec3 pwN;\nfloat pwFoam;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}`)
+        .replace('#include <common>', `#include <common>\nvarying float vPD;\nvarying vec3 vPW;\nvarying vec3 vPF;\nvarying vec3 vPK;\nuniform vec3 uWSky;\nvec3 pwN;\nfloat pwFoam;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}\n${PUDDLE_WAVES_GLSL}`)
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
 // a film fades into the wet ground, a puddle stands
 diffuseColor.a = smoothstep(${PUDDLE.min.toFixed(4)}, 0.012, vPD) * 0.92;
-vec2 pr = wRainRings(vPW.xz) + wShakeRipples(vPW.xz) + vPK.xy; // (and the ground's tremble: sim/shake.js; the waves of someone running through it: sim/waterWake.js)
+// the rain's rings: near the eye the waves (render/puddleWaves.js: off the edge, dying in the
+// shallows), further off drawn as rings, fading out as the water thins to its edge
+vec3 pwW = pwSlope(vPW.xz);
+vec2 pr = wRainRings(vPW.xz) * (1.0 - pwW.z) * smoothstep(${PUDDLE.min.toFixed(4)}, 0.008, vPD) - pwW.xy * 2.2;
+pr += wShakeRipples(vPW.xz) + vPK.xy; // (and the ground's tremble: sim/shake.js; the waves of someone running through it: sim/waterWake.js)
 // blood in it (sim/bloodWater.js)
 diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vPK.z, 2.0, vec3(1.0));
 float pn = (wNoise(vPW.xz * 3.0 + uWTime * 0.3) - 0.5) * 0.04;
@@ -102,7 +113,7 @@ diffuseColor.a = max(diffuseColor.a, pm * 0.95 * smoothstep(0.0005, 0.004, vPD))
 #include <opaque_fragment>`,
         );
     };
-    mat.customProgramCacheKey = () => 'rain-puddles-v6';
+    mat.customProgramCacheKey = () => 'rain-puddles-v7';
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 2;
@@ -116,19 +127,41 @@ diffuseColor.a = max(diffuseColor.a, pm * 0.95 * smoothstep(0.0005, 0.004, vPD))
     this.levels = [];
   }
 
-  update(dt) {
+  /** dt (s); renderer, eye ([x, y, z] in the world's frame): for the waves near the eye (render/puddleWaves.js). */
+  update(dt, renderer = null, eye = null) {
     const P = this.world?.puddles;
     const geo = this.mesh.geometry;
     if (!P) {
       geo.setDrawRange(0, 0);
       this.levels = [];
+      this.waves.out.uPWOn.value = 0;
       return;
+    }
+    if (this.waves.P !== P || this.wavesSeen !== P.version) {
+      this.wavesSeen = P.version;
+      this.waves.setDepth(P);
+    }
+    if (eye) {
+      const cx = Math.floor(eye[0] / P.h), cz = Math.floor(eye[2] / P.h);
+      const ground = cx >= 0 && cz >= 0 && cx < P.nx && cz < P.nz ? P.base[cx + P.nx * cz] : 0;
+      this.waves.update(renderer, eye, ground, WATER_UNIFORMS.uWRain.value, LIVE.puddleWaves ?? 0, dt);
     }
     this.t = (this.t ?? 0) + dt;
     if (P.version === this.seen || this.t < 0.5) return;
+    const step = this.t;
     this.t = 0;
     this.seen = P.version;
-    const S = puddleSheet(P, { pos: this.aPos.array, depth: this.aDepth.array, flow: this.aFlow.array, index: this.aIndex.array }, MAX);
+    // (the depth drawn: up at once, down over a few seconds (SHOWN_FALL). On a bank draining into a
+    // pond the field's columns went over and under PUDDLE.min every second or two as the rain came and
+    // ran off, and the sheet came and went in their squares (rainYard's pond, its margin: 92 to 67 of
+    // its columns); drawn so, a puddle that is there on and off stays, a drying one thins away)
+    const n = P.depth.length;
+    if (this.shown?.length !== n || this.shownOf !== P) (this.shown = Float32Array.from(P.depth)), (this.shownOf = P);
+    const k = Math.exp(-step / SHOWN_FALL), sh = this.shown, d = P.depth;
+    for (let c = 0; c < n; c++) sh[c] = d[c] >= sh[c] * k ? d[c] : sh[c] * k;
+    if (!this.view || this.view.P !== P) this.view = Object.assign(Object.create(P), { P });
+    this.view.depth = sh;
+    const S = puddleSheet(this.view, { pos: this.aPos.array, depth: this.aDepth.array, flow: this.aFlow.array, index: this.aIndex.array }, MAX);
     this.levels = S.levels;
     geo.setDrawRange(0, S.triangles * 3);
     for (const a of [this.aPos, this.aDepth, this.aFlow, this.aIndex]) {
@@ -147,11 +180,55 @@ diffuseColor.a = max(diffuseColor.a, pm * 0.95 * smoothstep(0.0005, 0.004, vPD))
  * out: { pos, depth, flow, index } typed arrays filled; returns { vertices, triangles, levels }
  * (levels: the heights it lies at by 10 cm and where, for the mirror: render/waterMirror.js).
  */
+/**
+ * Round the sinks (a pond, a river, the sea: P.sink) the level of their water, per column within
+ * PUDDLE_MARGIN columns of one (-Infinity elsewhere): the puddles' water standing up to it there is
+ * theirs (puddleSheet). Kept on P until its layout changes.
+ */
+export function pondMargin(P) {
+  const { nx, nz, sink, base } = P;
+  if (P._margin && P._marginOf === sink && P._marginV === P.laid) return P._margin;
+  const m = new Float32Array(nx * nz).fill(-Infinity);
+  const r = PUDDLE_MARGIN;
+  for (let z = 0; z < nz; z++)
+    for (let x = 0; x < nx; x++) {
+      const s = x + nx * z;
+      if (!sink[s]) continue;
+      for (let dz = -r; dz <= r; dz++)
+        for (let dx = -r; dx <= r; dx++) {
+          const xx = x + dx, zz = z + dz;
+          if (xx < 0 || zz < 0 || xx >= nx || zz >= nz) continue;
+          const k = xx + nx * zz;
+          if (base[s] > m[k]) m[k] = base[s];
+        }
+    }
+  P._margin = m;
+  P._marginOf = sink;
+  P._marginV = P.laid;
+  return m;
+}
+const PUDDLE_MARGIN = 3;
+// m over its water's level the rain on its margin is still the pond's: its bank there, the water running down it into the pond (not
+// standing in squares on it: rainYard's bank, 12 cm over the pond, came and went)
+const PUDDLE_MARGIN_DH = 0.15;
+
 export function puddleSheet(P, out, maxCells = MAX) {
   const { nx, nz, h, depth, base } = P;
   const vx = P.vx, vz = P.vz, sed = P.sed;
   const NX = nx + 1;
-  const wet = (cx, cz) => cx >= 0 && cz >= 0 && cx < nx && cz < nz && depth[cx + nx * cz] >= PUDDLE.min;
+  // (not over a pond, a river, the sea, nor on the margin round them where it stands at their level:
+  // the rain on them is handed to their own water (sim/runoff.js handOff), and between two hand-offs
+  // it stood a moment as a sheet in the columns' squares over the pond's shelf, drawn over the
+  // pond's own sheet with the shelf's terraces seen through it: the pond switching between that and
+  // its smooth surface as the margin filled and drained)
+  const sink = P.sink;
+  const margin = sink ? pondMargin(P) : null;
+  const wet = (cx, cz) => {
+    if (cx < 0 || cz < 0 || cx >= nx || cz >= nz) return false;
+    const c = cx + nx * cz;
+    if (depth[c] < PUDDLE.min || (sink && sink[c])) return false;
+    return !(margin && base[c] + depth[c] < margin[c] + PUDDLE_MARGIN_DH);
+  };
   const corner = (P._corner?.length === NX * (nz + 1) ? P._corner : (P._corner = new Int32Array(NX * (nz + 1)))).fill(-1);
   const { pos, depth: dep, flow, index } = out;
   const maxV = Math.floor(dep.length);
