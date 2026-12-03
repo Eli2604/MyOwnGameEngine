@@ -30,11 +30,12 @@ test("a pond's sheet: its edge against the bank seen through (aIWE 1 on the bank
   for (let v = 0; v < E.length; v++) {
     const d = Math.hypot(P[v * 3] - 2, P[v * 3 + 2] - 2);
     if (E[v] === 1) edge++;
-    if (d < 0.5) (inner++, E[v] && innerEdge++);
+    // (aIWE: 1 on the outline, past it more, inside it less than 0: PLAN3 DU)
+    if (d < 0.5) (inner++, E[v] > 0 && innerEdge++);
   }
   assert.ok(edge > 20, `${edge} corners on the bank`);
   assert.ok(inner > 20 && innerEdge === 0, 'none in the middle');
-  assert.match(r.material.customProgramCacheKey(), /v7/);
+  assert.match(r.material.customProgramCacheKey(), /v8/);
   const sh = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader, uniforms: {} };
   r.material.onBeforeCompile(sh);
   assert.match(sh.vertexShader, /vIWE = aIWE/);

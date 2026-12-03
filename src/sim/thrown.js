@@ -4,6 +4,9 @@ import { REACT, MELEE, PAIR_D, resolveMelee, applyMelee, startMelee } from '../a
 import { MATERIALS } from './materials.js';
 import { gravityAt } from './gravity.js';
 import { stampBody } from './groundMarks.js';
+import { F_LIQUID } from './world.js';
+import { waterBody, startPlunge, stepPlunge, PLUNGE } from './waterBody.js';
+import { buoyancy as kitBuoyancy } from '../ai/dive.js';
 
 const GT = [0, 0, 0];
 
@@ -24,7 +27,8 @@ export function thrownHost(sim) {
   const w = sim.world;
   const solid = (x, y, z) => (sim.ai?.solidAt ? sim.ai.solidAt(x, y, z) : (() => {
     const i = w.voxelAt(x, y, z);
-    return i >= 0 && w.mat[i] > 0;
+    // (water is no floor: he falls into it, sim/waterBody.js)
+    return i >= 0 && w.mat[i] > 0 && !(w.flags && w.flags[i] & F_LIQUID);
   })());
   return {
     solid,
@@ -54,6 +58,8 @@ export function stepThrownMen(sim, dt) {
     const kind = m.thrown.kind;
     // (a guard: dazed while it lasts, his own AI does not move him)
     m.stunnedUntil = Math.max(m.stunnedUntil ?? 0, w.time + 0.5);
+    // into the water (deep enough): no landing on its bed, he plunges (sim/waterBody.js)
+    if (m.thrown.phase === 'air' && plungeIn(w, m)) continue;
     for (const ev of stepThrown(m, dt, host, w.time)) {
       thrownImpact(sim, m, kind, ev, (d) => hurt(sim, m, d));
       if (ev.type === 'up') {
@@ -74,6 +80,47 @@ export function stepThrownMen(sim, dt) {
           m.stunnedUntil = Math.max(m.stunnedUntil ?? 0, w.time + REACT.getUp.dur);
         }
       }
+    }
+  }
+}
+
+/** The kit's own lift on a man in the water (kg; ai/dive.js buoyancy less the lungs' share it counts in). */
+export const kitLiftOf = (m) => (m.kit ? kitBuoyancy(m, 0) - 2.5 : 0);
+
+/** A thrown man reaching water deep enough to fall into: his plunge started (m.plunge), the throw over. */
+function plungeIn(w, m) {
+  const T = m.thrown;
+  if (!T.c || !T.v || T.v[1] >= 0) return false;
+  const W = waterBody(w, T.c[0], T.c[2], { flow: false });
+  if (!W || W.depth < PLUNGE.minDepth || T.c[1] - BODY.lie > W.surface + Math.max(0.05, -T.v[1] * 0.02)) return false;
+  const P = startPlunge(w, { p: T.c.slice(), v: T.v.slice(), mass: m.mass ?? PERSON_KG, kitLift: kitLiftOf(m), flat: 2, source: m });
+  if (!P) return false;
+  m.plunge = P;
+  m.thrown = null;
+  m.limp = { v: T.v.slice() };
+  w.events?.push({ type: 'fellInWater', pos: [P.x, P.s, P.z], time: w.time, name: `${m.name ?? 'a man'} falls into the water` });
+  return true;
+}
+
+/**
+ * Men in the water after a fall (m.plunge, sim/waterBody.js stepPlunge): down by their momentum,
+ * slowed by the drag, back up by their lift (or down to the bed, too heavy); their feet placed under
+ * their middle; once up and slowed the swimming takes them (ai/swim.js).
+ */
+export function stepPlunges(sim, dt) {
+  const w = sim.world;
+  for (const m of w.enemies ?? []) {
+    const P = m.plunge;
+    if (!P) continue;
+    stepPlunge(w, P, dt);
+    m.stunnedUntil = Math.max(m.stunnedUntil ?? 0, w.time + 0.3);
+    m.p = [P.x, Math.max(P.bed, P.y - BODY.hipsUp), P.z];
+    m.submerged = P.y + 0.6 < P.s;
+    if (m.limp) m.limp.v = [P.vx ?? 0, P.vy, P.vz ?? 0];
+    if (P.done) {
+      m.plunge = null;
+      m.limp = null;
+      m.gearWet = Math.max(m.gearWet ?? 0, 1);
     }
   }
 }

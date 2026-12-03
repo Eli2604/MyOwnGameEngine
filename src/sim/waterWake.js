@@ -1,5 +1,6 @@
-import { seaAt, boatsOf } from './cetaceans.js';
+import { boatsOf } from './cetaceans.js';
 import { pushSpray } from './hullSpray.js';
+import { waterBody } from './waterBody.js';
 
 /**
  * Moving through water (PLAN3 DD): the waves a body makes going through it, on one height field
@@ -96,23 +97,15 @@ export function wakeField(w) {
 }
 
 /**
- * The water at x, z for the field: { depth, surface } or null (land). A pond's, a river's or the
- * sea's column (sim/seaLife.js, past the world's edge the open sea), else the run-off's sheet
- * (sim/rainPuddles.js) a few millimetres and more deep.
+ * The water at x, z for the field: { depth, surface, kind } or null (land): the one water-body
+ * model's (sim/waterBody.js waterBody: a pond's, a river's or the sea's column, past the world's
+ * edge the open sea, else the run-off's sheet a few millimetres and more deep; a vehicle's or a
+ * boat's own voxels in it seen through, so a tank in a ford is in the water and the field runs on
+ * under its hull).
  */
 export function waterDepthAt(w, x, z) {
-  const C = seaAt(w, x, z);
-  if (C) return { depth: C.depth, surface: C.surface };
-  const P = w.puddles;
-  if (P?.depth) {
-    const cx = Math.floor(x / w.h), cz = Math.floor(z / w.h);
-    if (cx >= 0 && cz >= 0 && cx < w.nx && cz < w.nz) {
-      const c = cx + w.nx * cz;
-      const d = P.depth[c];
-      if (d > 0.004) return { depth: d, surface: (P.base?.[c] ?? 0) + d };
-    }
-  }
-  return null;
+  const W = waterBody(w, x, z, { flow: false });
+  return W ? { depth: W.depth, surface: W.surface, kind: W.kind } : null;
 }
 
 /** The field's depths, walls and losses round where it is now (F.depthAt(w, x, z) in place of waterDepthAt: a test's tank). */

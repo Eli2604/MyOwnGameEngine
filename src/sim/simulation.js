@@ -97,7 +97,8 @@ import { stepWorldFlights } from '../ai/flight.js';
 import { HeliAI } from '../ai/helicopter.js';
 import { sideOf, squadHostiles, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { applyMelee } from '../ai/melee.js';
-import { stepThrownMen, stepThrowPairs } from './thrown.js';
+import { stepThrownMen, stepThrowPairs, stepPlunges } from './thrown.js';
+import { stepBubbles } from './waterBody.js';
 import { stepBodyHarm, trySever } from './bodyHarm.js';
 import { stepDulled } from './senses.js';
 import { shoot, wound, anatomyRecord, ricochetRisk } from './wounds.js';
@@ -506,6 +507,7 @@ export class Simulation {
     if (w.floats?.length) stepHullSpray(this, dt); // the waves on their sides, their bow's spray, slams, wake, oars (sim/hullSpray.js)
     if (w.wake || w.cars?.length || w.floats?.length) stepWaterFx(this, dt); // the waves and splashes of bodies moving through the water (sim/waterWake.js)
     if (w.bloodWater) stepBloodWater(this, dt); // blood in the water: spreading, carried, thinning (sim/bloodWater.js)
+    if (w.bubbles?.n) stepBubbles(w, dt); // the air let go under water rising, bursting at the surface (sim/waterBody.js)
     stepFrigates(this, dt); // the frigate: her hull on the waves, her sails, anchors and guns (src/ship/frigateWorld.js)
     if (w.krakens?.length || !w._krakenScan) stepKrakens(this, dt); // the kraken: its body, its arms on a ship, the ships it sinks (sim/kraken.js)
     if (w.subs?.length || w.torpedoes?.length || !w._subScan) stepSubs(this, dt); // submarines: dived and surfaced, their torpedoes (src/sub/subWorld.js)
@@ -523,6 +525,7 @@ export class Simulation {
     if (w.cars?.length) stepOccupants(this, dt); // getting in; a crash on the people in it (sim/occupants.js)
     if (w.enemies.some((e) => e.throwPair)) stepThrowPairs(this, dt); // sparring pairs (models/throwPair.js)
     if (w.enemies.some((e) => e.thrown)) stepThrownMen(this, dt); // men thrown hand-to-hand: through the air, off walls, down (sim/thrown.js)
+    if (w.enemies.some((e) => e.plunge)) stepPlunges(this, dt); // fallen into the water: down and back up (sim/waterBody.js)
     if (w.enemies.length || w.bodyParts?.length) stepBodyHarm(this, dt); // men on fire, rolling; severed parts flying (sim/bodyHarm.js)
     lap('leaks, breach, smithies, inert gas');
     stepLeaks(this, dt);

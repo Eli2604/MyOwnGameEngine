@@ -1079,7 +1079,10 @@ float oSwB = 0.0, oSwFoam = 0.0, oSheet = 0.0;
     vec4 sw = swashAt(oxz, uTime);
     float y = oSwash(e, sw, oSwB);
     float s = sw.x - e;
-    if (s < 0.0 && e > -0.2) discard;
+    // (the run-down too: the front drawn back under the still level bares the beach's face as it
+    // goes, its ragged lobed edge; cut only above −0.2 m the edge was that depth's contour, a straight
+    // line along the beach in a backwash frame)
+    if (s < 0.0 && e > -0.42) discard;
     // (and where the mesh between its vertices dips under the sand: the edge where the sand says, not along the triangles)
     if (e > -0.05 && vOWorld.y - uLevel < e - 0.004) discard;
     oSheet = max(0.0, mix(oDep + vOWorld.y - uLevel, y - e, oSwB));

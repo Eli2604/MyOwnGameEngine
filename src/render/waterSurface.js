@@ -339,6 +339,8 @@ export class InlandWaterRenderer {
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
+// (past its outline, the columns' coverage under a half: the water's edge rounded off the voxels' steps)
+if (vIWE > 1.0) discard;
 iwSlick = wSlick(vIW.xz);
 // ripples: the wind's, choppier when stirred, calmed by an oil film
 float iwRip = (0.03 + 0.012 * min(uWWind, 12.0)) * (1.0 + 2.5 * uWTurb) * (1.0 - 0.85 * iwSlick);
@@ -392,7 +394,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
 #include <opaque_fragment>`,
         );
     };
-    this.material.customProgramCacheKey = () => 'inland-water-v7';
+    this.material.customProgramCacheKey = () => 'inland-water-v8';
   }
 
   setWorld(world) {
@@ -448,10 +450,18 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
     // one with a stair-stepped edge between them; now its depth and colour run smoothly across)
     const basins = basinsOf(w);
     const cols = new Map();
+    // (a vehicle or a boat standing in the water is seen through: the water under and round its hull)
+    const own = w.carOwners?.size ? w.carOwners : null;
     for (let cz = 0; cz < nz && cols.size < 60000; cz++)
       for (let cx = 0; cx < nx; cx++) {
         const c = cx + nx * cz;
-        const y = colTop[c];
+        // (down past a hull's voxels, and past the air a vehicle has just left: its column's top not
+        // yet lowered)
+        let y = colTop[c];
+        for (; y >= 0; y--) {
+          const k = cx + nx * (y + ny * cz);
+          if (mat[k] && !(own && own.has(w.owner[k]))) break;
+        }
         if (y < 0 || mat[cx + nx * (y + ny * cz)] !== water) continue;
         if (ice && ice.thick[c] > 0.003) continue; // frozen: the ice is drawn (render/ice.js)
         const x0 = cx * h;
@@ -479,36 +489,77 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
         f2 += C.floor[2];
         k++;
       }
-      return { depth: d / k, floor: [f0 / k, f1 / k, f2 / k], edge: k < 4 ? 1 : 0 };
+      // (its coverage: the share of the four columns round it that are water at this level; the
+      // outline is where it is a half, aIWE = (0.75 − coverage) / 0.25: 1 there, 0 well inside)
+      if (!k) return { depth: 0, floor: [0.4, 0.35, 0.28], edge: 3 };
+      return { depth: d / k, floor: [f0 / k, f1 / k, f2 / k], edge: (0.75 - k / 4) / 0.25 };
     };
-    for (const C of sm.values()) {
-      if (n >= 60000) break;
-      const { cx, cz, y } = C;
-      {
-        const x0 = cx * h;
-        const z0 = cz * h;
-        const top = (y + 1) * h + 0.004;
-        pos.push(x0, top, z0, x0 + h, top, z0, x0 + h, top, z0 + h, x0, top, z0 + h);
-        for (const [ox, oz] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
-          const V = corner(cx + ox, cz + oz, y);
-          const rgb = waterColour(V.depth, V.floor, s);
-          col.push(rgb[0], rgb[1], rgb[2]);
-          dep.push(V.depth);
-          edg.push(V.edge);
+    // the bank's columns round the water at its level or higher (the outline may cut across their
+    // corner: a stair of columns along a slanting shore drawn as the slant it is); their sheet under
+    // the bank's ground where that stands over it
+    const bank = new Map();
+    for (const C of sm.values())
+      for (let oz = -1; oz <= 1; oz++)
+        for (let ox = -1; ox <= 1; ox++) {
+          const bx = C.cx + ox, bz = C.cz + oz, b = bx + nx * bz;
+          if (bx < 0 || bz < 0 || bx >= nx || bz >= nz || sm.has(b) || bank.has(b)) continue;
+          if (colTop[b] >= C.y) bank.set(b, { cx: bx, cz: bz, y: C.y, bank: true });
         }
-        // the levels the water lies at, and where (render/waterMirror.js mirrors the scene at one)
-        const L = (levels[y] ??= { y: top, n: 0, box: [x0, z0, x0 + h, z0 + h] });
-        L.n++;
-        L.box[0] = Math.min(L.box[0], x0);
-        L.box[1] = Math.min(L.box[1], z0);
-        L.box[2] = Math.max(L.box[2], x0 + h);
-        L.box[3] = Math.max(L.box[3], z0 + h);
-        idx.push(n * 4, n * 4 + 2, n * 4 + 1, n * 4, n * 4 + 3, n * 4 + 2);
-        n++;
+    // each column in S × S quads (a 1 m voxel's water in quarters: the bow waves and rings of
+    // sim/waterWake.js, a real height at the vertices, need ~0.25 m), fewer on a big water
+    const corners = new Map();
+    const cornerOf = (cx, cz, y) => {
+      const key = (y * (nz + 1) + cz) * (nx + 1) + cx;
+      let V = corners.get(key);
+      if (!V) {
+        V = corner(cx, cz, y);
+        V.rgb = waterColour(V.depth, V.floor, s);
+        corners.set(key, V);
       }
+      return V;
+    };
+    let S = Math.max(1, Math.min(4, Math.round(h / 0.25)));
+    while (S > 1 && (sm.size + bank.size) * S * S > 48000) S--;
+    const S1 = S + 1;
+    let vn = 0;
+    for (const C of [...sm.values(), ...bank.values()]) {
+      if (vn >= 240000) break;
+      const { cx, cz, y } = C;
+      const x0 = cx * h;
+      const z0 = cz * h;
+      const top = (y + 1) * h + 0.004;
+      // (each corner once: a column shares its four with its neighbours)
+      const Q = [cornerOf(cx, cz, y), cornerOf(cx + 1, cz, y), cornerOf(cx, cz + 1, y), cornerOf(cx + 1, cz + 1, y)];
+      // (a bank's column with none of it inside the outline: nothing)
+      if (C.bank && Math.min(Q[0].edge, Q[1].edge, Q[2].edge, Q[3].edge) > 1) continue;
+      const rgbQ = [Q[0].rgb, Q[1].rgb, Q[2].rgb, Q[3].rgb];
+      for (let j = 0; j <= S; j++)
+        for (let i = 0; i <= S; i++) {
+          const u = i / S, v = j / S;
+          const a = (1 - u) * (1 - v), b = u * (1 - v), c = (1 - u) * v, e = u * v;
+          pos.push(x0 + u * h, top, z0 + v * h);
+          for (let q = 0; q < 3; q++) col.push(rgbQ[0][q] * a + rgbQ[1][q] * b + rgbQ[2][q] * c + rgbQ[3][q] * e);
+          dep.push(Q[0].depth * a + Q[1].depth * b + Q[2].depth * c + Q[3].depth * e);
+          edg.push(Q[0].edge * a + Q[1].edge * b + Q[2].edge * c + Q[3].edge * e);
+        }
+      for (let j = 0; j < S; j++)
+        for (let i = 0; i < S; i++) {
+          const k0 = vn + i + S1 * j;
+          idx.push(k0, k0 + S1 + 1, k0 + 1, k0, k0 + S1, k0 + S1 + 1);
+        }
+      vn += S1 * S1;
+      if (C.bank) continue;
+      n++;
+      // the levels the water lies at, and where (render/waterMirror.js mirrors the scene at one)
+      const L = (levels[y] ??= { y: top, n: 0, box: [x0, z0, x0 + h, z0 + h] });
+      L.n++;
+      L.box[0] = Math.min(L.box[0], x0);
+      L.box[1] = Math.min(L.box[1], z0);
+      L.box[2] = Math.max(L.box[2], x0 + h);
+      L.box[3] = Math.max(L.box[3], z0 + h);
     }
+    this.stats = { columns: n, bank: bank.size, sub: S, vertices: vn };
     // the basins: each one round sheet at its level, inside its ring, one colour over its bed
-    let vn = n * 4;
     basins.forEach((B, k) => {
       if (ice && ice.thick[Math.floor(B.c[0] / h) + nx * Math.floor(B.c[1] / h)] > 0.003) return;
       const S = basinSheet(B);

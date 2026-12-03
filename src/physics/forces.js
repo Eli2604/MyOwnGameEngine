@@ -9,13 +9,15 @@
  *       (→ the water's surface height there, or −Infinity: no water) is pushed up by
  *       ρ·g·(its volume × how much of it is under), at the point (so a body rights itself, and a
  *       plank floats flat), and dragged by the water (drag · ρ · submerged volume · its velocity:
- *       it does not bob for ever). Floating debris, crates in a pond, a boat's hull.
+ *       it does not bob for ever). Floating debris, crates in a pond, a boat's hull. onEnter(body,
+ *       point, velocity): called once as the body first meets the water (sim/waterBody.js bodyEnters:
+ *       the splash, the cavity, the bubbles: the one water engine's way in).
  *   waterLevelOfWorld(world, opts)  level() for a sim World: the top of the column of water voxels
  *       at the point (and a world's open sea, world.sea.level).
  */
 import { MAT } from '../sim/materials.js';
 
-export function buoyancy({ level, density = 1000, drag = 2, samples = 3, filter = null, g = 9.81 } = {}) {
+export function buoyancy({ level, density = 1000, drag = 2, samples = 3, filter = null, g = 9.81, onEnter = null } = {}) {
   return (body, dt) => {
     if (body.buoyant === false || (filter && !filter(body))) return;
     let S = body._buoy;
@@ -23,7 +25,7 @@ export function buoyancy({ level, density = 1000, drag = 2, samples = 3, filter 
       const pts = body.shape.samples(samples).map((s) => ({ p: [s.p[0] + body.shapeOffset[0], s.p[1] + body.shapeOffset[1], s.p[2] + body.shapeOffset[2]], vol: s.vol, half: Math.cbrt(s.vol) / 2 }));
       S = body._buoy = { shape: body.shape, pts };
     }
-    let wet = 0;
+    let wet = 0, first = null;
     const x = [0, 0, 0], v = [0, 0, 0];
     for (const s of S.pts) {
       body.toWorld(s.p, x);
@@ -33,10 +35,12 @@ export function buoyancy({ level, density = 1000, drag = 2, samples = 3, filter 
       const V = s.vol * f;
       wet += V;
       body.velocityAt(x, v);
+      if (onEnter && !body.submerged && !first) first = [x[0], top, x[2], v[0], v[1], v[2]];
       const k = drag * density * V;
       body.applyForce([-k * v[0], density * g * V - k * v[1], -k * v[2]], x);
     }
     body.submerged = wet;
+    if (first) onEnter(body, first.slice(0, 3), first.slice(3));
   };
 }
 
