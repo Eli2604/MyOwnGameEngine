@@ -51,6 +51,7 @@ import { stepCornered, stepSupport } from '../ai/fireSupport.js';
 import { grab, grabPerson, release, stepTelekinesis } from '../ai/telekinesis.js';
 import { stepIntel } from '../ai/intel.js';
 import { PRIMARY as PRIMARY_KIT } from '../ai/loadout.js';
+import { bladeHit, targetOf, edgeSpeed, swingWhoosh } from '../audio/blades.js';
 import { knows } from '../ai/skills.js';
 import { EXPERIENCE } from '../ai/experience.js';
 import { MATERIALS, MAT, TBL, CP, cpAt, cpCorrect, enthalpyAt, heatTo } from './materials.js';
@@ -80,12 +81,13 @@ import { stepGates } from './gates.js';
 import { stepCastleCourt } from './castleCourt.js';
 import { stepFeasts } from './feast.js';
 import { stepClimbGyms } from './climbGym.js';
+import { stepBodies } from './bodies.js';
 import { updateRegions, takeO2, resyncO2 } from './oxygen.js';
 import { EnemyAI } from '../ai/enemies.js';
 import { DragonAI } from '../ai/dragon.js';
 import { PhoenixAI } from '../ai/phoenix.js';
 import { SquadAI } from '../ai/squad.js';
-import { periodMan, periodWords } from '../ai/comms.js';
+import { periodMan, periodWords, periodShout } from '../ai/comms.js';
 import { stepRopes } from '../ai/rope.js';
 import { nearestDoor } from './doors.js';
 import { stepSignalFlares, considerFlares } from './signalFlares.js';
@@ -578,9 +580,11 @@ export class Simulation {
         stepCornered(this, this.squads);
         considerFlares(this, this.squads); // a flare for help, light over the enemy at night (sim/signalFlares.js)
       }
+      // every body solid: the overlaps undone, the shoves felt (sim/bodies.js: one step for the men, the player, the dogs and the animals)
+      stepBodies(this, dt, plants);
       if (plants) this.menInPlants(plants, dt);
       this.ai.debrisHits();
-    }
+    } else if (w.dogs?.length || w.animals?.length) stepBodies(this, dt); // (the player among the animals)
     lap('dogs, animals, sea life, ropes');
     if (w.dogs?.length) stepDogs(this, dt); // working dogs: their senses, orders, tracking and hunting (sim/dogs.js)
     if (w.animals?.length) stepAnimals(this, dt); // cats, squirrels, rabbits: their days, their fears, a tiger's hunt (sim/animals.js)
@@ -2380,6 +2384,16 @@ export class Simulation {
       },
       // the takedown from behind (ai/takedown.js; the simulation does it: Simulation.takedown)
       takedown: (e, h) => (foe(h) ? this.takedown(e, h) : false),
+      // a blade swung (ai/soldier.js swordFight, knifeFight): its whoosh through the air, at its fastest
+      // when it lands (audio/blades.js swingWhoosh: the Strouhal band, the dipole's power by its speed)
+      swing: (e, move, hitIn = 0.4) => {
+        const kind = e.blade === 'shard' ? 'knife' : PRIMARY_KIT[e.kit?.primary]?.sword ?? 'knife';
+        const power = { elite: 1.15, veteran: 1.05, regular: 1, recruit: 0.9 }[e.skill] ?? 1;
+        const s = Math.sin(e.yaw ?? 0), c = Math.cos(e.yaw ?? 0);
+        const v = edgeSpeed(kind, move, power);
+        const W = swingWhoosh({ blade: kind, move, speed: v });
+        w.events.push({ type: 'swing', pos: [e.p[0] + s * 0.7, e.p[1] + 1.3, e.p[2] + c * 0.7], blade: kind, move, speed: v, delay: Math.max(0, hitIn - W.rise), time: w.time });
+      },
       // a sword (ai/soldier.js swordFight): a cut where armour is not (the neck, an arm, a leg), a
       // thrust into the body (plates may turn it); a man with a sword who has learnt to parry may
       // turn it aside (ai/skills.js kendo)
@@ -2388,12 +2402,18 @@ export class Simulation {
         const hp = h?.p;
         if (!hp) return;
         const parried = h !== pl() && !!PRIMARY_KIT[h.kit?.primary]?.sword && knows(h, 'parry') && !h.slashAt && Math.random() < 0.3 + 0.3 * Math.max(0, 1 - (EXPERIENCE[h.skill]?.react ?? 1));
+        // the sound of it by what the edge meets (audio/blades.js): blade on blade rings and scrapes in
+        // the bind, on plate it clangs, on lamellar it clacks, into a shield it knocks, into flesh it thuds
+        const power = { elite: 1.15, veteran: 1.05, regular: 1, recruit: 0.9 }[e.skill] ?? 1;
+        const target = targetOf(h === pl() ? null : h, move, parried);
+        const hit = bladeHit({ blade: kind, target, move, speed: edgeSpeed(kind, move, power) * (target === 'blade' ? 0.6 : 0.8), other: PRIMARY_KIT[h.kit?.primary]?.sword });
+        w.events.push({ type: 'impact', pos: [hp[0], hp[1] + (parried ? 1.3 : 1.2), hp[2]], ...hit, time: w.time, kind: parried ? 'parry' : 'slash', target });
         if (parried) {
-          w.events.push({ type: 'impact', pos: [hp[0], hp[1] + 1.3, hp[2]], materials: ['steel', 'steel'], energy: 60, mass: 1.3, speed: 6, radius: 0.005, size: 1, sizeA: 0.01, time: w.time, kind: 'parry' });
           w.events.push({ type: 'parry', pos: [hp[0], hp[1] + 1.3, hp[2]], time: w.time });
           return;
         }
-        w.events.push({ type: 'impact', pos: [hp[0], hp[1] + 1.2, hp[2]], materials: ['steel', 'flesh'], energy: 80, mass: 1.3, speed: 9, radius: 0.003, size: 0.4, sizeA: 0.02, time: w.time, kind: 'slash' });
+        // (the plate turns the point: a clang, then what gets through between the plates is a wound as before)
+        if (target !== 'flesh') w.events.push({ type: 'impact', pos: [hp[0], hp[1] + 1.15, hp[2]], ...bladeHit({ blade: kind, target: 'flesh', move, speed: edgeSpeed(kind, move, power) * 0.3 }), delay: 0.03, time: w.time, kind: 'slash', target: 'flesh' });
         if (h === pl()) {
           w.playerHits.push({ zone: move === 'thrust' ? 'torso' : Math.random() < 0.3 ? 'head' : 'legs', time: w.time, from: [e.p[0], e.p[1] + 1.3, e.p[2]], weapon: 'knife' });
           return;
@@ -2424,7 +2444,11 @@ export class Simulation {
           applyMelee(h, { ...res, dmg: 0 }, w.time, e, { flight: true }); // (thrown: as a body, sim/thrown.js)
         }
       },
-      shout: (e, text) => w.events.push({ type: 'shout', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: w.time, name: text }),
+      // (a man of a time before radio, a knight in the arena: no fire team's drill calls, "moving!", "frag out!": ai/comms.js periodShout)
+      shout: (e, text) => {
+        const line = periodMan(e, w.era ?? null) ? periodShout(text) : text;
+        if (line) w.events.push({ type: 'shout', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: w.time, name: line });
+      },
       now: () => w.time,
       // a way to another floor (stairs): the guard AI's 3D paths over floors and stairs (ai/enemies.js)
       path3d: (a, b) => this.ai.path(a, b, 6000),

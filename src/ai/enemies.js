@@ -18,6 +18,7 @@ import { sideOf, hostile, PLAYER_SIDE } from './sides.js';
 import { applyKit } from './loadout.js';
 import { zoneHazard } from '../sim/zoneBodies.js';
 import { STILL } from '../sim/timeZones.js';
+import { steerBodies } from '../sim/bodies.js';
 
 /**
  * Enemies: people in the building who do not want to be found.
@@ -803,7 +804,7 @@ export class EnemyAI {
         e.yaw += Math.max(-3 * dt, Math.min(3 * dt, dy));
       }
     }
-    this.separate(dt);
+    // (no two bodies in one place: the shared step after everyone has moved, sim/bodies.js stepBodies)
   }
 
   /** Threatened (ai/evade.js dangers): roll out of it if he can (a guard on patrol, an enemy on his own). */
@@ -824,35 +825,6 @@ export class EnemyAI {
       return true;
     }
     return false;
-  }
-
-  /**
-   * No two bodies in one place: a guard does not walk into another (or a soldier, or you), and
-   * two that ended up overlapping (a door, a corner) step apart.
-   */
-  separate(dt) {
-    const w = this.world;
-    const all = w.enemies.filter((g) => !g.dead);
-    const R = 0.7; // shoulder to shoulder, ~0.35 m each
-    for (const e of all) {
-      if ((e.squad && !e.guardCtl) || e.throwPair) continue; // (a sparring pair: close on purpose, sim/thrown.js)
-      for (const o of all) {
-        if (o === e || o.throwPair) continue;
-        const dx = e.p[0] - o.p[0];
-        const dz = e.p[2] - o.p[2];
-        const d = Math.hypot(dx, dz);
-        if (d >= R || Math.abs(e.p[1] - o.p[1]) > 1.2) continue;
-        const ux = d > 1e-3 ? dx / d : Math.cos(e.yaw ?? 0);
-        const uz = d > 1e-3 ? dz / d : Math.sin(e.yaw ?? 0);
-        const s = Math.min((R - d) * 0.5, dt * 1.2);
-        const nx = e.p[0] + ux * s;
-        const nz = e.p[2] + uz * s;
-        const fy = this.floorAt(nx, nz, e.p[1] + 0.5);
-        if (fy === null || Math.abs(fy - e.p[1]) > 0.45 || this.blocked(nx, nz, fy)) continue;
-        e.p[0] = nx;
-        e.p[2] = nz;
-      }
-    }
   }
 
   /** Would a step to (x, z) take e into someone else's body? */
@@ -887,9 +859,11 @@ export class EnemyAI {
     const d = Math.hypot(dx, dz);
     if (d < 0.05) return;
     // (in a gravity zone: a long stride in the light, slowed in the heavy, pinned: sim/zoneBodies.js)
-    const s = Math.min(d, speed * dt * (e.gravGait ?? 1));
-    const nx = e.p[0] + (dx / d) * s;
-    const nz = e.p[2] + (dz / d) * s;
+    // (round the others on his way: sim/bodies.js steerBodies, the city crowd's velocity obstacles)
+    const bent = steerBodies(this.world, e, dx / d, dz / d, speed, route[route.length - 1]);
+    const s = Math.min(d, speed * dt * (e.gravGait ?? 1) * (bent ? bent[2] : 1));
+    const nx = e.p[0] + (bent ? bent[0] : dx / d) * s;
+    const nz = e.p[2] + (bent ? bent[1] : dz / d) * s;
     if (this.crowded(e, nx, nz)) return;
     const fy = this.floorAt(nx, nz, e.p[1] + 0.5);
     if (fy === null || fy - e.p[1] > this.stepUp() || this.blocked(nx, nz, fy)) {

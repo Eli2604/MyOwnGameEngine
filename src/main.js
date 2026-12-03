@@ -74,6 +74,8 @@ const isFilm = (sc) => !!(sc?.intro || sc?.officeMovie || sc?.spellHall);
 import { introScript } from './intro/introScript.js';
 import { followShips } from './render/followShips.js';
 import { warmScene } from './ui/showcaseWarm.js';
+import { sceneSound } from './audio/sceneSound.js';
+import { sceneKit } from './audio/ambience.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
 installCustom();
@@ -505,6 +507,10 @@ function useSolver(s) {
 
 // ---------------------------------------------------------------------------
 function load(desc, fresh = true) {
+  // the scene before it left: every sound it started stopped and let go (audio/sceneSound.js: the
+  // SoundScape, the voices over it, the radio and its speech), whatever started them
+  sceneSound.leave(fresh ? 'scene left' : 'restart');
+  sceneSound.begin(desc?.name ?? null);
   scene = desc;
   liftPlaces(scene); // (places in objects, below deck in the carrier, as zones: models/composite.js)
   scene.voxelScale = state.voxelScale;
@@ -1409,7 +1415,8 @@ const walk = new Walkthrough(view, {
   talk: (p) => talkTo(p),
   zones: zonesApi,
   // no firefighter's kit where the place (or the scene) says so (its walkKit 'civilian': the Port city's places)
-  civilian: () => (placeNow()?.walkKit ?? scene.walkKit) === 'civilian',
+  // (or none where the place is of a time before it: the arena's knights, audio/ambience.js sceneKit)
+  civilian: () => (placeNow()?.walkKit ?? scene.walkKit ?? sceneKit(sim?.world)) === 'civilian',
   // a thermal imaging camera sees heat, and sees through smoke
   onThermal: (on) => {
     view.voxels.mode = on ? 'thermal' : state.mode;
@@ -2075,8 +2082,16 @@ async function openPage(search) {
 /** The world held still and nothing drawn (the showcase's grid over it), or going again. */
 function pausePage(on = true) {
   view.paused = !!on;
+  // (its sound held while it is held: the showcase's grid over it; audio/sceneSound.js)
+  if (on) sceneSound.hold('paused');
+  else if (!document.hidden) sceneSound.release();
   if (!on) last = performance.now();
 }
+// the page hidden (another tab, minimised): its sound held till it is shown again
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) sceneSound.hold('hidden');
+  else if (!view.paused || sceneSound.held === 'hidden') sceneSound.release();
+});
 
 /**
  * The page let go when the tab goes elsewhere (ui/pageLife.js): kept in Chrome's back/forward
@@ -2089,6 +2104,7 @@ let pageGone = false;
 installPageLife({
   teardown: () => {
     pageGone = true;
+    sceneSound.leave('page gone');
     try {
       walk?.active && walk.exit();
     } catch {
@@ -2123,4 +2139,4 @@ if (qs.get('scene') && !qs.get('scenario')) {
   (/[/.]/.test(s) ? F.openUrl(s, { as, ask: false, walk: !!qs.get('walk') }) : F.openExample(s, { as, ask: false, walk: !!qs.get('walk') })).catch((e) => toast(`Could not open ${s}: ${e.message}`));
 }
 
-window.fire = { files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };
+window.fire = { sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };
