@@ -4036,14 +4036,14 @@ system board), `a1-ropes` (the rope walls: two on top ropes and their belayers, 
 (a lead climber, the rope through his quickdraws down to his belayer; his chalk bag), `a2-boulder0` (a boulderer on the
 orange route, chalk puffing from his bag; another chalking up), `a1-bar`, `a2-bar` (the queue at the counter, the
 menu board, the tap, the fridge), `a1-cafe` (tables by the windows, the avenue beyond), `a1-train` (the training
-frame), {{SEQ}}. First load ~4 min (the shaders compiling, headless), then ~40 s.
+frame), `a3-seq-000…232` (one member followed through his visit: along the street, checking in, changing, walking to the warm-up, warming up, to a route, chalking up, reading it, climbing it, the top hold, landed on the mats, a rest on a bench, the queue at the bar, ordering, waiting, carrying his flat white to a table, drinking, changing again, out along the street). First load ~4 min (the shaders compiling, headless), then ~40 s.
 
 **Left:** the chalk bag and the harness are drawn at the hips, not cloth on the figure (no harness garment yet); the
 holds are resin shapes by kind, not scanned holds; the outside of the gym in the city has no people walking to and from it
 (the members appear on the street of its own place); the city through the windows is a backdrop (the city's own buildings
 are not drawn from inside); a few real lights; the system board's climbers and the comp wall's volumes not seen close; the
 lead climber's rope runs straight between the clips (no slack, no drag); a member's stay (7–17 min) means few leave in the
-first minutes; the gym keeps its own evening clock (not the world's time); the receptionist only talks or idles.
+first minutes; the gym keeps its own evening clock (not the world's time); the receptionist only talks or idles; in one frame of the sequence a climber still showed his street trousers (the cloth of a changed look not always redrawn: not checked further).
 
 ## Order
 
