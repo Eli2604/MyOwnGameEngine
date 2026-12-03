@@ -216,3 +216,22 @@ test('the rain water’s field lies on the ground under a parked car, never on i
       }
   }
 });
+
+test('rain on a parked car drawn as its shaped body runs off it: no water standing on its hidden voxels (the blue-grey squares round the hailstorm’s cars)', async () => {
+  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const sim = createSimulation(cloneScene(SCENARIOS.hailstorm));
+  const w = sim.world;
+  w.carShapes = true; // (as render/cars.js has it: their voxels hidden under their shaped bodies)
+  for (let t = 0; t < 40; t += sim.dt) sim.step(sim.dt);
+  let high = 0, cols = 0;
+  for (const c of w.cars) {
+    for (let x = c.x - 2; x <= c.x + 2; x += w.h)
+      for (let z = c.z - 0.8; z <= c.z + 0.8; z += w.h) {
+        const k = Math.floor(x / w.h) + w.nx * Math.floor(z / w.h);
+        cols++;
+        if (w.runoff[k] > 0 && w.runoffY && (w.runoffY[k] + 1) * w.h > 0.5) high++;
+      }
+  }
+  assert.ok(cols > 100);
+  assert.equal(high, 0, `${high} columns with water standing up on a car`);
+});
