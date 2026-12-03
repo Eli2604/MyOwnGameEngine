@@ -659,7 +659,7 @@ function deform(w, M, c, wl, sl, dt, fwd) {
   // dust: off dry dirt, gravel, sand, ash at speed (more sliding, spinning): into the dust volume
   if (DUSTY.has(S.kind) && !wet && (speed > 2 || slide > 1 || spin > 2)) {
     const kgs = (0.0016 * Math.max(0, speed - 2) + 0.004 * slide + 0.003 * Math.min(spin, 10)) * (Sp.tracked ? 4 : Sp.dyn === 'bike' ? 1.6 : 1) * (S.kind === 'gravel' ? 0.5 : 1);
-    raiseDust(w, [wl.x - c.vx * 0.06, gyY + 0.25, wl.z - c.vz * 0.06], kgs * dt * 0.6, { color: soilCol, v: [0, 1.2 + 0.12 * speed, 0], r: Sp.tracked ? 1 : 0.55 });
+    raiseDust(w, [wl.x - c.vx * 0.06, gyY + 0.25, wl.z - c.vz * 0.06], kgs * dt * 0.25, { color: soilCol, v: [0, 1.2 + 0.12 * speed, 0], r: Sp.tracked ? 1 : 0.55 });
   }
   if (S.water > 0.002 && speed > 1.5) {
     const k = Math.min(1, S.water / 0.02) * Math.min(1, speed / 10);

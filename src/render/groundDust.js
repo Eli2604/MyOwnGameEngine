@@ -88,7 +88,7 @@ float vn3(vec3 p) {
 }
 void main() {
   // (each pixel's sample jittered through its slab: no slices to be seen, a fine grain instead)
-  float j = h13(vec3(gl_FragCoord.xy, uTime * 60.0)) - 0.5;
+  float j = (h13(vec3(gl_FragCoord.xy, uTime * 60.0)) - 0.5) * 1.6;
   vec3 p = vL + vRay * j * uDz;
   vec3 uvw = (p - uBoxMin) / uBoxSize;
   if (any(lessThan(uvw, vec3(0.0))) || any(greaterThan(uvw, vec3(1.0)))) discard;
@@ -101,13 +101,17 @@ void main() {
   float n = texture(uNoise, q * 0.15625).r * 0.7 + texture(uNoise, q * 0.47 + 0.31).r * 0.3;
   rho *= mix(0.35, 1.45, smoothstep(0.2, 0.8, n));
   float alpha = 1.0 - exp(-uK * rho * uDz);
+  // (faded out towards the box's walls: no edge where the box ends; a slice never a sheet)
+  vec3 e3 = min(uvw, 1.0 - uvw) * uBoxSize;
+  alpha *= smoothstep(0.0, 3.0, min(min(e3.x, e3.z), e3.y + 3.0));
+  alpha = min(alpha, 0.3);
   if (alpha < 0.002) discard;
   float Ts = texture(uSunT, uvw).r;
   // forward scattering (Henyey–Greenstein, g 0.6): against the sun a plume glows
   float mu = dot(vRay, uSunDir);
   float g = 0.6;
   float hg = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * mu, 1.5);
-  vec3 col = a.rgb * (uSunCol * Ts * (0.3 + 0.14 * min(hg, 5.0)) + uSkyCol);
+  vec3 col = a.rgb * (uSunCol * Ts * (0.22 + 0.12 * min(hg, 5.0)) + uSkyCol * 0.75);
   gl_FragColor = vec4(col, alpha);
 }
 `;

@@ -31,6 +31,7 @@ import { addDust, addClod } from './groundMarks.js';
 export const DUST = {
   K: 600, // m²/kg: mass extinction of mineral dust
   settle: 0.06, // m/s: the hanging fraction's fall speed
+  fallout: 10, // s: the coarser fraction falling out of it (1/e), laid on the ground
   diff: 0.6, // m²/s: eddy diffusion near the ground (a vehicle's wake stirs it)
   bulk: 1300, // kg/m³ of dust laid (loose)
   clodMax: 160, // clods in flight at most
@@ -247,7 +248,7 @@ export function roost(w, o) {
   const col = o.color ?? [0.4, 0.31, 0.21];
   const kgAll = o.m3 * 1500;
   // the grit as dust, thrown with the roost
-  raiseDust(w, [o.x, o.y + 0.2, o.z], kgAll * 0.04, { color: col, v: [o.fx * o.v * 0.6, 1 + o.v * 0.3, o.fz * o.v * 0.6], r: 0.5 });
+  raiseDust(w, [o.x, o.y + 0.2, o.z], kgAll * 0.012, { color: col, v: [o.fx * o.v * 0.6, 1 + o.v * 0.3, o.fz * o.v * 0.6], r: 0.5 });
   if (!w.debris) return;
   // clods: a handful a frame, by what was dug (each ~1–5 cm)
   D.clodAcc = (D.clodAcc ?? 0) + o.m3 * 6e4;
@@ -397,6 +398,12 @@ function stepOnce(w, D, dt) {
           Bc *= 1 - f;
           r *= 1 - f;
         }
+        // (the coarser grains falling out over seconds, wherever they are)
+        const fo = Math.exp(-dt / DUST.fallout);
+        r *= fo;
+        R *= fo;
+        Gc *= fo;
+        Bc *= fo;
         if (r < 2e-7) r = R = Gc = Bc = 0;
         // (at the box's walls it leaves)
         if ((x === 0 || x === nx - 1 || z === 0 || z === nz - 1 || y === ny - 1) && r > 0) {
