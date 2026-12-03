@@ -610,9 +610,10 @@ function voxelToll(sim, hit, R, layer) {
 
 /**
  * A wound's anatomy (sim/anatomy.js): { seg, zone, kind, type (penetrating, stab, cut, blunt),
- * at (where it went in, his own frame), dir, bone, boneName, vessels, organs, effects, bleed
- * (L/min of what is cut), depth, depths (how deep under his skin each was met), tissue (his fat
- * and muscle over the segment: sim/bodyLayers.js) }. Null where no segment of him is there.
+ * at (where it went in, his own frame), dir, bone, boneName, bones, cartilage, vessels, organs,
+ * muscles, effects, bleed (L/min of what is cut), junctional (an artery cut where no limb tourniquet
+ * reaches it: packing), depth, depths (how deep under his skin each was met), tissue (his fat and
+ * muscle over the segment: sim/bodyLayers.js) }. Null where no segment of him is there.
  */
 export function anatomyRecord(e, zone, kind, p, dir) {
   if (!p) return null;
@@ -620,8 +621,8 @@ export function anatomyRecord(e, zone, kind, p, dir) {
   if (!P) return null;
   const d = dir && Math.hypot(...dir) > 0 ? dir : [0, 0, 1];
   const depth = PENETRATION[kind] ?? 0.3;
-  const path = depth > 0 ? pathThrough(e, P, p, d, depth) : { bone: false, vessels: [], organs: [], bleed: 0, effects: [], depthIn: 0 };
-  return { seg: P.seg.id, zone, kind, type: WOUND_TYPE[kind] ?? 'penetrating', at: toLocal(e, p), dir: d.slice(), depth: path.depthIn, bone: path.bone, boneName: path.boneName ?? null, vessels: path.vessels, organs: path.organs, effects: path.effects, bleed: path.bleed, depths: path.depths ?? {}, tissue: path.tissue ?? null };
+  const path = depth > 0 ? pathThrough(e, P, p, d, depth) : { bone: false, bones: [], cartilage: [], vessels: [], organs: [], muscles: [], bleed: 0, effects: [], junctional: false, depthIn: 0 };
+  return { seg: P.seg.id, zone, kind, type: WOUND_TYPE[kind] ?? 'penetrating', at: toLocal(e, p), dir: d.slice(), depth: path.depthIn, bone: path.bone, boneName: path.boneName ?? null, bones: path.bones ?? [], cartilage: path.cartilage ?? [], vessels: path.vessels, organs: path.organs, muscles: path.muscles ?? [], effects: path.effects, bleed: path.bleed, junctional: !!path.junctional, depths: path.depths ?? {}, tissue: path.tissue ?? null };
 }
 
 /** Every step: wounds bleed (health drains, drops fall), drops land as stains. */

@@ -24,7 +24,8 @@ test('a femoral bleed drains him in minutes; a tourniquet stops it, and his leg 
   const sim = host([m]);
   run(sim, 30);
   const lost = BLOOD_L - physOf(m).blood;
-  assert.ok(lost > 1 && lost < 1.6, `30 s: ${lost.toFixed(2)} L`);
+  // (the femoral, the deep femoral and the femoral vein by it: sim/anatomy.js)
+  assert.ok(lost > 1 && lost < 2, `30 s: ${lost.toFixed(2)} L`);
   assert.equal(treatNext(m, { tourniquets: 1 }, 30), 'tourniquet');
   assert.equal(bleedRate(m.woundList[0]), 0);
   assert.ok(limbsOf(m, 30).legL >= 0.4 && limbsOf(m, 30 + 1800).legL <= 0.15, 'the leg below it goes');
@@ -79,7 +80,7 @@ test('self-aid: an arterial bleed on his arm, a tourniquet in his kit, his other
   assert.ok(sim.world.events.some((e) => e.type === 'treated' && e.self && e.what === 'tourniquet'));
   // a round through the heart: at once
   const h = man();
-  h.woundList = [{ ...anatomyRecord(h, 'torso', 'rifle', [0.02, 1.28, 0.16], [0, 0, -1]), t: 0 }];
+  h.woundList = [{ ...anatomyRecord(h, 'torso', 'rifle', [0.03, 1.3, 0.12], [0, 0, -1]), t: 0 }];
   run(host([h]), 0.5);
   assert.ok(h.dead);
 });

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { BODY_FIELDS, BODY_KEYS, BODY_PRESETS, BODY_PRESET_KEYS, normalizeBody, bodyPreset, stature, bodyStats, legK, isAverage } from '../src/sim/body.js';
-import { SEGMENTS, segmentsOf, hitAt, pathThrough, posed } from '../src/sim/anatomy.js';
+import { SEGMENTS, segmentsOf, structuresOf, vesselRun, hitAt, pathThrough, posed } from '../src/sim/anatomy.js';
 import { anatomyRecord } from '../src/sim/wounds.js';
 import { normalizeAgent, putAgent, saveLibrary, loadLibrary, agentToMan, squadFromAgents } from '../src/ai/agents.js';
 import { mobility } from '../src/ai/loadout.js';
@@ -74,8 +74,12 @@ test('anatomy: bones, vessels and organs scale with the body and stay inside it,
     for (const s of segs) {
       assert.ok(s.bone.r < s.r, `${name}: ${s.id}'s bone inside it`);
       if (s.bone.back) assert.ok(s.bone.back + s.bone.r < s.r, `${name}: ${s.id}'s spine inside it`);
-      for (const v of s.vessels) assert.ok(v.off * s.r + v.r < s.r, `${name}: ${v.name} inside ${s.id}`);
-      for (const o of s.organs ?? []) assert.ok(inCapsule(s, o.c) || ['chest', 'abdomen'].some((k) => inCapsule(S[k], o.c)), `${name}: ${o.name}'s centre inside the trunk`);
+      for (const v of s.vessels) for (const t of [v.t[0], (v.t[0] + v.t[1]) / 2, v.t[1]]) assert.ok(vesselRun(v, t)[1] * s.r + v.r < s.r, `${name}: ${v.name} inside ${s.id}`);
+    }
+    // the organs (sim/anatomy.js STRUCTURES) inside his trunk or head, moved with them
+    const inside = (p) => segs.some((s) => inCapsule(s, p, s.dz ? 0.02 : 0));
+    for (const o of structuresOf(B)) {
+      if (o.kind === 'organ' && o.ell) assert.ok(inside(o.ell.c), `${name}: ${o.name}'s centre inside him`);
     }
     // the joints meet: each limb starts where the one above it ends
     for (const t of ['L', 'R']) {
@@ -99,9 +103,9 @@ test('hits: the same world point meets different structures in a tall and a shor
   // at the height of a tall man's chest: a short man's neck or head
   assert.equal(hitAt(tall, [0, 1.45, 0.05]).seg.id, 'chest');
   assert.notEqual(hitAt(short, [0, 1.45, 0.05]).seg.id, 'chest');
-  // a round from the front at 1.45 m: through a tall man's heart, a short man's skull and brain
-  const shot = (e, y) => anatomyRecord(e, 'torso', 'rifle', [0.02, y, 0.08], [0, 0, -1]);
-  const rt = shot(tall, 1.45), rs = shot(short, 1.45);
+  // a round from the front at 1.5 m: through a tall man's heart, a short man's skull and brain
+  const shot = (e, y) => anatomyRecord(e, 'torso', 'rifle', [0.02, y, 0.06], [0, 0, -1]);
+  const rt = shot(tall, 1.5), rs = shot(short, 1.5);
   assert.equal(rt.seg, 'chest');
   assert.ok(rt.organs.includes('heart') && !rt.bone);
   assert.equal(rs.seg, 'head');
@@ -221,7 +225,8 @@ test('figure: the x-ray and echo of his own anatomy on his bones (the Rig), and 
   v.setMode('xray');
   v.update(0.016, [0, 1.6, 0]);
   assert.equal(Object.keys(v.cache).length, 2, 'his own, and the average man\'s');
-  assert.equal(anatomyGroups('echo', null).size, SEGMENTS.length + 1);
+  // (a group a segment: the anatomy's structures with the segment each moves with)
+  assert.equal(anatomyGroups('echo', null).size, SEGMENTS.length);
 });
 
 test('library: the body saved with the agent and loaded back; carried into a squad, its men, and Play', () => {

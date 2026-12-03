@@ -4024,9 +4024,80 @@ against the coded runs); test/sceneFiles.test.js (a film's file has its film).
 code; the pane does not edit a film's shots; a place script's agents walk straight lines; a ScriptPlayer
 does not rewind under Edit world's playhead.
 
+## Phase DQ — The body's anatomy checked against real anatomy
+
+(Branch `anatomy`; TODO "Next" item 13, the user's request of 2026-12-03.) Every bone, vessel, organ and muscle
+of the hit anatomy ([sim/anatomy.js](../../src/sim/anatomy.js)) checked against ANSUR II (the men's public data,
+the means computed, scaled to the average man's 1.80 m) and the anatomy texts and references (Gray's, Kenhub,
+Radiopaedia, published vessel diameters, bone bending tests, TCCC on junctional bleeding); the reference table
+with its sources in [docs/engine/people-and-ai.md "Checked against real anatomy"](../engine/people-and-ai.md#checked-against-real-anatomy-the-reference-plan3-dq).
+
+**Wrong, fixed:** the brachial artery ran on the outside of the upper arm (now medial, in the bicipital groove,
+to the front of the elbow); the abdomen had no vessels (the abdominal aorta to its bifurcation at L4, the
+inferior vena cava, the iliacs); the chest's only bone was the spine (the rib cage, the sternum, the clavicles,
+the scapulae, the spinous processes); the lungs and the liver were 14 cm spheres (the lungs ~2 L each, filling
+~59 % of the cage's cross-section; the liver 1.5 L under the right ribs, two lobes); the trunk was round, 34 cm
+deep (an ellipse, 25 cm: ANSUR II), so every organ was ~5 cm too deep; the head's capsule reached 1.86 m and hung
+over the throat; the pelvis's bone was a ring 5 cm thick under the skin (its wings, rami, sockets and sacrum now);
+the tibia in the shin's middle (front and medial, under the skin); the lying pose squashed the trunk.
+
+**Added:** the subclavian and axillary arteries and veins, the common femorals at the groin, the carotids' roots,
+the brachiocephalics, the pulmonary arteries, the venae cavae, the popliteal artery and vein, the deep femoral,
+the femoral and saphenous veins, the brachial and basilic veins, the anterior and posterior tibials, the ulnar,
+the vertebrals; the brainstem, the trachea, the stomach, the pancreas, the bladder; the heart on its long axis;
+the muscles as volumes (a sector of each segment; the glutes and the psoas as shapes): a wound records the
+muscles it crossed (`muscles`), the bones and cartilage (`bones`, `cartilage`), and each one's depth. Each vessel
+runs along its way (`run`: its angle and depth where it turns), so the femoral is anteromedial at the groin and
+medial down the adductor canal.
+
+**The structures** (`STRUCTURES`, moved and scaled with the segment each belongs to, `structuresOf(B)`): tubes
+(polylines with a radius) and ellipsoids. A wound meets them by ray (an ellipsoid's interval, a tube's closest
+approach; only those whose box its way crosses; posed once a body and stance), where its way is inside him; an
+organ not where its `excl` are (a lung is not where the heart or the liver is). The segments' own bones, vessels
+and muscles by centimetre steps, refined to a quarter step where met.
+
+**Bleeding and the drill**: every vessel's rate by its diameter (∝ d² from the femoral's 2.5 L/min at 8 mm, a
+vein a tenth); a wound is `junctional` where an artery is cut that no limb tourniquet reaches (the groin's common
+femoral, the external iliac, the axillary, the subclavian, the carotid, the trunk's); `physiology.js
+tourniquetable`: a tourniquet only on a limb's non-junctional bleed (self-aid and the drill), packing for the rest;
+the venae cavae do not clot shut.
+
+**The views** ([render/anatomyVision.js](../../src/render/anatomyVision.js)) draw the model, not a picture of
+their own: the x-ray's ribs, sternum, clavicles, scapulae and pelvis from the structures, the trunk's soft tissue
+an ellipse; the echo's great vessels, the organs as their ellipsoids (faintly filled, so the lungs and the liver
+read as shapes) and each muscle's sector as a shell. Still 2 draws (x-ray) and 5 (echo) a man; ~32 k and ~37 k
+triangles near (were ~21 k and ~15 k).
+
+**Cost**: (node, the same machine under load) a rifle round's way through him ~50–60 µs against ~45–50 before
+(~1.2×); `hitAt` as before (~40–50 µs for a marched shot); the structures posed once a body and stance.
+
+**Browser check** (headless GPU Chrome, squadRange with `?vision=`): before and after, the x-ray and the echo
+front, side, back, the chest close and low side: `%TEMP%\claude\anatomy-work\shots\before-*.png`,
+`after-*.png`, `after2-*.png` (after the organs' fill). The x-ray shows the cage, the sternum and clavicles,
+the scapulae, the iliac wings; the echo the aorta down to its bifurcation, the subclavians and axillaries to the
+brachials on the inside of the arms, the iliacs to the femorals, the lungs and the liver faintly. The figure's
+own animated pose and the vision's stance pose do not match exactly (as before).
+
+**Tests:** test/anatomy.test.js (8: the brachial medial, the femoral anteromedial, the popliteal behind the knee;
+a frontal round meets a rib or cartilage ~65 % of the time at the midclavicular line and passes between the rest;
+the sternum and the clavicle under the skin, the scapula from behind, 12 ribs a side; the organs' volumes, the
+lungs most of the cage's cross-section, the liver under the right ribs and from the side; the abdominal aorta
+and the vena cava cut by a round through the abdomen; the heart and the kidney at their depths; the armpit and
+the groin junctional, packed, the mid-thigh a tourniquet; the muscles a wound crosses); anatomyVision, body,
+bodyLayers (the femoral's depth by its run, the steps refined), physiology (the femoral and its neighbours drain
+1–2 L in 30 s; the heart shot inside the trunk), glassHail (the men 18 cm from the wall: the trunk is 25 cm
+deep, not 34) changed; wounds, casualty, bodyCombat, bodyRagdoll, destruction, intel, takedown, swords, combat,
+carCrash, ballistics, suppression, candleHits, comms, dive, retreat, fireSupport, heliHits, magic, soldier,
+bodyWeatherFig, sculptFigure, sculptPanel, scenes pass.
+
+**Left:** the diaphragm as a sheet; the heart's chambers; the oesophagus; the spinal cord's own effects (a hit
+spine is a fracture, no paralysis); the ribs round tubes, not flat bands; the trunk's back corners (an ellipse
+is rounder than a back); he lies on his back only; the bones' thresholds are still the cut's (J), the bending
+references documented beside them, not used by a blunt force model; the views' organs faint at a distance.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

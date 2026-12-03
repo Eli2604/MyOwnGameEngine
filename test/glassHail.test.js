@@ -96,10 +96,11 @@ test('hurt by glass: falling shards cut the men under the window; a trained man 
   const sim = createSimulation(sc);
   const w = sim.world;
   sim.step(sim.dt);
-  // (the float window's panes broken from inside, the men stood under it on the side they fall to)
+  // (the float window's panes broken from inside, the men stood under it on the side they fall to,
+  // close to the wall: a man's trunk is 25 cm deep, not the 34 its round capsule was: sim/anatomy.js, PLAN3 DQ)
   const W = w.windows[0];
   w.enemies.forEach((e, k) => {
-    e.p = [W.origin[0] - 0.3 + 0.3 * k, e.p[1], W.origin[2] + W.out[2] * (0.25 + 0.1 * k)];
+    e.p = [W.origin[0] - 0.3 + 0.3 * k, e.p[1], W.origin[2] + W.out[2] * (0.18 + 0.1 * k)];
     e.hold = true;
   });
   W.panes.forEach((_, k) => breakPane(sim, 0, k, { side: -1, speed: 3 }));

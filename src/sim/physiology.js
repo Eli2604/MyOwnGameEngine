@@ -3,7 +3,8 @@
  *  - Blood: ~5 L. Each wound bleeds at what it cut: an artery its rate (the femoral ~2.5 L/min),
  *    an organ its, the flesh a little (0.12 L/min a round, 0.05 a cut). What is not arterial clots
  *    (in a minute or two; moving keeps it open); an artery bleeds on until it is stopped: a
- *    tourniquet (on a limb), packing and pressure (anywhere), a bandage (only what clots anyway).
+ *    tourniquet (on a limb, below the groin and the armpit), packing and pressure (anywhere: the
+ *    junctional bleeds too), a bandage (only what clots anyway).
  *  - Shock by the share lost: class II past 15 % (faster, paler, a little shakier), III past 30 %
  *    (confused, weak), IV past 40 % (he goes down, unconscious); past 50 % he dies.
  *  - Pain: a fracture, an organ, a round through flesh, a blow; it fades over minutes; pills and
@@ -31,10 +32,17 @@ export function limbOf(seg) {
   return (m[1] === 'upperArm' || m[1] === 'foreArm' || m[1] === 'hand' ? 'arm' : 'leg') + m[2];
 }
 
+/**
+ * A limb tourniquet can stop it: on a limb, and not junctional (sim/anatomy.js: an artery cut at the
+ * groin, the armpit, the shoulder or the neck, above where a tourniquet goes: packing and pressure).
+ */
+export const tourniquetable = (r) => !!limbOf(r.seg) && !r.junctional;
+
 /** A wound's state, made the first time physiology sees it. */
 function init(r) {
   if (r.ph) return r.ph;
-  const arterial = (r.vessels ?? []).some((v) => /artery|aorta/.test(v));
+  // (an artery, the aorta, a vena cava: they do not clot shut)
+  const arterial = (r.vessels ?? []).some((v) => /artery|aorta|vena cava/.test(v));
   const organ = (r.organs ?? []).length > 0;
   r.ph = {
     arterial: arterial ? r.bleed - organBleed(r) : 0,
@@ -52,7 +60,7 @@ function init(r) {
 }
 const organBleed = (r) => {
   let s = 0;
-  for (const name of r.organs ?? []) s += { heart: 4, brain: 0.5, liver: 0.9, spleen: 0.7, 'left kidney': 0.5, 'right kidney': 0.5, 'left lung': 0.6, 'right lung': 0.6, bowel: 0.15 }[name] ?? 0.3;
+  for (const name of r.organs ?? []) s += { heart: 4, brain: 0.5, liver: 0.9, spleen: 0.7, 'left kidney': 0.5, 'right kidney': 0.5, 'left lung': 0.6, 'right lung': 0.6, bowel: 0.15, stomach: 0.3, pancreas: 0.4, bladder: 0.1, trachea: 0.1, brainstem: 0.5 }[name] ?? 0.3;
   return s;
 };
 
@@ -138,7 +146,7 @@ export function stepPhysiology(sim, dt) {
     // self-aid: a limb's artery bleeding, a tourniquet in his kit and a good arm to put it on with
     // (a few seconds' work; the casualty drill, ai/casualty.js, does the rest)
     if (P.conscious && !m.selfAidAt) {
-      const art = m.woundList.find((r) => init(r).arterial > 0 && init(r).tourniquet == null && limbOf(r.seg));
+      const art = m.woundList.find((r) => init(r).arterial > 0 && init(r).tourniquet == null && tourniquetable(r));
       const good = Math.max(L.armL, L.armR) > 0.5;
       if (art && good && (medsOf(m).tourniquets ?? 0) > 0) m.selfAidAt = w.time + (limbOf(art.seg).startsWith('arm') ? 9 : 7);
     }
@@ -174,7 +182,7 @@ export function treatNext(m, kit, now = 0) {
   for (const r of W) {
     const p = init(r);
     if (p.tourniquet == null && p.arterial > 0 && !p.packed) {
-      if (limbOf(r.seg) && (kit.tourniquets ?? 0) > 0) {
+      if (tourniquetable(r) && (kit.tourniquets ?? 0) > 0) {
         kit.tourniquets--;
         p.tourniquet = now;
         return 'tourniquet';
