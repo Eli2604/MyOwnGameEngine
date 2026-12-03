@@ -16,6 +16,9 @@
  * this browser. Below the tree, the form of the beat or the cue picked: its time or condition, its
  * actions (each a kind and its fields, as the Story's action forms), its look.
  * ＋ Shot from view: a new camera standing where the view is, its key there, a clip of it at the playhead.
+ * A film's shot picked: its form (its time or the mark it is cut on, its key and name, the camera's
+ * kind, where it stands and what it looks at, its lens, how late its look follows); 📷 From view puts
+ * it where the view is, looking where the view looks; a film's beat: ＋ Shot from view adds one there.
  */
 import { searchWords, matchesWords, markWords } from '../ui/navPane.js';
 import { ACTIONS, ACTION_KINDS, CONDITIONS, newBeat, newCue, newAction, normalizeScript, beatTimes, cueList, cueTime, reorder, actionText, condText, sortCues } from '../cinema/filmScript.js';
@@ -193,7 +196,7 @@ export class FilmPane {
         items: film.beats.flatMap((B, bi) => [
           { id: `fbeat:${bi}`, text: `🎬 ${B.title ?? B.id} · ${r2(fs[bi])} s${B.place ? ` · ${B.place}` : ''}`, cls: 'group' + (this.pick?.film && this.pick.kind === 'beat' && this.pick.bi === bi ? ' here' : ''), drag: { list: 'fbeats', i: bi }, click: () => this.pickBeat(bi, true) },
           ...(B.cues ?? []).map((cue, ci) => ({ id: `fcue:${bi}:${ci}`, text: `${cueTime(cue) == null ? '⚡' : '◆'} ${condText(cue.at)} — ${(cue.do ?? []).map(actionText).join(' · ')}`, cls: 'sub' + (this.pick?.film && this.pick.kind === 'cue' && this.pick.bi === bi && this.pick.ci === ci ? ' here' : ''), drag: { list: `fcues:${bi}`, i: ci }, click: () => this.pickCue(bi, ci, true) })),
-          ...(B.shots ?? []).map((sh, k) => ({ id: `fshot:${bi}:${k}`, text: `🎥 ${typeof sh.at === 'number' ? `${sh.at} s` : ''}${sh.on ? ` on ${sh.on}` : ''} · ${sh.name ?? sh.key ?? sh.cam ?? (sh.cctv ? `cctv ${sh.cctv}` : '')}`, cls: 'sub shot', click: () => this.playFilm(B.id, typeof sh.at === 'number' ? sh.at : 0) })),
+          ...(B.shots ?? []).map((sh, k) => ({ id: `fshot:${bi}:${k}`, text: `🎥 ${typeof sh.at === 'number' ? `${sh.at} s` : ''}${sh.on ? ` on ${sh.on}` : ''} · ${sh.name ?? sh.key ?? sh.cam ?? (sh.cctv ? `cctv ${sh.cctv}` : '')}`, cls: 'sub shot' + (this.pick?.film && this.pick.kind === 'shot' && this.pick.bi === bi && this.pick.si === k ? ' here' : ''), click: () => this.pickShot(bi, k) })),
         ]),
       });
     }
@@ -277,6 +280,23 @@ export class FilmPane {
     this.pick = { kind: 'cue', bi, ci, film };
     if (!film && t != null) this.cine.toggleMovie(true), this.cine.setPlayhead(t), this.cine.renderTrack?.();
     this.render();
+  }
+  /** A film's shot picked: its form; the film played from it. */
+  pickShot(bi, si) {
+    this.pick = { kind: 'shot', bi, si, film: true };
+    const B = this.ed.ctx.scene?.film?.beats?.[bi], sh = B?.shots?.[si];
+    if (sh) this.playFilm(B.id, typeof sh.at === 'number' ? sh.at + 0.5 : 0);
+    this.render();
+  }
+  /** The view's camera: where it stands and a point it looks at (8 m on), in the world's frame. */
+  viewPose() {
+    const v = this.ed.ctx.view ?? globalThis.fire?.view;
+    const cam = v?.camera;
+    if (!cam) return null;
+    const p = cam.position.clone(), d = cam.getWorldDirection(p.clone()).multiplyScalar(8);
+    const q = v.root ? v.root.worldToLocal(p.clone()) : p.clone();
+    const t = v.root ? v.root.worldToLocal(p.clone().add(d)) : p.clone().add(d);
+    return { pos: [q.x, q.y, q.z], look: [t.x, t.y, t.z] };
   }
   /** A film of places (the intro, the office raid) played from a beat, that far into it. */
   playFilm(beat, at = 0) {
@@ -382,6 +402,7 @@ export class FilmPane {
       inp.addEventListener('change', () => this.change(() => set(attrs.type === 'number' ? +inp.value : inp.value)));
       return el('label', {}, label, inp);
     };
+    if (P.kind === 'shot') return this.shotForm(f, B, P, text);
     if (P.kind === 'beat') {
       f.replaceChildren(
         el('h4', {}, `🎬 Beat ${P.bi + 1}`),
@@ -392,6 +413,7 @@ export class FilmPane {
         text('Fade out (s) ', B.fadeOut ?? 0, (v) => (B.fadeOut = v), { type: 'number', step: 0.1, min: 0 }),
         this.lookField('Look ', B.look, (v) => this.change(() => (v ? (B.look = v) : delete B.look))),
         B.enter && !Array.isArray(B.enter) ? el('p', { class: 'muted' }, `Its setup: ⚙ ${B.enter.hook} (the film’s code)`) : null,
+        film ? el('div', { class: 'row' }, el('button', { type: 'button', title: 'A shot of this beat where the view is, looking where it looks, at the film’s moment in it (0 s if it is not playing)', onclick: () => this.addShot(P.bi) }, '＋ Shot from view')) : null,
         el('div', { class: 'row' }, el('button', { type: 'button', class: 'x', onclick: () => confirm(`Delete the beat “${B.title ?? B.id}” and its cues?`) && this.change(() => (sc.beats.splice(P.bi, 1), (this.pick = null))) }, '🗑 Delete beat')),
       );
       return;
@@ -421,6 +443,50 @@ export class FilmPane {
       el('div', { class: 'acts' }, ...rows),
       el('div', { class: 'row' }, addSel, el('button', { type: 'button', class: 'x', onclick: () => this.change(() => (B.cues.splice(P.ci, 1), (this.pick = null))) }, '🗑 Delete cue')),
       el('datalist', { id: 'filmEvents' }, ...['enemyDown', 'explosion', 'doorOpen', 'boarded', 'crash', 'glass', 'breach', 'objectSpawned', 'placeReached', 'said', 'lightning'].map((v) => el('option', { value: v }))),
+    );
+  }
+  /** A new shot of a film's beat bi where the view is, at the film's moment in that beat. */
+  addShot(bi) {
+    const B = this.ed.ctx.scene?.film?.beats?.[bi];
+    const V = this.viewPose();
+    if (!B || !V) return;
+    const I = globalThis.fire?.intro;
+    const at = I?.beat?.id === B.id ? r2(I.bt ?? 0) : 0;
+    let si = 0;
+    this.change(() => (si = B.shots.indexOf(newFilmShot(B, at, V.pos, V.look))));
+    this.pickShot(bi, si);
+  }
+  /** A film's shot's form: its time or mark, key, name, camera, where it stands, what it looks at, its lens. */
+  shotForm(f, B, P, text) {
+    const sh = B.shots?.[P.si];
+    if (!sh) return void f.replaceChildren();
+    const pt = (label, key) => {
+      const v = sh[key];
+      if (v && !Array.isArray(v)) return el('label', {}, label, el('span', { class: 'muted', title: 'Worked out by the film’s code each frame (📷 From view: a point of its own)' }, v.hook ? `⚙ ${v.hook}` : typeof v === 'string' ? v : JSON.stringify(v)));
+      const inp = el('input', { type: 'text', value: Array.isArray(v) ? ptsText(v) : '', placeholder: 'x, y, z (or a name)' });
+      inp.addEventListener('change', () => this.change(() => (sh[key] = /[\d-]/.test(inp.value.trim()[0] ?? '') ? parsePts(inp.value, false) : inp.value.trim() || undefined)));
+      return el('label', {}, label, inp);
+    };
+    const lens = (sh.lens ??= {});
+    const fromView = () => {
+      const V = this.viewPose();
+      if (V) this.change(() => setShotFromView(sh, V.pos, V.look));
+    };
+    f.replaceChildren(
+      el('h4', {}, `🎥 Shot ${P.si + 1} of ${B.title ?? B.id}`),
+      el('div', { class: 'row' }, typeof sh.at === 'number' || !sh.on ? text('at (s into its beat) ', sh.at ?? 0, (v) => ((sh.at = Math.max(0, v)), sortShots(B), (this.pick.si = B.shots.indexOf(sh))), { type: 'number', step: 0.1, min: 0 }) : null, text('cut on (a mark) ', sh.on ?? '', (v) => (v ? (sh.on = v) : delete sh.on)), sh.on ? text('off (s after it) ', sh.off ?? 0, (v) => (sh.off = v), { type: 'number', step: 0.1 }) : null),
+      el('div', { class: 'row' }, text('key ', sh.key ?? '', (v) => (v ? (sh.key = v) : delete sh.key)), text('name ', sh.name ?? '', (v) => (v ? (sh.name = v) : delete sh.name), { class: 'wide' })),
+      el('div', { class: 'row' }, text('camera ', sh.cam ?? 'static', (v) => (sh.cam = v || 'static'), { list: 'filmCams', title: 'static, follow, track, orbit, handheld, cctv…' }), text('look lag (s) ', sh.lookLag ?? 0, (v) => (v ? (sh.lookLag = v) : delete sh.lookLag), { type: 'number', step: 0.05, min: 0 })),
+      el('div', { class: 'row' }, pt('stands at ', 'pos'), pt('looks at ', 'look')),
+      el('div', { class: 'row' }, text('focal (mm) ', lens.focal ?? 35, (v) => (lens.focal = Math.max(8, v)), { type: 'number', step: 1, min: 8 }), text('f-stop ', lens.fstop ?? 2.8, (v) => (lens.fstop = Math.max(0.7, v)), { type: 'number', step: 0.1, min: 0.7 })),
+      el(
+        'div',
+        { class: 'row' },
+        el('button', { type: 'button', title: 'Where the view is, looking where it looks', onclick: fromView }, '📷 From view'),
+        el('button', { type: 'button', title: 'Play the film from this shot', onclick: () => this.playFilm(B.id, typeof sh.at === 'number' ? sh.at + 0.5 : 0) }, '▶ Play from it'),
+        el('button', { type: 'button', class: 'x', onclick: () => confirm(`Delete the shot “${sh.name ?? sh.key ?? P.si + 1}”?`) && this.change(() => (B.shots.splice(P.si, 1), (this.pick = null))) }, '🗑 Delete shot'),
+      ),
+      el('datalist', { id: 'filmCams' }, ...['static', 'follow', 'track', 'orbit', 'handheld', 'cctv'].map((v) => el('option', { value: v }))),
     );
   }
   /** One action's row: its kind, its fields. */
@@ -459,6 +525,29 @@ export class FilmPane {
   }
 }
 
+/** A film's beat's shots in the order of their times (those cut on a mark kept in their places among them). */
+export function sortShots(B) {
+  const S = B.shots ?? [];
+  const timed = S.filter((q) => typeof q.at === 'number').sort((a, b) => a.at - b.at);
+  let k = 0;
+  B.shots = S.map((q) => (typeof q.at === 'number' ? timed[k++] : q));
+  return B.shots;
+}
+/** A film's shot standing at pos and looking at look (the view's): points of its own, no longer the code's. */
+export function setShotFromView(sh, pos, look) {
+  sh.pos = pos.map(r2);
+  sh.look = look.map(r2);
+  sh.cam = sh.cam && sh.cam !== 'cctv' ? sh.cam : 'static';
+  return sh;
+}
+/** A new static shot of beat B at s into it, from the view: put among its shots by its time. */
+export function newFilmShot(B, at, pos, look) {
+  const n = (B.shots ??= []).length + 1;
+  const sh = setShotFromView({ at: r2(at), key: `shot${n}`, cam: 'static', name: `shot ${n}`, lens: { focal: 35, fstop: 2.8 } }, pos, look);
+  B.shots.push(sh);
+  sortShots(B);
+  return sh;
+}
 /** A sequence's clips in a new order: one after the other from where the first began, their lengths kept. */
 export function reorderClips(seq, i, j) {
   const cl = seq.clips.slice().sort((a, b) => a.start - b.start);

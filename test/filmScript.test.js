@@ -226,3 +226,28 @@ for (const [name, until] of [['office', 'heliCall'], ['intro', 'night']]) {
     assert.deepEqual(S.samples.slice(0, ws.length), ws, 'the cast and the camera where they were');
   });
 }
+
+test('the film pane edits a film’s shots: a new one from the view at its time, one put where the view is (no longer the code’s), in order of their times', async () => {
+  const { newFilmShot, setShotFromView, sortShots } = await import('../src/editor/filmPane.js');
+  const file = read('../public/scenes/officeMovie.scene.json');
+  const film = JSON.parse(JSON.stringify(file.scene.film));
+  const B = film.beats.find((b) => b.id === 'upstairs');
+  const n0 = B.shots.length;
+  const sh = newFilmShot(B, 10, [27.123, 5.5, 17], [30, 5, 17.4]);
+  assert.equal(B.shots.length, n0 + 1);
+  assert.deepEqual(sh.pos, [27.12, 5.5, 17]);
+  const times = B.shots.filter((q) => typeof q.at === 'number').map((q) => q.at);
+  assert.deepEqual(times, times.slice().sort((a, b) => a - b), 'among them by its time');
+  // the throw's look was the code's (a hook): from the view it is a point of its own
+  const thr = B.shots.find((q) => q.key === 'throw');
+  assert.ok(thr.look?.hook, 'its look the code’s first');
+  setShotFromView(thr, [28, 5.4, 17.6], [27, 5, 16.4]);
+  assert.deepEqual(thr.look, [27, 5, 16.4]);
+  thr.at = 1;
+  sortShots(B);
+  assert.equal(B.shots[1], thr, 'moved to its new time');
+  // and the film still reads (its hooks the code's, the edited shots its own)
+  const H = hydrateFilm(film, new Proxy({}, { get: () => () => null }));
+  const S = H.beats.find((b) => b.id === 'upstairs').shots.find((q) => q.key === 'throw');
+  assert.deepEqual(S.look, [27, 5, 16.4]);
+});
