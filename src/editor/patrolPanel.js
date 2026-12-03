@@ -234,6 +234,7 @@ export class PatrolEditing {
     }
     this.group.clear();
     this.handles = [];
+    this.others = []; // [{ k, kind, i, p }]: the others' points shown (◇ Patrols)
     const ed = this.ed;
     const w = ed.ctx.sim?.world;
     this.drawnWorld = w;
@@ -266,11 +267,16 @@ export class PatrolEditing {
     }
     if (ed.mode !== 'edit') return;
     // every squad's (dim), then the selected one's with its handles
+    // (the others' points can be picked too: a press on one selects its object, down())
     if (this.showAll)
       ed.entries().forEach(({ node }, k) => {
         if (!PATROL_TYPES[node.type] || k === ed.sel) return;
         const T = this.of(node, k);
-        if (T) drawPatrol(this.group, { path: T.W.map((q) => this.ground(T, ...q.p)), order: this.orderOf(node), stops: T.W, area: T.A.map((q) => this.ground(T, ...q)), handles: false, dim: true });
+        if (!T) return;
+        const path = T.W.map((q) => this.ground(T, ...q.p));
+        const area = T.A.map((q) => this.ground(T, ...q));
+        drawPatrol(this.group, { path, order: this.orderOf(node), stops: T.W, area, handles: false, dim: true });
+        this.others.push(...path.map((p, i) => ({ k, kind: 'path', i, p })), ...area.map((p, i) => ({ k, kind: 'area', i, p })));
       });
     const T = this.target();
     if (!T) return;
@@ -288,10 +294,10 @@ export class PatrolEditing {
     return [r.left + ((q.x + 1) / 2) * r.width, r.top + ((1 - q.y) / 2) * r.height, q.z];
   }
   /** The handle under the pointer (within 12 px), or null. */
-  handleAt(e) {
+  handleAt(e, handles = this.handles) {
     let best = null;
     let bd = 12;
-    for (const h of this.handles) {
+    for (const h of handles) {
       const [sx, sy, sz] = this.screen(h.p);
       if (sz > 1) continue;
       const d = Math.hypot(sx - e.clientX, sy - e.clientY);
@@ -323,7 +329,13 @@ export class PatrolEditing {
   /** A press in the view: on a handle, pick it and drag it. */
   down(e) {
     if (this.ed.mode !== 'edit' || e.button !== 0 || e.target !== this.cv) return;
-    const h = this.handles.length ? this.handleAt(e) : null;
+    let h = this.handles.length ? this.handleAt(e) : null;
+    // a point of another object's route or patrol (◇ Patrols shows them all): that object selected, its point picked
+    const o = !h && this.others?.length ? this.handleAt(e, this.others) : null;
+    if (o) {
+      this.ed.select(o.k, true);
+      h = this.handles.find((q) => q.kind === o.kind && q.i === o.i) ?? null;
+    }
     if (!h) return;
     e.stopImmediatePropagation();
     e.preventDefault();
