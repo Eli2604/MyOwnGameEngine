@@ -19,7 +19,7 @@ import { climbRouteView } from '../ui/routeToggle.js';
  * Built once per route (a new route: a replan, the next climb), only while the toggle is on.
  */
 /** At most this many ghosts on a route; one every GHOST_EVERY moves. */
-export const GHOSTS = 6, GHOST_EVERY = 4;
+export const GHOSTS = 5, GHOST_EVERY = 4;
 
 /** The stances along a route where his ghosts go: after every GHOST_EVERY-th move, the rests and the crux (at most GHOSTS). */
 export function ghostSteps(res) {
@@ -67,7 +67,7 @@ function label(text, colour) {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const g = c.getContext('2d');
-  g.fillStyle = 'rgba(0,0,0,0.55)';
+  g.fillStyle = 'rgba(0,0,0,0.7)';
   g.beginPath();
   g.arc(32, 32, 28, 0, Math.PI * 2);
   g.fill();
@@ -77,7 +77,7 @@ function label(text, colour) {
   g.textBaseline = 'middle';
   g.fillText(text, 32, 34);
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
-  sp.scale.set(0.12, 0.12, 1);
+  sp.scale.set(0.17, 0.17, 1);
   sp.renderOrder = 10;
   return sp;
 }

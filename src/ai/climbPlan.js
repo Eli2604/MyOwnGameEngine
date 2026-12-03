@@ -282,12 +282,15 @@ export function stancesOf(plan) {
  *   const R = requestPlan(H, start, { level, body, crimp, from }); … R.step(ms) → true when R.result is there
  * `start`: limb → a hold (or { p }: a smear); `from` (a replan): { limbs, pump, last } of the climber.
  */
-let worker = null, seq = 0;
+let seq = 0;
+const workers = [];
 const waiting = new Map();
-export const PLAN_WORKER = { on: typeof Worker !== 'undefined', make: () => new Worker(new URL('./climbPlan.worker.js', import.meta.url), { type: 'module' }) };
+/** (a few workers, so the crag's climbers read their walls side by side, not one after another) */
+export const PLAN_WORKER = { on: typeof Worker !== 'undefined', pool: Math.max(1, Math.min(3, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1)), make: () => new Worker(new URL('./climbPlan.worker.js', import.meta.url), { type: 'module' }) };
 function theWorker() {
-  if (worker) return worker;
-  worker = PLAN_WORKER.make();
+  if (workers.length >= PLAN_WORKER.pool) return workers[seq % workers.length];
+  const worker = PLAN_WORKER.make();
+  workers.push(worker);
   worker.onmessage = (e) => {
     const R = waiting.get(e.data.id);
     waiting.delete(e.data.id);

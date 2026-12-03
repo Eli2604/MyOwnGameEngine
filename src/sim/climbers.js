@@ -16,7 +16,7 @@ import { bodyLanding } from './impact.js';
 export const FALLEN = { getUp: 1.6, hurt: 20, walk: 1.1 };
 export const ABSEIL_T = 6;
 /** The longest he stands reading the wall before he gets on anyway (s). */
-export const READ_MAX = 8;
+export const READ_MAX = 12;
 
 export function stepClimbers(sim, dt) {
   const w = sim.world;

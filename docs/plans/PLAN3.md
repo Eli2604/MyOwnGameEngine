@@ -3894,9 +3894,87 @@ side or rear windows; the shafts were raised once without a second look in the b
 scene-look leftovers of DJ (the carrier's deck markings, the winter yard's dark shadows at sunrise, the
 causeway's square foam, the range's grass grid).
 
+## Phase DP — Climbing that moves like a climber: technique, the planned route, the crag's rock
+
+(Branch `climbTech`; TODO "Next" item 10, the user's request of 2026-12-03: *the Crag's climbing movement is still
+not natural*.) The technique studied from climbing coaching sources and written down as the rules the climbers
+follow, with the sources, in [docs/engine/people-and-ai.md "Climbing technique"](../engine/people-and-ai.md#climbing-technique-the-rules-the-climbers-follow-aiclimbtechjs-aiclimbplanjs);
+then built into them.
+
+**The rules** ([ai/climbTech.js](../../src/ai/climbTech.js)): a hand's grip by the hold, which way it faces from
+his body and his skill (`gripFor`: a jug wrapped; an edge open-handed by a beginner, half-crimped, full-crimped
+by a strong climber on a small edge, at the crux or pumped; a sloper open-palmed; a pinch; a two- or three-finger
+pocket; an undercling palm up; a vertical edge a side-pull or a gaston; a crack a hand jam), each with its
+strength and pump in his statics (ai/climb.js contactOf, stepPump) and its frame for drawing (`handFrame`);
+each foot's edge (`footEdges`: the inside edge, a backstep on the outside edge with the hip turned in, stemming
+across a corner; the drop knee, heel and toe hooks as before) and frame (`footFrame`: the toe on the hold, the
+ankle back off it); the flags (`flagOptions`: outside, rear, inside, the leg's weight moving his centre of mass)
+tried in his statics where one foot is free, and in the plan where a reach would barn-door; the support
+(`supportOf`: his weight's line within his holds, over his feet: a cost in ai/climb.js bodyPosition); a move's
+kind by its reach (`moveKind`: static, lock-off, deadpoint, dyno, match, high step, rock-over, foot swap);
+fatigue over the climb (`stepTired`).
+
+**The route planned before the climb** ([ai/climbPlan.js](../../src/ai/climbPlan.js), its worker
+[ai/climbPlan.worker.js](../../src/ai/climbPlan.worker.js)): a beam search over his stances (three a depth, one
+per pair of hand holds first; the limbs by turns, the best few holds that hold him; every limb and hold where
+none does), each move's cost by the load on his arms, the grip for his skill, the hold, the move's kind and two
+of a kind in a row; rests where he would tire on a good stance, the crux the dearest move. In a worker in the
+browser; kept on the rock by lane, level and body. The scene's climbers read it at the foot (looking up the
+wall); a squad's man on his first holds. He climbs it (the planned hold and grip each move, a foot off to flag
+where the plan says) and reads it again from where he hangs when a hold breaks (`breakHold`), a planned stance
+does not hold him, or he is stuck.
+
+**His movement** ([ai/climbAI.js](../../src/ai/climbAI.js)): the weight shift onto the other three before a
+reach, then the reach; a deadpoint (a dip, the drive past, the hand caught at the top) and a dyno (the other
+hand off a moment); a rest: each arm in turn off its hold, hanging and shaken; slower as he pumps and tires, now
+and then a tired foot set down off its spot and put right. Drawn near the camera (render/enemies.js
+`CLIMB_NEAR` 16 m) with each hand turned to its grip and each foot to its edge (operator/rig.js `orientBone`),
+the knees by the flag or the backstep, the elbows by a gaston or an undercling.
+
+**Shown in the view** ([render/climbRoute.js](../../src/render/climbRoute.js), the toggle
+[ui/routeToggle.js](../../src/ui/routeToggle.js) 🧗 Routes in the editor's Scene tools and the Rig's bar; Help
+*Climbing routes*): the route as a numbered line over its holds and ghosts of him (rig/animGhost.js, posed by his
+own IK) at the stances along it.
+
+**The crag's rock** ([models/climbRock.js](../../src/models/climbRock.js) `relief: 'natural'`): an arête, a
+dihedral with a crack up its back, a roof band on the overhang or a bulge, a rest ledge, the rock's swell; holds
+by Poisson-disc spacing as the rock's own (new: flakes, underflakes, the shelf), each feature turned with the
+relief; the plain rock unchanged. The crag's three rocks are natural now (public/scenes/crag.scene.json
+re-exported).
+
+**Cost**: (node, warm) a route read in 2.4–5 s of a worker (1,100–2,800 of his statics); the crag's three
+climbers a median 0.12 ms a 0.2 s sim step, p90 9.5 ms, p99 22 ms, at most 39 ms (a move), against the greedy
+climb's median 0.06, p90 52, p99 108, at most 159 ms before (it tried every hold in reach each move); his pose
+with the grips' and the feet's frames ~7 µs a climber; the grips and feet drawn only within 16 m; the route
+view's ghosts built once a route, only with the toggle on.
+
+**Tests:** test/climbTech.test.js (7: grips by hold and skill, the palm into the hold, the feet's frames, move
+kinds; a flag that takes weight off his arms, a drop knee on its outside edge; natural rock; a planned route to
+the top within his reach and over his support; techniques, flags, drop knees and rests on the crag's routes; a
+hold broken on his route; the ghosts' stances); climbTech, climber (the crossing check allows a rear or inside flag on purpose), overhang (the
+fall's trigger at 2.85 m: the planned route tops out from lower), climb, climbAI, climbRock, rockClimb,
+sceneLook, scenes, sceneFiles, help, animations, throws, rigOverlay pass.
+
+**Seen in the browser**: (headless GPU Chrome; %TEMP%/claude/climbTech-work/shots/) before: `before-seq0-*`, `before-seq2-*` (the cliff's and
+the overhang's climber on the old slabs, holds in rows), `before-close-flag`, `-dropknee`, `-heelhook` (no
+grip of a hand to see: none was drawn). After: `after-seq0-*`, `after-seq2-*` (the natural faces: the arête,
+the corner and its crack), `after2-close-flag` (a rear flag), `after2-close-dropknee`, `after2-close-heelhook`,
+`after2-close-crimp` (a full crimp), `after2-close-sloper-or-gaston` (an undercling), `after-route0..2` (the
+routes numbered over their holds, ghosts of him along each; 114 skinned ghost meshes in all). The headless page ran
+63 ms a frame median (p95 118) with the route view on (no browser baseline taken). In the first run the slab's
+climber climbed without his plan: one worker read the three routes one after another and he gave up waiting; now
+up to three workers and 12 s at the foot. The close views are crowded by the ghosts (the toggle was on, kept in the
+profile); the ghosts are five a route now and the numbers larger: not seen again.
+
+**Left:** the fingers are not bones (each hand turned whole to its grip); lay-backs and stemming arise from
+the holds, not chosen as moves of their own; the squad's lanes still found greedily (climbLanes); the player's
+own climb (walk/rockClimb.js) does not use the plan or the grips; the shake-out not the G-Tox's below and above
+the heart; a route is read in 2–5 s of a worker (a slower machine: longer at the foot); no hold breaks by itself
+in the scene (breakHold is there for a story or a test). The hands' grips seen only from behind (the crimp: the hands up, the fingers over the edge), not judged close from the front.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
