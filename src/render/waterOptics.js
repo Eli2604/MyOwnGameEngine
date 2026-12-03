@@ -148,9 +148,11 @@ vec3 wWakeVary(vec2 p) { return vec3(wWakeSlope(p), wBloodAt(p)); }
  *  T: s from one to the next; up: the share of it the uprush takes (fast up, slower back);
  *  the reach (m over the still sea) by the waves' height: min + perHs · Hs, at most max;
  *  ripple: m from crest to crest of the ripple marks the waves leave in the sand; near: m from the
- *  water within which the ground is the shore's.
+ *  water within which the ground is the shore's; high: the highest it runs as a share of
+ *  its mean reach (the sand wet up to there); film: s the film of water it leaves soaks into the sand
+ *  in (glossy, then matt). T: its period without the sea's (the waves' Tp: render/oceanShore.js).
  */
-export const SWASH = { T: 7, up: 0.35, min: 0.08, perHs: 0.12, max: 0.36, ripple: 0.13, near: 9 };
+export const SWASH = { T: 7, up: 0.35, min: 0.08, perHs: 0.12, max: 0.36, ripple: 0.13, near: 9, high: 1.3, film: 2.5 };
 
 /** How high over the still sea (m) the swash of waves Hs high runs up. */
 export const swashReach = (Hs) => Math.max(SWASH.min, Math.min(SWASH.max, SWASH.min + SWASH.perHs * Math.max(0, Hs)));

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SWASH_RUN } from '../sim/seaState.js';
 
 /**
  * The sea near the shore (PLAN3 CX; render/ocean.js uses it): its waves shoal, turn and break as
@@ -6,7 +7,7 @@ import * as THREE from 'three';
  *
  *  - Shoaling: the open sea's waves by the depth under them, Ks = 1 / √(2·n·tanh k·h) (k by
  *    Fenton and McKee's explicit dispersion), no higher than 0.78 of the depth (broken), at least
- *    12 %: oShoalDamp, the same rule as sim/seaState.js shoalFactor.
+ *    12 % out of the last half Hs of depth: oShoalDamp, the same rule as sim/seaState.js shoalFactor.
  *  - Refraction: in water shallower than ~0.4 of their deep-water length the open sea's waves give
  *    way to the shore's wave: its crests the lines of equal travel time to the shore (the
  *    simulation's sea floor field, sim/seaState.js seaFloor: a texture of it here), running in
@@ -16,6 +17,11 @@ import * as THREE from 'three';
  *    beach, a steep sea: white water tumbling down the front of the crest, the surf zone white)
  *    or plunging (a steeper beach, a long swell: a sharp curling crest thrown forward, a line of
  *    white where it lands), by the Iribarren number of the beach's slope.
+ *  - The swash (SWASH_GLSL; sim/seaState.js swashAt has the rules): the same wave, when it reaches
+ *    the waterline, runs up the sand as a thin sheet and drains back, down under the still level
+ *    before the next one comes in. It is the sea's own surface (render/ocean.js lifts it onto the
+ *    sand, the bore's foam carried up on it), and the sand it wets is drawn from the same phase
+ *    (render/waterSurface.js addUnderwater: dark and glossy where it just left, drying).
  */
 export const SHORE_UNIFORMS = {
   uShoreTex: { value: null },
@@ -70,6 +76,7 @@ export class ShoreField {
  * oShore(xz, depth, out n, out brk, out m) → the shore wave's displacement.
  */
 export const SHORE_GLSL = /* glsl */ `
+// (after SWASH_GLSL: the wave count and its groups)
 uniform sampler2D uShoreTex;
 uniform float uShoreOn, uTp;
 // k·h of a wave of period uTp in h m of water (Fenton and McKee)
@@ -86,7 +93,8 @@ float oKs(float h) {
 }
 float oShoalDamp(float depth) {
   if (depth > 0.6 * uTp * uTp) return 1.0;
-  return clamp(min(max(1.0, oKs(depth)), 0.78 * max(depth, 0.0) / max(uHs, 0.03)), 0.12, 1.6);
+  // (no floor on the sand at the waterline: sim/seaState.js shoalFactor; the swash takes over there)
+  return max(0.12 * smoothstep(0.0, 0.5 * uHs, depth), min(min(max(1.0, oKs(depth)), 0.78 * max(depth, 0.0) / max(uHs, 0.03)), 1.6));
 }
 // the shore's wave at xz (water depth deep): its displacement; n its normal, brk how hard it breaks
 // (0..1, + 2 when plunging), m its share against the open sea's waves
@@ -123,7 +131,10 @@ vec3 oShore(vec2 xz, float depth, out vec3 n, out float brk, out float m) {
   float ct0 = max(0.2, dot(uDir, d));
   float st = clamp(sqrt(1.0 - ct0 * ct0) * c / c0, 0.0, 0.999);
   float Kr = sqrt(ct0 / sqrt(1.0 - st * st));
-  float H0 = uHs * oKs(depth) * Kr;
+  // (the wave count here, its crests at n + 0.75: the swash runs up the sand on the same one; each
+  // wave its own height, the groups: SWASH_GLSL)
+  float swU = (s.r + uTime) / uTp + swJit(xz);
+  float H0 = uHs * swGroupAt(swU) * oKs(depth) * Kr;
   float Hb = 0.78 * depth;
   float H = min(H0, Hb);
   brk = smoothstep(0.85, 1.0, H0 / max(Hb, 1e-3));
@@ -131,7 +142,7 @@ vec3 oShore(vec2 xz, float depth, out vec3 n, out float brk, out float m) {
   float xi = s.g / sqrt(max(uHs, 0.03) / L0);
   float plunge = smoothstep(0.4, 0.7, xi);
   float a = 0.5 * H;
-  float ph = om * (s.r + uTime);
+  float ph = 6.2831853 * swU;
   float sp = sin(ph), cp = cos(ph);
   // steeper as it shoals (the Gerstner crest's sharpness Q·k·a), sharpest as it breaks
   float qa = clamp(0.35 + 0.5 * brk + 0.1 * plunge * brk, 0.0, 0.95) * min(1.0, k * a * 8.0) / k;
@@ -146,7 +157,7 @@ vec3 oShore(vec2 xz, float depth, out vec3 n, out float brk, out float m) {
 float oShoreFoam(vec2 xz, float depth, float brk, float m) {
   if (m <= 0.0 || brk <= 0.0) return 0.0;
   vec2 uv = (xz - uDepthBox.xy) / (uDepthBox.zw - uDepthBox.xy);
-  float ph = 6.2831853 / uTp * (texture2D(uShoreTex, uv).r + uTime);
+  float ph = 6.2831853 * ((texture2D(uShoreTex, uv).r + uTime) / uTp + swJit(xz));
   float plunge = step(2.0, brk);
   float b = brk - 2.0 * plunge;
   float crest = -sin(ph); // 1 on the crest
@@ -154,5 +165,55 @@ float oShoreFoam(vec2 xz, float depth, float brk, float m) {
   float spill = smoothstep(0.3, 0.9, crest) * smoothstep(-0.2, 0.6, front) + 0.35 * smoothstep(-0.2, 0.8, crest);
   float curl = smoothstep(0.75, 0.98, front) * smoothstep(-0.2, 0.4, crest) * 1.2 + 0.25 * smoothstep(0.0, 1.0, crest);
   return clamp(mix(spill, curl, plunge) * b * m, 0.0, 1.0);
+}
+`;
+
+/**
+ * GLSL: the swash (sim/seaState.js swashAt and the rest: the same rules and numbers). Needs
+ * uWSwash (x: its mean reach over the still sea (m), y: waves a second (1/Tp), z: the sheet's depth
+ * at most (m), w: 1 where there is a shore to run up). swashAt(xz, t) → (front over the still sea
+ * (m, its edge ragged), phase 0..1, this wave's reach (m), its number); swThick(s, ph) the sheet's
+ * depth s m under its front; swLeft(xz, e, t) s since the water left sand e m over the still sea.
+ */
+export const SWASH_GLSL = /* glsl */ `
+float swJit(vec2 p) { return 0.12 * sin(0.21 * p.x + 0.07 * p.y + 1.3) + 0.08 * sin(0.13 * p.y - 0.29 * p.x + 4.1) + 0.05 * sin(0.47 * p.x + 0.31 * p.y); }
+float swGroup(float n) { return 0.7 + 0.6 * fract(3.1 * sin(1.7 * n) + 0.618 * n); }
+float swGroupAt(float u) { float c = u - 0.75; float n = floor(c); return mix(swGroup(n), swGroup(n + 1.0), smoothstep(0.0, 1.0, c - n)); }
+float swLobe(vec2 p, float n) { return 0.5 + 0.3 * sin(0.8 * p.x + 1.9 * n) * sin(0.8 * p.y + 1.3 * n) + 0.2 * sin(2.1 * p.x - 1.7 * p.y + 3.1 * n); }
+float swHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float swNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(swHash(i), swHash(i + vec2(1, 0)), u.x), mix(swHash(i + vec2(0, 1)), swHash(i + vec2(1, 1)), u.x), u.y);
+}
+float swFrontAt(float ph) {
+  float run = ph < ${SWASH_RUN.up.toFixed(3)} ? 1.0 - pow(1.0 - ph / ${SWASH_RUN.up.toFixed(3)}, 2.0) : pow(max(0.0, 1.0 - (ph - ${SWASH_RUN.up.toFixed(3)}) / ${(1 - SWASH_RUN.up).toFixed(3)}), 1.6);
+  return ${(1 + SWASH_RUN.down).toFixed(3)} * run - ${SWASH_RUN.down.toFixed(3)};
+}
+vec4 swashAt(vec2 p, float t) {
+  float u = t * uWSwash.y + swJit(p);
+  float n = floor(u - 0.75);
+  float ph = u - 0.75 - n;
+  float R = uWSwash.x * swGroup(n) * (0.75 + 0.5 * swLobe(p, n));
+  // (its edge ragged: tongues and bays at two scales, the same on the sea's surface and on the sand)
+  float rag = R * (0.12 * (swNoise(p * 1.3 + 2.9) - 0.5) + 0.06 * (swNoise(p * 4.1) - 0.5));
+  return vec4(R * swFrontAt(ph) + rag, ph, R, n);
+}
+float swThick(float s, float ph) {
+  if (s <= 0.0) return max(s - 0.02, -0.3);
+  float b = smoothstep(${SWASH_RUN.up.toFixed(3)}, 1.0, ph);
+  return min(uWSwash.z * (1.0 - 0.55 * b), mix(${SWASH_RUN.k.toFixed(3)}, ${SWASH_RUN.kBack.toFixed(3)}, b) * s + 0.006);
+}
+float swDownAt(float r) {
+  float run = clamp((r + ${SWASH_RUN.down.toFixed(3)}) / ${(1 + SWASH_RUN.down).toFixed(3)}, 0.0, 1.0);
+  return ${SWASH_RUN.up.toFixed(3)} + ${(1 - SWASH_RUN.up).toFixed(3)} * (1.0 - pow(run, 0.625));
+}
+float swLeft(vec2 p, float e, float t) {
+  vec4 S = swashAt(p, t);
+  if (e <= S.x) return 0.0;
+  float Tp = 1.0 / max(uWSwash.y, 1e-3);
+  if (S.y > ${SWASH_RUN.up.toFixed(3)} && e < S.z) return max(0.0, S.y - swDownAt(e / S.z)) * Tp;
+  float Rl = uWSwash.x * swGroup(S.w - 1.0) * (0.75 + 0.5 * swLobe(p, S.w - 1.0));
+  return e < Rl ? (S.y + 1.0 - swDownAt(e / Rl)) * Tp : 1e3;
 }
 `;

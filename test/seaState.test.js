@@ -29,7 +29,7 @@ test('waves shoal in shallow water (lower at middle depths, then higher, shorter
   assert.ok(surf.broken && Math.abs(surf.H / 0.8 - surf.gamma) < 1e-6 && surf.gamma > 0.7 && surf.gamma < 1, `0.8 m deep: broken, H = ${surf.gamma.toFixed(2)}·h`);
   // the one rule the boats and the drawn sea go by
   assert.equal(shoalFactor(200, 1, T), 1);
-  assert.ok(shoalFactor(2, 1, T) > 1.15 && Math.abs(shoalFactor(0.5, 1, T) - 0.39) < 1e-6 && shoalFactor(0.01, 1, T) === 0.12);
+  assert.ok(shoalFactor(2, 1, T) > 1.15 && Math.abs(shoalFactor(0.5, 1, T) - 0.39) < 1e-6 && shoalFactor(0.01, 1, T) < 0.02 && shoalFactor(0, 1, T) === 0, 'none on the sand at the waterline (the swash takes over)');
 });
 
 test('breaking: spilling on a gentle beach, plunging on a steeper one, surging up a steep face', () => {

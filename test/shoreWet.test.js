@@ -33,12 +33,12 @@ test('the wet strand: one sand layer up the beach, drawn wet in the shader to a 
   assert.ok((fs.match(/swTop = [^;]*wNoise/g) ?? []).length === 1 && /swTop = [^;]*wNoise[^;]*wNoise/.test(fs), 'ragged at two scales');
 });
 
-test('the swash: its front a ragged edge (its reach by place at three scales), its phase wandering at two', () => {
+test("the swash on the sand: the same wave as the sea's (render/oceanShore.js), the film it leaves drying", () => {
   const fs = surfaceShader();
-  const front = fs.match(/float swF = [^;]*;/)?.[0] ?? '';
-  assert.equal((front.match(/wNoise/g) ?? []).length, 3, front);
-  const phase = fs.match(/float swP = [^;]*;/)?.[0] ?? '';
-  assert.equal((phase.match(/wNoise/g) ?? []).length, 2, phase);
+  assert.ok(fs.includes('float swLeft('), "the swash's rules in the ground's shader");
+  assert.ok(fs.includes('float swLt = swLeft(uwP.xz, swH, uWTime)'), 'the time since the water left the sand');
+  assert.ok(fs.includes('exp(-swLt /'), 'the film drying');
+  assert.ok(!fs.includes('float swP = '), 'no phase of its own any more');
 });
 
 test("the beach's sand: its bands' colours fade into each other up the beach, the line wandering along it (no hard straight edge)", async () => {
