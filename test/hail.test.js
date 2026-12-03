@@ -177,3 +177,22 @@ test('cost: the statistical hail on the hailstorm yard, and the stones drawn rou
   assert.ok(perTick < 40, `${perTick} ms a tick`);
   assert.ok(perFrame < 8, `${perFrame} ms a frame`);
 });
+
+test('hail breaks the tempered panes too: the rear window under big stones, a side window struck by a wind-driven one (they burst whole, as in a crash)', async () => {
+  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { hailOnTempered, HAIL_TEMPERED } = await import('../src/sim/crashGlass.js');
+  const sc = cloneScene(SCENARIOS.hailstorm);
+  Object.assign(sc.weather, { hailSize: 70, windSpeed: 12 });
+  const sim = createSimulation(sc);
+  const w = sim.world;
+  for (let t = 0; t < 25 && !(w.cars ?? []).some((c) => c.rearWindow); t += sim.dt) sim.step(sim.dt);
+  const c = w.cars.find((q) => q.rearWindow);
+  assert.ok(c, 'a rear window burst by 70 mm stones within 25 s');
+  assert.ok((w.shards ?? []).some((q) => q.kind === 'cube'), 'its cubes on the ground');
+  // a side window: below the threshold never, a tennis ball's often, then gone (once)
+  const d = w.cars.find((q) => !q.sideWindows?.FL) ?? w.cars[0];
+  assert.equal(hailOnTempered(sim, d, 'FL', HAIL_TEMPERED.E0 - 1, () => 0), null);
+  assert.equal(hailOnTempered(sim, d, 'FL', 80, () => 0.3), 'burst');
+  assert.equal(d.sideWindows.FL, 'burst');
+  assert.equal(hailOnTempered(sim, d, 'FL', 80, () => 0), null, 'not twice');
+});

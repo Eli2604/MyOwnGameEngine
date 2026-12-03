@@ -19,6 +19,7 @@ import { carRot } from '../sim/carPhysics.js';
 import { F_BURNING, F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { buildShapedCar } from './carShape.js';
+import { carShapeOf } from '../sim/carShape.js';
 import { wheelPhase } from '../sim/carPhysics.js';
 import { wearDents, paintDents } from './hailDents.js';
 import { loadOperatorAssets, OperatorFigure, CAR_WHEEL } from '../operator/rig.js';
@@ -506,7 +507,10 @@ export class CarRenderer {
       const boxes = SW.map((k) => sideWindowOf(c, k));
       const S = m.snap, gone = m.glassGone;
       const G = windscreenOf(c);
+      // (the rear window burst, sim/crashGlass.js burstRearWindow: its pane, behind its top line)
+      const RW = c.rearWindow ? carShapeOf(c).rear : null;
       cutGlass(m, (p) => {
+        if (RW && p.x < RW.top[0] + 0.04 && p.x > RW.foot[0] - 0.1 && p.y > RW.foot[1] - 0.06) return true;
         if (boxes.length) {
           const xw = G.foot[0] + ((G.top[0] - G.foot[0]) * (p.y - G.foot[1])) / (G.top[1] - G.foot[1]);
           if (p.x < xw - 0.06 && boxes.some((P) => p.x > P.x0 - 0.04 && p.x < P.x1 + 0.04 && p.y > P.y0 - 0.06 && p.y < P.y1 + 0.08 && Math.sign(p.z) === Math.sign(P.z) && Math.abs(p.z) > Math.abs(P.z) - 0.35)) return true;
