@@ -150,7 +150,7 @@ export const carrierDeck = {
       else if (q.shape === 'cylinder') marks.push({ disc: [q.a[0], q.a[2], q.r], color: c.slice(), clear: c.every((v, i) => v === GREY[i]) });
       q.color = GREY;
     }
-    if (marks.length) props.push({ type: 'deckMarks', p: [-hx, D, -hz], L, B, marks });
+    if (marks.length) props.push({ type: 'deckMarks', p: [-hx, D, -hz], o: [-hx, -hz], L, B, marks }); // (o: its corner in the model's frame, the marks' own; p is put in the world's)
     // the hatch down below deck, next to the island
     const hatch = [ix - IL / 2 - 2.5, D, iz - 1];
     prims.push(

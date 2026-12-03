@@ -125,7 +125,7 @@ export class PropsRenderer {
     o.traverse((c) => {
       if (c.isMesh) {
         // (light patches and shafts neither cast nor take shadows)
-        c.castShadow = !c.userData.noShadow;
+        c.castShadow = !c.userData.noShadow && !c.userData.decal; // (a decal lies on what it is painted on: no shadow of its own)
         c.receiveShadow = !c.userData.noShadow;
       }
     });
@@ -305,7 +305,7 @@ export class PropsRenderer {
         cv.height = Math.round(B * ppm);
         const ctx = cv.getContext('2d');
         ctx.clearRect(0, 0, cv.width, cv.height);
-        const ox = pr.p[0], oz = pr.p[2];
+        const [ox, oz] = pr.o ?? [pr.p[0], pr.p[2]];
         const css = (c) => `rgb(${c.map((v) => Math.round(Math.min(1, v) * 255)).join(',')})`;
         for (const k of pr.marks) {
           ctx.globalCompositeOperation = k.clear ? 'destination-out' : 'source-over';
@@ -324,10 +324,10 @@ export class PropsRenderer {
         t.generateMipmaps = true;
         t.minFilter = THREE.LinearMipmapLinearFilter;
         // (worn paint on a steel deck: matt, a little rougher than the deck's own)
-        const m = this.mesh(new THREE.PlaneGeometry(L, B), new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.02, roughness: 0.82, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false }), g, L / 2, 0.012, B / 2);
+        const m = this.mesh(new THREE.PlaneGeometry(L, B), new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.45, roughness: 0.82, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), g, L / 2, 0.012, B / 2);
         m.rotation.x = -Math.PI / 2;
         m.receiveShadow = true;
-        m.renderOrder = 1;
+        m.userData.decal = true;
         return g;
       }
       case 'helipad': {
