@@ -42,6 +42,44 @@ export function splatTexture(kind) {
       ctx.lineTo(64 + Math.cos(a) * rr, 64 + Math.sin(a) * rr);
     }
     ctx.fill();
+  } else if (kind === 'crack') {
+    // a starred crack (PLAN3 DM: hail on a tile, a chip in a pane): thin rays out from a small
+    // crushed middle, forking, a ring or two across them
+    ctx.strokeStyle = '#fff';
+    ctx.lineCap = 'round';
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(64, 64, 4, 0, Math.PI * 2);
+    ctx.fill();
+    const rays = 7 + Math.floor(r() * 4);
+    for (let k = 0; k < rays; k++) {
+      let a = (k / rays) * Math.PI * 2 + r() * 0.5, x = 64, y = 64, len = 26 + r() * 34;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      for (let st = 0; st < 6 && len > 0; st++) {
+        const d = Math.min(len, 6 + r() * 8);
+        a += (r() - 0.5) * 0.5;
+        x += Math.cos(a) * d;
+        y += Math.sin(a) * d;
+        ctx.lineTo(x, y);
+        len -= d;
+        if (r() < 0.25) {
+          const b = a + (r() < 0.5 ? 1 : -1) * (0.4 + r() * 0.5);
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + Math.cos(b) * 10, y + Math.sin(b) * 10);
+          ctx.moveTo(x, y);
+        }
+        ctx.lineWidth = Math.max(0.8, ctx.lineWidth * 0.8);
+      }
+      ctx.stroke();
+    }
+    ctx.lineWidth = 1;
+    for (const rr of [12 + r() * 6, 26 + r() * 10]) {
+      ctx.beginPath();
+      ctx.arc(64, 64, rr, r() * 6, r() * 6 + 2 + r() * 3);
+      ctx.stroke();
+    }
   } else {
     // a hole: black centre, darker rim
     const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
@@ -66,7 +104,7 @@ export class BloodRenderer {
     scene.add(this.group);
     this.meshes = {};
     const plane = new THREE.PlaneGeometry(1, 1);
-    for (const kind of ['blood', 'hole', 'chip', 'arrow', 'scorch']) {
+    for (const kind of ['blood', 'hole', 'chip', 'arrow', 'scorch', 'crack']) {
       const tex = splatTexture(kind === 'arrow' || kind === 'scorch' ? 'hole' : kind);
       const mat = new THREE.MeshStandardMaterial({
         map: tex, alphaMap: tex, transparent: true, depthWrite: false, roughness: kind === 'blood' ? 0.35 : 0.95,
@@ -111,7 +149,7 @@ export class BloodRenderer {
     const w = this.world;
     if (!w) return;
     // decals: rebuilt when there are new ones, recoloured as blood dries
-    const counts = { blood: 0, hole: 0, chip: 0, arrow: 0, scorch: 0 };
+    const counts = { blood: 0, hole: 0, chip: 0, arrow: 0, scorch: 0, crack: 0 };
     const n = new THREE.Vector3();
     const p = new THREE.Vector3();
     const s = new THREE.Vector3();

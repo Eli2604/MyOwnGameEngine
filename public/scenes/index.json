@@ -188,13 +188,13 @@
   },
   {
    "id": "glassGallery",
-   "name": "Windows of every kind (PLAN2 D)",
+   "name": "The glass gallery: light and shards (PLAN2 D, PLAN3 DM)",
    "file": "glassGallery.scene.json",
    "start": {
     "as": "environment"
    },
-   "summary": "A brick wall with a window of each kind set in it: float glass in a wooden frame of four panes, a tempered pane in aluminium, laminated in steel, leaded…",
-   "bytes": 4339
+   "summary": "A long, still, dusty hall on a summer morning, its south wall a window of each kind: float glass in a wooden frame of four panes, a tempered pane in…",
+   "bytes": 7286
   },
   {
    "id": "rainyYard",

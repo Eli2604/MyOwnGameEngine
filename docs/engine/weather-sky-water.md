@@ -334,11 +334,29 @@ shower* (8 mm), *Hailstorm* (golf balls), *Stop the hail*; `&hail=20&hailsize=50
   while it falls; you are struck too ('Hailstones – head!': WEAPONS.hail × the stone's energy).
 - **Animals**: struck by their back's area (a crow ~0.03 m², a tiger ~0.7): a golf ball kills a
   crow or a rabbit in a few strikes (a bird in the air falls), a tiger hardly notices.
-- **Drawn** (render/hail.js): white stones round the eye (14 m), as many as fall there (up to
-  1,500, one draw call), drawn out a little by their speed, bouncing off what is at the top of
-  their column (a third of their speed off a hard face, little off turf, none off leaves),
-  skittering, rolling to a stop and into the white layer. What a stone broke or burst: the impact
-  effects (render/impactFx.js: ice shards, the tile's chips and dust, glass, splinters).
+- **Drawn** (render/hail.js; PLAN3 DM): white ice balls round the eye (14 m), milky with a clear,
+  darker rim and a little lumpy; their sizes spread under the storm's (D = hailSize × 0.25 … 1,
+  most of them smaller: as many as keep the hail's mass, so a golf-ball storm is a few big stones
+  among many small ones), each at its own terminal velocity (a 10 mm pellet 14 m/s, a 50 mm stone
+  30 m/s), drawn out only a little by its speed (a ball, not a streak: the hail read as rain
+  before). Off a hard face (concrete, paving, tiles, a car's steel and glass, planks) a stone
+  bounces back up with half its speed and skitters on; off turf a little; in the leaves it stops.
+  Then it lies (in a sward between the blades, low), gathering while it hails: white on the
+  ground, the roofs and the cars, melting by the air's warmth (its radius down 0.01 mm a second
+  per °C, more in the sun: a golf ball at 22 °C in about two minutes, a pellet in seconds), the
+  oldest making way for the falling. At most the tier's `hail` (render/quality.js: 5,000 ultra,
+  3,500 high, 2,200 medium, 1,200 low, 600 lowest), one draw call; ~0.7 ms a frame in node at
+  2,500 stones. What a stone broke or burst: the impact effects (render/impactFx.js: ice shards,
+  the tile's chips and dust, glass, splinters).
+- **Its damage drawn** (PLAN3 DM): a car's dents (`c.dents`, each where it struck, in the car's
+  frame) as a height map over its plan (render/hailDents.js: 256 × 128 texels, each dent a smooth
+  bowl, a golf ball's ~7 mm deep and 14 cm across), the paint's normal and its clear coat's tilted
+  by the map's slope on what faces up (the roof, the bonnet, the boot): too small for the body's
+  vertices, plain in its reflections; laid on when a dent is added. A windscreen struck over ~20 J
+  stars and crazes (sim/crashGlass.js), as in a crash. A tile cracked, a pane chipped and not
+  broken: a starred crack drawn where it struck (a `crack` decal on the roof's slope: dark on the
+  tiles, light in the glass; render/blood.js); a tile or a pane broken goes, its voxels falling
+  (the boards under a tile show), the impact effects' fragments.
 - **Heard** (audio/sound.js `updateHail`, audio/physics.js `hailKnock`): the stones within ~7 m,
   each a knock of what it strikes there: sheet metal pings and drums, tiles click, glass tinks,
   wood knocks, turf thuds, leaves rustle (louder and lower the bigger the stone); under a roof
@@ -351,6 +369,17 @@ shower* (8 mm), *Hailstorm* (golf balls), *Stop the hail*; `&hail=20&hailsize=50
   a concrete wall that does not care); test/hail.test.js.
 
 ## Trees, lightning, lava, breath and light
+
+**Wet leaves and grass; rain on the glass** (PLAN3 DM): in the rain the leaves and the blades are
+wet through, a quarter darker and glossy (the water a film; its drops knocked off by the next);
+dew beads (a fixed pattern of cells on each leaf, glinting) sit only on still leaves in damp air
+when it is not raining, and none of them glow (only hoar frost's crystals do): drawn in the rain,
+white and glowing, they stood on the crowns as fixed specks, as if raindrops were stuck there
+(rainyYard). The beads on the panes (render/glassRain.js, sim/glassDrops.js) are a 512-texel
+texture over a 0.4 m tile, each bead's cap tilt smooth to its rim (0.8 there: a contact angle of
+~70°), mipmapped so that at a distance they come to their mean, a faint wet sheen; clear water (a
+touch lighter at its top): at 128 texels with a 45% grey wash each 1–2 mm bead was a texel or two
+of clamped tilt, and the car windows read as milky, crazed, smashed panes (rainyYard, hailstorm).
 
 **Trees and grass in the wind; detail by distance** (render/trees.js): the trees sway with
 the wind (more towards the top, in its gusts), their branches swing, more towards their

@@ -25,6 +25,8 @@ export const GLASS_TYPES = {
   tempered: { label: 'Tempered (safety)', tint: [0.84, 0.92, 0.9] },
   laminated: { label: 'Laminated', tint: [0.88, 0.93, 0.95] },
   stained: { label: 'Stained', tint: [0.9, 0.9, 0.9] },
+  frosted: { label: 'Frosted (etched: light, no shapes)', tint: [0.92, 0.94, 0.95] },
+  thick: { label: 'Thick (bullseye, rippled: it focuses)', tint: [0.8, 0.9, 0.84] },
 };
 /** The colours of stained glass. */
 export const STAINED = [[0.62, 0.08, 0.08], [0.1, 0.2, 0.6], [0.85, 0.65, 0.1], [0.12, 0.45, 0.15], [0.45, 0.12, 0.5], [0.85, 0.85, 0.75]];

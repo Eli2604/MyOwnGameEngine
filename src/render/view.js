@@ -57,6 +57,7 @@ import { CatapultRenderer } from './catapult.js';
 import { FlowerRenderer } from './flowers.js';
 import { GroundCoverRenderer } from './groundCover.js';
 import { WindowRenderer } from './windows.js';
+import { GlassLight } from './glassLight.js';
 import { updateGlassRain } from './glassRain.js';
 import { ShardRenderer } from './shards.js';
 import { AnatomyVision } from './anatomyVision.js';
@@ -339,6 +340,7 @@ export class View {
     this.undersea = new UnderseaDressing(this.root); // kelp, sea grass and coral standing on their beds (the CW grounds)
     this.rainPuddles = new RainPuddleRenderer(this.root); // rain water standing on the ground (sim/rainPuddles.js)
     this.windowsR = new WindowRenderer(this.root); // windows: frames, panes, shards (sim/windows.js)
+    this.glassLight = new GlassLight(this.root); // the sun through the windows' glass on the floor, its shafts in dusty or misty air (PLAN3 DM)
     this.flowersR = new FlowerRenderer(this.root); // flowers on the ground (models/vegetation.js)
     this.coverR = null; // mushrooms, grass tufts, wildflowers (sim/groundCover.js; made with the trees' wind, below)
     this.catapultR = new CatapultRenderer(this.root); // catapults: the arm, the bolt, the rope (sim/catapult.js)
@@ -710,6 +712,7 @@ export class View {
     this.rainPuddles.setWorld(world);
     this.undersea.setWorld(world);
     this.windowsR.setWorld(world);
+    this.glassLight.setWorld(world);
     this.fogBanks.setWorld(world);
     this.lampsR.setWorld(world);
     this.surveilR.setWorld(world);
@@ -1530,6 +1533,8 @@ export class View {
     this.cars?.setQuality(P); // (the plain cars' shaped bodies: render/carShape.js)
     this.helis?.setQuality?.(P); // (the helicopters' loft and blades: render/heliMesh.js, as fine as the cars')
     this.carWinter?.setQuality(P); // (the frost's pattern, the snow's shape, the plume's puffs: render/carWinter.js)
+    this.hail?.setQuality(P);
+    this.glassLight?.setQuality(P); // (the shafts' slices: render/glassLight.js, by the beams' tier) // (the hailstones falling and lying at most: render/hail.js)
     this.snowDriftR?.setQuality(P); // (the blowing snow's puffs: render/snowDrift.js)
     if (this.windowsR) this.windowsR.shardMax = fxOf(P).shards;
     // the creatures by the tier: the fish of a school drawn and from how far (render/seaLife.js), the apes' sculpt and fur (render/apes.js)
@@ -1866,6 +1871,9 @@ export class View {
     this.rainPuddles.update(dt, this.renderer, this.cameraLocal()); // (the rain's waves on them near the eye: render/puddleWaves.js)
     this.undersea.update(this.time);
     this.windowsR.update();
+    // the sun through the glass (render/glassLight.js): its strength on the ground now (not the moon's)
+    const sunUp = !this.dark && (this.skyState?.sun?.elevation ?? (this.skyState ? -1 : 30)) > 0;
+    this.glassLight.update(dt, this._sd ? [this._sd.x, this._sd.y, this._sd.z] : [0.3, 1, 0.2], sunUp ? Math.min(1, this.sun.intensity / 2.4) : 0, this.weatherNow ?? {}, this.sun.color, this.rh ?? 0.5);
     this.updateBeams(sim);
     // (the night's tone in the grade: render/post.js; underground and in a dark hall, some of it)
     if (this.post?.grade) this.post.grade.material.uniforms.uNight.value = this.dark ? 0.6 : 1 - (this.dayF ?? 1);

@@ -73,6 +73,7 @@ import { nextView } from './viewMode.js';
 import { pickFollowable, startFollow, stepFollow, followables, reframe } from '../cinema/followCam.js';
 import { spawnCamRound } from '../sim/camRound.js';
 import { ejectCase, dropMag, portOf, pickUpMag as pickMagOffGround } from '../sim/brass.js';
+import { pickShard } from '../sim/glassHurt.js';
 import { chordDir, windVec } from '../sim/bulletFlight.js';
 import { BALLISTICS } from '../sim/wounds.js';
 import { attachToFigure } from '../operator/attachMeshes.js';
@@ -479,6 +480,15 @@ export class Walkthrough {
       if (M) {
         A.pickUp(M.rounds);
         return this.say(`Picked up a magazine (${M.rounds} rounds): ${A.gun.spares.length} spare`, 2);
+      }
+    }
+    // a shard of broken glass a hand across (sim/glassHurt.js): picked up, a mirror to look round a
+    // corner with (Z / X: held out at arm's length, your head stays in cover)
+    if (!this.seated && !this.mirrorShard && w.shards?.length) {
+      const q = pickShard(w, [this.pos.x, this.pos.y, this.pos.z], 1.2);
+      if (q) {
+        this.mirrorShard = { size: q.size, colour: q.colour ?? null };
+        return this.say('You pick up a shard of glass: Z / X at a corner holds it out to look round it', 3);
       }
     }
     // a train (walk/trainRide.js): at its controls, E hands them back; at the leading cab's seat, take
@@ -1661,7 +1671,7 @@ export class Walkthrough {
         continue;
       }
       if (hit.zone === 'head' && hit.weapon !== 'fist' && !flying) this.damageMask(0.35, 0.5, 0.4);
-      this.say(hit.weapon === 'knife' ? `Stabbed – ${hit.zone}!` : hit.weapon === 'fist' ? (hit.down ? 'Thrown – you hit the ground' : `Struck – ${hit.zone}!`) : `${hit.weapon === 'hail' ? 'Hailstones' : hit.ricochet ? 'A ricochet' : 'You are hit'} – ${hit.zone}!${flying ? ' (through the cockpit)' : ''}`, 2);
+      this.say(hit.weapon === 'knife' ? `Stabbed – ${hit.zone}!` : hit.weapon === 'fist' ? (hit.down ? 'Thrown – you hit the ground' : `Struck – ${hit.zone}!`) : `${hit.weapon === 'hail' ? 'Hailstones' : hit.weapon === 'glass' ? 'Cut by glass' : hit.ricochet ? 'A ricochet' : 'You are hit'} – ${hit.zone}!${flying ? ' (through the cockpit)' : ''}`, 2);
       // thrown (ai/melee.js): you go as a body, as the men do (ai/thrown.js): over him or swept back
       if (!flying && hit.down && THROW_FLIGHT[hit.melee] && hit.from && !this.thrownMe && !this.downed) {
         const me = { p: [this.pos.x, this.pos.y, this.pos.z], health: this.health };
@@ -2119,7 +2129,8 @@ export class Walkthrough {
       const o = peekOptions((x, y, z) => this.solidAt(x, y, z), [this.pos.x, this.pos.y, this.pos.z], [this.pos.x - Math.sin(this.yaw), this.pos.y, this.pos.z - Math.cos(this.yaw)]);
       rise = Math.max(0, (o.over ? o.over.rise : this.crawl ? 1.3 : eye) - eye);
     }
-    let out = 0.42 * side * (this.crawl ? 0.6 : 1);
+    // (a shard held out as a mirror: at arm's length, low, past the corner; your head stays in cover)
+    let out = (this.mirrorShard && !both ? 0.85 : 0.42) * side * (this.crawl ? 0.6 : 1);
     if (side) {
       const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
       for (let d = 0.1; d <= Math.abs(out) + 1e-6; d += 0.1)

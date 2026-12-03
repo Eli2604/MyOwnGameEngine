@@ -37,7 +37,7 @@ export function paneState(w, i) {
     const W = w.windows[wv[0]];
     const g = W.glass ?? {};
     const p = W.params ?? {};
-    return { surface: g.surface ?? p.surface ?? 'clear', wet: g.wet ?? p.wet ?? false, blind: g.blind ?? p.blind ?? 0, curtain: g.curtain ?? p.curtain ?? 0, crazed: !!W.panes?.[wv[1]]?.crazed };
+    return { surface: g.surface ?? p.surface ?? (p.glass === 'frosted' ? 'frosted' : 'clear'), wet: g.wet ?? p.wet ?? false, blind: g.blind ?? p.blind ?? 0, curtain: g.curtain ?? p.curtain ?? 0, crazed: !!W.panes?.[wv[1]]?.crazed };
   }
   const dt = w.doorTag?.[i];
   if (dt) return w.doors[dt - 1]?.pane ?? null;

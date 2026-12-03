@@ -1093,6 +1093,66 @@ hidden until the strike (render/natureFx.js), changed the scene's light count wh
 shader recompiled; it is kept in the scene now, dark until used. After it the strike's worst frame is
 ~3 s (the crater re-meshed on the main thread).
 
+## Glass: the light through it, hurt by it, a shard as a mirror (PLAN3 DM)
+
+The windows (models/window.js, sim/windows.js) and their shards, the glass gallery's showcase
+(`?scenario=glassGallery`: a still, dusty hall on a summer morning, a window of each kind in its
+south wall).
+
+- **The light through each glass** (render/glassLight.js): the panes cast the sun's shadow
+  (render/windows.js), so behind a window the floor is in its shade; each window's **light** (a
+  texture over its opening, 48 texels a metre, rgb 0..2: what each point of it lets through; its
+  frame, bars and cames dark, 0 where a pane is broken: the sun's own through the hole) is
+  projected along the sun onto the floor (the top of the first solid the sun's ray through the
+  window's middle meets past its wall), clipped to what the wall's reveal lets through (the glass
+  in the middle of the wall's depth: the outer and inner openings carried along the sun overlap
+  only so far), and laid on the shade as × (1 + gain · L) (a blend of the floor by itself: the
+  shade lit by the sun's share; gain 3.2 × the sun's strength). (A first try multiplied the
+  opening's own sunlit patch: dark rims where the reveal cut it, and under the stained windows,
+  whose voxels let no sun through, only dark colours.) Float and tempered glass: a sharp clear patch, a
+  faint tint. **Frosted** (glass `frosted`, or a pane's surface): dimmed to ~0.4, its edge blurred
+  (the shader averages 7 × 7 taps), a soft glow spilling round it. **Leaded quarries** (inlets
+  `diamonds`): the diamond lattice of the cames dark in the patch. **Stained glass**: its
+  colours, each piece between the cames its own (round its pane's), pools of colour that move over
+  the floor with the sun. **Thick** glass (glass `thick`: bullseye, rippled crown glass): the
+  patch dimmer, laced with bright caustic lines (its rings and ripples focusing the light). A
+  crazed laminated pane: milky; a broken pane: the plain sun through the hole. All by the sun's
+  strength on the ground (its height, the sunshine; under cloud or at night nothing). Laid anew
+  four times a second (~0.2–0.5 ms for the gallery's eight windows); a window's textures built
+  once and when a pane breaks (5–25 ms each).
+- **The shafts** between the glass and the floor are drawn only where the air scatters light
+  (`shaftAir`): outdoors fog, mist (the air near saturation), rain, falling snow, smoke (the air
+  grid's), a sandstorm's or a blast's dust (sim/senses.js `dustAt`); indoors a still, dusty room's
+  motes: a weather zone's `dust` (models/weatherZone.js, 0..1: the room's air). In clean air no
+  shaft is drawn at all. Then 6 (beam tier 1) or 10 (tier 2) slices between the window and its
+  patch, each the window's transmission (coloured shafts with the came lattice in them through
+  stained glass), additive, fading toward the floor; none at the beam tier 0.
+- **Hurt by glass** (sim/glassHurt.js): a shard falling through a man (the zone of his body it is
+  in, sim/anatomy.js `hitAt`) cuts him by its energy (½mv²) times its edge (a float shard 1, a
+  stained piece 0.8, a tempered cube's blunt corners 0.15), less what covers him there (`GUARD`, J:
+  cloth 0.6, gloves 3, boots and a helmet 40, plates 100) and the skin's 0.25 J: a small cut bleeds
+  a little (`e.cuts`, `e.bleed`), past 2.5 J it is a wound (sim/wounds.js `glass`); once a shard,
+  then it glances off and falls on. You: `w.playerHits` ('Cut by glass').
+- **Walking over broken glass**: each man is looked at every 0.25 s; moving over lying shards it
+  crunches (an impact's sound, glass on what they lie on; heard by the others as a footstep,
+  louder running) and grinds them smaller; in boots nothing else, barefoot it cuts the soles,
+  crawling the hands and knees (gloves and the cloth over them hold some of it).
+- **A shard as a mirror**: a man trained to look round a corner with a mirror (ai/skills.js
+  `mirrorPeek`) who has none picks up a float shard or a stained piece a hand across (6 cm and
+  over) lying within 1.2 m (`e.mirror = 'shard'`: ai/peek.js then holds it out at the corner, his
+  head in cover). You: E picks one up (walk/walk.js); Z / X at a corner then hold it out at arm's
+  length (0.85 m, not the 0.42 m of a lean).
+- **A shard as a knife** (sim/glassHurt.js `shardStab`, `SHARD_BLADE`): short (0.9 m reach, a
+  knife's lunge is 1.6), brittle (it snaps on a plate or a helmet 80% of the time, on the skull or
+  the ribs 30%, an arm 15%; a small one less: then it is gone, `shardSnap`), its cut by its size
+  (a hand's breadth deep, a sliver a scratch: wounds `shard`), and its back edge cuts the hand
+  that grips it bare (a third of the stabs; gloves, or a strip of cloth wound round its grip,
+  `e.shardWrapped`, which a man does after 4 s with no one at him). A man who has lost his knife
+  (`noKnife`) and has learnt knife fighting (ai/skills.js `knife`) picks one up and fights with it
+  as with a knife (ai/soldier.js `knifeFight` at `SHARD_REACH`; host.stab: `shardStab`); a man
+  tied up picks one up and saws through the rope (9 s; sim/acts.js `cutFree`). Not yet: you
+  using it as a knife (you pick one up and hold it out as a mirror).
+
 ## Known limits
 
 - Nature's forces (PLAN3 CZ): a quake's building damage is by material, not by the structure's

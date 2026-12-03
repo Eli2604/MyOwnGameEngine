@@ -57,6 +57,7 @@ export const ARMS = {
 // (toPistol: the long gun slung, the sidearm pistol drawn from its holster: operator/rig.js SWITCH_TIME.pistol)
 export const TIMES = { reload: 2.8, toKnife: 1.6, toRifle: 1.8, toSecondary: 2.0, toPistol: 1.7, stab: 0.7, stabHit: 0.36, flash: 1.6, flashRelease: 1.0 };
 export const KNIFE_REACH = 1.6; // m: he stabs from here
+export const SHARD_REACH = 0.9; // m: with a shard of glass for a blade (sim/glassHurt.js SHARD_BLADE.reach)
 export const SWORD_REACH = 2.0; // m: he cuts from here (a blade beyond his arms)
 const SWORD_ENGAGE = 12; // m: an enemy this close, he goes for him with the sword
 export const SWORD_TIMES = { cut: 0.75, cutHit: 0.4, thrust: 0.65, thrustHit: 0.35 };
@@ -421,12 +422,12 @@ function knifeFight(sq, m, h, d, dt) {
       m.stabAt = null;
       // the blade lands if he is still in reach (the enemy may have stepped back)
       const dd = Math.hypot(h.p[0] - m.p[0], h.p[2] - m.p[2]);
-      if (dd < KNIFE_REACH + 0.4) sq.host.stab?.(m, h);
+      if (dd < (m.blade === 'shard' ? SHARD_REACH : KNIFE_REACH) + 0.4) sq.host.stab?.(m, h);
     }
     return true;
   }
-  if (d > KNIFE_REACH) {
-    // close in: straight at him, fast
+  if (d > (m.blade === 'shard' ? SHARD_REACH : KNIFE_REACH)) {
+    // close in: straight at him, fast (a shard of glass: closer still)
     m.path = [[h.p[0], m.p[1], h.p[2]]];
     m.pathI = 0;
     m.moveMode = 'run';
