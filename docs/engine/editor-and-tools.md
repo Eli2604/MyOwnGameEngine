@@ -93,7 +93,10 @@ The modes:
   leash outside the area (or the path, with no area) breaks off and runs back in, and they do
   not go after a threat that far out. **◇ Patrols** (the Scene's tools in the top bar) shows every squad's path and
   area (Edit: all of the scene's, dim; Play: a debug overlay of the guards' patrols as the
-  world has them).
+  world has them). In Edit a press on a point of any route or patrol shown picks it and drags it
+  straight away: a point of an object that is not selected selects that object first (before,
+  only the selected object's points could be pressed, so a route seen with ◇ Patrols needed its
+  object selected, or the point picked in the properties, first).
 - **🦴 Rig** (R from a selected character or vehicle): a stage of its own (`rig/stage.js`),
   laid out as Edit world: on the left the editor's outliner (the object; a human's or the squad's
   figures, a click selects one, and 🎬 Clips… / 🌳 Skills… beside him; a dragon's, phoenix's,
