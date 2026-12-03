@@ -6,6 +6,7 @@ import { tread, hasGrass } from '../sim/trails.js';
 import { wade } from '../sim/wading.js';
 import { surgeAt } from '../sim/waveSpray.js';
 import { mudAt, mudSlow, stepIn } from '../sim/mud.js';
+import { footfall } from '../sim/groundMarks.js';
 import { laserCut } from '../sim/laserCutter.js';
 import { seatNear } from '../sim/acts.js';
 import { alarmNear, pressAlarm, lampNear, pressLamp } from '../sim/alarms.js';
@@ -2801,6 +2802,13 @@ export class Walkthrough {
       if (before < 0.3 && this.mudSt.boots >= 0.3) this.say('Your boots are caked in mud', 2);
       if (before > 0.2 && this.mudSt.boots < 0.05) this.say('The water washes the mud off your boots', 2);
     } else this.mudK = 1;
+    // your feet: prints in sand, soil, mud, the grass laid flat (sim/groundMarks.js footfall)
+    if (!this.swimming && !this.flight && !this.climbing && dt > 0) {
+      const pf = this.feetPrev ?? [this.pos.x, this.pos.z];
+      const df = Math.hypot(this.pos.x - pf[0], this.pos.z - pf[1]);
+      this.feetPrev = [this.pos.x, this.pos.z];
+      if (df < 2) footfall(w, (this.feetSt ??= {}), [this.pos.x, this.pos.y, this.pos.z], Math.atan2(this.pos.x - pf[0], this.pos.z - pf[1]), df, dt, { weight: 80 + (this.gear().kg ?? 15), crawl: this.crawl });
+    }
     if ((w.trees?.length || hasGrass(w)) && !this.swimming && !this.flight && dt > 0) {
       const pv = this.plantPrev ?? [this.pos.x, this.pos.z];
       const dd = Math.hypot(this.pos.x - pv[0], this.pos.z - pv[1]);

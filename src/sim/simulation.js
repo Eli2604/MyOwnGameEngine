@@ -32,6 +32,8 @@ import { stepSubs } from '../sub/subWorld.js';
 import { stepShipyards } from '../ship/shipyard.js';
 import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
 import { stepSand } from './sand.js';
+import { footfall, stepMarks } from './groundMarks.js';
+import { stepDust } from './groundDust.js';
 import { stepOccupants } from './occupants.js';
 import { stepDogs } from './dogs.js';
 import { stepBoatPatrols } from './boatPatrol.js';
@@ -638,6 +640,8 @@ export class Simulation {
         e.mud = stepIn(w, { mud: e.mud, crawl: e.stance === 'prone' || e.crawl, wading: wd.depth, speed: d / dt, source: e }, e.p, Math.atan2(dx, dz), d * (m > 0.05 ? mudSlow(m) : 1), dt);
       } else if (e.mud && wd.depth > 0.1) e.mud = stepIn(w, { mud: e.mud, wading: wd.depth }, e.p, 0, 0, dt);
       if (d > 1e-3) tread(w, e.p, Math.atan2(dx, dz), d, { source: e, weight: 80 + (e.kitKg ?? 15) });
+      // his feet: prints in sand, soil, mud, grass laid flat, scuffed where he turns or fights (sim/groundMarks.js)
+      footfall(w, (e.feet ??= {}), e.p, Math.atan2(dx, dz), d, dt, { weight: 80 + (e.kitKg ?? 15), sole: e.sole ?? (e.archetype === 'kungfu' ? 'shoe' : 'boot'), crawl: e.stance === 'prone' || e.crawl, fight: (e.animUntil ?? -1) > (w.time ?? 0) && (e.meleeKind || e.guardKind) ? 1 : 0 });
       if (!trees) return;
       const r = brushThrough(w, { p: e.p, speed: d / dt, crawl: e.stance === 'prone' || e.crawl, source: e, brush: e.brush }, dt);
       e.brush = r.state;
@@ -701,6 +705,8 @@ export class Simulation {
     stepOpenWater(this, dt, D); // ponds and rivers evaporating, rivers running out over the world's edge (sim/openWater.js)
     stepMud(this, dt); // soaked ground turning to mud, drying (sim/mud.js)
     stepSand(this, dt); // dry sand blown by the wind, drifting in the lee (sim/sand.js)
+    stepMarks(w, dt, this); // the ground's marks weathering: rain in the ruts, the wind on sand, prints filling (sim/groundMarks.js)
+    stepDust(w, dt); // the dust raised off the ground carried by the air, settling (sim/groundDust.js)
   }
 
   /**

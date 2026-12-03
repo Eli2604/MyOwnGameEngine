@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { suvSpec, makeSuv, stepSuv } from '../src/sim/suvDynamics.js';
 import { setMode, G } from '../src/sim/carPhysics.js';
+import { dustStats } from '../src/sim/groundDust.js';
 
 const FLAT = { ground: () => ({ y: 0, mu: 1, road: true }) };
 /** An SUV, its engine running, in drive. */
@@ -254,10 +255,11 @@ test('a showcase lap: a crew man at the wheel drives its waypoints round and rou
   let maxDust = 0;
   while (w.time < 40) {
     sim.step(sim.dt);
-    maxDust = Math.max(maxDust, w.groundMarks?.dust?.length ?? 0);
+    // (the dust in the air over the lap: sim/groundDust.js, its cells holding any)
+    maxDust = Math.max(maxDust, dustStats(w).cells);
   }
   const c = w.cars[0];
   assert.ok(c.seats[0].who, 'a driver in its seat');
   assert.ok(c.lap.i >= 5, `round the lap: waypoint ${c.lap.i}`);
-  assert.ok(maxDust > 5, `dust: ${maxDust} puffs`);
+  assert.ok(maxDust > 5, `dust: ${maxDust} cells of it aloft`);
 });

@@ -1,17 +1,302 @@
 import * as THREE from 'three';
-import { F_HIDDEN } from '../sim/world.js';
 import { softPoints } from './softPoints.js';
+import { MARK_CELL, MARK_TILE, MARK_KINDS } from '../sim/groundMarks.js';
 
 /**
- * What wheels and keels leave on the ground and the water (sim/groundContact.js):
- *  - ruts and furrows: a decal per 10 cm cell over the voxels' top, darker and wetter-looking the
- *    deeper it is (pressed, glossy mud), the berms beside them lighter, water standing in them a
- *    glossy blue-grey; not where snow lies (the snow field draws its own tracks: render/snow.js);
- *  - the spray thrown off spinning wheels (mud, sand, gravel, snow, torn turf) and the splashes
- *    of puddles: points, each its material's colour;
- *  - a boat's wake: foam patches on the water spreading from its bow's shoulders and its stern,
- *    fading.
+ * The ground's marks drawn (sim/groundMarks.js, PLAN3 DT): one renderer for every scene's ruts,
+ * berms, tracks, prints, crushed grass, the rain in the ruts and the dust settled on them.
+ *
+ *  - The field: each tile of it near the eye (MARKS_TIERS: how far, how many) a 64² texture of its
+ *    cells (height off the ground, water, crush, dust) on a patch draped over the drawn ground (its
+ *    voxel steps laid on their ramps, render/mesher.js rampAt). Its shader works the relief out per
+ *    pixel (the height's slope: the light on the walls of a rut, the shade inside it, the sun's
+ *    shadow across it, a few steps along the sun), loose clods where the ground was worked, the damp
+ *    darker soil in the ruts, the fresh lighter soil heaped in the berms, grass laid flat or torn to
+ *    the soil, water standing in them, dust laid on them, and multiplies the ground under it by that
+ *    (the ground's own texture shows through: the marks change its light and its colour, they are not
+ *    a painted strip over it).
+ *  - The prints: each its sole's shape worked out in the shader (a boot's lugs, a shoe's, a bare
+ *    foot's toes and arch, a hoof's rim, a paw's pads; left and right mirrored), its depth by the
+ *    weight and the ground, heel or toe deeper by the gait, the rim of soil pushed up round it,
+ *    smeared where he turned or fought; lit the same way. The nearest of them (MARKS_TIERS prints).
+ *  - The spray thrown off spinning wheels on wet ground (mud, slush, water) and the splashes of
+ *    puddles: points, each its material's colour; a boat's wake: foam on the water.
  */
+
+/** By quality level: radius (m) the field is drawn to, tiles at most, prints at most, sun-shadow steps. */
+export const MARKS_TIERS = {
+  ultra: { radius: 75, tiles: 240, prints: 4000, shadow: 6, micro: 1 },
+  high: { radius: 55, tiles: 160, prints: 3000, shadow: 5, micro: 1 },
+  medium: { radius: 40, tiles: 100, prints: 1800, shadow: 4, micro: 1 },
+  low: { radius: 28, tiles: 56, prints: 900, shadow: 2, micro: 0 },
+  lowest: { radius: 18, tiles: 28, prints: 350, shadow: 0, micro: 0 },
+};
+
+/** How each kind of ground answers a mark in the shader: [damp (rut darker), loose (berm lighter), grass (crush paler, torn to soil), hard (a wet mark)]. */
+const KIND_SHADE = {
+  soil: [0.34, 0.1, 0, 0], soilWet: [0.3, 0.06, 0, 0], mud: [0.28, 0.02, 0, 0], sand: [0.12, 0.08, 0, 0], sandWet: [0.24, 0.05, 0, 0],
+  gravel: [0.08, 0.04, 0, 0], grass: [0.3, 0.06, 1, 0], grassWet: [0.3, 0.04, 1, 0], tephra: [0.15, 0.05, 0, 0], snow: [0.05, 0.03, 0, 0],
+  slush: [0.1, 0, 0, 0], asphalt: [0, 0, 0, 1], cobbles: [0, 0, 0, 1], tiles: [0, 0, 0, 1],
+};
+const shadeOf = (k) => KIND_SHADE[k] ?? [0.25, 0.06, 0, 0];
+
+const COMMON = /* glsl */ `
+float gmHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gmNoise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(gmHash(i), gmHash(i + vec2(1, 0)), u.x), mix(gmHash(i + vec2(0, 1)), gmHash(i + vec2(1, 1)), u.x), u.y);
+}
+// (clods and grit on worked ground: two octaves of lumps, m)
+float gmMicro(vec2 p) { return (gmNoise(p * 26.0) - 0.5) * 0.007 + (gmNoise(p * 71.0 + 13.0) - 0.5) * 0.0025; }
+// the light on a surface of normal n over what it is on the flat ground (nG): the factor its colour is multiplied by
+float gmShade(vec3 n, vec3 nG, vec3 L, float sunK, float shadow) {
+  float amb = 1.0 - sunK;
+  float lit = amb * (0.8 + 0.2 * n.y) + sunK * max(dot(n, L), 0.0) * shadow;
+  float lit0 = amb + sunK * max(dot(nG, L), 0.0);
+  return lit / max(lit0, 0.06);
+}
+`;
+
+const TILE_VERT = /* glsl */ `
+varying vec2 vUv;
+varying vec3 vN;
+varying vec3 vW;
+void main() {
+  vUv = uv;
+  vN = normalize(mat3(modelMatrix) * normal);
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vW = wp.xyz;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`;
+const TILE_FRAG = /* glsl */ `
+uniform sampler2D uTex;
+uniform float uTexel, uCell, uSunK, uFar, uMicro;
+uniform vec3 uSun, uCam;
+uniform vec4 uKind;
+uniform int uShadow;
+varying vec2 vUv;
+varying vec3 vN;
+varying vec3 vW;
+${COMMON}
+float hAt(vec2 uv, vec2 wp, float k) {
+  float h = texture2D(uTex, uv).r;
+  return h + uMicro * k * clamp(abs(h) / 0.006, 0.0, 1.0) * gmMicro(wp);
+}
+void main() {
+  vec4 t = texture2D(uTex, vUv);
+  float h = t.r, water = t.g, crush = t.b, dust = t.a;
+  if (abs(h) < 0.00015 && water < 0.0001 && crush < 0.01 && dust < 0.01) discard;
+  float dist = distance(uCam, vW);
+  float far = smoothstep(uFar * 0.72, uFar, dist);
+  if (far >= 1.0) discard;
+  vec2 wp = vW.xz;
+  float e = uTexel;
+  vec2 dx = vec2(e, 0.0), dz = vec2(0.0, e);
+  float hx = (hAt(vUv + dx, wp + vec2(uCell, 0.0), 1.0) - hAt(vUv - dx, wp - vec2(uCell, 0.0), 1.0)) / (2.0 * uCell);
+  float hz = (hAt(vUv + dz, wp + vec2(0.0, uCell), 1.0) - hAt(vUv - dz, wp - vec2(0.0, uCell), 1.0)) / (2.0 * uCell);
+  vec3 nG = normalize(vN);
+  vec3 n = normalize(nG + vec3(-hx, 0.0, -hz));
+  // the sun's shadow across the marks: a few steps towards it over the heights
+  float shadow = 1.0;
+  float sl = length(uSun.xz);
+  if (uShadow > 0 && sl > 0.01 && uSun.y > 0.0) {
+    vec2 sd = uSun.xz / sl;
+    float tanE = uSun.y / sl;
+    float h0 = hAt(vUv, wp, 1.0);
+    for (int k = 1; k <= 6; k++) {
+      if (k > uShadow) break;
+      float d = float(k) * uCell * 1.3;
+      float hk = hAt(vUv + sd * d * uTexel / uCell, wp + sd * d, 1.0);
+      shadow = min(shadow, 1.0 - 0.85 * clamp((hk - h0 - d * tanE) / 0.006, 0.0, 1.0));
+    }
+  }
+  float shade = gmShade(n, nG, uSun, uSunK, shadow);
+  // the inside of a deep rut: the sky shut off by its walls
+  shade *= 1.0 - 0.22 * clamp(-h / 0.12, 0.0, 1.0);
+  float deep = clamp(-h / 0.035, 0.0, 1.0);
+  float berm = clamp(h / 0.03, 0.0, 1.0);
+  float worked = clamp(abs(h) / 0.01, 0.0, 1.0);
+  vec3 f = vec3(1.0);
+  // damp, pressed soil in the ruts (darker), loose fresh soil heaped in the berms (lighter, drier)
+  f *= mix(vec3(1.0), vec3(1.0 - uKind.x, 1.0 - uKind.x * 1.05, 1.0 - uKind.x * 1.1), deep);
+  f *= mix(vec3(1.0), vec3(1.0 + uKind.y), berm);
+  // grass: laid flat (paler, yellower) where pressed; torn to the soil where it was worked
+  f *= mix(vec3(1.0), vec3(1.16, 1.1, 0.84), crush * uKind.z * (1.0 - worked));
+  f *= mix(vec3(1.0), vec3(0.95, 0.74, 0.55), worked * uKind.z);
+  // tarmac: a wet tyre's mark (darker)
+  f *= mix(vec3(1.0), vec3(0.74, 0.76, 0.8), crush * uKind.w);
+  // water standing in it: dark and grey-blue, its relief drowned
+  float wk = clamp(water / 0.008, 0.0, 1.0);
+  shade = mix(shade, 1.0, wk * 0.75);
+  f *= mix(vec3(1.0), vec3(0.42, 0.47, 0.55), wk);
+  // dust laid on it: paler
+  f = mix(f, f * vec3(1.22, 1.16, 1.06), clamp(dust, 0.0, 1.0));
+  f *= shade;
+  f = mix(f, vec3(1.0), far);
+  gl_FragColor = vec4(f, 1.0);
+}
+`;
+
+const PRINT_VERT = /* glsl */ `
+attribute vec3 iPos;
+attribute vec4 iRot;   // cos, sin of its heading; side (±1); shape
+attribute vec4 iSize;  // length, width (m); depth (m); scuff
+attribute vec4 iGait;  // heel, toe, crush, wet
+attribute vec4 iKind;  // damp, loose, grass, hard
+attribute vec3 iSlope; // the ground's dy/dx, dy/dz; scuff's side
+varying vec2 vQ;
+varying vec3 vW;
+varying vec4 vRot, vSize, vGait, vKind;
+varying vec3 vSlope;
+void main() {
+  // (the quad round the sole: room for its rim and its smear)
+  vec2 q = position.xz * vec2(1.5 + iSize.w * 0.6, 1.9 + iSize.w * 1.6);
+  vQ = q;
+  float a = q.x * iSize.x, b = q.y * iSize.y;
+  // heading: atan2(dx, dz) (x = sin, z = cos); across: to its right
+  vec2 fwd = vec2(iRot.y, iRot.x), right = vec2(iRot.x, -iRot.y);
+  vec2 xz = iPos.xz + fwd * a + right * b;
+  float y = iPos.y + iSlope.x * (xz.x - iPos.x) + iSlope.y * (xz.y - iPos.z) + 0.006;
+  vec4 wp = modelMatrix * vec4(xz.x, y, xz.y, 1.0);
+  vW = wp.xyz;
+  vRot = iRot; vSize = iSize; vGait = iGait; vKind = iKind; vSlope = iSlope;
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`;
+const PRINT_FRAG = /* glsl */ `
+uniform vec3 uSun, uCam;
+uniform float uSunK, uFar;
+uniform int uShadow;
+varying vec2 vQ;
+varying vec3 vW;
+varying vec4 vRot, vSize, vGait, vKind;
+varying vec3 vSlope;
+${COMMON}
+float sdE(vec2 p, vec2 r) { float k = length(p / r); return (k - 1.0) * min(r.x, r.y); }
+float smin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
+// the sole's signed distance (q: x along, −0.5 heel .. 0.5 toe; y across, the inside of the foot +), and its tread (0..1 pressed deeper)
+vec2 sole(vec2 q, float shape) {
+  float d, tread = 0.0;
+  if (shape < 2.5) {
+    if (shape > 1.5) {
+      // a bare foot: the ball, the heel, the outer edge (no arch inside), the toes
+      float ball = sdE(q - vec2(0.12, 0.02), vec2(0.2, 0.42));
+      float heel = sdE(q - vec2(-0.3, -0.03), vec2(0.17, 0.33));
+      float edge = sdE(q - vec2(-0.08, -0.22), vec2(0.28, 0.16));
+      d = smin(smin(ball, heel, 0.06), edge, 0.05);
+      for (int i = 0; i < 5; i++) {
+        float fi = float(i);
+        vec2 c = vec2(0.4 - fi * 0.025 - fi * fi * 0.006, 0.3 - fi * 0.16);
+        d = min(d, sdE(q - c, vec2(0.055, 0.1) * (1.0 - fi * 0.1) * (i == 0 ? 1.35 : 1.0)));
+      }
+    } else {
+      // a boot or a shoe: the sole's outline, its waist
+      float ball = sdE(q - vec2(0.15, 0.0), vec2(0.36, 0.5));
+      float heel = sdE(q - vec2(-0.31, 0.0), vec2(0.2, 0.44));
+      d = smin(ball, heel, 0.12);
+      if (shape < 0.5) {
+        // a boot's lugs: chevrons across the sole, a gap at the waist
+        float c = fract(q.x * 8.5 + abs(q.y) * 2.4);
+        tread = step(0.5, c) * step(0.06, abs(q.x + 0.12) - 0.04);
+      } else {
+        float c = fract(q.x * 16.0) * fract(q.y * 7.0 + 0.5);
+        tread = step(0.35, c) * 0.6;
+      }
+    }
+  } else if (shape < 3.5) {
+    // a hoof: the wall's rim (a shoe's), open at the heel, the frog's V inside
+    float o = sdE(q - vec2(0.02, 0.0), vec2(0.48, 0.48));
+    float i = sdE(q - vec2(-0.04, 0.0), vec2(0.34, 0.3));
+    d = max(o, -i);
+    d = max(d, -(q.x + 0.38));
+    float frog = sdE(q - vec2(-0.12, 0.0), vec2(0.25, 0.12));
+    d = min(d, frog + 0.02);
+    tread = 1.0 - smoothstep(-0.02, 0.06, o) * 0.0;
+  } else {
+    // a paw: the main pad and four toes
+    d = sdE(q - vec2(-0.15, 0.0), vec2(0.24, 0.32));
+    for (int i = 0; i < 4; i++) {
+      float fi = float(i);
+      d = min(d, sdE(q - vec2(0.22 + (abs(fi - 1.5) < 1.0 ? 0.08 : 0.0), (fi - 1.5) * 0.26), vec2(0.11, 0.1)));
+    }
+  }
+  return vec2(d, tread);
+}
+// the print's height (m) at q
+float printH(vec2 q) {
+  float side = vRot.z;
+  // (the inside of the foot: towards the walker's middle, mirrored left and right)
+  vec2 p = vec2(q.x, -q.y * side);
+  float depth = vSize.z;
+  float scuff = vSize.w;
+  float shape = vRot.w;
+  vec2 s = sole(p, shape);
+  // smeared where he turned on it: the sole dragged sideways, more at its toe
+  if (scuff > 0.05) {
+    float sd = vSlope.z;
+    for (int k = 1; k <= 3; k++) {
+      float t = float(k) / 3.0 * scuff * 0.55;
+      vec2 s2 = sole(p - vec2(0.0, sd * t * (0.4 + max(p.x, 0.0) * 1.6)), shape);
+      s.x = min(s.x, s2.x + 0.03 * float(k));
+    }
+  }
+  float mask = 1.0 - smoothstep(-0.03, 0.02, s.x);
+  float along = smoothstep(-0.35, 0.3, p.x);
+  float prof = mix(vGait.x, vGait.y, along);
+  float h = -depth * mask * prof * (0.82 + 0.3 * s.y);
+  // the rim: what the sole pushed out round it (soft ground), heaped more on the scuff's side
+  float rim = exp(-pow(max(s.x, 0.0) / 0.07, 2.0)) * smoothstep(-0.01, 0.03, s.x);
+  h += depth * vKind.y * 3.0 * rim * (1.0 + scuff * 1.5);
+  return h;
+}
+void main() {
+  float dist = distance(uCam, vW);
+  float far = smoothstep(uFar * 0.72, uFar, dist);
+  if (far >= 1.0) discard;
+  vec2 q = vQ;
+  float h = printH(q);
+  float shape = vRot.w;
+  vec2 s0 = sole(vec2(q.x, -q.y * vRot.z), shape);
+  float inside = 1.0 - smoothstep(-0.03, 0.02, s0.x);
+  if (abs(h) < 0.0002 && vGait.z * inside < 0.02 && vGait.w * inside < 0.02) discard;
+  // the slope of it (m per m): along and across, into the world's x and z
+  float ea = 0.02, L = vSize.x, W = vSize.y;
+  float ha = (printH(q + vec2(ea, 0.0)) - printH(q - vec2(ea, 0.0))) / (2.0 * ea * L);
+  float hb = (printH(q + vec2(0.0, ea)) - printH(q - vec2(0.0, ea))) / (2.0 * ea * W);
+  vec2 fwd = vec2(vRot.y, vRot.x), right = vec2(vRot.x, -vRot.y);
+  vec2 g = fwd * ha + right * hb;
+  vec3 nG = normalize(vec3(-vSlope.x, 1.0, -vSlope.y));
+  vec3 n = normalize(nG + vec3(-g.x, 0.0, -g.y));
+  float shadow = 1.0;
+  float sl = length(uSun.xz);
+  if (uShadow > 0 && sl > 0.01 && uSun.y > 0.0) {
+    vec2 sd = uSun.xz / sl;
+    // (the sun's way in the print's own frame)
+    vec2 sq = vec2(dot(sd, fwd) / L, dot(sd, right) / W);
+    float tanE = uSun.y / sl;
+    for (int k = 1; k <= 4; k++) {
+      if (k > uShadow) break;
+      float d = float(k) * 0.012;
+      float hk = printH(q + sq * d);
+      shadow = min(shadow, 1.0 - 0.85 * clamp((hk - h - d * tanE) / 0.004, 0.0, 1.0));
+    }
+  }
+  float shade = gmShade(n, nG, uSun, uSunK, shadow);
+  float deep = clamp(-h / 0.025, 0.0, 1.0);
+  vec3 f = vec3(1.0);
+  f *= mix(vec3(1.0), vec3(1.0 - vKind.x, 1.0 - vKind.x * 1.05, 1.0 - vKind.x * 1.1), deep);
+  f *= mix(vec3(1.0), vec3(1.0 + vKind.y), clamp(h / 0.01, 0.0, 1.0));
+  // grass laid flat in the sole's shape; a wet print (mud: glossy dark; tarmac: a wet sole's mark)
+  f *= mix(vec3(1.0), vec3(1.15, 1.1, 0.85), vGait.z * inside);
+  f *= mix(vec3(1.0), vec3(0.8, 0.8, 0.82), vGait.w * inside * (vKind.w > 0.5 ? 1.0 : 0.4));
+  f *= shade;
+  f = mix(f, vec3(1.0), far);
+  gl_FragColor = vec4(f, 1.0);
+}
+`;
+
 const WAKE_VERT = /* glsl */ `
 attribute float aAlpha;
 varying vec2 vUv;
@@ -37,109 +322,9 @@ void main() {
   gl_FragColor = vec4(0.93, 0.96, 0.97, a);
 }
 `;
-
-/** Dust puffs: soft round sprites, each its size (m), colour, opacity. */
-const DUST_VERT = /* glsl */ `
-attribute float aSize;
-attribute float aAlpha;
-attribute vec3 aColor;
-varying float vAlpha;
-varying vec3 vColor;
-void main() {
-  vColor = aColor;
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  // (faded out by the lens and held under ~180 px: a cloud a metre off filled a quarter of the view)
-  vAlpha = aAlpha * smoothstep(1.0, 4.0, -mv.z);
-  gl_PointSize = min(180.0, aSize * 900.0 / max(0.5, -mv.z));
-  gl_Position = projectionMatrix * mv;
-}
-`;
-const DUST_FRAG = /* glsl */ `
-uniform float uLight;
-varying float vAlpha;
-varying vec3 vColor;
-void main() {
-  vec2 p = gl_PointCoord - 0.5;
-  float r = length(p) * 2.0;
-  if (r > 1.0) discard;
-  // (lit as the scene is: unlit, a dust cloud glowed as large white blobs over a track at night)
-  gl_FragColor = vec4(vColor * uLight, vAlpha * (1.0 - r * r) * (1.0 - r * 0.3));
-}
-`;
-const MAX_DUST = 600;
-const MAX_MARKS = 40000;
 const MAX_SPRAY = 1500;
 const MAX_WAKE = 600;
-const MAX_TRAIL = 20000;
-const MAX_PRINTS = 1500;
-
-/** A boot print pressed into mud: the sole's outline with its lugs, darker where pressed deepest. */
-function printTexture() {
-  if (typeof document === 'undefined' || typeof document.createElement('canvas').getContext !== 'function') return null;
-  const c = document.createElement('canvas');
-  c.width = 32;
-  c.height = 64;
-  const g = c.getContext('2d');
-  g.clearRect(0, 0, 32, 64);
-  g.fillStyle = 'rgba(40,28,18,0.9)';
-  g.beginPath();
-  g.ellipse(16, 20, 11, 17, 0, 0, Math.PI * 2); // the ball of the foot
-  g.fill();
-  g.beginPath();
-  g.ellipse(16, 50, 9, 11, 0, 0, Math.PI * 2); // the heel
-  g.fill();
-  g.fillStyle = 'rgba(20,12,6,0.95)';
-  for (let y = 8; y < 60; y += 7) for (const x of [10, 16, 22]) if (y < 36 || y > 41) g.fillRect(x - 2, y, 4, 3); // the lugs
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-/** Blades lying over, along v (the way they were trodden): pale streaks with darker gaps between. */
-function trailTexture() {
-  if (typeof document === 'undefined' || typeof document.createElement('canvas').getContext !== 'function') return null;
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  g.clearRect(0, 0, 64, 64);
-  let s = 7;
-  const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-  for (let k = 0; k < 70; k++) {
-    const x = r() * 64, y = r() * 64, L = 10 + r() * 22;
-    const l = 150 + r() * 70;
-    g.strokeStyle = `rgba(${l | 0},${(l + 15) | 0},${(l * 0.62) | 0},${0.55 + r() * 0.4})`;
-    g.lineWidth = 1 + r() * 1.6;
-    g.beginPath();
-    g.moveTo(x, y);
-    g.quadraticCurveTo(x + (r() - 0.5) * 4, y + L * 0.5, x + (r() - 0.5) * 6, y + L);
-    g.stroke();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-/** A soft round spot (an alpha map: 1 in its middle, to nothing at its rim). */
-function softSpot() {
-  const N = 32, d = new Uint8Array(N * N * 4);
-  for (let y = 0; y < N; y++)
-    for (let x = 0; x < N; x++) {
-      const r = Math.hypot((x + 0.5) / N - 0.5, (y + 0.5) / N - 0.5) * 2;
-      const t = Math.max(0, Math.min(1, (1 - r) / 0.55));
-      const v = Math.round(255 * t * t * (3 - 2 * t));
-      d.set([v, v, v, 255], (x + N * y) * 4);
-    }
-  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat);
-  t.magFilter = t.minFilter = THREE.LinearFilter;
-  t.needsUpdate = true;
-  return t;
-}
-
-/** Colour of a rut by its ground (pressed and wet: darker than the ground round it). */
-const RUT_COLOR = {
-  mud: [0.17, 0.12, 0.08], soil: [0.26, 0.2, 0.13], soilWet: [0.2, 0.15, 0.1], grass: [0.24, 0.22, 0.12], grassWet: [0.2, 0.18, 0.1],
-  sand: [0.62, 0.55, 0.4], sandWet: [0.48, 0.42, 0.3], gravel: [0.38, 0.37, 0.35], tephra: [0.15, 0.14, 0.13], snow: [0.7, 0.74, 0.8],
-};
+const MULTIPLY = { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, transparent: true, depthWrite: false };
 
 /**
  * The drawn ground's height at column (cx, cz) (m): its top laid on the ramp of its terrace, as
@@ -183,24 +368,43 @@ export function rampAt(t, nx, nz, h, cx, cz, R = 24) {
   return (sw > 0 ? tc + sf / sw - 0.5 : tc) * h + h;
 }
 
+const SEG = 16; // a tile's patch: SEG² quads (20 cm) draped on the ground
+
 export class GroundMarksRenderer {
   constructor(root) {
     this.root = root;
+    this.tier = MARKS_TIERS.medium;
+    this.group = new THREE.Group();
+    this.group.renderOrder = 1;
+    root.add(this.group);
+    this.sun = new THREE.Vector3(0.4, 0.8, 0.3).normalize();
+    this.sunK = 0.6;
+    this.cam = [0, 0, 0];
+    this.baseTile = new THREE.ShaderMaterial({
+      vertexShader: TILE_VERT, fragmentShader: TILE_FRAG, ...MULTIPLY, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      uniforms: { uTex: { value: null }, uTexel: { value: 1 / MARK_TILE }, uCell: { value: MARK_CELL }, uSunK: { value: 0.6 }, uFar: { value: 40 }, uMicro: { value: 1 }, uSun: { value: this.sun }, uCam: { value: new THREE.Vector3() }, uKind: { value: new THREE.Vector4() }, uShadow: { value: 4 } },
+    });
+    this.tiles = new Map(); // key → { mesh, tex, data, v, geomV }
+    // the prints
+    const pg = new THREE.InstancedBufferGeometry();
     const quad = new THREE.PlaneGeometry(1, 1);
     quad.rotateX(-Math.PI / 2);
-    this.marks = new THREE.InstancedMesh(
-      quad,
-      // (each cell's decal a soft round spot, drawn wider than its cell: they run together into a band with
-      // soft edges; square cells along a diagonal track drew a stair-stepped strip)
-      new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0, transparent: true, opacity: 0.8, alphaMap: softSpot(), depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-      MAX_MARKS,
-    );
-    this.marks.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_MARKS * 3), 3);
-    this.marks.count = 0;
-    this.marks.frustumCulled = false;
-    this.marks.renderOrder = 1;
-    this.marks.receiveShadow = true;
-    root.add(this.marks);
+    pg.index = quad.index;
+    pg.setAttribute('position', quad.getAttribute('position'));
+    this.printMax = 4000;
+    this.pAttr = {};
+    for (const [name, n] of [['iPos', 3], ['iRot', 4], ['iSize', 4], ['iGait', 4], ['iKind', 4], ['iSlope', 3]]) {
+      const a = new THREE.InstancedBufferAttribute(new Float32Array(this.printMax * n), n).setUsage(THREE.DynamicDrawUsage);
+      pg.setAttribute(name, a);
+      this.pAttr[name] = a;
+    }
+    pg.instanceCount = 0;
+    this.printU = { uSun: { value: this.sun }, uCam: { value: new THREE.Vector3() }, uSunK: { value: 0.6 }, uFar: { value: 40 }, uShadow: { value: 3 } };
+    this.prints = new THREE.Mesh(pg, new THREE.ShaderMaterial({ vertexShader: PRINT_VERT, fragmentShader: PRINT_FRAG, uniforms: this.printU, ...MULTIPLY, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
+    this.prints.frustumCulled = false;
+    this.prints.renderOrder = 2;
+    root.add(this.prints);
+    this.printsKey = '';
     // spray
     const g = new THREE.BufferGeometry();
     this.sprayPos = new Float32Array(MAX_SPRAY * 3);
@@ -212,21 +416,6 @@ export class GroundMarksRenderer {
     this.spray = new THREE.Points(g, softPoints(new THREE.PointsMaterial({ size: 0.08, vertexColors: true, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false }), { maxPx: 22, minPx: 1.5, soft: 1.6, key: 'spray' }));
     this.spray.frustumCulled = false;
     root.add(this.spray);
-    // dust (sim/groundContact.js emitDust)
-    const dg = new THREE.BufferGeometry();
-    this.dustPos = new Float32Array(MAX_DUST * 3);
-    this.dustCol = new Float32Array(MAX_DUST * 3);
-    this.dustSize = new Float32Array(MAX_DUST);
-    this.dustAlpha = new Float32Array(MAX_DUST);
-    dg.setAttribute('position', new THREE.BufferAttribute(this.dustPos, 3).setUsage(THREE.DynamicDrawUsage));
-    dg.setAttribute('aColor', new THREE.BufferAttribute(this.dustCol, 3).setUsage(THREE.DynamicDrawUsage));
-    dg.setAttribute('aSize', new THREE.BufferAttribute(this.dustSize, 1).setUsage(THREE.DynamicDrawUsage));
-    dg.setAttribute('aAlpha', new THREE.BufferAttribute(this.dustAlpha, 1).setUsage(THREE.DynamicDrawUsage));
-    dg.setDrawRange(0, 0);
-    this.dust = new THREE.Points(dg, new THREE.ShaderMaterial({ vertexShader: DUST_VERT, fragmentShader: DUST_FRAG, uniforms: { uLight: { value: 1 } }, transparent: true, depthWrite: false }));
-    this.dust.frustumCulled = false;
-    this.dust.renderOrder = 4;
-    root.add(this.dust);
     // the wake
     const wq = new THREE.PlaneGeometry(1, 1);
     wq.rotateX(-Math.PI / 2);
@@ -238,45 +427,36 @@ export class GroundMarksRenderer {
     this.wake.frustumCulled = false;
     this.wake.renderOrder = 3;
     root.add(this.wake);
-    // trails trodden in the grass (sim/trails.js): the blades laid over the way walked, paler
-    const tq = new THREE.PlaneGeometry(1, 1);
-    tq.rotateX(-Math.PI / 2);
-    this.trail = new THREE.InstancedMesh(tq, new THREE.MeshStandardMaterial({ map: trailTexture(), color: 0xffffff, roughness: 0.9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), MAX_TRAIL);
-    this.trail.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_TRAIL * 3), 3);
-    this.trail.count = 0;
-    this.trail.frustumCulled = false;
-    this.trail.receiveShadow = true;
-    this.trail.renderOrder = 1;
-    root.add(this.trail);
-    this.trailVersion = -1;
-    this.trailBuilt = -Infinity;
-    // footprints in the mud (sim/mud.js w.footprints)
-    const pq = new THREE.PlaneGeometry(0.13, 0.3);
-    pq.rotateX(-Math.PI / 2);
-    this.prints = new THREE.InstancedMesh(pq, new THREE.MeshStandardMaterial({ map: printTexture(), color: 0xffffff, roughness: 0.3, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), MAX_PRINTS);
-    this.prints.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_PRINTS * 3), 3);
-    this.prints.count = 0;
-    this.prints.frustumCulled = false;
-    this.prints.receiveShadow = true;
-    this.prints.renderOrder = 2;
-    root.add(this.prints);
-    this.printsV = -1;
     this.m = new THREE.Matrix4();
-    this.version = -1;
-    this.lastBuild = -Infinity;
     this.world = null;
+    this.stats = { tiles: 0, uploads: 0, prints: 0, ms: 0 };
+  }
+
+  /** The quality level's reach and counts (render/view.js setQuality). */
+  setTier(level) {
+    this.tier = MARKS_TIERS[level] ?? MARKS_TIERS.medium;
+    this.printsKey = '';
   }
 
   setWorld(world) {
     this.world = world;
-    this.version = -1;
-    this.trailVersion = -1;
-    this.trail.count = 0;
-    this.printsV = -1;
-    this.prints.count = 0;
-    this.marks.count = 0;
+    this.clearTiles();
+    this.prints.geometry.instanceCount = 0;
+    this.printsKey = '';
     this.wake.count = 0;
     this.spray.geometry.setDrawRange(0, 0);
+  }
+
+  clearTiles() {
+    for (const t of this.tiles.values()) this.dropTile(t);
+    this.tiles.clear();
+  }
+
+  dropTile(t) {
+    this.group.remove(t.mesh);
+    t.mesh.geometry.dispose();
+    t.mesh.material.dispose();
+    t.tex.dispose();
   }
 
   /**
@@ -312,152 +492,192 @@ export class GroundMarksRenderer {
     return [y, gx, gz];
   }
 
-  /** The marks' decals again (when they have changed, at most ~4 times a second). */
-  buildMarks(M, w) {
-    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    if (M.version === this.version || now - this.lastBuild < 250) return;
-    this.version = M.version;
-    this.lastBuild = now;
-    const S = w.snow;
-    const col = this.marks.instanceColor.array;
-    const cell = M.cell;
-    let n = 0;
-    for (const r of M.cells.values()) {
-      if (n >= MAX_MARKS) break;
-      if (r.d < 0.004 && r.berm < 0.006) continue;
-      const x = (r.cx + 0.5) * cell, z = (r.cz + 0.5) * cell;
-      if (S && S.depthAt(x, z) > 0.02) continue; // (the snow draws its own tracks)
-      const base = RUT_COLOR[r.kind] ?? [0.3, 0.25, 0.18];
-      let c;
-      if (r.water > 0.004) c = [0.3, 0.34, 0.36];
-      else if (r.d >= 0.004) {
-        const k = Math.min(1, r.d / 0.15);
-        c = base.map((v) => v * (0.85 - 0.35 * k));
-      } else c = base.map((v) => Math.min(1, v * 1.25 + 0.03)); // (the berm: drier, lighter)
-      // (on the drawn ground: its voxel steps laid onto ramps, the mark tilted with it; on its step's
-      // top it was a stair-stepped strip, sunk into the ramp in places, floating in others)
-      const g = r.g && r.gv === w.geomVersion ? r.g : ((r.gv = w.geomVersion), (r.g = this.groundAt(w, x, z, r.y0)));
-      const lift = 0.004 + (r.d < 0.004 ? 0.002 : 0);
-      const s = cell * 1.9;
-      this.m.set(s, 0, 0, x, g[1] * s, 1, g[2] * s, g[0] + lift, 0, 0, s, z, 0, 0, 0, 1);
-      this.marks.setMatrixAt(n, this.m);
-      col[n * 3] = c[0];
-      col[n * 3 + 1] = c[1];
-      col[n * 3 + 2] = c[2];
-      n++;
-    }
-    this.marks.count = n;
-    this.marks.instanceMatrix.needsUpdate = true;
-    this.marks.instanceColor.needsUpdate = true;
-  }
-
-  /** The trodden grass (sim/trails.js): a decal per pressed cell on the turf, turned the way walked. */
-  buildTrails(w) {
-    const T = w?.trails;
-    if (!T?.active.size) {
-      this.trail.count = 0;
-      return;
-    }
-    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
-    if (T.version === this.trailVersion || now - this.trailBuilt < 250) return;
-    this.trailVersion = T.version;
-    this.trailBuilt = now;
-    const h = w.h, col = this.trail.instanceColor.array;
-    const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
-    let n = 0;
-    for (const j of T.active) {
-      if (n >= MAX_TRAIL) break;
-      const pr = T.press[j];
-      if (pr < 0.04) continue;
-      const ix = j % w.nx, iz = (j - ix) / w.nx;
-      // (on the turf: the top voxel that is drawn, the blades over it are not)
-      let y = -1;
-      for (let k = w.ny - 1; k >= 0; k--) {
-        const i = ix + w.nx * (k + w.ny * iz);
-        if (w.mat[i] && !(w.flags[i] & F_HIDDEN)) {
-          y = (k + 1) * h;
-          break;
-        }
+  /** A tile's patch: SEG² quads draped on the drawn ground (its height where the tile was marked). */
+  tileGeometry(w, T) {
+    const size = MARK_CELL * MARK_TILE;
+    const x0 = T.tx * size, z0 = T.tz * size;
+    const n = SEG + 1;
+    const pos = new Float32Array(n * n * 3), uv = new Float32Array(n * n * 2);
+    // (the ground's top where it was marked: the cells' y0, else the tile's mean)
+    let ysum = 0, yn = 0;
+    for (let j = 0; j < T.y0.length; j += 37) if (T.y0[j]) (ysum += T.y0[j]), yn++;
+    const ym = yn ? ysum / yn : 0;
+    const per = MARK_TILE / SEG;
+    for (let k = 0; k < n; k++)
+      for (let i = 0; i < n; i++) {
+        const x = x0 + (i / SEG) * size, z = z0 + (k / SEG) * size;
+        const ci = Math.min(MARK_TILE - 1, i * per), ck = Math.min(MARK_TILE - 1, k * per);
+        const y0 = T.y0[ci + MARK_TILE * ck] || ym;
+        const g = this.groundAt(w, x, z, y0);
+        const q = i + n * k;
+        pos[q * 3] = x;
+        pos[q * 3 + 1] = g[0] + 0.004;
+        pos[q * 3 + 2] = z;
+        uv[q * 2] = i / SEG;
+        uv[q * 2 + 1] = k / SEG;
       }
-      if (y < 0) continue;
-      q.setFromAxisAngle(up, T.dir[j]);
-      p.set((ix + 0.5) * h, y + 0.006, (iz + 0.5) * h);
-      s.set(h * 1.25, 1, h * 1.25);
-      this.m.compose(p, q, s);
-      this.trail.setMatrixAt(n, this.m);
-      // (the deeper trodden, the paler and the more of it shows)
-      const a = Math.min(1, 0.35 + 0.75 * pr);
-      col[n * 3] = 0.55 + 0.45 * a;
-      col[n * 3 + 1] = 0.6 + 0.4 * a;
-      col[n * 3 + 2] = 0.45 + 0.3 * a;
-      n++;
-    }
-    this.trail.count = n;
-    this.trail.material.opacity = 0.85;
-    this.trail.instanceMatrix.needsUpdate = true;
-    this.trail.instanceColor.needsUpdate = true;
-  }
-
-  /** The footprints in the mud: each on the ground's top, turned the way he walked, fading as it dries. */
-  buildPrints(w) {
-    const F = w?.footprints;
-    if (!F?.length) {
-      this.prints.count = 0;
-      return;
-    }
-    const v = (w.footprintsV ?? 0) + Math.floor((w.time ?? 0) / 30);
-    if (v === this.printsV) return;
-    this.printsV = v;
-    const h = w.h, col = this.prints.instanceColor.array;
-    const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
-    let n = 0;
-    for (const f of F) {
-      if (n >= MAX_PRINTS) break;
-      const ix = Math.floor(f.p[0] / h), iz = Math.floor(f.p[2] / h);
-      if (ix < 0 || iz < 0 || ix >= w.nx || iz >= w.nz) continue;
-      let y = -1;
-      for (let k = w.ny - 1; k >= 0; k--) {
-        const i = ix + w.nx * (k + w.ny * iz);
-        if (w.mat[i] && !(w.flags[i] & F_HIDDEN)) {
-          y = (k + 1) * h;
-          break;
-        }
+    const idx = [];
+    for (let k = 0; k < SEG; k++)
+      for (let i = 0; i < SEG; i++) {
+        const a = i + n * k, b = a + 1, c = a + n, d = c + 1;
+        idx.push(a, c, b, b, c, d);
       }
-      if (y < 0) continue;
-      q.setFromAxisAngle(up, f.yaw);
-      p.set(f.p[0], y + 0.008, f.p[2]);
-      this.m.compose(p, q, s.set(f.crawl ? 2 : 1, 1, f.crawl ? 1.4 : 1));
-      this.prints.setMatrixAt(n, this.m);
-      // (older, drier: fainter)
-      const fade = Math.max(0.15, 1 - ((w.time ?? 0) - f.t) / 1800) * (0.5 + 0.5 * Math.min(1, f.depth));
-      const c = 1 + 1.6 * (1 - fade); // (the dark print lightens towards the dried ground)
-      col[n * 3] = c;
-      col[n * 3 + 1] = c;
-      col[n * 3 + 2] = c;
-      n++;
-    }
-    this.prints.count = n;
-    this.prints.material.opacity = 0.9;
-    this.prints.instanceMatrix.needsUpdate = true;
-    this.prints.instanceColor.needsUpdate = true;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    geo.computeBoundingSphere();
+    return geo;
   }
 
-  update() {
+  /** A tile's texture again from its cells: height, water, crush, dust (half floats). */
+  upload(t, T) {
+    const H = THREE.DataUtils.toHalfFloat;
+    const D = t.data;
+    const counts = new Map();
+    for (let j = 0; j < T.dh.length; j++) {
+      const o = j * 4;
+      const dh = T.dh[j];
+      D[o] = dh ? H(dh * 1e-4) : 0;
+      D[o + 1] = T.water[j] ? H(T.water[j] * 1e-4) : 0;
+      D[o + 2] = T.crush[j] ? H(T.crush[j] / 255) : 0;
+      D[o + 3] = T.dust[j] ? H(T.dust[j] / 255) : 0;
+      if (dh || T.crush[j]) {
+        const k = T.kind[j];
+        counts.set(k, (counts.get(k) ?? 0) + 1);
+      }
+    }
+    t.tex.needsUpdate = true;
+    // the tile's ground: the kind most of its marks are in
+    let best = 0, kind = 1;
+    for (const [k, c] of counts) if (c > best) (best = c), (kind = k);
+    t.mesh.material.uniforms.uKind.value.fromArray(shadeOf(MARK_KINDS[kind]));
+    t.v = T.v;
+  }
+
+  /** The field's tiles near the eye: made, draped, their textures updated as they change (a few a frame). */
+  updateTiles(w, M) {
+    const cam = this.cam;
+    const size = MARK_CELL * MARK_TILE;
+    const R = this.tier.radius;
+    const near = [];
+    for (const T of M.tiles.values()) {
+      const cx = (T.tx + 0.5) * size, cz = (T.tz + 0.5) * size;
+      const d = Math.hypot(cx - cam[0], cz - cam[2]) - size * 0.7;
+      if (d < R) near.push([d, T]);
+    }
+    near.sort((a, b) => a[0] - b[0]);
+    if (near.length > this.tier.tiles) near.length = this.tier.tiles;
+    const want = new Set();
+    let uploads = 0;
+    for (const [, T] of near) {
+      const key = `${T.tx},${T.tz}`;
+      want.add(key);
+      let t = this.tiles.get(key);
+      if (!t) {
+        const data = new Uint16Array(MARK_TILE * MARK_TILE * 4);
+        const tex = new THREE.DataTexture(data, MARK_TILE, MARK_TILE, THREE.RGBAFormat, THREE.HalfFloatType);
+        tex.magFilter = tex.minFilter = THREE.LinearFilter;
+        tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+        const mat = this.baseTile.clone();
+        mat.uniforms.uTex.value = tex;
+        mat.uniforms.uSun = this.baseTile.uniforms.uSun;
+        mat.uniforms.uCam = this.baseTile.uniforms.uCam;
+        mat.uniforms.uSunK = this.baseTile.uniforms.uSunK;
+        mat.uniforms.uFar = this.baseTile.uniforms.uFar;
+        mat.uniforms.uShadow = this.baseTile.uniforms.uShadow;
+        mat.uniforms.uMicro = this.baseTile.uniforms.uMicro;
+        const mesh = new THREE.Mesh(this.tileGeometry(w, T), mat);
+        mesh.renderOrder = 1;
+        mesh.receiveShadow = false;
+        this.group.add(mesh);
+        t = { mesh, tex, data, v: -1, geomV: w.geomVersion, T };
+        this.tiles.set(key, t);
+      }
+      if (t.geomV !== w.geomVersion && uploads < 4) {
+        t.mesh.geometry.dispose();
+        t.mesh.geometry = this.tileGeometry(w, T);
+        t.geomV = w.geomVersion;
+        uploads++;
+      }
+      if (t.v !== T.v && uploads < 8) {
+        this.upload(t, T);
+        uploads++;
+      }
+    }
+    for (const [key, t] of this.tiles)
+      if (!want.has(key)) {
+        this.dropTile(t);
+        this.tiles.delete(key);
+      }
+    this.stats.tiles = this.tiles.size;
+    this.stats.uploads = uploads;
+  }
+
+  /** The prints near the eye into the instances (when they change, or the eye has moved a few metres). */
+  updatePrints(w, M) {
+    const P = M.prints ?? [];
+    const cam = this.cam;
+    const key = `${M.printsV}|${Math.round(cam[0] / 3)}|${Math.round(cam[2] / 3)}|${w.geomVersion}`;
+    if (key === this.printsKey) return;
+    this.printsKey = key;
+    const R = this.tier.radius;
+    let list = [];
+    for (const p of P) {
+      const d = Math.hypot(p.x - cam[0], p.z - cam[2]);
+      if (d < R) list.push([d, p]);
+    }
+    const max = Math.min(this.printMax, this.tier.prints);
+    if (list.length > max) {
+      list.sort((a, b) => a[0] - b[0]);
+      list.length = max;
+    }
+    const A = this.pAttr;
+    let n = 0;
+    for (const [, p] of list) {
+      // (on the drawn ground: its ramp and slope, once)
+      if (p.gv !== w.geomVersion) {
+        p.g = this.groundAt(w, p.x, p.z, p.y);
+        p.gv = w.geomVersion;
+      }
+      const ks = shadeOf(p.kind);
+      A.iPos.setXYZ(n, p.x, p.g[0], p.z);
+      A.iRot.setXYZW(n, Math.cos(p.yaw), Math.sin(p.yaw), p.side, p.shape);
+      A.iSize.setXYZW(n, p.L, p.W, p.d, p.scuff ?? 0);
+      A.iGait.setXYZW(n, p.heel ?? 1, p.toe ?? 1, p.crush ?? 0, p.wet ?? 0);
+      A.iKind.setXYZW(n, ks[0], ks[1], ks[2], ks[3]);
+      A.iSlope.setXYZ(n, p.g[1], p.g[2], p.sdir ?? 1);
+      n++;
+    }
+    for (const a of Object.values(A)) a.needsUpdate = true;
+    this.prints.geometry.instanceCount = n;
+    this.stats.prints = n;
+  }
+
+  update(cam = null) {
+    const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
     const w = this.world;
-    // (the dust and the spray are unlit points: drawn as bright as the scene's light, render/view.js light)
+    if (cam) this.cam = cam;
     const L = Math.max(0.03, Math.min(1, this.light ?? 1));
-    this.dust.material.uniforms.uLight.value = L;
     this.spray.material.color.setScalar(L);
-    this.buildTrails(w);
-    this.buildPrints(w);
+    const U = this.baseTile.uniforms;
+    U.uCam.value.fromArray(this.cam);
+    this.printU.uCam.value.fromArray(this.cam);
+    U.uSunK.value = this.printU.uSunK.value = this.sunK;
+    U.uFar.value = this.printU.uFar.value = this.tier.radius;
+    U.uShadow.value = this.printU.uShadow.value = this.tier.shadow;
+    U.uMicro.value = this.tier.micro;
     const M = w?.groundMarks;
-    if (!M) {
-      this.marks.count = 0;
+    if (!M?.tiles) {
+      if (this.tiles.size) this.clearTiles();
+      this.prints.geometry.instanceCount = 0;
       this.wake.count = 0;
       this.spray.geometry.setDrawRange(0, 0);
       return;
     }
-    this.buildMarks(M, w);
+    this.updateTiles(w, M);
+    this.updatePrints(w, M);
     // spray
     const sp = M.spray;
     const n = Math.min(MAX_SPRAY, sp.length);
@@ -474,22 +694,6 @@ export class GroundMarksRenderer {
     g.attributes.position.needsUpdate = true;
     g.attributes.color.needsUpdate = true;
     g.setDrawRange(0, n);
-    // dust: thinning as it ages
-    const du = M.dust ?? [];
-    const nd = Math.min(MAX_DUST, du.length);
-    for (let k = 0; k < nd; k++) {
-      const d = du[k];
-      this.dustPos.set(d.p, k * 3);
-      // (its middle up off the ground by most of its size: half sunk, a cloud was cut flat along the ground)
-      this.dustPos[k * 3 + 1] += d.r * 0.8;
-      this.dustCol.set(d.color, k * 3);
-      this.dustSize[k] = d.r * 2;
-      const t = d.age / d.life;
-      this.dustAlpha[k] = d.alpha * Math.min(1, t * 6) * (1 - t) * (1 - t);
-    }
-    const dg = this.dust.geometry;
-    for (const a of ['position', 'aColor', 'aSize', 'aAlpha']) dg.attributes[a].needsUpdate = true;
-    dg.setDrawRange(0, nd);
     // the wake
     const wk = M.wake;
     const m = Math.min(MAX_WAKE, wk.length);
@@ -504,5 +708,6 @@ export class GroundMarksRenderer {
     this.wake.count = m;
     this.wake.instanceMatrix.needsUpdate = true;
     this.wakeAlpha.needsUpdate = true;
+    if (t0) this.stats.ms = this.stats.ms * 0.9 + (performance.now() - t0) * 0.1;
   }
 }

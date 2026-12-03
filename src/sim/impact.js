@@ -58,6 +58,7 @@ import { contact, impactSound } from '../audio/physics.js';
 import { crush } from './crush.js';
 import { emitSound } from '../ai/perception.js';
 import { isBoard, stepOnBoard } from './boards.js';
+import { raiseDust } from './groundDust.js';
 
 /** The struck sound's level for hearing (ai/perception.js: dB at 1 m, a punch ~80, a shot ~157) from its
  *  radiated energy level (dB re 1 pJ): calibrated so a punch lands at perception's impact level. */
@@ -264,6 +265,12 @@ export function shockwave(sim, w, pos, E, R, o = {}) {
         const r0 = R * 0.15 + (sim.rand ? sim.rand() : 0.5) * R * 0.2;
         const up = 1.5 + Math.sqrt(R) * (0.8 + (sim.rand ? sim.rand() : 0.5));
         w.debris.push({ p: [pos[0] + Math.cos(a) * r0, pos[1] + h * 0.6, pos[2] + Math.sin(a) * r0], v: [Math.cos(a) * up * 0.9, up, Math.sin(a) * up * 0.9], mat: w.mat[gi], temp: w.temp?.[gi] ?? 15, skin: w.skin?.[gi] ?? 15, fuel: 0, moist: 0, melt: 0, char: 0, flags: 0, dens: 1, owner: 0, tint, age: 0, flake: true, dust: true, silent: true });
+      }
+      // off dry loose ground a cloud of its dust into the dust's volume (sim/groundDust.js)
+      const Mg = MATERIALS[w.mat[gi]];
+      if (/soil|sand|ash|tephra|gravel|pebbles/.test(Mg?.name ?? '') && !((w.moist?.[gi] ?? 0) > (Mg.maxMoisture ?? 1) * 0.5)) {
+        const col = tint.map((v) => (v / 255) ** 2);
+        raiseDust(w, [pos[0], pos[1] + Math.min(1.5, R * 0.3), pos[2]], Math.min(2, 0.02 * R * R), { color: col, v: [0, 1.5 + Math.sqrt(R), 0], r: Math.max(0.5, R * 0.45) });
       }
     }
   }

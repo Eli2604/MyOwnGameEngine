@@ -6,6 +6,7 @@ import { shoot } from './wounds.js';
 import { canShoot, spend, aimPoint, kit } from '../ai/soldier.js';
 import { herdThink, foxThink, foxNear } from './herds.js';
 import { stepMounts } from './mounts.js';
+import { footfall } from './groundMarks.js';
 import { shyStep, dryWay } from './waterShy.js';
 
 /**
@@ -109,6 +110,14 @@ export function stepAnimals(sim, dt) {
     a.lodN = 0;
     a.t = (a.t ?? 0) + step;
     think(sim, a, step);
+    // its feet: hoof and paw prints on soft ground (sim/groundMarks.js), the bigger beasts' only
+    const S = SPECIES[a.species];
+    if (S && S.kg >= 15 && !a.air && S.kind !== 'snake' && S.kind !== 'bird') {
+      const q = a.feetAt ?? a.p;
+      const d = Math.hypot(a.p[0] - q[0], a.p[2] - q[2]);
+      a.feetAt = [a.p[0], a.p[1], a.p[2]];
+      if (d > 1e-3 && d < 3) footfall(w, (a.feet ??= {}), a.p, Math.atan2(a.p[0] - q[0], a.p[2] - q[2]), d, step, { weight: S.kg, legs: 4, sole: S.kind === 'ungulate' ? 'hoof' : 'paw', gauge: S.shoulder * 0.35 });
+    }
   }
   // the mounted: knights on their horses, a king in his elephant's howdah (sim/mounts.js), every step
   stepMounts(sim, dt);

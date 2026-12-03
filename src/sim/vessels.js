@@ -7,6 +7,7 @@ import { breachFlowAt } from './breach.js';
 import { inHull } from './vacuum.js';
 import { F_BURNING, F_LIQUID, F_FALLING, F_ANCHOR } from './world.js';
 import { blastVehicles } from '../physics/vehicleCore.js';
+import { clodLanded } from './groundDust.js';
 const GV = [0, -9.81, 0]; // (a gravity zone's pull: sim/gravity.js)
 
 /**
@@ -976,7 +977,8 @@ export function stepDebris(sim, dt) {
     d.age += dt;
     const M = MATERIALS[d.mat];
     // quadratic drag of a voxel-sized fragment: light panels slow down fast
-    const k = d.flake ? 6 : Math.min(3, 0.6 / (M.density * d.dens * h));
+    // (a clod or a stone of a wheel's roost: small and dense, little drag; sim/groundDust.js roost)
+    const k = d.clod ? 0.03 : d.flake ? 6 : Math.min(3, 0.6 / (M.density * d.dens * h));
     const sp = Math.hypot(...d.v);
     const steps = Math.min(30, Math.max(1, Math.ceil((sp * dt) / (0.5 * h))));
     const sdt = dt / steps;
@@ -1031,6 +1033,7 @@ export function stepDebris(sim, dt) {
       }
       if (y < 1 || w.mat[w.idx(x, y, z)]) {
         landed = true;
+        if (d.clod) clodLanded(w, d, y < 1 ? h : (Math.floor(d.p[1] / h) + 1) * h); // (a lump where it lands)
         if (d.flake) break; // paint flakes just settle, they do not become voxels
         impact(sim, d, x, y, z, M);
         let px = Math.floor(prev[0] / h);
