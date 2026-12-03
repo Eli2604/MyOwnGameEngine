@@ -1,7 +1,10 @@
 import * as THREE from 'three';
 import { GlassDrops, GLASS } from '../sim/glassDrops.js';
 
-const RES = 128;
+// (0.8 mm a texel over the 0.4 m tile: a bead of 1–2 mm a few texels across, its round slope
+// drawn, not one or two texels of clamped tilt that glittered like a crazed pane; mipmapped, so
+// at a distance the beads come down to their mean: a faint wet sheen, not specks)
+const RES = 512;
 
 /**
  * Rain on the glass (PLAN2 C): one patch of beaded, running water (sim/glassDrops.js) driven by
@@ -23,7 +26,9 @@ function texture() {
   const t = new THREE.DataTexture(data, RES, RES, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter;
-  t.minFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
   t.needsUpdate = true;
   GLASS_RAIN.tex = t;
   GLASS_RAIN.uniforms.uRainTex.value = t;
@@ -57,9 +62,11 @@ function paint() {
         const x = (((Math.floor(cx) + i) % RES) + RES) % RES, y = (((Math.floor(cy) + j) % RES) + RES) % RES;
         const o = (x + RES * y) * 4;
         const h = Math.sqrt(1 - q);
-        D[o] = Math.max(0, Math.min(255, 128 + (u / (h + 0.25)) * 90));
-        D[o + 1] = Math.max(0, Math.min(255, 128 + (v / (h + 0.25)) * 90));
-        D[o + 2] = Math.max(D[o + 2], 120 + 135 * h);
+        // (the cap's tilt, smooth from its top to its rim, 0.8 there: a bead's contact angle
+        // ~70°, flatter than a half sphere; its water feathered over the rim's texel)
+        D[o] = 128 + Math.round(u * 0.8 * 127);
+        D[o + 1] = 128 + Math.round(v * 0.8 * 127);
+        D[o + 2] = Math.max(D[o + 2], Math.round(255 * Math.min(1, (1 - q) * rp * 1.5) * (0.55 + 0.45 * h)));
       }
   }
   t.needsUpdate = true;
@@ -120,19 +127,22 @@ if (uRainOn > 0.5) {
   vec2 ruv = vec2(dot(vRW, T), -dot(vRW, B)) / uRainSize;
   vec4 rt = texture2D(uRainTex, ruv);
   rainWater = rt.b;
-  vec2 sl = (rt.rg - 0.5) * 2.0 * rainWater;
+  // (the tilt: a bead's own up close; under a texel the beads' mean, nearly flat)
+  vec2 sl = (rt.rg - 0.5) * 2.0;
   rainSl = sl;
-  vec3 nw = normalize(n + T * sl.x * 0.9 - B * sl.y * 0.9);
-  normal = normalize(mix(normal, (viewMatrix * vec4(nw, 0.0)).xyz * (gl_FrontFacing ? 1.0 : -1.0), step(0.01, rainWater)));
+  vec3 nw = normalize(n * sqrt(max(0.1, 1.0 - dot(sl, sl))) + T * sl.x - B * sl.y);
+  normal = normalize(mix(normal, (viewMatrix * vec4(nw, 0.0)).xyz * (gl_FrontFacing ? 1.0 : -1.0), smoothstep(0.0, 0.35, rainWater)));
 }`,
       )
       .replace(
         '#include <opaque_fragment>',
-        // (each bead a little lens of the bright sky over it: lighter on its top, a dark rim at its foot)
-        '#include <opaque_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.8, 0.84, 0.88) * (0.75 - 0.55 * rainSl.y), rainWater * 0.45);\ngl_FragColor.a = min(1.0, gl_FragColor.a + rainWater * 0.3);',
+        // (each bead a little lens of the bright sky over it: a touch lighter on its top, darker at
+        // its foot; clear water: a grey wash of 45% and a third more cover on every bead drew the
+        // panes milky and crazed, as if smashed)
+        '#include <opaque_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.8, 0.84, 0.88) * (0.8 - 0.5 * rainSl.y), rainWater * 0.12);\ngl_FragColor.a = min(1.0, gl_FragColor.a + rainWater * 0.08);',
       );
   };
-  material.customProgramCacheKey = () => (prevKey ? prevKey() : '') + '|rain-glass-v2';
+  material.customProgramCacheKey = () => (prevKey ? prevKey() : '') + '|rain-glass-v3';
   material.needsUpdate = true;
   return material;
 }

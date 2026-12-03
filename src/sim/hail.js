@@ -259,6 +259,8 @@ export function stepHail(sim, dt, D) {
       } else if (R.outcome === 'crack') {
         if (!(w.flags[i] & F_ANCHOR)) {
           w.crack[i] += R.crack * weight;
+          // (the crack drawn on the tile: a dark star where it struck, on the roof's slope)
+          if (w.crack[i] < 1 && rand() < 0.6) addDecal(w, p, faceUp(w, cx, y, cz), 0.03 + 0.5 * S.D, 'crack', [0.12, 0.08, 0.07]);
           if (w.crack[i] >= 1) {
             w.flags[i] |= F_FALLING;
             w.structureDirty = true;
@@ -271,7 +273,11 @@ export function stepHail(sim, dt, D) {
         H.dents += weight;
         if (rand() < 0.3) addDecal(w, p, [0, 1, 0], 0.01 + 0.15 * S.D, 'chip', [0.62, 0.62, 0.64]);
         event(p, M, R, E);
-      } else if (rand() < 0.08) event(p, M, R, E);
+      } else {
+        // (a pane it did not break: a starred chip in the glass, its rays catching the light)
+        if (M.name === 'glass' && E > 1.5 && rand() < Math.min(0.5, E / 20)) addDecal(w, p, faceUp(w, cx, y, cz), 0.006 + 0.25 * S.D, 'crack', [0.86, 0.9, 0.93]);
+        if (rand() < 0.08) event(p, M, R, E);
+      }
       break;
     }
   }
@@ -286,6 +292,14 @@ export function stepHail(sim, dt, D) {
   H.samples = n;
 }
 
+/** The upward face's normal at the column's top voxel (y): from its neighbours' tops (a roof's slope). */
+function faceUp(w, cx, y, cz) {
+  const top = (x, z) => (x < 0 || z < 0 || x >= w.nx || z >= w.nz ? y : Math.abs(w.colTop[x + w.nx * z] - y) <= 2 ? w.colTop[x + w.nx * z] : y);
+  const gx = (top(cx + 1, cz) - top(cx - 1, cz)) / 2, gz = (top(cx, cz + 1) - top(cx, cz - 1)) / 2;
+  const L = Math.hypot(gx, 1, gz);
+  return [-gx / L, 1 / L, -gz / L];
+}
+
 const HAIL_BREAKS = new Set(['glass', 'tiles', 'ceramic', 'ceilingTile']);
 
 /** The car whose footprint (x, z) is in, its roof's height: { c, top } or null. */
@@ -298,8 +312,10 @@ function carAt(w, x, z, only = null) {
     const L = S.L ?? 4.5, W = S.W ?? 1.9;
     const dx = x - c.x, dz = z - c.z;
     const yaw = c.yaw ?? 0;
-    const u = dx * Math.cos(yaw) + dz * Math.sin(yaw);
-    const v = -dx * Math.sin(yaw) + dz * Math.cos(yaw);
+    // (the car's frame as sim/carPhysics.js carRot has it: x along it, z across; it had the yaw's
+    // sine the other way, the footprint mirrored for a car turned)
+    const u = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+    const v = dx * Math.sin(yaw) + dz * Math.cos(yaw);
     if (Math.abs(u) > L / 2 || Math.abs(v) > W / 2) continue;
     return { c, top: (c.y ?? 0) + (S.H ?? 1.45), u, v };
   }
@@ -324,8 +340,10 @@ function hailOnCar(sim, car, x, z, E, weight, rand, event) {
   const R = hailStrike('steel', 'steel', E, rand);
   if (R.outcome === 'dent') {
     c.hailDents = (c.hailDents ?? 0) + weight;
-    const list = (c.dents ??= []);
-    if (list.length < 300) list.push({ at: [u, (S.H ?? 1.45), v], r: 0.01 + 0.2 * Math.cbrt(E / 1000), depth: Math.min(0.02, 0.0015 * Math.sqrt(E)) });
+    const list = Array.isArray(c.dents) ? c.dents : (c.dents = []);
+    // (where it struck: the roof, the bonnet or the boot lid, its height over the car's foot; drawn: render/hailDents.js)
+    if (list.length < 300) list.push({ at: [u, car.top - (c.y ?? 0), v], r: 0.01 + 0.2 * Math.cbrt(E / 1000), depth: Math.min(0.02, 0.0015 * Math.sqrt(E)), t: w.time });
+    c.dentVer = (c.dentVer ?? 0) + 1;
     w.hailState.dents += weight;
     event(p, M, R, E);
   } else if (rand() < 0.1) event(p, M, R, E);

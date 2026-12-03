@@ -1528,6 +1528,7 @@ export class View {
     this.cars?.setQuality(P); // (the plain cars' shaped bodies: render/carShape.js)
     this.helis?.setQuality?.(P); // (the helicopters' loft and blades: render/heliMesh.js, as fine as the cars')
     this.carWinter?.setQuality(P); // (the frost's pattern, the snow's shape, the plume's puffs: render/carWinter.js)
+    this.hail?.setQuality(P); // (the hailstones falling and lying at most: render/hail.js)
     this.snowDriftR?.setQuality(P); // (the blowing snow's puffs: render/snowDrift.js)
     if (this.windowsR) this.windowsR.shardMax = fxOf(P).shards;
     // the creatures by the tier: the fish of a school drawn and from how far (render/seaLife.js), the apes' sculpt and fur (render/apes.js)

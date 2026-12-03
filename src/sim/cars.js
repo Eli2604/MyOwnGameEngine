@@ -853,7 +853,7 @@ function struck(c, ctx, e, other) {
   if (e.energy < 50) return;
   const v = Math.sqrt((2 * e.energy) / m);
   c.damage = Math.min(1, c.damage + (v / 26) ** 2);
-  c.dents = (c.dents ?? 0) + 1;
+  c.knocks = (c.knocks ?? 0) + 1; // (a count: c.dents is the hail's list of dents, sim/hail.js)
   c.struck = { p: e.point.slice(), energy: e.energy, by: other.userData?.chunk ? 'debris' : other.userData?.fragment ? 'fragment' : other.userData?.vehicle ?? 'thing', time: c.t };
   sfx(c, v > 2 ? 'crash' : 'thud', { v: Math.max(v, e.speed * 0.3), p: e.point.slice(), material: 'steel' });
   if (c.damage >= 1 && !c.dead) {

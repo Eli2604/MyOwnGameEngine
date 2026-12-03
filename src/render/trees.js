@@ -331,11 +331,11 @@ function leafMaterial(species, U, batched) {
     const r = sh.fragmentShader.indexOf(RE_DIR, d);
     if (d >= 0 && r >= 0) sh.fragmentShader = sh.fragmentShader.slice(0, r + RE_DIR.length) + LEAF_TRANS_GLSL + sh.fragmentShader.slice(r + RE_DIR.length);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uLeafTint;\nuniform float uLeafAmt, uLeafSnow, uDew, uFrost, uLeafTrans;\nvarying vec3 vLeafN;\nvarying float vTreeSnow;\nfloat lDrop = 0.0;\nfloat lSnow = 0.0;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uLeafTint;\nuniform float uLeafAmt, uLeafSnow, uDew, uFrost, uLeafTrans, uRain;\nvarying vec3 vLeafN;\nvarying float vTreeSnow;\nfloat lDrop = 0.0;\nfloat lSnow = 0.0;\nfloat lWet = 0.0;\nfloat lGlint = 0.0;')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vLeafN);')
       // dew beads on the leaves (glossy, glinting), hoar frost whitens them, as on the grass
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.25, max(uDew * 0.6, lDrop));\nroughnessFactor = mix(roughnessFactor, 0.9, lSnow);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.3, 0.32, 0.35) * lDrop;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.28, max(max(uDew * 0.6, lWet * 0.75), lDrop));\nroughnessFactor = mix(roughnessFactor, 0.9, lSnow);')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.3, 0.32, 0.35) * lGlint;')
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -350,10 +350,17 @@ function leafMaterial(species, U, batched) {
           // thousand at a distance glittered as white specks over the crowns, and shimmered as they moved)
           vec2 lfw = fwidth(vMapUv * 48.0);
           float lSharp = 1.0 - smoothstep(0.25, 0.7, max(lfw.x, lfw.y));
-          float ldrop = mix(0.07 * uDew, step(1.0 - 0.07 * uDew, ln), lSharp);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.92, 0.98), ldrop * 0.7);
+          // (in the rain the leaves are wet through: darker and glossy, the water a film that runs
+          // off, its drops knocked off by the next; dew beads sit only on still leaves. Beads drawn
+          // white and glowing in the rain stood on the crowns as fixed specks, as if stuck there)
+          lWet = max(uRain, 0.6 * uDew);
+          float lBead = uDew * (1.0 - uRain);
+          float ldrop = mix(0.07 * lBead, step(1.0 - 0.07 * lBead, ln), lSharp);
+          diffuseColor.rgb *= 1.0 - 0.25 * lWet;
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.92, 0.98), ldrop * 0.4);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97) * (0.7 + 0.5 * leafL), uFrost * 0.55 * (0.8 + 0.2 * ln));
-          lDrop = ldrop * uDew + mix(0.06, step(0.94, ln), lSharp) * uFrost * 0.5;
+          lGlint = mix(0.06, step(0.94, ln), lSharp) * uFrost * 0.5;
+          lDrop = ldrop * lBead + lGlint;
         }
         // snow on the clumps' upper faces where it lies under the tree (TREE_SNOW_VERT), in tufts
         if (vTreeSnow > 0.0) {
@@ -363,7 +370,7 @@ function leafMaterial(species, U, batched) {
         }`,
       );
   };
-  leafMat.customProgramCacheKey = () => (batched ? 'leaf-season-dew-wind-batch-v3' : 'leaf-season-dew-wind-v7');
+  leafMat.customProgramCacheKey = () => (batched ? 'leaf-season-dew-wind-batch-v4' : 'leaf-season-dew-wind-v8');
   return leafMat;
 }
 
@@ -377,11 +384,16 @@ const DEW_GLSL = `#include <color_fragment>
   // (beads under a couple of pixels: their mean, not specks that glitter: as on the leaves)
   vec3 gfw = fwidth(vGPos * vec3(140.0, 90.0, 140.0));
   float gSharp = 1.0 - smoothstep(0.25, 0.7, max(gfw.x, max(gfw.y, gfw.z)));
-  float drop = mix(0.1 * uDew, step(1.0 - 0.1 * uDew, gn), gSharp);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.92, 0.98), drop * 0.7);
+  // (in the rain wet through, darker and glossy; beads of dew only when it is not raining, and
+  // none of them glowing: as on the leaves)
+  float gBead = uDew * (1.0 - uRain);
+  float drop = mix(0.1 * gBead, step(1.0 - 0.1 * gBead, gn), gSharp);
+  diffuseColor.rgb *= 1.0 - 0.2 * uRain;
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.92, 0.98), drop * 0.5);
   float rime = uFrost * (0.3 + 0.6 * vGH) * (0.75 + 0.25 * gn);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97), clamp(rime, 0.0, 0.85));
-  gDrop = drop * uDew + mix(0.07, step(0.93, gn), gSharp) * uFrost * 0.6;
+  gGlint = mix(0.07, step(0.93, gn), gSharp) * uFrost * 0.6;
+  gDrop = drop * gBead + gGlint;
 }`;
 
 /**
@@ -1002,13 +1014,13 @@ export class TreeRenderer {
         .replace('#include <common>', '#include <common>\nuniform float uTime, uWindStr, uCardH, uFurR;\nuniform vec2 uWindDir;\nvarying vec3 vGPos;\nvarying float vGH;\nuniform sampler2D uSnowMap;\nuniform vec2 uSnowMapK;\n' + PUSH_HEAD)
         .replace('#include <project_vertex>', () => WIND_GLSL);
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uDew, uFrost;\nvarying vec3 vGPos;\nvarying float vGH;\nfloat gDrop = 0.0;')
+        .replace('#include <common>', '#include <common>\nuniform float uDew, uFrost, uRain;\nvarying vec3 vGPos;\nvarying float vGH;\nfloat gDrop = 0.0;\nfloat gGlint = 0.0;')
         .replace('#include <color_fragment>', () => DEW_GLSL)
-        // wet blades are glossy; the drops and the crystals catch the light
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, max(uDew * 0.7, gDrop));')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.35, 0.37, 0.4) * gDrop;');
+        // wet blades are glossy; the drops catch the light (their gloss), the crystals glint
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, max(max(uDew * 0.7, uRain * 0.6), gDrop));')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.35, 0.37, 0.4) * gGlint;');
     };
-    mat.customProgramCacheKey = () => 'grass-wind-dew-lod-v6';
+    mat.customProgramCacheKey = () => 'grass-wind-dew-lod-v7';
     const turf = (i) => {
       const [x, y, z] = w.coords(i);
       if (y === 0) return true;

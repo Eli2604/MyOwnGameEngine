@@ -20,6 +20,7 @@ import { F_BURNING, F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { buildShapedCar } from './carShape.js';
 import { wheelPhase } from '../sim/carPhysics.js';
+import { wearDents, paintDents } from './hailDents.js';
 import { loadOperatorAssets, OperatorFigure, CAR_WHEEL } from '../operator/rig.js';
 
 /**
@@ -306,6 +307,11 @@ export class CarRenderer {
       // sim/crashGlass.js: render/crashDamage.js), laid on once per change, not per frame
       // a shaped body: its voxels' state on it (dents where they are gone, the glass broken, the paint burnt)
       if (m.shaped) this.voxelLook(m, c, w);
+      // the hail's dents on its paint (sim/hail.js c.dents: render/hailDents.js), on a change only
+      if (m.paintMat && Array.isArray(c.dents) && (c.dentVer ?? c.dents.length) !== m.hailDentVer) {
+        m.hailDentVer = c.dentVer ?? c.dents.length;
+        paintDents((m.dentU ??= wearDents(m.paintMat)), c.dents, { L: m.shape.L, W: m.shape.W });
+      }
       if (c.parts || c.wreck || c.glassVer || m.voxVer) {
         const D = c.parts ? dentsOf(c) : { list: [], ver: 0 };
         const ver = D.ver + 1000 * (c.wreck?.ver ?? 0) + 1e6 * (c.glassVer ?? 0) + 1e9 * (m.voxVer ?? 0);
