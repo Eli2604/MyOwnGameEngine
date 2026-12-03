@@ -235,6 +235,7 @@ const NL_ACTIONS = {
   followCam: 'Volg wat in de lucht is (een granaat, een raket, een pijl, een drone)',
   view: 'Eerste / derde persoon',
   menu: 'Spelmenu',
+  help: 'Hulp',
   info: 'Informatie over de scène',
   quickSave: 'Snel opslaan',
   quickLoad: 'Snel laden',

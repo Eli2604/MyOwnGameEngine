@@ -48,7 +48,9 @@ const A = [
   ['followCam', 'Follow what is in the air (a grenade, a rocket, an arrow, a drone)', ['F8'], null, 'Act'],
   ['view', 'First / third person', ['KeyH', 'F6'], null, 'Game'],
   ['menu', 'Game menu', ['Escape'], 9, 'Game'],
-  ['info', 'Scene information', ['F1'], 8, 'Game'],
+  // F1: the help (ui/helpOverlay.js, help.html), here and in the editor and the showcase; the scene's information moved to F2 (PLAN3 DN)
+  ['help', 'Help', ['F1'], null, 'Game'],
+  ['info', 'Scene information', ['F2'], 8, 'Game'],
   ['quickSave', 'Quick save', ['F5'], null, 'Game'],
   ['quickLoad', 'Quick load', ['F9'], null, 'Game'],
   ['profiler', 'Profiler on / off', ['F3'], null, 'Game'],
@@ -138,10 +140,24 @@ export function load(storage = globalThis.localStorage) {
       padLook: clamp(c.padLook, 0.2, 4, 1),
       padDrive: c.padDrive !== false,
       deadzone: clamp(c.deadzone, 0.05, 0.4, 0.15),
-      keys: Object.fromEntries(ACTIONS.map((a) => [a.id, Array.isArray(c.keys?.[a.id]) ? c.keys[a.id].filter((k) => typeof k === 'string').slice(0, 2) : D.controls.keys[a.id]])),
+      keys: helpMoved(Object.fromEntries(ACTIONS.map((a) => [a.id, Array.isArray(c.keys?.[a.id]) ? c.keys[a.id].filter((k) => typeof k === 'string').slice(0, 2) : D.controls.keys[a.id]])), c.keys),
       pad: Object.fromEntries(ACTIONS.map((a) => [a.id, c.pad && a.id in c.pad ? c.pad[a.id] : a.pad])),
     },
   };
+}
+
+/**
+ * Settings saved before there was a Help action had F1 on the scene information: the help takes F1
+ * and the information its new default (F2), unless the player had moved it to a key of his own.
+ */
+function helpMoved(keys, stored) {
+  if (!stored || typeof stored !== 'object' || 'help' in stored) return keys;
+  const info = keys.info ?? [];
+  const taken = (code) => Object.entries(keys).some(([id, l]) => id !== 'info' && id !== 'help' && l.includes(code));
+  if (info.includes('F1')) keys.info = info.map((k) => (k === 'F1' ? (taken('F2') ? null : 'F2') : k)).filter((k, i, l) => k && l.indexOf(k) === i);
+  // (F1 the player gave to another action: the help left without a key, rebindable in the menu)
+  if (taken('F1')) keys.help = [];
+  return keys;
 }
 
 export function save(s, storage = globalThis.localStorage) {
