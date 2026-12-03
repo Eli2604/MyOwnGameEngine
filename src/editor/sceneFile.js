@@ -17,7 +17,11 @@
  *                                          parameters, the terrain's areas and brush layer
  *                                          (models/terrainLayer.js, in its params), the weather,
  *                                          the film cameras and the movie (cinema/), the groups
- *                                          placed (models/agentGroup.js: their definitions with them)
+ *                                          placed (models/agentGroup.js: their definitions with them);
+ *                                          a sequence's script track (movie.sequences[i].script) and a
+ *                                          film of places (scene.film: the intro's, the office raid's):
+ *                                          beats, cues at a time or on an event, actions, shots (PLAN3 DO:
+ *                                          cinema/filmScript.js); a sequence's and a clip's `look`
  *     — or, a variant of another file (the old scenario keys that are now a place of a world):
  *     "base": "fantasy", "at": { "zone": "temple", "weather": {…}, "view": {…}, "walkStart": {…} },
  *     "library": { "agents": […], "groups": […], "stories": […], "clips": {…}, "partClips": {…},
@@ -52,8 +56,8 @@ export function isSceneDesc(d) {
 /** Does the scene have a movie to play: the intro's or the office's film, or a place's movie of camera clips (cinema/)? */
 export function hasMovie(scene) {
   if (!scene) return false;
-  if (scene.intro || scene.officeMovie) return true;
-  const seqs = (m) => (m?.sequences ?? []).some((s) => (s.clips ?? s.shots ?? []).length);
+  if (scene.intro || scene.officeMovie || scene.film?.beats?.length) return true;
+  const seqs = (m) => (m?.sequences ?? []).some((s) => (s.clips ?? s.shots ?? []).length || s.script?.beats?.some((B) => B.cues?.length));
   if (seqs(scene.movie)) return true;
   return Object.values(scene.zones ?? {}).some((z) => seqs(z.movie));
 }

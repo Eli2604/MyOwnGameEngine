@@ -19,6 +19,14 @@ const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g
 const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
+/** The search's words (lower case), its match (every word, in any order) and its marks: this pane's, and the editor's film pane's (src/editor/filmPane.js). */
+export const searchWords = (q) => String(q ?? '').toLowerCase().trim().split(/\s+/).filter(Boolean);
+export const matchesWords = (text, words) => words.every((w) => String(text).toLowerCase().includes(w));
+export function markWords(title, words) {
+  const mark = words.length ? new RegExp('(' + words.map(reEsc).join('|') + ')', 'gi') : null;
+  return mark ? esc(title).replace(mark, '<mark>$1</mark>') : esc(title);
+}
+
 export function createNavPane(o = {}) {
   const doc = o.doc ?? document;
   const win = o.win ?? window;

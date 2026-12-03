@@ -2452,6 +2452,1828 @@
      }
     ]
    }
+  },
+  "film": {
+   "hooks": "office",
+   "cast": {},
+   "look": {
+    "letterbox": "2.39:1",
+    "grain": 0.14,
+    "vignette": 0.38,
+    "bloom": 0.55,
+    "fstop": 2.8,
+    "dof": true,
+    "grade": "Teal & orange",
+    "gradeAmount": 0.45
+   },
+   "setup": {
+    "hook": "setup"
+   },
+   "handOver": {
+    "hook": "handOver"
+   },
+   "marks": [
+    {
+     "event": "breach",
+     "mark": "breach"
+    },
+    {
+     "event": "spill",
+     "mark": "spill",
+     "again": true
+    },
+    {
+     "event": "glass",
+     "match": {
+      "name": "screen"
+     },
+     "mark": "screenCracked",
+     "again": true
+    },
+    {
+     "event": "flareFired",
+     "match": {
+      "kind": "signal"
+     },
+     "mark": "flareUp"
+    },
+    {
+     "event": "canister",
+     "mark": "canister"
+    }
+   ],
+   "beats": [
+    {
+     "id": "motorway",
+     "title": "A van in the rain",
+     "place": "motorway",
+     "dur": 32,
+     "fadeIn": 2.5,
+     "fadeOut": 0.8,
+     "holdPlace": true,
+     "weather": {
+      "time": 16.2,
+      "day": 300,
+      "clock": "fixed",
+      "sunshine": 0.12,
+      "clouds": 1,
+      "cloudKind": "auto",
+      "windSpeed": 5,
+      "windDir": 250,
+      "rain": 12,
+      "fog": 0.3,
+      "lightning": 0,
+      "ambient": 9,
+      "humidity": 0.96,
+      "season": "autumn"
+     },
+     "look": {
+      "exposure": 0,
+      "whiteBalance": 5600
+     },
+     "enter": {
+      "hook": "motorway.enter"
+     },
+     "cues": [
+      {
+       "at": 0.6,
+       "do": [
+        {
+         "act": "caption",
+         "text": "Route 9, westbound out of the city · 16:12"
+        }
+       ]
+      },
+      {
+       "at": 5.5,
+       "do": [
+        {
+         "act": "caption",
+         "text": null
+        }
+       ]
+      },
+      {
+       "at": 6,
+       "do": [
+        {
+         "act": "hook",
+         "name": "motorway.cue2"
+        }
+       ]
+      },
+      {
+       "at": 9,
+       "do": [
+        {
+         "act": "hook",
+         "name": "motorway.cue3"
+        }
+       ]
+      },
+      {
+       "at": 13,
+       "do": [
+        {
+         "act": "say",
+         "who": "driver",
+         "name": "Bravo four (driving)",
+         "text": "Six minutes out. Visibility’s rubbish."
+        }
+       ]
+      },
+      {
+       "at": 17,
+       "do": [
+        {
+         "act": "say",
+         "who": "mate",
+         "name": "Bravo one",
+         "text": "Hawk, Bravo. Six minutes. Hold at the river till I call you in, over."
+        }
+       ]
+      },
+      {
+       "at": 22,
+       "do": [
+        {
+         "act": "say",
+         "who": "hawk",
+         "name": "Hawk (radio)",
+         "text": "Bravo, Hawk, holding at the river. Call us in."
+        }
+       ]
+      },
+      {
+       "at": 27,
+       "do": [
+        {
+         "act": "say",
+         "text": null
+        }
+       ]
+      }
+     ],
+     "step": {
+      "hook": "motorway.step"
+     },
+     "shots": [
+      {
+       "at": 0,
+       "key": "road",
+       "cam": "move",
+       "name": "the road in the mist",
+       "from": {
+        "hook": "motorway.shot0.from"
+       },
+       "to": {
+        "hook": "motorway.shot0.to"
+       },
+       "look": "van",
+       "dur": 7,
+       "lens": {
+        "focal": 50
+       }
+      },
+      {
+       "at": 7,
+       "key": "wheelspray",
+       "cam": "car",
+       "name": "the front wheel’s spray",
+       "pos": [
+        1.9,
+        0.45,
+        1.55
+       ],
+       "look": [
+        -0.9,
+        0.35,
+        1.15
+       ],
+       "lens": {
+        "focal": 24,
+        "fstop": 2
+       }
+      },
+      {
+       "at": 12,
+       "key": "wipers",
+       "cam": "car",
+       "name": "through the windscreen: the wipers",
+       "pos": [
+        6.8,
+        1.75,
+        -2.4
+       ],
+       "look": [
+        1.9,
+        1.55,
+        0.1
+       ],
+       "lens": {
+        "focal": 40,
+        "fstop": 2.8
+       }
+      },
+      {
+       "at": 18.5,
+       "key": "passenger",
+       "cam": "car",
+       "name": "from the passenger’s seat: the road ahead",
+       "pos": [
+        0.15,
+        1.55,
+        0.45
+       ],
+       "look": [
+        12,
+        1,
+        -0.2
+       ],
+       "lens": {
+        "focal": 24,
+        "fstop": 4
+       }
+      },
+      {
+       "at": 24,
+       "key": "tail",
+       "cam": "car",
+       "name": "behind it: the spray, the tail lights",
+       "pos": [
+        -11,
+        3,
+        -1.5
+       ],
+       "look": [
+        1.5,
+        0.8,
+        0
+       ],
+       "lens": {
+        "focal": 50,
+        "fstop": 4
+       }
+      }
+     ]
+    },
+    {
+     "id": "arrival",
+     "title": "The office building",
+     "place": "office",
+     "dur": 30,
+     "fadeIn": 1.2,
+     "holdPlace": true,
+     "weather": {
+      "time": 16.2,
+      "day": 300,
+      "clock": "fixed",
+      "sunshine": 0.12,
+      "clouds": 1,
+      "cloudKind": "auto",
+      "windSpeed": 5,
+      "windDir": 250,
+      "rain": 9,
+      "fog": 0.14,
+      "lightning": 0,
+      "ambient": 9,
+      "humidity": 0.96,
+      "season": "autumn"
+     },
+     "look": {
+      "exposure": 0.2
+     },
+     "enter": {
+      "hook": "arrival.enter"
+     },
+     "cues": [
+      {
+       "at": 0.5,
+       "do": [
+        {
+         "act": "caption",
+         "text": "Harwell Industrial Park · Building C"
+        }
+       ]
+      },
+      {
+       "at": 4.5,
+       "do": [
+        {
+         "act": "caption",
+         "text": null
+        }
+       ]
+      },
+      {
+       "at": {
+        "hook": "arrival.cue2.at"
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "arrival.cue2"
+        }
+       ]
+      },
+      {
+       "at": {
+        "after": "dismounted",
+        "wait": 3
+       },
+       "do": [
+        {
+         "act": "say",
+         "who": "b1",
+         "name": "Bravo one",
+         "text": "Bravo’s on the ground. Cameras on the car park; keep to the cars."
+        }
+       ]
+      }
+     ],
+     "step": {
+      "hook": "arrival.step"
+     },
+     "shots": [
+      {
+       "cctv": "Car park",
+       "look": {
+        "hook": "arrival.shot0.look"
+       },
+       "at": 0
+      },
+      {
+       "at": 3.5,
+       "key": "monitors",
+       "cam": "static",
+       "name": "the guard at the monitors",
+       "pos": [
+        28.6,
+        2.25,
+        21.4
+       ],
+       "look": [
+        27,
+        2,
+        18.4
+       ],
+       "lens": {
+        "focal": 32,
+        "fstop": 2
+       }
+      },
+      {
+       "at": 6.5,
+       "key": "vanIn",
+       "cam": "static",
+       "name": "the van comes in",
+       "fix": true,
+       "pos": [
+        19,
+        1,
+        40.5
+       ],
+       "look": "van",
+       "lens": {
+        "focal": 40
+       },
+       "lookLag": 0.4
+      },
+      {
+       "at": 8,
+       "key": "doors",
+       "on": "vanArrived",
+       "off": 0.4,
+       "cam": "static",
+       "name": "the doors: out, along its side",
+       "pos": [
+        24,
+        0.7,
+        41.5
+       ],
+       "look": {
+        "hook": "arrival.shot3.look"
+       },
+       "lens": {
+        "focal": 28,
+        "fstop": 2.4
+       }
+      },
+      {
+       "at": 25,
+       "key": "building",
+       "cam": "static",
+       "name": "the building in the rain",
+       "pos": [
+        22,
+        1.6,
+        42
+       ],
+       "look": [
+        30,
+        4.5,
+        20
+       ],
+       "lens": {
+        "focal": 28,
+        "fstop": 5.6
+       }
+      }
+     ]
+    },
+    {
+     "id": "heliCall",
+     "title": "Hawk, you are cleared in",
+     "place": "office",
+     "dur": 30,
+     "holdPlace": true,
+     "enter": {
+      "hook": "heliCall.enter"
+     },
+     "cues": [
+      {
+       "at": 1,
+       "do": [
+        {
+         "act": "hook",
+         "name": "heliCall.cue0"
+        }
+       ]
+      },
+      {
+       "at": 6,
+       "do": [
+        {
+         "act": "say",
+         "who": "hawk",
+         "name": "Hawk (radio)",
+         "text": "Bravo, Hawk, inbound. One minute."
+        }
+       ]
+      },
+      {
+       "at": 10,
+       "do": [
+        {
+         "act": "say",
+         "text": null
+        }
+       ]
+      }
+     ],
+     "step": {
+      "hook": "heliCall.step"
+     },
+     "until": {
+      "after": "heliOverRoof",
+      "wait": 1.5
+     },
+     "shots": [
+      {
+       "at": 0,
+       "key": "radio",
+       "cam": "static",
+       "name": "Bravo one on the radio",
+       "pos": [
+        28.6,
+        1.55,
+        40.3
+       ],
+       "look": "b1",
+       "lens": {
+        "focal": 50,
+        "fstop": 1.8
+       }
+      },
+      {
+       "at": 6,
+       "cam": "move",
+       "name": "the camera turns to the sky",
+       "from": [
+        28.4,
+        1.5,
+        40.4
+       ],
+       "to": [
+        27.9,
+        1.8,
+        40.6
+       ],
+       "look": "b1",
+       "lookTo": {
+        "hook": "heliCall.shot1.lookTo"
+       },
+       "dur": 5,
+       "lens": {
+        "focal": 35,
+        "fstop": 2.8
+       }
+      },
+      {
+       "at": 11,
+       "key": "heliIn",
+       "cam": "static",
+       "name": "it comes in over the car park",
+       "pos": [
+        24,
+        2.2,
+        42
+       ],
+       "look": "heli",
+       "lookLag": 0.35,
+       "lens": {
+        "focal": 45
+       }
+      },
+      {
+       "at": 20,
+       "key": "overRoof",
+       "cam": "static",
+       "name": "over the roof",
+       "pos": [
+        44,
+        5,
+        34
+       ],
+       "look": "heli",
+       "lookLag": 0.4,
+       "lens": {
+        "focal": 35
+       }
+      }
+     ]
+    },
+    {
+     "id": "roof",
+     "title": "The roof",
+     "place": "office",
+     "dur": 62,
+     "holdPlace": true,
+     "look": {
+      "exposure": 0.4
+     },
+     "enter": {
+      "hook": "roof.enter"
+     },
+     "step": {
+      "hook": "roof.step"
+     },
+     "until": {
+      "hook": "roof.until"
+     },
+     "shots": [
+      {
+       "at": 0,
+       "key": "ropesOff",
+       "cam": "static",
+       "name": "the ropes off the helicopter",
+       "pos": [
+        36,
+        13.5,
+        31
+       ],
+       "look": {
+        "hook": "roof.shot0.look"
+       },
+       "lookLag": 0.3,
+       "lens": {
+        "focal": 28
+       }
+      },
+      {
+       "at": 4,
+       "key": "downRope",
+       "on": "fastRope",
+       "off": 2.5,
+       "cam": "static",
+       "name": "down the rope onto the roof",
+       "pos": [
+        21.5,
+        9.1,
+        20.5
+       ],
+       "look": {
+        "hook": "roof.shot1.look"
+       },
+       "lookLag": 0.25,
+       "lens": {
+        "focal": 30,
+        "fstop": 2.8
+       }
+      },
+      {
+       "at": 8,
+       "key": "edges",
+       "on": "toEdges",
+       "off": 2,
+       "cam": "static",
+       "name": "the edges",
+       "pos": [
+        12.5,
+        9.7,
+        17
+       ],
+       "look": [
+        16.5,
+        8.1,
+        17
+       ],
+       "lens": {
+        "focal": 24,
+        "fstop": 5
+       }
+      },
+      {
+       "at": 0,
+       "key": "facade",
+       "on": "overTheEdge",
+       "off": 0.2,
+       "cam": "static",
+       "name": "down the facade",
+       "pos": [
+        13,
+        5.6,
+        9
+       ],
+       "look": {
+        "hook": "roof.shot3.look"
+       },
+       "lookLag": 0.3,
+       "lens": {
+        "focal": 24,
+        "fstop": 4
+       }
+      },
+      {
+       "at": 0,
+       "key": "breaker",
+       "on": "placing",
+       "off": -0.3,
+       "cam": "static",
+       "name": "at the glass: the breaker",
+       "pos": [
+        9.6,
+        6.2,
+        10.6
+       ],
+       "look": [
+        16.1,
+        5.4,
+        13.2
+       ],
+       "lens": {
+        "focal": 20,
+        "fstop": 5.6
+       },
+       "light": {
+        "at": [
+         13.6,
+         6.6,
+         12.2
+        ],
+        "intensity": 4,
+        "distance": 9,
+        "color": 15134463
+       }
+      },
+      {
+       "at": 0,
+       "key": "swing",
+       "on": "goCalled",
+       "off": 0.6,
+       "cam": "static",
+       "name": "the swing: in feet first",
+       "pos": [
+        11.2,
+        5.4,
+        17.4
+       ],
+       "look": [
+        16.2,
+        5.6,
+        21
+       ],
+       "lens": {
+        "focal": 32,
+        "fstop": 4
+       },
+       "light": {
+        "at": [
+         13.2,
+         6.8,
+         19.5
+        ],
+        "intensity": 4,
+        "distance": 10,
+        "color": 15134463
+       }
+      },
+      {
+       "at": 0,
+       "key": "glassIn",
+       "on": "glass:swing",
+       "off": 0.5,
+       "cam": "static",
+       "name": "inside: the glass comes in",
+       "pos": [
+        21.8,
+        5.3,
+        22.6
+       ],
+       "look": [
+        16.6,
+        5.1,
+        20.8
+       ],
+       "lens": {
+        "focal": 22,
+        "fstop": 2.8
+       }
+      }
+     ]
+    },
+    {
+     "id": "upstairs",
+     "title": "Upstairs",
+     "place": "office",
+     "dur": 44,
+     "holdPlace": true,
+     "look": {
+      "exposure": 0.85
+     },
+     "enter": {
+      "hook": "upstairs.enter"
+     },
+     "cues": [
+      {
+       "at": 0.5,
+       "do": [
+        {
+         "act": "hook",
+         "name": "upstairs.cue0"
+        }
+       ]
+      },
+      {
+       "at": 3.2,
+       "do": [
+        {
+         "act": "hook",
+         "name": "upstairs.cue1"
+        }
+       ]
+      },
+      {
+       "at": 4,
+       "do": [
+        {
+         "act": "hook",
+         "name": "upstairs.cue2"
+        }
+       ]
+      },
+      {
+       "at": 4.6,
+       "do": [
+        {
+         "act": "hook",
+         "name": "upstairs.cue3"
+        }
+       ]
+      },
+      {
+       "at": 5,
+       "do": [
+        {
+         "act": "hook",
+         "name": "upstairs.cue4"
+        }
+       ]
+      },
+      {
+       "at": 5.6,
+       "do": [
+        {
+         "act": "say",
+         "who": "a1",
+         "name": "Hawk one",
+         "text": "Contact, corridor. One down."
+        }
+       ]
+      },
+      {
+       "at": 8,
+       "do": [
+        {
+         "act": "hook",
+         "name": "upstairs.cue6"
+        }
+       ]
+      },
+      {
+       "at": 8.2,
+       "do": [
+        {
+         "act": "hook",
+         "name": "upstairs.cue7"
+        }
+       ]
+      },
+      {
+       "at": {
+        "hook": "upstairs.cue8.at"
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "upstairs.cue8"
+        }
+       ]
+      },
+      {
+       "at": {
+        "after": "creakHeard",
+        "wait": 2.2
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "upstairs.cue9"
+        }
+       ]
+      },
+      {
+       "at": {
+        "after": "melee:cross",
+        "wait": 0.4
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "upstairs.cue10"
+        }
+       ]
+      },
+      {
+       "at": {
+        "after": "melee:hook",
+        "wait": 0.5
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "upstairs.cue11"
+        }
+       ]
+      },
+      {
+       "at": {
+        "after": "melee:shoulderThrow",
+        "wait": 2.2
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "upstairs.cue12"
+        }
+       ]
+      },
+      {
+       "at": {
+        "hook": "upstairs.cue13.at"
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "upstairs.cue13"
+        }
+       ]
+      },
+      {
+       "at": {
+        "hook": "upstairs.cue14.at"
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "upstairs.cue14"
+        }
+       ]
+      },
+      {
+       "at": {
+        "after": "blocked",
+        "wait": 2.5
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "upstairs.cue15"
+        }
+       ]
+      },
+      {
+       "at": {
+        "after": "blocked",
+        "wait": 6
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "upstairs.cue16"
+        }
+       ]
+      },
+      {
+       "at": {
+        "after": "blocked",
+        "wait": 7.2
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "upstairs.cue17"
+        }
+       ]
+      },
+      {
+       "at": {
+        "hook": "upstairs.cue18.at"
+       },
+       "do": [
+        {
+         "act": "say",
+         "who": "a1",
+         "name": "Hawk one",
+         "text": "Bravo, Hawk. Upper floor clear. Three down. Coming down to you."
+        }
+       ]
+      }
+     ],
+     "shots": [
+      {
+       "at": 0,
+       "key": "guardComes",
+       "cam": "static",
+       "name": "the corridor: the guard comes",
+       "pos": [
+        25.8,
+        5.45,
+        17.3
+       ],
+       "look": {
+        "hook": "upstairs.shot0.look"
+       },
+       "lens": {
+        "focal": 40,
+        "fstop": 2
+       }
+      },
+      {
+       "at": 3,
+       "key": "doorFire",
+       "cam": "static",
+       "name": "the doorway: the fire",
+       "pos": [
+        18.4,
+        5.3,
+        13.1
+       ],
+       "look": [
+        22.4,
+        5.3,
+        17.1
+       ],
+       "lens": {
+        "focal": 24,
+        "fstop": 2.8
+       }
+      },
+      {
+       "at": 8,
+       "key": "board",
+       "cam": "static",
+       "name": "down the corridor: the board",
+       "pos": [
+        29.5,
+        4.6,
+        17.4
+       ],
+       "look": {
+        "hook": "upstairs.shot2.look"
+       },
+       "lookLag": 0.3,
+       "lens": {
+        "focal": 45,
+        "fstop": 2
+       }
+      },
+      {
+       "at": 14,
+       "key": "throw",
+       "cam": "static",
+       "name": "the blow, the throw",
+       "pos": [
+        28.7,
+        5.5,
+        17.65
+       ],
+       "look": {
+        "hook": "upstairs.shot3.look"
+       },
+       "lookLag": 0.35,
+       "lens": {
+        "focal": 21,
+        "fstop": 2.8
+       }
+      },
+      {
+       "at": 24,
+       "key": "barricade",
+       "cam": "static",
+       "name": "the barricade",
+       "pos": [
+        31.5,
+        5.5,
+        17.6
+       ],
+       "look": [
+        36.8,
+        5,
+        17.1
+       ],
+       "lens": {
+        "focal": 30,
+        "fstop": 2.8
+       }
+      },
+      {
+       "at": 31,
+       "key": "southOffice",
+       "cam": "static",
+       "name": "the south office",
+       "pos": [
+        31.8,
+        5.5,
+        22.6
+       ],
+       "look": {
+        "hook": "upstairs.shot5.look"
+       },
+       "lookLag": 0.25,
+       "lens": {
+        "focal": 28,
+        "fstop": 2.4
+       }
+      }
+     ]
+    },
+    {
+     "id": "carPark",
+     "title": "The car park",
+     "place": "office",
+     "dur": 58,
+     "holdPlace": true,
+     "look": {
+      "exposure": 0.3
+     },
+     "enter": {
+      "hook": "carPark.enter"
+     },
+     "cues": [
+      {
+       "at": 0.4,
+       "do": [
+        {
+         "act": "hook",
+         "name": "carPark.cue0"
+        }
+       ]
+      },
+      {
+       "at": 5,
+       "do": [
+        {
+         "act": "hook",
+         "name": "carPark.cue1"
+        }
+       ]
+      },
+      {
+       "at": 5.8,
+       "do": [
+        {
+         "act": "hook",
+         "name": "carPark.cue2"
+        }
+       ]
+      },
+      {
+       "at": 8,
+       "do": [
+        {
+         "act": "hook",
+         "name": "carPark.cue3"
+        }
+       ]
+      },
+      {
+       "at": 10,
+       "do": [
+        {
+         "act": "hook",
+         "name": "carPark.cue4"
+        }
+       ]
+      },
+      {
+       "at": 15,
+       "do": [
+        {
+         "act": "say",
+         "who": "hawk",
+         "name": "Hawk (radio)",
+         "text": "Bravo, Hawk. Tally the sparkle. Engaging."
+        },
+        {
+         "act": "mark",
+         "kind": "called"
+        }
+       ]
+      },
+      {
+       "at": 18,
+       "do": [
+        {
+         "act": "hook",
+         "name": "carPark.cue6"
+        }
+       ]
+      },
+      {
+       "at": 20.5,
+       "do": [
+        {
+         "act": "hook",
+         "name": "carPark.cue7"
+        }
+       ]
+      },
+      {
+       "at": 22,
+       "do": [
+        {
+         "act": "hook",
+         "name": "carPark.cue8"
+        }
+       ]
+      },
+      {
+       "at": {
+        "hook": "carPark.cue9.at"
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "carPark.cue9"
+        }
+       ]
+      },
+      {
+       "at": {
+        "after": "powerCut",
+        "wait": 1.5
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "carPark.cue10"
+        }
+       ]
+      },
+      {
+       "at": {
+        "hook": "carPark.cue11.at"
+       },
+       "do": [
+        {
+         "act": "mark",
+         "kind": "chargeSet"
+        }
+       ]
+      },
+      {
+       "at": {
+        "after": "breach",
+        "wait": 1.2
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "carPark.cue12"
+        }
+       ]
+      }
+     ],
+     "step": {
+      "hook": "carPark.step"
+     },
+     "until": {
+      "after": "entered",
+      "wait": 2
+     },
+     "shots": [
+      {
+       "at": 0,
+       "key": "across",
+       "cam": "follow",
+       "name": "behind them across the car park",
+       "subject": "b4",
+       "radius": 4.5,
+       "height": 1.3,
+       "side": -0.8,
+       "lag": 0.7,
+       "look": {
+        "hook": "carPark.shot0.look"
+       }
+      },
+      {
+       "at": 5,
+       "key": "muzzle",
+       "cam": "static",
+       "name": "the window: the muzzle flash",
+       "pos": [
+        33.5,
+        1.3,
+        33.2
+       ],
+       "look": [
+        36,
+        5.3,
+        23.4
+       ],
+       "lens": {
+        "focal": 85,
+        "fstop": 2.8,
+        "exposure": 1.2
+       }
+      },
+      {
+       "at": 9.5,
+       "key": "laser",
+       "cam": "static",
+       "name": "the laser on him",
+       "pos": [
+        31.4,
+        1.1,
+        35.6
+       ],
+       "look": {
+        "hook": "carPark.shot2.look"
+       },
+       "lens": {
+        "focal": 35,
+        "fstop": 2.4
+       }
+      },
+      {
+       "at": 15,
+       "key": "gunRun",
+       "cam": "static",
+       "name": "the gun run",
+       "pos": [
+        44,
+        2,
+        37
+       ],
+       "look": [
+        36,
+        6.5,
+        23
+       ],
+       "lens": {
+        "focal": 28,
+        "fstop": 5.6
+       }
+      },
+      {
+       "cctv": "Lab door",
+       "look": {
+        "hook": "carPark.shot4.look"
+       },
+       "at": 24
+      },
+      {
+       "at": 28,
+       "key": "cabinet",
+       "cam": "static",
+       "name": "the cabinet",
+       "pos": [
+        43.4,
+        1.5,
+        22.4
+       ],
+       "look": {
+        "hook": "carPark.shot5.look"
+       },
+       "lens": {
+        "focal": 35,
+        "fstop": 2.4
+       }
+      },
+      {
+       "cctv": "Corridor",
+       "look": [
+        32,
+        1.5,
+        17
+       ],
+       "at": 31,
+       "when": {
+        "hook": "carPark.shot6.when"
+       }
+      },
+      {
+       "at": 31,
+       "key": "charge",
+       "on": "chargeSet",
+       "off": -0.6,
+       "cam": "static",
+       "name": "the charge on the door",
+       "pos": [
+        43.2,
+        1.1,
+        15.6
+       ],
+       "look": [
+        40.3,
+        1.3,
+        17.3
+       ],
+       "lens": {
+        "focal": 28,
+        "fstop": 2.8
+       }
+      },
+      {
+       "at": 0,
+       "key": "smoke",
+       "on": "breach",
+       "off": 0.4,
+       "cam": "static",
+       "name": "in through the smoke",
+       "pos": [
+        43.6,
+        1.6,
+        19.3
+       ],
+       "look": [
+        39.5,
+        1.3,
+        17
+       ],
+       "lens": {
+        "focal": 24,
+        "fstop": 4
+       }
+      }
+     ]
+    },
+    {
+     "id": "lab",
+     "title": "The lab",
+     "place": "office",
+     "dur": 76,
+     "fadeOut": 3,
+     "holdPlace": false,
+     "look": {
+      "exposure": -0.7
+     },
+     "enter": {
+      "hook": "lab.enter"
+     },
+     "cues": [
+      {
+       "at": 0.6,
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue0"
+        }
+       ]
+      },
+      {
+       "at": 1.4,
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue1"
+        }
+       ]
+      },
+      {
+       "at": 3.5,
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue2"
+        }
+       ]
+      },
+      {
+       "at": {
+        "hook": "lab.cue3.at"
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue3"
+        }
+       ]
+      },
+      {
+       "at": {
+        "after": "melee:jab",
+        "wait": 0.5
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue4"
+        }
+       ]
+      },
+      {
+       "at": {
+        "after": "melee:hipThrow",
+        "wait": 0.5
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue5"
+        }
+       ]
+      },
+      {
+       "at": 12,
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue6"
+        }
+       ]
+      },
+      {
+       "at": 12.4,
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue7"
+        }
+       ]
+      },
+      {
+       "at": 15.5,
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue8"
+        }
+       ]
+      },
+      {
+       "at": 16.6,
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue9"
+        }
+       ]
+      },
+      {
+       "at": 17.2,
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue10"
+        }
+       ]
+      },
+      {
+       "at": 18.2,
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue11"
+        }
+       ]
+      },
+      {
+       "at": 19.5,
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue12"
+        }
+       ]
+      },
+      {
+       "at": 22,
+       "do": [
+        {
+         "act": "say",
+         "who": "b2",
+         "name": "Bravo two",
+         "text": "Gas! Gas! Masks on!"
+        }
+       ]
+      },
+      {
+       "at": 34,
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue14"
+        }
+       ]
+      },
+      {
+       "at": 38,
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue15"
+        }
+       ]
+      },
+      {
+       "at": {
+        "hook": "lab.cue16.at"
+       },
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue16"
+        }
+       ]
+      },
+      {
+       "at": 44,
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue17"
+        }
+       ]
+      },
+      {
+       "at": 45,
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue18"
+        }
+       ]
+      },
+      {
+       "at": 47,
+       "do": [
+        {
+         "act": "hook",
+         "name": "lab.cue19"
+        }
+       ]
+      },
+      {
+       "at": 56,
+       "do": [
+        {
+         "act": "say",
+         "who": "b1",
+         "name": "Bravo one",
+         "text": "Lab secure. One in custody, choking. Get the windows open."
+        }
+       ]
+      },
+      {
+       "at": 60,
+       "do": [
+        {
+         "act": "caption",
+         "text": "The lab is taken."
+        },
+        {
+         "act": "mark",
+         "kind": "labClear"
+        }
+       ]
+      }
+     ],
+     "step": {
+      "hook": "lab.step"
+     },
+     "onEvents": true,
+     "shots": [
+      {
+       "at": 0,
+       "key": "corridor",
+       "cam": "static",
+       "name": "the corridor through the smoke",
+       "pos": [
+        39.4,
+        1.9,
+        17.8
+       ],
+       "look": [
+        34,
+        1.8,
+        16.9
+       ],
+       "lens": {
+        "focal": 28,
+        "fstop": 2.8
+       }
+      },
+      {
+       "at": 3.4,
+       "key": "labOffice",
+       "cam": "static",
+       "name": "the lab office",
+       "pos": [
+        38.9,
+        2.1,
+        23.4
+       ],
+       "look": {
+        "hook": "lab.shot1.look"
+       },
+       "lookLag": 0.25,
+       "lens": {
+        "focal": 22,
+        "fstop": 2.8
+       }
+      },
+      {
+       "at": 11.5,
+       "key": "benches",
+       "cam": "static",
+       "name": "the lab: the benches",
+       "pos": [
+        31.4,
+        2,
+        16.1
+       ],
+       "look": [
+        35,
+        1.6,
+        12.2
+       ],
+       "lens": {
+        "focal": 24,
+        "fstop": 2.8
+       }
+      },
+      {
+       "at": 15.3,
+       "key": "glassGoes",
+       "cam": "static",
+       "name": "the glass goes",
+       "pos": [
+        34.4,
+        1.75,
+        15
+       ],
+       "look": [
+        32.8,
+        1.6,
+        12.8
+       ],
+       "lens": {
+        "focal": 35,
+        "fstop": 2
+       }
+      },
+      {
+       "at": 19,
+       "key": "vents",
+       "cam": "static",
+       "name": "the vents",
+       "pos": [
+        33.2,
+        1.9,
+        15.4
+       ],
+       "look": [
+        35.5,
+        3.1,
+        13
+       ],
+       "lens": {
+        "focal": 28,
+        "fstop": 2.8
+       }
+      },
+      {
+       "at": 24,
+       "key": "gas",
+       "cam": "static",
+       "name": "the gas fills the lab",
+       "pos": [
+        30.6,
+        2.1,
+        15.8
+       ],
+       "look": [
+        36,
+        1.7,
+        12.5
+       ],
+       "lens": {
+        "focal": 22,
+        "fstop": 4
+       }
+      },
+      {
+       "at": 33,
+       "key": "mask",
+       "cam": "static",
+       "name": "the spare mask",
+       "pos": {
+        "hook": "lab.shot6.pos"
+       },
+       "look": "b4",
+       "lens": {
+        "focal": 35,
+        "fstop": 2
+       }
+      },
+      {
+       "at": 39,
+       "key": "redStar",
+       "cam": "static",
+       "name": "the red star",
+       "pos": [
+        46,
+        1.2,
+        22
+       ],
+       "look": {
+        "hook": "lab.shot7.look"
+       },
+       "lookLag": 0.3,
+       "lens": {
+        "focal": 24
+       }
+      },
+      {
+       "at": 44,
+       "key": "hawkCorridor",
+       "cam": "static",
+       "name": "Hawk along the corridor",
+       "pos": [
+        33.8,
+        1.9,
+        17.4
+       ],
+       "look": {
+        "hook": "lab.shot8.look"
+       },
+       "lookLag": 0.25,
+       "lens": {
+        "focal": 40,
+        "fstop": 2.4
+       }
+      },
+      {
+       "at": 55,
+       "key": "out",
+       "cam": "move",
+       "name": "out of the lab",
+       "from": [
+        32,
+        2.2,
+        15.8
+       ],
+       "to": [
+        30.6,
+        2.8,
+        16.9
+       ],
+       "look": [
+        36,
+        1.5,
+        12.5
+       ],
+       "dur": 18,
+       "lens": {
+        "focal": 24,
+        "fstop": 4
+       }
+      }
+     ]
+    }
+   ]
   }
  }
 }

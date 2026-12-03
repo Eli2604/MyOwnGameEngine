@@ -38,6 +38,8 @@ import { TRANSITIONS, CLOCKS, migrateMovie, addClip, moveClip, trimClip, splitCl
 import { Director, camerasOf, cameraFrame, targetsOf, FX_KEYS } from '../cinema/director.js';
 import { controlPoints, carry, uncarry, pathPolyline, measured, pathDuration } from '../cinema/path.js';
 import { toLocal, flattenObjects } from '../models/composite.js';
+import { FilmPane } from './filmPane.js';
+import { beatTimes, cueTime, moveCue, actionText, condText } from '../cinema/filmScript.js';
 
 const SEL_COLOR = 0xffa040;
 const CAM_COLOR = 0xe8eef8;
@@ -108,6 +110,8 @@ export class CinemaEditing {
     (ed.sceneTools ?? ed.bar).append(this.btn); // (the Scene module's tools: editor/topBar.js)
     this.panel = el('div', { id: 'moviePanel', hidden: true });
     document.body.append(this.panel);
+    // the film pane on the left: the sequences, clips, cameras and the script's beats and cues (editor/filmPane.js)
+    this.pane = new FilmPane(this);
     // the aim handle: dragged before the view's orbit and the gizmo get the pointer
     v.renderer.domElement.addEventListener('pointerdown', (e) => this.handleDown(e), true);
     window.addEventListener(
@@ -162,7 +166,7 @@ export class CinemaEditing {
     if (m !== 'edit' && this.director.active && this.director.kind !== 'movie') this.director.stop();
     if (m !== 'edit') this.stopPicking();
     this.group.visible = m === 'edit';
-    if (m === 'rig' || m === 'camp') this.panel.hidden = true;
+    if (m === 'rig' || m === 'camp') (this.panel.hidden = true), this.pane.toggle(false);
     this.btn.hidden = m === 'rig' || m === 'camp';
     this.btn.classList.toggle('on', !this.panel.hidden);
     if (!this.panel.hidden) this.renderMovie();
@@ -1177,6 +1181,7 @@ export class CinemaEditing {
         hb('🗑', 'Delete this sequence', () => confirm(`Delete the sequence “${S.name}”?`) && this.changeMovie((m) => (removeSequence(m, this.seqIndex), (this.seqIndex = m.active)))),
         el('label', { class: 'muted', title: 'The sequence ▶ Play movie plays (also from Play)' }, el('input', { type: 'radio', checked: (M.active ?? 0) === this.seqIndex, onchange: () => this.changeMovie((m) => (m.active = this.seqIndex)) }), ' plays'),
         el('span', { class: 'muted' }, ` · ${S.clips.length} clip${S.clips.length === 1 ? '' : 's'}, ${dur.toFixed(1)} s`),
+        (this.paneBtn = el('button', { class: this.pane.shown ? 'on' : '', title: 'The film pane: the sequences, clips, cameras and the script’s beats and cues, to search, pick and reorder (editor/filmPane.js)', onclick: () => this.pane.toggle() }, '🗂 Film pane')),
         el('button', { class: 'x', title: 'Close', onclick: () => this.toggleMovie(false) }, '✕'),
       ),
     );
@@ -1234,7 +1239,7 @@ export class CinemaEditing {
     // the selected clip, or every clip (the list)
     const rows = this.listView ? S.clips : this.selClip ? [this.selClip] : [];
     const table = el('div', { class: 'shots' });
-    if (rows.length) table.append(el('div', { class: 'shot head' }, el('span', {}, '#'), el('span', {}, 'Camera'), el('span', {}, 'Start (s)'), el('span', {}, 'Start (sim s)'), el('span', {}, 'Length (s)'), el('span', {}, 'From (s)'), el('span', {}, 'Comes in'), el('span', {}, 'Over (s)'), el('span', {})));
+    if (rows.length) table.append(el('div', { class: 'shot head' }, el('span', {}, '#'), el('span', {}, 'Camera'), el('span', {}, 'Start (s)'), el('span', {}, 'Start (sim s)'), el('span', {}, 'Length (s)'), el('span', {}, 'From (s)'), el('span', {}, 'Comes in'), el('span', {}, 'Over (s)'), el('span', {}, 'Look'), el('span', {})));
     for (const c of rows) {
       const i = S.clips.indexOf(c);
       const num = (val, step, fn, title) => {
@@ -1258,6 +1263,7 @@ export class CinemaEditing {
           num(c.from ?? 0, 0.1, (s, v) => (c.from = v), 'From when in the camera’s own move (s)'),
           tr,
           num(c.tdur ?? 0.6, 0.1, (s, v) => (c.tdur = v), 'How long its transition takes (s)'),
+          this.pane.lookField('', c.look, (v) => this.changeMovie(() => (v ? (c.look = v) : delete c.look))),
           el(
             'span',
             { class: 'btns' },
@@ -1288,11 +1294,14 @@ export class CinemaEditing {
         set('fadeIn', 'Fade in (s)', { step: 0.1, min: 0 }),
         set('fadeOut', 'Fade out (s)', { step: 0.1, min: 0 }),
         el('label', { title: 'The scene from its start when the movie begins (from Edit world it always is)' }, restart, ' From the start'),
+        this.pane.lookField('Look ', S.look, (v) => this.changeMovie((m, s) => (v ? (s.look = v) : delete s.look))),
       ),
       el(
         'div',
         { class: 'actions' },
         el('button', { onclick: () => this.addShot(this.selected()?.name) }, '+ Clip'),
+        el('button', { title: 'A new camera standing where the view is (its key there), a clip of it at the playhead', onclick: () => this.pane.shotFromView() }, '＋ Shot from view'),
+        el('button', { title: 'A cue of the script at the playhead (a line, a walk, an effect, the weather, a sound…): its form in the film pane', onclick: () => (this.pane.toggle(true), this.pane.addCue()) }, '＋ Cue'),
         el('button', { class: 'play', disabled: !S.clips.length, title: 'Play this sequence: in Play, the UI hidden, the world running, the cameras cut per the clips (Esc stops)', onclick: () => this.play(false) }, '▶ Play movie'),
         el('button', { class: 'rec', disabled: !S.clips.length, title: 'Play it and record the picture to a video file (WebM), saved when it ends or on Esc', onclick: () => this.play(true) }, '⏺ Record'),
         // the game's opening film (src/intro/): in its own world, the Fantasy world with Wreck Point
@@ -1302,6 +1311,7 @@ export class CinemaEditing {
     );
     this.showPlayhead(this.playhead, false);
     this.updateButtons();
+    this.pane?.render();
   }
 
   /** The ruler, the clips and the playhead (redrawn while dragging, the rest of the panel kept). */
@@ -1367,11 +1377,73 @@ export class CinemaEditing {
       }
     });
     ruler.addEventListener('pointerdown', (e) => this.scrubFrom(e));
+    const slane = this.scriptLane(S, W);
     this.phLine = el('div', { class: 'playhead' });
-    const inner = el('div', { class: 'inner', style: `width:${W}px` }, ruler, lane, this.phLine);
+    const inner = el('div', { class: 'inner', style: `width:${W}px` }, ruler, lane, slane, this.phLine);
     tl.replaceChildren(inner);
     tl.scrollLeft = scroll;
     this.showPlayhead(this.playhead, false);
+  }
+
+  /**
+   * The script lane under the clips (PLAN3 DO): the sequence's script track, its beats as bands, their
+   * cues as diamonds at their times (⚡ at its beat's start: a cue on an event or a condition). Drag a
+   * cue to move it in time (into another beat too); click it: its form in the film pane.
+   */
+  scriptLane(S, W) {
+    const pps = this.zoom;
+    const lane = el('div', { class: 'slane', style: `width:${W}px`, title: 'The script: its beats and cues (＋ Cue: one at the playhead; 🗂 Film pane: their forms)' });
+    const sc = S.script;
+    if (!sc?.beats?.length) {
+      lane.append(el('span', { class: 'empty' }, 'Script: ＋ Cue puts one at the playhead'));
+      return lane;
+    }
+    const { starts } = beatTimes(sc);
+    const P = this.pane.pick;
+    sc.beats.forEach((B, bi) => {
+      const band = el('div', { class: `beat${bi % 2 ? ' odd' : ''}`, style: `left:${starts[bi] * pps}px;width:${Math.max(4, B.dur * pps)}px`, title: `${B.title ?? B.id}: ${starts[bi].toFixed(1)} s, ${B.dur} s` }, el('span', {}, B.title ?? B.id));
+      band.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.cue')) return;
+        this.pane.toggle(true);
+        this.pane.pickBeat(bi, false, starts[bi]);
+      });
+      lane.append(band);
+      B.cues.forEach((cue, ci) => {
+        const ct = cueTime(cue);
+        const on = P?.kind === 'cue' && P.bi === bi && P.ci === ci && !P.film;
+        const d = el('span', { class: `cue${ct == null ? ' ev' : ''}${on ? ' on' : ''}`, style: `left:${(starts[bi] + (ct ?? 0)) * pps}px`, title: `${condText(cue.at)}: ${(cue.do ?? []).map(actionText).join(' · ')}` }, ct == null ? '⚡' : '◆');
+        d.addEventListener('pointerdown', (e) => this.cueDown(e, bi, ci, ct));
+        lane.append(d);
+      });
+    });
+    return lane;
+  }
+  /** A cue's diamond dragged (moved in time) or clicked (its form). */
+  cueDown(e, bi, ci, ct) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const S = this.seq();
+    const x0 = e.clientX;
+    let changed = false, at = { bi, ci };
+    const t0 = beatTimes(S.script).starts[bi] + (ct ?? 0);
+    const move = (ev) => {
+      if (ct == null || (!changed && Math.abs(ev.clientX - x0) < 3)) return;
+      if (!changed) this.ed.snapshot();
+      changed = true;
+      at = moveCue(S.script, at.bi, at.ci, t0 + (ev.clientX - x0) / this.zoom) ?? at;
+      this.pane.pick = { kind: 'cue', ...at };
+      this.renderTrack();
+    };
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      this.pane.toggle(true);
+      this.pane.pickCue(at.bi, at.ci, false, changed ? null : t0);
+      if (changed) this.renderMovie();
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
   }
 
   /** A camera put on the track at t (snapped, into the nearest gap): as long as its move (or 4 s). */

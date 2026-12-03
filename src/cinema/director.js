@@ -26,6 +26,8 @@ import { evalCamera, basePose, subjectsOf, smoothTowards, moveDuration } from '.
 import { resolveTargets, objectTargets, framingOf, frameTarget, pickCutAway, cutAwayNames, targetPoint } from './aim.js';
 import { migrateMovie, sequenceOf, clipAt, sequenceDuration, clockToMovie } from './timeline.js';
 import { CinePost } from '../render/cinePost.js';
+import { ScriptPlayer } from './scriptPlayer.js';
+import { lookOf } from './filmLook.js';
 
 /** The effect values a key can carry (models/camera.js keyEffects). */
 export const FX_KEYS = ['exposure', 'whiteBalance', 'tint', 'gradeAmount', 'grain', 'vignette', 'chromatic', 'distortion', 'bloom', 'streaks', 'shake'];
@@ -228,6 +230,8 @@ export class Director {
     C.state.timeScale = seq.simSpeed ?? 1;
     this.seq = seq;
     this.simT0 = null;
+    // (its script track: the beats' cues played on the place's world as the clips run, cinema/scriptPlayer.js)
+    this.scriptPlayer = seq.script?.beats?.length ? new ScriptPlayer({ script: seq.script, getSim: () => C.sim, say: (t) => this.say(t), line: (L) => (L?.text ? this.say(`${L.name ?? L.who ?? ''}: ${L.text}`, true) : (this.bar.hidden = true)), caption: (t) => (t ? this.say(t, true) : (this.bar.hidden = true)), weather: C.weather ?? null }) : null;
     this.begin('movie');
     this.t = 0;
     document.body.classList.add('cinema');
@@ -286,6 +290,8 @@ export class Director {
       this.script = null;
     }
     if (kind === 'movie') {
+      this.scriptPlayer?.finish();
+      this.scriptPlayer = null;
       document.body.classList.remove('cinema');
       C.state.timeScale = this.prevTimeScale ?? C.state.timeScale;
       this.stopRecording();
@@ -356,10 +362,12 @@ export class Director {
       if (this.kind === 'movie') {
         // the sequence's clock: the movie's own seconds, or the simulation's (as far as it got)
         const wt = this.ctx.sim?.world?.time;
+        const t0 = this.t;
         if (seq.clock === 'sim' && Number.isFinite(wt)) {
           if (this.simT0 == null || wt < this.simT0) this.simT0 = wt;
           this.t = clockToMovie(seq, wt - this.simT0);
         } else this.t += dt;
+        if (this.scriptPlayer && this.t > t0) this.scriptPlayer.update(this.t - t0);
       } else if (this.playing) {
         this.t += dt;
         if (this.t > sequenceDuration(seq) + 0.5) this.t = 0;
@@ -386,6 +394,9 @@ export class Director {
         return;
       }
       cam = this.cameraNamed(s.clip.camera);
+      // (the sequence's look and the clip's over the camera's own: filmLook.js; item 12's styles plug in there)
+      const L = lookOf(seq.look, s.clip.look);
+      if (cam && L) cam = { ...cam, params: { ...cam.params, ...L } };
       t = s.local;
       blend = s;
     } else {

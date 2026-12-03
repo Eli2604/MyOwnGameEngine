@@ -37,6 +37,7 @@ import { startMelee, resolveMelee, applyMelee, MELEE } from '../ai/melee.js';
 import { stepOnBoard } from '../sim/boards.js';
 import { MATERIALS } from '../sim/materials.js';
 import { sideOf } from '../ai/sides.js';
+import { stepBeat } from '../cinema/filmScript.js';
 
 export { seeded };
 
@@ -437,6 +438,8 @@ export class OfficeDirector {
     this.bt = 0;
     this.cueDone = new Set();
     this.timers = [];
+    this.waits = [];
+    this.beatEvents = [];
     this.shotState = { key: null, pos: null, look: null };
     const B = this.beats[k];
     if (B.place) {
@@ -457,19 +460,8 @@ export class OfficeDirector {
     this.t += dt;
     this.bt += dt;
     const B = this.beat;
-    for (const [k, c] of (B.cues ?? []).entries()) {
-      if (this.cueDone.has(k)) continue;
-      const due = typeof c.at === 'function' ? c.at(this) : this.bt >= c.at;
-      if (!due) continue;
-      this.cueDone.add(k);
-      c.do(this);
-    }
-    B.step?.(this, dt, this.bt / B.dur);
-    if (this.timers.length) {
-      const due = this.timers.filter((T) => T.at <= this.t);
-      this.timers = this.timers.filter((T) => T.at > this.t);
-      for (const T of due) T.fn(this);
-    }
+    // (its cues, its step, the timers and waits: the one player of film scripts, cinema/filmScript.js)
+    stepBeat(this, B, dt);
     for (const c of this.cast.values()) this.placeOne(c, dt);
     // (a squad made since: its man the film's, its AI held too)
     if ((this.sim().squads?.length ?? 0) !== this.squadsSeen) (this.squadsSeen = this.sim().squads?.length ?? 0), this.quiet();
@@ -488,7 +480,7 @@ export class OfficeDirector {
     if (!ev) return;
     let k = this.seenEvents.get(ev) ?? ev.length;
     if (k > ev.length) k = 0;
-    for (; k < ev.length; k++) this.script.onEvent?.(this, ev[k]);
+    for (; k < ev.length; k++) (this.beatEvents ??= []).push(ev[k]), this.script.onEvent?.(this, ev[k]);
     this.seenEvents.set(ev, k);
   }
   finish() {
