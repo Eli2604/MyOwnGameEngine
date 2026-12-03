@@ -5,6 +5,7 @@ import { impact, knockBack, PERSON_KG } from './impact.js';
 import { hitZone } from './wounds.js';
 import { stanceOf } from './anatomy.js';
 import { crushBody } from './bodyHarm.js';
+import { stateOf, markDamaged } from './collapseMarks.js';
 
 /**
  * Walls that fall under their own weight (PLAN3 DC): a wall shot through, blasted or chipped by
@@ -55,18 +56,8 @@ const GROUND = /soil|sand|grass|gravel|hillRock|bedrock|basalt|mud|tephra|pebble
 const isGroundMat = (M) => !M || GROUND.test(M.name) || M.fluidity >= 0.95 || M.granular;
 const C = () => (typeof performance !== 'undefined' ? performance.now() : 0);
 
-function stateOf(w) {
-  return (w.collapse ??= { marks: [], t: 0, falling: new Map(), structs: new Map(), stats: { checks: 0, crushed: 0, sagged: 0, fell: 0, toppled: 0, hits: 0, killed: 0, buried: 0, dug: 0, ms: 0 } });
-}
-
-/** A damaged voxel (index), or a place [x, y, z] and a radius: looked at the next check. */
-export function markDamaged(w, i, r = 0) {
-  if (!w?.mat) return;
-  const S = stateOf(w);
-  if (S.marks.length > 64) S.marks.shift();
-  if (Array.isArray(i)) S.marks.push({ p: i.slice(), r });
-  else if (i >= 0) S.marks.push({ p: w.center(...w.coords(i)), r: 0 });
-}
+// (its state and marks: sim/collapseMarks.js, which what breaks things imports without the rest)
+export { markDamaged };
 
 const vehicleOwner = (w, o) => (w.cars ?? []).some((c) => c.owner === o) || (w.trees ?? []).some((t) => t.owner === o);
 
@@ -313,13 +304,13 @@ function room(e) {
   const st = stanceOf(e);
   return st === 'lie' ? { H: 0.45, r: 0.5 } : st === 'crouch' ? { H: 1.15, r: 0.35 } : { H: 1.75, r: 0.3 };
 }
-const alive = (e) => e && !e.dead && e.p && e.aboard == null;
+const alive = (e) => e && !e.dead && e.p && e.aboard == null && !e.inCar;
 
 /** The falling pieces (voxels in flight, rigid chunks) against the men under them. */
 function stepFalling(sim, dt) {
   const w = sim.world;
   const St = stateOf(w);
-  const men = (w.enemies ?? []).filter((e) => e?.p && e.aboard == null && !e.held);
+  const men = (w.enemies ?? []).filter((e) => e?.p && e.aboard == null && !e.inCar && !e.held);
   if (!men.length) return;
   const hitPiece = (e, p, v, m, key) => {
     const sp = Math.hypot(v[0], v[1], v[2]);
@@ -446,7 +437,7 @@ function stepBuried(sim, dt) {
   const list = (w.buried ??= []);
   if (look)
     for (const e of w.enemies ?? []) {
-      if (!e?.p || e.aboard != null || e.buried || !(now - (e._crushT ?? -99) < 8 || (e.crushWounds?.length && now - e.crushWounds.at(-1).t < 8))) continue;
+      if (!e?.p || e.aboard != null || e.inCar || e.buried || !(now - (e._crushT ?? -99) < 8 || (e.crushWounds?.length && now - e.crushWounds.at(-1).t < 8))) continue;
       const cells = buriedUnder(w, e);
       if (cells.length * w.h ** 3 < COLLAPSE.bury) continue;
       e.buried = { since: now, n: cells.length, dig: 0 };

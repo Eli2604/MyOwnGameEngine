@@ -582,15 +582,24 @@ export class CarWinterRenderer {
     c._puffAcc = (c._puffAcc ?? 0) + rate * dt;
     const max = this.q.plume;
     const damp = Math.max(0, (A.RH ?? 0.6) - 0.7) / 0.3;
+    // (this frame's puffs strung along the way the pipe went since the last frame, each as old as
+    // the time since it left it: all put at the pipe's point now, a slow frame's dozen came out as
+    // one dense white ball a frame, a burst behind the car (winterPass at a few frames a second))
+    const last = c._puffFrom && Math.hypot(X.p[0] - c._puffFrom[0], X.p[2] - c._puffFrom[2]) < 6 ? c._puffFrom : X.p;
+    c._puffFrom = X.p.slice();
+    const nNew = Math.max(1, Math.floor(c._puffAcc));
+    let j = 0;
     while (c._puffAcc >= 1 && this.n < max) {
       c._puffAcc -= 1;
       const i = this.n++;
+      const u = Math.min(1, Math.max(0, (j + 0.5 + (Math.random() - 0.5) * 0.6) / nNew));
+      j++;
       const sp = 1.2 + 2.5 * X.load + 3 * X.puff;
       for (let k = 0; k < 3; k++) {
-        this.pos[i * 3 + k] = X.p[k] + (Math.random() - 0.5) * 0.03;
+        this.pos[i * 3 + k] = last[k] + (X.p[k] - last[k]) * u + (Math.random() - 0.5) * 0.03;
         this.vel[i * 3 + k] = X.dir[k] * sp + (X.v?.[k] ?? 0) * 0.5 + (Math.random() - 0.5) * 0.25;
       }
-      this.age[i] = 0;
+      this.age[i] = (1 - u) * Math.min(dt, 0.5);
       // (in a frost it hangs: seconds; in mild dry air it is gone at once; damp air holds it longer, low)
       // (a wind mixes it away sooner: in winterPass's 11 m/s its ~9 s carried each puff 100 m, spread
       // too thin to see; it lasts ~2.5 s there, a plume streaming a few metres behind the car)
@@ -598,7 +607,8 @@ export class CarWinterRenderer {
       this.life[i] = (0.8 + 5.5 * mist + 4 * damp * mist + sooty * 2 + Math.random() * 0.8) / (1 + 0.25 * ww);
       // (puffs overlapping into one plume: each wide and faint, not a bright small sprite)
       this.s0[i] = 0.16 + 0.08 * Math.random() + 0.08 * X.puff;
-      this.a0[i] = Math.min(0.62, 0.14 + 0.52 * show);
+      // (each faint: the vapour is seen where many overlap, a veil, not a lit white ball)
+      this.a0[i] = Math.min(0.34, 0.07 + 0.32 * show);
       // (its warmth's rise at the pipe: it fades as it mixes, stepPuffs)
       this.rise[i] = (0.3 + 0.4 * (1 - X.cold)) * (1 - 0.7 * damp);
       this.ph[i] = Math.random() * 6.2832;
@@ -622,7 +632,7 @@ export class CarWinterRenderer {
   stepPuffs(dt, air) {
     let j = 0;
     // (the vapour scatters the sky's light: never as dark as the ground's at dawn and dusk)
-    const L = Math.max(this.light ?? 1, 0.55);
+    const L = 0.85 * Math.max(this.light ?? 1, 0.5);
     const ww = this.wind ?? [0, 0, 0];
     const wW = Math.hypot(ww[0], ww[2]);
     this.time = (this.time ?? 0) + dt;

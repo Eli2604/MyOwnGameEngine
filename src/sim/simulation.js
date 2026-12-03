@@ -1738,7 +1738,12 @@ export class Simulation {
       if (M.residueId) {
         const T = Math.max(temp[i], skin[i]);
         const R = MATERIALS[M.residueId];
-        w.setVoxel(i, M.residueId, { temp: T, moisture: 0, owner: w.owner[i], variation: 0.15 });
+        // (as much of it as is left: the residue's share of what burnt, at its own density; a cell of
+        // grass, 4 kg/m³, leaves a film of ash, not a full cell of it at 150 kg/m³: that held its heat
+        // for days, a 1 m cell of it glowing at 1000 °C a minute on, molten-looking, armourRange)
+        // (ash; a combustible residue, charcoal, keeps the cell: its embers burn on as before)
+        const dens = R.combustible ? undefined : Math.min(1, Math.max(0.004, ((w.dens[i] ?? 1) * M.density * (M.residue ?? 0.1)) / (R.density || 1)));
+        w.setVoxel(i, M.residueId, { temp: T, moisture: 0, owner: w.owner[i], variation: 0.15, density: dens });
         w.char[i] = 1;
         if (R.combustible && T >= R.ignitionTemp) w.flags[i] |= F_BURNING;
       } else {

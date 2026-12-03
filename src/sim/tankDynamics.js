@@ -1,7 +1,10 @@
 import { carSpec, makeCar } from './carPhysics.js';
 import { fireRound, ROUNDS } from './tankGun.js';
 import { hullKick, roundImpulse, ROUND_MASS } from './reaction.js';
-import { rideHeight } from './tankCrush.js';
+import { rideHeight, CLIMB } from './tankCrush.js';
+import { MATERIALS } from './materials.js';
+/** What its tracks climb at any height: the ground, not a structure (sim/tankCrush.js isGround's). */
+const GROUNDISH = /soil|sand|grass|gravel|mud|tephra|pebbles|snow|ice|turf|rock|basalt/;
 
 /**
  * A main battle tank (PLAN2 I, after the Leopard 2's class: 62 t, 1.1 MW, 7.7 m hull, 3.7 m wide,
@@ -35,6 +38,19 @@ export function makeTank(spec, at = {}) {
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
+/** Is the column at (x, z) between ya and yb ground or rubble (F_BROKEN) only, nothing standing? */
+function heap(w, x, z, ya, yb) {
+  if (!w?.mat) return false;
+  const h = w.h, cx = Math.floor(x / h), cz = Math.floor(z / h);
+  if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return false;
+  for (let y = Math.max(0, Math.floor(ya / h)); y < Math.min(w.ny, Math.ceil(yb / h)); y++) {
+    const i = cx + w.nx * (y + w.ny * cz), m = w.mat[i];
+    if (!m || w.flags[i] & 32 || w.carOwners?.has(w.owner[i])) continue;
+    if (!GROUNDISH.test(MATERIALS[m].name)) return false;
+  }
+  return true;
+}
+
 /** The ground under its tracks: its height at the four ends of the contact, the grip. */
 function ground(c, env) {
   const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
@@ -44,7 +60,20 @@ function ground(c, env) {
   // tracks span it: it does not sit on its belly on a bank of coarse voxel steps)
   const pts = [[hx, -hz], [hx, hz], [-hx, -hz], [-hx, hz], [0, -hz], [0, hz]].map(([a, b]) => [c.x + f[0] * a + r[0] * b, c.z + f[1] * a + r[1] * b]);
   // (and what it rides up on: a car crushed under it, sim/tankCrush.js)
-  const all = pts.map(([x, z]) => Math.max(env.ground?.(x, z, c.y + 1.5)?.y ?? c.y, c.td?.over?.length ? rideHeight(c, x, z) : -Infinity));
+  // (what stands more than its climb over where it is, a wall, is not climbed: it breaks it or is
+  // stopped by it, sim/tankCrush.js; climbed, a house's walls of 1 m voxels were a stair to its roof)
+  const at = (x, z) => {
+    // (looked for from its climb over where it is: what lies higher in its footprint is on its hull)
+    const g = env.ground?.(x, z, c.y + CLIMB);
+    const y = g?.y ?? c.y;
+    // (the ground itself and a heap of rubble it climbs as before; only what stands, a wall, not:
+    // over its climb only if all of the column between is ground or rubble, F_BROKEN)
+    if (y <= c.y + CLIMB) return y;
+    if (heap(c.world, x, z, c.y + CLIMB * 0.5, y)) return y;
+    const lo = env.ground?.(x, z, c.y + CLIMB - 0.05)?.y;
+    return lo != null && lo <= c.y + CLIMB ? lo : c.y;
+  };
+  const all = pts.map(([x, z]) => Math.max(at(x, z), c.td?.over?.length ? rideHeight(c, x, z) : -Infinity));
   return { y: all.slice(0, 4), mid: Math.max(all[4], all[5]), mu: env.ground?.(c.x, c.z, c.y + 1.5)?.mu ?? TANK.mu };
 }
 
@@ -115,7 +144,10 @@ export function stepTank(c, dt, env = {}) {
   const gy = Math.max(...G.y.map((v) => (Number.isFinite(v) ? v : -Infinity)), Number.isFinite(G.mid) ? G.mid : -Infinity);
   const yAvg = G.y.reduce((s, v) => s + v, 0) / 4;
   const y = Number.isFinite(gy) ? Math.max(yAvg, gy - 0.25) : c.y;
-  c.y += (y - c.y) * Math.min(1, dt * 8);
+  // (up no steeper than it can climb, ~37°, for the way it went: on a 1 m grid a heap of rubble is
+  // steps of a metre, and it was lifted a metre a step by what lay on its own deck)
+  const dy = (y - c.y) * Math.min(1, dt * 8);
+  c.y += dy > 0 ? Math.min(dy, Math.abs(u) * dt * 0.75 + 0.01) : dy;
   c.pitch += (pitch - c.pitch) * Math.min(1, dt * 5);
   c.roll += (roll - c.roll) * Math.min(1, dt * 5);
   c.pitchG = c.pitch;
