@@ -2175,7 +2175,7 @@ export class Walkthrough {
     };
     const k = this.crawl ? 0.6 : 1;
     const out = side ? room((shard ? 0.1 : 0.42) * side * k, eye) : 0;
-    const hand = shard ? room(0.85 * side * k, eye - SHARD_HOLD.down, SHARD_HOLD.ahead) : 0;
+    const hand = shard ? room(SHARD_HOLD.out * side * k, eye - SHARD_HOLD.down, SHARD_HOLD.ahead) : 0;
     this.leanK += (out - this.leanK) * Math.min(1, dt * 9);
     this.riseK += (rise - this.riseK) * Math.min(1, dt * 7);
     this.shardK = (this.shardK ?? 0) + (hand - (this.shardK ?? 0)) * Math.min(1, dt * 7);

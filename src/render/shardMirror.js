@@ -17,7 +17,8 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
  *   S.update(out, size, res)   out: m to the side (0: put away); size: the shard's (m); res: texels a side
  *   S.dispose()
  */
-export const SHARD_HOLD = { down: 0.13, ahead: 0.42, min: 0.12 };
+// (at arm's length, ~0.8 m: out to the side and ahead, so it is in your view, low)
+export const SHARD_HOLD = { down: 0.12, ahead: 0.6, out: 0.55, min: 0.12 };
 
 /** The shard's outline: a sliver of broken float glass about `size` across (its plane: x, y). Seeded. */
 export function shardShape(size, seed = 1) {
