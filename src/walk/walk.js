@@ -33,6 +33,7 @@ import { BoatRow } from './boatRow.js';
 import { PlayerBoard } from './boardClip.js';
 import { setCueSink } from '../audio/cues.js';
 import { cueSinkFor } from '../audio/cueSounds.js';
+import { sceneAmbience } from '../audio/ambience.js';
 import { CarDrive } from './carDrive.js';
 import { BikeRide } from './bikeRide.js';
 import { HorseRide } from './horseRide.js';
@@ -2363,6 +2364,15 @@ export class Walkthrough {
     return Math.max(fb, h);
   }
 
+  /** Your velocity on the ground (m/s, [vx, vz]) since the last frame: your body's push on the others (sim/bodies.js). */
+  bodyVel(dt) {
+    const p = (this.bodyPrev ??= [this.pos.x, this.pos.z]);
+    const v = dt > 1e-4 ? [(this.pos.x - p[0]) / dt, (this.pos.z - p[1]) / dt] : [0, 0];
+    p[0] = this.pos.x;
+    p[1] = this.pos.z;
+    return Math.hypot(v[0], v[1]) < 12 ? v : [0, 0];
+  }
+
   /** Is a body standing at (x, z) on floor y (eye height `eye`) intersecting anything? */
   blocked(x, z, y, eye) {
     const w = this.hooks.getSim().world;
@@ -3172,7 +3182,16 @@ export class Walkthrough {
       // (what the animals heed: you swimming (a shark circles), the fire torch going in your hand (a tiger keeps off): sim/fear.js)
       swimming: !!this.swimming, torch: this.tool === 'torch' && !!this.spraying,
       // (your riot gear, where you face: the rioters see whose side you are on: src/city/riot.js)
-      riotGear: this.riotGear ?? null, dir: [-Math.sin(this.yaw), 0, -Math.cos(this.yaw)] };
+      riotGear: this.riotGear ?? null, dir: [-Math.sin(this.yaw), 0, -Math.cos(this.yaw)],
+      // (your body among the others: sim/bodies.js stepBodies pushes you and is pushed by you; moved only where you can stand)
+      v: this.bodyVel(dt), mass: 90 + (this.civilian ? 0 : 20), noBody: !!this.flight || !!this.ropeRider,
+      moveBy: (dx, dz) => {
+        const nx = this.pos.x + dx, nz = this.pos.z + dz;
+        if (this.blocked(nx, nz, this.pos.y, this.crawl ? EYE_CRAWL : EYE_STAND)) return false;
+        this.pos.x = nx;
+        this.pos.z = nz;
+        return true;
+      } };
     // the rifle: held trigger fires ~9 rounds a second, 30 to a magazine and 4 spare
     // magazines (ammunition is limited, as for the soldiers), R reloads
     // (walk/arms.js: the magazine round by round, its cases out, the reload in phases, the launcher,
@@ -3328,6 +3347,8 @@ export class Walkthrough {
       maskLeak: this.maskBurst && this.sealed,
       maskOff: !this.sealed,
       enemies: w.enemies,
+      // what the place sounds like from what is in it (audio/ambience.js: birds outdoors by day, the murmur of a crowd; nothing military without it)
+      ambience: (this.ambT = (this.ambT ?? 0) - dt) > 0 && this.ambV ? this.ambV : ((this.ambT = 2), (this.ambV = sceneAmbience(w, { listener: head, indoors: this.indoorsV, hour: sim.weather?.time, ground: MATERIALS[w.mat[w.voxelAt(this.pos.x, this.pos.y - w.h * 0.5, this.pos.z)] ?? 0]?.name, rain: sim.weather?.rain, wind: sim.weather?.windSpeed }))),
       dragons: w.dragons,
       phoenixes: w.phoenixes,
       // the helicopters: rotor, tail rotor, turbine from each one's state (audio/heliSound.js)

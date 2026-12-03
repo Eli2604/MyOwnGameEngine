@@ -1,6 +1,7 @@
 import { LIVE } from '../render/quality.js';
 import { CIVIL_KIT } from './life.js';
 import { footOf, pedRoute } from './streets.js';
+import { avoidOthers, resolveBodies } from '../sim/bodies.js';
 
 /**
  * The city's people who are not its residents (no home, no day's plan): the police officers out
@@ -339,52 +340,17 @@ function steer(city, a, ux, uz, d, g) {
       break;
     }
   }
-  // the others near him: off the soonest and closest of them
-  const v = a.speed;
-  let sx = 0, sz = 0, slow = 1;
-  for (const b of neighbours(agentGrid(city), a.p[0], a.p[2])) {
-    if (b === a || b.gone || b.inCar) continue;
-    const rx = b.p[0] - a.p[0], rz = b.p[2] - a.p[2];
-    const dist = hyp(rx, rz);
-    if (dist > AVOID.near || dist < 1e-6) continue;
-    const bv = b.vel ?? [0, 0];
-    const vx = ux * v - bv[0], vz = uz * v - bv[1];
-    const vv = vx * vx + vz * vz;
-    if (vv < 1e-6) continue;
-    const tc = (rx * vx + rz * vz) / vv;
-    if (tc <= 0 || tc > AVOID.horizon) continue;
-    const cx = rx - vx * tc, cz = rz - vz * tc;
-    const miss = hyp(cx, cz);
-    const R = 2 * AVOID.r + 0.15;
-    if (miss >= R) continue;
-    const w = (1 - tc / AVOID.horizon) * (1 - miss / R);
-    // (off to the side the closest approach is not on; head on: all to the same side)
-    let ox = -cx, oz = -cz;
-    if (hyp(ox, oz) < 0.05) (ox = uz), (oz = -ux);
-    const on = hyp(ox, oz);
-    sx += (ox / on) * w * 1.6;
-    sz += (oz / on) * w * 1.6;
-    // (one standing close in his way ahead: slower, till he is past)
-    if (dist < 2 * AVOID.r + 0.25 && rx * ux + rz * uz > 0) slow = Math.min(slow, 0.35);
-  }
-  if (sx || sz) {
-    let nx = ux + sx, nz = uz + sz;
-    const n = hyp(nx, nz);
-    if (n > 1e-6) {
-      nx /= n;
-      nz /= n;
-      // (not back the way he came: sideways at most, and slower)
-      const k = nx * ux + nz * uz;
-      if (k < 0) {
-        const px = nx - k * ux, pz = nz - k * uz, pn = hyp(px, pz) || 1;
-        nx = px / pn;
-        nz = pz / pn;
-        slow = Math.min(slow, 0.4);
-      }
-      ux = nx;
-      uz = nz;
-      bent = true;
-    }
+  // the others near him: off the soonest and closest of them (sim/bodies.js avoidOthers: the world's bodies steer by the same)
+  const AG = agentGrid(city);
+  const O = avoidOthers(a, ux, uz, a.speed, (cb) => {
+    for (const b of neighbours(AG, a.p[0], a.p[2])) if (!b.gone && !b.inCar) cb(b);
+  }, { r: AVOID.r, rOf: () => AVOID.r, velOf: (b) => b.vel, near: AVOID.near, horizon: AVOID.horizon });
+  let slow = 1;
+  if (O) {
+    if (O[0] !== ux || O[1] !== uz) bent = true;
+    ux = O[0];
+    uz = O[1];
+    slow = O[2];
   }
   if (!bent && slow === 1) return null;
   // (not into a building's footprint)
@@ -418,11 +384,10 @@ export function avoidCrowd(city) {
   if (!A?.length) return 0;
   const av = (city.avoid ??= {});
   av.gridT = null;
-  const G = agentGrid(city);
   const boxes = carBoxes(city);
   const BG = blockGrid(city);
-  const D = 2 * AVOID.r;
   let n = 0;
+  const free = (a) => (BG.none ? null : (x, z) => !(blockedAt(BG, x, z) && !blockedAt(BG, a.p[0], a.p[2])));
   const move = (a, dx, dz) => {
     const x = a.p[0] + dx, z = a.p[2] + dz;
     if (!BG.none && blockedAt(BG, x, z) && !blockedAt(BG, a.p[0], a.p[2])) return;
@@ -430,21 +395,20 @@ export function avoidCrowd(city) {
     a.p[2] = z;
     n++;
   };
-  for (let it = 0; it < 3; it++) {
+  // the agents apart: the shared kernel (sim/bodies.js resolveBodies: by their masses and who drives
+  // into whom; one standing his ground, or walking through for a while, `ghost`, is pushed by nobody)
+  const L = (av.bodies ??= []);
+  L.length = 0;
+  for (const a of A) {
+    if (a.gone || a.inCar || !a.p) continue;
+    L.push({ p: a.p, r: AVOID.r, m: 75, v: a.vel, anchor: !!(standing(a) || a.ghostUntil > city.t), free: free(a), src: a, moved: null });
+  }
+  const R = resolveBodies(L, { iters: 3, grid: av.bodyGrid });
+  av.bodyGrid = R.grid ?? av.bodyGrid;
+  n += R.moved;
+  for (let it = 0; it < 2; it++) {
     for (const a of A) {
       if (a.gone || a.inCar || standing(a) || a.ghostUntil > city.t) continue;
-      for (const b of neighbours(G, a.p[0], a.p[2])) {
-        if (b === a || b.gone || b.inCar) continue;
-        const dx = a.p[0] - b.p[0], dz = a.p[2] - b.p[2];
-        const d = hyp(dx, dz);
-        if (d >= D) continue;
-        // (on the same spot: apart by their ids)
-        const sep = d > 1e-6 ? [dx / d, dz / d] : a.id < b.id ? [1, 0] : [-1, 0];
-        const over = D - d;
-        // (half each: b gets his half from his own turn; all of it when b stands his ground)
-        const k = standing(b) ? 1 : 0.5;
-        move(a, sep[0] * over * k, sep[1] * over * k);
-      }
       for (const B of boxes) {
         if (Math.abs(B.x - a.p[0]) > B.hl + 1 || Math.abs(B.z - a.p[2]) > B.hl + 1) continue;
         // (inside the car itself and his radius: out; the padding round it is the steering's)

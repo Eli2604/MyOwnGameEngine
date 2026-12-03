@@ -1,3 +1,5 @@
+import { sceneSound } from './sceneSound.js';
+
 /**
  * Radio traffic: a squelch, the message spoken by the browser's speech synthesis (quick and a
  * little pitched, like a voice over a handset), and the squelch tail. Replies get a lower voice.
@@ -47,7 +49,7 @@ export function radioSay(text, { reply = false } = {}) {
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (AC) {
-      ctx ??= new AC();
+      ctx ??= sceneSound.context(new AC(), 'radio');
       if (ctx.state === 'suspended') ctx.resume();
       squelch(ctx.currentTime, false);
     }
@@ -60,23 +62,30 @@ export function radioSay(text, { reply = false } = {}) {
     const voices = ss.getVoices().filter((v) => /^en/i.test(v.lang));
     if (voices.length) u.voice = voices[reply ? Math.min(voices.length - 1, 1) : 0];
     u.onend = () => ctx && squelch(ctx.currentTime, true);
-    ss.speak(u);
+    sceneSound.speak(u); // (cancelled when the scene is left: audio/sceneSound.js)
   } catch {
     // no audio here
   }
 }
 
+// (the same shout not again within SHOUT_AGAIN s, and none queued behind a voice still waiting: a fight's
+// "Man down!" from each of a team is one call, not a minute of them)
+const SHOUT_AGAIN = 5;
+const shouted = new Map();
 /** A shout ("Frag out!", "Medic!", "Go, go, go!"): the voice straight, no handset. */
 export function shoutSay(text) {
   if (!enabled || typeof window === 'undefined') return;
   try {
     const ss = window.speechSynthesis;
-    if (!ss) return;
+    if (!ss || ss.pending) return;
+    const now = performance.now() / 1000;
+    if (now - (shouted.get(text) ?? -Infinity) < SHOUT_AGAIN) return;
+    shouted.set(text, now);
     const u = new SpeechSynthesisUtterance(text.toLowerCase());
     u.rate = 1.3;
     u.pitch = 0.9;
     u.volume = 1;
-    ss.speak(u);
+    sceneSound.speak(u); // (cancelled when the scene is left: audio/sceneSound.js)
   } catch {
     // no speech here
   }
@@ -88,7 +97,7 @@ export function flashBang() {
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    ctx ??= new AC();
+    ctx ??= sceneSound.context(new AC(), 'radio');
     const t = ctx.currentTime, n = ctx.sampleRate * 0.6;
     const buf = ctx.createBuffer(1, n, ctx.sampleRate);
     const d = buf.getChannelData(0);

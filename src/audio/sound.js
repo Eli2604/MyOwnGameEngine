@@ -45,6 +45,8 @@
  *    muffled by the walls between (mass law). setAcoustics() / acousticsInfo(): the Sound menu.
  */
 import { HeliVoices } from './heliVoices.js';
+import { sceneSound } from './sceneSound.js';
+import { swingWhoosh } from './blades.js';
 import { BoatVoices } from './boatVoices.js';
 import { CarVoices } from './carVoices.js';
 import { hammerBlow, quenchSizzle, bellowsWhoosh } from './smithSound.js';
@@ -138,6 +140,9 @@ export class SoundScape {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     const ctx = (this.ctx = new AC());
+    // (the scene's sound: every source it starts kept, all of it ended when the scene is left: audio/sceneSound.js)
+    sceneSound.context(ctx, 'soundscape', { close: true });
+    sceneSound.own('soundscape', { dispose: () => this.stop() });
     this.running = true;
     this.master = ctx.createGain();
     this.master.gain.value = 0.8;
@@ -262,6 +267,8 @@ export class SoundScape {
     this.carVoices = null;
     this.room = null;
     this.smithVoices = null;
+    sceneSound.disown('soundscape', this.ctx);
+    this.tinnitus = null;
     this.ctx.close();
     this.ctx = null;
   }
@@ -454,7 +461,18 @@ export class SoundScape {
     // (or a climbing gym's: its people's voices, louder the fuller it is; music from its speakers: sim/climbGym.js)
     const gy = !fe?.pos ? state.gym : null;
     if (gy?.pos) setPos(this.chatter.panner, gy.pos);
-    this.chatter.gain.gain.setTargetAtTime(fe?.pos ? 0.22 * (0.75 + 0.25 * Math.sin(t * 0.6) * Math.sin(t * 1.7)) : gy?.pos ? Math.min(0.26, 0.05 + 0.009 * gy.n) * (0.8 + 0.2 * Math.sin(t * 0.5) * Math.sin(t * 1.3)) : 0, t, 0.4);
+    // (or a street's, a market's: the people round you, audio/ambience.js crowd; from just in front of you)
+    const am = state.ambience;
+    const crowdK = !fe?.pos && !gy?.pos && am?.crowd > 2 ? Math.min(0.24, 0.02 + 0.012 * am.crowd) : 0;
+    if (crowdK) setPos(this.chatter.panner, [pos[0] + (forward?.[0] ?? 0) * 4, pos[1], pos[2] + (forward?.[2] ?? 0) * 4]);
+    this.chatter.gain.gain.setTargetAtTime(fe?.pos ? 0.22 * (0.75 + 0.25 * Math.sin(t * 0.6) * Math.sin(t * 1.7)) : gy?.pos ? Math.min(0.26, 0.05 + 0.009 * gy.n) * (0.8 + 0.2 * Math.sin(t * 0.5) * Math.sin(t * 1.3)) : crowdK * (0.8 + 0.2 * Math.sin(t * 0.5) * Math.sin(t * 1.3)), t, 0.4);
+    // birds outdoors by day where something grows and nothing has fired for a while (audio/ambience.js
+    // birds): a song now and then from somewhere round you, the forest's songbirds' (audio/forestSounds.js)
+    if (am?.birds && t >= (this.nextBird ?? 0)) {
+      this.nextBird = t + 3 + Math.random() * 7;
+      const a = Math.random() * Math.PI * 2, r = 12 + Math.random() * 20;
+      forestSound(this, { type: 'birdSong', call: 'song', pos: [pos[0] + Math.cos(a) * r, pos[1] + 3 + Math.random() * 4, pos[2] + Math.sin(a) * r], seed: Math.random(), coat: ['robin', 'greatTit', 'chaffinch'][Math.floor(Math.random() * 3)] });
+    } else if (!am?.birds) this.nextBird = Math.max(this.nextBird ?? 0, t + 2);
     if (fe?.music) this.feastMusic(t, fe.music);
     if (gy?.music) this.gymMusic(t, gy.music);
     if (state.fountain?.pos) setPos(this.fountain.panner, state.fountain.pos);
@@ -607,6 +625,8 @@ export class SoundScape {
       } else if (e.type === 'impact') {
         // sim/impact.js (and fragments landing: sim/vessels.js): the two bodies, struck
         if (!e.silent) this.impact(e);
+      } else if (e.type === 'swing' && e.pos) {
+        this.swish(e); // a blade through the air (ai/soldier.js swordFight, the knife: audio/blades.js)
       } else if (e.type === 'treeFall') {
         this.impact({ pos: e.pos, materials: ['oak', 'soil'], energy: 4e4, mass: 800, speed: 10, size: 6, radius: 0.4, delay: 2.2 });
       } else if (e.type === 'flashover' || e.type === 'vaporIgnition') {
@@ -1237,9 +1257,45 @@ export class SoundScape {
       }
       return S;
     }
-    const S = impactSound({ materials: e.materials, energy: (e.dissipated ?? e.energy ?? 1) + 0.1 * (e.energy ?? 0), mass: e.mass, speed: e.speed, radius: e.radius, size: e.size, sizeA: e.sizeA, footprint: e.footprint, temps: e.temps });
+    // (the shapes, the thickness shares and the damping when the event knows them: a blade, a plate on its padding: audio/blades.js)
+    const S = impactSound({ materials: e.materials, energy: (e.dissipated ?? e.energy ?? 1) + 0.1 * (e.energy ?? 0), mass: e.mass, speed: e.speed, radius: e.radius, size: e.size, sizeA: e.sizeA, footprint: e.footprint, temps: e.temps, shapes: e.shapes, thick: e.thick, damp: e.damp });
     this.strike(S, e.pos, e.delay ?? 0, e.underwater);
+    if (e.scrape) this.scrape(e.pos, e.scrape, (e.delay ?? 0) + 0.04); // (the blades sliding in the bind after it)
     return S;
+  }
+
+  /** A blade swung through the air (audio/blades.js swingWhoosh): a band of noise at its Strouhal frequency, swept up as it speeds and down. */
+  swish(e) {
+    if (!this.running) return;
+    const W = swingWhoosh({ blade: e.blade, speed: e.speed, move: e.move });
+    const pl = this.place(e.pos, W.gain, W.dur + 0.05, { ref: 2 });
+    if (!pl) return;
+    const ctx = this.ctx, t0 = pl.t0 + (e.delay ?? 0);
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = W.q;
+    bp.frequency.setValueAtTime(W.lo, t0);
+    bp.frequency.exponentialRampToValueAtTime(W.f, t0 + W.rise);
+    bp.frequency.exponentialRampToValueAtTime(W.lo, t0 + W.dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.9 * pl.gain), t0 + W.rise);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + W.dur);
+    src.connect(bp).connect(g).connect(pl.out);
+    src.start(t0, Math.random() * 1.5, W.dur + 0.05);
+  }
+
+  /** Blade along blade (audio/blades.js bladeScrape): a rough band of noise as long as the slide, and the blades' ring under it. */
+  scrape(p, S, delay = 0) {
+    if (!this.running || !S) return;
+    const pl = this.place(p, S.gain, S.dur + 0.4, { ref: 2 });
+    if (!pl) return;
+    const t0 = pl.t0 + delay;
+    this.noiseTo(pl.out, t0, S.dur, 'bandpass', S.band, S.q, 0.7 * pl.gain);
+    this.noiseTo(pl.out, t0, S.dur * 0.8, 'highpass', S.band * 1.6, 0.7, 0.3 * pl.gain);
+    for (const q of S.partials) if (q.f > 200) this.ring(pl.out, t0, q.f, Math.min(0.4, q.tau), 0.08 * q.amp * pl.gain, 'sine');
   }
 
   /** Modal synthesis of an impactSound() result at p. */

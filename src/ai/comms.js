@@ -24,7 +24,8 @@ export const VOICE_R = 25;
  */
 export const PERIOD_OUTFITS = new Set(['sailor', 'period', 'gentleman', 'pirate', 'royal', 'jester', 'king', 'knight', 'samurai', 'magician', 'kungfu']);
 /** Is he a man of a time before radio (his outfit; a voyage's crewman; a place of that age: era < 1900)? */
-export const periodMan = (m, era = null) => !!m && (PERIOD_OUTFITS.has(m.outfit?.id) || m.voyageCrew != null || (era != null && era < 1900));
+// (his outfit, or his archetype: the arena's knights and samurai are dressed by it, ai/archetypes.js, and carry no outfit of their own)
+export const periodMan = (m, era = null) => !!m && (PERIOD_OUTFITS.has(m.outfit?.id) || PERIOD_OUTFITS.has(m.archetype) || m.voyageCrew != null || (era != null && era < 1900));
 /**
  * A squad's call in the words of a man of the 1780s (or older): shouted, no unit names, no grid, no
  * metres. null: nothing he would shout (a "copy", a radio check, intel off the net).
@@ -93,4 +94,18 @@ export function lostFromNet(sq) {
   sq.netSeen = now;
   if (!hasComms(sq)) return [];
   return [...before].filter((p) => !now.has(p) && p.alive?.());
+}
+
+/**
+ * A shout of a man of a time before radio (a knight, a samurai, a seaman of the 1780s): the modern
+ * fire team's drill calls ("Moving!", "Covering!", "Frag out!", "Reloading!") are not his; a call for
+ * help, a charge, a warning are, in his words. null: nothing he would shout.
+ */
+export function periodShout(text) {
+  const t = String(text ?? '').toLowerCase();
+  if (/frag|grenade|flash|smoke|reload|magazine|\bmag\b|covering|moving|suppress|ammo|clear|breach|bang|contact|cease fire|check fire|on me|stack/.test(t)) return null;
+  if (/medic|hit|down/.test(t)) return 'Man down! Help him!';
+  if (/go,? go|charge|forward|push/.test(t)) return 'Forward!';
+  if (/fall back|retreat|back/.test(t)) return 'Fall back! Back to me!';
+  return periodWords(text);
 }

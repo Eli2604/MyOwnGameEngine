@@ -118,6 +118,7 @@ import { stepClimb } from './recoil.js';
 import { gaitK } from './weapons.js';
 import { stepStamina } from './loadout.js';
 import { stepKnocked } from './melee.js';
+import { steerBodies } from '../sim/bodies.js';
 import { stepStrategy, rethink, exposedTo } from './strategy.js';
 import { stepCasualties } from './casualty.js';
 import { stepTraps } from './retreat.js';
@@ -1227,7 +1228,11 @@ export class SquadAI {
     }
     // (in a gravity zone: a long stride in the light, slowed in the heavy, pinned: sim/zoneBodies.js)
     if (m.gravGait !== undefined) sp *= m.gravGait;
-    const nx = m.p[0] + Math.sin(m.yaw) * sp * dt, nz = m.p[2] + Math.cos(m.yaw) * sp * dt;
+    // (round the others on his way, not into them: sim/bodies.js steerBodies; the man at the end of his path is his goal)
+    let ux = Math.sin(m.yaw), uz = Math.cos(m.yaw);
+    const bent = this.host.world && !m.inFile && m.path ? steerBodies(this.host.world, m, ux, uz, sp, m.path[m.path.length - 1]) : null;
+    if (bent) (ux = bent[0]), (uz = bent[1]), (sp *= bent[2]);
+    const nx = m.p[0] + ux * sp * dt, nz = m.p[2] + uz * sp * dt;
     // (not into a gravity zone he would float or be pinned in, from outside it: he stops at its edge)
     if (this.host.zoneHazard?.([nx, m.p[1], nz]) && !this.host.zoneHazard(m.p)) {
       m.path = null;

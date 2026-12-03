@@ -410,6 +410,7 @@ function swordFight(sq, m, h, d, dt) {
     // (the figure's own cut and thrust with the sword in both hands: operator/rig.js swordCut, swordThrust)
     sq.setAnim(m, move === 'thrust' ? 'swordThrust' : 'swordCut', SWORD_TIMES[move]);
     m.slashAt = t + SWORD_TIMES[move + 'Hit'];
+    sq.host.swing?.(m, move, SWORD_TIMES[move + 'Hit']); // (its whoosh: audio/blades.js)
   } else if (!sq.busy(m)) sq.setAnim(m, knows(m, 'swordGuard') ? 'swordGuard' : 'idle');
   return true;
 }
@@ -441,6 +442,7 @@ function knifeFight(sq, m, h, d, dt) {
     m.stabCd = (TIMES.stab + 0.35) * K.react;
     sq.setAnim(m, 'stab', TIMES.stab);
     m.stabAt = t + TIMES.stabHit;
+    sq.host.swing?.(m, 'thrust', TIMES.stabHit);
   } else if (!sq.busy(m)) sq.setAnim(m, 'knifeReady');
   return true;
 }

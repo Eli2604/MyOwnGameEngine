@@ -1,3 +1,4 @@
+import { sceneSound } from './sceneSound.js';
 import { bed, gull, creak, thunder, broadside, krakenRoar, timberCrack, babble, pawl, noise } from './seaVoices.js';
 
 /**
@@ -75,6 +76,9 @@ export class IntroSound {
     if (!AC) return this;
     try {
       this.ctx = new AC();
+      // (the scene's: stopped and let go when it is left, audio/sceneSound.js)
+      sceneSound.context(this.ctx, 'intro', { close: true });
+      sceneSound.own('intro', { dispose: () => this.stop() });
     } catch {
       return this;
     }
@@ -183,6 +187,7 @@ export class IntroSound {
     if (!this.ctx) return;
     for (const b of this.beds.values()) b.stop();
     this.beds.clear();
+    sceneSound.disown('intro');
     if (this.resume && typeof window !== 'undefined') {
       window.removeEventListener('keydown', this.resume);
       window.removeEventListener('pointerdown', this.resume);
