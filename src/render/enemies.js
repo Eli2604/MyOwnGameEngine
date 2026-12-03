@@ -1176,7 +1176,8 @@ export class EnemyRenderer {
     f.lodDt += e.timeRate === undefined ? dt : dt * e.timeRate;
     // climbing: his hands and feet where ai/climbAI.js put them, his chest towards his hands
     // on a bike: his hips, hands and feet on its saddle, grips and pegs or pedals (render/riderIK.js)
-    if (f.setIKPose) f.setIKPose(e.onRock?.pose ? climbIK(e.onRock.pose) : f.rideIK ?? null);
+    // (near the camera his grips and his feet's edges too: CLIMB_NEAR; further, the limbs on the holds only)
+    if (f.setIKPose) f.setIKPose(e.onRock?.pose ? climbIK(e.onRock.pose, !lod.cam || Math.hypot(e.p[0] - lod.cam[0], e.p[1] - lod.cam[1], e.p[2] - lod.cam[2]) < CLIMB_NEAR) : f.rideIK ?? null);
     // his face (operator/faceAnim.js): what he is going through, a line of his said, whom he looks at
     // (his eyes to e.lookAt, or to you while he speaks to you); nothing of it away from the camera
     if (e.dead) f.setFaceState('dead');
@@ -1419,13 +1420,18 @@ export class EnemyRenderer {
   }
 }
 
+/** Within this of the camera (m) a climber's hands are turned to their grips and his feet to their edges (ai/climbTech.js); beyond it, only put on the holds. */
+export const CLIMB_NEAR = 16;
 /**
  * A climber's pose (ai/climbAI.js m.onRock.pose, world points) as the figure's IK pose: his whole
  * body on the line of his torso about his hips (operator/rig.js applyIKPose), his pelvis turned,
  * and the knees and elbows pointed away from the rock: out to the side and off the face, a drop
- * knee in and down, a hooking leg's knee up; the elbows out and down.
+ * knee in and down, a hooking leg's knee up, a backstep's knee in; a flagging leg's knee by its
+ * flag (out: to its side; rear: behind the other leg; inside: in front of it); the elbows out and
+ * down, a gaston's up and out, an undercling's down. Near (CLIMB_NEAR) each hand turned to its grip
+ * (palm and fingers: `handDir`) and each foot to how it stands (toe and sole: `footDir`).
  */
-export function climbIK(P) {
+export function climbIK(P, near = true) {
   const v = (p) => (p ? new THREE.Vector3(p[0], p[1], p[2]) : null);
   const out = v(P.out) ?? new THREE.Vector3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
   const torso = v(P.torso) ?? new THREE.Vector3(0, 1, 0);
@@ -1434,14 +1440,28 @@ export function climbIK(P) {
   const knee = {}, elbow = {};
   for (const [s, k] of [['L', 1], ['R', -1]]) {
     const side = left.clone().multiplyScalar(k);
-    elbow[s] = side.clone().multiplyScalar(0.6).addScaledVector(out, 1).addScaledVector(torso, -0.4);
+    const g = P.grip?.[s]?.name;
+    elbow[s] = g === 'gaston' ? side.clone().multiplyScalar(1).addScaledVector(out, 0.6).addScaledVector(torso, 0.2)
+      : g === 'undercling' ? torso.clone().multiplyScalar(-1).addScaledVector(out, 0.7).addScaledVector(side, 0.3)
+      : side.clone().multiplyScalar(0.6).addScaledVector(out, 1).addScaledVector(torso, -0.4);
     const t = P.tech?.[s];
     knee[s] =
-      t === 'drop' ? torso.clone().multiplyScalar(-1).addScaledVector(side, -0.45).addScaledVector(out, 0.45)
+      t === 'flagRear' ? side.clone().multiplyScalar(-0.5).addScaledVector(out, 0.8).addScaledVector(torso, -0.3)
+      : t === 'flagIn' ? side.clone().multiplyScalar(-0.6).addScaledVector(out, 1).addScaledVector(torso, 0.2)
+      : t === 'flagOut' || t === 'flag' ? side.clone().multiplyScalar(1).addScaledVector(out, 0.5)
+      : P.foot?.[s]?.edge === 'outside' && t !== 'drop' ? side.clone().multiplyScalar(-0.2).addScaledVector(out, 0.8).addScaledVector(torso, -0.5)
+      : t === 'drop' ? torso.clone().multiplyScalar(-1).addScaledVector(side, -0.45).addScaledVector(out, 0.45)
       : t === 'heel' || t === 'toeHook' ? side.clone().multiplyScalar(0.35).addScaledVector(torso, 0.4).addScaledVector(out, 1)
       // (topping out, ai/climbAI.js topOutStep: the knee up forward over the top, then standing on it)
       : t === 'mantle' ? out.clone().multiplyScalar(-1).addScaledVector(torso, 0.3).addScaledVector(side, 0.15)
       : side.clone().multiplyScalar(0.9).addScaledVector(out, 0.6).addScaledVector(torso, 0.1);
   }
-  return { hips: v(P.hips), torso, twist: P.twist ?? 0, hands: { L: v(P.hands.L), R: v(P.hands.R) }, feet: { L: v(P.feet.L), R: v(P.feet.R) }, knee, elbow };
+  const handDir = {}, footDir = {};
+  if (near)
+    for (const s of ['L', 'R']) {
+      const G = P.grip?.[s], Fo = P.foot?.[s];
+      if (G && P.hands[s]) handDir[s] = { palm: v(G.palm), fingers: v(G.fingers) };
+      if (Fo && P.feet[s]) footDir[s] = { toe: v(Fo.toe), sole: v(Fo.sole) };
+    }
+  return { hips: v(P.hips), torso, twist: P.twist ?? 0, hands: { L: v(P.hands.L), R: v(P.hands.R) }, feet: { L: v(P.feet.L), R: v(P.feet.R) }, knee, elbow, handDir, footDir };
 }

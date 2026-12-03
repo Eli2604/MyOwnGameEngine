@@ -1,5 +1,6 @@
 import { HOLD_KIND, faceFrame, holdsNear } from '../models/climbRock.js';
 import { bodyStats, bf, isAverage, legK, AVG } from '../sim/body.js';
+import { GRIPS, gripFor, flagOptions, footEdges } from './climbTech.js';
 
 /**
  * The climber on a rock face (docs/plans/PLAN1.md 5), pure: in the rock's own frame (models/climbRock.js:
@@ -189,8 +190,11 @@ export function contactOf(limb, at, F, cl = {}) {
     const K = HOLD_KIND[h.kind] ?? HOLD_KIND.jug;
     const str = STRENGTH[cl.level ?? 'regular'] ?? 1;
     const pump = hand ? (cl.pump?.[limb] ?? 0) : 0;
-    const cap = hand ? K.cap * str * (1 - 0.65 * pump) : h.foot ? FOOT.cap : 0.3;
-    return { limb, p: h.p, n: h.n, mu: hand ? K.mu : Math.max(K.mu, 1.0), cap, kind: h.kind, hold: h };
+    // (the grip shaped by the hold, ai/climbTech.js gripFor: a full crimp holds more than an open hand)
+    const grip = hand ? (at.grip ?? gripFor(h, limb, cl.com ?? null, cl)) : null;
+    const gk = grip ? (GRIPS[grip]?.k ?? 1) : 1;
+    const cap = hand ? K.cap * str * gk * (1 - 0.65 * pump) : h.foot ? FOOT.cap : 0.3;
+    return { limb, p: h.p, n: h.n, mu: hand ? K.mu : Math.max(K.mu, 1.0), cap, kind: h.kind, hold: h, grip };
   }
   // smearing: a foot only, on the face where it is
   return { limb, p: at.p, n: F.N, mu: FOOT.smearMu, cap: hand ? 0 : FOOT.cap, kind: 'smear' };
@@ -384,7 +388,10 @@ export function bodyPosition(contacts, F, opts = {}) {
   else if (hy != null) cy = hy - 1.05;
   else cy = fy + 0.95;
   const faceZ = (y) => y * F.t;
-  const outOf = (com) => (com[2] - faceZ(com[1])) * Math.cos(Math.atan(F.t));
+  // (a natural face's relief: the face out from its plane by F.off, models/climbRock.js reliefOff)
+  const offAt = F.off ?? (() => 0);
+  const outOf = (com) => (com[2] - faceZ(com[1])) * Math.cos(Math.atan(F.t)) - offAt(com[0], com[1]);
+  const onFace = (x, y, d) => add([x, y, faceZ(y)], mul(F.N, d + offAt(x, y)));
   const reachOk = (com, up, tech) => {
     for (const k of contacts) {
       const side = sideX(k.limb);
@@ -401,7 +408,7 @@ export function bodyPosition(contacts, F, opts = {}) {
     }
     return true;
   };
-  const tryAt = (com) => {
+  const tryAt = (com, flag = null) => {
     const d = outOf(com);
     const { tech, twist } = footTech(feet, com, F);
     const drop = Object.values(tech).includes('drop');
@@ -412,6 +419,8 @@ export function bodyPosition(contacts, F, opts = {}) {
     // (his chest and head: clear of the rock; under an overhang it is further out the higher it goes)
     for (const s of [0.3, BD.shoulderUp, BD.head]) if (outOf(add(com, mul(up, s))) < Math.min(CLEAR.chest, CLEAR.head) - 0.01) return null;
     if (!reachOk(com, up, tech)) return { reach: false };
+    // (a flagged leg: its foot within his leg's reach of its hip)
+    if (flag && len(sub(flag.foot, add(com, [sideX(flag.limb) * BD.hipW, 0, 0]))) > BD.leg + 0.02) return { reach: false };
     // a hook pulls: the force on him towards the hold across the face and in to the wall
     let cs = contacts.map((k) => {
       if (tech[k.limb] !== 'heel' && tech[k.limb] !== 'toeHook') return k;
@@ -419,17 +428,18 @@ export function bodyPosition(contacts, F, opts = {}) {
       return { ...k, n: unit(add(add(mul(across, 0.8), mul(F.U, 0.5)), mul(F.N, -0.35))), mu: 0.7, cap: 0.6, kind: tech[k.limb] };
     });
     // close to a face that is not overhanging: his body rests on it (a little below his hips)
-    if (d < 0.22 && !overhang) cs = [...cs, { limb: 'body', p: [com[0], com[1] - 0.25, faceZ(com[1] - 0.25)], n: F.N, mu: 0.4, cap: 1.2, kind: 'body' }];
-    const sol = solveForces(cs, com, opts);
+    if (d < 0.22 && !overhang) cs = [...cs, { limb: 'body', p: onFace(com[0], com[1] - 0.25, 0), n: F.N, mu: 0.4, cap: 1.2, kind: 'body' }];
+    // (his weight acts at his centre of mass: his hips, moved by a flagged leg's weight, ai/climbTech.js)
+    const sol = solveForces(cs, flag ? add(com, flag.shift) : com, opts);
     if (!sol.ok) return { reach: true, sol };
-    // (a turned pelvis is work too: a drop knee only where it pays)
-    const cost = sol.armForce + 0.02 * (d - 0.3) ** 2 + 0.04 * Math.abs(twist);
-    return { reach: true, ok: true, com, d, up, tech, twist, hang: !feetOn, sol, cost };
+    // (a turned pelvis is work too: a drop knee only where it pays; a flag a little, an inside flag more)
+    const cost = sol.armForce + 0.02 * (d - 0.3) ** 2 + 0.04 * Math.abs(twist) + (flag ? (flag.kind === 'flagIn' ? 0.06 : 0.02) : 0);
+    return { reach: true, ok: true, com, d, up, tech, twist, hang: !feetOn, sol, cost, flag: flag ? { limb: flag.limb, kind: flag.kind, p: flag.foot } : null };
   };
   let best = null;
   let anyReach = false;
-  const consider = (com) => {
-    const r = tryAt(com);
+  const consider = (com, flag = null) => {
+    const r = tryAt(com, flag);
     if (!r) return;
     if (r.reach) anyReach = true;
     if (r.ok && (!best || r.cost < best.cost)) best = r;
@@ -438,15 +448,15 @@ export function bodyPosition(contacts, F, opts = {}) {
   if (hm && !feetOn)
     for (const dy of [-0.1, 0, 0.1]) {
       const y = hm[1] - 1.05 + dy;
-      consider([hm[0], y, Math.max(hm[2], faceZ(y) + (CLEAR.hips + 0.05) / Math.cos(Math.atan(F.t)))]);
+      consider([hm[0], y, Math.max(hm[2], faceZ(y) + (CLEAR.hips + 0.05 + offAt(hm[0], y)) / Math.cos(Math.atan(F.t)))]);
     }
   // the search: across, up, out from the face; then finer round the best
-  const grid = (c0, sx, sy, dset) => {
+  const grid = (c0, sx, sy, dset, flag = null) => {
     for (let ix = -1; ix <= 1; ix++)
       for (let iy = -1; iy <= 1; iy++)
         for (const d of dset) {
           const x = c0[0] + ix * sx, y = c0[1] + iy * sy;
-          consider(add([x, y, faceZ(y)], mul(F.N, d)));
+          consider(onFace(x, y, d), flag);
         }
   };
   grid([cx, cy], 0.2, 0.18, overhang && feetOn ? [0.2, 0.25, 0.3, 0.35, 0.4, 0.45] : [0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]);
@@ -455,14 +465,32 @@ export function bodyPosition(contacts, F, opts = {}) {
     const y = c[1];
     grid([c[0], y], 0.08, 0.07, [best.d - 0.05, best.d, best.d + 0.05].filter((d) => d >= CLEAR.hips));
   }
-  if (best) return best;
+  // one foot on, the other free (and a hand on): a flag, if it balances him better (ai/climbTech.js
+  // flagOptions: outside, rear, inside): tried round the best stance, or anywhere if there was none
+  if (feet.length === 1 && hands.length && opts.flags !== false) {
+    const freeL = feet[0].limb === 'footL' ? 'footR' : 'footL';
+    const c0 = best?.com ?? onFace(cx, cy, 0.3);
+    for (const f of flagOptions(freeL, feet[0], c0, F)) {
+      const flag = { ...f, limb: freeL };
+      if (best) grid([best.com[0], best.com[1]], 0.08, 0.07, [best.d], flag);
+      else grid([cx, cy], 0.2, 0.18, overhang ? [0.25, 0.35, 0.45] : [0.2, 0.3, 0.45, 0.6], flag);
+    }
+  }
+  if (best) {
+    // how each foot stands (its edge, a backstep, stemming: ai/climbTech.js footEdges), for drawing
+    const E = footEdges(feet, best.com, F, best);
+    best.tech = E.tech;
+    best.edge = E.edge;
+    best.twist = E.twist;
+    return best;
+  }
   // feet on, no stance: they come off (cut loose) and he hangs from his hands, if he can
   if (feetOn && hands.length && opts.cut !== false) {
     const h = bodyPosition(hands, F, opts);
     if (h.ok) return { ...h, cut: feet.map((k) => k.limb) };
   }
   // no stance holds him: what gives first, from where he would hang
-  const com = add([cx, cy, faceZ(cy)], mul(F.N, 0.3));
+  const com = onFace(cx, cy, 0.3);
   const sol = solveForces(contacts, com, opts);
   return { ok: false, com, d: 0.3, up: torsoDir(com, 0.3, hm, F, feetOn), sol, why: anyReach ? 'no equilibrium' : 'out of reach', slip: sol.slip };
 }
@@ -473,14 +501,14 @@ export const PUMP = { rate: 0.06, rest: 0.035, free: 0.08, start: 0.2 };
 export function stepPump(cl, sol, dt) {
   cl.pump ??= { handL: 0, handR: 0 };
   const used = new Map();
-  if (sol?.contacts) sol.contacts.forEach((K, i) => used.set(K.limb, { load: sol.load[i], kind: K.kind }));
+  if (sol?.contacts) sol.contacts.forEach((K, i) => used.set(K.limb, { load: sol.load[i], kind: K.kind, grip: K.grip }));
   const lev = { novice: 1.35, regular: 1, veteran: 0.8, elite: 0.65 }[cl.level ?? 'regular'] ?? 1;
   for (const hnd of ['handL', 'handR']) {
     const u = used.get(hnd);
     let p = cl.pump[hnd];
     if (!u) p -= PUMP.free * dt; // (shaking it out)
     else {
-      const k = HOLD_KIND[u.kind]?.pump ?? 1;
+      const k = (HOLD_KIND[u.kind]?.pump ?? 1) * (GRIPS[u.grip]?.pump ?? 1);
       const x = Math.max(0, u.load - PUMP.start);
       p += x > 0 ? PUMP.rate * k * lev * Math.pow(x, 1.2) * 2.2 * dt : -PUMP.rest * dt;
     }
@@ -492,7 +520,7 @@ export function stepPump(cl, sol, dt) {
 /* ------------------------------------------------------------------ the climber */
 /** A climber on rock H (extractHolds), starting at the holds given (limb → hold, or { p } to smear). */
 export function newClimber(H, start, opts = {}) {
-  const F = faceFrame(H.spec.lean);
+  const F = faceFrame(H.spec.lean, H.spec);
   // (opts.body: his body, sim/body.js: his reach, legs and trunk: climbDims)
   const cl = { H, F, limbs: {}, pump: { handL: 0, handR: 0 }, level: opts.level ?? 'regular', falling: false, t: 0, dims: climbDims(opts.body), body0: opts.body ?? null };
   for (const l of LIMBS) cl.limbs[l] = start[l] ? (start[l].kind ? { hold: start[l] } : { p: start[l].p }) : null;

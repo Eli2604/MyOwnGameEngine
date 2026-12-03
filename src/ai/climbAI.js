@@ -1,5 +1,7 @@
 import { extractHolds } from '../models/climbRock.js';
-import { newClimber, settle, stepPump, LIMBS, startHolds, nextMove, handAllows, climbLevel, rockFrame, CLEAR, BODY } from './climb.js';
+import { newClimber, settle, stepPump, LIMBS, startHolds, nextMove, handAllows, climbLevel, rockFrame, CLEAR, BODY, bodyPosition, contactOf, sideX } from './climb.js';
+import { requestPlan, PLAN } from './climbPlan.js';
+import { gripFor, handFrame, footFrame, stepTired } from './climbTech.js';
 import { knows } from './skills.js';
 import { ROPE, ropeCatch, anchorOf } from './topRope.js';
 
@@ -63,8 +65,29 @@ export function climbLanes(rec, level = 'regular', allow = () => true) {
 /** A hand near enough the top to mantle over it. */
 export const topped = (cl, S) => ['handL', 'handR'].some((l) => (cl.limbs[l]?.hold?.p[1] ?? -1) > S.h - 0.55);
 
-/** Start up a lane (the man at its foot). */
-export function startAIClimb(m, rec, lane, now = 0) {
+/** The holds he starts on at the foot of a lane, by his skills (null: none there). */
+export function laneStart(m, rec, lane) {
+  const allow = handAllows((a) => knows(m, a));
+  const st = startHolds(holdsOf(rec), [lane.x, 0, 0], allow);
+  return st.handL && st.handR && st.footL && st.footR ? st : null;
+}
+/**
+ * His route read from the foot of a lane (ai/climbPlan.js: in a worker in the browser): a request
+ * to step (`R.step(ms)` → done; R.result). Plans are kept on the rock by lane, level and body: the
+ * scene's climbers read their wall once.
+ */
+export function readRoute(m, rec, lane) {
+  const level = climbLevel((a) => knows(m, a));
+  const st = level && laneStart(m, rec, lane);
+  if (!st) return null;
+  const key = `${lane.x.toFixed(2)}|${level}|${JSON.stringify(m.body ?? null)}`;
+  const P = (rec.plans ??= new Map());
+  if (!P.has(key) || P.get(key).stale) P.set(key, requestPlan(holdsOf(rec), st, { level, body: m.body ?? null, crimp: knows(m, 'crimp') }));
+  return P.get(key);
+}
+
+/** Start up a lane (the man at its foot); `plan` (ai/climbPlan.js) his route read, if he has one. */
+export function startAIClimb(m, rec, lane, now = 0, plan = null) {
   const level = climbLevel((a) => knows(m, a));
   if (!level) return false;
   const allow = handAllows((a) => knows(m, a));
@@ -76,10 +99,23 @@ export function startAIClimb(m, rec, lane, now = 0) {
   // (a top rope over his lane: tied in, ai/topRope.js)
   const rope = rec.spec.topRope && m.roped !== false ? { anchor: anchorOf(rec.spec, lane.x) } : null;
   m.onRock = { rec, frame: rockFrame(rec), cl, allow, level, t0: now, moveT: 0.6, checkT: 0, lane, rope };
+  // his route: the plan he read at the foot (it starts where he is), else he reads it now, on his
+  // first holds (a squad's man)
+  const C = m.onRock;
+  if (plan?.ok && LIMBS.every((l) => (plan.start[l]?.hold ?? null) === (cl.limbs[l]?.hold ?? null))) C.plan = { res: plan, i: 0 };
+  else C.reading = { R: requestPlan(H, cl.limbs, { level, body: m.body ?? null, crimp: knows(m, 'crimp') }), t: 0 };
+  showPlan(m);
   m.path = null;
   m.anim = 'climbRock';
   poseOf(m);
   return true;
+}
+/** How long he reads (or reads again) his route on the rock before he climbs on as he sees fit (s). */
+export const READ_T = 6;
+/** His route for the view (render/climbRoute.js): m.climbPlan { rec, res, i } (none: not shown). */
+function showPlan(m) {
+  const C = m.onRock;
+  m.climbPlan = C?.plan ? { rec: C.rec, res: C.plan.res, i: C.plan.i } : null;
 }
 
 /**
@@ -99,6 +135,17 @@ export function stepAIClimb(m, dt) {
   const cl = C.cl;
   const S = C.rec.spec;
   stepPump(cl, cl.sol, dt);
+  // (his fatigue over the climb: ai/climbTech.js stepTired; draining while he rests)
+  stepTired(cl, C.rest ? 0 : (cl.sol?.armForce ?? 0.4), dt, !!C.rest);
+  // a hold broken under a hand or a foot: that limb off it, and his route read again (below)
+  for (const l of LIMBS)
+    if (cl.limbs[l]?.hold?.broken) {
+      cl.limbs[l] = null;
+      C.checkT = 2;
+      C.rest = null;
+      if (C.from?.limb === l) C.from = null;
+      C.replan = true;
+    }
   C.checkT += dt;
   if (C.checkT > 1 || ['handL', 'handR'].some((h) => cl.limbs[h] && cl.pump[h] >= 1)) {
     C.checkT = 0;
@@ -118,9 +165,54 @@ export function stepAIClimb(m, dt) {
     C.topOut = startTopOut(C);
     return topOutStep(m, 0);
   }
+  // reading his route (on his first holds, or again after a hold broke or a move did not go): he
+  // holds on, his forearms pumping, until it is read, or climbs on as he sees fit after READ_T
+  if (C.replan && !C.reading && !C.from) {
+    C.replan = false;
+    C.plan = null;
+    C.reading = { R: requestPlan(cl.H, cl.limbs, { level: C.level, body: cl.body0, crimp: C.allow({ kind: 'crimp' }, 'handL'), pump: cl.pump, last: cl.last }), t: 0 };
+    showPlan(m);
+  }
+  if (C.reading) {
+    C.reading.t += dt;
+    if (C.reading.R.step(PLAN.budget)) {
+      const res = C.reading.R.result;
+      C.reading = null;
+      if (res?.ok && LIMBS.every((l) => (res.start[l]?.hold ?? null) === (cl.limbs[l]?.hold ?? null))) C.plan = { res, i: 0 };
+      C.moveT = Math.min(C.moveT, 0.5);
+      showPlan(m);
+    } else if (C.reading.t < READ_T || C.from) {
+      poseOf(m, dt);
+      return 'climbing';
+    } else C.reading = null;
+  }
+  // resting where his route has a rest: each arm shaken out in turn, his feet on
+  if (C.rest) {
+    restStep(m, dt);
+    poseOf(m, dt);
+    return 'climbing';
+  }
   C.moveT -= dt;
+  if (C.moveT <= 0 && C.restNext) {
+    C.rest = { t: C.restNext, hand: null, sw: 0 };
+    C.restNext = null;
+    poseOf(m, dt);
+    return 'climbing';
+  }
   if (C.moveT <= 0) {
-    const m2 = nextMove(cl, [0, 1, 0], C.allow);
+    // the next move: his route's (if its hold is there and the stance holds him), else as he sees fit
+    let m2 = null, step = null;
+    const P = C.plan;
+    if (P && P.i < P.res.steps.length) {
+      step = P.res.steps[P.i];
+      if (step.hold?.broken) {
+        C.replan = true;
+        poseOf(m, dt);
+        return 'climbing';
+      }
+      m2 = { limb: step.limb, hold: step.hold };
+    }
+    if (!m2) m2 = nextMove(cl, [0, 1, 0], C.allow);
     if (!m2) return fallOff(m, true);
     // (where the limb comes from; one that was off: where it was drawn, flagged out to its own side
     // or hanging; else from below his hips)
@@ -128,12 +220,42 @@ export function stepAIClimb(m, dt) {
     const was = cl.limbs[m2.limb]?.hold?.p ?? cl.limbs[m2.limb]?.p ?? (drawnAt ? C.frame.toLocal(drawnAt) : null) ?? add(cl.com, mul(cl.body?.up ?? cl.F.U, m2.limb.startsWith('foot') ? -0.85 : 0.6));
     C.from = { limb: m2.limb, p: was.slice(), com: (C.drawn?.com ?? cl.com).slice(), up: (C.drawn?.up ?? cl.body?.up ?? cl.F.U).slice() };
     C.moveE = 0;
+    // (the weight shift before a reach: where his hips go on the other three, ai/climb.js bodyPosition)
+    const hand = m2.limb.startsWith('hand');
+    const rest3 = LIMBS.filter((l) => l !== m2.limb && cl.limbs[l]).map((l) => contactOf(l, cl.limbs[l], cl.F, cl));
+    const mid = hand && rest3.length >= 2 ? bodyPosition(rest3, cl.F, { dims: cl.dims, cut: false }) : null;
+    C.from.mid = mid?.ok && !mid.hang ? mid.com : null;
+    C.from.midUp = C.from.mid ? mid.up : null;
+    C.from.kind = step?.kind ?? 'static';
+    // (tired, his feet go on less cleanly: now and then one set down off its spot and put right)
+    C.from.sloppy = !hand && (cl.tired ?? 0) + (C.level === 'regular' ? 0.15 : 0) > 0.3 && (((P?.i ?? 0) + Math.floor(cl.t)) % 3 === 0);
+    const undo = cl.limbs[m2.limb];
     cl.last = m2.limb; // (the next move: the other kind of limb, across from this one: nextMove)
-    cl.limbs[m2.limb] = { hold: m2.hold };
-    if (!settle(cl).ok) cl.falling = true;
-    C.moveT = (MOVE_T[C.level] ?? 1.4) * (1 + 0.6 * Math.max(cl.pump.handL, cl.pump.handR));
-    // (a step up and the push on it take longer than a reach: ~0.9 s against 0.6)
-    C.moveDur = m2.limb.startsWith('foot') ? Math.min(0.9, C.moveT * 0.75) : Math.min(0.6, C.moveT * 0.6);
+    cl.limbs[m2.limb] = { hold: m2.hold, grip: hand ? (step?.grip ?? gripFor(m2.hold, m2.limb, cl.com, cl)) : null };
+    if (!settle(cl).ok) {
+      if (step) {
+        // (a planned move that does not hold him as he is: back, and his route read again)
+        cl.limbs[m2.limb] = undo;
+        C.from = null;
+        if (!settle(cl).ok) cl.falling = true;
+        C.replan = true;
+        C.moveT = 0.4;
+        if (cl.falling) return fallOff(m);
+        poseOf(m, dt);
+        return 'climbing';
+      }
+      cl.falling = true;
+    }
+    if (P && step) {
+      P.i++;
+      if (step.rest) C.restNext = step.rest;
+      showPlan(m);
+    }
+    // (slower as he pumps and tires)
+    C.moveT = (MOVE_T[C.level] ?? 1.4) * (1 + 0.6 * Math.max(cl.pump.handL, cl.pump.handR) + 0.5 * (cl.tired ?? 0));
+    // (a step up and the push on it take longer than a reach: ~0.9 s against 0.7; a deadpoint is quick)
+    const quick = C.from.kind === 'deadpoint' || C.from.kind === 'dyno';
+    C.moveDur = !hand ? Math.min(0.9, C.moveT * 0.75) : quick ? 0.45 : Math.min(0.7, C.moveT * 0.62);
   }
   poseOf(m, dt);
   return 'climbing';
@@ -225,6 +347,44 @@ function topOutStep(m, dt) {
   return 'topping';
 }
 
+/**
+ * A rest on his route (ai/climbPlan.js: where he would be tired and the stance is good): each arm
+ * in turn off its hold, hanging straight down by his side and shaken (the more pumped first), while
+ * he hangs on the other three; his pump and fatigue drain (ai/climb.js stepPump: a free hand;
+ * ai/climbTech.js stepTired). A hand that cannot come off (the stance would not hold him) ends it.
+ */
+export const REST = { each: 1.6 };
+function restStep(m, dt) {
+  const C = m.onRock, cl = C.cl, R = C.rest;
+  R.t -= dt;
+  R.sw -= dt;
+  if (R.sw > 0 && R.t > 0) return;
+  // (the shaken hand back on its hold)
+  if (R.hand) {
+    cl.limbs[R.hand] = R.held;
+    R.hand = R.held = null;
+    settle(cl);
+  }
+  if (R.t <= 0) {
+    C.rest = null;
+    C.moveT = 0.3;
+    return;
+  }
+  const order = ['handL', 'handR'].sort((a, b) => cl.pump[b] - cl.pump[a]);
+  const h = R.last === order[0] ? order[1] : order[0];
+  const held = cl.limbs[h];
+  const three = LIMBS.filter((l) => l !== h && cl.limbs[l]).map((l) => contactOf(l, cl.limbs[l], cl.F, cl));
+  const b = held ? bodyPosition(three, cl.F, { dims: cl.dims, cut: false }) : null;
+  if (!b?.ok || b.hang) {
+    C.rest = null;
+    C.moveT = 0.3;
+    return;
+  }
+  cl.limbs[h] = null;
+  settle(cl);
+  Object.assign(R, { hand: h, held, last: h, sw: REST.each });
+}
+
 /** How long he lies where he landed before he gets up (s); hurt worse than this, he stays down. */
 export const FALL = { lie: 2.5, hurt: 45 };
 
@@ -263,7 +423,7 @@ function hangPose(m, h) {
     handL: [h[0] - 0.06, h[1] + 0.55, h[2] - 0.05], handR: [h[0] + 0.06, h[1] + 0.45, h[2] - 0.05],
     footL: [h[0] - 0.18, h[1] - 0.8, fz(h[1] - 0.8)], footR: [h[0] + 0.18, h[1] - 0.75, fz(h[1] - 0.75)],
   };
-  C.pose = climbPose(C.cl, C.frame, h, [0, 1, 0], pts);
+  C.pose = climbPose(C.cl, C.frame, h, [0, 1, 0], pts, { grips: false });
   m.p = [C.pose.hips[0], C.pose.hips[1] - 0.97, C.pose.hips[2]];
   m.yaw = C.pose.yaw;
 }
@@ -399,16 +559,46 @@ export function poseOf(m, dt = 0) {
   if (C.from && C.moveDur) {
     C.moveE = Math.min(1, (C.moveE ?? 0) + dt / C.moveDur);
     const t = C.moveE;
-    // a hand: his hips over first, the first half; the hand in the second, lifted off the rock.
-    // A foot: the foot up first onto its hold, his hips where they were; then he stands up on it,
-    // his hips rising over it (before, his hips went up first, as if pushed up by nothing, and
-    // the foot came after them)
+    // A hand: the weight shift first (his hips over onto the other three: C.from.mid, ai/climb.js
+    // bodyPosition), then the reach, the hand lifted off the rock, his hips on to where they hang
+    // after it. A deadpoint: a dip, the drive (his hips up past where they will hang) and the hand
+    // caught at the top of it, as his body stops; a dyno the same, further, the other hand off a
+    // moment. A foot: the foot up first onto its hold, his hips where they were; then he stands up
+    // on it, his hips rising over it (tired, now and then set down off its spot and put right).
     const foot = C.from.limb.startsWith('foot');
-    const eh = foot ? smooth(Math.min(1, Math.max(0, (t - 0.4) / 0.6))) : smooth(Math.min(1, t / 0.5));
-    const el = foot ? smooth(Math.min(1, t / 0.5)) : smooth(Math.max(0, (t - 0.35) / 0.65));
-    com = C.from.com.map((v, i) => v + (cl.com[i] - v) * eh);
-    up = unit(C.from.up.map((v, i) => v + (up[i] - v) * eh));
-    const to = pts[C.from.limb];
+    const kind = C.from.kind ?? 'static';
+    const lerp = (a, q, k) => a.map((v, i) => v + (q[i] - v) * k);
+    let el, eh;
+    if (foot) {
+      eh = smooth(Math.min(1, Math.max(0, (t - 0.4) / 0.6)));
+      el = smooth(Math.min(1, t / 0.5));
+      com = lerp(C.from.com, cl.com, eh);
+    } else if (kind === 'deadpoint' || kind === 'dyno') {
+      const peak = 0.68, over = kind === 'dyno' ? 0.12 : 0.05;
+      const top = add(cl.com, mul(F.U, over));
+      const dip = t < 0.22 ? Math.sin((Math.PI * t) / 0.22) * 0.05 : 0;
+      com = t < peak ? add(lerp(C.from.com, top, smooth(t / peak)), mul(F.U, -dip)) : lerp(top, cl.com, smooth((t - peak) / (1 - peak)));
+      el = smooth(Math.min(1, Math.max(0, (t - 0.18) / (peak - 0.18))));
+      eh = Math.min(1, t / peak);
+      // (a dyno: the other hand off too, at the top of the jump)
+      const o = C.from.limb === 'handL' ? 'handR' : 'handL';
+      if (kind === 'dyno' && pts[o] && t > 0.4 && t < 0.75) pts[o] = add(pts[o], add(mul(F.N, 0.07), mul(F.U, 0.05)));
+    } else {
+      const mid = C.from.mid ?? lerp(C.from.com, cl.com, 0.4);
+      const midUp = C.from.midUp ?? unit(lerp(C.from.up, up, 0.4));
+      // (his torso with his hips: each stance's own, so his chest and head stay off the rock)
+      const a = t < 0.42 ? smooth(t / 0.42) : smooth((t - 0.42) / 0.58);
+      com = t < 0.42 ? lerp(C.from.com, mid, a) : lerp(mid, cl.com, a);
+      up = unit(t < 0.42 ? lerp(C.from.up, midUp, a) : lerp(midUp, up, a));
+      eh = null;
+      el = smooth(Math.max(0, (t - 0.38) / 0.62));
+    }
+    if (eh != null) up = unit(C.from.up.map((v, i) => v + (up[i] - v) * eh));
+    let to = pts[C.from.limb];
+    if (to && foot && C.from.sloppy) {
+      const miss = t < 0.55 ? 1 : Math.max(0, 1 - (t - 0.55) / 0.25);
+      to = add(to, mul([sideX(C.from.limb) * 0.05, 0.035, 0], miss));
+    }
     if (to && t < 1) pts[C.from.limb] = C.from.p.map((v, i) => v + (to[i] - v) * el + F.N[i] * Math.sin(Math.PI * el) * 0.1);
     if (t >= 1) {
       C.from = null;
@@ -442,8 +632,16 @@ export function poseOf(m, dt = 0) {
     up = s.up;
     S.vel = [0, Math.sin(S.a) * S.w * L, Math.cos(S.a) * S.w * L].map((v) => v * 0.7);
   } else C.swing = null;
+  // shaking out on a rest: that arm hanging straight down from his shoulder, shaken
+  const R = C.rest;
+  if (R?.hand) {
+    const D = cl.dims ?? BODY;
+    const sh = add(add(com, mul(up, D.shoulderUp)), [sideX(R.hand) * (D.shoulderW + 0.04), 0, 0]);
+    const tt = cl.t;
+    pts[R.hand] = add(add(sh, [Math.sin(tt * 17) * 0.035, -D.arm * 0.92, 0]), mul(F.N, 0.1 + Math.sin(tt * 11) * 0.02));
+  }
   C.drawn = { com, up };
-  C.pose = climbPose(cl, W, com, up, pts);
+  C.pose = climbPose(cl, W, com, up, pts, { shake: R?.hand ?? null });
   m.p = [C.pose.hips[0], C.pose.hips[1] - 0.97, C.pose.hips[2]];
   m.yaw = C.pose.yaw;
   return C.pose;
@@ -455,13 +653,19 @@ export function poseOf(m, dt = 0) {
  * flagged out to the side as a counterweight; hanging, his legs straight down his body's line
  * (off the rock: on a face that is not overhanging, his toes on it).
  */
-export function climbPose(cl, W, com, up, pts) {
+export function climbPose(cl, W, com, up, pts, o = {}) {
   const F = cl.F;
   const b = cl.body ?? {};
   pts = { ...pts };
   const tech = { L: b.tech?.footL ?? null, R: b.tech?.footR ?? null };
   for (const [l, s] of [['footL', -1], ['footR', 1]]) {
     if (pts[l]) continue;
+    // a flag (ai/climbTech.js flagOptions, chosen in his statics): out, behind or inside
+    if (b.flag?.limb === l && !b.hang) {
+      pts[l] = b.flag.p;
+      tech[l.slice(-1)] = b.flag.kind;
+      continue;
+    }
     if (b.hang) {
       const q = add(add(com, mul(up, -0.9)), [s * 0.12, 0, 0]);
       const o = outOf(F, q);
@@ -473,8 +677,29 @@ export function climbPose(cl, W, com, up, pts) {
       tech[l.slice(-1)] = 'flag';
     }
   }
+  // the grips and the feet (ai/climbTech.js): each hand's palm and fingers by its hold, each foot's
+  // toe and sole by how it stands, its ankle back from the toes on the hold (none hanging or on a rope)
+  const grip = {}, foot = {};
+  if (o.grips !== false && cl.limbs) {
+    for (const l of ['handL', 'handR']) {
+      const a = cl.limbs[l];
+      if (!pts[l] || !a?.hold || o.shake === l) continue;
+      const g = a.grip ?? gripFor(a.hold, l, com, cl);
+      const fr = handFrame(g, a.hold, F, l);
+      grip[l.slice(-1)] = { name: g, palm: W.dirToWorld(fr.palm), fingers: W.dirToWorld(fr.fingers) };
+    }
+    for (const l of ['footL', 'footR']) {
+      const k = l.slice(-1);
+      if (!pts[l] || b.hang || tech[k] === 'hang') continue;
+      const fr = footFrame(tech[k] ?? (cl.limbs[l]?.hold ? 'toe' : 'smear'), b.edge?.[l] ?? 'inside', pts[l], F, l, cl.limbs[l]?.hold ?? null);
+      foot[k] = { toe: W.dirToWorld(fr.toe), sole: W.dirToWorld(fr.sole), edge: b.edge?.[l] ?? null };
+      pts[l] = fr.ankle;
+    }
+  }
   const out = W.dirToWorld(F.N);
   return {
+    grip,
+    foot,
     hips: W.toWorld(com),
     torso: W.dirToWorld(up),
     twist: b.twist ?? 0,
