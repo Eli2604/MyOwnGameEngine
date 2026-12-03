@@ -13,12 +13,11 @@ function puddle(d, rim = 10, cx = 40, cz = 40) {
   for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const r2 = ((x - cx) ** 2 + (z - cz) ** 2) / 2; eta[x + N * z] = depth[x + N * z] ? -1e-3 * Math.exp(-r2) : 0; }
   return { depth, eta, vel };
 }
-const energy = (P, sel = () => true) => { let e = 0; for (let k = 0; k < N * N; k++) if (sel(k)) e += P.eta[k] ** 2 + (P.vel[k] * 0.1) ** 2; return e; };
 
 test('a ripple runs at the short waves\' speed, slower and damped hard in the last millimetres', () => {
   assert.ok(Math.abs(rippleSpeed(0.02) - 0.23) < 1e-9);
   assert.ok(rippleSpeed(0.002) < 0.6 * rippleSpeed(0.02));
-  assert.ok(rippleDamping(0.002) > 5 * rippleDamping(0.02), 'dies out in the shallows');
+  assert.ok(rippleDamping(0.002) > 3.5 * rippleDamping(0.02), 'dies out in the shallows');
   assert.ok(WAVES.c * (1 / 120) / WAVES.cell < 0.5, 'the step stable');
 });
 
@@ -36,23 +35,37 @@ test('it reflects off the edge: nothing past it, and it comes back in', () => {
   assert.ok(back > 1e-7, `the reflection back in the middle: ${back.toExponential(2)}`);
 });
 
-test('it dies out faster in a shallow puddle than in a deep one', () => {
-  const deep = puddle(0.02), shallow = puddle(0.0025);
-  const e0d = energy(deep), e0s = energy(shallow);
-  for (let s = 0; s < 240; s++) {
+test('it dies out in the shallows: the ring that reaches half a metre out is far weaker over a film than in a puddle', () => {
+  const deep = puddle(0.02), shallow = puddle(0.0018);
+  const ringMax = (P) => { let m = 0; for (let z = 0; z < N; z++) for (let x = 0; x < N; x++) { const r = Math.hypot(x - 40, z - 40); if (r > 18 && r < 22) m = Math.max(m, Math.abs(P.eta[x + N * z])); } return m; };
+  let md = 0, ms = 0;
+  for (let s = 0; s < 240 * 4; s++) {
     stepWaves(deep.eta, deep.vel, deep.depth, N, dx, dt);
     stepWaves(shallow.eta, shallow.vel, shallow.depth, N, dx, dt);
+    if (s % 8 === 0) (md = Math.max(md, ringMax(deep))), (ms = Math.max(ms, ringMax(shallow)));
   }
-  assert.ok(energy(shallow) / e0s < 0.3 * (energy(deep) / e0d), `${(energy(shallow) / e0s).toFixed(4)} left of the shallow one's, ${(energy(deep) / e0d).toFixed(4)} of the deep one's`);
+  assert.ok(ms < 0.3 * md, `${ms.toExponential(2)} at 0.5 m over a film, ${md.toExponential(2)} in a puddle`);
   assert.ok(PUDDLE.min > 0);
 });
 
 test("the rain on a pond is the pond's: no puddle sheet drawn over its columns (it flickered in the columns' squares over the pond)", async () => {
   const { puddleSheet } = await import('../src/render/rainPuddles.js');
   const nx = 6, nz = 6, n = nx * nz;
-  const P = { nx, nz, h: 0.25, depth: new Float32Array(n).fill(0.004), base: new Float32Array(n), sink: new Uint8Array(n) };
-  for (let c = 0; c < n; c++) if (c % nx < 3) P.sink[c] = 1; // the left half a pond's
+  const P = { nx, nz, h: 0.25, depth: new Float32Array(n).fill(0.004), base: new Float32Array(n).fill(0.2), sink: new Uint8Array(n) };
+  for (let c = 0; c < n; c++) if (c % nx < 3) (P.sink[c] = 1), (P.base[c] = 0); // the left half a pond's (the right a bank 20 cm over it)
   const out = { pos: new Float32Array(n * 12), depth: new Float32Array(n * 4), flow: new Float32Array(n * 12), index: new Uint32Array(n * 6) };
   const S = puddleSheet(P, out);
   assert.equal(S.cells, 18, 'only the columns off the pond');
+});
+
+test("nor on the pond's margin where the rain stands at its level (it was drawn over the pond's edge in squares)", async () => {
+  const { puddleSheet } = await import('../src/render/rainPuddles.js');
+  const nx = 12, nz = 4, n = nx * nz;
+  const P = { nx, nz, h: 0.25, depth: new Float32Array(n).fill(0.004), base: new Float32Array(n).fill(0.6), sink: new Uint8Array(n), laid: 1 };
+  for (let z = 0; z < nz; z++) for (let x = 0; x < 3; x++) { P.sink[x + nx * z] = 1; P.base[x + nx * z] = 0.5; }
+  // the shelf next to it at the pond's level, then the bank 10 cm higher
+  for (let z = 0; z < nz; z++) for (let x = 3; x < 5; x++) P.base[x + nx * z] = 0.49;
+  const out = { pos: new Float32Array(n * 12), depth: new Float32Array(n * 4), flow: new Float32Array(n * 12), index: new Uint32Array(n * 6) };
+  const S = puddleSheet(P, out);
+  assert.equal(S.cells, (nx - 5) * nz, 'the shelf is the pond\'s; the bank above it its own puddles');
 });

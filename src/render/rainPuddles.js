@@ -167,15 +167,52 @@ diffuseColor.a = max(diffuseColor.a, pm * 0.95 * smoothstep(0.0005, 0.004, vPD))
  * out: { pos, depth, flow, index } typed arrays filled; returns { vertices, triangles, levels }
  * (levels: the heights it lies at by 10 cm and where, for the mirror: render/waterMirror.js).
  */
+/**
+ * Round the sinks (a pond, a river, the sea: P.sink) the level of their water, per column within
+ * PUDDLE_MARGIN columns of one (-Infinity elsewhere): the puddles' water standing up to it there is
+ * theirs (puddleSheet). Kept on P until its layout changes.
+ */
+export function pondMargin(P) {
+  const { nx, nz, sink, base } = P;
+  if (P._margin && P._marginOf === sink && P._marginV === P.laid) return P._margin;
+  const m = new Float32Array(nx * nz).fill(-Infinity);
+  const r = PUDDLE_MARGIN;
+  for (let z = 0; z < nz; z++)
+    for (let x = 0; x < nx; x++) {
+      const s = x + nx * z;
+      if (!sink[s]) continue;
+      for (let dz = -r; dz <= r; dz++)
+        for (let dx = -r; dx <= r; dx++) {
+          const xx = x + dx, zz = z + dz;
+          if (xx < 0 || zz < 0 || xx >= nx || zz >= nz) continue;
+          const k = xx + nx * zz;
+          if (base[s] > m[k]) m[k] = base[s];
+        }
+    }
+  P._margin = m;
+  P._marginOf = sink;
+  P._marginV = P.laid;
+  return m;
+}
+const PUDDLE_MARGIN = 3;
+
 export function puddleSheet(P, out, maxCells = MAX) {
   const { nx, nz, h, depth, base } = P;
   const vx = P.vx, vz = P.vz, sed = P.sed;
   const NX = nx + 1;
-  // (not over a pond, a river, the sea: the rain on them is handed to their own water each step
-  // (sim/runoff.js handOff), and between two hand-offs it stood there a moment as a sheet in the
-  // columns' squares over the pond's smooth surface: the pond switching between the two looks)
+  // (not over a pond, a river, the sea, nor on the margin round them where it stands at their level:
+  // the rain on them is handed to their own water (sim/runoff.js handOff), and between two hand-offs
+  // it stood a moment as a sheet in the columns' squares over the pond's shelf, drawn over the
+  // pond's own sheet with the shelf's terraces seen through it: the pond switching between that and
+  // its smooth surface as the margin filled and drained)
   const sink = P.sink;
-  const wet = (cx, cz) => cx >= 0 && cz >= 0 && cx < nx && cz < nz && depth[cx + nx * cz] >= PUDDLE.min && !(sink && sink[cx + nx * cz]);
+  const margin = sink ? pondMargin(P) : null;
+  const wet = (cx, cz) => {
+    if (cx < 0 || cz < 0 || cx >= nx || cz >= nz) return false;
+    const c = cx + nx * cz;
+    if (depth[c] < PUDDLE.min || (sink && sink[c])) return false;
+    return !(margin && base[c] + depth[c] < margin[c] + 0.04); // (4 cm over its level: still the pond's)
+  };
   const corner = (P._corner?.length === NX * (nz + 1) ? P._corner : (P._corner = new Int32Array(NX * (nz + 1)))).fill(-1);
   const { pos, depth: dep, flow, index } = out;
   const maxV = Math.floor(dep.length);
