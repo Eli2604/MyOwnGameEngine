@@ -2502,6 +2502,139 @@ struck (`partAt(c, zone, local)`) and hurts it (`vehiclePartHit`, by `PART_HP`: 
 Whoever drives feels it through `wreckInput` (sim/suvParts.js → `partsInput`). `partsOf(c)` says
 what is left.
 
+## One vehicle physics path (PLAN3 DV)
+
+Vehicles behaved differently scene by scene (the winter road's cars, the armour range's tank and
+crushed car, the SUV track's crash). The audit, 2026-12-03, of what each kind does on each count,
+and what is now shared.
+
+### The audit: how each kind meets the world
+
+| kind | ground contact | other vehicles | structures (voxels) | props | people | damage | crushing, debris |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **car, van, truck, bus** (models/car.js; the city's buses near you are these) | the rigid-body core (physics/carCore.js): a chassis on four springs over `env.ground` (sim/cars.js `smoothGround` → sim/groundContact.js `wheelContact`: ruts, sinkage, grip) | the core's contacts with every other core car (`carsCollided`) | the core's contacts with the voxels (`vehicleCollider`) → `hitSomething` | dynamic bodies in the same world (`struck`: debris, a drum, a boat) | bodies near a moving car (physics/peopleCore.js `peopleNear`, `runOver`) | `crashWatch` (Δv) → sim/suvParts.js `crashDamage`: crashDeform, crashGlass, tearOff, wheels, engine; `damage` by the impact | `ramStructure` (below) |
+| **SUV** (sim/suvDynamics.js, its own per-wheel model) | its own wheels on `env.ground` | `collideCars` among the own models only | `collideWorld` (planar: put back, the closing velocity taken out) → `hitSomething` + `suvImpact` (its parts) | voxel props as voxels | `collidePeople` | as a car, plus its parts (`suvImpact`, sim/suvParts.js) | as a car |
+| **tank** (sim/tankDynamics.js) | the ground under its tracks, riding up what is lower than its climb (`CLIMB` 1.1 m) and a crushed car (`rideHeight`) | `collideCars` among the own models; a car under its bow by rule (sim/tankCrush.js) | `crushAhead` → sim/tankCrush.js: a bending check per probe across its bow (`breaksInBending`, mass vs push: blocked), the rest broken out | `crushLoose` (drums, crates flattened), saplings snapped | `collidePeople` | its armour: a twentieth of a car's | the car crushed by rule (roof to the sills: `CAR_ROOF`), the structure by `ramStructure` |
+| **bike** (sim/bikeDynamics.js) | its own two wheels | `collideCars` among the own models | `collideBike` → `hitSomething` | as voxels | `collidePeople` | the rider thrown (sim/occupants.js) | none |
+| **boat on land** (sim/boats.js, physics/boatCore.js) | its keel's furrow in the soft beds (sim/groundContact.js `boatGround`; the boat collider has no beds) | other boats' bodies | its hull's points against the voxels | bodies | none (boats do not meet people) | sim/shipDamage.js for ships | none |
+
+What differed (and was what the user saw):
+
+- **A car on the core and a vehicle on its own model never met.** `stepCarList` stepped the core
+  cars in their physics world and the SUV, tanks and bikes apart, with `collideCars` only among the
+  latter: a car drove through the SUV or a tank's side as if it were not there.
+- **What a vehicle broke depended on who rammed it.** A car or the SUV cracked three spheres round
+  the contact point by a "force" clamped to 0.3–4 (sim/crush.js `crush`), whatever the energy, at
+  the contact's height (the winter bridge's parapet: the point was over its top, and a 1.5 t car at
+  11 m/s broke none of it); the tank crushed spheres of a fixed force across its bow, its own crushed
+  car's voxels too.
+- **Damage between cars** was (v/30)² of the closing speed for both cars whatever their masses.
+
+### The shared path
+
+- **Collision** (sim/cars.js): the core's contacts among core cars as before; every pair across the
+  two paths (a core car against the SUV, a tank, a bike) through the same box test and impulse as
+  the own models' (`collideCars` with a pair filter, after both have stepped; what it moves of a
+  core car reaches its body at the next step through `adoptWrites`). A tank driving onto a car ahead
+  of it is left to its crushing rules (`ridden`), not pushed apart.
+- **Damage between vehicles** (`vehiclesMet`, the core's contacts and the boxes alike): each takes
+  the change of speed it felt, Δv = v·m_other/(m_a + m_b)·(1 + e), as the wall crash that stops it
+  as hard ((Δv/1.2 / 26)², a tank a twentieth), the SUV its part there, a battery's cells crushed;
+  one impact (the sound). The crush, the glass, the parts and the people are the Δv each felt
+  (`crashWatch` → `crashDamage`), as before.
+- **Structures** (sim/crush.js `ramStructure`, for every vehicle, from `hitSomething` and the
+  tank's `tankCrush`): the structure's share of the energy the vehicle brings (`RAM_SHARE`: a car's
+  crumple zone takes 60 %, a tank's hull 15 %) breaks out the voxels of the face it presses with (its
+  bumper to its bonnet across its width; a tank's glacis over what its tracks climb), nearest first,
+  each costing its tensile strength × its volume × `RAM_WORK` (0.06: calibrated on the SUV's ram
+  through the test track's brick wall, 14 m/s); what is left cracks the next one (`w.crack`, counted
+  against it the next time: a push that cracks it a little each tick breaks it in the end). What
+  breaks comes away as rigid lumps of up to four voxels where the world has rigid bodies (bricks,
+  blocks), else as flying voxels, thrown on along the push fast enough to clear their own cell; its
+  dust goes into the shared dust volume (sim/groundDust.js); the place is marked for the load check
+  (sim/collapse.js `markDamaged`, now in sim/collapseMarks.js), so a lintel, a floor or a roof that
+  lost its support sags and comes down. Not the ground, liquids, steel plate, nor any vehicle's own
+  voxels. The tank's bending rule (`breaksInBending`, too heavy to shove) stays the limit: what does
+  not break by it stops the tank; what does is broken out by the work its tracks do over the tick
+  (push × the way it went), the tank slowed by that work against its 62 t (F = E / (u dt)), its
+  tracks driving it on again.
+- **Ground contact**: each kind keeps its own ground model (the core's springs, the SUV's wheels,
+  the tank's tracks), all over the same `env.ground` (sim/groundContact.js). Two fixes in it: a
+  core car's wheels are drawn where its tyres meet the ground (render/cars.js `wheelLift`: the chassis
+  dips up to ~0.16 m on its springs braking or loaded, and the wheels drawn on it went into the road
+  with it); and a tank climbs only what is lower than its climb (`CLIMB`, sim/tankCrush.js) unless
+  it is the ground or a heap of rubble (what broke away and landed is marked `F_BROKEN`, sim/vessels.js
+  and the rigid chunks: `voxelGround` says `rubble`), no steeper than ~37° for the way it went, and
+  what lies on a vehicle (bricks on its deck) is no one's ground (`voxelGround`): a house's walls of
+  1 m voxels were a stair to its roof, and the bricks falling on its own hull lifted it 9 m.
+
+### What was wrong where, and why
+
+- **winterRoad (winterPass)**: the cars collide on the core (two of them met on the bridge's ice in
+  the browser, both crumpled: 0.31 and 0.18 m); the "burst like an explosion at the rear" was the
+  exhaust's plume: at a few frames a second each frame's dozen puffs were all put at the pipe's
+  point, a dense white ball a frame behind every car (render/carWinter.js: now strung along the way
+  the pipe went in the frame and aged by it, each fainter, the vapour a veil); the "sinking" was the
+  wheels drawn on the chassis as it dipped on its springs (above); the parapet broke none of itself
+  (above: the contact point over its top and a force not by the energy; now the corner of its end
+  comes off at 11 m/s). A car into an SUV, a tank or a bike went through it (above).
+- **armourRange**: the crushed car's "floating parts" were its steering wheel, drawn at its height
+  over the body flattened to its sills (render/cars.js: now down with the roof and gone into the dash
+  once it is folded in); the crushed car could also be shoved 16 m ahead of the tank by the new
+  cross-path collision before its rules took it (`ridden`). The wall pieces that "disappear and come
+  back" were the voxels the tank's crush knocked off at 1–3.5 m/s: on the range's 1 m grid they fell
+  back into their own cells (gone while they flew, back when they landed); every piece now clears
+  its cell (`crush` and `ramStructure`). The ash "like lava" was a burnt cell of grass turned into a
+  full cell of ash (150 kg/m³, from 4 kg/m³ of grass) whose core, 1 m of an insulator, held its
+  heat for days (still 1014 °C a minute on, drawn glowing): ash is now as much as is left (its share
+  of what burnt at its own density, sim/simulation.js; charcoal, which burns on, keeps its cell), a
+  film at the temperature of its surface, cooling as the fire round it passes. The tank's driver was killed by the bricks of the
+  house it drove through (ai/enemies.js `debrisHits` and sim/collapse.js now skip a man under
+  armour, `inCar` a tank).
+- **The house on the tank's lap** (scenarios.js armourRange, a furnished brick house, 7 × 5 m, at
+  (116, 73.5), its gable ends square to the leg from (122, 65) to (110, 82), the lap's 'ram' legs
+  straight through it): the tank, 5.6 m/s before it, is slowed to ~1.5 m/s breaking out ~100 voxels
+  (its walls, windows, furniture), the roof and what the walls held fall by the load check (~90
+  more), and it rides on over the rubble and the slab (up 1.5–3 m on the 1 m grid) back to its speed.
+  A heavy one (concrete, 0.5 m walls, two storeys) stops it at its wall (test/oneVehicles.test.js).
+- **suvTrack**: its crash is the reference and unchanged (the Δv, the crush, the parts, the driver
+  through the windscreen: test/carCrash.test.js); the wall loses more of itself to the ram (~34 of
+  its cells at the first ram where the spheres took ~20), thrown on as rigid lumps.
+
+### Cost
+
+Node (the laptop, `%TEMP%/claude/oneVehicles-work/bench.mjs`, the whole step at 1/30 s): winterPass
+56–70 ms a step before and 60–77 after across runs (the machine's noise is ±5 ms; the vehicles'
+own code in a CPU profile, 20 s of it: cars.js, carCore, groundContact, the physics world and the
+voxel collider 790 ms before, 915 after, +0.2 ms a step, most of it `voxelGround`'s look at what a
+ground voxel lies on); armourRange 23.7 ms a step before, 21.8 after (with the house). The
+cross-path collision is a box test per pair across the paths, only when a scene has both kinds;
+`ramStructure` runs only at an impact or a tank's push (a sphere's voxels sorted: well under a
+millisecond for a car's ram on the 0.25 m grid, a tank's tick on the 1 m grid).
+
+**Captures** (headless GPU Chrome at high, `%TEMP%/claude/oneVehicles-work/shots`; frames 100–270 ms
+there whatever is drawn, the loads 3–4 min): before-wp-red-rear, before-wp-van-rear,
+before-wp-truck-rear, before-wp-red-side (a white ball behind every car, a frame's puffs) against
+after-wp-* (a thin trail); after3-headOn2-* (the red car, 1.4 t, and the box van, 2.2 t, at 10 m/s
+each: the car thrown back at 4.5 m/s, crushed 0.54 m, its windscreen crazed, parts and fluids on the
+road, steam; the van 0.32 m); before-pp-* and after3-parapet2-* (at 4.5 m/s nothing came off; at
+8.5 m/s the end of the parapet breaks, chips flying); before-ar-car-crushed against
+after-ar-car-crushed (the steering wheel no longer over the flattened car); before-ar-far-60 (the
+crater ringed with glowing "lava" veins) against after-ar-far (dark ash); after-ar-house-in,
+-through, -after (the tank into the brick house, on its rubble, the ruin with the bricks round it);
+before-suv-wall-* and after-suv-wall-* (the SUV's crash at 26.6 and 26.7 s, crush 0.69 and 0.70,
+damage 0.37 both: unchanged).
+
+**Left:** a crushed car's core chassis keeps its full height (a car driving into it meets a 1.45 m
+box) and its hidden voxels are not flattened with its drawn body; a tank still crushes a car by its
+rule (the roof against `CAR_ROOF` × the car's weight), not from contact forces, and does not crush
+another tank or a boat; each kind keeps its own ground model (the core's springs, the SUV's wheels,
+the tracks, a bike's two wheels) over the one `env.ground`; the own models meet the core cars as
+boxes (no rolling over each other, no yaw from an off-centre hit beyond the box impulse's); a boat
+on land does not meet a car; the house on the range's 1 m grid is coarse (its 0.15 m slab a 1 m step
+the tank rides up; timber breaks out as voxels, not splinters); the tank field (tankDuel) has no
+building yet; the exhaust's plume at a few frames a second is still a trail of soft sprites.
+
 ## Known limits
 
 What the vehicles and ships do not do yet, and what still looks wrong (moved from docs/TODO.md on
