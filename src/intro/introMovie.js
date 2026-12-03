@@ -40,6 +40,7 @@ import { spawnKraken } from '../sim/kraken.js';
 import { elevate } from '../ship/guns.js';
 import { layFor, sideOf } from '../ship/battle.js';
 import { DOCK_PLACE, SEA_PLACE } from './introScene.js';
+import { stepBeat } from '../cinema/filmScript.js';
 
 const DEG = Math.PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -325,6 +326,8 @@ export class IntroDirector {
     this.bt = 0;
     this.cueDone = new Set();
     this.timers = [];
+    this.waits = [];
+    this.beatEvents = [];
     this.shotState = { key: null, pos: null, look: null };
     const B = this.beats[k];
     if (B.place) {
@@ -365,19 +368,8 @@ export class IntroDirector {
     this.t += dt;
     this.bt += dt;
     const B = this.beat;
-    for (const [k, c] of (B.cues ?? []).entries()) {
-      if (this.cueDone.has(k)) continue;
-      const due = typeof c.at === 'function' ? c.at(this) : this.bt >= c.at;
-      if (!due) continue;
-      this.cueDone.add(k);
-      c.do(this);
-    }
-    B.step?.(this, dt, this.bt / B.dur);
-    if (this.timers.length) {
-      const due = this.timers.filter((T) => T.at <= this.t);
-      this.timers = this.timers.filter((T) => T.at > this.t);
-      for (const T of due) T.fn(this);
-    }
+    // (its cues, its step, the timers and waits: the one player of film scripts, cinema/filmScript.js)
+    stepBeat(this, B, dt);
     for (const c of this.cast.values()) this.placeOne(c, dt);
     this.watch();
     // the beat over: the next (or, its end wanted, as soon as it says)
@@ -397,7 +389,7 @@ export class IntroDirector {
       if (!ev) continue;
       let k = this.seenEvents.get(ev) ?? 0;
       if (k > ev.length) k = 0;
-      for (; k < ev.length; k++) this.script.onEvent?.(this, ev[k], pl);
+      for (; k < ev.length; k++) (this.beatEvents ??= []).push(ev[k]), this.script.onEvent?.(this, ev[k], pl);
       this.seenEvents.set(ev, k);
     }
   }
