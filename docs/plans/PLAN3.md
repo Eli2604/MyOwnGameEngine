@@ -3523,7 +3523,7 @@ change (`waterTops`); `paneByFace` one pass over a chunk's triangles as it is me
 edge one texture read a fragment of water; the crag's face mesh is built once, the warp adding about
 half its build time. Nothing a frame.
 
-**Left:** the carrier's deck from the overview stays soft at medium (its painted lines are voxel
+**Left:** (the carrier's markings a decal now: [DS](#phase-ds--leftovers-of-didq)) The carrier's deck from the overview stays soft at medium (its painted lines are voxel
 colours spread over a metre at the far mesh's 1 m: crisp markings want a decal texture); the crag is
 still a tilted slab with its holds in even rows (the model's); the winter yard's land round it drawn
 with a blotchier snow than the yard's, and its shadows on the snow a very dark brown at sunrise; the
@@ -3584,7 +3584,7 @@ test/carWinter.test.js (the set point), test/surveil.test.js (surveilPost), test
 (a raise over a house), test/crewsShips.test.js (the training form), test/dolphins.test.js,
 test/animalsHerds.test.js, test/fixes.test.js. Scene files re-exported: armourRange, surveilPost.
 
-Left: the wet boat (test/vehicleBody.test.js, failing on the base too: the two-node model has no
+Left: (tried in [DS](#phase-ds--leftovers-of-didq), not changed) the wet boat (test/vehicleBody.test.js, failing on the base too: the two-node model has no
 drying front, so a wet hull's lit skin spreads nearly as a dry one's: 0.48 of the dry boat's burning
 voxels, 0.33 of its heat); a lap's legs planned round what it would crush unless marked 'ram'; the
 sculpt's skinny neck and the woman's neck seam not looked at.
@@ -3676,7 +3676,7 @@ the start (60 ms skyValley, 184 ms the winter pass). A frame: five reads of the 
 normal), the relief's noise and a glint a snow fragment near by, one read of the snow a leaf card, bough
 segment or grass card (vertex).
 
-**Left:** far off the snow is a flat white (its shading clipped in the tone mapping under a high sun:
+**Left:** (in [DS](#phase-ds--leftovers-of-didq): the snow's albedo, its relief far off, the frozen ground grey; far snow still bright) Far off the snow is a flat white (its shading clipped in the tone mapping under a high sun:
 an albedo or exposure for snow scenes); under its thin patches near the snow line the eternal snow's frozen
 soil is dark brown, its edge with the grass in column steps; a few slits remain where the ground steps more
 than two voxels; the world box's edge shows as a pale line against the land round it, and the east hill's
@@ -3884,7 +3884,7 @@ the plain sun through the holes). Hail drawn: 1.1 ms a frame at 1,000 stones (lo
 browser after the lying stones' matrices were cached (3–5 ms at ~2,000 before); the glass's light 0.2 ms
 an update.
 
-**Left:** in hailstorm, after a minute or more of golf balls, translucent blue-grey sheets stand round
+**Left:** (done in [DS](#phase-ds--leftovers-of-didq): the sheets round the cars, the player's shard as a knife and a mirror, hail on the side and rear windows, the shafts seen again; still left: a pane's crack decal a starred texture, not a hole) In hailstorm, after a minute or more of golf balls, translucent blue-grey sheets stand round
 both cars (`after-hail-cars`, `after2-hail-cars-later`, not at 45 s: `probe-cars-45s`); the only
 transparent mesh found near a car was its `car:glass`, and in node the first car loses four of its glass
 voxels to stones that fall just outside the footprint `carAt` gives it (they break as plain glass): not
@@ -3966,7 +3966,7 @@ climber climbed without his plan: one worker read the three routes one after ano
 up to three workers and 12 s at the foot. The close views are crowded by the ghosts (the toggle was on, kept in the
 profile); the ghosts are five a route now and the numbers larger: not seen again.
 
-**Left:** the fingers are not bones (each hand turned whole to its grip); lay-backs and stemming arise from
+**Left:** (done in [DS](#phase-ds--leftovers-of-didq): the squads' men and your own climb on the planned route, your hands on their grips; the route view seen) The fingers are not bones (each hand turned whole to its grip); lay-backs and stemming arise from
 the holds, not chosen as moves of their own; the squad's lanes still found greedily (climbLanes); the player's
 own climb (walk/rockClimb.js) does not use the plan or the grips; the shake-out not the G-Tox's below and above
 the heart; a route is read in 2–5 s of a worker (a slower machine: longer at the foot); no hold breaks by itself
@@ -4020,7 +4020,7 @@ player: cues at their times, on an event, after a mark, waits, flags, a walk, an
 sums; a film's hooks and event marks; both films' files with every hook; both films from their files
 against the coded runs); test/sceneFiles.test.js (a film's file has its film).
 
-**Left:** much of the two films' working is hooks (setups, fights, rope work), named in the files but
+**Left:** (done in [DS](#phase-ds--leftovers-of-didq): the pane edits the shots, a place script's walks go round what is in the way, Edit world's playhead previews the script, officeJump's upstairs blows) Much of the two films' working is hooks (setups, fights, rope work), named in the files but
 code; the pane does not edit a film's shots; a place script's agents walk straight lines; a ScriptPlayer
 does not rewind under Edit world's playhead.
 
@@ -4095,9 +4095,73 @@ spine is a fracture, no paralysis); the ribs round tubes, not flat bands; the tr
 is rounder than a back); he lies on his back only; the bones' thresholds are still the cut's (J), the bending
 references documented beside them, not used by a blunt force model; the views' organs faint at a distance.
 
+## Phase DS — Leftovers of DI–DQ
+
+(Branch `leftovers`; the user's request of 2026-12-03: the built features' leftovers, docs/TODO.md "What the
+built features have left" and "Known problems", the phases' "Left" notes. Captures:
+%TEMP%/claude/leftovers-work/shots.)
+
+- **Hail (DM).** The blue-grey sheets round the hailstorm's cars after a minute: the rain on a parked car's
+  hidden voxels (its shaped body drawn over them) could not soak in and ran off into the floor water of its
+  column at that voxel's height (sim/simulation.js groundRunoff → render/puddles.js: a glossy square of water a
+  column), squares at the box car's roof, bonnet and boot heights, out round the shaped body (not raycast: the
+  instanced squares; found by hiding the view's groups one by one). What is drawn by its own mesh now sheds the
+  rain onto the ground under it, and the rain water's field lies on the ground under it
+  ([sim/rainPuddles.js](../../src/sim/rainPuddles.js) layout, also before the cars' set is made). Seen in the
+  browser at 76 s: none (`h8-cars`). The tempered panes break too: the rear window when a stone lands on its
+  band of the roof's plan, a side window where a stone slanted by the wind (a metre down: the wind over its
+  terminal speed) meets the side under the roof's edge ([sim/crashGlass.js](../../src/sim/crashGlass.js)
+  hailOnTempered: from ~15 J, a golf ball's ~24 J now and then, a tennis ball's often); they burst whole into
+  cubes as in a crash, the rear pane cut out of the drawn glass (render/cars.js; `h8-cars-rear`).
+- **Your shard (DM).** G with a shard in your hand cuts with it as the agents' knife ([walk/walk.js](../../src/walk/walk.js)
+  shardStrike → sim/glassHurt.js shardStab: the cut by its edge, a snap on a bone or a plate, your palm cut
+  bare-handed). Held out round a corner (Z / X) it is a real mirror ([render/shardMirror.js](../../src/render/shardMirror.js):
+  three's Reflector on a sliver the size of the one you picked up, at arm's length out and ahead, low, in your
+  view, tilted so a ray from your eye goes on ahead past the corner; its texels the tier's mirrors'); your head
+  stays a hand's breadth out, in cover (`r4-shard-*`). The glass gallery's sun patches and beams seen again
+  (`l2-shard-0`, `r4-shard-1`): the patches crisp, the beams faint in its dust.
+- **Films (DO).** A place script's walks go round what is in the way: each leg planned with the AI's paths
+  (ai/enemies.js EnemyAI.path), straight only where none is found ([cinema/scriptPlayer.js](../../src/cinema/scriptPlayer.js)
+  route). Edit world's playhead previews the script (cinema/director.js previewScript: a ScriptPlayer with
+  preview on: the cast put and walked to where they are at the playhead, the world still; no rounds, blasts,
+  spawns, weather or hooks; rewound when the playhead goes back; put back when the sequence is left). The film
+  pane edits a film's shots ([editor/filmPane.js](../../src/editor/filmPane.js): picked, its form (its time or
+  the mark it is cut on, key, name, camera, where it stands and what it looks at, lens, look lag); 📷 From
+  view; a beat's ＋ Shot from view; 🗑). officeJump's upstairs beat ("the blows"): Hawk one died at 7.6 s under
+  "falling masonry" (22 kJ): the guard's rounds into the corridor wall set off sim/collapse.js loadCheck, which
+  took the whole office building (its slabs, brick, plaster, glass…) as made of the first voxel it met: its
+  walls' rows "crushed" under the slabs. Each row now bears by its own voxels' strength and weighs by their own
+  density, each voxel spans by its own stuff; officeJump passes (8/8), and a three-storey building of many
+  stuffs is not crushed by a look (test/destruction.test.js).
+- **Climbing (DP).** A squad's man reads his route at the foot of his lane (ai/squad.js climbFrom → ai/climbAI.js
+  readRoute, kept on the rock, at most SQUAD_READ 8 s, looking up the lane) and climbs it as planned. Your own
+  climb ([walk/rockClimb.js](../../src/walk/rockClimb.js)) reads your route from where you get on: shown with
+  🧗 Routes (render/climbRoute.js world.playerClimbPlan, no ghosts of you), W goes up it move by move (its limb,
+  hold and grip); a move of your own off it, a dyno or a planned stance that does not hold you: read again
+  from where you are; each hand on its hold's grip (ai/climbTech.js gripFor). The route view seen in the
+  browser (`r4-route0`, `r4-route1`): the ghosts and numbers along it, no climber left waiting at the foot.
+- **Snow (DK).** Fresh snow's albedo the visible's ~0.86–0.92 (render/snow.js; 0.93–0.98 clipped flat under a
+  high sun), its relief faded scale by scale with its size in pixels (the drifts' 3 m swell kept far off); the
+  frozen ground under a terrain's snow frost-grey grit (models/terrain.js), not dark loam.
+- **Older looks (DJ).** The carrier deck's markings are a decal ([render/props.js](../../src/render/props.js)
+  deckMarks: the lines, the foul line, the spots' rings on a canvas at 16 px a metre, mipmapped, anisotropic,
+  a cutout drawn with the deck), the deck's voxels under them its grey: crisp from the overview and close
+  (`r5-carrier-1`, `r5-carrier-2`).
+
+**Left:** far snow under a high sun still reads bright and smooth from 90 m (skyValley, `l-a-skyValley-0`:
+the view's exposure, not the snow's); the snow's border with the grass in column steps and the slits where the
+ground steps more than two voxels not done; the winter yard's "dark brown shadows" at sunrise are the bare
+ground under the parked cars (sim/snow.js shelters it: no snow fell there), left as it is; the causeway's square
+foam, the range's grass grid (not seen in `l-a-armourRange-*`) and the shore's straight edge in a backwash frame
+and coarse swash far off (DL) not reached; the wet boat (DI): not reached: a drying-front gate (the char front
+held at the wood still wetter than as built) was tried but in the test's 100 s no plank burns through its
+skin (5 % of its fuel), the spread is the skins' drying (3 × the energy wet), and the wet fire stays at ~0.37
+of the dry's burning voxels (0.25 of its heat): not changed; the shard's image small at arm's length (as a real
+one is).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DS (leftovers: `leftovers`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
