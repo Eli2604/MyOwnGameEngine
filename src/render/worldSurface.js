@@ -62,7 +62,7 @@ const L_SAND = PBR.sand, L_WETSAND = PBR.wetSand;
  * over dry's, the wetSand layer's over the sand's), and the dry sand's top (dry: sand above the wet
  * where it was grass or earth).
  */
-export const SHORE = { under: -0.2, wet: 0.3, ragged: 0.07, soft: 0.1, dry: 0.65, tint: [0.67, 0.64, 0.64] };
+export const SHORE = { under: -0.45, wet: 0.3, ragged: 0.07, soft: 0.1, dry: 0.65, tint: [0.67, 0.64, 0.64] };
 /**
  * The ground at the sea's edge: the wet sand's layer under the water (below SHORE.under), sand from
  * there up to SHORE.dry where it was grass or earth (a beach, not turf to the water), drawn wet up to

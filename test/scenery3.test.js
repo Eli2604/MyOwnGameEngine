@@ -99,7 +99,7 @@ import { PBR } from '../src/render/pbr.js';
 
 test('the shore: wet sand under the sea, sand over it (drawn wet to the swash\'s reach), grass above; rock and walls kept', () => {
   const level = 2;
-  const ys = [1.2, 1.7, 2.1, 2.2 + SHORE.wet, 2 + SHORE.dry + 0.2, 2.1, 2.1];
+  const ys = [1.2, 2 + SHORE.under - 0.05, 2.1, 2.2 + SHORE.wet, 2 + SHORE.dry + 0.2, 2.1, 2.1];
   const lay = Uint8Array.from([PBR.sand, PBR.grass, PBR.soil, PBR.grass, PBR.grass, PBR.rock, PBR.stoneAshlar]);
   const pos = new Float32Array(ys.length * 3);
   ys.forEach((y, k) => (pos[k * 3 + 1] = y));

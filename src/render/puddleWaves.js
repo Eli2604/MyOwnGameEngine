@@ -26,11 +26,11 @@ export const WAVES = {
   cell: 0.025, // m: the grid's spacing
   c: 0.23, // m/s: a ripple's speed
   dSlow: 0.006, // m: under this depth slower (√(d / dSlow))
-  g0: 1.2, // 1/s: the damping in deep water (the air, the surface film)
+  g0: 2, // 1/s: the damping in deep water (the air, the surface film)
   nu: 2.5e-5, // m²/s: the effective viscosity (γ += nu / d²)
   rate: 60, // drops a m² a second that make rings, in the heaviest rain
   block: 6, // cells a side of a drop's block
-  steps: 2, // steps a frame (at 60 frames a second)
+  steps: 1, // steps a frame (at 60 frames a second)
   near: 14, // m: the eye at most this high over the ground for the waves to run
 };
 

@@ -57,7 +57,7 @@ diffuseColor.a = smoothstep(${PUDDLE.min.toFixed(4)}, 0.012, vPD) * 0.92;
 // the rain's rings: near the eye the waves (render/puddleWaves.js: off the edge, dying in the
 // shallows), further off drawn as rings, fading out as the water thins to its edge
 vec3 pwW = pwSlope(vPW.xz);
-vec2 pr = wRainRings(vPW.xz) * (1.0 - pwW.z) * smoothstep(${PUDDLE.min.toFixed(4)}, 0.008, vPD) - pwW.xy * 8.0;
+vec2 pr = wRainRings(vPW.xz) * (1.0 - pwW.z) * smoothstep(${PUDDLE.min.toFixed(4)}, 0.008, vPD) - pwW.xy * 3.0;
 pr += wShakeRipples(vPW.xz) + vPK.xy; // (and the ground's tremble: sim/shake.js; the waves of someone running through it: sim/waterWake.js)
 // blood in it (sim/bloodWater.js)
 diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vPK.z, 2.0, vec3(1.0));
