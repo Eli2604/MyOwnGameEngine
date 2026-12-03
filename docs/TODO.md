@@ -112,6 +112,11 @@ In this order:
    - **Opened through File › Open**, like a project of one's own: the Open dialog browses folders (File System Access API `showDirectoryPicker` / a folder input; an in-app browser of the examples folder, with thumbnails and descriptions, as a place in it, since a page cannot point the system dialog at its own files); Save / Save as write the project folder.
    - **The showcase opens the same projects** (its cards link to the example project, played as a place, a movie or opened to edit), so the showcase and the editor show one set of examples.
    - The code scenes then only generate the example projects (scripts/scenes.mjs export), as the scene files are generated today; the editor's dropdowns of scenes removed.
+19. **Requested 2026-12-03: cloth that is cut, torn and pushed aside** (besides catching fire and burning): hanging cloth in the world — curtains, drapes, the laundry on its line, a tent's door flap, a market stall's awning, a banner, sails, flags, a tarpaulin over a load, a bead or strip curtain — and the clothes on the people:
+   - **pushed aside:** an agent (or the player, a dog, a car) walking through a curtain or hanging laundry parts it with his body and hands, the cloth sliding over him and swinging back behind him (two-way contact between the cloth simulation and bodies), at the speed he goes; a careful man draws it aside with a hand, a hurried one barges through; it sways in the wind and in a blast;
+   - **cut:** a blade (a knife, a sword, a glass shard) slices it along the stroke, the cut parts falling or hanging; a man cuts his way through a tent's wall or a sail; a round leaves a hole, a blast shreds it;
+   - **torn:** pulled hard or caught (on a nail, a branch, a moving vehicle), it rips along the weave by its strength, frays at the edges; a heavy man grabbing a curtain pulls it off its rail;
+   - all by the cloth's material (cotton, linen, canvas, silk, wool, nylon, leather) and its wetness, through the shared cloth simulation used for the clothing (sculpt phase 4) and sails (PLAN3 DG), with the fire it already has.
 
 - **The Terrain editor, more** (user, 2026-11-30): all done, PLAN3 [CW](plans/PLAN3.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds), CX, CY.
 
