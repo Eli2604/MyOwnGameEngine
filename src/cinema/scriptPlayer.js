@@ -12,8 +12,19 @@
  * removed (story/objectActions.js), a blast (sim/explosions.js), a fire (sim.ignite), a spell (a small
  * blast with a flash), the weather and the time of day, a sound or music cue (audio/cues.js's sink).
  *
+ * A walk goes round what is in the way: each leg to its next point planned with the paths the AI
+ * walks (ai/enemies.js EnemyAI.path: A* on the floors, round walls and furniture, through doors),
+ * straight on only where no path is found.
+ *
+ * Previewed (preview: true; Edit world's playhead, cinema/director.js lookSequence): the world
+ * stands still and only the cast moves: put and walked to where they are at the playhead (seek),
+ * from where they stood before it took them (rewound when the playhead goes back); no rounds, no
+ * blasts, no spawns, no weather. release() puts them back.
+ *
  *   const P = new ScriptPlayer({ script, getSim: () => sim, say: (text) => …, line: (L) => …, weather: (patch) => … });
  *   P.update(dt)   (s of the movie)
+ *   P.seek(t)      (a preview: the cast where they are at t)
+ *   P.release()
  */
 import { hydrateFilm, stepBeat, agentNamed } from './filmScript.js';
 import { boardCar, leaveCar, placeAboard } from '../sim/cars.js';
@@ -22,14 +33,24 @@ import { explode } from '../sim/explosions.js';
 import { spawnObject, removeObject } from '../story/objectActions.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const NO_HOOKS = new Proxy({}, { get: () => () => false });
+/** The most nodes a leg's path searches (ai/enemies.js EnemyAI.path; 0.4 m cells). */
+export const ROUTE_NODES = 2500;
 
 export class ScriptPlayer {
-  constructor({ script, getSim, hooks = {}, say = null, line = null, caption = null, weather = null } = {}) {
+  constructor({ script, getSim, hooks = {}, say = null, line = null, caption = null, weather = null, preview = false } = {}) {
     this.data = script;
-    this.script = hydrateFilm(script ?? { beats: [] }, hooks);
+    this.preview = preview;
+    // (a preview runs no hook: they are code that acts on the world; a hook's condition never holds)
+    this.script = hydrateFilm(script ?? { beats: [] }, preview ? NO_HOOKS : hooks);
     this.beats = this.script.beats;
     this.getSim = getSim;
-    this.host = { say, line, caption, weather };
+    this.host = preview ? { say: null, line: null, caption: null, weather: null } : { say, line, caption, weather };
+    this.home = new Map(); // (a preview: each agent as he stood before it took him)
+    this.init();
+  }
+  /** Its clock, beats and cast's orders at the start. */
+  init() {
     this.t = 0;
     this.bi = -1;
     this.bt = 0;
@@ -82,7 +103,7 @@ export class ScriptPlayer {
   weather(patch) {
     const sim = this.sim();
     if (this.host.weather) this.host.weather(patch);
-    else if (sim?.weather) Object.assign(sim.weather, patch);
+    else if (sim?.weather && !this.preview) Object.assign(sim.weather, patch);
     this.mark('weather', { again: true, ...patch });
   }
 
@@ -96,7 +117,9 @@ export class ScriptPlayer {
     if (c) return c;
     const e = agentNamed(this.w, who);
     if (!e) return null;
-    c = { id: who, e, path: [], speed: 1.4, after: null, delay: 0, anim: 'idle', face: null };
+    c = { id: who, e, path: [], leg: null, speed: 1.4, after: null, delay: 0, anim: 'idle', face: null };
+    // (a preview: as he stood, to be put back: rewound, released)
+    if (this.preview && !this.home.has(e)) this.home.set(e, { p: e.p.slice(), yaw: e.yaw, anim: e.anim, actTask: e.actTask ?? null, filmId: e.filmId ?? null, path: e.path ?? null });
     e.filmId = who;
     e.actTask = 'film';
     e.path = null;
@@ -114,7 +137,7 @@ export class ScriptPlayer {
   put(who, p, { anim = 'idle', face = null } = {}) {
     const c = this.person(who);
     if (!c) return null;
-    Object.assign(c, { path: [], delay: 0, anim, face });
+    Object.assign(c, { path: [], leg: null, delay: 0, anim, face });
     Object.assign(c.e, { p: p.slice(), moving: false, speed: 0, anim, vel: [0, 0, 0] });
     this.facePoint(c);
     return c;
@@ -122,8 +145,35 @@ export class ScriptPlayer {
   walk(who, pts, { speed = 1.4, anim = 'idle', face = null, delay = 0, gait = null } = {}) {
     const c = this.person(who);
     if (!c) return null;
-    Object.assign(c, { path: pts.map((q) => q.slice()), speed, after: { anim, face }, delay, gait });
+    Object.assign(c, { path: pts.map((q) => q.slice()), leg: null, speed, after: { anim, face }, delay, gait });
     return c;
+  }
+  /**
+   * The way from p to the point q round what is in the way: the AI's path (ai/enemies.js
+   * EnemyAI.path) with its runs of points on a line merged, ending at q; [q] (straight) where none
+   * is found or the world has no AI.
+   */
+  route(p, q) {
+    const ai = this.sim()?.ai;
+    if (!ai?.path || Math.hypot(q[0] - p[0], q[2] - p[2]) < 0.6) return [q.slice()];
+    let pts = null;
+    try {
+      pts = ai.path(p, q, ROUTE_NODES);
+    } catch {
+      pts = null;
+    }
+    const last = pts?.[pts.length - 1];
+    // (a path that ends short of it, by more than a step of its grid: none)
+    if (!pts || pts.length < 2 || Math.hypot(last[0] - q[0], last[2] - q[2]) > 0.8 || Math.abs(last[1] - q[1]) > 0.6) return [q.slice()];
+    const out = [];
+    for (let k = 1; k < pts.length - 1; k++) {
+      const a = out.length ? out[out.length - 1] : p, b = pts[k], c = pts[k + 1];
+      // (a point on the line from the last kept to the next: dropped)
+      const cr = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]);
+      if (Math.abs(cr) > 1e-6 || Math.abs(b[1] - a[1]) > 0.05 || Math.abs(c[1] - b[1]) > 0.05) out.push(b.slice());
+    }
+    out.push(q.slice());
+    return out;
   }
   arrived(who) {
     const c = this.cast.get(who);
@@ -139,12 +189,18 @@ export class ScriptPlayer {
     if (c.delay > 0) return void (c.delay -= dt);
     let moving = false;
     if (c.path.length) {
-      const d = sub(c.path[0], e.p);
+      // (the leg to the next point planned round what is in the way when he sets off on it)
+      if (!c.leg?.length) c.leg = this.route(e.p, c.path[0]);
+      const d = sub(c.leg[0], e.p);
       const L = Math.hypot(d[0], d[1], d[2]);
       const step = c.speed * dt;
       if (L <= step || L < 1e-3) {
-        e.p = c.path.shift().slice();
-        if (!c.path.length) (c.anim = c.after?.anim ?? 'idle'), (c.face = c.after?.face ?? null);
+        e.p = c.leg.shift().slice();
+        if (!c.leg.length) {
+          c.path.shift();
+          c.leg = null;
+          if (!c.path.length) (c.anim = c.after?.anim ?? 'idle'), (c.face = c.after?.face ?? null);
+        }
       } else e.p = e.p.map((v, i) => v + (d[i] / L) * step);
       moving = L > 1e-3;
       if (moving && Math.hypot(d[0], d[2]) > 0.05) e.yaw = Math.atan2(d[0], d[2]);
@@ -162,6 +218,7 @@ export class ScriptPlayer {
   /** He gets into a vehicle (by its film name, its name or its number in the place: 'car 1'). */
   board(who, vehicle, seat = null) {
     const e = this.man(who), w = this.w;
+    if (this.preview) return void this.mark('boarded', { again: true, who, vehicle });
     const low = String(vehicle ?? '').toLowerCase();
     const car = (w?.cars ?? []).find((c, i) => c.params?.film === vehicle || String(c.name ?? '').toLowerCase() === low || `car ${i + 1}` === low || String(i) === low) ?? null;
     if (!e || !car) return void this.mark('boardFailed', { again: true, who, vehicle });
@@ -172,7 +229,7 @@ export class ScriptPlayer {
   leave(who) {
     const e = this.man(who), w = this.w;
     const car = (w?.cars ?? []).find((c) => c.seats?.some((s) => s.who === e));
-    if (!car) return;
+    if (!car || this.preview) return;
     leaveCar(car, e);
     e.aboard = null;
     e.inCar = null;
@@ -183,6 +240,7 @@ export class ScriptPlayer {
     const e = this.man(who);
     const sim = this.sim();
     if (!e || e.dead || !sim) return;
+    if (this.preview) return void this.mark('fire', { again: true, who, rounds });
     e.anim = 'shoot';
     e.aiming = true;
     for (let k = 0; k < rounds; k++)
@@ -208,7 +266,7 @@ export class ScriptPlayer {
   /** An object of the 📦 Objects library spawned, or those of an id, name or tag removed. */
   objects(a) {
     const w = this.w;
-    if (!w) return;
+    if (!w || this.preview) return;
     if (a.act === 'spawn') spawnObject(w, { spawnObject: a.object, at: a.at, rot: a.rot, tag: a.tag });
     else removeObject(w, a.what);
   }
@@ -217,6 +275,7 @@ export class ScriptPlayer {
     const sim = this.sim();
     const at = this.point(a.at) ?? a.at;
     if (!sim || !at) return;
+    if (this.preview) return void this.mark(`effect:${a.kind ?? 'explosion'}`, { again: true });
     if (a.kind === 'fire') sim.ignite?.(at, a.power ?? 1.2);
     else explode(sim, at, a.power ?? (a.kind === 'spell' ? 6e5 : 4e6), { name: a.kind === 'spell' ? 'a spell' : 'explosion' });
     this.mark(`effect:${a.kind ?? 'explosion'}`, { again: true });
@@ -261,6 +320,30 @@ export class ScriptPlayer {
       if (this.bi + 1 < this.beats.length) this.enter(this.bi + 1);
       else this.finish();
     }
+  }
+  /**
+   * A preview at movie time t (Edit world's playhead): played on to it from where it is, or from
+   * its start again (the cast put back where they stood) when t is before it. Each step at most dt.
+   */
+  seek(t, dt = 0.1) {
+    if (t < this.t - 1e-6) this.rewind();
+    while (!this.done && this.t < t - 1e-6) this.update(Math.min(dt, t - this.t));
+    return this;
+  }
+  /** Back to its start: the cast where they stood before it took them. */
+  rewind() {
+    this.putBack();
+    this.init();
+  }
+  /** A preview's cast put back where they stood, and given back to their AI. */
+  release() {
+    this.putBack();
+    this.home.clear();
+    this.cast.clear();
+    this.done = true;
+  }
+  putBack() {
+    for (const [e, h] of this.home) Object.assign(e, { p: h.p.slice(), yaw: h.yaw, anim: h.anim, actTask: h.actTask, filmId: h.filmId, path: h.path, moving: false, speed: 0, animUntil: 0 });
   }
   /** Over: the agents given back to their AI. */
   finish() {
