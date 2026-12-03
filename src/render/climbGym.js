@@ -189,9 +189,9 @@ export class ClimbGymDrawing {
     // floors: polished concrete; rubber in the rope hall; oak boards in the café; the street outside
     this.add([this.bx([x0 + t, 0, z0 + t], [x1 - t, e, z1 - t])], this.M.floor, { shadow: false });
     const [rx0, rz0] = L(24.2, 0.3), [rx1, rz1] = L(W - 0.3, 9.6);
-    this.add([this.bx([rx0, e, rz0], [rx1, 2 * e, rz1])], this.M.rubber, { shadow: false });
+    this.add([this.bx([rx0, e, rz0], [rx1, 3 * e, rz1])], this.M.rubber, { shadow: false });
     const [cx0, cz0] = L(24.2, 17.4), [cx1, cz1] = L(W - 0.3, D - 0.3);
-    this.add([this.bx([cx0, e, cz0], [cx1, 2 * e, cz1])], this.M.boards, { shadow: false });
+    this.add([this.bx([cx0, e, cz0], [cx1, 3 * e, cz1])], this.M.boards, { shadow: false });
     // the walls' inner faces: the back in bare concrete, the sides plaster, a mural band
     this.add([this.bx([x0 + t, 0, z0 + t - e], [x1 - t, H - t, z0 + t])], this.M.concrete, { shadow: false });
     this.add([this.bx([x0 + t - e, 0, z0], [x0 + t, H - t, z1]), this.bx([x1 - t, 0, z0], [x1 - t + e, H - t, z1]), this.bx([x0, 0, z1 - t], [x0 + 12, H - t, z1 - t + e]), this.bx([x0 + 12, 4.6, z1 - t], [x1, H - t, z1 - t + e])], this.M.plaster, { shadow: false });
@@ -475,7 +475,7 @@ export class ClimbGymDrawing {
     this.dust = { n: N, p: new Float32Array(N * 3), v: new Float32Array(N * 3), life: new Float32Array(N), k: 0 };
     const dg = new THREE.BufferGeometry();
     dg.setAttribute('position', new THREE.BufferAttribute(this.dust.p, 3));
-    this.dustPts = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xf4f2ec, size: 0.035, transparent: true, opacity: 0.55, depthWrite: false, sizeAttenuation: true }));
+    this.dustPts = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xf4f2ec, size: 0.035, transparent: true, opacity: 0.55, depthWrite: false, sizeAttenuation: true, map: canvasOf(32, 32, (x) => { const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); }) }));
     this.dustPts.frustumCulled = false;
     this.group.add(this.dustPts);
   }

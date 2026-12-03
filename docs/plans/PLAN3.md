@@ -3972,9 +3972,82 @@ own climb (walk/rockClimb.js) does not use the plan or the grips; the shake-out 
 the heart; a route is read in 2–5 s of a worker (a slower machine: longer at the foot); no hold breaks by itself
 in the scene (breakHold is there for a story or a test). The hands' grips seen only from behind (the crimp: the hands up, the fingers over the edge), not judged close from the front.
 
+## Phase DR — A climbing gym in the city, with its people and its bar
+
+(Branch `climbGym`; TODO "Next" item 14, the user's request of 2026-12-03: *a climbing gym in the city … it
+replaces the Crag showcase as a scene of its own*.) The details: [docs/engine/world-and-places.md "The climbing
+gym"](../engine/world-and-places.md#the-climbing-gym-the-port-city-plan3-dr) and [docs/engine/people-and-ai.md
+"The climbing gym's people"](../engine/people-and-ai.md#the-climbing-gyms-people-members-belayers-the-bar-simclimbgymjs-plan3-dr).
+
+**The gym** ([models/climbGym.js](../../src/models/climbGym.js)): a building on the Port city's main avenue (the
+car park's south end; its bays under it left out, its footprint a block for the people on foot), 44 × 30 × 14 m,
+its glass front lit and its name over the door (BLOC & ROPE); its inside a place of its own (`climbGym`, 0.3 m
+voxels), in by its door. Along its back wall the walls to climb: bouldering (a slab, a vertical wall, a 25°
+overhang, a 45° cave, a competition wall with volumes) over 0.35 m crash mats, and 12.5 m rope walls (auto-belays,
+top ropes, lead on a 16° overhang with quickdraws); a training area (hangboards, a campus board, a system board), the
+warm-up mats, benches, chalk buckets, the changing rooms, the desk, the bar and café by the windows, the city beyond
+the glass. `?scenario=crag` is now an alias to the gym on a busy evening (its camera from the lobby, walking in by the
+door; `?scenario=climbGym` too); the natural crag kept as data for the climbing tests (`CRAG_ROCKS`).
+
+**The walls** ([models/climbRock.js](../../src/models/climbRock.js) `surface: 'gym'`): plywood, set with routes, each
+its colour and grade (Font on the boulders, French on the ropes), its holds by its grade and the wall's steepness,
+foot chips, marked starts, a top jug; volumes (`relief` type `volume`); each hold carries its route and a climber
+keeps to his colour (ai/climbAI.js `allowsOf`, ai/climbPlan.js); not topped out (`'topHold'`: dropped to the mats or
+lowered off, ai/climbAI.js `lowerOff`). Drawn ([render/climbGymWall.js](../../src/render/climbGymWall.js)) as painted
+plywood with its T-nut grid, coloured resin holds by kind (instanced) chalked on their tops, tape by the starts,
+anchors, quickdraws, auto-belays; the ropes as tubes (through the quickdraws he has clipped on lead, idle top ropes
+hanging).
+
+**Its people** ([sim/climbGym.js](../../src/sim/climbGym.js)): members from the street (each his own look, street
+clothes then climbing clothes and shoes, a chalk bag, a harness for the ropes), the desk, the changing room, the
+warm-up, then a session: boulder problems (chalk up, read the route at its foot, climb it on its colour by the
+technique rules, drop to the mats or fall onto them when it is near his limit), roped pairs (tie in, the partner
+check, lead with the clips, the fall from the last clip caught, lowered off, swap), auto-belays, hangboard and
+campus sets, rests on the benches watching and chatting (the story's dialogue); then the bar; then change and leave.
+Numbers by the hour (closed at night, packed evenings), at most 22 × the quality's crowd scale. **The bar**: queue,
+order, pay at the reader, the bartender making it (the espresso machine, the tap, the fridge), the pick-up end, a
+table, drunk, the empties collected on a tray and washed. New clips: stretch, chalkUp, tieIn, belay, hang, campus,
+shakeOut, payCard, carryDrink, makeCoffee. **Its sound**: the hall's voices by how full it is, music from its
+speakers, the thud on the mats, a quickdraw's clip, the coffee machine, the tap (audio/sound.js, walk/walk.js).
+
+**Drawn** ([render/climbGym.js](../../src/render/climbGym.js)): the hall (floors, walls, the glass front, trusses,
+ducts, LED high-bays and a few real lights by the quality), the mats, the rooms, the training area, the bar and its
+machines, tables and chairs, the avenue and the buildings over it; the drinks where they are, the people's gear
+near the camera, chalk dust puffed from the bags and the climbers' hands.
+
+**Cost** (node, warm, the gym full: 22 people, ~5–6 on the walls): the place's step 7.3 ms empty (its grid 0.3 m: at 0.25 m it was
+24.8), full a median 14 ms, a mean 24 ms a 0.2 s step — the climbs ~14 ms (a climber's step a median 0.86 ms; the long
+ones his route read again, in a worker in the browser), the rest of the people and the bar ~0.3 ms. In the browser
+(headless GPU Chrome, medium) the gym's step 2.6–3.2 ms on average, a frame a median 34 ms, p95 64 (no baseline). Bounded:
+at most 22 people × crowdNear, one climber a route, the far climbers stepped every 2nd or 3rd step (`climbLod`), the gear
+within 22 m.
+
+**Tests:** test/climbGym.test.js (6: the gym in the city and its door, the crag link; the walls' routes, colours, grades,
+volumes, each startable on its colour; the hours; members from the street through the desk, the changing room, the warm-up,
+climbs, the ropes, to leaving, at most the cap; the bar end to end; the drawing). Passing: climbGym, portCity, help,
+showcaseHost, scenes, sceneFiles, sceneLook, overhang (on `CRAG_ROCKS`), climber, climbAI, climbRock, climbTech, climb,
+rockClimb, feast, villageTavern, crowdPaths, crowdAvoid, cityLife, cityBuildings, sculptedArchetypes, animations.
+`node scripts/scenes.mjs check`: all 89 files match (crag.scene.json a variant of the Port city now, climbGym.scene.json new).
+
+**Seen in the browser** (headless GPU Chrome, medium; %TEMP%/claude/climbGym-work/shots/): `a1-street` (the gym from across
+the avenue: its cladding, the lit glass front, BLOC & ROPE over the door), `a1-hall`, `a2-hall` (the bouldering hall
+busy from the lobby: the slab, the vertical wall, the overhang, the cave, the comp wall and its volumes, the mats, the
+system board), `a1-ropes` (the rope walls: two on top ropes and their belayers, one leading), `a1-lead`, `a1-lead-close`
+(a lead climber, the rope through his quickdraws down to his belayer; his chalk bag), `a2-boulder0` (a boulderer on the
+orange route, chalk puffing from his bag; another chalking up), `a1-bar`, `a2-bar` (the queue at the counter, the
+menu board, the tap, the fridge), `a1-cafe` (tables by the windows, the avenue beyond), `a1-train` (the training
+frame), {{SEQ}}. First load ~4 min (the shaders compiling, headless), then ~40 s.
+
+**Left:** the chalk bag and the harness are drawn at the hips, not cloth on the figure (no harness garment yet); the
+holds are resin shapes by kind, not scanned holds; the outside of the gym in the city has no people walking to and from it
+(the members appear on the street of its own place); the city through the windows is a backdrop (the city's own buildings
+are not drawn from inside); a few real lights; the system board's climbers and the comp wall's volumes not seen close; the
+lead climber's rope runs straight between the clips (no slack, no drag); a member's stay (7–17 min) means few leave in the
+first minutes; the gym keeps its own evening clock (not the world's time); the receptionist only talks or idles.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DR (climbing gym: `climbGym`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
