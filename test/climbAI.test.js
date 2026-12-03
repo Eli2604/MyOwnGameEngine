@@ -48,6 +48,7 @@ test('a man who has learnt it is routed up the face; he climbs it, one at a time
   const men = w.enemies;
   for (const m of men) assert.ok(send(m).some((q) => q.climb), `${m.squad}: by the climb`);
   let together = false;
+  const planned = new Set();
   let t = 0;
   while (t < 40 && !men.every((m) => !m.onRock && m.p[1] > top[1] - 0.3)) {
     run(0.5);
@@ -55,12 +56,15 @@ test('a man who has learnt it is routed up the face; he climbs it, one at a time
     const on = men.filter((m) => m.onRock);
     if (on.length === 2 && on[0].onRock.lane === on[1].onRock.lane && Math.abs(on[0].onRock.cl.com[1] - on[1].onRock.cl.com[1]) < 0.8) together = true;
     for (const m of on) {
+      // (up the route he read at the foot: ai/climbPlan.js, as the crag's climbers)
+      if (m.onRock.plan?.res?.ok) planned.add(m);
       const P = m.onRock.pose;
       assert.ok(P.hands.L || P.hands.R || P.topOut > 0.8, 'a hand on the rock (off it only standing up at the top)');
       assert.ok(Math.abs(m.p[1] - (P.hips[1] - 0.97)) < 1e-6, 'his place: under his hips');
     }
   }
   assert.ok(!together, 'not two on the same holds');
+  assert.equal(planned.size, men.length, 'each up his planned route');
   run(5); // (on over the top)
   for (const m of men) {
     assert.ok(m.p[1] > top[1] - 0.3, `${m.squad} up on the top: y ${m.p[1].toFixed(2)}`);
