@@ -329,7 +329,7 @@ export function bubbleRise(r) {
 function pool(w) {
   if (w.bubbles) return w.bubbles;
   const M = BUBBLES.max;
-  return (w.bubbles = { n: 0, x: new Float32Array(M), y: new Float32Array(M), z: new Float32Array(M), r: new Float32Array(M), s: new Float32Array(M), ph: new Float32Array(M), t: new Float32Array(M), version: 0, popped: 0 });
+  return (w.bubbles = { n: 0, x: new Float32Array(M), y: new Float32Array(M), z: new Float32Array(M), r: new Float32Array(M), s: new Float32Array(M), ph: new Float32Array(M), t: new Float32Array(M), vx: new Float32Array(M), vz: new Float32Array(M), version: 0, popped: 0 });
 }
 
 /**
@@ -342,6 +342,8 @@ export function bubbleBurst(w, p, litres, { spread = 0.3, surface = null, seed =
   if (s == null || p[1] >= s) return 0;
   let left = litres / 1000;
   let made = 0;
+  // (carried by the current there: a river's, a whirlpool's)
+  const cur = w.rivers?.length || w.stirrers?.length ? waterStirAt(w, p[0], p[2], [0, 0]) : null;
   let q = (seed || (w.bubbleSeq = (w.bubbleSeq ?? 0) + 1)) * 2654435761;
   const rnd = () => ((q = (q * 1103515245 + 12345) >>> 0) / 4294967296);
   while (left > 1e-7 && B.n < BUBBLES.max && made < 260) {
@@ -359,6 +361,8 @@ export function bubbleBurst(w, p, litres, { spread = 0.3, surface = null, seed =
     B.s[k] = s;
     B.ph[k] = rnd() * 6.28;
     B.t[k] = 0;
+    B.vx[k] = cur ? cur[0] : 0;
+    B.vz[k] = cur ? cur[1] : 0;
     made++;
   }
   B.version++;
@@ -383,15 +387,21 @@ export function stepBubbles(w, dt) {
     // (the wobble of an ellipsoid's zigzag, a cap's rocking)
     const wob = r > 0.001 ? Math.min(0.05, r * 3) : 0;
     B.ph[k] += dt * (r > 0.008 ? 6 : 14);
-    B.x[k] += Math.cos(B.ph[k]) * wob * dt * 4;
-    B.z[k] += Math.sin(B.ph[k] * 1.3) * wob * dt * 4;
+    B.x[k] += (Math.cos(B.ph[k]) * wob * 4 + B.vx[k]) * dt;
+    B.z[k] += (Math.sin(B.ph[k] * 1.3) * wob * 4 + B.vz[k]) * dt;
+    // (a big cap breaks up now and then: two of the same volume between them)
+    if (r > 0.012 && n < BUBBLES.max && Math.abs(Math.sin(B.ph[k] * 7.3 + k)) < 0.6 * dt) {
+      r /= Math.cbrt(2);
+      const j = n++;
+      B.x[j] = B.x[k] + r; B.y[j] = y; B.z[j] = B.z[k]; B.r[j] = r; B.s[j] = s; B.ph[j] = B.ph[k] + 2; B.t[j] = B.t[k]; B.vx[j] = B.vx[k]; B.vz[j] = B.vz[k];
+    }
     if (y >= s - r || B.t[k] > 40) {
       // bursting: a big one's ring and a fleck of foam (sim/cetaceans.js splashFoam)
       if (r > 0.006) (w.splashFoam ??= []).push({ x: B.x[k], z: B.z[k], r0: 0.04 + r * 3, grow: 0.08, s: Math.min(0.6, r * 25), t0: w.time ?? 0, dur: 1.2 + r * 40 });
       B.popped++;
       // (the last one moved into its place)
       n--;
-      B.x[k] = B.x[n]; B.y[k] = B.y[n]; B.z[k] = B.z[n]; B.r[k] = B.r[n]; B.s[k] = B.s[n]; B.ph[k] = B.ph[n]; B.t[k] = B.t[n];
+      B.x[k] = B.x[n]; B.y[k] = B.y[n]; B.z[k] = B.z[n]; B.r[k] = B.r[n]; B.s[k] = B.s[n]; B.ph[k] = B.ph[n]; B.t[k] = B.t[n]; B.vx[k] = B.vx[n]; B.vz[k] = B.vz[n];
       k--;
       continue;
     }
@@ -401,6 +411,17 @@ export function stepBubbles(w, dt) {
   B.n = n;
   B.version++;
   if (!n && w.splashFoam?.length > 64) w.splashFoam = w.splashFoam.slice(-64);
+}
+
+/**
+ * A diver breathing out under water (a scuba set: ai/swim.js m.bubbles, your own: walk/walk.js): a
+ * burst of ~1 l every breath (every 1/rate s), at his head p; st keeps his breath's clock.
+ */
+export function exhale(w, st, p, dt, rate = 0.25) {
+  st.exhaleT = (st.exhaleT ?? 0) + dt;
+  if (st.exhaleT < 1 / rate) return 0;
+  st.exhaleT = 0;
+  return bubbleBurst(w, p, 1, { spread: 0.08 });
 }
 
 /* ───────────────────────────── a man falling in ───────────────────────────── */

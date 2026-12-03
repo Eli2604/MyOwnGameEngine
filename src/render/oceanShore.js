@@ -184,7 +184,8 @@ float swJit(vec2 p) { return 0.12 * sin(0.21 * p.x + 0.07 * p.y + 1.3) + 0.08 * 
 float swGroup(float n) { return 0.7 + 0.6 * fract(3.1 * sin(1.7 * n) + 0.618 * n); }
 float swGroupAt(float u) { float c = u - 0.75; float n = floor(c); return mix(swGroup(n), swGroup(n + 1.0), smoothstep(0.0, 1.0, c - n)); }
 float swLobe(vec2 p, float n) { return 0.5 + 0.3 * sin(0.8 * p.x + 1.9 * n) * sin(0.8 * p.y + 1.3 * n) + 0.2 * sin(2.1 * p.x - 1.7 * p.y + 3.1 * n); }
-float swHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// (a hash without sin: sin of a large argument loses its digits on a GPU, the noise in squares far out: PLAN3 DU)
+float swHash(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
 float swNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);

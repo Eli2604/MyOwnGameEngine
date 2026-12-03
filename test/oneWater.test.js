@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { SCENARIOS, cloneScene } from '../src/scenarios.js';
 import { MAT } from '../src/sim/materials.js';
-import { waterBody, intoWater, plungeStep, manVolume, immersed, cavityOf, bubbleRise, bubbleBurst, stepBubbles, waterForces, startPlunge, stepPlunge } from '../src/sim/waterBody.js';
+import { waterBody, intoWater, plungeStep, manVolume, immersed, cavityOf, bubbleRise, bubbleBurst, stepBubbles, waterForces, startPlunge, stepPlunge, exhale } from '../src/sim/waterBody.js';
 import { waterDepthAt, wakeAt, stepWaterFx, stepWake } from '../src/sim/waterWake.js';
 import { PhysicsWorld, Box } from '../src/physics/index.js';
 
@@ -222,4 +222,28 @@ test('the inland sheet (render/waterSurface.js): the range pond in quarters of i
   assert.ok((t2.td.wading ?? 0) > 0.5, 'the tank in the pond');
   const r1 = draw();
   assert.ok(r1.stats.columns >= r0.stats.columns - 2, `the pond's ${r1.stats.columns} columns drawn with the tank in it (${r0.stats.columns} without)`);
+});
+
+test("a diver's breath out: a burst each breath, rising 3 m in ~10 s, carried down a river's current", () => {
+  const { w, surface } = pool(3);
+  w.time = 0;
+  const st = {};
+  let bursts = 0;
+  for (let t = 0; t < 8.01; t += 0.1) bursts += exhale(w, st, [10, surface - 2.8, 10], 0.1) > 0 ? 1 : 0;
+  assert.equal(bursts, 2, 'one every 4 s');
+  // in a river: drifting with it as they rise
+  const R = pool(3).w;
+  R.time = 0;
+  const st2 = [];
+  for (let x = 3; x <= 17; x++) st2.push({ p: [x, surface, 10], t: [1, 0, 0], half: 3 });
+  R.rivers = [{ v: st2.map(() => 0.6), stations: st2 }];
+  bubbleBurst(R, [8, surface - 2.8, 10], 1, { spread: 0.05 });
+  const n0 = R.bubbles.n;
+  let t = 0, mx = 0;
+  for (; t < 30 && R.bubbles.n; t += 1 / 30) {
+    stepBubbles(R, 1 / 30);
+    for (let k = 0; k < R.bubbles.n; k++) mx = Math.max(mx, R.bubbles.x[k]);
+  }
+  assert.ok(n0 > 5 && t > 6 && t < 30, `up from 2.8 m in ${t.toFixed(1)} s`);
+  assert.ok(mx > 10, `carried downstream (to x ${mx.toFixed(1)})`);
 });

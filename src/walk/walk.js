@@ -43,7 +43,7 @@ import { spellArea, spellAim } from '../ai/magic.js';
 import { dulledState, flashOn, bangOn, dustOn, earDb, dustAt, stepDulledState, DULL } from '../sim/senses.js';
 import { pressureAt, suctionAt } from '../sim/vacuum.js';
 import { waterStirAt } from '../sim/stirrers.js';
-import { startPlunge, stepPlunge } from '../sim/waterBody.js';
+import { startPlunge, stepPlunge, exhale } from '../sim/waterBody.js';
 import { shoot, WEAPONS } from '../sim/wounds.js';
 import { riotKitNear, riotGearHit } from '../city/riot.js';
 import { friendlyInLine, friendlyFireOn } from '../ai/friendlyFire.js';
@@ -3031,6 +3031,8 @@ export class Walkthrough {
         else if (g.event === 'empty') this.say(`Your ${G.kit.breather === 'scuba' ? 'tank' : 'rebreather'} is empty – up!`, 3);
         fromSet = g.breathing;
         this.bubbles = g.bubbles;
+        // (your breath out from the set, rising: sim/waterBody.js)
+        if (this.bubbles) exhale(sim.world, this, [this.pos.x, this.pos.y + 1.4, this.pos.z], dt, 0.3);
       }
       if (!this.wasUnder) {
         // (a held breath lasts as long as a soldier's would: your fitness, your wind, your health, ai/dive.js)

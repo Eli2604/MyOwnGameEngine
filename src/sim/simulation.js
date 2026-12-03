@@ -98,7 +98,7 @@ import { HeliAI } from '../ai/helicopter.js';
 import { sideOf, squadHostiles, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { applyMelee } from '../ai/melee.js';
 import { stepThrownMen, stepThrowPairs, stepPlunges } from './thrown.js';
-import { stepBubbles } from './waterBody.js';
+import { stepBubbles, exhale } from './waterBody.js';
 import { stepBodyHarm, trySever } from './bodyHarm.js';
 import { stepDulled } from './senses.js';
 import { shoot, wound, anatomyRecord, ricochetRisk } from './wounds.js';
@@ -526,6 +526,7 @@ export class Simulation {
     if (w.enemies.some((e) => e.throwPair)) stepThrowPairs(this, dt); // sparring pairs (models/throwPair.js)
     if (w.enemies.some((e) => e.thrown)) stepThrownMen(this, dt); // men thrown hand-to-hand: through the air, off walls, down (sim/thrown.js)
     if (w.enemies.some((e) => e.plunge)) stepPlunges(this, dt); // fallen into the water: down and back up (sim/waterBody.js)
+    for (const e of w.enemies) if (e.bubbles && !e.dead) exhale(w, e, [e.p[0], e.p[1] + 0.5, e.p[2]], dt); // a diver's breath out (ai/swim.js m.bubbles)
     if (w.enemies.length || w.bodyParts?.length) stepBodyHarm(this, dt); // men on fire, rolling; severed parts flying (sim/bodyHarm.js)
     lap('leaks, breach, smithies, inert gas');
     stepLeaks(this, dt);
