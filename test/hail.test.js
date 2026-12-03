@@ -196,3 +196,23 @@ test('hail breaks the tempered panes too: the rear window under big stones, a si
   assert.equal(d.sideWindows.FL, 'burst');
   assert.equal(hailOnTempered(sim, d, 'FL', 80, () => 0), null, 'not twice');
 });
+
+test('the rain water’s field lies on the ground under a parked car, never on its hidden voxels (the blue-grey sheets round the hailstorm’s cars)', async () => {
+  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { PuddleField } = await import('../src/sim/rainPuddles.js');
+  const sim = createSimulation(cloneScene(SCENARIOS.hailstorm));
+  const w = sim.world;
+  // (laid out before the cars' own set is made, as it can be in the browser; the cars drawn as their shaped bodies)
+  delete w.carOwners;
+  w.cars = null;
+  const P = new PuddleField(w, 0);
+  for (const e of w.objectTree.filter((q) => q.rec.type === 'car')) {
+    const [x, , z] = [e.rec.x, 0, e.rec.z];
+    for (let dx = -1.5; dx <= 1.5; dx += 0.5)
+      for (let dz = -0.6; dz <= 0.6; dz += 0.3) {
+        const c = Math.floor((x + dx) / w.h) + w.nx * Math.floor((z + dz) / w.h);
+        assert.ok(P.base[c] < 0.5, `the water's bed under the car at ${(x + dx).toFixed(1)}, ${(z + dz).toFixed(1)}: ${P.base[c].toFixed(2)} m`);
+        assert.equal(P.catchRain[c], 0, 'dry under it');
+      }
+  }
+});
