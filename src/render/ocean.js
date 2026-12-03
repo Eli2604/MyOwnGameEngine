@@ -1081,7 +1081,7 @@ float oSwB = 0.0, oSwFoam = 0.0, oSheet = 0.0;
     float s = sw.x - e;
     if (s < 0.0 && e > -0.2) discard;
     // (and where the mesh between its vertices dips under the sand: the edge where the sand says, not along the triangles)
-    if (oSwB > 0.5 && vOWorld.y - uLevel < e - 0.004) discard;
+    if (e > -0.05 && vOWorld.y - uLevel < e - 0.004) discard;
     oSheet = max(0.0, mix(oDep + vOWorld.y - uLevel, y - e, oSwB));
     vec2 g = oElevGrad(oxz);
     float gl = length(g);

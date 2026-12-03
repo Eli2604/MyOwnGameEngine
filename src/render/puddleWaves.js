@@ -265,7 +265,7 @@ vec3 pwSlope(vec2 xz) {
   vec2 size = uPWBox.zw - uPWBox.xy;
   vec2 uv = (xz - uPWBox.xy) / size;
   vec2 inside = min(uv, 1.0 - uv) * size;
-  float k = smoothstep(0.0, 0.5, min(inside.x, inside.y));
+  float k = smoothstep(0.0, 1.5, min(inside.x, inside.y));
   if (k <= 0.0) return vec3(0.0);
   vec2 e = 1.0 / vec2(textureSize(uPWTex, 0));
   float hx = texture2D(uPWTex, uv + vec2(e.x, 0.0)).r - texture2D(uPWTex, uv - vec2(e.x, 0.0)).r;

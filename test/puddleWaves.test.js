@@ -63,8 +63,9 @@ test("nor on the pond's margin where the rain stands at its level (it was drawn 
   const nx = 12, nz = 4, n = nx * nz;
   const P = { nx, nz, h: 0.25, depth: new Float32Array(n).fill(0.004), base: new Float32Array(n).fill(0.6), sink: new Uint8Array(n), laid: 1 };
   for (let z = 0; z < nz; z++) for (let x = 0; x < 3; x++) { P.sink[x + nx * z] = 1; P.base[x + nx * z] = 0.5; }
-  // the shelf next to it at the pond's level, then the bank 10 cm higher
-  for (let z = 0; z < nz; z++) for (let x = 3; x < 5; x++) P.base[x + nx * z] = 0.49;
+  // the shelf next to it at the pond's level, then the bank 20 cm higher
+  for (let z = 0; z < nz; z++) for (let x = 3; x < 5; x++) P.base[x + nx * z] = 0.6;
+  for (let c = 0; c < n; c++) if (c % nx >= 5) P.base[c] = 0.7;
   const out = { pos: new Float32Array(n * 12), depth: new Float32Array(n * 4), flow: new Float32Array(n * 12), index: new Uint32Array(n * 6) };
   const S = puddleSheet(P, out);
   assert.equal(S.cells, (nx - 5) * nz, 'the shelf is the pond\'s; the bank above it its own puddles');

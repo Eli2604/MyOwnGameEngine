@@ -446,7 +446,7 @@ void main() {
   float rho = vHD * exp(-vHH / uHazeHs) * streak * gust;
   // (each layer the slab of air round its height: thicker apart higher up)
   float slab = uHazeTop / uHazeN * (1.0 + 0.6 * vHH / max(uHazeTop, 0.01));
-  float a = 1.0 - exp(-rho * slab * mix(18.0, 7.0, uHazeStorm));
+  float a = 1.0 - exp(-rho * slab * mix(18.0, 12.0, uHazeStorm));
   // (fading out far off, and close round the eye: no sheet cut across the view)
   float dist = distance(cameraPosition, vHW);
   a *= smoothstep(0.4, 2.0, dist) * (1.0 - smoothstep(45.0, 70.0, dist));
