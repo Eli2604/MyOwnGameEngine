@@ -39,7 +39,7 @@ import { smokeIn } from './lightBeams.js';
  */
 const PX = 48; // texels a metre
 const SLICES = [0, 6, 10]; // the shafts' slices by tier (quality.js beam: 0, 1, 2)
-export const GLASS_LIGHT = { gain: 3.2, shaft: 0.14, pad: 0.35 };
+export const GLASS_LIGHT = { gain: 3.2, shaft: 0.4, pad: 0.35 }; // (shaft: 0.14 was hardly seen in the dusty gallery)
 
 const hash = (a, b) => {
   const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
