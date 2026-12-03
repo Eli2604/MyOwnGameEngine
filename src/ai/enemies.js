@@ -1170,7 +1170,7 @@ export class EnemyAI {
   debrisHits() {
     const w = this.world;
     for (const e of w.enemies) {
-      if (e.dead) continue;
+      if (e.dead || e.inCar?.spec?.tracked) continue; // (under armour: what flies off a wall it drives through does not reach its crew)
       for (const d of w.debris) {
         if (d.flake || d.hitEnemy || d.fromWall) continue; // (a toppling wall's: sim/collapse.js sweeps them against the men)
         const v = Math.hypot(...d.v);

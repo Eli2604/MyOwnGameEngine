@@ -5,7 +5,7 @@ import { emitSound, LOUDNESS } from '../ai/perception.js';
 import { airStirAt } from './stirrers.js';
 import { breachFlowAt } from './breach.js';
 import { inHull } from './vacuum.js';
-import { F_BURNING, F_LIQUID, F_FALLING, F_ANCHOR } from './world.js';
+import { F_BURNING, F_LIQUID, F_FALLING, F_ANCHOR, F_BROKEN } from './world.js';
 import { blastVehicles } from '../physics/vehicleCore.js';
 import { clodLanded } from './groundDust.js';
 const GV = [0, -9.81, 0]; // (a gravity zone's pull: sim/gravity.js)
@@ -1076,7 +1076,7 @@ function place(w, j, d) {
   w.melt[j] = d.melt;
   w.char[j] = d.char;
   w.tmax[j] = d.tmax ?? 0;
-  w.flags[j] = d.flags;
+  w.flags[j] = d.flags | F_BROKEN; // (rubble now: it has broken away once)
   w.tint[j * 3] = d.tint[0];
   w.tint[j * 3 + 1] = d.tint[1];
   w.tint[j * 3 + 2] = d.tint[2];

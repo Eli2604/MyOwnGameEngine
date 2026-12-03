@@ -18,7 +18,7 @@
       {
        "camera": "Tank tracking",
        "start": 0,
-       "dur": 80,
+       "dur": 83,
        "from": 0,
        "transition": "cut",
        "tdur": 0.6
@@ -190,9 +190,16 @@
        7
       ],
       [
+       92,
+       45,
+       6,
+       "ram"
+      ],
+      [
        80,
        62,
-       8
+       6,
+       "ram"
       ],
       [
        60,
@@ -239,8 +246,8 @@
    },
    {
     "type": "camera",
-    "x": 89.1,
-    "z": 16.09,
+    "x": 88.16,
+    "z": 16,
     "y": 1.4,
     "lookAt": "car:tank:2",
     "params": {
@@ -254,8 +261,8 @@
    },
    {
     "type": "camera",
-    "x": 114.97,
-    "z": 86.93,
+    "x": 128.79,
+    "z": 66.71,
     "y": 0.6,
     "lookAt": "car:tank:2",
     "params": {
@@ -269,8 +276,8 @@
    },
    {
     "type": "camera",
-    "x": 33.18,
-    "z": 66.57,
+    "x": 44.03,
+    "z": 82.65,
     "y": 1.4,
     "lookAt": "car:tank:2",
     "params": {
@@ -462,6 +469,24 @@
     "x": 52.5,
     "z": 80.3,
     "y": "auto"
+   },
+   {
+    "type": "house",
+    "params": {
+     "width": 7,
+     "depth": 5,
+     "storeys": 1,
+     "wallMaterial": "brick",
+     "wallThickness": 0.25,
+     "roofMaterial": "tiles",
+     "windowsPerSide": 2,
+     "furnished": true,
+     "chimney": false
+    },
+    "x": 116,
+    "z": 73.5,
+    "y": "auto",
+    "rotation": -125
    }
   ]
  }

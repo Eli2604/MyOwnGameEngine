@@ -1,5 +1,5 @@
-import { MATERIALS, mechanics } from './materials.js';
-import { crush } from './crush.js';
+import { MATERIALS } from './materials.js';
+import { ramStructure, tensileOf, RAM_SHARE } from './crush.js';
 import { fellTree } from './trees.js';
 import { crashGlass, burstSideWindow } from './crashGlass.js';
 import { waterAt } from './shake.js';
@@ -39,13 +39,13 @@ import { pushVehicle } from './reaction.js';
 export const TANK_PUSH = 4.5e5; // N
 export const SNAP_R = 0.22; // m: the thickest trunk it snaps
 export const CAR_ROOF = 3; // a roof's strength over its car's weight
+/** m: the highest step its tracks climb (a main battle tank's vertical obstacle: sim/tankDynamics.js rides over what is lower). */
+export const CLIMB = 1.1;
 const BLOCK_R = 0.4;
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
-/** Its tensile (bending) strength (Pa) of a material. */
-export function tensileOf(M) {
-  const s = mechanics(M.name).strength;
-  return M.combustible ? 0.5 * s : 0.1 * s;
-}
+// (its tensile (bending) strength of a material: sim/crush.js, shared with what a car rams)
+export { tensileOf };
 /** A thing t m thick (over b m of the bow), its material M, under F N at y m over its foot: does it break? */
 export function breaksInBending(M, t, F, y, b = 0.55) {
   return (tensileOf(M) * b * t * t) / 6 < F * Math.max(0.3, y);
@@ -202,14 +202,24 @@ export function tankCrush(c, ctx) {
         for (let s = 0; s <= 3; s += h) {
           const x = c.x + f[0] * (bow + s) + r[0] * k, z = c.z + f[2] * (bow + s) + r[2] * k;
           const i = w.voxelAt(x, c.y + y, z);
-          const M = i >= 0 && w.mat[i] && w.owner[i] !== c.owner && !cars.has(w.owner[i]) && !trees.has(w.owner[i]) ? MATERIALS[w.mat[i]] : null;
+          // (not its own, a car, a tree; nor rubble, what broke away and lies (F_BROKEN): it climbs that)
+          const M = i >= 0 && w.mat[i] && w.owner[i] !== c.owner && !cars.has(w.owner[i]) && !trees.has(w.owner[i]) && !(w.flags[i] & 32) ? MATERIALS[w.mat[i]] : null;
           if (!M || isGround(M)) {
             if (t > 0 && ++gap > 1) break;
             if (!t && s > 0.6) break;
             continue;
           }
           gap = 0;
-          if (!M0) (M0 = M), (own = w.owner[i]);
+          if (!M0) {
+            // (low enough for its tracks to climb, nothing over it past its climb: rubble, a
+            // wall's stump, a kerb: it rides over it, sim/tankDynamics.js; not rammed)
+            if (y < CLIMB) {
+              const a = w.voxelAt(x, c.y + CLIMB + 0.5 * h, z);
+              if (a < 0 || !w.mat[a] || isGround(MATERIALS[w.mat[a]])) break;
+            }
+            M0 = M;
+            own = w.owner[i];
+          }
           t += h * Math.min(1, w.dens[i] ?? 1);
         }
         if (!M0) continue;
@@ -220,12 +230,23 @@ export function tankCrush(c, ctx) {
       }
   c.td.blocked = blocked;
   c.td.crushT = c.t;
-  if (!blocked && weak)
-    for (const y of [0.6, 1.5])
-      for (let k = -W / 2 + 0.3; k <= W / 2 - 0.3 + 1e-6; k += 0.55) {
-        const q = [c.x + f[0] * bow + r[0] * k, c.y + y, c.z + f[2] * bow + r[2] * k];
-        crush(sim, q, 0.55, 4, [c.x, q[1], c.z]);
-      }
+  // what gives is broken out by the work its tracks do on it over the tick (push × the way it
+  // goes), the same ram as a car's into a wall (sim/crush.js ramStructure: by each voxel's strength,
+  // rubble thrown on ahead, the load check for what it held up); the tank slowed by the work done
+  if (!blocked && weak) {
+    const dt = clamp((c.t ?? 0) - (c.td.ramT ?? (c.t ?? 0) - 0.15), 0.05, 0.3);
+    c.td.ramT = c.t ?? 0;
+    const E = TANK_PUSH * Math.max(0.5, u) * dt * RAM_SHARE.tank;
+    const skip = new Set([...(w.carOwners ?? []), ...trees]);
+    // (its glacis and hull front, over what its tracks climb: the stump below is ridden over)
+    const lo = CLIMB * 0.8, hi = Math.min(c.spec.H ?? 2.5, 2.7);
+    const q = [c.x + f[0] * (bow - 0.2), c.y + (lo + hi) / 2, c.z + f[2] * (bow - 0.2)];
+    const got = ramStructure(sim, q, f, E, { width: W, height: hi - lo, depth: Math.max(1, w.h * 1.5), speed: u + 1.5, skip });
+    c.td.rammed = (c.td.rammed ?? 0) + got.broke;
+    // (the work done on it is the wall's resistance over the way it went: F = E / (u dt) against
+    // its 62 t; its tracks drive it on again, so through a house it crawls)
+    if (got.used > 0 && u > 0.1) slow(c, Math.max(0.4, 1 - got.used / (62000 * u * u)));
+  }
   // wading: a bow wave, the water's drag
   if (w.colTop) {
     const bx = c.x + f[0] * (bow - 0.3), bz = c.z + f[2] * (bow - 0.3);

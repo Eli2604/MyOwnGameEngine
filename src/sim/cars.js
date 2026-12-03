@@ -1,6 +1,6 @@
 import { tankSpec, makeTank, stepTank } from './tankDynamics.js';
 import { POD } from './launchers.js';
-import { crush } from './crush.js';
+import { ramStructure, RAM_SHARE } from './crush.js';
 import { tankCrush } from './tankCrush.js';
 import { driveTo } from '../ai/carDriver.js';
 import { suvImpact, stepSuvParts, stepCarParts, wreckInput } from './suvParts.js';
@@ -8,6 +8,7 @@ import { suvSpec, makeSuv, stepSuv } from './suvDynamics.js';
 import { bikeSpec, makeBike, stepBike, bikeSeats, bikeKind, riderAnim, bikeToWorld, bikeFrame, stepRiders } from './bikeDynamics.js';
 import { mayDrive, canVault, startVault, stepVault } from '../ai/riding.js';
 import { MATERIALS, MAT } from './materials.js';
+import { F_BROKEN } from './world.js';
 import { carSpec, makeCar, subStep, carRot, carToWorld, setMode, startEngine, stopEngine, sfx, massOf, hasEnergy, wheelPhase, CAR_SUBSTEP } from './carPhysics.js';
 import { FRESH, crushCells } from './batteries.js';
 import { captureBody, stampBody, bodyLeft, regionState, bodyBurning, bodyPose, ownerCells } from './carBody.js';
@@ -287,8 +288,12 @@ export function voxelGround(w, x, z, yFrom) {
     const i = cx + w.nx * (y + w.ny * cz);
     const m = w.mat[i];
     if (!m || NOT_GROUND_M[m] || (own && own.has(w.owner[i]))) continue;
+    // (what lies on a vehicle (debris on a tank's deck, bricks on a car's roof) is not ground: a tank
+    // driving through a falling house climbed the bricks lying on its own hull, up to 9 m)
+    if (own && y > 0 && w.mat[i - w.nx] && own.has(w.owner[i - w.nx])) continue;
     if (m === GRASS && y > 0 && w.mat[i - w.nx] === m) continue; // (tall grass: the wheels flatten the blades: sim/groundContact.js)
-    return { y: (y + 1) * h, mu: MU_M[m], road: !!ROAD_M[m], material: MATERIALS[m].name, i };
+    // (rubble: what broke away and lies where it landed, F_BROKEN: a tank climbs a heap of it, not a wall)
+    return { y: (y + 1) * h, mu: MU_M[m], road: !!ROAD_M[m], material: MATERIALS[m].name, i, rubble: (w.flags[i] & F_BROKEN) !== 0 };
   }
   return null;
 }
@@ -506,22 +511,33 @@ function hitSomething(c, ctx, p, v, n, material) {
   if (c.spec.dyn === 'multibody') suvImpact(c, p, m * v * 1.15, [-n[0], -n[1], -n[2]]);
   if (c.spec.battery && ctx.world?.mat) crushCells(ctx.world, p, 0.6 + v * 0.05, clamp((v - 8) / 12, 0, 1.2));
   if (ctx.sim) impact(ctx.sim, { pos: p, mass: m, velocity: n.map((x) => x * v), materials: ['steel', material ?? 'concrete'], kind: 'vehicle', name: c.label, radius: 0.4, size: 1.5, from: [c.x, c.y + 1, c.z] });
-  // what it drives into gives (a garden wall, a crate stack, a fence): cracked across the width of
-  // its bumper by the energy it brings, knocked down and away ahead of it (sim/crush.js)
-  if (ctx.sim?.forSphere && v > 4) {
-    const E = 0.5 * m * v * v;
-    const force = clamp(E / 4e4, 0.3, 4);
-    const side = [-n[2], 0, n[0]];
-    for (const k of [-0.65, 0, 0.65]) {
-      const q = [p[0] + side[0] * k + n[0] * 0.15, p[1] - 0.15, p[2] + side[2] * k + n[2] * 0.15];
-      crush(ctx.sim, q, clamp(0.3 + 0.03 * v, 0.35, 0.8), force, [c.x - n[0] * 2, q[1], c.z - n[2] * 2]);
-    }
-  }
+  // what it drives into gives (a garden wall, a parapet, a crate stack, a fence): broken out over
+  // the face it presses on (its bumper to its bonnet, across its width) by the share of its energy
+  // the structure takes, the rest cracked, thrown on ahead of it; what that held up comes down by
+  // its load (sim/crush.js ramStructure, sim/collapse.js). The same for every vehicle.
+  if (ctx.sim?.forSphere && v > 2 && Math.abs(n[1]) < 0.7) rammed(c, ctx, p, n, v, m);
   if (c.damage >= 1 && !c.dead) {
     c.dead = true;
     c.wrecked = true;
     c.why = 'wrecked';
   }
+}
+
+/**
+ * A vehicle drove into something built at p, closing at v along n (from it into the thing): the
+ * structure's share of its energy (RAM_SHARE: a car's crumple zone takes the rest; a tank's hull
+ * hardly gives) breaks out the face it presses with: across the side it hit with (its front: its
+ * width; its side: most of its length), from its bumper to its bonnet (a tank's: its hull's height).
+ */
+function rammed(c, ctx, p, n, v, m) {
+  const S = c.spec, w = ctx.world;
+  const tank = !!S.tracked;
+  const E = 0.5 * m * v * v * (tank ? RAM_SHARE.tank : RAM_SHARE.car);
+  const along = Math.abs(n[0] * Math.cos(c.yaw) - n[2] * Math.sin(c.yaw));
+  const width = Math.min(along > 0.7 ? S.W : S.L * 0.7, 3.5) * 0.85;
+  const lo = tank ? 0.4 : 0.2, hi = tank ? Math.min(S.H, 2.2) : Math.max(0.8, Math.min(S.H * 0.7, 1.2));
+  const q = [p[0] - n[0] * w.h * 0.5, c.y + (lo + hi) / 2, p[2] - n[2] * w.h * 0.5];
+  return ramStructure(ctx.sim, q, n, E, { width, height: hi - lo, depth: Math.max(0.6, w.h * 1.5), speed: v * 0.8, skip: w.carOwners });
 }
 
 /** Two cars' boxes (2D): the normal (a → b) and depth they overlap by, or null. */
@@ -544,12 +560,30 @@ function overlap(a, b) {
   return best;
 }
 
-/** Cars against each other: pushed apart, momentum exchanged along the normal (e = 0.2). */
-function collideCars(cars, ctx) {
+/**
+ * A tank driving onto a car ahead of it (or one it rides over): its weight against the car's roof
+ * decides that (sim/tankCrush.js: shoved, climbed, crushed), not a push apart.
+ */
+function ridden(a, b) {
+  const [t, q] = a.spec.tracked ? [a, b] : [b, a];
+  if (!t.spec.tracked || q.spec.tracked || massOf(q) > 20000) return false;
+  if (q.crushed && t.td?.over?.includes(q)) return true;
+  const u = t.u ?? 0;
+  if (Math.abs(u) < 0.8) return false;
+  return ((q.x - t.x) * Math.cos(t.yaw) - (q.z - t.z) * Math.sin(t.yaw)) * Math.sign(u) > 0;
+}
+
+/**
+ * Cars against each other (only: which pairs, by default all): pushed apart, momentum exchanged
+ * along the normal (e = 0.2), each damaged by the impact (vehiclesMet).
+ */
+function collideCars(cars, ctx, only = null) {
   for (let i = 0; i < cars.length; i++)
     for (let j = i + 1; j < cars.length; j++) {
       const a = cars[i], b = cars[j];
+      if (only && !only(a, b)) continue;
       if (Math.hypot(a.vx, a.vz) + Math.hypot(b.vx, b.vz) < 0.01) continue;
+      if (Math.abs((a.y ?? 0) - (b.y ?? 0)) > Math.max(a.spec.H, b.spec.H) || ridden(a, b)) continue;
       const o = overlap(a, b);
       if (!o) continue;
       const ma = massOf(a), mb = massOf(b);
@@ -568,17 +602,47 @@ function collideCars(cars, ctx) {
       b.vz += (J / mb) * nz;
       a.wz *= 0.6;
       b.wz *= 0.6;
-      const p = [(a.x + b.x) / 2, Math.max(a.y, b.y) + 0.7, (a.z + b.z) / 2];
-      for (const c of [a, b]) {
-        if (-vn < 2 || c.t - (c._hitT ?? -9) < 0.35) continue;
-        c._hitT = c.t;
-        c.damage = Math.min(1, c.damage + (-vn / 30) ** 2);
-        sfx(c, 'crash', { v: -vn, p, material: 'steel' });
-        if (c.spec.dyn === 'multibody') suvImpact(c, p, J, c === a ? [-nx, 0, -nz] : [nx, 0, nz]);
-        if (c.spec.battery && ctx.world?.mat) crushCells(ctx.world, p, 0.6 - vn * 0.05, clamp((-vn - 8) / 12, 0, 1.2));
-      }
-      if (-vn >= 2 && ctx.sim) impact(ctx.sim, { pos: p, mass: (ma * mb) / (ma + mb), velocity: [-vn * nx, 0, -vn * nz], materials: ['steel', 'steel'], kind: 'vehicle', name: 'cars', radius: 0.4, size: 1.5, effects: { crush: false } });
+      vehiclesMet(a, b, -vn, contactPoint(a, b, nx, nz), [nx, 0, nz], J, ctx);
     }
+}
+
+/** Where two overlapping cars touch: on a's side towards b (n: a → b), at bumper height. */
+function contactPoint(a, b, nx, nz) {
+  const ra = Math.abs(nx * Math.cos(a.yaw) - nz * Math.sin(a.yaw)) * a.spec.L / 2 + Math.abs(nx * Math.sin(a.yaw) + nz * Math.cos(a.yaw)) * a.spec.W / 2;
+  const x = a.x + nx * ra, z = a.z + nz * ra;
+  // (between the two centres' lines across the normal: the middle of where they overlap)
+  const t = ((b.x - a.x) * -nz + (b.z - a.z) * nx) / 2;
+  return [x - nz * t, Math.max(a.y ?? 0, b.y ?? 0) + 0.55, z + nx * t];
+}
+
+/**
+ * Two vehicles met, closing at v (m/s) along n (a → b) at p, J the impulse between them (N·s):
+ * the same for every vehicle on every path (the core's contacts, the own models' boxes). Each
+ * takes damage by the change of speed it took (Δv = v·m_other/(m_a + m_b)·(1 + e), the lighter
+ * the more: as a crash into a wall that stops it as hard, hitSomething's (v / 26)² with v = Δv /
+ * 1.2; a tank's armour a twentieth of it), the SUV its part there (suvImpact), a battery's cells
+ * crushed; one impact (the sound, sim/impact.js). The crash itself (the crush, the glass, the parts,
+ * the people) is the Δv each felt (sim/occupants.js crashWatch → sim/suvParts.js crashDamage).
+ */
+function vehiclesMet(a, b, v, p, n, J, ctx) {
+  if (v < 2) return;
+  const ma = massOf(a), mb = massOf(b);
+  for (const c of [a, b]) {
+    if (!c.lastHit || c.t - c.lastHit.t > 0.3 || v > c.lastHit.v) c.lastHit = { p: p.slice(), n: (c === a ? n : n.map((x) => -x)), v, t: c.t };
+    if (c.t - (c._hitT ?? -9) < 0.35) continue;
+    c._hitT = c.t;
+    const dv = (v * (c === a ? mb : ma) * 1.2) / (ma + mb);
+    c.damage = Math.min(1, c.damage + (dv / 1.2 / 26) ** 2 * (c.spec.tracked ? 0.05 : 1));
+    sfx(c, 'crash', { v, p, material: 'steel' });
+    if (c.spec.dyn === 'multibody') suvImpact(c, p, J, c === a ? n.map((x) => -x) : n.slice());
+    if (c.spec.battery && ctx.world?.mat) crushCells(ctx.world, p, 0.6 + v * 0.05, clamp((v - 8) / 12, 0, 1.2));
+    if (c.damage >= 1 && !c.dead) {
+      c.dead = true;
+      c.wrecked = true;
+      c.why = 'wrecked';
+    }
+  }
+  if (ctx.sim) impact(ctx.sim, { pos: p, mass: (ma * mb) / (ma + mb), velocity: n.map((x) => x * v), materials: ['steel', 'steel'], kind: 'vehicle', name: 'cars', radius: 0.4, size: 1.5, effects: { crush: false } });
 }
 
 /** People in its way: hurt and knocked aside at speed (an impact), stopped for when it is slow. */
@@ -665,14 +729,20 @@ function controls(c, dt, ctx) {
 
 /** Step a list of cars by dt in ctx ({ world?, sim?, people?() }: sim/cars.js stepCars; a test). */
 export function stepCarList(cars, dt, ctx = {}) {
-  const w = ctx.world;
   // (on the rigid-body core, physics/carCore.js, unless a car is set to c.physics = 'legacy')
   const core = cars.filter((c) => isCore(c, 'car'));
-  if (core.length) {
-    stepCoreCars(core, dt, ctx);
-    if (core.length === cars.length) return;
-    cars = cars.filter((c) => !isCore(c, 'car'));
-  }
+  if (!core.length) return stepOwnModels(cars, dt, ctx);
+  stepCoreCars(core, dt, ctx);
+  if (core.length === cars.length) return;
+  stepOwnModels(cars.filter((c) => !isCore(c, 'car')), dt, ctx);
+  // one collision for every vehicle: a car on the core against the SUV, a tank, a bike (not bodies
+  // of its world); what this moves of a core car goes to its body before the next step (adoptWrites)
+  collideCars(cars, ctx, (a, b) => isCore(a, 'car') !== isCore(b, 'car'));
+}
+
+/** The vehicles on their own models (the SUV, a tank, a bike; a car set to 'legacy'). */
+function stepOwnModels(cars, dt, ctx) {
+  const w = ctx.world;
   const active = [];
   for (const c of cars) {
     controls(c, dt, ctx);
@@ -865,26 +935,9 @@ function struck(c, ctx, e, other) {
 
 /** Two cars' bodies met (closing at e.speed): damage, the crash sound, crushed cells, one impact. */
 function carsCollided(a, b, e, ctx) {
-  const v = e.speed;
-  const p = e.point.slice();
-  for (const c of [a, b]) {
-    if (v < 2) continue;
-    if (!c.lastHit || c.t - c.lastHit.t > 0.3 || v > c.lastHit.v) c.lastHit = { p: p.slice(), n: e.normal.slice(), v, t: c.t };
-    if (c.t - (c._hitT ?? -9) < 0.35) continue;
-    c._hitT = c.t;
-    c.damage = Math.min(1, c.damage + (v / 30) ** 2);
-    sfx(c, 'crash', { v, p, material: 'steel' });
-    if (c.spec.battery && ctx.world?.mat) crushCells(ctx.world, p, 0.6 + v * 0.05, clamp((v - 8) / 12, 0, 1.2));
-    if (c.damage >= 1 && !c.dead) {
-      c.dead = true;
-      c.wrecked = true;
-      c.why = 'wrecked';
-    }
-  }
-  if (v >= 2 && ctx.sim) {
-    const ma = massOf(a), mb = massOf(b);
-    impact(ctx.sim, { pos: p, mass: (ma * mb) / (ma + mb), velocity: e.normal.map((x) => x * v), materials: ['steel', 'steel'], kind: 'vehicle', name: 'cars', radius: 0.4, size: 1.5, effects: { crush: false } });
-  }
+  // (the contact's normal is from its body a to its body b)
+  const n = e.a === a.core?.body ? e.normal.slice() : e.normal.map((x) => -x);
+  vehiclesMet(a, b, e.speed, e.point.slice(), n, e.impulse ?? 0, ctx);
 }
 
 /** Its voxels put where it is now, when it has moved far enough to land in other cells. */

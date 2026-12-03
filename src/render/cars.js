@@ -76,6 +76,13 @@ export function buildSteeringWheel() {
   return { group, spin, dispose: () => group.traverse((o) => o.geometry?.dispose()) };
 }
 
+/**
+ * How far a core car's wheel is drawn up from its chassis mount (m) to where its tyre meets the
+ * ground: its spring's compression (gap < 0: the mount under the ground, physics/carCore.js), or
+ * down by what it hangs (gap > 0, at most its droop).
+ */
+export const wheelLift = (gap) => Math.max(-0.12, Math.min(0.3, -gap));
+
 /** The steering wheel's centre in the car's frame and its basis (x' his right, y' up its rim, z' up the column to him), for a driver's seat. */
 export function steeringWheelFrame(seat) {
   const t = CAR_WHEEL.tilt;
@@ -347,6 +354,15 @@ export class CarRenderer {
         wl.steer.rotation.y = (wl.front ? c.steer : 0) + (WH?.toe ?? 0);
         if (WH || c.susp) wl.steer.rotation.x = WH?.camber ?? 0; // (the arms' camber over it: poseArms)
         wl.spin.rotation.z = -(wl.front ? c.spinF : c.spinR);
+        // (a car on the rigid-body core: its chassis dips on its springs braking, loaded, landing,
+        // and the wheels drawn on it went into the road with it; each drawn where its tyre meets the
+        // ground: up by what its spring is compressed, down by what it hangs, physics/carCore.js gap)
+        const CW = c.core?.wheels;
+        if (CW && wl.steer && wl.front !== undefined && wl.side !== undefined && !c.upturned) {
+          const gap = CW[(wl.front ? 0 : 2) + (wl.side > 0 ? 1 : 0)]?.gap ?? 0;
+          wl.y0 ??= wl.steer.position.y;
+          wl.steer.position.y = wl.y0 + wheelLift(gap);
+        }
       }
       // the SUV's jointed arms (physics/suspension.js): the wheels on their hubs as the arms swing them
       if (c.susp) poseArms(m, c);
@@ -614,6 +630,11 @@ export class CarRenderer {
       }
       sw.root.position.set(c.x, c.y, c.z);
       sw.root.rotation.set(c.roll ?? 0, c.yaw, c.pitch ?? 0);
+      // (crushed flat under a tank: down with the roof, and gone into the dash once it is folded in;
+      // left at its height it hung in the air over the flattened body)
+      const flat = c.crushed?.flat ?? 0;
+      sw.root.scale.y = 1 - flat;
+      sw.root.visible = flat < 0.35;
       // (+ left: anticlockwise as the driver sees it, about the column towards him)
       sw.spin.rotation.z = c.wheelAngle ?? 0;
       c.seats.forEach((s, i) => {

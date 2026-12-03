@@ -154,7 +154,8 @@ export class SimPhysics {
     });
     for (let a = 0; a < 3; a++) com[a] /= M;
     // (no longer falling cell by cell: it falls as a body; nor hidden: drawn as voxels)
-    for (const i of cells) w.flags[i] &= ~(F_FALLING | F_HIDDEN);
+    // (and rubble once it lands: broken away, F_BROKEN = 32; a tank climbs a heap of it, not a wall)
+    for (const i of cells) w.flags[i] = (w.flags[i] & ~(F_FALLING | F_HIDDEN)) | 32;
     const local = centres.map((c) => [c[0] - com[0], c[1] - com[1], c[2] - com[2]]);
     const pos = new Map(cells.map((i, k) => [i, local[k]]));
     const B = makeMovingBody(w, cells, (i) => pos.get(i), { pose: { p: com, R: [1, 0, 0, 0, 1, 0, 0, 0, 1] } });

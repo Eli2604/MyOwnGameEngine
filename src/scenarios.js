@@ -285,8 +285,9 @@ const WINTER_PASS_LAP = (x0, k) => WINTER_PASS_PTS.map(([x, z, v]) => [x - x0, z
 const WINTER_PASS_DECK = 2; // (its base: the deck 1 m thick, its top level with the road)
 // (straight at them, 'ram': along the crates, the drums and the fence to (88, 23), over the sapling to (50, 79);
 // and through the pond by a waypoint in its middle (90, 87): planned over the ground, a route keeps clear of what it
-// meant to crush, and round the water it skirts it, PLAN3 DI)
-const TANK_LAP = [[30, 0, 8], [58, 3, 8, 'ram'], [70, 10, 9], [95, 35, 7], [80, 62, 8], [60, 67, 6], [20, 59, 8, 'ram'], [10, 45, 7]];
+// meant to crush, and round the water it skirts it, PLAN3 DI; straight through the brick house on the leg
+// from (122, 65) to (110, 82), PLAN3 DV)
+const TANK_LAP = [[30, 0, 8], [58, 3, 8, 'ram'], [70, 10, 9], [95, 35, 7], [92, 45, 6, 'ram'], [80, 62, 6, 'ram'], [60, 67, 6], [20, 59, 8, 'ram'], [10, 45, 7]];
 const TANK_FILM = lapFilm(TANK_LAP, 30, 20, 'car:tank:2', 'Tank', 0);
 // the ricochet range (PLAN3 BN): its targets turned to the firing point at (1.5, 7) (square on), the
 // one steel plate turned to 15° off the line of fire (a graze), the rifle's aim points
@@ -576,6 +577,11 @@ export const SCENARIOS = {
       // a metre of water in it; across the lap's leg from (110, 82) to (70, 86): it runs at z ~87)
       { type: 'terrain', params: { width: 34, depth: 28, base: 0, surface: 'grass', moisture: 0.12, areas: [{ name: 'Bank', shape: 'ellipse', x: 0, z: 0, width: 30, depth: 24, height: 2, slope: 7, surface: 'grass' }, { name: 'Pond', shape: 'ellipse', x: 0, z: 0, width: 14, depth: 8, height: -1, slope: 1.5, surface: 'water', level: 1.6 }] }, x: 90, z: 87 },
       { type: 'tree', params: { species: 'birch', height: 4, crownRadius: 1.3, seed: 5 }, x: 52.5, z: 80.3, y: 'auto' },
+      // (PLAN3 DV) a furnished brick house across the leg from (122, 65) to (110, 82), its gable ends
+      // square to the tank's way (out of the lines of fire, clear of the rockets' line at z 80): it
+      // drives in at one end and out at the other, the walls broken out by its push (sim/crush.js
+      // ramStructure), the roof and what they held coming down by their load (sim/collapse.js)
+      { type: 'house', params: { width: 7, depth: 5, storeys: 1, wallMaterial: 'brick', wallThickness: 0.25, roofMaterial: 'tiles', windowsPerSide: 2, furnished: true, chimney: false }, x: 116, z: 73.5, y: 'auto', rotation: -125 },
     ],
   },
   ricochet: {
