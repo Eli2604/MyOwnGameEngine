@@ -302,6 +302,20 @@
      "agent": {
       "name": "Magus",
       "archetype": "magician",
+      "kit": {
+       "primary": "none",
+       "sidearm": "none",
+       "pack": "none",
+       "armour": "none",
+       "helmet": false,
+       "radio": "none",
+       "nvg": false,
+       "frag": 0,
+       "flash": 0,
+       "smoke": 0,
+       "knife": false,
+       "torch": false
+      },
       "skill": "elite"
      }
     },
@@ -325,6 +339,20 @@
      "agent": {
       "name": "Ada",
       "archetype": "magician",
+      "kit": {
+       "primary": "none",
+       "sidearm": "none",
+       "pack": "none",
+       "armour": "none",
+       "helmet": false,
+       "radio": "none",
+       "nvg": false,
+       "frag": 0,
+       "flash": 0,
+       "smoke": 0,
+       "knife": false,
+       "torch": false
+      },
       "skills": []
      }
     },
@@ -348,6 +376,20 @@
      "agent": {
       "name": "Bo",
       "archetype": "magician",
+      "kit": {
+       "primary": "none",
+       "sidearm": "none",
+       "pack": "none",
+       "armour": "none",
+       "helmet": false,
+       "radio": "none",
+       "nvg": false,
+       "frag": 0,
+       "flash": 0,
+       "smoke": 0,
+       "knife": false,
+       "torch": false
+      },
       "skills": []
      }
     },
@@ -371,6 +413,20 @@
      "agent": {
       "name": "Brute 1",
       "archetype": "soldier",
+      "kit": {
+       "primary": "none",
+       "sidearm": "none",
+       "pack": "none",
+       "armour": "none",
+       "helmet": false,
+       "radio": "none",
+       "nvg": false,
+       "frag": 0,
+       "flash": 0,
+       "smoke": 0,
+       "knife": false,
+       "torch": false
+      },
       "skills": []
      }
     },
@@ -394,6 +450,20 @@
      "agent": {
       "name": "Brute 2",
       "archetype": "soldier",
+      "kit": {
+       "primary": "none",
+       "sidearm": "none",
+       "pack": "none",
+       "armour": "none",
+       "helmet": false,
+       "radio": "none",
+       "nvg": false,
+       "frag": 0,
+       "flash": 0,
+       "smoke": 0,
+       "knife": false,
+       "torch": false
+      },
       "skills": []
      }
     },
@@ -417,6 +487,20 @@
      "agent": {
       "name": "Brute 3",
       "archetype": "soldier",
+      "kit": {
+       "primary": "none",
+       "sidearm": "none",
+       "pack": "none",
+       "armour": "none",
+       "helmet": false,
+       "radio": "none",
+       "nvg": false,
+       "frag": 0,
+       "flash": 0,
+       "smoke": 0,
+       "knife": false,
+       "torch": false
+      },
       "skills": []
      }
     },

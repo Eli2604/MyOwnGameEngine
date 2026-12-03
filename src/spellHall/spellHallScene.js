@@ -51,9 +51,12 @@ const w = (o) => ({ ...defaultWeather(), ...o });
 /** The cast's names (scriptable by name: cinema/filmScript.js agentNamed). */
 export const CAST = { magus: 'Magus', ada: 'Ada', bo: 'Bo', brute1: 'Brute 1', brute2: 'Brute 2', brute3: 'Brute 3' };
 
+/** No weapon, no kit of a soldier's (a guard's default is a rifle): a robe and a staff, or bare hands. */
+const BARE = { primary: 'none', sidearm: 'none', pack: 'none', armour: 'none', helmet: false, radio: 'none', nvg: false, frag: 0, flash: 0, smoke: 0, knife: false, torch: false };
+
 const man = (name, archetype, at, o = {}) => ({
   type: 'enemy',
-  params: { count: 1, spread: 0, weapon: 'unarmed', patrol: 'area', patrolWidth: 1, patrolDepth: 1, hearing: 0, sightRange: 5, fov: 60, flashlight: false, agent: { name, archetype, ...o } },
+  params: { count: 1, spread: 0, weapon: 'unarmed', patrol: 'area', patrolWidth: 1, patrolDepth: 1, hearing: 0, sightRange: 5, fov: 60, flashlight: false, agent: { name, archetype, kit: BARE, ...o } },
   x: at[0],
   z: at[1],
   y: 'auto',

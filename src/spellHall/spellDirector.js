@@ -94,6 +94,13 @@ export class SpellDirector extends OfficeDirector {
   /** The cast taken from the world (by their names), the snapshot the first time. */
   hall() {
     const w = this.w;
+    // (another world than the one it took: the page's stand-in ground replaced by the scene's, an edit:
+    // its cast and its snapshot taken again from this one)
+    if (this.hallWorld !== w) {
+      for (const id of [...this.cast.keys()]) this.release(id);
+      this.snap = null;
+      this.hallWorld = w;
+    }
     for (const [id, name] of Object.entries(CAST)) {
       if (this.cast.get(id)?.e) continue;
       const e = (w.enemies ?? []).find((x) => x.name === name);

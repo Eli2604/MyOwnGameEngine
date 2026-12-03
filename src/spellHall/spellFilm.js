@@ -69,12 +69,20 @@ function shotsOf(R) {
   const D = Math.hypot(T[0] - M[0], T[2] - M[2]);
   const back = Math.max(2.8, Math.min(4.5, D * 0.35));
   // the second shot: across, from the side the camera of the first is on, far enough to have it all
-  const off = Math.max(5, Math.min(9, D * 0.8));
+  // the second shot: on what it does, from a corner off his line (the side nearer the court's middle: inside the
+  // hall), far enough to have it all (a throw: from where it starts to where it lands; a zone: from outside it)
   const thrown = R.throwAt ? staticPoint(R.throwAt) : null;
   const L2 = thrown ? [(T[0] + thrown[0]) / 2, G + 1, (T[2] + thrown[2]) / 2] : T;
+  const span = thrown ? Math.hypot(T[0] - thrown[0], T[2] - thrown[2]) : 0;
+  const off = thrown ? Math.max(9, span * 0.75) : Math.max(8.5, Math.min(12, D * 0.6 + 5));
+  const corner = (s) => norm2(dx + side[0] * s, dz + side[1] * s);
+  const at2 = (s) => { const [ux, uz] = corner(s); return [L2[0] - ux * off, L2[2] - uz * off]; };
+  const mid = [18, 13];
+  const [cx, cz] = [1, -1].map(at2).sort((a, b) => Math.hypot(a[0] - mid[0], a[1] - mid[1]) - Math.hypot(b[0] - mid[0], b[1] - mid[1]))[0];
+  const up = R.lookUp ?? 0;
   return [
     { at: 0, cam: 'static', name: 'over his shoulder', pos: P([M[0] - dx * back + side[0] * 1.3, G + 2.2, M[2] - dz * back + side[1] * 1.3]), look: P([(M[0] + T[0]) / 2, G + 1.2, (M[2] + T[2]) / 2]), lens: { fov: 50 } },
-    { at: after, cam: 'static', name: 'on its target', pos: P([L2[0] + side[0] * off - dx * 2, G + 2.6, L2[2] + side[1] * off - dz * 2]), look: P([L2[0], Math.max(G + 0.8, L2[1]), L2[2]]), lens: { fov: 52 } },
+    { at: after, cam: 'static', name: 'on its target', pos: P([cx, G + 3.4 + up / 2, cz]), look: P([L2[0], G + 1.1 + up / 2, L2[2]]), lens: { fov: 55 } },
   ];
 }
 

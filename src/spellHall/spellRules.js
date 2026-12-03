@@ -78,7 +78,7 @@ export const SPELL_RULES = {
   weightless: zone('weightless', { prep: 'walkBrutes', prepAt: 0.8 }),
   light: zone('light', { target: 'props', then: 'toss', after: 0.9 }),
   heavy: zone('heavy', { prep: 'walkBrutes', prepAt: 0.8 }),
-  lift: zone('lift'),
+  lift: zone('lift', { lookUp: 3 }),
   well: zone('well', { target: 'well' }),
   push: zone('push', { target: 'pushFrom' }),
   slow: zone('slow', { prep: 'walkBrutes', prepAt: 0.4 }),
