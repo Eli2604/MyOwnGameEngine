@@ -3529,9 +3529,102 @@ still a tilted slab with its holds in even rows (the model's); the winter yard's
 with a blotchier snow than the yard's, and its shadows on the snow a very dark brown at sunrise; the
 seaSpray causeway's foam in hard squares; the range's grass strips show a faint grid.
 
+## Phase DK — skyValley: a steady image under a moving camera, snow lying over the land and the trees
+
+The user's check of skyValley (docs/TODO.md, Known problems): moving the camera changed the light and
+made parts of the scene partly disappear; the eternal snow on the west hill's top was a blocky map,
+not snow lying over the land and the trees. Reproduced in headless GPU Chrome along a camera path
+(dolly in to the hill, round it, a pan along the valley; captures in %TEMP%\claude\skyValley-work\shots\,
+`before-*` and `after*-*`), the state logged at each step.
+
+**The causes of the changing image, and their fixes:**
+
+- **The sun's shadow map shrank with the camera's distance** (render/view.js `fitShadows`): fitted at
+  dist × 1.3 + 10 m round the camera's target, every frame. Dollying in from the scene's view the map
+  went from 135 m to 37 m across: its texels changed every frame (the shadows' edges swam) and what lay
+  beyond it lost its shadows (the far hill, the trees across the valley lit bright as the camera came
+  down, dark again going up). Now `shadowFit`: where the whole world fits the map at a texel of at most
+  0.16 of a voxel (skyValley, 1 m voxels, 2048: 0.15 m) the map covers all of it and stays put; elsewhere
+  its size goes in steps of √2 from the world's, grown at once when the view needs more, shrunk only
+  when well over a step too big (no flicker at a step's edge). The texel snapping stays.
+- **The crowns' shadows went off at 45 m** (render/trees.js `lod`): a tree's leaves cast their shadow
+  only within 45 m of the camera, with no room either way. Coming and going past it the ground under the
+  trees went from shaded to lit. Now within the tier's `leafShadow` (render/quality.js: 220 / 150 / 90 /
+  45 / 30 m) and the sun's map (`shadowReach`; all of it when the map is the whole world), a tenth
+  further before it goes. The crowns' level of detail (`leafShare`, its steps of √2) has the same tenth
+  either way: a camera at a step's edge flickered the crown.
+- **The far ground rose and fell with the level of detail** (render/worldSurface.js, render/mesher.js
+  `snapToGround`): beyond `lodNear` the chunks are meshed from 2³-voxel samples, each solid if any of its
+  voxels is: the ground stood up to a voxel higher than the fine mesh, at 1 m voxels a metre. As the
+  camera came and went the hills' tops rose and sank, what lies on the fine ground (the snow, the grass,
+  the puddles) sank under them in squares (the snow's "blocky map" far off), and the seams with the fine
+  chunks showed as dark ledges and slits of sky. The coarse ground facing up is now laid on the fine
+  ground's height (bilinear between its columns, 4 % of a voxel under it so the fine chunk wins where they
+  overlap).
+- **Batched trees culled early** (render/trees.js TreeBatch): their bounds had 1.5 m for the wind, but far
+  off the leaf cards grow to 2.5 × (a 2.8 m card to 7 m): a crown at the frame's edge was culled while its
+  cards still reached in. The bounds now take all the cards (not the share drawn when they were made) and
+  the grown cards' reach.
+- Looked at and not the cause: exposure (fixed at 1 by day, no eye adaptation in the editor's view), the
+  cloud shadows and the sky's light (world-space, re-made only when the sky changes), the fog (the
+  valley's bank is a volume in the post; the scene's fog changes with the eye only without it).
+
+**The snow lying** (sim/snow.js, render/snow.js, render/trees.js, render/grassFur.js,
+render/groundCover.js; skyValley in src/scenarios.js):
+
+- A terrain's snowfields and eternal snow were taken column by column: metre squares, the area's
+  outline in steps. `spreadSnow`: spread past the edge (dilated, blurred: full to ~2.5 m inside, nothing
+  7.5 m beyond), bilinear between the columns, thinned in patches where less than full (value noise);
+  only over the ground (a cleared road through a snowfield, a roof, keep what they were given).
+- `lieOf`: less on steep faces (from ~35°, a tenth at ~60°); with a wind over 2 m/s less on the faces
+  turned to it, more in their lee (± ~40 % on a 1:2 slope), for what lies at the start and what falls.
+- A tree's wood held the snow: it lay on the top bough's voxels, a white sheet in the air over the crown
+  with the ground bare under it. The trunk and boughs (bark, dead wood; a kind's wood where a tree owns
+  it) are passed like the leaves now; under the crown the shelter is blurred over the columns round it
+  (it was a mosaic of metre squares).
+- It stood on its own bed (the ground's ramps), not on the drawn ground: on the hill's smoothed top a
+  metre over it, a white table with its edge in the air; on a slope ~0.7 m under it, sunk into the ground. `drawBed`: the world's surface drawn from above
+  into a height map (only the surface's meshes, on their own layer; again when a batch is rebuilt, at
+  most twice a second); each vertex stands on it, eased back to its own bed where the two differ by more
+  than three voxels. A step of a voxel or two in the ground is joined (its holes in crosses where the
+  terraces' ramps cross are gone).
+- The look: the wind's ripples, drifts and grain in its light near by, glints of single crystals in the
+  sun (a facet each, seen from one place and not the next), the light through it to the shaded side
+  (blue), greyer where thin. The crowns and boughs over snowy ground carry it on their upper faces
+  (render/snow.js `SNOW_MAP`, read where each card and segment stands; the scene's whole share of snow
+  before: a snowy hilltop in a summer valley left its trees green); the grass, its fur and the ground
+  cover are not drawn under it (a few tips through where thin).
+- skyValley's west hill: eternal snow (models/terrainCharacter.js) above a ragged snow line 6.5 m up
+  in place of a flat-edged snow patch; its cold zone's snow falls on it.
+
+**Tests:** test/steadyView.test.js (the shadow's fit: the whole valley at any distance, a dolly in
+and out in a few steps, no flicker standing at a step; a coarse chunk's ground laid on the fine; the
+leaves' shadow by tier), test/snowLie.test.js (skyValley's snow on the hill's top and not in the valley,
+none on a tree's wood and less under a crown, its edge soft over metres and varying within a column,
+less on steep faces and more in the lee, a winter yard as deep as before). Run: snowLie, steadyView,
+edgeSnow, qualityTiers, perfTiers, lod, snowDrift, carWinter, hail, groundCover, trees, foliage,
+terrain, terrainCharacter, terrainMode, terrainRebuild, terrainTakeover, winterRoad, worldSurface,
+scenes, sceneFiles, cloudsSky, pbrLook.
+
+**Measured:** headless GPU Chrome on the laptop, skyValley at high (frames ~90-100 ms there, swinging):
+the whole valley's shadow map against the fitted one, alternated twice at the scene's view and at the hill:
+92 / 89 / 89 / 91 and 95 / 99 / 99 / 94 ms medians, no difference over the noise. The snow's bed: 1.3 ms a
+redraw (800 × 600), only when a batch of the surface is built again, at most twice a second. In node:
+`snapToGround` 0.3 ms a coarse chunk as it lands (its meshing ~100 ms, in the workers); the snow's layout
+145 ms for skyValley's 480 000 cells when what it lies on changes, `lieOf` 40 ms of it; `spreadSnow` once at
+the start (60 ms skyValley, 184 ms the winter pass). A frame: five reads of the bed a snow vertex (its
+normal), the relief's noise and a glint a snow fragment near by, one read of the snow a leaf card, bough
+segment or grass card (vertex).
+
+**Left:** far off the snow is a flat white (its shading clipped in the tone mapping under a high sun:
+an albedo or exposure for snow scenes); under its thin patches near the snow line the eternal snow's frozen
+soil is dark brown, its edge with the grass in column steps; a few slits remain where the ground steps more
+than two voxels; the world box's edge shows as a pale line against the land round it, and the east hill's
+ground-cover tufts look like dark pits (both older); not measured on the laptop's own GPU at medium.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DK (skyValley: `skyValley`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
