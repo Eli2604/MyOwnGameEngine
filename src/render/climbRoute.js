@@ -95,7 +95,11 @@ export class ClimbRouteView {
     this.group.visible = on;
     if (!on) return;
     const live = new Set();
-    for (const e of world?.enemies ?? []) {
+    // (yours too, on the rock yourself: walk/rockClimb.js world.playerClimbPlan; no ghosts of you)
+    const you = world?.playerClimbPlan ? [{ climbPlan: world.playerClimbPlan, you: true }] : [];
+    if (you.length && this.you?.climbPlan?.res === you[0].climbPlan.res) you[0] = Object.assign(this.you, { climbPlan: world.playerClimbPlan });
+    this.you = you[0] ?? null;
+    for (const e of [...(world?.enemies ?? []), ...you]) {
       const P = e.climbPlan;
       if (!P?.res?.steps?.length) continue;
       live.add(e);
@@ -105,7 +109,7 @@ export class ClimbRouteView {
         R = this.build(e, P);
         this.routes.set(e, R);
       }
-      if (!R.ghosted) this.addGhosts(R, e, figOf?.(e));
+      if (!R.ghosted && !e.you) this.addGhosts(R, e, figOf?.(e));
       // (the moves done greyed)
       if (R.i !== P.i) {
         R.i = P.i;

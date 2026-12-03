@@ -219,3 +219,14 @@ test("the tank field's edge trees keep their trunks: the template shaded against
   assert.ok(sized > P.segMesh.count * 0.9, `${sized} of ${P.segMesh.count} bark segments drawn`);
   assert.equal(R.world.nx, 20, "the view's world put back");
 });
+
+test('the carrier deck’s markings a decal of their own (crisp far off), the deck’s voxels under them its grey', async () => {
+  const { carrierDeck } = await import('../src/models/carrier.js');
+  const p = Object.fromEntries(Object.entries(carrierDeck.params).map(([k, v]) => [k, v.value]));
+  const R = carrierDeck.build(p, { h: 0.5 });
+  const D = R.props.find((q) => q.type === 'deckMarks');
+  assert.ok(D && D.marks.length > 60, `${D?.marks.length} marks`);
+  assert.ok(D.marks.some((k) => k.color[0] > 0.7 && k.color[1] < 0.2), 'the foul line’s red');
+  assert.ok(D.marks.some((k) => k.disc && !k.clear) && D.marks.some((k) => k.disc && k.clear), 'the spots’ rings: a disc, its middle cleared');
+  for (const q of R.prims.filter((q) => q.material === 'deckSteel')) assert.deepEqual(q.color, [0.36, 0.37, 0.38]);
+});

@@ -186,6 +186,43 @@ export function burstSideWindow(sim, c, key, u0 = 0) {
   return true;
 }
 
+/** The rear window bursts (tempered, as the side windows): its cubes over the boot and down behind it. */
+export function burstRearWindow(sim, c) {
+  const w = sim.world;
+  if (c.rearWindow) return false;
+  c.rearWindow = 'burst';
+  c.glassVer = (c.glassVer ?? 0) + 1;
+  const G = carShapeOf(c).rear;
+  const R = carRot(c.yaw ?? 0, c.pitch ?? 0, c.roll ?? 0);
+  const back = wdir(c, [-1, 0, 0]);
+  spray(
+    w, SIDE_CUBES, SHARD_KINDS.tempered,
+    () => {
+      const v = rnd(), hw = G.hf + (G.ht - G.hf) * v;
+      return carToWorld(c, [G.foot[0] + (G.top[0] - G.foot[0]) * v, G.foot[1] + (G.top[1] - G.foot[1]) * v, (2 * rnd() - 1) * hw], R);
+    },
+    () => [back[0] * rnd() * 1.2 + (rnd() - 0.5) * 1.2 + (c.vx ?? 0), (rnd() - 0.6) * 1.5, back[2] * rnd() * 1.2 + (rnd() - 0.5) * 1.2 + (c.vz ?? 0)],
+  );
+  sound(sim, carToWorld(c, [(G.foot[0] + G.top[0]) / 2, (G.foot[1] + G.top[1]) / 2, 0], R), back.map((x) => x * 3), 3, 'a rear window bursting');
+  return true;
+}
+
+/**
+ * A hailstone of energy E (J) on a tempered pane (sim/hail.js): the rear window ('rear') or a side
+ * window (FL, FR, RL, RR, struck by wind-driven stones). Tempered glass takes a blow far better than
+ * float glass, but a stone that does break it bursts it whole into cubes: from ~15 J (a golf ball's
+ * ~24 J now and then, a tennis ball's more often). Returns 'burst' or null.
+ */
+export const HAIL_TEMPERED = { E0: 15, per: 100, p0: 0.02 };
+export function hailOnTempered(sim, c, which, E, rand = Math.random) {
+  if (c.bk || c.spec?.tracked || c.spec?.dyn) return null;
+  if (which === 'rear' ? c.rearWindow : c.sideWindows?.[which]) return null;
+  if (E < HAIL_TEMPERED.E0 || rand() >= Math.min(1, (E - HAIL_TEMPERED.E0) / HAIL_TEMPERED.per + HAIL_TEMPERED.p0)) return null;
+  if (which === 'rear') burstRearWindow(sim, c);
+  else burstSideWindow(sim, c, which, 0);
+  return 'burst';
+}
+
 /**
  * A body through the windscreen (at: world, where; v: his velocity): it shatters if it had not,
  * its inner layer bulging out round him, then tearing open (c.ws.through, c.ws.hole), the crumbs

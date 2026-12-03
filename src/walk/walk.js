@@ -73,7 +73,8 @@ import { nextView } from './viewMode.js';
 import { pickFollowable, startFollow, stepFollow, followables, reframe } from '../cinema/followCam.js';
 import { spawnCamRound } from '../sim/camRound.js';
 import { ejectCase, dropMag, portOf, pickUpMag as pickMagOffGround } from '../sim/brass.js';
-import { pickShard } from '../sim/glassHurt.js';
+import { pickShard, shardStab, SHARD_BLADE } from '../sim/glassHurt.js';
+import { ShardMirror, SHARD_HOLD } from '../render/shardMirror.js';
 import { chordDir, windVec } from '../sim/bulletFlight.js';
 import { BALLISTICS } from '../sim/wounds.js';
 import { attachToFigure } from '../operator/attachMeshes.js';
@@ -488,7 +489,7 @@ export class Walkthrough {
       const q = pickShard(w, [this.pos.x, this.pos.y, this.pos.z], 1.2);
       if (q) {
         this.mirrorShard = { size: q.size, colour: q.colour ?? null };
-        return this.say('You pick up a shard of glass: Z / X at a corner holds it out to look round it', 3);
+        return this.say('You pick up a shard of glass: Z / X at a corner holds it out (round the corner in it), G cuts with it', 3);
       }
     }
     // a train (walk/trainRide.js): at its controls, E hands them back; at the leading cab's seat, take
@@ -1151,6 +1152,10 @@ export class Walkthrough {
       this.say('Takedown – silent', 1.5);
       return { hit: true, takedown: true };
     }
+    // a shard in your hand (picked up: E): G is a stab or a slash with it, as the men use theirs as a
+    // knife (sim/glassHurt.js shardStab: the cut by its edge, a snap on a bone or a plate, your own
+    // palm cut bare-handed), within its reach
+    if (what === 'punch' && this.mirrorShard) return this.shardStrike(sim, best, bd);
     const n = (this.meleeN = (this.meleeN ?? 0) + 1);
     const kind = playerMove(what, bd, n);
     this.meleeCd = w.time + MELEE[kind].dur;
@@ -1167,6 +1172,36 @@ export class Walkthrough {
     }
     const label = MELEE[kind].label;
     this.say(res.hit ? `${label}${res.blocked ? ' – blocked' : res.down ? ' – he goes down' : ''}` : `${label} – ${res.why || 'missed'}`, 1.2);
+    return res;
+  }
+
+  /**
+   * Your shard as a knife (sim/glassHurt.js shardStab, as an agent's): at the man in front of you
+   * within its reach (SHARD_BLADE.reach), where it meets him by chance (an arm more often than the
+   * neck); it may snap on a bone or a plate (gone from your hand), and bare-handed its edge may cut
+   * your own palm. Returns { hit, snapped, selfCut, zone } (or null: nobody there).
+   */
+  shardStrike(sim, best, d) {
+    const w = sim.world;
+    this.meleeCd = w.time + 0.7;
+    this.arm = { mode: 'swing', t: 0 };
+    if (!best || d > SHARD_BLADE.reach + 0.25) {
+      this.say('Slash with the shard – missed', 1.2);
+      return best ? { hit: false } : null;
+    }
+    // (you as the agents see you this step, holding it: its snap and your cut are yours)
+    const me = sim.ai?.player ?? { p: [this.pos.x, this.pos.y, this.pos.z] };
+    me.mirror = 'shard';
+    me.mirrorShard = this.mirrorShard;
+    me.shardWrapped = !!this.shardWrapped;
+    me.gloves = this.gloves !== false; // (your kit's gloves: the edge does not reach your palm)
+    const res = shardStab(sim, me, best);
+    if (res.hit) {
+      w.noises.push({ p: best.p.slice(), loud: 5, time: w.time, kind: 'strike' });
+      if (!best.dead) best.lastHitT = w.time;
+    }
+    if (res.snapped) this.mirrorShard = null;
+    this.say(`${res.hit ? `Cut with the shard – ${res.zone}` : 'The shard – it glanced off'}${res.snapped ? ' – it snapped' : ''}${res.selfCut ? ' – your palm is cut' : ''}`, 1.6);
     return res;
   }
 
@@ -2129,19 +2164,22 @@ export class Walkthrough {
       const o = peekOptions((x, y, z) => this.solidAt(x, y, z), [this.pos.x, this.pos.y, this.pos.z], [this.pos.x - Math.sin(this.yaw), this.pos.y, this.pos.z - Math.cos(this.yaw)]);
       rise = Math.max(0, (o.over ? o.over.rise : this.crawl ? 1.3 : eye) - eye);
     }
-    // (a shard held out as a mirror: at arm's length, low, past the corner; your head stays in cover)
-    let out = (this.mirrorShard && !both ? 0.85 : 0.42) * side * (this.crawl ? 0.6 : 1);
-    if (side) {
-      const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
-      for (let d = 0.1; d <= Math.abs(out) + 1e-6; d += 0.1)
-        if (this.solidAt(this.pos.x + rx * d * side, this.pos.y + eye, this.pos.z + rz * d * side)) {
-          out = side * Math.max(0, d - 0.15);
-          break;
-        }
-    }
+    // (a shard held out as a mirror: at arm's length, low, past the corner; your head stays in
+    // cover, a hand's breadth out: what you see round it is in the shard, render/shardMirror.js)
+    const shard = !!this.mirrorShard && !both && !!side;
+    const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
+    const room = (want, y, ahead = 0) => {
+      for (let d = 0.1; d <= Math.abs(want) + 1e-6; d += 0.1)
+        if (this.solidAt(this.pos.x + rx * d * side - Math.sin(this.yaw) * ahead, this.pos.y + y, this.pos.z + rz * d * side - Math.cos(this.yaw) * ahead)) return side * Math.max(0, d - 0.15);
+      return want;
+    };
+    const k = this.crawl ? 0.6 : 1;
+    const out = side ? room((shard ? 0.1 : 0.42) * side * k, eye) : 0;
+    const hand = shard ? room(SHARD_HOLD.out * side * k, eye - SHARD_HOLD.down, SHARD_HOLD.ahead) : 0;
     this.leanK += (out - this.leanK) * Math.min(1, dt * 9);
     this.riseK += (rise - this.riseK) * Math.min(1, dt * 7);
-    return { out: this.leanK, rise: this.riseK };
+    this.shardK = (this.shardK ?? 0) + (hand - (this.shardK ?? 0)) * Math.min(1, dt * 7);
+    return { out: this.leanK, rise: this.riseK, shard: this.shardK };
   }
 
   handling() {
@@ -2732,6 +2770,13 @@ export class Walkthrough {
       cam.position.z += -Math.sin(this.yaw) * lean.out;
       cam.position.y += lean.rise - Math.abs(lean.out) * 0.08;
       cam.rotation.z = -lean.out * 0.35;
+    }
+    // the shard held out round the corner: a real mirror (render/shardMirror.js), the scene drawn
+    // from your eye mirrored in it (its texels the tier's mirrors': render/quality.js SURVEIL_QUALITY)
+    if (this.mirrorShard || this.shardMirror) {
+      this.shardMirror ??= new ShardMirror(cam);
+      const res = Math.max(128, this.view.surveilR?.tier?.mirrorRes || 0);
+      this.shardMirror.update(this.mirrorShard && !this.third ? (lean.shard ?? 0) - lean.out : 0, this.mirrorShard?.size ?? 0.08, Math.min(512, res));
     }
     // where your eyes are (walk/viewMode.js): what you breathe, reach, light and shoot from, whichever view
     (this.eyeP ??= new THREE.Vector3()).copy(cam.position);

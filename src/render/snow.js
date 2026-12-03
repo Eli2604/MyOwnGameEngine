@@ -66,6 +66,14 @@ float snowRelief(vec2 p) {
   float rip = sin(q.x * 2.6 + snowNoise(q * 0.35) * 5.0) * 0.5 + 0.5;
   return rip * 0.045 + snowNoise(p * 0.3) * 0.25 + snowNoise(p * 1.7) * 0.07 + snowNoise(p * 7.0) * 0.012;
 }
+// the same relief as seen from fw m a pixel: each scale of it faded out where it is under a few
+// pixels (no shimmer), the drifts' swell (3 m) kept far off: far snow keeps its light and shade
+float snowReliefLod(vec2 p, float fw) {
+  vec2 q = vec2(p.x * 0.8 + p.y * 0.6, -p.x * 0.6 + p.y * 0.8);
+  float rip = sin(q.x * 2.6 + snowNoise(q * 0.35) * 5.0) * 0.5 + 0.5;
+  return rip * 0.045 * (1.0 - smoothstep(0.12, 0.5, fw)) + snowNoise(p * 0.3) * 0.25 * (1.0 - smoothstep(0.6, 2.0, fw))
+    + snowNoise(p * 1.7) * 0.07 * (1.0 - smoothstep(0.1, 0.4, fw)) + snowNoise(p * 7.0) * 0.012 * (1.0 - smoothstep(0.02, 0.15, fw));
+}
 float snowGlint = 0.0;
 vec3 snowGlintN = vec3(0.0);
 `;
@@ -143,7 +151,9 @@ export class SnowRenderer {
             // fresh powder bright, packed snow (trodden, settled) greyer and bluer; the wind-packed
             // stretches a little duller than the powder between; thin, at a patch's edge, greyer
             float packed = clamp((vRho - 200.0) / 250.0, 0.0, 1.0);
-            vec3 fresh = vec3(0.93, 0.95, 0.98);
+            // (fresh snow reflects ~0.85-0.9 of the visible, a little more of the blue: Warren 1982; 0.93
+            // went to a flat clipped white under a high sun far off)
+            vec3 fresh = vec3(0.86, 0.885, 0.92);
             vec3 trod = vec3(0.70, 0.74, 0.80);
             diffuseColor.rgb = mix(fresh, trod, packed) * (0.94 + 0.06 * n) * (0.97 + 0.03 * nb);
             diffuseColor.rgb *= mix(0.82, 1.0, smoothstep(0.0, 0.06, vDepth));
@@ -162,12 +172,13 @@ export class SnowRenderer {
             // the ripples and the grain in its light, gone where they are under a pixel
             vec2 sp = vSnowPos.xz;
             float fw = length(fwidth(sp));
-            float near = 1.0 - smoothstep(0.02, 0.15, fw);
             float soft = 1.0 - 0.6 * clamp((vRho - 200.0) / 250.0, 0.0, 1.0);
-            if (near > 0.0) {
-              float e = 0.05;
-              float h0 = snowRelief(sp);
-              vec3 dn = vec3(-(snowRelief(sp + vec2(e, 0.0)) - h0) / e, 0.0, -(snowRelief(sp + vec2(0.0, e)) - h0) / e) * near * soft;
+            // (each scale by its own size in pixels: the grain near, the drifts' swell to the far slopes;
+            // a flat white far off was clipped by the tone mapping under a high sun, PLAN3 DK)
+            if (fw < 2.0) {
+              float e = max(0.05, fw);
+              float h0 = snowReliefLod(sp, fw);
+              vec3 dn = vec3(-(snowReliefLod(sp + vec2(e, 0.0), fw) - h0) / e, 0.0, -(snowReliefLod(sp + vec2(0.0, e), fw) - h0) / e) * soft;
               normal = normalize(normal + mat3(viewMatrix) * dn);
             }
             // a crystal's facet (a cell of ~17 mm): one in seventy lit, while it is over a pixel or two
@@ -178,7 +189,7 @@ export class SnowRenderer {
           }`,
         );
     };
-    this.material.customProgramCacheKey = () => 'snow-v2';
+    this.material.customProgramCacheKey = () => 'snow-v3';
     this.version = -1;
     this.geomVersion = -1;
     this.lastUpload = -1;

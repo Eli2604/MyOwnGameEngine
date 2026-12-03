@@ -206,6 +206,27 @@ export class Director {
     this.seq = seq;
     this.t = t;
     this.playing = play;
+    this.previewScript(t);
+  }
+  /**
+   * Edit world: the sequence's script track at the playhead (cinema/scriptPlayer.js, a preview):
+   * the agents it names where they are at movie time t, the world still; put back when the
+   * sequence is left (stop) or its script changes.
+   */
+  previewScript(t) {
+    const seq = this.seq;
+    const P = this.scriptPreview;
+    if (P && (P.data !== seq?.script || P.getSim() !== P.sim0)) {
+      P.release();
+      this.scriptPreview = null;
+    }
+    if (!seq?.script?.beats?.length || !this.ctx.sim) return;
+    if (!this.scriptPreview) {
+      const sim = this.ctx.sim;
+      this.scriptPreview = new ScriptPlayer({ script: seq.script, getSim: () => this.ctx.sim, preview: true });
+      this.scriptPreview.sim0 = sim;
+    }
+    this.scriptPreview.seek(t);
   }
 
   /**
@@ -289,6 +310,9 @@ export class Director {
       document.body.classList.remove('cinema');
       this.script = null;
     }
+    // (Edit world's preview of the script: its cast put back where they stood)
+    this.scriptPreview?.release();
+    this.scriptPreview = null;
     if (kind === 'movie') {
       this.scriptPlayer?.finish();
       this.scriptPlayer = null;
@@ -372,6 +396,7 @@ export class Director {
         this.t += dt;
         if (this.t > sequenceDuration(seq) + 0.5) this.t = 0;
         this.onSeqTime?.(this.t);
+        this.previewScript(this.t);
       }
       const s = clipAt(seq, this.t);
       if (s.done && this.kind === 'movie') {

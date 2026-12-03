@@ -177,3 +177,61 @@ test('cost: the statistical hail on the hailstorm yard, and the stones drawn rou
   assert.ok(perTick < 40, `${perTick} ms a tick`);
   assert.ok(perFrame < 8, `${perFrame} ms a frame`);
 });
+
+test('hail breaks the tempered panes too: the rear window under big stones, a side window struck by a wind-driven one (they burst whole, as in a crash)', async () => {
+  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { hailOnTempered, HAIL_TEMPERED } = await import('../src/sim/crashGlass.js');
+  const sc = cloneScene(SCENARIOS.hailstorm);
+  Object.assign(sc.weather, { hailSize: 70, windSpeed: 12 });
+  const sim = createSimulation(sc);
+  const w = sim.world;
+  for (let t = 0; t < 25 && !(w.cars ?? []).some((c) => c.rearWindow); t += sim.dt) sim.step(sim.dt);
+  const c = w.cars.find((q) => q.rearWindow);
+  assert.ok(c, 'a rear window burst by 70 mm stones within 25 s');
+  assert.ok((w.shards ?? []).some((q) => q.kind === 'cube'), 'its cubes on the ground');
+  // a side window: below the threshold never, a tennis ball's often, then gone (once)
+  const d = w.cars.find((q) => !q.sideWindows?.FL) ?? w.cars[0];
+  assert.equal(hailOnTempered(sim, d, 'FL', HAIL_TEMPERED.E0 - 1, () => 0), null);
+  assert.equal(hailOnTempered(sim, d, 'FL', 80, () => 0.3), 'burst');
+  assert.equal(d.sideWindows.FL, 'burst');
+  assert.equal(hailOnTempered(sim, d, 'FL', 80, () => 0), null, 'not twice');
+});
+
+test('the rain water’s field lies on the ground under a parked car, never on its hidden voxels (the blue-grey sheets round the hailstorm’s cars)', async () => {
+  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { PuddleField } = await import('../src/sim/rainPuddles.js');
+  const sim = createSimulation(cloneScene(SCENARIOS.hailstorm));
+  const w = sim.world;
+  // (laid out before the cars' own set is made, as it can be in the browser; the cars drawn as their shaped bodies)
+  delete w.carOwners;
+  w.cars = null;
+  const P = new PuddleField(w, 0);
+  for (const e of w.objectTree.filter((q) => q.rec.type === 'car')) {
+    const [x, , z] = [e.rec.x, 0, e.rec.z];
+    for (let dx = -1.5; dx <= 1.5; dx += 0.5)
+      for (let dz = -0.6; dz <= 0.6; dz += 0.3) {
+        const c = Math.floor((x + dx) / w.h) + w.nx * Math.floor((z + dz) / w.h);
+        assert.ok(P.base[c] < 0.5, `the water's bed under the car at ${(x + dx).toFixed(1)}, ${(z + dz).toFixed(1)}: ${P.base[c].toFixed(2)} m`);
+        assert.equal(P.catchRain[c], 0, 'dry under it');
+      }
+  }
+});
+
+test('rain on a parked car drawn as its shaped body runs off it: no water standing on its hidden voxels (the blue-grey squares round the hailstorm’s cars)', async () => {
+  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const sim = createSimulation(cloneScene(SCENARIOS.hailstorm));
+  const w = sim.world;
+  w.carShapes = true; // (as render/cars.js has it: their voxels hidden under their shaped bodies)
+  for (let t = 0; t < 40; t += sim.dt) sim.step(sim.dt);
+  let high = 0, cols = 0;
+  for (const c of w.cars) {
+    for (let x = c.x - 2; x <= c.x + 2; x += w.h)
+      for (let z = c.z - 0.8; z <= c.z + 0.8; z += w.h) {
+        const k = Math.floor(x / w.h) + w.nx * Math.floor(z / w.h);
+        cols++;
+        if (w.runoff[k] > 0 && w.runoffY && (w.runoffY[k] + 1) * w.h > 0.5) high++;
+      }
+  }
+  assert.ok(cols > 100);
+  assert.equal(high, 0, `${high} columns with water standing up on a car`);
+});

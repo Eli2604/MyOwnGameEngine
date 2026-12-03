@@ -82,6 +82,51 @@ test('the player: cues at their times, on a world event, after a mark; waits, fl
   assert.equal(bob.filmId, null, 'given back to his AI at the end');
 });
 
+test('a place script’s walk goes round what is in the way (the AI’s paths); previewed at Edit world’s playhead, the cast where they are then, put back after', async () => {
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { MAT } = await import('../src/sim/materials.js');
+  const sim = createSimulation({ world: { size: [12, 4, 12], h: 0.25, ground: 'concrete' }, objects: [{ type: 'enemy', params: { count: 1 }, x: 2, z: 6 }] });
+  sim.step(sim.dt);
+  const w = sim.world;
+  // a wall across the way, 6 m long, from z 3 to 9 at x 6 (the way round its ends)
+  for (let z = Math.round(3 / w.h); z < Math.round(9 / w.h); z++) for (let y = 1; y < Math.round(2.5 / w.h); y++) for (const x of [Math.round(6 / w.h)]) w.setVoxel(w.idx(x, y, z), MAT.concrete);
+  w.rebuildLists?.();
+  const bob = w.enemies[0];
+  bob.name = 'Bob';
+  const y0 = bob.p[1];
+  const script = { beats: [{ id: 'go', title: 'Go', dur: 20, cues: [{ id: 'c1', at: 0.5, do: [{ act: 'walk', who: 'Bob', to: [[10, y0, 6]], speed: 2 }] }] }] };
+  const wallAt = (p) => Math.abs(p[0] - 6.1) < 0.35 && p[2] > 3 && p[2] < 9;
+  const P = new ScriptPlayer({ script, getSim: () => sim });
+  let through = 0, far = 0;
+  for (let i = 0; i < 160 && !P.done; i++) {
+    w.time += 0.1;
+    P.update(0.1);
+    if (wallAt(bob.p)) through++;
+    far = Math.max(far, Math.abs(bob.p[2] - 6));
+  }
+  assert.equal(through, 0, 'never through the wall');
+  assert.ok(far > 2.9, `round its end (${far.toFixed(1)} m off the straight line)`);
+  assert.ok(Math.hypot(bob.p[0] - 10, bob.p[2] - 6) < 0.05, `there (${bob.p.map((v) => v.toFixed(2))})`);
+  // the preview: the world still, the cast where the script has them at the playhead
+  bob.p = [2, y0, 6];
+  bob.actTask = null;
+  bob.filmId = null;
+  const V = new ScriptPlayer({ script, getSim: () => sim, preview: true });
+  const t0 = w.time;
+  V.seek(4);
+  const at4 = bob.p.slice();
+  assert.ok(Math.hypot(at4[0] - 2, at4[2] - 6) > 3, `on his way at 4 s (${at4.map((v) => v.toFixed(1))})`);
+  assert.equal(bob.actTask, 'film', 'held from his AI while previewed');
+  V.seek(12);
+  assert.ok(Math.hypot(bob.p[0] - 10, bob.p[2] - 6) < 0.05, 'there at 12 s');
+  V.seek(4);
+  assert.deepEqual(bob.p.map((v) => +v.toFixed(3)), at4.map((v) => +v.toFixed(3)), 'back at 4 s, where he was then (rewound)');
+  assert.equal(w.time, t0, 'the world still');
+  V.release();
+  assert.deepEqual(bob.p, [2, y0, 6], 'put back where he stood');
+  assert.equal(bob.actTask, null, 'given back to his AI');
+});
+
 test('the editing sums: beats laid end to end, cues on the film clock, moved across beats, reordered; words for the forms', () => {
   const sc = normalizeScript(sampleScene().movie.sequences[0].script);
   assert.deepEqual(beatTimes(sc), { starts: [0, 6], total: 9 });
@@ -181,3 +226,28 @@ for (const [name, until] of [['office', 'heliCall'], ['intro', 'night']]) {
     assert.deepEqual(S.samples.slice(0, ws.length), ws, 'the cast and the camera where they were');
   });
 }
+
+test('the film pane edits a film’s shots: a new one from the view at its time, one put where the view is (no longer the code’s), in order of their times', async () => {
+  const { newFilmShot, setShotFromView, sortShots } = await import('../src/editor/filmPane.js');
+  const file = read('../public/scenes/officeMovie.scene.json');
+  const film = JSON.parse(JSON.stringify(file.scene.film));
+  const B = film.beats.find((b) => b.id === 'upstairs');
+  const n0 = B.shots.length;
+  const sh = newFilmShot(B, 10, [27.123, 5.5, 17], [30, 5, 17.4]);
+  assert.equal(B.shots.length, n0 + 1);
+  assert.deepEqual(sh.pos, [27.12, 5.5, 17]);
+  const times = B.shots.filter((q) => typeof q.at === 'number').map((q) => q.at);
+  assert.deepEqual(times, times.slice().sort((a, b) => a - b), 'among them by its time');
+  // the throw's look was the code's (a hook): from the view it is a point of its own
+  const thr = B.shots.find((q) => q.key === 'throw');
+  assert.ok(thr.look?.hook, 'its look the code’s first');
+  setShotFromView(thr, [28, 5.4, 17.6], [27, 5, 16.4]);
+  assert.deepEqual(thr.look, [27, 5, 16.4]);
+  thr.at = 1;
+  sortShots(B);
+  assert.equal(B.shots[1], thr, 'moved to its new time');
+  // and the film still reads (its hooks the code's, the edited shots its own)
+  const H = hydrateFilm(film, new Proxy({}, { get: () => () => null }));
+  const S = H.beats.find((b) => b.id === 'upstairs').shots.find((q) => q.key === 'throw');
+  assert.deepEqual(S.look, [27, 5, 16.4]);
+});

@@ -129,3 +129,48 @@ test('your fall off the rock: pushed off the face, limp (a ragdoll on the rock a
   assert.ok(away > 0.2, `in front of the face, not in it (${away.toFixed(2)} m out)`);
   fig.ragdoll.dispose();
 });
+
+test('your own climb: your route read from where you get on (shown with the routes), W up it move by move with each hold’s grip; off it, read again', async () => {
+  const THREE = await import('three');
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { RockClimb } = await import('../src/walk/rockClimb.js');
+  const { LIMBS } = await import('../src/ai/climb.js');
+  globalThis.document ??= { createElement: () => ({ style: {}, remove() {} }), body: { appendChild() {} } };
+  const sim = createSimulation({ world: { size: [16, 8, 22], h: 0.2, ground: 'grass' }, objects: [{ type: 'climbRock', params: { kind: 'cliff', width: 10, height: 5, depth: 4, grade: 'easy', seed: 4 }, x: 8, z: 10 }], noFire: true });
+  sim.step(sim.dt);
+  const rec = sim.world.climbRocks[0];
+  rec.holds ??= extractHolds(rec.spec);
+  const said = [];
+  const view = { camera: new THREE.PerspectiveCamera(), scene: new THREE.Scene() };
+  const walk = { view, say: (t) => said.push(t), endFlight() {} };
+  const R = new RockClimb(walk, sim, { rec, local: [0, 0, 0] }, { knows: () => true });
+  assert.ok(!R.failed, R.failed);
+  const keys = new Set();
+  R.update(0.05, keys);
+  assert.ok(R.plan?.res?.ok, 'your route read');
+  assert.equal(sim.world.playerClimbPlan?.res, R.plan.res, 'shown with the routes');
+  keys.add('KeyW');
+  let onIt = 0;
+  for (let k = 0; k < 400 && R.plan && R.plan.i < 6; k++) {
+    const i0 = R.plan.i;
+    R.update(0.05, keys);
+    if (R.plan && R.plan.i === i0 + 1) {
+      const s = R.plan.res.steps[i0];
+      assert.equal(R.cl.limbs[s.limb]?.hold, s.hold, 'its move: that limb on that hold');
+      onIt++;
+    }
+  }
+  assert.ok(onIt >= 6, `${onIt} moves up the route`);
+  const hands = ['handL', 'handR'].filter((l) => R.cl.limbs[l]?.hold);
+  assert.ok(hands.length && hands.every((l) => typeof R.cl.limbs[l].grip === 'string'), 'each hand its grip');
+  // a move of your own off it: the rest read again from where you are
+  keys.clear();
+  keys.add('KeyD');
+  const before = R.plan.res;
+  for (let k = 0; k < 40 && R.plan?.res === before; k++) R.update(0.05, keys);
+  keys.clear();
+  R.update(0.05, keys);
+  assert.ok(R.plan?.res && R.plan.res !== before && LIMBS.every((l) => (R.plan.res.start[l]?.hold ?? null) === (R.cl.limbs[l]?.hold ?? null)), 'read again from where you are');
+  R.dispose();
+  assert.equal(sim.world.playerClimbPlan, null);
+});

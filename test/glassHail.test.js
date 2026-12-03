@@ -243,3 +243,46 @@ test('a shard as a knife: short, brittle, cutting a bare hand; wrapped when ther
   for (let t = 0; t < SHARD_BLADE.bonds + 1; t += 0.1) (sim.world.time += 0.1), stepShardBlade(sim, 0.1);
   assert.ok(!b.bound, 'cut free');
 });
+
+test('your shard: G cuts with it as their knife (a snap, your bare palm), and held out round a corner it is a mirror (the scene from your eye mirrored)', async () => {
+  const { Walkthrough } = await import('../src/walk/walk.js');
+  const { ShardMirror, shardNormal } = await import('../src/render/shardMirror.js');
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const sc = cloneScene(SCENARIOS.glassGallery);
+  sc.objects.push({ type: 'enemy', params: { count: 1 }, x: 10, z: 4 });
+  const sim = createSimulation(sc);
+  sim.step(sim.dt);
+  const [H] = sim.world.enemies;
+  let hits = 0, snaps = 0, selfCuts = 0, missed = 0;
+  for (let k = 0; k < 40; k++) {
+    const me = { mirrorShard: { size: 0.1 }, gloves: false, pos: { x: H.p[0] - 0.6, y: H.p[1], z: H.p[2] }, say() {} };
+    sim.ai.player = { p: [me.pos.x, me.pos.y, me.pos.z] };
+    H.health = 100;
+    H.dead = false;
+    const r = Walkthrough.prototype.shardStrike.call(me, sim, H, 0.6);
+    if (r.hit) hits++;
+    if (r.snapped) (snaps++, assert.equal(me.mirrorShard, null, 'a snapped shard is gone from your hand'));
+    if (r.selfCut) selfCuts++;
+    // (out of its reach: a slash at the air)
+    const far = { mirrorShard: { size: 0.1 }, pos: me.pos, say() {} };
+    if (!Walkthrough.prototype.shardStrike.call(far, sim, H, 1.6).hit) missed++;
+  }
+  assert.ok(hits > 15 && snaps > 2 && selfCuts > 2 && missed === 40, `hits ${hits}, snaps ${snaps}, your palm cut ${selfCuts}, out of reach ${missed} missed`);
+  assert.ok((sim.world.playerHits ?? []).some((q) => q.weapon === 'glass'), 'your own cut a hit on you');
+  // the mirror: a ray from your eye to the shard goes on ahead (along the view, past the corner)
+  for (const p of [[0.75, -0.13, -0.42], [-0.6, -0.1, -0.42]]) {
+    const n = shardNormal(p);
+    const l = Math.hypot(...p), d = p.map((x) => x / l);
+    const dn = d[0] * n[0] + d[1] * n[1] + d[2] * n[2];
+    const r = d.map((x, k) => x - 2 * dn * n[k]);
+    assert.ok(r[2] < -0.999, `reflected ${r.map((x) => x.toFixed(3))}`);
+    assert.ok(dn < 0, 'its face to your eye');
+  }
+  const THREE = await import('three');
+  const cam = new THREE.PerspectiveCamera();
+  const S = new ShardMirror(cam);
+  assert.equal(S.update(0.05), false, 'put away: not drawn');
+  assert.ok(S.update(0.8, 0.1, 256) && S.group.visible && S.mirror?.isMesh && S.mirror.getRenderTarget().width === 256, 'held out: a planar reflection of its own');
+  S.dispose();
+});

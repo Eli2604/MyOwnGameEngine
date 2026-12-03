@@ -52,7 +52,7 @@ import { PRIMARY as PRIMARY_KIT } from '../ai/loadout.js';
 import { knows } from '../ai/skills.js';
 import { EXPERIENCE } from '../ai/experience.js';
 import { MATERIALS, MAT, TBL, CP, cpAt, cpCorrect, enthalpyAt, heatTo } from './materials.js';
-import { F_LIQUID, F_FALLING, F_ANCHOR, F_BURNING, F_SMOLDER, F_BROKEN, O2_AIR, TMAX_STEP } from './world.js';
+import { F_LIQUID, F_FALLING, F_ANCHOR, F_BURNING, F_SMOLDER, F_BROKEN, F_HIDDEN, O2_AIR, TMAX_STEP } from './world.js';
 import { deriveWeather } from './weather.js';
 import { skyState } from './sky.js';
 import { stepVessels, stepDebris, launchVoxel } from './vessels.js';
@@ -2762,6 +2762,13 @@ function rainVoxel(R, i, m, c, y) {
  */
 function groundRunoff(w, i, c, kg) {
   const P = w.puddles;
+  // (off what is drawn by its own mesh, its voxels hidden under it: a parked car's roof, bonnet and boot
+  // shed it onto the ground under it; it stood on them as squares of water at their height, out round
+  // the car's shaped body: the hailstorm's blue-grey sheets, PLAN3 DS)
+  if (w.flags[i] & F_HIDDEN) {
+    if (P && P.top[c] >= 0 && !P.sink[c] && !(w.flags[P.top[c]] & F_HIDDEN) && !(w.rainingNow > 0)) P.depth[c] += kg / (1000 * P.h * P.h);
+    return true;
+  }
   if (!P || P.top[c] !== i || P.sink[c]) return false;
   if (!(w.rainingNow > 0)) P.depth[c] += kg / (1000 * P.h * P.h);
   return true;

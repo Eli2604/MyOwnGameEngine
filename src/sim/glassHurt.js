@@ -250,6 +250,8 @@ export function shardStab(sim, e, h, o = {}) {
   const rand = o.rand ?? (() => sim.rand());
   const out = { hit: false, snapped: false, selfCut: false, zone: null };
   if (!holdsShard(e) || !h || h.dead) return out;
+  // (you, with yours: walk/walk.js shardStrike)
+  if (e === sim.ai?.player) PLAYER.e = e;
   const S = e.mirrorShard;
   const r = rand();
   const zone = r < 0.25 ? 'head' : r < 0.6 ? 'torso' : r < 0.85 ? 'armL' : 'armR';

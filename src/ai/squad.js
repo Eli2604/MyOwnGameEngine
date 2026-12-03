@@ -103,7 +103,8 @@
  * signal { text, until }, moving, speed.
  */
 import { agentFocus } from '../sim/focus.js';
-import { addClimbLinks, canClimb, startAIClimb, stepAIClimb } from './climbAI.js';
+import { addClimbLinks, canClimb, startAIClimb, stepAIClimb, readRoute } from './climbAI.js';
+import { PLAN } from './climbPlan.js';
 import { rockFrame } from './climb.js';
 import { boardContacts } from './intel.js';
 import { ambushOn, startAmbush, stepAmbush } from './ambush.js';
@@ -141,6 +142,8 @@ const ONCE_T = { deployDrone: 7.0, signalMove: 1.6, signalHalt: 1.6, signalDown:
 const BEARING = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 /** s: a hostile seen is remembered this long (counted by the leader: knownHostiles); m: a friendly team this near shares what it sees. */
 export const KNOWN_T = 30, SHARE_R = 60;
+/** s a squad's man reads his route at the foot of a lane at most (ai/climbPlan.js) before he climbs as he sees fit. */
+export const SQUAD_READ = 8;
 /** "Threat has moved" again only once it has moved m metres (or share × how far off it is) from where last said, s seconds on (Squad.threatNews). */
 export const THREAT_NEWS = { m: 5, share: 0.25, s: 8 };
 const NAME = { UAV: 'the drone operator', CMD: 'the commander', MG: 'the gunner', R1: 'rifleman one', R2: 'rifleman two' };
@@ -1290,7 +1293,7 @@ export class SquadAI {
    * started), 'cannot' (an obstacle he cannot get over: wounded at a ledge), { near } (one to do
    * once he has gone `near` m more, to its start), or null (nothing: walk on).
    */
-  /** At the foot of a climb's lane (tgt: the top, its climb): start up. */
+  /** At the foot of a climb's lane (tgt: the top, its climb): his route read, then up it. */
   climbFrom(m, tgt) {
     const C = tgt.climb;
     const base = rockFrame(C.rec).toWorld([C.lane.x, 0, 0.75]);
@@ -1300,8 +1303,21 @@ export class SquadAI {
       this.setAnim(m, 'crouchAim');
       return true;
     }
+    // (his route read from the foot first, as the crag's climbers do: ai/climbPlan.js, in a worker in
+    // the browser, kept on the rock; looking up the lane meanwhile, at most SQUAD_READ s, then up it
+    // as he sees fit)
+    const R = (m.climbRead && m.climbRead.lane === C.lane ? m.climbRead : (m.climbRead = { lane: C.lane, R: readRoute(m, C.rec, C.lane), t0: this.time })).R;
+    if (R && !R.done) R.step(PLAN.budget);
+    if (R && !R.done && this.time - m.climbRead.t0 < SQUAD_READ) {
+      this.setAnim(m, 'idle');
+      m.lookAt = rockFrame(C.rec).toWorld([C.lane.x, Math.min(C.rec.spec.h, 1.6 + (this.time - m.climbRead.t0)), 0]);
+      return true;
+    }
+    m.lookAt = null;
     const rest = m.path.slice(m.pathI + 1);
-    if (!startAIClimb(m, C.rec, C.lane, this.time)) return false;
+    const plan = R?.done ? R.result : null;
+    m.climbRead = null;
+    if (!startAIClimb(m, C.rec, C.lane, this.time, plan)) return false;
     m.climbRest = rest;
     return true;
   }

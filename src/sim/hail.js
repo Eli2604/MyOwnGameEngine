@@ -5,7 +5,9 @@ import { addDecal } from './wounds.js';
 import { hurtAnimal } from './fear.js';
 import { SPECIES } from '../models/animal.js';
 import { zoneWeight } from './weatherZones.js';
-import { hailOnWindscreen } from './crashGlass.js';
+import { hailOnWindscreen, hailOnTempered, sideWindowOf } from './crashGlass.js';
+import { carShapeOf } from './carShape.js';
+import { windVec } from './bulletFlight.js';
 import { emitSound } from '../ai/perception.js';
 import { initCars } from './cars.js';
 
@@ -179,6 +181,9 @@ export function stepHail(sim, dt, D) {
   };
   if (w.listDirty) w.rebuildLists();
   if (!w.cars) initCars(w);
+  // (the stones' slant in the wind: m sideways a metre down, at their terminal speed)
+  const wv = windVec(weather);
+  const slant = [wv[0] / S.v, wv[2] / S.v];
   let changed = false;
   for (let k = 0; k < n; k++) {
     const x = rand() * nx * h, z = rand() * nz * h;
@@ -193,7 +198,7 @@ export function stepHail(sim, dt, D) {
     }
     if (!ok || E < HAIL.minHurt) continue;
     // a car's roof in the way (cars are not the voxels: their own bodies)
-    const car = carAt(w, x, z);
+    const car = carAt(w, x, z, null, slant);
     let y = w.colTop[c];
     if (car && (y < 0 || car.top > (y + 1) * h)) {
       hailOnCar(sim, car, x, z, E, weight, rand, event);
@@ -214,7 +219,7 @@ export function stepHail(sim, dt, D) {
       // (a parked car is its voxels: the stone on its roof, its bonnet, its windscreen is the car's)
       if (w.carOwners?.has(w.owner[i])) {
         const cc = w.cars.find((q) => q.owner === w.owner[i]);
-        const P = cc && carAt(w, x, z, cc);
+        const P = cc && carAt(w, x, z, cc, slant);
         if (P) {
           P.top = (y + 1) * h;
           hailOnCar(sim, P, x, z, E, weight, rand, event);
@@ -303,7 +308,7 @@ function faceUp(w, cx, y, cz) {
 const HAIL_BREAKS = new Set(['glass', 'tiles', 'ceramic', 'ceilingTile']);
 
 /** The car whose footprint (x, z) is in, its roof's height: { c, top } or null. */
-function carAt(w, x, z, only = null) {
+function carAt(w, x, z, only = null, slant = null) {
   for (const c of w.cars ?? []) {
     if (c.dead || c.removed || (only && c !== only)) continue;
     // (parked: its voxels are where it is; on the move its body is: by its footprint)
@@ -317,7 +322,9 @@ function carAt(w, x, z, only = null) {
     const u = dx * Math.cos(yaw) - dz * Math.sin(yaw);
     const v = dx * Math.sin(yaw) + dz * Math.cos(yaw);
     if (Math.abs(u) > L / 2 || Math.abs(v) > W / 2) continue;
-    return { c, top: (c.y ?? 0) + (S.H ?? 1.45), u, v };
+    // (the wind's slant in its frame: u along it, v across)
+    const drift = slant ? [slant[0] * Math.cos(yaw) - slant[1] * Math.sin(yaw), slant[0] * Math.sin(yaw) + slant[1] * Math.cos(yaw)] : null;
+    return { c, top: (c.y ?? 0) + (S.H ?? 1.45), u, v, drift };
   }
   return null;
 }
@@ -332,6 +339,36 @@ function hailOnCar(sim, car, x, z, E, weight, rand, event) {
   const M = MATERIALS.find((q) => q.name === 'steel');
   // the windscreen: the band of the roof's plan from its foot forward (~1/5 of its length)
   const ws = u > 0.08 * L && u < 0.3 * L;
+  // driven by the wind, a stone that came down outside the roof's edge strikes the side on its way
+  // (its fall leans by the wind over its terminal speed): a side window where it meets it there
+  const SH = carShapeOf(c);
+  const dr = car.drift;
+  if (dr && Math.abs(dr[1]) > 1e-3) {
+    const H = car.top - (c.y ?? 0);
+    const vTop = v - dr[1] * H;
+    if (Math.abs(vTop) > (S.W ?? 1.9) / 2 && Math.sign(vTop) !== Math.sign(dr[1])) {
+      // (the height it meets the side at)
+      const y = (v - Math.sign(vTop) * ((S.W ?? 1.9) / 2)) / dr[1];
+      const side = Math.sign(vTop) < 0 ? 'L' : 'R';
+      for (const row of ['F', 'R']) {
+        const P = sideWindowOf(c, row + side);
+        if (u > P.x0 && u < P.x1 && y > P.y0 && y < P.y1) {
+          const R = hailOnTempered(sim, c, row + side, E * Math.max(1, Math.min(4, weight ** 0.25)), rand);
+          if (R) event(p, MATERIALS.find((q) => q.name === 'glass'), { outcome: 'break', fx: { shards: 14 } }, E);
+          return;
+        }
+      }
+    }
+  }
+  // the rear window: the band of the roof's plan from its top back to its foot
+  const rw = SH.rear && u < SH.rear.top[0] && u > SH.rear.foot[0];
+  if (rw && E >= 5) {
+    const R = hailOnTempered(sim, c, 'rear', E * Math.max(1, Math.min(4, weight ** 0.25)), rand);
+    if (R) {
+      event(p, MATERIALS.find((q) => q.name === 'glass'), { outcome: 'break', fx: { shards: 14 } }, E);
+      return;
+    }
+  }
   if (ws && E >= 5) {
     const R = hailOnWindscreen(sim, c, E * Math.max(1, Math.min(4, weight ** 0.25)), v, rand);
     if (R) event(p, MATERIALS.find((q) => q.name === 'glass'), { outcome: R, fx: { shards: R === 'shattered' ? 14 : 6 } }, E);

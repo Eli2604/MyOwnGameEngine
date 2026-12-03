@@ -1,5 +1,5 @@
 import { MATERIALS, MAT } from './materials.js';
-import { F_LIQUID } from './world.js';
+import { F_LIQUID, F_HIDDEN } from './world.js';
 import { flowSheet, layoutGround, stepEarth, handOff } from './runoff.js';
 import { evaporationRate, ledgerOf } from './openWater.js';
 
@@ -88,6 +88,9 @@ export function rampTerraces(base, nx, nz, h, top) {
   base.set(src);
 }
 
+/** The object types that are vehicles (sim/cars.js VEHICLE_TYPES). */
+const VEHICLES = new Set(['car', 'suv', 'tank', 'rocketTruck', 'motorcycle']);
+
 export class PuddleField {
   constructor(world, fallenMm = 0, { open = false } = {}) {
     this.open = open;
@@ -119,7 +122,8 @@ export class PuddleField {
   layout(w) {
     const { nx, nz, ny, mat, flags, owner } = w;
     const trees = new Set((w.trees ?? []).map((t) => t.owner).filter((o) => o != null));
-    const cars = w.carOwners;
+    // (the vehicles: their own cars' set once made, sim/cars.js initCars; before that by their objects' types)
+    const cars = w.carOwners ?? new Set((w.objectTree ?? []).map((e, k) => (VEHICLES.has(e?.rec?.type) ? k : -1)).filter((k) => k >= 0));
     const rel = new Float32Array(nx * nz); // (the ground's own relief, over the ramped voxels)
     for (let cz = 0; cz < nz; cz++)
       for (let cx = 0; cx < nx; cx++) {
@@ -135,8 +139,10 @@ export class PuddleField {
             share = Math.min(share, 0.6);
             continue;
           }
-          // (a car: under it stays dry; on it the rain runs off)
-          if (cars?.has(owner[i])) {
+          // (a car: under it stays dry; on it the rain runs off. So with whatever is drawn by its own mesh,
+          // its voxels hidden under it (a car, a boat): water stood in sheets on a parked car's voxels'
+          // roof, bonnet and boot, out round its shaped body: the hailstorm's blue-grey sheets, PLAN3 DS)
+          if (cars?.has(owner[i]) || flags[i] & F_HIDDEN) {
             share = 0;
             continue;
           }

@@ -134,40 +134,47 @@ export function loadCheck(sim, owner, at) {
   const at3 = (x, y, z) => x - x0 + X * (y - y0 + Y * (z - z0));
   const cell = new Int32Array(N).fill(-1);
   const rowN = new Float64Array(Y);
-  let mat = 0, n = 0, mx = 0, mz = 0;
+  // each row's own: what it bears (Σ its voxels' strength, cracked ones less) and what it weighs
+  // (Σ their density): a building of many stuffs (a slab, its walls, a floor's carpet, its glass)
+  // is not all of the first voxel's (an office's carpet: its walls crushed by a few rounds)
+  const rowCap = new Float64Array(Y), rowRho = new Float64Array(Y);
+  const strengthOf = new Map();
+  let n = 0, mx = 0, mz = 0;
   for (let z = z0; z <= z1; z++)
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         const i = w.idx(x, y, z);
         if (!w.mat[i] || w.owner[i] !== owner || w.flags[i] & F_FALLING) continue;
         cell[at3(x, y, z)] = i;
-        rowN[y - y0] += 1 - Math.min(1, w.crack[i] ?? 0);
-        mat ||= w.mat[i];
+        const left = 1 - Math.min(1, w.crack[i] ?? 0);
+        rowN[y - y0] += left;
+        let st = strengthOf.get(w.mat[i]);
+        if (st === undefined) strengthOf.set(w.mat[i], (st = mechanics(w.mat[i]).strength ?? 0));
+        rowCap[y - y0] += left * st;
+        rowRho[y - y0] += MATERIALS[w.mat[i]].density ?? 2000;
         n++;
         mx += x;
         mz += z;
       }
   if (!n) return { crushed: 0, sagging: 0, fell: 0, why: null };
-  const M = MATERIALS[mat];
-  const mech = mechanics(mat);
-  const rho = M.density ?? 2000;
-  const sigma = COLLAPSE.wallK * mech.strength;
+
   // its rows: the share of each left (of the widest row seen in this window: the intact wall's)
   const key = `${x0},${z0},${x1},${z1}`;
   let full = T.foot0.get(key) ?? 0;
   for (let y = 0; y < Y; y++) full = Math.max(full, rowN[y]);
   T.foot0.set(key, full);
-  // the load on each row: what stands over it (its height in the wall), over the share of the row left
+  // the load on each row: the weight of what stands over it (g h Σ ρ, a voxel's column of it), on
+  // what the row left bears (wallK Σ its strength; at least 2 % of the widest row's share: a row
+  // shot nearly through still a sliver)
   let crushedRow = -1;
   let above = 0;
   for (let y = Y - 1; y >= 0; y--) {
-    const f = rowN[y] / (full || 1);
     if (above > 0 && rowN[y] > 0) {
-      const H = (above / (full || 1)) * h; // (the masonry over it, as a full wall's height)
-      const stress = (rho * 9.81 * H) / Math.max(0.02, f);
-      if (stress > sigma && crushedRow < 0) crushedRow = y;
+      const load = 9.81 * h * above;
+      const cap = COLLAPSE.wallK * Math.max(rowCap[y], (rowCap[y] / rowN[y]) * 0.02 * (full || 1));
+      if (load > cap && crushedRow < 0) crushedRow = y;
     }
-    above += rowN[y];
+    above += rowRho[y];
   }
   let crushed = 0, sagging = 0, fell = 0, why = null;
   const crack = (i, k) => {
@@ -243,9 +250,14 @@ export function loadCheck(sim, owner, at) {
       else dq[--head] = j;
     }
   }
-  const reach = spanOf(M) / h;
+  // (each voxel by its own stuff's span: a slab's concrete, its carpet, a steel beam)
+  const reachOf = new Map();
   for (let k = 0; k < N; k++) {
-    if (cell[k] < 0 || cost[k] <= reach) continue;
+    if (cell[k] < 0) continue;
+    const m = w.mat[cell[k]];
+    let reach = reachOf.get(m);
+    if (reach === undefined) reachOf.set(m, (reach = spanOf(MATERIALS[m]) / h));
+    if (cost[k] <= reach) continue;
     sagging++;
     crack(cell[k], cost[k] === INF ? 1 : COLLAPSE.sag);
   }
