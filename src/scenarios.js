@@ -10,6 +10,7 @@ import { portCityWorld } from './portCity.js';
 import { introScene } from './intro/introScene.js';
 import { surveilScene } from './surveilScene.js';
 import { officeScene } from './office/officeScene.js';
+import { spellHallScene } from './spellHall/spellHallScene.js';
 
 /**
  * Scene description format (also used for JSON import/export):
@@ -1411,6 +1412,8 @@ SCENARIOS.heliBattle = heliBattleScene(cloneScene(SCENARIOS.carrier));
 SCENARIOS.intro = introScene(cloneScene(SCENARIOS.fantasy));
 // the office movie: a van in the rain, an office building and its lab, played as a film (src/office/)
 SCENARIOS.officeMovie = liftPlaces(officeScene());
+// the spell hall: a magician casting every spell of the skill tree, one by one, played as a film (src/spellHall/)
+SCENARIOS.spellHall = spellHallScene();
 // the king's feast and the jester's fire show: the castle's great hall on its own, a quick scene (PLAN3 BT)
 SCENARIOS.feast = {
   name: "The king's feast: the jester's fire show in the great hall",

@@ -62,7 +62,8 @@ export function stepMagicAI(sim, dt) {
   const w = sim.world;
   const now = w.time ?? 0;
   for (const m of w.enemies ?? []) {
-    if (!isMagician(m) || m.down || m.tkHeld || m.thrown || m.aboard != null) continue;
+    // (a film's man casts what the film has him cast: src/spellHall/, the films' directors)
+    if (!isMagician(m) || m.down || m.tkHeld || m.thrown || m.aboard != null || m.filmId) continue;
     m.focus ??= 100;
     // holding a man up: flung away from him after a moment
     if (m.tk?.person) {

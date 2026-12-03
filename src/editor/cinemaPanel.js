@@ -1307,6 +1307,7 @@ export class CinemaEditing {
         // the game's opening film (src/intro/): in its own world, the Fantasy world with Wreck Point
         el('button', { title: 'The intro movie: the docks at sunset, the voyage, the storm, the pirates, the kraken, the wreck; the game begins on the beach (src/intro/introScript.js; Esc skips)', onclick: () => (location.search = '?scenario=intro') }, '▶ Play intro'),
         el('button', { title: 'The office raid: a van in the rain, the office building, the helicopter and the roof, the fight upstairs, the car park, the C4 door, the lab and its gas (src/office/officeScript.js; Esc skips)', onclick: () => (location.search = '?scenario=officeMovie') }, '▶ Play the office raid'),
+        el('button', { title: 'The spell hall: a magician casts every spell of the skill tree’s Magic branch, one by one, at its target; the hall put back between them (src/spellHall/; Esc skips)', onclick: () => (location.search = '?scenario=spellHall') }, '▶ Play the spell hall'),
       ),
     );
     this.showPlayhead(this.playhead, false);

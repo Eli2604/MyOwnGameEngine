@@ -56,15 +56,15 @@ export function isSceneDesc(d) {
 /** Does the scene have a movie to play: the intro's or the office's film, or a place's movie of camera clips (cinema/)? */
 export function hasMovie(scene) {
   if (!scene) return false;
-  if (scene.intro || scene.officeMovie || scene.film?.beats?.length) return true;
+  if (scene.intro || scene.officeMovie || scene.spellHall || scene.film?.beats?.length) return true;
   const seqs = (m) => (m?.sequences ?? []).some((s) => (s.clips ?? s.shots ?? []).length || s.script?.beats?.some((B) => B.cues?.length));
   if (seqs(scene.movie)) return true;
   return Object.values(scene.zones ?? {}).some((z) => seqs(z.movie));
 }
 
-/** The default start of a scene: its film played if it is one (the intro, the office), else played as a place. */
+/** The default start of a scene: its film played if it is one (the intro, the office, the spell hall), else played as a place. */
 export function defaultStart(scene) {
-  if (scene?.intro || scene?.officeMovie) return { as: 'movie' };
+  if (scene?.intro || scene?.officeMovie || scene?.spellHall) return { as: 'movie' };
   return { as: 'environment' };
 }
 
