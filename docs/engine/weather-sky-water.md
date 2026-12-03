@@ -59,6 +59,28 @@ Over a gentle slope the snow lies on the ramps of the ground's terraces (sim/sno
 next one a voxel higher), not on the voxel stairs: a staircase of snow lit on its treads and dark on
 its risers drew dark bands across the winter pass's fields in the low sun.
 
+**Snow lying over the land and the trees** (PLAN3 DK; sim/snow.js `spreadSnow`, `lieOf`; render/snow.js;
+render/trees.js): a terrain's snowfields and eternal snow are given a depth per voxel column; they are
+spread over the snow's cells with a soft edge: full to about 2.5 m inside the area's edge, then thinning
+in patches (value noise of a few metres and of a metre: tongues and islands, the ground between) to
+nothing some 7.5 m beyond, bilinear between the columns. It lay column by column before: metre
+squares, the area's outline in steps, as sharp as a map's. How much lies, and how much of what falls
+stays (`lie`): less on steep faces (from ~35°, a tenth at ~60°), and with a wind (over 2 m/s) less on
+the faces turned to it and more in their lee (± ~40 % on a 1:2 slope; again as the wind turns). Under
+a crown the shelter is blurred over the columns round it (it was a mosaic of metre squares), and it
+lies on the ground under a tree's boughs, not on them (a sheet of it lay over the crown in the air).
+It stands on the surface as drawn (render/snow.js `drawBed`: the world's surface drawn from above
+into a height map now and then; eased back to the simulation's own bed where the two are more than
+three voxels apart): on a hill's smoothed top it no longer stands a metre over the ground with its
+edge in the air, nor sinks into a slope (the drawn ground lies ~0.7 m over the ramps there). Its look: the
+wind's ripples and its grain in the light near by (gone under a pixel), glints of single crystals
+catching the sun (each a facet of its own, seen from one place and not the next), the light through
+it to its shaded side, blue; thin at a patch's edge, greyer. The trees over it carry it
+(`TREE_SNOW_VERT`): where snow lies under a tree, the upper faces of its clumps and the tops of its
+boughs are white, the trunk and the crown's underside not; the grass and the ground cover under it
+are not drawn where it is deeper than a few centimetres (a few tips through it where thin). skyValley's
+west hill: eternal snow above a ragged snow line 6.5 m up, the cold zone's snow over it.
+
 **Snow blown by the wind** (sim/snowDrift.js, sim/windShelter.js, render/snowDrift.js), as the
 sand is: once a second over the snow field,
 

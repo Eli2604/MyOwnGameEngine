@@ -45,7 +45,7 @@ export function createSimulation(scene, prebuilt = null) {
   world.friendlyFire = !!scene.friendlyFire; // (off: your rifle does not fire with one of yours in its line, ai/friendlyFire.js)
   world.dark = !!scene.view?.dark; // underground: a light where there should be none is noticed
   world.indoor = !!(scene.indoor ?? zone?.indoor) || exposure !== 'outdoor'; // no sky over it: no snow
-  if (weather.snowCover > 0 || world.snowDepth0) initSnow(world, weather.snowCover); // snow lying when it starts (outdoors; a terrain's snowfields too)
+  if (weather.snowCover > 0 || world.snowDepth0) initSnow(world, weather.snowCover, { windDir: (weather.windSpeed ?? 0) > 2 ? weather.windDir : null }); // snow lying when it starts (outdoors; a terrain's snowfields too; deeper in the wind's lee)
   const sim = new Simulation(world, weather);
   // a fine grid whose air moves slowly may take longer steps than its cells would set (the air's
   // backtrace a few cells; the solids are implicit): scene.world.maxDt (s, at most 0.2)

@@ -738,6 +738,38 @@ open, docs/TODO.md). The bloom
 takes only what is over its threshold (a soft knee), each pixel's share clamped (render/post.js
 `BLOOM_CLAMP`, 4).
 
+## A steady image under a moving camera
+
+What changed with the camera in skyValley (PLAN3 DK), and the lessons:
+
+- **Anything fitted to the view changes the image as the view moves.** The sun's shadow map was fitted
+  round the camera's target at a size following its distance, every frame: the shadows' texels
+  changed size continuously (their edges swam) and whatever lay outside the shrinking map lost its
+  shadow (lit bright as the camera came down to the ground). Snapping the centre to texels is not
+  enough. Cover the whole world when it fits at a fine texel (`shadowFit`: at most 0.16 of a voxel;
+  a 160 m valley of 1 m voxels on a 2048 map), else change the size in steps (√2) with room either
+  way (grow at once, shrink only when well past a step).
+- **Every distance switch needs room either way and must not change what light falls.** The crowns'
+  shadow went off at 45 m from the camera (a hard switch with no hysteresis: the ground under the
+  trees lit and shaded as the camera passed). A level of detail may thin what is drawn; it should not
+  switch off a shadow the eye can see. Now by tier and within the map (`leafShadow`), a tenth further
+  before it goes; the crowns' detail steps have the same tenth.
+- **A coarse level of detail must keep the surface where it was.** Sampling 2³ voxels as solid if any
+  is solid raises the ground by half a voxel on the mean, a whole voxel at worst: at 1 m voxels the far
+  hills rose a metre as the detail dropped, buried what lies on the fine ground (snow, grass, water)
+  and opened seams (dark ledges, slits of sky) against the fine chunks. Lay the coarse ground on the
+  fine ground's height (`snapToGround`), a hair under it so the fine wins where both are drawn.
+- **Bounds for what the shader grows.** Batched trees' far cards are 2.5 × their size: their bounding
+  sphere had to grow with them, and take every card, not the share drawn when it was made.
+- **Draw on what is drawn.** The snow stood on the simulation's own bed (the ground's ramps), the
+  drawn ground is smoothed further (a hill's top a metre lower): a height map of the drawn surface
+  from above (`drawBed`, the surface's meshes on a layer of their own, one plain draw again only when
+  a batch changes) puts it on the ground as seen, at any level of detail.
+
+Costs (headless GPU Chrome on the laptop, skyValley at high, frames ~90-100 ms there): the whole valley
+in the sun's map against the fitted map, alternated, no difference over the noise; the snow's bed 1.3 ms
+a redraw, only when the surface is built again; `snapToGround` 0.3 ms a coarse chunk (node). See PLAN3 DK.
+
 ## Known limits
 
 The measurements, what is still too slow, and the tests that fail under load (moved from

@@ -1,6 +1,7 @@
 import { MATERIALS } from './materials.js';
 import { gravityAt } from './gravity.js';
 import { timeRateAt } from './timeZones.js';
+import { F_HIDDEN } from './world.js';
 
 const GG = [0, 0, 0], GP = [0, 0, 0];
 
@@ -38,10 +39,132 @@ export const SNOW = {
 };
 
 // (the ground and trees have no eaves: a step in a hillside, a branch, is not a roof's edge)
-const NO_EAVE = new Set(['soil', 'grass', 'basalt', 'hillRock', 'bedrock', 'mud', 'tephra', 'beachSand', 'quarrySand', 'whiteSand', 'blackSand', 'desertSand', 'pebbles', 'coral', 'sinter', 'glacierIce', 'pine', 'oak', 'willow', 'bark', 'twigs', 'leaves', 'needles']);
+export const SNOW_GROUND = new Set(['soil', 'grass', 'basalt', 'hillRock', 'bedrock', 'mud', 'tephra', 'beachSand', 'quarrySand', 'whiteSand', 'blackSand', 'desertSand', 'pebbles', 'coral', 'sinter', 'glacierIce', 'pine', 'oak', 'willow', 'bark', 'twigs', 'leaves', 'needles']);
 // (the vehicles of sim/cars.js: their snow is sim/carWinter.js's)
 const CAR_TYPES = new Set(['car', 'suv', 'rocketTruck']);
 const NO_SNOW_ON = new Set(['leaves', 'needles', 'twigs', 'water', 'gasoline']);
+// (a tree's wood: its trunk and boughs; the kinds' own woods only where the tree draws them, F_HIDDEN:
+// pine boards, an oak beam are a roof's or a floor's)
+const TREE_WOOD = new Set(['bark', 'deadWood']);
+const SPECIES_WOOD = new Set(['oak', 'willow', 'pine']);
+const isTreeType = (t) => typeof t === 'string' && (t === 'tree' || t === 'forest' || t.endsWith('Tree'));
+
+/** Value noise, 0..1 (the snow's patches at its edge). */
+function vn(x, z, s) {
+  const H = (i, k) => {
+    let n = (Math.imul(i, 374761393) + Math.imul(k, 668265263) + Math.imul(s, 982451653)) | 0;
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  };
+  const i = Math.floor(x), k = Math.floor(z);
+  let fx = x - i, fz = z - k;
+  fx = fx * fx * (3 - 2 * fx);
+  fz = fz * fz * (3 - 2 * fz);
+  const a = H(i, k) + (H(i + 1, k) - H(i, k)) * fx;
+  const b = H(i, k + 1) + (H(i + 1, k + 1) - H(i, k + 1)) * fx;
+  return a + (b - a) * fz;
+}
+const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+/** The edge of a terrain's snow (m): from full about SNOW_EDGE / 2 inside its edge, thinning in patches, to none 1.5 × SNOW_EDGE beyond. */
+export const SNOW_EDGE = 5;
+
+/**
+ * Per cell (PLAN3 DK): how much of the snow lies there by the ground's slope and its exposure to the
+ * wind (× what falls or was laid: 1 on flat ground). Steep faces hold little (from ~35°, a tenth at
+ * ~60°); with a wind (S.windDir, ° towards: initSnow) the faces turned to it are scoured and those in
+ * its lee hold more, the drifts (± ~40 % on a 1:2 slope). The slope from the snow's own bed (the
+ * ground's ramps), a column either way; across a wall's edge not.
+ */
+export function lieOf(S, w) {
+  const { sx, sz, k, sh, base, cover } = S;
+  const lie = new Float32Array(sx * sz).fill(1);
+  const step = w.h * 1.5;
+  const wd = Number.isFinite(S.windDir) ? [Math.cos((S.windDir * Math.PI) / 180), Math.sin((S.windDir * Math.PI) / 180)] : null;
+  const at = (j, X, Z) => {
+    if (X < 0 || Z < 0 || X >= sx || Z >= sz) return base[j];
+    const q = X + sx * Z;
+    return cover[q] > 0 && Math.abs(base[q] - base[j]) <= step ? base[q] : base[j];
+  };
+  for (let z = 0; z < sz; z++)
+    for (let x = 0; x < sx; x++) {
+      const j = x + sx * z;
+      if (!cover[j]) continue;
+      const gx = (at(j, x + k, z) - at(j, x - k, z)) / (2 * k * sh);
+      const gz = (at(j, x, z + k) - at(j, x, z - k)) / (2 * k * sh);
+      const s = Math.hypot(gx, gz);
+      let f = 1 - 0.9 * smooth((s - 0.7) / 1.0);
+      // (the ground rising downwind: a face to the wind, scoured; falling away: its lee)
+      if (wd) f *= Math.max(0.55, Math.min(1.45, 1 - 0.8 * (gx * wd[0] + gz * wd[1])));
+      lie[j] = f;
+    }
+  return lie;
+}
+
+/**
+ * A depth per voxel column (m: a terrain's snowfields, world.snowDepth0; its eternal snow, snowKeep0)
+ * spread over the snow's cells (PLAN3 DK). It was taken column by column: the snow lay in metre
+ * squares, its edge the area's outline in steps, as sharp as a map's. Now it is spread past its edge
+ * (dilated, then blurred: SNOW_EDGE), bilinear between the columns, and thinned in patches where it
+ * is less than full (value noise a few metres across and a metre: tongues and islands of snow, the
+ * ground showing between); × lieOf (slope and wind). Only over the ground: a cleared road through a
+ * snowfield, a roof, keep what they were given.
+ */
+export function spreadSnow(S, w, col) {
+  const { nx, nz, h } = w;
+  const { sx, sz, sh } = S;
+  const R1 = Math.max(1, Math.round(SNOW_EDGE / 2 / h));
+  // dilate (the max over ±R columns, x then z), then blur twice (a box ±R, x then z)
+  const pass = (src, horiz, op, R = R1) => {
+    const out = new Float32Array(nx * nz);
+    const L = horiz ? nx : nz, M = horiz ? nz : nx;
+    for (let b = 0; b < M; b++)
+      for (let a = 0; a < L; a++) {
+        let v = 0, n = 0;
+        for (let d = -R; d <= R; d++) {
+          const t = a + d;
+          if (t < 0 || t >= L) continue;
+          const s = src[horiz ? t + nx * b : b + nx * t];
+          if (op === 'max') v = Math.max(v, s);
+          else (v += s), n++;
+        }
+        out[horiz ? a + nx * b : b + nx * a] = op === 'max' ? v : v / n;
+      }
+    return out;
+  };
+  // (soft: the area dilated by R1 and blurred, 1 inside, 0 at 3 R1 out; full: the depth there, the area's
+  // own dilated as far, so the depth's level has no edge of its own)
+  let soft = pass(pass(col, true, 'max'), false, 'max');
+  for (let r = 0; r < 2; r++) soft = pass(pass(soft, true, 'mean'), false, 'mean');
+  const full = pass(pass(col, true, 'max', 3 * R1), false, 'max', 3 * R1);
+  const bil = (F, px, pz) => {
+    const x0 = Math.max(0, Math.min(nx - 2, Math.floor(px))), z0 = Math.max(0, Math.min(nz - 2, Math.floor(pz)));
+    const fx = Math.max(0, Math.min(1, px - x0)), fz = Math.max(0, Math.min(1, pz - z0));
+    if (nx < 2 || nz < 2) return F[Math.min(nx - 1, Math.max(0, Math.round(px))) + nx * Math.min(nz - 1, Math.max(0, Math.round(pz)))];
+    return (F[x0 + nx * z0] * (1 - fx) + F[x0 + 1 + nx * z0] * fx) * (1 - fz) + (F[x0 + nx * (z0 + 1)] * (1 - fx) + F[x0 + 1 + nx * (z0 + 1)] * fx) * fz;
+  };
+  const out = new Float32Array(sx * sz);
+  const lie = S.lie;
+  for (let z = 0; z < sz; z++)
+    for (let x = 0; x < sx; x++) {
+      const wx = (x + 0.5) * sh, wz = (z + 0.5) * sh;
+      const j0 = x + sx * z;
+      // (on what is not the ground, a cleared road, a roof: as given, not spread onto it)
+      if (S.top[j0] >= 0 && !SNOW_GROUND.has(MATERIALS[w.mat[S.top[j0]]].name)) {
+        out[j0] = col[Math.min(nx - 1, Math.floor(wx / h)) + nx * Math.min(nz - 1, Math.floor(wz / h))] * (lie ? lie[j0] : 1);
+        continue;
+      }
+      const px = wx / h - 0.5, pz = wz / h - 0.5;
+      const F = bil(full, px, pz);
+      if (!(F > 0)) continue;
+      const frac = Math.min(1, bil(soft, px, pz) / F);
+      const n = 0.62 * vn(wx / 3.5, wz / 3.5, 11) + 0.38 * vn(wx / 1.1, wz / 1.1, 12);
+      const e = smooth((frac - 0.72 * n) / 0.3);
+      const j = x + sx * z;
+      out[j] = F * e * (lie ? lie[j] : 1);
+    }
+  return out;
+}
 
 /** Columns along x and z a terrace's edges are looked for (render/mesher.js GROUND_RAMP). */
 export const SNOW_RAMP = 24;
@@ -60,7 +183,7 @@ export function groundRamps(w, surf, topV) {
   let hash = 0;
   for (let c = 0; c < n; c++) {
     const i = topV[c];
-    const g = surf[c] >= 0 && i >= 0 && NO_EAVE.has(MATERIALS[mat[i]].name);
+    const g = surf[c] >= 0 && i >= 0 && SNOW_GROUND.has(MATERIALS[mat[i]].name);
     t[c] = g ? Math.round(surf[c] / h) : -1e6;
     hash = (Math.imul(hash, 31) + t[c]) | 0;
   }
@@ -110,8 +233,9 @@ export function groundRamps(w, surf, topV) {
 }
 
 export class SnowField {
-  constructor(world, depth = 0) {
+  constructor(world, depth = 0, windDir = null) {
     const h = world.h;
+    this.windDir = windDir; // (° towards: the lee holds more, lieOf)
     this.k = Math.max(1, Math.ceil(h / 0.2 - 1e-9)); // cells per voxel column, each way
     this.sh = h / this.k;
     this.sx = world.nx * this.k;
@@ -133,7 +257,7 @@ export class SnowField {
     this.acc = 0;
     this.seaLevel = world.sea?.level ?? -Infinity;
     this.layout(world);
-    if (depth > 0) for (let j = 0; j < n; j++) this.depth[j] = depth * this.cover[j];
+    if (depth > 0) for (let j = 0; j < n; j++) this.depth[j] = depth * this.cover[j] * this.lie[j];
     // lying snow is a few days old: settled a little
     if (depth > 0) this.rho.fill(180);
     this.seenGeom = world.geomVersion;
@@ -148,10 +272,12 @@ export class SnowField {
     if (!K) return void (this.keep = null);
     const n = this.sx * this.sz;
     this.keep = new Float32Array(n);
+    // (spread over the cells with a soft, patchy edge, less on steep faces: spreadSnow)
+    const D = spreadSnow(this, world, K);
     for (let z = 0; z < this.sz; z++)
       for (let x = 0; x < this.sx; x++) {
         const j = x + this.sx * z;
-        const d = K[Math.floor(x / this.k) + world.nx * Math.floor(z / this.k)];
+        const d = D[j];
         if (d > 0 && this.cover[j] > 0) {
           this.keep[j] = d * this.cover[j];
           if (raise && this.depth[j] < this.keep[j]) {
@@ -172,6 +298,7 @@ export class SnowField {
     const topV = new Int32Array(nx * nz).fill(-1);
     const shade = new Float32Array(nx * nz).fill(1);
     const carOwn = new Set((w.objectTree ?? []).map((e, k) => (CAR_TYPES.has(e?.rec?.type) ? k : -2)).filter((k) => k >= 0));
+    const treeOwn = new Set((w.objectTree ?? []).map((e, k) => (isTreeType(e?.rec?.type) ? k : -2)).filter((k) => k >= 0));
     for (let cz = 0; cz < nz; cz++)
       for (let cx = 0; cx < nx; cx++) {
         const c = cx + nx * cz;
@@ -197,6 +324,14 @@ export class SnowField {
             y--;
             continue;
           }
+          // a tree's trunk and boughs (drawn as the tree, render/trees.js: the snow on its branches is
+          // the tree's own): the snow lies on the ground under them. It lay on the topmost bough's
+          // voxels, a sheet in the air over the crown, the ground under it bare (PLAN3 DK)
+          if (TREE_WOOD.has(name) || (SPECIES_WOOD.has(name) && (treeOwn.has(w.owner[i]) || (w.flags && w.flags[i] & F_HIDDEN)))) {
+            cover = Math.min(cover, 0.6);
+            y--;
+            continue;
+          }
           // tall grass: the blades stand up through it, it lies on the turf
           if (name === 'grass' && y > 0 && mat[i - nx] === m) {
             y--;
@@ -216,6 +351,25 @@ export class SnowField {
     // render/mesher.js groundRamp): a snowfield over a gentle slope is a slope, not a staircase
     // (its treads lit and its risers in shade: dark bands across it in a low sun)
     const rs = groundRamps(w, surf, topV);
+    // (the shelter of a crown over the ground blurred over the columns round it: under a tree it was
+    // a mosaic of metre squares, thinner and fuller, PLAN3 DK)
+    const sh2 = shade.slice();
+    for (let cz = 0; cz < nz; cz++)
+      for (let cx = 0; cx < nx; cx++) {
+        const c = cx + nx * cz;
+        if (surf[c] < 0 || shade[c] < 0.4) continue;
+        let s = 0, n = 0;
+        for (let dz = -1; dz <= 1; dz++)
+          for (let dx = -1; dx <= 1; dx++) {
+            const X = cx + dx, Z = cz + dz;
+            if (X < 0 || Z < 0 || X >= nx || Z >= nz) continue;
+            const q = X + nx * Z;
+            if (surf[q] < 0 || shade[q] < 0.4 || Math.abs(surf[q] - surf[c]) > h * 1.01) continue;
+            s += shade[q];
+            n++;
+          }
+        if (n) sh2[c] = s / n;
+      }
     for (let z = 0; z < sz; z++)
       for (let x = 0; x < sx; x++) {
         const j = x + sx * z;
@@ -238,7 +392,12 @@ export class SnowField {
         const fz = Math.max(0, Math.min(1, pz - z0));
         const q = [surf[x0 + nx * z0], surf[x0 + 1 + nx * z0], surf[x0 + nx * (z0 + 1)], surf[x0 + 1 + nx * (z0 + 1)]];
         let b = own;
+        let cv = shade[c];
         if (q.every((v) => v >= 0 && Math.abs(v - own) <= h * 1.01)) {
+          if (shade[c] >= 0.4) {
+            const s = [sh2[x0 + nx * z0], sh2[x0 + 1 + nx * z0], sh2[x0 + nx * (z0 + 1)], sh2[x0 + 1 + nx * (z0 + 1)]];
+            if (s.every((v) => v >= 0.4)) cv = (s[0] * (1 - fx) + s[1] * fx) * (1 - fz) + (s[2] * (1 - fx) + s[3] * fx) * fz;
+          }
           const r = rs ? [rs[x0 + nx * z0], rs[x0 + 1 + nx * z0], rs[x0 + nx * (z0 + 1)], rs[x0 + 1 + nx * (z0 + 1)]] : null;
           if (r && rs[c] >= 0 && r.every((v) => v >= 0)) {
             // (on the ground's ramps: no lower than half a voxel under its own top)
@@ -252,7 +411,7 @@ export class SnowField {
         // a voxel step left bare by the smoothing: the snow on it lies on its own top
         const old = this.base[j];
         this.base[j] = b;
-        this.cover[j] = shade[c];
+        this.cover[j] = cv;
         this.top[j] = topV[c];
         // the ground went from under it (a crater, a collapsed roof): its snow went with it
         if (old > 0 && b < old - h * 0.75) this.depth[j] = 0;
@@ -261,13 +420,14 @@ export class SnowField {
         const ay = Math.min(any - 1, Math.floor((b + 0.05) / ah));
         this.air[j] = ax + anx * (ay + any * az);
       }
+    this.lie = lieOf(this, w);
     // the eaves: a roof (or wall top, a ledge) cell beside a drop of more than a metre (built:
     // not the ground or a tree)
     this.eave.fill(-1);
     for (let z = 0; z < sz; z++)
       for (let x = 0; x < sx; x++) {
         const j = x + sx * z;
-        if (!this.cover[j] || this.top[j] < 0 || NO_EAVE.has(MATERIALS[w.mat[this.top[j]]].name)) continue;
+        if (!this.cover[j] || this.top[j] < 0 || SNOW_GROUND.has(MATERIALS[w.mat[this.top[j]]].name)) continue;
         let best = -1;
         let low = this.base[j] - 1;
         for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -408,6 +568,12 @@ export function stepSnow(sim, dt, D) {
     S.layout(w);
     S.seenGeom = w.geomVersion;
   }
+  // (the wind it lies in: the lee holds more, lieOf; again when the wind has turned)
+  const wDir = (sim.weather?.windSpeed ?? 0) > 2 ? sim.weather.windDir : null;
+  if (Number.isFinite(wDir) && (!Number.isFinite(S.windDir) || Math.abs(((((wDir - S.windDir) % 360) + 540) % 360) - 180) >= 20)) {
+    S.windDir = wDir;
+    S.lie = lieOf(S, w);
+  }
   const fall = D.snowRate ?? 0; // kg/(m²·s) of water falling as snow
   // hail lies too: a layer of ice pellets, dense (sim/hail.js: HAIL.lying), melting by the same balance
   const hailF = D.hailRate ?? 0;
@@ -463,8 +629,9 @@ export function stepSnow(sim, dt, D) {
       changed = true;
     }
     if (fallJ > 0) {
-      // new snow on top: the layer's mass and depth grow, its density drops towards fresh
-      const add = fallJ * cv * T;
+      // new snow on top: the layer's mass and depth grow, its density drops towards fresh (less on
+      // a steep face, more in the lee: lieOf)
+      const add = fallJ * cv * S.lie[j] * T;
       const m = d * rho[j] + add;
       d += add / SNOW.fresh;
       rho[j] = m / d;
@@ -581,18 +748,20 @@ function heaterFlux(S, w) {
 }
 
 /** Make the snow field for a world (outdoors only), with an initial depth (m). */
-export function initSnow(world, depth = 0) {
+export function initSnow(world, depth = 0, { windDir } = {}) {
   if (world.dark || world.vacuum || world.indoor) return null;
-  world.snow = new SnowField(world, depth);
+  world.snow = new SnowField(world, depth, windDir);
   // snow a terrain's areas lay down (models/terrain.js: a snowfield, per voxel column, m), on
   // top of what the weather has lying: a few days old, settled a little
   const add = world.snowDepth0;
   if (add) {
     const S = world.snow;
+    // (spread with a soft, patchy edge, less on steep faces and in the wind: spreadSnow)
+    const D = spreadSnow(S, world, add);
     for (let z = 0; z < S.sz; z++)
       for (let x = 0; x < S.sx; x++) {
         const j = x + S.sx * z;
-        const d = add[Math.floor(x / S.k) + world.nx * Math.floor(z / S.k)];
+        const d = D[j];
         if (d > 0 && S.cover[j] > 0) {
           S.depth[j] += d * S.cover[j];
           S.rho[j] = 250;

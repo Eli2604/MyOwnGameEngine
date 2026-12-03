@@ -8,6 +8,7 @@ import { GrassFur, FUR_RINGS } from './grassFur.js';
 import { material } from './pbr.js';
 import { canopyOf, litterAt } from './forestFloor.js';
 import { SHAKE_U, SHAKE_GLSL } from './shakeFx.js';
+import { SNOW_MAP } from './snow.js';
 
 // pushed aside by the people going through (sim/undergrowth.js w.bends: up to four springs, each
 // its place, how far it pushes out, its reach): what is round it parts, away from its middle,
@@ -60,6 +61,14 @@ if (gDist < uFurR - 3.0 + 3.0 * gRand) {
 if (gRand > gKeep) {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   return;
+}
+// (under the snow lying: render/snow.js SNOW_MAP, a few tufts through it where it is thin)
+if (uSnowMapK.y > 0.5) {
+  ivec2 gsc = clamp(ivec2(gBase.xz * uSnowMapK.x), ivec2(0), textureSize(uSnowMap, 0) - 1);
+  if (texelFetch(uSnowMap, gsc, 0).r > 0.03 + 0.1 * gRand) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
 }
 vec3 gT = transformed;
 gT.xz *= 1.0 + 0.6 * (1.0 - gKeep);
@@ -237,20 +246,21 @@ function barkMaterial(species, U, batched) {
   bark.onBeforeCompile = function (sh) {
     pbrCompile.call(this, sh); // (the library's surface: render/pbr.js; its position the tree's at rest)
     addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
-    Object.assign(sh.uniforms, U, { uSwayK: SWAY_K[species] ?? SWAY_ONE });
+    Object.assign(sh.uniforms, U, { uSwayK: SWAY_K[species] ?? SWAY_ONE }, SNOW_MAP);
     // (bamboo: where in its segment, the segment's length, the culm's foot: its nodes and its age)
     const bam = species === 'bamboo';
     const segV = bam ? '\nvarying float vSegY, vSegL;\nvarying vec3 vBambooC;' : '';
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nvarying float vTreeUp;' + segV)
-      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + BARK_TAPER(batched) + TREE_WIND_GLSL(false) +'\nvTreeUp = (instanceMatrix * vec4(transformed, 1.0)).y - uBase.y;' + (bam ? '\nvSegY = position.y;\nvSegL = length(instanceMatrix[1].xyz);\nvBambooC = instanceMatrix[3].xyz - uBase;' : ''));
+      .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nvarying float vTreeUp;\n' + TREE_SNOW_HEAD + segV)
+      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + BARK_TAPER(batched) + TREE_WIND_GLSL(false) + TREE_SNOW_VERT + '\nvTreeUp = (instanceMatrix * vec4(transformed, 1.0)).y - uBase.y;' + (bam ? '\nvSegY = position.y;\nvSegL = length(instanceMatrix[1].xyz);\nvBambooC = instanceMatrix[3].xyz - uBase;' : ''));
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying float vTreeUp;' + segV)
-      .replace('#include <color_fragment>', bam ? BAMBOO_SIM_GLSL : BARK_SIM_GLSL)
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying float vTreeUp;\nvarying float vTreeSnow;' + segV)
+      // (and the snow along the boughs' tops: TREE_SNOW_VERT)
+      .replace('#include <color_fragment>', (bam ? BAMBOO_SIM_GLSL : BARK_SIM_GLSL) + `\nif (vTreeSnow > 0.0) {\n  float bs = vTreeSnow * smoothstep(0.25, 0.75, dot(normalize(vNormal), ${SNOW_UP}));\n  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.9, 0.94), bs * 0.92);\n}`)
       .replace('#include <emissivemap_fragment>', BARK_EMBER_GLSL)
       .replace('#include <lights_fragment_end>', BARK_FILL_GLSL);
   };
-  bark.customProgramCacheKey = () => (batched ? 'bark-pbr-batch-v3' : 'bark-pbr-v3') + (species === 'bamboo' ? '-bamboo' : '');
+  bark.customProgramCacheKey = () => (batched ? 'bark-pbr-batch-v4' : 'bark-pbr-v4') + (species === 'bamboo' ? '-bamboo' : '');
   return bark;
 }
 
@@ -290,24 +300,41 @@ const LEAF_LOOK = {
 };
 const RE_DIR = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
 
+// snow on the trees (PLAN3 DK): where snow lies on the ground under it (render/snow.js SNOW_MAP, its
+// depth where each card or segment stands), on what faces up: the tops of the crown's clumps, the
+// upper side of the boughs; a trunk, the crown's underside stay as they are. Before, the crowns took
+// the share of the whole scene's ground under snow: a snowy hilltop in a summer valley (2 % of it)
+// left its trees green
+const TREE_SNOW_HEAD = `uniform sampler2D uSnowMap;
+uniform vec2 uSnowMapK;
+varying float vTreeSnow;`;
+const TREE_SNOW_VERT = `
+vTreeSnow = 0.0;
+if (uSnowMapK.y > 0.5) {
+  ivec2 tsz = textureSize(uSnowMap, 0);
+  ivec2 tc = clamp(ivec2(tp.xz * uSnowMapK.x), ivec2(0), tsz - 1);
+  vTreeSnow = smoothstep(0.01, 0.1, texelFetch(uSnowMap, tc, 0).r);
+}`;
+const SNOW_UP = 'normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)';
+
 /** A tree's leaf cards: the season's colours, dew and frost, in the wind. */
 function leafMaterial(species, U, batched) {
   const leafMat = new THREE.MeshStandardMaterial({ map: leafTex(species), color: 0xffffff, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
   leafMat.onBeforeCompile = (sh) => {
     addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
-    Object.assign(sh.uniforms, U, LEAF_LOOK[species] ?? LEAF_LOOK.oak, { uSwayK: SWAY_K[species] ?? SWAY_ONE });
+    Object.assign(sh.uniforms, U, LEAF_LOOK[species] ?? LEAF_LOOK.oak, { uSwayK: SWAY_K[species] ?? SWAY_ONE }, SNOW_MAP);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nuniform float uLeafBend;\nvarying vec3 vLeafN;')
-      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + TREE_WIND_GLSL(true) + LEAF_NORMAL_GLSL);
+      .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nuniform float uLeafBend;\nvarying vec3 vLeafN;\n' + TREE_SNOW_HEAD)
+      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + TREE_WIND_GLSL(true) + LEAF_NORMAL_GLSL + TREE_SNOW_VERT);
     // (the sun's loop: the first RE_Direct after the directional light's own)
     const d = sh.fragmentShader.indexOf('getDirectionalLightInfo( directionalLight, directLight );');
     const r = sh.fragmentShader.indexOf(RE_DIR, d);
     if (d >= 0 && r >= 0) sh.fragmentShader = sh.fragmentShader.slice(0, r + RE_DIR.length) + LEAF_TRANS_GLSL + sh.fragmentShader.slice(r + RE_DIR.length);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uLeafTint;\nuniform float uLeafAmt, uLeafSnow, uDew, uFrost, uLeafTrans;\nvarying vec3 vLeafN;\nfloat lDrop = 0.0;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uLeafTint;\nuniform float uLeafAmt, uLeafSnow, uDew, uFrost, uLeafTrans;\nvarying vec3 vLeafN;\nvarying float vTreeSnow;\nfloat lDrop = 0.0;\nfloat lSnow = 0.0;')
       .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vLeafN);')
       // dew beads on the leaves (glossy, glinting), hoar frost whitens them, as on the grass
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.25, max(uDew * 0.6, lDrop));')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.25, max(uDew * 0.6, lDrop));\nroughnessFactor = mix(roughnessFactor, 0.9, lSnow);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.3, 0.32, 0.35) * lDrop;')
       .replace(
         '#include <color_fragment>',
@@ -327,10 +354,16 @@ function leafMaterial(species, U, batched) {
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.92, 0.98), ldrop * 0.7);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97) * (0.7 + 0.5 * leafL), uFrost * 0.55 * (0.8 + 0.2 * ln));
           lDrop = ldrop * uDew + mix(0.06, step(0.94, ln), lSharp) * uFrost * 0.5;
+        }
+        // snow on the clumps' upper faces where it lies under the tree (TREE_SNOW_VERT), in tufts
+        if (vTreeSnow > 0.0) {
+          float lt = fract(sin(dot(floor(vMapUv * 5.0), vec2(12.9898, 78.233))) * 43758.5453);
+          lSnow = clamp(vTreeSnow * smoothstep(0.2, 0.8, dot(normalize(vLeafN), ${SNOW_UP})) * (0.35 + 0.65 * lt), 0.0, 0.8);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.9, 0.94) * (0.9 + 0.2 * leafL), lSnow);
         }`,
       );
   };
-  leafMat.customProgramCacheKey = () => (batched ? 'leaf-season-dew-wind-batch-v2' : 'leaf-season-dew-wind-v6');
+  leafMat.customProgramCacheKey = () => (batched ? 'leaf-season-dew-wind-batch-v3' : 'leaf-season-dew-wind-v7');
   return leafMat;
 }
 
@@ -964,9 +997,9 @@ export class TreeRenderer {
     U.uCardH.value = H;
     mat.onBeforeCompile = (sh) => {
       addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
-      Object.assign(sh.uniforms, U);
+      Object.assign(sh.uniforms, U, SNOW_MAP);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uTime, uWindStr, uCardH, uFurR;\nuniform vec2 uWindDir;\nvarying vec3 vGPos;\nvarying float vGH;\n' + PUSH_HEAD)
+        .replace('#include <common>', '#include <common>\nuniform float uTime, uWindStr, uCardH, uFurR;\nuniform vec2 uWindDir;\nvarying vec3 vGPos;\nvarying float vGH;\nuniform sampler2D uSnowMap;\nuniform vec2 uSnowMapK;\n' + PUSH_HEAD)
         .replace('#include <project_vertex>', () => WIND_GLSL);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uDew, uFrost;\nvarying vec3 vGPos;\nvarying float vGH;\nfloat gDrop = 0.0;')
@@ -975,7 +1008,7 @@ export class TreeRenderer {
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, max(uDew * 0.7, gDrop));')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.35, 0.37, 0.4) * gDrop;');
     };
-    mat.customProgramCacheKey = () => 'grass-wind-dew-lod-v5';
+    mat.customProgramCacheKey = () => 'grass-wind-dew-lod-v6';
     const turf = (i) => {
       const [x, y, z] = w.coords(i);
       if (y === 0) return true;
@@ -1262,13 +1295,19 @@ export class TreeRenderer {
       if (it.grass || !it.foot) continue;
       const d = detail.equivalentDistance(Math.hypot(cam[0] - it.foot[0], cam[1] - it.foot[1], cam[2] - it.foot[2]));
       // (in steps of √2: the trees drawn together are packed again only when one changes step)
-      const f = leafShare(d);
+      // (a tenth either way before it changes step: a camera at a step's edge flickered the crown)
+      const f = it.leafF != null && it.leafF >= leafShare(d * 1.1) && it.leafF <= leafShare(d / 1.1) ? it.leafF : leafShare(d);
+      it.leafF = f;
       const count = Math.max(1, Math.round(it.n * f));
       const leafS = Math.min(2.5, 1 / Math.sqrt(f));
       if (count !== it.leafMesh.count || leafS !== it.leafS) it.dirty = true;
       it.leafMesh.count = count;
       it.TU.uLeafScale.value = it.leafS = leafS;
-      it.leafMesh.castShadow = d < 45;
+      // (its leaves' shadow within the tier's leafShadow and the sun's map, render/view.js shadowFit,
+      // a tenth further before it goes: at 45 m from the camera the crowns' shadows went off and on as
+      // it came and went, the ground under the trees lit and shaded with them: PLAN3 DK)
+      const far = Math.min(LIVE.leafShadow ?? 45, this.shadowReach ?? Infinity);
+      it.leafMesh.castShadow = d < far * (it.leafMesh.castShadow ? 1.1 : 1);
       // (shaded from its voxels twice a second close by, less often far off: 2 s, 5 s)
       it.shadeEvery = d < 30 ? 1 : d < 80 ? 4 : 10;
       // (the twigs go first, inside the crown, where the leaf cards hide them)
@@ -1462,11 +1501,18 @@ export class TreeBatch {
     const s = new THREE.Sphere();
     for (const it of members)
       for (const m of [it.segMesh, it.leafMesh]) {
+        // (all its cards, not only the share its level of detail draws now)
+        const cnt = m.count;
+        m.count = m.instanceMatrix.count;
         m.computeBoundingSphere();
+        m.count = cnt;
         if (m.boundingSphere) box.union(s.copy(m.boundingSphere).getBoundingBox(new THREE.Box3()));
       }
     const sphere = box.getBoundingSphere(new THREE.Sphere());
-    sphere.radius += 1.5;
+    // (room for the wind, and for the cards far off: fewer and up to 2.5 × as big (lod): a crown at the
+    // frame's edge was culled while its grown cards still reached into the picture)
+    const card = first.leafMesh.geometry.parameters ?? {};
+    sphere.radius += 1.5 + 0.75 * Math.hypot(card.width ?? 1, card.height ?? 1);
     this.bark.boundingSphere = sphere;
     this.leaf.boundingSphere = sphere.clone();
     for (const it of members) it.batch = this;

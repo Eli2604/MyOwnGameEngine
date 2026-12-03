@@ -3,6 +3,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { canopyOf, litterAt } from './forestFloor.js';
 import { SHAKE_GLSL } from './shakeFx.js';
+import { SNOW_MAP } from './snow.js';
 
 /**
  * Grass close up as a fur of fine blades (PLAN3 P): hundreds a square metre, each a thin, tapering,
@@ -80,6 +81,8 @@ uniform float uPushR[4];
 ${SHAKE_GLSL}
 uniform vec4 uSeason;
 varying vec3 vFur;
+uniform sampler2D uSnowMap;
+uniform vec2 uSnowMapK;
 `;
 
 const VERT = `
@@ -96,6 +99,12 @@ float alive = step(0.0, G.r) * step(0.01, G.g) * step(seed, keepOut * keepIn);
 // (and shorter towards the ring's outer edge, down to nothing at it: the fur's edge was a bright
 // stepped line across the field where the blades stopped at full height)
 float L = G.g * (0.5 + 0.5 * fract(seed * 7.131)) * smoothstep(0.0, 1.0, keepOut);
+// (under the snow lying, render/snow.js SNOW_MAP: none where it is deeper than a few cm, a few tips through it where thinner)
+if (uSnowMapK.y > 0.5) {
+  ivec2 sc = clamp(ivec2(wxz * uSnowMapK.x), ivec2(0), textureSize(uSnowMap, 0) - 1);
+  float sd = texelFetch(uSnowMap, sc, 0).r;
+  if (sd > 0.03 + 0.08 * fract(seed * 3.31)) alive = 0.0;
+}
 // its own lean, the wind (gusts rolling across the field), the trail it was trodden in, the people pushing
 vec2 ld = vec2(cos(la), sin(la)) * (0.15 + 0.45 * fract(seed * 3.71));
 float gust = 0.65 + 0.35 * sin(dot(wxz, uWindDir) * 0.45 - uTime * 1.9) + 0.18 * sin(wxz.x * 2.1 + uTime * 3.3) * sin(wxz.y * 1.7 - uTime * 2.7);
@@ -194,7 +203,7 @@ export class GrassFur {
       const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, side: THREE.DoubleSide });
       const RU = { uBladeW: { value: R.width }, uRingIn: { value: k ? FUR_RINGS[k - 1].radius : 0 }, uRingOut: { value: R.radius } };
       mat.onBeforeCompile = (sh) => {
-        Object.assign(sh.uniforms, this.U, RU, {
+        Object.assign(sh.uniforms, this.U, RU, SNOW_MAP, {
           uTime: this.shared.uTime, uWindStr: this.shared.uWindStr, uWindDir: this.shared.uWindDir, uPush: this.shared.uPush, uPushR: this.shared.uPushR, uShk: this.shared.uShk, uShkT: this.shared.uShkT, uShkTime: this.shared.uShkTime,
         });
         sh.vertexShader = sh.vertexShader
@@ -203,7 +212,7 @@ export class GrassFur {
           .replace('#include <begin_vertex>', VERT);
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFur;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vFur;');
       };
-      mat.customProgramCacheKey = () => 'grass-fur-v2';
+      mat.customProgramCacheKey = () => 'grass-fur-v3';
       const maxP = Math.ceil(((Math.PI * (R.radius + PATCH * 1.5) ** 2) / (PATCH * PATCH)) * 1.3) + 8;
       const mesh = new THREE.InstancedMesh(geo, mat, maxP);
       mesh.count = 0;

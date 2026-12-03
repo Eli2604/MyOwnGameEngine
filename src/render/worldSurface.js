@@ -5,11 +5,12 @@ import { shadeVoxel, SHADE_OUT, waterTops } from './voxels.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { MAT } from '../sim/materials.js';
 import { AB } from '../sim/activity.js';
-import { meshChunk, expandMesh, sampleMargin, SAMPLE_MARGIN_Y, GROUND_RAMP } from './mesher.js';
+import { meshChunk, expandMesh, snapToGround, sampleMargin, SAMPLE_MARGIN_Y, GROUND_RAMP } from './mesher.js';
 import { meshPool } from './meshPool.js';
 import { PBR_LAYERS, PBR_OF_MAT, PBR_BASE_LINEAR, PBR, injectPBR, pbrWant } from './pbr.js';
 import { canopyOf, floorLayer } from './forestFloor.js';
 import { RoadIceLayer, ROAD_ICE_UNIFORMS, ROAD_ICE_HEAD, ROAD_ICE_BODY } from './roadIce.js';
+import { SNOW_BED_LAYER } from './snow.js';
 
 const CHUNK = 16; // voxels a side: the unit that is meshed again when its voxels change
 // (what is kept of a world left, built: WorldSurface stash)
@@ -693,6 +694,28 @@ export class WorldSurface {
       ch.data = null;
       return;
     }
+    // (coarse: its ground laid onto the fine ground's height, render/mesher.js snapToGround)
+    if (s > 1 && e) {
+      const { nx, ny, nz, mat } = w;
+      const cache = new Map();
+      const topAt = (cx, cz) => {
+        if (cx < 0 || cz < 0 || cx >= nx || cz >= nz) return NaN;
+        const c = cx + nx * cz;
+        let t = cache.get(c);
+        if (t !== undefined) return t;
+        t = NaN;
+        for (let y = ny - 1; y >= 0; y--) {
+          const mt = mat[cx + nx * (y + ny * cz)];
+          if (mt && GROUND_MAT[mt]) {
+            t = (y + 1) * w.h;
+            break;
+          }
+        }
+        cache.set(c, t);
+        return t;
+      };
+      if (snapToGround(m, topAt, w.h, (mt) => FIELD_MAT[mt] === 1)) for (let k = 0; k < e.count; k++) e.position[k * 3 + 1] = m.pos[e.vert[k] * 3 + 1];
+    }
     const nv = m.pos.length / 3;
     // per unique vertex: the voxels round it (its cell's solid samples, in voxels), its occlusion and height over the ground
     const cells = m.cell;
@@ -795,6 +818,9 @@ export class WorldSurface {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.userData.batch = b;
+    // (drawn too into the snow's bed: render/snow.js drawBed, again when a batch was built again)
+    mesh.layers.enable(SNOW_BED_LAYER);
+    this.batchVersion = (this.batchVersion ?? 0) + 1;
     b.mesh = mesh;
     // (what it was built from: a chunk meshed again meanwhile is only shaded once its batch is rebuilt)
     b.parts = parts.map((c) => ({ ch: c, data: c.data }));
