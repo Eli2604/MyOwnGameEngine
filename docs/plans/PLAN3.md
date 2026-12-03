@@ -3682,9 +3682,112 @@ soil is dark brown, its edge with the grass in column steps; a few slits remain 
 than two voxels; the world box's edge shows as a pale line against the land round it, and the east hill's
 ground-cover tufts look like dark pits (both older); not measured on the laptop's own GPU at medium.
 
+## Phase DM — Glass and hail: light through glass, shards, hail as ice and its damage
+
+The user's checks of rainyYard and hailstorm (docs/TODO.md, Known problems: the car windows drawn
+smashed, the tree's fixed specks, the hail that looked like rain, no hail damage seen) and the glass
+gallery (Next, item 8). Branch `glassHail`; captures in %TEMP%\claude\glassHail-work\shots\
+(`before-*`, `after-*`).
+
+**The car glass drawn smashed (rainyYard, hailstorm): one cause, the rain's beads.** In node the
+cars' glass was whole (no `windscreen`, no burst side window, none of its glass voxels gone); in
+the browser every pane was a milky, glittering web. The beads on the glass (render/glassRain.js) were
+a 128-texel texture over its 0.4 m tile: a 1–2 mm bead a texel or two, its tilt clamped at the rim
+(0/255), unfiltered at a distance, with a 45% grey wash and a third more cover over every bead. Now
+512 texels, each bead's cap tilt smooth to its rim (0.8 there: a ~70° contact angle), the water
+feathered over the rim's texel, mipmapped (at a distance the beads' mean: a faint sheen), clear water
+(12% lighter at the top, 8% more cover). Cost: the texture painted 5 times a second (~1–3 ms in JS,
+5,000 beads at most), 1 MB uploaded with its mips. In hailstorm a golf ball does star a windscreen
+within the first half minute (sim/crashGlass.js `hailOnWindscreen`, unchanged): that is the hail's.
+
+**The tree's fixed specks (rainyYard):** the dew beads on the leaves (render/trees.js: a fixed cell
+pattern in each leaf's uv, white, glowing at 0.3) were on whenever the air was near saturation, and in
+the rain it always is (rh 0.95): fixed white specks over the crowns. In the rain the leaves are now wet
+through (a quarter darker, roughness down to ~0.3: the sky's sheen on them), beads only on still leaves
+when it is not raining, and nothing glows but hoar frost's crystals; the grass likewise.
+
+**Hail drawn as ice** (render/hail.js): white, milky balls with a darker clear rim, a little lumpy,
+their sizes spread under the storm's (`hailShare`: 0.25–1 × hailSize, most smaller; as many stones as
+keep the hail's mass, mean mass 0.17 of the biggest's), each at its own terminal velocity, stretched at
+most 1.6× (a ball, not a streak); off a hard face half their speed back (concrete, paving, tiles, steel,
+glass, planks), skittering on; lying, gathering and melting by the air (`HAIL_MELT`: 0.01 mm of radius a
+second per °C, more in the sun), the oldest lying giving way to the falling. The tier's `hail` caps them
+(5,000 / 3,500 / 2,200 / 1,200 / 600). Node: 2,500 stones (2,371 lying after 20 s of golf balls) 0.66 ms
+a frame (0.26 ms once the lying stones' matrices were kept and copied; 3–5 ms in the headless browser
+before that). The rattle was there (audio/sound.js `updateHail`).
+
+**The hail's damage drawn:** the cars' dents (`c.dents`) as a height map over the plan
+(render/hailDents.js, 256 × 128 texels, a smooth bowl each), the paint's normal and its clear coat's
+tilted by its slope where the paint faces up: a golf ball's 7 mm dent a hand across is too small for the
+body's vertices and plain in its reflections. Two bugs on the way: sim/hail.js `carAt` had the yaw's sine
+the wrong way (a turned car's footprint mirrored), and sim/cars.js counted a struck car's knocks into
+`c.dents` (now `c.knocks`), which the hail's list then could not take. Tiles cracked and panes chipped
+but not broken: a starred `crack` decal where it struck, on the roof's slope (sim/hail.js `faceUp`; dark
+on tiles, light in glass; render/blood.js); broken ones go as before (their voxels fall, the boards show).
+
+**The light through the glass** (render/glassLight.js): each window's light (48 texels a metre:
+float and tempered clear, frosted dimmed and blurred with a glow spilling round it, leaded quarries'
+cames dark, stained glass's colours piece by piece, thick glass's caustic lines, a crazed pane milky;
+its frame, bars and cames dark; 0 where a pane is broken) projected along the sun onto the floor
+behind it, clipped to what the wall's reveal lets through, and laid on the shade the panes now cast
+(render/windows.js) as × (1 + gain · L), by the sun's strength; it moves with the sun. A first try
+multiplied the opening's own sunlit patch: in the browser that left dark rims where the reveal cut
+the patch, and under the stained windows (their voxels let no sun through) only dark colours. Two
+new glasses (models/window.js `frosted`, `thick`). The shafts follow the user's correction: seen
+only where the air scatters, from what is in it there (`shaftAir`: fog, mist, rain, snow, smoke, a
+sandstorm's or a blast's dust, and indoors a room's dust: a weather zone's new `dust`); none in clean
+air. Then 6 or 10 additive slices between the glass and the floor (the beam tier), each the window's
+light. Node: the gallery's eight windows laid in 0.1–0.5 ms four times a second; a window's texture
+5–25 ms once and when a pane breaks. Browser (headless, the gallery): 0.2 ms an update.
+
+**The gallery** (`glassGallery`): a still, dusty hall on a summer morning (10:30) behind the old wall,
+its back and end walls and a roof, a dust zone (0.5) in it, a window of each kind (float, tempered,
+laminated, frosted, leaded quarries, thick, the stained lancet, the rose); the panes break from 40 s.
+
+**Hurt by glass, a shard as a mirror** (sim/glassHurt.js, each step after the windows): a falling shard
+cuts whoever it falls through by ½mv² × its edge (float 1, stained 0.8, a tempered cube 0.15), less what
+covers him there (cloth 0.6 J, gloves 3, boots and a helmet 40, plates 100) and the skin's 0.25 J: a cut
+bleeds a little, past 2.5 J a wound (sim/wounds.js `glass`); walking over lying shards crunches (an
+impact's sound, heard by the others), grinds them, cuts bare soles, and crawling the hands and knees; a
+man trained to `mirrorPeek` without a mirror picks up a shard a hand across (`e.mirror = 'shard'`); you
+pick one up with E and hold it out at 0.85 m with Z / X (walk/walk.js; what you see is your camera
+moved out, not a mirrored image). **As a knife** (the user's addition): short (0.9 m), brittle (it snaps
+on a plate 80%, the skull or ribs 30%, an arm 15%), its cut by its size (wounds `shard`), its back edge
+cutting a bare hand a third of the stabs unless gloved or wrapped (a man wraps its grip after 4 s with no
+one at him); a man without a knife who has learnt knife fighting fights with it (ai/soldier.js
+`knifeFight` at `SHARD_REACH`, host.stab → `shardStab`); a man tied up saws through his rope with it (9 s).
+Not built: you using a shard as a knife.
+
+**Tests:** test/glassHail.test.js (8: the shard as a knife; the beads' texture; the hail's sizes, speeds, lying, bouncing,
+cost; the dent map; dents, cracks on the hailstorm yard; cuts and a shard picked up under the gallery's
+window; crunching and cutting underfoot, barefoot, shod and crawling; each glass's light and the shafts
+by the air); hail, cars, carCrash, crashDamage, suvParts, carShape, windows, windowEntry, glassSight,
+glassDrops, wounds, mirror, senses, melee, takedown, acts, soldier, foliage, trees, pbrLook, qualityTiers, sceneFiles pass.
+
+**Seen in the browser** (headless GPU Chrome; %TEMP%\claude\glassHail-work\shots\): `before-rain-car*`
+(the SUV's panes glittering white) and `after-rain-car*` (clear, beaded); `before-rain-tree*` (white specks
+over the crown) and `after-rain-tree*` (wet, dark, no specks); `before-hail-*` (rain streaks, a stone or
+two) and `after-hail-*`, `after2-hail-*` (white stones falling and lying on the grass and the cars, dents
+glinting on the roof and bonnet: `after2-hail-roof-dents`); the gallery `after-gal-*` (the first,
+multiplying try: dark rims, dark stained pools) and `after2-gal-*` (each glass its own patch: clear, the
+quarries' lattice, the frosted glow, the bullseye's caustics, the stained pools; after the panes break,
+the plain sun through the holes). Hail drawn: 1.1 ms a frame at 1,000 stones (low tier) in the headless
+browser after the lying stones' matrices were cached (3–5 ms at ~2,000 before); the glass's light 0.2 ms
+an update.
+
+**Left:** in hailstorm, after a minute or more of golf balls, translucent blue-grey sheets stand round
+both cars (`after-hail-cars`, `after2-hail-cars-later`, not at 45 s: `probe-cars-45s`); the only
+transparent mesh found near a car was its `car:glass`, and in node the first car loses four of its glass
+voxels to stones that fall just outside the footprint `carAt` gives it (they break as plain glass): not
+traced to the end. The player's shard shows the camera moved out, not a mirrored image; the player
+cannot use a shard as a knife; a pane's crack decal is a starred texture, not a hole; hail does not break
+side or rear windows; the shafts were raised once without a second look in the browser. Not reached: the
+scene-look leftovers of DJ (the carrier's deck markings, the winter yard's dark shadows at sunrise, the
+causeway's square foam, the range's grass grid).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DM (glass and hail: `glassHail`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

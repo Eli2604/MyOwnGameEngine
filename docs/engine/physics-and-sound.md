@@ -1099,12 +1099,17 @@ The windows (models/window.js, sim/windows.js) and their shards, the glass galle
 (`?scenario=glassGallery`: a still, dusty hall on a summer morning, a window of each kind in its
 south wall).
 
-- **The light through each glass** (render/glassLight.js): the panes don't stop the sun's shadow
-  map, so the opening's sunlit patch lies on the floor behind it; each window's **transmission**
-  (a texture over its opening, 48 texels a metre, rgb: what each point of its glass lets through)
-  is projected along the sun onto the floor (the top of the first solid the sun's ray through the
-  window's middle meets past its wall) and laid over that patch in two passes: × T (a multiply
-  blend) and × (1 + B) (a brightening one). Float and tempered glass: a sharp clear patch, a
+- **The light through each glass** (render/glassLight.js): the panes cast the sun's shadow
+  (render/windows.js), so behind a window the floor is in its shade; each window's **light** (a
+  texture over its opening, 48 texels a metre, rgb 0..2: what each point of it lets through; its
+  frame, bars and cames dark, 0 where a pane is broken: the sun's own through the hole) is
+  projected along the sun onto the floor (the top of the first solid the sun's ray through the
+  window's middle meets past its wall), clipped to what the wall's reveal lets through (the glass
+  in the middle of the wall's depth: the outer and inner openings carried along the sun overlap
+  only so far), and laid on the shade as × (1 + gain · L) (a blend of the floor by itself: the
+  shade lit by the sun's share; gain 3.2 × the sun's strength). (A first try multiplied the
+  opening's own sunlit patch: dark rims where the reveal cut it, and under the stained windows,
+  whose voxels let no sun through, only dark colours.) Float and tempered glass: a sharp clear patch, a
   faint tint. **Frosted** (glass `frosted`, or a pane's surface): dimmed to ~0.4, its edge blurred
   (the shader averages 7 × 7 taps), a soft glow spilling round it. **Leaded quarries** (inlets
   `diamonds`): the diamond lattice of the cames dark in the patch. **Stained glass**: its
@@ -1137,6 +1142,16 @@ south wall).
   over) lying within 1.2 m (`e.mirror = 'shard'`: ai/peek.js then holds it out at the corner, his
   head in cover). You: E picks one up (walk/walk.js); Z / X at a corner then hold it out at arm's
   length (0.85 m, not the 0.42 m of a lean).
+- **A shard as a knife** (sim/glassHurt.js `shardStab`, `SHARD_BLADE`): short (0.9 m reach, a
+  knife's lunge is 1.6), brittle (it snaps on a plate or a helmet 80% of the time, on the skull or
+  the ribs 30%, an arm 15%; a small one less: then it is gone, `shardSnap`), its cut by its size
+  (a hand's breadth deep, a sliver a scratch: wounds `shard`), and its back edge cuts the hand
+  that grips it bare (a third of the stabs; gloves, or a strip of cloth wound round its grip,
+  `e.shardWrapped`, which a man does after 4 s with no one at him). A man who has lost his knife
+  (`noKnife`) and has learnt knife fighting (ai/skills.js `knife`) picks one up and fights with it
+  as with a knife (ai/soldier.js `knifeFight` at `SHARD_REACH`; host.stab: `shardStab`); a man
+  tied up picks one up and saws through the rope (9 s; sim/acts.js `cutFree`). Not yet: you
+  using it as a knife (you pick one up and hold it out as a mirror).
 
 ## Known limits
 
