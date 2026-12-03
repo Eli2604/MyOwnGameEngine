@@ -65,14 +65,14 @@ varying vec3 vW;
 void main() {
   vUv = uv;
   vN = normalize(mat3(modelMatrix) * normal);
-  vec4 wp = modelMatrix * vec4(position, 1.0);
-  vW = wp.xyz;
-  gl_Position = projectionMatrix * viewMatrix * wp;
+  // (vW in the world's own coordinates, the root's: as the eye and the sun are given)
+  vW = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;
 const TILE_FRAG = /* glsl */ `
 uniform sampler2D uTex;
-uniform float uTexel, uCell, uSunK, uFar, uMicro;
+uniform float uTexel, uCell, uSunK, uFar, uMicro, uRelief;
 uniform vec3 uSun, uCam;
 uniform vec4 uKind;
 uniform int uShadow;
@@ -97,7 +97,7 @@ void main() {
   float hx = (hAt(vUv + dx, wp + vec2(uCell, 0.0), 1.0) - hAt(vUv - dx, wp - vec2(uCell, 0.0), 1.0)) / (2.0 * uCell);
   float hz = (hAt(vUv + dz, wp + vec2(0.0, uCell), 1.0) - hAt(vUv - dz, wp - vec2(0.0, uCell), 1.0)) / (2.0 * uCell);
   vec3 nG = normalize(vN);
-  vec3 n = normalize(nG + vec3(-hx, 0.0, -hz));
+  vec3 n = normalize(nG + vec3(-hx, 0.0, -hz) * uRelief);
   // the sun's shadow across the marks: a few steps towards it over the heights
   float shadow = 1.0;
   float sl = length(uSun.xz);
@@ -116,11 +116,13 @@ void main() {
   // the inside of a deep rut: the sky shut off by its walls
   shade *= 1.0 - 0.22 * clamp(-h / 0.12, 0.0, 1.0);
   float deep = clamp(-h / 0.035, 0.0, 1.0);
-  float berm = clamp(h / 0.03, 0.0, 1.0);
+  // (pressed at all: compacted, smoother, darker: a tyre's line shows on hard dry ground too)
+  float pressed = clamp(-h / 0.003, 0.0, 1.0);
+  float berm = clamp(h / 0.012, 0.0, 1.0);
   float worked = clamp(abs(h) / 0.01, 0.0, 1.0);
   vec3 f = vec3(1.0);
   // damp, pressed soil in the ruts (darker), loose fresh soil heaped in the berms (lighter, drier)
-  f *= mix(vec3(1.0), vec3(1.0 - uKind.x, 1.0 - uKind.x * 1.05, 1.0 - uKind.x * 1.1), deep);
+  f *= mix(vec3(1.0), vec3(1.0 - uKind.x, 1.0 - uKind.x * 1.05, 1.0 - uKind.x * 1.1), max(deep, pressed * 0.55));
   f *= mix(vec3(1.0), vec3(1.0 + uKind.y), berm);
   // grass: laid flat (paler, yellower) where pressed; torn to the soil where it was worked
   f *= mix(vec3(1.0), vec3(1.16, 1.1, 0.84), crush * uKind.z * (1.0 - worked));
@@ -160,7 +162,7 @@ void main() {
   vec2 xz = iPos.xz + fwd * a + right * b;
   float y = iPos.y + iSlope.x * (xz.x - iPos.x) + iSlope.y * (xz.y - iPos.z) + 0.006;
   vec4 wp = modelMatrix * vec4(xz.x, y, xz.y, 1.0);
-  vW = wp.xyz;
+  vW = vec3(xz.x, y, xz.y);
   vRot = iRot; vSize = iSize; vGait = iGait; vKind = iKind; vSlope = iSlope;
   gl_Position = projectionMatrix * viewMatrix * wp;
 }
@@ -263,8 +265,8 @@ void main() {
   if (abs(h) < 0.0002 && vGait.z * inside < 0.02 && vGait.w * inside < 0.02) discard;
   // the slope of it (m per m): along and across, into the world's x and z
   float ea = 0.02, L = vSize.x, W = vSize.y;
-  float ha = (printH(q + vec2(ea, 0.0)) - printH(q - vec2(ea, 0.0))) / (2.0 * ea * L);
-  float hb = (printH(q + vec2(0.0, ea)) - printH(q - vec2(0.0, ea))) / (2.0 * ea * W);
+  float ha = 1.6 * (printH(q + vec2(ea, 0.0)) - printH(q - vec2(ea, 0.0))) / (2.0 * ea * L);
+  float hb = 1.6 * (printH(q + vec2(0.0, ea)) - printH(q - vec2(0.0, ea))) / (2.0 * ea * W);
   vec2 fwd = vec2(vRot.y, vRot.x), right = vec2(vRot.x, -vRot.y);
   vec2 g = fwd * ha + right * hb;
   vec3 nG = normalize(vec3(-vSlope.x, 1.0, -vSlope.y));
@@ -382,7 +384,7 @@ export class GroundMarksRenderer {
     this.cam = [0, 0, 0];
     this.baseTile = new THREE.ShaderMaterial({
       vertexShader: TILE_VERT, fragmentShader: TILE_FRAG, ...MULTIPLY, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-      uniforms: { uTex: { value: null }, uTexel: { value: 1 / MARK_TILE }, uCell: { value: MARK_CELL }, uSunK: { value: 0.6 }, uFar: { value: 40 }, uMicro: { value: 1 }, uSun: { value: this.sun }, uCam: { value: new THREE.Vector3() }, uKind: { value: new THREE.Vector4() }, uShadow: { value: 4 } },
+      uniforms: { uTex: { value: null }, uTexel: { value: 1 / MARK_TILE }, uCell: { value: MARK_CELL }, uSunK: { value: 0.6 }, uFar: { value: 40 }, uMicro: { value: 1 }, uRelief: { value: 1.8 }, uSun: { value: this.sun }, uCam: { value: new THREE.Vector3() }, uKind: { value: new THREE.Vector4() }, uShadow: { value: 4 } },
     });
     this.tiles = new Map(); // key → { mesh, tex, data, v, geomV }
     // the prints
@@ -588,6 +590,7 @@ export class GroundMarksRenderer {
         mat.uniforms.uFar = this.baseTile.uniforms.uFar;
         mat.uniforms.uShadow = this.baseTile.uniforms.uShadow;
         mat.uniforms.uMicro = this.baseTile.uniforms.uMicro;
+        mat.uniforms.uRelief = this.baseTile.uniforms.uRelief;
         const mesh = new THREE.Mesh(this.tileGeometry(w, T), mat);
         mesh.renderOrder = 1;
         mesh.receiveShadow = false;
@@ -601,8 +604,10 @@ export class GroundMarksRenderer {
         t.geomV = w.geomVersion;
         uploads++;
       }
-      if (t.v !== T.v && uploads < 8) {
+      const now = performance.now();
+      if (t.v !== T.v && uploads < 3 && !(now - (t.at ?? -1e9) < 300)) {
         this.upload(t, T);
+        t.at = now;
         uploads++;
       }
     }

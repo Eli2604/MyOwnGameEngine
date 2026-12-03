@@ -645,6 +645,8 @@ function deform(w, M, c, wl, sl, dt, fwd) {
   if (S.material === 'grass' && !S.snow && S.i >= 0) wearGrass(w, M, S.i, wl, ds, spin + slide, dt, c.u);
   const speed = Math.hypot(c.vx, c.vz);
   const col = S.snow ? SURFACE.snow.spray : S.spray ?? [0.4, 0.35, 0.3];
+  // (what is dug out of turf and rises off it as dust is the soil under the blades)
+  const soilCol = S.kind === 'grass' || S.kind === 'grassWet' ? SURFACE.soil.spray : col;
   const wet = !!S.snow || S.kind === 'mud' || S.kind === 'slush' || (S.wet ?? 0) > 0.55 || S.water > 0.002;
   // what the wheel digs out is thrown behind it: wet, a spray of mud (points); dry, the roost (clods
   // and grit as debris, a cloud of dust: sim/groundDust.js)
@@ -652,12 +654,12 @@ function deform(w, M, c, wl, sl, dt, fwd) {
     const dir = Math.sign(sl.sv) || 1;
     const v = 0.6 + 0.45 * Math.min(spin, 12);
     if (wet) emitSpray(M, wl.x, gyY + (S.snow?.depth ?? 0) * 0.5 + 0.05, wl.z, fwd, dir, v, col, Math.min(14, thrown * 2e4), R);
-    else roost(w, { x: wl.x - fwd[0] * dir * R * 0.9, y: gyY + 0.08, z: wl.z - fwd[1] * dir * R * 0.9, fx: -fwd[0] * dir, fz: -fwd[1] * dir, v, m3: thrown, color: col, kind: S.kind, dt });
+    else roost(w, { x: wl.x - fwd[0] * dir * R * 0.9, y: gyY + 0.08, z: wl.z - fwd[1] * dir * R * 0.9, fx: -fwd[0] * dir, fz: -fwd[1] * dir, v, m3: thrown, color: soilCol, kind: S.kind, dt });
   }
   // dust: off dry dirt, gravel, sand, ash at speed (more sliding, spinning): into the dust volume
   if (DUSTY.has(S.kind) && !wet && (speed > 2 || slide > 1 || spin > 2)) {
     const kgs = (0.0016 * Math.max(0, speed - 2) + 0.004 * slide + 0.003 * Math.min(spin, 10)) * (Sp.tracked ? 4 : Sp.dyn === 'bike' ? 1.6 : 1) * (S.kind === 'gravel' ? 0.5 : 1);
-    raiseDust(w, [wl.x, gyY + 0.15, wl.z], kgs * dt, { color: col, v: [c.vx * 0.3, 0.6 + 0.08 * speed, c.vz * 0.3], r: Sp.tracked ? 0.8 : 0.35 });
+    raiseDust(w, [wl.x - c.vx * 0.06, gyY + 0.25, wl.z - c.vz * 0.06], kgs * dt * 0.6, { color: soilCol, v: [0, 1.2 + 0.12 * speed, 0], r: Sp.tracked ? 1 : 0.55 });
   }
   if (S.water > 0.002 && speed > 1.5) {
     const k = Math.min(1, S.water / 0.02) * Math.min(1, speed / 10);

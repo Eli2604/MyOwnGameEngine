@@ -12,7 +12,7 @@ import { addDust, addClod } from './groundMarks.js';
  * w.groundDust: a box of cells round where the eye is (setDustFocus; else where dust was first
  * raised), its size by the quality tier (DUST_TIERS: setDustTier): per cell the dust's density
  * rho (kg/m³) and its colour (cr, cg, cb: colour × rho, so mixing keeps the share of each ground's
- * dust). Each step (DUST.hz a second; only over the cells that hold dust and a margin):
+ * dust). Each step (DUST_TIERS hz a second; only over the cells that hold dust and a margin):
  *  - advected (semi-Lagrangian) by the air there (airAt at every other column: the weather's wind
  *    with its profile, or the air grid's own velocity where it is awake) and a settling speed
  *    (DUST.settle: the fine fraction that hangs, ~30 µm; the coarse falls out at once);
@@ -31,18 +31,20 @@ import { addDust, addClod } from './groundMarks.js';
 export const DUST = {
   K: 600, // m²/kg: mass extinction of mineral dust
   settle: 0.06, // m/s: the hanging fraction's fall speed
-  diff: 0.25, // m²/s: eddy diffusion near the ground
-  hz: 20, // steps a second
+  diff: 0.6, // m²/s: eddy diffusion near the ground (a vehicle's wake stirs it)
   bulk: 1300, // kg/m³ of dust laid (loose)
   clodMax: 160, // clods in flight at most
 };
-/** The box by quality tier (render/quality.js levels): cell (m), cells along x, y, z. */
+/**
+ * The box by quality tier (render/quality.js levels): cell (m), cells along x, y, z, steps a second
+ * (semi-Lagrangian: steady at any step; the wisps finer than a cell are the renderer's noise).
+ */
 export const DUST_TIERS = {
-  ultra: { cell: 0.4, n: [120, 30, 120] },
-  high: { cell: 0.5, n: [96, 26, 96] },
-  medium: { cell: 0.6, n: [64, 20, 64] },
-  low: { cell: 0.8, n: [44, 14, 44] },
-  lowest: { cell: 1, n: [30, 10, 30] },
+  ultra: { cell: 0.5, n: [88, 22, 88], hz: 12 },
+  high: { cell: 0.6, n: [72, 19, 72], hz: 10 },
+  medium: { cell: 0.75, n: [50, 15, 50], hz: 8 },
+  low: { cell: 0.9, n: [38, 12, 38], hz: 6 },
+  lowest: { cell: 1.2, n: [24, 9, 24], hz: 5 },
 };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -126,6 +128,7 @@ function groundOf(w, D, force = false) {
 
 /** What is aloft moved with the box (dx, dz cells: the box moves that way, the dust stays where it is). */
 function shift(D, dx, dz) {
+  D.velB = null;
   const { nx, ny, nz } = D;
   for (const a of [D.rho, D.cr, D.cg, D.cb]) {
     const t = D.tmp;
@@ -145,6 +148,7 @@ function shift(D, dx, dz) {
   D.bounds = [0, nx - 1, 0, ny - 1, 0, nz - 1];
 }
 function shiftY(D, dy) {
+  D.velB = null;
   const { nx, ny, nz } = D;
   for (const a of [D.rho, D.cr, D.cg, D.cb]) {
     const t = D.tmp;
@@ -315,9 +319,12 @@ function stepOnce(w, D, dt) {
   const { nx, ny, nz, cell } = D;
   const B = D.bounds;
   // the live part and a margin (the dust spreads into it)
-  const m = 2;
+  const m = 1;
   const b = [Math.max(0, B[0] - m), Math.min(nx - 1, B[1] + m), Math.max(0, B[2] - m), Math.min(ny - 1, B[3] + m), Math.max(0, B[4] - m), Math.min(nz - 1, B[5] + m)];
-  sampleVel(w, D, b);
+  if (!D.velB || (D.velN = (D.velN ?? 0) + 1) % 2 === 0 || b.some((v, k) => (k & 1 ? v > D.velB[k] : v < D.velB[k]))) {
+    sampleVel(w, D, b);
+    D.velB = b;
+  }
   const hx = Math.ceil(nx / 2);
   const { rho, cr, cg, cb, tmp, tr, tg, tb, ground } = D;
   const sy = nx, sz = nx * ny;
@@ -341,13 +348,14 @@ function stepOnce(w, D, dt) {
         const j = x0 + sy * y0 + sz * z0;
         const w000 = (1 - ax) * (1 - ay) * (1 - az), w100 = ax * (1 - ay) * (1 - az), w010 = (1 - ax) * ay * (1 - az), w110 = ax * ay * (1 - az);
         const w001 = (1 - ax) * (1 - ay) * az, w101 = ax * (1 - ay) * az, w011 = (1 - ax) * ay * az, w111 = ax * ay * az;
-        const L = (f) => f[j] * w000 + f[j + 1] * w100 + f[j + sy] * w010 + f[j + 1 + sy] * w110 + f[j + sz] * w001 + f[j + 1 + sz] * w101 + f[j + sy + sz] * w011 + f[j + 1 + sy + sz] * w111;
-        const r = L(rho);
+        // (inlined: a closure per cell was a third of the step)
+        const j1 = j + 1, j2 = j + sy, j3 = j2 + 1, j4 = j + sz, j5 = j4 + 1, j6 = j4 + sy, j7 = j6 + 1;
+        const r = rho[j] * w000 + rho[j1] * w100 + rho[j2] * w010 + rho[j3] * w110 + rho[j4] * w001 + rho[j5] * w101 + rho[j6] * w011 + rho[j7] * w111;
         tmp[i] = r;
         if (r > 1e-9) {
-          tr[i] = L(cr);
-          tg[i] = L(cg);
-          tb[i] = L(cb);
+          tr[i] = cr[j] * w000 + cr[j1] * w100 + cr[j2] * w010 + cr[j3] * w110 + cr[j4] * w001 + cr[j5] * w101 + cr[j6] * w011 + cr[j7] * w111;
+          tg[i] = cg[j] * w000 + cg[j1] * w100 + cg[j2] * w010 + cg[j3] * w110 + cg[j4] * w001 + cg[j5] * w101 + cg[j6] * w011 + cg[j7] * w111;
+          tb[i] = cb[j] * w000 + cb[j1] * w100 + cb[j2] * w010 + cb[j3] * w110 + cb[j4] * w001 + cb[j5] * w101 + cb[j6] * w011 + cb[j7] * w111;
         } else tr[i] = tg[i] = tb[i] = 0;
       }
   // mixing (one smoothing pass, its weight by the eddy diffusion) and the ground: what settles into
@@ -418,7 +426,7 @@ function stepOnce(w, D, dt) {
   D.version++;
 }
 
-/** Each step (sim/simulation.js): the box kept round the eye, the dust stepped at DUST.hz. */
+/** Each step (sim/simulation.js): the box kept round the eye, the dust stepped at its tier's rate. */
 export function stepDust(w, dt) {
   const D = w.groundDust;
   if (!D?.rho) return;
@@ -430,11 +438,11 @@ export function stepDust(w, dt) {
   if (D.empty) return;
   groundOf(w, D);
   D.acc += dt;
-  const step = 1 / DUST.hz;
+  const step = 1 / (D.tier.hz ?? 10);
   if (D.acc < step) return;
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  // (one step for what has gathered, at most a fifth of a second of it)
-  const h = Math.min(D.acc, 0.2);
+  // (one step for what has gathered, at most a third of a second of it)
+  const h = Math.min(D.acc, 0.34);
   D.acc = 0;
   stepOnce(w, D, h);
   const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();

@@ -68,7 +68,7 @@ void main() {
   // wisps: the cells' density eroded by a noise drifting with the wind, boiling up slowly
   vec3 q = p * 1.6 - vec3(uWind.x, 0.0, uWind.y) * uTime * 0.9 - vec3(0.0, uTime * 0.25, 0.0);
   float n = vn3(q) * 0.6 + vn3(q * 2.7 + 5.0) * 0.3 + vn3(q * 6.1 + 11.0) * 0.1;
-  rho *= smoothstep(0.18, 0.75, n) * 1.7;
+  rho *= mix(0.35, 1.45, smoothstep(0.2, 0.8, n));
   float alpha = 1.0 - exp(-uK * rho * uDz);
   if (alpha < 0.002) discard;
   float Ts = texture(uSunT, uvw).r;
@@ -76,7 +76,7 @@ void main() {
   float mu = dot(vRay, uSunDir);
   float g = 0.6;
   float hg = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * mu, 1.5);
-  vec3 col = a.rgb * (uSunCol * Ts * (0.25 + 0.35 * hg) + uSkyCol);
+  vec3 col = a.rgb * (uSunCol * Ts * (0.3 + 0.14 * min(hg, 5.0)) + uSkyCol);
   gl_FragColor = vec4(col, alpha);
 }
 `;
