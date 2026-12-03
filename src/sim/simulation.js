@@ -14,7 +14,7 @@ import { stepAlarms } from './alarms.js';
 import { stepSurveil } from './surveil.js';
 import { stepLights, FIRE_SAMPLE } from './lights.js';
 import { stepWindows, catchWindowGlass, breakPane } from './windows.js';
-import { stepGlassHurt } from './glassHurt.js';
+import { stepGlassHurt, shardStab } from './glassHurt.js';
 import { stepPuddles } from './rainPuddles.js';
 import { stepOpenWater } from './openWater.js';
 import { stepSeaState } from './seaState.js';
@@ -2336,6 +2336,8 @@ export class Simulation {
       // the knife: into you (the torso, or the neck over the collar of your gear)
       // (or into a soldier of another side)
       stab: (e, h) => {
+        // (a shard of glass for a blade: short, brittle, cutting his own hand bare: sim/glassHurt.js)
+        if (e.blade === 'shard') return void shardStab(this, e, h, { skill: e.skill === 'veteran' ? 1.15 : 1 });
         // (the sound of it: the blade going in)
         const hp = h?.p ?? (h === pl() ? h.p : null);
         if (hp) w.events.push({ type: 'impact', pos: [hp[0], hp[1] + 1.2, hp[2]], materials: ['steel', 'flesh'], energy: 25, mass: 0.3, speed: 4, radius: 0.002, size: 0.3, sizeA: 0.05, time: w.time, kind: 'stab' });

@@ -189,15 +189,23 @@ export class HailRenderer {
     this.s = keep;
     this.lyingN = lying;
     const n = Math.min(this.max, keep.length);
+    const A = this.mesh.instanceMatrix.array;
+    this.frame = (this.frame ?? 0) + 1;
     for (let k = 0; k < n; k++) {
       const s = keep[k];
+      // (one lying still: its matrix kept, laid anew as it melts, a few times a second; copied in)
+      if (s.rest > 0 && s.m && !s.v[0] && !s.v[2] && (this.frame + k) % 16) {
+        A.set(s.m, k * 16);
+        continue;
+      }
       // (a falling stone a little drawn out by its speed, the eye's blur: a ball, not a streak)
       const stretch = s.rest > 0 ? 1 : 1 + Math.min(0.6, Math.abs(s.v[1]) * 0.015);
       this.sc.set(s.r, s.r * stretch, s.r);
       this.pv.set(s.p[0], s.p[1], s.p[2]);
       this.q.setFromEuler(this.e.set(s.rest > 0 ? s.rot[0] : 0, s.rot[1], s.rest > 0 ? s.rot[2] : 0));
       this.m.compose(this.pv, this.q, this.sc);
-      this.mesh.setMatrixAt(k, this.m);
+      if (s.rest > 0) (s.m ??= new Float32Array(16)).set(this.m.elements);
+      this.m.toArray(A, k * 16);
     }
     this.mesh.count = n;
     this.mesh.visible = n > 0;

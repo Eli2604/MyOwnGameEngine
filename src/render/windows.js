@@ -165,6 +165,8 @@ export class WindowRenderer {
         if (frosted) mesh.material.roughness = 0.6;
         else if (p.glass === 'thick') mesh.material.roughness = 0.18;
         mesh.renderOrder = 3;
+        // (it casts the sun's shadow: the light through it is drawn on the floor by its glass, render/glassLight.js)
+        mesh.castShadow = true;
         g.add(mesh);
         return mesh;
       });

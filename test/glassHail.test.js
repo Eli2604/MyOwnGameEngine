@@ -158,18 +158,20 @@ test('the light through the glass: each kind its own patch; the shafts only wher
   const byKind = {};
   for (const W of w.windows) byKind[glassTransmission(W).kind] ??= glassTransmission(W);
   assert.deepEqual(Object.keys(byKind).sort(), ['clear', 'frosted', 'leaded', 'stained', 'thick']);
-  const mean = (X) => {
-    let s = [0, 0, 0], n = 0;
-    for (let k = 0; k < X.nu * X.nv; k++) if (X.T[k * 3] < 1 || X.T[k * 3 + 1] < 1) (s[0] += X.T[k * 3]), (s[1] += X.T[k * 3 + 1]), (s[2] += X.T[k * 3 + 2]), n++;
-    return s.map((x) => x / n);
+  // (over the opening's light: inside the frame, off its bars)
+  const lit = (X) => {
+    const out = [];
+    for (let k = 0; k < X.nu * X.nv; k++) if (X.L[k * 3] + X.L[k * 3 + 1] + X.L[k * 3 + 2] > 0.1) out.push([X.L[k * 3], X.L[k * 3 + 1], X.L[k * 3 + 2]]);
+    return out;
   };
-  const dark = (X) => X.T.filter((x, i) => i % 3 === 0 && x < 0.1).length / (X.nu * X.nv);
-  assert.ok(mean(byKind.clear)[0] > 0.8, 'float: clear');
+  const mean = (X) => lit(X).reduce((s, c) => s.map((x, i) => x + c[i] / lit(X).length), [0, 0, 0]);
+  const cames = (X) => { let n = 0; for (let k = 0; k < X.nu * X.nv; k++) if (X.L[k * 3] > 0.01 && X.L[k * 3] < 0.05) n++; return n / (X.nu * X.nv); };
+  assert.ok(mean(byKind.clear)[0] > 0.75, 'float: clear');
   assert.ok(mean(byKind.frosted)[0] < 0.5 && byKind.frosted.pad > 0, 'frosted: dimmed, a glow round it');
-  assert.ok(dark(byKind.leaded) > 0.05 && dark(byKind.clear) === 0, 'quarries: the cames drawn');
+  assert.ok(cames(byKind.leaded) > 0.05 && cames(byKind.clear) === 0, 'quarries: the cames dark');
   const st = mean(byKind.stained);
   assert.ok(Math.max(...st) - Math.min(...st) > 0.05, 'stained: coloured');
-  assert.ok(byKind.thick.B && byKind.thick.B.some((x) => x > 0.8), 'thick: caustics');
+  assert.ok(lit(byKind.thick).some((c) => c[0] > 1.2), 'thick: caustics');
   // the shafts: in the dusty hall, not in the clean air outside; outdoors fog or rain shows them
   assert.ok(shaftAir(w, sim.weather, [12, 1.5, 5]) > 0.3);
   assert.equal(shaftAir(w, sim.weather, [12, 1.5, 13]), 0);
@@ -179,11 +181,11 @@ test('the light through the glass: each kind its own patch; the shafts only wher
   const G = new GlassLight(new THREE.Group());
   G.setWorld(w);
   G.update(1, [0.37, 0.82, 0.43], 1, sim.weather);
-  const P0 = G.items.map((it) => it.mul.geometry.attributes.position.getX(2));
-  assert.ok(G.items.every((it) => it.g.visible && it.mul.geometry.attributes.position.getY(0) < 0.3), 'on the floor');
+  const P0 = G.items.map((it) => it.patch.geometry.attributes.position.getX(2));
+  assert.ok(G.items.every((it) => it.g.visible && it.patch.geometry.attributes.position.getY(0) < 0.3), 'on the floor');
   assert.ok(G.items.every((it) => it.shafts.every((m) => m.visible)), 'shafts in the dust');
   G.update(1, [0.1, 0.82, 0.55], 1, sim.weather);
-  const P1 = G.items.map((it) => it.mul.geometry.attributes.position.getX(2));
+  const P1 = G.items.map((it) => it.patch.geometry.attributes.position.getX(2));
   assert.ok(P0.every((x, k) => Math.abs(x - P1[k]) > 0.1), 'moved with the sun');
   G.update(1, [0.1, 0.82, 0.55], 0, sim.weather);
   assert.ok(G.items.every((it) => !it.g.visible), 'under cloud: none');
@@ -192,4 +194,51 @@ test('the light through the glass: each kind its own patch; the shafts only wher
   const ms = (performance.now() - t0) / 20;
   console.log(`  glass light: ${ms.toFixed(2)} ms an update (every 0.25 s), ${G.items.length} windows`);
   assert.ok(ms < 5);
+});
+
+test('a shard as a knife: short, brittle, cutting a bare hand; wrapped when there is time; it saws bonds', async () => {
+  const { shardStab, stepShardBlade, SHARD_BLADE, holdsShard } = await import('../src/sim/glassHurt.js');
+  const { SHARD_REACH, KNIFE_REACH } = await import('../src/ai/soldier.js');
+  assert.ok(SHARD_REACH < KNIFE_REACH && SHARD_BLADE.reach === SHARD_REACH);
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const sc = cloneScene(SCENARIOS.glassGallery);
+  sc.objects.push({ type: 'enemy', params: { count: 2, spread: 0.6 }, x: 10, z: 4 });
+  const S = createSimulation(sc);
+  S.step(S.dt);
+  const [A, H] = S.world.enemies;
+  const mk = () => S;
+  const man = (o = {}) => Object.assign(Object.create(Object.getPrototypeOf(A)), A, { health: 100, dead: false, wounds: null, woundList: null, bleed: 0, cuts: null, mirror: null, mirrorShard: null, shardWrapped: false, blade: null, noKnife: false, bound: null, skills: ['knife'] }, o);
+  // bare-handed: some stabs cut his own hand; some snap the shard
+  let selfCuts = 0, snaps = 0, hits = 0;
+  for (let k = 0; k < 60; k++) {
+    const sim = mk();
+    const e = man({ mirror: 'shard', mirrorShard: { size: 0.1 }, gloves: false, looks: { cloth: { g: [{ t: 'cargo' }, { t: 'smock' }] } } });
+    const h = man({ p: [A.p[0] + 0.6, A.p[1], A.p[2]], health: 100 });
+    const r = shardStab(sim, e, h, { rand: () => sim.rand() });
+    if (r.selfCut) selfCuts++;
+    if (r.snapped) (snaps++, assert.ok(!holdsShard(e), 'a snapped shard is gone'));
+    if (r.hit) hits++;
+  }
+  assert.ok(hits > 30 && selfCuts > 5 && snaps > 5 && snaps < 45, `hits ${hits}, self-cuts ${selfCuts}, snaps ${snaps}`);
+  // gloved, or wrapped: never his own hand
+  for (let k = 0; k < 30; k++) {
+    const sim = mk();
+    const e = man({ mirror: 'shard', mirrorShard: { size: 0.1 }, shardWrapped: true });
+    const r = shardStab(sim, e, man({ p: [A.p[0] + 0.6, A.p[1], A.p[2]] }), { rand: () => sim.rand() });
+    assert.ok(!r.selfCut);
+  }
+  // no knife of his own and trained: the shard is his blade; a quiet moment: he wraps its grip
+  const sim = mk();
+  const e = man({ mirror: 'shard', mirrorShard: { size: 0.1 }, noKnife: true, looks: { cloth: { g: [{ t: 'cargo' }] } } });
+  sim.world.enemies = [e];
+  for (let t = 0; t < SHARD_BLADE.wrapT + 1; t += 0.1) (sim.world.time += 0.1), stepShardBlade(sim, 0.1);
+  assert.equal(e.blade, 'shard');
+  assert.equal(e.noKnife, false);
+  assert.ok(e.shardWrapped, 'wrapped');
+  // tied up with a shard: he saws through the rope
+  const b = man({ mirror: 'shard', mirrorShard: { size: 0.08 }, bound: { by: 'x' }, state: 'bound' });
+  sim.world.enemies.push(b);
+  for (let t = 0; t < SHARD_BLADE.bonds + 1; t += 0.1) (sim.world.time += 0.1), stepShardBlade(sim, 0.1);
+  assert.ok(!b.bound, 'cut free');
 });

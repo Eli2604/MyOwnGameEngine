@@ -5,6 +5,7 @@ import { emitSound } from '../ai/perception.js';
 import { knows } from '../ai/skills.js';
 import { sculptOf } from '../ai/archetypes.js';
 import { MATERIALS } from './materials.js';
+import { cutFree } from './acts.js';
 
 /**
  * Hurt by glass, and a shard as a tool (PLAN3 phase DM; the shards: sim/windows.js w.shards).
@@ -27,6 +28,8 @@ import { MATERIALS } from './materials.js';
  *   stepGlassHurt(sim, dt)          every step: the falling shards on the people, the lying under their feet
  *   glassGuard(e, zone)             J his clothing takes off a cut there
  *   pickShard(w, p, r)              the nearest lying shard fit for a mirror within r of p, taken off the ground
+ *   shardStab(sim, e, h)            his shard as a knife: a cut, a snap, his own hand cut bare (SHARD_BLADE)
+ *   stepShardBlade(sim, dt)         a man with a shard and no knife fights with it, wraps its grip, saws his bonds
  */
 export const GLASS_HURT = {
   edge: { shard: 1, piece: 0.8, cube: 0.15 },
@@ -135,6 +138,7 @@ const crawlingOf = (e) => !!(e.crawling || e.anim === 'crawl' || e.anim === 'pro
 
 export function stepGlassHurt(sim, dt) {
   const w = sim.world;
+  stepShardBlade(sim, dt);
   if (!w.shards?.length) return;
   const people = peopleOf(sim);
   if (!people.length) return;
@@ -194,15 +198,114 @@ export function stepGlassHurt(sim, dt) {
   }
   // a shard to look round corners with: a man trained to who has no mirror picks one up by him
   for (const e of people) {
-    if (e === PLAYER.e || e.mirror || e.dead || !knows(e, 'mirrorPeek')) continue;
+    // (or one with no knife who can fight with one, or a man tied up: to saw through his bonds)
+    if (e === PLAYER.e || e.mirror === 'shard' || e.dead || !(knows(e, 'mirrorPeek') && !e.mirror) && !(e.noKnife && knows(e, 'knife')) && !e.bound) continue;
     e.mirrorLookT = (e.mirrorLookT ?? 0) - dt;
     if (e.mirrorLookT > 0) continue;
     e.mirrorLookT = 1;
     const q = pickShard(w, e.p, 1.2);
     if (q) {
+      if (e.mirror) e.mirrorKit = e.mirror;
       e.mirror = 'shard';
       e.mirrorShard = { size: q.size, colour: q.colour ?? null };
       w.events.push({ type: 'pickShard', pos: q.p.slice(), time: w.time, name: e.unit ?? '' });
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ a shard as a knife */
+
+/**
+ * A shard held as a blade (the user's addition to DM): short (SHARD_BLADE.reach, not a knife's
+ * 1.6 m lunge), brittle (it snaps on a bone, a plate or a helmet: then it is gone), and its back
+ * edge cuts the hand that grips it bare (gloves, or a rag wound round it: e.shardWrapped).
+ * Knife fighting (ai/skills.js `knife`) is what he uses it with (ai/soldier.js knifeFight).
+ * It also saws through a rope or bonds, slowly (SHARD_BLADE.bonds s).
+ */
+export const SHARD_BLADE = { reach: 0.9, dmg: 14, bonds: 9, wrapT: 4, snap: { armour: 0.8, trunk: 0.3, limb: 0.15 }, selfCut: 0.35 };
+
+/** e's shard is a blade he can use: he holds one (a float shard or a stained piece). */
+export const holdsShard = (e) => e?.mirror === 'shard' && !!e.mirrorShard;
+
+/** The shard in e's hand is gone (snapped). */
+function snapShard(w, e) {
+  const S = e.mirrorShard;
+  e.mirror = e.mirrorKit ?? null;
+  e.mirrorShard = null;
+  e.shardWrapped = false;
+  if (e.blade === 'shard') {
+    e.blade = null;
+    if (e.shardForKnife) e.noKnife = true;
+  }
+  w.events.push({ type: 'shardSnap', pos: [e.p[0], e.p[1] + 1.1, e.p[2]], time: w.time, size: S?.size ?? 0.05 });
+}
+
+/**
+ * e stabs or slashes h with his shard: where it meets him (the zone: the neck or the belly as a
+ * knife, more often an arm), the cut by its edge, a snap on a bone or a plate; his own hand cut if
+ * he grips it bare. Returns { hit, snapped, selfCut, zone }.
+ */
+export function shardStab(sim, e, h, o = {}) {
+  const w = sim.world;
+  const rand = o.rand ?? (() => sim.rand());
+  const out = { hit: false, snapped: false, selfCut: false, zone: null };
+  if (!holdsShard(e) || !h || h.dead) return out;
+  const S = e.mirrorShard;
+  const r = rand();
+  const zone = r < 0.25 ? 'head' : r < 0.6 ? 'torso' : r < 0.85 ? 'armL' : 'armR';
+  out.zone = zone;
+  const p = [h.p[0], h.p[1] + (zone === 'head' ? 1.55 : zone === 'torso' ? 1.15 : 1.25), h.p[2]];
+  const d = [h.p[0] - e.p[0], 0, h.p[2] - e.p[2]], l = Math.hypot(d[0], d[2]) || 1;
+  const dir = [d[0] / l, -0.1, d[2] / l];
+  // (an edge the size of the shard: a hand's breadth cuts deep, a sliver scratches)
+  const dmgK = Math.min(1.2, 0.4 + 6 * (S.size ?? 0.06)) * (o.skill ?? 1);
+  w.events.push({ type: 'impact', pos: p.slice(), materials: ['glass', 'flesh'], energy: 10, mass: 0.05, speed: 4, radius: 0.002, size: 0.1, sizeA: 0.03, time: w.time, kind: 'stab' });
+  if (h === sim.ai?.player) {
+    (w.playerHits ??= []).push({ zone: zone === 'head' ? 'head' : zone === 'torso' ? 'torso' : 'legs', time: w.time, from: [e.p[0], e.p[1] + 1.3, e.p[2]], weapon: 'shard', dmgK });
+    out.hit = true;
+  } else {
+    const res = wound(sim, h, zone, 'shard', p, dir, { dmgK, underArmour: zone === 'head' && rand() < 0.5 });
+    out.hit = !res?.stopped;
+    if (out.hit) sim.ai?.damage?.(h, SHARD_BLADE.dmg * dmgK);
+    if (res?.stopped && rand() < SHARD_BLADE.snap.armour) out.snapped = true;
+  }
+  // brittle: on a bone (the skull, the ribs; an arm's bones less often), or a plate
+  if (!out.snapped && rand() < (zone === 'armL' || zone === 'armR' ? SHARD_BLADE.snap.limb : SHARD_BLADE.snap.trunk) * (S.size < 0.08 ? 0.7 : 1)) out.snapped = true;
+  // the edge in his own palm: bare-handed, it cuts him (gloves, a rag round it: not)
+  if (!e.shardWrapped && glassGuard(e, 'hands') < GUARD.gloves && rand() < SHARD_BLADE.selfCut * (out.snapped ? 2 : 1)) {
+    out.selfCut = !!cut(sim, e, 'hands', 1.5 + 4 * (S.size ?? 0.06), e.p, [0, -1, 0]);
+  }
+  if (out.snapped) snapShard(w, e);
+  return out;
+}
+
+/** The shard as a knife, a rag wound round it, the bonds sawn through: each step, for the men who hold one. */
+export function stepShardBlade(sim, dt) {
+  const w = sim.world;
+  for (const e of w.enemies ?? []) {
+    if (e.dead || !holdsShard(e)) continue;
+    // no knife of his own: the shard is his blade (he fights with it as with a knife, if he has learnt to)
+    if (e.noKnife && knows(e, 'knife')) {
+      e.noKnife = false;
+      e.shardForKnife = true;
+      e.blade = 'shard';
+    } else if (e.shardForKnife) e.blade = 'shard';
+    // a moment with no one at him: he winds a strip of cloth round its grip
+    if (!e.shardWrapped && glassGuard(e, 'hands') < GUARD.gloves) {
+      const busy = e.knifeTarget || (e.lastHitT != null && w.time - e.lastHitT < 3) || e.weapon === 'knife';
+      e.wrapT = busy ? 0 : (e.wrapT ?? 0) + dt;
+      if (e.wrapT >= SHARD_BLADE.wrapT) {
+        e.shardWrapped = true;
+        w.events.push({ type: 'shardWrapped', pos: e.p.slice(), time: w.time, name: e.unit ?? '' });
+      }
+    }
+    // tied up with it in his hands: he saws through the rope
+    if (e.bound) {
+      e.boundCut = (e.boundCut ?? 0) + dt / SHARD_BLADE.bonds;
+      if (e.boundCut >= 1) {
+        e.boundCut = 0;
+        cutFree(sim, e);
+      }
     }
   }
 }
