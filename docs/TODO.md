@@ -70,6 +70,12 @@ In this order:
    - **A film pane** in the editor (left, a tree like the showcase's): the scene's sequences, their clips (shots) and cameras, the beats of its script; click to jump the playhead and select the camera, drag to reorder, search, fold.
    - **The script as data:** the films now written in code (the intro: src/intro/introScript.js; the office raid: officeScript.js) become a script track in the scene file beside the camera clips: beats at times or on events (an agent walks, boards, fires, says a line; an effect, the weather, a sound or music cue; wait until…), edited on the 🎬 Movie timeline and in the pane, played by the director. Then their scene files are the source, not the code (PLAN3 DH's leftover).
    - **Shots from the view:** frame the view and add a camera with its keys at the playhead; a path drawn and keyed from the pane.
+10. **Requested 2026-12-03: climbing that moves like a climber** (the Crag: climbing showcase; its movement is still not natural):
+   - **Study the technique first** (from climbing coaching sources) and write it down in docs/engine as the rules the climbers follow:
+     - **footwork:** edging (inside and outside edge), smearing on friction, toe and heel hooks, backstepping, drop knee, high steps, rock-overs, foot swaps, matching;
+     - **body positioning and efficiency:** hips close to the wall, straight arms hanging off the skeleton, weight over the feet, flagging to balance (inside, outside, rear flag), twisting into the wall, the three points of contact, resting and shaking out, reading the route before setting off;
+     - **common moves and holds:** jugs, crimps (open and closed), slopers, pinches, pockets and underclings, side pulls, gastons, mantles, lay-backs, stemming and bridging, jams in cracks, dynos and deadpoints, lock-offs, campusing as a last resort.
+   - **Apply it to the climbers' rig and animation:** choose each move by the next hold's type and orientation and the climber's skill; a hand's grip shaped by the hold; the feet placed and loaded by technique; the hips and the centre of mass moved to balance over the support; flags and drop knees where the line needs them; smooth timing (weight shift, then reach); fatigue and pump showing in the movement.
 
 - **The Terrain editor, more** (user, 2026-11-30): all done, PLAN3 [CW](plans/PLAN3.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds), CX, CY.
 
