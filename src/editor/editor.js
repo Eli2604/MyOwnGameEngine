@@ -51,6 +51,7 @@ import { modelStore } from './modelStore.js';
 import { SceneFiles } from './fileMenu.js';
 import { SceneVersions } from './versions.js';
 import { openOverlay } from '../ui/overlay.js';
+import { routeToggleButton } from '../ui/routeToggle.js';
 
 const STORE = 'fireEditor.scenes';
 /** The Rig's and the Story's selections (the top bar's modules), kept in this browser. */
@@ -283,6 +284,8 @@ export class Editor {
     const bar = (this.bar = T.el);
     // (the Patrols and Movie toggles go with the scene's tools: editor/patrolPanel.js, cinemaPanel.js)
     this.sceneTools = T.tools('scene');
+    // (the climbers' planned routes in the view: render/climbRoute.js; the same toggle in the Rig's bar)
+    this.sceneTools.append(routeToggleButton());
     this.sceneBtn = T.mods.scene.pick;
     this.rigKind = remembered(RIG_KEY, 'human', (k) => RIG_OBJECTS.some((o) => o.kind === k));
     this.storyId = remembered(STORY_KEY, null);

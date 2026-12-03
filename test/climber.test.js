@@ -56,7 +56,9 @@ function climbOnce(kind, seed) {
     out.last = C.from;
     const fl = L(P.feet.L), fr = L(P.feet.R), hl = L(P.hands.L), hr = L(P.hands.R);
     // (his left is −x in the rock's frame: ai/climb.js sideX)
-    if ((fl && fr && fl[0] > fr[0] + 0.02) || (hl && hr && hl[0] > hr[0] + 0.08)) out.crossed++;
+    // (a rear or inside flag crosses the free leg behind or in front of the other on purpose: ai/climbTech.js)
+    const flagged = /^flag/.test(P.tech?.L ?? '') || /^flag/.test(P.tech?.R ?? '') || C.from?.fromFlag;
+    if ((fl && fr && !flagged && fl[0] > fr[0] + 0.02) || (hl && hr && hl[0] > hr[0] + 0.08)) out.crossed++;
     if (C.topOut) out.topping.push({ u: P.topOut, p: e.p.slice(), hips: L(P.hips), hands: [hl, hr], feet: [fl, fr], S: C.rec.spec });
   }
   out.state = e.climber.state;

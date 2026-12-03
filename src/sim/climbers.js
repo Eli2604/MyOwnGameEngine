@@ -1,4 +1,5 @@
-import { climbLanes, startAIClimb, stepAIClimb } from '../ai/climbAI.js';
+import { climbLanes, startAIClimb, stepAIClimb, readRoute } from '../ai/climbAI.js';
+import { PLAN } from '../ai/climbPlan.js';
 import { rockFrame } from '../ai/climb.js';
 import { bodyLanding } from './impact.js';
 
@@ -14,6 +15,8 @@ import { bodyLanding } from './impact.js';
 /** A climber off the rock: how long getting up takes, how long one badly hurt stays down (s), his walk back (m/s). */
 export const FALLEN = { getUp: 1.6, hurt: 20, walk: 1.1 };
 export const ABSEIL_T = 6;
+/** The longest he stands reading the wall before he gets on anyway (s). */
+export const READ_MAX = 12;
 
 export function stepClimbers(sim, dt) {
   const w = sim.world;
@@ -44,9 +47,19 @@ export function stepClimbers(sim, dt) {
     const F = rockFrame(C.rec);
     if (C.state === 'base') {
       e.anim = 'idle';
-      if ((C.t -= dt) <= 0) {
-        if (startAIClimb(e, C.rec, C.ln, w.time)) C.state = 'climb';
-        else C.t = 2;
+      // reading the wall from its foot: his whole route planned (ai/climbPlan.js, in a worker in the
+      // browser; kept on the rock, so read once), looking up it; then up it
+      C.read ??= readRoute(e, C.rec, C.ln);
+      if (C.read && !C.read.done) C.read.step(PLAN.budget);
+      if (C.read?.done && C.read.result?.ok) e.climbPlan = { rec: C.rec, res: C.read.result, i: 0 };
+      e.lookAt = C.state === 'base' && C.t > 0.3 ? F.toWorld([C.ln.x, Math.min(C.rec.spec.h, 1.6 + C.t), 0]) : null;
+      C.t -= dt;
+      if (C.t <= 0 && (!C.read || C.read.done || C.t < -READ_MAX)) {
+        e.lookAt = null;
+        if (startAIClimb(e, C.rec, C.ln, w.time, C.read?.done ? C.read.result : null)) {
+          C.state = 'climb';
+          C.read = null;
+        } else C.t = 2;
       }
     } else if (C.state === 'climb') {
       const r = stepAIClimb(e, dt);
@@ -55,6 +68,7 @@ export function stepClimbers(sim, dt) {
         C.t = C.rest ?? 4;
         e.anim = 'idle'; // (the top-out done on the rock, ai/climbAI.js topOutStep: not the parkour mantle again on the top)
         C.top = e.p.slice();
+        e.climbPlan = null;
       } else if (r === 'fell') {
         // landed: hurt by the height he fell (the first 2 m are nothing much)
         const h = e.climbFall?.from ?? 0;
@@ -64,6 +78,7 @@ export function stepClimbers(sim, dt) {
           else e.health = (e.health ?? 100) - (h - 2) * 13;
         }
       } else if (r === 'up') {
+        e.climbPlan = null;
         C.state = e.anim === 'woundedDown' ? 'hurt' : 'getUp';
         C.t = C.state === 'hurt' ? FALLEN.hurt : FALLEN.getUp;
       }

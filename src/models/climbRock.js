@@ -12,6 +12,14 @@
  * Local frame: x across the face, y up, the face looking along +z; the foot of the face at the
  * origin. The face plane: z = y·tan(lean). N (its outward normal) = (0, -sin lean, cos lean),
  * U (up along it) = (0, cos lean, sin lean).
+ *
+ * Natural rock (`relief: 'natural'`, PLAN3 DP; the crag's): the face is no longer a plane but the
+ * plane moved out along N by `reliefOff(S, u, v)`: an arête (one side turned back ~38°, its edge a
+ * line of side-pulls, flakes and heel hooks), a dihedral (an open-book corner 0.25–0.3 m deep with
+ * a crack up its back: jams, lay-backs, stemming on its walls), a roof band on the overhang
+ * (underclings under it, jugs on its lip) or a bulge (slopers, pockets), a rest ledge (a shelf),
+ * and a low swell of the rock; the holds placed as the rock's own (Poisson-disc spacing, not rows)
+ * by where they are: on the arête, in the corner, under the roof, on the open face.
  */
 export const ROCK_KINDS = {
   cliff: { lean: 0, label: 'Cliff (vertical)' },
@@ -38,6 +46,7 @@ export default {
     spacing: { value: 0.38, min: 0.2, max: 0.8, step: 0.02, label: 'Spacing of the holds (m)' },
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Variation' },
     topRope: { value: 'none', options: ['none', 'top rope'], label: 'A top rope over each lane (a climber is tied in: a fall is caught, ai/topRope.js)' },
+    relief: { value: 'plain', options: ['plain', 'natural'], label: 'Rock (plain: a slab with holds in rows; natural: an arête, a corner with a crack, a roof or bulge, a ledge, holds as the rock’s own)' },
   },
   build(p) {
     const spec = rockSpec(p);
@@ -63,12 +72,78 @@ export function rng(seed) {
   };
 }
 
-/** The face's frame for a lean (radians). */
-export function faceFrame(lean) {
-  return { N: [0, -Math.sin(lean), Math.cos(lean)], U: [0, Math.cos(lean), Math.sin(lean)], t: Math.tan(lean) };
+/**
+ * The face's frame for a lean (radians); with the rock's spec, its relief too: `F.off(u, v)` how far
+ * the face is out from the plane there (m, along N; 0 on a plain rock).
+ */
+export function faceFrame(lean, S = null) {
+  const F = { N: [0, -Math.sin(lean), Math.cos(lean)], U: [0, Math.cos(lean), Math.sin(lean)], t: Math.tan(lean), off: ZERO };
+  if (S?.relief?.length) F.off = (u, v) => reliefOff(S, u, v);
+  return F;
 }
-/** The point on the face plane at (u across, v up): v is the height y. */
-export const facePoint = (F, u, v) => [u, v, v * F.t];
+const ZERO = () => 0;
+/** The point on the face at (u across, v up): v is the height y (on the plane, moved out by the relief). */
+export const facePoint = (F, u, v) => {
+  const o = F.off(u, v);
+  return [u, v + F.N[1] * o, v * F.t + F.N[2] * o];
+};
+
+/**
+ * The relief of a natural face (m out from the plane along N; − into the rock) at (u across, v up):
+ *  - arete { u, s, k }: beyond u (on side s) the face turns back by k per metre (an outside corner);
+ *  - corner { u, d, k, v0, v1 }: an open-book dihedral, d deep at u, its walls k per metre out;
+ *  - roof { v, a, hgt, u0, u1 }: above v the face steps out by a over hgt (its underside faces down);
+ *  - bulge { u, v, r, a }: a round swell; noise { a, f }: the rock's low swell.
+ */
+export function reliefOff(S, u, v) {
+  let o = 0;
+  for (const R of S.relief) {
+    switch (R.type) {
+      case 'arete': {
+        const x = (u - R.u) * R.s;
+        if (x > 0) o -= softPlus(x, 0.06) * R.k;
+        break;
+      }
+      case 'corner': {
+        const fade = R.v0 == null ? 1 : sstep(R.v0 - 0.3, R.v0 + 0.2, v) * (1 - sstep(R.v1 - 0.2, R.v1 + 0.3, v));
+        o -= Math.max(0, R.d - softAbs(u - R.u, 0.05) * R.k) * fade;
+        break;
+      }
+      case 'roof': {
+        const across = sstep(R.u0 - 0.25, R.u0 + 0.05, u) * (1 - sstep(R.u1 - 0.05, R.u1 + 0.25, u));
+        o += R.a * sstep(R.v, R.v + R.hgt, v) * across;
+        break;
+      }
+      case 'bulge': {
+        const d2 = ((u - R.u) ** 2 + (v - R.v) ** 2) / (R.r * R.r);
+        if (d2 < 1) o += R.a * (1 - d2) ** 2;
+        break;
+      }
+      case 'noise':
+        o += R.a * noise3(u * R.f + 11.3, v * R.f + 3.7, R.seed ?? 0.5);
+        break;
+    }
+  }
+  return o;
+}
+const sstep = (a, b, x) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+const softAbs = (x, k) => Math.sqrt(x * x + k * k) - k;
+const softPlus = (x, k) => (x > k ? x - k / 2 : (x * x) / (2 * k));
+/** The deepest and the furthest out the relief goes (m), for the bounds and the drawn band. */
+export function reliefRange(S) {
+  if (!S.relief?.length) return [0, 0];
+  let lo = 0, hi = 0;
+  for (let u = -S.w / 2; u <= S.w / 2 + 1e-9; u += 0.1)
+    for (let v = 0; v <= S.h + 1e-9; v += 0.1) {
+      const o = reliefOff(S, u, v);
+      lo = Math.min(lo, o);
+      hi = Math.max(hi, o);
+    }
+  return [lo - 0.02, hi + 0.02];
+}
 
 /**
  * The rock's spec: its size, lean, depth and its features (placed on rows up the face, with a
@@ -90,7 +165,13 @@ export function rockSpec(p = {}) {
     return mix[0][0];
   };
   const features = p.features ? p.features.map((f) => ({ ...f })) : [];
-  if (!p.features)
+  const natural = p.relief === 'natural' || Array.isArray(p.relief);
+  let relief = Array.isArray(p.relief) ? p.relief.map((r) => ({ ...r })) : null;
+  if (natural && !p.features) {
+    const N = naturalRock({ kind, w, h, grade, sp }, R);
+    relief ??= N.relief;
+    features.push(...N.features);
+  } else if (!p.features)
     for (let v = 0.25; v < h - 0.15; v += sp * (0.8 + 0.4 * R())) {
       for (let u = -w / 2 + 0.2 + R() * sp; u < w / 2 - 0.2; u += sp * (0.9 + 0.6 * R())) {
         // (the low rows: ledges for the feet more often)
@@ -98,16 +179,99 @@ export function rockSpec(p = {}) {
         features.push({ type, u: +u.toFixed(3), v: +(v + (R() - 0.5) * sp * 0.4).toFixed(3), size: 0.8 + 0.4 * R() });
       }
     }
-  return { kind, lean: (leanDeg * Math.PI) / 180, w, h, depth: p.depth ?? Math.max(0.8, h * 0.25 + Math.abs(Math.tan((leanDeg * Math.PI) / 180)) * h * 0.5), grade, seed: p.seed ?? 1, rough: p.rough ?? 0.003, features, topRope: p.topRope === 'top rope' || p.topRope === true };
+  const S = { kind, lean: (leanDeg * Math.PI) / 180, w, h, depth: p.depth ?? Math.max(0.8, h * 0.25 + Math.abs(Math.tan((leanDeg * Math.PI) / 180)) * h * 0.5), grade, seed: p.seed ?? 1, rough: p.rough ?? 0.003, features, topRope: p.topRope === 'top rope' || p.topRope === true };
+  if (relief?.length) S.relief = relief;
+  return S;
+}
+
+/**
+ * A natural face (PLAN3 DP: the crag's rock, where it was a slab with holds in even rows): its relief
+ * (reliefOff) and its features, placed as a rock has them.
+ *  - an arête on one side: the last ~0.5 m turned back; flakes (side-pulls, pinches) and crimps
+ *    along its edge, the line for heel hooks and lay-backs;
+ *  - a dihedral (an open book) on the other half, a crack up its back (jams, a lay-back), small
+ *    edges on its two walls for the feet (stemming);
+ *  - on the overhang a roof band (underclings under it, jugs on its lip), elsewhere a bulge (slopers
+ *    and pockets on it); a shelf part-way up (a rest: both feet, a hand shaken out);
+ *  - the rest of the face: holds by the grade's mix at Poisson-disc spacing (none closer than ~0.6 of
+ *    the spacing, none in rows), more foot ledges low down.
+ */
+function naturalRock({ kind, w, h, grade, sp }, R) {
+  const relief = [], features = [];
+  const side = R() < 0.5 ? -1 : 1;
+  const ua = side * (w / 2 - 0.5);
+  relief.push({ type: 'arete', u: +ua.toFixed(3), s: side, k: 0.78 });
+  const uc = -side * (w / 2 - 0.95 - R() * 0.3);
+  relief.push({ type: 'corner', u: +uc.toFixed(3), d: kind === 'slab' ? 0.2 : 0.26, k: 0.7, v0: 0.2, v1: h - 0.35 });
+  let roof = null, bulge = null;
+  if (kind === 'overhang') {
+    roof = { type: 'roof', v: +(h * (0.55 + R() * 0.1)).toFixed(3), a: 0.14, hgt: 0.22, u0: +(uc + 0.45 * side).toFixed(3), u1: +(ua - 0.15 * side).toFixed(3) };
+    if (roof.u0 > roof.u1) [roof.u0, roof.u1] = [roof.u1, roof.u0];
+    relief.push(roof);
+  } else {
+    bulge = { type: 'bulge', u: +((uc + ua) / 2 + (R() - 0.5) * 0.4).toFixed(3), v: +(h * (0.35 + R() * 0.3)).toFixed(3), r: 0.75, a: 0.1 };
+    relief.push(bulge);
+  }
+  relief.push({ type: 'noise', a: 0.035, f: 1.4, seed: +R().toFixed(3) });
+  const placed = [];
+  const put = (f, r) => {
+    features.push(f);
+    placed.push({ u: f.u, v: f.v, r });
+  };
+  const free = (u, v, r) => placed.every((q) => (q.u - u) ** 2 + (q.v - v) ** 2 >= Math.max(r, q.r) ** 2);
+  // the crack up the back of the corner (in pieces of ~0.6 m, one after another)
+  for (let v = 0.55; v < h - 0.45; v += 0.62) put({ type: 'crack', u: +(uc + (R() - 0.5) * 0.03).toFixed(3), v: +v.toFixed(3), size: 1 }, 0.16);
+  // a shelf part-way up, on the open face between the corner and the arête
+  const vs = h * (0.42 + R() * 0.12);
+  const us = (uc + ua) / 2;
+  put({ type: 'shelf', u: +us.toFixed(3), v: +vs.toFixed(3), size: 0.9 + R() * 0.3 }, 0.42);
+  // the grade's mix for the open face
+  const mix = Object.entries(GRADES[grade]).filter(([t]) => t !== 'crack');
+  const tot = mix.reduce((s, [, k]) => s + k, 0);
+  const pick = () => {
+    let r = R() * tot;
+    for (const [t, k] of mix) if ((r -= k) <= 0) return t;
+    return mix[0][0];
+  };
+  const hard = grade === 'hard', easy = grade === 'easy';
+  const r0 = sp * (easy ? 0.68 : 0.74);
+  // (dart throwing: many tries, each kept only if nothing is nearer than its spacing)
+  for (let n = 0; n < Math.ceil((w * h) / (r0 * r0)) * 14; n++) {
+    const u = -w / 2 + 0.16 + R() * (w - 0.32);
+    const v = 0.22 + R() * (h - 0.4);
+    const r = r0 * (0.85 + 0.4 * R());
+    if (!free(u, v, r)) continue;
+    let type;
+    const onArete = Math.abs(u - ua) < 0.16;
+    const inCorner = Math.abs(u - uc) < 0.42;
+    if (onArete) type = R() < 0.55 ? 'flake' : R() < 0.6 ? 'crimp' : 'jug';
+    else if (inCorner) {
+      if (Math.abs(u - uc) < 0.1) continue; // (the crack's line)
+      type = R() < 0.45 ? 'ledge' : R() < 0.5 ? 'crimp' : 'flake';
+    } else if (roof && u > roof.u0 && u < roof.u1 && v > roof.v - 0.3 && v < roof.v + 0.02) type = 'underflake';
+    else if (roof && u > roof.u0 && u < roof.u1 && v > roof.v + roof.hgt && v < roof.v + roof.hgt + 0.22) type = 'jug';
+    else if (bulge && (u - bulge.u) ** 2 + (v - bulge.v) ** 2 < bulge.r * bulge.r) type = R() < 0.55 ? 'sloper' : 'pocket';
+    else if (v < 0.9 && R() < 0.4) type = 'ledge';
+    else {
+      type = pick();
+      // (some side-pulls and underclings on the open face too: flakes standing out of it)
+      const k = R();
+      if (k < (hard ? 0.16 : 0.1)) type = 'flake';
+      else if (k < (hard ? 0.24 : 0.15)) type = 'underflake';
+    }
+    put({ type, u: +u.toFixed(3), v: +v.toFixed(3), size: +(0.8 + 0.4 * R()).toFixed(3) }, r);
+  }
+  return { relief, features };
 }
 
 /** The bounds of the rock (local), for the voxelizer. */
 export function rockBounds(S) {
   const t = Math.tan(S.lean);
   const zs = [0, S.h * t, -S.depth, S.h * t - S.depth].map((z) => z);
+  const hi = reliefRange(S)[1];
   return [
     [-S.w / 2 - 0.05, -0.05, Math.min(...zs) - 0.1],
-    [S.w / 2 + 0.05, S.h + 0.05, Math.max(...zs) + 0.25],
+    [S.w / 2 + 0.05, S.h + 0.05, Math.max(...zs) + 0.25 + hi],
   ];
 }
 
@@ -123,12 +287,12 @@ function capsule(x, y, z, a, b, r) {
   const t = Math.max(0, Math.min(1, (px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz || 1)));
   return Math.hypot(px - bx * t, py - by * t, pz - bz * t) - r;
 }
-/** Distance to a box (centre c, axes X U N, half sizes hx hu hn), rounded by rr. */
-function obox(x, y, z, c, U, N, hx, hu, hn, rr = 0) {
+/** Distance to a box (centre c, axes X U N: unit, square), rounded by rr. */
+function obox3(x, y, z, c, X, U, N, hx, hu, hn, rr = 0) {
   const dx = x - c[0], dy = y - c[1], dz = z - c[2];
-  const qx = Math.abs(dx) - hx + rr;
-  const qu = Math.abs(dx * 0 + dy * U[1] + dz * U[2]) - hu + rr;
-  const qn = Math.abs(dy * N[1] + dz * N[2]) - hn + rr;
+  const qx = Math.abs(dx * X[0] + dy * X[1] + dz * X[2]) - hx + rr;
+  const qu = Math.abs(dx * U[0] + dy * U[1] + dz * U[2]) - hu + rr;
+  const qn = Math.abs(dx * N[0] + dy * N[1] + dz * N[2]) - hn + rr;
   return Math.hypot(Math.max(qx, 0), Math.max(qu, 0), Math.max(qn, 0)) + Math.min(Math.max(qx, qu, qn), 0) - rr;
 }
 /** A cheap smooth 3D value noise in [-1, 1]. */
@@ -153,26 +317,31 @@ function noise3(x, y, z) {
 function featureShape(f, F) {
   const s = f.size ?? 1;
   const P = facePoint(F, f.u, f.v);
-  const at = (n, u = 0) => [P[0], P[1] + F.N[1] * n + F.U[1] * u, P[2] + F.N[2] * n + F.U[2] * u];
+  // (its own frame: on a natural face turned with the relief across it, the arête's and the corner's walls)
+  const g = (F.off(f.u + 0.02, f.v) - F.off(f.u - 0.02, f.v)) / 0.04;
+  const U = F.U;
+  const N = g ? norm([-g, F.N[1], F.N[2]]) : F.N;
+  const X = g ? [U[1] * N[2] - U[2] * N[1], U[2] * N[0] - U[0] * N[2], U[0] * N[1] - U[1] * N[0]] : [1, 0, 0];
+  const at = (n, u = 0) => [P[0] + N[0] * n, P[1] + N[1] * n + U[1] * u, P[2] + N[2] * n + U[2] * u];
   switch (f.type) {
     case 'jug': {
       // a round lip across the face (radius ~3.5 cm, out ~4.5 cm), 14–24 cm long
       const r = 0.035 * s, L = 0.19 * s;
       const c = at(r * 0.3);
-      const a = [c[0] - L / 2, c[1], c[2]], b = [c[0] + L / 2, c[1], c[2]];
+      const a = [c[0] - (X[0] * L) / 2, c[1] - (X[1] * L) / 2, c[2] - (X[2] * L) / 2], b = [c[0] + (X[0] * L) / 2, c[1] + (X[1] * L) / 2, c[2] + (X[2] * L) / 2];
       return { op: 'add', k: 0.012, reach: L / 2 + r + 0.05, ru: L / 2 + r + 0.02, rv: r + 0.03, d: (x, y, z) => capsule(x, y, z, a, b, r) };
     }
     case 'crimp': {
       // a thin edge: out ~1.5 cm, 1.4 cm thick, 10–15 cm long
       const L = 0.12 * s;
       const c = at(0.0, 0);
-      return { op: 'add', k: 0.004, reach: L / 2 + 0.05, ru: L / 2 + 0.02, rv: 0.035, d: (x, y, z) => obox(x, y, z, c, F.U, F.N, L / 2, 0.007, 0.016, 0.002) };
+      return { op: 'add', k: 0.004, reach: L / 2 + 0.05, ru: L / 2 + 0.02, rv: 0.035, d: (x, y, z) => obox3(x, y, z, c, X, U, N, L / 2, 0.007, 0.016, 0.002) };
     }
     case 'ledge': {
       // a foot ledge: wide and flat, out ~3.5 cm
       const L = 0.32 * s;
       const c = at(0.0, -0.02);
-      return { op: 'add', k: 0.006, reach: L / 2 + 0.05, ru: L / 2 + 0.02, rv: 0.06, d: (x, y, z) => obox(x, y, z, c, F.U, F.N, L / 2, 0.025, 0.035, 0.004) };
+      return { op: 'add', k: 0.006, reach: L / 2 + 0.05, ru: L / 2 + 0.02, rv: 0.06, d: (x, y, z) => obox3(x, y, z, c, X, U, N, L / 2, 0.025, 0.035, 0.004) };
     }
     case 'pocket': {
       // a hole for two or three fingers, its floor to stand the fingers on
@@ -190,7 +359,31 @@ function featureShape(f, F) {
       // a slot up the face: 2.6 cm wide, 9 cm deep, 50–70 cm long
       const L = 0.6 * s;
       const c = at(0, 0);
-      return { op: 'cut', k: 0.004, reach: L / 2 + 0.05, ru: 0.03, rv: L / 2 + 0.02, d: (x, y, z) => obox(x, y, z, c, F.U, F.N, 0.013, L / 2, 0.09, 0.002) };
+      return { op: 'cut', k: 0.004, reach: L / 2 + 0.05, ru: 0.03, rv: L / 2 + 0.02, d: (x, y, z) => obox3(x, y, z, c, X, U, N, 0.013, L / 2, 0.09, 0.002) };
+    }
+    case 'flake': {
+      // a flake standing out of the face edge-on: 2.4 cm thick, 16–22 cm tall, out ~4 cm; its two
+      // sides face across the face (side-pulls and gastons), both together a pinch
+      const L = 0.19 * s;
+      const c = at(0.012, 0);
+      return { op: 'add', k: 0.006, reach: L / 2 + 0.06, ru: 0.06, rv: L / 2 + 0.02, d: (x, y, z) => obox3(x, y, z, c, X, U, N, 0.012, L / 2, 0.04, 0.003) };
+    }
+    case 'underflake': {
+      // a flake lying across the face, its sharp edge facing down (an undercling), its top
+      // rounded into the face: out ~4.5 cm, 16–22 cm long
+      // (a wedge: a box cut by a plane slanting up into the face from its lower outer edge, so its
+      // top is no edge to pull down on)
+      const L = 0.19 * s;
+      const c = at(0.01, 0.01);
+      const e = at(0.045, -0.02);
+      const m = norm([N[0] * 0.92, U[1] * 0.4 + N[1] * 0.92, U[2] * 0.4 + N[2] * 0.92]);
+      return { op: 'add', k: 0.008, reach: L / 2 + 0.06, ru: L / 2 + 0.02, rv: 0.07, d: (x, y, z) => Math.max(obox3(x, y, z, c, X, U, N, L / 2, 0.035, 0.035, 0.004), (x - e[0]) * m[0] + (y - e[1]) * m[1] + (z - e[2]) * m[2]) };
+    }
+    case 'shelf': {
+      // a rest ledge: 0.8–1.2 m wide, 9 cm deep, flat on top
+      const L = 0.9 * s;
+      const c = at(0.03, -0.04);
+      return { op: 'add', k: 0.012, reach: L / 2 + 0.08, ru: L / 2 + 0.02, rv: 0.08, d: (x, y, z) => obox3(x, y, z, c, X, U, N, L / 2, 0.04, 0.075, 0.006) };
     }
     default:
       return null;
@@ -202,7 +395,7 @@ function featureShape(f, F) {
  * call looks only at those near.
  */
 export function rockSDF(S) {
-  const F = faceFrame(S.lean);
+  const F = faceFrame(S.lean, S);
   const cl = Math.cos(S.lean);
   const shapes = S.features.map((f) => ({ f, ...featureShape(f, F) })).filter((s) => s.d);
   const B = 0.5;
@@ -219,8 +412,9 @@ export function rockSDF(S) {
   const rough = S.rough ?? 0.003;
   const sdf = (x, y, z) => {
     // the slab: in front of the face (+), behind its back, its sides, the ground, the top
-    const face = (z - y * F.t) * cl;
-    let d = Math.max(face, -face - S.depth, Math.abs(x) - S.w / 2, -y, y - S.h);
+    const plane = (z - y * F.t) * cl;
+    const face = plane - F.off(x, y);
+    let d = Math.max(face, -plane - S.depth, Math.abs(x) - S.w / 2, -y, y - S.h);
     if (rough) d += rough * noise3(x * 9, y * 9, z * 9);
     // (the features: on the face only)
     if (face > 0.3 || face < -0.25) return d;
@@ -283,7 +477,7 @@ export const HOLD_KIND = {
  * cap, quality, foot }. A spatial hash (`holdsNear`).
  */
 export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
-  const F = sdf.frame ?? faceFrame(S.lean);
+  const F = sdf.frame ?? faceFrame(S.lean, S);
   // (up and down: against the face's own facing, so a slab's face is not a hold)
   const UP = Math.max(0.5, F.N[1] + 0.3), DOWN = Math.min(-0.5, F.N[1] - 0.3);
   const STEP = 0.01;
@@ -311,7 +505,7 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
           seen.add(key);
           const n = sdfNormal(sdf, hit[0], hit[1], hit[2]);
           // how far it is out from the face plane (+ in front, - behind)
-          const off = (hit[2] - hit[1] * F.t) * Math.cos(S.lean);
+          const off = (hit[2] - hit[1] * F.t) * Math.cos(S.lean) - F.off(hit[0], hit[1]);
           const cls = n[1] > UP ? 'up' : n[1] < DOWN ? 'down' : Math.abs(n[0]) > 0.65 ? (n[0] > 0 ? 'sideL' : 'sideR') : null;
           if (!cls || Math.abs(off) > 0.25) continue;
           void name;
@@ -372,7 +566,7 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
     if (g.length < 4) continue;
     const cls0 = g[0].cls;
     // (the ends of a lip, a pocket's sides: not holds of their own; a crack's are)
-    if ((cls0 === 'sideL' || cls0 === 'sideR') && g[0].f.type !== 'crack') continue;
+    if ((cls0 === 'sideL' || cls0 === 'sideR') && g[0].f.type !== 'crack' && g[0].f.type !== 'flake') continue;
     const c = [0, 0, 0], n = [0, 0, 0];
     let maxUp = -1, minOff = Infinity, maxOff = -Infinity, minX = Infinity, maxX = -Infinity, off = 0;
     // its curvature across the edge (in the face's up-out plane): how quickly the facing turns
@@ -403,7 +597,8 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
       off += q.off / g.length;
     }
     const nn = norm(n);
-    const size = maxX - minX;
+    // (a side patch's size is up it: a flake's or a crack's length)
+    const size = g[0].cls === 'sideL' || g[0].cls === 'sideR' ? Math.max(...g.map((q) => q.p[1])) - Math.min(...g.map((q) => q.p[1])) : maxX - minX;
     const depth = maxOff - minOff;
     const cls = g[0].cls;
     let kind;
@@ -432,6 +627,17 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
       if (Math.sign(dx) !== Math.sign(a.n[0]) || Math.hypot(dx, b.p[1] - a.p[1], b.p[2] - a.p[2]) > 0.12) continue;
       a.pinch = b.pinch = true;
       holds.push({ p: mid(a.p, b.p), n: norm([0, 0.3 + Math.max(0, a.n[1] + b.n[1]) / 2, 1]), pullDir: [0, 1, 0], kind: 'pinch', size: Math.abs(dx), depth: 0.05, off: 0, foot: false, cls: 'pinch', from: a.from });
+    }
+  // a flake's two sides (facing away from each other, a flake's thickness apart): a pinch of it too,
+  // its side-pulls kept (a side-pull or a gaston by which way he pulls: ai/climbTech.js)
+  const flakes = holds.filter((h) => h.kind === 'sidepull' && h.from === 'flake');
+  for (const a of flakes)
+    for (const b of flakes) {
+      if (a === b || a.flakePinch || b.flakePinch || a.n[0] * b.n[0] >= 0) continue;
+      const dx = b.p[0] - a.p[0];
+      if (Math.sign(dx) === Math.sign(a.n[0]) || Math.abs(dx) > 0.06 || Math.abs(b.p[1] - a.p[1]) > 0.08) continue;
+      a.flakePinch = b.flakePinch = true;
+      holds.push({ p: mid(a.p, b.p), n: norm([0, 0.35, 1]), pullDir: [0, 1, 0], kind: 'pinch', size: Math.max(a.size, 0.05), depth: 0.04, off: 0, foot: false, cls: 'pinch', from: 'flake' });
     }
   holds = holds.filter((h) => !(h.kind === 'sidepull' && h.pinch));
   // (a crack's two walls: one jam where both are)

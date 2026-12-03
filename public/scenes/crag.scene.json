@@ -3,13 +3,13 @@
  "version": 1,
  "id": "crag",
  "name": "Crag: rock climbing (a cliff, a slab, an overhang)",
- "description": "Three faces of rock side by side on a meadow: a vertical cliff (medium holds), a slab leaning back (easy) and an overhang (hard), a climber on each going up, resting on top and abseiling down again: watch his hands and feet on the holds, his hips out on the slab and tucked in under the overhang. Walk up to one (Walk through), E to get on: you climb it in third person, W/A/S/D for the next move that way (hold the key), your hands and feet on its holds: jugs, crimps, ledges, pockets, slopers, cracks (models/climbRock.js). On the slab your hips come out over your feet; on the overhang your arms do the work, and your forearms pump on poor holds (watch the bars): Q to shake one out, or you come off. E at the top to top out, X to let go.",
+ "description": "Three faces of natural rock side by side on a meadow: a vertical cliff (medium holds), a slab leaning back (easy) and an overhang (hard), each with an arête, a corner with a crack up it, a bulge or a roof and a ledge, the holds the rock’s own. A climber on each reads his wall from its foot and plans his route (🧗 Routes shows it, and ghosts of him along it), climbs it as a climber does (his weight over before each reach, his grip shaped to the hold, his feet on their edges, backsteps, drop knees, heel hooks and flags, a deadpoint where a hold is out of reach, a rest to shake out where he tires), rests on top and abseils down again: watch his hands and feet on the holds, his hips out on the slab and tucked in under the overhang. Walk up to one (Walk through), E to get on: you climb it in third person, W/A/S/D for the next move that way (hold the key), your hands and feet on its holds: jugs, crimps, ledges, pockets, slopers, cracks (models/climbRock.js). On the slab your hips come out over your feet; on the overhang your arms do the work, and your forearms pump on poor holds (watch the bars): Q to shake one out, or you come off. E at the top to top out, X to let go.",
  "start": {
   "as": "environment"
  },
  "scene": {
   "name": "Crag: rock climbing (a cliff, a slab, an overhang)",
-  "description": "Three faces of rock side by side on a meadow: a vertical cliff (medium holds), a slab leaning back (easy) and an overhang (hard), a climber on each going up, resting on top and abseiling down again: watch his hands and feet on the holds, his hips out on the slab and tucked in under the overhang. Walk up to one (Walk through), E to get on: you climb it in third person, W/A/S/D for the next move that way (hold the key), your hands and feet on its holds: jugs, crimps, ledges, pockets, slopers, cracks (models/climbRock.js). On the slab your hips come out over your feet; on the overhang your arms do the work, and your forearms pump on poor holds (watch the bars): Q to shake one out, or you come off. E at the top to top out, X to let go.",
+  "description": "Three faces of natural rock side by side on a meadow: a vertical cliff (medium holds), a slab leaning back (easy) and an overhang (hard), each with an arête, a corner with a crack up it, a bulge or a roof and a ledge, the holds the rock’s own. A climber on each reads his wall from its foot and plans his route (🧗 Routes shows it, and ghosts of him along it), climbs it as a climber does (his weight over before each reach, his grip shaped to the hold, his feet on their edges, backsteps, drop knees, heel hooks and flags, a deadpoint where a hold is out of reach, a rest to shake out where he tires), rests on top and abseils down again: watch his hands and feet on the holds, his hips out on the slab and tucked in under the overhang. Walk up to one (Walk through), E to get on: you climb it in third person, W/A/S/D for the next move that way (hold the key), your hands and feet on its holds: jugs, crimps, ledges, pockets, slopers, cracks (models/climbRock.js). On the slab your hips come out over your feet; on the overhang your arms do the work, and your forearms pump on poor holds (watch the bars): Q to shake one out, or you come off. E at the top to top out, X to let go.",
   "world": {
    "size": [
     32,
@@ -78,7 +78,8 @@
      "width": 4,
      "height": 6,
      "grade": "medium",
-     "seed": 3
+     "seed": 3,
+     "relief": "natural"
     },
     "x": 6,
     "z": 13
@@ -90,7 +91,8 @@
      "width": 4,
      "height": 4.5,
      "grade": "easy",
-     "seed": 5
+     "seed": 5,
+     "relief": "natural"
     },
     "x": 15,
     "z": 13
@@ -102,7 +104,8 @@
      "width": 4,
      "height": 4.5,
      "grade": "hard",
-     "seed": 7
+     "seed": 7,
+     "relief": "natural"
     },
     "x": 24,
     "z": 12

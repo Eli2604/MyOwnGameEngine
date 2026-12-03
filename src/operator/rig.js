@@ -6457,8 +6457,21 @@ export class OperatorFigure {
       const wh = W?.hands ?? 1, wf = W?.feet ?? 1;
       const T = wh > 0 ? P.hands?.[s] : null;
       if (T) limbIK(B['upperArm' + s], B['foreArm' + s], B['hand' + s], weigh(T, B['hand' + s], wh), P.elbow?.[s] ?? out.clone().multiplyScalar(0.8).addScaledVector(up, -0.6).addScaledVector(fwd, -0.3));
+      // (a climber's hand turned to its grip: palm and fingers, ai/climbTech.js handFrame; his left
+      // hand's palm is its bone's −x, the right's +x, the fingers down its −y)
+      const HD = T && P.handDir?.[s];
+      if (HD) {
+        const k = s === 'L' ? -1 : 1;
+        this.orientBone(B['hand' + s], HD.palm.clone().multiplyScalar(k), HD.fingers.clone().negate());
+      }
       const Fp = wf > 0 ? P.feet?.[s] ?? GF?.T[s] : null;
       if (Fp) limbIK(B['thigh' + s], B['shin' + s], B['foot' + s], weigh(Fp, B['foot' + s], wf), P.knee?.[s] ?? fwd.clone().addScaledVector(out, 0.7).addScaledVector(up, 0.2));
+      // (a climber's foot by how it stands: the toe its bone's +z, the sole its −y; ai/climbTech.js footFrame)
+      const FD = Fp && P.footDir?.[s];
+      if (FD) {
+        const y = FD.sole.clone().negate();
+        this.orientBone(B['foot' + s], y.clone().cross(FD.toe), y);
+      }
       // (its sole turned to the floor, as much as it is down on it)
       const q = GF?.Q[s];
       if (q && !P.feet?.[s]) {
@@ -6469,6 +6482,21 @@ export class OperatorFigure {
         f.updateMatrixWorld(true);
       }
     }
+  }
+  /**
+   * A bone turned in the world so its local +x lies along x and its +y along y (world directions,
+   * made square; z from them), as it was put back at the start of the next update (keepBone).
+   */
+  orientBone(b, x, y) {
+    this.keepBone(b);
+    const X = x.clone().normalize();
+    const Y = y.clone().addScaledVector(X, -y.dot(X)).normalize();
+    if (Y.lengthSq() < 1e-6) return;
+    const Z = X.clone().cross(Y);
+    const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Y, Z));
+    const pq = b.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+    b.quaternion.copy(pq.multiply(q));
+    b.updateMatrixWorld(true);
   }
   /** A bone's turn as it is now put back at the start of the next update (with fitParkour's: pkBent), whatever is laid over it meanwhile. */
   keepBone(b) {

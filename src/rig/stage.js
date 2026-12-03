@@ -87,6 +87,7 @@ import { setCueSink, cueSink } from '../audio/cues.js';
 import { cueSinkFor } from '../audio/cueSounds.js';
 import { mountSoundtrack } from '../editor/soundtrackPanel.js';
 import GUI from 'lil-gui';
+import { routeToggleButton } from '../ui/routeToggle.js';
 
 /* Layout: full-bleed field; tabbed control panel docked left; FPS readout top-right; build progress centered */
 const CSS = `
@@ -560,6 +561,8 @@ export function mountRig(root, opts = {}) {
     if (opts.toolbar) {
       FPS.className = 'rig-fps';
       opts.toolbar.append(FPS);
+      // (the climbers' planned routes in the world's view: one setting with the editor's, ui/routeToggle.js)
+      opts.toolbar.append(routeToggleButton());
     }
     var strip = document.createElement('div');
     strip.className = 'rig-strip';

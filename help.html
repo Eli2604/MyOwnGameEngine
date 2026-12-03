@@ -472,13 +472,25 @@
         <h3>Crag: climbing</h3>
         <p class="lede">A cliff, a slab and an overhang, a climber on each, hand and foot on the holds, resting on top and abseiling down. Then pick a face and climb it yourself.</p>
         <h4>What you’ll see</h4>
-        <p>A cliff, a slab and an overhang, a climber on each: hands and feet on the holds, a rest on top, an abseil down. Climb yourself.</p>
+        <p>A cliff, a slab and an overhang of natural rock (an arête, a corner with a crack up it, a roof or a bulge, a ledge), a climber on each. At the foot he reads the wall and plans his route; then he climbs it as a climber does: his weight shifted before each reach, his hand shaped to the hold (a crimp, an open hand on a sloper, a pinch, a gaston, a jam in the crack), his feet on their edges, a backstep, a drop knee, a heel hook, a flag against the barn door, a deadpoint for a hold out of reach, a rest to shake out where he tires. A rest on top, an abseil down. Climb yourself.</p>
         <h4>How to try it</h4>
         <p class="keys">Walk to a face, <kbd>E</kbd>; <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> climb, <kbd>Space</kbd> dyno, <kbd>Q</kbd> shake out, <kbd>X</kbd> let go. <kbd>H</kbd> third person on foot.</p>
         <h4>Open it</h4>
         <div class="links"><a href="./?scenario=crag">Watch</a><a href="./?scenario=crag&amp;walk=1">Walk in</a><a href="./showcase.html#crag">Its card in the showcase</a></div>
         <h4>Source files</h4>
-        <p class="src">models/climbRock.js · ai/climb.js · walk/rockClimb.js</p>
+        <p class="src">models/climbRock.js · ai/climb.js · ai/climbTech.js · ai/climbPlan.js · ai/climbAI.js · walk/rockClimb.js</p>
+      </article>
+      <article class="topic" id="climb-routes">
+        <h3>Climbing routes: the plan he reads</h3>
+        <p class="lede">Each climber reads the wall from its foot and plans his whole route before he sets off: which holds, in what order, which hand or foot, the grip and the footwork, the rests and the crux. Show it in the view.</p>
+        <h4>What you’ll see</h4>
+        <p>With <b>🧗 Routes</b> on, over each climber's wall: a line through the holds in the order he will take them, each with its number (hands orange, feet blue, the crux red, <b>R</b> where he rests and shakes out), the moves he has done greyed; and see-through ghosts of him in the positions he expects to take along it (his own figure posed by his IK at those stances). A hold that breaks, or a stance that does not hold him, and he reads the wall again from where he hangs: the route redrawn.</p>
+        <h4>How to try it</h4>
+        <p class="keys">The <b>🧗 Routes</b> toggle: in the editor's Scene tools, or in the Rig's bar (one setting). Open the crag and watch.</p>
+        <h4>Open it</h4>
+        <div class="links"><a href="./?scenario=crag">The crag</a><a href="#crag">Crag: climbing</a></div>
+        <h4>Source files</h4>
+        <p class="src">ai/climbPlan.js · ai/climbPlan.worker.js · ai/climbTech.js · render/climbRoute.js · ui/routeToggle.js</p>
       </article>
       <article class="topic" id="arena">
         <h3>Arena: knights, samurai, kung-fu</h3>
