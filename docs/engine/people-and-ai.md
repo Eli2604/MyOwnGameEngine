@@ -1050,6 +1050,21 @@ drift, grab holds and pull themselves out (their AI off till they land); light, 
 fall slowly; heavy, slowed; pinned, flat; their way-finding keeps out of a zone they would float or
 be pinned in. In a time zone they and their clips run at its rate, held in stasis.
 
+**The spell hall** (?scenario=spellHall, src/spellHall/; [PLAN3 DW](../plans/PLAN3.md#phase-dw--the-spell-hall)): every
+spell seen one by one. A courtyard (walls of stone, brick, wood and steel, a house with its
+door, a pond, straw training dummies, three brutes, two apprentices, a dog, a brazier, things to
+lift) where a magician steps through the Magic branch's nodes in the tree's order, a film beat each
+(cinema/filmScript.js data, made from ai/skills.js when it plays: a node added later gets a beat by
+itself, cast at the brutes by the default rule until spellRules.js gives it a target). Each beat:
+the hall put back as it was (spellHall/hallReset.js: a snapshot of the weather, the spells' zones and
+areas, the solid voxels and the air, the rigid bodies, the men and the dog, restored), a caption with
+the spell and its node, its setup (a grey sky to clear, a zone to dispel, men walking into a zone,
+things tossed up), the cast at its target (spellRules.js: a point and a circle, `self`, a way, the
+hour; telekinesis takes the chair or a brute and throws it), time to watch it end, the camera over
+his shoulder at the target and then on it. The magician has no tree of his own (every act); the film
+holds him from the magic AI (magicAI skips a film's man). The film pane lists one beat per spell
+(a click plays from it); Esc hands the hall to you, everyone in it on your side.
+
 ### Rock climbing (models/climbRock.js, ai/climb.js, walk/rockClimb.js)
 
 (What is new: your own fall ends as a ragdoll, pushed off the face, limp on the rock's and the
