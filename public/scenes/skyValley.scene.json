@@ -3,13 +3,13 @@
  "version": 1,
  "id": "skyValley",
  "name": "Clouds over a valley, a shower on the hill, fog below (PLAN2 E)",
- "description": "Fair-weather cumulus drifting over hills on a breezy summer day, their shadows sweeping across the ground. A shower hangs over the east hill (rain there, dry beside it), snow falls on the top of the west hill in its own cold air and lies, fog lies in the valley (walk down into it and the air closes round you). Weather › Clouds: their cover, kind (cumulus, stratus, storm) and height. Add your own zone in Edit world › Weather zone. sim/clouds.js, sim/weatherZones.js.",
+ "description": "Fair-weather cumulus drifting over hills on a breezy summer day, their shadows sweeping across the ground. A shower hangs over the east hill (rain there, dry beside it), snow falls on the top of the west hill in its own cold air and lies over its eternal snow (thinning in patches down to its snow line, less on the steep faces, drifted in the lee; on the crowns and boughs of its trees), fog lies in the valley (walk down into it and the air closes round you). Weather › Clouds: their cover, kind (cumulus, stratus, storm) and height. Add your own zone in Edit world › Weather zone. sim/clouds.js, sim/weatherZones.js.",
  "start": {
   "as": "environment"
  },
  "scene": {
   "name": "Clouds over a valley, a shower on the hill, fog below (PLAN2 E)",
-  "description": "Fair-weather cumulus drifting over hills on a breezy summer day, their shadows sweeping across the ground. A shower hangs over the east hill (rain there, dry beside it), snow falls on the top of the west hill in its own cold air and lies, fog lies in the valley (walk down into it and the air closes round you). Weather › Clouds: their cover, kind (cumulus, stratus, storm) and height. Add your own zone in Edit world › Weather zone. sim/clouds.js, sim/weatherZones.js.",
+  "description": "Fair-weather cumulus drifting over hills on a breezy summer day, their shadows sweeping across the ground. A shower hangs over the east hill (rain there, dry beside it), snow falls on the top of the west hill in its own cold air and lies over its eternal snow (thinning in patches down to its snow line, less on the steep faces, drifted in the lee; on the crowns and boughs of its trees), fog lies in the valley (walk down into it and the air closes round you). Weather › Clouds: their cover, kind (cumulus, stratus, storm) and height. Add your own zone in Edit world › Weather zone. sim/clouds.js, sim/weatherZones.js.",
   "world": {
    "size": [
     160,
@@ -102,18 +102,11 @@
        "height": 10,
        "slope": 15,
        "noise": 0.3,
-       "surface": "grass"
-      },
-      {
-       "name": "Snowy top",
-       "shape": "ellipse",
-       "x": -46,
-       "z": 8,
-       "width": 24,
-       "depth": 20,
-       "height": 0,
-       "slope": 0,
-       "surface": "snow"
+       "surface": "grass",
+       "character": "eternalSnow",
+       "snowLine": 6.5,
+       "glacier": 30,
+       "snow": 0.35
       },
       {
        "name": "Valley",

@@ -171,6 +171,40 @@ export function shadowUpdate(st, on, every, centre, R) {
   return true;
 }
 
+/** The sun's shadow covers the whole world when its texels there are at most this share of a voxel (shadowFit). */
+export const SHADOW_WHOLE_TEXEL = 0.16;
+
+/**
+ * How big the sun's shadow map is fitted (PLAN3 DK): { R (m: half its side), whole (the whole world,
+ * not round the camera's target) }. `fit` (m) is what the camera's distance asks for, `world` the
+ * whole world's (its diagonal × 0.75), `map` the map's texels a side, `h` the voxel (m); st: kept
+ * between frames.
+ *
+ * It followed the camera's distance smoothly (R = dist × 1.3 + 10): dollying in, the map shrank round
+ * the target every frame, its texels with it (the shadows' edges swam), and what lay beyond it lost its
+ * shadows (the far hills, the trees across the valley lit bright as the camera came down to the
+ * ground, dark again going up). Now: where the whole world fits at a fine enough texel (a valley of
+ * 1 m voxels on a 2048 map: 0.15 m) the map covers all of it and stays put; elsewhere its size goes
+ * in steps of √2 down from the world's, growing at once when the view needs more and shrinking only
+ * when it is well over a step too big (no flicker back and forth).
+ */
+export function shadowFit(st, fit, world, map, h) {
+  if ((2 * world) / map <= SHADOW_WHOLE_TEXEL * h) {
+    st.k = 0;
+    return { R: world, whole: true };
+  }
+  const RK = (k) => Math.max(12, world / Math.SQRT2 ** k);
+  let kMax = 0;
+  while (RK(kMax + 1) > 12 && kMax < 24) kMax++;
+  let want = 0;
+  while (want < kMax && RK(want + 1) >= fit) want++;
+  let k = st.k ?? want;
+  if (RK(k) < fit) k = want; // (too small: grown at once)
+  else if (RK(k) > fit * Math.SQRT2 * 1.15) k = want; // (well over a step too big: shrunk)
+  st.k = k;
+  return { R: RK(k), whole: false };
+}
+
 /** A light's shadow drawn or not, without changing its castShadow (that would recompile the shaders). */
 function showShadow(l, on) {
   l.shadow.intensity = on ? 1 : 0;
@@ -501,8 +535,8 @@ export class View {
 
   /**
    * The sun's shadow fitted round what the camera looks at (not the whole world): finer shadows
-   * close up. The frustum's centre is held to whole texels in the light's frame, so the shadows
-   * do not shimmer as the camera moves.
+   * close up, in steps (shadowFit); or the whole world where it fits at a fine texel. The frustum's
+   * centre is held to whole texels in the light's frame, so the shadows do not shimmer as the camera moves.
    */
   fitShadows() {
     if (!this.world || !this.sun.castShadow || !this._sd) return;
@@ -510,10 +544,20 @@ export class View {
     const dir = this.camera.getWorldDirection((this._fd ??= new THREE.Vector3()));
     const tg = this.controls.enabled ? this.root.worldToLocal((this._ft ??= new THREE.Vector3()).copy(this.controls.target)) : null;
     const dist = tg ? Math.hypot(tg.x - c[0], tg.y - c[1], tg.z - c[2]) : 12;
-    const look = tg ?? (this._ft ??= new THREE.Vector3()).set(c[0] + dir.x * 12, c[1] + dir.y * 12, c[2] + dir.z * 12);
-    const R = Math.max(12, Math.min(this.diag * 0.75, dist * 1.3 + 10));
+    let look = tg ?? (this._ft ??= new THREE.Vector3()).set(c[0] + dir.x * 12, c[1] + dir.y * 12, c[2] + dir.z * 12);
     const sd = this._sd;
     const S = this.sun.shadow;
+    // (in steps, or the whole world: shadowFit)
+    // (shadowWhole false: never the whole world, fitted only: to compare)
+    const fit = shadowFit((this._shadowK ??= {}), Math.max(12, dist * 1.3 + 10), this.diag * 0.75, S.mapSize.x, this.shadowWholeOk === false ? 0 : this.world.h);
+    const R = fit.R;
+    this.shadowWhole = fit.whole;
+    if (fit.whole) {
+      const [sx, sy, sz] = this.world.size;
+      look = (this._fw ??= new THREE.Vector3()).set(sx / 2, sy * 0.25, sz / 2);
+    }
+    // (what the shadows reach round the eye: the trees' leaves cast theirs within it, render/trees.js)
+    this.shadowReach = this.trees.shadowReach = fit.whole ? Infinity : R + Math.hypot(look.x - c[0], look.z - c[2]);
     const texel = (2 * R) / S.mapSize.x;
     // the light's frame: snap the centre to its texels
     const right = (this._fr ??= new THREE.Vector3()).set(0, 1, 0).cross(sd);
@@ -1781,6 +1825,8 @@ export class View {
     this.patches.update(this.time, sim.patches, this.voxels.mode, dt, scale);
     this.flames.skip = this.patches.coarseSkip;
     this.snow.update(this.time);
+    // (the drawn surface the snow lies on, from above: render/snow.js drawBed)
+    if (this.snow.mesh) this.snow.drawBed(this.renderer, this.scene, this.surface);
     // (its dust and spray lit as the ground is: by the sun, a little by the sky at night)
     this.groundMarks.light = Math.min(1, 0.08 + 0.6 * this.sun.intensity) * (this.light ?? 1);
     this.groundMarks.update();

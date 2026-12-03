@@ -535,6 +535,47 @@ export function boxBlur(src, nx, ny, nz, r) {
   return a;
 }
 
+/**
+ * A coarse mesh's ground laid onto the fine ground (PLAN3 DK). Far chunks are meshed from samples of
+ * 2³ voxels, each solid if any of its voxels is (render/worldSurface.js chunkSampler): the ground came
+ * out up to a voxel higher than the fine mesh drew it, half a voxel on the mean. At a 1 m voxel the
+ * far hills rose and fell by a metre as the camera came and went (the level of detail switching at
+ * lodNear), and what lies on the fine ground (the snow, the grass) sank under them; the seams with
+ * the fine chunks beside showed as dark ledges and slits of sky.
+ *
+ * Each vertex of the ground (a material of the height field, `isGround(mat)`) facing up is moved to
+ * the fine ground's height there (`topAt(cx, cz)`: the top of the ground's column, m, or NaN for none),
+ * bilinear between the four columns round it where they are one terrace's steps, and `sink` (m) under
+ * it so the fine chunks beside win where the two overlap. Moved at most `reach` (m). In place (m.pos).
+ * Returns the number of vertices moved.
+ */
+export function snapToGround(m, topAt, h, isGround, { reach = 2 * h, sink = 0.04 * h } = {}) {
+  const { pos, nrm, mat } = m;
+  const nv = pos.length / 3;
+  let moved = 0;
+  for (let v = 0; v < nv; v++) {
+    const ny = nrm[v * 3 + 1];
+    if (ny < 0.35 || !isGround(mat[v])) continue;
+    const px = pos[v * 3] / h - 0.5, pz = pos[v * 3 + 2] / h - 0.5;
+    const x0 = Math.floor(px), z0 = Math.floor(pz);
+    const fx = px - x0, fz = pz - z0;
+    const a = topAt(x0, z0), b = topAt(x0 + 1, z0), c = topAt(x0, z0 + 1), d = topAt(x0 + 1, z0 + 1);
+    let H;
+    if (a === a && b === b && c === c && d === d && Math.max(a, b, c, d) - Math.min(a, b, c, d) <= h * 1.01) H = (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + d * fx) * fz;
+    else {
+      const own = topAt(Math.round(px), Math.round(pz));
+      if (own !== own) continue;
+      H = own;
+    }
+    const y = pos[v * 3 + 1];
+    const dy = H - sink - y;
+    if (Math.abs(dy) > reach) continue;
+    pos[v * 3 + 1] = y + dy * smooth01((ny - 0.35) / 0.35);
+    moved++;
+  }
+  return moved;
+}
+
 const COS_SPLIT = Math.cos((35 * Math.PI) / 180);
 /**
  * Flat triangles from a mesh: per corner (3 per triangle) its vertex (vert), position, normal and

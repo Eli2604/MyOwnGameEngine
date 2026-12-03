@@ -139,7 +139,11 @@ export class GroundCoverRenderer {
       this.index(w);
       this.last = null;
     }
-    if (this.last && Math.hypot(cam[0] - this.last[0], cam[1] - this.last[1], cam[2] - this.last[2]) < 1.5) return;
+    // (and every few seconds while the snow lying changes: what it buries is not drawn)
+    const S = w.snow, now = performance.now();
+    const snowed = S && S.version !== this.snowV && now - (this.snowT ?? -1e9) > 3000;
+    if (!snowed && this.last && Math.hypot(cam[0] - this.last[0], cam[1] - this.last[1], cam[2] - this.last[2]) < 1.5) return;
+    if (S) (this.snowV = S.version), (this.snowT = now);
     this.last = [cam[0], cam[1], cam[2]];
     this.refill(cam);
   }
@@ -147,6 +151,7 @@ export class GroundCoverRenderer {
   refill(cam) {
     const t0 = performance.now();
     for (const p of this.pools) p.n = 0;
+    const snow = this.world?.snow;
     const R = Math.max(COVER_RANGE.mushroom, COVER_RANGE.grass, COVER_RANGE.flower);
     const cx0 = Math.floor((cam[0] - R) / CELL), cx1 = Math.floor((cam[0] + R) / CELL);
     const cz0 = Math.floor((cam[2] - R) / CELL), cz1 = Math.floor((cam[2] + R) / CELL);
@@ -157,6 +162,8 @@ export class GroundCoverRenderer {
         for (const it of c.items) {
           const o = it.o;
           if (o.gone) continue;
+          // (under the snow lying: render/snow.js; a few through it where it is thin, PLAN3 DK)
+          if (snow && snow.depthAt(o.p[0], o.p[2]) > 0.04 + 0.08 * ((((o.p[0] * 7.31 + o.p[2] * 3.17) % 1) + 1) % 1)) continue;
           const pool = it.pool;
           const range = COVER_RANGE[pool.group];
           const d = Math.hypot(o.p[0] - cam[0], (o.p[1] - cam[1]) * 0.5, o.p[2] - cam[2]);
