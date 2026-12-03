@@ -104,6 +104,7 @@ export const WEAPONS = {
   machete: { dmg: 0.85, pen: 0.01, penHelmet: 0.03, bleed: 1.9 }, // a broad, heavy blade: chops more than it slices
   fist: { dmg: 0.2, pen: 0, penHelmet: 0, bleed: 0.1 }, // hand-to-hand (ai/melee.js): bruises, no bleeding to speak of
   hail: { dmg: 0.02, pen: 0, penHelmet: 0, bleed: 0 }, // a hailstone (sim/hail.js: × its energy in J, the hit's dmgK)
+  glass: { dmg: 0.2, pen: 0, penHelmet: 0, bleed: 0.9 }, // a deep cut by broken glass (sim/glassHurt.js: × what got through, dmgK)
   fragment: { dmg: 0.5, pen: 0.1, penHelmet: 0.25, bleed: 1 },
   arrow: { dmg: 1, pen: 0.05, penHelmet: 0.2, bleed: 1.2 },
 };

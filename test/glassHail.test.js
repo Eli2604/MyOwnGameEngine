@@ -86,3 +86,63 @@ test('hail on the yard: cars dented in their frame, tiles cracked and drawn, pan
   for (const [c, d] of dents) assert.ok(Math.abs(d.at[0]) <= (c.spec?.L ?? 4.5) / 2 && Math.abs(d.at[2]) <= (c.spec?.W ?? 1.9) / 2);
   assert.ok((w.decals ?? []).some((d) => d.kind === 'crack'), 'cracks drawn on the tiles');
 });
+
+test('hurt by glass: falling shards cut the men under the window; a trained man takes a shard for a mirror', async () => {
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { breakPane } = await import('../src/sim/windows.js');
+  const sc = cloneScene(SCENARIOS.glassGallery);
+  sc.objects.push({ type: 'enemy', params: { count: 3, spread: 0.5 }, x: 4, z: 9 });
+  const sim = createSimulation(sc);
+  const w = sim.world;
+  sim.step(sim.dt);
+  // (the float window's panes broken from inside, the men stood under it on the side they fall to)
+  const W = w.windows[0];
+  w.enemies.forEach((e, k) => {
+    e.p = [W.origin[0] - 0.3 + 0.3 * k, e.p[1], W.origin[2] + W.out[2] * (0.25 + 0.1 * k)];
+    e.hold = true;
+  });
+  W.panes.forEach((_, k) => breakPane(sim, 0, k, { side: -1, speed: 3 }));
+  const ev = [];
+  for (let t = 0; t < 2; t += sim.dt) {
+    sim.step(sim.dt);
+    for (const e of w.events) if (e.type === 'glassCut' || e.type === 'pickShard') ev.push(e.type);
+  }
+  const cut = w.enemies.some((e) => e.cuts?.length || e.wounds);
+  assert.ok(cut || ev.includes('glassCut'), 'a cut from the falling glass');
+  for (let t = 0; t < 3; t += sim.dt) {
+    sim.step(sim.dt);
+    for (const e of w.events) if (e.type === 'pickShard') ev.push(e.type);
+  }
+  assert.ok(w.enemies.some((e) => e.mirror === 'shard') || ev.includes('pickShard'), 'a shard picked up as a mirror');
+});
+
+test('walking over broken glass: it crunches; barefoot it cuts the soles, in boots not; crawling cuts the hands', async () => {
+  const { stepGlassHurt, glassGuard, GUARD } = await import('../src/sim/glassHurt.js');
+  const mk = (pl) => {
+    const shards = [];
+    for (let k = 0; k < 30; k++) shards.push({ p: [0.5 + k * 0.1, 0.002, 0.5], v: [0, 0, 0], rot: [0, 0, 0], spin: [0, 0, 0], size: 0.08, kind: 'shard', rest: true, mass: 0.05 });
+    const w = { shards, enemies: [], events: [], time: 0, h: 0.1, nx: 40, ny: 4, nz: 10, mat: new Uint8Array(1600), idx: (x, y, z) => x + 40 * (y + 4 * z), windowsVersion: 1 };
+    let seed = 7;
+    return { world: w, ai: { player: pl, damage() {} }, rand: () => ((seed = (seed * 16807) % 2147483647) / 2147483647) };
+  };
+  const walk = (sim, pl) => {
+    for (let k = 0; k < 40; k++) {
+      pl.p[0] += 0.05;
+      sim.world.time += 0.05;
+      stepGlassHurt(sim, 0.05);
+    }
+  };
+  const shod = { p: [0.4, 0, 0.5] }, bare = { p: [0.4, 0, 0.5], barefoot: true };
+  const A = mk(shod), B = mk(bare);
+  walk(A, shod);
+  walk(B, bare);
+  assert.ok(A.world.events.some((e) => e.type === 'glassCrunch'), 'it crunches');
+  assert.ok(!(A.world.playerHits ?? []).length, 'boots: no cut');
+  assert.ok((B.world.playerHits ?? []).some((h) => h.weapon === 'glass'), 'barefoot: cut');
+  assert.ok(glassGuard(shod, 'feet') >= GUARD.boots && glassGuard(bare, 'feet') === 0);
+  const crawler = { p: [0.4, 0, 0.5], pace: 'crawl', gloves: false };
+  const C = mk(crawler);
+  walk(C, crawler);
+  assert.ok((C.world.playerHits ?? []).some((h) => h.weapon === 'glass'), 'crawling bare-handed: cut');
+});

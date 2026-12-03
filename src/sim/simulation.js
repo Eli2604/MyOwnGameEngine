@@ -14,6 +14,7 @@ import { stepAlarms } from './alarms.js';
 import { stepSurveil } from './surveil.js';
 import { stepLights, FIRE_SAMPLE } from './lights.js';
 import { stepWindows, catchWindowGlass, breakPane } from './windows.js';
+import { stepGlassHurt } from './glassHurt.js';
 import { stepPuddles } from './rainPuddles.js';
 import { stepOpenWater } from './openWater.js';
 import { stepSeaState } from './seaState.js';
@@ -480,6 +481,7 @@ export class Simulation {
     stepActs(this, dt); // men's acts: a C4 breach, sitting, bound hands, a spear, a bow, the cutter (sim/acts.js)
     stepAlarms(this, dt); // flood lights on and off, alarms' sensors and sirens, the guards sent (sim/alarms.js)
     stepWindows(this, dt); // the windows' panes breaking by their glass, the shards falling and lying (sim/windows.js)
+    stepGlassHurt(this, dt); // the shards cutting whoever they fall on, crunching and cutting underfoot, picked up as mirrors (sim/glassHurt.js)
     stepLights(this, dt); // the light the eyes see by: the sky (sun, moon, clouds), fires, lamps, torches, flashes, headlights (sim/lights.js)
     stepSurveil(this, dt); // security cameras, their power and server, mirrors the agents see by and break (sim/surveil.js)
     stepFoliage(this, dt); // leaves and blossom through the year, shed by the season and the weather, litter whirled (sim/foliage.js)
