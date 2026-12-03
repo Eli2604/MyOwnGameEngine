@@ -66,6 +66,10 @@ In this order:
    - **The light through each glass drawn differently:** float glass a sharp clear patch on the floor; frosted and textured glass a soft diffused glow; leaded quarries the lattice of their cames; stained glass its colours cast as coloured pools that move with the sun; thick or curved glass refracting and focusing (caustics). The beams themselves show only through what is in the air: indoors, dust motes in a still, dusty room under a strong low sun (a room property, not always); outdoors, the weather (rain streaks catching the light, a sandstorm's sand, fog, smoke, haze); nothing in clear air.
    - **A shard as a tool:** an agent can pick up a broken shard and use it as a mirror to look round a corner (seeing by mirrors exists: PLAN3 CB), the player too.
    - **Hurt by glass:** shattered glass falling on agents cuts them (by the shards' mass, speed and edge, through the anatomy and clothing), and walking or crawling over broken glass cuts and makes noise.
+9. **Requested 2026-12-03: films scripted in the editor, with a navigation pane:**
+   - **A film pane** in the editor (left, a tree like the showcase's): the scene's sequences, their clips (shots) and cameras, the beats of its script; click to jump the playhead and select the camera, drag to reorder, search, fold.
+   - **The script as data:** the films now written in code (the intro: src/intro/introScript.js; the office raid: officeScript.js) become a script track in the scene file beside the camera clips: beats at times or on events (an agent walks, boards, fires, says a line; an effect, the weather, a sound or music cue; wait until…), edited on the 🎬 Movie timeline and in the pane, played by the director. Then their scene files are the source, not the code (PLAN3 DH's leftover).
+   - **Shots from the view:** frame the view and add a camera with its keys at the playhead; a path drawn and keyed from the pane.
 
 - **The Terrain editor, more** (user, 2026-11-30): all done, PLAN3 [CW](plans/PLAN3.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds), CX, CY.
 
