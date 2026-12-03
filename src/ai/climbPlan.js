@@ -317,7 +317,8 @@ export function planFromPlain(H, res) {
 }
 /** (the worker's side, and the main thread's when there is none) A plan from plain data. */
 export function planPlain(H, msg) {
-  const allow = (h, limb) => !limb.startsWith('hand') || !['crimp', 'pocket'].includes(h.kind) || msg.crimp;
+  // (on a gym's wall his route's colour only: msg.route)
+  const allow = (h, limb) => (!limb.startsWith('hand') || !['crimp', 'pocket'].includes(h.kind) || msg.crimp) && (msg.route == null || h.route == null || h.route === msg.route);
   for (const id of msg.broken ?? []) if (H.holds[id] && !H.holds[id].broken) breakHold(H, H.holds[id]);
   const limbs = Object.fromEntries(LIMBS.map((l) => [l, liveLimb(H, msg.limbs?.[l])]));
   const start = Object.fromEntries(LIMBS.map((l) => [l, limbs[l]?.hold ?? limbs[l] ?? null]));
@@ -328,7 +329,7 @@ export function planPlain(H, msg) {
   return planJob(H, null, { from: cl, level: msg.level, allow, top: msg.top });
 }
 export function requestPlan(H, limbs, o = {}) {
-  const msg = { spec: H.spec, limbs: Object.fromEntries(LIMBS.map((l) => [l, plainLimb(limbs[l]?.kind ? { hold: limbs[l] } : limbs[l]?.hold || limbs[l]?.p ? limbs[l] : null)])), level: o.level ?? 'regular', body: o.body ?? null, crimp: o.crimp !== false, pump: o.pump ?? null, last: o.last ?? null, top: o.top, broken: H.holds.filter((h) => h.broken).map((h) => h.id) };
+  const msg = { spec: H.spec, limbs: Object.fromEntries(LIMBS.map((l) => [l, plainLimb(limbs[l]?.kind ? { hold: limbs[l] } : limbs[l]?.hold || limbs[l]?.p ? limbs[l] : null)])), level: o.level ?? 'regular', body: o.body ?? null, crimp: o.crimp !== false, pump: o.pump ?? null, last: o.last ?? null, top: o.top, route: o.route ?? null, broken: H.holds.filter((h) => h.broken).map((h) => h.id) };
   const R = { result: null, done: false, job: null, t0: performance.now() };
   R.arrive = (res) => {
     R.result = planFromPlain(H, res);
@@ -361,4 +362,4 @@ export function requestPlan(H, limbs, o = {}) {
   return R;
 }
 /** A hold as the worker gets it (its own fields, no hash). */
-const plainHold = (h) => ({ id: h.id, p: h.p, n: h.n, pullDir: h.pullDir, kind: h.kind, size: h.size, depth: h.depth, off: h.off, foot: h.foot, cls: h.cls, from: h.from, mu: h.mu, cap: h.cap, quality: h.quality, broken: !!h.broken });
+const plainHold = (h) => ({ id: h.id, p: h.p, n: h.n, pullDir: h.pullDir, kind: h.kind, size: h.size, depth: h.depth, off: h.off, foot: h.foot, cls: h.cls, from: h.from, route: h.route, mu: h.mu, cap: h.cap, quality: h.quality, broken: !!h.broken });

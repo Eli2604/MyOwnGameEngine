@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { SCENARIOS } from '../src/scenarios.js';
+import { CRAG_ROCKS } from '../src/scenarios.js';
 import { faceFrame } from '../src/models/climbRock.js';
 import { contactOf, bodyPosition, stepPump, newClimber, rockFrame, CLEAR, BODY } from '../src/ai/climb.js';
 import { poseOf } from '../src/ai/climbAI.js';
@@ -45,7 +45,7 @@ const BODY_BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'upperArmL', 'uppe
 const JOINTS = ['foreArmL', 'foreArmR', 'shinL', 'shinR', 'thighL', 'thighR'];
 
 test('the crag: up each face (the overhang too) with his head and shoulders off the rock, his hips in close under the overhang; drawn, no bone of his body in the rock', () => {
-  const sc = SCENARIOS.crag;
+  const sc = CRAG_ROCKS; // (the crag's natural rock: ?scenario=crag is the climbing gym now, PLAN3 DR)
   const sim = createSimulation({ world: sc.world, objects: sc.objects, noFire: true });
   const w = sim.world;
   const f = figure();

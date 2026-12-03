@@ -62,12 +62,40 @@ export function climbLanes(rec, level = 'regular', allow = () => true) {
   return out;
 }
 
+/**
+ * What holds he may use: his skills' (ai/climb.js handAllows), and on a gym's wall his route's
+ * colour only (m.route: its index; the holds of no route, anyone's).
+ */
+export function allowsOf(m) {
+  const base = handAllows((a) => knows(m, a));
+  const r = m.route;
+  return r == null ? base : (h, limb) => base(h, limb) && (h.route == null || h.route === r);
+}
+
+/**
+ * Off a gym's wall at its top hold on the rope (PLAN3 DR): "Take!", the rope comes tight and his
+ * belayer (or the auto-belay) lowers him to the floor, his feet walking down the wall (stepAIClimb:
+ * 'lowering' … 'up'). False when he is on no rope.
+ */
+export function lowerOff(m) {
+  const C = m.onRock;
+  if (!C?.rope) return false;
+  if (!C.pose) poseOf(m, 0);
+  const here = C.frame.toLocal([m.p[0], m.p[1] + 0.97, m.p[2]]);
+  const S = C.rec.spec;
+  const at = [here[0], here[1] - 0.15, Math.max(here[2], here[1] * Math.tan(S.lean) + ROPE.off)];
+  C.fall = { v: [0, 0, 0], t: 0, floor: C.frame.toWorld([0, 0, 0])[1], from: 0, rope: { hang: at, drop: 0.15, force: 0, stretch: 0.1 }, caught: { t: ROPE.hang }, at, lowering: true, lie: 0 };
+  m.limp = null;
+  hangPose(m, at);
+  return true;
+}
+
 /** A hand near enough the top to mantle over it. */
 export const topped = (cl, S) => ['handL', 'handR'].some((l) => (cl.limbs[l]?.hold?.p[1] ?? -1) > S.h - 0.55);
 
 /** The holds he starts on at the foot of a lane, by his skills (null: none there). */
 export function laneStart(m, rec, lane) {
-  const allow = handAllows((a) => knows(m, a));
+  const allow = allowsOf(m);
   const st = startHolds(holdsOf(rec), [lane.x, 0, 0], allow);
   return st.handL && st.handR && st.footL && st.footR ? st : null;
 }
@@ -80,9 +108,9 @@ export function readRoute(m, rec, lane) {
   const level = climbLevel((a) => knows(m, a));
   const st = level && laneStart(m, rec, lane);
   if (!st) return null;
-  const key = `${lane.x.toFixed(2)}|${level}|${JSON.stringify(m.body ?? null)}`;
+  const key = `${lane.x.toFixed(2)}|${level}|${JSON.stringify(m.body ?? null)}|${m.route ?? ''}`;
   const P = (rec.plans ??= new Map());
-  if (!P.has(key) || P.get(key).stale) P.set(key, requestPlan(holdsOf(rec), st, { level, body: m.body ?? null, crimp: knows(m, 'crimp') }));
+  if (!P.has(key) || P.get(key).stale) P.set(key, requestPlan(holdsOf(rec), st, { level, body: m.body ?? null, crimp: knows(m, 'crimp'), route: m.route ?? null }));
   return P.get(key);
 }
 
@@ -90,7 +118,7 @@ export function readRoute(m, rec, lane) {
 export function startAIClimb(m, rec, lane, now = 0, plan = null) {
   const level = climbLevel((a) => knows(m, a));
   if (!level) return false;
-  const allow = handAllows((a) => knows(m, a));
+  const allow = allowsOf(m);
   const H = holdsOf(rec);
   const st = startHolds(H, [lane.x, 0, 0], allow);
   if (!st.handL || !st.handR || !st.footL || !st.footR) return false;
@@ -103,7 +131,7 @@ export function startAIClimb(m, rec, lane, now = 0, plan = null) {
   // first holds (a squad's man)
   const C = m.onRock;
   if (plan?.ok && LIMBS.every((l) => (plan.start[l]?.hold ?? null) === (cl.limbs[l]?.hold ?? null))) C.plan = { res: plan, i: 0 };
-  else C.reading = { R: requestPlan(H, cl.limbs, { level, body: m.body ?? null, crimp: knows(m, 'crimp') }), t: 0 };
+  else C.reading = { R: requestPlan(H, cl.limbs, { level, body: m.body ?? null, crimp: knows(m, 'crimp'), route: m.route ?? null }), t: 0 };
   showPlan(m);
   m.path = null;
   m.anim = 'climbRock';
@@ -162,6 +190,8 @@ export function stepAIClimb(m, dt) {
   // top, the press, a knee up, standing). Before, he was put on the top at once, the mantle clip
   // played there: he seemed to jump straight up from the lip.
   if (topped(cl, S) && !C.from) {
+    // (a gym's wall: the top hold matched, then lowered off on the rope or down to the mats: the caller's)
+    if (S.surface === 'gym' && !S.topOut) return 'topHold';
     C.topOut = startTopOut(C);
     return topOutStep(m, 0);
   }
@@ -170,7 +200,7 @@ export function stepAIClimb(m, dt) {
   if (C.replan && !C.reading && !C.from) {
     C.replan = false;
     C.plan = null;
-    C.reading = { R: requestPlan(cl.H, cl.limbs, { level: C.level, body: cl.body0, crimp: C.allow({ kind: 'crimp' }, 'handL'), pump: cl.pump, last: cl.last }), t: 0 };
+    C.reading = { R: requestPlan(cl.H, cl.limbs, { level: C.level, body: cl.body0, crimp: C.allow({ kind: 'crimp' }, 'handL'), pump: cl.pump, last: cl.last, route: m.route ?? null }), t: 0 };
     showPlan(m);
   }
   if (C.reading) {

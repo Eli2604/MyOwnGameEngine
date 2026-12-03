@@ -7,6 +7,7 @@ import { MAT, materialId } from '../sim/materials.js';
 import { World, hash3, F_ANCHOR } from '../sim/world.js';
 import { MODELS, resolveParams } from './index.js';
 import { feastToWorld } from '../sim/feast.js';
+import { gymToWorld } from '../sim/climbGym.js';
 import { waterSurfaceAt } from '../sim/stirrers.js';
 import { resolveTree, rotationMatrix, flattenObjects } from './composite.js';
 import { landOwners, stripGround, isTakeover } from './groundTakeover.js';
@@ -527,6 +528,8 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   for (const f of built.fountains ?? []) (world.fountains ??= []).push({ ...f, owner: ownerIndex, spouts: f.spouts.map((q) => ({ ...q, p: toWorld(...q.p), v: dirToWorld(q.v) })), pond: { ...f.pond, c: toWorld(...f.pond.c) } });
   // a great hall's feast (models/greatHall.js, sim/feast.js): its seats, the jester's floor, the servants' ways
   for (const f of built.feasts ?? []) (world.feasts ??= []).push(feastToWorld(f, toWorld, dirToWorld, ownerIndex));
+  // a climbing gym's life (models/climbGym.js, sim/climbGym.js): its spots, its ways, its bar
+  for (const g of built.climbGyms ?? []) (world.climbGyms ??= []).push(gymToWorld(g, toWorld, dirToWorld, ownerIndex));
   for (const b of built.drawbridges ?? []) (world.drawbridges ??= []).push({ ...b, owner: ownerIndex, hinge: toWorld(...b.hinge), out: dirToWorld(b.out), across: dirToWorld(b.across), lever: toWorld(...b.lever), chainTop: b.chainTop.map((q) => toWorld(...q)) });
   if (built.volcano) {
     const V = built.volcano;

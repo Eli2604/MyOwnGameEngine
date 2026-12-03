@@ -43,6 +43,8 @@ const VARIANT_NOTES = {
   gasCylinders: 'the gas cylinders in the store room',
   hallway: "the passageway's gas line",
   eastgate: 'Eastgate',
+  crag: 'the climbing gym, busy on an evening (the Crag that was)',
+  climbGym: 'the climbing gym',
 };
 
 /** Every example: { id, file } (the file object to write), from the scenes in code. */

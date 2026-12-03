@@ -47,14 +47,20 @@ export default {
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Variation' },
     topRope: { value: 'none', options: ['none', 'top rope'], label: 'A top rope over each lane (a climber is tied in: a fall is caught, ai/topRope.js)' },
     relief: { value: 'plain', options: ['plain', 'natural'], label: 'Rock (plain: a slab with holds in rows; natural: an arête, a corner with a crack, a roof or bulge, a ledge, holds as the rock’s own)' },
+    surface: { value: 'rock', options: ['rock', 'gym'], label: 'Surface (rock; gym: a painted plywood wall, resin holds set as coloured routes, PLAN3 DR)' },
+    routes: { value: 3, min: 1, max: 6, step: 1, label: 'Routes set on it (gym: each its own colour and grade)' },
+    volumes: { value: 0, min: 0, max: 8, step: 1, label: 'Volumes bolted on (gym: plywood pyramids and triangles)' },
+    belay: { value: 'none', options: ['none', 'top rope', 'auto-belay', 'lead'], label: 'Ropes (gym: a top rope and a belayer, an auto-belay, or lead with quickdraws)' },
+    topOut: { value: false, label: 'A gym’s wall climbed over its top (off: the top hold matched, then down again: lowered, or a drop to the mats)' },
   },
   build(p) {
     const spec = rockSpec(p);
     const sdf = rockSDF(spec);
     const b = rockBounds(spec);
+    const gym = spec.surface === 'gym';
     return {
-      // (simulated as stone voxels; drawn as its fine mesh: render/climbRock.js)
-      prims: [{ shape: 'custom', bounds: b, test: (x, y, z) => sdf(x, y, z) <= 0, material: 'stone', anchored: true, hidden: true, color: [0.52, 0.5, 0.47], variation: 0.08 }],
+      // (simulated as stone voxels, a gym's wall as plywood; drawn as its fine mesh: render/climbRock.js)
+      prims: [{ shape: 'custom', bounds: b, test: (x, y, z) => sdf(x, y, z) <= 0, material: gym ? 'wood' : 'stone', anchored: true, hidden: true, color: gym ? [0.8, 0.78, 0.74] : [0.52, 0.5, 0.47], variation: 0.08 }],
       climbRocks: [{ spec }],
     };
   },
@@ -122,9 +128,23 @@ export function reliefOff(S, u, v) {
       case 'noise':
         o += R.a * noise3(u * R.f + 11.3, v * R.f + 3.7, R.seed ?? 0.5);
         break;
+      case 'volume':
+        o += volumeOff(R, u, v);
+        break;
     }
   }
   return o;
+}
+/**
+ * A gym's volume (a plywood pyramid bolted on the wall, PLAN3 DR): flat faces up to a point,
+ * its footprint a diamond ('pyramid', `long` stretching it up the wall) or a triangle with its
+ * point up ('tri'), r its size, a how far it stands out, turned by rot.
+ */
+export function volumeOff(R, u, v) {
+  const c = Math.cos(R.rot ?? 0), s = Math.sin(R.rot ?? 0);
+  const du = ((u - R.u) * c + (v - R.v) * s) / R.r, dv = (-(u - R.u) * s + (v - R.v) * c) / R.r;
+  const k = R.shape === 'tri' ? Math.max(-dv * 1.6 - 0.45, dv * 0.8 + Math.abs(du) * 1.5 - 0.35) / 0.65 : Math.abs(du) + Math.abs(dv) / (R.long ?? 1);
+  return k < 1 ? R.a * (1 - Math.max(0, k)) : 0;
 }
 const sstep = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -165,8 +185,21 @@ export function rockSpec(p = {}) {
     return mix[0][0];
   };
   const features = p.features ? p.features.map((f) => ({ ...f })) : [];
-  const natural = p.relief === 'natural' || Array.isArray(p.relief);
+  const gym = p.surface === 'gym';
+  const natural = !gym && (p.relief === 'natural' || Array.isArray(p.relief));
   let relief = Array.isArray(p.relief) ? p.relief.map((r) => ({ ...r })) : null;
+  let routes = null;
+  if (gym && !p.features) {
+    const G = gymRoutes({ kind, w, h, grade, lean: leanDeg, n: p.routes ?? 3, volumes: p.volumes ?? 0, rope: (p.belay ?? 'none') !== 'none' }, R);
+    relief ??= G.relief;
+    features.push(...G.features);
+    routes = G.routes;
+  } else if (gym) routes = p.routeList ?? null;
+  if (gym) {
+    const S = { kind, lean: (leanDeg * Math.PI) / 180, w, h, depth: p.depth ?? 0.3, grade, seed: p.seed ?? 1, rough: 0, features, surface: 'gym', routes, belay: p.belay ?? 'none', topOut: p.topOut === true, topRope: (p.belay ?? 'none') !== 'none' || p.topRope === 'top rope' };
+    if (relief?.length) S.relief = relief;
+    return S;
+  }
   if (natural && !p.features) {
     const N = naturalRock({ kind, w, h, grade, sp }, R);
     relief ??= N.relief;
@@ -182,6 +215,88 @@ export function rockSpec(p = {}) {
   const S = { kind, lean: (leanDeg * Math.PI) / 180, w, h, depth: p.depth ?? Math.max(0.8, h * 0.25 + Math.abs(Math.tan((leanDeg * Math.PI) / 180)) * h * 0.5), grade, seed: p.seed ?? 1, rough: p.rough ?? 0.003, features, topRope: p.topRope === 'top rope' || p.topRope === true };
   if (relief?.length) S.relief = relief;
   return S;
+}
+
+/** The colours of a gym's holds (one per route): name, the resin's colour. */
+export const HOLD_COLOURS = [
+  ['yellow', '#f0c018'], ['green', '#2f9e4a'], ['blue', '#1f66c8'], ['red', '#d02a2e'], ['purple', '#7440a8'],
+  ['orange', '#ee7418'], ['black', '#232326'], ['white', '#e8e6e0'], ['pink', '#e2589a'], ['teal', '#1b9a9a'],
+];
+/** Grades by difficulty (0 easiest … 5): a boulder's (Fontainebleau) and a rope route's (French). */
+export const GYM_GRADES = { boulder: ['4', '5', '6A', '6B', '6C+', '7A'], rope: ['5a', '5c', '6a', '6b+', '6c+', '7a+'] };
+/** The hold mix per difficulty (jug, ledge, crimp, sloper, pocket, flake, underflake). */
+const ROUTE_MIX = [
+  { jug: 8, ledge: 3, flake: 1 },
+  { jug: 6, ledge: 2, crimp: 1, flake: 1.5 },
+  { jug: 4, ledge: 2, crimp: 2.5, sloper: 1, flake: 1.5, pocket: 0.5 },
+  { jug: 2.5, ledge: 1, crimp: 3, sloper: 1.5, flake: 1.5, pocket: 1, underflake: 0.5 },
+  { jug: 1.5, ledge: 1, crimp: 4, sloper: 2, pocket: 1.5, flake: 1.5, underflake: 0.7 },
+  { jug: 1, crimp: 5, sloper: 2.5, pocket: 2, flake: 1.5, underflake: 1 },
+];
+
+/**
+ * A gym's wall set with routes (PLAN3 DR), where a crag's rock has its own holds: n routes side
+ * by side, each a line up the wall (swaying a little) of resin holds in its own colour, its grade
+ * by the wall's (easy: 4–5 / 5a–5c … hard: 6C+–7A / 6c+–7a+) and its moves by its grade: holds every
+ * ~0.3 m (jugs, ledges) to ~0.45 m (crimps, slopers, pockets), stepping left and right of the line;
+ * on a steep wall (a cave, a roof) bigger holds for the same grade, as setters do. Foot chips of
+ * its colour between them; two start holds low down (a feature's `route`: its index, `start`).
+ * Volumes (plywood pyramids and triangles) bolted on where asked, the routes' holds on them too.
+ * → { features, relief, routes: [{ id, u, colour, hex, grade, d }] }
+ */
+function gymRoutes({ kind, w, h, grade, lean = 0, n = 3, volumes = 0, rope = false }, R) {
+  const features = [], relief = [], routes = [];
+  for (let k = 0; k < volumes; k++) {
+    const r = 0.38 + R() * 0.35;
+    relief.push({ type: 'volume', shape: R() < 0.4 ? 'tri' : 'pyramid', u: +(-w / 2 + r + R() * (w - 2 * r)).toFixed(3), v: +(0.9 + R() * Math.max(0.2, h - 1.8)).toFixed(3), r: +r.toFixed(3), a: +(0.12 + R() * 0.16).toFixed(3), rot: +((R() - 0.5) * 1.2).toFixed(3), long: +(0.8 + R() * 0.6).toFixed(3) });
+  }
+  const base = { easy: 0, medium: 2, hard: 3.5 }[grade] ?? 2;
+  const steep = lean > 30 ? 2 : lean > 15 ? 1 : 0;
+  const used = new Set();
+  for (let r = 0; r < n; r++) {
+    // (each route its own colour: none twice on a wall)
+    let c = Math.floor(R() * HOLD_COLOURS.length);
+    while (used.has(c)) c = (c + 1) % HOLD_COLOURS.length;
+    used.add(c);
+    const d = Math.max(0, Math.min(5, Math.round(base + (n > 1 ? (r / (n - 1) - 0.5) * 2.2 : 0) + (R() - 0.5))));
+    const u0 = -w / 2 + (w * (r + 0.5)) / n;
+    const room = w / n / 2 - 0.12;
+    const sway = Math.min(0.2, room * 0.5), ph = R() * 6.28;
+    const line = (v) => u0 + sway * Math.sin(v * 1.1 + ph);
+    const mix = Object.entries(ROUTE_MIX[Math.max(0, d - steep)]);
+    const tot = mix.reduce((s, [, k]) => s + k, 0);
+    const pick = () => {
+      let q = R() * tot;
+      for (const [t, k] of mix) if ((q -= k) <= 0) return t;
+      return mix[0][0];
+    };
+    const dv = 0.29 + 0.03 * d;
+    const side = Math.min(room, 0.16 + 0.03 * d);
+    const put = (type, u, v, size, o = {}) => features.push({ type, u: +Math.max(-w / 2 + 0.12, Math.min(w / 2 - 0.12, u)).toFixed(3), v: +v.toFixed(3), size: +size.toFixed(3), route: r, ...o });
+    // the start (marked with tape): two foot holds low either side of the route's foot, the hands on
+    // two holds either side at head height
+    put('ledge', u0 - 0.21, 0.3, 0.55);
+    put('ledge', u0 + 0.21, 0.32, 0.55);
+    put(d > 3 ? 'crimp' : 'jug', u0 - 0.24, 1.62, 1, { start: true });
+    put(d > 3 ? 'sloper' : 'jug', u0 + 0.24, 1.78, 0.9, { start: true });
+    // the line up the wall: a hold left, a hold right, foot chips between
+    let s = -1;
+    for (let v = 0.8 + R() * 0.15; v < h - 0.28; v += dv * (0.85 + 0.3 * R())) {
+      const type = v < 1.0 ? 'jug' : pick();
+      // (none crowding the start holds)
+      if (v > 1.35 && v < 2.05 && Math.abs(line(v) + s * side - u0) < 0.42) {
+        s = -s;
+        continue;
+      }
+      put(type, line(v) + s * side * (0.6 + 0.4 * R()), v, 0.85 + 0.3 * R());
+      if (R() < 0.55) put('ledge', line(v) - s * side * 0.8, v - dv * 0.45, 0.38);
+      s = -s;
+    }
+    // the top: a jug to match (or a ledge over a rope route's last clip)
+    put('jug', line(h - 0.22), h - 0.22, 1.1, { top: true });
+    routes.push({ id: r, u: +u0.toFixed(3), colour: HOLD_COLOURS[c][0], hex: HOLD_COLOURS[c][1], d, grade: GYM_GRADES[rope ? 'rope' : 'boulder'][d] });
+  }
+  return { features, relief, routes, kind };
 }
 
 /**
@@ -615,7 +730,7 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
     // (a crack's ends: nothing to hold)
     if (g[0].f.type === 'crack' && (cls === 'up' || cls === 'down')) continue;
     void maxUp;
-    holds.push({ curv: +curv.toFixed(1), turn: +(thMax - thMin).toFixed(2), p: c, n: nn, pullDir: nn, kind, size: +Math.max(size, 0.02).toFixed(3), depth: +depth.toFixed(3), off, foot: cls === 'up', cls, from: g[0].f.type });
+    holds.push({ curv: +curv.toFixed(1), turn: +(thMax - thMin).toFixed(2), p: c, n: nn, pullDir: nn, kind, size: +Math.max(size, 0.02).toFixed(3), depth: +depth.toFixed(3), off, foot: cls === 'up', cls, from: g[0].f.type, ...(g[0].f.route != null ? { route: g[0].f.route } : {}) });
   }
   // pinches: two side-pulls facing each other, close (a crack's walls, a flake's two sides)
   const sides = holds.filter((h) => h.kind === 'sidepull');
@@ -626,7 +741,7 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
       const dx = b.p[0] - a.p[0];
       if (Math.sign(dx) !== Math.sign(a.n[0]) || Math.hypot(dx, b.p[1] - a.p[1], b.p[2] - a.p[2]) > 0.12) continue;
       a.pinch = b.pinch = true;
-      holds.push({ p: mid(a.p, b.p), n: norm([0, 0.3 + Math.max(0, a.n[1] + b.n[1]) / 2, 1]), pullDir: [0, 1, 0], kind: 'pinch', size: Math.abs(dx), depth: 0.05, off: 0, foot: false, cls: 'pinch', from: a.from });
+      holds.push({ p: mid(a.p, b.p), n: norm([0, 0.3 + Math.max(0, a.n[1] + b.n[1]) / 2, 1]), pullDir: [0, 1, 0], kind: 'pinch', size: Math.abs(dx), depth: 0.05, off: 0, foot: false, cls: 'pinch', from: a.from, ...(a.route != null && a.route === b.route ? { route: a.route } : {}) });
     }
   // a flake's two sides (facing away from each other, a flake's thickness apart): a pinch of it too,
   // its side-pulls kept (a side-pull or a gaston by which way he pulls: ai/climbTech.js)
@@ -637,7 +752,7 @@ export function extractHolds(S, sdf = rockSDF({ ...S, rough: 0 })) {
       const dx = b.p[0] - a.p[0];
       if (Math.sign(dx) === Math.sign(a.n[0]) || Math.abs(dx) > 0.06 || Math.abs(b.p[1] - a.p[1]) > 0.08) continue;
       a.flakePinch = b.flakePinch = true;
-      holds.push({ p: mid(a.p, b.p), n: norm([0, 0.35, 1]), pullDir: [0, 1, 0], kind: 'pinch', size: Math.max(a.size, 0.05), depth: 0.04, off: 0, foot: false, cls: 'pinch', from: 'flake' });
+      holds.push({ p: mid(a.p, b.p), n: norm([0, 0.35, 1]), pullDir: [0, 1, 0], kind: 'pinch', size: Math.max(a.size, 0.05), depth: 0.04, off: 0, foot: false, cls: 'pinch', from: 'flake', ...(a.route != null && a.route === b.route ? { route: a.route } : {}) });
     }
   holds = holds.filter((h) => !(h.kind === 'sidepull' && h.pinch));
   // (a crack's two walls: one jam where both are)

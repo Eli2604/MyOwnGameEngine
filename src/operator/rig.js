@@ -2514,6 +2514,124 @@ const ACT_CLIPS = {
     p.lG = p.rG = p.lH = p.rH = 0;
     return HANDS_FRONT(p, [0.22 + 0.04 * sin(f * 2 + 1), 1.12 + 0.06 * sin(f * 3), 0.32], [-0.24 + 0.07 * sin(f * 2), 1.2 + 0.1 * sin(f * 3 + 0.5), 0.36 + 0.05 * cos(f * 2)]);
   }],
+  // ---- the climbing gym (sim/climbGym.js, PLAN3 DR): warming up, chalking, belaying, training, the bar
+  // warming up: arms up and a side bend each way, arm circles, then a fold forward, hands to the shins
+  stretch: [7.2, (t, u) => {
+    const p = handsFree(stance(pose0()));
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    if (t < 2.6) {
+      const s = sin((TAU * t) / 2.6);
+      p.spine = [0, 0, 0.32 * s];
+      p.head = [-0.1, 0, 0.15 * s];
+      return HANDS_FRONT(p, [0.12 - 0.25 * s, 1.98 - 0.08 * Math.abs(s), 0.05], [-0.12 - 0.25 * s, 1.98 - 0.08 * Math.abs(s), 0.05]);
+    }
+    if (t < 4.8) {
+      const a = (TAU * (t - 2.6)) / 1.1;
+      p.head = [0.02, 0, 0];
+      return HANDS_FRONT(p, [0.42 + 0.05 * cos(a), 1.42 + 0.32 * sin(a), 0.32 * cos(a)], [-0.42 - 0.05 * cos(a), 1.42 + 0.32 * sin(a + 0.4), 0.32 * cos(a + 0.4)]);
+    }
+    const e = env(t, 4.8, 5.6, 6.6, 7.2);
+    p.spine = [1.05 * e, 0, 0];
+    p.head = [0.2 * e, 0, 0];
+    p.thighR[0] = p.thighL[0] = -0.12 * e;
+    return HANDS_FRONT(p, lerpA([0.2, 0.9, 0.2], [0.14, 0.42, 0.42], e), lerpA([-0.2, 0.9, 0.2], [-0.14, 0.42, 0.42], e));
+  }],
+  // chalking up: both hands into the bag at the back of the waist, then rubbed together before the chest
+  chalkUp: [2.2, (t, u) => {
+    const p = handsFree(stance(pose0())), f = TAU * u;
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    const back = env(t, 0.05, 0.35, 0.9, 1.2);
+    p.spine = [0.08 - 0.1 * back, 0.12 * back, 0];
+    p.head = [0.15 * (1 - back), 0, 0];
+    const rub = 0.05 * sin(f * 6);
+    return HANDS_FRONT(p, lerpA([0.05 + rub, 1.2, 0.3], [0.08, 0.95, -0.2], back), lerpA([-0.05 - rub, 1.18, 0.31], [-0.06, 0.95, -0.2], back));
+  }],
+  // tying in: the rope through the harness's loops, a figure eight dressed and checked, head down
+  tieIn: [5.5, (t, u) => {
+    const p = handsFree(stance(pose0())), f = TAU * u;
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    p.spine = [0.22, 0, 0];
+    p.head = [0.55, 0.05 * sin(f * 2), 0];
+    const k = sin(f * 3), j = cos(f * 5);
+    return HANDS_FRONT(p, [0.08 + 0.05 * k, 1.0 + 0.06 * j, 0.24], [-0.07 + 0.05 * j, 0.98 + 0.07 * k, 0.26]);
+  }],
+  // belaying: feet apart at the wall's foot, looking up at the climber, the guide hand up the rope,
+  // the brake hand low by the hip; taking in (the brake hand pulled down and back, the guide hand sliding)
+  belay: [2.6, (t, u) => {
+    const p = handsFree(stance(pose0())), f = TAU * u;
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    p.thighR = [0.1, 0, -0.12]; p.thighL = [-0.18, 0, 0.12];
+    p.spine = [-0.08, 0.06 * sin(f), 0];
+    p.head = [-0.62 + 0.06 * sin(f * 2), 0.08 * sin(f), 0];
+    const take = Math.max(0, sin(f));
+    return HANDS_FRONT(p, [0.1, 1.38 + 0.1 * take, 0.3], [-0.2, 0.92 - 0.08 * take, 0.12 - 0.06 * take]);
+  }],
+  // hanging from a hangboard: arms straight up, shoulders engaged, knees bent, a little swing
+  hang: [3.0, (t, u) => {
+    const p = pose0(), f = TAU * u;
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    p.thighR = [-0.45, 0, -0.04]; p.thighL = [-0.4, 0, 0.04]; p.shinR = [1.05, 0, 0]; p.shinL = [1.0, 0, 0]; p.footR = [0.3, 0, 0]; p.footL = [0.3, 0, 0];
+    p.hips = [0.04 * sin(f), 0, 0];
+    p.spine = [-0.05, 0, 0];
+    p.head = [-0.15, 0, 0];
+    return HANDS_FRONT(p, [0.22, 1.98, 0.06], [-0.22, 1.98, 0.06]);
+  }],
+  // the campus board: hanging on its rungs, a hand thrown up a rung at a time, feet off, legs swinging
+  campus: [2.4, (t, u) => {
+    const p = pose0(), f = TAU * u;
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    p.thighR = [-0.6, 0, -0.05]; p.thighL = [-0.55, 0, 0.05]; p.shinR = [0.9, 0, 0]; p.shinL = [0.95, 0, 0];
+    p.hips = [0.12 * sin(f * 2), 0, 0];
+    p.head = [-0.3, 0, 0];
+    const up = (ph) => 0.22 * Math.floor(((u + ph) % 1) * 4) / 3;
+    return HANDS_FRONT(p, [0.17, 1.78 + up(0), 0.22], [-0.17, 1.78 + up(0.12), 0.22]);
+  }],
+  // shaking out: standing, the arms hanging, the hands shaken loose, a wince
+  shakeOut: [1.6, (t, u) => {
+    const p = handsFree(stance(pose0())), f = TAU * u;
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    p.spine = [0.08, 0, 0];
+    p.head = [0.12, 0.2 * sin(f), 0];
+    return HANDS_FRONT(p, [0.3, 0.78 + 0.06 * sin(f * 8), 0.08], [-0.3, 0.8 + 0.06 * sin(f * 8 + 1.3), 0.08]);
+  }],
+  // paying: the card held to the reader on the counter, a tap, back
+  payCard: [1.6, (t) => {
+    const p = handsFree(stance(pose0()));
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    const e = env(t, 0.1, 0.5, 1.0, 1.4);
+    p.spine = [0.12 * e, 0, 0];
+    p.head = [0.35 * e, 0, 0];
+    return HANDS_FRONT(p, [0.22, 0.92, 0.12], lerpA([-0.18, 1.0, 0.25], [-0.1, 1.1, 0.55], e));
+  }],
+  // walking with a drink in the right hand before him (a cup, a glass, a bottle), the left swinging
+  carryDrink: [1.1, (t, u) => {
+    const p = walkLegs(pose0(), TAU * u, 0.34), f = TAU * u;
+    p.spine = [0.02, -0.05 * sin(f), 0];
+    p.head = [0.12, 0, 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.24, 0.92 + 0.03 * sin(f), 0.06 + 0.12 * sin(f)], [-0.17, 1.05 + 0.01 * sin(f * 2), 0.32]);
+  }],
+  // the barista at his machine: grinding, tamping, the portafilter locked in, the jug of milk under the steam wand
+  makeCoffee: [8.0, (t, u) => {
+    const p = handsFree(stance(pose0())), f = TAU * u;
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    p.spine = [0.14, 0, 0];
+    p.head = [0.35, 0, 0];
+    if (t < 2) return HANDS_FRONT(p, [0.12, 1.08, 0.42], [-0.1, 1.12 + 0.02 * sin(f * 24), 0.45]);
+    if (t < 3.2) return HANDS_FRONT(p, [0.1, 1.0, 0.38], [-0.02, 1.0 + 0.05 * Math.max(0, sin((t - 2) * 9)), 0.36]);
+    if (t < 4.2) return HANDS_FRONT(p, [0.08, 1.2, 0.48], [-0.12, 1.22, 0.5]);
+    return HANDS_FRONT(p, [0.16, 1.02 + 0.02 * sin(f * 9), 0.46], [-0.04, 1.05, 0.48 + 0.02 * sin(f * 7)]);
+  }],
   // the keeper wiping his counter: a cloth going round under the right hand, the left on the counter
   wipeBar: [2.4, (t, u) => {
     const p = handsFree(stance(pose0())), f = TAU * u;
