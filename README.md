@@ -26,8 +26,11 @@ npm run serve      # the app without a bundler: http://localhost:5173/
 Then open:
 
 - **<http://localhost:5173/>**: the editor and the world (Play, Edit world, Rig).
-- **<http://localhost:5173/showcase.html>**: a tour of every feature, a card for each with its link
-  and how to try it. Start here to see what the engine does.
+- **<http://localhost:5173/showcase.html>**: a tour of every feature, a card for each with what you
+  will see and its links. Start here to see what the engine does.
+- **<http://localhost:5173/help.html>**: the help: the controls (from your key bindings), the
+  editor's modes, and how to try each showcase card. **F1** opens it over the showcase, the editor
+  and the game, on the page for where you are.
 
 `npm run serve` (`scripts/serve.mjs`) serves the source as it is, with an import map for `three`
 and `lil-gui`; nothing is built. Where Vite can run, `npm run dev` does the same with a bundler,

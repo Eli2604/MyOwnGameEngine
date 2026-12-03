@@ -530,8 +530,9 @@ mm/h, 0–1), `&storm=1` (a gale with rain), `&time=21:30&day=240` (or `&date=20
 `&clock=running&timeSpeed=60`, `&lat=51.5` (the sky's clock), `&riot=60` (a riot of 60 in the city once it is there: src/city/riot.js), `&erupt=1` (the island volcano erupts straight
 away). For example `?scenario=fantasy&zone=island&wind=8&erupt=1`.
 
-**F1** shows or hides the information pane (the scene, its description and the figures); it
-is hidden at the start. In a scene of several zones (the carrier), *Scene objects › Zone*
+**F2** (F1 before PLAN3 DN; rebindable, action `info`) shows or hides the information pane (the
+scene, its description and the figures); it is hidden at the start. **F1** opens the help (*Help*
+below). In a scene of several zones (the carrier), *Scene objects › Zone*
 takes you to any of them and lists its objects.
 
 ## The game menu (Play)
@@ -631,6 +632,57 @@ headless Chrome driven over CDP (`BrowsingInstanceNotSwapped`; `npm run serve` a
 `no-store`, which keeps a page out of it); without it, after going back the old page's memory is
 the renderer's garbage until a GC (~900 MB → ~300 MB after one) and the GPU process keeps ~650 MB
 against ~300 MB before the scene, with or without the teardown (~20–90 MB less with it).
+
+### Help: the how-to for the showcase, the editor and the game (PLAN3 DN)
+
+The showcase's cards only pitch what they are about (a title, one to three sentences, the links, and
+**How to ▸**); the how-to is in **the help** (help.html, src/ui/help.js). One topic is shown at a time,
+named by the address (`help.html#controls-move`; a section's id, `#sec-controls`, shows all of it),
+in a tree on the left with a search over every topic (`/`), the pane the showcase has too: one
+module for both, src/ui/navPane.js and navPane.css (`createNavPane({ block, item, store, single,
+links })`; `single` for the help, `addText` for words an item is found by: the showcase adds each
+card's help topic, so its search still finds a card by a key or a source file).
+
+**How it is organised** (the `<h2>` sections, each a `<div class="topics">` of `<article
+class="topic" id="…">` with an `<h3>`):
+
+- **Start here**: the help itself, the showcase, the options of a scene's address.
+- **Controls**: walking, acting and fighting, weapons and tools, gear, the camera, vehicles and
+  mounts, the game keys, the gamepad, the game menu. Their tables are built from the bindings
+  (src/ui/helpControls.js): `<table class="bind" data-controls="Move">` lists a group of
+  ui/settings.js ACTIONS, `data-actions="view,bulletCam"` those actions, `data-pad="all"` every
+  gamepad button, `<kbd data-action="interact">E</kbd>` the key bound now. They show the player's own
+  keys (a rebound key with its default beside it) and follow a change made in another tab.
+- **The editor**: at a glance, ▶ Play, ✎ Edit world, ⛰ Terrain, 🎬 Movie, scene files, the Rig,
+  Groups, Objects, models, Story, its keys: the user's how-to, not this document's internals.
+- Then **one topic per showcase card**, in the showcase's sections, its id the card's
+  (`showcase.html#crag` ↔ `help.html#crag`): *What you'll see* (the card's detail, moved),
+  *How to try it* (its keys and steps), *Open it* (its links, and back to its card), *Source files*.
+  The editor's cards (scene files, the Rig, models, Story, Terrain, the game menu) are the editor's
+  and the controls' topics.
+
+**Opening it**: over the page, in a frame (src/ui/helpOverlay.js `createHelpOverlay`:
+`help.html?embed=1#topic`), so the showcase's warmed scene and the editor's world stay as they were;
+Esc, F1 or ✕ Close shut it. **F1** is the action `help` (ui/settings.js, Game group, rebindable in the
+game menu): in the editor it opens the mode's topic (`HELP_FOR_MODE`, `helpTopicFor`: the Movie's
+with its panel up, the controls while walking); in the showcase the card in view. The editor's top
+bar has **? Help** at the end of its top row (TopBar `onHelp`); the showcase has Help in its header
+and at the top of its pane, and each card's How to ▸ (Ctrl+click: a tab of its own). The help's
+links go to the page under it (postMessage `help:link`): a scene opens in the showcase's page
+(showcaseHost `open`) or the editor's (main.js `openPage`), a card's link scrolls the showcase to it,
+anything else opens a tab. The showcase host leaves help links alone. help.html opened by itself is
+an ordinary page (its links go where they say).
+
+**Adding a topic**: an `<article class="topic" id="my-topic">` with its `<h3>` (and a `<p
+class="lede">`) in the section it belongs to in help.html; it is in the tree and the search at once.
+A new showcase card gets its topic of the same id and a `<a class="how" href="./help.html#<id>">How
+to ▸</a>`; a new editor mode an entry in `HELP_FOR_MODE`; a new key binding is in the controls'
+tables by itself (its group's table). test/help.test.js checks that every card has its topic, every
+link to a topic or card exists, the tables match the bindings and F1 is the help's alone.
+
+**The key change**: the scene information (the pane with the scene, its description and its
+figures) moved from F1 to **F2** (action `info`). Settings saved before keep working: their F1 goes
+to the help and the information to F2 (or to no key, if the player had put F2 on something else).
 
 ### Subtitles, the profiler
 
