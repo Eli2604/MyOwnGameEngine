@@ -28,6 +28,8 @@ import { CrowdFigures, CROWD_FIG, CROWD_ASTRIDE, figureLook, seedOf } from './cr
 import { teamLooks } from '../ai/friendlyFire.js';
 import { BOARD, SIT_DUCK, ALIGHT } from '../sim/occupants.js';
 import { riderIK, dismountPose, DISMOUNT_T } from './riderIK.js';
+import { ClimbRouteView } from './climbRoute.js';
+import { climbRouteView } from '../ui/routeToggle.js';
 import { riderAnim, bikeToWorld, bikeFrame, BIKE_GEO, HIP_UP, RIDER_DROP } from '../sim/bikeDynamics.js';
 
 /**
@@ -797,6 +799,8 @@ export class EnemyRenderer {
       }
     });
     this.standIns(far.length ? waiting.concat(far) : waiting, time);
+    // the climbers' planned routes and their ghosts (🧗 Routes: render/climbRoute.js)
+    if (climbRouteView.on || this.routes) (this.routes ??= new ClimbRouteView(this.scene)).update(world, (e) => this.pool.of(e));
     // a mug, a plate in their hands (src/voyage/ashore.js e.handProp: at the bar, at table, at the fire)
     this.drawHandProps(list);
     // weapon lights and hand torches: the pool's few spot lights to the ones that matter most
@@ -1446,10 +1450,10 @@ export function climbIK(P, near = true) {
       : side.clone().multiplyScalar(0.6).addScaledVector(out, 1).addScaledVector(torso, -0.4);
     const t = P.tech?.[s];
     knee[s] =
-      t === 'flagRear' ? side.clone().multiplyScalar(-0.5).addScaledVector(out, 0.8).addScaledVector(torso, -0.3)
-      : t === 'flagIn' ? side.clone().multiplyScalar(-0.6).addScaledVector(out, 1).addScaledVector(torso, 0.2)
+      t === 'flagRear' ? side.clone().multiplyScalar(-0.4).addScaledVector(out, 1).addScaledVector(torso, -0.25)
+      : t === 'flagIn' ? side.clone().multiplyScalar(-0.5).addScaledVector(out, 1.1).addScaledVector(torso, 0.2)
       : t === 'flagOut' || t === 'flag' ? side.clone().multiplyScalar(1).addScaledVector(out, 0.5)
-      : P.foot?.[s]?.edge === 'outside' && t !== 'drop' ? side.clone().multiplyScalar(-0.2).addScaledVector(out, 0.8).addScaledVector(torso, -0.5)
+      : P.foot?.[s]?.edge === 'outside' && t !== 'drop' ? side.clone().multiplyScalar(-0.15).addScaledVector(out, 1).addScaledVector(torso, -0.45)
       : t === 'drop' ? torso.clone().multiplyScalar(-1).addScaledVector(side, -0.45).addScaledVector(out, 0.45)
       : t === 'heel' || t === 'toeHook' ? side.clone().multiplyScalar(0.35).addScaledVector(torso, 0.4).addScaledVector(out, 1)
       // (topping out, ai/climbAI.js topOutStep: the knee up forward over the top, then standing on it)

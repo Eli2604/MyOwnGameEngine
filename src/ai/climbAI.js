@@ -227,12 +227,21 @@ export function stepAIClimb(m, dt) {
     C.from.mid = mid?.ok && !mid.hang ? mid.com : null;
     C.from.midUp = C.from.mid ? mid.up : null;
     C.from.kind = step?.kind ?? 'static';
+    // (a foot back on from a flag behind or across the other: it uncrosses on its way)
+    C.from.fromFlag = !hand && !cl.limbs[m2.limb] && /^flag/.test(C.pose?.tech?.[m2.limb.slice(-1)] ?? '');
     // (tired, his feet go on less cleanly: now and then one set down off its spot and put right)
     C.from.sloppy = !hand && (cl.tired ?? 0) + (C.level === 'regular' ? 0.15 : 0) > 0.3 && (((P?.i ?? 0) + Math.floor(cl.t)) % 3 === 0);
     const undo = cl.limbs[m2.limb];
     cl.last = m2.limb; // (the next move: the other kind of limb, across from this one: nextMove)
     cl.limbs[m2.limb] = { hold: m2.hold, grip: hand ? (step?.grip ?? gripFor(m2.hold, m2.limb, cl.com, cl)) : null };
+    // (his route's flag for this reach: that foot off its hold, out as a counterweight; eased out in poseOf)
+    const flagUndo = step?.flagOff ? cl.limbs[step.flagOff] : null;
+    if (flagUndo) {
+      C.from.flag = { limb: step.flagOff, p: (flagUndo.hold?.p ?? flagUndo.p).slice() };
+      cl.limbs[step.flagOff] = null;
+    }
     if (!settle(cl).ok) {
+      if (flagUndo) cl.limbs[step.flagOff] = flagUndo;
       if (step) {
         // (a planned move that does not hold him as he is: back, and his route read again)
         cl.limbs[m2.limb] = undo;
@@ -283,7 +292,9 @@ function startTopOut(C) {
   const on = (dx, back) => [x + dx, S.h, zl - back];
   const face = (dx, y) => [x + dx, y, y * F.t + 0.03];
   const hands0 = { L: L(P.hands.L) ?? add(com, [-0.25, 0.9, 0.1]), R: L(P.hands.R) ?? add(com, [0.25, 0.9, 0.1]) };
-  const feet0 = { L: L(P.feet.L) ?? face(-0.15, com[1] - 0.8), R: L(P.feet.R) ?? face(0.15, com[1] - 0.8) };
+  // (a foot flagged behind or across the other: back on its own side as he tops out, not crossed)
+  const flagged = (s) => /^flag/.test(P.tech?.[s] ?? '');
+  const feet0 = { L: (!flagged('L') && L(P.feet.L)) || face(-0.15, com[1] - 0.8), R: (!flagged('R') && L(P.feet.R)) || face(0.15, com[1] - 0.8) };
   const K = TOP_OUT.keys;
   // (his left at −x: ai/climb.js sideX)
   const handsTop = { L: on(-0.24, 0.18), R: on(0.24, 0.18) };
@@ -600,6 +611,11 @@ export function poseOf(m, dt = 0) {
       to = add(to, mul([sideX(C.from.limb) * 0.05, 0.035, 0], miss));
     }
     if (to && t < 1) pts[C.from.limb] = C.from.p.map((v, i) => v + (to[i] - v) * el + F.N[i] * Math.sin(Math.PI * el) * 0.1);
+    // (a foot taken off to flag for this reach: eased out to the flag in the weight shift)
+    if (C.from.flag && b.flag?.limb === C.from.flag.limb && t < 0.45) {
+      const k = smooth(t / 0.45);
+      C.flagEase = { limb: C.from.flag.limb, p: C.from.flag.p.map((v, i) => v + (b.flag.p[i] - v) * k + F.N[i] * Math.sin(Math.PI * k) * 0.08) };
+    } else C.flagEase = null;
     if (t >= 1) {
       C.from = null;
       C.moveE = 0;
@@ -641,7 +657,8 @@ export function poseOf(m, dt = 0) {
     pts[R.hand] = add(add(sh, [Math.sin(tt * 17) * 0.035, -D.arm * 0.92, 0]), mul(F.N, 0.1 + Math.sin(tt * 11) * 0.02));
   }
   C.drawn = { com, up };
-  C.pose = climbPose(cl, W, com, up, pts, { shake: R?.hand ?? null });
+  if (C.flagEase && !C.from) C.flagEase = null;
+  C.pose = climbPose(cl, W, com, up, pts, { shake: R?.hand ?? null, flagAt: C.flagEase });
   m.p = [C.pose.hips[0], C.pose.hips[1] - 0.97, C.pose.hips[2]];
   m.yaw = C.pose.yaw;
   return C.pose;
@@ -662,7 +679,7 @@ export function climbPose(cl, W, com, up, pts, o = {}) {
     if (pts[l]) continue;
     // a flag (ai/climbTech.js flagOptions, chosen in his statics): out, behind or inside
     if (b.flag?.limb === l && !b.hang) {
-      pts[l] = b.flag.p;
+      pts[l] = o.flagAt?.limb === l ? o.flagAt.p : b.flag.p;
       tech[l.slice(-1)] = b.flag.kind;
       continue;
     }

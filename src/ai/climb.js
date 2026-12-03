@@ -1,6 +1,6 @@
 import { HOLD_KIND, faceFrame, holdsNear } from '../models/climbRock.js';
 import { bodyStats, bf, isAverage, legK, AVG } from '../sim/body.js';
-import { GRIPS, gripFor, flagOptions, footEdges } from './climbTech.js';
+import { GRIPS, gripFor, flagOptions, footEdges, supportOf } from './climbTech.js';
 
 /**
  * The climber on a rock face (docs/plans/PLAN1.md 5), pure: in the rock's own frame (models/climbRock.js:
@@ -433,7 +433,10 @@ export function bodyPosition(contacts, F, opts = {}) {
     const sol = solveForces(cs, flag ? add(com, flag.shift) : com, opts);
     if (!sol.ok) return { reach: true, sol };
     // (a turned pelvis is work too: a drop knee only where it pays; a flag a little, an inside flag more)
-    const cost = sol.armForce + 0.02 * (d - 0.3) ** 2 + 0.04 * Math.abs(twist) + (flag ? (flag.kind === 'flagIn' ? 0.06 : 0.02) : 0);
+    // (and his weight over his support: his centre of mass's line inside the span of his holds, over
+    // his feet where he can: the support model of ai/climbTech.js supportOf)
+    const sup = supportOf(contacts, flag ? add(com, flag.shift) : com);
+    const cost = sol.armForce + 0.02 * (d - 0.3) ** 2 + 0.04 * Math.abs(twist) + (flag ? (flag.kind === 'flagIn' ? 0.06 : 0.02) : 0) + 0.8 * sup.offAll + 0.1 * Math.min(0.5, sup.offFeet);
     return { reach: true, ok: true, com, d, up, tech, twist, hang: !feetOn, sol, cost, flag: flag ? { limb: flag.limb, kind: flag.kind, p: flag.foot } : null };
   };
   let best = null;
@@ -583,7 +586,7 @@ export function bestMove(cl, limb, dir = [0, 1, 0], opts = {}) {
   // (each limb on its own side of its pair: the left foot not across the right, the hands not crossed
   // over: a hand may come to the other's side by a little, matching on a hold beside it)
   const pair = (hand ? (limb === 'handL' ? 'handR' : 'handL') : limb === 'footL' ? 'footR' : 'footL');
-  const px = (cl.limbs[pair]?.hold?.p ?? cl.limbs[pair]?.p)?.[0];
+  const px = (cl.limbs[pair]?.hold?.p ?? cl.limbs[pair]?.p)?.[0] ?? (hand ? null : com[0] - side * 0.1);
   const ownSide = (h) => px == null || (h.p[0] - px) * side >= (hand ? -0.06 : 0.04);
   const cand = holdsNear(cl.H, root, reach, (h) => !taken.has(h) && (hand ? h.kind !== 'smear' : h.foot) && ownSide(h) && (!opts.allow || opts.allow(h, limb)));
   let best = null;

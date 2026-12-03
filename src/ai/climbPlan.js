@@ -28,7 +28,7 @@ import { gripFor, gripCost, moveKind, stepTired, REACH, TIRE } from './climbTech
  * He climbs it (ai/climbAI.js) and replans from where he is when a hold breaks (`breakHold`), when
  * a planned stance does not hold him, or when he is stuck.
  */
-export const PLAN = { beam: 3, k: 3, depth: 70, budget: 6, perMetre: 1.6 / 0.45 };
+export const PLAN = { beam: 3, k: 3, tries: 9, depth: 70, budget: 6, perMetre: 1.6 / 0.45 };
 /** A move's added cost by its kind (ai/climbTech.js moveKind). */
 export const KIND_COST = { static: 0, lockoff: 0.25, deadpoint: 0.8, dyno: 2.2, match: 0.15, highStep: 0.15, rockover: 0.2, footSwap: 0.25, step: 0 };
 const LEVELS = { novice: 0, regular: 1, veteran: 2, elite: 3 };
@@ -68,7 +68,7 @@ export function planJob(H, start, opts = {}) {
   const L = LEVELS[level] ?? 1;
   const dynos = opts.dynos ?? L >= 3;
   const ctx = { level, pump: { handL: 0, handR: 0 }, com: null };
-  const job = { done: false, result: null, evals: 0, ms: 0 };
+  const job = { done: false, result: null, evals: 0, ms: 0, peek: () => ({ depth, beam, best }) };
   const startLimbs = {};
   for (const l of LIMBS) startLimbs[l] = cl0.limbs[l] ? { ...cl0.limbs[l] } : null;
   if (!cl0.body?.ok) {
@@ -81,11 +81,12 @@ export function planJob(H, start, opts = {}) {
   const hEst = (limbs) => Math.max(0, top - Math.max(at(limbs.handL)?.[1] ?? -9, at(limbs.handR)?.[1] ?? -9)) * PLAN.perMetre;
   let beam = [{ limbs: startLimbs, body: cl0.body, last: cl0.last ?? null, g: 0, path: [], key: keyOf(startLimbs) }];
   let depth = 0;
+  let lastBeam = [];
   let best = topped(startLimbs) ? beam[0] : null;
   const seen = new Map();
 
   /** The children of a stance: the next limb by turns, its best holds, each tried in full. */
-  const expand = (st) => {
+  const expand = (st, wide = false) => {
     const out = [];
     const y = (l) => at(st.limbs[l])?.[1] ?? (l.startsWith('hand') ? -Infinity : Infinity);
     const hands = ['handL', 'handR'], feet = ['footL', 'footR'];
@@ -94,8 +95,12 @@ export function planJob(H, start, opts = {}) {
     const across = (ls) => [...ls].sort((a, b) => y(a) + (last && a.slice(-1) === last.slice(-1) ? 0.25 : 0) - (y(b) + (last && b.slice(-1) === last.slice(-1) ? 0.25 : 0)));
     const handsFirst = gap < 0.95 || (gap < 1.55 && !last?.startsWith('hand'));
     // (a foot off the rock: back on first)
-    const off = feet.filter((f) => !st.limbs[f]);
-    const order = off.length ? off : handsFirst ? [across(hands)[0], across(feet)[0], across(hands)[1]] : [across(feet)[0], across(hands)[0], across(feet)[1]];
+    // (a foot cut loose: back on first; one off to flag for a reach goes on in its turn)
+    const off = feet.filter((f) => !st.limbs[f] && f !== st.flagged);
+    // (nothing from those: every limb, every hold in reach: wide)
+    // (the flagged foot back on at the next foot's turn)
+    const fo = st.flagged && !st.limbs[st.flagged] ? [st.flagged, ...feet.filter((f) => f !== st.flagged)] : across(feet);
+    const order = off.length ? off : wide ? [...across(hands), ...fo] : handsFirst ? [across(hands)[0], fo[0], across(hands)[1]] : [fo[0], across(hands)[0], fo[1]];
     const com = st.body.com;
     ctx.com = com;
     order.forEach((limb, rank) => {
@@ -106,7 +111,8 @@ export function planJob(H, start, opts = {}) {
       const reach = (hand ? dims.arm + (dynos ? REACH.dyno : REACH.deadpoint) : dims.leg + 0.25);
       const from = at(st.limbs[limb]) ?? root;
       const pair = hand ? (limb === 'handL' ? 'handR' : 'handL') : limb === 'footL' ? 'footR' : 'footL';
-      const px = at(st.limbs[pair])?.[0];
+      // (the other foot off, flagged or cut: his hips' line stands for it, so the feet do not cross)
+      const px = at(st.limbs[pair])?.[0] ?? (hand ? null : com[0] - s * 0.1);
       const takenP = LIMBS.filter((l) => l !== limb && st.limbs[l]?.hold).map((l) => st.limbs[l].hold.p);
       const place = !hand && !st.limbs[limb];
       const cand = holdsNear(H, root, reach, (h) => !h.broken && (hand ? h.kind !== 'smear' : h.foot) && (px == null || (h.p[0] - px) * s >= (hand ? -0.06 : 0.04)) && !takenP.some((q) => dist(q, h.p) < (hand ? 0.05 : 0.04)) && allow(h, limb));
@@ -115,26 +121,45 @@ export function planJob(H, start, opts = {}) {
         const gain = place ? 0.1 : h.p[1] - from[1];
         if (!place && gain < (hand ? 0.06 : 0.04)) continue;
         // (a foot no higher than he can step: above his hips only as a rock-over onto a ledge)
-        if (!hand && h.p[1] > com[1] - 0.15) continue;
+        if (!hand && !place && h.p[1] > com[1] - 0.15) continue;
         const grip = hand ? gripFor(h, limb, com, { level, pump: 0 }) : null;
         const q = Math.min(gain, hand ? 0.6 : 0.5) * 2 + (h.quality ?? 0.5) * 0.8 - (grip ? gripCost(grip, level) : 0) - Math.abs(h.p[0] - com[0]) * 0.3;
         scored.push([q, h, gain, grip]);
       }
       scored.sort((a, b) => b[0] - a[0]);
-      for (const [, h, gain, grip] of scored.slice(0, K)) {
-        const limbs = { ...st.limbs, [limb]: { hold: h, grip } };
-        const key = keyOf(limbs);
+      // (the best few that hold him: tried in the quick score's order until K do, or TRIES are spent)
+      let got = 0, tries = 0;
+      for (const [, h, gain, grip] of scored) {
+        if (got >= (wide ? K + 2 : K) || (!wide && tries++ >= PLAN.tries)) break;
+        let limbs = { ...st.limbs, [limb]: { hold: h, grip } };
         const contacts = LIMBS.filter((l) => limbs[l]).map((l) => contactOf(l, limbs[l], F, ctx));
         job.evals++;
-        const b = bodyPosition(contacts, F, { dims });
+        let b = bodyPosition(contacts, F, { dims });
+        let flagOff = null;
+        // a reach that would not hold him, or only with much on his arms (a barn door): a foot off
+        // its hold and flagged as a counterweight instead, if that holds him better (ai/climbTech.js)
+        if (hand && st.limbs.footL && st.limbs.footR && (!b.ok || b.cut || b.sol.armForce > 0.45))
+          for (const f of ['footL', 'footR']) {
+            const l2 = { ...limbs, [f]: null };
+            job.evals++;
+            const b2 = bodyPosition(LIMBS.filter((l) => l2[l]).map((l) => contactOf(l, l2[l], F, ctx)), F, { dims });
+            if (b2.ok && b2.flag && !b2.hang && (!b.ok || b.cut || b2.cost < b.cost - 0.03)) (b = b2), (limbs = l2), (flagOff = f);
+          }
         if (!b.ok || (!hand && b.cut)) continue;
+        // (feet cut loose: off their holds in the stance after it)
+        if (b.cut) {
+          limbs = { ...limbs };
+          for (const l of b.cut) limbs[l] = null;
+        }
+        const key = keyOf(limbs);
         const kind = moveKind(limb, h.p, from, com, dims, { level, otherHand: hand ? at(st.limbs[pair]) : null, otherFoot: hand ? null : at(st.limbs[pair]) });
         if (kind === 'dyno' && !dynos) continue;
         if (kind === 'deadpoint' && L < 1) continue;
-        const cost = 1 + 1.2 * b.sol.armForce + (grip ? gripCost(grip, level) : 0) + (1 - (h.quality ?? 0.5)) * 0.4 + (KIND_COST[kind] ?? 0) + (b.cut ? 2 : 0) + rank * 0.25 + (last && last.slice(0, 4) === limb.slice(0, 4) ? 0.4 : 0) + (b.flag ? 0.08 : 0);
+        got++;
+        const cost = 1 + 1.2 * b.sol.armForce + (grip ? gripCost(grip, level) : 0) + (1 - (h.quality ?? 0.5)) * 0.4 + (KIND_COST[kind] ?? 0) + (b.cut ? 2 : 0) + rank * 0.25 + (last && last.slice(0, 4) === limb.slice(0, 4) ? 0.8 : 0) + (b.flag ? 0.08 : 0);
         out.push({
-          limbs, body: b, last: limb, g: st.g + cost, key, gain,
-          path: [...st.path, { limb, hold: h, grip, kind, cost: +cost.toFixed(3), gain: +gain.toFixed(3), com: b.com, up: b.up, d: b.d, twist: b.twist, tech: b.tech, edge: b.edge, flag: b.flag, hang: !!b.hang, arm: +b.sol.armForce.toFixed(3), sol: b.sol }],
+          limbs, body: b, last: limb, g: st.g + cost, key, gain, flagged: flagOff ?? (limbs[st.flagged] ? null : st.flagged ?? null),
+          path: [...st.path, { limb, hold: h, grip, kind, flagOff, cut: b.cut ?? null, cost: +cost.toFixed(3), gain: +gain.toFixed(3), com: b.com, up: b.up, d: b.d, twist: b.twist, tech: b.tech, edge: b.edge, flag: b.flag, hang: !!b.hang, arm: +b.sol.armForce.toFixed(3), sol: b.sol }],
         });
       }
     });
@@ -150,7 +175,11 @@ export function planJob(H, start, opts = {}) {
         return true;
       }
       const kids = [];
-      for (const st of beam) for (const c of expand(st)) kids.push(c);
+      for (const st of beam) {
+        let cs = expand(st);
+        if (!cs.length) cs = expand(st, true);
+        for (const c of cs) kids.push(c);
+      }
       depth++;
       // the cheapest of each stance, then the beam's best by cost so far and what is left
       const byKey = new Map();
@@ -165,7 +194,15 @@ export function planJob(H, start, opts = {}) {
         }
         if (!byKey.has(c.key) || byKey.get(c.key).g > c.g) byKey.set(c.key, { ...c, f });
       }
-      beam = [...byKey.values()].sort((a, b) => a.f - b.f).slice(0, B);
+      // (the beam kept varied: one stance per pair of hand holds first, then the rest by cost)
+      const sorted = [...byKey.values()].sort((a, b) => a.f - b.f);
+      const hk = (c) => `${c.limbs.handL?.hold?.id}|${c.limbs.handR?.hold?.id}`;
+      const seenH = new Set();
+      const pickd = [];
+      for (const c of sorted) if (pickd.length < B && !seenH.has(hk(c))) (seenH.add(hk(c)), pickd.push(c));
+      for (const c of sorted) if (pickd.length < B && !pickd.includes(c)) pickd.push(c);
+      if (pickd.length) lastBeam = pickd;
+      beam = pickd;
       // (done: a way up found and nothing left that could be cheaper)
       if (best && (!beam.length || beam[0].f >= best.g)) {
         finish();
@@ -178,7 +215,7 @@ export function planJob(H, start, opts = {}) {
 
   function finish() {
     job.done = true;
-    const end = best ?? beam.sort((a, b) => hEst(a.limbs) - hEst(b.limbs))[0] ?? null;
+    const end = best ?? (beam.length ? beam : lastBeam).sort((a, b) => hEst(a.limbs) - hEst(b.limbs))[0] ?? null;
     const steps = end?.path ?? [];
     annotate(steps, cl0, level);
     job.result = { ok: !!best, steps, cost: +(end?.g ?? 0).toFixed(2), crux: steps.crux ?? -1, rests: steps.filter((s) => s.rest).length, start: startLimbs, evals: job.evals, why: best ? null : 'no way up found' };
@@ -230,6 +267,7 @@ export function stancesOf(plan) {
   let limbs = { ...plan.start };
   for (const s of plan.steps) {
     limbs = { ...limbs, [s.limb]: { hold: s.hold, grip: s.grip } };
+    for (const l of [s.flagOff, ...(s.cut ?? [])]) if (l) limbs[l] = null;
     out.push(limbs);
   }
   return out;

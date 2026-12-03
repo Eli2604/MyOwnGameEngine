@@ -198,7 +198,7 @@ test('a climber who comes off falls limp (a ragdoll), lands hurt by the height, 
     const C = e.onRock;
     // high enough: his hands give (pumped out; his planned route tops out from lower than the old
     // greedy one did: ai/climbPlan.js)
-    if (!let_go && C && !C.fall && !C.topOut && C.cl.com[1] > 2.6) {
+    if (!let_go && C && !C.fall && !C.topOut && C.cl.com[1] > 2.85) {
       C.cl.pump.handL = C.cl.pump.handR = 1;
       let_go = true;
     }
