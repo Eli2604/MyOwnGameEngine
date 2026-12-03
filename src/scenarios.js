@@ -99,9 +99,9 @@ export const SCENARIO_ALIASES = {
   city2: { scenario: 'portCity', zone: 'city2' },
   eastgate: { scenario: 'portCity', zone: 'city2' },
   // the climbing gym in the city (PLAN3 DR, models/climbGym.js; the Crag that was a scene of its own):
-  // inside, on a busy evening, from the lobby over the bouldering hall; walking in by the door
-  crag: { scenario: 'portCity', zone: 'climbGym', weather: 'GYM_EVENING', view: { camera: [20.5, 4.6, 24.5], target: [13, 2.0, 3.5], walk: false }, walkStart: { p: [16, null, 29.2], yaw: 0 } },
-  climbGym: { scenario: 'portCity', zone: 'climbGym', weather: 'GYM_EVENING' },
+  // inside, on a busy evening (its own clock), from the lobby over the bouldering hall; walking in by the door
+  crag: { scenario: 'portCity', zone: 'climbGym' },
+  climbGym: { scenario: 'portCity', zone: 'climbGym' },
 };
 
 /** A scenario key (old or new) as { scenario, zone, weather? } (zone: null for the scenario's start). */
@@ -184,9 +184,7 @@ export const CAMP_NIGHT = w({ ambient: 12, humidity: 0.7, windSpeed: 4, windDir:
  * minutes (ai/patrol.js `till`, sim/boatPatrol.js).
  */
 export const RIVER_DAWN = w({ ambient: 22, humidity: 0.85, windSpeed: 1.2, windDir: 270, day: 245, time: 7.75, clock: 'running', timeSpeed: 60, sunshine: 0.7, fog: 0.1 });
-/** The climbing gym on an October evening, its busiest hour (its own air: indoors). */
-export const GYM_EVENING = { ambient: 18, humidity: 0.42, day: 280, time: 18.6 };
-export const WEATHERS = { LAKESIDE_AUTUMN, LAKESIDE_WINTER, LAKESIDE_RAIN, CAMP_NIGHT, RIVER_DAWN, GYM_EVENING };
+export const WEATHERS = { LAKESIDE_AUTUMN, LAKESIDE_WINTER, LAKESIDE_RAIN, CAMP_NIGHT, RIVER_DAWN };
 function lakesideObjects({ boatTo = '', boatLabel = 'Boat', ferryTo = '', ferryLabel = 'Boat' } = {}) {
   return [
     { type: 'island', params: { width: 20, depth: 17, seaLevel: 1.0, hill: 1.2, plateau: 0.9, plateauEast: 0.7, canal: false, pond: true, pondX: 0.05, pondZ: -0.3, pondRadius: 4.2, pondRadiusZ: 2.4, pondDepth: 0.8, pierLength: 4, catacombs: '', hut: false, boatTo, boatLabel, ferryTo, ferryLabel, seed: 21 }, x: 11, z: 9.5 },

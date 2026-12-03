@@ -451,8 +451,12 @@ export class SoundScape {
     // the feast: its chatter swelling and falling, and the minstrels' lute and tabor
     const fe = state.feast;
     if (fe?.pos) setPos(this.chatter.panner, fe.pos);
-    this.chatter.gain.gain.setTargetAtTime(fe?.pos ? 0.22 * (0.75 + 0.25 * Math.sin(t * 0.6) * Math.sin(t * 1.7)) : 0, t, 0.4);
+    // (or a climbing gym's: its people's voices, louder the fuller it is; music from its speakers: sim/climbGym.js)
+    const gy = !fe?.pos ? state.gym : null;
+    if (gy?.pos) setPos(this.chatter.panner, gy.pos);
+    this.chatter.gain.gain.setTargetAtTime(fe?.pos ? 0.22 * (0.75 + 0.25 * Math.sin(t * 0.6) * Math.sin(t * 1.7)) : gy?.pos ? Math.min(0.26, 0.05 + 0.009 * gy.n) * (0.8 + 0.2 * Math.sin(t * 0.5) * Math.sin(t * 1.3)) : 0, t, 0.4);
     if (fe?.music) this.feastMusic(t, fe.music);
+    if (gy?.music) this.gymMusic(t, gy.music);
     if (state.fountain?.pos) setPos(this.fountain.panner, state.fountain.pos);
     this.fountain.gain.gain.setTargetAtTime(state.fountain?.pos ? Math.min(0.5, 0.12 + state.fountain.rate * 0.12) * (0.92 + 0.08 * Math.sin(t * 3.1)) : 0, t, 0.3);
     if (state.inflow?.pos) setPos(this.rush.panner, state.inflow.pos);
@@ -554,6 +558,27 @@ export class SoundScape {
         this.blast(e, state.listener?.pos);
       } else if (e.type === 'applause') {
         this.applause(e, state.listener?.pos);
+      } else if (e.type === 'matLand') {
+        // a body onto a crash mat: a deep soft thud, the foam's whump (sim/climbGym.js)
+        const pan = this.at(e.pos, 4);
+        const g = Math.min(1, 0.35 + 0.15 * (e.h ?? 1));
+        this.burst(t, 0.28, 'lowpass', 140, 0.7, 1.1 * g, pan);
+        this.burst(t + 0.01, 0.12, 'bandpass', 420, 0.8, 0.35 * g, pan);
+      } else if (e.type === 'ropeClip') {
+        // a quickdraw's gate snapping shut on the rope
+        const pan = this.at(e.pos, 3);
+        this.burst(t, 0.02, 'highpass', 4200, 1.5, 0.35, pan);
+        this.burst(t + 0.03, 0.015, 'bandpass', 2600, 4, 0.25, pan);
+      } else if (e.type === 'coffeeMachine') {
+        // the grinder, the tamp, then the steam wand's hiss and the milk's rumble
+        const pan = this.at(e.pos, 3);
+        this.burst(t, 1.6, 'bandpass', 900, 1.2, 0.18, pan);
+        this.burst(t + 2.2, 0.05, 'lowpass', 300, 1, 0.3, pan);
+        if ((e.dur ?? 0) > 10) this.burst(t + 5, 5, 'highpass', 3000, 0.6, 0.12, pan), this.burst(t + 5.2, 4.6, 'lowpass', 260, 1.4, 0.12, pan);
+      } else if (e.type === 'beerTap' || e.type === 'glassWash' || e.type === 'glassClink') {
+        const pan = this.at(e.pos, 3);
+        if (e.type === 'glassClink') this.burst(t, 0.05, 'bandpass', 3200, 8, 0.25, pan);
+        else this.burst(t, e.type === 'beerTap' ? 5 : 3, 'bandpass', e.type === 'beerTap' ? 1400 : 2200, 0.7, 0.08, pan);
       } else if (e.type === 'fireBreath') {
         this.whoosh(e.pos, 2.5);
         this.burst(t, 1.0, 'lowpass', 300, 0.7, 0.6);
@@ -891,6 +916,48 @@ export class SoundScape {
     o.start(t);
     o.stop(t + 0.65);
     if (this.musicK % 2 === 0) this.burst(t, 0.08, 'lowpass', 180, 0.8, 0.5 * g, pan);
+  }
+
+  /**
+   * A climbing gym's music from its speakers (m: { pos }): a four-on-the-floor beat (a kick, the
+   * hats), a bass line and a few chords over it, quiet under the voices.
+   */
+  gymMusic(t, m) {
+    if ((this.gymT ?? 0) > t) return;
+    const lp = this.state?.listener?.pos ?? [0, 0, 0];
+    const d = Math.hypot(m.pos[0] - lp[0], m.pos[1] - lp[1], m.pos[2] - lp[2]);
+    const g = Math.min(0.32, 6 / (6 + d));
+    const beat = 60 / 118 / 2;
+    this.gymT = t + beat;
+    const k = (this.gymK = (this.gymK ?? 0) + 1);
+    const pan = this.at(m.pos, 6);
+    if (k % 2 === 0) {
+      const o = this.ctx.createOscillator();
+      o.frequency.setValueAtTime(110, t);
+      o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
+      const gg = this.ctx.createGain();
+      gg.gain.setValueAtTime(0.5 * g, t);
+      gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      o.connect(gg).connect(pan);
+      o.start(t);
+      o.stop(t + 0.2);
+    }
+    this.burst(t + (k % 2 ? 0 : 0.01), 0.04, 'highpass', 7000, 0.7, (k % 2 ? 0.12 : 0.06) * g, pan);
+    const BASS = [0, 0, 7, 0, 5, 5, 3, 5];
+    const n = BASS[Math.floor(k / 2) % BASS.length] + (Math.floor(k / 16) % 2 ? -2 : 0);
+    const b = this.ctx.createOscillator();
+    b.type = 'sawtooth';
+    b.frequency.setValueAtTime(55 * 2 ** (n / 12), t);
+    const bf = this.ctx.createBiquadFilter();
+    bf.type = 'lowpass';
+    bf.frequency.value = 420;
+    const bg = this.ctx.createGain();
+    bg.gain.setValueAtTime(0.0001, t);
+    bg.gain.exponentialRampToValueAtTime(0.16 * g, t + 0.02);
+    bg.gain.exponentialRampToValueAtTime(0.0001, t + beat * 0.9);
+    b.connect(bf).connect(bg).connect(pan);
+    b.start(t);
+    b.stop(t + beat);
   }
 
   /** The bow string releasing. */

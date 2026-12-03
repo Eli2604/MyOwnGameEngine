@@ -233,9 +233,11 @@ export function gymPlace(key = 'climbGym', { exitTo = '..' } = {}) {
     exposure: 'indoor',
     interior: true,
     world: { size: [sx, sy, sz], h: 0.3, ground: 'concrete' },
-    weather: { ambient: 18, humidity: 0.42 },
+    // (its own air; its clock an October evening, its busiest hour: sim/climbGym.js busyAt)
+    weather: { ambient: 18, humidity: 0.42, day: 280, time: 18.6 },
     // (from the lobby over the bouldering hall to the rope walls)
-    view: { camera: [cx - 6, 5.2, cz + 9], target: [cx + 2, 3, cz - 8], walk: true },
+    // (from the lobby, high, over the bouldering hall to its walls; walking in by the door)
+    view: { camera: [cx - 3.6, 4.6, cz + 8], target: [cx - 11, 2.0, cz - 13], walk: false },
     walkStart: { p: [cx - 8, null, cz + 12.7], yaw: 0 },
     prebuildNear: 40,
     x: 0,

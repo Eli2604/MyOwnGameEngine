@@ -3275,6 +3275,11 @@ export class Walkthrough {
         const mn = F?.people?.find((P) => P.role === 'minstrel')?.e;
         return F ? { pos: F.jester.p, music: mn ? { pos: mn.p } : null } : null;
       })(),
+      // a climbing gym: its people's voices, the music from its speakers (sim/climbGym.js)
+      gym: (() => {
+        const G = (w.climbGyms ?? []).find((q) => q.people?.length && Math.hypot(q.nodes.aisleC[0] - head[0], q.nodes.aisleC[2] - head[2]) < 45);
+        return G ? { pos: G.nodes.aisleC, n: G.people.length, music: G.closed ? null : { pos: [G.nodes.aisleC[0], G.nodes.aisleC[1] + 9, G.nodes.aisleC[2]] } } : null;
+      })(),
       // the castle's fountain: its jets splashing into the pond (sim/castleCourt.js)
       fountain: (() => {
         const F = fountainNear(w, head, 30);

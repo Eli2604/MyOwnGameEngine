@@ -374,7 +374,10 @@ export class ClimbGymDrawing {
       leg.push(rod([x, 0, z], [x, y - 0.04, z], 0.035, 0.035, 8), lathe([[0.001, 0], [0.25, 0], [0.22, 0.03], [0.001, 0.03]], 16).translate(x, 0, z));
       for (const s of T.seats) {
         seat.push(this.bx([s[0] - 0.21, 0.44, s[2] - 0.21], [s[0] + 0.21, 0.47, s[2] + 0.21]));
-        seat.push(this.bx([s[0] - 0.21 - s[3] * 0.2, 0.47, s[2] - 0.21 - s[4] * 0.2].map((v, i) => (i === 1 ? 0.47 : v)), [s[0] + 0.21 - s[3] * 0.18, 0.9, s[2] + 0.21 - s[4] * 0.18].map((v, i) => (i === 1 ? 0.9 : v))));
+        // (its back: a thin panel behind the seat, across it)
+        const bx = s[0] - s[3] * 0.2, bz = s[2] - s[4] * 0.2, ax = Math.abs(s[4]) * 0.2 + Math.abs(s[3]) * 0.015, az = Math.abs(s[3]) * 0.2 + Math.abs(s[4]) * 0.015;
+        seat.push(this.bx([bx - ax, 0.55, bz - az], [bx + ax, 0.88, bz + az]));
+        leg.push(rod([bx - Math.abs(s[4]) * 0.18, 0.44, bz - Math.abs(s[3]) * 0.18], [bx - Math.abs(s[4]) * 0.18, 0.56, bz - Math.abs(s[3]) * 0.18], 0.012, 0.012, 5), rod([bx + Math.abs(s[4]) * 0.18, 0.44, bz + Math.abs(s[3]) * 0.18], [bx + Math.abs(s[4]) * 0.18, 0.56, bz + Math.abs(s[3]) * 0.18], 0.012, 0.012, 5));
         for (const [dx, dz] of [[-0.18, -0.18], [0.18, -0.18], [-0.18, 0.18], [0.18, 0.18]]) leg.push(rod([s[0] + dx, 0, s[2] + dz], [s[0] + dx, 0.44, s[2] + dz], 0.012, 0.012, 5));
       }
     }
@@ -398,7 +401,8 @@ export class ClimbGymDrawing {
       const x = -W / 2 - 40 + k * 20;
       const tex = facadeTexture(k + 3);
       const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tex ?? null, emissive: 0xffffff, emissiveMap: tex ?? null, emissiveIntensity: tex ? 0.35 : 0, roughness: 0.85 });
-      const b = new THREE.Mesh(box(w, h, 10, x, h / 2, z1 + 30), m);
+      // (a box with its UVs: the façade's windows mapped on its faces)
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 10).translate(x, h / 2, z1 + 30), m);
       b.receiveShadow = true;
       this.group.add(b);
     }
@@ -461,7 +465,7 @@ export class ClimbGymDrawing {
     // the people's gear: a chalk bag at the back of the waist, a harness (its belt and leg loops, the belay loop)
     this.gearGeo = {
       bag: lathe([[0.001, 0], [0.06, 0], [0.065, 0.14], [0.055, 0.16], [0.001, 0.16]], 12),
-      belt: ring(0.17, 0.018, 24, 5),
+      belt: ring(0.19, 0.02, 24, 5),
       loop: ring(0.085, 0.014, 16, 4),
     };
     this.gearMat = { bag: [new THREE.MeshStandardMaterial({ color: 0x9a2f3a, roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0x2a6a4a, roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0x3a3a46, roughness: 0.9 })], harness: new THREE.MeshStandardMaterial({ color: 0x2b2f3a, roughness: 0.7 }), loop: new THREE.MeshStandardMaterial({ color: 0xd8b12a, roughness: 0.6 }) };
@@ -544,7 +548,7 @@ export class ClimbGymDrawing {
         g.add(bag);
         if (e.gear.harness) {
           const belt = new THREE.Mesh(this.gearGeo.belt, this.gearMat.harness);
-          belt.scale.set(1, 1, 0.78);
+          belt.scale.set(1, 1, 0.82);
           g.add(belt);
           for (const s of [-1, 1]) {
             const lp = new THREE.Mesh(this.gearGeo.loop, this.gearMat.harness);

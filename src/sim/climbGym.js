@@ -493,17 +493,24 @@ function stepPerson(sim, G, P, dt, R) {
       return stepClimb(sim, G, P, T, dt, R, done);
     case 'ropePair':
       return stepRopePair(sim, G, P, T, dt, R, done);
-    case 'follow':
-      // (his partner leads the pair: he goes where the partner says, belays, climbs his turn)
-      if (!P.partner || P.partner.gone || P.partner.tasks[0]?.do !== 'ropePair') {
-        e.anim = P.belaying ? 'belay' : 'idle';
-        if (P.t > 3 || !P.partner || P.partner.gone) {
-          P.belaying = false;
-          if (!P.partner || P.partner.gone) P.kind = 'boulder';
-          done();
-        }
+    case 'follow': {
+      // (his partner leads the pair: he goes where the partner says, belays, climbs his turn; while
+      // the partner rests, he rests too)
+      const Q = P.partner;
+      if (Q && !Q.gone && Q.tasks[0]?.do === 'ropePair') return;
+      if (!Q || Q.gone || Q.tasks[0]?.do === 'change' || Q.tasks[0]?.to === 'change' || Q.tasks[0]?.do === 'bar') {
+        P.kind = 'boulder';
+        P.partner = null;
+        if (Q) Q.partner = null;
+        return done();
+      }
+      e.anim = 'idle';
+      if (P.t > 2) {
+        done();
+        if (Q.tasks[0]?.do === 'rest') P.tasks.unshift({ do: 'rest', short: true });
       }
       return;
+    }
     case 'autoBelay':
       return stepAutoBelay(sim, G, P, T, dt, R, done);
     case 'hang':
@@ -738,6 +745,17 @@ function stepRopePair(sim, G, P, T, dt, R, done) {
   if (!B || B.gone) {
     P.kind = 'boulder';
     return done();
+  }
+  if (!T.state && B.tasks[0]?.do !== 'follow') {
+    // (his partner not ready: changing, warming up, at the bar; a while, then he goes bouldering)
+    P.e.anim = 'idle';
+    if (P.t > 25) {
+      P.kind = 'boulder';
+      P.partner = null;
+      B.partner = null;
+      done();
+    }
+    return;
   }
   if (!T.state) {
     const W = wallsOf(w, G);
@@ -1133,6 +1151,11 @@ function stepBar(sim, G, P, T, dt, R, done) {
     return;
   }
   if (T.state === 'wait') {
+    // (a drink that never comes: he gives up on it)
+    if (P.t > 150 && T.D.state !== 'ready') {
+      T.D.state = 'clean';
+      return done();
+    }
     if (walkOn(G, P, dt)) {
       face(e, G.bar.pickup);
       e.anim = 'idle';

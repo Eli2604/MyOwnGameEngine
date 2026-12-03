@@ -4,6 +4,7 @@ import { rockSDF, sdfNormal } from '../models/climbRock.js';
 import { material } from './pbr.js';
 import { gymWallGroup, gymWallMaterials } from './climbGymWall.js';
 import { anchorOf } from '../ai/topRope.js';
+import { lod } from './lod.js';
 
 /**
  * The climbing rocks drawn finely (models/climbRock.js): the face as a mesh of its SDF at a few
@@ -258,6 +259,9 @@ export class ClimbRockRenderer {
       const L = T.d.length();
       if (L < 1e-4) return;
       T.q.setFromUnitVectors(T.up, T.d.multiplyScalar(1 / L));
+      // (no thinner than about a pixel from the camera: a 1 cm rope 10 m off breaks into dots)
+      const C = lod.cam;
+      if (C) r = Math.max(r, 0.0007 * Math.hypot(a[0] + (b[0] - a[0]) / 2 - C[0], a[1] + (b[1] - a[1]) / 2 - C[1], a[2] + (b[2] - a[2]) / 2 - C[2]));
       T.s.set(r, L, r);
       T.m.compose(T.a, T.q, T.s);
       I.setMatrixAt(n, T.m);

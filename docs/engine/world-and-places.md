@@ -955,6 +955,83 @@ Measured in node (seed 1, 400 × 400 m, 113 buildings, 1 m grid; test/cityBuildi
 | Six insides near the middle (offices of 5, 7 and 10 floors, a shop, flats) | 0.5–2.5 M each | 0.6–1.4 s each, 4.9 s together | 57–80 ms (the one you are in) |
 | A block of flats, 4 floors, 24 × 14 m | 1.0 M | 1.0 s (84 doors, 330 pieces) | |
 
+## The climbing gym (the Port city; PLAN3 DR)
+
+On the city's main avenue (the highway's way in), at the south end of the car park by the station
+road (`GYM_AT` in src/portCity.js: x 205, z 121.5 of the city's frame; the car park's bays under it
+left out, its footprint a block the people on foot go round: src/city/crowd.js `extraBlocks`), a
+tall steel-framed hall, 44 × 30 m and 14 m high, its front glazed, its name over the door
+(**BLOC & ROPE**). [models/climbGym.js](../../src/models/climbGym.js) is one model in two parts:
+`outside` in the city (a metre's voxels: the box, its cladding, the lit glass front, the sign; its door
+a portal into the gym) and `inside`, the gym's own place (`climbGym`, a child place of the building, as
+the city's building interiors are: `interior`, `indoor`, a 0.3 m grid, 48 × 16 × 38 m with the street
+before its front; built ahead when the camera is within 40 m).
+
+Where everything is comes from `gymLayout()` (the model, its drawing, its life and the tests share it):
+
+- **the bouldering walls** along the back wall, over thick crash mats (0.35 m, blue, 2 m pads): a slab
+  (−12°), a vertical wall, an overhang (25°), a 45° cave, a competition wall with five volumes;
+- **the rope walls**, 12.5 m: two auto-belay routes, three top-rope routes (each its rope hanging from
+  the anchor when no one is on it), three lead routes on a 16° overhang with volumes (quickdraws every
+  1.15 m from 2.2 m, `LEAD_CLIPS`); a rubber floor below;
+- **the training area**: a frame with three hangboards, a campus board (20°, its rungs), a system board
+  (a 40° wall of its own over a mat); the warm-up mats beside it;
+- benches before the walls (to rest and watch), chalk buckets at the walls' feet;
+- **the changing rooms** (men's, women's: lockers, benches, mirrors), **the reception desk** by the door
+  (its screen, the card reader);
+- **the bar and café** in the front corner: the counter (an oak front, a concrete top), the back
+  counter in steel with the espresso machine and its grinder, the beer tap, the drinks fridge (its
+  bottles lit), the glass washer, shelves of glasses, the menu board; eight tables of four by the
+  windows;
+- the hall: a polished concrete floor, oak boards in the café, the walls' faces (a mural band), the
+  roof's steel trusses and deck, ducts, rows of LED high-bays (emissive; a few real lights by the
+  quality); beyond the glass the avenue and the buildings over the road, their windows lit at dusk.
+
+**The walls** are climbing rocks ([models/climbRock.js](../../src/models/climbRock.js) with
+`surface: 'gym'`), objects of their own in the place: a plywood wall 0.3 m deep (wood voxels) where the
+crag's is a block of stone, **set with routes** (`gymRoutes`): `routes` lines up the wall, each its own
+colour (`HOLD_COLOURS`: no two alike on a wall) and grade (`GYM_GRADES`: Font 4–7A on the boulders,
+French 5a–7a+ on the ropes, by the wall's grade and spread across its routes), the holds by the grade
+(jugs and ledges every ~0.3 m on the easy ones … crimps, slopers and pockets every ~0.45 m on the hard;
+bigger on a steep wall for the same grade, as setters do), stepping either side of the route's line,
+foot chips of its colour between, two marked start holds at head height over two foot holds, a jug at
+the top to match; `volumes` plywood pyramids and triangles (`relief` type `volume`, `volumeOff`) bolted
+on, the holds on them turned with their faces. Each hold found on the wall carries its route (`route`):
+a climber on a route uses its colour only (ai/climbAI.js `allowsOf`, ai/climbPlan.js `msg.route`). A gym's
+wall is not topped out (`topOut` off): at the top hold the climb returns `'topHold'` (the gym's life
+drops him to the mats or has him lowered off: ai/climbAI.js `lowerOff`). `belay`: 'top rope',
+'auto-belay' or 'lead' (each a rope over its routes: ai/topRope.js).
+
+**Drawn** ([render/climbGymWall.js](../../src/render/climbGymWall.js), from render/climbRock.js for a
+gym's wall; no SDF sampled — a 12.5 m wall would be millions of samples): the plywood face as a grid
+moved out by the volumes, each wall its paint, the volumes theirs, shoe rubber low down, the panels'
+seams and the T-nut grid in a texture; the holds as resin shapes by kind (one instanced mesh each) in
+their routes' colours, chalked on their tops (an instance attribute: more on the starts and the hard
+ones), the bolt in each, tape by the start holds; the edges and the back; the anchors, the quickdraws up
+the lead routes (a hanger, the dogbone, two carabiners), the auto-belays' boxes. The ropes (render/
+climbRock.js `ropes`) are tubes now, not lines: a top rope from the harness up to the anchor and down to
+the belayer's hands; a lead rope down through the quickdraws he has clipped; an auto-belay's strap; the
+top ropes no one is on hanging down both strands.
+
+**The gym drawn** ([render/climbGym.js](../../src/render/climbGym.js) `ClimbGymDrawing`, a prop of the
+model): the hall, the mats, the rooms, the bar, the training area, the city beyond the glass, the lights;
+what moves: the drinks (made on the back counter, carried, on the tables, the empties on the tray), the
+people's gear (a chalk bag, a harness and its loops, near the camera), the chalk dust (motes puffed where
+a hand goes into a bag and off the climbers' hands, drifting down; more on the higher tiers).
+
+**Its life**: people-and-ai.md "The climbing gym's people". **Its sound**: the hall's chatter while it is
+busy (audio/sound.js, the feast's murmur), the thud of a body on the mats, the clip of a quickdraw, the
+coffee machine, the tap (walk/walk.js `gym`; the music: `gymMusic`, a four-on-the-floor beat, a bass line).
+
+**Opening it**: `?scenario=crag` (the Crag that was a scene of its own: now an alias, SCENARIO_ALIASES,
+to the gym; the place keeps its own clock, an October evening at 18:36, its busiest hour; its camera from the lobby over the bouldering hall,
+walking in by the door) and `?scenario=climbGym`; in the Port city by its door on the main avenue. The
+natural crag's three faces and climbers are kept as data (`CRAG_ROCKS` in src/scenarios.js) for the
+climbing tests.
+
+The place: 48.2 × 16.2 × 38.1 m at 0.3 m (1.12 M cells), built in ~0.2–0.4 s in node; its walls' holds found in a worker
+(0.1–1.6 s a wall in node, the rope walls the longest). Its cost with its people: people-and-ai.md.
+
 ## The railway: the Port city to Eastgate
 
 A double-track electric line runs east along the coast from the Port city's station to
