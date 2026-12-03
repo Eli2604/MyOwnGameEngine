@@ -282,8 +282,33 @@
           <li>Drag a <b>camera</b> chip onto the track to put a clip there (double click: at the playhead). Drag a clip to move it, its edges to trim it; everything snaps (<kbd>Shift</kbd>: no snapping). A clip's badge is how it comes in: a cut, a dissolve or a fade through black.</li>
           <li>The <b>playhead</b>: click or drag the ruler. <b>👁 Look</b> looks through the camera on, <b>▶ Preview</b> plays the sequence, <b>▶ Play movie</b> plays it in the running world, <b>⏺ Record</b> records it.</li>
           <li>The two films: <b>▶ Play intro</b> (<a href="#intro">the intro</a>) and <b>▶ Play the office raid</b> (<a href="#officeMovie">the office raid</a>).</li>
+          <li><a href="#editor-filmPane">🗂 The film pane</a> lists it all; <a href="#editor-filmScript">the script lane</a> under the clips says what happens.</li>
         </ul>
         <div class="links"><a href="./?scenario=suvTrack&amp;mode=edit">The filmed test track</a></div>
+      </article>
+      <article class="topic" id="editor-filmPane">
+        <h3>🗂 The film pane: sequences, shots and the script</h3>
+        <p class="lede">The whole film of a place in one tree on the left: find a shot or a beat, jump to it, reorder.</p>
+        <ul>
+          <li><b>🎬 Movie › 🗂 Film pane</b> opens it. Its sections: the <b>sequences</b> with their clips, the <b>cameras</b>, the <b>script</b> of the sequence shown (its beats and their cues) and, in the intro's and the office raid's scenes, <b>the film</b> (its beats, cues and shots).</li>
+          <li><b>Click</b> an entry: the playhead goes there (a clip is looked through, a cue's time, a beat's start; a film's beat or shot plays the film from there). <b>Drag</b> an entry onto another of its list to reorder clips, beats or cues. <b>Search</b> finds every word in an entry and what it does; ⊞ / ⊟ open and fold every section.</li>
+          <li>A camera's <b>👁</b> looks through it, <b>✎</b> draws its path in the view, <b>◆</b> sets a key at the playhead from the view as it is.</li>
+          <li><b>＋ Shot from view</b>: a new camera where the view is, its key there, and a clip of it at the playhead. <b>＋ Beat</b> and <b>＋ Cue</b> add to the script.</li>
+          <li>Below the tree, the <b>form</b> of the beat or cue picked: its length, fades and <b>look</b> (a grade: black and white, vintage film, day for night…), a cue's time or condition and its actions. A sequence and each clip have a look too.</li>
+        </ul>
+        <p class="src">src/editor/filmPane.js · src/editor/cinemaPanel.js · src/cinema/filmLook.js · src/ui/navPane.js</p>
+      </article>
+      <article class="topic" id="editor-filmScript">
+        <h3>📜 The script track: what happens in a film</h3>
+        <p class="lede">A film's script is data in its scene file: beats, and cues at a time or on an event, each with actions.</p>
+        <ul>
+          <li>The <b>script lane</b> under the camera clips: its beats as bands, their cues as diamonds (◆ at a time; ⚡ on an event or a condition). Drag a diamond to move it; click it for its form. <b>＋ Cue</b> puts one at the playhead.</li>
+          <li>A cue comes <b>at a time</b>, <b>after a mark</b>, <b>on an event</b> of the world (an explosion, a man down, a door opened, a vehicle boarded: the Story's events), when a <b>flag</b> is set or when someone <b>got there</b>.</li>
+          <li>Its <b>actions</b>: someone says a line, walks or runs to points, stands somewhere, boards or leaves a vehicle, fires, plays a clip; an object spawned or removed; an effect (an explosion, a fire, a spell); the weather, the time of day; a sound or music cue; a caption; wait until…, after a while, set a flag, a mark.</li>
+          <li>▶ Play movie plays the script with the clips, on the place's own agents (taken by name, given back at the end). The intro and the office raid are scripts too, their files the source; what is their own code is named in them (⚙).</li>
+        </ul>
+        <div class="links"><a href="./?scene=officeMovie">The office raid from its file</a><a href="./?scene=intro">The intro from its file</a></div>
+        <p class="src">src/cinema/filmScript.js · src/cinema/scriptPlayer.js · public/scenes/officeMovie.scene.json · public/scenes/intro.scene.json</p>
       </article>
       <article class="topic" id="editor-files">
         <h3>Scene files: opened, played as a place, played as a movie, edited</h3>

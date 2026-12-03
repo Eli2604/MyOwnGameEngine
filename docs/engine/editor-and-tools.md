@@ -275,7 +275,8 @@ left out of the frigate's place. The film has seven beats:
 | `morning` | the beach | 07:24 the next day, clear. Fade in on you lying on the dry sand 10 m up from the waterline. The wreck lies on the reef dismasted (three stumps), half full and over to port, among the crags of Wreck Point (sea stacks with ragged footprints and crowns, boulders in the wash: models/wreckCoast.js). The other places' box stand-ins are hidden; the isle shows as its green hill. You sit up, stand and look out at the wreck on the rocks. "Wreck Point. The game begins." You are handed the walk-through where you stand (in your own clothes: the place's `walkKit: 'civilian'`) |
 
 **How it is built.** `IntroDirector` (src/intro/introMovie.js) plays the script
-(src/intro/introScript.js) over a *stage*: the places' simulations, the one that runs, their
+(the `film` of public/scenes/intro.scene.json, its code's hooks in src/intro/introScript.js: [the
+script as data](#films-scripted-in-the-editor-the-film-pane-and-the-script-track-plan3-do)) over a *stage*: the places' simulations, the one that runs, their
 origins, the weather, the captions, the lines and the hand-over. In node, src/intro/introStage.js
 `runIntro()` builds each place with createSimulation and steps it at 1×. In the browser,
 src/intro/introPlayer.js uses main.js's places (`activateZone`, the zones built as the movie gets
@@ -286,7 +287,9 @@ The passengers are world agents the AI leaves alone (`actTask: 'intro'`), walked
 the place's frame or her frame (aboard, her deck carries them). The orders come at set times, so
 the film is the same each time (headless, Math.random is seeded for the run).
 
-**Editing a beat** (src/intro/introScript.js; each field is documented at the top of the file):
+**Editing a beat** (the scene file's `film.beats`, in the editor's 🗂 film pane or the file itself; what
+is code is a hook of src/intro/introScript.js `INTRO_HOOKS`, named in the file as `{ hook: 'dock.enter' }`;
+the fields as the code had them, documented at the top of introScript.js):
 
 - `dur`, `fadeIn`, `fadeOut` and `black` set its length and its blacks. `until(I)` ends it early on
   an event (`I.since('grapnels') > 6`).
@@ -346,7 +349,8 @@ glassware and screens broken, gas in through the ceiling vents: masks on or chok
   benches, a chemicals shelf). The office's finishes are drawn over its voxels (render/officeDress.js:
   precast facade panels, reveals, the roof's membrane and plant room, plaster, ceilings with light
   panels on the power, floors, door frames: tiles that go with their voxels).
-- **The director** (officeMovie.js, the beats and shots in officeScript.js): the cast are the world's
+- **The director** (officeMovie.js; the beats and shots in public/scenes/officeMovie.scene.json's
+  `film`, their code officeScript.js `OFFICE_HOOKS`; a security camera's shot is `{ cctv: 'Car park' }`): the cast are the world's
   own soldiers and guards taken into the film; the systems do what they do (the driver, the pilot and
   the fast-rope, the rappel, the C4, the masks, the gas in the air grid); the film orders the rounds,
   blows and throws, the glass, the power cut, the laser mark, the flare, the blocked way.
@@ -356,6 +360,86 @@ glassware and screens broken, gas in through the ceiling vents: masks on or chok
   `fire.intro.resume()`. The player holds the film and the world after a jump and on a change of place
   till the scene is in (src/intro/filmHold.js: at most 25 s on a move, 120 s on a jump).
 - officeStage.js runs it headless (test/officeMovie.test.js, test/officeJump.test.js).
+
+### Films scripted in the editor: the film pane and the script track (PLAN3 DO)
+
+A film's script is data, in its scene file, beside the camera clips: a **script track** of beats
+(parts of the film, each its length) whose **cues** come at a time or on an event or a condition and
+do **actions**. The same format is a place's movie script (`movie.sequences[i].script`: played with the
+sequence's clips by ▶ Play movie) and a whole film of places (`scene.film`: the intro, the office raid,
+played by their directors). src/cinema/filmScript.js has the format and the sums, without three.js:
+
+```json
+"script": { "beats": [ { "id": "open", "title": "The opening", "dur": 12, "fadeIn": 1, "look": { "grade": "Black & white" },
+  "cues": [ { "at": 1, "do": [ { "act": "caption", "text": "Dawn" } ] },
+            { "at": { "event": "explosion", "match": { "name": "charge" } }, "do": [ { "act": "say", "who": "Bob", "name": "Bob", "text": "Down!" } ] },
+            { "at": { "after": "boom", "wait": 0.5 }, "do": [ { "act": "run", "who": "Bob", "to": [[4, 0, 2]] }, { "act": "flag", "name": "ran" } ] } ] } ] }
+```
+
+- **When** (a cue's `at`): seconds into its beat; `{ after: '<mark>', wait }` (a mark of the film's:
+  `{ act: 'mark' }`, the beats' own `beat:<id>`, a film's event marks); `{ event, match, count }` (the
+  world's events since the beat began, the Story's EVENTS: an agent down, an explosion, a door opened,
+  a vehicle boarded…); `{ flag, is }`; `{ arrived: '<who>' }`; `{ all | any | not }`; `{ hook }` (a
+  film's code). A beat's `until` takes the same and ends it early.
+- **Actions**: `say` (a line in the dialogue box; text null clears it), `caption`, `walk` / `run`
+  (along points), `put` (stand at, an animation, facing), `board` / `leave` a vehicle (by its film
+  name, its name or `car 1`), `fire` (real rounds at a point or a man), `play` (a clip for a while),
+  `spawn` / `remove` (the 📦 Objects library, as the Story's actions), `effect` (explosion, fire, spell),
+  `weather` (any of the weather's fields), `time` (the time of day), `sound` / `music` (audio/cues.js
+  CUE_SOUNDS through the soundtrack's sink), `wait` (until a condition, then actions), `later` (after s),
+  `flag`, `mark`, `hook` (a film's code by name, with its arguments).
+- **The player**: one step for all (filmScript.js `stepBeat`: each cue once when it is due, the beat's
+  own step, the timers, the waits), used by the intro's and the office's directors and by
+  src/cinema/scriptPlayer.js `ScriptPlayer`, which plays a sequence's script on the place's running
+  world while the director (cinema/director.js `playMovie`) cuts the clips: the agents an action names
+  are taken by name (or id) and held from their AI (`actTask: 'film'`) till the end, walked straight
+  along their points; the lines and captions go to the cinema bar.
+- **A look** (src/cinema/filmLook.js; TODO item 12's drawn styles plug in here): the film's
+  (`film.look`), a sequence's and a clip's `look`, `{ grade: 'Black & white', grain: 0.4, … }` (a
+  camera's params; the camera's grades are the dropdowns' names), each over the one before and over
+  the camera's own; at a cut the new look comes with the picture (a dissolve blends both).
+
+**The films are files now.** The intro's and the office raid's beats, cues and shots are in
+public/scenes/intro.scene.json and public/scenes/officeMovie.scene.json (`scene.film`); what stays code
+is named there (`{ hook: 'roof.step' }`, `{ act: 'hook', name: 'carPark.cue4' }`, the intro's
+`lightning` with `{ near, off }`) and lives in introScript.js `INTRO_HOOKS` and officeScript.js
+`OFFICE_HOOKS` (the films' setups, the rope work, the broadsides: the world's own systems driven
+step by step). The lines, captions, marks, timings, fades, weathers, looks and nearly every shot are
+plain data. `introScript(film)` / `officeScript(film)` (cinema/filmScript.js `hydrateFilm`) turn a file's film
+into what the director plays; main.js plays the scene's own `film` when it has one (an edited and
+saved scene plays its edit), else the shipped file's. `node scripts/scenes.mjs export` keeps a file's
+`film` as the file has it (the rest of the scene still comes from src/scenarios.js); `check` compares
+the rest. Converted by a one-off script from the coded films and checked in node against their runs
+before the conversion: the intro whole (317 s: every mark at its time, every 5 s the cast's positions
+and the camera) and the office raid to its upstairs beat (118.6 s) were the same to the hundredth;
+test/filmScript.test.js plays both from their files against those runs (test/fixtures/filmScriptRef.json).
+
+**The film pane** (src/editor/filmPane.js; **🎬 Movie › 🗂 Film pane**): on the left, a tree as the
+showcase's and the help's pane (its search and marks: src/ui/navPane.js `searchWords`, `markWords`),
+in four sections that fold (remembered in this browser): the **sequences** and their clips, the
+**cameras** (👁 look through, ✎ draw its path in the view, ◆ a key at the playhead from the view), the
+**script** of the sequence shown (its beats, their cues and what they do), and in a film's scene **the
+film** (its beats, cues and shots). A click moves the playhead there (a clip: looked through; a cue:
+its time; a beat: its start; a film's beat or shot: the film played from there,
+`fire.intro.jump`). Drag an entry onto another of its list to reorder (clips: laid end to end in the
+new order from where the first began; beats and cues: their order). Below the tree, the **form** of
+what was picked: a beat's title, id, length, fades, look; a cue's *when* (a time, after a mark, an
+event, a flag, someone there) and its actions, each a kind and its fields (points as `x, y, z; …`),
+moved up and down, deleted, added. With nothing picked: the sequence's look. **＋ Shot from view**: a
+new camera standing where the view is (Move: keyframes, its key there), a clip of it at the playhead;
+**＋ Beat**, **＋ Cue** (at the playhead).
+
+**The script lane** (editor/cinemaPanel.js `scriptLane`): under the clips, the beats as bands and
+their cues as diamonds (◆ at their time; ⚡ at their beat's start, a cue on an event or a condition).
+Drag a ◆ to move it in time (into another beat too: filmScript.js `moveCue`); a click opens its form
+in the pane. Each clip's row has its look, the sequence's options the sequence's.
+
+Limits: the agents of a place's script walk straight lines (through what is in the way); a ScriptPlayer
+does not rewind (it plays with ▶ Play movie, not under the Edit world's scrubbed playhead); a film's
+beats played from the pane start the film there (its setup), not a scrub of the running world; the
+film pane edits a film's beats and cues but not its shots (they stay in the file); the intro and the
+office raid keep much of their working in hooks (a beat's setup, the fights, the rope work), named but
+code.
 
 ## Drawn tracks: patrols, rounds, routes, a film of a route
 
@@ -773,7 +857,8 @@ address), with `&as=environment|movie|edit` and `&walk=1`.
 **Adding an example:** write the scene in src/scenarios.js as before (or save it from the editor
 with Save as and put the file in `public/scenes/`), then `node scripts/scenes.mjs export` writes its
 file and the list (`index.json`); `node scripts/scenes.mjs check` (and test/sceneFiles.test.js) says
-when a scene in code and its file differ. `node scripts/scenes.mjs bake [id …] [--all-places]` bakes
+when a scene in code and its file differ. A film's script (`scene.film`: the intro's, the office raid's)
+is its file's own: export keeps it as the file has it, never writes it from code (PLAN3 DO). `node scripts/scenes.mjs bake [id …] [--all-places]` bakes
 examples to `public/scenes/<id>.bake` for a build or a demo machine (not kept in git); the editor
 uses a served bake when it still fits. `node scripts/scenes.mjs list` lists them.
 
