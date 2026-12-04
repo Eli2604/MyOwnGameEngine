@@ -8,6 +8,7 @@ import { CrowdFigures, figureLook } from './crowdFigures.js';
 import { NATIONS } from '../ship/nations.js';
 import { SUB, hullFull, pressureR, casingHalf, casingY, sailHalf, innerHalf, subDeckBoxes } from '../sub/subLayout.js';
 import { TORPEDO } from '../sub/torpedo.js';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * Submarines drawn (src/sub/subSim.js, on w.subs; their torpedoes w.torpedoes, the effects w.subFx),
@@ -1175,10 +1176,10 @@ export class SubmarineFx {
     const subs = w?.subs ?? [];
     this.active = subs.length > 0 || (w?.torpedoes?.length ?? 0) > 0;
     if (this.active && !this.flash) {
-      this.flash = new THREE.PointLight(0xffd8a0, 0, 260, 1.6);
+      this.flash = new RigPointLight(0xffd8a0, 0, 260, 1.6);
       this.group.add(this.flash);
       for (let k = 0; k < 3; k++) {
-        const L = new THREE.PointLight(0xfff0d0, 0, 9, 1.8);
+        const L = new RigPointLight(0xfff0d0, 0, 9, 1.8);
         L.name = 'submarine:lamp';
         this.lights.push(L);
         this.group.add(L);

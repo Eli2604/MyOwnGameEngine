@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { makeLightBeam } from './lightBeams.js';
+import { RigSpotLight } from './lightRig.js';
 
 /** The lamps' and alarms' parts that are the same for each: made once, shared (a scene change made them again for every lamp, and never let the old go). */
 let PARTS = null;
@@ -116,7 +117,7 @@ export class LampRenderer {
 
   makePool() {
     for (let i = 0; i < LAMPS.pool; i++) {
-      const l = new THREE.SpotLight(0xffffff, 0, 30, 0.5, 0.45, LAMPS.decay);
+      const l = new RigSpotLight(0xffffff, 0, 30, 0.5, 0.45, LAMPS.decay);
       l.castShadow = i < LAMPS.shadows;
       if (l.castShadow) {
         l.shadow.mapSize.set(1024, 1024);

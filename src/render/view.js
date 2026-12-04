@@ -128,6 +128,7 @@ import { BodyWeatherFx } from './bodyWeatherFx.js';
 import { DetailCull } from './detailCull.js';
 import { EdgeTrees, growTemplate } from './edgeTrees.js';
 import { RendererSet, renderersOf, gpuOf, sweepGpu, freeThing } from './rendererSet.js';
+import { LightRig, RigPointLight } from './lightRig.js';
 
 const SKY_CLEAR = new THREE.Color(0x8fb7dc);
 const SKY_GREY = new THREE.Color(0x8d939a);
@@ -224,7 +225,7 @@ function showShadow(l, on) {
 const LAZY = new WeakSet();
 const updateMatrixWorld = THREE.Object3D.prototype.updateMatrixWorld;
 export function lazyMatrices(o) {
-  if (LAZY.has(o) || o.isLight || o.isCamera) return;
+  if (LAZY.has(o) || o.isLight || o.isRigLight || o.isCamera) return;
   LAZY.add(o);
   o.updateMatrixWorld = function (force) {
     if (!this.visible) {
@@ -290,12 +291,15 @@ export class View {
     // the clouds as a volume, on the levels that have them (render/clouds.js; setQuality)
     this.clouds = new CloudRenderer(this.renderer);
     this.skyR.clouds = this.clouds;
-    this.fireLight = new THREE.PointLight(0xff8a3a, 0, 0, 1.6);
+    // every dynamic light from one fixed pool, made now at the start tier's counts and never more:
+    // what wants light (the fire, the torches, lamps, flashes, lanterns) asks for it (render/lightRig.js)
+    this.fireLight = new RigPointLight(0xff8a3a, 0, 0, 1.6);
+    this.fireLight.priority = 3; // (the fire's light first)
     this.root.add(this.fireLight);
     // lights for wall torches and similar small flames (the nearest few get one)
     this.torchLights = [];
     for (let k = 0; k < 8; k++) {
-      const l = new THREE.PointLight(0xffd2a0, 0, 10, 1.7);
+      const l = new RigPointLight(0xffd2a0, 0, 10, 1.7);
       this.root.add(l);
       this.torchLights.push(l);
     }
@@ -314,6 +318,8 @@ export class View {
       this.softwareGpu = this.gpuClass === 'software';
       this.quality.level = startLevel(this.gpuClass);
     }
+    // (made at the start tier's counts: the most this session uses; a tier change uses fewer or more of them, never makes any)
+    this.lightRig = new LightRig(this.scene, this.camera, { space: this.root, counts: presetOf(this.quality.level).lights });
     this.torchShadows = true;
 
     // pushed back in depth so it never fights with the ground surface of the grid (flicker)
@@ -476,7 +482,8 @@ export class View {
     this.phoenixes = new PhoenixRenderer(this.root, this.flames);
     this.surfaceMode = 'smooth'; // or 'voxels' (Graphics › World surface)
     this.smokeMode = 'particles'; // or 'volumetric'
-    this.flashLight = new THREE.PointLight(0xffd7a0, 0, 0, 1.4);
+    this.flashLight = new RigPointLight(0xffd7a0, 0, 0, 1.4);
+    this.flashLight.priority = 4; // (a blast's flash over everything else, while it lasts)
     this.root.add(this.flashLight);
     this.flash = null;
     this.seenEvents = 0;
@@ -865,6 +872,7 @@ export class View {
     this.sizeShadows(world, diag);
     // the last world's geometries, materials and textures no longer drawn: let go (render/rendererSet.js)
     if (before) this.lastSweep = sweepGpu([this.scene, this.overlay], before);
+    this.lightRig.reset();
   }
 
   /**
@@ -1518,6 +1526,7 @@ export class View {
     q.level = Math.max(0, Math.min(QUALITY_LEVELS.length - 1, level));
     const P = presetOf(q.level);
     this.preset = P;
+    this.lightRig?.setBudget(P.lights); // (how many of the rig's lights this tier uses: never more made)
     // the audit's numbers (render/quality.js LIVE, render/qualityApply.js): the figures' and creatures'
     // detail distances, the leaf cards, the spray, the flames, the mirror's size... (no compile)
     applyQualityKnobs(P);
@@ -1717,6 +1726,7 @@ export class View {
 
   render(dt, sim) {
     const stats = sim.stats;
+    this.lightRig.nextFrame(); // (the lights given out again at this frame's first draw: render/lightRig.js)
     // the material layers asked for since the last frame (render/pbr.js: lazily, cached)
     if (this.pbrMs !== undefined) pbrTick(this.renderer);
     this.governQuality();

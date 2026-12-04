@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Puffs } from './flights.js';
 import { MATERIALS } from '../sim/materials.js';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * What a tank's gun does in the air (sim/tankGun.js): its rounds' tracers, the blast at its muzzle,
@@ -58,7 +59,7 @@ export class TankFx {
       return { g, core, glow, head, shot: null, t0: 0 };
     });
     // the impacts' light (one, made now: a light added later would recompile every material)
-    this.light = new THREE.PointLight(0xffa860, 0, 60, 2);
+    this.light = new RigPointLight(0xffa860, 0, 60, 2);
     this.root.add(this.light);
     this.lightT = 1e9;
     this._v = new THREE.Vector3();

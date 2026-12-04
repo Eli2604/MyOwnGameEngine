@@ -22,6 +22,7 @@ import { INTRO_SCRIPT } from './introScript.js';
 import { IntroSound } from '../audio/introSound.js';
 import { FilmHold } from './filmHold.js';
 import * as THREE from 'three';
+import { RigPointLight } from '../render/lightRig.js';
 
 /** The places the intro keeps built while it plays (its docks while it is at sea): render/view.js keptPlaces. */
 export const INTRO_KEEP = 1;
@@ -85,7 +86,7 @@ export class IntroPlayer {
     this.seenEv = new WeakMap();
     // a shot's own light (a lantern by the faces, a fill, the moon through the rack: introMovie.js shotLight);
     // one, made as the film starts, its intensity 0 between such shots
-    this.light = new THREE.PointLight(0xffc98a, 0, 10, 1.6);
+    this.light = new RigPointLight(0xffc98a, 0, 10, 1.6);
     this.light.name = 'intro:shot light';
     (C.view?.root ?? C.scene)?.add(this.light);
     // its other place kept built while it plays, whatever the tier (render/view.js keptPlaces): the

@@ -12,6 +12,7 @@ import { tatters, flapShreds, tearMaterial } from './frigateDamage.js';
 import { driveCrew } from './frigateCrew.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * The frigate drawn (models/frigate.js; its layout src/ship/frigateLayout.js), in the ship's frame
@@ -1279,7 +1280,7 @@ export class FrigateDrawing {
     // ship, no shadows: lit by night, dark by day; setLanterns)
     const top = this.L.lanterns.find((q) => q.deck !== 'gun');
     if (top) {
-      this.lanternLight = new THREE.PointLight(0xffb468, 0, 22, 1.6);
+      this.lanternLight = new RigPointLight(0xffb468, 0, 22, 1.6);
       this.lanternLight.position.set(top.at[0] + 0.6, top.at[1] - 0.2, top.at[2]);
       this.lanternLight.name = 'frigate:stern lantern';
       this.rig.add(this.lanternLight);

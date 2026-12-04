@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { lod, updateEvery } from './lod.js';
 import { raycastDrawn, nearestVoxel, toSim } from './pickThings.js';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * The camp island's objects as they are drawn (props of models/windTurbine.js, solarPark.js and
@@ -343,7 +344,7 @@ export class CampDrawing extends Drawing {
       head.rotation.z = 0.35 * Math.sign(-q[0] || 1);
       this.lamps.push(head);
       if (k < 2) {
-        const l = new THREE.PointLight(0xfff0d0, 0, 22, 1.4);
+        const l = new RigPointLight(0xfff0d0, 0, 22, 1.4);
         l.position.set(q[0], q[1] - 0.3, q[2]);
         this.group.add(l);
         this.lights.push(l);

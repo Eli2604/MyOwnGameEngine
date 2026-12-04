@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * What a spell looks like (ai/magic.js, ai/weatherMagic.js: the sim's w.spellFx, w.bolts and the
@@ -35,7 +36,7 @@ export class SpellFx {
       this.root.add(g);
       return { g, core, halo };
     });
-    this.light = new THREE.PointLight(0xffffff, 0, 12, 2);
+    this.light = new RigPointLight(0xffffff, 0, 12, 2);
     this.root.add(this.light);
     // the bolts in flight (a pool)
     this.bolts = Array.from({ length: 6 }, () => {

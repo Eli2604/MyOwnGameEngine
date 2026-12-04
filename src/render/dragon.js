@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PLAN, bodyRadius, smoothGround, dragonZones, dragonWoundPoint, wingPose } from '../ai/dragon.js';
 import { splatTexture } from './blood.js';
 import { lod, updateEvery } from './lod.js';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * The dragon's level of detail (render/lod.js): its body, legs and wings are posed on the CPU
@@ -466,7 +467,7 @@ export class DragonRenderer {
     f.wings = [1, -1].map((side) => this.buildWing(M, k, side, root));
 
     // --- the fire: a light at the mouth
-    f.fireLight = new THREE.PointLight(0xff8a2a, 0, 30 * k, 1.6);
+    f.fireLight = new RigPointLight(0xff8a2a, 0, 30 * k, 1.6);
     root.add(f.fireLight);
 
     // --- wounds: blood on the scales (splashes on the skin, up to 40)

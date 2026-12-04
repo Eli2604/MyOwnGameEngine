@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { fxOf } from './quality.js';
 import { FLARE } from '../sim/signalFlares.js';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * The soldiers' kit that shows (drawn only; the logic is theirs):
@@ -209,7 +210,7 @@ export class SoldierFx {
       dot.g.visible = true;
       if (b === 0 && fx.dotLight) {
         if (!this.dotLight) {
-          this.dotLight = new THREE.PointLight(0xff1a0a, 0, 2.5, 2);
+          this.dotLight = new RigPointLight(0xff1a0a, 0, 2.5, 2);
           this.root.add(this.dotLight);
         }
         // (a little towards the marker: on the face the dot lies on, not inside it)
@@ -307,7 +308,7 @@ export class SoldierFx {
       const li = lit.indexOf(F);
       if (li >= 0) {
         while (this.flareLights.length <= li) {
-          const l = new THREE.PointLight(0xffffff, 0, 100, 1.6);
+          const l = new RigPointLight(0xffffff, 0, 100, 1.6);
           this.root.add(l);
           this.flareLights.push(l);
         }

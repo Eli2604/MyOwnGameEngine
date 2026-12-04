@@ -3,8 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { RendererSet, renderersOf, gpuOf, sweepGpu, Owned, freeGeometry } from '../src/render/rendererSet.js';
+import { LightRig, RigPointLight, RigSpotLight, requestLight } from '../src/render/lightRig.js';
+import { QUALITY_LEVELS, QUALITY_PRESETS } from '../src/render/quality.js';
 
-// The renderer core (PLAN3 EA): one lifecycle for the view's renderers (render/rendererSet.js).
+// The renderer core (PLAN3 EA): one lifecycle for the view's renderers (render/rendererSet.js), one
+// light rig (render/lightRig.js).
 
 test('the renderer set: each set its world once, in the order added; clear() for one without setWorld; dispose last first', () => {
   const log = [];
@@ -160,4 +163,155 @@ test('Owned: what a renderer holds let go at once (geometries, materials and the
   const g = new THREE.Group().add(new THREE.Mesh(track(new THREE.BoxGeometry()), mat));
   freeGeometry(g);
   assert.ok(live.has(mat) && live.size === 1);
+});
+
+// ---------------------------------------------------------------------------- the light rig
+function rigScene(counts) {
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera();
+  scene.add(camera);
+  const root = new THREE.Group();
+  scene.add(root);
+  const rig = new LightRig(scene, camera, { space: root, counts });
+  const frame = () => {
+    rig.nextFrame();
+    scene.updateMatrixWorld();
+    scene.onBeforeRender(null, scene, camera);
+  };
+  const lights = () => {
+    let n = 0;
+    scene.traverse((o) => o.isLight && o.visible && n++);
+    return n;
+  };
+  return { scene, camera, root, rig, frame, lights };
+}
+
+test('the light rig: the scene has the same lights from the first frame on, however many come and go', () => {
+  const { root, rig, frame, lights, scene } = rigScene({ point: 6, spot: 3, pointShadows: 1, spotShadows: 1 });
+  const n0 = lights();
+  assert.equal(n0, 9);
+  const kept = [];
+  for (let t = 0; t < 200; t++) {
+    // lamps, lanterns, flashes: added, lit, taken off, some every frame
+    if (t % 3 === 0) {
+      const l = t % 2 ? new RigPointLight(0xffaa66, 5, 10, 2) : new RigSpotLight(0xffffff, 8, 20, 0.4, 0.3, 2);
+      l.position.set(Math.random() * 40, 2, Math.random() * 40);
+      root.add(l);
+      kept.push(l);
+    }
+    if (t % 5 === 0 && kept.length > 4) root.remove(kept.shift());
+    if (t % 7 === 0) rig.request({ pos: [t % 30, 1, 5], color: 0xffc070, intensity: 50, range: 6, ttl: 0.05, fade: true });
+    frame();
+    assert.equal(lights(), n0, `frame ${t}`);
+  }
+  let objs = 0;
+  scene.traverse((o) => o.isLight && objs++);
+  assert.equal(objs, n0, 'no light object ever added');
+  const st = rig.stats();
+  assert.ok(st.point.used <= 6 && st.spot.used <= 3);
+  rig.dispose();
+});
+
+test('the light rig gives its lights by priority, then by nearness against reach; the rest are dropped, dark', () => {
+  const { root, rig, frame, camera } = rigScene({ point: 2, spot: 1, pointShadows: 0, spotShadows: 0 });
+  camera.position.set(0, 0, 0);
+  const mk = (x, prio = 1, I = 5) => {
+    const l = new RigPointLight(0xffffff, I, 10, 2);
+    l.position.set(x, 0, 0);
+    l.priority = prio;
+    root.add(l);
+    return l;
+  };
+  const far = mk(40);
+  const near = mk(2);
+  const mid = mk(8);
+  frame();
+  const lit = () => rig.point.filter((s) => s.l.intensity > 0).map((s) => s.src);
+  assert.deepEqual(new Set(lit()), new Set([near, mid]));
+  assert.equal(rig.stats().dropped, 1);
+  far.priority = 10; // (a blast's flash: over everything else)
+  frame();
+  assert.ok(lit().includes(far) && lit().includes(near) && !lit().includes(mid));
+  // the slot kept by who had it (no jump): near stays where it was
+  const slotOf = (l) => rig.point.findIndex((s) => s.src === l);
+  const k = slotOf(near);
+  frame();
+  assert.equal(slotOf(near), k);
+  // a light switched off, hidden or taken out of the scene gives its slot up
+  far.visible = false;
+  near.intensity = 0;
+  frame();
+  assert.deepEqual(lit(), [mid]);
+  // the world's position of a stand-in in a moved group
+  root.position.set(100, 0, 0);
+  frame();
+  assert.equal(rig.point.find((s) => s.src === mid).l.position.x, 108);
+  rig.dispose();
+});
+
+test("the light rig: shadow casters get the shadowed slots, the tier's budget caps how many are used, one-offs fade and end", () => {
+  const { root, rig, frame } = rigScene({ point: 4, spot: 2, pointShadows: 1, spotShadows: 1 });
+  const a = new RigSpotLight(0xffffff, 10, 30, 0.5, 0.3, 2);
+  const b = new RigSpotLight(0xffffff, 10, 30, 0.5, 0.3, 2);
+  b.castShadow = true;
+  b.shadow.bias = -0.002;
+  root.add(a, b, a.target, b.target);
+  a.position.set(1, 0, 0);
+  b.position.set(5, 0, 0);
+  frame();
+  const sh = rig.spot.find((s) => s.shadow);
+  assert.equal(sh.src, b, 'the caster in the shadowed slot');
+  assert.equal(sh.l.shadow.intensity, 1);
+  assert.equal(sh.l.shadow.bias, -0.002);
+  assert.ok(rig.spot.find((s) => s.src === a).l.castShadow === false);
+  rig.shadows = false; // (shadows stepped off by the quality)
+  frame();
+  assert.equal(rig.spot.find((s) => s.shadow).l.shadow.intensity, 0);
+  rig.shadows = true;
+  rig.setBudget({ spot: 1 });
+  frame();
+  assert.equal(rig.spot.filter((s) => s.l.intensity > 0).length, 1);
+  rig.setBudget({ spot: 99 });
+  assert.equal(rig.budget.spot, 2, 'never more than were made');
+  // a one-off: at its full light, then fading, then gone
+  const r = rig.request({ pos: [0, 2, 0], intensity: 100, range: 8, ttl: 0.2, fade: true, key: 'muzzle' });
+  rig.last = performance.now();
+  frame();
+  const slot = () => rig.point.find((s) => s.src === r);
+  assert.ok(slot() && slot().l.intensity > 90);
+  rig.request({ pos: [0, 2, 0], intensity: 100, range: 8, ttl: 0.2, key: 'muzzle' }); // (the same key: replaces it)
+  assert.equal(rig.requests.length, 1);
+  for (let k = 0; k < 5; k++) {
+    rig.last -= 100; // (100 ms a frame)
+    frame();
+  }
+  assert.equal(rig.requests.length, 0);
+  assert.equal(rig.point.filter((s) => s.l.intensity > 0).length, 0);
+  // (requestLight finds the rig made)
+  assert.ok(requestLight({ pos: [0, 0, 0], intensity: 1 }));
+  rig.dispose();
+  assert.equal(requestLight({ pos: [0, 0, 0] }), null);
+});
+
+test('the light rig is sized by the quality tier: made once, as many as the tier uses, fewer down the ladder', () => {
+  let last = Infinity;
+  for (const L of QUALITY_LEVELS) {
+    const l = QUALITY_PRESETS[L].lights;
+    assert.ok(l && l.point > 0 && l.spot > 0 && l.pointShadows <= l.point && l.spotShadows <= l.spot, L);
+    assert.ok(l.point + l.spot <= last, `${L}: no more than the tier above`);
+    last = l.point + l.spot;
+  }
+});
+
+test('no dynamic light is a three.js light outside the rig (render/, walk/, intro/): each is a stand-in the rig lights', async () => {
+  const { readdirSync } = await import('node:fs');
+  const bad = [];
+  for (const dir of ['render', 'walk', 'intro']) {
+    for (const f of readdirSync(new URL(`../src/${dir}/`, import.meta.url))) {
+      if (!f.endsWith('.js') || f === 'lightRig.js') continue;
+      const code = readFileSync(new URL(`../src/${dir}/${f}`, import.meta.url), 'utf8');
+      if (/new THREE\.(PointLight|SpotLight)\(/.test(code)) bad.push(`${dir}/${f}`);
+    }
+  }
+  assert.deepEqual(bad, []);
 });

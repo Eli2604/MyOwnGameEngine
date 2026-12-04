@@ -32,6 +32,7 @@ import { riderIK, dismountPose, DISMOUNT_T } from './riderIK.js';
 import { ClimbRouteView } from './climbRoute.js';
 import { climbRouteView } from '../ui/routeToggle.js';
 import { riderAnim, bikeToWorld, bikeFrame, BIKE_GEO, HIP_UP, RIDER_DROP } from '../sim/bikeDynamics.js';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * The soldiers' level of detail (render/lod.js), by their size on the screen (radius ~0.9 m):
@@ -470,7 +471,7 @@ export class EnemyRenderer {
     // later recompiles every lit shader in the scene, twice over with the composer's pass (in
     // software, ~40 s each: the page stood still as the first people of a riot came near)
     this.flashPool = new FlashlightPool(scene); // weapon lights and hand torches
-    this.flashLight = new THREE.PointLight(0xfff8ee, 0, 30, 1.5); // a flash-bang's flash
+    this.flashLight = new RigPointLight(0xfff8ee, 0, 30, 1.5); // a flash-bang's flash
     scene.add(this.flashLight);
     const std = (color, roughness, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
     this.mats = {
