@@ -18,6 +18,7 @@ import { finishLayers } from '../src/render/worldSurface.js';
 import { PBR } from '../src/render/pbr.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { surveilScene } from '../src/surveilScene.js';
+import { simSource } from '../src/sim/rng.js';
 
 /** A stand-in car for the crash watch: its place and speed set by hand each step. */
 const car = (x = 0) => ({ x, z: 0, y: 0, yaw: 0, u: 0, vx: 0, vz: 0 });
@@ -69,7 +70,9 @@ test('a car put somewhere else (a film’s jump back along the road) is no crash
 
 test('the motorway beat jumped back to after the van has driven on: it does not start crashed', () => {
   const rnd = Math.random;
-  Math.random = seeded(1990);
+  const gen = seeded(1990);
+  Math.random = gen;
+  const simGen = simSource(gen); // (the simulation's stream from the same generator: the film as before, sim/rng.js)
   try {
     const stage = makeOfficeStage();
     const I = new OfficeDirector(stage, { script: OFFICE_SCRIPT });
@@ -91,6 +94,7 @@ test('the motorway beat jumped back to after the van has driven on: it does not 
     assert.ok(Math.abs(van.u) > 15, `on its way at speed (${van.u.toFixed(1)} m/s)`);
   } finally {
     Math.random = rnd;
+    simGen.restore();
   }
 });
 

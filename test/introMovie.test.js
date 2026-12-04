@@ -7,6 +7,7 @@ import { SEA_PLACE, DOCK_PLACE, WRECK } from '../src/intro/introScene.js';
 import { SCENARIOS } from '../src/scenarios.js';
 import { MODELS } from '../src/models/index.js';
 import { wreckCoastAt, WRECK_COAST } from '../src/models/wreckCoast.js';
+import { simSource } from '../src/sim/rng.js';
 
 const finite = (a) => Array.isArray(a) && a.every(Number.isFinite);
 
@@ -151,7 +152,9 @@ test('a mast over the side is drawn gone: a stump, its spars, yards, sails and r
 
 test("a jump back to the kraken's beat after the wreck has played lands in it, the world as the beat wants it", () => {
   const rnd = Math.random;
-  Math.random = seeded(1780);
+  const gen = seeded(1780);
+  Math.random = gen;
+  const simGen = simSource(gen); // (the simulation's stream from the same generator: the film as before, sim/rng.js)
   try {
     const stage = makeNodeStage();
     const I = new IntroDirector(stage, { script: INTRO_SCRIPT });
@@ -176,5 +179,6 @@ test("a jump back to the kraken's beat after the wreck has played lands in it, t
     assert.ok(I.saw('kraken:seized'), 'it has her');
   } finally {
     Math.random = rnd;
+    simGen.restore();
   }
 });
