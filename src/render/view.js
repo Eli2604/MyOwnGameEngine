@@ -746,7 +746,10 @@ export class View {
     } else M.setSmoke(null);
     if (!M.refresh()) return;
     const P = this.preset;
-    M.setSteps(Math.max(P.mediaSteps ?? 24, M.smokeOn ? Math.round((P.smokeSteps ?? 96) * 0.4) : 0));
+    // (the banks alone: their own steps, as their pass had (fogSteps): no dearer than it was; with the dust, the
+    // haze or the smoke in the march: the tier's mediaSteps)
+    const only = M.fogOn && !M.dustOn && !M.hazeOn && !M.smokeOn;
+    M.setSteps(only ? Math.max(4, P.fogSteps ?? 8) : Math.max(P.mediaSteps ?? 24, M.smokeOn ? Math.round((P.smokeSteps ?? 96) * 0.4) : 0));
     this.camera.updateMatrixWorld();
     const e = (this._mEnv ??= { sunDir: new THREE.Vector3(), sunCol: new THREE.Color(), skyCol: new THREE.Color(), fire: { pos: new THREE.Vector3(), color: new THREE.Color() } });
     e.sunDir.copy(this.sun.position).sub(this.sun.target.position).normalize();
