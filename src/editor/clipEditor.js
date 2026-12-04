@@ -3,6 +3,7 @@ import { HANDS } from '../ai/customReg.js';
 import { KINDS, EVENT_TYPES, ROOT6, copyPose, pastePose, mirrorAt, mirrorClip } from '../ai/customAnims.js';
 import { GROUP_NAMES } from './animations.js';
 import { keyTimes, moveKeys, deleteKeys, scaleKeys, copyKeys, pasteKeys } from '../rig/clipHistory.js';
+import { mk, slider as rangeRow } from '../ui/dom.js';
 
 /**
  * A new animation and its editor (the Rig: "+ New animation" in the animations overlay and the
@@ -56,12 +57,6 @@ const COLOURS = ['#e8673a', '#6cc070', '#5aa0e8', '#d8b04a', '#b46cd8', '#4ac8c0
 const fmt = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toFixed(d);
 
 function kit() {
-  const mk = (tag, cls, text) => {
-    const x = document.createElement(tag);
-    if (cls) x.className = cls;
-    if (text != null) x.textContent = text;
-    return x;
-  };
   const btn = (label, fn, title = '', cls = '', id = null) => {
     const b = mk('button', cls, label);
     b.type = 'button';
@@ -70,29 +65,7 @@ function kit() {
     b.addEventListener('click', fn);
     return b;
   };
-  const slider = (label, { min, max, step, value, show = (v) => fmt(v), id }, on, onStart) => {
-    const r = mk('label', 'ae-sl');
-    const i = document.createElement('input');
-    i.type = 'range';
-    i.min = min;
-    i.max = max;
-    i.step = step;
-    i.value = value;
-    if (id) i.dataset.id = id;
-    const b = mk('b', null, show(+value));
-    i.addEventListener('input', () => {
-      onStart?.();
-      b.textContent = show(+i.value);
-      on(+i.value);
-    });
-    r.append(mk('span', null, label), i, b);
-    r.set = (v) => {
-      i.value = v;
-      b.textContent = show(+v);
-    };
-    r.input = i;
-    return r;
-  };
+  const slider = (label, { min, max, step, value, show = (v) => fmt(v), id }, on, onStart) => rangeRow(label, { value, min, max, step, show, id, cls: 'ae-sl', out: 'b' }, on, { onStart });
   const text = (label, value, on, id) => {
     const r = mk('label', 'ae-sl');
     const i = document.createElement('input');

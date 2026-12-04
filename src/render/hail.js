@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MATERIALS } from '../sim/materials.js';
 import { hailstone } from '../sim/ballistics.js';
 import { patchShader } from './shaderPatch.js';
+import { weatherWind } from '../sim/wind.js';
 
 /**
  * Hail falling round the eye (PLAN3 phases BQ, DM; sim/hail.js): white ice balls, their sizes
@@ -117,7 +118,7 @@ export class HailRenderer {
     if (rate > 0) {
       const flux = rate / 3600 / (big.m * MEAN3); // stones/m²/s
       this.acc += flux * Math.PI * R * R * dt;
-      const wd = ((weather?.windDir ?? 0) * Math.PI) / 180, ws = (weather?.windSpeed ?? 0) * 0.6;
+      const wv = weatherWind(weather, (this._wv ??= [0, 0, 0])), ws = 0.6;
       // (room kept for the falling: the oldest lying make way)
       const room = Math.floor(this.max * 0.85);
       if (this.s.length > room && this.acc >= 1) {
@@ -132,7 +133,7 @@ export class HailRenderer {
         const [g] = this.surface(w, x, z);
         const D = Dmax * hailShare(Math.random());
         const st = hailstone(D);
-        this.s.push({ p: [x, Math.max(g, eye[1] - 2) + TOP * (0.3 + 0.7 * Math.random()), z], v: [Math.cos(wd) * ws, -st.v * (0.92 + 0.16 * Math.random()), Math.sin(wd) * ws], r: D / 2, bounces: 0, rest: 0, rot: [Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3] });
+        this.s.push({ p: [x, Math.max(g, eye[1] - 2) + TOP * (0.3 + 0.7 * Math.random()), z], v: [wv[0] * ws, -st.v * (0.92 + 0.16 * Math.random()), wv[2] * ws], r: D / 2, bounces: 0, rest: 0, rot: [Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3] });
       }
       if (this.acc > 1) this.acc = 1;
     }

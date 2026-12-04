@@ -6,6 +6,8 @@ import { knockBack } from './impact.js';
 import { natureOf, natureRand, findRefuge, dustAt, columnY } from './nature.js';
 import { isGround } from './groundEdit.js';
 import { groundAt as lookup } from './ground.js';
+import { timeOf } from './clock.js';
+import { windHeading } from './wind.js';
 
 /**
  * Tornadoes and dust devils (PLAN3 CZ): a wind hose (sim/stirrers.js 'hose': a Lamb–Oseen vortex
@@ -123,8 +125,8 @@ export function stepTornadoes(sim, dt) {
     // its way: wandering, drifting with the wind
     V.head += (R() - 0.5) * 0.6 * Math.sqrt(dt) + 0.02 * Math.sin(age * 0.3) * dt;
     if (W.windSpeed > 0.5) {
-      const wd = ((W.windDir ?? 0) * Math.PI) / 180;
-      V.head += Math.sin(wd - V.head) * 0.05 * dt;
+      const [ux, uz] = windHeading(W);
+      V.head += Math.sin(Math.atan2(uz, ux) - V.head) * 0.05 * dt;
     }
     s.p0[0] += Math.cos(V.head) * V.travel * k * dt;
     s.p0[2] += Math.sin(V.head) * V.travel * k * dt;
@@ -340,7 +342,7 @@ export function maybeDustDevil(sim, dt) {
   const W = sim.weather;
   if (!W || w.indoor || w.vacuum || !w.colTop || w.noDustDevils) return;
   if (!((W.ambient ?? 15) >= TORNADO.devilAmbient && (W.humidity ?? 0.6) <= TORNADO.devilHumidity && (W.sunshine ?? 0) >= 0.6 && (W.windSpeed ?? 0) <= 6 && !(W.rain > 0))) return;
-  const hr = W.time ?? 12;
+  const hr = timeOf(W).hour;
   if (hr < 11 || hr > 18) return;
   if ((w.nature?.tornadoes ?? []).filter((V) => V.ef < 0).length >= TORNADO.devilMax) return;
   const R = natureRand(w);

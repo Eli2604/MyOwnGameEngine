@@ -1,3 +1,4 @@
+import { workers } from '../ui/workers.js';
 /**
  * Booleans on meshes (the 📦 Objects module's Shape: add, subtract, intersect another primitive): a
  * BSP tree of each mesh's polygons, clipped against the other's, after Evan Wallace's csg.js (MIT).
@@ -352,8 +353,8 @@ export const BOOLEAN_OPS = { add: 'Add (join)', subtract: 'Subtract (cut away)',
 /** The worker (objects/csg.worker.js), where there are workers; off: on this thread. */
 export const CSG_WORKER = { on: typeof Worker !== 'undefined', make: () => new Worker(new URL('./csg.worker.js', import.meta.url), { type: 'module' }) };
 const plain = (m) => ({ pos: m.pos, idx: m.idx, reg: m.reg, regions: m.regions.map(({ map, ...r }) => r), col: m.col ?? null, uv: m.uv ?? null });
-let worker = null, seq = 0;
-const jobs = new Map();
+// (one of the page's workers, ui/workers.js; the editor's, not the scene's: not cancelled when it changes)
+workers.kind('csg', { make: () => CSG_WORKER.make(), on: () => CSG_WORKER.on, max: 1, perWorker: Infinity, scene: false });
 /**
  * booleanMesh in the worker, its progress by onProgress(fraction, what); on this thread where there
  * are no workers (or it fails to start). The regions' maps (an imported model's textures) are put
@@ -368,28 +369,7 @@ export async function booleanAsync(a, b, op = 'subtract', { onProgress = null } 
   };
   if (CSG_WORKER.on) {
     try {
-      if (!worker) {
-        worker = CSG_WORKER.make();
-        worker.onmessage = (e) => {
-          const J = jobs.get(e.data.id);
-          if (!J) return;
-          if (e.data.progress != null) return J.onProgress?.(e.data.progress, e.data.what);
-          jobs.delete(e.data.id);
-          if (e.data.error) J.fail(new Error(e.data.error));
-          else J.ok(e.data.mesh);
-        };
-        worker.onerror = (e) => {
-          for (const J of jobs.values()) J.fail(new Error(e.message || 'the boolean worker failed'));
-          jobs.clear();
-          worker?.terminate();
-          worker = null;
-        };
-      }
-      const id = ++seq;
-      const R = await new Promise((ok, fail) => {
-        jobs.set(id, { ok, fail, onProgress });
-        worker.postMessage({ id, a: plain(a), b: plain(b), op });
-      });
+      const { mesh: R } = await workers.run('csg', { a: plain(a), b: plain(b), op }, [], { onProgress });
       return back(R);
     } catch (e) {
       if (!/worker/i.test(e.message)) throw e;

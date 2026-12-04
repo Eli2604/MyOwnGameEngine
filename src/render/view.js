@@ -108,7 +108,7 @@ import { SandRenderer } from './sand.js';
 import { SnowDriftRenderer } from './snowDrift.js';
 import { ShoreRenderer } from './shore.js';
 import { WaveSprayRenderer } from './waveSpray.js';
-import { seaWind } from '../sim/waveSpray.js';
+import { windAt, weatherWind } from '../sim/wind.js';
 import { BreathRenderer } from './breath.js';
 import { CarWinterRenderer } from './carWinter.js';
 import { TeaRenderer } from './tea.js';
@@ -705,10 +705,8 @@ export class View {
    */
   updateParticles(dt, sim) {
     const W = sim?.weather ?? this.world?.weather ?? {};
-    const a = ((W.windDir ?? 0) * Math.PI) / 180, u = W.windSpeed ?? 0;
     const e = (this._pEnv ??= { wind: [0, 0, 0], sunDir: new THREE.Vector3(), sun: new THREE.Color(), sky: new THREE.Color(), fire: { pos: new THREE.Vector3(), color: new THREE.Color() }, fog: { color: new THREE.Color(), density: 0 } });
-    e.wind[0] = Math.cos(a) * u;
-    e.wind[2] = Math.sin(a) * u;
+    weatherWind(W, e.wind);
     this.sun.updateMatrixWorld();
     e.sunDir.copy(this.sun.position).sub(this.sun.target.position).normalize();
     e.sun.copy(this.sun.color).multiplyScalar(this.sun.intensity);
@@ -1875,7 +1873,8 @@ export class View {
     this.seaLife.update(this.world, this.time, dt, this.camera.position, this.sea ? this.ocean.uniforms.uHs.value : 0.3);
     {
       // (the wind that carries a blow's mist off: the weather's over the sea, 3 m up)
-      const wv = seaWind(sim.weather, 3);
+      const A3 = windAt({ weather: sim.weather }, 0, 3, 0, (this._wind3 ??= {}), { sea: true });
+      const wv = [A3.vx, 0, A3.vz];
       if (this.world) this.shakeFx.update(this.world, this.cameraLocal(), this.cetaceans.pool); // (its spray into the splashes' pool, drawn with them)
       if (this.world) this.natureFx.update(this.world, this.cameraLocal(), { far: this.camera.far, sunDir: this.skyR.sunDir ? [this.skyR.sunDir.x, this.skyR.sunDir.y, this.skyR.sunDir.z] : null, time: this.time });
       this.cetaceans.update(this.world, this.time, dt, this.camera.position, { scale: this.pointScale(), sun: { color: this.sun.color, intensity: this.sun.intensity }, amb: (this._cetAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), wind: [wv[0], wv[2]] });

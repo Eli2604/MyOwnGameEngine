@@ -3,6 +3,7 @@ import { openOverlay } from '../ui/overlay.js';
 import { MUSCLES, MUSCLE_KEYS, FAT_REGIONS, FAT_KEYS, FAT_RANGE, LAYERS_AVG, LAYER_PRESETS, LAYER_PRESET_KEYS, layersPreset, normalizeLayers, skinDetail, MAX_SCARS } from '../sim/bodyLayers.js';
 import { BRUSHES, BRUSH_KEYS, FALLOFFS, nearVertices } from '../sim/bodySculpt.js';
 import { normalizeBody, bodyStats, bodyPreset, BODY_KEYS } from '../sim/body.js';
+import { h as el, slider as rangeRow } from '../ui/dom.js';
 
 /** The average man's bones (every factor 1): a build without a skeleton of its own after one with one (the woman's). */
 const AVG_BONES = Object.fromEntries([...BODY_KEYS.map((k) => [k, 1]), ['preset', undefined]]);
@@ -395,29 +396,13 @@ export function openSculpt(env) {
 
   /* ---------- the panel ---------- */
   let body = null, readEl = null, radiusIn = null;
-  const el = (tag, props = {}, ...kids) => {
-    const e = Object.assign(document.createElement(tag), props);
-    e.append(...kids);
-    return e;
-  };
   const btn = (label, fn, title = '', on = false, id = '') => {
     const b = el('button', { type: 'button', textContent: label, title, className: on ? 'on' : '' });
     if (id) b.dataset.id = id;
     b.addEventListener('click', fn);
     return b;
   };
-  const slider = (label, value, min, max, stepv, on, fmt = (v) => v.toFixed(2), title = '') => {
-    const row = el('label', { className: 'sl', title });
-    const out = el('output', { textContent: fmt(value) });
-    const i = el('input', { type: 'range', min, max, step: stepv, value });
-    i.addEventListener('input', () => {
-      out.textContent = fmt(+i.value);
-      on(+i.value, false);
-    });
-    i.addEventListener('change', () => on(+i.value, true));
-    row.append(el('span', { textContent: label }), i, out);
-    return row;
-  };
+  const slider = (label, value, min, max, stepv, on, fmt = (v) => v.toFixed(2), title = '') => rangeRow(label, { value, min, max, step: stepv, show: fmt, title, commit: true }, on);
   const head = (t) => el('div', { className: 'lab', textContent: t });
   const setRadius = (r) => {
     state.brush.radius = Math.max(0.005, Math.min(0.2, r));

@@ -4,6 +4,7 @@ import { swirlPoint } from '../sim/stirrers.js';
 import { windShelter } from '../sim/windShelter.js';
 import { airAt } from '../sim/airAt.js';
 import { softPoints } from './softPoints.js';
+import { weatherWind } from '../sim/wind.js';
 
 const SW = [0, 0];
 
@@ -196,10 +197,10 @@ export class RainRenderer {
     this.updateSplashes(dt, world, weather, eye);
     // the wind they fall through: the weather's, its gusts eased in over a second (its drift is the
     // integral of it: set at once, a gust moved every drop in the sky sideways in one frame)
-    const rad0 = (weather.windDir * Math.PI) / 180;
+    const wv = weatherWind(weather, (this._wv ??= [0, 0, 0]));
     const ew = Math.min(1, dt * 1.2);
-    this.wx = (this.wx ?? Math.cos(rad0) * weather.windSpeed) + (Math.cos(rad0) * weather.windSpeed - (this.wx ?? 0)) * ew;
-    this.wz = (this.wz ?? Math.sin(rad0) * weather.windSpeed) + (Math.sin(rad0) * weather.windSpeed - (this.wz ?? 0)) * ew;
+    this.wx = (this.wx ?? wv[0]) + (wv[0] - (this.wx ?? 0)) * ew;
+    this.wz = (this.wz ?? wv[2]) + (wv[2] - (this.wz ?? 0)) * ew;
     if (nf > 0) this.updateFlakes(nf, world, weather, dt);
     if (!n) return;
     let [sx, sy, sz] = world.size;

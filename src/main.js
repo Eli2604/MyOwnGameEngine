@@ -71,6 +71,7 @@ import { OFFICE_FILM } from './office/officeFilm.js';
 import { officeScript } from './office/officeScript.js';
 import { SPELL_FILM } from './spellHall/spellHallFilm.js';
 import { spellFilm, spellScript } from './spellHall/spellFilm.js';
+import { workers } from './ui/workers.js';
 /** A scene that is a film played by the intro's player: the intro, the office raid, the spell hall. */
 const isFilm = (sc) => !!(sc?.intro || sc?.officeMovie || sc?.spellHall);
 import { introScript } from './intro/introScript.js';
@@ -515,6 +516,8 @@ function load(desc, fresh = true) {
   // SoundScape, the voices over it, the radio and its speech), whatever started them
   sceneSound.leave(fresh ? 'scene left' : 'restart');
   sceneSound.begin(desc?.name ?? null);
+  // (and its work in the page's workers: the meshing, the climbers' plans, the creatures' sculpts: ui/workers.js)
+  workers.cancel(fresh ? 'scene left' : 'restart');
   // (the simulations it ran: its place's and the other places' kept built; let go below)
   const oldSims = new Set([sim, ...Object.values(zoneSims)]);
   zoneSims = {};
@@ -615,7 +618,7 @@ fFire.add({ none: () => { scene.noFire = true; delete scene.fireStarts; restart(
 const fSim = gui.addFolder('Simulation');
 fSim.add(state, 'running').name('Running');
 fSim.add(state, 'timeScale', 0.1, 200, 0.1).name('Time scale (×)');
-fSim.add({ step: () => sim.advance(1, 2000) }, 'step').name('Advance 1 s');
+fSim.add({ step: () => sim.advance(1) }, 'step').name('Advance 1 s');
 // the grid solvers (the air: gas temperature, flow, smoke, oxygen, the radiation field) on the
 // CPU or the GPU (WebGPU); what runs them now is shown below it (sim/solverBackend.js)
 const solverNow = { now: 'CPU' };
@@ -1304,6 +1307,7 @@ function frame(now) {
   view.markers.visible = state.markers && editOverlays;
   if (view.enemies.viz) view.enemies.viz.show = squadState.paths && editOverlays;
   if (torching && torchPoint) sim.holdTorch(torchPoint, state.torchPower, Math.max(sim.world.h, state.toolRadius * 0.5));
+  let overloaded = false;
   if (state.running && sim && !held) {
     // the walk-through runs in real time
     const simDt = dt * (walk.active ? 1 : state.timeScale) * (sim.focusScale ?? 1);
@@ -1333,12 +1337,17 @@ function frame(now) {
         wNowCtl?.updateDisplay();
       }
     }
-    const done = sim.advance(simDt, 22);
+    // fixed steps, the remainder carried (sim/simulation.js tick: the same world on every machine and at
+    // every frame rate; at most a few steps a frame, by count: hazard 11)
+    const done = sim.tick(dt, { rate: (walk.active ? 1 : state.timeScale) * (sim.focusScale ?? 1) });
     speed += (done / Math.max(dt, 1e-3) - speed) * 0.1;
-    // the candles near the camera in fine detail (sim/patches.js), within a few ms a frame
+    // (a frame that could not do all its steps: what can wait waits, not the world: the detail
+    // patches' share cut, the background builds left for the next frame)
+    overloaded = !!sim.lastTick?.capped;
+    // the candles near the camera in fine detail (sim/patches.js), within a work count a frame
     if (sim.patches) sim.patches.enabled = state.detail;
     if (sim.patches) sim.patches.reach = lod.bias;
-    sim.patches?.update(view.cameraLocal(), 8);
+    sim.patches?.update(view.cameraLocal(), overloaded ? PATCH.work / 4 : PATCH.work);
   } else speed *= 0.9;
   lap('places, proxies, trains, ships');
   // (the follow cam put where its round is after the step: walk/walk.js reframeFollow)
@@ -1346,7 +1355,7 @@ function frame(now) {
   if (scene.zones) updateProxies();
   if (walk.active && walk.onBody?.b?.rail && scene.zones) followTrain();
   if (walk.active && walk.onBody?.b?.ship && scene.zones) followShip();
-  prebuild.pump();
+  if (!overloaded) prebuild.pump();
   view.placeBusy = !!prebuild.busy; // (a place built in the background: not the scene's pace, render/view.js governQuality)
   updatePlaces(dt);
   if (shipCam.on && !walk.active && !view.cinema?.active && !scene.zones && sim?.world?.frigates?.length) {
@@ -1896,7 +1905,7 @@ if (Number(qs.get('advance')) > 0) {
   const sp = sim.spawn.p;
   const eye = [sp[0], (sp[1] ?? 0) + 1.7, sp[2]];
   for (let t = 0; t < Number(qs.get('advance')); t += 0.5) {
-    sim.advance(0.5, 1e9);
+    sim.advance(0.5);
     sim.patches?.update(eye, 1e9);
   }
 }
@@ -2130,6 +2139,7 @@ installPageLife({
   teardown: () => {
     pageGone = true;
     sceneSound.leave('page gone');
+    workers.cancel('page gone', { all: true });
     try {
       walk?.active && walk.exit();
     } catch {

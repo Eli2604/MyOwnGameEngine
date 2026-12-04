@@ -279,16 +279,7 @@ export function areaGoal(e, a, rnd = simRandom) {
 }
 
 /**
- * The hours the sky's clock has run (day × 24 + the time of day), or null when it stands still
- * (sim/sky.js: the weather's clock 'fixed', or no time of day): what a stop held till a time of
- * day goes by.
- */
-export function clockHours(W) {
-  if (!W || W.clock !== 'running' || !Number.isFinite(W.time)) return null;
-  return (Number.isFinite(W.day) ? W.day : 0) * 24 + W.time;
-}
-/**
- * The next time (clock hours, as clockHours) the clock shows `until` (a time of day) after `from`;
+ * The next time (clock hours, as sim/clock.js clockHours)the clock shows `until` (a time of day) after `from`;
  * null when that is more than LATE_H away: they got there late (past 13:00 for a halt till 13:00),
  * and do not wait for the next day's.
  */

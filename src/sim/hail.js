@@ -7,7 +7,7 @@ import { SPECIES } from '../models/animal.js';
 import { zoneWeight } from './weatherZones.js';
 import { hailOnWindscreen, hailOnTempered, sideWindowOf } from './crashGlass.js';
 import { carShapeOf } from './carShape.js';
-import { windVec } from './bulletFlight.js';
+import { weatherWind } from './wind.js';
 import { emitSound } from '../ai/perception.js';
 import { initCars } from './cars.js';
 
@@ -182,7 +182,7 @@ export function stepHail(sim, dt, D) {
   if (w.listDirty) w.rebuildLists();
   if (!w.cars) initCars(w);
   // (the stones' slant in the wind: m sideways a metre down, at their terminal speed)
-  const wv = windVec(weather);
+  const wv = weatherWind(weather);
   const slant = [wv[0] / S.v, wv[2] / S.v];
   let changed = false;
   for (let k = 0; k < n; k++) {

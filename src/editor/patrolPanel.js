@@ -25,6 +25,7 @@ import { terrainFrame } from './terrainPanel.js';
 import { routeFilm } from '../cinema/routeFilm.js';
 import { migrateMovie } from '../cinema/timeline.js';
 import { groundAt } from '../sim/ground.js';
+import { el } from '../ui/dom.js';
 
 /**
  * What each kind of object has drawn (PLAN3 T): where its path and area are kept, in which frame,
@@ -79,16 +80,6 @@ const PICK_COLOR = 0xff8a3d;
 const SHOW_KEY = 'fireEditor.showPatrols';
 const r2 = (v) => +(+v).toFixed(2);
 
-const el = (tag, attrs = {}, ...kids) => {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') e.className = v;
-    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of kids.flat()) if (c != null) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
-  return e;
-};
 
 /**
  * A patrol drawn into a group (world points): path [[x, y, z]…] with its order and stops, area

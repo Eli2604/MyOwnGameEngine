@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { material } from './pbr.js';
+import { hourOfDay } from '../sim/clock.js';
 
 /**
  * The railway's modelling kit (render/rail.js, render/railTrain.js): its palette of PBR materials
@@ -233,5 +234,5 @@ export function panel(tex, w, h, x, y, z, ry = 0, { color = 0xffffff, emissive =
 /** The time of day (s since midnight) of a world: its city's clock, the railway's, or the weather's start and its time. */
 export function clockOf(world) {
   const t = world?.rail?.clock ?? world?.city?.t ?? (world?.startHour ?? 11) * 3600 + (world?.time ?? 0);
-  return ((t % 86400) + 86400) % 86400;
+  return hourOfDay(t) * 3600;
 }

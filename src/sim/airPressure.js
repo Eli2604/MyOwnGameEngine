@@ -1,3 +1,4 @@
+import { windProfile } from './wind.js';
 /**
  * Wind that keeps its mass: a pressure solve on the air grid (`world.airPressure`, opt-in).
  *
@@ -34,11 +35,7 @@ const TOL = 2e-3; // relative residual at which a solve counts as converged
 const ITERS = 2; // preconditioned CG iterations per basis field per step while converging
 const START_ITERS = 400; // at the start: solved to the end
 
-/** The wind's height profile, as stepAir has it (×1 at 2 m, at most ×1.3). */
-export function windProfile(height) {
-  const p = Math.pow(Math.max(height, 0.05) / 2, 0.2);
-  return p > 1.3 ? 1.3 : p;
-}
+// (the wind's height profile: sim/wind.js windProfile, ×1 at 2 m, at most ×1.3)
 
 // ---------------------------------------------------------------- the multigrid levels
 

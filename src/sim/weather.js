@@ -1,5 +1,6 @@
 import { snowShare } from './snow.js';
 import { SKY_DEFAULTS, CLOCKS, sunPosition, irradiance, clockAt, seasonOfDay } from './sky.js';
+import { windHeading } from './wind.js';
 
 /**
  * Weather settings. These feed the simulation every step, so they can be
@@ -87,7 +88,6 @@ export function deriveWeather(w) {
   const rainFrac = Math.min(1, (w.rain * (1 - snow)) / 30);
   // Rain and fog push humidity up.
   let rh = Math.min(1, Math.max(w.humidity, w.fog * 0.98, w.rain > 0 ? 0.8 + 0.15 * Math.min(1, w.rain / 30) : 0));
-  const rad = (w.windDir * Math.PI) / 180;
   const clear = Math.max(0, Math.min(1, w.sunshine ?? 1)) * Math.max(0.1, 1 - Math.min(1, (w.rain + (w.hail ?? 0) * 2) / 4) * 0.85) * (1 - 0.8 * (w.fog ?? 0));
   const hasSky = w.sky !== false && Number.isFinite(w.time);
   const sunEl = hasSky ? sunPosition(w).elevation : 45;
@@ -108,8 +108,8 @@ export function deriveWeather(w) {
     solar: sunPeak * clear,
     clear, // 0..1 how clear the sky is (a clear one takes the most heat by night: frost, dew)
     sunEl,
-    windX: Math.cos(rad) * w.windSpeed,
-    windZ: Math.sin(rad) * w.windSpeed,
+    windX: windHeading(w)[0] * w.windSpeed,
+    windZ: windHeading(w)[1] * w.windSpeed,
     // Equilibrium moisture content of dead fuels (simplified EMC curve).
     emc: 0.03 + 0.22 * rh * rh + 0.25 * rainFrac,
   };

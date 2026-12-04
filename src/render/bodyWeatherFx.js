@@ -4,6 +4,7 @@ import { applyBodyWeather, windOnFigure } from '../operator/bodyWeatherFig.js';
 import { setCreatureWeather } from './furShade.js';
 import { BodyDrips } from './bodyDrips.js';
 import { airAt } from '../sim/airAt.js';
+import { weatherWind } from '../sim/wind.js';
 
 /**
  * The weather on the people and animals of a scene, each frame (the sculpting tool's phase 5; the
@@ -152,8 +153,7 @@ function sampleWind(w, weather, p, ctx) {
     const A = airAt(w, [p[0], p[1] + 0.5, p[2]], (ctx._air ??= {}));
     if (A.inside) return [A.vx, 0, A.vz];
   }
-  const rad = ((weather.windDir ?? 0) * Math.PI) / 180;
-  return [Math.cos(rad) * (weather.windSpeed ?? 0), 0, Math.sin(rad) * (weather.windSpeed ?? 0)];
+  return weatherWind(weather);
 }
 
 /** The floor's fresh blood (sim/wounds.js decals: lying, under ten minutes old), gathered once a frame when a step needs it. */

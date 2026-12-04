@@ -5,7 +5,8 @@ import { initFloat, floatOwns } from '../sim/buoyancy.js';
 import { MATERIALS } from '../sim/materials.js';
 import { placeObject } from '../models/voxelizer.js';
 import { alive, copiesOf } from '../sim/movingBody.js';
-import { clockHours } from '../ai/patrol.js';
+import { clockHours, timeOf } from '../sim/clock.js';
+import { windHeading } from '../sim/wind.js';
 import { LANDS } from '../models/fantasyIsland.js';
 import { seamanOutfit } from './dress.js';
 import { stepShipRoutes } from './ships.js';
@@ -426,7 +427,7 @@ export function stepVoyages(sim, dt) {
   if (!svc.box && !svc.voyages.length) return;
   svc.t += dt;
   svc.clock = clockHours(sim.weather);
-  svc.tod = timeOfDay(sim.weather);
+  svc.tod = timeOf(sim).hour;
   for (const V of svc.voyages) stepVoyage(sim, svc, V, dt);
   stepLocals(sim, svc, dt);
   // the frigates on their routes' legs (src/voyage/ships.js)
@@ -440,12 +441,6 @@ export function stepVoyages(sim, dt) {
   S.max = Math.max(S.max * 0.999, ms);
 }
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-/** The time of day (hours): the sky's clock, running or set. */
-function timeOfDay(W) {
-  const c = clockHours(W);
-  if (c != null) return ((c % 24) + 24) % 24;
-  return Number.isFinite(W?.time) ? W.time : 12;
-}
 
 function stepVoyage(sim, svc, V, dt) {
   const t = svc.t;
@@ -646,10 +641,10 @@ export function offStageSpeed(svc, V) {
   const W = svc.sim?.weather ?? {};
   const U = W.windSpeed ?? 0;
   if (U < 0.8) return V.cruise * 0.33;
-  const a = ((W.windDir ?? 0) * Math.PI) / 180;
-  // (its heading: x cos, z −sin; the wind from: −(cos a, sin a))
+  const [ux, uz] = windHeading(W);
+  // (its heading: x cos, z −sin; the wind from: −(ux, uz))
   const hx = Math.cos(V.heading ?? 0), hz = -Math.sin(V.heading ?? 0);
-  const twa = Math.acos(clampN(-(hx * Math.cos(a) + hz * Math.sin(a)), -1, 1));
+  const twa = Math.acos(clampN(-(hx * ux + hz * uz), -1, 1));
   const strength = clampN(0.3 + (0.7 * (U - 0.8)) / 5.2, 0.3, 1.15);
   const CLOSE = (45 * Math.PI) / 180;
   let f;

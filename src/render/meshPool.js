@@ -13,83 +13,67 @@
  *
  * The pool is started as this module loads (in the browser), ahead of the assets.
  */
+import { WorkerPool, workers } from '../ui/workers.js';
+
 const PER_WORKER = 2;
 
+/**
+ * The mesher's workers as a kind of the page's pool (ui/workers.js; a pool of its own for a test):
+ * at most n of them, PER_WORKER jobs on each; the scene's (cancelled when it changes).
+ */
 export class MeshPool {
-  constructor(n, make) {
-    this.workers = [];
-    this.pending = new Map();
-    this.seq = 0;
+  constructor(n, make, pool = null) {
+    this.P = pool ?? new WorkerPool({ size: n, on: true });
+    this.n = n;
     this.failed = null;
-    this.load = [];
-    this.loaded = 0;
-    for (let k = 0; k < n; k++) {
-      const wk = make();
-      wk.onmessage = (ev) => this.back(k, ev.data);
-      wk.onerror = (ev) => this.fail(String(ev?.message ?? ev));
-      this.workers.push(wk);
-      this.load.push(0);
-    }
+    this.P.kind('mesher', { make, max: n, perWorker: PER_WORKER, on: () => true });
+    this.P.warm('mesher', n);
+  }
+
+  /** The mesher's workers (their raw Worker objects). */
+  get workers() {
+    return this.P.live.filter((L) => L.kind.name === 'mesher' && !L.open).map((L) => L.w);
   }
 
   get ready() {
-    return !this.failed && this.loaded === this.workers.length;
+    if (this.failed) return false;
+    this.P.warm('mesher', this.n); // (kept warm: an idle one may have made room for another kind's)
+    return this.P.ready('mesher');
   }
 
   get free() {
-    if (this.failed) return 0;
-    let f = 0;
-    for (const l of this.load) f += Math.max(0, PER_WORKER - l);
-    return f;
+    return this.failed ? 0 : Math.max(0, this.P.free('mesher'));
   }
 
   run(job) {
     if (this.failed) return Promise.reject(new Error(this.failed));
     // (to the least busy worker; the samples go transferred)
-    let k = 0;
-    for (let i = 1; i < this.load.length; i++) if (this.load[i] < this.load[k]) k = i;
-    const id = ++this.seq;
-    this.load[k]++;
-    return new Promise((resolve, reject) => {
-      this.pending.set(id, { resolve, reject, k });
-      this.workers[k].postMessage({ id, job }, [job.sub.data.buffer]);
-    });
-  }
-
-  back(k, msg) {
-    if (msg.ready) {
-      this.loaded++;
-      return;
-    }
-    const p = this.pending.get(msg.id);
-    if (!p) return;
-    this.pending.delete(msg.id);
-    this.load[p.k]--;
-    if (msg.error) {
-      this.fail(msg.error);
-      p.reject(new Error(msg.error));
-    } else p.resolve(msg.res);
+    return this.P.run('mesher', { job }, [job.sub.data.buffer]).then(
+      (d) => d.res,
+      (e) => {
+        if (!e.cancelled) this.fail(e.message);
+        throw e;
+      },
+    );
   }
 
   fail(why) {
     if (this.failed) return;
     this.failed = why;
     console.warn('world surface meshing back on the main thread:', why);
-    for (const [, p] of this.pending) p.reject(new Error(why));
-    this.pending.clear();
-    for (const wk of this.workers) wk.terminate?.();
+    this.P.end('mesher', why);
   }
 }
 
 let shared;
-/** The shared pool (two workers: the machine has other work), or null where there are no workers. */
+/** The shared pool (two workers of the page's pool: the machine has other work), or null where there are no workers. */
 export function meshPool() {
   if (shared !== undefined) return shared;
   shared = null;
   if (typeof Worker === 'undefined' || typeof window === 'undefined') return shared;
   if (new URLSearchParams(window.location?.search ?? '').get('meshWorkers') === '0') return shared;
   try {
-    shared = new MeshPool(2, () => new Worker(new URL('./mesher.worker.js', import.meta.url), { type: 'module' }));
+    shared = new MeshPool(2, () => new Worker(new URL('./mesher.worker.js', import.meta.url), { type: 'module' }), workers);
   } catch (e) {
     console.warn('no mesh workers:', e);
     shared = null;

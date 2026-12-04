@@ -24,6 +24,7 @@
  *    physics.js propagate), the Doppler shift from the two velocities along the line between.
  */
 import { C_AIR, dbOf, gainOf, propagate } from './physics.js';
+import { firingHz } from './vehicleVoices.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -34,10 +35,8 @@ export function boatDoppler(vs, vl, u, c = C_AIR) {
   return clamp((c - l) / Math.max(c * 0.2, c - s), 0.5, 2);
 }
 
-/** The outboard's firing frequency (Hz): rpm / 60 × cylinders / 2 (four-stroke) or × cylinders (two-stroke). */
-export function firingHz(rpm, cyl = 2, strokes = 4) {
-  return (rpm / 60) * (strokes === 2 ? cyl : cyl / 2);
-}
+// (the firing frequency: audio/vehicleVoices.js firingHz, rpm / 60 × cylinders / 2, × cylinders for a two-stroke)
+export { firingHz };
 
 /** The outboard heard (its parameters at the source): see the top. */
 export function motorSound(M) {
@@ -45,7 +44,7 @@ export function motorSound(M) {
   const cranking = M.cranking > 0;
   const on = M.running || cranking;
   const rpm = M.rpm ?? 0;
-  const fire = firingHz(rpm, M.cyl, M.strokes);
+  const fire = firingHz(rpm, M.cyl ?? 2, M.strokes);
   const thr = Math.abs(M.throttle ?? 0);
   // the power it gives: idle a few %, flat out in the water all of it
   const pw = on ? clamp((0.07 + thr) * (M.n ?? 0) * (0.35 + 0.65 * (M.load ?? 0)) + (M.racing ? 0.4 : 0), 0.02, 1.3) : 0;

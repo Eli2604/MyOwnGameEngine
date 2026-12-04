@@ -1,4 +1,5 @@
 import { FACE_FIELDS, FACE_KEYS, FACE_GROUPS, FACE_PRESETS, FACE_PRESET_KEYS, IRISES, TEETH, normalizeFace, applyFacePreset, faceValue } from '../sim/faceSculpt.js';
+import { h as el, slider as rangeRow } from '../ui/dom.js';
 
 /**
  * The sculpt mode's 😀 Face tab (rig/sculptPanel.js; sim/faceSculpt.js): his face by sliders and
@@ -22,11 +23,6 @@ export function faceTab(env) {
   let face = normalizeFace(env.stored?.()) ?? null;
   const open = new Set(['eyes']);
   let box = null;
-  const el = (tag, props = {}, ...kids) => {
-    const e = Object.assign(document.createElement(tag), props);
-    e.append(...kids);
-    return e;
-  };
   const btn = (label, fn, title = '', on = false, id = '') => {
     const b = el('button', { type: 'button', textContent: label, title, className: on ? 'on' : '' });
     if (id) b.dataset.id = id;
@@ -42,20 +38,11 @@ export function faceTab(env) {
   const slider = (k) => {
     const D = FACE_FIELDS[k];
     const own = face?.[k] ?? 0;
-    const row = el('label', { className: 'sl', title: k === 'fem' ? 'Her proportions, jaw and brow, lips (a woman\'s body: 1 unless set)' : '' });
-    row.dataset.id = 'face-' + k;
+    const title = k === 'fem' ? 'Her proportions, jaw and brow, lips (a woman\'s body: 1 unless set)' : '';
     const fmt = (v) => (D.min < 0 && v > 0 ? '+' : '') + v.toFixed(2);
     // (fem unset: the woman's head by his body; shown as what it is)
     const shown = k === 'fem' && !Number.isFinite(face?.fem) ? faceValue(face, 'fem', env.ctx?.() ?? {}) : own;
-    const out = el('output', { textContent: fmt(shown) });
-    const i = el('input', { type: 'range', min: D.min, max: D.max, step: 0.05, value: shown });
-    i.addEventListener('input', () => {
-      out.textContent = fmt(+i.value);
-      set({ ...(face ?? {}), [k]: +i.value }, false);
-    });
-    i.addEventListener('change', () => set({ ...(face ?? {}), [k]: +i.value }, true));
-    row.append(el('span', { textContent: D.label }), i, out);
-    return row;
+    return rangeRow(D.label, { value: shown, min: D.min, max: D.max, step: 0.05, show: fmt, title, rowId: 'face-' + k, commit: true }, (v, done) => set({ ...(face ?? {}), [k]: v }, done));
   };
   const colour = (k, label, def, swatches = null) => {
     const row = el('div', { className: 'row' });

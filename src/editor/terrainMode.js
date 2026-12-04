@@ -47,6 +47,7 @@ import { WindOverlay, windSamples, arrowShapes, streamlines, streamShapes, windL
 import { FORESTS } from '../models/vegetation.js';
 import { SEASONS } from '../sim/weather.js';
 import { natureAction } from '../sim/nature.js';
+import { el } from '../ui/dom.js';
 
 const DEG = 180 / Math.PI;
 // (a brush layer's place in the scene's JSON, for undo of a stroke alone: TerrainMode.quickRestore)
@@ -54,16 +55,6 @@ const MARK = '\u0001layer\u0001';
 const MARK_JSON = JSON.stringify(MARK);
 const r2 = (v) => +(+v).toFixed(2);
 
-const el = (tag, attrs = {}, ...kids) => {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') e.className = v;
-    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of kids.flat()) if (c != null) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
-  return e;
-};
 
 /** The tools: [key, label, tooltip]. */
 export const TOOLS = [

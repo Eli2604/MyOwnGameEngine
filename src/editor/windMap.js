@@ -9,7 +9,7 @@
  *  - or streamlines: lines that follow the wind from seeds over the terrain, round the hills and the
  *    buildings, through the gaps, coloured by the speed along them, a head at their downwind end.
  *
- * The wind is the simulation's air where it has it (sim/airAt.js: the grid's velocity, sheltered in
+ * The wind is sim/wind.js `windAt`: the simulation's air where it has it (sim/airAt.js: the grid's velocity, sheltered in
  * the lee, faster over the tops and through the gaps, the fans, the tornado's hose), else the
  * weather's at that height (its profile over the ground). Drawn again while the weather runs.
  *
@@ -17,7 +17,7 @@
  * WindOverlay draws them with three.js for the Terrain mode (editor/terrainMode.js).
  */
 import * as THREE from 'three';
-import { airAt } from '../sim/airAt.js';
+import { windAt } from '../sim/wind.js';
 
 /** The wind's colours by speed (m/s): [from, [r, g, b], its name]. */
 export const WIND_RAMP = [
@@ -44,26 +44,6 @@ export function windColor(v) {
 }
 
 /**
- * The wind at p (the world's metres): the simulation's air where it has it, else the weather's at
- * that height. out: { vx, vy, vz, speed }.
- */
-export function windAt(sim, p, out = {}, above = p[1]) {
-  const w = sim?.world;
-  if (w?.vx) airAt(w, p, out);
-  else (out.inside = false), (out.vx = out.vy = out.vz = 0);
-  if (!out.inside) {
-    const W = sim?.weather ?? {};
-    const rad = ((W.windDir ?? 0) * Math.PI) / 180, U = W.windSpeed ?? 0;
-    // (the wind's profile over open ground, as the air model lays it on: sim/airAt.js)
-    const prof = Math.min(1.3, Math.pow(Math.max(above, 0.05) / 2, 0.2));
-    out.vx += Math.cos(rad) * U * prof;
-    out.vz += Math.sin(rad) * U * prof;
-  }
-  out.speed = Math.hypot(out.vx, out.vy, out.vz);
-  return out;
-}
-
-/**
  * The wind on a grid over a terrain: every `spacing` m across its width × depth (its own frame),
  * `above` m over its ground. ground(lx, lz): the ground's height (its frame); toWorld(x, y, z).
  * → { pts: [{ p: [x, y, z] (world), v: [vx, vy, vz], speed }], max (the strongest) }.
@@ -78,7 +58,7 @@ export function windSamples(sim, { width, depth, spacing = 4, above = 2, ground 
     for (let i = 0; i < nx; i++) {
       const lx = -width / 2 + (i + 0.5) * (width / nx), lz = -depth / 2 + (k + 0.5) * (depth / nz);
       const p = toWorld(lx, ground(lx, lz) + above, lz);
-      windAt(sim, p, o, above);
+      windAt(sim, p[0], p[1], p[2], o, { above });
       pts.push({ p, v: [o.vx, o.vy, o.vz], speed: o.speed });
       top = Math.max(top, o.speed);
     }
@@ -133,7 +113,7 @@ export function streamlines(sim, { width, depth, seedEvery = 8, step = 1, steps 
   // the wind at a point of the terrain (its frame): where (the world), the wind (the world's), its speed
   const dirAt = (lx, lz) => {
     const p = toWorld(lx, ground(lx, lz) + above, lz);
-    windAt(sim, p, o, above);
+    windAt(sim, p[0], p[1], p[2], o, { above });
     return { p, vx: o.vx, vz: o.vz, speed: Math.hypot(o.vx, o.vz) };
   };
   // (the terrain's frame is a turn and a shift of the world's: the world's +x and +z in it)

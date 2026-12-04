@@ -33,14 +33,14 @@ two, **M** a week, **L** more (a phase of its own).
 | 14 | [Ropes, cables and sag](#14-ropes-cables-and-sag-p2-m) | 6 catenary/sag copies; `world.ropes` drawn straight | P2 | M |
 | 15 | [Glass shards](#15-glass-shards-p2-s) | 2 shard renderers for one break | P2 | S — **done (EA)** |
 | 16 | [Quality tiers](#16-quality-tiers-outside-renderqualityjs-p2-s) | 10 tier tables outside render/quality.js | P2 | S — **done (EA)**, but the metre LODs |
-| 17 | [Clock, day and sun](#17-clock-day-and-sun-p3-s) | 3 `clockOf`, `hourOf`, a fixed 7–19 day, `sunNow` probing 6 places | P3 | S |
-| 18 | [Wind at a point](#18-wind-at-a-point-p3-s) | ~89 direct reads of `windSpeed`/`windDir`; 6 wind functions, the general one in editor/ | P3 | S |
-| 19 | [Vehicle engine voices](#19-vehicle-engine-voices-p3-s) | 3 near-copies (boat, car, heli voices) | P3 | S |
+| 17 | [Clock, day and sun](#17-clock-day-and-sun-p3-s) | ~~3 `clockOf`, `hourOf`, a fixed 7–19 day, `sunNow` probing 6 places~~ Done (EH: sim/clock.js `timeOf`) | P3 | S |
+| 18 | [Wind at a point](#18-wind-at-a-point-p3-s) | ~~~89 direct reads of `windSpeed`/`windDir`; 6 wind functions, the general one in editor/~~ Done (EH: sim/wind.js `windAt`) | P3 | S |
+| 19 | [Vehicle engine voices](#19-vehicle-engine-voices-p3-s) | ~~3 near-copies (boat, car, heli voices)~~ Done (EH: audio/vehicleVoices.js) | P3 | S |
 | 20 | [A body flung](#20-a-body-flung-p3-m) | 3 flight models (sim/thrown.js, bodyRagdoll throwBody, deckRagdoll) | P3 | M |
 | 21 | [Poses and frames](#21-poses-and-frames-p3-m) | ~10 per-kind `xToWorld`/`worldToX`/`xRot` | P3 | M |
-| 22 | [Worker pools](#22-worker-pools-p3-s) | 8 worker factories, each its own pool | P3 | S |
-| 23 | [Editor panel helpers](#23-editor-panel-helpers-p3-s) | `el()` ×8, `mk()` ×32, `slider()` ×9; `navPane` used by 2 | P3 | S |
-| 24 | [Browser storage](#24-browser-storage-p4-s) | 5 IndexedDB openers | P4 | S |
+| 22 | [Worker pools](#22-worker-pools-p3-s) | ~~8 worker factories, each its own pool~~ Done (EH: ui/workers.js) | P3 | S |
+| 23 | [Editor panel helpers](#23-editor-panel-helpers-p3-s) | ~~`el()` ×8, `mk()` ×32, `slider()` ×9~~ Done (EH: ui/dom.js); `navPane` used by 2 | P3 | S |
+| 24 | [Browser storage](#24-browser-storage-p4-s) | ~~5 IndexedDB openers~~ Done (EH: ui/store.js) | P4 | S |
 
 Stragglers of the four merges already done: [below](#stragglers-of-dt-du-dv-dx). Stability hazards
 found on the way: [below](#stability-hazards).
@@ -587,7 +587,11 @@ sim/animals.js:1199 `sunUp` (fixed 7–19 h: birds roost at seven in a polar sum
 winter), sim/power.js:100 `sunNow` (looks for the sun in six places: `sim.sky.sunDir`,
 `sim.sky.sun.dir`, … `W.sunDir`). The sky's real model is sim/sky.js (`sunPosition`, `sunTimes`).
 **Fix:** sim/clock.js: `clock(sim) → { t, day, hour, sunDir, sunUp, dusk }` from sim/sky.js, cached
-per step; the copies call it.
+per step; the copies call it. **Done (EH, `smallMerges`):** sim/clock.js `timeOf(sim | weather)` →
+`{ hour, day, year, t, known, running, speed, sunDir, elevation, azimuth, sunUp, daylight, twilight }`
+(cached per weather and moment), `yearSeconds`, `clockHours` (from ai/patrol.js), `hourOfDay`; every
+copy above calls it, and three more fixed days found on the way (ai/magicAI.js 7–18.5 h,
+sim/bodyWeather.js's 6–18 h sine, the voyages' `timeOfDay`). See [sim-core.md](sim-core.md#the-clock-the-day-and-the-sun-srcsimclockjs).
 
 ## 18. Wind at a point (P3, S)
 
@@ -597,14 +601,23 @@ general function, in the editor), sim/waveSpray.js:820 `seaWind` (log profile ov
 sim/bulletFlight.js:37 `windVec`, sim/carWind.js:59 `windAtCar`, sim/foliage.js (low over the ground).
 The direction convention agrees today. **Fix:** move `windAt` to sim/wind.js with the height profile
 (land or sea roughness) and gusts; the copies call it; a fire's draught, a bullet's drift and a
-flag then feel the same wind.
+flag then feel the same wind. **Done (EH, `smallMerges`):** sim/wind.js `windAt(sim, x, y, z, out, { above,
+sea, gusts, air })` (airAt where the air runs, else the weather by height over land or sea, gusts by time and
+place), `weatherWind`, `windHeading`, `windProfile` (from airPressure), `gustAt`; windMap's `windAt`, `seaWind`,
+`windVec` gone, carWind's and foliage's weather part on it, ~25 vector reads moved (sim/bloodWater.js had x and z
+swapped). Scalar reads of `windSpeed` (a storm's threshold) and the angles (waves, a ship's head to wind) stay.
+See [sim-core.md](sim-core.md#the-wind-at-a-point-srcsimwindjs).
 
 ## 19. Vehicle engine voices (P3, S)
 
 audio/boatVoices.js, audio/carVoices.js, audio/heliVoices.js: the same pool (nearest N, HRTF panner,
 Doppler, occlusion, `noiseTo` layers), 235/276/213 lines, ~260 lines differing in a crude diff, caps
 3/4/3 each (`MAX_*_VOICES`) on top of sound.js's `MAX_VOICES = 28`. **Fix:** audio/vehicleVoices.js
-(the pool; a kind's synthesis passed in), one cap across kinds.
+(the pool; a kind's synthesis passed in), one cap across kinds. **Done (EH, `smallMerges`):**
+audio/vehicleVoices.js `VehicleVoices` (one pool, `MAX_VEHICLE_VOICES` 8 across the kinds, each kind's own
+max kept), `engineVoice`/`setEngine` with `ENGINES` (the car's four, the outboard), one `firingHz`; the
+three files are kinds (`CAR_VOICE`, `BOAT_VOICE`, `HELI_VOICE`). See
+[physics-and-sound.md](physics-and-sound.md#the-vehicles-heard-one-pool-one-engine-voice-audiovehiclevoicesjs-plan3-eh).
 
 ## 20. A body flung (P3, M)
 
@@ -613,7 +626,8 @@ the voxels, drawn limp), sim/bodyRagdoll.js (a crash victim: an articulated ragd
 world, `throwBody`), ship/deckRagdoll.js (men aboard). All three draw with physics/ragdoll.js.
 TODO "a hip-thrown man flies upright while the figures load". DX left "a shove does not … throw him as
 a ragdoll". **Fix:** one `fling(sim, e, J)` over bodyRagdoll's physics ragdoll (the voxel step kept
-as its fallback without the physics world).
+as its fallback without the physics world). **Not in EH** (`smallMerges` did the other small merges): three
+models with their own worlds (the voxels, a car's cabin in the physics world, a ship's frame); a phase of its own.
 
 ## 21. Poses and frames (P3, M)
 
@@ -631,7 +645,10 @@ ai/climbPlan.js:289 `PLAN_WORKER` (its own pool of up to 3), models/climbHolds.j
 objects/csg.js:353, objects/scan.js:11, operator/rig.js:3755, render/meshPool.js:92 (`MeshPool`, 2),
 render/sculptClient.js:15, sim/prebuild.js:214. 8 `new Worker`, 5 `terminate()`. **Fix:** one pool
 (`workers.run(module, msg, transfer)`, sized by `hardwareConcurrency`, terminated on page hide), so
-the mesher, the climb planner and the prebuild do not each take all cores.
+the mesher, the climb planner and the prebuild do not each take all cores. **Done (EH, `smallMerges`):**
+src/ui/workers.js `workers` (`kind`, `run`/`send` by id, `open` for the sculpt's and the prebuild's own
+protocols, `cancel` on a scene change and the page gone), sized hardwareConcurrency − 1; the eight
+factories are its kinds (render/meshPool.js `MeshPool` over it). See [sim-core.md](sim-core.md#the-pages-workers-srcuiworkersjs).
 
 ## 23. Editor panel helpers (P3, S)
 
@@ -640,14 +657,22 @@ modelLibraryUi, patrolPanel, terrainMode, terrainPanel); `mk()` in 32 files; `sl
 (editor/animEditor.js, clipEditor.js, groups/panel.js, objects/panel.js, rig/clothPanel, facePanel,
 groomPanel, sculptPanel, weatherPanel); ui/navPane.js (the tree with search) used by the showcase,
 the help and the film pane only. **Fix:** ui/controls.js (`el`, `row`, `slider`, `check`, `select`)
-and the rig's and editor's pane lists through `createNavPane`.
+and the rig's and editor's pane lists through `createNavPane`. **Done (EH, `smallMerges`), but the pane
+lists:** src/ui/dom.js `el`, `h` (props), `mk`, `slider`; the 8 `el`, 4 props-style `el`, 12 DOM `mk` (the
+other ~20 `mk` are local factories of meshes and arrays, not DOM) and 8 of 9 `slider` on it (clothPanel left to
+the cloth's branch). The outliners through `createNavPane` not done (a UI change to see in the browser). See
+[editor-and-tools.md](editor-and-tools.md#the-panels-dom-helpers-srcuidomjs-plan3-eh).
 
 ## 24. Browser storage (P4, S)
 
 IndexedDB opened by editor/fileMenu.js:58, editor/modelStore.js:36 `idbBackend`, render/pbr.js:520
 (the texture cache), rig/stage.js:505, ui/saveStore.js:106 `openKvStore` (the general one), and
 editor/versions.js; ~17 files use `localStorage`, not all inside try/catch (editor/editor.js:63/70).
-**Fix:** everything through `openKvStore`; one `prefs` helper for localStorage.
+**Fix:** everything through `openKvStore`; one `prefs` helper for localStorage. **Done (EH, `smallMerges`):**
+src/ui/store.js `openDb` (versioned stores, the quota told apart, a private window or none in memory) under
+`openKvStore`, the model library, the bakes and the PBR cache; `prefs` for localStorage (editor.js's reads
+were already guarded; the other localStorage users not moved). See
+[editor-and-tools.md](editor-and-tools.md#browser-storage-srcuistorejs-plan3-eh).
 
 ---
 
@@ -681,7 +706,7 @@ What the four merges left, checked again on 2a9d3c37:
   "nothing under a wheel": null, where the core car and the bikes stood at 0 and the SUV at −1e9; each kind
   keeps where it samples: the SUV's cast, the tank's track ends and climb, the bike's two wheels), poses per kind (21), ~~blasts per kind (12: `carBlast` twice:
   physics/carCore.js:102 and sim/ordnance.js:589)~~ (done, EF: one `carBlast`, sim/ordnance.js, from sim/blast.js;
-  carCore's is `blastDents`, the push's dents), ray hits per kind (13), three engine voice pools (19).
+  carCore's is `blastDents`, the push's dents), ray hits per kind (13), ~~three engine voice pools (19)~~ (done, EH: one pool).
 - **DX (bodies and sound):** steering still per kind (ai/groupBehaviour.js:122, sim/animals.js:1643,
   sim/cetaceans.js:300, city/crowd.js:301); `stepBodies` is the name of two different functions
   (sim/bodies.js, the body step; sim/bodyRagdoll.js:290, the thrown ragdolls); audio contexts still
@@ -732,7 +757,9 @@ What the four merges left, checked again on 2a9d3c37:
 10. ~~**Intervals never cleared**~~ (fixed, EA: the editor's `life`, main.js `pageTimers`): editor/editor.js:326 (`showScene` every 700 ms), editor/cinemaPanel.js:135,
     editor/patrolPanel.js:171, main.js:892 (7 `setInterval`, 3 `clearInterval`): app-lifetime today,
     leaks if a panel is ever rebuilt.
-11. **Wall-clock budgets in the step**: sim/simulation.js:295 `advance(simSeconds, budgetMs = 25)`
+11. ~~**Wall-clock budgets in the step**: sim/simulation.js:295 `advance(simSeconds, budgetMs = 25)`
     stops when out of time, so on a slow machine the world runs slower than real time (by design; the
     sim stays deterministic per step), and sim/patches.js:86 advances detail patches by `budgetMs`
-    (their result depends on the machine).
+    (their result depends on the machine).~~ Done (EH): `Simulation.tick` (fixed steps, the remainder
+    carried, a cap by count; a capped frame defers the patches and the prebuild), `advance`'s cap a count,
+    the patches by voxel-steps and whole steps ([sim-core.md](sim-core.md#steps-independent-of-the-machine-simulationtick-the-detail-patches-work)).

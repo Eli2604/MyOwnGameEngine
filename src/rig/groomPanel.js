@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { openOverlay } from '../ui/overlay.js';
 import { GroomDoc, GROOM_BRUSHES, GROOM_BRUSH_KEYS, GROOM_FALLOFFS, HUMAN_REGIONS, CREATURE_REGIONS, PATTERNS, HUMAN_CELL, HAIR_STYLES, BEARD_STYLES, normalizeGroom, resolveGroom, rgbHex, hexRGB } from '../sim/groom.js';
 import { setFurWind, FUR_WIND } from '../render/furShade.js';
+import { h as el, slider as rangeRow } from '../ui/dom.js';
 
 /**
  * The Groom tab (the sculpting tool's phase 3; next to the body's brushes in the Rig's sculpt mode,
@@ -154,27 +155,13 @@ export function groomTab(env) {
 
   /* ---------- the panel ---------- */
   let box = null, readEl = null;
-  const el = (tag, props = {}, ...kids) => {
-    const e = Object.assign(document.createElement(tag), props);
-    e.append(...kids);
-    return e;
-  };
   const btn = (label, fn, title = '', on = false, id = '') => {
     const b = el('button', { type: 'button', textContent: label, title, className: on ? 'on' : '' });
     if (id) b.dataset.id = id;
     b.addEventListener('click', fn);
     return b;
   };
-  const slider = (label, value, min, max, stp, on, fmt = (v) => v.toFixed(2), id = '') => {
-    const row = el('label', { className: 'sl' });
-    const out = el('output', { textContent: fmt(value) });
-    const i = el('input', { type: 'range', min, max, step: stp, value });
-    if (id) i.dataset.id = id;
-    i.addEventListener('input', () => ((out.textContent = fmt(+i.value)), on(+i.value, false)));
-    i.addEventListener('change', () => on(+i.value, true));
-    row.append(el('span', { textContent: label }), i, out);
-    return row;
-  };
+  const slider = (label, value, min, max, stp, on, fmt = (v) => v.toFixed(2), id = '') => rangeRow(label, { value, min, max, step: stp, show: fmt, id, commit: true }, on);
   const head = (t) => el('div', { className: 'lab', textContent: t });
   const readOut = () => {
     if (readEl) readEl.textContent = `Groom: ${doc.size} cells brushed · ${doc.bytes()} B saved`;

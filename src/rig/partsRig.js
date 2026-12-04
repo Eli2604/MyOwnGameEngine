@@ -21,6 +21,7 @@ import { buildCarMesh, buildBoatMesh, buildJet, disposeTree } from './vehicleMes
 import { buildSuvMesh } from './suvMesh.js';
 import { buildTankMesh } from './tankMesh.js';
 import { buildHeliMesh } from '../render/heliMesh.js';
+import { mk } from '../ui/dom.js';
 
 const R2D = 180 / Math.PI;
 const shadow = (m) => ((m.castShadow = m.receiveShadow = true), m);
@@ -460,12 +461,6 @@ export class PartsRig {
   /** The pane's contents in el (rig/stage.js's section[data-pane="parts"]); preview(cue, clip): heard now. */
   mountUI(el, { preview = () => {}, $ = null } = {}) {
     const self = this;
-    const mk = (tag, cls, text) => {
-      const e = document.createElement(tag);
-      if (cls) e.className = cls;
-      if (text != null) e.textContent = text;
-      return e;
-    };
     const btn = (label, title, fn, id) => {
       const b = mk('button', '', label);
       b.type = 'button';

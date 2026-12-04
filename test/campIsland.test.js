@@ -207,11 +207,11 @@ test('the sun on the panels: facing it, they get more; set, nothing; the sun rea
   assert.ok(panelIrradiance(south, sun, 800, 0.2) < panelIrradiance(south, sun, 800, 1), 'less under cloud (more of it diffuse)');
   assert.equal(panelIrradiance(south, [0, -0.2, 0.98], 800, 1), 0, 'the sun down');
   // where the sun is: a sky's direction when the simulation has one, else a midday sun of the season (south)
-  assert.deepEqual(sunNow({ sky: { sunDir: [0, 2, 0] } }).dir, [0, 1, 0]);
-  assert.equal(sunNow({ weather: { sunDir: { x: 0, y: -1, z: 0 } } }).dir[1], -1);
+  const noon = sunNow({ weather: { time: 12, day: 172, latitude: 51.5 } });
+  assert.ok(noon.known && noon.dir[1] > 0.8 && noon.dir[2] > 0, 'a midsummer noon: high, in the south');
   const fb = sunNow({ weather: { season: 'summer' } });
   assert.ok(!fb.known && fb.dir[1] > 0.7 && fb.dir[2] > 0, 'high, from the south');
-  const dusk = sunNow({ weather: { season: 'autumn', timeOfDay: 19 } });
+  const dusk = sunNow({ weather: { season: 'autumn', day: 275, time: 19 } });
   assert.ok(dusk.dir[1] < 0.1 && dusk.dir[0] < 0, 'evening: low, in the west');
 });
 

@@ -2,6 +2,7 @@ import { MAT } from './materials.js';
 import { F_LIQUID } from './world.js';
 import { airAt } from './airAt.js';
 import { gravityAt } from './gravity.js';
+import { windHeading } from './wind.js';
 
 const GS = [0, 0, 0];
 
@@ -227,9 +228,8 @@ export function stepSand(sim, dt) {
   const { nx, nz, h } = w;
   const P = w.puddles;
   // the weather's wind, 2 m up, and where it blows towards
-  const rad = ((W.windDir ?? 0) * Math.PI) / 180;
   const U = Math.max(0, W.windSpeed ?? 0);
-  const ux = Math.cos(rad), uz = Math.sin(rad);
+  const [ux, uz] = windHeading(W);
   F.u = U;
   F.dir[0] = ux;
   F.dir[1] = uz;

@@ -53,6 +53,7 @@ import { SceneVersions } from './versions.js';
 import { openOverlay } from '../ui/overlay.js';
 import { routeToggleButton } from '../ui/routeToggle.js';
 import { Owned } from '../render/rendererSet.js';
+import { el } from '../ui/dom.js';
 
 const STORE = 'fireEditor.scenes';
 /** The Rig's and the Story's selections (the top bar's modules), kept in this browser. */
@@ -110,16 +111,6 @@ export const GROUPS = [
   ['Railway', ['railTrack', 'railStation', 'railBridge', 'levelCrossing', 'railTrain']],
 ];
 
-const el = (tag, attrs = {}, ...kids) => {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') e.className = v;
-    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of kids.flat()) if (c != null) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
-  return e;
-};
 const store = {
   all() {
     try {

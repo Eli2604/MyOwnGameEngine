@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cityLife, stepCity, setCityTime, weekday, describe, posNow, hourOf } from '../src/city/life.js';
+import { cityLife, stepCity, setCityTime, weekday, describe, posNow } from '../src/city/life.js';
+import { hourOfDay as hourOf } from '../src/sim/clock.js';
 import { cityLayout } from '../src/city/layout.js';
 import { commitCrime, policeReport, POLICE } from '../src/city/police.js';
 import { stepCars } from '../src/sim/cars.js';

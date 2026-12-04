@@ -11,13 +11,8 @@
 import { modelStore } from '../editor/modelStore.js';
 import { categoryOf } from './library.js';
 import { CARRY_AT, CARRY_GRIPS, MAX_PROPS, normalizeProps, propFor } from './carryProps.js';
+import { mk } from '../ui/dom.js';
 
-const mk = (tag, cls, text) => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text != null) e.textContent = text;
-  return e;
-};
 
 export async function fillObjectProps(box, { open = null, store = modelStore(), man = () => null, onChange = () => {}, carry = null } = {}) {
   if (!box) return { refresh() {}, draw() {} };

@@ -18,13 +18,8 @@
  * No three.js; the DOM only (the tests drive it with test/fakeDom.js).
  */
 import { CUE_SOUNDS, CUE_GROUPS, MAX_AUDIO_BYTES, normalizeCue, addAudio } from '../audio/cues.js';
+import { mk } from '../ui/dom.js';
 
-const mk = (tag, cls, text) => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text != null) e.textContent = text;
-  return e;
-};
 const button = (label, title, fn, id) => {
   const b = mk('button', 'stBtn', label);
   b.type = 'button';

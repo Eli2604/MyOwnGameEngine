@@ -883,6 +883,49 @@ editor built as one file, `scripts/build-rig-artifact.mjs`) through the page's `
 capability, which asks the viewer (publish it with `capabilities: { downloads: true }`); anywhere
 else by a download link as before.
 
+### The panels' DOM helpers (src/ui/dom.js; PLAN3 EH)
+
+The editor's and the Rig's panels built their elements with their own copies of the same helpers
+(the [audit](engine-audit.md#23-editor-panel-helpers-p3-s)'s #23): `el()` in 8 editor files (cinema
+panel, editor, file menu, film pane, model library, patrol panel, terrain mode and panel), a
+props-style `el()` in 4 of the Rig's (face, groom, sculpt, weather), `mk()` in 12 (the animation and
+clip editors, the soundtrack, the groups' and objects' panels, the props, the agent, attach, parts
+and overlay panels, the clip transport, the stage), `slider()` in 9. Now one module:
+
+| call | what |
+|---|---|
+| `el(tag, attrs, ...kids)` | attributes: `class`, `style` (css text), `html`, `on…` listeners, `true` an empty attribute, `false`/`null` left out; kids flattened, `null`/`false` left out (a `false` child was written as the text "false" by some copies), text as text |
+| `h(tag, props, ...kids)` | the element's own properties assigned (`className`, `textContent`, `type`, `value`…) |
+| `mk(tag, cls, ...kids)` | a class and its text (one string or number) or its children |
+| `slider(label, { value, min, max, step, show, id, rowId, title, cls, out, live, commit }, on, { onStart })` | a labelled range and its read-out; `on(v, false)` while it moves (`live`), `on(v, true)` when let go (`commit`); `.set(v)`, `.input` |
+
+The panels' own `slider` signatures stay as one-line adapters onto it (their call sites unchanged);
+the animation and clip editors' (`ae-sl`, a `<b>` read-out, the editing held off the ticks), the groups'
+and objects' (`sl`, the raw value), the groom's, sculpt's and face's (live and committed), the weather's
+(its row's `data-id`). Left: rig/clothPanel.js (the cloth's own work, another branch), story/conversationEditor.js
+(its `el` sets a property where the element has one: a third rule), and the Rig's and the editor's outliners
+are not yet through ui/navPane.js `createNavPane` (the help's tree with its search; the film pane uses its
+word search). test/smallMerges.test.js checks the four on the test DOM.
+
+### Browser storage (src/ui/store.js; PLAN3 EH)
+
+Five places opened IndexedDB each their own way (the [audit](engine-audit.md#24-browser-storage-p4-s)'s
+#24): the saved games' and the scene versions' (ui/saveStore.js `openKvStore`), the model library's
+(editor/modelStore.js `idbBackend`), the bakes kept (editor/fileMenu.js), the PBR texture cache
+(render/pbr.js); some failed in a private window, none told a full quota from another error. Now one:
+
+| call | what |
+|---|---|
+| `openDb(name, stores, { idb, version, onFull })` | a promise of a database, never rejected, opened once a page per name: at the version it has, its stores made; a store a newer page asks for and the database has not yet added by opening the next version (nothing lost); a private window, a refusal, a blocked upgrade or no IndexedDB (node): a `MemoryDb` for the page's life, the same calls (`db.memory`) |
+| `db.get`, `getMany`, `all`, `keys`, `put`, `putMany`, `del` | by store and key; `put`/`putMany` resolve false when the browser's quota is full (`db.full`, `onFull` told once, else a warning) instead of failing the caller |
+| `db.tx(stores, mode)`, `db.raw` | the raw transaction (the saved games' own two-store writes) |
+| `prefs.get`, `set`, `json`, `setJson`, `del` | localStorage that never throws (no storage: for the page only) |
+
+The saved games' store rejects a save that does not fit with `err.quota` ("browser storage full: not
+saved"); the model library's put the same. test/smallMerges.test.js: a small IndexedDB in memory (its
+versions, stores and transactions): the calls, a store added by the next version with the old data
+kept, the quota, a private window and none, `prefs` with a refusing localStorage.
+
 ## Agents and squads (the Rig)
 
 The Rig makes **named agents** (ai/agents.js): a foot soldier, a knight, a sniper, a medic… all of

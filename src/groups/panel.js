@@ -29,6 +29,7 @@ import { GROUP_KINDS, GROUP_CATS, SIDES, UNITS, FORMATIONS, BEHAVIOURS, GROUP_SP
 import { KINDS, KIND_LABELS, describeAgent, SQUAD_VEHICLES } from '../ai/agents.js';
 import { SQUAD_TREE } from '../ai/squadSkills.js';
 import { openOverlay, setOverlaySection } from '../ui/overlay.js';
+import { mk, slider as rangeRow } from '../ui/dom.js';
 
 /** The sections, in the bar's order. */
 export const GROUP_SECTIONS = [
@@ -39,12 +40,6 @@ export const GROUP_SECTIONS = [
   ['place', 'Place', 'Into the scene (Edit world) as one object; export and import'],
 ];
 
-const mk = (tag, cls, text) => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text != null) e.textContent = text;
-  return e;
-};
 const btn = (text, fn, title = '', cls = '', id = '') => {
   const b = mk('button', cls, text);
   b.type = 'button';
@@ -77,23 +72,7 @@ function num(value, min, max, step, onChange, id = '') {
   n.addEventListener('input', () => onChange(Math.max(min, Math.min(max, +n.value || 0))));
   return n;
 }
-function slider(label, value, min, max, step, onChange, id = '') {
-  const r = mk('label', 'sl');
-  const i = mk('input');
-  i.type = 'range';
-  i.min = min;
-  i.max = max;
-  i.step = step;
-  i.value = value;
-  if (id) i.dataset.id = id;
-  const o = mk('output', null, String(value));
-  i.addEventListener('input', () => {
-    o.textContent = i.value;
-    onChange(+i.value);
-  });
-  r.append(mk('span', null, label), i, o);
-  return r;
-}
+const slider = (label, value, min, max, step, onChange, id = '') => rangeRow(label, { value, min, max, step, id }, onChange);
 function check(label, value, onChange, id = '') {
   const r = mk('label', 'ck');
   const i = mk('input');

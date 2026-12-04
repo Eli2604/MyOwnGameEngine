@@ -1,5 +1,5 @@
 import { aeroForces } from './carPhysics.js';
-import { windProfile } from './airPressure.js';
+import { windProfile, weatherWind } from './wind.js';
 
 /**
  * The wind a car meets (sim/cars.js carEnv, each frame): env.wind = [wx, wz] (world, m/s) for the
@@ -22,6 +22,7 @@ import { windProfile } from './airPressure.js';
  * nose), gust (−1..1: the gust now), lean (the side force as a share of what tips it over) }.
  */
 
+const W2 = [0, 0, 0];
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 /** A car's gust state (seeded by the car). */
@@ -67,10 +68,10 @@ export function windAtCar(c, ctx) {
   } else {
     const W = ctx.sim?.weather;
     if (W && W.windSpeed > 0) {
-      const rad = ((W.windDir ?? 0) * Math.PI) / 180;
+      const v = weatherWind(W, W2);
       const p = windProfile(c.spec.cpH ?? 0.7) * shelterAt(ctx.world, c);
-      wx = Math.cos(rad) * W.windSpeed * p;
-      wz = Math.sin(rad) * W.windSpeed * p;
+      wx = v[0] * p;
+      wz = v[2] * p;
       if (W.vary === 'changeable') k = 0.3;
     }
   }

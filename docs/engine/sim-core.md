@@ -179,6 +179,114 @@ cached one, an update). test/pathfinding.test.js: the search, the profiles' limi
 opening a way, a tank through a pond a car goes round, 50 ways within budget and the cache, a ladder
 link, the steering.
 
+## The clock, the day and the sun (src/sim/clock.js)
+
+PLAN3 EH (the [audit](engine-audit.md#17-clock-day-and-sun-p3-s)'s #17). The weather carries the
+sky's clock (sim/sky.js: `time` in hours, `day` of the year or a `season`, `year`, `latitude`,
+`longitude`, `utcOffset`, `clock` 'fixed' or 'running', `timeSpeed`); everything that asks the time of
+day or where the sun is asks **`timeOf(src)`** (a simulation, or a weather), cached per weather and moment:
+
+| field | what |
+|---|---|
+| `hour` | the time of day, 0..24 (12 when the weather has no clock) |
+| `day`, `year`, `t` | the day of the year (sim/sky.js `dayOf`: the one set, else the season's), the year; `t` seconds since the year's first midnight (null: no clock) |
+| `known` | false when the weather has no time of day (the sun is then the season's late-morning one, a little east of south) |
+| `running`, `speed` | the clock runs with the simulation; its rate (clock s per simulated s; 1 when fixed) |
+| `sunDir`, `elevation`, `azimuth` | the sun by the date and the latitude (sim/sky.js `sunPosition`: refraction included; +z south, +x east) |
+| `sunUp`, `daylight`, `twilight` | its upper edge over the horizon (> −0.833°); 0 (civil dusk, −6°) .. 1 (6° up); sim/sky.js `phaseOfDay` ('day', 'golden hour', 'civil twilight', …, 'night') |
+
+Also: `yearSeconds(W)` (the clock as seconds since the year's first midnight: the city's and the
+railway's clock), `clockHours(W)` (the hours a running clock has run: the patrols' and the boats' halts,
+the voyages; was ai/patrol.js's), `hourOfDay(t)` (seconds → hour). Moved onto it: city/life.js and
+rail/trains.js `clockOf` (one copy each), render/railKit.js `clockOf` (its modulo), sim/feast.js
+`hourOf` (the feast, the climbing gym's opening hours), city/life.js `hourOf` (the police), the
+animals' fixed 7–19 h day (a snake basks while the sun is up: the midnight sun, a winter's short
+day), power.js `sunNow` (was probing six places; the panels' sun), ai/magicAI.js's fixed 7–18.5 h day,
+sim/bodyWeather.js's 6–18 h sine (the sun on a man: by its height, full from 50°), the voyages' time
+of day, the tornado's and the webs' hour. The simulation's own `sim.sky` (the moon, the night, the
+aurora: the agents' night sight) stays on sim/sky.js `skyState`. sim/foliage.js `dayOf` (its own
+default day, the leaves' phenology) is left.
+
+## The wind at a point (src/sim/wind.js)
+
+PLAN3 EH (the [audit](engine-audit.md#18-wind-at-a-point-p3-s)'s #18). The weather gives the wind
+2 m over open ground (`windSpeed` m/s, `windDir` the way it blows towards: 0 +x, 90 +z). Everything
+that is blown asks **`windAt(sim, x, y, z, out?, o?)`** → `{ vx, vy, vz, speed, inside }`: the
+simulation's air where it runs (sim/airAt.js: the grid's velocity with its lee and gaps, the fans and
+hoses, a rotor's wash and a blast's wind), else the weather's by the height (`o.above`, default y)
+over land (a power law, at most ×1.3, as the air model lays it on) or over the sea (`o.sea`: the log
+profile, roughness 0.2 mm), with the weather's gusts when `o.gusts` (a smooth ±15 %, ±30 % when the
+weather is changeable, travelling down the wind, no random draw), `o.air: false` the weather's only.
+
+| call | what |
+|---|---|
+| `windAt(sim, x, y, z, out, o)` | the wind at a point (above) |
+| `weatherWind(W, out?)` | the weather's 2 m wind as `[x, 0, z]` (a bullet's drift, hail's slant, a dog's scent, the rain) |
+| `windHeading(W)` | the unit way it blows `[x, z]` (sand and snow drifting, a tornado's track, a ship's lee, a turbine's yaw) |
+| `windProfile(h, sea?)` | × the 2 m wind at a height (the air model's own, sim/air.js and airPressure.js) |
+| `gustAt(W, t, x, z)` | × the wind of the gusts there and then |
+
+Moved onto it: editor/windMap.js `windAt` (the general one, in the editor), sim/waveSpray.js `seaWind`
+(the spray's and a whale's blow's wind), sim/bulletFlight.js `windVec` (bullets, the camera round,
+hail, the walk's aim), sim/airPressure.js `windProfile`, the weather part of sim/carWind.js
+`windAtCar` (its own per-car gusts kept: a car's turbulence near the ground), sim/foliage.js's low wind,
+and the vector reads in the animals, dogs, flares, senses, blood in water (it had x and z swapped),
+a man's weather, sand, snow drift, clouds, the tornado, traffic, the voyages, a frigate's anchorage
+and lee, the turbines, render/view.js's particles, rain, hail and the fur. Angles kept as angles (not
+a vector): the waves' direction (sim/buoyancy.js), a ship's head to wind (ship/tactics.js), the snow
+field's remembered direction.
+
+## The page's workers (src/ui/workers.js)
+
+PLAN3 EH (the [audit](engine-audit.md#22-worker-pools-p3-s)'s #22). Eight factories each made their own
+workers (the climb planner up to 3, the mesher 2, the holds, the booleans, the scans, the creatures' and
+the operator's sculpts, the prebuild one each): together they could take every core, and a scene left
+kept meshing and planning for the scene gone. Now one pool, **`workers`**, sized by the machine
+(`navigator.hardwareConcurrency` − 1, 1..8), with a **kind** per task (its worker script's `make`
+stays in its own module, where the bundler finds the `new URL(…)`):
+
+| call | what |
+|---|---|
+| `workers.kind(name, { make, on?, max, perWorker, scene, done })` | a kind: at most `max` of its workers, `perWorker` tasks in flight on one, `scene` (its tasks are the scene's), `done(data)` (a reply that ends a task: one without `progress`), `on()` its own switch (the tests' fakes) |
+| `workers.run(name, msg, transfer, { onProgress })` | a promise of the reply (`{ id, … }`: each message carries its `id`); a worker failing rejects with "… worker …" (the callers do it on their own thread), a task's own error with `err.task`, a cancel with `err.cancelled` |
+| `workers.send(name, msg, transfer, { done, fail, progress })` | the same with callbacks called as the reply arrives (the creatures' sculpts read in the same frame); 0: no worker for it |
+| `workers.open(name)` / `workers.close(w)` | a worker for a protocol of its own (the operator's sculpt with its watchdog, the prebuild), counted in the pool |
+| `workers.warm(name, n)`, `ready(name)`, `free(name)`, `end(name, why)` | started ahead (the mesher), loaded, room for more, given up |
+| `workers.cancel(why, { all })` | the scene changed (main.js `load`): its tasks queued dropped, its busy workers ended, an idle one kept warm; `all`: the page gone (installPageLife's teardown) |
+| `workers.info()` | `{ size, live, busy, queued, byKind }` |
+
+Scheduling: a task goes to the least busy worker of its kind, else a new one while the pool has room
+(an idle worker of another kind let go to make it), else it waits. Kinds: `mesher` (render/meshPool.js
+`MeshPool` over it: 2, two jobs each, kept warm), `climbPlan` (up to 3), `holds`, `sculpt` (the
+creatures), the scene's; `csg`, `scan` (the editor's objects), `prebuild`, `operatorSculpt` (kept
+across scenes). test/smallMerges.test.js: replies and progress, two kinds within the size, a cancel
+ending the scene's worker and not the editor's, a failure, no workers.
+
+## Steps independent of the machine (Simulation.tick; the detail patches' work)
+
+PLAN3 EH (the [audit](engine-audit.md#stability-hazards)'s hazard 11). The main loop stepped the world
+by `advance(frame seconds, 22 ms)`: steps of the world's dt with the frame's remainder as the last
+one, and stopped when out of wall-clock time; the detail patches (sim/patches.js) followed their coarse
+world within 8 ms a frame. So the world's steps depended on the frame rate and the machine (the same
+scene 1.5 s on at 60 frames a second and at uneven ones differed in its air), and a patch's candle on
+the machine's speed.
+
+| call | what |
+|---|---|
+| `sim.tick(frameSeconds, { rate, maxSteps, maxLag })` | the main loop's: the frame's seconds × `rate` (the time scale, the focus) in fixed steps of `TICK.dt` (1/60 s) × rate, never more than the world's dt; what is short of a step carried to the next frame; at most `maxSteps` a frame (`TICK.maxSteps` 4, up to `TICK.maxScaled` 8 where a time scale's steps are the world's dt: a 60 Hz frame's need × 1.5); more due: `sim.lastTick.capped`, a backlog of `maxLag` (0.25 s × rate) kept and the rest let go (`lastTick.dropped`: the world slower than real time on an overloaded machine, as before, each step the same) |
+| `sim.advance(seconds, maxSteps)` | the explicit one (tests, ?advance=, the editor's "Advance 1 s"): steps of dt, the last what is left; its cap a count of steps (was ms) |
+| `sim.stepWhole(seconds, maxSteps)` | whole steps only: what is short of one waits (a patch following its coarse world) |
+| `patches.update(cam, work)` | the patches' share of the frame as a work count: voxel-steps (`PATCH.work` 6e5: ~7 ms on a 2024 laptop; a patch's step costs its voxels), shared nearest first, a step each at least; each patch on by its own whole steps |
+
+Frame-rate safety: the cap is a count, so a frame's work is bounded on every machine; a capped frame
+defers what can wait, not the world: the detail patches get a quarter of their work, the prebuild's
+background build waits a frame (main.js), and the view's governor (render/quality.js) steps the
+rendering down when such frames run long. test/smallMerges.test.js: the same steps from one second cut
+two ways, a time scale, a stalled frame capped and its backlog let go, `advance`'s count, `stepWhole`;
+a scene stepped at 60 frames a second and at uneven ones ends the same to the bit (it did not before).
+Left on frame time: the weather's drift and the sky's clock in main.js (`drift.step(simDt)`), the
+editor's own stages (camp, intro, office) stepping their worlds by the frame.
+
 ## Parameters where 0 means "auto"
 
 About 25 model parameters use 0 for "auto" or "none" (a car's `mass` and `batteryKWh`, a city

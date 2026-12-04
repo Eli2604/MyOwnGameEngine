@@ -19,6 +19,7 @@ import { norm360 } from './gizmoPose.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { groundAt } from '../sim/ground.js';
+import { el } from '../ui/dom.js';
 
 // (what stands on the ground, not the ground: a tree's crown and trunk, plants)
 const NOT_GROUND = new Set(['leaves', 'needles', 'twigs', 'bark', 'oak', 'pine', 'willow', 'deadWood', 'wood', 'grass', 'kelp', 'seaweed', 'seagrass', 'water']);
@@ -37,16 +38,6 @@ const TOP_OPTS = { through: 'vehicles,trees,plants,hidden', skip: (i, m) => NOT_
 const DEG = 180 / Math.PI;
 const r2 = (v) => +(+v).toFixed(2);
 
-const el = (tag, attrs = {}, ...kids) => {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') e.className = v;
-    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of kids.flat()) if (c != null) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
-  return e;
-};
 
 /** New areas from the panel's buttons (centred where the view looks). */
 const PRESETS = {

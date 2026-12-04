@@ -1,3 +1,4 @@
+import { openDb } from './store.js';
 /**
  * The saved games (PLAN3 phase BU), kept in the browser's IndexedDB (database 'fireSim', stores
  * 'saves': the snapshots, and 'saveMeta': each slot's description, so the list is read without
@@ -77,8 +78,10 @@ export class IdbStore {
     t.objectStore(this.D).put(bytes, id);
     await new Promise((ok, no) => {
       t.oncomplete = ok;
-      t.onerror = () => no(t.error);
-      t.onabort = () => no(t.error ?? new Error('aborted'));
+      // (the browser's quota full: said so, for the menu)
+      const why = () => (/quota/i.test(t.error?.name ?? '') ? Object.assign(new Error('browser storage full: not saved'), { quota: true }) : t.error ?? new Error('aborted'));
+      t.onerror = () => no(why());
+      t.onabort = () => no(why());
     });
     // (the menu's copy once it is kept)
     const ix = this.index();
@@ -105,24 +108,8 @@ const opened = new Map();
  */
 export function openKvStore(dbName, data, meta, idb = globalThis.indexedDB) {
   if (opened.has(dbName)) return opened.get(dbName);
-  const p = !idb
-    ? Promise.resolve(new MemoryStore())
-    : new Promise((ok) => {
-        let r;
-        try {
-          r = idb.open(dbName, 1);
-        } catch {
-          return ok(new MemoryStore());
-        }
-        r.onupgradeneeded = () => {
-          const db = r.result;
-          if (!db.objectStoreNames.contains(data)) db.createObjectStore(data);
-          if (!db.objectStoreNames.contains(meta)) db.createObjectStore(meta);
-        };
-        r.onsuccess = () => ok(new IdbStore(r.result, data, meta));
-        r.onerror = () => ok(new MemoryStore());
-        r.onblocked = () => ok(new MemoryStore());
-      });
+  // (ui/store.js: its stores made, a private window or none: in memory)
+  const p = openDb(dbName, [data, meta], { idb }).then((db) => (db.memory ? new MemoryStore() : new IdbStore(db.raw, data, meta)));
   opened.set(dbName, p);
   return p;
 }

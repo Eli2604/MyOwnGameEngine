@@ -1,4 +1,6 @@
 import { SUN_PEAK } from './weather.js';
+import { timeOf } from './clock.js';
+import { windHeading } from './wind.js';
 
 /**
  * Electric power off the grid: a wind turbine and a solar park feeding a camp (models/windTurbine.js,
@@ -24,8 +26,8 @@ import { SUN_PEAK } from './weather.js';
  *    (world.loads: a camp's operations, its lights). Short of power, the lights go first, then
  *    the operations (monitors, radios): dark.
  *
- * The sun: a time-of-day sky (sim/sky.js) may give its direction; read defensively (sunNow):
- * otherwise a midday sun of the season, a little east of south.
+ * The sun: sim/clock.js `timeOf` (the sky's sun by the weather's clock; without one, the season's
+ * late-morning sun a little east of south).
  */
 
 const RHO = 1.225; // kg/m³ air
@@ -64,7 +66,8 @@ export function stepTurbine(g, weather, dt, intact = true) {
   g.wind = v;
   // the rotor faces the wind: it looks the way the wind comes from (yaw: the direction the
   // rotor faces, radians in the x-z plane, 0 = +x)
-  const want = Math.atan2(-Math.sin(((weather.windDir ?? 0) * Math.PI) / 180), -Math.cos(((weather.windDir ?? 0) * Math.PI) / 180));
+  const [ux, uz] = windHeading(weather);
+  const want = Math.atan2(-uz, -ux);
   g.yaw ??= want;
   const err = wrap(want - g.yaw);
   const turn = ((g.yawRate ?? 6) * Math.PI) / 180 * dt;
@@ -93,37 +96,13 @@ export function stepTurbine(g, weather, dt, intact = true) {
 }
 
 /**
- * Where the sun is (a unit vector towards it, y up) and whether that is known. A time-of-day sky
- * (sim/sky.js, another branch) may put it on the simulation, the world or the weather; otherwise
- * a midday sun of the season from a little east of south (+z is south, +x east in these worlds).
+ * Where the sun is (a unit vector towards it, y up) and whether that is known: sim/clock.js
+ * `timeOf` (the sky's sun by the weather's clock, date and latitude; no clock: the season's
+ * late-morning sun a little east of south, +z south, +x east).
  */
 export function sunNow(sim) {
-  const W = sim?.weather ?? {};
-  const cands = [sim?.sky?.sunDir, sim?.sky?.sun?.dir, sim?.sky?.sun, sim?.sunDir, sim?.world?.sunDir, W.sunDir];
-  for (const c of cands) {
-    const v = Array.isArray(c) ? c : c && typeof c === 'object' && 'x' in c ? [c.x, c.y, c.z] : null;
-    if (v && v.length === 3 && v.every(Number.isFinite)) {
-      const l = Math.hypot(...v);
-      if (l > 1e-6) return { dir: v.map((x) => x / l), known: true };
-    }
-  }
-  // an hour of the day (0..24) in the weather: a sun on its arc (a mid latitude, ~52° N)
-  const hour = [W.timeOfDay, W.hour, W.time].find((x) => typeof x === 'number' && Number.isFinite(x));
-  const decl = { spring: 0, summer: 23.4, autumn: 0, winter: -23.4 }[W.season] ?? 10;
-  const lat = 52;
-  const d = Math.PI / 180;
-  if (hour !== undefined) {
-    const H = (hour - 12) * 15 * d; // hour angle
-    const sinE = Math.sin(lat * d) * Math.sin(decl * d) + Math.cos(lat * d) * Math.cos(decl * d) * Math.cos(H);
-    const e = Math.asin(Math.max(-1, Math.min(1, sinE)));
-    // azimuth from the south, west positive
-    const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(lat * d) - Math.tan(decl * d) * Math.cos(lat * d));
-    // south +z, east +x (west -x)
-    return { dir: [-Math.cos(e) * Math.sin(az), Math.sin(e), Math.cos(e) * Math.cos(az)], known: true };
-  }
-  const e = (90 - lat + decl) * d;
-  const az = -20 * d; // a little east of south (late morning)
-  return { dir: [-Math.cos(e) * Math.sin(az), Math.sin(e), Math.cos(e) * Math.cos(az)], known: false };
+  const T = timeOf(sim);
+  return { dir: T.sunDir, known: T.known };
 }
 
 /** How high the season's midday sun stands (rad): what the weather's sunlight is for. */

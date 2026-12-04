@@ -816,14 +816,4 @@ export class SprayCloud {
   }
 }
 
-/** The weather's wind over the sea at height y over it (m/s, towards windDir): the log profile from its 2 m speed. */
-export function seaWind(weather, yOver, out = [0, 0, 0]) {
-  const U = weather?.windSpeed ?? 0;
-  const a = ((weather?.windDir ?? 0) * Math.PI) / 180;
-  const z0 = 2e-4;
-  const f = Math.log(Math.max(0.2, yOver) / z0) / Math.log(2 / z0);
-  out[0] = Math.cos(a) * U * f;
-  out[1] = 0;
-  out[2] = Math.sin(a) * U * f;
-  return out;
-}
+// (the weather's wind over the sea at a height: sim/wind.js windAt with { sea: true }, its log profile)

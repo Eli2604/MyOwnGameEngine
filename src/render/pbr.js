@@ -3,6 +3,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { BAKE_VERT, BAKE_FRAG } from './pbrBake.js';
 import { loadScans, disposeScans, SCAN_FRAG } from './pbrScans.js';
 import { patchShader } from './shaderPatch.js';
+import { openDb } from '../ui/store.js';
 
 /**
  * The procedural PBR material library: textured, lit surfaces with no image files.
@@ -512,55 +513,17 @@ export function bakeSourceOf(k, frag = BAKE_FRAG) {
 }
 const CACHE_V = PBR_LAYERS.map((_, k) => fnv(bakeSourceOf(k)));
 const cacheKey = (k, size) => `${CACHE_V[k]}|${size}|${k}|${JSON.stringify(PBR_LAYERS[k])}`;
-let db = null;
-function idb() {
-  if (!db)
-    db = new Promise((res) => {
-      try {
-        if (typeof indexedDB === 'undefined' || /[?&]pbrCache=0/.test(globalThis.location?.search ?? '')) return res(null);
-        const r = indexedDB.open('fire-pbr', 1);
-        r.onupgradeneeded = () => r.result.createObjectStore('layers');
-        r.onsuccess = () => res(r.result);
-        r.onerror = () => res(null);
-      } catch {
-        res(null);
-      }
-    });
-  return db;
-}
+// (the layers kept in this browser's IndexedDB, ui/store.js; ?pbrCache=0: none)
+const layersDb = () => (typeof indexedDB === 'undefined' || /[?&]pbrCache=0/.test(globalThis.location?.search ?? '') ? Promise.resolve(null) : openDb('fire-pbr', ['layers']));
 async function cacheGet(keys) {
-  const d = await idb();
-  if (!d) return keys.map(() => null);
-  return new Promise((res) => {
-    try {
-      const st = d.transaction('layers', 'readonly').objectStore('layers');
-      const out = keys.map(() => null);
-      let n = keys.length;
-      if (!n) return res(out);
-      keys.forEach((key, i) => {
-        const q = st.get(key);
-        q.onsuccess = () => {
-          out[i] = q.result ?? null;
-          if (--n === 0) res(out);
-        };
-        q.onerror = () => {
-          if (--n === 0) res(out);
-        };
-      });
-    } catch {
-      res(keys.map(() => null));
-    }
-  });
+  const d = await layersDb();
+  if (!d || !keys.length) return keys.map(() => null);
+  return d.getMany('layers', keys).catch(() => keys.map(() => null));
 }
 async function cachePut(entries) {
-  const d = await idb();
+  const d = await layersDb();
   if (!d || !entries.length) return;
-  try {
-    const st = d.transaction('layers', 'readwrite').objectStore('layers');
-    for (const [key, v] of entries) st.put(v, key);
-  } catch {
-    /* (a full disk, a private window: baked again next time) */
-  }
+  await d.putMany('layers', entries).catch(() => {}); // (a full disk: false; a private window: in memory; baked again next time)
 }
 
 function upload(renderer, rt, k, size, data) {

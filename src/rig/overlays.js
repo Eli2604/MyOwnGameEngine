@@ -4,6 +4,7 @@ import { NODES, DISCIPLINES, closeTree } from '../ai/skills.js';
 import { mountAnimations } from '../editor/animations.js';
 import { mountAnimEditor } from '../editor/animEditor.js';
 import { mountNewClip, mountClipEditor } from '../editor/clipEditor.js';
+import { mk } from '../ui/dom.js';
 
 /**
  * The Rig's overlays (PLAN3 V), opened beside the figure (ui/overlay.js docked left: the figure
@@ -105,12 +106,6 @@ export const SHOW_EACH_MS = 1800;
 export function mountNodeCard(el, e, o = {}) {
   let node = null;
   let timer = null;
-  const mk = (tag, cls, text) => {
-    const x = document.createElement(tag);
-    if (cls) x.className = cls;
-    if (text != null) x.textContent = text;
-    return x;
-  };
   const btn = (text, fn, title = '', id = '') => {
     const b = mk('button', 'ov-btn', text);
     b.type = 'button';

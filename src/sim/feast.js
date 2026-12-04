@@ -1,4 +1,4 @@
-import { clockHours } from '../ai/patrol.js';
+import { timeOf } from './clock.js';
 import { MATERIALS } from './materials.js';
 import { F_BURNING } from './world.js';
 import { simRandom } from './rng.js';
@@ -82,12 +82,6 @@ export function feastToWorld(f, toWorld, dirToWorld, owner) {
   };
 }
 
-/** The hour of the day by the sky's clock (the weather's time when it does not run). */
-export function hourOf(W = {}) {
-  const c = clockHours(W);
-  if (c != null) return ((c % 24) + 24) % 24;
-  return Number.isFinite(W.time) ? W.time : 12;
-}
 /** Is it the feast's time: dusk, the evening, the night's first hours? */
 export const feastTime = (h) => h >= FEAST_FROM || h < FEAST_TO;
 
@@ -368,7 +362,7 @@ export function stepFeasts(sim, dt) {
   const w = sim.world;
   for (const F of w.feasts ?? []) {
     F.state ??= 'waiting';
-    if (F.state === 'waiting' && !F.stopped && feastTime(hourOf(sim.weather ?? {}))) startFeast(w, F);
+    if (F.state === 'waiting' && !F.stopped && feastTime(timeOf(sim).hour)) startFeast(w, F);
     if (F.state === 'on') stepFeastOn(sim, F, dt);
   }
 }

@@ -1,4 +1,5 @@
 import { addShakeAir } from './shake.js';
+import { windProfile } from './wind.js';
 /**
  * The air at a point (world coordinates, metres): what a small thing there feels.
  *
@@ -62,7 +63,7 @@ export function airAt(w, p, out = {}) {
   if (w.airAwake && !w.airAwake[a] && !w.airPressure && w.windNow) {
     const sh = w.shelter ? w.shelter[a] : 1;
     const open = 1 - (w.occ[a] ?? 0);
-    const prof = Math.min(1.3, Math.pow(Math.max(p[1], 0.05) / 2, 0.2));
+    const prof = windProfile(p[1]);
     out.vx = w.windNow[0] * prof * sh * open * open;
     out.vy = 0;
     out.vz = w.windNow[1] * prof * sh * open * open;

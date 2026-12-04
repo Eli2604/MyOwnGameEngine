@@ -2,7 +2,7 @@ import { ROUTES, routeAt, pieces, overlaps, TRAIN_LEN, otherRoute } from './rout
 import { stepMotion, EMU, PLAN_B } from './dynamics.js';
 import { runProfile, schedulePos, profileT, depAt, routeOf, trainNo, DWELL_MIN, departures, runTime, hm, DAY } from './timetable.js';
 import { railLine } from './line.js';
-import { dayOf } from '../sim/sky.js';
+import { yearSeconds, timeOf } from '../sim/clock.js';
 import { syncWorld } from './aboard.js';
 import { stepRiders, riderRecords } from './riders.js';
 
@@ -136,7 +136,7 @@ export function attachRail(sim, place, origin = [0, 0, 0]) {
   const svc = railService();
   const w = sim.world;
   w.rail = { svc, place, origin: origin.slice() };
-  if (svc.t == null) svc.t = clockOf(sim) ?? 11 * 3600;
+  if (svc.t == null) svc.t = yearSeconds(sim?.weather) ?? 11 * 3600;
   svc.place = place;
   svc.origin = origin.slice();
   // (those by the timetable where it has them; those under their dynamics go on as they are: the
@@ -146,14 +146,6 @@ export function attachRail(sim, place, origin = [0, 0, 0]) {
   syncWorld(sim, svc);
   svc.hooks?.attach?.(sim, svc);
   return w.rail;
-}
-
-/** The world's clock as seconds since the year's first midnight (as src/city/life.js counts it). */
-export function clockOf(sim) {
-  const W = sim?.weather;
-  if (!W || !Number.isFinite(W.time)) return null;
-  const day = Number.isFinite(W.day) ? W.day : dayOf(W);
-  return (day - 1) * DAY + W.time * 3600;
 }
 
 /* ------------------------------------------------------------------ the step */
@@ -171,9 +163,9 @@ export function stepRail(sim, dt) {
   const t0 = now();
   // the clock: the world's when it runs (a jump of it: everything where the timetable has it), else on by dt
   const W = sim.weather;
-  const rate = W?.clock === 'running' ? Math.max(0, W.timeSpeed ?? 60) : 1;
+  const rate = timeOf(sim).speed;
   let dtc = dt * rate;
-  const wt = W?.clock === 'running' ? clockOf(sim) : null;
+  const wt = W?.clock === 'running' ? yearSeconds(W) : null;
   if (wt != null && svc.t != null && Math.abs(wt - svc.t) > Math.max(600, dtc * 4)) {
     svc.t = wt;
     for (const u of svc.units) {
