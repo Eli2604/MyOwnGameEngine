@@ -18,6 +18,7 @@ import { applyQualityKnobs } from './qualityApply.js';
 import { setFaceView } from '../operator/faceAnim.js';
 import { VolumeRenderer } from './volume.js';
 import { ParticleSystem, setSharedParticles } from './particles.js';
+import { setFlameGain } from './flameLook.js';
 import { MarkerRenderer } from './markers.js';
 import { edgeGround, edgeMaterial, setEdgeFade, shoreSkirt, edgeRing } from './edgeGround.js';
 import { PuddleRenderer } from './puddles.js';
@@ -1241,6 +1242,7 @@ export class View {
     this.smoke.light = SMOKE_LIT * white;
     this.flameK = flameAdapt(white, this.renderer.toneMappingExposure);
     this.smoke.glow = this.volume.adapt = this.flameK;
+    setFlameGain(this.flameK); // (the hand-made flames by the same rule: torches, candles, the jester's, the fire bolt's core: render/flameLook.js)
     this.ocean.uniforms.uSky.value.copy(sky);
     WATER_UNIFORMS.uWSky.value.copy(sky);
     if (this.spaceT > 0) {

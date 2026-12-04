@@ -37,3 +37,27 @@ export const SMOKE_LIT = 0.58;
 export const sceneWhite = (sunI, hemiI) => (Math.max(0, sunI) + Math.max(0, hemiI)) / Math.PI;
 export const flameAdapt = (white, exposure = 1) => Math.min(1, FLAME_ADAPT / Math.max(1e-3, white * exposure));
 
+
+/**
+ * The hand-made flames (a torch's and a candle's teardrop, the church's candles, the great hall's jester,
+ * the fire bolt's core, the phoenix's glow) by the same rule as the particles (PLAN3 EB): their colour ×
+ * the flames' gain against the scene's light. Each one's material registered once with its colour at
+ * night (adaptFlame); the view sets the gain each frame (setFlameGain: render/view.js, flameK).
+ */
+export const FLAME_GAIN = { k: 1 };
+const ADAPTED = new Set();
+export function adaptFlame(material, base = null) {
+  if (!material?.color) return material;
+  material.userData.flameBase = base ?? material.color.clone();
+  ADAPTED.add(material);
+  material.color.copy(material.userData.flameBase).multiplyScalar(FLAME_GAIN.k);
+  material.addEventListener?.('dispose', () => ADAPTED.delete(material));
+  return material;
+}
+export function setFlameGain(k) {
+  if (!(k >= 0)) k = 1;
+  const changed = Math.abs(k - FLAME_GAIN.k) > 1e-4;
+  FLAME_GAIN.k = k;
+  if (changed) for (const m of ADAPTED) m.color.copy(m.userData.flameBase).multiplyScalar(k);
+  return ADAPTED.size;
+}

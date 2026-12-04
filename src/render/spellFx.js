@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { RigPointLight } from './lightRig.js';
+import { RigPointLight, requestLight } from './lightRig.js';
+import { adaptFlame } from './flameLook.js';
+import { particlesFor } from './particles.js';
 
 /**
  * What a spell looks like (ai/magic.js, ai/weatherMagic.js: the sim's w.spellFx, w.bolts and the
@@ -8,7 +10,8 @@ import { RigPointLight } from './lightRig.js';
  *  - the staff's glow: a light and a halo at the head of the staff (over his right hand) while he
  *    casts, its colour the spell's (fire orange, air pale blue, mist white, the weather's violet,
  *    the day's gold);
- *  - a fire bolt in flight: a bright core and its glow, a short trail behind it;
+ *  - a fire bolt in flight: a hot core, the fire round it and trailing behind it the one fire's (the
+ *    particle system's flames and embers, render/particles.js; its light the light rig's: PLAN3 EB);
  *  - a blink: a flash where he was and where he is;
  *  - a gust: pale streaks out along the cast for a moment;
  *  - the weather's and the day's: a ring of cloud swirling up over him and widening while the sky
@@ -41,11 +44,11 @@ export class SpellFx {
     // the bolts in flight (a pool)
     this.bolts = Array.from({ length: 6 }, () => {
       const g = new THREE.Group();
-      const core = new THREE.Mesh(ball, glowMat(0xffe0a0, 1));
-      const glow = new THREE.Mesh(ball, glowMat(COLOR.fireBolt, 0.45));
-      const trail = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.12, 1, 8, 1, true).rotateX(Math.PI / 2).translate(0, 0, -0.5), glowMat(COLOR.fireBolt, 0.35));
-      core.scale.setScalar(0.09);
-      glow.scale.setScalar(0.28);
+      const core = new THREE.Mesh(ball, adaptFlame(glowMat(0xffe0a0, 1)));
+      const glow = new THREE.Mesh(ball, adaptFlame(glowMat(COLOR.fireBolt, 0.25)));
+      const trail = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.12, 1, 8, 1, true).rotateX(Math.PI / 2).translate(0, 0, -0.5), adaptFlame(glowMat(COLOR.fireBolt, 0.12)));
+      core.scale.setScalar(0.07);
+      glow.scale.setScalar(0.18);
       g.add(core, glow, trail);
       g.visible = false;
       this.root.add(g);
@@ -133,12 +136,17 @@ export class SpellFx {
       }
     }
     // the bolts in flight
+    const dt = Math.min(0.05, Math.max(0, now - (this.lastT ?? now)));
+    this.lastT = now;
+    const fx = (this.fx ??= particlesFor(this.root));
     (w.bolts ?? []).slice(0, this.bolts.length).forEach((b, k) => {
       const B = this.bolts[k];
       B.g.position.set(b.p[0], b.p[1], b.p[2]);
       B.g.lookAt(b.p[0] + b.v[0], b.p[1] + b.v[1], b.p[2] + b.v[2]);
       B.trail.scale.set(1, 1, Math.min(3, Math.hypot(...b.v) * 0.06));
       B.g.visible = true;
+      // the fire: flames shed round it and left behind along its way, embers, its light in the rig
+      boltFire(fx, b, dt, k);
     });
     // the swirls, the flashes
     let si = 0, fi = 0;
@@ -182,4 +190,26 @@ export class SpellFx {
       F.visible = true;
     }
   }
+}
+
+/**
+ * A fire bolt's fire (PLAN3 EB): flames over its path since the last frame (so a fast bolt leaves a
+ * continuous tongue, not dots), each pushed back along its way and rising, a few embers, a puff of thin
+ * smoke now and then; its light a one-off of the light rig, keyed to the bolt.
+ */
+export function boltFire(fx, b, dt, k = 0) {
+  if (!fx || !(dt > 0)) return 0;
+  const sp = Math.hypot(b.v[0], b.v[1], b.v[2]) || 1;
+  const n = Math.min(40, Math.ceil(dt * 220));
+  let made = 0;
+  for (let i = 0; i < n; i++) {
+    const u = Math.random();
+    const x = b.p[0] - b.v[0] * dt * u, y = b.p[1] - b.v[1] * dt * u, z = b.p[2] - b.v[2] * dt * u;
+    made += fx.emit('flame', { pos: [x, y, z], vel: [-b.v[0] * 0.08, -b.v[1] * 0.08 + 0.4, -b.v[2] * 0.08], size: 0.16 + 0.1 * Math.random(), life: [0.12, 0.3], spread: 0.05, jitter: 0.5, heat: 0.9, lod: false });
+  }
+  if (Math.random() < dt * 25) fx.emit('ember', { pos: b.p, vel: [-b.v[0] * 0.15, 0.5, -b.v[2] * 0.15], count: 2, jitter: 1.2 });
+  if (Math.random() < dt * 8) fx.emit('smoke', { pos: [b.p[0] - b.v[0] * 0.05, b.p[1], b.p[2] - b.v[2] * 0.05], vel: [0, 0.4, 0], size: 0.25, grow: 5, life: 1.6, alpha: 0.35 });
+  requestLight({ pos: [b.p[0], b.p[1], b.p[2]], color: 0xff8a3a, intensity: 6, range: 9, ttl: 0, key: 'fireBolt' + k, priority: 2 });
+  void sp;
+  return made;
 }

@@ -3,6 +3,7 @@ import { material } from './pbr.js';
 import { F_BURNING } from '../sim/world.js';
 import { box, beam, rod, lathe, lump, ring, merge, clean } from './villageKit.js';
 import { RigPointLight } from './lightRig.js';
+import { adaptFlame } from './flameLook.js';
 
 /**
  * The castle's great hall drawn (models/greatHall.js; the feast: sim/feast.js; PLAN3 BT), in the
@@ -536,6 +537,8 @@ export class GreatHallDrawing {
     // the jester's fire: torch handles and heads, the poi's chains and heads, flame sprites, his light
     const handle = new THREE.Mesh(merge([rod([0, -0.4, 0], [0, 0, 0], 0.016, 0.02, 6), lathe([[0.03, -0.1], [0.04, -0.08], [0.04, 0.02], [0.03, 0.04]], 8)]), new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.8 }));
     const flameMat = new THREE.SpriteMaterial({ map: FLAME_TEX() ?? null, color: 0xffb860, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
+    const FLAME_BASE = flameMat.color.clone();
+    adaptFlame(flameMat, FLAME_BASE); // (by the flames' gain against the hall's light: render/flameLook.js)
     this.torches = [0, 1, 2].map(() => {
       const g = new THREE.Group();
       g.add(handle.clone());
@@ -558,7 +561,7 @@ export class GreatHallDrawing {
     });
     // the breath: a billow of flame sprites along the jet
     this.breath = Array.from({ length: 14 }, () => {
-      const s = new THREE.Sprite(flameMat.clone());
+      const s = new THREE.Sprite(adaptFlame(flameMat.clone(), FLAME_BASE));
       s.visible = false;
       this.group.add(s);
       return s;
