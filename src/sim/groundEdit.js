@@ -16,7 +16,7 @@ export const REPOSE = { soil: 0.75, grass: 0.85, quarrySand: 0.65, beachSand: 0.
 
 let GROUND = null, LOOSE = null;
 const sets = () => {
-  if (!GROUND) {
+  if (!GROUND || GROUND.length !== MATERIALS.length) {
     GROUND = new Uint8Array(MATERIALS.length);
     LOOSE = new Float32Array(MATERIALS.length);
     for (const n of GROUND_NAMES) if (MAT[n] != null) GROUND[MAT[n]] = 1;

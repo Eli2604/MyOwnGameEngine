@@ -3,6 +3,7 @@ import { fireNear } from './fear.js';
 import { emitSound } from '../ai/perception.js';
 import { dryWay, depthAt } from './waterShy.js';
 import { parkMiller } from './rng.js';
+import { idCounter } from './ids.js';
 
 /**
  * Monkeys (models/monkeys.js: a troop where it lives; drawn by render/monkeys.js): a troop in the
@@ -184,7 +185,7 @@ function route(G, a, b, sp, scared = false) {
 
 /* ───────────────────────────── the troop ───────────────────────────── */
 
-let TID = 1;
+const TID = idCounter('monkeyTroop'); // (sim/ids.js: saved with a game)
 /** A troop where a 'monkeys' prop stands: its canopy, its members on boughs round home. */
 export function spawnTroop(sim, o) {
   const w = sim.world;
@@ -195,7 +196,7 @@ export function spawnTroop(sim, o) {
   const ground = (x, z, ref) => sim.ai?.floorAt?.(x, z, ref + 1.5) ?? ref;
   const shy = S.waterShy;
   const G = canopyOf(w, home, o.range ?? 14, ground, shy == null ? null : { wet: (p) => depthAt(sim, p[0], p[2], p[1]).depth > shy, way: (a, b) => dryWay(sim, a, b, shy, 0.5) });
-  const troop = { id: TID++, species: sp, home, G, members: [], mode: 'forage', modeUntil: (w.time ?? 0) + 30 + R() * 40, alarm: -1e9, from: null, lookT: -1, R };
+  const troop = { id: ++TID.n, species: sp, home, G, members: [], mode: 'forage', modeUntil: (w.time ?? 0) + 30 + R() * 40, alarm: -1e9, from: null, lookT: -1, R };
   const boughs = G.nodes.filter((n) => n.kind === 'bough');
   const starts = boughs.length ? boughs : G.nodes;
   if (!starts.length) return troop;

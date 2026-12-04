@@ -1490,4 +1490,5 @@ export function stepClimbGyms(sim, dt) {
       G.stats.stepMax = Math.max(G.stats.stepMax ?? 0, ms);
     }
   }
+  CUR = null; // (not the last gym held on to past its world)
 }

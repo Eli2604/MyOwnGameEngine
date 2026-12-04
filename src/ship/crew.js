@@ -4,6 +4,7 @@ import { ventOf, muzzleOf, GUN } from './guns.js';
 import { CLIP, CREW_CLIPS, actsBetween } from './crewClips.js';
 import { gunPosts, postSkill, timeK } from '../ai/crewSkills.js';
 import { mulberry32 } from '../sim/rng.js';
+import { idCounter } from '../sim/ids.js';
 
 /**
  * The frigate's crew (src/ship/frigateSim.js Frigate; drawn by render/frigateCrew.js): 40 to 60
@@ -383,7 +384,7 @@ const standPose = (clip = 'idle', u = null) => ({ clip, u, kind: 'stand' });
 
 // ------------------------------------------------------------------ the crew
 
-let MAN_ID = 0;
+const MAN_ID = idCounter('crewMan'); // (sim/ids.js: saved with a game)
 const SHIRTS = [[0.92, 0.9, 0.84], [0.85, 0.82, 0.72], [0.62, 0.12, 0.1], [0.16, 0.22, 0.42], [0.9, 0.9, 0.88], [0.55, 0.5, 0.42]];
 const STRIPES = [[0.12, 0.18, 0.42], [0.62, 0.1, 0.1], null, [0.12, 0.18, 0.42], null];
 const BREECHES = [[0.86, 0.83, 0.74], [0.18, 0.22, 0.38], [0.42, 0.36, 0.28], [0.8, 0.78, 0.7], [0.25, 0.25, 0.27]];
@@ -437,7 +438,7 @@ export class Crew {
     const pick = (a) => a[Math.floor(R() * a.length)];
     const spot = this.idle[k % this.idle.length];
     const m = {
-      id: ++MAN_ID, k, name: `seaman ${k + 1}`,
+      id: ++MAN_ID.n, k, name: `seaman ${k + 1}`,
       role: k < 4 ? 'boy' : 'seaman',
       look: {
         shirt: pick(SHIRTS), stripe: pick(STRIPES), breeches: pick(BREECHES), kerchief: pick(KERCHIEFS),
@@ -1027,13 +1028,13 @@ function belayPose(pin) {
 
 // ------------------------------------------------------------------ tasks
 
-let TASK_ID = 0;
+const TASK_ID = idCounter('crewTask');
 
 class Task {
   constructor(crew, kind, what = null) {
     this.crew = crew;
     this.ship = crew.ship;
-    this.id = ++TASK_ID;
+    this.id = ++TASK_ID.n;
     this.kind = kind;
     this.what = what;
     this.men = [];

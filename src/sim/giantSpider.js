@@ -2,6 +2,7 @@ import { fireNear, predatorThreat, hurtAnimal } from './fear.js';
 import { defendAgainst } from './animals.js';
 import { emitSound } from '../ai/perception.js';
 import { simRandom, parkMiller } from './rng.js';
+import { idCounter } from './ids.js';
 
 /**
  * The giant spider of the Fantasy world's forest (models/giantSpider.js places it; drawn by
@@ -202,14 +203,14 @@ function hangCocoons(L, n, R) {
 
 /* ───────────────────────────── the spider ───────────────────────────── */
 
-let ID = 1;
+const ID = idCounter('giantSpider'); // (sim/ids.js: saved with a game)
 export function spawnSpider(world, o = {}) {
   const span = o.span ?? SPIDER.span;
   const k = span / SPIDER.span;
   const R = rng(o.seed ?? 3);
   const at = o.at ?? [world.size[0] / 2, 0, world.size[2] / 2];
   const S = {
-    id: ID++,
+    id: ++ID.n,
     kind: 'giantSpider',
     species: 'giantSpider',
     k,

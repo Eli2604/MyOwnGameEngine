@@ -212,3 +212,30 @@ test('random: the shared generators give the numbers the local copies gave', () 
     assert.equal(lcgOn(M2), M1.seed / 0x7fffffff);
   }
 });
+
+/* ------------------------------------------------------------------ id counters */
+
+import { idState, resetIds, idCounter } from '../src/sim/ids.js';
+import { saveSnapshot, loadSnapshot } from '../src/sim/snapshot.js';
+import { Body } from '../src/physics/body.js';
+import { Sphere } from '../src/physics/shapes.js';
+
+test('ids: a game loaded into a fresh page gives ids after the loaded ones, never one of them again', async () => {
+  seedRandom(21);
+  const a = createSimulation(RSCENE());
+  initCars(a.world);
+  for (let k = 0; k < 10; k++) a.step(a.dt);
+  const made = [new Body({ shape: new Sphere(0.1), mass: 1 }), new Body({ shape: new Sphere(0.1), mass: 1 })];
+  const saved = await saveSnapshot({ sim: a }, { scene: 'test' });
+  const at = idState();
+  assert.ok(at.body >= made[1].id && at.shape >= made[1].shape.id, 'the counters as they were');
+  // a fresh page: every counter back to its start; the save read back into a new world
+  resetIds();
+  assert.equal(idCounter('body').n, 0);
+  const b = createSimulation(RSCENE());
+  initCars(b.world);
+  await loadSnapshot(saved, { sim: b });
+  for (const [k, n] of Object.entries(at)) assert.ok(idCounter(k).n >= n, `${k}: ${idCounter(k).n} ≥ ${n}`);
+  const fresh = new Body({ shape: new Sphere(0.1), mass: 1 });
+  assert.ok(fresh.id > made[1].id && fresh.shape.id > made[1].shape.id, 'new ids past the loaded ones');
+});

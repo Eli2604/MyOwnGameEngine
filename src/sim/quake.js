@@ -66,7 +66,7 @@ const BRITTLE = new Set(['plaster', 'ceilingTile', 'glass', 'tiles', 'ceramic', 
 let CAP = null;
 /** The cm/s a material stands (SEISMIC, else by its strength), per material id; 0: not built. */
 function caps() {
-  if (CAP) return CAP;
+  if (CAP && CAP.length === MATERIALS.length) return CAP; // (a material added since: again)
   CAP = new Float32Array(MATERIALS.length);
   for (let id = 1; id < MATERIALS.length; id++) {
     const M = MATERIALS[id];

@@ -45,6 +45,7 @@ import { blastVehicles } from '../physics/vehicleCore.js';
 import { heliRayHit, heliToWorld } from '../ai/helicopter.js';
 import { vehicleKind } from '../ai/vehicleSides.js';
 import { xorshift32 } from './rng.js';
+import { idCounter } from './ids.js';
 
 const G = 9.81;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -86,7 +87,7 @@ const helisOf = (w) => (w.helis ?? []).map((s) => s.ai ?? (s.axes ? s : null)).f
 
 /* ------------------------------------------------------------------ launching */
 
-let NEXT = 0;
+const NEXT = idCounter('ordnance'); // (sim/ids.js: saved with a game)
 /**
  * A projectile into world.ordnance: o { type: 'round' | 'rocket' | 'missile' | 'flare', spec (its
  * numbers: v0, drag, amount, he, heR, hole, weapon, burn, accel, ...), p, v, owner (the
@@ -95,7 +96,7 @@ let NEXT = 0;
  */
 export function launch(ctx, o) {
   const w = ctx.world;
-  const g = { id: ++NEXT, t: 0, ...o, p: o.p.slice(), v: o.v.slice(), from: o.p.slice() };
+  const g = { id: ++NEXT.n, t: 0, ...o, p: o.p.slice(), v: o.v.slice(), from: o.p.slice() };
   (w.ordnance ??= []).push(g);
   return g;
 }

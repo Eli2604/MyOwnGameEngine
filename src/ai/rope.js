@@ -70,6 +70,7 @@
 import { knows } from './skills.js';
 import { bodyLanding } from '../sim/impact.js';
 import { HANDLING, handKind } from './weapons.js';
+import { idCounter } from '../sim/ids.js';
 
 const G = 9.81;
 /** Rappelling (the clips' geometry: operator/rig.js RAPPEL; wall: the root's distance out from the wall face, top: how far below the roof the root starts). */
@@ -609,7 +610,7 @@ function stepZip(sim, m, R, dt, w) {
 }
 
 /* ---------- rigging a rope at an edge, finding one ---------- */
-let ropeIds = 0;
+const ropeIds = idCounter('rappelRope'); // (sim/ids.js: saved with a game)
 /**
  * At a drop too deep to jump down, ahead of m along dir ([dx, dz]): the edge, the ground below,
  * a rope there (one already rigged within 1.5 m, else his own, tied off at the edge: it stays,
@@ -635,7 +636,7 @@ export function rappelFrom(sim, m, dir) {
   w.ropes ??= [];
   let rope = w.ropes.find((r) => r.kind === 'rappel' && Math.hypot(r.top[0] - E[0], r.top[2] - E[2]) < 1.5 && Math.abs(r.top[1] - E[1]) < 0.5);
   if (!rope) {
-    rope = { id: `rappel-${++ropeIds}`, kind: 'rappel', top: E, bottom: [E[0] + n[0] * 0.08, g, E[2] + n[1] * 0.08], out: n, owner: m, rigged: true };
+    rope = { id: `rappel-${++ropeIds.n}`, kind: 'rappel', top: E, bottom: [E[0] + n[0] * 0.08, g, E[2] + n[1] * 0.08], out: n, owner: m, rigged: true };
     w.ropes.push(rope);
   }
   return startRope(sim, m, rope);

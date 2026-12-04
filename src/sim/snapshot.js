@@ -28,6 +28,7 @@
  *     to write into (a scene's bake, sim/bake.js: quicker than restoreGraph, each buffer unpacked once)
  */
 import { randomState, setRandomState } from './rng.js';
+import { idState, restoreIds } from './ids.js';
 
 const MAGIC = [0x46, 0x53, 0x47, 0x31]; // 'FSG1'
 
@@ -671,9 +672,9 @@ export const gunzip = (bytes) => through(bytes, new DecompressionStream('gzip'))
 /** Gzipped (its first two bytes 1f 8b) or as it is. */
 const isGzip = (b) => b[0] === 0x1f && b[1] === 0x8b;
 
-/** The root's snapshot, gzipped, the simulation stream's state (sim/rng.js) in its meta. */
+/** The root's snapshot, gzipped, the simulation stream's state (sim/rng.js) and the id counters (sim/ids.js) in its meta. */
 export async function saveSnapshot(root, meta = {}, opts = {}) {
-  const raw = snapshotGraph(root, { ...opts, meta: { ...meta, rng: randomState() } });
+  const raw = snapshotGraph(root, { ...opts, meta: { ...meta, rng: randomState(), ids: idState() } });
   return gzip(raw);
 }
 
@@ -683,6 +684,7 @@ export async function loadSnapshot(bytes, freshRoot, opts = {}) {
   const raw = isGzip(b) ? await gunzip(b) : b;
   const r = restoreGraph(raw, freshRoot, opts);
   if (r.meta?.rng) setRandomState(r.meta.rng);
+  if (r.meta?.ids) restoreIds(r.meta.ids); // (ids given from now on past the loaded ones: sim/ids.js)
   return r;
 }
 

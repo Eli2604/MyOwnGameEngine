@@ -68,7 +68,8 @@ export const VOYAGE = {
 };
 
 let WATER = null;
-const waterMats = () => (WATER ??= new Set(MATERIALS.map((m, i) => (m.fluidity >= 0.95 ? i : -1)).filter((i) => i >= 0)));
+let WATER_N = -1;
+const waterMats = () => (WATER_N === MATERIALS.length ? WATER : ((WATER_N = MATERIALS.length), (WATER = new Set(MATERIALS.map((m, i) => (m.fluidity >= 0.95 ? i : -1)).filter((i) => i >= 0)))));
 
 /* ------------------------------------------------------------------ the service */
 

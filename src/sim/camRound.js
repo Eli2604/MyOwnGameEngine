@@ -12,8 +12,9 @@
  */
 import { flyRound, windVec } from './bulletFlight.js';
 import { raySolid, hitZone, shoot } from './wounds.js';
+import { idCounter } from './ids.js';
 
-let NEXT = 1;
+const NEXT = idCounter('camRound'); // (sim/ids.js: saved with a game)
 
 /**
  * Where a shot from `from` along unit d would end (≤ range m): { t (m), p, enemy? } — the first man
@@ -51,7 +52,7 @@ export function spawnCamRound(sim, from, dir, shot = {}, o = {}) {
   const miss = [pr.p[0] - last[0], pr.p[1] - last[1], pr.p[2] - last[2]];
   const tof = Math.max(1e-3, F.tof);
   const pts = F.pts.map(([x, y, z, t]) => [x + (miss[0] * t) / tof, y + (miss[1] * t) / tof, z + (miss[2] * t) / tof, t]);
-  const r = { id: NEXT++, weapon, p: from.slice(), v: d.map((x) => x * 800), pts, t: 0, tof, end: pr.p.slice(), from: from.slice(), dir: d, shot, arrived: false, hit: null, lingerT: 0, born: w.time ?? 0 };
+  const r = { id: ++NEXT.n, weapon, p: from.slice(), v: d.map((x) => x * 800), pts, t: 0, tof, end: pr.p.slice(), from: from.slice(), dir: d, shot, arrived: false, hit: null, lingerT: 0, born: w.time ?? 0 };
   (w.camRounds ??= []).push(r);
   if (w.camRounds.length > 8) w.camRounds.shift();
   return r;
