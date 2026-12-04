@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { fxOf } from './quality.js';
 import { FLARE } from '../sim/signalFlares.js';
 import { RigPointLight } from './lightRig.js';
+import { particlesFor } from './particles.js';
 
 /**
  * The soldiers' kit that shows (drawn only; the logic is theirs):
@@ -302,7 +303,11 @@ export class SoldierFx {
       S.trail.material.opacity = F.burning ? 0.5 : Math.max(0, 0.5 - (now - S.lastT) * 0.1);
       if (!F.burning && now - S.lastT > 5) S.pts.length = 0;
       // sparks dripping off it
-      if (F.burning && fx.flareSparks > 0 && this.sparkList.length < Math.min(MAX_SPARKS, fx.flareSparks) && Math.random() < dt * fx.flareSparks * 0.5)
+      // (the one particle system's sparks where the view has one, tinted by the flare's colour: PLAN3 EB)
+      const P = particlesFor(this.root);
+      if (P && F.burning && fx.flareSparks > 0 && Math.random() < dt * fx.flareSparks * 0.5)
+        P.emit('spark', { pos: F.p, vel: [(Math.random() - 0.5) * 1.2, -0.5 - Math.random(), (Math.random() - 0.5) * 1.2], life: 0.6 + Math.random() * 0.9, color: [r, g, b], accel: -4, drag: 0, size: 0.035, jitter: 0, lod: false });
+      else if (F.burning && fx.flareSparks > 0 && this.sparkList.length < Math.min(MAX_SPARKS, fx.flareSparks) && Math.random() < dt * fx.flareSparks * 0.5)
         this.sparkList.push({ p: [F.p[0], F.p[1], F.p[2]], v: [(Math.random() - 0.5) * 1.2, -0.5 - Math.random(), (Math.random() - 0.5) * 1.2], life: 0.6 + Math.random() * 0.9, c: [r, g, b] });
       // its light
       const li = lit.indexOf(F);
