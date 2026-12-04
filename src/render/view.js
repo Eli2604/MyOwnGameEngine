@@ -17,6 +17,7 @@ import { presetOf, AUTO_BEST, QUALITY_LEVELS, governFrame, governReset, gpuClass
 import { applyQualityKnobs } from './qualityApply.js';
 import { setFaceView } from '../operator/faceAnim.js';
 import { VolumeRenderer } from './volume.js';
+import { ParticleSystem, setSharedParticles } from './particles.js';
 import { MarkerRenderer } from './markers.js';
 import { edgeGround, edgeMaterial, setEdgeFade, shoreSkirt, edgeRing } from './edgeGround.js';
 import { PuddleRenderer } from './puddles.js';
@@ -380,7 +381,12 @@ export class View {
     this._camLocal = new THREE.Vector3();
     // flames and the extinguisher jet are drawn in a separate overlay pass (after the volumetric smoke)
     this.overlay = new THREE.Scene();
-    this.flames = new FlameRenderer(this.overlay);
+    // the one particle system (render/particles.js): every effect's flames, embers, sparks, flashes, smoke,
+    // steam, dust, drops, spray, chips emit into it; drawn in the overlay, soft against the scene's depth
+    this.particles = new ParticleSystem(this.overlay, { level: presetOf(this.quality.level).name });
+    this.particles.scene = this.scene;
+    setSharedParticles(this.particles);
+    this.flames = new FlameRenderer(this.overlay, 16000, { particles: this.particles });
     this.smoke = new SmokeRenderer(this.root);
     this.rain = new RainRenderer(this.root);
     this.hail = new HailRenderer(this.root); // hail falling, bouncing, rolling round the eye (sim/hail.js, PLAN3 BQ)
@@ -538,7 +544,7 @@ export class View {
     plain('shards', 'vision', 'doors', 'trees', 'volcanoes', 'waterworks', 'floats', 'voyages', 'cars', 'cityLife');
     R.add('cityMarks', this.cityMarks, { setWorld: () => this.cityMarks.dispose() });
     R.add('cityProps', this.cityProps, { setWorld: () => this.cityProps.dispose() });
-    plain('trains', 'terminal', 'gates', 'blood', 'brass', 'flames', 'patches', 'breath', 'bodyWx', 'carWinter', 'tea', 'smithy', 'snow', 'groundMarks', 'groundDustR');
+    plain('trains', 'terminal', 'gates', 'blood', 'brass', 'particles', 'flames', 'patches', 'breath', 'bodyWx', 'carWinter', 'tea', 'smithy', 'snow', 'groundMarks', 'groundDustR');
     R.add('dustTier', {}, { setWorld: (w) => this.preset?.name && setDustTier(w, this.preset.name) });
     plain('sandR', 'snowDriftR', 'smoke');
     R.add('spray', this.spray, { setWorld: (w) => this.spray.setScale(w) });
@@ -553,6 +559,7 @@ export class View {
   /** The view gone: every renderer's dispose (render/rendererSet.js), the GPU's memory let go. */
   dispose() {
     this.renderers.dispose();
+    setSharedParticles(null);
     freeThing(this.scene);
     freeThing(this.overlay);
     window.removeEventListener('resize', this.onResize);
@@ -689,6 +696,33 @@ export class View {
     this.post.setSize(c.clientWidth || c.width, c.clientHeight || c.height, this.renderer.getPixelRatio());
     // (the passes' programs compiling in the background from now: render/post.js precompile)
     if (this.asyncCompile?.stats.on) this.post.precompile();
+  }
+
+  /**
+   * The particle system's frame (render/particles.js): the scene's light on it (the sun's way and
+   * irradiance, the sky's, the fire's light), the fog, the wind; sorted and uploaded.
+   */
+  updateParticles(dt, sim) {
+    const W = sim?.weather ?? this.world?.weather ?? {};
+    const a = ((W.windDir ?? 0) * Math.PI) / 180, u = W.windSpeed ?? 0;
+    const e = (this._pEnv ??= { wind: [0, 0, 0], sunDir: new THREE.Vector3(), sun: new THREE.Color(), sky: new THREE.Color(), fire: { pos: new THREE.Vector3(), color: new THREE.Color() }, fog: { color: new THREE.Color(), density: 0 } });
+    e.wind[0] = Math.cos(a) * u;
+    e.wind[2] = Math.sin(a) * u;
+    this.sun.updateMatrixWorld();
+    e.sunDir.copy(this.sun.position).sub(this.sun.target.position).normalize();
+    e.sun.copy(this.sun.color).multiplyScalar(this.sun.intensity);
+    e.sky.copy(this.hemi.color).multiplyScalar(this.hemi.intensity);
+    const F = this.fireLight;
+    this.root.localToWorld(e.fire.pos.copy(F.position));
+    e.fire.color.copy(F.color).multiplyScalar(F.intensity > 0 ? F.intensity : 0);
+    const fog = this.scene.fog;
+    if (fog?.isFogExp2) {
+      e.fog.color.copy(fog.color);
+      e.fog.density = fog.density;
+    } else e.fog.density = 0;
+    e.camera = this.camera;
+    this.camera.updateMatrixWorld();
+    this.particles.update(dt, e);
   }
 
   /** The flames' and the spray's depth test: a depth texture to test against, or the hardware's. */
@@ -1543,6 +1577,7 @@ export class View {
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
     // the soldiers' kit that shows, and the glass shards drawn: by the tier (render/quality.js FX_TIERS)
     this.soldierFx?.setQuality(P);
+    this.particles?.setQuality(P); // (the particles' pools, sorting, the distance they thin out from: render/particles.js)
     setBeamTier(P.beam ?? 1); // (the beams of torches, lamps and headlights in the air: render/lightBeams.js)
     this.cars?.setQuality(P); // (the plain cars' shaped bodies: render/carShape.js)
     this.helis?.setQuality?.(P); // (the helicopters' loft and blades: render/heliMesh.js, as fine as the cars')
@@ -1779,6 +1814,7 @@ export class View {
     this.handleEvents();
     this.smoke.points && (this.smoke.points.visible = this.smoke.enabled && !volumetric);
     this.flames.intensity = (volumetric ? 0.8 : 1) * (this.flameK ?? 1);
+    this.particles.intensity = this.flames.intensity; // (every emissive particle by the DY rule, not the flames' alone)
     this.flames.update(dt, scale);
     if (!volumetric) this.smoke.update(scale, this.rh ?? 0.5);
     this.rain.update(dt, this.world, sim.weather, [this.camera.position.x, this.camera.position.y, this.camera.position.z]);
@@ -1935,6 +1971,7 @@ export class View {
     this.ossuary.update(this.time, this.root.worldToLocal(this._camLocal.copy(this.camera.position)));
     this.updateFlash(dt);
     this.updateBolts(dt);
+    this.updateParticles(dt, sim);
     this.skipHiddenMatrices();
     const r = this.renderer;
     const useVolume = volumetric && this.smoke.enabled;

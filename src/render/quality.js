@@ -144,6 +144,9 @@ export const FX_TIERS = {
  *   commandWall       the monitor wall's headcams (render/commandWall.js): res px, perFrame, hz, near m
  *   brass, mags       how many spent cases and dropped magazines may lie (render/brass.js)
  *   fx                the soldiers' kit that shows (FX_TIERS above)
+ *   particles         the one particle system (render/particles.js): glow, lit: the pools' sizes (the emissive
+ *                     kinds, a ring; the lit ones, sorted); sort: the lit ones back to front each frame; near: m
+ *                     past which a burst thins out (fewer, bigger: count × size² kept)
  */
 export const TIER_SECTIONS = {
   apes: {
@@ -210,6 +213,13 @@ export const TIER_SECTIONS = {
   brass: { ultra: 320, high: 200, medium: 120, low: 60, lowest: 24 }, // (was BRASS_CAP, render/brass.js)
   mags: { ultra: 32, high: 20, medium: 12, low: 8, lowest: 4 }, // (was MAG_CAP, render/brass.js)
   fx: FX_TIERS,
+  particles: {
+    ultra: { glow: 20000, lit: 6000, sort: true, near: 40 },
+    high: { glow: 16000, lit: 4000, sort: true, near: 30 },
+    medium: { glow: 12000, lit: 2500, sort: true, near: 22 },
+    low: { glow: 8000, lit: 1500, sort: false, near: 16 },
+    lowest: { glow: 4000, lit: 800, sort: false, near: 10 },
+  }, // (render/particles.js PARTICLE_TIERS)
 };
 for (const L of QUALITY_LEVELS) for (const [k, S] of Object.entries(TIER_SECTIONS)) QUALITY_PRESETS[L][k] = S[L];
 /** A section across the tiers: { ultra, high, medium, low, lowest } (the presets' own objects). */

@@ -1,46 +1,11 @@
-import * as THREE from 'three';
 import { F_BURNING } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { lod } from './lod.js';
-import { uploadRange } from './uploadRange.js';
 import { gravityAt } from '../sim/gravity.js';
 
-/** Flames thin out beyond `near` m (as it counts on the screen: render/lod.js), to `min` of the particles. */
-export const FLAME_LOD = { near: 12, min: 0.2 };
-/** How bright a deep fire's flames get at most: × their colour (where many overlap). */
-export const FLAME_SAT = 4;
-const FLAME_SAT_GLSL = FLAME_SAT.toFixed(1);
-/**
- * A flame particle no wider than this (m): on a coarse air grid (the spell hall's 0.5 m cells) a
- * cell's particle was a metre across, a burning dummy's flames a 3 m ball with no tongue in it; past
- * it, more and smaller particles (their count × size² kept: as much flame, as bright).
- */
-export const FLAME_MAX_SIZE = 0.4;
-/** A flame's base size for its cell (ah, its flame fl) and how many times the particles it takes. */
-export function flameSize(ah, fl) {
-  const s = ah * (1.0 + fl * 1.1);
-  if (s <= FLAME_MAX_SIZE) return [s, 1];
-  return [FLAME_MAX_SIZE, (s / FLAME_MAX_SIZE) ** 2];
-}
-
-/**
- * The scene's light and what self-lit things look like against it (the eye's adaptation). The
- * view keeps its exposure at 1 by day and opens it by night (render/nightLight.js), but a flame's
- * own light is the same at noon as at midnight: a fire's HDR value, right against the night, sat
- * a few times over a sunlit white wall by day and every flame of it came out white, its glow over
- * the frame (the spell hall's burning dummy: a white ball). And the smoke and mist were lit at a
- * fixed 1 (as white as a lamp's shade), brighter than any white thing in the sun: a ward's wall of
- * mist an overexposed white mass. Now:
- *   sceneWhite(sun, hemi)        the radiance of a white wall in the scene's light (sun + sky, /π)
- *   flameAdapt(white, exposure)  the flames' gain: 1 where the scene is as dark as a night (the look
- *                                as it was), less the brighter the scene (by day ~0.4: orange flames)
- *   SMOKE_LIT                    smoke and mist lit as a matt thing is: this × sceneWhite (a mist in the
- *                                sun a light grey, at night as dark as the night, but for the fire's glow)
- */
-export const FLAME_ADAPT = 0.42;
-export const SMOKE_LIT = 0.58;
-export const sceneWhite = (sunI, hemiI) => (Math.max(0, sunI) + Math.max(0, hemiI)) / Math.PI;
-export const flameAdapt = (white, exposure = 1) => Math.min(1, FLAME_ADAPT / Math.max(1e-3, white * exposure));
+export { FLAME_LOD, FLAME_SAT, FLAME_MAX_SIZE, flameSize, FLAME_ADAPT, SMOKE_LIT, sceneWhite, flameAdapt } from './flameLook.js';
+import { FLAME_LOD, flameSize } from './flameLook.js';
+import { ParticleSystem, particlesFor } from './particles.js';
 
 const GZ = [0, 0, 0], PZ = [0, 0, 0];
 /**
@@ -61,37 +26,6 @@ function liftAt(w, x, y, z, out, spark) {
   return out;
 }
 
-const VERT = /* glsl */ `
-  attribute float aSize;
-  attribute vec4 aColor;
-  uniform float uScale;
-  varying vec4 vColor;
-  void main() {
-    vColor = aColor;
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = aColor.a <= 0.001 ? 0.0 : aSize * uScale / -mv.z;
-    gl_Position = projectionMatrix * mv;
-  }
-`;
-const FRAG = /* glsl */ `
-  uniform sampler2D uDepth;
-  uniform float uUseDepth;
-  uniform vec2 uRes;
-  varying vec4 vColor;
-  void main() {
-    // drawn after the volumetric pass: hide behind opaque geometry using the scene depth
-    if (uUseDepth > 0.5 && gl_FragCoord.z > texture2D(uDepth, gl_FragCoord.xy / uRes).r + 1e-6) discard;
-    vec2 p = gl_PointCoord - 0.5;
-    float r = length(p) * 2.0;
-    if (r > 1.0) discard;
-    float a = vColor.a * pow(1.0 - r, 1.6);
-    // added (premultiplied), each also covering a little of what is behind it: a few flames add up
-    // as before, a deep fire's many converge on FLAME_SAT × their colour (orange to yellow) instead
-    // of summing without end into a white cloud
-    gl_FragColor = vec4(vColor.rgb * a, a / ${FLAME_SAT_GLSL});
-  }
-`;
-
 /**
  * Flames are drawn as short-lived additive particles spawned from the
  * simulation's flame field (burning gas in the air grid), so they appear
@@ -99,71 +33,79 @@ const FRAG = /* glsl */ `
  * the heat release. Burning wood and charcoal also throw sparks.
  */
 export class FlameRenderer {
-  constructor(scene, max = 16000) {
+  /**
+   * scene: where it draws (the view's overlay, a detail patch's group, an editor stage); max: how many
+   * of its particles live at once at most. Its particles are the view's one system's (render/particles.js:
+   * 'flame' and 'ember' kinds) where scene is in the view's scene, else a system of its own on scene.
+   */
+  constructor(scene, max = 16000, { particles = null } = {}) {
     this.max = max;
-    this.pos = new Float32Array(max * 3);
-    this.vel = new Float32Array(max * 3);
-    this.age = new Float32Array(max);
-    this.life = new Float32Array(max);
-    this.size0 = new Float32Array(max);
-    this.kind = new Uint8Array(max); // 0 flame, 1 spark
-    this.heat = new Float32Array(max);
-    // (each one's push: a flame's rise (Earth: 0, 1, 0), a spark's fall (0, -1, 0); turned in a gravity zone)
-    this.lift = new Float32Array(max * 3);
+    this.scene = scene;
+    this.fx = particles ?? particlesFor(scene);
+    this.own = !this.fx;
+    if (this.own) this.fx = new ParticleSystem(scene, { cap: { glow: Math.max(256, max), lit: 64 } });
     this._lift = null;
-    this.alive = 0;
-    this.color = new Float32Array(max * 4);
-    this.size = new Float32Array(max);
-    const geo = new THREE.BufferGeometry();
-    this.posAttr = new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage);
-    this.colAttr = new THREE.BufferAttribute(this.color, 4).setUsage(THREE.DynamicDrawUsage);
-    this.sizeAttr = new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('position', this.posAttr);
-    geo.setAttribute('aColor', this.colAttr);
-    geo.setAttribute('aSize', this.sizeAttr);
-    this.material = new THREE.ShaderMaterial({
-      vertexShader: VERT,
-      fragmentShader: FRAG,
-      uniforms: { uScale: { value: 800 }, uDepth: { value: null }, uUseDepth: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } },
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.CustomBlending,
-      blendEquation: THREE.AddEquation,
-      blendSrc: THREE.OneFactor,
-      blendDst: THREE.OneMinusSrcAlphaFactor,
-    });
-    this.points = new THREE.Points(geo, this.material);
-    this.points.frustumCulled = false;
-    this.points.renderOrder = 3;
-    scene.add(this.points);
+    this._air = null;
     this.enabled = true;
     this.intensity = 1;
     this.skip = []; // boxes [x0, y0, z0, x1, y1, z1] whose flames are drawn by another (a detail patch's)
+    this.offset = [0, 0, 0]; // (its scene's place in the world, where it draws into the view's system)
+    this.spawned = 0;
+  }
+
+  /** Let go (a system of its own disposed; the view's is the view's). */
+  dispose() {
+    if (this.own) this.fx.dispose();
+  }
+
+  /** The material its particles draw with (the overlay's depth test: render/view.js overlayDepth). */
+  get material() {
+    return this.fx.material;
+  }
+
+  /** How many of its particles are alive (about: the pool's live glow). */
+  get alive() {
+    return this.fx.stats().glow;
   }
 
   setWorld(world) {
     this.world = world;
-    this.alive = 0;
+    if (this.own) this.fx.clear();
   }
 
+  /**
+   * One flame (kind 0) or spark (kind 1) at x, y, z (its scene's coordinates) going vx, vy, vz, for
+   * life s, size m, heat 0–1 (a flame's temperature: hotter, yellower). A flame rises (1.5 m/s²; in a
+   * gravity zone against its pull), a spark is carried by the air it was born in and falls slowly.
+   */
   spawn(x, y, z, vx, vy, vz, life, size, kind, heat) {
-    if (this.alive >= this.max) return;
-    const k = this.alive++;
-    this.pos[k * 3] = x;
-    this.pos[k * 3 + 1] = y;
-    this.pos[k * 3 + 2] = z;
-    this.vel[k * 3] = vx;
-    this.vel[k * 3 + 1] = vy;
-    this.vel[k * 3 + 2] = vz;
-    this.age[k] = 0;
-    this.life[k] = life;
-    this.size0[k] = size;
-    this.kind[k] = kind;
-    this.heat[k] = heat;
-    const U = this._lift;
-    this.lift[k * 3] = U ? U[0] : 0;
-    this.lift[k * 3 + 1] = U ? U[1] : kind === 1 ? -1 : 1;
-    this.lift[k * 3 + 2] = U ? U[2] : 0;
+    const fx = this.fx, U = this._lift, o = this.offset;
+    this.spawned++;
+    if (kind === 1) {
+      const A = this._air ?? [0, 0, 0];
+      const g = U ? U : SPARK_DOWN;
+      // (drag 2.5 /s towards the air; its fall 2 m/s² folded into where the air takes it)
+      const air = (this._airV ??= [0, 0, 0]);
+      air[0] = A[0] + g[0] * 0.8;
+      air[1] = A[1] + g[1] * 0.8;
+      air[2] = A[2] + g[2] * 0.8;
+      const sl = fx.spawn('ember', x + o[0], y + o[1], z + o[2], vx, vy, vz, life, size, heat, size, air);
+      if (sl >= 0) fx.tweak('ember', sl, { accel: 0, drag: 2.5 });
+      return sl;
+    }
+    if (U && (U[0] || U[2] || U[1] !== 1)) {
+      // a gravity zone's lift: drawn as drift along it, as hard as 1.5 m/s² over its life
+      const air = (this._airV ??= [0, 0, 0]);
+      air[0] = U[0] * 0.75 * life;
+      air[1] = U[1] * 0.75 * life;
+      air[2] = U[2] * 0.75 * life;
+      const sl = fx.spawn('flame', x + o[0], y + o[1], z + o[2], vx, vy, vz, life, size, heat, size * 0.45, air);
+      if (sl >= 0) fx.tweak('flame', sl, { accel: 0, alpha: flameAlpha(heat) });
+      return sl;
+    }
+    const sl = fx.spawn('flame', x + o[0], y + o[1], z + o[2], vx, vy, vz, life, size, heat, size * 0.45);
+    if (sl >= 0) fx.tweak('flame', sl, { alpha: flameAlpha(heat) });
+    return sl;
   }
 
   skipped(x, y, z) {
@@ -173,9 +115,19 @@ export class FlameRenderer {
 
   update(dt, uScale) {
     const w = this.world;
-    this.material.uniforms.uScale.value = uScale;
-    this.points.visible = this.enabled;
-    if (!w || !this.enabled) return;
+    void uScale;
+    if (this.own) {
+      this.fx.enabled = this.enabled;
+      this.fx.intensity = this.intensity;
+    } else {
+      // (into the view's system, in the world: its scene's place there)
+      const e = this.scene.matrixWorld?.elements;
+      if (e) ((this.offset[0] = e[12]), (this.offset[1] = e[13]), (this.offset[2] = e[14]));
+    }
+    if (!w || !this.enabled) {
+      if (this.own) this.fx.update(dt);
+      return;
+    }
     dt = Math.min(dt, 0.05);
     const { anx, any, anz, ah, flame, vx, vy, vz, airT } = w;
     const h = w.h;
@@ -201,7 +153,7 @@ export class FlameRenderer {
     }
     // particles per second per unit of flame, limited by the pool size
     const lifeBase = 0.22 + 0.12 * Math.sqrt(ah / 0.1);
-    const targetAlive = this.max * 0.85;
+    const targetAlive = Math.min(this.max, this.fx.pools.glow.budget * 0.7);
     const perUnit = total > 0 ? Math.min(90, targetAlive / (total * lifeBase)) : 0;
     const rate = perUnit * dt;
     if (total > 0) {
@@ -259,6 +211,11 @@ export class FlameRenderer {
       if (this.skip.length && this.skipped((x + 0.5) * h, (y + 0.5) * h, (z + 0.5) * h)) continue;
       const a = w.airIndexOfVoxel(x, Math.min(w.ny - 1, y + 1), z);
       if (zoned) this._lift = liftAt(w, (x + 0.5) * h, (y + 1) * h, (z + 0.5) * h, LIFT, true);
+      const AIR = (this._airS ??= [0, 0, 0]);
+      AIR[0] = vx[a];
+      AIR[1] = vy[a];
+      AIR[2] = vz[a];
+      this._air = AIR;
       this.spawn(
         (x + Math.random()) * h, (y + 1) * h, (z + Math.random()) * h,
         vx[a] + (Math.random() - 0.5) * 0.8, 1.2 + vy[a] * 0.8 + Math.random() * 1.5, vz[a] + (Math.random() - 0.5) * 0.8,
@@ -270,6 +227,7 @@ export class FlameRenderer {
     }
 
     this._lift = null;
+    this._air = null;
     // --- flames on burning chunks in flight (world.rigidChunks: physics/chunkFire.js burns them
     // where they are): from their burning voxels at the body's pose, trailing behind as it flies
     for (const c of w.rigidChunks ?? []) {
@@ -300,79 +258,11 @@ export class FlameRenderer {
       }
     }
 
-    // --- integrate & write attributes
-    const pos = this.pos;
-    const vel = this.vel;
-    const col = this.color;
-    const size = this.size;
-    let k = 0;
-    while (k < this.alive) {
-      this.age[k] += dt;
-      const t = this.age[k] / this.life[k];
-      if (t >= 1) {
-        // swap-remove
-        const last = --this.alive;
-        if (k !== last) {
-          for (let c = 0; c < 3; c++) {
-            pos[k * 3 + c] = pos[last * 3 + c];
-            vel[k * 3 + c] = vel[last * 3 + c];
-          }
-          this.age[k] = this.age[last];
-          this.life[k] = this.life[last];
-          this.size0[k] = this.size0[last];
-          this.kind[k] = this.kind[last];
-          this.heat[k] = this.heat[last];
-          for (let c = 0; c < 3; c++) this.lift[k * 3 + c] = this.lift[last * 3 + c];
-        }
-        continue;
-      }
-      if (this.kind[k] === 1) {
-        // sparks: drag towards the air flow, gravity
-        const ax = Math.min(anx - 1, Math.max(0, Math.floor(pos[k * 3] / ah)));
-        const ay = Math.min(any - 1, Math.max(0, Math.floor(pos[k * 3 + 1] / ah)));
-        const az = Math.min(anz - 1, Math.max(0, Math.floor(pos[k * 3 + 2] / ah)));
-        const a = ax + anx * (ay + any * az);
-        const drag = Math.min(1, dt * 2.5);
-        vel[k * 3] += (vx[a] - vel[k * 3]) * drag;
-        const U = this.lift;
-        vel[k * 3] += U[k * 3] * 2.0 * dt;
-        vel[k * 3 + 1] += (vy[a] - vel[k * 3 + 1]) * drag + U[k * 3 + 1] * 2.0 * dt;
-        vel[k * 3 + 2] += (vz[a] - vel[k * 3 + 2]) * drag + U[k * 3 + 2] * 2.0 * dt;
-      } else {
-        // flames accelerate upwards (in a gravity zone: against its pull, none weightless)
-        const U = this.lift;
-        vel[k * 3] += U[k * 3] * 1.5 * dt;
-        vel[k * 3 + 1] += U[k * 3 + 1] * 1.5 * dt;
-        vel[k * 3 + 2] += U[k * 3 + 2] * 1.5 * dt;
-      }
-      pos[k * 3] += vel[k * 3] * dt;
-      pos[k * 3 + 1] += vel[k * 3 + 1] * dt;
-      pos[k * 3 + 2] += vel[k * 3 + 2] * dt;
-      const o = k * 4;
-      if (this.kind[k] === 1) {
-        const f = 1 - t;
-        col[o] = 1.0 * this.intensity;
-        col[o + 1] = (0.45 + 0.3 * f) * this.intensity;
-        col[o + 2] = 0.1 * f;
-        col[o + 3] = f * 0.9;
-        size[k] = this.size0[k];
-      } else {
-        // yellow-white core -> orange -> deep red, fading out
-        const hgt = this.heat[k];
-        const r = 1.0;
-        const g = Math.max(0.12, 0.85 - t * 0.75) * (0.75 + 0.25 * hgt);
-        const b = Math.max(0.02, 0.45 - t * 1.2) * hgt;
-        const a = (t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85) * (0.18 + 0.22 * hgt);
-        col[o] = r * this.intensity;
-        col[o + 1] = g * this.intensity;
-        col[o + 2] = b * this.intensity;
-        col[o + 3] = a;
-        size[k] = this.size0[k] * (1 - 0.55 * t);
-      }
-      k++;
-    }
-    this.points.geometry.setDrawRange(0, this.alive);
-    // (only the live particles go up: render/uploadRange.js)
-    for (const a of [this.posAttr, this.colAttr, this.sizeAttr]) uploadRange(a, 0, this.alive);
+    // (the motion and the colour are the GPU's: render/particles.js; its own system moved on here)
+    if (this.own) this.fx.update(dt);
   }
 }
+
+const SPARK_DOWN = [0, -1, 0];
+/** A flame particle's alpha by its heat (as it was: 0.18 + 0.22 × heat). */
+const flameAlpha = (heat) => 0.18 + 0.22 * heat;
