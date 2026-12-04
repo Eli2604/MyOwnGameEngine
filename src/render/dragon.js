@@ -3,6 +3,7 @@ import { PLAN, bodyRadius, smoothGround, dragonZones, dragonWoundPoint, wingPose
 import { splatTexture } from './blood.js';
 import { lod, updateEvery } from './lod.js';
 import { RigPointLight } from './lightRig.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The dragon's level of detail (render/lod.js): its body, legs and wings are posed on the CPU
@@ -320,13 +321,13 @@ export class DragonRenderer {
     // the body: as the skin, plus the throat glowing through the scales before it breathes fire
     const body = skin.clone();
     body.userData.glow = { value: 0 };
-    body.onBeforeCompile = (sh) => {
+    patchShader(body, 'dragon:323', (sh) => {
       sh.uniforms.uGlow = body.userData.glow;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float glow;\nvarying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = glow;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uGlow;\nvarying float vGlow;')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1.0, 0.32, 0.04) * vGlow * uGlow * 6.0;');
-    };
+    });
     body.customProgramCacheKey = () => 'dragon-body';
     const fin = new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.5, metalness: 0.1, clearcoat: 0.4, clearcoatRoughness: 0.4, iridescence: 0.5, iridescenceIOR: 1.35, sheen: 0.6, sheenColor: lin(pal.flank) });
     const mouth = new THREE.MeshStandardMaterial({ color: 0x5a1412, roughness: 0.32, side: THREE.DoubleSide });

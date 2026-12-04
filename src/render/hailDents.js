@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * Hail dents drawn on a car's paint (PLAN3 phase DM; sim/hail.js c.dents: each { at: [u, y, v]
@@ -59,10 +60,7 @@ export function wearDents(material) {
   if (material.userData.dents) return material.userData.dents;
   const U = dentUniforms();
   material.userData.dents = U;
-  const prev = material.onBeforeCompile;
-  const prevKey = material.customProgramCacheKey?.bind(material);
-  material.onBeforeCompile = (sh, r) => {
-    prev?.call(material, sh, r);
+  patchShader(material, 'hailDents:64', (sh, r) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vDentP;\nvarying vec3 vDentX;\nvarying vec3 vDentY;\nvarying vec3 vDentZ;')
@@ -84,8 +82,8 @@ if (uDentOn > 0.5) {
 }`,
       )
       .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\n#ifdef USE_CLEARCOAT\nclearcoatNormal = normalize(clearcoatNormal + dTilt);\n#endif');
-  };
-  material.customProgramCacheKey = () => (prevKey ? prevKey() : '') + '|hail-dents-v1';
+  });
+  // (its program's key: the material's own and its patches', render/shaderPatch.js)
   material.needsUpdate = true;
   return U;
 }

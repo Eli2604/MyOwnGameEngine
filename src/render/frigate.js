@@ -13,6 +13,7 @@ import { driveCrew } from './frigateCrew.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { RigPointLight } from './lightRig.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The frigate drawn (models/frigate.js; its layout src/ship/frigateLayout.js), in the ship's frame
@@ -145,11 +146,9 @@ function instanced(geo, key, count, name) {
 export const LINE_MIN_PX = 0.75;
 export function linesNoSparkle(mesh) {
   const m = mesh.material;
-  const base = m.onBeforeCompile;
   const key = m.customProgramCacheKey();
   const uPx = { value: 800 };
-  m.onBeforeCompile = function (shader) {
-    base.call(this, shader);
+  patchShader(m, 'frigate:151', function (shader) {
     shader.uniforms.uPxPerM = uPx;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
@@ -174,7 +173,7 @@ vCover = 1.0;
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vCover;')
       .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\ndiffuseColor.a *= clamp(pow(vCover, 0.6), 0.0, 1.0);');
-  };
+  });
   m.customProgramCacheKey = () => `${key}|lines`;
   m.transparent = true;
   m.depthWrite = true;
@@ -389,7 +388,7 @@ export class FrigateDrawing {
     this.wetBand = new THREE.Mesh(wetBandGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0, envMapIntensity: 1.4, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
     // and where the sea meets her side, the white water riding up it: a lacy line at the waves' height
     // there (render/ocean.js SEA_WAVES), seen from low off her side where the sea's own foam lies flat
-    this.wetBand.material.onBeforeCompile = (sh) => wetBandFoam(sh);
+    patchShader(this.wetBand.material, 'frigate:392', (sh) => wetBandFoam(sh));
     this.wetBand.material.customProgramCacheKey = () => 'frigate-wet-foam2';
     this.wetBand.name = 'frigate:wet band';
     this.wetBand.material.name = 'frigate:wet band';

@@ -9,6 +9,7 @@ import { NATIONS } from '../ship/nations.js';
 import { SUB, hullFull, pressureR, casingHalf, casingY, sailHalf, innerHalf, subDeckBoxes } from '../sub/subLayout.js';
 import { TORPEDO } from '../sub/torpedo.js';
 import { RigPointLight } from './lightRig.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * Submarines drawn (src/sub/subSim.js, on w.subs; their torpedoes w.torpedoes, the effects w.subFx),
@@ -56,9 +57,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 let MATS = null;
 /** The water's colour over a material where it is under the sea (her outside). */
 function underwater(m) {
-  const base = m.onBeforeCompile;
-  m.onBeforeCompile = function (sh, r) {
-    base.call(this, sh, r);
+  patchShader(m, 'submarine:60', function (sh, r) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSubW;').replace(
       '#include <fog_vertex>',
       `#include <fog_vertex>
@@ -72,7 +71,7 @@ function underwater(m) {
     );
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vSubW;');
     addUnderwater(sh, 'vSubW');
-  };
+  });
   const k = m.customProgramCacheKey();
   m.customProgramCacheKey = () => `${k}|subUW`;
   return m;

@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { segmentsOf, structuresOf, posePoint, stanceOf, vesselRun } from '../sim/anatomy.js';
 import { tissueOf } from '../sim/bodyLayers.js';
 import { bodyKey } from '../sim/body.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * Seeing into people (sim/anatomy.js), through their clothes and through walls. What is drawn is
@@ -67,7 +68,7 @@ const RIM_VERT = ['#include <common>', '#include <common>\nvarying vec3 vAnN;\nv
 const RIM_VERT2 = ['#include <project_vertex>', '#include <project_vertex>\n  vec3 anN = normal;\n#ifdef USE_SKINNING\n  anN = objectNormal;\n#endif\n  vAnN = normalize(normalMatrix * anN);\n  vAnV = normalize(-mvPosition.xyz);'];
 /** A basic material's alpha (and colour) shaped by f = |n·v| (1 face on, 0 edge on): `code` GLSL setting diffuseColor. */
 function rimShaded(M, key, code) {
-  M.onBeforeCompile = (sh) => {
+  patchShader(M, 'anatomyVision:70', (sh) => {
     sh.vertexShader = sh.vertexShader.replace(...RIM_VERT).replace(...RIM_VERT2);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vAnN;\nvarying vec3 vAnV;\nfloat anGrain(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }')
@@ -77,7 +78,7 @@ function rimShaded(M, key, code) {
     ${code}
   }
 #include <alphatest_fragment>`);
-  };
+  });
   M.customProgramCacheKey = () => 'anatomy:' + key;
   return M;
 }

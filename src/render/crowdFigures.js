@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * People far off, drawn cheaply: one instanced low-poly human (a head, a torso, two arms, two
@@ -192,11 +193,11 @@ export class CrowdFigures {
     geo.setAttribute('iWalk', this.walk);
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
     this.uTime = { value: 0 };
-    mat.onBeforeCompile = (sh) => this.patch(sh, true);
+    patchShader(mat, 'crowdFigures:195', (sh) => this.patch(sh, true));
     mat.customProgramCacheKey = () => 'crowdFigures:' + this.kind;
     // (the shadow: the same walk, the shields folded away as in the figure)
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-    depth.onBeforeCompile = (sh) => this.patch(sh, false);
+    patchShader(depth, 'crowdFigures:199', (sh) => this.patch(sh, false));
     depth.customProgramCacheKey = () => 'crowdFiguresDepth:' + this.kind;
     this.mesh = new THREE.InstancedMesh(geo, mat, max);
     this.mesh.customDepthMaterial = depth;

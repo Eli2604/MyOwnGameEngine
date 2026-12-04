@@ -7,6 +7,7 @@ import { blackbody, heatmap } from './colors.js';
 import { HEAT_KIND, TINT_FROM, heatTint, GLOW_EPS, GLOW_OX } from './heatColor.js';
 import { addUnderwater } from './waterSurface.js';
 import { AB } from '../sim/activity.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * Renders the surface voxels of the world as one InstancedMesh. Geometry is
@@ -25,7 +26,7 @@ export class VoxelRenderer {
     this.showGround = true;
     this.geometry = new THREE.BoxGeometry(1, 1, 1);
     this.material = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.0 });
-    this.material.onBeforeCompile = (shader) => {
+    patchShader(this.material, 'voxels:28', (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec3 aGlow;\nattribute float aWet;\nvarying vec3 vGlow;\nvarying vec3 vUwW;\nvarying float vWet;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;\nvWet = aWet;\nvUwW = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;');
@@ -36,7 +37,7 @@ export class VoxelRenderer {
       addPatterns(shader, true); // limestone blocks, ossuary walls...
       addCloudShadow(shader); // the clouds' shadows (render/clouds.js)
       addUnderwater(shader, 'vUwW', { voxels: true }); // the sea floor: seen through the water (render/waterSurface.js)
-    };
+    });
     this.matrix = new THREE.Matrix4();
   }
 

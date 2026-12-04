@@ -11,6 +11,7 @@ import { PBR_LAYERS, PBR_OF_MAT, PBR_BASE_LINEAR, PBR, injectPBR, pbrWant } from
 import { canopyOf, floorLayer } from './forestFloor.js';
 import { RoadIceLayer, ROAD_ICE_UNIFORMS, ROAD_ICE_HEAD, ROAD_ICE_BODY } from './roadIce.js';
 import { SNOW_BED_LAYER } from './snow.js';
+import { patchShader } from './shaderPatch.js';
 
 const CHUNK = 16; // voxels a side: the unit that is meshed again when its voxels change
 // (what is kept of a world left, built: WorldSurface stash)
@@ -113,7 +114,7 @@ export class WorldSurface {
     this.roadIceQ = 2; // (quality presets: roadIce)
     pbrWant('char');
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
-    this.material.onBeforeCompile = (shader) => {
+    patchShader(this.material, 'worldSurface:116', (shader) => {
       Object.assign(shader.uniforms, this.uniforms);
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec3 aGlow;\nvarying vec3 vGlow;')
@@ -125,7 +126,7 @@ export class WorldSurface {
       addCloudShadow(shader);
       // (and the shore at the sea's edge: the swash, the ripple marks on its sand)
       addUnderwater(shader, 'vPbrP', { voxels: true, shore: `(abs(vPbrIds.x - ${L_SAND}.0) < 0.5 || abs(vPbrIds.x - ${L_WETSAND}.0) < 0.5)`, wet: { sand: `abs(vPbrIds.x - ${L_SAND}.0) < 0.5`, top: SHORE.wet, ragged: SHORE.ragged, soft: SHORE.soft, tint: SHORE.tint } });
-    };
+    });
     this.material.customProgramCacheKey = () => 'worldSurface6';
     this.mode = 'realistic';
     this.cut = 1;

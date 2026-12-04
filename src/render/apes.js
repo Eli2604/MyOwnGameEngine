@@ -6,6 +6,7 @@ import { LOD_K } from './creatureSculpt.js';
 import { requestSculpt, sculptNow, SCULPT_WORKER } from './sculptClient.js';
 import { ApeFace } from './apeFace.js';
 import { CREATURE_WX, COAT_WX_DECL, coatWeather } from './furShade.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The great apes drawn (sim/apes.js: w.apes; docs/TODO.md, Animals): sculpted, not put together
@@ -141,7 +142,7 @@ export function coatMaterial(density = 440) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, metalness: 0, sheen: 1, sheenRoughness: COAT_SHEEN.roughness, sheenColor: 0xffffff });
   // (the weather on it: render/furShade.js CREATURE_WX, phase 5's)
   const U = { uDensity: { value: density }, uCoatWx: CREATURE_WX };
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'apes:144', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec2 aHair;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec2 vHair;')
@@ -244,7 +245,7 @@ material.sheenColor = apeSheen;`,
       )
       .replace('#include <common>', '#include <common>\n' + COAT_WX_DECL)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell'));
-  };
+  });
   m.customProgramCacheKey = () => 'ape-coat-v6';
   m.userData.U = U;
   COATS.set(density, m);

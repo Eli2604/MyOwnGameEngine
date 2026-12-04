@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { patchShader } from '../render/shaderPatch.js';
 
 /**
  * The parts a two-wheeler is built of (rig/motorcycleMesh.js) and the one material they are drawn
@@ -134,7 +135,7 @@ export function bikeMaterial(detail = 1) {
     : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
   m.name = 'bike-' + key;
   m.customProgramCacheKey = () => 'bikeKit-' + key;
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'bikeKit:137', (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aPbr; attribute float aEmit; varying vec4 vPbr; varying float vEmit; varying vec3 vObj;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPbr = aPbr; vEmit = aEmit; vObj = position;');
@@ -159,7 +160,7 @@ export function bikeMaterial(detail = 1) {
   #ifdef USE_CLEARCOAT
     material.clearcoat *= vPbr.w * (1.0 - bkMud) * (1.0 - bkDust);
   #endif`);
-  };
+  });
   MATS.set(key, m);
   return m;
 }

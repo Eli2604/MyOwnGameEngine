@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * Ice on the water (sim/ice.js): a sheet over each frozen column. A first skin is clear
@@ -32,9 +33,9 @@ export class IceRenderer {
     geo.rotateX(-Math.PI / 2);
     // (the plane's uv is per column: the cracks are drawn in world space, see onBeforeCompile)
     const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.12, metalness: 0.05, transparent: true, opacity: 0.88, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, map: crackTexture() });
-    mat.onBeforeCompile = (sh) => {
+    patchShader(mat, 'ice:35', (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n  vMapUv = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xz / 3.0;');
-    };
+    });
     this.mesh = new THREE.InstancedMesh(geo, mat, cap);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
     this.mesh.count = 0;

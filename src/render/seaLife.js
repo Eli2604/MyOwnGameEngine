@@ -4,6 +4,7 @@ import { SEA_SPECIES } from '../models/seaLife.js';
 import { addUnderwater, WATER_UNIFORMS } from './waterSurface.js';
 import { WATER_GLSL } from './waterOptics.js';
 import { fishGeometry, fishFragment } from './fishLook.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * Sea life drawn (models/seaLife.js; sim/seaLife.js w.marine), all of it under the water's look
@@ -81,7 +82,7 @@ function seaMaterial({ color = 0xffffff, roughness = 0.85, metalness = 0, kind =
   };
   m.userData.U = U;
   if (look) m.customProgramCacheKey = () => `fish-${look}-v1`;
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'seaLife:84', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace(
@@ -190,7 +191,7 @@ uniform float uPat;`,
 }`,
       );
     addUnderwater(sh, 'vSeaP');
-  };
+  });
   return m;
 }
 

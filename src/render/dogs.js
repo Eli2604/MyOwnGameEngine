@@ -3,6 +3,7 @@ import { BREEDS } from '../models/dog.js';
 import { mergeCreature } from './animals.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { BREEDS as DOG_BREEDS } from '../models/dog.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * Working dogs drawn (PLAN3 U; sim/dogs.js w.dogs): a body of parts (the chest, the loins, the
@@ -36,7 +37,7 @@ function furMaterial(coat, furLen, part, merged = false) {
   m.userData.fur = { furLen, part, s: 1, density: 220, axis: 0, off: 0 };
   m.userData.mergedMaterial = () => furMaterial(coat, 0, 0, true);
   if (merged) m.userData.furU = U;
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'dogs:39', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aShell;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;' + (merged ? '\nattribute vec4 aFurA;\nvarying float vPart;\n' + GROOM_VERT_DECL : '\nuniform float uFur;'))
@@ -79,7 +80,7 @@ float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.54
   diffuseColor.rgb = c;
 }${merged ? GROOM_LIGHT.colour : ''}`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : ''));
-  };
+  });
   m.customProgramCacheKey = () => (merged ? 'dog-fur-merged-v2' : 'dog-fur-v1');
   return m;
 }

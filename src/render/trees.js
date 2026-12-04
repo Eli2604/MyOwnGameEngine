@@ -9,6 +9,7 @@ import { material } from './pbr.js';
 import { canopyOf, litterAt } from './forestFloor.js';
 import { SHAKE_U, SHAKE_GLSL } from './shakeFx.js';
 import { SNOW_MAP } from './snow.js';
+import { patchShader } from './shaderPatch.js';
 
 // pushed aside by the people going through (sim/undergrowth.js w.bends: up to four springs, each
 // its place, how far it pushes out, its reach): what is round it parts, away from its middle,
@@ -242,9 +243,8 @@ const BARK_FILL_GLSL = `#include <lights_fragment_end>
 function barkMaterial(species, U, batched) {
   const [name, o] = BARK_PBR[species] ?? BARK_PBR.oak;
   const bark = material(name, o);
-  const pbrCompile = bark.onBeforeCompile;
-  bark.onBeforeCompile = function (sh) {
-    pbrCompile.call(this, sh); // (the library's surface: render/pbr.js; its position the tree's at rest)
+  patchShader(bark, 'trees:246', function (sh) {
+    // (after the library's surface, render/pbr.js, chained: render/shaderPatch.js; its position the tree's at rest)
     addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
     Object.assign(sh.uniforms, U, { uSwayK: SWAY_K[species] ?? SWAY_ONE }, SNOW_MAP);
     // (bamboo: where in its segment, the segment's length, the culm's foot: its nodes and its age)
@@ -259,7 +259,7 @@ function barkMaterial(species, U, batched) {
       .replace('#include <color_fragment>', (bam ? BAMBOO_SIM_GLSL : BARK_SIM_GLSL) + `\nif (vTreeSnow > 0.0) {\n  float bs = vTreeSnow * smoothstep(0.25, 0.75, dot(normalize(vNormal), ${SNOW_UP}));\n  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.9, 0.94), bs * 0.92);\n}`)
       .replace('#include <emissivemap_fragment>', BARK_EMBER_GLSL)
       .replace('#include <lights_fragment_end>', BARK_FILL_GLSL);
-  };
+  });
   bark.customProgramCacheKey = () => (batched ? 'bark-pbr-batch-v4' : 'bark-pbr-v4') + (species === 'bamboo' ? '-bamboo' : '');
   return bark;
 }
@@ -320,7 +320,7 @@ const SNOW_UP = 'normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz)';
 /** A tree's leaf cards: the season's colours, dew and frost, in the wind. */
 function leafMaterial(species, U, batched) {
   const leafMat = new THREE.MeshStandardMaterial({ map: leafTex(species), color: 0xffffff, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
-  leafMat.onBeforeCompile = (sh) => {
+  patchShader(leafMat, 'trees:323', (sh) => {
     addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
     Object.assign(sh.uniforms, U, LEAF_LOOK[species] ?? LEAF_LOOK.oak, { uSwayK: SWAY_K[species] ?? SWAY_ONE }, SNOW_MAP);
     sh.vertexShader = sh.vertexShader
@@ -369,7 +369,7 @@ function leafMaterial(species, U, batched) {
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.9, 0.94) * (0.9 + 0.2 * leafL), lSnow);
         }`,
       );
-  };
+  });
   leafMat.customProgramCacheKey = () => (batched ? 'leaf-season-dew-wind-batch-v4' : 'leaf-season-dew-wind-v8');
   return leafMat;
 }
@@ -1007,7 +1007,7 @@ export class TreeRenderer {
     const mat = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0xffffff, side: THREE.DoubleSide, roughness: 0.85 });
     const U = this.windU;
     U.uCardH.value = H;
-    mat.onBeforeCompile = (sh) => {
+    patchShader(mat, 'trees:1010', (sh) => {
       addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
       Object.assign(sh.uniforms, U, SNOW_MAP);
       sh.vertexShader = sh.vertexShader
@@ -1019,7 +1019,7 @@ export class TreeRenderer {
         // wet blades are glossy; the drops catch the light (their gloss), the crystals glint
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, max(max(uDew * 0.7, uRain * 0.6), gDrop));')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.35, 0.37, 0.4) * gGlint;');
-    };
+    });
     mat.customProgramCacheKey = () => 'grass-wind-dew-lod-v7';
     const turf = (i) => {
       const [x, y, z] = w.coords(i);

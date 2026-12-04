@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SPECIES, COATS } from '../models/animal.js';
 import { gaitOf } from '../sim/animals.js';
 import { CREATURE_WX, COAT_WX_DECL, coatWeather } from './furShade.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The hoofed animals and the fox drawn (PLAN3 Z: red deer, wild boar, horses, cattle, sheep, the
@@ -1254,7 +1255,7 @@ function hideMaterial(B, coat) {
     // (the weather on it: render/furShade.js CREATURE_WX, phase 5's)
     uCoatWx: CREATURE_WX,
   };
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'beasts:1257', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec3 aHair;\nuniform float uTime;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vHair;')
@@ -1366,7 +1367,7 @@ float worley(vec3 p) {
       )
       .replace('#include <common>', '#include <common>\n' + COAT_WX_DECL)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + coatWeather('vShell'));
-  };
+  });
   m.customProgramCacheKey = () => 'beast-hide-v4';
   m.userData.U = U;
   return m;
@@ -1375,13 +1376,13 @@ float worley(vec3 p) {
 /** The plain parts: colours, roughness and metalness by vertex. */
 function plainMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true });
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'beasts:1378', (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aPlain;\nvarying vec2 vPlain;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlain = aPlain;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vPlain;')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vPlain.x;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vPlain.y;');
-  };
+  });
   m.customProgramCacheKey = () => 'beast-plain-v1';
   return m;
 }

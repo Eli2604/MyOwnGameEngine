@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PATTERN_UNIFORMS, PHOTO_GLSL, PHOTO, photoAtlas } from './patterns.js';
 import { raycastDrawn, nearestVoxel, toSim } from './pickThings.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * Volcanoes drawn as mountains (models/volcano.js, sim/volcano.js). The cone's
@@ -113,7 +114,7 @@ export class VolcanoRenderer {
       uSeed: { value: s.seed ?? 1 },
     };
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93, metalness: 0 });
-    m.onBeforeCompile = (shader) => {
+    patchShader(m, 'volcano:116', (shader) => {
       photoAtlas();
       Object.assign(shader.uniforms, PATTERN_UNIFORMS, uniforms);
       const common = /* glsl */ `
@@ -210,7 +211,7 @@ float glow = uHeat * (inBowl * (0.35 + 0.65 * (1.0 - hf)) + vent * 1.5) * flick;
 glow += uHeat * inBowl * smoothstep(0.12, 0.02, cl) * 1.2;
 totalEmissiveRadiance += vec3(1.0, 0.32, 0.06) * glow * 2.2;`,
         );
-    };
+    });
     m.customProgramCacheKey = () => 'volcano-v2';
     const mesh = new THREE.Mesh(g, m);
     mesh.castShadow = true;

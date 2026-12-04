@@ -315,3 +315,66 @@ test('no dynamic light is a three.js light outside the rig (render/, walk/, intr
   }
   assert.deepEqual(bad, []);
 });
+
+// ---------------------------------------------------------------------------- shader patches chained
+test('patchShader: two patches on one material both run, in order; the same name replaced, not run twice', async () => {
+  const { patchShader, patchesOf } = await import('../src/render/shaderPatch.js');
+  const m = new THREE.MeshStandardMaterial();
+  const ran = [];
+  patchShader(m, 'library', (sh) => ran.push('library:' + sh.id));
+  patchShader(m, 'rain', function (sh) {
+    ran.push('rain:' + sh.id + ':' + (this === m));
+  });
+  m.onBeforeCompile({ id: 1 }, null);
+  assert.deepEqual(ran, ['library:1', 'rain:1:true']);
+  patchShader(m, 'rain', (sh) => ran.push('rain2:' + sh.id));
+  ran.length = 0;
+  m.onBeforeCompile({ id: 2 }, null);
+  assert.deepEqual(ran, ['library:2', 'rain2:2']);
+  assert.deepEqual(patchesOf(m), ['library', 'rain']);
+  // a patch set the old way first is kept, the first of the chain
+  const o = new THREE.MeshStandardMaterial();
+  o.onBeforeCompile = () => ran.push('old');
+  patchShader(o, 'new', () => ran.push('new'));
+  ran.length = 0;
+  o.onBeforeCompile({}, null);
+  assert.deepEqual(ran, ['old', 'new']);
+});
+
+test("patchShader: the program's key is the material's own (given before or after) and its patches': alike materials with other patches never share a program", async () => {
+  const { patchShader } = await import('../src/render/shaderPatch.js');
+  const a = new THREE.MeshStandardMaterial(), b = new THREE.MeshStandardMaterial(), c = new THREE.MeshStandardMaterial();
+  a.customProgramCacheKey = () => 'pbr|world';
+  patchShader(a, 'library', (sh) => (sh.x = 1));
+  patchShader(b, 'library', (sh) => (sh.x = 1));
+  b.customProgramCacheKey = () => 'pbr|world'; // (set after: kept as its own)
+  patchShader(c, 'library', (sh) => (sh.x = 1));
+  c.customProgramCacheKey = () => 'pbr|world';
+  patchShader(c, 'snow', (sh) => (sh.y = 2));
+  assert.equal(a.customProgramCacheKey(), b.customProgramCacheKey(), 'the same patches: one program');
+  assert.notEqual(a.customProgramCacheKey(), c.customProgramCacheKey(), 'another patch: another program');
+  assert.ok(a.customProgramCacheKey().startsWith('pbr|world|'));
+  // (a key made from the one before, read eagerly, as frigate.js does: no recursion)
+  const k = c.customProgramCacheKey();
+  c.customProgramCacheKey = () => `${k}|lines`;
+  assert.ok(c.customProgramCacheKey().includes('|lines|'));
+  // two patches of the same name but different code: different programs
+  const d = new THREE.MeshStandardMaterial(), e = new THREE.MeshStandardMaterial();
+  patchShader(d, 'p', (sh) => (sh.v = 1));
+  patchShader(e, 'p', (sh) => (sh.v = 2));
+  assert.notEqual(d.customProgramCacheKey(), e.customProgramCacheKey());
+});
+
+test('every shader patch goes through patchShader (no `onBeforeCompile =` left in src/)', async () => {
+  const { readdirSync, statSync } = await import('node:fs');
+  const bad = [];
+  const walk = (dir) => {
+    for (const f of readdirSync(dir)) {
+      const p = new URL(f, dir);
+      if (statSync(p).isDirectory()) walk(new URL(f + '/', dir));
+      else if (f.endsWith('.js') && f !== 'shaderPatch.js' && /\.onBeforeCompile = /.test(readFileSync(p, 'utf8'))) bad.push(f);
+    }
+  };
+  walk(new URL('../src/', import.meta.url));
+  assert.deepEqual(bad, []);
+});

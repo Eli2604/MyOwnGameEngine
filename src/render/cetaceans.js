@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { addUnderwater, WATER_UNIFORMS } from './waterSurface.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * Dolphins and whales drawn (sim/cetaceans.js: w.marine.pods, w.marine.whales), and their splashes:
@@ -337,7 +338,7 @@ export function cetaceanMaterial(kind = 'dolphin', instanced = true) {
   float cDy = cDyF(cS, cF), cDx = cDxF(cS, cF);
   float cDyDs = (cDyF(cS + 0.01, cF) - cDyF(cS - 0.01, cF)) * 50.0;
   float cDxDs = (cDxF(cS + 0.01, cF) - cDxF(cS - 0.01, cF)) * 50.0;`;
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'cetaceans:340', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace(
@@ -462,7 +463,7 @@ float cRough = 0.0;
       )
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = min(1.0, roughnessFactor + cRough);');
     addUnderwater(sh, 'vCetW');
-  };
+  });
   return m;
 }
 

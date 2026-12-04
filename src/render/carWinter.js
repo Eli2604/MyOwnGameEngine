@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PANES, SURFACES, WIPER } from '../sim/carWinter.js';
 import { carToWorld, carRot } from '../sim/carPhysics.js';
 import { frostCrystals } from './frostCrystals.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * How far the car's own voxels stand out past a sheet's plane (they are snapped to the grid): from
@@ -152,7 +153,7 @@ function snowMaterial() {
   const U = { uDepth: { value: 0 }, uFrost: { value: 0 } };
   const m = new THREE.MeshStandardMaterial({ color: 0xf2f5fa, roughness: 0.82, metalness: 0 });
   m.userData.snow = U;
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'carWinter:155', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -181,7 +182,7 @@ float csH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32);
   }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
   roughnessFactor -= 0.4 * step(0.993, csH(floor(vXZ * 260.0)));`);
-  };
+  });
   m.customProgramCacheKey = () => 'carSnow1';
   return m;
 }
