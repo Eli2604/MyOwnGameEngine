@@ -168,3 +168,18 @@ test('a beat jumped to stands on its own: the hall set up, the spell cast at its
   // the hall's people on your side once the film has them (a walk in it after the film is peaceful)
   assert.ok(R.sim.world.enemies.every((e) => e.side === 'blue'));
 });
+});
+
+test('the gravity push: the men at its circle\'s edge are thrown back too, less far than the one in its middle; landing they roll on, not stopped dead', () => {
+  const moved = {}, rolled = {};
+  runSpellHall({ from: 'spell:push', only: ['spell:push'], onStep: (I) => {
+    for (const k of ['brute1', 'brute2', 'brute3']) {
+      const m = I.man(k), h = HALL.brutes[k];
+      moved[k] = Math.max(moved[k] ?? 0, Math.hypot(m.p[0] - h[0], m.p[2] - h[1]));
+      if (m.thrown?.phase === 'ground' || m.thrown?.phase === 'lying') rolled[k] = Math.max(rolled[k] ?? 0, m.thrown.rolled ?? 0);
+    }
+  } });
+  for (const k of ['brute1', 'brute3']) assert.ok(moved[k] > 1.5, `${k}, at the edge, thrown back ${moved[k].toFixed(1)} m`);
+  assert.ok(moved.brute2 > moved.brute1 + 3, `the one in the middle the furthest (${moved.brute2.toFixed(1)} m)`);
+  for (const k of ['brute1', 'brute2', 'brute3']) assert.ok(rolled[k] > 0.3, `${k} rolled on as he landed (${(rolled[k] ?? 0).toFixed(1)} m)`);
+});
