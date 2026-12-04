@@ -1,6 +1,7 @@
 import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { SPIDER, webPoint, inWeb } from '../sim/giantSpider.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The giant spider drawn (sim/giantSpider.js: w.giantSpiders), its lair's web and its cocoons.
@@ -323,7 +324,7 @@ function hairMaterial(part, fur, density) {
     clearcoatRoughness: chitin ? 0.5 : 0.6,
   });
   m.userData.U = U;
-  m.onBeforeCompile = (s) => {
+  patchShader(m, 'giantSpider:326', (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
@@ -412,7 +413,7 @@ ${NOISE}`)
   c *= (0.75 + 0.35 * sh(q + 3.7)) * (0.5 + 0.5 * tipK + 0.12) * (0.85 + 0.3 * n2);
   diffuseColor.rgb = c;
 }`);
-  };
+  });
   m.customProgramCacheKey = () => `giant-spider-hair-${part}`;
   return m;
 }
@@ -618,7 +619,7 @@ export function lairWebSegments(L) {
 
 function cocoonMaterial() {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.6, sheen: 1, sheenRoughness: 0.3, sheenColor: new THREE.Color(0.95, 0.95, 0.9) });
-  m.onBeforeCompile = (s) => {
+  patchShader(m, 'giantSpider:621', (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCP = position;');
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vCP;\n${NOISE}`)
@@ -635,7 +636,7 @@ function cocoonMaterial() {
   c = mix(c, vec3(0.3, 0.27, 0.22), smoothstep(0.65, 0.8, vn3(vCP * 5.0 + 3.0)) * 0.5);
   diffuseColor.rgb = c;
 }`);
-  };
+  });
   m.customProgramCacheKey = () => 'giant-spider-cocoon';
   return m;
 }

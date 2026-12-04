@@ -1,6 +1,7 @@
 import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { addUnderwater } from './waterSurface.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The kraken drawn (sim/kraken.js: w.krakens).
@@ -253,7 +254,7 @@ export function skinMaterial(U, arm) {
   m.customProgramCacheKey = () => `kraken-skin-${arm ? 1 : 0}`;
   // (its colour is its shader's: while that compiles, a stand-in of its deep red-brown, not its white base)
   m.userData.standColor = [0.1, 0.025, 0.015];
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'kraken:256', (sh) => {
     Object.assign(sh.uniforms, U);
     worldVarying(sh);
     sh.vertexShader = sh.vertexShader
@@ -369,14 +370,14 @@ roughnessFactor = clamp(roughnessFactor * (0.7 + 0.6 * kN(vKSkin * 0.9 + 2.0)) -
 totalEmissiveRadiance += vec3(0.1, 0.42, 0.38) * kGlow * uKGlow;`,
       );
     addUnderwater(sh, 'vKW');
-  };
+  });
   return m;
 }
 
 function eyeMaterial(U) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.16, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, side: THREE.DoubleSide });
   m.customProgramCacheKey = () => 'kraken-eye';
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'kraken:379', (sh) => {
     Object.assign(sh.uniforms, U);
     worldVarying(sh);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aEye;\nvarying vec3 vKEye;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvKEye = aEye;');
@@ -403,17 +404,17 @@ function eyeMaterial(U) {
       )
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.6, 0.38, 0.06) * kEyeGlow * (0.05 + uKGlow * 0.5);');
     addUnderwater(sh, 'vKW');
-  };
+  });
   return m;
 }
 
 function cupMaterial() {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.55, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.3 });
   m.customProgramCacheKey = () => 'kraken-cup';
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'kraken:413', (sh) => {
     worldVarying(sh);
     addUnderwater(sh, 'vKW');
-  };
+  });
   return m;
 }
 

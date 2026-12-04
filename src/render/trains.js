@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildTrain } from './railTrain.js';
 import { TRAIN } from '../rail/trainData.js';
+import { freeGeometry } from './rendererSet.js';
 
 /**
  * The trains running (src/rail/trains.js; world.rail: src/rail/aboard.js) drawn: each unit near
@@ -25,7 +26,7 @@ export class TrainsRenderer {
   }
   setWorld(world) {
     this.world = world;
-    for (const [, d] of this.units) this.group.remove(d.T.group);
+    for (const [, d] of this.units) freeGeometry(d.T.group); // (let go, not only taken off)
     this.units.clear();
     if (this.lane) this.lane.visible = false;
   }

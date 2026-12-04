@@ -99,15 +99,18 @@
  *   roadIce    the road's film (sim/roadIce.js) on the world's surface (render/roadIce.js): 0 none,
  *              1 wet darker and glossy, black ice's glaze, frost's white; 2 the water standing in the
  *              hollows, the frost's crystals, a ragged edge to its texels; 3 the frost's glints
+ *   lights     the light rig's real lights (render/lightRig.js): point and spot lights used, and how many
+ *              of them cast shadows; made once at the start tier's counts (a light added later compiles
+ *              every lit shader again), a tier change uses fewer or more of those, never makes one
  */
 export const QUALITY_LEVELS = ['ultra', 'high', 'medium', 'low', 'lowest'];
 
 export const QUALITY_PRESETS = {
-  ultra: { scale: 1, shadows: true, shadowEvery: 1, shadowMap: 4096, softness: 2.5, ao: true, aoSamples: 16, bloom: true, aa: 'smaa', grade: true, post: true, ibl: true, grass: 1.2, tex: 1024, hex: true, tri: true, macro: true, lodNear: 90, meshMs: 8, fog: 0.0011, fogSteps: 12, roundBark: true, faceNear: 9, faceFar: 18, shore: 1.3, clouds: 'volume', cloudSteps: 40, cloudLight: 5, cloudRes: 0.5, cloudRange: 16000, cloudShafts: 8, cloudRain: 12, creakDetail: 3, creakVoices: 8, frostRes: 5, carSnowSeg: 28, plume: 2400, carBody: 2, frostTex: 1024, aniso: 16, waterMirror: 0.75, figFar: 40, figFull: 10, figDetail: 18, animRates: [1, 1, 2, 4], creatureLod: 2, leafNear: 40, leafShadow: 220, cover: 1.3, sprayNear: 260, flameNear: 24, smokeSteps: 160, viewReach: 1.4, crowdNear: 2, oceanSeg: 1.5, groundRamp: 32, keepPlaces: 2, beam: 2, firefly: 2, hexGround: true, roadIce: 3, snowDrift: 4000, hair: 3, hairNear: 6, cloth: 3, clothNear: 10, detailPx: 0, shadowPx: 0, mirrorEvery: 1, sandHaze: 10, puddleWaves: 1.5, hail: 5000 },
-  high: { scale: 1, shadows: true, shadowEvery: 1, shadowMap: 2048, softness: 2, ao: true, aoSamples: 8, bloom: true, aa: 'smaa', grade: true, post: true, ibl: true, grass: 1, tex: 1024, hex: true, tri: true, macro: true, lodNear: 60, meshMs: 6, fog: 0.0011, fogSteps: 8, roundBark: true, faceNear: 5.5, faceFar: 10, shore: 1, clouds: 'volume', cloudSteps: 26, cloudLight: 4, cloudRes: 1 / 3, cloudRange: 12000, cloudShafts: 6, cloudRain: 8, creakDetail: 3, creakVoices: 6, frostRes: 4, carSnowSeg: 20, plume: 1600, carBody: 2, frostTex: 1024, aniso: 16, waterMirror: 0.5, figFar: 30, figFull: 6, figDetail: 10, animRates: [1, 2, 3, 6], creatureLod: 1.4, leafNear: 28, leafShadow: 150, cover: 1.15, sprayNear: 200, flameNear: 16, smokeSteps: 128, viewReach: 1.2, crowdNear: 1.5, oceanSeg: 1.25, groundRamp: 24, keepPlaces: 1, beam: 2, firefly: 2, hexGround: true, roadIce: 2, snowDrift: 3000, hair: 2, hairNear: 4, cloth: 2, clothNear: 7, detailPx: 0, shadowPx: 0, mirrorEvery: 1, sandHaze: 8, puddleWaves: 1, hail: 3500 },
-  medium: { scale: 0.75, shadows: true, shadowEvery: 2, shadowMap: 2048, softness: 1.5, ao: false, aoSamples: 8, bloom: true, aa: 'fxaa', grade: true, post: true, ibl: true, grass: 0.55, tex: 512, hex: false, tri: true, macro: true, lodNear: 40, meshMs: 5, fog: 0.0009, fogSteps: 6, roundBark: true, faceNear: 4, faceFar: 6, shore: 0.65, clouds: 'volume', cloudSteps: 16, cloudLight: 2, cloudRes: 0.25, cloudRange: 8000, cloudShafts: 0, cloudRain: 6, creakDetail: 2, creakVoices: 4, frostRes: 3, carSnowSeg: 14, plume: 900, carBody: 1, frostTex: 512, aniso: 8, waterMirror: 0.5, figFar: 23, figFull: 4, figDetail: 6, animRates: [1, 2, 4, 8], creatureLod: 1, leafNear: 20, leafShadow: 90, cover: 1, sprayNear: 160, flameNear: 12, smokeSteps: 96, viewReach: 1, crowdNear: 1, oceanSeg: 1, groundRamp: 24, keepPlaces: 1, beam: 1, firefly: 2, hexGround: true, roadIce: 2, snowDrift: 1500, hair: 1, hairNear: 3, cloth: 1, clothNear: 4, detailPx: 1, shadowPx: 3, mirrorEvery: 2, sandHaze: 5, puddleWaves: 0.6, hail: 2200 },
-  low: { scale: 0.5, shadows: false, shadowEvery: 2, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'fxaa', grade: false, post: true, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 25, meshMs: 4, fog: 0, fogSteps: 4, roundBark: false, faceNear: 3, faceFar: 5, shore: 0.4, clouds: 'flat', cloudRange: 8000, creakDetail: 1, creakVoices: 3, frostRes: 2, carSnowSeg: 8, plume: 400, carBody: 1, frostTex: 256, aniso: 8, waterMirror: 0.35, figFar: 18, figFull: 3, figDetail: 5, animRates: [1, 3, 6, 12], creatureLod: 0.8, leafNear: 14, leafShadow: 45, cover: 0.75, sprayNear: 120, flameNear: 10, smokeSteps: 64, viewReach: 0.85, crowdNear: 1, oceanSeg: 0.8, groundRamp: 16, keepPlaces: 1, beam: 1, firefly: 1, hexGround: true, roadIce: 1, snowDrift: 600, hair: 0, hairNear: 2, cloth: 0, clothNear: 0, detailPx: 1.5, shadowPx: 4, mirrorEvery: 3, sandHaze: 3, puddleWaves: 0, hail: 1200 },
-  lowest: { scale: 0.35, shadows: false, shadowEvery: 2, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'none', grade: false, post: true, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 15, meshMs: 3, fog: 0, fogSteps: 4, roundBark: false, faceNear: 2, faceFar: 3.5, shore: 0.25, clouds: 'flat', cloudRange: 6000, creakDetail: 0, creakVoices: 2, frostRes: 1, carSnowSeg: 4, plume: 160, carBody: 0, frostTex: 128, aniso: 8, waterMirror: 0.25, figFar: 14, figFull: 2, figDetail: 4, animRates: [2, 4, 8, 16], creatureLod: 0.6, leafNear: 10, leafShadow: 30, cover: 0.5, sprayNear: 90, flameNear: 8, smokeSteps: 48, viewReach: 0.7, crowdNear: 1, oceanSeg: 0.6, groundRamp: 12, keepPlaces: 0, beam: 0, firefly: 1, hexGround: false, roadIce: 1, snowDrift: 0, hair: 0, hairNear: 1.5, cloth: 0, clothNear: 0, detailPx: 2, shadowPx: 4, mirrorEvery: 4, sandHaze: 0, puddleWaves: 0, hail: 600 },
+  ultra: { scale: 1, shadows: true, shadowEvery: 1, shadowMap: 4096, softness: 2.5, ao: true, aoSamples: 16, bloom: true, aa: 'smaa', grade: true, post: true, ibl: true, grass: 1.2, tex: 1024, hex: true, tri: true, macro: true, lodNear: 90, meshMs: 8, fog: 0.0011, fogSteps: 12, roundBark: true, faceNear: 9, faceFar: 18, shore: 1.3, clouds: 'volume', cloudSteps: 40, cloudLight: 5, cloudRes: 0.5, cloudRange: 16000, cloudShafts: 8, cloudRain: 12, creakDetail: 3, creakVoices: 8, frostRes: 5, carSnowSeg: 28, plume: 2400, carBody: 2, frostTex: 1024, aniso: 16, waterMirror: 0.75, figFar: 40, figFull: 10, figDetail: 18, animRates: [1, 1, 2, 4], creatureLod: 2, leafNear: 40, leafShadow: 220, cover: 1.3, sprayNear: 260, flameNear: 24, smokeSteps: 160, viewReach: 1.4, crowdNear: 2, oceanSeg: 1.5, groundRamp: 32, keepPlaces: 2, beam: 2, firefly: 2, hexGround: true, roadIce: 3, snowDrift: 4000, hair: 3, hairNear: 6, cloth: 3, clothNear: 10, detailPx: 0, shadowPx: 0, mirrorEvery: 1, sandHaze: 10, puddleWaves: 1.5, hail: 5000, lights: { point: 12, spot: 8, pointShadows: 2, spotShadows: 3 } },
+  high: { scale: 1, shadows: true, shadowEvery: 1, shadowMap: 2048, softness: 2, ao: true, aoSamples: 8, bloom: true, aa: 'smaa', grade: true, post: true, ibl: true, grass: 1, tex: 1024, hex: true, tri: true, macro: true, lodNear: 60, meshMs: 6, fog: 0.0011, fogSteps: 8, roundBark: true, faceNear: 5.5, faceFar: 10, shore: 1, clouds: 'volume', cloudSteps: 26, cloudLight: 4, cloudRes: 1 / 3, cloudRange: 12000, cloudShafts: 6, cloudRain: 8, creakDetail: 3, creakVoices: 6, frostRes: 4, carSnowSeg: 20, plume: 1600, carBody: 2, frostTex: 1024, aniso: 16, waterMirror: 0.5, figFar: 30, figFull: 6, figDetail: 10, animRates: [1, 2, 3, 6], creatureLod: 1.4, leafNear: 28, leafShadow: 150, cover: 1.15, sprayNear: 200, flameNear: 16, smokeSteps: 128, viewReach: 1.2, crowdNear: 1.5, oceanSeg: 1.25, groundRamp: 24, keepPlaces: 1, beam: 2, firefly: 2, hexGround: true, roadIce: 2, snowDrift: 3000, hair: 2, hairNear: 4, cloth: 2, clothNear: 7, detailPx: 0, shadowPx: 0, mirrorEvery: 1, sandHaze: 8, puddleWaves: 1, hail: 3500, lights: { point: 12, spot: 8, pointShadows: 2, spotShadows: 3 } },
+  medium: { scale: 0.75, shadows: true, shadowEvery: 2, shadowMap: 2048, softness: 1.5, ao: false, aoSamples: 8, bloom: true, aa: 'fxaa', grade: true, post: true, ibl: true, grass: 0.55, tex: 512, hex: false, tri: true, macro: true, lodNear: 40, meshMs: 5, fog: 0.0009, fogSteps: 6, roundBark: true, faceNear: 4, faceFar: 6, shore: 0.65, clouds: 'volume', cloudSteps: 16, cloudLight: 2, cloudRes: 0.25, cloudRange: 8000, cloudShafts: 0, cloudRain: 6, creakDetail: 2, creakVoices: 4, frostRes: 3, carSnowSeg: 14, plume: 900, carBody: 1, frostTex: 512, aniso: 8, waterMirror: 0.5, figFar: 23, figFull: 4, figDetail: 6, animRates: [1, 2, 4, 8], creatureLod: 1, leafNear: 20, leafShadow: 90, cover: 1, sprayNear: 160, flameNear: 12, smokeSteps: 96, viewReach: 1, crowdNear: 1, oceanSeg: 1, groundRamp: 24, keepPlaces: 1, beam: 1, firefly: 2, hexGround: true, roadIce: 2, snowDrift: 1500, hair: 1, hairNear: 3, cloth: 1, clothNear: 4, detailPx: 1, shadowPx: 3, mirrorEvery: 2, sandHaze: 5, puddleWaves: 0.6, hail: 2200, lights: { point: 10, spot: 6, pointShadows: 2, spotShadows: 2 } },
+  low: { scale: 0.5, shadows: false, shadowEvery: 2, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'fxaa', grade: false, post: true, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 25, meshMs: 4, fog: 0, fogSteps: 4, roundBark: false, faceNear: 3, faceFar: 5, shore: 0.4, clouds: 'flat', cloudRange: 8000, creakDetail: 1, creakVoices: 3, frostRes: 2, carSnowSeg: 8, plume: 400, carBody: 1, frostTex: 256, aniso: 8, waterMirror: 0.35, figFar: 18, figFull: 3, figDetail: 5, animRates: [1, 3, 6, 12], creatureLod: 0.8, leafNear: 14, leafShadow: 45, cover: 0.75, sprayNear: 120, flameNear: 10, smokeSteps: 64, viewReach: 0.85, crowdNear: 1, oceanSeg: 0.8, groundRamp: 16, keepPlaces: 1, beam: 1, firefly: 1, hexGround: true, roadIce: 1, snowDrift: 600, hair: 0, hairNear: 2, cloth: 0, clothNear: 0, detailPx: 1.5, shadowPx: 4, mirrorEvery: 3, sandHaze: 3, puddleWaves: 0, hail: 1200, lights: { point: 8, spot: 4, pointShadows: 0, spotShadows: 1 } },
+  lowest: { scale: 0.35, shadows: false, shadowEvery: 2, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'none', grade: false, post: true, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 15, meshMs: 3, fog: 0, fogSteps: 4, roundBark: false, faceNear: 2, faceFar: 3.5, shore: 0.25, clouds: 'flat', cloudRange: 6000, creakDetail: 0, creakVoices: 2, frostRes: 1, carSnowSeg: 4, plume: 160, carBody: 0, frostTex: 128, aniso: 8, waterMirror: 0.25, figFar: 14, figFull: 2, figDetail: 4, animRates: [2, 4, 8, 16], creatureLod: 0.6, leafNear: 10, leafShadow: 30, cover: 0.5, sprayNear: 90, flameNear: 8, smokeSteps: 48, viewReach: 0.7, crowdNear: 1, oceanSeg: 0.6, groundRamp: 12, keepPlaces: 0, beam: 0, firefly: 1, hexGround: false, roadIce: 1, snowDrift: 0, hair: 0, hairNear: 1.5, cloth: 0, clothNear: 0, detailPx: 2, shadowPx: 4, mirrorEvery: 4, sandHaze: 0, puddleWaves: 0, hail: 600, lights: { point: 6, spot: 3, pointShadows: 0, spotShadows: 1 } },
 };
 
 /**
@@ -127,6 +130,90 @@ export const FX_TIERS = {
   low: { beamSeg: 8, beamSmoke: true, beamHalo: false, beamShimmer: false, dotLight: false, flareLights: 1, flareGain: 1, flareTrail: 24, flareSparks: 16, shards: 1200 },
   lowest: { beamSeg: 4, beamSmoke: false, beamHalo: false, beamShimmer: false, dotLight: false, flareLights: 1, flareGain: 1, flareTrail: 12, flareSparks: 0, shards: 600 },
 };
+/**
+ * The modules' sections of the presets (PLAN3 EA: one setting drives them all; the Graphics menu and
+ * the governor's steps reach each). Each module reads its own through presetOf(level)[key] or
+ * tiersOf(key) (its old table's name kept for it: APE_TIERS = tiersOf('apes')).
+ *   apes, monkeys     the sculpted creatures (render/apes.js, render/monkeys.js): cell × the sculpt's grid,
+ *                     shells of hair on the nearest, lod m to the middle and far level, far m, near: how many at the finest
+ *   fish              the sea's schools (render/seaLife.js): far m, frac of a school's fish drawn, detail
+ *   sky               the night sky (render/nightSky.js): starMag the faintest star, milky, meteors' pool, aurora, auroraSeg, twinkle
+ *   marks             the ground's marks (render/groundMarks.js): radius m, tiles, prints, shadow, micro
+ *   dust, dustDraw    the dust off the ground: its grid (sim/groundDust.js: cell m, n cells, hz) and its volume
+ *                     drawn (render/groundDust.js: slices, sunSteps, hz uploads a second)
+ *   commandWall       the monitor wall's headcams (render/commandWall.js): res px, perFrame, hz, near m
+ *   brass, mags       how many spent cases and dropped magazines may lie (render/brass.js)
+ *   fx                the soldiers' kit that shows (FX_TIERS above)
+ */
+export const TIER_SECTIONS = {
+  apes: {
+    // cell: × the sculpt's grid; shells: of hair on the nearest; lod: m to the middle and the far level of detail; far: m, not drawn past it
+    // near: how many apes at once get the finest level (the nearest ones; the rest of a troop close by the middle one)
+    // (the nearest on high ~80k triangles, its shells included: render/creatureSculpt.js's grid, the shells over the coarsest level)
+    ultra: { cell: 1, shells: 12, lod: [10, 30], far: 240, near: 5 },
+    high: { cell: 1.3, shells: 9, lod: [8, 24], far: 200, near: 3 },
+    medium: { cell: 1.6, shells: 6, lod: [6, 19], far: 160, near: 2 },
+    low: { cell: 2, shells: 4, lod: [4.5, 15], far: 120, near: 1 },
+    lowest: { cell: 2.5, shells: 2, lod: [3.5, 11], far: 90, near: 1 },
+  }, // (was APE_TIERS, render/apes.js)
+  monkeys: {
+    // cell: × the sculpt's grid; shells of hair on the nearest; lod: m to the middle and the far level; far: not drawn past it; near: how many at the finest at once
+    // (the nearest on high ~35k triangles with its shells)
+    ultra: { cell: 1.2, shells: 8, lod: [5, 16], far: 140, near: 4 },
+    high: { cell: 1.6, shells: 6, lod: [4, 13], far: 120, near: 3 },
+    medium: { cell: 1.9, shells: 4, lod: [3, 10], far: 100, near: 2 },
+    low: { cell: 2.2, shells: 3, lod: [2.2, 8], far: 80, near: 1 },
+    lowest: { cell: 2.6, shells: 2, lod: [1.6, 6], far: 60, near: 1 },
+  }, // (was MONKEY_TIERS, render/monkeys.js)
+  fish: {
+    ultra: { far: 95, frac: 1, detail: 1.25 },
+    high: { far: 70, frac: 1, detail: 1 },
+    medium: { far: 55, frac: 0.8, detail: 0.8 },
+    low: { far: 40, frac: 0.55, detail: 0.6 },
+    lowest: { far: 30, frac: 0.35, detail: 0.5 },
+  }, // (was FISH_TIERS, render/seaLife.js)
+  sky: {
+    ultra: { starMag: 6.0, milky: 3, meteors: 10, aurora: 4, auroraSeg: 160, twinkle: 1 },
+    high: { starMag: 6.0, milky: 3, meteors: 8, aurora: 3, auroraSeg: 120, twinkle: 1 },
+    medium: { starMag: 5.5, milky: 2, meteors: 4, aurora: 2, auroraSeg: 72, twinkle: 1 },
+    low: { starMag: 5.0, milky: 1, meteors: 3, aurora: 1, auroraSeg: 48, twinkle: 0.7 },
+    lowest: { starMag: 4.5, milky: 0, meteors: 2, aurora: 1, auroraSeg: 32, twinkle: 0.5 },
+  }, // (was SKY_TIERS, render/nightSky.js)
+  marks: {
+    ultra: { radius: 75, tiles: 240, prints: 4000, shadow: 6, micro: 1 },
+    high: { radius: 55, tiles: 160, prints: 3000, shadow: 5, micro: 1 },
+    medium: { radius: 40, tiles: 100, prints: 1800, shadow: 4, micro: 1 },
+    low: { radius: 28, tiles: 56, prints: 900, shadow: 2, micro: 0 },
+    lowest: { radius: 18, tiles: 28, prints: 350, shadow: 0, micro: 0 },
+  }, // (was MARKS_TIERS, render/groundMarks.js)
+  dustDraw: {
+    ultra: { slices: 48, sunSteps: 16, hz: 15 },
+    high: { slices: 32, sunSteps: 12, hz: 12 },
+    medium: { slices: 22, sunSteps: 10, hz: 10 },
+    low: { slices: 14, sunSteps: 6, hz: 6 },
+    lowest: { slices: 8, sunSteps: 4, hz: 5 },
+  }, // (was DUST_DRAW, render/groundDust.js)
+  dust: {
+    ultra: { cell: 0.5, n: [88, 22, 88], hz: 12 },
+    high: { cell: 0.6, n: [72, 19, 72], hz: 10 },
+    medium: { cell: 0.75, n: [50, 15, 50], hz: 8 },
+    low: { cell: 0.9, n: [38, 12, 38], hz: 6 },
+    lowest: { cell: 1.2, n: [24, 9, 24], hz: 5 },
+  }, // (was DUST_TIERS, sim/groundDust.js)
+  commandWall: {
+    ultra: { res: 320, perFrame: 3, hz: 10, near: 40 },
+    high: { res: 240, perFrame: 2, hz: 6, near: 35 },
+    medium: { res: 160, perFrame: 2, hz: 4, near: 30 },
+    low: { res: 112, perFrame: 1, hz: 2, near: 25 },
+    lowest: { res: 64, perFrame: 1, hz: 1, near: 15 },
+  }, // (was COMMAND_WALL, render/commandWall.js)
+  brass: { ultra: 320, high: 200, medium: 120, low: 60, lowest: 24 }, // (was BRASS_CAP, render/brass.js)
+  mags: { ultra: 32, high: 20, medium: 12, low: 8, lowest: 4 }, // (was MAG_CAP, render/brass.js)
+  fx: FX_TIERS,
+};
+for (const L of QUALITY_LEVELS) for (const [k, S] of Object.entries(TIER_SECTIONS)) QUALITY_PRESETS[L][k] = S[L];
+/** A section across the tiers: { ultra, high, medium, low, lowest } (the presets' own objects). */
+export const tiersOf = (key) => Object.fromEntries(QUALITY_LEVELS.map((L) => [L, QUALITY_PRESETS[L][key]]));
 /** The effects' tier of a preset (presetOf's; none: high). */
 export const fxOf = (preset) => FX_TIERS[preset?.name] ?? FX_TIERS.high;
 

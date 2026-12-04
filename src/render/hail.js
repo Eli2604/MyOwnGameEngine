@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MATERIALS } from '../sim/materials.js';
 import { hailstone } from '../sim/ballistics.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * Hail falling round the eye (PLAN3 phases BQ, DM; sim/hail.js): white ice balls, their sizes
@@ -48,7 +49,7 @@ export class HailRenderer {
     geo.computeVertexNormals();
     const mat = new THREE.MeshStandardMaterial({ color: 0xf2f6fa, roughness: 0.22, metalness: 0 });
     // (milky white ice, lit through: a clear, darker rim seen edge on)
-    mat.onBeforeCompile = (sh) => {
+    patchShader(mat, 'hail:51', (sh) => {
       sh.fragmentShader = sh.fragmentShader.replace(
         '#include <opaque_fragment>',
         `{
@@ -58,7 +59,7 @@ export class HailRenderer {
 }
 #include <opaque_fragment>`,
       );
-    };
+    });
     mat.customProgramCacheKey = () => 'hailstone-v2';
     this.mesh = new THREE.InstancedMesh(geo, mat, this.cap);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

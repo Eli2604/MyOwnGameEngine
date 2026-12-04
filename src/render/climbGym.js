@@ -4,6 +4,7 @@ import { box, rod, merge, ring, lathe } from './villageKit.js';
 import { lod } from './lod.js';
 import { LIVE } from './quality.js';
 import { GYM_NAME } from '../models/climbGym.js';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * The climbing gym drawn (models/climbGym.js; its life: sim/climbGym.js; PLAN3 DR), in the model's
@@ -425,7 +426,7 @@ export class ClimbGymDrawing {
     const n = LIVE.crowdNear >= 1.5 ? 6 : 3;
     const pick = this.p.lights.filter((_, k) => k % Math.ceil(this.p.lights.length / n) === 1).slice(0, n);
     for (const q of pick) {
-      const L = new THREE.PointLight(0xfff1dc, 60, 28, 1.6);
+      const L = new RigPointLight(0xfff1dc, 60, 28, 1.6);
       L.position.set(q[0], q[1] - 0.6, q[2]);
       this.group.add(L);
     }

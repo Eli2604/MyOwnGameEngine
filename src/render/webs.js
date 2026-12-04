@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { webBasis, stepWebSway } from '../sim/webs.js';
 import { spiderGeometry } from './groundCoverMeshes.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * Spider webs (sim/webs.js) drawn close up (PLAN3 BP): silk threads, brighter where the light
@@ -275,14 +276,14 @@ export class WebRenderer {
 
   /** A standard material moved per instance by its web's sway (attributes aWeb, aSway), shrunk away as it fades. */
   offsetMat(mat, key) {
-    mat.onBeforeCompile = (sh) => {
+    patchShader(mat, 'webs:278', (sh) => {
       sh.uniforms.uOff = this.U.uOff;
       sh.uniforms.uFade = this.U.uFade;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>\nattribute float aSway, aWeb;\nuniform vec3 uOff[${MAX_WEBS}];\nuniform float uFade[${MAX_WEBS}];`)
         .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= smoothstep(0.25, 0.7, uFade[int(aWeb + 0.5)]);')
         .replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition = modelViewMatrix * (instanceMatrix * vec4(transformed, 1.0) + vec4(uOff[int(aWeb + 0.5)] * aSway, 0.0));\ngl_Position = projectionMatrix * mvPosition;');
-    };
+    });
     mat.customProgramCacheKey = () => key;
     return mat;
   }

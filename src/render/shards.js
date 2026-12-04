@@ -3,10 +3,18 @@ import * as THREE from 'three';
 /**
  * Glass shards: when a pane breaks (a `glass` event: a round, a blow, the heat, a blast) a burst
  * of glinting slivers falls from it, bounces once on what is under it and lies a moment. Drawn
- * only (the pane's voxels fall through the structure solver as before).
+ * only (the pane's voxels fall through the structure solver as before). Where the simulation threw
+ * shards of its own there (w.shards: a window, a glass piece of furniture, a car's glass, drawn by
+ * render/windows.js, hurting and picked up: sim/glassHurt.js), no burst: one break drawn once (PLAN3 EA).
  */
 const MAX = 600;
 const LIFE = 2.5;
+
+/** Whether the world's own shards (w.shards) were thrown near p a moment ago: that break is drawn by render/windows.js. */
+export function simShardsAt(w, p, r = 0.8, age = 0.5) {
+  for (const q of w?.shards ?? []) if (q.age < age && Math.abs(q.p[0] - p[0]) < r + 2 * age * Math.abs(q.v?.[0] ?? 0) && Math.abs(q.p[2] - p[2]) < r + 2 * age * Math.abs(q.v?.[2] ?? 0) && Math.abs(q.p[1] - p[1]) < r + 3) return true;
+  return false;
+}
 
 export class ShardRenderer {
   constructor(root) {
@@ -27,8 +35,9 @@ export class ShardRenderer {
     this.seen = world?.events?.length ?? 0;
   }
 
-  /** A burst at p (n slivers). */
+  /** A burst at p (n slivers); none where the simulation's own shards were just thrown (simShardsAt). */
   burst(p, n = 40) {
+    if (simShardsAt(this.world, p)) return;
     for (let k = 0; k < n && this.list.length < MAX; k++) {
       const a = Math.random() * Math.PI * 2;
       const s = 0.5 + Math.random() * 2.5;

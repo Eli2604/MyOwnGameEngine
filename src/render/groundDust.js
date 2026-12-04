@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { DUST } from '../sim/groundDust.js';
+import { tiersOf } from './quality.js';
 
 /**
  * The dust raised off the ground drawn as a volume (sim/groundDust.js, PLAN3 DT): its box's density
@@ -12,13 +13,7 @@ import { DUST } from '../sim/groundDust.js';
  *
  *   DUST_DRAW[level]: slices, steps of the sun's march per cell, uploads a second.
  */
-export const DUST_DRAW = {
-  ultra: { slices: 48, sunSteps: 16, hz: 15 },
-  high: { slices: 32, sunSteps: 12, hz: 12 },
-  medium: { slices: 22, sunSteps: 10, hz: 10 },
-  low: { slices: 14, sunSteps: 6, hz: 6 },
-  lowest: { slices: 8, sunSteps: 4, hz: 5 },
-};
+export const DUST_DRAW = tiersOf('dustDraw'); // (render/quality.js: the presets' `dustDraw`)
 
 /** A tiling 3D value noise (32³, two octaves baked): the wisps sampled from it, not hashed per pixel. */
 function noiseTexture() {

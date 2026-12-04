@@ -2,6 +2,7 @@ import { LIVE } from './quality.js';
 import { MATERIALS } from '../sim/materials.js';
 import { pbrOfMaterial, material } from './pbr.js';
 import { SNOW_COVER } from './archipelago.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The land round a scene's box (render/view.js `ground`): the scene's own ground carried on past
@@ -103,10 +104,8 @@ export function edgeMaterial(layer) {
   m.userData.pbrUniforms.uEdgeFade = { value: [200, 1200] };
   // (the scene's snow cover, live: the land round it under the same snow)
   m.userData.pbrUniforms.uEdgeSnow = SNOW_COVER.uSnowCover;
-  const base = m.onBeforeCompile;
   const C = EDGE_SNOW.color.map((v) => v.toFixed(3)).join(', ');
-  m.onBeforeCompile = function (sh, r) {
-    base.call(this, sh, r);
+  patchShader(m, 'edgeGround:108', function (sh, r) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec2 uEdgeFade;\nuniform float uEdgeSnow;')
       .replace(
@@ -130,7 +129,7 @@ export function edgeMaterial(layer) {
         gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(uEdgeFade.x, uEdgeFade.y, vFogDepth));
         #endif`,
       );
-  };
+  });
   m.customProgramCacheKey = () => 'pbr|world|false|edgeGround|snow';
   mats.set(layer, m);
   return m;

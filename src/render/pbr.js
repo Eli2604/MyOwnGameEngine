@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MATERIALS } from '../sim/materials.js';
 import { BAKE_VERT, BAKE_FRAG } from './pbrBake.js';
 import { loadScans, disposeScans, SCAN_FRAG } from './pbrScans.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The procedural PBR material library: textured, lit surfaces with no image files.
@@ -1229,7 +1230,7 @@ export function material(name, opts = {}) {
   };
   const space = opts.space === 'object' ? 'object' : 'world';
   const useUv = !!opts.uv;
-  m.onBeforeCompile = compileFn(space, useUv);
+  patchShader(m, 'pbr:1232', compileFn(space, useUv));
   m.customProgramCacheKey = () => `pbr|${space}|${useUv}`;
   // (metalness 1 above: the shader's own value takes its place; for one with no metal parts it is 0)
   if (!l.metal && opts.metalness == null) m.userData.pbrUniforms.uPbrMetal.value = -1;

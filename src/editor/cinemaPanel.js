@@ -132,9 +132,9 @@ export class CinemaEditing {
       true,
     );
     // redrawn when the world is rebuilt (a restart, another scene)
-    setInterval(() => {
-      if (this.ed.mode === 'edit' && this.drawnWorld !== C.sim?.world) this.draw();
-    }, 500);
+    this.ed.life.every(500, () => {
+      if (this.ed.mode === 'edit' && this.drawnWorld?.deref() !== C.sim?.world) this.draw();
+    });
   }
 
   cameras() {
@@ -205,7 +205,8 @@ export class CinemaEditing {
     }
     this.pickables = [];
     this.handle = null;
-    this.drawnWorld = this.ed.ctx.sim?.world;
+    const dw = this.ed.ctx.sim?.world;
+    this.drawnWorld = dw ? new WeakRef(dw) : null; // (weakly: the last scene's world not kept alive by it)
     if (this.ed.mode !== 'edit') return;
     const sel = this.ed.node();
     const T = this.targets();

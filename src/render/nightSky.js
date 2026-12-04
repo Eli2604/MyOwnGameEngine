@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SKY_CLOUDS_GLSL } from './clouds.js';
 import { starCatalogue, bvToRgb, starMatrix, planets, galacticMatrix, limitingMag, meteorRates, pickMeteor, PLANETS } from '../sim/nightSky.js';
+import { tiersOf } from './quality.js';
 
 /**
  * The night sky as drawn (render/sky.js SkyRenderer owns it; the sky's clock in sim/sky.js, the
@@ -32,13 +33,7 @@ import { starCatalogue, bvToRgb, starMatrix, planets, galacticMatrix, limitingMa
  *   aurora    curtains, auroraSeg segments along each
  *   twinkle   the twinkling's strength
  */
-export const SKY_TIERS = {
-  ultra: { starMag: 6.0, milky: 3, meteors: 10, aurora: 4, auroraSeg: 160, twinkle: 1 },
-  high: { starMag: 6.0, milky: 3, meteors: 8, aurora: 3, auroraSeg: 120, twinkle: 1 },
-  medium: { starMag: 5.5, milky: 2, meteors: 4, aurora: 2, auroraSeg: 72, twinkle: 1 },
-  low: { starMag: 5.0, milky: 1, meteors: 3, aurora: 1, auroraSeg: 48, twinkle: 0.7 },
-  lowest: { starMag: 4.5, milky: 0, meteors: 2, aurora: 1, auroraSeg: 32, twinkle: 0.5 },
-};
+export const SKY_TIERS = tiersOf('sky'); // (render/quality.js: the presets' `sky`)
 export const skyTierOf = (P) => SKY_TIERS[P?.name] ?? SKY_TIERS.medium;
 
 // (what the clouds let through along d, and the haze's: as the stars always had it)

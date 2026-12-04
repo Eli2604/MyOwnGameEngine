@@ -8,6 +8,7 @@ import { worldToShip } from '../ship/hullDynamics.js';
 import { setHoles, setTorn, setLaunchAway, launchModel, tearMaterial, grapnelLines } from './frigateDamage.js';
 import { boatPlaces, rowPhase, BOAT_STROKE } from '../ship/tactics.js';
 import { driveWreckage, dangling } from './shipWreckage.js';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * The frigate's drawing (render/frigate.js FrigateDrawing) following her simulation
@@ -438,7 +439,7 @@ function makeFx(parent) {
   root.name = 'frigate:fx';
   parent.add(root);
   const puffs = new Puffs(root, 600);
-  const light = new THREE.PointLight(0xffb070, 0, 80, 2);
+  const light = new RigPointLight(0xffb070, 0, 80, 2);
   root.add(light);
   const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(0.066, 8, 6), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.5, metalness: 0.6 }), 32);
   balls.frustumCulled = false;

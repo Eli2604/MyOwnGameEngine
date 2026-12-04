@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { eyeOf } from '../ai/perception.js';
 import { boardOf } from '../ai/intel.js';
 import { ARTILLERY } from '../ai/artillery.js';
+import { tiersOf } from './quality.js';
 
 /**
  * The command post's monitor wall (PLAN1 §7; models/commandPost.js): each linked man's headcam on a
@@ -22,13 +23,7 @@ import { ARTILLERY } from '../ai/artillery.js';
  *   scheduleFeeds(S, n, now, T)  which screens to draw this frame (round-robin, budget, rate): indices
  *   CommandWallRenderer          setWorld(w), setTier(name), update(time); stats()
  */
-export const COMMAND_WALL = {
-  ultra: { res: 320, perFrame: 3, hz: 10, near: 40 },
-  high: { res: 240, perFrame: 2, hz: 6, near: 35 },
-  medium: { res: 160, perFrame: 2, hz: 4, near: 30 },
-  low: { res: 112, perFrame: 1, hz: 2, near: 25 },
-  lowest: { res: 64, perFrame: 1, hz: 1, near: 15 },
-};
+export const COMMAND_WALL = tiersOf('commandWall'); // (render/quality.js: the presets' `commandWall`)
 
 /** The board's feeds, in contact first, then by unit and team (stable): [{ m, unit, squad, contact }]. */
 export function wallFeeds(board) {

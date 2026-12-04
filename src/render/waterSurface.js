@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { WATER_GLSL, WATER_SURFACE_GLSL, WAKE_GLSL, waterColour, waterSettings, SWASH, swashReach } from './waterOptics.js';
 import { SWASH_GLSL } from './oceanShore.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The water's light, shared by everything drawn in or under it (render/waterOptics.js has the
@@ -326,7 +327,7 @@ export class InlandWaterRenderer {
     this.key = '';
     this.t = 0;
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0 });
-    this.material.onBeforeCompile = (sh) => {
+    patchShader(this.material, 'waterSurface:329', (sh) => {
       Object.assign(sh.uniforms, WATER_UNIFORMS);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nattribute float aIWD;\nvarying float vIWD;\nattribute float aIWE;\nvarying float vIWE;\nvarying vec3 vIWK;\n${WAKE_GLSL}`)
@@ -393,7 +394,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
 }
 #include <opaque_fragment>`,
         );
-    };
+    });
     this.material.customProgramCacheKey = () => 'inland-water-v8';
   }
 

@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { cupAt } from '../sim/catapult.js';
+import { RigPointLight } from './lightRig.js';
+import { freeGeometry } from './rendererSet.js';
 
 /**
  * The catapults as seen (sim/catapult.js): the throwing arm on its axle, turning with the shot
@@ -33,7 +35,7 @@ export class CatapultRenderer {
 
   setWorld(world) {
     this.world = world;
-    for (const it of this.items) this.group.remove(it.g);
+    for (const it of this.items) freeGeometry(it.g); // (its own geometry let go; the oak and iron shared)
     this.items = [];
     for (const C of world?.catapults ?? []) {
       const g = new THREE.Group();
@@ -64,7 +66,7 @@ export class CatapultRenderer {
         pile.add(b);
       }
       // a light for the burning head
-      const glow = new THREE.PointLight(0xff7a30, 0, 6, 2);
+      const glow = new RigPointLight(0xff7a30, 0, 6, 2);
       g.add(pivot, rope, pile, glow);
       this.group.add(g);
       this.items.push({ C, g, pivot, bolt, rope, glow, carried: new Map() });

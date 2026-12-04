@@ -3,6 +3,7 @@ import { material } from './pbr.js';
 import { acUnit, ventStack } from './cityProps.js';
 import { cabinetLive } from '../sim/surveil.js';
 import { F_HIDDEN } from '../sim/world.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The office building's finishes (models/officeBlock.js, the office movie: src/office/), drawn over
@@ -131,10 +132,8 @@ vec3 dressPattern(inout PbrS s, vec3 nw) {
 }
 `;
 
-let baseCompile = null;
-/** The dress's onBeforeCompile: the library's (pbr.js), then its pattern (one program for all of its materials). */
+/** The dress's patch, after the library's (pbr.js; chained: render/shaderPatch.js): its pattern (one program for all of its materials). */
 function dressCompile(shader) {
-  baseCompile.call(this, shader);
   Object.assign(shader.uniforms, this.userData.dress);
   shader.fragmentShader = shader.fragmentShader
     .replace('PbrS pbrMain(vec3 nw) {', `${DRESS_GLSL}\nPbrS pbrMain(vec3 nw) {`)
@@ -143,7 +142,6 @@ function dressCompile(shader) {
 }
 function dressMaterial(layer, opts, kind, D, extra = {}) {
   const m = material(layer, { space: 'world', ...opts });
-  baseCompile ??= m.onBeforeCompile;
   m.userData.dress = {
     uDK: { value: kind },
     uDP: { value: new THREE.Vector4(...(extra.p ?? [0, 0, 0, 0])) },
@@ -153,7 +151,7 @@ function dressMaterial(layer, opts, kind, D, extra = {}) {
     uDY: D.floors,
     uDEmit: { value: extra.emit ?? 0 },
   };
-  m.onBeforeCompile = dressCompile;
+  patchShader(m, 'officeDress:156', dressCompile);
   m.customProgramCacheKey = () => 'pbr|world|false|officeDress';
   m.name = `officeDress:${extra.name ?? layer}`;
   return m;

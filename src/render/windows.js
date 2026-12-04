@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { FRAMES, GLASS_TYPES, insideOutline, paneAt } from '../models/window.js';
 import { WATER_UNIFORMS } from './waterSurface.js';
 import { wearRain } from './glassRain.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The windows (models/window.js, sim/windows.js) as they look: the frame round the opening (its
@@ -17,7 +18,7 @@ const hexRgb = (s) => {
 
 function glassMaterial(colour, opacity) {
   const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(...colour), roughness: 0.04, metalness: 0, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false });
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'windows:20', (sh) => {
     sh.uniforms.uWSky = WATER_UNIFORMS.uWSky;
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uWSky;')
@@ -31,7 +32,7 @@ function glassMaterial(colour, opacity) {
 }
 #include <opaque_fragment>`,
       );
-  };
+  });
   m.customProgramCacheKey = () => 'window-glass-v1';
   return wearRain(m);
 }

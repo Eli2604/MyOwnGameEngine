@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MATERIALS } from '../sim/materials.js';
 import { SNOW_GROUND } from '../sim/snow.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * Draws the snow lying in the scene (sim/snow.js): one mesh over its cells, each vertex on
@@ -112,7 +113,7 @@ export class SnowRenderer {
     this.material.polygonOffset = true;
     this.material.polygonOffsetFactor = -1;
     this.material.polygonOffsetUnits = -2;
-    this.material.onBeforeCompile = (sh) => {
+    patchShader(this.material, 'snow:115', (sh) => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\n' + VERT_HEAD)
@@ -190,7 +191,7 @@ export class SnowRenderer {
             snowGlintN = mat3(viewMatrix) * (vec3(snowHash(gc + 7.1), snowHash(gc + 3.7), snowHash(gc + 1.3)) - 0.5) * 0.5;
           }`,
         );
-    };
+    });
     this.material.customProgramCacheKey = () => 'snow-v3';
     this.version = -1;
     this.geomVersion = -1;

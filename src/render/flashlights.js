@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { lod } from './lod.js';
 import { beamFall, placePool, poolTexture } from './lamps.js';
+import { RigSpotLight } from './lightRig.js';
 
 /**
  * The lights of flashlights (ai/flashlight.js): weapon lights and hand torches. A spot light each
@@ -23,7 +24,7 @@ export class FlashlightPool {
     this.lights = [];
     lod.budgets.flashlight ??= n;
     for (let i = 0; i < n; i++) {
-      const l = new THREE.SpotLight('#fff3dc', 0, FLASHLIGHT.range, FLASHLIGHT.angle, FLASHLIGHT.penumbra, FLASHLIGHT.decay);
+      const l = new RigSpotLight('#fff3dc', 0, FLASHLIGHT.range, FLASHLIGHT.angle, FLASHLIGHT.penumbra, FLASHLIGHT.decay);
       l.castShadow = i < FLASHLIGHT.shadows;
       if (l.castShadow) {
         l.shadow.mapSize.set(512, 512);

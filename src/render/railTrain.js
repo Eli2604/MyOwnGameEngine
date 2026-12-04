@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Kit, glowMat, place, textTexture, panel } from './railKit.js';
 import { mergeByMaterial, freezeMatrices } from './mergeStatic.js';
 import { TRAIN, carOf, seatBays, trainColliders, carDoors } from '../rail/trainData.js';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * The Port city railway's electric multiple unit, modelled (src/rail/trainData.js gives its
@@ -204,7 +205,7 @@ function buildCar(car, o) {
   for (const c of [...shut.children]) if (!c.isMesh && !c.children.length) shut.remove(c);
   freezeMatrices(shut);
   // the saloon's light (a lamp of its own: the cars are lit inside)
-  const light = new THREE.PointLight(0xfff1dc, 2.2, 14, 1.6);
+  const light = new RigPointLight(0xfff1dc, 2.2, 14, 1.6);
   light.position.set(0, C - 0.15, 0);
   light.castShadow = false;
   g.add(light);

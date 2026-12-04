@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MATERIALS } from '../sim/materials.js';
 import { lod as detail } from './lod.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * Ossuary walls built of bones, as in the catacombs of Paris: the facade of each
@@ -233,7 +234,7 @@ export class OssuaryRenderer {
     this.plaques = [];
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 }); // old bone has a slight sheen
     // the surface of old bone, in the shader: pores and pits (bump, lit correctly) and mottled stains
-    this.material.onBeforeCompile = (sh) => {
+    patchShader(this.material, 'ossuary:236', (sh) => {
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>
 varying vec3 vBoneP;`)
@@ -280,7 +281,7 @@ diffuseColor.rgb *= 0.8 + 0.2 * smoothstep(-0.4, 0.5, boneHeight(vBoneP));`,
   normal = normalize(abs(det) * normal - grad);
 }`,
         );
-    };
+    });
     this.geo = null;
     this.lastScan = -1e9;
     this.version = -1;

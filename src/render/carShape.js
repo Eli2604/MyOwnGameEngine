@@ -3,6 +3,7 @@ import { loft, merge, part, wheel, box } from './carBodies.js';
 import { DASH } from '../models/car.js';
 import { carShapeOf, lerpKeys } from '../sim/carShape.js';
 import { wearRain } from './glassRain.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * A plain car of the world (sim/cars.js world.cars: the car model, its voxels doing the physics)
@@ -32,7 +33,7 @@ function paintMaterial(color, detail) {
   M.color.set(color);
   const U = { uRime: { value: 0 }, uUpView: { value: new THREE.Vector3(0, 1, 0) } };
   M.userData.rime = U;
-  M.onBeforeCompile = (sh) => {
+  patchShader(M, 'carShape:35', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRimeP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRimeP = position;');
     sh.fragmentShader = sh.fragmentShader
@@ -51,7 +52,7 @@ float rimeH(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.
     roughnessFactor = mix(roughnessFactor, 0.85, clamp(k * 1.3, 0.0, 1.0));
   }
 #include <lights_physical_fragment>`);
-  };
+  });
   M.customProgramCacheKey = () => `carPaintRime${detail >= 1 ? 1 : 0}`;
   return M;
 }

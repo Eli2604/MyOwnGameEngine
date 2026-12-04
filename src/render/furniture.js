@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { material } from './pbr.js';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * The furniture's bodies (sim/furniture.js): every part of every piece one instance of a box or a
@@ -53,7 +54,7 @@ export class FurnitureRenderer {
     this.woodRound = mk(new THREE.CylinderGeometry(0.5, 0.5, 1, 16), wood);
     this.lights = [];
     for (let k = 0; k < LIGHTS; k++) {
-      const L = new THREE.PointLight(0xffd8a0, 0, 6, 1.6);
+      const L = new RigPointLight(0xffd8a0, 0, 6, 1.6);
       L.visible = false;
       this.group.add(L);
       this.lights.push(L);

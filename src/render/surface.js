@@ -3,6 +3,7 @@ import { addCloudShadow } from './clouds.js';
 import { shadeVoxel, SHADE_OUT } from './voxels.js';
 import { addPatterns, PATTERN_OF_MAT } from './patterns.js';
 import { F_HIDDEN } from '../sim/world.js';
+import { patchShader } from './shaderPatch.js';
 
 const CHUNK = 16; // chunk size in voxels
 
@@ -30,7 +31,7 @@ export class SurfaceRenderer {
     this.group = new THREE.Group();
     scene.add(this.group);
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
-    this.material.onBeforeCompile = (shader) => {
+    patchShader(this.material, 'surface:33', (shader) => {
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec3 aGlow;\nattribute float aWet;\nvarying vec3 vGlow;\nvarying float vWet;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;\nvWet = aWet;');
@@ -40,7 +41,7 @@ export class SurfaceRenderer {
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;');
       addPatterns(shader, false);
       addCloudShadow(shader); // the clouds' shadows (render/clouds.js)
-    };
+    });
     this.mode = 'realistic';
     this.cut = 1;
     this.showGround = true;

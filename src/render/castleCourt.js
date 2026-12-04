@@ -5,6 +5,7 @@ import { Parts, box, boxMinMax, beam, rod, lathe, lump, ring, mat4, tint, prism,
 import { MAT } from '../sim/materials.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { jetPath, bridgeTip } from '../sim/castleCourt.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The castle's court and approach drawn (models/castleCourt.js, sim/castleCourt.js; PLAN3 BR),
@@ -307,7 +308,7 @@ function splashMaterial(seed) {
   const m = new THREE.MeshStandardMaterial({ color: 0xf2f6f8, roughness: 0.45, transparent: true, depthWrite: false });
   const uT = { value: 0 }, uS = { value: seed };
   m.userData.uTime = uT;
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'castleCourt:310', (sh) => {
     sh.uniforms.uSpT = uT;
     sh.uniforms.uSpSeed = uS;
     sh.vertexShader = sh.vertexShader
@@ -316,7 +317,7 @@ function splashMaterial(seed) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\n' + SPLASH_GLSL)
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= spCover(vSpQ, uSpT, uSpSeed);\nif (diffuseColor.a < 0.01) discard;');
-  };
+  });
   m.customProgramCacheKey = () => 'jet-splash1';
   return m;
 }

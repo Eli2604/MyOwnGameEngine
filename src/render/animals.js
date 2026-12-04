@@ -5,6 +5,7 @@ import { gaitOf, slither, wingbeat } from '../sim/animals.js';
 import { lod as detail } from './lod.js';
 import { buildBeast, poseBeast } from './beasts.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, groomAttributes, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * Animals drawn (models/animal.js; sim/animals.js w.animals), in fur as the working dog is
@@ -53,7 +54,7 @@ function furMaterial(coat, furLen, part, { s = 1, density = 260, axis = 0, off =
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93 });
   m.userData.fur = { coat, furLen, part, s, density, axis, off };
   if (merged) m.userData.furU = U;
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'animals:56', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace(
@@ -141,7 +142,7 @@ float worley(vec3 p) {
   diffuseColor.rgb = c;
 }${merged ? GROOM_LIGHT.colour : ''}`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\n' + (merged ? GROOM_LIGHT.light : ''));
-  };
+  });
   m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v2' : 'animal-fur-v1');
   return m;
 }
@@ -827,7 +828,7 @@ function snakeMaterial(coat, L, R) {
     uR: { value: R },
   };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0.05 });
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'animals:830', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSU;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSU = uv;');
     sh.fragmentShader = sh.fragmentShader
@@ -882,7 +883,7 @@ float sh1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
   c *= (1.0 - 0.35 * edge) * (0.92 + 0.12 * sh1(floor(g))) + keel;
   diffuseColor.rgb = c;
 }`);
-  };
+  });
   m.customProgramCacheKey = () => 'animal-snake-v1';
   return m;
 }
@@ -1136,7 +1137,7 @@ function featherMaterial(pl, part, { L = 0.4, span0 = 0, spanK = 1, fold = 0 } =
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: pl.pattern === 10 ? 0.5 : 0.85, side: merged || (part >= 1 && part <= 3) ? THREE.DoubleSide : THREE.FrontSide });
   m.userData.U = U;
   m.userData.feather = { pl, part, L, span0, spanK };
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'animals:1139', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec2 vFU;\nvarying vec3 vFP;\nvarying vec3 vFN;' + (merged ? '\nattribute vec4 aFeat;\nvarying vec4 vFeat;' : ''))
@@ -1237,7 +1238,7 @@ float fh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
   }
   diffuseColor.rgb = c * shade;
 }`);
-  };
+  });
   m.customProgramCacheKey = () => (merged ? 'animal-feather-merged-v1' : 'animal-feather-v1');
   return m;
 }
@@ -1629,7 +1630,7 @@ function isPlain(m) {
 /** One material for all of a creature's plain parts: their colours, roughness, metalness and glow by vertex. */
 function plainMaterial(side) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, side });
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'animals:1632', (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 aPlain;\nattribute vec3 aEmis;\nvarying vec2 vPlain;\nvarying vec3 vEmis;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlain = aPlain;\nvEmis = aEmis;');
@@ -1638,7 +1639,7 @@ function plainMaterial(side) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vPlain.x;')
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vPlain.y;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vEmis;');
-  };
+  });
   m.customProgramCacheKey = () => 'animal-plain-merged-v1';
   return m;
 }

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { makeArchipelago } from '../models/archipelago.js';
 import { PATTERN_UNIFORMS, PHOTO_GLSL, PHOTO, photoAtlas } from './patterns.js';
 import { addUnderwater } from './waterSurface.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The island group round the zone you are in (models/archipelago.js), drawn: the sea
@@ -95,7 +96,7 @@ export class ArchipelagoRenderer {
       uZone: { value: new THREE.Vector4(x0 + 0.01, z0 + 0.01, x1 - 0.01, z1 - 0.01) },
     };
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 });
-    m.onBeforeCompile = (sh) => {
+    patchShader(m, 'archipelago:98', (sh) => {
       photoAtlas();
       Object.assign(sh.uniforms, PATTERN_UNIFORMS, U);
       sh.vertexShader = sh.vertexShader
@@ -142,7 +143,7 @@ diffuseColor.rgb = col;`,
 if (uPhotoOn > 0.5) normal = normalize((viewMatrix * vec4(photoNormal(vAW.y < uSea + 1.5 ? ${PHOTO.sand} : ${PHOTO.rocks}, vAW * 0.3, normalize(vAN), 1.0), 0.0)).xyz);`,
         );
       addUnderwater(sh, 'vAW');
-    };
+    });
     m.customProgramCacheKey = () => 'archipelago-v2';
     this.mesh = new THREE.Mesh(g, m);
     this.mesh.receiveShadow = true;

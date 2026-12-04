@@ -5,6 +5,7 @@ import { SC } from './sculpt.js';
 import { LIVE } from '../render/quality.js';
 import { lod as LOD } from '../render/lod.js';
 import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, furUniforms, FurSpring } from '../render/furShade.js';
+import { patchShader } from '../render/shaderPatch.js';
 
 /**
  * A man's hair, beard, brows and body hair drawn from his groom (sim/groom.js; the sculpting tool's
@@ -406,7 +407,7 @@ function shellMaterial() {
   const U = { uFlow: { value: new THREE.Vector3() }, uTime: { value: 0 }, uShells: { value: 4 }, ...furUniforms([70, 0.16, 0.22, 0.55]) };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0 });
   m.userData.hair = U;
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'hairGroom:409', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `${VERT_COMMON}
@@ -474,7 +475,7 @@ float furOut = vOut;
 ${FUR_FRAG_COLOUR}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 ${FUR_FRAG_LIGHT}`);
-  };
+  });
   m.customProgramCacheKey = () => 'hair-shells-v2';
   return m;
 }
@@ -482,7 +483,7 @@ function cardMaterial() {
   const U = { uFlow: { value: new THREE.Vector3() }, uTime: { value: 0 }, uCardW: { value: 1 }, ...furUniforms([80, 0.2, 0.25, 0.7]) };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0, side: THREE.DoubleSide });
   m.userData.hair = U;
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'hairGroom:485', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `${VERT_COMMON}
@@ -530,7 +531,7 @@ float furOut = vOut;
 ${FUR_FRAG_COLOUR}`)
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 ${FUR_FRAG_LIGHT}`);
-  };
+  });
   m.customProgramCacheKey = () => 'hair-cards-v1';
   return m;
 }
