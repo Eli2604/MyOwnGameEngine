@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RigPointLight } from '../render/lightRig.js';
 
 /**
  * A rocket launcher truck's mesh (PLAN2 I, sim/launchers.js; after the HIMARS class: a 6×6 truck,
@@ -69,7 +70,8 @@ export function buildRocketTruckMesh(p = {}) {
       pod.add(t);
       tubes.push(t);
     }
-  const flash = new THREE.PointLight(0xffb060, 0, 25, 2);
+  // (a stand-in: the light rig lights it, in the world and on the editor's stage; no light added to the scene)
+  const flash = new RigPointLight(0xffb060, 0, 25, 2);
   flash.position.set(1.8, 0, 0);
   pod.add(flash);
   return {

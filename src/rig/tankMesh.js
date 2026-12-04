@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RigPointLight } from '../render/lightRig.js';
 
 /**
  * A main battle tank's mesh (PLAN2 I, sim/tankDynamics.js; after the Leopard 2's class and
@@ -163,7 +164,8 @@ export function buildTankMesh(p = {}) {
   const flash = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffc070, transparent: true, opacity: 0, depthWrite: false }));
   flash.position.set(6.1, 0, 0);
   recoil.add(flash);
-  const flashLight = new THREE.PointLight(0xffa050, 0, 30, 2);
+  // (a stand-in: the light rig lights it, in the world and on the editor's stage; no light added to the scene)
+  const flashLight = new RigPointLight(0xffa050, 0, 30, 2);
   flashLight.position.copy(flash.position);
   recoil.add(flashLight);
 

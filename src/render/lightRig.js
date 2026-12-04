@@ -82,6 +82,13 @@ export class RigPointLight extends THREE.Object3D {
   dispose() {
     SOURCES.delete(this);
   }
+  /** (a vehicle's mesh cloned keeps its lights' colour and strength, as three's lights do) */
+  copy(src, recursive) {
+    super.copy(src, recursive);
+    for (const k of ['intensity', 'distance', 'decay', 'castShadow', 'priority', 'angle', 'penumbra']) if (src[k] !== undefined) this[k] = src[k];
+    this.color.copy(src.color);
+    return this;
+  }
 }
 
 /** A spot light's stand-in: its target as three's (an Object3D: put it in the graph, or its position is the world's origin). */
