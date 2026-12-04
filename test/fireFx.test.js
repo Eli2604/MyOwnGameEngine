@@ -114,3 +114,74 @@ test('dust laid along a trail: a wheel spinning on dry ground leaves a plume beh
   raiseDust(b, [20, 1, 10], 0.05, { r: 0.5, trail: [-4, 0] });
   assert.ok(span(b) > span(a) + 2.5, `trailing ${span(b).toFixed(1)} m against a puff's ${span(a).toFixed(1)} m`);
 });
+
+test('media: one pass for the banks, the dust, the haze, the smoke; on while any is there; the rig spots in it', async () => {
+  const { MediaPass, MEDIA_STEPS_MAX } = await import('../src/render/media.js');
+  const { QUALITY_PRESETS } = await import('../src/render/quality.js');
+  const M = new MediaPass();
+  M.setDust(null);
+  M.setHaze(null);
+  M.setSmoke(null);
+  assert.equal(M.refresh(), false, 'nothing: off');
+  M.fogOn = true;
+  assert.equal(M.refresh(), true);
+  M.fogOn = false;
+  // a dust volume (as render/groundDust.js holds it)
+  const tex = new THREE.Data3DTexture(new Uint8Array(8), 1, 1, 2);
+  const R = { world: { groundDust: { rho: [1], empty: false } }, den: tex, uniforms: { uDen: { value: tex }, uSunT: { value: tex }, uNoise: { value: tex }, uBoxMin: { value: new THREE.Vector3(1, 2, 3) }, uBoxSize: { value: new THREE.Vector3(4, 5, 6) }, uRhoMax: { value: 0.004 }, uK: { value: 500 }, uWind: { value: new THREE.Vector2(1, 0) } } };
+  M.setDust(R);
+  assert.equal(M.refresh(), true);
+  assert.deepEqual(M.uniforms.uDustMin.value.toArray(), [1, 2, 3]);
+  // the steps by tier, the most a march takes
+  for (const L of ['ultra', 'high', 'medium', 'low', 'lowest']) assert.ok(QUALITY_PRESETS[L].mediaSteps <= MEDIA_STEPS_MAX);
+  assert.ok(QUALITY_PRESETS.lowest.mediaSteps < QUALITY_PRESETS.ultra.mediaSteps);
+  M.setSteps(500);
+  assert.equal(M.uniforms.uSteps.value, MEDIA_STEPS_MAX);
+  // the light rig's spot lights: the brightest four lit, in the world's frame
+  const scene = new THREE.Scene();
+  const spots = [5, 0, 9, 1, 7, 3].map((I, k) => {
+    const l = new THREE.SpotLight(0xffffff, I, 20, 0.5, 0.3);
+    l.position.set(k, 3, 0);
+    l.target.position.set(k, 0, 0);
+    scene.add(l, l.target);
+    return { l };
+  });
+  scene.updateMatrixWorld(true);
+  const cam = new THREE.PerspectiveCamera();
+  cam.updateMatrixWorld();
+  M.setLight({ camera: cam, root: new THREE.Group(), rig: { spot: spots } });
+  assert.equal(M.uniforms.uSpotN.value, 4);
+  assert.equal(M.uniforms.uSpotC.value[0].x, 9, 'the brightest first');
+  assert.ok(Math.abs(M.uniforms.uSpotD.value[0].y + 1) < 1e-6, 'pointing down');
+  // the shader: one march, every medium in it
+  const src = M.quad.material.fragmentShader;
+  for (const k of ['fogAt', 'hazeAt', 'uDen', 'tMedium', 'sunShadow', 'spots(']) assert.ok(src.includes(k), k);
+  assert.equal((src.match(/void main\(\)/g) ?? []).length, 1);
+});
+
+test('the post chain marches the media where the fog banks were (one pass), before the firefly guard and the bloom', async () => {
+  const { readFileSync } = await import('node:fs');
+  const src = readFileSync(new URL('../src/render/post.js', import.meta.url), 'utf8');
+  assert.match(src, /this\.groundFog = new MediaPass\(\)/);
+  assert.doesNotMatch(src, /new GroundFogPass\(/);
+  const view = readFileSync(new URL('../src/render/view.js', import.meta.url), 'utf8');
+  assert.match(view, /viaMedia = .*!!this\.preset\.post/);
+  assert.match(view, /useVolume = volumetric && this\.smoke\.enabled && !this\.preset\.post/);
+});
+
+test('one fire look: the hand-made flames follow the flames gain', async () => {
+  const { adaptFlame, setFlameGain, FLAME_GAIN } = await import('../src/render/flameLook.js');
+  const m = adaptFlame(new THREE.SpriteMaterial({ color: 0xffffff }));
+  setFlameGain(0.4);
+  assert.ok(Math.abs(m.color.r - 0.4) < 1e-6);
+  setFlameGain(1);
+  assert.ok(Math.abs(m.color.r - 1) < 1e-6);
+  assert.equal(FLAME_GAIN.k, 1);
+  m.dispose();
+  // no Points or Sprites left in the movers of fire and dust onto the one system
+  const { readFileSync } = await import('node:fs');
+  for (const f of ['flames', 'flights', 'tankFx']) {
+    const s = readFileSync(new URL(`../src/render/${f}.js`, import.meta.url), 'utf8');
+    assert.doesNotMatch(s, /new THREE\.(Points|Sprite)\(/, f);
+  }
+});
