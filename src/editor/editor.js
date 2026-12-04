@@ -53,6 +53,7 @@ import { SceneVersions } from './versions.js';
 import { openOverlay } from '../ui/overlay.js';
 import { routeToggleButton } from '../ui/routeToggle.js';
 import { Owned } from '../render/rendererSet.js';
+import { disposeEditorStage } from '../render/stage.js';
 import { el } from '../ui/dom.js';
 
 const STORE = 'fireEditor.scenes';
@@ -183,6 +184,8 @@ export class Editor {
     this.ctx = ctx;
     // the editor's timers and listeners on the page, its panels' too: let go together (dispose; render/rendererSet.js Owned)
     this.life = new Owned();
+    // (the editor's one stage, render/stage.js: made when a module's view first needs it, freed with the editor)
+    this.life.own({ dispose: () => disposeEditorStage() });
     this.mode = 'play';
     this.sel = -1;
     this.undo = [];

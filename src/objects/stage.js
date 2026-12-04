@@ -19,6 +19,7 @@ import { toGeometry, meshBounds } from './design.js';
 import { download } from './glb.js';
 import { placedModel } from '../models/meshTools.js';
 import { DOCK_CSS, RIG_LAYOUT } from '../rig/layout.js';
+import { editorStage } from '../render/stage.js';
 
 const CSS = `
 .objst{${DOCK_CSS};background:#17191c;overflow:hidden}
@@ -65,15 +66,13 @@ export function mountObjects(root, opts = {}) {
   canvas.className = 'obj-view';
   root.append(canvas);
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
   // (the screen's own pixels, up to 2 a CSS pixel: one object on the screen, sharp; set again on each resize)
   const pixelRatio = () => Math.min(globalThis.devicePixelRatio || 1, 2);
-  renderer.setPixelRatio(pixelRatio());
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // drawn by the editor's one stage (render/stage.js): its studio's light, the world's exposure and grade;
+  // the key's shadow sized to the object (fit)
+  const shade = { half: 3, near: 0.1, far: 24, at: new THREE.Vector3(0, 0.5, 0) };
+  const sv = editorStage().view({ canvas, pixelRatio, shadow: shade });
+  const renderer = sv.renderer;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x24282e);
   const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 500);
@@ -82,18 +81,6 @@ export function mountObjects(root, opts = {}) {
   controls.enableDamping = true;
   // (the left button is the brush's: the right turns, the middle pans)
   controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
-  scene.add(new THREE.HemisphereLight(0xe8eef5, 0x3a3630, 1.3));
-  const sun = new THREE.DirectionalLight(0xfff4e2, 2.6);
-  sun.position.set(3, 6, 4);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  // (no acne on a sculpted surface's gentle slopes)
-  sun.shadow.bias = -0.0005;
-  sun.shadow.normalBias = 0.02;
-  scene.add(sun, sun.target);
-  const rim = new THREE.DirectionalLight(0xbfd4ff, 0.8);
-  rim.position.set(-4, 3, -3);
-  scene.add(rim);
   const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.95 }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
@@ -223,13 +210,9 @@ export function mountObjects(root, opts = {}) {
     camera.near = r / 100;
     camera.far = r * 200;
     camera.updateProjectionMatrix();
-    // (the sun's shadow sized to it: sharp on a cup, whole on a house)
-    const s = r * 2.5;
-    Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: r * 0.05, far: r * 20 });
-    sun.shadow.camera.updateProjectionMatrix();
-    sun.position.set(B.center[0] + r * 3, r * 6, B.center[2] + r * 4);
-    sun.target.position.set(B.center[0], 0, B.center[2]);
-    sun.shadow.normalBias = r * 0.02;
+    // (the studio's key's shadow sized to it: sharp on a cup, whole on a house)
+    Object.assign(shade, { half: r * 2.5, near: r * 0.05, far: r * 20, normalBias: r * 0.02 });
+    shade.at.set(B.center[0], B.size[1] / 2, B.center[2]);
     controls.update();
   }
 
@@ -344,8 +327,7 @@ export function mountObjects(root, opts = {}) {
     const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight - RIG_LAYOUT.bar;
     // (the drawing buffer the canvas's size on the screen times its pixel ratio: a browser zoom or a
     // window moved to another screen changes the ratio)
-    if (renderer.getPixelRatio() !== pixelRatio()) renderer.setPixelRatio(pixelRatio());
-    renderer.setSize(w, h, false);
+    sv.setSize(w, h);
     camera.aspect = w / h;
     const dl = RIG_LAYOUT.gap * 2 + RIG_LAYOUT.outliner, dr = RIG_LAYOUT.props + RIG_LAYOUT.gap * 2;
     if (w > dl + dr + 200) camera.setViewOffset(w, h, (dr - dl) / 2, 0, w, h);

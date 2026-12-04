@@ -133,6 +133,8 @@ class EditorStage {
   /** The studio in scene, lit for view v: its key's shadow round v's subject, the environment, the rig on its camera. */
   prepare(v, scene, camera) {
     if (this.studio.parent !== scene) scene.add(this.studio);
+    // (the Rig's vehicles, dragon, phoenix and helicopter hide the stage's other things while they play: never its light)
+    this.studio.visible = true;
     if (v.env !== false) {
       scene.environment = this.environment();
       scene.environmentIntensity = STUDIO.env;
@@ -144,6 +146,8 @@ class EditorStage {
     const dir = v.keyDir ?? STUDIO.key.dir;
     const k = this.key;
     k.castShadow = sh.cast !== false;
+    k.shadow.normalBias = sh.normalBias ?? STUDIO.shadow.normalBias;
+    k.shadow.bias = sh.bias ?? STUDIO.shadow.bias;
     k.target.position.copy(c);
     k.position.set(dir[0], dir[1], dir[2]).normalize().multiplyScalar(far * 0.5).add(c);
     const cam = k.shadow.camera;
@@ -284,7 +288,7 @@ class StageView {
       getSize: { value: (t = new THREE.Vector2()) => t.set(v.css[0], v.css[1]) },
       getDrawingBufferSize: { value: (t = new THREE.Vector2()) => t.set(v.canvas.width, v.canvas.height) },
       // (into a render target as three draws; to the screen: drawn and copied into this view's canvas)
-      render: { value: (scene, camera) => (R.getRenderTarget() ? R.render(scene, camera) : stage.draw(v, scene, camera)) },
+      render: { value: (scene, camera) => (R.getRenderTarget() ? v.renderTarget(scene, camera) : stage.draw(v, scene, camera)) },
       setAnimationLoop: { value: (fn) => v.setAnimationLoop(fn) },
       dispose: { value: () => v.dispose() },
       forceContextLoss: { value: () => {} },
@@ -303,6 +307,12 @@ class StageView {
   }
   render(scene = this.scene, camera = this.camera) {
     this.stage.draw(this, scene, camera);
+  }
+  /** Into the render target set (the camp's monitors): lit by the studio too, as three draws it. */
+  renderTarget(scene, camera) {
+    const S = this.stage;
+    if (S.studio.parent !== scene) S.prepare(this, scene, camera);
+    S.renderer.render(scene, camera);
   }
   /** fn(t) each frame while set (null: stopped), as three's setAnimationLoop. */
   setAnimationLoop(fn) {
