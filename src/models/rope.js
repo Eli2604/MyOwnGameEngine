@@ -10,6 +10,10 @@
  *    the wall's face along x, the drop on the +z side. With `structure` a rappel tower of its own
  *    (a concrete block `height` high behind the edge, -z), so it works anywhere; without, place
  *    it on a roof's edge (y: the roof's height).
+ *  - span: a line of any kind (sim/lines.js LINE_KINDS: a chain across a road, a steel cable, a
+ *    manila rope, a washing line) between two posts `span` m apart, `height` m up, `slack` m longer
+ *    than the span: it hangs in its catenary, swings, is cut by what cuts it (a chain only by bolt
+ *    cutters, a torch, a shot at a link), parts at its breaking load.
  * Local frame: the origin on the ground (a rappel: at the edge, on the roof), x along the beam or
  * the cable. The rope itself is drawn by render/ropes.js, not voxels (it would be a line of one
  * voxel, and a rope moves).
@@ -17,7 +21,9 @@
 export default {
   label: 'Rope / zipline (fast rope, rappel, cable)',
   params: {
-    kind: { value: 'fastrope', options: ['fastrope', 'zipline', 'rappel'], label: 'Kind (fast rope from a beam, zipline cable, rappel anchor at an edge)' },
+    kind: { value: 'fastrope', options: ['fastrope', 'zipline', 'rappel', 'span'], label: 'Kind (fast rope from a beam, zipline cable, rappel anchor at an edge, a line between two posts)' },
+    line: { value: 'chain', options: ['chain', 'ironChain', 'wire', 'cable', 'manila', 'hemp', 'nylon', 'static', 'dynamic', 'dyneema', 'cord', 'clothesline', 'wireThin'], label: 'Span: what the line is (sim/lines.js LINE_KINDS)' },
+    slack: { value: 0.4, min: 0, max: 5, step: 0.05, label: 'Span: how much longer than the span (m)' },
     height: { value: 8, min: 2.5, max: 40, step: 0.5, label: 'Height of the beam / the high end / the tower (m)' },
     length: { value: 8, min: 2, max: 45, step: 0.5, label: 'Rope length (fast rope, rappel; m)' },
     span: { value: 30, min: 5, max: 150, step: 1, label: 'Zipline: how far along (m)' },
@@ -48,6 +54,15 @@ export default {
           ...(H > 3 ? [{ shape: 'box', min: [-1.2, H - 2.3, -0.8], max: [0.2, H - 2.15, 0.8], ...wood }] : []),
         );
       ropes.push({ kind: 'zipline', top: [0, H, 0], bottom: [S, H2, 0] });
+    } else if (p.kind === 'span') {
+      // a line between two posts (sim/hangingCloth.js makes it a net of the line simulation)
+      const H = Math.min(p.height, 6), S = Math.min(p.span, 30);
+      if (p.structure)
+        prims.push(
+          { shape: 'cylinder', a: [0, 0, 0], b: [0, H + 0.1, 0], r: 0.06, ...steel },
+          { shape: 'cylinder', a: [S, 0, 0], b: [S, H + 0.1, 0], r: 0.06, ...steel },
+        );
+      return { prims, ropes, lines: [{ id: 'span', kind: p.line ?? 'chain', points: [[0, H, 0], [S, H, 0]], length: S + (p.slack ?? 0.4), pins: [{ s: 0, at: [0, H, 0] }, { s: 'end', at: [S, H, 0] }] }] };
     } else {
       const H = p.structure ? p.height : 0;
       if (p.structure) prims.push({ shape: 'box', min: [-1.5, 0, -3], max: [1.5, H, 0], material: 'concrete', color: [0.66, 0.65, 0.62], anchored: true });

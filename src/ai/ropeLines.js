@@ -1,5 +1,5 @@
 import { makeLine, setPin, unpin, throwCoil, addNet, removeNet, lineAt, pointOf } from '../sim/lines.js';
-import { outward, groundBelow, RAPPEL, FAST } from './rope.js';
+import { outward, groundBelow, FAST } from './rope.js';
 
 /**
  * The world's ropes (world.ropes: ai/rope.js, ai/ropeTeam.js, ai/windowEntry.js, models/rope.js,
@@ -161,6 +161,8 @@ export function pullDown(sim, rope) {
  */
 export function ropeDrawEnds(e, rope) {
   const N = rope.line, s = e.rope?.lineS;
-  if (!N || s == null) return [rope.top, rope.bottom];
+  if (!N) return [rope.top, rope.bottom];
+  // (not held on it yet: going over the edge, from the edge to a little below it)
+  if (s == null) return [rope.edge ?? rope.top, lineAt(N, Math.min(N.length, (N.edgeS ?? 0) + 2.5))];
   return [lineAt(N, Math.max(0, s - 0.9)), lineAt(N, Math.min(N.length, s + 1.4))];
 }

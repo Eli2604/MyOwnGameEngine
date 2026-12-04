@@ -1,4 +1,4 @@
-import { makeLine, makeCloth, addNet, addLoad, setPin, lineAt, CLOTHS } from './lines.js';
+import { makeLine, makeCloth, addNet, addLoad, setPin, lineAt, catenaryPoints, CLOTHS } from './lines.js';
 
 /**
  * Lines and hanging cloth a model gives the world (built.lines, built.cloths: models/clothesline.js
@@ -15,7 +15,10 @@ import { makeLine, makeCloth, addNet, addLoad, setPin, lineAt, CLOTHS } from './
 export function addBuiltNets(world, built, toWorld, dirToWorld, owner) {
   const byId = new Map();
   for (const L of built.lines ?? []) {
-    const N = makeLine({ kind: L.kind, points: L.points.map((p) => toWorld(...p)), length: L.length, name: L.name, owner });
+    let pts = L.points.map((p) => toWorld(...p));
+    // (longer than its two ends are apart: laid in its catenary from the start)
+    if (pts.length === 2 && L.length > Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1], pts[1][2] - pts[0][2]) * 1.0005) pts = catenaryPoints(pts[0], pts[1], L.length, 48);
+    const N = makeLine({ kind: L.kind, points: pts, length: L.length, name: L.name, owner });
     for (const P of L.pins ?? []) setPin(N, P.s === 'end' ? N.length : P.s, toWorld(...P.at), { kind: P.kind ?? 'post', strength: P.strength ?? 0 });
     if (L.id) byId.set(L.id, N);
     addNet(world, N);
