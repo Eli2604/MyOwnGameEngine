@@ -71,7 +71,8 @@ export const SPELL_RULES = {
   fogCall: sky(),
   clearSky: sky({ prep: 'overcast', prepAt: 0 }),
   rainCall: sky(),
-  snowCall: sky({ watch: CAST_T.weather + WEATHER_RAMP + 6 }),
+  // (longer: the snow seen lying, building on the court)
+  snowCall: sky({ watch: CAST_T.weather + WEATHER_RAMP + 16 }),
   hailCall: sky(),
   timeShift: sky({ to: 'dusk' }),
   dispel: { target: 'brutes', prep: 'zoneFirst', prepAt: 0.6, castAt: 4.2, watch: 4, shot: 'target' },

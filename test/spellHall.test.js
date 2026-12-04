@@ -168,6 +168,21 @@ test('a beat jumped to stands on its own: the hall set up, the spell cast at its
   // the hall's people on your side once the film has them (a walk in it after the film is peaceful)
   assert.ok(R.sim.world.enemies.every((e) => e.side === 'blue'));
 });
+
+test('the snow called: it lies on the court as it falls, and the cold over the warm ground is no white veil of steam', () => {
+  let depth = 0, steam = 0;
+  runSpellHall({ from: 'spell:snowCall', only: ['spell:snowCall'], onStep: (I, sim) => {
+    const S = sim.world.snow;
+    let n = 0, s = 0;
+    if (S) for (let i = 0; i < S.depth.length; i++) if (S.depth[i] > 0) (n++, (s += S.depth[i]));
+    depth = n ? s / n : 0;
+    let st = 0;
+    for (let a = 0; a < sim.world.NA; a++) st += sim.world.steam[a];
+    steam = Math.max(steam, st);
+  } });
+  assert.ok(depth > 0.004, `snow lying: ${(depth * 1000).toFixed(1)} mm`);
+  // (the wet ground fumed ~13 mm of water an hour into the cold air before its evaporation was bounded: 37 kg of steam in 16 s)
+  assert.ok(steam < 6, `steam over the court: ${steam.toFixed(2)} kg`);
 });
 
 test('the gravity push: the men at its circle\'s edge are thrown back too, less far than the one in its middle; landing they roll on, not stopped dead', () => {
