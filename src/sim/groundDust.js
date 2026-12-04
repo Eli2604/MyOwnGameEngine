@@ -1,6 +1,7 @@
 import { airAt } from './airAt.js';
 import { MAT } from './materials.js';
 import { addDust, addClod } from './groundMarks.js';
+import { tiersOf } from '../render/quality.js';
 
 /**
  * Dust raised off the ground as a volume, one for every scene (PLAN3 DT): what wheels and tracks
@@ -40,13 +41,7 @@ export const DUST = {
  * The box by quality tier (render/quality.js levels): cell (m), cells along x, y, z, steps a second
  * (semi-Lagrangian: steady at any step; the wisps finer than a cell are the renderer's noise).
  */
-export const DUST_TIERS = {
-  ultra: { cell: 0.5, n: [88, 22, 88], hz: 12 },
-  high: { cell: 0.6, n: [72, 19, 72], hz: 10 },
-  medium: { cell: 0.75, n: [50, 15, 50], hz: 8 },
-  low: { cell: 0.9, n: [38, 12, 38], hz: 6 },
-  lowest: { cell: 1.2, n: [24, 9, 24], hz: 5 },
-};
+export const DUST_TIERS = tiersOf('dust'); // (render/quality.js: the presets' `dust`)
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 function build(w, T) {

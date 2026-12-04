@@ -7,6 +7,7 @@ import { requestSculpt, sculptNow, SCULPT_WORKER } from './sculptClient.js';
 import { ApeFace } from './apeFace.js';
 import { CREATURE_WX, COAT_WX_DECL, coatWeather } from './furShade.js';
 import { patchShader } from './shaderPatch.js';
+import { tiersOf } from './quality.js';
 
 /**
  * The great apes drawn (sim/apes.js: w.apes; docs/TODO.md, Animals): sculpted, not put together
@@ -39,16 +40,7 @@ import { patchShader } from './shaderPatch.js';
  *   new ApeRenderer(parent); update(world, time, dt, eye); setQuality(preset); stats
  *   apeTemplate(build, tier)   the sculpt of a build (the tests)
  */
-export const APE_TIERS = {
-  // cell: × the sculpt's grid; shells: of hair on the nearest; lod: m to the middle and the far level of detail; far: m, not drawn past it
-  // near: how many apes at once get the finest level (the nearest ones; the rest of a troop close by the middle one)
-  // (the nearest on high ~80k triangles, its shells included: render/creatureSculpt.js's grid, the shells over the coarsest level)
-  ultra: { cell: 1, shells: 12, lod: [10, 30], far: 240, near: 5 },
-  high: { cell: 1.3, shells: 9, lod: [8, 24], far: 200, near: 3 },
-  medium: { cell: 1.6, shells: 6, lod: [6, 19], far: 160, near: 2 },
-  low: { cell: 2, shells: 4, lod: [4.5, 15], far: 120, near: 1 },
-  lowest: { cell: 2.5, shells: 2, lod: [3.5, 11], far: 90, near: 1 },
-};
+export const APE_TIERS = tiersOf('apes'); // (render/quality.js: the presets' `apes`)
 const SPECIES_SIZE = { gorilla: 1, chimpanzee: 0.92 };
 
 /* ───────────────────────────── the sculpts ───────────────────────────── */

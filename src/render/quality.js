@@ -130,6 +130,90 @@ export const FX_TIERS = {
   low: { beamSeg: 8, beamSmoke: true, beamHalo: false, beamShimmer: false, dotLight: false, flareLights: 1, flareGain: 1, flareTrail: 24, flareSparks: 16, shards: 1200 },
   lowest: { beamSeg: 4, beamSmoke: false, beamHalo: false, beamShimmer: false, dotLight: false, flareLights: 1, flareGain: 1, flareTrail: 12, flareSparks: 0, shards: 600 },
 };
+/**
+ * The modules' sections of the presets (PLAN3 EA: one setting drives them all; the Graphics menu and
+ * the governor's steps reach each). Each module reads its own through presetOf(level)[key] or
+ * tiersOf(key) (its old table's name kept for it: APE_TIERS = tiersOf('apes')).
+ *   apes, monkeys     the sculpted creatures (render/apes.js, render/monkeys.js): cell × the sculpt's grid,
+ *                     shells of hair on the nearest, lod m to the middle and far level, far m, near: how many at the finest
+ *   fish              the sea's schools (render/seaLife.js): far m, frac of a school's fish drawn, detail
+ *   sky               the night sky (render/nightSky.js): starMag the faintest star, milky, meteors' pool, aurora, auroraSeg, twinkle
+ *   marks             the ground's marks (render/groundMarks.js): radius m, tiles, prints, shadow, micro
+ *   dust, dustDraw    the dust off the ground: its grid (sim/groundDust.js: cell m, n cells, hz) and its volume
+ *                     drawn (render/groundDust.js: slices, sunSteps, hz uploads a second)
+ *   commandWall       the monitor wall's headcams (render/commandWall.js): res px, perFrame, hz, near m
+ *   brass, mags       how many spent cases and dropped magazines may lie (render/brass.js)
+ *   fx                the soldiers' kit that shows (FX_TIERS above)
+ */
+export const TIER_SECTIONS = {
+  apes: {
+    // cell: × the sculpt's grid; shells: of hair on the nearest; lod: m to the middle and the far level of detail; far: m, not drawn past it
+    // near: how many apes at once get the finest level (the nearest ones; the rest of a troop close by the middle one)
+    // (the nearest on high ~80k triangles, its shells included: render/creatureSculpt.js's grid, the shells over the coarsest level)
+    ultra: { cell: 1, shells: 12, lod: [10, 30], far: 240, near: 5 },
+    high: { cell: 1.3, shells: 9, lod: [8, 24], far: 200, near: 3 },
+    medium: { cell: 1.6, shells: 6, lod: [6, 19], far: 160, near: 2 },
+    low: { cell: 2, shells: 4, lod: [4.5, 15], far: 120, near: 1 },
+    lowest: { cell: 2.5, shells: 2, lod: [3.5, 11], far: 90, near: 1 },
+  }, // (was APE_TIERS, render/apes.js)
+  monkeys: {
+    // cell: × the sculpt's grid; shells of hair on the nearest; lod: m to the middle and the far level; far: not drawn past it; near: how many at the finest at once
+    // (the nearest on high ~35k triangles with its shells)
+    ultra: { cell: 1.2, shells: 8, lod: [5, 16], far: 140, near: 4 },
+    high: { cell: 1.6, shells: 6, lod: [4, 13], far: 120, near: 3 },
+    medium: { cell: 1.9, shells: 4, lod: [3, 10], far: 100, near: 2 },
+    low: { cell: 2.2, shells: 3, lod: [2.2, 8], far: 80, near: 1 },
+    lowest: { cell: 2.6, shells: 2, lod: [1.6, 6], far: 60, near: 1 },
+  }, // (was MONKEY_TIERS, render/monkeys.js)
+  fish: {
+    ultra: { far: 95, frac: 1, detail: 1.25 },
+    high: { far: 70, frac: 1, detail: 1 },
+    medium: { far: 55, frac: 0.8, detail: 0.8 },
+    low: { far: 40, frac: 0.55, detail: 0.6 },
+    lowest: { far: 30, frac: 0.35, detail: 0.5 },
+  }, // (was FISH_TIERS, render/seaLife.js)
+  sky: {
+    ultra: { starMag: 6.0, milky: 3, meteors: 10, aurora: 4, auroraSeg: 160, twinkle: 1 },
+    high: { starMag: 6.0, milky: 3, meteors: 8, aurora: 3, auroraSeg: 120, twinkle: 1 },
+    medium: { starMag: 5.5, milky: 2, meteors: 4, aurora: 2, auroraSeg: 72, twinkle: 1 },
+    low: { starMag: 5.0, milky: 1, meteors: 3, aurora: 1, auroraSeg: 48, twinkle: 0.7 },
+    lowest: { starMag: 4.5, milky: 0, meteors: 2, aurora: 1, auroraSeg: 32, twinkle: 0.5 },
+  }, // (was SKY_TIERS, render/nightSky.js)
+  marks: {
+    ultra: { radius: 75, tiles: 240, prints: 4000, shadow: 6, micro: 1 },
+    high: { radius: 55, tiles: 160, prints: 3000, shadow: 5, micro: 1 },
+    medium: { radius: 40, tiles: 100, prints: 1800, shadow: 4, micro: 1 },
+    low: { radius: 28, tiles: 56, prints: 900, shadow: 2, micro: 0 },
+    lowest: { radius: 18, tiles: 28, prints: 350, shadow: 0, micro: 0 },
+  }, // (was MARKS_TIERS, render/groundMarks.js)
+  dustDraw: {
+    ultra: { slices: 48, sunSteps: 16, hz: 15 },
+    high: { slices: 32, sunSteps: 12, hz: 12 },
+    medium: { slices: 22, sunSteps: 10, hz: 10 },
+    low: { slices: 14, sunSteps: 6, hz: 6 },
+    lowest: { slices: 8, sunSteps: 4, hz: 5 },
+  }, // (was DUST_DRAW, render/groundDust.js)
+  dust: {
+    ultra: { cell: 0.5, n: [88, 22, 88], hz: 12 },
+    high: { cell: 0.6, n: [72, 19, 72], hz: 10 },
+    medium: { cell: 0.75, n: [50, 15, 50], hz: 8 },
+    low: { cell: 0.9, n: [38, 12, 38], hz: 6 },
+    lowest: { cell: 1.2, n: [24, 9, 24], hz: 5 },
+  }, // (was DUST_TIERS, sim/groundDust.js)
+  commandWall: {
+    ultra: { res: 320, perFrame: 3, hz: 10, near: 40 },
+    high: { res: 240, perFrame: 2, hz: 6, near: 35 },
+    medium: { res: 160, perFrame: 2, hz: 4, near: 30 },
+    low: { res: 112, perFrame: 1, hz: 2, near: 25 },
+    lowest: { res: 64, perFrame: 1, hz: 1, near: 15 },
+  }, // (was COMMAND_WALL, render/commandWall.js)
+  brass: { ultra: 320, high: 200, medium: 120, low: 60, lowest: 24 }, // (was BRASS_CAP, render/brass.js)
+  mags: { ultra: 32, high: 20, medium: 12, low: 8, lowest: 4 }, // (was MAG_CAP, render/brass.js)
+  fx: FX_TIERS,
+};
+for (const L of QUALITY_LEVELS) for (const [k, S] of Object.entries(TIER_SECTIONS)) QUALITY_PRESETS[L][k] = S[L];
+/** A section across the tiers: { ultra, high, medium, low, lowest } (the presets' own objects). */
+export const tiersOf = (key) => Object.fromEntries(QUALITY_LEVELS.map((L) => [L, QUALITY_PRESETS[L][key]]));
 /** The effects' tier of a preset (presetOf's; none: high). */
 export const fxOf = (preset) => FX_TIERS[preset?.name] ?? FX_TIERS.high;
 

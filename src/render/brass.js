@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CASES, MAGS } from '../sim/brass.js';
+import { tiersOf } from './quality.js';
 
 /**
  * Spent cases and dropped magazines (sim/brass.js) drawn instanced: one InstancedMesh of brass
@@ -10,8 +11,8 @@ import { CASES, MAGS } from '../sim/brass.js';
  * How many may lie (by the quality tier, render/quality.js): BRASS_CAP; set on the world each frame
  * the tier changes (the sim drops the oldest past it).
  */
-export const BRASS_CAP = { ultra: 320, high: 200, medium: 120, low: 60, lowest: 24 };
-export const MAG_CAP = { ultra: 32, high: 20, medium: 12, low: 8, lowest: 4 };
+export const BRASS_CAP = tiersOf('brass'); // (render/quality.js: the presets' `brass`)
+export const MAG_CAP = tiersOf('mags'); // (render/quality.js: the presets' `mags`)
 const MAXC = 320, MAXM = 32;
 /** The bullet cam's round by weapon (m: across, long): 5.56 mm, 7.62 mm, 9 mm. */
 export const ROUND_SIZE = { rifle: { d: 0.0057, len: 0.023 }, carbine: { d: 0.0057, len: 0.023 }, marksman: { d: 0.0078, len: 0.029 }, mg: { d: 0.0078, len: 0.029 }, pistol: { d: 0.009, len: 0.015 }, secondary: { d: 0.009, len: 0.015 } };

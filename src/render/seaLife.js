@@ -5,6 +5,7 @@ import { addUnderwater, WATER_UNIFORMS } from './waterSurface.js';
 import { WATER_GLSL } from './waterOptics.js';
 import { fishGeometry, fishFragment } from './fishLook.js';
 import { patchShader } from './shaderPatch.js';
+import { tiersOf } from './quality.js';
 
 /**
  * Sea life drawn (models/seaLife.js; sim/seaLife.js w.marine), all of it under the water's look
@@ -41,13 +42,7 @@ import { patchShader } from './shaderPatch.js';
  * (how many of a school's fish), detail (their meshes: rings along the body, points round it,
  * render/fishLook.js fishGeometry).
  */
-export const FISH_TIERS = {
-  ultra: { far: 95, frac: 1, detail: 1.25 },
-  high: { far: 70, frac: 1, detail: 1 },
-  medium: { far: 55, frac: 0.8, detail: 0.8 },
-  low: { far: 40, frac: 0.55, detail: 0.6 },
-  lowest: { far: 30, frac: 0.35, detail: 0.5 },
-};
+export const FISH_TIERS = tiersOf('fish'); // (render/quality.js: the presets' `fish`)
 const CHUNK = 16;
 const T = { value: 0 }; // (seconds: the sway and the wag)
 const WAVE = { value: 0.3 }; // (the sea's height: how much the plants sway)

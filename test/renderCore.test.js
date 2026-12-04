@@ -378,3 +378,28 @@ test('every shader patch goes through patchShader (no `onBeforeCompile =` left i
   walk(new URL('../src/', import.meta.url));
   assert.deepEqual(bad, []);
 });
+
+// ---------------------------------------------------------------------------- one quality table
+test("the modules' tier tables are sections of render/quality.js's presets: one setting drives them all", async () => {
+  const Q = await import('../src/render/quality.js');
+  const mods = {
+    apes: ['../src/render/apes.js', 'APE_TIERS'],
+    monkeys: ['../src/render/monkeys.js', 'MONKEY_TIERS'],
+    fish: ['../src/render/seaLife.js', 'FISH_TIERS'],
+    sky: ['../src/render/nightSky.js', 'SKY_TIERS'],
+    marks: ['../src/render/groundMarks.js', 'MARKS_TIERS'],
+    dustDraw: ['../src/render/groundDust.js', 'DUST_DRAW'],
+    dust: ['../src/sim/groundDust.js', 'DUST_TIERS'],
+    commandWall: ['../src/render/commandWall.js', 'COMMAND_WALL'],
+    brass: ['../src/render/brass.js', 'BRASS_CAP'],
+    mags: ['../src/render/brass.js', 'MAG_CAP'],
+  };
+  for (const [key, [file, name]] of Object.entries(mods)) {
+    const T = (await import(file))[name];
+    for (const [k, L] of Q.QUALITY_LEVELS.entries()) {
+      assert.ok(Q.presetOf(k)[key] != null, `${L}.${key}`);
+      assert.equal(T[L], Q.presetOf(k)[key], `${name}.${L} is the preset's own`);
+    }
+  }
+  assert.equal(Q.presetOf(1).fx, Q.FX_TIERS.high);
+});
