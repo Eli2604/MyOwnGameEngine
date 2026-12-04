@@ -207,6 +207,35 @@ of day, the tornado's and the webs' hour. The simulation's own `sim.sky` (the mo
 aurora: the agents' night sight) stays on sim/sky.js `skyState`. sim/foliage.js `dayOf` (its own
 default day, the leaves' phenology) is left.
 
+## The wind at a point (src/sim/wind.js)
+
+PLAN3 EH (the [audit](engine-audit.md#18-wind-at-a-point-p3-s)'s #18). The weather gives the wind
+2 m over open ground (`windSpeed` m/s, `windDir` the way it blows towards: 0 +x, 90 +z). Everything
+that is blown asks **`windAt(sim, x, y, z, out?, o?)`** → `{ vx, vy, vz, speed, inside }`: the
+simulation's air where it runs (sim/airAt.js: the grid's velocity with its lee and gaps, the fans and
+hoses, a rotor's wash and a blast's wind), else the weather's by the height (`o.above`, default y)
+over land (a power law, at most ×1.3, as the air model lays it on) or over the sea (`o.sea`: the log
+profile, roughness 0.2 mm), with the weather's gusts when `o.gusts` (a smooth ±15 %, ±30 % when the
+weather is changeable, travelling down the wind, no random draw), `o.air: false` the weather's only.
+
+| call | what |
+|---|---|
+| `windAt(sim, x, y, z, out, o)` | the wind at a point (above) |
+| `weatherWind(W, out?)` | the weather's 2 m wind as `[x, 0, z]` (a bullet's drift, hail's slant, a dog's scent, the rain) |
+| `windHeading(W)` | the unit way it blows `[x, z]` (sand and snow drifting, a tornado's track, a ship's lee, a turbine's yaw) |
+| `windProfile(h, sea?)` | × the 2 m wind at a height (the air model's own, sim/air.js and airPressure.js) |
+| `gustAt(W, t, x, z)` | × the wind of the gusts there and then |
+
+Moved onto it: editor/windMap.js `windAt` (the general one, in the editor), sim/waveSpray.js `seaWind`
+(the spray's and a whale's blow's wind), sim/bulletFlight.js `windVec` (bullets, the camera round,
+hail, the walk's aim), sim/airPressure.js `windProfile`, the weather part of sim/carWind.js
+`windAtCar` (its own per-car gusts kept: a car's turbulence near the ground), sim/foliage.js's low wind,
+and the vector reads in the animals, dogs, flares, senses, blood in water (it had x and z swapped),
+a man's weather, sand, snow drift, clouds, the tornado, traffic, the voyages, a frigate's anchorage
+and lee, the turbines, render/view.js's particles, rain, hail and the fur. Angles kept as angles (not
+a vector): the waves' direction (sim/buoyancy.js), a ship's head to wind (ship/tactics.js), the snow
+field's remembered direction.
+
 ## Parameters where 0 means "auto"
 
 About 25 model parameters use 0 for "auto" or "none" (a car's `mass` and `batteryKWh`, a city

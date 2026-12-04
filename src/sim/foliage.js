@@ -7,6 +7,7 @@ import { F_LIQUID } from './world.js';
 import { airAt as airCell } from './airAt.js';
 import { shelterAt } from './windShelter.js';
 import { airShakeAt } from './shake.js';
+import { windHeading, weatherWind } from './wind.js';
 const GV = [0, -9.81, 0]; // (a gravity zone's pull: sim/gravity.js)
 
 /**
@@ -20,8 +21,7 @@ function windLow(w, p, out, W) {
   airAt(w, p, out, W);
   const U = W?.windSpeed ?? 0;
   if (U < 0.5 || !w.nx || !w.colTop) return out;
-  const d = ((W?.windDir ?? 0) * Math.PI) / 180;
-  const ux = Math.cos(d), uz = Math.sin(d);
+  const [ux, uz] = windHeading(W);
   let f = shelterAt(w, p[0], p[2], ux, uz);
   // (right in front of a wall, a kerb, a car: the wind there stalls, the eddy at its foot; what is
   // blown at it stays at its foot, in a corner most of all, and is not lifted up its face)
@@ -65,8 +65,7 @@ function airAt(w, p, out, W) {
   if (cell.inside) {
     out[0] = cell.vx; out[1] = cell.vy; out[2] = cell.vz;
   } else {
-    const u = W?.windSpeed ?? 0, d = ((W?.windDir ?? 0) * Math.PI) / 180;
-    out[0] = u * Math.cos(d); out[1] = 0; out[2] = u * Math.sin(d);
+    weatherWind(W, out);
     if (w.shake) airShakeAt(w, p, out); // (a rotor's wash, a jet's wake, a blast: sim/shake.js; inside the grid airAt has it)
   }
   return out;

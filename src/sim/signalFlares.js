@@ -2,6 +2,7 @@ import { emitSound } from '../ai/perception.js';
 import { sideOf } from '../ai/sides.js';
 import { periodMan } from '../ai/comms.js';
 import { groundAt } from './ground.js';
+import { weatherWind } from './wind.js';
 
 /**
  * The flare gun (pure logic, no three.js): a signal flare to call for help, an illumination
@@ -56,9 +57,8 @@ const G = 9.81;
 const d2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const BEARING = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 const windOf = (sim) => {
-  const W = sim.weather ?? {};
-  const u = W.windSpeed ?? 0, a = ((W.windDir ?? 0) * Math.PI) / 180;
-  return [u * Math.cos(a), u * Math.sin(a)];
+  const v = weatherWind(sim.weather);
+  return [v[0], v[2]];
 };
 /** Has he a flare of that kind to fire? (a man of an age before them: no) */
 export function hasFlare(m, kind = 'signal', era = null) {

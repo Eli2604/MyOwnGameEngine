@@ -3,6 +3,7 @@ import { groundMaterial } from './impact.js';
 import { sandAt } from './sand.js';
 import { dustAt as dustVolumeAt, DUST } from './groundDust.js';
 import { simRandom } from './rng.js';
+import { weatherWind } from './wind.js';
 
 /**
  * The senses dulled (PLAN3 DF): a man blinded by a flash or by dust, deafened and made dizzy by a
@@ -244,8 +245,8 @@ export function stepDulled(sim, dt) {
   const w = sim.world;
   const W = sim.weather ?? {};
   const u = W.windSpeed ?? 0;
-  const a = ((W.windDir ?? 0) * Math.PI) / 180;
-  const wind = [W.windX ?? Math.cos(a) * u, W.windZ ?? Math.sin(a) * u];
+  const wv = weatherWind(W);
+  const wind = [wv[0], wv[2]];
   stepClouds(w, dt, wind);
   const dusty = !!w.dustClouds?.length || (u > DULL.dust.storm && !!w.sand && !w.sand.none) || (!!w.groundDust?.rho && !w.groundDust.empty);
   if (!dusty && !w.enemies?.some((e) => e.dulled)) return;

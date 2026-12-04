@@ -21,6 +21,7 @@ import { captainOrder } from './battle.js';
 import { friends } from './nations.js';
 import { LANDS } from '../models/fantasyIsland.js';
 import { simRandom } from '../sim/rng.js';
+import { windHeading } from '../sim/wind.js';
 
 /**
  * The frigate in the simulation's world (src/ship/frigateSim.js): every 'frigate' prop
@@ -1416,9 +1417,8 @@ export function sailDemo(sim, F, opts = {}) {
   // (refused: a fire aboard, F.refused)
   if (F.mode === 'berth') return null;
   const s = F.ship;
-  const a = ((sim.weather?.windDir ?? 0) * Math.PI) / 180;
   // (the wind's way (u) and across it (n): the marks laid out across the wind, a little down it)
-  const u = [Math.cos(a), Math.sin(a)], n = [-Math.sin(a), Math.cos(a)];
+  const u = windHeading(sim.weather), n = [-u[1], u[0]];
   // (alongside a quay: warped off it to her anchorage first, sideways on her warps, before she lets go;
   // his marks and where he comes to anchor again are laid from there: src/ship/shipyard.js gives F.anchorage)
   const A = F.anchorage ?? null;

@@ -17,7 +17,7 @@ import { rot, waveHeight } from '../sim/buoyancy.js';
  *
  * env: wind { speed (m/s at 2 m over the sea, as the weather gives it), dir (degrees: where it
  * blows to, as the weather's windDir) } — over the sea it grows with height (the log profile:
- * sim/waveSpray.js seaWind), ~25 % more at the yards; waves: the weather's spectrum (sim/waveSpray.js
+ * sim/wind.js windAt, { sea: true }), ~25 % more at the yards; waves: the weather's spectrum (sim/waveSpray.js
  * seaWaves) or null; t: the waves' clock; floor(x, z): the sea bed's height; eye: the camera
  * (near it the sails are cloth: farther than LOD.near, flat panels, the cloth dropped); hooks
  * (the world: src/ship/frigateWorld.js): { hit(p0, p1), strike(ball, hit), splash(e), sediment(e) }.

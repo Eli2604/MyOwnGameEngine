@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cloudLayer, cloudTarget, newCloudLife, stepCloudLife, cloudStage, cloudDensity, cloudField, rainShaftAt, rainShaftParams, stormCoreNear, CLOUD_LIFE } from '../src/sim/clouds.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { windAt, windSamples, arrowShapes, streamlines, streamShapes, windColor, windLegend, WIND_RAMP } from '../src/editor/windMap.js';
+import { windAt } from '../src/sim/wind.js';
+import { windSamples, arrowShapes, streamlines, streamShapes, windColor, windLegend, WIND_RAMP } from '../src/editor/windMap.js';
 import { scatter, FORESTS } from '../src/models/vegetation.js';
 import { TREE_KINDS, grownSize } from '../src/models/treeKinds.js';
 import tree from '../src/models/tree.js';
@@ -149,7 +150,7 @@ test('the wind on the map: arrows along the wind, longer and warmer-coloured whe
   const A3 = arrowShapes({ pts: [{ p: [0, 2, 0], v: [3, 3, 0], speed: Math.hypot(3, 3) }], max: 5, cell: 2 }, { flat: false });
   assert.ok(A3.tris[19] > A3.tris[1], 'rising');
   // outside the air's grid: the weather's wind by its height (stronger up)
-  const lo = windAt(sim, [500, 1, 500], {}, 1), hi = windAt(sim, [500, 20, 500], {}, 20);
+  const lo = windAt(sim, 500, 1, 500), hi = windAt(sim, 500, 20, 500);
   assert.ok(hi.speed > lo.speed && Math.abs(lo.vz) > 10 * Math.abs(lo.vx));
 });
 

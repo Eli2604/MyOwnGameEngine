@@ -1,3 +1,4 @@
+import { windHeading } from './wind.js';
 /**
  * The clouds (PLAN2 E): a layer at its base height (weather.cloudBase, m), its cover (0 a clear sky
  * .. 1 overcast; weather.clouds, or -1: from the sunshine), its kind: cumulus (heaps, flat bases,
@@ -139,7 +140,7 @@ export function cloudLayer(weather = {}, t = 0, life = null) {
   // the heaps by their growth (deepening the more as they tower), the sheet over them
   const P = (k, f = g) => lerp(lerp(Cu[k], Cb[k], f), St[k], sh);
   const kind = life ? (sh >= 0.5 ? 'stratus' : g >= 0.6 ? 'storm' : 'cumulus') : set ?? cloudKind(weather);
-  const rad = ((weather.windDir ?? 0) * Math.PI) / 180;
+  const [ux, uz] = windHeading(weather);
   const U = (weather.windSpeed ?? 0) * P('aloft') + 2; // (a breeze aloft even on a still day)
   // (the rain's nimbus: the heavier it falls the darker the cloud it falls from)
   const dark = Math.min(0.85, P('dark') + Math.min(0.4, (weather.rain ?? 0) / 40));
@@ -157,8 +158,8 @@ export function cloudLayer(weather = {}, t = 0, life = null) {
   return {
     kind, cover, base, scale: P('scale', 0), scale2: Cu.scale * CLOUD_LIFE.mergeScale, merge,
     edge: P('edge'), soft: P('soft'), dark, thick: P('thick', g * g), heap: P('heap'), dens: P('dens', g * g),
-    growth: g, sheet: sh, rain, virga, lean: [(Math.cos(rad) * wU) / 7, (Math.sin(rad) * wU) / 7],
-    drift: [Math.cos(rad) * U * t, Math.sin(rad) * U * t],
+    growth: g, sheet: sh, rain, virga, lean: [(ux * wU) / 7, (uz * wU) / 7],
+    drift: [ux * U * t, uz * U * t],
   };
 }
 

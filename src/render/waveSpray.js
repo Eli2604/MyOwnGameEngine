@@ -1,8 +1,8 @@
 import { LIVE } from './quality.js';
 import * as THREE from 'three';
-import { SprayCloud, KIND, seaWind, SPRAY } from '../sim/waveSpray.js';
+import { SprayCloud, KIND, SPRAY } from '../sim/waveSpray.js';
+import { windAt } from '../sim/wind.js';
 import { waveHeight } from '../sim/buoyancy.js';
-import { airAt } from '../sim/airAt.js';
 import { HULL } from '../sim/hullSpray.js';
 
 /**
@@ -231,7 +231,8 @@ export class WaveSprayRenderer {
     this.level = level;
     const spec = w.sea ? w.waveSpec : null;
     const wt = w.waveTime ? w.waveTime() : w.time ?? 0;
-    const mean = seaWind(weather, 10, [0, 0, 0]);
+    const A10 = windAt({ weather }, 0, 10, 0, (this._mean ??= {}), { sea: true });
+    const mean = [A10.vx, 0, A10.vz];
     // the new impacts: near ones throw all their spray, further ones less, far ones a few billows
     let n = 0;
     for (const I of w.waveImpacts ?? []) {
@@ -254,19 +255,17 @@ export class WaveSprayRenderer {
     this.stats.impacts = n;
     // the spray's air: the air simulation's where it reaches, else the weather's over the sea
     const air = this._air;
-    const hasAir = !!w.vx && w.anx > 0;
+    const S = (this._windSim ??= {});
+    S.world = w.vx && w.anx > 0 ? w : null;
     const env = (this.env ??= {
       wind: (x, y, z, o) => {
-        if (hasAir) {
-          airAt(this.world, [x, y, z], air);
-          if (air.inside) {
-            o[0] = air.vx;
-            o[1] = air.vy;
-            o[2] = air.vz;
-            return o;
-          }
-        }
-        return seaWind(this.weatherNow, y - this.level, o);
+        // (sim/wind.js: the air's where it reaches, else the weather's over the sea at that height)
+        S.weather = this.weatherNow;
+        windAt(S, x, y, z, air, { sea: true, above: y - this.level });
+        o[0] = air.vx;
+        o[1] = air.vy;
+        o[2] = air.vz;
+        return o;
       },
       seaY: (x, z) => {
         if (!this.spec) return this.level;

@@ -1,5 +1,6 @@
 import { waterStirAt } from './stirrers.js';
 import { waterDepthAt } from './waterWake.js';
+import { weatherWind } from './wind.js';
 
 /**
  * Blood in the water (PLAN3 DD): what a wound bleeds into a pond, a river or the sea (a drop
@@ -161,8 +162,9 @@ export function stepBloodWater(sim, dt, opts = {}) {
   B.acc = 0;
   const t0 = performance.now();
   const W = sim.weather ?? w.weather ?? {};
-  const wa = ((W.windDir ?? 0) * Math.PI) / 180;
-  B.wind = [Math.sin(wa) * (W.windSpeed ?? 0), Math.cos(wa) * (W.windSpeed ?? 0)];
+  // (the weather's wind, [x, z]: sim/wind.js; was [sin, cos], x and z swapped)
+  const wv = weatherWind(W);
+  B.wind = [wv[0], wv[2]];
   B.Hs = w.waveSpec?.Hs ?? 0;
   // the tiles' water read again now and then
   for (const t of B.tiles.values()) if ((t.lay += step) > BLOOD.layout) layTile(w, t, B.wind, B.Hs);

@@ -10,7 +10,8 @@
  * w.camRounds = [{ id, weapon, p, v, pts ([x, y, z, t]), t, tof, end, from, dir, shot (shoot's options),
  *                  arrived, hit, lingerT }]
  */
-import { flyRound, windVec } from './bulletFlight.js';
+import { flyRound } from './bulletFlight.js';
+import { weatherWind } from './wind.js';
 import { raySolid, hitZone, shoot } from './wounds.js';
 import { idCounter } from './ids.js';
 
@@ -46,7 +47,7 @@ export function spawnCamRound(sim, from, dir, shot = {}, o = {}) {
   const weapon = shot.weapon ?? o.weapon ?? 'rifle';
   const range = shot.range ?? o.range ?? 80;
   const pr = probeShot(sim, from, d, range, { shooter: shot.shooter, ignore: shot.ignore });
-  const F = flyRound(weapon, from, d, { range: Math.max(1, pr.t * Math.hypot(d[0], d[2])), velK: o.velK, wind: windVec(sim.weather), every: 2 });
+  const F = flyRound(weapon, from, d, { range: Math.max(1, pr.t * Math.hypot(d[0], d[2])), velK: o.velK, wind: weatherWind(sim.weather), every: 2 });
   // bend the path so it ends where the hitscan ends (the curve kept: a share of the miss each step)
   const last = F.pts[F.pts.length - 1];
   const miss = [pr.p[0] - last[0], pr.p[1] - last[1], pr.p[2] - last[2]];

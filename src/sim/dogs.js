@@ -5,6 +5,7 @@ import { mudAt } from './mud.js';
 import { groundMaterial } from './impact.js';
 import { simRandom } from './rng.js';
 import { routeStep } from './nav.js';
+import { weatherWind } from './wind.js';
 
 /**
  * Dogs (PLAN3 U): a working dog (a shepherd's build) with its handler, its senses and its skills.
@@ -223,9 +224,8 @@ export function smellRange(d, man, wind = [0, 0], air = null) {
   return k * (down > 0 ? 10 + 45 * down * Math.min(1, U / 3) * thin : 8 + 4 * down);
 }
 const windOf = (sim) => {
-  const W = sim.weather ?? {};
-  const u = W.windSpeed ?? 0, a = ((W.windDir ?? 0) * Math.PI) / 180;
-  return [u * Math.cos(a), u * Math.sin(a)];
+  const v = weatherWind(sim.weather);
+  return [v[0], v[2]];
 };
 
 /** Who it is after (hostile to it): what it senses of them { man, d, how } (the nearest). */

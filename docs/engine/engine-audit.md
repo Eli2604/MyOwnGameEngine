@@ -34,7 +34,7 @@ two, **M** a week, **L** more (a phase of its own).
 | 15 | [Glass shards](#15-glass-shards-p2-s) | 2 shard renderers for one break | P2 | S — **done (EA)** |
 | 16 | [Quality tiers](#16-quality-tiers-outside-renderqualityjs-p2-s) | 10 tier tables outside render/quality.js | P2 | S — **done (EA)**, but the metre LODs |
 | 17 | [Clock, day and sun](#17-clock-day-and-sun-p3-s) | ~~3 `clockOf`, `hourOf`, a fixed 7–19 day, `sunNow` probing 6 places~~ Done (EH: sim/clock.js `timeOf`) | P3 | S |
-| 18 | [Wind at a point](#18-wind-at-a-point-p3-s) | ~89 direct reads of `windSpeed`/`windDir`; 6 wind functions, the general one in editor/ | P3 | S |
+| 18 | [Wind at a point](#18-wind-at-a-point-p3-s) | ~~~89 direct reads of `windSpeed`/`windDir`; 6 wind functions, the general one in editor/~~ Done (EH: sim/wind.js `windAt`) | P3 | S |
 | 19 | [Vehicle engine voices](#19-vehicle-engine-voices-p3-s) | 3 near-copies (boat, car, heli voices) | P3 | S |
 | 20 | [A body flung](#20-a-body-flung-p3-m) | 3 flight models (sim/thrown.js, bodyRagdoll throwBody, deckRagdoll) | P3 | M |
 | 21 | [Poses and frames](#21-poses-and-frames-p3-m) | ~10 per-kind `xToWorld`/`worldToX`/`xRot` | P3 | M |
@@ -601,7 +601,12 @@ general function, in the editor), sim/waveSpray.js:820 `seaWind` (log profile ov
 sim/bulletFlight.js:37 `windVec`, sim/carWind.js:59 `windAtCar`, sim/foliage.js (low over the ground).
 The direction convention agrees today. **Fix:** move `windAt` to sim/wind.js with the height profile
 (land or sea roughness) and gusts; the copies call it; a fire's draught, a bullet's drift and a
-flag then feel the same wind.
+flag then feel the same wind. **Done (EH, `smallMerges`):** sim/wind.js `windAt(sim, x, y, z, out, { above,
+sea, gusts, air })` (airAt where the air runs, else the weather by height over land or sea, gusts by time and
+place), `weatherWind`, `windHeading`, `windProfile` (from airPressure), `gustAt`; windMap's `windAt`, `seaWind`,
+`windVec` gone, carWind's and foliage's weather part on it, ~25 vector reads moved (sim/bloodWater.js had x and z
+swapped). Scalar reads of `windSpeed` (a storm's threshold) and the angles (waves, a ship's head to wind) stay.
+See [sim-core.md](sim-core.md#the-wind-at-a-point-srcsimwindjs).
 
 ## 19. Vehicle engine voices (P3, S)
 

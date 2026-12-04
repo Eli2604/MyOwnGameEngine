@@ -7,6 +7,7 @@ import { applyMelee, stepKnocked } from '../ai/melee.js';
 import { CLIP, CREW_CLIPS } from './crewClips.js';
 import { headToWind } from './frigatePilot.js';
 import { rowBoatHull } from '../sim/buoyancy.js';
+import { windHeading } from '../sim/wind.js';
 
 /**
  * A captain's tactics beyond the gunnery (src/ship/battle.js calls these): what to do when she is
@@ -795,8 +796,8 @@ export function abandonShip(sim, F) {
   s.steer(null);
   s.helm(0);
   // the lee side (away from the wind): the boats and the men go down it
-  const wa = ((sim.weather?.windDir ?? 0) * Math.PI) / 180;
-  const qw = s.toShip([s.body.X + Math.cos(wa) * 10, s.body.Y, s.body.Z + Math.sin(wa) * 10]);
+  const [ux, uz] = windHeading(sim.weather);
+  const qw = s.toShip([s.body.X + ux * 10, s.body.Y, s.body.Z + uz * 10]);
   const lee = qw[2] >= 0 ? 1 : -1;
   const boats = s.L.boats.map((Bt) => ({ id: Bt.id, room: Math.round(Bt.length * BOATS.room), men: [], p: null, yaw: s.body.yaw, at: [Bt.at[0], 0, lee * 8.5], afloat: false, length: Bt.length, beam: Bt.beam, depth: Bt.depth ?? 0.8 }));
   F.abandoned = { t: 0, lee, boats, swimmers: [], drowned: 0, saved: 0, taken: 0, task: { kind: 'abandon', done: false, men: [] } };

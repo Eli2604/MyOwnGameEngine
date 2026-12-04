@@ -48,3 +48,35 @@ test('clock: the year seconds, the running clock and its speed', () => {
   assert.notEqual(timeOf(W), a);
   assert.equal(timeOf(W).hour, 10);
 });
+
+import { windAt, weatherWind, windHeading, windProfile, gustAt } from '../src/sim/wind.js';
+
+test('wind: one windAt for the air, the weather by height over land and sea, and its gusts', () => {
+  const W = { windSpeed: 5, windDir: 90 };
+  const sim = { world: {}, weather: W };
+  // the weather's 2 m wind, towards +z (90°)
+  const v = weatherWind(W);
+  assert.ok(Math.abs(v[0]) < 1e-9 && v[1] === 0 && Math.abs(v[2] - 5) < 1e-9);
+  assert.deepEqual(windHeading({ windDir: 0 }), [1, 0]);
+  const a2 = windAt(sim, 3, 2, 4);
+  assert.ok(!a2.inside && Math.abs(a2.vz - 5) < 1e-9 && Math.abs(a2.speed - 5) < 1e-9, '×1 at 2 m');
+  // over land: less near the ground, more aloft, at most ×1.3; over the sea the log profile
+  assert.ok(windAt(sim, 0, 0.3, 0).speed < 4.5 && Math.abs(windAt(sim, 0, 200, 0).speed - 6.5) < 1e-9);
+  const sea10 = windAt(sim, 0, 10, 0, {}, { sea: true }).speed;
+  assert.ok(Math.abs(sea10 - 5 * windProfile(10, true)) < 1e-9 && sea10 > 5.5 && sea10 < 6.5);
+  // `above`: the profile for a height over the ground (not the world's y)
+  assert.ok(Math.abs(windAt(sim, 0, 102, 0, {}, { above: 2 }).speed - 5) < 1e-9);
+  // the gusts: smooth, within ±15 % (±30 % when changeable), the same for everything at a place and time
+  let lo = 9, hi = 0;
+  for (let t = 0; t < 120; t += 0.25) {
+    const g = gustAt(W, t, 10, 20);
+    lo = Math.min(lo, g);
+    hi = Math.max(hi, g);
+  }
+  assert.ok(lo >= 0.85 - 1e-9 && hi <= 1.15 + 1e-9 && hi - lo > 0.1, `gusts ${lo}..${hi}`);
+  assert.ok(gustAt({ ...W, vary: 'changeable' }, 3, 0, 0) !== gustAt(W, 3, 0, 0));
+  const g1 = windAt({ world: { time: 7 }, weather: W }, 1, 2, 1, {}, { gusts: true });
+  assert.ok(Math.abs(g1.speed - 5 * gustAt(W, 7, 1, 1)) < 1e-9);
+  // no wind: still air
+  assert.equal(windAt({ weather: {} }, 0, 5, 0).speed, 0);
+});

@@ -1,5 +1,6 @@
 import { windShelter } from './windShelter.js';
 import { carWinter, groundSnowNear } from './carWinter.js';
+import { windHeading } from './wind.js';
 
 /**
  * Snow blown by the wind (as sim/sand.js blows sand). Over the snow field (sim/snow.js: its cells,
@@ -109,8 +110,7 @@ export function stepSnowDrift(sim, dt, D = {}) {
   F.acc = 0;
   const W = sim.weather ?? {};
   const U = Math.max(0, W.windSpeed ?? 0);
-  const rad = ((W.windDir ?? 0) * Math.PI) / 180;
-  const ux = Math.cos(rad), uz = Math.sin(rad);
+  const [ux, uz] = windHeading(W);
   F.U = U;
   F.ux = ux;
   F.uz = uz;

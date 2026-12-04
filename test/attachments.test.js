@@ -10,7 +10,8 @@ import { Simulation } from '../src/sim/simulation.js';
 import { MAT } from '../src/sim/materials.js';
 import { defaultWeather } from '../src/sim/weather.js';
 import { shoot } from '../src/sim/wounds.js';
-import { dropAt, holdAt, chordDir, flyRound, windVec, ROUNDS } from '../src/sim/bulletFlight.js';
+import { dropAt, holdAt, chordDir, flyRound, ROUNDS } from '../src/sim/bulletFlight.js';
+import { weatherWind as windVec } from '../src/sim/wind.js';
 
 test('attachments change the sound (and how far it is heard), the recoil, the weight and the zoom', () => {
   const bare = attachEffects('rifle', { optic: 'none' });

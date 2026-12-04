@@ -9,7 +9,8 @@ import { O2_AIR } from './world.js';
 import { conserveO2 } from './oxygen.js';
 import { stirAir } from './stirrers.js';
 import { applyDrag } from './bodyAir.js';
-import { stepWindPressure, windProfile } from './airPressure.js';
+import { stepWindPressure } from './airPressure.js';
+import { windProfile } from './wind.js';
 import { stepGas } from './gas.js';
 import { zoneAirVelocity } from './timeZones.js';
 

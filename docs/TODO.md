@@ -216,7 +216,7 @@ One line each; the details are under the phase.
   - **Glass shards** (P2, S; [audit](engine/engine-audit.md#15-glass-shards-p2-s)): render/shards.js's event burst beside render/windows.js's drawn `w.shards`: a pane likely drawn breaking twice.
   - **Quality tiers** (P2, S; [audit](engine/engine-audit.md#16-quality-tiers-outside-renderqualityjs-p2-s)): APE, MONKEY, FISH, SKY, MARKS, DUST (×2), commandWall, BRASS_CAP, MAG_CAP tables into render/quality.js presets; metre LODs onto lod.js.
   - ~~**Clock, day and sun** (P3, S; [audit](engine/engine-audit.md#17-clock-day-and-sun-p3-s)): sim/clock.js for 3 `clockOf`, `hourOf`, animals' fixed 7–19 h day, power's `sunNow` probing 6 places.~~ Done (EH, branch `smallMerges`: sim/clock.js `timeOf`).
-  - **Wind at a point** (P3, S; [audit](engine/engine-audit.md#18-wind-at-a-point-p3-s)): sim/wind.js (editor/windMap.js `windAt` moved) for ~89 direct reads and 6 wind functions.
+  - ~~**Wind at a point** (P3, S; [audit](engine/engine-audit.md#18-wind-at-a-point-p3-s)): sim/wind.js (editor/windMap.js `windAt` moved) for ~89 direct reads and 6 wind functions.~~ Done (EH, branch `smallMerges`: sim/wind.js `windAt`).
   - **Vehicle engine voices** (P3, S; [audit](engine/engine-audit.md#19-vehicle-engine-voices-p3-s)): one pool for boatVoices, carVoices, heliVoices.
   - **A body flung** (P3, M; [audit](engine/engine-audit.md#20-a-body-flung-p3-m)): one `fling` for sim/thrown.js, bodyRagdoll throwBody, deckRagdoll.
   - **Poses and frames** (P3, M; [audit](engine/engine-audit.md#21-poses-and-frames-p3-m)): a `Pose { p, q }` for ~10 per-kind toWorld/toLocal/Rot functions.

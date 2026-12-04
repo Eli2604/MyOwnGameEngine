@@ -2,6 +2,7 @@ import { lanePos, laneEnd, dirFrom, turnPath, alongPath, lightOf, carRoute, turn
 import { newCar, boardCar, leaveCar } from '../sim/cars.js';
 import { driveTo } from '../ai/carDriver.js';
 import { surfaceGrip } from '../sim/groundContact.js';
+import { windHeading } from '../sim/wind.js';
 
 /**
  * The city's traffic (no three.js): cars, buses and the emergency services on the road graph of
@@ -343,8 +344,8 @@ export function carPose(city, c) {
   const W = city.sim?.weather;
   if (W?.windSpeed > 6 && c.s >= 0 && !c.phys) {
     const n = Math.hypot(_p[2], _p[3]) || 1;
-    const rad = ((W.windDir ?? 0) * Math.PI) / 180;
-    const cross = (Math.cos(rad) * -_p[3] + Math.sin(rad) * _p[2]) * (W.windSpeed / n);
+    const [ux, uz] = windHeading(W);
+    const cross = (ux * -_p[3] + uz * _p[2]) * (W.windSpeed / n);
     const tt = city.t ?? 0;
     const gust = Math.max(0, Math.sin(0.9 * tt + c.id * 1.7) * Math.sin(0.37 * tt + c.id));
     const off = Math.max(-0.5, Math.min(0.5, 0.012 * cross * gust * (c.h > 2 ? 1.8 : 1)));

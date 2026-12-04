@@ -12,6 +12,7 @@ import { simRandom } from './rng.js';
 import { groundAt as lookup } from './ground.js';
 import { routeStep } from './nav.js';
 import { timeOf } from './clock.js';
+import { weatherWind } from './wind.js';
 
 /**
  * Animals (models/animal.js): cats and their kin (a house cat, a tiger, a leopard, a lion),
@@ -147,9 +148,8 @@ function people(sim) {
 }
 
 const windOf = (sim) => {
-  const W = sim.weather ?? {};
-  const u = W.windSpeed ?? 0, a = ((W.windDir ?? 0) * Math.PI) / 180;
-  return [u * Math.cos(a), u * Math.sin(a)];
+  const v = weatherWind(sim.weather);
+  return [v[0], v[2]];
 };
 
 /** How far an animal smells a man from: downwind of him far, upwind only close (as a dog, sim/dogs.js; × its species' nose). */

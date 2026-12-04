@@ -1,5 +1,6 @@
 import { SUN_PEAK } from './weather.js';
 import { timeOf } from './clock.js';
+import { windHeading } from './wind.js';
 
 /**
  * Electric power off the grid: a wind turbine and a solar park feeding a camp (models/windTurbine.js,
@@ -65,7 +66,8 @@ export function stepTurbine(g, weather, dt, intact = true) {
   g.wind = v;
   // the rotor faces the wind: it looks the way the wind comes from (yaw: the direction the
   // rotor faces, radians in the x-z plane, 0 = +x)
-  const want = Math.atan2(-Math.sin(((weather.windDir ?? 0) * Math.PI) / 180), -Math.cos(((weather.windDir ?? 0) * Math.PI) / 180));
+  const [ux, uz] = windHeading(weather);
+  const want = Math.atan2(-uz, -ux);
   g.yaw ??= want;
   const err = wrap(want - g.yaw);
   const turn = ((g.yawRate ?? 6) * Math.PI) / 180 * dt;

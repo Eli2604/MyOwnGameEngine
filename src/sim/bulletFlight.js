@@ -34,13 +34,7 @@ export const RHO = 1.2, C_SOUND = 343, GRAV = 9.81;
 
 const roundOf = (weapon) => ROUNDS[weapon] ?? ROUNDS.rifle;
 
-/** The world's wind as a vector (m/s), from the weather. */
-export function windVec(weather) {
-  const U = weather?.windSpeed ?? 0;
-  if (!(U > 0)) return [0, 0, 0];
-  const a = ((weather.windDir ?? 0) * Math.PI) / 180;
-  return [Math.cos(a) * U, 0, Math.sin(a) * U];
-}
+// (the world's wind as a vector: sim/wind.js weatherWind, or windAt at a point)
 
 /**
  * The flight from `from` along `dir` (unit or not) at the weapon's muzzle velocity (× o.velK):

@@ -79,7 +79,8 @@ import { spawnCamRound } from '../sim/camRound.js';
 import { ejectCase, dropMag, portOf, pickUpMag as pickMagOffGround } from '../sim/brass.js';
 import { pickShard, shardStab, SHARD_BLADE } from '../sim/glassHurt.js';
 import { ShardMirror, SHARD_HOLD } from '../render/shardMirror.js';
-import { chordDir, windVec } from '../sim/bulletFlight.js';
+import { chordDir } from '../sim/bulletFlight.js';
+import { weatherWind } from '../sim/wind.js';
 import { BALLISTICS } from '../sim/wounds.js';
 import { attachToFigure } from '../operator/attachMeshes.js';
 import { cursor } from '../sim/events.js';
@@ -1290,7 +1291,7 @@ export class Walkthrough {
           continue;
         }
         // the round's drop and the wind at the range of what is aimed at (a long shot: hold over, as the reticle's dots show)
-        if (range > 100) d = chordDir(e.weapon, d, range, { wind: windVec(sim.weather), velK: e.velK });
+        if (range > 100) d = chordDir(e.weapon, d, range, { wind: weatherWind(sim.weather), velK: e.velK });
         if (!friendlyFireOn(sim) && friendlyInLine(w, muzzle, d)) {
           // one of yours in the line: the rifle does not go off (friendly fire off: ai/friendlyFire.js)
           A.gun.mag++;
