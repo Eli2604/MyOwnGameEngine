@@ -220,7 +220,7 @@ One line each; the details are under the phase.
   - ~~**Vehicle engine voices** (P3, S; [audit](engine/engine-audit.md#19-vehicle-engine-voices-p3-s)): one pool for boatVoices, carVoices, heliVoices.~~ Done (EH, branch `smallMerges`: audio/vehicleVoices.js, one pool and one engine voice).
   - **A body flung** (P3, M; [audit](engine/engine-audit.md#20-a-body-flung-p3-m)): one `fling` for sim/thrown.js, bodyRagdoll throwBody, deckRagdoll.
   - **Poses and frames** (P3, M; [audit](engine/engine-audit.md#21-poses-and-frames-p3-m)): a `Pose { p, q }` for ~10 per-kind toWorld/toLocal/Rot functions.
-  - **Worker pools** (P3, S; [audit](engine/engine-audit.md#22-worker-pools-p3-s)): one pool for 8 worker factories.
+  - ~~**Worker pools** (P3, S; [audit](engine/engine-audit.md#22-worker-pools-p3-s)): one pool for 8 worker factories.~~ Done (EH, branch `smallMerges`: ui/workers.js, one pool sized by the machine, cancelled on a scene change).
   - **Editor panel helpers** (P3, S; [audit](engine/engine-audit.md#23-editor-panel-helpers-p3-s)): ui/controls.js for `el()` ×8, `mk()` ×32, `slider()` ×9; panes through navPane.
   - **Browser storage** (P4, S; [audit](engine/engine-audit.md#24-browser-storage-p4-s)): every IndexedDB use through `openKvStore` (5 openers).
 - **Engine stability hazards (audit 2026-12-04)** ([docs/engine/engine-audit.md](engine/engine-audit.md#stability-hazards)):

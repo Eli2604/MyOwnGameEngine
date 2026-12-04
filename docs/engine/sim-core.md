@@ -236,6 +236,32 @@ and lee, the turbines, render/view.js's particles, rain, hail and the fur. Angle
 a vector): the waves' direction (sim/buoyancy.js), a ship's head to wind (ship/tactics.js), the snow
 field's remembered direction.
 
+## The page's workers (src/ui/workers.js)
+
+PLAN3 EH (the [audit](engine-audit.md#22-worker-pools-p3-s)'s #22). Eight factories each made their own
+workers (the climb planner up to 3, the mesher 2, the holds, the booleans, the scans, the creatures' and
+the operator's sculpts, the prebuild one each): together they could take every core, and a scene left
+kept meshing and planning for the scene gone. Now one pool, **`workers`**, sized by the machine
+(`navigator.hardwareConcurrency` − 1, 1..8), with a **kind** per task (its worker script's `make`
+stays in its own module, where the bundler finds the `new URL(…)`):
+
+| call | what |
+|---|---|
+| `workers.kind(name, { make, on?, max, perWorker, scene, done })` | a kind: at most `max` of its workers, `perWorker` tasks in flight on one, `scene` (its tasks are the scene's), `done(data)` (a reply that ends a task: one without `progress`), `on()` its own switch (the tests' fakes) |
+| `workers.run(name, msg, transfer, { onProgress })` | a promise of the reply (`{ id, … }`: each message carries its `id`); a worker failing rejects with "… worker …" (the callers do it on their own thread), a task's own error with `err.task`, a cancel with `err.cancelled` |
+| `workers.send(name, msg, transfer, { done, fail, progress })` | the same with callbacks called as the reply arrives (the creatures' sculpts read in the same frame); 0: no worker for it |
+| `workers.open(name)` / `workers.close(w)` | a worker for a protocol of its own (the operator's sculpt with its watchdog, the prebuild), counted in the pool |
+| `workers.warm(name, n)`, `ready(name)`, `free(name)`, `end(name, why)` | started ahead (the mesher), loaded, room for more, given up |
+| `workers.cancel(why, { all })` | the scene changed (main.js `load`): its tasks queued dropped, its busy workers ended, an idle one kept warm; `all`: the page gone (installPageLife's teardown) |
+| `workers.info()` | `{ size, live, busy, queued, byKind }` |
+
+Scheduling: a task goes to the least busy worker of its kind, else a new one while the pool has room
+(an idle worker of another kind let go to make it), else it waits. Kinds: `mesher` (render/meshPool.js
+`MeshPool` over it: 2, two jobs each, kept warm), `climbPlan` (up to 3), `holds`, `sculpt` (the
+creatures), the scene's; `csg`, `scan` (the editor's objects), `prebuild`, `operatorSculpt` (kept
+across scenes). test/smallMerges.test.js: replies and progress, two kinds within the size, a cancel
+ending the scene's worker and not the editor's, a failure, no workers.
+
 ## Parameters where 0 means "auto"
 
 About 25 model parameters use 0 for "auto" or "none" (a car's `mass` and `batteryKWh`, a city

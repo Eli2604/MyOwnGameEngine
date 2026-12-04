@@ -38,7 +38,7 @@ two, **M** a week, **L** more (a phase of its own).
 | 19 | [Vehicle engine voices](#19-vehicle-engine-voices-p3-s) | ~~3 near-copies (boat, car, heli voices)~~ Done (EH: audio/vehicleVoices.js) | P3 | S |
 | 20 | [A body flung](#20-a-body-flung-p3-m) | 3 flight models (sim/thrown.js, bodyRagdoll throwBody, deckRagdoll) | P3 | M |
 | 21 | [Poses and frames](#21-poses-and-frames-p3-m) | ~10 per-kind `xToWorld`/`worldToX`/`xRot` | P3 | M |
-| 22 | [Worker pools](#22-worker-pools-p3-s) | 8 worker factories, each its own pool | P3 | S |
+| 22 | [Worker pools](#22-worker-pools-p3-s) | ~~8 worker factories, each its own pool~~ Done (EH: ui/workers.js) | P3 | S |
 | 23 | [Editor panel helpers](#23-editor-panel-helpers-p3-s) | `el()` ×8, `mk()` ×32, `slider()` ×9; `navPane` used by 2 | P3 | S |
 | 24 | [Browser storage](#24-browser-storage-p4-s) | 5 IndexedDB openers | P4 | S |
 
@@ -644,7 +644,10 @@ ai/climbPlan.js:289 `PLAN_WORKER` (its own pool of up to 3), models/climbHolds.j
 objects/csg.js:353, objects/scan.js:11, operator/rig.js:3755, render/meshPool.js:92 (`MeshPool`, 2),
 render/sculptClient.js:15, sim/prebuild.js:214. 8 `new Worker`, 5 `terminate()`. **Fix:** one pool
 (`workers.run(module, msg, transfer)`, sized by `hardwareConcurrency`, terminated on page hide), so
-the mesher, the climb planner and the prebuild do not each take all cores.
+the mesher, the climb planner and the prebuild do not each take all cores. **Done (EH, `smallMerges`):**
+src/ui/workers.js `workers` (`kind`, `run`/`send` by id, `open` for the sculpt's and the prebuild's own
+protocols, `cancel` on a scene change and the page gone), sized hardwareConcurrency − 1; the eight
+factories are its kinds (render/meshPool.js `MeshPool` over it). See [sim-core.md](sim-core.md#the-pages-workers-srcuiworkersjs).
 
 ## 23. Editor panel helpers (P3, S)
 

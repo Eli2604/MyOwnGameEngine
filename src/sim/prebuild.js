@@ -1,6 +1,7 @@
 import { World } from './world.js';
 import { buildWorld } from './createSimulation.js';
 import { simRandom } from './rng.js';
+import { workers } from '../ui/workers.js';
 
 /**
  * Places of a world built ahead, in the background: the scenery of a place you have not been to
@@ -210,9 +211,11 @@ function signature(desc) {
   }
 }
 
+// (its worker one of the page's pool, ui/workers.js: counted there; not the scene's, it builds the next ones)
+workers.kind('prebuild', { make: () => new Worker(new URL('./prebuild.worker.js', import.meta.url), { type: 'module' }), max: 1, scene: false });
 function defaultWorker() {
   if (typeof Worker === 'undefined') return null;
-  return new Worker(new URL('./prebuild.worker.js', import.meta.url), { type: 'module' });
+  return workers.open('prebuild');
 }
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;

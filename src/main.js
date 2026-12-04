@@ -71,6 +71,7 @@ import { OFFICE_FILM } from './office/officeFilm.js';
 import { officeScript } from './office/officeScript.js';
 import { SPELL_FILM } from './spellHall/spellHallFilm.js';
 import { spellFilm, spellScript } from './spellHall/spellFilm.js';
+import { workers } from './ui/workers.js';
 /** A scene that is a film played by the intro's player: the intro, the office raid, the spell hall. */
 const isFilm = (sc) => !!(sc?.intro || sc?.officeMovie || sc?.spellHall);
 import { introScript } from './intro/introScript.js';
@@ -515,6 +516,8 @@ function load(desc, fresh = true) {
   // SoundScape, the voices over it, the radio and its speech), whatever started them
   sceneSound.leave(fresh ? 'scene left' : 'restart');
   sceneSound.begin(desc?.name ?? null);
+  // (and its work in the page's workers: the meshing, the climbers' plans, the creatures' sculpts: ui/workers.js)
+  workers.cancel(fresh ? 'scene left' : 'restart');
   // (the simulations it ran: its place's and the other places' kept built; let go below)
   const oldSims = new Set([sim, ...Object.values(zoneSims)]);
   zoneSims = {};
@@ -2130,6 +2133,7 @@ installPageLife({
   teardown: () => {
     pageGone = true;
     sceneSound.leave('page gone');
+    workers.cancel('page gone', { all: true });
     try {
       walk?.active && walk.exit();
     } catch {

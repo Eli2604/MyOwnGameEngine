@@ -77,6 +77,7 @@ import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature,
 import { fleshFigure, fleshDetail } from './sculptLayers.js';
 import { SEGMENT, segmentOf } from '../sim/anatomy.js';
 import { anatomyGroups, mergeByMaterial, dressForVision } from '../render/anatomyVision.js';
+import { workers } from '../ui/workers.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -3753,6 +3754,8 @@ export const NEAR_DETAIL = 6;
 const cache = {};
 /** Overridable: how to create a sculpt worker (the single-file build inlines it). */
 export const workerFactory = { make: () => new Worker(new URL('./sculpt.worker.js', import.meta.url), { type: 'module' }) };
+// (the operator's sculpt: a worker of the page's pool, its own protocol and watchdog; not the scene's, its assets are kept)
+workers.kind('operatorSculpt', { make: () => workerFactory.make(), scene: false });
 
 /**
  * Sculpts and assembles the operator's geometry once per level of detail.
@@ -3834,7 +3837,7 @@ export function sculptParts(names, H, { onProgress, sync = false } = {}) {
       let w = null;
       if (!sync && typeof Worker !== 'undefined' && tries < SCULPT_WATCH.tries) {
         try {
-          w = workerFactory.make();
+          w = workers.open('operatorSculpt'); // (one of the page's workers, ui/workers.js)
         } catch {
           w = null;
         }

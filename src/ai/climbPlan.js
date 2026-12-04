@@ -1,6 +1,7 @@
 import { holdsNear } from '../models/climbRock.js';
 import { contactOf, bodyPosition, newClimber, stepPump, sideX, LIMBS, BODY } from './climb.js';
 import { gripFor, gripCost, moveKind, stepTired, REACH, TIRE } from './climbTech.js';
+import { workers as pool } from '../ui/workers.js';
 
 /**
  * The route planned before the climb (PLAN3 DP). At the foot of the wall the climber reads it and
@@ -282,29 +283,10 @@ export function stancesOf(plan) {
  *   const R = requestPlan(H, start, { level, body, crimp, from }); … R.step(ms) → true when R.result is there
  * `start`: limb → a hold (or { p }: a smear); `from` (a replan): { limbs, pump, last } of the climber.
  */
-let seq = 0;
-const workers = [];
-const waiting = new Map();
 /** (a few workers, so the crag's climbers read their walls side by side, not one after another) */
 export const PLAN_WORKER = { on: typeof Worker !== 'undefined', pool: Math.max(1, Math.min(3, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1)), make: () => new Worker(new URL('./climbPlan.worker.js', import.meta.url), { type: 'module' }) };
-function theWorker() {
-  if (workers.length >= PLAN_WORKER.pool) return workers[seq % workers.length];
-  const worker = PLAN_WORKER.make();
-  workers.push(worker);
-  worker.onmessage = (e) => {
-    const R = waiting.get(e.data.id);
-    waiting.delete(e.data.id);
-    if (!R) return;
-    if (e.data.error || !e.data.result) R.fallback();
-    else R.arrive(e.data.result);
-  };
-  worker.onerror = () => {
-    for (const R of waiting.values()) R.fallback();
-    waiting.clear();
-    PLAN_WORKER.on = false;
-  };
-  return worker;
-}
+// (the page's workers, ui/workers.js: at most PLAN_WORKER.pool of them reading walls)
+pool.kind('climbPlan', { make: () => PLAN_WORKER.make(), on: () => PLAN_WORKER.on, max: PLAN_WORKER.pool, perWorker: Infinity });
 /** A limb's place as plain data: a hold's id, { p } a smear, null. */
 const plainLimb = (a) => (a?.hold ? { id: a.hold.id, grip: a.grip ?? null } : a?.p ? { p: a.p.slice() } : null);
 const liveLimb = (H, a) => (a?.id != null ? { hold: H.holds[a.id], grip: a.grip ?? null } : a?.p ? { p: a.p } : null);
@@ -339,15 +321,15 @@ export function requestPlan(H, limbs, o = {}) {
     R.job = planPlain(H, msg);
   };
   if (PLAN_WORKER.on && !o.sync) {
-    try {
-      const id = ++seq;
-      waiting.set(id, R);
-      theWorker().postMessage({ id, ...msg, holds: H.holds.map(plainHold) });
-    } catch {
-      waiting.clear();
-      PLAN_WORKER.on = false;
-      R.fallback();
-    }
+    const sent = pool.send('climbPlan', { ...msg, holds: H.holds.map(plainHold) }, [], {
+      done: (d) => (d.result ? R.arrive(d.result) : R.fallback()),
+      fail: (e) => {
+        if (e.cancelled) return; // (the scene changed: nobody waits for it)
+        if (!e.task) PLAN_WORKER.on = false;
+        R.fallback();
+      },
+    });
+    if (!sent) R.fallback();
   } else R.fallback();
   R.step = (ms = PLAN.budget) => {
     if (R.done) return true;

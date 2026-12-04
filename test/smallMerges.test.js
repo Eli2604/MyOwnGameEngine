@@ -141,3 +141,61 @@ test('engine voices: one pool for the cars, boats and helicopters, one engine vo
   assert.equal(pool.voices.size, 0);
   assert.ok(oscs.every((o) => o.stopped));
 });
+
+import { WorkerPool } from '../src/ui/workers.js';
+
+/** A worker that answers its { id } a tick later (progress first when asked), or never (hang). */
+function echoWorker(made, { hang = false } = {}) {
+  const w = {
+    posted: [],
+    terminate() { this.dead = true; },
+    postMessage(m) {
+      this.posted.push(m);
+      if (hang) return;
+      setImmediate(() => {
+        if (m.progress) w.onmessage({ data: { id: m.id, progress: 0.5, what: 'half' } });
+        w.onmessage({ data: { id: m.id, out: m.x * 2 } });
+      });
+    },
+  };
+  made.push(w);
+  return w;
+}
+
+test('workers: one pool, sized by the machine, task kinds sharing it, cancelled on a scene change', async () => {
+  const made = [];
+  const P = new WorkerPool({ size: 2, on: true });
+  P.kind('a', { make: () => echoWorker(made), max: 2 }).kind('b', { make: () => echoWorker(made), max: 2, scene: false });
+  // replies by id, progress on the way
+  const seen = [];
+  assert.deepEqual(await P.run('a', { x: 3, progress: true }, [], { onProgress: (f, what) => seen.push([f, what]) }).then((d) => d.out), 6);
+  assert.deepEqual(seen, [[0.5, 'half']]);
+  // four tasks of two kinds: never more than 2 workers at once (an idle one of the other kind let go for room)
+  const all = await Promise.all([P.run('a', { x: 1 }), P.run('a', { x: 2 }), P.run('b', { x: 3 }), P.run('b', { x: 4 })]);
+  assert.deepEqual(all.map((d) => d.out), [2, 4, 6, 8]);
+  assert.ok(P.live.length <= 2 && made.length <= 4, `${P.live.length} live, ${made.length} made`);
+  // the default size: the machine's threads less the page's own, 1..8
+  assert.ok(new WorkerPool().size >= 1 && new WorkerPool().size <= 8);
+  // a scene change: the scene's tasks rejected (cancelled), its busy workers ended; the editor's kept
+  const H = new WorkerPool({ size: 3, on: true });
+  const hung = [];
+  H.kind('scene', { make: () => echoWorker(hung, { hang: true }) }).kind('editor', { make: () => echoWorker(hung, { hang: true }), scene: false });
+  const s1 = H.run('scene', { x: 1 }).catch((e) => e);
+  const e1 = H.run('editor', { x: 1 }).then(() => 'done', (e) => e);
+  assert.equal(H.cancel('scene left'), 1);
+  const err = await s1;
+  assert.ok(err.cancelled && /scene left/.test(err.message));
+  assert.ok(hung[0].dead && !hung[1].dead, 'the scene\'s worker ended, the editor\'s not');
+  assert.equal(H.info().live, 1);
+  H.cancel('page gone', { all: true });
+  assert.ok((await e1).cancelled);
+  // a worker failing: its tasks rejected ("worker" in the message: the callers do it themselves), the kind off
+  const F = new WorkerPool({ size: 1, on: true });
+  F.kind('f', { make: () => echoWorker([], { hang: true }) });
+  const pf = F.run('f', { x: 1 }).catch((e) => e);
+  F.live[0].w.onerror({ message: 'boom' });
+  assert.ok(/worker/.test((await pf).message));
+  assert.equal(F.send('f', { x: 1 }), 0, 'no worker for it now');
+  // no workers at all (node): nothing sent
+  assert.equal(new WorkerPool({ on: false }).kind('x', { make: () => ({}) }).send('x', {}), 0);
+});

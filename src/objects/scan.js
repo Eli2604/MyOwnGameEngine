@@ -6,38 +6,14 @@
  */
 import { meshPoints, parseXYZ, parseLAS, CLOUD_EXT } from './pointCloud.js';
 import { defaultRegion } from './design.js';
+import { workers } from '../ui/workers.js';
 
 export { CLOUD_EXT };
 export const SCAN_WORKER = { on: typeof Worker !== 'undefined', make: () => new Worker(new URL('./pointCloud.worker.js', import.meta.url), { type: 'module' }) };
 
-let worker = null;
-let seq = 0;
-const jobs = new Map();
-
-function viaWorker(msg, transfer, onProgress) {
-  if (!worker) {
-    worker = SCAN_WORKER.make();
-    worker.onmessage = (e) => {
-      const J = jobs.get(e.data.id);
-      if (!J) return;
-      if (e.data.progress != null) return J.onProgress?.(e.data.progress, e.data.what);
-      jobs.delete(e.data.id);
-      if (e.data.error) J.fail(new Error(e.data.error));
-      else J.ok(e.data.mesh);
-    };
-    worker.onerror = (e) => {
-      for (const J of jobs.values()) J.fail(new Error(e.message || 'the meshing worker failed'));
-      jobs.clear();
-      worker?.terminate();
-      worker = null;
-    };
-  }
-  const id = ++seq;
-  return new Promise((ok, fail) => {
-    jobs.set(id, { ok, fail, onProgress });
-    worker.postMessage({ ...msg, id }, transfer);
-  });
-}
+// (one of the page's workers, ui/workers.js; the editor's, not the scene's)
+workers.kind('scan', { make: () => SCAN_WORKER.make(), on: () => SCAN_WORKER.on, max: 1, perWorker: Infinity, scene: false });
+const viaWorker = (msg, transfer, onProgress) => workers.run('scan', msg, transfer, { onProgress }).then((d) => d.mesh);
 
 /** A cloud's points ({ pos, col?, nrm? }) or a file ({ name, data }) meshed. → { mesh (design.js), stats }. */
 export async function meshCloud(src, { res = 96, maxTris = 120000, onProgress = () => {} } = {}) {

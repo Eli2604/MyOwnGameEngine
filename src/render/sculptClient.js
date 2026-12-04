@@ -1,4 +1,5 @@
 import { SCULPT_KINDS } from './creatureSculpt.js';
+import { workers } from '../ui/workers.js';
 
 /**
  * The creatures' sculpts asked of a worker (render/creatureSculpt.worker.js), so a level of
@@ -14,49 +15,35 @@ import { SCULPT_KINDS } from './creatureSculpt.js';
  */
 export const SCULPT_WORKER = { on: typeof Worker !== 'undefined', make: () => new Worker(new URL('./creatureSculpt.worker.js', import.meta.url), { type: 'module' }) };
 export const sculptStats = { asked: 0, done: 0, ms: 0, failed: 0 };
-let worker = null, seq = 0;
-const waiting = new Map();
-
-function theWorker() {
-  if (worker) return worker;
-  worker = SCULPT_WORKER.make();
-  worker.onmessage = (e) => {
-    const { id, M, error, ms } = e.data;
-    const job = waiting.get(id);
-    waiting.delete(id);
-    if (!job) return;
-    if (error || !M) {
-      sculptStats.failed++;
-      // (made where it is asked for, then)
-      job.done(sculptNow(job.kind, job.build, job.k));
-      return;
-    }
-    sculptStats.done++;
-    sculptStats.ms += ms ?? 0;
-    job.done(M);
-  };
-  worker.onerror = () => {
-    SCULPT_WORKER.on = false;
-    const jobs = [...waiting.values()];
-    waiting.clear();
-    for (const j of jobs) j.done(sculptNow(j.kind, j.build, j.k));
-  };
-  return worker;
-}
+// (one of the page's workers, ui/workers.js; a scene's creatures: cancelled when it changes)
+workers.kind('sculpt', { make: () => SCULPT_WORKER.make(), on: () => SCULPT_WORKER.on, max: 1, perWorker: Infinity });
 
 export function requestSculpt(kind, build, k, done) {
   if (!SCULPT_WORKER.on) return false;
-  try {
-    const id = ++seq;
-    waiting.set(id, { kind, build, k, done });
-    sculptStats.asked++;
-    theWorker().postMessage({ id, kind, build, k });
-    return true;
-  } catch {
+  sculptStats.asked++;
+  const id = workers.send('sculpt', { kind, build, k }, [], {
+    done: ({ M, ms }) => {
+      if (!M) {
+        sculptStats.failed++;
+        done(sculptNow(kind, build, k)); // (made where it is asked for, then)
+        return;
+      }
+      sculptStats.done++;
+      sculptStats.ms += ms ?? 0;
+      done(M);
+    },
+    fail: (e) => {
+      if (e.cancelled) return; // (the scene changed: nobody waits for it)
+      sculptStats.failed++;
+      if (!e.task) SCULPT_WORKER.on = false;
+      done(sculptNow(kind, build, k));
+    },
+  });
+  if (!id) {
+    sculptStats.asked--;
     SCULPT_WORKER.on = false;
-    waiting.clear();
-    return false;
   }
+  return id > 0;
 }
 
 export const sculptNow = (kind, build, k) => SCULPT_KINDS[kind](build, k);
