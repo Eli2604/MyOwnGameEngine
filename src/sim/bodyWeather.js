@@ -5,6 +5,7 @@ import { snowShare } from './snow.js';
 import { waterAtFeet } from './wading.js';
 import { airAt } from './airAt.js';
 import { simRandom } from './rng.js';
+import { timeOf } from './clock.js';
 
 /**
  * The weather on the body, fur and cloth (the sculpting tool's phase 5): per figure, per region of
@@ -510,8 +511,9 @@ export function sampleEnv(w, weather = {}, p, o = {}) {
   const vt = share > 0.5 ? 1 : 6.5;
   const open = o.indoor ? 0 : skyOpen(w, [p[0], p[1] + 1.85, p[2]], [wind[0], -vt, wind[1]]);
   // the sun on him: by day, as clear as the sky is, not in the shade of a roof
-  const hour = Number.isFinite(weather.time) ? weather.time : 12;
-  const day = Math.max(0, Math.sin(((hour - 6) / 12) * Math.PI));
+  // (the sun's height by the sky's clock, sim/clock.js: full at 50° and over; no clock: noon)
+  const clk = timeOf(weather);
+  const day = clk.known ? Math.max(0, Math.min(1, Math.sin((clk.elevation * Math.PI) / 180) / 0.766)) : 1;
   const sun = (weather.sunshine ?? 1) * 750 * day * (1 - 0.85 * Math.min(1, precip / 4)) * (1 - 0.8 * (weather.fog ?? 0)) * (open > 0.5 ? 1 : 0.15);
   let water = 0;
   try {

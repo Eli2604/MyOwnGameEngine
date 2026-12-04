@@ -1,5 +1,6 @@
 import { airAt } from './airAt.js';
 import { F_LIQUID } from './world.js';
+import { timeOf } from './clock.js';
 
 /**
  * Spider webs (models/spiderWeb.js) in the world: where they hang from, the dew on them, what
@@ -120,7 +121,7 @@ export function dewTarget(sim, D, T) {
   let d = Math.max(0, Math.min(1, ((D?.rh ?? W.humidity ?? 0.5) - 0.78) / 0.17));
   d = Math.max(d, Math.min(1, (W.fog ?? 0) * 1.5), (W.rain ?? 0) > 0.2 ? 0.8 : 0);
   // early morning, the air cool: dew (the sky's clock, if it has one)
-  const hour = W.time ?? 12;
+  const hour = timeOf(W).hour;
   if (hour >= 4 && hour <= 9 && (D?.rh ?? 0.5) > 0.6) d = Math.max(d, 0.6);
   if (T > 28) d *= Math.max(0, 1 - (T - 28) / 10);
   if (T < 0) d = Math.min(d, 0.3); // (frost: rime, not drops)

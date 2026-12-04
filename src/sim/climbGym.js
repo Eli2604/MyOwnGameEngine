@@ -3,7 +3,7 @@ import { PLAN } from '../ai/climbPlan.js';
 import { rockFrame } from '../ai/climb.js';
 import { clearOut } from './climbers.js';
 import { dressedAs } from '../ai/archetypes.js';
-import { hourOf } from './feast.js';
+import { timeOf } from './clock.js';
 import { LIVE } from '../render/quality.js';
 import { newConversation, addLine } from '../story/dialogue.js';
 import { LEAD_CLIPS } from '../models/climbGym.js';
@@ -1438,7 +1438,7 @@ export function stepClimbGyms(sim, dt) {
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
     const R = rngOf(G);
     CUR = G;
-    const h = hourOf(sim.weather ?? {});
+    const h = timeOf(sim).hour;
     G.hour = h;
     G.closed = h < GYM.open || h >= GYM.close;
     staffUp(w, G);

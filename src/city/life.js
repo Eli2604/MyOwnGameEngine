@@ -3,7 +3,7 @@ import { rng } from './layout.js';
 import { buildStreets, footOf, pedRoute, pedNear, fleeField, freeSlot, walkOf } from './streets.js';
 import { buildingIn, indoorWay, entranceFor, unitRooms, spotIn, framed } from './indoor.js';
 import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysics, dispatch, busEta, busAtStop, setDriver } from './traffic.js';
-import { dayOf } from '../sim/sky.js';
+import { yearSeconds, hourOfDay, timeOf } from '../sim/clock.js';
 import { toggleDoor } from '../sim/doors.js';
 import { F_BURNING } from '../sim/world.js';
 import { furnitureSpot } from '../sim/furniture.js';
@@ -205,19 +205,16 @@ export function cityInterior(sim, zoneKey, o = {}) {
 const toView = (city, p) => (city.view ? city.view.to(p) : p);
 const fromView = (city, p) => (city.view ? city.view.from(p) : p);
 
-/** The world's clock as seconds since the year's first midnight (null: no clock). */
+/** The world's clock as seconds since the year's first midnight (null: no clock; sim/clock.js). */
 function clockOf(sim, city) {
   const W = sim?.weather;
-  if (!W || !Number.isFinite(W.time)) return null;
-  const day = Number.isFinite(W.day) ? W.day : dayOf(W);
-  city.year = W.year ?? city.year;
-  return (day - 1) * DAY + W.time * 3600;
+  if (W && Number.isFinite(W.time)) city.year = W.year ?? city.year;
+  return yearSeconds(W);
 }
 /** The day of the week (0 Sunday) of the clock's day index (0: 1 January). */
 export function weekday(city, dayIdx) {
   return new Date(Date.UTC(city.year, 0, dayIdx + 1)).getUTCDay();
 }
-export const hourOf = (t) => (((t % DAY) + DAY) % DAY) / 3600;
 
 /** Where the city's work, shops and parks are. */
 function places(city) {
@@ -1568,7 +1565,7 @@ export function stepCity(sim, dt) {
   const city = sim?.world?.city;
   if (!city || !(dt > 0)) return;
   const W = sim.weather;
-  const rate = W?.clock === 'running' ? Math.max(0, W.timeSpeed ?? 60) : city.opts.timeSpeed ?? 1;
+  const rate = W?.clock === 'running' ? timeOf(sim).speed : city.opts.timeSpeed ?? 1;
   let dtc = dt * rate;
   // (the world's clock when it runs; else, in a world with a railway, the railway's: one clock for the
   // places, a city one comes back to after a while where its people's plans have them by then)
@@ -1685,7 +1682,7 @@ export function setCityTime(city, hours, dayIdx = Math.floor(city.t / DAY)) {
 }
 
 export function clockText(t) {
-  const h = hourOf(t);
+  const h = hourOfDay(t);
   return `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
 }
 

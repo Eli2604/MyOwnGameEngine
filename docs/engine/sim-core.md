@@ -179,6 +179,34 @@ cached one, an update). test/pathfinding.test.js: the search, the profiles' limi
 opening a way, a tank through a pond a car goes round, 50 ways within budget and the cache, a ladder
 link, the steering.
 
+## The clock, the day and the sun (src/sim/clock.js)
+
+PLAN3 EH (the [audit](engine-audit.md#17-clock-day-and-sun-p3-s)'s #17). The weather carries the
+sky's clock (sim/sky.js: `time` in hours, `day` of the year or a `season`, `year`, `latitude`,
+`longitude`, `utcOffset`, `clock` 'fixed' or 'running', `timeSpeed`); everything that asks the time of
+day or where the sun is asks **`timeOf(src)`** (a simulation, or a weather), cached per weather and moment:
+
+| field | what |
+|---|---|
+| `hour` | the time of day, 0..24 (12 when the weather has no clock) |
+| `day`, `year`, `t` | the day of the year (sim/sky.js `dayOf`: the one set, else the season's), the year; `t` seconds since the year's first midnight (null: no clock) |
+| `known` | false when the weather has no time of day (the sun is then the season's late-morning one, a little east of south) |
+| `running`, `speed` | the clock runs with the simulation; its rate (clock s per simulated s; 1 when fixed) |
+| `sunDir`, `elevation`, `azimuth` | the sun by the date and the latitude (sim/sky.js `sunPosition`: refraction included; +z south, +x east) |
+| `sunUp`, `daylight`, `twilight` | its upper edge over the horizon (> −0.833°); 0 (civil dusk, −6°) .. 1 (6° up); sim/sky.js `phaseOfDay` ('day', 'golden hour', 'civil twilight', …, 'night') |
+
+Also: `yearSeconds(W)` (the clock as seconds since the year's first midnight: the city's and the
+railway's clock), `clockHours(W)` (the hours a running clock has run: the patrols' and the boats' halts,
+the voyages; was ai/patrol.js's), `hourOfDay(t)` (seconds → hour). Moved onto it: city/life.js and
+rail/trains.js `clockOf` (one copy each), render/railKit.js `clockOf` (its modulo), sim/feast.js
+`hourOf` (the feast, the climbing gym's opening hours), city/life.js `hourOf` (the police), the
+animals' fixed 7–19 h day (a snake basks while the sun is up: the midnight sun, a winter's short
+day), power.js `sunNow` (was probing six places; the panels' sun), ai/magicAI.js's fixed 7–18.5 h day,
+sim/bodyWeather.js's 6–18 h sine (the sun on a man: by its height, full from 50°), the voyages' time
+of day, the tornado's and the webs' hour. The simulation's own `sim.sky` (the moon, the night, the
+aurora: the agents' night sight) stays on sim/sky.js `skyState`. sim/foliage.js `dayOf` (its own
+default day, the leaves' phenology) is left.
+
 ## Parameters where 0 means "auto"
 
 About 25 model parameters use 0 for "auto" or "none" (a car's `mass` and `batteryKWh`, a city

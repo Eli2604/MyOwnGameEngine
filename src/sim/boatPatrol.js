@@ -1,5 +1,5 @@
 import { boardSeat, row, initBoat } from './boats.js';
-import { clockHours } from '../ai/patrol.js';
+import { clockHours } from './clock.js';
 import { hostile, sideOf, PLAYER_SIDE } from '../ai/sides.js';
 
 /**

@@ -5,7 +5,7 @@ import { initFloat, floatOwns } from '../sim/buoyancy.js';
 import { MATERIALS } from '../sim/materials.js';
 import { placeObject } from '../models/voxelizer.js';
 import { alive, copiesOf } from '../sim/movingBody.js';
-import { clockHours } from '../ai/patrol.js';
+import { clockHours, timeOf } from '../sim/clock.js';
 import { LANDS } from '../models/fantasyIsland.js';
 import { seamanOutfit } from './dress.js';
 import { stepShipRoutes } from './ships.js';
@@ -426,7 +426,7 @@ export function stepVoyages(sim, dt) {
   if (!svc.box && !svc.voyages.length) return;
   svc.t += dt;
   svc.clock = clockHours(sim.weather);
-  svc.tod = timeOfDay(sim.weather);
+  svc.tod = timeOf(sim).hour;
   for (const V of svc.voyages) stepVoyage(sim, svc, V, dt);
   stepLocals(sim, svc, dt);
   // the frigates on their routes' legs (src/voyage/ships.js)
@@ -440,12 +440,6 @@ export function stepVoyages(sim, dt) {
   S.max = Math.max(S.max * 0.999, ms);
 }
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
-/** The time of day (hours): the sky's clock, running or set. */
-function timeOfDay(W) {
-  const c = clockHours(W);
-  if (c != null) return ((c % 24) + 24) % 24;
-  return Number.isFinite(W?.time) ? W.time : 12;
-}
 
 function stepVoyage(sim, svc, V, dt) {
   const t = svc.t;

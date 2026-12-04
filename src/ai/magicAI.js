@@ -4,6 +4,7 @@ import { knows } from './skills.js';
 import { grabPerson, release } from './telekinesis.js';
 import { zoneTactics } from './zoneTactics.js';
 import { simRandom } from '../sim/rng.js';
+import { timeOf } from '../sim/clock.js';
 
 /**
  * The magician in a fight (the squad AI's men deployed as magicians: ai/archetypes.js magician;
@@ -105,7 +106,8 @@ export function stepMagicAI(sim, dt) {
     }
     // 3. by day, the enemy about and not onto him yet: night for the dark
     const W = sim.magicHost?.().weather?.();
-    const day = W && W.time > 7 && W.time < 18.5;
+    const T = W && timeOf(W);
+    const day = T && T.known && T.sunUp;
     if (day && !w.nightCalled && near.length && near[0].d < REACH.stealth && !seen.some((x) => x.h.seen?.includes?.(m)) && knows(m, 'timeShift') && cast(sim, m, 'timeShift', { to: 'night' })) {
       w.nightCalled = true;
       continue;

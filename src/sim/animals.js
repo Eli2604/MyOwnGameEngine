@@ -11,6 +11,7 @@ import { shyStep, dryWay } from './waterShy.js';
 import { simRandom } from './rng.js';
 import { groundAt as lookup } from './ground.js';
 import { routeStep } from './nav.js';
+import { timeOf } from './clock.js';
 
 /**
  * Animals (models/animal.js): cats and their kin (a house cat, a tiger, a leopard, a lion),
@@ -1164,7 +1165,7 @@ function snakeIdle(sim, a, S, dt) {
     const R = simRandom();
     const home = a.home ?? a.p;
     const G = S.gaits;
-    const sun = sunUp(sim);
+    const sun = timeOf(sim).sunUp;
     const range = Math.min(a.range ?? 6, 8);
     if (R < (sun ? 0.4 : 0.15)) a.act = { kind: 'bask', goal: Math.hypot(home[0] - a.p[0], home[2] - a.p[2]) > 0.6 ? home.slice() : null, speed: G.walk, then: 'bask', stay: 20 + simRandom() * 40, until: now + 90 };
     else if (R < 0.65) a.act = { kind: 'coil', then: 'coil', until: now + 15 + simRandom() * 30 };
@@ -1188,12 +1189,6 @@ function snakeIdle(sim, a, S, dt) {
   }
   a.anim = A.then ?? 'coil';
   a.tongue = Math.sin(a.t * 0.6 + (a.seed ?? 0) * 11) > 0.92;
-}
-
-/** Is the sun up (the sky's clock of its weather, sim/sky.js: 7 till 19 h; no clock: yes)? */
-function sunUp(sim) {
-  const h = sim.weather?.time;
-  return h == null || (h > 7 && h < 19);
 }
 
 /* ─────────────────────────────── the birds ─────────────────────────────── */

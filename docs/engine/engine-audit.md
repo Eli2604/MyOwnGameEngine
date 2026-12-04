@@ -33,7 +33,7 @@ two, **M** a week, **L** more (a phase of its own).
 | 14 | [Ropes, cables and sag](#14-ropes-cables-and-sag-p2-m) | 6 catenary/sag copies; `world.ropes` drawn straight | P2 | M |
 | 15 | [Glass shards](#15-glass-shards-p2-s) | 2 shard renderers for one break | P2 | S — **done (EA)** |
 | 16 | [Quality tiers](#16-quality-tiers-outside-renderqualityjs-p2-s) | 10 tier tables outside render/quality.js | P2 | S — **done (EA)**, but the metre LODs |
-| 17 | [Clock, day and sun](#17-clock-day-and-sun-p3-s) | 3 `clockOf`, `hourOf`, a fixed 7–19 day, `sunNow` probing 6 places | P3 | S |
+| 17 | [Clock, day and sun](#17-clock-day-and-sun-p3-s) | ~~3 `clockOf`, `hourOf`, a fixed 7–19 day, `sunNow` probing 6 places~~ Done (EH: sim/clock.js `timeOf`) | P3 | S |
 | 18 | [Wind at a point](#18-wind-at-a-point-p3-s) | ~89 direct reads of `windSpeed`/`windDir`; 6 wind functions, the general one in editor/ | P3 | S |
 | 19 | [Vehicle engine voices](#19-vehicle-engine-voices-p3-s) | 3 near-copies (boat, car, heli voices) | P3 | S |
 | 20 | [A body flung](#20-a-body-flung-p3-m) | 3 flight models (sim/thrown.js, bodyRagdoll throwBody, deckRagdoll) | P3 | M |
@@ -587,7 +587,11 @@ sim/animals.js:1199 `sunUp` (fixed 7–19 h: birds roost at seven in a polar sum
 winter), sim/power.js:100 `sunNow` (looks for the sun in six places: `sim.sky.sunDir`,
 `sim.sky.sun.dir`, … `W.sunDir`). The sky's real model is sim/sky.js (`sunPosition`, `sunTimes`).
 **Fix:** sim/clock.js: `clock(sim) → { t, day, hour, sunDir, sunUp, dusk }` from sim/sky.js, cached
-per step; the copies call it.
+per step; the copies call it. **Done (EH, `smallMerges`):** sim/clock.js `timeOf(sim | weather)` →
+`{ hour, day, year, t, known, running, speed, sunDir, elevation, azimuth, sunUp, daylight, twilight }`
+(cached per weather and moment), `yearSeconds`, `clockHours` (from ai/patrol.js), `hourOfDay`; every
+copy above calls it, and three more fixed days found on the way (ai/magicAI.js 7–18.5 h,
+sim/bodyWeather.js's 6–18 h sine, the voyages' `timeOfDay`). See [sim-core.md](sim-core.md#the-clock-the-day-and-the-sun-srcsimclockjs).
 
 ## 18. Wind at a point (P3, S)
 
