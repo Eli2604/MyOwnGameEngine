@@ -243,3 +243,136 @@ test('editor panel helpers: one el, h, mk and slider (ui/dom.js)', async () => {
   c.input.dispatch('change');
   assert.deepEqual(late, [0.3]);
 });
+
+import { openDb, MemoryDb, prefs } from '../src/ui/store.js';
+
+/** A small IndexedDB in memory: versions, upgrades, object stores, transactions; `quota` bytes, or it refuses to open. */
+function fakeIdb({ refuse = false, quota = Infinity } = {}) {
+  const dbs = new Map(); // name → { version, stores: Map(name → Map) }
+  const later = (fn) => setImmediate(fn);
+  const size = (v) => JSON.stringify(v ?? null).length;
+  const used = () => [...dbs.values()].reduce((n, d) => n + [...d.stores.values()].reduce((m, s) => m + [...s.values()].reduce((k, v) => k + size(v), 0), 0), 0);
+  const conn = (name) => {
+    const D = dbs.get(name);
+    return {
+      version: D.version,
+      objectStoreNames: { contains: (s) => D.stores.has(s) },
+      createObjectStore: (s) => D.stores.set(s, new Map()),
+      close() {},
+      transaction(names, mode) {
+        const t = { error: null };
+        const ops = [];
+        const reqOf = (fn) => {
+          const r = {};
+          ops.push(() => {
+            try {
+              r.result = fn();
+              r.onsuccess?.();
+              return null;
+            } catch (e) {
+              r.error = e;
+              r.onerror?.();
+              return e;
+            }
+          });
+          return r;
+        };
+        t.objectStore = (s) => {
+          const S = D.stores.get(s);
+          return {
+            get: (k) => reqOf(() => S.get(k)),
+            getAll: () => reqOf(() => [...S.values()]),
+            getAllKeys: () => reqOf(() => [...S.keys()]),
+            put: (v, k) => reqOf(() => {
+              if (mode !== 'readwrite') throw new Error('read only');
+              if (used() + size(v) > quota) throw Object.assign(new Error('full'), { name: 'QuotaExceededError' });
+              S.set(k, v);
+            }),
+            delete: (k) => reqOf(() => S.delete(k)),
+          };
+        };
+        later(() => {
+          let err = null;
+          for (const op of ops) err = op() ?? err;
+          if (err) {
+            t.error = err;
+            (t.onerror ?? t.onabort)?.();
+          } else t.oncomplete?.();
+        });
+        return t;
+      },
+    };
+  };
+  return {
+    dbs,
+    open(name, version) {
+      const r = {};
+      later(() => {
+        if (refuse) {
+          r.error = new Error('refused');
+          return r.onerror?.();
+        }
+        let D = dbs.get(name);
+        const fresh = !D;
+        if (fresh) dbs.set(name, (D = { version: 0, stores: new Map() }));
+        const want = version ?? (fresh ? 1 : D.version);
+        if (want < D.version) {
+          r.error = Object.assign(new Error('version'), { name: 'VersionError' });
+          return r.onerror?.();
+        }
+        r.result = conn(name);
+        if (want > D.version) {
+          D.version = want;
+          r.result = conn(name);
+          r.onupgradeneeded?.();
+        }
+        r.result = conn(name);
+        r.onsuccess?.();
+      });
+      return r;
+    },
+  };
+}
+
+test('browser storage: one way into IndexedDB (ui/store.js), versioned stores, private mode, quota', async () => {
+  const idb = fakeIdb({ quota: 400 });
+  const db = await openDb('t1', ['a'], { idb, fresh: true });
+  assert.ok(!db.memory);
+  assert.equal(await db.put('a', 'k', { x: 1 }), true);
+  assert.deepEqual(await db.get('a', 'k'), { x: 1 });
+  assert.equal(await db.get('a', 'none'), null);
+  assert.deepEqual(await db.keys('a'), ['k']);
+  assert.deepEqual(await db.getMany('a', ['k', 'none']), [{ x: 1 }, null]);
+  await db.del('a', 'k');
+  assert.deepEqual(await db.all('a'), []);
+  // a newer page asks for a store the database has not: added by the next version, the old one kept
+  await db.put('a', 'keep', 1);
+  const db2 = await openDb('t1', ['a', 'b'], { idb, fresh: true });
+  assert.equal(idb.dbs.get('t1').version, 2);
+  assert.equal(await db2.get('a', 'keep'), 1);
+  assert.equal(await db2.put('b', 'n', 2), true);
+  // the quota: a write that does not fit is false, told once; the caller goes on
+  let told = 0;
+  const q = await openDb('t2', ['s'], { idb, fresh: true, onFull: () => told++ });
+  assert.equal(await q.put('s', 'big', 'x'.repeat(1000)), false);
+  assert.equal(await q.put('s', 'big2', 'x'.repeat(1000)), false);
+  assert.ok(q.full && told === 1);
+  // a private window (it refuses to open) and no IndexedDB at all: in memory, the same calls
+  const p = await openDb('t3', ['s'], { idb: fakeIdb({ refuse: true }), fresh: true });
+  assert.ok(p.memory && p instanceof MemoryDb);
+  assert.equal(await p.put('s', 1, 'a'), true);
+  assert.equal(await p.get('s', 1), 'a');
+  assert.ok((await openDb('t4', ['s'], { idb: null, fresh: true })).memory);
+  // opened once a page per name
+  assert.equal(openDb('t5', ['s'], { idb: null }), openDb('t5', ['s'], { idb: null }));
+  // prefs: localStorage that never throws
+  const was = globalThis.localStorage;
+  globalThis.localStorage = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); }, removeItem() {} };
+  try {
+    assert.equal(prefs.get('k', 'd'), 'd');
+    assert.equal(prefs.set('k', 1), false);
+    assert.deepEqual(prefs.json('k', { a: 1 }), { a: 1 });
+  } finally {
+    globalThis.localStorage = was;
+  }
+});

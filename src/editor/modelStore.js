@@ -10,6 +10,7 @@
  */
 import { normalizeEntry, registerEntries, unregisterEntry, libraryToJson, libraryFromJson } from '../models/modelLibrary.js';
 import { parseModel, entryFromModel, computeShape, meshParts } from '../models/meshTools.js';
+import { openDb } from '../ui/store.js';
 
 const STORES = ['entries', 'files', 'thumbs'];
 
@@ -32,33 +33,16 @@ export function memoryBackend() {
   };
 }
 
-/** A backend in IndexedDB (database 'fireSim.models'). */
+/** A backend in IndexedDB (database 'fireSim.models', ui/store.js: in memory where there is none). */
 export function idbBackend(idb = globalThis.indexedDB, name = 'fireSim.models') {
-  let db = null;
-  const open = () =>
-    (db ??= new Promise((ok, fail) => {
-      const r = idb.open(name, 1);
-      r.onupgradeneeded = () => {
-        for (const s of STORES) if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s);
-      };
-      r.onsuccess = () => ok(r.result);
-      r.onerror = () => fail(r.error);
-    }));
-  const run = async (s, mode, f) => {
-    const d = await open();
-    return new Promise((ok, fail) => {
-      const tx = d.transaction(s, mode);
-      const q = f(tx.objectStore(s));
-      tx.oncomplete = () => ok(q?.result);
-      tx.onerror = () => fail(tx.error);
-      tx.onabort = () => fail(tx.error);
-    });
-  };
+  const db = openDb(name, STORES, { idb });
   return {
-    get: (s, k) => run(s, 'readonly', (o) => o.get(k)),
-    put: (s, k, v) => run(s, 'readwrite', (o) => void o.put(v, k)),
-    del: (s, k) => run(s, 'readwrite', (o) => void o.delete(k)),
-    keys: (s) => run(s, 'readonly', (o) => o.getAllKeys()),
+    get: (s, k) => db.then((d) => d.get(s, k)).then((v) => v ?? undefined),
+    put: (s, k, v) => db.then((d) => d.put(s, k, v)).then((ok) => {
+      if (!ok) throw Object.assign(new Error('browser storage full: the model is not kept'), { quota: true });
+    }),
+    del: (s, k) => db.then((d) => d.del(s, k)),
+    keys: (s) => db.then((d) => d.keys(s)),
   };
 }
 

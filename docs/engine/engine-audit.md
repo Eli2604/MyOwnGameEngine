@@ -40,7 +40,7 @@ two, **M** a week, **L** more (a phase of its own).
 | 21 | [Poses and frames](#21-poses-and-frames-p3-m) | ~10 per-kind `xToWorld`/`worldToX`/`xRot` | P3 | M |
 | 22 | [Worker pools](#22-worker-pools-p3-s) | ~~8 worker factories, each its own pool~~ Done (EH: ui/workers.js) | P3 | S |
 | 23 | [Editor panel helpers](#23-editor-panel-helpers-p3-s) | ~~`el()` ×8, `mk()` ×32, `slider()` ×9~~ Done (EH: ui/dom.js); `navPane` used by 2 | P3 | S |
-| 24 | [Browser storage](#24-browser-storage-p4-s) | 5 IndexedDB openers | P4 | S |
+| 24 | [Browser storage](#24-browser-storage-p4-s) | ~~5 IndexedDB openers~~ Done (EH: ui/store.js) | P4 | S |
 
 Stragglers of the four merges already done: [below](#stragglers-of-dt-du-dv-dx). Stability hazards
 found on the way: [below](#stability-hazards).
@@ -667,7 +667,11 @@ the cloth's branch). The outliners through `createNavPane` not done (a UI change
 IndexedDB opened by editor/fileMenu.js:58, editor/modelStore.js:36 `idbBackend`, render/pbr.js:520
 (the texture cache), rig/stage.js:505, ui/saveStore.js:106 `openKvStore` (the general one), and
 editor/versions.js; ~17 files use `localStorage`, not all inside try/catch (editor/editor.js:63/70).
-**Fix:** everything through `openKvStore`; one `prefs` helper for localStorage.
+**Fix:** everything through `openKvStore`; one `prefs` helper for localStorage. **Done (EH, `smallMerges`):**
+src/ui/store.js `openDb` (versioned stores, the quota told apart, a private window or none in memory) under
+`openKvStore`, the model library, the bakes and the PBR cache; `prefs` for localStorage (editor.js's reads
+were already guarded; the other localStorage users not moved). See
+[editor-and-tools.md](editor-and-tools.md#browser-storage-srcuistorejs-plan3-eh).
 
 ---
 

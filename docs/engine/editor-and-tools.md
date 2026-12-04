@@ -907,6 +907,25 @@ and objects' (`sl`, the raw value), the groom's, sculpt's and face's (live and c
 are not yet through ui/navPane.js `createNavPane` (the help's tree with its search; the film pane uses its
 word search). test/smallMerges.test.js checks the four on the test DOM.
 
+### Browser storage (src/ui/store.js; PLAN3 EH)
+
+Five places opened IndexedDB each their own way (the [audit](engine-audit.md#24-browser-storage-p4-s)'s
+#24): the saved games' and the scene versions' (ui/saveStore.js `openKvStore`), the model library's
+(editor/modelStore.js `idbBackend`), the bakes kept (editor/fileMenu.js), the PBR texture cache
+(render/pbr.js); some failed in a private window, none told a full quota from another error. Now one:
+
+| call | what |
+|---|---|
+| `openDb(name, stores, { idb, version, onFull })` | a promise of a database, never rejected, opened once a page per name: at the version it has, its stores made; a store a newer page asks for and the database has not yet added by opening the next version (nothing lost); a private window, a refusal, a blocked upgrade or no IndexedDB (node): a `MemoryDb` for the page's life, the same calls (`db.memory`) |
+| `db.get`, `getMany`, `all`, `keys`, `put`, `putMany`, `del` | by store and key; `put`/`putMany` resolve false when the browser's quota is full (`db.full`, `onFull` told once, else a warning) instead of failing the caller |
+| `db.tx(stores, mode)`, `db.raw` | the raw transaction (the saved games' own two-store writes) |
+| `prefs.get`, `set`, `json`, `setJson`, `del` | localStorage that never throws (no storage: for the page only) |
+
+The saved games' store rejects a save that does not fit with `err.quota` ("browser storage full: not
+saved"); the model library's put the same. test/smallMerges.test.js: a small IndexedDB in memory (its
+versions, stores and transactions): the calls, a store added by the next version with the old data
+kept, the quota, a private window and none, `prefs` with a refusing localStorage.
+
 ## Agents and squads (the Rig)
 
 The Rig makes **named agents** (ai/agents.js): a foot soldier, a knight, a sniper, a medic… all of

@@ -29,6 +29,7 @@ import { loadStories, saveStories } from '../story/story.js';
 import { loadCustom, saveCustom, installCustom } from '../ai/customAnims.js';
 import { loadPartLibrary, savePartLibrary } from '../rig/rigParts.js';
 import { el } from '../ui/dom.js';
+import { openDb } from '../ui/store.js';
 
 
 const SCENES_DIR = 'scenes/';
@@ -42,44 +43,20 @@ const canPick = () => typeof window !== 'undefined' && typeof window.showSaveFil
 /* ---------------------------------------------------------------- the bakes kept in this browser */
 const DB = 'fire-bakes';
 const KEEP = 6; // bakes kept (the oldest out first)
-function idb() {
-  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
-  return new Promise((ok) => {
-    try {
-      const r = indexedDB.open(DB, 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('bakes');
-      r.onsuccess = () => ok(r.result);
-      r.onerror = () => ok(null);
-    } catch {
-      ok(null);
-    }
-  });
-}
-async function idbDo(mode, fn) {
-  const db = await idb();
-  if (!db) return null;
-  return new Promise((ok) => {
-    try {
-      const tx = db.transaction('bakes', mode);
-      const req = fn(tx.objectStore('bakes'));
-      tx.oncomplete = () => ok(req?.result ?? null);
-      tx.onerror = tx.onabort = () => ok(null);
-    } catch {
-      ok(null);
-    }
-  });
-}
+// (in this browser's IndexedDB, ui/store.js: in memory where it has none)
+const bakes = () => openDb(DB, ['bakes']);
+const bakesDo = (fn) => bakes().then(fn).catch(() => null);
 /** A bake kept in this browser by its start place's key (sim/bake.js bakeKey): its container bytes, or null. */
-export const keptBake = (key) => idbDo('readonly', (s) => s.get(key)).then((v) => (v?.bytes ? new Uint8Array(v.bytes) : null));
+export const keptBake = (key) => bakesDo((db) => db.get('bakes', key)).then((v) => (v?.bytes ? new Uint8Array(v.bytes) : null));
 async function keepBake(key, bytes) {
-  const all = (await idbDo('readonly', (s) => s.getAll())) ?? [];
-  const keys = (await idbDo('readonly', (s) => s.getAllKeys())) ?? [];
+  const all = (await bakesDo((db) => db.all('bakes'))) ?? [];
+  const keys = (await bakesDo((db) => db.keys('bakes'))) ?? [];
   const old = keys.map((k, i) => [k, all[i]?.at ?? 0]).sort((a, b) => a[1] - b[1]);
   while (old.length >= KEEP) {
     const [k] = old.shift();
-    await idbDo('readwrite', (s) => s.delete(k));
+    await bakesDo((db) => db.del('bakes', k));
   }
-  return idbDo('readwrite', (s) => s.put({ bytes, at: Date.now() }, key));
+  return bakesDo((db) => db.put('bakes', key, { bytes, at: Date.now() }));
 }
 
 /* ---------------------------------------------------------------- the editor's libraries */
