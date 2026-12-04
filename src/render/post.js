@@ -8,7 +8,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
-import { GroundFogPass } from './weatherZones.js';
+import { MediaPass } from './media.js';
 
 /**
  * The frame's post-processing (render/view.js; Graphics › Quality, render/quality.js):
@@ -74,7 +74,8 @@ export class PostFX {
     composer.addPass(ao);
     this.overlayLate = new OverlayPass(this, true);
     composer.addPass(this.overlayLate);
-    this.groundFog = new GroundFogPass();
+    // the participating media in one march: the fog banks, the dust, the air grid's smoke (render/media.js)
+    this.groundFog = new MediaPass();
     // (its depth: the scene's; after the ambient occlusion the target holds none: the one that pass read this frame)
     this.groundFog.depthOf = () => (this.ao.enabled ? this.ao.depthTexture : null);
     composer.addPass(this.groundFog);

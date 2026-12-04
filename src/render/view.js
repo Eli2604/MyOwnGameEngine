@@ -725,6 +725,38 @@ export class View {
     this.particles.update(dt, e);
   }
 
+  /**
+   * The participating media's one pass (render/media.js; render/post.js groundFog): the fog banks (set by
+   * render/weatherZones.js updatePass), the dust's volume (render/groundDust.js's textures), the air grid's
+   * smoke where it is drawn as a volume (render/volume.js's textures); the sun, its shadow, the light rig's
+   * spot lights, the fire's light; the tier's steps.
+   */
+  updateMedia(smokeVolume) {
+    this.ensureComposer();
+    const M = this.post.groundFog;
+    M.fogOn = !!this.groundFogOn;
+    M.setDust(this.groundDustR.viaMedia ? this.groundDustR : null);
+    M.setHaze(this.sandR.haze.viaMedia ? this.sandR.haze : null);
+    if (smokeVolume) {
+      this.volume.showSteam = this.smoke.showSteam;
+      this.volume.density = this.smoke.density;
+      this.volume.upload(this.rh ?? 0.5);
+      M.setSmoke(this.volume);
+    } else M.setSmoke(null);
+    if (!M.refresh()) return;
+    const P = this.preset;
+    M.setSteps(Math.max(P.mediaSteps ?? 24, M.smokeOn ? Math.round((P.smokeSteps ?? 96) * 0.4) : 0));
+    this.camera.updateMatrixWorld();
+    const e = (this._mEnv ??= { sunDir: new THREE.Vector3(), sunCol: new THREE.Color(), skyCol: new THREE.Color(), fire: { pos: new THREE.Vector3(), color: new THREE.Color() } });
+    e.sunDir.copy(this.sun.position).sub(this.sun.target.position).normalize();
+    e.sunCol.copy(this.sun.color).multiplyScalar(Math.max(0, this.sun.intensity) * (e.sunDir.y > 0 ? 1 : Math.max(0, 1 + e.sunDir.y * 8)));
+    e.skyCol.copy(this.hemi.color).multiplyScalar(0.55 * this.hemi.intensity);
+    e.fire.pos.copy(this.fireLight.position);
+    e.fire.color.copy(this.fireLight.color).multiplyScalar(Math.max(0, this.fireLight.intensity));
+    M.setLight({ camera: this.camera, root: this.root, sun: this.sun, sunDir: e.sunDir, sunCol: e.sunCol, skyCol: e.skyCol, rig: this.lightRig, fire: e.fire, time: this.time ?? 0 });
+    // (the volume's own pass ran in the frame before: the steps where the banks were alone, their uSteps, kept by the tier)
+  }
+
   /** The flames' and the spray's depth test: a depth texture to test against, or the hardware's. */
   overlayDepth(depth) {
     const res = this.renderer.getDrawingBufferSize((this._res ??= new THREE.Vector2()));
@@ -1974,7 +2006,9 @@ export class View {
     this.updateParticles(dt, sim);
     this.skipHiddenMatrices();
     const r = this.renderer;
-    const useVolume = volumetric && this.smoke.enabled;
+    // (the air grid's smoke as a volume: in the one media pass where the post-processing is on, render/media.js;
+    // its own pass, the scene drawn twice, only without it)
+    const useVolume = volumetric && this.smoke.enabled && !this.preset.post;
     let aoDepth = null;
     let overlayDone = false;
     // the light: the sky's (image-based) and the hemisphere's share of it, the shadow round the view
@@ -2004,12 +2038,14 @@ export class View {
     // the water's mirror drawn, the copy of the scene behind it armed (render/waterMirror.js)
     this.waterMirror.prepare(this, [this.inland.mesh, this.rainPuddles.mesh, this.puddles.mesh, this.sea, this.waterworks.group]);
     // the weather zones' fog banks: a volume in the post-processing, else the points
+    this.groundDustR.viaMedia = this.sandR.haze.viaMedia = !!this.preset.post;
     if (this.world?.weatherZones?.length) {
       const viaPost = !useVolume && !!this.preset.post;
       if (viaPost) this.ensureComposer();
       this.camera.updateMatrixWorld();
       this.groundFogOn = this.fogBanks.updatePass(this.post?.groundFog, viaPost, this.camera, this.root, this.time ?? 0, this.scene.fog?.color, this.preset.fogSteps ?? 12);
     } else if (this.post) this.post.groundFog.enabled = this.groundFogOn = false;
+    if (this.preset.post) this.updateMedia(volumetric && this.smoke.enabled);
     if (useVolume) {
       this.volume.showSteam = this.smoke.showSteam;
       this.volume.density = this.smoke.density;
