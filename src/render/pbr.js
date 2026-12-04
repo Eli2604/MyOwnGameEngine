@@ -22,7 +22,8 @@ import { openDb } from '../ui/store.js';
  *                0.5 = bricks half the size. Default 1
  *     space      'world' (default: seamless across meshes, for what does not move) or 'object'
  *                (the pattern moves with the mesh: doors, carts, boats; the mesh must not be
- *                scaled unevenly)
+ *                scaled unevenly), or 'scaled' (the object's frame in its own metres: may be scaled
+ *                unevenly; render/materials.js)
  *     uv         true: use the mesh's own uv (× 1/tile per metre: uv in metres) instead of the
  *                triplanar projection; for planks that must run along a curved hull, say
  *     roughness  × the texture's roughness (default 1); metalness: overrides the texture's
@@ -957,7 +958,9 @@ void pbrDecal(inout PbrS s, float L, vec3 pw, vec3 nw, float above, float k) {
 export function injectPBR(shader, mode, space = 'world', useUv = false, hook = null) {
   Object.assign(shader.uniforms, PBR_UNIFORMS);
   const voxel = mode === 'voxel';
-  const objSpace = space === 'object';
+  const objSpace = space === 'object' || space === 'scaled';
+  // ('scaled': the object's own frame in its metres, however it is scaled: a box scaled to a plank shows the grain at its size)
+  const scaled = space === 'scaled';
   shader.vertexShader = shader.vertexShader
     .replace(
       '#include <common>',
@@ -980,7 +983,7 @@ ${voxel ? 'attribute vec3 aPbrIds;\nattribute float aPbrCorner;\nattribute vec4 
   mat3 pim = mat3(instanceMatrix);
   pn = pim * (pn / vec3(dot(pim[0], pim[0]), dot(pim[1], pim[1]), dot(pim[2], pim[2])));
   #endif
-  ${objSpace ? 'vPbrP = pp.xyz; vPbrN = pn;' : 'vPbrP = (modelMatrix * pp).xyz; vPbrN = mat3(modelMatrix) * pn;'}
+  ${scaled ? 'vPbrP = pp.xyz * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)); vPbrN = pn;' : objSpace ? 'vPbrP = pp.xyz; vPbrN = pn;' : 'vPbrP = (modelMatrix * pp).xyz; vPbrN = mat3(modelMatrix) * pn;'}
   ${useUv ? 'vPbrUv = uv;' : ''}
   ${voxel ? 'vPbrIds = aPbrIds; vPbrBary = vec3(aPbrCorner < 0.5 ? 1.0 : 0.0, aPbrCorner > 0.5 && aPbrCorner < 1.5 ? 1.0 : 0.0, aPbrCorner > 1.5 ? 1.0 : 0.0); vPbrMisc = aPbrMisc; vPbrRoof = aPbrRoof;' : ''}
 }`,
@@ -1092,7 +1095,7 @@ PbrS pbrMain(vec3 nw) {
     }
   }` : 's = pbrSample(uPbrLayer, vPbrP, nw, uPbrScale);'}
   s.n = normalize(mix(nw, s.n, uPbrNrm));
-  vec3 pw = ${objSpace ? '(modelMatrix * vec4(vPbrP, 1.0)).xyz' : 'vPbrP'};
+  vec3 pw = ${scaled ? '(modelMatrix * vec4(vPbrP / vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz)), 1.0)).xyz' : objSpace ? '(modelMatrix * vec4(vPbrP, 1.0)).xyz' : 'vPbrP'};
   vec3 nWorld = ${objSpace ? 'normalize(mat3(modelMatrix) * nw)' : 'nw'};
   pbrWeather(s, uPbrLayer, pw, nWorld, 1.0, pw.y - uPbrGroundY, uPbrWeather.x, uPbrWeather.y);
   pbrDecal(s, uPbrLayer, pw, nWorld, pw.y - uPbrGroundY, uPbrWeather.z);
@@ -1191,7 +1194,7 @@ export function material(name, opts = {}) {
     uPbrWeather: { value: new THREE.Vector3(opts.dirt ?? 1, opts.moss ?? 1, opts.decal ?? 1) },
     uPbrCut: { value: opts.cutout ?? (name === 'net' ? 0.12 : -1) },
   };
-  const space = opts.space === 'object' ? 'object' : 'world';
+  const space = opts.space === 'object' || opts.space === 'scaled' ? opts.space : 'world';
   const useUv = !!opts.uv;
   patchShader(m, 'pbr:1232', compileFn(space, useUv));
   m.customProgramCacheKey = () => `pbr|${space}|${useUv}`;

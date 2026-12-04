@@ -13,6 +13,7 @@ import { DebrisRenderer } from './debris.js';
 import { WorldSurface } from './worldSurface.js';
 import { PostFX } from './post.js';
 import { bakePBR, pbrTick, setPBRQuality } from './pbr.js';
+import { setMaterialQuality, setMaterialWeather } from './materials.js';
 import { presetOf, AUTO_BEST, QUALITY_LEVELS, governFrame, governReset, gpuClass, startLevel, cameraCut, CUT } from './quality.js';
 import { applyQualityKnobs } from './qualityApply.js';
 import { setFaceView } from '../operator/faceAnim.js';
@@ -321,6 +322,8 @@ export class View {
       this.softwareGpu = this.gpuClass === 'software';
       this.quality.level = startLevel(this.gpuClass);
     }
+    // (the material library's tier before the renderers make theirs: its maps are chosen when a material is made, render/materials.js)
+    setMaterialQuality(presetOf(this.quality.level));
     // (made at the start tier's counts: the most this session uses; a tier change uses fewer or more of them, never makes any)
     this.lightRig = new LightRig(this.scene, this.camera, { space: this.root, counts: presetOf(this.quality.level).lights });
     this.torchShadows = true;
@@ -1627,6 +1630,7 @@ export class View {
     this.sound?.setQuality?.(P); // (the boards' creak: its detail and voices, audio/sound.js; walk/walk.js sets view.sound)
     // the textures (render/pbr.js: baked again only for another size), the world's surface
     setPBRQuality(P);
+    setMaterialQuality(P); // (the material library: the detail now, the maps of what is made from here on: render/materials.js)
     // (the same size: nothing; smaller: copied from the mips at once; bigger: baked in the background)
     if (this.pbrMs !== undefined) bakePBR(this.renderer, P.tex, P.aniso).catch((e) => console.warn('pbr bake failed', e));
     if (this.surface) {
@@ -1871,6 +1875,8 @@ export class View {
     if (this.world) this.world.eye = [this.camera.position.x, this.camera.position.y, this.camera.position.z];
     this.animals.update(this.world, this.time, dt, this.camera.position);
     // the weather on them: wet, mud, snow, sweat and the wind, a few times a second each; drips near the camera
+    // the rain on what is made by hand (render/materials.js: wet, glossier, the porous darker; drying after)
+    if (this.world) setMaterialWeather(sim?.weather ?? {}, { indoor: !!this.world.indoor || !!this.world.vacuum, dt });
     if (this.world) this.bodyWx.update(dt, sim, { world: this.world, cam: this.cameraLocal(), enemies: this.enemies, dogs: this.dogs, animals: this.animals, scale: this.pointScale(), light: this.breath.light ?? 1 });
     this.seaLife.update(this.world, this.time, dt, this.camera.position, this.sea ? this.ocean.uniforms.uHs.value : 0.3);
     {
