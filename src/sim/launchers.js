@@ -3,6 +3,7 @@ import { driverOf } from './cars.js';
 import { ballisticSolution, stepTankRounds, ROUNDS, lineClear } from './tankGun.js';
 import { MAT } from './materials.js';
 import { stepTankCrew } from '../ai/tankCrew.js';
+import { stepProjectile } from './projectiles.js';
 
 /**
  * Launchers (PLAN2 I): the rocket truck's pod (c.rl: it turns and elevates to its aim, then fires
@@ -26,16 +27,12 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
  */
 export function rocketRange(el, dy = 0) {
   const dt = 0.01;
-  let x = 0, y = 0, vx = POD.muzzle * Math.cos(el), vy = POD.muzzle * Math.sin(el);
+  const b = { p: [0, 0, 0], v: [POD.muzzle * Math.cos(el), POD.muzzle * Math.sin(el), 0] };
   for (let t = 0; t < 30; t += dt) {
-    const sp = Math.hypot(vx, vy) || 1;
-    if (t < 3) (vx += (vx / sp) * 60 * dt), (vy += (vy / sp) * 60 * dt);
-    vy -= 9.81 * dt;
-    x += vx * dt;
-    y += vy * dt;
-    if (vy < 0 && y <= -dy) return x;
+    stepProjectile(b, dt, { thrust: t < 3 ? 60 : 0 }); // (sim/projectiles.js, as the rocket flies)
+    if (b.v[1] < 0 && b.p[1] <= -dy) return b.p[0];
   }
-  return x;
+  return b.p[0];
 }
 
 /** The pod's aim for a point: its traverse (relative to the truck) and the elevation its rockets' flight needs (the flat arc). */

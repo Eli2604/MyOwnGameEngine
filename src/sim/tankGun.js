@@ -1,5 +1,6 @@
 import { MATERIALS, MAT } from './materials.js';
-import { explode } from './explosions.js';
+import { blast } from './blast.js';
+import { stepProjectile } from './projectiles.js';
 import { launchVoxel } from './vessels.js';
 import { shockwave } from './impact.js';
 import { addDecal } from './wounds.js';
@@ -18,8 +19,8 @@ import { stopEngine } from './carPhysics.js';
  *
  *  - HE (high explosive, multi-purpose: ~1,050 m/s, ~2.2 kg of explosive, ~10 MJ): it bursts
  *    where it strikes. What it struck is broken out at the point of contact (concrete, brick,
- *    stone: the voxels there thrown off by the charge), then the blast (sim/explosions.js
- *    explode: the fireball and what it sets alight, the voxels round it thrown or cracked, the
+ *    stone: the voxels there thrown off by the charge), then the blast (sim/blast.js
+ *    blast: the fireball and what it sets alight, the voxels round it thrown or cracked, the
  *    crater in loose ground, the men, the cars, the rigid bodies, the AI's blast), the shell's
  *    fragments (sim/ordnance.js fragBlast), the dust ring (sim/impact.js shockwave), chips of the
  *    face (flakes, w.debris) and a scorch on it.
@@ -76,15 +77,13 @@ export function ballisticEl(R, dy, v) {
  */
 export function dropAt(R, el, kind = 'he') {
   const S = ROUNDS[kind] ?? ROUNDS.he;
-  let x = 0, y = 0, vx = S.v0 * Math.cos(el), vy = S.v0 * Math.sin(el), t = 0;
+  let x = 0, y = 0, t = 0;
+  const b = { p: [0, 0, 0], v: [S.v0 * Math.cos(el), S.v0 * Math.sin(el), 0] };
   const h = 1 / 240;
   while (t < S.life) {
-    const sp = Math.hypot(vx, vy);
-    const k = Math.exp(-S.k * sp * h);
-    vy -= G * h;
-    vx *= k;
-    vy *= k;
-    const x1 = x + vx * h, y1 = y + vy * h;
+    stepProjectile(b, h, { drag: { L: 1 / S.k } }); // (sim/projectiles.js, as it flies)
+    const vx = b.v[0], vy = b.v[1];
+    const x1 = b.p[0], y1 = b.p[1];
     t += h;
     if (x1 >= R) {
       const f = (R - x) / (x1 - x || 1);
@@ -186,12 +185,8 @@ function flyRound(sim, ctx, g, dt) {
     const h = Math.min(left, SEG / Math.max(sp, 1));
     left -= h;
     g.t += h;
-    // gravity and the drag over this piece (the drag on the speed, along the flight)
-    const k = Math.exp(-S.k * sp * h);
-    const prev = g.p.slice();
-    g.v[1] -= G * h;
-    for (let i = 0; i < 3; i++) g.v[i] *= k;
-    for (let i = 0; i < 3; i++) g.p[i] += g.v[i] * h;
+    // gravity and the drag over this piece (the drag on the speed, along the flight: sim/projectiles.js)
+    const prev = stepProjectile(g, h, { drag: { L: 1 / S.k } });
     const seg = [g.p[0] - prev[0], g.p[1] - prev[1], g.p[2] - prev[2]];
     const L = len(seg);
     const d = seg.map((x) => x / (L || 1));
@@ -357,9 +352,9 @@ function detonate(sim, ctx, g, p, d, n, i, ground) {
   };
   const broken = !ground && i >= 0 ? breakOut(sim, p, d, n, S.E) : 0;
   tick('breakOut');
-  explode(sim, at, S.E, { name: S.label });
+  blast(sim, at, S.E, { name: S.label, owner: g.owner });
   // (its flash: the burst lights what is round it, not the whole range white: render/view.js)
-  const ev = w.events?.at(-1);
+  const ev = w.events?.findLast((e) => e.type === 'explosion');
   if (ev?.type === 'explosion') ev.flashPower = 0.1;
   tick('explode');
   fragBlast(ctx, at, 14, 60, { owner: g.owner });

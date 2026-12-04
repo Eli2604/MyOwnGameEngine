@@ -248,10 +248,11 @@ stuff it meets, the angle and its speed, with a simple physical model rather tha
 ### A bullet's flight: drop, drift and the bullet cam (sim/bulletFlight.js, sim/camRound.js; PLAN3 CV)
 
 - **The flight** ([sim/bulletFlight.js](../../src/sim/bulletFlight.js)): drag a = −k·|v − wind|·(v − wind)
-  with k = ρ·Cd / (2·BC), the BC a G1 one in kg/m² (lb/in² × 703: the 5.56 mm 0.27, the marksman's
-  7.62 mm match round 0.45, the MG's 0.40, the pistol's 0.15) and Cd ~0.5 above the speed of sound,
-  ~0.25 below it; gravity; the weather's wind (windSpeed, windDir: towards). The marksman's round
-  leaves at 830 m/s, keeps ~560 m/s at 500 m and falls ~2.5 m below its bore line there; 5 m/s of
+  with k = ρ·C_d(M)·π / (8·BC), the BC a G1 one in kg/m² (lb/in² × 703: the 5.56 mm 0.27, the marksman's
+  7.62 mm match round 0.45, the MG's 0.40, the pistol's 0.15) and C_d the G1 standard projectile's at
+  its Mach number (sim/projectiles.js, the one flight: PLAN3 EF; it was ~0.5 above the speed of sound,
+  ~0.25 below it); gravity; the weather's wind (windSpeed, windDir: towards). The marksman's round
+  leaves at 830 m/s, keeps ~530 m/s at 500 m and falls ~2.4 m below its bore line there; 5 m/s of
   crosswind pushes it ~0.25 m aside at 300 m. The rifle is **zeroed** (100 m; the sight 6 cm over the
   bore): `holdAt(range)` is how far the round lands above or below the point aimed at.
 - **The hitscan stays**: your shots past 100 m go along `chordDir`, the line from the muzzle to where
@@ -1075,8 +1076,10 @@ cylinder, a meteor, lightning: `CASED`) bursts into pieces at its Gurney speed:
   a wall between takes them) takes a Poisson number of hits λ = N_rest · A / 4πd² (A his presented
   area: 0.7 m² standing, 0.4 crouched, 0.15 lying), each at a point on him by the anatomy, while a
   piece still brings more than `FRAG.wound` (80 J); `FRAG.marks` (12) more rays scar the walls round it.
-- **The blast's push**: the reflected impulse on him i_r ≈ 300 W^⅓ (1.8 / Z)^1.3 Pa·s (`blastImpulse`;
-  W kg of TNT, Z = d / W^⅓), over his area (a quarter of it behind cover), plus his pieces'
+- **The blast's push**: the impulse on him (sim/blast.js `blastLoad`'s `Ib`: Kingery–Bulmash's side-on
+  impulse and its drag, by the one blast law, PLAN3 EF; behind a wall its shadow, beside one its
+  reflection; it was i_r ≈ 300 W^⅓ (1.8 / Z)^1.3 Pa·s and a quarter behind cover, within 10 % of it from
+  Z 1 to 10), over his area, plus his pieces'
   momentum, over 85 kg: staggered at Δv 0.6 m/s, knocked down at 1.5 (sim/impact.js `knockBack`):
   a grenade knocks a man down within ~1 m, not at 3 m. The dead are thrown with it (`e.blastV`).
 - Cost: a grenade's burst ~6 ms (the men, the rays); the tracked pieces ~0.1 ms a step.
@@ -1214,6 +1217,89 @@ south wall).
   as with a knife (ai/soldier.js `knifeFight` at `SHARD_REACH`; host.stab: `shardStab`); a man
   tied up picks one up and saws through the rope (9 s; sim/acts.js `cutFree`). Not yet: you
   using it as a knife (you pick one up and hold it out as a mirror).
+
+## One blast, one ray, one flight (PLAN3 EF)
+
+### One blast (sim/blast.js, sim/blastLaw.js)
+
+Every charge goes off through `blast(sim, p, E, o)`: a grenade, a rocket, a missile, a shell's HE
+(sim/tankGun.js), C4 (sim/acts.js, uncased), a tripwire's charge, a gas cylinder's or a tank's burst
+(sim/vessels.js, through `BLAST_HOOK`: it sits under the cars' imports), a car's fuel tank, a boiler
+or fuel vapour (sim/simulation.js), the meteor, a spell, the volcano, lightning. `explode` (sim/explosions.js)
+and `battleBlast` (sim/ordnance.js) are `blast`. Left on their own: the torpedo (sub/torpedo.js: its
+own column and its boats), the rig's preview explosion (rig/stage.js); a frigate's rig
+(ship/frigateWorld.js `shipBlast`) is one of blast's consumers.
+
+- **The law** (`blastAt(W, r, o)` → `{ Z, dP, I, q, wind, dPr, Ir, Ib }`): Kingery–Bulmash's
+  hemispherical surface burst of W kg of TNT (E / 4.6 MJ: `tntOf`), in Swisdak's polynomial fits
+  (ln y = Σ cₖ (ln Z)ᵏ by ranges), in Hopkinson–Cranz scaled distance Z = r / W^⅓: the side-on
+  overpressure `dP` (1.35 MPa at Z = 1, 116 kPa at 3, 15 kPa at 10, 6 kPa at 20) and impulse `I`;
+  from them (Rankine–Hugoniot, γ 1.4) the dynamic pressure `q` = 5 ΔP² / 2(ΔP + 7 P₀), the wind
+  behind the front (`shockWind`), the face-on reflection `dPr`, `Ir` (C_r = 2 + 6 ΔP / (ΔP + 7 P₀): 2
+  to 8), and `Ib`, the impulse on a body in the way (side-on plus its drag, C_d 1.2 · q; inside Z ≈ 1,
+  where the fit's impulse dips into the fireball, held rising as Z^−1.3). `o.free`: a free-air burst
+  (more than ~2 W^⅓ over the ground: half the charge's worth). `blastReach(W, key, v)`: how far a
+  value still reaches (a grenade tears a limb off within ~0.6 m: bodyHarm's `BLAST.severI`).
+- **What is round it**: `blastReflect(w, p, W)` the charge's worth with its image charges (each wall,
+  each ceiling within ~0.9 W^⅓ m adds, the nearer the more; at most ×4, a closed room);
+  `blastShadow(w, p, q)` the share that reaches q past the walls between (sim/raycast.js `rayVoxels`
+  through them, glass not shielding: a thin wall leaves a quarter, each 0.45 m more about a third of
+  that, at least 2 %); `blastLoad(w, b, q)` the blast record b's `{ d, dP, I, Ib, wind, shadow }` at q.
+- **What it does, once** (`blast`): on the voxel grid, the voxels (explosions.js `blastVoxels`: thrown,
+  cracked, the crater, the trees, the gas pipes, the fireball and its scorch, the event; under water
+  none of the fire and no fragments: the dome and the plume are sim/shake.js's); the men (sim/fragments.js
+  `throwFragments`: a cased charge's pieces, everyone's push by `blastLoad`'s `Ib` over his area, his
+  throw; sim/bodyHarm.js `blastSever` by the same load at each limb, one shadow ray per half metre; the
+  ears, sim/senses.js `bangAt`; the dust, `dustCloud`); the walls' load (sim/collapse.js `markDamaged`);
+  the AIs told; the boats holed and their men hit (`boatSeatsBlast`); a frigate's rig; the rigid bodies;
+  off the grid, the helicopters' parts, the boats, the men and you (sim/ordnance.js `battleConsumers`).
+  Either way the vehicles' bodies pushed (physics/vehicleCore.js `blastVehicles`, a car's dents by the
+  push: physics/carCore.js `blastDents`), the cars' parts damaged by **the one `carBlast`**
+  (sim/ordnance.js; a rocket's amount, scaled down under 0.25 MJ), and the ground's and the air's waves
+  (sim/shake.js `shakeBlast`). o: `{ name, owner, voxels (false: the caller breaks its own voxels and
+  tells of it), flash, water, cased (false: no fragments), skipCar, ctx }`; returns its record
+  `{ p, E, W, Weff, free, R, under, name }` (the last eight in `w.blastLog`; `w.blastMs` the time spent).
+- Readers of the law alone: sim/shake.js `overpressure`, `shockWind`, `tntOf` (the air's push on what
+  it bends); sim/vessels.js `blastOverpressure` (kPa, a cylinder's inspector); fragments' `blastImpulse`.
+- Not yet: the voxels are still broken by explode's speed rule (thrown past 3 m/s, steel past 8), not by
+  the law's load against their strength; the eardrums by `bangAt`'s decibels, not by `dP`; the
+  blast's own sound and light by its name.
+
+### One ray walker (sim/raycast.js)
+
+`walkCells(h, from, d, maxT, visit, origin?)` is the Amanatides–Woo walk every voxel ray takes:
+every cell the ray crosses, in order, `visit(x, y, z, t0, t1, axis)` with its way in and out and the
+axis it came in across (true stops it). On it: ai/sight.js `traceVoxels` (the lines of sight, the
+laser, friendly fire, the tank's gunner), sim/wounds.js `raySolid` (bullets, fragments, the scorch, a
+blast's cover) and `layerAlong` (what a round goes through: the exact length in each voxel, it was
+fifth-of-a-voxel samples), audio/acoustics.js `castRay` and `occlusion` (exact lengths, were half-
+voxel samples), physics/voxelCollider.js `rayGrid` (any grid with an origin), sim/blast.js's shadow.
+`rayVoxels(w, from, dir, max, o)` the one with options: what stops it (`stop`: 'solid' (the default),
+'glass', 'water', 'fluid' or a predicate; `glass: false`), what it reports: `hit { i, t, p, n, mat }`
+(the face it went in by), `layers` (every voxel crossed with its length), `thickness` (m of solid,
+by each voxel's fill), `exit { t, p, n }` (`through`: it goes on through that much). People and
+vehicles stay their own tests on the segment (sim/wounds.js `shoot` by the anatomy, sim/ordnance.js
+`firstHit`); a round's water entry (sim/wounds.js `waterEntry`) still samples.
+
+### One flight (sim/projectiles.js)
+
+`stepProjectile(b, dt, o)` moves `b { p, v }` a step and returns where it was: a motor (`thrust`
+m/s² along its way), the drag relative to the air (`wind`) by shape, `drag`: a round by its BC on the
+**G1** or **G7** standard projectile's drag table at its Mach number (`{ bc, law }`, k = ρ C_d π / 8 BC),
+a ball by a sphere's C_d (`{ m, d | A, law: 'sphere' }`), an arrow's (`'arrow'`), a length (`{ L }`, a
+fragment's), solved exactly over the step along its way (u' = u / (1 + k |u| dt)); or a plain `decay`
+(1/s); gravity (a number, or a zone's pull); the position by the new velocity or (`mid`) the step's
+mean. On it: sim/ordnance.js (the helicopters' and the mounted guns' rounds, rockets, a missile's
+coast, flares), sim/explosions.js `stepProjectiles` (grenades, arrows and fire arrows, rockets, stones,
+spears), sim/fragments.js, ship/guns.js `stepBall` (round shot), sim/tankGun.js (its rounds and the
+solution's `dropAt`), sim/bulletFlight.js `flyRound` (now G1), sim/launchers.js `rocketRange`.
+Penetration and ricochet stay sim/ballistics.js's (`resolveImpact`, by the material and the angle).
+Not on it: a thrown man (sim/thrown.js, ai/thrown.js: a body on the voxels, the audit's §20), the
+predictions in closed form (ai/artillery.js), the drawn debris; the rounds of sim/ordnance.js keep
+their plain decay (no BC given them), the wind is the caller's to give (only the rifle's curve does).
+
+**Measured** (node, the same scene before and after, interleaved runs, `%TEMP%/claude/blastRays-work/bench.mjs`):
+see PLAN3 EF.
 
 ## Known limits
 

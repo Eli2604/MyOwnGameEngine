@@ -8,6 +8,7 @@ import { inHull } from './vacuum.js';
 import { F_BURNING, F_LIQUID, F_FALLING, F_ANCHOR, F_BROKEN } from './world.js';
 import { blastVehicles } from '../physics/vehicleCore.js';
 import { clodLanded } from './groundDust.js';
+import { blastAt, tntOf, BLAST_HOOK } from './blastLaw.js';
 const GV = [0, -9.81, 0]; // (a gravity zone's pull: sim/gravity.js)
 
 /**
@@ -232,14 +233,11 @@ export function liquidDensity(fluid, T) {
 }
 
 /**
- * Peak side-on overpressure (kPa) at r m of a burst of energy E J at the ground (Sadovsky's
- * fit in Hopkinson-scaled distance Z = r / W^(1/3), W the TNT equivalent: 4.6 MJ/kg; half
- * the energy goes into the blast, the ground doubles it).
+ * Peak side-on overpressure (kPa) at r m of a burst of energy E J at the ground (sim/blastLaw.js:
+ * Kingery–Bulmash in Hopkinson-scaled distance, W the TNT equivalent: 4.6 MJ/kg).
  */
 export function blastOverpressure(E, r) {
-  const W = E / 4.6e6;
-  const Z = Math.max(0.5, r / Math.cbrt(Math.max(W, 1e-9)));
-  return 100 * (0.85 / Z + 3 / Z ** 2 + 8 / Z ** 3);
+  return blastAt(tntOf(E), r).dP / 1000;
 }
 
 /**
@@ -573,8 +571,13 @@ function ruptureLumped(sim, v, a, k, gauge) {
   v.fragmentSpeed = v0;
   // with rigid bodies (physics/simPhysics.js): the shell flies as a few real pieces of its steel
   // (the blast pushes the bodies that are there first, not the pieces it makes)
-  sim.rigid?.explosion(center, E, blastR * 1.5);
-  blastVehicles(sim.world, center, E, blastR * 1.5); // (the vehicles' bodies: physics/vehicleCore.js)
+  // the blast itself (sim/blast.js: the men, the vehicles, the rigid bodies, the boats, the waves; the
+  // shell's voxels and the event are this burst's own; through its hook: vessels is under the cars' imports)
+  if (BLAST_HOOK.blast) BLAST_HOOK.blast(sim, center, E, { name: v.name ?? 'gas cylinder', voxels: false, cased: false });
+  else {
+    sim.rigid?.explosion(center, E, blastR * 1.5);
+    blastVehicles(sim.world, center, E, blastR * 1.5);
+  }
   const rigidShell = !!sim.rigid && v.radius > 0 && v.height > 0;
   if (rigidShell) {
     const level = Math.max(0, Math.min(1, v.fill ?? 0.8));
@@ -724,8 +727,13 @@ function rupture(sim, v, a, gauge, Tf) {
   };
   // with rigid bodies: the shell's voxels torn into a few pieces (by sector round the middle),
   // each a hull body of its voxels' mass; without, every shell voxel flies on its own
-  sim.rigid?.explosion(center, E, blastR * 1.5);
-  blastVehicles(sim.world, center, E, blastR * 1.5); // (the vehicles' bodies: physics/vehicleCore.js)
+  // the blast itself (sim/blast.js: the men, the vehicles, the rigid bodies, the boats, the waves; the
+  // shell's voxels and the event are this burst's own; through its hook: vessels is under the cars' imports)
+  if (BLAST_HOOK.blast) BLAST_HOOK.blast(sim, center, E, { name: v.name ?? 'gas cylinder', voxels: false, cased: false });
+  else {
+    sim.rigid?.explosion(center, E, blastR * 1.5);
+    blastVehicles(sim.world, center, E, blastR * 1.5);
+  }
   if (sim.rigid && a.shell.length >= 2) v.fragmentBodies = shellFragments(sim, a.shell, center, v0);
   else for (const i of a.shell) launch(i, v0 * (0.5 + sim.rand() * 0.7));
   // part of the remaining liquid is thrown out as burning droplets, the rest spills

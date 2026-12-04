@@ -92,7 +92,7 @@ function chassisOf(c, h) {
   B.rollingResistance = 0;
   B.vel = [c.vx ?? 0, c.vy ?? 0, c.vz ?? 0];
   B.angVel = [0, c.wz ?? 0, 0];
-  B.userData = { car: c, onImpact: (e, self, other) => K.impacts.push({ e, other }), onBlast: (dv) => carBlast(c, dv) };
+  B.userData = { car: c, onImpact: (e, self, other) => K.impacts.push({ e, other }), onBlast: (dv) => blastDents(c, dv) };
   vehicleFilter(B, 'car');
   B.forceGenerators.push((b, dt) => carForces(c, b, dt));
   K.body = B;
@@ -100,8 +100,11 @@ function chassisOf(c, h) {
   return B;
 }
 
-/** A blast pushed it by dv (its body takes the push: vehicleCore.blastVehicles): the damage, the bang heard on it. */
-function carBlast(c, dv) {
+/**
+ * A blast pushed it by dv (its body takes the push: vehicleCore.blastVehicles): the dents of the
+ * push, the bang heard on it. (Its parts' damage is the one carBlast's: sim/ordnance.js, from sim/blast.js.)
+ */
+function blastDents(c, dv) {
   const v = Math.hypot(dv[0], dv[1], dv[2]);
   if (v < 0.2) return;
   c.damage = Math.min(1, (c.damage ?? 0) + (v / 5) ** 2);

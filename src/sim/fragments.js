@@ -5,6 +5,8 @@ import { knockBack, KNOCK, PERSON_KG } from './impact.js';
 import { blastThrow } from './bodyHarm.js';
 import { stanceOf } from './anatomy.js';
 import { markDamaged } from './collapse.js';
+import { blastAt, tntOf } from './blastLaw.js';
+import { stepProjectile } from './projectiles.js';
 
 /**
  * Fragments that hit (PLAN3 DC): a cased charge's (a grenade's, a shell's, a rocket's) casing
@@ -27,9 +29,10 @@ import { markDamaged } from './collapse.js';
  *    takes a Poisson number of hits, λ = N_rest · A / (4π d²) (A his presented area by his
  *    stance), each still carrying more than FRAG.wound J, each a wound by the anatomy at a point
  *    on him; FRAG.marks more rays scar the walls round it.
- *  - The blast's push: the reflected impulse on him i_r ≈ 300 W^⅓ (1.8 / Z)^1.3 Pa·s (W kg of TNT,
- *    Z = d / W^⅓), over his area, plus his fragments' momentum, over his mass: staggered or
- *    knocked down by that Δv (sim/impact.js KNOCK).
+ *  - The blast's push: the impulse on him (sim/blastLaw.js blastAt's Ib: Kingery–Bulmash's side-on
+ *    impulse and its drag; through sim/blast.js blastLoad, his shadow behind a wall), over his area,
+ *    plus his fragments' momentum, over his mass: staggered or knocked down by that Δv (sim/impact.js
+ *    KNOCK).
  *
  *   throwFragments(sim, center, E, opts)   at the burst (sim/explosions.js explode)
  *   stepFragments(sim, dt)                 the tracked ones fly (sim/simulation.js)
@@ -65,12 +68,9 @@ function bodyOf(e) {
 }
 const alive = (e) => e && !e.dead && e.p && !(e.aboard != null) && !(e.submerged > 0.9);
 
-/** The reflected blast impulse (Pa·s) at d m from E J. */
+/** The blast impulse on a body (Pa·s) at d m from E J in the open (sim/blastLaw.js blastAt's Ib). */
 export function blastImpulse(E, d) {
-  const W = E / 4.6e6;
-  const w3 = Math.cbrt(Math.max(1e-6, W));
-  const Z = Math.max(0.5, d / w3);
-  return 300 * w3 * Math.pow(1.8 / Z, 1.3);
+  return blastAt(tntOf(E), d).Ib;
 }
 
 /** One hit on a man: the wound by the anatomy at p, its momentum added to his push. */
@@ -173,7 +173,8 @@ export function throwFragments(sim, center, E, opts = {}) {
     // (behind a wall: the wall takes them, and most of the push)
     const cover = d > 0.5 ? raySolid(w, center, dir, d - 0.3) : null;
     const J = [0, 0, 0];
-    const i = blastImpulse(E, Math.max(0.3, d)) * B.A * (cover ? 0.25 : 1);
+    // (the blast's load there: its shadow behind a wall, its reflections round the charge: sim/blast.js)
+    const i = (opts.load ? opts.load(chest).Ib : blastImpulse(E, Math.max(0.3, d)) * (cover ? 0.25 : 1)) * B.A;
     for (let a = 0; a < 3; a++) J[a] += dir[a] * i;
     if (F && !cover) {
       const v = F.V0 * Math.exp(-d / F.L);
@@ -250,11 +251,12 @@ export function stepFragments(sim, dt) {
     f.age += dt;
     let v = Math.hypot(...f.v);
     if (f.age > FRAG.life || v < 60) continue;
-    // (the drag over this step: v' = v / (1 + v dt / L) from dv/dt = −v² / L)
+    // (the drag over this step: v' = v / (1 + v dt / L) from dv/dt = −v² / L, gravity, the step's
+    // mean velocity: sim/projectiles.js; committed below if nothing is in the way)
+    const nx = { p: f.p.slice(), v: f.v.slice() };
+    stepProjectile(nx, dt, { drag: { L: f.L }, mid: true });
     const v1 = v / (1 + (v * dt) / f.L);
-    const k = v1 / v;
-    const vm = [f.v[0] * (1 + k) * 0.5, f.v[1] * (1 + k) * 0.5 - 9.81 * dt * 0.5, f.v[2] * (1 + k) * 0.5];
-    const q = [f.p[0] + vm[0] * dt, f.p[1] + vm[1] * dt, f.p[2] + vm[2] * dt];
+    const q = nx.p;
     const seg = Math.hypot(q[0] - f.p[0], q[1] - f.p[1], q[2] - f.p[2]);
     const dir = [(q[0] - f.p[0]) / (seg || 1), (q[1] - f.p[1]) / (seg || 1), (q[2] - f.p[2]) / (seg || 1)];
     // the first man on its way
@@ -293,7 +295,7 @@ export function stepFragments(sim, dt) {
       continue;
     }
     f.p = q;
-    f.v = [f.v[0] * k, f.v[1] * k - 9.81 * dt, f.v[2] * k];
+    f.v = nx.v;
     if (w.size && (q[0] < 0 || q[2] < 0 || q[1] < 0 || q[0] > w.size[0] || q[2] > w.size[2] || q[1] > w.size[1] + 20)) continue;
     keep.push(f);
   }

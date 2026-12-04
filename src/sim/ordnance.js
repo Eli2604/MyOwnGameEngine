@@ -10,7 +10,7 @@
  *    planking (sim/boats.js boatShot), a wound (sim/wounds.js), a hole in a wall;
  *  - a cannon round (20 / 30 mm HEDP): the same, harder (it goes through a car's skin into its
  *    engine, tank, battery and crew), then its small charge: fragments round it (fragBlast);
- *  - a rocket (70 mm HE) or a missile: its hit, then a blast (sim/explosions.js explode where the
+ *  - a rocket (70 mm HE) or a missile: its hit, then a blast (sim/blast.js blast: the voxels where the
  *    voxels are, else the same effects without voxels: battleBlast) that damages helicopters,
  *    cars, boats and men round it.
  *
@@ -26,7 +26,7 @@
  *   launch(ctx, o)               a projectile into world.ordnance (ai/heliArms.js ROUNDS / ROCKETS / MISSILES)
  *   stepOrdnance(ctx, dt)        fly them, hit things
  *   carHit(ctx, c, k, amount, p, dir, o), carBlast(ctx, p, R, amount), boatHit(ctx, f, p, dir, o)
- *   battleBlast(ctx, p, E, o)    a warhead's blast (explode where the voxels are)
+ *   battleBlast(ctx, p, E, o)    a warhead's blast (sim/blast.js blast, the one blast)
  *   stepVehicleFires(ctx, dt)    burning cars: the men get out, the tank bursts
  */
 import { springLatch } from './suvParts.js';
@@ -39,9 +39,8 @@ import { crushCells } from './batteries.js';
 import { boatShot, holeBoat, boatBlast, toLocal as boatLocal, stopMotor, seatWorld } from './boats.js';
 import { toWorld as hullToWorld } from './buoyancy.js';
 import { raySolid, bulletHole, wound } from './wounds.js';
-import { explode } from './explosions.js';
-import { shakeBlast } from './shake.js';
-import { blastVehicles } from '../physics/vehicleCore.js';
+import { blast } from './blast.js';
+import { stepProjectile } from './projectiles.js';
 import { heliRayHit, heliToWorld } from '../ai/helicopter.js';
 import { vehicleKind } from '../ai/vehicleSides.js';
 import { xorshift32 } from './rng.js';
@@ -113,26 +112,15 @@ export function stepOrdnance(ctx, dt) {
     g.t += dt;
     const S = g.spec ?? {};
     if (g.type === 'flare') {
-      // a flare: falls slowly under its little chute of drag, burns out
-      g.v[1] -= G * dt;
-      for (let i = 0; i < 3; i++) g.v[i] *= Math.exp(-1.6 * dt);
-      for (let i = 0; i < 3; i++) g.p[i] += g.v[i] * dt;
+      // a flare: falls slowly under its little chute of drag, burns out (sim/projectiles.js)
+      stepProjectile(g, dt, { decay: 1.6 });
       if (g.t < (S.burn ?? 4.5)) keep.push(g);
       continue;
     }
-    const prev = g.p.slice();
+    // its flight (sim/projectiles.js): a missile as it steers itself; a round or a rocket by gravity,
+    // its drag, a rocket's motor along its way
     if (g.type === 'missile') steerMissile(ctx, g, dt);
-    else {
-      // the motor (a rocket): along its way
-      if (g.type === 'rocket' && g.t < (S.burn ?? 1)) {
-        const d = norm(g.v);
-        for (let i = 0; i < 3; i++) g.v[i] += d[i] * (S.accel ?? 600) * dt;
-      }
-      g.v[1] -= G * dt;
-      const k = Math.exp(-(S.drag ?? 0.2) * dt);
-      for (let i = 0; i < 3; i++) g.v[i] *= k;
-    }
-    for (let i = 0; i < 3; i++) g.p[i] += g.v[i] * dt;
+    const prev = stepProjectile(g, dt, g.type === 'missile' ? { gravity: 0 } : { thrust: g.type === 'rocket' && g.t < (S.burn ?? 1) ? (S.accel ?? 600) : 0, decay: S.drag ?? 0.2 });
     const seg = sub(g.p, prev);
     const L = len(seg);
     if (L < 1e-6) {
@@ -715,41 +703,44 @@ export function fragBlast(ctx, p, R, amount, o = {}) {
 }
 
 /**
- * A warhead's blast at p (energy E, J): where the voxels are, sim/explosions.js explode (it
- * reaches men, helicopters, boats, the voxels); elsewhere (out over the sea, a test) the same
- * without voxels. The cars round it either way (carBlast). o: { name, owner, skipCar }.
+ * A warhead's blast at p (energy E, J): sim/blast.js blast, the one blast (the voxels where they
+ * are, else the same without them; the cars round it either way: carBlast). o: { name, owner,
+ * skipCar, water }.
  */
 export function battleBlast(ctx, p, E, o = {}) {
+  return blast(ctx.sim ?? { world: ctx.world }, p, E, { ...o, name: o.name ?? 'rocket', ctx });
+}
+
+/**
+ * A blast off the voxel grid (sim/blast.js blast: out over the sea, a test): the helicopters'
+ * parts, the boats holed, the men round it, you. R: its radius (m).
+ */
+export function battleConsumers(ctx, p, E, R, o = {}) {
   const w = ctx.world;
-  const R = Math.max(1.5, 0.4 * Math.cbrt(E / 1000));
-  const inGrid = w.size && p[0] > -R && p[2] > -R && p[1] > -R && p[0] < w.size[0] + R && p[2] < w.size[2] + R && p[1] < w.size[1] + R;
-  if (ctx.sim && w.mat && inGrid) explode(ctx.sim, p, E, { name: o.name ?? 'rocket', water: o.water });
-  else {
-    w.events?.push({ type: 'explosion', pos: p.slice(), time: w.time ?? 0, energy: E, radius: R, name: o.name ?? 'rocket' });
-    blastVehicles(w, p, E, R * 1.5); // (the bodies of the cars, boats and helicopters round it: physics/vehicleCore.js; in the grid explode() does it)
-    shakeBlast(ctx.sim ?? { world: w }, p, E, { water: o.water }); // (its waves: sim/shake.js; in the grid explode() does it)
-    for (const h of helisOf(w)) {
-      if (len(sub(h.p, p)) > R * 2 + 12) continue;
-      for (const Z of vehicleZones('helicopter')) {
-        if (h.gone.has(Z.k)) continue;
-        const dist = Math.min(...Z.boxes.map((b) => len(sub(heliToWorld(h, b.c), p)) - Math.min(...b.h)));
-        if (dist > R * 2) continue;
-        h.hit(Z.k, VEHICLE_WEAPONS.rocket * clamp(1 - Math.max(0, dist) / (R * 2), 0, 1) * (Z.k === 'rotor' ? 0.6 : 1), p, null, 'rocket');
-      }
+  for (const h of helisOf(w)) {
+    if (len(sub(h.p, p)) > R * 2 + 12) continue;
+    for (const Z of vehicleZones('helicopter')) {
+      if (h.gone.has(Z.k)) continue;
+      const dist = Math.min(...Z.boxes.map((b) => len(sub(heliToWorld(h, b.c), p)) - Math.min(...b.h)));
+      if (dist > R * 2) continue;
+      h.hit(Z.k, VEHICLE_WEAPONS.rocket * clamp(1 - Math.max(0, dist) / (R * 2), 0, 1) * (Z.k === 'rotor' ? 0.6 : 1), p, null, 'rocket');
     }
-    if (w.floats?.length) boatBlast(ctx.sim ?? { world: w }, p, R * 1.5);
-    for (const e of w.enemies ?? []) {
-      if (e.dead || e.aboard != null || !e.p) continue;
-      const dd = len(sub([e.p[0], e.p[1] + 1, e.p[2]], p));
-      // (under water the fragments stop; only the shock of a warhead close by reaches him)
-      if (e.submerged > 0.9 && dd > R * 0.5) continue;
-      if (dd < R * 1.5) hurtMan(ctx, e, 'torso', 'fragment', p, norm(sub(e.p, p)), 120 * (1 - dd / (R * 1.5)));
-    }
-    const pl = ctx.player?.();
-    if (pl?.p && len(sub(pl.p, p)) < R * 1.5) (w.playerHits ??= []).push({ zone: 'torso', time: w.time ?? 0, from: p.slice(), weapon: 'fragment' });
   }
-  // the boats' men in it (explode's boat blast holes the hulls; the men on the thwarts are hit here)
-  for (const f of w.floats ?? []) {
+  if (w.floats?.length) boatBlast(ctx.sim ?? { world: w }, p, R * 1.5);
+  for (const e of w.enemies ?? []) {
+    if (e.dead || e.aboard != null || !e.p) continue;
+    const dd = len(sub([e.p[0], e.p[1] + 1, e.p[2]], p));
+    // (under water the fragments stop; only the shock of a warhead close by reaches him)
+    if (e.submerged > 0.9 && dd > R * 0.5) continue;
+    if (dd < R * 1.5) hurtMan(ctx, e, 'torso', 'fragment', p, norm(sub(e.p, p)), 120 * (1 - dd / (R * 1.5)));
+  }
+  const pl = ctx.player?.();
+  if (pl?.p && len(sub(pl.p, p)) < R * 1.5) (w.playerHits ??= []).push({ zone: 'torso', time: w.time ?? 0, from: p.slice(), weapon: 'fragment' });
+}
+
+/** A blast's (sim/blast.js) share on the boats' men round p (R m: its radius), an outboard close to it stopped. */
+export function boatSeatsBlast(ctx, p, R) {
+  for (const f of ctx.world.floats ?? []) {
     if (!f.body || f.body.sunk) continue;
     if (Math.hypot(f.body.X - p[0], f.body.Z - p[2]) > R * 1.5 + 3) continue;
     for (const [k, s] of (f.seats ?? []).entries()) {
@@ -764,7 +755,6 @@ export function battleBlast(ctx, p, E, o = {}) {
       f.motor.why = 'blast';
     }
   }
-  carBlast(ctx, p, R * 1.2, VEHICLE_WEAPONS.rocket, { skip: o.skipCar, owner: o.owner });
 }
 
 export { VEHICLE_ZONES };

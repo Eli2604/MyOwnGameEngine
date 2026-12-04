@@ -4,6 +4,7 @@ import { splatter, addDecal } from './wounds.js';
 import { PERSON_KG } from './impact.js';
 import { emitSound } from '../ai/perception.js';
 import { simRandom } from './rng.js';
+import { blastAt, blastReach, tntOf } from './blastLaw.js';
 
 /**
  * What can happen to a body (PLAN3 DF): set on fire, crushed, thrown by a blast, a limb or the head
@@ -304,21 +305,18 @@ export function sever(sim, e, seg, o = {}) {
   return part;
 }
 
-/** The impulse (Pa·s) at d m from E J (as sim/fragments.js blastImpulse). */
-const impulseAt = (E, d) => {
-  const w3 = Math.cbrt(Math.max(1e-6, E / 4.6e6));
-  return 300 * w3 * Math.pow(1.8 / Math.max(0.5, d / w3), 1.3);
-};
+/** The impulse on a body (Pa·s) at d m from E J in the open (sim/blastLaw.js blastAt's Ib). */
+const impulseAt = (E, d) => blastAt(tntOf(E), d).Ib;
 /**
  * A blast of E J at p on the men round it: a limb close to it torn off by its impulse there (past
  * BLAST.severI Pa·s, surely past severI + severSpan), at most BLAST.severMax each; the head rarely.
- * o: { rand }. → the parts made.
+ * o: { rand, load (sim/blast.js: the blast's load at a point, its shadow and reflections) }. → the parts made.
  */
 export function blastSever(sim, p, E, o = {}) {
   const w = sim.world;
   const rand = o.rand ?? simRandom;
   const out = [];
-  const reach = Math.cbrt(E / 4.6e6) * 1.8 * Math.pow((300 * Math.cbrt(E / 4.6e6)) / BLAST.severI, 1 / 1.3) + 1;
+  const reach = blastReach(tntOf(E) * 4, 'Ib', BLAST.severI) + 1; // (×4: the most its reflections make of it)
   for (const e of w.enemies ?? []) {
     if (!e?.p || e.aboard != null || Math.hypot(e.p[0] - p[0], e.p[2] - p[2]) > reach + 1) continue;
     let n = 0;
@@ -328,7 +326,7 @@ export function blastSever(sim, p, E, o = {}) {
       if (!key || e.severed?.[id] || n >= BLAST.severMax) continue;
       const m = toWorld(e, [(q.a[0] + q.b[0]) / 2, (q.a[1] + q.b[1]) / 2, (q.a[2] + q.b[2]) / 2]);
       const d = Math.hypot(m[0] - p[0], m[1] - p[1], m[2] - p[2]);
-      const I = impulseAt(E, d);
+      const I = o.load ? o.load(m).Ib : impulseAt(E, d);
       const P = clamp01((I - BLAST.severI) / BLAST.severSpan) * (key === 'neck' ? 0.25 : key.startsWith('thigh') || key.startsWith('upperArm') ? 0.6 : 1);
       if (P > 0 && rand() < P) {
         const dir = [m[0] - p[0], m[1] - p[1] + 0.3, m[2] - p[2]];

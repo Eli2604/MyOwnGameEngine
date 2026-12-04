@@ -17,6 +17,7 @@ import { SPECIES } from '../models/animal.js';
 import { timeRateAt } from './timeZones.js';
 import { markDamaged } from './collapse.js';
 import { simRandom } from './rng.js';
+import { walkCells } from './raycast.js';
 
 /** A round's way into a time zone slower than this: it crawls through it as a projectile (sim/explosions.js 'round'). */
 export const CRAWL_RATE = 0.6;
@@ -234,43 +235,32 @@ const CHIP_TONE = { metal: [0.78, 0.78, 0.8], stone: [0.65, 0.65, 0.65], wood: [
 
 /**
  * The first solid along a ray (≤ max m): the point on its surface and the face normal (the face
- * it went in by: the voxels stepped through one by one, a 3-D DDA, so a ray past a corner does
- * not slip through it or take the wrong face).
+ * it went in by: the voxels stepped through one by one, sim/raycast.js walkCells, so a ray past a
+ * corner does not slip through it or take the wrong face).
  */
 export function raySolid(w, from, dir, max) {
-  const l = Math.hypot(...dir) || 1;
-  const d = dir.map((v) => v / l);
+  const l = Math.hypot(dir[0], dir[1], dir[2]) || 1;
+  const d = [dir[0] / l, dir[1] / l, dir[2] / l];
   const h = w.h;
-  const N = [w.nx, w.ny, w.nz];
   if (!w.size) return null; // (no grid: a bare world of agents, the tests')
   if (from[0] < 0 || from[1] < 0 || from[2] < 0 || from[0] >= w.size[0] || from[1] >= w.size[1] || from[2] >= w.size[2]) return null;
-  const c = [Math.floor(from[0] / h), Math.floor(from[1] / h), Math.floor(from[2] / h)];
-  const step = [0, 0, 0], tMax = [Infinity, Infinity, Infinity], tDel = [Infinity, Infinity, Infinity];
-  for (let k = 0; k < 3; k++) {
-    if (d[k] > 1e-12) (step[k] = 1), (tMax[k] = ((c[k] + 1) * h - from[k]) / d[k]), (tDel[k] = h / d[k]);
-    else if (d[k] < -1e-12) (step[k] = -1), (tMax[k] = (c[k] * h - from[k]) / d[k]), (tDel[k] = -h / d[k]);
-  }
-  let t = 0;
-  let ax = Math.abs(d[0]) >= Math.abs(d[1]) && Math.abs(d[0]) >= Math.abs(d[2]) ? 0 : Math.abs(d[1]) >= Math.abs(d[2]) ? 1 : 2;
-  for (let guard = 0; guard < 100000; guard++) {
-    const i = c[0] + N[0] * (c[1] + N[1] * c[2]);
-    const m = w.mat[i];
-    if (m && !(MATERIALS[m].fluidity >= 0.95)) {
-      const n = [0, 0, 0];
-      n[ax] = -step[ax] || 1;
-      const q = [from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t];
-      if (t > 0) q[ax] = (c[ax] + (n[ax] > 0 ? 1 : 0)) * h + n[ax] * 0.004;
-      return { p: q, n, i, t };
-    }
-    // the next voxel: across the nearest of the three faces
-    ax = tMax[0] < tMax[1] ? (tMax[0] < tMax[2] ? 0 : 2) : tMax[1] < tMax[2] ? 1 : 2;
-    t = tMax[ax];
-    if (t > max) return null;
-    c[ax] += step[ax];
-    if (c[ax] < 0 || c[ax] >= N[ax]) return null;
-    tMax[ax] += tDel[ax];
-  }
-  return null;
+  const { nx, ny, nz, mat } = w;
+  let out = null;
+  walkCells(h, from, d, max, (x, y, z, t, t1, axis) => {
+    if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) return true;
+    const i = x + nx * (y + ny * z);
+    const m = mat[i];
+    if (!m || MATERIALS[m].fluidity >= 0.95) return false;
+    // (the face it went in by; in the voxel it starts in, the one across its main direction)
+    const ax = axis >= 0 ? axis : Math.abs(d[0]) >= Math.abs(d[1]) && Math.abs(d[0]) >= Math.abs(d[2]) ? 0 : Math.abs(d[1]) >= Math.abs(d[2]) ? 1 : 2;
+    const n = [0, 0, 0];
+    n[ax] = d[ax] > 1e-12 ? -1 : 1;
+    const q = [from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t];
+    if (t > 0) q[ax] = ((ax === 0 ? x : ax === 1 ? y : z) + (n[ax] > 0 ? 1 : 0)) * h + n[ax] * 0.004;
+    out = { p: q, n, i, t };
+    return true;
+  });
+  return out;
 }
 
 /**
@@ -466,41 +456,36 @@ export function shoot(sim, from, dir, opts = {}) {
 /**
  * What a round's way into a solid from its surface point p along d meets: [[class, length], ...]
  * with `open` (it comes out within `max` m: `exit` the point it comes out at) and the voxels it
- * goes through (`cells`, in order, with the length in each).
+ * goes through (`cells`, in order, with the length in each): the voxels walked one by one
+ * (sim/raycast.js walkCells), each the exact length of the way through it.
  */
 export function layerAlong(w, p, d, max = 1.2) {
-  const step = w.h * 0.2;
   const segs = [];
   const cells = [];
-  let cur = -1;
   let cls = null;
-  for (let t = step * 0.5; t < max; t += step) {
-    const q = [p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t];
-    if (q[0] < 0 || q[1] < 0 || q[2] < 0 || q[0] >= w.size[0] || q[1] >= w.size[1] || q[2] >= w.size[2]) {
-      segs.open = true;
-      segs.exit = q;
-      break;
-    }
-    const i = w.voxelAt(q[0], q[1], q[2]);
-    const m = i >= 0 ? w.mat[i] : 0;
-    if (!m || MATERIALS[m].fluidity >= 0.95) {
-      if (segs.length) {
-        segs.open = true;
-        segs.exit = q;
-        break;
-      }
-      continue;
-    }
+  const { nx, ny, nz, mat, dens } = w;
+  // (where it comes out: a little past the face, inside the open voxel beyond)
+  const out = (t) => {
+    const e = t + w.h * 0.1;
+    segs.open = true;
+    segs.exit = [p[0] + d[0] * e, p[1] + d[1] * e, p[2] + d[2] * e];
+    return true;
+  };
+  walkCells(w.h, p, d, max, (x, y, z, t0, t1) => {
+    if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) return out(t0);
+    const i = x + nx * (y + ny * z);
+    const m = mat[i];
+    if (!m || MATERIALS[m].fluidity >= 0.95) return segs.length ? out(t0) : false;
     // (a voxel only part full, a car's thin skin: that much of it in the way)
     const c = ballisticClass(MATERIALS[m]);
-    const len = step * Math.min(1, w.dens?.[i] || 1);
+    const len = (t1 - t0) * Math.min(1, dens?.[i] || 1);
+    if (len <= 0) return false;
     if (c === cls && segs.length) segs[segs.length - 1][1] += len;
     else segs.push([c, len]);
     cls = c;
-    if (i !== cur) cells.push([i, 0]);
-    cells[cells.length - 1][1] += len;
-    cur = i;
-  }
+    cells.push([i, len]);
+    return false;
+  });
   segs.cells = cells;
   return segs;
 }

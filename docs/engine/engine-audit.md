@@ -28,8 +28,8 @@ two, **M** a week, **L** more (a phase of its own).
 | 9 | [People drawn](#9-people-drawn-p2-m) | 8 owners of `OperatorFigure`, 5 of `CrowdFigures`, a hand-built pilot | P2 | M — **done (ED)**, but the pilot and the single figures of the walk and the editors (below) |
 | 10 | [Materials and shader patches](#10-materials-and-shader-patches-p2-l) | ~495 ad-hoc `MeshStandardMaterial`s in 120 files vs the PBR library in 23; 65 `onBeforeCompile` assignments, 7 chained | P2 | L — patches **done (EA)** |
 | 11 | [Editor stages](#11-editor-stages-p2-l) | 5 extra WebGLRenderers with their own lights and exposure (rig, camp, groups, objects, model library) | P2 | L |
-| 12 | [Blast physics](#12-blast-physics-p2-m) | 3 overpressure/impulse fits (+1 inline copy), ~12 blast entry points | P2 | M |
-| 13 | [Rays and projectiles](#13-rays-through-the-voxels-and-projectiles-p2-m) | 4 voxel DDAs; ~7 projectile integrators; per-kind ray hits | P2 | M |
+| 12 | [Blast physics](#12-blast-physics-p2-m) | ~~3 overpressure/impulse fits (+1 inline copy), ~12 blast entry points~~ Done (EF: sim/blast.js `blast`, sim/blastLaw.js `blastAt`) | P2 | M |
+| 13 | [Rays and projectiles](#13-rays-through-the-voxels-and-projectiles-p2-m) | ~~4 voxel DDAs; ~7 projectile integrators~~ Done (EF: sim/raycast.js `walkCells`, sim/projectiles.js `stepProjectile`); per-kind ray hits | P2 | M |
 | 14 | [Ropes, cables and sag](#14-ropes-cables-and-sag-p2-m) | 6 catenary/sag copies; `world.ropes` drawn straight | P2 | M |
 | 15 | [Glass shards](#15-glass-shards-p2-s) | 2 shard renderers for one break | P2 | S — **done (EA)** |
 | 16 | [Quality tiers](#16-quality-tiers-outside-renderqualityjs-p2-s) | 10 tier tables outside render/quality.js | P2 | S — **done (EA)**, but the metre LODs |
@@ -481,6 +481,17 @@ tables), `blast(sim, p, E, { medium: 'air' | 'water', owner })` doing every effe
 bodies, vehicles, boats, shake, sound, light). **Migration:** the formulas first (S); then route the
 entry points through `blast()`.
 
+**Done (EF, branch `blastRays`;** [docs/engine/physics-and-sound.md "One blast"](physics-and-sound.md#one-blast-simblastjs-simblastlawjs)**):**
+one law, sim/blastLaw.js `blastAt(W, r)` (Kingery–Bulmash's surface burst in Swisdak's fits: the side-on
+overpressure and impulse, the dynamic pressure, the wind, the reflection, a body's load; a free-air burst),
+read by shake's `overpressure`, vessels' `blastOverpressure`, fragments' `blastImpulse` and bodyHarm's sever
+(its inline copy gone); the walls round a charge (`blastReflect`) and between it and a man (`blastShadow`).
+One entry, sim/blast.js `blast(sim, p, E, o)`: `explode` and `battleBlast` are it; the gas cylinder's
+bursts, the tank's HE, C4, the fuel tanks, the boilers, the meteor, the spells, the volcano and lightning
+go through it, on the grid or off it, every consumer once (the cars by the one `carBlast`: carCore's is
+`blastDents`, the push's). Left: the torpedo (its own column and boats), rig/stage.js's preview; the
+voxels still broken by explode's speed rule, not by the load against their strength.
+
 ## 13. Rays through the voxels and projectiles (P2, M)
 
 **Implementations.** Voxel walkers (Amanatides–Woo DDA): ai/sight.js:11 `traceVoxels` (5 users),
@@ -494,6 +505,17 @@ sim/bulletFlight.js (the rifle's curve applied to a hitscan).
 voxel + every body kind) and sim/flight.js (`stepProjectile(g, dt, { drag, wind, gravity })`, a
 round, a ball, a stone, a grenade by its spec). **Migration:** move wounds and acoustics onto
 `traceVoxels` (tests: the thin roof at a slant); then the integrators.
+
+**Done (EF, branch `blastRays`;** [docs/engine/physics-and-sound.md "One ray walker", "One flight"](physics-and-sound.md#one-ray-walker-simraycastjs)**):**
+sim/raycast.js `walkCells`, the one walk, under ai/sight.js `traceVoxels`, sim/wounds.js `raySolid` and
+`layerAlong` (exact lengths, were samples), audio/acoustics.js `castRay` and `occlusion` (exact lengths),
+physics/voxelCollider.js `rayGrid`; `rayVoxels` with its options (what stops it, the face, the layers, the
+thickness, where it comes out). sim/projectiles.js `stepProjectile` (a motor, the drag by shape: G1/G7 by a
+BC, a sphere, an arrow, a length, or a decay; the wind; gravity or a zone's pull) under sim/ordnance.js,
+sim/explosions.js's projectiles, sim/fragments.js, ship/guns.js, sim/tankGun.js, sim/bulletFlight.js (now
+G1), sim/launchers.js. Left: the per-kind ray hits (`firstHit`), a round's water entry sampled
+(wounds `waterEntry`), sim/catapult.js (its arm only; its bolt flies as an arrow), ai/artillery.js
+(a closed form), the thrown men (§20).
 
 ## 14. Ropes, cables and sag (P2, M)
 
@@ -648,8 +670,9 @@ What the four merges left, checked again on 2a9d3c37:
   bikeDynamics.js:112, carPhysics.js)~~ (done, EC: every kind reads its wheels' and tracks' ground through
   sim/ground.js `wheelGround` over the one `env.ground` (groundContact `groundTop` on `groundAt`), one rule for
   "nothing under a wheel": null, where the core car and the bikes stood at 0 and the SUV at −1e9; each kind
-  keeps where it samples: the SUV's cast, the tank's track ends and climb, the bike's two wheels), poses per kind (21), blasts per kind (12: `carBlast` twice:
-  physics/carCore.js:102 and sim/ordnance.js:589), ray hits per kind (13), three engine voice pools (19).
+  keeps where it samples: the SUV's cast, the tank's track ends and climb, the bike's two wheels), poses per kind (21), ~~blasts per kind (12: `carBlast` twice:
+  physics/carCore.js:102 and sim/ordnance.js:589)~~ (done, EF: one `carBlast`, sim/ordnance.js, from sim/blast.js;
+  carCore's is `blastDents`, the push's dents), ray hits per kind (13), three engine voice pools (19).
 - **DX (bodies and sound):** steering still per kind (ai/groupBehaviour.js:122, sim/animals.js:1643,
   sim/cetaceans.js:300, city/crowd.js:301); `stepBodies` is the name of two different functions
   (sim/bodies.js, the body step; sim/bodyRagdoll.js:290, the thrown ragdolls); audio contexts still
