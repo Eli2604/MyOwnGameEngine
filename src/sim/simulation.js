@@ -137,6 +137,12 @@ const LV = 2.26e6; // latent heat of vaporisation of water, J/kg
 const CW = 4186; // specific heat of water, J/(kg·K)
 const RAD_FRACTION = 0.3; // share of combustion heat leaving as radiation
 const THERMO_HZ = 20; // the heat, air and fire step at most this often (step())
+/**
+ * The main loop's fixed step (Simulation.tick): dt (s of the world at a time scale of 1: a 60 Hz
+ * screen's frame), at most maxSteps a frame (maxScaled at a time scale whose steps are the world's own
+ * dt: a 60 Hz frame's due × 1.5), a backlog of at most maxLag s (× the time scale) kept.
+ */
+export const TICK = { dt: 1 / 60, maxSteps: 4, maxScaled: 8, maxLag: 0.25 };
 // ... and while nothing burns, heats or smokes (Simulation.quiet): the air at ambient, the solids at
 // rest; every heat step there is most of a frame's time in a big place, and there is nothing to follow closely
 export const QUIET_HZ = 10;
@@ -308,16 +314,76 @@ export class Simulation {
     this.airSolver?.release();
   }
 
-  /** Run as many steps as needed to advance `simSeconds`, within a wall-clock budget. */
-  advance(simSeconds, budgetMs = 25) {
-    const t0 = performance.now();
-    let done = 0;
-    while (done + 1e-9 < simSeconds) {
+  /**
+   * `simSeconds` on, in steps of the world's `dt` (the last one what is left), at most `maxSteps` of
+   * them (a work count: the same on every machine; was a wall-clock budget in ms, hazard 11). For a
+   * test, a link's ?advance=, the editor's "Advance 1 s": the main loop steps by `tick`. Returns the
+   * seconds done.
+   */
+  advance(simSeconds, maxSteps = Infinity) {
+    let done = 0, n = 0;
+    while (done + 1e-9 < simSeconds && n < maxSteps) {
       const dt = Math.min(this.dt, simSeconds - done);
       const stalled = this.step(dt) === false;
       done += dt;
+      n++;
       if (stalled) break; // (waiting for the GPU's air step: the rest next frame)
-      if (performance.now() - t0 > budgetMs) break;
+    }
+    return done;
+  }
+
+  /**
+   * Whole steps of the world's `dt` only, up to `seconds`, at most `maxSteps`: what is short of a step
+   * stays for the caller's next call (a detail patch following its coarse world: sim/patches.js).
+   */
+  stepWhole(seconds, maxSteps = Infinity) {
+    const dt = this.dt;
+    let done = 0, n = 0;
+    while (done + dt <= seconds + 1e-9 && n < maxSteps) {
+      const stalled = this.step(dt) === false;
+      done += dt;
+      n++;
+      if (stalled) break;
+    }
+    return done;
+  }
+
+  /**
+   * The main loop's step (PLAN3 EH, hazard 11): a frame's seconds × `rate` (the time scale) on in
+   * fixed steps of TICK.dt × rate (never more than the world's dt), what is short of a step carried
+   * to the next frame. So the world is stepped the same on every machine and at every frame rate; only
+   * how much of it a frame shows differs. At most `maxSteps` a frame (a work count, not ms: the page
+   * never stalls on a slow machine); more due than that: the frame does what it may (`lastTick.capped`:
+   * the caller defers its own work: the detail patches, the prebuild), the backlog kept up to
+   * `maxLag` s of the world's and the rest let go (the world slower than real time there, as before,
+   * each step the same). Returns the seconds done.
+   */
+  tick(frameSeconds, { rate = 1, maxSteps = null, maxLag = TICK.maxLag } = {}) {
+    const T = (this.lastTick ??= { steps: 0, capped: false, dropped: 0, h: TICK.dt });
+    T.steps = 0;
+    T.capped = false;
+    if (!(rate > 0) || !(frameSeconds > 0)) return 0;
+    const h = Math.min(this.dt, TICK.dt * rate);
+    T.h = h;
+    // (a frame may do what a 60 Hz frame needs at this time scale, with room for a slow frame: at
+    // least TICK.maxSteps, at most TICK.maxScaled: fast forward through a fire's hours)
+    maxSteps ??= Math.min(TICK.maxScaled, Math.max(TICK.maxSteps, Math.ceil((1.5 * TICK.dt * rate) / h - 1e-9)));
+    this.tickAcc = (this.tickAcc ?? 0) + frameSeconds * rate;
+    let done = 0;
+    while (this.tickAcc + 1e-9 >= h && T.steps < maxSteps) {
+      const stalled = this.step(h) === false;
+      this.tickAcc -= h;
+      done += h;
+      T.steps++;
+      if (stalled) break; // (waiting for the GPU's air step: the rest next frame)
+    }
+    if (this.tickAcc + 1e-9 >= h && T.steps >= maxSteps) {
+      T.capped = true;
+      const keep = Math.max(h, maxLag * rate);
+      if (this.tickAcc > keep) {
+        T.dropped += this.tickAcc - keep;
+        this.tickAcc = keep;
+      }
     }
     return done;
   }

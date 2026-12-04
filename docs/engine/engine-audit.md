@@ -756,7 +756,9 @@ What the four merges left, checked again on 2a9d3c37:
 10. ~~**Intervals never cleared**~~ (fixed, EA: the editor's `life`, main.js `pageTimers`): editor/editor.js:326 (`showScene` every 700 ms), editor/cinemaPanel.js:135,
     editor/patrolPanel.js:171, main.js:892 (7 `setInterval`, 3 `clearInterval`): app-lifetime today,
     leaks if a panel is ever rebuilt.
-11. **Wall-clock budgets in the step**: sim/simulation.js:295 `advance(simSeconds, budgetMs = 25)`
+11. ~~**Wall-clock budgets in the step**: sim/simulation.js:295 `advance(simSeconds, budgetMs = 25)`
     stops when out of time, so on a slow machine the world runs slower than real time (by design; the
     sim stays deterministic per step), and sim/patches.js:86 advances detail patches by `budgetMs`
-    (their result depends on the machine).
+    (their result depends on the machine).~~ Done (EH): `Simulation.tick` (fixed steps, the remainder
+    carried, a cap by count; a capped frame defers the patches and the prebuild), `advance`'s cap a count,
+    the patches by voxel-steps and whole steps ([sim-core.md](sim-core.md#steps-independent-of-the-machine-simulationtick-the-detail-patches-work)).

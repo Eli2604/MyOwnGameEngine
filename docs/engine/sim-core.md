@@ -262,6 +262,31 @@ creatures), the scene's; `csg`, `scan` (the editor's objects), `prebuild`, `oper
 across scenes). test/smallMerges.test.js: replies and progress, two kinds within the size, a cancel
 ending the scene's worker and not the editor's, a failure, no workers.
 
+## Steps independent of the machine (Simulation.tick; the detail patches' work)
+
+PLAN3 EH (the [audit](engine-audit.md#stability-hazards)'s hazard 11). The main loop stepped the world
+by `advance(frame seconds, 22 ms)`: steps of the world's dt with the frame's remainder as the last
+one, and stopped when out of wall-clock time; the detail patches (sim/patches.js) followed their coarse
+world within 8 ms a frame. So the world's steps depended on the frame rate and the machine (the same
+scene 1.5 s on at 60 frames a second and at uneven ones differed in its air), and a patch's candle on
+the machine's speed.
+
+| call | what |
+|---|---|
+| `sim.tick(frameSeconds, { rate, maxSteps, maxLag })` | the main loop's: the frame's seconds × `rate` (the time scale, the focus) in fixed steps of `TICK.dt` (1/60 s) × rate, never more than the world's dt; what is short of a step carried to the next frame; at most `maxSteps` a frame (`TICK.maxSteps` 4, up to `TICK.maxScaled` 8 where a time scale's steps are the world's dt: a 60 Hz frame's need × 1.5); more due: `sim.lastTick.capped`, a backlog of `maxLag` (0.25 s × rate) kept and the rest let go (`lastTick.dropped`: the world slower than real time on an overloaded machine, as before, each step the same) |
+| `sim.advance(seconds, maxSteps)` | the explicit one (tests, ?advance=, the editor's "Advance 1 s"): steps of dt, the last what is left; its cap a count of steps (was ms) |
+| `sim.stepWhole(seconds, maxSteps)` | whole steps only: what is short of one waits (a patch following its coarse world) |
+| `patches.update(cam, work)` | the patches' share of the frame as a work count: voxel-steps (`PATCH.work` 6e5: ~7 ms on a 2024 laptop; a patch's step costs its voxels), shared nearest first, a step each at least; each patch on by its own whole steps |
+
+Frame-rate safety: the cap is a count, so a frame's work is bounded on every machine; a capped frame
+defers what can wait, not the world: the detail patches get a quarter of their work, the prebuild's
+background build waits a frame (main.js), and the view's governor (render/quality.js) steps the
+rendering down when such frames run long. test/smallMerges.test.js: the same steps from one second cut
+two ways, a time scale, a stalled frame capped and its backlog let go, `advance`'s count, `stepWhole`;
+a scene stepped at 60 frames a second and at uneven ones ends the same to the bit (it did not before).
+Left on frame time: the weather's drift and the sky's clock in main.js (`drift.step(simDt)`), the
+editor's own stages (camp, intro, office) stepping their worlds by the frame.
+
 ## Parameters where 0 means "auto"
 
 About 25 model parameters use 0 for "auto" or "none" (a car's `mass` and `batteryKWh`, a city

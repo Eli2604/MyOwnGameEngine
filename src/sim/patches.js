@@ -33,9 +33,10 @@ import { cursor, eventsOf } from './events.js';
  *    the scene is concerned (its heat, its smoke, what it sets alight): its patch starts from
  *    them (what has burnt away, what is charred, what burns) and shows it in detail.
  *  - A blast nearby blows candles and torches out (patch or not).
- *  - The patch keeps its own clock, following the coarse one as far as the time budget per
- *    frame allows: at high time scales it falls behind (slow motion) rather than slowing the
- *    scene; a patch that has been asleep picks up where it stopped (it does not age).
+ *  - The patch keeps its own clock, following the coarse one as far as the work per frame
+ *    allows (PATCH.work: voxel-steps, the same on every machine; its own whole steps, the run up
+ *    to the coarse world's time): at high time scales it falls behind (slow motion) rather than
+ *    slowing the scene; a patch that has been asleep picks up where it stopped (it does not age).
  *
  * The voxel sizes are settings (`scale`: the hardware's choice, coarser is faster).
  */
@@ -64,6 +65,9 @@ export const PATCH = {
   maxFine: 1,
   fineScale: 0.5,
   hMin: 0.004, // no finer than this (the cost goes with the 4th power of 1/h)
+  // the work a frame's patches may do (voxel-steps: a step of a patch costs its voxels), shared by the
+  // awake ones nearest first: a work count, the same on every machine (was 6–8 ms of the frame's)
+  work: 6e5, // (~11 ns a voxel-step on a 2024 laptop: ~7 ms; 8 candles in real time take ~250k)
 };
 
 export class DetailPatches {
@@ -82,9 +86,10 @@ export class DetailPatches {
 
   /**
    * Once per frame: wake the patches near the camera (`cam`, world-local coordinates; null:
-   * none), put the others to sleep, and advance the awake ones within `budgetMs`.
+   * none), put the others to sleep, and advance the awake ones within `work` (voxel-steps: a patch's
+   * step costs its voxels; a work count, the same on every machine: was a wall-clock budget, hazard 11).
    */
-  update(cam, budgetMs = 6) {
+  update(cam, work = PATCH.work) {
     const w = this.sim.world;
     // blasts: candles and torches near one are blown out
     for (const e of cursor(this, 'patches', { from: 'now' }).read(w)) {
@@ -129,12 +134,13 @@ export class DetailPatches {
       if (tier !== p.tier) p.setTier(tier);
     }
     if (!awake.length) return;
-    const t0 = performance.now();
+    let left = work;
     for (const [k, p] of awake.entries()) {
       if (!p.awake) p.wake();
-      // what is left of the budget, shared by the patches still to go
-      const left = budgetMs - (performance.now() - t0);
-      p.advance(Math.max(0.5, left / (awake.length - k)));
+      // what is left of the work, shared by the patches still to go (the nearest first); a step at least
+      const cost = p.stepCost();
+      const steps = Math.max(1, Math.floor(left / ((awake.length - k) * cost)));
+      left -= (p.advance(steps) || 0) * cost;
     }
   }
 
@@ -254,14 +260,25 @@ class Patch {
     W.windDir = (Math.atan2(this.uz, this.ux) * 180) / Math.PI;
   }
 
-  /** Run the patch up to the coarse world's time (as far as `ms` of work allows). */
-  step(ms) {
+  /** What a step of it costs (its voxels: the work's unit, DetailPatches.update). */
+  stepCost() {
+    const w = this.sim?.world;
+    return w ? Math.max(1, w.nx * w.ny * w.nz) : 1;
+  }
+
+  /**
+   * On by at most `maxSteps` of its own whole steps (what is short of one waits for the next frame:
+   * the same steps on every machine). Sets this.used (the steps taken); false while warming up.
+   */
+  step(maxSteps) {
     const s = this.sim;
     const ct = this.coarse.world.time;
+    const t0 = s.world.time;
     if (!this.live && this.warmUntil != null) {
       // lit unseen until it burns steadily
-      s.advance(this.warmUntil - s.world.time, ms);
-      if (s.world.time >= this.warmUntil - 1e-6) {
+      s.stepWhole(this.warmUntil - s.world.time, maxSteps);
+      this.used = Math.round((s.world.time - t0) / s.dt);
+      if (s.world.time >= this.warmUntil - s.dt + 1e-6) {
         this.live = true;
         this.offset = ct - s.world.time;
       }
@@ -272,7 +289,8 @@ class Patch {
       this.offset += behind - PATCH.catchup;
       behind = PATCH.catchup;
     }
-    if (behind > 1e-6) s.advance(behind, ms);
+    if (behind > 1e-6) s.stepWhole(behind, maxSteps);
+    this.used = Math.round((s.world.time - t0) / s.dt);
     return true;
   }
 
@@ -280,15 +298,17 @@ class Patch {
    * A candle or a torch: the patch is the flame. What it burns is the coarse flame's heat
    * release; its flame out is the coarse one out.
    */
-  advance(ms) {
+  /** Its steps (at most maxSteps) and the coarse flame from them. Returns the steps taken. */
+  advance(maxSteps) {
     this.couple();
-    if (!this.step(ms)) return;
+    if (!this.step(maxSteps)) return this.used;
     this.hrr += (this.sim.stats.hrr - this.hrr) * 0.2;
     const burning = this.hasFlame();
     this.ht.power = Math.max(0, this.hrr);
     // (blown out in the coarse world: it stays out until it is lit again, sim/flameWind.js)
     this.ht.on = burning && !this.ht.out;
     this.ht.patchLive = this.live;
+    return this.used;
   }
 
   /** Is anything burning in the patch? Where the flame stands (the top of what burns) goes to `ht.flamePos`. */
@@ -699,10 +719,10 @@ class FirePatch extends Patch {
     return [o[0], o[1], o[2], o[0] + this.W, o[1] + this.H, o[2] + this.W];
   }
 
-  advance(ms) {
+  advance(maxSteps) {
     this.couple([this.ht.pos[0], this.ht.base + 0.5, this.ht.pos[2]]);
     const was = this.live;
-    this.step(ms);
+    this.step(maxSteps);
     if (this.live && !was) this.showCoarse(false);
     else if (this.live && this.coarse.world.time - (this.hidAt ?? 0) > 1) {
       // (a coarse voxel that burnt to charcoal is a new voxel: drawn again unless hidden again)
@@ -716,6 +736,7 @@ class FirePatch extends Patch {
         }
     }
     this.ht.patchLive = this.live;
+    return this.used;
   }
 }
 

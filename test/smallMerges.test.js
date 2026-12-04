@@ -376,3 +376,73 @@ test('browser storage: one way into IndexedDB (ui/store.js), versioned stores, p
     globalThis.localStorage = was;
   }
 });
+
+import { Simulation, TICK } from '../src/sim/simulation.js';
+import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { createSimulation } from '../src/sim/createSimulation.js';
+
+test('deterministic steps (hazard 11): fixed steps with the remainder carried, a cap by count, not ms', () => {
+  // a stand-in simulation: its steps recorded
+  const fake = (dt = 0.2) => {
+    const S = Object.create(Simulation.prototype);
+    S.dt = dt;
+    S.steps = [];
+    S.step = (h) => void S.steps.push(h);
+    return S;
+  };
+  // the same 1 s of frames cut two ways: the same steps (1/60 s each), the remainder carried
+  const a = fake(), b = fake();
+  for (let k = 0; k < 60; k++) a.tick(1 / 60);
+  const jitter = [1 / 30, 1 / 120, 1 / 45, 0.005, 1 / 50];
+  let t = 0;
+  for (let k = 0; t < 1 - 1e-9; k++) {
+    const d = Math.min(jitter[k % jitter.length], 1 - t);
+    b.tick(d);
+    t += d;
+  }
+  assert.equal(a.steps.length, 60);
+  assert.equal(b.steps.length, 60, `${b.steps.length} steps`);
+  assert.ok(a.steps.every((h) => h === TICK.dt) && b.steps.every((h) => h === TICK.dt));
+  // a time scale: steps of dt × rate (never more than the world's dt), a frame's cap scaled with it
+  const c = fake(0.2);
+  c.tick(1 / 60, { rate: 6 });
+  assert.deepEqual(c.steps, [0.1]);
+  const d = fake(0.2);
+  d.tick(1 / 60, { rate: 60 });
+  assert.ok(d.steps.length === 5 && d.steps.every((h) => h === 0.2), `${d.steps.length} steps of the world's dt`);
+  // a long frame (the machine stalled): at most maxSteps, the rest kept up to maxLag, beyond it let go
+  const e = fake();
+  e.tick(2);
+  assert.equal(e.steps.length, TICK.maxSteps);
+  assert.ok(e.lastTick.capped && e.lastTick.dropped > 1.5 && e.tickAcc <= TICK.maxLag + 1e-9);
+  e.tick(0);
+  e.tick(1 / 60);
+  assert.ok(e.steps.length <= 2 * TICK.maxSteps);
+  // advance: a count of steps (was ms); stepWhole: whole steps only
+  const f = fake(0.2);
+  assert.equal(f.advance(1, 3), 0.6000000000000001);
+  const g = fake(0.2);
+  assert.ok(Math.abs(g.stepWhole(0.5) - 0.4) < 1e-12 && g.steps.length === 2);
+});
+
+test('deterministic steps: a scene stepped at 60 frames a second and at uneven ones ends the same', () => {
+  const run = (frames) => {
+    const sim = createSimulation(cloneScene(SCENARIOS.actsYard));
+    for (const d of frames) sim.tick(d);
+    const w = sim.world;
+    let h = 0;
+    for (let i = 0; i < w.airT.length; i += 7) h += w.airT[i] * (1 + (i % 13)) + w.vx[i] * 31;
+    return { t: w.time, h, steps: sim.lastTick };
+  };
+  const even = Array.from({ length: 90 }, () => 1 / 60);
+  const uneven = [];
+  const cut = [1 / 30, 1 / 120, 1 / 40, 1 / 240, 0.02];
+  for (let t = 0, k = 0; t < 1.5 - 1e-9; k++) {
+    const d = Math.min(cut[k % cut.length], 1.5 - t);
+    uneven.push(d);
+    t += d;
+  }
+  const A = run(even), B = run(uneven);
+  assert.ok(Math.abs(A.t - B.t) < 1e-9, `${A.t} vs ${B.t}`);
+  assert.equal(A.h, B.h, 'the same air, to the bit');
+});
