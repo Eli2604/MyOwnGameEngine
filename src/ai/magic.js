@@ -53,29 +53,49 @@ export const INVIS_FADE = { in: 0.6, out: 1, shot: 0.35 };
 /**
  * Each spell's circle when aimed (m): r0 its usual radius, rMin..rMax what he can make it, range how
  * far off he can put it. The weather's local zones: as wide as the weather spell's zone (LOCAL_R/2).
+ * law 'area': its cost grows with the circle's area, not its radius (invisibility: what it covers is
+ * the people in it, as many as the ground holds: × (r / r0)², its r0 a man and the two beside him).
+ * Whatever rMax says, no circle is wider than a full focus pays for (affordR: spellArea caps it).
  */
 export const SPELL_AREA = {
   fireBolt: { r0: 0.6, rMin: 0.4, rMax: 3, range: 30 },
   gust: { r0: 1.5, rMin: 1, rMax: 4, range: 12 },
   ward: { r0: 2.5, rMin: 1.5, rMax: 6, range: 20 },
   blink: { r0: 0.5, rMin: 0.5, rMax: 0.5, range: BLINK_R },
-  invisibility: { r0: 1, rMin: 0.6, rMax: 6, range: 25 },
+  invisibility: { r0: 2.5, rMin: 0.6, rMax: 6, range: 25, law: 'area' },
   weather: { r0: 30, rMin: 8, rMax: 45, range: 60 },
 };
+/** What a circle of r costs over the spell's own (× r / r0, or its area's × (r / r0)²; at least 0.6). */
+export const areaCost = (A, r) => (A && r ? Math.max(0.6, A.law === 'area' ? (r / A.r0) ** 2 : r / A.r0) : 1);
+/** The widest circle of A a full focus (FOCUS_MAX) pays for, at the spell's cost. */
+export const affordR = (A, cost) => {
+  const k = FOCUS_MAX / Math.max(1e-6, cost);
+  return A.r0 * (A.law === 'area' ? Math.sqrt(k) : k);
+};
+const capped = new Map();
+/** A's rMax brought within what a full focus pays for (the circle can be drawn no wider than it can be cast). */
+function capArea(A, cost) {
+  const most = affordR(A, cost);
+  if (A.rMax <= most) return A;
+  const key = `${A.r0}:${A.rMax}:${cost}`;
+  if (!capped.has(key)) capped.set(key, { ...A, rMax: Math.max(A.rMin, most * (1 - 1e-9)), capped: true });
+  return capped.get(key);
+}
 /** The circle of a spell for him: { r0, rMin, rMax, range } (null: not aimed: telekinesis, the global weather). */
 export function spellArea(m, spell) {
   const S = SPELLS[spell];
   if (!S) return null;
-  if (SPELL_AREA[spell]) return SPELL_AREA[spell];
-  if (S.weather) return spell === 'windStorm' || spell === 'timeShift' ? null : SPELL_AREA.weather;
+  if (SPELL_AREA[spell]) return capArea(SPELL_AREA[spell], S.cost);
+  if (S.weather) return spell === 'windStorm' || spell === 'timeShift' ? null : capArea(SPELL_AREA.weather, S.cost);
   if (S.zone) {
     const r0 = zoneRadius(m, spell);
-    return { r0, rMin: Math.max(1, r0 * 0.5), rMax: r0 * 1.6, range: ZONE_REACH };
+    const A = { r0, rMin: Math.max(1, r0 * 0.5), rMax: r0 * 1.6, range: ZONE_REACH };
+    const most = affordR(A, S.cost);
+    if (A.rMax > most) (A.rMax = Math.max(A.rMin, most * (1 - 1e-9))), (A.capped = true);
+    return A;
   }
   return null;
 }
-/** What a circle of r costs over the spell's own (× r / r0, at least 0.6). */
-export const areaCost = (A, r) => (A && r ? Math.max(0.6, r / A.r0) : 1);
 /**
  * Where his aimed spell would go: the point `at` pulled in to its range from his eyes, the radius
  * clamped. → { at, r, cost, ok, why } (ok false: not his to cast now, whyNotSpell's reason).

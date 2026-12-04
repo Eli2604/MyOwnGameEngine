@@ -39,7 +39,7 @@ import { HorseRide } from './horseRide.js';
 import { RockClimb } from './rockClimb.js';
 import { knows } from '../ai/skills.js';
 import { ZONE_SPELLS } from '../ai/zoneMagic.js';
-import { spellArea, spellAim } from '../ai/magic.js';
+import { spellArea, spellAim, areaCost, SPELLS } from '../ai/magic.js';
 import { dulledState, flashOn, bangOn, dustOn, earDb, dustAt, stepDulledState, DULL } from '../sim/senses.js';
 import { pressureAt, suctionAt } from '../sim/vacuum.js';
 import { waterStirAt } from '../sim/stirrers.js';
@@ -217,6 +217,7 @@ export class Walkthrough {
       // (the spell's circle while I is held: wider or narrower)
       if (this.active && this.spellAiming) {
         this.spellR = (this.spellR ?? 1) * (e.deltaY < 0 ? 1.15 : 1 / 1.15);
+        this.sayCircle();
         return;
       }
       if (!this.active || !this.engaged || this.flight || this.tool !== 'rifle' || !this.aiming) return;
@@ -725,6 +726,19 @@ export class Walkthrough {
     this.spellAiming = true;
     this.spellR = spellArea(me, this.spell).r0;
     this.say('Aim the circle: the wheel its size, let go of I to cast', 1.5);
+  }
+  /**
+   * The circle's size said as the wheel turns it: its radius, what it costs, your focus, and at its
+   * widest that it is the most a full focus pays for (ai/magic.js spellArea: no wider than that).
+   */
+  sayCircle() {
+    const me = this.hooks.getSim()?.playerMage;
+    const A = me && spellArea(me, this.spell);
+    if (!A) return;
+    this.spellR = Math.max(A.rMin, Math.min(A.rMax, this.spellR ?? A.r0));
+    const cost = Math.round(SPELLS[this.spell].cost * areaCost(A, this.spellR));
+    const most = this.spellR >= A.rMax - 1e-6 ? (A.capped ? ': the widest a full focus pays for' : ': its widest') : '';
+    this.say(`Circle ${this.spellR.toFixed(1)} m, ${cost} focus (you have ${Math.round(me.focus ?? 100)})${most}`, 1.2);
   }
   /** Where you look, on the first solid along it (as far as `range`): the point the circle sits on. */
   lookPoint(sim, range = 30) {
