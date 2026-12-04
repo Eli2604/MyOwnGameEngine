@@ -366,7 +366,7 @@ class Pool {
   /** The frame's upload: what was written (or all that is drawn after a compaction). */
   upload(time) {
     if (this.sorted) this.compact(time, this.sys.eye, this.sys.tier.sort);
-    else if (time > this.end && this.n) {
+    else if (!this.stream && time > this.end && this.n) {
       // every one dead: the ring starts again from its first slot, nothing drawn
       this.n = this.cursor = 0;
     }
@@ -383,6 +383,67 @@ class Pool {
     this.dirty1 = -1;
     this.geo.instanceCount = this.n;
     this.mesh.visible = this.n > 0 && this.sys.enabled;
+  }
+}
+
+/**
+ * A stream: particles whose motion is their owner's (a car's exhaust curling in the air it samples, a
+ * wind hose's dust turning round its axis): the owner writes where each is every frame, the system
+ * draws them with its one shader, lit, soft and fogged as every other particle of their kind.
+ *
+ *   const S = fx.stream('exhaust', 'steam', 4000);
+ *   S.begin(); S.add(x, y, z, size, r, g, b, a); …; S.end();
+ */
+class Stream {
+  constructor(sys, name, kind, cap) {
+    this.sys = sys;
+    this.kind = kind;
+    this.K = PARTICLE_KINDS[kind];
+    this.pool = new Pool(sys, name, cap, false);
+    this.pool.stream = true;
+    this.pool.mesh.renderOrder = 2;
+    this.n = 0;
+  }
+  get cap() {
+    return this.pool.cap;
+  }
+  begin() {
+    this.n = 0;
+  }
+  /** One particle where it is now: size m across, its albedo (or an emissive's tint) and alpha; T °C (an emissive kind's, else its own). */
+  add(x, y, z, size, r = 1, g = 1, b = 1, a = 1, T = 0) {
+    if (this.n >= this.pool.cap) return false;
+    const i = this.n++, o = i * 4, D = this.pool.data, K = this.K;
+    D[0][o] = x;
+    D[0][o + 1] = y;
+    D[0][o + 2] = z;
+    D[0][o + 3] = this.sys.time;
+    D[1][o] = D[1][o + 1] = D[1][o + 2] = 0;
+    D[1][o + 3] = 1e9;
+    D[2][o] = D[2][o + 1] = size;
+    D[2][o + 2] = D[2][o + 3] = 0;
+    D[3][o] = r;
+    D[3][o + 1] = g;
+    D[3][o + 2] = b;
+    D[3][o + 3] = a;
+    D[4][o] = D[4][o + 1] = D[4][o + 2] = D[4][o + 3] = 0;
+    D[5][o] = K.T ? T || K.T[0] : 0;
+    D[5][o + 1] = K.T ? T || K.T[0] : 0;
+    D[5][o + 2] = D[5][o + 3] = 0;
+    D[6][o] = K.soft ?? 0.1;
+    D[6][o + 1] = K.g ?? 0;
+    D[6][o + 2] = (i * 0.618034) % 1;
+    D[6][o + 3] = K.breakup ?? 0;
+    return true;
+  }
+  end() {
+    this.pool.n = this.n;
+    this.pool.all = true;
+  }
+  dispose() {
+    this.pool.mesh.parent?.remove(this.pool.mesh);
+    this.pool.geo.dispose();
+    this.sys.streams.delete(this);
   }
 }
 
@@ -438,7 +499,16 @@ export class ParticleSystem {
       glow: new Pool(this, 'glow', cap?.glow ?? top.glow, false),
     };
     for (const p of Object.values(this.pools)) parent?.add(p.mesh);
+    this.streams = new Set();
     this.setTier(this.tier);
+  }
+
+  /** A stream of particles its owner moves (see Stream): drawn by this system, one draw call. */
+  stream(name, kind, cap = 2000) {
+    const S = new Stream(this, name, kind, cap);
+    this.parent?.add(S.pool.mesh);
+    this.streams.add(S);
+    return S;
   }
 
   setTier(T) {
@@ -629,6 +699,7 @@ export class ParticleSystem {
       U.uFogDensity.value = env.fog.density ?? 0;
     } else if (env.fog === null) U.uFogDensity.value = 0;
     for (const p of Object.values(this.pools)) p.upload(this.time);
+    for (const S of this.streams) S.pool.upload(this.time);
   }
 
   /** The depth texture to be soft against (null: the hardware's test). */
@@ -641,6 +712,7 @@ export class ParticleSystem {
   /** Everything gone (a scene change). */
   clear() {
     for (const p of Object.values(this.pools)) p.clear();
+    for (const S of this.streams) (S.n = 0), (S.pool.n = 0);
   }
 
   setWorld() {
@@ -655,10 +727,12 @@ export class ParticleSystem {
       for (let i = 0; i < P.n; i++) if (this.time - A0[i * 4 + 3] < A1[i * 4 + 3] && P.data[3][i * 4 + 3] > 0) n++;
       return n;
     };
-    return { lit: live(this.pools.lit), glow: live(this.pools.glow), drawn: { lit: this.pools.lit.n, glow: this.pools.glow.n }, dropped: this.dropped, emitted: this.emitted, draws: Object.values(this.pools).filter((p) => p.mesh.visible).length };
+    const streamed = [...this.streams].reduce((n, S) => n + S.n, 0);
+    return { lit: live(this.pools.lit), glow: live(this.pools.glow), streamed, streams: this.streams.size, drawn: { lit: this.pools.lit.n, glow: this.pools.glow.n }, dropped: this.dropped, emitted: this.emitted, draws: Object.values(this.pools).filter((p) => p.mesh.visible).length + [...this.streams].filter((S) => S.pool.mesh.visible).length };
   }
 
   dispose() {
+    for (const S of [...this.streams]) S.dispose();
     for (const p of Object.values(this.pools)) {
       p.mesh.parent?.remove(p.mesh);
       p.geo.dispose();

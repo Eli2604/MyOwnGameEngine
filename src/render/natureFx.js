@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { particlesFor } from './particles.js';
 import { cameraShake } from '../sim/shake.js';
 import { cometTail, cometDir } from '../sim/nightSky.js';
 import { RigPointLight } from './lightRig.js';
@@ -180,10 +181,23 @@ export class NatureFxRenderer {
       }
     }
     for (let k = n; k < MAX_METEORS * TRAIL; k++) size[k] = 0;
+    // the fireball drawn by the one fire (render/particles.js: a stream of 'fireball', its colour the
+    // blackbody's by its heat, as bright as the flames' gain against the scene's light: PLAN3 EB)
+    const fx = particlesFor(this.group);
+    if (fx) {
+      const S = (this.fireStream ??= fx.stream('meteors', 'fireball', MAX_METEORS * TRAIL));
+      S.begin();
+      for (let k = 0; k < n; k++) {
+        const f = (k % TRAIL) / (TRAIL - 1);
+        S.add(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2], size[k], 1, 1, 1, 0.9 * (1 - 0.6 * f), 1700 - 900 * f);
+      }
+      S.end();
+      this.fire.visible = false;
+    }
     this.fire.geometry.attributes.position.needsUpdate = true;
     this.fire.geometry.attributes.color.needsUpdate = true;
     this.fire.geometry.attributes.size.needsUpdate = true;
-    this.fire.visible = n > 0;
+    if (!fx) this.fire.visible = n > 0;
     if (!(flashK > 0)) this.flash.intensity = 0;
     if (flashAt) {
       this.flash.position.set(flashAt[0], flashAt[1] + 8, flashAt[2]);

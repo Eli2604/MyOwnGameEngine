@@ -79,3 +79,38 @@ test('flames: the air grid fire and the API spawns go into the one system', () =
   shared.update(0.016, {});
   assert.equal(shared.stats().glow, 1);
 });
+
+test('streams: an owner moves them, the system draws them with its shader (one draw call)', () => {
+  const fx = new ParticleSystem(new THREE.Scene());
+  const S = fx.stream('exhaust', 'steam', 100);
+  S.begin();
+  for (let i = 0; i < 10; i++) S.add(i, 1, 0, 0.5, 0.9, 0.9, 0.9, 0.3);
+  S.end();
+  fx.update(0.016, {});
+  assert.equal(fx.stats().streamed, 10);
+  assert.equal(S.pool.mesh.material, fx.material, 'the one material');
+  assert.ok(S.pool.mesh.visible);
+  fx.clear();
+  assert.equal(S.n, 0);
+});
+
+test('dust laid along a trail: a wheel spinning on dry ground leaves a plume behind it, not a puff', async () => {
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { raiseDust, setDustFocus, stepDust } = await import('../src/sim/groundDust.js');
+  const mk = () => {
+    const sim = createSimulation({ world: { size: [40, 4, 20], h: 0.2, ground: 'beachSand' }, weather: { ambient: 15, windSpeed: 0 }, objects: [], noFire: true });
+    const w = sim.world;
+    for (let i = 0; i < w.N; i++) if (w.mat[i]) w.moist[i] = 0;
+    setDustFocus(w, [20, 1, 10]);
+    stepDust(w, 0.05);
+    return w;
+  };
+  const span = (w) => {
+    const D = w.groundDust;
+    return (D.bounds[1] - D.bounds[0] + 1) * D.cell;
+  };
+  const a = mk(), b = mk();
+  raiseDust(a, [20, 1, 10], 0.05, { r: 0.5 });
+  raiseDust(b, [20, 1, 10], 0.05, { r: 0.5, trail: [-4, 0] });
+  assert.ok(span(b) > span(a) + 2.5, `trailing ${span(b).toFixed(1)} m against a puff's ${span(a).toFixed(1)} m`);
+});

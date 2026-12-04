@@ -168,9 +168,29 @@ function rnd(D) {
 /**
  * Dust raised at p (m): kg of it, its colour (0..1, the ground's), thrown with v (m/s: carried
  * that way ~a quarter second before it is let into the air), spread over r m. → kg taken in.
+ * o.trail [x, z]: laid along a line from p that far back (m) as well, not in one blob: what a wheel
+ * raised over the frame's path, or threw back off its spin, is a plume trailing behind it (PLAN3 EB:
+ * the motocross's dust read as puffs round a slow or spinning bike).
  */
 export function raiseDust(w, p, kg, o = {}) {
   if (!(kg > 0) || !w) return 0;
+  const T = o.trail;
+  if (T && (T[0] || T[1])) {
+    const len = Math.hypot(T[0], T[1]);
+    const c0 = dustOf(w).cell || 0.6;
+    const n = Math.max(1, Math.min(8, Math.ceil(len / (c0 * 0.75))));
+    if (n > 1) {
+      let got = 0;
+      const q = { ...o, trail: null };
+      for (let k = 0; k < n; k++) {
+        const f = (k + 0.5) / n;
+        // (the far end of the line thinner, higher: older dust, risen)
+        const share = (2 * (1 - f) + 0.5) / (n * 1.25);
+        got += raiseDust(w, [p[0] + T[0] * f, p[1] + 0.25 * f, p[2] + T[1] * f], kg * share, q);
+      }
+      return got;
+    }
+  }
   const D = dustOf(w);
   if (!D.placed || (D.empty && !D.focus)) place(w, D, p[0], p[2]);
   groundOf(w, D);
