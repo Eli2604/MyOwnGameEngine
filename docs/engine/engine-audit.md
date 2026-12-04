@@ -1,0 +1,591 @@
+# Engine audit: one system for each thing (2026-12-04)
+
+The TODO's "One engine for all scenes" asks for every thing the engine does to be done one way, so
+that a fix in one place reaches every scene. PLAN3 DT (ground marks and dust), DU (water), DV
+(vehicles, crashes, ramming) and DX (bodies and the scene's sound) merged four of them. This page is
+the audit of the rest of `src/` (~900 files) on `plan-humans-world` at 2a9d3c37: what is still done
+in more than one place, which piece is the best, what it costs the scenes, and how to make it one.
+No code was changed by the audit. Each line names a file and the function or line it was found at;
+the counts are from greps over `src/` and are approximate.
+
+Priority: **P1** user-visible in many scenes or a stability risk (leaks, stalls, lost events,
+non-determinism); **P2** visible in some scenes, or a large source of drift between scenes;
+**P3** code health (a fix has to be made several times); **P4** tidy-up. Effort: **S** a day or
+two, **M** a week, **L** more (a phase of its own).
+
+## Summary
+
+| # | System | Separate implementations | Priority | Effort |
+|---|---|---|---|---|
+| 1 | [Dynamic lights](#1-dynamic-lights-p1-m) | ~28 files make their own `PointLight`/`SpotLight`; 3 light pools (view's torches, lamps, flashlights) and sim/lights.js's list | P1 | M |
+| 2 | [The world's event list](#2-the-worlds-event-list-p1-s) | 1 list, ~15 consumers each with its own cursor and reset rule; never trimmed in a scene, spliced by two stages | P1 | S |
+| 3 | [Renderer lifecycle](#3-renderer-lifecycle-on-a-scene-change-p1-m) | 118 renderers built by hand in render/view.js, 62 `setWorld` calls written out, 35 of 205 render modules with `dispose()` | P1 | M |
+| 4 | [Random numbers](#4-random-numbers-p1-m) | 1 seeded global stream shared by sim, render and audio (~800 `Math.random()` calls); ~35 local PRNG copies | P1 | M |
+| 5 | [Fire, smoke and particles drawn](#5-fire-smoke-and-particles-drawn-p1-l) | ~34 `THREE.Points` systems in ~30 files; fire drawn 7 ways, smoke 5 ways, splashes 3 pools | P1 | L |
+| 6 | ["What is at this point": ground and water lookups](#6-what-is-at-this-point-ground-and-water-lookups-p1-m) | ~20 ground-height functions, ~10 water-level functions | P1 | M |
+| 7 | [Participating media (volumes)](#7-participating-media-volumes-p2-l) | 5 separate ray-marched volumes: smoke, ground dust, fog banks, clouds, lamp beams | P2 | L |
+| 8 | [Path finding](#8-path-finding-p2-l) | 10 searches (A*, Dijkstra) over 8 graphs; two walk grids for men | P2 | L |
+| 9 | [People drawn](#9-people-drawn-p2-m) | 8 owners of `OperatorFigure`, 5 of `CrowdFigures`, a hand-built pilot | P2 | M |
+| 10 | [Materials and shader patches](#10-materials-and-shader-patches-p2-l) | ~495 ad-hoc `MeshStandardMaterial`s in 120 files vs the PBR library in 23; 65 `onBeforeCompile` assignments, 7 chained | P2 | L |
+| 11 | [Editor stages](#11-editor-stages-p2-l) | 5 extra WebGLRenderers with their own lights and exposure (rig, camp, groups, objects, model library) | P2 | L |
+| 12 | [Blast physics](#12-blast-physics-p2-m) | 3 overpressure/impulse fits (+1 inline copy), ~12 blast entry points | P2 | M |
+| 13 | [Rays and projectiles](#13-rays-through-the-voxels-and-projectiles-p2-m) | 4 voxel DDAs; ~7 projectile integrators; per-kind ray hits | P2 | M |
+| 14 | [Ropes, cables and sag](#14-ropes-cables-and-sag-p2-m) | 6 catenary/sag copies; `world.ropes` drawn straight | P2 | M |
+| 15 | [Glass shards](#15-glass-shards-p2-s) | 2 shard renderers for one break | P2 | S |
+| 16 | [Quality tiers](#16-quality-tiers-outside-renderqualityjs-p2-s) | 10 tier tables outside render/quality.js | P2 | S |
+| 17 | [Clock, day and sun](#17-clock-day-and-sun-p3-s) | 3 `clockOf`, `hourOf`, a fixed 7–19 day, `sunNow` probing 6 places | P3 | S |
+| 18 | [Wind at a point](#18-wind-at-a-point-p3-s) | ~89 direct reads of `windSpeed`/`windDir`; 6 wind functions, the general one in editor/ | P3 | S |
+| 19 | [Vehicle engine voices](#19-vehicle-engine-voices-p3-s) | 3 near-copies (boat, car, heli voices) | P3 | S |
+| 20 | [A body flung](#20-a-body-flung-p3-m) | 3 flight models (sim/thrown.js, bodyRagdoll throwBody, deckRagdoll) | P3 | M |
+| 21 | [Poses and frames](#21-poses-and-frames-p3-m) | ~10 per-kind `xToWorld`/`worldToX`/`xRot` | P3 | M |
+| 22 | [Worker pools](#22-worker-pools-p3-s) | 8 worker factories, each its own pool | P3 | S |
+| 23 | [Editor panel helpers](#23-editor-panel-helpers-p3-s) | `el()` ×8, `mk()` ×32, `slider()` ×9; `navPane` used by 2 | P3 | S |
+| 24 | [Browser storage](#24-browser-storage-p4-s) | 5 IndexedDB openers | P4 | S |
+
+Stragglers of the four merges already done: [below](#stragglers-of-dt-du-dv-dx). Stability hazards
+found on the way: [below](#stability-hazards).
+
+**Do first** (by what the user sees and what breaks): 2 (events: S, removes a class of "the
+effect/sound did not happen" bugs and a slow leak), 3 (renderer lifecycle: GPU memory and stale
+state on every scene change), 1 (lights: the shader recompiles that freeze a scene's start, the
+muzzle flash done four ways), 4 (random: determinism of saves, replays and tests), 6 (ground and
+water lookups: things standing on different grounds in the same place). 5 and 7 are the biggest wins
+for the AAA look but are L; start them once 1–4 give them a stable base.
+
+---
+
+## 1. Dynamic lights (P1, M)
+
+**Implementations**
+- render/view.js:292 `fireLight` (the fire's light), :297 a pool of torch lights ("the nearest few
+  get one"), :478 `flashLight` (explosions, muzzle).
+- render/lamps.js:94 `pool()` spot lights for flood lights, made "the first time a world has lamps".
+- render/flashlights.js:20 `FlashlightPool` (3 spots, made once).
+- walk/walk.js:175 `lamp`, :187 `flashLamp` (your torch), :1347 the view-model's muzzle light.
+- Muzzle and blast lights each its own: render/blood.js:135 `flash`, render/tankFx.js:61,
+  render/enemies.js:463 (flash-bang), render/soldierFx.js:212/310, render/laser.js:15.
+- Scene pieces each their own: render/smithy.js, greatHall.js, phoenix.js, dragon.js, spellFx.js,
+  natureFx.js, campPower.js:346, climbGym.js:428 (intensity 60), catapult.js:67, furniture.js:56,
+  frigate.js:1282 `lanternLight`, frigateSail.js, rail.js, railTrain.js, submarine.js (2),
+  intro/introPlayer.js.
+- sim/lights.js: the light *list* the agents see by (`w.lightPts`, fires, heaters, lamps, muzzle
+  flashes, headlights, lit windows): already the one model of "where light is", but the renderer
+  does not draw from it.
+- render/lightLoops.js keeps the shader size down, render/lightningFlash.js the lightning.
+
+**What differs / best.** The pools (flashlights, lamps) are right: a fixed number of lights made once,
+so the lit shaders never recompile, given each frame to the nearest. The rest add a light when their
+thing appears. three.js compiles a program per light count, so a light added after the first frame
+recompiles every lit material (seconds on D3D: docs/engine/performance-and-rendering.md). sim/lights.js
+already lists every emitter with its intensity and size.
+
+**Risk.** A hitch the first time a scene shows lamps, a climbing gym, the camp's power or a lantern;
+the muzzle flash looks different from the player's rifle, a soldier's, a tank's; lights over the
+budget silently stack (16 point lights in the dock: lightLoops.js). TODO: "The load time 35–50 s"
+(the material variants), "The kraken is a flat stand-in for seconds" (programs compiled late).
+
+**One module: render/lightRig.js.**
+```
+const L = lightRig(scene, { point: N, spot: M, shadowed: K })   // made once, per quality tier
+L.emit({ p, color, I, range, kind, key, until })                 // a short flash (muzzle, blast)
+L.want(key, { p, dir?, cone?, color, I, range, shadow? })         // a steady light this frame
+L.update(camera, w)                                                // nearest/brightest get real lights;
+                                                                   // the rest a cheap stand-in (lamps.js's pool on the ground)
+```
+Fed from sim/lights.js `w.lightPts` (fires, heaters, lamps, windows, muzzle flashes) plus the
+renderers' own emits. **Migration:** make the pool sizes a quality-tier entry; move flashlights.js
+and lamps.js onto it (they are already pools); then the muzzle/blast flashes (blood, tankFx,
+enemies, view.flashLight, walk); then the scene pieces; finally drop every `new THREE.PointLight`
+outside it (a lint check).
+
+## 2. The world's event list (P1, S)
+
+**Implementations.** `world.events` (sim/world.js:169) is an array every part of the sim pushes to
+(`{ type, pos, time, ... }`). Each consumer keeps an index into it: render/view.js:2069
+`seenEvents`, render/enemies.js:769/820, render/flights.js:204, render/shards.js:43,
+render/smithy.js:414, audio/sound.js:557 (`seenEvents`, reset only in `start()`), :838 (heli
+events), walk/flight.js:124/667, walk/walk.js:3210, main.js:1030 `eventRows` (filters the whole list
+every HUD update), and more by time (story runner, comms).
+
+**What differs.** Nothing in a scene trims the list (grows for the whole session). The rig's dragon
+and phoenix stages splice it (rig/dragonStage.js:156, rig/phoenixStage.js:144), rig/stage.js:3502
+and rig/heliStage.js:130 empty it; only shards.js and smithy.js notice a shorter list. Reset on a
+scene change is per consumer (view resets, enemies sets to the new length, sound.js only on start).
+
+**Risk.** Events missed after a splice or a world swap (a blast with no flash, no sound, no shards;
+the TODO's fixed "Groups preview throws every frame at `world.events.length`" was this list); a slow
+memory and CPU leak in long sessions (HUD filtering).
+
+**One module: sim/events.js.**
+```
+const bus = eventBus(w, { keep: 512 })   // a ring: seq numbers, never an index into an array
+bus.push(ev)                             // ev.seq = ++bus.seq
+const cur = bus.cursor()                 // per consumer; cur.next() yields what it has not seen,
+                                         // knows when the world changed (bus.id) and starts again
+bus.since(seq) / bus.recent(s)           // for the HUD and the story runner
+```
+**Migration:** add the bus with `w.events` as a getter over the ring (old readers keep working);
+move the ~15 readers onto cursors; make the stages use the same bus; drop the splices.
+
+## 3. Renderer lifecycle on a scene change (P1, M)
+
+**Implementations.** render/view.js constructs 118 renderers in its constructor and calls 62
+`setWorld(world)` by hand in `setWorld` (:689); the others are re-pointed through `update(dt, w)`
+or not at all. Each `setWorld` cleans up in its own way: render/lamps.js:113 removes its groups and
+builds a new `BoxGeometry` + new `MeshStandardMaterial` per lamp without disposing the old ones;
+render/catapult.js:34, render/trains.js:26, render/torches.js:97 remove without dispose;
+render/terminal.js:144 and render/litter.js:25 keep everything. Only 35 of the 205 render modules
+have a `dispose()`. main.js:509 `load()` builds a new simulation and releases only the air solver
+(`sim?.airSolver.release()`).
+
+**Risk.** GPU memory (geometry, materials, their programs) grows with every scene visited; a renderer
+added to view.js but forgotten in `setWorld` keeps the last scene's state (stale event cursors,
+items); the showcase hopping from scene to scene is where it shows (slower each scene, a context lost
+on the laptop).
+
+**One module: a renderer contract in render/view.js (render/rendererSet.js).**
+```
+class RendererSet { add(r, { order }) ; setWorld(w) ; update(dt, w, cam) ; dispose() }
+// every renderer: { setWorld(w), update(dt, w, cam), dispose(), stats?() }
+// setWorld = dispose what the last world built (a per-renderer `owned` list of geometries,
+// materials, textures: ownGeo()/ownMat() helpers) + build for w
+```
+**Migration:** add `own()` helpers and a check in the node tests (build a world, set another,
+count live geometries: `renderer.info.memory`); put the 118 renderers in the set; fix the leaking
+`setWorld`s found (lamps, catapult, trains, torches first); a sim `dispose()` for what a simulation
+holds (workers, GPU air, intervals).
+
+## 4. Random numbers (P1, M)
+
+**Implementations.** sim/rng.js replaces `Math.random` globally with a seeded sfc32 (main.js:85
+`seedRandom(...)`, saved with a snapshot: sim/snapshot.js:676). `Math.random()` is then called
+~230 times in sim/, ~60 in ai/, ~390 in render/, ~130 in audio/, ~60 in walk/: render and audio draw
+from the same stream as the simulation. Beside it ~35 local generators: `rng(seed)` in
+ai/crewSkills.js:145, ai/flight.js:58, ai/helicopter.js:224, city/layout.js:50,
+harbour/terminal.js:47, models/animal.js:140, models/climbRock.js:70, models/furniturePieces.js:36,
+models/vegetation.js:87, render/giantSpider.js:50, render/patterns.js:175, render/villageKit.js:21,
+render/webs.js:31, ship/crew.js:90, ship/shipyard.js:93, sim/apes.js:61, sim/giantSpider.js:105,
+sim/groundCover.js:54, sim/monkeys.js:59, sim/ordnance.js:59, sim/seaLife.js:109; `mulberry` in
+render/castleCourt.js:762 and render/frigateDamage.js:177; `rngOf` ai/groups.js:172,
+sim/climbGym.js:202; `rand(M)` sim/groundContact.js:219, sim/groundMarks.js:159; `makeRng`
+physics/math.js:275; `rng32` audio/acoustics.js:91; `seeded` intro/introMovie.js:60; `rand`
+operator/hairGroom.js:226, render/church.js:43.
+
+**Risk.** A saved game or a test plays on differently by the frame rate and the quality tier (every
+spark and grain drawn takes a number from the sim's stream). TODO: "Tests that fail under load or on
+some seeds" (fixed one by one; the cause stays). Unseeded behaviour can creep back in (render code
+that runs inside a sim step).
+
+**One module: sim/rng.js, grown.**
+```
+rngStream(name, seed?)   // a named, seeded stream: 'sim' (saved), 'fx' (render, never saved),
+                         // 'audio', or per thing: stream(`crew:${id}`)
+hash01(...ints)          // the stateless hash for placement (models, scatter)
+```
+`Math.random` left as the browser's own (render and audio by default), the sim made to call
+`sim.rand()` (several already do: sim/fragments.js:147). **Migration:** add the streams; move sim/
+and ai/ `Math.random()` to `sim.rand()` (grep-able); replace the local `rng(seed)` copies with
+`rngStream`/`hash01` (one generator, one test); keep the snapshot saving the 'sim' stream.
+
+## 5. Fire, smoke and particles drawn (P1, L)
+
+**Implementations.**
+- Fire from the simulation: render/flames.js `FlameRenderer` (the air grid's flames), drawn in the
+  overlay pass, and render/volume.js (flames as emission in the ray-marched volume).
+- Fire as sprites: render/flights.js:28 `Puffs` ('fire' | 'smoke' | 'spray'), used by
+  render/frigateSail.js:314/338 (a gun's flash, a fire aboard at sea), render/shipWreckage.js:143 (a
+  burning sail), render/helis.js:61, render/tankFx.js, render/carWinter.js (exhaust), rig/vehicles.js.
+- Fire as its own meshes: render/torches.js (torch and candle flames), render/church.js:1393 (its
+  candles' flames), render/greatHall.js (the jester's flame), render/jetMesh.js:213 (afterburner
+  cones), render/phoenix.js, render/vehicles.js `it.flame`.
+- A ship's fire at sea is a separate fire model (ship/shipFire.js `F.fires`) from the voxel fire.
+- Smoke: render/volume.js (volumetric), render/smoke.js (billboards from the air grid), `Puffs`
+  smoke, render/sand.js:459 `SandHaze`, render/natureFx.js (ash, comet), render/stirrers.js (the
+  wind hose's dust), render/submarine.js:943 `Particles`.
+- Particles in general (`new THREE.Points`): ~34 in ~30 files (blood, bodyDrips, breath, bubbles,
+  carWinter, castleCourt, cetaceans, climbGym, flames, frigateSail, groundMarks, laser, natureFx,
+  nightSky, rain ×2, shards, smoke, snowDrift, soldierFx, spray, stirrers ×2, submarine, tea, view,
+  waterworks, waveSpray, weatherZones, webs, zoneFx, walk/flight.js …). Splashes: the shared
+  `SprayCloud` (sim/waveSpray.js, ~10 users) beside render/cetaceans.js:503 `SplashPool` and
+  render/submarine.js `Particles`. render/softPoints.js (round soft sprites) is used by 2.
+
+**What differs / best.** The simulation's fire and smoke (flames.js + volume.js, from the air grid)
+are the real thing: they move with the wind, heat, light and smoke the scene. `Puffs` is a cheap
+pool with fixed colours, unlit, outside the air grid. The hand-made flames each animate and colour
+their own way.
+
+**Risk.** A fire on a ship at sea, on a heli, on a car, on a wall torch, on a candle look like
+four different fires; their smoke does not drift with the scene's wind field or darken the light;
+a fix to fire's colour (render/colors.js `blackbody`) reaches only one. TODO: "the river camp's
+smoke a large white cloud", "the volcanic area is a glow sprite", motocross "reads as added
+particles" (fixed for dust by DT), DV left "the exhaust's plume … a trail of soft sprites".
+
+**One module: render/fx/ (a particle core + emitters) and a "source" API for fire.**
+```
+fx.pool(kind, { max, material: 'soft' | 'spark' | 'streak' | 'drop', lit, tier })
+fx.emit(kind, p, v, { size, life, color, heat })      // one GPU-instanced pool per material
+fire.source({ p, size, fuel, owner })                  // a small fire the sim does not grid
+                                                       // (torch, candle, ship at sea, burning wreck):
+                                                       // drawn by flames.js's shader, its smoke into
+                                                       // the volume (7), its light into lightRig (1)
+```
+**Migration:** factor `Puffs` + `SplashPool` + submarine `Particles` + impactFx's `Batch` into the
+pool (one shader set: soft, lit, by quality tier); move the ship/heli/jet/wreck fires to
+`fire.source`; then torches/church candles onto the same flame shader; the smoke sprites into the
+volume when 7 lands.
+
+## 6. "What is at this point": ground and water lookups (P1, M)
+
+**Implementations (ground height).** ai/dragon.js:116 `groundAt` (with the sea), ai/helicopter.js:1876
+`groundY` (colTop + sea), sim/shake.js:197 `groundY` (the same, a copy), sim/tornado.js:100
+`groundAt` (colTop, ground materials only), sim/animals.js:1209 `groundAt` (voxel scan down),
+sim/giantSpider.js:285, sim/groundCover.js:122, sim/runoff.js:88, sim/suvDynamics.js:185,
+sim/tankDynamics.js:55 `ground`, sim/bikeDynamics.js:112, sim/groundContact.js:231 `groundTop`
+(owners skipped: the most complete), :268 `surfaceAt`, sim/groundEdit.js:40 `groundTop` (another
+of the same name), sim/quake.js:378 and sim/bodyRagdoll.js:436 `groundUnder`, sim/stirrers.js:384,
+sim/signalFlares.js:108 (tries `ai.floorAt`, then `sim.groundAt`), sim/walkBodies.js:80
+`bodyFloorAt`, ship/frigateWorld.js:262 `floorAt`, sim/climbGym.js:138 `floorAt`,
+spellHall/spellDirector.js:38 `floorAt`, intro/introMovie.js:86 `groundY` (a full column scan),
+ai/rope.js:138 `groundBelow`, camp/stage.js:143, editor/terrainPanel.js:28 `groundTopAt`.
+**(Water level):** see the DU stragglers below (~10 more).
+
+**What differs.** Some count the sea as ground, some not; some skip liquid voxels, some skip the
+voxels a car owns (`w.carOwners`), some stop at the first solid from the top (a tree crown, a roof),
+some from a given height; some return `null` outside the world, some 0, some the sea level; walk
+bodies (trains, stations) are seen by one.
+
+**Risk.** Things standing on different grounds at one spot: a flare on a car roof, a dragon landing
+on a crown, a spider on water, a body falling through a train floor; the DU fix (the wave field read
+the pond through `seaAt`, stopped at the tank's top voxel) was this kind of bug.
+
+**One module: sim/ground.js.**
+```
+groundAt(w, x, z, { from = top, solidOnly, skipOwners, skipLiquid, bodies = true }) // → { y, mat, owner, normal }
+surfaceAt(w, x, z, from)   // ground or water, whichever is higher: { y, water, depth }
+```
+built on `w.colTop`, `groundContact.groundTop`'s owner rules, `walkBodies`, and sim/waterBody.js
+for the water. **Migration:** write it with a test table of the cases above; switch the copies one
+by one (each keeps its option set), removing the local ones.
+
+## 7. Participating media (volumes) (P2, L)
+
+**Implementations.** render/volume.js (smoke, steam, flames from the air grid, ray-marched to the
+depth buffer), render/groundDust.js `GroundDustRenderer` (the dust volume, its own 3D textures),
+render/weatherZones.js (`GroundFogPass`, fog banks), render/clouds.js (the cloud layer marched),
+render/lightBeams.js + lamps.js (a beam seen in fog, smoke and dust by sampling `smokeIn`),
+render/waterOptics.js (under water). Plus the scene's `FogExp2` (render/view.js:1051).
+
+**What differs.** Each marches its own medium against the depth buffer; none sees the others (dust in
+front of smoke, a fog bank's light on the dust); only volume.js has self-shadowing from the sun;
+DT left "a dust plume does not shadow the ground". Five full-screen passes where one would do.
+
+**Risk.** Seams and order errors where two meet (a dust plume through smoke, a lamp beam in a fog
+bank); five passes' cost on the laptop (TODO "30 fps at medium is not reached").
+
+**One module: render/media.js**, a froxel (view-frustum voxel) grid each source writes into
+(extinction, scattering albedo, emission), lit once by the sun's shadow map and the light rig, then
+integrated in one pass; each of the five becomes a writer. **Migration:** start with ground dust and
+fog banks (simplest); then volume.js's smoke; clouds stay a separate far layer but read the froxels'
+transmittance.
+
+## 8. Path finding (P2, L)
+
+**Implementations.** ai/enemies.js:139 `EnemyAI.path` (A* on a 0.4 m floor grid, hazards, doors),
+ai/squad.js:740 `route` (A* on its own grid built at :540, cheaper along walls, links for parkour),
+ai/carDriver.js:292 `planPath` (A* on `navGrid`, gates, wading), city/streets.js:328 `Heap` +
+`pedRoute`/`carRoute` (graph of the streets), city/indoor.js:103 `roomPath`, city/traffic.js:102
+`planRoute`, sim/monkeys.js:164 `route` (Dijkstra, O(n²) scan), sim/climbGym.js:163 `nodePath`,
+ai/climbPlan.js:227 `planRoute`, ship/crew.js:293 `aloftRoute`. Steering each its own:
+ai/groupBehaviour.js:122, sim/animals.js:1643, sim/cetaceans.js:300, city/crowd.js:301 `steer`
+(sim/bodies.js `steerBodies` is shared by enemies and squad since DX). cinema/scriptPlayer.js walks
+by `EnemyAI.path`.
+
+**What differs.** Three binary heaps written out (squad, carDriver, enemies) and one class (streets);
+the guards and the squad walk different grids with different costs (a squad man and a guard take
+different ways round the same wall); animals have no path, only steering.
+
+**Risk.** A fix to how men go round furniture (DX left: "heavy furniture does not block people …
+their routes do not know it") has to be made in two grids; TODO "AI and tools: a general navigation
+mesh for walkers and vehicles".
+
+**One module: ai/nav/** — `search(graph, a, b, { cost, heuristic, maxNodes })` (one heap, one A*);
+graphs: `walkGrid(w, { agent })` (one for men: the squad's wall cost and links + the guards'
+hazards), `driveGrid` (carDriver's), `streetGraph`, `nodeGraph` (climb gyms, monkeys' trees, a
+ship's rigging). **Migration:** the search first (S, no behaviour change, tests); then one walk grid
+for enemies and squad (L, test every squad scene).
+
+## 9. People drawn (P2, M)
+
+**Implementations.** `new OperatorFigure` in render/enemies.js (through render/figurePool.js
+`FigurePool`, LOD by render/lod.js budgets), render/cars.js (occupants), render/boatCrew.js,
+render/frigateCrew.js, walk/walk.js (your body), walk/rockClimb.js, camp/stage.js, rig/stage.js;
+`new CrowdFigures` (far, instanced) in render/enemies.js, render/cityLife.js, render/frigateCrew.js,
+render/submarine.js; render/pilotFigure.js is a hand-built figure of primitives; render/bareFigure.js
+strips kit; IK: operator/rig.js:4699 `limbIK`, render/riderIK.js, render/enemies.js:1438 `climbIK`,
+ai/customAnims.js:189 `snapIK`.
+
+**What differs.** Each owner keeps its own pool, its own LOD rule and budget (the frigate's crew and
+the boat crews are outside `lod.budgets.character`), its own choice of outfit.
+
+**Risk.** Too many full figures when crews and soldiers meet (the budget is per owner); the wrong look
+for the scene: TODO "The wrong people for the scene: soldiers in full kit on the sofa, in the winter
+car, on the crag; the seamen's bare feet are boot shapes"; a fix to a figure's LOD or its feet made
+once per owner.
+
+**One module: render/people.js** — every drawn person registered with `{ agent, role, outfit, seat?,
+frame? }`; one pool of full figures by `lod.budgets.character` across all owners, the crowd figures
+past it; the outfit from the scene's casting (one rule: soldiers only where the scene is military).
+**Migration:** move cars' occupants and boat crews into FigurePool; then the frigate crew; the pilot
+onto the operator rig (a flight-suit outfit).
+
+## 10. Materials and shader patches (P2, L)
+
+**Implementations.** render/pbr.js (the material library: textures by quality tier, hex tiling,
+triplanar, wet, weathering decals from render/decals.js `DecalMap`) used by 23 files; ~495
+`new THREE.MeshStandardMaterial(` in 120 files tuned by hand; 41 files draw their own `CanvasTexture`s.
+Shader patches: 65 `onBeforeCompile =` assignments; only 7 keep the one before (render/glassRain.js:106,
+hailDents.js:62, edgeGround.js:106, frigate.js:147, frigateDamage.js:345, submarine.js:58,
+villageDrawing.js:76). Wetness in four places (pbr.js, surface.js, worldSurface.js, kraken.js:660).
+
+**Risk.** Rain wets the PBR library's surfaces but not a hand-made material; a quality tier changes
+textures only for the library; a material given two patches loses the first silently; every
+hand-made material is its own program (TODO "The load time: … the material variants").
+
+**One module:** grow render/pbr.js into the only maker of lit materials (`mat(kind, { color, rough,
+metal, wear })`, cached by key) and add render/shaderPatch.js `patch(material, name, fn)` (chained,
+with `customProgramCacheKey` composed). **Migration:** the patch helper first (S); then the scene
+pieces material by material (the props, vehicles, ships first: they are seen in the rain).
+
+## 11. Editor stages (P2, L)
+
+**Implementations.** rig/stage.js (3,773 lines: its own renderer :585, ACES exposure 0.85, hemisphere
++ sun + rim lights :625, its own world and events, its own `explode` :1107), camp/stage.js:117 (0.85),
+groups/stage.js:85 (0.9), objects/stage.js:72 (1.0), editor/modelLibraryUi.js; none imports
+render/quality.js, post.js or sky.js. rig/heliStage.js, dragonStage.js, phoenixStage.js run their own
+worlds inside the rig.
+
+**Risk.** A figure, an object, a group looks different in its editor than in the game (exposure,
+lights, no post, no sky); bugs fixed in render/view.js (shadows, tone mapping) stay in the stages;
+the stages' worlds drift from the sim's (their event handling: hazard 2).
+
+**One module:** one `View` with a "stage" preset (a small ground, a studio sky, the same post and
+quality) that each editor module mounts. **Migration:** objects and groups stages first (small);
+the rig last.
+
+## 12. Blast physics (P2, M)
+
+**Implementations.** Overpressure and impulse: sim/shake.js:113 `overpressure(W, r)` (Pa, a
+Kinney-style fit), sim/vessels.js:239 `blastOverpressure(E, r)` (kPa, another fit: ~0.66× shake's at
+Z = 1, ~0.8× at Z = 5), sim/fragments.js:69 `blastImpulse(E, d)`, re-derived inline in
+sim/bodyHarm.js:308/320. Radii in sim/explosions.js:41–56 by their own cube-root rules. Entry points:
+sim/explosions.js:32 `explode`, sim/ordnance.js:728 `battleBlast` (calls explode, shakeBlast,
+blastVehicles, boatBlast), :697 `fragBlast`, :589 `carBlast`, sim/tankGun.js:342 `detonate`,
+sub/torpedo.js:272 `detonate` (boatBlast only), ship/frigateWorld.js:1181 `shipBlast`,
+ship/shipParts.js:570 `blastAboard`, sim/boats.js:949 `boatBlast`, physics/vehicleCore.js:415
+`blastVehicles`, physics/carCore.js:102 `carBlast`, rig/stage.js:1107 `explode`.
+
+**Risk.** The same charge hurts a man, a gas cylinder and a boat by different laws; a torpedo shakes
+nothing on land, a ship's blast throws no men ashore; a blast tuned in one path is untuned in the next.
+
+**One module: sim/blast.js** — `blastAt(E, r) → { dP, impulse, wind }` (one fit, one test against the
+tables), `blast(sim, p, E, { medium: 'air' | 'water', owner })` doing every effect once (voxels,
+bodies, vehicles, boats, shake, sound, light). **Migration:** the formulas first (S); then route the
+entry points through `blast()`.
+
+## 13. Rays through the voxels and projectiles (P2, M)
+
+**Implementations.** Voxel walkers (Amanatides–Woo DDA): ai/sight.js:11 `traceVoxels` (5 users),
+sim/wounds.js:236 (the rifle's hitscan, its own), audio/acoustics.js (its own), physics/voxelCollider.js:349
+(its own). Ray hits per kind: sim/ordnance.js:264 `firstHit` (`heliRayHit`, `carRayHit`,
+`boatRayHit`). Flight integrators: sim/ordnance.js (rounds, rockets; shared by tankGun), ship/guns.js
+(round shot), sim/catapult.js, sim/thrown.js, ai/thrown.js, ai/artillery.js, sim/launchers.js,
+sim/bulletFlight.js (the rifle's curve applied to a hitscan).
+
+**One module: sim/rays.js** (`traceVoxels` the one DDA, `rayWorld(w, from, dir, L, { kinds })` the
+voxel + every body kind) and sim/flight.js (`stepProjectile(g, dt, { drag, wind, gravity })`, a
+round, a ball, a stone, a grenade by its spec). **Migration:** move wounds and acoustics onto
+`traceVoxels` (tests: the thin roof at a slant); then the integrators.
+
+## 14. Ropes, cables and sag (P2, M)
+
+**Implementations.** ship/anchors.js:54 `catenary`, ship/rigging.js:120 `sagLine`,
+render/frigateDamage.js:567 (grapnel lines), render/frigateSail.js:22 (anchor cable), render/rail.js:248
+(the messenger wire), render/crashDamage.js:529 `sagOf`; `world.ropes` (ai/rope.js, ai/ropeTeam.js,
+models/rope.js, the helicopter's) drawn as straight lines top to bottom (render/ropes.js);
+render/laundry.js sways in a shader; sim/clothDrape.js (cloth on a body) and ship/sails.js (sails)
+are the two cloth solvers.
+
+**Risk.** TODO "Rappelling ropes come straight out of the air … the rope must be real and anchored";
+DX left "the laundry is drawn swaying … nothing yet for a capsule to push".
+
+**One module: sim/rope.js** — a rope as a chain of points (PBD/verlet) between anchors, its length,
+mass and load; a static catenary for the long, still ones; drawn by one tube renderer.
+**Migration:** the catenary helper first (S: the six copies); then `world.ropes` as real ropes with
+anchors (the rappel TODO item).
+
+## 15. Glass shards (P2, S)
+
+**Implementations.** render/shards.js `ShardRenderer` (up to 600 points, its own `Math.random`
+physics, from every `'glass'` event: sim/simulation.js:1831 `glassNoise`, sim/furniture.js:348/964/969),
+and render/windows.js:283 `drawShards(w.shards)` (the sim's shards: sim/windows.js:106,
+sim/crashGlass.js:78, sim/furniture.js:332; hurt and picked up by sim/glassHurt.js).
+
+**Risk.** A pane or a glass piece of furniture that breaks is likely drawn twice (the sim's shards
+and a burst of points that do not hurt and cannot be picked up; to check in the browser).
+
+**Fix:** drop the event burst where the sim makes shards (keep it only for glass with no shards of its
+own, or have those push to `w.shards` too); one renderer.
+
+## 16. Quality tiers outside render/quality.js (P2, S)
+
+**Implementations.** render/apes.js:41 `APE_TIERS`, render/monkeys.js:30 `MONKEY_TIERS`,
+render/seaLife.js:43 `FISH_TIERS`, render/nightSky.js:35 `SKY_TIERS`, render/groundMarks.js:27
+`MARKS_TIERS`, render/groundDust.js:16, sim/groundDust.js:43 `DUST_TIERS`, render/commandWall.js:26,
+render/brass.js:13/14 `BRASS_CAP`, `MAG_CAP`; render/quality.js has `QUALITY_PRESETS` and `FX_TIERS`.
+Distances in metres in some (apes' `lod: [10, 30]`, seaLife `far`) where render/lod.js measures
+size on the screen.
+
+**Risk.** The Graphics menu and the auto governor (`autoStep`) cannot see these; a new tier (DS's 2K
+textures, a "lowest") has to be added in eleven places; LOD by metres ignores a long lens.
+
+**Fix:** each table becomes a section of `QUALITY_PRESETS` (`preset.apes`, `preset.marks` …) read
+through `presetOf(level)`; metre LODs onto lod.js screen sizes.
+
+## 17. Clock, day and sun (P3, S)
+
+city/life.js:208 and rail/trains.js:152 `clockOf` (the same code twice), render/railKit.js:234
+`clockOf` (another rule: `rail.clock ?? city.t ?? startHour`), sim/feast.js:85 `hourOf`,
+sim/animals.js:1199 `sunUp` (fixed 7–19 h: birds roost at seven in a polar summer and wake at night in
+winter), sim/power.js:100 `sunNow` (looks for the sun in six places: `sim.sky.sunDir`,
+`sim.sky.sun.dir`, … `W.sunDir`). The sky's real model is sim/sky.js (`sunPosition`, `sunTimes`).
+**Fix:** sim/clock.js: `clock(sim) → { t, day, hour, sunDir, sunUp, dusk }` from sim/sky.js, cached
+per step; the copies call it.
+
+## 18. Wind at a point (P3, S)
+
+~89 direct reads of `weather.windSpeed`/`windDir` (sim, ai, render, ship); sim/airAt.js `airAt` (the
+air grid), editor/windMap.js:50 `windAt` (the grid where it has it, else the weather by height: the
+general function, in the editor), sim/waveSpray.js:820 `seaWind` (log profile over the sea),
+sim/bulletFlight.js:37 `windVec`, sim/carWind.js:59 `windAtCar`, sim/foliage.js (low over the ground).
+The direction convention agrees today. **Fix:** move `windAt` to sim/wind.js with the height profile
+(land or sea roughness) and gusts; the copies call it; a fire's draught, a bullet's drift and a
+flag then feel the same wind.
+
+## 19. Vehicle engine voices (P3, S)
+
+audio/boatVoices.js, audio/carVoices.js, audio/heliVoices.js: the same pool (nearest N, HRTF panner,
+Doppler, occlusion, `noiseTo` layers), 235/276/213 lines, ~260 lines differing in a crude diff, caps
+3/4/3 each (`MAX_*_VOICES`) on top of sound.js's `MAX_VOICES = 28`. **Fix:** audio/vehicleVoices.js
+(the pool; a kind's synthesis passed in), one cap across kinds.
+
+## 20. A body flung (P3, M)
+
+sim/thrown.js (a man thrown by a blow or a blast, sim/bodyHarm.js:207 `blastThrow`: a body stepped on
+the voxels, drawn limp), sim/bodyRagdoll.js (a crash victim: an articulated ragdoll in the physics
+world, `throwBody`), ship/deckRagdoll.js (men aboard). All three draw with physics/ragdoll.js.
+TODO "a hip-thrown man flies upright while the figures load". DX left "a shove does not … throw him as
+a ragdoll". **Fix:** one `fling(sim, e, J)` over bodyRagdoll's physics ragdoll (the voxel step kept
+as its fallback without the physics world).
+
+## 21. Poses and frames (P3, M)
+
+sim/carPhysics.js:1018 `carRot` / :1026 `carToWorld`, sim/ordnance.js:379 `carToLocal`,
+physics/heliCore.js:38 `heliRot`, ai/helicopter.js:251 `heliToWorld`/`heliToLocal`,
+sim/bikeDynamics.js:408/422/467 `bikeToWorld`/`bikeFrame`/`worldToBike`, ship/hullDynamics.js:151/161,
+sub/subDynamics.js:220/229, sim/boatCrew.js:44 `boatFrame`, ai/phoenix.js:64; physics/math.js has the
+quaternions (`qmul`, `qrot`). Each kind its Euler order. DV left "the own models meet the core cars
+as boxes". **Fix:** a `Pose { p, q }` from physics/math.js on every vehicle record
+(`toWorld(pose, l)`, `toLocal(pose, w)`), the kinds' angles derived from it.
+
+## 22. Worker pools (P3, S)
+
+ai/climbPlan.js:289 `PLAN_WORKER` (its own pool of up to 3), models/climbHolds.js:18,
+objects/csg.js:353, objects/scan.js:11, operator/rig.js:3755, render/meshPool.js:92 (`MeshPool`, 2),
+render/sculptClient.js:15, sim/prebuild.js:214. 8 `new Worker`, 5 `terminate()`. **Fix:** one pool
+(`workers.run(module, msg, transfer)`, sized by `hardwareConcurrency`, terminated on page hide), so
+the mesher, the climb planner and the prebuild do not each take all cores.
+
+## 23. Editor panel helpers (P3, S)
+
+`const el = (tag, attrs, ...kids)` in 8 editor files (cinemaPanel, editor, fileMenu, filmPane,
+modelLibraryUi, patrolPanel, terrainMode, terrainPanel); `mk()` in 32 files; `slider()` in 9
+(editor/animEditor.js, clipEditor.js, groups/panel.js, objects/panel.js, rig/clothPanel, facePanel,
+groomPanel, sculptPanel, weatherPanel); ui/navPane.js (the tree with search) used by the showcase,
+the help and the film pane only. **Fix:** ui/controls.js (`el`, `row`, `slider`, `check`, `select`)
+and the rig's and editor's pane lists through `createNavPane`.
+
+## 24. Browser storage (P4, S)
+
+IndexedDB opened by editor/fileMenu.js:58, editor/modelStore.js:36 `idbBackend`, render/pbr.js:520
+(the texture cache), rig/stage.js:505, ui/saveStore.js:106 `openKvStore` (the general one), and
+editor/versions.js; ~17 files use `localStorage`, not all inside try/catch (editor/editor.js:63/70).
+**Fix:** everything through `openKvStore`; one `prefs` helper for localStorage.
+
+---
+
+## Stragglers of DT, DU, DV, DX
+
+What the four merges left, checked again on 2a9d3c37:
+- **DT (marks and dust):** still their own: render/sand.js:459 `SandHaze`, render/stirrers.js (the
+  wind hose's dust, 2 point systems), render/tankFx.js (muzzle and impact puffs through `Puffs`),
+  render/impactFx.js:73 `Batch` (bullet dust), render/snow.js (its own field), render/snowDrift.js;
+  also not listed in DT: render/natureFx.js (a quake's and a meteor's dust), render/carWinter.js
+  (exhaust as `Puffs`). They belong in 5 and 7 above.
+- **DU (water):** sim/waterBody.js is imported by only 6 files. Still separate: sim/seaLife.js:59
+  `waterColumn`, sim/cetaceans.js:67 `seaAt`, sim/shake.js:172 `waterAt`, sim/stirrers.js:178
+  `waterSurfaceAt`, physics/forces.js:48 `waterLevelOfWorld`, walk's `waterAt`; and, not in DU's list,
+  sim/breach.js:100 `waterAt`, sim/waterShy.js:25 `depthAt`, sim/waterWake.js:106 `waterDepthAt`,
+  sim/water.js:321 `seaLevelAt`, render/voxels.js:193 `waterTops`. Splashes outside `SprayCloud`:
+  render/cetaceans.js:503 `SplashPool`, render/submarine.js `Particles`; render/puddles.js.
+- **DV (vehicles):** each kind's own ground model (sim/suvDynamics.js:185, tankDynamics.js:55,
+  bikeDynamics.js:112, carPhysics.js), poses per kind (21), blasts per kind (12: `carBlast` twice:
+  physics/carCore.js:102 and sim/ordnance.js:589), ray hits per kind (13), three engine voice pools (19).
+- **DX (bodies and sound):** steering still per kind (ai/groupBehaviour.js:122, sim/animals.js:1643,
+  sim/cetaceans.js:300, city/crowd.js:301); `stepBodies` is the name of two different functions
+  (sim/bodies.js, the body step; sim/bodyRagdoll.js:290, the thrown ragdolls); audio contexts still
+  made in three places (audio/sound.js:140, audio/radio.js:50/98, audio/introSound.js:75), each
+  registered with sceneSound but mixed apart (no shared master, limiter or occlusion).
+
+## Stability hazards
+
+1. **`world.events` is never trimmed** in a scene (sim/world.js:169; only stages and carWinter's own
+   list are): it grows for the session, and main.js:1030 `eventRows` filters all of it every HUD update.
+2. **Event cursors break when the list shrinks or the world changes**: rig/dragonStage.js:156 and
+   rig/phoenixStage.js:144 splice it, rig/stage.js:3502 and rig/heliStage.js:130 empty it; of ~15
+   consumers only render/shards.js:43 and render/smithy.js:414 reset; audio/sound.js:557's
+   `seenEvents` is reset only in `start()`. Missed flashes, sounds, shards (see 2).
+3. **GPU memory leaks on a scene change**: render/lamps.js:113 builds a new geometry and material per
+   lamp each `setWorld` and only removes the old groups; catapult.js:34, trains.js:26, torches.js:97
+   remove without `dispose()`; 35 of 205 render modules have a dispose. main.js:509 `load()` does not
+   dispose the previous simulation (only `airSolver.release()`).
+4. **Lights added after the first frame recompile every lit shader** (render/lamps.js `pool()` on the
+   first world with lamps, climbGym.js:428, campPower.js:346, furniture.js:56, frigate.js:1282,
+   walk/walk.js:1347): a freeze of seconds on D3D when such a scene or object first shows.
+5. **Render and audio draw from the simulation's seeded stream** (main.js:85 installs it as
+   `Math.random`): a save or a test does not replay the same by frame rate and quality tier.
+6. **"0 means auto" parameters read with `??`** (the SUV mass 0 bug's pattern): sim/createSimulation.js:111
+   `(P.floorTo ?? P.floors) - (P.floorFrom ?? 0)` with models/cityBuilding.js's `floorTo` 0 meaning "its
+   top" gives a city interior of 0 or fewer floors when a zone's building sets `floorFrom` (main.js
+   fills every param with its default); 25 params in models/ use 0 for "auto/none" (car `batteryKWh`,
+   furniturePiece `width`, metalBar `flameRadius`, villageHouse `pitch`, island `pondRadiusZ`,
+   seaLife `podSize` …): each reader should be checked for `> 0 ?` rather than `??`. A shared
+   `param(p, name, auto)` would make it one rule.
+7. **Module-level id counters** not reset per scene and not in the snapshot: ship/crew.js:394
+   `MAN_ID`, :1038 `TASK_ID`, sim/ordnance.js:96 `NEXT`, ai/helicopter.js:378 `NEXT` (`heli${n}`),
+   physics/body.js:26 `BODY_ID`, physics/shapes.js:24: after a saved game is loaded into a fresh page,
+   new ids start again at 1 and can equal loaded ones. Other module state kept across scenes:
+   sim/climbGym.js:561 `CUR`, sim/groundEdit.js:17 `GROUND`/`LOOSE`, sim/clouds.js:203 `MAP`,
+   ship/battle.js:131 `LAY`, ship/crew.js:114 `NAV`, audio/radio.js:9 `ctx` (58 files have
+   module-level `let`).
+8. **Shader patches overwrite each other**: 65 `onBeforeCompile =` assignments, 7 chain the previous
+   one (10): a material patched twice silently loses the first patch.
+9. **Two functions named `stepBodies`** (sim/bodies.js, sim/bodyRagdoll.js:290) and two `groundTop`
+   (sim/groundContact.js:231, sim/groundEdit.js:40) with different meanings: an import from the wrong
+   file type-checks and runs.
+10. **Intervals never cleared**: editor/editor.js:326 (`showScene` every 700 ms), editor/cinemaPanel.js:135,
+    editor/patrolPanel.js:171, main.js:892 (7 `setInterval`, 3 `clearInterval`): app-lifetime today,
+    leaks if a panel is ever rebuilt.
+11. **Wall-clock budgets in the step**: sim/simulation.js:295 `advance(simSeconds, budgetMs = 25)`
+    stops when out of time, so on a slow machine the world runs slower than real time (by design; the
+    sim stays deterministic per step), and sim/patches.js:86 advances detail patches by `budgetMs`
+    (their result depends on the machine).
