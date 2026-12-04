@@ -663,7 +663,9 @@ and headless runs keep the old behaviour unless they ask) gives the simulation `
   neighbours on the chunk heat and catch, burnt-out voxels turn to their residue, the rest cools
   towards the air it flies through. It stays in the body's state, so the restamp puts it back
   burning with the fuel it has left. `render/flames.js` draws flames from the burning voxels of
-  the chunks in flight.
+  the chunks in flight. (Its flames, every fire's, follow the scene's light: `flameAdapt` of `sceneWhite`, 1 at
+  night, ~0.4 in the afternoon sun; no particle wider than `FLAME_MAX_SIZE`; the smoke lit `SMOKE_LIT ×
+  sceneWhite`: [PLAN3 DY](../plans/PLAN3.md#phase-dy--the-spell-halls-findings).)
 - **Floating debris**: a buoyancy force generator on the world's water level (water voxels,
   `world.sea.level`): a wooden chunk in a pond floats; afloat it stays a (sleeping) body.
 - **Loose things** (`world.loose`: drums, gas cylinders, crates, the training dummy): knocked by
