@@ -44,11 +44,12 @@
  *    on everything through the master bus; one-shots send more the further away they are, and are
  *    muffled by the walls between (mass law). setAcoustics() / acousticsInfo(): the Sound menu.
  */
-import { HeliVoices } from './heliVoices.js';
+import { HELI_VOICE } from './heliVoices.js';
+import { VehicleVoices } from './vehicleVoices.js';
 import { sceneSound } from './sceneSound.js';
 import { swingWhoosh } from './blades.js';
-import { BoatVoices } from './boatVoices.js';
-import { CarVoices } from './carVoices.js';
+import { BOAT_VOICE } from './boatVoices.js';
+import { CAR_VOICE } from './carVoices.js';
 import { hammerBlow, quenchSizzle, bellowsWhoosh } from './smithSound.js';
 import { heliCrashSound, heliHitSound } from './heliSound.js';
 import { RoomAcoustics } from './roomReverb.js';
@@ -255,17 +256,15 @@ export class SoundScape {
     this.nextCrackle = ctx.currentTime;
     this.nextBeat = ctx.currentTime;
     cursor(this, 'sound').reset(); // (the next list read from its start)
-    this.heliVoices = new HeliVoices(this);
-    this.boatVoices = new BoatVoices(this);
-    this.carVoices = new CarVoices(this);
+    // the cars, the boats, the helicopters: one pool, one budget (audio/vehicleVoices.js)
+    this.vehicleVoices = new VehicleVoices(this).kind('heli', HELI_VOICE).kind('boat', BOAT_VOICE).kind('car', CAR_VOICE);
   }
 
   stop() {
     if (!this.running) return;
     this.running = false;
-    this.heliVoices = null;
-    this.boatVoices = null;
-    this.carVoices = null;
+    this.vehicleVoices?.dispose();
+    this.vehicleVoices = null;
     this.room = null;
     this.smithVoices = null;
     sceneSound.disown('soundscape', this.ctx);
@@ -759,14 +758,14 @@ export class SoundScape {
       }
       vel = this.lVel ?? [0, 0, 0];
     }
-    this.heliVoices?.update(helis, { pos, vel, underwater: !!this.state?.underwater });
+    this.vehicleVoices?.update('heli', helis, { pos, vel, underwater: !!this.state?.underwater });
   }
 
   /** The boats heard from where the listener is (its velocity: as updateHelis found it). */
   updateBoats(boats, listener = null) {
     if (!this.running) return;
     const pos = listener?.pos ?? this.state?.listener?.pos;
-    this.boatVoices?.update(boats, { pos, vel: listener?.vel ?? this.lVel ?? [0, 0, 0], underwater: !!this.state?.underwater });
+    this.vehicleVoices?.update('boat', boats, { pos, vel: listener?.vel ?? this.lVel ?? [0, 0, 0], underwater: !!this.state?.underwater });
   }
 
   /** The cars heard from where the listener is (its velocity: as updateHelis found it). */
@@ -807,7 +806,7 @@ export class SoundScape {
   updateCars(cars, listener = null) {
     if (!this.running) return;
     const pos = listener?.pos ?? this.state?.listener?.pos;
-    this.carVoices?.update(cars, { pos, vel: listener?.vel ?? this.lVel ?? [0, 0, 0], underwater: !!this.state?.underwater });
+    this.vehicleVoices?.update('car', cars, { pos, vel: listener?.vel ?? this.lVel ?? [0, 0, 0], underwater: !!this.state?.underwater });
   }
 
   /** A helicopter's event (ai/helicopter.js): a round through its skin, its blades flying off, its crash. */

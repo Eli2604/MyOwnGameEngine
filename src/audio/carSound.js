@@ -33,6 +33,7 @@
  *    propagate), the Doppler shift from the two velocities along the line between them.
  */
 import { C_AIR, gainOf, propagate } from './physics.js';
+import { firingHz } from './vehicleVoices.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -44,7 +45,7 @@ export function carDoppler(vs, vl, u, c = C_AIR) {
 }
 
 /** Firing frequency (Hz) of a four-stroke (or two-stroke) of `cyl` cylinders at rpm. */
-export const firingHz = (rpm, cyl = 4, strokes = 4) => (rpm / 60) * (strokes === 2 ? cyl : cyl / 2);
+export { firingHz }; // (audio/vehicleVoices.js: one engine's firing)
 
 const SILENT = { on: false, running: false, rpm: 0, load: 0, thr: 0, fire: 0, crank: 0, gain: 0, cutoff: 200, rumble: 0, intake: 0, rattle: 0, starter: 0, starterHz: 140 };
 

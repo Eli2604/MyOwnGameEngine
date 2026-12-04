@@ -443,6 +443,32 @@ there; the swords made one stock steel-on-flesh knock and no swing.
 The orbit view still has no sound of its own (the radio and the shouts excepted): the swords are heard
 walking (Play › Walk through).
 
+### The vehicles heard: one pool, one engine voice (audio/vehicleVoices.js; PLAN3 EH)
+
+The cars, the boats and the helicopters were three near-copies of one pool (audio/carVoices.js,
+boatVoices.js, heliVoices.js: the nearest N, the HRTF panner, the air's low-pass, the Doppler, the
+one-shots, 276/235/213 lines, each its own cap 4/3/3 on top of the SoundScape's 28 one-shots). Now
+one pool, **`VehicleVoices`** (the SoundScape's `vehicleVoices`, disposed by its stop; every source on
+its context, which the scene's sound owner tracks), with a **kind** per vehicle (`CAR_VOICE`,
+`BOAT_VOICE`, `HELI_VOICE` in the old files: `params(x, listener)` from audio/carSound.js, boatSound.js,
+heliSound.js; `make(B, V)` its layers with the voice's builder `B` (`gain`, `filter`, `noise`, `osc`
+with a pulse wave's shape); `set(V, P, at)`; `sfx`, `pos`, `max`, `tau`, `levelK`, `airQ`):
+
+| call | what |
+|---|---|
+| `new VehicleVoices(scape, { max })` `.kind(name, K)` | the pool and its kinds |
+| `update(name, items, listener)` | a kind's vehicles heard: the loudest of the kind (its `max`), then the loudest across every kind updated in the last second (`MAX_VEHICLE_VOICES` = 8: one budget where it was 4 + 3 + 3); the rest fade out over ~2 s and are let go; new `sfx` one-shots played (place / noiseTo / impact) |
+| `of(name)`, `clear(name?)`, `dispose()` | the voices of a kind; let go |
+| `engineVoice(B, V, o)`, `setEngine(V, E, at, o)` | **one engine voice**: a pulse train at the firing frequency through the exhaust's low-pass (opening with the load), the crank's order under it (the rumble), the intake's hiss; `E { on, fire, cutoff, gain, crank, rumble, intake }` from the kind's parameters |
+| `ENGINES` | its per-vehicle parameters: `car` (the petrol four: a sharp pulse, odd orders stronger, Q 1.4, rumble and intake) and `outboard` (a twin: a blunter pulse, Q 1.2, no crank's rumble); their response times |
+| `firingHz(rpm, cyl, strokes)` | rpm / 60 × cylinders / 2 (× cylinders for a two-stroke): carSound's and boatSound's copies re-export it |
+
+The car keeps its rattle (a diesel's, on the engine's pulse), starter, tyres, wind, brakes, horn and
+electric drive; the boat its gears' whine, cavitation, water, line and sail; the helicopter its rotor,
+tail rotor and turbine (a turbine is not a piston engine: its whine stays its own). test/smallMerges.test.js:
+the budget across two kinds, the engine voice's parameters, the boat's and the helicopter's voices
+built by the same pool, every source stopped on clear; test/heliSound.test.js through the pool.
+
 ## Floating: Archimedes (boats, the carrier)
 
 `sim/buoyancy.js` floats a rigid hull. The hull is a shape (keel line, sheer line, the

@@ -80,3 +80,64 @@ test('wind: one windAt for the air, the weather by height over land and sea, and
   // no wind: still air
   assert.equal(windAt({ weather: {} }, 0, 5, 0).speed, 0);
 });
+
+import { VehicleVoices, MAX_VEHICLE_VOICES, ENGINES, firingHz } from '../src/audio/vehicleVoices.js';
+import { CAR_VOICE } from '../src/audio/carVoices.js';
+import { BOAT_VOICE } from '../src/audio/boatVoices.js';
+import { HELI_VOICE } from '../src/audio/heliVoices.js';
+import { firingHz as carFiring } from '../src/audio/carSound.js';
+import { firingHz as boatFiring } from '../src/audio/boatSound.js';
+
+/** A stand-in for Web Audio: every param keeps its last target. */
+function fakeScape() {
+  const param = (v = 0) => ({ value: v, last: v, setTargetAtTime(x) { this.last = x; } });
+  const node = () => ({ connect: (n) => n, disconnect() {}, start() {}, stop() { this.stopped = true; }, setPeriodicWave(w) { this.wave = w; }, gain: param(1), frequency: param(440), Q: param(1), playbackRate: param(1), positionX: param(), positionY: param(), positionZ: param() });
+  const ctx = { currentTime: 0, createGain: node, createBiquadFilter: node, createOscillator: node, createBufferSource: node, createPanner: node, createPeriodicWave: (re) => ({ re }) };
+  const played = [];
+  return { running: true, ctx, noise: {}, master: node(), place: () => ({ out: node(), t0: 0, gain: 1 }), noiseTo: (...a) => played.push(a), impact: (o) => played.push(o), played };
+}
+
+test('engine voices: one pool for the cars, boats and helicopters, one engine voice, one budget across the kinds', () => {
+  assert.equal(carFiring, firingHz);
+  assert.equal(boatFiring, firingHz);
+  assert.equal(firingHz(6000, 4), 200);
+  assert.equal(firingHz(6000, 2, 2), 200);
+  const s = fakeScape();
+  // kinds of a test: their loudness by `heard`, the engine's parameters on each
+  const kind = (max) => ({
+    max,
+    params: (x) => ({ heard: x.heard, level: 1, cutoff: 9000, doppler: 1, src: [0, 0, 0], dist: 10, engine: { on: true, fire: x.fire, cutoff: 900, gain: 0.5, crank: x.fire / 2, rumble: 0.4, intake: 0.2 } }),
+    make: (B, V) => CAR_VOICE.make(B, V),
+    set: (V, P, at) => CAR_VOICE.set(V, { ...P, roll: 0, rollHz: 800, squeal: 0, squealHz: 1100, scrub: 0, wind: 0, windHz: 500, brake: 0, brakeHz: 2900, hornHz: [420, 500], horn: 0, engine: { ...P.engine, rattle: 0, starter: 0, starterHz: 150 } }, at),
+  });
+  const pool = new VehicleVoices(s, { max: 5 }).kind('a', kind(4)).kind('b', kind(4));
+  const A = [1, 2, 3, 4, 5, 6].map((k) => ({ heard: k / 10, fire: 30 + k }));
+  const Bv = [1, 2, 3].map((k) => ({ heard: k, fire: 60 + k }));
+  pool.update('a', A, {});
+  assert.equal(pool.of('a').length, 4, 'a kind at most its own max');
+  pool.update('b', Bv, {});
+  // the five loudest of both: the three b and the two loudest a; the other a fading out
+  const keep = new Set([...Bv, A[5], A[4]]);
+  pool.update('a', A, {});
+  for (const x of keep) assert.ok(pool.voices.has(x));
+  assert.ok(A.slice(0, 4).every((x) => !pool.voices.has(x) || pool.voices.get(x).level.gain.last === 0), 'the rest silent');
+  // the engine voice follows the firing frequency (the exhaust's pulse), its crank and its load's low-pass
+  const V = pool.voices.get(Bv[2]);
+  assert.equal(V.fire.frequency.last, 63);
+  assert.equal(V.crank.frequency.last, 31.5);
+  assert.equal(V.fireLp.frequency.last, 900);
+  assert.ok(Math.abs(V.engineG.gain.last - 0.5 * ENGINES.car.gain) < 1e-12);
+  assert.ok(V.fire.wave && V.intake && V.rumbleG, 'pulse wave, intake and rumble');
+  // a boat's outboard: the same engine voice with its parameters (no crank's rumble, its own pulse)
+  const BV = new VehicleVoices(s).kind('boat', BOAT_VOICE).make('boat', BOAT_VOICE);
+  assert.ok(BV.fire && BV.engineG && !BV.crank && BV.fire.wave !== V.fire.wave);
+  // the helicopter's voice in the same pool, lower in level, its panner over the rotor
+  const HV = new VehicleVoices(s).kind('heli', HELI_VOICE).make('heli', HELI_VOICE);
+  assert.ok(HV.pulse && HV.whine && HV.air.Q.value === 0.5);
+  assert.ok(MAX_VEHICLE_VOICES <= 3 + 4 + 3, 'one budget, under the three old caps together');
+  // cleared: every source stopped
+  const oscs = [...pool.voices.values()].flatMap((v) => v.oscs);
+  pool.clear();
+  assert.equal(pool.voices.size, 0);
+  assert.ok(oscs.every((o) => o.stopped));
+});

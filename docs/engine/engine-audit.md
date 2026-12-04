@@ -35,7 +35,7 @@ two, **M** a week, **L** more (a phase of its own).
 | 16 | [Quality tiers](#16-quality-tiers-outside-renderqualityjs-p2-s) | 10 tier tables outside render/quality.js | P2 | S — **done (EA)**, but the metre LODs |
 | 17 | [Clock, day and sun](#17-clock-day-and-sun-p3-s) | ~~3 `clockOf`, `hourOf`, a fixed 7–19 day, `sunNow` probing 6 places~~ Done (EH: sim/clock.js `timeOf`) | P3 | S |
 | 18 | [Wind at a point](#18-wind-at-a-point-p3-s) | ~~~89 direct reads of `windSpeed`/`windDir`; 6 wind functions, the general one in editor/~~ Done (EH: sim/wind.js `windAt`) | P3 | S |
-| 19 | [Vehicle engine voices](#19-vehicle-engine-voices-p3-s) | 3 near-copies (boat, car, heli voices) | P3 | S |
+| 19 | [Vehicle engine voices](#19-vehicle-engine-voices-p3-s) | ~~3 near-copies (boat, car, heli voices)~~ Done (EH: audio/vehicleVoices.js) | P3 | S |
 | 20 | [A body flung](#20-a-body-flung-p3-m) | 3 flight models (sim/thrown.js, bodyRagdoll throwBody, deckRagdoll) | P3 | M |
 | 21 | [Poses and frames](#21-poses-and-frames-p3-m) | ~10 per-kind `xToWorld`/`worldToX`/`xRot` | P3 | M |
 | 22 | [Worker pools](#22-worker-pools-p3-s) | 8 worker factories, each its own pool | P3 | S |
@@ -613,7 +613,11 @@ See [sim-core.md](sim-core.md#the-wind-at-a-point-srcsimwindjs).
 audio/boatVoices.js, audio/carVoices.js, audio/heliVoices.js: the same pool (nearest N, HRTF panner,
 Doppler, occlusion, `noiseTo` layers), 235/276/213 lines, ~260 lines differing in a crude diff, caps
 3/4/3 each (`MAX_*_VOICES`) on top of sound.js's `MAX_VOICES = 28`. **Fix:** audio/vehicleVoices.js
-(the pool; a kind's synthesis passed in), one cap across kinds.
+(the pool; a kind's synthesis passed in), one cap across kinds. **Done (EH, `smallMerges`):**
+audio/vehicleVoices.js `VehicleVoices` (one pool, `MAX_VEHICLE_VOICES` 8 across the kinds, each kind's own
+max kept), `engineVoice`/`setEngine` with `ENGINES` (the car's four, the outboard), one `firingHz`; the
+three files are kinds (`CAR_VOICE`, `BOAT_VOICE`, `HELI_VOICE`). See
+[physics-and-sound.md](physics-and-sound.md#the-vehicles-heard-one-pool-one-engine-voice-audiovehiclevoicesjs-plan3-eh).
 
 ## 20. A body flung (P3, M)
 
@@ -690,7 +694,7 @@ What the four merges left, checked again on 2a9d3c37:
   "nothing under a wheel": null, where the core car and the bikes stood at 0 and the SUV at −1e9; each kind
   keeps where it samples: the SUV's cast, the tank's track ends and climb, the bike's two wheels), poses per kind (21), ~~blasts per kind (12: `carBlast` twice:
   physics/carCore.js:102 and sim/ordnance.js:589)~~ (done, EF: one `carBlast`, sim/ordnance.js, from sim/blast.js;
-  carCore's is `blastDents`, the push's dents), ray hits per kind (13), three engine voice pools (19).
+  carCore's is `blastDents`, the push's dents), ray hits per kind (13), ~~three engine voice pools (19)~~ (done, EH: one pool).
 - **DX (bodies and sound):** steering still per kind (ai/groupBehaviour.js:122, sim/animals.js:1643,
   sim/cetaceans.js:300, city/crowd.js:301); `stepBodies` is the name of two different functions
   (sim/bodies.js, the body step; sim/bodyRagdoll.js:290, the thrown ragdolls); audio contexts still

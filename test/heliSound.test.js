@@ -205,7 +205,7 @@ test('the voices (a stand-in for Web Audio): the rotor\'s pulse train at the Dop
     const { h } = heli({ mission: 'hover' });
     const listener = { pos: [h.p[0] + 50, h.p[1] + 3, h.p[2]], vel: [0, 0, 0] };
     s.updateHelis([h], listener);
-    const V = s.heliVoices.voices.get(h);
+    const V = s.vehicleVoices.voices.get(h);
     assert.ok(V, 'a voice for it');
     const P = heliSoundParams(h, listener);
     assert.ok(near(V.pulse.frequency.last, P.bpf, 1e-9), `pulse ${V.pulse.frequency.last.toFixed(2)} Hz`);
@@ -224,8 +224,8 @@ test('the voices (a stand-in for Web Audio): the rotor\'s pulse train at the Dop
     // five helicopters: the three loudest heard
     const many = [0, 1, 2, 3, 4].map((i) => heli({ mission: 'hover', p: [i * 300, 0, 0], lz: [i * 300, 0, 0] }).h);
     s.updateHelis(many, { pos: [0, 0, 0], vel: [0, 0, 0] });
-    assert.ok(s.heliVoices.voices.size <= 4 && many.slice(0, 3).every((x) => s.heliVoices.voices.has(x)) && !s.heliVoices.voices.has(many[4]));
-    s.heliVoices.clear();
+    assert.ok(s.vehicleVoices.voices.size <= 4 && many.slice(0, 3).every((x) => s.vehicleVoices.voices.has(x)) && !s.vehicleVoices.voices.has(many[4]));
+    s.vehicleVoices.clear('heli');
     s.stop();
   } finally {
     delete globalThis.window;
