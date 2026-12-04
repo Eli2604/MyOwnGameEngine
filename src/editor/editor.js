@@ -52,6 +52,7 @@ import { SceneFiles } from './fileMenu.js';
 import { SceneVersions } from './versions.js';
 import { openOverlay } from '../ui/overlay.js';
 import { routeToggleButton } from '../ui/routeToggle.js';
+import { Owned } from '../render/rendererSet.js';
 
 const STORE = 'fireEditor.scenes';
 /** The Rig's and the Story's selections (the top bar's modules), kept in this browser. */
@@ -189,6 +190,8 @@ export function placeFacts(z) {
 export class Editor {
   constructor(ctx) {
     this.ctx = ctx;
+    // the editor's timers and listeners on the page, its panels' too: let go together (dispose; render/rendererSet.js Owned)
+    this.life = new Owned();
     this.mode = 'play';
     this.sel = -1;
     this.undo = [];
@@ -323,7 +326,12 @@ export class Editor {
     document.body.append(this.hint);
     // the scene's name in the bar (a scene is loaded from elsewhere too: a story's action, a place, the Play GUI)
     this.showScene();
-    setInterval(() => this.showScene(), 700);
+    this.life.every(700, () => this.showScene());
+  }
+
+  /** The editor gone (the page torn down, main.js): its timers and its panels' stopped. */
+  dispose() {
+    this.life.free();
   }
 
   /** The Scene module's selection: the scene's name. */

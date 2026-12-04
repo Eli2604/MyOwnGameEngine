@@ -76,6 +76,7 @@ import { followShips } from './render/followShips.js';
 import { warmScene } from './ui/showcaseWarm.js';
 import { sceneSound } from './audio/sceneSound.js';
 import { sceneKit } from './audio/ambience.js';
+import { Owned } from './render/rendererSet.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
 installCustom();
@@ -887,13 +888,15 @@ fFlight.add({ hitWing: () => { const a = theFlight(); const m = a?.ranked()[1]; 
 fFlight.add({ rig: () => editor.setMode('rig', { kind: 'jetFlight' }) }, 'rig').name('🦴 Rig the jet flight (formations, orders, hit parts)');
 // sound: the space's reverb and echoes, the walls between (audio/roomReverb.js, audio/acoustics.js)
 const soundState = { reverb: true, amount: 1, occlusion: true, space: '' };
+const pageTimers = new Owned();
 const fSound = gui.addFolder('Sound').close();
 const setAcoustics = () => walk.sound.setAcoustics({ enabled: soundState.reverb, amount: soundState.amount, occlusion: soundState.occlusion });
 fSound.add(soundState, 'reverb').name('Reverb / echoes of the space').onChange(setAcoustics);
 fSound.add(soundState, 'amount', 0, 2, 0.05).name('Reverb amount').onChange(setAcoustics);
 fSound.add(soundState, 'occlusion').name('Muffled through walls').onChange(setAcoustics);
 fSound.add(soundState, 'space').name('Measured space').disable().listen();
-setInterval(() => {
+// (the page's timers: stopped with the page, installPageLife's teardown below; the editor's are its own, editor.dispose)
+pageTimers.every(500, () => {
   if (!fSound._closed) soundState.space = walk.sound.acousticsInfo();
 });
 fT.add(state, 'waterLitres', 0.1, 200, 0.1).name('Bucket water (litres)');
@@ -2114,6 +2117,8 @@ installPageLife({
     } catch {
       // (going anyway)
     }
+    pageTimers.free();
+    editor.dispose?.();
     try {
       sim?.dispose?.();
       for (const z of Object.values(zoneSims)) z?.dispose?.();

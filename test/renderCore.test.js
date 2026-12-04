@@ -403,3 +403,10 @@ test("the modules' tier tables are sections of render/quality.js's presets: one 
   }
   assert.equal(Q.presetOf(1).fx, Q.FX_TIERS.high);
 });
+
+test("the editor's and the page's timers belong to their lifecycle: none started that nothing stops", () => {
+  for (const f of ['editor/editor.js', 'editor/cinemaPanel.js', 'editor/patrolPanel.js', 'main.js']) {
+    const src = readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+    assert.ok(!/(^|[^.\w])setInterval\(/m.test(src), `${f}: a bare setInterval (use an Owned's every: editor.life, main.js pageTimers)`);
+  }
+});
