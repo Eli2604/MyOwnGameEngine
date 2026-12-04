@@ -3,6 +3,7 @@ import { buildJetMesh } from './jetMesh.js';
 import { radioSay } from '../audio/radio.js';
 import { PilotFigure } from './pilotFigure.js';
 import { FlareFx } from './flares.js';
+import { cursor, eventsOf } from '../sim/events.js';
 
 /**
  * The flights of jets (ai/flight.js, world.flights): each member drawn with the jet's own mesh
@@ -79,7 +80,6 @@ export class FlightRenderer {
     this.fx = new Puffs(scene);
     this.rocketGeo = new THREE.CylinderGeometry(0.12, 0.12, 2.2, 6).rotateZ(Math.PI / 2);
     this.rocketMat = new THREE.MeshBasicMaterial({ color: 0xf2efe6 });
-    this.seen = 0;
     this._v = new THREE.Vector3();
   }
 
@@ -87,7 +87,7 @@ export class FlightRenderer {
     for (const it of this.items.values()) this.drop(it);
     this.items.clear();
     this.world = world;
-    this.seen = world?.events?.length ?? 0;
+    cursor(this, 'flights', { from: 'now' }).reset(eventsOf(world));
     this.fx.clear();
   }
 
@@ -201,8 +201,7 @@ export class FlightRenderer {
     }
     this.fx.update(dt);
     // the radio: spoken (the event list shows the lines)
-    for (; this.seen < w.events.length; this.seen++) {
-      const ev = w.events[this.seen];
+    for (const ev of cursor(this, 'flights', { from: 'now' }).read(w)) {
       // (spoken: the calls; the read-backs and 'rifle' calls only show in the event list)
       if (ev.type === 'flightRadio' && this.radio && ev.kind !== 'reply' && ev.kind !== 'fire') radioSay(ev.name.replace(/^[^:]*: /, ''));
     }

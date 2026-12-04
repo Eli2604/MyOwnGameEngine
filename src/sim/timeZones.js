@@ -1,4 +1,5 @@
 import { gravityWeight, gravityAt, installGravity, hasGravityZones } from './gravity.js';
+import { cursor } from './events.js';
 
 /**
  * Time zones (models/timeZone.js; the time spell, ai/zoneMagic.js): a box or a sphere with a soft
@@ -121,17 +122,13 @@ export function stepZoneRates(sim) {
       e.timeRate = r === 1 ? undefined : r;
     }
   // the events of this step from inside a zone: their rate (audio/sound.js pitches them)
-  const ev = w.events ?? [];
-  if ((w._rateEv ?? 0) > ev.length) w._rateEv = 0;
-  for (let k = w._rateEv ?? 0; k < ev.length; k++) {
-    const E = ev[k];
+  for (const E of cursor(w, 'timeRate').read()) {
     const p = E?.pos ?? E?.p;
     if (on && p && p.length === 3 && E.rate === undefined) {
       const r = timeRateAt(w, p);
       if (r !== 1) E.rate = r;
     }
   }
-  w._rateEv = ev.length;
 }
 
 // ------------------------------------------------------------------ the air in the zones

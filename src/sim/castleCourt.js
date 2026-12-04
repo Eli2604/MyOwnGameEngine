@@ -1,6 +1,7 @@
 import { MAT, MATERIALS } from './materials.js';
 import { toggleDoor } from './doors.js';
 import { ring } from './wading.js';
+import { cursor, eventsOf } from './events.js';
 
 /**
  * The castle's court (models/castleCourt.js, PLAN3 BR): its fountain and its drawbridge. Pure
@@ -244,7 +245,7 @@ function initBridge(w, B, k) {
   B.angle = B.raised ? Math.PI / 2 : 0;
   B.state = B.raised ? 'up' : 'down';
   B.log = [];
-  B.seen = w.events?.length ?? 0;
+  cursor(B, 'alarm', { from: 'now' }).reset(eventsOf(w));
   B.alarmAt = null;
   B.n0 = Math.max(1, w.doors?.[B.deck]?.voxels.length ?? 1);
   B.yaw = Math.atan2(-B.out[2], B.out[0]); // (its walk body's frame: x out along the deck)
@@ -330,13 +331,10 @@ const fit = (m) => m && !m.dead && !m.down && !(m.health != null && m.health <= 
 
 /** An alarm near it: an alarm sounding, a guard's shout (he has seen an enemy), new since it last looked. */
 function alarmed(w, B) {
-  const E = w.events ?? [];
   let hit = false;
-  for (let k = B.seen; k < E.length; k++) {
-    const e = E[k];
+  for (const e of cursor(B, 'alarm', { from: 'now' }).read(w)) {
     if ((e.type === 'alarm' || e.type === 'shout') && e.pos && Math.hypot(e.pos[0] - B.hinge[0], e.pos[2] - B.hinge[2]) < ALARM_R) hit = true;
   }
-  B.seen = E.length;
   if (hit) B.alarmUntil = w.time + 60;
   if ((w.alarms ?? []).some((A) => A.active && Math.hypot(A.p[0] - B.hinge[0], A.p[2] - B.hinge[2]) < ALARM_R)) B.alarmUntil = w.time + 5;
   return (B.alarmUntil ?? -1) > w.time;

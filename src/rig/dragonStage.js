@@ -21,6 +21,7 @@ import { stepWounds } from '../sim/wounds.js';
 import { initDragon, pose, groundAt, PLAN, dragonZones, dragonWoundPoint, canFly, WING } from '../ai/dragon.js';
 import { startSnatch, stepSnatch, holdCarried, stepThrown, startFight, stepFight, addLoose } from '../ai/dragonAir.js';
 import { startEvade, stepEvade } from '../ai/dragonEvade.js';
+import { trimEvents } from '../sim/events.js';
 
 /** What the dragon really does, as buttons. */
 export const DRAGON_ACTS = {
@@ -153,7 +154,7 @@ export function createDragonStage({ colours = 'bronze', length = 9 } = {}) {
       // the jet's and the splashes' heaters run out (the air is not simulated here)
       if (w.heaters.length > 40) w.heaters = w.heaters.filter((h) => !(h.temporary && h.until < w.time));
       if (w.noises.length > 300) w.noises.splice(0, w.noises.length - 150);
-      if (w.events.length > 200) w.events.splice(0, w.events.length - 100);
+      if (w.events.length > 200) trimEvents(w, 100); // (the cursors carry on: sim/events.js)
       return st;
     },
   };

@@ -1,4 +1,5 @@
 import { MATERIALS, MAT } from './materials.js';
+import { EventList } from './events.js';
 
 // how much a voxel of each material blocks the air flow
 const OCC_WEIGHT = Float32Array.from(MATERIALS, (m) => (m.burnTime > 0 ? 0.25 : m.granular ? 0.5 : 1));
@@ -166,7 +167,7 @@ export class World {
     this.pool = new Float32Array(nx * nz); // standing water depth on the floor, m
     this.floorTop = new Int16Array(nx * nz); // first empty voxel above the floor in each column
     this.floorVersion = -1;
-    this.events = []; // { type: 'explosion' | 'leak' | 'vent', pos, time, ... } for the renderer/HUD
+    this.events = new EventList(); // { type: 'explosion' | 'leak' | 'vent', pos, time, ... }: read through a cursor (sim/events.js)
     this.waterList = [];
     this.time = 0;
     this.geomVersion = 0;

@@ -41,6 +41,7 @@ import { elevate } from '../ship/guns.js';
 import { layFor, sideOf } from '../ship/battle.js';
 import { DOCK_PLACE, SEA_PLACE } from './introScene.js';
 import { stepBeat } from '../cinema/filmScript.js';
+import { cursor } from '../sim/events.js';
 
 const DEG = Math.PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -124,7 +125,6 @@ export class IntroDirector {
     this.shotState = { key: null, pos: null, look: null };
     this.lineNow = null;
     this.captionNow = null;
-    this.seenEvents = new Map();
     this.weatherT = 0;
     this.timers = [];
     this.beats = script.beats;
@@ -385,12 +385,8 @@ export class IntroDirector {
   watch() {
     for (const pl of [DOCK_PLACE, SEA_PLACE]) {
       const sim = this.stage.sim(pl, false);
-      const ev = sim?.world?.events;
-      if (!ev) continue;
-      let k = this.seenEvents.get(ev) ?? 0;
-      if (k > ev.length) k = 0;
-      for (; k < ev.length; k++) (this.beatEvents ??= []).push(ev[k]), this.script.onEvent?.(this, ev[k], pl);
-      this.seenEvents.set(ev, k);
+      if (!sim?.world?.events) continue;
+      for (const e of cursor(this, `watch:${pl}`).read(sim.world)) (this.beatEvents ??= []).push(e), this.script.onEvent?.(this, e, pl);
     }
   }
 

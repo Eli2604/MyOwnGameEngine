@@ -5,6 +5,7 @@
  * line); at most three at once, the newest last. The world's events are read as the story reads
  * them (those new since the last frame).
  */
+import { cursor, eventsOf } from '../sim/events.js';
 
 /** A world event as a subtitle { who, text }, or null (not speech). */
 export function subtitleOf(e) {
@@ -43,7 +44,6 @@ export class Subtitles {
     this.lines = [];
     this.on = true;
     this.world = null;
-    this.seen = 0;
   }
 
   /** A line now. */
@@ -61,17 +61,12 @@ export class Subtitles {
 
   /** Every frame: the world's new events, the lines' time. */
   update(dt, world) {
-    if (world !== this.world) {
-      this.world = world;
-      this.seen = world?.events?.length ?? 0;
-    }
-    const E = world?.events ?? [];
-    if (E.length < this.seen) this.seen = 0; // (the list was cleared)
-    for (let k = this.seen; k < E.length; k++) {
-      const s = subtitleOf(E[k]);
+    // (a new world: its events from now; a list cleared or trimmed: the cursor carries on, sim/events.js)
+    if (world !== this.world) (this.world = world), cursor(this, 'subtitles', { from: 'now' }).reset(eventsOf(world));
+    for (const e of cursor(this, 'subtitles', { from: 'now' }).read(world)) {
+      const s = subtitleOf(e);
       if (s) this.show(s.who, s.text);
     }
-    this.seen = E.length;
     if (!this.lines.length) return;
     let gone = false;
     for (const l of this.lines) if ((l.left -= dt) <= 0) gone = true;

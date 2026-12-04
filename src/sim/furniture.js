@@ -5,6 +5,7 @@ import { F_BURNING } from './world.js';
 import { stand } from './acts.js';
 import { spotsOf } from '../models/furniturePieces.js';
 import { radiantSources } from './farRadiation.js';
+import { cursor } from './events.js';
 
 /**
  * The furniture as rigid bodies (PLAN2 K): every piece a model gives (built.furniture, the
@@ -924,8 +925,7 @@ export function stepFurniture(sim, dt) {
   if (!w.furnitureReady) initFurniture(sim);
   const st = w.furnitureStats;
   // a blast near glass or china breaks it (its push on the bodies: physics/simPhysics.js explosion)
-  for (w.furnEvents ??= w.events.length; w.furnEvents < w.events.length; w.furnEvents++) {
-    const e = w.events[w.furnEvents];
+  for (const e of cursor(w, 'furniture', { from: 'now' }).read()) {
     if (e.type !== 'explosion') continue;
     const R = Math.max(2, (e.radius ?? 1) * 1.5);
     for (const P of w.furniture) {

@@ -31,6 +31,7 @@ import { boardCar, leaveCar, placeAboard } from '../sim/cars.js';
 import { shoot } from '../sim/wounds.js';
 import { explode } from '../sim/explosions.js';
 import { spawnObject, removeObject } from '../story/objectActions.js';
+import { cursor, eventsOf } from '../sim/events.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const NO_HOOKS = new Proxy({}, { get: () => () => false });
@@ -61,7 +62,6 @@ export class ScriptPlayer {
     this.waits = [];
     this.cueDone = new Set();
     this.beatEvents = [];
-    this.seen = 0;
     this.world = null;
     this.done = !this.beats.length;
     this.lineNow = this.captionNow = null;
@@ -298,16 +298,14 @@ export class ScriptPlayer {
   /** The world's new events (for the cues that wait on them). */
   watch() {
     const w = this.w;
-    if (w !== this.world) (this.world = w), (this.seen = w?.events?.length ?? 0);
-    const E = w?.events ?? [];
-    if (this.seen > E.length) this.seen = 0;
-    for (; this.seen < E.length; this.seen++) this.beatEvents.push(E[this.seen]);
+    if (w !== this.world) (this.world = w), cursor(this, 'watch', { from: 'now' }).reset(eventsOf(w));
+    for (const e of cursor(this, 'watch', { from: 'now' }).read(w)) this.beatEvents.push(e);
   }
   update(dt) {
     if (this.done) return;
     if (this.bi < 0) {
       this.world = this.w;
-      this.seen = this.world?.events?.length ?? 0;
+      cursor(this, 'watch', { from: 'now' }).reset(eventsOf(this.world));
       this.enter(0);
     }
     this.t += dt;

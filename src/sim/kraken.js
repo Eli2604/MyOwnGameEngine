@@ -9,6 +9,7 @@ import { getUnderWay, floorAt } from '../ship/frigateWorld.js';
 import { snatchMan, releaseMan, stepSnatched } from '../ship/deckRagdoll.js';
 import { DECK_Y } from '../ship/frigateLayout.js';
 import { abandonShip } from '../ship/tactics.js';
+import { cursor } from './events.js';
 
 /**
  * The kraken: a gigantic octopus that lurks deep, comes up beside a ship, takes her in its arms,
@@ -1999,11 +2000,7 @@ function hurts(sim, K, dt) {
     }
   }
   // blasts near it
-  const ev = w.events ?? [];
-  K._ev ??= ev.length;
-  if (K._ev > ev.length) K._ev = 0;
-  for (; K._ev < ev.length; K._ev++) {
-    const e = ev[K._ev];
+  for (const e of cursor(K, 'blasts', { from: 'now' }).read(w)) {
     if (e.type !== 'explosion' || !e.pos) continue;
     const d = Math.hypot(e.pos[0] - K.p[0], e.pos[1] - K.p[1], e.pos[2] - K.p[2]);
     const R = S + 3 * Math.cbrt((e.energy ?? 1e6) / 1e5);

@@ -76,6 +76,7 @@ import { followShips } from './render/followShips.js';
 import { warmScene } from './ui/showcaseWarm.js';
 import { sceneSound } from './audio/sceneSound.js';
 import { sceneKit } from './audio/ambience.js';
+import { cursor } from './sim/events.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
 installCustom();
@@ -1026,10 +1027,14 @@ function vesselRows(w) {
 }
 const EVENT_TEXT = { radio: '(radio)', flightRadio: '(radio)', jetCrash: 'crashed and exploded', enemyDown: 'is down', explosion: 'BURST', leak: 'is leaking', reliefValve: 'relief valve opened – jet flame', split: 'split open, fuel pouring out', pipeBurst: 'BURST – gas jet burning', waterBurst: 'BURST – water pouring out', spall: 'spalled', sprinkler: 'went off', doorOpen: 'opened', doorClose: 'closed', inerted: 'flooded with inert gas', inertSystem: '', rackFire: 'electrical fault – fire', enemyFire: 'set a fire to lure you', glass: 'broke', lightSeen: 'saw a light and comes to look', foundering: 'is going down: the sea is over the deck edge', eruption: 'ERUPTS – lava is coming down', eruptionEnd: 'has calmed down', laze: 'runs into the sea – clouds of steam', shout: 'shouted: they have seen you', roar: 'roars', seized: 'seized you in its jaws', devoured: 'swallowed you', gulp: 'swallowed its prey', dragonSnap: 'snapped its jaws shut', dragonFire: 'set you alight', dragonHit: 'is mortally wounded', dragonDown: 'is down', dragonWingHurt: 'is hit in the wing: it comes down', dragonFalls: 'cannot use its wing: it falls from the sky', dragonCrash: 'crashes to the ground', phoenixCalls: 'calls from its cell', phoenixCry: 'calls', phoenixHurt: 'is hit', phoenixFreed: 'is out of its cell', phoenixWaits: 'waits at a closed door', phoenixBurns: 'bursts into flame', phoenixReborn: 'rises from its ashes', phoenixEscape: 'flies up the stairs', phoenixFree: 'is free: out of the catacombs', keysDropped: 'dropped his keys', quench: 'hisses into the slack tub (quenched)', weaponDone: 'finished: on display in the shop', gateBroken: 'smashed' };
 Object.assign(EVENT_TEXT, AIR_EVENT_TEXT); // (a snatch, a dragon fight)
+// (the last two events said, read through a cursor: sim/events.js; not every hammer blow and bellows stroke of a smithy)
+const hudEvents = { w: null, last: [] };
 function eventRows(w) {
-  return w.events
-    .filter((e) => w.time - e.time < 30 && !e.quiet) // (not every hammer blow and bellows stroke of a smithy)
-    .slice(-2)
+  if (hudEvents.w !== w) hudEvents.w = w, hudEvents.last = [];
+  for (const e of cursor(hudEvents, 'hud').read(w)) if (!e.quiet) hudEvents.last.push(e);
+  if (hudEvents.last.length > 2) hudEvents.last.splice(0, hudEvents.last.length - 2);
+  return hudEvents.last
+    .filter((e) => w.time - e.time < 30)
     .map((e) => ['Event', `${fmtTime(e.time)} ${{ cylinder: 'gas cylinder', fuelTank: 'fuel tank', 'gas pipe': 'gas pipe', grenade: 'grenade', concrete: 'concrete', sprinkler: 'a sprinkler' }[e.name] ?? e.name} ${EVENT_TEXT[e.type] ?? e.type}${e.pressure ? ` at ${(e.pressure / 1e5).toFixed(1)} bar` : ''}`]);
 }
 

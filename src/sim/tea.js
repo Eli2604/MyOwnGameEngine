@@ -19,6 +19,7 @@
  * Where the table under it burns away it falls; it breaks if it falls far or a blast hits
  * it. The tea is then spilt.
  */
+import { cursor } from './events.js';
 export const TEA = {
   r: 0.038, // inner radius (m)
   H: 0.085, // cup height (m)
@@ -119,8 +120,7 @@ export function stepCup(cup, dt, Ta, RH, v, q = 0) {
 export function stepCups(sim, dt, D) {
   const w = sim.world;
   if (!w.cups?.length) return;
-  for (w.cupEvents ??= w.events.length; w.cupEvents < w.events.length; w.cupEvents++) {
-    const e = w.events[w.cupEvents];
+  for (const e of cursor(w, 'cups', { from: 'now' }).read()) {
     if (e.type !== 'explosion') continue;
     for (const c of w.cups) if (!c.broken && Math.hypot(c.p[0] - e.pos[0], c.p[1] - e.pos[1], c.p[2] - e.pos[2]) < Math.max(1.5, (e.radius ?? 1) * 1.2)) smash(c);
   }

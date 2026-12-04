@@ -4,6 +4,7 @@ import { heatTint, HT_STEEL } from './heatColor.js';
 import { TMAX_STEP } from '../sim/world.js';
 import { raycastDrawn } from './pickThings.js';
 import { worldOf } from '../sim/movingBody.js';
+import { cursor, eventsOf } from '../sim/events.js';
 
 /**
  * The smith's workshop (sim/smithy.js): what is not drawn as voxels.
@@ -88,7 +89,6 @@ export class SmithyRenderer {
     this.group = new THREE.Group();
     scene.add(this.group);
     this.items = [];
-    this.seen = 0;
     this.mats = {
       shirt: new THREE.MeshStandardMaterial({ color: 0x6b5a45, roughness: 0.9 }),
       trousers: new THREE.MeshStandardMaterial({ color: 0x3b352e, roughness: 0.9 }),
@@ -111,7 +111,7 @@ export class SmithyRenderer {
       it.light?.dispose?.();
     }
     this.items = [];
-    this.seen = world.events?.length ?? 0;
+    cursor(this, 'smithy', { from: 'now' }).reset(eventsOf(world));
     (world.smithies ?? []).forEach((S, k) => this.items.push(this.build(S, k)));
   }
 
@@ -410,11 +410,8 @@ export class SmithyRenderer {
   /** Sparks: scale off the hot steel under the hammer, a stream off the grindstone. */
   sparks() {
     const w = this.world;
-    const ev = w.events;
-    if (this.seen > ev.length) this.seen = 0;
     const F = this.flames;
-    for (; this.seen < ev.length; this.seen++) {
-      const e = ev[this.seen];
+    for (const e of cursor(this, 'smithy', { from: 'now' }).read(w)) {
       if (!F || (e.type !== 'anvilBlow' && e.type !== 'grind')) continue;
       const n = e.type === 'grind' ? 10 : e.T > 700 ? Math.round(6 + (e.T - 700) / 25) : 0;
       for (let k = 0; k < n; k++) {

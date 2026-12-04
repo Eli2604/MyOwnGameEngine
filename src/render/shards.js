@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cursor, eventsOf } from '../sim/events.js';
 
 /**
  * Glass shards: when a pane breaks (a `glass` event: a round, a blow, the heat, a blast) a burst
@@ -17,14 +18,13 @@ export class ShardRenderer {
     this.points.frustumCulled = false;
     root.add(this.points);
     this.list = [];
-    this.seen = 0;
     this.world = null;
   }
 
   setWorld(world) {
     this.world = world;
     this.list = [];
-    this.seen = world?.events?.length ?? 0;
+    cursor(this, 'shards', { from: 'now' }).reset(eventsOf(world));
   }
 
   /** A burst at p (n slivers). */
@@ -39,9 +39,7 @@ export class ShardRenderer {
   update(dt) {
     const w = this.world;
     if (!w) return;
-    const ev = w.events ?? [];
-    if (this.seen > ev.length) this.seen = 0;
-    for (; this.seen < ev.length; this.seen++) if (ev[this.seen].type === 'glass') this.burst(ev[this.seen].pos);
+    for (const e of cursor(this, 'shards', { from: 'now' }).read(w)) if (e.type === 'glass') this.burst(e.pos);
     const d = Math.min(dt, 0.05);
     let n = 0;
     for (let k = this.list.length - 1; k >= 0; k--) {
