@@ -367,7 +367,7 @@ export function rayGrid(C, from, dir, maxT) {
   if (hit) return hit;
   if (C.ground) {
     // march for the heightfield
-    for (let s = 0; s <= maxT; s += h * 0.5) {
+    for (let s = 0; s <= maxT; s += C.h * 0.5) {
       const q = [from[0] + dir[0] * s, from[1] + dir[1] * s, from[2] + dir[2] * s];
       const gy = C.ground(q[0], q[2]);
       if (gy != null && q[1] <= gy) return { t: s, point: q, normal: groundNormal(C, q[0], q[2]), cell: -1, material: 0 };
