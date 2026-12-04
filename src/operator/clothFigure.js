@@ -408,6 +408,7 @@ export class ClothRig {
       this.mode = mode;
       for (const it of this.items) {
         it.mesh.visible = mode === 'baked' || (mode === 'far' && LOOSE.has(it.g.t)) || (mode === 'live' && !it.liveMesh?.visible);
+        it.mesh.castShadow = mode !== 'far'; // (far off: the painted body's shadow is his, the robe's skirt a draw more for little)
         if (it.liveMesh) it.liveMesh.visible = false;
         if (mode !== 'live' && it.simOn) it.simOn = false;
       }
