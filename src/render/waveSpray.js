@@ -255,13 +255,13 @@ export class WaveSprayRenderer {
     this.stats.impacts = n;
     // the spray's air: the air simulation's where it reaches, else the weather's over the sea
     const air = this._air;
-    const S = (this._windSim ??= {});
-    S.world = w.vx && w.anx > 0 ? w : null;
+    const WS = (this._windSim ??= {});
+    WS.world = w.vx && w.anx > 0 ? w : null;
     const env = (this.env ??= {
       wind: (x, y, z, o) => {
         // (sim/wind.js: the air's where it reaches, else the weather's over the sea at that height)
-        S.weather = this.weatherNow;
-        windAt(S, x, y, z, air, { sea: true, above: y - this.level });
+        WS.weather = this.weatherNow;
+        windAt(WS, x, y, z, air, { sea: true, above: y - this.level });
         o[0] = air.vx;
         o[1] = air.vy;
         o[2] = air.vz;
