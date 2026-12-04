@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { halfBreadth, railY, stemX, KEEL_Y } from '../ship/frigateLayout.js';
 import { villageMaterial } from './villageDrawing.js';
 import { mulberry32 } from '../sim/rng.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * A frigate's damage drawn at sea (render/frigate.js FrigateDrawing; the damage itself:
@@ -334,16 +335,14 @@ export function tearMaterial(d, m) {
   const tex = d.tearTex;
   const geo = d.sailMesh?.geometry;
   if (geo && !geo.attributes.aTear) geo.setAttribute('aTear', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 4), 4));
-  const base = m.onBeforeCompile;
   const key = m.customProgramCacheKey();
-  m.onBeforeCompile = function (shader) {
-    base?.call(this, shader);
+  patchShader(m, 'frigateDamage:347', function (shader) {
     shader.uniforms.tTears = { value: tex };
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aTear;\nvarying vec4 vTear;\nvarying vec2 vTearUv;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTear = aTear;\nvTearUv = uv;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${TEAR_GLSL}`).replace('#include <color_fragment>', TEAR_COLOR);
-  };
+  });
   m.customProgramCacheKey = () => `${key}|tears`;
   return m;
 }

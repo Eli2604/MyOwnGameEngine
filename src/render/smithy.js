@@ -5,6 +5,7 @@ import { TMAX_STEP } from '../sim/world.js';
 import { raycastDrawn } from './pickThings.js';
 import { worldOf } from '../sim/movingBody.js';
 import { cursor, eventsOf } from '../sim/events.js';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * The smith's workshop (sim/smithy.js): what is not drawn as voxels.
@@ -124,7 +125,7 @@ export class SmithyRenderer {
     const heading = S.heading ?? 0;
 
     // ---- the forge's glow on the room (the fire itself is the charcoal voxels)
-    it.light = new THREE.PointLight(0xff8a3a, 0, 7, 1.6);
+    it.light = new RigPointLight(0xff8a3a, 0, 7, 1.6);
     it.light.position.set(S.fire[0], S.fire[1] + 0.35, S.fire[2]);
     g.add(it.light);
 

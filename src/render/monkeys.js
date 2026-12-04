@@ -5,6 +5,7 @@ import { LOD_K } from './creatureSculpt.js';
 import { requestSculpt, sculptNow, SCULPT_WORKER } from './sculptClient.js';
 import { skinGeometry, coatMaterial, dressFur } from './apes.js';
 import { ApeFace } from './apeFace.js';
+import { tiersOf } from './quality.js';
 
 /**
  * Monkeys drawn (sim/monkeys.js: w.monkeys): sculpted as the great apes are, not tubes (render/
@@ -27,15 +28,7 @@ import { ApeFace } from './apeFace.js';
  *   new MonkeyRenderer(parent); update(world, time, dt, eye); setQuality(preset); stats
  *   monkeyTemplate(build, tier)   the sculpt of a build (the tests)
  */
-export const MONKEY_TIERS = {
-  // cell: × the sculpt's grid; shells of hair on the nearest; lod: m to the middle and the far level; far: not drawn past it; near: how many at the finest at once
-  // (the nearest on high ~35k triangles with its shells)
-  ultra: { cell: 1.2, shells: 8, lod: [5, 16], far: 140, near: 4 },
-  high: { cell: 1.6, shells: 6, lod: [4, 13], far: 120, near: 3 },
-  medium: { cell: 1.9, shells: 4, lod: [3, 10], far: 100, near: 2 },
-  low: { cell: 2.2, shells: 3, lod: [2.2, 8], far: 80, near: 1 },
-  lowest: { cell: 2.6, shells: 2, lod: [1.6, 6], far: 60, near: 1 },
-};
+export const MONKEY_TIERS = tiersOf('monkeys'); // (render/quality.js: the presets' `monkeys`)
 /** The coats (the build's colours, render/monkeyAnatomy.js). */
 export const MONKEY_COATS = Object.fromEntries(Object.entries(MONKEY_BUILDS).map(([k, B]) => [k, { back: B.back, belly: B.belly, face: B.face, hands: B.hands, mantle: B.mantle ?? B.back }]));
 /** How many monkeys are drawn at most (the nearest). */

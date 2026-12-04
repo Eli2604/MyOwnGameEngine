@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * Marks on surfaces and shots in the air: blood splatter on walls and floors
@@ -132,7 +133,7 @@ export class BloodRenderer {
     this.tracers = new THREE.LineSegments(this.tracerGeo, new THREE.LineBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0.7 }));
     this.tracers.frustumCulled = false;
     this.group.add(this.tracers);
-    this.flash = new THREE.PointLight(0xffc070, 0, 6, 2);
+    this.flash = new RigPointLight(0xffc070, 0, 6, 2);
     this.group.add(this.flash);
     this.version = -1;
     this.m = new THREE.Matrix4();

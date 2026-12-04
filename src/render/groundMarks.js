@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { softPoints } from './softPoints.js';
 import { MARK_CELL, MARK_TILE, MARK_KINDS } from '../sim/groundMarks.js';
+import { tiersOf } from './quality.js';
 
 /**
  * The ground's marks drawn (sim/groundMarks.js, PLAN3 DT): one renderer for every scene's ruts,
@@ -24,13 +25,7 @@ import { MARK_CELL, MARK_TILE, MARK_KINDS } from '../sim/groundMarks.js';
  */
 
 /** By quality level: radius (m) the field is drawn to, tiles at most, prints at most, sun-shadow steps. */
-export const MARKS_TIERS = {
-  ultra: { radius: 75, tiles: 240, prints: 4000, shadow: 6, micro: 1 },
-  high: { radius: 55, tiles: 160, prints: 3000, shadow: 5, micro: 1 },
-  medium: { radius: 40, tiles: 100, prints: 1800, shadow: 4, micro: 1 },
-  low: { radius: 28, tiles: 56, prints: 900, shadow: 2, micro: 0 },
-  lowest: { radius: 18, tiles: 28, prints: 350, shadow: 0, micro: 0 },
-};
+export const MARKS_TIERS = tiersOf('marks'); // (render/quality.js: the presets' `marks`)
 
 /** How each kind of ground answers a mark in the shader: [damp (rut darker), loose (berm lighter), grass (crush paler, torn to soil), hard (a wet mark)]. */
 const KIND_SHADE = {
@@ -451,6 +446,7 @@ export class GroundMarksRenderer {
   setWorld(world) {
     this.world = world;
     this.clearTiles();
+    this._ramp = this._rampW = null; // (the last world's ramps: it was kept alive by them)
     this.prints.geometry.instanceCount = 0;
     this.printsKey = '';
     this.wake.count = 0;

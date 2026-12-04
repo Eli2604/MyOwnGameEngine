@@ -6,6 +6,7 @@ import { railLine, STATIONS, TRACK_Z, pointAt } from '../rail/line.js';
 import { STATION, TRACK, CROSSING, RIVER, RAILWAY_LEN } from '../rail/plan.js';
 import { portSurface, SEA_Y } from '../models/portCoast.js';
 import { TRAIN } from '../rail/trainData.js';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * The railway drawn (the props of models/rail.js: type 'rail', by `part`), modelled in the AAA
@@ -506,7 +507,7 @@ function drawStation(d, city) {
   d.group.add(K.build(`station:${city}`));
   // a lamp in the hall and under each canopy (no shadows): the station lit at night
   for (const [x, y, z] of [[plan.mid, 8.8, (S.hall[0] + S.hall[1]) / 2], [(c0 + c1) / 2, lvl + 3.2, S.platS[0] + 3.3], [(c0 + c1) / 2, lvl + 3.2, S.platN[0] + 2.4]]) {
-    const L = new THREE.PointLight(0xfff0d8, 0, 26, 1.4);
+    const L = new RigPointLight(0xfff0d8, 0, 26, 1.4);
     L.position.set(x, y, z);
     d.group.add(L);
     (d.lights ??= []).push(L);

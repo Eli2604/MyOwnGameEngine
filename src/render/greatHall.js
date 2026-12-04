@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { material } from './pbr.js';
 import { F_BURNING } from '../sim/world.js';
 import { box, beam, rod, lathe, lump, ring, merge, clean } from './villageKit.js';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * The castle's great hall drawn (models/greatHall.js; the feast: sim/feast.js; PLAN3 BT), in the
@@ -562,7 +563,7 @@ export class GreatHallDrawing {
       this.group.add(s);
       return s;
     });
-    this.light = new THREE.PointLight(0xff9a4a, 0, 9, 1.6);
+    this.light = new RigPointLight(0xff9a4a, 0, 9, 1.6);
     this.group.add(this.light);
   }
 

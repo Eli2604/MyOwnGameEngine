@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { material, PBR, PBR_BASE_LINEAR } from './pbr.js';
 import { carrierHullEnds, carrierLines } from '../models/carrierLines.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The whole carrier around the simulated slice of its flight deck (models/carrier.js,
@@ -30,7 +31,7 @@ export const HULL_SNOW = { uHullSnow: { value: 0 }, uHullSnowDepth: { value: 0 }
 
 /** Snow lying on a material's upward faces (in its mesh's own frame), as on the slice. */
 function snowOn(mat, key) {
-  mat.onBeforeCompile = (sh) => {
+  patchShader(mat, 'hull:33', (sh) => {
     Object.assign(sh.uniforms, HULL_SNOW);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vSnP;\nvarying vec3 vSnN;')
@@ -60,7 +61,7 @@ float snAmt = snUp * smoothstep(snN - 0.12, snN + 0.12, uHullSnow * 1.2) * mix(0
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.95), snAmt * step(0.0005, uHullSnowDepth));`,
       )
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.8, snAmt);');
-  };
+  });
   mat.customProgramCacheKey = () => 'carrier-snow-' + key;
   return mat;
 }

@@ -17,22 +17,22 @@ two, **M** a week, **L** more (a phase of its own).
 
 | # | System | Separate implementations | Priority | Effort |
 |---|---|---|---|---|
-| 1 | [Dynamic lights](#1-dynamic-lights-p1-m) | ~28 files make their own `PointLight`/`SpotLight`; 3 light pools (view's torches, lamps, flashlights) and sim/lights.js's list | P1 | M |
+| 1 | [Dynamic lights](#1-dynamic-lights-p1-m) | ~28 files make their own `PointLight`/`SpotLight`; 3 light pools (view's torches, lamps, flashlights) and sim/lights.js's list | P1 | M — **done (EA)** |
 | 2 | [The world's event list](#2-the-worlds-event-list-p1-s) | ~~1 list, ~15 consumers each with its own cursor and reset rule; never trimmed in a scene, spliced by two stages~~ Done (DZ: sim/events.js) | P1 | S |
-| 3 | [Renderer lifecycle](#3-renderer-lifecycle-on-a-scene-change-p1-m) | 118 renderers built by hand in render/view.js, 62 `setWorld` calls written out, 35 of 205 render modules with `dispose()` | P1 | M |
+| 3 | [Renderer lifecycle](#3-renderer-lifecycle-on-a-scene-change-p1-m) | 118 renderers built by hand in render/view.js, 62 `setWorld` calls written out, 35 of 205 render modules with `dispose()` | P1 | M — **done (EA)** |
 | 4 | [Random numbers](#4-random-numbers-p1-m) | ~~1 seeded global stream shared by sim, render and audio (~800 `Math.random()` calls); ~35 local PRNG copies~~ Done (DZ: sim/rng.js `simRandom`) | P1 | M |
 | 5 | [Fire, smoke and particles drawn](#5-fire-smoke-and-particles-drawn-p1-l) | ~34 `THREE.Points` systems in ~30 files; fire drawn 7 ways, smoke 5 ways, splashes 3 pools | P1 | L |
 | 6 | ["What is at this point": ground and water lookups](#6-what-is-at-this-point-ground-and-water-lookups-p1-m) | ~20 ground-height functions, ~10 water-level functions | P1 | M |
 | 7 | [Participating media (volumes)](#7-participating-media-volumes-p2-l) | 5 separate ray-marched volumes: smoke, ground dust, fog banks, clouds, lamp beams | P2 | L |
 | 8 | [Path finding](#8-path-finding-p2-l) | 10 searches (A*, Dijkstra) over 8 graphs; two walk grids for men | P2 | L |
 | 9 | [People drawn](#9-people-drawn-p2-m) | 8 owners of `OperatorFigure`, 5 of `CrowdFigures`, a hand-built pilot | P2 | M |
-| 10 | [Materials and shader patches](#10-materials-and-shader-patches-p2-l) | ~495 ad-hoc `MeshStandardMaterial`s in 120 files vs the PBR library in 23; 65 `onBeforeCompile` assignments, 7 chained | P2 | L |
+| 10 | [Materials and shader patches](#10-materials-and-shader-patches-p2-l) | ~495 ad-hoc `MeshStandardMaterial`s in 120 files vs the PBR library in 23; 65 `onBeforeCompile` assignments, 7 chained | P2 | L — patches **done (EA)** |
 | 11 | [Editor stages](#11-editor-stages-p2-l) | 5 extra WebGLRenderers with their own lights and exposure (rig, camp, groups, objects, model library) | P2 | L |
 | 12 | [Blast physics](#12-blast-physics-p2-m) | 3 overpressure/impulse fits (+1 inline copy), ~12 blast entry points | P2 | M |
 | 13 | [Rays and projectiles](#13-rays-through-the-voxels-and-projectiles-p2-m) | 4 voxel DDAs; ~7 projectile integrators; per-kind ray hits | P2 | M |
 | 14 | [Ropes, cables and sag](#14-ropes-cables-and-sag-p2-m) | 6 catenary/sag copies; `world.ropes` drawn straight | P2 | M |
-| 15 | [Glass shards](#15-glass-shards-p2-s) | 2 shard renderers for one break | P2 | S |
-| 16 | [Quality tiers](#16-quality-tiers-outside-renderqualityjs-p2-s) | 10 tier tables outside render/quality.js | P2 | S |
+| 15 | [Glass shards](#15-glass-shards-p2-s) | 2 shard renderers for one break | P2 | S — **done (EA)** |
+| 16 | [Quality tiers](#16-quality-tiers-outside-renderqualityjs-p2-s) | 10 tier tables outside render/quality.js | P2 | S — **done (EA)**, but the metre LODs |
 | 17 | [Clock, day and sun](#17-clock-day-and-sun-p3-s) | 3 `clockOf`, `hourOf`, a fixed 7–19 day, `sunNow` probing 6 places | P3 | S |
 | 18 | [Wind at a point](#18-wind-at-a-point-p3-s) | ~89 direct reads of `windSpeed`/`windDir`; 6 wind functions, the general one in editor/ | P3 | S |
 | 19 | [Vehicle engine voices](#19-vehicle-engine-voices-p3-s) | 3 near-copies (boat, car, heli voices) | P3 | S |
@@ -98,6 +98,16 @@ and lamps.js onto it (they are already pools); then the muzzle/blast flashes (bl
 enemies, view.flashLight, walk); then the scene pieces; finally drop every `new THREE.PointLight`
 outside it (a lint check).
 
+**Done (PLAN3 EA, branch `renderCore`).** render/lightRig.js `LightRig`: per tier a fixed number of point and
+spot lights (a few with shadows) made at the start, dark when unused; `RigPointLight`/`RigSpotLight`
+stand-ins (three's fields, a standing request while drawn) replace every `new THREE.PointLight`/`SpotLight`
+in render/, walk/ and intro/ (a node test checks), `requestLight({ pos, color, intensity, range, kind, ttl,
+fade, key })` for one-offs; ranked by priority, then nearness against reach; the shadow casters into the
+shadowed slots. The pools (flashlights, lamps, torches) and the muzzle and blast flashes are requests
+now, each still with its own envelope (one shared muzzle-flash look is left). Not fed from sim/lights.js
+yet; the editor's stages (rig/: the tank's and rocket truck's flash, the stage's lights) keep their own.
+API: [performance-and-rendering.md](performance-and-rendering.md#the-renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-plan3-ea).
+
 ## 2. The world's event list (P1, S)
 
 **Done** ([PLAN3 DZ](../plans/PLAN3.md#phase-dz--engine-core-one-event-queue-separate-random-streams-per-world-ids), branch `simCore`):
@@ -158,6 +168,15 @@ class RendererSet { add(r, { order }) ; setWorld(w) ; update(dt, w, cam) ; dispo
 count live geometries: `renderer.info.memory`); put the 118 renderers in the set; fix the leaking
 `setWorld`s found (lamps, catapult, trains, torches first); a sim `dispose()` for what a simulation
 holds (workers, GPU air, intervals).
+
+**Done (PLAN3 EA).** render/rendererSet.js `RendererSet` (`add(name, r, { setWorld })`, `setWorld(w)`,
+`dispose()`), `Owned` (`own`, `listen`, `every`, `free`), `gpuOf`/`sweepGpu` (what the last world drew and
+the new one does not: geometries, textures, meshes' buffers freed at every scene change, whoever built
+them); view.js `registerRenderers` in the old order, the rest found by `renderersOf` and reset with
+`clear()`; lamps share their parts, catapults, trains and torches free theirs; `Simulation.dispose()` (its
+air's GPU buffers; the workers are module pools) for the old simulation and its places'. Two references
+that kept the last world alive dropped (groundMarks' ramps, the editor's patrol and cinema panels).
+Measured in PLAN3 EA.
 
 ## 4. Random numbers (P1, M)
 
@@ -366,6 +385,11 @@ metal, wear })`, cached by key) and add render/shaderPatch.js `patch(material, n
 with `customProgramCacheKey` composed). **Migration:** the patch helper first (S); then the scene
 pieces material by material (the props, vehicles, ships first: they are seen in the rain).
 
+**The patch helper done (PLAN3 EA):** render/shaderPatch.js `patchShader(material, name, fn)`; every
+`onBeforeCompile =` in src/ goes through it (a node test checks); the seven hand-made chains and the two
+that called the library's patch themselves (officeDress, the trees' bark) are its chain now. The one
+maker of lit materials is left.
+
 ## 11. Editor stages (P2, L)
 
 **Implementations.** rig/stage.js (3,773 lines: its own renderer :585, ACES exposure 0.85, hemisphere
@@ -446,6 +470,10 @@ and a burst of points that do not hurt and cannot be picked up; to check in the 
 **Fix:** drop the event burst where the sim makes shards (keep it only for glass with no shards of its
 own, or have those push to `w.shards` too); one renderer.
 
+**Done (PLAN3 EA).** Only the furniture's glass was drawn twice (sim/furniture.js pushes `w.shards` and a
+`glass` event; a window's break emits no event): render/shards.js `simShardsAt` skips the burst where the
+simulation's shards were just thrown; voxel glass (glassNoise) keeps its burst, having no shards of its own.
+
 ## 16. Quality tiers outside render/quality.js (P2, S)
 
 **Implementations.** render/apes.js:41 `APE_TIERS`, render/monkeys.js:30 `MONKEY_TIERS`,
@@ -460,6 +488,10 @@ textures, a "lowest") has to be added in eleven places; LOD by metres ignores a 
 
 **Fix:** each table becomes a section of `QUALITY_PRESETS` (`preset.apes`, `preset.marks` …) read
 through `presetOf(level)`; metre LODs onto lod.js screen sizes.
+
+**Done (PLAN3 EA)** but for the metre LODs: render/quality.js `TIER_SECTIONS` (apes, monkeys, fish, sky,
+marks, dustDraw, dust, commandWall, brass, mags, fx) are sections of every preset (`presetOf(level).apes`),
+the old names views of them (`APE_TIERS = tiersOf('apes')`); and `lights`, the light rig's counts.
 
 ## 17. Clock, day and sun (P3, S)
 
@@ -565,11 +597,11 @@ What the four merges left, checked again on 2a9d3c37:
    rig/phoenixStage.js:144 splice it, rig/stage.js:3502 and rig/heliStage.js:130 empty it; of ~15
    consumers only render/shards.js:43 and render/smithy.js:414 reset; audio/sound.js:557's
    `seenEvents` is reset only in `start()`. Missed flashes, sounds, shards (see 2).~~ Done (DZ): sim/events.js cursors.
-3. **GPU memory leaks on a scene change**: render/lamps.js:113 builds a new geometry and material per
+3. ~~**GPU memory leaks on a scene change**~~ (fixed, EA: §3): render/lamps.js:113 builds a new geometry and material per
    lamp each `setWorld` and only removes the old groups; catapult.js:34, trains.js:26, torches.js:97
    remove without `dispose()`; 35 of 205 render modules have a dispose. main.js:509 `load()` does not
    dispose the previous simulation (only `airSolver.release()`).
-4. **Lights added after the first frame recompile every lit shader** (render/lamps.js `pool()` on the
+4. ~~**Lights added after the first frame recompile every lit shader**~~ (fixed, EA: §1) (render/lamps.js `pool()` on the
    first world with lamps, climbGym.js:428, campPower.js:346, furniture.js:56, frigate.js:1282,
    walk/walk.js:1347): a freeze of seconds on D3D when such a scene or object first shows.
 5. ~~**Render and audio draw from the simulation's seeded stream** (main.js:85 installs it as
@@ -592,12 +624,12 @@ What the four merges left, checked again on 2a9d3c37:
    module-level `let`).~~ Done (DZ): sim/ids.js, the counters saved with a game and moved past the loaded ones;
    groundEdit's, quake's and voyages' material caches rebuilt when a material is added, climbGym's `CUR` let go;
    `MAP`, `LAY`, `NAV` are tables of constants (kept).
-8. **Shader patches overwrite each other**: 65 `onBeforeCompile =` assignments, 7 chain the previous
+8. ~~**Shader patches overwrite each other**~~ (fixed, EA: §10): 65 `onBeforeCompile =` assignments, 7 chain the previous
    one (10): a material patched twice silently loses the first patch.
 9. ~~**Two functions named `stepBodies`** (sim/bodies.js, sim/bodyRagdoll.js:290) and two `groundTop`
    (sim/groundContact.js:231, sim/groundEdit.js:40) with different meanings: an import from the wrong
    file type-checks and runs.~~ Done (DZ): sim/bodyRagdoll.js `stepThrownBodies`, sim/groundEdit.js `isGroundTop`.
-10. **Intervals never cleared**: editor/editor.js:326 (`showScene` every 700 ms), editor/cinemaPanel.js:135,
+10. ~~**Intervals never cleared**~~ (fixed, EA: the editor's `life`, main.js `pageTimers`): editor/editor.js:326 (`showScene` every 700 ms), editor/cinemaPanel.js:135,
     editor/patrolPanel.js:171, main.js:892 (7 `setInterval`, 3 `clearInterval`): app-lifetime today,
     leaks if a panel is ever rebuilt.
 11. **Wall-clock budgets in the step**: sim/simulation.js:295 `advance(simSeconds, budgetMs = 25)`

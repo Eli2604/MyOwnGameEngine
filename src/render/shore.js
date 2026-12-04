@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * A shore's small things (world.shore: models/beach.js beachShore), each kind one instanced mesh:
@@ -221,7 +222,7 @@ export class ShoreRenderer {
     this.meshes = [];
     const U = windU ?? { uTime: { value: 0 }, uWindStr: { value: 0.2 }, uWindDir: { value: new THREE.Vector2(1, 0) } };
     this.material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-    this.material.onBeforeCompile = (sh) => {
+    patchShader(this.material, 'shore:224', (sh) => {
       sh.uniforms.uTime = U.uTime;
       sh.uniforms.uWindStr = U.uWindStr;
       sh.uniforms.uWindDir = U.uWindDir;
@@ -244,7 +245,7 @@ gl_Position = projectionMatrix * mvPosition;`,
         );
       // (a blade is lit the same from both its faces: thin grass, not a sheet with a dark back)
       sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
-    };
+    });
     this.material.customProgramCacheKey = () => 'shore-v2';
   }
 

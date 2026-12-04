@@ -4,6 +4,7 @@ import { F_HIDDEN } from '../sim/world.js';
 import { canopyOf, litterAt } from './forestFloor.js';
 import { SHAKE_GLSL } from './shakeFx.js';
 import { SNOW_MAP } from './snow.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * Grass close up as a fur of fine blades (PLAN3 P): hundreds a square metre, each a thin, tapering,
@@ -202,7 +203,7 @@ export class GrassFur {
       const geo = patchGeometry(Math.max(1, n), 77 + k);
       const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, side: THREE.DoubleSide });
       const RU = { uBladeW: { value: R.width }, uRingIn: { value: k ? FUR_RINGS[k - 1].radius : 0 }, uRingOut: { value: R.radius } };
-      mat.onBeforeCompile = (sh) => {
+      patchShader(mat, 'grassFur:205', (sh) => {
         Object.assign(sh.uniforms, this.U, RU, SNOW_MAP, {
           uTime: this.shared.uTime, uWindStr: this.shared.uWindStr, uWindDir: this.shared.uWindDir, uPush: this.shared.uPush, uPushR: this.shared.uPushR, uShk: this.shared.uShk, uShkT: this.shared.uShkT, uShkTime: this.shared.uShkTime,
         });
@@ -211,7 +212,7 @@ export class GrassFur {
           .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0.0, 1.0, 0.0);')
           .replace('#include <begin_vertex>', VERT);
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFur;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vFur;');
-      };
+      });
       mat.customProgramCacheKey = () => 'grass-fur-v3';
       const maxP = Math.ceil(((Math.PI * (R.radius + PATCH * 1.5) ** 2) / (PATCH * PATCH)) * 1.3) + 8;
       const mesh = new THREE.InstancedMesh(geo, mat, maxP);

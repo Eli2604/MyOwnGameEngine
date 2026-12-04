@@ -77,6 +77,7 @@ import { warmScene } from './ui/showcaseWarm.js';
 import { sceneSound } from './audio/sceneSound.js';
 import { sceneKit } from './audio/ambience.js';
 import { cursor } from './sim/events.js';
+import { Owned } from './render/rendererSet.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
 installCustom();
@@ -512,6 +513,9 @@ function load(desc, fresh = true) {
   // SoundScape, the voices over it, the radio and its speech), whatever started them
   sceneSound.leave(fresh ? 'scene left' : 'restart');
   sceneSound.begin(desc?.name ?? null);
+  // (the simulations it ran: its place's and the other places' kept built; let go below)
+  const oldSims = new Set([sim, ...Object.values(zoneSims)]);
+  zoneSims = {};
   scene = desc;
   liftPlaces(scene); // (places in objects, below deck in the carrier, as zones: models/composite.js)
   scene.voxelScale = state.voxelScale;
@@ -527,7 +531,8 @@ function load(desc, fresh = true) {
   weather = Object.assign(weather, defaultWeather(), wanted);
   scene.weather = weather;
   for (const o of scene.objects) o.params = { ...defaultParams(o.type), ...(o.params ?? {}) };
-  sim?.airSolver.release();
+  // the last simulation and its places' let go: their air's GPU buffers (sim/simulation.js dispose)
+  for (const s of oldSims) s?.dispose?.();
   const tb = performance.now();
   const baked = bakes.take(scene); // (its bake, if it has one that holds this place as it is now)
   sim = createSimulation(scene, baked);
@@ -884,15 +889,17 @@ fFlight.add({ hitWing: () => { const a = theFlight(); const m = a?.ranked()[1]; 
 fFlight.add({ rig: () => editor.setMode('rig', { kind: 'jetFlight' }) }, 'rig').name('🦴 Rig the jet flight (formations, orders, hit parts)');
 // sound: the space's reverb and echoes, the walls between (audio/roomReverb.js, audio/acoustics.js)
 const soundState = { reverb: true, amount: 1, occlusion: true, space: '' };
+const pageTimers = new Owned();
 const fSound = gui.addFolder('Sound').close();
 const setAcoustics = () => walk.sound.setAcoustics({ enabled: soundState.reverb, amount: soundState.amount, occlusion: soundState.occlusion });
 fSound.add(soundState, 'reverb').name('Reverb / echoes of the space').onChange(setAcoustics);
 fSound.add(soundState, 'amount', 0, 2, 0.05).name('Reverb amount').onChange(setAcoustics);
 fSound.add(soundState, 'occlusion').name('Muffled through walls').onChange(setAcoustics);
 fSound.add(soundState, 'space').name('Measured space').disable().listen();
-setInterval(() => {
+// (the page's timers: stopped with the page, installPageLife's teardown below; the editor's are its own, editor.dispose)
+pageTimers.every(500, () => {
   if (!fSound._closed) soundState.space = walk.sound.acousticsInfo();
-}, 500);
+});
 fT.add(state, 'waterLitres', 0.1, 200, 0.1).name('Bucket water (litres)');
 fT.add(state, 'agent', Object.fromEntries(Object.entries(AGENTS).map(([k, a]) => [a.label, k])))
   .name('Extinguisher')
@@ -2115,9 +2122,11 @@ installPageLife({
     } catch {
       // (going anyway)
     }
+    pageTimers.free();
+    editor.dispose?.();
     try {
-      sim?.airSolver?.release();
-      for (const z of Object.values(zoneSims)) z?.airSolver?.release();
+      sim?.dispose?.();
+      for (const z of Object.values(zoneSims)) z?.dispose?.();
     } catch {
       // (its GPU buffers go with the device)
     }

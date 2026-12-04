@@ -7,6 +7,7 @@ import { lod as LOD } from '../render/lod.js';
 import { FUR_WIND } from '../render/furShade.js';
 import { fleshFigure } from './sculptLayers.js';
 import { REGION_GEO } from '../sim/bodyWeather.js';
+import { patchShader } from '../render/shaderPatch.js';
 
 /**
  * Cloth by patterns on a figure (the sculpting tool's phase 4; the patterns sim/clothPattern.js, the
@@ -154,7 +155,7 @@ export function clothMaterial(g) {
   if (mat.sheen !== undefined && M.sheen) (mat.sheenColor = hexRGB(g.col).multiplyScalar(0.6)), (mat.sheenRoughness = 0.6);
   const U = { uCol2: { value: hexRGB(g.col2) }, uPrint: { value: Math.max(0, PRINTS.indexOf(g.print)) }, uWx: { value: new THREE.Vector3(0, 0, 0) }, uWxR: { value: new Float32Array(72) }, uWxE: { value: new Float32Array(8) }, uOff: { value: (g.thick ?? 1) / 2000 + 0.002 }, uWeave: { value: g.mat === 'leather' ? 0 : g.mat === 'denim' || g.mat === 'canvas' ? 2 : 1 } };
   mat.userData.cloth = U;
-  mat.onBeforeCompile = (sh) => {
+  patchShader(mat, 'clothFigure:157', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aCl;\nattribute vec3 aBind;\nattribute float aWxR;\nvarying vec4 vCl;\nvarying vec3 vBP;\nflat varying float vWxR;\nvarying float vUp;\nuniform vec3 uWx;\nuniform float uOff;')
@@ -203,7 +204,7 @@ float clN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(clH(
   diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.92,.94,.97),clW.z*smoothstep(.25,.75,vUp));}`,
       )
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor*=1.-.55*clW.x;');
-  };
+  });
   mat.customProgramCacheKey = () => 'cloth-v2';
   return mat;
 }

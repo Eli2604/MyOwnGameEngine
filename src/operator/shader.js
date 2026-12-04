@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { FX_N } from '../sim/faceSculpt.js';
 import { GARMENT_UNIFORMS, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_VERT_NORMAL, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
 import { SKIN_UNIFORMS, skinUniformValues, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_VIEW, SKIN_AFTER } from './skinShader.js';
+import { patchShader } from '../render/shaderPatch.js';
 
 // (the garment's surface with the skin's detail (skinShader.js): the sculpt view's clothes as skin, then veins, tendons, age, scars)
 const SKIN_GARMENT_FRAG = GARMENT_FRAG.replace(' if(gSkin)skinSurf(p,gFace);', SKIN_VIEW + ' if(gSkin)skinSurf(p,gFace);' + SKIN_AFTER);
@@ -36,7 +37,7 @@ export function makeOperatorMaterial() {
   // his skin's detail and the weather's masks (skinShader.js; operator/sculptLayers.js sets them)
   Object.assign(U, skinUniformValues());
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
-  m.onBeforeCompile = (sh) => operatorShader(sh, U);
+  patchShader(m, 'shader:39', (sh) => operatorShader(sh, U));
   m.customProgramCacheKey = () => 'operator-v12';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;

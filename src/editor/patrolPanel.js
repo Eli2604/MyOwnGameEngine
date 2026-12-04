@@ -168,10 +168,10 @@ export class PatrolEditing {
     window.addEventListener('pointerup', (e) => this.drag?.up(e), true);
     this.cv = cv;
     // redrawn when the world is rebuilt behind the editor's back (a restart, a scene, Play)
-    setInterval(() => {
+    this.ed.life.every(500, () => {
       const m = this.ed.mode;
-      if ((m === 'edit' || (m === 'play' && this.showAll)) && this.drawnWorld !== this.ed.ctx.sim?.world) this.draw();
-    }, 500);
+      if ((m === 'edit' || (m === 'play' && this.showAll)) && this.drawnWorld?.deref() !== this.ed.ctx.sim?.world) this.draw();
+    });
   }
 
   /* ---------------- the selected object ---------------- */
@@ -237,7 +237,7 @@ export class PatrolEditing {
     this.others = []; // [{ k, kind, i, p }]: the others' points shown (◇ Patrols)
     const ed = this.ed;
     const w = ed.ctx.sim?.world;
-    this.drawnWorld = w;
+    this.drawnWorld = w ? new WeakRef(w) : null; // (weakly: the last scene's world not kept alive by it)
     if (!w) return;
     if (ed.mode === 'play') {
       // a debug overlay: the guards' patrols as the world has them (world points, turned and moved)

@@ -33,6 +33,8 @@ import { ClimbRouteView } from './climbRoute.js';
 import { climbRouteView } from '../ui/routeToggle.js';
 import { riderAnim, bikeToWorld, bikeFrame, BIKE_GEO, HIP_UP, RIDER_DROP } from '../sim/bikeDynamics.js';
 import { cursor, eventsOf } from '../sim/events.js';
+import { RigPointLight } from './lightRig.js';
+import { freeGeometry } from './rendererSet.js';
 
 /**
  * The soldiers' level of detail (render/lod.js), by their size on the screen (radius ~0.9 m):
@@ -471,7 +473,7 @@ export class EnemyRenderer {
     // later recompiles every lit shader in the scene, twice over with the composer's pass (in
     // software, ~40 s each: the page stood still as the first people of a riot came near)
     this.flashPool = new FlashlightPool(scene); // weapon lights and hand torches
-    this.flashLight = new THREE.PointLight(0xfff8ee, 0, 30, 1.5); // a flash-bang's flash
+    this.flashLight = new RigPointLight(0xfff8ee, 0, 30, 1.5); // a flash-bang's flash
     scene.add(this.flashLight);
     const std = (color, roughness, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
     this.mats = {
@@ -561,6 +563,15 @@ export class EnemyRenderer {
     this.mesh(rbox(0.07, 0.04, 0.05, 0.015), M.rubber, hand, 0, -0.095, 0.01);
     this.mesh(rbox(0.022, 0.05, 0.022, 0.009), M.rubber, hand, -s * 0.04, -0.05, 0.02); // thumb
     return { upper, lower, hand };
+  }
+
+  /**
+   * A scene change (render/rendererSet.js): the plain figures' pool let go (each its own geometry: a
+   * crowd's worth stayed hidden in the scene for the session); built again as a scene needs them.
+   */
+  clear() {
+    for (const f of this.figures) freeGeometry(f.g);
+    this.figures.length = 0;
   }
 
   figure() {

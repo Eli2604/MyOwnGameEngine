@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CROSS_W } from '../city/streets.js';
 import { material } from './pbr.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * A city's road markings as decals (phase AV): the city's grid is a metre, far too coarse for
@@ -31,7 +32,7 @@ export class CityMarks {
     this.built = null; // the city it was built for
     this.bands = [];
     this.material = new THREE.MeshStandardMaterial({ color: 0xe8e6dc, roughness: 0.62, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-    this.material.onBeforeCompile = (sh) => {
+    patchShader(this.material, 'cityMarks:34', (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMkP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMkP = (modelMatrix * vec4(position, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader
         .replace(
@@ -51,7 +52,7 @@ float mkN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f)
   diffuseColor.rgb *= 0.86 + 0.14 * mkN(vMkP.xz * 3.0);
 }`,
         );
-    };
+    });
   }
 
   update(world) {

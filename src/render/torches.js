@@ -3,6 +3,7 @@ import { torchWall } from '../sim/patches.js';
 import { flameHold } from '../sim/flameWind.js';
 import { lod } from './lod.js';
 import { raycastDrawn, nearestVoxel, toSim } from './pickThings.js';
+import { freeGeometry } from './rendererSet.js';
 
 /**
  * Their level of detail (render/lod.js), by size on the screen: 0 everything; 1 (under ~8 px)
@@ -96,7 +97,7 @@ export class TorchRenderer {
 
   setWorld(world) {
     this.world = world;
-    for (const it of this.items.values()) this.group.remove(it.obj);
+    for (const it of this.items.values()) freeGeometry(it.obj); // (let go, not only taken off)
     this.items.clear();
   }
 

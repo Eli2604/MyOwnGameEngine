@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { faceFrame, facePoint, volumeOff } from '../models/climbRock.js';
 import { clipsOf } from '../sim/climbGym.js';
 import { anchorOf } from '../ai/topRope.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * A gym's wall drawn (models/climbRock.js surface 'gym', PLAN3 DR), in the rock's own frame (x across,
@@ -101,14 +102,14 @@ const VOLUME_PAINTS = ['#24262a', '#f0eee8', '#c9452e', '#6a8fb0', '#d8b24a'];
 /** The chalk on the holds: whiter where their tops face up, by each one's amount (an instance attribute). */
 function chalkMaterial(base) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0, ...base });
-  m.onBeforeCompile = (sh) => {
+  patchShader(m, 'climbGymWall:104', (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float iChalk;\nvarying float vChalk;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vec3 wn = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);\n  vChalk = iChalk * smoothstep(0.05, 0.85, wn.y);');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vChalk;')
       .replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.89, 0.86), clamp(vChalk, 0.0, 0.85));');
-  };
+  });
   m.customProgramCacheKey = () => 'gymHoldChalk';
   return m;
 }

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GlassDrops, GLASS } from '../sim/glassDrops.js';
+import { patchShader } from './shaderPatch.js';
 
 // (0.8 mm a texel over the 0.4 m tile: a bead of 1–2 mm a few texels across, its round slope
 // drawn, not one or two texels of clamped tilt that glittered like a crazed pane; mipmapped, so
@@ -103,10 +104,7 @@ export function wearRain(material) {
   if (material.userData.rain) return material;
   material.userData.rain = true;
   texture();
-  const prev = material.onBeforeCompile;
-  const prevKey = material.customProgramCacheKey?.bind(material);
-  material.onBeforeCompile = (sh, r) => {
-    prev?.call(material, sh, r);
+  patchShader(material, 'glassRain:108', (sh, r) => {
     Object.assign(sh.uniforms, GLASS_RAIN.uniforms);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vRW;\nvarying vec3 vRN;')
@@ -141,8 +139,8 @@ if (uRainOn > 0.5) {
         // panes milky and crazed, as if smashed)
         '#include <opaque_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.8, 0.84, 0.88) * (0.8 - 0.5 * rainSl.y), rainWater * 0.12);\ngl_FragColor.a = min(1.0, gl_FragColor.a + rainWater * 0.08);',
       );
-  };
-  material.customProgramCacheKey = () => (prevKey ? prevKey() : '') + '|rain-glass-v3';
+  });
+  // (its program's key: the material's own and its patches', render/shaderPatch.js)
   material.needsUpdate = true;
   return material;
 }

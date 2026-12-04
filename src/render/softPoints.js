@@ -1,3 +1,4 @@
+import { patchShader } from './shaderPatch.js';
 /**
  * A THREE.PointsMaterial's square sprites made round and soft (a falloff in its fragment shader:
  * a gaussian to nothing at the rim), their size on screen held between minPx and maxPx (a flake or
@@ -10,7 +11,7 @@
  */
 export function softPoints(M, { maxPx = 32, minPx = 1, soft = 2.5, key = 'soft' } = {}) {
   const k = soft.toFixed(2), e = Math.exp(-soft).toFixed(5), n = (1 - Math.exp(-soft)).toFixed(5);
-  M.onBeforeCompile = (sh) => {
+  patchShader(M, 'softPoints:13', (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <logdepthbuf_vertex>', `gl_PointSize = clamp(gl_PointSize, ${minPx.toFixed(2)}, ${maxPx.toFixed(2)});\n#include <logdepthbuf_vertex>`);
     sh.fragmentShader = sh.fragmentShader.replace(
       '#include <alphatest_fragment>',
@@ -22,7 +23,7 @@ export function softPoints(M, { maxPx = 32, minPx = 1, soft = 2.5, key = 'soft' 
   }
 #include <alphatest_fragment>`,
     );
-  };
+  });
   M.customProgramCacheKey = () => `softPoints:${key}:${k}:${minPx}:${maxPx}`;
   return M;
 }

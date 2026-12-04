@@ -297,6 +297,17 @@ export class Simulation {
     return Math.min(0.2, this.world.ah);
   }
 
+  /**
+   * The simulation let go (a scene left or restarted, main.js load): its air's GPU buffers, the one
+   * thing it holds outside the page's memory (the workers are the modules' pools: sim/prebuild.js,
+   * ai/climbPlan.js). Safe to call twice.
+   */
+  dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    this.airSolver?.release();
+  }
+
   /** Run as many steps as needed to advance `simSeconds`, within a wall-clock budget. */
   advance(simSeconds, budgetMs = 25) {
     const t0 = performance.now();

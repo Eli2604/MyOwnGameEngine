@@ -7,6 +7,7 @@ import { AB } from '../sim/activity.js';
 import { buildHouse } from './villageHouse.js';
 import { buildProp } from './villageProps.js';
 import { buildDocks } from './docks.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The harbour village's buildings and props drawn as modelled meshes over their voxels
@@ -71,20 +72,15 @@ export const PALETTE = {
 };
 
 // (the glow: an attribute added to the library's shader; one more program per variant)
-const glowFns = new Map();
+function glow(shader) {
+  shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow;\nvarying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying float vGlow;')
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n// embers: dull red to orange-yellow as it gets hotter\ntotalEmissiveRadiance += mix(vec3(0.9, 0.18, 0.04), vec3(1.0, 0.55, 0.15), vGlow) * vGlow * vGlow * 4.0;');
+}
 function withGlow(m) {
-  const base = m.onBeforeCompile;
   const key = m.customProgramCacheKey();
-  if (!glowFns.has(base)) {
-    glowFns.set(base, function (shader) {
-      base.call(this, shader);
-      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow;\nvarying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying float vGlow;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n// embers: dull red to orange-yellow as it gets hotter\ntotalEmissiveRadiance += mix(vec3(0.9, 0.18, 0.04), vec3(1.0, 0.55, 0.15), vGlow) * vGlow * vGlow * 4.0;');
-    });
-  }
-  m.onBeforeCompile = glowFns.get(base);
+  patchShader(m, 'glow', glow); // (after the library's own patch: render/shaderPatch.js chains them)
   m.customProgramCacheKey = () => `${key}|glow`;
   return m;
 }

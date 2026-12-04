@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * The laser cutter's beam (sim/laserCutter.js: w.laserBeams, the last moments'), the glow where it
@@ -12,7 +13,7 @@ export class LaserRenderer {
     g.setAttribute('position', new THREE.BufferAttribute(this.bpos, 3));
     this.beams = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xff4020, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.beams.frustumCulled = false;
-    this.glow = new THREE.PointLight(0xff7030, 0, 3, 2);
+    this.glow = new RigPointLight(0xff7030, 0, 3, 2);
     this.max = 600;
     this.spos = new Float32Array(this.max * 3);
     const sg = new THREE.BufferGeometry();

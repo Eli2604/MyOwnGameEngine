@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MUSHROOM_KINDS, GRASS_KINDS, FLOWER_KINDS } from '../sim/groundCover.js';
 import { MUSHROOM_MESHES, GRASS_MESHES, FLOWER_MESHES, FLOWER_REF_H } from './groundCoverMeshes.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The ground cover drawn (PLAN3 BP; sim/groundCover.js places it): mushrooms, grass tufts and
@@ -18,7 +19,7 @@ const CELL = 8;
 const MAX = { mushroom: 6000, grass: 8000, flower: 8000 };
 
 function windy(mat, U, amp) {
-  mat.onBeforeCompile = (sh) => {
+  patchShader(mat, 'groundCover:21', (sh) => {
     sh.uniforms.uTime = U.uTime;
     sh.uniforms.uWindStr = U.uWindStr;
     sh.uniforms.uWindDir = U.uWindDir;
@@ -41,7 +42,7 @@ function windy(mat, U, amp) {
           transformed.y -= sway * sway * 0.5 / max(0.05, ${amp.toFixed(3)});
         }`,
       );
-  };
+  });
   mat.customProgramCacheKey = () => 'cover-wind-' + amp;
   return mat;
 }

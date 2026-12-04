@@ -82,6 +82,7 @@ import { chordDir, windVec } from '../sim/bulletFlight.js';
 import { BALLISTICS } from '../sim/wounds.js';
 import { attachToFigure } from '../operator/attachMeshes.js';
 import { cursor } from '../sim/events.js';
+import { RigPointLight, RigSpotLight } from '../render/lightRig.js';
 
 const EYE_STAND = 1.65;
 const EYE_CRAWL = 0.7;
@@ -173,7 +174,7 @@ export class Walkthrough {
       this.el.eyes = eyes;
       this.el.cross = document.querySelector('#mask .crosshair');
     }
-    this.lamp = new THREE.SpotLight(0xfff1d6, 0, 25, Math.PI / 6.5, 0.75, 1.6);
+    this.lamp = new RigSpotLight(0xfff1d6, 0, 25, Math.PI / 6.5, 0.75, 1.6);
     this.lamp.castShadow = true; // the lamp's light throws shadows behind what it hits
     this.lamp.shadow.mapSize.set(1024, 1024);
     this.lamp.shadow.camera.near = 0.1;
@@ -185,7 +186,7 @@ export class Walkthrough {
     this.lampOn = true;
     // the flashlight (N, ai/flashlight.js): the rifle's light along the muzzle, or the hand torch
     // from the belt in the left hand when a hand is free (bare hands, the fire torch, a grenade)
-    this.flashLamp = new THREE.SpotLight(0xfff3dc, 0, 32, 0.34, 0.55, 1.6);
+    this.flashLamp = new RigSpotLight(0xfff3dc, 0, 32, 0.34, 0.55, 1.6);
     this.flashLamp.target.position.set(0, 0, -1);
     this.flashOn = false;
     this.leanK = 0;
@@ -1359,7 +1360,7 @@ export class Walkthrough {
       flash.position.set(0, 0.004, -0.66);
       flash.visible = false;
       g.add(flash);
-      const fl = new THREE.PointLight(0xffb060, 0, 8, 2);
+      const fl = new RigPointLight(0xffb060, 0, 8, 2);
       fl.position.set(0, 0.02, -0.7);
       g.add(fl);
       g.visible = false;

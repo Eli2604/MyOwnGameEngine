@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { cameraShake } from '../sim/shake.js';
 import { cometTail, cometDir } from '../sim/nightSky.js';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * Nature's forces drawn (PLAN3 CZ; sim/nature.js and its parts). What the voxels and the other
@@ -53,7 +54,7 @@ export class NatureFxRenderer {
     this.group.add(this.comet);
     // (in the scene from the start, dark until a strike: a light shown later changes the lights' count
     // and recompiles every lit shader in the scene: the strike's ~20-50 s stall, PLAN3 DC; render/enemies.js)
-    this.flash = new THREE.PointLight(0xffd9a0, 0, 400, 1.6);
+    this.flash = new RigPointLight(0xffd9a0, 0, 400, 1.6);
     this.group.add(this.flash);
     this.shakeOff = new THREE.Vector3();
     this.stats = { ms: 0 };

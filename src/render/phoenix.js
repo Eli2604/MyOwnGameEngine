@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RigPointLight } from './lightRig.js';
 
 /**
  * Draws the phoenix (ai/phoenix.js) and the jailer's keys.
@@ -304,7 +305,7 @@ export class PhoenixRenderer {
       }
     }
     // its own light: a fire you can see by, and its glow
-    b.light = new THREE.PointLight(0xff9440, 0, 11, 1.6);
+    b.light = new RigPointLight(0xff9440, 0, 11, 1.6);
     b.light.castShadow = true;
     b.light.shadow.mapSize.set(512, 512);
     b.light.shadow.camera.near = 0.05;

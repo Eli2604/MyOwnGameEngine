@@ -1,5 +1,24 @@
 import * as THREE from 'three';
 import { makeLightBeam } from './lightBeams.js';
+import { RigSpotLight } from './lightRig.js';
+
+/** The lamps' and alarms' parts that are the same for each: made once, shared (a scene change made them again for every lamp, and never let the old go). */
+let PARTS = null;
+function parts() {
+  return (PARTS ??= {
+    body: new THREE.BoxGeometry(0.44, 0.3, 0.26),
+    bodyMat: new THREE.MeshStandardMaterial({ color: 0x55585c, metalness: 0.6, roughness: 0.4 }),
+    lens: new THREE.PlaneGeometry(0.38, 0.24),
+    cam: new THREE.BoxGeometry(0.16, 0.14, 0.38),
+    camMat: new THREE.MeshStandardMaterial({ color: 0xe4e4e0, roughness: 0.5 }),
+    camLens: new THREE.CylinderGeometry(0.045, 0.045, 0.03, 16),
+    camLensMat: new THREE.MeshStandardMaterial({ color: 0x101418, metalness: 0.8, roughness: 0.2 }),
+    box: new THREE.BoxGeometry(0.3, 0.3, 0.22),
+    dome: new THREE.SphereGeometry(0.13, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+    domeMat: new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 0.8, roughness: 0.3 }),
+    beacon: new THREE.CylinderGeometry(0.07, 0.08, 0.12, 12),
+  });
+}
 
 /**
  * Flood lights and alarms as seen (sim/alarms.js). The lamps: a head aimed along its beam,
@@ -98,7 +117,7 @@ export class LampRenderer {
 
   makePool() {
     for (let i = 0; i < LAMPS.pool; i++) {
-      const l = new THREE.SpotLight(0xffffff, 0, 30, 0.5, 0.45, LAMPS.decay);
+      const l = new RigSpotLight(0xffffff, 0, 30, 0.5, 0.45, LAMPS.decay);
       l.castShadow = i < LAMPS.shadows;
       if (l.castShadow) {
         l.shadow.mapSize.set(1024, 1024);
@@ -112,7 +131,16 @@ export class LampRenderer {
 
   setWorld(world) {
     this.world = world;
-    for (const it of [...this.items, ...this.alarmItems, ...(this.carItems ?? [])]) this.group.remove(it.g);
+    // (the last world's: their own parts let go (the lens's and beacon's glow, the beam), the shared ones kept)
+    const P = parts();
+    const shared = new Set(Object.values(P));
+    for (const it of [...this.items, ...this.alarmItems, ...(this.carItems ?? [])]) {
+      it.g.traverse((o) => {
+        if (o.geometry && !shared.has(o.geometry) && o.userData.len === undefined) o.geometry.dispose(); // (a beam's cone: lightBeams.js keeps it)
+        if (o.material && !shared.has(o.material)) o.material.dispose();
+      });
+      this.group.remove(it.g);
+    }
     this.items = [];
     this.carItems = [];
     this.alarmItems = [];
@@ -121,9 +149,9 @@ export class LampRenderer {
       const g = new THREE.Group();
       g.position.set(...L.p);
       g.lookAt(L.p[0] + L.dir[0], L.p[1] + L.dir[1], L.p[2] + L.dir[2]);
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.3, 0.26), new THREE.MeshStandardMaterial({ color: 0x55585c, metalness: 0.6, roughness: 0.4 }));
+      const body = new THREE.Mesh(P.body, P.bodyMat);
       body.position.z = -0.12;
-      const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.24), new THREE.MeshStandardMaterial({ color: 0x222222, emissive: new THREE.Color(L.colour ?? '#fff1d6'), emissiveIntensity: 0 }));
+      const lens = new THREE.Mesh(P.lens, new THREE.MeshStandardMaterial({ color: 0x222222, emissive: new THREE.Color(L.colour ?? '#fff1d6'), emissiveIntensity: 0 }));
       lens.position.z = 0.011;
       // (the beam in the air: its tip at the lamp, along the lamp's +z)
       const cone = this.beam(L);
@@ -137,21 +165,21 @@ export class LampRenderer {
       g.lookAt(A.p[0] + A.face[0], A.p[1], A.p[2] + A.face[2]);
       let beacon = null;
       if (A.trigger === 'camera') {
-        const cam = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.38), new THREE.MeshStandardMaterial({ color: 0xe4e4e0, roughness: 0.5 }));
+        const cam = new THREE.Mesh(P.cam, P.camMat);
         cam.rotation.x = 0.25;
-        const lensM = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 16), new THREE.MeshStandardMaterial({ color: 0x101418, metalness: 0.8, roughness: 0.2 }));
+        const lensM = new THREE.Mesh(P.camLens, P.camLensMat);
         lensM.rotation.x = Math.PI / 2 + 0.25;
         lensM.position.set(0, -0.05, 0.2);
         g.add(cam, lensM);
       } else {
-        const box = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.22), new THREE.MeshStandardMaterial({ color: A.sound === 'bell' ? 0xb8221a : 0x9a1712, roughness: 0.6 }));
+        const box = new THREE.Mesh(P.box, new THREE.MeshStandardMaterial({ color: A.sound === 'bell' ? 0xb8221a : 0x9a1712, roughness: 0.6 }));
         if (A.sound === 'bell') {
-          const dome = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 0.8, roughness: 0.3 }));
+          const dome = new THREE.Mesh(P.dome, P.domeMat);
           dome.rotation.x = Math.PI / 2;
           dome.position.z = 0.11;
           g.add(dome);
         }
-        beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.12, 12), new THREE.MeshStandardMaterial({ color: 0x661010, emissive: 0xff2010, emissiveIntensity: 0, transparent: true, opacity: 0.9 }));
+        beacon = new THREE.Mesh(P.beacon, new THREE.MeshStandardMaterial({ color: 0x661010, emissive: 0xff2010, emissiveIntensity: 0, transparent: true, opacity: 0.9 }));
         beacon.position.y = 0.21;
         g.add(box, beacon);
       }

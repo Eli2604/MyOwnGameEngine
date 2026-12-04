@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MAT } from '../sim/materials.js';
 import { waterAt } from '../sim/shake.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The undersea grounds dressed (the Terrain editor's kelp, sea grass, seaweed and coral, PLAN3 CW):
@@ -84,10 +85,10 @@ export class UnderseaDressing {
     const g = new THREE.PlaneGeometry(1, 1, 1, 6).translate(0, 0.5, 0);
     this.bladeGeo = g;
     this.bladeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, side: THREE.DoubleSide, vertexColors: false });
-    this.bladeMat.onBeforeCompile = (sh) => {
+    patchShader(this.bladeMat, 'underseaDressing:87', (sh) => {
       Object.assign(sh.uniforms, this.uniforms);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + SWAY_HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + SWAY_GLSL);
-    };
+    });
     this.bladeMat.customProgramCacheKey = () => 'undersea-blade-v1';
     // a coral head: a lumpy rounded mound; a branchy one: a few stubby fingers
     this.headGeo = new THREE.IcosahedronGeometry(0.5, 1).scale(1, 0.7, 1).translate(0, 0.3, 0);

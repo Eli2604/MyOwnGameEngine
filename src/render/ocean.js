@@ -9,6 +9,7 @@ import { waveSpectrum } from '../sim/buoyancy.js';
 import { shoalFactor, shoreWave, SWASH_RUN } from '../sim/seaState.js';
 import { SHORE_UNIFORMS, SHORE_GLSL, SWASH_GLSL, ShoreField } from './oceanShore.js';
 import { halfBreadth, stemX, sternX } from '../ship/frigateLayout.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * The open sea around a ship or an island.
@@ -802,7 +803,7 @@ export class Ocean {
   makeMaterial() {
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.07, metalness: 0.0, transparent: true, side: THREE.DoubleSide, depthWrite: true });
     const U = this.uniforms;
-    m.onBeforeCompile = (shader) => {
+    patchShader(m, 'ocean:805', (shader) => {
       Object.assign(shader.uniforms, U, WATER_UNIFORMS);
       const common = /* glsl */ `
 uniform float uTime, uSteep, uHs, uWind, uRain, uGrey, uLevel, uHasHole;
@@ -1221,7 +1222,7 @@ if (wRefrOn() > 0.5 && gl_FrontFacing && oV.y > 0.0) {
 outgoingLight += (wGlint(vONw, oV, oxz, oSlick) + wSheen(vONw, oV, oxz, oSlick) * uSky) * (1.0 - vOFoam);
 #include <opaque_fragment>`,
         );
-    };
+    });
     m.customProgramCacheKey = () => 'ocean-v8';
     return m;
   }

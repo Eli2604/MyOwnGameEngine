@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { funnelDepth, swirlSpeed, vortexPhase, waterSurfaceAt } from '../sim/stirrers.js';
 import { WATER_GLSL } from './waterOptics.js';
 import { WATER_UNIFORMS } from './waterSurface.js';
+import { patchShader } from './shaderPatch.js';
 
 /**
  * What stirs the water and the air, drawn (sim/stirrers.js):
@@ -90,7 +91,7 @@ export class StirrerRenderer {
     g.computeVertexNormals();
     const U = { uVPhase: { value: 0 }, uVDir: { value: s.dir ?? 1 }, uVR: { value: R }, uVDepth: { value: s.depth }, uVInland: { value: 0 } };
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08, metalness: 0, transparent: true, depthWrite: true });
-    m.onBeforeCompile = (sh) => {
+    patchShader(m, 'stirrers:93', (sh) => {
       Object.assign(sh.uniforms, WATER_UNIFORMS, U);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vVW;\nvarying vec2 vVUv;')
@@ -125,7 +126,7 @@ diffuseColor.a = (1.0 - smoothstep(0.86, 1.0, vr)) * max(max(mix(0.95, 0.3, smoo
 }
 #include <opaque_fragment>`,
         );
-    };
+    });
     m.customProgramCacheKey = () => 'vortex-v1';
     const mesh = new THREE.Mesh(g, m);
     mesh.renderOrder = 2;

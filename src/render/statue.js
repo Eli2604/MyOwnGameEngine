@@ -4,6 +4,7 @@ import { F_FALLING, F_LIQUID, F_HIDDEN } from '../sim/world.js';
 import { loadPolyHavenModel } from './assets.js';
 import { loadImportedModel } from './importedModels.js';
 import { buildLaundry } from './laundry.js';
+import { patchShader } from './shaderPatch.js';
 
 // objects built here rather than loaded (the wash on a line)
 const PROCEDURAL = { laundry: buildLaundry };
@@ -151,7 +152,7 @@ export class StatueDrawing {
     const mat = base.clone();
     const U = whole ? this.uniforms : { uPiece: { value: new THREE.Vector2(0, 0) } };
     mat.userData.U = U;
-    mat.onBeforeCompile = (sh) => {
+    patchShader(mat, 'statue:154', (sh) => {
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader
         .replace(
@@ -172,7 +173,7 @@ if (vState.r < 0.5) transformed = vec3(0.0);`
         .replace('#include <common>', '#include <common>\nvarying vec4 vState;')
         .replace('#include <color_fragment>', '#include <color_fragment>\n// soot where it has been hot\ndiffuseColor.rgb *= 1.0 - 0.88 * vState.g;')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n// glowing hot: dull red to orange\ntotalEmissiveRadiance += vec3(1.0, 0.33, 0.08) * vState.b * vState.b * 2.5;');
-    };
+    });
     mat.customProgramCacheKey = () => (whole ? `scan-whole-v4${this.pr.sway ? '-sway' : ''}` : 'scan-piece-v2');
     return mat;
   }

@@ -4,6 +4,7 @@ import { WATER_UNIFORMS } from './waterSurface.js';
 import { PUDDLE } from '../sim/rainPuddles.js';
 import { PuddleWaves, PUDDLE_WAVES_GLSL } from './puddleWaves.js';
 import { LIVE } from './quality.js';
+import { patchShader } from './shaderPatch.js';
 
 const MAX = 80000;
 // s the depth drawn takes to fall to 1/e of what it was (RainPuddleRenderer.update)
@@ -41,7 +42,7 @@ export class RainPuddleRenderer {
     geo.setDrawRange(0, 0);
     const mat = new THREE.MeshStandardMaterial({ color: 0x141a1f, roughness: 0.04, metalness: 0, transparent: true, depthWrite: false });
     this.waves = new PuddleWaves();
-    mat.onBeforeCompile = (sh) => {
+    patchShader(mat, 'rainPuddles:44', (sh) => {
       Object.assign(sh.uniforms, WATER_UNIFORMS, this.waves.out);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', `#include <common>\nattribute float aDepth;\nattribute vec3 aFlow;\nvarying float vPD;\nvarying vec3 vPW;\nvarying vec3 vPF;\nvarying vec3 vPK;\n${WAKE_GLSL}`)
@@ -112,7 +113,7 @@ diffuseColor.a = max(diffuseColor.a, pm * 0.95 * smoothstep(0.0005, 0.004, vPD))
 }
 #include <opaque_fragment>`,
         );
-    };
+    });
     mat.customProgramCacheKey = () => 'rain-puddles-v7';
     this.mesh = new THREE.Mesh(geo, mat);
     this.mesh.frustumCulled = false;
