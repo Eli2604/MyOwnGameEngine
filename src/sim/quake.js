@@ -1,7 +1,7 @@
 import { MATERIALS } from './materials.js';
 import { F_LIQUID, F_FALLING, F_BROKEN } from './world.js';
 import { shakeOf, quakePgv, quakePgvAt, quakeDuration, quakeEnd, quakeDist, quakeEnvelope, mmiOf, QUAKE, groundKindAt, waterAt } from './shake.js';
-import { isGround, reposeOf, groundTop, lowerColumn, slideTop } from './groundEdit.js';
+import { isGround, reposeOf, isGroundTop, lowerColumn, slideTop } from './groundEdit.js';
 import { launchVoxel } from './vessels.js';
 import { breakPane } from './windows.js';
 import { knockBack } from './impact.js';
@@ -217,7 +217,7 @@ function fissures(sim, q, now, mmi) {
     const to = Math.floor(F.cols.length * f);
     for (; F.at < to; F.at++) {
       const [cx, cz, k] = F.cols[F.at];
-      if (!groundTop(w, cx, cz)) continue;
+      if (!isGroundTop(w, cx, cz)) continue;
       const taken = [];
       if (lowerColumn(w, cx, cz, k, { taken })) {
         q.opened++;

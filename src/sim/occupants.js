@@ -6,7 +6,7 @@ import { SHARD_KINDS, MAX_SHARDS } from './windows.js';
 import { impact } from './impact.js';
 import { crashDamage, stepWreck } from './suvParts.js';
 import { ROLL } from '../ai/thrown.js';
-import { throwBody, stepBodies } from './bodyRagdoll.js';
+import { throwBody, stepThrownBodies } from './bodyRagdoll.js';
 import { beltInjuries, dashInjuries, outcome, healthOf, injuryList } from './injury.js';
 import { crashGlass, windscreenThrough } from './crashGlass.js';
 import { startRun, stepRun, rigKindOf } from './boarding.js';
@@ -381,7 +381,7 @@ export function stepOccupants(sim, dt) {
     if (c.wreck) stepWreck(sim, c, dt);
   }
   for (const m of w.enemies ?? []) if (m.ejected && !m.body) stepEjected(sim, m, dt);
-  stepBodies(sim, dt); // (the bodies thrown out: sim/bodyRagdoll.js)
+  stepThrownBodies(sim, dt); // (the bodies thrown out: sim/bodyRagdoll.js)
 }
 
 /**

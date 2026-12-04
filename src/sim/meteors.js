@@ -1,5 +1,5 @@
 import { natureOf, natureRand, columnY } from './nature.js';
-import { isGround, lowerColumn, raiseColumn, groundTop } from './groundEdit.js';
+import { isGround, lowerColumn, raiseColumn, isGroundTop } from './groundEdit.js';
 import { explode } from './explosions.js';
 import { shakeBlast } from './shake.js';
 import { shockwave } from './impact.js';
@@ -171,7 +171,7 @@ export function impactAt(sim, M) {
         if (r >= Rc) continue;
         const d = METEOR.depth * Rc * (1 - (r / Rc) ** 2);
         const k = Math.round(d / h);
-        if (k > 0 && groundTop(w, cx, cz)) dug += lowerColumn(w, cx, cz, k, { taken });
+        if (k > 0 && isGroundTop(w, cx, cz)) dug += lowerColumn(w, cx, cz, k, { taken });
         // the floor hot (it glows, then cools)
         const t = w.colTop[cx + nx * cz];
         if (t >= 0) {
@@ -207,7 +207,7 @@ export function impactAt(sim, M) {
     const rimTint = taken.length ? taken[Math.floor(taken.length / 2)].tint : null;
     for (const [cx, cz, wt] of rimCols) {
       const k = Math.min(Math.round((METEOR.rim * Rc) / h + 0.4), Math.round((vol * wt) / wsum + R() * 0.6));
-      if (k > 0 && groundTop(w, cx, cz)) rimmed += raiseColumn(w, cx, cz, k, rimMat, rimTint);
+      if (k > 0 && isGroundTop(w, cx, cz)) rimmed += raiseColumn(w, cx, cz, k, rimMat, rimTint);
     }
     w.listDirty = true;
     w.structureDirty = true;

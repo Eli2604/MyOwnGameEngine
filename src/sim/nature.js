@@ -2,7 +2,7 @@ import { startQuake, stepQuakes } from './quake.js';
 import { startTsunami, stepTsunami } from './tsunami.js';
 import { startTornado, stepTornadoes, maybeDustDevil } from './tornado.js';
 import { startMeteor, startShower, setComet, stepMeteors } from './meteors.js';
-import { groundTop } from './groundEdit.js';
+import { isGroundTop } from './groundEdit.js';
 
 /**
  * Nature's forces (PLAN3 CZ): earthquakes (sim/quake.js), tsunamis (sim/tsunami.js), tornadoes and
@@ -91,7 +91,7 @@ export function findRefuge(w, p, kind = 'open', r = 40, away = null) {
       const a = (k / 16) * Math.PI * 2 + d * 0.1;
       const x = p[0] + Math.cos(a) * d, z = p[2] + Math.sin(a) * d;
       const cx = Math.floor(x / h), cz = Math.floor(z / h);
-      if (cx < 2 || cz < 2 || cx >= nx - 2 || cz >= nz - 2 || !groundTop(w, cx, cz)) continue;
+      if (cx < 2 || cz < 2 || cx >= nx - 2 || cz >= nz - 2 || !isGroundTop(w, cx, cz)) continue;
       const y = columnY(w, cx, cz);
       // (nothing built round it: its neighbours 3 m off are ground no higher than a man)
       const s = Math.max(1, Math.round(3 / h));
@@ -99,7 +99,7 @@ export function findRefuge(w, p, kind = 'open', r = 40, away = null) {
       for (const [dx, dz] of [[s, 0], [-s, 0], [0, s], [0, -s]]) {
         const ex = cx + dx, ez = cz + dz;
         if (ex < 0 || ez < 0 || ex >= nx || ez >= nz) continue;
-        if (!groundTop(w, ex, ez) && columnY(w, ex, ez) > y + 1.5) clear = false;
+        if (!isGroundTop(w, ex, ez) && columnY(w, ex, ez) > y + 1.5) clear = false;
       }
       if (!clear) continue;
       let score = kind === 'high' ? y * 4 - d * 0.2 : -d;
