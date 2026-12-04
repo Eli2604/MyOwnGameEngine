@@ -42,7 +42,7 @@ import { FLAME_SAT, FLAME_MAX_SIZE } from './flameLook.js';
  * m/s of random velocity by default; spread: m of random start position by default.
  */
 export const PARTICLE_KINDS = {
-  flame: { pool: 'glow', T: [1450, 780], alpha: 0.4, size: [0.22, 0.1], life: [0.2, 0.45], drag: 0.4, accel: 2.5, wind: 0.6, soft: 0.12, fadeIn: 0.15, breakup: 0.35, jitter: 0.25 },
+  flame: { pool: 'glow', T: [1450, 780], alpha: 0.4, size: [0.22, 0.1], life: [0.2, 0.45], drag: 0.4, accel: 2.5, wind: 0.6, soft: 0.12, fadeIn: 0.15, breakup: 0.15, jitter: 0.25 },
   fireball: { pool: 'glow', T: [1350, 700], alpha: 0.75, size: [1, 0.55], life: [0.5, 0.9], drag: 1.4, accel: 2.5, wind: 0.5, soft: 0.5, fadeIn: 0.08, breakup: 0.5, jitter: 0.6 },
   ember: { pool: 'glow', T: [1250, 900], alpha: 0.9, size: [0.03, 0.02], life: [1.2, 3], drag: 1.5, accel: -0.8, wind: 0.9, stretch: 0.5, soft: 0.02, fadeIn: 0, jitter: 0.8 },
   spark: { pool: 'glow', T: [1650, 950], alpha: 1, size: [0.022, 0.012], life: [0.2, 0.6], drag: 0.4, accel: -9.8, wind: 0.05, stretch: 1.5, soft: 0.02, fadeIn: 0, jitter: 3 },
@@ -190,7 +190,8 @@ const FRAG = /* glsl */ `
     float a = vCol.a * (exp(-r2 * 2.6) - 0.0743) / 0.9257;
     // its edge broken by a drifting noise (a puff, not a disc)
     if (vLook.z > 0.0) {
-      float n = texture2D(uNoise, vUv * 0.35 + vec2(vLook.w * 7.3, vLook.w * 3.1 + uTime * 0.03)).r;
+      // (a few lobes across it, the texture's coarse octave: billows, not speckle)
+      float n = texture2D(uNoise, vUv * 0.09 + vec2(vLook.w * 7.3, vLook.w * 3.1 + uTime * 0.02)).r;
       a *= mix(1.0, smoothstep(0.15, 0.75, n + 0.45 * (1.0 - r2)), vLook.z);
     }
     float viewDist = -vView.z;
