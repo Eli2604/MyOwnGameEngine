@@ -127,6 +127,7 @@ import { RopeRenderer } from './ropes.js';
 import { BodyWeatherFx } from './bodyWeatherFx.js';
 import { DetailCull } from './detailCull.js';
 import { EdgeTrees, growTemplate } from './edgeTrees.js';
+import { RendererSet, renderersOf, gpuOf, sweepGpu, freeThing } from './rendererSet.js';
 
 const SKY_CLEAR = new THREE.Color(0x8fb7dc);
 const SKY_GREY = new THREE.Color(0x8d939a);
@@ -490,9 +491,66 @@ export class View {
       .then((ms) => (this.pbrMs = ms))
       .catch((e) => console.warn('pbr bake failed', e));
     this.initEnvironment();
+    this.registerRenderers();
     this.setQuality(this.quality.level);
     this.resize();
-    window.addEventListener('resize', () => this.resize());
+    this.onResize = () => this.resize();
+    window.addEventListener('resize', this.onResize);
+  }
+
+  /**
+   * Every renderer registered once (render/rendererSet.js): a scene change sets each its world in this
+   * order (setWorld(w), or clear() for one re-pointed through its update), the view's dispose frees
+   * them all. The steps between them (the props' sun, the ground cover and shore made when first
+   * needed, the dust's tier) are steps of the set, in their place. A renderer added to the view is
+   * found here by itself (renderersOf: its fields with update, setWorld or dispose), after the ordered ones.
+   */
+  registerRenderers() {
+    const R = (this.renderers = new RendererSet());
+    const plain = (...names) => names.forEach((k) => R.add(k, this[k]));
+    const none = () => {};
+    plain('voxels', 'torches', 'ossuary', 'vehicles', 'flights', 'helis', 'shakeFx', 'natureFx', 'tankFx', 'spellFx', 'zoneFx', 'spellAreas');
+    R.add('props', this.props, {
+      setWorld: (w) => {
+        this.props.sunLight = this.sun; // stained glass: where its light falls, and how bright
+        this.props.sunDir = new THREE.Vector3(...this.lightDir(this.weatherNow)).normalize();
+        this.props.setWorld(w);
+      },
+    });
+    plain('webs', 'litter', 'rainPuddles', 'undersea', 'windowsR', 'glassLight', 'fogBanks', 'lampsR', 'surveilR', 'commandWallR', 'laserR', 'soldierFx', 'catapultR', 'flowersR');
+    R.add('coverR', { dispose: () => this.coverR?.dispose?.() }, { setWorld: (w) => (this.coverR ??= new GroundCoverRenderer(this.root, this.trees.windU)).setWorld(w) });
+    // a shore's marram tufts, wrack and shells (render/shore.js; models/beach.js beachShore)
+    R.add('shoreR', { dispose: () => this.shoreR?.dispose?.() }, {
+      setWorld: (w) => {
+        if (!(w?.shore || this.shoreR)) return;
+        this.shoreR ??= new ShoreRenderer(this.root, this.trees.windU);
+        this.shoreR.setDetail(this.preset?.shore ?? 1);
+        this.shoreR.setWorld(w);
+      },
+    });
+    plain('shards', 'vision', 'doors', 'trees', 'volcanoes', 'waterworks', 'floats', 'voyages', 'cars', 'cityLife');
+    R.add('cityMarks', this.cityMarks, { setWorld: () => this.cityMarks.dispose() });
+    R.add('cityProps', this.cityProps, { setWorld: () => this.cityProps.dispose() });
+    plain('trains', 'terminal', 'gates', 'blood', 'brass', 'flames', 'patches', 'breath', 'bodyWx', 'carWinter', 'tea', 'smithy', 'snow', 'groundMarks', 'groundDustR');
+    R.add('dustTier', {}, { setWorld: (w) => this.preset?.name && setDustTier(w, this.preset.name) });
+    plain('sandR', 'snowDriftR', 'smoke');
+    R.add('spray', this.spray, { setWorld: (w) => this.spray.setScale(w) });
+    plain('surface', 'puddles', 'ice', 'inland', 'bubbles', 'stirrers', 'ropes', 'volume');
+    // (set elsewhere: the markers with their list, the sea's spray with the ocean built, the wire as it is drawn)
+    for (const k of ['markers', 'waveSpray', 'wire', 'ocean']) R.add(k, this[k], { setWorld: none });
+    // the rest (re-pointed through their update: the creatures, the figures, the weather's): reset on a scene change
+    const skip = new Set(['controls', 'renderers', 'asyncCompile', 'lightRig', 'post', 'composer']);
+    for (const [k, v] of renderersOf(this, skip)) if (!R.byName.has(k) && !R.has(v)) R.add(k, v);
+  }
+
+  /** The view gone: every renderer's dispose (render/rendererSet.js), the GPU's memory let go. */
+  dispose() {
+    this.renderers.dispose();
+    freeThing(this.scene);
+    freeThing(this.overlay);
+    window.removeEventListener('resize', this.onResize);
+    this.controls.dispose();
+    this.renderer.dispose();
   }
 
   /**
@@ -687,92 +745,20 @@ export class View {
   }
 
   setWorld(world, cameraOffset, keepCamera = false, markers = []) {
+    // (what the last world drew: freed below once the new one is built, what it no longer draws)
+    const before = this.world ? gpuOf([this.scene, this.overlay]) : null;
     this.world = world;
     this.markers.setMarkers(markers, world);
     const [sx, sy, sz] = world.size;
     const diag = Math.hypot(sx, sy, sz);
-    this.voxels.setWorld(world);
-    this.torches.setWorld(world);
-    this.ossuary.setWorld(world);
-    this.vehicles.setWorld(world);
-    this.flights.setWorld(world);
-    this.helis.setWorld(world);
-    this.shakeFx.setWorld(world);
-    this.natureFx.setWorld(world);
-    this.tankFx.setWorld(world);
-    this.spellFx.setWorld(world);
-    this.zoneFx.setWorld(world);
-    this.spellAreas.setWorld(world);
-    this.props.sunLight = this.sun; // stained glass: where its light falls, and how bright
-    this.props.sunDir = new THREE.Vector3(...this.lightDir(this.weatherNow)).normalize();
-    this.props.setWorld(world);
+    // every renderer, in its order (registerRenderers)
+    this.renderers.setWorld(world);
     // a world of voxel buildings without the village's drawn ones (the city): its decals read from
     // its voxels, the windows' sills, the walls' tops (render/decals.js voxelDecals)
     this.voxelDecals?.dispose();
     this.voxelDecals = null;
     if (!this.props.decals && world.city) this.voxelDecals = voxelDecals(world, this.props.sunDir ? [this.props.sunDir.x, this.props.sunDir.z] : null);
-    this.webs.setWorld(world);
     this.climbWorld = world;
-    this.litter.setWorld(world);
-    this.rainPuddles.setWorld(world);
-    this.undersea.setWorld(world);
-    this.windowsR.setWorld(world);
-    this.glassLight.setWorld(world);
-    this.fogBanks.setWorld(world);
-    this.lampsR.setWorld(world);
-    this.surveilR.setWorld(world);
-    this.commandWallR.setWorld(world);
-    this.laserR.setWorld(world);
-    this.soldierFx.setWorld(world);
-    this.catapultR.setWorld(world);
-    this.flowersR.setWorld(world);
-    (this.coverR ??= new GroundCoverRenderer(this.root, this.trees.windU)).setWorld(world);
-    // a shore's marram tufts, wrack and shells (render/shore.js; models/beach.js beachShore)
-    if (world?.shore || this.shoreR) {
-      this.shoreR ??= new ShoreRenderer(this.root, this.trees.windU);
-      this.shoreR.setDetail(this.preset?.shore ?? 1);
-      this.shoreR.setWorld(world);
-    }
-    this.shards.setWorld(world);
-    this.vision.setWorld(world);
-    this.doors.setWorld(world);
-    this.trees.setWorld(world);
-    this.volcanoes.setWorld(world);
-    this.waterworks.setWorld(world);
-    this.floats.setWorld(world);
-    this.voyages.setWorld(world);
-    this.cars.setWorld(world);
-    this.cityLife.setWorld(world);
-    this.cityMarks.dispose();
-    this.cityProps.dispose();
-    this.trains.setWorld(world);
-    this.terminal.setWorld(world);
-    this.gates.setWorld(world);
-    this.blood.setWorld(world);
-    this.brass.setWorld(world);
-    this.flames.setWorld(world);
-    this.patches.clear();
-    this.breath.clear();
-    this.bodyWx.setWorld(world);
-    this.carWinter.clear();
-    this.tea.setWorld(world);
-    this.smithy.setWorld(world);
-    this.snow.setWorld(world);
-    this.groundMarks.setWorld(world);
-    this.groundDustR.setWorld(world);
-    if (this.preset?.name) setDustTier(world, this.preset.name);
-    this.sandR.setWorld(world);
-    this.snowDriftR.setWorld(world);
-    this.smoke.setWorld(world);
-    this.spray.setScale(world);
-    this.surface.setWorld(world);
-    this.puddles.setWorld(world);
-    this.ice.setWorld(world);
-    this.inland.setWorld(world);
-    this.bubbles.setWorld(world);
-    this.stirrers.setWorld(world);
-    this.ropes.setWorld(world);
-    this.volume.setWorld(world);
     this.seenEvents = 0;
     this.flash = null;
 
@@ -877,6 +863,8 @@ export class View {
     this.controls.maxDistance = diag * 6;
     this.controls.update();
     this.sizeShadows(world, diag);
+    // the last world's geometries, materials and textures no longer drawn: let go (render/rendererSet.js)
+    if (before) this.lastSweep = sweepGpu([this.scene, this.overlay], before);
   }
 
   /**

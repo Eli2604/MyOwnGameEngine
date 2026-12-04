@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { cupAt } from '../sim/catapult.js';
+import { freeGeometry } from './rendererSet.js';
 
 /**
  * The catapults as seen (sim/catapult.js): the throwing arm on its axle, turning with the shot
@@ -33,7 +34,7 @@ export class CatapultRenderer {
 
   setWorld(world) {
     this.world = world;
-    for (const it of this.items) this.group.remove(it.g);
+    for (const it of this.items) freeGeometry(it.g); // (its own geometry let go; the oak and iron shared)
     this.items = [];
     for (const C of world?.catapults ?? []) {
       const g = new THREE.Group();

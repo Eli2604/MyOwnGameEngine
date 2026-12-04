@@ -451,6 +451,7 @@ export class GroundMarksRenderer {
   setWorld(world) {
     this.world = world;
     this.clearTiles();
+    this._ramp = this._rampW = null; // (the last world's ramps: it was kept alive by them)
     this.prints.geometry.instanceCount = 0;
     this.printsKey = '';
     this.wake.count = 0;
