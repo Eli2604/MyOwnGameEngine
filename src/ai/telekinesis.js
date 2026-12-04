@@ -76,8 +76,26 @@ export function grab(m, body) {
  * while he is held (m.tkHeld: his own AI does not move him); let go, he drops; thrown, he flies
  * as a man thrown does (ai/thrown.js: through the air, into what is there, down, rolling; hurt by
  * it: sim/thrown.js), along the caster's aim.
+ *
+ * Where he is held (personHold): his middle (his centre of mass, PERSON_MID over his feet, as a
+ * thrown man's: sim/thrown.js c) on the caster's aim, PERSON_HOLD m out (drawn in to him, a throw's run-up: as
+ * before), and never lower than with his feet PERSON_LIFT over the floor he
+ * was taken from. (It was the rigid bodies' hold, 2.2 m out at the caster's eyes less 0.2, with his
+ * feet 1.2 m under it: aimed at a man's chest, the aim runs level, and he hung with his feet a hand's
+ * breadth off the ground.)
  */
 export const BODY_KG = 85;
+export const PERSON_MID = 0.97;
+export const PERSON_LIFT = 1.1;
+export const PERSON_HOLD = 2.5;
+/** Where a held man's middle is (tk: m.tk of a man). */
+export function personHold(m, tk) {
+  const e = eyeOf(m), d = aimOf(m);
+  const r = tk.dist ?? PERSON_HOLD;
+  const h = [e[0] + d[0] * r, e[1] + d[1] * r, e[2] + d[2] * r];
+  h[1] = Math.max(h[1], tk.floor + PERSON_LIFT + PERSON_MID);
+  return h;
+}
 export function grabPerson(m, target, { now = 0 } = {}) {
   const lv = tkLevel(m);
   if (!lv || !knows(m, 'telekinesisPerson')) return { ok: false, why: 'not learnt' };
@@ -130,10 +148,10 @@ export function stepTelekinesis(m, dt) {
   const tk = m.tk;
   if (!tk) return;
   if (tk.person) {
-    // held: lifted and carried to the hold point (his feet ~1 m under it), eased
-    const P = tk.person, h = holdPoint(m);
+    // held: lifted and carried to his hold (his middle on it: personHold), eased
+    const P = tk.person, h = personHold(m, tk);
     const k = Math.min(1, dt * 4);
-    P.p = [P.p[0] + (h[0] - P.p[0]) * k, P.p[1] + (h[1] - 1.2 - P.p[1]) * k, P.p[2] + (h[2] - P.p[2]) * k];
+    P.p = [P.p[0] + (h[0] - P.p[0]) * k, P.p[1] + (h[1] - PERSON_MID - P.p[1]) * k, P.p[2] + (h[2] - P.p[2]) * k];
     m.focus = Math.max(0, (m.focus ?? FOCUS_MAX) - tk.body.mass * FOCUS_PER_KG_S * dt);
     if (m.focus <= 0 || m.dead || m.down || P.dead) release(m);
     return;

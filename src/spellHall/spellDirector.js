@@ -166,8 +166,9 @@ export class SpellDirector extends OfficeDirector {
       if (isMan) res = grabPerson(m, this.man(TARGETS[R.tk].man), { now });
       else res = grab(m, this.body(TARGETS[R.tk]?.body ?? R.tk));
       if (res.ok) {
-        // (held up in front of him, over the heads: a man off his feet; the hold point is his aim 2.2 m out)
-        if (p) this.aimAt(m, [p[0], p[1] + (isMan ? 2.2 : 1.4), p[2]]);
+        // (a thing held up in front of him, over the heads; a man held where he is aimed at, his chest:
+        // lifted off his feet by the hold itself, ai/telekinesis.js personHold)
+        if (p && !isMan) this.aimAt(m, [p[0], p[1] + 1.4, p[2]]);
         m.anim = 'castSpell';
         m.casting = { spell, t0: now, dur: 0.8, dir: m.aimDir.slice() };
         (this.w.events ??= []).push({ type: 'spell', name: spell, pos: [m.p[0], m.p[1] + 1.5, m.p[2]], time: now, by: m.name });

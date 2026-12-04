@@ -270,3 +270,23 @@ test('an aimed circle: never wider than a full focus pays for; invisibility cost
   // (the rest as they were: a fire bolt's circle by its radius)
   assert.equal(spellArea(m, 'fireBolt').rMax, SPELL_AREA.fireBolt.rMax);
 });
+
+test('telekinesis on a man aimed at his chest: lifted clear off his feet, drawn in to him, his middle on the aim', async () => {
+  const { grabPerson, PERSON_LIFT } = await import('../src/ai/telekinesis.js');
+  const m = { p: [0, 0, 0], yaw: Math.PI / 2, skills: ['gust', 'fireBolt', 'ward', 'blink', 'telekinesis', 'telekinesisPerson'] };
+  const man = { p: [8, 0, 0], yaw: 0 };
+  // (his aim: at the man's chest, 1.3 m up, 8 m off: near level)
+  const d = [8, 1.3 - 1.5, 0];
+  const L = Math.hypot(...d);
+  m.aimDir = d.map((x) => x / L);
+  assert.ok(grabPerson(m, man).ok);
+  for (let i = 0; i < 120; i++) stepTelekinesis(m, 1 / 60);
+  assert.ok(man.p[1] > PERSON_LIFT - 0.1, `his feet ${man.p[1].toFixed(2)} m off the ground`);
+  assert.ok(Math.abs(man.p[0] - 2.5) < 0.3, `drawn in to him (${man.p[0].toFixed(1)} m)`);
+  // aimed up, he goes up with it
+  m.aimDir = [Math.cos(0.5), Math.sin(0.5), 0];
+  for (let i = 0; i < 120; i++) stepTelekinesis(m, 1 / 60);
+  assert.ok(man.p[1] > PERSON_LIFT + 0.4, `raised with the aim (${man.p[1].toFixed(2)} m)`);
+  release(m);
+  assert.ok(man.thrown && !man.tkHeld, 'let go: he drops');
+});
