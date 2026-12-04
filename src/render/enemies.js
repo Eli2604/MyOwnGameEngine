@@ -3,6 +3,7 @@ import { attachToFigure } from '../operator/attachMeshes.js';
 import { fallbackClip } from '../ai/customAnims.js';
 import { archetypeOf } from '../ai/archetypes.js';
 import { outfitFor } from '../ai/agents.js';
+import { PRIMARY } from '../ai/loadout.js';
 import { carryOn } from '../objects/carry.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -54,6 +55,15 @@ export const FIGURE_LOD = { radius: 0.9, levels: [120, 40, 12], rates: [1, 2, 4,
  * rifles, their kit), and anyone held, aboard, burning or luring, stay full figures.
  */
 export const FIGURE_FAR = { in: 23, out: 27 };
+/**
+ * What his figure carries: his loadout, else his kit's primary (ai/loadout.js PRIMARY: 'none' is
+ * bare hands), else (neither given: a guard as guards always were) a rifle.
+ */
+export function loadoutOf(e) {
+  if (e.loadout) return e.loadout;
+  const P = e.kit ? PRIMARY[e.kit.primary] : null;
+  return P ? P.loadout ?? 'rifle' : 'rifle';
+}
 const CROWD_OUTFITS = new Set(['civilian', 'police', 'riotPolice', 'rioter']);
 /** Drawn as the far crowd is, when far enough. */
 export function crowdDrawable(e) {
@@ -748,7 +758,7 @@ export class EnemyRenderer {
       this.pool = new FigurePool({
         build: (e, loadout) => this.buildOperator(loadout),
         // (the bare body for those who are no soldiers, e.body 'bare': a voyage's seamen, a tavern's people)
-        loadout: (e) => (e.body === 'bare' ? 'bare:unarmed' : e.loadout ?? 'rifle'),
+        loadout: (e) => (e.body === 'bare' ? 'bare:unarmed' : loadoutOf(e)),
         reset: (f) => resetFigure(f),
         hide: (f) => {
           f.ragdoll?.dispose();

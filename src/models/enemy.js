@@ -11,6 +11,7 @@
  */
 import { PATROL_PARAMS, drawnPatrol } from '../ai/patrol.js';
 import { fullKit, PACK, ARMOUR, RADIO, PRIMARY } from '../ai/loadout.js';
+import { sculptKeyOf, sculptedLooks, sculptBody } from '../ai/archetypes.js';
 
 const LO = 'Loadout (each guard)';
 /**
@@ -88,13 +89,19 @@ export default {
 /** A guard's own fields from an agent (agentToMan's man), over the model's: none without one. */
 function agentFields(m) {
   if (!m || typeof m !== 'object') return {};
+  // (one who is no soldier, a magician, a knight, with no looks of his own: his archetype's sculpt, ai/archetypes.js
+  // SCULPTS: its build, groom and clothes by patterns, as a squad's man of it is drawn (models/squad.js); else he
+  // wore the archetype's plain outfit, a magician a low-poly cone of a robe, the whole time)
+  const sk = !m.looks && m.archetype && m.archetype !== 'soldier' ? sculptKeyOf({ archetype: m.archetype, role: m.role }) : null;
+  const looks = m.looks ?? (sk ? sculptedLooks(sk) : null);
+  const body = m.body ?? (sk ? sculptBody(sk) : null);
   return {
     ...(m.name ? { name: m.name } : {}),
     archetype: m.archetype ?? 'soldier',
     ...(m.skill ? { skill: m.skill } : {}),
     ...(m.skills ? { skills: m.skills } : {}),
-    ...(m.looks ? { looks: m.looks } : {}),
-    ...(m.body ? { body: m.body } : {}),
+    ...(looks ? { looks } : {}),
+    ...(body ? { body } : {}),
     ...(m.anim ? { animAdjust: m.anim } : {}),
     ...(m.nodeClips ? { nodeClips: m.nodeClips } : {}),
     ...(m.kit ? { kit: fullKit(m.role, m.kit), loadout: PRIMARY[fullKit(m.role, m.kit).primary]?.loadout ?? 'rifle' } : {}),

@@ -370,3 +370,22 @@ test('in the world: a squad of 7 spawns 7 men with their roles and loadouts; oth
   assert.equal(built.smithies[0].pace, 1.5);
   assert.equal(built.smithies[0].skill, 0.8);
 });
+
+test('a guard carries what the scene gave him: unarmed, a shotgun, a kit with none drawn bare-handed, not a rifle', async () => {
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { loadoutOf } = await import('../src/render/enemies.js');
+  const guards = (weapon, agent = null) => ({ type: 'enemy', params: { count: 1, spread: 0, weapon, ...(agent ? { agent } : {}) }, x: 4, z: 4, y: 'auto' });
+  const sim = createSimulation({ world: { size: [10, 4, 10], h: 0.25 }, objects: [guards('unarmed'), guards('shotgun'), guards('rifle'), guards('unarmed', { name: 'Robed', archetype: 'magician', kit: { primary: 'none' } })] });
+  const [bare, shot, rifle, mage] = sim.world.enemies;
+  assert.equal(bare.loadout, 'unarmed');
+  assert.equal(shot.loadout, 'shotgun');
+  assert.equal(loadoutOf(rifle), 'rifle', 'a guard as guards always were: a rifle');
+  assert.equal(loadoutOf(bare), 'unarmed');
+  assert.equal(loadoutOf(mage), 'unarmed');
+  // (the drawing goes by his kit when no loadout is set)
+  assert.equal(loadoutOf({ kit: { primary: 'none' } }), 'unarmed');
+  assert.equal(loadoutOf({ kit: { primary: 'shotgun' } }), 'shotgun');
+  // one who is no soldier, with no looks of his own: his archetype's sculpt (its clothes by patterns), not the plain outfit
+  assert.ok(mage.looks?.cloth, 'the magician robed by his sculpt');
+  assert.ok(!rifle.looks, 'a soldier keeps his uniform');
+});
