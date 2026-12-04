@@ -4964,9 +4964,86 @@ overpressure; the per-kind ray hits (sim/ordnance.js `firstHit`) and a round's w
 the walker; the ordnance's rounds with a plain decay (no BC), the wind given only to the rifle's curve; a body flung
 (audit §20: sim/thrown.js, bodyRagdoll, deckRagdoll) not done.
 
+## Phase EG — One line simulation: ropes, cables, chains and cloth
+
+(Branch `ropes`; [docs/engine/engine-audit.md](../engine/engine-audit.md) §14, docs/TODO.md's known problem "Rappelling
+ropes come straight out of the air", Next items 19 (cloth cut, torn and pushed aside) and 20 (chains, and every kind of
+line). The API: [docs/engine/physics-and-sound.md "One line simulation"](../engine/physics-and-sound.md#one-line-simulation-ropes-cables-chains-and-cloth-plan3-eg).)
+
+- **One solver** (sim/lines.js): a net of points held by distance constraints, XPBD in small steps; a line's segments
+  and a cloth's columns solved together as chains (a direct tridiagonal solve: a man's weight on a 10 mm rope, a steel
+  cable, a 2 m curtain without the stretch a few passes leave); a rope only pulls. **Lines** (`makeLine`) by
+  `LINE_KINDS`: manila, hemp, nylon, static and dynamic climbing ropes, Dyneema, the fast rope, steel wire rope and cable,
+  steel and iron chain, cord, a washing line, steel wire: d, mass, breaking load, EA, bending (a chain's links: a limit at
+  each joint), drag, what cuts it (`CUTS`: a blade parts fibre, nicks steel, leaves a chain; bolt cutters, a cable cutter,
+  a grinder, a torch; a round takes strands or half a link), heat (a fibre rope burns through; steel weakens past 300 °C;
+  a chain glows). Tension on every segment; past the strength left it parts at its weakest point, the ends whipping
+  back with the stored energy (a steel cable dangerously, frayed). Anchors to a point, a voxel that must stay solid, a
+  moving thing (a hand, a harness, a helicopter, another net's point), with a strength they let go at. The ground under
+  it, the voxels, the bodies' capsules (two-way), the wind (the air grid or the weather by height). **Cloth**
+  (`makeCloth`) by `CLOTHS` (cotton, linen, canvas, silk, wool, nylon, polyester, leather, pvc) and wetness: pushed aside
+  by bodies, cut along a stroke, holed by a round, shredded by a blast, torn past its strength (a nick runs into a rip),
+  off its pegs or rail past theirs, burnt where its voxels burn.
+- **In the world**: `world.lines`, `stepLines` after the men on the ropes; near the camera fully, farther at a lower
+  rate, far frozen, at rest asleep; a budget a tier (`LINE_TIERS`). Shots go through `roundThroughLines`
+  (sim/wounds.js), blasts through `blastLines` (sim/blast.js).
+- **The ropes anchored** (ai/ropeLines.js; the user's report): every `world.ropes` entry a line. The rope man kneels and
+  ties off to a structure on the roof (ai/ropeTeam.js `anchorFor`: a chimney, a railing, a beam, a vent pipe, a parapet,
+  a heavy unit by its material: a sling and a carabiner) or drills a bolt, lays it over an edge protector, throws the
+  coil: it falls and runs out by the simulation and hangs from the anchor over the edge, the rest piled at the foot; the
+  man on it holds it at his harness (taut above him, slack below; the figure draws the stretch through his hands); left
+  hanging, or `pullDown`. The models' rappel ropes come rigged from their eye; the fast ropes swing under the
+  helicopter and fall when cut loose; the zipline is a steel cable. Drawn (render/ropes.js) as tubes with their lay
+  (three strands, a braid, a kernmantle's sheath, a wire rope's strands), chains as links, cloth as its sheet, the
+  rigging (sling, carabiner, bolt, edge protector), the pegs.
+- **The users moved.** Before → after: `world.ropes` drawn straight from top to bottom (render/ropes.js) → lines from the
+  anchor over the edge; the laundry swaying in a shader with nothing to push it (render/statue.js) → its line and its
+  wash as nets (models/clothesline.js `lines`, `cloths`; sim/hangingCloth.js: the sheet folded over the line, a shirt's
+  sleeves, the jeans' legs, pegged: the line sags under them), drawn by render/ropes.js (the statue's meshes kept for the
+  fire's state and the picking); ship/anchors.js `catenary` → sim/lines.js `elasticCatenary`; ship/rigging.js `sagLine`,
+  render/frigateSail.js (the anchor cable falling), render/frigateDamage.js (the grapnel lines), render/rail.js (the
+  messenger wire), render/castleCourt.js (the drawbridge's chains), render/floats.js (the moorings) → the static shapes
+  (`sagOfTension`, `sagOfSlack`, `sagPoints`, `sagAt`); render/climbRock.js's lead rope straight from the last clip to the
+  belayer → its slack in a bight. models/rope.js `span`: any line between two posts.
+
+**Measured** (node; the machine shared with other agents): a 30 m static rope (121 points) 0.13 ms a step; a 1.5 × 1 m
+curtain (150 points) 0.2 ms; the garden's washing line and its five pieces of wash (745 points) 1.1 ms a step in a 3 m/s
+wind, nothing at rest in still air. In the browser (headless GPU Chrome, medium): the wash and four lines beside it (833
+points, all awake in a 6 m/s wind) 3.4 ms a step; windowEntry's two rappel ropes 0.7–1.2 ms. A manila rope of 10 m over
+8 m sags 2.655 m (the catenary: 2.654), its tension at the supports within 1 %; under 80 kg nylon stretches 1.86 % (W/EA
+1.87 %), steel wire 0.02 %, a dynamic rope 8.1 %.
+
+**Seen** (headless GPU Chrome, medium; `%TEMP%/claude/ropes-work/shots`): windowEntry (after-w2-*: the coil thrown from the
+roof falling and running out down the wall; the edge protector at the edge with the rope over it; a man hanging at his
+window, the rope taut above him); the garden's laundry in a 6 m/s wind (after-l-laundry-wind, -walk1/2: blown out
+from its line, the line sagging between its posts, the pegs; a body walked through the towel; -cut: a blade down the
+sheet); a 10 mm steel chain, a steel cable and a manila rope between posts and a rusted iron chain hanging (after-l-chain-*:
+the links, the catenaries; a blade did not cut the chain, bolt cutters did: its two halves hang from the posts); the
+frigate's rigging (after-g-frigate: as before, its sag now through the shared shapes); the gym (after-g-climbGym: a roped
+pair on the wall).
+The before tree (acbfe0bb) did not get past "Building the world" in 400 s in this browser, so there are no before
+shots: before, the rappel ropes were straight cylinders from the edge to the ground, the wash swayed in a shader.
+
+**Tests:** test/lines.test.js (new: a hanging rope's catenary against the formula and its tension; steel against nylon
+and a dynamic rope under 80 kg; a chain not cut by a blade, cut by bolt cutters, broken at a shot link under load; a
+cord parting at its breaking load, a steel wire fraying; steel weakened and fibre burnt by heat; an anchored rappel:
+thrown, run out, over the edge protector, held at a man's harness, pulled down; a curtain parted by a body and swinging
+back, cut by a blade, holed by a round, torn by a pull; the cost; the garden's washing line pushed aside by a man).
+Green, one file at a time: lines, ropes, ropeTeam, windowEntry, ropePaths, helicopter, heliPlayer, laundry, clothFigure,
+climbGym, climbTech, climbRock, frigate, frigateAnchor, frigateSails, crewsShips, blastRays, bodiesSound, simCore, lookups,
+scenes, sceneFiles; `node scripts/scenes.mjs check`: all 90 scene files match the code.
+
+**Left:** sim/clothDrape.js (the clothes on the people) and ship/sails.js (the sails) still their own solvers; the
+frigate's rigging lines and a parted one (render/shipWreckage.js) as static shapes in her frame; the climbing ropes
+through their quickdraws (a sliding constraint) and the auto-belays' straps; the crane's spreader ropes
+(harbour/terminal.js: a pendulum); the helicopter's hoist and tow cables (none yet); a wire rope's kink kept; a chain's
+clank and rattle; a pull-through rope for the team; curtains, tent flaps, awnings, banners, flags, tarpaulins and strip
+curtains placed in scenes (the solver has them); a hand drawing a curtain aside, the melee's blades and snags calling
+`cutAlong` and the tearing.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EG (ropes and cloth: `ropes`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
