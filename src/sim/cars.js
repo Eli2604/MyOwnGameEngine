@@ -18,7 +18,7 @@ import { hatchOpen, hatchPoint, commanderSeat } from '../ai/tankCrew.js';
 import { dragAir } from './bodyAir.js';
 import { impact } from './impact.js';
 import { stepDriver } from '../ai/carDriver.js';
-import { wheelContact, groundDrag, groundWork } from './groundContact.js';
+import { wheelContact, groundDrag, groundWork, groundTop } from './groundContact.js';
 import { windAtCar } from './carWind.js';
 import { isCore, stepVehicles } from '../physics/vehicleCore.js';
 import { peopleNear, shoved } from '../physics/peopleCore.js';
@@ -278,24 +278,13 @@ function hard(w, i) {
 
 /** The ground's top at (x, z) at or below yFrom (scanned down ≤ 8 m): { y, mu, road, material } or null. */
 export function voxelGround(w, x, z, yFrom) {
-  const h = w.h;
-  const cx = Math.floor(x / h), cz = Math.floor(z / h);
-  if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return null;
-  let y = Math.min(w.ny - 1, Math.floor(yFrom / h));
-  const yEnd = Math.max(0, Math.floor((yFrom - 8) / h));
-  const own = w.carOwners;
-  for (; y >= yEnd; y--) {
-    const i = cx + w.nx * (y + w.ny * cz);
-    const m = w.mat[i];
-    if (!m || NOT_GROUND_M[m] || (own && own.has(w.owner[i]))) continue;
-    // (what lies on a vehicle (debris on a tank's deck, bricks on a car's roof) is not ground: a tank
-    // driving through a falling house climbed the bricks lying on its own hull, up to 9 m)
-    if (own && y > 0 && w.mat[i - w.nx] && own.has(w.owner[i - w.nx])) continue;
-    if (m === GRASS && y > 0 && w.mat[i - w.nx] === m) continue; // (tall grass: the wheels flatten the blades: sim/groundContact.js)
-    // (rubble: what broke away and lies where it landed, F_BROKEN: a tank climbs a heap of it, not a wall)
-    return { y: (y + 1) * h, mu: MU_M[m], road: !!ROAD_M[m], material: MATERIALS[m].name, i, rubble: (w.flags[i] & F_BROKEN) !== 0 };
-  }
-  return null;
+  // (sim/groundContact.js groundTop: sim/ground.js as a wheel sees it; what lies on a vehicle (debris
+  // on a tank's deck, bricks on a car's roof) is not ground: a tank driving through a falling house
+  // climbed the bricks lying on its own hull, up to 9 m; rubble, F_BROKEN, is: a tank climbs a heap of it)
+  const g = groundTop(w, x, z, yFrom, null, false);
+  if (!g) return null;
+  const m = w.mat[g.i];
+  return { y: g.y, mu: MU_M[m], road: !!ROAD_M[m], material: g.material, i: g.i, rubble: g.rubble };
 }
 
 /**

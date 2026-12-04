@@ -1,5 +1,6 @@
 import { makeCar, sfx, startEngine, G } from './carPhysics.js';
 import { SuspensionRig } from '../physics/suspension.js';
+import { wheelGround } from './ground.js';
 
 /**
  * A large luxury SUV's dynamics (docs/plans/PLAN1.md 11), per wheel (opt-in: spec.dyn 'multibody'; the old
@@ -187,13 +188,14 @@ function groundAt(c, env, x, z, from) {
   const k = Math.round(x * 50) * 1e6 + Math.round(z * 50);
   let g = C.get(k);
   if (!g) {
-    g = env.ground?.(x, z, from) ?? { y: 0, mu: 1, road: true };
-    if (!g || !Number.isFinite(g.y)) g = { y: -1e9, mu: 0 };
+    // (the one wheel contact, sim/ground.js wheelGround; nothing under it: far down, no grip)
+    g = wheelGround(env, x, z, from) ?? NO_GROUND;
     if (C.size > 4000) C.clear();
     C.set(k, g);
   }
   return g;
 }
+const NO_GROUND = Object.freeze({ y: -1e9, mu: 0 });
 /** Where along the wheel (×R ahead of its centre) its cast samples the ground. */
 export const CAST = [-1, -0.9, -0.75, -0.45, -0.2, 0, 0.2, 0.45, 0.75, 0.9, 1];
 /**

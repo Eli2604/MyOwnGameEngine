@@ -75,6 +75,7 @@
 import { isCore } from '../physics/vehicleCore.js';
 import { stepCarCore } from '../physics/carCore.js';
 import { stepSuv } from './suvDynamics.js';
+import { wheelGround } from './ground.js';
 
 export const G = 9.81;
 const RHO_AIR = 1.2;
@@ -390,7 +391,8 @@ export function stepCar(c, dt, env = {}) {
   }
 }
 
-const groundAt = (env, x, z, y) => env.ground?.(x, z, y) ?? { y: 0, mu: 1, road: true };
+// (the one wheel contact, sim/ground.js wheelGround: null where there is nothing under a wheel)
+const groundAt = wheelGround;
 
 /** The key: cranking (an engine) or getting ready (an EV, a hybrid); out of fuel or charge it stops. */
 function powerState(c, dt) {

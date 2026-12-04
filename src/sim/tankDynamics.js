@@ -3,6 +3,7 @@ import { fireRound, ROUNDS } from './tankGun.js';
 import { hullKick, roundImpulse, ROUND_MASS } from './reaction.js';
 import { rideHeight, CLIMB } from './tankCrush.js';
 import { MATERIALS } from './materials.js';
+import { wheelGround } from './ground.js';
 /** What its tracks climb at any height: the ground, not a structure (sim/tankCrush.js isGround's). */
 const GROUNDISH = /soil|sand|grass|gravel|mud|tephra|pebbles|snow|ice|turf|rock|basalt/;
 
@@ -64,17 +65,18 @@ function ground(c, env) {
   // stopped by it, sim/tankCrush.js; climbed, a house's walls of 1 m voxels were a stair to its roof)
   const at = (x, z) => {
     // (looked for from its climb over where it is: what lies higher in its footprint is on its hull)
-    const g = env.ground?.(x, z, c.y + CLIMB);
+    // (the one track contact, sim/ground.js wheelGround; nothing under it: level, it stops at the edge below)
+    const g = wheelGround(env, x, z, c.y + CLIMB);
     const y = g?.y ?? c.y;
     // (the ground itself and a heap of rubble it climbs as before; only what stands, a wall, not:
     // over its climb only if all of the column between is ground or rubble, F_BROKEN)
     if (y <= c.y + CLIMB) return y;
     if (heap(c.world, x, z, c.y + CLIMB * 0.5, y)) return y;
-    const lo = env.ground?.(x, z, c.y + CLIMB - 0.05)?.y;
+    const lo = wheelGround(env, x, z, c.y + CLIMB - 0.05)?.y;
     return lo != null && lo <= c.y + CLIMB ? lo : c.y;
   };
   const all = pts.map(([x, z]) => Math.max(at(x, z), c.td?.over?.length ? rideHeight(c, x, z) : -Infinity));
-  return { y: all.slice(0, 4), mid: Math.max(all[4], all[5]), mu: env.ground?.(c.x, c.z, c.y + 1.5)?.mu ?? TANK.mu };
+  return { y: all.slice(0, 4), mid: Math.max(all[4], all[5]), mu: wheelGround(env, c.x, c.z, c.y + 1.5)?.mu ?? TANK.mu };
 }
 
 /** Advance dt: the tracks' speeds from the controls, the hull's motion over the ground. */
@@ -131,7 +133,7 @@ export function stepTank(c, dt, env = {}) {
   c.x += c.vx * dt;
   c.z += c.vz * dt;
   // (the world's edge: no ground under it there, it stops)
-  if (env.ground && !env.ground(c.x, c.z, c.y + 1.5)) {
+  if (env.ground && !wheelGround(env, c.x, c.z, c.y + 1.5)) {
     c.x = prev.x;
     c.z = prev.z;
     c.vx = c.vz = 0;

@@ -2,6 +2,7 @@ import { carSpec, makeCar, sfx, massOf, hasEnergy, carRot, G } from './carPhysic
 import { knows } from '../ai/skills.js';
 import { legK } from './body.js';
 import { simRandom } from './rng.js';
+import { wheelGround } from './ground.js';
 
 /**
  * Two wheels (PLAN3 AE): a motorcycle (a ~165 kg, 48 kW trail bike) and a bicycle (13 kg, its
@@ -114,9 +115,9 @@ function ground(c, env) {
   const S = c.spec, h = S.wb / 2;
   const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
   const from = c.y + S.maxStep + 0.05;
-  const at = (x, z) => env.ground?.(x, z, from) ?? { y: 0, mu: 1, road: true };
-  const f = at(c.x + cy * h, c.z - sy * h), r = at(c.x - cy * h, c.z + sy * h);
-  const yF = Number.isFinite(f?.y) ? f.y : c.y - 10, yR = Number.isFinite(r?.y) ? r.y : c.y - 10;
+  // (the one wheel contact, sim/ground.js wheelGround; nothing under a wheel: it drops)
+  const f = wheelGround(env, c.x + cy * h, c.z - sy * h, from), r = wheelGround(env, c.x - cy * h, c.z + sy * h, from);
+  const yF = f ? f.y : c.y - 10, yR = r ? r.y : c.y - 10;
   return { yF, yR, mu: ((f?.mu ?? 1) + (r?.mu ?? 1)) / 2, road: !!(f?.road && r?.road), material: r?.material ?? f?.material };
 }
 
