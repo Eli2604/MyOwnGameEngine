@@ -93,7 +93,7 @@ export function splitFar(list, dist, fullOnes) {
   for (const e of list) {
     const st = peopleState(e);
     if (!dist) {
-      st.lv = LEVEL.FIGURE;
+      st.lv = LEVEL.DETAIL; // (no camera: a test, a precompile: as near as can be)
       full.push(e);
       continue;
     }
