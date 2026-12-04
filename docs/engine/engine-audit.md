@@ -626,7 +626,8 @@ the voxels, drawn limp), sim/bodyRagdoll.js (a crash victim: an articulated ragd
 world, `throwBody`), ship/deckRagdoll.js (men aboard). All three draw with physics/ragdoll.js.
 TODO "a hip-thrown man flies upright while the figures load". DX left "a shove does not … throw him as
 a ragdoll". **Fix:** one `fling(sim, e, J)` over bodyRagdoll's physics ragdoll (the voxel step kept
-as its fallback without the physics world).
+as its fallback without the physics world). **Not in EH** (`smallMerges` did the other small merges): three
+models with their own worlds (the voxels, a car's cabin in the physics world, a ship's frame); a phase of its own.
 
 ## 21. Poses and frames (P3, M)
 
