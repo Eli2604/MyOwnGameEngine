@@ -1206,10 +1206,58 @@ export const sagOfSlack = (l, slack) => Math.sqrt(Math.max(0, (3 * l * slack) / 
  */
 export function sagPoints(a, b, sag, n = 8, dir = null, side = null) {
   const out = [];
-  const D = dir ?? [0, -1, 0];
-  for (let k = 0; k <= n; k++) {
-    const t = k / n, s = 4 * sag * t * (1 - t), q = side ? Math.sin(Math.PI * t) : 0;
-    out.push([a[0] + (b[0] - a[0]) * t + D[0] * s + (side ? side[0] * q : 0), a[1] + (b[1] - a[1]) * t + D[1] * s + (side ? side[1] * q : 0), a[2] + (b[2] - a[2]) * t + D[2] * s + (side ? side[2] * q : 0)]);
-  }
+  for (let k = 0; k <= n; k++) out.push(sagAt(a, b, sag, k / n, dir, side));
   return out;
+}
+/** The point t (0..1) of the way from a to b on a line sagging `sag` m at the middle (sagPoints'). */
+export function sagAt(a, b, sag, t, dir = null, side = null, out = [0, 0, 0]) {
+  const D = dir ?? DOWN, s = 4 * sag * t * (1 - t), q = side ? Math.sin(Math.PI * t) : 0;
+  for (let i = 0; i < 3; i++) out[i] = a[i] + (b[i] - a[i]) * t + D[i] * s + (side ? side[i] * q : 0);
+  return out;
+}
+const DOWN = [0, -1, 0];
+
+/**
+ * An elastic catenary lying on the bottom (ship/anchors.js catenary: an anchor's cable): horizontal distance X from the hawse to the anchor, the hawse's height h
+ * over it, S cable out, w its weight a metre in water → { H (N, horizontal pull), s (m hanging),
+ * T (N at the hawse), taut, lying (m on the bottom) }.
+ */
+export function elasticCatenary(X, h, S, w, EA) {
+  h = Math.max(0.05, h);
+  const straight = Math.hypot(X, h);
+  if (S <= h) {
+    // (shorter than the depth: up and down, the anchor hanging or being lifted)
+    const st = Math.max(0, straight - S);
+    const T = w * S + (EA / Math.max(1, S)) * st;
+    return { H: X > 0 ? (T * X) / straight : 0, s: S, T, V: w * S + (EA / Math.max(1, S)) * st * (h / straight), taut: true, lying: 0 };
+  }
+  const xAt = (H) => {
+    const a = H / w;
+    const s = Math.min(S, Math.sqrt(h * h + 2 * h * a));
+    return S - s + a * Math.asinh(s / a);
+  };
+  const Hmax = (w * (S * S - h * h)) / (2 * h);
+  const xMax = xAt(Hmax);
+  if (X >= xMax) {
+    // every metre of it off the bottom: then it stretches
+    const T0 = Math.hypot(Hmax, w * S);
+    const ext = X - xMax;
+    const k = EA / S;
+    const H = Hmax + k * ext * (X / Math.max(straight, 1e-3));
+    return { H, s: S, T: Math.hypot(H, w * S), V: w * S, taut: true, lying: 0, T0 };
+  }
+  if (X <= S - h) {
+    // slack: most of it lies on the bottom, the rest hangs from the hawse nearly straight down
+    const H = w * 0.02;
+    return { H, s: h, T: Math.hypot(H, w * h), V: w * h, taut: false, lying: S - h };
+  }
+  let lo = 1e-3, hi = Hmax;
+  for (let k = 0; k < 50; k++) {
+    const m = Math.sqrt(lo * hi);
+    if (xAt(m) < X) lo = m;
+    else hi = m;
+  }
+  const H = Math.sqrt(lo * hi);
+  const s = Math.min(S, Math.sqrt(h * h + 2 * h * (H / w)));
+  return { H, s, T: Math.hypot(H, w * s), V: w * s, taut: false, lying: S - s };
 }

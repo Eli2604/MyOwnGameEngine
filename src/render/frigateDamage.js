@@ -3,6 +3,7 @@ import { halfBreadth, railY, stemX, KEEL_Y } from '../ship/frigateLayout.js';
 import { villageMaterial } from './villageDrawing.js';
 import { mulberry32 } from '../sim/rng.js';
 import { patchShader } from './shaderPatch.js';
+import { sagAt } from '../sim/lines.js';
 
 /**
  * A frigate's damage drawn at sea (render/frigate.js FrigateDrawing; the damage itself:
@@ -577,7 +578,7 @@ export function grapnelLines(d, F, w, t) {
     let prev = null;
     for (let i = 0; i <= ROPE.seg; i++) {
       const s = i / ROPE.seg;
-      const c = [a[0] + (end[0] - a[0]) * s, a[1] + (end[1] - a[1]) * s - 4 * s * (1 - s) * slack, a[2] + (end[2] - a[2]) * s];
+      const c = sagAt(a, end, slack, s);
       const s2 = Math.min(1, (i + 1) / ROPE.seg), s1 = Math.max(0, (i - 1) / ROPE.seg);
       const T = [(end[0] - a[0]) * (s2 - s1), (end[1] - a[1]) * (s2 - s1) - 4 * slack * (s2 - s2 * s2 - s1 + s1 * s1), (end[2] - a[2]) * (s2 - s1)];
       const tl = Math.hypot(...T) || 1;

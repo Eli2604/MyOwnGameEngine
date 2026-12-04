@@ -4,6 +4,7 @@ import { rockSDF, sdfNormal } from '../models/climbRock.js';
 import { material } from './pbr.js';
 import { gymWallGroup, gymWallMaterials } from './climbGymWall.js';
 import { anchorOf } from '../ai/topRope.js';
+import { sagOfSlack, sagPoints } from '../sim/lines.js';
 import { lod } from './lod.js';
 
 /**
@@ -297,7 +298,10 @@ export class ClimbRockRenderer {
           seg(a, q, col);
           a = q;
         }
-        seg(a, belay, col);
+        // (the belayer pays out a little slack: it hangs in a bight from the lowest clip to his device: sim/lines.js)
+        const L = Math.hypot(belay[0] - a[0], belay[1] - a[1], belay[2] - a[2]);
+        const P = sagPoints(a, belay, Math.min(0.6, sagOfSlack(L, r.rope.slack ?? 0.3)), 6);
+        for (let k = 1; k < P.length; k++) seg(P[k - 1], P[k], col);
         continue;
       }
       const A = W(r.anchor);

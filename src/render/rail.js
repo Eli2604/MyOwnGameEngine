@@ -7,6 +7,7 @@ import { STATION, TRACK, CROSSING, RIVER, RAILWAY_LEN } from '../rail/plan.js';
 import { portSurface, SEA_Y } from '../models/portCoast.js';
 import { TRAIN } from '../rail/trainData.js';
 import { RigPointLight } from './lightRig.js';
+import { sagAt } from '../sim/lines.js';
 
 /**
  * The railway drawn (the props of models/rail.js: type 'rail', by `part`), modelled in the AAA
@@ -251,9 +252,8 @@ function drawLine(d, place) {
       let prev = null;
       for (let k = 0; k <= N; k++) {
         const f = k / N;
-        const x = xa + (xb - xa) * f;
-        const y = ya + (yb - ya) * f + 6.5 - 0.65 * 4 * f * (1 - f);
-        const q = [x, y, z];
+        const q = sagAt([xa, ya + 6.5, z], [xb, yb + 6.5, z], 0.65, f);
+        const x = q[0], y = q[1];
         if (prev) K.beam('galv', prev, q, 0.012, 0.012);
         if (k > 0 && k < N) {
           const cz = ca[2] + (cb[2] - ca[2]) * f, cy = ca[1] + (cb[1] - ca[1]) * f;

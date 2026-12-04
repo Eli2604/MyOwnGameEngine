@@ -4,6 +4,7 @@ import { buildRowBoatMesh } from './rowBoatMesh.js';
 import { toWorld } from '../sim/buoyancy.js';
 import { bodyStats, clearFlag } from '../sim/movingBody.js';
 import { BoatCrewRenderer } from './boatCrew.js';
+import { sagAt } from '../sim/lines.js';
 
 const LINE_N = 12;
 
@@ -113,9 +114,10 @@ export class FloatRenderer {
     const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     const sag = Math.sqrt(Math.max(0, mo.length * mo.length - d * d)) * 0.5;
     const pos = line.geometry.attributes.position;
+    const q = [0, 0, 0];
     for (let k = 0; k < LINE_N; k++) {
-      const t = k / (LINE_N - 1);
-      pos.setXYZ(k, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t);
+      sagAt(a, b, sag, k / (LINE_N - 1), null, null, q);
+      pos.setXYZ(k, q[0], q[1], q[2]);
     }
     pos.needsUpdate = true;
     line.visible = true;

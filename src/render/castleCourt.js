@@ -7,6 +7,7 @@ import { F_HIDDEN } from '../sim/world.js';
 import { jetPath, bridgeTip } from '../sim/castleCourt.js';
 import { mulberry32 } from '../sim/rng.js';
 import { patchShader } from './shaderPatch.js';
+import { sagAt } from '../sim/lines.js';
 
 /**
  * The castle's court and approach drawn (models/castleCourt.js, sim/castleCourt.js; PLAN3 BR),
@@ -684,7 +685,8 @@ export class CastleCourtDrawing {
           continue;
         }
         const t = (k + 0.5) / n;
-        v.set(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), z);
+        const sp = sagAt(a, b, sag, t);
+        v.set(sp[0], sp[1], z);
         e.set(k % 2 ? Math.PI / 2 : 0, 0, dir, 'ZYX');
         q.setFromEuler(e);
         M.setMatrixAt(k, m.compose(v, q, one));

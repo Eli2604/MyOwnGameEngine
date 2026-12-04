@@ -1,4 +1,5 @@
 import { onYard, clothNode, SAIL } from './sails.js';
+import { sagOfTension, sagOfSlack, sagPoints } from '../sim/lines.js';
 
 /**
  * The frigate's rigging under load (src/ship/frigateLayout.js rigging; the sails' forces:
@@ -135,15 +136,12 @@ export function sagLine(pts, T, r, g = [0, -1, 0], n = 9, slack = 0) {
     const gu = g[0] * u[0] + g[1] * u[1] + g[2] * u[2];
     const gp = [g[0] - gu * u[0], g[1] - gu * u[1], g[2] - gu * u[2]];
     const gl = Math.hypot(gp[0], gp[1], gp[2]);
-    let sag = gl > 1e-6 ? (w * gl * l * l) / (8 * Math.max(T, 1)) : 0;
-    if (slack > 0) sag = Math.max(sag, Math.sqrt((3 * l * slack * (l / Math.max(total, 1e-6))) / 8));
+    // (the one line simulation's static shapes: sim/lines.js)
+    let sag = gl > 1e-6 ? sagOfTension(w * gl, l, Math.max(T, 1)) : 0;
+    if (slack > 0) sag = Math.max(sag, sagOfSlack(l, slack * (l / Math.max(total, 1e-6))));
     sag = Math.min(sag, RIG.maxSag * l);
     const dir = gl > 1e-6 ? gp.map((x) => x / gl) : [0, -1, 0];
-    for (let q = 1; q <= m; q++) {
-      const t = q / m;
-      const s = 4 * sag * t * (1 - t);
-      out.push([a[0] + (b[0] - a[0]) * t + dir[0] * s, a[1] + (b[1] - a[1]) * t + dir[1] * s, a[2] + (b[2] - a[2]) * t + dir[2] * s]);
-    }
+    out.push(...sagPoints(a, b, sag, m, dir).slice(1));
   }
   return out;
 }
