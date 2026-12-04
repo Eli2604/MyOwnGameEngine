@@ -18,9 +18,9 @@ two, **M** a week, **L** more (a phase of its own).
 | # | System | Separate implementations | Priority | Effort |
 |---|---|---|---|---|
 | 1 | [Dynamic lights](#1-dynamic-lights-p1-m) | ~28 files make their own `PointLight`/`SpotLight`; 3 light pools (view's torches, lamps, flashlights) and sim/lights.js's list | P1 | M |
-| 2 | [The world's event list](#2-the-worlds-event-list-p1-s) | 1 list, ~15 consumers each with its own cursor and reset rule; never trimmed in a scene, spliced by two stages | P1 | S |
+| 2 | [The world's event list](#2-the-worlds-event-list-p1-s) | ~~1 list, ~15 consumers each with its own cursor and reset rule; never trimmed in a scene, spliced by two stages~~ Done (DZ: sim/events.js) | P1 | S |
 | 3 | [Renderer lifecycle](#3-renderer-lifecycle-on-a-scene-change-p1-m) | 118 renderers built by hand in render/view.js, 62 `setWorld` calls written out, 35 of 205 render modules with `dispose()` | P1 | M |
-| 4 | [Random numbers](#4-random-numbers-p1-m) | 1 seeded global stream shared by sim, render and audio (~800 `Math.random()` calls); ~35 local PRNG copies | P1 | M |
+| 4 | [Random numbers](#4-random-numbers-p1-m) | ~~1 seeded global stream shared by sim, render and audio (~800 `Math.random()` calls); ~35 local PRNG copies~~ Done (DZ: sim/rng.js `simRandom`) | P1 | M |
 | 5 | [Fire, smoke and particles drawn](#5-fire-smoke-and-particles-drawn-p1-l) | ~34 `THREE.Points` systems in ~30 files; fire drawn 7 ways, smoke 5 ways, splashes 3 pools | P1 | L |
 | 6 | ["What is at this point": ground and water lookups](#6-what-is-at-this-point-ground-and-water-lookups-p1-m) | ~20 ground-height functions, ~10 water-level functions | P1 | M |
 | 7 | [Participating media (volumes)](#7-participating-media-volumes-p2-l) | 5 separate ray-marched volumes: smoke, ground dust, fog banks, clouds, lamp beams | P2 | L |
@@ -100,6 +100,10 @@ outside it (a lint check).
 
 ## 2. The world's event list (P1, S)
 
+**Done** ([PLAN3 DZ](../plans/PLAN3.md#phase-dz--engine-core-one-event-queue-separate-random-streams-per-world-ids), branch `simCore`):
+sim/events.js, an EventList with a cursor per consumer ([the simulation core](sim-core.md#the-worlds-events-srcsimeventsjs));
+every consumer below moved onto it, the stages' splices through `trimEvents`. What follows is the audit as it was.
+
 **Implementations.** `world.events` (sim/world.js:169) is an array every part of the sim pushes to
 (`{ type, pos, time, ... }`). Each consumer keeps an index into it: render/view.js:2069
 `seenEvents`, render/enemies.js:769/820, render/flights.js:204, render/shards.js:43,
@@ -156,6 +160,12 @@ count live geometries: `renderer.info.memory`); put the 118 renderers in the set
 holds (workers, GPU air, intervals).
 
 ## 4. Random numbers (P1, M)
+
+**Done** ([PLAN3 DZ](../plans/PLAN3.md#phase-dz--engine-core-one-event-queue-separate-random-streams-per-world-ids), branch `simCore`):
+the simulation draws from its own stream `simRandom()` (sim/, ai/, ship/, city/: 328 sites), render and audio from
+the browser's Math.random; the local copies are one line each over sim/rng.js's generators, giving the same numbers
+([the simulation core](sim-core.md#random-numbers-srcsimrngjs)). Left: walk/ (the player's own code, per frame) and rig/.
+What follows is the audit as it was.
 
 **Implementations.** sim/rng.js replaces `Math.random` globally with a seeded sfc32 (main.js:85
 `seedRandom(...)`, saved with a snapshot: sim/snapshot.js:676). `Math.random()` is then called
@@ -548,12 +558,13 @@ What the four merges left, checked again on 2a9d3c37:
 
 ## Stability hazards
 
-1. **`world.events` is never trimmed** in a scene (sim/world.js:169; only stages and carWinter's own
-   list are): it grows for the session, and main.js:1030 `eventRows` filters all of it every HUD update.
-2. **Event cursors break when the list shrinks or the world changes**: rig/dragonStage.js:156 and
+1. ~~**`world.events` is never trimmed** in a scene (sim/world.js:169; only stages and carWinter's own
+   list are): it grows for the session, and main.js:1030 `eventRows` filters all of it every HUD update.~~
+   Done (DZ): bounded (8192 → 4096), the HUD through a cursor.
+2. ~~**Event cursors break when the list shrinks or the world changes**: rig/dragonStage.js:156 and
    rig/phoenixStage.js:144 splice it, rig/stage.js:3502 and rig/heliStage.js:130 empty it; of ~15
    consumers only render/shards.js:43 and render/smithy.js:414 reset; audio/sound.js:557's
-   `seenEvents` is reset only in `start()`. Missed flashes, sounds, shards (see 2).
+   `seenEvents` is reset only in `start()`. Missed flashes, sounds, shards (see 2).~~ Done (DZ): sim/events.js cursors.
 3. **GPU memory leaks on a scene change**: render/lamps.js:113 builds a new geometry and material per
    lamp each `setWorld` and only removes the old groups; catapult.js:34, trains.js:26, torches.js:97
    remove without `dispose()`; 35 of 205 render modules have a dispose. main.js:509 `load()` does not
@@ -561,27 +572,31 @@ What the four merges left, checked again on 2a9d3c37:
 4. **Lights added after the first frame recompile every lit shader** (render/lamps.js `pool()` on the
    first world with lamps, climbGym.js:428, campPower.js:346, furniture.js:56, frigate.js:1282,
    walk/walk.js:1347): a freeze of seconds on D3D when such a scene or object first shows.
-5. **Render and audio draw from the simulation's seeded stream** (main.js:85 installs it as
-   `Math.random`): a save or a test does not replay the same by frame rate and quality tier.
-6. **"0 means auto" parameters read with `??`** (the SUV mass 0 bug's pattern): sim/createSimulation.js:111
+5. ~~**Render and audio draw from the simulation's seeded stream** (main.js:85 installs it as
+   `Math.random`): a save or a test does not replay the same by frame rate and quality tier.~~ Done (DZ): `simRandom`.
+6. ~~**"0 means auto" parameters read with `??`** (the SUV mass 0 bug's pattern): sim/createSimulation.js:111
    `(P.floorTo ?? P.floors) - (P.floorFrom ?? 0)` with models/cityBuilding.js's `floorTo` 0 meaning "its
    top" gives a city interior of 0 or fewer floors when a zone's building sets `floorFrom` (main.js
    fills every param with its default); 25 params in models/ use 0 for "auto/none" (car `batteryKWh`,
    furniturePiece `width`, metalBar `flameRadius`, villageHouse `pitch`, island `pondRadiusZ`,
    seaLife `podSize` …): each reader should be checked for `> 0 ?` rather than `??`. A shared
-   `param(p, name, auto)` would make it one rule.
-7. **Module-level id counters** not reset per scene and not in the snapshot: ship/crew.js:394
+   `param(p, name, auto)` would make it one rule.~~ Done (DZ): the city interior through models/cityBuilding.js
+   `floorBand`; the other readers checked (`> 0` or `||`), and a test builds every model with its defaults filled in
+   and left out (the same, no NaN).
+7. ~~**Module-level id counters** not reset per scene and not in the snapshot: ship/crew.js:394
    `MAN_ID`, :1038 `TASK_ID`, sim/ordnance.js:96 `NEXT`, ai/helicopter.js:378 `NEXT` (`heli${n}`),
    physics/body.js:26 `BODY_ID`, physics/shapes.js:24: after a saved game is loaded into a fresh page,
    new ids start again at 1 and can equal loaded ones. Other module state kept across scenes:
    sim/climbGym.js:561 `CUR`, sim/groundEdit.js:17 `GROUND`/`LOOSE`, sim/clouds.js:203 `MAP`,
    ship/battle.js:131 `LAY`, ship/crew.js:114 `NAV`, audio/radio.js:9 `ctx` (58 files have
-   module-level `let`).
+   module-level `let`).~~ Done (DZ): sim/ids.js, the counters saved with a game and moved past the loaded ones;
+   groundEdit's, quake's and voyages' material caches rebuilt when a material is added, climbGym's `CUR` let go;
+   `MAP`, `LAY`, `NAV` are tables of constants (kept).
 8. **Shader patches overwrite each other**: 65 `onBeforeCompile =` assignments, 7 chain the previous
    one (10): a material patched twice silently loses the first patch.
-9. **Two functions named `stepBodies`** (sim/bodies.js, sim/bodyRagdoll.js:290) and two `groundTop`
+9. ~~**Two functions named `stepBodies`** (sim/bodies.js, sim/bodyRagdoll.js:290) and two `groundTop`
    (sim/groundContact.js:231, sim/groundEdit.js:40) with different meanings: an import from the wrong
-   file type-checks and runs.
+   file type-checks and runs.~~ Done (DZ): sim/bodyRagdoll.js `stepThrownBodies`, sim/groundEdit.js `isGroundTop`.
 10. **Intervals never cleared**: editor/editor.js:326 (`showScene` every 700 ms), editor/cinemaPanel.js:135,
     editor/patrolPanel.js:171, main.js:892 (7 `setInterval`, 3 `clearInterval`): app-lifetime today,
     leaks if a panel is ever rebuilt.
