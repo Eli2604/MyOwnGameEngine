@@ -725,9 +725,12 @@ export class EnemyRenderer {
     this.opNeeded = (world?.enemies?.length ?? 0) > 0 || !!world?.city;
     // (anyone in clothes by patterns, his own or his archetype's sculpt (a magician's robe): the bare body under
     // them sculpted with the soldier's, not when the first comes near; the figures not ready till it is in)
-    if (this.anatWorld !== world) {
+    // (again as people come: a gym's members arrive after the scene is in)
+    if (this.anatWorld !== world || this.anatN !== (world?.enemies?.length ?? 0)) {
+      const same = this.anatWorld === world;
       this.anatWorld = world;
-      this.anatNeeded = typeof window !== 'undefined' && typeof Worker !== 'undefined' && (world?.enemies ?? []).some((e) => !!dressOf(e, world).looks?.cloth);
+      this.anatN = world?.enemies?.length ?? 0;
+      this.anatNeeded = (same && this.anatNeeded) || (typeof window !== 'undefined' && typeof Worker !== 'undefined' && (world?.enemies ?? []).some((e) => !!dressOf(e, world).looks?.cloth));
       if (this.anatNeeded) prefetchAnat(loadAnatAssets);
     }
     if (this.op) return true;
