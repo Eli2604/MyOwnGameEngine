@@ -16,6 +16,7 @@ import { stepCanister } from './gas.js';
 import { projectileCandles } from './candleHits.js';
 import { waterAt } from './shake.js';
 import { blast } from './blast.js';
+import { stepProjectile } from './projectiles.js';
 import { bangAt, flashAt } from './senses.js';
 
 /**
@@ -399,17 +400,8 @@ export function stepProjectiles(sim, dt) {
       const steps = Math.min(60, Math.max(1, Math.ceil((Math.hypot(...g.v) * dt) / (0.5 * h))));
       for (let s = 0; s < steps; s++) {
         const sdt = dt / steps;
-        if (type === 'rocket' && g.age < (g.burn ?? 3)) {
-          const sp = Math.hypot(...g.v) || 1;
-          for (let c = 0; c < 3; c++) g.v[c] += (g.v[c] / sp) * 60 * sdt; // motor
-        }
-        if (GZ) {
-          gravityAt(w, g.p, GV);
-          for (let c = 0; c < 3; c++) g.v[c] += GV[c] * sdt;
-        } else g.v[1] -= 9.81 * sdt;
-        if (type === 'arrow') for (let c = 0; c < 3; c++) g.v[c] *= 1 - 0.02 * sdt;
-        const prev = g.p.slice();
-        for (let c = 0; c < 3; c++) g.p[c] += g.v[c] * sdt;
+        // (sim/projectiles.js: a rocket's motor, gravity (a zone's pull), an arrow's drag)
+        const prev = stepProjectile(g, sdt, { thrust: type === 'rocket' && g.age < (g.burn ?? 3) ? 60 : 0, gravity: GZ ? gravityAt(w, g.p, GV) : 9.81, decay: type === 'arrow' ? 0.02 : 0 });
         // a candle or a wall torch in its way (no voxels of their own: sim/candleHits.js): knocked off,
         // and the arrow, spent on it, drops; its burning rag lights a candle that is out as it passes
         if (type === 'arrow' && !g.spentOnCandle && projectileCandles(sim, prev, g.p, { burning: (g.burnLeft ?? 25) > 0 })) {

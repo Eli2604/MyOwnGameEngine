@@ -1,11 +1,13 @@
+import { stepProjectile } from './projectiles.js';
+
 /**
  * A bullet's flight: drag, gravity and the wind (exterior ballistics; pure, test/bulletFlight.test.js).
  * The shot itself stays a hitscan (sim/wounds.js shoot); this gives it the curve a long shot has:
  *
- *  - The round slows by its drag, a = −k·|v − wind|·(v − wind), k = ρ·Cd / (2·BC) with the
- *    ballistic coefficient BC (kg/m²: a G1 BC in lb/in² × 703) and a drag coefficient of ~0.5
- *    above the speed of sound, ~0.25 below it (a G1 projectile's, roughly). A 7.62 mm match round
- *    (BC 0.45) from a marksman rifle at 830 m/s keeps ~560 m/s at 500 m and drops ~2.5 m below
+ *  - The round slows by its drag, a = −k·|v − wind|·(v − wind), k = ρ·C_d(M)·π / (8·BC) with the
+ *    ballistic coefficient BC (kg/m²: a G1 BC in lb/in² × 703) and the G1 standard projectile's
+ *    drag coefficient at its Mach number (sim/projectiles.js, the one flight). A 7.62 mm match round
+ *    (BC 0.45) from a marksman rifle at 830 m/s keeps ~530 m/s at 500 m and drops ~2.4 m below
  *    its bore line there; the wind pushes it aside in proportion to the time it lags behind a
  *    flight in a vacuum (the lag rule: drift = wind × (t − R/v₀)).
  *  - The rifle is zeroed (ZERO, m: its sight's line crosses the round's path there); held on a
@@ -31,7 +33,6 @@ export const ROUNDS = {
 export const RHO = 1.2, C_SOUND = 343, GRAV = 9.81;
 
 const roundOf = (weapon) => ROUNDS[weapon] ?? ROUNDS.rifle;
-const kOf = (R, v) => (RHO * (v > C_SOUND * 1.05 ? 0.5 : v < C_SOUND * 0.95 ? 0.25 : 0.42)) / (2 * R.bc * 703.07);
 
 /** The world's wind as a vector (m/s), from the weather. */
 export function windVec(weather) {
@@ -53,19 +54,15 @@ export function flyRound(weapon, from, dir, o = {}) {
   const v0 = R.v * (o.velK ?? 1);
   const wind = o.wind ?? [0, 0, 0];
   const range = o.range ?? 1000, tMax = o.tMax ?? 6, dt = o.dt ?? 0.002, every = o.every ?? 5;
-  const p = from.slice();
-  const v = [d[0] * v0, d[1] * v0, d[2] * v0];
+  const b = { p: from.slice(), v: [d[0] * v0, d[1] * v0, d[2] * v0] };
+  const p = b.p, v = b.v;
+  const drag = { bc: R.bc, law: 'G1' };
   const pts = [[p[0], p[1], p[2], 0, v0]];
   let t = 0, i = 0;
   const hd = Math.hypot(d[0], d[2]) || 1;
   const down = () => ((p[0] - from[0]) * d[0] + (p[2] - from[2]) * d[2]) / hd;
   while (t < tMax) {
-    const rv = [v[0] - wind[0], v[1] - wind[1], v[2] - wind[2]];
-    const s = Math.hypot(rv[0], rv[1], rv[2]);
-    const k = kOf(R, s);
-    for (let c = 0; c < 3; c++) v[c] -= k * s * rv[c] * dt;
-    v[1] -= GRAV * dt;
-    for (let c = 0; c < 3; c++) p[c] += v[c] * dt;
+    stepProjectile(b, dt, { drag, wind, gravity: GRAV });
     t += dt;
     i++;
     const sp = Math.hypot(v[0], v[1], v[2]);

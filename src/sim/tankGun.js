@@ -1,5 +1,6 @@
 import { MATERIALS, MAT } from './materials.js';
 import { blast } from './blast.js';
+import { stepProjectile } from './projectiles.js';
 import { launchVoxel } from './vessels.js';
 import { shockwave } from './impact.js';
 import { addDecal } from './wounds.js';
@@ -76,15 +77,13 @@ export function ballisticEl(R, dy, v) {
  */
 export function dropAt(R, el, kind = 'he') {
   const S = ROUNDS[kind] ?? ROUNDS.he;
-  let x = 0, y = 0, vx = S.v0 * Math.cos(el), vy = S.v0 * Math.sin(el), t = 0;
+  let x = 0, y = 0, t = 0;
+  const b = { p: [0, 0, 0], v: [S.v0 * Math.cos(el), S.v0 * Math.sin(el), 0] };
   const h = 1 / 240;
   while (t < S.life) {
-    const sp = Math.hypot(vx, vy);
-    const k = Math.exp(-S.k * sp * h);
-    vy -= G * h;
-    vx *= k;
-    vy *= k;
-    const x1 = x + vx * h, y1 = y + vy * h;
+    stepProjectile(b, h, { drag: { L: 1 / S.k } }); // (sim/projectiles.js, as it flies)
+    const vx = b.v[0], vy = b.v[1];
+    const x1 = b.p[0], y1 = b.p[1];
     t += h;
     if (x1 >= R) {
       const f = (R - x) / (x1 - x || 1);
@@ -186,12 +185,8 @@ function flyRound(sim, ctx, g, dt) {
     const h = Math.min(left, SEG / Math.max(sp, 1));
     left -= h;
     g.t += h;
-    // gravity and the drag over this piece (the drag on the speed, along the flight)
-    const k = Math.exp(-S.k * sp * h);
-    const prev = g.p.slice();
-    g.v[1] -= G * h;
-    for (let i = 0; i < 3; i++) g.v[i] *= k;
-    for (let i = 0; i < 3; i++) g.p[i] += g.v[i] * h;
+    // gravity and the drag over this piece (the drag on the speed, along the flight: sim/projectiles.js)
+    const prev = stepProjectile(g, h, { drag: { L: 1 / S.k } });
     const seg = [g.p[0] - prev[0], g.p[1] - prev[1], g.p[2] - prev[2]];
     const L = len(seg);
     const d = seg.map((x) => x / (L || 1));

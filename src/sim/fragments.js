@@ -6,6 +6,7 @@ import { blastThrow } from './bodyHarm.js';
 import { stanceOf } from './anatomy.js';
 import { markDamaged } from './collapse.js';
 import { blastAt, tntOf } from './blastLaw.js';
+import { stepProjectile } from './projectiles.js';
 
 /**
  * Fragments that hit (PLAN3 DC): a cased charge's (a grenade's, a shell's, a rocket's) casing
@@ -250,11 +251,12 @@ export function stepFragments(sim, dt) {
     f.age += dt;
     let v = Math.hypot(...f.v);
     if (f.age > FRAG.life || v < 60) continue;
-    // (the drag over this step: v' = v / (1 + v dt / L) from dv/dt = −v² / L)
+    // (the drag over this step: v' = v / (1 + v dt / L) from dv/dt = −v² / L, gravity, the step's
+    // mean velocity: sim/projectiles.js; committed below if nothing is in the way)
+    const nx = { p: f.p.slice(), v: f.v.slice() };
+    stepProjectile(nx, dt, { drag: { L: f.L }, mid: true });
     const v1 = v / (1 + (v * dt) / f.L);
-    const k = v1 / v;
-    const vm = [f.v[0] * (1 + k) * 0.5, f.v[1] * (1 + k) * 0.5 - 9.81 * dt * 0.5, f.v[2] * (1 + k) * 0.5];
-    const q = [f.p[0] + vm[0] * dt, f.p[1] + vm[1] * dt, f.p[2] + vm[2] * dt];
+    const q = nx.p;
     const seg = Math.hypot(q[0] - f.p[0], q[1] - f.p[1], q[2] - f.p[2]);
     const dir = [(q[0] - f.p[0]) / (seg || 1), (q[1] - f.p[1]) / (seg || 1), (q[2] - f.p[2]) / (seg || 1)];
     // the first man on its way
@@ -293,7 +295,7 @@ export function stepFragments(sim, dt) {
       continue;
     }
     f.p = q;
-    f.v = [f.v[0] * k, f.v[1] * k - 9.81 * dt, f.v[2] * k];
+    f.v = nx.v;
     if (w.size && (q[0] < 0 || q[2] < 0 || q[1] < 0 || q[0] > w.size[0] || q[2] > w.size[2] || q[1] > w.size[1] + 20)) continue;
     keep.push(f);
   }

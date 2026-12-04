@@ -40,6 +40,7 @@ import { boatShot, holeBoat, boatBlast, toLocal as boatLocal, stopMotor, seatWor
 import { toWorld as hullToWorld } from './buoyancy.js';
 import { raySolid, bulletHole, wound } from './wounds.js';
 import { blast } from './blast.js';
+import { stepProjectile } from './projectiles.js';
 import { heliRayHit, heliToWorld } from '../ai/helicopter.js';
 import { vehicleKind } from '../ai/vehicleSides.js';
 import { xorshift32 } from './rng.js';
@@ -111,26 +112,15 @@ export function stepOrdnance(ctx, dt) {
     g.t += dt;
     const S = g.spec ?? {};
     if (g.type === 'flare') {
-      // a flare: falls slowly under its little chute of drag, burns out
-      g.v[1] -= G * dt;
-      for (let i = 0; i < 3; i++) g.v[i] *= Math.exp(-1.6 * dt);
-      for (let i = 0; i < 3; i++) g.p[i] += g.v[i] * dt;
+      // a flare: falls slowly under its little chute of drag, burns out (sim/projectiles.js)
+      stepProjectile(g, dt, { decay: 1.6 });
       if (g.t < (S.burn ?? 4.5)) keep.push(g);
       continue;
     }
-    const prev = g.p.slice();
+    // its flight (sim/projectiles.js): a missile as it steers itself; a round or a rocket by gravity,
+    // its drag, a rocket's motor along its way
     if (g.type === 'missile') steerMissile(ctx, g, dt);
-    else {
-      // the motor (a rocket): along its way
-      if (g.type === 'rocket' && g.t < (S.burn ?? 1)) {
-        const d = norm(g.v);
-        for (let i = 0; i < 3; i++) g.v[i] += d[i] * (S.accel ?? 600) * dt;
-      }
-      g.v[1] -= G * dt;
-      const k = Math.exp(-(S.drag ?? 0.2) * dt);
-      for (let i = 0; i < 3; i++) g.v[i] *= k;
-    }
-    for (let i = 0; i < 3; i++) g.p[i] += g.v[i] * dt;
+    const prev = stepProjectile(g, dt, g.type === 'missile' ? { gravity: 0 } : { thrust: g.type === 'rocket' && g.t < (S.burn ?? 1) ? (S.accel ?? 600) : 0, decay: S.drag ?? 0.2 });
     const seg = sub(g.p, prev);
     const L = len(seg);
     if (L < 1e-6) {

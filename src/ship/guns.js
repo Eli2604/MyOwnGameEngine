@@ -1,3 +1,4 @@
+import { stepProjectile, sphereCd } from '../sim/projectiles.js';
 /**
  * The frigate's guns (src/ship/frigateLayout.js guns): 26 eighteen-pounders on the gun deck, ten
  * eight-pounders on the quarterdeck and forecastle, each on its truck carriage, held to the side
@@ -45,13 +46,8 @@ const GRAV = 9.81;
 const RHO_AIR = 1.2;
 const SOUND = 340;
 
-/** The drag coefficient of a sphere at Mach M. */
-export function sphereCd(M) {
-  if (M < 0.6) return 0.47;
-  if (M < 1.0) return 0.47 + (M - 0.6) * 0.95;
-  if (M < 1.4) return 0.85 + (M - 1.0) * 0.12;
-  return Math.max(0.8, 0.9 - (M - 1.4) * 0.08);
-}
+/** The drag coefficient of a sphere at Mach M (sim/projectiles.js). */
+export { sphereCd };
 
 export function makeGun(G) {
   return {
@@ -279,16 +275,9 @@ export function stepBall(b, dt, { water, hit = null, strike = null, seg = 8 }, e
     const h = Math.min(left, seg / Math.max(sp, 1));
     left -= h;
     b.t += h;
-    const k = (0.5 * RHO_AIR * sphereCd(sp / SOUND) * A) / b.m;
-    const p0 = b.p.slice();
-    // (gravity and the drag on the speed along its path: exact for the drag over the piece)
-    const decay = 1 / (1 + k * sp * h);
-    b.v[0] *= decay;
-    b.v[1] = b.v[1] * decay - GRAV * h;
-    b.v[2] *= decay;
-    b.p[0] += b.v[0] * h;
-    b.p[1] += b.v[1] * h;
-    b.p[2] += b.v[2] * h;
+    // (gravity and the drag on the speed along its path, a sphere's by its Mach number: exact for the
+    // drag over the piece: sim/projectiles.js)
+    const p0 = stepProjectile(b, h, A > 0 ? { drag: { m: b.m, A, law: 'sphere', c: SOUND }, gravity: GRAV } : { gravity: GRAV });
     // the world in the way
     if (hit) {
       const H = hit(p0, b.p);
