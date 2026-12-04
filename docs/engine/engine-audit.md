@@ -30,7 +30,7 @@ two, **M** a week, **L** more (a phase of its own).
 | 11 | [Editor stages](#11-editor-stages-p2-l) | 5 extra WebGLRenderers with their own lights and exposure (rig, camp, groups, objects, model library) | P2 | L |
 | 12 | [Blast physics](#12-blast-physics-p2-m) | ~~3 overpressure/impulse fits (+1 inline copy), ~12 blast entry points~~ Done (EF: sim/blast.js `blast`, sim/blastLaw.js `blastAt`) | P2 | M |
 | 13 | [Rays and projectiles](#13-rays-through-the-voxels-and-projectiles-p2-m) | ~~4 voxel DDAs; ~7 projectile integrators~~ Done (EF: sim/raycast.js `walkCells`, sim/projectiles.js `stepProjectile`); per-kind ray hits | P2 | M |
-| 14 | [Ropes, cables and sag](#14-ropes-cables-and-sag-p2-m) | 6 catenary/sag copies; `world.ropes` drawn straight | P2 | M |
+| 14 | [Ropes, cables and sag](#14-ropes-cables-and-sag-p2-m) | ~~6 catenary/sag copies; `world.ropes` drawn straight~~ Done (EG: sim/lines.js, one line simulation for ropes, cables, chains and cloth); the frigate's rigging lines as static shapes | P2 | M |
 | 15 | [Glass shards](#15-glass-shards-p2-s) | 2 shard renderers for one break | P2 | S — **done (EA)** |
 | 16 | [Quality tiers](#16-quality-tiers-outside-renderqualityjs-p2-s) | 10 tier tables outside render/quality.js | P2 | S — **done (EA)**, but the metre LODs |
 | 17 | [Clock, day and sun](#17-clock-day-and-sun-p3-s) | ~~3 `clockOf`, `hourOf`, a fixed 7–19 day, `sunNow` probing 6 places~~ Done (EH: sim/clock.js `timeOf`) | P3 | S |
@@ -542,6 +542,22 @@ DX left "the laundry is drawn swaying … nothing yet for a capsule to push".
 mass and load; a static catenary for the long, still ones; drawn by one tube renderer.
 **Migration:** the catenary helper first (S: the six copies); then `world.ropes` as real ropes with
 anchors (the rappel TODO item).
+
+**Done (EG, branch `ropes`;** [docs/engine/physics-and-sound.md "One line simulation"](physics-and-sound.md#one-line-simulation-ropes-cables-chains-and-cloth-plan3-eg)**):**
+sim/lines.js (not sim/rope.js: ai/rope.js is the men on the ropes), one XPBD solver in small steps for every
+line (`makeLine`: fibre ropes, steel wire rope, chains, cords and wire by `LINE_KINDS`; tension, breaking,
+cutting by `CUTS`, heat, anchors, the ground, voxels, bodies, wind) and the hanging cloth (`makeCloth`: the
+same solver on a grid, `CLOTHS`), its chains solved directly; `world.lines` stepped by `stepLines` within a
+budget by tier. `world.ropes` are anchored lines (ai/ropeLines.js), drawn as tubes with their lay
+(render/ropes.js). The static shapes (`catenaryPoints`, `sagPoints`, `sagAt`, `sagOfTension`, `sagOfSlack`,
+`elasticCatenary`) under ship/anchors.js `catenary`, ship/rigging.js `sagLine`, render/frigateDamage.js (the
+grapnel lines), render/frigateSail.js (the anchor cable), render/rail.js (the messenger wire),
+render/castleCourt.js, render/floats.js, render/climbRock.js. render/crashDamage.js `sagOf` is a car body's
+sag, not a line's: left. The laundry is cloth of the solver now (sim/hangingCloth.js: two-way with the
+bodies). Left: sim/clothDrape.js (cloth on a body) and ship/sails.js (sails) are still their own solvers; the
+frigate's rigging lines (and a parted one, render/shipWreckage.js) as static shapes in her frame; the climbing
+ropes routed through their quickdraws (a sliding constraint), the crane's spreader ropes (harbour/terminal.js:
+a pendulum), the helicopter's hoist and the tow cables (none yet).
 
 ## 15. Glass shards (P2, S)
 

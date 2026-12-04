@@ -1,82 +1,403 @@
 import * as THREE from 'three';
-import { ropeEnds, ropePoint } from '../ai/rope.js';
+import { ropePoint } from '../ai/rope.js';
+import { cellWhole, lineAt } from '../sim/lines.js';
 
 /**
- * The world's ropes and cables (world.ropes: ai/rope.js, models/rope.js, a helicopter's): each a
- * line from its top to its bottom as it hangs now (a moving top every frame): a fast rope thick
- * and dark, a zipline's steel cable thin and grey, a rappel rope olive. A rappel rope someone is
- * on is the figure's own (operator/rig.js draws it through his hands), so it is not drawn here
- * then; a man on a zipline hangs from a pulley on the cable over his hands.
+ * The world's lines and hanging cloth (world.lines: sim/lines.js, the one line simulation), drawn as
+ * they are now, every frame:
+ *  - a rope or a cable: a tube along its points with its lay in its shading (three strands of a
+ *    laid rope twisting round it, a braid's crossing, a kernmantle's sheath flecks, a wire rope's
+ *    strands), never thinner than about a pixel from the camera; parted where it has parted (a
+ *    wire rope's ends splayed: frayed);
+ *  - a chain: its links (an instanced torus, each turned a quarter to the one before), tinted by
+ *    their heat (dull red to orange past the glow);
+ *  - a cloth: its sheet (the grid's cells that are whole: cut, torn and burnt cells gone), both
+ *    sides, a weave in its colour;
+ *  - a rappel rope's rigging: the sling and carabiner round its anchor (or the drilled bolt's
+ *    hanger, the steel eye), the edge protector where it goes over the edge; a man on a rope
+ *    holds it through his hands (operator/rig.js draws that stretch: here it is left out round
+ *    his hold, ai/ropeLines.js R.lineS); a man on a zipline hangs from a pulley on the cable.
+ * update(camera): the camera for the thinnest a line is drawn; the world's world.lines.
  */
-const STYLE = {
-  fastrope: { r: 0.022, color: '#2b2a24' },
-  zipline: { r: 0.007, color: '#8a8f94' },
-  rappel: { r: 0.0055, color: '#2f3527' },
-};
 const UP = new THREE.Vector3(0, 1, 0);
+const SIDES = 6;
+const tmpC = new THREE.Color();
+const HOT = new THREE.Color(1, 0.38, 0.08);
+
+let weave = null;
+function weaveTexture() {
+  if (weave || typeof document === 'undefined') return weave;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  if (!ctx) return null;
+  ctx.fillStyle = '#dcdcdc';
+  ctx.fillRect(0, 0, 64, 64);
+  for (let k = 0; k < 64; k += 2) {
+    ctx.fillStyle = `rgba(255,255,255,${0.25 + (0.2 * ((k * 37) % 7)) / 7})`;
+    ctx.fillRect(k, 0, 1, 64);
+    ctx.fillStyle = `rgba(0,0,0,${0.06 + (0.05 * ((k * 53) % 5)) / 5})`;
+    ctx.fillRect(0, k, 64, 1);
+  }
+  weave = new THREE.CanvasTexture(c);
+  weave.wrapS = weave.wrapT = THREE.RepeatWrapping;
+  weave.colorSpace = THREE.SRGBColorSpace;
+  return weave;
+}
+
+/** The shade of a line's surface at angle th round it, s m along it, by its look (its lay). */
+export function layShade(look, th, s, d) {
+  const lay = Math.max(0.02, d * 3.5); // (one twist of the strands every ~3.5 diameters)
+  const tw = (s / lay) * 2 * Math.PI;
+  switch (look) {
+    case 'laid':
+      return 0.68 + 0.32 * Math.pow(Math.abs(Math.cos(1.5 * (th - tw))), 0.6);
+    case 'wire':
+      return 0.7 + 0.3 * Math.abs(Math.cos(3 * (th - tw)));
+    case 'braid':
+      return 0.8 + 0.2 * Math.sign(Math.cos(4 * th + tw * 1.3) * Math.cos(4 * th - tw * 1.3));
+    case 'kernmantle':
+      return 0.84 + 0.16 * Math.cos(8 * th + tw * 2) * Math.cos(2 * th - tw * 0.5);
+    default:
+      return 0.9 + 0.1 * Math.cos(2 * th + tw);
+  }
+}
 
 export class RopeRenderer {
   constructor(parent) {
     this.group = new THREE.Group();
     parent.add(this.group);
-    this.geo = new THREE.CylinderGeometry(1, 1, 1, 8, 1, true);
-    this.mats = Object.fromEntries(Object.entries(STYLE).map(([k, s]) => [k, new THREE.MeshStandardMaterial({ color: s.color, roughness: k === 'zipline' ? 0.4 : 0.9, metalness: k === 'zipline' ? 0.7 : 0 })]));
-    this.meshes = new Map(); // rope -> mesh
+    this.lines = new Map(); // net -> { mesh, n, version }
+    this.cloths = new Map();
+    this.linkGeo = new THREE.TorusGeometry(1, 0.28, 6, 12).scale(1, 1.45, 1);
+    this.linkMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.85, roughness: 0.45 });
+    this.links = null;
     this.pulleyGeo = new THREE.TorusGeometry(0.05, 0.018, 6, 12);
     this.pulleyMat = new THREE.MeshStandardMaterial({ color: '#555b60', metalness: 0.8, roughness: 0.35 });
     this.pulleys = [];
-    this.a = new THREE.Vector3();
-    this.b = new THREE.Vector3();
+    this.rigs = new Map(); // rope -> group (sling, carabiner, edge protector)
+    this.gearMats = {
+      steel: new THREE.MeshStandardMaterial({ color: '#9aa0a6', metalness: 0.9, roughness: 0.3 }),
+      sling: new THREE.MeshStandardMaterial({ color: '#2a4f8a', roughness: 0.85 }),
+      pad: new THREE.MeshStandardMaterial({ color: '#202020', roughness: 0.95 }),
+    };
+    this.cam = new THREE.Vector3();
+    this.haveCam = false;
+    this.pegGeo = new THREE.BoxGeometry(0.012, 0.07, 0.02);
+    this.pegMat = new THREE.MeshStandardMaterial({ color: 0xb8925a, roughness: 0.7 });
+    this.pegs = null;
   }
 
   setWorld(world) {
     this.world = world;
-    for (const m of this.meshes.values()) this.group.remove(m);
-    this.meshes.clear();
+    for (const L of this.lines.values()) this.group.remove(L.mesh);
+    for (const C of this.cloths.values()) this.group.remove(C.mesh);
+    for (const g of this.rigs.values()) this.group.remove(g);
+    this.lines.clear();
+    this.cloths.clear();
+    this.rigs.clear();
   }
 
-  update() {
+  update(camera = null) {
     const w = this.world;
-    const ropes = w?.ropes ?? [];
+    if (camera) {
+      camera.getWorldPosition(this.cam);
+      this.haveCam = true;
+    }
+    const nets = w?.lines ?? [];
     const riders = [...(w?.enemies ?? []), ...(w?.ropeRiders ?? [])].filter((e) => e.rope);
     // gone from the world: their meshes go too
-    for (const [r, m] of this.meshes)
+    for (const M of [this.lines, this.cloths])
+      for (const [N, L] of M)
+        if (!nets.includes(N)) {
+          this.group.remove(L.mesh);
+          L.mesh.geometry.dispose();
+          M.delete(N);
+        }
+    const chains = [], pegs = [];
+    for (const N of nets) {
+      if (N.type === 'cloth') this.drawCloth(N, pegs);
+      else if (N.kind?.look === 'chain') chains.push(N);
+      else this.drawLine(N, riders);
+    }
+    this.drawChains(chains);
+    this.drawPegs(pegs);
+    this.drawRigging(w);
+    this.drawPulleys(riders);
+  }
+
+  /** A rope or a cable: its tube. */
+  drawLine(N, riders) {
+    let L = this.lines.get(N);
+    const n = N.n, K = N.kind;
+    if (!L || L.n !== n) {
+      if (L) this.group.remove(L.mesh);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * SIDES * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * SIDES * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      const col = new Float32Array(n * SIDES * 3);
+      const base = new THREE.Color(K.color ?? '#888888');
+      for (let k = 0; k < n; k++)
+        for (let j = 0; j < SIDES; j++) {
+          const f = layShade(K.look, (j / SIDES) * 2 * Math.PI, k * N.seg, K.d);
+          col.set([base.r * f, base.g * f, base.b * f], (k * SIDES + j) * 3);
+        }
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: K.metal ? 0.38 : 0.88, metalness: K.metal ? 0.75 : 0 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.frustumCulled = false;
+      this.group.add(mesh);
+      L = { mesh, n, version: -1 };
+      this.lines.set(N, L);
+    }
+    const geo = L.mesh.geometry;
+    if (L.version !== N.version) {
+      // the quads of the unbroken segments
+      const idx = [];
+      for (let c = 0; c < n - 1; c++) {
+        if (N.broken[c]) continue;
+        for (let j = 0; j < SIDES; j++) {
+          const a = c * SIDES + j, b = c * SIDES + ((j + 1) % SIDES), d = a + SIDES, e = b + SIDES;
+          idx.push(a, d, b, b, d, e);
+        }
+      }
+      geo.setIndex(idx);
+      L.version = N.version;
+    }
+    // the stretch a man holds through his hands is the figure's (operator/rig.js)
+    let h0 = Infinity, h1 = -Infinity;
+    for (const e of riders)
+      if (e.rope.rope?.line === N && e.rope.lineS != null && e.rope.kind !== 'zipline') {
+        h0 = Math.min(h0, e.rope.lineS - 0.9);
+        h1 = Math.max(h1, e.rope.lineS + 1.4);
+      }
+    const P = geo.attributes.position.array, Nn = geo.attributes.normal.array, x = N.x;
+    let r0 = K.d / 2;
+    if (this.haveCam) {
+      // (no thinner than about a pixel from the camera: a 1 cm rope 10 m off breaks into dots)
+      const m = n >> 1;
+      const dist = Math.hypot(x[m * 3] - this.cam.x, x[m * 3 + 1] - this.cam.y, x[m * 3 + 2] - this.cam.z);
+      r0 = Math.max(r0, 0.0006 * dist);
+    }
+    let px = 1, py = 0, pz = 0; // (the frame carried along: no twist from one ring to the next)
+    for (let k = 0; k < n; k++) {
+      const a = Math.max(0, k - 1), b = Math.min(n - 1, k + 1);
+      let tx = x[b * 3] - x[a * 3], ty = x[b * 3 + 1] - x[a * 3 + 1], tz = x[b * 3 + 2] - x[a * 3 + 2];
+      const tl = Math.hypot(tx, ty, tz) || 1;
+      tx /= tl;
+      ty /= tl;
+      tz /= tl;
+      const d = px * tx + py * ty + pz * tz;
+      let sx = px - d * tx, sy = py - d * ty, sz = pz - d * tz;
+      let sl = Math.hypot(sx, sy, sz);
+      if (sl < 1e-4) {
+        sx = Math.abs(ty) < 0.9 ? -tz : 0;
+        sy = Math.abs(ty) < 0.9 ? 0 : tz;
+        sz = Math.abs(ty) < 0.9 ? tx : -ty;
+        sl = Math.hypot(sx, sy, sz) || 1;
+      }
+      sx /= sl;
+      sy /= sl;
+      sz /= sl;
+      px = sx;
+      py = sy;
+      pz = sz;
+      const ux = ty * sz - tz * sy, uy = tz * sx - tx * sz, uz = tx * sy - ty * sx;
+      const s = k * N.seg;
+      const hid = s > h0 && s < h1;
+      const end = (k > 0 && N.broken[k - 1]) || (k < n - 1 && N.broken[k]);
+      const r = hid ? 0 : end && K.family === 'wire' ? r0 * 1.8 : r0;
+      for (let j = 0; j < SIDES; j++) {
+        const th = (j / SIDES) * 2 * Math.PI, c = Math.cos(th), si = Math.sin(th);
+        const nx = sx * c + ux * si, ny = sy * c + uy * si, nz = sz * c + uz * si;
+        const v = (k * SIDES + j) * 3;
+        P[v] = x[k * 3] + nx * r;
+        P[v + 1] = x[k * 3 + 1] + ny * r;
+        P[v + 2] = x[k * 3 + 2] + nz * r;
+        Nn[v] = nx;
+        Nn[v + 1] = ny;
+        Nn[v + 2] = nz;
+      }
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.attributes.normal.needsUpdate = true;
+  }
+
+  /** Every chain's links: one instanced torus. */
+  drawChains(chains) {
+    let count = 0;
+    for (const N of chains) count += Math.ceil(N.length / (N.kind.link ?? 0.03)) + 1;
+    if (!count) {
+      if (this.links) this.links.visible = false;
+      return;
+    }
+    if (!this.links || this.links.instanceMatrix.count < count) {
+      if (this.links) this.group.remove(this.links);
+      this.links = new THREE.InstancedMesh(this.linkGeo, this.linkMat, Math.max(256, Math.ceil(count * 1.5)));
+      this.links.castShadow = true;
+      this.links.frustumCulled = false;
+      this.group.add(this.links);
+    }
+    const I = this.links;
+    const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Q2 = new THREE.Quaternion(), S = new THREE.Vector3(), T = new THREE.Vector3(), D = new THREE.Vector3();
+    const p = [0, 0, 0], q = [0, 0, 0];
+    let k = 0;
+    for (const N of chains) {
+      const K = N.kind, pitch = K.link ?? 0.03, d = K.d;
+      const base = new THREE.Color(K.color);
+      const nl = Math.floor(N.length / pitch);
+      for (let i = 0; i < nl && k < I.instanceMatrix.count; i++) {
+        const s0 = i * pitch, s1 = s0 + pitch;
+        const c = Math.min(N.nSeg - 1, Math.floor(s0 / N.seg));
+        if (N.broken[c]) continue;
+        lineAt(N, s0, p);
+        lineAt(N, s1, q);
+        D.set(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+        const l = D.length() || 1;
+        D.multiplyScalar(1 / l);
+        Q.setFromUnitVectors(UP, D);
+        // (each link a quarter turn on the one before, round the chain's line)
+        Q2.setFromAxisAngle(UP, i % 2 ? Math.PI / 2 : 0);
+        Q.multiply(Q2);
+        T.set((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2);
+        // (a link: outer length ~5 d, outer width ~3.5 d)
+        S.set(d * 1.25, (pitch * 0.82) / 1.45 + d * 0.2, d * 1.25);
+        M.compose(T, Q, S);
+        I.setMatrixAt(k, M);
+        const g = Math.max(0, Math.min(1, ((N.heat[c] || 20) - (K.heat?.glow ?? 550) + 150) / 500));
+        I.setColorAt(k, tmpC.copy(base).lerp(HOT, g));
+        k++;
+      }
+    }
+    I.count = k;
+    I.visible = k > 0;
+    I.instanceMatrix.needsUpdate = true;
+    if (I.instanceColor) I.instanceColor.needsUpdate = true;
+  }
+
+  /** The pegs holding the wash on its line. */
+  drawPegs(pegs) {
+    if (!pegs.length) {
+      if (this.pegs) this.pegs.visible = false;
+      return;
+    }
+    if (!this.pegs || this.pegs.instanceMatrix.count < pegs.length) {
+      if (this.pegs) this.group.remove(this.pegs);
+      this.pegs = new THREE.InstancedMesh(this.pegGeo, this.pegMat, Math.max(64, pegs.length * 2));
+      this.pegs.castShadow = true;
+      this.pegs.frustumCulled = false;
+      this.group.add(this.pegs);
+    }
+    const M = new THREE.Matrix4();
+    pegs.forEach((p, k) => this.pegs.setMatrixAt(k, M.makeTranslation(p[0], p[1] + 0.012, p[2])));
+    this.pegs.count = pegs.length;
+    this.pegs.visible = true;
+    this.pegs.instanceMatrix.needsUpdate = true;
+  }
+
+  /** A cloth: its sheet as it hangs now (its pegs into pegs). */
+  drawCloth(N, pegs = []) {
+    for (const [k, P] of N.pins) if (P.kind === 'peg') pegs.push([N.x[k * 3], N.x[k * 3 + 1], N.x[k * 3 + 2]]);
+    let C = this.cloths.get(N);
+    const cols = N.cols, rows = N.rows;
+    if (!C) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N.n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+      const uv = new Float32Array(N.n * 2);
+      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) uv.set([(i * N.dx) / 0.12, 1 - (j * N.dy) / 0.12], (i + j * cols) * 2);
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(N.color), map: weaveTexture(), roughness: 0.92, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = false;
+      this.group.add(mesh);
+      C = { mesh, version: -1 };
+      this.cloths.set(N, C);
+    }
+    const geo = C.mesh.geometry;
+    if (C.version !== N.version) {
+      const idx = [];
+      for (let j = 0; j < rows - 1; j++)
+        for (let i = 0; i < cols - 1; i++) {
+          if (!cellWhole(N, i, j)) continue;
+          const a = i + j * cols, b = a + 1, c = a + cols, d = c + 1;
+          idx.push(a, c, b, b, c, d);
+        }
+      geo.setIndex(idx);
+      C.version = N.version;
+    }
+    geo.attributes.position.array.set(N.x);
+    geo.attributes.position.needsUpdate = true;
+    geo.computeVertexNormals();
+  }
+
+  /** A rappel rope's rigging: the sling and carabiner round the anchor (or the bolt's hanger, the eye), the edge protector. */
+  drawRigging(w) {
+    const ropes = (w?.ropes ?? []).filter((r) => r.kind === 'rappel' && r.line);
+    for (const [r, g] of this.rigs)
       if (!ropes.includes(r)) {
-        this.group.remove(m);
-        this.meshes.delete(r);
+        this.group.remove(g);
+        this.rigs.delete(r);
       }
     for (const r of ropes) {
-      let m = this.meshes.get(r);
-      if (!m) {
-        m = new THREE.Mesh(this.geo, this.mats[r.kind] ?? this.mats.rappel);
-        m.castShadow = true;
-        m.frustumCulled = false;
-        this.meshes.set(r, m);
-        this.group.add(m);
+      if (this.rigs.has(r)) continue;
+      const g = new THREE.Group();
+      const A = r.anchor ?? { p: r.top, kind: 'eye' };
+      const n = r.out ?? [0, 1];
+      const yaw = Math.atan2(n[0], n[1]);
+      // the carabiner (an oval of steel) where the rope is clipped
+      const biner = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.006, 6, 14).scale(0.7, 1.15, 1), this.gearMats.steel);
+      biner.position.set(A.p[0] + n[0] * 0.06, A.p[1], A.p[2] + n[1] * 0.06);
+      biner.rotation.set(Math.PI / 2, 0, yaw);
+      g.add(biner);
+      if (A.sling) {
+        // a sling round the structure (a chimney, a railing, a beam, a vent pipe, a heavy unit)
+        const sl = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 5, 18), this.gearMats.sling);
+        sl.position.set(A.p[0] - n[0] * 0.1, A.p[1], A.p[2] - n[1] * 0.1);
+        sl.rotation.set(Math.PI / 2, 0, 0);
+        sl.scale.set(1, 0.6, 1);
+        g.add(sl);
+      } else {
+        // a bolt's hanger (drilled) or the eye: a small steel plate on the roof
+        const pl = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.012, 0.08), this.gearMats.steel);
+        pl.position.set(A.p[0], A.p[1] - 0.03, A.p[2]);
+        pl.rotation.y = yaw;
+        g.add(pl);
       }
-      const [top, bot] = ropeEnds(r);
-      this.a.set(top[0], top[1], top[2]);
-      this.b.set(bot[0], bot[1], bot[2]);
-      const d = this.b.clone().sub(this.a), L = d.length();
-      m.visible = L > 1e-3 && !(r.kind === 'rappel' && riders.some((e) => e.rope.rope === r && e.rope.phase !== 'hook'));
-      if (!m.visible) continue;
-      const rad = (STYLE[r.kind] ?? STYLE.rappel).r;
-      m.position.copy(this.a).addScaledVector(d, 0.5);
-      m.scale.set(rad, L, rad);
-      m.quaternion.setFromUnitVectors(UP, d.normalize());
+      if (r.edge) {
+        // the edge protector over the corner, the rope through it
+        const pad = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 0.3), this.gearMats.pad);
+        pad.position.set(r.edge[0] - n[0] * 0.05, r.edge[1] - 0.012, r.edge[2] - n[1] * 0.05);
+        pad.rotation.y = yaw;
+        g.add(pad);
+        const lip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.012), this.gearMats.pad);
+        lip.position.set(r.edge[0] + n[0] * 0.005, r.edge[1] - 0.11, r.edge[2] + n[1] * 0.005);
+        lip.rotation.y = yaw;
+        g.add(lip);
+      }
+      this.group.add(g);
+      this.rigs.set(r, g);
     }
-    // the pulleys over the men on a zipline
+  }
+
+  /** The pulleys over the men on a zipline. */
+  drawPulleys(riders) {
     const zip = riders.filter((e) => e.rope.kind === 'zipline' && e.rope.phase !== 'fall');
     while (this.pulleys.length < zip.length) {
       const p = new THREE.Mesh(this.pulleyGeo, this.pulleyMat);
       this.pulleys.push(p);
       this.group.add(p);
     }
+    const q = [0, 0, 0];
     this.pulleys.forEach((p, k) => {
       const e = zip[k];
       p.visible = !!e;
       if (!e) return;
-      const q = ropePoint(e.rope.rope, e.rope.s);
+      const N = e.rope.rope.line;
+      if (N && e.rope.lineS != null) lineAt(N, e.rope.lineS, q);
+      else q.splice(0, 3, ...ropePoint(e.rope.rope, e.rope.s));
       p.position.set(q[0], q[1] + 0.02, q[2]);
       p.rotation.set(0, e.yaw ?? 0, 0);
       p.rotateY(Math.PI / 2);

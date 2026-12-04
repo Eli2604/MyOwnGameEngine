@@ -1327,6 +1327,134 @@ their plain decay (no BC given them), the wind is the caller's to give (only the
 **Measured** (node, the same scene before and after, interleaved runs, `%TEMP%/claude/blastRays-work/bench.mjs`):
 see PLAN3 EF.
 
+## One line simulation: ropes, cables, chains and cloth (PLAN3 EG)
+
+Every rope, cable, chain, cord and every piece of hanging cloth is a **net** of the one solver in
+sim/lines.js (pure logic, no three.js; drawn by render/ropes.js): points held by distance
+constraints, stepped by XPBD in small steps (each step split into `sub` substeps of one pass;
+Macklin et al. 2019). A line's segments, and each column of a cloth, are solved together as a chain
+(a direct tridiagonal solve, twice a substep: Deul et al. 2018), so a heavy load on a light rope, a
+stiff steel cable and a long curtain converge in one go without stretching; the rest (bending,
+shear, the rows) take one Gauss–Seidel pass. A rope only pulls (its multiplier kept ≤ 0). The
+tension on every segment is the multiplier, T = −λ/h².
+
+- **Lines** (`makeLine({ kind, points, length, seg, pins, loads, touch, voxels, tail })`): points
+  `seg` m apart along the path as laid (longer than the path: on along `tail`, default down). Per
+  kind (`LINE_KINDS`): diameter d, mass a metre, breaking load, axial stiffness EA (the stretch at T
+  is T/EA), bending EI (a beam's stiffness on the middle point of each pair of segments, a push
+  only: it straightens, it does not hold a shape), a chain's `maxBend` a joint (rigid links that
+  bend only so far, no stiffness below it), drag across it, its family (what cuts it: `CUTS`), its
+  heat (`burn` °C: a fibre rope burns or melts through; `weak` °C: steel loses strength from there,
+  to 8 % at 1000 °C; `glow`), its look (render/ropes.js) and colour.
+
+  | kind | what | d | kg/m | breaks at | EA | stretch at 80 kg |
+  |---|---|---|---|---|---|---|
+  | manila, hemp | natural fibre, laid | 24 mm | 0.42, 0.45 | 48, 40 kN | 120, 130 kN | 0.65 % |
+  | nylon | stretches, stores energy | 12 mm | 0.09 | 25 kN | 42 kN | 1.9 % |
+  | static | climbing and rappel, kernmantle | 10.5 mm | 0.07 | 30 kN | 40 kN | 2 % |
+  | dynamic | climbing, catches a fall | 9.8 mm | 0.062 | 22 kN | 9.8 kN | 8 % |
+  | dyneema | very strong, little stretch | 12 mm | 0.09 | 110 kN | 3.1 MN | 0.03 % |
+  | fastrope | a helicopter's 40 mm braid | 40 mm | 0.95 | 120 kN | 600 kN | 0.13 % |
+  | wire, cable | steel wire rope 6×19 on a steel core | 10, 12 mm | 0.4, 0.58 | 65, 93 kN | 3.9, 5.6 MN | 0.02 % |
+  | chain, ironChain | steel links 10 mm; iron 16 mm, rusted | | 2.2, 5.6 | 63, 120 kN | 20, 40 MN | ~0 |
+  | cord, clothesline, wireThin | paracord; a washing line; 2 mm steel wire | 4, 4, 2 mm | | 2.5, 1.5, 1.2 kN | | |
+
+  Wire ropes also have `minR` (the least radius over a sheave) and `kinkR`; a chain its link pitch.
+- **What cuts what** (`CUTS`: a bite of damage on the segment, parted at 1): a blade parts a fibre
+  rope at once, nicks a steel cable (0.04), does nothing to a chain; a cable cutter, a grinder, a
+  torch take any of them; bolt cutters a chain (a cable cutter hardly); a round takes 0.55 of a
+  fibre rope's strands, 0.3 of a wire rope's, half a link (two shots at one link and a load breaks it
+  there). `cutLine(N, c, tool)`, `cutNear(N, p, tool, r)`, `cutAlong(N, a, b, tool, r)` (a stroke:
+  for a line the first segment it crosses, for a cloth every constraint along it), `biteOf`. A tool
+  that does not bite leaves a `lineCutFailed` event.
+- **Breaking**: a segment's strength is the breaking load × its damage left × its heat
+  (`strengthLeft`); past it the line parts there, once a step (at the weakest point: the load is off
+  it then), both ends recoiling with the stored energy (v = T/√(EA·μ): a steel cable under load
+  whips, `danger` past 12 m/s; its ends fray). Event `lineParted` { kind, family, why ('load',
+  'cut', 'fire'), T, whip, danger, fray, s, pos }. `piecesOf(N)`: the pieces between the breaks.
+- **Anchors** (`setPin(N, s | point, at, { strength, voxel, kind })`, `unpin`): a fixed point, a
+  function (a rigid body, a vehicle, a hand or a harness, another net's point) or an object whose
+  `.p` is followed; `voxel`: the anchor's voxel must stay solid (a chimney, a wall: gone, the pin
+  goes, `lineAnchorGone`); `strength`: it lets go past that pull (a peg, a curtain ring, a bolt:
+  `lineAnchorPulled`, `clothPinPulled`). `addLoad(N, s, kg)`: a load on a point.
+- **Collisions**: the ground under each point (sim/ground.js `groundAt`, down from just over the
+  point, through what is hidden, plants and trees; read again every 8 steps, a few points a step),
+  the voxels (`voxels: true`: a point that went into a solid is put back where it was: it lies
+  along the wall, over the edge), the bodies (`touch: true`; `bodiesOf(sim)`: the men, the player,
+  the dogs and `world.lineBodies`, as upright capsules from sim/bodies.js's discs): a point pushed
+  out of the capsule by the masses (two-way: what it took is in `N.push`, a Map body → N), dragged
+  along a little with him.
+- **Wind** (`envOf(sim)`): the air grid where the world has one (sim/airAt.js), else the weather's
+  wind by height (the profile the air model lays on) with slow gusts and a flutter, as a drag
+  across a line and on a cloth's face.
+- **Heat**: `env.tempAt(p)` (the world's temperature in the air cell there) heats each segment
+  towards it in ~5 s; a fibre rope past its `burn` loses strength fast and parts (`why: 'fire'`).
+- **Readings**: `tensionAt(N, s)`, `maxTension(N)`, `lineAt(N, s)`, `lengthNow(N)`, `pointOf`.
+- **Throwing a coil** (`throwCoil(N, from, p, vel)`): the free part (past point `from`) as a coil
+  at p moving at vel: it falls and runs out by the simulation.
+
+**Cloth** (`makeCloth({ material, origin, u, v, width, height, spacing, wet, pins, pinTop,
+pinStrength, touch, color, burnt })`): a grid (`cols` × `rows`) of the same solver: structural
+constraints across and down, shear diagonals, a push-only bend over every two; the columns solved
+as chains. `CLOTHS`: cotton, linen, canvas, silk, wool, nylon, polyester, leather, pvc (a
+tarpaulin, a strip curtain): areal mass, strength a metre of width, stiffness, bending, drag; wet
+(water per dry weight) adds its mass, and changes its strength by `wetStrength` (cotton and linen a
+little stronger wet, silk, wool and nylon weaker). A constraint past its strength tears
+(`clothTorn`) and weakens the ones round it (a nick runs into a rip, three a step at most); a cut
+(`clothCut`), a round (`roundThroughLines`: a hole where it passes) and a blast (`blastLines`:
+pushed, shredded close) break constraints; `N.burnt(p)` (sim/hangingCloth.js: its voxels burnt
+away, sim/cloth.js) breaks them where its fire is. `cellWhole(N, i, j)`: the renderer's cells;
+`clothPoint(N, i, j)`.
+
+**In the world** (`world.lines`; `addNet`, `removeNet`; `stepLines(sim, dt)` from sim/simulation.js
+after the men on the ropes): nets near the camera (`world.eye`) step fully, between `near` and `far`
+every `slowEvery` steps, past `far` they freeze (unless something that moves holds them: a man on
+it, a helicopter), within the tier's `ms` (`LINE_TIERS` by `world.lineTier`, the view's quality
+preset): ultra 70 / 220 m, 3 ms; high 50 / 160 m, 2 ms; medium 35 / 120 m, 1.5 ms; low 25 / 80 m,
+1 ms; lowest 15 / 50 m, 0.6 ms. A net at rest sleeps (no wind, its pins still, not hot) until a pin
+moves, a body comes near, it is cut or a blast reaches it. `world.lineStats` { nets, awake, points,
+ms }. Their events go to world.events with a name.
+
+- **The world's ropes** (ai/ropeLines.js): each `world.ropes` entry (ai/rope.js's contract is
+  unchanged: top, bottom, kind) gets its line (`rope.line`, `lineOfRope`), kept each step by
+  `syncRopeLines` (from ai/rope.js stepRopes). A rappel rope (`static`) runs from its **anchor**
+  (`rope.anchor`: a structure it is slung round, found by ai/ropeTeam.js `anchorFor`: a chimney, a
+  railing, a beam, a vent pipe, a parapet, a heavy unit by the voxel's material, with a sling and a
+  carabiner; else a bolt drilled into the roof 0.8 m back; a model's: its steel eye) along the roof
+  to the **edge** (over an edge protector: pinned there) and down the wall, the rest of the kit's
+  length (`ROPE_KIT` 30 m, longer where the drop needs it) piled at the foot. Lowered by a man
+  (`rope.lowered`) it leaves his hands as a coil (`throwCoil`) and falls and runs out by the
+  simulation. A man on it holds it at his harness (`m.rope.lineS`: his place on it from the
+  anchor): taut above him, slack below; the stretch through his hands is the figure's
+  (operator/rig.js, render/enemies.js `ropeDrawEnds`). Left hanging after; `pullDown(sim, rope)`
+  lets go of it at the anchor (it slides over the edge and falls; out of world.ropes). A fast rope
+  (`fastrope`) hangs from its top (a helicopter's door: it swings under it; cut loose, its top is
+  let go and it falls); a zipline is a steel `cable` pinned at both ends, the rider's pulley on it.
+- **Built nets** (sim/hangingCloth.js `addBuiltNets`, from models/voxelizer.js: a model's
+  `built.lines` and `built.cloths`): a line (laid in its catenary when longer than its ends are
+  apart) and its pins; a cloth with its pieces (`shape`: the cells outside them are not cloth: a
+  shirt's sleeves, the legs of jeans), folded over its line (`fold`: a sheet hanging both sides) and
+  pegged to it (`pegs`: its points on the line's, the line loaded with its weight: it sags under the
+  wash). models/clothesline.js gives its line and its wash so; models/rope.js `span`: any kind of
+  line between two posts (a chain across a road, a steel cable).
+- **Rounds and blasts**: sim/wounds.js `shoot` passes every shot through `roundThroughLines` (a
+  rope's strands, a link, a hole in cloth); sim/blast.js `blast` calls `blastLines`.
+
+**Static shapes** (no simulation: long still lines, drawings): `catenaryParam(span, h, L)`,
+`catenaryPoints(a, b, L, n)` (a line's exact catenary for its length), `sagOfTension(w, l, T)`
+(w·l²/8T), `sagOfSlack(l, slack)` (√(3·l·slack/8)), `sagPoints(a, b, sag, n, dir, side)` and
+`sagAt` (the parabola), `elasticCatenary(X, h, S, w, EA)` (a cable lying on the bottom: the
+frigate's anchors). Users: ship/rigging.js `sagLine` (the frigate's rigging), ship/anchors.js
+`catenary`, render/frigateSail.js (the anchor cable falling), render/frigateDamage.js (the grapnel
+lines), render/rail.js (the messenger wire), render/castleCourt.js (the drawbridge's chains),
+render/floats.js (the moorings), render/climbRock.js (a lead rope's slack to the belayer).
+
+**Measured** (node; the machine shared): a 30 m static rope (121 points) 0.13 ms a step; a 1.5 ×
+1 m curtain (150 points) 0.2 ms; the garden's washing line and its five pieces of wash (745 points)
+1.1 ms a step in a 3 m/s wind, nothing once at rest in still air. The catenary of a manila rope
+(10 m over 8 m) sags 2.655 m against the formula's 2.654, its tension at the supports within 1 %;
+nylon under 80 kg stretches 1.86 % (W/EA 1.87 %), steel 0.02 %, a dynamic rope 8.1 %.
+
 ## Known limits
 
 - Nature's forces (PLAN3 CZ): a quake's building damage is by material, not by the structure's

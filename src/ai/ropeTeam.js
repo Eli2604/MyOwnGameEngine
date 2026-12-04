@@ -75,6 +75,7 @@ import { stepClimb } from './recoil.js';
 import { considerWindow, stepWindowEntry, stepWindowTask } from './windowEntry.js';
 import { simRandom } from '../sim/rng.js';
 import { idCounter } from '../sim/ids.js';
+import { MATERIALS } from '../sim/materials.js';
 
 /** Overwatch at the foot: how far out (off a wall, in the open), the arc either side of straight out, the hold after the last man, the paces, the look-out distance, the bursts. */
 export const WATCH = { r: 4.5, rFast: 5, arc: 1.25, linger: 2.0, aimWalk: 1.0, run: 2.6, look: 12, burst: 0.7, pause: [1.2, 2.4] };
@@ -127,17 +128,28 @@ export function edgeAhead(S, p, n, reach = 1.5) {
   return { E, n: n.slice(), g };
 }
 
-/** Something solid to tie off to near the edge (a parapet, a post, a rail), else the edge itself (a sling round the roof's edge). */
-function anchorFor(S, E, n) {
+/** What a structure on a roof is, by its material (the anchor a rope is slung round). */
+const ANCHOR_OF = { brick: 'chimney', steel: 'railing', iron: 'railing', aluminium: 'vent pipe', concrete: 'parapet', stone: 'parapet', wood: 'beam' };
+/**
+ * Something solid to tie off to near the edge (a chimney, a railing, a beam, a vent pipe, a heavy
+ * unit, a parapet: a sling round it and a carabiner), else a bolt drilled into the roof back from
+ * the edge (ai/ropeLines.js: the rope runs from it over an edge protector).
+ */
+export function anchorFor(S, E, n) {
   const solid = solidOf(S);
   const t = [-n[1], n[0]];
+  const w = S.world;
   for (let back = 0.3; back <= 1.8; back += 0.3)
     for (const side of [0, 0.5, -0.5, 1, -1])
       for (let h = 0.25; h <= 1.0; h += 0.25) {
         const q = [E[0] - n[0] * back + t[0] * side, E[1] + h, E[2] - n[1] * back + t[1] * side];
-        if (solid(q[0], q[1], q[2])) return { p: q, kind: 'structure' };
+        if (solid(q[0], q[1], q[2])) {
+          const i = w?.voxelAt ? w.voxelAt(q[0], q[1], q[2]) : -1;
+          const name = i >= 0 && w.mat ? MATERIALS[w.mat[i]]?.name : null;
+          return { p: q, kind: 'structure', what: ANCHOR_OF[name] ?? (h <= 0.5 ? 'heavy unit' : 'structure'), sling: true };
+        }
       }
-  return { p: [E[0] - n[0] * 0.15, E[1], E[2] - n[1] * 0.15], kind: 'edge' };
+  return { p: [E[0] - n[0] * 0.8, E[1] + 0.02, E[2] - n[1] * 0.8], kind: 'bolt', what: 'a bolt drilled into the roof' };
 }
 
 const ropeIds = idCounter('teamRope'); // (sim/ids.js: saved with a game)

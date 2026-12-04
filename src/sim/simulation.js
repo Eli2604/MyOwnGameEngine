@@ -89,6 +89,7 @@ import { PhoenixAI } from '../ai/phoenix.js';
 import { SquadAI } from '../ai/squad.js';
 import { periodMan, periodWords, periodShout } from '../ai/comms.js';
 import { stepRopes } from '../ai/rope.js';
+import { stepLines } from './lines.js';
 import { nearestDoor } from './doors.js';
 import { stepSignalFlares, considerFlares } from './signalFlares.js';
 import { lowerRope } from '../ai/ropeTeam.js';
@@ -675,6 +676,8 @@ export class Simulation {
     if (w.seaSpawns?.length) stepSea(this, dt); // sharks, fish schools, octopuses, crabs, rays; kelp and seagrass laid out (sim/seaLife.js)
     // men on ropes and cables (ai/rope.js): rappelling, fast-roping (a helicopter's rope), on a zipline; the player's stand-in too
     if (w.ropes?.length || w.ropeRiders?.length) stepRopes(this, dt);
+    // every rope, cable, chain, cord and hanging cloth (sim/lines.js: one line simulation)
+    if (w.lines?.length) stepLines(this, dt);
     if (w.signalFlares?.length || w.flareBeams?.length) stepSignalFlares(this, dt); // signal and illumination flares: flight, light, landing, who sees them
     lap('dragons, phoenix, flights, helicopters');
     if (w.dragons.length) this.dragonAI.step(dt);

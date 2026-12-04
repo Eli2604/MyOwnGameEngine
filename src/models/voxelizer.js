@@ -14,6 +14,7 @@ import { landOwners, stripGround, isTakeover } from './groundTakeover.js';
 import { placeSmithy } from '../sim/smithy.js';
 import { placeGroundCover } from '../sim/groundCover.js';
 import { spotToWorld, voyageToWorld } from '../voyage/spots.js';
+import { addBuiltNets } from '../sim/hangingCloth.js';
 
 /**
  * Primitive shapes, defined in a model's local frame (metres, y up, origin at
@@ -429,8 +430,10 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   // ropes and cables (models/rope.js; ai/rope.js): their ends in the world, a rappel rope's way out from the wall turned with the object
   (built.ropes ?? []).forEach((r, k) => {
     const out = r.out && dirToWorld([r.out[0], 0, r.out[1]]);
-    (world.ropes ??= []).push({ ...r, id: r.id ?? `rope-${ownerIndex}-${k}`, top: toWorld(...r.top), bottom: toWorld(...r.bottom), ...(out ? { out: [out[0], out[2]] } : {}), owner: ownerIndex });
+    (world.ropes ??= []).push({ ...r, id: r.id ?? `rope-${ownerIndex}-${k}`, top: toWorld(...r.top), bottom: toWorld(...r.bottom), ...(out ? { out: [out[0], out[2]] } : {}), ...(r.anchor ? { anchor: { ...r.anchor, p: toWorld(...r.anchor.p) } } : {}), owner: ownerIndex });
   });
+  // lines and hanging cloth (sim/hangingCloth.js: the one line simulation's nets in world.lines): a washing line and its wash
+  if (built.lines?.length || built.cloths?.length) addBuiltNets(world, built, toWorld, dirToWorld, ownerIndex);
   for (const s of built.inertSystems ?? []) world.inertSystems.push({ ...s, p: toWorld(...s.p), fired: false });
   // a window (models/window.js): its params and its place (origin at its sill's middle, across it, out of it: sim/windows.js)
   // a weather zone (models/weatherZone.js): its settings and its place (sim/weatherZones.js)

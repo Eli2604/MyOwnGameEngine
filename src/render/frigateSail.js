@@ -4,6 +4,7 @@ import { resampleSail, spread } from '../ship/sails.js';
 import { linePointsNow, sagLine } from '../ship/rigging.js';
 import { runOf } from '../ship/guns.js';
 import { cablePoints } from '../ship/anchors.js';
+import { sagOfSlack, sagPoints } from '../sim/lines.js';
 import { worldToShip } from '../ship/hullDynamics.js';
 import { setHoles, setTorn, setLaunchAway, launchModel, tearMaterial, grapnelLines } from './frigateDamage.js';
 import { boatPlaces, rowPhase, BOAT_STROKE } from '../ship/tactics.js';
@@ -262,14 +263,9 @@ function drawAnchor(d, ship, a, S) {
 
 /** Falling: the cable hangs from the hawse in a loose bight down to the anchor. */
 function straight(a, b, len) {
-  const pts = [];
   const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-  const sag = Math.min(4, Math.sqrt(Math.max(0, (3 * L * Math.max(0, len - L)) / 8)));
-  for (let k = 0; k < 24; k++) {
-    const t = k / 23;
-    pts.push([a[0] + (b[0] - a[0]) * t + sag * 0.3 * Math.sin(Math.PI * t), a[1] + (b[1] - a[1]) * t - 4 * sag * t * (1 - t), a[2] + (b[2] - a[2]) * t]);
-  }
-  return pts;
+  const sag = Math.min(4, sagOfSlack(L, Math.max(0, len - L)));
+  return sagPoints(a, b, sag, 23, null, [sag * 0.3, 0, 0]);
 }
 
 function makeCable(d) {

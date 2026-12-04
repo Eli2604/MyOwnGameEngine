@@ -1,3 +1,4 @@
+import { elasticCatenary } from '../sim/lines.js';
 /**
  * The frigate's ground tackle (src/ship/frigateLayout.js anchors, capstan): two bower anchors of
  * 2.4 t at the catheads, their hemp cables (17 cm, 219 m) in through the hawse holes, round the
@@ -49,47 +50,10 @@ export function makeAnchor(A) {
 /**
  * The cable's catenary: horizontal distance X from the hawse to the anchor, the hawse's height h
  * over it, S cable out, w its weight a metre in water → { H (N, horizontal pull), s (m hanging),
- * T (N at the hawse), taut, lying (m on the bottom) }.
+ * T (N at the hawse), taut, lying (m on the bottom) } (sim/lines.js elasticCatenary: the one line
+ * simulation's static shapes).
  */
-export function catenary(X, h, S, w = ANCHOR.wSub, EA = ANCHOR.EA) {
-  h = Math.max(0.05, h);
-  const straight = Math.hypot(X, h);
-  if (S <= h) {
-    // (shorter than the depth: up and down, the anchor hanging or being lifted)
-    const st = Math.max(0, straight - S);
-    const T = w * S + (EA / Math.max(1, S)) * st;
-    return { H: X > 0 ? (T * X) / straight : 0, s: S, T, V: w * S + (EA / Math.max(1, S)) * st * (h / straight), taut: true, lying: 0 };
-  }
-  const xAt = (H) => {
-    const a = H / w;
-    const s = Math.min(S, Math.sqrt(h * h + 2 * h * a));
-    return S - s + a * Math.asinh(s / a);
-  };
-  const Hmax = (w * (S * S - h * h)) / (2 * h);
-  const xMax = xAt(Hmax);
-  if (X >= xMax) {
-    // every metre of it off the bottom: then it stretches
-    const T0 = Math.hypot(Hmax, w * S);
-    const ext = X - xMax;
-    const k = EA / S;
-    const H = Hmax + k * ext * (X / Math.max(straight, 1e-3));
-    return { H, s: S, T: Math.hypot(H, w * S), V: w * S, taut: true, lying: 0, T0 };
-  }
-  if (X <= S - h) {
-    // slack: most of it lies on the bottom, the rest hangs from the hawse nearly straight down
-    const H = w * 0.02;
-    return { H, s: h, T: Math.hypot(H, w * h), V: w * h, taut: false, lying: S - h };
-  }
-  let lo = 1e-3, hi = Hmax;
-  for (let k = 0; k < 50; k++) {
-    const m = Math.sqrt(lo * hi);
-    if (xAt(m) < X) lo = m;
-    else hi = m;
-  }
-  const H = Math.sqrt(lo * hi);
-  const s = Math.min(S, Math.sqrt(h * h + 2 * h * (H / w)));
-  return { H, s, T: Math.hypot(H, w * s), V: w * s, taut: false, lying: S - s };
-}
+export const catenary = (X, h, S, w = ANCHOR.wSub, EA = ANCHOR.EA) => elasticCatenary(X, h, S, w, EA);
 
 /** The catenary's points from the hawse (world) down to the anchor (world), n of them (for drawing). */
 export function cablePoints(hawse, anchor, H, S, w = ANCHOR.wSub, n = 24, bottomY = null) {

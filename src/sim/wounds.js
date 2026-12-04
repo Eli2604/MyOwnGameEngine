@@ -18,6 +18,7 @@ import { timeRateAt } from './timeZones.js';
 import { markDamaged } from './collapse.js';
 import { simRandom } from './rng.js';
 import { walkCells } from './raycast.js';
+import { roundThroughLines } from './lines.js';
 
 /** A round's way into a time zone slower than this: it crawls through it as a projectile (sim/explosions.js 'round'). */
 export const CRAWL_RATE = 0.6;
@@ -300,6 +301,8 @@ export function shoot(sim, from, dir, opts = {}) {
     }
   }
   const maxT = wall ? wall.t : range;
+  // ropes, cables, chains and cloth on its way (sim/lines.js): a strand or a link taken, a hole
+  if (w.lines?.length && !opts.inZone) roundThroughLines(w, from, d, maxT);
   // people along the ray before the wall
   let best = null;
   for (let t = opts.crawling || opts.quiet ? 0 : seg ? 0.03 : 0.2; t < maxT; t += 0.05) {

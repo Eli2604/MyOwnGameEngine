@@ -17,6 +17,7 @@ import { SquadViz } from '../operator/squadviz.js';
 import { radioSay, shoutSay, flashBang } from '../audio/radio.js';
 import { driveFromAI } from '../operator/drive.js';
 import { ropeEnds } from '../ai/rope.js';
+import { ropeDrawEnds } from '../ai/ropeLines.js';
 import { carriesCoil } from '../ai/ropeTeam.js';
 import { PACE } from '../ai/patrol.js';
 import { lod, updateEvery } from './lod.js';
@@ -1093,7 +1094,7 @@ export class EnemyRenderer {
     // on a rock face (ai/climbAI.js): a still body under the IK that puts his hands and feet on the holds
     if (e.onRock) name = 'idle';
     // on a rope (ai/rope.js): the figure's rope runs from its anchor to its end (rappelling, fast-roping)
-    if (e.rope && e.rope.kind !== 'zipline') [f.ropeTop, f.ropeTail] = ropeEnds(e.rope.rope);
+    if (e.rope && e.rope.kind !== 'zipline') [f.ropeTop, f.ropeTail] = e.rope.rope.line ? ropeDrawEnds(e, e.rope.rope) : ropeEnds(e.rope.rope);
     else f.ropeTop = f.ropeTail = null;
     if (e.previewAnim && !e.dead) {
       // the editor's animation overlay (editor/animations.js): the clip asked for, again each time it is asked
