@@ -4,6 +4,7 @@ import { rideHorse, dismountHorse } from '../ai/riding.js';
 import { fireNear } from './fear.js';
 import { shoot } from './wounds.js';
 import { loudNoise, playerNow, defendAgainst } from './animals.js';
+import { simRandom } from './rng.js';
 
 /**
  * Men on animals (PLAN3 Z, the user's knights and Hannibal's elephants; models/cavalry.js): knights
@@ -159,7 +160,7 @@ function stepMember(sim, G, a, i, alive, dt, now) {
   const spook = fire ? { from: fire.p } : boom && boom.d < 25 && !usedTo(G, boom, now) ? { from: boom.p } : null;
   if (elephants && fire && !a.amok) {
     const dx = a.p[0] - fire.p[0], dz = a.p[2] - fire.p[2];
-    a.amok = { until: now + 20 + Math.random() * 10, dir: Math.atan2(dx, dz), swerveT: now };
+    a.amok = { until: now + 20 + simRandom() * 10, dir: Math.atan2(dx, dz), swerveT: now };
     (w.events ??= []).push({ type: 'elephantAmok', pos: a.p.slice(), time: now, name: a.species }, { type: 'trumpet', pos: a.p.slice(), time: now, name: a.species });
     emitSound(w, { pos: a.p.slice(), loudness_dB: 104, kind: 'trumpet', source: a });
   }
@@ -167,7 +168,7 @@ function stepMember(sim, G, a, i, alive, dt, now) {
   if (a.amok && now < a.amok.until) {
     // amok: away from the fire at its amble, swerving; whoever is in its way is trampled
     const M = a.amok;
-    if (now >= M.swerveT) (M.swerveT = now + 2 + Math.random() * 2), (M.dir += (Math.random() - 0.5) * 1.6);
+    if (now >= M.swerveT) (M.swerveT = now + 2 + simRandom() * 2), (M.dir += (simRandom() - 0.5) * 1.6);
     const ahead = [a.p[0] + Math.sin(M.dir) * 10, a.p[1], a.p[2] + Math.cos(M.dir) * 10];
     if (ahead[0] < 3 || ahead[2] < 3 || ahead[0] > w.size[0] - 3 || ahead[2] > w.size[2] - 3) M.dir += Math.PI * 0.75;
     goal = ahead;
@@ -339,11 +340,11 @@ function placeRiders(sim, a, now) {
       if (!m || m.dead || !m.archer || !T || T.dead) continue;
       const d = hd(m.p, T.p);
       if (d > 45 || now < (m.loosedT ?? -9) + 2.5) continue;
-      m.loosedT = now + Math.random() * 0.5;
+      m.loosedT = now + simRandom() * 0.5;
       m.yaw = Math.atan2(T.p[0] - m.p[0], T.p[2] - m.p[2]);
       const from = [m.p[0], m.p[1] + 1.5, m.p[2]];
       if (T.isPlayer) {
-        if (Math.random() < 0.35) (sim.world.playerHits ??= []).push({ zone: 'torso', time: now, from, weapon: 'arrow' });
+        if (simRandom() < 0.35) (sim.world.playerHits ??= []).push({ zone: 'torso', time: now, from, weapon: 'arrow' });
       // (over the others in the howdah, not through them: the king beside him was shot dead in it)
       } else shoot(sim, from, [T.p[0] - from[0], T.p[1] + 1.2 - from[1], T.p[2] - from[2]], { shooter: m, weapon: 'arrow', range: 50, ignore: (e) => e.mount === a || a.riders.includes(e) });
     }

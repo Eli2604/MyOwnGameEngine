@@ -5,6 +5,7 @@ import { predatorThreat, courageOf, hurtOf, splashNear, loudestAt } from './fear
 import { lodOf, defendAgainst, playerNow, preyKey } from './animals.js';
 import { layoutCetaceans, stepCetaceans } from './cetaceans.js';
 import { makeBoidSchool, stepBoidSchool, coastSchool, scatterSchool, BALLS, ballRadius } from './fishSchool.js';
+import { simRandom, parkMiller } from './rng.js';
 
 /**
  * Sea life (models/seaLife.js), laid out on the real bed and stepped; drawn by render/seaLife.js.
@@ -106,10 +107,7 @@ function menInWater(sim) {
 
 /* ────────────────────────────── the layout ────────────────────────────── */
 
-function rng(seed) {
-  let s = Math.floor(seed * 9973) % 2147483647 || 1;
-  return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-}
+const rng = (seed) => parkMiller(seed);
 const hash2 = (i, k, s) => {
   let n = (Math.imul(i, 374761393) + Math.imul(k, 668265263) + Math.imul(s, 982451653)) | 0;
   n = Math.imul(n ^ (n >>> 13), 1274126177);
@@ -561,11 +559,11 @@ function sharkThink(sim, a, dt, men) {
         const H = a.home;
         const R = a.range ?? 20;
         for (let k = 0; k < 12; k++) {
-          const ang = Math.random() * TAU, r = (0.4 + 0.6 * Math.random()) * R;
+          const ang = simRandom() * TAU, r = (0.4 + 0.6 * simRandom()) * R;
           const gx = H[0] + Math.sin(ang) * r, gz = H[2] + Math.cos(ang) * r;
           const c = waterColumn(w, gx, gz);
           if (c && c.depth >= deep) {
-            a.goal = [gx, c.bed + c.depth * (0.35 + 0.3 * Math.random()), gz];
+            a.goal = [gx, c.bed + c.depth * (0.35 + 0.3 * simRandom()), gz];
             break;
           }
         }
@@ -767,11 +765,11 @@ function schoolStep(sim, s, dt, men, M, obstacles) {
     }
     if (turn) {
       const far = Math.hypot(s.c[0] - s.home[0], s.c[2] - s.home[2]) > 22;
-      const ang = Math.random() * TAU, r = far ? 0 : Math.sqrt(Math.random()) * 12;
+      const ang = simRandom() * TAU, r = far ? 0 : Math.sqrt(simRandom()) * 12;
       const gx = s.home[0] + Math.sin(ang) * r, gz = s.home[2] + Math.cos(ang) * r;
       const gc = waterColumn(w, gx, gz);
-      s.goal = gc && gc.depth > 1 ? [gx, gc.bed + gc.depth * (0.3 + 0.4 * Math.random()), gz] : s.home.slice();
-      s.goalT = now + 15 + Math.random() * 15;
+      s.goal = gc && gc.depth > 1 ? [gx, gc.bed + gc.depth * (0.3 + 0.4 * simRandom()), gz] : s.home.slice();
+      s.goalT = now + 15 + simRandom() * 15;
     }
     goal = s.goal;
   }
@@ -846,11 +844,11 @@ function bigFishStep(sim, f, dt, men, M) {
   }
   f.mode = 'idle';
   if (!f.goal || Math.hypot(f.goal[0] - f.p[0], f.goal[2] - f.p[2]) < 0.4 || now > (f.goalT ?? 0)) {
-    const ang = Math.random() * TAU, r = Math.random() * 4;
+    const ang = simRandom() * TAU, r = simRandom() * 4;
     const gx = f.home[0] + Math.sin(ang) * r, gz = f.home[2] + Math.cos(ang) * r;
     const c = waterColumn(w, gx, gz);
-    f.goal = c ? [gx, c.bed + Math.min(c.depth * 0.6, 0.3 + Math.random() * 1.2), gz] : f.home.slice();
-    f.goalT = now + 6 + Math.random() * 8;
+    f.goal = c ? [gx, c.bed + Math.min(c.depth * 0.6, 0.3 + simRandom() * 1.2), gz] : f.home.slice();
+    f.goalT = now + 6 + simRandom() * 8;
   }
   swim(w, f, f.goal, F.speed, dt, 0.8, 0.5, 1);
   f.anim = 'swim';
@@ -916,8 +914,8 @@ function octopusStep(sim, o, dt, men, M) {
     if (c) o.p[1] += (c.bed - o.p[1]) * Math.min(1, dt * 2);
     if (o.mode === 'settle' && Math.abs((c?.bed ?? o.p[1]) - o.p[1]) < 0.05) o.mode = 'rest';
     if (o.mode === 'rest' && now > (o.crawlT ?? now + 20 * (o.seed ?? 0.5))) {
-      o.crawlT = now + 20 + Math.random() * 30;
-      const ang = Math.random() * TAU;
+      o.crawlT = now + 20 + simRandom() * 30;
+      const ang = simRandom() * TAU;
       o.crawl = [o.home[0] + Math.sin(ang) * 1.5, 0, o.home[2] + Math.cos(ang) * 1.5];
     }
     if (o.crawl) {
@@ -996,12 +994,12 @@ function crabStep(sim, c, dt) {
   }
   if (!c.goal || now > (c.goalT ?? 0)) {
     c.run = false;
-    if (Math.random() < 0.5) c.goal = null;
+    if (simRandom() < 0.5) c.goal = null;
     else {
-      const ang = Math.random() * TAU, r = Math.random() * 2;
+      const ang = simRandom() * TAU, r = simRandom() * 2;
       c.goal = [c.home[0] + Math.sin(ang) * r, 0, c.home[2] + Math.cos(ang) * r];
     }
-    c.goalT = now + 2 + Math.random() * 4;
+    c.goalT = now + 2 + simRandom() * 4;
   }
   c.speed = 0;
   c.anim = 'still';

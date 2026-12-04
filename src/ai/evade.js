@@ -31,6 +31,7 @@ import { mono, clear } from './parkour.js';
 import { handKind, evadeKind } from './weapons.js';
 import { evadeFor } from './skills.js';
 import { nerveOf } from './experience.js';
+import { simRandom } from '../sim/rng.js';
 
 /** The rolls: their clip duration (s) and the distance the root goes (m). */
 export const ROLLS = {
@@ -269,7 +270,7 @@ export function dangers(w, m) {
  * Should m roll from threat t now? Grenades, rockets, a diving dragon and its fire: always (if he
  * can); rounds cracking past: now and then (rand() < chance, more for a man in the open).
  */
-export function worthRolling(m, t, rand = Math.random, now = 0) {
+export function worthRolling(m, t, rand = simRandom, now = 0) {
   if (m.trav || (m.rollCd ?? -Infinity) > now || m.dead || m.crawling) return false;
   if (t.kind === 'fire') {
     // (once for each crack past him)

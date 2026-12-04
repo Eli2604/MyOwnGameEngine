@@ -16,6 +16,7 @@ import { rayAnimal, hurtAnimal } from './fear.js';
 import { SPECIES } from '../models/animal.js';
 import { timeRateAt } from './timeZones.js';
 import { markDamaged } from './collapse.js';
+import { simRandom } from './rng.js';
 
 /** A round's way into a time zone slower than this: it crawls through it as a projectile (sim/explosions.js 'round'). */
 export const CRAWL_RATE = 0.6;
@@ -112,7 +113,7 @@ export const WEAPONS = {
 const weaponOf = (kind) => WEAPONS[kind === 'bullet' ? 'rifle' : kind] ?? WEAPONS.rifle;
 
 /** Did armour stop it? (torso: the plates; head: the helmet, if still on) */
-export function armourStops(e, zone, kind, rand = Math.random) {
+export function armourStops(e, zone, kind, rand = simRandom) {
   const W = weaponOf(kind);
   // (a level from his loadout, ai/loadout.js ARMOUR: a soft vest, heavy armour with side plates and
   // shoulders; 'plates' or a plain e.armour: the plate carrier, the weapon's pen as it is)
@@ -197,7 +198,7 @@ export function splatter(sim, p, dir, amount = 1) {
 
 /** A mark on a surface: blood, or a bullet / arrow hole. */
 export function addDecal(w, p, n, r, kind, tone = null) {
-  w.decals.push({ p: p.slice(), n: n.slice(), r, kind, t: w.time, seed: Math.random(), ...(tone ? { tone } : {}) });
+  w.decals.push({ p: p.slice(), n: n.slice(), r, kind, t: w.time, seed: simRandom(), ...(tone ? { tone } : {}) });
   if (w.decals.length > 900) w.decals.splice(0, w.decals.length - 900);
   w.decalVersion = (w.decalVersion ?? 0) + 1;
 }
@@ -653,7 +654,7 @@ export function stepWounds(sim, dt) {
       const sw = waterSurfaceAt(w, to[0], to[2], d.p[1]);
       if (sw != null && to[1] < sw && d.p[1] >= sw - 0.3 && bleedIntoWater(w, to[0], to[2], BLOOD.drop)) continue;
     }
-    if (hit) addDecal(w, hit.p, hit.n, 0.018 + Math.random() * 0.03, 'blood');
+    if (hit) addDecal(w, hit.p, hit.n, 0.018 + simRandom() * 0.03, 'blood');
     else if (d.life > 0 && to[1] > 0) {
       d.p = to;
       keep.push(d);

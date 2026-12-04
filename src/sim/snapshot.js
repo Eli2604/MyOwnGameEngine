@@ -17,7 +17,7 @@
  * fields - meshes, callbacks - kept as they are); an object the save has and the fresh world
  * lacks (a fire's debris, a projectile in flight) is made new, of its class (found in the fresh
  * graph: the classes are those its objects have). Fields the fresh object has that the saved one
- * did not are removed. Math.random's state (sim/rng.js) goes with it.
+ * did not are removed. The simulation's random stream's state (sim/rng.js) goes with it.
  *
  *   snapshotGraph(root, { opaque }) → Uint8Array (uncompressed)
  *   restoreGraph(bytes, freshRoot, { opaque }) → the restored root (freshRoot, written over)
@@ -671,13 +671,13 @@ export const gunzip = (bytes) => through(bytes, new DecompressionStream('gzip'))
 /** Gzipped (its first two bytes 1f 8b) or as it is. */
 const isGzip = (b) => b[0] === 0x1f && b[1] === 0x8b;
 
-/** The root's snapshot, gzipped, Math.random's state in its meta. */
+/** The root's snapshot, gzipped, the simulation stream's state (sim/rng.js) in its meta. */
 export async function saveSnapshot(root, meta = {}, opts = {}) {
   const raw = snapshotGraph(root, { ...opts, meta: { ...meta, rng: randomState() } });
   return gzip(raw);
 }
 
-/** A snapshot (gzipped or not) read back into freshRoot; Math.random's state back as it was. */
+/** A snapshot (gzipped or not) read back into freshRoot; the simulation stream's state back as it was. */
 export async function loadSnapshot(bytes, freshRoot, opts = {}) {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
   const raw = isGzip(b) ? await gunzip(b) : b;

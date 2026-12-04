@@ -2,6 +2,7 @@ import { emitSound, wallLoss } from '../ai/perception.js';
 import { groundMaterial } from './impact.js';
 import { sandAt } from './sand.js';
 import { dustAt as dustVolumeAt, DUST } from './groundDust.js';
+import { simRandom } from './rng.js';
 
 /**
  * The senses dulled (PLAN3 DF): a man blinded by a flash or by dust, deafened and made dizzy by a
@@ -254,7 +255,7 @@ export function stepDulled(sim, dt) {
       if (e?.dulled) e.dulled = undefined;
       continue;
     }
-    if (dusty && (e._dustT = (e._dustT ?? Math.random() * DUST_EVERY) - dt) <= 0) {
+    if (dusty && (e._dustT = (e._dustT ?? simRandom() * DUST_EVERY) - dt) <= 0) {
       e._dustT = DUST_EVERY;
       const face = [e.p[0], e.p[1] + (e.crawling || e.prone ? 0.3 : 1.55), e.p[2]];
       const k = dustAt(w, face, u);
@@ -264,7 +265,7 @@ export function stepDulled(sim, dt) {
     if (!st) continue;
     // a cough in the dust (heard: it gives him away; his aim jolts)
     if (st.dust > DULL.dust.cough && !e.maskOn && (e.coughAt ?? 0) <= now) {
-      e.coughAt = now + DULL.dust.coughEvery[0] + Math.random() * (DULL.dust.coughEvery[1] - DULL.dust.coughEvery[0]);
+      e.coughAt = now + DULL.dust.coughEvery[0] + simRandom() * (DULL.dust.coughEvery[1] - DULL.dust.coughEvery[0]);
       st.cough = 0.6;
       const face = [e.p[0], e.p[1] + 1.55, e.p[2]];
       emitSound(w, { pos: face, loudness_dB: 62, kind: 'cough', source: e });
@@ -272,7 +273,7 @@ export function stepDulled(sim, dt) {
     }
     stepDulledState(st, dt);
     // blinded close to the flash or reeling: a stumble now and then (his step slowed a moment)
-    if (st.stumble > 0 && Math.random() < st.stumble * dt) {
+    if (st.stumble > 0 && simRandom() < st.stumble * dt) {
       e.stumbleUntil = now + 0.6;
       w.events?.push({ type: 'stumble', pos: e.p.slice(), time: now, name: e.name ?? 'a man' });
     }

@@ -22,6 +22,7 @@
  * them, sim/herds.js gives them their days (grazing in a herd, fleeing in one, a boar's charge, a
  * fox's hunt).
  */
+import { parkMiller } from '../sim/rng.js';
 // the coats: base, stripe (or spot), belly; pattern 0 plain, 1 tabby (mackerel), 2 tiger stripes, 3 rosettes
 export const COATS = {
   tabby: { base: [0.48, 0.4, 0.3], stripe: [0.12, 0.1, 0.08], belly: [0.75, 0.68, 0.56], pattern: 1 },
@@ -137,10 +138,7 @@ COATS.starling = { base: [0.03, 0.035, 0.04], stripe: [0.6, 0.55, 0.45], belly: 
 SPECIES.starling = { label: 'Starling (a flock)', kind: 'bird', shoulder: 0.08, kg: 0.08, length: 0.21, span: 0.38, coats: ['starling'], gaits: { walk: 0.5, trot: 0.9, run: 1.4 }, fly: 13, flap: 10, glides: 0.1, sight: 30, hear: 1.5, nose: 0.05, alertAt: 14, fleeAt: 7, flee: 'fly', jump: 0, calm: 12, perches: 0.6 };
 const COAT_OPTIONS = ['auto', 'tabby', 'black', 'ginger', 'white', 'red', 'grey', 'houseMouse', 'woodMouse', 'adder', 'adderBrown', 'bay', 'chestnut', 'dappleGrey', 'blackHorse', 'holstein', 'hereford', 'brownCow', 'sheepWhite', 'sheepBlackFace'];
 
-function rng(seed) {
-  let s = Math.floor(seed * 9973) % 2147483647 || 1;
-  return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-}
+const rng = (seed) => parkMiller(seed);
 
 export default {
   label: 'Animal (cats, squirrels, rabbits, mice, snakes, birds; deer, boar, fox, horses, cattle, sheep)',

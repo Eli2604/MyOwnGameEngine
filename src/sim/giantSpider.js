@@ -1,6 +1,7 @@
 import { fireNear, predatorThreat, hurtAnimal } from './fear.js';
 import { defendAgainst } from './animals.js';
 import { emitSound } from '../ai/perception.js';
+import { simRandom, parkMiller } from './rng.js';
 
 /**
  * The giant spider of the Fantasy world's forest (models/giantSpider.js places it; drawn by
@@ -102,10 +103,7 @@ const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 
 const hd = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const finite3 = (a) => Number.isFinite(a[0]) && Number.isFinite(a[1]) && Number.isFinite(a[2]);
 
-function rng(seed) {
-  let s = (Math.floor(seed * 9973) % 2147483647) || 1;
-  return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-}
+const rng = (seed) => parkMiller(seed);
 
 /* ───────────────────────────── trees ───────────────────────────── */
 
@@ -602,7 +600,7 @@ function venom(sim, S, T) {
   S.fang = 1;
   w.events?.push({ type: 'spiderBite', pos: add(S.p, S.f, 0.4 * S.k), time: now, name: 'the giant spider' });
   if (T.kind === 'player') {
-    (w.playerHits ??= []).push({ zone: Math.random() < 0.5 ? 'legs' : 'torso', time: now, from: S.p.slice(), weapon: 'bite', venom: true });
+    (w.playerHits ??= []).push({ zone: simRandom() < 0.5 ? 'legs' : 'torso', time: now, from: S.p.slice(), weapon: 'bite', venom: true });
     w.playerBitten = Math.max(w.playerBitten ?? 0, now + SPIDER.venom);
     w.playerVenom = { until: now + SPIDER.venom, by: 'giantSpider' };
     T.bites = (T.bites ?? 0) + 1;
@@ -1207,13 +1205,13 @@ function dragStep(sim, S, dt) {
   // (where in the web it hangs it: a free spot on the side it comes up)
   if (!C.spot && L) {
     const side = hd(S.p, L.A.foot) < hd(S.p, L.B.foot) ? -1 : 1;
-    C.spot = { u: side * L.half * (0.35 + 0.3 * Math.random()), v: clamp(L.y1 * 0.45, L.y0 + C.size * 0.6, L.y1 - 0.3) };
+    C.spot = { u: side * L.half * (0.35 + 0.3 * simRandom()), v: clamp(L.y1 * 0.45, L.y0 + C.size * 0.6, L.y1 - 0.3) };
   }
   if (L) {
     goTo(S, { kind: 'web', u: C.spot.u * 0.6, v: C.spot.v + 0.3 }, 'drag');
     const there = follow(sim, S, SPIDER.walk, dt);
     if (there && S.mode === 'web') {
-      L.cocoons.push({ u: C.spot.u, v: C.spot.v, size: C.size, kind: C.kind, phase: Math.random() * TAU, t: now, T: C.T });
+      L.cocoons.push({ u: C.spot.u, v: C.spot.v, size: C.size, kind: C.kind, phase: simRandom() * TAU, t: now, T: C.T });
       if (C.T.kind === 'player') {
         // (hung in its web: it comes back to feed)
         w.events?.push({ type: 'devoured', pos: S.p.slice(), time: now, name: 'the giant spider' });

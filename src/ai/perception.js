@@ -54,6 +54,7 @@ import { EXPERIENCE } from './experience.js';
 import { MATERIALS } from '../sim/materials.js';
 import { submergedRange, WATER_VIS, BUBBLE_RANGE, UNDER } from './dive.js';
 import { reflectedSight, REFLECT_K, REFLECT_RANGE } from './reflect.js';
+import { simRandom } from '../sim/rng.js';
 
 const { hypot, min, max, log10, sqrt, acos } = Math;
 const DEG = Math.PI / 180;
@@ -652,7 +653,7 @@ export function hears(listener, n, o = {}) {
   }
   // the further off (and the fainter), the less sure where it was
   const err = min(25, d * (0.04 + 0.12 * (d / max(1, R))) / max(0.3, prof.hearing));
-  const rand = o.rand ?? Math.random;
+  const rand = o.rand ?? simRandom;
   const ang = rand() * Math.PI * 2, r = err * sqrt(rand());
   return { p: [n.p[0] + Math.cos(ang) * r, n.p[1], n.p[2] + Math.sin(ang) * r], err, d, range: R, level: 20 * log10(R / max(1, d)) };
 }

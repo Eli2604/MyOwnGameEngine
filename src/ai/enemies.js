@@ -19,6 +19,7 @@ import { applyKit } from './loadout.js';
 import { zoneHazard } from '../sim/zoneBodies.js';
 import { STILL } from '../sim/timeZones.js';
 import { steerBodies } from '../sim/bodies.js';
+import { simRandom } from '../sim/rng.js';
 
 /**
  * Enemies: people in the building who do not want to be found.
@@ -448,7 +449,7 @@ export class EnemyAI {
         }
       }
       e.timer = (e.timer ?? 0) - dt;
-      e.lureCooldown = (e.lureCooldown ?? 10 + Math.random() * 10) - dt;
+      e.lureCooldown = (e.lureCooldown ?? 10 + simRandom() * 10) - dt;
       e.repath = (e.repath ?? 0) - dt;
       const head = [e.p[0], e.p[1] + EYE, e.p[2]];
       // --- hurt by heat and flames, catch fire
@@ -730,7 +731,7 @@ export class EnemyAI {
           if (e.goal && e.area?.mode === 'route' && e.area.stops && (e.legTries = (e.legTries ?? 0) + 1) < 5) e.timer = 30;
           else {
             e.goal = this.patrolGoal(e);
-            e.timer = 6 + Math.random() * 6;
+            e.timer = 6 + simRandom() * 6;
             e.legTries = 0;
           }
           e.repath = 0;
@@ -749,7 +750,7 @@ export class EnemyAI {
           this.sim.addTorch(e.fuel.p, 4000, 12, 0.15);
           w.events.push({ type: 'enemyFire', pos: e.fuel.p, time: w.time, name: 'enemy' });
           w.noises.push({ p: e.fuel.p.slice(), loud: 25, time: w.time, kind: 'enemy' });
-          e.lureCooldown = 40 + Math.random() * 20;
+          e.lureCooldown = 40 + simRandom() * 20;
           e.state = 'retreat';
           e.goal = this.awayFrom(e.p, e.fuel.p, 10, pl?.p);
           e.fuel = null;
@@ -757,15 +758,15 @@ export class EnemyAI {
         } else if (e.state === 'investigate' && e.urgent && w.time < e.searchUntil) {
           // searching round the place of the blast
           const s = e.searchAt;
-          const a = Math.random() * Math.PI * 2;
-          const rr = 1 + Math.random() * 3.5;
+          const a = simRandom() * Math.PI * 2;
+          const rr = 1 + simRandom() * 3.5;
           e.goal = [s[0] + Math.cos(a) * rr, e.p[1], s[2] + Math.sin(a) * rr];
           e.repath = 0;
         } else if (e.state === 'investigate' || e.state === 'retreat') {
           // back to the patrol area after a short look around
           e.state = 'patrol';
           e.urgent = false;
-          e.timer = 3 + Math.random() * 3;
+          e.timer = 3 + simRandom() * 3;
         } else if (e.state === 'patrol' && e.area?.mode === 'route') {
           // a guard round: straight on to the next corner (a drawn path's waypoint may hold him
           // a while first, looking round, crouched; the end of a one-way path for good: ai/patrol.js)
@@ -812,7 +813,7 @@ export class EnemyAI {
     const w = this.world;
     if (e.trav || e.dead || (e.stunnedUntil ?? 0) > w.time) return false;
     for (const t of dangers(w, e)) {
-      if (!worthRolling(e, t, Math.random, w.time)) continue;
+      if (!worthRolling(e, t, simRandom, w.time)) continue;
       const pick = pickRoll(e, t, { solid: (x, y, z) => this.solidAt(x, y, z), floor: (x, z) => this.floorAt(x, z, e.p[1] + 0.5) });
       if (!pick) continue;
       startRoll(e, pick, w.time, { why: t.kind });
@@ -945,7 +946,7 @@ export class EnemyAI {
     const clear = (p) => Math.hypot(p[0] - d.center[0], p[2] - d.center[2]) > 1.3;
     if (!clear(e.p)) return;
     e.openedDoor = -1;
-    if (Math.random() > 0.8) return; // left open
+    if (simRandom() > 0.8) return; // left open
     if (this.world.enemies.some((o) => !o.dead && !clear(o.p))) return;
     if (this.player && !clear(this.player.p)) return;
     this.useDoor(k, false);
@@ -962,7 +963,7 @@ export class EnemyAI {
   /** Next place to walk to on patrol: around home, a random spot in the area, or the next corner of the round. */
   patrolGoal(e) {
     const a = e.area;
-    if (!a) return [e.home[0] + (Math.random() - 0.5) * 12, e.home[1], e.home[2] + (Math.random() - 0.5) * 12];
+    if (!a) return [e.home[0] + (simRandom() - 0.5) * 12, e.home[1], e.home[2] + (simRandom() - 0.5) * 12];
     const c = a.corners;
     if (a.mode === 'route') {
       // (in order: round, there and back, or one way: ai/patrol.js)
@@ -977,8 +978,8 @@ export class EnemyAI {
     // a drawn area (any polygon): a random spot in it, or the next of its sweep
     if (a.poly) return areaGoal(e, a);
     // a random point in the (possibly rotated) rectangle
-    const u = Math.random();
-    const v = Math.random();
+    const u = simRandom();
+    const v = simRandom();
     return [0, 1, 2].map((k) => c[0][k] + (c[1][k] - c[0][k]) * u + (c[3][k] - c[0][k]) * v);
   }
 
@@ -1116,16 +1117,16 @@ export class EnemyAI {
     const d = Math.hypot(pl.head[0] - e.p[0], pl.head[2] - e.p[2]);
     if (d > 28) return false;
     e.yaw = Math.atan2(pl.p[0] - e.p[0], pl.p[2] - e.p[2]);
-    e.fireCd = (e.fireCd ?? 0.6 + Math.random()) - dt;
+    e.fireCd = (e.fireCd ?? 0.6 + simRandom()) - dt;
     if (e.fireCd > 0) return true;
     e.burst = (e.burst ?? 3) - 1;
-    e.fireCd = e.burst > 0 ? 0.12 : 1.4 + Math.random() * 1.6;
+    e.fireCd = e.burst > 0 ? 0.12 : 1.4 + simRandom() * 1.6;
     if (e.burst <= 0) e.burst = 3;
     const muzzle = [e.p[0] + Math.sin(e.yaw) * 0.5, e.p[1] + 1.45, e.p[2] + Math.cos(e.yaw) * 0.5];
     const target = [pl.p[0], pl.p[1] + 1.2, pl.p[2]];
     // (blinded, dizzy, coughing in dust: sim/senses.js e.dulled.aim)
     const spread = 0.025 + d * 0.003 + (e.bleed ? 0.04 : 0) + (pl.moving ? 0.03 : 0) + (e.dulled?.aim ?? 0);
-    const dir = [0, 1, 2].map((k) => target[k] - muzzle[k] + (Math.random() - 0.5) * 2 * spread * d);
+    const dir = [0, 1, 2].map((k) => target[k] - muzzle[k] + (simRandom() - 0.5) * 2 * spread * d);
     e.flashUntil = w.time + 0.06;
     const hit = shoot(this.sim, muzzle, dir, { shooter: e, player: this.player });
     if (hit?.player) w.playerHits.push({ zone: hit.zone, time: w.time, from: muzzle });

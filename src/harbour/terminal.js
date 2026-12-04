@@ -1,4 +1,5 @@
 import { FT40, CH, CW, LINE_COLOURS, shipStowage } from '../models/port.js';
+import { mulberry32 } from '../sim/rng.js';
 
 /**
  * The container terminal at work (PLAN2 J, PLAN3 AH: the Port city's harbour, src/portCity.js;
@@ -44,16 +45,7 @@ const C = TERMINAL.crane, K = TERMINAL.carrier, LN = TERMINAL.lanes;
 const hyp = Math.hypot;
 const VESSELS = [['Maersk Antwerp', 'Maersk'], ['MSC Scheldt', 'MSC'], ['CMA CGM Brabo', 'CMA CGM'], ['Hapag Doel', 'Hapag-Lloyd'], ['ONE Kallo', 'ONE'], ['Evergreen Lillo', 'Evergreen']];
 
-function rng(seed) {
-  let s = (seed >>> 0) || 1;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const rng = (seed) => mulberry32(seed >>> 0 || 1);
 
 /* ------------------------------------------------------------------ the layout */
 

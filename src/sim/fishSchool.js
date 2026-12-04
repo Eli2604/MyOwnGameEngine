@@ -1,4 +1,5 @@
 import { SEA_SPECIES } from '../models/seaLife.js';
+import { simRandom } from './rng.js';
 
 /**
  * A school of fish that moves as one (docs/TODO.md, Animals: schools of fish): every fish a boid
@@ -133,7 +134,7 @@ function measure(s) {
 }
 
 /** A fright at `from`: every fish darts off from it (the faster the nearer), each a little its own way. */
-export function scatterSchool(s, from, now, rand = Math.random) {
+export function scatterSchool(s, from, now, rand = simRandom) {
   const F = SEA_SPECIES[s.species];
   const { n, pos, v } = s;
   for (let i = 0; i < n; i++) {

@@ -130,6 +130,7 @@ import { throwCanister, stepGasExposure, stepThrowBack } from './gas.js';
 import { stepPhysiology } from './physiology.js';
 import { farRadiation } from './farRadiation.js';
 import { stepTerminal } from '../harbour/terminal.js';
+import { simRandom } from './rng.js';
 
 const SIGMA = 5.670374e-8; // Stefan–Boltzmann
 const LV = 2.26e6; // latent heat of vaporisation of water, J/kg
@@ -2373,13 +2374,13 @@ export class Simulation {
         // (the sound of it: the blade going in)
         const hp = h?.p ?? (h === pl() ? h.p : null);
         if (hp) w.events.push({ type: 'impact', pos: [hp[0], hp[1] + 1.2, hp[2]], materials: ['steel', 'flesh'], energy: 25, mass: 0.3, speed: 4, radius: 0.002, size: 0.3, sizeA: 0.05, time: w.time, kind: 'stab' });
-        if (h === pl()) w.playerHits.push({ zone: Math.random() < 0.3 ? 'head' : 'torso', time: w.time, from: [e.p[0], e.p[1] + 1.3, e.p[2]], weapon: 'knife' });
+        if (h === pl()) w.playerHits.push({ zone: simRandom() < 0.3 ? 'head' : 'torso', time: w.time, from: [e.p[0], e.p[1] + 1.3, e.p[2]], weapon: 'knife' });
         else if (foe(h)) {
           h.lastHitT = w.time;
           // the blade goes in where it meets him, along the line from the man who holds it: a
           // wound there (sim/anatomy.js), bleeding from where it went in (sim/physiology.js)
           // (where the plates are not: the belly under the carrier, or the neck)
-          const neck = Math.random() < 0.3;
+          const neck = simRandom() < 0.3;
           const at = bladeAt(e, h, neck ? 'neck' : 'abdomen');
           wound(this, h, neck ? 'head' : 'torso', 'knife', at.p, at.dir, { underArmour: true });
           this.ai.damage(h, 25);
@@ -2412,7 +2413,7 @@ export class Simulation {
         const kind = PRIMARY_KIT[e.kit?.primary]?.sword ?? 'longsword';
         const hp = h?.p;
         if (!hp) return;
-        const parried = h !== pl() && !!PRIMARY_KIT[h.kit?.primary]?.sword && knows(h, 'parry') && !h.slashAt && Math.random() < 0.3 + 0.3 * Math.max(0, 1 - (EXPERIENCE[h.skill]?.react ?? 1));
+        const parried = h !== pl() && !!PRIMARY_KIT[h.kit?.primary]?.sword && knows(h, 'parry') && !h.slashAt && simRandom() < 0.3 + 0.3 * Math.max(0, 1 - (EXPERIENCE[h.skill]?.react ?? 1));
         // the sound of it by what the edge meets (audio/blades.js): blade on blade rings and scrapes in
         // the bind, on plate it clangs, on lamellar it clacks, into a shield it knocks, into flesh it thuds
         const power = { elite: 1.15, veteran: 1.05, regular: 1, recruit: 0.9 }[e.skill] ?? 1;
@@ -2426,12 +2427,12 @@ export class Simulation {
         // (the plate turns the point: a clang, then what gets through between the plates is a wound as before)
         if (target !== 'flesh') w.events.push({ type: 'impact', pos: [hp[0], hp[1] + 1.15, hp[2]], ...bladeHit({ blade: kind, target: 'flesh', move, speed: edgeSpeed(kind, move, power) * 0.3 }), delay: 0.03, time: w.time, kind: 'slash', target: 'flesh' });
         if (h === pl()) {
-          w.playerHits.push({ zone: move === 'thrust' ? 'torso' : Math.random() < 0.3 ? 'head' : 'legs', time: w.time, from: [e.p[0], e.p[1] + 1.3, e.p[2]], weapon: 'knife' });
+          w.playerHits.push({ zone: move === 'thrust' ? 'torso' : simRandom() < 0.3 ? 'head' : 'legs', time: w.time, from: [e.p[0], e.p[1] + 1.3, e.p[2]], weapon: 'knife' });
           return;
         }
         if (!foe(h)) return;
         h.lastHitT = w.time;
-        const seg = move === 'thrust' ? (Math.random() < 0.5 ? 'abdomen' : 'chest') : ['neck', 'upperArmL', 'upperArmR', 'foreArmR', 'thighL', 'thighR'][Math.floor(Math.random() * 6)];
+        const seg = move === 'thrust' ? (simRandom() < 0.5 ? 'abdomen' : 'chest') : ['neck', 'upperArmL', 'upperArmR', 'foreArmR', 'thighL', 'thighR'][Math.floor(simRandom() * 6)];
         const at = bladeAt(e, h, seg);
         // (a cut goes where the plates are not; a thrust into the body meets them)
         wound(this, h, SEGMENT[seg].zone, kind, at.p, at.dir, { underArmour: move !== 'thrust' });

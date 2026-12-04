@@ -1,5 +1,6 @@
 import { emitSound } from '../ai/perception.js';
 import { knows as knowsAct } from '../ai/skills.js';
+import { simRandom } from './rng.js';
 
 /**
  * Gas in the air: a tear-gas (CS) cloud from a canister, spreading gradually through the air
@@ -207,7 +208,7 @@ export function stepGasExposure(sim, dt) {
     m.gasK = D > IRRITANT ? 1 + Math.min(3, (D - IRRITANT) / 3) : 1;
     if (D > IRRITANT && (m.coughAt ?? 0) <= w.time) {
       // a cough: it gives him away
-      m.coughAt = w.time + 1.5 + Math.random() * 2.5;
+      m.coughAt = w.time + 1.5 + simRandom() * 2.5;
       emitSound(w, { pos: face, loudness_dB: 62, kind: 'cough', source: m });
       w.events.push({ type: 'cough', pos: face, time: w.time });
     }

@@ -38,7 +38,7 @@ import { Editor } from './editor/editor.js';
 import { load as loadSettings, save as saveSettings, canonical, PALETTES } from './ui/settings.js';
 import { createHelpOverlay, helpTopicFor } from './ui/helpOverlay.js';
 import { viewModeOf } from './walk/viewMode.js';
-import { seedRandom, setRandomState } from './sim/rng.js';
+import { seedSim, setRandomState } from './sim/rng.js';
 import { saveSnapshot, restoreGraph, readMeta, gunzip } from './sim/snapshot.js';
 import { openSaveStore, slotLabel } from './ui/saveStore.js';
 import { t, setLang, getLang } from './ui/i18n.js';
@@ -82,8 +82,8 @@ import { cursor } from './sim/events.js';
 installCustom();
 // (and the frigate crew's: src/ship/crewClips.js, the Rig's group 'Ship', whether or not a ship is drawn yet)
 installCrewClips();
-// Math.random seeded (sim/rng.js): a saved game keeps where it is, and plays on as it would have
-seedRandom((Math.random() * 2 ** 32) >>> 0);
+// the simulation's random stream seeded (sim/rng.js): a saved game keeps where it is, and plays on as it would have
+seedSim((Math.random() * 2 ** 32) >>> 0); // (the simulation's own stream: render and audio keep the browser's Math.random, sim/rng.js)
 // the loading screen (ui/loading.js): over the page from the start (index.html) till the first scene is built and its materials baked
 const loading = new LoadingScreen();
 /** A riot to start once the city is loaded (src/city/riot.js): a story's action, or ?riot=size. */

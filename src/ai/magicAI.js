@@ -3,6 +3,7 @@ import { squadHostiles, sideOf } from './sides.js';
 import { knows } from './skills.js';
 import { grabPerson, release } from './telekinesis.js';
 import { zoneTactics } from './zoneTactics.js';
+import { simRandom } from '../sim/rng.js';
 
 /**
  * The magician in a fight (the squad AI's men deployed as magicians: ai/archetypes.js magician;
@@ -70,7 +71,7 @@ export function stepMagicAI(sim, dt) {
       if (now - (m.tk.t0 ?? now) > 0.8) release(m, { throw: 12 });
       continue;
     }
-    if ((m.magicT = (m.magicT ?? Math.random() * THINK) - dt) > 0 || m.casting) continue;
+    if ((m.magicT = (m.magicT ?? simRandom() * THINK) - dt) > 0 || m.casting) continue;
     m.magicT = THINK;
     const side = sideOf(m);
     const foes = squadHostiles(w, side, sim.ai?.player && !sim.ai.player.dead ? sim.ai.player : null).filter((h) => h.p && !h.dead);

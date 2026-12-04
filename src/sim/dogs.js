@@ -3,6 +3,7 @@ import { emitSound } from '../ai/perception.js';
 import { waterAtFeet } from './wading.js';
 import { mudAt } from './mud.js';
 import { groundMaterial } from './impact.js';
+import { simRandom } from './rng.js';
 
 /**
  * Dogs (PLAN3 U): a working dog (a shepherd's build) with its handler, its senses and its skills.
@@ -448,7 +449,7 @@ function castGoal(sim, d, c, r0, r1) {
   const now = sim.world.time ?? 0;
   if (now < (d.castT ?? -Infinity)) return null;
   for (let k = 0; k < 8; k++) {
-    const a = Math.random() * Math.PI * 2, r = r0 + Math.random() * (r1 - r0);
+    const a = simRandom() * Math.PI * 2, r = r0 + simRandom() * (r1 - r0);
     const g = [c[0] + Math.cos(a) * r, d.p[1], c[2] + Math.sin(a) * r];
     if (dryWay(sim, d.p, g)) return g;
   }
@@ -518,7 +519,7 @@ function huntStep(sim, d, m, dt, barking) {
   const dist = Math.hypot(m.p[0] - d.p[0], m.p[2] - d.p[2]);
   if (dist > 1.1) {
     move(sim, d, m.p, dist > 3 ? GAITS.gallop : GAITS.trot, dt);
-    if (dist < 12 && Math.random() < dt * 2) barking();
+    if (dist < 12 && simRandom() < dt * 2) barking();
     return;
   }
   d.anim = 'bite';

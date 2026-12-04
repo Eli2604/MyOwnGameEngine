@@ -1,6 +1,7 @@
 import { carSpec, makeCar, sfx, massOf, hasEnergy, carRot, G } from './carPhysics.js';
 import { knows } from '../ai/skills.js';
 import { legK } from './body.js';
+import { simRandom } from './rng.js';
 
 /**
  * Two wheels (PLAN3 AE): a motorcycle (a ~165 kg, 48 kW trail bike) and a bicycle (13 kg, its
@@ -243,7 +244,7 @@ export function stepBike(c, dt, env = {}) {
   const kWant = onIt ? clamp(kCmd, -kLim, kLim) : 0;
   let rollT = -Math.atan((u * u * kWant) / G);
   if (K.wobble) {
-    K.noise += (Math.random() - 0.5) * 6 * dt - K.noise * 1.5 * dt;
+    K.noise += (simRandom() - 0.5) * 6 * dt - K.noise * 1.5 * dt;
     rollT += K.noise * 0.6;
   }
   // (he leans in and out at a rider's pace, not at once)

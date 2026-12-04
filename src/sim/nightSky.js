@@ -17,6 +17,7 @@
  */
 import { STAR_COUNT, STAR_DATA, STAR_NAMES } from './starCatalogue.js';
 import { sunApparent, julian, deltaT, dayOf } from './sky.js';
+import { simRandom } from './rng.js';
 
 const RAD = Math.PI / 180;
 const sin = (d) => Math.sin(d * RAD);
@@ -235,7 +236,7 @@ export function meteorRates(S, { lm = 6.5, cover = 0, W = {} } = {}) {
  * radiant (scene unit, or null), speed (km/s), magnitude (from the population index: most faint,
  * a bright one now and then) and whether it is a fireball (brighter than −3: ~1 in 60).
  */
-export function pickMeteor(rates, rnd = Math.random) {
+export function pickMeteor(rates, rnd = simRandom) {
   let x = rnd() * Math.max(1e-9, rates.total);
   let src = null;
   for (const s of rates.showers) {

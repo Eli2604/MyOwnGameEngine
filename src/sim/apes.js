@@ -3,6 +3,7 @@ import { canopyOf } from './monkeys.js';
 import { fireNear } from './fear.js';
 import { emitSound } from '../ai/perception.js';
 import { shyStep, dryGoal, dryWay, depthAt } from './waterShy.js';
+import { parkMiller } from './rng.js';
 
 /**
  * Great apes (models/apes.js: a troop where it lives; drawn by render/apes.js): gorillas (and
@@ -58,10 +59,7 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const hd = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-function rng(seed) {
-  let s = (Math.floor(seed * 9973) % 2147483647) || 1;
-  return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-}
+const rng = (seed) => parkMiller(seed);
 
 /* ───────────────────────────── the troop ───────────────────────────── */
 

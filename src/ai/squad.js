@@ -133,6 +133,7 @@ import { wayClosed, reportBlocked, stepBlocked, banMask } from './blockedWay.js'
 import { stepVehicles, mountForBackup } from './squadVehicle.js';
 import { requestCut, stepCut } from './wireCut.js';
 import { sideOf as manSide } from './sides.js';
+import { simRandom } from '../sim/rng.js';
 
 const SPEED = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35 };
 const SCOUT_R = [10, 16];
@@ -1106,9 +1107,9 @@ export class SquadAI {
    */
   standCreak(m, dt) {
     if (!this.host.creak || m.dead || m.swimming || m.moving) return;
-    m.shiftT = (m.shiftT ?? 3 + 6 * Math.random()) - dt;
+    m.shiftT = (m.shiftT ?? 3 + 6 * simRandom()) - dt;
     if (m.shiftT > 0) return;
-    m.shiftT = 3 + 6 * Math.random();
+    m.shiftT = 3 + 6 * simRandom();
     const surface = m.wading ? 'water' : this.host.surface?.(m.p, m) ?? 'soil';
     this.host.creak(m.p, surface, { pace: 'shift', weight: 85 + (m.loadKg ?? 0), source: m, knows: (m.knownBoards ??= new Set()) });
   }
@@ -1386,7 +1387,7 @@ export class SquadAI {
     // (nor one the retreat moves: carrying a man, stringing a wire, ai/retreat.js)
     if (m.dead || m.down || m.rescueRole === 'rescuer' || m.rescueRole === 'retreat' || m.trav || m.swimming || !this.host.dangers) return false;
     const H = this.host;
-    const rand = H.rand ?? Math.random;
+    const rand = H.rand ?? simRandom;
     for (const t of H.dangers(m)) {
       if (!worthRolling(m, t, rand, this.time)) continue;
       const pick = pickRoll(m, t, { solid: H.solid, floor: H.floor });
@@ -1623,7 +1624,7 @@ export class SquadAI {
       u.cover = [dest[0], dest[1], dest[2]];
       this.follow(u, path, L > 7 ? 'run' : 'aimWalk', (m) => {
         m.arrived = true;
-        m.fireT = 0.6 + Math.random();
+        m.fireT = 0.6 + simRandom();
       });
     }
   }
@@ -1848,7 +1849,7 @@ export class SquadAI {
       if (I.men.some(far) && this.time - I.t < 60) I.searchUntil = Math.max(I.searchUntil, this.time + 20);
       for (const m of I.men) {
         if (m.dead || m.path || this.busy(m) || H.ownMove?.(m)) continue;
-        const a = Math.random() * Math.PI * 2, r = 1 + Math.random() * 3.5;
+        const a = simRandom() * Math.PI * 2, r = 1 + simRandom() * 3.5;
         const to = [I.p[0] + Math.cos(a) * r, I.p[1], I.p[2] + Math.sin(a) * r];
         m.cover = to;
         this.follow(m, this.route(m.p, to, m), far(m) ? 'run' : 'aimWalk', (q) => (q.arrived = true));
@@ -1946,7 +1947,7 @@ export class SquadAI {
     for (const m of I.men) {
       if (m.dead) continue;
       m.cover = null;
-      if (nothing && back) this.follow(m, this.route(m.p, [back[0] + (Math.random() - 0.5) * 3, back[1], back[2] + (Math.random() - 0.5) * 3], m), 'aimWalk', (q) => (q.arrived = true));
+      if (nothing && back) this.follow(m, this.route(m.p, [back[0] + (simRandom() - 0.5) * 3, back[1], back[2] + (simRandom() - 0.5) * 3], m), 'aimWalk', (q) => (q.arrived = true));
     }
     if (nothing && cmd) {
       const who = I.men.find((m) => !m.dead) ?? cmd;
@@ -2250,7 +2251,7 @@ export class SquadAI {
           // the base of fire suppressing (ai/strategy.js): hardly a pause between bursts
           // (and a team covering a friendly team's retreat: ai/retreatRadio.js)
           const suppress = (this.phase === 'strategy' && ['suppressFlank', 'withdraw', 'retreat'].includes(this.strategy?.kind) && teamOf(m) !== this.moving) || this.time < (this.supporting?.until ?? 0);
-          m.fireT = suppress ? 0.5 + Math.random() * 0.5 : m.squad === 'MG' ? 1.4 + Math.random() : 3 + Math.random() * 2.5;
+          m.fireT = suppress ? 0.5 + simRandom() * 0.5 : m.squad === 'MG' ? 1.4 + simRandom() : 3 + simRandom() * 2.5;
         }
       } else {
         if (m.anim !== AIM) this.setAnim(m, AIM);
@@ -2300,7 +2301,7 @@ export class SquadAI {
       }
       if (covering && !lie && m.squad !== 'MG' && m.grenades > 0 && knows(m, 'grenade') && this.grenadeCd <= 0 && d > 8 && d < 24 && this.phase === 'bound' && !friendsNear) {
         m.grenades--;
-        this.grenadeCd = 14 + Math.random() * 8;
+        this.grenadeCd = 14 + simRandom() * 8;
         this.setAnim(m, 'throwGrenade');
         m.throwAt = this.time + 1.0;
         m.signal = { text: 'FRAG OUT', until: this.time + 1.8 };

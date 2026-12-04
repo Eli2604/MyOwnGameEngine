@@ -17,6 +17,7 @@
  *             cap, magCap, awake, ver }
  */
 import { MATERIALS } from './materials.js';
+import { simRandom } from './rng.js';
 
 /** The cases (m, kg) and how they sound and look (sim/wounds.js weapons: 5.56, 7.62, 9 mm, 12 gauge shells). */
 export const CASES = {
@@ -66,7 +67,7 @@ function trim(B, kind, n) {
  */
 export function ejectCase(w, p, right, type = 'c556', o = {}) {
   const B = brassOf(w);
-  const r = o.rand ?? Math.random;
+  const r = o.rand ?? simRandom;
   const back = o.back ?? [0, 0, 0];
   const sp = 1.8 + 1.4 * r();
   const v = [0, 0, 0];
@@ -82,7 +83,7 @@ export function ejectCase(w, p, right, type = 'c556', o = {}) {
 /** A magazine dropped at p (its gun's, rounds left in it), falling with v. */
 export function dropMag(w, p, v = [0, 0, 0], gun = 'rifle', rounds = 0, o = {}) {
   const B = brassOf(w);
-  const r = o.rand ?? Math.random;
+  const r = o.rand ?? simRandom;
   B.items.push({ kind: 'mag', type: MAGS[gun] ? gun : 'rifle', p: p.slice(), v: v.slice(), yaw: o.yaw ?? r() * Math.PI * 2, roll: 0, spin: 4 + 4 * r(), rest: false, born: w.time ?? 0, rounds: Math.max(0, rounds | 0), bounces: 0 });
   B.awake++;
   B.ver++;

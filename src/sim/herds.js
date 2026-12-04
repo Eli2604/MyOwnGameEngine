@@ -1,6 +1,7 @@
 import { SPECIES } from '../models/animal.js';
 import { emitSound } from '../ai/perception.js';
 import { envNow, defendAgainst, playerNow, senseNow, loudNoise, scare, move, turnTo, flee, inside, leapStep } from './animals.js';
+import { simRandom } from './rng.js';
 
 /**
  * The hoofed animals and the fox (PLAN3 Z; models/animal.js kind 'ungulate' and 'fox'; drawn by
@@ -282,9 +283,9 @@ function herdLife(sim, a, S, H, dt) {
   // the herd's drift: a point in its range, renewed now and then
   if (!H.goal || now > H.goalT) {
     const home = H.members[0]?.home ?? a.p;
-    const ang = Math.random() * TAU, r = Math.sqrt(Math.random()) * (a.range ?? 12) * 0.8;
+    const ang = simRandom() * TAU, r = Math.sqrt(simRandom()) * (a.range ?? 12) * 0.8;
     H.goal = [home[0] + Math.cos(ang) * r, home[1], home[2] + Math.sin(ang) * r];
-    H.goalT = now + 40 + Math.random() * 60;
+    H.goalT = now + 40 + simRandom() * 60;
   }
   if (!a.act || now >= a.act.until) a.act = nextAct(sim, a, S, H, now);
   const A = a.act;
@@ -314,14 +315,14 @@ function herdLife(sim, a, S, H, dt) {
 }
 
 function nextAct(sim, a, S, H, now) {
-  const R = Math.random();
+  const R = simRandom();
   const G = S.gaits;
   const sz = a.size ?? 1;
   const R0 = S.herdR * sz;
   const toC = hd(a.p, H.centre);
   if (H.n > 1 && toC > R0 * 1.5) {
     // strayed: back to the others
-    const ang = Math.random() * TAU, r = Math.random() * R0 * 0.4;
+    const ang = simRandom() * TAU, r = simRandom() * R0 * 0.4;
     return { kind: 'rejoin', goal: [H.centre[0] + Math.cos(ang) * r, a.p[1], H.centre[2] + Math.sin(ang) * r], speed: toC > R0 * 4 ? G.trot : G.walk, then: 'graze', stay: 5, until: now + 30 };
   }
   // a step mostly the herd's way (its drift), the separation from the others in it
@@ -333,30 +334,30 @@ function nextAct(sim, a, S, H, now) {
   const bias = away ? 2.5 : 0.9;
   const [ex, ez] = edgeAway(sim.world, a.p, 6);
   const stepTo = (k) => {
-    const ang = Math.random() * TAU;
+    const ang = simRandom() * TAU;
     let x = Math.cos(ang) + (gL > 2 ? (gx / gL) * bias : 0) + sx + ex, z = Math.sin(ang) + (gL > 2 ? (gz / gL) * bias : 0) + szz + ez;
     const L = Math.hypot(x, z) || 1;
     const p = inside(sim.world, a.p[0] + (x / L) * k, a.p[2] + (z / L) * k, 2);
     return [p[0], a.p[1], p[1]];
   };
   const sp = a.species;
-  if (away && R < 0.75) return { kind: 'walk', goal: stepTo(3 + Math.random() * 3), speed: G.walk, then: 'stand', stay: 1, until: now + 20 };
+  if (away && R < 0.75) return { kind: 'walk', goal: stepTo(3 + simRandom() * 3), speed: G.walk, then: 'stand', stay: 1, until: now + 20 };
   if (sp === 'boar') {
-    if (R < 0.55) return { kind: 'root', goal: stepTo(0.6 + Math.random() * 1.6), speed: G.walk * 0.35, moving: 'root', then: 'root', stay: 6 + Math.random() * 10, until: now + 25 };
-    if (R < 0.72) return { kind: 'walk', goal: stepTo(3 + Math.random() * 5), speed: G.walk, then: 'stand', stay: 2, until: now + 20 };
-    if (R < 0.82) return { kind: 'look', then: 'look', until: now + 2 + Math.random() * 3 };
-    return { kind: 'rest', then: 'lie', until: now + 20 + Math.random() * 30 };
+    if (R < 0.55) return { kind: 'root', goal: stepTo(0.6 + simRandom() * 1.6), speed: G.walk * 0.35, moving: 'root', then: 'root', stay: 6 + simRandom() * 10, until: now + 25 };
+    if (R < 0.72) return { kind: 'walk', goal: stepTo(3 + simRandom() * 5), speed: G.walk, then: 'stand', stay: 2, until: now + 20 };
+    if (R < 0.82) return { kind: 'look', then: 'look', until: now + 2 + simRandom() * 3 };
+    return { kind: 'rest', then: 'lie', until: now + 20 + simRandom() * 30 };
   }
-  if (R < 0.55) return { kind: 'graze', goal: stepTo(0.5 + Math.random() * 1.5), speed: G.walk * 0.35, moving: 'graze', then: 'graze', stay: 6 + Math.random() * 10, until: now + 25 };
-  if (R < 0.7) return { kind: 'walk', goal: stepTo(2.5 + Math.random() * 4), speed: G.walk, then: 'stand', stay: 2, until: now + 20 };
-  if (R < 0.8) return { kind: 'look', then: 'look', until: now + 2 + Math.random() * 3 };
+  if (R < 0.55) return { kind: 'graze', goal: stepTo(0.5 + simRandom() * 1.5), speed: G.walk * 0.35, moving: 'graze', then: 'graze', stay: 6 + simRandom() * 10, until: now + 25 };
+  if (R < 0.7) return { kind: 'walk', goal: stepTo(2.5 + simRandom() * 4), speed: G.walk, then: 'stand', stay: 2, until: now + 20 };
+  if (R < 0.8) return { kind: 'look', then: 'look', until: now + 2 + simRandom() * 3 };
   if (R < 0.92) {
-    if (sp === 'horse' || sp === 'elephant') return { kind: 'doze', then: 'doze', until: now + 15 + Math.random() * 25 };
-    return { kind: 'rest', then: sp === 'cattle' ? 'ruminate' : 'lie', until: now + (sp === 'deer' ? 15 : 25) + Math.random() * 30 };
+    if (sp === 'horse' || sp === 'elephant') return { kind: 'doze', then: 'doze', until: now + 15 + simRandom() * 25 };
+    return { kind: 'rest', then: sp === 'cattle' ? 'ruminate' : 'lie', until: now + (sp === 'deer' ? 15 : 25) + simRandom() * 30 };
   }
   if (sp === 'deer' && a.male) return { kind: 'call', then: 'call', until: now + 3.5 };
-  if (S.trumpets && Math.random() < 0.5) return { kind: 'trumpet', then: 'trumpet', until: now + 2.5 };
-  return { kind: 'graze', then: 'graze', until: now + 4 + Math.random() * 6 };
+  if (S.trumpets && simRandom() < 0.5) return { kind: 'trumpet', then: 'trumpet', until: now + 2.5 };
+  return { kind: 'graze', then: 'graze', until: now + 4 + simRandom() * 6 };
 }
 
 /* ─────────────────────────────── a boar's charge ─────────────────────────────── */
@@ -481,7 +482,7 @@ export function foxNear(sim, a, S) {
         continue;
       }
       if (H.mode === 'stalk') {
-        if (d < S.fleeAt * 0.4 && (H.seenRoll ??= Math.random()) < 0.3) return f;
+        if (d < S.fleeAt * 0.4 && (H.seenRoll ??= simRandom()) < 0.3) return f;
         continue;
       }
       return f;
@@ -521,7 +522,7 @@ function foxHunt(sim, a, S, dt) {
     }
     // the mousing jump: up and down onto it from above, where it was
     H.mode = 'pounce';
-    H.heard = Math.random() < 0.45;
+    H.heard = simRandom() < 0.45;
     a.pounce = P;
     a.leap = { from: a.p.slice(), to: [P.p[0], P.p[1], P.p[2]], t: 0, T: 0.6, h: 0.9, kind: 'pounce' };
     leapStep(sim, a, S, dt);
@@ -555,7 +556,7 @@ function pounceLand(sim, a) {
   if (P && !P.dead && !P.hidden && hd(a.p, P.p) < 0.45) return kill(sim, a, P);
   a.hunt = null;
   a.misses = (a.misses ?? 0) + 1;
-  a.act = { kind: 'miss', then: 'sniff', until: now + 1.5 + Math.random() * 2 };
+  a.act = { kind: 'miss', then: 'sniff', until: now + 1.5 + simRandom() * 2 };
 }
 
 function kill(sim, a, P) {
@@ -565,7 +566,7 @@ function kill(sim, a, P) {
   P.health = 0;
   P.anim = 'lie';
   P.speed = 0;
-  a.meal = { prey: P, until: now + 15 + Math.random() * 10 };
+  a.meal = { prey: P, until: now + 15 + simRandom() * 10 };
   a.hunt = null;
   a.catches = (a.catches ?? 0) + 1;
   (w.events ??= []).push({ type: 'animalCaught', pos: P.p.slice(), time: now, name: a.species, prey: P.species });
@@ -587,7 +588,7 @@ function eatStep(sim, a, S, dt) {
     P.hidden = true;
     P.eaten = true;
     a.meal = null;
-    a.fedUntil = now + 60 + Math.random() * 60;
+    a.fedUntil = now + 60 + simRandom() * 60;
   }
 }
 
@@ -598,16 +599,16 @@ function foxIdle(sim, a, S, dt) {
   if (!a.act || now >= a.act.until) {
     // (out on a round first, and again after each stop: a listen, a sit, a sleep, a missed pounce;
     // not one still spell after another, a fox lying where it was put for a minute)
-    const R = !a.act || a.act.kind !== 'patrol' ? 0 : Math.random();
+    const R = !a.act || a.act.kind !== 'patrol' ? 0 : simRandom();
     const home = a.home ?? a.p;
     const range = a.range ?? 12;
-    const ang = Math.random() * TAU, r = Math.sqrt(Math.random()) * range;
+    const ang = simRandom() * TAU, r = Math.sqrt(simRandom()) * range;
     const g = inside(w, home[0] + Math.cos(ang) * r, home[2] + Math.sin(ang) * r, 2);
     a.act =
-      R < 0.45 ? { kind: 'patrol', goal: [g[0], a.p[1], g[1]], speed: S.gaits.trot * 0.8, then: 'sniff', stay: 2 + Math.random() * 3, until: now + 30 }
-      : R < 0.62 ? { kind: 'listen', then: 'sniff', until: now + 3 + Math.random() * 4 }
-      : R < 0.78 ? { kind: 'sit', then: 'sit', until: now + 4 + Math.random() * 8 }
-      : { kind: 'rest', then: 'lie', until: now + 15 + Math.random() * 25 };
+      R < 0.45 ? { kind: 'patrol', goal: [g[0], a.p[1], g[1]], speed: S.gaits.trot * 0.8, then: 'sniff', stay: 2 + simRandom() * 3, until: now + 30 }
+      : R < 0.62 ? { kind: 'listen', then: 'sniff', until: now + 3 + simRandom() * 4 }
+      : R < 0.78 ? { kind: 'sit', then: 'sit', until: now + 4 + simRandom() * 8 }
+      : { kind: 'rest', then: 'lie', until: now + 15 + simRandom() * 25 };
   }
   const A = a.act;
   if (A.goal) {

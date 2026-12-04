@@ -1,4 +1,5 @@
 import { waterAtFeet } from './wading.js';
+import { simRandom } from './rng.js';
 
 /**
  * Afraid of water (docs/TODO.md, Animals): apes, monkeys and other water-shy animals keep off
@@ -46,7 +47,7 @@ export function dryWay(sim, p, g, max = PADDLE, step = 1) {
 }
 
 /** A spot r0..r1 m from c, the way to it from p dry: [x, y, z], or null (none in `tries`). */
-export function dryGoal(sim, p, c, r0, r1, max = PADDLE, tries = 8, rand = Math.random) {
+export function dryGoal(sim, p, c, r0, r1, max = PADDLE, tries = 8, rand = simRandom) {
   for (let k = 0; k < tries; k++) {
     const a = rand() * Math.PI * 2, r = r0 + rand() * (r1 - r0);
     const g = [c[0] + Math.cos(a) * r, p[1], c[2] + Math.sin(a) * r];

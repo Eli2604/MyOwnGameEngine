@@ -21,6 +21,7 @@
  * and a low swell of the rock; the holds placed as the rock's own (Poisson-disc spacing, not rows)
  * by where they are: on the arête, in the corner, under the roof, on the open face.
  */
+import { mulberry32 } from '../sim/rng.js';
 export const ROCK_KINDS = {
   cliff: { lean: 0, label: 'Cliff (vertical)' },
   slab: { lean: -40, label: 'Slab (leaning back)' },
@@ -67,16 +68,7 @@ export default {
 };
 
 /** A small seeded random (mulberry32). */
-export function rng(seed) {
-  let a = (seed * 2654435761) >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const rng = (seed) => mulberry32((seed * 2654435761) >>> 0);
 
 /**
  * The face's frame for a lean (radians); with the rock's spec, its relief too: `F.off(u, v)` how far

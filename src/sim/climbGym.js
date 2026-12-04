@@ -7,6 +7,7 @@ import { hourOf } from './feast.js';
 import { LIVE } from '../render/quality.js';
 import { newConversation, addLine } from '../story/dialogue.js';
 import { LEAD_CLIPS } from '../models/climbGym.js';
+import { simRandom, mulberryOn } from './rng.js';
 
 /**
  * The climbing gym's life (PLAN3 DR; models/climbGym.js `climbGyms`, drawn by render/climbGym.js and
@@ -200,15 +201,8 @@ const person = (name, p, look, o = {}) => ({
 });
 
 function rngOf(G) {
-  let s = (G.seed ??= 1234567) >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    G.seed = s;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
+  G.seed = (G.seed ??= 1234567) >>> 0;
+  return () => mulberryOn(G); // (its state kept on the gym: saved with it)
 }
 
 /** A new member (not yet in): his name, his looks (street and climbing), his level, what he comes for. */
@@ -1146,7 +1140,7 @@ function stepBar(sim, G, P, T, dt, R, done) {
       // paid: out of the queue to the pick-up end
       G.queue.splice(G.queue.indexOf(P), 1);
       T.state = 'wait';
-      P.way = [[G.bar.pickup[0] - 0.8 * Math.random(), G.bar.pickup[2] + 0.3]];
+      P.way = [[G.bar.pickup[0] - 0.8 * simRandom(), G.bar.pickup[2] + 0.3]];
     }
     return;
   }

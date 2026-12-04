@@ -1,6 +1,7 @@
 import { MAT } from './materials.js';
 import { gravityAt, footing } from './gravity.js';
 import { timeRateAt } from './timeZones.js';
+import { simRandom } from './rng.js';
 
 /**
  * Water as drops and globes, for what the voxel water cannot do (sim/water.js keeps it in its
@@ -121,8 +122,8 @@ export function stepZoneWater(sim, dt) {
       const kg = draw(w, J, per);
       if (kg <= 0) break;
       const s = 0.06 * Math.hypot(...J.v) * js;
-      const v = [J.v[0] * js + (Math.random() - 0.5) * s, J.v[1] * js + (Math.random() - 0.5) * s, J.v[2] * js + (Math.random() - 0.5) * s];
-      const k = Math.random() * dt * r; // (spread over the step)
+      const v = [J.v[0] * js + (simRandom() - 0.5) * s, J.v[1] * js + (simRandom() - 0.5) * s, J.v[2] * js + (simRandom() - 0.5) * s];
+      const k = simRandom() * dt * r; // (spread over the step)
       drops.push({ p: [J.p[0] + v[0] * k, J.p[1] + v[1] * k, J.p[2] + v[2] * k], v, kg, age: 0 });
     }
     if (J.acc > 1) J.acc = 1;
@@ -205,8 +206,8 @@ function liftGlobes(sim, dt) {
     // a spot in it at random: its water's top there (the pull there lifts)
     const half = P.shape === 'sphere' ? P.width / 2 : Math.min(P.width, P.depth) / 2;
     for (let tries = 0; tries < 6; tries++) {
-      const x = Z.c[0] + (Math.random() * 2 - 1) * half * 0.9;
-      const z = Z.c[2] + (Math.random() * 2 - 1) * half * 0.9;
+      const x = Z.c[0] + (simRandom() * 2 - 1) * half * 0.9;
+      const z = Z.c[2] + (simRandom() * 2 - 1) * half * 0.9;
       const top = Z.c[1] + (P.shape === 'sphere' ? half : P.height / 2);
       const bot = Math.max(0, Z.c[1] - (P.shape === 'sphere' ? half : P.height / 2));
       let found = -1, fy = 0;
@@ -219,12 +220,12 @@ function liftGlobes(sim, dt) {
       if (found < 0) continue;
       const p = [x, fy + h, z];
       if (footing(gravityAt(w, p, GV)).kind !== 'float') continue;
-      const kg = Math.min(w.fuel[found] * V, 0.5 + Math.random() * 3);
+      const kg = Math.min(w.fuel[found] * V, 0.5 + simRandom() * 3);
       if (kg <= 0.05) continue;
       w.fuel[found] -= kg / V;
       if (w.fuel[found] < 0.05) w.clearVoxel(found);
       // (lifting off slowly, a few cm a second: a drift, not a launch)
-      G.push({ p, v: [(Math.random() - 0.5) * 0.2, 0.08 + Math.random() * 0.15 + GV[1] * 0.05, (Math.random() - 0.5) * 0.2], kg, r: Math.cbrt((3 * kg) / 1000 / (4 * Math.PI)), age: 0, y0: fy, zone: Z });
+      G.push({ p, v: [(simRandom() - 0.5) * 0.2, 0.08 + simRandom() * 0.15 + GV[1] * 0.05, (simRandom() - 0.5) * 0.2], kg, r: Math.cbrt((3 * kg) / 1000 / (4 * Math.PI)), age: 0, y0: fy, zone: Z });
       break;
     }
   }

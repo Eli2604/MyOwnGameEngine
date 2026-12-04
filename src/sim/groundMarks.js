@@ -1,5 +1,6 @@
 import { groundTop, surfaceAt } from './groundContact.js';
 import { raiseDust } from './groundDust.js';
+import { lcgOn } from './rng.js';
 
 /**
  * The ground's marks and deformation, one field for every scene (PLAN3 DT): what wheels, tracks,
@@ -156,10 +157,7 @@ export function marksStats(w) {
   return o;
 }
 
-function rand(M) {
-  M.seed = (M.seed * 1103515245 + 12345) & 0x7fffffff;
-  return M.seed / 0x7fffffff;
-}
+const rand = lcgOn;
 
 /* ------------------------------------------------------------------ treads */
 

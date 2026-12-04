@@ -8,6 +8,7 @@ import { herdThink, foxThink, foxNear } from './herds.js';
 import { stepMounts } from './mounts.js';
 import { footfall } from './groundMarks.js';
 import { shyStep, dryWay } from './waterShy.js';
+import { simRandom } from './rng.js';
 
 /**
  * Animals (models/animal.js): cats and their kin (a house cat, a tiger, a leopard, a lion),
@@ -360,7 +361,7 @@ function flee(sim, a, S, dt, t) {
       if (S.kind === 'rabbit' && L > 2.5) {
         if (now >= (a.zigT ?? 0)) {
           a.zig = -(a.zig || 1);
-          a.zigT = now + 0.3 + 0.35 * Math.random();
+          a.zigT = now + 0.3 + 0.35 * simRandom();
         }
         ang += a.zig * 0.6;
       }
@@ -414,7 +415,7 @@ function idle(sim, a, S, dt) {
 }
 
 function nextAct(sim, a, S, now) {
-  const R = Math.random();
+  const R = simRandom();
   const home = a.home ?? a.p;
   const range = a.range ?? 12;
   // (a water-shy one: a goal with a dry way to it, sim/waterShy.js; none in a few tries: where it is)
@@ -428,43 +429,43 @@ function nextAct(sim, a, S, now) {
   };
   const roam = () =>
     dry(() => {
-      const ang = Math.random() * TAU, r = Math.sqrt(Math.random()) * range;
+      const ang = simRandom() * TAU, r = Math.sqrt(simRandom()) * range;
       return [home[0] + Math.cos(ang) * r, a.p[1], home[2] + Math.sin(ang) * r];
     });
   const near = (r) =>
     dry(() => {
-      const ang = Math.random() * TAU;
+      const ang = simRandom() * TAU;
       return [a.p[0] + Math.cos(ang) * r, a.p[1], a.p[2] + Math.sin(ang) * r];
     });
   const G = S.gaits;
   if (S.kind === 'mouse') {
     // along the walls (or under something), in darts; nosing about; washing its face; back into its nest a while
-    if (R < 0.45) return { kind: 'scurry', goal: wallSpot(sim, a, Math.max(1.5, range)) ?? near(0.5 + Math.random() * 2), speed: Math.random() < 0.5 ? G.run * 0.7 : G.trot, then: 'sniff', stay: 1 + Math.random() * 2.5, until: now + 20 };
-    if (R < 0.65) return { kind: 'forage', goal: near(0.2 + Math.random() * 0.8), speed: G.walk, then: 'graze', stay: 2 + Math.random() * 4, until: now + 15 };
-    if (R < 0.78) return { kind: 'groom', then: 'groom', until: now + 2 + Math.random() * 3 };
-    if (R < 0.9) return { kind: 'nest', goal: home.slice(), speed: G.trot, then: 'hide', stay: 6 + Math.random() * 14, until: now + 40 };
-    return { kind: 'still', then: 'freeze', until: now + 0.8 + Math.random() * 1.5 };
+    if (R < 0.45) return { kind: 'scurry', goal: wallSpot(sim, a, Math.max(1.5, range)) ?? near(0.5 + simRandom() * 2), speed: simRandom() < 0.5 ? G.run * 0.7 : G.trot, then: 'sniff', stay: 1 + simRandom() * 2.5, until: now + 20 };
+    if (R < 0.65) return { kind: 'forage', goal: near(0.2 + simRandom() * 0.8), speed: G.walk, then: 'graze', stay: 2 + simRandom() * 4, until: now + 15 };
+    if (R < 0.78) return { kind: 'groom', then: 'groom', until: now + 2 + simRandom() * 3 };
+    if (R < 0.9) return { kind: 'nest', goal: home.slice(), speed: G.trot, then: 'hide', stay: 6 + simRandom() * 14, until: now + 40 };
+    return { kind: 'still', then: 'freeze', until: now + 0.8 + simRandom() * 1.5 };
   }
   if (S.kind === 'rabbit') {
-    if (R < 0.5) return { kind: 'graze', goal: near(0.6 + Math.random() * 1.5), speed: G.walk, then: 'graze', stay: 4 + Math.random() * 6, until: now + 30 };
+    if (R < 0.5) return { kind: 'graze', goal: near(0.6 + simRandom() * 1.5), speed: G.walk, then: 'graze', stay: 4 + simRandom() * 6, until: now + 30 };
     if (R < 0.75) return { kind: 'hop', goal: roam(), speed: G.trot, then: 'sitUp', stay: 2, until: now + 30 };
-    if (R < 0.9) return { kind: 'look', then: 'sitUp', until: now + 2 + Math.random() * 3 };
-    return { kind: 'rest', then: 'lie', until: now + 6 + Math.random() * 8 };
+    if (R < 0.9) return { kind: 'look', then: 'sitUp', until: now + 2 + simRandom() * 3 };
+    return { kind: 'rest', then: 'lie', until: now + 6 + simRandom() * 8 };
   }
   if (S.kind === 'squirrel') {
-    if (R < 0.45) return { kind: 'forage', goal: near(1 + Math.random() * 4), speed: G.trot, then: 'graze', stay: 2 + Math.random() * 3, until: now + 20 };
+    if (R < 0.45) return { kind: 'forage', goal: near(1 + simRandom() * 4), speed: G.trot, then: 'graze', stay: 2 + simRandom() * 3, until: now + 20 };
     if (R < 0.6) return { kind: 'roam', goal: roam(), speed: G.trot, then: 'sitUp', stay: 2, until: now + 30 };
-    return { kind: 'eat', then: 'sitUp', until: now + 3 + Math.random() * 5 };
+    return { kind: 'eat', then: 'sitUp', until: now + 3 + simRandom() * 5 };
   }
   // the cats
   if (a.species === 'cat' && R < 0.12) {
     const up = highSpot(sim, a, S);
-    if (up) return { kind: 'up', goal: up, speed: G.walk, then: Math.random() < 0.5 ? 'sit' : 'lie', stay: 10 + Math.random() * 15, until: now + 40 };
+    if (up) return { kind: 'up', goal: up, speed: G.walk, then: simRandom() < 0.5 ? 'sit' : 'lie', stay: 10 + simRandom() * 15, until: now + 40 };
   }
   if (R < 0.45) return { kind: 'roam', goal: roam(), speed: G.walk * (a.size ?? 1), then: 'stand', stay: 2, until: now + 60 };
-  if (R < 0.6) return { kind: 'sit', then: 'sit', until: now + 5 + Math.random() * 8 };
-  if (R < 0.8) return { kind: 'rest', then: 'lie', until: now + 10 + Math.random() * 15 };
-  return { kind: 'groom', then: 'groom', until: now + 4 + Math.random() * 6 };
+  if (R < 0.6) return { kind: 'sit', then: 'sit', until: now + 5 + simRandom() * 8 };
+  if (R < 0.8) return { kind: 'rest', then: 'lie', until: now + 10 + simRandom() * 15 };
+  return { kind: 'groom', then: 'groom', until: now + 4 + simRandom() * 6 };
 }
 
 /** Somewhere low and solid near a cat it can jump up onto (a crate, a wall's top): its top, or null. */
@@ -473,7 +474,7 @@ function highSpot(sim, a, S) {
   if (!fl) return null;
   let best = null;
   for (let k = 0; k < 24; k++) {
-    const ang = Math.random() * TAU, r = 1 + Math.random() * 7;
+    const ang = simRandom() * TAU, r = 1 + simRandom() * 7;
     const x = a.p[0] + Math.cos(ang) * r, z = a.p[2] + Math.sin(ang) * r;
     const fy = fl.call(sim.ai, x, z, a.p[1] + S.jump + 0.2);
     if (fy == null) continue;
@@ -849,7 +850,7 @@ export function defendAgainst(sim, a, prey) {
     if (m.dead || m.inCar || m.civilian || m.heldByAnimal || (m.stunnedUntil ?? 0) > now) continue;
     const d = Math.hypot(m.p[0] - a.p[0], m.p[2] - a.p[2]);
     if (d > 30 || (m.beastT ?? -9) > now) continue;
-    m.beastT = now + 0.35 + 0.25 * Math.random();
+    m.beastT = now + 0.35 + 0.25 * simRandom();
     const eye = [m.p[0], m.p[1] + 1.6, m.p[2]];
     const at = [a.p[0], a.p[1] + (a.bodyH ?? 0.6), a.p[2]];
     if (d > 4 && sim.ai?.sees && !sim.ai.sees(eye, at, 40)) continue;
@@ -894,7 +895,7 @@ function biteStep(sim, a, S, m, dir, dt) {
   if (m.isPlayer) {
     if (now >= (a.biteT ?? -9)) {
       a.biteT = now + 0.7;
-      (w.playerHits ??= []).push({ zone: Math.random() < 0.4 ? 'head' : 'torso', time: now, from: a.p.slice(), weapon: 'bite' });
+      (w.playerHits ??= []).push({ zone: simRandom() < 0.4 ? 'head' : 'torso', time: now, from: a.p.slice(), weapon: 'bite' });
       w.playerBitten = now + 1; // (held: walk/walk.js slows you; not w.playerHeld, a dragon's jaws)
     }
   } else {
@@ -993,7 +994,7 @@ function turnTo(yaw, want, k) {
 function dart(a, now) {
   if (!a.dart || now >= a.dart.until) {
     const still = !(a.dart?.still ?? true);
-    a.dart = { still, until: now + (still ? 0.25 + Math.random() * 0.7 : 0.35 + Math.random() * 1.1) };
+    a.dart = { still, until: now + (still ? 0.25 + simRandom() * 0.7 : 0.35 + simRandom() * 1.1) };
   }
   return a.dart.still;
 }
@@ -1004,7 +1005,7 @@ function wallSpot(sim, a, r) {
   if (!ai?.floorAt || !ai.solidAt) return null;
   const home = a.home ?? a.p;
   for (let k = 0; k < 14; k++) {
-    const ang = Math.random() * TAU, d = Math.sqrt(Math.random()) * r;
+    const ang = simRandom() * TAU, d = Math.sqrt(simRandom()) * r;
     const x = home[0] + Math.cos(ang) * d, z = home[2] + Math.sin(ang) * d;
     const fy = ai.floorAt(x, z, a.p[1] + 0.3);
     if (fy == null || Math.abs(fy - a.p[1]) > 0.35) continue;
@@ -1166,16 +1167,16 @@ function snakeIdle(sim, a, S, dt) {
   const w = sim.world;
   const now = w.time ?? 0;
   if (!a.act || now >= a.act.until) {
-    const R = Math.random();
+    const R = simRandom();
     const home = a.home ?? a.p;
     const G = S.gaits;
     const sun = sunUp(sim);
     const range = Math.min(a.range ?? 6, 8);
-    if (R < (sun ? 0.4 : 0.15)) a.act = { kind: 'bask', goal: Math.hypot(home[0] - a.p[0], home[2] - a.p[2]) > 0.6 ? home.slice() : null, speed: G.walk, then: 'bask', stay: 20 + Math.random() * 40, until: now + 90 };
-    else if (R < 0.65) a.act = { kind: 'coil', then: 'coil', until: now + 15 + Math.random() * 30 };
+    if (R < (sun ? 0.4 : 0.15)) a.act = { kind: 'bask', goal: Math.hypot(home[0] - a.p[0], home[2] - a.p[2]) > 0.6 ? home.slice() : null, speed: G.walk, then: 'bask', stay: 20 + simRandom() * 40, until: now + 90 };
+    else if (R < 0.65) a.act = { kind: 'coil', then: 'coil', until: now + 15 + simRandom() * 30 };
     else {
-      const ang = Math.random() * TAU, r = Math.sqrt(Math.random()) * range;
-      a.act = { kind: 'roam', goal: [home[0] + Math.cos(ang) * r, a.p[1], home[2] + Math.sin(ang) * r], speed: G.walk + Math.random() * (G.trot - G.walk), then: Math.random() < 0.5 ? 'coil' : 'bask', stay: 10 + Math.random() * 20, until: now + 60 };
+      const ang = simRandom() * TAU, r = Math.sqrt(simRandom()) * range;
+      a.act = { kind: 'roam', goal: [home[0] + Math.cos(ang) * r, a.p[1], home[2] + Math.sin(ang) * r], speed: G.walk + simRandom() * (G.trot - G.walk), then: simRandom() < 0.5 ? 'coil' : 'bask', stay: 10 + simRandom() * 20, until: now + 60 };
     }
   }
   const A = a.act;
@@ -1241,7 +1242,7 @@ export function wingbeat(species, anim) {
 function flockOf(w, a) {
   const key = a.flockKey ?? (a.flockKey = `${a.owner ?? 'x'}:${a.species}`);
   const fl = (w.flocks ??= {});
-  if (!fl[key]) fl[key] = { key, members: w.animals.filter((b) => !b.dead && `${b.owner ?? 'x'}:${b.species}` === key), alarm: -1e9, plan: null, nextMove: (w.time ?? 0) + 30 + Math.random() * 60 };
+  if (!fl[key]) fl[key] = { key, members: w.animals.filter((b) => !b.dead && `${b.owner ?? 'x'}:${b.species}` === key), alarm: -1e9, plan: null, nextMove: (w.time ?? 0) + 30 + simRandom() * 60 };
   return fl[key];
 }
 
@@ -1255,9 +1256,9 @@ const inside = (w, x, z, m = 1.5) => [Math.max(m, Math.min(w.size[0] - m, x)), M
 function birdSite(sim, a, S, centre, reach, avoid, minD) {
   const w = sim.world;
   const base = a.home?.[1] ?? a.p[1];
-  const high = Math.random() < (S.perches ?? 0.4);
+  const high = simRandom() < (S.perches ?? 0.4);
   let best = null;
-  if (high && w.trees?.length && Math.random() < 0.5) {
+  if (high && w.trees?.length && simRandom() < 0.5) {
     // a branch in a crown
     for (const t of w.trees) {
       if (t.burnt || !t.segs?.length) continue;
@@ -1266,16 +1267,16 @@ function birdSite(sim, a, S, centre, reach, avoid, minD) {
       if (d > reach || (avoid && Math.hypot(foot[0] - avoid[0], foot[2] - avoid[2]) < minD)) continue;
       const br = t.segs.filter((s) => !s.trunk && s.a[1] - foot[1] > 2 && s.a[1] - foot[1] < 9);
       if (!br.length) continue;
-      const s = br[Math.floor(Math.random() * br.length)];
-      const f = 0.4 + 0.3 * Math.random();
+      const s = br[Math.floor(simRandom() * br.length)];
+      const f = 0.4 + 0.3 * simRandom();
       const p = [s.a[0] + (s.b[0] - s.a[0]) * f, s.a[1] + (s.b[1] - s.a[1]) * f + (s.r ?? 0.05), s.a[2] + (s.b[2] - s.a[2]) * f];
-      const score = Math.random();
+      const score = simRandom();
       if (!best || score > best.score) best = { p, perch: 'branch', score };
     }
     if (best) return best;
   }
   for (let k = 0; k < 24; k++) {
-    const ang = Math.random() * TAU, r = Math.sqrt(Math.random()) * reach;
+    const ang = simRandom() * TAU, r = Math.sqrt(simRandom()) * reach;
     const [x, z] = inside(w, centre[0] + Math.cos(ang) * r, centre[2] + Math.sin(ang) * r, 2);
     if (avoid && Math.hypot(x - avoid[0], z - avoid[2]) < minD) continue;
     const y = groundAt(w, x, z);
@@ -1283,7 +1284,7 @@ function birdSite(sim, a, S, centre, reach, avoid, minD) {
     // (a roof, a wall's top: well above the ground near it)
     const up = y - Math.min(base, groundAt(w, x, z, y - 1.2) ?? y);
     const isHigh = up > 1.2;
-    const score = (isHigh === high ? 1 : 0) + 0.3 * Math.random() - (avoid ? 0 : r / reach) * 0.2;
+    const score = (isHigh === high ? 1 : 0) + 0.3 * simRandom() - (avoid ? 0 : r / reach) * 0.2;
     if (!best || score > best.score) best = { p: [x, y, z], perch: isHigh ? 'high' : null, score };
   }
   return best;
@@ -1304,8 +1305,8 @@ function memberSpot(sim, site, b, i) {
 
 /** Off the ground (or its perch): up and away, wings beating hard. */
 function takeOff(a, S, away, then) {
-  const up = 2.2 + Math.random();
-  const v0 = 2 + Math.random();
+  const up = 2.2 + simRandom();
+  const v0 = 2 + simRandom();
   a.mode = 'air';
   a.air = true;
   a.vel = [away[0] * v0, up, away[1] * v0];
@@ -1347,7 +1348,7 @@ function birdThink(sim, a, S, dt) {
       M.prey.eaten = true;
       a.meal = null;
       a.landed = -1e9; // (fed: up to soar again, and not hungry a while)
-      a.fedUntil = now + 90 + Math.random() * 90;
+      a.fedUntil = now + 90 + simRandom() * 90;
     }
   }
   // on the ground, on its perch: a fright lifts the flock; a man near enough is watched, walked away from
@@ -1371,7 +1372,7 @@ function birdThink(sim, a, S, dt) {
   }
   if (now - F.alarm < 3 && (a.landed ?? -1e9) < F.alarm) {
     // the flock goes up: each a moment after the first (it sees the others go)
-    a.lift ??= now + (a === F.members[0] ? 0 : 0.05 + Math.random() * 0.45);
+    a.lift ??= now + (a === F.members[0] ? 0 : 0.05 + simRandom() * 0.45);
     if (now >= a.lift) {
       a.lift = null;
       const aw = F.from ? horiz(a.p[0] - F.from[0], a.p[2] - F.from[2]) : [Math.sin(a.yaw ?? 0), Math.cos(a.yaw ?? 0)];
@@ -1382,7 +1383,7 @@ function birdThink(sim, a, S, dt) {
   if (S.soars && now - (a.landed ?? -1e9) > 30 + (a.seed ?? 0.5) * 40 && F.members.length === 1) return takeOff(a, S, [Math.sin(a.yaw ?? 0), Math.cos(a.yaw ?? 0)], 'soar');
   // the flock moves on now and then, all together (a short wheel, somewhere else)
   if (now >= F.nextMove && a === F.members[0] && F.members.every((b) => b.mode !== 'air')) {
-    F.nextMove = now + (S.moves?.[0] ?? 40) + Math.random() * (S.moves?.[1] ?? 80); // (a songbird flits more often)
+    F.nextMove = now + (S.moves?.[0] ?? 40) + simRandom() * (S.moves?.[1] ?? 80); // (a songbird flits more often)
     F.alarm = now;
     F.from = null;
     F.plan = null;
@@ -1407,19 +1408,19 @@ function birdIdle(sim, a, S, dt) {
   const w = sim.world;
   const now = w.time ?? 0;
   if (!a.act || now >= a.act.until) {
-    const R = Math.random();
+    const R = simRandom();
     const G = S.gaits;
-    if (a.perch) a.act = R < 0.35 ? { kind: 'preen', then: 'preen', until: now + 2 + Math.random() * 4 } : { kind: 'look', then: 'stand', until: now + 3 + Math.random() * 6 };
+    if (a.perch) a.act = R < 0.35 ? { kind: 'preen', then: 'preen', until: now + 2 + simRandom() * 4 } : { kind: 'look', then: 'stand', until: now + 3 + simRandom() * 6 };
     else if (R < 0.45) {
-      const ang = Math.random() * TAU, r = 0.4 + Math.random() * 2.5;
+      const ang = simRandom() * TAU, r = 0.4 + simRandom() * 2.5;
       const home = a.home ?? a.p;
       // (wandering, but drawn back towards where it settled)
       const back = Math.hypot(home[0] - a.p[0], home[2] - a.p[2]) > (a.range ?? 10) ? horiz(home[0] - a.p[0], home[2] - a.p[2]) : [0, 0];
-      const hop = S.hops && Math.random() < 0.35;
-      a.act = { kind: 'walk', goal: [a.p[0] + Math.cos(ang) * r + back[0] * 2, a.p[1], a.p[2] + Math.sin(ang) * r + back[1] * 2], speed: hop ? G.trot : G.walk, then: 'peck', stay: 1 + Math.random() * 3, until: now + 12 };
-    } else if (R < 0.7) a.act = { kind: 'peck', then: 'peck', until: now + 1.5 + Math.random() * 4 };
-    else if (R < 0.85) a.act = { kind: 'preen', then: 'preen', until: now + 2 + Math.random() * 4 };
-    else a.act = { kind: 'look', then: 'stand', until: now + 2 + Math.random() * 4 };
+      const hop = S.hops && simRandom() < 0.35;
+      a.act = { kind: 'walk', goal: [a.p[0] + Math.cos(ang) * r + back[0] * 2, a.p[1], a.p[2] + Math.sin(ang) * r + back[1] * 2], speed: hop ? G.trot : G.walk, then: 'peck', stay: 1 + simRandom() * 3, until: now + 12 };
+    } else if (R < 0.7) a.act = { kind: 'peck', then: 'peck', until: now + 1.5 + simRandom() * 4 };
+    else if (R < 0.85) a.act = { kind: 'preen', then: 'preen', until: now + 2 + simRandom() * 4 };
+    else a.act = { kind: 'look', then: 'stand', until: now + 2 + simRandom() * 4 };
   }
   const A = a.act;
   if (A.goal) {
@@ -1451,8 +1452,8 @@ function eaglePrey(sim, a, Fl) {
   }
   if (best) return best.b;
   const sea = w.sea?.level;
-  if (sea != null && Math.random() < 0.12) {
-    const ang = Math.random() * TAU, r = Math.random() * (Fl.R ?? 15);
+  if (sea != null && simRandom() < 0.12) {
+    const ang = simRandom() * TAU, r = simRandom() * (Fl.R ?? 15);
     const [x, z] = inside(w, (Fl.c?.[0] ?? a.p[0]) + Math.cos(ang) * r, (Fl.c?.[2] ?? a.p[2]) + Math.sin(ang) * r, 2);
     const g = groundAt(w, x, z);
     if (g != null && g < sea - 0.5) return { fish: true, p: [x, sea, z] };
@@ -1465,7 +1466,7 @@ function soarPlan(w, a, S, c) {
   const [x, z] = inside(w, c[0], c[2], 6);
   const g = groundAt(w, x, z) ?? a.home?.[1] ?? a.p[1];
   const R = Math.min(18, Math.max(8, Math.min(w.size[0], w.size[2]) / 2 - 2));
-  return { kind: 'soar', c: [x, g + 26 + (a.seed ?? 0.5) * 16, z], R, dir: (a.seed ?? 0.5) > 0.5 ? 1 : -1, until: (w.time ?? 0) + 40 + Math.random() * 50 };
+  return { kind: 'soar', c: [x, g + 26 + (a.seed ?? 0.5) * 16, z], R, dir: (a.seed ?? 0.5) > 0.5 ? 1 : -1, until: (w.time ?? 0) + 40 + simRandom() * 50 };
 }
 
 /** In the air: taking off, on its way, wheeling with its flock, soaring, landing. */
@@ -1501,7 +1502,7 @@ function birdFly(sim, a, S, dt, F) {
         const R = Math.min(F.calm ? 6 : 12, Math.max(5, Math.min(w.size[0], w.size[2]) / 2 - 3));
         const [cx, cz] = inside(w, c[0] + aw[0] * 6, c[2] + aw[1] * 6, R + 1);
         const cg = groundAt(w, cx, cz) ?? g;
-        F.plan = { c: [cx, cg + (F.calm ? 5 : 8) + Math.random() * 4, cz], R, dir: Math.random() < 0.5 ? 1 : -1, until: now + (F.calm ? 2 + Math.random() * 2 : 7 + Math.random() * 5), from: F.from, old: c, site: null };
+        F.plan = { c: [cx, cg + (F.calm ? 5 : 8) + simRandom() * 4, cz], R, dir: simRandom() < 0.5 ? 1 : -1, until: now + (F.calm ? 2 + simRandom() * 2 : 7 + simRandom() * 5), from: F.from, old: c, site: null };
       }
       const P = F.plan;
       if (now >= P.until) {
@@ -1536,14 +1537,14 @@ function birdFly(sim, a, S, dt, F) {
         if (P.fish) {
           // (up again with it, to eat it on a perch)
           a.flight = { kind: 'takeoff', t: 0, then: 'soar' };
-          a.fedUntil = now + 90 + Math.random() * 90;
+          a.fedUntil = now + 90 + simRandom() * 90;
           break;
         }
         P.dead = true;
         P.health = 0;
         P.anim = 'lie';
         P.speed = 0;
-        a.meal = { prey: P, until: now + 20 + Math.random() * 10 };
+        a.meal = { prey: P, until: now + 20 + simRandom() * 10 };
         a.flight = { kind: 'land', goal: [P.p[0] + 0.25, P.p[1], P.p[2]], perch: null };
       }
       break;
@@ -1557,7 +1558,7 @@ function birdFly(sim, a, S, dt, F) {
         if (prey) {
           a.flight = { kind: 'stoop', prey, t: 0 };
           // (the rabbit may see it coming: it bolts for cover)
-          if (!prey.fish && Math.random() < 0.4) scare(prey, a.p, now, 12);
+          if (!prey.fish && simRandom() < 0.4) scare(prey, a.p, now, 12);
           return birdFly(sim, a, S, dt, F);
         }
       }
@@ -1565,12 +1566,12 @@ function birdFly(sim, a, S, dt, F) {
       goal = [Fl.c[0] + Math.cos(ang) * Fl.R, Fl.c[1] + 1.5 * Math.sin(now * 0.2 + (a.seed ?? 0) * 9), Fl.c[2] + Math.sin(ang) * Fl.R];
       speed = cruise * 0.8;
       if (now >= Fl.until) {
-        if (Math.random() < 0.25) {
+        if (simRandom() < 0.25) {
           const site = birdSite(sim, a, { ...S, perches: 1 }, a.home ?? a.p, Math.min(a.range ?? 30, 40), null, 0);
           if (site) a.flight = { kind: 'land', goal: site.p, perch: site.perch };
         } else {
           const home = a.home ?? a.p;
-          const r = Math.random() * Math.min(a.range ?? 20, 30), q = Math.random() * TAU;
+          const r = simRandom() * Math.min(a.range ?? 20, 30), q = simRandom() * TAU;
           a.flight = soarPlan(w, a, S, [home[0] + Math.cos(q) * r, 0, home[2] + Math.sin(q) * r]);
         }
       }
@@ -1603,7 +1604,7 @@ function birdFly(sim, a, S, dt, F) {
         a.air = false;
         a.vel = [0, 0, 0];
         a.flight = null;
-        a.act = { kind: 'settle', then: 'stand', until: now + 1 + Math.random() };
+        a.act = { kind: 'settle', then: 'stand', until: now + 1 + simRandom() };
         a.landed = now;
         if (!a.perch) a.home = a.p.slice();
         a.anim = 'stand';

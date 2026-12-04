@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { webBasis, stepWebSway } from '../sim/webs.js';
 import { spiderGeometry } from './groundCoverMeshes.js';
+import { lcg } from '../sim/rng.js';
 
 /**
  * Spider webs (sim/webs.js) drawn close up (PLAN3 BP): silk threads, brighter where the light
@@ -28,13 +29,7 @@ export const WEB_FADE = [10, 15];
 export const MAX_WEBS = 48;
 const MAX_DROPS = 500;
 
-function rng(seed) {
-  let s = seed * 2654435761 >>> 0 || 1;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
+const rng = (seed) => lcg((seed * 2654435761) >>> 0 || 1);
 
 /** The threads and the dew of one web: segments [x,y,z,...] with a sway per vertex; drop positions. */
 export function webGeometry(web) {

@@ -3,6 +3,7 @@ import { onYard, braceFor } from './sails.js';
 import { ventOf, muzzleOf, GUN } from './guns.js';
 import { CLIP, CREW_CLIPS, actsBetween } from './crewClips.js';
 import { gunPosts, postSkill, timeK } from '../ai/crewSkills.js';
+import { mulberry32 } from '../sim/rng.js';
 
 /**
  * The frigate's crew (src/ship/frigateSim.js Frigate; drawn by render/frigateCrew.js): 40 to 60
@@ -87,16 +88,7 @@ const local = (p, f, x, y, z) => {
   return [p[0] + l[0] * x + f[0] * z, p[1] + y, p[2] + l[2] * x + f[2] * z];
 };
 
-function rng(seed) {
-  let s = seed >>> 0 || 1;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const rng = (seed) => mulberry32(seed >>> 0 || 1);
 
 // ------------------------------------------------------------------ the ways aboard
 

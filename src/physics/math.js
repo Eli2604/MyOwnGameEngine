@@ -3,6 +3,7 @@
  * runs headless in Node). Vectors are [x, y, z], quaternions [x, y, z, w], matrices row-major [9].
  * Functions that take an `out` write into it and return it (no allocation in the hot loops).
  */
+import { xorshift32 } from '../sim/rng.js';
 
 export const v3 = (x = 0, y = 0, z = 0) => [x, y, z];
 export const vset = (o, x, y, z) => ((o[0] = x), (o[1] = y), (o[2] = z), o);
@@ -272,16 +273,6 @@ export function parallelAxis(r, m) {
 }
 
 /* ---------- a seeded random generator (deterministic runs) ---------- */
-export function makeRng(seed = 1) {
-  let s = seed >>> 0 || 1;
-  return () => {
-    s ^= s << 13;
-    s >>>= 0;
-    s ^= s >>> 17;
-    s ^= s << 5;
-    s >>>= 0;
-    return s / 4294967296;
-  };
-}
+export const makeRng = (seed = 1) => xorshift32(seed);
 
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

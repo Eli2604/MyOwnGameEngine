@@ -1,6 +1,7 @@
 import { raySolid } from './wounds.js';
 import { blowOutFlame, relight, flameHold } from './flameWind.js';
 import { MATERIALS } from './materials.js';
+import { simRandom } from './rng.js';
 
 /**
  * Projectiles and small flames: a candle (or a wall torch) is drawn and burns as a heater, with
@@ -35,7 +36,7 @@ export function candleOnSegment(w, a, b, r = HIT_R) {
 }
 
 /** Knock a candle (or a torch) off: it falls to what is under it; mostly out; lit, it may set that alight. */
-export function knockCandle(sim, ht, dir = [0, 0, 0], rand = Math.random) {
+export function knockCandle(sim, ht, dir = [0, 0, 0], rand = simRandom) {
   const w = sim.world;
   if (ht.fallen) return false;
   ht.fallen = true;
@@ -60,7 +61,7 @@ export function knockCandle(sim, ht, dir = [0, 0, 0], rand = Math.random) {
  * rounds). A candle in the way is knocked off (returns { ht, t } so an arrow stops there); a
  * burning arrow lights a candle that is out as it passes.
  */
-export function projectileCandles(sim, a, b, { burning = false, rand = Math.random } = {}) {
+export function projectileCandles(sim, a, b, { burning = false, rand = simRandom } = {}) {
   const w = sim.world;
   if (!w.heaters.length) return null;
   if (burning) {

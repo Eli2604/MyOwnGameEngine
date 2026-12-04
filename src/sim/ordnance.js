@@ -44,6 +44,7 @@ import { shakeBlast } from './shake.js';
 import { blastVehicles } from '../physics/vehicleCore.js';
 import { heliRayHit, heliToWorld } from '../ai/helicopter.js';
 import { vehicleKind } from '../ai/vehicleSides.js';
+import { xorshift32 } from './rng.js';
 
 const G = 9.81;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -56,15 +57,7 @@ const norm = (a) => {
 };
 const along = (p, d, t) => [p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t];
 
-function rng(seed) {
-  let s = seed >>> 0 || 1;
-  return () => {
-    s ^= s << 13;
-    s ^= s >>> 17;
-    s ^= s << 5;
-    return (s >>> 0) / 4294967296;
-  };
-}
+const rng = xorshift32;
 
 /** The ground (or the sea) under (x, z) in a voxel world: as ai/helicopter.js groundY. */
 export function worldGround(w, x, z) {

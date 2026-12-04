@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { raycastDrawn, nearestVoxel, nearestOf, toSim } from './pickThings.js';
+import { lcg } from '../sim/rng.js';
 
 /**
  * The gothic church (models/church.js) drawn over its voxels:
@@ -40,13 +41,7 @@ function canvas(w, h, draw) {
 }
 
 /** Deterministic random numbers for the painted textures. */
-function rand(seed) {
-  let s = (seed * 2654435761) >>> 0 || 1;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
+const rand = (seed) => lcg((seed * 2654435761) >>> 0 || 1);
 
 const TEX = {};
 function textures() {

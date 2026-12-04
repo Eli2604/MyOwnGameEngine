@@ -5,6 +5,7 @@ import { SC } from './sculpt.js';
 import { LIVE } from '../render/quality.js';
 import { lod as LOD } from '../render/lod.js';
 import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, furUniforms, FurSpring } from '../render/furShade.js';
+import { lcg } from '../sim/rng.js';
 
 /**
  * A man's hair, beard, brows and body hair drawn from his groom (sim/groom.js; the sculpting tool's
@@ -223,10 +224,7 @@ export function bodyRegions(geo, boneNames) {
 }
 
 /* ---------- the cards ---------- */
-function rand(seed) {
-  let s = seed >>> 0 || 1;
-  return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
-}
+const rand = (seed) => lcg(seed >>> 0 || 1);
 /** Out of the head's ellipsoid (head-local), by `pad`. */
 function outOfHead(h, pad = 0.004) {
   const c = HEAD_E.c, r = HEAD_E.r;

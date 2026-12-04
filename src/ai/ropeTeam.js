@@ -73,6 +73,7 @@ import { startRope, groundBelow, outward, ropeEnds, RAPPEL, ROPE_T } from './rop
 import { kit, manage, aimPoint, canShoot, spend, weaponKind, recoilOf, skillOf, TIMES } from './soldier.js';
 import { stepClimb } from './recoil.js';
 import { considerWindow, stepWindowEntry, stepWindowTask } from './windowEntry.js';
+import { simRandom } from '../sim/rng.js';
 
 /** Overwatch at the foot: how far out (off a wall, in the open), the arc either side of straight out, the hold after the last man, the paces, the look-out distance, the bursts. */
 export const WATCH = { r: 4.5, rFast: 5, arc: 1.25, linger: 2.0, aimWalk: 1.0, run: 2.6, look: 12, burst: 0.7, pause: [1.2, 2.4] };
@@ -101,7 +102,7 @@ export function carriesCoil(e) {
 }
 /** How many rope coils he has (host.autoRig: a man with none listed rigs as many as he needs). */
 export const coils = (sq, m) => m.ropes ?? (sq.host.autoRig ? Infinity : 0);
-const rnd = (sq) => (sq.host.rand ?? Math.random)();
+const rnd = (sq) => (sq.host.rand ?? simRandom)();
 
 /**
  * The edge ahead of p (feet) along n ([dx, dz], unit) within reach m: where the floor he stands on

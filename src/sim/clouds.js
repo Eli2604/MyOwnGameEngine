@@ -291,7 +291,7 @@ export function rainShaftAt(L, x, y, z) {
  * Where lightning flashes inside the clouds (PLAN3 DE): of `tries` points round (x, z) within
  * r0..r1 m, the one deepest in the cloud (a cumulonimbus's core): [x, z, its field]. rand: 0..1.
  */
-export function stormCoreNear(L, x, z, r0, r1, rand = Math.random, tries = 12) {
+export function stormCoreNear(L, x, z, r0, r1, rand = Math.random, tries = 12) { // (the renderer's: its lightning, Math.random)
   let best = null;
   for (let k = 0; k < tries; k++) {
     const a = rand() * Math.PI * 2, r = r0 + Math.sqrt(rand()) * (r1 - r0);

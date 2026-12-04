@@ -33,6 +33,7 @@
  * Pure logic (no three.js): the editor's helpers (insert / delete / move a point, the nearest
  * segment, point in polygon, rectangle and circle presets) are here as well.
  */
+import { simRandom } from '../sim/rng.js';
 
 /** The params a patrolling model adds (spread into its params). */
 export const PATROL_PARAMS = {
@@ -226,7 +227,7 @@ export function nextLeg(e, a) {
 }
 
 /** A random spot in the polygon (rejection in its box; the middle if that fails). */
-export function randomInPoly(P, rnd = Math.random) {
+export function randomInPoly(P, rnd = simRandom) {
   const xs = P.map((q) => q[0]);
   const zs = P.map((q) => q[1]);
   const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
@@ -264,7 +265,7 @@ export function sweepPoints(P, gap = 6) {
   return out.length ? out : [randomInPoly(P, () => 0.5)];
 }
 /** The next spot to go to in a drawn area (random, or the next of the sweep). */
-export function areaGoal(e, a, rnd = Math.random) {
+export function areaGoal(e, a, rnd = simRandom) {
   const P = a.corners.map(xz);
   const y = a.corners[0][1];
   if (a.sweep === 'sweep') {

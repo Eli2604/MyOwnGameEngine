@@ -68,3 +68,147 @@ test('events: a cursor never misses or repeats an event across trims, a clear, a
   for (const e of c3.read(w2)) if (e.n === 1) emit(w2, { n: 2 });
   assert.deepEqual(c3.read(w2).map((e) => e.n), [2]);
 });
+
+/* ------------------------------------------------------------------ random streams */
+
+import * as THREE from 'three';
+import { createSimulation } from '../src/sim/createSimulation.js';
+import { seedSim, seedRandom, simRandom, mulberry32, parkMiller, lcg, xorshift32, lcgOn, randomState, setRandomState } from '../src/sim/rng.js';
+import { initCars } from '../src/sim/cars.js';
+import { FlameRenderer } from '../src/render/flames.js';
+import { SmokeRenderer } from '../src/render/smoke.js';
+import { RainRenderer } from '../src/render/rain.js';
+
+const RSCENE = () => ({
+  world: { size: [24, 5, 24], h: 0.25, ground: 'grass' },
+  weather: { ambient: 15, windSpeed: 4, windDir: 40 },
+  fireStarts: [{ p: [8, 0.5, 8], radius: 0.8 }],
+  objects: [
+    { type: 'couch', params: {}, x: 8, z: 8, rotation: 0 },
+    { type: 'squad', params: { unit: 'Alpha', side: 'red' }, x: 16, z: 16 },
+    { type: 'squad', params: { unit: 'Bravo', side: 'blue' }, x: 4, z: 20 },
+    { type: 'animal', params: { kind: 'rabbit', count: 4 }, x: 18, z: 6 },
+    { type: 'car', params: {}, x: 6, z: 18, rotation: 0 },
+  ],
+});
+
+/** The scene stepped n times; between the steps `between(sim)` (the renderer's and the audio's draws). */
+function runScene(n, between, seed = 4242) {
+  seedSim(seed);
+  const sim = createSimulation(RSCENE());
+  initCars(sim.world);
+  for (let k = 0; k < n; k++) {
+    sim.step(sim.dt);
+    between?.(sim, k);
+  }
+  return worldPrint(sim);
+}
+
+/** What the world is (its voxels' heat and matter, the air, every agent's and car's place and state), as numbers. */
+function worldPrint(sim) {
+  const w = sim.world;
+  const out = [];
+  const arr = (a) => {
+    let h = 0;
+    for (let i = 0; i < a.length; i++) h = (h * 31 + Math.round(a[i] * 1e6)) % 2147483647;
+    out.push(h);
+  };
+  arr(w.temp), arr(w.mat), arr(w.airT), arr(w.smoke), arr(w.fuel ?? []);
+  for (const e of w.enemies) out.push(...e.p, e.yaw ?? 0, e.health ?? 0, e.dead ? 1 : 0, e.state ?? '');
+  for (const a of w.animals ?? []) out.push(...(a.p ?? []), a.yaw ?? 0, a.mode ?? '');
+  for (const c of w.cars ?? []) out.push(c.x, c.y, c.z, c.yaw);
+  out.push(w.events.length, sim.stats.burning);
+  return out;
+}
+
+test('random: the simulation draws from its own stream; what the renderer and the audio draw in between changes nothing', () => {
+  const rnd = Math.random;
+  try {
+    const quiet = runScene(60);
+    let fx = null;
+    const busy = runScene(60, (sim, k) => {
+      // (sparks, grain, voices: Math.random, the browser's own; and the render layers updated)
+      for (let i = 0; i < 1 + (k % 13) * 37; i++) Math.random();
+      if (!fx) {
+        const scene = new THREE.Scene();
+        fx = { flames: new FlameRenderer(scene, 500), smoke: new SmokeRenderer(scene), rain: new RainRenderer(scene, 50) };
+        fx.flames.setWorld(sim.world);
+        fx.smoke.setWorld(sim.world);
+      }
+      fx.flames.update(1 / 60, 800);
+      fx.smoke.update(800, 0.5);
+      fx.rain.update(1 / 60, sim.world, { ...sim.weather, rain: 5 });
+    });
+    assert.ok(quiet.length > 20);
+    assert.deepEqual(busy, quiet, 'the same world');
+    // (and Math.random swapped for another generator altogether: still the same)
+    Math.random = () => 0.5;
+    const fixed = runScene(60);
+    assert.deepEqual(fixed, quiet, 'the same world with Math.random fixed');
+    // (the stream does matter: another seed, another world)
+    assert.notDeepEqual(runScene(60, null, 4243), quiet, 'another seed: another world');
+  } finally {
+    Math.random = rnd;
+  }
+});
+
+test('random: the stream is saved and restored; seedRandom seeds both and restore() gives both back', () => {
+  seedSim(7);
+  simRandom();
+  const st = randomState();
+  const a = [simRandom(), simRandom()];
+  setRandomState(st);
+  assert.deepEqual([simRandom(), simRandom()], a);
+  const before = randomState();
+  const r = seedRandom(3);
+  const x = simRandom();
+  const m = Math.random();
+  r.restore();
+  assert.deepEqual(randomState(), before);
+  seedRandom(3).restore;
+  assert.equal(simRandom(), x, 'seedRandom(3): the simulation stream from 3');
+  assert.notEqual(m, x, 'Math.random a stream of its own');
+});
+
+test('random: the shared generators give the numbers the local copies gave', () => {
+  // (mulberry32, as ai/flight.js, ship/crew.js, city/layout.js... had it)
+  const mul = (seed) => {
+    let s = seed >>> 0 || 1;
+    return () => {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  const pm = (seed) => {
+    let s = Math.floor(seed * 9973) % 2147483647 || 1;
+    return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+  };
+  const lc = (seed) => {
+    let s = (seed * 2654435761) >>> 0 || 1;
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  };
+  const xs = (seed) => {
+    let s = seed >>> 0 || 1;
+    return () => {
+      s ^= s << 13;
+      s ^= s >>> 17;
+      s ^= s << 5;
+      return (s >>> 0) / 4294967296;
+    };
+  };
+  for (const seed of [0, 1, 7, 12345, 0.37, 2 ** 31 + 5]) {
+    const pairs = [[mul(seed), mulberry32(seed >>> 0 || 1)], [pm(seed), parkMiller(seed)], [lc(seed), lcg((seed * 2654435761) >>> 0 || 1)], [xs(seed), xorshift32(seed)]];
+    for (const [a, b] of pairs) for (let k = 0; k < 50; k++) assert.equal(b(), a(), `seed ${seed}`);
+  }
+  const M1 = { seed: 99 }, M2 = { seed: 99 };
+  for (let k = 0; k < 20; k++) {
+    M1.seed = (M1.seed * 1103515245 + 12345) & 0x7fffffff;
+    assert.equal(lcgOn(M2), M1.seed / 0x7fffffff);
+  }
+});

@@ -1,5 +1,6 @@
 import { floorPlan, planKind, CORE_W, coreDepth, WT, CORRIDOR } from './plan.js';
 import { STATION, stationPlan } from '../rail/plan.js';
+import { mulberry32 } from '../sim/rng.js';
 
 /**
  * The city's layout (no three.js, no DOM: the city place, its people and its traffic share it):
@@ -47,16 +48,7 @@ export const ROADS = {
 export const FLOOR_H = { house: 2.8, apartments: 2.8, mixed: 3.2, offices: 3.6, shop: 4.0, school: 3.6, hospital: 3.6, police: 3.2, fire: 4.0 };
 const EDGE = 12; // the outermost roads from the place's edge (m)
 
-export function rng(seed) {
-  let s = (seed >>> 0) || 1;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const rng = (seed) => mulberry32(seed >>> 0 || 1);
 const r2 = (v) => Math.round(v * 100) / 100;
 
 /** Road lines from lo to hi, spaced 55..110 m (one of them through `through`, if given). */

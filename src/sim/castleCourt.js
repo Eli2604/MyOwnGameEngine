@@ -2,6 +2,7 @@ import { MAT, MATERIALS } from './materials.js';
 import { toggleDoor } from './doors.js';
 import { ring } from './wading.js';
 import { cursor, eventsOf } from './events.js';
+import { simRandom } from './rng.js';
 
 /**
  * The castle's court (models/castleCourt.js, PLAN3 BR): its fountain and its drawbridge. Pure
@@ -147,7 +148,7 @@ function initFountain(w, F) {
     const J = jetPath(s, F.level);
     s.T = J.T;
     s.land = J.land;
-    s.ringT = Math.random() * 0.8;
+    s.ringT = simRandom() * 0.8;
   }
 }
 
@@ -205,7 +206,7 @@ function stepFountain(sim, F, dt) {
     // where it comes down, rings spread
     s.ringT -= dt;
     if (s.ringT <= 0) {
-      s.ringT = 0.7 + Math.random() * 0.25;
+      s.ringT = 0.7 + simRandom() * 0.25;
       ring(w, [s.land[0], F.level, s.land[2]], 0.012);
     }
   }

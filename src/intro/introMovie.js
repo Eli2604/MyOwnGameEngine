@@ -42,6 +42,7 @@ import { layFor, sideOf } from '../ship/battle.js';
 import { DOCK_PLACE, SEA_PLACE } from './introScene.js';
 import { stepBeat } from '../cinema/filmScript.js';
 import { cursor } from '../sim/events.js';
+import { mulberry32 } from '../sim/rng.js';
 
 const DEG = Math.PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -58,16 +59,7 @@ export function cameraDefaults() {
 }
 
 /** A seeded random (mulberry32): the intro's Math.random while it runs headless (the same film each time). */
-export function seeded(seed = 1) {
-  let s = seed >>> 0 || 1;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const seeded = (seed = 1) => mulberry32(seed >>> 0 || 1);
 
 /** A person of the film (a world agent the AI leaves alone: actTask 'intro'), dressed as `look` says. */
 export function castMember(id, look) {

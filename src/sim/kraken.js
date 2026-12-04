@@ -10,6 +10,7 @@ import { snatchMan, releaseMan, stepSnatched } from '../ship/deckRagdoll.js';
 import { DECK_Y } from '../ship/frigateLayout.js';
 import { abandonShip } from '../ship/tactics.js';
 import { cursor } from './events.js';
+import { simRandom } from './rng.js';
 
 /**
  * The kraken: a gigantic octopus that lurks deep, comes up beside a ship, takes her in its arms,
@@ -459,7 +460,7 @@ class Arm {
     this.cap = KRAKEN.Tmax;
     this.sq = 0; // squeeze 0..1
     this.splashT = 0;
-    this.wakeT = Math.random();
+    this.wakeT = simRandom();
     this.slapT = 4 + 6 * K.rand();
     this.slap = 0;
     this.ph = K.rand() * 6.283;

@@ -2,6 +2,7 @@ import { gravityAt, gravityWeight, footing, FLOAT_G } from './gravity.js';
 import { STILL } from './timeZones.js';
 import { impact, groundMaterial } from './impact.js';
 import { BODY } from '../ai/thrown.js';
+import { simRandom } from './rng.js';
 
 /**
  * The men, the dogs and the animals in a gravity zone (sim/gravity.js; the gravity spell,
@@ -157,9 +158,9 @@ export function stepZoneBodies(sim, dt) {
 
 /** The slow tumble he goes into as his feet leave the ground (rad/s: head over heels, a roll), the faster the faster he went. */
 function tumble(sp) {
-  const s = () => (Math.random() < 0.5 ? -1 : 1);
+  const s = () => (simRandom() < 0.5 ? -1 : 1);
   const k = Math.min(2, 0.6 + sp * 0.5);
-  return [(0.2 + 0.15 * Math.random()) * k * s(), (0.08 + 0.1 * Math.random()) * k * s()];
+  return [(0.2 + 0.15 * simRandom()) * k * s(), (0.08 + 0.1 * simRandom()) * k * s()];
 }
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -237,7 +238,7 @@ function stepFloat(sim, m, dt0, solid) {
     q[a] = n;
     if (solid(q[0], q[1] + mid, q[2]) || solid(q[0], q[1] + 0.05, q[2]) || (mid > 0.5 && solid(q[0], q[1] + 1.7, q[2]))) {
       // (a knock off it sets him turning the more)
-      if (Z.spin && Math.abs(v[a]) > 0.2) Z.spin[a === 1 ? 0 : 1] += (Math.random() - 0.5) * Math.min(1, Math.abs(v[a]));
+      if (Z.spin && Math.abs(v[a]) > 0.2) Z.spin[a === 1 ? 0 : 1] += (simRandom() - 0.5) * Math.min(1, Math.abs(v[a]));
       v[a] *= -0.25;
       continue;
     }

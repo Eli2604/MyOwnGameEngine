@@ -12,6 +12,7 @@ import { createSimulation } from '../sim/createSimulation.js';
 import { IntroDirector, seeded } from './introMovie.js';
 import { INTRO_SCRIPT } from './introScript.js';
 import { DOCK_PLACE } from './introScene.js';
+import { simSource } from '../sim/rng.js';
 
 export function makeNodeStage(scene = cloneScene(SCENARIOS.intro)) {
   const sims = {};
@@ -56,8 +57,11 @@ export function makeNodeStage(scene = cloneScene(SCENARIOS.intro)) {
  * onStep(I, sim): after each step.
  */
 export function runIntro({ from = null, until = null, dt = 0.2, eye = false, onStep = null, maxT = 1200, stage = makeNodeStage() } = {}) {
+  // (one seeded generator for the film's Math.random and the simulation's stream: the same film each run)
   const rnd = Math.random;
-  Math.random = seeded(1780);
+  const gen = seeded(1780);
+  Math.random = gen;
+  const simGen = simSource(gen);
   const I = new IntroDirector(stage, { script: INTRO_SCRIPT });
   const ms = {};
   try {
@@ -82,6 +86,7 @@ export function runIntro({ from = null, until = null, dt = 0.2, eye = false, onS
     }
   } finally {
     Math.random = rnd;
+    simGen.restore();
   }
   return { I, stage, ms };
 }

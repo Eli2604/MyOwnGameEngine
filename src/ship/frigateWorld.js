@@ -20,6 +20,7 @@ import { stepLinks, stepCollisions, stepBoarding, placeFighters, endBoarding, st
 import { captainOrder } from './battle.js';
 import { friends } from './nations.js';
 import { LANDS } from '../models/fantasyIsland.js';
+import { simRandom } from '../sim/rng.js';
 
 /**
  * The frigate in the simulation's world (src/ship/frigateSim.js): every 'frigate' prop
@@ -381,7 +382,7 @@ export function worldHooks(sim, F) {
       }
       E -= cost;
       const s = Math.min(40, 0.02 * Math.sqrt(2 * E / ball.m) + 6);
-      const jit = () => (sim.rand ? sim.rand() : Math.random()) - 0.5;
+      const jit = () => (sim.rand ? sim.rand() : simRandom()) - 0.5;
       if (h <= 0.3) launchVoxel(w, i, [(d[0] + jit() * 0.4) * s, (d[1] + 0.25 + jit() * 0.4) * s, (d[2] + jit() * 0.4) * s]);
       else w.clearVoxel(i);
       broke++;
@@ -996,7 +997,7 @@ export function throwStashed(sim, F, j, d, s) {
   const p = F.ship.toWorld(q);
   if (p[0] < 0 || p[2] < 0 || p[0] >= w.size[0] || p[2] >= w.size[2] || p[1] < 0) return null;
   const v0 = pointVelocity(F.ship.H, F.ship.body, q);
-  const r = () => (sim.rand ? sim.rand() : Math.random()) - 0.5;
+  const r = () => (sim.rand ? sim.rand() : simRandom()) - 0.5;
   const u = d ?? [r(), 0.5 + r() * 0.5, r()];
   const L = Math.hypot(u[0], u[1], u[2]) || 1;
   const v = [v0[0] + (u[0] / L + r() * 0.4) * s, v0[1] + (u[1] / L + 0.25 + r() * 0.4) * s, v0[2] + (u[2] / L + r() * 0.4) * s];

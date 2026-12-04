@@ -105,6 +105,7 @@ import { stepCombat, stepDefence } from './heliCombat.js';
 import { vehicleContacts } from './vehicleSides.js';
 import { stepBattle } from './battle.js';
 import { battleCtx, gridSight } from '../sim/ordnance.js';
+import { xorshift32 } from '../sim/rng.js';
 
 const G = 9.81;
 /**
@@ -221,15 +222,7 @@ const norm = (a) => {
   const l = len(a) || 1;
   return [a[0] / l, a[1] / l, a[2] / l];
 };
-function rng(seed) {
-  let s = seed >>> 0 || 1;
-  return () => {
-    s ^= s << 13;
-    s ^= s >>> 17;
-    s ^= s << 5;
-    return (s >>> 0) / 4294967296;
-  };
-}
+const rng = xorshift32;
 
 /**
  * The helicopter's axes in the world: f (forward, its +x), u (up, +y), r (right, +z), from its

@@ -2,6 +2,7 @@ import { trunkOf, trunkAt } from './giantSpider.js';
 import { fireNear } from './fear.js';
 import { emitSound } from '../ai/perception.js';
 import { dryWay, depthAt } from './waterShy.js';
+import { parkMiller } from './rng.js';
 
 /**
  * Monkeys (models/monkeys.js: a troop where it lives; drawn by render/monkeys.js): a troop in the
@@ -56,10 +57,7 @@ const TAU = Math.PI * 2;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const hd = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-function rng(seed) {
-  let s = (Math.floor(seed * 9973) % 2147483647) || 1;
-  return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-}
+const rng = (seed) => parkMiller(seed);
 
 /* ───────────────────────────── the canopy ───────────────────────────── */
 
