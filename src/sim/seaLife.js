@@ -6,6 +6,7 @@ import { lodOf, defendAgainst, playerNow, preyKey } from './animals.js';
 import { layoutCetaceans, stepCetaceans } from './cetaceans.js';
 import { makeBoidSchool, stepBoidSchool, coastSchool, scatterSchool, BALLS, ballRadius } from './fishSchool.js';
 import { simRandom, parkMiller } from './rng.js';
+import { waterAt } from './waterBody.js';
 
 /**
  * Sea life (models/seaLife.js), laid out on the real bed and stepped; drawn by render/seaLife.js.
@@ -53,39 +54,16 @@ const ROCKY = new Set(['hillRock', 'basalt', 'concrete', 'granite', 'stone', 'br
 export const bedKind = (m) => (ROCKY.has(MATERIALS[m]?.name) ? 'rock' : 'sand');
 
 /**
- * The water column at x, z: { surface, bed, depth, mat (the bed's), i (the bed voxel) } or null
- * (no water there). The surface the top of the water voxels, else the sea's level over a bed
- * lower than it.
+ * The water column at x, z in the world: { surface, bed, depth, mat (the bed's), i (the bed voxel) }
+ * or null (no water there, or past the world's edge): the one water body's (sim/ground.js waterAt:
+ * the voxels' water, else the sea's level over a bed lower than it; a boat's hull over it seen
+ * through), standing water only (not the rain's puddles).
  */
 export function waterColumn(w, x, z) {
   const h = w.h;
-  const cx = Math.floor(x / h), cz = Math.floor(z / h);
-  if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return null;
-  const top = w.colTop ? w.colTop[cx + w.nx * cz] : w.ny - 1;
-  let surface = null, bed = 0, mat = 0, i = -1;
-  for (let y = Math.min(top, w.ny - 1); y >= 0; y--) {
-    const k = w.idx(cx, y, cz);
-    const m = w.mat[k];
-    if (!m) {
-      if (surface != null) break; // (air under water: a bridge's deck, no bed)
-      continue;
-    }
-    if (m === MAT.water) {
-      surface ??= (y + 1) * h;
-      continue;
-    }
-    bed = (y + 1) * h;
-    mat = m;
-    i = k;
-    break;
-  }
-  const sea = w.sea && !w.vacuum && !w.sea.ship ? w.sea.level : null;
-  if (surface == null) {
-    if (sea == null || bed >= sea) return null;
-    surface = sea;
-  }
-  const depth = surface - bed;
-  return depth > 0.02 ? { surface, bed, depth, mat, i } : null;
+  if (!(x >= 0 && z >= 0 && x < w.nx * h && z < w.nz * h)) return null;
+  const W = waterAt(w, x, z, { flow: false, puddles: false });
+  return W ? { surface: W.surface, bed: W.bed, depth: W.depth, mat: W.mat, i: W.i } : null;
 }
 
 /** The men in the water now: [{ m, depth (of the water where he is), surface, swim }]; you as you are now. */

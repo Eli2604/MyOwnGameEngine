@@ -16,6 +16,7 @@
  */
 import { MAT } from './materials.js';
 import { riverCurrent } from './river.js';
+import { groundAt } from './ground.js';
 
 const TAU = Math.PI * 2;
 const LO = 1.256; // Lamb-Oseen: the peak of (1 - e^(-a x²)) / x is at x = 1 for this a
@@ -174,24 +175,18 @@ export function waterStirAt(w, x, z, out = [0, 0]) {
   return out;
 }
 
-/** The height of the water's surface at (x, z): the top of a column of water there, or the sea (null: none). */
+/**
+ * The height of the water's surface at (x, z) looked for down from `from` (under a tree's crown or
+ * a bridge over it, the water below; from under its top, its top): sim/ground.js groundAt's water
+ * (a column of water, the sea over a bed lower than it, past the edge the open sea; a vehicle's or
+ * a boat's hull in it seen through); null: none (dry land is not the sea's level).
+ */
 export function waterSurfaceAt(w, x, z, from = Infinity) {
-  const cx = Math.floor(x / w.h);
-  const cz = Math.floor(z / w.h);
-  if (cx >= 0 && cz >= 0 && cx < w.nx && cz < w.nz && w.colTop) {
-    const top = w.colTop[cx + w.nx * cz];
-    if (top >= 0 && w.mat[w.idx(cx, top, cz)] === MAT.water) return (top + 1) * w.h;
-    // (from a height down: under a tree's crown or a bridge over it, the water below)
-    if (from < Infinity)
-      for (let y = Math.min(top, Math.floor(from / w.h)); y >= 0; y--) {
-        const m = w.mat[w.idx(cx, y, cz)];
-        if (!m) continue;
-        if (m === MAT.water) return (y + 1) * w.h;
-        break;
-      }
-  }
-  return w.sea && !w.vacuum ? w.sea.level : null;
+  SURF.from = from;
+  const g = groundAt(w, x, z, SURF);
+  return g && (g.kind === 'water' || g.kind === 'sea') ? g.y : null;
 }
+const SURF = { from: Infinity, liquid: true, ice: false, bodies: false };
 
 /**
  * Add the wind hoses' and jets' air into the air grid's velocities (sim/air.js, after its own
@@ -380,17 +375,11 @@ export function stepStirrers(sim, dt) {
   }
 }
 
-/** The ground (or the top of whatever is solid) under a loose thing. */
+/** The ground (or the top of whatever is solid: a roof, a car, a crown) under a loose thing (sim/ground.js; off the world −∞, none 0). */
 function groundUnder(w, o) {
-  const cx = Math.floor(o.p[0] / w.h);
-  const cz = Math.floor(o.p[2] / w.h);
+  const cx = Math.floor(o.p[0] / w.h), cz = Math.floor(o.p[2] / w.h);
   if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return -Infinity;
-  const yTop = Math.min(w.ny - 1, Math.floor(o.p[1] / w.h));
-  for (let y = yTop; y >= 0; y--) {
-    const m = w.mat[w.idx(cx, y, cz)];
-    if (m && m !== MAT.water) return (y + 1) * w.h;
-  }
-  return 0;
+  return groundAt(w, o.p[0], o.p[2], { from: o.p[1], through: 'none', bodies: false, ice: false, sea: false })?.y ?? 0;
 }
 
 /** For drawing the funnel of a whirlpool: its spiral arms' phase at time t (radians). */

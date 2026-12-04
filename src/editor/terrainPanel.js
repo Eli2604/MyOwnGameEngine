@@ -18,6 +18,7 @@ import { rotationMatrix } from '../models/composite.js';
 import { norm360 } from './gizmoPose.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
+import { groundAt } from '../sim/ground.js';
 
 // (what stands on the ground, not the ground: a tree's crown and trunk, plants)
 const NOT_GROUND = new Set(['leaves', 'needles', 'twigs', 'bark', 'oak', 'pine', 'willow', 'deadWood', 'wood', 'grass', 'kelp', 'seaweed', 'seagrass', 'water']);
@@ -27,15 +28,11 @@ const NOT_GROUND = new Set(['leaves', 'needles', 'twigs', 'bark', 'oak', 'pine',
  */
 export function groundTopAt(w, cx, cz) {
   if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return -1;
-  const top = w.colTop ? w.colTop[cx + w.nx * cz] : w.ny - 1;
-  for (let y = top; y >= 0; y--) {
-    const i = cx + w.nx * (y + w.ny * cz);
-    const m = w.mat[i];
-    if (!m || (w.flags && w.flags[i] & F_HIDDEN) || NOT_GROUND.has(MATERIALS[m]?.name)) continue;
-    return (y + 1) * w.h;
-  }
-  return 0;
+  // (sim/ground.js, past the trees, the plants, what is drawn as a mesh and the water; and any wood or weed)
+  return groundAt(w, (cx + 0.5) * w.h, (cz + 0.5) * w.h, TOP_OPTS)?.y ?? 0;
 }
+const NOT_GROUND_M = Uint8Array.from(MATERIALS, (m) => (NOT_GROUND.has(m.name) ? 1 : 0));
+const TOP_OPTS = { through: 'vehicles,trees,plants,hidden', skip: (i, m) => NOT_GROUND_M[m] === 1, ice: false, bodies: false, sea: false };
 
 const DEG = 180 / Math.PI;
 const r2 = (v) => +(+v).toFixed(2);

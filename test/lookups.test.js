@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { World, F_BROKEN } from '../src/sim/world.js';
 import { MAT } from '../src/sim/materials.js';
 import { initIce } from '../src/sim/ice.js';
-import { groundAt, groundY, waterAt } from '../src/sim/ground.js';
+import { groundAt, groundY } from '../src/sim/ground.js';
+import { waterAt } from '../src/sim/waterBody.js';
 
 /**
  * The fixture (PLAN3 EC): 24 × 8 × 24 m of 0.25 m voxels, turf at 1 m; the sea (level 0.75 m)
@@ -123,4 +124,46 @@ test('groundAt is cheap (< 2 µs a call over turf)', () => {
   for (let k = 0; k < n; k++) s += groundAt(w, 4 + (k % 70) * 0.27, (k % 53) * 0.31).y;
   const us = ((performance.now() - t) * 1000) / n;
   assert.ok(s > 0 && us < 2, `${us.toFixed(3)} µs`);
+});
+
+test('every lookup agrees with groundAt on the fixture (the dragon, a bird, a man, the flyers, the water)', async () => {
+  const w = fixture();
+  const { groundAt: dragonGround } = await import('../src/ai/dragon.js');
+  const { groundAt: birdGround } = await import('../src/sim/animals.js');
+  const { groundY: heliGround } = await import('../src/ai/helicopter.js');
+  const { waterAt: shakeWater } = await import('../src/sim/shake.js');
+  const { waterSurfaceAt } = await import('../src/sim/stirrers.js');
+  const { waterColumn } = await import('../src/sim/seaLife.js');
+  const { seaAt } = await import('../src/sim/cetaceans.js');
+
+  const { EnemyAI } = await import('../src/ai/enemies.js');
+  const ai = Object.create(EnemyAI.prototype);
+  ai.sim = { world: w };
+  for (const k of ['turf', 'sea', 'pond', 'deck', 'rubble', 'crown']) {
+    const [x, z] = AT[k];
+    const G = groundAt(w, x, z);
+    const L = groundAt(w, x, z, { liquid: true });
+    const W = waterAt(w, x, z, { flow: false });
+    // the dragon: the ground and the water over it as groundAt (a crown's limbs it may stand on)
+    // (its feet in the turf: the grass walked through)
+    const D = groundAt(w, x, z, { through: 'plants', skip: (i, m) => m === MAT.grass, load: 3000 }) ?? { y: 0, water: 0.75 }; // (the shore's turf all grass: the sea's floor)
+    if (k !== 'crown') assert.deepEqual(dragonGround(w, x, z), { y: D.y, water: D.water }, k);
+    // the water: the one body, the shake's, the stirrers', the sea life's, the dolphins'
+    assert.equal(W?.surface ?? null, G.water > 0 ? L.y : null, k);
+    assert.equal(shakeWater(w, x, z)?.y ?? null, W?.surface ?? null, k);
+    assert.equal(waterSurfaceAt(w, x, z), W?.surface ?? null, k);
+    assert.equal(waterColumn(w, x, z)?.surface ?? null, W?.surface ?? null, k);
+    assert.equal(seaAt(w, x, z)?.bed ?? null, W?.bed ?? null, k);
+    // a man's floor from 0.5 m over it: the ground (on the water's bed: he wades)
+    if (k !== 'crown') assert.equal(ai.floorAt(x, z, G.y + 0.5), G.y, k);
+    // a bird lands on the top of what is there; none on the water
+    assert.equal(birdGround(w, x, z), L.kind === 'water' || L.kind === 'sea' ? null : groundAt(w, x, z, { through: 'none' }).y, k);
+    // a flyer's height over it: the top of whatever is there, the water's
+    assert.equal(heliGround(w, x, z), groundAt(w, x, z, { through: 'none', liquid: true }).y, k);
+  }
+  // a vehicle: the man and the bird stand on its roof, the dragon too; the water and the wheels see under it
+  const [vx, vz] = AT.vehicle;
+  assert.equal(ai.floorAt(vx, vz, 2.5), 2);
+  assert.equal(birdGround(w, vx, vz), 2);
+  assert.equal(groundAt(w, vx, vz).y, 1);
 });

@@ -12,6 +12,7 @@ const DRAGON_KG = 3000; // what it weighs (k = 1): ice must be ~30 cm to bear it
 import { MATERIALS } from '../sim/materials.js';
 import { perceive, senses, hears, headOf, SENSES, beamsIn } from './perception.js';
 import { simRandom } from '../sim/rng.js';
+import { groundAt as lookup, seaLevelOf } from '../sim/ground.js';
 
 /**
  * A dragon: a big predator on the island, built on real animals.
@@ -64,6 +65,9 @@ import { simRandom } from '../sim/rng.js';
  */
 const G = 9.81;
 const WALK_THROUGH = new Set(['grass', 'leaves', 'needles', 'twigs', 'ash']);
+const WALK_M = Uint8Array.from(MATERIALS, (m) => (WALK_THROUGH.has(m.name) ? 1 : 0));
+/** Its feet on the ground (groundAt): what it walks through seen through. */
+const WALK = { from: 0, through: 'plants', skip: (i, m) => WALK_M[m] === 1, load: DRAGON_KG };
 const SEE_THROUGH = new Set(['grass', 'leaves', 'needles', 'twigs', 'glass']);
 const TREE = new Set(['oak', 'willow', 'pine', 'bark', 'deadWood', 'twigs', 'leaves', 'needles']); // it goes round trees, it does not climb them
 
@@ -110,35 +114,21 @@ export function bodyRadius(s) {
 }
 
 /**
- * The ground under (x, z), searching down from height `from`: { y, water }.
- * Grass, leaves and twigs are walked through; water (and the sea round the
- * island) lies on top of the ground, `water` deep.
+ * The ground under (x, z), searching down from height `from`: { y, water } (sim/ground.js: the
+ * grass, leaves, twigs and ash walked through, its feet in the turf; a vehicle, a roof, a tree's
+ * limb stood on; water and the sea round the island lie on top of the ground, `water` deep; ice
+ * that bears a dragon is its ground). Off the world: the sea's bed 3 m down (or 0).
  */
 export function groundAt(w, x, z, from = w.size[1]) {
-  const h = w.h;
-  const ix = Math.floor(x / h);
-  const iz = Math.floor(z / h);
-  const s = w.sea;
-  const sea = s && !(x > s.box[0] && x < s.box[2] && z > s.box[1] && z < s.box[3]) ? s.level : -Infinity;
-  if (ix < 0 || iz < 0 || ix >= w.nx || iz >= w.nz) return { y: sea > 0 ? sea - 3 : 0, water: sea > 0 ? 3 : 0 };
-  // (the sea frozen over thick enough for a dragon: the ice is its ground)
-  if (w.ice && sea > -Infinity && from > sea && w.ice.seaBears(w, x, sea - 0.05, z, DRAGON_KG)) return { y: sea, water: 0 };
-  let top = null;
-  for (let y = Math.min(w.ny - 1, Math.floor(from / h)); y >= 0; y--) {
-    const m = w.mat[w.idx(ix, y, iz)];
-    if (!m) continue;
-    const M = MATERIALS[m];
-    if (M.fluidity >= 0.95) {
-      // (frozen over thick enough for a dragon: the ice is its ground)
-      if (top == null && w.ice && w.ice.bearsAt(w, w.idx(ix, y, iz), DRAGON_KG)) return { y: (y + 1) * h, water: 0 };
-      top ??= (y + 1) * h;
-      continue;
-    }
-    if (WALK_THROUGH.has(M.name)) continue;
-    const g = (y + 1) * h;
-    return { y: g, water: Math.max((top ?? g) - g, sea - g, 0) };
+  const ix = Math.floor(x / w.h), iz = Math.floor(z / w.h);
+  if (ix < 0 || iz < 0 || ix >= w.nx || iz >= w.nz) {
+    const sea = seaLevelOf(w, x, z) ?? -Infinity;
+    return { y: sea > 0 ? sea - 3 : 0, water: sea > 0 ? 3 : 0 };
   }
-  return { y: 0, water: Math.max(0, sea) };
+  WALK.from = from;
+  const g = lookup(w, x, z, WALK);
+  if (g) return { y: g.y, water: g.water };
+  return { y: 0, water: Math.max(0, seaLevelOf(w, x, z) ?? 0) };
 }
 
 /** The ground height under (x, z), bilinear between the voxel columns (no 0.4 m steps under a sliding tail). */

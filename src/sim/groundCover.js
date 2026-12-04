@@ -2,6 +2,7 @@ import { MAT } from './materials.js';
 import { F_LIQUID } from './world.js';
 import { webBasis } from './webs.js';
 import { lcg } from './rng.js';
+import { groundAt as lookup } from './ground.js';
 
 /**
  * The ground cover (PLAN3 BP): mushrooms, grass tufts and wildflowers placed by their ecology, and
@@ -119,16 +120,10 @@ export function shadeOf(w) {
 /** The ground at column (cx, cz): the top voxel that is not a tree's, not water, not tall grass over the turf. → { k, m } or null. */
 function groundAt(w, cx, cz, trees) {
   if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return null;
-  for (let k = w.ny - 1; k >= 0; k--) {
-    const i = cx + w.nx * (k + w.ny * cz);
-    const m = w.mat[i];
-    if (!m) continue;
-    if (m === MAT.water || w.flags[i] & F_LIQUID) return null;
-    if (trees.has(w.owner[i])) continue;
-    if (m === GRASS && k > 0 && w.mat[i - w.nx] === GRASS) continue;
-    return { k, m, i };
-  }
-  return null;
+  // (sim/ground.js: past the trees and the tall grass; water: none)
+  const g = lookup(w, (cx + 0.5) * w.h, (cz + 0.5) * w.h, { through: 'trees,plants,grass', owners: trees, liquid: true, sea: false, ice: false, bodies: false });
+  if (!g || g.kind === 'water' || g.kind === 'liquid') return null;
+  return { k: Math.round(g.y / w.h) - 1, m: g.mat, i: g.i };
 }
 
 /** Place the ground cover and the webs of the world's groundCover records (once, after the scene is built). */

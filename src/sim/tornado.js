@@ -5,6 +5,7 @@ import { launchVoxel } from './vessels.js';
 import { knockBack } from './impact.js';
 import { natureOf, natureRand, findRefuge, dustAt, columnY } from './nature.js';
 import { isGround } from './groundEdit.js';
+import { groundAt as lookup } from './ground.js';
 
 /**
  * Tornadoes and dust devils (PLAN3 CZ): a wind hose (sim/stirrers.js 'hose': a Lamb–Oseen vortex
@@ -100,9 +101,10 @@ export function startTornado(sim, o = {}) {
 function groundAt(w, x, z) {
   if (!w.colTop) return 0;
   const cx = Math.max(0, Math.min(w.nx - 1, Math.floor(x / w.h))), cz = Math.max(0, Math.min(w.nz - 1, Math.floor(z / w.h)));
-  for (let y = w.colTop[cx + w.nx * cz]; y >= 0; y--) if (isGround(w.mat[cx + w.nx * (y + w.ny * cz)])) return (y + 1) * w.h;
-  return columnY(w, cx, cz);
+  // (sim/ground.js: the terrain only, under a roof too)
+  return lookup(w, (cx + 0.5) * w.h, (cz + 0.5) * w.h, NATURAL)?.y ?? columnY(w, cx, cz);
 }
+const NATURAL = { natural: true, through: 'none', ice: false, bodies: false, sea: false };
 
 export function stepTornadoes(sim, dt) {
   const w = sim.world;

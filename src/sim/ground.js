@@ -3,7 +3,6 @@ import { F_LIQUID, F_HIDDEN, F_BROKEN, F_FALLING } from './world.js';
 import { isGround } from './groundEdit.js';
 import { iceBears } from './ice.js';
 import { bodyFloorAt } from './walkBodies.js';
-import { waterBody } from './waterBody.js';
 
 /**
  * "What is at this point": the one ground and water lookup (PLAN3 EC; docs/engine/sim-core.md).
@@ -23,12 +22,15 @@ import { waterBody } from './waterBody.js';
  *    F_LIQUID): no, unless `liquid` (then its top is the ground: kind 'water' or 'liquid'); the
  *    water over the ground found is reported as `water` (m) either way. Water under ice that bears
  *    `load` kg is the ice's floor (kind 'ice').
- *  - a vehicle's or a boat's own voxels (w.carOwners, w.floats' owners) and what lies on them (a
- *    brick on a car's roof): no, while `through` has 'vehicles' (the default); asked for (through
- *    without 'vehicles') they are ground, kind 'deck'.
+ *  - a vehicle's own voxels (w.carOwners) and a boat's (w.floats' owners), and what lies on them (a
+ *    brick on a car's roof): no, while `through` has 'vehicles' / 'boats' (both by default); asked
+ *    for (through without them) they are ground, kind 'deck' (a car's wheels see through the cars,
+ *    not a ferry's deck).
  *  - a tree's voxels (its owner in w.trees) and what a walker pushes through (leaves, needles,
- *    twigs, a tree's thin wood: sim/undergrowth.js plantAt; grass blades standing over the turf):
- *    no, while `through` has 'trees' / 'plants' (both by default); asked for, kind 'tree' / 'plant'.
+ *    twigs, a tree's thin wood: sim/undergrowth.js plantAt): no, while `through` has 'trees' /
+ *    'plants' (both by default); asked for, kind 'tree' / 'plant'. Tall grass (the blades standing
+ *    over the turf): no, while `through` has 'grass' (by default: a wheel flattens it); a man, an
+ *    animal and a dragon stand on its top as they always have (their `through` 'plants').
  *  - a voxel drawn as a mesh (F_HIDDEN, a wall torch): ground unless `through` has 'hidden'.
  *  - rubble (F_BROKEN: what broke away and lies where it landed) and what is falling (F_FALLING):
  *    ground (kind 'rubble'), unless `solidOnly`.
@@ -48,8 +50,8 @@ import { waterBody } from './waterBody.js';
  * opts: {
  *   from (m, default the world's top: look down from this height: under a bridge, a roof, a crown),
  *   depth (m, default ∞: look no further down than this from `from`),
- *   through ('vehicles' | 'trees' | 'plants' | 'hidden' | an array of them | 'none';
- *            default ['vehicles', 'trees', 'plants']),
+ *   through ('vehicles' | 'boats' | 'trees' | 'plants' | 'grass' | 'hidden' | an array or a list
+ *            of them | 'none'; default 'vehicles,boats,trees,plants,grass'),
  *   owners (a Set of more owners seen through: a boat's own hull), skip(i, m) (more voxels seen through),
  *   solidOnly, natural, liquid, ice (default true), load (kg the ice must bear, default 80),
  *   bodies (default true), sea (default true), normal (compute normal and slope: 4 more lookups)
@@ -58,7 +60,14 @@ import { waterBody } from './waterBody.js';
  * a column of terrain is a few voxel reads. normal: [nx, ny, nz] of the ground's surface by
  * central differences over the neighbouring columns; slope: its rise over run (tan of the angle).
  *
- *   waterAt(w, x, z, opts) = sim/waterBody.js waterBody: { kind, surface, bed, depth, flow, open, mat } | null.
+ *   waterAt(w, x, z, opts) (sim/waterBody.js, the same function as waterBody): { kind, surface, bed,
+ *   depth, flow, open, mat, i } | null: the one water model (the sea, a lake, a pond, a river, a
+ *   puddle; a vehicle's hull in it seen through). It lives with the water's interactions it uses
+ *   (the splash, the wake); a low module that cannot import those (the car's chain: sim/shake.js,
+ *   sim/stirrers.js) reads the water from groundAt: `water` (m over the ground), `liquid` (its top).
+ *
+ * This module imports only the materials, the world's flags, the ice and the walk bodies: anything
+ * may import it.
  */
 
 const NAME = MATERIALS.map((m) => m.name);
@@ -120,9 +129,9 @@ export function seaLevelOf(w, x = NaN, z = NaN) {
 }
 
 // the `through` option as bits (parsed once per distinct value)
-const T_VEH = 1, T_TREE = 2, T_PLANT = 4, T_HID = 8;
-const T_DEFAULT = T_VEH | T_TREE | T_PLANT;
-const BITS = { vehicles: T_VEH, trees: T_TREE, plants: T_PLANT, hidden: T_HID, none: 0 };
+const T_VEH = 1, T_TREE = 2, T_PLANT = 4, T_HID = 8, T_BOAT = 16, T_GRASS = 32;
+const T_DEFAULT = T_VEH | T_BOAT | T_TREE | T_PLANT | T_GRASS;
+const BITS = { vehicles: T_VEH, boats: T_BOAT, trees: T_TREE, plants: T_PLANT, grass: T_GRASS, hidden: T_HID, none: 0 };
 const throughCache = new Map();
 function throughBits(t) {
   if (t == null) return T_DEFAULT;
@@ -135,7 +144,7 @@ function throughBits(t) {
   return b;
 }
 /** The `through` bits (for a caller that calls often: parse once). */
-export const THROUGH = { vehicles: T_VEH, trees: T_TREE, plants: T_PLANT, hidden: T_HID, none: 0, default: T_DEFAULT, all: T_VEH | T_TREE | T_PLANT | T_HID };
+export const THROUGH = { vehicles: T_VEH, boats: T_BOAT, trees: T_TREE, plants: T_PLANT, grass: T_GRASS, hidden: T_HID, none: 0, default: T_DEFAULT, all: T_VEH | T_BOAT | T_TREE | T_PLANT | T_GRASS | T_HID };
 
 const NONE = {};
 
@@ -160,12 +169,14 @@ export function groundAt(w, x, z, opts = NONE) {
   const load = opts.load ?? 80;
   const iceOk = opts.ice !== false && !!w.ice;
   const veh = tb & T_VEH ? w.carOwners : null;
-  const boats = tb & T_VEH ? floatOwners(w) : null;
+  const boats = tb & T_BOAT ? floatOwners(w) : null;
   const trees = tb & T_TREE && w.trees?.length ? treeOwners(w) : null;
   const mat = w.mat, flags = w.flags, own = w.owner;
   // (down from `from`, or the column's top when that is lower: what is over it is air)
   const top = w.colTop && !w.derivedDirty && !w.listDirty ? w.colTop[cx + nx * cz] : ny - 1;
   let y = Math.min(ny - 1, top, from === Infinity ? ny - 1 : Math.floor(from / h));
+  // (looked for from under the water's top, its top asked for: up to it)
+  if (liquid && y >= 0 && y < top && LIQ_M[mat[cx + nx * (y + ny * cz)]]) while (y < top && LIQ_M[mat[cx + nx * (y + 1 + ny * cz)]]) y++;
   const yEnd = opts.depth != null && from !== Infinity ? Math.max(0, Math.floor((from - opts.depth) / h)) : 0;
   let wTop = null; // (the top of the water over what is found)
   let out = null;
@@ -201,10 +212,8 @@ export function groundAt(w, x, z, opts = NONE) {
     }
     if (owners && owners.has(o)) continue;
     if (skip && skip(i, m)) continue;
-    if (tb & T_PLANT) {
-      if (plantAt(w, i)) continue;
-      if (m === GRASS && y > 0 && mat[i - nx] === GRASS) continue; // (tall grass: the blades over the turf)
-    }
+    if (tb & T_PLANT && plantAt(w, i)) continue;
+    if (tb & T_GRASS && m === GRASS && y > 0 && mat[i - nx] === GRASS) continue; // (tall grass: the blades over the turf)
     if (trees && trees.has(o)) continue;
     if (tb & T_HID && f & F_HIDDEN) continue;
     const loose = (f & (F_BROKEN | F_FALLING)) !== 0;
@@ -234,7 +243,7 @@ export function groundAt(w, x, z, opts = NONE) {
   if (iceOk && w.ice.thick && w.ice.surf) {
     const c = cx + nx * cz;
     const I = w.ice;
-    if (I.thick[c] > 0.03 && (I.top ? I.top[c] !== -1 : true) && I.surf[c] <= from + h && (!out || I.surf[c] > out.y) && iceBears(I.thick[c]) >= load) {
+    if (I.thick[c] > 0.03 && (I.top ? I.top[c] !== -1 : true) && I.surf[c] <= from + h && (!out || I.surf[c] > out.y || (out.kind === 'sea' && I.surf[c] >= out.y)) && iceBears(I.thick[c]) >= load) {
       const below = out;
       out = hit(I.surf[c], 'ice', below?.mat ?? WATER, below?.i ?? -1, -1, 0, false);
       out.material = 'ice';
@@ -266,5 +275,28 @@ export function groundY(w, x, z, opts = NONE, fallback = null) {
   return g ? g.y : fallback;
 }
 
-/** The water at (x, z): sim/waterBody.js waterBody (the one water model). */
-export const waterAt = waterBody;
+/**
+ * The ground a vehicle's wheel or track stands on at (x, z), looked for down from `from`: the
+ * vehicle's env.ground there (sim/cars.js carEnv: sim/groundContact.js wheelContact over groundTop,
+ * this module's groundAt as a wheel sees it), or flat at 0 where there is no env.ground (a test's
+ * range). null: none within reach (past the world's edge, a hole deeper than 8 m): the vehicle has
+ * nothing under that wheel (it falls; a tank stops at the edge). The cars, the core cars, the SUV,
+ * the tank and the bikes all read their ground through this: one ground, one rule for "none".
+ */
+export function wheelGround(env, x, z, from) {
+  if (!env?.ground) return FLAT;
+  const g = env.ground(x, z, from);
+  return g && Number.isFinite(g.y) ? g : null;
+}
+const FLAT = Object.freeze({ y: 0, mu: 1, road: true });
+
+/**
+ * The top of whatever is at (x, z) (a flyer's height over it, what the rotor's wash meets): anything
+ * solid (a roof, a crown, a vehicle), the water's top, the sea (past the edge too); else fallback
+ * (default 0).
+ */
+export function surfaceY(w, x, z, fallback = 0) {
+  const g = groundAt(w, x, z, SURFACE);
+  return g ? g.y : (seaLevelOf(w, x, z) ?? fallback);
+}
+const SURFACE = { through: 'none', liquid: true };

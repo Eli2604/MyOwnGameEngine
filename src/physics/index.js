@@ -16,6 +16,6 @@ export { BallJoint, HingeJoint, FixedJoint, DistanceJoint, SliderJoint, SpringJo
 export { SuspensionRig } from './suspension.js';
 export { VoxelGridCollider, rayGrid } from './voxelCollider.js';
 export { surfaceOf, combine } from './materials.js';
-export { buoyancy, waterLevelOfWorld } from './forces.js';
+export { buoyancy } from './forces.js';
 export { RaycastVehicle, RotorForce, HullBuoyancy } from './vehicles.js';
 export * as m from './math.js';

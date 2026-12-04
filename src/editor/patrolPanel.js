@@ -24,6 +24,7 @@ import { parsePath, formatPath, formatPoly, insertPoint, deletePoint, movePoint,
 import { terrainFrame } from './terrainPanel.js';
 import { routeFilm } from '../cinema/routeFilm.js';
 import { migrateMovie } from '../cinema/timeline.js';
+import { groundAt } from '../sim/ground.js';
 
 /**
  * What each kind of object has drawn (PLAN3 T): where its path and area are kept, in which frame,
@@ -530,11 +531,8 @@ export class PatrolEditing {
       const p = T.frame.toWorld(q.p[0], 0, q.p[1]);
       return { x: p[0], z: p[2], speed: (q.speed ?? 36) / 3.6, drift: !!q.drift };
     });
-    const groundY = (x, z) => {
-      const cx = Math.floor(x / w.h), cz = Math.floor(z / w.h);
-      const top = cx >= 0 && cz >= 0 && cx < w.nx && cz < w.nz ? w.colTop?.[cx + w.nx * cz] : -1;
-      return top >= 0 ? (top + 1) * w.h - w.h : 0;
-    };
+    // (the ground's top less a voxel: sim/ground.js, past the cars and the trees)
+    const groundY = (x, z) => (groundAt(w, x, z)?.y ?? w.h) - w.h;
     const name = car.label ? car.label[0].toUpperCase() + car.label.slice(1) : 'Car';
     const F = routeFilm(pts, id, name, { groundY });
     if (!F) return;

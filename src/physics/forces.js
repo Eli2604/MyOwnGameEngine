@@ -12,10 +12,8 @@
  *       it does not bob for ever). Floating debris, crates in a pond, a boat's hull. onEnter(body,
  *       point, velocity): called once as the body first meets the water (sim/waterBody.js bodyEnters:
  *       the splash, the cavity, the bubbles: the one water engine's way in).
- *   waterLevelOfWorld(world, opts)  level() for a sim World: the top of the column of water voxels
- *       at the point (and a world's open sea, world.sea.level).
+ * A sim World's level() is sim/waterBody.js waterLevel (the one water body: sim/ground.js waterAt).
  */
-import { MAT } from '../sim/materials.js';
 
 export function buoyancy({ level, density = 1000, drag = 2, samples = 3, filter = null, g = 9.81, onEnter = null } = {}) {
   return (body, dt) => {
@@ -44,21 +42,3 @@ export function buoyancy({ level, density = 1000, drag = 2, samples = 3, filter 
   };
 }
 
-/** The water level at (x, z) near height y in a sim World (water voxels, or the open sea). */
-export function waterLevelOfWorld(w, { water = MAT.water } = {}) {
-  const { nx, ny, nz, h } = w;
-  return (x, z, y) => {
-    const ix = Math.floor(x / h), iz = Math.floor(z / h);
-    let top = -Infinity;
-    if (w.sea && Number.isFinite(w.sea.level)) top = w.sea.level;
-    if (ix < 0 || iz < 0 || ix >= nx || iz >= nz) return top;
-    let iy = Math.floor(y / h);
-    const at = (j) => j >= 0 && j < ny && w.mat[ix + nx * (j + ny * iz)] === water;
-    if (!at(iy)) {
-      if (at(iy - 1)) return Math.max(top, iy * h);
-      return top;
-    }
-    while (at(iy + 1)) iy++;
-    return Math.max(top, (iy + 1) * h);
-  };
-}

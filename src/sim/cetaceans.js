@@ -1,5 +1,5 @@
 import { SEA_SPECIES } from '../models/seaLife.js';
-import { waterColumn } from './seaLife.js';
+import { waterAt } from './waterBody.js';
 import { emitSound } from '../ai/perception.js';
 import { loudestAt, splashNear } from './fear.js';
 import { lodOf } from './animals.js';
@@ -66,15 +66,8 @@ const wrap = (a) => {
  * the world's edge the open sea, where the edge nearest is water (else null: land goes on there).
  */
 export function seaAt(w, x, z) {
-  const [sx, , sz] = w.size;
-  if (x >= 0 && z >= 0 && x < sx && z < sz) return waterColumn(w, x, z);
-  const sea = w.sea && !w.vacuum && !w.sea.ship ? w.sea.level : null;
-  if (sea == null) return null;
-  const ex = clamp(x, w.h, sx - w.h), ez = clamp(z, w.h, sz - w.h);
-  const e = waterColumn(w, ex, ez);
-  if (!e || e.depth < 1.2) return null;
-  const depth = Math.min(OPEN, e.depth + Math.hypot(x - ex, z - ez) * 0.25);
-  return { surface: sea, bed: sea - depth, depth, mat: 0, i: -1, open: true };
+  const W = waterAt(w, x, z, { flow: false, puddles: false, openDepth: OPEN });
+  return W ? { surface: W.surface, bed: W.bed, depth: W.depth, mat: W.mat, i: W.i, open: W.open } : null;
 }
 
 /** The boats about (world.floats): [{ p, v (m/s, from where it was a quarter second ago), speed, fwd, len }]. */

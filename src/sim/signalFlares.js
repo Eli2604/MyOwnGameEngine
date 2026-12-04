@@ -1,6 +1,7 @@
 import { emitSound } from '../ai/perception.js';
 import { sideOf } from '../ai/sides.js';
 import { periodMan } from '../ai/comms.js';
+import { groundAt } from './ground.js';
 
 /**
  * The flare gun (pure logic, no three.js): a signal flare to call for help, an illumination
@@ -104,12 +105,15 @@ export function fireFlare(sim, m, { kind = 'signal', colour = null, dir = null, 
   return F;
 }
 
-/** The floor under (x, z) at or below y (the sim's floors; a bare world: y = 0). */
+/** The floor under (x, z) at or below y (sim/ground.js: where it falls it lies, a roof, a car, a bough, the water's top; a bare world: y = 0). */
 function groundY(sim, x, z, y) {
-  const g = sim.ai?.floorAt?.(x, z, y + 0.3);
-  if (g != null) return g;
+  const w = sim.world;
+  if (w?.mat) {
+    const g = groundAt(w, x, z, { from: y + 0.3, through: 'plants', liquid: true });
+    return g ? g.y : -Infinity;
+  }
   if (sim.groundAt) return sim.groundAt(x, z, y);
-  return sim.ai?.floorAt ? -Infinity : 0;
+  return 0;
 }
 const solidAt = (sim, x, y, z) => (sim.ai?.solidAt ? sim.ai.solidAt(x, y, z) : sim.solid ? sim.solid(x, y, z) : false);
 
