@@ -9,6 +9,7 @@ import { stepMounts } from './mounts.js';
 import { footfall } from './groundMarks.js';
 import { shyStep, dryWay } from './waterShy.js';
 import { simRandom } from './rng.js';
+import { groundAt as lookup } from './ground.js';
 
 /**
  * Animals (models/animal.js): cats and their kin (a house cat, a tiger, a leopard, a lion),
@@ -1209,15 +1210,9 @@ const G_ACC = 9.81;
 /** The ground (or the roof, the wall's top) under x, z from y down: its top, or null (off the world, or water). */
 export function groundAt(w, x, z, y = w.size[1]) {
   if (x < 0 || z < 0 || x >= w.size[0] || z >= w.size[2]) return null;
-  const h = w.h;
-  for (let yy = Math.min(y, w.size[1] - h * 0.5); yy > 0; yy -= h) {
-    const i = w.voxelAt(x, yy, z);
-    if (i < 0) continue;
-    const m = w.mat[i];
-    if (m === 0) continue;
-    return m === MAT.water ? null : (Math.floor(yy / h) + 1) * h;
-  }
-  return null;
+  // (sim/ground.js: whatever is solid first (a roof, a crown, a car), ice that bears it; water: null)
+  const g = lookup(w, x, z, { from: Math.min(y, w.size[1] - w.h * 0.5), through: 'none', liquid: true, load: 1 });
+  return g && g.kind !== 'water' && g.kind !== 'liquid' && g.kind !== 'sea' ? g.y : null;
 }
 
 /** How a bird's wings go: beats a second (0: held out, gliding or soaring; folded on the ground) and their sweep (rad). */

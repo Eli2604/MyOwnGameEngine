@@ -1,4 +1,5 @@
 import { MAT, MATERIALS } from './materials.js';
+import { plantAt, TWIG_DENS } from './ground.js';
 import { emitSound } from '../ai/perception.js';
 import { litterOf, MAX_FLYING } from './foliage.js';
 import { leafRustle, twigSnap, branchSwish, macheteChop } from '../audio/physics.js';
@@ -23,30 +24,13 @@ import { tearWebs } from './webs.js';
  *    not one creeping; `out.sounds` for the listener's own ears (audio/sound.js).
  */
 
-/** A tree's wood thinner than this (the voxel's filled share) is a twig: it gives, it snaps. */
-export const TWIG_DENS = 0.35;
 const WOOD = new Set(['wood', 'bark', 'oak', 'willow', 'pine', 'deadWood', 'twigs'].map((n) => MAT[n]).filter(Boolean));
-const LEAF = new Set(['leaves', 'needles'].map((n) => MAT[n]).filter(Boolean));
 /** How hard each pushes back (a leaf 1), how fast it swings (Hz). */
 export const PLANT = { leaf: { stiff: 1, hz: 1.3 }, twig: { stiff: 1.5, hz: 2.4 } };
 const MAX_BENDS = 16;
 
-function treeOwners(w) {
-  const T = w.trees ?? [];
-  if (w._plantOwners?.n !== T.length) w._plantOwners = { n: T.length, set: new Set(T.map((t) => t.owner)) };
-  return w._plantOwners.set;
-}
-
-/** What voxel i is to a walker: 0 not a plant (or a bough: it stops you), 1 leaves, 2 a twig. */
-export function plantAt(w, i) {
-  if (i < 0) return 0;
-  const m = w.mat[i];
-  if (!m) return 0;
-  if (LEAF.has(m)) return 1;
-  if (m === MAT.twigs) return 2;
-  if (WOOD.has(m) && w.dens[i] < TWIG_DENS && treeOwners(w).has(w.owner[i])) return 2;
-  return 0;
-}
+// (what voxel i is to a walker: the one ground lookup's rule, sim/ground.js plantAt)
+export { plantAt, TWIG_DENS };
 /** Can a body go through voxel i (pushing it aside)? */
 export const passable = (w, i) => plantAt(w, i) > 0;
 

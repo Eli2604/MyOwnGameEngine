@@ -107,6 +107,7 @@ import { stepBattle } from './battle.js';
 import { battleCtx, gridSight } from '../sim/ordnance.js';
 import { xorshift32 } from '../sim/rng.js';
 import { idCounter } from '../sim/ids.js';
+import { surfaceY } from '../sim/ground.js';
 
 const G = 9.81;
 /**
@@ -1866,15 +1867,8 @@ export function worldContacts(sim) {
   return out;
 }
 
-/** What is under (x, z) in a voxel world: the top of its column (or the sea, or 0 off the world). */
-export function groundY(w, x, z) {
-  const sea = w.sea ? w.sea.level : 0;
-  if (!w.colTop) return sea;
-  const ix = Math.floor(x / w.h), iz = Math.floor(z / w.h);
-  if (ix < 0 || iz < 0 || ix >= w.nx || iz >= w.nz) return sea;
-  const top = w.colTop[ix + w.nx * iz];
-  return Math.max(sea, top >= 0 ? (top + 1) * w.h : 0);
-}
+/** What is under (x, z) in a voxel world: the top of whatever is there, the water, the sea, or 0 (sim/ground.js surfaceY). */
+export const groundY = (w, x, z) => surfaceY(w, x, z, 0);
 
 /** The simulation's step for its helicopters (sim/simulation.js). */
 export function stepWorldHelis(sim, dt) {

@@ -46,6 +46,7 @@ import { quatFromMat3 } from './math.js';
 import { groundWorld, vehicleWorld, vehicleColliderOf, vehicleFilter, setMassProps, boxInertia, inertiaAbout, yprOf } from './vehicleCore.js';
 import { subStep, massOf, sfx, G, carRot, aeroForces } from '../sim/carPhysics.js';
 import { groundDrag } from '../sim/groundContact.js';
+import { wheelGround } from '../sim/ground.js';
 
 const W_SPRING = 2 * Math.PI * 1.6;
 /**
@@ -58,7 +59,8 @@ export const CORE_TYRE_STEP = 1 / 120;
 const CORE_TYRE_STEP_SLOW = 1 / 240;
 const Z_SPRING = 0.55;
 const WRAP = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const groundAt = (env, x, z, y) => env?.ground?.(x, z, y) ?? { y: 0, mu: 1, road: true };
+// (the one wheel contact, sim/ground.js wheelGround: null where there is nothing under a wheel)
+const groundAt = (env, x, z, y) => wheelGround(env, x, z, y);
 
 /** The height the chassis box starts at: what is lower than this the wheels climb (a kerb). */
 export const chassisClearance = (S, h = 0) => Math.max(S.maxStep, h * 1.05) + 0.03;

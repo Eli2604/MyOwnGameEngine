@@ -82,6 +82,69 @@ named counters: `idCounter(name)` → `{ n }` (`++c.n`), `nextId(name)`. A snaps
 them (`idState()`) and a load moves each past what the save had (`restoreIds`), so a game loaded
 into a fresh page never gives an id it loaded. (`resetIds()` is a test's fresh page.)
 
+## The ground and the water at a point (src/sim/ground.js, src/sim/waterBody.js)
+
+PLAN3 EC. "How high is the ground here, and what is it" has one answer for everything that stands,
+lands, falls or drives: `groundAt(w, x, z, opts)` → `{ y, kind, material, mat, i, owner, rubble,
+water, normal, slope }` or `null`. "Where is the water" has one: `waterAt(w, x, z, opts)`
+(sim/waterBody.js, the same function as `waterBody`: `{ kind, surface, bed, depth, flow, open, mat,
+i }` or `null`). A caller says with the options what it stands on; the rules are the module's.
+
+What counts as ground, reading a column down from `from` (default the world's top; the scan starts
+at the world's `colTop` when that is lower and the world's lists are fresh):
+
+| what | ground? | kind | option |
+|---|---|---|---|
+| air | no | | |
+| water, a spilt fuel, molten metal (fluidity ≥ 0.95, F_LIQUID) | no: reported as `water` (m over the ground) | `water` / `liquid` | `liquid: true`: its top is the ground |
+| water under ice that bears `load` kg (default 80); lake and sea ice (sim/ice.js) | yes | `ice` | `ice: false`, `load` |
+| a car's own voxels (`w.carOwners`), a boat's (`w.floats`), what lies on them | no | `deck` when asked | `through` without `'vehicles'` / `'boats'` |
+| a tree's voxels (its owner in `w.trees`) | no | `tree` when asked | `through` without `'trees'` |
+| leaves, needles, twigs, a tree's thin wood (sim/undergrowth.js `plantAt`) | no | `plant` when asked | `through` without `'plants'` |
+| tall grass (the blades over the turf) | no | | `through` without `'grass'`: a man, an animal stand on its top |
+| a voxel drawn as a mesh (F_HIDDEN) | yes | | `through` with `'hidden'` |
+| rubble (F_BROKEN), what is falling (F_FALLING) | yes | `rubble` | `solidOnly` |
+| the terrain's materials (sim/groundEdit.js GROUND_NAMES) | yes | `ground` | `natural`: only these (under a roof) |
+| anything else solid: a floor, a roof, a deck, a wall's top | yes | `structure` | |
+| a walk body's floor (sim/walkBodies.js: a railway car, a station) over the voxels | yes | `body` | `bodies: false` |
+| the sea (`w.sea`, not in a vacuum, not a ship section's own sea, not inside `w.sea.box`) | no: `water` over a lower bed | `sea` | `liquid`; `sea: false` |
+
+`through` defaults to `'vehicles,boats,trees,plants,grass'` (a string, a list or an array; `'none'`
+sees nothing through); `owners` (a Set) and `skip(i, m)` see more through (a boat's own hull, a
+door being planned through, the dragon's turf); `depth` (m) looks no further down than that from
+`from`; `normal: true` adds `normal` and `slope` (rise over run) from the neighbouring columns (four
+more lookups). Off the world, an empty column, nothing within `depth`: `null` (with `liquid`, the
+sea where there is one): the caller's own fallback says what that means (0, the sea's level, −∞, its
+own height), never a hidden 0. `groundY(w, x, z, opts, fallback)` is the height alone;
+`surfaceY(w, x, z, fallback = 0)` the top of whatever is there, the water's too (a flyer's height
+over it); `seaLevelOf(w, x, z)` the sea's rule; `plantAt`, `treeOwners`, `vehicleVoxel`.
+
+Who asks with what: a car's, the SUV's, the tank's and a bike's wheels and tracks `through:
+'vehicles,grass'` and the leaves, needles and twigs, ≤ 8 m down (sim/cars.js `voxelGround`, on
+sim/groundContact.js `groundTop(w, x, z, from, owns, false)`; it adds the grip and the road; carEnv's
+`env.ground` adds the rut, the snow, the sinkage, the lake's ice); `groundTop` itself (a car's belly, the
+marks, a boat's keel with its `owns`) the same, but what lies on a car is ground there, as it was and `wheelGround(env, x, z, from)` (null where there is nothing under a wheel: the
+cars, the core cars and the bikes drop, the SUV falls, the tank stops at the edge; flat at 0 with no
+`env.ground`); a man (ai/enemies.js `floorAt`, walk/walk.js `floorAt`) `through: 'plants'` (he
+stands on a car's roof, a bough, a train's floor, ice that bears him), ≤ 3 m for the soldiers; the
+dragon `'plants'` and its own turf and ash; a bird the first thing down (none on the water); a
+flare where it falls, the water's top too; a loose thing in a whirlpool the first solid; a tornado
+and a quake the terrain under the roofs; the helicopter's and the shake's height over the ground
+`surfaceY`; the ground cover and the editor's outlines past the trees, the plants, the water.
+
+The water: `waterAt` sees a vehicle's or a boat's hull through (`own`), looks down from `from` (and
+from under the water's top up to it), `puddles: false` for standing water only, `openDepth` for the
+open sea past the world's edge (60 m; the dolphins' 30). sim/seaLife.js `waterColumn`, sim/cetaceans.js
+`seaAt`, sim/waterWake.js `waterDepthAt`, sim/waterBody.js `waterLevel` (the physics world's
+buoyancy: physics/forces.js's own `waterLevelOfWorld` is gone) and the soldiers' `waterAt` read it;
+the modules under the car's import chain (sim/shake.js `waterAt`, sim/stirrers.js `waterSurfaceAt`:
+waterBody imports the splash, the wake and the animals) read the same water from `groundAt`'s
+`water` and `liquid`. test/lookups.test.js: a fixture of the sea, a pond, a deck, a vehicle, rubble,
+a tree and ice, where every lookup agrees.
+
+Cost: ~0.07 µs a call over turf (a column of terrain is a few voxel reads from its top; no cache is
+needed); `normal` five calls.
+
 ## Parameters where 0 means "auto"
 
 About 25 model parameters use 0 for "auto" or "none" (a car's `mass` and `batteryKWh`, a city

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { FLAME_GAIN } from './flameLook.js';
+import { groundAt } from '../sim/ground.js';
 
 /**
  * The spells' areas on the ground (PLAN3 DF; ai/magic.js w.spellAreas, w.spellAim):
@@ -114,15 +115,12 @@ export class SpellAreas {
     this.world = w;
   }
 
-  /** The ground's height (m) at (x, z), from the voxels' column tops (or y0 where there are none). */
+  /** The ground's height (m) at (x, z) (sim/ground.js, the water's top too; or y0 where there is none). */
   groundY(x, z, y0) {
     const w = this.world;
-    if (!w?.colTop) return y0;
-    const cx = Math.floor(x / w.h), cz = Math.floor(z / w.h);
-    if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return y0;
-    const t = w.colTop[cx + w.nx * cz];
-    if (t < 0) return y0;
-    const y = (t + 1) * w.h;
+    if (!w?.mat) return y0;
+    const y = groundAt(w, x, z, { from: y0 + 2.5, liquid: true })?.y;
+    if (y == null) return y0;
     // (not a roof far over the circle's point: its own height there)
     return Math.abs(y - y0) < 2.5 ? y : y0;
   }

@@ -4,6 +4,7 @@ import { splashAt } from './cetaceans.js';
 import { pushSpray } from './hullSpray.js';
 import { wakeField, placeWake, WAKE } from './waterWake.js';
 import { buoyancy } from '../physics/forces.js';
+import { seaLevelOf } from './ground.js';
 
 /**
  * One engine for the water (PLAN3 DU): what water is where, and what happens to what goes into it.
@@ -57,12 +58,15 @@ function through(w, k, own) {
   return own && own.size && w.owner && own.has(w.owner[k]);
 }
 
-/** The column at cell (cx, cz): { surface, bed, mat, hid } (surface null: no water in it); hid: a vehicle stood in it. */
+/** The column at cell (cx, cz): { surface, bed, mat, i, hid } (surface null: no water in it; i the bed's voxel); hid: a vehicle stood in it. */
 function column(w, cx, cz, own, from) {
   const h = w.h;
   const top = w.colTop ? w.colTop[cx + w.nx * cz] : w.ny - 1;
-  let surface = null, bed = 0, mat = 0, hid = false;
-  for (let y = Math.min(top, w.ny - 1, from); y >= 0; y--) {
+  let surface = null, bed = 0, mat = 0, hid = false, bi = -1;
+  let y0 = Math.min(top, w.ny - 1, from);
+  // (from under the water's top: up to it, the surface is the water's, not where it was looked from)
+  if (y0 >= 0 && y0 < top && w.mat[cx + w.nx * (y0 + w.ny * cz)] === MAT.water) while (y0 < top && w.mat[cx + w.nx * (y0 + 1 + w.ny * cz)] === MAT.water) y0++;
+  for (let y = y0; y >= 0; y--) {
     const k = cx + w.nx * (y + w.ny * cz);
     const m = w.mat[k];
     if (!m) {
@@ -79,21 +83,24 @@ function column(w, cx, cz, own, from) {
     }
     bed = (y + 1) * h;
     mat = m;
+    bi = k;
     break;
   }
-  return { surface, bed, mat, hid };
+  return { surface, bed, mat, i: bi, hid };
 }
 
 /**
- * The water at (x, z): see the module's note. opts: { flow: false (skip the current: cheaper), own
- * (the owners seen through; default the vehicles and the boats), from (m: look down from this
- * height, under a bridge or a crown) }.
+ * The water at (x, z): see the module's note (and i, the bed's voxel: -1 past the edge or under a
+ * puddle). opts: { flow: false (skip the current: cheaper), own (the owners seen through; default
+ * the vehicles and the boats), from (m: look down from this height, under a bridge or a crown),
+ * puddles: false (standing water only: not the rain's sheet, a puddle, a spill), openDepth (m: the
+ * open sea's depth past the edge at most, default 60) }. Also sim/ground.js waterAt.
  */
 export function waterBody(w, x, z, opts = {}) {
   const h = w.h;
   const own = opts.own ?? w.carOwners ?? floatOwners(w);
   const from = opts.from != null ? Math.floor(opts.from / h) : Infinity;
-  const sea = w.sea && !w.vacuum && !w.sea.ship ? w.sea.level : null;
+  const sea = seaLevelOf(w, x, z);
   if (!w.mat || !(h > 0)) return null;
   const sx = w.size?.[0] ?? w.nx * h, sz = w.size?.[2] ?? w.nz * h;
   let out = null;
@@ -106,19 +113,19 @@ export function waterBody(w, x, z, opts = {}) {
     if (surface == null && sea != null && C.bed < sea) surface = sea;
     if (surface != null && surface - C.bed > 0.02) {
       const isSea = sea != null && Math.abs(surface - sea) < 1e-6;
-      out = { kind: isSea ? 'sea' : surface - C.bed > LAKE_DEPTH ? 'lake' : 'pond', surface, bed: C.bed, depth: surface - C.bed, flow: null, open: false, mat: C.mat };
-    } else {
+      out = { kind: isSea ? 'sea' : surface - C.bed > LAKE_DEPTH ? 'lake' : 'pond', surface, bed: C.bed, depth: surface - C.bed, flow: null, open: false, mat: C.mat, i: C.i };
+    } else if (opts.puddles !== false) {
       // the rain's water on the ground (sim/rainPuddles.js), else water spilled on a floor (sim/water.js w.runoff)
       const c = cx + w.nx * cz;
       const P = w.puddles;
       const d = P?.depth ? P.depth[c] : 0;
       if (d > 0.004) {
         const base = P.base?.[c] ?? C.bed;
-        out = { kind: P.flowing?.[c] ? 'sheet' : 'puddle', surface: base + d, bed: base, depth: d, flow: null, open: false, mat: C.mat };
+        out = { kind: P.flowing?.[c] ? 'sheet' : 'puddle', surface: base + d, bed: base, depth: d, flow: null, open: false, mat: C.mat, i: -1 };
       } else if (w.runoff && w.runoffY && w.runoff[c] > 3) {
         const dd = Math.min(h, w.runoff[c] / (RHO_W * h * h));
         const base = (w.runoffY[c] + 1) * h;
-        out = { kind: 'spill', surface: base + dd, bed: base, depth: dd, flow: null, open: false, mat: C.mat };
+        out = { kind: 'spill', surface: base + dd, bed: base, depth: dd, flow: null, open: false, mat: C.mat, i: -1 };
       }
     }
   } else if (sea != null && w.mat) {
@@ -128,8 +135,8 @@ export function waterBody(w, x, z, opts = {}) {
     const e = C.surface ?? (C.bed < sea ? sea : null);
     const d0 = e != null ? e - C.bed : 0;
     if (d0 >= 1.2) {
-      const depth = Math.min(60, d0 + Math.hypot(x - ex, z - ez) * 0.25);
-      out = { kind: 'sea', surface: sea, bed: sea - depth, depth, flow: null, open: true, mat: 0 };
+      const depth = Math.min(opts.openDepth ?? 60, d0 + Math.hypot(x - ex, z - ez) * 0.25);
+      out = { kind: 'sea', surface: sea, bed: sea - depth, depth, flow: null, open: true, mat: 0, i: -1 };
     }
   }
   if (!out) return null;
@@ -139,6 +146,9 @@ export function waterBody(w, x, z, opts = {}) {
   }
   return out;
 }
+
+/** The water at (x, z): the one water model (waterBody's other name, PLAN3 EC: sim/ground.js groundAt's twin). */
+export { waterBody as waterAt };
 
 /** The boats' owners (seen through as the vehicles are), cached by the list's length. */
 function floatOwners(w) {
@@ -524,18 +534,29 @@ export function waterForces(pw, w) {
 }
 const PW = new WeakSet();
 
-/** The water's level for physics/forces.js buoyancy at (x, z) near y: waterBody's surface (−∞: none); the last column cached. */
+/**
+ * The water's level for physics/forces.js buoyancy at (x, z) near y: waterBody's surface (−∞: none;
+ * the last column cached); a point under what the column's water lies on (a bridge's deck, a floor
+ * over a flooded hold) or in a dry column: the water voxels round it, walked up to their top.
+ */
 export function waterLevel(w) {
-  let cx = NaN, cz = NaN, t0 = NaN, top = -Infinity;
-  return (x, z) => {
-    const ix = Math.floor(x / w.h), iz = Math.floor(z / w.h);
+  let cx = NaN, cz = NaN, t0 = NaN, top = -Infinity, bed = Infinity;
+  const h = w.h;
+  const wet = (ix, iy, iz) => iy >= 0 && iy < w.ny && w.mat[ix + w.nx * (iy + w.ny * iz)] === MAT.water;
+  return (x, z, y = Infinity) => {
+    const ix = Math.floor(x / h), iz = Math.floor(z / h);
     if (ix !== cx || iz !== cz || w.time !== t0) {
       t0 = w.time;
       cx = ix;
       cz = iz;
       const W = waterBody(w, x, z, { flow: false });
       top = W ? W.surface : -Infinity;
+      bed = W ? W.bed - h : Infinity;
     }
-    return top;
+    if (y >= bed || !(y < Infinity) || ix < 0 || iz < 0 || ix >= w.nx || iz >= w.nz) return top;
+    let iy = Math.floor(y / h);
+    if (!wet(ix, iy, iz)) return wet(ix, iy - 1, iz) ? Math.max(top, iy * h) : top;
+    while (wet(ix, iy + 1, iz)) iy++;
+    return Math.max(top, (iy + 1) * h);
   };
 }

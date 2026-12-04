@@ -66,6 +66,7 @@ import { flameHold, blowOutFlame, relight } from '../sim/flameWind.js';
 import { tearWebs } from '../sim/webs.js';
 import { gasAt, nearCanister, returnCanister } from '../sim/gas.js';
 import { bodySolidAt, bodyFloorAt } from '../sim/walkBodies.js';
+import { groundAt } from '../sim/ground.js';
 import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, leaveControls, cabStep, trainHint, riderReadout } from './trainRide.js';
 import { SubHelm } from './subHelm.js';
 import { PlayerArms, glRange } from './arms.js';
@@ -87,6 +88,8 @@ import { RigPointLight, RigSpotLight } from '../render/lightRig.js';
 const EYE_STAND = 1.65;
 const EYE_CRAWL = 0.7;
 const RADIUS = 0.25;
+/** Your floor (floorAt): sim/ground.js's rules as a man stands, ice that bears you (40 kg: it gives under more, see update). */
+const PLAYER_FLOOR = { through: 'plants', load: 40, from: 0 };
 // SCBA: 6.8 l cylinder at 300 bar ≈ 2040 l of free air
 const AIR_LITRES = 2040;
 
@@ -2374,10 +2377,13 @@ export class Walkthrough {
   floorAt(x, z, from) {
     const w = this.hooks.getSim().world;
     const h = w.h;
-    // (the voxels' floor, or a walk body's (a railway car's, a station's stairs: sim/walkBodies.js) where it is higher)
-    const fb = w.walkBodies?.length ? bodyFloorAt(w, x, z, from) : -Infinity;
-    for (let y = from; y > 0; y -= h * 0.5) if (this.voxelSolidAt(x, y - h * 0.25, z)) return Math.max(fb, Math.floor((y - h * 0.25) / h) * h + h);
-    return Math.max(fb, h);
+    // (sim/ground.js as a man stands, as the soldiers' (ai/enemies.js floorAt): the voxels' floor, or a
+    // walk body's (a railway car's, a station's stairs: sim/walkBodies.js) where it is higher; ice that
+    // bears you; not the leaves, twigs and tall grass you push through)
+    PLAYER_FLOOR.from = from - h * 0.25;
+    const g = groundAt(w, x, z, PLAYER_FLOOR);
+    if (g) return g.y;
+    return Math.max(w.walkBodies?.length ? bodyFloorAt(w, x, z, from) : -Infinity, h);
   }
 
   /** Your velocity on the ground (m/s, [vx, vz]) since the last frame: your body's push on the others (sim/bodies.js). */

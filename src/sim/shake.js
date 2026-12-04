@@ -33,6 +33,7 @@ import { MATERIALS } from './materials.js';
 import { F_LIQUID } from './world.js';
 import { scatterSchool } from './fishSchool.js';
 import { breakPane } from './windows.js';
+import { groundAt, surfaceY, seaLevelOf } from './ground.js';
 
 const TAU = Math.PI * 2;
 const G = 9.81;
@@ -170,37 +171,22 @@ export function quakePgvAt(q, p, now, kind = 'soil') {
  * deck, and the water was read as none: the tank's first pass through the pond read 0 m).
  */
 export function waterAt(w, x, z, under = null) {
-  const h = w.h;
-  const inGrid = w.colTop && x >= 0 && z >= 0 && x < w.nx * h && z < w.nz * h;
-  if (inGrid) {
-    const ix = Math.floor(x / h), iz = Math.floor(z / h);
-    let y = w.colTop[ix + w.nx * iz];
-    if (under?.size && w.owner)
-      for (let i; y >= 0 && (!w.mat[(i = ix + w.nx * (y + w.ny * iz))] || under.has(w.owner[i])); ) y--;
-    // (voxel water: the column's liquid top, and the bed under it)
-    if (y >= 0 && w.flags && w.flags[ix + w.nx * (y + w.ny * iz)] & F_LIQUID) {
-      const top = (y + 1) * h;
-      while (y >= 0 && w.flags[ix + w.nx * (y + w.ny * iz)] & F_LIQUID) y--;
-      const bed = (y + 1) * h;
-      if (!w.sea || top >= w.sea.level) return { y: top, depth: top - bed, sea: false };
-    }
-    if (w.sea) {
-      const bed = y >= 0 ? (y + 1) * h : 0;
-      if (bed < w.sea.level - 0.02) return { y: w.sea.level, depth: w.sea.level - bed, sea: true };
-    }
-    return null;
+  // (sim/ground.js: the water over the first thing down the column, only the owners asked for seen
+  // through; past the world's edge the open sea)
+  const g = groundAt(w, x, z, under?.size ? { through: 'none', owners: under, bodies: false, ice: false } : UNDER_NONE);
+  if (!g) {
+    const sea = seaLevelOf(w, x, z);
+    return sea != null && !(x >= 0 && z >= 0 && x < w.nx * w.h && z < w.nz * w.h) ? { y: sea, depth: 30, sea: true } : null;
   }
-  return w.sea ? { y: w.sea.level, depth: 30, sea: true } : null;
+  if (!(g.water > 0.02)) return null;
+  const top = g.y + g.water;
+  const sea = seaLevelOf(w, x, z);
+  return { y: top, depth: g.water, sea: sea != null && Math.abs(top - sea) < 1e-6 };
 }
+const UNDER_NONE = { through: 'none', bodies: false, ice: false };
 
-/** The ground's height at (x, z) (the sea's where it is over it; 0 outside the grid). */
-function groundY(w, x, z) {
-  if (!w.colTop) return w.sea ? w.sea.level : 0;
-  const ix = Math.floor(x / w.h), iz = Math.floor(z / w.h);
-  if (ix < 0 || iz < 0 || ix >= w.nx || iz >= w.nz) return w.sea ? w.sea.level : 0;
-  const top = w.colTop[ix + w.nx * iz];
-  return Math.max(w.sea ? w.sea.level : -1e9, top >= 0 ? (top + 1) * w.h : 0);
-}
+/** The ground's height at (x, z): the top of whatever is there, the water, the sea (sim/ground.js surfaceY; 0 off the world). */
+const groundY = (w, x, z) => surfaceY(w, x, z, 0);
 
 const helisOf = (w) => (w.helis ?? []).map((s) => s.ai ?? (s.axes ? s : null)).filter(Boolean);
 

@@ -5,8 +5,10 @@ import { iceBears } from './ice.js';
 import { marksOf, rutAt, markAt, stampStrip, stepMarks, pushSpray } from './groundMarks.js';
 import { raiseDust, roost } from './groundDust.js';
 import { lcgOn } from './rng.js';
+import { groundAt, wheelGround } from './ground.js';
 
 export { marksOf, rutAt, markAt, MARK_CELL } from './groundMarks.js';
+export { wheelGround };
 
 /**
  * What wheels and keels do to the ground and the ground to them: grip, sinkage, resistance,
@@ -226,24 +228,26 @@ const rand = lcgOn;
  * leaves, twigs, a tree's crown, tall grass standing above the turf, the cars' own voxels (and
  * what opts.owns(i) says is the boat's).
  */
-export function groundTop(w, x, z, yFrom, owns = null) {
-  const h = w.h;
-  const cx = Math.floor(x / h), cz = Math.floor(z / h);
-  if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return null;
-  let y = Math.min(w.ny - 1, Math.floor(yFrom / h));
-  const yEnd = Math.max(0, Math.floor((yFrom - 8) / h));
-  const own = w.carOwners;
-  const grass = MAT.grass;
-  for (; y >= yEnd; y--) {
-    const i = cx + w.nx * (y + w.ny * cz);
-    const m = w.mat[i];
-    // (a liquid is no ground: spilt fuel, molten metal, bilge water; nor its own voxels, a car's)
-    if (!m || SKIP_M[m] || w.flags[i] & F_LIQUID || (own && own.has(w.owner[i])) || (owns && owns(i))) continue;
-    if (m === grass && y > 0 && w.mat[i - w.nx] === grass) continue; // (tall grass: the blades over the turf)
-    return { y: (y + 1) * h, i, material: NAME[m], mu: null };
-  }
-  return null;
+export function groundTop(w, x, z, yFrom, owns = null, onVehicles = true) {
+  // (sim/ground.js as a wheel sees it: past the cars' own voxels, the leaves, needles, twigs and tall
+  // grass (a tree's thin wood, a willow's fronds, it climbs as before), a liquid (spilt fuel, molten
+  // metal, bilge water); <= 8 m down; the lake's ice is surfaceAt's. What lies on a car (bricks on its
+  // roof) is ground here (the belly, the marks, a boat's keel), not to its wheels: onVehicles false,
+  // sim/cars.js voxelGround)
+  const o = onVehicles ? TOP : WHEEL;
+  o.from = yFrom;
+  OWNS = owns;
+  CUR_W = w;
+  const g = groundAt(w, x, z, o);
+  OWNS = null;
+  CUR_W = null;
+  return g ? { y: g.y, i: g.i, material: g.material, mu: null, rubble: g.rubble } : null;
 }
+/** A wheel's options for groundAt (the cars' and the boats' keels). */
+let OWNS = null;
+const WHEEL = { through: 'vehicles,grass', depth: 8, ice: false, sea: false, bodies: false, from: 0, skip: (i, m) => SKIP_M[m] === 1 || (OWNS != null && OWNS(i)) };
+const TOP = { ...WHEEL, through: 'grass', skip: (i, m) => SKIP_M[m] === 1 || !!CUR_W.carOwners?.has(CUR_W.owner[i]) || (OWNS != null && OWNS(i)) };
+let CUR_W = null;
 
 /** How deep the soft ground goes under voxel i (m; the world's bottom layer: the earth goes on). */
 function softDepth(w, i) {

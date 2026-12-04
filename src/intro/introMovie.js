@@ -43,6 +43,7 @@ import { DOCK_PLACE, SEA_PLACE } from './introScene.js';
 import { stepBeat } from '../cinema/filmScript.js';
 import { worldCursor } from '../sim/events.js';
 import { mulberry32 } from '../sim/rng.js';
+import { groundAt } from '../sim/ground.js';
 
 const DEG = Math.PI / 180;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -75,13 +76,11 @@ export function castMember(id, look) {
   };
 }
 
-/** The ground's top (place frame y) at (x, z): the first solid voxel down from the top of the world. */
+/** The ground's top (place frame y) at (x, z): the first voxel down from the top of the world, water too (sim/ground.js). */
 export function groundY(w, x, z, fallback = 0) {
-  const ix = Math.floor(x / w.h), iz = Math.floor(z / w.h);
-  if (!w.mat || ix < 0 || iz < 0 || ix >= w.nx || iz >= w.nz) return fallback;
-  for (let iy = w.ny - 1; iy >= 0; iy--) if (w.mat[w.idx(ix, iy, iz)]) return (iy + 1) * w.h;
-  return fallback;
+  return groundAt(w, x, z, FIRST)?.y ?? fallback;
 }
+const FIRST = { through: 'none', liquid: true, sea: false, ice: false, bodies: false };
 
 /** A ship put at (x, z) heading `heading` (rad, as her yaw) at `speed` m/s ahead, upright, held by nothing. */
 export function placeShip(F, x, z, heading, speed = 0) {

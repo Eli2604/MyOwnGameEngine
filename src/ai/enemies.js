@@ -9,6 +9,8 @@ import { stepLight } from './flashlight.js';
 import { seeThrough } from './glass.js';
 import { indoorsAt } from '../sim/surveil.js';
 import { MATERIALS } from '../sim/materials.js';
+import { groundAt } from '../sim/ground.js';
+import { waterAt as waterBodyAt } from '../sim/waterBody.js';
 import { toggleDoor } from '../sim/doors.js';
 import { hitZone, wound, shoot } from '../sim/wounds.js';
 import { dangers, pickRoll, startRoll, stepRoll, worthRolling } from './evade.js';
@@ -50,6 +52,9 @@ const RUN = 2.6;
 const WADE_MAX = 0.6;
 const FUELS = new Set(['paper', 'fabric', 'foam', 'wood', 'cable', 'grass', 'leaves', 'twigs', 'deadWood', 'plastic', 'shingles']);
 
+/** A man's floor (ai/enemies.js floorAt): sim/ground.js's rules, the vehicles stood on. */
+const MAN_FLOOR = { through: 'plants', depth: 3, load: 250, from: 0 };
+
 export class EnemyAI {
   constructor(sim) {
     this.sim = sim;
@@ -82,16 +87,12 @@ export class EnemyAI {
    */
   waterAt(x, z, y) {
     const w = this.world, h = w.h;
-    const wet = (yy) => {
-      const i = w.voxelAt(x, yy, z);
-      return i >= 0 && w.mat[i] !== 0 && MATERIALS[w.mat[i]].fluidity >= 0.95 && !(w.ice && w.ice.bearsAt(w, i, 250));
-    };
-    let yy = y + h * 0.5;
-    while (yy < w.size[1] && wet(yy)) yy += h;
-    let surface = Math.floor((yy - h * 0.5) / h) * h;
-    // the open sea (not voxels): its still level, outside the hull
+    // (the one water body, sim/ground.js waterAt, from his feet: up to the water's top over him)
+    const W = waterBodyAt(w, x, z, { flow: false, puddles: false, from: y + h * 0.5 });
+    let surface = W ? W.surface : -Infinity;
+    // (a ship section's own sea, round her hull: not the water body's, sim/water.js)
     const s = w.sea;
-    if (s && !w.vacuum && y < s.level) {
+    if (s?.ship && !w.vacuum && y < s.level) {
       const [x0, z0, x1, z1] = s.box ?? [0, 0, 0, 0];
       const i = w.voxelAt(x, y + h * 0.5, z);
       if (!(x > x0 && x < x1 && z > z0 && z < z1) && !(i >= 0 && w.mat[i] !== 0)) surface = Math.max(surface, s.level);
@@ -108,10 +109,19 @@ export class EnemyAI {
     return Math.max(0.45, this.world.h * 1.1);
   }
 
+  /**
+   * The floor under (x, z) within 3 m under `from` (null: none): sim/ground.js groundAt as a man
+   * stands (a vehicle's roof, a tree's bough, a walk body's floor, ice that bears 250 kg; not the
+   * leaves, twigs and tall grass he pushes through, nor a door he would open while planning).
+   */
   floorAt(x, z, from) {
-    const h = this.world.h;
-    for (let y = from; y > from - 3; y -= h * 0.5) if (this.solidAt(x, y - h * 0.25, z)) return Math.floor((y - h * 0.25) / h) * h + h;
-    return null;
+    const w = this.world, h = w.h;
+    if (x < 0 || z < 0 || x >= w.size[0] || z >= w.size[2]) return null;
+    const o = this.passDoors ? (this._floorDoorOpts ??= { ...MAN_FLOOR, skip: (i) => !!this.world.doorTag[i] && !this.world.doors[this.world.doorTag[i] - 1].locked }) : MAN_FLOOR;
+    // (as his old search: by half voxels from `from` down while above from - 3 m, each a quarter voxel lower)
+    o.from = from - h * 0.25;
+    o.depth = (Math.ceil(6 / h) - 1) * h * 0.5 - 1e-9;
+    return groundAt(w, x, z, o)?.y ?? null;
   }
 
   blocked(x, z, y) {

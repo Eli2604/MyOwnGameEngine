@@ -22,7 +22,7 @@ two, **M** a week, **L** more (a phase of its own).
 | 3 | [Renderer lifecycle](#3-renderer-lifecycle-on-a-scene-change-p1-m) | 118 renderers built by hand in render/view.js, 62 `setWorld` calls written out, 35 of 205 render modules with `dispose()` | P1 | M — **done (EA)** |
 | 4 | [Random numbers](#4-random-numbers-p1-m) | ~~1 seeded global stream shared by sim, render and audio (~800 `Math.random()` calls); ~35 local PRNG copies~~ Done (DZ: sim/rng.js `simRandom`) | P1 | M |
 | 5 | [Fire, smoke and particles drawn](#5-fire-smoke-and-particles-drawn-p1-l) | ~34 `THREE.Points` systems in ~30 files; fire drawn 7 ways, smoke 5 ways, splashes 3 pools | P1 | L — **done (EB)**, but the point systems its owners still move on the CPU (below) |
-| 6 | ["What is at this point": ground and water lookups](#6-what-is-at-this-point-ground-and-water-lookups-p1-m) | ~20 ground-height functions, ~10 water-level functions | P1 | M |
+| 6 | ["What is at this point": ground and water lookups](#6-what-is-at-this-point-ground-and-water-lookups-p1-m) | ~20 ground-height functions, ~10 water-level functions | P1 | M — **done (EC)**: sim/ground.js `groundAt`, `waterAt` the water body |
 | 7 | [Participating media (volumes)](#7-participating-media-volumes-p2-l) | 5 separate ray-marched volumes: smoke, ground dust, fog banks, clouds, lamp beams | P2 | L — **done (EB)**: one pass (a march, not froxels); the clouds apart |
 | 8 | [Path finding](#8-path-finding-p2-l) | 10 searches (A*, Dijkstra) over 8 graphs; two walk grids for men | P2 | L |
 | 9 | [People drawn](#9-people-drawn-p2-m) | 8 owners of `OperatorFigure`, 5 of `CrowdFigures`, a hand-built pilot | P2 | M |
@@ -308,6 +308,24 @@ surfaceAt(w, x, z, from)   // ground or water, whichever is higher: { y, water, 
 built on `w.colTop`, `groundContact.groundTop`'s owner rules, `walkBodies`, and sim/waterBody.js
 for the water. **Migration:** write it with a test table of the cases above; switch the copies one
 by one (each keeps its option set), removing the local ones.
+
+**Done (EC, branch `lookups`;** [docs/engine/sim-core.md "The ground and the water at a point"](sim-core.md#the-ground-and-the-water-at-a-point-srcsimgroundjs-srcsimwaterbodyjs)**):**
+sim/ground.js `groundAt(w, x, z, { from, depth, through, owners, skip, solidOnly, natural, liquid, ice,
+load, bodies, sea, normal })` → `{ y, kind, material, mat, i, owner, rubble, water, normal, slope }` or
+null, its rules in one table (the sea and liquids reported as `water` unless `liquid`; the cars', the
+boats' and the trees' voxels, the plants and tall grass seen through unless asked; rubble, ice that
+bears, a walk body's floor counted); `waterAt` is sim/waterBody.js `waterBody`. Moved onto it: the
+dragon's `groundAt`, the helicopter's and the shake's `groundY` (`surfaceY`), the tornado's, the birds',
+the ground cover's, the editor's `groundTopAt` and the route film's, the quake's `groundUnder`, the
+whirlpool's `groundUnder`, the flares' (no longer the soldiers' floor), the intro's `groundY`, the spell
+hall's `floorAt` and its ward rings', the soldiers' and your `floorAt` (the walk bodies' floor now for
+the soldiers too), `groundContact.groundTop` and the cars' `voxelGround` (one, the other on it), the
+vehicles' contact (`wheelGround`, below); the undergrowth's `plantAt` moved into it. Left as their own,
+not a lookup of the voxel world's ground: sim/runoff.js (its roughness by its own tops), sim/bodyRagdoll.js
+(the collider's grid), sim/climbGym.js (the gym's mats), camp/stage.js (the drones' height map),
+ship/frigateWorld.js `floorAt` (a ship's sea bed, the land of the places round her past the grid),
+ai/rope.js `groundBelow` (bisection against any `solid`, a world without voxels too), the giant spider
+(it asks the soldiers' `floorAt`), sim/tankDynamics.js `heap` (what a tank climbs, not a height).
 
 ## 7. Participating media (volumes) (P2, L)
 
@@ -596,14 +614,25 @@ What the four merges left, checked again on 2a9d3c37:
   (exhaust as `Puffs`). They belong in 5 and 7 above. **EB:** SandHaze into the media pass; the stirrers' dust,
   the tank's puffs, impactFx's dust, natureFx's meteor fire and carWinter's exhaust onto the particle system;
   a wheel's dust laid along its way (a trailing plume). Still their own: render/snow.js, render/snowDrift.js.
-- **DU (water):** sim/waterBody.js is imported by only 6 files. Still separate: sim/seaLife.js:59
+- ~~**DU (water):** sim/waterBody.js is imported by only 6 files. Still separate: sim/seaLife.js:59
   `waterColumn`, sim/cetaceans.js:67 `seaAt`, sim/shake.js:172 `waterAt`, sim/stirrers.js:178
   `waterSurfaceAt`, physics/forces.js:48 `waterLevelOfWorld`, walk's `waterAt`; and, not in DU's list,
   sim/breach.js:100 `waterAt`, sim/waterShy.js:25 `depthAt`, sim/waterWake.js:106 `waterDepthAt`,
-  sim/water.js:321 `seaLevelAt`, render/voxels.js:193 `waterTops`. Splashes outside `SprayCloud`:
+  sim/water.js:321 `seaLevelAt`, render/voxels.js:193 `waterTops`.~~ Done (EC, `lookups`): `waterColumn`,
+  `seaAt` and the soldiers' `waterAt` are waterBody's (its bed voxel `i`, `puddles: false`, `openDepth`;
+  from under the water's top it reads up to it); physics/forces.js `waterLevelOfWorld` gone for waterBody's
+  `waterLevel` (a point under a deck: the water round it); the shake's `waterAt` and the stirrers'
+  `waterSurfaceAt` (under the car's import chain, which cannot import waterBody's splashes) from groundAt's
+  `water`/`liquid` (the same rules); `waterShy.depthAt` and `waterDepthAt` were already on them. Left: your
+  `waterAt` (walk/walk.js: the drawn waves' height and a submarine's dry hull), breach's `waterAt` (is this
+  cell water, not a level), `seaLevelAt` (a ship section's own tilted sea, outside waterBody by DU's choice;
+  the soldiers keep reading it round her hull), `waterTops` (the mesher's pass over the grid). Splashes outside `SprayCloud`:
   render/cetaceans.js:503 `SplashPool`, render/submarine.js `Particles`; render/puddles.js.
-- **DV (vehicles):** each kind's own ground model (sim/suvDynamics.js:185, tankDynamics.js:55,
-  bikeDynamics.js:112, carPhysics.js), poses per kind (21), blasts per kind (12: `carBlast` twice:
+- **DV (vehicles):** ~~each kind's own ground model (sim/suvDynamics.js:185, tankDynamics.js:55,
+  bikeDynamics.js:112, carPhysics.js)~~ (done, EC: every kind reads its wheels' and tracks' ground through
+  sim/ground.js `wheelGround` over the one `env.ground` (groundContact `groundTop` on `groundAt`), one rule for
+  "nothing under a wheel": null, where the core car and the bikes stood at 0 and the SUV at −1e9; each kind
+  keeps where it samples: the SUV's cast, the tank's track ends and climb, the bike's two wheels), poses per kind (21), blasts per kind (12: `carBlast` twice:
   physics/carCore.js:102 and sim/ordnance.js:589), ray hits per kind (13), three engine voice pools (19).
 - **DX (bodies and sound):** steering still per kind (ai/groupBehaviour.js:122, sim/animals.js:1643,
   sim/cetaceans.js:300, city/crowd.js:301); `stepBodies` is the name of two different functions

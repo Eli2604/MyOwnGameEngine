@@ -7,6 +7,7 @@ import { breakPane } from './windows.js';
 import { knockBack } from './impact.js';
 import { natureOf, natureRand, findRefuge, dustAt } from './nature.js';
 import { startTsunami } from './tsunami.js';
+import { groundAt } from './ground.js';
 
 /**
  * Earthquakes (PLAN3 CZ). A quake { magnitude, epicentre, depth (km), duration } (a Story action,
@@ -376,13 +377,11 @@ function siteOf(w) {
 }
 /** The kind of ground a column stands on (its highest ground voxel's: under a building too). */
 function groundUnder(w, x, z) {
-  const { nx, ny, mat } = w;
-  for (let y = w.colTop[x + nx * z]; y >= 0; y--) {
-    const m = mat[x + nx * (y + ny * z)];
-    if (m && isGround(m)) return kindOfName(MATERIALS[m].name);
-  }
-  return 'soil';
+  // (sim/ground.js: the terrain only)
+  const g = groundAt(w, (x + 0.5) * w.h, (z + 0.5) * w.h, NATURAL);
+  return g ? kindOfName(g.material) : 'soil';
 }
+const NATURAL = { natural: true, through: 'none', ice: false, bodies: false, sea: false };
 const kindOfName = (n) => (/Sand|ash/.test(n) ? 'sand' : n === 'mud' ? 'mud' : /Rock|bedrock|basalt|sinter/.test(n) ? 'rock' : n === 'pebbles' || n === 'tephra' ? 'hard' : 'soil');
 
 /* ---------------- people ---------------- */

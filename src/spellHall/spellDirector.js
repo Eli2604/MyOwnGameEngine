@@ -24,6 +24,7 @@ import { grab, grabPerson, release } from '../ai/telekinesis.js';
 import { snapshotHall, restoreHall } from './hallReset.js';
 import { HALL, CAST } from './spellHallScene.js';
 import { ruleOf, MAGIC_SKILL, TARGETS } from './spellRules.js';
+import { groundAt } from '../sim/ground.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const norm = (v) => {
@@ -36,14 +37,9 @@ const norm = (v) => {
  * first solid (the pond's water too), the lowest of a few spots round it (not up a dummy's post).
  */
 export function floorAt(w, x, z, from = HALL.ground + 0.6) {
-  const h = w.h;
-  const col = (px, pz) => {
-    for (let y = Math.min(w.ny - 1, Math.floor(from / h)); y >= 0; y--) {
-      const i = w.voxelAt(px, (y + 0.5) * h, pz);
-      if (i >= 0 && w.mat[i]) return (y + 1) * h;
-    }
-    return 0;
-  };
+  // (sim/ground.js: the first voxel down, the pond's water too)
+  const o = { from, through: 'none', liquid: true, sea: false, ice: false, bodies: false };
+  const col = (px, pz) => groundAt(w, px, pz, o)?.y ?? 0;
   let lo = col(x, z);
   for (const [dx, dz] of [[0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]]) lo = Math.min(lo, col(x + dx, z + dz));
   return lo;
