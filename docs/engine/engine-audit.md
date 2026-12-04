@@ -27,7 +27,7 @@ two, **M** a week, **L** more (a phase of its own).
 | 8 | [Path finding](#8-path-finding-p2-l) | ~~10 searches (A*, Dijkstra) over 8 graphs; two walk grids for men~~ Done (EE: sim/nav.js, one search, one grid with profiles) | P2 | L |
 | 9 | [People drawn](#9-people-drawn-p2-m) | 8 owners of `OperatorFigure`, 5 of `CrowdFigures`, a hand-built pilot | P2 | M — **done (ED)**, but the pilot and the single figures of the walk and the editors (below) |
 | 10 | [Materials and shader patches](#10-materials-and-shader-patches-p2-l) | ~495 ad-hoc `MeshStandardMaterial`s in 120 files vs the PBR library in 23; 65 `onBeforeCompile` assignments, 7 chained | P2 | L — patches **done (EA)** |
-| 11 | [Editor stages](#11-editor-stages-p2-l) | 5 extra WebGLRenderers with their own lights and exposure (rig, camp, groups, objects, model library) | P2 | L |
+| 11 | [Editor stages](#11-editor-stages-p2-l) | ~~5 extra WebGLRenderers with their own lights and exposure (rig, camp, groups, objects, model library)~~ Done (EJ: render/stage.js, one shared renderer and studio) | P2 | L |
 | 12 | [Blast physics](#12-blast-physics-p2-m) | ~~3 overpressure/impulse fits (+1 inline copy), ~12 blast entry points~~ Done (EF: sim/blast.js `blast`, sim/blastLaw.js `blastAt`) | P2 | M |
 | 13 | [Rays and projectiles](#13-rays-through-the-voxels-and-projectiles-p2-m) | ~~4 voxel DDAs; ~7 projectile integrators~~ Done (EF: sim/raycast.js `walkCells`, sim/projectiles.js `stepProjectile`); per-kind ray hits | P2 | M |
 | 14 | [Ropes, cables and sag](#14-ropes-cables-and-sag-p2-m) | ~~6 catenary/sag copies; `world.ropes` drawn straight~~ Done (EG: sim/lines.js, one line simulation for ropes, cables, chains and cloth); the frigate's rigging lines as static shapes | P2 | M |
@@ -105,7 +105,9 @@ in render/, walk/ and intro/ (a node test checks), `requestLight({ pos, color, i
 fade, key })` for one-offs; ranked by priority, then nearness against reach; the shadow casters into the
 shadowed slots. The pools (flashlights, lamps, torches) and the muzzle and blast flashes are requests
 now, each still with its own envelope (one shared muzzle-flash look is left). Not fed from sim/lights.js
-yet; the editor's stages (rig/: the tank's and rocket truck's flash, the stage's lights) keep their own.
+yet; ~~the editor's stages (rig/: the tank's and rocket truck's flash, the stage's lights) keep their own.~~
+Done (EJ, branch `editorStages`): the stages are lit by the one editor stage's studio and its own light rig
+(render/stage.js); the tank's and rocket truck's flash, the jet's afterburner and a wreck's fire are stand-ins.
 API: [performance-and-rendering.md](performance-and-rendering.md#the-renderer-core-one-lifecycle-one-light-rig-chained-shader-patches-plan3-ea).
 
 ## 2. The world's event list (P1, S)
@@ -469,6 +471,17 @@ the stages' worlds drift from the sim's (their event handling: hazard 2).
 **One module:** one `View` with a "stage" preset (a small ground, a studio sky, the same post and
 quality) that each editor module mounts. **Migration:** objects and groups stages first (small);
 the rig last.
+
+**Done (EJ, branch `editorStages`;** [docs/engine/editor-and-tools.md "The editor's one stage"](editor-and-tools.md#the-editors-one-stage-srcrenderstagejs-plan3-ej)**):**
+not a `View` (its hundred renderers and a world are not what a preview needs) but render/stage.js: one
+WebGLRenderer for every editor view (the Rig with its vehicles, dragon, phoenix, helicopter, sculpt panel and
+animation ghosts; Objects; Groups; the camp; the model library's pictures, queued, and its object editor; the
+face and creature labs), one studio that is the world's light by day (its sun as the key, its hemisphere's
+share and an environment map from its sky dome as the fill, a rim), the world's tone mapping and exposure
+(1.0), its grade's contrast and saturation, PCF shadows, and a light rig moved from scene to scene. Each view
+keeps its own 2D canvas; the stage draws into its own and copies the view's part out. Left: the world's AO
+and bloom are not drawn on the stage; the stages' worlds (rig/heliStage.js, dragonStage.js, phoenixStage.js)
+still their own; the quality tiers do not reach the stage (one setting: the studio's).
 
 ## 12. Blast physics (P2, M)
 

@@ -5181,9 +5181,81 @@ clank and rattle; a pull-through rope for the team; curtains, tent flaps, awning
 curtains placed in scenes (the solver has them); a hand drawing a curtain aside, the melee's blades and snags calling
 `cutAlong` and the tearing.
 
+## Phase EJ — One editor stage
+
+(Branch `editorStages`; [docs/engine/engine-audit.md](../engine/engine-audit.md) §11 and EA's leftover "the editor's
+stages keep their own lights"; docs/TODO.md's "Editor stages". The API: [docs/engine/editor-and-tools.md "The editor's
+one stage"](../engine/editor-and-tools.md#the-editors-one-stage-srcrenderstagejs-plan3-ej).)
+
+- **One stage** (render/stage.js `editorStage()`): one WebGLRenderer for every editor view that shows one thing on
+  its own, made by the first view, freed with the editor (its `life`). One studio that is the world's light by day:
+  the key the world's sun (0xfff2dd, 2.2) with its shadow framed per view, the fill the world's hemisphere at its share
+  with the image-based light (0.44) and an environment map from the world's sky dome (render/sky.js, the sun 40° up)
+  at the world's 0.9, a cool rim; ACES at exposure 1.0 and PCF shadows as the world; render/post.js GRADE's contrast and
+  saturation as the picture is copied out. The studio's lights are made once and moved into the scene drawn: no shader
+  compiles from one module to the next. A light rig of its own (6 point, 4 spot slots) retargeted to the scene drawn
+  (render/lightRig.js `hook: false`, `retarget`). Each view keeps its own 2D canvas (events, captures); the stage
+  draws into its own canvas (grown to the largest view) and copies the view's part out; `view.renderer` is the
+  shared renderer as the module saw its own (`domElement`, `setSize`, `setAnimationLoop`, `render`, render
+  targets), so the modules' code is otherwise unchanged.
+- **Moved onto it**: the Rig (rig/stage.js: the figure, the squad, the vehicles and their parts, the dragon, the phoenix,
+  the helicopter, the sculpt panel, the animation ghosts; its hemisphere, sun, rim, hand-made environment and exposure
+  0.85 gone), Objects (objects/stage.js: sculpt and paint; exposure 1.0, PCFSoft, its three lights), Groups
+  (groups/stage.js: 0.9), the camp (camp/stage.js: 0.85; its monitors' render targets lit by the studio), the model
+  library (editor/modelLibraryUi.js: its pictures, `renderThumb`, queued through the stage one a frame, before drawn
+  with no tone mapping under a hemisphere of 2.4; its object editor's preview a view), the face lab (faces.html) and
+  the creature lab (creatures.html: its RoomEnvironment at 0.4 and its 3.2 sun gone; `?sun=` turns the key).
+- **The vehicles' lights** (rig/tankMesh.js, rig/rocketTruckMesh.js, rig/vehicleMeshes.js, rig/vehicles.js) and the Rig's
+  flash-bang and grenade are `RigPointLight` stand-ins: lit by the stage's rig in the Rig, by the world's in the game
+  (render/cars.js draws the same meshes: their real lights there changed the scene's light count, a recompile).
+  No `new THREE.PointLight`/`SpotLight` is left in src/ but the rig's own. `RigPointLight.copy` keeps its fields on
+  a clone.
+
+**Measured** (headless GPU Chrome on the laptop's integrated GPU, 1400 × 820, medium; rainyYard in the editor; the GPU
+process's memory from Windows' "GPU Process Memory" counters, shared, noisy):
+
+| | before (871789d5) | after |
+|---|---|---|
+| WebGL contexts: the world | 1 | 1 |
+| + the Rig | 2 | 2 |
+| + Objects | 3 | 2 |
+| + the model library's pictures, + Groups | 4, 5 (Groups did not answer in 5 min before) | 2 |
+| Objects with a new object (its picture drawn) | 3 | 2 |
+| faces.html, creatures.html | 1 each | 1 each |
+| drawing buffers (colour + depth, ×4 MSAA) with the Rig and Objects open | 84 MB | 52 MB (20 the world's, 32 the stage's) |
+| GPU process memory: the world / + Rig / + library | 804 / 1015 MB / – | 834 / 1043 / 1125 MB |
+| frame (rAF mean, p95): the Rig with a figure | 22.2, 35.4 ms | 19.2, 33.4 ms |
+| Objects | 17.9, 18.7 ms | 16.7, 16.9 ms |
+| faces.html (one hi-detail face, full window) | 22.4, 49.9 ms | 32.9, 50.0 ms (the key's shadow pass of the head: it cast none before) |
+| creatures.html (a gorilla) | 16.7 ms (vsync) | 16.7 ms |
+
+The stage after the editor's round: 4 views, 126 pictures drawn, 23 programs, its canvas 1400 × 750.
+
+**Seen** (`%TEMP%/claude/editorStages-work/shots`): the Rig with a soldier (after-rig-human; the before shot timed
+out), the car (before-rig-car, after-rig-car: the same car and hit boxes, a shade warmer), the vehicle parts
+(before-/after-rig-parts), Objects with a sphere sculpted (before2-sculpt, after2-sculpt: lit from the front left as in
+the world, its shadow under it; the facets round a dab show more under the harder PCF key), the model library's pictures
+(after-library: 85 drawn through the stage's queue, lit and graded as the world), Groups' fire team (after-groups), the
+face lab (before2-faces, after2-faces: the hair no longer blue from the old rim and hemisphere, the brows dark, a shade
+warmer), the creature lab (before2-creatures, after2-creatures: the gorilla darker and the grass deeper: the world's sun
+and sky, not a room's light). No page errors. rainyYard built and `fire.sceneReady()` ready in the same page.
+
+**Tests:** test/editorStages.test.js (new: two renderers in src/, none in the labs; the stages without lights, exposure,
+tone mapping or environment of their own; no three.js point or spot light in src/ but the rig's; the studio's values
+read from render/view.js and render/post.js; one rig retargeted between scenes lights only the stand-ins under the scene
+drawn, a clone keeps its light; the stage freed with the editor). Green, one file at a time: editorStages, renderCore,
+groupsStage, groups, objects, objectsPanel, objectsImport, modelImport, rigAgents, rigOverlay, rigParts, rigobjects,
+sculptPanel, sculptFigure, faceSculpt, creatureLooks, dragonrig, phoenixrig, animEditor, clipEditor, topBar, help,
+camp, scenes, sceneFiles.
+
+**Left:** the world's AO and bloom are not drawn on the stage (the grade's contrast and saturation are); the quality
+tiers do not reach the stage; the Rig's own worlds (rig/heliStage.js, dragonStage.js, phoenixStage.js) are still their
+own; in the editor's page `requestLight` one-offs go to the world's rig (the stage lights only stand-ins); the
+faceted shading round a fresh sculpt dab shows more under the PCF key than under the old PCFSoft one.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

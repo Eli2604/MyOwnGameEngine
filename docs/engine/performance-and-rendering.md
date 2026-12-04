@@ -985,7 +985,10 @@ start tier's counts. Every dynamic light of render/, walk/ and intro/ is a stand
 light, the torches, the flash of a blast, the lamps' and flashlights' pools, the gym's and the camp's
 lamps, the frigate's lantern, the muzzle flashes of the guns, the tank, the walk's view model, the
 dragon's and phoenix's fire, the spells, the flares, the intro's shot light); a test fails on a
-`new THREE.PointLight`/`SpotLight` there. The editor's stages (rig/) keep their own.
+`new THREE.PointLight`/`SpotLight` there. ~~The editor's stages (rig/) keep their own.~~ Since PLAN3 EJ none
+anywhere in src/ (test/editorStages.test.js): the editor's one stage (render/stage.js) has a rig of its own,
+moved from scene to scene (`hook: false`, `retarget(scene, camera)`; [editor-and-tools.md](editor-and-tools.md#the-editors-one-stage-srcrenderstagejs-plan3-ej)),
+and the vehicles' flashes and glows (rig/tankMesh.js, rocketTruckMesh.js, vehicleMeshes.js, vehicles.js) are stand-ins.
 
 ### Shader patches chained (render/shaderPatch.js)
 
