@@ -25,7 +25,7 @@ two, **M** a week, **L** more (a phase of its own).
 | 6 | ["What is at this point": ground and water lookups](#6-what-is-at-this-point-ground-and-water-lookups-p1-m) | ~20 ground-height functions, ~10 water-level functions | P1 | M — **done (EC)**: sim/ground.js `groundAt`, `waterAt` the water body |
 | 7 | [Participating media (volumes)](#7-participating-media-volumes-p2-l) | 5 separate ray-marched volumes: smoke, ground dust, fog banks, clouds, lamp beams | P2 | L — **done (EB)**: one pass (a march, not froxels); the clouds apart |
 | 8 | [Path finding](#8-path-finding-p2-l) | 10 searches (A*, Dijkstra) over 8 graphs; two walk grids for men | P2 | L |
-| 9 | [People drawn](#9-people-drawn-p2-m) | 8 owners of `OperatorFigure`, 5 of `CrowdFigures`, a hand-built pilot | P2 | M |
+| 9 | [People drawn](#9-people-drawn-p2-m) | 8 owners of `OperatorFigure`, 5 of `CrowdFigures`, a hand-built pilot | P2 | M — **done (ED)**, but the pilot and the single figures of the walk and the editors (below) |
 | 10 | [Materials and shader patches](#10-materials-and-shader-patches-p2-l) | ~495 ad-hoc `MeshStandardMaterial`s in 120 files vs the PBR library in 23; 65 `onBeforeCompile` assignments, 7 chained | P2 | L — patches **done (EA)** |
 | 11 | [Editor stages](#11-editor-stages-p2-l) | 5 extra WebGLRenderers with their own lights and exposure (rig, camp, groups, objects, model library) | P2 | L |
 | 12 | [Blast physics](#12-blast-physics-p2-m) | 3 overpressure/impulse fits (+1 inline copy), ~12 blast entry points | P2 | M |
@@ -405,6 +405,22 @@ frame? }`; one pool of full figures by `lod.budgets.character` across all owners
 past it; the outfit from the scene's casting (one rule: soldiers only where the scene is military).
 **Migration:** move cars' occupants and boat crews into FigurePool; then the frigate crew; the pilot
 onto the operator rig (a flight-suit outfit).
+
+**Done (ED, branch `peopleDrawn`):** render/people.js, asked by every owner that draws people: one level a
+person (`people.ask`: 0 the full sculpt within `figDetail` among the `figFull` nearest of all owners, 1 the full
+figure on its low meshes within `figFar`, 2 the crowd past it or past the tier's cap of full figures, `figFull` × 6,
+the nearest winning across the owners), one posing rate by distance (`people.every`, `due`: `animRates`), one
+source of what they wear (`dressOf`: his own, his archetype's outfit and sculpt, else the scene's casting `castOf`:
+soldiers only where the scene is military; `dressFigure`, `farDressOf`). Moved onto it: render/enemies.js
+(`splitFar`, `FIGURE_FAR` is `PEOPLE_FAR`), render/cars.js and render/boatCrew.js (dressed, levelled, posed by
+it; not a default soldier any more), render/frigateCrew.js (its full figures under the shared cap), render/cityLife.js
+and render/submarine.js (their crowds counted). A figure in clothes by patterns keeps them, baked, past the detail
+distance where they make his silhouette (operator/clothFigure.js `LOOSE`: a robe, a coat, a cloak, a hood over the
+painted low meshes; the bare body sculpted ahead, `prefetchAnat`). **Left:** the pools
+are still per owner (enemies' `FigurePool`; the crews', the cars' and the boats' maps), only the cap and the levels
+shared; render/pilotFigure.js is still hand-built (it wants the seat, ejection and canopy poses as clips); the walk's
+your body (walk/walk.js), the crag's climber (walk/rockClimb.js) and the editors' single figures (camp/stage.js,
+rig/stage.js) build their own `OperatorFigure` (one figure each, no LOD to share).
 
 ## 10. Materials and shader patches (P2, L)
 

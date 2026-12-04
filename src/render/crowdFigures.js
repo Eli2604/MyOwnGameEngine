@@ -72,6 +72,19 @@ export function figureLook(o) {
   if (id === 'riotPolice') return { cloth: lin([0.05, 0.06, 0.1]), legs: lin([0.05, 0.06, 0.1]), skin, head: lin([0.05, 0.06, 0.1]), flags: flags | FIG_FLAG.shield };
   if (id === 'rioter') return { cloth: lin(cloth), legs: dark(cloth, 0.7), skin: lin([0.08, 0.08, 0.09]), head: lin(cloth), flags: flags | FIG_FLAG.hood };
   const O = o.outfit ?? {};
+  // the archetypes (operator/rig.js buildOutfit, their sculpts' garments): a magician's robe to the ground and
+  // its hood (render/people.js: a robe far off, not a man in a shirt), a king's robe and his crown, a knight's
+  // tabard over his plate and his helm, a samurai's lacquered armour over his hakama, a kung-fu fighter's black
+  if (id === 'magician' || id === 'king') {
+    const robe = lin(cloth);
+    return { cloth: robe, legs: robe, skin, head: id === 'magician' ? dark(cloth, 0.8) : lin(O.metal ?? [0.82, 0.66, 0.26]), extra: lin(O.trim ?? cloth), flags: flags | FIG_FLAG.coat | (id === 'magician' ? FIG_FLAG.hood : 0) };
+  }
+  if (id === 'knight') {
+    const metal = lin(O.metal ?? [0.62, 0.63, 0.66]);
+    return { cloth: lin(cloth), legs: metal, skin, head: metal, extra: lin(cloth), flags };
+  }
+  if (id === 'samurai') return { cloth: lin(O.lacquer ?? cloth), legs: lin(cloth), skin, head: hair, extra: lin(O.trim ?? cloth), flags };
+  if (id === 'kungfu') return { cloth: lin(cloth), legs: lin(cloth), skin, head: hair, extra: lin(O.trim ?? cloth), flags };
   // the 1780s (operator/rig.js setOutfit): a townsman's coat over his waistcoat, knee breeches and
   // white stockings, a tricorne or a round hat; a villager's shirt and waistcoat, breeches and
   // stockings (or a long skirt and a shawl), a felt hat or a linen cap; a seaman's shirt, breeches, his hat

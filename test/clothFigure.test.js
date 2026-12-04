@@ -41,7 +41,7 @@ const settle = async (f) => {
   }
 };
 
-test('his garments over his bare body: skinned with his body’s inverses, his old painted clothes far off, put back without them', async () => {
+test('his garments over his bare body: skinned with his body’s inverses, his old painted clothes far off (a robe over them: PLAN3 ED), put back without them', async () => {
   // (his far meshes: the low assets' own, as a figure from the game's assets has them)
   const f = new OperatorFigure({ ...A, lo: A });
   const inv = f.skel.boneInverses.map((m) => m.clone());
@@ -67,12 +67,21 @@ test('his garments over his bare body: skinned with his body’s inverses, his o
   f.update(1 / 30);
   assert.equal(f.cloth.stats().mode, 'baked');
   assert.ok(f.cloth.items.every((it) => it.mesh.visible));
-  // far: his low meshes, the old painted clothes, no garments
+  // far: his low meshes, the old painted clothes, no close-fitting garments
   f.setDetail(false);
   f.update(1 / 30);
   assert.equal(f.cloth.stats().mode, 'painted');
   assert.ok(f.cloth.items.every((it) => !it.mesh.visible), 'not drawn far off');
   assert.equal(body.geometry, A.person[0], 'his old body far off');
+  // a robe (a loose garment: render/people.js level 1) stays on far off, over the painted clothes, the rest not
+  f.setDetail(true);
+  f.setLooks({ cloth: { g: [templateGarment('tshirt'), templateGarment('dress'), templateGarment('boots')] } });
+  await settle(f);
+  f.setDetail(false);
+  f.update(1 / 30);
+  assert.equal(f.cloth.stats().mode, 'far');
+  assert.deepEqual(f.cloth.items.filter((it) => it.mesh.visible).map((it) => it.g.t), ['dress']);
+  assert.equal(body.geometry, A.person[0], 'over his old body');
   f.setDetail(true);
   f.update(1 / 30);
   assert.equal(f.cloth.stats().mode, 'baked');

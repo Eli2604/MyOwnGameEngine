@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { loadOperatorAssets, OperatorFigure } from '../operator/rig.js';
 import { crewOf, SIT_DROP } from '../sim/boatCrew.js';
 import { bareAssets, stripKit, seamanOutfit } from './bareFigure.js';
+import { people, dressFigure, LEVEL } from './people.js';
 
 /**
  * The people in the boats that nobody else draws (render/floats.js owns this): you, when the
@@ -24,6 +25,7 @@ import { bareAssets, stripKit, seamanOutfit } from './bareFigure.js';
  */
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _fv = new THREE.Vector3(), _uv = new THREE.Vector3(), _rv = new THREE.Vector3();
 const _Y = new THREE.Vector3(0, 1, 0);
+const _camP = new THREE.Vector3(), _figP = new THREE.Vector3();
 /** His eyes over his seat's top (seated). */
 export const SEATED_EYE = 0.78;
 
@@ -88,13 +90,23 @@ export class BoatCrewRenderer {
         if (boatman) {
           stripKit(fig, B);
           fig.setOutfit?.(seamanOutfit(this.nid + key.length * 7));
-        }
+        } else dressFigure(fig, c.who, world); // (as he is, or as the scene casts him: render/people.js)
         this.parent.add(fig.group);
-        it = { fig, f, who: c.who, key };
+        it = { fig, f, who: c.who, key, lod: {}, dt: 0 };
         this.figures.set(key, it);
       }
       it.seen = true;
-      this.pose(it.fig, c, dt);
+      // (his level and how often he is posed, as everyone's: render/people.js)
+      const d = camera ? it.fig.group.getWorldPosition(_figP).distanceTo(camera.getWorldPosition ? camera.getWorldPosition(_camP) : camera.position) : 0;
+      const lv = people.ask('boats', c.who ?? it, d, { crowd: false, state: it.lod });
+      it.fig.autoDetail = false;
+      it.fig.setDetail?.(lv === LEVEL.DETAIL);
+      it.dt += dt;
+      if (!it.posed || people.due(it.lod, d)) {
+        this.pose(it.fig, c, it.dt);
+        it.dt = 0;
+        it.posed = true;
+      } else this.place(it.fig, c);
     }
     for (const [key, it] of this.figures)
       if (!it.seen) {
@@ -104,13 +116,18 @@ export class BoatCrewRenderer {
       }
   }
 
-  /** The figure in his seat, tilted with the boat, his clip at the boat's phase. */
-  pose(fig, c, dt) {
+  /** Between his posings: only in his seat as the boat moves. */
+  place(fig, c) {
     const g = fig.group;
     g.position.set(c.p[0], c.p[1], c.p[2]);
     _m.makeBasis(_fv.set(...c.frame.f), _uv.set(...c.frame.u), _rv.set(...c.frame.r));
     // (a figure looks along +z at yaw 0: his heading in the boat seatYaw, + π/2)
     g.quaternion.setFromRotationMatrix(_m).multiply(_q.setFromAxisAngle(_Y, c.seatYaw + Math.PI / 2));
+  }
+
+  /** The figure in his seat, tilted with the boat, his clip at the boat's phase. */
+  pose(fig, c, dt) {
+    this.place(fig, c);
     if (fig.shown !== c.anim) fig.play(c.anim, { fade: 0.3 });
     fig.setPhase(c.phase);
     fig.update(dt);

@@ -7,6 +7,7 @@ import { CrowdFigures, FIG_FLAG, seedOf, CROWD_FIG } from './crowdFigures.js';
 import { applyBones } from '../operator/ragdoll.js';
 import { FrigateOrders } from '../ui/frigateOrders.js';
 import { LIVE } from './quality.js';
+import { people, LEVEL } from './people.js';
 
 /**
  * The frigate's crew drawn (src/ship/crew.js: F.crew, stepped with her in src/ship/frigateWorld.js),
@@ -234,7 +235,18 @@ export class CrewDrawing {
     const dist = new Map(men.map((m) => [m, eye ? Math.hypot(m.p[0] - eye.x, m.p[1] - eye.y, m.p[2] - eye.z) : 1e9]));
     const vis = d.group.visible !== false && (d.level ?? 0) < 3;
     const reach = crewNear();
-    const near = vis ? men.filter((m) => dist.get(m) < reach * (this.figs.get(m)?.fig.group.visible ? 1.1 : 1)).sort((a, b) => dist.get(a) - dist.get(b)).slice(0, CREW_LOD.full) : [];
+    const cand = vis ? men.filter((m) => dist.get(m) < reach * (this.figs.get(m)?.fig.group.visible ? 1.1 : 1)).sort((a, b) => dist.get(a) - dist.get(b)).slice(0, CREW_LOD.full) : [];
+    // (each asked of render/people.js: the cap of full figures is everyone's, a crew's and a riot's together, and
+    // his full sculpt only among the nearest of all; the rest the stand-ins)
+    const pst = (this.pst ??= new WeakMap());
+    let askedFar = 0;
+    const near = cand.filter((m) => {
+      let st = pst.get(m);
+      if (!st) pst.set(m, (st = {}));
+      const far = people.ask(this.group.name === 'frigate:crew' ? 'crew' : 'yard', m, dist.get(m), { crowd: true, state: st }) === LEVEL.CROWD;
+      askedFar += far ? 1 : 0;
+      return !far;
+    });
     const A = near.length ? this.assets() : this.A;
     this.looked ||= !!eye;
     this.updatedAt = performance.now();
@@ -250,6 +262,9 @@ export class CrewDrawing {
       }
       if (!it) continue;
       full.add(m);
+      // (his full sculpt or the low one: render/people.js, not his own distance rule)
+      it.fig.autoDetail = false;
+      it.fig.setDetail?.(pst.get(m)?.lv === LEVEL.DETAIL);
       const shown = it.fig.group.visible && it.posedAt != null;
       it.fig.group.visible = true;
       it.k ??= this.stagger = (this.stagger ?? 0) + 1;
@@ -301,6 +316,7 @@ export class CrewDrawing {
         F.add(m.p[0], y, m.p[2], P.yaw ?? m.yaw, this.lookOf(m), { speed: S.speed ?? (P.kind === 'walk' ? P.speed ?? 1.3 : 0), pose: P.kind === 'climb' || S.climb ? 'climb' : null, sit: sit ? 1 : 0, lean: S.lean ?? 0, down: !!S.down, scale: m.look.height, seed: m.id });
       }
     F.end(this.time);
+    people.count(this.group.name === 'frigate:crew' ? 'crew' : 'yard', LEVEL.CROWD, Math.max(0, F.n - askedFar));
     // what they hold (near: placed; far: the long tools only)
     this.props.begin();
     if (vis)

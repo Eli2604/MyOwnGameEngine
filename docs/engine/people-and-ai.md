@@ -2547,6 +2547,43 @@ within 8 m of it meanwhile: "Contact at the vehicle!", the boarding given up
 suspect a threat, or a threat is known and they are not falling back under it (a retreat already
 guards the vehicle as they get in, as before); *always*; *never*.
 
+## Drawn: one way of drawing people (render/people.js; PLAN3 ED)
+
+Every renderer that draws a person asks one module the same three things, so a robe, a seaman's bare feet
+or a civilian's coat look the same whoever draws him, and one budget holds when a crew and a riot meet
+(the API and its costs: [performance: one way of drawing people](performance-and-rendering.md#one-way-of-drawing-people-plan3-ed)):
+
+- **Which level** (`people.ask(owner, who, d, { crowd, state })`): 0 his full sculpt (within the tier's
+  `figDetail` and among its `figFull` nearest of everyone's people), 1 the full figure on its low meshes
+  (within `figFar`: `PEOPLE_FAR`, render/enemies.js `FIGURE_FAR` is the same object), 2 the instanced crowd
+  figure (farther, or past the tier's cap of full figures, `figFull × 6`, the nearest winning across all
+  owners). An owner with no far form (a driver, a man in a boat) gets 0 or 1 and counts against the cap.
+- **How often he is posed** (`people.every(d)`, `people.due(state, d)`): the tier's `animRates` by
+  `figDetail`, `figFar`, 2 × `figFar`, staggered; between posings a seated man is only moved with his seat.
+- **What he wears** (`dressOf(who, world)`): his own outfit or looks with clothes; else his archetype's
+  outfit and sculpt (a magician's robe, a knight's tabard: ai/archetypes.js `SCULPTS`); else the scene's
+  casting (`castOf`: a military scene's soldier; a 1780s scene's seaman; anyone else unarmed a civilian
+  dressed for the day by ai/archetypes.js `dressedAs`, a coat and a scarf under 5 °C). `dressFigure` puts it
+  on an operator figure (the soldier's kit off when he is no soldier); `farDressOf` gives the crowd figure
+  the same (render/crowdFigures.js `figureLook`: a robe to the ground with its hood, a knight's plate and
+  helm, a samurai's armour, a kung-fu fighter's black).
+
+The owners: render/enemies.js (the world's people: soldiers, townsfolk, the gym's, the spell hall's, the
+knights; owner `enemies`), render/cars.js (occupants not in the world: `cars`), render/boatCrew.js (`boats`),
+render/frigateCrew.js (the frigate's `crew`, the yard's `yard`), render/cityLife.js (the city's far crowd,
+counted: `city`), render/submarine.js (her crew, counted: `submarine`). `fire.people.stats()` in the page
+gives last frame's levels per owner and the cap.
+
+**His clothes by patterns far off.** Past the detail distance a figure keeps the garments that make his
+silhouette (operator/clothFigure.js `LOOSE`: a robe, a dress, a coat, a cloak, a hood, a skirt, a tabard, an
+apron, a smock), baked (no per-frame work), over his old painted low meshes; the close-fitting ones (a shirt,
+trousers, boots) are what the painted clothes show there, and are not drawn (a draw each, and its shadow's:
+the gym's 22 people in T-shirts and trousers cost 300 more draws with them). It was the outfit's low-poly
+pieces, a magician's cone of a robe, from 6 m on medium. The bare body is sculpted ahead with the
+scene's figures when anyone wears patterns (`prefetchAnat`; render/enemies.js `anatNeeded`), the
+garments' program compiled with the figures' (`warmUp`), and the scene is not ready till it is in
+(main.js `figuresStatus`: `people.anat`).
+
 ## Known limits
 
 What the people and the AI do not do yet, and what still looks wrong (moved from docs/TODO.md on

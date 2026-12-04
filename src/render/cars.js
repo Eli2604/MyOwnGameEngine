@@ -23,6 +23,7 @@ import { carShapeOf } from '../sim/carShape.js';
 import { wheelPhase } from '../sim/carPhysics.js';
 import { wearDents, paintDents } from './hailDents.js';
 import { loadOperatorAssets, OperatorFigure, CAR_WHEEL } from '../operator/rig.js';
+import { people, dressFigure, LEVEL } from './people.js';
 
 /**
  * The cars of the world (sim/cars.js world.cars) drawn while they move: a car's voxels are hidden
@@ -49,6 +50,7 @@ import { loadOperatorAssets, OperatorFigure, CAR_WHEEL } from '../operator/rig.j
  *   R.items (car → mesh), R.wheels (car → steering wheel), R.figures (key → { fig, c, who })
  */
 const _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YZX'), _Y = new THREE.Vector3(0, 1, 0);
+const _camP = new THREE.Vector3(), _figP = new THREE.Vector3();
 /** A seat's place for the figure's eyes (his feet + this): not drawn when the camera is there. */
 const EYE = 1.15;
 
@@ -663,13 +665,27 @@ export class CarRenderer {
         if (!it) {
           const fig = new OperatorFigure(A, { zones: false, loadout: m.player ? 'rifle' : m.loadout ?? 'unarmed' });
           fig.autoFlash = false;
+          // (dressed as he is, or as the scene casts him: render/people.js; a soldier's kit only on a soldier,
+          // not on the winter morning's driver)
+          dressFigure(fig, m, w);
           this.group.add(fig.group);
-          it = { fig, c, who: m, key };
+          it = { fig, c, who: m, key, lod: {}, dt: 0 };
           this.figures.set(key, it);
         }
         it.seen = true;
         it.c = c;
-        this.pose(it.fig, c, s, dt);
+        // (his level and how often he is posed, as everyone's: render/people.js; a rider every frame within
+        // the figures' reach, his hands on the grips)
+        const d = camera ? it.fig.group.getWorldPosition(_figP).distanceTo(camera.getWorldPosition ? camera.getWorldPosition(_camP) : camera.position) : 0;
+        const lv = people.ask('cars', m, d, { crowd: false, state: it.lod });
+        it.fig.autoDetail = false;
+        it.fig.setDetail?.(lv === LEVEL.DETAIL);
+        it.dt += dt;
+        if (!it.posed || (c.bk && lv < LEVEL.CROWD && d < 40) || people.due(it.lod, d)) {
+          this.pose(it.fig, c, s, it.dt);
+          it.dt = 0;
+          it.posed = true;
+        } else this.place(it.fig, c, s);
       }
     for (const [key, it] of this.figures)
       if (!it.seen) {
@@ -689,6 +705,18 @@ export class CarRenderer {
     const l = [s.at[0], s.at[1] - SEAT_DROP + up, s.at[2]];
     const v = new THREE.Vector3(...l).applyEuler(_e.set(c.roll ?? 0, c.yaw, c.pitch ?? 0, 'YZX'));
     return [c.x + v.x, c.y + v.y, c.z + v.z];
+  }
+
+  /** Between his posings (render/people.js every): only where his seat is now, turned with the car. */
+  place(fig, c, s) {
+    const g = fig.group;
+    if (c.bk) {
+      g.position.set(...bikeToWorld(c, [s.at[0], s.at[1] - SEAT_DROP, s.at[2]]));
+      g.quaternion.setFromEuler(_e.set(c.rollG ?? c.roll ?? 0, c.yaw, (c.pitchG ?? 0) + (c.bk.fallen ? 0 : c.pitchS ?? 0), 'YZX')).multiply(_q.setFromAxisAngle(_Y, Math.PI / 2));
+      return;
+    }
+    g.position.set(...this.seatRoot(c, s));
+    g.quaternion.setFromEuler(_e.set(c.roll ?? 0, c.yaw, c.pitch ?? 0, 'YZX')).multiply(_q.setFromAxisAngle(_Y, Math.PI / 2));
   }
 
   /** The figure in his seat, turned with the car (his +z its +x), the driver's clip at the wheel's angle. */

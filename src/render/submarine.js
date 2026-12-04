@@ -5,6 +5,7 @@ import { material } from './pbr.js';
 import { addUnderwater } from './waterSurface.js';
 import { waterAt } from '../sim/shake.js';
 import { CrowdFigures, figureLook } from './crowdFigures.js';
+import { people, LEVEL } from './people.js';
 import { NATIONS } from '../ship/nations.js';
 import { SUB, hullFull, pressureR, casingHalf, casingY, sailHalf, innerHalf, subDeckBoxes } from '../sub/subLayout.js';
 import { TORPEDO } from '../sub/torpedo.js';
@@ -897,6 +898,7 @@ export class SubmarineDrawing {
       F.add(m.p[0], m.p[1], m.p[2], m.yaw + Math.PI / 2, look, { speed: moving && !m.climbing ? 1.3 : 0, pose: m.climbing ? 'climb' : undefined, seed: m.id });
     }
     F.end(time);
+    people.count('submarine', LEVEL.CROWD, F.n); // (counted with everyone's people: render/people.js)
   }
 
   dispose() {
