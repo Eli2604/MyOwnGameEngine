@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ropePoint } from '../ai/rope.js';
 import { cellWhole, lineAt } from '../sim/lines.js';
+import { mat } from './materials.js';
 
 /**
  * The world's lines and hanging cloth (world.lines: sim/lines.js, the one line simulation), drawn as
@@ -70,21 +71,21 @@ export class RopeRenderer {
     this.lines = new Map(); // net -> { mesh, n, version }
     this.cloths = new Map();
     this.linkGeo = new THREE.TorusGeometry(1, 0.28, 6, 12).scale(1, 1.45, 1);
-    this.linkMat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.85, roughness: 0.45 });
+    this.linkMat = mat('steel', { color: 0xffffff, rough: 0.45, dirt: 0.2, maps: false });
     this.links = null;
     this.pulleyGeo = new THREE.TorusGeometry(0.05, 0.018, 6, 12);
-    this.pulleyMat = new THREE.MeshStandardMaterial({ color: '#555b60', metalness: 0.8, roughness: 0.35 });
+    this.pulleyMat = mat('gunmetal', { color: '#555b60', rough: 0.35 });
     this.pulleys = [];
     this.rigs = new Map(); // rope -> group (sling, carabiner, edge protector)
     this.gearMats = {
-      steel: new THREE.MeshStandardMaterial({ color: '#9aa0a6', metalness: 0.9, roughness: 0.3 }),
-      sling: new THREE.MeshStandardMaterial({ color: '#2a4f8a', roughness: 0.85 }),
-      pad: new THREE.MeshStandardMaterial({ color: '#202020', roughness: 0.95 }),
+      steel: mat('steel', { color: '#9aa0a6', rough: 0.3, maps: false }),
+      sling: mat('fabric', { color: '#2a4f8a', rough: 0.85, maps: false }),
+      pad: mat('fabric', { color: '#202020', rough: 0.95, maps: false }),
     };
     this.cam = new THREE.Vector3();
     this.haveCam = false;
     this.pegGeo = new THREE.BoxGeometry(0.012, 0.07, 0.02);
-    this.pegMat = new THREE.MeshStandardMaterial({ color: 0xb8925a, roughness: 0.7 });
+    this.pegMat = mat('woodPale', { color: 0xb8925a, rough: 0.7, maps: false });
     this.pegs = null;
   }
 
@@ -143,8 +144,8 @@ export class RopeRenderer {
           col.set([base.r * f, base.g * f, base.b * f], (k * SIDES + j) * 3);
         }
       geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: K.metal ? 0.38 : 0.88, metalness: K.metal ? 0.75 : 0 });
-      const mesh = new THREE.Mesh(geo, mat);
+      const lineMat = mat(K.metal ? 'steel' : 'rope', { color: 0xffffff, vertexColors: true, rough: K.metal ? 0.38 : 0.88, metal: K.metal ? 0.75 : 0 });
+      const mesh = new THREE.Mesh(geo, lineMat);
       mesh.castShadow = true;
       mesh.frustumCulled = false;
       this.group.add(mesh);
@@ -307,8 +308,8 @@ export class RopeRenderer {
       const uv = new Float32Array(N.n * 2);
       for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) uv.set([(i * N.dx) / 0.12, 1 - (j * N.dy) / 0.12], (i + j * cols) * 2);
       geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(N.color), map: weaveTexture(), roughness: 0.92, side: THREE.DoubleSide });
-      const mesh = new THREE.Mesh(geo, mat);
+      const clothMat = mat('fabric', { color: new THREE.Color(N.color), map: weaveTexture(), rough: 0.92, side: THREE.DoubleSide });
+      const mesh = new THREE.Mesh(geo, clothMat);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.frustumCulled = false;

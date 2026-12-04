@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MAT } from '../sim/materials.js';
 import { waterAt } from '../sim/shake.js';
 import { patchShader } from './shaderPatch.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * The undersea grounds dressed (the Terrain editor's kelp, sea grass, seaweed and coral, PLAN3 CW):
@@ -84,7 +85,7 @@ export class UnderseaDressing {
     // a blade: a ribbon of 6 rows, 1 m high, 1 m wide (scaled per instance), its foot at 0
     const g = new THREE.PlaneGeometry(1, 1, 1, 6).translate(0, 0.5, 0);
     this.bladeGeo = g;
-    this.bladeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7, side: THREE.DoubleSide, vertexColors: false });
+    this.bladeMat = matUnique('foliage', { color: 0xffffff, rough: 0.7, side: THREE.DoubleSide, rain: 0 });
     patchShader(this.bladeMat, 'underseaDressing:87', (sh) => {
       Object.assign(sh.uniforms, this.uniforms);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + SWAY_HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + SWAY_GLSL);
@@ -108,7 +109,7 @@ export class UnderseaDressing {
       fingers.push(f);
     }
     this.branchGeo = mergeList(fingers);
-    this.coralMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
+    this.coralMat = mat('organic', { color: 0xffffff, rough: 0.85, rain: 0 });
     this.meshes = [];
   }
 

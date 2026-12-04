@@ -6,6 +6,7 @@ import { CrowdFigures, figureLook, seedOf } from './crowdFigures.js';
 import { people, LEVEL } from './people.js';
 import { SHUTTER, shutterDown } from '../city/riot.js';
 import { carFamily, FAMILY_OF, FAMILY_SIZE } from './carBodies.js';
+import { mat } from './materials.js';
 
 /**
  * A city's life drawn (src/city/life.js, world.city): cheaply, as instances.
@@ -43,9 +44,9 @@ export class CityLifeRenderer {
     this.group.add(this.people.mesh);
     this.looks = new WeakMap(); // person → { key, look } (figureLook, again when his outfit changes)
     // the cars' bodies: per family its paint (the instance's colour), glass and detail (render/carBodies.js)
-    const paint = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.4, clearcoat: 1, clearcoatRoughness: 0.08 });
-    const glass = new THREE.MeshStandardMaterial({ color: 0x0e1418, roughness: 0.05, metalness: 0.85 });
-    const detail = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 });
+    const paint = mat('carPaint', { color: 0xffffff, vertexColors: true, rough: 0.34, metal: 0.4, clearcoatRoughness: 0.08, rain: 1 });
+    const glass = mat('glass', { color: 0x0e1418, rough: 0.05, metal: 0.85, transparent: false, opacity: 1 });
+    const detail = mat('plastic', { color: 0xffffff, vertexColors: true, rough: 0.55, metal: 0.25, dirt: 0.15 });
     this.bodies = {};
     for (const fam of Object.keys(FAMILY_SIZE)) {
       const G = carFamily(fam);
@@ -57,16 +58,16 @@ export class CityLifeRenderer {
     this.famMats = { paint, glass, detail };
     this.beacons = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.15, 0.3), new THREE.MeshBasicMaterial(), 64);
     // the police cars' band (along each side)
-    this.bands = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x1d4fb8, roughness: 0.5 }), 128);
+    this.bands = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat('paint', { color: 0x1d4fb8, rough: 0.45 }), 128);
     this.lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.35, 0.9, 0.35), new THREE.MeshBasicMaterial(), 512);
     // the buses' stops (a post with its sign) and their passengers (heads at the windows)
-    this.stopPosts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6).translate(0, 1.3, 0), new THREE.MeshStandardMaterial({ color: 0x8a8d90, metalness: 0.6, roughness: 0.4 }), 64);
-    this.stopSigns = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.5, 0.04), new THREE.MeshStandardMaterial({ color: 0xd8a21a, roughness: 0.5 }), 64);
-    this.heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshStandardMaterial({ color: 0x8a6a55, roughness: 0.8 }), 512);
+    this.stopPosts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6).translate(0, 1.3, 0), mat('steel', { color: 0x8a8d90, rough: 0.4, metal: 0.6, maps: false, dirt: 0.2 }), 64);
+    this.stopSigns = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.5, 0.04), mat('paint', { color: 0xd8a21a, rough: 0.5, wear: 0.15 }), 64);
+    this.heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 8, 6), mat('organic', { color: 0x8a6a55, rough: 0.8 }), 512);
     // the shops' roller shutters (src/city/riot.js city.shutters): the slatted curtain, its box over the front
-    this.shutters = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, -0.5, 0), new THREE.MeshStandardMaterial({ map: slatTexture(), color: 0xb8bcc0, metalness: 0.6, roughness: 0.45 }), 128);
-    this.shutterBoxes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x8a8e92, metalness: 0.6, roughness: 0.4 }), 128);
-    this.poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 3, 6).translate(0, 1.5, 0), new THREE.MeshStandardMaterial({ color: 0x2a2c2e }), 512);
+    this.shutters = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, -0.5, 0), mat('steel', { map: slatTexture(), color: 0xb8bcc0, metal: 0.6, rough: 0.45, dirt: 0.25 }), 128);
+    this.shutterBoxes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mat('steel', { color: 0x8a8e92, metal: 0.6, rough: 0.4, maps: false, dirt: 0.2 }), 128);
+    this.poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 3, 6).translate(0, 1.5, 0), mat('paint', { color: 0x2a2c2e, rough: 0.5, wear: 0.2, dirt: 0.2 }), 512);
     for (const m of [...this.bodyMeshes, this.beacons, this.bands, this.lamps, this.poles, this.stopPosts, this.stopSigns, this.heads, this.shutters, this.shutterBoxes]) {
       m.count = 0;
       m.castShadow = m !== this.lamps && m !== this.beacons;
@@ -348,7 +349,7 @@ export function familyBody(m, c, mats) {
 /** A police car's livery on the car's own mesh (rig/vehicleMeshes.js): a blue band along each side, a light bar on the roof. */
 function policeLivery(m, kind) {
   const [L, H, W] = m.dims;
-  const band = new THREE.MeshStandardMaterial({ color: 0x1d4fb8, roughness: 0.5 });
+  const band = mat('paint', { color: 0x1d4fb8, rough: 0.45 });
   if (kind === 'police') for (const s of [1, -1]) {
     const b = new THREE.Mesh(new THREE.BoxGeometry(L * 0.94, 0.14, 0.02), band);
     b.position.set(0, 0.62, s * (W / 2 + 0.03));

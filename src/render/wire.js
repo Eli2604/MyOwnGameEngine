@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mat } from './materials.js';
 
 /**
  * The wire on the walls' tops (sim/wire.js w.wires): barbed wire, three strands on posts every
@@ -9,8 +10,8 @@ export class WireRenderer {
     this.parent = parent;
     this.group = new THREE.Group();
     parent.add(this.group);
-    this.mat = new THREE.MeshStandardMaterial({ color: 0x8b8e90, metalness: 0.85, roughness: 0.4 });
-    this.post = new THREE.MeshStandardMaterial({ color: 0x4a4c4a, metalness: 0.6, roughness: 0.6 });
+    this.mat = mat('steel', { color: 0x8b8e90, rough: 0.4, dirt: 0.2, maps: false });
+    this.post = mat('gunmetal', { color: 0x4a4c4a, rough: 0.6, wear: 0.2 });
     this.world = null;
   }
   setWorld(w) {

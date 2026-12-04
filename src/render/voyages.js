@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildRowBoatMesh } from './rowBoatMesh.js';
 import { placeRowBoat } from '../models/rowBoat.js';
+import { mat } from './materials.js';
 
 /**
  * What of the voyages (src/voyage/voyages.js) is not a float or a person of the place that runs:
@@ -20,11 +21,11 @@ export class VoyageRenderer {
     this.boats = new Map(); // voyage id → { m, keel }
     this.camps = new Map(); // spot → gear
     this.mats = {
-      canvas: new THREE.MeshStandardMaterial({ color: 0xc9b98f, roughness: 0.95, side: THREE.DoubleSide }),
-      roll: new THREE.MeshStandardMaterial({ color: 0x5a6a48, roughness: 0.9 }),
-      roll2: new THREE.MeshStandardMaterial({ color: 0x7a3a2a, roughness: 0.9 }),
-      wood: new THREE.MeshStandardMaterial({ color: 0x6a4a2e, roughness: 0.9 }),
-      pot: new THREE.MeshStandardMaterial({ color: 0x2a2a2c, roughness: 0.5, metalness: 0.6 }),
+      canvas: mat('canvas', { color: 0xc9b98f, rough: 0.95, dirt: 0.2, side: THREE.DoubleSide }),
+      roll: mat('canvas', { color: 0x5a6a48, rough: 0.9 }),
+      roll2: mat('canvas', { color: 0x7a3a2a, rough: 0.9 }),
+      wood: mat('wood', { color: 0x6a4a2e, rough: 0.9, wear: 0.2 }),
+      pot: mat('iron', { color: 0x2a2a2c, rough: 0.5, dirt: 0.3 }),
     };
   }
 

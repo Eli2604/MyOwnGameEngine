@@ -8,6 +8,7 @@ import { applyBones } from '../operator/ragdoll.js';
 import { FrigateOrders } from '../ui/frigateOrders.js';
 import { LIVE } from './quality.js';
 import { people, LEVEL } from './people.js';
+import { mat } from './materials.js';
 
 /**
  * The frigate's crew drawn (src/ship/crew.js: F.crew, stepped with her in src/ship/frigateWorld.js),
@@ -536,20 +537,20 @@ export class CrewDrawing {
 // ------------------------------------------------------------------ what they hold
 
 const MAT = {
-  wood: new THREE.MeshStandardMaterial({ color: 0x7a5a38, roughness: 0.8 }),
-  dark: new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.9 }),
-  iron: new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.5, metalness: 0.7 }),
-  wool: new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 1 }),
-  flannel: new THREE.MeshStandardMaterial({ color: 0xd8cfb0, roughness: 0.95 }),
-  rope: new THREE.MeshStandardMaterial({ color: 0x9a7f55, roughness: 0.95 }),
-  horn: new THREE.MeshStandardMaterial({ color: 0xc8b890, roughness: 0.5 }),
+  wood: mat('wood', { color: 0x7a5a38, wear: 0.3 }),
+  dark: mat('woodDark', { color: 0x2a2420, rough: 0.85 }),
+  iron: mat('iron', { color: 0x1c1c1e }),
+  wool: mat('fabric', { color: 0x4a4038 }),
+  flannel: mat('fabric', { color: 0xd8cfb0 }),
+  rope: mat('rope', { color: 0x9a7f55 }),
+  horn: mat('bone', { color: 0xc8b890, rough: 0.5 }),
   match: new THREE.MeshBasicMaterial({ color: 0xffa040 }),
   glow: new THREE.SpriteMaterial({ color: 0xff8a30, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }),
-  swab: new THREE.MeshStandardMaterial({ color: 0xb8ab88, roughness: 1 }),
-  pale: new THREE.MeshStandardMaterial({ color: 0xc9a777, roughness: 0.85 }),
-  blade: new THREE.MeshStandardMaterial({ color: 0x8a8d90, roughness: 0.4, metalness: 0.8, side: THREE.DoubleSide }),
-  tar: new THREE.MeshStandardMaterial({ color: 0x0c0b0a, roughness: 0.35 }),
-  paper: new THREE.MeshStandardMaterial({ color: 0xf4f0e4, roughness: 0.85 }), // (white sheets that read as paper in the evening's warm light)
+  swab: mat('fabric', { color: 0xb8ab88, dirt: 0.4 }),
+  pale: mat('woodPale', { color: 0xc9a777 }),
+  blade: mat('steel', { color: 0x8a8d90, rough: 0.4, side: THREE.DoubleSide, maps: false }),
+  tar: mat('soot', { color: 0x0c0b0a, rough: 0.35, wet: 0.3 }),
+  paper: mat('paper', { color: 0xf4f0e4, rough: 0.85 }), // (white sheets that read as paper in the evening's warm light)
 };
 /**
  * The captain's papers: a few sheets, the top one written over (its lines of ink drawn once, where
@@ -614,7 +615,7 @@ function writtenMat() {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
-  return (MAT.written = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }));
+  return (MAT.written = mat('paper', { map: t, rough: 0.9 }));
 }
 /** The match's glow: a soft round spot (its texture drawn once, where there is a canvas). */
 function glowMat() {

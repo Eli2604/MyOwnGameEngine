@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MUSHROOM_KINDS, GRASS_KINDS, FLOWER_KINDS } from '../sim/groundCover.js';
 import { MUSHROOM_MESHES, GRASS_MESHES, FLOWER_MESHES, FLOWER_REF_H } from './groundCoverMeshes.js';
 import { patchShader } from './shaderPatch.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * The ground cover drawn (PLAN3 BP; sim/groundCover.js places it): mushrooms, grass tufts and
@@ -76,10 +77,10 @@ export class GroundCoverRenderer {
       this.group.add(m);
       P.push({ group, name, mesh: m, items: [] });
     };
-    const shroomMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 });
+    const shroomMat = mat('organic', { color: 0xffffff, vertexColors: true, rough: 0.55 });
     for (const k of MUSHROOM_KINDS) add('mushroom', k, MUSHROOM_MESHES[k](), shroomMat, MAX.mushroom);
-    for (const k of GRASS_KINDS) add('grass', k, GRASS_MESHES[k](), windy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }), this.windU, 0.5), MAX.grass);
-    const fm = windy(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }), this.windU, 0.4);
+    for (const k of GRASS_KINDS) add('grass', k, GRASS_MESHES[k](), windy(matUnique('foliage', { color: 0xffffff, vertexColors: true, rough: 0.85, side: THREE.DoubleSide }), this.windU, 0.5), MAX.grass);
+    const fm = windy(matUnique('foliage', { color: 0xffffff, vertexColors: true, rough: 0.7, side: THREE.DoubleSide }), this.windU, 0.4);
     for (const k of FLOWER_KINDS) add('flower', k, FLOWER_MESHES[k](), fm, MAX.flower);
     this.pools = P;
   }

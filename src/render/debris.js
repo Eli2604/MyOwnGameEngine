@@ -3,13 +3,14 @@ import { F_BURNING } from '../sim/world.js';
 import { blackbody } from './colors.js';
 import { GLOW_EPS, GLOW_OX } from './heatColor.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
+import { mat, matUnique } from './materials.js';
 
 /** Fragments flying after an explosion, tumbling, glowing when hot. */
 export class DebrisRenderer {
   constructor(scene, max = 3000) {
     this.max = max;
     const geo = new THREE.BoxGeometry(1, 1, 1);
-    this.mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.7, emissive: 0x000000 }), max);
+    this.mesh = new THREE.InstancedMesh(geo, mat('rock', { color: 0xffffff, rough: 0.7, dirt: 0.2, maps: false }), max);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
     this.mesh.frustumCulled = false;
@@ -77,7 +78,7 @@ export class DebrisRenderer {
       live.add(b);
       let m = this.frags.get(b);
       if (!m) {
-        m = new THREE.Mesh(hullGeometry(b.shape), new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.6, color: 0x6e7176 }));
+        m = new THREE.Mesh(hullGeometry(b.shape), matUnique('steel', { rough: 0.55, metal: 0.6, color: 0x6e7176, maps: false }));
         m.castShadow = true;
         m.userData.mat = MAT[f.material] ?? MAT.steel;
         const M = MATERIALS[m.userData.mat];

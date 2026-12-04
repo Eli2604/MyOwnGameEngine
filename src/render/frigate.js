@@ -14,6 +14,7 @@ import { F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { RigPointLight } from './lightRig.js';
 import { patchShader } from './shaderPatch.js';
+import { matUnique } from './materials.js';
 
 /**
  * The frigate drawn (models/frigate.js; its layout src/ship/frigateLayout.js), in the ship's frame
@@ -1270,7 +1271,7 @@ export class FrigateDrawing {
       body.add('shipIron', beam([x + 0.6, y - s * 0.5, z * 0.85], [x + 0.05, y - s * 0.75, z], 0.05, 0.05, 0.005));
       glass.push(clean(new THREE.CylinderGeometry(s * 0.46, s * 0.4, s * 0.9, 6)).translate(x, y, z));
     }
-    const gm = new THREE.MeshStandardMaterial({ color: 0xffe0b0, emissive: 0xffa040, emissiveIntensity: 0.35, roughness: 0.15, metalness: 0, transparent: true, opacity: 0.8 });
+    const gm = matUnique('glass', { color: 0xffe0b0, emissive: 0xffa040, emissiveIntensity: 0.35, rough: 0.15, opacity: 0.8 });
     this.lanternGlass = new THREE.Mesh(merge(glass), gm);
     this.lanternGlass.name = 'frigate:lantern glass';
     this.lanternGlass.userData.noShadow = true;

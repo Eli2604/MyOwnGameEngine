@@ -4,6 +4,7 @@ import { villageMaterial } from './villageDrawing.js';
 import { mulberry32 } from '../sim/rng.js';
 import { patchShader } from './shaderPatch.js';
 import { sagAt } from '../sim/lines.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * A frigate's damage drawn at sea (render/frigate.js FrigateDrawing; the damage itself:
@@ -182,10 +183,10 @@ const mulberry = mulberry32;
 /** The two instanced meshes (made once, in her rig's group: they ride her pose). */
 export function holeMeshes(d) {
   if (d.holes) return d.holes;
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  mat.name = 'frigate:holes';
+  const holeMat = matUnique('woodDark', { color: 0xffffff, vertexColors: true, rough: 0.92, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  holeMat.name = 'frigate:holes';
   const mk = (geo, n, name) => {
-    const m = new THREE.InstancedMesh(geo, mat, n);
+    const m = new THREE.InstancedMesh(geo, holeMat, n);
     m.name = name;
     m.count = 0;
     m.frustumCulled = false;
@@ -546,7 +547,7 @@ function ropeMesh(d) {
   geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(pos.length), 3));
   geo.setIndex(idx);
   geo.setDrawRange(0, 0);
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x4a3b28, roughness: 0.95 }));
+  const m = new THREE.Mesh(geo, mat('rope', { color: 0x4a3b28, rough: 0.95, maps: false }));
   m.name = 'frigate:grapnel lines';
   m.frustumCulled = false;
   m.castShadow = false;

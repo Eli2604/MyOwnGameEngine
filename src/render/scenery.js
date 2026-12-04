@@ -12,6 +12,7 @@ import { TorchRenderer } from './torches.js';
 import { DoorRenderer } from './doors.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { mergeByMaterial, freezeMatrices } from './mergeStatic.js';
+import { mat } from './materials.js';
 
 /**
  * The places of a world you are not in, drawn as they are (the island seen from the flight deck:
@@ -53,7 +54,7 @@ export class PlaceScenery {
     this.jobs = []; // generators, run a few ms a frame
     this.sliceMs = 4;
     this.enabled = true;
-    this.coarseMat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0 });
+    this.coarseMat = mat('rock', { color: 0xffffff, rough: 0.9, vary: 0, maps: false });
     this.box = new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0.5, 0.5);
     this.time = 0;
     this.stats = { places: 0, levels: [0, 0, 0], coarse: 0, full: 0, jobs: 0 };

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mat } from './materials.js';
 import { gateOpenness } from '../rig/rigParts.js';
 
 /**
@@ -13,7 +14,7 @@ export class GateRenderer {
     this.group = new THREE.Group();
     parent.add(this.group);
     this.items = new Map(); // gate → { group }
-    this.mats = [new THREE.MeshStandardMaterial({ color: 0xcc1f1a, roughness: 0.6 }), new THREE.MeshStandardMaterial({ color: 0xe6e6e0, roughness: 0.6 })];
+    this.mats = [mat('paint', { color: 0xcc1f1a, rough: 0.5, wear: 0.15 }), mat('paint', { color: 0xe6e6e0, rough: 0.5, wear: 0.15 })];
   }
 
   setWorld(world) {
