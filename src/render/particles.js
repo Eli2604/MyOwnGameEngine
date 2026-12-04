@@ -219,7 +219,10 @@ const FRAG = /* glsl */ `
       vec3 toF = uFireV - vView;
       float fd2 = dot(toF, toF);
       vec3 fire = uFire * (0.5 + 0.5 * max(0.0, dot(nrm, toF * inversesqrt(max(1e-4, fd2))))) / (1.0 + fd2);
-      col = vCol.rgb * (uSun * lam * fwd + uSky + fire) / 3.14159;
+      // (the sky's light from all round: half its colour, a hemisphere light's blue on its own turned a
+      // white plume cyan at dawn)
+      vec3 sky = mix(vec3(dot(uSky, vec3(0.3, 0.59, 0.11))), uSky, 0.5);
+      col = vCol.rgb * (uSun * lam * fwd + sky + fire) / 3.14159;
       col = mix(col, uFogColor, fog);
       outA = a;
     }
