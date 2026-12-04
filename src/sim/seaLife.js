@@ -6,7 +6,9 @@ import { lodOf, defendAgainst, playerNow, preyKey } from './animals.js';
 import { layoutCetaceans, stepCetaceans } from './cetaceans.js';
 import { makeBoidSchool, stepBoidSchool, coastSchool, scatterSchool, BALLS, ballRadius } from './fishSchool.js';
 import { simRandom, parkMiller } from './rng.js';
-import { waterAt } from './waterBody.js';
+// (through sim/cetaceans.js: importing sim/waterBody.js here first changes the order the modules are
+// set up in, and with it the sea life's own course in test/seaLife.test.js's school)
+import { waterAt } from './cetaceans.js';
 
 /**
  * Sea life (models/seaLife.js), laid out on the real bed and stepped; drawn by render/seaLife.js.
@@ -59,11 +61,11 @@ export const bedKind = (m) => (ROCKY.has(MATERIALS[m]?.name) ? 'rock' : 'sand');
  * the voxels' water, else the sea's level over a bed lower than it; a boat's hull over it seen
  * through), standing water only (not the rain's puddles).
  */
+const STILL = { flow: false, puddles: false };
 export function waterColumn(w, x, z) {
   const h = w.h;
   if (!(x >= 0 && z >= 0 && x < w.nx * h && z < w.nz * h)) return null;
-  const W = waterAt(w, x, z, { flow: false, puddles: false });
-  return W ? { surface: W.surface, bed: W.bed, depth: W.depth, mat: W.mat, i: W.i } : null;
+  return waterAt(w, x, z, STILL);
 }
 
 /** The men in the water now: [{ m, depth (of the water where he is), surface, swim }]; you as you are now. */

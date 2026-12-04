@@ -1,5 +1,6 @@
 import { SEA_SPECIES } from '../models/seaLife.js';
 import { waterAt } from './waterBody.js';
+export { waterAt };
 import { emitSound } from '../ai/perception.js';
 import { loudestAt, splashNear } from './fear.js';
 import { lodOf } from './animals.js';
@@ -65,9 +66,9 @@ const wrap = (a) => {
  * The water at x, z for a dolphin or a whale: the world's water column (sim/seaLife.js), or past
  * the world's edge the open sea, where the edge nearest is water (else null: land goes on there).
  */
+const OPEN_SEA = { flow: false, puddles: false, openDepth: OPEN };
 export function seaAt(w, x, z) {
-  const W = waterAt(w, x, z, { flow: false, puddles: false, openDepth: OPEN });
-  return W ? { surface: W.surface, bed: W.bed, depth: W.depth, mat: W.mat, i: W.i, open: W.open } : null;
+  return waterAt(w, x, z, OPEN_SEA);
 }
 
 /** The boats about (world.floats): [{ p, v (m/s, from where it was a quarter second ago), speed, fwd, len }]. */

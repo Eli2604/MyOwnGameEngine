@@ -65,8 +65,7 @@ function column(w, cx, cz, own, from) {
   let surface = null, bed = 0, mat = 0, hid = false, bi = -1;
   let y0 = Math.min(top, w.ny - 1, from);
   // (from under the water's top: up to it, the surface is the water's, not where it was looked from)
-  const at = (y) => cx + w.nx * (y + w.ny * cz);
-  if (y0 >= 0 && y0 < top && w.mat[at(y0)] === MAT.water) while (y0 < top && w.mat[at(y0 + 1)] === MAT.water) y0++;
+  if (y0 >= 0 && y0 < top && w.mat[cx + w.nx * (y0 + w.ny * cz)] === MAT.water) while (y0 < top && w.mat[cx + w.nx * (y0 + 1 + w.ny * cz)] === MAT.water) y0++;
   for (let y = y0; y >= 0; y--) {
     const k = cx + w.nx * (y + w.ny * cz);
     const m = w.mat[k];
