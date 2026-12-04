@@ -119,6 +119,7 @@ import { gaitK } from './weapons.js';
 import { stepStamina } from './loadout.js';
 import { stepKnocked } from './melee.js';
 import { steerBodies } from '../sim/bodies.js';
+import { search } from '../sim/navSearch.js';
 import { stepStrategy, rethink, exposedTo } from './strategy.js';
 import { stepCasualties } from './casualty.js';
 import { stepTraps } from './retreat.js';
@@ -758,7 +759,7 @@ export class SquadAI {
     }
     const { nx, nz } = this;
     const s = this.nearestFree(p0[0], p0[2], p0[1]), g = this.nearestFree(p1[0], p1[2], p1[1]);
-    const ab = ability(m), links = useLinks ? this.links : null, via = new Map();
+    const ab = ability(m), links = useLinks ? this.links : null;
     // ways a man has called blocked (ai/blockedWay.js): closed to the route while the mark stands
     const ban = banMask(this);
     // water (ai/swim.js): wading costs a little, swimming a lot (the worse he swims, the more):
@@ -766,85 +767,46 @@ export class SquadAI {
     const wd = this.wdepth, swimCls = m?.swim ?? 'swims';
     const hy = (k) => (wd && wd[k] > SWIM_DEPTH ? this.wy[k] : this.fy[k]);
     if (s < 0 || g < 0) return [p1.slice()];
-    const G = new Float32Array(nx * nz).fill(1e9), from = new Int32Array(nx * nz).fill(-1), closed = new Uint8Array(nx * nz);
     const gi = g % nx, gj = (g / nx) | 0;
     const H = (k) => {
       const dx = Math.abs((k % nx) - gi), dz = Math.abs(((k / nx) | 0) - gj);
       return dx + dz + (1.414 - 2) * Math.min(dx, dz);
     };
-    const heap = [];
-    const push = (k, f) => {
-      heap.push([f, k]);
-      let i = heap.length - 1;
-      while (i > 0) {
-        const p = (i - 1) >> 1;
-        if (heap[p][0] <= heap[i][0]) break;
-        [heap[p], heap[i]] = [heap[i], heap[p]];
-        i = p;
-      }
-    };
-    const pop = () => {
-      const top = heap[0], last = heap.pop();
-      if (heap.length) {
-        heap[0] = last;
-        let i = 0;
-        for (;;) {
-          const l = 2 * i + 1, r = l + 1;
-          let m = i;
-          if (l < heap.length && heap[l][0] < heap[m][0]) m = l;
-          if (r < heap.length && heap[r][0] < heap[m][0]) m = r;
-          if (m === i) break;
-          [heap[m], heap[i]] = [heap[i], heap[m]];
-          i = m;
-        }
-      }
-      return top;
-    };
-    G[s] = 0;
-    push(s, H(s));
-    while (heap.length) {
-      const [, k] = pop();
-      if (closed[k]) continue;
-      closed[k] = 1;
-      if (k === g) break;
-      const i = k % nx, j = (k / nx) | 0;
-      for (let dj = -1; dj <= 1; dj++)
-        for (let di = -1; di <= 1; di++) {
-          if (!di && !dj) continue;
-          const a = i + di, b = j + dj;
-          if (a < 0 || b < 0 || a >= nx || b >= nz) continue;
-          const kk = b * nx + a;
-          if (!this.walk[kk] || closed[kk] || (ban && ban[kk])) continue;
-          if (di && dj && (!this.walk[j * nx + a] || !this.walk[b * nx + i])) continue;
-          // a plain step: no more than a stair up (a steep slope down); higher needs a move
-          const dh = hy(kk) - hy(k);
-          // (into water any way down; out of it up a bank no more than a step over the surface)
-          if (dh > PLAIN_UP + (wd && wd[k] > SWIM_DEPTH ? 0.3 : 0) || (dh < -PLAIN_DOWN && !(wd && wd[kk] > WADE))) continue;
-          // (opts.avoid: an enemy at that point; the cells it sees cost more: a covered way)
-          const c = G[k] + (di && dj ? 1.414 : 1) * (this.cost[kk] + (wd ? waterCost(wd[kk], swimCls) : 0)) + (avoid && exposedTo(this, avoid, this.cellPos(kk)) ? 4 : 0);
-          if (c < G[kk]) {
-            G[kk] = c;
-            from[kk] = k;
-            via.delete(kk);
-            push(kk, c + H(kk));
+    // (the one A*: sim/nav.js search; the grid, its costs and the parkour links are the squad's)
+    const R = search({
+      size: nx * nz,
+      start: s,
+      goal: g,
+      h: H,
+      next: (k, add) => {
+        const i = k % nx, j = (k / nx) | 0;
+        for (let dj = -1; dj <= 1; dj++)
+          for (let di = -1; di <= 1; di++) {
+            if (!di && !dj) continue;
+            const a = i + di, b = j + dj;
+            if (a < 0 || b < 0 || a >= nx || b >= nz) continue;
+            const kk = b * nx + a;
+            if (!this.walk[kk] || (ban && ban[kk])) continue;
+            if (di && dj && (!this.walk[j * nx + a] || !this.walk[b * nx + i])) continue;
+            // a plain step: no more than a stair up (a steep slope down); higher needs a move
+            const dh = hy(kk) - hy(k);
+            // (into water any way down; out of it up a bank no more than a step over the surface)
+            if (dh > PLAIN_UP + (wd && wd[k] > SWIM_DEPTH ? 0.3 : 0) || (dh < -PLAIN_DOWN && !(wd && wd[kk] > WADE))) continue;
+            // (opts.avoid: an enemy at that point; the cells it sees cost more: a covered way)
+            add(kk, (di && dj ? 1.414 : 1) * (this.cost[kk] + (wd ? waterCost(wd[kk], swimCls) : 0)) + (avoid && exposedTo(this, avoid, this.cellPos(kk)) ? 4 : 0));
           }
+        // parkour: over a wall, up onto a ledge, down off one (what he can do)
+        for (const L of links?.get(k) ?? []) {
+          if (ban && ban[L.to]) continue;
+          const kind = L.climb ? (canClimb(m) ? 'rockClimb' : null) : moveFor(L.geo, ab, 'run');
+          if (!kind) continue;
+          // (a climb: its time, at a walking pace's worth of ground)
+          add(L.to, L.climb ? (L.climb.lane.time * 1.4) / this.cs : costOf(kind, geoFor(kind, L.geo), ab) / this.cs, L);
         }
-      // parkour: over a wall, up onto a ledge, down off one (what he can do)
-      for (const L of links?.get(k) ?? []) {
-        if (closed[L.to] || (ban && ban[L.to])) continue;
-        const kind = L.climb ? (canClimb(m) ? 'rockClimb' : null) : moveFor(L.geo, ab, 'run');
-        if (!kind) continue;
-        // (a climb: its time, at a walking pace's worth of ground)
-        const c = G[k] + (L.climb ? (L.climb.lane.time * 1.4) / this.cs : costOf(kind, geoFor(kind, L.geo), ab) / this.cs);
-        if (c < G[L.to]) {
-          G[L.to] = c;
-          from[L.to] = k;
-          via.set(L.to, L);
-          push(L.to, c + H(L.to));
-        }
-      }
-    }
-    if (from[g] < 0 && g !== s) {
+      },
+    });
+    const via = new Map();
+    if (!R.found && g !== s) {
       // no way there: wire in the way (and cutters in the squad): a way cut through it (ai/wireCut.js)
       if (useLinks && this.host.wireCrossing) {
         if (m) m.wantTo = p1.slice(); // (where he could not get: on there once it is cut)
@@ -853,11 +815,12 @@ export class SquadAI {
       return [p1.slice()];
     }
     const cells = [];
-    for (let k = g; k >= 0; k = from[k]) {
+    for (const k of R.path(g)) {
       cells.push(k);
-      if (k === s) break;
+      const L = R.via(k);
+      if (L) via.set(k, L);
     }
-    cells.reverse();
+    if (!cells.length) cells.push(s);
     // drop the points in the middle of straight runs (not where a move starts or ends: he lines
     // up on it from its start, straight at where it lands)
     const pts = [];

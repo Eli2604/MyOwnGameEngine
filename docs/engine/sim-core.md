@@ -145,6 +145,40 @@ a tree and ice, where every lookup agrees.
 Cost: ~0.07 µs a call over turf (a column of terrain is a few voxel reads from its top; no cache is
 needed); `normal` five calls.
 
+## Navigation: one search, one grid, profiles, one steering (src/sim/nav.js, src/sim/navSearch.js)
+
+PLAN3 EE. Every piece that finds a way searches with **one A\*** (`search` in sim/navSearch.js: one
+binary heap, ties in the order pushed, no imports so any graph may use it) and, where it walks the
+world, on **one grid** with the walker's **profile**; it follows its way by **one steering**.
+
+| call | what |
+|---|---|
+| `search({ size?, start \| starts, goal \| isGoal, next(k, add), h, maxNodes, maxCost, stop })` | A\* (Dijkstra with no `h`). `size`: integer nodes in pooled typed arrays (no allocation, no clearing: a stamp per node); none: any keys in a Map. `add(to, cost, via?)`. Returns `{ found, end, expanded, closest (least h expanded: a partial path's end), g(k), prev(k), via(k), path(k) }`. |
+| `PROFILES`, `profileOf(a)` | `man`, `crawl`, `dog`, `small` (a mouse, a rabbit), `horse`, `car`, `suv`, `truck`, `tank`: half width `r`, `height` (headroom), `step` up, `drop` down, `slope`, `wade` (m), `swim`, `doors` (opens unlocked doors), `climb` (link kinds it takes: ladder, rope, window, climb, stairs), `crush` (cars, trees, rubble, fences), `drive` (the drive layer), `offroad` (× a road's cost). `profileOf` takes a name, a profile, a car (by its spec: `wadeDepth`), a species' table, a man (crawling or not). |
+| `navOf(w)` | the world's grid (`w._nav`, not enumerable: never saved): cells of `max(0.5 m, h)`, built lazily by tiles of 16 × 16 columns, each column up to 4 floors read down through `groundAt` (a man's rules: on a car's roof, a tree's bough, ice that bears 250 kg; not plants nor a door) with the headroom over each (to the first voxel a body cannot be in, 4 m at most), the water on it, what it is (road, rubble, deck, tree, ice, a walk body, a structure) and a door in it (its state read when searched). Air in a hill's shell is no floor. |
+| `navChanged(w, box)` / the events | the tiles over a box dropped (rebuilt when next asked), the drive layer redone there, the version on and the path cache cleared. Read from the world's events (sim/events.js cursor, from now): `doorOpen`, `doorClose`, `collapse` (a wall down whole; not each sagging piece), `explosion` (its radius), `breach`, `treeFall`, `matLand`, `windowGo`, `webGone`, `navChange` (a scene's own); and `w.navDirty` boxes (a gate rammed). |
+| `pathTo(w, profile, from, to, opts)` | `{ pts, partial, cost, nodes, version, ms }` or null: on the walk layers (8 neighbours, a step no higher than `step`, no deeper than `drop`, its headroom, its body clear of solids at its radius (`bodyBlocked`), not across a corner; water over `wade` swum (dear) or no way; a shut door by `doors`; links by `climb`) or the drive layer for a vehicle (below); string-pulled (a straight line where every column on it is as cheap as its ends; not across a link); not there: as near as it got (`partial`). opts: `maxNodes` (20 000), `cost(x, y, z)` (an extra: heat, smoke), `radius`, `cache` (by profile, cells and version; 512 kept), `smooth`, `gates`, `avoid`, `replan` (the last result: kept while the world's version and the goal's cell are the same). |
+| `addLink(w, a, b, { kind, cost, both })` | a way the grid does not see (a ladder, a rope, a window, a climb), taken by the profiles whose `climb` has its kind. |
+| `driveGrid(w)`, `planPath(G, a, b, o)`, `refreshNav`, `wadeDepth`, `GATE_COST` | the drive layer (ai/carDriver.js re-exports them as `navGrid` …): 1 m cells (2 voxels on a fine world), the lowest surface with 1.9 m of headroom (a bridge's deck, not the gully; turf from the floor up), drivable or not, road or not, the distance to the nearest undrivable, the water on it, the gates; what broke off and lies there is driven over. `planPath` by the vehicle's `wade`, `width` (1.6 m) and `offroad`. |
+| `walkLattice(from, to, o)` | the fine lattice a man plans on near him (0.4 m through his start, so every start finds a 1 m doorway; any number of floors): the guards' `EnemyAI.path` (their floor, body, water, heat, smoke and plants as hooks), and by it the film script's walks and the patrols. |
+| `steerAlong(a, path, o)` | one step along a path for any kind: its next point (on once within `reach` or seeing past a corner), bent round the others near (sim/bodies.js `avoidOthers`, the world's `w.bodyGrid` or `o.others`) by the profile's radius; `{ ux, uz, slow, target, arrived }`. |
+| `routeStep(sim, a, goal, s, o)` | a walker round what is in its way: its way by its profile (every 2 s), a step along it by `steerAlong` (the dogs, the animals). |
+
+Who searches what (EE): the guards (`walkLattice`), the squad (its grid round the team with its
+parkour links and covers, on `search`), a car at the wheel (the drive layer, `planPath`), the street
+people and the traffic (city/streets.js `pedRoute`, `fleeField`, `carRoute` on `search`), a building's
+rooms (city/indoor.js), the monkeys' trees (sim/monkeys.js, was an O(n²) scan), the climbing gym's
+way-points (sim/climbGym.js `nodePath`), the dogs and the animals (`routeStep`: a dog's, a mouse's,
+a deer's or a horse's own profile; the man's lattice before), a group's members in the editor's
+preview (`steerAlong` round each other). Not searches: a climber reading a face (ai/climbPlan.js, a
+beam over stances, sliced across frames) and a ship's crew aloft (ship/crew.js `aloftRoute`, its
+segments laid out by the rigging).
+
+Cost: see PLAN3 EE's table (the walk grid's build a tile at a time, its bytes, a man's way, a
+cached one, an update). test/pathfinding.test.js: the search, the profiles' limits, a wall broken
+opening a way, a tank through a pond a car goes round, 50 ways within budget and the cache, a ladder
+link, the steering.
+
 ## Parameters where 0 means "auto"
 
 About 25 model parameters use 0 for "auto" or "none" (a car's `mass` and `batteryKWh`, a city

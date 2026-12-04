@@ -1,3 +1,4 @@
+import { search } from '../sim/navSearch.js';
 import { floorPlan, deskGrid, bedRow, inner, CORE_W, LANDING } from './plan.js';
 import { local } from './layout.js';
 
@@ -108,33 +109,28 @@ function roomPath(B, from, to) {
 }
 function findRooms(B, from, to) {
   if (from === to) return [{ room: from }];
-  const dist = new Map([[from, 0]]), prev = new Map();
-  const open = [from];
   const R = B.rooms;
-  while (open.length) {
-    let bi = 0;
-    for (let k = 1; k < open.length; k++) if (dist.get(open[k]) < dist.get(open[bi])) bi = k;
-    const cur = open.splice(bi, 1)[0];
-    if (cur === to) break;
-    const rc = R.get(cur);
-    const nb = [...(B.adj.get(cur) ?? [])];
-    if (rc.kind === 'stairs') {
-      const up = B.stairs[rc.floor + 1], down = B.stairs[rc.floor - 1];
-      if (up) nb.push({ to: up, stair: 1, cost: B.H * 3 });
-      if (down) nb.push({ to: down, stair: -1, cost: B.H * 3 });
-    }
-    for (const L of nb) {
-      const r2 = R.get(L.to);
-      if (!r2) continue;
-      const c = dist.get(cur) + (L.cost ?? hyp(L.p[0] - rc.cx, L.p[1] - rc.cz) + hyp(r2.cx - L.p[0], r2.cz - L.p[1]));
-      if (c < (dist.get(L.to) ?? Infinity)) {
-        if (!dist.has(L.to)) open.push(L.to);
-        dist.set(L.to, c);
-        prev.set(L.to, { from: cur, L });
+  const Rs = search({
+    start: from,
+    goal: to,
+    next: (cur, add) => {
+      const rc = R.get(cur);
+      const nb = [...(B.adj.get(cur) ?? [])];
+      if (rc.kind === 'stairs') {
+        const up = B.stairs[rc.floor + 1], down = B.stairs[rc.floor - 1];
+        if (up) nb.push({ to: up, stair: 1, cost: B.H * 3 });
+        if (down) nb.push({ to: down, stair: -1, cost: B.H * 3 });
       }
-    }
-  }
-  if (!prev.has(to)) return null;
+      for (const L of nb) {
+        const r2 = R.get(L.to);
+        if (!r2) continue;
+        add(L.to, L.cost ?? hyp(L.p[0] - rc.cx, L.p[1] - rc.cz) + hyp(r2.cx - L.p[0], r2.cz - L.p[1]), L);
+      }
+    },
+  });
+  if (!Rs.found) return null;
+  const prev = new Map();
+  for (const k of Rs.path(to)) if (k !== from) prev.set(k, { from: Rs.prev(k), L: Rs.via(k) });
   const out = [];
   for (let k = to; k !== from; k = prev.get(k).from) out.push({ room: k, via: prev.get(k).L });
   out.push({ room: from });

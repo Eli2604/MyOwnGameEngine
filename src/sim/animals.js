@@ -10,6 +10,7 @@ import { footfall } from './groundMarks.js';
 import { shyStep, dryWay } from './waterShy.js';
 import { simRandom } from './rng.js';
 import { groundAt as lookup } from './ground.js';
+import { routeStep } from './nav.js';
 
 /**
  * Animals (models/animal.js): cats and their kin (a house cat, a tiger, a leopard, a lion),
@@ -955,17 +956,9 @@ function move(sim, a, goal, speed, dt, S) {
   if (blocked) {
     // in the way: along a path round it (planned now and then)
     // (not again within 2 s even when there was none: a search that fails is the costliest; a small creature's a shorter one)
-    if (ai?.path && (a.routeT == null || a.routeT < (sim.world.time ?? 0) - 2)) {
-      a.route = ai.path(a.p, [goal[0], goal[1] ?? a.p[1], goal[2]], S.kg < 3 ? 500 : 1500) ?? null;
-      a.routeT = sim.world.time ?? 0;
-    }
-    const nxt = a.route?.find((q) => Math.hypot(q[0] - a.p[0], q[2] - a.p[2]) > 0.4);
-    if (nxt) {
-      const ex = nxt[0] - a.p[0], ez = nxt[2] - a.p[2], E = Math.hypot(ex, ez) || 1;
-      a.p = [a.p[0] + (ex / E) * Math.min(E, s), nxt[1], a.p[2] + (ez / E) * Math.min(E, s)];
-      a.yaw = Math.atan2(ex, ez);
-      a.speed = speed;
-    }
+    // (by its own profile, sim/nav.js: a deer or a horse wades deeper than a fox, a rabbit gets under
+    // what a dog does not; the way followed round the others by the one steering)
+    if (routeStep(sim, a, goal, s, { profile: S, maxNodes: S.kg < 3 ? 500 : 1500, speed })) a.speed = speed;
     return;
   }
   if (a.p[1] - fy > 0.5 && S.kind === 'feline') {

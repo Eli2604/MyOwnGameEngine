@@ -1,4 +1,5 @@
 import { SPECIES } from '../models/animal.js';
+import { steerAlong, profileOf } from '../sim/nav.js';
 import { normalizeGroup, placeMembers, inHome, homePolygon, rngOf, SIDES } from './groups.js';
 
 /**
@@ -126,12 +127,22 @@ function steer(m, vx, vz, k, dt, max) {
   const s = len2(m.vel[0], m.vel[2]);
   if (s > max) (m.vel[0] *= max / s), (m.vel[2] *= max / s);
 }
-/** Walk m towards (x, z) at up to v m/s; arrived: within r. */
-function goTo(m, x, z, v, dt, r = 0.4) {
+/** The profile a member moves by (sim/nav.js: its radius in the steering). */
+const profileFor = (m) => (m.as === 'man' ? 'man' : m.as === 'dog' ? 'dog' : profileOf(SPECIES[m.species ?? m.ref] ?? null));
+/**
+ * Walk m towards (x, z) at up to v m/s; arrived: within r. M: the group's members: their way bent
+ * round the others by the one steering (sim/nav.js steerAlong, sim/bodies.js avoidOthers).
+ */
+function goTo(m, x, z, v, dt, r = 0.4, M = null) {
   const dx = x - m.p[0], dz = z - m.p[2], d = len2(dx, dz);
   if (d < r) return steer(m, 0, 0, 6, dt, v), true;
   const s = Math.min(v, d * 1.5);
-  steer(m, (dx / d) * s, (dz / d) * s, 4, dt, v);
+  let ux = dx / d, uz = dz / d;
+  if (M && M.length > 1) {
+    const St = steerAlong({ p: m.p, vel: m.vel }, [[x, m.p[1], z]], { profile: profileFor(m), speed: s, reach: r, others: (cb) => M.forEach((o) => o !== m && cb(o)), velOf: (b) => [b.vel[0], b.vel[2]] });
+    if (!St.arrived) (ux = St.ux), (uz = St.uz);
+  }
+  steer(m, ux * s, uz * s, 4, dt, v);
   return false;
 }
 
@@ -249,7 +260,7 @@ function graze(w, M, dt) {
 function follow(w, M, dt, leaderGoal, v) {
   const L = M[0];
   if (!L) return;
-  if (leaderGoal) goTo(L, leaderGoal[0], leaderGoal[1], v, dt, 0.5);
+  if (leaderGoal) goTo(L, leaderGoal[0], leaderGoal[1], v, dt, 0.5, M);
   else steer(L, 0, 0, 4, dt, v);
   const yaw = len2(L.vel[0], L.vel[2]) > 0.2 ? Math.atan2(L.vel[0], L.vel[2]) : L.yaw;
   // (the slots are for a group facing −z, i.e. yaw π: turned by the leader's yaw from that)
@@ -258,7 +269,7 @@ function follow(w, M, dt, leaderGoal, v) {
     if (m === L) continue;
     const ox = m.slot[0] - L.slot[0], oz = m.slot[2] - L.slot[2];
     const x = L.p[0] + ox * c + oz * s, z = L.p[2] - ox * s + oz * c;
-    goTo(m, x, z, v * 1.4, dt, 0.3);
+    goTo(m, x, z, v * 1.4, dt, 0.3, M);
   }
 }
 

@@ -8,6 +8,7 @@ import { LIVE } from '../render/quality.js';
 import { newConversation, addLine } from '../story/dialogue.js';
 import { LEAD_CLIPS } from '../models/climbGym.js';
 import { simRandom, mulberryOn } from './rng.js';
+import { search } from './navSearch.js';
 
 /**
  * The climbing gym's life (PLAN3 DR; models/climbGym.js `climbGyms`, drawn by render/climbGym.js and
@@ -163,25 +164,11 @@ function nearestNode(G, p) {
 /** The way-points from a to b (names), the shortest. */
 export function nodePath(G, a, b) {
   const A = graphOf(G);
-  const dist = new Map([[a, 0]]), prev = new Map(), open = new Set([a]);
-  while (open.size) {
-    let u = null, ud = Infinity;
-    for (const k of open) if (dist.get(k) < ud) (ud = dist.get(k)), (u = k);
-    open.delete(u);
-    if (u === b) break;
-    for (const [v, d] of A.get(u) ?? []) {
-      const nd = ud + d;
-      if (nd < (dist.get(v) ?? Infinity)) {
-        dist.set(v, nd);
-        prev.set(v, u);
-        open.add(v);
-      }
-    }
-  }
-  if (!dist.has(b)) return [a, b];
-  const out = [b];
-  while (out[0] !== a) out.unshift(prev.get(out[0]));
-  return out;
+  const R = search({ start: a, goal: b, next: (u, add) => {
+    for (const [v, d] of A.get(u) ?? []) add(v, d);
+  } });
+  if (!R.found) return [a, b];
+  return R.path(b);
 }
 /** His way from where he is to a spot (by its way-point `via`). */
 function wayTo(G, p, spot, via) {
