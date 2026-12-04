@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { material } from './pbr.js';
+import { mat } from './materials.js';
 import { RigPointLight } from './lightRig.js';
 
 /**
  * The furniture's bodies (sim/furniture.js): every part of every piece one instance of a box or a
- * cylinder (three draw calls for the whole house: boxes, round parts, glass), at its body's pose
+ * cylinder (a draw call for each kind of part for the whole house: plain, upholstered, metal and wooden
+ * boxes and round parts, glass; their materials render/materials.js's), at its body's pose
  * between the last two physics steps. Its colour darkens with its char and glows a little where it
  * burns (the flames themselves are the fire's: render/flames.js from the air's flames); a lit
  * lamp's shade glows and the nearest few lamps light the room (point lights); a cracked TV's
@@ -24,6 +26,11 @@ export function woodTint(c) {
   return [0, 1, 2].map((i) => Math.min(2, (c[i] / WOOD_REF[i]) ** 2));
 }
 const isWood = (q) => q.material === 'wood';
+// the other parts by what they are made of (render/materials.js): upholstery matt cloth, the frames and fittings metal,
+// the rest (plastic, ceramic, paper, glass panels) a satin finish; the part's colour per instance over each
+const SOFT = new Set(['fabric', 'foam', 'cotton', 'polyester', 'books', 'pages', 'wick']);
+const METAL = new Set(['steel', 'aluminium', 'copper', 'brass', 'cable', 'steelProfile', 'liion']);
+const classOf = (q) => (SOFT.has(q.material) ? 'soft' : METAL.has(q.material) ? 'metal' : 'plain');
 
 export class FurnitureRenderer {
   constructor(parent) {
@@ -39,9 +46,18 @@ export class FurnitureRenderer {
       this.group.add(m);
       return m;
     };
-    this.box = mk(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.05 }));
-    this.round = mk(new THREE.CylinderGeometry(0.5, 0.5, 1, 16), new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05 }));
-    this.glass = mk(new THREE.CylinderGeometry(0.5, 0.42, 1, 16, 1, true), new THREE.MeshStandardMaterial({ roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+    const boxG = new THREE.BoxGeometry(1, 1, 1), roundG = new THREE.CylinderGeometry(0.5, 0.5, 1, 16);
+    // (white: the instance's colour is the part's; textured cloth on the tiers that texture it)
+    const plain = mat('plasticMatte', { color: 0xffffff, rough: 0.6, rain: 0 });
+    const soft = mat('fabric', { color: 0xffffff, rain: 0, dirt: 0.15 });
+    const metal = mat('steel', { color: 0xffffff, rough: 0.4, rain: 0, maps: false });
+    this.box = mk(boxG, plain);
+    this.round = mk(roundG, plain);
+    this.softBox = mk(boxG, soft);
+    this.softRound = mk(roundG, soft);
+    this.metalBox = mk(boxG, metal);
+    this.metalRound = mk(roundG, metal);
+    this.glass = mk(new THREE.CylinderGeometry(0.5, 0.42, 1, 16, 1, true), mat('glass', { opacity: 0.35, side: THREE.DoubleSide, rain: 0 }));
     this.glass.castShadow = false;
     // (the wooden parts, textured: render/pbr.js; made in the browser, a flat box in node)
     let wood = null;
@@ -50,8 +66,9 @@ export class FurnitureRenderer {
     } catch {
       wood = new THREE.MeshStandardMaterial({ roughness: 0.75 });
     }
-    this.woodBox = mk(new THREE.BoxGeometry(1, 1, 1), wood);
-    this.woodRound = mk(new THREE.CylinderGeometry(0.5, 0.5, 1, 16), wood);
+    this.woodBox = mk(boxG, wood);
+    this.woodRound = mk(roundG, wood);
+    this.meshes = [this.box, this.round, this.softBox, this.softRound, this.metalBox, this.metalRound, this.glass, this.woodBox, this.woodRound];
     this.lights = [];
     for (let k = 0; k < LIGHTS; k++) {
       const L = new RigPointLight(0xffd8a0, 0, 6, 1.6);
@@ -73,22 +90,20 @@ export class FurnitureRenderer {
   build(world) {
     this.world = world;
     this.slots = [];
-    let nb = 0, nr = 0, ng = 0, nwb = 0, nwr = 0;
+    const n = new Map(this.meshes.map((m) => [m, 0]));
     for (const P of world.furniture ?? []) {
       P._slots = P.def.parts.map((q) => {
         const glass = q.material === 'glass' && q.round;
         const wood = isWood(q);
-        const mesh = glass ? this.glass : wood ? (q.round ? this.woodRound : this.woodBox) : q.round ? this.round : this.box;
-        const i = glass ? ng++ : wood ? (q.round ? nwr++ : nwb++) : q.round ? nr++ : nb++;
+        const c = classOf(q);
+        const mesh = glass ? this.glass : wood ? (q.round ? this.woodRound : this.woodBox) : c === 'soft' ? (q.round ? this.softRound : this.softBox) : c === 'metal' ? (q.round ? this.metalRound : this.metalBox) : q.round ? this.round : this.box;
+        const i = n.get(mesh);
+        n.set(mesh, i + 1);
         return { mesh, i, wood };
       });
       P._drawn = -1;
     }
-    this.box.count = Math.min(MAX, nb);
-    this.round.count = Math.min(MAX, nr);
-    this.glass.count = Math.min(MAX, ng);
-    this.woodBox.count = Math.min(MAX, nwb);
-    this.woodRound.count = Math.min(MAX, nwr);
+    for (const m of this.meshes) m.count = Math.min(MAX, n.get(m));
     this.built = true;
   }
 
@@ -96,7 +111,7 @@ export class FurnitureRenderer {
     if (!world?.furniture?.length || !world.furnitureReady) {
       if (this.world !== world) {
         this.world = world;
-        this.box.count = this.round.count = this.glass.count = this.woodBox.count = this.woodRound.count = 0;
+        for (const m of this.meshes) m.count = 0;
         for (const L of this.lights) L.visible = false;
       }
       return;

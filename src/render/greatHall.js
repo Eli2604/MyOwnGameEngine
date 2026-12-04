@@ -4,6 +4,7 @@ import { F_BURNING } from '../sim/world.js';
 import { box, beam, rod, lathe, lump, ring, merge, clean } from './villageKit.js';
 import { RigPointLight } from './lightRig.js';
 import { adaptFlame } from './flameLook.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * The castle's great hall drawn (models/greatHall.js; the feast: sim/feast.js; PLAN3 BT), in the
@@ -197,11 +198,11 @@ export class GreatHallDrawing {
       boards: material('timberPlanks', { scale: 0.4, color: [0.7, 0.6, 0.5] }),
       oak: material('timberBeam', { scale: 0.4, color: [0.72, 0.56, 0.42], space: 'object' }),
       iron: material('wroughtIron', { scale: 0.5 }),
-      gold: new THREE.MeshStandardMaterial({ color: 0xd8a640, metalness: 0.9, roughness: 0.3 }),
-      linen: new THREE.MeshStandardMaterial({ color: 0xece6d6, roughness: 0.85 }),
-      red: new THREE.MeshStandardMaterial({ color: 0x8a1018, roughness: 0.7 }),
-      soot: new THREE.MeshStandardMaterial({ color: 0x0c0a08, roughness: 1 }),
-      glass: new THREE.MeshStandardMaterial({ color: 0x1e3046, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.6, emissive: 0x070c18 }),
+      gold: mat('gold', { color: 0xd8a640, rough: 0.3, rain: 0 }),
+      linen: mat('fabric', { color: 0xece6d6, rain: 0 }),
+      red: mat('fabric', { color: 0x8a1018, rough: 0.8, rain: 0 }),
+      soot: mat('soot', { color: 0x0c0a08, rain: 0 }),
+      glass: mat('glass', { color: 0x1e3046, rough: 0.12, opacity: 0.6, emissive: 0x070c18, rain: 0 }),
     };
     this.buildShell();
     this.buildRoof();
@@ -356,7 +357,7 @@ export class GreatHallDrawing {
         // the swallow tail
         const pa = g.attributes.position;
         for (let v = 0; v < pa.count; v++) if (pa.getY(v) < -1.69 && Math.abs(pa.getX(v)) < 0.01) pa.setY(v, -1.35);
-        const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex ?? null, color: tex ? 0xffffff : 0x7a1015, side: THREE.DoubleSide, roughness: 0.85 }));
+        const m = new THREE.Mesh(g, mat('fabric', { map: tex ?? null, color: tex ? 0xffffff : 0x7a1015, side: THREE.DoubleSide, rain: 0 }));
         m.position.set(x, yAt(z) - 0.35, z);
         m.rotation.y = Math.PI / 2;
         m.castShadow = true;
@@ -447,8 +448,8 @@ export class GreatHallDrawing {
       const pa = g.attributes.position;
       for (let v = 0; v < pa.count; v++) pa.setZ(v, 0.025 * Math.sin(pa.getX(v) * 9) * (0.6 + 0.4 * (0.5 - pa.getY(v) / h)));
       g.computeVertexNormals();
-      const mat = new THREE.MeshStandardMaterial({ map: tex ?? null, color: tex ? 0xffffff : 0x3d5a2c, roughness: 0.95, side: THREE.DoubleSide });
-      const m = new THREE.Mesh(g, mat);
+      const cloth = matUnique('fabric', { map: tex ?? null, color: tex ? 0xffffff : 0x3d5a2c, side: THREE.DoubleSide, rain: 0 });
+      const m = new THREE.Mesh(g, cloth);
       m.position.set(cx, cy, cz);
       m.rotation.y = ry;
       m.castShadow = true;
@@ -456,7 +457,7 @@ export class GreatHallDrawing {
       this.group.add(m);
       // its rod
       this.group.add(this.mesh(rod([cx - Math.cos(ry) * (w / 2 + 0.1), cy + h / 2 + 0.04, cz + Math.sin(ry) * (w / 2 + 0.1)], [cx + Math.cos(ry) * (w / 2 + 0.1), cy + h / 2 + 0.04, cz - Math.sin(ry) * (w / 2 + 0.1)], 0.018, 0.018, 6), this.M.iron));
-      this.bound.push({ m, box: bx, base: mat.color.clone(), cloth: true });
+      this.bound.push({ m, box: bx, base: cloth.color.clone(), cloth: true });
     };
     for (const t of this.p.tapestries ?? []) {
       if (t.side === 'back') hang((t.a + t.b) / 2, (t.y0 + t.y1) / 2, z0 + 0.13, t.b - t.a, t.y1 - t.y0, 0, k, [[t.a, t.y0, z0], [t.b, t.y1, z0 + 0.3]]);
@@ -516,9 +517,9 @@ export class GreatHallDrawing {
     }
     for (const dz of [-1.2, 0, 1.2]) dish(dx0 + 0.62, dY + 0.79, zm + dz);
     for (const dz of [-1.7, -0.85, 0, 0.85, 1.7]) pewter.push(lathe([[0.001, 0], [0.035, 0], [0.012, 0.02], [0.01, 0.08], [0.04, 0.1], [0.045, 0.16], [0.001, 0.15]], 10).translate(dx0 + 0.82, dY + 0.79, zm + dz));
-    this.add(food, new THREE.MeshStandardMaterial({ color: 0x7a4422, roughness: 0.55 }));
-    this.add(bread, new THREE.MeshStandardMaterial({ color: 0xb98a4e, roughness: 0.85 }));
-    this.add(pewter, new THREE.MeshStandardMaterial({ color: 0xa8a8a2, metalness: 0.8, roughness: 0.35 }));
+    this.add(food, mat('organic', { color: 0x7a4422, rough: 0.5, wet: 0.25, rain: 0 }));
+    this.add(bread, mat('organic', { color: 0xb98a4e, rough: 0.85, rain: 0 }));
+    this.add(pewter, mat('pewter', { color: 0xa8a8a2, dirt: 0.2, rain: 0 }));
     // the things the people carry or play (placed each frame)
     const prop = (geos, mat) => {
       const m = new THREE.Mesh(merge(geos), mat);
@@ -528,14 +529,14 @@ export class GreatHallDrawing {
       return m;
     };
     this.things = {
-      dish: () => prop([lathe([[0.001, 0], [0.22, 0.005], [0.25, 0.03], [0.001, 0.01]], 16), lump(0.15, [1.5, 0.8, 0.9], 0.12, R, 1).translate(0, 0.1, 0)], new THREE.MeshStandardMaterial({ color: 0x8a6a50, metalness: 0.4, roughness: 0.5 })),
-      jug: () => prop([lathe([[0.001, 0], [0.08, 0], [0.1, 0.1], [0.07, 0.22], [0.05, 0.26], [0.06, 0.29], [0.001, 0.28]], 12), ring(0.05, 0.01, 10, 4).rotateZ(Math.PI / 2).translate(-0.1, 0.16, 0)], new THREE.MeshStandardMaterial({ color: 0x9a6a3a, roughness: 0.6 })),
-      lute: () => prop([lump(0.16, [1, 1.3, 0.5], 0.02, R, 2), box(0.06, 0.45, 0.02, 0, 0.36, 0.02), box(0.08, 0.1, 0.03, 0, 0.62, -0.02)], new THREE.MeshStandardMaterial({ color: 0x8a5a2a, roughness: 0.5 })),
-      drum: () => prop([lathe([[0.001, 0], [0.17, 0], [0.17, 0.14], [0.001, 0.14]], 18).rotateZ(Math.PI / 2)], new THREE.MeshStandardMaterial({ color: 0xc8b08a, roughness: 0.7 })),
+      dish: () => prop([lathe([[0.001, 0], [0.22, 0.005], [0.25, 0.03], [0.001, 0.01]], 16), lump(0.15, [1.5, 0.8, 0.9], 0.12, R, 1).translate(0, 0.1, 0)], mat('pewter', { color: 0x9a948a, dirt: 0.3, rain: 0 })),
+      jug: () => prop([lathe([[0.001, 0], [0.08, 0], [0.1, 0.1], [0.07, 0.22], [0.05, 0.26], [0.06, 0.29], [0.001, 0.28]], 12), ring(0.05, 0.01, 10, 4).rotateZ(Math.PI / 2).translate(-0.1, 0.16, 0)], mat('terracotta', { color: 0x9a6a3a, rough: 0.55, maps: false, rain: 0 })),
+      lute: () => prop([lump(0.16, [1, 1.3, 0.5], 0.02, R, 2), box(0.06, 0.45, 0.02, 0, 0.36, 0.02), box(0.08, 0.1, 0.03, 0, 0.62, -0.02)], mat('varnish', { color: 0x8a5a2a, rain: 0 })),
+      drum: () => prop([lathe([[0.001, 0], [0.17, 0], [0.17, 0.14], [0.001, 0.14]], 18).rotateZ(Math.PI / 2)], mat('leather', { color: 0xc8b08a, rough: 0.7, rain: 0 })),
     };
     this.carried = new Map();
     // the jester's fire: torch handles and heads, the poi's chains and heads, flame sprites, his light
-    const handle = new THREE.Mesh(merge([rod([0, -0.4, 0], [0, 0, 0], 0.016, 0.02, 6), lathe([[0.03, -0.1], [0.04, -0.08], [0.04, 0.02], [0.03, 0.04]], 8)]), new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.8 }));
+    const handle = new THREE.Mesh(merge([rod([0, -0.4, 0], [0, 0, 0], 0.016, 0.02, 6), lathe([[0.03, -0.1], [0.04, -0.08], [0.04, 0.02], [0.03, 0.04]], 8)]), mat('woodDark', { color: 0x3a2412, rough: 0.8, rain: 0 }));
     const flameMat = new THREE.SpriteMaterial({ map: FLAME_TEX() ?? null, color: 0xffb860, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true });
     const FLAME_BASE = flameMat.color.clone();
     adaptFlame(flameMat, FLAME_BASE); // (by the flames' gain against the hall's light: render/flameLook.js)
@@ -551,7 +552,7 @@ export class GreatHallDrawing {
       return { g, f };
     });
     this.poi = [0, 1].map(() => {
-      const head = new THREE.Mesh(lump(0.05, [1, 1, 1], 0.2, R, 1), new THREE.MeshStandardMaterial({ color: 0x1a120c }));
+      const head = new THREE.Mesh(lump(0.05, [1, 1, 1], 0.2, R, 1), mat('fabric', { color: 0x1a120c, maps: false, rain: 0 }));
       const f = new THREE.Sprite(flameMat);
       f.scale.set(0.3, 0.3, 1);
       const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 1, 4).translate(0, 0.5, 0), this.M.iron);
