@@ -313,7 +313,9 @@ bool garment(int id,vec3 p){
  }
  if(part==6)return true;
  vec3 cc=vec3(0.);int ck=-1;
- if(part==0){cc=uGShirt.rgb;if(uGStripe.a>0.&&fract(p.y*15.)<.42)cc=uGStripe.rgb;ck=0;}
+ // (a striped shirt: its stripes box-filtered over the pixel (gFw) and wandering a little with the cloth, going to their mix where finer than a
+ // pixel: hard 0/1 bands aliased into a striped cylinder on the far meshes, the browser check round 5)
+ if(part==0){cc=uGShirt.rgb;if(uGStripe.a>0.){float sy=p.y*15.+.07*(vn(p*7.)-.5);float w=max(gFw*15.,1e-4);float a0=sy-.5*w,a1=sy+.5*w;float k=((floor(a1)*.42+min(fract(a1),.42))-(floor(a0)*.42+min(fract(a0),.42)))/w;k=mix(k,.42,smoothstep(.25,.6,w));cc=mix(cc,uGStripe.rgb,clamp(k,0.,1.));}ck=0;}
  else if(part==8){cc=vec3(.86,.85,.81);ck=0;}
  else if(part==1){cc=uGWaist.rgb;ck=uGWaist.a>1.5?1:2;}
  else if(part==2){cc=uGCoat.rgb;ck=1;}
