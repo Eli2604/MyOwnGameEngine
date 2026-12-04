@@ -379,6 +379,25 @@ test('every shader patch goes through patchShader (no `onBeforeCompile =` left i
   assert.deepEqual(bad, []);
 });
 
+test("glass drawn once: a break the simulation threw shards for (w.shards) gets no burst of the event's slivers too", async () => {
+  const { ShardRenderer } = await import('../src/render/shards.js');
+  const S = new ShardRenderer(new THREE.Group());
+  const w = { events: [], shards: [], voxelAt: () => -1, mat: [] };
+  S.setWorld(w);
+  // a pane of voxel glass shot: only the event (render/shards.js draws it)
+  S.burst([2, 1, 2]);
+  assert.equal(S.list.length, 40);
+  S.list.length = 0;
+  // a glass table broken: its shards in w.shards (render/windows.js draws them) and the event
+  w.shards.push({ p: [5, 0.8, 5], v: [0.5, 1, -0.3], age: 0, rest: false });
+  S.burst([5, 0.8, 5]);
+  assert.equal(S.list.length, 0, 'drawn once, by the simulation’s shards');
+  // its shards long lying: a new break there gets its burst again
+  w.shards[0].age = 3;
+  S.burst([5, 0.8, 5]);
+  assert.equal(S.list.length, 40);
+});
+
 // ---------------------------------------------------------------------------- one quality table
 test("the modules' tier tables are sections of render/quality.js's presets: one setting drives them all", async () => {
   const Q = await import('../src/render/quality.js');
