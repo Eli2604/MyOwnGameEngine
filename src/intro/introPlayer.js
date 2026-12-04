@@ -98,6 +98,9 @@ export class IntroPlayer {
       if (kind === 'script' && !this.done) this.skip();
     };
     D.playScript(this);
+    // (and held at its start till the scene is all in, the figures too (ctx.ready; at most 40 s): the loading
+    // screen gives up on the figures after its own 20 s, and the film began with them still the stand-ins)
+    if (C.ready) this.hold.start('ready', { max: 40 });
     return this;
   }
 
@@ -106,7 +109,11 @@ export class IntroPlayer {
     const I = this.I;
     if (this.done) return null;
     // (held while the scene loads behind the loading screen: main.js settleScene)
-    if (this.ctx.held?.()) dt = 0;
+    if (this.ctx.held?.()) {
+      dt = 0;
+      // (the start's hold counted from when the loading screen goes)
+      if (this.hold.reason === 'ready') this.hold.t0 = this.hold.now();
+    }
     // (held while a place comes in: after a jump, the film moved to another place)
     const place = I.stage.current?.();
     if (this.placeSeen != null && place !== this.placeSeen && !this.hold.held) this.hold.start('place', { max: 25 });

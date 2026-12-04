@@ -1,6 +1,7 @@
 import { gravityAt, gravityWeight, footing, FLOAT_G } from './gravity.js';
 import { STILL } from './timeZones.js';
 import { impact, groundMaterial } from './impact.js';
+import { BODY } from '../ai/thrown.js';
 
 /**
  * The men, the dogs and the animals in a gravity zone (sim/gravity.js; the gravity spell,
@@ -33,6 +34,8 @@ import { impact, groundMaterial } from './impact.js';
  */
 export const HOLD_R = 0.7;
 export const LAND_HURT = 7; // m/s down: a landing harder than this hurts (8 hp a m/s over it)
+/** m/s along the ground: landing faster than this he goes down and rolls on (sim/thrown.js), not on his feet. */
+export const LAND_ROLL = 1.5;
 const PUSH_OUT = 0.9; // m/s: a man on a hold pulling himself out
 const LIFT0 = 0.35; // m/s up: what a man walking takes off with as his feet leave the ground
 const DRAG = 0.08; // 1/s: the air on him
@@ -273,6 +276,16 @@ function stepFloat(sim, m, dt0, solid) {
       }
     }
     m.stunnedUntil = Math.max(m.stunnedUntil ?? 0, (w.time ?? 0) + 0.6);
+    // (coming down with a speed along the ground, a man thrown out of a push: not stopped dead on his feet,
+    // he goes down and rolls and slides on as a thrown man does, the ground's grip taking it off: ai/thrown.js)
+    const hs = Math.hypot(v[0], v[2]);
+    if (hs > LAND_ROLL && !m.species && !m.kind && !m.dead) {
+      const now = w.time ?? 0;
+      m.thrown = { kind: 'blast', phase: 'ground', at: 0, start: now, dir: [v[0] / hs, v[2] / hs], c: [p[0], floor + BODY.lie, p[2]], v: [v[0], 0, v[2]], power: 1, from: floor, downUntil: now + 1.2 + Math.min(2, hs * 0.2), rolled: 0, walls: 0, landings: 1 };
+      m.limp = { v: [v[0], 0, v[2]] };
+      m.knock = { v: [v[0], 0, v[2]], until: now + 2, down: true };
+      m.anim = 'idle';
+    }
     return false;
   }
   return true;

@@ -41,11 +41,19 @@ function zonePull(Z) {
 }
 
 const RP = [0, 0, 0];
-/** A well's or a push's pull at p: towards (in) or away from (out) its middle, weaker in the last metre. */
+/**
+ * A well's or a push's pull at p: towards (in) or away from (out) its middle, weaker in the last metre.
+ * A push falls off with the distance as a blast spreading out does: its full strength to PUSH_CORE of its
+ * circle's radius (params.circle, else its half width), then as 1 / d (at the circle 0.6 of it). (It was
+ * as strong at the edge as in the middle, and the edge's fade took it: a man there hardly moved.)
+ */
+export const PUSH_CORE = 0.6;
 function radialPull(Z, p) {
   const dx = Z.c[0] - p[0], dy = Z.c[1] - p[1], dz = Z.c[2] - p[2];
   const d = Math.hypot(dx, dy, dz);
-  const s = (Z.params.radial === 'out' ? -1 : 1) * Z.params.strength * Math.min(1, d) / (d || 1);
+  const out = Z.params.radial === 'out';
+  const core = out ? PUSH_CORE * (Z.params.circle ?? Z.params.width / 2) : Infinity;
+  const s = (out ? -1 : 1) * Z.params.strength * Math.min(1, d) * Math.min(1, core / (d || 1)) / (d || 1);
   RP[0] = dx * s;
   RP[1] = dy * s;
   RP[2] = dz * s;

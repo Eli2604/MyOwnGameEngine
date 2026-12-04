@@ -5,7 +5,7 @@ import { VoxelRenderer } from './voxels.js';
 import { crewHooks } from './frigateCrew.js';
 import { installAsyncCompile } from './asyncCompile.js';
 import './lightLoops.js'; // (the point lights' loop kept a loop: every lit shader a fraction of the size)
-import { FlameRenderer } from './flames.js';
+import { FlameRenderer, sceneWhite, flameAdapt, SMOKE_LIT } from './flames.js';
 import { SmokeRenderer } from './smoke.js';
 import { RainRenderer } from './rain.js';
 import { SprayRenderer } from './spray.js';
@@ -1174,7 +1174,11 @@ export class View {
     this.scene.background = sky.clone();
     if (this.scene.fog) this.scene.fog.color.copy(sky);
     this.skyBase = sky.clone();
-    this.smoke.light = (0.55 + 0.45 * light) * (0.35 + 0.65 * dayF);
+    // the smoke and mist lit as a matt thing is in this light; the flames' own light against it (render/flames.js)
+    const white = sceneWhite(this.sun.intensity, this.hemi.intensity);
+    this.smoke.light = SMOKE_LIT * white;
+    this.flameK = flameAdapt(white, this.renderer.toneMappingExposure);
+    this.smoke.glow = this.volume.adapt = this.flameK;
     this.ocean.uniforms.uSky.value.copy(sky);
     WATER_UNIFORMS.uWSky.value.copy(sky);
     if (this.spaceT > 0) {
@@ -1776,7 +1780,7 @@ export class View {
     const scale = this.pointScale();
     this.handleEvents();
     this.smoke.points && (this.smoke.points.visible = this.smoke.enabled && !volumetric);
-    this.flames.intensity = volumetric ? 0.8 : 1;
+    this.flames.intensity = (volumetric ? 0.8 : 1) * (this.flameK ?? 1);
     this.flames.update(dt, scale);
     if (!volumetric) this.smoke.update(scale, this.rh ?? 0.5);
     this.rain.update(dt, this.world, sim.weather, [this.camera.position.x, this.camera.position.y, this.camera.position.z]);

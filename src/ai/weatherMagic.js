@@ -23,6 +23,8 @@ import { sunPosition } from '../sim/sky.js';
  *   stepWeatherSpells(host, dt)      ease it in
  */
 export const WEATHER_RAMP = 6;
+/** The snow spell's fall (mm of water an hour: 10 mm is 10 cm of fresh snow). */
+export const SNOW_FALL = 100;
 export const LOCAL_R = 60;
 export const TIMES = { dawn: 6.5, noon: 12, dusk: 19, night: 23.5 };
 
@@ -55,7 +57,9 @@ export const WEATHER_SPELLS = {
   rainCall: { cost: 45, cooldown: 30, label: 'Call the rain', set: () => ({ rain: 90, humidity: 0.97, sunshine: 0.1, clouds: 1, cloudKind: 'storm' }) },
   fogCall: { cost: 35, cooldown: 25, label: 'Call the fog', set: () => ({ fog: 0.85, humidity: 1, sunshine: 0.35 }) },
   hailCall: { cost: 55, cooldown: 40, label: 'Call the hail', set: (W) => ({ hail: 30, hailSize: 30, rain: 25, ambient: Math.min(W.ambient ?? 15, 6), clouds: 1, cloudKind: 'storm', sunshine: 0.05, windSpeed: Math.max(W.windSpeed ?? 0, 8) }) },
-  snowCall: { cost: 50, cooldown: 40, label: 'Call the snow', set: () => ({ ambient: -4, rain: 6, clouds: 1, cloudKind: 'stratus', sunshine: 0.2, humidity: 0.9 }) },
+  // (the snow spell's strength: SNOW_FALL mm of water an hour, a magic blizzard: ~1.5 cm of snow lies in a minute, a
+  // dusting in the seconds after it comes on; at the light 6 mm/h it had, a few flakes and 0.2 mm in the time it is watched)
+  snowCall: { cost: 50, cooldown: 40, label: 'Call the snow', set: () => ({ ambient: -6, rain: SNOW_FALL, clouds: 1, cloudKind: 'stratus', sunshine: 0.2, humidity: 0.9 }) },
   clearSky: { cost: 40, cooldown: 30, label: 'Clear the sky', set: (W) => ({ rain: 0, fog: 0, windSpeed: Math.min(W.windSpeed ?? 0, 2), sunshine: 1, clouds: 0.1, lightning: 0, cloudKind: 'auto', hail: 0 }) },
   timeShift: { cost: 60, cooldown: 60, label: 'Turn the day', set: (W, d, o) => ({ time: TIMES[o.to] && o.to !== 'night' ? TIMES[o.to] : deepNight(W) }) },
 };

@@ -90,7 +90,7 @@ function hallObjects() {
     // a smoking brazier, a wood pile, two trees
     { type: 'brazier', params: { height: 0.95, radius: 0.35, smoke: 1.1 }, x: H.brazier[0], z: H.brazier[1], y: 'auto' },
     { type: 'woodPile', params: { arrangement: 'stack', logs: 10, logLength: 1.2, logRadius: 0.12, moisture: 0.15, stones: false }, x: H.woodPile[0], z: H.woodPile[1], y: 'auto' },
-    ...H.trees.map(([x, z], k) => ({ type: 'tree', params: { species: k ? 'maple' : 'birch', height: 6.5, crownRadius: 2.2, seed: 41 + k }, x, z, y: 'auto' })),
+    ...H.trees.map(([x, z], k) => ({ type: 'tree', params: { species: k ? 'pine' : 'birch', height: 6.5, crownRadius: 2.2, seed: 41 + k }, x, z, y: 'auto' })),
     // what can be lifted (rigid bodies)
     { type: 'furniturePiece', params: { kind: 'chair', variant: 'wooden' }, x: H.props.chair[0], z: H.props.chair[1], y: 'auto' },
     { type: 'furniturePiece', params: { kind: 'sideTable' }, x: H.props.sideTable[0], z: H.props.sideTable[1], y: 'auto' },

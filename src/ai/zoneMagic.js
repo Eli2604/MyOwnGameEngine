@@ -75,6 +75,12 @@ export function castZone(host, m, spell, o = {}) {
   // (aimed with a circle of his own (o.r: ai/magic.js spellAim): as wide as he made it)
   const r = o.r ?? zoneRadius(m, spell);
   const params = { shape: 'sphere', width: 2 * r, height: 2 * r, depth: 2 * r, edge: Math.min(r * 0.5, 0.6 + 0.15 * r), dirX: 0, dirY: -1, dirZ: 0, strength: 9.81, ...S.zone };
+  // (a push reaches past its circle by half its soft edge: on the circle's line it is at half strength, not
+  // faded to nothing a metre inside it; its pull falls off from the middle: sim/gravity.js PUSH_CORE)
+  if (S.zone.radial === 'out') {
+    params.circle = r;
+    params.width = params.height = params.depth = 2 * r + params.edge;
+  }
   const Z = { params, c, across: [1, 0, 0], fade: 0, spell, by: m };
   const list = S.kind === 'time' ? 'timeZones' : 'gravityZones';
   (w[list] ??= []).push(Z);

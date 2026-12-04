@@ -249,3 +249,44 @@ test('the magician in a fight: fire bolts at a man in sight; a man at arm\'s len
   assert.ok(castPose('castSky', 1.5).lTW[1] > 1.8, 'the arms to the sky');
   assert.ok(castPose('castSpell', 0.3).rTW[2] > 0.4, 'the staff thrust out');
 });
+
+test('an aimed circle: never wider than a full focus pays for; invisibility costs by the area it covers', async () => {
+  const { spellArea, spellAim, areaCost, SPELL_AREA } = await import('../src/ai/magic.js');
+  const m = { p: [0, 0, 0], yaw: 0, focus: FOCUS_MAX, magicSkill: 0.3 };
+  // (every spell that is aimed with a circle: its widest castable on a full focus)
+  for (const s of Object.keys(SPELLS)) {
+    const A = spellArea(m, s);
+    if (!A) continue;
+    const a = spellAim(m, s, [0, 0, 5], 1e3);
+    assert.ok(a.r <= A.rMax + 1e-9 && a.cost <= FOCUS_MAX, `${s}: its widest circle ${a.r.toFixed(2)} m costs ${a.cost}`);
+  }
+  // invisibility: by area (twice the radius, four times the cost), its widest the most a full focus pays
+  const A = spellArea(m, 'invisibility');
+  assert.equal(SPELL_AREA.invisibility.law, 'area');
+  assert.ok(Math.abs(areaCost(A, 2 * A.r0) - 4) < 1e-9);
+  assert.ok(A.capped && A.rMax < SPELL_AREA.invisibility.rMax, `capped at ${A.rMax.toFixed(2)} m`);
+  assert.equal(spellAim(m, 'invisibility', [0, 0, 5], A.rMax).cost, FOCUS_MAX);
+  assert.ok(spellAim(m, 'invisibility', [0, 0, 5], 2.5).cost <= 40, 'a circle round a man and the two beside him: its own cost');
+  // (the rest as they were: a fire bolt's circle by its radius)
+  assert.equal(spellArea(m, 'fireBolt').rMax, SPELL_AREA.fireBolt.rMax);
+});
+
+test('telekinesis on a man aimed at his chest: lifted clear off his feet, drawn in to him, his middle on the aim', async () => {
+  const { grabPerson, PERSON_LIFT } = await import('../src/ai/telekinesis.js');
+  const m = { p: [0, 0, 0], yaw: Math.PI / 2, skills: ['gust', 'fireBolt', 'ward', 'blink', 'telekinesis', 'telekinesisPerson'] };
+  const man = { p: [8, 0, 0], yaw: 0 };
+  // (his aim: at the man's chest, 1.3 m up, 8 m off: near level)
+  const d = [8, 1.3 - 1.5, 0];
+  const L = Math.hypot(...d);
+  m.aimDir = d.map((x) => x / L);
+  assert.ok(grabPerson(m, man).ok);
+  for (let i = 0; i < 120; i++) stepTelekinesis(m, 1 / 60);
+  assert.ok(man.p[1] > PERSON_LIFT - 0.1, `his feet ${man.p[1].toFixed(2)} m off the ground`);
+  assert.ok(Math.abs(man.p[0] - 2.5) < 0.3, `drawn in to him (${man.p[0].toFixed(1)} m)`);
+  // aimed up, he goes up with it
+  m.aimDir = [Math.cos(0.5), Math.sin(0.5), 0];
+  for (let i = 0; i < 120; i++) stepTelekinesis(m, 1 / 60);
+  assert.ok(man.p[1] > PERSON_LIFT + 0.4, `raised with the aim (${man.p[1].toFixed(2)} m)`);
+  release(m);
+  assert.ok(man.thrown && !man.tkHeld, 'let go: he drops');
+});

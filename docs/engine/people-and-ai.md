@@ -1003,7 +1003,8 @@ spell and **I** casts it where you look.
   I again throws it. The most you can lift goes with your skill (~20 kg to ~300 kg); holding it
   drains your focus by its mass, and at none it drops.
 - **Telekinesis on people** (its own node, tier 4): a man nearer your aim than any loose body is
-  lifted off his feet to the hold point, helpless while he is held; let go he drops, thrown he
+  lifted off his feet, his middle on your aim 2.5 m out and his feet never under 1.1 m off the floor
+  (`personHold`: aimed at his chest he is up, not a hand's breadth off it), helpless while he is held; let go he drops, thrown he
   flies as a thrown man does (ai/thrown.js: into what is there, down, rolling, hurt by it).
 
 **The weather and the day** (ai/weatherMagic.js; their own nodes under Gust, Ward and Clear sky:
@@ -1032,7 +1033,8 @@ lifted and flung, or blown back by a gust; an enemy in sight within 26 m, a fire
 
 **Gravity and time** (ai/zoneMagic.js; nodes under Telekinesis, Blink and Ward): weightless (0),
 light (1.6 m/s²), heavy (30: pinned), lift (7 m/s² up), well (12 m/s² to its middle), push (25
-m/s² out); slow (a quarter), haste (twice), stasis (frozen); and dispel (the spell zone nearest
+m/s² out, falling off as a blast spreads: full to 0.6 of its circle, then 1/d, sim/gravity.js `PUSH_CORE`; its
+zone half its soft edge past the circle; a man thrown out of it lands rolling, sim/zoneBodies.js `LAND_ROLL`); slow (a quarter), haste (twice), stasis (frozen); and dispel (the spell zone nearest
 where he aims ends). Each a sphere on the point he aims at (or along his aim to the first solid) or
 round himself (`self`), its radius × (0.7 + 0.6 s) and duration × (0.6 + 0.8 s) by s, his share of
 the Magic branch (8–9 s at none for those that last, about 20 s at full skill; lift and push short);
@@ -2457,9 +2459,12 @@ running.
 
 **Spells aimed at a place, with a radius** (ai/magic.js `SPELL_AREA`, `spellArea`, `spellAim`;
 `castSpell(host, m, spell, { at, r })`): each spell's circle (r0 its usual radius, rMin–rMax, range: a
-fire bolt 0.6 m, 0.4–3, 30 m; a gust 1.5, 1–4, 12 m; a ward 2.5, 1.5–6, 20 m; invisibility 1, 0.6–6, 25
+fire bolt 0.6 m, 0.4–3, 30 m; a gust 1.5, 1–4, 12 m; a ward 2.5, 1.5–6, 20 m; invisibility 2.5, 0.6–6, 25
 m; the local weather 30, 8–45, 60 m; a gravity or time zone its radius by skill, ½–1.6×, 30 m); the
-point pulled in to the range, the radius clamped, the cost × r / r0 (at least 0.6). Cast: a fire bolt
+point pulled in to the range, the radius clamped, the cost × r / r0 (at least 0.6; invisibility, `law: 'area'`,
+× (r / r0)²: it covers the people on that ground), and no circle wider than a full focus pays for (`affordR`:
+spellArea caps rMax, `capped`; invisibility at ~3.95 m). The wheel that sizes your circle says its radius, cost,
+your focus and when it is the widest (walk.js `sayCircle`; [PLAN3 DY](../plans/PLAN3.md#phase-dy--the-spell-halls-findings)). Cast: a fire bolt
 flies to the point and bursts over the circle (fires round its edge, the men in it alight); a gust's jet
 reaches it, as wide as the circle; a ward as wide as its diameter; a weather spell a zone there of that
 size (ai/weatherMagic.js `o.at`, `o.r`); a zone spell that big (ai/zoneMagic.js `o.r`). The area kept

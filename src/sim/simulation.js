@@ -230,6 +230,11 @@ function bladeAt(e, h, segId) {
   return { p: [c[0] - dir[0] * back, c[1], c[2] - dir[2] * back], dir };
 }
 
+/** The bulk transfer coefficient of a surface's evaporation (m of air per m of wind: vapour kg/m³ to kg/m²/s). */
+export const EVAP_CE = 2e-3;
+/** Saturated water vapour (kg/m³) at T °C (Magnus, as render/smoke.js steamDepth). */
+export const vapourSat = (T) => { const t = Math.min(100, T); return (611.2 * Math.exp((17.67 * t) / (t + 243.5))) / (461.5 * (t + 273.15)); };
+
 export class Simulation {
   /**
    * The sun and the moon now, by the sky's clock of the weather (sim/sky.js): sunDir (unit,
@@ -1278,6 +1283,12 @@ export class Simulation {
     const Tamb = w.ambient;
     const windO2 = 1 + 0.08 * Math.hypot(D.windX, D.windZ);
     const rainRate = D.rainRate;
+    // (a damp surface warmer than the air dries no faster than the air carries its vapour off it: the
+    // bulk formula, EVAP_CE x (wind + 0.5) x (the vapour at its surface less the air's) per m² of its
+    // exposed faces. Without it a sudden cold (the snow spell: -4 °C over a 16 °C court) had every wet
+    // voxel fume ~13 mm of water an hour, the whole ground a white veil of steam in the cold air)
+    const evapWind = EVAP_CE * (Math.hypot(D.windX, D.windZ) + 0.5);
+    const vapAir = D.rh * vapourSat(Tamb);
     const burnouts = this.burnouts;
     burnouts.length = 0;
     const spallList = (this.spallList = this.spallList ?? []);
@@ -1450,7 +1461,7 @@ export class Simulation {
           T -= (ev * LV) / C;
           steam[fa] += ev;
         } else if (Ts > Tamb + 3 && Ts <= 100 && ex > 0) {
-          const ev = Math.min(mo * dry, mo * dry * 4e-4 * ((Ts - Tamb) / 60) * (1.1 - D.rh) * ex * dt);
+          const ev = Math.min(mo * dry, mo * dry * 4e-4 * ((Ts - Tamb) / 60) * (1.1 - D.rh) * ex * dt, evapWind * Math.max(0, vapourSat(Ts) - vapAir) * ex * A * dt);
           mo -= ev / dry;
           Ts -= (ev * LV) / Csurf;
           steam[fa] += ev;

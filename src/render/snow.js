@@ -145,9 +145,11 @@ export class SnowRenderer {
           `#include <color_fragment>
           {
             // thin snow lies in patches (the ground shows between), deep snow everywhere
+            // (fresh snow covers paving or a lawn by ~1 cm, half of it at ~4 mm: it wanted ~6 cm, and a first fall stood as a
+            // noise of white specks for its first half hour; the spell hall's called snow a veil of dots)
             float n = snowNoise(vSnowPos.xz * 3.1) * 0.6 + snowNoise(vSnowPos.xz * 11.0) * 0.4;
             float nb = snowNoise(vSnowPos.xz * 0.45);
-            if (vDepth < 0.002 + 0.035 * n + 0.02 * nb) discard;
+            if (vDepth < 0.001 + 0.006 * n + 0.003 * nb) discard;
             // fresh powder bright, packed snow (trodden, settled) greyer and bluer; the wind-packed
             // stretches a little duller than the powder between; thin, at a patch's edge, greyer
             float packed = clamp((vRho - 200.0) / 250.0, 0.0, 1.0);
