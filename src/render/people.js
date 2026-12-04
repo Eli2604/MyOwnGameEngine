@@ -1,0 +1,256 @@
+import { LIVE } from './quality.js';
+import { lod } from './lod.js';
+import { archetypeOf, dressedAs, sculptedLooks, sculptKeyOf, SCULPTS, CIVIL_KIT } from '../ai/archetypes.js';
+import { seamanOutfit } from '../voyage/dress.js';
+import { PRIMARY } from '../ai/loadout.js';
+
+/**
+ * One way of drawing people (PLAN3 ED; docs/engine/engine-audit.md §9). Every renderer that draws a
+ * person (the soldiers' and townsfolk's render/enemies.js, a car's or a bike's occupants
+ * render/cars.js, the boats' crews render/boatCrew.js, the frigate's and the yard's seamen
+ * render/frigateCrew.js, a city's far residents render/cityLife.js, the submarine's crew) asks
+ * this module three things, so a robe, a harness, a seaman's bare feet look the same from each and
+ * one budget holds when they meet:
+ *
+ *  1. **Which level** (`people.ask(owner, who, d, { crowd })`), by his distance d (m, from the
+ *     camera) and the tier (render/quality.js LIVE: figDetail, figFar, figFull, animRates):
+ *       0 DETAIL  within figDetail and among the figFull nearest of all the owners' people: the full
+ *                 figure with its full sculpt, his clothes by patterns live close up;
+ *       1 FIGURE  within figFar (PEOPLE_FAR: in/out, the hysteresis): the full figure on its 'low'
+ *                 meshes, his clothes by patterns baked (a robe stays a robe, not the outfit's cone);
+ *       2 CROWD   farther, or past the tier's cap of full figures (`cap`: figFull × CAP_PER_FULL, the
+ *                 nearest win, across every owner): the instanced low-poly human
+ *                 (render/crowdFigures.js) in his clothes' colours and silhouette (farLookOf).
+ *     An owner with no far form (crowd: false: a car's driver, a man in a boat, a soldier with his
+ *     rifle) gets 0 or 1 and is counted against the cap all the same.
+ *  2. **How often he is posed** (`people.every(d)`: frames between his animation and IK updates, the
+ *     tier's animRates by the bands figDetail, figFar, 2 figFar; `people.due(state, d)` staggers them).
+ *  3. **What he wears** (`dressOf(who, world)`): his own looks and outfit; else his archetype's
+ *     outfit and sculpt (a magician's robe, a knight's tabard); else the scene's casting (castOf: a
+ *     military scene's soldiers; a 1780s scene's seamen; anyone else a civilian dressed for the day,
+ *     ai/archetypes.js dressedAs). Never a default soldier where the scene has none. dressFigure(fig, …)
+ *     puts it on an operator figure (operator/rig.js), farLookOf(…) on the crowd's.
+ *
+ * Nothing to register or remove: a frame's asks settle the next frame's budget (as render/lod.js's).
+ *
+ *   people.ask(owner, who, d, { crowd, state }) → 0 | 1 | 2
+ *   people.every(d) → frames; people.due(state, d) → pose now?
+ *   people.count(owner, level, n)   people drawn by an owner without asking (a city's far crowd)
+ *   people.stats() → { frame, cap, detail, figure, crowd, owners: { name: [detail, figure, crowd] } }
+ *   peopleTier(L) → { detail, far, full, cap, rates }
+ */
+export const LEVEL = { DETAIL: 0, FIGURE: 1, CROWD: 2 };
+/** Beyond this (m; in, out: the hysteresis) a person with a far form is drawn as the crowd (render/qualityApply.js sets it from LIVE.figFar). */
+export const PEOPLE_FAR = { in: 23, out: 27 };
+/** The most full figures at once across the owners: the tier's figFull (those at full detail) × this. */
+export const CAP_PER_FULL = 6;
+/** The detail distance's hysteresis (×): finer once nearer than detail × (1 − h), coarser past detail × (1 + h). */
+export const DETAIL_HYST = 0.12;
+
+/** The tier's numbers for people (render/quality.js LIVE). */
+export function peopleTier(L = LIVE) {
+  const full = L.figFull ?? 4;
+  return { detail: L.figDetail ?? 6, far: L.figFar ?? PEOPLE_FAR.in, full, cap: Math.max(6, Math.round(full * CAP_PER_FULL)), rates: L.animRates ?? [1, 2, 4, 8] };
+}
+
+/** Frames between a person's posings at d m (the tier's animRates by figDetail, figFar, 2 figFar). */
+export function animEvery(d, T = peopleTier()) {
+  const b = [T.detail, T.far, T.far * 2];
+  let k = 0;
+  while (k < b.length && d >= b[k]) k++;
+  return T.rates[Math.min(T.rates.length - 1, k)] ?? 1;
+}
+
+export class People {
+  constructor() {
+    this.frame = 0;
+    this.lodFrame = -1;
+    this.now = new Map(); // who → { owner, d, crowd, lv } asked this frame
+    this.cutDetail = Infinity; // the figFull-th nearest of last frame: nearer may have full detail
+    this.cutFull = Infinity; // the cap-th nearest with a far form: nearer may be a full figure
+    this.counts = new Map(); // owner → [detail, figure, crowd] of this frame
+    this.last = { frame: 0, cap: 0, detail: 0, figure: 0, crowd: 0, owners: {} };
+    this.stagger = 0;
+  }
+
+  /** A new frame: last frame's asks give this one's cut-offs (called by ask when lod's frame moved or someone is asked twice). */
+  begin(frame = this.frame + 1) {
+    const T = peopleTier();
+    const all = [...this.now.values()];
+    const ds = all.map((a) => a.d).sort((a, b) => a - b);
+    this.cutDetail = ds.length > T.full ? ds[T.full - 1] : Infinity;
+    const far = all.filter((a) => a.crowd).map((a) => a.d).sort((a, b) => a - b);
+    // (those with no far form take their places first: the cap left over is the crowd-able's)
+    const fixed = all.length - far.length;
+    const room = Math.max(0, T.cap - fixed);
+    this.cutFull = far.length > room ? (room > 0 ? far[room - 1] : -1) : Infinity;
+    const owners = {};
+    let detail = 0, figure = 0, crowd = 0;
+    for (const [o, c] of this.counts) {
+      owners[o] = c.slice();
+      detail += c[0];
+      figure += c[1];
+      crowd += c[2];
+    }
+    this.last = { frame: this.frame, cap: T.cap, detail, figure, crowd, owners };
+    this.now.clear();
+    this.counts.clear();
+    this.frame = frame;
+  }
+
+  roll(who) {
+    if (lod.frame !== this.lodFrame) {
+      this.lodFrame = lod.frame;
+      this.begin();
+    } else if (who != null && this.now.has(who)) this.begin();
+  }
+
+  /**
+   * The level for this frame of `who` (any object: the person), at d m from the camera, drawn by
+   * `owner` (its name: the stats); o.crowd: whether the owner can draw him as the crowd; o.state: an
+   * object of his kept between frames (the hysteresis: state.lv).
+   */
+  ask(owner, who, d, o = {}) {
+    this.roll(who);
+    const T = peopleTier();
+    const st = o.state ?? null;
+    const crowd = o.crowd !== false;
+    const was = st?.lv ?? -1;
+    let lv;
+    if (crowd && (was >= 0 && was < LEVEL.CROWD ? d > PEOPLE_FAR.out : d > PEOPLE_FAR.in)) lv = LEVEL.CROWD;
+    // (past the cap of full figures: the farthest of those with a far form; one that has his keeps it till 10 % past the cut)
+    else if (crowd && d > (was >= 0 && was < LEVEL.CROWD ? this.cutFull * 1.1 : this.cutFull)) lv = LEVEL.CROWD;
+    else {
+      const near = was === LEVEL.DETAIL ? T.detail * (1 + DETAIL_HYST) : T.detail * (1 - DETAIL_HYST);
+      lv = d < near && d <= (was === LEVEL.DETAIL ? this.cutDetail * 1.1 : this.cutDetail) ? LEVEL.DETAIL : LEVEL.FIGURE;
+    }
+    if (st) st.lv = lv;
+    this.now.set(who ?? {}, { owner, d, crowd, lv });
+    this.count(owner, lv);
+    return lv;
+  }
+
+  /** People an owner draws without asking (a city's far crowd: level 2), counted in the stats. */
+  count(owner, lv, n = 1) {
+    if (lv == null) return;
+    let c = this.counts.get(owner);
+    if (!c) this.counts.set(owner, (c = [0, 0, 0]));
+    c[lv] += n;
+  }
+
+  /** Frames between his posings at d m. */
+  every(d) {
+    return animEvery(d);
+  }
+
+  /** Whether to pose him this frame (every(d), staggered by a number kept in state.k). */
+  due(state, d) {
+    const e = this.every(d);
+    if (e <= 1) return true;
+    state.k ??= ++this.stagger;
+    return (lod.frame + state.k) % e === 0;
+  }
+
+  /** What was drawn last frame (the levels per owner, the cap): for the tools and the tests. */
+  stats() {
+    return this.last;
+  }
+}
+
+/** The one the renderers ask. */
+export const people = new People();
+
+/* ---------------------------------------------------------------- what they wear */
+
+/**
+ * The scene's casting (who its people are when nobody said): world.casting { military, era, cold }
+ * if the scene gives it; else military when anyone is a squad's man or on a side, the era the
+ * world's (world.era: the 1780s docks), cold under 5 °C.
+ */
+const CAST = new WeakMap();
+export function castOf(world) {
+  if (!world || typeof world !== 'object') return { military: false, era: null, cold: false };
+  const E = world.enemies ?? [];
+  const c = CAST.get(world);
+  if (c && c.n === E.length && c.casting === world.casting) return c.v;
+  const C = world.casting ?? {};
+  const military = C.military ?? E.some((e) => (e.squad || e.side) && !e.civilian && (e.archetype ?? 'soldier') === 'soldier' && !e.outfit);
+  const era = C.era ?? world.era ?? null;
+  const t = world.ambient ?? world.weather?.ambient ?? null;
+  const v = { military: !!military, era, cold: C.cold ?? (t != null && t < 5) };
+  CAST.set(world, { n: E.length, casting: world.casting, v });
+  return v;
+}
+
+const seedNum = (s) => {
+  if (typeof s === 'number') return Math.abs(s | 0);
+  let h = 7;
+  for (const ch of String(s ?? '')) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return Math.abs(h);
+};
+const DRESS = new WeakMap();
+
+/**
+ * What a person wears: { outfit, looks, kit, bare, source } — source 'own' (his outfit or looks with
+ * clothes), 'archetype' (a non-soldier archetype's outfit and sculpt), 'soldier' (a soldier, a squad's
+ * man, a military scene's), 'seaman' (a period scene's), 'civilian' (anyone else: dressed for the day).
+ * Cached per person (a fresh call after his outfit or looks change: dressOf.forget(who)).
+ */
+export function dressOf(who, world = null) {
+  if (!who || typeof who !== 'object') return { outfit: null, looks: null, kit: null, bare: false, source: 'soldier' };
+  const c = DRESS.get(who);
+  if (c && c.outfitRef === who.outfit && c.looksRef === who.looks) return c.d;
+  const d = dressNow(who, world);
+  DRESS.set(who, { d, outfitRef: who.outfit, looksRef: who.looks });
+  return d;
+}
+dressOf.forget = (who) => DRESS.delete(who);
+
+function dressNow(who, world) {
+  const bare = who.body === 'bare';
+  if (who.outfit || who.looks?.cloth) return { outfit: who.outfit ?? null, looks: who.looks ?? null, kit: who.kit ?? null, bare, source: 'own' };
+  const a = who.archetype && who.archetype !== 'soldier' ? who.archetype : null;
+  if (a) {
+    const key = sculptKeyOf(who);
+    return { outfit: archetypeOf(a).outfit, looks: SCULPTS[key] ? sculptedLooks(key, who.looks ?? null) : who.looks ?? null, kit: who.kit ?? null, bare, source: 'archetype' };
+  }
+  // a soldier by what he is (a squad's man, a side's, armed) or the scene's
+  const C = castOf(world);
+  // (what he carries: his loadout, else his kit's primary, else, neither given, a rifle as guards always had: render/enemies.js loadoutOf)
+  const P = who.kit ? PRIMARY[who.kit.primary] : null;
+  const lo = who.loadout ?? (P ? P.loadout ?? 'rifle' : 'rifle');
+  const armed = lo !== 'unarmed' && lo !== 'none';
+  if (who.squad || who.side || who.player || armed || (C.military && !who.civilian)) return { outfit: null, looks: who.looks ?? null, kit: who.kit ?? null, bare, source: 'soldier' };
+  const k = seedNum(who.id ?? who.name);
+  if (C.era != null && C.era < 1900) return { outfit: seamanOutfit(k, { skin: who.looks?.skin ?? 'medium' }), looks: who.looks ?? null, kit: { ...CIVIL_KIT }, bare: true, source: 'seaman' };
+  const D = dressedAs(C.cold ? 'winter' : 'home', k);
+  return { outfit: D.outfit, looks: { ...D.looks, ...(who.looks ?? {}) }, kit: D.kit, bare, source: 'civilian' };
+}
+
+/**
+ * Put what he wears (dressOf) on an operator figure (operator/rig.js OperatorFigure): his looks (his
+ * face seeded by who he is), his outfit (its pieces, its colours), none of the soldier's kit when he is
+ * no soldier. Done once per figure and dress (fig.dressedAs).
+ */
+export function dressFigure(fig, who, world = null, D = dressOf(who, world)) {
+  if (!fig || fig.dressedAs === D) return D;
+  fig.dressedAs = D;
+  fig.setLooks?.(D.looks ? { seed: who?.id ?? who?.name, ...D.looks } : null);
+  fig.looksOf = D.looks ?? null;
+  if (D.outfit && D.outfit.id !== 'soldier') fig.setOutfit?.(D.outfit);
+  if (D.source !== 'soldier' && D.source !== 'own') {
+    fig.setArmour?.(false);
+    if (fig.parts?.helmet) fig.parts.helmet.visible = false;
+    if (fig.parts?.pack) fig.parts.pack.visible = false;
+  }
+  return D;
+}
+
+/**
+ * The crowd figure's look (render/crowdFigures.js figureLook's input) for a person: his own outfit,
+ * else his archetype's (a robe stays a robe far off), else what the scene casts him as.
+ */
+export function farDressOf(who, world = null) {
+  const D = dressOf(who, world);
+  return { ...who, outfit: D.outfit ?? who.outfit ?? archetypeOf(who).outfit, looks: who.looks ?? D.looks };
+}

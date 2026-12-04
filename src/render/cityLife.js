@@ -3,6 +3,7 @@ import { buildCarMesh } from '../rig/vehicleMeshes.js';
 import { lightOf } from '../city/streets.js';
 import { posNow } from '../city/life.js';
 import { CrowdFigures, figureLook, seedOf } from './crowdFigures.js';
+import { people, LEVEL } from './people.js';
 import { SHUTTER, shutterDown } from '../city/riot.js';
 import { carFamily, FAMILY_OF, FAMILY_SIZE } from './carBodies.js';
 
@@ -135,6 +136,7 @@ export class CityLifeRenderer {
       P.add(a.p[0], a.p[1], a.p[2], a.yaw, this.lookOf(a), { speed: moving ? a.speed ?? 1.4 : 0, run: a.anim === 'run', down, seed: seedOf(a.id) });
     }
     P.end(this.world.time ?? t);
+    people.count('city', LEVEL.CROWD, P.n); // (the city's far people, counted with everyone's: render/people.js)
     // the cars
     const y0 = city.S.y;
     let c0 = 0, b = 0, bn = 0;

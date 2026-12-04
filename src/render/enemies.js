@@ -8,7 +8,8 @@ import { carryOn } from '../objects/carry.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const _Yax = new THREE.Vector3(0, 1, 0);
-import { loadOperatorAssets, OperatorFigure, PhysicsWorld, MOVING, ONCE, CAR_WORK, operatorStub } from '../operator/rig.js';
+import { loadOperatorAssets, loadAnatAssets, OperatorFigure, PhysicsWorld, MOVING, ONCE, CAR_WORK, operatorStub } from '../operator/rig.js';
+import { prefetchAnat, anatReady } from '../operator/clothFigure.js';
 import { VISION } from './anatomyVision.js';
 import { skinMasks } from '../operator/sculptLayers.js';
 import { faceStateOf } from '../operator/faceAnim.js';
@@ -35,6 +36,7 @@ import { riderAnim, bikeToWorld, bikeFrame, BIKE_GEO, HIP_UP, RIDER_DROP } from 
 import { cursor, eventsOf } from '../sim/events.js';
 import { RigPointLight } from './lightRig.js';
 import { freeGeometry } from './rendererSet.js';
+import { people, PEOPLE_FAR, LEVEL, dressOf, farDressOf } from './people.js';
 
 /**
  * The soldiers' level of detail (render/lod.js), by their size on the screen (radius ~0.9 m):
@@ -57,7 +59,7 @@ export const FIGURE_LOD = { radius: 0.9, levels: [120, 40, 12], rates: [1, 2, 4,
  * tall and the instanced one, in his outfit's colours and walk, reads the same. Soldiers (their
  * rifles, their kit), and anyone held, aboard, burning or luring, stay full figures.
  */
-export const FIGURE_FAR = { in: 23, out: 27 };
+export const FIGURE_FAR = PEOPLE_FAR; // (render/people.js: one reach for every owner's people)
 /**
  * What his figure carries: his loadout, else his kit's primary (ai/loadout.js PRIMARY: 'none' is
  * bare hands), else (neither given: a guard as guards always were) a rifle.
@@ -73,17 +75,32 @@ export function crowdDrawable(e) {
   if (e.held || e.devoured || e.aboard != null || e.onFire > 0 || e.state === 'lure' || e.droneStage) return false;
   return !!(e.civilian || e.actTask === 'city' || e.rioter || e.role === 'police' || e.role === 'riot' || CROWD_OUTFITS.has(e.outfit?.id));
 }
-/** The people split: those drawn as full figures, those as the far crowd (fullOnes: who was full, for the hysteresis). */
+/**
+ * The people split: those drawn as full figures, those as the far crowd (fullOnes: who was full, for the
+ * hysteresis). Each asked of render/people.js (owner 'enemies'): its reach (FIGURE_FAR) and its cap of full
+ * figures across every owner's people (a crew and a riot meeting); his level kept (peopleState(e).lv: 0 his
+ * full sculpt, 1 the full figure's low one, 2 the crowd) for the figure's detail (lodBefore).
+ */
+const PSTATE = new WeakMap();
+export const peopleState = (e) => {
+  let s = PSTATE.get(e);
+  if (!s) PSTATE.set(e, (s = {}));
+  return s;
+};
 export function splitFar(list, dist, fullOnes) {
   const full = [];
   const far = [];
   for (const e of list) {
-    if (!dist || !crowdDrawable(e)) {
+    const st = peopleState(e);
+    if (!dist) {
+      st.lv = LEVEL.FIGURE;
       full.push(e);
       continue;
     }
-    const was = fullOnes.has(e);
-    if (dist(e) < (was ? FIGURE_FAR.out : FIGURE_FAR.in)) {
+    const crowd = crowdDrawable(e);
+    // (a fresh set of who was full: nobody was)
+    if (crowd && !fullOnes.has(e) && st.lv < LEVEL.CROWD) st.lv = LEVEL.CROWD;
+    if (people.ask('enemies', e, dist(e), { crowd, state: st }) < LEVEL.CROWD) {
       full.push(e);
       fullOnes.add(e);
     } else {
@@ -298,7 +315,9 @@ const MURMUR = ['Aye, so they say, and more besides.', 'No, no. Not before the t
 function lodBefore(f, e, k) {
   const R = FIGURE_LOD.radius;
   const lv = lod.level(f.lodState, e.p[0], e.p[1] + R, e.p[2], R, FIGURE_LOD.levels, 'character');
-  f.setDetail(lv === 0);
+  // (his full sculpt: the nearest on the screen of this owner's (the 'character' budget) and of everyone's people (render/people.js))
+  const pl = PSTATE.get(e)?.lv ?? LEVEL.DETAIL;
+  f.setDetail(lv === 0 && pl === LEVEL.DETAIL);
   if (lv === 0 && f.lodHidden.size) {
     for (const m of f.lodHidden) m.visible = true;
     f.lodHidden.clear();
@@ -704,6 +723,13 @@ export class EnemyRenderer {
   useOperator(world) {
     // (whether this scene draws anyone as the operator: main.js figuresStatus waits on them only then)
     this.opNeeded = (world?.enemies?.length ?? 0) > 0 || !!world?.city;
+    // (anyone in clothes by patterns, his own or his archetype's sculpt (a magician's robe): the bare body under
+    // them sculpted with the soldier's, not when the first comes near; the figures not ready till it is in)
+    if (this.anatWorld !== world) {
+      this.anatWorld = world;
+      this.anatNeeded = typeof window !== 'undefined' && typeof Worker !== 'undefined' && (world?.enemies ?? []).some((e) => !!dressOf(e, world).looks?.cloth);
+      if (this.anatNeeded) prefetchAnat(loadAnatAssets);
+    }
     if (this.op) return true;
     // (a city: its people will come near; loaded before they do)
     if (!this.opLoading && ((world?.enemies?.length ?? 0) > 0 || world?.city) && typeof window !== 'undefined' && typeof Worker !== 'undefined') {
@@ -745,6 +771,10 @@ export class EnemyRenderer {
       try {
         const f = new OperatorFigure(A, { zones: false, loadout: 'rifle' });
         f.setOutfit?.({ id: 'civilian', cloth: [0.4, 0.4, 0.4], mix: 1 });
+        // (and the garments' program, for a scene of people in clothes by patterns: one of them dressed)
+        const clad = this.anatNeeded ? (this.opWorld ?? this.anatWorld)?.enemies?.find((e) => dressOf(e, this.anatWorld).looks?.cloth) : null;
+        if (clad) f.setLooks?.({ seed: 'warmUp', ...dressOf(clad, this.anatWorld).looks });
+        for (const it of f.cloth?.items ?? []) it.mesh.visible = true; // (shown: compile draws only what is seen)
         // (at most a few seconds: where the browser cannot compile in the background, compileAsync
         // may never settle, and the figures must not wait on it; they compile when first drawn then)
         // (precompileWait: render/view.js, longer where the browser compiles in the background)
@@ -937,7 +967,7 @@ export class EnemyRenderer {
     for (const e of list) {
       if (e.devoured || e.held) continue;
       let look = looks.get(e);
-      if (!look) looks.set(e, (look = figureLook({ ...e, outfit: e.outfit ?? archetypeOf(e).outfit })));
+      if (!look) looks.set(e, (look = figureLook(farDressOf(e, this.opWorld))));
       // (in bed: lying along it, his hips where his root is; sitting: down on the seat's height)
       const rest = restPose(e);
       const yw = e.yaw ?? 0;
@@ -985,7 +1015,10 @@ export class EnemyRenderer {
     // his looks as designed (ai/agents.js): clothing, skin, hair, tattoos, chains, ropes; none of
     // his own, his side's colour over the camouflage (ai/friendlyFire.js teamLooks: blue, red, green)
     // (a soldier only: a knight's tabard, a magician's robe, a resident's clothes keep their own)
-    const looks = (e.squad || e.side) && !e.outfit && (e.archetype ?? 'soldier') === 'soldier' ? teamLooks(e) : e.looks;
+    // (no looks, outfit or archetype of his own and no soldier: dressed as the scene casts him, render/people.js dressOf)
+    const D = dressOf(e, world);
+    const cast = D.source === 'civilian' || D.source === 'seaman' ? D : null;
+    const looks = cast ? cast.looks : (e.squad || e.side) && !e.outfit && (e.archetype ?? 'soldier') === 'soldier' ? teamLooks(e) : e.looks;
     if (f.looksOf !== looks) {
       f.looksOf = looks;
       // (his face his own: seeded by who he is, garment.js faceOf)
@@ -1160,18 +1193,20 @@ export class EnemyRenderer {
     // the weapon light (ai/flashlight.js: e.lightSrc 'weapon'); the hand torch is the figure's left hand (drive.js);
     // a rope coil on the pack while he carries one (ai/ropeTeam.js m.ropes: gone once lowered, in his hands as he throws it)
     // the loadout the scene gave him (ai/loadout.js: pack, helmet and night vision, radio, armour, grenades...), drawn once
-    if (e.kitGiven && e.kit && f.kitShown !== e.kit && f.setLoadout) {
-      f.kitShown = e.kit;
-      f.setLoadout(e.kit);
+    const kit = cast ? cast.kit : e.kitGiven ? e.kit : null;
+    if (kit && f.kitShown !== kit && f.setLoadout) {
+      f.kitShown = kit;
+      f.setLoadout(kit);
       f.outfitShown = null;
     }
     // what he is deployed as (ai/archetypes.js): his outfit over the sculpt (after the kit: it takes the soldier's off)
     // (one's own: a city's resident in his clothes' colour, e.outfit)
-    if (f.setOutfit && f.outfitShown !== (e.outfit ?? (e.archetype ?? 'soldier') + (e.looks?.garment && e.looks.garment !== 'none' ? ':' + e.looks.garment + e.looks.garmentColour : ''))) {
-      f.outfitShown = e.outfit ?? (e.archetype ?? 'soldier') + (e.looks?.garment && e.looks.garment !== 'none' ? ':' + e.looks.garment + e.looks.garmentColour : '');
+    const outfitKey = cast ? cast.outfit : e.outfit ?? (e.archetype ?? 'soldier') + (e.looks?.garment && e.looks.garment !== 'none' ? ':' + e.looks.garment + e.looks.garmentColour : '');
+    if (f.setOutfit && f.outfitShown !== outfitKey) {
+      f.outfitShown = outfitKey;
       // (his looks' clothing colour, set above, stays over it: OperatorFigure.setOutfit)
       // (a period garment of his looks, as designed in the Rig, in place of his archetype's: ai/agents.js outfitFor)
-      f.setOutfit(e.outfit ?? outfitFor(archetypeOf(e).outfit, e.looks));
+      f.setOutfit(cast ? cast.outfit : e.outfit ?? outfitFor(archetypeOf(e).outfit, e.looks));
     }
     // a civilian's hands are empty (not up for a fight)
     if (e.civilian && f.weapon === 'fists') f.weapon = 'none';
