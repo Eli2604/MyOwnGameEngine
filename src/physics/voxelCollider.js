@@ -20,6 +20,7 @@
  */
 import { vdot, vsub, vlen, vscale, m3mulv, m3tmulv, vadd } from './math.js';
 import { closestOnPoly, mulR } from './collide.js';
+import { walkCells } from '../sim/raycast.js';
 
 const T = () => [0, 0, 0];
 const F_LIQUID = 1;
@@ -346,42 +347,24 @@ function gridCornersIn(C, S, p, R, emit, sub) {
 let OCC = new Uint8Array(4096);
 const occBuf = (n) => (OCC.length >= n ? OCC : (OCC = new Uint8Array(n)));
 
-/** Raycast against the grid (3D DDA): → { t, point, normal, cell, material } or null. */
+/** Raycast against the grid (sim/raycast.js walkCells, the one walk): → { t, point, normal, cell, material } or null. */
 export function rayGrid(C, from, dir, maxT) {
-  const h = C.h, o = C.origin;
-  let x = Math.floor((from[0] - o[0]) / h), y = Math.floor((from[1] - o[1]) / h), z = Math.floor((from[2] - o[2]) / h);
-  const step = [Math.sign(dir[0]), Math.sign(dir[1]), Math.sign(dir[2])];
-  const tD = [0, 1, 2].map((a) => (dir[a] !== 0 ? Math.abs(h / dir[a]) : Infinity));
-  const next = [0, 1, 2].map((a) => {
-    if (dir[a] === 0) return Infinity;
-    const c = [x, y, z][a];
-    const b = o[a] + (c + (dir[a] > 0 ? 1 : 0)) * h;
-    return (b - from[a]) / dir[a];
-  });
-  let t = 0;
-  let n = [0, 0, 0];
-  for (let it = 0; it < 100000 && t <= maxT; it++) {
-    if (C.solid(x, y, z)) {
-      if (it === 0) n = [-step[0], -step[1], -step[2]];
-      return { t, point: [from[0] + dir[0] * t, from[1] + dir[1] * t, from[2] + dir[2] * t], normal: n, cell: C.cellIndex(x, Math.max(0, y), z), material: C.material(x, y, z) };
+  let hit = null;
+  walkCells(C.h, from, dir, maxT + 1e-9, (x, y, z, t, t1, a) => {
+    if (a >= 0) {
+      // gone off the grid upward or sideways with nothing more to hit
+      if (y >= C.ny && dir[1] >= 0) return true;
+      if ((x < 0 && dir[0] <= 0) || (x >= C.nx && dir[0] >= 0) || (z < 0 && dir[2] <= 0) || (z >= C.nz && dir[2] >= 0)) {
+        if (!C.floor || dir[1] >= 0) return true;
+      }
     }
-    // leave through the nearest boundary
-    let a = 0;
-    if (next[1] < next[a]) a = 1;
-    if (next[2] < next[a]) a = 2;
-    t = next[a];
-    next[a] += tD[a];
-    if (a === 0) x += step[0];
-    else if (a === 1) y += step[1];
-    else z += step[2];
-    n = [0, 0, 0];
-    n[a] = -step[a];
-    // gone off the grid upward or sideways with nothing more to hit
-    if (y >= C.ny && dir[1] >= 0) break;
-    if ((x < 0 && dir[0] <= 0) || (x >= C.nx && dir[0] >= 0) || (z < 0 && dir[2] <= 0) || (z >= C.nz && dir[2] >= 0)) {
-      if (!C.floor || dir[1] >= 0) break;
-    }
-  }
+    if (!C.solid(x, y, z)) return false;
+    const n = a < 0 ? [-Math.sign(dir[0]), -Math.sign(dir[1]), -Math.sign(dir[2])] : [0, 0, 0];
+    if (a >= 0) n[a] = -Math.sign(dir[a]);
+    hit = { t, point: [from[0] + dir[0] * t, from[1] + dir[1] * t, from[2] + dir[2] * t], normal: n, cell: C.cellIndex(x, Math.max(0, y), z), material: C.material(x, y, z) };
+    return true;
+  }, C.origin);
+  if (hit) return hit;
   if (C.ground) {
     // march for the heightfield
     for (let s = 0; s <= maxT; s += h * 0.5) {

@@ -25,6 +25,7 @@
  */
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { mulberry32 } from '../sim/rng.js';
+import { walkCells } from '../sim/raycast.js';
 
 export const BANDS = [125, 500, 2000, 8000];
 export const C_SOUND = 343;
@@ -149,27 +150,20 @@ export function castRay(world, o, d, maxDist = 150, skipFirst = true) {
   }
   if (t0 > t1) return outside(0);
   const inside0 = t0 === 0;
-  const p0 = o[0] + d[0] * (t0 + 1e-7), p1 = o[1] + d[1] * (t0 + 1e-7), p2 = o[2] + d[2] * (t0 + 1e-7);
-  let x = Math.min(nx - 1, Math.max(0, Math.floor(p0 / h)));
-  let y = Math.min(ny - 1, Math.max(0, Math.floor(p1 / h)));
-  let z = Math.min(nz - 1, Math.max(0, Math.floor(p2 / h)));
+  // where it starts in the grid (just inside, kept inside: a ray grazing its far face)
+  const p = [0, 1, 2].map((a) => Math.min(S[a] - 1e-9, Math.max(0, o[a] + d[a] * (t0 + 1e-7))));
   const sx = d[0] > 0 ? 1 : -1, sy = d[1] > 0 ? 1 : -1, sz = d[2] > 0 ? 1 : -1;
-  const inv = (v) => (Math.abs(v) < 1e-12 ? Infinity : 1 / Math.abs(v));
-  const dx = inv(d[0]) * h, dy = inv(d[1]) * h, dz = inv(d[2]) * h;
-  const next = (pc, cell, s, dv) => (Math.abs(dv) < 1e-12 ? Infinity : t0 + (((s > 0 ? cell + 1 : cell) * h - pc) / dv));
-  let tx = next(p0, x, sx, d[0]), ty = next(p1, y, sy, d[1]), tz = next(p2, z, sz, d[2]);
   // the face it came in by (for a ray entering from outside the grid)
-  let axis = -1;
+  let entry = -1;
   if (!inside0) {
     for (let a = 0; a < 3; a++) {
       if (Math.abs(d[a]) < 1e-12) continue;
       const ta = (0 - o[a]) / d[a], tb = (S[a] - o[a]) / d[a];
-      if (Math.abs(Math.min(ta, tb) - t0) < 1e-9) axis = a;
+      if (Math.abs(Math.min(ta, tb) - t0) < 1e-9) entry = a;
     }
   }
   const mat = world.mat, flags = world.flags;
   const nxy = nx * ny;
-  let t = t0;
   let tau = 0;
   let first = skipFirst && inside0;
   const tSea = seaHitAt(0);
@@ -179,31 +173,32 @@ export function castRay(world, o, d, maxDist = 150, skipFirst = true) {
     else { n[0] = -d[0]; n[1] = -d[1]; n[2] = -d[2]; }
     return n;
   };
-  for (;;) {
-    const tNext = Math.min(tx, ty, tz);
-    if (t > maxDist) return null;
+  // the voxels on its way (sim/raycast.js walkCells, the one walk), from where it came into the grid
+  let res = null;
+  walkCells(h, p, d, 1e9, (x, y, z, a0, a1, ax) => {
+    const t = t0 + a0, tNext = t0 + a1;
+    const axis = ax < 0 ? entry : ax;
+    if (t > maxDist) return true;
+    if (y < 0) return (res = { t, id: ID_GROUND, n: [0, 1, 0], i: -1 });
+    if (x < 0 || z < 0 || x >= nx || y >= ny || z >= nz) return (res = outside(t)), true;
     const i = x + nx * y + nxy * z;
     const m = mat[i];
     if (m && !first && !(flags[i] & F_HIDDEN)) {
       const sig = POROUS[m];
       if (sig > 0) {
         tau += sig * (Math.min(tNext, maxDist) - t);
-        if (tau >= 1) return { t, id: m, n: normal(axis), i, porous: true };
-      } else return { t, id: m, n: normal(axis), i };
-    } else if (!m && tSea <= tNext && tSea >= t - 1e-9) return { t: tSea, id: ID_WATER, n: [0, 1, 0], i: -1 };
+        if (tau >= 1) return (res = { t, id: m, n: normal(axis), i, porous: true });
+      } else return (res = { t, id: m, n: normal(axis), i });
+    } else if (!m && tSea <= tNext && tSea >= t - 1e-9) return (res = { t: tSea, id: ID_WATER, n: [0, 1, 0], i: -1 });
     first = false;
     if (tNext >= t1) {
       // leaving the grid: by the bottom onto the ground, else out (the sea, the ground beyond)
-      if (ty === tNext && sy < 0 && y === 0) return { t: tNext, id: ID_GROUND, n: [0, 1, 0], i: -1 };
-      return outside(tNext);
+      if (sy < 0 && y === 0 && o[1] + d[1] * tNext <= 1e-6) return (res = { t: tNext, id: ID_GROUND, n: [0, 1, 0], i: -1 });
+      return (res = outside(tNext)), true;
     }
-    if (tNext === tx) { x += sx; tx += dx; axis = 0; }
-    else if (tNext === ty) { y += sy; ty += dy; axis = 1; }
-    else { z += sz; tz += dz; axis = 2; }
-    t = tNext;
-    if (y < 0) return { t, id: ID_GROUND, n: [0, 1, 0], i: -1 };
-    if (x < 0 || z < 0 || x >= nx || y >= ny || z >= nz) return outside(t);
-  }
+    return false;
+  });
+  return res;
 }
 
 /** A direction around the normal n, cosine-weighted (diffuse reflection). */
@@ -446,23 +441,24 @@ export function occlusion(world, a, b, skip = 0.35) {
   const res = { gain: 1, cutoff: 20000, thickness: 0, walls: 0, foliage: 0 };
   if (!world?.mat || L < 2 * skip + 1e-6) return res;
   const d = [D[0] / L, D[1] / L, D[2] / L];
-  const h = world.h;
-  const step = h * 0.5;
   let mass = 0, inSolid = false;
   const mat = world.mat, flags = world.flags, dens = world.dens;
-  // half-voxel steps are plenty for this (and robust at the edges of the grid)
-  for (let t = skip; t <= L - skip; t += step) {
-    const x = Math.floor((a[0] + d[0] * t) / h), y = Math.floor((a[1] + d[1] * t) / h), z = Math.floor((a[2] + d[2] * t) / h);
-    if (x < 0 || y < 0 || z < 0 || x >= world.nx || y >= world.ny || z >= world.nz) { inSolid = false; continue; }
-    const i = x + world.nx * (y + world.ny * z);
+  const { nx, ny, nz } = world;
+  // the voxels on the way, each by the length through it (sim/raycast.js walkCells), the ends' skip left out
+  walkCells(world.h, a, d, L - skip, (x, y, z, t0, t1) => {
+    const len = t1 - Math.max(t0, skip);
+    if (len <= 0) return false;
+    if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) { inSolid = false; return false; }
+    const i = x + nx * (y + ny * z);
     const m = mat[i];
-    if (!m || (flags[i] & F_HIDDEN)) { inSolid = false; continue; }
-    if (POROUS[m] > 0) { res.foliage += step; inSolid = false; continue; }
-    mass += DENSITY[m] * (dens ? dens[i] : 1) * step;
-    res.thickness += step;
+    if (!m || (flags[i] & F_HIDDEN)) { inSolid = false; return false; }
+    if (POROUS[m] > 0) { res.foliage += len; inSolid = false; return false; }
+    mass += DENSITY[m] * (dens ? dens[i] : 1) * len;
+    res.thickness += len;
     if (!inSolid) res.walls++;
     inSolid = true;
-  }
+    return false;
+  });
   if (res.walls) {
     const tl = Math.max(0, 20 * Math.log10(Math.max(1e-9, mass * 500)) - 47);
     const tx = 10 ** (-tl / 20);
