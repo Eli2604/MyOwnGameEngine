@@ -239,3 +239,31 @@ test('ids: a game loaded into a fresh page gives ids after the loaded ones, neve
   const fresh = new Body({ shape: new Sphere(0.1), mass: 1 });
   assert.ok(fresh.id > made[1].id && fresh.shape.id > made[1].shape.id, 'new ids past the loaded ones');
 });
+
+/* ------------------------------------------------------------------ "0 means auto" params */
+
+import { MODELS, defaultParams } from '../src/models/index.js';
+import { buildScene } from '../src/models/voxelizer.js';
+import { floorBand } from '../src/models/cityBuilding.js';
+
+test('params: "0 means auto" read as auto: every model with such a param the same with its defaults filled in (as main.js does) or left out; no NaN', () => {
+  const print = (world) => {
+    let h = 0, bad = 0;
+    for (const a of [world.temp, world.mat]) for (let i = 0; i < a.length; i++) (Number.isFinite(a[i]) ? 0 : bad++), (h = (h * 31 + Math.round(a[i] * 1e3)) % 2147483647);
+    return [h, bad, world.solidCount, world.enemies.length, (world.animals ?? []).length, (world.cars ?? []).length, (world.heaters ?? []).length];
+  };
+  // (the models with a param whose default is 0: "auto", "none", "its top"...; every model is built with its defaults in test/scenes.test.js)
+  const zeroAuto = Object.keys(MODELS).filter((t) => Object.values(MODELS[t].params ?? {}).some((q) => q?.value === 0));
+  assert.ok(zeroAuto.length > 20, `${zeroAuto.length} models`);
+  for (const type of zeroAuto) {
+    const build = (params) => print(buildScene({ world: { size: [10, 8, 10], h: 0.1 }, objects: [{ type, x: 5, z: 5, params }] }).world);
+    const a = build({}), b = build(defaultParams(type));
+    assert.equal(a[1], 0, `${type}: no NaN`);
+    assert.deepEqual(b, a, `${type}: the same with its defaults filled in`);
+  }
+  // (a city building's band of floors: floorTo 0 is its top, the band never empty)
+  assert.deepEqual(floorBand({ floorFrom: 3, floorTo: 0 }, 8), [3, 8]);
+  assert.deepEqual(floorBand({ floorFrom: 3 }, 8), [3, 8]);
+  assert.deepEqual(floorBand({ floorFrom: 2, floorTo: 5 }, 8), [2, 5]);
+  assert.deepEqual(floorBand({ floorFrom: 9, floorTo: 0 }, 8), [7, 8]);
+});

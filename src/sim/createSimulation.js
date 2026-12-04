@@ -1,4 +1,6 @@
 import { buildScene } from '../models/voxelizer.js';
+import { MODELS } from '../models/index.js';
+import { floorBand } from '../models/cityBuilding.js';
 import { Simulation } from './simulation.js';
 import { defaultWeather, exposureOf, INSIDE_AIR, liveWeather } from './weather.js';
 import { toggleDoor } from './doors.js';
@@ -108,7 +110,9 @@ export function createSimulation(scene, prebuilt = null) {
     const bld = (scene.objects ?? []).find((o) => o.type === 'cityBuilding' && o.params?.floorFrom != null);
     if (/^city-/.test(zkey ?? '') && bld) {
       const P = bld.params;
-      cityInterior(sim, zkey, { ground: spawnFloor(world, [0.5, null, 0.5]), floors: (P.floorTo ?? P.floors) - (P.floorFrom ?? 0) });
+      // (the band of floors built, as models/cityBuilding.js builds it: floorTo 0 is "its top", not floor 0)
+      const [lo, hi] = floorBand(P, P.floors > 0 ? P.floors : MODELS.cityBuilding.params.floors.value);
+      cityInterior(sim, zkey, { ground: spawnFloor(world, [0.5, null, 0.5]), floors: hi - lo });
     }
   }
   // the railway (src/rail/trains.js): a world of places with a line (the Port city's) keeps its trains

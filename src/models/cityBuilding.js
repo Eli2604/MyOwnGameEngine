@@ -40,6 +40,16 @@ const WALLS = {
 };
 const thinOf = (h) => (m) => Math.min(1, Math.max(0.004, m / h));
 
+/**
+ * The band of floors built inside (full detail): [lo, hi) of its F floors. floorTo 0 means "its top"
+ * (a "0 means auto" param: read with > , never ??, PLAN3 DZ), floorFrom 0 the ground floor.
+ */
+export function floorBand(p, F) {
+  const lo = Math.min(F - 1, Math.max(0, Math.round(p.floorFrom ?? 0)));
+  const hi = p.floorTo > lo ? Math.min(F, Math.round(p.floorTo)) : F;
+  return [lo, hi];
+}
+
 export default {
   label: 'City building (flats, offices, shops; furnished floors)',
   params: {
@@ -72,8 +82,7 @@ export default {
     const st = Math.max(h, 0.2); // slab
     // (in full detail a band of its floors, lo..hi-1, may be built alone, lo on the ground: a tall
     // building's inside in places of a few floors each, joined by their stairs)
-    const lo = full ? Math.min(F - 1, Math.max(0, Math.round(p.floorFrom ?? 0))) : 0;
-    const hi = full && p.floorTo > lo ? Math.min(F, Math.round(p.floorTo)) : F;
+    const [lo, hi] = full ? floorBand(p, F) : [0, F];
     const NF = hi - lo;
     const roofed = hi === F;
     const top = NF * H;
