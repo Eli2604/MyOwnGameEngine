@@ -4,6 +4,7 @@ import { carToWorld, carRot } from '../sim/carPhysics.js';
 import { frostCrystals } from './frostCrystals.js';
 import { patchShader } from './shaderPatch.js';
 import { ParticleSystem, particlesFor } from './particles.js';
+import { mat } from './materials.js';
 
 /**
  * How far the car's own voxels stand out past a sheet's plane (they are snapped to the grid): from
@@ -443,7 +444,7 @@ export class CarWinterRenderer {
     if (!m) {
       this.wipers ??= new Map();
       this.wiperGeo ??= new THREE.BoxGeometry(1, 0.018, 0.022);
-      this.wiperMat ??= new THREE.MeshStandardMaterial({ color: 0x141517, roughness: 0.55, metalness: 0.4 });
+      this.wiperMat ??= mat('gunmetal', { color: 0x141517, rough: 0.55, metal: 0.4 });
       const group = new THREE.Group();
       group.rotation.order = 'YZX';
       const arms = WIPER.pivots.map(() => {

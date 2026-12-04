@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mat } from '../render/materials.js';
 
 /**
  * A main battle tank's mesh (PLAN2 I, sim/tankDynamics.js; after the Leopard 2's class and
@@ -22,10 +23,10 @@ export function buildTankMesh(p = {}) {
   const group = new THREE.Group();
   const body = new THREE.Group(); // (the hull: on its suspension: render/cars.js tilts it)
   group.add(body);
-  const paint = new THREE.MeshStandardMaterial({ color: new THREE.Color(p.bodyColor ?? '#5b6142'), roughness: 0.75, metalness: 0.15 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x2b2c27, roughness: 0.9, metalness: 0.2 });
-  const steel = new THREE.MeshStandardMaterial({ color: 0x3a3c36, roughness: 0.6, metalness: 0.6 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x223040, roughness: 0.1, metalness: 0.5 });
+  const paint = mat('paint', { color: new THREE.Color(p.bodyColor ?? '#5b6142'), rough: 0.75, dirt: 0.4, wear: 0.3 });
+  const dark = mat('gunmetal', { color: 0x2b2c27, rough: 0.85, dirt: 0.5 });
+  const steel = mat('iron', { color: 0x3a3c36, rough: 0.6, dirt: 0.4, wear: 0.3 });
+  const glass = mat('glass', { color: 0x223040, rough: 0.1, opacity: 1, transparent: false });
   const box = (w, h, d, mat, x, y, z, parent = body) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z);

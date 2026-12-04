@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { buildTrain } from './railTrain.js';
 import { TRAIN } from '../rail/trainData.js';
 import { freeGeometry } from './rendererSet.js';
+import { mat } from './materials.js';
 
 /**
  * The trains running (src/rail/trains.js; world.rail: src/rail/aboard.js) drawn: each unit near
@@ -81,7 +82,7 @@ export class TrainsRenderer {
     if (!this.lane) {
       const geo = new THREE.BoxGeometry(4.3, 1.35, 1.8);
       geo.translate(0, 0.95, 0);
-      this.lane = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.5 }), 8);
+      this.lane = new THREE.InstancedMesh(geo, mat('paint', { color: 0xffffff, rough: 0.35, metal: 0.5, dirt: 0.15 }), 8);
       this.lane.frustumCulled = false;
       this.lane.name = 'laneCars';
       this.group.add(this.lane);

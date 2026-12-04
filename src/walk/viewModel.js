@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { P as RIG_P, REST as RIG_REST, BI as RIG_BI, MGRAB as RIG_MGRAB } from '../operator/rig.js';
 import { attachGroup } from '../operator/attachMeshes.js';
+import { mat } from '../render/materials.js';
 
 /**
  * Your arms and weapon in first person (walk/walk.js updateGun builds the gun; this fits what is on
@@ -13,8 +14,8 @@ import { attachGroup } from '../operator/attachMeshes.js';
  *  - the bipod's legs folded along the handguard, a light and a laser on its sides
  *  - your sleeves and gloves on the grip and the handguard (once)
  */
-const steel = () => new THREE.MeshStandardMaterial({ color: 0x24272b, roughness: 0.45, metalness: 0.7 });
-const poly = () => new THREE.MeshStandardMaterial({ color: 0x33362e, roughness: 0.8, metalness: 0.1 });
+const steel = () => mat('gunmetal', { color: 0x24272b, rough: 0.45, wear: 0.25 });
+const poly = () => mat('plasticMatte', { color: 0x33362e, rough: 0.8 });
 
 function tube(r0, r1, z0, z1, x, y, mat, seg = 14) {
   const c = new THREE.CylinderGeometry(r1, r0, Math.abs(z1 - z0), seg);
@@ -33,8 +34,8 @@ function box(sx, sy, sz, x, y, z, mat, rx = 0) {
 /** Your forearms and gloves holding it (added once). */
 function fitArms(g) {
   if (g.userData.arms) return;
-  const sleeve = new THREE.MeshStandardMaterial({ color: 0x4d5130, roughness: 0.92 });
-  const glove = new THREE.MeshStandardMaterial({ color: 0x1b1b1a, roughness: 0.95 });
+  const sleeve = mat('fabric', { color: 0x4d5130 });
+  const glove = mat('leather', { color: 0x1b1b1a, rough: 0.9 });
   const arms = new THREE.Group();
   arms.name = 'arms';
   // right: the hand round the pistol grip, the forearm back towards you

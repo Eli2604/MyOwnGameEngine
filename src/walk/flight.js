@@ -10,6 +10,7 @@ import { jetEngine } from '../audio/physics.js';
 import { ejectionEnvelope, Chute } from '../sim/ejection.js';
 import { PilotFigure } from '../render/pilotFigure.js';
 import { cursor, eventsOf } from '../sim/events.js';
+import { mat } from '../render/materials.js';
 
 const G = 9.81;
 const V_LIFT = 45; // m/s: full lift (take-off speed)
@@ -221,7 +222,7 @@ export class Flight {
     this.gear = jet.gear;
     this.racks = jet.racks;
     this.rocketGeo = new THREE.CylinderGeometry(0.085, 0.085, 1.8, 8).rotateZ(Math.PI / 2);
-    this.rocketMat = new THREE.MeshStandardMaterial({ color: 0xd8d8d0, emissive: 0x331100 });
+    this.rocketMat = mat('paint', { color: 0xd8d8d0, rough: 0.5, emissive: 0x331100 });
     return jet.group;
   }
 

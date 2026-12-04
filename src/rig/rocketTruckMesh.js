@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mat } from '../render/materials.js';
 
 /**
  * A rocket launcher truck's mesh (PLAN2 I, sim/launchers.js; after the HIMARS class: a 6×6 truck,
@@ -10,10 +11,10 @@ export function buildRocketTruckMesh(p = {}) {
   const group = new THREE.Group();
   const body = new THREE.Group();
   group.add(body);
-  const paint = new THREE.MeshStandardMaterial({ color: new THREE.Color(p.bodyColor ?? '#5e6448'), roughness: 0.75, metalness: 0.15 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x232322, roughness: 0.9 });
-  const steel = new THREE.MeshStandardMaterial({ color: 0x3c3e38, roughness: 0.6, metalness: 0.5 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x1c2833, roughness: 0.08, metalness: 0.5 });
+  const paint = mat('paint', { color: new THREE.Color(p.bodyColor ?? '#5e6448'), rough: 0.75, dirt: 0.35, wear: 0.25 });
+  const dark = mat('rubber', { color: 0x232322, rough: 0.9, dirt: 0.4 });
+  const steel = mat('iron', { color: 0x3c3e38, rough: 0.6, dirt: 0.3, wear: 0.25 });
+  const glass = mat('glass', { color: 0x1c2833, rough: 0.08, opacity: 1, transparent: false });
   const box = (w, h, d, mat, x, y, z, parent = body) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z);

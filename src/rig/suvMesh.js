@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { wearRain } from '../render/glassRain.js';
+import { mat, matUnique } from '../render/materials.js';
 
 /**
  * The luxury SUV's mesh (models/suv.js), after the third-generation Cayenne's proportions and
@@ -110,14 +111,14 @@ export function buildSuvMesh(params = {}) {
   const group = new THREE.Group();
   const body = new THREE.Group();
   group.add(body);
-  const paint = new THREE.MeshStandardMaterial({ color, metalness: 0.55, roughness: 0.28 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x141517, roughness: 0.55 });
-  const satin = new THREE.MeshStandardMaterial({ color: 0x2a2c30, metalness: 0.4, roughness: 0.45 });
-  const glassM = wearRain(new THREE.MeshStandardMaterial({ color: 0x55697a, metalness: 0.55, roughness: 0.05, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide })); // (rain beads on it: render/glassRain.js)
-  const chrome = new THREE.MeshStandardMaterial({ color: 0xc4c8cc, metalness: 0.95, roughness: 0.15 });
-  const rubber = new THREE.MeshStandardMaterial({ color: 0x0f0f10, roughness: 0.95 });
-  const lampW = new THREE.MeshStandardMaterial({ color: 0xf6f8ff, emissive: 0xe8eeff, emissiveIntensity: 0.9 });
-  const lampR = new THREE.MeshStandardMaterial({ color: 0x9a0d0b, emissive: 0x6a0604, emissiveIntensity: 0.9, metalness: 0.2, roughness: 0.2 });
+  const paint = mat('carPaint', { color, rough: 0.3 });
+  const dark = mat('plasticMatte', { color: 0x141517, rough: 0.55 });
+  const satin = mat('gunmetal', { color: 0x2a2c30, rough: 0.45 });
+  const glassM = wearRain(matUnique('glass', { color: 0x55697a, rough: 0.05, opacity: 0.5, side: THREE.DoubleSide })); // (rain beads on it: render/glassRain.js)
+  const chrome = mat('chrome', { color: 0xc4c8cc, rough: 0.12 });
+  const rubber = mat('rubber', { color: 0x0f0f10, dirt: 0.25 });
+  const lampW = mat('ceramic', { color: 0xf6f8ff, emissive: 0xe8eeff, emissiveIntensity: 0.9 });
+  const lampR = mat('plastic', { color: 0x9a0d0b, rough: 0.2, emissive: 0x6a0604, emissiveIntensity: 0.9 });
   const parts = {};
   // ---- the lower body (a loft: its width and height by station; the bonnet dipped between its wings)
   const lower = shadow(
@@ -355,7 +356,7 @@ export function buildSuvMesh(params = {}) {
       spin.add(sp);
     }
     // the brake calliper behind the spokes (it does not turn)
-    const cal = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.05), new THREE.MeshStandardMaterial({ color: 0x8a1c14, roughness: 0.4 }));
+    const cal = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.16, 0.05), mat('paint', { color: 0x8a1c14, rough: 0.4 }));
     cal.position.set(-0.12, 0.08, s * 0.08);
     steer.add(spin, cal);
     group.add(steer);

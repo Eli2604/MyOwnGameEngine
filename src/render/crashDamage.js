@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { crushAll, pieceBox, dimsOf } from '../sim/crashDeform.js';
 import { windscreenOf, sideWindowOf } from '../sim/crashGlass.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * A crashed vehicle drawn (sim/crashDeform.js, sim/crashGlass.js, sim/suvParts.js crashDamage):
@@ -212,7 +213,7 @@ export function shatterScreen(m, c) {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx);
   const map = webTexture(hu, 1 - hv, (G.hf + G.ht) / Math.hypot(G.top[0] - G.foot[0], G.top[1] - G.foot[1]), ws.seed ?? 1);
-  const mat = new THREE.MeshStandardMaterial({ map, color: 0xffffff, transparent: true, depthWrite: false, roughness: 0.35, metalness: 0.05, side: THREE.DoubleSide });
+  const mat = matUnique('glass', { map, color: 0xffffff, opacity: 1, rough: 0.35, side: THREE.DoubleSide, rain: 0 });
   const pane = new THREE.Mesh(geo, mat);
   pane.userData.noDent = true;
   pane.castShadow = false;
@@ -361,7 +362,7 @@ function webTexture(cu, cv, aspect, seed) {
 
 /* ------------------------------------------------------------------ the airbags, the puddles, the steam */
 
-const fabric = () => new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 0.95, metalness: 0 });
+const fabric = () => mat('fabric', { color: 0xe9e6df, maps: false, rain: 0 });
 
 /** A bag of radius r (wrinkled): its mesh. */
 function bagMesh(r) {

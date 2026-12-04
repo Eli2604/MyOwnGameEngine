@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { material } from './pbr.js';
 import { hourOfDay } from '../sim/clock.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * The railway's modelling kit (render/rail.js, render/railTrain.js): its palette of PBR materials
@@ -76,7 +77,7 @@ const GLOWS = new Map();
 /** A light that glows (a lamp, a screen, a signal's lens): its colour, how bright. */
 export function glowMat(hex, intensity = 2, base = 0x111111) {
   const k = `${hex}|${intensity}|${base}`;
-  if (!GLOWS.has(k)) GLOWS.set(k, new THREE.MeshStandardMaterial({ color: base, emissive: hex, emissiveIntensity: intensity, roughness: 0.3, metalness: 0 }));
+  if (!GLOWS.has(k)) GLOWS.set(k, mat('plastic', { color: base, emissive: hex, emissiveIntensity: intensity, rough: 0.3 }));
   return GLOWS.get(k);
 }
 
@@ -224,8 +225,8 @@ export function textTexture(lines, { w = 1024, h = 256, bg = '#1a3c8c', fg = '#f
 
 /** A flat panel (a sign's face) w × h at (x, y, z), facing +z turned by ry, its texture (or a plain colour). */
 export function panel(tex, w, h, x, y, z, ry = 0, { color = 0xffffff, emissive = 0.6 } = {}) {
-  const mat = tex ? new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: emissive, roughness: 0.4, metalness: 0 }) : new THREE.MeshStandardMaterial({ color, roughness: 0.5 });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+  const panelMat = tex ? matUnique('paint', { map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: emissive, color: 0xffffff, rough: 0.4 }) : mat('paint', { color, rough: 0.5 });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), panelMat);
   m.position.set(x, y, z);
   m.rotation.y = ry;
   return m;

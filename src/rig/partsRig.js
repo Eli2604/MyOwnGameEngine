@@ -22,6 +22,7 @@ import { buildSuvMesh } from './suvMesh.js';
 import { buildTankMesh } from './tankMesh.js';
 import { buildHeliMesh } from '../render/heliMesh.js';
 import { mk } from '../ui/dom.js';
+import { mat } from '../render/materials.js';
 
 const R2D = 180 / Math.PI;
 const shadow = (m) => ((m.castShadow = m.receiveShadow = true), m);
@@ -30,9 +31,9 @@ const AX = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] };
 /** A van: a cab and a box behind it, glass, wheels (the parts are panels over it). */
 function buildVan() {
   const group = new THREE.Group();
-  const white = new THREE.MeshStandardMaterial({ color: 0xe8e8e4, roughness: 0.45, metalness: 0.2 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.8 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x23323c, metalness: 0.5, roughness: 0.08, transparent: true, opacity: 0.6 });
+  const white = mat('carPaint', { color: 0xe8e8e4, rough: 0.45 });
+  const dark = mat('rubber', { color: 0x1b1c1e, rough: 0.8 });
+  const glass = mat('glass', { color: 0x23323c, rough: 0.08, opacity: 0.6 });
   const box = (sx, sy, sz, x, y, z, m = white) => {
     const b = shadow(new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m));
     b.position.set(x, y, z);
@@ -53,8 +54,8 @@ function buildVan() {
 /** A doorway or a gate's posts (the leaf or arm is a part). */
 function buildFrame(k) {
   const group = new THREE.Group();
-  const wall = new THREE.MeshStandardMaterial({ color: 0xb9ad98, roughness: 0.9 });
-  const wood = new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 0.7 });
+  const wall = mat('plaster', { color: 0xb9ad98 });
+  const wood = mat('wood', { color: 0x6b4a2c, rough: 0.7 });
   const box = (sx, sy, sz, x, y, z, m = wall) => {
     const b = shadow(new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m));
     b.position.set(x, y, z);
@@ -62,8 +63,8 @@ function buildFrame(k) {
   };
   const W = RIGS[k].dims[0];
   if (k === 'gate') {
-    box(0.3, 1.2, 0.3, -2.25, 0.6, 0, new THREE.MeshStandardMaterial({ color: 0x3c4146 }));
-    box(0.12, 0.9, 0.12, 2.1, 0.45, 0, new THREE.MeshStandardMaterial({ color: 0x3c4146 }));
+    box(0.3, 1.2, 0.3, -2.25, 0.6, 0, mat('paint', { color: 0x3c4146, rough: 0.6, wear: 0.2 }));
+    box(0.12, 0.9, 0.12, 2.1, 0.45, 0, mat('paint', { color: 0x3c4146, rough: 0.6, wear: 0.2 }));
   } else {
     // a wall either side and over the opening, the frame's jambs and head
     box(1.6, 2.6, 0.24, -W / 2 - 0.8 - 0.06, 1.3, -0.1);
@@ -77,11 +78,11 @@ function buildFrame(k) {
 /** A part's panel where the mesh has none: a slab (a door, a lid), a disc (a hatch), a ladder, a striped arm. */
 function panelFor(k, id, P, paint) {
   const g = new THREE.Group();
-  const m = paint ?? new THREE.MeshStandardMaterial({ color: 0x8a8f94, roughness: 0.5, metalness: 0.3 });
+  const m = paint ?? mat('paint', { color: 0x8a8f94, rough: 0.5, wear: 0.15 });
   const [sx, sy, sz] = P.size ?? [0.5, 0.05, 0.5];
   let mesh;
   if (P.ladder) {
-    const steel = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, metalness: 0.85, roughness: 0.25 });
+    const steel = mat('steel', { color: 0xc8ccd0, rough: 0.25 });
     for (const s of [-1, 1]) {
       const r = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, sy, 8), steel);
       r.position.set(0, 0, (s * sz) / 2);
@@ -95,14 +96,14 @@ function panelFor(k, id, P, paint) {
   } else if (P.round) {
     mesh = shadow(new THREE.Mesh(new THREE.CylinderGeometry(sx / 2, sx / 2, sy, 20), m));
     g.add(mesh);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(sx / 2 - 0.02, 0.018, 6, 20).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2a2b27, roughness: 0.8 }));
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(sx / 2 - 0.02, 0.018, 6, 20).rotateX(Math.PI / 2), mat('rubber', { color: 0x2a2b27, rough: 0.8 }));
     ring.position.y = sy / 2;
     g.add(ring);
   } else if (k === 'gate') {
-    mesh = shadow(new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.6 })));
+    mesh = shadow(new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat('paint', { color: 0xf2f2f2, rough: 0.55 })));
     g.add(mesh);
     for (let i = 0; i < 5; i++) {
-      const s = new THREE.Mesh(new THREE.BoxGeometry(sx / 10, sy + 0.004, sz + 0.004), new THREE.MeshStandardMaterial({ color: 0xc8221c, roughness: 0.6 }));
+      const s = new THREE.Mesh(new THREE.BoxGeometry(sx / 10, sy + 0.004, sz + 0.004), mat('paint', { color: 0xc8221c, rough: 0.55 }));
       s.position.x = -sx / 2 + sx / 10 + (i * sx) / 5;
       g.add(s);
     }
@@ -110,7 +111,7 @@ function panelFor(k, id, P, paint) {
     mesh = shadow(new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m));
     g.add(mesh);
     if (RIGS[k].world) {
-      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 0.9, roughness: 0.3 }));
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), mat('brass', { color: 0xc9a24a, rough: 0.3 }));
       knob.position.set(sx > 0.5 ? (P.at[0] > 0 ? sx / 2 - 0.08 : -sx / 2 + 0.08) : 0, 0, sz / 2 + 0.03);
       g.add(knob);
     }

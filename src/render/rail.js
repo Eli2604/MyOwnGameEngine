@@ -8,6 +8,7 @@ import { portSurface, SEA_Y } from '../models/portCoast.js';
 import { TRAIN } from '../rail/trainData.js';
 import { RigPointLight } from './lightRig.js';
 import { sagAt } from '../sim/lines.js';
+import { mat } from './materials.js';
 
 /**
  * The railway drawn (the props of models/rail.js: type 'rail', by `part`), modelled in the AAA
@@ -555,7 +556,7 @@ function clockFaces(K, group, x, y, z, r) {
   K.tube('paintDark', [x, y, z - 0.07], [x, y, z + 0.07], r + 0.04, 32);
   const out = [];
   for (const s of [-1, 1]) {
-    const face = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshStandardMaterial({ color: 0xf6f6f2, emissive: 0xffffff, emissiveIntensity: 0.25, roughness: 0.4 }));
+    const face = new THREE.Mesh(new THREE.CircleGeometry(r, 40), mat('ceramic', { color: 0xf6f6f2, emissive: 0xffffff, emissiveIntensity: 0.25, rough: 0.4, rain: 0 }));
     face.position.set(x, y, z + s * 0.072);
     face.rotation.y = s > 0 ? 0 : Math.PI;
     group.add(face);
@@ -568,7 +569,7 @@ function clockFaces(K, group, x, y, z, r) {
     face.add(MK.build('marks', { shadow: false }));
     const hand = (len, w, col, zOff) => {
       const pivot = new THREE.Group();
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, len), new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 }));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, len), mat('paint', { color: col, rough: 0.5, rain: 0 }));
       m.position.y = len / 2 - 0.03;
       pivot.add(m);
       pivot.position.z = zOff;

@@ -18,6 +18,7 @@ import { VEHICLE_ZONES, vehicleZones } from '../models/vehicleZones.js';
 import { HeliRenderer } from '../render/helis.js';
 import { EnemyRenderer } from '../render/enemies.js';
 import { RopeRenderer } from '../render/ropes.js';
+import { matUnique } from '../render/materials.js';
 
 export class HeliRig {
   constructor({ scene, camera, controls, renderer, toast = () => {}, $ = (id) => document.getElementById(id), qs = new URLSearchParams() }) {
@@ -44,7 +45,7 @@ export class HeliRig {
     H.position.y = 0.02;
     this.group.add(H);
     this.targetMeshes = this.stage.targets.map((T) => {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 1.8, 10), new THREE.MeshStandardMaterial({ color: 0xc84a3a, roughness: 0.8 }));
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 1.8, 10), matUnique('paint', { color: 0xc84a3a, rough: 0.8 }));
       m.position.set(T[0], 0.9, T[2]);
       this.group.add(m);
       return m;
