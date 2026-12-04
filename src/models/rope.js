@@ -53,7 +53,8 @@ export default {
       if (p.structure) prims.push({ shape: 'box', min: [-1.5, 0, -3], max: [1.5, H, 0], material: 'concrete', color: [0.66, 0.65, 0.62], anchored: true });
       // the anchor: a steel eye on the roof by the edge
       prims.push({ shape: 'box', min: [-0.06, H, -0.35], max: [0.06, H + 0.1, -0.15], ...steel });
-      ropes.push({ kind: 'rappel', top: [0, H, 0], bottom: [0, Math.max(H - p.length, -60), 0.08], out: [0, 1] });
+      // (rigged already: the rope from the eye, over the edge, down the face: ai/ropeLines.js)
+      ropes.push({ kind: 'rappel', top: [0, H, 0], bottom: [0, Math.max(H - p.length, -60), 0.08], out: [0, 1], length: p.length + 0.4, anchor: { p: [0, H + 0.05, -0.25], kind: 'eye' } });
     }
     return { prims, ropes };
   },

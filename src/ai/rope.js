@@ -71,6 +71,7 @@ import { knows } from './skills.js';
 import { bodyLanding } from '../sim/impact.js';
 import { HANDLING, handKind } from './weapons.js';
 import { idCounter } from '../sim/ids.js';
+import { syncRopeLines } from './ropeLines.js';
 
 const G = 9.81;
 /** Rappelling (the clips' geometry: operator/rig.js RAPPEL; wall: the root's distance out from the wall face, top: how far below the roof the root starts). */
@@ -315,6 +316,8 @@ export function stepRopes(sim, dt) {
     else if (R.kind === 'fastrope') stepFast(sim, m, R, dt, w);
     else stepZip(sim, m, R, dt, w);
   }
+  // the ropes as lines (ai/ropeLines.js: sim/lines.js steps them): made, the men on them holding them
+  syncRopeLines(sim, ridersOf(w).filter((m) => m.rope));
 }
 
 /* ---------- rappel ---------- */

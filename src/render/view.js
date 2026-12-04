@@ -1864,7 +1864,9 @@ export class View {
     this.puddles.update();
     this.ice.update();
     this.enemies.update(this.world, this.time);
-    this.ropes.update();
+    // (the line simulation's budget by the tier: sim/lines.js LINE_TIERS)
+    if (this.world && this.preset?.name) this.world.lineTier = this.preset.name;
+    this.ropes.update(this.camera);
     this.dragons.update(this.world, this.time, dt);
     this.dogs.update(this.world, this.time, dt);
     // (the camera: far animals think less often, sim/animals.js, and are drawn cheaply or not at all)

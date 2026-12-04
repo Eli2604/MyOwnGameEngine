@@ -19,6 +19,7 @@
  */
 import { Helicopter } from '../ai/helicopter.js';
 import { stepRopes } from '../ai/rope.js';
+import { stepLines } from '../sim/lines.js';
 import { VEHICLE_WEAPONS } from '../models/vehicleZones.js';
 
 /** What the helicopter does, as buttons. */
@@ -150,6 +151,7 @@ export function createHeliStage() {
     }
     st.h.step(dt);
     stepRopes(sim, dt);
+    stepLines(sim, dt);
   };
   /** A hit on part k (VEHICLE_ZONES.helicopter) by a weapon (VEHICLE_WEAPONS: bullet, shell, rocket). */
   st.hitZone = (k, weapon = 'bullet') => {
