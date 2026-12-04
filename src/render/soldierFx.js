@@ -3,6 +3,7 @@ import { fxOf } from './quality.js';
 import { FLARE } from '../sim/signalFlares.js';
 import { RigPointLight } from './lightRig.js';
 import { particlesFor } from './particles.js';
+import { mat } from './materials.js';
 
 /**
  * The soldiers' kit that shows (drawn only; the logic is theirs):
@@ -94,7 +95,7 @@ export class SoldierFx {
       const star = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false }));
       const h1 = glowSprite();
       const h2 = glowSprite();
-      const chute = new THREE.Mesh(canopy, new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 0.9, side: THREE.DoubleSide }));
+      const chute = new THREE.Mesh(canopy, mat('canvas', { color: 0xe8e4d8, rough: 0.9, side: THREE.DoubleSide, maps: false }));
       const lines = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(4 * 6), 3)), new THREE.LineBasicMaterial({ color: 0x9a968c }));
       const tg = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_TRAIL * 3), 3));
       const trail = new THREE.Line(tg, new THREE.LineBasicMaterial({ color: 0xcfcac0, transparent: true, opacity: 0.5 }));
@@ -118,7 +119,7 @@ export class SoldierFx {
     // the glass breakers
     this.breakers = new Map();
     this.puckGeo = new THREE.CylinderGeometry(0.045, 0.05, 0.03, 12).rotateX(Math.PI / 2);
-    this.puckMat = new THREE.MeshStandardMaterial({ color: 0x24262a, roughness: 0.6, metalness: 0.4 });
+    this.puckMat = mat('gunmetal', { color: 0x24262a, rough: 0.6, metal: 0.4 });
     this.ledGeo = new THREE.SphereGeometry(0.008, 6, 4);
   }
 

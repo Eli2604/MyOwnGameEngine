@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MATERIALS } from '../sim/materials.js';
 import { lod as detail } from './lod.js';
 import { patchShader } from './shaderPatch.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * Ossuary walls built of bones, as in the catacombs of Paris: the facade of each
@@ -232,7 +233,7 @@ export class OssuaryRenderer {
     scene.add(this.group);
     this.chunks = new Map();
     this.plaques = [];
-    this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0 }); // old bone has a slight sheen
+    this.material = matUnique('bone', { color: 0xffffff, vertexColors: true, rough: 0.62, rain: 0, vary: 0 }); // old bone has a slight sheen
     // the surface of old bone, in the shader: pores and pits (bump, lit correctly) and mottled stains
     patchShader(this.material, 'ossuary:236', (sh) => {
       sh.vertexShader = sh.vertexShader
@@ -363,7 +364,7 @@ diffuseColor.rgb *= 0.8 + 0.2 * smoothstep(-0.4, 0.5, boneHeight(vBoneP));`,
   buildPlaques() {
     const w = this.world;
     if (!w.plaques?.length || typeof document === 'undefined' || typeof document.createElement('canvas').getContext !== 'function') return;
-    const whitewash = new THREE.MeshStandardMaterial({ color: 0xe8e4da, roughness: 0.95 });
+    const whitewash = mat('plaster', { color: 0xe8e4da, rough: 0.95, rain: 0 });
     for (const pq of w.plaques) {
       const c = document.createElement('canvas');
       c.width = 512;
@@ -397,8 +398,8 @@ diffuseColor.rgb *= 0.8 + 0.2 * smoothstep(-0.4, 0.5, boneHeight(vBoneP));`,
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       tex.anisotropy = 4;
-      const stone = new THREE.MeshStandardMaterial({ color: 0x9c927e, roughness: 0.9 });
-      const face = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 });
+      const stone = mat('stone', { color: 0x9c927e, rough: 0.9, rain: 0 });
+      const face = mat('stone', { map: tex, color: 0xffffff, rough: 0.85, rain: 0 });
       // where the wall's surface is: out from inside the wall until the air
       let d = -0.3;
       while (d < 0.4) {

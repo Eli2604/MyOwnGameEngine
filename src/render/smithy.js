@@ -6,6 +6,7 @@ import { raycastDrawn } from './pickThings.js';
 import { worldOf } from '../sim/movingBody.js';
 import { cursor, eventsOf } from '../sim/events.js';
 import { RigPointLight } from './lightRig.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * The smith's workshop (sim/smithy.js): what is not drawn as voxels.
@@ -91,17 +92,17 @@ export class SmithyRenderer {
     scene.add(this.group);
     this.items = [];
     this.mats = {
-      shirt: new THREE.MeshStandardMaterial({ color: 0x6b5a45, roughness: 0.9 }),
-      trousers: new THREE.MeshStandardMaterial({ color: 0x3b352e, roughness: 0.9 }),
-      apron: new THREE.MeshStandardMaterial({ color: 0x5a3a1e, roughness: 0.75 }),
+      shirt: mat('fabric', { color: 0x6b5a45, rain: 0, dirt: 0.3 }),
+      trousers: mat('fabric', { color: 0x3b352e, rain: 0, dirt: 0.3 }),
+      apron: mat('leather', { color: 0x5a3a1e, rough: 0.75, rain: 0, dirt: 0.4, wear: 0.3 }),
       skin: new THREE.MeshStandardMaterial({ color: 0xc89070, roughness: 0.7 }),
       hair: new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: 0.9 }),
-      boots: new THREE.MeshStandardMaterial({ color: 0x241a12, roughness: 0.8 }),
-      iron: new THREE.MeshStandardMaterial({ color: 0x2a2a2c, metalness: 0.6, roughness: 0.5 }),
-      wood: new THREE.MeshStandardMaterial({ color: 0x7a5530, roughness: 0.8 }),
-      leather: new THREE.MeshStandardMaterial({ color: 0x4a2c18, roughness: 0.7 }),
-      bright: new THREE.MeshStandardMaterial({ color: 0xc7ccd4, metalness: 0.9, roughness: 0.22 }),
-      brass: new THREE.MeshStandardMaterial({ color: 0xb08a3a, metalness: 0.8, roughness: 0.35 }),
+      boots: mat('leather', { color: 0x241a12, rough: 0.8, rain: 0, dirt: 0.5 }),
+      iron: mat('iron', { color: 0x2a2a2c, rough: 0.55, rain: 0, dirt: 0.4, wear: 0.3 }),
+      wood: mat('wood', { color: 0x7a5530, rough: 0.8, rain: 0, dirt: 0.4, wear: 0.2 }),
+      leather: mat('leather', { color: 0x4a2c18, rough: 0.7, rain: 0, dirt: 0.3 }),
+      bright: mat('steel', { color: 0xc7ccd4, rough: 0.22, rain: 0 }),
+      brass: mat('brass', { color: 0xb08a3a, rough: 0.35, rain: 0, dirt: 0.2 }),
     };
   }
 
@@ -334,8 +335,8 @@ export class SmithyRenderer {
       if (!d) {
         d = { g: new THREE.Group(), segs: [] };
         for (const v of b.spec) {
-          const mat = new THREE.MeshStandardMaterial({ color: SCALE.clone(), metalness: 0.6, roughness: 0.55, emissive: 0x000000 });
-          const m = new THREE.Mesh(new THREE.BoxGeometry(w.h * 1.02, v.part === 'tang' ? 0.012 : Math.max(0.002, v.thick), v.width), mat);
+          const sm = matUnique('iron', { color: SCALE.clone(), metal: 0.6, rough: 0.55, rain: 0, maps: false });
+          const m = new THREE.Mesh(new THREE.BoxGeometry(w.h * 1.02, v.part === 'tang' ? 0.012 : Math.max(0.002, v.thick), v.width), sm);
           m.castShadow = true;
           m.userData.thing = it.thing;
           d.segs.push(m);

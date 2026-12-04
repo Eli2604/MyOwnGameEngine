@@ -38,6 +38,7 @@ import { cursor, eventsOf } from '../sim/events.js';
 import { RigPointLight } from './lightRig.js';
 import { freeGeometry } from './rendererSet.js';
 import { people, PEOPLE_FAR, LEVEL, dressOf, farDressOf } from './people.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * The soldiers' level of detail (render/lod.js), by their size on the screen (radius ~0.9 m):
@@ -495,18 +496,19 @@ export class EnemyRenderer {
     this.flashPool = new FlashlightPool(scene); // weapon lights and hand torches
     this.flashLight = new RigPointLight(0xfff8ee, 0, 30, 1.5); // a flash-bang's flash
     scene.add(this.flashLight);
-    const std = (color, roughness, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+    // (the kit by what it is: render/materials.js)
+    const std = (kind, color, roughness, metalness) => mat(kind, { color, rough: roughness, metal: metalness });
     this.mats = {
-      fatigue: std(C.fatigue, 0.92),
-      fatigueDark: std(C.fatigueDark, 0.92),
-      plate: std(C.plate, 0.55, 0.25),
-      plateDark: std(C.plateDark, 0.55, 0.3),
-      webbing: std(C.webbing, 0.95),
-      rubber: std(C.rubber, 0.8),
-      metal: std(C.metal, 0.35, 0.85),
-      gun: std(C.gun, 0.45, 0.6),
-      glass: new THREE.MeshStandardMaterial({ color: 0x0b1014, roughness: 0.08, metalness: 0.9 }),
-      torch: std(0x5a3a20, 0.9),
+      fatigue: std('fabric', C.fatigue, 0.92),
+      fatigueDark: std('fabric', C.fatigueDark, 0.92),
+      plate: std('plasticMatte', C.plate, 0.55, 0.25),
+      plateDark: std('plasticMatte', C.plateDark, 0.55, 0.3),
+      webbing: std('fabric', C.webbing, 0.95),
+      rubber: std('rubber', C.rubber, 0.8),
+      metal: std('steel', C.metal, 0.35),
+      gun: std('gunmetal', C.gun, 0.45, 0.6),
+      glass: mat('glass', { color: 0x0b1014, rough: 0.08, metal: 0.9, transparent: false, opacity: 1 }),
+      torch: std('wood', 0x5a3a20, 0.9),
     };
     this.geo = {
       torso: torsoGeometry(),
@@ -598,7 +600,7 @@ export class EnemyRenderer {
     const M = this.mats;
     const g = new THREE.Group();
     // own lights: their colour shows the guard's state
-    const glow = new THREE.MeshStandardMaterial({ color: 0x061014, emissive: 0x30d8ff, emissiveIntensity: 2.5, roughness: 0.3 });
+    const glow = matUnique('plastic', { color: 0x061014, emissive: 0x30d8ff, emissiveIntensity: 2.5, rough: 0.3 });
     // --- hips
     const hips = new THREE.Group();
     hips.position.y = 0.93;
@@ -698,7 +700,7 @@ export class EnemyRenderer {
 
   /** A blood stain soaking into the clothes at a wound (on the part that was hit). */
   stain(f, zone) {
-    this.stainMat ??= new THREE.MeshStandardMaterial({ color: 0x3a0505, roughness: 0.55 });
+    this.stainMat ??= mat('fabric', { color: 0x3a0505, rough: 0.55, wet: 0.6, maps: false });
     const part = { head: f.head, torso: f.torso, armL: f.armL.upper, armR: f.armR.upper, legL: f.legL.upper, legR: f.legR.upper }[zone] ?? f.torso;
     const at = { head: [0, 0.12, 0.1], torso: [0, 0.18 + Math.random() * 0.2, 0.16], armL: [0, -0.15, 0.05], armR: [0, -0.15, 0.05], legL: [0, -0.2, 0.07], legR: [0, -0.2, 0.07] }[zone] ?? [0, 0.2, 0.16];
     const m = new THREE.Mesh(new THREE.SphereGeometry(0.05 + Math.random() * 0.03, 10, 6), this.stainMat);
@@ -915,8 +917,8 @@ export class EnemyRenderer {
    */
   drawHandProps(list) {
     if (!this.handProps) {
-      const mug = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.042, 0.038, 0.11, 10).translate(0, 0.035, 0), new THREE.MeshStandardMaterial({ color: 0x8d8a84, roughness: 0.45, metalness: 0.55 }), 64);
-      const plate = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.08, 0.018, 14), new THREE.MeshStandardMaterial({ color: 0x8a6a46, roughness: 0.8 }), 64);
+      const mug = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.042, 0.038, 0.11, 10).translate(0, 0.035, 0), mat('aluminium', { color: 0x8d8a84, rough: 0.45, metal: 0.55, dirt: 0.2 }), 64);
+      const plate = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.08, 0.018, 14), mat('woodDark', { color: 0x8a6a46, rough: 0.8, maps: false }), 64);
       for (const m of [mug, plate]) {
         m.count = 0;
         m.castShadow = true;

@@ -4,6 +4,7 @@ import { acUnit, ventStack } from './cityProps.js';
 import { cabinetLive } from '../sim/surveil.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { patchShader } from './shaderPatch.js';
+import { mat } from './materials.js';
 
 /**
  * The office building's finishes (models/officeBlock.js, the office movie: src/office/), drawn over
@@ -488,10 +489,10 @@ export class OfficeDress {
     const paintW = material('plaster', { color: [1.12, 1.1, 1.05], roughness: 0.6, dirt: 0.1, moss: 0, space: 'object' });
     const leafM = material('timberPlanks', { color: [1.05, 0.86, 0.66], scale: 0.3, moss: 0, space: 'object' });
     const unitM = material('steel', { color: '#c9ccc8', roughness: 1.8, metalness: 0.3, space: 'object' });
-    const glassM = new THREE.MeshStandardMaterial({ color: 0x1d2a30, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
+    const glassM = mat('glass', { color: 0x1d2a30, rough: 0.05, metal: 0, opacity: 0.35, side: THREE.DoubleSide, rain: 0 });
     const frameM = material('steel', { color: [0.42, 0.47, 0.46], roughness: 1.0, metalness: 0.35, dirt: 0.2, space: 'object' });
     // (the fume hood's sash: clear glass, a little of the room in it; its airflow monitor's green readout)
-    const sashM = new THREE.MeshStandardMaterial({ color: 0xd8e6ea, roughness: 0.04, metalness: 0.15, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+    const sashM = mat('glass', { color: 0xd8e6ea, rough: 0.04, metal: 0.15, opacity: 0.2, side: THREE.DoubleSide, rain: 0 });
     const litM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.6, 0.5) });
     const geos = { alu: [], dark: [], white: [], leaf: [], unit: [], glass: [], frame: [], sash: [], lit: [] };
     const bx = (list, sx, sy, sz, x, y, z, ry = 0) => {

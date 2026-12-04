@@ -5,6 +5,7 @@ import { lod } from './lod.js';
 import { raycastDrawn, nearestVoxel, toSim } from './pickThings.js';
 import { freeGeometry } from './rendererSet.js';
 import { adaptFlame } from './flameLook.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * Their level of detail (render/lod.js), by size on the screen: 0 everything; 1 (under ~8 px)
@@ -92,8 +93,8 @@ export class TorchRenderer {
     this.group = new THREE.Group();
     scene.add(this.group);
     this.items = new Map();
-    this.iron = new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: 0.55, metalness: 0.8 });
-    this.pitch = new THREE.MeshStandardMaterial({ color: 0x140e09, roughness: 0.95, emissive: 0x9a2a05, emissiveIntensity: 0 });
+    this.iron = mat('iron', { color: 0x1c1a18, rough: 0.55, metal: 0.8, dirt: 0.3 });
+    this.pitch = mat('soot', { color: 0x140e09, rough: 0.95, emissive: 0x9a2a05, emissiveIntensity: 0 });
   }
 
   setWorld(world) {
@@ -129,7 +130,7 @@ export class TorchRenderer {
     const axis = top.clone().sub(foot).normalize();
     const headLow = top.clone().addScaledVector(axis, -0.13);
     const ringAt = foot.clone().lerp(top, 0.45);
-    const wood = new THREE.MeshStandardMaterial({ map: woodTex, color: woodTex ? 0xffffff : 0x5a3d22, roughness: 0.9 });
+    const wood = mat('wood', { map: woodTex, color: woodTex ? 0xffffff : 0x5a3d22, rough: 0.9, maps: false, dirt: 0.3 });
     const handle = between(new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.018, foot.distanceTo(headLow), 10), wood), foot, headLow);
     const head = between(new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.04, 0.13, 12), this.pitch.clone()), headLow, top);
     // cloth bands round the head
@@ -169,17 +170,17 @@ export class TorchRenderer {
     obj.position.set(ht.pos[0], ht.pos[1], ht.pos[2]);
     const wax = new THREE.Mesh(
       new THREE.CylinderGeometry(c.radius * 0.97, c.radius, c.height, 18),
-      new THREE.MeshStandardMaterial({ color: new THREE.Color(c.color ?? '#f2ede0'), roughness: 0.55, emissive: 0xffb060, emissiveIntensity: 0.05 }),
+      matUnique('organic', { color: new THREE.Color(c.color ?? '#f2ede0'), rough: 0.55, emissive: 0xffb060, emissiveIntensity: 0.05, rain: 0 }),
     );
     wax.position.y = -c.wick - c.height / 2;
-    const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, c.wick, 4), new THREE.MeshStandardMaterial({ color: 0x1a1410 }));
+    const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, c.wick, 4), mat('fabric', { color: 0x1a1410, maps: false, rain: 0 }));
     wick.position.y = -c.wick / 2;
     // (flameOnly: the candle itself is drawn by a model, only its flame is ours)
     wax.visible = wick.visible = !c.flameOnly;
     obj.add(wax, wick);
     const body = [wax, wick];
     if (c.holder !== false && !c.flameOnly) {
-      const dish = new THREE.Mesh(new THREE.CylinderGeometry(c.radius * 2.2, c.radius * 2.0, 0.012, 20), new THREE.MeshStandardMaterial({ color: 0xb8a888, roughness: 0.5, metalness: 0.4 }));
+      const dish = new THREE.Mesh(new THREE.CylinderGeometry(c.radius * 2.2, c.radius * 2.0, 0.012, 20), mat('pewter', { color: 0xb8a888, rough: 0.5, rain: 0 }));
       dish.position.y = -c.wick - c.height - 0.006;
       obj.add(dish);
       body.push(dish);

@@ -5,6 +5,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { adaptFlame } from './flameLook.js';
 import { raycastDrawn, nearestVoxel, nearestOf, toSim } from './pickThings.js';
 import { lcg } from '../sim/rng.js';
+import { mat } from './materials.js';
 
 /**
  * The gothic church (models/church.js) drawn over its voxels:
@@ -713,23 +714,24 @@ export class ChurchDrawing {
     this.t = 0;
     this.check = 0;
     const T = textures();
-    const std = (o) => new THREE.MeshStandardMaterial(o);
+    // (render/materials.js by kind; their own painted maps: the library's untextured)
+    const std = (kind, o) => mat(kind, o);
     this.M = {
-      stone: std({ map: T.stone, color: 0xe2d8c4, roughness: 0.9 }),
-      vault: std({ map: T.vault, color: 0xf0e8d8, roughness: 0.95, side: THREE.DoubleSide }),
-      rib: std({ map: T.stone, color: 0xcfc3aa, roughness: 0.85 }),
-      oak: std({ map: T.oak, color: 0xb59474, roughness: 0.85 }),
-      pole: std({ map: T.pole, color: 0xc4ab88, roughness: 0.9 }),
-      board: std({ map: T.board, color: 0xc49f74, roughness: 0.88 }),
-      pew: std({ map: T.oak, color: 0x6e4c32, roughness: 0.6 }),
-      iron: std({ color: 0x2a2826, roughness: 0.55, metalness: 0.75 }),
-      bronze: std({ color: 0x9a7440, roughness: 0.32, metalness: 0.9 }),
-      gold: std({ color: 0xd6aa48, roughness: 0.28, metalness: 1 }),
-      linen: std({ color: 0xf2efe6, roughness: 0.85 }),
-      wax: std({ color: 0xf3ead2, roughness: 0.6, emissive: 0x1a1408 }),
-      rope: std({ color: 0x9b8763, roughness: 1 }),
-      fir: std({ color: 0x2d5a2a, roughness: 0.9 }),
-      block: std({ map: T.stone, color: 0xece2cc, roughness: 0.9 }),
+      stone: std('stone', { map: T.stone, color: 0xe2d8c4, roughness: 0.9 }),
+      vault: std('plaster', { map: T.vault, color: 0xf0e8d8, roughness: 0.95, side: THREE.DoubleSide }),
+      rib: std('stone', { map: T.stone, color: 0xcfc3aa, roughness: 0.85 }),
+      oak: std('wood', { map: T.oak, color: 0xb59474, roughness: 0.85 }),
+      pole: std('wood', { map: T.pole, color: 0xc4ab88, roughness: 0.9 }),
+      board: std('wood', { map: T.board, color: 0xc49f74, roughness: 0.88 }),
+      pew: std('varnish', { map: T.oak, color: 0x6e4c32, roughness: 0.6 }),
+      iron: std('iron', { color: 0x2a2826, roughness: 0.55, metalness: 0.75 }),
+      bronze: std('bronze', { color: 0x9a7440, roughness: 0.32, metalness: 0.9 }),
+      gold: std('gold', { color: 0xd6aa48, roughness: 0.28, metalness: 1 }),
+      linen: std('fabric', { color: 0xf2efe6, roughness: 0.85 }),
+      wax: std('organic', { color: 0xf3ead2, roughness: 0.6, emissive: 0x1a1408 }),
+      rope: std('rope', { color: 0x9b8763, roughness: 1 }),
+      fir: std('foliage', { color: 0x2d5a2a, roughness: 0.9 }),
+      block: std('stone', { map: T.stone, color: 0xece2cc, roughness: 0.9 }),
     };
     // where the church stands: local -> world (to find its voxels), and the sun in its frame
     this.origin = new THREE.Vector3(...pr.p);
@@ -950,12 +952,11 @@ export class ChurchDrawing {
     inner.userData.base = sunFacing ? 1.9 : 1.0;
     this.glassInner.push(inner);
     // outside: dark, glossy coloured glass
-    const outer = new THREE.MeshStandardMaterial({ map: tex, color: 0x4a4a58, roughness: 0.12, metalness: 0.35, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.04 });
+    const outer = mat('glass', { map: tex, color: 0x4a4a58, rough: 0.12, metal: 0.35, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.04, transparent: false, opacity: 1, shadowSide: THREE.DoubleSide });
     const p = this.part(w.part);
     const mi = new THREE.Mesh(merged, inner);
     const mo = new THREE.Mesh(merged, outer);
     mi.userData.glass = true;
-    outer.shadowSide = THREE.DoubleSide;
     mo.castShadow = true; // the glass keeps the plain sun out: it comes in coloured (below)
     p.group.add(mi, mo);
     p.isGlass = true;
@@ -1342,7 +1343,7 @@ export class ChurchDrawing {
       const g = new THREE.CircleGeometry(S.symbol.r, 96);
       g.rotateX(-Math.PI / 2);
       g.translate(...S.symbol.c);
-      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.32, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+      const m = new THREE.Mesh(g, mat('stone', { map: tex, color: 0xffffff, rough: 0.32, metal: 0.05, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, rain: 0 }));
       m.receiveShadow = true;
       m.userData.floor = true;
       this.part('static').extra.push(m);

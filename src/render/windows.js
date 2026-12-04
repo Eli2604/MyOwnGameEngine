@@ -3,6 +3,7 @@ import { FRAMES, GLASS_TYPES, insideOutline, paneAt } from '../models/window.js'
 import { WATER_UNIFORMS } from './waterSurface.js';
 import { wearRain } from './glassRain.js';
 import { patchShader } from './shaderPatch.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * The windows (models/window.js, sim/windows.js) as they look: the frame round the opening (its
@@ -17,7 +18,7 @@ const hexRgb = (s) => {
 };
 
 function glassMaterial(colour, opacity) {
-  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(...colour), roughness: 0.04, metalness: 0, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false });
+  const m = matUnique('glass', { color: new THREE.Color(...colour), rough: 0.04, metal: 0, opacity, side: THREE.DoubleSide, depthWrite: false });
   patchShader(m, 'windows:20', (sh) => {
     sh.uniforms.uWSky = WATER_UNIFORMS.uWSky;
     sh.fragmentShader = sh.fragmentShader
@@ -118,10 +119,10 @@ export class WindowRenderer {
     const tri = new THREE.BufferGeometry();
     tri.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, -0.15, 0.5, 0, 0, -0.3, 0, 0.25], 3));
     tri.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-    const shardMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+    const shardMat = mat('glass', { color: 0xffffff, rough: 0.05, metal: 0.1, opacity: 0.55, side: THREE.DoubleSide, rain: 0 });
     this.tris = new THREE.InstancedMesh(tri, shardMat, 4000);
     this.tris.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(4000 * 3), 3);
-    this.cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.7, 1), new THREE.MeshStandardMaterial({ color: 0xd8eeec, roughness: 0.04, metalness: 0.55, transparent: true, opacity: 0.8 }), 4000); // (tempered cubes: their faces catch the sky, glittering where they lie)
+    this.cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.7, 1), mat('glass', { color: 0xd8eeec, rough: 0.04, metal: 0.55, opacity: 0.8, depthWrite: true, rain: 0 }), 4000); // (tempered cubes: their faces catch the sky, glittering where they lie)
     for (const m of [this.tris, this.cubes]) {
       m.count = 0;
       m.frustumCulled = false;
@@ -153,7 +154,7 @@ export class WindowRenderer {
       g.position.set(...W.origin);
       g.rotation.y = Math.atan2(-W.across[2], W.across[0]);
       const F = FRAMES[p.frame] ?? FRAMES.wood;
-      const fm = new THREE.MeshStandardMaterial({ color: new THREE.Color(...F.color), roughness: p.frame === 'aluminium' ? 0.35 : p.frame === 'steel' || p.frame === 'lead' ? 0.5 : 0.8, metalness: p.frame === 'aluminium' || p.frame === 'steel' ? 0.6 : 0 });
+      const fm = mat(p.frame === 'aluminium' ? 'aluminium' : p.frame === 'steel' ? 'paint' : p.frame === 'lead' ? 'iron' : 'wood', { color: new THREE.Color(...F.color), rough: p.frame === 'aluminium' ? 0.35 : p.frame === 'steel' || p.frame === 'lead' ? 0.5 : 0.8, metal: p.frame === 'aluminium' || p.frame === 'steel' ? 0.6 : 0, wear: p.frame === 'wood' || p.frame === 'steel' ? 0.15 : 0 });
       const t = p.frameWidth, d = Math.max(0.04, t * 0.8);
       const pts = outlinePoints(p);
       for (let k = 0; k + 1 < pts.length; k++) g.add(bar(pts[k], pts[k + 1], t, d, fm));

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { stsCrane, straddleCarrier, FT40, CH, CW } from '../models/port.js';
 import { TERMINAL, swayOf } from '../harbour/terminal.js';
+import { mat } from './materials.js';
 
 /**
  * The container terminal at work drawn (src/harbour/terminal.js, world.terminal), batched: a few
@@ -114,7 +115,7 @@ export class TerminalRenderer {
   make() {
     this.made = true;
     const C = TERMINAL.crane, K = TERMINAL.carrier;
-    const vc = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.45, ...o });
+    const vc = (o = {}) => mat('paint', { color: 0xffffff, vertexColors: true, rough: 0.55, metal: o.metalness ?? 0.45, wear: 0.2, dirt: 0.25 });
     const inst = (geo, mat, n, shadow = true) => {
       const m = new THREE.InstancedMesh(geo, mat, n);
       m.count = 0;
@@ -135,9 +136,9 @@ export class TerminalRenderer {
     ]), vc({ metalness: 0.3 }), 8);
     const car = straddleCarrier.build(defaults(straddleCarrier, { bare: true }), { rng: fixedRng, h: 1 });
     this.carriers = inst(primsGeometry(car.prims), vc(), 16);
-    this.spreaders = inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xe0b52a, roughness: 0.5, metalness: 0.4 }), 32);
-    this.ropes = inst(new THREE.CylinderGeometry(1, 1, 1, 5).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0x303030, roughness: 0.6, metalness: 0.6 }), 96, false);
-    this.boxes = inst(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ map: ribTexture(), roughness: 0.62, metalness: 0.35 }), MAXBOX);
+    this.spreaders = inst(new THREE.BoxGeometry(1, 1, 1), mat('paint', { color: 0xe0b52a, rough: 0.5, metal: 0.4, wear: 0.25, dirt: 0.2 }), 32);
+    this.ropes = inst(new THREE.CylinderGeometry(1, 1, 1, 5).translate(0, 0.5, 0), mat('iron', { color: 0x303030, rough: 0.6, metal: 0.6, maps: false }), 96, false);
+    this.boxes = inst(new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), mat('paint', { color: 0xffffff, map: ribTexture(), rough: 0.62, metal: 0.35, wear: 0.2, dirt: 0.2 }), MAXBOX);
     void K;
   }
 

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MAT } from '../sim/materials.js';
 import { addPatterns, PATTERN_OF_MAT } from './patterns.js';
 import { patchShader } from './shaderPatch.js';
+import { matUnique } from './materials.js';
 
 /**
  * The vault of the underground church (models/cryptChapel.js) drawn smooth: at its 0.2 m
@@ -83,10 +84,11 @@ export function buildCryptVault(pr) {
   }
   // the dressed-stone pattern, as on the voxels
   geo.setAttribute('aPat', new THREE.Float32BufferAttribute(new Float32Array(pos.length / 3).fill(PATTERN_OF_MAT[MAT.ashlar]), 1));
-  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.62, 0.57, 0.46), roughness: 0.9, side: THREE.DoubleSide });
-  patchShader(mat, 'cryptVault:86', (sh) => addPatterns(sh, false));
-  mat.customProgramCacheKey = () => 'crypt-vault-v1';
-  const mesh = new THREE.Mesh(geo, mat);
+  // (the library's stone, untextured: its own dressed-stone pattern, render/materials.js; one of its own: patched)
+  const vault = matUnique('stone', { color: new THREE.Color(0.62, 0.57, 0.46), rough: 0.9, side: THREE.DoubleSide, maps: false, vary: 0, rain: 0 });
+  patchShader(vault, 'cryptVault:86', (sh) => addPatterns(sh, false));
+  vault.customProgramCacheKey = () => 'crypt-vault-v1';
+  const mesh = new THREE.Mesh(geo, vault);
   mesh.receiveShadow = true;
   mesh.userData.noShadow = false;
   g.add(mesh);

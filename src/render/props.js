@@ -17,6 +17,7 @@ import { GreatHallDrawing } from './greatHall.js';
 import { ClimbGymDrawing } from './climbGym.js';
 import { OfficeDress } from './officeDress.js';
 import { colossusFigure } from './colossusFigure.js';
+import { mat } from './materials.js';
 
 /** Props' level of detail: the sizes on the screen (px) where they drop their shadow, and drop out. */
 export const PROP_LOD = [24, 1];
@@ -60,14 +61,14 @@ export class PropsRenderer {
     this.group = new THREE.Group();
     scene.add(this.group);
     this.spin = [];
-    const std = (color, roughness = 0.6, metalness = 0.3) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+    // (render/materials.js: painted steel, black hardware, bare steel, rubber)
     this.m = {
-      grey: std(0x7d8186),
-      dark: std(0x2a2c2e, 0.7, 0.4),
-      metal: std(0x9a9ea2, 0.4, 0.8),
-      black: std(0x121212, 0.9, 0.1),
-      white: std(0xdedede, 0.6, 0.1),
-      net: new THREE.MeshStandardMaterial({ color: 0x3c3f42, roughness: 0.9, transparent: true, opacity: 0.55, side: THREE.DoubleSide }),
+      grey: mat('paint', { color: 0x7d8186, rough: 0.55, metal: 0.3, wear: 0.2, dirt: 0.2 }),
+      dark: mat('gunmetal', { color: 0x2a2c2e, rough: 0.7, metal: 0.4, dirt: 0.2 }),
+      metal: mat('steel', { color: 0x9a9ea2, rough: 0.4, dirt: 0.15 }),
+      black: mat('rubber', { color: 0x121212, rough: 0.9 }),
+      white: mat('paint', { color: 0xdedede, rough: 0.55, wear: 0.15, dirt: 0.2 }),
+      net: mat('fabric', { color: 0x3c3f42, rough: 0.9, opacity: 0.55, depthWrite: true, side: THREE.DoubleSide }),
     };
   }
 
@@ -223,7 +224,7 @@ export class PropsRenderer {
           for (const s of [-1, 1]) this.mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.4, 4), M.black, g, 0, y + 0.7, (s * w) / 2);
         }
         this.mesh(new THREE.CylinderGeometry(0.02, 0.03, 2.5, 6), M.black, g, 0, h + 1.25, 0); // top antenna
-        this.mesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshStandardMaterial({ color: 0xff2020, emissive: 0xff2020, emissiveIntensity: 1.5 }), g, 0, h + 2.55, 0);
+        this.mesh(new THREE.SphereGeometry(0.07, 8, 6), mat('plastic', { color: 0xff2020, emissive: 0xff2020, emissiveIntensity: 1.5 }), g, 0, h + 2.55, 0);
         return g;
       }
       case 'radarArray': {
@@ -289,7 +290,7 @@ export class PropsRenderer {
         // a painted number on the deck
         const t = canvasText(pr.text ?? '68', pr.w ?? 6, pr.h ?? 4);
         if (!t) return null;
-        const m = this.mesh(new THREE.PlaneGeometry(pr.w ?? 6, pr.h ?? 4), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 }), g, 0, 0.02, 0);
+        const m = this.mesh(new THREE.PlaneGeometry(pr.w ?? 6, pr.h ?? 4), mat('paint', { map: t, transparent: true, depthWrite: true, rough: 0.8, polygonOffset: true, polygonOffsetFactor: -2 }), g, 0, 0.02, 0);
         m.rotation.x = -Math.PI / 2;
         m.rotation.z = pr.turn ?? 0;
         return g;
@@ -325,7 +326,7 @@ export class PropsRenderer {
         t.generateMipmaps = true;
         t.minFilter = THREE.LinearMipmapLinearFilter;
         // (worn paint on a steel deck: matt, a little rougher than the deck's own)
-        const m = this.mesh(new THREE.PlaneGeometry(L, B), new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.45, roughness: 0.82, metalness: 0.05, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), g, L / 2, 0.012, B / 2);
+        const m = this.mesh(new THREE.PlaneGeometry(L, B), mat('paint', { map: t, alphaTest: 0.45, rough: 0.82, metal: 0.05, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), g, L / 2, 0.012, B / 2);
         m.rotation.x = -Math.PI / 2;
         m.receiveShadow = true;
         m.userData.decal = true;
@@ -335,7 +336,7 @@ export class PropsRenderer {
         // a helicopter spot's number painted in its ring (the ring itself is the deck's voxels)
         const t = canvasText(pr.text ?? 'H', 2.6, 2.6, '#f0d22a');
         if (!t) return null;
-        const m = this.mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 }), g, 0, 0.02, 0);
+        const m = this.mesh(new THREE.PlaneGeometry(2.6, 2.6), mat('paint', { map: t, transparent: true, depthWrite: true, rough: 0.8, polygonOffset: true, polygonOffsetFactor: -2 }), g, 0, 0.02, 0);
         m.rotation.x = -Math.PI / 2;
         m.rotation.z = Math.PI / 2;
         return g;
