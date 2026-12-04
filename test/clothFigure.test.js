@@ -41,7 +41,7 @@ const settle = async (f) => {
   }
 };
 
-test('his garments over his bare body: skinned with his body’s inverses, his old painted clothes far off, put back without them', async () => {
+test('his garments over his bare body: skinned with his body’s inverses, baked over its far set far off (PLAN3 ED), put back without them', async () => {
   // (his far meshes: the low assets' own, as a figure from the game's assets has them)
   const f = new OperatorFigure({ ...A, lo: A });
   const inv = f.skel.boneInverses.map((m) => m.clone());
@@ -67,12 +67,14 @@ test('his garments over his bare body: skinned with his body’s inverses, his o
   f.update(1 / 30);
   assert.equal(f.cloth.stats().mode, 'baked');
   assert.ok(f.cloth.items.every((it) => it.mesh.visible));
-  // far: his low meshes, the old painted clothes, no garments
+  // far (render/people.js level 1): his low meshes the bare body's far set, the garments baked over it (a robe
+  // stays a robe: it was the outfit's cone and his old painted clothes)
   f.setDetail(false);
   f.update(1 / 30);
-  assert.equal(f.cloth.stats().mode, 'painted');
-  assert.ok(f.cloth.items.every((it) => !it.mesh.visible), 'not drawn far off');
-  assert.equal(body.geometry, A.person[0], 'his old body far off');
+  assert.equal(f.cloth.stats().mode, 'baked');
+  assert.ok(f.cloth.items.every((it) => it.mesh.visible), 'drawn far off too');
+  assert.notEqual(body.geometry, A.person[0], 'not his old painted body far off');
+  assert.equal(legs.geometry.attributes.position.count, 0, 'nor its trousers and boots');
   f.setDetail(true);
   f.update(1 / 30);
   assert.equal(f.cloth.stats().mode, 'baked');
@@ -298,7 +300,7 @@ test('the cost of a clothed man per frame (node): the baked drape costs no more 
     dressed.cloth.force = 60;
     dressed.setDetail(false);
     const far = best(dressed);
-    assert.equal(dressed.cloth.stats().mode, 'painted');
+    assert.equal(dressed.cloth.stats().mode, 'baked');
     dressed.setDetail(true);
     // near, a coat's tails live at medium
     const coat = new OperatorFigure(A);

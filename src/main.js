@@ -64,6 +64,8 @@ import { interiorsNear } from './city/cityPlace.js';
 import { startRiot } from './city/riot.js';
 import { installCustom } from './ai/customAnims.js';
 import { installCrewClips, crewReady } from './render/frigateCrew.js';
+import { anatReady } from './operator/clothFigure.js';
+import { people } from './render/people.js';
 import { IntroPlayer } from './intro/introPlayer.js';
 import { OFFICE_FILM } from './office/officeFilm.js';
 import { officeScript } from './office/officeScript.js';
@@ -1970,6 +1972,8 @@ function playIntro() {
     },
     held: () => loading.busy,
     ready: () => figuresStatus().ready,
+    // (the figures still coming: their sculpt out and its workers heard from lately; a stalled one does not hold the film)
+    busy: () => figuresBusy(),
     onEnd: () => (intro = null),
     // (the office movie: the same player with its own director and script, src/office/officeFilm.js)
   }, filmOfScene(scene)).start();
@@ -2009,7 +2013,8 @@ function figuresStatus() {
   // (no one to draw yet, loaded or not loading: ready. A scene opened in the same page after one with
   // people (the showcase: main.js openPage) has them loaded, opLoading left on; its own people come
   // with its first step, which waits on this: it waited the full SETTLE_FIGS_S for nothing)
-  const people = { loading: !!E.opLoading && !E.op, ready: E.opNeeded ? !!E.op : !E.opLoading || !!E.op, lo: !!E.op?.lo, ms: E.opTimes };
+  // (and the bare body under clothes by patterns, where anyone wears them: render/enemies.js anatNeeded; a robe was the outfit's cone till then)
+  const people = { loading: !!E.opLoading && !E.op, ready: E.opNeeded ? !!E.op && (!E.anatNeeded || anatReady()) : !E.opLoading || !!E.op, lo: !!E.op?.lo, anat: E.anatNeeded ? anatReady() : null, ms: E.opTimes };
   // (what the figures' sculpt still waits on: each part out, how long, how long its worker has been silent; the
   // workers given up and tried again (operator/rig.js SCULPT_WATCH); none: the compile then (ms.compiled))
   const sc = sculptStatus();
@@ -2019,6 +2024,14 @@ function figuresStatus() {
   // (and the world's surface meshed, every program in: render/sceneReady.js)
   const all = sceneStatus({ figures: { ready: people.ready && crews.every((c) => c.ready) }, asyncCompile: view.asyncCompile, surface: view.surface });
   return { ready: all.ready, people, crews, compiling: all.compiling, surface: all.surface };
+}
+
+/** Whether the figures are still coming (not in, their sculpt's parts out with a worker heard from in the last 20 s): the film's start holds on (src/intro/filmHold.js busyMax). */
+function figuresBusy() {
+  const s = figuresStatus();
+  if (s.ready) return false;
+  const sc = sculptStatus();
+  return (s.people.loading || s.people.anat === false || s.crews.some((c) => c.loading)) && (sc.pending.length === 0 || sc.pending.some((p) => p.quiet < 20));
 }
 
 /** The scene all in (figuresStatus: the figures, the world's surface, every program compiled): for captures and the loading screen. */
@@ -2153,4 +2166,4 @@ if (qs.get('scene') && !qs.get('scenario')) {
   (/[/.]/.test(s) ? F.openUrl(s, { as, ask: false, walk: !!qs.get('walk') }) : F.openExample(s, { as, ask: false, walk: !!qs.get('walk') })).catch((e) => toast(`Could not open ${s}: ${e.message}`));
 }
 
-window.fire = { sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };
+window.fire = { people, sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };

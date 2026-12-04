@@ -99,9 +99,10 @@ export class IntroPlayer {
       if (kind === 'script' && !this.done) this.skip();
     };
     D.playScript(this);
-    // (and held at its start till the scene is all in, the figures too (ctx.ready; at most 40 s): the loading
-    // screen gives up on the figures after its own 20 s, and the film began with them still the stand-ins)
-    if (C.ready) this.hold.start('ready', { max: 40 });
+    // (and held at its start till the scene is all in, the figures too (ctx.ready; at most 40 s, or 150 s while their
+    // sculpt still moves on: ctx.busy): the loading screen gives up on the figures after its own 20 s, and the film
+    // began with them still the stand-ins, and the spell hall's with its magicians in the outfit's cone)
+    if (C.ready) this.hold.start('ready', { max: 40, busyMax: 150 });
     return this;
   }
 
@@ -119,7 +120,7 @@ export class IntroPlayer {
     const place = I.stage.current?.();
     if (this.placeSeen != null && place !== this.placeSeen && !this.hold.held) this.hold.start('place', { max: 25 });
     this.placeSeen = place;
-    if (this.hold.update(this.ctx.ready ? !!this.ctx.ready() : true)) dt = 0;
+    if (this.hold.update(this.ctx.ready ? !!this.ctx.ready() : true, !!this.ctx.busy?.())) dt = 0;
     try {
       I.update(Math.min(0.1, dt));
     } catch (err) {

@@ -13,10 +13,11 @@ import { patchShader } from '../render/shaderPatch.js';
  * Cloth by patterns on a figure (the sculpting tool's phase 4; the patterns sim/clothPattern.js, the
  * drape sim/clothDrape.js): his garments from his looks (`looks.cloth`) drawn over his bare body.
  *  - **The body under them**: the bare anatomical body (operator/rig.js loadAnatAssets, made once in
- *    workers when the first clothed man is seen; till then, and for whoever has no pattern, his old
- *    clothes painted on the soldier's body): his person's meshes (`fig.A`) swapped for the bare ones
- *    near the camera; his far ('low') meshes keep the old painted clothes (the crowd's level of
- *    detail: the garments are not drawn there).
+ *    workers when the first clothed man is seen, or ahead with the scene's figures: prefetchAnat; till
+ *    then, and for whoever has no pattern, his old clothes painted on the soldier's body): his person's
+ *    meshes (`fig.A`) swapped for the bare ones, and his far ('low') ones for the bare body's far set
+ *    (sculpted after it): past the detail distance (render/people.js level 1) the garments are baked
+ *    over it, so a robe is a robe at any distance a full figure is drawn (it was the outfit's cone).
  *  - **The baked drape** (most of the time): each garment draped once per design (his clothes and his
  *    build: cached, shared by every figure of the same) and skinned to his skeleton as his body is
  *    (bound with his body's inverses, so phase 1's bone maps carry it). Nothing runs per frame for it.
@@ -34,6 +35,7 @@ import { patchShader } from '../render/shaderPatch.js';
  *  - **Gloves**: his gloved hands (the soldier's), not a mesh of their own.
  *
  *   attachCloth(fig, looks, loadAnat) → fig.cloth (a ClothRig) or null
+ *   prefetchAnat(loadAnat), anatReady()  the bare body sculpted ahead (the scene's figures loading)
  *   clothMaterial(g)          a garment's material (its colour, print, weave; wet and snow)
  *   drapedPiece(fig, g, opts) a single garment draped and skinned on a figure (a period outfit's apron,
  *                             a knight's tabard: operator/rig.js buildOutfit), cached by its design
@@ -225,6 +227,20 @@ const EMPTY = (() => {
 const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _inv = new THREE.Matrix4(), _hp = new THREE.Vector3();
 /** (the anatomical body for whoever wears patterns: loaded once, shared) */
 let ANAT = null, ANAT_P = null;
+/** (and its far set, sculpted after it: under the baked garments past the detail distance, render/people.js level 1) */
+let ANAT_LO = null, ANAT_LO_P = null;
+/**
+ * The bare body sculpted ahead (render/enemies.js: a scene whose people wear clothes by patterns starts it with
+ * the soldier's, so the garments are on when the figures come in: PLAN3 ED); → Promise. ready(): whether it is in.
+ */
+export function prefetchAnat(loadAnat, lod = 'game') {
+  if (!ANAT_P && loadAnat) {
+    ANAT_P = Promise.resolve(loadAnat({ lod, sync: typeof Worker === 'undefined' })).then((A) => (ANAT = A));
+    ANAT_LO_P = ANAT_P.then(() => loadAnat({ lod: 'low', sync: typeof Worker === 'undefined' })).then((A) => (ANAT_LO = A), () => null);
+  }
+  return ANAT_P;
+}
+export const anatReady = () => !!ANAT;
 
 /**
  * A figure's clothes by patterns (fig.cloth). set(looks.cloth, body), update(dt) each frame (after
@@ -292,15 +308,18 @@ export class ClothRig {
     const fig = this.fig;
     if (!this.items.length) return;
     if (!ANAT) {
-      if (!ANAT_P && this.loadAnat) {
-        const lod = fig.A?.lod ?? 'game';
-        ANAT_P = Promise.resolve(this.loadAnat({ lod, sync: typeof Worker === 'undefined' })).then((A) => (ANAT = A));
-      }
+      if (!ANAT_P && this.loadAnat) prefetchAnat(this.loadAnat, fig.A?.lod ?? 'game');
       ANAT_P?.then(() => this.items.length && this.bareOn());
       return;
     }
     const A0 = fig.A.clothBase ?? fig.A;
-    fig.A = { ...A0, person: [ANAT[0], EMPTY, ANAT[2], this.gloves ? A0.person[3] : ANAT[3]], clothBase: A0 };
+    // (far, his low meshes: the bare body's far set when it is in, else his old low ones; the garments baked over either)
+    const lo = A0.lo && ANAT_LO ? { ...A0.lo, person: [ANAT_LO[0], EMPTY, ANAT_LO[2], this.gloves ? A0.lo.person[3] : ANAT_LO[3]] } : A0.lo;
+    if (!ANAT_LO && ANAT_LO_P && !this.loWait) {
+      this.loWait = true;
+      ANAT_LO_P.then(() => this.items.length && this.bare && this.bareOn());
+    }
+    fig.A = { ...A0, person: [ANAT[0], EMPTY, ANAT[2], this.gloves ? A0.person[3] : ANAT[3]], clothBase: A0, lo };
     this.retake();
   }
   bareOff() {
@@ -382,9 +401,10 @@ export class ClothRig {
       const legs = (this.legs ??= fig.lod?.find(([, k, i]) => k === 'person' && i === 1)?.[0]);
       if (legs && legs.geometry !== fig.A.person[1]) this.retake();
     }
-    // far (his low meshes) or not yet bare: his old painted clothes, no garments
+    // not yet bare: his old painted clothes, no garments; far (his low meshes, render/people.js level 1): the
+    // garments baked over the bare body's far set (a robe stays a robe: it was the outfit's low-poly cone)
     const L = clothLod(LIVE.cloth ?? 1, this.distance(), LIVE.clothNear ?? 4);
-    const mode = !bare || !fig.detail || !this.on ? 'painted' : L.mode;
+    const mode = !bare || !this.on ? 'painted' : !fig.detail ? 'baked' : L.mode;
     if (mode !== this.mode) {
       this.mode = mode;
       for (const it of this.items) {
