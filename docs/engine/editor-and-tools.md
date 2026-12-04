@@ -883,6 +883,30 @@ editor built as one file, `scripts/build-rig-artifact.mjs`) through the page's `
 capability, which asks the viewer (publish it with `capabilities: { downloads: true }`); anywhere
 else by a download link as before.
 
+### The panels' DOM helpers (src/ui/dom.js; PLAN3 EH)
+
+The editor's and the Rig's panels built their elements with their own copies of the same helpers
+(the [audit](engine-audit.md#23-editor-panel-helpers-p3-s)'s #23): `el()` in 8 editor files (cinema
+panel, editor, file menu, film pane, model library, patrol panel, terrain mode and panel), a
+props-style `el()` in 4 of the Rig's (face, groom, sculpt, weather), `mk()` in 12 (the animation and
+clip editors, the soundtrack, the groups' and objects' panels, the props, the agent, attach, parts
+and overlay panels, the clip transport, the stage), `slider()` in 9. Now one module:
+
+| call | what |
+|---|---|
+| `el(tag, attrs, ...kids)` | attributes: `class`, `style` (css text), `html`, `on…` listeners, `true` an empty attribute, `false`/`null` left out; kids flattened, `null`/`false` left out (a `false` child was written as the text "false" by some copies), text as text |
+| `h(tag, props, ...kids)` | the element's own properties assigned (`className`, `textContent`, `type`, `value`…) |
+| `mk(tag, cls, ...kids)` | a class and its text (one string or number) or its children |
+| `slider(label, { value, min, max, step, show, id, rowId, title, cls, out, live, commit }, on, { onStart })` | a labelled range and its read-out; `on(v, false)` while it moves (`live`), `on(v, true)` when let go (`commit`); `.set(v)`, `.input` |
+
+The panels' own `slider` signatures stay as one-line adapters onto it (their call sites unchanged);
+the animation and clip editors' (`ae-sl`, a `<b>` read-out, the editing held off the ticks), the groups'
+and objects' (`sl`, the raw value), the groom's, sculpt's and face's (live and committed), the weather's
+(its row's `data-id`). Left: rig/clothPanel.js (the cloth's own work, another branch), story/conversationEditor.js
+(its `el` sets a property where the element has one: a third rule), and the Rig's and the editor's outliners
+are not yet through ui/navPane.js `createNavPane` (the help's tree with its search; the film pane uses its
+word search). test/smallMerges.test.js checks the four on the test DOM.
+
 ## Agents and squads (the Rig)
 
 The Rig makes **named agents** (ai/agents.js): a foot soldier, a knight, a sniper, a medic… all of

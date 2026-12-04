@@ -5,6 +5,7 @@ import { SQUAD_TREE, squadPreset } from '../ai/squadSkills.js';
 import { openOverlay } from '../ui/overlay.js';
 import { mountAnimations } from '../editor/animations.js';
 import { mountBodySection } from './bodyPanel.js';
+import { mk } from '../ui/dom.js';
 
 /**
  * The Rig's agent (PLAN3 V; the named agents of the Rig's picker): one agent of the library
@@ -42,12 +43,6 @@ export function mountAgentPanel(el, o) {
   let pending = null;
   let state = 'none';
   const delay = o.delay ?? 300;
-  const mk = (tag, cls, text) => {
-    const x = document.createElement(tag);
-    if (cls) x.className = cls;
-    if (text != null) x.textContent = text;
-    return x;
-  };
   const field = (label, input) => {
     const r = mk('label', 'sl ag');
     r.append(mk('span', null, label), input);

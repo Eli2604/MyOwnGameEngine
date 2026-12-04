@@ -1,4 +1,5 @@
 import { ADJ_BONES, BONE_LABELS, IK_TARGETS, ROOT_CHANNELS, PREVIEW_RATES, normalizeAdjust, isDefaultAdjust, evalKeys, setKey, removeKey, keyAt, periodOf, loopsOf, easeInverse } from '../operator/animAdjust.js';
+import { mk, slider as rangeRow } from '../ui/dom.js';
 
 /**
  * The animation editor (the Rig: ✏️ Edit on an animation's card; rig/overlays.js openAnimEditor,
@@ -45,12 +46,6 @@ export function mountAnimEditor(el, o) {
     o.changed?.();
     drawMarks();
   };
-  const mk = (tag, cls, text) => {
-    const x = document.createElement(tag);
-    if (cls) x.className = cls;
-    if (text != null) x.textContent = text;
-    return x;
-  };
   const btn = (label, fn, title = '', cls = '') => {
     const b = mk('button', cls, label);
     b.type = 'button';
@@ -59,30 +54,8 @@ export function mountAnimEditor(el, o) {
     return b;
   };
   /** A slider with its value shown; on(v) as it moves. */
-  const slider = (label, { min, max, step, value, show = (v) => fmt(v), id }, on) => {
-    const r = mk('label', 'ae-sl');
-    const s = mk('span', null, label);
-    const i = document.createElement('input');
-    i.type = 'range';
-    i.min = min;
-    i.max = max;
-    i.step = step;
-    i.value = value;
-    if (id) i.dataset.id = id;
-    const b = mk('b', null, show(+value));
-    i.addEventListener('input', () => {
-      st.editing = 8; // (the ticks leave it alone while it is being moved)
-      b.textContent = show(+i.value);
-      on(+i.value);
-    });
-    r.append(s, i, b);
-    r.set = (v) => {
-      i.value = v;
-      b.textContent = show(+v);
-    };
-    r.input = i;
-    return r;
-  };
+  // (ui/dom.js slider: the clip's editing held off the ticks while it is moved)
+  const slider = (label, { min, max, step, value, show = (v) => fmt(v), id }, on) => rangeRow(label, { value, min, max, step, show, id, cls: 'ae-sl', out: 'b' }, on, { onStart: () => (st.editing = 8) });
   const check = (label, value, on, id) => {
     const r = mk('label', 'ae-ck');
     const i = document.createElement('input');

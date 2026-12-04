@@ -16,6 +16,7 @@ import { ATTACH, GL, fits, normalizeAttach, attachSummary, attachEffects } from 
 import { PRIMARY } from '../ai/loadout.js';
 import { attachToFigure } from '../operator/attachMeshes.js';
 import { knows as knowsAct } from '../ai/skills.js';
+import { mk } from '../ui/dom.js';
 
 /** May he fit it (his tree, when he has one)? '' if so, else why not. */
 export function attachWhyNot(m, gun, slot, value, knows = knowsAct) {
@@ -39,12 +40,6 @@ export function drawAttachments(e) {
 export function mountAttachPanel(box, o = {}) {
   if (!box || typeof document === 'undefined') return { refresh() {} };
   const knows = o.knows ?? knowsAct;
-  const mk = (tag, cls, text) => {
-    const el = document.createElement(tag);
-    if (cls) el.className = cls;
-    if (text != null) el.textContent = text;
-    return el;
-  };
   box.replaceChildren();
   box.appendChild(mk('summary', 'lab', 'Attachments (on the primary)'));
   const body = mk('div');

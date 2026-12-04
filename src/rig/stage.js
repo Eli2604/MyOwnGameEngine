@@ -88,6 +88,7 @@ import { cueSinkFor } from '../audio/cueSounds.js';
 import { mountSoundtrack } from '../editor/soundtrackPanel.js';
 import GUI from 'lil-gui';
 import { routeToggleButton } from '../ui/routeToggle.js';
+import { mk } from '../ui/dom.js';
 
 /* Layout: full-bleed field; tabbed control panel docked left; FPS readout top-right; build progress centered */
 const CSS = `
@@ -3194,12 +3195,6 @@ export function mountRig(root, opts = {}) {
    */
   function edRefresh() {
     if (!ED || !edReady) return;
-    const mk = (tag, cls, ...kids) => {
-      const x = document.createElement(tag);
-      if (cls) x.className = cls;
-      x.append(...kids.filter((k) => k != null));
-      return x;
-    };
     const btn = (cls, title, fn, ...kids) => {
       const b = mk('button', cls, ...kids);
       if (title) b.title = title;

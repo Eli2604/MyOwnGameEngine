@@ -221,7 +221,7 @@ One line each; the details are under the phase.
   - **A body flung** (P3, M; [audit](engine/engine-audit.md#20-a-body-flung-p3-m)): one `fling` for sim/thrown.js, bodyRagdoll throwBody, deckRagdoll.
   - **Poses and frames** (P3, M; [audit](engine/engine-audit.md#21-poses-and-frames-p3-m)): a `Pose { p, q }` for ~10 per-kind toWorld/toLocal/Rot functions.
   - ~~**Worker pools** (P3, S; [audit](engine/engine-audit.md#22-worker-pools-p3-s)): one pool for 8 worker factories.~~ Done (EH, branch `smallMerges`: ui/workers.js, one pool sized by the machine, cancelled on a scene change).
-  - **Editor panel helpers** (P3, S; [audit](engine/engine-audit.md#23-editor-panel-helpers-p3-s)): ui/controls.js for `el()` ×8, `mk()` ×32, `slider()` ×9; panes through navPane.
+  - ~~**Editor panel helpers** (P3, S; [audit](engine/engine-audit.md#23-editor-panel-helpers-p3-s)): ui/controls.js for `el()` ×8, `mk()` ×32, `slider()` ×9~~ Done (EH, branch `smallMerges`: ui/dom.js `el`, `h`, `mk`, `slider`); left: the Rig's and the editor's panes through navPane.
   - **Browser storage** (P4, S; [audit](engine/engine-audit.md#24-browser-storage-p4-s)): every IndexedDB use through `openKvStore` (5 openers).
 - **Engine stability hazards (audit 2026-12-04)** ([docs/engine/engine-audit.md](engine/engine-audit.md#stability-hazards)):
   - ~~`world.events` is never trimmed in a scene (sim/world.js:169) and main.js `eventRows` filters all of it every HUD update.~~ Done (DZ, branch `simCore`: sim/events.js, bounded; the HUD through a cursor).

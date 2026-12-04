@@ -199,3 +199,47 @@ test('workers: one pool, sized by the machine, task kinds sharing it, cancelled 
   // no workers at all (node): nothing sent
   assert.equal(new WorkerPool({ on: false }).kind('x', { make: () => ({}) }).send('x', {}), 0);
 });
+
+import { installFakeDom } from './fakeDom.js';
+
+test('editor panel helpers: one el, h, mk and slider (ui/dom.js)', async () => {
+  installFakeDom();
+  const { el, h, mk, slider } = await import('../src/ui/dom.js');
+  let clicked = 0;
+  const b = el('button', { class: 'pill', title: 'Go', disabled: true, hidden: false, 'data-id': 'go', onclick: () => clicked++ }, 'Go ', 3, null, false, [mk('i', 'ic', '▶')]);
+  assert.equal(b.className, 'pill');
+  assert.equal(b.getAttribute('title'), 'Go');
+  assert.equal(b.getAttribute('disabled'), '');
+  assert.equal(b.getAttribute('hidden'), null, 'false: left out');
+  assert.equal(b.children.length, 3, 'two texts and the icon; null and false left out');
+  b.click();
+  assert.equal(clicked, 1);
+  const p = h('div', { className: 'lab', textContent: 'Head' });
+  assert.ok(p.className === 'lab' && p.textContent === 'Head');
+  const m = mk('span', 'x', 'text');
+  assert.ok(m.className === 'x' && m.textContent === 'text');
+  assert.equal(mk('div', 'row', mk('b'), mk('i')).children.length, 2, 'children');
+  // the slider: its read-out, live while moved and once let go, set from outside
+  const got = [];
+  let started = 0;
+  const s = slider('Size', { value: 0.5, min: 0, max: 1, step: 0.1, show: (v) => v.toFixed(1), id: 'size', rowId: 'row-size', commit: true }, (v, done) => got.push([v, done]), { onStart: () => started++ });
+  assert.equal(s.className, 'sl');
+  assert.equal(s.dataset.id, 'row-size');
+  assert.equal(s.input.dataset.id, 'size');
+  s.input.value = '0.7';
+  s.input.dispatch('input');
+  s.input.dispatch('change');
+  assert.deepEqual(got, [[0.7, false], [0.7, true]]);
+  assert.equal(started, 1);
+  assert.equal(s.children[2].textContent, '0.7');
+  s.set(0.2);
+  assert.equal(s.children[2].textContent, '0.2');
+  // one told only when let go (the cloth's)
+  const late = [];
+  const c = slider('Fit', { value: 0, min: -1, max: 1, step: 0.1, live: false, commit: true }, (v) => late.push(v));
+  c.input.value = '0.3';
+  c.input.dispatch('input');
+  assert.equal(late.length, 0);
+  c.input.dispatch('change');
+  assert.deepEqual(late, [0.3]);
+});

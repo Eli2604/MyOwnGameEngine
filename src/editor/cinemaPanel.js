@@ -40,6 +40,7 @@ import { controlPoints, carry, uncarry, pathPolyline, measured, pathDuration } f
 import { toLocal, flattenObjects } from '../models/composite.js';
 import { FilmPane } from './filmPane.js';
 import { beatTimes, cueTime, moveCue, actionText, condText } from '../cinema/filmScript.js';
+import { el } from '../ui/dom.js';
 
 const SEL_COLOR = 0xffa040;
 const CAM_COLOR = 0xe8eef8;
@@ -51,16 +52,6 @@ const r2 = (v) => +(+v).toFixed(2);
 const r3 = (v) => +(+v).toFixed(3);
 const TR_ICON = { cut: '|', dissolve: '⋈', fade: '◐' };
 
-const el = (tag, attrs = {}, ...kids) => {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') e.className = v;
-    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of kids.flat()) if (c != null) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
-  return e;
-};
 
 export class CinemaEditing {
   constructor(ed) {

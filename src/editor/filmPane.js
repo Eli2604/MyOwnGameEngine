@@ -26,18 +26,8 @@ import { LOOK_NAMES, lookName, lookNamed } from '../cinema/filmLook.js';
 import { addClip, clipEnd, sortClips } from '../cinema/timeline.js';
 import { nextCameraName } from '../cinema/sequence.js';
 import { defaultParams } from '../models/index.js';
+import { el } from '../ui/dom.js';
 
-const el = (tag, attrs = {}, ...kids) => {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (v == null || v === false) continue;
-    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-    else if (k === 'html') e.innerHTML = v;
-    else e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of kids.flat()) if (c != null && c !== false) e.append(c);
-  return e;
-};
 const r2 = (v) => +(+v).toFixed(2);
 const STORE = 'filmPane';
 const store = {

@@ -27,18 +27,8 @@ import { MATERIALS, MAT } from '../sim/materials.js';
 import { searchLibrary, PART_MATERIALS, COLLISION_MODES, UP_AXES, normalizeEntry, shapeCells } from '../models/modelLibrary.js';
 import { meshParts, computeShape, placedModel, collectTriangles, MODEL_EXT, EXTRA_EXT } from '../models/meshTools.js';
 import { importedParams } from '../models/imported.js';
+import { el } from '../ui/dom.js';
 
-const el = (tag, attrs = {}, ...kids) => {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') e.className = v;
-    else if (k === 'style') e.style.cssText = v;
-    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of kids.flat()) if (c != null) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
-  return e;
-};
 const ACCEPT = [...MODEL_EXT, ...EXTRA_EXT].map((x) => `.${x}`).join(',');
 const matLabel = (m) => MATERIALS[MAT[m]]?.label ?? m;
 const matColor = (m) => new THREE.Color(...(MATERIALS[MAT[m]]?.color ?? [0.6, 0.6, 0.6]));

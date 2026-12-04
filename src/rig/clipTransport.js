@@ -1,5 +1,6 @@
 import { PreviewClock, PREVIEW_RATES } from '../operator/animAdjust.js';
 import { GROUP_NAMES } from '../editor/animations.js';
+import { mk } from '../ui/dom.js';
 
 /**
  * The Rig's transport bar and its Save row: any clip the selected man plays there, built-in or
@@ -97,12 +98,6 @@ export class TransportClock extends PreviewClock {
   }
 }
 
-const mk = (tag, cls, text) => {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text != null) e.textContent = text;
-  return e;
-};
 const button = (label, title, fn, id) => {
   const b = mk('button', null, label);
   b.type = 'button';

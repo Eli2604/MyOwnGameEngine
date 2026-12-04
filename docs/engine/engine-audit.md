@@ -39,7 +39,7 @@ two, **M** a week, **L** more (a phase of its own).
 | 20 | [A body flung](#20-a-body-flung-p3-m) | 3 flight models (sim/thrown.js, bodyRagdoll throwBody, deckRagdoll) | P3 | M |
 | 21 | [Poses and frames](#21-poses-and-frames-p3-m) | ~10 per-kind `xToWorld`/`worldToX`/`xRot` | P3 | M |
 | 22 | [Worker pools](#22-worker-pools-p3-s) | ~~8 worker factories, each its own pool~~ Done (EH: ui/workers.js) | P3 | S |
-| 23 | [Editor panel helpers](#23-editor-panel-helpers-p3-s) | `el()` ×8, `mk()` ×32, `slider()` ×9; `navPane` used by 2 | P3 | S |
+| 23 | [Editor panel helpers](#23-editor-panel-helpers-p3-s) | ~~`el()` ×8, `mk()` ×32, `slider()` ×9~~ Done (EH: ui/dom.js); `navPane` used by 2 | P3 | S |
 | 24 | [Browser storage](#24-browser-storage-p4-s) | 5 IndexedDB openers | P4 | S |
 
 Stragglers of the four merges already done: [below](#stragglers-of-dt-du-dv-dx). Stability hazards
@@ -656,7 +656,11 @@ modelLibraryUi, patrolPanel, terrainMode, terrainPanel); `mk()` in 32 files; `sl
 (editor/animEditor.js, clipEditor.js, groups/panel.js, objects/panel.js, rig/clothPanel, facePanel,
 groomPanel, sculptPanel, weatherPanel); ui/navPane.js (the tree with search) used by the showcase,
 the help and the film pane only. **Fix:** ui/controls.js (`el`, `row`, `slider`, `check`, `select`)
-and the rig's and editor's pane lists through `createNavPane`.
+and the rig's and editor's pane lists through `createNavPane`. **Done (EH, `smallMerges`), but the pane
+lists:** src/ui/dom.js `el`, `h` (props), `mk`, `slider`; the 8 `el`, 4 props-style `el`, 12 DOM `mk` (the
+other ~20 `mk` are local factories of meshes and arrays, not DOM) and 8 of 9 `slider` on it (clothPanel left to
+the cloth's branch). The outliners through `createNavPane` not done (a UI change to see in the browser). See
+[editor-and-tools.md](editor-and-tools.md#the-panels-dom-helpers-srcuidomjs-plan3-eh).
 
 ## 24. Browser storage (P4, S)
 

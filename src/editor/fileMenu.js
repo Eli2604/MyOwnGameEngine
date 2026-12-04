@@ -28,17 +28,8 @@ import { ensureGroups, saveGroups } from '../ai/groups.js';
 import { loadStories, saveStories } from '../story/story.js';
 import { loadCustom, saveCustom, installCustom } from '../ai/customAnims.js';
 import { loadPartLibrary, savePartLibrary } from '../rig/rigParts.js';
+import { el } from '../ui/dom.js';
 
-const el = (tag, attrs = {}, ...kids) => {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') e.className = v;
-    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of kids.flat()) if (c != null) e.append(typeof c === 'object' ? c : String(c));
-  return e;
-};
 
 const SCENES_DIR = 'scenes/';
 const START_LABEL = { environment: 'Played as a place', movie: 'Its movie played', edit: 'Opened to edit' };

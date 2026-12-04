@@ -4,6 +4,7 @@ import { applyBodyWeather, windOnFigure, clearBodyWeather } from '../operator/bo
 import { BodyDrips } from '../render/bodyDrips.js';
 import { dripsFrom } from '../render/bodyWeatherFx.js';
 import { BreathRenderer } from '../render/breath.js';
+import { h as el, slider as rangeRow } from '../ui/dom.js';
 
 /**
  * The Rig's weather tab (🌧 Weather, beside 🗿 Body, ✂ Groom and 👕 Cloth in the sculpt mode; the
@@ -39,12 +40,6 @@ const GROUNDS = ['none', 'mud', 'sand', 'dust', 'snow', 'blood'];
 // (what is set, kept while the Rig is open: the tab opened again starts where it was left)
 const KEEP = { rain: 0, wind: 0, windDir: 0, snow: 0, T: 15, RH: 0.6, sun: 0.6, ground: 'none', amount: 0.5, water: 0, act: 'idle', speed: 10, run: true };
 
-const el = (t, p = {}, ...c) => {
-  const e = document.createElement(t);
-  Object.assign(e, p);
-  for (const x of c) e.append(x);
-  return e;
-};
 
 /** The env and the activity the tab's settings make (sim/bodyWeather.js stepBodyWeather's). */
 export function tabEnv(s, yaw = 0) {
@@ -160,14 +155,7 @@ export function weatherTab(env) {
     b.addEventListener('click', fn);
     return b;
   };
-  const slider = (label, k, lo, hi, step, fmt = (x) => x.toFixed(1), title = '') => {
-    const i = el('input', { type: 'range', min: lo, max: hi, step, value: state[k], title });
-    const o = el('output', { textContent: fmt(state[k]) });
-    i.addEventListener('input', () => ((o.textContent = fmt(+i.value)), set(k, +i.value)));
-    const row = el('label', { className: 'sl' }, el('span', { textContent: label }), i, o);
-    row.dataset.id = 'wx-' + k;
-    return row;
-  };
+  const slider = (label, k, lo, hi, step, fmt = (x) => x.toFixed(1), title = '') => rangeRow(label, { value: state[k], min: lo, max: hi, step, show: fmt, title, rowId: 'wx-' + k }, (v) => set(k, v));
   const head = (t) => el('div', { className: 'lab', textContent: t });
   const select = (label, k, opts) => {
     const s = el('select');
