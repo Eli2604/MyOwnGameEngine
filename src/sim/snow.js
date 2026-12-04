@@ -2,6 +2,7 @@ import { MATERIALS } from './materials.js';
 import { gravityAt } from './gravity.js';
 import { timeRateAt } from './timeZones.js';
 import { F_HIDDEN } from './world.js';
+import { cursor } from './events.js';
 
 const GG = [0, 0, 0], GP = [0, 0, 0];
 
@@ -551,8 +552,7 @@ export function stepSnow(sim, dt, D) {
   for (const e of w.enemies) S.press(e.p[0], e.p[1], e.p[2], e.dead ? 0.45 : 0.2, e.dead ? 2500 : 13000);
   for (const d of w.dragons) if (d.mode === 'ground') S.press(d.p[0], d.p[1], d.p[2], 0.9 * (d.k ?? 1), 40000);
   // blasts since last time
-  for (S.seenEvents ??= w.events.length; S.seenEvents < w.events.length; S.seenEvents++) {
-    const e = w.events[S.seenEvents];
+  for (const e of cursor(S, 'snow', { from: 'now' }).read(w)) {
     if (e.type === 'explosion') S.blast(e.pos, Math.max(1, (e.radius ?? 1) * 1.6));
   }
   S.acc += dt;

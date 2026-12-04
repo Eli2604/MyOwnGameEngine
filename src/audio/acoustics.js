@@ -24,6 +24,7 @@
  *    each band decaying at its RT60, early reflections as taps), deterministic with a seed.
  */
 import { MATERIALS, MAT } from '../sim/materials.js';
+import { mulberry32 } from '../sim/rng.js';
 
 export const BANDS = [125, 500, 2000, 8000];
 export const C_SOUND = 343;
@@ -88,16 +89,7 @@ const ID_WATER = MAT.water ?? 0;
 const ID_GROUND = MAT.soil ?? 0;
 
 /** Deterministic random numbers (mulberry32). */
-export function rng32(seed = 1) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+export const rng32 = (seed = 1) => mulberry32(seed);
 
 /** N unit directions spread evenly over the sphere (Fibonacci), turned by `twist` (radians). */
 export function sphereDirections(N, twist = 0) {

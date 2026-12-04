@@ -40,6 +40,7 @@ import { handKind } from '../ai/weapons.js';
 import { sendGuards } from './alarms.js';
 import { stepDarken } from '../ai/darken.js';
 import { skyLight } from './lights.js';
+import { cursor } from './events.js';
 
 const { hypot, max, min, abs, sqrt, atan2, cos, sin } = Math;
 const DEG = Math.PI / 180;
@@ -292,11 +293,8 @@ function crossesSurface(S, a, b) {
 }
 function readEvents(sim) {
   const w = sim.world;
-  const ev = w.events ?? [];
-  if ((w.surveilSeen ?? 0) > ev.length) w.surveilSeen = 0;
   const devs = devices(w);
-  for (let k = w.surveilSeen ?? 0; k < ev.length; k++) {
-    const e = ev[k];
+  for (const e of cursor(w, 'surveil').read()) {
     if (e.type === 'shot' && e.pos && e.end) {
       const E = e.energy ?? 1750;
       for (const d of devs) {
@@ -324,7 +322,6 @@ function readEvents(sim) {
       for (const C of w.cabinets ?? []) if (!C.main.cut && segDist(e.pos, C.main.a, C.main.b) < R * 0.3) C.main.cut = true;
     }
   }
-  w.surveilSeen = ev.length;
 }
 /** Does a round's way a–b pass within 4 cm of the cable L (a thin line)? */
 function cableHit(L, a, b) {

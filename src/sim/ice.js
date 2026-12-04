@@ -1,4 +1,5 @@
 import { MATERIALS } from './materials.js';
+import { cursor } from './events.js';
 
 /**
  * Ice on still and running water: ponds, the canal, rivers, and the sea where it is
@@ -227,8 +228,7 @@ export function stepIce(sim, dt, D) {
   const w = sim.world;
   const I = w.ice;
   if (!I) return;
-  for (I.seenEvents ??= w.events.length; I.seenEvents < w.events.length; I.seenEvents++) {
-    const e = w.events[I.seenEvents];
+  for (const e of cursor(I, 'ice', { from: 'now' }).read(w)) {
     if (e.type !== 'explosion') continue;
     // (a grenade on the ice: a hole a couple of metres across, the sheet cracked round it)
     const r = Math.max(0.8, (e.radius ?? 1) * 0.45);

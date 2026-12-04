@@ -81,6 +81,7 @@ import { ShardMirror, SHARD_HOLD } from '../render/shardMirror.js';
 import { chordDir, windVec } from '../sim/bulletFlight.js';
 import { BALLISTICS } from '../sim/wounds.js';
 import { attachToFigure } from '../operator/attachMeshes.js';
+import { cursor } from '../sim/events.js';
 import { RigPointLight, RigSpotLight } from '../render/lightRig.js';
 
 const EYE_STAND = 1.65;
@@ -409,7 +410,7 @@ export class Walkthrough {
     this.crawl = false;
     this.air = AIR_LITRES;
     this.startTime = w.time;
-    this.seenEv = undefined;
+    cursor(this, 'walk', { from: 'now' }).reset();
     this.resetBody();
     this.active = true;
     const v = this.view;
@@ -1109,7 +1110,7 @@ export class Walkthrough {
     this.yaw = -Math.PI / 2 - yaw;
     this.pitch = 0;
     this.near = null;
-    this.seenEv = undefined; // another zone, other events
+    cursor(this, 'walk', { from: 'now' }).reset(); // another zone, other events
   }
 
   /** F: strike what is in front of you (helmet, axe handle): glass breaks, loudly. */
@@ -3222,8 +3223,7 @@ export class Walkthrough {
       }
     } else sim.ai.lamp = null;
     // a guard noticed the light
-    for (this.seenEv ??= sim.world.events.length; this.seenEv < sim.world.events.length; this.seenEv++) {
-      const ev = sim.world.events[this.seenEv];
+    for (const ev of cursor(this, 'walk', { from: 'now' }).read(sim.world)) {
       if (ev.type === 'shockwave' || (ev.type === 'impact' && ev.energy > 500)) this.shake = Math.max(this.shake ?? 0, shakeAt(ev, Math.hypot(ev.pos[0] - head[0], ev.pos[1] - head[1], ev.pos[2] - head[2])));
       if (ev.type === 'lightSeen') this.say('Someone saw your light and is coming to look – L switches the lamp off', 4);
       // a flashbang in view: blinded for a few seconds

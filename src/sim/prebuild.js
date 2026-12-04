@@ -1,5 +1,6 @@
 import { World } from './world.js';
 import { buildWorld } from './createSimulation.js';
+import { simRandom } from './rng.js';
 
 /**
  * Places of a world built ahead, in the background: the scenery of a place you have not been to
@@ -205,7 +206,7 @@ function signature(desc) {
   try {
     return JSON.stringify({ ...desc, weather: Math.round(desc.weather?.ambient ?? 15) });
   } catch {
-    return String(Math.random());
+    return String(simRandom());
   }
 }
 

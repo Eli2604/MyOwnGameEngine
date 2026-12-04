@@ -5,6 +5,7 @@ import { Pilot, headToWind } from './frigatePilot.js';
 import { chooseWhenBeaten, fleeCourse, abandonShip, stepAbandon, wantsToRam, ramCourse, intercept, lash, board, linksOf, ableMen, TACTICS, flee, fleeFrom, whereIs, wreckOn } from './tactics.js';
 import { piratical } from './nations.js';
 import { getUnderWay } from './frigateWorld.js';
+import { simRandom } from '../sim/rng.js';
 
 /**
  * Ships of different flags that meet fight (src/ship/frigateWorld.js steps it for every frigate).
@@ -210,7 +211,7 @@ function lookout(sim, F) {
 
 /** The battle's step for one ship (after her ship's and her crew's). */
 export function stepBattle(sim, F, dt) {
-  F._look = (F._look ?? Math.random() * BATTLE.lookEvery) - dt;
+  F._look = (F._look ?? simRandom() * BATTLE.lookEvery) - dt;
   if (F._look <= 0) {
     F._look = BATTLE.lookEvery;
     if (!F.struck) lookout(sim, F);

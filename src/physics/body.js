@@ -22,12 +22,13 @@
  */
 import { mat3FromQuat, m3rotate, m3inverse, m3mulv, qnorm, vadd, qslerp, vlerp, qrot } from './math.js';
 import { surfaceOf } from './materials.js';
+import { idCounter } from '../sim/ids.js';
 
-let BODY_ID = 0;
+const BODY_ID = idCounter('body'); // (sim/ids.js: saved with a game)
 
 export class Body {
   constructor(o = {}) {
-    this.id = o.id ?? ++BODY_ID;
+    this.id = o.id ?? ++BODY_ID.n;
     this.type = o.type ?? 'dynamic';
     this.shape = o.shape;
     this.material = o.material ?? null;

@@ -3,6 +3,7 @@ import { waterColumn } from './seaLife.js';
 import { emitSound } from '../ai/perception.js';
 import { loudestAt, splashNear } from './fear.js';
 import { lodOf } from './animals.js';
+import { simRandom } from './rng.js';
 
 /**
  * Dolphins and whales (models/seaLife.js SEA_SPECIES dolphin, whale), part of the sea life
@@ -428,12 +429,12 @@ function podStep(sim, pod, dt, men, M) {
         const [x0, z0, x1, z1] = pod.box;
         pod.goal = null;
         for (let t = 0; t < 12 && !pod.goal; t++) {
-          const gx = lerp(x0, x1, Math.random()), gz = lerp(z0, z1, Math.random());
+          const gx = lerp(x0, x1, simRandom()), gz = lerp(z0, z1, simRandom());
           const c = seaAt(w, gx, gz);
-          if (c && c.depth >= 3.5) pod.goal = [gx, c.surface - lerp(D.depth[0], D.depth[1], Math.random()), gz];
+          if (c && c.depth >= 3.5) pod.goal = [gx, c.surface - lerp(D.depth[0], D.depth[1], simRandom()), gz];
         }
         pod.goal ??= pod.home.slice();
-        pod.goalT = now + 30 + 30 * Math.random();
+        pod.goalT = now + 30 + 30 * simRandom();
       }
       goal = pod.goal;
       speed = D.cruise;
@@ -444,14 +445,14 @@ function podStep(sim, pod, dt, men, M) {
   if (!pod.members) return;
   // the leaps: a few a minute (the more riding a bow), none while fleeing
   if (now > pod.nextLeap) {
-    pod.nextLeap = now + (pod.mode === 'bow' ? 5 + 8 * Math.random() : 10 + 18 * Math.random());
+    pod.nextLeap = now + (pod.mode === 'bow' ? 5 + 8 * simRandom() : 10 + 18 * simRandom());
     if (pod.mode !== 'flee') {
       // (one with open water ahead: a leap runs on 10–15 m, and come down in the shallows or past
       // the beach it would have to find its way back)
       const deep = (m, r) => (seaAt(w, m.p[0] + Math.sin(m.yaw) * r, m.p[2] + Math.cos(m.yaw) * r)?.depth ?? 0) >= 1.5;
       // (and going the pod's way: one still turning with it leapt the old way, and came down 16 m off it)
       const free = pod.members.filter((m) => m.mode === 'swim' && Math.abs(wrap(m.yaw - pod.yaw)) < 0.6 && deep(m, 6) && deep(m, 12));
-      if (free.length) startLeap(free[Math.floor(Math.random() * free.length)], pod);
+      if (free.length) startLeap(free[Math.floor(simRandom() * free.length)], pod);
     }
   }
   const c = Math.cos(pod.yaw), s = Math.sin(pod.yaw);
@@ -464,7 +465,7 @@ function spawnMembers(w, pod) {
     const x = pod.c[0] + sl[0] * c + sl[2] * s, z = pod.c[2] - sl[0] * s + sl[2] * c;
     const col = seaAt(w, x, z);
     const y = col ? clamp(pod.c[1] + sl[1], col.bed + 0.6, col.surface - 0.4) : pod.c[1];
-    return { kind: 'dolphin', i, p: [x, y, z], vel: pod.vel.slice(), yaw: pod.yaw, pitch: 0, roll: 0, len: pod.lens[i], mode: 'swim', ph: Math.random() * TAU, amp: 1, weave: Math.random() * TAU, wf: 0.25 + 0.2 * Math.random(), radius: pod.lens[i] * 0.1, seed: Math.random() };
+    return { kind: 'dolphin', i, p: [x, y, z], vel: pod.vel.slice(), yaw: pod.yaw, pitch: 0, roll: 0, len: pod.lens[i], mode: 'swim', ph: simRandom() * TAU, amp: 1, weave: simRandom() * TAU, wf: 0.25 + 0.2 * simRandom(), radius: pod.lens[i] * 0.1, seed: simRandom() };
   });
 }
 function dropMembers(pod) {
@@ -474,12 +475,12 @@ function dropMembers(pod) {
 /** A leap begun: what kind (a plain leap, a spin, a breach on the side), how fast out and how high. */
 function startLeap(d, pod, kind = null) {
   const D = SEA_SPECIES.dolphin;
-  const r = Math.random();
+  const r = simRandom();
   kind ??= r < 0.7 ? 'leap' : r < 0.85 ? 'spin' : 'breach';
-  const v0 = lerp(D.leapV[0], D.leapV[1], Math.random());
-  const h = kind === 'breach' ? lerp(1.5, 2.5, Math.random()) : lerp(D.leapH[0], D.leapH[1], Math.random());
+  const v0 = lerp(D.leapV[0], D.leapV[1], simRandom());
+  const h = kind === 'breach' ? lerp(1.5, 2.5, simRandom()) : lerp(D.leapH[0], D.leapH[1], simRandom());
   const sinT = Math.min(0.97, Math.sqrt(2 * G * h) / v0);
-  d.leap = { kind, v0, h, sinT, cosT: Math.sqrt(1 - sinT * sinT), t0: null, side: Math.random() < 0.5 ? -1 : 1, turns: kind === 'spin' ? 2 + Math.floor(Math.random() * 2) : 0 };
+  d.leap = { kind, v0, h, sinT, cosT: Math.sqrt(1 - sinT * sinT), t0: null, side: simRandom() < 0.5 ? -1 : 1, turns: kind === 'spin' ? 2 + Math.floor(simRandom() * 2) : 0 };
   d.mode = 'charge';
   d.modeT = 0;
 }
@@ -634,7 +635,7 @@ function dolphinStep(sim, pod, d, dt, c, s) {
       if (u >= 1) {
         d.mode = 'swim';
         d.modeT = 0;
-        pod.nextBreath[d.i] = now + lerp(D.breathe[0], D.breathe[1], Math.random());
+        pod.nextBreath[d.i] = now + lerp(D.breathe[0], D.breathe[1], simRandom());
       }
       return;
     }
@@ -802,13 +803,13 @@ function whaleStep(sim, wh, dt, men, M) {
       wh.goal = null;
       for (let t = 0; t < 16 && !wh.goal; t++) {
         const ctr = pod?.c ?? wh.home;
-        const ang = Math.random() * TAU, r = pod ? 30 + 30 * Math.random() : 40 * Math.random();
+        const ang = simRandom() * TAU, r = pod ? 30 + 30 * simRandom() : 40 * simRandom();
         const gx = clamp(ctr[0] + Math.sin(ang) * r, x0, x1), gz = clamp(ctr[2] + Math.cos(ang) * r, z0, z1);
         const c = seaAt(w, gx, gz);
         if (c && c.depth >= Wh.minDepth + 1) wh.goal = [gx, 0, gz];
       }
       wh.goal ??= wh.home.slice();
-      wh.goalT = now + 40 + 40 * Math.random();
+      wh.goalT = now + 40 + 40 * simRandom();
     }
     return wh.goal;
   };
@@ -847,12 +848,12 @@ function whaleStep(sim, wh, dt, men, M) {
       moveUnder(w, wh, dt, col);
       wh.roll *= Math.exp(-dt * 0.8);
       wh.pitch *= Math.exp(-dt * 1);
-      if (wh.modeT > 6) (wh.mode = 'cruise'), (wh.nextUp = now + 30 + 60 * Math.random()), (wh.roll = wh.roll % TAU);
+      if (wh.modeT > 6) (wh.mode = 'cruise'), (wh.nextUp = now + 30 + 60 * simRandom()), (wh.roll = wh.roll % TAU);
       return;
     }
     case 'breach': {
       // down to 10 m (what there is), then up steep, its flukes driving it to 8 m/s
-      const B = (wh.breach ??= { phase: 'down', side: Math.random() < 0.5 ? -1 : 1, rollTo: Math.random() < 0.5 ? Math.PI / 2 : Math.PI * 0.9, v0: Wh.breachV * (0.92 + 0.12 * Math.random()), ang: lerp(1.1, 1.25, Math.random()) });
+      const B = (wh.breach ??= { phase: 'down', side: simRandom() < 0.5 ? -1 : 1, rollTo: simRandom() < 0.5 ? Math.PI / 2 : Math.PI * 0.9, v0: Wh.breachV * (0.92 + 0.12 * simRandom()), ang: lerp(1.1, 1.25, simRandom()) });
       if (boat && boat.d < L + boat.len + 8) return void (wh.mode = 'cruise'); // (not by a boat)
       const deep = Math.min(10, (col?.depth ?? 12) - 1.5);
       if (B.phase === 'down') {
@@ -883,7 +884,7 @@ function whaleStep(sim, wh, dt, men, M) {
       if (Math.abs(wh.p[1] - (surf - 0.55)) < 0.3 || wh.modeT > 30) {
         wh.mode = 'breathe';
         wh.modeT = 0;
-        wh.breathsLeft = Wh.breaths[0] + Math.floor(Math.random() * (Wh.breaths[1] - Wh.breaths[0] + 1));
+        wh.breathsLeft = Wh.breaths[0] + Math.floor(simRandom() * (Wh.breaths[1] - Wh.breaths[0] + 1));
         wh.nextBlow = now + 0.5;
         wh.bout = { t: now, blows: [] };
       }
@@ -896,7 +897,7 @@ function whaleStep(sim, wh, dt, men, M) {
       swimTo([wh.p[0] + fwdX * 12, y, wh.p[2] + fwdZ * 12], Wh.cruise * 0.8, 0.25, Wh.minDepth - 1);
       wh.p[1] += (y - wh.p[1]) * Math.min(1, dt * 1.5);
       if (now >= wh.nextBlow) {
-        const h = lerp(Wh.blowH[0], Wh.blowH[1], Math.random()) * (L / Wh.length);
+        const h = lerp(Wh.blowH[0], Wh.blowH[1], simRandom()) * (L / Wh.length);
         const bp = [wh.p[0] + fwdX * L * 0.27, surf, wh.p[2] + fwdZ * L * 0.27];
         blowAt(w, bp, h, L, wh);
         wh.blows.push({ t: now, h, p: bp });
@@ -904,10 +905,10 @@ function whaleStep(sim, wh, dt, men, M) {
         wh.bout.blows.push(now);
         wh.blewOnce = true;
         wh.breathsLeft--;
-        wh.nextBlow = now + lerp(Wh.blowEvery[0], Wh.blowEvery[1], Math.random());
+        wh.nextBlow = now + lerp(Wh.blowEvery[0], Wh.blowEvery[1], simRandom());
         if (wh.breathsLeft <= 0) {
           // then: sound (mostly), or a breach, pec slaps, tail slaps first
-          const r = Math.random();
+          const r = simRandom();
           wh.blewOnce = false;
           wh.mode = r < 0.6 ? 'sound' : r < 0.78 ? 'breach' : r < 0.9 ? 'pecslap' : 'lobtail';
           wh.breach = null;
@@ -942,7 +943,7 @@ function whaleStep(sim, wh, dt, men, M) {
         wh.mode = 'deep';
         wh.modeT = 0;
         wh.flukeOut = wh.flukeIn = null;
-        wh.downFor = lerp(Wh.dive[0], Wh.dive[1], Math.random());
+        wh.downFor = lerp(Wh.dive[0], Wh.dive[1], simRandom());
       }
       return;
     }
@@ -979,7 +980,7 @@ function whaleStep(sim, wh, dt, men, M) {
         wh.slaps++;
       }
       wh.slapPh = ph;
-      if (wh.slaps >= 4 || wh.modeT > 25) (wh.mode = 'deep'), (wh.modeT = 0), (wh.downFor = 60 + 60 * Math.random());
+      if (wh.slaps >= 4 || wh.modeT > 25) (wh.mode = 'deep'), (wh.modeT = 0), (wh.downFor = 60 + 60 * simRandom());
       return;
     }
     case 'deep': {
@@ -994,7 +995,7 @@ function whaleStep(sim, wh, dt, men, M) {
       const g = wander();
       swimTo([g[0], surf - (wh.depth ?? 3), g[2]], Wh.cruise, 0.25, Wh.minDepth);
       wh.roll *= Math.exp(-dt * 0.5);
-      if (now >= (wh.nextUp ?? 0) && calm) (wh.mode = 'rise'), (wh.modeT = 0), (wh.depth = lerp(Wh.depth[0], Wh.depth[1], Math.random()));
+      if (now >= (wh.nextUp ?? 0) && calm) (wh.mode = 'rise'), (wh.modeT = 0), (wh.depth = lerp(Wh.depth[0], Wh.depth[1], simRandom()));
     }
   }
 }

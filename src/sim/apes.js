@@ -3,6 +3,8 @@ import { canopyOf } from './monkeys.js';
 import { fireNear } from './fear.js';
 import { emitSound } from '../ai/perception.js';
 import { shyStep, dryGoal, dryWay, depthAt } from './waterShy.js';
+import { parkMiller } from './rng.js';
+import { idCounter } from './ids.js';
 
 /**
  * Great apes (models/apes.js: a troop where it lives; drawn by render/apes.js): gorillas (and
@@ -58,14 +60,11 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const hd = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-function rng(seed) {
-  let s = (Math.floor(seed * 9973) % 2147483647) || 1;
-  return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-}
+const rng = (seed) => parkMiller(seed);
 
 /* ───────────────────────────── the troop ───────────────────────────── */
 
-let TID = 1;
+const TID = idCounter('apeTroop'); // (sim/ids.js: saved with a game)
 /** A troop where an 'apes' prop stands: a silverback, females, the young; the boughs near that bear them. */
 export function spawnApeTroop(sim, o) {
   const w = sim.world;
@@ -91,7 +90,7 @@ export function spawnApeTroop(sim, o) {
     const tn = G.adj[n.id].map((e) => G.nodes[e.to]).find((q) => q.kind === 'trunk' && q.tree === n.tree);
     if (tn) perches.push({ T: n.tree, trunk: tn, bough: n });
   }
-  const troop = { id: TID++, species: sp, S, home, range, members: [], leader: null, mode: 'forage', modeUntil: (w.time ?? 0) + 8 + R() * 10, goal: null, threat: null, alarm: -1e9, calmAt: -1e9, lookT: -1, R, trunks: G.trees, perches, displays: 0, charges: 0 };
+  const troop = { id: ++TID.n, species: sp, S, home, range, members: [], leader: null, mode: 'forage', modeUntil: (w.time ?? 0) + 8 + R() * 10, goal: null, threat: null, alarm: -1e9, calmAt: -1e9, lookT: -1, R, trunks: G.trees, perches, displays: 0, charges: 0 };
   const n = Math.max(1, Math.round(o.count ?? 7));
   // one silverback; of the rest about half females, a blackback from seven up, the others young
   const roles = ['silverback'];

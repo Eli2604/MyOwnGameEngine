@@ -1,6 +1,7 @@
 import { MAT } from './materials.js';
 import { F_LIQUID } from './world.js';
 import { webBasis } from './webs.js';
+import { lcg } from './rng.js';
 
 /**
  * The ground cover (PLAN3 BP): mushrooms, grass tufts and wildflowers placed by their ecology, and
@@ -51,10 +52,7 @@ const BURN_T = 200;
 const GROUND_OK = new Set(['soil', 'grass', 'mud', 'deadWood'].map((n) => MAT[n]).filter(Boolean));
 const LEAVES = MAT.leaves, NEEDLES = MAT.needles, DEAD = MAT.deadWood, GRASS = MAT.grass;
 
-function rng(seed) {
-  let s = (Math.floor(seed) * 2654435761) >>> 0 || 1;
-  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-}
+const rng = (seed) => lcg((Math.floor(seed) * 2654435761) >>> 0 || 1);
 const clamp01 = (x) => Math.max(0, Math.min(1, x));
 function pick(r, weights) {
   let tot = 0;

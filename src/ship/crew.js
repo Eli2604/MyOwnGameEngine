@@ -3,6 +3,8 @@ import { onYard, braceFor } from './sails.js';
 import { ventOf, muzzleOf, GUN } from './guns.js';
 import { CLIP, CREW_CLIPS, actsBetween } from './crewClips.js';
 import { gunPosts, postSkill, timeK } from '../ai/crewSkills.js';
+import { mulberry32 } from '../sim/rng.js';
+import { idCounter } from '../sim/ids.js';
 
 /**
  * The frigate's crew (src/ship/frigateSim.js Frigate; drawn by render/frigateCrew.js): 40 to 60
@@ -87,16 +89,7 @@ const local = (p, f, x, y, z) => {
   return [p[0] + l[0] * x + f[0] * z, p[1] + y, p[2] + l[2] * x + f[2] * z];
 };
 
-function rng(seed) {
-  let s = seed >>> 0 || 1;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const rng = (seed) => mulberry32(seed >>> 0 || 1);
 
 // ------------------------------------------------------------------ the ways aboard
 
@@ -391,7 +384,7 @@ const standPose = (clip = 'idle', u = null) => ({ clip, u, kind: 'stand' });
 
 // ------------------------------------------------------------------ the crew
 
-let MAN_ID = 0;
+const MAN_ID = idCounter('crewMan'); // (sim/ids.js: saved with a game)
 const SHIRTS = [[0.92, 0.9, 0.84], [0.85, 0.82, 0.72], [0.62, 0.12, 0.1], [0.16, 0.22, 0.42], [0.9, 0.9, 0.88], [0.55, 0.5, 0.42]];
 const STRIPES = [[0.12, 0.18, 0.42], [0.62, 0.1, 0.1], null, [0.12, 0.18, 0.42], null];
 const BREECHES = [[0.86, 0.83, 0.74], [0.18, 0.22, 0.38], [0.42, 0.36, 0.28], [0.8, 0.78, 0.7], [0.25, 0.25, 0.27]];
@@ -445,7 +438,7 @@ export class Crew {
     const pick = (a) => a[Math.floor(R() * a.length)];
     const spot = this.idle[k % this.idle.length];
     const m = {
-      id: ++MAN_ID, k, name: `seaman ${k + 1}`,
+      id: ++MAN_ID.n, k, name: `seaman ${k + 1}`,
       role: k < 4 ? 'boy' : 'seaman',
       look: {
         shirt: pick(SHIRTS), stripe: pick(STRIPES), breeches: pick(BREECHES), kerchief: pick(KERCHIEFS),
@@ -1035,13 +1028,13 @@ function belayPose(pin) {
 
 // ------------------------------------------------------------------ tasks
 
-let TASK_ID = 0;
+const TASK_ID = idCounter('crewTask');
 
 class Task {
   constructor(crew, kind, what = null) {
     this.crew = crew;
     this.ship = crew.ship;
-    this.id = ++TASK_ID;
+    this.id = ++TASK_ID.n;
     this.kind = kind;
     this.what = what;
     this.men = [];

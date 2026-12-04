@@ -5,6 +5,8 @@ import { F_BURNING } from './world.js';
 import { stand } from './acts.js';
 import { spotsOf } from '../models/furniturePieces.js';
 import { radiantSources } from './farRadiation.js';
+import { cursor } from './events.js';
+import { simRandom } from './rng.js';
 
 /**
  * The furniture as rigid bodies (PLAN2 K): every piece a model gives (built.furniture, the
@@ -359,7 +361,7 @@ export function breakPiece(sim, P, why = 'impact') {
 /** A liquid spilt at c (a broken flask): drops thrown on with its velocity, a stain on the floor below it. */
 function spillLiquid(sim, c, vel, colour) {
   const w = sim.world;
-  const rnd = sim.rigid?.physics?.rng ?? Math.random;
+  const rnd = sim.rigid?.physics?.rng ?? simRandom;
   (w.drops ??= []);
   for (let k = 0; k < 8; k++) w.drops.push({ p: c.slice(), v: [vel[0] * 0.4 + (rnd() - 0.5) * 1.6, 0.5 + rnd() * 1.2, vel[2] * 0.4 + (rnd() - 0.5) * 1.6], life: 1.5, colour });
   // the floor under it: the first solid voxel down
@@ -924,8 +926,7 @@ export function stepFurniture(sim, dt) {
   if (!w.furnitureReady) initFurniture(sim);
   const st = w.furnitureStats;
   // a blast near glass or china breaks it (its push on the bodies: physics/simPhysics.js explosion)
-  for (w.furnEvents ??= w.events.length; w.furnEvents < w.events.length; w.furnEvents++) {
-    const e = w.events[w.furnEvents];
+  for (const e of cursor(w, 'furniture', { from: 'now' }).read()) {
     if (e.type !== 'explosion') continue;
     const R = Math.max(2, (e.radius ?? 1) * 1.5);
     for (const P of w.furniture) {

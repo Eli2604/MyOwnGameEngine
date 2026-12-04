@@ -28,6 +28,7 @@ import { applyKit, PRIMARY, SIDEARM } from './loadout.js';
 import { FIGHT_D, pickMelee, startMelee, resolveMelee, applyMelee, defendAgainst } from './melee.js';
 import { reloadPlan, phasesCrossed } from './weaponState.js';
 import { swayState, sniperReady, afterShot, heartRateOf, stanceOf, holdMaxOf } from './sway.js';
+import { simRandom } from '../sim/rng.js';
 
 /** Expertise: scatter (x a regular's), reload and weapon-switch time (x), reaction (x). */
 // (control: how long he takes to bring the muzzle back down after a round, x a regular's: ai/recoil.js)
@@ -119,7 +120,7 @@ export function roundsLeft(m) {
  * Where a round from m at target T goes: scattered by expertise, range, his moving, an arm
  * wound and the weapon (the secondary is less accurate at range).
  */
-export function aimPoint(m, T, rand = Math.random) {
+export function aimPoint(m, T, rand = simRandom) {
   const d = Math.hypot(T[0] - m.p[0], T[2] - m.p[2]);
   let s = 0.012 * skillOf(m).aim * d; // ~0.12 m at 10 m for a regular
   if (m.moving) s *= 1.8;
@@ -345,7 +346,7 @@ function handFight(sq, m, h, d, dt) {
   }
   if (sq.busy(m)) return true;
   // what is coming his way: a block or a slip
-  const def = defendAgainst(m, h, t, Math.random, skillOf(m).react);
+  const def = defendAgainst(m, h, t, simRandom, skillOf(m).react);
   if (def) {
     startMelee(m, def, t);
     return true;
@@ -404,7 +405,7 @@ function swordFight(sq, m, h, d, dt) {
   if (m.slashCd <= 0) {
     const K = skillOf(m);
     const moves = ['cut', 'thrust'].filter((k) => knows(m, k));
-    const move = moves.length > 1 ? (Math.random() < 0.6 ? 'cut' : 'thrust') : moves[0];
+    const move = moves.length > 1 ? (simRandom() < 0.6 ? 'cut' : 'thrust') : moves[0];
     m.slashMove = move;
     m.slashCd = (SWORD_TIMES[move] + 0.4) * K.react;
     // (the figure's own cut and thrust with the sword in both hands: operator/rig.js swordCut, swordThrust)

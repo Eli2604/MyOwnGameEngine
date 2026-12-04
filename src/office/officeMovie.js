@@ -38,6 +38,7 @@ import { stepOnBoard } from '../sim/boards.js';
 import { MATERIALS } from '../sim/materials.js';
 import { sideOf } from '../ai/sides.js';
 import { stepBeat } from '../cinema/filmScript.js';
+import { worldCursor } from '../sim/events.js';
 
 export { seeded };
 
@@ -64,7 +65,6 @@ export class OfficeDirector {
     this.shotState = { key: null, pos: null, look: null };
     this.lineNow = null;
     this.captionNow = null;
-    this.seenEvents = new Map();
     this.timers = [];
     this.beats = script.beats;
     this.start = [];
@@ -476,12 +476,8 @@ export class OfficeDirector {
   /** The world's events of the running place, to the script (onEvent). */
   watch() {
     const sim = this.stage.sim(this.stage.current(), false);
-    const ev = sim?.world?.events;
-    if (!ev) return;
-    let k = this.seenEvents.get(ev) ?? ev.length;
-    if (k > ev.length) k = 0;
-    for (; k < ev.length; k++) (this.beatEvents ??= []).push(ev[k]), this.script.onEvent?.(this, ev[k]);
-    this.seenEvents.set(ev, k);
+    if (!sim?.world?.events) return;
+    for (const e of worldCursor(this, sim.world, 'watch', { from: 'now' }).read(sim.world)) (this.beatEvents ??= []).push(e), this.script.onEvent?.(this, e);
   }
   finish() {
     if (this.done) return;

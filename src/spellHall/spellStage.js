@@ -11,6 +11,7 @@ import { createSimulation } from '../sim/createSimulation.js';
 import { seeded } from '../office/officeMovie.js';
 import { SpellDirector } from './spellDirector.js';
 import { spellScript } from './spellFilm.js';
+import { simSource } from '../sim/rng.js';
 
 export function makeSpellStage(scene = cloneScene(SCENARIOS.spellHall)) {
   let sim = null;
@@ -44,7 +45,9 @@ export function makeSpellStage(scene = cloneScene(SCENARIOS.spellHall)) {
 /** Play the film headless, the world stepped at dt, Math.random seeded. */
 export function runSpellHall({ from = null, only = null, dt = 0.2, onStep = null, maxT = 1200, stage = makeSpellStage(), script = spellScript(stage.scene.film ?? null) } = {}) {
   const rnd = Math.random;
-  Math.random = seeded(2412);
+  const gen = seeded(2412);
+  Math.random = gen;
+  const simGen = simSource(gen); // (the simulation's stream from the same generator: the film as before, sim/rng.js)
   const I = new SpellDirector(stage, { script });
   const sim = stage.sim();
   try {
@@ -62,6 +65,7 @@ export function runSpellHall({ from = null, only = null, dt = 0.2, onStep = null
     }
   } finally {
     Math.random = rnd;
+    simGen.restore();
   }
   return { I, stage, sim };
 }

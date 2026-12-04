@@ -73,6 +73,8 @@ import { startRope, groundBelow, outward, ropeEnds, RAPPEL, ROPE_T } from './rop
 import { kit, manage, aimPoint, canShoot, spend, weaponKind, recoilOf, skillOf, TIMES } from './soldier.js';
 import { stepClimb } from './recoil.js';
 import { considerWindow, stepWindowEntry, stepWindowTask } from './windowEntry.js';
+import { simRandom } from '../sim/rng.js';
+import { idCounter } from '../sim/ids.js';
 
 /** Overwatch at the foot: how far out (off a wall, in the open), the arc either side of straight out, the hold after the last man, the paces, the look-out distance, the bursts. */
 export const WATCH = { r: 4.5, rFast: 5, arc: 1.25, linger: 2.0, aimWalk: 1.0, run: 2.6, look: 12, burst: 0.7, pause: [1.2, 2.4] };
@@ -101,7 +103,7 @@ export function carriesCoil(e) {
 }
 /** How many rope coils he has (host.autoRig: a man with none listed rigs as many as he needs). */
 export const coils = (sq, m) => m.ropes ?? (sq.host.autoRig ? Infinity : 0);
-const rnd = (sq) => (sq.host.rand ?? Math.random)();
+const rnd = (sq) => (sq.host.rand ?? simRandom)();
 
 /**
  * The edge ahead of p (feet) along n ([dx, dz], unit) within reach m: where the floor he stands on
@@ -138,12 +140,12 @@ function anchorFor(S, E, n) {
   return { p: [E[0] - n[0] * 0.15, E[1], E[2] - n[1] * 0.15], kind: 'edge' };
 }
 
-let ropeIds = 0;
+const ropeIds = idCounter('teamRope'); // (sim/ids.js: saved with a game)
 /** His rope, anchored and thrown down over the edge: in world.ropes from now on (it stays). */
 function makeRope(sq, m, ed, quick, window = null) {
   const S = simOf(sq), w = S.world;
   const { E, n, g } = ed;
-  const rope = { id: `rope-${sq.unit}-${++ropeIds}`, kind: 'rappel', top: E.slice(), bottom: [E[0] + n[0] * 0.08, g, E[2] + n[1] * 0.08], out: n.slice(), owner: m, rigged: true, lowered: true, anchor: anchorFor(S, E, n), quick: !!quick, ...(window ? { window } : {}) };
+  const rope = { id: `rope-${sq.unit}-${++ropeIds.n}`, kind: 'rappel', top: E.slice(), bottom: [E[0] + n[0] * 0.08, g, E[2] + n[1] * 0.08], out: n.slice(), owner: m, rigged: true, lowered: true, anchor: anchorFor(S, E, n), quick: !!quick, ...(window ? { window } : {}) };
   (w.ropes ??= []).push(rope);
   if (Number.isFinite(m.ropes)) m.ropes = Math.max(0, m.ropes - 1);
   w.events?.push({ type: 'ropeDown', pos: E.slice(), time: w.time, name: `${sq.name(m)} lowers a rope` });

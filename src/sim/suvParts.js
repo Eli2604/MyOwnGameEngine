@@ -3,6 +3,7 @@ import { carRot, carToWorld, stopEngine } from './carPhysics.js';
 import { recordCrush, tearOff, stepLeak } from './crashDeform.js';
 import { armsOf } from './suvDynamics.js';
 import { partsInput } from './vehicleParts.js';
+import { simRandom } from './rng.js';
 
 /**
  * The SUV's parts in a crash (docs/plans/PLAN1.md 11 steps 7, 9, 10): what each takes, dents, swings and tears.
@@ -138,7 +139,7 @@ export function detach(c, P, J = 0, nIn = [0, 0, 0]) {
   const rec = {
     car: c, id: P.id, kind: P.kind, mass: P.mass, size: P.box[1].map((v, i) => v - P.box[0][i]),
     p: pw, v: [c.vx + nIn[0] * k, (c.vy ?? 0) + 1 + 0.2 * k, c.vz + nIn[2] * k], yaw: c.yaw, pitch: 0, roll: 0,
-    spin: [(Math.random() - 0.5) * 4, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 4], ground: c.y, rest: false, t: w?.time ?? 0,
+    spin: [(simRandom() - 0.5) * 4, (simRandom() - 0.5) * 3, (simRandom() - 0.5) * 4], ground: c.y, rest: false, t: w?.time ?? 0,
   };
   if (w) (w.carParts ??= []).push(rec);
   w?.events?.push({ type: 'carPartOff', pos: pw.slice(), time: w.time ?? 0, name: c.label ?? 'car', part: P.id });
@@ -161,7 +162,7 @@ export function wheelOff(c, b) {
   const rec = {
     car: c, id, kind: 'wheel', corner: b.i, mass: 45, size: [2 * r, 2 * r, 0.3],
     p: pw, v: [c.vx + out[0] * 2, (c.vy ?? 0) + 1.2, c.vz + out[2] * 2], yaw: c.yaw, pitch: 0, roll: 0,
-    spin: [0, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 6], ground: c.y, rest: false, t: w?.time ?? 0,
+    spin: [0, (simRandom() - 0.5) * 3, (simRandom() - 0.5) * 6], ground: c.y, rest: false, t: w?.time ?? 0,
   };
   if (w) (w.carParts ??= []).push(rec);
   w?.events?.push({ type: 'carPartOff', pos: pw.slice(), time: w.time ?? 0, name: c.label ?? 'car', part: id, arms: true });

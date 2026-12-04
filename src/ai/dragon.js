@@ -11,6 +11,7 @@ import { DragonRagdoll, DRAGON_RAGDOLL } from '../physics/dragonRagdoll.js';
 const DRAGON_KG = 3000; // what it weighs (k = 1): ice must be ~30 cm to bear it
 import { MATERIALS } from '../sim/materials.js';
 import { perceive, senses, hears, headOf, SENSES, beamsIn } from './perception.js';
+import { simRandom } from '../sim/rng.js';
 
 /**
  * A dragon: a big predator on the island, built on real animals.
@@ -222,7 +223,7 @@ export function initDragon(d, w) {
     sated: 0,
     anger: 0,
     alert: 0,
-    timer: 12 + Math.random() * 15,
+    timer: 12 + simRandom() * 15,
     senseT: 0,
     blocked: 0,
     look: null,
@@ -887,7 +888,7 @@ export class DragonAI {
     d.snatchCool = Math.max(0, (d.snatchCool ?? 0) - dt);
     d.timer -= dt;
     d.blink = Math.max(0, d.blink - dt);
-    if (Math.random() < dt * 0.25) d.blink = 0.18;
+    if (simRandom() < dt * 0.25) d.blink = 0.18;
     d.alert = d.state === 'rest' && !d.target ? Math.max(0, (d.alert ?? 0) - dt * 0.3) : 1;
     // resting heals (once its wounds have stopped bleeding)
     if (d.state === 'rest' && d.mode === 'ground' && !(d.bleed > 0.3)) d.health = Math.min(d.maxHealth, d.health + dt * 3);
@@ -1042,8 +1043,8 @@ export class DragonAI {
     if (d.mode === 'air') return this.goHome(d, w, dt, false);
     d.speed = approach(d.speed, 0, 4, dt);
     this.groundMove(d, w, dt, null, 0);
-    if (Math.random() < dt * 0.15) d.idleLook = (Math.random() - 0.5) * 1.6;
-    if (Math.random() < dt * 0.2) d.tongueT = 0.6;
+    if (simRandom() < dt * 0.15) d.idleLook = (simRandom() - 0.5) * 1.6;
+    if (simRandom() < dt * 0.2) d.tongueT = 0.6;
     // after a while it goes out: on along its route, or a flight round the island
     if (d.timer <= 0 && d.routePts) {
       d.state = 'route';
@@ -1051,7 +1052,7 @@ export class DragonAI {
       d.legFly = false;
     } else if (d.timer <= 0 && d.sated <= 0) {
       d.state = 'roam';
-      d.roam = { phase: 'takeoff', until: 25 + Math.random() * 15 };
+      d.roam = { phase: 'takeoff', until: 25 + simRandom() * 15 };
     }
   }
 
@@ -1082,10 +1083,10 @@ export class DragonAI {
         if (r.until <= 0) {
           d.investigate = null;
           // land somewhere open, crawl about, then go home
-          let want = [c[0] + (Math.random() - 0.5) * w.size[0] * 0.5, 0, c[2] + (Math.random() - 0.5) * w.size[2] * 0.5];
+          let want = [c[0] + (simRandom() - 0.5) * w.size[0] * 0.5, 0, c[2] + (simRandom() - 0.5) * w.size[2] * 0.5];
           // (inside its area, when it has one)
           if (d.roamPoly) for (let k = 0; k < 20; k++) {
-            const q = [c[0] + (Math.random() - 0.5) * 2 * d.roamR, 0, c[2] + (Math.random() - 0.5) * 2 * d.roamR];
+            const q = [c[0] + (simRandom() - 0.5) * 2 * d.roamR, 0, c[2] + (simRandom() - 0.5) * 2 * d.roamR];
             if (pointInPolygon(d.roamPoly, q[0], q[2])) {
               want = q;
               break;
@@ -1105,7 +1106,7 @@ export class DragonAI {
       case 'land':
         if (this.land(d, w, dt, r.spot)) {
           r.phase = 'walk';
-          r.until = 12 + Math.random() * 10;
+          r.until = 12 + simRandom() * 10;
         }
         if (r.until <= 0) r.phase = 'home';
         break;
@@ -1115,12 +1116,12 @@ export class DragonAI {
           break;
         }
         if (!r.goal || dist(r.goal, d.p) < 1.2 * d.k || d.blocked > 2) {
-          const a = Math.random() * Math.PI * 2;
+          const a = simRandom() * Math.PI * 2;
           r.goal = [d.p[0] + Math.cos(a) * 6 * d.k, d.p[1], d.p[2] + Math.sin(a) * 6 * d.k];
           d.blocked = 0;
         }
         this.groundMove(d, w, dt, r.goal, 1.6 * Math.sqrt(d.k));
-        if (Math.random() < dt * 0.6) d.tongueT = 0.6;
+        if (simRandom() < dt * 0.6) d.tongueT = 0.6;
         if (r.until <= 0) r.phase = 'home';
         break;
       }
@@ -1135,7 +1136,7 @@ export class DragonAI {
         }
         if (this.goHome(d, w, dt, false)) {
           d.state = 'rest';
-          d.timer = 30 + Math.random() * 25;
+          d.timer = 30 + simRandom() * 25;
           d.roam = null;
         }
         break;
@@ -1169,7 +1170,7 @@ export class DragonAI {
       const portal = w.portals.find((q) => Math.hypot(q.p[0] - d.p[0], q.p[2] - d.p[2]) < 9 * k);
       const ahead = portal ? portal.p : [wp.p[0] + Math.sin(d.yaw) * 2 * k, 0, wp.p[2] + Math.cos(d.yaw) * 2 * k];
       d.look = [ahead[0], groundAt(w, ahead[0], ahead[2], d.p[1] + 1).y + 0.6 * k, ahead[2]];
-      if (Math.random() < dt * 2.5) d.tongueT = 0.6;
+      if (simRandom() < dt * 2.5) d.tongueT = 0.6;
       if (d.sniffT <= 0) next();
       return;
     }
@@ -1193,7 +1194,7 @@ export class DragonAI {
     if (dh > 1.3 * k) {
       const climb = wp.acts.has('climb') || prev.acts.has('climb');
       this.groundMove(d, w, dt, wp.p, (climb && d.cling > 0 ? 1.4 : 2.0) * Math.sqrt(k), { climb, swim: true });
-      if (Math.random() < dt * 0.3) d.tongueT = 0.6;
+      if (simRandom() < dt * 0.3) d.tongueT = 0.6;
       // no way on foot (or far too long about it): fly
       if (d.blocked > 3 || d.legT > 90) {
         d.legFly = true;
@@ -1210,7 +1211,7 @@ export class DragonAI {
     }
     if (wp.acts.has('rest')) {
       d.state = 'rest';
-      d.timer = 25 + Math.random() * 20;
+      d.timer = 25 + simRandom() * 20;
       if (d.leg % n === 0) d.lair = d.p.slice();
       return;
     }
@@ -1276,7 +1277,7 @@ export class DragonAI {
       // now and then, instead of a pass with fire, it snatches them out of the open and throws them (ai/dragonAir.js)
       if (h.phase === 'in' && !h.snatchRoll && !(d.snatchCool > 0) && (T.kind === 'enemy' || T.kind === 'player')) {
         h.snatchRoll = true;
-        if (Math.random() < 0.4 && startSnatch(this, d, { kind: T.kind, ref: T.ref }, Math.floor(w.time * 1000) + 3)) return;
+        if (simRandom() < 0.4 && startSnatch(this, d, { kind: T.kind, ref: T.ref }, Math.floor(w.time * 1000) + 3)) return;
       }
       if (h.phase === 'in') {
         this.airMove(d, w, dt, T.p, T.p[1] + 6 * k, 11);
@@ -1335,7 +1336,7 @@ export class DragonAI {
         d.stampT = 1.25;
         d.stampAt = T.p.slice();
         d.blocked = 0;
-        d.siegeTurn = (d.siegeTurn ?? 0) + (Math.random() < 0.35 ? 1 : 0);
+        d.siegeTurn = (d.siegeTurn ?? 0) + (simRandom() < 0.35 ? 1 : 0);
         return;
       }
       this.groundMove(d, w, dt, T.p, 3.5 * Math.sqrt(k), { climb: true });
@@ -1603,13 +1604,13 @@ export class DragonAI {
     d.windT = wind;
     d.aim = aim.slice();
     d.look = aim.slice();
-    if (Math.random() < 0.5) this.roar(d, this.world);
+    if (simRandom() < 0.5) this.roar(d, this.world);
   }
 
   breath(d, w, dt) {
     if (d.windT > 0) {
       d.windT -= dt;
-      if (d.windT <= 0) d.breathT = d.breathLen ?? 2.0 + Math.random() * 0.8;
+      if (d.windT <= 0) d.breathT = d.breathLen ?? 2.0 + simRandom() * 0.8;
       return;
     }
     if (d.breathT <= 0) return;
@@ -1620,7 +1621,7 @@ export class DragonAI {
       d.breathT = 0;
     }
     if (d.breathT <= 0) {
-      d.breathCool = 4 + Math.random() * 3;
+      d.breathCool = 4 + simRandom() * 3;
       return;
     }
     const k = d.k;
@@ -1949,8 +1950,8 @@ export class DragonAI {
     let best = null;
     let bs = Infinity;
     for (let n = 0; n < 40; n++) {
-      const a = Math.random() * Math.PI * 2;
-      const rr = Math.random() * r;
+      const a = simRandom() * Math.PI * 2;
+      const rr = simRandom() * r;
       const x = near[0] + Math.cos(a) * rr;
       const z = near[2] + Math.sin(a) * rr;
       const m = 3 * k;
@@ -2203,7 +2204,7 @@ export class DragonAI {
       }
     }
     d.bleed *= Math.exp(-dt / (d.health > 0 ? 60 : 8));
-    const rand = () => this.sim.rand?.() ?? Math.random();
+    const rand = () => this.sim.rand?.() ?? simRandom();
     let n = dt * Math.min(12, d.bleed * 2.5);
     while (n > 0) {
       if (n < 1 && rand() > n) break;

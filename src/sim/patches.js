@@ -3,6 +3,7 @@ import { Simulation } from './simulation.js';
 import { F_HIDDEN, F_BURNING, F_LIQUID, F_FALLING, O2_AIR } from './world.js';
 import { MAT, MATERIALS } from './materials.js';
 import { pickLevel, applyBudget } from '../render/lod.js';
+import { cursor, eventsOf } from './events.js';
 
 /**
  * Detail patches: fine voxels where they matter, coarse ones everywhere else.
@@ -70,7 +71,7 @@ export class DetailPatches {
     this.sim = sim;
     const make = (ht) => (ht.detail.type === 'torch' ? new TorchPatch(ht, sim) : ht.detail.type === 'campfire' ? new FirePatch(ht, sim) : new CandlePatch(ht, sim));
     this.list = sim.world.heaters.filter((ht) => ht.detail).map(make);
-    this.seen = sim.world.events.length;
+    cursor(this, 'patches', { from: 'now' }).reset(eventsOf(sim.world));
     this.enabled = true;
     this.reach = 1; // factor on every patch's near and far (the detail bias, render/lod.js)
   }
@@ -86,8 +87,7 @@ export class DetailPatches {
   update(cam, budgetMs = 6) {
     const w = this.sim.world;
     // blasts: candles and torches near one are blown out
-    for (; this.seen < w.events.length; this.seen++) {
-      const e = w.events[this.seen];
+    for (const e of cursor(this, 'patches', { from: 'now' }).read(w)) {
       // the wind (or a hand) put the coarse flame out, or lit it again (sim/flameWind.js): so the patch's
       if (e.type === 'flameOut' || e.type === 'flameLit') {
         const p = this.list.find((q) => q.ht === e.heater);

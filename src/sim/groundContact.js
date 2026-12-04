@@ -4,6 +4,7 @@ import { massOf, wheelPoints, G } from './carPhysics.js';
 import { iceBears } from './ice.js';
 import { marksOf, rutAt, markAt, stampStrip, stepMarks, pushSpray } from './groundMarks.js';
 import { raiseDust, roost } from './groundDust.js';
+import { lcgOn } from './rng.js';
 
 export { marksOf, rutAt, markAt, MARK_CELL } from './groundMarks.js';
 
@@ -216,10 +217,7 @@ export function onTyres(S, t, temp = 10) {
 
 /* ------------------------------------------------------------------ the marks: ruts, berms, furrows (sim/groundMarks.js) */
 
-function rand(M) {
-  M.seed = (M.seed * 1103515245 + 12345) & 0x7fffffff;
-  return M.seed / 0x7fffffff;
-}
+const rand = lcgOn;
 
 /* ------------------------------------------------------------------ the ground under a point */
 

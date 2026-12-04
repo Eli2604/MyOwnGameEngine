@@ -4,6 +4,7 @@ import { sandAt } from './sand.js';
 import { snowShare } from './snow.js';
 import { waterAtFeet } from './wading.js';
 import { airAt } from './airAt.js';
+import { simRandom } from './rng.js';
 
 /**
  * The weather on the body, fur and cloth (the sculpting tool's phase 5): per figure, per region of
@@ -108,7 +109,7 @@ export const DIRT = {
 const STANCE_H = { stand: 1, crouch: 0.68, kneel: 0.56, sit: 0.5, prone: 0.12, lying: 0.12, swim: 0.05 };
 
 /** A figure's weather (phase: 0..1, its place in the update's round: staggered). */
-export function createBodyWeather(phase = Math.random()) {
+export function createBodyWeather(phase = simRandom()) {
   return {
     m: new Float32Array(NR * 4),
     mudCol: DIRT.mud.col.slice(),
@@ -550,7 +551,7 @@ export function sampleEnv(w, weather = {}, p, o = {}) {
 
 /* ---------- creatures: one value each ---------- */
 /** A dog's or an animal's weather. */
-export function createCreatureWeather(phase = Math.random()) {
+export function createCreatureWeather(phase = simRandom()) {
   return { wet: 0, snow: 0, mud: 0, mudCol: DIRT.mud.col.slice(), inWater: 0, shake: 0, shakeFrom: 0, acc: (((phase % 1) + 1) % 1) / BW.rate, version: 0, drip: 0, wx: { wet: 0, snow: 0 } };
 }
 

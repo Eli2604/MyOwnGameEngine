@@ -3,6 +3,7 @@ import { thrownHost } from './thrown.js';
 import { splatter, addDecal } from './wounds.js';
 import { PERSON_KG } from './impact.js';
 import { emitSound } from '../ai/perception.js';
+import { simRandom } from './rng.js';
 
 /**
  * What can happen to a body (PLAN3 DF): set on fire, crushed, thrown by a blast, a limb or the head
@@ -133,7 +134,7 @@ export function burnArea(B) {
 }
 
 /** One step of his flames: spread, fuel, char, harm, put out by rolling or water. */
-export function stepBurn(e, dt, env = {}, rand = Math.random) {
+export function stepBurn(e, dt, env = {}, rand = simRandom) {
   const B = e.burn;
   if (!B?.lit) return 0;
   const n = B.r.length;
@@ -237,7 +238,7 @@ export function severChance(kind, seg, power = 1) {
 export function trySever(sim, e, seg, kind, dir, o = {}) {
   const P = severChance(kind, seg, o.power ?? 1);
   if (!(P > 0) || e.severed?.[seg]) return null;
-  if ((o.rand ?? Math.random)() >= P) return null;
+  if ((o.rand ?? simRandom)() >= P) return null;
   return sever(sim, e, seg, { dir, cause: kind, speed: 1.5 });
 }
 /** The cut's anatomy (m): what the stump and the part show, from his segment there. */
@@ -274,7 +275,7 @@ export function sever(sim, e, seg, o = {}) {
   const dl = Math.hypot(...d) || 1;
   const sp = o.speed ?? 2;
   const v = [(d[0] / dl) * sp + (e.v?.[0] ?? 0), (d[1] / dl) * sp + 1.2, (d[2] / dl) * sp + (e.v?.[2] ?? 0)];
-  const spin = [(Math.random() - 0.5) * 10, (Math.random() - 0.5) * 6, (Math.random() - 0.5) * 10];
+  const spin = [(simRandom() - 0.5) * 10, (simRandom() - 0.5) * 6, (simRandom() - 0.5) * 10];
   const part = { id: (w._partId = (w._partId ?? 0) + 1), of: e, seg, kind: P.kind, segs: P.segs.slice(), c, axis: ax, v, spin, len: P.len, r: P.r, mass: P.mass, t0: now, rest: false, still: 0, bleed: 6, pooled: false, cut: cutOf(seg), look: { cloth: e.looks?.garmentColour ?? e.outfitColor ?? null, skin: e.looks?.skin ?? null, kit: !!e.kit } };
   const list = (w.bodyParts ??= []);
   list.push(part);
@@ -315,7 +316,7 @@ const impulseAt = (E, d) => {
  */
 export function blastSever(sim, p, E, o = {}) {
   const w = sim.world;
-  const rand = o.rand ?? Math.random;
+  const rand = o.rand ?? simRandom;
   const out = [];
   const reach = Math.cbrt(E / 4.6e6) * 1.8 * Math.pow((300 * Math.cbrt(E / 4.6e6)) / BLAST.severI, 1 / 1.3) + 1;
   for (const e of w.enemies ?? []) {
@@ -353,9 +354,9 @@ function stepParts(sim, dt) {
     if (q.bleed > 0) {
       q.bleed = Math.max(0, q.bleed - dt);
       // drops from the cut end (the one nearer the stump: -axis)
-      if (w.drops && Math.random() < dt * 6 * Math.min(1, q.bleed / 2)) {
+      if (w.drops && simRandom() < dt * 6 * Math.min(1, q.bleed / 2)) {
         const e0 = [q.c[0] - q.axis[0] * q.len * 0.5, q.c[1] - q.axis[1] * q.len * 0.5, q.c[2] - q.axis[2] * q.len * 0.5];
-        w.drops.push({ p: e0, v: [(Math.random() - 0.5) * 0.4, q.rest ? 0 : 0.2, (Math.random() - 0.5) * 0.4], life: 3 });
+        w.drops.push({ p: e0, v: [(simRandom() - 0.5) * 0.4, q.rest ? 0 : 0.2, (simRandom() - 0.5) * 0.4], life: 3 });
       }
     }
     if (q.rest) {
@@ -432,10 +433,10 @@ export function stepBodyHarm(sim, dt) {
   for (const e of w.enemies ?? []) {
     if (!e?.p || e.aboard != null) continue;
     // walking into fire: caught (his legs first)
-    if (air && !e.burn?.lit && (e._fireT = (e._fireT ?? Math.random() * CATCH_EVERY) - dt) <= 0) {
+    if (air && !e.burn?.lit && (e._fireT = (e._fireT ?? simRandom() * CATCH_EVERY) - dt) <= 0) {
       e._fireT = CATCH_EVERY;
       const a = sim.airCellAt(e.p[0], e.p[1] + 0.6, e.p[2]);
-      if (a >= 0 && w.flame[a] > BURN.catchFlame && Math.random() < CATCH_EVERY * BURN.catchRate) setOnFire(e, IGNITE_AT.ground, t);
+      if (a >= 0 && w.flame[a] > BURN.catchFlame && simRandom() < CATCH_EVERY * BURN.catchRate) setOnFire(e, IGNITE_AT.ground, t);
     }
     // put on fire by someone else (e.onFire set: an arrow, the dragon, a bolt)
     if (e.onFire > 0 && !e.burn?.lit) setOnFire(e, e.fireFrom ? IGNITE_AT[e.fireFrom] ?? IGNITE_AT.ground : e.onFire >= 12 ? IGNITE_AT.dragon : e.onFire >= 10 ? IGNITE_AT.arrow : IGNITE_AT.ground, t);
@@ -479,13 +480,13 @@ function stepBurning(sim, e, dt, t) {
   if (B.phase === 'panic' && t >= B.panicUntil) {
     B.phase = 'roll';
     B.rollT = t;
-    B.rollSide = Math.random() < 0.5 ? 1 : -1;
+    B.rollSide = simRandom() < 0.5 ? 1 : -1;
     sim.world.events?.push({ type: 'stopDropRoll', pos: e.p.slice(), time: t, name: e.name ?? 'a man' });
   }
   if (B.phase === 'panic') {
     // running, mindless: on along where he faces, turning off what is in the way
-    B.dir ??= (e.yaw ?? 0) + (Math.random() - 0.5) * 2;
-    if (!moveOn(sim, e, Math.sin(B.dir), Math.cos(B.dir), BURN.speed * dt)) B.dir += Math.PI * (0.5 + Math.random());
+    B.dir ??= (e.yaw ?? 0) + (simRandom() - 0.5) * 2;
+    if (!moveOn(sim, e, Math.sin(B.dir), Math.cos(B.dir), BURN.speed * dt)) B.dir += Math.PI * (0.5 + simRandom());
     e.yaw = B.dir;
     e.moving = true;
     e.speed = BURN.speed;
@@ -493,7 +494,7 @@ function stepBurning(sim, e, dt, t) {
       e.anim = 'run';
       e.animT = t;
     }
-    if (Math.random() < dt * 0.8) emitSound(sim.world, { pos: [e.p[0], e.p[1] + 1.6, e.p[2]], loudness_dB: 90, kind: 'shout', source: e });
+    if (simRandom() < dt * 0.8) emitSound(sim.world, { pos: [e.p[0], e.p[1] + 1.6, e.p[2]], loudness_dB: 90, kind: 'shout', source: e });
     return;
   }
   // stop, drop and roll: a roll to one side, then back

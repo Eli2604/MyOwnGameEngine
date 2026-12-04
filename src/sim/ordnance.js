@@ -44,6 +44,8 @@ import { shakeBlast } from './shake.js';
 import { blastVehicles } from '../physics/vehicleCore.js';
 import { heliRayHit, heliToWorld } from '../ai/helicopter.js';
 import { vehicleKind } from '../ai/vehicleSides.js';
+import { xorshift32 } from './rng.js';
+import { idCounter } from './ids.js';
 
 const G = 9.81;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -56,15 +58,7 @@ const norm = (a) => {
 };
 const along = (p, d, t) => [p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t];
 
-function rng(seed) {
-  let s = seed >>> 0 || 1;
-  return () => {
-    s ^= s << 13;
-    s ^= s >>> 17;
-    s ^= s << 5;
-    return (s >>> 0) / 4294967296;
-  };
-}
+const rng = xorshift32;
 
 /** The ground (or the sea) under (x, z) in a voxel world: as ai/helicopter.js groundY. */
 export function worldGround(w, x, z) {
@@ -93,7 +87,7 @@ const helisOf = (w) => (w.helis ?? []).map((s) => s.ai ?? (s.axes ? s : null)).f
 
 /* ------------------------------------------------------------------ launching */
 
-let NEXT = 0;
+const NEXT = idCounter('ordnance'); // (sim/ids.js: saved with a game)
 /**
  * A projectile into world.ordnance: o { type: 'round' | 'rocket' | 'missile' | 'flare', spec (its
  * numbers: v0, drag, amount, he, heR, hole, weapon, burn, accel, ...), p, v, owner (the
@@ -102,7 +96,7 @@ let NEXT = 0;
  */
 export function launch(ctx, o) {
   const w = ctx.world;
-  const g = { id: ++NEXT, t: 0, ...o, p: o.p.slice(), v: o.v.slice(), from: o.p.slice() };
+  const g = { id: ++NEXT.n, t: 0, ...o, p: o.p.slice(), v: o.v.slice(), from: o.p.slice() };
   (w.ordnance ??= []).push(g);
   return g;
 }

@@ -22,6 +22,7 @@ import { INTRO_SCRIPT } from './introScript.js';
 import { IntroSound } from '../audio/introSound.js';
 import { FilmHold } from './filmHold.js';
 import * as THREE from 'three';
+import { worldCursor } from '../sim/events.js';
 import { RigPointLight } from '../render/lightRig.js';
 
 /** The places the intro keeps built while it plays (its docks while it is at sea): render/view.js keptPlaces. */
@@ -83,7 +84,6 @@ export class IntroPlayer {
     this.I = new this.film.Director(this.stage(), { script: this.film.script });
     // its sound: each beat's ambience, the world's guns and the kraken, a voice under each line (audio/introSound.js)
     this.sound = new IntroSound(this.film.sound).start();
-    this.seenEv = new WeakMap();
     // a shot's own light (a lantern by the faces, a fill, the moon through the rack: introMovie.js shotLight);
     // one, made as the film starts, its intensity 0 between such shots
     this.light = new RigPointLight(0xffc98a, 0, 10, 1.6);
@@ -220,9 +220,7 @@ export class IntroPlayer {
     const w = st.sim?.(st.current(), false)?.world;
     let ev = [];
     if (w?.events) {
-      const seen = this.seenEv.get(w) ?? w.events.length;
-      ev = w.events.slice(Math.min(seen, w.events.length));
-      this.seenEv.set(w, w.events.length);
+      ev = worldCursor(this, w, 'hear', { from: 'now' }).read(w); // (each place's events from where the film left them)
     }
     this.sound.update(dt, this.I.beat?.id ?? null, ev);
   }

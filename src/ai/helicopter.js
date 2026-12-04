@@ -105,6 +105,8 @@ import { stepCombat, stepDefence } from './heliCombat.js';
 import { vehicleContacts } from './vehicleSides.js';
 import { stepBattle } from './battle.js';
 import { battleCtx, gridSight } from '../sim/ordnance.js';
+import { xorshift32 } from '../sim/rng.js';
+import { idCounter } from '../sim/ids.js';
 
 const G = 9.81;
 /**
@@ -221,15 +223,7 @@ const norm = (a) => {
   const l = len(a) || 1;
   return [a[0] / l, a[1] / l, a[2] / l];
 };
-function rng(seed) {
-  let s = seed >>> 0 || 1;
-  return () => {
-    s ^= s << 13;
-    s ^= s >>> 17;
-    s ^= s << 5;
-    return (s >>> 0) / 4294967296;
-  };
-}
+const rng = xorshift32;
 
 /**
  * The helicopter's axes in the world: f (forward, its +x), u (up, +y), r (right, +z), from its
@@ -375,7 +369,7 @@ export function heliOccupantHit(h, from, dir, max = 6) {
 }
 
 
-let NEXT = 0;
+const NEXT = idCounter('heli'); // (sim/ids.js: saved with a game)
 
 /**
  * One helicopter. `o`: { p (where it starts: on the ground, or the point under it in the air),
@@ -398,7 +392,7 @@ let NEXT = 0;
 export class Helicopter {
   constructor(o = {}, host = {}) {
     this.host = host;
-    this.id = o.id ?? `heli${++NEXT}`;
+    this.id = o.id ?? `heli${++NEXT.n}`;
     this.call = o.callsign ?? 'Hawk';
     this.color = o.color; // (its paint: render/helis.js)
     this.rand = rng(o.seed ?? 7);

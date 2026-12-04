@@ -44,7 +44,7 @@ import { waterForces } from './waterBody.js';
  * cloned carries none of it).
  *
  *   throwBody(sim, m, { car, seat, dv, onGlass }) → the body (m.body)
- *   stepBodies(sim, dt)                                  every simulation step (cheap with none)
+ *   stepThrownBodies(sim, dt)                            every simulation step (cheap with none)
  */
 
 /** The operator rig's rest bone positions (operator/rig.js REST, its feet at the origin, facing +z; test/bodyRagdoll.test.js keeps them the same). */
@@ -287,7 +287,7 @@ function bonesOf(rd) {
 export const bodiesOf = (sim) => STATE.get(sim.world)?.list ?? [];
 
 /** Every simulation step: the bodies' physics, what it does to them, their rest. */
-export function stepBodies(sim, dt) {
+export function stepThrownBodies(sim, dt) {
   const S = STATE.get(sim.world);
   if (!S || !S.list.length || dt <= 0) return;
   const w = sim.world, pw = S.pw;

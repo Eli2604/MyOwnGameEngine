@@ -17,6 +17,7 @@ import { buildHeliMesh, poseHeli, rotorLook, fuselageGeometry, paintTexture, sec
 import { DOOR, HELI } from '../src/ai/helicopter.js';
 import { shapeGeometry } from '../src/render/carShape.js';
 import { carShapeOf } from '../src/sim/carShape.js';
+import { simSource } from '../src/sim/rng.js';
 
 const finite = (a) => Array.isArray(a) && a.every(Number.isFinite);
 
@@ -29,11 +30,14 @@ function director() {
 }
 function seededRun(fn) {
   const rnd = Math.random;
-  Math.random = seeded(1990);
+  const gen = seeded(1990);
+  Math.random = gen;
+  const simGen = simSource(gen); // (the simulation's stream from the same generator: the film as before, sim/rng.js)
   try {
     return fn();
   } finally {
     Math.random = rnd;
+    simGen.restore();
   }
 }
 /** Where the jump landed, and the picture there. */

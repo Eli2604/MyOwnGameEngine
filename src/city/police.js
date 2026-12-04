@@ -7,6 +7,7 @@ import { addAgent, removeAgent, moveAgent, face, act, OUTFITS, cityFrame } from 
 import { resolveMelee, applyMelee } from '../ai/melee.js';
 import { toggleDoor } from '../sim/doors.js';
 import { startPursuit, stepPursuits } from './pursuit.js';
+import { cursor } from '../sim/events.js';
 
 /**
  * The city's police and its crime (no three.js): patrols, felonies, the calls, the officers' work.
@@ -69,7 +70,7 @@ export function initPolice(city) {
   const bi = L.buildings.findIndex((b) => b.kind === 'police');
   const P = {
     rand: rng(city.seed * 131 + 7), units: [], crimes: [], felons: [], n: 0, crimeN: 0, lastLaunch: -1e9,
-    shift: shiftOf(city.t), evSeen: city.sim?.world?.events?.length ?? 0, custody: [], log: [], station: null, beats: [],
+    shift: shiftOf(city.t), custody: [], log: [], station: null, beats: [],
   };
   city.police = P;
   if (bi >= 0) {
@@ -852,9 +853,7 @@ function playerCrimes(city, sim) {
   if (!w || city.view) return;
   const pl = sim.ai?.player;
   // the world's events: a door blown or forced
-  if ((w.events?.length ?? 0) < P.evSeen) P.evSeen = 0;
-  for (; P.evSeen < (w.events?.length ?? 0); P.evSeen++) {
-    const ev = w.events[P.evSeen];
+  for (const ev of cursor(P, 'crimes', { from: 'now' }).read(w)) {
     if (!ev?.pos || ev.clock != null) continue;
     if (ev.type === 'breach' || ev.type === 'doorBroken' || ev.type === 'doorForced') reportPlayer(city, 'breakIn', cityFrame(city, ev.pos));
   }

@@ -95,7 +95,7 @@ const down = (h, now) => (h.knockedUntil ?? -Infinity) > now || h.dead;
  * (kicks further out, hooks and uppercuts close in). null: nothing reaches (close in), or he is down.
  */
 export function pickMelee(m, foe, d, o = {}) {
-  const now = o.now ?? 0, rand = o.rand ?? Math.random;
+  const now = o.now ?? 0, rand = o.rand ?? simRandom;
   if (down(foe, now)) return null;
   // (poor judgement, o.judgement 0..1: now and then just whatever strike reaches)
   if (o.judgement != null && rand() > o.judgement) {
@@ -143,7 +143,7 @@ export function startMelee(m, kind, now = 0) {
  * punch to the head miss; a man on the ground is not thrown.
  */
 export function resolveMelee(att, def, kind, d, o = {}) {
-  const M = MELEE[kind], now = o.now ?? 0, rand = o.rand ?? Math.random;
+  const M = MELEE[kind], now = o.now ?? 0, rand = o.rand ?? simRandom;
   const out = { hit: false, kind, dmg: 0, stun: 0, zone: M?.zone ?? 'torso', down: false, react: null, land: 0, why: '' };
   if (!M || M.kind === 'defend') return out;
   if (!inReach(kind, d)) return (out.why = 'out of reach'), out;
@@ -251,7 +251,7 @@ export function stepKnocked(m, now) {
 }
 
 /** Should m block or slip what foe is throwing at him (foe.meleeKind landing at foe.meleeAt)? */
-export function defendAgainst(m, foe, now, rand = Math.random, skill = 1) {
+export function defendAgainst(m, foe, now, rand = simRandom, skill = 1) {
   if (foe.meleeAt == null || foe.meleeAt - now > 0.25 || (m.guardUntil ?? -Infinity) > now || down(m, now)) return null;
   const M = MELEE[foe.meleeKind];
   if (!M || M.kind !== 'strike') return null;
@@ -266,4 +266,5 @@ export function playerMove(what, d, n = 0) {
   return d < 0.75 ? (n % 3 === 2 ? 'uppercut' : 'hook') : n % 2 ? 'cross' : 'jab';
 }import { knows } from './skills.js';
 import { startThrown, THROW_FLIGHT } from './thrown.js';
+import { simRandom } from '../sim/rng.js';
 

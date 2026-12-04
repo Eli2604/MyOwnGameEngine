@@ -21,6 +21,7 @@
 import { knows } from './skills.js';
 import { HANDLING, handKind } from './weapons.js';
 import { EXPERIENCE } from './experience.js';
+import { simRandom } from '../sim/rng.js';
 
 /** The clips (s, at speed 1) and what each does to the eye (perception: peek.kind). */
 export const PEEK_CLIPS = { peekWall: 2.6, leanLeft: 2.2, leanRight: 2.2, sliceLeft: 2.8, sliceRight: 2.8 };
@@ -73,7 +74,7 @@ const rightHanded = (m) => m.hand !== 'left';
  * Pick a peek from the options: { clip, kind, dur, rise?, out? } or null. The experienced vary it
  * (not the same place twice running), the others take the natural one.
  */
-export function choosePeek(m, opts, rand = Math.random) {
+export function choosePeek(m, opts, rand = simRandom) {
   const T = PEEK_T[m.skill] ?? PEEK_T.regular;
   const cand = [];
   const k = handKind(m);
@@ -110,7 +111,7 @@ export function choosePeek(m, opts, rand = Math.random) {
   return { clip: pick.clip, kind, dur, rise: opts.over?.rise, out };
 }
 /** Start a peek: m.peek for the eye (perception), m.lastPeek, the wait until the next. */
-export function startPeek(m, c, now, rand = Math.random) {
+export function startPeek(m, c, now, rand = simRandom) {
   const T = PEEK_T[m.skill] ?? PEEK_T.regular;
   m.peek = { kind: c.kind, t0: now, dur: c.dur, rise: c.rise, out: c.out, now, clip: c.clip, ...(c.mirror ? { mirror: true, low: true } : {}) };
   m.lastPeek = c.clip;

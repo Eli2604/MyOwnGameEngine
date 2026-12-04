@@ -14,6 +14,7 @@ import { cameraState } from '../src/sim/surveil.js';
 import { gasAt } from '../src/sim/gas.js';
 import { breakPiece } from '../src/sim/furniture.js';
 import { MAT } from '../src/sim/materials.js';
+import { simSource } from '../src/sim/rng.js';
 
 const finite = (a) => Array.isArray(a) && a.every(Number.isFinite);
 
@@ -204,7 +205,9 @@ test('the skip lands at the end: in the lab’s corridor, control handed over', 
 
 test('a beat jumped to stands on its own: straight into the lab, the guards before it dead, the gas let in', () => {
   const rnd = Math.random;
-  Math.random = seeded(1990);
+  const gen = seeded(1990);
+  Math.random = gen;
+  const simGen = simSource(gen); // (the simulation's stream from the same generator: the film as before, sim/rng.js)
   try {
     const stage = makeOfficeStage();
     const I = new OfficeDirector(stage, { script: OFFICE_SCRIPT });
@@ -221,6 +224,7 @@ test('a beat jumped to stands on its own: straight into the lab, the guards befo
     assert.ok(GUARDS.length === 9);
   } finally {
     Math.random = rnd;
+    simGen.restore();
   }
 });
 

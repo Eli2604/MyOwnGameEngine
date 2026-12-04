@@ -1,6 +1,7 @@
 import { knows } from './skills.js';
 import { squadKnows } from './squadSkills.js';
 import { awarenessOf } from './perception.js';
+import { simRandom } from '../sim/rng.js';
 
 /**
  * The ambush (the squad model's Mission: ambush; the squad tree's node: ai/squadSkills.js). A team
@@ -188,7 +189,7 @@ export function stepAmbush(sq, dt) {
     const thrower = [...A.spots.keys()].find((m) => !m.dead && (A.lure === 'noise' || knows(m, 'stoneThrow')) && (m.stones ?? 3) > 0);
     if (near && thrower && sq.host.stone) {
       thrower.stones = (thrower.stones ?? 3) - 1;
-      sq.host.stone(thrower, [A.zone[0] + (Math.random() - 0.5), A.zone[1], A.zone[2] + (Math.random() - 0.5)]);
+      sq.host.stone(thrower, [A.zone[0] + (simRandom() - 0.5), A.zone[1], A.zone[2] + (simRandom() - 0.5)]);
       A.lureT = sq.time;
       A.lured = (A.lured ?? 0) + 1;
     }

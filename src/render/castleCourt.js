@@ -5,6 +5,7 @@ import { Parts, box, boxMinMax, beam, rod, lathe, lump, ring, mat4, tint, prism,
 import { MAT } from '../sim/materials.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { jetPath, bridgeTip } from '../sim/castleCourt.js';
+import { mulberry32 } from '../sim/rng.js';
 import { patchShader } from './shaderPatch.js';
 
 /**
@@ -760,14 +761,6 @@ class CourtMasonry extends VillageDrawing {
   }
 }
 
-function mulberry(a) {
-  return () => {
-    a |= 0;
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const mulberry = mulberry32;
 
 export { bridgeTip };

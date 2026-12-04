@@ -1,6 +1,7 @@
 import { knows } from './skills.js';
 import { SPECIES } from '../models/animal.js';
 import { rideAct, bikeToWorld, MOUNT_T, VAULT_SETTLE, rightBike } from '../sim/bikeDynamics.js';
+import { simRandom } from '../sim/rng.js';
 
 /**
  * Driving and riding as skills (PLAN3 AE; ai/skills.js 'vehicles': bicycle, car, motorcycle,
@@ -148,7 +149,7 @@ export function rideHorse(sim, a, orders, dt, spooks = null) {
     R.spook = { until: now + 2.5, dir: Math.atan2(dx / L, dz / L) };
     R.rearT = now;
     // (one who has learnt to ride is seldom thrown; one who has not, half the time)
-    if (a.rider && Math.random() < (knows(a.rider, 'rideHorse') ? 0.12 : 0.5)) out = { thrown: 'The horse shied and threw you' };
+    if (a.rider && simRandom() < (knows(a.rider, 'rideHorse') ? 0.12 : 0.5)) out = { thrown: 'The horse shied and threw you' };
   }
   let gear = Math.max(0, Math.min(4, orders.gear ?? 0)), turn = orders.turn ?? 0;
   if (R.spook && now < R.spook.until) {

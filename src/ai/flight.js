@@ -44,6 +44,7 @@
 import { JetDamage, jetImpact } from '../sim/jetDamage.js';
 import { ejectionEnvelope, Chute, chuteInput } from '../sim/ejection.js';
 import { deriveWeather } from '../sim/weather.js';
+import { mulberry32 } from '../sim/rng.js';
 
 const G = 9.81;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -55,16 +56,7 @@ const headingOf = (x, z) => Math.atan2(-z, x);
 const NUM = ['Lead', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'];
 
 /** A small seeded generator (mulberry32). */
-function rng(seed) {
-  let a = seed >>> 0 || 1;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const rng = (seed) => mulberry32(seed >>> 0 || 1);
 
 export const FORMATIONS = {
   echelonLeft: 'Echelon left',

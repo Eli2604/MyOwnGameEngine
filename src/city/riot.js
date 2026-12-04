@@ -8,6 +8,7 @@ import { addAgent, removeAgent, moveAgent, face, act, OUTFITS, agentPos, cityFra
 import { throwCanister } from '../sim/gas.js';
 import { impact } from '../sim/impact.js';
 import { MAT } from '../sim/materials.js';
+import { cursor } from '../sim/events.js';
 
 /**
  * Riots (no three.js): a crowd that gathers on an avenue, marches and chants, smashes, burns and
@@ -129,7 +130,7 @@ export function startRiot(sim, o = {}) {
   const riot = {
     id: city.riotN, X, size, s: sP, dir: R() < 0.5 ? 1 : -1, t0: t, phase: 'gathering', R, morale: 1, crowd: [], police: [], vans: [],
     line: null, gas: [], arrests: 0, smashed: [], burning: [], looted: [], called: false, log: [], chantT: 0, vandalT: RIOT.vandal * 0.5,
-    gasT: 0, snatchT: 0, evSeen: sim?.world?.events?.length ?? 0, player: { joined: false, police: false, guard: false }, keeper: null, over: false,
+    gasT: 0, snatchT: 0, player: { joined: false, police: false, guard: false }, keeper: null, over: false,
   };
   (city.riots ??= []).push(riot);
   // the crowd: in along the avenue from both ways, to their places in it
@@ -313,9 +314,8 @@ function stepRiot(city, sim, riot, dt) {
 function listen(city, sim, riot) {
   const w = sim?.world;
   if (!w?.events) return;
-  if (w.events.length < riot.evSeen) riot.evSeen = 0;
-  for (; riot.evSeen < w.events.length; riot.evSeen++) {
-    const f = w.events[riot.evSeen]?.set?.flags;
+  for (const ev of cursor(riot, 'listen', { from: 'now' }).read(w)) {
+    const f = ev?.set?.flags;
     if (!f) continue;
     if (f.joinedRiot) riot.player.joined = true;
     if (f.helpedPolice) riot.player.police = true;

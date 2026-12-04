@@ -1,4 +1,5 @@
 import { TREE_KINDS, grownSize } from './treeKinds.js';
+import { parkMiller } from '../sim/rng.js';
 
 /**
  * Vegetation put on the ground (PLAN3 N): trees by kind (or a mix: rainforest, temperate,
@@ -84,10 +85,7 @@ export const FLOWER_COLOURS = {
   alpine: [[0.3, 0.35, 0.9], [0.95, 0.95, 0.9], [0.95, 0.85, 0.2], [0.8, 0.3, 0.6]],
 };
 
-function rng(seed) {
-  let s = Math.floor(seed * 9973) % 2147483647 || 1;
-  return () => ((s = (s * 16807) % 2147483647) / 2147483647);
-}
+const rng = (seed) => parkMiller(seed, false);
 function pickKind(trees, r, MIXES = VEG_MIXES) {
   if (!trees || trees === 'none') return null;
   if (trees.startsWith('mix: ')) {

@@ -9,6 +9,7 @@ import { jetImpact, JetDamage } from '../sim/jetDamage.js';
 import { jetEngine } from '../audio/physics.js';
 import { ejectionEnvelope, Chute } from '../sim/ejection.js';
 import { PilotFigure } from '../render/pilotFigure.js';
+import { cursor, eventsOf } from '../sim/events.js';
 
 const G = 9.81;
 const V_LIFT = 45; // m/s: full lift (take-off speed)
@@ -121,7 +122,7 @@ export class Flight {
     });
     document.body.appendChild(this.hud);
     this.engine = this.startEngine();
-    this.seenEvents = w.events.length;
+    cursor(this, 'flight', { from: 'now' }).reset(eventsOf(w));
     // take the parked jet's voxels out of the world
     for (let i = 0; i < w.N; i++) if (w.mat[i] && w.owner[i] === vehicle.owner) w.clearVoxel(i);
     for (const v of w.vessels) if (v.owner === vehicle.owner && v.state === 'sealed') v.state = 'empty';
@@ -179,7 +180,7 @@ export class Flight {
     this.sim = this.zones.activate(z.name);
     this.zone = z.name;
     this.origin = this.originOf(z.name);
-    this.seenEvents = this.sim.world.events.length;
+    cursor(this, 'flight', { from: 'now' }).reset(eventsOf(this.sim.world));
     this.camPos = this.local(this.focus()).add(new THREE.Vector3(-16 * Math.cos(this.heading), 6, 16 * Math.sin(this.heading)));
     this.walk.say(`Over: ${z.name}`, 2);
   }
@@ -664,8 +665,7 @@ export class Flight {
       if (w.flame[a] > 0.3) for (const k of Object.keys(PARTS)) this.hurt(k, 0.04 * dt);
       if (w.smoke[a] / w.ah ** 3 > 0.002) this.hurt('engine', 0.01 * dt);
     }
-    for (; this.seenEvents < w.events.length; this.seenEvents++) {
-      const e = w.events[this.seenEvents];
+    for (const e of cursor(this, 'flight', { from: 'now' }).read(w)) {
       if (e.type !== 'explosion' || !e.pos) continue;
       const c = new THREE.Vector3(e.pos[0] + this.origin[0], e.pos[1] + this.origin[1], e.pos[2] + this.origin[2]);
       if (c.distanceTo(this.pos) < 3 * (e.radius ?? 5) + 8) this.blastDamage(c, e.radius ?? 5, q);

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MATERIALS } from '../sim/materials.js';
 import { textureUrl } from './assets.js';
+import { lcg } from '../sim/rng.js';
 
 /**
  * Surface relief for materials that are more than a colour (dressed limestone
@@ -172,13 +173,7 @@ vec3 photoNormal(int pid, vec3 P, vec3 N, float strength) {
 let atlas = null;
 
 /** Seeded random numbers, so the walls look the same every time. */
-function rng(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
+const rng = (seed) => lcg(seed >>> 0);
 
 /** Draw fn(x) at x and wrapped by one tile width, so the tile repeats seamlessly in x. */
 function wrapX(x, w, fn) {

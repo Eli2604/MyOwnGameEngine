@@ -1,6 +1,8 @@
 import { MAT, MATERIALS } from './materials.js';
 import { toggleDoor } from './doors.js';
 import { ring } from './wading.js';
+import { cursor, eventsOf } from './events.js';
+import { simRandom } from './rng.js';
 
 /**
  * The castle's court (models/castleCourt.js, PLAN3 BR): its fountain and its drawbridge. Pure
@@ -146,7 +148,7 @@ function initFountain(w, F) {
     const J = jetPath(s, F.level);
     s.T = J.T;
     s.land = J.land;
-    s.ringT = Math.random() * 0.8;
+    s.ringT = simRandom() * 0.8;
   }
 }
 
@@ -204,7 +206,7 @@ function stepFountain(sim, F, dt) {
     // where it comes down, rings spread
     s.ringT -= dt;
     if (s.ringT <= 0) {
-      s.ringT = 0.7 + Math.random() * 0.25;
+      s.ringT = 0.7 + simRandom() * 0.25;
       ring(w, [s.land[0], F.level, s.land[2]], 0.012);
     }
   }
@@ -244,7 +246,7 @@ function initBridge(w, B, k) {
   B.angle = B.raised ? Math.PI / 2 : 0;
   B.state = B.raised ? 'up' : 'down';
   B.log = [];
-  B.seen = w.events?.length ?? 0;
+  cursor(B, 'alarm', { from: 'now' }).reset(eventsOf(w));
   B.alarmAt = null;
   B.n0 = Math.max(1, w.doors?.[B.deck]?.voxels.length ?? 1);
   B.yaw = Math.atan2(-B.out[2], B.out[0]); // (its walk body's frame: x out along the deck)
@@ -330,13 +332,10 @@ const fit = (m) => m && !m.dead && !m.down && !(m.health != null && m.health <= 
 
 /** An alarm near it: an alarm sounding, a guard's shout (he has seen an enemy), new since it last looked. */
 function alarmed(w, B) {
-  const E = w.events ?? [];
   let hit = false;
-  for (let k = B.seen; k < E.length; k++) {
-    const e = E[k];
+  for (const e of cursor(B, 'alarm', { from: 'now' }).read(w)) {
     if ((e.type === 'alarm' || e.type === 'shout') && e.pos && Math.hypot(e.pos[0] - B.hinge[0], e.pos[2] - B.hinge[2]) < ALARM_R) hit = true;
   }
-  B.seen = E.length;
   if (hit) B.alarmUntil = w.time + 60;
   if ((w.alarms ?? []).some((A) => A.active && Math.hypot(A.p[0] - B.hinge[0], A.p[2] - B.hinge[2]) < ALARM_R)) B.alarmUntil = w.time + 5;
   return (B.alarmUntil ?? -1) > w.time;

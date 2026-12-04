@@ -1,6 +1,7 @@
 import { clockHours } from '../ai/patrol.js';
 import { MATERIALS } from './materials.js';
 import { F_BURNING } from './world.js';
+import { simRandom } from './rng.js';
 
 /**
  * The king's evening feast in the castle's great hall, and the jester's fire show (PLAN3 BT;
@@ -244,7 +245,7 @@ export function breathContact(sim, B, dt) {
     sim.forSphere(q, r, (i) => {
       if (MATERIALS[w.mat[i]]?.combustible && !(w.flags[i] & F_BURNING)) fuel = true;
     });
-    if (fuel && Math.random() < Math.min(1, dt * 6)) lit += sim.ignite(q, r * 0.7);
+    if (fuel && simRandom() < Math.min(1, dt * 6)) lit += sim.ignite(q, r * 0.7);
   }
   return lit;
 }

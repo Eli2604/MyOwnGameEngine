@@ -3,6 +3,7 @@ import { BREEDS } from '../models/dog.js';
 import { SEA_SPECIES } from '../models/seaLife.js';
 import { normalizeAgent, agentToMan, SQUAD_VEHICLES, VEHICLE_TYPES } from './agents.js';
 import { squadPreset, closeSquadTree } from './squadSkills.js';
+import { parkMiller } from '../sim/rng.js';
 
 /**
  * Groups of agents (the top bar's 👥 Groups module: editor/editor.js, src/groups/): named groups,
@@ -169,10 +170,7 @@ export function describeGroup(g, lib = []) {
 }
 
 /** A little seeded random (the same group spreads the same way). */
-export function rngOf(seed = 1) {
-  let s = Math.floor(Math.abs(seed) * 9973) % 2147483647 || 1;
-  return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
-}
+export const rngOf = (seed = 1) => parkMiller(Math.abs(seed));
 const seedOf = (str) => [...String(str)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 99991, 7);
 
 /**

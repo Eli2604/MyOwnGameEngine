@@ -4617,6 +4617,70 @@ hold ran out (40 s) with the detailed sculpt still pending; the ward's spell-are
 white line over the bloom; the snow's new cover (~1 cm) not yet seen in the browser; a flame's core can still
 saturate where many overlap in the sun.
 
+## Phase DZ — Engine core: one event queue, separate random streams, per-world IDs
+
+(Branch `simCore`; the [engine audit](../engine/engine-audit.md)'s #2 and #4 and its stability hazards 1, 2, 5, 6, 7
+and 9; docs/TODO.md "Engine stability hazards". The page: [the simulation core](../engine/sim-core.md).)
+
+- **One event queue, a cursor per consumer** (sim/events.js): `world.events` is an EventList, an Array that numbers
+  each event pushed (beside it, not on it) and bounds itself (past 8192 down to 4096). Every consumer reads
+  through `cursor(owner, name, { from }).read(w)`, which keeps the last number it saw: a trim, a stage's splice, a
+  `length = 0` or a new world never makes it miss or repeat an event. The ~30 consumers moved onto it (the view,
+  enemies, flights, shards and smithy renderers; the sound and its heli events, ambience; the walk, car drive,
+  flight, subtitles; the story runner, the films' watchers, the cinema script player; the city's life, riot and
+  police; the sim's furniture, ice, snow, cups, kraken, castle court, surveillance, time zones, detail patches);
+  the HUD's rows through a cursor (it filtered the whole list every update); the dragon and phoenix stages trim
+  through `trimEvents`. `w.events.push` stays the way to emit (or `emit(w, e)`).
+- **Separate random streams** (sim/rng.js): the simulation draws from its own seeded stream `simRandom()` (sim/,
+  ai/, ship/, city/: 328 sites in 53 files), the renderer, the audio and the UI from the browser's Math.random
+  (main.js seeds only the simulation's: `seedSim`). A save keeps the stream as before; a test or a replay no longer
+  depends on what was drawn between the steps (the frame rate, the tier). Tests' `seedRandom(n)` seeds the stream
+  with the same numbers it gave when it was Math.random and gives Math.random a stream of its own; the headless
+  films draw both from their one seeded generator (`simSource`), so they play as before. The ~31 local generator
+  copies are one line each over rng.js's `mulberry32`, `parkMiller`, `lcg`, `xorshift32`, `lcgOn`, `mulberryOn`
+  (the same numbers, checked), with `hash01`. sim/clouds.js `stormCoreNear` (the renderer's lightning) keeps
+  Math.random.
+- **Ids** (sim/ids.js): the module counters (a ship's men and tasks, ordnance, helicopters, physics bodies and
+  shapes, ape and monkey troops, the giant spider, camera rounds, torpedoes, ropes, city agents) are named
+  counters saved in a snapshot's meta and moved past the saved ones on a load: a game loaded into a fresh page
+  never gives an id it loaded. Module state across scenes: groundEdit's, quake's and voyages' material-indexed
+  caches rebuilt when a material is added (they were sized once); climbGym's `CUR` let go after its step.
+- **"0 means auto"**: sim/createSimulation.js read a city interior's floors as `(floorTo ?? floors) - floorFrom`,
+  0 or fewer with the editor's defaults written in; models/cityBuilding.js `floorBand` is the one rule now. The
+  other readers of the ~25 such params were checked (`> 0` or `||`).
+- **One meaning per name**: sim/bodyRagdoll.js `stepThrownBodies` (was a second `stepBodies`), sim/groundEdit.js
+  `isGroundTop` (was a second `groundTop`).
+
+**Tests:** test/simCore.test.js (new: a cursor across trims, a clear, a splice, a world swap and places left and
+come back to; a scene stepped 60 times the same with the render layers and thousands of Math.random draws between
+the steps, or Math.random fixed, and another seed another world; the stream saved and restored; the shared
+generators give the local copies' numbers; a save loaded into a fresh page gives ids past the loaded ones; the 70
+models with a "0 means auto" param the same with their defaults filled in or left out). One file at a time, green:
+simCore, story, saveGame, gameLayer, carGate (its stand-in for CarDrive's constructor now starts the radio's cursor),
+groundContact, terrainMode, ballistics, carCrash, commandPost, scenes, sceneFiles, smithy, dragon, phoenix,
+introMovie, filmScript, frigateWorld, frigateBattle, helicopter, heliBattle, heliSound, physics, rigid, destruction,
+combat, animals, dolphins, climbGym, bodiesSound, oneWater, oneVehicles, groundDust, hail, spellHall, officeLook.
+Flaky under the machine's load and green run again alone: destruction (its fragments test is unseeded),
+frigateBattle (unseeded), introMovie's costs per beat (night 117 ms a step while other agents' Chrome and tests
+held the CPU at 100 %; 30 ms alone). officeMovie and officeJump play the whole office film (~18 min under that
+load, over the 900 s timeout, at the base too); the film headless plays the same at the base and here (every beat
+at the same film time, done at 284.4 s). No reference re-recorded: the tests seed the simulation's stream with the
+numbers it gave as Math.random, and the films draw both from their one generator.
+
+**Cost** (scripts/bench.js, 30 warm + 40 timed steps of 0.2 s, base 19d1caf2 / simCore; the intro's first minute
+headless): median ms a step, two runs each interleaved, the machine shared with
+other agents' Chrome and tests (60–100 % CPU, so ±30 %): armourRange 128.7, 89.5 / 73.9, 71.0; the city 58.6, 68.7 /
+55.0, 61.8; the climbing gym (crag) 16.9, 19.7 / 20.2, 17.2; the intro's first minute (mean) 20.9, 53.4 / 23.2,
+38.5. Not slower. The office film headless 1260 s / 1057 s wall for the same 1422 steps.
+
+**Left:** the wall-clock budgets (hazard 11: `Simulation.advance` drops what it cannot step in its budget and steps
+a frame's remainder as a short step; sim/patches.js advances the detail patches by milliseconds, and their heat
+goes back to the coarse heater): not done; a count budget with the remainder carried changes how the main loop
+steps and wants measuring in the browser. Not on the simulation's stream yet: walk/ (the player's own code, per
+frame) and rig/. Per-system sub-streams (one per kind of thing, so that adding a rabbit does not change a squad's
+draws) not made: one stream for the simulation. Ids are not reset per world (two places alive at once, the films',
+share the counters): saved and restored instead.
+
 ## Phase EA — Renderer core: one lifecycle, one light rig, chained shader patches, one quality table
 
 (Branch `renderCore`; [docs/engine/engine-audit.md](../engine/engine-audit.md) §1, §3, §10, §15, §16 and the
@@ -4670,7 +4734,7 @@ rainyYard 37.8 → 34.2 ms, furnishedHouse 33.8 → 32.4 ms, windowEntryNight 64
 
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), EA (render core: `renderCore`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

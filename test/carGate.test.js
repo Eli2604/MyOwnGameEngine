@@ -8,6 +8,7 @@ import { setMode, startEngine } from '../src/sim/carPhysics.js';
 import { driveTo, navGrid, planPath } from '../src/ai/carDriver.js';
 import { initGates, stepGates, requestGate, gateSide, gatePassable, smashGate } from '../src/sim/gates.js';
 import { CarDrive } from '../src/walk/carDrive.js';
+import { cursor } from '../src/sim/events.js';
 
 const LONG = { timeout: 10 * 60 * 1000 };
 
@@ -219,7 +220,8 @@ test('you at the wheel: the closed barrier stops the car; G radios base, it goes
   assert.ok(gateSide(g, [jeep.x, 0, jeep.z]) < 0, 'not through it');
   // G: the radio (as walk/carDrive.js does it)
   const said = [];
-  const me = { sim, c: jeep, walk: { say: (s) => said.push(s) }, seenEvents: w.events.length };
+  const me = { sim, c: jeep, walk: { say: (s) => said.push(s) } };
+  cursor(me, 'radio', { from: 'now' }).reset(w.events); // (as CarDrive's constructor: the radio from now, sim/events.js)
   CarDrive.prototype.radioGate.call(me);
   assert.ok(me.gateReq && me.gateReq.player);
   drive(12, 0, () => g.state === 'open');

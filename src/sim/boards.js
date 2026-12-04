@@ -26,6 +26,7 @@
  */
 import { emitSound } from '../ai/perception.js';
 import { MATERIALS } from './materials.js';
+import { simRandom } from './rng.js';
 
 /** A plank's length along the floor's run and its width (m). */
 export const BOARD_LEN = 1.6, BOARD_W = 0.2;
@@ -147,7 +148,7 @@ export function stepOnBoard(w, p, surface, o = {}) {
   const B = boardAt(w, p, o.voxel === undefined && o.wet === undefined ? { ...o, voxel: boardVoxel(w, p) } : o);
   const careful = !!o.knows?.has?.(B.key);
   const c = creakOf(B, { ...o, careful });
-  if ((o.rand ?? Math.random)() >= c.chance) return null;
+  if ((o.rand ?? simRandom)() >= c.chance) return null;
   if (B.loose > 0.55 && o.knows) o.knows.add(B.key);
   const pos = [p[0], p[1], p[2]];
   const noise = emitSound(w, { pos, loudness_dB: c.dB, kind: 'creak', source: o.source ?? null });

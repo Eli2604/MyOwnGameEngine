@@ -60,6 +60,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { hailstone } from '../sim/ballistics.js';
 import { tone, chantyAt, chantyNote, pawl, krakenRoar, timberCrack, broadside } from './seaVoices.js';
 import { bulletPass, impactSound, propagate, fireRoar, crackle, steamHiss, metalTick, aggregate, lodFor, windNoise, rainSound, wingBeat, gunshot, decompression, gainOf, dbOf, P_ATM } from './physics.js';
+import { cursor } from '../sim/events.js';
 
 const MAX_VOICES = 28;
 const FIRE_VOICES = 3;
@@ -253,7 +254,7 @@ export class SoundScape {
     this.nextBreath = ctx.currentTime + 0.5;
     this.nextCrackle = ctx.currentTime;
     this.nextBeat = ctx.currentTime;
-    this.seenEvents = 0;
+    cursor(this, 'sound').reset(); // (the next list read from its start)
     this.heliVoices = new HeliVoices(this);
     this.boatVoices = new BoatVoices(this);
     this.carVoices = new CarVoices(this);
@@ -554,8 +555,7 @@ export class SoundScape {
     }
     // explosions / pipe burst
     const ev = state.events ?? [];
-    for (; this.seenEvents < ev.length; this.seenEvents++) {
-      const e = ev[this.seenEvents];
+    for (const e of cursor(this, 'sound').read(ev)) {
       // (from inside a time zone, sim/timeZones.js e.rate: pitched down in a slow one, up in a fast one)
       this.pitch = e.rate === undefined ? 1 : Math.max(0.25, Math.min(3, e.rate));
       if (e.type === 'explosion' && e.name === 'lightning') {
@@ -835,13 +835,7 @@ export class SoundScape {
   /** Heli events from a world's list of its own (the rig stage, which has no update(state)). */
   heliEvents(events) {
     if (!this.running || !events) return;
-    if (events !== this.heliEvList || events.length < (this.heliEvSeen ?? 0)) {
-      if (events !== this.heliEvList) this.heliEvSeen = events.length;
-      else this.heliEvSeen = 0;
-      this.heliEvList = events;
-    }
-    for (; this.heliEvSeen < events.length; this.heliEvSeen++) {
-      const e = events[this.heliEvSeen];
+    for (const e of cursor(this, 'heli', { from: 'now' }).read(events)) {
       if (e.type === 'heliHit' || e.type === 'heliShed' || e.type === 'heliCrash') this.heliEvent(e);
       else if (e.type === 'impact' && /helicopter|touchdown/.test(e.name ?? '')) this.impact(e);
     }

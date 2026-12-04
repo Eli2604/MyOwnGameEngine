@@ -5,6 +5,7 @@ import { rippleAt } from '../sim/launchers.js';
 import { pedals, startEngine, stopEngine, carToWorld } from '../sim/carPhysics.js';
 import { gateNear, gatePassable, requestGate, callsignOf } from '../sim/gates.js';
 import { PlayerBoard } from './boardClip.js';
+import { cursor, eventsOf } from '../sim/events.js';
 
 /**
  * Driving a car yourself (one of the world's cars: sim/cars.js; the dynamics: sim/carPhysics.js).
@@ -43,7 +44,7 @@ export class CarDrive {
     this.steer = 0;
     this.look = [0, 0];
     this.camPos = null;
-    this.seenEvents = sim.world.events?.length ?? 0;
+    cursor(this, 'radio', { from: 'now' }).reset(eventsOf(sim.world));
     if (this.seat < 0) return;
     c.player = true;
     c.drive = null;
@@ -216,9 +217,7 @@ ${this.gateHint()}` : '') +
 
   /** What the gates say on the radio (sim/gates.js), on the screen as you hear it. */
   radioLines() {
-    const ev = this.sim.world.events ?? [];
-    for (; this.seenEvents < ev.length; this.seenEvents++) {
-      const e = ev[this.seenEvents];
+    for (const e of cursor(this, 'radio', { from: 'now' }).read(this.sim.world)) {
       if (e.type === 'radio' && e.gate && Math.hypot(e.pos[0] - this.c.x, e.pos[2] - this.c.z) < 80) this.walk.say(`📻 ${e.name}`, 4);
     }
   }

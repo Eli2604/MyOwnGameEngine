@@ -1,5 +1,6 @@
 import { periodMan, hasRadio } from '../ai/comms.js';
 import { PRIMARY } from '../ai/loadout.js';
+import { cursor } from '../sim/events.js';
 
 /**
  * A scene's ambience from what is in it (PLAN3 DX): what the place can sound like, read off the
@@ -46,10 +47,7 @@ const isGun = (k) => {
 
 /** The time of the last shot or blast heard in the world (birds go quiet after it). */
 function lastLoud(w) {
-  const E = w.events ?? [];
-  if ((w._loudSeen ?? 0) > E.length) w._loudSeen = 0;
-  for (let i = w._loudSeen ?? 0; i < E.length; i++) if (E[i].type === 'shot' || E[i].type === 'explosion' || E[i].type === 'cannon') w._loudT = E[i].time ?? w.time;
-  w._loudSeen = E.length;
+  for (const e of cursor(w, 'ambienceLoud').read()) if (e.type === 'shot' || e.type === 'explosion' || e.type === 'cannon') w._loudT = e.time ?? w.time;
   return w._loudT ?? -Infinity;
 }
 

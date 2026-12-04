@@ -5,6 +5,7 @@ import { halfBreadth, innerHalf, DECK_Y, frigateLayout } from './frigateLayout.j
 import { docksLayout } from '../models/docks.js';
 import { newConversation, addLine } from '../story/dialogue.js';
 import { missingVoxels, refillHoles, holeSpots, toQuay } from './frigateWorld.js';
+import { mulberry32 } from '../sim/rng.js';
 
 /**
  * The shipyard at the docks (models/docks.js: its layout; drawn by render/docks.js and
@@ -90,16 +91,7 @@ const yawOf = (f) => Math.atan2(f[0], f[2]);
 const local = (p, f, x, y, z) => [p[0] + f[2] * x + f[0] * z, p[1] + y, p[2] - f[0] * x + f[2] * z];
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-function rng(seed) {
-  let s = seed >>> 0 || 1;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = s;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const rng = (seed) => mulberry32(seed >>> 0 || 1);
 
 // ------------------------------------------------------------------ poses (in the man's frame: m.q, m.f)
 

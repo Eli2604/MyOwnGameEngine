@@ -12,6 +12,7 @@ import { stepRiots } from './riot.js';
 import { agentsLod, agentRecs, avoidCrowd } from './crowd.js';
 import { railService } from '../rail/trains.js';
 import { railTrip } from '../rail/riders.js';
+import { cursor, eventsOf } from '../sim/events.js';
 
 /**
  * The city's life (PLAN3: "people really live in it, have day and night chores and traffic"):
@@ -102,7 +103,7 @@ export function cityLife(sim, layout, o = {}) {
   const city = {
     sim, layout, S, opts, rand: rng(opts.seed * 7919 + 13), seed: opts.seed,
     residents: [], incidents: [], events: [], cross: new Map(), stats: { near: 0, phys: 0 },
-    year: sim?.weather?.year ?? 2026, lodT: 0, evSeen: w?.events?.length ?? 0, noiseSeen: w?.noises?.length ?? 0,
+    year: sim?.weather?.year ?? 2026, lodT: 0, noiseSeen: w?.noises?.length ?? 0,
     floorLift: opts.floorLift ?? 0,
   };
   city.t = clockOf(sim, city) ?? 10 * 3600;
@@ -145,7 +146,7 @@ function attach(city, sim, view) {
   }
   city.sim = sim;
   city.view = view;
-  city.evSeen = w?.events?.length ?? 0;
+  cursor(city, 'dangers', { from: 'now' }).reset(eventsOf(w));
   city.noiseSeen = w?.noises?.length ?? 0;
   city.fireScan = null;
   city.doorsOpened = [];
@@ -1309,9 +1310,7 @@ export const shopNear = (city, p, cafe = false) => shopPlace(city, city.rand, p,
 function senseDangers(city, sim, dtSim) {
   const w = sim?.world;
   if (!w) return;
-  if (w.events.length < city.evSeen) city.evSeen = 0;
-  for (; city.evSeen < w.events.length; city.evSeen++) {
-    const ev = w.events[city.evSeen];
+  for (const ev of cursor(city, 'dangers', { from: 'now' }).read(w)) {
     if (!ev?.pos) continue;
     if (ev.type === 'explosion') alarm(city, 'explosion', fromView(city, ev.pos), { why: ev.name ?? 'explosion' });
     else if (ev.type === 'ignition' || ev.type === 'fire') alarm(city, 'fire', fromView(city, ev.pos), { why: 'fire' });

@@ -6,6 +6,7 @@ import { spawnObject, removeObject } from './objectActions.js';
 import { talkerNear, startTalk, lineNow, repliesNow, choose, leave, applyAttitude } from './dialogue.js';
 import { natureAction, NATURE_KEYS } from '../sim/nature.js';
 import { trainAction, stepTraining } from '../ai/training.js';
+import { cursor, eventsOf } from '../sim/events.js';
 
 /**
  * A story played (PLAN3 AA): each frame the world's new events (w.events since the last frame) and
@@ -28,7 +29,6 @@ export class StoryRunner {
     this.h = hooks;
     this.story = null;
     this.run = null;
-    this.seen = 0;
     this.world = null;
   }
   start(story) {
@@ -111,7 +111,7 @@ export class StoryRunner {
   mark() {
     const w = this.h.getSim()?.world;
     this.world = w;
-    this.seen = w?.events?.length ?? 0;
+    cursor(this, 'story', { from: 'now' }).reset(eventsOf(w));
   }
   frame(dt) {
     const S = this.story, R = this.run;
@@ -121,13 +121,11 @@ export class StoryRunner {
     // (a new world: a scenario loaded, a place entered: its events from its start)
     if (w !== this.world) {
       this.world = w;
-      this.seen = 0;
+      cursor(this, 'story', { from: 'now' }).reset(null, 'start'); // (its events from its start)
     }
     // (those training at a place learn while they stay there: ai/training.js; their 'skillLearnt' events are news below)
     if (w?.trainees?.length) stepTraining(w, dt);
-    const E = w?.events ?? [];
-    const news = E.slice(this.seen);
-    this.seen = E.length;
+    const news = w ? cursor(this, 'story', { from: 'now' }).read(w) : [];
     // (a group named by the story: its members in this world, by the group's name: story.js groupState)
     const taken = feed(S, R, news, dt, { place: this.h.place?.(), group: (name) => groupState(w, name), object: (name) => objectState(w, name, (id) => getEntry(id)?.name) });
     for (const e of taken) {

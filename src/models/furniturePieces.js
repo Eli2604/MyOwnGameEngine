@@ -1,4 +1,5 @@
 import { CHAIR_KINDS } from './chair.js';
+import { lcg } from '../sim/rng.js';
 
 /**
  * The furniture and the things of a house as rigid bodies (PLAN2 K; sim/furniture.js steps them,
@@ -33,13 +34,7 @@ const legs = (w, d, H, t, material, color, inset = 0.03) =>
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([sx, sz]) => box(sx * (w - inset) - t, 0, sz * (d - inset) - t, sx * (w - inset) + t, H, sz * (d - inset) + t, material, color));
 
 /** A small seeded random source (the colours of books, a piece's own). */
-export function rng(seed = 1) {
-  let s = (seed * 2654435761) >>> 0 || 1;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
+export const rng = (seed = 1) => lcg((seed * 2654435761) >>> 0 || 1);
 
 const BOOK_COLS = [[0.55, 0.15, 0.12], [0.15, 0.25, 0.45], [0.2, 0.38, 0.22], [0.75, 0.68, 0.5], [0.12, 0.12, 0.14], [0.6, 0.45, 0.2], [0.45, 0.2, 0.35], [0.85, 0.82, 0.75]];
 

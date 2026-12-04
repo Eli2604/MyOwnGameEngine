@@ -17,6 +17,7 @@
  */
 import { createSimulation } from '../sim/createSimulation.js';
 import { initPhoenix, PHOENIX, PHOENIX_ZONES, phoenixZones } from '../ai/phoenix.js';
+import { trimEvents } from '../sim/events.js';
 
 /** What the phoenix does, as buttons. */
 export const PHOENIX_ACTS = {
@@ -141,7 +142,7 @@ export function createPhoenixStage() {
       st.t += dt;
       tick(st.bird, dt);
       if (w.heaters.length > 20) w.heaters = w.heaters.filter((h) => !(h.temporary && h.until < w.time));
-      if (w.events.length > 200) w.events.splice(0, w.events.length - 100);
+      if (w.events.length > 200) trimEvents(w, 100); // (the cursors carry on: sim/events.js)
       return st;
     },
   };

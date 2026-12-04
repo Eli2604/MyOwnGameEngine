@@ -1,4 +1,5 @@
 import { MATERIALS } from './materials.js';
+import { simRandom } from './rng.js';
 
 /**
  * What a bullet does to what it strikes (PLAN3 phase BN): it glances off (a ricochet), goes
@@ -105,7 +106,7 @@ const unit = (a) => {
 };
 
 /** `d` turned by a random angle of up to `half` rad round itself (uniform over the cone's disc). */
-export function cone(d, half, rand = Math.random) {
+export function cone(d, half, rand = simRandom) {
   if (half <= 0) return d.slice();
   const a = Math.abs(d[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
   const u = unit([d[1] * a[2] - d[2] * a[1], d[2] * a[0] - d[0] * a[2], d[0] * a[1] - d[1] * a[0]]);
@@ -126,7 +127,7 @@ export function cone(d, half, rand = Math.random) {
  * dir (where it goes on, unit; null embedded), v, E (what it goes on with), absorbed (J given to
  * the stuff), depth (m in, embedded), tumble, fx }.
  */
-export function resolveImpact({ cls, d, n, v = V_REF, E = E_REF, layer = null, rand = Math.random, tumble = false }) {
+export function resolveImpact({ cls, d, n, v = V_REF, E = E_REF, layer = null, rand = simRandom, tumble = false }) {
   const B = BALLISTIC[cls] ?? BALLISTIC.soft;
   const cosI = Math.max(0, Math.min(1, -dot(d, n)));
   const graze = Math.asin(cosI); // the angle off the surface (90° square on)
@@ -259,7 +260,7 @@ export const HAIL_HURT = {
   fabric: { E: 30, does: 'crack', toll: 400 },
 };
 
-export function hailStrike(cls, name, E, rand = Math.random) {
+export function hailStrike(cls, name, E, rand = simRandom) {
   const H = HAIL_HURT[name] ?? HAIL_HURT[cls] ?? null;
   const B = BALLISTIC[cls] ?? BALLISTIC.soft;
   const soft = cls === 'earth' || cls === 'sand' || cls === 'soft' || cls === 'water';

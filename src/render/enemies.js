@@ -32,6 +32,7 @@ import { riderIK, dismountPose, DISMOUNT_T } from './riderIK.js';
 import { ClimbRouteView } from './climbRoute.js';
 import { climbRouteView } from '../ui/routeToggle.js';
 import { riderAnim, bikeToWorld, bikeFrame, BIKE_GEO, HIP_UP, RIDER_DROP } from '../sim/bikeDynamics.js';
+import { cursor, eventsOf } from '../sim/events.js';
 import { RigPointLight } from './lightRig.js';
 import { freeGeometry } from './rendererSet.js';
 
@@ -787,7 +788,7 @@ export class EnemyRenderer {
       // the dead go limp: ragdolls (physics/ragdoll.js) on the world's voxels, drawn only (the sim keeps its own body)
       this.ragWorld = new RigidWorld({ collider: VoxelGridCollider.fromWorld(world), substeps: 3 });
       this.opWorld = world;
-      this.seenEvents = world.events.length;
+      cursor(this, 'enemies', { from: 'now' }).reset(eventsOf(world));
       this.physics = new PhysicsWorld({
         ground: () => -100,
         solid: (x, y, z) => {
@@ -838,8 +839,7 @@ export class EnemyRenderer {
     // the squads: routes, trails, tags, signals, threats; radio traffic
     const threats = [...new Set(list.filter((e) => e.squad && e.aimAt).map((e) => e.aimAt))];
     this.viz.update(list, threats, time);
-    for (; this.seenEvents < world.events.length; this.seenEvents++) {
-      const ev = world.events[this.seenEvents];
+    for (const ev of cursor(this, 'enemies', { from: 'now' }).read(world)) {
       // (no radio voices in a place of a time before radio: world.era, the 1780s docks)
       if (ev.type === 'radio') !(world.era < 1900) && radioSay(ev.name, { reply: ev.kind === 'reply' });
       else if (ev.type === 'shout' && ev.name !== 'enemy') shoutSay(ev.name);

@@ -16,7 +16,7 @@ export const REPOSE = { soil: 0.75, grass: 0.85, quarrySand: 0.65, beachSand: 0.
 
 let GROUND = null, LOOSE = null;
 const sets = () => {
-  if (!GROUND) {
+  if (!GROUND || GROUND.length !== MATERIALS.length) {
     GROUND = new Uint8Array(MATERIALS.length);
     LOOSE = new Float32Array(MATERIALS.length);
     for (const n of GROUND_NAMES) if (MAT[n] != null) GROUND[MAT[n]] = 1;
@@ -37,7 +37,7 @@ export function topIndex(w, cx, cz) {
 }
 
 /** Is the column's top terrain (ground, not a building, not water)? */
-export function groundTop(w, cx, cz) {
+export function isGroundTop(w, cx, cz) {
   const i = topIndex(w, cx, cz);
   return i >= 0 && isGround(w.mat[i]) && !(w.flags[i] & F_LIQUID);
 }
@@ -57,7 +57,7 @@ function run(w, cx, cz) {
  * shell is laid on again under its foot. Returns the voxels taken (0: none could be).
  */
 export function lowerColumn(w, cx, cz, k, { taken = null, minY = 1 } = {}) {
-  if (!groundTop(w, cx, cz)) return 0;
+  if (!isGroundTop(w, cx, cz)) return 0;
   const { nx, ny } = w;
   let n = 0;
   for (let j = 0; j < k; j++) {
@@ -102,7 +102,7 @@ export function raiseColumn(w, cx, cz, k, id, tint = null) {
  */
 export function slideTop(w, ax, az, bx, bz) {
   const i = topIndex(w, ax, az);
-  if (i < 0 || !isGround(w.mat[i]) || !groundTop(w, bx, bz)) return false;
+  if (i < 0 || !isGround(w.mat[i]) || !isGroundTop(w, bx, bz)) return false;
   const id = w.mat[i];
   const tint = [w.tint[i * 3], w.tint[i * 3 + 1], w.tint[i * 3 + 2]];
   if (!lowerColumn(w, ax, az, 1)) return false;

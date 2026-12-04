@@ -1,6 +1,7 @@
 import { MATERIALS } from '../sim/materials.js';
 import { senses } from './perception.js';
 import { impact, groundMaterial } from '../sim/impact.js';
+import { simRandom } from '../sim/rng.js';
 
 /**
  * A phoenix: a bird of fire, locked in a dungeon cell in the catacombs
@@ -150,7 +151,7 @@ export function initPhoenix(f, w) {
   f.flapRate = 0;
   f.look = null;
   f.t = 0;
-  f.stretchT = 4 + Math.random() * 4;
+  f.stretchT = 4 + simRandom() * 4;
   f.calledAt = -1e9;
   f.hurtFlash = 0;
   f.route = null;
@@ -311,8 +312,8 @@ export class PhoenixAI {
     // now and then it spreads its wings (they brush the walls of the cell) and beats them
     f.stretchT -= dt;
     if (f.stretchT < 0) {
-      f.stretching = 1.6 + Math.random();
-      f.stretchT = (sees ? 4 : 7) + Math.random() * 6;
+      f.stretching = 1.6 + simRandom();
+      f.stretchT = (sees ? 4 : 7) + simRandom() * 6;
     }
     if (f.stretching > 0) f.stretching -= dt;
     const stretch = f.stretching > 0;

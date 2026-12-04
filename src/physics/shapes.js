@@ -20,14 +20,15 @@
  * shape.samples(n)        points inside it with a volume each ({ p, vol }), for buoyancy
  */
 import { vsub, vadd, vcross, vdot, vnorm, vlen, vscale, m3rotate, parallelAxis, m3add, mat3FromQuat, m3mulv, qfromTo, qident } from './math.js';
+import { idCounter } from '../sim/ids.js';
 
-let SHAPE_ID = 0;
+const SHAPE_ID = idCounter('shape'); // (sim/ids.js: saved with a game)
 
 export class Sphere {
   constructor(r) {
     this.type = 'sphere';
     this.r = r;
-    this.id = ++SHAPE_ID;
+    this.id = ++SHAPE_ID.n;
   }
   massProps(rho = 1000) {
     const m = rho * (4 / 3) * Math.PI * this.r ** 3;
@@ -58,7 +59,7 @@ export class Capsule {
     this.r = r;
     this.a = a.slice();
     this.b = b.slice();
-    this.id = ++SHAPE_ID;
+    this.id = ++SHAPE_ID.n;
   }
   static y(r, halfHeight) {
     return new Capsule(r, [0, -halfHeight, 0], [0, halfHeight, 0]);
@@ -208,7 +209,7 @@ export class Box extends Polyhedron {
     this.type = 'box';
     this.poly = true;
     this.he = [hx, hy, hz];
-    this.id = ++SHAPE_ID;
+    this.id = ++SHAPE_ID.n;
     const v = [];
     for (let k = 0; k < 8; k++) v.push([k & 1 ? hx : -hx, k & 2 ? hy : -hy, k & 4 ? hz : -hz]);
     const F = (n, d, vi) => ({ n, d, vi });
@@ -230,7 +231,7 @@ export class ConvexHull extends Polyhedron {
     super();
     this.type = 'hull';
     this.poly = true;
-    this.id = ++SHAPE_ID;
+    this.id = ++SHAPE_ID.n;
     const { verts, faces } = quickHull(points);
     this.finish(verts, faces);
   }
@@ -359,7 +360,7 @@ export function quickHull(points) {
 export class Compound {
   constructor(children) {
     this.type = 'compound';
-    this.id = ++SHAPE_ID;
+    this.id = ++SHAPE_ID.n;
     this.children = children.map((c) => {
       const quat = c.quat ? c.quat.slice() : qident();
       const R = mat3FromQuat([], quat);
@@ -428,7 +429,7 @@ const KEY = (x, y, z) => x + 1024 + 2048 * (y + 1024 + 2048 * (z + 1024));
 export class VoxelSet {
   constructor(h, centres, masses) {
     this.type = 'voxels';
-    this.id = ++SHAPE_ID;
+    this.id = ++SHAPE_ID.n;
     this.h = h;
     this.n = centres.length;
     this.centres = centres.map((c) => c.slice());

@@ -2,6 +2,7 @@ import { carRot, carToWorld } from './carPhysics.js';
 import { carShapeOf } from './carShape.js';
 import { SHARD_KINDS, MAX_SHARDS } from './windows.js';
 import { impact } from './impact.js';
+import { simRandom } from './rng.js';
 
 /**
  * A vehicle's glass in a crash (sim/occupants.js crashWatch, after sim/suvParts.js crashDamage).
@@ -214,7 +215,7 @@ export function burstRearWindow(sim, c) {
  * ~24 J now and then, a tennis ball's more often). Returns 'burst' or null.
  */
 export const HAIL_TEMPERED = { E0: 15, per: 100, p0: 0.02 };
-export function hailOnTempered(sim, c, which, E, rand = Math.random) {
+export function hailOnTempered(sim, c, which, E, rand = simRandom) {
   if (c.bk || c.spec?.tracked || c.spec?.dyn) return null;
   if (which === 'rear' ? c.rearWindow : c.sideWindows?.[which]) return null;
   if (E < HAIL_TEMPERED.E0 || rand() >= Math.min(1, (E - HAIL_TEMPERED.E0) / HAIL_TEMPERED.per + HAIL_TEMPERED.p0)) return null;
@@ -254,7 +255,7 @@ export function windscreenThrough(sim, c, at, v) {
  * laminated pane crazes (≥ 20 J: a golf ball, sometimes) and shatters (≥ 120 J: a stone the
  * size of a big apple), struck where it fell. Returns what it did ('burst' | 'shattered') or null.
  */
-export function hailOnWindscreen(sim, c, E, z = 0, rand = Math.random) {
+export function hailOnWindscreen(sim, c, E, z = 0, rand = simRandom) {
   if (c.bk || c.spec?.tracked || c.windscreen === 'shattered') return null;
   const now = sim.world.time ?? 0;
   const G = windscreenOf(c);

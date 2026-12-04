@@ -1,6 +1,7 @@
 import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { SPIDER, webPoint, inWeb } from '../sim/giantSpider.js';
+import { lcg } from '../sim/rng.js';
 import { patchShader } from './shaderPatch.js';
 
 /**
@@ -48,13 +49,7 @@ const sm = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-function rng(seed) {
-  let s = seed * 2654435761 >>> 0 || 1;
-  return () => {
-    s = (s * 1664525 + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
-}
+const rng = (seed) => lcg((seed * 2654435761) >>> 0 || 1);
 
 /* ─────────────────────────── geometry ─────────────────────────── */
 

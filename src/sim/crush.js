@@ -3,6 +3,7 @@ import { F_ANCHOR, F_FALLING } from './world.js';
 import { launchVoxel } from './vessels.js';
 import { markDamaged } from './collapseMarks.js';
 import { raiseDust } from './groundDust.js';
+import { simRandom } from './rng.js';
 
 // (the ground itself does not give: a foot comes down on it, it does not stamp a hole in the island)
 const GROUND = new Set(['soil', 'quarrySand', 'grass', 'beachSand', 'sand', 'gravel', 'hillRock', 'bedrock', 'basalt', 'mud', 'tephra', 'whiteSand', 'blackSand', 'desertSand', 'pebbles', 'coral', 'sinter']);
@@ -158,7 +159,7 @@ export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 
 /** The voxels broken out (cells) thrown on along f (s across it): lumps of rigid debris, or flying voxels. */
 function throwOut(sim, cells, f, s, speed) {
   const w = sim.world;
-  const rnd = () => sim.rand?.() ?? Math.random();
+  const rnd = () => sim.rand?.() ?? simRandom();
   // (at least far enough to clear the cell it came from: on a coarse grid (the armour range's 1 m)
   // a brick knocked out at a walking pace fell back into its own cell, the wall's piece gone for a
   // moment and back again)

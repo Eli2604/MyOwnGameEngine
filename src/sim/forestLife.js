@@ -1,6 +1,7 @@
 import { stepGiantSpiders } from './giantSpider.js';
 import { stepMonkeys } from './monkeys.js';
 import { stepApes } from './apes.js';
+import { simRandom } from './rng.js';
 
 /**
  * The forests' own life (sim/simulation.js, after the animals): the giant spider
@@ -58,9 +59,9 @@ function birdsong(sim, dt) {
       continue;
     }
     a.alarmed = false;
-    a.songAt ??= t + Math.random() * SONG_EVERY[1];
+    a.songAt ??= t + simRandom() * SONG_EVERY[1];
     if (t < a.songAt) continue;
-    a.songAt = t + SONG_EVERY[0] + Math.random() * (SONG_EVERY[1] - SONG_EVERY[0]);
+    a.songAt = t + SONG_EVERY[0] + simRandom() * (SONG_EVERY[1] - SONG_EVERY[0]);
     if (a.anim === 'alert') continue; // (watching you: quiet)
     a.singing = t;
     w.events.push({ type: 'birdSong', pos: a.p.slice(), time: t, call: 'song', seed: a.seed ?? 0.5, coat: a.coat });

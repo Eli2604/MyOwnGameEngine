@@ -4,6 +4,7 @@ import { hullHit } from '../ship/frigateWorld.js';
 import { hullRammed, hullStruck } from '../ship/shipDamage.js';
 import { holeBoat, boatBlast, toLocal } from '../sim/boats.js';
 import { inOuterHull } from './subLayout.js';
+import { idCounter } from '../sim/ids.js';
 
 /**
  * Torpedoes (fired from a submarine's tubes: src/sub/subSim.js fire; on w.torpedoes).
@@ -51,12 +52,12 @@ export const TORPEDO = {
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-let NEXT = 1;
+const NEXT = idCounter('torpedo'); // (sim/ids.js: saved with a game)
 
 /** A torpedo for the world: on w.torpedoes, its launch on w.subFx (the bubbles). */
 export function launchTorpedo(w, spec) {
   const T = {
-    id: NEXT++,
+    id: ++NEXT.n,
     p: spec.p.slice(),
     v: spec.v.slice(),
     yaw: spec.yaw,

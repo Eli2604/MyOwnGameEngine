@@ -1,5 +1,6 @@
 import { sideOf } from './sides.js';
 import { ROUND_MASS, roundImpulse, trailRecoil } from '../sim/reaction.js';
+import { simRandom } from '../sim/rng.js';
 
 /**
  * The command's own artillery (PLAN1 §7; docs/TODO.md): the guns of a command post (models/commandPost.js
@@ -88,7 +89,7 @@ export function artilleryRound(sim, M) {
   const cp = M.battery;
   if (M.shots >= M.rounds || (cp && cp.ammo <= 0)) return false;
   if (now - (M.lastShot ?? -99) < A.gap) return true;
-  const rnd = M.rand ?? Math.random;
+  const rnd = M.rand ?? simRandom;
   const ang = rnd() * Math.PI * 2, r = A.spread * Math.sqrt(rnd());
   const aim = [M.p[0] + Math.cos(ang) * r, M.p[1], M.p[2] + Math.sin(ang) * r];
   // (up-range: from the point towards the post, on beyond it; plunging, ~60° down)

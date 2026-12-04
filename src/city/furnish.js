@@ -1,6 +1,7 @@
 import chair from '../models/chair.js';
 import { deskGrid, bedRow, inner } from './plan.js';
 import { placed } from '../models/furniturePieces.js';
+import { simRandom } from '../sim/rng.js';
 
 /**
  * The furniture of the city's rooms (models/cityBuilding.js furnishes each room of a building
@@ -346,7 +347,7 @@ const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
  * desks); f: its floor's height; doors: the doors in its walls (plan doors); rng: a random source
  * (its unit's: one style a flat).
  */
-export function furnishRoom(room, { f = 0, doors = [], rng = Math.random, bodies = false } = {}) {
+export function furnishRoom(room, { f = 0, doors = [], rng = simRandom, bodies = false } = {}) {
   const rect = inner(room.rect, 0.12);
   const R = new Room(rect, f, doors, bodies);
   const [x0, z0, x1, z1] = rect;

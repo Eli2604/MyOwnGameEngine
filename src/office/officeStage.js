@@ -11,6 +11,7 @@ import { createSimulation } from '../sim/createSimulation.js';
 import { OfficeDirector, seeded } from './officeMovie.js';
 import { OFFICE_SCRIPT } from './officeScript.js';
 import { MOTORWAY_PLACE } from './officeScene.js';
+import { simSource } from '../sim/rng.js';
 
 export function makeOfficeStage(scene = cloneScene(SCENARIOS.officeMovie)) {
   const sims = {};
@@ -49,8 +50,11 @@ export function makeOfficeStage(scene = cloneScene(SCENARIOS.officeMovie)) {
 
 /** Play the film headless, the world stepped alongside at dt, Math.random seeded (the same film each run). */
 export function runOffice({ from = null, until = null, dt = 0.2, eye = false, onStep = null, maxT = 900, stage = makeOfficeStage() } = {}) {
+  // (one seeded generator for the film's Math.random and the simulation's stream: the same film each run)
   const rnd = Math.random;
-  Math.random = seeded(1990);
+  const gen = seeded(1990);
+  Math.random = gen;
+  const simGen = simSource(gen);
   const I = new OfficeDirector(stage, { script: OFFICE_SCRIPT });
   const ms = {};
   try {
@@ -75,6 +79,7 @@ export function runOffice({ from = null, until = null, dt = 0.2, eye = false, on
     }
   } finally {
     Math.random = rnd;
+    simGen.restore();
   }
   return { I, stage, ms };
 }

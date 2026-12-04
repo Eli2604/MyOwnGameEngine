@@ -127,6 +127,7 @@ import { RopeRenderer } from './ropes.js';
 import { BodyWeatherFx } from './bodyWeatherFx.js';
 import { DetailCull } from './detailCull.js';
 import { EdgeTrees, growTemplate } from './edgeTrees.js';
+import { cursor } from '../sim/events.js';
 import { RendererSet, renderersOf, gpuOf, sweepGpu, freeThing } from './rendererSet.js';
 import { LightRig, RigPointLight } from './lightRig.js';
 
@@ -486,7 +487,6 @@ export class View {
     this.flashLight.priority = 4; // (a blast's flash over everything else, while it lasts)
     this.root.add(this.flashLight);
     this.flash = null;
-    this.seenEvents = 0;
     this.raycaster = new THREE.Raycaster();
     this.fireLightOn = true;
     this.time = 0;
@@ -766,7 +766,7 @@ export class View {
     this.voxelDecals = null;
     if (!this.props.decals && world.city) this.voxelDecals = voxelDecals(world, this.props.sunDir ? [this.props.sunDir.x, this.props.sunDir.z] : null);
     this.climbWorld = world;
-    this.seenEvents = 0;
+    cursor(this, 'view').reset(); // (the new world's events from its start)
     this.flash = null;
 
     // a ship floats in the sea: a water surface around the hull instead of the ground
@@ -2068,8 +2068,7 @@ export class View {
   handleEvents() {
     const w = this.world;
     if (!w) return;
-    for (; this.seenEvents < w.events.length; this.seenEvents++) {
-      const e = w.events[this.seenEvents];
+    for (const e of cursor(this, 'view').read(w)) {
       if (e.type === 'lightning') {
         this.addBolt(e.pos);
         continue;

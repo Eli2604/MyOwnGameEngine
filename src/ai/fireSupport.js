@@ -5,6 +5,7 @@ import { shoot } from '../sim/wounds.js';
 import { vehicleSide } from './vehicleSides.js';
 import { designate, stepLaserMarks, endMark } from './laserMark.js';
 import { ARTILLERY, batteryOf, artilleryRound } from './artillery.js';
+import { simRandom } from '../sim/rng.js';
 
 /**
  * Closing in, cornering, and calling fire on it (either side). Over the squad AI (ai/squad.js),
@@ -288,7 +289,7 @@ function strike(sim, M, dt) {
   const heli = M.kind === 'heli' ? (w.helis ?? []).find((h) => h.ai && !h.ai.crashed && sideOf(h.ai) === sideOf(M.sq)) : null;
   const src = heli?.ai?.p ?? (M.kind === 'jet' ? [M.p[0] - 260, M.p[1] + 160, M.p[2] - 90] : [M.p[0] - 140, M.p[1] + 60, M.p[2]]);
   const spread = 2.5;
-  const aim = [M.p[0] + (Math.random() - 0.5) * spread, M.p[1], M.p[2] + (Math.random() - 0.5) * spread];
+  const aim = [M.p[0] + (simRandom() - 0.5) * spread, M.p[1], M.p[2] + (simRandom() - 0.5) * spread];
   const v = [aim[0] - src[0], aim[1] - src[1], aim[2] - src[2]];
   const L = Math.hypot(...v) || 1;
   const speed = 160;

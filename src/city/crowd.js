@@ -2,6 +2,7 @@ import { LIVE } from '../render/quality.js';
 import { CIVIL_KIT } from './life.js';
 import { footOf, pedRoute } from './streets.js';
 import { avoidOthers, resolveBodies } from '../sim/bodies.js';
+import { idCounter } from '../sim/ids.js';
 
 /**
  * The city's people who are not its residents (no home, no day's plan): the police officers out
@@ -23,7 +24,7 @@ import { avoidOthers, resolveBodies } from '../sim/bodies.js';
  */
 export const CROWD = { nearR: 70, maxNear: 24, replan: 2 };
 const hyp = Math.hypot;
-let N = 0;
+const N = idCounter('cityAgent'); // (sim/ids.js: saved with a game)
 const CITY_OF = new WeakMap(); // agent → his city (for his way round what is in the way)
 
 /**
@@ -110,7 +111,7 @@ export const OUTFITS = {
 /** A new agent of the city at p (city frame), into city.agents. */
 export function addAgent(city, o = {}) {
   const a = {
-    id: `a${++N}`, role: o.role ?? 'walker', name: o.name ?? 'someone', unit: o.unit ?? '', p: (o.p ?? [0, city.S.y, 0]).slice(),
+    id: `a${++N.n}`, role: o.role ?? 'walker', name: o.name ?? 'someone', unit: o.unit ?? '', p: (o.p ?? [0, city.S.y, 0]).slice(),
     yaw: o.yaw ?? 0, anim: 'idle', goal: null, speed: o.speed ?? 1.4, cloth: o.cloth ?? [0.3, 0.3, 0.3], outfit: o.outfit ?? null,
     kit: o.kit ?? CIVIL_KIT, looks: o.looks ?? null, health: 100, dead: false, gone: false, near: false, rec: null, busy: null, ...o.extra,
   };
