@@ -391,7 +391,7 @@ export class MediaPass extends Pass {
 
   /** The tier's steps (render/quality.js `mediaSteps`). */
   setSteps(n) {
-    this.uniforms.uSteps.value = Math.max(4, Math.min(MEDIA_STEPS_MAX, n | 0));
+    this.uniforms.uSteps.value = this.stats.steps = Math.max(4, Math.min(MEDIA_STEPS_MAX, n | 0));
   }
 
   /** The dust's volume (render/groundDust.js, its textures uploaded this frame), or null. */
@@ -505,7 +505,6 @@ export class MediaPass extends Pass {
     this.stats.dust = this.dustOn;
     this.stats.smoke = this.smokeOn;
     this.stats.haze = this.hazeOn;
-    this.stats.steps = this.uniforms.uSteps.value;
     return this.enabled;
   }
 
