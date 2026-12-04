@@ -111,10 +111,11 @@ export function theRig() {
 const _p = new THREE.Vector3(), _t = new THREE.Vector3(), _c = new THREE.Vector3();
 
 export class LightRig {
-  constructor(scene, camera, { space = null, counts = LIGHT_RIG.counts } = {}) {
+  constructor(scene, camera, { space = null, counts = LIGHT_RIG.counts, hook = true, register = true } = {}) {
     this.scene = scene;
     this.camera = camera;
     this.space = space ?? scene;
+    this.ownSpace = !space;
     this.made = { ...LIGHT_RIG.counts, ...counts };
     this.budget = { ...this.made };
     this.shadows = true;
@@ -143,13 +144,27 @@ export class LightRig {
     this.done = -1;
     this.dropped = 0;
     this.last = performance.now();
-    RIGS.add(this);
+    if (register) RIGS.add(this);
+    // (the editor's stage, render/stage.js: one rig moved from scene to scene, updated by the stage before each draw)
+    if (!hook) return;
     // (after the scene's matrices, before three gathers its lights: the frame's first draw by the eye's camera)
     const prev = scene.onBeforeRender;
     scene.onBeforeRender = (renderer, sc, cam, ...rest) => {
       prev?.call(sc, renderer, sc, cam, ...rest);
       if (cam === this.camera && this.done !== this.frame) this.update();
     };
+  }
+
+  /**
+   * The stand-ins looked for under another scene, ranked from another camera (render/stage.js: the
+   * rig's lights stay in the stage's studio, which the stage moves into the scene it draws). The
+   * one-offs' space that scene too, unless one was given.
+   */
+  retarget(scene, camera) {
+    if (this.scene !== scene) for (const S of [this.point, this.spot]) for (const s of S) this.dark(s);
+    this.scene = scene;
+    this.camera = camera;
+    if (this.ownSpace) this.space = scene;
   }
 
   shadowSlot(l, size) {
@@ -356,7 +371,7 @@ export class LightRig {
 
   dispose() {
     RIGS.delete(this);
-    this.scene.remove(this.group);
+    this.group.parent?.remove(this.group);
     for (const S of [this.point, this.spot]) for (const s of S) s.l.dispose();
   }
 }
