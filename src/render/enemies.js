@@ -33,6 +33,7 @@ import { ClimbRouteView } from './climbRoute.js';
 import { climbRouteView } from '../ui/routeToggle.js';
 import { riderAnim, bikeToWorld, bikeFrame, BIKE_GEO, HIP_UP, RIDER_DROP } from '../sim/bikeDynamics.js';
 import { RigPointLight } from './lightRig.js';
+import { freeGeometry } from './rendererSet.js';
 
 /**
  * The soldiers' level of detail (render/lod.js), by their size on the screen (radius ~0.9 m):
@@ -561,6 +562,15 @@ export class EnemyRenderer {
     this.mesh(rbox(0.07, 0.04, 0.05, 0.015), M.rubber, hand, 0, -0.095, 0.01);
     this.mesh(rbox(0.022, 0.05, 0.022, 0.009), M.rubber, hand, -s * 0.04, -0.05, 0.02); // thumb
     return { upper, lower, hand };
+  }
+
+  /**
+   * A scene change (render/rendererSet.js): the plain figures' pool let go (each its own geometry: a
+   * crowd's worth stayed hidden in the scene for the session); built again as a scene needs them.
+   */
+  clear() {
+    for (const f of this.figures) freeGeometry(f.g);
+    this.figures.length = 0;
   }
 
   figure() {
