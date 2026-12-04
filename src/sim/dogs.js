@@ -4,6 +4,7 @@ import { waterAtFeet } from './wading.js';
 import { mudAt } from './mud.js';
 import { groundMaterial } from './impact.js';
 import { simRandom } from './rng.js';
+import { routeStep } from './nav.js';
 
 /**
  * Dogs (PLAN3 U): a working dog (a shepherd's build) with its handler, its senses and its skills.
@@ -581,15 +582,8 @@ function move(sim, d, goal, speed, dt) {
   const fy = ai?.floorAt ? ai.floorAt(nx, nz, d.p[1] + 0.6) : d.p[1];
   if (fy == null || fy - d.p[1] > 0.6 || (ai?.solidAt && ai.solidAt(nx, (fy ?? d.p[1]) + 0.45, nz))) {
     // in the way: along a path round it (planned now and then)
-    if (ai?.path && (!d.route || (d.routeT ?? 0) < (sim.world.time ?? 0) - 2)) {
-      d.route = ai.path(d.p, [goal[0], goal[1] ?? d.p[1], goal[2]], 1500) ?? null;
-      d.routeT = sim.world.time ?? 0;
-    }
-    const nxt = d.route?.find((q) => Math.hypot(q[0] - d.p[0], q[2] - d.p[2]) > 0.4);
-    if (nxt) {
-      const ex = nxt[0] - d.p[0], ez = nxt[2] - d.p[2], E = Math.hypot(ex, ez) || 1;
-      d.p = [d.p[0] + (ex / E) * Math.min(E, s), nxt[1], d.p[2] + (ez / E) * Math.min(E, s)];
-      d.yaw = Math.atan2(ex, ez);
+    // (a dog's way, by the dog's profile: sim/nav.js; followed round the others by the one steering)
+    if (routeStep(sim, d, goal, s, { profile: 'dog', speed })) {
       d.speed = speed;
       d.anim = gaitOf(speed);
     }
