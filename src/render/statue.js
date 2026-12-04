@@ -126,6 +126,8 @@ export class StatueDrawing {
       m.material = this.patched(m.material, true);
       m.castShadow = false; // (its shadow would not lose the parts that are gone)
       m.receiveShadow = true;
+      // (cloth simulated in the world, sim/hangingCloth.js: drawn by render/ropes.js; this one kept for its fire's state and the picking)
+      if (pr.clothSim && w.lines?.some((N) => N.type === 'cloth')) m.visible = false;
       this.drawn.push(m);
     }
     this.slots = this.own;

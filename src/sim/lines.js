@@ -1,4 +1,4 @@
-import { groundY } from './ground.js';
+import { groundY, THROUGH } from './ground.js';
 import { airAt } from './airAt.js';
 
 /**
@@ -54,6 +54,7 @@ import { airAt } from './airAt.js';
  */
 
 const G = 9.81;
+const GROUND_EVERY = 8;
 const RHO_AIR = 1.2;
 
 /** What cuts each family of line, and how much of the segment it takes at a bite (≥ 1: parted). */
@@ -316,7 +317,7 @@ export function makeCloth(o = {}) {
   N.color = o.color ?? M.color;
   N.touch = o.touch !== false;
   N.r = 0.012;
-  N.sub = o.sub ?? 6;
+  N.sub = o.sub ?? 4; // (its columns solved directly: four small steps hold it)
   N.damp = o.damp ?? 0.6;
   N.mu = 0.8;
   N.burnt = o.burnt ?? null;
@@ -476,8 +477,16 @@ export function stepNet(N, dt, env = {}) {
   if (N.asleep) return;
   N.push = null;
   // ground under each point (once a step: a column read down from just over it)
+  // (a column read is dear: each point's ground again every GROUND_EVERY steps, a few each step;
+  // all of them on the first step and when it has been asleep)
+  const fresh = !N._gy;
   const gy = (N._gy ??= new Float64Array(n));
-  for (let k = 0; k < n; k++) gy[k] = env.ground ? env.ground(x[k * 3], x[k * 3 + 2], x[k * 3 + 1] + 0.3) ?? -Infinity : env.floor ?? -Infinity;
+  const gt = (N._gt = (N._gt ?? -1) + 1);
+  for (let k = 0; k < n; k++) {
+    if (!fresh && N.still < 2 && (k + gt) % GROUND_EVERY) continue;
+    if (N.w0[k] === 0 && !fresh) continue;
+    gy[k] = env.ground ? env.ground(x[k * 3], x[k * 3 + 2], x[k * 3 + 1] + 0.3) ?? -Infinity : env.floor ?? -Infinity;
+  }
   const isLine = N.type === 'line';
   const K = N.kind;
   const dragK = isLine ? 0.5 * RHO_AIR * (K.drag ?? 1.2) * K.d * N.seg : 0.5 * RHO_AIR * (N.M?.drag ?? 1.3) * N.dx * N.dy;
@@ -908,7 +917,7 @@ export function cutAlong(N, a, b, tool = 'blade', r = 0.02) {
 
 /* ------------------------------------------------------------------ the world's nets */
 
-/** The bodies that touch nets (the men, the player, the dogs, the animals) as capsules { p, r, h, m, v, src }. */
+/** The bodies that touch nets (the men, the player, the dogs; world.lineBodies) as capsules { p, r, h, m, v, src }. */
 export function bodiesOf(sim) {
   const w = sim.world;
   const out = [];
@@ -921,6 +930,8 @@ export function bodiesOf(sim) {
   const pl = sim.ai?.player;
   if (pl?.p && !pl.inCar && !pl.noBody) out.push({ p: pl.p, r: 0.27, h: 1.8, m: pl.mass ?? 90, v: pl.v ?? [0, 0], src: pl });
   for (const d of w.dogs ?? []) if (d?.p && !d.dead) out.push({ p: d.p, r: 0.22, h: 0.6, m: 30, v: [0, 0], src: d });
+  // (capsules of anything else that pushes cloth: a tool's, a test's)
+  for (const b of w.lineBodies ?? []) if (b?.p) out.push(b);
   return out;
 }
 
@@ -935,7 +946,7 @@ export function envOf(sim) {
     w,
     t: w.time ?? 0,
     g: w.gravity ?? G,
-    ground: hasGrid ? (x, z, from) => groundY(w, x, z, { from, through: 'all' }, null) : (x, z) => w.groundLevel ?? 0,
+    ground: hasGrid ? (x, z, from) => groundY(w, x, z, { from, through: THROUGH.all }, null) : (x, z) => w.groundLevel ?? 0,
     solid,
     bodies: bodiesOf(sim),
     wind: [Math.cos(rad) * U, 0, Math.sin(rad) * U],

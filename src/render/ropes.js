@@ -83,6 +83,9 @@ export class RopeRenderer {
     };
     this.cam = new THREE.Vector3();
     this.haveCam = false;
+    this.pegGeo = new THREE.BoxGeometry(0.012, 0.07, 0.02);
+    this.pegMat = new THREE.MeshStandardMaterial({ color: 0xb8925a, roughness: 0.7 });
+    this.pegs = null;
   }
 
   setWorld(world) {
@@ -111,13 +114,14 @@ export class RopeRenderer {
           L.mesh.geometry.dispose();
           M.delete(N);
         }
-    const chains = [];
+    const chains = [], pegs = [];
     for (const N of nets) {
-      if (N.type === 'cloth') this.drawCloth(N);
+      if (N.type === 'cloth') this.drawCloth(N, pegs);
       else if (N.kind?.look === 'chain') chains.push(N);
       else this.drawLine(N, riders);
     }
     this.drawChains(chains);
+    this.drawPegs(pegs);
     this.drawRigging(w);
     this.drawPulleys(riders);
   }
@@ -272,8 +276,29 @@ export class RopeRenderer {
     if (I.instanceColor) I.instanceColor.needsUpdate = true;
   }
 
-  /** A cloth: its sheet as it hangs now. */
-  drawCloth(N) {
+  /** The pegs holding the wash on its line. */
+  drawPegs(pegs) {
+    if (!pegs.length) {
+      if (this.pegs) this.pegs.visible = false;
+      return;
+    }
+    if (!this.pegs || this.pegs.instanceMatrix.count < pegs.length) {
+      if (this.pegs) this.group.remove(this.pegs);
+      this.pegs = new THREE.InstancedMesh(this.pegGeo, this.pegMat, Math.max(64, pegs.length * 2));
+      this.pegs.castShadow = true;
+      this.pegs.frustumCulled = false;
+      this.group.add(this.pegs);
+    }
+    const M = new THREE.Matrix4();
+    pegs.forEach((p, k) => this.pegs.setMatrixAt(k, M.makeTranslation(p[0], p[1] + 0.012, p[2])));
+    this.pegs.count = pegs.length;
+    this.pegs.visible = true;
+    this.pegs.instanceMatrix.needsUpdate = true;
+  }
+
+  /** A cloth: its sheet as it hangs now (its pegs into pegs). */
+  drawCloth(N, pegs = []) {
+    for (const [k, P] of N.pins) if (P.kind === 'peg') pegs.push([N.x[k * 3], N.x[k * 3 + 1], N.x[k * 3 + 2]]);
     let C = this.cloths.get(N);
     const cols = N.cols, rows = N.rows;
     if (!C) {

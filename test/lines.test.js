@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makeLine, makeCloth, stepNet, catenaryParam, catenaryPoints, maxTension, lengthNow, cutNear, cutAlong, LINE_KINDS, piecesOf, clothPoint, cellWhole, stepLines, addNet, sagPoints, sagOfSlack, roundThroughLines } from '../src/sim/lines.js';
+import { makeLine, makeCloth, stepNet, catenaryParam, catenaryPoints, maxTension, lengthNow, cutNear, cutAlong, LINE_KINDS, piecesOf, clothPoint, cellWhole, stepLines, addNet, envOf, sagPoints, sagOfSlack, roundThroughLines } from '../src/sim/lines.js';
 import { lineOfRope, syncRopeLines, pullDown } from '../src/ai/ropeLines.js';
 
 // PLAN3 EG: one line simulation (sim/lines.js) for ropes, cables, chains, cords and hanging cloth.
@@ -234,4 +234,35 @@ test('cost: a 30 m rope and a garment step in well under a millisecond', () => {
   addNet(w, L);
   stepLines({ world: w }, 1 / 60);
   assert.ok(L.frozen);
+});
+
+test('the washing line (models/clothesline.js): the wash as cloth on its sagging line, pushed aside by a man walking through, its pegs on the line', async () => {
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const sim = createSimulation({ ...cloneScene(SCENARIOS.carrier), zone: 'garden' });
+  const w = sim.world;
+  const line = w.lines.find((N) => N.type === 'line');
+  const wash = w.lines.filter((N) => N.type === 'cloth');
+  assert.ok(line && wash.length >= 4, `${wash.length} pieces of wash`);
+  for (let i = 0; i < 120; i++) stepLines(sim, 1 / 60);
+  // the line sags under the wash (its ends on the posts)
+  const mid = line.x[(line.n >> 1) * 3 + 1], end = line.x[1];
+  assert.ok(end - mid > 0.08 && end - mid < 0.4, `sag ${(end - mid).toFixed(3)}`);
+  assert.ok(wash.every((N) => [...N.pins.values()].some((P) => P.kind === 'peg')), 'pegged');
+  // a man walks through the towel (across the line, at a walk)
+  const towel = wash[1];
+  const k = (towel.cols >> 1) + (towel.rows >> 1) * towel.cols;
+  const c = [towel.x[k * 3], 0, towel.x[k * 3 + 2]];
+  const g = envOf(sim).ground(c[0], c[2] - 1.2, 1.5) ?? 0;
+  const man = { p: [c[0], g, c[2] - 1.2], dead: false };
+  man.solid = { r: 0.27, m: 80, v: [0, 1.3] };
+  w.enemies.push(man);
+  let most = 0;
+  for (let i = 0; i < 110; i++) {
+    man.p[2] += 1.3 / 60;
+    stepLines(sim, 1 / 60);
+    most = Math.max(most, towel.x[k * 3 + 2] - c[2]);
+  }
+  assert.ok(most > 0.2, `the towel pushed aside ${most.toFixed(2)} m`);
+  assert.ok([...towel.pins.values()].some((P) => P.kind === 'peg'), 'still on its pegs');
 });

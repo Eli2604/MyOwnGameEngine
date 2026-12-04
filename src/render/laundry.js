@@ -42,6 +42,8 @@ export function buildLaundry(pr) {
   }
   const line = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.003, 5), new THREE.MeshStandardMaterial({ color: 0xd8d4c8, roughness: 0.8 }));
   line.userData.unbound = true;
+  // (the line and the wash simulated, sim/hangingCloth.js: drawn by render/ropes.js; these stay for the fire's binding and the picking)
+  line.visible = !pr.clothSim;
   g.add(line);
   const pegMat = new THREE.MeshStandardMaterial({ color: 0xb8925a, roughness: 0.7 });
   const top = H - 0.01;
@@ -83,6 +85,7 @@ export function buildLaundry(pr) {
       const peg = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.07, 0.02), pegMat);
       peg.position.set(px, top + 0.01, 0);
       peg.userData.unbound = true;
+      peg.visible = !pr.clothSim;
       g.add(peg);
     }
   }

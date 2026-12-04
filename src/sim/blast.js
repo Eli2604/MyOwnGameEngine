@@ -12,6 +12,7 @@ import { blastVehicles } from '../physics/vehicleCore.js';
 import { shakeBlast } from './shake.js';
 import { battleCtx, battleConsumers, carBlast, boatSeatsBlast } from './ordnance.js';
 import { VEHICLE_WEAPONS } from '../models/vehicleZones.js';
+import { blastLines } from './lines.js';
 
 /**
  * One blast (PLAN3 EF): every charge in the engine, a grenade, a shell, a rocket, C4, a mine, a gas
@@ -166,6 +167,7 @@ export function blast(sim, p, E, o = {}) {
     battleConsumers(ctx, p, E, R, o);
   }
   blastVehicles(w, p, E, (grid ? b.R : R) * 1.5); // the vehicles' bodies pushed (physics/vehicleCore.js)
+  if (w.lines?.length) blastLines(w, p, E, grid ? b.R : R); // ropes, chains, cloth: pushed, frayed, shredded (sim/lines.js)
   // the boats' men in it, and the cars' parts (the one carBlast: sim/ordnance.js)
   boatSeatsBlast(ctx, p, R);
   if (w.cars?.length) carBlast(ctx, p, R * 1.2, VEHICLE_WEAPONS.rocket * Math.min(1, E / 2.5e5), { skip: o.skipCar, owner: o.owner });

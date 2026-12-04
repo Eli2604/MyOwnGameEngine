@@ -107,10 +107,27 @@ export default {
     const heaters = p.sparkAfter > 0 && first
       ? [{ pos: [first.x0 + first.w * 0.3, H - 0.01 - first.drop + 0.02, 0], power: 800, radius: 0.02, height: 0.06, start: p.sparkAfter, until: p.sparkAfter + 20, label: 'a spark', igniteRadius: 0.06, igniteDry: true }]
       : [];
+    // the line and the wash as cloth of the one line simulation (sim/lines.js, sim/hangingCloth.js):
+    // the line sags between its posts under the wash, the wind blows it, a man walking through
+    // pushes it aside, a blade cuts it, a hard pull tears it or pulls it off its pegs; it burns
+    // where its voxels burn
+    const lines = [{ id: 'line', kind: 'clothesline', points: [[-L / 2, H, 0], [L / 2, H, 0]], length: L * 1.003, pins: [{ s: 0, at: [-L / 2, H, 0] }, { s: 'end', at: [L / 2, H, 0] }] }];
+    const cloths = placed.map((g, k) => {
+      const pieces = garmentShape(g);
+      const off = -Math.min(0, ...pieces.map((q) => q[0]));
+      const wd = Math.max(...pieces.map((q) => q[2])) + off;
+      const top = H - 0.01;
+      const pegs = g.kind === 'sock' ? [off + g.w / 2] : [off + 0.05, off + g.w - 0.05];
+      const base = { material: g.mat, width: wd, wet: g.mat === 'cotton' ? p.wet : Math.min(0.2, p.wet * 0.15), color: g.color, name: `the ${g.kind} on the line`, garment: k, pegs: { line: 'line', at: pegs, s0: g.x0 - off + L / 2 }, spacing: g.kind === 'sock' ? 0.04 : g.w * g.drop > 0.6 ? 0.1 : 0.08 };
+      if (g.kind === 'sheet') return { ...base, origin: [g.x0, top - g.drop, -0.012], u: [1, 0, 0], v: [0, 1, 0], height: g.drop, fold: true };
+      return { ...base, origin: [g.x0 - off, top, 0], u: [1, 0, 0], v: [0, -1, 0], height: g.drop, shape: pieces.map(([x0, y0, x1, y1]) => [x0 + off, -y1, x1 + off, -y0]) };
+    });
     return {
       prims,
       heaters,
-      props: [{ type: 'statueMesh', procedural: 'laundry', wash: placed, line: { L, H }, materials: ['cotton', 'polyester'], p: [0, 0, 0], radius: L / 2 + 1, sway: true }],
+      lines,
+      cloths,
+      props: [{ type: 'statueMesh', procedural: 'laundry', wash: placed, line: { L, H }, materials: ['cotton', 'polyester'], p: [0, 0, 0], radius: L / 2 + 1, sway: true, clothSim: true }],
     };
   },
 };
