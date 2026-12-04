@@ -1113,6 +1113,67 @@ the march. In the browser (headless GPU Chrome, the laptop; PLAN3 EB's table): g
 high, 100 → 83 on medium, 100 → 50 on low; foggyForest 133 → 117, winterPass 117 → 83, skyValley (a bank through
 the media pass) 50.2 → 50.0 on medium: none slower.
 
+## One way of drawing people (PLAN3 ED)
+
+([docs/engine/engine-audit.md §9](engine-audit.md#9-people-drawn-p2-m); what it means for the people themselves:
+[people: drawn](people-and-ai.md#drawn-one-way-of-drawing-people-renderpeoplejs-plan3-ed).) Eight renderers drew
+people, each with its own pool, level of detail, budget and choice of clothes: the soldiers' and townsfolk's
+(render/enemies.js), a car's occupants (render/cars.js: every one a soldier in his kit, the winter morning's driver
+too), the boats' crews (render/boatCrew.js), the frigate's and the yard's seamen (render/frigateCrew.js: its own 18
+full figures outside the characters' budget), the city's far crowd (render/cityLife.js), the submarine's crew; a
+crew and a riot meeting each took their own budget. Now **render/people.js** decides for all of them:
+
+```js
+import { people, LEVEL, dressOf, dressFigure, farDressOf, castOf, peopleTier, PEOPLE_FAR } from './people.js';
+const lv = people.ask('cars', who, d, { crowd: false, state }); // 0 DETAIL, 1 FIGURE, 2 CROWD
+if (people.due(state, d)) pose(); else place();                  // the tier's animRates by distance, staggered
+dressFigure(fig, who, world);                                    // his own, his archetype's, else the scene's casting
+crowd.add(x, y, z, yaw, figureLook(farDressOf(who, world)));     // the same clothes far off
+people.count('city', LEVEL.CROWD, n);                            // drawn without asking: counted
+people.stats();                                                  // last frame: { cap, detail, figure, crowd, owners }
+```
+
+| level | what is drawn | where (the tier: render/quality.js) |
+|---|---|---|
+| 0 `DETAIL` | the full figure, its full sculpt, small gear, cloth live close up (`cloth`, `clothNear`) | within `figDetail` (12 % hysteresis), among the `figFull` nearest of all owners' people |
+| 1 `FIGURE` | the full figure on its 'low' meshes (painted clothes), his loose garments by patterns (a robe, a coat, a cloak, a hood) baked over them | within `figFar` (`PEOPLE_FAR` in/out, render/qualityApply.js), under the cap |
+| 2 `CROWD` | the instanced low-poly human (render/crowdFigures.js) in his clothes' colours and silhouette | farther, or past the cap: `figFull` × 6 full figures across the owners, the nearest win |
+
+An owner with no far form (`crowd: false`: a driver, a man in a boat, a soldier with his rifle) is never 2 and
+takes his place under the cap first. Posing: `animEvery(d)` = `animRates[k]`, k by the bands `figDetail`, `figFar`,
+2 × `figFar`; render/enemies.js keeps its own screen-size rule (render/lod.js `FIGURE_LOD`) for the rate and the
+shadow, its full sculpt only where both say so. Dressing (`dressOf`, cached per person): `own` (his outfit, or looks
+with clothes), `archetype` (a non-soldier archetype's outfit and sculpt), `soldier` (a squad's or a side's man, the
+player, anyone armed, or anyone in a military scene: `castOf(world).military`, or `world.casting`), `seaman` (a
+scene before 1900: `world.era`), `civilian` (ai/archetypes.js `dressedAs`, home or winter by the ambient).
+
+**Loading.** The bare body under clothes by patterns is sculpted with the soldier's when the scene's people wear
+them (operator/clothFigure.js `prefetchAnat`; it was asked for when the first clothed man came near, and the spell
+hall's film began with it still pending); the garments' program compiled in render/enemies.js
+`warmUp` with the figures'; main.js `figuresStatus` not ready till it is in; the film's start held up to 150 s
+(intro/filmHold.js `busyMax`) while the figures' sculpt still moves on (`figuresBusy`), not past 40 s when it stalls.
+
+**Measured** (headless GPU Chrome on the laptop, `%TEMP%/claude/peopleDrawn-work`: before = the tree at 79e911e0, `cap-b*.log`, after
+`cap-a*.log`; the scene's own camera, 5 s of frames: the frame's median, the view's render() CPU median, the draw calls a frame, all
+passes, their mean: medium draws the sun's shadow every other frame, so a frame has two counts):
+
+| scene, tier | draw calls before → after | frame (ms) before → after | render() CPU (ms) before → after |
+|---|---|---|---|
+| spellHall (editor view, 6 people), medium | 390 → 257 (median) | 66.6 → 83.3 | 44.8 → 30.6 |
+| climbGym (23 people), medium | 628 → 669 | 82.8 → 83.3 | 36.7 → 30.9 |
+| arena (10 knights, samurai, fighters), medium | 678 → 679 | 83.3 → 83.3 | 39.4 → 34.0 |
+| squadClash (12 soldiers), medium | 573 → 583 | 66.8 → 83.2 | 22.5 → 31.4 |
+| climbGym (31 people), high | 849 → 872 | 116 → 133 | 27.6 → 37.4 |
+| climbGym (23 people), low | 498 → 498 | 49.9 → 50.1 | 17.9 → 15.8 |
+
+The frames on this machine come in steps of a vsync (16.7 ms) and move a step either way between runs of the same tree (spellHall's
+before was 50 → 66.6 between two runs), so only the calls and the CPU say much: the same within a few per cent but at high in the gym,
++23 draws (the coats of its members on a cold day kept on past the detail distance, with their shadows then:
+those since taken off) and +10 ms of render() CPU in one run. The first version kept every garment far off: the gym drew 507 → 876 calls,
+mended by keeping only the loose ones (`LOOSE`). The far views (the camera 12 m behind a person) are not compared: each run's person
+stood elsewhere. The magicians past 6 m on medium: the outfit's cone (b3-spellHall-medium-far.png) → their robes
+(a4-spellHall-medium-far.png); the bare body in when the scene says ready (`people.anat` true; before, `anat@0.006` still pending).
+
 ## Known limits
 
 The measurements, what is still too slow, and the tests that fail under load (moved from
