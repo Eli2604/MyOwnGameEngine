@@ -229,7 +229,7 @@ export class VolumeRenderer {
     u.uCamPos.value.copy(camera.position);
     u.uDensity.value = this.density;
     u.uSteps.value = Math.min(256, Math.round((this.steps * LIVE.smokeSteps) / 96)); // (the setting × the tier: render/quality.js)
-    u.uFlameGain.value = this.flameGain;
+    u.uFlameGain.value = this.flameGain * (this.adapt ?? 1); // (against the scene's light: render/flames.js flameAdapt)
     u.uSunDir.value.copy(view.sun.position).sub(view.sun.target.position).normalize();
     const sunI = view.sun.intensity / 2.4;
     u.uSunColor.value.setRGB(0.9 * sunI, 0.85 * sunI, 0.75 * sunI);

@@ -87,7 +87,8 @@ export class SmokeRenderer {
     this.points = null;
     this.enabled = true;
     this.showSteam = true;
-    this.light = 1;
+    this.light = 1; // (the scene's light on it: render/flames.js SMOKE_LIT, set by the view)
+    this.glow = 1; // (the fire's light in it, as the flames' own: render/flames.js flameAdapt)
     this.density = 1;
   }
 
@@ -140,6 +141,7 @@ export class SmokeRenderer {
     const vol = ah * ah * ah;
     const col = this.color;
     const L = this.light;
+    const Gl = this.glow;
     const dens = this.density;
     const showSteam = this.showSteam;
     // (the cells that show, first to last: only they are drawn and go up, render/uploadRange.js)
@@ -175,9 +177,9 @@ export class SmokeRenderer {
       // lit by the sky, and from below by the fire
       const fl = flame[a];
       const hot = Math.max(0, Math.min(1, (T - 150) / 600));
-      col[o] = r * L + (fl * 0.9 + hot * 0.4) * 1.0;
-      col[o + 1] = g * L + (fl * 0.35 + hot * 0.12);
-      col[o + 2] = b * L + fl * 0.05;
+      col[o] = r * L + (fl * 0.9 + hot * 0.4) * Gl;
+      col[o + 1] = g * L + (fl * 0.35 + hot * 0.12) * Gl;
+      col[o + 2] = b * L + fl * 0.05 * Gl;
       // (steam thinner than smoke: a cell of it never a solid white)
       col[o + 3] = Math.min(0.92 - 0.5 * (1 - ws), alpha * 0.85);
       if (a < aMin) aMin = a;

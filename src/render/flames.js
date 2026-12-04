@@ -10,6 +10,37 @@ export const FLAME_LOD = { near: 12, min: 0.2 };
 /** How bright a deep fire's flames get at most: × their colour (where many overlap). */
 export const FLAME_SAT = 4;
 const FLAME_SAT_GLSL = FLAME_SAT.toFixed(1);
+/**
+ * A flame particle no wider than this (m): on a coarse air grid (the spell hall's 0.5 m cells) a
+ * cell's particle was a metre across, a burning dummy's flames a 3 m ball with no tongue in it; past
+ * it, more and smaller particles (their count × size² kept: as much flame, as bright).
+ */
+export const FLAME_MAX_SIZE = 0.4;
+/** A flame's base size for its cell (ah, its flame fl) and how many times the particles it takes. */
+export function flameSize(ah, fl) {
+  const s = ah * (1.0 + fl * 1.1);
+  if (s <= FLAME_MAX_SIZE) return [s, 1];
+  return [FLAME_MAX_SIZE, (s / FLAME_MAX_SIZE) ** 2];
+}
+
+/**
+ * The scene's light and what self-lit things look like against it (the eye's adaptation). The
+ * view keeps its exposure at 1 by day and opens it by night (render/nightLight.js), but a flame's
+ * own light is the same at noon as at midnight: a fire's HDR value, right against the night, sat
+ * a few times over a sunlit white wall by day and every flame of it came out white, its glow over
+ * the frame (the spell hall's burning dummy: a white ball). And the smoke and mist were lit at a
+ * fixed 1 (as white as a lamp's shade), brighter than any white thing in the sun: a ward's wall of
+ * mist an overexposed white mass. Now:
+ *   sceneWhite(sun, hemi)        the radiance of a white wall in the scene's light (sun + sky, /π)
+ *   flameAdapt(white, exposure)  the flames' gain: 1 where the scene is as dark as a night (the look
+ *                                as it was), less the brighter the scene (by day ~0.4: orange flames)
+ *   SMOKE_LIT                    smoke and mist lit as a matt thing is: this × sceneWhite (a mist in the
+ *                                sun a light grey, at night as dark as the night, but for the fire's glow)
+ */
+export const FLAME_ADAPT = 0.42;
+export const SMOKE_LIT = 0.58;
+export const sceneWhite = (sunI, hemiI) => (Math.max(0, sunI) + Math.max(0, hemiI)) / Math.PI;
+export const flameAdapt = (white, exposure = 1) => Math.min(1, FLAME_ADAPT / Math.max(1e-3, white * exposure));
 
 const GZ = [0, 0, 0], PZ = [0, 0, 0];
 /**
@@ -166,7 +197,7 @@ export class FlameRenderer {
     for (let a = 0; a < w.NA; a++) {
       if (flame[a] <= 0.04) continue;
       const ax = a % anx, ay = ((a - ax) / anx) % any, az = (a - ax - ay * anx) / sxy0;
-      total += flame[a] * thin((ax + 0.5) * ah, (ay + 0.5) * ah, (az + 0.5) * ah);
+      total += flame[a] * thin((ax + 0.5) * ah, (ay + 0.5) * ah, (az + 0.5) * ah) * flameSize(ah, flame[a])[1];
     }
     // particles per second per unit of flame, limited by the pool size
     const lifeBase = 0.22 + 0.12 * Math.sqrt(ah / 0.1);
@@ -183,7 +214,8 @@ export class FlameRenderer {
         const az = (a - ax - ay * anx) / sxy;
         const lf = thin((ax + 0.5) * ah, (ay + 0.5) * ah, (az + 0.5) * ah);
         const grow = 1 / Math.sqrt(lf);
-        let n = fl * rate * lf;
+        const [fs, fk] = flameSize(ah, fl);
+        let n = fl * rate * lf * fk;
         if (this.skip.length && this.skipped((ax + 0.5) * ah, (ay + 0.5) * ah, (az + 0.5) * ah)) continue;
         while (n > 0) {
           if (n < 1 && Math.random() > n) break;
@@ -198,14 +230,14 @@ export class FlameRenderer {
             const U = (this._lift = liftAt(w, px, py, pz, LIFT, false));
             const k = (0.7 + Math.random() * 0.5) * up;
             const j = 0.35 * (1 - Math.min(1, Math.hypot(U[0], U[1], U[2])));
-            this.spawn(px, py, pz, vx[a] * 0.6 + U[0] * k + (Math.random() - 0.5) * (0.2 + j), vy[a] * 0.6 + U[1] * k + (Math.random() - 0.5) * (0.2 + j), vz[a] * 0.6 + U[2] * k + (Math.random() - 0.5) * (0.2 + j), lifeBase * (0.5 + Math.random() * 0.8), ah * (1.0 + fl * 1.1) * grow, 0, fl);
+            this.spawn(px, py, pz, vx[a] * 0.6 + U[0] * k + (Math.random() - 0.5) * (0.2 + j), vy[a] * 0.6 + U[1] * k + (Math.random() - 0.5) * (0.2 + j), vz[a] * 0.6 + U[2] * k + (Math.random() - 0.5) * (0.2 + j), lifeBase * (0.5 + Math.random() * 0.8), fs * grow, 0, fl);
             continue;
           }
           this.spawn(
             px, py, pz,
             vx[a] * 0.8 + (Math.random() - 0.5) * 0.2, Math.max(vy[a] * 0.6, up) * (0.7 + Math.random() * 0.5), vz[a] * 0.8 + (Math.random() - 0.5) * 0.2,
             lifeBase * (0.5 + Math.random() * 0.8),
-            ah * (1.0 + fl * 1.1) * grow,
+            fs * grow,
             0,
             fl,
           );
