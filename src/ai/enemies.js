@@ -161,6 +161,14 @@ export class EnemyAI {
     // (the man's fine lattice and its one A*: sim/nav.js walkLattice; his floor, his body, the
     // water he keeps out of, what a step costs him are his: the heat, the smoke, the plants, wading)
     const w = this.world;
+    // (the water at a point looked up once for both the keep and the cost)
+    let wk = null, wv = null;
+    const wetAt = (x, z, y) => {
+      if (!(w.sea || w.rivers?.length)) return null;
+      const k = x + ',' + z + ',' + y;
+      if (k !== wk) (wk = k), (wv = this.waterAt(x, z, y));
+      return wv;
+    };
     return walkLattice(from, to, {
       step: 0.4,
       maxNodes,
@@ -173,12 +181,12 @@ export class EnemyAI {
         if (w.rivers?.length && !safeToWade(w, x, z, y)) return false;
         // (standing water: waded only where it is shallow, and walked round if they can; over
         // the waist, not on their round: a river is not forded, its banks are kept to)
-        const wet = w.sea || w.rivers?.length ? this.waterAt(x, z, y) : null;
+        const wet = wetAt(x, z, y);
         return !(wet && wet.depth > WADE_MAX && !w.rivers?.length); // (running water: safeToWade has it)
       },
       // (thick undergrowth costs: it slows them, sim/undergrowth.js; water by its depth)
       cost: (x, y, z) => {
-        const wet = w.sea || w.rivers?.length ? this.waterAt(x, z, y) : null;
+        const wet = wetAt(x, z, y);
         return this.hazard(x, y, z) + (w.trees?.length ? plantCost(w, x, y, z) : 0) + (wet ? 2 + 10 * wet.depth : 0);
       },
     });

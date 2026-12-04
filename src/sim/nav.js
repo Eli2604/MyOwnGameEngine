@@ -541,7 +541,9 @@ export function pathTo(w, profile, from, to, opts = {}) {
   return R;
 }
 
-function walkPath(w, N, P, from, to, opts) {
+function walkPath(w, N, P0, from, to, opts) {
+  // (a coarse world's ground in steps of a voxel: a step up its stride takes, as the guards' stepUp)
+  const P = w.h * 1.1 > P0.step ? { ...P0, step: w.h * 1.1 } : P0;
   const s = nodeAt(w, N, from, Math.max(P.step, 0.6));
   if (s < 0) return null;
   const G = walkGraph(w, N, P, opts);
@@ -945,7 +947,7 @@ export function walkLattice(from, to, o) {
   };
   const hOf = (k) => {
     const n = nodes.get(k);
-    return Math.hypot(n.x - goal[0], n.z - goal[2], (n.y - goal[1]) * 2);
+    return (n.h ??= Math.hypot(n.x - goal[0], n.z - goal[2], (n.y - goal[1]) * 2));
   };
   const R = search({
     start: k0,
