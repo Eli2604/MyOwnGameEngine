@@ -549,6 +549,9 @@ export class SandHaze {
       const j = Math.floor((c % nx) / this.s) + cx * Math.floor(((c / nx) | 0) / this.s);
       ground[j] = Math.max(ground[j], F.y[c] + Math.max(0, F.drift[c]));
     }
+    let g0 = Infinity, g1 = -Infinity;
+    for (const g of ground) if (Number.isFinite(g)) (g0 = Math.min(g0, g)), (g1 = Math.max(g1, g));
+    this.yRange = Number.isFinite(g0) ? [g0 - 0.5, g1 + 0.5] : null;
     this.geom = w.geomVersion;
     return true;
   }
@@ -561,6 +564,7 @@ export class SandHaze {
     const u = F?.u ?? 0;
     const on = !!F && !F.none && layers > 0 && F.moving > 0 && u > 7;
     if (!on) {
+      this.on = false;
       if (this.mesh) this.mesh.visible = false;
       return;
     }
@@ -568,7 +572,9 @@ export class SandHaze {
       this.clear();
       if (!this.build(w, F, layers)) return;
     }
-    this.mesh.visible = true;
+    this.on = true;
+    // (drawn by the one media pass where the post-processing is on: render/media.js; its layers otherwise)
+    this.mesh.visible = !this.viaMedia;
     const U = this.uniforms;
     const storm = hazeStorm(u);
     U.uHazeTime.value = this.time;

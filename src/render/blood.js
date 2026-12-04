@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { particlesFor } from './particles.js';
 import { RigPointLight } from './lightRig.js';
 
 /**
@@ -206,6 +207,16 @@ export class BloodRenderer {
     for (let k = 0; k < nd; k++) this.dropPos.set(drops[k].p, k * 3);
     this.dropGeo.setDrawRange(0, nd);
     this.dropGeo.attributes.position.needsUpdate = true;
+    // (the drops drawn by the one particle system where the view has one: a stream of 'blood', lit as a
+    // matt thing by the scene: PLAN3 EB)
+    const fx = particlesFor(this.drops);
+    if (fx) {
+      const S = (this.dropStream ??= fx.stream('bloodDrops', 'blood', 600));
+      S.begin();
+      for (let k = 0; k < nd; k++) S.add(drops[k].p[0], drops[k].p[1], drops[k].p[2], 0.03, 0.14, 0.003, 0.003, 0.95);
+      S.end();
+      this.drops.visible = false;
+    }
     // shots: a tracer for 60 ms, and the flash of the last one
     let nt = 0;
     let last = null;

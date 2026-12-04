@@ -21,9 +21,9 @@ two, **M** a week, **L** more (a phase of its own).
 | 2 | [The world's event list](#2-the-worlds-event-list-p1-s) | ~~1 list, ~15 consumers each with its own cursor and reset rule; never trimmed in a scene, spliced by two stages~~ Done (DZ: sim/events.js) | P1 | S |
 | 3 | [Renderer lifecycle](#3-renderer-lifecycle-on-a-scene-change-p1-m) | 118 renderers built by hand in render/view.js, 62 `setWorld` calls written out, 35 of 205 render modules with `dispose()` | P1 | M — **done (EA)** |
 | 4 | [Random numbers](#4-random-numbers-p1-m) | ~~1 seeded global stream shared by sim, render and audio (~800 `Math.random()` calls); ~35 local PRNG copies~~ Done (DZ: sim/rng.js `simRandom`) | P1 | M |
-| 5 | [Fire, smoke and particles drawn](#5-fire-smoke-and-particles-drawn-p1-l) | ~34 `THREE.Points` systems in ~30 files; fire drawn 7 ways, smoke 5 ways, splashes 3 pools | P1 | L |
+| 5 | [Fire, smoke and particles drawn](#5-fire-smoke-and-particles-drawn-p1-l) | ~34 `THREE.Points` systems in ~30 files; fire drawn 7 ways, smoke 5 ways, splashes 3 pools | P1 | L — **done (EB)**, but the point systems its owners still move on the CPU (below) |
 | 6 | ["What is at this point": ground and water lookups](#6-what-is-at-this-point-ground-and-water-lookups-p1-m) | ~20 ground-height functions, ~10 water-level functions | P1 | M |
-| 7 | [Participating media (volumes)](#7-participating-media-volumes-p2-l) | 5 separate ray-marched volumes: smoke, ground dust, fog banks, clouds, lamp beams | P2 | L |
+| 7 | [Participating media (volumes)](#7-participating-media-volumes-p2-l) | 5 separate ray-marched volumes: smoke, ground dust, fog banks, clouds, lamp beams | P2 | L — **done (EB)**: one pass (a march, not froxels); the clouds apart |
 | 8 | [Path finding](#8-path-finding-p2-l) | 10 searches (A*, Dijkstra) over 8 graphs; two walk grids for men | P2 | L |
 | 9 | [People drawn](#9-people-drawn-p2-m) | 8 owners of `OperatorFigure`, 5 of `CrowdFigures`, a hand-built pilot | P2 | M |
 | 10 | [Materials and shader patches](#10-materials-and-shader-patches-p2-l) | ~495 ad-hoc `MeshStandardMaterial`s in 120 files vs the PBR library in 23; 65 `onBeforeCompile` assignments, 7 chained | P2 | L — patches **done (EA)** |
@@ -263,6 +263,19 @@ pool (one shader set: soft, lit, by quality tier); move the ship/heli/jet/wreck 
 `fire.source`; then torches/church candles onto the same flame shader; the smoke sprites into the
 volume when 7 lands.
 
+**Done (EB, branch `fireFx`):** render/particles.js, one system (a GPU-moved `glow` ring and a sorted `lit` pool,
+one material; kinds as data; soft, lit by the DY rule, tiered: docs/engine/performance-and-rendering.md "One
+engine: one particle system, one fire, one media pass"). Onto it: render/flames.js (its Points), `Puffs` (the
+jets', helis', frigate's, tank's ~2 100 sprites), tankFx's dust and sparks, impactFx's dust, the fire bolt, the
+laser's and the flares' sparks; as streams (moved by their owner, drawn by it) carWinter's exhaust, the stirrers'
+two point systems, natureFx's meteor fire. One fire look: render/flameLook.js (the constants, `adaptFlame` for
+the torches, candles, the church's candles, the jester, the fire bolt's core). **Left:** ~24 point systems
+still their own (blood, bodyDrips, breath, bubbles, castleCourt, cetaceans' `SplashPool`, climbGym, frigate's
+glare, groundMarks' spray, rain ×2, shards, smoke.js (the air grid's billboards), snowDrift, spray, submarine's
+`Particles`, tea, waterworks, waveSpray's `SprayCloud`, weatherZones' points, webs' glints, zoneFx, walk/flight;
+the stars are the sky's); jetMesh's afterburner cones and the phoenix's feathers are meshes; the ship's fire at
+sea (ship/shipFire.js) is still a model of its own.
+
 ## 6. "What is at this point": ground and water lookups (P1, M)
 
 **Implementations (ground height).** ai/dragon.js:116 `groundAt` (with the sea), ai/helicopter.js:1876
@@ -316,6 +329,14 @@ bank); five passes' cost on the laptop (TODO "30 fps at medium is not reached").
 integrated in one pass; each of the five becomes a writer. **Migration:** start with ground dust and
 fog banks (simplest); then volume.js's smoke; clouds stay a separate far layer but read the froxels'
 transmittance.
+
+**Done (EB, branch `fireFx`):** render/media.js `MediaPass`, one march a pixel in the post chain (where the fog
+banks' pass was) through the fog banks, the ground's dust, the sand's haze and the air grid's smoke, over their
+spans merged in order, the tier's steps shared by their lengths; lit by the sun through its shadow map, the sky,
+the rig's spot lights and the fire. A march, not a froxel grid: the media are a few boxes along a ray, and a
+froxel grid's 3D textures and its own pass would cost the laptop more than the march over their spans. The
+clouds stay apart (kilometres up, their own low-resolution temporal pass; they are the sky behind the media).
+The beams' cones stay for clear air. Without the post-processing (none of the tiers now) the old passes remain.
 
 ## 8. Path finding (P2, L)
 
@@ -572,7 +593,9 @@ What the four merges left, checked again on 2a9d3c37:
   wind hose's dust, 2 point systems), render/tankFx.js (muzzle and impact puffs through `Puffs`),
   render/impactFx.js:73 `Batch` (bullet dust), render/snow.js (its own field), render/snowDrift.js;
   also not listed in DT: render/natureFx.js (a quake's and a meteor's dust), render/carWinter.js
-  (exhaust as `Puffs`). They belong in 5 and 7 above.
+  (exhaust as `Puffs`). They belong in 5 and 7 above. **EB:** SandHaze into the media pass; the stirrers' dust,
+  the tank's puffs, impactFx's dust, natureFx's meteor fire and carWinter's exhaust onto the particle system;
+  a wheel's dust laid along its way (a trailing plume). Still their own: render/snow.js, render/snowDrift.js.
 - **DU (water):** sim/waterBody.js is imported by only 6 files. Still separate: sim/seaLife.js:59
   `waterColumn`, sim/cetaceans.js:67 `seaAt`, sim/shake.js:172 `waterAt`, sim/stirrers.js:178
   `waterSurfaceAt`, physics/forces.js:48 `waterLevelOfWorld`, walk's `waterAt`; and, not in DU's list,

@@ -3,6 +3,7 @@ import { PANES, SURFACES, WIPER } from '../sim/carWinter.js';
 import { carToWorld, carRot } from '../sim/carPhysics.js';
 import { frostCrystals } from './frostCrystals.js';
 import { patchShader } from './shaderPatch.js';
+import { ParticleSystem, particlesFor } from './particles.js';
 
 /**
  * How far the car's own voxels stand out past a sheet's plane (they are snapped to the grid): from
@@ -187,42 +188,6 @@ float csH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32);
   return m;
 }
 
-const PUFF_VERT = /* glsl */ `
-  attribute float aSize;
-  attribute vec4 aCol;
-  uniform float uScale;
-  varying vec4 vC;
-  varying float vSeed;
-  void main() {
-    vC = aCol;
-    vSeed = fract(position.x * 3.7 + position.z * 1.3);
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = aCol.a <= 0.001 ? 0.0 : aSize * uScale / -mv.z;
-    gl_Position = projectionMatrix * mv;
-  }
-`;
-const PUFF_FRAG = /* glsl */ `
-  varying vec4 vC;
-  varying float vSeed;
-  float pH(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
-  float pN(vec2 q) {
-    vec2 i = floor(q), f = fract(q);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(pH(i), pH(i + vec2(1, 0)), f.x), mix(pH(i + vec2(0, 1)), pH(i + vec2(1, 1)), f.x), f.y);
-  }
-  void main() {
-    vec2 p = gl_PointCoord - 0.5;
-    float r2 = dot(p, p) * 4.0;
-    if (r2 > 1.0) discard;
-    // a soft puff: a gaussian falling to nothing at the sprite's rim (no lobes: a five-lobed rim read
-    // as a star), its density mottled by a smooth noise of its own so overlapping puffs read as one
-    // plume of vapour, not a heap of discs
-    float g = exp(-r2 * 3.2) - exp(-3.2);
-    float m = 0.65 + 0.35 * pN(p * 3.5 + vSeed * 17.0);
-    float a = vC.a * g * m * 0.8;
-    gl_FragColor = vec4(vC.rgb, a);
-  }
-`;
 
 
 /** The frost's crystals (render/frostCrystals.js), one texture per size, mipmapped (from afar: a frosted grey). */
@@ -397,18 +362,20 @@ export class CarWinterRenderer {
     this.size = new Float32Array(cap);
     this.col = new Float32Array(cap * 4);
     this.n = 0;
-    const geo = new THREE.BufferGeometry();
-    this.posAttr = new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage);
-    this.sizeAttr = new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage);
-    this.colAttr = new THREE.BufferAttribute(this.col, 4).setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('position', this.posAttr);
-    geo.setAttribute('aSize', this.sizeAttr);
-    geo.setAttribute('aCol', this.colAttr);
-    this.puffMat = new THREE.ShaderMaterial({ vertexShader: PUFF_VERT, fragmentShader: PUFF_FRAG, uniforms: { uScale: { value: 800 } }, transparent: true, depthWrite: false });
-    this.points = new THREE.Points(geo, this.puffMat);
-    this.points.frustumCulled = false;
-    this.points.renderOrder = 3;
-    this.root.add(this.points);
+    // drawn by the one particle system (render/particles.js: a stream of 'steam', lit as a matt thing,
+    // forward scattering against the sun, soft against the ground and the car; PLAN3 EB): their motion
+    // (the jet braked to the air sampled where they are, the curl, the warmth's rise) is worked out here
+    this.fx = null;
+    this.stream = null;
+  }
+
+  /** The stream the puffs are drawn in (the view's system; one of its own off the view). */
+  puffStream() {
+    if (this.stream) return this.stream;
+    this.fx = particlesFor(this.root);
+    this.ownFx = !this.fx;
+    if (this.ownFx) this.fx = new ParticleSystem(this.root, { cap: { glow: 16, lit: 16 } });
+    return (this.stream = this.fx.stream('carExhaust', 'steam', this.cap));
   }
 
   /** The tier's detail (render/quality.js: frostRes, carSnowSeg, plume). */
@@ -445,7 +412,7 @@ export class CarWinterRenderer {
 
   /** air(p): { T, RH, wind } at a point (render/view.js updateBreath's). */
   update(dt, world, uScale, air, sun) {
-    this.puffMat.uniforms.uScale.value = uScale;
+    void uScale;
     const live = new Set();
     for (const c of world?.cars ?? []) {
       const W = c.winter;
@@ -632,8 +599,8 @@ export class CarWinterRenderer {
    */
   stepPuffs(dt, air) {
     let j = 0;
-    // (the vapour scatters the sky's light: never as dark as the ground's at dawn and dusk)
-    const L = 0.85 * Math.max(this.light ?? 1, 0.5);
+    // (lit by the particle system as a matt thing: the sun's, the sky's light on it; its colour the vapour's)
+    const L = 1;
     const ww = this.wind ?? [0, 0, 0];
     const wW = Math.hypot(ww[0], ww[2]);
     this.time = (this.time ?? 0) + dt;
@@ -684,8 +651,11 @@ export class CarWinterRenderer {
     }
     for (let i = j; i < this.n; i++) this.col[i * 4 + 3] = 0;
     this.n = j;
-    this.posAttr.needsUpdate = this.sizeAttr.needsUpdate = this.colAttr.needsUpdate = true;
-    this.points.geometry.setDrawRange(0, Math.max(1, this.n));
+    const S = this.puffStream();
+    S.begin();
+    for (let i = 0; i < j; i++) S.add(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2], this.size[i], this.col[i * 4], this.col[i * 4 + 1], this.col[i * 4 + 2], this.col[i * 4 + 3]);
+    S.end();
+    if (this.ownFx) this.fx.update(dt);
   }
 
   copy(i, j) {

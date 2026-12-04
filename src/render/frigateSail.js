@@ -434,6 +434,9 @@ function boatOars(LM, Bt) {
   M.instanceMatrix.needsUpdate = true;
 }
 
+/** A smoke colour (CSS, sRGB, as the sprites showed it) as the albedo a lit particle needs. */
+const albedo = (c) => new THREE.Color(c).toArray();
+
 function makeFx(parent) {
   const root = new THREE.Group();
   root.name = 'frigate:fx';
@@ -453,7 +456,6 @@ function makeFx(parent) {
   boats.name = 'frigate:boats';
   root.add(boats);
   let lt = 1, power = 0;
-  const drift = [];
   const G = makeGlare(root);
   return {
     root, puffs, balls, boats, glares: G,
@@ -464,26 +466,15 @@ function makeFx(parent) {
       lt = 0;
     },
     smoke(p, size, v, life, color, under = false) {
-      puffs.emit(p, 'smoke', size, v, life);
-      const s = puffs.list[(puffs.next - 1 + puffs.list.length) % puffs.list.length];
-      s.material.color.set(color);
-      s.userData.drift = !under;
-      drift.push(s);
-      if (drift.length > 600) drift.shift();
+      // (lit as a matt thing now; the wind takes it once its own push has died, not under a deck)
+      puffs.emit(p, 'smoke', size, v, life, { color: albedo(color), wind: under ? 0 : 1 });
     },
     update(dt, wind) {
       lt += dt;
       light.intensity = lt < 0.2 ? power * (1 - lt / 0.2) : 0;
       G.update(dt);
       puffs.update(dt);
-      // (the smoke goes with the wind once its own push has died: Puffs slows it)
-      for (const s of puffs.list) {
-        if (!s.visible || !s.userData.drift || s.userData.kind !== 'smoke') continue;
-        const k = Math.min(1, s.userData.t / 1.5);
-        s.position.x += wind[0] * k * dt;
-        s.position.z += wind[2] * k * dt;
-        s.position.y += 0.15 * dt;
-      }
+      void wind; // (the scene's wind carries the smoke: render/particles.js)
     },
   };
 }

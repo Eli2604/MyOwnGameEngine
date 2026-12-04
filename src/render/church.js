@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
+import { adaptFlame } from './flameLook.js';
 import { raycastDrawn, nearestVoxel, nearestOf, toSim } from './pickThings.js';
 import { lcg } from '../sim/rng.js';
 
@@ -1386,7 +1387,7 @@ export class ChurchDrawing {
         c.translate(x, A.hgt + 0.46, cz);
         this.add(A.part, 'wax', c);
         // a small flame (drawn, flickering)
-        const fl = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffc860 }));
+        const fl = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), adaptFlame(new THREE.MeshBasicMaterial({ color: 0xffc860 }))); // (by the flames' gain: render/flameLook.js)
         fl.scale.set(1, 2.2, 1);
         fl.position.set(x, A.hgt + 0.64, cz);
         fl.userData.noShadow = true;

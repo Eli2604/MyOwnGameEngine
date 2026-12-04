@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { VERT, FRAG, mistOnMixing } from './breath.js';
 import { TEA } from '../sim/tea.js';
+import { particlesFor } from './particles.js';
 
 /**
  * Cups of tea (sim/tea.js): the porcelain cup on its saucer, the tea in it (lower as it
@@ -183,6 +184,17 @@ export class TeaRenderer {
     this.n = j;
     this.posAttr.needsUpdate = this.sizeAttr.needsUpdate = this.alphaAttr.needsUpdate = true;
     this.points.geometry.setDrawRange(0, Math.max(1, this.n));
+    // drawn by the one particle system where the view has one (a stream of 'steam', lit by the scene:
+    // PLAN3 EB, as the breath is)
+    const fx = particlesFor(this.points);
+    if (fx) {
+      const S = (this.stream ??= fx.stream('tea', 'steam', this.pos.length / 3));
+      const c = this.material.uniforms.uColor.value, L = Math.max(0.05, this.light ?? 1);
+      S.begin();
+      for (let i = 0; i < this.n; i++) S.add(this.pos[i * 3], this.pos[i * 3 + 1], this.pos[i * 3 + 2], this.size[i], c.r, c.g, c.b, this.alpha[i] / L);
+      S.end();
+      this.points.visible = false;
+    }
   }
 
   spawn(top, r, v, A, T) {

@@ -4,6 +4,7 @@ import { radioSay } from '../audio/radio.js';
 import { PilotFigure } from './pilotFigure.js';
 import { FlareFx } from './flares.js';
 import { cursor, eventsOf } from '../sim/events.js';
+import { ParticleSystem, particlesFor, PARTICLE_KINDS } from './particles.js';
 
 /**
  * The flights of jets (ai/flight.js, world.flights): each member drawn with the jet's own mesh
@@ -12,64 +13,58 @@ import { cursor, eventsOf } from '../sim/events.js';
  * the fall, the fireball and splash where it comes down. Optionally (showPaths) each one's trail
  * and the target, and the leader's radio calls spoken (radio).
  */
-const PUFF_TEX = (() => {
-  if (typeof document === 'undefined') return null;
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-  gr.addColorStop(0, 'rgba(255,255,255,1)');
-  gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr;
-  g.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
-})();
+const PUFF_KIND = { fire: 'fireball', smoke: 'smoke', spray: 'spray', true: 'fireball', false: 'smoke' };
+const _p = new THREE.Vector3(), _q = new THREE.Vector3();
 
-/** A pool of soft sprites: fire, smoke, spray. */
+/**
+ * Fire, smoke and spray puffs: a thin emitter onto the one particle system (render/particles.js; it
+ * was 400–600 sprites a user, each its own material: ~2 300 objects in a scene with a tank, a heli, a
+ * frigate and a flight). Into the view's system where parent is in the view's scene (positions taken
+ * from parent's frame to the world's), else a system of its own on parent (the editor's stages).
+ */
 export class Puffs {
   constructor(parent, n = 400) {
-    this.group = new THREE.Group();
-    parent.add(this.group);
-    this.list = Array.from({ length: n }, () => {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: PUFF_TEX, transparent: true, depthWrite: false }));
-      s.visible = false;
-      s.userData = { v: new THREE.Vector3() };
-      this.group.add(s);
-      return s;
-    });
-    this.next = 0;
+    this.parent = parent;
+    this.fx = particlesFor(parent);
+    this.own = !this.fx;
+    if (this.own) this.fx = new ParticleSystem(parent, { cap: { glow: n * 8, lit: n } });
   }
-  /** kind: 'fire' | 'smoke' | 'spray'; size in metres. */
-  emit(p, kind, size = 2, v = null, life = null) {
-    const s = this.list[this.next];
-    this.next = (this.next + 1) % this.list.length;
-    s.position.copy(p);
-    s.userData.v.copy(v ?? new THREE.Vector3(0, kind === 'fire' ? 3 : 1.5, 0));
-    Object.assign(s.userData, { t: 0, life: life ?? (kind === 'fire' ? 0.8 : kind === 'spray' ? 1.6 : 4), kind, size });
-    s.material.color.set(kind === 'fire' ? '#ffa040' : kind === 'spray' ? '#f4f8fb' : '#4d4945');
-    s.material.blending = kind === 'fire' ? THREE.AdditiveBlending : THREE.NormalBlending;
-    s.visible = true;
+  /**
+   * kind: 'fire' | 'smoke' | 'spray' | 'dust' | 'steam' (true/false: fire/smoke), or any other particle
+   * kind (render/particles.js: 'spark', 'debris', 'splash'… at its own size and life, opts passed on); size in metres (a puff's start; smoke and
+   * spray grow to 5× it); v its velocity (default: fire 3 m/s up, smoke and spray 1.5), life s; opts:
+   * color (smoke's albedo, else a dark grey), wind (× the scene's wind: 0 for smoke held under a deck).
+   */
+  emit(p, kind, size = 2, v = null, life = null, opts = null) {
+    const K = PUFF_KIND[kind] ?? (PARTICLE_KINDS[kind] ? kind : 'smoke');
+    const fire = K === 'fireball';
+    const puff = PUFFY[K];
+    let pos = p, vel = v ?? (fire ? FIRE_UP : SMOKE_UP);
+    if (!this.own) {
+      // (the parent's frame to the world's: the view's system draws in the world)
+      const M = this.parent.matrixWorld;
+      pos = _p.copy(p).applyMatrix4(M);
+      vel = _q.copy(vel).add(p).applyMatrix4(M).sub(pos);
+    }
+    if (!puff && !fire) return this.fx.emit(K, { pos, vel, size, life: life ?? undefined, ...opts });
+    return this.fx.emit(K, {
+      pos, vel, size: fire ? size : size * 0.6, grow: fire ? 0.5 : 5, life: life ?? (fire ? 0.8 : K === 'spray' ? 1.6 : 4), jitter: fire ? 0.4 : 0.2,
+      color: opts?.color ?? (K === 'smoke' ? SMOKE_GREY : null), wind: opts?.wind, drag: 1.5, accel: K === 'spray' ? 0 : null,
+    });
   }
   update(dt) {
-    for (const s of this.list) {
-      if (!s.visible) continue;
-      const u = s.userData;
-      u.t += dt;
-      if (u.t >= u.life) {
-        s.visible = false;
-        continue;
-      }
-      const k = u.t / u.life;
-      s.position.addScaledVector(u.v, dt);
-      u.v.multiplyScalar(Math.exp(-1.5 * dt));
-      s.scale.setScalar(u.size * (u.kind === 'fire' ? 1 - k * 0.5 : 0.6 + k * 2.4));
-      s.material.opacity = u.kind === 'fire' ? 0.95 * (1 - k) : 0.6 * (1 - k);
-    }
+    if (this.own) this.fx.update(dt);
   }
   clear() {
-    for (const s of this.list) s.visible = false;
+    if (this.own) this.fx.clear();
+  }
+  dispose() {
+    if (this.own) this.fx.dispose();
   }
 }
+const PUFFY = { smoke: 1, spray: 1, dust: 1, steam: 1 };
+const FIRE_UP = new THREE.Vector3(0, 3, 0), SMOKE_UP = new THREE.Vector3(0, 1.5, 0);
+const SMOKE_GREY = [0.075, 0.068, 0.062]; // (#4d4945, linear: the puffs' grey as it was)
 
 export class FlightRenderer {
   constructor(scene) {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RigPointLight } from './lightRig.js';
+import { particlesFor } from './particles.js';
 
 /**
  * The laser cutter's beam (sim/laserCutter.js: w.laserBeams, the last moments'), the glow where it
@@ -49,6 +50,15 @@ export class LaserRenderer {
         // sparks off the kerf: hot metal throws many, bright; wood and stone fewer
         const metal = /steel|aluminium|copper|brass/.test(b.material ?? '');
         const k = Math.round((metal ? 60 : 15) * dt * 10);
+        // (the one particle system's sparks where the view has one: streaks, white-hot cooling to orange, PLAN3 EB)
+        const fx = particlesFor(this.sparks);
+        if (fx) {
+          for (let j = 0; j < k; j++) {
+            const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * (metal ? 4 : 2);
+            fx.emit('spark', { pos: b.to, vel: [Math.cos(a) * s * 0.6, Math.random() * s, Math.sin(a) * s * 0.6], life: 0.3 + Math.random() * (metal ? 0.6 : 0.3), jitter: 0, heat: metal ? 1 : 0.4, drag: 0, lod: false });
+          }
+          continue;
+        }
         for (let j = 0; j < k && this.list.length < this.max; j++) {
           const a = Math.random() * Math.PI * 2, s = 1 + Math.random() * (metal ? 4 : 2);
           this.list.push({ p: b.to.slice(), v: [Math.cos(a) * s * 0.6, Math.random() * s, Math.sin(a) * s * 0.6], life: 0.3 + Math.random() * (metal ? 0.6 : 0.3) });

@@ -40,10 +40,7 @@ export class PatchRenderer {
 
   drop(it) {
     for (const ch of it.surface.chunks ?? []) it.surface.disposeChunk(ch);
-    if (it.flames) {
-      it.group.remove(it.flames.points);
-      it.flames.points.geometry.dispose();
-    }
+    it.flames?.dispose(); // (its particles are the view's system's: they burn out; one of its own let go)
     this.root.remove(it.group);
   }
 

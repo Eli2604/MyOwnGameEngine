@@ -124,6 +124,7 @@ export class GroundDustRenderer {
     this.sunCol = new THREE.Color(2, 1.9, 1.7);
     this.skyCol = new THREE.Color(0.5, 0.55, 0.6);
     this.stats = { slices: 0, ms: 0, cells: 0 };
+    this.viaMedia = false; // (drawn by the one media pass, render/media.js: its slices not drawn; its textures its)
     this.uniforms = {
       uDen: { value: null }, uSunT: { value: null }, uNoise: { value: noiseTexture() },
       uProjInv: { value: new THREE.Matrix4() }, uCamWorld: { value: new THREE.Matrix4() }, uRootInv: { value: new THREE.Matrix4() },
@@ -308,8 +309,8 @@ export class GroundDustRenderer {
     U.uFar.value = far;
     U.uRect.value.set(Math.max(-1, x0), Math.max(-1, y0), Math.min(1, x1), Math.min(1, y1));
     U.uDz.value = (far - near) / this.draw.slices;
-    this.mesh.visible = x1 > x0 && y1 > y0;
-    this.stats.slices = this.draw.slices;
+    this.mesh.visible = x1 > x0 && y1 > y0 && !this.viaMedia;
+    this.stats.slices = this.viaMedia ? 0 : this.draw.slices;
     if (t0) this.stats.ms = this.stats.ms * 0.9 + (performance.now() - t0) * 0.1;
   }
 

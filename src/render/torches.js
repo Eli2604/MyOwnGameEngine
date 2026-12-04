@@ -4,6 +4,7 @@ import { flameHold } from '../sim/flameWind.js';
 import { lod } from './lod.js';
 import { raycastDrawn, nearestVoxel, toSim } from './pickThings.js';
 import { freeGeometry } from './rendererSet.js';
+import { adaptFlame } from './flameLook.js';
 
 /**
  * Their level of detail (render/lod.js), by size on the screen: 0 everything; 1 (under ~8 px)
@@ -153,6 +154,9 @@ export class TorchRenderer {
     const flame = new THREE.Sprite(fm);
     const core = new THREE.Sprite(fm.clone());
     core.material.color = new THREE.Color(0xfff0c0);
+    // (their light against the scene's: the flames' gain, render/flameLook.js; white-hot in the sun before)
+    adaptFlame(fm);
+    adaptFlame(core.material);
     obj.add(flame, core);
     this.group.add(obj);
     return { obj, flame, core, head, headParts: [head, band], parts, seed: Math.random() * 100, radius: 0.3, lod: {} };
@@ -188,6 +192,7 @@ export class TorchRenderer {
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex(), color: 0xffb060, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.12 }));
     halo.scale.set(0.2, 0.2, 1);
     halo.position.y = 0.012;
+    for (const m of [fm, core.material, halo.material]) adaptFlame(m);
     obj.add(flame, core, halo);
     for (const m of [wax, wick]) m.castShadow = true;
     this.group.add(obj);

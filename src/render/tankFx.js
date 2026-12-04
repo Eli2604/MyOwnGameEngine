@@ -18,6 +18,9 @@ import { RigPointLight } from './lightRig.js';
  *  - the impact (w.tankImpacts): an HE round's dark smoke rising over the burst and the dust of
  *    what it struck (grey concrete, brown earth); a rod's sparks where it strikes, its spall's dust
  *    out of the back of what it went through, the earth thrown up where it digs in.
+ * All of it the one particle system's (render/particles.js, through Puffs): the fire its 'fireball', the
+ * smoke 'smoke', the dust off the ground and of what it struck 'dust' (lit, carried by the wind), the
+ * rod's sparks streaking 'spark's.
  */
 const TRACER = 0.35; // s the streak fades over after it struck
 const STREAK = 0.05; // s of the flight behind the head the eye sees as a streak
@@ -164,7 +167,7 @@ export class TankFx {
       const a = (k / 16) * Math.PI * 2;
       const q = new THREE.Vector3(b.p[0] - d[0] * 2 + Math.cos(a) * 1.5, g0, b.p[2] - d[2] * 2 + Math.sin(a) * 1.5);
       const v = new THREE.Vector3(Math.cos(a) * 5 + d[0] * 4, 0.8 + Math.random() * 1.2, Math.sin(a) * 5 + d[2] * 4);
-      this.puff(q, 'smoke', 1.8 + Math.random() * 1.4, v, 3 + Math.random() * 2, '#a08a68');
+      this.puff(q, 'dust', 1.8 + Math.random() * 1.4, v, 3 + Math.random() * 2, '#a08a68');
     }
   }
 
@@ -181,16 +184,18 @@ export class TankFx {
       // the burst's fire out of the face, the dark smoke rising over it, the dust of what it broke
       for (let k = 0; k < 10; k++) this.fx.emit(at.clone().addScaledVector(n, 0.5 + Math.random()), 'fire', 2.5 + Math.random() * 2, this.rand(n, 6, 3), 0.35);
       for (let k = 0; k < 10; k++) this.puff(at.clone().addScaledVector(n, 1 + Math.random() * 1.5), 'smoke', 3 + Math.random() * 2, this.rand(n, 2.5, 2).add(new THREE.Vector3(0, 2 + Math.random() * 2, 0)), 7 + Math.random() * 3, '#2e2b28');
-      for (let k = 0; k < 14; k++) this.puff(at.clone().addScaledVector(n, 0.8), 'smoke', 2 + Math.random() * 2, this.rand(n, 9, 5), 4 + Math.random() * 2, dust);
+      for (let k = 0; k < 14; k++) this.puff(at.clone().addScaledVector(n, 0.8), 'dust', 2 + Math.random() * 2, this.rand(n, 9, 5), 4 + Math.random() * 2, dust);
     } else if (q.kind === 'apfsds') {
       this.flashAt(q.p, 40);
       // the rod's strike: sparks (tungsten burns as it erodes), the dust of what it struck
       for (let k = 0; k < 14; k++) this.fx.emit(at.clone().addScaledVector(n, 0.2), 'fire', 0.35 + Math.random() * 0.3, this.rand(n, 25, 18), 0.25);
-      for (let k = 0; k < (ground ? 14 : 8); k++) this.puff(at.clone().addScaledVector(n, 0.5), 'smoke', ground ? 2.5 : 1.6, this.rand(ground ? new THREE.Vector3(0, 1, 0) : n, ground ? 7 : 5, 4), 4, dust);
+      for (let k = 0; k < 40; k++) this.fx.emit(at.clone().addScaledVector(n, 0.2), 'spark', 0.03, this.rand(n, 22, 20), 0.3 + Math.random() * 0.5);
+      for (let k = 0; k < (ground ? 14 : 8); k++) this.puff(at.clone().addScaledVector(n, 0.5), 'dust', ground ? 2.5 : 1.6, this.rand(ground ? new THREE.Vector3(0, 1, 0) : n, ground ? 7 : 5, 4), 4, dust);
     } else if (q.kind === 'exit') {
       // out of the back: the spall's dust cone, a few sparks
-      for (let k = 0; k < 12; k++) this.puff(at.clone(), 'smoke', 1.4 + Math.random(), this.rand(n, 14, 6), 3, dust);
+      for (let k = 0; k < 12; k++) this.puff(at.clone(), 'dust', 1.4 + Math.random(), this.rand(n, 14, 6), 3, dust);
       for (let k = 0; k < 8; k++) this.fx.emit(at.clone(), 'fire', 0.3, this.rand(n, 30, 10), 0.2);
+      for (let k = 0; k < 24; k++) this.fx.emit(at.clone(), 'spark', 0.03, this.rand(n, 30, 14), 0.25 + Math.random() * 0.4);
     }
   }
 
@@ -201,9 +206,7 @@ export class TankFx {
 
   /** A puff of the given colour (Puffs colours its kinds itself: smoke dark grey). */
   puff(p, kind, size, v, life, color) {
-    this.fx.emit(p, kind, size, v, life);
-    const s = this.fx.list[(this.fx.next - 1 + this.fx.list.length) % this.fx.list.length];
-    s.material.color.set(color);
+    this.fx.emit(p, kind, size, v, life, { color: new THREE.Color(color).toArray() });
   }
 
   flashAt(p, power) {

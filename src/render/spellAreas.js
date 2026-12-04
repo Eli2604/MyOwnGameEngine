@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { FLAME_GAIN } from './flameLook.js';
 
 /**
  * The spells' areas on the ground (PLAN3 DF; ai/magic.js w.spellAreas, w.spellAim):
@@ -159,7 +160,9 @@ export class SpellAreas {
       this.lay(D, c, r);
       const U = D.m.material.uniforms;
       U.uC.value.set(c[0], c[1], c[2]);
-      U.uColor.value.setHex(spellColor(spell));
+      // (self-lit: by the flames' gain against the scene's light, PLAN3 DY/EB: a white ward's ring was a
+      // white line over the bloom in the sun; as it was at night)
+      U.uColor.value.setHex(spellColor(spell)).multiplyScalar(FLAME_GAIN.k);
       U.uAlpha.value = alpha;
       U.uTime.value = this.t;
       U.uR.value = r;

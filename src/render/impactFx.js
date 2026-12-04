@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MATERIALS } from '../sim/materials.js';
+import { particlesFor } from './particles.js';
 
 /**
  * What a bullet throws out of what it strikes (PLAN3 phase BN; sim/ballistics.js impactFx: the
@@ -201,9 +202,15 @@ export class ImpactFx {
     }
     // dust: a puff of the stuff, pale, growing, drifting
     const pale = [Math.min(1, 0.35 + mc[0] * 0.75), Math.min(1, 0.33 + mc[1] * 0.75), Math.min(1, 0.3 + mc[2] * 0.75)];
+    // (the view's one particle system's 'dust' where there is one: lit as a matt thing, soft against the
+    // wall it came off, carried by the wind; PLAN3 EB. Its own puffs off the view: the tests, a stage)
+    const shared = (fx.dust ?? 0) > 0 ? particlesFor(this.root) : null;
     for (let s = 0; s < (fx.dust ?? 0); s++) {
       const v = this.vel([n[0] + refl[0] * 0.3, n[1] + refl[1] * 0.3, n[2] + refl[2] * 0.3], 0.6, 0.6 + r() * 2.2);
-      this.add(this.cp, 2, p, v, 0.9 + r() * 1.1, 0.03 + r() * 0.04, PUFF, pale, { drag: 3.5, grav: -0.03, grow: 0.35 + r() * 0.3 });
+      if (shared) {
+        shared.emit('dust', { pos: p, vel: v, size: 0.05 + r() * 0.05, grow: 5 + r() * 2, life: 0.9 + r() * 1.1, color: pale, alpha: 1.3, drag: 3.5, accel: 0.3, soft: 0.15, jitter: 0, lod: false });
+        this.spawned.dust++;
+      } else this.add(this.cp, 2, p, v, 0.9 + r() * 1.1, 0.03 + r() * 0.04, PUFF, pale, { drag: 3.5, grav: -0.03, grow: 0.35 + r() * 0.3 });
     }
     // chips and fragments of masonry, thrown off the face
     const dark = [mc[0] * 0.45, mc[1] * 0.45, mc[2] * 0.45];

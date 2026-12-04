@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { particlesFor } from './particles.js';
 import { funnelDepth, swirlSpeed, vortexPhase, waterSurfaceAt } from '../sim/stirrers.js';
 import { WATER_GLSL } from './waterOptics.js';
 import { WATER_UNIFORMS } from './waterSurface.js';
@@ -191,6 +192,31 @@ diffuseColor.a = (1.0 - smoothstep(0.86, 1.0, vr)) * max(max(mix(0.95, 0.3, smoo
       } else if (s.kind === 'hose') this.moveHose(s, obj, time);
       else this.moveJet(s, obj, time);
     }
+    this.streamDust();
+  }
+
+  /**
+   * The hose's dust and the jets' mist drawn by the one particle system (render/particles.js: a stream
+   * of 'dust', lit as a matt thing, forward scattering, soft against the ground; PLAN3 EB): their
+   * motion is worked out here; their Points stay hidden while the view's system draws them.
+   */
+  streamDust() {
+    const fx = particlesFor(this.group);
+    if (!fx) return;
+    const S = (this.stream ??= fx.stream('stirrers', 'dust', 6000));
+    S.begin();
+    for (const { s, obj } of this.items) {
+      if (s.kind === 'vortex' || !obj.isPoints) continue;
+      obj.visible = false;
+      const P = obj.geometry.attributes.position.array;
+      const C = obj.geometry.attributes.color?.array;
+      const m = obj.material, c = m.color, a = m.opacity;
+      for (let k = 0; k < P.length / 3; k++) {
+        if (C) S.add(P[k * 3], P[k * 3 + 1], P[k * 3 + 2], m.size, C[k * 3], C[k * 3 + 1], C[k * 3 + 2], a);
+        else S.add(P[k * 3], P[k * 3 + 1], P[k * 3 + 2], m.size, c.r, c.g, c.b, a);
+      }
+    }
+    S.end();
   }
 
   moveHose(s, pts, t) {
