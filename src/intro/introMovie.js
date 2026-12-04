@@ -41,7 +41,7 @@ import { elevate } from '../ship/guns.js';
 import { layFor, sideOf } from '../ship/battle.js';
 import { DOCK_PLACE, SEA_PLACE } from './introScene.js';
 import { stepBeat } from '../cinema/filmScript.js';
-import { cursor } from '../sim/events.js';
+import { worldCursor } from '../sim/events.js';
 import { mulberry32 } from '../sim/rng.js';
 
 const DEG = Math.PI / 180;
@@ -378,7 +378,7 @@ export class IntroDirector {
     for (const pl of [DOCK_PLACE, SEA_PLACE]) {
       const sim = this.stage.sim(pl, false);
       if (!sim?.world?.events) continue;
-      for (const e of cursor(this, `watch:${pl}`).read(sim.world)) (this.beatEvents ??= []).push(e), this.script.onEvent?.(this, e, pl);
+      for (const e of worldCursor(this, sim.world, `watch:${pl}`).read(sim.world)) (this.beatEvents ??= []).push(e), this.script.onEvent?.(this, e, pl);
     }
   }
 

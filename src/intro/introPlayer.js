@@ -22,7 +22,7 @@ import { INTRO_SCRIPT } from './introScript.js';
 import { IntroSound } from '../audio/introSound.js';
 import { FilmHold } from './filmHold.js';
 import * as THREE from 'three';
-import { cursor } from '../sim/events.js';
+import { worldCursor } from '../sim/events.js';
 
 /** The places the intro keeps built while it plays (its docks while it is at sea): render/view.js keptPlaces. */
 export const INTRO_KEEP = 1;
@@ -219,7 +219,7 @@ export class IntroPlayer {
     const w = st.sim?.(st.current(), false)?.world;
     let ev = [];
     if (w?.events) {
-      ev = cursor(this, 'hear', { from: 'now' }).read(w);
+      ev = worldCursor(this, w, 'hear', { from: 'now' }).read(w); // (each place's events from where the film left them)
     }
     this.sound.update(dt, this.I.beat?.id ?? null, ev);
   }

@@ -2,7 +2,7 @@
 // stream, ids per world, "0 means auto" params.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EventList, cursor, emit, trimEvents, recent, MAX, KEEP } from '../src/sim/events.js';
+import { EventList, cursor, worldCursor, emit, trimEvents, recent, MAX, KEEP } from '../src/sim/events.js';
 import { World } from '../src/sim/world.js';
 
 test('events: a cursor never misses or repeats an event across trims, a clear, a splice and a world swap', () => {
@@ -67,6 +67,18 @@ test('events: a cursor never misses or repeats an event across trims, a clear, a
   emit(w2, { n: 1 });
   for (const e of c3.read(w2)) if (e.n === 1) emit(w2, { n: 2 });
   assert.deepEqual(c3.read(w2).map((e) => e.n), [2]);
+  // a film moving between its places: each place's events on from where it left them (worldCursor)
+  const film = {}, A = { events: [] }, B = { events: [] };
+  const at = (w) => worldCursor(film, w, 'watch', { from: 'now' }).read(w).map((e) => e.n);
+  emit(A, { n: 'a0' });
+  assert.deepEqual(at(A), []);
+  emit(A, { n: 'a1' });
+  emit(B, { n: 'b0' });
+  assert.deepEqual(at(B), []);
+  emit(A, { n: 'a2' });
+  emit(B, { n: 'b1' });
+  assert.deepEqual(at(A), ['a1', 'a2'], 'back in A: what happened there while away');
+  assert.deepEqual(at(B), ['b1']);
 });
 
 /* ------------------------------------------------------------------ random streams */

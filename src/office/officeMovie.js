@@ -38,7 +38,7 @@ import { stepOnBoard } from '../sim/boards.js';
 import { MATERIALS } from '../sim/materials.js';
 import { sideOf } from '../ai/sides.js';
 import { stepBeat } from '../cinema/filmScript.js';
-import { cursor } from '../sim/events.js';
+import { worldCursor } from '../sim/events.js';
 
 export { seeded };
 
@@ -477,7 +477,7 @@ export class OfficeDirector {
   watch() {
     const sim = this.stage.sim(this.stage.current(), false);
     if (!sim?.world?.events) return;
-    for (const e of cursor(this, 'watch', { from: 'now' }).read(sim.world)) (this.beatEvents ??= []).push(e), this.script.onEvent?.(this, e);
+    for (const e of worldCursor(this, sim.world, 'watch', { from: 'now' }).read(sim.world)) (this.beatEvents ??= []).push(e), this.script.onEvent?.(this, e);
   }
   finish() {
     if (this.done) return;

@@ -157,6 +157,21 @@ export class Cursor {
 }
 
 const CURSORS = new WeakMap();
+const WORLD_CURSORS = new WeakMap();
+
+/**
+ * The cursor `name` of `owner` on the world w: one per world, kept while the owner looks at another
+ * (a film moving between its places reads each place's events on from where it left them).
+ */
+export function worldCursor(owner, w, name = 'default', opts) {
+  let byWorld = WORLD_CURSORS.get(owner);
+  if (!byWorld) WORLD_CURSORS.set(owner, (byWorld = new WeakMap()));
+  let m = byWorld.get(w);
+  if (!m) byWorld.set(w, (m = new Map()));
+  let c = m.get(name);
+  if (!c) m.set(name, (c = new Cursor(owner, name, opts)));
+  return c;
+}
 
 /** The cursor `name` of `owner` (a world for the sim's consumers, a renderer, a sound engine...). */
 export function cursor(owner, name = 'default', opts) {
