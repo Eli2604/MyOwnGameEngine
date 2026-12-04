@@ -24,7 +24,7 @@ two, **M** a week, **L** more (a phase of its own).
 | 5 | [Fire, smoke and particles drawn](#5-fire-smoke-and-particles-drawn-p1-l) | ~34 `THREE.Points` systems in ~30 files; fire drawn 7 ways, smoke 5 ways, splashes 3 pools | P1 | L — **done (EB)**, but the point systems its owners still move on the CPU (below) |
 | 6 | ["What is at this point": ground and water lookups](#6-what-is-at-this-point-ground-and-water-lookups-p1-m) | ~20 ground-height functions, ~10 water-level functions | P1 | M — **done (EC)**: sim/ground.js `groundAt`, `waterAt` the water body |
 | 7 | [Participating media (volumes)](#7-participating-media-volumes-p2-l) | 5 separate ray-marched volumes: smoke, ground dust, fog banks, clouds, lamp beams | P2 | L — **done (EB)**: one pass (a march, not froxels); the clouds apart |
-| 8 | [Path finding](#8-path-finding-p2-l) | 10 searches (A*, Dijkstra) over 8 graphs; two walk grids for men | P2 | L |
+| 8 | [Path finding](#8-path-finding-p2-l) | ~~10 searches (A*, Dijkstra) over 8 graphs; two walk grids for men~~ Done (EE: sim/nav.js, one search, one grid with profiles) | P2 | L |
 | 9 | [People drawn](#9-people-drawn-p2-m) | 8 owners of `OperatorFigure`, 5 of `CrowdFigures`, a hand-built pilot | P2 | M — **done (ED)**, but the pilot and the single figures of the walk and the editors (below) |
 | 10 | [Materials and shader patches](#10-materials-and-shader-patches-p2-l) | ~495 ad-hoc `MeshStandardMaterial`s in 120 files vs the PBR library in 23; 65 `onBeforeCompile` assignments, 7 chained | P2 | L — patches **done (EA)** |
 | 11 | [Editor stages](#11-editor-stages-p2-l) | 5 extra WebGLRenderers with their own lights and exposure (rig, camp, groups, objects, model library) | P2 | L |
@@ -381,6 +381,15 @@ graphs: `walkGrid(w, { agent })` (one for men: the squad's wall cost and links +
 hazards), `driveGrid` (carDriver's), `streetGraph`, `nodeGraph` (climb gyms, monkeys' trees, a
 ship's rigging). **Migration:** the search first (S, no behaviour change, tests); then one walk grid
 for enemies and squad (L, test every squad scene).
+
+**Done (EE, branch `pathfinding`;** [docs/engine/sim-core.md "Navigation"](sim-core.md#navigation-one-search-one-grid-profiles-one-steering-srcsimnavjs-srcsimnavsearchjs)**):**
+one A* (sim/navSearch.js `search`, one heap) for the guards' lattice (sim/nav.js `walkLattice`), the squad's grid, the
+drive layer (carDriver's map moved into sim/nav.js), the streets (`Heap` gone), a building's rooms, the monkeys' trees and
+the climbing gym; one world grid (sim/nav.js: walk layers by tiles through `groundAt`, the drive layer) with profiles
+from a man crawling to a tank, kept up to date by the world's events, `pathTo` with a cache and string pulling; one
+steering (`steerAlong`) for the dogs, the animals and a group's members. ai/climbPlan.js (a beam over stances) and
+ship/crew.js `aloftRoute` (laid-out segments) are no searches. Left: the squad's own grid beside the guards' lattice
+(PLAN3 EE "Left").
 
 ## 9. People drawn (P2, M)
 
