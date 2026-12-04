@@ -1,0 +1,350 @@
+import * as THREE from 'three';
+import { LightRig, theRig } from './lightRig.js';
+import { SkyRenderer, skyColors, sunColor } from './sky.js';
+import { CLOUD_UNIFORMS } from './clouds.js';
+import { Owned } from './rendererSet.js';
+
+/**
+ * The editor's one stage (PLAN3 EJ; docs/engine/engine-audit.md §11): every editor view that shows
+ * one thing on its own (the Rig's figure and vehicles, sculpt, the Objects module, the Groups
+ * preview, the camp, the model library's pictures and its object editor, the face and creature labs)
+ * draws through one WebGLRenderer, lit by one studio: the world's sun as the key, the world's sky as
+ * the fill (its hemisphere light and an environment map made from the same sky dome, render/sky.js),
+ * a cool rim behind, the dynamic lights through a light rig (render/lightRig.js), the world's tone
+ * mapping and exposure, and the world's grade (render/post.js GRADE's contrast and saturation) as the
+ * picture is copied out. A figure or a model looks the same in its editor as in the game.
+ *
+ * Each view keeps its own canvas (a 2D one: events, the captures, its size on the screen); the stage
+ * draws into its own canvas, grown to the largest view, and copies the view's part out:
+ *
+ *   const S = editorStage();                            // the one stage, made the first time
+ *   const v = S.view({ canvas, scene, camera, shadow: { half: 17, far: 50, at: [0, 1, 0] }, pixelRatio: 1.5 });
+ *   const renderer = v.renderer;   // the shared renderer as this view sees it: domElement its canvas,
+ *                                  // setSize / setPixelRatio / getPixelRatio / setAnimationLoop its own,
+ *                                  // render(scene, camera) drawn and copied into it (into a render target as three does)
+ *   v.setSize(w, h); v.render(); v.dispose();
+ *   await S.thumb(object, { size: 128 })                // a picture (data URL), queued: one a frame
+ *   S.stats()   // { views, thumbs, queued, canvas: [w, h], rig }
+ *   disposeEditorStage()                                // the editor gone (editor.js: its life)
+ */
+export const STUDIO = {
+  // the world's (render/view.js): ACES filmic, its exposure by day
+  exposure: 1.0,
+  // the sky the environment map is made from: the sun this high (°), clear
+  sunEl: 40,
+  // the key: the world's sun (its colour and strength); from front left, high
+  key: { color: 0xfff2dd, intensity: 2.2, dir: [-0.45, 0.68, 0.57] },
+  // the fill: the world's hemisphere light, its share by day with the image-based light on (render/view.js iblHemiShare)
+  fill: { sky: 0xdfeeff, ground: 0x4a3f30, intensity: 1.1 * 0.4 },
+  // the rim: cool, from behind
+  rim: { color: 0xa8ccff, intensity: 0.7, dir: [0.4, 0.45, -0.8] },
+  // the world's environment intensity (render/view.js: preset.ibl)
+  env: 0.9,
+  // the world's grade (render/post.js GRADE: contrast 1.06, saturation 1.08), cheaply as the picture is copied out
+  grade: 'contrast(1.06) saturate(1.08)',
+  shadow: { map: 2048, bias: -0.0005, normalBias: 0.03, radius: 2 },
+  // the light rig's slots (fixed from the start: no shader compiles when a flash or a lamp comes on)
+  lights: { point: 6, spot: 4, pointShadows: 0, spotShadows: 1 },
+  // the model library's pictures: their size and background (the panels' grey)
+  thumb: { size: 128, background: 0x2a2d33, type: 'image/webp', quality: 0.86 },
+};
+
+const _v = new THREE.Vector3();
+
+class EditorStage {
+  constructor() {
+    this.life = new Owned();
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    // (preserveDrawingBuffer: the picture is copied out of a canvas that is never on the screen)
+    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }));
+    r.setPixelRatio(1); // (the views' sizes are in drawing-buffer pixels: each its own pixel ratio)
+    r.outputColorSpace = THREE.SRGBColorSpace;
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = STUDIO.exposure;
+    r.shadowMap.enabled = true;
+    // (the world's: PCF, softened by the light's radius)
+    r.shadowMap.type = THREE.PCFShadowMap;
+    this.views = new Set();
+    this.drawn = 0;
+    this.thumbs = 0;
+    // the studio: the key, the fill, the rim, the rig's lights; moved into the scene being drawn
+    const S = (this.studio = new THREE.Group());
+    S.name = 'studio';
+    const key = (this.key = new THREE.DirectionalLight(STUDIO.key.color, STUDIO.key.intensity));
+    key.castShadow = true;
+    key.shadow.mapSize.set(STUDIO.shadow.map, STUDIO.shadow.map);
+    key.shadow.bias = STUDIO.shadow.bias;
+    key.shadow.normalBias = STUDIO.shadow.normalBias;
+    key.shadow.radius = STUDIO.shadow.radius;
+    this.fill = new THREE.HemisphereLight(STUDIO.fill.sky, STUDIO.fill.ground, STUDIO.fill.intensity);
+    this.rim = new THREE.DirectionalLight(STUDIO.rim.color, STUDIO.rim.intensity);
+    S.add(key, key.target, this.fill, this.rim, this.rim.target);
+    // (the editor's page has the world's rig: requestLight stays the world's; alone (a lab, rig.html) it is this one)
+    this.rig = new LightRig(S, null, { counts: STUDIO.lights, hook: false, register: !theRig() });
+    this.env = null;
+    this.queue = [];
+    this.pumping = false;
+  }
+
+  /** The studio's environment map: the world's sky dome (render/sky.js) at STUDIO.sunEl, clear, over a dark ground, prefiltered (as render/view.js initEnvironment). */
+  environment() {
+    if (this.env) return this.env;
+    const es = new THREE.Scene();
+    const sky = new SkyRenderer(new THREE.Scene());
+    const U = sky.uniforms;
+    const C = skyColors(STUDIO.sunEl);
+    U.uZenith.value.copy(C.zenith);
+    U.uHorizon.value.copy(C.horizon);
+    U.uGlow.value.copy(C.glow);
+    U.uGlowK.value = C.glowK;
+    U.uSunDir.value.fromArray(STUDIO.key.dir).normalize();
+    sunColor(STUDIO.sunEl, U.uSunCol.value);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), sky.dome.material);
+    dome.frustumCulled = false;
+    dome.onBeforeRender = sky.cloudHook;
+    es.add(dome);
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(80, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.05, 0.045, 0.035), fog: false }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -1.2;
+    es.add(ground);
+    // (clear: the world's cloud cover is the world's)
+    const cover = CLOUD_UNIFORMS.uCloudCover.value;
+    CLOUD_UNIFORMS.uCloudCover.value = 0;
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    const rt = pmrem.fromScene(es, 0, 0.1, 100);
+    CLOUD_UNIFORMS.uCloudCover.value = cover;
+    pmrem.dispose();
+    dome.geometry.dispose();
+    ground.geometry.dispose();
+    ground.material.dispose();
+    sky.dome.geometry.dispose();
+    this.envRT = this.life.own(rt);
+    return (this.env = rt.texture);
+  }
+
+  /** A view (see the module's comment). opts: { canvas, scene, camera, shadow, pixelRatio (a number or a function), grade (true), env (true), keyDir }. */
+  view(opts = {}) {
+    const v = new StageView(this, opts);
+    this.views.add(v);
+    return v;
+  }
+
+  /** The studio in scene, lit for view v: its key's shadow round v's subject, the environment, the rig on its camera. */
+  prepare(v, scene, camera) {
+    if (this.studio.parent !== scene) scene.add(this.studio);
+    // (the Rig's vehicles, dragon, phoenix and helicopter hide the stage's other things while they play: never its light)
+    this.studio.visible = true;
+    if (v.env !== false) {
+      scene.environment = this.environment();
+      scene.environmentIntensity = STUDIO.env;
+    }
+    const sh = v.shadow ?? {};
+    const at = typeof sh.at === 'function' ? sh.at() : sh.at;
+    const c = at ? (at.isVector3 ? _v.copy(at) : _v.fromArray(at)) : _v.set(0, 0, 0);
+    const half = sh.half ?? 8, far = sh.far ?? half * 4;
+    const dir = v.keyDir ?? STUDIO.key.dir;
+    const k = this.key;
+    k.castShadow = sh.cast !== false;
+    k.shadow.normalBias = sh.normalBias ?? STUDIO.shadow.normalBias;
+    k.shadow.bias = sh.bias ?? STUDIO.shadow.bias;
+    k.target.position.copy(c);
+    k.position.set(dir[0], dir[1], dir[2]).normalize().multiplyScalar(far * 0.5).add(c);
+    const cam = k.shadow.camera;
+    if (cam.left !== -half || cam.far !== far || cam.near !== (sh.near ?? 0.5)) {
+      Object.assign(cam, { left: -half, right: half, top: half, bottom: -half, near: sh.near ?? 0.5, far });
+      cam.updateProjectionMatrix();
+    }
+    this.rim.target.position.copy(c);
+    this.rim.position.fromArray(STUDIO.rim.dir).normalize().multiplyScalar(10).add(c);
+    // the rig: the stand-ins under this scene, near this camera
+    this.rig.retarget(scene, camera);
+  }
+
+  /** Draws scene by camera into the stage's canvas for view v and copies it into v's canvas (its drawing-buffer size). */
+  draw(v, scene, camera) {
+    const r = this.renderer;
+    const w = Math.max(1, v.canvas.width), h = Math.max(1, v.canvas.height);
+    const cv = r.domElement;
+    // (grown, never shrunk: a canvas resized is its buffers made again)
+    if (cv.width < w || cv.height < h) r.setSize(Math.max(cv.width, w), Math.max(cv.height, h), false);
+    this.prepare(v, scene, camera);
+    v.lastScene = scene;
+    scene.updateMatrixWorld();
+    if (!camera.parent) camera.updateMatrixWorld();
+    this.rig.nextFrame();
+    this.rig.update();
+    r.setRenderTarget(null);
+    r.setViewport(0, 0, w, h);
+    r.setScissor(0, 0, w, h);
+    r.setScissorTest(true);
+    r.render(scene, camera);
+    r.setScissorTest(false);
+    const g = v.ctx;
+    g.save();
+    g.globalCompositeOperation = 'copy';
+    g.filter = v.grade === false ? 'none' : STUDIO.grade;
+    g.drawImage(cv, 0, cv.height - h, w, h, 0, 0, w, h);
+    g.restore();
+    this.drawn++;
+  }
+
+  /**
+   * A picture of object (a data URL), from a three-quarter view, on the panels' grey: queued, one a
+   * frame (the library's grid asks for many). opts: { size, background, type, quality }.
+   */
+  thumb(object, opts = {}) {
+    return new Promise((resolve, reject) => {
+      this.queue.push({ object, opts, resolve, reject });
+      this.pump();
+    });
+  }
+  pump() {
+    if (this.pumping || this.disposed) return;
+    this.pumping = true;
+    const next = () => {
+      const job = this.queue.shift();
+      if (!job || this.disposed) return void (this.pumping = false);
+      try {
+        job.resolve(this.thumbNow(job.object, job.opts));
+      } catch (e) {
+        job.reject(e);
+      }
+      // (a frame each; a hidden page's frames do not come: a timer then)
+      let done = false;
+      const go = () => done || ((done = true), next());
+      requestAnimationFrame(go);
+      setTimeout(go, 100);
+    };
+    next();
+  }
+  /** One picture at once (thumb's step). */
+  thumbNow(object, opts = {}) {
+    const T = { ...STUDIO.thumb, ...opts };
+    this.tv ??= this.view({ canvas: document.createElement('canvas'), pixelRatio: 1, grade: true });
+    this.tScene ??= new THREE.Scene();
+    const scene = this.tScene;
+    scene.background = new THREE.Color(T.background);
+    this.tv.setSize(T.size, T.size);
+    const parent = object.parent;
+    scene.add(object);
+    const sph = new THREE.Box3().setFromObject(object).getBoundingSphere(new THREE.Sphere());
+    const rad = Math.max(sph.radius, 1e-3);
+    const cam = new THREE.PerspectiveCamera(30, 1, rad / 100, rad * 100);
+    cam.position.copy(sph.center).addScaledVector(new THREE.Vector3(1, 0.8, 1.35).normalize(), (rad / Math.sin(THREE.MathUtils.degToRad(15))) * 1.02);
+    cam.lookAt(sph.center);
+    this.tv.shadow = { half: rad * 1.3, near: rad * 0.05, far: rad * 6, at: sph.center.clone() };
+    this.draw(this.tv, scene, cam);
+    const url = this.tv.canvas.toDataURL(T.type, T.quality);
+    scene.remove(object);
+    parent?.add(object);
+    this.thumbs++;
+    return url;
+  }
+
+  stats() {
+    const cv = this.renderer.domElement;
+    return { views: this.views.size, drawn: this.drawn, thumbs: this.thumbs, queued: this.queue.length, canvas: [cv.width, cv.height], rig: this.rig.stats(), memory: { ...this.renderer.info.memory }, programs: this.renderer.info.programs?.length ?? 0 };
+  }
+
+  dispose() {
+    this.disposed = true;
+    for (const j of this.queue.splice(0)) j.reject(new Error('the editor stage was disposed'));
+    for (const v of [...this.views]) v.dispose();
+    this.rig.dispose();
+    this.studio.parent?.remove(this.studio);
+    this.key.dispose();
+    this.rim.dispose();
+    this.fill.dispose();
+    this.life.free();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+  }
+}
+
+/** One editor view's part of the stage (EditorStage.view). */
+class StageView {
+  constructor(stage, { canvas = null, scene = null, camera = null, shadow = null, pixelRatio = () => Math.min(globalThis.devicePixelRatio || 1, 1.5), grade = true, env = true, keyDir = null } = {}) {
+    this.stage = stage;
+    this.canvas = canvas ?? document.createElement('canvas');
+    this.ctx = this.canvas.getContext('2d', { alpha: false });
+    this.scene = scene;
+    this.camera = camera;
+    this.shadow = shadow;
+    this.ratio = pixelRatio;
+    this.grade = grade;
+    this.env = env;
+    this.keyDir = keyDir;
+    this.css = [this.canvas.width, this.canvas.height];
+    this.raf = 0;
+    const R = stage.renderer;
+    const v = this;
+    // the shared renderer as this view sees it (three's methods are closures over the one renderer)
+    this.renderer = Object.create(R, {
+      domElement: { value: this.canvas },
+      setSize: { value: (w, h) => v.setSize(w, h) },
+      setPixelRatio: { value: (k) => ((v.ratio = k), v.setSize(...v.css)) },
+      getPixelRatio: { value: () => v.pixelRatio() },
+      getSize: { value: (t = new THREE.Vector2()) => t.set(v.css[0], v.css[1]) },
+      getDrawingBufferSize: { value: (t = new THREE.Vector2()) => t.set(v.canvas.width, v.canvas.height) },
+      // (into a render target as three draws; to the screen: drawn and copied into this view's canvas)
+      render: { value: (scene, camera) => (R.getRenderTarget() ? v.renderTarget(scene, camera) : stage.draw(v, scene, camera)) },
+      setAnimationLoop: { value: (fn) => v.setAnimationLoop(fn) },
+      dispose: { value: () => v.dispose() },
+      forceContextLoss: { value: () => {} },
+    });
+  }
+  pixelRatio() {
+    return typeof this.ratio === 'function' ? this.ratio() : this.ratio;
+  }
+  /** Its size on the screen (CSS px): its canvas's drawing buffer that times its pixel ratio. */
+  setSize(w, h) {
+    this.css = [w, h];
+    const k = this.pixelRatio();
+    const W = Math.max(1, Math.round(w * k)), H = Math.max(1, Math.round(h * k));
+    if (this.canvas.width !== W) this.canvas.width = W;
+    if (this.canvas.height !== H) this.canvas.height = H;
+  }
+  render(scene = this.scene, camera = this.camera) {
+    this.stage.draw(this, scene, camera);
+  }
+  /** Into the render target set (the camp's monitors): lit by the studio too, as three draws it. */
+  renderTarget(scene, camera) {
+    const S = this.stage;
+    if (S.studio.parent !== scene) S.prepare(this, scene, camera);
+    S.renderer.render(scene, camera);
+  }
+  /** fn(t) each frame while set (null: stopped), as three's setAnimationLoop. */
+  setAnimationLoop(fn) {
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    if (!fn) return;
+    const loop = (t) => {
+      this.raf = requestAnimationFrame(loop);
+      fn(t);
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+  dispose() {
+    this.setAnimationLoop(null);
+    this.stage.views.delete(this);
+    const sc = this.lastScene ?? this.scene;
+    if (sc && this.stage.studio.parent === sc) sc.remove(this.stage.studio);
+  }
+}
+
+let STAGE = null;
+/** The one editor stage (made the first time it is asked for). */
+export function editorStage() {
+  if (!STAGE || STAGE.disposed) STAGE = new EditorStage();
+  return STAGE;
+}
+/** The stage if made (else null): the measures. */
+export function stageIfMade() {
+  return STAGE && !STAGE.disposed ? STAGE : null;
+}
+/** The editor gone: the stage's renderer, its views, its pictures' queue freed. */
+export function disposeEditorStage() {
+  STAGE?.dispose();
+  STAGE = null;
+}

@@ -926,6 +926,64 @@ saved"); the model library's put the same. test/smallMerges.test.js: a small Ind
 versions, stores and transactions): the calls, a store added by the next version with the old data
 kept, the quota, a private window and none, `prefs` with a refusing localStorage.
 
+### The editor's one stage (src/render/stage.js; PLAN3 EJ)
+
+Every editor view that shows one thing on its own draws through one stage: the Rig (the figure, the squad,
+the vehicles, the vehicle parts, the dragon, the phoenix, the helicopter, the sculpt panel, the animation
+ghosts), the 📦 Objects module (sculpt and paint), the 👥 Groups preview, the camp, the model library's
+pictures and its object editor's preview, and the two labs (faces.html, creatures.html). Before, each made its
+own WebGLRenderer (five in the editor's page, one each in the labs) with its own lights and exposure (0.85 to
+1.0), its own environment or none, and no grade: a figure in the Rig was darker and bluer than in the game,
+a model's picture flat and bright ([audit §11](engine-audit.md#11-editor-stages-p2-l)).
+
+```js
+import { editorStage, STUDIO } from '../render/stage.js';
+const S = editorStage();                 // the one stage: one WebGLRenderer, made the first time a view asks
+const v = S.view({ canvas, pixelRatio: () => Math.min(devicePixelRatio, 1.5),
+                   shadow: { half: 17, near: 1, far: 50, at: [0, 0, 0], normalBias: 0.035 } });
+const renderer = v.renderer;             // the shared renderer as this view sees it (below)
+v.setSize(w, h);                         // CSS px: its canvas's drawing buffer that times its pixel ratio
+renderer.render(scene, camera);          // drawn by the stage, copied into this view's canvas
+await S.thumb(object, { size: 128 });    // a picture (a data URL), queued: one a frame
+S.stats();                               // { views, drawn, thumbs, queued, canvas, rig, memory, programs }
+```
+
+- **The studio** (`STUDIO`): the world's light by day. The key is the world's sun (0xfff2dd, 2.2), its shadow
+  framed per view (`shadow`: its half size, near, far, the point it looks at, a number, an array or a function;
+  its biases); the fill the world's hemisphere light at its share with the image-based light (1.1 × 0.4) and an
+  environment map made once from the world's sky dome (render/sky.js, the sun 40° up, clear, over a dark ground,
+  as render/view.js `initEnvironment`) at the world's 0.9; a cool rim from behind (0.7). The world's ACES tone
+  mapping at exposure 1.0, PCF shadows. Made once and moved into the scene being drawn (`studio`): the light
+  count never changes, so no shader compiles going from one module to another. The Rig's vehicles, dragon,
+  phoenix and helicopter hide the stage's other things while they play: never the studio.
+- **The light rig** (render/lightRig.js): one `LightRig` (6 point and 4 spot slots, one spot with a shadow)
+  in the studio, `retarget(scene, camera)` before each draw: the stand-ins under that scene lit (the Rig's
+  flash-bang and grenade, the soldiers' flashlights, the tank's and rocket truck's muzzle flash, the jet's
+  afterburner, a wreck's fire). Made with `hook: false` (updated by the stage, not by the scene's
+  `onBeforeRender`) and registered for `requestLight` only where there is no other rig (a lab, rig.html): in the
+  editor's page the world's rig keeps the one-offs.
+- **The grade**: render/post.js `GRADE`'s contrast (1.06) and saturation (1.08) as the 2D canvas filter the
+  picture is copied out with (`grade: false` for none); the world's other post passes (AO, bloom) are not drawn.
+- **The views** keep their own canvas (a 2D one: the pointer events, OrbitControls and TransformControls, the
+  captures' `toDataURL`, its size on the screen). The stage draws into its own canvas, grown to the largest view
+  and never shrunk, in the view's part (viewport and scissor), and copies that part out. `v.renderer` is the
+  shared renderer seen through the view: `domElement` its canvas; `setSize`, `setPixelRatio`,
+  `getPixelRatio`, `getSize`, `getDrawingBufferSize`, `setAnimationLoop` (requestAnimationFrame) and
+  `dispose` its own; `render(scene, camera)` to the screen goes through the stage, into a render target as
+  three does (the camp's monitors, lit by the studio too); `info`, `compile`, `getContext` the shared ones.
+  The modules' code is otherwise as it was.
+- **The pictures**: editor/modelLibraryUi.js `renderThumb(object)` is `S.thumb` (a promise): one a frame
+  (a timer when the page is hidden), 128 px from a three-quarter view on the panels' grey, its shadow framed
+  round the object.
+- **Lifetime**: the stage is made by the first view; a view's `dispose` (the module's) stops its loop; the
+  editor's `life` (an `Owned`) frees the stage with the editor (`disposeEditorStage`): its views, its queue,
+  its renderer and context.
+
+test/editorStages.test.js: the two renderers in src/ (the world's and the stage's) and none in the labs; the
+stages without lights, exposure, tone mapping or environment of their own; no three.js point or spot light in
+src/ but the rig's; the studio's values read from render/view.js and render/post.js; one rig retargeted from
+scene to scene lights only the stand-ins under the scene it draws; the stage freed with the editor.
+
 ## Agents and squads (the Rig)
 
 The Rig makes **named agents** (ai/agents.js): a foot soldier, a knight, a sniper, a medic… all of

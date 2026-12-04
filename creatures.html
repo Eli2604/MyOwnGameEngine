@@ -20,7 +20,6 @@
 <div id="info"></div>
 <script type="module">
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { ApeRenderer } from './src/render/apes.js';
 import { MonkeyRenderer } from './src/render/monkeys.js';
 import { SeaLifeRenderer } from './src/render/seaLife.js';
@@ -28,6 +27,7 @@ import { presetOf, QUALITY_LEVELS } from './src/render/quality.js';
 import { WATER_UNIFORMS, setWaterSun } from './src/render/waterSurface.js';
 import { createSimulation } from './src/sim/createSimulation.js';
 import { stepSea } from './src/sim/seaLife.js';
+import { editorStage, STUDIO } from './src/render/stage.js';
 
 const qs = new URLSearchParams(location.search);
 const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
@@ -35,28 +35,17 @@ const vec = (k, d) => (qs.has(k) ? qs.get(k).split(',').map(Number) : d);
 const show = qs.get('show') ?? 'ape';
 const preset = presetOf(Math.max(0, QUALITY_LEVELS.indexOf(qs.get('q') ?? 'high')));
 
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(1);
+// drawn by the editor's one stage (render/stage.js): its studio's light (the world's sun as the key, its
+// sky's light and environment map, a rim), the world's exposure and grade: the creature as the game shows it.
+// ?sun=x,y,z turns the key
+const sunDir = new THREE.Vector3(...vec('sun', STUDIO.key.dir)).normalize();
+const view = editorStage().view({ pixelRatio: 1, keyDir: qs.has('sun') ? sunDir.toArray() : null, shadow: { half: 3, near: 0.1, far: 30, at: [0, 0, 0], bias: -0.0004 } });
+const renderer = view.renderer;
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.domElement.style.cssText = 'display:block;width:100vw;height:100vh';
 document.body.append(renderer.domElement);
 const scene = new THREE.Scene();
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-// (an indoor room's light is far brighter all round than the sky's: kept to an outdoor share)
-scene.environmentIntensity = num('env', 0.4);
 const camera = new THREE.PerspectiveCamera(num('fov', 35), innerWidth / innerHeight, 0.02, 400);
-const sun = new THREE.DirectionalLight(0xfff0dc, 3.2);
-const sunDir = new THREE.Vector3(...vec('sun', [0.6, 1.4, 1.1])).normalize();
-sun.position.copy(sunDir).multiplyScalar(10);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.1, far: 30 });
-sun.shadow.bias = -0.0004;
-scene.add(sun, sun.target, new THREE.HemisphereLight(0xbcd2ee, 0x4a4030, 0.9));
 const info = document.getElementById('info');
 
 let world, R, tick;

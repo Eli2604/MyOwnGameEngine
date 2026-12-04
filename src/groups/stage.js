@@ -24,6 +24,7 @@ import { AnimalRenderer } from '../render/animals.js';
 import { ApeRenderer } from '../render/apes.js';
 import { SEA_SPECIES } from '../models/seaLife.js';
 import { DOCK_CSS, RIG_LAYOUT } from '../rig/layout.js';
+import { editorStage } from '../render/stage.js';
 
 const CSS = `
 .grpst{${DOCK_CSS};background:#15181a;overflow:hidden}
@@ -80,12 +81,9 @@ export function mountGroups(root, opts = {}) {
   root.append(canvas);
 
   /* ---------------- the view ---------------- */
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.9;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // drawn by the editor's one stage (render/stage.js): its studio's light, the world's exposure and grade
+  const sv = editorStage().view({ canvas, shadow: { half: 45, near: 1, far: 160, at: [0, 0, 0] } });
+  const renderer = sv.renderer;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x9fb4c4);
   scene.fog = new THREE.Fog(0x9fb4c4, 90, 260);
@@ -94,13 +92,6 @@ export function mountGroups(root, opts = {}) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.maxPolarAngle = Math.PI * 0.49;
-  scene.add(new THREE.HemisphereLight(0xdfe8f0, 0x4a4030, 1.1));
-  const sun = new THREE.DirectionalLight(0xfff2dc, 2.4);
-  sun.position.set(30, 50, 20);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -45, right: 45, top: 45, bottom: -45, far: 160 });
-  scene.add(sun, sun.target);
   // the ground: a meadow (the sea for a school: water over sand)
   const groundMat = new THREE.MeshStandardMaterial({ color: 0x5f7a3e, roughness: 0.95 });
   const ground = new THREE.Mesh(new THREE.CircleGeometry(220, 64), groundMat);
@@ -226,7 +217,7 @@ export function mountGroups(root, opts = {}) {
   }
   function resize() {
     const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight - RIG_LAYOUT.bar;
-    renderer.setSize(w, h, false);
+    sv.setSize(w, h);
     camera.aspect = w / h;
     // (framed between the docks: the left's outliner, the right's properties)
     const dl = RIG_LAYOUT.gap * 2 + RIG_LAYOUT.outliner, dr = RIG_LAYOUT.props + RIG_LAYOUT.gap * 2;

@@ -45,6 +45,8 @@ import { RIG_OBJECTS, VEHICLE_STAGE, rigKind, PARKOUR_ACTS, parkourHeight, EVADE
 import { lightSource, hasWeaponLight, LIGHT_MOUNT } from '../ai/flashlight.js';
 import { senses as senseProfile, SENSES } from '../ai/perception.js';
 import { FlashlightPool } from '../render/flashlights.js';
+import { editorStage } from '../render/stage.js';
+import { RigPointLight } from '../render/lightRig.js';
 import { DRAG_OFF } from '../operator/rig.js';
 import { rootAt, MOVES as PK_MOVES } from '../ai/parkour.js';
 import { ROLLS, rollPoint } from '../ai/evade.js';
@@ -581,12 +583,11 @@ export function mountRig(root, opts = {}) {
 
   /* ================= renderer & field ================= */
   const stage = $('stage');
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.85;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // drawn by the editor's one stage (render/stage.js): its studio (the world's sun as the key, its sky's
+  // light, a rim; the key's shadow over the field), the world's exposure and grade, its light rig for the
+  // flashes and the vehicles' lights. The figure looks here as he does in the game.
+  const sv = editorStage().view({ pixelRatio: () => Math.min(devicePixelRatio, 1.5), shadow: { half: 17, near: 1, far: 50, at: [0, 0, 0], normalBias: 0.035 } });
+  const renderer = sv.renderer;
   stage.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   let flashPool = null;
@@ -606,15 +607,6 @@ export function mountRig(root, opts = {}) {
     scene.background = t;
   }
   scene.fog = new THREE.Fog('#b9cfe2', 30, 90);
-  {
-    const env = new THREE.Scene();
-    env.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({
-      side: THREE.BackSide,
-      vertexShader: 'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'varying vec3 v;void main(){vec3 sky=mix(vec3(.55,.75,.95),vec3(.08,.3,.7),clamp(v.y,0.,1.));vec3 gr=vec3(.42,.34,.24);vec3 c=v.y>0.?sky:gr;float s=pow(max(dot(v,normalize(vec3(-.5,.7,.6))),0.),400.)*40.;gl_FragColor=vec4(c+s,1.);}',
-    })));
-    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(env, 0.02).texture;
-  }
   const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 250);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -623,18 +615,6 @@ export function mountRig(root, opts = {}) {
   controls.maxPolarAngle = Math.PI * 0.495;
   camera.position.set(4.4, 2.5, 6.6);
   controls.target.set(-0.7, 0.95, 0.3);
-  scene.add(new THREE.HemisphereLight('#cfe3ff', '#9a8260', 0.55));
-  const sun = new THREE.DirectionalLight('#fff0d4', 2.2);
-  sun.position.set(-8, 12, 10);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 50 });
-  sun.shadow.bias = -0.0005;
-  sun.shadow.normalBias = 0.035;
-  scene.add(sun, sun.target);
-  const rimL = new THREE.DirectionalLight('#a8ccff', 0.7);
-  rimL.position.set(5, 4, -6);
-  scene.add(rimL);
   {
     const c = document.createElement('canvas');
     c.width = c.height = 512;
@@ -1096,7 +1076,8 @@ export function mountRig(root, opts = {}) {
   /** A flash-bang: a blinding flash and a bang, no blast. */
   function flash(p) {
     flashBang();
-    const light = new THREE.PointLight('#fff8ee', 4000, 30, 1.5);
+    const light = new RigPointLight('#fff8ee', 4000, 30, 1.5);
+    light.priority = 3;
     light.position.copy(p).add(new THREE.Vector3(0, 0.4, 0));
     scene.add(light);
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -1108,7 +1089,8 @@ export function mountRig(root, opts = {}) {
   function explode(p) {
     // a grenade: ~0.18 kg of explosive; lethal close, wounding further out (as in the simulation)
     const R = 0.4 * Math.cbrt(8e5 / 1000);
-    const light = new THREE.PointLight('#ffb060', 60, 18, 2);
+    const light = new RigPointLight('#ffb060', 60, 18, 2);
+    light.priority = 2;
     light.position.copy(p).add(new THREE.Vector3(0, 0.5, 0));
     scene.add(light);
     const parts = [];
@@ -3558,7 +3540,7 @@ export function mountRig(root, opts = {}) {
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w, h, false);
+    sv.setSize(w, h);
     camera.aspect = w / h;
     camera.fov = w / h < 0.8 ? 52 : 36;
     // the docks (the left one: the outliner or the overlay shown; the right one: the properties): the

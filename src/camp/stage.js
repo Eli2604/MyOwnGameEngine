@@ -23,6 +23,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { OperatorFigure, loadOperatorAssets } from '../operator/rig.js';
 import { Simulation } from '../../vendor/drones/src/core/sim.js';
 import { ensureStageFonts } from '../stageFonts.js';
+import { editorStage } from '../render/stage.js';
 
 /* Layout: full-bleed camp; a field panel docked left with views, speed, jammer, and the EW log */
 const CSS = `
@@ -112,11 +113,10 @@ export function mountCamp(root, opts = {}) {
 
   /* ================= renderer, sky, light ================= */
   const stage = $('stage');
-  const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.85;
-  renderer.shadowMap.enabled = true;
+  // drawn by the editor's one stage (render/stage.js): its studio's light (the key's shadow round the
+  // camp), its environment, the world's exposure and grade; its own canvas here
+  const sv = editorStage().view({ shadow: { half: 30, near: 1, far: 200, at: [0, 0, 0] } });
+  const renderer = sv.renderer;
   stage.appendChild(renderer.domElement);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#9fbfdc');
@@ -125,18 +125,6 @@ export function mountCamp(root, opts = {}) {
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.maxPolarAngle = Math.PI * 0.49;
-  scene.add(new THREE.HemisphereLight('#d6e6ff', '#7a6a4e', 0.7));
-  const sun = new THREE.DirectionalLight('#fff0d4', 2.0);
-  sun.position.set(-40, 60, 30);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 200 });
-  scene.add(sun);
-  {
-    const env = new THREE.Scene();
-    env.add(new THREE.Mesh(new THREE.SphereGeometry(10, 24, 12), new THREE.MeshBasicMaterial({ color: '#8fb0d0', side: THREE.BackSide })));
-    scene.environment = new THREE.PMREMGenerator(renderer).fromScene(env, 0.02).texture;
-  }
 
   /* ================= terrain (the drones' terrain, flattened under the camp) ================= */
   const CAMP_R = 26;
@@ -522,7 +510,7 @@ export function mountCamp(root, opts = {}) {
   function resize() {
     const w = stage.clientWidth, h = stage.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w, h, false);
+    sv.setSize(w, h);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
   }

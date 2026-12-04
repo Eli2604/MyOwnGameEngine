@@ -13,8 +13,9 @@
  *                   over it); every part's material (guessed from its name and colour: what burns,
  *                   breaks, conducts); its weight, name and tags. Saved into the library.
  *
- * Pictures are rendered with an offscreen renderer at 128 px and kept with the entry
- * (editor/modelStore.js: IndexedDB).
+ * Pictures are rendered by the editor's one stage (render/stage.js: its studio's light, the world's
+ * exposure and grade), queued one a frame, at 128 px, and kept with the entry (editor/modelStore.js:
+ * IndexedDB). The object editor's preview is a view of the same stage.
  */
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -28,6 +29,7 @@ import { searchLibrary, PART_MATERIALS, COLLISION_MODES, UP_AXES, normalizeEntry
 import { meshParts, computeShape, placedModel, collectTriangles, MODEL_EXT, EXTRA_EXT } from '../models/meshTools.js';
 import { importedParams } from '../models/imported.js';
 import { el } from '../ui/dom.js';
+import { editorStage } from '../render/stage.js';
 
 const ACCEPT = [...MODEL_EXT, ...EXTRA_EXT].map((x) => `.${x}`).join(',');
 const matLabel = (m) => MATERIALS[MAT[m]]?.label ?? m;
@@ -35,33 +37,12 @@ const matColor = (m) => new THREE.Color(...(MATERIALS[MAT[m]]?.color ?? [0.6, 0.
 
 /* ---------------- pictures ---------------- */
 
-let thumbR = null;
-/** An object's picture (a data URL), 128 px, from a three-quarter view, on the panels' grey. */
+/**
+ * An object's picture (a promise of a data URL), 128 px, from a three-quarter view, on the panels'
+ * grey: the editor's stage's (render/stage.js thumb), queued one a frame, lit as the world is.
+ */
 export function renderThumb(object, size = 128) {
-  if (!thumbR) {
-    const c = document.createElement('canvas');
-    thumbR = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: false, preserveDrawingBuffer: true });
-    thumbR.outputColorSpace = THREE.SRGBColorSpace;
-  }
-  thumbR.setSize(size, size, false);
-  const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x2a2d33);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x404850, 2.4));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
-  sun.position.set(3, 5, 4);
-  scene.add(sun);
-  const parent = object.parent;
-  scene.add(object);
-  const sph = new THREE.Box3().setFromObject(object).getBoundingSphere(new THREE.Sphere());
-  const r = Math.max(sph.radius, 1e-3);
-  const cam = new THREE.PerspectiveCamera(30, 1, r / 100, r * 100);
-  cam.position.copy(sph.center).addScaledVector(new THREE.Vector3(1, 0.8, 1.35).normalize(), (r / Math.sin(THREE.MathUtils.degToRad(15))) * 1.02);
-  cam.lookAt(sph.center);
-  thumbR.render(scene, cam);
-  const url = thumbR.domElement.toDataURL('image/webp', 0.86);
-  scene.remove(object);
-  parent?.add(object);
-  return url;
+  return editorStage().thumb(object, { size });
 }
 
 /**
@@ -289,7 +270,7 @@ export function openModelLibrary({ onPlace, groups = [], onOpenObjects = null } 
       let url = await S.thumb(e.id).catch(() => null);
       if (!url) {
         const o = voxelPreview(e.type);
-        url = o ? renderThumb(o) : 'none';
+        url = o ? await renderThumb(o).catch(() => 'none') : 'none';
         o?.geometry.dispose();
         S.putThumb(e.id, url).catch(() => {});
       }
@@ -320,10 +301,6 @@ export async function openObjectEditor(entry0, { root = null, onPlace = null, on
   let renderer, controls, raf = 0, ro;
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x1d2024);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x404850, 2.2));
-  const sun = new THREE.DirectionalLight(0xffffff, 2);
-  sun.position.set(4, 6, 3);
-  scene.add(sun);
   const cam = new THREE.PerspectiveCamera(40, 1, 0.01, 500);
   let model = null, overlay = null, grid = null, matrix = null;
   const fields = {};
@@ -345,8 +322,8 @@ export async function openObjectEditor(entry0, { root = null, onPlace = null, on
       const left = el('div', { class: 'oe-view' }, canvas, (fields.size = el('div', { class: 'oe-size' })));
       const right = el('div', { class: 'oe-side' });
       body.append(el('div', { class: 'oe-row' }, left, right));
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      // a view of the editor's one stage (render/stage.js): its studio's light, the world's exposure and grade
+      renderer = editorStage().view({ canvas, shadow: { half: 4, far: 30 } }).renderer;
       controls = new OrbitControls(cam, canvas);
       controls.enableDamping = true;
       const fit = () => {
@@ -529,7 +506,7 @@ export async function openObjectEditor(entry0, { root = null, onPlace = null, on
   }
 
   async function save(place) {
-    e.thumb = renderThumb(placedModel(root, e, parts));
+    e.thumb = await renderThumb(placedModel(root, e, parts));
     const saved = await S.save(e);
     ov.close();
     if (place && onPlace) onPlace('imported', importedParams(saved));

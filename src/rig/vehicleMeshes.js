@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { wearRain } from '../render/glassRain.js';
 import car from '../models/car.js';
 import { buildJetMesh } from '../render/jetMesh.js';
+import { RigPointLight } from '../render/lightRig.js';
 
 /** Frees every geometry and material under `o`. */
 export function disposeTree(o) {
@@ -133,8 +134,8 @@ export function buildJet(params = {}) {
     j.group.add(hinge);
     flaps.push(hinge);
   }
-  // the afterburner's light
-  const glow = new THREE.PointLight(0xff9a40, 0, 14, 2);
+  // the afterburner's light (a stand-in: the light rig lights it, in the world and on the editor's stage)
+  const glow = new RigPointLight(0xff9a40, 0, 14, 2);
   glow.position.set(-8.2, 1.55, 0);
   j.group.add(glow);
   return { ...j, flaps, glow, dims: [17.4, 4.5, 11.2], dispose: () => disposeTree(j.group) };

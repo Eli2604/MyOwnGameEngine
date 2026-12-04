@@ -25,24 +25,20 @@ import { loadSailorAssets, loadOperatorAssets, OperatorFigure } from './src/oper
 import { stripKit } from './src/render/bareFigure.js';
 import { EXPRESSIONS, faceView } from './src/operator/faceAnim.js';
 import { clayUniform } from './src/operator/shader.js';
+import { editorStage } from './src/render/stage.js';
 
 const qs = new URLSearchParams(location.search);
 const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(1);
+// drawn by the editor's one stage (render/stage.js): its studio's light (the world's sun as the key, its
+// sky's light and environment, a rim), the world's exposure and grade: the face as the game shows it
+const head = new THREE.Vector3(0, 1.6, 0);
+const view = editorStage().view({ pixelRatio: 1, shadow: { half: 0.8, near: 0.05, far: 8, at: head, normalBias: 0.005 } });
+const renderer = view.renderer;
 renderer.setSize(innerWidth, innerHeight);
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.shadowMap.enabled = true;
+renderer.domElement.style.cssText = 'display:block;width:100vw;height:100vh';
 document.body.append(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x24272b);
-scene.add(new THREE.HemisphereLight(0xcfd8e6, 0x4a4038, 1.1));
-const sun = new THREE.DirectionalLight(0xfff0dc, 2.6);
-sun.position.set(1.2, 2.6, 2.4);
-scene.add(sun);
-const rim = new THREE.DirectionalLight(0x9bb4ff, 0.7);
-rim.position.set(-2, 1.5, -1.5);
-scene.add(rim);
 const camera = new THREE.PerspectiveCamera(num('fov', 24), innerWidth / innerHeight, 0.05, 50);
 const info = document.getElementById('info');
 const lab = (window.faceLab = { ready: false, figs: [], times: { t0: performance.now() } });
@@ -66,7 +62,6 @@ for (let i = 0; i < n; i++) {
   lab.figs.push(fig);
 }
 const fig = (lab.fig = lab.figs[0]);
-const head = new THREE.Vector3();
 const frame = () => {
   scene.updateMatrixWorld(true);
   fig.bones.head.getWorldPosition(head);

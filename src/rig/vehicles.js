@@ -24,6 +24,7 @@ import { buildCarMesh, buildJet, buildBoatMesh, Sea, disposeTree } from './vehic
 import { buildRowBoatMesh } from '../render/rowBoatMesh.js';
 import { ROW_BOAT_PARAMS, rowBoatSpec, rowBoatDraft, thwartsOf, ROWLOCK_X } from '../models/rowBoat.js';
 import { bodyFromSpec, placeAt, stepBody, framePose } from '../sim/buoyancy.js';
+import { RigPointLight } from '../render/lightRig.js';
 
 const NAMES = { car: 'Car', jet: 'Jet', boat: 'Boat', jetFlight: 'Jet flight', pilot: 'Pilot', rowBoat: 'Row boat' };
 const CAMS = { car: [[6.4, 3.0, 8.2], [0, 0.7, 0]], jet: [[19, 8.5, 24], [-1.5, 1.8, 1.5]], boat: [[7.5, 3.6, 9.5], [0, 0.4, 0]], rowBoat: [[6, 2.8, 7.5], [0, 0.3, 0]], jetFlight: [[80, 50, 110], [0, 24, 0]], pilot: [[7, 3.5, 9], [0, 1.6, 0]] };
@@ -841,7 +842,9 @@ export class VehicleRig {
       const sp = 6 + Math.random() * 14;
       debris.push({ m, v: new THREE.Vector3(Math.cos(a) * sp, 8 + Math.random() * 14, Math.sin(a) * sp), w: new THREE.Vector3(Math.random() * 8, Math.random() * 8, Math.random() * 8) });
     }
-    const light = new THREE.PointLight(0xffa050, 400, 60, 1.6);
+    // (a stand-in the light rig lights: the editor's stage's, render/stage.js; no light added to the scene)
+    const light = new RigPointLight(0xffa050, 400, 60, 1.6);
+    light.priority = 2;
     light.position.y = 3;
     group.add(light);
     // the fireball
