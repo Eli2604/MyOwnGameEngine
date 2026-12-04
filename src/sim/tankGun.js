@@ -1,5 +1,5 @@
 import { MATERIALS, MAT } from './materials.js';
-import { explode } from './explosions.js';
+import { blast } from './blast.js';
 import { launchVoxel } from './vessels.js';
 import { shockwave } from './impact.js';
 import { addDecal } from './wounds.js';
@@ -18,8 +18,8 @@ import { stopEngine } from './carPhysics.js';
  *
  *  - HE (high explosive, multi-purpose: ~1,050 m/s, ~2.2 kg of explosive, ~10 MJ): it bursts
  *    where it strikes. What it struck is broken out at the point of contact (concrete, brick,
- *    stone: the voxels there thrown off by the charge), then the blast (sim/explosions.js
- *    explode: the fireball and what it sets alight, the voxels round it thrown or cracked, the
+ *    stone: the voxels there thrown off by the charge), then the blast (sim/blast.js
+ *    blast: the fireball and what it sets alight, the voxels round it thrown or cracked, the
  *    crater in loose ground, the men, the cars, the rigid bodies, the AI's blast), the shell's
  *    fragments (sim/ordnance.js fragBlast), the dust ring (sim/impact.js shockwave), chips of the
  *    face (flakes, w.debris) and a scorch on it.
@@ -357,9 +357,9 @@ function detonate(sim, ctx, g, p, d, n, i, ground) {
   };
   const broken = !ground && i >= 0 ? breakOut(sim, p, d, n, S.E) : 0;
   tick('breakOut');
-  explode(sim, at, S.E, { name: S.label });
+  blast(sim, at, S.E, { name: S.label, owner: g.owner });
   // (its flash: the burst lights what is round it, not the whole range white: render/view.js)
-  const ev = w.events?.at(-1);
+  const ev = w.events?.findLast((e) => e.type === 'explosion');
   if (ev?.type === 'explosion') ev.flashPower = 0.1;
   tick('explode');
   fragBlast(ctx, at, 14, 60, { owner: g.owner });

@@ -9,34 +9,44 @@ const FOLIAGE = new Set(['leaves', 'needles', 'twigs'].map((n) => MAT[n]).filter
 import { raySolid, bulletHole, addDecal, shoot, CRAWL_RATE } from './wounds.js';
 import { gravityAt } from './gravity.js';
 import { timeRateAt, STILL } from './timeZones.js';
-import { boatBlast } from './boats.js';
 import { F_FALLING, F_ANCHOR } from './world.js';
 import { launchVoxel } from './vessels.js';
 import { fellTree } from './trees.js';
-import { blastVehicles } from '../physics/vehicleCore.js';
 import { stepCanister } from './gas.js';
 import { projectileCandles } from './candleHits.js';
-import { shakeBlast, waterAt } from './shake.js';
-import { throwFragments } from './fragments.js';
-import { markDamaged } from './collapse.js';
-import { bangAt, flashAt, dustCloud } from './senses.js';
-import { blastSever } from './bodyHarm.js';
+import { waterAt } from './shake.js';
+import { blast } from './blast.js';
+import { bangAt, flashAt } from './senses.js';
 
 /**
  * Explosions (hand grenades) and gas pipes.
  *
- * Blast at `center` with energy E (J): light parts nearby fly as debris,
- * windows break, gas pipes in range burst, and the hot detonation products
- * scorch and ignite what is close (incendiary flash + short fireball).
+ * A blast at `center` of energy E (J): sim/blast.js blast, the one blast (the voxels here, then the
+ * men, the vehicles, the boats, the ground's waves, the event, the sound). opts: blast's.
  */
 export function explode(sim, center, E, opts = {}) {
+  return blast(sim, center, E, opts);
+}
+
+/**
+ * Is a charge at p under the water? No fireball then, no flash, nothing lit or scorched (the water
+ * takes it: the dome, the plume and the rings are sim/shake.js's); it drew as an over-bright blob.
+ */
+export function blastWater(w, p) {
+  const wa = waterAt(w, p[0], p[2]);
+  return !!wa && p[1] < wa.y - 0.05;
+}
+
+/**
+ * A blast's voxels (sim/blast.js blast): light parts nearby fly as debris, windows break, gas pipes
+ * in range burst, the crater, the trees, and the hot detonation products scorch and ignite what is
+ * close (incendiary flash + short fireball). opts: { name, flash, under }.
+ */
+export function blastVoxels(sim, center, E, opts = {}) {
   const w = sim.world;
   const h = w.h;
-  // a charge under the water: no fireball, no flash, nothing lit or scorched (the water takes it:
-  // the dome, the plume and the rings are sim/shake.js's); it drew as an over-bright glowing blob
-  const wa = opts.flash !== false ? waterAt(w, center[0], center[2]) : null;
-  const under = !!wa && center[1] < wa.y - 0.05;
-  if (under) opts = { ...opts, flash: false, water: true };
+  const under = !!opts.under;
+  if (under) opts = { ...opts, flash: false };
   const V = h ** 3;
   const blastR = Math.max(3 * h, 0.4 * Math.cbrt(E / 1000));
   const v0 = Math.min(80, 8 + Math.sqrt(E / 2000));
@@ -228,27 +238,8 @@ export function explode(sim, center, E, opts = {}) {
       if (s) addDecal(w, s.p, s.n, Math.min(2.5, blastR * (dir[1] ? 0.55 : 0.35) * (1 - (0.5 * s.t) / blastR)), 'scorch');
     }
   }
-  emitSound(w, { pos: center, loudness_dB: opts.name === 'grenade' || !opts.name ? LOUDNESS.grenade : LOUDNESS.explosion, kind: 'explosion' });
-  // a cased charge's fragments (sim/fragments.js): tracked pieces and the rest's hits by the
-  // anatomy, walls chipped and holed, glass broken; the blast's push knocks men down by its impulse
-  if (!under) throwFragments(sim, center, E, { name: opts.name ?? 'grenade', owner: opts.owner });
-  // a limb close to it torn off; the bang deafening (and the nearest dizzy); dust thrown up off sand or soil (sim/bodyHarm.js, sim/senses.js)
-  if (!under) {
-    blastSever(sim, center, E, { rand: () => sim.rand() });
-    bangAt(sim, center, opts.name === 'grenade' || !opts.name ? LOUDNESS.grenade : LOUDNESS.explosion);
-    dustCloud(w, center, E);
-  }
-  // what it broke and cracked carries its load on what is left (sim/collapse.js: rows crushed, spans sagging, a wall toppling)
-  markDamaged(w, center, Math.max(crackR * 1.5, 2 * h));
-  sim.ai?.blast(center, blastR);
-  sim.dragonAI?.blast(center, blastR);
-  sim.phoenixAI?.blast(center, blastR);
-  sim.heliAI?.blast(center, blastR);
-  if (w.floats?.length) boatBlast(sim, center, blastR * 1.5); // (fragments hole the boats: sim/boats.js)
-  if (w.frigates?.length) sim.shipBlast?.(center, blastR, E, opts.name); // (a frigate under way: src/ship/frigateWorld.js shipBlast)
-  sim.rigid?.explosion(center, E, blastR * 1.5); // rigid bodies (physics/simPhysics.js): debris chunks, loose things, ragdolls
-  blastVehicles(w, center, E, blastR * 1.5); // the cars, boats and helicopters' bodies pushed (physics/vehicleCore.js)
-  shakeBlast(sim, center, E, { water: opts.water }); // its waves through the ground and the air; in the water its dome, plume, rings, the fish stunned (sim/shake.js)
+  // (the rest of what it does, the men, the vehicles, the boats, the waves: sim/blast.js blast)
+  return blastR;
 }
 
 /** Distance from p to the segment a–b. */

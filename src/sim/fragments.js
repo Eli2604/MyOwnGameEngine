@@ -5,6 +5,7 @@ import { knockBack, KNOCK, PERSON_KG } from './impact.js';
 import { blastThrow } from './bodyHarm.js';
 import { stanceOf } from './anatomy.js';
 import { markDamaged } from './collapse.js';
+import { blastAt, tntOf } from './blastLaw.js';
 
 /**
  * Fragments that hit (PLAN3 DC): a cased charge's (a grenade's, a shell's, a rocket's) casing
@@ -27,9 +28,10 @@ import { markDamaged } from './collapse.js';
  *    takes a Poisson number of hits, λ = N_rest · A / (4π d²) (A his presented area by his
  *    stance), each still carrying more than FRAG.wound J, each a wound by the anatomy at a point
  *    on him; FRAG.marks more rays scar the walls round it.
- *  - The blast's push: the reflected impulse on him i_r ≈ 300 W^⅓ (1.8 / Z)^1.3 Pa·s (W kg of TNT,
- *    Z = d / W^⅓), over his area, plus his fragments' momentum, over his mass: staggered or
- *    knocked down by that Δv (sim/impact.js KNOCK).
+ *  - The blast's push: the impulse on him (sim/blastLaw.js blastAt's Ib: Kingery–Bulmash's side-on
+ *    impulse and its drag; through sim/blast.js blastLoad, his shadow behind a wall), over his area,
+ *    plus his fragments' momentum, over his mass: staggered or knocked down by that Δv (sim/impact.js
+ *    KNOCK).
  *
  *   throwFragments(sim, center, E, opts)   at the burst (sim/explosions.js explode)
  *   stepFragments(sim, dt)                 the tracked ones fly (sim/simulation.js)
@@ -65,12 +67,9 @@ function bodyOf(e) {
 }
 const alive = (e) => e && !e.dead && e.p && !(e.aboard != null) && !(e.submerged > 0.9);
 
-/** The reflected blast impulse (Pa·s) at d m from E J. */
+/** The blast impulse on a body (Pa·s) at d m from E J in the open (sim/blastLaw.js blastAt's Ib). */
 export function blastImpulse(E, d) {
-  const W = E / 4.6e6;
-  const w3 = Math.cbrt(Math.max(1e-6, W));
-  const Z = Math.max(0.5, d / w3);
-  return 300 * w3 * Math.pow(1.8 / Z, 1.3);
+  return blastAt(tntOf(E), d).Ib;
 }
 
 /** One hit on a man: the wound by the anatomy at p, its momentum added to his push. */
@@ -173,7 +172,8 @@ export function throwFragments(sim, center, E, opts = {}) {
     // (behind a wall: the wall takes them, and most of the push)
     const cover = d > 0.5 ? raySolid(w, center, dir, d - 0.3) : null;
     const J = [0, 0, 0];
-    const i = blastImpulse(E, Math.max(0.3, d)) * B.A * (cover ? 0.25 : 1);
+    // (the blast's load there: its shadow behind a wall, its reflections round the charge: sim/blast.js)
+    const i = (opts.load ? opts.load(chest).Ib : blastImpulse(E, Math.max(0.3, d)) * (cover ? 0.25 : 1)) * B.A;
     for (let a = 0; a < 3; a++) J[a] += dir[a] * i;
     if (F && !cover) {
       const v = F.V0 * Math.exp(-d / F.L);

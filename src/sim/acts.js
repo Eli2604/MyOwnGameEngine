@@ -196,7 +196,7 @@ export function c4Breach(sim, e, at, n, opts = {}) {
         C.armed = false;
         w.charges = (w.charges ?? []).filter((q) => q !== C);
         // (into the wall, a hand's breadth: the blast's centre in the wall's face)
-        explode(s, [C.p[0] - C.n[0] * 0.1, C.p[1], C.p[2] - C.n[2] * 0.1], C.kg * C4.joulesPerKg, { charge: 'C4', by: m });
+        explode(s, [C.p[0] - C.n[0] * 0.1, C.p[1], C.p[2] - C.n[2] * 0.1], C.kg * C4.joulesPerKg, { name: 'C4', cased: false, owner: m });
         w.events?.push({ type: 'breach', pos: C.p.slice(), time: w.time, name: 'the breach blown' });
       },
     },

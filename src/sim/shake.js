@@ -34,6 +34,7 @@ import { F_LIQUID } from './world.js';
 import { scatterSchool } from './fishSchool.js';
 import { breakPane } from './windows.js';
 import { groundAt, surfaceY, seaLevelOf } from './ground.js';
+import { tntOf, shockWind, blastAt } from './blastLaw.js';
 
 const TAU = Math.PI * 2;
 const G = 9.81;
@@ -106,17 +107,12 @@ export function feltRange(ppv0, alpha, at = SHAKE.feel) {
   return lo;
 }
 
-/** The kg of TNT of E J. */
-export const tntOf = (E) => Math.max(1e-4, E / 4.6e6);
+/** The kg of TNT of E J (sim/blastLaw.js). */
+export { tntOf, shockWind };
 /** A blast's PPV (mm/s) at r m (USBM, square-root scaling). */
 export const blastPpv = (W, r) => 1140 * Math.pow(Math.max(0.5, r) / Math.sqrt(W), -1.6);
-/** A blast's overpressure (Pa) at r m in the open (Sadovsky). */
-export function overpressure(W, r) {
-  const Z = Math.max(0.3, r) / Math.cbrt(W);
-  return 1000 * (95 / Z + 390 / (Z * Z) + 1300 / (Z * Z * Z));
-}
-/** The wind (m/s) behind a shock of overpressure dP (Pa): Rankine–Hugoniot. */
-export const shockWind = (dP) => ((5 * dP) / (7 * P0)) * C_AIR / Math.sqrt(1 + (6 * dP) / (7 * P0));
+/** A blast's overpressure (Pa) at r m in the open (sim/blastLaw.js: Kingery–Bulmash). */
+export const overpressure = (W, r) => blastAt(W, r).dP;
 /** A sonic boom's overpressure (Pa) under a jet flying at alt m (~2 kPa at 100 m, ~70 Pa at 10 km). */
 export const boomPressure = (alt) => 2000 * Math.pow(100 / Math.max(30, alt), 0.75);
 
