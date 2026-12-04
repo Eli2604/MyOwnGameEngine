@@ -7,14 +7,14 @@
  * the film script's walks (by the guards' path), the dogs, horses and the groups — searches with
  * `search` here, on its own graph or on the world's grid.
  *
- *   search(o) → R                one A* (Dijkstra with no heuristic): one binary heap, ties first
+ *   search(o) → R                (sim/navSearch.js, no imports: any graph uses it) one A* (Dijkstra with no heuristic): one binary heap, ties first
  *                                pushed first; o: { size (dense integer nodes: typed arrays, pooled)
  *                                | none (any keys: a Map), start | starts [[node, g0]…], goal |
  *                                isGoal(k, g), next(k, add, g) (add(to, cost, via?)), h(k),
  *                                maxNodes (expansions), maxCost, stop(k, g) (true: stop before
  *                                expanding k) }. R: { found, end, expanded, closest (least h
  *                                expanded), g(k), prev(k), via(k), path(k) (nodes start → k) }.
- *   PROFILES, profileOf(a)       who walks or drives: size, step, drop, slope, wading depth, height,
+ *   PROFILES, profileOf(a)       man, crawl, dog, small, horse, car, suv, truck, tank: who walks or drives: size, step, drop, slope, wading depth, height,
  *                                what it swims, climbs, crushes, opens (below).
  *   navOf(w)                     the world's grid (kept in w._nav, built lazily by tiles): the
  *                                walk layers (every floor in a column: sim/ground.js groundAt, the
@@ -40,225 +40,28 @@
  *                                cutting a corner it can see past) and the others gone round
  *                                (sim/bodies.js avoidOthers) by the profile's radius.
  *   stringPull(pts, clear)       a path's points the straight line between two skips, dropped.
+ *   routeStep(sim, a, goal, s, o) a walker round what is in its way: its way by its profile (every
+ *                                2 s), a step along it by steerAlong (the dogs, the animals).
+ *   bodyBlocked(w, P, x, y, z)   does a body of that profile not fit there.
+ * Collapses count when a wall comes down whole (not each sagging piece); what broke off and lies
+ * there (F_BROKEN, F_FALLING) is driven over on the drive layer.
  *
  * Pure logic (no three.js); the costs in w._nav.stats ({ builds, tiles, cells, buildMs, queries,
  * cached, queryMs, nodes }).
  */
+import { Heap, search, stringPull } from './navSearch.js';
 import { groundAt } from './ground.js';
+import { F_BROKEN, F_FALLING } from './world.js';
+const LOOSE = F_BROKEN | F_FALLING;
 import { MATERIALS } from './materials.js';
 import { passable } from './undergrowth.js';
 import { cursor } from './events.js';
 import { initGates, gatePassable } from './gates.js';
 import { avoidOthers, BODIES, forNear, meantClose } from './bodies.js';
 
-/* ------------------------------------------------------------------ one search */
+/* ------------------------------------------------------------------ one search (sim/navSearch.js) */
 
-/** A binary min-heap of (key, node), ties in the order pushed. */
-export class Heap {
-  constructor() {
-    this.f = [];
-    this.s = [];
-    this.v = [];
-    this.seq = 0;
-    this.lastKey = 0;
-  }
-  get size() {
-    return this.v.length;
-  }
-  clear() {
-    this.f.length = this.s.length = this.v.length = 0;
-    this.seq = 0;
-  }
-  push(key, node) {
-    const f = this.f, s = this.s, v = this.v;
-    let i = v.length;
-    const q = this.seq++;
-    f.push(key);
-    s.push(q);
-    v.push(node);
-    while (i > 0) {
-      const p = (i - 1) >> 1;
-      if (f[p] < key || (f[p] === key && s[p] < q)) break;
-      f[i] = f[p];
-      s[i] = s[p];
-      v[i] = v[p];
-      i = p;
-    }
-    f[i] = key;
-    s[i] = q;
-    v[i] = node;
-  }
-  pop() {
-    const f = this.f, s = this.s, v = this.v;
-    const top = v[0];
-    this.lastKey = f[0];
-    const lf = f.pop(), ls = s.pop(), lv = v.pop();
-    const n = v.length;
-    if (n) {
-      let i = 0;
-      for (;;) {
-        let c = 2 * i + 1;
-        if (c >= n) break;
-        if (c + 1 < n && (f[c + 1] < f[c] || (f[c + 1] === f[c] && s[c + 1] < s[c]))) c++;
-        if (lf < f[c] || (lf === f[c] && ls < s[c])) break;
-        f[i] = f[c];
-        s[i] = s[c];
-        v[i] = v[c];
-        i = c;
-      }
-      f[i] = lf;
-      s[i] = ls;
-      v[i] = lv;
-    }
-    return top;
-  }
-}
-
-// the dense stores, pooled by size (a search's arrays not allocated nor cleared each time: a stamp
-// per node says which search wrote it)
-const POOL = new Map();
-function denseStore(size) {
-  let S = POOL.get(size);
-  if (!S) {
-    if (POOL.size > 6) POOL.clear();
-    S = { g: new Float64Array(size), prev: new Int32Array(size), stamp: new Uint32Array(size), closed: new Uint32Array(size), via: new Map(), gen: 0, busy: false };
-    POOL.set(size, S);
-  }
-  if (S.busy) S = { g: new Float64Array(size), prev: new Int32Array(size), stamp: new Uint32Array(size), closed: new Uint32Array(size), via: new Map(), gen: 0, busy: false }; // (a search inside a search)
-  S.gen = (S.gen + 1) >>> 0;
-  if (S.gen === 0) {
-    S.stamp.fill(0);
-    S.closed.fill(0);
-    S.gen = 1;
-  }
-  S.via.clear();
-  S.busy = true;
-  const gen = S.gen;
-  return {
-    S,
-    getG: (k) => (S.stamp[k] === gen ? S.g[k] : Infinity),
-    set: (k, g, p, via) => {
-      S.stamp[k] = gen;
-      S.g[k] = g;
-      S.prev[k] = p;
-      if (via !== undefined) S.via.set(k, via);
-      else if (S.via.size) S.via.delete(k);
-    },
-    prevOf: (k) => (S.stamp[k] === gen ? S.prev[k] : -1),
-    viaOf: (k) => S.via.get(k),
-    close: (k) => (S.closed[k] = gen),
-    isClosed: (k) => S.closed[k] === gen,
-    done: () => (S.busy = false),
-    none: -1,
-  };
-}
-function mapStore() {
-  const G = new Map(), P = new Map(), V = new Map(), C = new Set();
-  return {
-    getG: (k) => G.get(k) ?? Infinity,
-    set: (k, g, p, via) => {
-      G.set(k, g);
-      P.set(k, p);
-      if (via !== undefined) V.set(k, via);
-      else V.delete(k);
-    },
-    prevOf: (k) => (P.has(k) ? P.get(k) : null),
-    viaOf: (k) => V.get(k),
-    close: (k) => C.add(k),
-    isClosed: (k) => C.has(k),
-    done: () => {},
-    none: null,
-  };
-}
-
-/**
- * One A* (see the module's head). Nodes are integers 0..size-1 (o.size: typed arrays) or anything
- * a Map keys. A node popped with a cost above its best is skipped; each node expanded once.
- */
-export function search(o) {
-  const dense = o.size > 0;
-  const st = dense ? denseStore(o.size) : mapStore();
-  const H = new Heap();
-  const h = o.h ?? (() => 0);
-  const next = o.next;
-  const maxNodes = o.maxNodes ?? Infinity, maxCost = o.maxCost ?? Infinity;
-  const starts = o.starts ?? [[o.start, 0]];
-  for (const [k, g0] of starts) {
-    if (g0 < st.getG(k)) {
-      st.set(k, g0, st.none);
-      H.push(g0 + h(k), k);
-    }
-  }
-  const goal = o.goal, isGoal = o.isGoal;
-  let end = null, found = false, expanded = 0;
-  let closest = starts[0]?.[0], ch = Infinity;
-  let curG = 0, cur = null;
-  const add = (to, cost, via) => {
-    const g = curG + cost;
-    if (!(g < st.getG(to)) || g > maxCost) return;
-    if (st.isClosed(to)) return;
-    st.set(to, g, cur, via);
-    H.push(g + h(to), to);
-  };
-  try {
-    while (H.size) {
-      const k = H.pop();
-      if (st.isClosed(k)) continue;
-      const g = st.getG(k);
-      if (o.stop && o.stop(k, g)) break;
-      st.close(k);
-      const hk = h(k);
-      if (hk < ch) {
-        ch = hk;
-        closest = k;
-      }
-      if ((goal !== undefined && k === goal) || (isGoal && isGoal(k, g))) {
-        end = k;
-        found = true;
-        break;
-      }
-      if (expanded++ >= maxNodes) break;
-      cur = k;
-      curG = g;
-      next(k, add, g);
-    }
-  } finally {
-    st.done();
-  }
-  const R = {
-    found,
-    end,
-    expanded,
-    closest,
-    g: st.getG,
-    prev: st.prevOf,
-    via: st.viaOf,
-    reached: (k) => st.getG(k) < Infinity,
-    closed: st.isClosed,
-    path(k = end) {
-      const out = [];
-      if (k === null || k === undefined || !(st.getG(k) < Infinity)) return out;
-      for (let c = k, n = 0; c !== st.none && c !== undefined && n < 1e7; c = st.prevOf(c), n++) out.push(c);
-      return out.reverse();
-    },
-  };
-  // (the dense store's arrays go back to the pool; what R reads stays valid till the next search of that size)
-  return R;
-}
-
-/** Leave out the points a straight line between two can skip (clear(a, b): may it go straight?). */
-export function stringPull(pts, clear) {
-  if (pts.length < 3) return pts.slice();
-  const out = [pts[0]];
-  let i = 0;
-  while (i < pts.length - 1) {
-    let j = pts.length - 1;
-    for (; j > i + 1; j--) if (clear(pts[i], pts[j], i, j)) break;
-    out.push(pts[j]);
-    i = j;
-  }
-  return out;
-}
+export { Heap, search, stringPull };
 
 /* ------------------------------------------------------------------ profiles */
 
@@ -275,6 +78,7 @@ export const PROFILES = {
   man: { name: 'man', r: 0.25, height: 1.75, step: 0.45, drop: 1.2, slope: 1.2, wade: 0.6, swim: true, doors: true, climb: ['ladder', 'rope', 'window', 'climb', 'stairs'], crush: [], lattice: 0.4 },
   crawl: { name: 'crawl', r: 0.33, height: 0.6, step: 0.25, drop: 0.5, slope: 0.7, wade: 0.25, swim: false, doors: true, climb: ['window'], crush: [], lattice: 0.4 },
   dog: { name: 'dog', r: 0.3, height: 0.75, step: 0.5, drop: 1.5, slope: 1.4, wade: 0.45, swim: true, doors: false, climb: [], crush: [], lattice: 0.4 },
+  small: { name: 'small', r: 0.15, height: 0.35, step: 0.25, drop: 1.0, slope: 1.4, wade: 0.08, swim: false, doors: false, climb: [], crush: [], lattice: 0.4 },
   horse: { name: 'horse', r: 0.55, height: 2.5, step: 0.5, drop: 1.0, slope: 0.8, wade: 1.1, swim: true, doors: false, climb: [], crush: [], lattice: 0.6 },
   car: { name: 'car', r: 0.95, width: 1.6, height: 1.6, step: 0.3, drop: 0.4, slope: 0.6, wade: 0.3, drive: true, crush: [], offroad: 2.2 },
   suv: { name: 'suv', r: 1.0, width: 1.6, height: 1.9, step: 0.4, drop: 0.5, slope: 0.7, wade: 0.5, drive: true, crush: [], offroad: 1.6 },
@@ -309,6 +113,7 @@ export function profileOf(a) {
     const wade = wadeDepth(a);
     return wade === base.wade && !S.W ? base : { ...base, wade, width: Math.max(base.width ?? 0, Math.min(4, (S.W ?? 0) - 0.2)) || base.width };
   }
+  if (a.kg != null && a.shoulder != null) return a.kg >= 150 ? PROFILES.horse : a.shoulder < 0.3 ? PROFILES.small : PROFILES.dog; // (a species' table: models/animal.js)
   if (a.species) return /horse|pony|donkey|mule|camel|elk|moose|deer|cow|bull|bison/.test(a.species) ? PROFILES.horse : PROFILES.dog;
   if (a.crawling || a.prone) return PROFILES.crawl;
   return PROFILES.man;
@@ -345,6 +150,8 @@ function readChanges(w, N) {
   for (const e of cur.read(w)) {
     const r = NAV_EVENTS[e?.type];
     if (r == null || !e.pos) continue;
+    // (a wall's sagging pieces, a few voxels at a time: not till the wall comes down whole)
+    if (e.type === 'collapse' && !e.whole) continue;
     const R = Math.max(r, e.radius ?? 0) + 1;
     navChanged(w, [e.pos[0] - R, e.pos[2] - R, e.pos[0] + R, e.pos[2] + R]);
   }
@@ -787,8 +594,8 @@ function walkPath(w, N, P, from, to, opts) {
 const VEG = byName(['grass', 'leaves', 'needles', 'twigs', 'snow']);
 const WATER = byName(['water']);
 const DRIVE_ROADM = byName(['concrete', 'stone', 'ashlar', 'brick', 'tiles', 'basalt']);
-const NAV_MAX = 4e6;
-const CLEAR = 1.6; // m: a car's headroom
+const NAV_MAX = 300 * 300;
+const CLEAR = 1.9; // m of headroom a car needs over a surface
 
 /**
  * The ground as a vehicle sees it (built once per world, kept in w._carNav): cells of `cs` m with
@@ -851,6 +658,9 @@ function driveCell(w, G, i, k) {
   // gate's arm) over it; not the floor of the hollow inside a terrain's shell (models/terrain.js: a
   // hill is a shell of voxels): air with the terrain over it is no way
   const terr = terrainOwners(w);
+  // (what broke off and lies there or is falling (rubble, a car's crushed parts) is driven over:
+  // a wall's sagging pieces did not close the tank's lap once the map was kept up to date)
+  const fl = w.flags;
   // A bridge's deck (a road over a gully, a field: the winter pass) has headroom under it too: the
   // lowest surface is the ground under the deck, the deck no way at all, and a car's route ended at
   // the bridge (past its end the car aimed behind it, the wheel at full lock: on the black ice it spun
@@ -867,7 +677,7 @@ function driveCell(w, G, i, k) {
       const vi = cx + w.nx * (y + w.ny * cz);
       const m = mats[vi];
       if (turf && !(m && VEG[m])) turf = false;
-      const empty = !m || own.has(w.owner[vi]) || (VEG[m] && !turf) || (gd.size && w.doorTag?.[vi] && gd.has(w.doorTag[vi]));
+      const empty = !m || own.has(w.owner[vi]) || (fl && fl[vi] & LOOSE) || (VEG[m] && !turf) || (gd.size && w.doorTag?.[vi] && gd.has(w.doorTag[vi]));
       if (empty) {
         if (top >= 0) {
           run++;
@@ -1220,4 +1030,36 @@ export function steerAlong(a, path = a.path, o = {}) {
     }
   }
   return { ux, uz, slow, target: T2, arrived: false, i };
+}
+
+/**
+ * A walker in its own step moving along a way round what is in its way (a dog, an animal: sim/dogs.js,
+ * sim/animals.js): the way planned by its profile (pathTo, every o.every s, 2: a search that fails is
+ * the dearest), followed by steerAlong round the bodies near; s: the metres it covers this step.
+ * a.route, a.routeT, a.pathI kept on it. Returns true when it moved.
+ */
+export function routeStep(sim, a, goal, s, o = {}) {
+  const w = sim.world, ai = sim.ai;
+  if (!w?.mat || !ai?.floorAt) return false;
+  const P = profileOf(o.profile ?? a);
+  const t = w.time ?? 0;
+  if (a.routeT == null || a.routeT < t - (o.every ?? 2)) {
+    const R = pathTo(w, P, a.p, [goal[0], goal[1] ?? a.p[1], goal[2]], { maxNodes: o.maxNodes ?? 1500, cost: ai.hazard ? (x, y, z) => ai.hazard(x, y, z) : undefined });
+    a.route = R && R.pts.length > 1 ? R.pts : null;
+    a.pathI = 0;
+    a.routeT = t;
+  }
+  if (!a.route) return false;
+  const St = steerAlong(a, a.route, { profile: P, speed: o.speed ?? s / 0.016, world: w, reach: 0.4 });
+  const T2 = St.target ?? a.route[a.route.length - 1], E = Math.hypot(T2[0] - a.p[0], T2[2] - a.p[2]);
+  if (E < 1e-3) return false;
+  // (at the end: the last bit straight on to its point)
+  const ux = St.arrived ? (T2[0] - a.p[0]) / E : St.ux, uz = St.arrived ? (T2[2] - a.p[2]) / E : St.uz;
+  const k = Math.min(E, s * (St.arrived ? 1 : Math.max(0.3, St.slow)));
+  const nx = a.p[0] + ux * k, nz = a.p[2] + uz * k;
+  let y = ai.floorAt(nx, nz, a.p[1] + P.step + 0.05);
+  if (y == null || y - a.p[1] > P.step + 0.1) y = T2[1];
+  a.p = [nx, y, nz];
+  a.yaw = Math.atan2(ux, uz);
+  return true;
 }

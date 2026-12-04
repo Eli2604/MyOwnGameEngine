@@ -1,3 +1,4 @@
+import { search } from '../sim/navSearch.js';
 /**
  * The city's streets as its people and its traffic use them (no three.js, no DOM): built once
  * from the layout (src/city/layout.js cityLayout) in the world's frame (the layout's frame moved
@@ -324,54 +325,6 @@ export function pedNear(S, x, z, r = 40) {
   return out.sort((a, b) => a[1] - b[1]);
 }
 
-/** A binary heap of [cost, id] (the least first). */
-class Heap {
-  constructor() {
-    this.c = [];
-    this.v = [];
-  }
-  get size() {
-    return this.c.length;
-  }
-  push(cost, id) {
-    const c = this.c, v = this.v;
-    let i = c.length;
-    c.push(cost);
-    v.push(id);
-    while (i > 0) {
-      const p = (i - 1) >> 1;
-      if (c[p] <= cost) break;
-      c[i] = c[p];
-      v[i] = v[p];
-      i = p;
-    }
-    c[i] = cost;
-    v[i] = id;
-  }
-  pop() {
-    const c = this.c, v = this.v;
-    const top = v[0], tc = c[0];
-    const lc = c.pop(), lv = v.pop();
-    if (c.length) {
-      let i = 0;
-      const n = c.length;
-      for (;;) {
-        let m = 2 * i + 1;
-        if (m >= n) break;
-        if (m + 1 < n && c[m + 1] < c[m]) m++;
-        if (c[m] >= lc) break;
-        c[i] = c[m];
-        v[i] = v[m];
-        i = m;
-      }
-      c[i] = lc;
-      v[i] = lv;
-    }
-    this.lastCost = tc;
-    return top;
-  }
-}
-
 /**
  * The way on foot from one pavement foot (footOf) to another: { pts: [[x, z]…], marks: [{ i
  * (the point the crossing starts at), node, edge }] }. Cached by the two feet.
@@ -386,50 +339,40 @@ export function pedRoute(S, fa, fb) {
     out.pts.push([fb.x, fb.z]);
   } else {
     const { adj, n, x: px, z: pz } = S.ped;
-    const dist = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1), via = new Array(n);
-    const H = new Heap();
     const ea = E[fa.e];
     const a0 = swId(fa.e, fa.side, 0), a1 = swId(fa.e, fa.side, 1);
-    dist[a0] = fa.t - ea.cwA;
-    dist[a1] = ea.len - ea.cwB - fa.t;
-    H.push(dist[a0], a0);
-    H.push(dist[a1], a1);
     const eb = E[fb.e];
     const b0 = swId(fb.e, fb.side, 0), b1 = swId(fb.e, fb.side, 1);
     const tailB = (k) => (k === b0 ? fb.t - eb.cwA : eb.len - eb.cwB - fb.t);
     let best = Infinity, bestK = -1;
-    while (H.size) {
-      const k = H.pop();
-      const d = H.lastCost;
-      if (d > dist[k]) continue;
-      if (d >= best) break;
-      if (k === b0 || k === b1) {
-        const tot = d + tailB(k);
-        if (tot < best) {
-          best = tot;
-          bestK = k;
+    // (the one search, sim/navSearch.js: from both ends of the start's pavement; the end's two ends
+    // met, the cheaper with its tail along to the foot; stopped once nothing left is cheaper)
+    const R = search({
+      size: n,
+      starts: [[a0, fa.t - ea.cwA], [a1, ea.len - ea.cwB - fa.t]],
+      stop: (k, d) => {
+        if (d >= best) return true;
+        if (k === b0 || k === b1) {
+          const tot = d + tailB(k);
+          if (tot < best) {
+            best = tot;
+            bestK = k;
+          }
         }
-      }
-      for (const L of adj[k]) {
+        return false;
+      },
+      next: (k, add) => {
         // (not along the start's own pavement again: it is entered from the foot)
-        const nd = d + L.len + (L.cross ? 4 : 0);
-        if (nd < dist[L.to]) {
-          dist[L.to] = nd;
-          prev[L.to] = k;
-          via[L.to] = L;
-          H.push(nd, L.to);
-        }
-      }
-    }
+        for (const L of adj[k]) add(L.to, L.len + (L.cross ? 4 : 0), L);
+      },
+    });
     if (bestK < 0) {
       out.pts.push([fb.x, fb.z]);
     } else {
-      const chain = [];
-      for (let k = bestK; k >= 0; k = prev[k]) chain.push(k);
-      chain.reverse();
+      const chain = R.path(bestK);
       for (let j = 0; j < chain.length; j++) {
         const k = chain[j];
-        const L = via[k];
+        const L = R.via(k);
         if (j > 0 && L) {
           if (L.cross) out.marks.push({ i: out.pts.length - 1, node: L.cross.node, edge: L.cross.edge });
           if (L.via) for (const q of L.via) out.pts.push(q.slice());
@@ -450,28 +393,27 @@ export function pedRoute(S, fa, fb) {
  */
 export function fleeField(S, p, r) {
   const { adj, n, x: px, z: pz } = S.ped;
-  const dist = new Float64Array(n).fill(Infinity), next = new Int32Array(n).fill(-1), via = new Array(n);
-  const H = new Heap();
-  for (let k = 0; k < n; k++)
-    if (hyp(px[k] - p[0], pz[k] - p[2]) >= r) {
-      dist[k] = 0;
-      H.push(0, k);
-    }
-  while (H.size) {
-    const k = H.pop();
-    const d = H.lastCost;
-    if (d > dist[k]) continue;
-    for (const L of adj[k]) {
-      // (towards the danger costs more: not past it)
-      const toward = hyp(px[L.to] - p[0], pz[L.to] - p[2]) < hyp(px[k] - p[0], pz[k] - p[2]) ? 0 : 1;
-      const nd = d + L.len * (1 + toward * 0.5);
-      if (nd < dist[L.to]) {
-        dist[L.to] = nd;
-        next[L.to] = k;
-        // (the link back, from L.to to k)
-        via[L.to] = adj[L.to].find((q) => q.to === k) ?? null;
-        H.push(nd, L.to);
+  const starts = [];
+  for (let k = 0; k < n; k++) if (hyp(px[k] - p[0], pz[k] - p[2]) >= r) starts.push([k, 0]);
+  const R = search({
+    size: n,
+    starts,
+    next: (k, add) => {
+      for (const L of adj[k]) {
+        // (towards the danger costs more: not past it)
+        const toward = hyp(px[L.to] - p[0], pz[L.to] - p[2]) < hyp(px[k] - p[0], pz[k] - p[2]) ? 0 : 1;
+        add(L.to, L.len * (1 + toward * 0.5));
       }
+    },
+  });
+  const dist = new Float64Array(n), next = new Int32Array(n).fill(-1), via = new Array(n);
+  for (let k = 0; k < n; k++) {
+    dist[k] = R.g(k);
+    const q = R.prev(k);
+    if (q >= 0) {
+      next[k] = q;
+      // (the link back, from k to q)
+      via[k] = adj[k].find((L) => L.to === q) ?? null;
     }
   }
   return { next, dist, via };
@@ -487,44 +429,30 @@ export function carRoute(S, e0, d0, e1, d1) {
   const E = S.edges, N = S.nodes;
   const id = (e, d) => e * 2 + (d > 0 ? 0 : 1);
   const n = E.length * 2;
-  const dist = new Float64Array(n).fill(Infinity), prev = new Int32Array(n).fill(-1);
-  const H = new Heap();
   const s0 = id(e0, d0), t = id(e1, d1);
-  dist[s0] = 0;
-  H.push(0, s0);
-  while (H.size) {
-    const k = H.pop();
-    const d = H.lastCost;
-    if (d > dist[k]) continue;
-    if (k === t) break;
-    const e = k >> 1, dir = k & 1 ? -1 : 1;
-    const nd = laneEnd(S, e, dir);
-    const node = N[nd];
-    const u = node.out.get(e);
-    for (const e2 of node.edges) {
-      if (e2 === e && node.deg > 1) continue;
-      const d2 = dirFrom(S, e2, nd);
-      const v = node.out.get(e2);
-      // (the turn: straight on is cheapest; a left turn across the traffic dearer than a right)
-      const cross = -u[0] * v[1] + u[1] * v[0];
-      const dot = -(u[0] * v[0] + u[1] * v[1]);
-      const turn = dot > 0.7 ? 0 : cross > 0 ? 3 : 6;
-      const c = d + E[e2].laneLen / E[e2].speed + turn + (node.ctrl === 'signal' ? 8 : node.ctrl === 'giveway' ? 3 : 0);
-      const k2 = id(e2, d2);
-      if (c < dist[k2]) {
-        dist[k2] = c;
-        prev[k2] = k;
-        H.push(c, k2);
+  const R = search({
+    size: n,
+    start: s0,
+    goal: t,
+    next: (k, add) => {
+      const e = k >> 1, dir = k & 1 ? -1 : 1;
+      const nd = laneEnd(S, e, dir);
+      const node = N[nd];
+      const u = node.out.get(e);
+      for (const e2 of node.edges) {
+        if (e2 === e && node.deg > 1) continue;
+        const d2 = dirFrom(S, e2, nd);
+        const v = node.out.get(e2);
+        // (the turn: straight on is cheapest; a left turn across the traffic dearer than a right)
+        const cross = -u[0] * v[1] + u[1] * v[0];
+        const dot = -(u[0] * v[0] + u[1] * v[1]);
+        const turn = dot > 0.7 ? 0 : cross > 0 ? 3 : 6;
+        add(id(e2, d2), E[e2].laneLen / E[e2].speed + turn + (node.ctrl === 'signal' ? 8 : node.ctrl === 'giveway' ? 3 : 0));
       }
-    }
-  }
-  if (!Number.isFinite(dist[t])) return null;
-  const out = [];
-  for (let k = t; k >= 0; k = prev[k]) {
-    out.push([k >> 1, k & 1 ? -1 : 1]);
-    if (k === s0) break;
-  }
-  return out.reverse();
+    },
+  });
+  if (!R.found) return null;
+  return R.path(t).map((k) => [k >> 1, k & 1 ? -1 : 1]);
 }
 
 /** Is the turn from (e1, d1) into (e2, d2) at their node a left (-1), right (1) or straight (0)? */

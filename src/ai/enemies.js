@@ -21,6 +21,7 @@ import { applyKit } from './loadout.js';
 import { zoneHazard } from '../sim/zoneBodies.js';
 import { STILL } from '../sim/timeZones.js';
 import { steerBodies } from '../sim/bodies.js';
+import { walkLattice } from '../sim/nav.js';
 import { simRandom } from '../sim/rng.js';
 
 /**
@@ -157,106 +158,30 @@ export class EnemyAI {
   }
 
   findPath(from, to, maxNodes) {
-    const step = 0.4;
-    // (cells counted from the start: its points lie on a lattice through it, so rounding their
-    // offsets is exact; rounded absolute coordinates put two neighbours half a step off the grid
-    // in one cell, and a path missed a doorway it fitted through)
-    const key = (x, z, y) => `${Math.round((x - from[0]) / step)},${Math.round((z - from[2]) / step)},${Math.round(y / 0.5)}`;
-    const start = { x: from[0], y: from[1], z: from[2], g: 0, f: 0, prev: null };
-    const goal = to;
-    const up = this.stepUp();
-    // (the open list a binary heap by f, the earlier pushed first among equals: the node the
-    // linear search took, in log time; and what is solid round a point looked at once a search)
-    start.seq = 0;
-    const open = [start];
-    let seq = 1;
-    const before = (a, b) => a.f < b.f || (a.f === b.f && a.seq < b.seq);
-    const push = (nd) => {
-      let k = open.length;
-      open.push(nd);
-      while (k > 0) {
-        const p = (k - 1) >> 1;
-        if (!before(nd, open[p])) break;
-        open[k] = open[p];
-        k = p;
-      }
-      open[k] = nd;
-    };
-    const pop = () => {
-      const top = open[0];
-      const last = open.pop();
-      if (open.length) {
-        let k = 0;
-        const m = open.length;
-        for (;;) {
-          const l = 2 * k + 1;
-          if (l >= m) break;
-          const c = l + 1 < m && before(open[l + 1], open[l]) ? l + 1 : l;
-          if (!before(open[c], last)) break;
-          open[k] = open[c];
-          k = c;
-        }
-        open[k] = last;
-      }
-      return top;
-    };
-    const floorMemo = new Map();
-    const floorAt = (x, z, from) => {
-      const fk = x + ',' + z + ',' + from;
-      let v = floorMemo.get(fk);
-      if (v === undefined) floorMemo.set(fk, (v = this.floorAt(x, z, from)));
-      return v;
-    };
-    const blockedMemo = new Map();
-    const blocked = (x, z, y) => {
-      const bk = x + ',' + z + ',' + y;
-      let v = blockedMemo.get(bk);
-      if (v === undefined) blockedMemo.set(bk, (v = this.blocked(x, z, y)));
-      return v;
-    };
-    const seen = new Map([[key(start.x, start.z, start.y), start]]);
-    let best = start;
-    let n = 0;
-    while (open.length && n++ < maxNodes) {
-      const cur = pop();
-      const dg = Math.hypot(cur.x - goal[0], cur.z - goal[2], (cur.y - goal[1]) * 2);
-      if (dg < Math.hypot(best.x - goal[0], best.z - goal[2], (best.y - goal[1]) * 2)) best = cur;
-      if (dg < 0.6) {
-        best = cur;
-        break;
-      }
-      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
-        const x = cur.x + dx * step;
-        const z = cur.z + dz * step;
-        const y = floorAt(x, z, cur.y + 0.5);
-        if (y === null || y - cur.y > up || cur.y - y > 1.2) continue;
-        if (blocked(x, z, y)) continue;
-        // (a diagonal step: not across the corner of something solid, a trunk, a wall's end; he
-        // walks the straight line between the points, and would stick on it; looked at over the
-        // higher of the two floors: stepping down off something (a ledge, the phoenix's perch),
-        // what he stands on is no corner he catches on)
-        const yc = Math.max(y, cur.y);
-        if (dx && dz && (blocked(cur.x + dx * step, cur.z, yc) || blocked(cur.x, cur.z + dz * step, yc))) continue;
+    // (the man's fine lattice and its one A*: sim/nav.js walkLattice; his floor, his body, the
+    // water he keeps out of, what a step costs him are his: the heat, the smoke, the plants, wading)
+    const w = this.world;
+    return walkLattice(from, to, {
+      step: 0.4,
+      maxNodes,
+      stepUp: this.stepUp(),
+      drop: 1.2,
+      floorAt: (x, z, f) => this.floorAt(x, z, f),
+      blocked: (x, z, y) => this.blocked(x, z, y),
+      keep: (x, z, y) => {
         // (water whose current would sweep him off: not crossed, sim/wading.js)
-        if (this.world.rivers?.length && !safeToWade(this.world, x, z, y)) continue;
+        if (w.rivers?.length && !safeToWade(w, x, z, y)) return false;
         // (standing water: waded only where it is shallow, and walked round if they can; over
         // the waist, not on their round: a river is not forded, its banks are kept to)
-        const wet = this.world.sea || this.world.rivers?.length ? this.waterAt(x, z, y) : null;
-        if (wet && wet.depth > WADE_MAX && !this.world.rivers?.length) continue; // (running water: safeToWade has it)
-        const k = key(x, z, y);
-        // (thick undergrowth costs: it slows them, sim/undergrowth.js)
-        const g = cur.g + step * Math.hypot(dx, dz) * (1 + this.hazard(x, y, z) + (this.world.trees?.length ? plantCost(this.world, x, y, z) : 0) + (wet ? 2 + 10 * wet.depth : 0));
-        const old = seen.get(k);
-        if (old && old.g <= g) continue;
-        const node = { x, y, z, g, f: g + Math.hypot(x - goal[0], z - goal[2], (y - goal[1]) * 2), prev: cur, seq: seq++ };
-        seen.set(k, node);
-        push(node);
-      }
-    }
-    if (best === start) return null;
-    const pts = [];
-    for (let c = best; c; c = c.prev) pts.push([c.x, c.y, c.z]);
-    return pts.reverse();
+        const wet = w.sea || w.rivers?.length ? this.waterAt(x, z, y) : null;
+        return !(wet && wet.depth > WADE_MAX && !w.rivers?.length); // (running water: safeToWade has it)
+      },
+      // (thick undergrowth costs: it slows them, sim/undergrowth.js; water by its depth)
+      cost: (x, y, z) => {
+        const wet = w.sea || w.rivers?.length ? this.waterAt(x, z, y) : null;
+        return this.hazard(x, y, z) + (w.trees?.length ? plantCost(w, x, y, z) : 0) + (wet ? 2 + 10 * wet.depth : 0);
+      },
+    });
   }
 
   /** Line of sight from a to b, voxel by voxel (ai/sight.js): blocked by solids and thick smoke. */

@@ -4,6 +4,7 @@ import { emitSound } from '../ai/perception.js';
 import { dryWay, depthAt } from './waterShy.js';
 import { parkMiller } from './rng.js';
 import { idCounter } from './ids.js';
+import { search } from './navSearch.js';
 
 /**
  * Monkeys (models/monkeys.js: a troop where it lives; drawn by render/monkeys.js): a troop in the
@@ -162,25 +163,15 @@ export function canopyOf(w, centre, range, groundAt, dry = null) {
 /** The cheapest path (node ids) from a to b, or null: time by kind; scared, the ground is dear. */
 function route(G, a, b, sp, scared = false) {
   if (a === b) return [a];
-  const n = G.nodes.length;
-  const dist = new Float64Array(n).fill(Infinity);
-  const prev = new Int32Array(n).fill(-1);
-  const done = new Uint8Array(n);
-  dist[a] = 0;
-  for (let it = 0; it < n; it++) {
-    let u = -1, best = Infinity;
-    for (let k = 0; k < n; k++) if (!done[k] && dist[k] < best) (best = dist[k]), (u = k);
-    if (u < 0 || u === b) break;
-    done[u] = 1;
-    for (const e of G.adj[u]) {
-      const c = e.L / (e.kind === 'climb' ? sp.climb : e.kind === 'leap' ? 3 : sp.run * 0.6) + (e.kind === 'leap' ? 0.6 : 0) + (scared && e.kind === 'ground' ? 20 : 0);
-      if (dist[u] + c < dist[e.to]) (dist[e.to] = dist[u] + c), (prev[e.to] = u);
-    }
-  }
-  if (!Number.isFinite(dist[b])) return null;
-  const out = [];
-  for (let u = b; u >= 0; u = prev[u]) out.push(u);
-  return out.reverse();
+  const R = search({
+    size: G.nodes.length,
+    start: a,
+    goal: b,
+    next: (u, add) => {
+      for (const e of G.adj[u]) add(e.to, e.L / (e.kind === 'climb' ? sp.climb : e.kind === 'leap' ? 3 : sp.run * 0.6) + (e.kind === 'leap' ? 0.6 : 0) + (scared && e.kind === 'ground' ? 20 : 0));
+    },
+  });
+  return R.found ? R.path(b) : null;
 }
 
 /* ───────────────────────────── the troop ───────────────────────────── */
