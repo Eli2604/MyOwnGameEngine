@@ -140,12 +140,13 @@ In this order:
 25. **Requested 2026-12-05: the human editor chooses what an agent carries and wears** (in the Rig's Agent tab, with a live preview on the shared editor stage, saved with the agent and in scene files; each choice optional, "none" allowed):
    - **hand weapons:** which, if any (knife, sword, axe, spear, mace, bow, crossbow, pistol, rifle, shotgun…), in which hand, sheathed or holstered where;
    - **shields:** which, if any (round, kite, heater, tower/long, buckler, riot shield), of which material (wood, hide-covered wood, iron-rimmed, steel, polycarbonate) and with which painted design or image (a chosen picture or emblem);
-   - **clothing:** which garments (shirts, trousers, coats, robes, dresses, uniforms, armour pieces), their fabric and colour;
+   - **clothing and armour:** which garments (shirts, trousers, coats, robes, dresses, uniforms), layered as worn: armour over them (mail, a breastplate, lamellar, plate pieces, a gambeson underneath) with a mantle, cloak or surcoat over the armour, their fabric, metal and colour;
    - **footwear:** which boots or shoes, if any (combat boots, riding boots, sandals, climbing shoes, barefoot);
    - **wands and staves:** which, if any (a magician's wand or staff), where carried;
    - **headgear and masks:** which, if any (a military helmet, a knight's helm, a cap or hat, a gas mask, a balaclava, a carnival or ritual mask);
    - **jewellery and accessories:** which, if any (necklaces, rings, bracelets, earrings, belts and pouches, a chalk bag, a harness);
    - **sculpted skin and body details:** freckles, scars, bruises, tattoos (placed and scaled on the body, from an image), piercings; and the skeleton's proportions and the muscles (the existing sculpt mode, PLAN3 CM).
+   - **Level of detail:** what is drawn and simulated falls away with distance and the quality tier — freckles, fine scars, pores, piercings, facial expressions and lip movement only close up; tattoos and bruises baked into the skin texture at mid range; small jewellery, buckles and pouches dropped far off; a mantle's cloth simulated near, a baked drape far; silhouettes (helmet, shield, weapon, mantle) kept at every distance.
    - Everything chosen is drawn on the figure at every distance (the one people renderer, PLAN3 ED) and acts in the simulation (the kit's weight, protection by the armour and helmet, the weapons usable, the shield blocking).
 
 - **The Terrain editor, more** (user, 2026-11-30): all done, PLAN3 [CW](plans/PLAN3.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds), CX, CY.
