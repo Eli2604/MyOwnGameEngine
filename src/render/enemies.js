@@ -30,6 +30,7 @@ import { bareAssets, stripKit } from './bareFigure.js';
 import { CrowdFigures, CROWD_FIG, CROWD_ASTRIDE, figureLook, seedOf } from './crowdFigures.js';
 import { teamLooks } from '../ai/friendlyFire.js';
 import { BOARD, SIT_DUCK, ALIGHT } from '../sim/occupants.js';
+import { pointBones } from '../sim/bodyRagdoll.js';
 import { riderIK, dismountPose, DISMOUNT_T } from './riderIK.js';
 import { ClimbRouteView } from './climbRoute.js';
 import { climbRouteView } from '../ui/routeToggle.js';
@@ -976,9 +977,9 @@ export class EnemyRenderer {
       const rest = restPose(e);
       const yw = e.yaw ?? 0;
       const seed = seedOf(e.name ?? e.id);
-      // a body the sim throws as a ragdoll (sim/bodyRagdoll.js): lying along his torso where it is
-      if (e.body?.bones) {
-        const B = e.body.bones;
+      // a body the sim throws as a ragdoll (sim/bodyRagdoll.js), or flung as a point body (its tilt: sim/flung.js): lying along his torso where it is
+      const B = e.body?.bones ?? pointBones(e);
+      if (B) {
         C.add(B.hips.p[0], B.hips.p[1], B.hips.p[2], yw, look, { quat: B.spine.q, pivot: CROWD_FIG.hip, seed });
         continue;
       }
@@ -1337,9 +1338,10 @@ export class EnemyRenderer {
       }
       f.hips.position.set(0, f.hips.position.y, 0);
       f.hips.rotation.set(0, 0, 0);
-      // a body the sim throws as a ragdoll (sim/bodyRagdoll.js): each part where it is
-      if (e.body?.bones) {
-        posePlain(f, e.body.bones);
+      // a body the sim throws as a ragdoll (sim/bodyRagdoll.js), or flung as a point body (turned by its tilt: sim/flung.js): each part where it is
+      const B = e.body?.bones ?? pointBones(e);
+      if (B) {
+        posePlain(f, B);
         return;
       }
       if (e.dead) {
