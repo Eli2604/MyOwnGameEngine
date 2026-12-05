@@ -1,5 +1,6 @@
 import { SEGMENT, posed, toWorld, stanceOf } from './anatomy.js';
 import { thrownHost } from './thrown.js';
+import { fling } from './flung.js';
 import { splatter, addDecal } from './wounds.js';
 import { PERSON_KG } from './impact.js';
 import { emitSound } from '../ai/perception.js';
@@ -217,9 +218,8 @@ export function blastThrow(sim, e, J) {
   const s = Math.min(BLAST.maxV, dv) / dv;
   const out = Math.max(Math.hypot(J[0], J[2]) / PERSON_KG, 0.5 * dv) * s;
   const v = [(J[0] / L) * out, Math.min(BLAST.maxV * 0.6, Math.max(0, J[1] / PERSON_KG) * s * 0.6 + BLAST.up * dv * s + 0.8), (J[2] / L) * out];
-  e.thrown = { kind: 'blast', phase: 'air', at: 0, start: now, dir: [J[0] / L, J[2] / L], c: [e.p[0], e.p[1] + 0.97, e.p[2]], v, power: 1, from: e.p[1], downUntil: now + 2.5 + Math.min(3, dv * 0.4), rolled: 0, walls: 0, landings: 0 };
-  e.limp = { v: v.slice() };
   e.knock = { v: v.slice(), until: now + 3, down: true };
+  fling(sim, e, { v, cause: 'blast', kind: 'blast', stun: 2.5 + Math.min(3, dv * 0.4), quiet: true });
   w.events?.push({ type: 'blastThrown', pos: e.p.slice(), time: now, name: `${e.name ?? 'a man'} thrown ${Math.hypot(v[0], v[2]).toFixed(1)} m/s by the blast` });
   return true;
 }

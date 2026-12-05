@@ -2,6 +2,7 @@ import { gravityAt, gravityWeight, footing, FLOAT_G } from './gravity.js';
 import { STILL } from './timeZones.js';
 import { impact, groundMaterial } from './impact.js';
 import { BODY } from '../ai/thrown.js';
+import { fling } from './flung.js';
 import { simRandom } from './rng.js';
 
 /**
@@ -104,8 +105,8 @@ export function stepZoneBodies(sim, dt) {
         if (stepFloat(sim, m, dt, solid)) floating++;
         continue;
       }
-      // (thrown into a weightless zone: he flies on as one afloat, not as a throw that never comes down)
-      if (on && m.thrown?.phase === 'air' && m.thrown.c && m.thrown.v) {
+      // (thrown into a weightless zone: he flies on as one afloat, not as a throw that never comes down; a ragdoll the zone floats itself: sim/timeZones.js zonePhysics)
+      if (on && m.thrown?.phase === 'air' && m.thrown.c && m.thrown.v && m.thrown.tier !== 'joints') {
         const F = footing(gravityAt(w, m.thrown.c, G));
         if (F.kind === 'float') {
           m.p = [m.thrown.c[0], m.thrown.c[1] - 1, m.thrown.c[2]];
@@ -282,9 +283,8 @@ function stepFloat(sim, m, dt0, solid) {
     const hs = Math.hypot(v[0], v[2]);
     if (hs > LAND_ROLL && !m.species && !m.kind && !m.dead) {
       const now = w.time ?? 0;
-      m.thrown = { kind: 'blast', phase: 'ground', at: 0, start: now, dir: [v[0] / hs, v[2] / hs], c: [p[0], floor + BODY.lie, p[2]], v: [v[0], 0, v[2]], power: 1, from: floor, downUntil: now + 1.2 + Math.min(2, hs * 0.2), rolled: 0, walls: 0, landings: 1 };
-      m.limp = { v: [v[0], 0, v[2]] };
       m.knock = { v: [v[0], 0, v[2]], until: now + 2, down: true };
+      fling(sim, m, { v: [v[0], 0, v[2]], phase: 'ground', at: [p[0], floor + BODY.lie, p[2]], from: floor, cause: 'fall', kind: 'blast', stun: 1.2 + Math.min(2, hs * 0.2) });
       m.anim = 'idle';
     }
     return false;

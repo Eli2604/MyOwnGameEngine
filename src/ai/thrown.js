@@ -20,12 +20,23 @@
  *   stepThrown(m, dt, host, now) → events: { type: 'wall', speed, normal, pos } | { type: 'land',
  *     vy, vh, drop, pos } | { type: 'still' } | { type: 'up', hurt }
  *   host: { solid(x, y, z), floor(x, z, fromY) → the top of the ground under (x, z) below fromY }
+ *
+ * The point body of sim/flung.js (PLAN3 EK: one model for a body flung): every man thrown, blasted,
+ * crashed, fallen or knocked off flies as this record far from the camera (the jointed ragdoll near
+ * it: sim/bodyRagdoll.js; the hand-off in sim/flung.js). Besides his middle it keeps his
+ * orientation: `tilt` (rad: pitched towards `dir` about his left-right axis from upright, his facing
+ * `yaw` kept) turning at `spin` rad/s through the air, rolled on along the ground, on his back or
+ * his front once he lies: what the ragdoll is posed from when it takes him over.
+ *
+ *   startFlung(m, { v, at, from, kind, cause, stun, phase, spin, tilt }, now) → m.thrown (a flight not a throw's)
  */
 export const THROW_FLIGHT = {
-  hipThrow: { release: 0.5, along: 0.45, h: 1.3, vh: 3.2, vy: 0.8 },
-  shoulderThrow: { release: 0.55, along: 0.5, h: 1.5, vh: 3.6, vy: 1.0 },
-  footSweep: { release: 0.25, along: -0.15, h: 1.0, vh: -2.0, vy: 0.3 },
+  hipThrow: { release: 0.5, along: 0.45, h: 1.3, vh: 3.2, vy: 0.8, tilt: 0.75 * Math.PI, spin: 5 },
+  shoulderThrow: { release: 0.55, along: 0.5, h: 1.5, vh: 3.6, vy: 1.0, tilt: 0.75 * Math.PI, spin: 5.5 },
+  footSweep: { release: 0.25, along: -0.15, h: 1.0, vh: -2.0, vy: 0.3, tilt: 0.35 * Math.PI, spin: 3 },
 };
+/* (tilt, spin: his pitch at the release, towards where he goes, and how fast it turns on: over the
+   hip he lands on his back, his head back towards the thrower; swept, he goes over backwards.) */
 /** His body: a ball round his hips (m); lying, his hips that far over the ground. */
 export const BODY = { r: 0.28, lie: 0.15, hipsUp: 0.97 };
 /** Off a wall: the share of the speed into it he comes back with; along it, kept. */
@@ -60,9 +71,61 @@ export function startThrown(def, kind, dir, now = 0, { power = 1, stun = 2 } = {
     rolled: 0,
     walls: 0,
     landings: 0,
+    cause: 'throw',
+    tier: 'point',
+    tilt: 0,
+    spin: 0,
   };
   def.landAt = null;
   return def.thrown;
+}
+
+/**
+ * Any other flight (a blast, a crash, a fall, a tornado, a push, telekinesis): m.thrown from his
+ * place now (or `at`, his middle), at v (m/s); phase 'air', 'ground' (sliding on) or 'lying' (come
+ * to rest: up after LIE s, or `stun`); the stun: how long he is down at least. The sim's way in is
+ * sim/flung.js fling (the tier, the event); this is the record alone (pure: ai/telekinesis.js).
+ */
+export function startFlung(m, { v = [0, 0, 0], at = null, from = null, kind = null, cause = 'knock', stun = 2, phase = 'air', spin = null, tilt = 0 } = {}, now = 0) {
+  const hs = Math.hypot(v[0], v[2]);
+  const yaw = m.yaw ?? 0;
+  const c = at ? at.slice() : [m.p[0], m.p[1] + (phase === 'air' ? BODY.hipsUp : BODY.lie), m.p[2]];
+  m.thrown = {
+    kind: kind ?? cause,
+    cause,
+    tier: 'point',
+    phase,
+    at: 0,
+    start: now,
+    dir: hs > 1e-6 ? [v[0] / hs, v[2] / hs] : [Math.sin(yaw), Math.cos(yaw)],
+    c,
+    v: v.slice(),
+    power: 1,
+    from: from ?? m.p[1],
+    downUntil: now + stun,
+    rolled: 0,
+    walls: 0,
+    landings: phase === 'air' ? 0 : 1,
+    tilt,
+    // (a body knocked off its feet pitches over the way it goes: about a turn a second per 9 m/s)
+    spin: spin ?? Math.min(8, hs * 0.7 + Math.max(0, v[1]) * 0.3),
+  };
+  if (phase === 'lying') lie(m.thrown, now);
+  m.limp = { v: v.slice() };
+  return m.thrown;
+}
+
+/** Come to rest: lying at least LIE s (or his daze), on his back or his front. */
+function lie(T, now) {
+  T.lieUntil = Math.max(now + LIE, T.downUntil);
+  T.tilt = lyingTilt(T.tilt ?? 0);
+  T.spin = 0;
+}
+
+/** The tilt he comes to rest at: on his front (π/2) or his back (3π/2), whichever he is nearer. */
+export function lyingTilt(t) {
+  const a = ((t % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  return a < Math.PI ? Math.PI / 2 : 1.5 * Math.PI;
 }
 
 /** One step of a thrown man: the events of it (sim/thrown.js hurts him by them). */
@@ -83,6 +146,8 @@ export function stepThrown(m, dt, host, now) {
     T.v = [T.dir[0] * vh, F.vy * T.power, T.dir[1] * vh];
     T.phase = 'air';
     T.from = m.p[1];
+    T.tilt = F.tilt ?? 0;
+    T.spin = (F.spin ?? 0) * T.power;
     m.limp = { v: T.v.slice() };
     ev.push({ type: 'release', pos: T.c.slice(), v: T.v.slice() });
   }
@@ -90,7 +155,7 @@ export function stepThrown(m, dt, host, now) {
     for (let left = dt; left > 1e-9; left -= SUB) step(T, Math.min(SUB, left), host, ev);
     place(m, T, host);
     if (T.phase === 'lying') {
-      T.lieUntil = Math.max(now + LIE, T.downUntil);
+      lie(T, now);
       ev.push({ type: 'still', pos: T.c.slice() });
     }
     return ev;
@@ -113,6 +178,7 @@ function step(T, h, host, ev) {
   const c = T.c, v = T.v;
   // (in a gravity zone, host.gravity: the pull there, any way: sim/gravity.js)
   if (T.phase === 'air') {
+    T.tilt = (T.tilt ?? 0) + (T.spin ?? 0) * h;
     if (host.gravity) {
       const g = host.gravity(c);
       for (let a = 0; a < 3; a++) v[a] += g[a] * h;
@@ -125,6 +191,9 @@ function step(T, h, host, ev) {
     v[0] *= k;
     v[2] *= k;
     T.rolled += sp * h;
+    // (rolling over as he slides on: his turn slowed with his speed)
+    T.spin = (T.spin ?? 0) * k;
+    T.tilt = (T.tilt ?? 0) + (T.spin ?? 0) * h;
   }
   // across: each axis on its own; his body's edge that way in a wall (at his hips and a little up)
   for (const ax of [0, 2]) {
@@ -165,6 +234,7 @@ function step(T, h, host, ev) {
       v[1] = 0;
       v[0] *= ROLL.keep;
       v[2] *= ROLL.keep;
+      T.spin = (T.spin ?? 0) * 0.4;
       T.phase = 'ground';
       T.from = floor;
     } else c[1] = ny;
