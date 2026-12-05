@@ -26,7 +26,7 @@ two, **M** a week, **L** more (a phase of its own).
 | 7 | [Participating media (volumes)](#7-participating-media-volumes-p2-l) | 5 separate ray-marched volumes: smoke, ground dust, fog banks, clouds, lamp beams | P2 | L — **done (EB)**: one pass (a march, not froxels); the clouds apart |
 | 8 | [Path finding](#8-path-finding-p2-l) | ~~10 searches (A*, Dijkstra) over 8 graphs; two walk grids for men~~ Done (EE: sim/nav.js, one search, one grid with profiles) | P2 | L |
 | 9 | [People drawn](#9-people-drawn-p2-m) | 8 owners of `OperatorFigure`, 5 of `CrowdFigures`, a hand-built pilot | P2 | M — **done (ED)**, but the pilot and the single figures of the walk and the editors (below) |
-| 10 | [Materials and shader patches](#10-materials-and-shader-patches-p2-l) | ~495 ad-hoc `MeshStandardMaterial`s in 120 files vs the PBR library in 23; 65 `onBeforeCompile` assignments, 7 chained | P2 | L — patches **done (EA)** |
+| 10 | [Materials and shader patches](#10-materials-and-shader-patches-p2-l) | ~495 ad-hoc `MeshStandardMaterial`s in 120 files vs the PBR library in 23; 65 `onBeforeCompile` assignments, 7 chained | P2 | L — patches **done (EA)**, the one maker **done (EI)**: render/materials.js `mat`; 119 literals left (creatures, skin, water, effects) |
 | 11 | [Editor stages](#11-editor-stages-p2-l) | 5 extra WebGLRenderers with their own lights and exposure (rig, camp, groups, objects, model library) | P2 | L |
 | 12 | [Blast physics](#12-blast-physics-p2-m) | ~~3 overpressure/impulse fits (+1 inline copy), ~12 blast entry points~~ Done (EF: sim/blast.js `blast`, sim/blastLaw.js `blastAt`) | P2 | M |
 | 13 | [Rays and projectiles](#13-rays-through-the-voxels-and-projectiles-p2-m) | ~~4 voxel DDAs; ~7 projectile integrators~~ Done (EF: sim/raycast.js `walkCells`, sim/projectiles.js `stepProjectile`); per-kind ray hits | P2 | M |
@@ -453,6 +453,15 @@ pieces material by material (the props, vehicles, ships first: they are seen in 
 `onBeforeCompile =` in src/ goes through it (a node test checks); the seven hand-made chains and the two
 that called the library's patch themselves (officeDress, the trees' bark) are its chain now. The one
 maker of lit materials is left.
+
+**Done (PLAN3 EI, branch `materials`):** render/materials.js `mat(kind, opts)` is the one maker of lit materials made
+by hand: 42 kinds (wood to chrome, stone to glass, plastic, rubber, paint, fabric, leather…) in physical ranges, shared
+and cached by their options (`matUnique` for one changed later), the PBR library's textures where the tier has them
+(render/quality.js `materials`), and one patch (`mat`) for the wandering colour, the dirt, the wear and the wetness:
+the rain now wets the props, vehicles and ships as it wets the voxel surface. 520 hand-made literals in 124 files to
+119 (creatures, skin, water, snow, the surface, effects, the editor's stages: their own shaders). The programs fall only
+once those move too (a library material and a hand-made one alike are two programs); the measurements in
+[performance: one material library](performance-and-rendering.md#one-material-library-plan3-ei).
 
 ## 11. Editor stages (P2, L)
 

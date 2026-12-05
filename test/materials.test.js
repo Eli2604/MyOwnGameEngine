@@ -132,4 +132,5 @@ test('no hand-made lit materials crept back: the count in src/ under its budget'
   walk(root);
   assert.ok(n <= BUDGET, `${n} hand-made lit materials in src/ (the budget ${BUDGET}: render/materials.js mat() instead)`);
 });
-const BUDGET = 520;
+// (520 before PLAN3 EI; what is left: creatures, skin, water, snow, the surface, effects, the editor stages)
+const BUDGET = 119;
