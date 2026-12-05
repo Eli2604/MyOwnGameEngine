@@ -3,6 +3,8 @@ import { createRagdoll } from '../physics/ragdoll.js';
 import { BallJoint } from '../physics/joints.js';
 import { BODY_SPEC, REST } from '../sim/bodyRagdoll.js';
 import { DECK_Y, BREAKS, innerHalf, railY, stemX, sternX } from './frigateLayout.js';
+import { fling, flungHit, holdBody, restoreBody, FLUNG } from '../sim/flung.js';
+import { PART_MASS } from '../sim/injury.js';
 
 /**
  * Men who go down aboard a ship fall as ragdolls (physics/ragdoll.js, the operator rig's body as
@@ -27,6 +29,10 @@ import { DECK_Y, BREAKS, innerHalf, railY, stemX, sternX } from './frigateLayout
  * What the rest see (plain data on the man): m.body = { bones: { bone: { p, q } } (in body.on's
  * frame: a frigate's, or the world's when on is null), on, still, t, frame: 'ship' | 'world' }.
  * The drawing (render/frigateCrew.js) poses his figure from it (operator/ragdoll.js applyBones).
+ *
+ * The ship's frame of sim/flung.js (PLAN3 EK): a man goes down through its fling (`on`: the deck
+ * he falls on); each contact of his body with her decks and bulwarks is an impact by its one rule
+ * (sim/flung.js flungHit: the part's injuries, the trunk's bruising; heard where it is in the world).
  *
  *   fallOnDeck(sim, F, m, { push, on, at })   a man down on a deck (on: the ship he is on; at: his place in its frame)
  *   stepDeckBodies(sim, F, dt)               her men who went down: their bodies made and stepped (frigateWorld)
@@ -63,7 +69,8 @@ function shipWorld(F) {
     const zi = innerHalf(xm, DECK_Y.upper);
     for (const sg of [1, -1]) pw.createBody({ type: 'static', shape: new Box(3.05, (y1 - y0) / 2, 0.15), position: [xm, (y0 + y1) / 2, sg * (zi + 0.15)], material: 'oak' });
   }
-  S = { pw, list: [], acc: 0 };
+  S = { pw, list: [], acc: 0, F, hits: [] };
+  pw.onImpact((ev) => S.hits.push(ev));
   SHIPS.set(F, S);
   return S;
 }
@@ -119,7 +126,8 @@ export function fallOnDeck(sim, F, m, o = {}) {
   if (eye && on.ship) {
     const c = on.ship.toWorld([0, 0, 0]);
     if (Math.hypot(eye[0] - c[0], eye[1] - c[1], eye[2] - c[2]) > DECK_RAG.near) {
-      m.body = { bones: lyingBones(at, v), on, still: true, t: 0, frame: 'ship', at: at.slice(), laid: true };
+      holdBody(m);
+      m.body = { bones: lyingBones(at, v), on, still: true, t: 0, frame: 'ship', at: at.slice(), laid: true, flung: true };
       return m.body;
     }
   }
@@ -127,9 +135,11 @@ export function fallOnDeck(sim, F, m, o = {}) {
   // (too many already falling on her: the oldest laid to rest as they are)
   while (S.list.length >= DECK_RAG.max) settle(S, S.list[0], true);
   const rd = standing(S.pw, at, yaw, v, ((m.id ?? 0) % 3) - 1);
-  const E = { m, rd, t: 0, quiet: 0 };
+  for (const b of Object.values(rd.bodies)) b.userData.person = m;
+  const E = { m, rd, t: 0, quiet: 0, heard: -Infinity };
   S.list.push(E);
-  m.body = { bones: bonesOf(rd), on: on, still: false, t: 0, frame: 'ship', at: at.slice() };
+  holdBody(m);
+  m.body = { bones: bonesOf(rd), on: on, still: false, t: 0, frame: 'ship', at: at.slice(), flung: true };
   return m.body;
 }
 
@@ -195,8 +205,8 @@ export function stepDeckBodies(sim, F, dt) {
     if (!down || m.body || m.aloft || m.overboard || m.inBoat || m.snatched || m.taken) continue;
     // (a boarder: on the deck he fights on, in its frame)
     const B = m.board;
-    if (B?.on && B.on !== F && B.f) fallOnDeck(sim, F, m, { on: B.on, at: B.f.p });
-    else fallOnDeck(sim, F, m);
+    if (B?.on && B.on !== F && B.f) fling(sim, m, { on: B.on, ship: F, at: B.f.p, cause: 'deck' });
+    else fling(sim, m, { on: F, ship: F, cause: 'deck' });
   }
   stepShip(sim, F, dt);
   // (a boarder's body on the other ship: her physics stepped there too)
@@ -228,12 +238,32 @@ function stepShip(sim, F, dt) {
     S.pw.stepFixed();
   }
   if (S.acc > DECK_RAG.fixedDt) S.acc = 0;
+  deckHits(sim, S);
   for (const E of S.list.slice()) {
     E.t += dt;
     E.m.body.t = E.t;
     E.m.body.bones = bonesOf(E.rd);
     E.quiet = E.rd.maxSpeed() < DECK_RAG.restSpeed ? E.quiet + dt : 0;
     settle(S, E);
+  }
+}
+
+/** Her bodies' contacts with her decks and bulwarks this step: each an impact on the part (sim/flung.js flungHit), heard where it is in the world. */
+function deckHits(sim, S) {
+  const now = sim.world.time ?? 0;
+  for (const ev of S.hits.splice(0)) {
+    for (const [mine, other] of [[ev.a, ev.b], [ev.b, ev.a]]) {
+      const part = mine?.userData?.part, m = mine?.userData?.person;
+      if (!part || !m || other?.userData?.person === m) continue;
+      const E = S.list.find((q) => q.m === m);
+      if (!E) continue;
+      const trunk = part === 'torso' || part === 'pelvis' || part === 'head';
+      const heard = ev.speed >= FLUNG.eventSpeed && now - E.heard >= FLUNG.eventGap;
+      if (heard) E.heard = now;
+      const floorish = Math.abs(ev.normal?.[1] ?? 1) > 0.6;
+      const at = S.F?.ship?.toWorld ? S.F.ship.toWorld(ev.point) : ev.point;
+      flungHit(sim, m, { part, v: ev.speed, J: ev.impulse, surface: 'wood', at, normal: ev.normal, kind: floorish ? 'fall' : 'throw', mass: PART_MASS[part.replace(/[LR]$/, '')] ?? 5, contact: 0.12, bruise: trunk, event: heard, name: floorish ? 'a man thrown down on the deck' : 'a man thrown against the bulwark' });
+    }
   }
 }
 
@@ -250,6 +280,7 @@ export function dropBody(m) {
     }
   }
   m.body = null;
+  restoreBody(m);
 }
 
 /** For the tests: the bodies falling on a ship now. */

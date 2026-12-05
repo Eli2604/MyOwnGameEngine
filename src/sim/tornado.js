@@ -6,6 +6,7 @@ import { knockBack } from './impact.js';
 import { natureOf, natureRand, findRefuge, dustAt, columnY } from './nature.js';
 import { isGround } from './groundEdit.js';
 import { groundAt as lookup } from './ground.js';
+import { fling } from './flung.js';
 import { timeOf } from './clock.js';
 import { windHeading } from './wind.js';
 
@@ -313,9 +314,7 @@ function release(sim, V, H, now) {
   if (H.type === 'man') {
     const e = H.who;
     e.tornado = null;
-    const L = Math.hypot(v[0], v[2]) || 1;
-    e.thrown = { kind: 'tornado', phase: 'air', at: 0, start: now, dir: [v[0] / L, v[2] / L], c: [e.p[0], e.p[1] + 0.97, e.p[2]], v, power: 1, from: s.p0[1], downUntil: now + 3, rolled: 0, walls: 0, landings: 0 };
-    e.limp = { v: v.slice() };
+    fling(sim, e, { v, cause: 'tornado', from: s.p0[1], stun: 3 });
   } else {
     const c = H.who;
     c.tornado = null;

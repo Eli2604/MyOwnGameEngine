@@ -927,7 +927,8 @@ squads; not while held by the dragon, on a rope or aboard a helicopter) and for 
 a render-side world on the voxel grid (`RAGDOLLS.on`). A body the sim throws (ai/thrown.js) is
 where the sim has it: the ragdoll gives the limbs, its hips are put each frame on the thrown
 body's (`m.thrown.c`), so the drawn man does not stay behind on the drawn world's voxels while the
-sim has him land metres on.
+sim has him land metres on. Near the camera the sim's own ragdoll has him and its bones are drawn
+([A body flung](#a-body-flung-simflungjs-plan3-ek)).
 
 **Thrown out of a car** (sim/bodyRagdoll.js) the body is a ragdoll in the simulation itself, not
 the render side's: `throwBody` builds the rig's ragdoll (`humanRagdollSpec`, 80 kg, 4 substeps of
@@ -1326,6 +1327,80 @@ their plain decay (no BC given them), the wind is the caller's to give (only the
 
 **Measured** (node, the same scene before and after, interleaved runs, `%TEMP%/claude/blastRays-work/bench.mjs`):
 see PLAN3 EF.
+
+## A body flung (sim/flung.js; PLAN3 EK)
+
+Every man thrown, blasted, crashed, fallen or knocked off goes through one way in and one step: a
+hip throw (ai/melee.js, its clip held to the release), a blast's throw (sim/bodyHarm.js
+`blastThrow`, through sim/blast.js), the gravity push and a fall out of a gravity zone
+(sim/zoneBodies.js), telekinesis let go (ai/telekinesis.js), a tornado's throw (sim/tornado.js), a
+driver out through his windscreen (sim/occupants.js), a seaman struck down or thrown about his deck
+(ship/deckRagdoll.js). One record (`m.thrown`), two bodies:
+
+| tier | where | what moves him |
+|---|---|---|
+| `point` | far from the camera (`w.eye` past `FLUNG.near`), no camera (node, a stage), or the jointed ones all taken | ai/thrown.js `stepThrown` on the voxels (sim/thrown.js): his middle `c`, `v`, and his orientation `tilt` (pitched towards `dir` about his left-right axis, his facing `yaw` kept) turning at `spin`; off walls, down ledges, rolling and sliding to a stop; a few voxel lookups a step |
+| `joints` | within `FLUNG.near` (30 m) of the camera, at most `FLUNG.joints` (4) at once | the jointed ragdoll (physics/ragdoll.js, the rig's eleven capsules) in the sim's physics world (sim/bodyRagdoll.js `jointsAt`), `m.thrown.c`/`v`/`phase`/`rolled`/walls/landings kept from its pelvis |
+| `cabin` | a car's cabin (`car`): always | the same ragdoll with the cabin a kinematic hull moved with the car (`throwBody`) |
+| `deck`, `laid` | a ship's deck (`on`): within `DECK_RAG.near` of the eye, else laid at once | the ragdoll in her frame (her gravity as she rolls), her decks and bulwarks as boxes |
+
+```js
+import { fling, stepFlung, flungHit, standUp, FLUNG } from '../sim/flung.js';
+
+fling(sim, m, { v: [4, 3, 0], cause: 'blast', stun: 3 });              // the open: point or joints by the camera
+fling(sim, m, { car, seat, dv, cause: 'crash', onGlass });              // out through a windscreen
+fling(sim, m, { on: ship, ship: F, at, v: push, cause: 'deck' });       // down on a deck (her frame)
+startFlung(m, { v, cause: 'telekinesis', from }, now);                  // ai/thrown.js: the record alone (pure)
+```
+
+- **`fling(sim, m, o)`**: `v` (m/s, world), `spin` (rad/s; default from his speed), `tilt`, `at` (his
+  middle; else over his feet), `from` (the floor he went from: a drop counts from it), `cause`
+  (`blast`, `crash`, `throw`, `fall`, `tornado`, `push`, `telekinesis`, `deck`, ...), `kind` (a
+  throw's: its own landing is no harm), `stun` (s down at least), `phase` (`air` | `ground`:
+  sliding on), `quiet` (no `flung` event: the caller has its own, `blastThrown`). → the record
+  (`m.thrown`, or `m.body` for a cabin's or a deck's).
+- **`stepFlung(sim, dt)`** (sim/simulation.js, every step): the hand-offs, the point bodies
+  (sim/thrown.js `stepPointBodies`, was `stepThrownMen`), the plunges, the jointed bodies
+  (bodyRagdoll's `stepThrownBodies`, once a step: sim/occupants.js calls it too). `stepFlungOn(sim,
+  F, dt)`: a ship's men (ship/frigateWorld.js).
+- **The hand-off**: a point body in the air or sliding that comes within `FLUNG.near` → the ragdoll,
+  posed from his middle, tilt and facing, every part at his `v` plus `spin` about his axis; a ragdoll
+  the camera leaves (past `FLUNG.far`, 42 m) or that comes down into water deep enough
+  (`PLUNGE.minDepth`) → the point body from its pelvis (into the water sim/thrown.js plunges him:
+  sim/waterBody.js `startPlunge`, `intoWater`); a ragdoll come to rest → the point body lying. A
+  hip throw is the point body from its release (its clip before it), handed over there if near.
+- **One landing**: the ground under him as anything that lands finds it (sim/ground.js `groundAt`,
+  `through: 'trees,plants,grass'`, ice that bears 85 kg): a deck, a car's roof, rubble; a ship's men in
+  her frame.
+- **One rule of harm** (`flungHit(sim, m, hit)` → `{ harm, injuries }`): each impact on the part that
+  takes it (the point body: his chest into a wall; on a landing the part his tilt brings down,
+  `landingPart`: flat on his back or front the chest, the load spread ×`FLUNG.flat`; feet first a
+  shin; head first the head; the ragdoll: the part its contact is on) is (1) the anatomy's
+  (sim/injury.js `blow`: the part's injuries by its speed into the surface, softened by what it is),
+  and (2) the impact's bruising (sim/impact.js: the energy past what a body shrugs off, onto the ground
+  a `fall`, against a wall a `throw`; the whole body's mass for the point body, the part's for the
+  ragdoll, only its trunk bruising); a throw's own landing (a break-fall, `ownLanding(kind)`) taken
+  off both. `applyHarm(sim, m, hp, injuries, pos)`: the hp through the AI's damage for its men, his
+  health no more than the injuries' ISS leaves (`healthOf`); dead of either: `killed` and
+  `enemyDown`. A ragdoll's contact over `FLUNG.eventSpeed` (2.5 m/s, `eventGap` 0.15 s apart) is an
+  `impact` event (heard; a ship's at its place in the world).
+- **Getting up** (`standUp(sim, m, hurt)`): the point body's lying done (at least 1.2 s, or his
+  stun; a crash victim 6 s): up (`getUp`, dazed through it), or hurt badly (health under
+  `FLUNG.hurt` 30, or critically injured) down `FLUNG.down` (20) s (`woundedDown`). A crash victim
+  critically hurt stays in the physics, stirring; the dead lie as they came to rest.
+- **His own body**: `m.body` is also a man's anatomical body (sim/body.js, `'bare'`): the flung
+  bones replace it while he is flung (`holdBody`) and it comes back when he gets up
+  (`restoreBody`); before EK a crash victim or a seaman lost his.
+- **Drawn**: `m.body.bones` (a ragdoll's) or, for a point body, `pointBones(m)` (sim/bodyRagdoll.js:
+  the rest pose turned by his tilt and facing): the stand-ins while the figures load
+  (render/enemies.js) no longer show a thrown man flying upright.
+- **Events**: `flung` `{ cause, tier, v }`, the impacts, `injured`/`killed` (the cabin's at rest),
+  `fellInWater`, `flungUp` `{ hurt }`.
+
+test/flungBody.test.js: no camera, the point body only; near, the ragdoll and back lying, his own
+body back; the hand-off both ways where he was and as fast; at most `FLUNG.joints`; the same blow the
+same harm, soft hits nothing, a break-fall no harm, critically hurt he stays down; the hip throw's
+turn to his back; into deep water from the ragdoll; a ship's man laid far off, a ragdoll near.
 
 ## One line simulation: ropes, cables, chains and cloth (PLAN3 EG)
 

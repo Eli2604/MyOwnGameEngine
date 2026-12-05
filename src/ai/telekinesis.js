@@ -1,5 +1,6 @@
 import { knows } from './skills.js';
 import { FOCUS_MAX } from './magic.js';
+import { startFlung } from './thrown.js';
 
 /**
  * Telekinesis (docs/plans/PLAN1.md 3b): a rigid body in sight (physics/body.js: debris, a crate, a part torn
@@ -124,10 +125,9 @@ export function release(m, o = {}) {
     // into the air as a thrown man: down from where he is held (dropped), or flung along the aim
     const d = aimOf(m);
     const v = o.throw ? Math.min(o.throw, (MAX_KG[tk.level] * 12) / (P.mass ?? BODY_KG)) : 0;
-    const c = [P.p[0], P.p[1] + 0.97, P.p[2]];
-    const L = Math.hypot(d[0], d[2]) || 1;
-    P.thrown = { kind: 'telekinesis', phase: 'air', at: 0, start: 0, dir: [d[0] / L, d[2] / L], c, v: [d[0] * v, d[1] * v + (v ? 1.5 : 0), d[2] * v], power: 1, from: tk.floor, downUntil: (P.stunnedUntil ?? 0) + 2, rolled: 0, walls: 0, landings: 0 };
-    P.limp = { v: P.thrown.v.slice() };
+    // (a flung body: sim/flung.js steps it, near the camera as a ragdoll; its record ai/thrown.js startFlung)
+    startFlung(P, { v: [d[0] * v, d[1] * v + (v ? 1.5 : 0), d[2] * v], cause: 'telekinesis', from: tk.floor, stun: 2 }, P.stunnedUntil ?? 0);
+    if (Math.hypot(d[0], d[2]) > 1e-6) P.thrown.dir = [d[0] / Math.hypot(d[0], d[2]), d[2] / Math.hypot(d[0], d[2])];
     return P;
   }
   const b = tk.body;

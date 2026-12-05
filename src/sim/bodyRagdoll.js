@@ -5,9 +5,12 @@ import { qmul, qaxis, qrot } from '../physics/math.js';
 import { carToWorld, carRot } from './carPhysics.js';
 import { windscreenOf, windscreenPoint } from './crashGlass.js';
 import { crushAll, dimsOf } from './crashDeform.js';
-import { blow, graze, outcome, healthOf, injuryList, dashInjuries } from './injury.js';
+import { blow, graze, outcome, injuryList, dashInjuries, PART_MASS } from './injury.js';
 import { zonePhysics } from './timeZones.js';
 import { waterForces } from './waterBody.js';
+import { groundAt } from './ground.js';
+import { startFlung, BODY as POINT } from '../ai/thrown.js';
+import { flungHit, applyHarm, holdBody, restoreBody, FLUNG } from './flung.js';
 
 /**
  * A man's body thrown by the sim as an articulated ragdoll (physics/ragdoll.js: his pelvis, torso,
@@ -44,7 +47,14 @@ import { waterForces } from './waterBody.js';
  * cloned carries none of it).
  *
  *   throwBody(sim, m, { car, seat, dv, onGlass }) → the body (m.body)
- *   stepThrownBodies(sim, dt)                            every simulation step (cheap with none)
+ *   jointsAt(sim, m, { c, v, spin, tilt, yaw })   a flung man in the open taken over (sim/flung.js's hand-off)
+ *   stepThrownBodies(sim, dt)                     every simulation step (once a step; cheap with none)
+ *
+ * The jointed body of sim/flung.js (PLAN3 EK): its impacts go through flung.js flungHit (the one
+ * rule of harm); one in the open (E.open: blasted, thrown, knocked off near the camera) keeps his
+ * point record (m.thrown, tier 'joints') where its pelvis is, its walls and landings counted on it,
+ * and come to rest hands him back to it lying (sim/flung.js standUp gets him up); a crash victim at
+ * rest, not dead nor critically hurt, is handed to the same lying record (up after RAG.upAfter s).
  */
 
 /** The operator rig's rest bone positions (operator/rig.js REST, its feet at the origin, facing +z; test/bodyRagdoll.test.js keeps them the same). */
@@ -101,6 +111,8 @@ export function carQuat(c) {
 }
 /** A figure's turn in a car (his +z along its +x): the car's, then a quarter turn about its up. */
 const figQuat = (c) => qmul([0, 0, 0, 1], carQuat(c), qaxis([0, 0, 0, 1], Y, Math.PI / 2));
+
+const stepped = new WeakMap(); // (the bodies' physics stepped once a simulation step: sim/flung.js and sim/occupants.js both call)
 
 /** The world of bodies of a sim's world: its physics, its collider, the bodies in it. */
 function stateOf(sim) {
@@ -267,13 +279,101 @@ export function throwBody(sim, m, { car: c, seat: s, dv = 0, onGlass = null }) {
   const hull = carHull(S.pw, c, { wheel: false });
   const E = { m, rd, hull, car: c, t: 0, quiet: 0, grounded: false, next: 0 };
   S.list.push(E);
-  m.body = { bones: bonesOf(rd), t: 0, still: false, state: 'unhurt', car: c.id ?? c.label ?? 'car', v0: vOf('spine') };
+  holdBody(m);
+  m.body = { bones: bonesOf(rd), t: 0, still: false, state: 'unhurt', car: c.id ?? c.label ?? 'car', v0: vOf('spine'), flung: true, inPhysics: true };
   // the pulse's blows: his knees, his chest; his head through the glass where it is now
   const now = w.time ?? 0;
   hurt(sim, E, dashInjuries(m, dv, { drive: !!s.drive, t: now, head: false }));
   const head = rd.bodies.head;
   hurt(sim, E, blow(m, 'head', { v: dv * THROUGH.keep.neck, J: head.mass * WINDSCREEN.slows, surface: 'glass', along: 0.2, at: head.pos.slice(), t: now }));
   return m.body;
+}
+
+/**
+ * A man flung in the open taken over by the jointed body (sim/flung.js's hand-off): his rest pose
+ * turned to his facing (yaw) and pitched `tilt` towards where he goes (dir) about his left-right
+ * axis, his middle (hips) at c, every part moving at v and turning at `spin` about that axis.
+ * → the entry (E.open), m.body his bones.
+ */
+export function jointsAt(sim, m, { c, v, spin = 0, tilt = 0, dir = null, yaw = 0 }) {
+  const S = stateOf(sim);
+  const { axis, q } = turnOf(tilt, dir, yaw);
+  const hips = [c[0], c[1], c[2]];
+  const pose = (bone) => ({ position: add3(hips, qrot([0, 0, 0], q, sub3(REST[bone] ?? REST.hips, REST.hips))), quaternion: q.slice() });
+  const om = axis.map((a) => a * spin);
+  const vOf = (bone) => {
+    const r = sub3(pose(bone).position, hips);
+    return [v[0] + om[1] * r[2] - om[2] * r[1], v[1] + om[2] * r[0] - om[0] * r[2], v[2] + om[0] * r[1] - om[1] * r[0]];
+  };
+  // (not into the ground: lifted out of it as far as any part is in it)
+  let under = 0;
+  for (const b of Object.keys(REST)) {
+    const p = pose(b).position;
+    under = Math.max(under, groundUnder(S, sim.world, p) + 0.12 - p[1]);
+  }
+  if (under > 0) hips[1] += under;
+  const rd = createRagdoll(S.pw, BODY_SPEC, { pose, velocity: vOf, mass: m.mass ?? RAG.mass });
+  for (const b of Object.values(rd.bodies)) b.userData.person = m;
+  const E = { m, rd, hull: null, car: null, open: true, t: 0, quiet: 0, grounded: false, air: true, next: 0, heard: -Infinity };
+  S.list.push(E);
+  holdBody(m);
+  m.body = { bones: bonesOf(rd), t: 0, still: false, state: m.injuries?.length ? outcome(m).state : 'unhurt', flung: true, inPhysics: true };
+  return E;
+}
+
+/** His turn: facing yaw, pitched tilt towards dir about his left-right axis (up × dir). */
+function turnOf(tilt, dir, yaw) {
+  const d = dir ?? [Math.sin(yaw), Math.cos(yaw)];
+  const axis = [d[1], 0, -d[0]];
+  return { axis, q: qmul([0, 0, 0, 1], qaxis([0, 0, 0, 1], axis, tilt), qaxis([0, 0, 0, 1], Y, yaw)) };
+}
+
+/**
+ * A point body's bones (no physics: his rest pose turned to his tilt and facing round his middle),
+ * as m.body.bones are, for the stand-ins that pose from bones (render/enemies.js: while the figures
+ * load a man thrown no longer flies upright). null when he is not flung as a point body.
+ */
+export function pointBones(m) {
+  const T = m?.thrown;
+  if (!T?.c || T.tier === 'joints' || T.phase === 'held') return null;
+  const { q } = turnOf(T.tilt ?? 0, T.dir, m.yaw ?? 0);
+  const out = {};
+  for (const [bone, r] of Object.entries(REST)) out[bone] = { p: add3(T.c, qrot([0, 0, 0], q, sub3(r, REST.hips))), q };
+  return out;
+}
+
+/** The jointed bodies of a sim (with m: his entry, or null). */
+export function jointsOf(sim, m) {
+  const L = STATE.get(sim.world)?.list ?? [];
+  return m === undefined ? L : L.find((E) => E.m === m) ?? null;
+}
+
+/**
+ * The point body takes him back from the physics (sim/flung.js: the camera gone, water ahead, at
+ * rest): his record from the pelvis (phase: as given, or by whether he is on the ground; 'lying'
+ * come to rest), the ragdoll out of the physics (its bones kept on m.body while he lies).
+ */
+export function toPointFrom(sim, E, phase = null) {
+  const m = E.m, w = sim.world, now = w.time ?? 0;
+  const S = STATE.get(w);
+  const pel = E.rd.bodies.pelvis, p = pel.pos, v = pel.vel;
+  const floor = groundUnder(S, w, p);
+  const ph = phase ?? (E.grounded && Math.abs(v[1]) < 1 && p[1] - floor < 0.5 ? 'ground' : 'air');
+  const T = m.thrown ?? startFlung(m, { cause: 'crash', stun: RAG.upAfter }, now);
+  T.tier = 'point';
+  T.phase = ph;
+  T.c = [p[0], Math.max(p[1], floor + POINT.lie), p[2]];
+  T.v = ph === 'lying' ? [0, 0, 0] : v.slice();
+  T.from = floor;
+  if (ph === 'lying') {
+    T.lieUntil = Math.max(now + 1.2, T.downUntil ?? now);
+    T.spin = 0;
+  }
+  m.limp = { v: T.v.slice() };
+  m.body.bones = bonesOf(E.rd);
+  m.body.inPhysics = false;
+  drop(sim, E);
+  return T;
 }
 
 /** Each part's bone frame now (plain arrays, for the drawing and the tests). */
@@ -291,13 +391,15 @@ export function stepThrownBodies(sim, dt) {
   const S = STATE.get(sim.world);
   if (!S || !S.list.length || dt <= 0) return;
   const w = sim.world, pw = S.pw;
+  if (stepped.get(S) === (w.time ?? 0)) return;
+  stepped.set(S, w.time ?? 0);
   // (in a gravity zone the limbs float or are pulled its way; in a time zone they move at its rate: sim/timeZones.js)
   if (w.gravityZones || w.timeZones) zonePhysics(pw, w);
   // (in the water: Archimedes and its drag on each part, the splash going in: sim/waterBody.js)
   waterForces(pw, w);
   S.acc += dt;
   let n = 0;
-  while (S.acc >= RAG.fixedDt - 1e-9 && n++ < 8) {
+  while (S.acc >= RAG.fixedDt - 1e-9 && n++ < 15) { // (up to a quarter second a step: a test's or a slow frame's)
     S.acc -= RAG.fixedDt;
     // the cars' cabins where the cars are (kinematic: moved to their pose over the step)
     for (const E of S.list) if (E.hull) E.hull.setKinematicTarget([E.car.x, E.car.y ?? 0, E.car.z], carQuat(E.car), RAG.fixedDt);
@@ -312,6 +414,7 @@ export function stepThrownBodies(sim, dt) {
       if (!part || !m) continue;
       const E = S.list.find((q) => q.m === m);
       if (!E) continue;
+      if (other?.userData?.person === m) continue; // (his own parts against each other: no blow)
       const surface = other?.userData?.car ? 'steel' : other ? ev.materials[other === ev.a ? 0 : 1] : ev.materials.find((x) => x !== 'flesh') ?? 'stone';
       if (!other?.userData?.car) E.grounded = true;
       let along = 0;
@@ -320,26 +423,35 @@ export function stepThrownBodies(sim, dt) {
         const d = sub3(E.rd.bodies.head.pos, E.rd.bodies.torso.pos);
         along = Math.abs(dot3(d, ev.normal)) / (len3(d) || 1);
       }
-      hurt(sim, E, blow(m, part, { v: ev.speed, J: ev.impulse, surface, along, at: ev.point, t: w.time ?? 0 }));
+      // (the one rule, sim/flung.js: the part's injuries, the trunk's bruising; onto the ground a fall, else a blow against a wall)
+      const floorish = Math.abs(ev.normal?.[1] ?? 1) > 0.6;
+      const now = w.time ?? 0;
+      const heard = ev.speed >= FLUNG.eventSpeed && now - (E.heard ?? -Infinity) >= FLUNG.eventGap;
+      if (heard) E.heard = now;
+      const trunk = part === 'torso' || part === 'pelvis' || part === 'head';
+      const own = trunk && floorish && E.own ? E.own : 0;
+      const r = flungHit(sim, m, { part, v: ev.speed, J: ev.impulse, surface, along, at: ev.point, normal: ev.normal, kind: floorish ? 'fall' : 'throw', mass: PART_MASS[part.replace(/[LR]$/, '')] ?? 5, contact: 0.12, own, bruise: trunk, event: heard, name: floorish ? 'a body flung down' : 'a body flung against a wall' });
+      // (one in the open: his walls and landings on his record, as the point body counts them)
+      const T = E.open ? m.thrown : null;
+      if (T && trunk && ev.speed > 0.6) {
+        if (floorish && E.air) {
+          T.landings = (T.landings ?? 0) + 1;
+          T.landHurt = (T.landHurt ?? 0) + r.harm;
+          E.air = false;
+          E.own = 0;
+        } else if (!floorish && !other?.userData?.car) {
+          T.walls = (T.walls ?? 0) + 1;
+          T.hitWall = (T.hitWall ?? 0) + 1;
+        }
+      }
     }
   }
   for (const E of S.list.slice()) settle(sim, S, E, dt);
 }
 
-/** Injuries done: his health and state from them all; dead, the news of it. */
+/** Injuries done (sim/flung.js applyHarm: his health and state from them all; dead, the news of it). */
 function hurt(sim, E, injuries) {
-  if (!injuries.length) return;
-  const m = E.m, w = sim.world;
-  const O = outcome(m);
-  m.body.state = O.state;
-  m.health = Math.min(m.health ?? 100, healthOf(O.iss));
-  if (O.state === 'dead' && !m.dead) {
-    m.dead = true;
-    m.health = 0;
-    const worst = [...m.injuries].sort((a, b) => b.ais - a.ais)[0];
-    const ev = { type: 'killed', pos: E.rd.bodies.pelvis.pos.slice(), time: w.time ?? 0, name: m.name ?? 'a man', cause: worst?.what ?? 'injuries', injuries: injuryList(m) };
-    (w.events ??= []).push(ev, { type: 'enemyDown', pos: ev.pos.slice(), time: ev.time, name: m.name ?? 'enemy' });
-  }
+  if (injuries.length) applyHarm(sim, E.m, 0, injuries, E.rd.bodies.pelvis.pos);
 }
 
 /** After the physics: where he is now (his bones, m.p), the skin grazed sliding, his rest. */
@@ -349,10 +461,19 @@ function settle(sim, S, E, dt) {
   m.body.t = E.t;
   m.body.bones = bonesOf(rd);
   const pel = rd.bodies.pelvis.pos;
-  const floor = groundUnder(S, pel);
+  const floor = groundUnder(S, w, pel);
   m.p = [pel[0], floor, pel[2]];
   const hp = rd.bodies.head.pos;
-  m.yaw = Math.atan2(hp[0] - pel[0], hp[2] - pel[2]);
+  if (!E.open) m.yaw = Math.atan2(hp[0] - pel[0], hp[2] - pel[2]);
+  // (one in the open: his record where his pelvis is; in the air again off a ledge)
+  if (E.open && m.thrown) {
+    m.thrown.c = pel.slice();
+    m.thrown.v = rd.bodies.pelvis.vel.slice();
+    if (m.limp) m.limp.v = m.thrown.v.slice();
+    if (pel[1] - floor > 0.6) E.air = true;
+    m.thrown.phase = E.air ? 'air' : 'ground';
+    if (!E.air) m.thrown.rolled = (m.thrown.rolled ?? 0) + Math.hypot(m.thrown.v[0], m.thrown.v[2]) * dt;
+  }
   if (m.ejected) {
     m.ejected.t = E.t;
     if (E.grounded && !m.ejected.landed) {
@@ -363,13 +484,21 @@ function settle(sim, S, E, dt) {
   // sliding along the ground: the skin of what slides
   for (const [part, b] of Object.entries(rd.bodies)) {
     const r = b.shape.radius ?? 0.1;
-    if (b.pos[1] - r - groundUnder(S, b.pos) > 0.06) continue;
+    if (b.pos[1] - r - groundUnder(S, w, b.pos) > 0.06) continue;
     const vh = Math.hypot(b.vel[0], b.vel[2]);
     if (vh > 3) hurt(sim, E, graze(m, part, vh, w.time ?? 0));
   }
   if (m.body.still) return stir(sim, E);
   E.quiet = rd.maxSpeed() < RAG.restSpeed ? E.quiet + dt : 0;
   if (E.quiet < RAG.restTime && E.t < RAG.maxAge) return;
+  // one in the open at rest: back to his point record, lying (sim/flung.js standUp gets him up, or not)
+  if (E.open) {
+    m.body.still = true;
+    m.body.restAt = w.time ?? 0;
+    m.body.state = m.injuries?.length ? outcome(m).state : 'unhurt';
+    toPointFrom(sim, E, 'lying');
+    return;
+  }
   // at rest: the cabin's body goes (unless he lies on the car); how he is decides what next
   m.body.still = true;
   m.body.restAt = w.time ?? 0;
@@ -386,7 +515,13 @@ function settle(sim, S, E, dt) {
     if (O.state !== 'unhurt') (w.events ??= []).push({ type: 'injured', pos: m.p.slice(), time: w.time ?? 0, name: m.name ?? 'a man', state: O.state, iss: O.iss, injuries: injuryList(m) });
   }
   if (m.dead || O.state === 'critical') E.next = (w.time ?? 0) + 2;
-  else E.upAt = (w.time ?? 0) + RAG.upAfter;
+  else {
+    // (well enough to get up: handed to the point record lying, up after RAG.upAfter s by the one rule: sim/flung.js standUp)
+    startFlung(m, { cause: 'crash', phase: 'lying', at: [pel[0], floor + POINT.lie, pel[2]], from: floor, stun: RAG.upAfter }, w.time ?? 0);
+    m.limp = null;
+    if (!E.hull) toPointFrom(sim, E, 'lying');
+    else E.upAt = (w.time ?? 0) + RAG.upAfter; // (lying on the car: in the physics on its cabin till he is up)
+  }
 }
 
 /**
@@ -396,12 +531,11 @@ function settle(sim, S, E, dt) {
 function stir(sim, E) {
   const m = E.m, w = sim.world, now = w.time ?? 0;
   if (m.dead) return E.hull ? undefined : drop(sim, E); // (lying on the car: in the physics still, on its cabin)
-  if (E.upAt != null && now >= E.upAt) {
+  if (E.upAt != null && (now >= E.upAt || !m.thrown)) {
+    // (up off the car: sim/flung.js standUp has him, his body out of the physics)
+    m.body.inPhysics = false;
     drop(sim, E);
-    m.body = null;
-    m.ejected = null;
-    m.anim = 'getUp';
-    m.animT = now;
+    if (!m.thrown) restoreBody(m);
     return;
   }
   if (now < E.next) return;
@@ -423,23 +557,26 @@ function onCar(E) {
   });
 }
 
+/** One in the open taken from the flight by something else (seized, held, his record gone): out of the physics. */
+export function dropJoints(sim, E) {
+  drop(sim, E);
+}
+
 /** The body out of the physics (lying where it is; its pose kept on m.body). */
 function drop(sim, E) {
   const S = STATE.get(sim.world);
   if (!S) return;
+  if (E.m.body?.bones) E.m.body.inPhysics = false;
   if (E.hull) S.pw.removeBody(E.hull);
   E.rd.remove();
   S.list.splice(S.list.indexOf(E), 1);
 }
 
-/** The top of the ground under p (the collider's solid cells; none: y = 0). */
-function groundUnder(S, p) {
-  const C = S.grid;
-  if (!C) return 0;
-  const h = C.h;
-  const ix = Math.floor(p[0] / h), iz = Math.floor(p[2] / h);
-  for (let iy = Math.min(C.ny - 1, Math.floor(p[1] / h)); iy >= 0; iy--) if (C.solid(ix, iy, iz)) return (iy + 1) * h;
-  return 0;
+/** The top of the ground under p (sim/ground.js groundAt, as anything that lands finds it; no voxel world: y = 0). */
+function groundUnder(S, w, p) {
+  if (!S?.grid || !w.mat) return 0;
+  // (the car's own voxels seen through, as the physics' collider does: its cabin is the kinematic hull)
+  return groundAt(w, p[0], p[2], { from: p[1] + 0.05, through: 'vehicles,trees,plants,grass', load: RAG.mass })?.y ?? 0;
 }
 
 /** For the tests: the physics of a body (its parts' bodies by name). */

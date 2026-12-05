@@ -36,7 +36,7 @@ two, **M** a week, **L** more (a phase of its own).
 | 17 | [Clock, day and sun](#17-clock-day-and-sun-p3-s) | ~~3 `clockOf`, `hourOf`, a fixed 7–19 day, `sunNow` probing 6 places~~ Done (EH: sim/clock.js `timeOf`) | P3 | S |
 | 18 | [Wind at a point](#18-wind-at-a-point-p3-s) | ~~~89 direct reads of `windSpeed`/`windDir`; 6 wind functions, the general one in editor/~~ Done (EH: sim/wind.js `windAt`) | P3 | S |
 | 19 | [Vehicle engine voices](#19-vehicle-engine-voices-p3-s) | ~~3 near-copies (boat, car, heli voices)~~ Done (EH: audio/vehicleVoices.js) | P3 | S |
-| 20 | [A body flung](#20-a-body-flung-p3-m) | 3 flight models (sim/thrown.js, bodyRagdoll throwBody, deckRagdoll) | P3 | M |
+| 20 | [A body flung](#20-a-body-flung-p3-m) | ~~3 flight models (sim/thrown.js, bodyRagdoll throwBody, deckRagdoll)~~ Done (EK: sim/flung.js) | P3 | M |
 | 21 | [Poses and frames](#21-poses-and-frames-p3-m) | ~10 per-kind `xToWorld`/`worldToX`/`xRot` | P3 | M |
 | 22 | [Worker pools](#22-worker-pools-p3-s) | ~~8 worker factories, each its own pool~~ Done (EH: ui/workers.js) | P3 | S |
 | 23 | [Editor panel helpers](#23-editor-panel-helpers-p3-s) | ~~`el()` ×8, `mk()` ×32, `slider()` ×9~~ Done (EH: ui/dom.js); `navPane` used by 2 | P3 | S |
@@ -666,6 +666,14 @@ TODO "a hip-thrown man flies upright while the figures load". DX left "a shove d
 a ragdoll". **Fix:** one `fling(sim, e, J)` over bodyRagdoll's physics ragdoll (the voxel step kept
 as its fallback without the physics world). **Not in EH** (`smallMerges` did the other small merges): three
 models with their own worlds (the voxels, a car's cabin in the physics world, a ship's frame); a phase of its own.
+**Done (EK, `flungBody`):** sim/flung.js `fling(sim, m, o)` and `stepFlung`: one record (`m.thrown`), the point
+body (ai/thrown.js, now with his orientation) far from the camera, the jointed ragdoll (sim/bodyRagdoll.js `jointsAt`)
+within 30 m of it and always in a car's cabin or on a ship's deck (ship/deckRagdoll.js in her frame); one hand-off
+each way (the camera, deep water, at rest); one landing on `groundAt`; one rule of harm (`flungHit`: the anatomy's
+blow on the part and the impact's bruising, a throw's own landing off both); one getting up (`standUp`); a man's own
+`m.body` kept while he is flung. See [physics-and-sound.md](physics-and-sound.md#a-body-flung-simflungjs-plan3-ek).
+Left: the kraken's snatched men are still their own world-frame ragdolls (held, then let go into the sea); a shove
+(DX) is still a knock-back, not a fling.
 
 ## 21. Poses and frames (P3, M)
 

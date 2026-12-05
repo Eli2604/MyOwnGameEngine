@@ -2611,9 +2611,9 @@ What the people and the AI do not do yet, and what still looks wrong (moved from
   blast's puffs are what shows) and a sandstorm's dust is the sand's flux where he stands; you do not see
   your own shimmer; the unseen without the post pass are hidden still and seen running; the AI does not
   shield its eyes from a flash or put goggles on in a storm.
-- While the figures load (render/enemies.js: the low-poly stand-ins, render/crowdFigures.js), a man
-  thrown by a throw flies upright (one thrown out of a car is posed from his ragdoll's bones,
-  `posePlain`; a seated or climbing man sits or climbs: only the hip-thrown are left).
+- ~~While the figures load (render/enemies.js: the low-poly stand-ins, render/crowdFigures.js), a man
+  thrown by a throw flies upright~~ (PLAN3 EK: a flung man's stand-in is posed from his body, the
+  ragdoll's bones near the camera, his point body's tilt far off: sim/bodyRagdoll.js `pointBones`).
 - The full figures take minutes to come in headless on the loaded workstation (their sculpt's
   results wait for the page's main thread; [people-and-ai.md](#while-the-figures-load-the-stand-ins-rendercrowdfiguresjs)):
   a still taken on a fixed time shows the stand-ins. Wait on `window.fire.figures().ready` (the

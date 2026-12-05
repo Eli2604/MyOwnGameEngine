@@ -11,7 +11,7 @@ import { Pilot } from './frigatePilot.js';
 import { shipToWorld, worldToShip, pointVelocity, makeHullBody } from './hullDynamics.js';
 import { hullStruck } from './shipDamage.js';
 import { stepBattle, shotThroughRigs } from './battle.js';
-import { stepDeckBodies } from './deckRagdoll.js';
+import { stepFlungOn } from '../sim/flung.js';
 import { swellFn } from '../sim/swells.js';
 import { wadFire, stepShipFire } from './shipFire.js';
 import { stepShipParts, arrowAboard, blastAboard } from './shipParts.js';
@@ -123,7 +123,7 @@ export function stepFrigates(sim, dt) {
     if (F.fires?.length) stepShipFire(sim, F, dt);
     // her rigging, masts, sails, rudder, load and wreckage piece by piece (src/ship/shipParts.js)
     if (F.mode !== 'berth') stepShipParts(sim, F, dt);
-    stepDeckBodies(sim, F, dt);
+    stepFlungOn(sim, F, dt); // (her men down on her decks: src/ship/deckRagdoll.js through sim/flung.js)
     for (const e of ship.fx) {
       if (e.id <= F.seen) continue;
       if (e.kind === 'muzzle') {
