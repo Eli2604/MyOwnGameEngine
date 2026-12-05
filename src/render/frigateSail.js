@@ -10,6 +10,7 @@ import { setHoles, setTorn, setLaunchAway, launchModel, tearMaterial, grapnelLin
 import { boatPlaces, rowPhase, BOAT_STROKE } from '../ship/tactics.js';
 import { driveWreckage, dangling } from './shipWreckage.js';
 import { RigPointLight } from './lightRig.js';
+import { mat } from './materials.js';
 
 /**
  * The frigate's drawing (render/frigate.js FrigateDrawing) following her simulation
@@ -270,8 +271,8 @@ function straight(a, b, len) {
 
 function makeCable(d) {
   const geo = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).translate(0, 0.5, 0);
-  const mat = new THREE.MeshStandardMaterial({ color: 0x6b5638, roughness: 0.9 });
-  const m = new THREE.InstancedMesh(geo, mat, 23);
+  const cableMat = mat('rope', { color: 0x6b5638, rough: 0.9, maps: false });
+  const m = new THREE.InstancedMesh(geo, cableMat, 23);
   m.name = 'frigate:cable';
   m.frustumCulled = false;
   m.castShadow = true;
@@ -405,7 +406,7 @@ function boatOars(LM, Bt) {
     }
     g.setAttribute('position', new THREE.BufferAttribute(P, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
-    M = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0x9a7a52, roughness: 0.75 }), 12);
+    M = new THREE.InstancedMesh(g, mat('wood', { color: 0x9a7a52, rough: 0.75, wear: 0.2 }), 12);
     M.name = 'frigate:launch oars';
     M.frustumCulled = false;
     M.castShadow = true;
@@ -440,13 +441,13 @@ function makeFx(parent) {
   const puffs = new Puffs(root, 600);
   const light = new RigPointLight(0xffb070, 0, 80, 2);
   root.add(light);
-  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(0.066, 8, 6), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.5, metalness: 0.6 }), 32);
+  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(0.066, 8, 6), mat('iron', { color: 0x1a1a1a, rough: 0.5 }), 32);
   balls.frustumCulled = false;
   balls.count = 0;
   root.add(balls);
   // (the boats she puts in the water when she is abandoned: a hull's bowl, open, its inside lighter)
   const boatGeo = new THREE.SphereGeometry(1, 16, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
-  const boats = new THREE.InstancedMesh(boatGeo, new THREE.MeshStandardMaterial({ color: 0x2b2b2b, roughness: 0.8, side: THREE.DoubleSide }), 4);
+  const boats = new THREE.InstancedMesh(boatGeo, mat('woodDark', { color: 0x2b2b2b, rough: 0.8, wet: 0.2, side: THREE.DoubleSide }), 4);
   boats.frustumCulled = false;
   boats.count = 0;
   boats.name = 'frigate:boats';

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { rowBoatHull } from '../sim/buoyancy.js';
 import { thwartsOf, sailRigOf, ROWLOCK_X } from '../models/rowBoat.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * A rowing boat drawn (models/rowBoat.js; render/floats.js puts it in its pose on the water, the
@@ -17,12 +18,12 @@ export function buildRowBoatMesh(params = {}) {
   const group = new THREE.Group();
   const metal = p.material === 'aluminium';
   const grp = p.material === 'grp';
-  const outside = new THREE.MeshStandardMaterial({ color: p.hullColor, roughness: metal ? 0.35 : grp ? 0.3 : 0.6, metalness: metal ? 0.6 : 0, side: THREE.FrontSide });
-  const inside = new THREE.MeshStandardMaterial({ color: p.insideColor, roughness: 0.8, metalness: metal ? 0.5 : 0, side: THREE.BackSide });
-  const stripe = new THREE.MeshStandardMaterial({ color: p.stripeColor, roughness: 0.55, side: THREE.DoubleSide });
-  const wood = new THREE.MeshStandardMaterial({ color: 0xb08a5a, roughness: 0.85 });
-  const oarWood = new THREE.MeshStandardMaterial({ color: 0xc7a874, roughness: 0.7 });
-  const iron = new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 0.5, metalness: 0.7 });
+  const outside = matUnique(metal ? 'paint' : grp ? 'plastic' : 'paint', { color: p.hullColor, rough: metal ? 0.35 : grp ? 0.3 : 0.6, metal: metal ? 0.6 : 0, wear: grp ? 0.1 : 0.3, wet: 0.1, side: THREE.FrontSide });
+  const inside = matUnique(metal ? 'aluminium' : grp ? 'plastic' : 'paint', { color: p.insideColor, rough: 0.8, metal: metal ? 0.5 : 0, wear: 0.3, dirt: 0.2, side: THREE.BackSide });
+  const stripe = matUnique('paint', { color: p.stripeColor, rough: 0.55, wear: 0.2, side: THREE.DoubleSide });
+  const wood = matUnique('wood', { color: 0xb08a5a, rough: 0.85, wear: 0.3 });
+  const oarWood = matUnique('woodPale', { color: 0xc7a874, rough: 0.7 });
+  const iron = mat('iron', { color: 0x3a3632, rough: 0.5 });
   const shadow = (m) => ((m.castShadow = true), (m.receiveShadow = true), m);
 
   // the shell: stations bow to stern, each section from the port sheer down to the keel and up to
@@ -72,7 +73,7 @@ export function buildRowBoatMesh(params = {}) {
     }
     for (let j = n; j >= 0; j--) pts.push(new THREE.Vector2(-pts[j].x, pts[j].y));
     const g = new THREE.ShapeGeometry(new THREE.Shape(pts)).rotateY(Math.PI / 2).translate(x, 0, 0);
-    const t = shadow(new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: p.hullColor, roughness: 0.6, side: THREE.DoubleSide })));
+    const t = shadow(new THREE.Mesh(g, mat('paint', { color: p.hullColor, rough: 0.6, wear: 0.2, side: THREE.DoubleSide })));
     group.add(t);
   }
   // the floorboards
@@ -189,8 +190,8 @@ function buildRig(p, hull, group, { wood, oarWood, iron, shadow, mid }) {
   const kind = p.kind ?? 'row';
   if (kind === 'sail') {
     const r = sailRigOf(p, hull);
-    const alu = new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.35, metalness: 0.7 });
-    const cloth = new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.85, side: THREE.DoubleSide });
+    const alu = mat('aluminium', { color: 0xc8ccd0, rough: 0.35 });
+    const cloth = mat('canvas', { color: 0xf4f1e8, rough: 0.85, side: THREE.DoubleSide });
     const top = r.boomY + r.mast;
     const mast = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, top - hull.keel(r.mastX), 8), alu));
     mast.position.set(r.mastX, (top + hull.keel(r.mastX)) / 2, 0);
@@ -253,7 +254,7 @@ function buildRig(p, hull, group, { wood, oarWood, iron, shadow, mid }) {
     return out;
   }
   if (kind === 'motor' || p.motor === 'outboard') {
-    const body = new THREE.MeshStandardMaterial({ color: 0x1d1f22, roughness: 0.4, metalness: 0.3 });
+    const body = mat('plastic', { color: 0x1d1f22, rough: 0.4 });
     const clamp = new THREE.Group(); // (the clamp on the transom: it tilts about it)
     clamp.position.set(hull.x0 - 0.05, hull.sheer(hull.x0) - 0.02, 0);
     group.add(clamp);

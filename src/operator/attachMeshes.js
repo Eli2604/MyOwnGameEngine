@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { P, WEAPON_STYLE } from './rig.js';
+import { mat } from '../render/materials.js';
 
 /**
  * What is fitted to a figure's weapon (ai/attachments.js), drawn on it: the Rig's stage (rig/
@@ -55,12 +56,12 @@ const boxG = (w, h, d, x, y, z = 0, rz = 0) => {
 
 let MATS = null;
 const mats = () => (MATS ??= {
-  steel: new THREE.MeshStandardMaterial({ color: 0x26292c, roughness: 0.42, metalness: 0.8 }),
-  poly: new THREE.MeshStandardMaterial({ color: 0x1d1e1b, roughness: 0.7, metalness: 0.1 }),
-  lens: new THREE.MeshStandardMaterial({ color: 0x101820, roughness: 0.05, metalness: 0.4, emissive: 0x050a10 }),
+  steel: mat('gunmetal', { color: 0x26292c, rough: 0.42, wear: 0.25 }),
+  poly: mat('plasticMatte', { color: 0x1d1e1b, rough: 0.7 }),
+  lens: mat('glass', { color: 0x101820, rough: 0.05, metal: 0.4, opacity: 1, transparent: false, emissive: 0x050a10 }),
   lamp: new THREE.MeshBasicMaterial({ color: 0xfff4d6 }),
   // (the launcher: anodised olive-grey, so it reads against the rifle's black and tan)
-  gl: new THREE.MeshStandardMaterial({ color: 0x484d3e, roughness: 0.5, metalness: 0.5 }),
+  gl: mat('gunmetal', { color: 0x484d3e, rough: 0.5, metal: 0.5, wear: 0.2 }),
 });
 
 /**

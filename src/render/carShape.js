@@ -4,6 +4,7 @@ import { DASH } from '../models/car.js';
 import { carShapeOf, lerpKeys } from '../sim/carShape.js';
 import { wearRain } from './glassRain.js';
 import { patchShader } from './shaderPatch.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * A plain car of the world (sim/cars.js world.cars: the car model, its voxels doing the physics)
@@ -29,8 +30,7 @@ const SEAT = [0.09, 0.09, 0.1];
 
 /** The paint's rime and the clear coat (a patch of its shader: uRime, uUpView). */
 function paintMaterial(color, detail) {
-  const M = detail >= 1 ? new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.32, metalness: 0.45, clearcoat: 1, clearcoatRoughness: 0.07, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, metalness: 0.4, side: THREE.DoubleSide });
-  M.color.set(color);
+  const M = detail >= 1 ? matUnique('carPaint', { vertexColors: true, color, rough: 0.32, metal: 0.4, side: THREE.DoubleSide }) : matUnique('paint', { vertexColors: true, color, rough: 0.36, metal: 0.4, side: THREE.DoubleSide });
   const U = { uRime: { value: 0 }, uUpView: { value: new THREE.Vector3(0, 1, 0) } };
   M.userData.rime = U;
   patchShader(M, 'carShape:35', (sh) => {
@@ -281,9 +281,9 @@ let glassMat = null, detailMat = null, wheelMat = null, headMat = null, tailMat 
 function shared() {
   // (glass, not a mirror: metalness 0, its reflection the Fresnel's; a metal-like 0.7 threw the bright
   // sky of a dusk in the rain back off the windscreen white, the cab behind it lost)
-  glassMat ??= wearRain(new THREE.MeshStandardMaterial({ color: 0x18242b, metalness: 0, roughness: 0.06, transparent: true, opacity: 0.56, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0.75 }));
-  detailMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 });
-  wheelMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.3 });
+  glassMat ??= wearRain(matUnique('glass', { color: 0x18242b, rough: 0.06, opacity: 0.56, side: THREE.DoubleSide, envMapIntensity: 0.75 }));
+  detailMat ??= mat('plastic', { color: 0xffffff, vertexColors: true, rough: 0.55, metal: 0.25 });
+  wheelMat ??= mat('rubber', { color: 0xffffff, vertexColors: true, rough: 0.7, metal: 0.3 });
   headMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.93, 0.8).multiplyScalar(1.4) });
   tailMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.05, 0.03).multiplyScalar(1.1) });
   return { glassMat, detailMat, wheelMat, headMat, tailMat };

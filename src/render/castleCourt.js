@@ -8,6 +8,7 @@ import { jetPath, bridgeTip } from '../sim/castleCourt.js';
 import { mulberry32 } from '../sim/rng.js';
 import { patchShader } from './shaderPatch.js';
 import { sagAt } from '../sim/lines.js';
+import { mat } from './materials.js';
 
 /**
  * The castle's court and approach drawn (models/castleCourt.js, sim/castleCourt.js; PLAN3 BR),
@@ -573,7 +574,7 @@ export class CastleCourtDrawing {
     pm.receiveShadow = true;
     this.group.add(pm);
     if (flowers.length) {
-      const fm = new THREE.Mesh(merge(flowers.map(clean)), new THREE.MeshStandardMaterial({ color: 0xf6e4ec, roughness: 0.6, emissive: 0x241a1e }));
+      const fm = new THREE.Mesh(merge(flowers.map(clean)), mat('foliage', { color: 0xf6e4ec, rough: 0.6, emissive: 0x241a1e }));
       this.group.add(fm);
     }
   }
@@ -716,7 +717,7 @@ export class CastleCourtDrawing {
       for (let k = 0; k <= 8; k++) prof.push([Math.sin((k / 8) * Math.PI * 0.5) * 0.5 * (1 + (R() - 0.5) * 0.15), -Math.cos((k / 8) * Math.PI * 0.5) * 0.6]);
       const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(Math.max(0.001, r), y)), 14).rotateX(Math.PI / 2);
       g.scale(H.w, H.h, 0.9);
-      const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x0d0906, roughness: 1, side: THREE.BackSide }));
+      const m = new THREE.Mesh(g, mat('soot', { color: 0x0d0906, rough: 1, side: THREE.BackSide }));
       const out = new THREE.Vector3(nl[0], 0, nl[2]).normalize();
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), out);
       m.position.set(pl[0] + out.x * 0.19, pl[1], pl[2] + out.z * 0.19);

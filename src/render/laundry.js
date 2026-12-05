@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { garmentShape } from '../models/clothesline.js';
+import { mat } from './materials.js';
 
 /**
  * The wash on the line (models/clothesline.js), drawn as cloth: every garment a panel of
@@ -40,15 +41,15 @@ export function buildLaundry(pr) {
     const t = k / 20;
     pts.push(new THREE.Vector3(-L / 2 + L * t, H - 0.04 * Math.sin(Math.PI * t), 0));
   }
-  const line = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.003, 5), new THREE.MeshStandardMaterial({ color: 0xd8d4c8, roughness: 0.8 }));
+  const line = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.003, 5), mat('rope', { color: 0xd8d4c8, rough: 0.8, maps: false }));
   line.userData.unbound = true;
   // (the line and the wash simulated, sim/hangingCloth.js: drawn by render/ropes.js; these stay for the fire's binding and the picking)
   line.visible = !pr.clothSim;
   g.add(line);
-  const pegMat = new THREE.MeshStandardMaterial({ color: 0xb8925a, roughness: 0.7 });
+  const pegMat = mat('woodPale', { color: 0xb8925a, rough: 0.7, maps: false });
   const top = H - 0.01;
   for (const w of pr.wash) {
-    const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(w.color), map: weaveTexture(), roughness: 0.92, side: THREE.DoubleSide, vertexColors: true });
+    const washMat = mat('fabric', { color: new THREE.Color(w.color), map: weaveTexture(), rough: 0.92, side: THREE.DoubleSide, vertexColors: true });
     const layers = w.kind === 'sheet' ? [-0.012, 0.012] : [0];
     const seed = w.x0 * 13.7;
     for (const zc of layers)
@@ -78,7 +79,7 @@ export function buildLaundry(pr) {
         }
         geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
         geo.computeVertexNormals();
-        g.add(new THREE.Mesh(geo, mat));
+        g.add(new THREE.Mesh(geo, washMat));
       }
     // pegs: two on each garment (one on a sock)
     for (const px of w.kind === 'sock' ? [w.x0 + w.w / 2] : [w.x0 + 0.05, w.x0 + w.w - 0.05]) {

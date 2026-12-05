@@ -12,6 +12,7 @@ import { riderIK } from './riderIK.js';
 import { SUV_PARTS } from '../models/suv.js';
 import * as THREE from 'three';
 import { buildCarMesh } from '../rig/vehicleMeshes.js';
+import { mat, matUnique, isSharedMaterial } from './materials.js';
 import { bodyLeft } from '../sim/carBody.js';
 import { SEAT_DROP, SHAPE_LEFT } from '../sim/cars.js';
 import { ownerCells } from '../sim/carBody.js';
@@ -59,20 +60,20 @@ export function buildSteeringWheel() {
   const group = new THREE.Group();
   const spin = new THREE.Group();
   group.add(spin);
-  const mat = new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.6 });
+  const wheelMat = mat('rubber', { color: 0x1a1a1c, rough: 0.6, rain: 0 }); // (a leather-grained rubber rim)
   const r = CAR_WHEEL.r;
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.016, 8, 28), mat);
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 12).rotateX(Math.PI / 2), mat);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.016, 8, 28), wheelMat);
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 12).rotateX(Math.PI / 2), wheelMat);
   spin.add(rim, hub);
   // spokes at 3, 9 and 6 o'clock (x' to his right, y' up the rim)
   for (const a of [0, Math.PI, -Math.PI / 2]) {
-    const s = new THREE.Mesh(new THREE.BoxGeometry(r, 0.025, 0.012), mat);
+    const s = new THREE.Mesh(new THREE.BoxGeometry(r, 0.025, 0.012), wheelMat);
     s.position.set((Math.cos(a) * r) / 2, (Math.sin(a) * r) / 2, 0);
     s.rotation.z = a;
     spin.add(s);
   }
   // the column, down into the dashboard
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.3, 8).rotateX(Math.PI / 2), mat);
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.3, 8).rotateX(Math.PI / 2), wheelMat);
   col.position.z = -0.17;
   group.add(col);
   return { group, spin, dispose: () => group.traverse((o) => o.geometry?.dispose()) };
@@ -392,8 +393,18 @@ export class CarRenderer {
           }
         const dark = 1 - 0.85 * (n ? ch / n : 0);
         m.group.visible = bodyLeft(B) > 0.35;
+        const own = (m.ownMats ??= new Map());
         m.group.traverse((o) => {
           if (!o.isMesh || !o.material?.color) return;
+          // (a library material is shared by every car, render/materials.js: this car's own copy before its colour or lamps
+          // change; one copy a car, not a mesh; a clean car with no lamps lit keeps the shared one)
+          if (isSharedMaterial(o.material)) {
+            const lamp = o.material.emissive && o.material.emissive.getHex() !== 0;
+            if (dark > 0.999 && !lamp) return;
+            let u = own.get(o.material);
+            if (!u) own.set(o.material, (u = o.material.clone()));
+            o.material = u;
+          }
           o.material.userData.base ??= o.material.color.clone();
           o.material.color.copy(o.material.userData.base).multiplyScalar(dark);
           if (o.material.emissive && o.material.userData.em === undefined) o.material.userData.em = o.material.emissiveIntensity;
@@ -782,7 +793,7 @@ function crazeWindscreen(m, c) {
   geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
   geo.setIndex([0, 1, 2, 0, 2, 3]);
   geo.computeVertexNormals();
-  const pane = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: crazedTexture(), transparent: true, depthWrite: false, roughness: 0.6, metalness: 0, side: THREE.DoubleSide }));
+  const pane = new THREE.Mesh(geo, matUnique('glass', { map: crazedTexture(), color: 0xffffff, opacity: 1, rough: 0.6, side: THREE.DoubleSide, rain: 0 }));
   pane.castShadow = false;
   m.body.add(pane);
   return pane;

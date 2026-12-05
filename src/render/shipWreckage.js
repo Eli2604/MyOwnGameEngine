@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mat } from './materials.js';
 
 /**
  * A ship's damage piece by piece drawn (PLAN3 DG; the simulation: src/ship/shipParts.js), over
@@ -17,9 +18,9 @@ import * as THREE from 'three';
  *   driveWreckage(d, F, dt, X)   each frame (render/frigateSail.js): d her drawing, X its fx
  *   dangling(pts, wind, k)       a parted line's polyline from its rest one
  */
-const WOOD = new THREE.MeshStandardMaterial({ color: 0x6b5238, roughness: 0.85 });
-const CANVAS = new THREE.MeshStandardMaterial({ color: 0xcfc4ac, roughness: 0.95, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
-const CHAR = new THREE.MeshStandardMaterial({ color: 0x2a241e, roughness: 1, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+const WOOD = mat('wood', { color: 0x6b5238, rough: 0.85, wear: 0.3, dirt: 0.3 });
+const CANVAS = mat('canvas', { color: 0xcfc4ac, rough: 0.95, side: THREE.DoubleSide, opacity: 0.92 });
+const CHAR = mat('canvas', { color: 0x2a241e, rough: 1, side: THREE.DoubleSide, opacity: 0.85 });
 const ROPE = new THREE.LineBasicMaterial({ color: 0x2a2018 });
 
 /** A fallen mast's meshes, in a pivot at the stump's break (mast along +y in the pivot). */

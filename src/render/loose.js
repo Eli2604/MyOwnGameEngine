@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mat } from './materials.js';
 
 /**
  * Loose things a dragon can snatch up and throw (world.loose, ai/dragonAir.js): a steel drum, a
@@ -10,8 +11,16 @@ export class LooseRenderer {
     this.group = new THREE.Group();
     parent.add(this.group);
     this.items = new Map();
-    const std = (color, roughness = 0.6, metalness = 0.2) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
-    this.m = { drum: std(0x2f5a8a, 0.45, 0.6), cylinder: std(0xb8322a, 0.4, 0.5), valve: std(0x9a9ea2, 0.3, 0.9), crate: std(0x9a7448, 0.85, 0), straw: std(0xc9a85e, 0.95, 0), sack: std(0x8a6e44, 0.9, 0), post: std(0x5a4128, 0.8, 0) };
+    // (by what each is: painted steel drums and bottles, a steel valve, a crate's boards, straw, a sack's burlap: render/materials.js)
+    this.m = {
+      drum: mat('paint', { color: 0x2f5a8a, rough: 0.45, wear: 0.35, dirt: 0.25 }),
+      cylinder: mat('paint', { color: 0xb8322a, rough: 0.4, wear: 0.25, dirt: 0.15 }),
+      valve: mat('steel', { color: 0x9a9ea2, rough: 0.3, maps: false }),
+      crate: mat('wood', { color: 0x9a7448, rough: 0.85, wear: 0.2, dirt: 0.2 }),
+      straw: mat('straw', { color: 0xc9a85e }),
+      sack: mat('canvas', { color: 0x8a6e44, rough: 0.9, dirt: 0.2 }),
+      post: mat('woodDark', { color: 0x5a4128, rough: 0.8, dirt: 0.3 }),
+    };
   }
 
   build(o) {

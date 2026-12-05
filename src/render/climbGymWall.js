@@ -3,6 +3,7 @@ import { faceFrame, facePoint, volumeOff } from '../models/climbRock.js';
 import { clipsOf } from '../sim/climbGym.js';
 import { anchorOf } from '../ai/topRope.js';
 import { patchShader } from './shaderPatch.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * A gym's wall drawn (models/climbRock.js surface 'gym', PLAN3 DR), in the rock's own frame (x across,
@@ -101,7 +102,7 @@ const VOLUME_PAINTS = ['#24262a', '#f0eee8', '#c9452e', '#6a8fb0', '#d8b24a'];
 
 /** The chalk on the holds: whiter where their tops face up, by each one's amount (an instance attribute). */
 function chalkMaterial(base) {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0, ...base });
+  const m = matUnique('plasticMatte', { color: 0xffffff, roughness: 0.62, rain: 0, ...base });
   patchShader(m, 'climbGymWall:104', (sh) => {
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute float iChalk;\nvarying float vChalk;')
@@ -295,19 +296,19 @@ export function gymWallGroup(rec, M) {
 export function gymWallMaterials() {
   const ply = plyTexture();
   return {
-    face: new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.86, metalness: 0, map: ply ?? null }),
-    edge: new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.7, metalness: 0.3 }),
+    face: mat('woodPale', { color: 0xffffff, vertexColors: true, rough: 0.86, map: ply ?? null, rain: 0 }),
+    edge: mat('paint', { color: 0x2a2c30, rough: 0.7, rain: 0 }),
     hold: chalkMaterial({ roughness: 0.55 }),
-    bolt: new THREE.MeshStandardMaterial({ color: 0x1a1a1c, roughness: 0.4, metalness: 0.8 }),
+    bolt: mat('gunmetal', { color: 0x1a1a1c, rough: 0.4, rain: 0 }),
     boltGeo: new THREE.CylinderGeometry(0.009, 0.009, 0.006, 8),
-    tape: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }),
+    tape: mat('plasticMatte', { color: 0xffffff, rough: 0.6, rain: 0 }),
     tapeGeo: new THREE.PlaneGeometry(0.07, 0.025),
-    steel: new THREE.MeshStandardMaterial({ color: 0xb8bcc2, roughness: 0.3, metalness: 0.9 }),
+    steel: mat('aluminium', { color: 0xb8bcc2, rough: 0.3, rain: 0 }),
     plateGeo: new THREE.BoxGeometry(0.12, 0.2, 0.02),
     biner: new THREE.TorusGeometry(0.022, 0.004, 6, 12),
-    sling: new THREE.MeshStandardMaterial({ color: 0x2b7bd6, roughness: 0.8 }),
+    sling: mat('fabric', { color: 0x2b7bd6, rough: 0.8, rain: 0 }),
     slingGeo: new THREE.BoxGeometry(0.022, 0.13, 0.008),
     autoGeo: new THREE.BoxGeometry(0.32, 0.4, 0.22),
-    autoMat: new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.5, metalness: 0.2 }),
+    autoMat: mat('plastic', { color: 0x1e3a8a, rough: 0.5, rain: 0 }),
   };
 }

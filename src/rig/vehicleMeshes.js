@@ -10,6 +10,7 @@ import { wearRain } from '../render/glassRain.js';
 import car from '../models/car.js';
 import { buildJetMesh } from '../render/jetMesh.js';
 import { RigPointLight } from '../render/lightRig.js';
+import { mat, matUnique } from '../render/materials.js';
 
 /** Frees every geometry and material under `o`. */
 export function disposeTree(o) {
@@ -36,14 +37,15 @@ export function buildCarMesh(params = {}) {
   const group = new THREE.Group();
   const body = new THREE.Group(); // (sways on its springs; the wheels stay)
   group.add(body);
-  const paint = new THREE.MeshStandardMaterial({ color: p.bodyColor, metalness: 0.4, roughness: 0.38 });
+  // (its own: the Rig and the cars darken it as it chars, rig/vehicles.js, render/cars.js)
+  const paint = matUnique('carPaint', { color: p.bodyColor, rough: 0.38 });
   const mats = {
-    glass: wearRain(new THREE.MeshStandardMaterial({ color: 0x223038, metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.45, depthWrite: false })),
-    foam: new THREE.MeshStandardMaterial({ color: p.upholstery, roughness: 0.9 }),
-    plastic: new THREE.MeshStandardMaterial({ color: 0x1d1e20, roughness: 0.7 }),
-    aluminium: new THREE.MeshStandardMaterial({ color: 0x9a9da0, metalness: 0.8, roughness: 0.35 }),
-    fabric: new THREE.MeshStandardMaterial({ color: 0x333438, roughness: 1 }),
-    rubber: new THREE.MeshStandardMaterial({ color: 0x111112, roughness: 0.95 }),
+    glass: wearRain(matUnique('glass', { color: 0x223038, rough: 0.05, opacity: 0.45 })),
+    foam: mat('fabric', { color: p.upholstery, rain: 0 }),
+    plastic: mat('plasticMatte', { color: 0x1d1e20, rough: 0.7 }),
+    aluminium: mat('aluminium', { color: 0x9a9da0, rough: 0.35 }),
+    fabric: mat('fabric', { color: 0x333438, rain: 0 }),
+    rubber: mat('rubber', { color: 0x111112, dirt: 0.25 }),
   };
   const boxes = [];
   const wheels = new Map();
@@ -63,7 +65,7 @@ export function buildCarMesh(params = {}) {
     if (outer && outer.material === q.material && !q.vessel) continue;
     const e = outer ? 0.003 : 0;
     const size = [0, 1, 2].map((i) => q.max[i] - q.min[i] + 2 * e);
-    const m = q.material === 'steel' ? (q.color ? paint : mats.aluminium) : q.material === 'plastic' && q.color ? new THREE.MeshStandardMaterial({ color: rgb(q.color), roughness: 0.7 }) : mats[q.material] ?? mats.plastic;
+    const m = q.material === 'steel' ? (q.color ? paint : mats.aluminium) : q.material === 'plastic' && q.color ? mat('plasticMatte', { color: rgb(q.color), rough: 0.7 }) : mats[q.material] ?? mats.plastic;
     const mesh = shadow(new THREE.Mesh(new THREE.BoxGeometry(...size), m));
     mesh.position.set((q.min[0] + q.max[0]) / 2, (q.min[1] + q.max[1]) / 2, (q.min[2] + q.max[2]) / 2);
     if (m === mats.glass) mesh.castShadow = false;
@@ -76,7 +78,7 @@ export function buildCarMesh(params = {}) {
   const floor = 0.28;
   const cx1 = L * 0.2;
   const lamp = (x, z, c, em) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 0.3), new THREE.MeshStandardMaterial({ color: c, emissive: em, emissiveIntensity: 0.6 }));
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 0.3), mat('plastic', { color: c, emissive: em, emissiveIntensity: 0.6 }));
     m.position.set(x, 0.76, z);
     body.add(m);
   };
@@ -174,12 +176,12 @@ export function buildBoatMesh(params = {}) {
   const group = new THREE.Group(); // (heave, pitch and roll on the waves)
   const gun = 0.55;
   const sections = [[-2.4, 0.84, 0.85], [-1.6, 0.92, 0.97], [-0.4, 0.92, 1.0], [0.8, 0.85, 0.95], [1.6, 0.62, 0.82], [2.1, 0.34, 0.66], [2.42, 0.03, 0.42]];
-  const hullMat = new THREE.MeshStandardMaterial({ color: params.color ?? '#b3332a', roughness: 0.55, side: THREE.DoubleSide });
+  const hullMat = mat('paint', { color: params.color ?? '#b3332a', rough: 0.5, side: THREE.DoubleSide, wear: 0.2, dirt: 0.15 });
   const hull = shadow(new THREE.Mesh(hullGeometry(sections, gun), hullMat));
   group.add(hull);
-  const wood = new THREE.MeshStandardMaterial({ color: 0x9a7a52, roughness: 0.85 });
-  const white = new THREE.MeshStandardMaterial({ color: 0xe9e6dc, roughness: 0.6 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x1f2124, roughness: 0.6, metalness: 0.3 });
+  const wood = mat('wood', { color: 0x9a7a52, dirt: 0.2 });
+  const white = mat('paint', { color: 0xe9e6dc, rough: 0.55, wear: 0.15 });
+  const dark = mat('gunmetal', { color: 0x1f2124, rough: 0.6 });
   // the boot-top stripe and the rubbing strake along the gunwale
   const strake = new THREE.Mesh(hullGeometry(sections.map(([x, w]) => [x, w + 0.025, 0.06]), gun + 0.02, 14), white);
   group.add(strake);
@@ -197,7 +199,7 @@ export function buildBoatMesh(params = {}) {
   walls.position.y = 0.21 - 0.15;
   const roof = shadow(new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.06, 1.35), white));
   roof.position.y = 0.82;
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.36, 1.19), wearRain(new THREE.MeshStandardMaterial({ color: 0x1b2a33, metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.55 })));
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.36, 1.19), wearRain(matUnique('glass', { color: 0x1b2a33, rough: 0.05, opacity: 0.55 })));
   glass.position.y = 0.6;
   const posts = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.05), white);
@@ -213,7 +215,7 @@ export function buildBoatMesh(params = {}) {
   const bench = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 1.6), wood));
   bench.position.set(-1.3, 0.3, 0);
   group.add(bench);
-  const tank = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.36), new THREE.MeshStandardMaterial({ color: 0xc23a22, roughness: 0.5 })));
+  const tank = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.28, 0.36), mat('plastic', { color: 0xc23a22, rough: 0.5 })));
   tank.position.set(-1.75, 0.2, 0.5);
   group.add(tank);
   const motor = new THREE.Group();

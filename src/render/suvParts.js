@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mat } from './materials.js';
 
 /**
  * The SUV's parts drawn (sim/suvParts.js): dents pushed into its mesh, at vertex level (a hollow
@@ -17,8 +18,8 @@ const _q = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vect
 export function poseArms(m, c) {
   const rig = c.susp;
   if (!rig || !m.wheels) return;
-  ARM_MAT.steel ??= new THREE.MeshStandardMaterial({ color: 0x2c2e31, metalness: 0.6, roughness: 0.5 });
-  ARM_MAT.spring ??= new THREE.MeshStandardMaterial({ color: 0xb8401c, metalness: 0.4, roughness: 0.45 });
+  ARM_MAT.steel ??= mat('gunmetal', { color: 0x2c2e31, rough: 0.5, dirt: 0.3 });
+  ARM_MAT.spring ??= mat('paint', { color: 0xb8401c, rough: 0.45, wear: 0.2 });
   if (!m.arms) {
     m.arms = rig.corners.map(() => {
       const box = () => new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), ARM_MAT.steel);
@@ -131,15 +132,17 @@ export function partMesh(rec, color = '#3a3f45') {
   // a wheel off its broken arms (sim/suvParts.js wheelOff): its tyre, rolled along its axle
   if (rec.kind === 'wheel') {
     const r = rec.size[0] / 2;
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, rec.size[2], 24).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x1b1b1c, roughness: 0.9 }));
-    m.add(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.72, r * 0.72, rec.size[2] + 0.01, 20).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9a9da2, metalness: 0.7, roughness: 0.35 })));
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, rec.size[2], 24).rotateX(Math.PI / 2), mat('rubber', { color: 0x1b1b1c, dirt: 0.3 }));
+    m.add(new THREE.Mesh(new THREE.CylinderGeometry(r * 0.72, r * 0.72, rec.size[2] + 0.01, 20).rotateX(Math.PI / 2), mat('aluminium', { color: 0x9a9da2, rough: 0.35 })));
     m.castShadow = true;
     return m;
   }
-  const mat = rec.lamp
-    ? new THREE.MeshStandardMaterial({ color: rec.colour ?? '#dfe6ee', roughness: 0.08, metalness: 0.2, emissive: 0x222428 })
-    : new THREE.MeshStandardMaterial({ color: rec.colour ?? color, roughness: 0.45, metalness: rec.colour ? 0.05 : 0.3 });
-  const m = new THREE.Mesh(new THREE.BoxGeometry(...rec.size.map((s) => Math.max(0.04, s))), mat);
+  const partMat = rec.lamp
+    ? mat('glass', { color: rec.colour ?? '#dfe6ee', rough: 0.08, opacity: 1, transparent: false, emissive: 0x222428 })
+    : rec.colour
+      ? mat('plasticMatte', { color: rec.colour, rough: 0.45 })
+      : mat('carPaint', { color, rough: 0.45 });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(...rec.size.map((s) => Math.max(0.04, s))), partMat);
   m.castShadow = true;
   return m;
 }

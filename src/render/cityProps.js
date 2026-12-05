@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { material } from './pbr.js';
 import { MAT } from '../sim/materials.js';
+import { mat } from './materials.js';
 
 /**
  * A city's street furniture as modelled props (phase AV): on the city's metre grid a lamp post
@@ -38,7 +39,7 @@ export class CityProps {
     const paint = material('steel', { color: '#3a4a42', roughness: 1.6, metalness: 0.35, space: 'object' });
     const iron = material('wroughtIron', { color: '#2a2e2c', space: 'object' });
     const wood = material('timberPlanks', { color: '#a77a52', scale: 0.4, space: 'object' });
-    const glass = new THREE.MeshStandardMaterial({ color: 0xfff2d0, emissive: 0xffd9a0, emissiveIntensity: 0.25, roughness: 0.2 });
+    const glass = mat('glass', { color: 0xfff2d0, emissive: 0xffd9a0, emissiveIntensity: 0.25, rough: 0.2, transparent: false, opacity: 1 });
     const pale = material('steel', { color: '#c9ccc8', roughness: 1.8, metalness: 0.3, space: 'object' });
     const pane = material('glass', { transparent: false, roughness: 0.15, space: 'object' });
     this.parts = {

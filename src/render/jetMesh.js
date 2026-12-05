@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { matUnique } from './materials.js';
 
 /**
  * A twin-engine air-superiority fighter in the manner of the MiG-29/35 "Fulcrum"
@@ -84,13 +85,15 @@ export function buildJetMesh(color = '#7a8590', rockets = 8) {
   const g = new THREE.Group();
   const base = new THREE.Color(color);
   // matt grey paint (a painted airframe reflects little), lighter underneath, a darker radome
-  const paint = () => new THREE.MeshStandardMaterial({ color: base.clone(), metalness: 0.08, roughness: 0.62 });
-  const under = new THREE.MeshStandardMaterial({ color: base.clone().lerp(new THREE.Color(0xd5dade), 0.45), metalness: 0.06, roughness: 0.6 });
-  const radome = new THREE.MeshStandardMaterial({ color: base.clone().multiplyScalar(0.6), metalness: 0.05, roughness: 0.6 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x2b2c2e, metalness: 0.7, roughness: 0.45 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0x8a8d90, metalness: 0.9, roughness: 0.35 });
-  const black = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.9 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x1b2a33, metalness: 0.9, roughness: 0.06, transparent: true, opacity: 0.78 });
+  const paint = () => matUnique('paint', { color: base.clone(), rough: 0.6, dirt: 0.15, wear: 0.1 });
+  const under = matUnique('paint', { color: base.clone().lerp(new THREE.Color(0xd5dade), 0.45), rough: 0.6, dirt: 0.2 });
+  const radome = matUnique('paint', { color: base.clone().multiplyScalar(0.6), rough: 0.6 });
+  const dark = matUnique('gunmetal', { color: 0x2b2c2e, rough: 0.45 });
+  const metal = matUnique('steel', { color: 0x8a8d90, rough: 0.35, maps: false });
+  const black = matUnique('rubber', { color: 0x0b0b0c, rough: 0.9 });
+  const glass = matUnique('glass', { color: 0x1b2a33, rough: 0.06, opacity: 0.78 });
+  // (each jet its own: render/vehicles.js and the flight darken them by its char and damage)
+  const rocketM = matUnique('paint', { color: 0xd8d8d0, rough: 0.5 }), rocketTipM = matUnique('paint', { color: 0x9a9a92, rough: 0.5 });
   const add = (geo, mat, parent = g) => {
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = true;
@@ -158,7 +161,7 @@ export function buildJetMesh(color = '#7a8590', rockets = 8) {
     const nz = add(new THREE.CylinderGeometry(0.36, 0.42, 0.75, 16, 1, true), dark);
     nz.rotation.z = Math.PI / 2;
     nz.position.set(-7.25, Y - 0.1, s * 0.95);
-    const inner = add(new THREE.CircleGeometry(0.33, 16), new THREE.MeshStandardMaterial({ color: 0x1a0d06, emissive: 0x3a1004, roughness: 0.9 }));
+    const inner = add(new THREE.CircleGeometry(0.33, 16), matUnique('soot', { color: 0x1a0d06, emissive: 0x3a1004 }));
     inner.rotation.y = -Math.PI / 2;
     inner.position.set(-7.0, Y - 0.1, s * 0.95);
   }
@@ -201,8 +204,8 @@ export function buildJetMesh(color = '#7a8590', rockets = 8) {
     const side = k % 2 ? 1 : -1;
     const z = side * (2.3 + Math.floor(k / 2) * 0.75);
     const r = new THREE.Group();
-    add(new THREE.CylinderGeometry(0.085, 0.085, 2.0, 10).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xd8d8d0, roughness: 0.5 }), r);
-    const tip = add(new THREE.ConeGeometry(0.085, 0.3, 10).rotateZ(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9a9a92 }), r);
+    add(new THREE.CylinderGeometry(0.085, 0.085, 2.0, 10).rotateZ(Math.PI / 2), rocketM, r);
+    const tip = add(new THREE.ConeGeometry(0.085, 0.3, 10).rotateZ(-Math.PI / 2), rocketTipM, r);
     tip.position.x = 1.15;
     const pylon = add(new THREE.BoxGeometry(0.9, 0.18, 0.04), under, r);
     pylon.position.set(0, 0.13, 0);

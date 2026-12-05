@@ -223,6 +223,16 @@ export const TIER_SECTIONS = {
     low: { glow: 8000, lit: 1500, sort: false, near: 16 },
     lowest: { glow: 4000, lit: 800, sort: false, near: 10 },
   }, // (render/particles.js PARTICLE_TIERS)
+  materials: {
+    // the material library (render/materials.js): maps, the PBR library's textures on what is made by hand (0 none, 1 the
+    // large surfaces': wood, stone, brick, concrete, plaster, iron; 2 all: steel, cloth, leather, rope, varnish too), chosen
+    // when a material is made; detail: the colour wandering, the dirt and the wear (a uniform: at once)
+    ultra: { maps: 2, detail: 1 },
+    high: { maps: 2, detail: 1 },
+    medium: { maps: 1, detail: 1 },
+    low: { maps: 1, detail: 0 },
+    lowest: { maps: 0, detail: 0 },
+  },
 };
 for (const L of QUALITY_LEVELS) for (const [k, S] of Object.entries(TIER_SECTIONS)) QUALITY_PRESETS[L][k] = S[L];
 /** A section across the tiers: { ultra, high, medium, low, lowest } (the presets' own objects). */

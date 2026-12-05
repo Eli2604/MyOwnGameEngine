@@ -3,6 +3,7 @@ import { webBasis, stepWebSway } from '../sim/webs.js';
 import { spiderGeometry } from './groundCoverMeshes.js';
 import { lcg } from '../sim/rng.js';
 import { patchShader } from './shaderPatch.js';
+import { matUnique } from './materials.js';
 
 /**
  * Spider webs (sim/webs.js) drawn close up (PLAN3 BP): silk threads, brighter where the light
@@ -257,8 +258,8 @@ export class WebRenderer {
     };
     this.threadMat = new THREE.ShaderMaterial({ uniforms: this.U, vertexShader: THREAD_VERT, fragmentShader: THREAD_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide });
     this.glintMat = new THREE.ShaderMaterial({ uniforms: this.U, vertexShader: GLINT_VERT, fragmentShader: GLINT_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
-    this.dropMat = this.offsetMat(new THREE.MeshStandardMaterial({ color: 0xe8f2fa, roughness: 0.03, metalness: 0.1, transparent: true, opacity: 0.7, emissive: 0x1a2632, emissiveIntensity: 0.5 }), 'web-drop2');
-    this.spiderMat = this.offsetMat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }), 'web-spider2');
+    this.dropMat = this.offsetMat(matUnique('glass', { color: 0xe8f2fa, rough: 0.03, metal: 0.1, opacity: 0.7, emissive: 0x1a2632, emissiveIntensity: 0.5 }), 'web-drop2');
+    this.spiderMat = this.offsetMat(matUnique('organic', { color: 0xffffff, vertexColors: true, rough: 0.45 }), 'web-spider2');
     this.dropGeo = new THREE.SphereGeometry(1, 8, 6);
     this.spiderGeo = null;
     this.threads = null;

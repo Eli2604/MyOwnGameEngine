@@ -85,6 +85,7 @@ import { BALLISTICS } from '../sim/wounds.js';
 import { attachToFigure } from '../operator/attachMeshes.js';
 import { cursor } from '../sim/events.js';
 import { RigPointLight, RigSpotLight } from '../render/lightRig.js';
+import { mat } from '../render/materials.js';
 
 const EYE_STAND = 1.65;
 const EYE_CRAWL = 0.7;
@@ -1328,8 +1329,8 @@ export class Walkthrough {
   updateGun(dt) {
     if (!this.gun) {
       const g = new THREE.Group();
-      const dark = new THREE.MeshStandardMaterial({ color: 0x2a2d31, roughness: 0.5, metalness: 0.6, emissive: 0x0b0c0d });
-      const poly = new THREE.MeshStandardMaterial({ color: 0x3a3d31, roughness: 0.85, emissive: 0x0a0b08 });
+      const dark = mat('gunmetal', { color: 0x2a2d31, rough: 0.5, emissive: 0x0b0c0d, wear: 0.25 });
+      const poly = mat('plasticMatte', { color: 0x3a3d31, rough: 0.85, emissive: 0x0a0b08 });
       const box = (sx, sy, sz, x, y, z, m, rx = 0) => {
         const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m);
         b.position.set(x, y, z);
@@ -1483,15 +1484,15 @@ export class Walkthrough {
         t.colorSpace = THREE.SRGBColorSpace;
         return t;
       })();
-      const pane = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.86, 0.008), new THREE.MeshStandardMaterial({ color: 0xc8dcea, transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.1, depthWrite: false }));
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.86, 0.008), mat('glass', { color: 0xc8dcea, opacity: 0.28, rough: 0.08 }));
       const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.1), new THREE.MeshBasicMaterial({ map: band, color: band ? 0xffffff : 0x101418 }));
       strip.position.set(0, 0.22, 0.006);
-      const rim = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.88, 0.006), new THREE.MeshStandardMaterial({ color: 0x1a1d20, wireframe: true }));
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.88, 0.006), mat('plasticMatte', { color: 0x1a1d20, wireframe: true }));
       g.add(pane, strip, rim);
       this.view.camera.add(g);
       // the helmet: its rim over your brow, the visor's tint
       const h = new THREE.Group();
-      const brim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.03, 6, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0x0d1018, roughness: 0.5 }));
+      const brim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.03, 6, 24, Math.PI), mat('plasticMatte', { color: 0x0d1018, rough: 0.5 }));
       brim.position.set(0, 0.14, -0.2);
       const tint = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshBasicMaterial({ color: 0x8fb4d0, transparent: true, opacity: 0.07, depthWrite: false }));
       tint.position.set(0, 0, -0.16);
@@ -1518,11 +1519,11 @@ export class Walkthrough {
   updateArm() {
     if (!this.armMesh) {
       const g = new THREE.Group();
-      const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.42), new THREE.MeshStandardMaterial({ color: 0x5a4a22, roughness: 0.9 }));
+      const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.42), mat('fabric', { color: 0x5a4a22 }));
       sleeve.position.z = -0.21;
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.115, 0.04), new THREE.MeshStandardMaterial({ color: 0xd8d860, emissive: 0x303010 }));
+      const band = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.115, 0.04), mat('fabric', { color: 0xd8d860, emissive: 0x303010, maps: false }));
       band.position.z = -0.3;
-      const glove = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.13), new THREE.MeshStandardMaterial({ color: 0x1c1c1c, roughness: 1 }));
+      const glove = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.06, 0.13), mat('leather', { color: 0x1c1c1c, rough: 0.9 }));
       glove.position.z = -0.48;
       g.add(sleeve, band, glove);
       g.visible = false;

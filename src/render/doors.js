@@ -5,6 +5,7 @@ import { doorGlassBroken } from '../sim/doors.js';
 import { raycastDrawn, nearestOf, toSim } from './pickThings.js';
 import { mergeByMaterial } from './mergeStatic.js';
 import { doorRigOf, doorSwing } from '../rig/rigParts.js';
+import { mat } from './materials.js';
 
 /**
  * Doors drawn as doors. A door is simulated as voxels (they burn, char, break,
@@ -70,7 +71,7 @@ const WHITE = new THREE.Color(1, 1, 1);
 
 /** Materials alike enough to draw together (their colour taken into the vertices). */
 function templateKey(m) {
-  return [m.type, m.map?.source?.uuid ?? '-', m.roughness, m.metalness, m.transparent ? m.opacity : 1, m.side, m.emissive?.getHexString() ?? ''].join('|');
+  return [m.type, m.userData?.matKind ?? '-', m.userData?.pbr ?? '-', m.map?.source?.uuid ?? '-', m.roughness, m.metalness, m.transparent ? m.opacity : 1, m.side, m.emissive?.getHexString() ?? ''].join('|');
 }
 
 export class DoorRenderer {
@@ -78,15 +79,16 @@ export class DoorRenderer {
     this.group = new THREE.Group();
     scene.add(this.group);
     this.items = [];
-    const std = (color, roughness, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+    // (render/materials.js; untextured: the doors' parts are merged into one mesh per look, templateKey)
+    const std = (kind, color, rough, o = {}) => mat(kind, { color, rough, maps: false, ...o });
     this.m = {
-      iron: std(0x4a4642, 0.5, 0.7),
-      steel: std(0x7c8287, 0.5, 0.45),
-      steelDark: std(0x4f5459, 0.55, 0.5),
-      alu: std(0xb8bcc0, 0.35, 0.8),
-      brass: std(0xb08d4a, 0.35, 0.85),
-      veneer: std(0x8a6440, 0.6),
-      glass: new THREE.MeshStandardMaterial({ color: 0x9fb8c4, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.3 }),
+      iron: std('iron', 0x4a4642, 0.5, { wear: 0.3 }),
+      steel: std('paint', 0x7c8287, 0.5, { metal: 0.45, wear: 0.2 }),
+      steelDark: std('paint', 0x4f5459, 0.55, { metal: 0.5, wear: 0.2 }),
+      alu: std('aluminium', 0xb8bcc0, 0.35),
+      brass: std('brass', 0xb08d4a, 0.35, { wear: 0.2 }),
+      veneer: std('varnish', 0x8a6440, 0.5),
+      glass: mat('glass', { color: 0x9fb8c4, rough: 0.05, metal: 0.1, opacity: 0.3, depthWrite: true }),
     };
   }
 
@@ -338,11 +340,11 @@ export class DoorRenderer {
     const pw = W / n;
     // (one material for all its planks: each plank's tone in its vertex colours, its own piece
     // of the grain in its UVs; a material and a texture each made every plank a draw of its own)
-    const mat = new THREE.MeshStandardMaterial({ map: tex ?? null, color: 0xffffff, vertexColors: true, roughness: 0.85 });
-    const mats = [mat];
+    const planks = mat('wood', { map: tex ?? null, color: 0xffffff, vertexColors: true, rough: 0.85, wear: 0.25, dirt: 0.2 });
+    const mats = [planks];
     for (let k = 0; k < n; k++) {
       const tone = 0.78 + 0.3 * Math.random();
-      const m = this.box(leaf, mat, pw - 0.008, H - 0.01, T * (0.92 + Math.random() * 0.1), pw * (k + 0.5), H / 2, 0);
+      const m = this.box(leaf, planks, pw - 0.008, H - 0.01, T * (0.92 + Math.random() * 0.1), pw * (k + 0.5), H / 2, 0);
       const g = m.geometry;
       const cols = new Float32Array(g.attributes.position.count * 3);
       for (let i = 0; i < cols.length; i += 3) cols.set([0.82 * tone, 0.72 * tone, 0.62 * tone], i);
@@ -424,10 +426,10 @@ export class DoorRenderer {
    * a long backplate with a key cylinder each side, an overhead closer's arm, a hazard sign.
    */
   security(leaf, W, H, T) {
-    const paint = new THREE.MeshStandardMaterial({ color: 0x6c7774, roughness: 0.5, metalness: 0.35 });
-    const recess = new THREE.MeshStandardMaterial({ color: 0x5b6562, roughness: 0.55, metalness: 0.35 });
-    const sign = new THREE.MeshStandardMaterial({ color: 0xe2b21c, roughness: 0.6 });
-    const ink = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.7 });
+    const paint = mat('paint', { color: 0x6c7774, rough: 0.5, metal: 0.35, wear: 0.25, maps: false });
+    const recess = mat('paint', { color: 0x5b6562, rough: 0.55, metal: 0.35, wear: 0.15, maps: false });
+    const sign = mat('paint', { color: 0xe2b21c, rough: 0.6, maps: false });
+    const ink = mat('paint', { color: 0x111111, rough: 0.7, maps: false });
     this.box(leaf, paint, W, H, T, W / 2, H / 2, 0);
     for (const s of [-1, 1]) {
       const z = s * (T / 2);

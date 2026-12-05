@@ -16,6 +16,7 @@ import { PLYLoader } from 'three/addons/loaders/PLYLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
 import { encodeCells, guessMaterial, normalizeEntry, newId, toBase64 } from './modelLibrary.js';
+import { matUnique } from '../render/materials.js';
 
 /** The files a model can be read from (the one read), and those that may come with it. */
 export const MODEL_EXT = ['glb', 'gltf', 'obj', 'fbx', 'ply', 'stl'];
@@ -101,7 +102,10 @@ export async function parseModel(files) {
       }
       if (!geo.getAttribute('normal')) geo.computeVertexNormals();
       const base = main.name.replace(/\.[^.]+$/, '');
-      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ name: base, color: geo.getAttribute('color') ? 0xffffff : 0xb0aaa0, vertexColors: !!geo.getAttribute('color'), roughness: 0.8 }));
+      // (one of its own: the Objects editor names and recolours an imported model's material; render/materials.js)
+      const surf = matUnique('plasticMatte', { color: geo.getAttribute('color') ? 0xffffff : 0xb0aaa0, vertexColors: !!geo.getAttribute('color'), rough: 0.8 });
+      surf.name = base;
+      const mesh = new THREE.Mesh(geo, surf);
       mesh.name = base;
       root.add(mesh);
       return root;

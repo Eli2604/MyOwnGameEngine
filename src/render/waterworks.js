@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mat } from './materials.js';
 import { lod } from './lod.js';
 import { WATER_UNIFORMS } from './waterSurface.js';
 
@@ -60,10 +61,10 @@ export class WaterworksRenderer {
     this.sheetMat = this.waterMaterial('sheet');
     this.ribbonMat = this.waterMaterial('ribbon');
     this.sprayMat = sprayMaterial(this.uniforms);
-    const std = (color, roughness = 0.85) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
-    this.wood = std(0x5e4129);
-    this.wetWood = std(0x3f2b1b, 0.55);
-    this.iron = new THREE.MeshStandardMaterial({ color: 0x2c2b2a, roughness: 0.6, metalness: 0.6 });
+    // (a mill's timber, the wheel's soaked paddles, its iron bands: render/materials.js)
+    this.wood = mat('wood', { color: 0x5e4129, wear: 0.2, dirt: 0.3 });
+    this.wetWood = mat('woodDark', { color: 0x3f2b1b, rough: 0.55, wet: 0.7 });
+    this.iron = mat('rust', { color: 0x4a3226, wet: 0.4 });
   }
 
   setWorld(world) {

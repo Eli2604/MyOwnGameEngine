@@ -3,6 +3,7 @@ import { buildCarrierHull } from './hull.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { material } from './pbr.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mat } from './materials.js';
 
 /**
  * Cheap stand-ins for the zones you are not in (seen from the jet): the other
@@ -16,7 +17,7 @@ export class ProxyRenderer {
     scene.add(this.group);
     this.items = new Map(); // zone name -> { obj, version }
     this.box = new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0.5, 0.5);
-    this.mat = new THREE.MeshStandardMaterial({ roughness: 0.9, vertexColors: false });
+    this.mat = mat('rock', { color: 0xffffff, rough: 0.9, vary: 0, maps: false });
   }
 
   /**
@@ -150,7 +151,7 @@ export class ProxyRenderer {
       const IL = Math.max(11, B * 0.45);
       const IW = Math.max(4.5, B * 0.15);
       const IH = Math.max(6, B * 0.19) + 3;
-      const tower = new THREE.Mesh(new THREE.BoxGeometry(IL, IH, IW), new THREE.MeshStandardMaterial({ color: 0x8a8f95, roughness: 0.7 }));
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(IL, IH, IW), mat('paint', { color: 0x8a8f95, rough: 0.7 }));
       tower.position.set(at[0] + (L / 2) * (L > 80 ? 0.15 : 0.25), at[1] + Dk + IH / 2, at[2] + B / 2 - IW / 2 - 0.75);
       g.add(tower);
       return g;
@@ -161,7 +162,7 @@ export class ProxyRenderer {
     // (shape 'none': nothing until it is built, its real stand-in then: a film's world hides a place's rough box)
     if (hint.shape === 'none') return new THREE.Group();
     const geo = hint.shape === 'hill' ? new THREE.ConeGeometry(0.5, 1, 24).translate(0.5, 0.5, 0.5) : this.box.clone();
-    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: new THREE.Color(hint.color ?? '#777777'), roughness: 1 }));
+    const mesh = new THREE.Mesh(geo, mat('concrete', { color: new THREE.Color(hint.color ?? '#777777'), rough: 1, maps: false }));
     mesh.scale.set(sx * (hint.fill ?? 0.9), hint.height ?? 4, sz * (hint.fill ?? 0.9));
     const g = new THREE.Group();
     mesh.position.set(sx * 0.05, z.sea ?? 0, sz * 0.05);

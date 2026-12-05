@@ -32,6 +32,7 @@
 import * as THREE from 'three';
 import { heliAxes, DOOR, HELI, BOOM_ROOT } from '../ai/helicopter.js';
 import { MOUNT } from '../ai/heliArms.js';
+import { mat, matUnique } from './materials.js';
 
 const shadow = (m) => ((m.castShadow = m.receiveShadow = true), m);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -451,25 +452,25 @@ function tailParts(parent, mats, x0, off = [0, 0, 0]) {
 
 function heliMaterials(color) {
   const tex = paintTex();
-  const paint = new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0.15, map: tex, bumpMap: tex, bumpScale: 0.6 });
+  const paint = mat('paint', { color, rough: 0.55, map: tex, bumpMap: tex, bumpScale: 0.6, dirt: 0.15, wear: 0.15 });
   paint.name = 'heli:paint';
   return {
     paint,
-    paintPlain: new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(0.96), roughness: 0.64, metalness: 0.15 }),
-    seam: new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(0.45), roughness: 0.8, metalness: 0.1 }),
-    dark: new THREE.MeshStandardMaterial({ color: 0x23262a, roughness: 0.8, metalness: 0.3 }),
-    inside: new THREE.MeshStandardMaterial({ color: 0x3b3f38, roughness: 0.95, side: THREE.FrontSide }),
-    metal: new THREE.MeshStandardMaterial({ color: 0x7c8186, roughness: 0.4, metalness: 0.8 }),
-    blade: new THREE.MeshStandardMaterial({ color: 0x1f2123, roughness: 0.5, metalness: 0.25 }),
-    bladeTip: new THREE.MeshStandardMaterial({ color: 0xb8a23a, roughness: 0.5, metalness: 0.2 }),
-    tyre: new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.9 }),
-    glass: new THREE.MeshStandardMaterial({ color: 0x23323c, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.2 }),
-    frame: new THREE.MeshStandardMaterial({ color: 0x1b1d1e, roughness: 0.7, metalness: 0.3 }),
-    seat: new THREE.MeshStandardMaterial({ color: 0x55524a, roughness: 0.9 }),
-    exhaust: new THREE.MeshStandardMaterial({ color: 0x2a2522, roughness: 0.55, metalness: 0.6 }),
-    red: new THREE.MeshStandardMaterial({ color: 0x400000, emissive: 0xff2010, emissiveIntensity: 1.6 }),
-    green: new THREE.MeshStandardMaterial({ color: 0x003000, emissive: 0x20ff40, emissiveIntensity: 1.4 }),
-    white: new THREE.MeshStandardMaterial({ color: 0x404040, emissive: 0xffffff, emissiveIntensity: 1.2 }),
+    paintPlain: mat('paint', { color: new THREE.Color(color).multiplyScalar(0.96), rough: 0.58, dirt: 0.15, wear: 0.15 }),
+    seam: mat('paint', { color: new THREE.Color(color).multiplyScalar(0.45), rough: 0.75, dirt: 0.3 }),
+    dark: mat('gunmetal', { color: 0x23262a, rough: 0.7, dirt: 0.2 }),
+    inside: mat('fabric', { color: 0x3b3f38, maps: false, rain: 0 }),
+    metal: mat('aluminium', { color: 0x9a9fa4, rough: 0.4, dirt: 0.2 }),
+    blade: mat('paint', { color: 0x1f2123, rough: 0.5, wear: 0.2 }),
+    bladeTip: mat('paint', { color: 0xb8a23a, rough: 0.5 }),
+    tyre: mat('rubber', { color: 0x141414, dirt: 0.3 }),
+    glass: matUnique('glass', { color: 0x23323c, rough: 0.05, opacity: 0.38, side: THREE.DoubleSide, envMapIntensity: 1.2 }),
+    frame: mat('gunmetal', { color: 0x1b1d1e, rough: 0.65 }),
+    seat: mat('fabric', { color: 0x55524a, rain: 0 }),
+    exhaust: mat('rust', { color: 0x3a2e28, rough: 0.6, metal: 0.5 }),
+    red: mat('plastic', { color: 0x400000, emissive: 0xff2010, emissiveIntensity: 1.6 }),
+    green: mat('plastic', { color: 0x003000, emissive: 0x20ff40, emissiveIntensity: 1.4 }),
+    white: mat('plastic', { color: 0x404040, emissive: 0xffffff, emissiveIntensity: 1.2 }),
     flash: new THREE.MeshBasicMaterial({ color: 0xffd080, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }),
     disc: new THREE.MeshBasicMaterial({ color: 0xffffff, map: blurTex(), transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide }),
     tailDisc: new THREE.MeshBasicMaterial({ color: 0xffffff, map: blurTex(), transparent: true, opacity: 1, depthWrite: false, side: THREE.DoubleSide }),
@@ -838,8 +839,8 @@ function poseWeapons(W, h, time) {
 
 /** A rotor blade (or the tail rotor) flying off: { mesh } posed from a debris entry. */
 export function buildBladeMesh(kind = 'blade') {
-  const mat = new THREE.MeshStandardMaterial({ color: 0x1b1d1f, roughness: 0.6, metalness: 0.3 });
+  const bladeMat = mat('paint', { color: 0x1b1d1f, rough: 0.6, wear: 0.2 });
   const geo = kind === 'blade' ? bladeGeometry(0.55, HELI.rotorR, 0.53, { sections: 6 }).translate(-(HELI.rotorR + 0.55) / 2, 0, 0) : new THREE.CylinderGeometry(0.8, 0.8, 0.1, 8);
-  const mesh = shadow(new THREE.Mesh(geo, mat));
+  const mesh = shadow(new THREE.Mesh(geo, bladeMat));
   return mesh;
 }

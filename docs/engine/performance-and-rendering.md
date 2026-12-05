@@ -1010,6 +1010,78 @@ MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_CAP, MAG_CAP; FX_TIERS) 
 render/quality.js's presets (`TIER_SECTIONS`: `preset.apes`, `preset.marks`, `preset.dust`, …): one
 setting drives them all; the modules' names are kept as views of them (`APE_TIERS = tiersOf('apes')`).
 
+## One material library (PLAN3 EI)
+
+Every lit surface made by hand (props, vehicles, buildings, ships, weapons, furniture) takes its material from
+render/materials.js by what it is made of. The same stuff then looks the same everywhere, takes the rain, dirt and wear
+the same way, and costs one material per set of options rather than one per mesh:
+
+```js
+import { mat, matUnique } from './render/materials.js';
+mat('wood');                                          // shared and cached: every caller with the same options gets this one
+mat('paint', { color: 0x2b4a6b, wear: 0.4 });         // painted steel, chipped down to the metal
+mat('glass', { opacity: 0.3, side: THREE.DoubleSide });
+mat('ceramic', { emissive: 0xfff2d0, emissiveIntensity: 2 });   // a lamp's lens
+matUnique('paint', { color });                        // one of its own, for a material changed later (same program)
+```
+
+- **The kinds** (`MATERIAL_KINDS`): wood, woodDark, woodPale, varnish; steel, iron, gunmetal, rust, brass, bronze,
+  copper, gold, silver, pewter, aluminium, chrome; stone, rock, brick, concrete, plaster, terracotta; ceramic, glass;
+  plastic, plasticMatte, rubber, paint, carPaint (clearcoat), screen; fabric, canvas, leather, rope, straw, paper; bone,
+  organic, foliage, soot. Skin is the figures' own. Each kind has a base colour, roughness and metalness in physical
+  ranges (a test checks them), the PBR library layer that textures it (render/pbr.js), how porous it is (darker when
+  wet), and what wear shows (paint shows bare steel, wood paler wood, leather paler leather).
+- **Options**: `color` (clamped to the physical range: a dielectric between charcoal 0.03 and fresh snow 0.92 sRGB, a
+  metal no darker than about 0.45, because a metal's colour is its reflectance; dark gun steel is `gunmetal`, a coat at
+  0.6 metalness), `rough`, `metal`, `wet` (wet of its own), `rain` (how much the scene's rain reaches it; 0 under cover),
+  `dirt`, `wear`, `vary`, `emissive`, `emissiveIntensity`, `maps` (false: never textured), `scale`; any other
+  MeshStandardMaterial field (`side`, `transparent`, `opacity`, `map`, `vertexColors`, `polygonOffset`, …) is passed on
+  and is part of the cache key.
+- **Shared, so never changed**: a `mat()` material is drawn by every caller with the same options. Use `matUnique` for
+  one whose colour, emissive, opacity or map changes later, or that gets a patch of its own (a car charring, lamps
+  switching on, a sign's canvas, rain beads on a windscreen). A shared material's `dispose()` does nothing;
+  `releaseMaterials()` frees them all. Its `clone()` is a `matUnique`, which keeps the patch (three's clone drops it).
+  render/cars.js swaps in a car's own copy of a shared material only when that car chars or lights its lamps.
+- **One shader patch** (`'mat'`, through `patchShader`): the colour and roughness wander over the surface in the object's
+  own metres (a flat colour reads as plastic); wear chips through to what is under; dirt collects in blotches and on what
+  faces sideways and down; wetness is the material's own plus the scene's rain on what faces up and out, streaked
+  (rougher surfaces go glossy, porous ones darker). All of it is in uniforms (`uMatA`, `uMatB` and `uMatUnder` per
+  material, `uMatWx` shared), so the plain kinds share one program (a test checks it); the textured, transparent and
+  clearcoat variants have one each.
+- **The rain** (`setMaterialWeather`, render/view.js each frame): the scene's wetness follows the rain (6 mm/h and more
+  soaks it) in about half a minute and dries over minutes. It is zero indoors (`world.indoor`) and below 0.5 °C.
+- **Textured kinds** take the PBR library's layer, tinted to the asked colour and roughness, in the new `'scaled'`
+  space of render/pbr.js: the object's own frame in its metres, so a box scaled into a plank shows the grain at its
+  real size, and the pattern moves with a moving object.
+- **Tiers** (render/quality.js `materials`, one row of the table): `maps` 2 on ultra and high (every kind with a layer
+  is textured: steel, cloth, leather, rope, varnish too), 1 on medium and low (the large surfaces: wood, stone, brick,
+  concrete, plaster, iron, rust), 0 on lowest; `detail` (the wandering colour, dirt and wear) on from medium up. The
+  texture size is the PBR library's `tex`. Maps are chosen when a material is made (a scene's build); detail switches at once.
+- `materialStats()`: `{ made, shared, hits, unique, cached, kinds }`.
+
+What moved (PLAN3 EI): 520 hand-made `MeshStandardMaterial`/`MeshPhysicalMaterial` literals in 124 files fell to 119.
+What is left on purpose: the creatures' coats and bodies (animals, dragon, apes, spider, dogs, the sea's life, the
+kraken), the figures' skin and hair, water, snow, ice and the world's surface (their own shaders), the effects that fade
+per frame, the editor's stages and panels. A test keeps the count under its budget.
+
+Measured (headless GPU Chrome on the laptop, 1280×720, medium; the same script before and after: the materials in the
+scene graph, three's programs, the median frame over 4 s and the time inside `renderer.render` a frame):
+
+| scene | lit materials | library's | programs | median frame | render ms a frame |
+|---|---|---|---|---|---|
+| armourRange | 329 → 318 | 0 → 79 | 144 → 148 | 63.6 → 59.4 ms | 21.7 → 22.1 |
+| rainyYard | 80 → 73 | 0 → 38 | 88 → 90 | 44.7 → 41.3 ms | 16.9 → 10.3 |
+| furnishedHouse | 135 → 105 | 0 → 66 | 91 → 93 | 47.9 → 49.0 ms | 19.4 → 6.8 |
+| feast | 425 → 219 | 0 → 130 | 105 → 107 | 172.8 → 164.9 ms | 64.8 → 84.6 |
+
+The feast by tier (median frame / render ms), before → after: ultra 269/102 → 249/112, high 261/70 → 256/80, medium
+158/53 → 170/81, low 84/25 → 84/31, lowest 58/18 → 58/19. The frames are unchanged within the run's noise (the same
+scene measured twice differs by ~10 %). The lit materials drop by up to half (the feast: no material per carried dish,
+cup and cloth any more). The programs do not drop yet (+2 to +4): a library material and a hand-made one alike are two
+programs (the library's patch is part of the key), so the count falls only once the 119 left move too. The feast's
+time inside `render` rose, likely on the GPU (the patch's work a pixel and the textured kinds on its tables and cloth):
+`detail` off (low) is the knob to turn if it shows on a slower machine.
+
 ## One engine: one particle system, one fire, one media pass (PLAN3 EB)
 
 The audit's §5 (fire, smoke and particles drawn: ~34 `Points` systems, fire drawn 7 ways, smoke 5 ways)

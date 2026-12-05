@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { VERT, FRAG, mistOnMixing } from './breath.js';
 import { TEA } from '../sim/tea.js';
 import { particlesFor } from './particles.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * Cups of tea (sim/tea.js): the porcelain cup on its saucer, the tea in it (lower as it
@@ -62,7 +63,7 @@ export class TeaRenderer {
   build(c, k) {
     const { r, H } = TEA;
     const g = new THREE.Group();
-    const porcelain = new THREE.MeshStandardMaterial({ color: new THREE.Color(c.color ?? '#f1ece2'), roughness: 0.25, metalness: 0.02 });
+    const porcelain = mat('ceramic', { color: new THREE.Color(c.color ?? '#f1ece2'), rough: 0.2, rain: 0 });
     // the cup: a lathe, its wall 4 mm thick, its foot a little narrower
     const o = r + 0.004;
     const prof = [
@@ -78,7 +79,7 @@ export class TeaRenderer {
     const sprof = [[0, 0], [0.05, 0], [0.068, 0.006], [0.076, 0.012], [0.074, 0.013], [0.064, 0.008], [0.048, 0.004], [0, 0.004]].map(([x, y]) => new THREE.Vector2(x, y));
     const saucer = new THREE.Mesh(new THREE.LatheGeometry(sprof, 32), porcelain);
     // the tea's surface
-    const teaMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(c.tea ?? '#7a3d12'), roughness: 0.05, metalness: 0.1 });
+    const teaMat = matUnique('glass', { color: new THREE.Color(c.tea ?? '#7a3d12'), rough: 0.05, metal: 0, transparent: false, opacity: 1, rain: 0 });
     const surf = new THREE.Mesh(new THREE.CircleGeometry(r * 0.97, 24).rotateX(-Math.PI / 2), teaMat);
     // how hot it is: a small label over it, close up
     const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: null, transparent: true, depthWrite: false, depthTest: false }));

@@ -11,6 +11,7 @@ import { SUB, hullFull, pressureR, casingHalf, casingY, sailHalf, innerHalf, sub
 import { TORPEDO } from '../sub/torpedo.js';
 import { RigPointLight } from './lightRig.js';
 import { patchShader } from './shaderPatch.js';
+import { matUnique } from './materials.js';
 
 /**
  * Submarines drawn (src/sub/subSim.js, on w.subs; their torpedoes w.torpedoes, the effects w.subFx),
@@ -575,7 +576,7 @@ export class SubmarineDrawing {
     const staff = mk(new THREE.CylinderGeometry(0.025, 0.025, 2.2, 6), M.dark, 'submarine:staff');
     staff.position.set(-5.4, SUB.bridge + 1.1, 0);
     G.add(staff);
-    this.flag = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.75, 6, 2), new THREE.MeshStandardMaterial({ map: flagTexture(this.S.sub.nation), side: THREE.DoubleSide, roughness: 0.9 }));
+    this.flag = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.75, 6, 2), matUnique('fabric', { map: flagTexture(this.S.sub.nation), color: 0xffffff, side: THREE.DoubleSide, maps: false }));
     this.flag.position.set(-6.0, SUB.bridge + 1.85, 0);
     this.flag.name = 'submarine:ensign';
     G.add(this.flag);

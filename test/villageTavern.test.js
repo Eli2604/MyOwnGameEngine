@@ -21,7 +21,7 @@ test("the harbour village: the king's procession leaves the tavern's people alon
   assert.ok(king && !king.dead && king.health > 90 && king.p[1] > 5, 'the king alive, up in his howdah');
 });
 
-test('the furniture: its wooden parts drawn with the wood texture, their colour over it; the rest as before', () => {
+test('the furniture: its wooden parts drawn with the wood texture, their colour over it; upholstery and metal parts by their material', () => {
   assert.deepEqual(woodTint(WOOD_REF).map((v) => +v.toFixed(3)), [1, 1, 1]);
   assert.ok(woodTint([0.3, 0.2, 0.1]).every((v) => v < 0.3), 'a dark wood stays dark');
   const R = new FurnitureRenderer(new THREE.Group());
@@ -30,7 +30,9 @@ test('the furniture: its wooden parts drawn with the wood texture, their colour 
   R.build({ furniture: [P] });
   assert.equal(P._slots[0].mesh, R.woodBox);
   assert.equal(P._slots[1].mesh, R.woodRound);
-  assert.equal(P._slots[2].mesh, R.box);
-  assert.equal(P._slots[3].mesh, R.round);
+  assert.equal(P._slots[2].mesh, R.softBox);
+  assert.equal(P._slots[3].mesh, R.metalRound);
+  assert.equal(R.softBox.material.userData.matKind, 'fabric');
+  assert.equal(R.metalRound.material.userData.matKind, 'steel');
   assert.equal(R.woodBox.count, 1);
 });

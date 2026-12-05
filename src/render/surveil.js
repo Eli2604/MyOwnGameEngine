@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { SURVEIL_QUALITY } from './quality.js';
 import { screenState } from '../sim/surveil.js';
+import { mat } from './materials.js';
 
 /**
  * Surveillance as seen (sim/surveil.js, models/surveillance.js):
@@ -139,26 +140,26 @@ export class SurveilRenderer {
     this.screens = [];
     this.feedK = 0;
     this.mat = {
-      housing: new THREE.MeshStandardMaterial({ color: 0xd8d8d4, roughness: 0.45, metalness: 0.1 }),
-      armour: new THREE.MeshStandardMaterial({ color: 0x3c3e40, roughness: 0.5, metalness: 0.7 }),
-      dome: new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.85 }),
-      lens: new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 0.05, metalness: 0.4 }),
+      housing: mat('plastic', { color: 0xd8d8d4, rough: 0.45, dirt: 0.15 }),
+      armour: mat('gunmetal', { color: 0x3c3e40, rough: 0.5, metal: 0.7 }),
+      dome: mat('glass', { color: 0x15171a, rough: 0.08, metal: 0.2, opacity: 0.85, depthWrite: true }),
+      lens: mat('glass', { color: 0x05070a, rough: 0.05, metal: 0.4, transparent: false, opacity: 1 }),
       ledOn: new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 0.45, 0.25) }), // (bright: it blooms in the dark)
       ledOff: new THREE.MeshBasicMaterial({ color: 0x220303 }),
       // (a mirror not drawn as a planar reflection: all metal, it showed only the environment map, black
       // at night in a lit room; as glass on silver it takes the room's own lights too: the lamps' sharp
       // highlights, a lit grey pane: MIRROR_LOOK)
-      polished: new THREE.MeshStandardMaterial({ color: 0xe8ecef, roughness: 0.05, metalness: MIRROR_LOOK.polished, envMapIntensity: 1.4 }),
-      metal: new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.18, metalness: MIRROR_LOOK.metal, envMapIntensity: 1.3 }),
-      cracked: new THREE.MeshStandardMaterial({ color: 0x55595d, roughness: 0.6, metalness: 0.5 }),
-      frame: new THREE.MeshStandardMaterial({ color: 0x2a2b2d, roughness: 0.6, metalness: 0.3 }),
-      cable: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }),
+      polished: mat('chrome', { color: 0xe8ecef, rough: 0.05, metal: MIRROR_LOOK.polished, envMapIntensity: 1.4, rain: 0 }),
+      metal: mat('chrome', { color: 0xc8ccd0, rough: 0.18, metal: MIRROR_LOOK.metal, envMapIntensity: 1.3, rain: 0 }),
+      cracked: mat('steel', { color: 0x55595d, rough: 0.6, metal: 0.5, maps: false }),
+      frame: mat('paint', { color: 0x2a2b2d, rough: 0.6, metal: 0.3 }),
+      cable: mat('rubber', { color: 0xffffff, rough: 0.6 }),
       // (a convex mirror's rim: the safety mirrors' black and its backing)
-      rim: new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.5, metalness: 0.1 }),
+      rim: mat('plastic', { color: 0x141414, rough: 0.5, metal: 0.1 }),
       snow: new THREE.MeshBasicMaterial({ map: typeof document !== 'undefined' ? snowTexture() : null, color: 0x999999 }),
       black: new THREE.MeshBasicMaterial({ color: 0x050607 }),
       // (a screen switched off: dark glass, a little gloss)
-      glass: new THREE.MeshStandardMaterial({ color: 0x07080a, roughness: 0.12, metalness: 0.2 }),
+      glass: mat('screen', { color: 0x07080a, rough: 0.12, metal: 0.2 }),
     };
     this.feedCam = new THREE.PerspectiveCamera(60, 4 / 3, 0.1, 120);
     parent.add(this.feedCam);

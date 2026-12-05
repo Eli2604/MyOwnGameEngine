@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { lod, updateEvery } from './lod.js';
 import { raycastDrawn, nearestVoxel, toSim } from './pickThings.js';
 import { RigPointLight } from './lightRig.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * The camp island's objects as they are drawn (props of models/windTurbine.js, solarPark.js and
@@ -21,7 +22,8 @@ const TURBINE_LOD = [70, 14];
 const PARK_LOD = [80, 16];
 const CAMP_LOD = [90, 18];
 
-const std = (color, roughness = 0.6, metalness = 0.2, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
+// (render/materials.js: by kind; a glowing one its own (its light switched and coloured), the rest shared)
+const std = (color, roughness = 0.6, metalness = 0.2, extra = {}, kind = 'paint') => (extra.emissive != null ? matUnique : mat)(kind, { color, rough: roughness, metal: metalness, ...extra });
 
 function mesh(geo, mat, parent, x = 0, y = 0, z = 0) {
   const m = new THREE.Mesh(geo, mat);
@@ -105,8 +107,8 @@ export class TurbineDrawing extends Drawing {
     super(pr, world, TURBINE_LOD);
     const H = pr.hub;
     const R = pr.R;
-    const white = std(0xe9ebea, 0.45, 0.1);
-    const grey = std(0x8d9296, 0.5, 0.4);
+    const white = std(0xe9ebea, 0.45, 0.1, { dirt: 0.15 });
+    const grey = std(0x8d9296, 0.5, 0.4, { wear: 0.15 });
     // the tower: a tapering tube
     const tower = mesh(new THREE.CylinderGeometry(pr.r1 ?? 0.45, pr.r0 ?? 0.75, H - 0.25, 20), white, this.group, 0, 0.25 + (H - 0.25) / 2, 0);
     void tower;
@@ -152,7 +154,7 @@ export class TurbineDrawing extends Drawing {
     }
     // the blades' tips red (aviation marking)
     // (the cable to the camp, along the ground)
-    if (pr.cable) this.detail.push(cable(this.group, pr.cable, std(0x1b1b1b, 0.8, 0)));
+    if (pr.cable) this.detail.push(cable(this.group, pr.cable, std(0x1b1b1b, 0.8, 0, {}, 'rubber')));
     this.update(0);
   }
 
@@ -178,7 +180,7 @@ export class ParkDrawing extends Drawing {
   constructor(pr, world) {
     super(pr, world, PARK_LOD);
     const n = pr.panels.length;
-    const cells = std(0x1d2c4c, 0.22, 0.35);
+    const cells = matUnique('glass', { color: 0x1d2c4c, rough: 0.22, metal: 0.35, transparent: false, opacity: 1 }); // (its map and colour set below)
     if (typeof document !== 'undefined' && document.createElement('canvas').getContext) {
       // the cells: 6 × 10 dark-blue squares with silver lines between
       const c = document.createElement('canvas');
@@ -199,7 +201,7 @@ export class ParkDrawing extends Drawing {
         cells.color.set(0xffffff);
       }
     }
-    const frameMat = std(0xb9bfc4, 0.4, 0.8);
+    const frameMat = std(0xb9bfc4, 0.4, 0.8, {}, 'aluminium');
     const geo = new THREE.BoxGeometry(pr.PW, 0.04, pr.PL);
     this.panels = new THREE.InstancedMesh(geo, cells, n);
     this.frames = new THREE.InstancedMesh(new THREE.BoxGeometry(pr.PW + 0.04, 0.03, pr.PL + 0.04), frameMat, n);
@@ -214,7 +216,7 @@ export class ParkDrawing extends Drawing {
     });
     this.group.add(this.panels, this.frames);
     // the frames: a rail under the top and the bottom of each row, posts (as the voxels: models/solarPark.js)
-    const steel = std(0x8e9397, 0.5, 0.7);
+    const steel = std(0x8e9397, 0.5, 0.7, { dirt: 0.2 }, 'steel');
     const rails = new THREE.Group();
     const width = pr.columns * (pr.PW + 0.03);
     const run = pr.PL * Math.cos(pr.tilt);
@@ -237,7 +239,7 @@ export class ParkDrawing extends Drawing {
     const c = pr.container;
     this.led = mesh(new THREE.SphereGeometry(0.06, 8, 6), std(0x30ff60, 0.4, 0, { emissive: 0x30ff60, emissiveIntensity: 1.5 }), this.group, c[0], 2.2, c[2] + (pr.containerExt?.[1] ?? 1.5) + 0.02);
     this.detail.push(this.led);
-    if (pr.cable) this.detail.push(cable(this.group, pr.cable, std(0x1b1b1b, 0.8, 0)));
+    if (pr.cable) this.detail.push(cable(this.group, pr.cable, std(0x1b1b1b, 0.8, 0, {}, 'rubber')));
     this.update(0);
   }
 
@@ -299,8 +301,8 @@ function feedTexture(k) {
 export class CampDrawing extends Drawing {
   constructor(pr, world) {
     super(pr, world, CAMP_LOD);
-    const dark = std(0x26292c, 0.6, 0.5);
-    const metal = std(0x5a5f63, 0.5, 0.7);
+    const dark = std(0x26292c, 0.6, 0.5, {}, 'gunmetal');
+    const metal = std(0x5a5f63, 0.5, 0.7, {}, 'gunmetal');
     // the monitors on the desk, facing east (+x) to the operator's chair
     const [dx, , dz] = pr.desk;
     this.screens = [];
@@ -311,9 +313,9 @@ export class CampDrawing extends Drawing {
       const z = dz + (col - (per - 1) / 2) * 0.62;
       const y = 1.02 + row * 0.38;
       mesh(new THREE.BoxGeometry(0.04, 0.36, 0.6), dark, this.group, dx - 0.12, y, z);
-      const mat = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.3, metalness: 0, emissive: 0xffffff, emissiveMap: feedTexture(k), emissiveIntensity: 1 });
-      if (!mat.emissiveMap) mat.emissive.set(0x3a6a4a);
-      const s = mesh(new THREE.PlaneGeometry(0.56, 0.32), mat, this.group, dx - 0.095, y, z);
+      const feed = matUnique('screen', { color: 0x000000, rough: 0.3, metal: 0, emissive: 0xffffff, emissiveMap: feedTexture(k), emissiveIntensity: 1 });
+      if (!feed.emissiveMap) feed.emissive.set(0x3a6a4a);
+      const s = mesh(new THREE.PlaneGeometry(0.56, 0.32), feed, this.group, dx - 0.095, y, z);
       s.rotation.y = Math.PI / 2;
       this.screens.push(s);
       if (row === 0) this.fine.push(mesh(new THREE.BoxGeometry(0.05, 0.25, 0.05), metal, this.group, dx - 0.12, 0.9, z));
@@ -327,7 +329,7 @@ export class CampDrawing extends Drawing {
     this.group.add(chair);
     this.detail.push(chair);
     // the tactical map on a stand beside the desk
-    const map = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.4, emissive: 0x2c5a6a, emissiveIntensity: 1 });
+    const map = matUnique('screen', { color: 0x000000, rough: 0.4, emissive: 0x2c5a6a, emissiveIntensity: 1 });
     mesh(new THREE.BoxGeometry(0.05, 1.0, 1.0), dark, this.group, dx + 0.2, 1.45, dz + 1.75);
     const ms = mesh(new THREE.PlaneGeometry(0.94, 0.94), map, this.group, dx + 0.23, 1.45, dz + 1.75);
     ms.rotation.y = Math.PI / 2;
@@ -336,7 +338,7 @@ export class CampDrawing extends Drawing {
     // floodlights: a head on each pole, a light of its own (the first two)
     this.lamps = [];
     this.lights = [];
-    const lampOn = std(0xfff4d8, 0.3, 0, { emissive: 0xfff1d0, emissiveIntensity: 2 });
+    const lampOn = std(0xfff4d8, 0.3, 0, { emissive: 0xfff1d0, emissiveIntensity: 2 }, 'plastic');
     pr.lamps.forEach((q, k) => {
       const pole = strut(this.group, [q[0], 0, q[2]], [q[0], q[1], q[2]], 0.07, metal);
       void pole;
@@ -352,8 +354,8 @@ export class CampDrawing extends Drawing {
     });
     // the drones on their pads (quadcopters: a body, four arms, four rotors, a status light)
     this.leds = [];
-    const body = std(0x3b3f3a, 0.55, 0.3);
-    const prop = new THREE.MeshStandardMaterial({ color: 0x111111, transparent: true, opacity: 0.55, roughness: 0.5 });
+    const body = std(0x3b3f3a, 0.55, 0.3, {}, 'plasticMatte');
+    const prop = mat('plastic', { color: 0x111111, opacity: 0.55, depthWrite: true, rough: 0.5 });
     pr.pads.slice(0, pr.drones).forEach(([x, y, z], k) => {
       const d = new THREE.Group();
       d.position.set(x, y + 0.12, z);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { MAX_FLYING, MAX_GROUND } from '../sim/foliage.js';
+import { mat } from './materials.js';
 
 /**
  * The leaves, petals and needles shed by the trees (sim/foliage.js w.litter): small double-sided
@@ -9,8 +10,8 @@ import { MAX_FLYING, MAX_GROUND } from '../sim/foliage.js';
 export class LitterRenderer {
   constructor(parent) {
     const geo = new THREE.PlaneGeometry(1, 0.62);
-    const mat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.85 });
-    this.mesh = new THREE.InstancedMesh(geo, mat, MAX_FLYING + MAX_GROUND);
+    const paper = mat('paper', { color: 0xffffff, side: THREE.DoubleSide, rough: 0.85 });
+    this.mesh = new THREE.InstancedMesh(geo, paper, MAX_FLYING + MAX_GROUND);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array((MAX_FLYING + MAX_GROUND) * 3), 3);
     this.mesh.count = 0;
     this.mesh.frustumCulled = false;

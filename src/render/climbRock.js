@@ -6,6 +6,7 @@ import { gymWallGroup, gymWallMaterials } from './climbGymWall.js';
 import { anchorOf } from '../ai/topRope.js';
 import { sagOfSlack, sagPoints } from '../sim/lines.js';
 import { lod } from './lod.js';
+import { mat } from './materials.js';
 
 /**
  * The climbing rocks drawn finely (models/climbRock.js): the face as a mesh of its SDF at a few
@@ -245,7 +246,7 @@ export class ClimbRockRenderer {
     // (the ropes as thin tubes, a cylinder per straight stretch: a line was a pixel wide at any distance)
     if (!this.ropeMesh) {
       const geo = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).translate(0, 0.5, 0);
-      this.ropeMesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75 }), 256);
+      this.ropeMesh = new THREE.InstancedMesh(geo, mat('rope', { color: 0xffffff, rough: 0.75, maps: false }), 256);
       this.ropeMesh.frustumCulled = false;
       this.ropeMesh.castShadow = true;
       this.root.add(this.ropeMesh);

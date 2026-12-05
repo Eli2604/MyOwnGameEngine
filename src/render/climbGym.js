@@ -5,6 +5,7 @@ import { lod } from './lod.js';
 import { LIVE } from './quality.js';
 import { GYM_NAME } from '../models/climbGym.js';
 import { RigPointLight } from './lightRig.js';
+import { mat } from './materials.js';
 
 /**
  * The climbing gym drawn (models/climbGym.js; its life: sim/climbGym.js; PLAN3 DR), in the model's
@@ -95,27 +96,27 @@ export class ClimbGymDrawing {
     this.t = 0;
     const M = (this.M = {
       concrete: material('concrete', { scale: 0.8, color: [1.02, 1.0, 0.98], dirt: 0.3 }),
-      floor: new THREE.MeshStandardMaterial({ color: 0x8f8c86, roughness: 0.38, metalness: 0.02 }),
-      rubber: new THREE.MeshStandardMaterial({ color: 0x2c2f33, roughness: 0.92 }),
+      floor: mat('concrete', { color: 0x8f8c86, rough: 0.4, wear: 0.2, rain: 0 }),
+      rubber: mat('rubber', { color: 0x2c2f33, rain: 0 }),
       boards: material('timberPlanks', { scale: 0.5, color: [1.1, 0.95, 0.8] }),
       plaster: material('plaster', { scale: 0.8, color: [1.08, 1.08, 1.06], dirt: 0.2 }),
       steel: material('paintedSteel', { scale: 0.6, color: [0.36, 0.38, 0.42] }),
-      stainless: new THREE.MeshStandardMaterial({ color: 0xc9ccd0, roughness: 0.28, metalness: 0.95 }),
-      black: new THREE.MeshStandardMaterial({ color: 0x18191b, roughness: 0.5, metalness: 0.4 }),
-      glass: new THREE.MeshStandardMaterial({ color: 0x9fb6c0, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.22, depthWrite: false }),
-      mat: new THREE.MeshStandardMaterial({ color: 0x1f4a7a, roughness: 0.82 }),
-      matEdge: new THREE.MeshStandardMaterial({ color: 0x2a2c30, roughness: 0.85 }),
-      matTop: new THREE.MeshStandardMaterial({ color: 0x24558a, roughness: 0.78 }),
-      warmMat: new THREE.MeshStandardMaterial({ color: 0x3d6b46, roughness: 0.9 }),
-      oak: new THREE.MeshStandardMaterial({ color: 0x9c7650, roughness: 0.55 }),
-      ply: new THREE.MeshStandardMaterial({ color: 0xc9a979, roughness: 0.7 }),
-      locker: [new THREE.MeshStandardMaterial({ color: 0xd2642c, roughness: 0.45, metalness: 0.4 }), new THREE.MeshStandardMaterial({ color: 0x2c6fa8, roughness: 0.45, metalness: 0.4 })],
-      white: new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.4 }),
-      led: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4e2, emissiveIntensity: 2.4, roughness: 0.3 }),
-      screen: new THREE.MeshStandardMaterial({ color: 0x0b1420, emissive: 0x2b5f9a, emissiveIntensity: 0.9, roughness: 0.2 }),
-      chalk: new THREE.MeshStandardMaterial({ color: 0xf2f0ea, roughness: 1 }),
-      bucket: new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: 0.6 }),
-      mural: new THREE.MeshStandardMaterial({ color: 0xe8562a, roughness: 0.8 }),
+      stainless: mat('steel', { color: 0xc9ccd0, rough: 0.28, rain: 0 }),
+      black: mat('gunmetal', { color: 0x18191b, rough: 0.5, rain: 0 }),
+      glass: mat('glass', { color: 0x9fb6c0, opacity: 0.22, rain: 0 }),
+      mat: mat('plasticMatte', { color: 0x1f4a7a, rough: 0.82, wear: 0.15, rain: 0 }),
+      matEdge: mat('plasticMatte', { color: 0x2a2c30, rough: 0.85, rain: 0 }),
+      matTop: mat('plasticMatte', { color: 0x24558a, rough: 0.78, wear: 0.2, rain: 0 }),
+      warmMat: mat('plasticMatte', { color: 0x3d6b46, rough: 0.9, rain: 0 }),
+      oak: mat('varnish', { color: 0x9c7650, rough: 0.5, rain: 0 }),
+      ply: mat('woodPale', { color: 0xc9a979, rough: 0.7, rain: 0 }),
+      locker: [mat('paint', { color: 0xd2642c, rough: 0.45, wear: 0.15, rain: 0 }), mat('paint', { color: 0x2c6fa8, rough: 0.45, wear: 0.15, rain: 0 })],
+      white: mat('ceramic', { color: 0xeeeeea, rough: 0.35, rain: 0 }),
+      led: mat('plastic', { color: 0xffffff, emissive: 0xfff4e2, emissiveIntensity: 2.4, rough: 0.3, rain: 0 }),
+      screen: mat('screen', { color: 0x0b1420, emissive: 0x2b5f9a, emissiveIntensity: 0.9, rough: 0.2, rain: 0 }),
+      chalk: mat('plasticMatte', { color: 0xf2f0ea, rough: 1, rain: 0 }),
+      bucket: mat('plasticMatte', { color: 0x3a3c40, rough: 0.6, rain: 0 }),
+      mural: mat('plaster', { color: 0xe8562a, rain: 0 }),
       asphalt: material('asphalt', { scale: 1 }),
       pave: material('paving', { scale: 0.8 }),
     });
@@ -166,7 +167,7 @@ export class ClimbGymDrawing {
     this.add([this.bx([x0 - 0.06, 0, z0 - 0.06], [x1 + 0.06, 0.6, z1 + 0.06])], this.M.black);
     this.add([this.bx([x0 - 0.2, H, z0 - 0.2], [x1 + 0.2, H + 0.4, z1 + 0.2])], this.M.black);
     // the glass front, lit from within (the hall's warm light behind it)
-    const glow = new THREE.MeshStandardMaterial({ color: 0x1c1a16, emissive: 0xffe2b0, emissiveIntensity: 0.55, roughness: 0.1 });
+    const glow = mat('screen', { color: 0x1c1a16, emissive: 0xffe2b0, emissiveIntensity: 0.55, rough: 0.1 });
     this.add([this.bx([x0 + 12, 0.3, z1 - 0.05], [x1, 4.6, z1 - 0.02])], glow);
     const mul = [];
     for (let x = x0 + 12; x <= x1 + 1e-6; x += 2) mul.push(this.bx([x - 0.04, 0.3, z1], [x + 0.04, 4.6, z1 + 0.08]));
@@ -174,7 +175,7 @@ export class ClimbGymDrawing {
     this.add(mul, this.M.black);
     // the name over the door, lit
     const tex = signTexture();
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.7), new THREE.MeshStandardMaterial({ color: 0xffffff, map: tex ?? null, emissive: 0xffffff, emissiveMap: tex ?? null, emissiveIntensity: tex ? 0.9 : 0.2 }));
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.7), mat('paper', { color: 0xffffff, map: tex ?? null, emissive: 0xffffff, emissiveMap: tex ?? null, emissiveIntensity: tex ? 0.9 : 0.2 }));
     sign.position.set(door.x, 6.4, z1 + 0.08);
     this.group.add(sign);
     // a canopy over the door
@@ -341,7 +342,7 @@ export class ClimbGymDrawing {
     for (let k = 0; k < 24; k++) glasses.push(lathe([[0.001, 0], [0.035, 0], [0.04, 0.13], [0.036, 0.13], [0.031, 0.006], [0.001, 0.006]], 10).translate(ba[0] + 0.2 + (k % 12) * 0.45, k < 12 ? 1.58 : 1.98, ba[2] + 0.08));
     this.add(glasses, this.M.glass, { shadow: false });
     const menu = menuTexture();
-    const mb = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.0), new THREE.MeshStandardMaterial({ color: 0xffffff, map: menu ?? null, roughness: 0.9, emissive: 0xffffff, emissiveMap: menu ?? null, emissiveIntensity: menu ? 0.25 : 0 }));
+    const mb = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.0), mat('paper', { color: 0xffffff, map: menu ?? null, rough: 0.9, emissive: 0xffffff, emissiveMap: menu ?? null, emissiveIntensity: menu ? 0.25 : 0, rain: 0 }));
     mb.position.set(ba[0] + 7.6, 2.3, ba[2] - 0.02 + 0.03);
     this.group.add(mb);
     // the espresso machine (two group heads, the steam wand, cups on top) and its grinder
@@ -358,13 +359,13 @@ export class ClimbGymDrawing {
     // the drinks fridge: glass door, rows of bottles lit inside
     const fx = B.fridge[0];
     this.add([this.bx([fx - 0.4, 0, ba[2]], [fx + 0.4, 2.0, bb[2]])], this.M.stainless);
-    const lit = new THREE.MeshStandardMaterial({ color: 0x223, emissive: 0xdfefff, emissiveIntensity: 0.35, roughness: 0.2 });
+    const lit = mat('screen', { color: 0x222233, emissive: 0xdfefff, emissiveIntensity: 0.35, rough: 0.2, rain: 0 });
     this.add([this.bx([fx - 0.34, 0.15, bb[2] + 0.001], [fx + 0.34, 1.9, bb[2] + 0.01])], lit, { shadow: false });
     const bottles = [[], [], []];
     for (let r = 0; r < 5; r++)
       for (let k = 0; k < 7; k++) bottles[(r + k) % 3].push(lathe([[0.001, 0], [0.032, 0], [0.032, 0.17], [0.012, 0.23], [0.012, 0.27], [0.001, 0.27]], 8).translate(fx - 0.3 + k * 0.1, 0.22 + r * 0.34, bb[2] + 0.07));
     const bc = [0x2f7a3a, 0xc9a227, 0x8a2a2a];
-    bottles.forEach((g, k) => this.add(g, new THREE.MeshStandardMaterial({ color: bc[k], roughness: 0.2, metalness: 0.1 }), { shadow: false }));
+    bottles.forEach((g, k) => this.add(g, mat('glass', { color: bc[k], rough: 0.2, transparent: false, opacity: 1, rain: 0 }), { shadow: false }));
     // the glass washer and the sink
     this.add([this.bx([B.sink[0] - 0.35, 0.92, bb[2] - 0.55], [B.sink[0] + 0.35, 0.94, bb[2] - 0.05])], this.M.black);
     // the tables, their chairs, stools along the counter
@@ -401,7 +402,7 @@ export class ClimbGymDrawing {
       const w = 14 + (k % 3) * 4, h = 14 + ((k * 7) % 5) * 4;
       const x = -W / 2 - 40 + k * 20;
       const tex = facadeTexture(k + 3);
-      const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tex ?? null, emissive: 0xffffff, emissiveMap: tex ?? null, emissiveIntensity: tex ? 0.35 : 0, roughness: 0.85 });
+      const m = mat('plaster', { color: 0xffffff, map: tex ?? null, emissive: 0xffffff, emissiveMap: tex ?? null, emissiveIntensity: tex ? 0.35 : 0, rough: 0.85 });
       // (a box with its UVs: the façade's windows mapped on its faces)
       const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 10).translate(x, h / 2, z1 + 30), m);
       b.receiveShadow = true;
@@ -452,14 +453,14 @@ export class ClimbGymDrawing {
       this.group.add(g);
       return g;
     };
-    const glassM = new THREE.MeshStandardMaterial({ color: 0xdfe8ea, roughness: 0.05, transparent: true, opacity: 0.35, depthWrite: false });
-    const beerM = new THREE.MeshStandardMaterial({ color: 0xd99a1c, roughness: 0.15, transparent: true, opacity: 0.85 });
+    const glassM = mat('glass', { color: 0xdfe8ea, opacity: 0.35, rain: 0 });
+    const beerM = mat('glass', { color: 0xd99a1c, rough: 0.15, opacity: 0.85, depthWrite: true, rain: 0 });
     this.drinkKinds = {
       coffee: () => mk([cup], [this.M.white]),
-      tea: () => mk([cup], [new THREE.MeshStandardMaterial({ color: 0x2e5f8a, roughness: 0.35 })]),
+      tea: () => mk([cup], [mat('ceramic', { color: 0x2e5f8a, rough: 0.35, rain: 0 })]),
       beer: () => mk([pint, beer, foam], [glassM, beerM, this.M.white]),
-      soda: () => mk([bottle], [new THREE.MeshStandardMaterial({ color: 0xc9a227, roughness: 0.15, transparent: true, opacity: 0.8 })]),
-      water: () => mk([bottle], [new THREE.MeshStandardMaterial({ color: 0x9cc7d8, roughness: 0.1, transparent: true, opacity: 0.6 })]),
+      soda: () => mk([bottle], [mat('glass', { color: 0xc9a227, rough: 0.15, opacity: 0.8, depthWrite: true, rain: 0 })]),
+      water: () => mk([bottle], [mat('glass', { color: 0x9cc7d8, rough: 0.1, opacity: 0.6, depthWrite: true, rain: 0 })]),
       tray: () => mk([tray], [this.M.black]),
     };
     this.drinks = new Map();
@@ -469,7 +470,7 @@ export class ClimbGymDrawing {
       belt: ring(0.19, 0.02, 24, 5),
       loop: ring(0.085, 0.014, 16, 4),
     };
-    this.gearMat = { bag: [new THREE.MeshStandardMaterial({ color: 0x9a2f3a, roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0x2a6a4a, roughness: 0.9 }), new THREE.MeshStandardMaterial({ color: 0x3a3a46, roughness: 0.9 })], harness: new THREE.MeshStandardMaterial({ color: 0x2b2f3a, roughness: 0.7 }), loop: new THREE.MeshStandardMaterial({ color: 0xd8b12a, roughness: 0.6 }) };
+    this.gearMat = { bag: [mat('fabric', { color: 0x9a2f3a, rain: 0 }), mat('fabric', { color: 0x2a6a4a, rain: 0 }), mat('fabric', { color: 0x3a3a46, rain: 0 })], harness: mat('fabric', { color: 0x2b2f3a, rough: 0.75, rain: 0 }), loop: mat('plastic', { color: 0xd8b12a, rough: 0.6, rain: 0 }) };
     this.gear = new Map();
     // chalk dust: a few hundred motes, puffed where a hand goes into a bag and round the climbers, drifting, settling
     const N = Math.round(260 * Math.max(0.5, LIVE.crowdNear ?? 1));

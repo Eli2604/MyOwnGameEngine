@@ -78,6 +78,7 @@ import { fleshFigure, fleshDetail } from './sculptLayers.js';
 import { SEGMENT, segmentOf } from '../sim/anatomy.js';
 import { anatomyGroups, mergeByMaterial, dressForVision } from '../render/anatomyVision.js';
 import { workers } from '../ui/workers.js';
+import { mat } from '../render/materials.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -4093,7 +4094,7 @@ function assemble(R) {
     rifle: geometryOf(R.gun, REST.weapon),
     mag: geometryOf(R.mag, MGRAB),
   };
-  const black = new THREE.MeshStandardMaterial({ color: '#18191a', roughness: 0.5, metalness: 0.3 });
+  const black = mat('gunmetal', { color: '#18191a', rough: 0.5, metal: 0.3 });
   A.black = black;
   A.sling = slingGeometry();
   A.mic = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.128, -0.005, 0.03], [0.11, -0.035, 0.08], [0.07, -0.055, 0.108], [0.042, -0.058, 0.113]].map(V3)), 16, 0.0035, 6);
@@ -4102,7 +4103,7 @@ function assemble(R) {
   // a rope coil strapped on the back of the pack (ai/ropeTeam.js: a man who carries one, m.ropes),
   // in chest-bone space: a few loose wraps, flat against the pack, and the strap over them
   A.coil = [0, 1, 2].map((i) => new THREE.TorusGeometry(0.135 + i * 0.012, 0.016, 6, 22).rotateZ(i * 0.5).translate(0.02 + i * 0.008, 1.2 - i * 0.01, -0.39 - i * 0.022).translate(-REST.chest.x, -REST.chest.y, -REST.chest.z));
-  A.coilMat = new THREE.MeshStandardMaterial({ color: '#4d5236', roughness: 0.95 });
+  A.coilMat = mat('rope', { color: '#4d5236' });
   A.coilStrap = new THREE.BoxGeometry(0.045, 0.34, 0.012).translate(0.02, 1.2, -0.445).translate(-REST.chest.x, -REST.chest.y, -REST.chest.z);
   // the helmet's shock cords, on the shell, in head-bone space
   const HF = SC.HF, C = V3(HF.C), F = P.H;
@@ -4130,7 +4131,7 @@ function assemble(R) {
   }
   A.grenade = new THREE.LatheGeometry(pts, 14);
   A.grenadeFuse = new THREE.CylinderGeometry(0.008, 0.01, 0.025, 8).translate(0, 0.05, 0);
-  A.grenadeMat = new THREE.MeshStandardMaterial({ color: 0x3d4a2a, roughness: 0.6, metalness: 0.3 });
+  A.grenadeMat = mat('paint', { color: 0x3d4a2a, rough: 0.6, wear: 0.2 });
   A.flashTex = flashTexture();
   Object.assign(A, secondaryAndTorch(A), droneKit(), weaponKit());
   A.clips = operatorClips();
@@ -4160,8 +4161,8 @@ function secondaryAndTorch(A) {
   // where it rides on the back (the weapon bone's slung pose, relative to the chest)
   const sl = solve(Object.assign(pose0(), { sling: 1 }));
   // the flame gun, along the rifle's axis with its grips where the rifle's are
-  const steel = new THREE.MeshStandardMaterial({ color: '#5a5d60', roughness: 0.4, metalness: 0.8 });
-  const olive = new THREE.MeshStandardMaterial({ color: '#4c5236', roughness: 0.7, metalness: 0.2 });
+  const steel = mat('steel', { color: '#5a5d60', rough: 0.4, dirt: 0.2 });
+  const olive = mat('paint', { color: '#4c5236', rough: 0.7, wear: 0.2 });
   const dark = A.black;
   const parts = [];
   const along = (r, x0, x1, y, mat, seg = 14) => {
@@ -4209,10 +4210,10 @@ function secondaryAndTorch(A) {
 }
 /** A small quadcopter (in drone-bone space, ~0.3 m across), FPV goggles (head frame) and a controller. */
 function droneKit() {
-  const body = new THREE.MeshStandardMaterial({ color: '#2b2d30', roughness: 0.45, metalness: 0.3 });
-  const accent = new THREE.MeshStandardMaterial({ color: '#d8742a', roughness: 0.5, emissive: '#3a1a05' });
-  const propM = new THREE.MeshStandardMaterial({ color: '#111', roughness: 0.6, transparent: true, opacity: 0.85 });
-  const glass = new THREE.MeshStandardMaterial({ color: '#0c1a26', roughness: 0.05, metalness: 0.8 });
+  const body = mat('plastic', { color: '#2b2d30', rough: 0.45 });
+  const accent = mat('plastic', { color: '#d8742a', rough: 0.5, emissive: '#3a1a05' });
+  const propM = mat('plastic', { color: '#111', rough: 0.6, opacity: 0.85 });
+  const glass = mat('glass', { color: '#0c1a26', rough: 0.05, metal: 0.8, opacity: 1, transparent: false });
   const drone = new THREE.Group();
   const add = (g, m, x, y, z, ry = 0) => {
     const o = new THREE.Mesh(g, m);
@@ -4239,14 +4240,14 @@ function droneKit() {
   gb.position.set(0, 0.024, 0.122);
   const gf = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.05, 0.004), glass);
   gf.position.set(0, 0.024, 0.161);
-  const strap = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.008, 6, 28), new THREE.MeshStandardMaterial({ color: '#1b1b1b', roughness: 0.9 }));
+  const strap = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.008, 6, 28), mat('fabric', { color: '#1b1b1b', maps: false }));
   strap.rotation.x = Math.PI / 2;
   strap.position.set(0, 0.026, 0.0);
   strap.scale.set(1, 1.18, 1);
   goggles.add(gb, gf, strap);
   // the controller, held in front of the chest (chest-bone space)
   const ctrl = new THREE.Group();
-  const cb = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.035, 0.1), new THREE.MeshStandardMaterial({ color: '#3a3d40', roughness: 0.6 }));
+  const cb = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.035, 0.1), mat('plasticMatte', { color: '#3a3d40', rough: 0.6 }));
   ctrl.add(cb);
   for (const x of [0.045, -0.045]) {
     const st = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.03, 8), body);
@@ -4268,11 +4269,11 @@ function droneKit() {
  * fist (hand-bone space) and in the sheath.
  */
 function knifeKit() {
-  const steel = new THREE.MeshStandardMaterial({ color: '#3b3e42', roughness: 0.3, metalness: 0.85 });
-  const fullerM = new THREE.MeshStandardMaterial({ color: '#202224', roughness: 0.45, metalness: 0.8 });
-  const gripM = new THREE.MeshStandardMaterial({ color: '#141414', roughness: 0.85, metalness: 0.05 });
-  const polyM = new THREE.MeshStandardMaterial({ color: '#1c1d1b', roughness: 0.6, metalness: 0.1 });
-  const webM = new THREE.MeshStandardMaterial({ color: '#5e5040', roughness: 0.95 });
+  const steel = mat('gunmetal', { color: '#3b3e42', rough: 0.3, metal: 0.85, wear: 0.2 });
+  const fullerM = mat('gunmetal', { color: '#202224', rough: 0.45, metal: 0.8 });
+  const gripM = mat('rubber', { color: '#141414', rough: 0.85 });
+  const polyM = mat('plasticMatte', { color: '#1c1d1b', rough: 0.6 });
+  const webM = mat('fabric', { color: '#5e5040' });
   const knife = new THREE.Group();
   const add = (grp, geo, mat, x = 0, y = 0, z = 0) => {
     const m = new THREE.Mesh(geo, mat);
@@ -4328,9 +4329,9 @@ function knifeKit() {
 }
 /** The flash-bang (axis along y, centred): a short perforated cylinder, its fuse, spoon and pin; on the belt (hips space) and in the hand. */
 function flashKit() {
-  const body = new THREE.MeshStandardMaterial({ color: '#3a3f30', roughness: 0.55, metalness: 0.3 });
-  const dark = new THREE.MeshStandardMaterial({ color: '#15171a', roughness: 0.6, metalness: 0.4 });
-  const steel = new THREE.MeshStandardMaterial({ color: '#8a8d8f', roughness: 0.35, metalness: 0.9 });
+  const body = mat('paint', { color: '#3a3f30', rough: 0.55, wear: 0.2 });
+  const dark = mat('gunmetal', { color: '#15171a', rough: 0.6, metal: 0.4 });
+  const steel = mat('steel', { color: '#8a8d8f', rough: 0.35 });
   const g = new THREE.Group();
   const add = (geo, mat, x = 0, y = 0, z = 0) => {
     const m = new THREE.Mesh(geo, mat);
@@ -4356,10 +4357,10 @@ function flashKit() {
  * a pistol, and the machine gun's extras over the rifle (a heavy barrel, a box of belt, a bipod).
  */
 function gunKit() {
-  const steel = new THREE.MeshStandardMaterial({ color: '#2a2c2e', roughness: 0.42, metalness: 0.85 });
-  const poly = new THREE.MeshStandardMaterial({ color: '#1b1c1a', roughness: 0.7, metalness: 0.1 });
-  const wood = new THREE.MeshStandardMaterial({ color: '#5a3a22', roughness: 0.65, metalness: 0.05 });
-  const olive = new THREE.MeshStandardMaterial({ color: '#4c5236', roughness: 0.7, metalness: 0.2 });
+  const steel = mat('gunmetal', { color: '#2a2c2e', rough: 0.42, wear: 0.25 });
+  const poly = mat('plasticMatte', { color: '#1b1c1a', rough: 0.7 });
+  const wood = mat('varnish', { color: '#5a3a22', rough: 0.6 });
+  const olive = mat('paint', { color: '#4c5236', rough: 0.7, wear: 0.2 });
   // a part laid along the barrel (cylinder) or a box, both placed in rifle-local terms
   const tube = (g, r, x0, x1, y, z, mat, seg = 12) => {
     const c = new THREE.CylinderGeometry(r, r, x1 - x0, seg);
@@ -4987,14 +4988,14 @@ export class OperatorFigure {
     g.add(bones.root);
     g.updateMatrixWorld(true);
     const skel = (this.skel = new THREE.Skeleton(BONES.map((b) => bones[b[0]])));
-    const mat = (this.mat = makeOperatorMaterial());
+    const opMat = (this.mat = makeOperatorMaterial());
     const person = new THREE.Group();
     person.name = 'person';
     g.add(person);
     this.lod = []; // [mesh, key in A, index or -1]: what setDetail swaps
     this.detail = true;
     A.person.forEach((geo, i) => {
-      const m = new THREE.SkinnedMesh(geo, mat);
+      const m = new THREE.SkinnedMesh(geo, opMat);
       this.lod.push([m, 'person', i]);
       m.frustumCulled = false;
       m.castShadow = m.receiveShadow = true;
@@ -5005,13 +5006,13 @@ export class OperatorFigure {
     // (takes effect from the next frame; the shadow pass does not call it)
     this.autoDetail = true;
     person.children[0].onBeforeRender = (r, s, cam) => this.autoDetail && this.detailFor(cam);
-    this.sling = new THREE.SkinnedMesh(A.sling, mat);
+    this.sling = new THREE.SkinnedMesh(A.sling, opMat);
     this.sling.frustumCulled = false;
     this.sling.castShadow = true;
     person.add(this.sling);
     this.sling.bind(skel, BIND_I);
     const mk = (geo, key) => {
-      const m = new THREE.Mesh(geo, mat);
+      const m = new THREE.Mesh(geo, opMat);
       this.lod.push([m, key, -1]);
       m.castShadow = m.receiveShadow = true;
       return m;
@@ -5041,7 +5042,7 @@ export class OperatorFigure {
     sec.quaternion.copy(A.slungQ);
     bones.chest.add(sec);
     // the plate carrier with its pouches: a skinned mesh of its own over the shirt (setArmour)
-    const carrier = new THREE.SkinnedMesh(A.carrier, mat);
+    const carrier = new THREE.SkinnedMesh(A.carrier, opMat);
     this.lod.push([carrier, 'carrier', -1]);
     carrier.name = 'carrier';
     carrier.frustumCulled = false;
@@ -5068,7 +5069,7 @@ export class OperatorFigure {
     this.sidearm = 'carbine';
     this.holdKnife(false);
     // the rope, while he rappels: anchor - guide hand - harness - brake hand - the tail
-    const ropeM = new THREE.MeshStandardMaterial({ color: '#2f3527', roughness: 0.9 });
+    const ropeM = mat('rope', { color: '#2f3527' });
     const ropeG = new THREE.CylinderGeometry(0.0055, 0.0055, 1, 6);
     this.rope = new THREE.Group();
     for (let i = 0; i < 4; i++) this.rope.add(new THREE.Mesh(ropeG, ropeM));
@@ -5081,7 +5082,7 @@ export class OperatorFigure {
     // his face (faceAnim.js): blinks, the gaze, the brows, the mouth with speech, expressions; its pose
     // the material's uniforms themselves (no copy a frame). A soldier's eyes are behind his glasses.
     this.face = new FaceAnim({ seed: ++FACE_SEED * 7919, eyes: !!A.sailor });
-    const FU = mat.userData.garment;
+    const FU = opMat.userData.garment;
     if (FU?.uFA) (FU.uFA.value = this.face.A), (FU.uFB.value = this.face.B), (FU.uFG.value = this.face.G);
     this.faceLevel = -1;
     this.faceCloseUp = false; // (held in a close-up: everything, whatever the distance)
@@ -5140,7 +5141,7 @@ export class OperatorFigure {
     this.headFrame = hf; // (night vision and other loadout parts on the head: setLoadout)
     this.lightOn = false;
     // the hand torch (ai/flashlight.js): in its pouch on the left of the belt, or in the left hand
-    const tMat = new THREE.MeshStandardMaterial({ color: '#1c1e21', roughness: 0.45, metalness: 0.6 });
+    const tMat = mat('gunmetal', { color: '#1c1e21', rough: 0.45, wear: 0.2 });
     const torchBody = (tg) => {
       const b = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.014, 0.15, 10), tMat);
       b.rotation.z = -Math.PI / 2;
@@ -5736,7 +5737,7 @@ export class OperatorFigure {
     }
     if (L.chains) {
       // a chain from the left shoulder to the right hip: links, each turned to the last
-      const steel = new THREE.MeshStandardMaterial({ color: 0x9a9c9e, metalness: 0.9, roughness: 0.35 });
+      const steel = mat('steel', { color: 0x9a9c9e, rough: 0.35 });
       const link = new THREE.TorusGeometry(0.014, 0.0035, 6, 10);
       const a = new THREE.Vector3(0.15, 0.17, 0.13), b = new THREE.Vector3(-0.13, -0.3, 0.14);
       for (let k = 0; k <= 22; k++) {
@@ -5747,7 +5748,7 @@ export class OperatorFigure {
       }
     }
     if (L.ropes) {
-      const rope = new THREE.MeshStandardMaterial({ color: 0x8a6f45, roughness: 0.9 });
+      const rope = mat('rope', { color: 0x8a6f45 });
       const coil = add('chest', new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.022, 8, 40), rope));
       coil.position.set(-0.02, -0.02, 0.0);
       coil.rotation.set(0.15, 0.2, 0.75);
@@ -5770,9 +5771,9 @@ export class OperatorFigure {
     if (!kind) return this;
     const g = new THREE.Group();
     g.userData.kind = kind;
-    const steel = new THREE.MeshStandardMaterial({ color: '#c9ccd0', metalness: 0.9, roughness: 0.25 });
-    const dark = new THREE.MeshStandardMaterial({ color: kind === 'katana' ? '#1a1418' : '#3a2a1c', roughness: 0.8 });
-    const gold = new THREE.MeshStandardMaterial({ color: '#8a6a2a', metalness: 0.7, roughness: 0.4 });
+    const steel = mat('steel', { color: '#c9ccd0', rough: 0.22 });
+    const dark = mat('leather', { color: kind === 'katana' ? '#1a1418' : '#3a2a1c', rough: 0.75 });
+    const gold = mat('brass', { color: '#8a6a2a', rough: 0.4 });
     const add = (geo, mat, y = 0, rz = 0, x = 0) => {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, 0);
@@ -5784,7 +5785,7 @@ export class OperatorFigure {
     if (kind === 'bow') {
       // a bow in the left fist: its limbs up and down along the grip's axis, curving back to their
       // tips (towards him), the string between them; the grip as the knife's mirrored to the left hand
-      const yew = new THREE.MeshStandardMaterial({ color: '#7a5230', roughness: 0.7 });
+      const yew = mat('wood', { color: '#7a5230', rough: 0.65 });
       let prev = null;
       for (let k = 0; k <= 16; k++) {
         const t = -1 + (2 * k) / 16;
@@ -5812,14 +5813,14 @@ export class OperatorFigure {
     }
     if (kind === 'spear') {
       // an ash shaft as long as he is tall and a bit, held a third of the way up; a leaf-shaped iron head
-      const ash = new THREE.MeshStandardMaterial({ color: '#8a6a44', roughness: 0.85 });
+      const ash = mat('wood', { color: '#8a6a44', rough: 0.8 });
       add(new THREE.CylinderGeometry(0.014, 0.016, 2.1, 8), ash, 0.35);
       add(new THREE.ConeGeometry(0.03, 0.26, 4), steel, 1.53).rotation.y = Math.PI / 4;
       add(new THREE.CylinderGeometry(0.018, 0.016, 0.08, 8), steel, 1.38);
     } else if (kind === 'machete') {
       // a wooden grip with its rivets, a broad, straight blade widening a little to its tip
       add(new THREE.CylinderGeometry(0.015, 0.017, 0.13, 8), dark, -0.02);
-      add(new THREE.BoxGeometry(0.005, 0.44, 0.045), new THREE.MeshStandardMaterial({ color: '#8d9296', metalness: 0.8, roughness: 0.45 }), 0.27);
+      add(new THREE.BoxGeometry(0.005, 0.44, 0.045), mat('steel', { color: '#8d9296', rough: 0.45, dirt: 0.2 }), 0.27);
       add(new THREE.BoxGeometry(0.005, 0.1, 0.055), steel, 0.45, 0, 0.002);
     } else if (kind === 'katana') {
       // the tsuka (wrapped hilt, long enough for both hands), the round tsuba, the curved blade
@@ -6796,9 +6797,9 @@ export class OperatorFigure {
    */
   setMask(on) {
     if (on && !this.gasMask && this.headFrame) {
-      const rubber = new THREE.MeshStandardMaterial({ color: '#1d1f21', roughness: 0.75, metalness: 0.05 });
-      const lens = new THREE.MeshStandardMaterial({ color: '#2a3a40', roughness: 0.08, metalness: 0.6, transparent: true, opacity: 0.85 });
-      const can = new THREE.MeshStandardMaterial({ color: '#3d4236', roughness: 0.5, metalness: 0.45 });
+      const rubber = mat('rubber', { color: '#1d1f21', rough: 0.75 });
+      const lens = mat('glass', { color: '#2a3a40', rough: 0.08, opacity: 0.85 });
+      const can = mat('paint', { color: '#3d4236', rough: 0.5, wear: 0.2 });
       const g = new THREE.Group();
       const face = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), rubber);
       face.scale.set(0.95, 1.15, 0.62);
@@ -6953,7 +6954,7 @@ export class OperatorFigure {
   buildOutfit(id, o = {}) {
     const out = [];
     const T = (w, bone) => V3(w).sub(REST[bone]);
-    const std = (color, o2 = {}) => new THREE.MeshStandardMaterial({ color: new THREE.Color(...color), roughness: 0.75, ...o2 });
+    const std = (color, o2 = {}) => mat((o2.metalness ?? 0) >= 0.5 ? 'steel' : (o2.roughness ?? 0.75) < 0.5 ? 'paint' : 'fabric', { color: new THREE.Color(...color), roughness: 0.75, ...o2 });
     const metal = std(o.metal ?? [0.6, 0.6, 0.62], { metalness: 0.85, roughness: 0.35 });
     const cloth = std(o.cloth ?? [0.3, 0.3, 0.3]);
     const trim = std(o.trim ?? [0.7, 0.55, 0.2], { metalness: 0.6, roughness: 0.4 });
@@ -7221,9 +7222,10 @@ export class OperatorFigure {
     const k = fullKit(undefined, kit);
     const P = (this.loParts ??= {});
     const T = (w, bone) => V3(w).sub(REST[bone]);
-    const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...o });
+    // (the kit's pouches, straps and gear from the material library, render/materials.js: shared by every man's)
+    const kitMat = (color, o = {}) => mat((o.metalness ?? 0) >= 0.5 ? 'gunmetal' : o.transparent ? 'glass' : 'fabric', { color, roughness: 0.85, ...o });
     const box = (sx, sy, sz, color, at, bone, par = this.bones[bone]) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat(color));
+      const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), kitMat(color));
       m.position.copy(T(at, bone));
       m.castShadow = true;
       par.add(m);
@@ -7260,7 +7262,7 @@ export class OperatorFigure {
     pm.scale.set(...s);
     pm.position.set(c.x * (1 - s[0]), c.y * (1 - s[1]) + (big ? 0.03 : 0), c.z * (1 - s[2]) - (big ? 0.02 : 0));
     flags.rucksack = show('bedroll', big, () => {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.42, 12), mat('#4f5a3c'));
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.42, 12), kitMat('#4f5a3c'));
       m.rotation.z = Math.PI / 2;
       m.position.copy(T([0, 1.6, -0.31], 'chest'));
       pack.add(m);
@@ -7303,7 +7305,7 @@ export class OperatorFigure {
       const cam = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.026, 0.045), this.A.black);
       cam.position.set(0.112, 0.0, 0.035);
       g.add(cam);
-      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.012, 10), mat('#20303a'));
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.012, 10), kitMat('#20303a'));
       lens.rotation.x = Math.PI / 2;
       lens.position.set(0.112, 0.0, 0.062);
       g.add(lens);
@@ -7319,7 +7321,7 @@ export class OperatorFigure {
     flags.armour = k.armour;
     const pads = make('shoulders', () =>
       ['L', 'R'].map((side) => {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.13, 0.14), mat('#4a4f3e'));
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.13, 0.14), kitMat('#4a4f3e'));
         m.position.set(0, -0.06, 0);
         m.castShadow = true;
         this.bones['upperArm' + side].add(m);
@@ -7349,7 +7351,7 @@ export class OperatorFigure {
     make('smokes', () => {
       const g = new THREE.Group();
       for (let i = 0; i < 2; i++) {
-        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.1, 10), mat('#7d8270'));
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.1, 10), kitMat('#7d8270'));
         m.position.copy(T([0.1 + 0.05 * i, 1.12, 0.165], 'chest'));
         g.add(m);
       }
@@ -7369,7 +7371,7 @@ export class OperatorFigure {
     });
     // water, the hand torch, the knife, the rope coil, a breaching bar on the pack
     flags.water = show('canteen', (k.water ?? 0) > 0, () => {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.17, 12), mat('#3f4733'));
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.17, 12), kitMat('#3f4733'));
       m.position.copy(T([-0.17, 0.95, -0.13], 'hips'));
       this.bones.hips.add(m);
       return m;
@@ -7381,7 +7383,7 @@ export class OperatorFigure {
     if (this.A.coil) this.setCoil(!!k.rope);
     flags.rope = !!k.rope;
     flags.breach = show('halligan', k.breach, () => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.75, 0.025), mat('#2b2d2f', { roughness: 0.4, metalness: 0.7 }));
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.75, 0.025), kitMat('#2b2d2f', { roughness: 0.4, metalness: 0.7 }));
       m.position.copy(T([0.14, 1.25, -0.42], 'chest'));
       m.rotation.z = 0.35;
       pack.add(m);
@@ -7395,7 +7397,7 @@ export class OperatorFigure {
     const breather = k.breather ?? 'none';
     flags.diveMask = show('diveMask', dw && (k.fins || breather !== 'none'), () => {
       const g = new THREE.Group();
-      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.075, 0.03), mat('#1b2a33', { roughness: 0.15, metalness: 0.3, transparent: true, opacity: 0.85 }));
+      const visor = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.075, 0.03), kitMat('#1b2a33', { roughness: 0.15, metalness: 0.3, transparent: true, opacity: 0.85 }));
       visor.position.set(0, 0.06, 0.115);
       const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.09, 0.03), this.A.black);
       skirt.position.set(0, 0.06, 0.1);
@@ -7407,7 +7409,7 @@ export class OperatorFigure {
       return g;
     });
     const fin = (side) => () => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.015, 0.5), mat('#202422'));
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.015, 0.5), kitMat('#202422'));
       m.position.copy(T([side === 'L' ? 0.125 : -0.125, 0.03, 0.3], 'foot' + side));
       m.castShadow = true;
       this.bones['foot' + side].add(m);
@@ -7428,10 +7430,10 @@ export class OperatorFigure {
     });
     flags.scuba = show('scubaTank', dw && breather === 'scuba', () => {
       const g = new THREE.Group();
-      const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.52, 14), mat('#b8b9a8', { roughness: 0.45, metalness: 0.5 }));
+      const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.52, 14), kitMat('#b8b9a8', { roughness: 0.45, metalness: 0.5 }));
       tank.position.copy(T([0, 1.2, -0.26], 'chest'));
       tank.castShadow = true;
-      const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.07, 8), mat('#3a3a3a', { metalness: 0.7 }));
+      const valve = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.07, 8), kitMat('#3a3a3a', { metalness: 0.7 }));
       valve.position.copy(T([0, 1.5, -0.26], 'chest'));
       g.add(tank, valve);
       box(0.3, 0.32, 0.03, '#202422', [0, 1.22, -0.17], 'chest', g); // the harness's back plate
@@ -7445,7 +7447,7 @@ export class OperatorFigure {
       return g;
     });
     flags.drybag = show('drybag', dw && k.drybag, () => {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.36, 12), mat('#5d6a3a'));
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.36, 12), kitMat('#5d6a3a'));
       m.rotation.z = Math.PI / 2;
       m.position.copy(T([0, 0.93, -0.19], 'hips'));
       this.bones.hips.add(m);

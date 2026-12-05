@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { cupAt } from '../sim/catapult.js';
 import { RigPointLight } from './lightRig.js';
 import { freeGeometry } from './rendererSet.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * The catapults as seen (sim/catapult.js): the throwing arm on its axle, turning with the shot
@@ -14,9 +15,9 @@ export class CatapultRenderer {
     this.group = new THREE.Group();
     parent.add(this.group);
     this.items = [];
-    this.oak = new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 0.85 });
-    this.iron = new THREE.MeshStandardMaterial({ color: 0x2c2c2e, metalness: 0.7, roughness: 0.5 });
-    this.tow = new THREE.MeshStandardMaterial({ color: 0x3a2a18, emissive: 0xff5a10, emissiveIntensity: 0, roughness: 1 });
+    this.oak = mat('wood', { color: 0x6b4a2c, rough: 0.85, wear: 0.2 });
+    this.iron = mat('iron', { color: 0x2c2c2e, rough: 0.5 });
+    this.tow = matUnique('fabric', { color: 0x3a2a18, emissive: 0xff5a10, emissiveIntensity: 0, rough: 1, maps: false });
   }
 
   bolt() {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CASES, MAGS } from '../sim/brass.js';
 import { tiersOf } from './quality.js';
+import { mat } from './materials.js';
 
 /**
  * Spent cases and dropped magazines (sim/brass.js) drawn instanced: one InstancedMesh of brass
@@ -52,21 +53,21 @@ export class BrassRenderer {
     // a case: a cylinder 1 long, 1 across (scaled per case), its axis along x
     const cg = new THREE.CylinderGeometry(0.5, 0.5, 1, 8, 1);
     cg.rotateZ(Math.PI / 2);
-    const brass = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.8, roughness: 0.3, emissive: 0x140e04 }); // (a faint glow of its own: a lit case reads at a few metres where there is no sky to reflect)
+    const brass = mat('brass', { color: 0xffffff, rough: 0.3, metal: 0.8, emissive: 0x140e04 }); // (a faint glow of its own: a lit case reads at a few metres where there is no sky to reflect)
     this.cases = new THREE.InstancedMesh(cg, brass, MAXC);
     this.cases.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXC * 3), 3);
     this.cases.count = 0;
     this.cases.frustumCulled = false;
     this.cases.castShadow = false;
     const mg = new THREE.BoxGeometry(1, 1, 1);
-    this.mags = new THREE.InstancedMesh(mg, new THREE.MeshStandardMaterial({ color: 0x3a3c3e, metalness: 0.45, roughness: 0.55 }), MAXM);
+    this.mags = new THREE.InstancedMesh(mg, mat('gunmetal', { color: 0x3a3c3e, rough: 0.55, metal: 0.45 }), MAXM);
     this.mags.count = 0;
     this.mags.frustumCulled = false;
     this.mags.castShadow = true;
     // the bullet cam's round (roundGeometry: a jacketed spitzer, its ogive, bearing surface and boat
     // tail, 1 long along +z, the tip at +z; scaled to the calibre) and a faint trail of disturbed air
     // behind it: a thin cone, bright at the round, gone at its end (vertex colours, additive)
-    this.round = new THREE.Mesh(roundGeometry(), new THREE.MeshStandardMaterial({ color: 0xc8823c, metalness: 0.9, roughness: 0.22, emissive: 0x2a1406 }));
+    this.round = new THREE.Mesh(roundGeometry(), mat('brass', { color: 0xc8823c, rough: 0.22, metal: 0.9, emissive: 0x2a1406 }));
     this.round.visible = false;
     this.round.frustumCulled = false;
     this.trail = new THREE.Mesh(trailGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));

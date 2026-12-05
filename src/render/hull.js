@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { material, PBR, PBR_BASE_LINEAR } from './pbr.js';
 import { carrierHullEnds, carrierLines } from '../models/carrierLines.js';
 import { patchShader } from './shaderPatch.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * The whole carrier around the simulated slice of its flight deck (models/carrier.js,
@@ -161,16 +162,16 @@ export function buildCarrierHull(pr) {
   const uv = deckGeo.getAttribute('uv');
   const dp = deckGeo.getAttribute('position');
   for (let k = 0; k < uv.count; k++) uv.setXY(k, (dp.getX(k) - xStern) / (xBow - xStern), 1 - (dp.getZ(k) + hz * 1.6) / (hz * 3.2));
-  const deckMat = snowOn(new THREE.MeshStandardMaterial({ map: deckTex, color: deckTex ? 0xffffff : 0x55585b, roughness: 0.9, metalness: 0.1 }), 'deck');
+  const deckMat = snowOn(matUnique('paint', { map: deckTex, color: deckTex ? 0xffffff : 0x55585b, rough: 0.9, metal: 0.1, dirt: 0.3 }), 'deck');
   const deckMesh = new THREE.Mesh(deckGeo, deckMat);
   g.add(deckMesh);
 
   // the underside of the overhangs, and the angled deck's support: a dark shadowed box
   const M = {
-    grey: snowOn(new THREE.MeshStandardMaterial({ color: 0x5c6166, roughness: 0.6, metalness: 0.35 }), 'grey'),
-    dark: new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.9, metalness: 0.1 }),
-    net: new THREE.MeshStandardMaterial({ color: 0x2a2c2e, roughness: 0.9, transparent: true, opacity: 0.6, side: THREE.DoubleSide }),
-    white: new THREE.MeshStandardMaterial({ color: 0xe8e8e4, roughness: 0.7 }),
+    grey: snowOn(matUnique('paint', { color: 0x5c6166, rough: 0.6, metal: 0.35, wear: 0.25, dirt: 0.2 }), 'grey'),
+    dark: mat('paint', { color: 0x15171a, rough: 0.9, metal: 0.1 }),
+    net: mat('fabric', { color: 0x2a2c2e, rough: 0.9, opacity: 0.6, side: THREE.DoubleSide, maps: false }),
+    white: mat('paint', { color: 0xe8e8e4, rough: 0.7, wear: 0.15 }),
   };
   const box = (w, h, d, mat, x, y, z) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
@@ -200,7 +201,7 @@ export function buildCarrierHull(pr) {
   for (const s of [-1, 1]) {
     const t = textTexture(num, 'rgba(255,255,255,0.92)');
     if (!t) break;
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(5, 3.4), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }));
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(5, 3.4), mat('paint', { map: t, transparent: true, rough: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }));
     const x = xStem - 4;
     plane.position.set(x, D - 2.4, s * (half(x, D - 2.4) + 0.05));
     plane.rotation.y = s > 0 ? 0 : Math.PI;
