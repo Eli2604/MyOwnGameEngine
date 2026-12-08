@@ -445,6 +445,98 @@ film pane edits a film's beats and cues but not its shots (they stay in the file
 office raid keep much of their working in hooks (a beat's setup, the fights, the rope work), named but
 code.
 
+### Film looks, drawn styles and lens effects (PLAN3 EL)
+
+A film, a sequence, a clip or a film's beat has a **look** (`cinema/filmLook.js`): params laid over its
+camera's (`models/camera.js`), by name from the dropdowns (the film pane's sequence and beat forms,
+each clip row of the 🎬 Movie panel; grouped: the grades and film stocks, photographic, drawn,
+technique, lens) or written in the scene file (`look: 'Manga'`, `look: { style: 'manga', impact: 1,
+title: 'Chapter 1' }`). The clip's is over the sequence's, the sequence's over the film's; a beat's
+look and a shot's lens over the film's in a scripted film (`intro/introMovie.js`). Chosen by name
+over the look there, what the old name set goes and what was set by hand stays (`chooseLook`). The
+names and their params: `cinema/filmStyles.js` `LOOKS`; the passes: `render/filmStylePass.js`, run by
+`render/cinePost.js` after the camera's own grade.
+
+- **Grades and film stocks** (`cinema/look.js` `GRADES`, in the final pass): the camera's (neutral,
+  warm, cool, teal & orange, bleach bypass, black & white, vintage, day for night, night vision,
+  thermal) and Kodachrome, Technicolor two-strip, sepia, cyanotype, infrared, noir (crushed blacks),
+  red kept (one hue in a black-and-white picture), cross-processed — a channel mixer (`mixer`), a
+  duotone over the black and white (`duo`) and a kept hue (`keep`) beside lift / gamma / gain.
+- **Photographic** (a style pass each): old film (gate weave, flicker, scratches living a few frames,
+  dust), silent film, film noir, VHS (the colour smeared sideways and late, line jitter, scan lines,
+  the tracking band, the head switch), CCTV (few lines, green-grey, a rolling bar), heat haze (the
+  picture shimmering more far off, by the depth).
+- **Drawn styles** (non-photorealistic, a style pass each): ink outlines from the depth's steps, the
+  normals' creases (rebuilt from the depth) and the colour's edges; manga (white, screentone dots for
+  the shade, solid black; speed lines from where the camera heads when it moves fast; an impact
+  frame: `impact: 1` black ink on white, `-1` white on black), anime (cel bands keeping the hue, a
+  soft sky), comic book (flat colour, halftone dots at the printer's angles, heavy lines, the panel's
+  gutter), pencil sketch (two layers of hatching by the darkness), charcoal (toned paper, rubbed along
+  the grain), ink and wash (sumi-e: washes bleeding into rice paper, brush lines), watercolour (soft
+  bleeding colour, wet edges, granulation, paper), oil paint (a Kuwahara filter, canvas, relief),
+  pixel art (180 lines, five levels a channel, ordered dithering, dark outlines), blueprint, toon.
+  The cel shading is the post pass's bands (no material switch: every material, the voxels' and the
+  figures' too, gets it at once).
+- **Techniques**: letterbox and aspect (`letterbox`), tilt-shift (a sharp band, blurred above and
+  below, the colour richer), a **freeze frame** (`freeze: true`: the shot's first picture held, the
+  rest of the chain skipped), **slow motion and speed ramps** (`worldSpeed: 0.25` or `[from, to]` over
+  the clip: the world's time scale while a movie plays), a **dolly zoom** (`dollyZoom: 1`: the focal
+  length follows the distance to what the camera looks at, from the shot's first; a camera that
+  dollies), a **rack focus** (`rack: [from m, to m, over s, after s]`, even in the reciprocal of the
+  distance as a focus ring turns), **wipes and irises** (a clip's transition: `wipe`, `iris`, beside
+  cut, dissolve and fade; the picture before mixed by shape), a **split screen** and a **picture in
+  picture** (`split` / `pip`: another camera's name, or '' for the first other one: its picture drawn
+  plainly into a target at the tier's resolution), **titles and subtitles** (`title`, `subtitle`:
+  words over the picture; the forms have their fields).
+- **The lens** (TODO item 29): **lens flare** (`flare` 0..1, `flareKind` spherical or anamorphic —
+  the anamorphic lens's by default) from the sun and the light rig's lit lights (`render/lightRig.js`
+  slots), the brightest first (`flareLights`: a lamp by its intensity over its distance squared, the
+  sun by its height); each seen or not by a tiny pass (16 taps round it into an 8×1 target: the
+  depth there farther than the light, and for the sun the sky there bright, so clouds and walls hide
+  it; on the low tiers by the brightness alone), then its glow, a six-blade starburst or the long
+  blue streak, the ghosts along the line through the middle (`GHOSTS`) and the halo. **Motion blur by
+  the shutter**: on high and ultra each pixel smeared along the way the camera moved it (its depth
+  back into the world and into the frame before, as long as the shutter is open: `shutter / 360 /
+  fps` over the frame time; what moves with the camera, the car a tracking shot follows,
+  matches the frame before where it was on the screen and is kept sharp; `VelocityBlurPass`), on medium and low the frames before (the history),
+  `motionBlur` on the camera or the look to choose. **Depth of field by the aperture**: the camera's
+  gather, its samples by the tier.
+
+**In Play** the game menu's Graphics has a **look** (the photographic, drawn and lens ones; not the
+techniques), **lens flare**, **motion blur** and **depth of field** (focused on what is in the middle
+of the view): `ui/settings.js` `graphics.look / flare / motionBlur / dof`, drawn over your view after
+the frame (`Director.renderPlay`, `render/view.js`) with a neutral camera under the look.
+
+**Cost per tier** (`render/quality.js` `TIER_SECTIONS.filmLooks` = `FILM_LOOK_TIERS`): the style
+passes on every tier; the depth pre-pass for outlines, haze and the sky from medium up (below, the
+outlines from the colour only); × the samples of the blurs (watercolour, oil, tilt-shift, VHS):
+1.5, 1, 0.75, 0.5, 0.35; the depth of field 64, 48, 32, 16, 0 samples; the motion blur velocity
+(16, 10 samples), velocity, history, history, off; the flare from 8, 6, 4, 2, 1 lights with 8, 7, 5,
+4, 3 ghosts, occluded by the depth from medium up; the split screen's picture at 0.75, 0.5, 0.5,
+0.35 of the screen, none on lowest. Measured (the post's own time a frame, GPU-synced; headless
+Chrome on the laptop's GPU, 1280×720 at each tier's resolution; the suvTrack movie):
+
+| tier (picture) | the depth | a style pass | lens flare (lights) | velocity blur | history blur | depth of field | split / picture in picture | the whole camera post a frame: neutral · manga · oil paint · lens flare · long shutter |
+|---|---|---|---|---|---|---|---|---|
+| ultra (1280×720) | the view's own (its ambient occlusion's): 0; else a pre-pass 9.2 | 0.04–0.19 | 0.26 (8) | 0.13 | 0.64 | 0.24 (64) | 78 | 23.8 · 21.0 · 28.3 · 23.2 · 25.1 |
+| high (1280×720) | the view's own: 0; else 10.3 | 0.05–0.24 | 0.26 (6) | 0.11 | 0.14 | 0.15 (48) | 47 | 22.4 · 19.7 · 25.1 · 23.3 · 22.4 |
+| medium (960×540) | a pre-pass 6.8 | 0.08–0.24 | 0.31 (4) | 0.13 | 0.46 | 0.15 (32) | 29 | 19.1 · 17.5 · 20.2 · 20.2 · 24.4 |
+| low (640×360) | a pre-pass 5.9 (the depth of field's only) | 0.04–0.14 | 0.25 (2) | 0.09 | 0.13 | 0.11 (16) | 19 | 14.4 · 11.6 · 16.0 · 13.3 · 15.2 |
+| lowest (448×251) | none (unless a look asks the velocity blur: 6.7) | 0.06–0.30 | 0.19 (1) | — | 0.16 | off | off | 4.6 · 3.3 · 4.8 · 3.7 · 9.6 |
+
+(ms, headless Chrome on the laptop's GPU; a pass alone: 8 draws between two pixel reads; the whole post: the median
+of the frames in 1.5 s of the running movie, between pixel reads. The passes over the frame are near the timer's
+floor; what costs is drawing the scene again: the depth pre-pass, which the camera's depth of field paid on every
+tier before, now saved on ultra and high where the view's ambient occlusion has the depth, and the split screen's
+or inset's other camera. The camera's chain itself (the depth of field, the bloom's mips, the grade) is most of the
+whole; a drawn style without bloom (manga) is cheaper than the neutral look.)
+
+Limits: the flare's lights are the rig's point and spot lights and the sun (not the glowing
+emissive materials); the velocity blur is the camera's motion only (what moves in the world is
+smeared by the history: in full on medium and low, at half beside the velocity blur on high and ultra); the split screen's other
+picture is drawn plainly (no post, no volumetrics); the speed lines are the camera's motion, not a
+subject's; the cel look is a post pass, not a material switch.
+
 ## Drawn tracks: patrols, rounds, routes, a film of a route
 
 With an object selected that moves by a drawn track, its folder in the properties draws it in the
