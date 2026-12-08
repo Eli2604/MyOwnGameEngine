@@ -50,7 +50,7 @@ const FOLLOW_COLOR = 0x7dff9a;
 const LOOK_COLOR = 0xffd166;
 const r2 = (v) => +(+v).toFixed(2);
 const r3 = (v) => +(+v).toFixed(3);
-const TR_ICON = { cut: '|', dissolve: '⋈', fade: '◐' };
+const TR_ICON = { cut: '|', dissolve: '⋈', fade: '◐', wipe: '⇥', iris: '◎' };
 
 
 export class CinemaEditing {
@@ -1335,7 +1335,7 @@ export class CinemaEditing {
       const missing = !this.cameras().some((q) => q.name === c.camera);
       const prev = S.clips[i - 1];
       const joined = prev && Math.abs(clipEnd(prev) - c.start) < 0.01;
-      const badge = el('span', { class: 'tr', title: `Comes in: ${c.transition ?? 'cut'}${c.transition && c.transition !== 'cut' ? ` over ${c.tdur ?? 0.6} s` : ''}${c.transition === 'dissolve' && !joined ? ' (a dissolve needs a clip right before it: from black, it is a cut)' : ''} — click: cut, dissolve, fade` }, TR_ICON[c.transition ?? 'cut']);
+      const badge = el('span', { class: 'tr', title: `Comes in: ${c.transition ?? 'cut'}${c.transition && c.transition !== 'cut' ? ` over ${c.tdur ?? 0.6} s` : ''}${['dissolve', 'wipe', 'iris'].includes(c.transition) && !joined ? ' (a dissolve, wipe or iris needs a clip right before it: from black, it is a cut)' : ''} — click: cut, dissolve, fade, wipe, iris` }, TR_ICON[c.transition ?? 'cut']);
       const div = el(
         'div',
         { class: `clip${c === this.selClip ? ' on' : ''}${missing ? ' missing' : ''}`, style: `left:${c.start * pps}px;width:${Math.max(4, c.dur * pps)}px`, title: `${c.camera}: ${c.start.toFixed(2)}–${clipEnd(c).toFixed(2)} s${c.from ? `, from ${c.from} s into its move` : ''}` },
