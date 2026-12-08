@@ -8,6 +8,7 @@
  * first default key is its *canonical* code: the code the game itself listens for, so a rebound
  * key is translated into it (ui/input.js) and nothing else needs to know.
  */
+import { LOOK_NAMES } from '../cinema/filmLook.js';
 
 /** [id, label, default keys, default gamepad (button index or stick direction), group] */
 const A = [
@@ -80,7 +81,8 @@ const browserLang = () => {
 export function defaults() {
   return {
     v: 1,
-    graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar' },
+    // look, flare, motionBlur, dof: Play's view option, a film look and the lens over your view (cinema/filmLook.js; PLAN3 EL)
+    graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar', look: '', flare: false, motionBlur: false, dof: false },
     sound: { master: 0.8, effects: 1, ambience: 1 },
     // the view you play in: your eyes (your arms and weapon drawn) or over the shoulder (your whole figure): walk/viewMode.js
     game: { view: 'first' },
@@ -123,6 +125,10 @@ export function load(storage = globalThis.localStorage) {
       fov: clamp(g.fov, 50, 110, 72),
       viewDistance: clamp(g.viewDistance, 150, 3000, 1000),
       waterReflections: WATER_REFLECTIONS.includes(g.waterReflections) ? g.waterReflections : D.graphics.waterReflections,
+      look: LOOK_NAMES.includes(g.look) ? g.look : '',
+      flare: !!g.flare,
+      motionBlur: !!g.motionBlur,
+      dof: !!g.dof,
     },
     sound: { master: clamp(so.master, 0, 1, 0.8), effects: clamp(so.effects, 0, 1.5, 1), ambience: clamp(so.ambience, 0, 1.5, 1) },
     game: { view: VIEWS.includes(s.game?.view) ? s.game.view : 'first' },

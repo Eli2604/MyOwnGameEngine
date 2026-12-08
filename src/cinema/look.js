@@ -81,10 +81,36 @@ export const GRADES = {
   'Day for night': { gain: [0.45, 0.6, 0.95], gamma: [1.25, 1.2, 1.0], sat: 0.55, exposure: -1.2 },
   'Night vision': { nightVision: 1, exposure: 1.5 },
   Thermal: { thermal: 1, contrast: 1.1 },
+  // film stocks and processes (TODO item 12, PLAN3 EL): a channel mixer (mixer: rows r, g, b of the
+  // colour in), a duotone over the black and white (duo: [shadow, highlight] colours), one hue kept
+  // in a black-and-white picture (keep: { hue 0..1, width, amount })
+  Kodachrome: { lift: [-0.015, -0.01, 0], gain: [1.08, 1.0, 0.94], sat: 1.3, contrast: 1.18, mixer: [1.06, -0.04, -0.02, -0.02, 1.03, -0.01, -0.01, -0.05, 1.06] },
+  'Technicolor two-strip': { mixer: [1, 0, 0, 0, 0.62, 0.38, 0, 0.52, 0.48], gain: [1.05, 1.0, 0.96], sat: 1.2, contrast: 1.1 },
+  Sepia: { mono: 1, duo: [[0.16, 0.09, 0.04], [1.0, 0.91, 0.74]], contrast: 1.05, lift: [0.03, 0.03, 0.03] },
+  Cyanotype: { mono: 1, duo: [[0.02, 0.09, 0.26], [0.86, 0.93, 1.0]], contrast: 1.1 },
+  Infrared: { mixer: [0.35, 1.25, -0.6, 0.35, 1.25, -0.6, 0.35, 1.25, -0.6], mono: 1, contrast: 1.25, lift: [0.02, 0.02, 0.02] },
+  Noir: { mono: 1, contrast: 1.65, lift: [-0.09, -0.09, -0.09], gamma: [1.12, 1.12, 1.12] },
+  'Red kept': { keep: { hue: 0, width: 0.06, amount: 1 }, contrast: 1.15, sat: 1.15 },
+  'Cross-processed': { lift: [-0.03, 0.03, 0.09], gain: [1.04, 1.08, 0.78], gamma: [0.95, 1.05, 0.88], sat: 1.25, contrast: 1.25 },
 };
 
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const luma = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+const smooth = (a, b, v) => {
+  const t = clamp01((v - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+const ID3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+
+/** The hue (0..1) of a colour. */
+export function hueOf(c) {
+  const [r, g, b] = c;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  if (d < 1e-6) return 0;
+  let h = mx === r ? (g - b) / d : mx === g ? 2 + (b - r) / d : 4 + (r - g) / d;
+  h /= 6;
+  return h < 0 ? h + 1 : h;
+}
 
 /** A grade with every field there (the shader's uniforms), mixed with neutral by amount (0..1). */
 export function gradeUniforms(name, amount = 1) {
@@ -103,14 +129,31 @@ export function gradeUniforms(name, amount = 1) {
     nightVision: mix(G.nightVision, 0),
     exposure: mix(G.exposure, 0),
     thermal: !!G.thermal,
+    // (identity rows when the grade has no mixer; the duotone's and the kept hue's strength by amount)
+    mixer: (G.mixer ?? ID3).map((x, i) => ID3[i] + (x - ID3[i]) * a),
+    duoLo: G.duo?.[0] ?? [0, 0, 0],
+    duoHi: G.duo?.[1] ?? [1, 1, 1],
+    duo: G.duo ? a : 0,
+    keepHue: G.keep?.hue ?? 0,
+    keepWidth: G.keep?.width ?? 0.06,
+    keep: G.keep ? (G.keep.amount ?? 1) * a : 0,
   };
 }
 
 /** A colour (0..1, display values) through a grade (gradeUniforms): what the shader does. */
 export function applyGrade(c, U) {
   let x = c.map((v, i) => clamp01(Math.pow(clamp01(v * U.gain[i] + U.lift[i] * (1 - v)), 1 / U.gamma[i])));
+  const M = U.mixer ?? ID3;
+  x = [0, 1, 2].map((r) => clamp01(M[r * 3] * x[0] + M[r * 3 + 1] * x[1] + M[r * 3 + 2] * x[2]));
   const y = luma(x);
   x = x.map((v) => y + (v - y) * U.sat);
+  if (U.keep > 0) {
+    // one hue kept, the rest black and white (by how far its hue is, and how coloured it is)
+    const dh = Math.abs(((hueOf(x) - U.keepHue + 1.5) % 1) - 0.5);
+    const w = (1 - smooth(U.keepWidth, U.keepWidth * 2, dh)) * smooth(0.08, 0.25, Math.max(...x) - Math.min(...x));
+    const yy = luma(x);
+    x = x.map((v) => v + (yy - v) * U.keep * (1 - w));
+  }
   x = x.map((v) => (v - 0.5) * U.contrast + 0.5);
   if (U.bleach > 0) {
     // the silver left in: the picture laid over its own black-and-white, overlay blend
@@ -121,6 +164,11 @@ export function applyGrade(c, U) {
   if (U.mono > 0) {
     const yy = luma(x);
     x = x.map((v) => v + (yy - v) * U.mono);
+  }
+  if (U.duo > 0) {
+    // a duotone (sepia, cyanotype): the black and white printed between two colours
+    const yy = clamp01(luma(x));
+    x = x.map((v, i) => v + (U.duoLo[i] + (U.duoHi[i] - U.duoLo[i]) * yy - v) * U.duo);
   }
   if (U.nightVision > 0) {
     const yy = Math.min(1, luma(x) * 1.6);

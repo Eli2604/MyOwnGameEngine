@@ -22,7 +22,7 @@
  */
 import { searchWords, matchesWords, markWords } from '../ui/navPane.js';
 import { ACTIONS, ACTION_KINDS, CONDITIONS, newBeat, newCue, newAction, normalizeScript, beatTimes, cueList, cueTime, reorder, actionText, condText, sortCues } from '../cinema/filmScript.js';
-import { LOOK_NAMES, lookName, lookNamed } from '../cinema/filmLook.js';
+import { LOOK_NAMES, LOOK_MENU, lookName, chooseLook } from '../cinema/filmLook.js';
 import { addClip, clipEnd, sortClips } from '../cinema/timeline.js';
 import { nextCameraName } from '../cinema/sequence.js';
 import { defaultParams } from '../models/index.js';
@@ -506,12 +506,25 @@ export class FilmPane {
     const mv = (d) => () => this.change(() => reorder(list, k, k + d));
     return el('div', { class: 'act' }, kSel, ...fields, el('button', { type: 'button', title: 'Earlier', onclick: mv(-1) }, '↑'), el('button', { type: 'button', title: 'Later', onclick: mv(1) }, '↓'), el('button', { type: 'button', class: 'x', title: 'Delete', onclick: () => this.change(() => list.splice(k, 1)) }, '✕'));
   }
-  /** A look dropdown: none (the camera's own), the camera's grades (item 12: drawn styles later). */
+  /** A look dropdown: none (the camera's own), the camera's grades and film stocks, the photographic looks, drawn styles, techniques and lens effects (cinema/filmStyles.js). */
   lookField(label, cur, set) {
     const name = lookName(cur);
-    const sel = el('select', { title: 'Its look: the camera’s own, or a grade over it (black & white, vintage film…; drawn styles to come)' }, el('option', { value: '' }, '(the camera’s own)'), ...LOOK_NAMES.map((n) => el('option', { value: n, selected: n === name }, n)), name && !LOOK_NAMES.includes(name) ? el('option', { value: name, selected: true }, name) : null);
-    sel.addEventListener('change', () => set(sel.value ? { ...(lookNamed(cur) ?? {}), ...lookNamed(sel.value), ...(lookNamed(sel.value).grade ? { style: undefined } : {}) } : null));
-    return el('label', {}, label, sel);
+    const sel = el('select', { title: 'Its look over the camera’s own: a grade or film stock, an old film, VHS, a drawn style (manga, anime, comic, watercolour…), a technique (slow motion, freeze frame, split screen, rack focus…) or a lens effect (flare)' }, el('option', { value: '' }, '(the camera’s own)'), ...LOOK_MENU.map(([g, names]) => el('optgroup', { label: g }, ...names.map((n) => el('option', { value: n, selected: n === name }, n)))), name && !LOOK_NAMES.includes(name) ? el('option', { value: name, selected: true }, name) : null);
+    sel.addEventListener('change', () => set(chooseLook(cur, sel.value)));
+    if (!label) return el('label', {}, label, sel);
+    // (a title card and a subtitle over the picture while it shows: the look's title, subtitle)
+    const L = cur && typeof cur === 'object' ? cur : null;
+    const text = (k, ph) => {
+      const inp = el('input', { type: 'text', value: L?.[k] ?? '', placeholder: ph, title: `The look's ${k}: words over the picture` });
+      inp.addEventListener('change', () => {
+        const o = { ...(typeof cur === 'string' ? chooseLook(null, cur) : L ?? {}) };
+        if (inp.value) o[k] = inp.value;
+        else delete o[k];
+        set(Object.keys(o).length ? o : null);
+      });
+      return inp;
+    };
+    return el('span', { class: 'lookField' }, el('label', {}, label, sel), text('title', 'Title'), text('subtitle', 'Subtitle'));
   }
 }
 

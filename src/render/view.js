@@ -2091,6 +2091,8 @@ export class View {
     }
     // ... and its lens and look over the frame (render/cinePost.js); nothing otherwise
     if (this.cinema?.active) this.cinema.afterRender();
+    // ... or Play's view option: a film look, lens flare, motion blur, depth of field over your own view (cinema/director.js renderPlay; PLAN3 EL)
+    else if (this.cinema && this.playLook && (this.playLook.look || this.playLook.flare || this.playLook.motionBlur || this.playLook.dof) && (this.playLookGate?.() ?? true)) this.cinema.renderPlay(this.playLook);
     // the programs of what was held back this frame: their compiles started, the ready ones drawn next frame
     this.asyncCompile?.flush();
   }

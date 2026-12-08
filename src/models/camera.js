@@ -26,6 +26,7 @@
  */
 import { SENSORS, LENSES, FRAMES } from '../cinema/lens.js';
 import { GRADES } from '../cinema/look.js';
+import { STYLE_IDS, STYLES } from '../cinema/filmStyles.js';
 import { MOVES, SUBJECTS } from '../cinema/rig.js';
 import { EASE_NAMES } from '../cinema/keyframes.js';
 import { FRAMING_NAMES } from '../cinema/aim.js';
@@ -70,6 +71,12 @@ export default {
     bloom: fx({ value: 0.4, min: 0, max: 2, step: 0.05, label: 'Bloom / glare' }),
     streaks: fx({ value: 0, min: 0, max: 1, step: 0.05, label: 'Streaks (anamorphic flare)' }),
     shake: fx({ value: 0, min: 0, max: 1, step: 0.01, label: 'Handheld shake' }),
+    // the film looks (PLAN3 EL: cinema/filmStyles.js; a look in the Movie panel lays these over)
+    style: fx({ value: 'none', options: ['none', ...STYLE_IDS], label: `Style pass (${Object.values(STYLES).map((s) => s.name.toLowerCase()).slice(0, 6).join(', ')}…)` }),
+    styleAmount: fx({ value: 1, min: 0, max: 1, step: 0.05, label: 'Style amount' }),
+    flare: fx({ value: 0, min: 0, max: 1, step: 0.05, label: 'Lens flare (the sun and bright lights: ghosts, glow, starburst)' }),
+    flareKind: fx({ value: 'lens', options: ['lens', 'spherical', 'anamorphic'], label: 'Flare kind (lens: the anamorphic lens’s streak)' }),
+    motionBlur: focus({ value: 'auto', options: ['auto', 'velocity', 'history', 'off'], label: 'Motion blur (auto: the quality tier’s; velocity: along the camera’s motion; history: the frames before)' }),
     // what it looks at (editor/cinemaPanel.js: pan / tilt, the aim handle, Aim at…): its own
     // direction, its aim point, or a target (the object's lookAt: a subject or a named object)
     look: aim({ value: 'forward', options: ['forward', 'point', 'subject'], label: 'Looks (forward: its own pan / tilt; point: its aim point; subject: what it looks at)' }),

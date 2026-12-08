@@ -13,7 +13,7 @@
  * fading out over the first half of tdur, this one in over the second).
  */
 
-export const TRANSITIONS = ['cut', 'dissolve', 'fade'];
+export const TRANSITIONS = ['cut', 'dissolve', 'fade', 'wipe', 'iris'];
 
 export function defaultMovie() {
   return { shots: [], fadeIn: 0.5, fadeOut: 1, simSpeed: 1, restart: true };

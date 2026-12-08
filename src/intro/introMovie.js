@@ -41,6 +41,7 @@ import { elevate } from '../ship/guns.js';
 import { layFor, sideOf } from '../ship/battle.js';
 import { DOCK_PLACE, SEA_PLACE } from './introScene.js';
 import { stepBeat } from '../cinema/filmScript.js';
+import { lookOf } from '../cinema/filmLook.js';
 import { worldCursor } from '../sim/events.js';
 import { mulberry32 } from '../sim/rng.js';
 import { groundAt } from '../sim/ground.js';
@@ -485,7 +486,8 @@ export class IntroDirector {
     if (this.shotState.key !== key) this.shotState = { key, pos: null, look: null, cut: true };
     else this.shotState.cut = false;
     let pos = null, target = null;
-    const P = { ...cameraDefaults(), letterbox: '2.39:1', grain: 0.12, vignette: 0.35, bloom: 0.5, chromatic: 0.06, ...(this.script.look ?? {}), ...(this.beat?.look ?? {}), ...(shot.lens ?? {}) };
+    // (the film's look, the beat's, the shot's lens over the camera's: a look by name too, cinema/filmLook.js; the sun's and the lamps' flare)
+    const P = { ...cameraDefaults(), letterbox: '2.39:1', grain: 0.12, vignette: 0.35, bloom: 0.5, chromatic: 0.06, flare: 0.3, ...(lookOf(this.script.look, this.beat?.look, shot.lens) ?? {}) };
     if (shot.cam === 'static') {
       // (fix: where the point is when the shot starts, then it stands there)
       pos = shot.fix ? (this.shotState.fixed ??= this.point(shot.pos)) : this.point(shot.pos);

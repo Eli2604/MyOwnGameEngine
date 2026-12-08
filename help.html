@@ -201,7 +201,7 @@
         <h3>The game menu</h3>
         <p class="lede">The game’s own menu: graphics, sound, saves, and every key, mouse button and gamepad button yours to change.</p>
         <h4>What it has</h4>
-        <p>In Play the editor's panel gives way to the game's own menu: graphics (quality, world surface, render scale, shadows, detail, grass, field of view, view distance, water reflections), sound (master, effects, ambience) and controls, with every key, mouse button and gamepad button rebindable. A gamepad plays and moves through the menu.</p>
+        <p>In Play the editor's panel gives way to the game's own menu: graphics (quality, world surface, render scale, shadows, detail, grass, field of view, view distance, water reflections, and a <a href="#editor-filmLooks">film look</a> over your view with lens flare, motion blur and depth of field), sound (master, effects, ambience) and controls, with every key, mouse button and gamepad button rebindable. A gamepad plays and moves through the menu.</p>
         <h4>How to open it</h4>
         <p class="keys"><kbd>Esc</kbd> or the gamepad's Start, or the ☰ button top left, in any scene.</p>
         <h4>Open it</h4>
@@ -294,7 +294,7 @@
           <li><b>Click</b> an entry: the playhead goes there (a clip is looked through, a cue's time, a beat's start; a film's beat or shot plays the film from there). <b>Drag</b> an entry onto another of its list to reorder clips, beats or cues. <b>Search</b> finds every word in an entry and what it does; ⊞ / ⊟ open and fold every section.</li>
           <li>A camera's <b>👁</b> looks through it, <b>✎</b> draws its path in the view, <b>◆</b> sets a key at the playhead from the view as it is.</li>
           <li><b>＋ Shot from view</b>: a new camera where the view is, its key there, and a clip of it at the playhead. <b>＋ Beat</b> and <b>＋ Cue</b> add to the script.</li>
-          <li>Below the tree, the <b>form</b> of the beat or cue picked: its length, fades and <b>look</b> (a grade: black and white, vintage film, day for night…), a cue's time or condition and its actions. A sequence and each clip have a look too.</li>
+          <li>Below the tree, the <b>form</b> of the beat or cue picked: its length, fades and <b>look</b> (a grade or film stock, an old film, a drawn style, a technique: <a href="#editor-filmLooks">film looks</a>), a cue's time or condition and its actions. A sequence and each clip have a look too.</li>
         </ul>
         <p class="src">src/editor/filmPane.js · src/editor/cinemaPanel.js · src/cinema/filmLook.js · src/ui/navPane.js</p>
       </article>
@@ -309,6 +309,22 @@
         </ul>
         <div class="links"><a href="./?scene=officeMovie">The office raid from its file</a><a href="./?scene=intro">The intro from its file</a></div>
         <p class="src">src/cinema/filmScript.js · src/cinema/scriptPlayer.js · public/scenes/officeMovie.scene.json · public/scenes/intro.scene.json</p>
+      </article>
+      <article class="topic" id="editor-filmLooks">
+        <h3>🎞 Film looks, drawn styles and lens effects</h3>
+        <p class="lede">A film, a sequence, a clip or a beat looks as you choose: a film stock, an old film or a VHS tape, a drawn style such as manga or watercolour, a technique such as slow motion or a split screen, and the lens's flare and blur.</p>
+        <ul>
+          <li><b>Where:</b> the <b>look</b> dropdown of a sequence (🎬 Movie panel), of each clip row, of a film's beat (🗂 Film pane). A clip's look is laid over its sequence's, the sequence's over the camera's own. At a cut the new look comes with the picture; a <b>dissolve</b>, a <b>wipe</b> or an <b>iris</b> (a clip's transition) blends the two looks with the pictures. A beat's or sequence's look has a <b>title</b> and a <b>subtitle</b> shown over the picture.</li>
+          <li><b>Grades and film stocks:</b> neutral, warm, cool, teal and orange, bleach bypass, black and white, vintage, day for night, night vision, thermal; Kodachrome, Technicolor two-strip, sepia, cyanotype, infrared, noir (crushed blacks), red kept (one colour in a black-and-white picture), cross-processed.</li>
+          <li><b>Photographic:</b> old film (gate weave, flicker, scratches, dust), silent film, film noir, VHS (smeared colour, jitter, the tracking band), CCTV, heat haze (a long lens over hot ground).</li>
+          <li><b>Drawn styles:</b> manga (ink outlines from the depth and the normals, screentone dots, speed lines when the camera moves fast) and a manga impact frame, anime (cel bands, a soft sky), comic book (halftone dots, heavy outlines, the panel), pencil sketch, charcoal, ink and wash, watercolour, oil paint, pixel art, blueprint, toon.</li>
+          <li><b>Techniques:</b> letterbox 2.39:1 or Academy 4:3, tilt-shift miniature, freeze frame, slow motion and speed ramps (the world's time), a dolly zoom (the focal length follows the distance: use a camera that dollies), a rack focus, a split screen or a picture in picture of another camera.</li>
+          <li><b>The lens:</b> lens flare from the sun and the lit lamps (glow, starburst, ghosts, a halo; the anamorphic lens's long blue streak), hidden by what stands in front; motion blur by the shutter (each pixel along the camera's motion on high and ultra, the frames before on medium and low) and depth of field by the aperture. A film camera has them too (its <b>Effects</b>: style, flare, flare kind; <b>Focus &amp; exposure</b>: motion blur).</li>
+          <li><b>In Play:</b> the game menu's <b>Graphics</b> has a <b>look</b> over your own view, and <b>lens flare</b>, <b>motion blur</b> and <b>depth of field</b> (focused on what is in the middle).</li>
+          <li><b>Quality:</b> each costs a pass or two over the frame; the tiers keep them light (fewer samples, the outlines from the colour only, fewer flaring lights, no depth of field on lowest).</li>
+        </ul>
+        <div class="links"><a href="./?scene=suvTrack&amp;as=movie">The test track's movie</a><a href="./?scenario=suvTrack&amp;mode=edit">The filmed test track</a></div>
+        <p class="src">src/cinema/filmStyles.js · src/cinema/filmLook.js · src/cinema/look.js · src/render/filmStylePass.js · src/render/cinePost.js · src/cinema/director.js</p>
       </article>
       <article class="topic" id="editor-files">
         <h3>Scene files: opened, played as a place, played as a movie, edited</h3>

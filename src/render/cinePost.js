@@ -12,9 +12,15 @@
  *   bloom      bloom / glare (UnrealBloomPass): only the near-white, by how far over (CINE_BLOOM)
  *   motion     motion blur: the frame mixed with the ones before, by the shutter angle
  *              (cinema/look.js motionBlurHistory)
- *   final      exposure and white balance, the grade (cinema/look.js applyGrade), anamorphic
- *              streaks, lens distortion, chromatic aberration, vignette, film grain, the letterbox
- * then onto the screen, with a dissolve from the last picture of the shot before, and fades.
+ *   flare      lens flare from the sun and the lit lights (render/filmStylePass.js FlarePass)
+ *   final      exposure and white balance, the grade (cinema/look.js applyGrade: the film stocks'
+ *              channel mixer, duotone and kept hue too), anamorphic streaks, lens distortion,
+ *              chromatic aberration, vignette, film grain, the letterbox
+ *   style      a film look's or drawn style's pass (render/filmStylePass.js StylePass: PLAN3 EL)
+ * then onto the screen, with a dissolve, a wipe or an iris from the last picture of the shot
+ * before, fades, a held frame (freeze), and another camera's picture beside it or inset.
+ * The motion blur is the frames before (history) or, on the higher tiers, each pixel along the
+ * camera's motion (VelocityBlurPass); the tiers: cinema/filmStyles.js FILM_LOOK_TIERS.
  * The values are display values (the frame is tone mapped already), as the grade's are.
  */
 import * as THREE from 'three';
@@ -23,6 +29,8 @@ import { TexturePass } from 'three/addons/postprocessing/TexturePass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { StylePass, FlarePass, VelocityBlurPass } from './filmStylePass.js';
+import { FILM_LOOK_TIERS } from '../cinema/filmStyles.js';
 
 const VERT = /* glsl */ `
 varying vec2 vUv;
@@ -39,6 +47,7 @@ const DOF = {
     cocScale: { value: 0 },
     maxCoc: { value: 12 },
     oval: { value: 1 },
+    samples: { value: 48 },
     resolution: { value: new THREE.Vector2(1, 1) },
   },
   vertexShader: VERT,
@@ -46,23 +55,26 @@ const DOF = {
 #include <packing>
 uniform sampler2D tDiffuse;
 uniform sampler2D tDepth;
-uniform float cameraNear, cameraFar, focus, cocScale, maxCoc, oval;
+uniform float cameraNear, cameraFar, focus, cocScale, maxCoc, oval, samples;
 uniform vec2 resolution;
 varying vec2 vUv;
 float distAt(vec2 uv) {
   float d = texture2D(tDepth, uv).x;
   return -perspectiveDepthToViewZ(d, cameraNear, cameraFar);
 }
-float cocOf(float z) { return min(maxCoc, cocScale * abs(z - focus) / max(z, 1e-3)); }
+float fz;
+float cocOf(float z) { return min(maxCoc, cocScale * abs(z - fz) / max(z, 1e-3)); }
 void main() {
+  // (focus < 0: on what is in the middle of the picture)
+  fz = focus >= 0.0 ? focus : min(min(distAt(vec2(0.5)), distAt(vec2(0.48, 0.5))), distAt(vec2(0.52, 0.5)));
   float z0 = distAt(vUv);
   float c0 = cocOf(z0);
   vec4 sum = texture2D(tDiffuse, vUv);
   float wsum = 1.0;
-  const int N = 48;
-  for (int i = 1; i < N; i++) {
+  for (int i = 1; i < 64; i++) {
+    if (float(i) >= samples) break;
     float fi = float(i);
-    float r = sqrt(fi / float(N)) * maxCoc;
+    float r = sqrt(fi / samples) * maxCoc;
     float a = fi * 2.39996323;
     vec2 uv = vUv + vec2(cos(a) * oval, sin(a)) * r / resolution;
     float z = distAt(uv);
@@ -93,6 +105,15 @@ const FINAL = {
     mono: { value: 0 },
     bleach: { value: 0 },
     nightVision: { value: 0 },
+    mixR: { value: new THREE.Vector3(1, 0, 0) },
+    mixG: { value: new THREE.Vector3(0, 1, 0) },
+    mixB: { value: new THREE.Vector3(0, 0, 1) },
+    duoLo: { value: new THREE.Vector3(0, 0, 0) },
+    duoHi: { value: new THREE.Vector3(1, 1, 1) },
+    duo: { value: 0 },
+    keepHue: { value: 0 },
+    keepWidth: { value: 0.06 },
+    keep: { value: 0 },
     grain: { value: 0 },
     vignette: { value: 0 },
     chromatic: { value: 0 },
@@ -105,11 +126,18 @@ const FINAL = {
   fragmentShader: /* glsl */ `
 uniform sampler2D tDiffuse;
 uniform vec2 resolution, bars;
-uniform float time, gainExp, sat, contrast, mono, bleach, nightVision, grain, vignette, chromatic, distortion, streaks, frameAspect;
-uniform vec3 wb, lift, gamma, gain;
+uniform float time, gainExp, sat, contrast, mono, bleach, nightVision, grain, vignette, chromatic, distortion, streaks, frameAspect, duo, keepHue, keepWidth, keep;
+uniform vec3 wb, lift, gamma, gain, mixR, mixG, mixB, duoLo, duoHi;
 varying vec2 vUv;
 float hash(vec2 p) { p = fract(p * vec2(443.897, 441.423)); p += dot(p, p.yx + 19.19); return fract((p.x + p.y) * p.x); }
 float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+float hueOf(vec3 c) {
+  float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), d = mx - mn;
+  if (d < 1e-6) return 0.0;
+  float h = mx == c.r ? (c.g - c.b) / d : mx == c.g ? 2.0 + (c.b - c.r) / d : 4.0 + (c.r - c.g) / d;
+  h /= 6.0;
+  return h < 0.0 ? h + 1.0 : h;
+}
 vec2 toUv(vec2 q) { return bars + (q / vec2(frameAspect, 1.0) + 0.5) * (1.0 - 2.0 * bars); }
 void main() {
   vec2 f = (vUv - bars) / (1.0 - 2.0 * bars);
@@ -142,8 +170,14 @@ void main() {
   // the grade: lift, gamma, gain; saturation; contrast; bleach bypass; black and white; night vision
   col = clamp(col * gain + lift * (1.0 - col), 0.0, 1.0);
   col = pow(col, 1.0 / gamma);
+  col = clamp(vec3(dot(mixR, col), dot(mixG, col), dot(mixB, col)), 0.0, 1.0);
   float y = luma(col);
   col = mix(vec3(y), col, sat);
+  if (keep > 0.0) {
+    float dh = abs(mod(hueOf(col) - keepHue + 1.5, 1.0) - 0.5);
+    float w = (1.0 - smoothstep(keepWidth, keepWidth * 2.0, dh)) * smoothstep(0.08, 0.25, max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b)));
+    col = mix(col, vec3(luma(col)), keep * (1.0 - w));
+  }
   col = (col - 0.5) * contrast + 0.5;
   if (bleach > 0.0) {
     float yy = clamp(luma(col), 0.0, 1.0);
@@ -151,6 +185,7 @@ void main() {
     col = mix(col, ov, bleach);
   }
   col = mix(col, vec3(luma(col)), mono);
+  if (duo > 0.0) col = mix(col, mix(duoLo, duoHi, clamp(luma(col), 0.0, 1.0)), duo);
   if (nightVision > 0.0) {
     float yy = min(1.0, luma(col) * 1.6) + (hash(vUv * resolution + time * 61.0) - 0.5) * 0.18;
     col = mix(col, vec3(0.15, 1.0, 0.25) * yy, nightVision);
@@ -176,13 +211,42 @@ const COPY = {
 
 /** Onto the screen: the dissolve from the frozen picture, the fades to black. */
 const OUT = {
-  uniforms: { tDiffuse: { value: null }, tFrozen: { value: null }, dissolve: { value: 0 }, black: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, tFrozen: { value: null }, tInset: { value: null }, dissolve: { value: 0 }, black: { value: 0 }, mixMode: { value: 0 }, inset: { value: 0 }, aspect: { value: 1.78 }, insetExposure: { value: 1 } },
   vertexShader: VERT,
   fragmentShader: /* glsl */ `
-uniform sampler2D tDiffuse, tFrozen; uniform float dissolve, black; varying vec2 vUv;
+uniform sampler2D tDiffuse, tFrozen, tInset; uniform float dissolve, black, mixMode, inset, aspect, insetExposure; varying vec2 vUv;
+// (the other camera's picture is drawn into a target in linear light: tone mapped and encoded here, as the screen's is)
+vec4 insetAt(vec2 q) {
+  vec3 c = texture2D(tInset, q).rgb * insetExposure;
+  c = clamp((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0);
+  return vec4(pow(c, vec3(1.0 / 2.2)), 1.0);
+}
 void main() {
-  vec4 c = texture2D(tDiffuse, vUv);
-  if (dissolve > 0.0) c = mix(c, texture2D(tFrozen, vUv), dissolve);
+  vec2 uv = vUv;
+  vec4 c;
+  if (inset > 1.5) {
+    // the picture in picture: another camera's, low on the right, framed in white
+    c = texture2D(tDiffuse, uv);
+    vec2 lo = vec2(0.66, 0.06), hi = vec2(0.96, 0.36);
+    vec2 q = (uv - lo) / (hi - lo);
+    float bw = 0.004;
+    if (uv.x > lo.x - bw && uv.x < hi.x + bw && uv.y > lo.y - bw * aspect && uv.y < hi.y + bw * aspect) c = vec4(1.0);
+    if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) c = insetAt(q);
+  } else if (inset > 0.5) {
+    // the split screen: the middles of both pictures side by side, a black line between
+    vec2 q = vec2(0.25 + mod(uv.x, 0.5), uv.y);
+    c = uv.x < 0.5 ? texture2D(tDiffuse, q) : insetAt(q);
+    if (abs(uv.x - 0.5) < 0.002) c = vec4(0.0);
+  } else c = texture2D(tDiffuse, uv);
+  if (dissolve > 0.0) {
+    // the picture before: dissolved, wiped off to the right, or closed in on by an iris
+    float w = dissolve;
+    if (mixMode > 1.5) {
+      float r = (1.0 - dissolve) * 0.5 * sqrt(aspect * aspect + 1.0);
+      w = smoothstep(r - 0.01, r + 0.01, length((uv - 0.5) * vec2(aspect, 1.0)));
+    } else if (mixMode > 0.5) w = smoothstep(-0.01, 0.01, uv.x - (1.0 - dissolve));
+    c = mix(c, texture2D(tFrozen, uv), w);
+  }
   gl_FragColor = vec4(c.rgb * (1.0 - black), 1.0);
 }`,
 };
@@ -272,12 +336,19 @@ export class CinePost {
     this.bloom.materialHighPassFilter.fragmentShader = CINE_BRIGHT;
     this.bloom.materialHighPassFilter.needsUpdate = true;
     this.motion = new MotionBlurPass();
+    this.velocity = new VelocityBlurPass();
+    this.flare = new FlarePass();
     this.final = new ShaderPass(mat(FINAL));
-    for (const p of [this.input, this.dof, this.bloom, this.motion, this.final]) this.composer.addPass(p);
+    this.style = new StylePass();
+    for (const p of [this.input, this.dof, this.bloom, this.motion, this.velocity, this.flare, this.final, this.style]) this.composer.addPass(p);
     // the depth of the scene for the depth of field (a pre-pass: depth only)
     this.depthRT = new THREE.WebGLRenderTarget(1, 1, { depthTexture: new THREE.DepthTexture(1, 1), depthBuffer: true });
     this.depthMat = new THREE.MeshBasicMaterial({ colorWrite: false });
     this.frozen = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+    // (a freeze frame's picture; another camera's for the split screen or the picture in picture)
+    this.held = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+    this.heldKey = null;
+    this.insetRT = new THREE.WebGLRenderTarget(1, 1, { depthBuffer: true });
     this.copyMat = mat(COPY);
     this.outMat = mat(OUT);
     this.quad = new FullScreenQuad(null);
@@ -297,22 +368,45 @@ export class CinePost {
     this.composer.setSize(s.x, s.y);
     this.depthRT.setSize(s.x, s.y);
     this.frozen.setSize(s.x, s.y);
+    this.held.setSize(s.x, s.y);
+    this.heldKey = null;
     this.motion.fresh = true;
+    this.velocity.fresh = true;
   }
 
   /** The motion blur starts again (a cut). */
   cut() {
     this.motion.fresh = true;
+    this.velocity.fresh = true;
+  }
+
+  /** A picture copied into a target. */
+  copyTo(tex, rt) {
+    this.copyMat.uniforms.tDiffuse.value = tex;
+    this.quad.material = this.copyMat;
+    this.r.setRenderTarget(rt);
+    this.quad.render(this.r);
+    this.r.setRenderTarget(null);
+  }
+
+  /** Another camera's picture (the split screen, the picture in picture): the scene drawn plainly at the tier's resolution. */
+  renderInset(scene, cam, scale) {
+    const r = this.r;
+    const w = Math.max(16, Math.round(this.size.x * scale)), h = Math.max(16, Math.round(this.size.y * scale));
+    if (this.insetRT.width !== w || this.insetRT.height !== h) this.insetRT.setSize(w, h);
+    const auto = r.shadowMap.autoUpdate;
+    r.shadowMap.autoUpdate = false;
+    r.setRenderTarget(this.insetRT);
+    r.clear();
+    r.render(scene, cam);
+    r.setRenderTarget(null);
+    r.shadowMap.autoUpdate = auto;
   }
 
   /** The picture now (the last one drawn) kept, to dissolve from. */
   freeze() {
     if (!this.size.x) return;
-    this.copyMat.uniforms.tDiffuse.value = this.composer.readBuffer.texture;
-    this.quad.material = this.copyMat;
-    this.r.setRenderTarget(this.frozen);
-    this.quad.render(this.r);
-    this.r.setRenderTarget(null);
+    this.copyTo(this.lastOut ?? this.composer.readBuffer.texture, this.frozen);
   }
 
   /** The scene's depth, without points, lines, sprites and see-through glows (as the AO leaves them out). */
@@ -347,15 +441,30 @@ export class CinePost {
   render(scene, camera, s) {
     const r = this.r;
     this.fit();
+    const T = s.tier ?? FILM_LOOK_TIERS.high;
+    // a freeze frame: the shot's first picture, held (nothing else drawn over it)
+    if (s.hold != null && this.heldKey === s.hold) {
+      this.output(this.held.texture, s);
+      return;
+    }
     r.setRenderTarget(null);
     r.copyFramebufferToTexture(this.frameTex);
-    // depth of field
-    const dof = s.dof && s.dof.maxCoc >= 0.75 ? s.dof : null;
+    // what needs the depth: the depth of field, the motion by the camera, the flare's occlusion, the styles' outlines
+    const dof = s.dof && s.dof.maxCoc >= 0.75 && T.dof > 0 ? s.dof : null;
+    const motionMode = s.motion > 0.01 || s.velocity ? (s.motionMode && s.motionMode !== 'auto' ? s.motionMode : T.motion) : 'off';
+    const useVel = motionMode === 'velocity' && !!s.velocity;
+    const flare = s.flare && s.flare.amount > 0.01 && s.flare.lights?.length && T.flare > 0 ? s.flare : null;
+    const needDepth = !!dof || useVel || (flare && T.flareDepth) || (s.style?.depth && T.depth);
+    // (the view's own depth of this frame when it has one: its ambient occlusion's; else a depth pre-pass, the scene drawn again)
+    // (asked for now, after the view drew: the texture its pass wrote this frame)
+    const own = needDepth ? (typeof s.sceneDepth === 'function' ? s.sceneDepth() : s.sceneDepth) ?? null : null;
+    if (needDepth && !own) this.renderDepth(scene, camera);
+    const depth = needDepth ? own ?? this.depthRT.depthTexture : null;
     this.dof.enabled = !!dof;
     if (dof) {
-      this.renderDepth(scene, camera);
       const u = this.dof.uniforms;
-      u.tDepth.value = this.depthRT.depthTexture;
+      u.samples.value = T.dof;
+      u.tDepth.value = depth;
       u.cameraNear.value = camera.near;
       u.cameraFar.value = camera.far;
       u.focus.value = dof.focus;
@@ -366,9 +475,15 @@ export class CinePost {
     }
     this.bloom.enabled = s.bloom > 0.01;
     this.bloom.strength = s.bloom;
-    this.motion.enabled = s.motion > 0.01;
-    this.motion.k = s.motion;
+    // (with the velocity blur the history stays at half: what moves in the world keeps a little of its smear)
+    this.motion.enabled = (motionMode === 'history' || useVel) && s.motion > 0.01;
+    this.motion.k = useVel ? s.motion * 0.5 : s.motion;
     if (!this.motion.enabled) this.motion.fresh = true;
+    this.velocity.enabled = useVel;
+    if (useVel) this.velocity.set(s.velocity.scale, T.motionTaps, depth, camera);
+    else this.velocity.fresh = true;
+    this.flare.set(flare, flare?.lights ?? [], { camera, depth, size: this.size, T });
+    this.style.set(s.style ?? null, { depth, camera, size: this.size, time: s.time ?? 0, bars: s.final?.bars ?? [0, 0] });
     const fu = this.final.uniforms;
     for (const [k, v] of Object.entries(s.final)) {
       const U = fu[k];
@@ -380,12 +495,33 @@ export class CinePost {
     fu.resolution.value.copy(this.size);
     fu.time.value = s.time ?? 0;
     this.composer.render(1 / 60);
-    // onto the screen
+    let pic = this.composer.readBuffer.texture;
+    if (s.hold != null) {
+      this.copyTo(pic, this.held);
+      this.heldKey = s.hold;
+      pic = this.held.texture;
+    } else this.heldKey = null;
+    // another camera's picture beside it or inset
+    if (s.inset?.camera && T.inset > 0) this.renderInset(scene, s.inset.camera, T.inset * (s.inset.mode === 'pip' ? 0.6 : 1));
+    this.output(pic, s);
+  }
+
+  /** Onto the screen: the transition from the picture before, the other camera's, the fade. */
+  output(pic, s) {
+    const r = this.r;
+    const T = s.tier ?? FILM_LOOK_TIERS.high;
     const o = this.outMat.uniforms;
-    o.tDiffuse.value = this.composer.readBuffer.texture;
+    o.tDiffuse.value = pic;
     o.tFrozen.value = this.frozen.texture;
     o.dissolve.value = s.dissolve ?? 0;
+    o.mixMode.value = { wipe: 1, iris: 2 }[s.mix] ?? 0;
     o.black.value = s.black ?? 0;
+    o.aspect.value = this.size.x / Math.max(1, this.size.y);
+    const ins = s.inset?.camera && T.inset > 0 ? s.inset.mode : null;
+    o.inset.value = ins === 'pip' ? 2 : ins === 'split' ? 1 : 0;
+    o.tInset.value = this.insetRT.texture;
+    o.insetExposure.value = this.r.toneMappingExposure ?? 1;
+    this.lastOut = pic;
     this.quad.material = this.outMat;
     r.setRenderTarget(null);
     this.quad.render(r);
@@ -396,7 +532,12 @@ export class CinePost {
     this.frameTex.dispose();
     this.depthRT.dispose();
     this.frozen.dispose();
+    this.held.dispose();
+    this.insetRT.dispose();
     this.motion.dispose();
+    this.velocity.dispose();
+    this.flare.dispose();
+    this.style.dispose();
     this.quad.dispose();
   }
 }
