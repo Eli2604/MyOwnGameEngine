@@ -85,7 +85,7 @@ export const ARCHETYPES = {
     label: 'Horse archer (the steppe)',
     kit: { primary: 'bow', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
     outfit: { id: 'horseArcher', cloth: [0.42, 0.24, 0.12], mix: 1, trim: [0.7, 0.62, 0.4] },
-    skills: ['archery', 'jump'],
+    skills: ['archery', 'kendo', 'jump'],
     extra: ['horse', 'closeOrder', 'horseArchery', 'knife'],
     style: { range: 'bow' },
   },

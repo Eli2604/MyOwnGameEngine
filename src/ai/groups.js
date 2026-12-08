@@ -199,9 +199,10 @@ export function formationSlots(shape, n, spacing = 2, { seed = 1, aloft = false,
       const row = Math.ceil(k / 2);
       P.push([(k % 2 ? -1 : 1) * row * s * 0.8, 0, row * s * 0.7]);
     } else if (DRILLS[shape]) {
-      // (the historic formations: their ranks and files, the square's rings, the horse archers' ring)
-      const S = (P.drill ??= drillSlots(shape, n, s))[k];
-      P.push([S.at[0], 0, S.at[1]]);
+      // (the historic formations: their ranks and files, the square's rings, the horse archers' ring;
+      // the first of them, the leader, at the origin as in the others)
+      const D = (P.drill ??= drillSlots(shape, n, s));
+      P.push([D[k].at[0] - D[0].at[0], 0, D[k].at[1] - D[0].at[1]]);
     } else if (shape === 'column') P.push([0, 0, k * s]);
     else if (shape === 'circle') {
       const r = Math.max(s, (n * s) / (2 * Math.PI));
@@ -326,6 +327,10 @@ export const GROUP_PRESETS = [
   { id: 'preset-sheep', name: 'Sheep and dog', kind: 'herd', side: 'neutral', notes: 'A flock of sheep close together, their dog at the edge.', members: [{ species: 'sheep', count: 14 }, { species: 'sheepdog', count: 1 }], formation: { shape: 'herd', spacing: 1.6 }, behaviour: { mode: 'graze', graze: { moveOn: 20, speed: 0.3 }, flee: { on: true, at: 10, to: 32 }, follow: true }, home: { r: 25 } },
   { id: 'preset-wolves', name: 'Wolf pack', kind: 'pack', side: 'neutral', notes: 'Six wolves in file behind their leader.', members: [{ species: BREEDS.wolf ? 'wolf' : 'sheepdog', count: 6 }], formation: { shape: 'column', spacing: 2.2 }, behaviour: { mode: 'follow', follow: true, flee: { on: false } }, home: { r: 60 } },
   { id: 'preset-sardines', name: 'Sardine school', kind: 'school', side: 'neutral', notes: 'Sixty sardines turning as one.', members: [{ species: 'sardine', count: 60 }], formation: { shape: 'cloud', spacing: 0.3 }, behaviour: { mode: 'flock', flock: { separation: 1.4, alignment: 1.5, cohesion: 1.1, wander: 0.5, speed: 0.8 }, flee: { on: true, at: 6, to: 15 } }, home: { r: 15 } },
+  // the historic formations in their drill (ai/formations.js)
+  { id: 'preset-cohort', name: 'Roman cohort (testudo)', kind: 'cohort', side: 'enemy', unit: 'Echo', notes: 'Twenty-four legionaries in a testudo: shields locked in front, at the sides and overhead; they advance on the threat in step, open ranks to throw their pila, close and charge.', members: [{ agent: 'Legionary', count: 24 }], formation: { shape: 'testudo', spacing: 0.85 }, behaviour: { mode: 'drill', drill: { order: 'form', then: 'advance', after: 3 }, threat: [0, -40] }, home: { r: 50 } },
+  { id: 'preset-pikes', name: 'Pike square', kind: 'cohort', side: 'enemy', unit: 'Echo', notes: 'Pikemen in a square, the outer ranks’ points levelled on every side: horses refuse them.', members: [{ agent: 'Pikeman', count: 24 }], formation: { shape: 'pikeSquare', spacing: 1 }, behaviour: { mode: 'drill', drill: { order: 'halt', then: 'halt', after: 0 }, threat: [0, -40] }, home: { r: 30 } },
+  { id: 'preset-horsearchers', name: 'Horse archers', kind: 'horse', side: 'enemy', unit: 'Delta', notes: 'Eight horse archers of the steppe riding their loop round the threat, each shooting as he passes.', members: [{ agent: 'Horse archer', count: 8 }], formation: { shape: 'cantabrian', spacing: 7 }, behaviour: { mode: 'drill', drill: { order: 'form', then: 'advance', after: 1 }, threat: [0, -50] }, home: { r: 80 } },
   { id: 'preset-apes', name: 'Gorilla troop', kind: 'troop', side: 'neutral', notes: 'A silverback, his females and the young, feeding and following him.', members: [{ species: 'gorilla', count: 7 }], formation: { shape: 'herd', spacing: 2.5 }, behaviour: { mode: 'follow', follow: true, graze: { moveOn: 40, speed: 0.3 } }, home: { r: 20 } },
 ];
 

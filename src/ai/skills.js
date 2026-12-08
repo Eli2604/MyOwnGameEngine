@@ -225,7 +225,7 @@ export const DISCIPLINES = {
   // close-order drill and the historic formations (ai/formations.js, sim/formations.js): who stands
   // where (the best in front), who holds when the arrows come, who breaks
   drill: {
-    label: 'Close-order drill',
+    label: 'Drill (close order, the formations)',
     icon: '🛡',
     nodes: {
       closeOrder: { label: 'Close order: forming, dressing the ranks, the step', tier: 1, acts: ['formUp', 'marchInStep'] },
@@ -235,6 +235,7 @@ export const DISCIPLINES = {
       pikeDrill: { label: 'Pike drill (levelled by the first five ranks; the wheel)', tier: 2, acts: ['pikeLevel', 'pikeUp'], requires: ['closeOrder'] },
       pikeSquare: { label: 'The pike square (closed to face every side against horse)', tier: 3, acts: ['pikeSquare'], requires: ['pikeDrill'] },
       horseArchery: { label: 'Horse archery (the loop, the feigned retreat, the Parthian shot)', tier: 4, acts: ['horseBow', 'horseBowBack'], requires: ['horse', 'bow'] },
+      command: { label: 'Command of a formation (a centurion: the orders given, the line held)', tier: 4, acts: ['giveOrder'], requires: ['closeOrder'] },
     },
   },
 };

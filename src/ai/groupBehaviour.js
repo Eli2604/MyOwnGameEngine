@@ -1,7 +1,7 @@
 import { SPECIES } from '../models/animal.js';
 import { steerAlong, profileOf } from '../sim/nav.js';
 import { normalizeGroup, placeMembers, inHome, homePolygon, rngOf, SIDES } from './groups.js';
-import { DRILLS, newFormation, order as drillOrder, stepDrill, circleGoal, stepHorseArchers, bowShot } from './formations.js';
+import { DRILLS, newFormation, order as drillOrder, stepDrill, circleGoal, stepHorseArchers, bowShot, slotWorld } from './formations.js';
 
 /**
  * A group's behaviour played in a small area (the Groups module's ▶ Preview: src/groups/stage.js;
@@ -349,6 +349,9 @@ function drill(w, M, dt) {
     const men = w.members.filter((m) => m.as === 'man' || m.as === 'animal');
     w.drill = newFormation(shape, men, { c: [0, 0], heading: Math.PI + (G.formation.facing * Math.PI) / 180, spacing: G.formation.spacing, bySkill: false, drill: B.skill ?? 0.6 });
     w.drill.base = [0, 0];
+    // (its first man where he stands: the slots are the group's, the leader at the origin)
+    const W0 = slotWorld(w.drill, 0), m0 = w.drill.members[0];
+    if (m0) w.drill.c = [w.drill.c[0] + m0.p[0] - W0.p[0], w.drill.c[1] + m0.p[2] - W0.p[1]];
     drillOrder(w.drill, B.order);
   }
   const F = w.drill;
