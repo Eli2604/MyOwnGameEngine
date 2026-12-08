@@ -222,6 +222,21 @@ export const DISCIPLINES = {
       volley: { label: 'Volleys (loosed together, high, onto an area)', tier: 3, acts: ['volley'], requires: ['bow'] },
     },
   },
+  // close-order drill and the historic formations (ai/formations.js, sim/formations.js): who stands
+  // where (the best in front), who holds when the arrows come, who breaks
+  drill: {
+    label: 'Close-order drill',
+    icon: '🛡',
+    nodes: {
+      closeOrder: { label: 'Close order: forming, dressing the ranks, the step', tier: 1, acts: ['formUp', 'marchInStep'] },
+      shieldWall: { label: 'The shield wall (shields locked edge to edge)', tier: 2, acts: ['shieldFront', 'shieldHigh'], requires: ['closeOrder'] },
+      testudo: { label: 'The testudo (shields front, sides and overhead; a gap filled)', tier: 3, acts: ['shieldOver', 'shieldSide', 'shieldBack'], requires: ['shieldWall'] },
+      pilum: { label: 'The pilum (ranks opened, thrown, closed again)', tier: 2, acts: ['pilumThrow'], requires: ['closeOrder'] },
+      pikeDrill: { label: 'Pike drill (levelled by the first five ranks; the wheel)', tier: 2, acts: ['pikeLevel', 'pikeUp'], requires: ['closeOrder'] },
+      pikeSquare: { label: 'The pike square (closed to face every side against horse)', tier: 3, acts: ['pikeSquare'], requires: ['pikeDrill'] },
+      horseArchery: { label: 'Horse archery (the loop, the feigned retreat, the Parthian shot)', tier: 4, acts: ['horseBow', 'horseBowBack'], requires: ['horse', 'bow'] },
+    },
+  },
 };
 
 export const DISCIPLINE_KEYS = Object.keys(DISCIPLINES);

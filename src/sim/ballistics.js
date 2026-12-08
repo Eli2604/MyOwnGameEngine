@@ -30,7 +30,7 @@ import { simRandom } from './rng.js';
  *    hard aggregate of concrete and stone), dust and chips off masonry, splinters off wood, a
  *    spurt of dirt off earth and sand, a column of water.
  *
- *   ballisticClass(M)                   steel | metal | concrete | stone | brick | wood | glass | earth | sand | water | flesh | soft
+ *   ballisticClass(M)                   steel | metal | concrete | stone | brick | wood | glass | earth | sand | water | flesh | soft (hide: a shield's face, never a voxel's)
  *   critAngle(cls, v)                   θc (rad) at speed v
  *   ricochetChance(cls, graze, v)       0..1 (graze: rad off the surface)
  *   resolveImpact({ cls, d, n, v, E, layer, rand })   the outcome
@@ -51,6 +51,8 @@ export const BALLISTIC = {
   water: { crit: 7, keep: 0.55, out: 1.2, cone: 6, R: 3.5e3, toll: 0, splash: 1 },
   flesh: { crit: 0, keep: 0.5, out: 1, cone: 10, R: 5e3, toll: 0 },
   soft: { crit: 0, keep: 0.5, out: 1, cone: 10, R: 1.5e3, toll: 0, dust: 0.3 },
+  // (rawhide over wood: a shield's face, PLAN3 EM ai/formations.js; an arrow skids off it below ~27°)
+  hide: { crit: 15, keep: 0.55, out: 0.8, cone: 10, R: 8e3, toll: 0, dust: 0.2 },
 };
 export const V_REF = 900; // m/s: the speed the critical angles are given at
 export const E_REF = 1750; // J: a 5.56 mm rifle round's (the fx scale with √(E/E_REF))

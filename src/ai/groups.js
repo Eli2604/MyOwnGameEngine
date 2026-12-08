@@ -4,6 +4,7 @@ import { SEA_SPECIES } from '../models/seaLife.js';
 import { normalizeAgent, agentToMan, SQUAD_VEHICLES, VEHICLE_TYPES } from './agents.js';
 import { squadPreset, closeSquadTree } from './squadSkills.js';
 import { parkMiller } from '../sim/rng.js';
+import { DRILLS, drillSlots, ORDERS } from './formations.js';
 
 /**
  * Groups of agents (the top bar's 👥 Groups module: editor/editor.js, src/groups/): named groups,
@@ -43,6 +44,9 @@ export const GROUP_KINDS = {
   pack: { label: 'Pack', icon: '🐺', cat: 'animals', formation: 'column', behaviour: 'follow', members: 'species' },
   school: { label: 'School', icon: '🐟', cat: 'water', formation: 'cloud', behaviour: 'flock', members: 'species' },
   troop: { label: 'Troop', icon: '🦍', cat: 'water', formation: 'herd', behaviour: 'follow', members: 'species' },
+  // the historic formations (ai/formations.js, sim/formations.js: PLAN3 EM): a body of foot, a troop of horse
+  cohort: { label: 'Cohort (foot in close order)', icon: '🛡', cat: 'units', formation: 'testudo', behaviour: 'drill', members: 'agents' },
+  horse: { label: 'Horse (a troop of riders)', icon: '🐎', cat: 'units', formation: 'cantabrian', behaviour: 'drill', members: 'agents' },
 };
 /** The picker's headings, in its order. */
 export const GROUP_CATS = { units: 'Squads, patrols and crews', animals: 'Flocks, herds and packs', water: 'Schools and troops' };
@@ -57,7 +61,11 @@ export const FORMATIONS = {
   circle: { label: 'Circle', spacing: 2 },
   herd: { label: 'Loose herd', spacing: 2.5 },
   cloud: { label: 'Flock cloud', spacing: 1.2 },
+  // the historic ones (ai/formations.js DRILLS: their drill, their shields, pikes and bows)
+  ...Object.fromEntries(Object.entries(DRILLS).map(([k, D]) => [k, { label: D.label, spacing: D.spacing, drill: true }])),
 };
+/** The drill's orders (ai/formations.js ORDERS: a cohort's, a troop of horse's). */
+export { ORDERS };
 /** The behaviours (a group's mode; fleeing from threats and following the leader are switches on any). */
 export const BEHAVIOURS = {
   tactics: 'Squad tactics (its drilled strategies, drills, comms)',
@@ -67,6 +75,7 @@ export const BEHAVIOURS = {
   graze: 'Graze and move on',
   follow: 'Follow the leader',
   hold: 'Hold (stay in formation)',
+  drill: 'Drill (its orders: form, advance, halt, wheel, close, open, charge, retreat; its morale)',
 };
 
 /**
@@ -134,6 +143,8 @@ export function normalizeGroup(g = {}) {
       graze: { moveOn: clamp(gr.moveOn, 2, 600, 25), speed: clamp(gr.speed, 0.05, 3, 0.35) },
       follow: typeof b.follow === 'boolean' ? b.follow : kind === 'pack' || kind === 'troop' || kind === 'patrol' || kind === 'herd',
       flee: { on: typeof fe.on === 'boolean' ? fe.on : !units, at: clamp(fe.at, 1, 200, 18), to: clamp(fe.to, 2, 400, 45) },
+      // (the drill: its first order, the next after a while, how drilled its men are: null, from their skill trees)
+      drill: { order: ORDERS[b.drill?.order] ? b.drill.order : 'form', then: ORDERS[b.drill?.then] ? b.drill.then : 'advance', after: clamp(b.drill?.after, 0, 600, 3), skill: b.drill?.skill == null ? null : clamp(b.drill.skill, 0, 1, 0.6) },
     },
     home: { shape: H.shape === 'polygon' && poly.length >= 3 ? 'polygon' : 'radius', r: clamp(H.r, 2, 400, units ? 25 : 30), ...(poly.length >= 3 ? { points: poly } : {}) },
   };
@@ -187,6 +198,10 @@ export function formationSlots(shape, n, spacing = 2, { seed = 1, aloft = false,
     else if (shape === 'wedge') {
       const row = Math.ceil(k / 2);
       P.push([(k % 2 ? -1 : 1) * row * s * 0.8, 0, row * s * 0.7]);
+    } else if (DRILLS[shape]) {
+      // (the historic formations: their ranks and files, the square's rings, the horse archers' ring)
+      const S = (P.drill ??= drillSlots(shape, n, s))[k];
+      P.push([S.at[0], 0, S.at[1]]);
     } else if (shape === 'column') P.push([0, 0, k * s]);
     else if (shape === 'circle') {
       const r = Math.max(s, (n * s) / (2 * Math.PI));
