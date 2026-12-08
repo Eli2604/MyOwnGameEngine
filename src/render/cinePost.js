@@ -211,10 +211,16 @@ const COPY = {
 
 /** Onto the screen: the dissolve from the frozen picture, the fades to black. */
 const OUT = {
-  uniforms: { tDiffuse: { value: null }, tFrozen: { value: null }, tInset: { value: null }, dissolve: { value: 0 }, black: { value: 0 }, mixMode: { value: 0 }, inset: { value: 0 }, aspect: { value: 1.78 } },
+  uniforms: { tDiffuse: { value: null }, tFrozen: { value: null }, tInset: { value: null }, dissolve: { value: 0 }, black: { value: 0 }, mixMode: { value: 0 }, inset: { value: 0 }, aspect: { value: 1.78 }, insetExposure: { value: 1 } },
   vertexShader: VERT,
   fragmentShader: /* glsl */ `
-uniform sampler2D tDiffuse, tFrozen, tInset; uniform float dissolve, black, mixMode, inset, aspect; varying vec2 vUv;
+uniform sampler2D tDiffuse, tFrozen, tInset; uniform float dissolve, black, mixMode, inset, aspect, insetExposure; varying vec2 vUv;
+// (the other camera's picture is drawn into a target in linear light: tone mapped and encoded here, as the screen's is)
+vec4 insetAt(vec2 q) {
+  vec3 c = texture2D(tInset, q).rgb * insetExposure;
+  c = clamp((c * (2.51 * c + 0.03)) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0);
+  return vec4(pow(c, vec3(1.0 / 2.2)), 1.0);
+}
 void main() {
   vec2 uv = vUv;
   vec4 c;
@@ -225,11 +231,11 @@ void main() {
     vec2 q = (uv - lo) / (hi - lo);
     float bw = 0.004;
     if (uv.x > lo.x - bw && uv.x < hi.x + bw && uv.y > lo.y - bw * aspect && uv.y < hi.y + bw * aspect) c = vec4(1.0);
-    if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) c = texture2D(tInset, q);
+    if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) c = insetAt(q);
   } else if (inset > 0.5) {
     // the split screen: the middles of both pictures side by side, a black line between
     vec2 q = vec2(0.25 + mod(uv.x, 0.5), uv.y);
-    c = uv.x < 0.5 ? texture2D(tDiffuse, q) : texture2D(tInset, q);
+    c = uv.x < 0.5 ? texture2D(tDiffuse, q) : insetAt(q);
     if (abs(uv.x - 0.5) < 0.002) c = vec4(0.0);
   } else c = texture2D(tDiffuse, uv);
   if (dissolve > 0.0) {
@@ -449,13 +455,14 @@ export class CinePost {
     const useVel = motionMode === 'velocity' && !!s.velocity;
     const flare = s.flare && s.flare.amount > 0.01 && s.flare.lights?.length && T.flare > 0 ? s.flare : null;
     const needDepth = !!dof || useVel || (flare && T.flareDepth) || (s.style?.depth && T.depth);
-    if (needDepth) this.renderDepth(scene, camera);
-    const depth = needDepth ? this.depthRT.depthTexture : null;
+    // (the view's own depth of this frame when it has one: its ambient occlusion's; else a depth pre-pass, the scene drawn again)
+    if (needDepth && !s.sceneDepth) this.renderDepth(scene, camera);
+    const depth = needDepth ? s.sceneDepth ?? this.depthRT.depthTexture : null;
     this.dof.enabled = !!dof;
     if (dof) {
       const u = this.dof.uniforms;
       u.samples.value = T.dof;
-      u.tDepth.value = this.depthRT.depthTexture;
+      u.tDepth.value = depth;
       u.cameraNear.value = camera.near;
       u.cameraFar.value = camera.far;
       u.focus.value = dof.focus;
@@ -511,6 +518,7 @@ export class CinePost {
     const ins = s.inset?.camera && T.inset > 0 ? s.inset.mode : null;
     o.inset.value = ins === 'pip' ? 2 : ins === 'split' ? 1 : 0;
     o.tInset.value = this.insetRT.texture;
+    o.insetExposure.value = this.r.toneMappingExposure ?? 1;
     this.lastOut = pic;
     this.quad.material = this.outMat;
     r.setRenderTarget(null);

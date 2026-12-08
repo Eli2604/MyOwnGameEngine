@@ -187,11 +187,12 @@ void main() {
 #elif MODE == 10
   // manga: black ink lines, white, screentone dots for the shade, solid black in the dark
   ink = inkAt(uv, 1.0, 0.6);
-  float y = lum(src);
-  float shade = 1.0 - smoothstep(0.3, 0.62, y);
+  // (the mid-tones lifted: a grey picture is mostly screentone, only the darkest solid black)
+  float y = pow(lum(src), 0.7);
+  float shade = 1.0 - smoothstep(0.25, 0.62, y);
   float tone = dots(p, 0.785, 5.0, shade);
-  float v = mix(1.0 - tone, 1.0, smoothstep(0.58, 0.64, y));
-  v = mix(0.0, v, smoothstep(0.1, 0.16, y));
+  float v = mix(1.0 - tone, 1.0, smoothstep(0.6, 0.66, y));
+  v = mix(0.0, v, smoothstep(0.07, 0.12, y));
   if (isSky(uv)) v = 1.0;
   col = vec3(v * (1.0 - ink));
 #elif MODE == 11
@@ -211,11 +212,13 @@ void main() {
 #elif MODE == 12
   // comic book: flat colours, halftone dots (cyan, magenta, yellow at their angles), heavy lines, the panel
   ink = max(inkAt(uv, 1.0, 0.7), inkAt(uv, 2.5, 0.4));
-  vec3 q = floor(src * 4.0 + 0.5) / 4.0;
-  q = clamp(mix(vec3(lum(q)), q, 1.3), 0.0, 1.0);
-  vec3 cmy = 1.0 - q;
-  vec3 ht = vec3(1.0 - dots(p, 0.26, 6.0, cmy.x), 1.0 - dots(p, 1.31, 6.0, cmy.y), 1.0 - dots(p, 0.0, 6.0, cmy.z));
-  col = mix(q, ht, 0.55) * (1.0 - ink);
+  // flat colours (lifted, richer), black Ben-Day dots for the shade, the lit parts plain
+  vec3 lifted = pow(src, vec3(0.75));
+  vec3 q = floor(lifted * 4.0 + 0.5) / 4.0;
+  q = clamp(mix(vec3(lum(q)), q, 1.35), 0.0, 1.0);
+  float shade = 1.0 - smoothstep(0.2, 0.55, lum(lifted));
+  col = q * (1.0 - 0.75 * dots(p, 0.785, 6.0, shade * 0.7));
+  col = mix(col, vec3(0.0), step(0.45, ink));
   vec2 ep = min(f, 1.0 - f) * vec2(resolution.x * (1.0 - 2.0 * bars.x), resolution.y * (1.0 - 2.0 * bars.y));
   float e = min(ep.x, ep.y);
   col = e < 10.0 ? vec3(1.0) : e < 14.0 ? vec3(0.0) : col;
@@ -223,7 +226,7 @@ void main() {
   // pencil: paper, two layers of hatching by the darkness, grey outlines that wander
   vec2 wob = (vec2(noise(p * 0.02), noise(p * 0.02 + 9.0)) - 0.5) * 2.0 / resolution;
   ink = inkAt(uv + wob, 1.0, 0.8);
-  float y = lum(src);
+  float y = pow(lum(src), 0.75);
   float paper = 0.94 + 0.05 * fbm(p * 0.3);
   float h1 = hatch(p, 0.785, 5.0, 1.0 - smoothstep(0.3, 0.75, y));
   float h2 = hatch(p, -0.785, 5.0, 1.0 - smoothstep(0.08, 0.4, y));
@@ -254,7 +257,9 @@ void main() {
   // watercolour: the colour soft and bleeding, darker at its wet edges, granulated, on paper
   vec2 wob = (vec2(fbm(p * 0.01), fbm(p * 0.01 + 7.0)) - 0.5) * 8.0 / resolution;
   vec3 c = discBlur(uv + wob, 5.0, int(14.0 * taps) + 4);
-  c = floor(c * 6.0 + fbm(p * 0.03) * 0.8) / 6.0;
+  // (the pigment pooling a little: a soft step towards a few tones, not hard bands)
+  vec3 qc = floor(c * 5.0 + 0.5 + (fbm(p * 0.03) - 0.5) * 0.5) / 5.0;
+  c = mix(c, qc, 0.3);
   float edge = inkAt(uv + wob, 2.0, 1.0);
   c *= 1.0 - 0.28 * edge;
   c *= 1.0 - 0.14 * noise(p * 0.45) * (1.0 - lum(c));

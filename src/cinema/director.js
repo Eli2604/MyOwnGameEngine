@@ -225,6 +225,12 @@ export class Director {
     this.prevCamPos = null;
   }
 
+  /** The view's own depth of this frame (its ambient occlusion's, render/post.js), saving the post a depth pre-pass; or null. */
+  sceneDepth() {
+    const P = this.view.post;
+    return this.view.preset?.post && P?.ao?.enabled ? P.ao.depthTexture ?? null : null;
+  }
+
   /** The quality tier's row for the looks (render/quality.js TIER_SECTIONS.filmLooks). */
   tier() {
     return (this.view.preset ?? presetOf(this.view.quality?.level ?? 1)).filmLooks ?? FILM_LOOK_TIERS.high;
@@ -311,6 +317,7 @@ export class Director {
     const { settings } = lookSettings(P, { focal, fstop: P.fstop, focus: -1 }, lv, { widthPx: size.x, dt, clock: this.playClock, motion: !!o.motionBlur, tier, move });
     if (settings.flare.amount > 0) settings.flare.lights = this.flareSources(tier.flare);
     if (!o.motionBlur) settings.velocity = null;
+    settings.sceneDepth = this.sceneDepth();
     this.post.render(v.scene, c3, settings);
   }
 
@@ -534,7 +541,7 @@ export class Director {
       if (!this.saved.hidden.has(o)) this.saved.hidden.set(o, o.visible);
       o.visible = false;
     }
-    let cam = null, t = this.t, blend = { dissolve: 0, black: 0 };
+    let cam = null, t = this.t, blend = { dissolve: 0, black: 0 }, clipLook = null;
     if (this.kind === 'script') {
       const S = this.script?.frame(dt);
       if (!S?.pos) {
@@ -590,7 +597,7 @@ export class Director {
       cam = this.cameraNamed(s.clip.camera);
       // (the sequence's look and the clip's over the camera's own: filmLook.js; the styles and techniques: filmStyles.js)
       const L = lookOf(seq.look, s.clip.look);
-      if (cam && L) cam = { ...cam, params: { ...cam.params, ...L } };
+      clipLook = L;
       // slow motion and speed ramps: the world's time scale through the clip (in Play)
       if (this.kind === 'movie') this.ctx.state.timeScale = (seq.simSpeed ?? 1) * speedAt(L?.worldSpeed, (this.t - s.start) / Math.max(1e-3, s.end - s.start));
       t = s.local;
@@ -611,6 +618,8 @@ export class Director {
     }
     this.frameSettings = null;
     cam = this.cutAway(cam);
+    // (the look over whichever camera's picture it is: a cut-away's too)
+    if (cam && clipLook) cam = { ...cam, params: { ...cam.params, ...clipLook } };
     if (!cam) {
       // (a clip of a camera that is not here: black)
       this.frameSettings = { black: 1 };
@@ -683,7 +692,7 @@ export class Director {
     // the thermal grade: the voxels coloured by their heat, as Play's thermal camera (no smoke)
     if (F.thermal) this.setThermal();
     else this.restoreThermal();
-    this.frameSettings = { ...F.settings, dissolve: blend.dissolve ?? 0, black: blend.black ?? 0, mix: blend.mix ?? 'dissolve' };
+    this.frameSettings = { ...F.settings, dissolve: blend.dissolve ?? 0, black: blend.black ?? 0, mix: blend.mix ?? 'dissolve', sceneDepth: this.sceneDepth() };
     // the film looks' techniques (PLAN3 EL): the lens flare's lights, a freeze frame, another camera beside it or inset, titles
     const S = this.frameSettings;
     if (S.flare.amount > 0) S.flare.lights = this.flareSources(tier.flare);
