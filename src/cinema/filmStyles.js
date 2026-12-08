@@ -203,7 +203,7 @@ export function flareLights(sun, lights, n = 4) {
   const out = [];
   if (sun && sun.intensity > 0 && sun.dir[1] > -0.05) {
     const up = clamp01((sun.dir[1] + 0.05) / 0.15);
-    out.push({ kind: 'sun', ref: sun, rgb: sun.rgb, weight: Math.min(1.5, sun.intensity / 2) * up });
+    out.push({ kind: 'sun', ref: sun, rgb: sun.rgb, weight: Math.min(1, sun.intensity / 2) * up });
   }
   for (const L of lights ?? []) {
     if (!(L.intensity > 0)) continue;

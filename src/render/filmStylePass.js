@@ -468,14 +468,14 @@ void main() {
     vec2 d = (vUv - s) * vec2(aspect, 1.0);
     float r = length(d);
     // the glow round it
-    add += c * (exp(-r * 22.0) * 0.35 + 0.012 / (r * r * 300.0 + 1.0));
+    add += c * (exp(-r * 30.0) * 0.16 + 0.005 / (r * r * 400.0 + 1.0));
     if (anamorphic > 0.5) {
       // the anamorphic streak: long, thin, blue
-      add += c * vec3(0.45, 0.65, 1.3) * exp(-abs(d.y) * 260.0) * exp(-abs(d.x) * 2.2) * 0.55;
+      add += c * vec3(0.45, 0.65, 1.3) * exp(-abs(d.y) * 400.0) * exp(-abs(d.x) * 1.6) * 0.8;
     } else {
       // the starburst of the iris blades
       float a = atan(d.y, d.x);
-      add += c * pow(abs(cos(a * 3.0 + 0.4)), 60.0) * exp(-r * 7.0) * 0.45;
+      add += c * pow(abs(cos(a * 3.0 + 0.4)), 60.0) * exp(-r * 6.0) * 0.6;
     }
     // the ghosts: reflections between the lens's elements, along the line through the middle
     vec2 axis = vec2(0.5) - s;
@@ -488,7 +488,7 @@ void main() {
       float sz = ghosts[g].y;
       float disc = (1.0 - smoothstep(sz * 0.82, sz, gr)) * (0.55 + 0.45 * smoothstep(0.0, sz, gr));
       vec3 gc = anamorphic > 0.5 ? mix(ghostCol[g], vec3(0.4, 0.6, 1.0), 0.6) : ghostCol[g];
-      add += c * gc * disc * 0.1;
+      add += c * gc * disc * 0.14;
     }
     // the halo: a faint ring round the middle, on the light's side
     vec2 hc = (vUv - 0.5) * vec2(aspect, 1.0);
