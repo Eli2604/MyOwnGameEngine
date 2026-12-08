@@ -456,8 +456,10 @@ export class CinePost {
     const flare = s.flare && s.flare.amount > 0.01 && s.flare.lights?.length && T.flare > 0 ? s.flare : null;
     const needDepth = !!dof || useVel || (flare && T.flareDepth) || (s.style?.depth && T.depth);
     // (the view's own depth of this frame when it has one: its ambient occlusion's; else a depth pre-pass, the scene drawn again)
-    if (needDepth && !s.sceneDepth) this.renderDepth(scene, camera);
-    const depth = needDepth ? s.sceneDepth ?? this.depthRT.depthTexture : null;
+    // (asked for now, after the view drew: the texture its pass wrote this frame)
+    const own = needDepth ? (typeof s.sceneDepth === 'function' ? s.sceneDepth() : s.sceneDepth) ?? null : null;
+    if (needDepth && !own) this.renderDepth(scene, camera);
+    const depth = needDepth ? own ?? this.depthRT.depthTexture : null;
     this.dof.enabled = !!dof;
     if (dof) {
       const u = this.dof.uniforms;

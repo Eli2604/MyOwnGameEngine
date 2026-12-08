@@ -214,7 +214,9 @@ void main() {
   ink = max(inkAt(uv, 1.0, 0.7), inkAt(uv, 2.5, 0.4));
   // flat colours (lifted, richer), black Ben-Day dots for the shade, the lit parts plain
   vec3 lifted = pow(src, vec3(0.75));
-  vec3 q = floor(lifted * 4.0 + 0.5) / 4.0;
+  // (the brightness in four steps, the hue kept: no muddy colour turned olive or red by a step a channel)
+  float ly = lum(lifted);
+  vec3 q = clamp(lifted / max(ly, 0.04) * (floor(ly * 4.0 + 0.5) / 4.0 + 0.08), 0.0, 1.0);
   q = clamp(mix(vec3(lum(q)), q, 1.35), 0.0, 1.0);
   float shade = 1.0 - smoothstep(0.2, 0.55, lum(lifted));
   col = q * (1.0 - 0.75 * dots(p, 0.785, 6.0, shade * 0.7));
@@ -258,8 +260,9 @@ void main() {
   vec2 wob = (vec2(fbm(p * 0.01), fbm(p * 0.01 + 7.0)) - 0.5) * 8.0 / resolution;
   vec3 c = discBlur(uv + wob, 5.0, int(14.0 * taps) + 4);
   // (the pigment pooling a little: a soft step towards a few tones, not hard bands)
-  vec3 qc = floor(c * 5.0 + 0.5 + (fbm(p * 0.03) - 0.5) * 0.5) / 5.0;
-  c = mix(c, qc, 0.3);
+  float cy = lum(c);
+  vec3 qc = c / max(cy, 0.04) * (floor(cy * 5.0 + 0.5 + (fbm(p * 0.03) - 0.5) * 0.5) / 5.0);
+  c = mix(c, clamp(qc, 0.0, 1.0), 0.35);
   float edge = inkAt(uv + wob, 2.0, 1.0);
   c *= 1.0 - 0.28 * edge;
   c *= 1.0 - 0.14 * noise(p * 0.45) * (1.0 - lum(c));
@@ -593,9 +596,9 @@ export class FlarePass extends Pass {
 const VELOCITY = {
   vertexShader: VERT,
   fragmentShader: /* glsl */ `
-uniform sampler2D tDiffuse, tDepth;
+uniform sampler2D tDiffuse, tDepth, tPrev;
 uniform mat4 invViewProj, prevViewProj;
-uniform float scale, n, maxLen;
+uniform float scale, n, maxLen, hasPrev;
 varying vec2 vUv;
 void main() {
   float d = texture2D(tDepth, vUv).x;
@@ -604,6 +607,13 @@ void main() {
   vec4 q = prevViewProj * w;
   vec2 prev = q.xy / q.w * 0.5 + 0.5;
   vec2 vel = (vUv - prev) * scale;
+  if (hasPrev > 0.5) {
+    // (what moves with the camera — the car a tracking shot follows — matches where it was on the screen
+    // last frame better than where the camera's motion puts it: it is not smeared)
+    vec3 cur = texture2D(tDiffuse, vUv).rgb;
+    float dA = length(texture2D(tPrev, vUv).rgb - cur), dB = length(texture2D(tPrev, prev).rgb - cur);
+    vel *= smoothstep(0.0, 0.04, dA - dB + 0.01);
+  }
   float L = length(vel);
   if (L > maxLen) vel *= maxLen / L;
   if (L < 0.0005 || q.w <= 0.0) { gl_FragColor = texture2D(tDiffuse, vUv); return; }
@@ -620,12 +630,17 @@ export class VelocityBlurPass extends Pass {
   constructor() {
     super();
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, invViewProj: { value: new THREE.Matrix4() }, prevViewProj: { value: new THREE.Matrix4() }, scale: { value: 0 }, n: { value: 8 }, maxLen: { value: 0.05 } },
+      uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, tPrev: { value: null }, hasPrev: { value: 0 }, invViewProj: { value: new THREE.Matrix4() }, prevViewProj: { value: new THREE.Matrix4() }, scale: { value: 0 }, n: { value: 8 }, maxLen: { value: 0.05 } },
       ...VELOCITY,
       depthTest: false,
       depthWrite: false,
     });
     this.quad = new FullScreenQuad(this.mat);
+    // (the frame before, as it came in: to tell what moves with the camera)
+    this.prevRT = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
+    this.copy = new THREE.ShaderMaterial({ uniforms: { tDiffuse: { value: null } }, vertexShader: VERT, fragmentShader: 'uniform sampler2D tDiffuse; varying vec2 vUv; void main() { gl_FragColor = texture2D(tDiffuse, vUv); }', depthTest: false, depthWrite: false });
+    this.copyQuad = new FullScreenQuad(this.copy);
+    this.hasPrev = false;
     this.prev = new THREE.Matrix4();
     this.fresh = true;
     this.enabled = false;
@@ -639,16 +654,29 @@ export class VelocityBlurPass extends Pass {
     u.scale.value = this.fresh ? 0 : scale;
     u.n.value = Math.max(2, taps);
     u.tDepth.value = depth;
+    u.tPrev.value = this.prevRT.texture;
+    u.hasPrev.value = this.fresh || !this.hasPrev ? 0 : 1;
     this.prev.copy(vp);
     this.fresh = false;
+  }
+  setSize(w, h) {
+    this.prevRT.setSize(w, h);
+    this.hasPrev = false;
   }
   render(r, writeBuffer, readBuffer) {
     this.mat.uniforms.tDiffuse.value = readBuffer.texture;
     r.setRenderTarget(this.renderToScreen ? null : writeBuffer);
     this.quad.render(r);
+    this.copy.uniforms.tDiffuse.value = readBuffer.texture;
+    r.setRenderTarget(this.prevRT);
+    this.copyQuad.render(r);
+    this.hasPrev = true;
   }
   dispose() {
     this.mat.dispose();
     this.quad.dispose();
+    this.prevRT.dispose();
+    this.copy.dispose();
+    this.copyQuad.dispose();
   }
 }

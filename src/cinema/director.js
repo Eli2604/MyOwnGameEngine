@@ -317,7 +317,7 @@ export class Director {
     const { settings } = lookSettings(P, { focal, fstop: P.fstop, focus: -1 }, lv, { widthPx: size.x, dt, clock: this.playClock, motion: !!o.motionBlur, tier, move });
     if (settings.flare.amount > 0) settings.flare.lights = this.flareSources(tier.flare);
     if (!o.motionBlur) settings.velocity = null;
-    settings.sceneDepth = this.sceneDepth();
+    settings.sceneDepth = () => this.sceneDepth();
     this.post.render(v.scene, c3, settings);
   }
 
@@ -692,7 +692,7 @@ export class Director {
     // the thermal grade: the voxels coloured by their heat, as Play's thermal camera (no smoke)
     if (F.thermal) this.setThermal();
     else this.restoreThermal();
-    this.frameSettings = { ...F.settings, dissolve: blend.dissolve ?? 0, black: blend.black ?? 0, mix: blend.mix ?? 'dissolve', sceneDepth: this.sceneDepth() };
+    this.frameSettings = { ...F.settings, dissolve: blend.dissolve ?? 0, black: blend.black ?? 0, mix: blend.mix ?? 'dissolve', sceneDepth: () => this.sceneDepth() };
     // the film looks' techniques (PLAN3 EL): the lens flare's lights, a freeze frame, another camera beside it or inset, titles
     const S = this.frameSettings;
     if (S.flare.amount > 0) S.flare.lights = this.flareSources(tier.flare);
