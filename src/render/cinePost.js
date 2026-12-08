@@ -466,8 +466,9 @@ export class CinePost {
     }
     this.bloom.enabled = s.bloom > 0.01;
     this.bloom.strength = s.bloom;
-    this.motion.enabled = motionMode === 'history' && s.motion > 0.01;
-    this.motion.k = s.motion;
+    // (with the velocity blur the history stays at half: what moves in the world keeps a little of its smear)
+    this.motion.enabled = (motionMode === 'history' || useVel) && s.motion > 0.01;
+    this.motion.k = useVel ? s.motion * 0.5 : s.motion;
     if (!this.motion.enabled) this.motion.fresh = true;
     this.velocity.enabled = useVel;
     if (useVel) this.velocity.set(s.velocity.scale, T.motionTaps, depth, camera);
