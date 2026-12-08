@@ -102,6 +102,7 @@ import { sideOf, squadHostiles, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { applyMelee } from '../ai/melee.js';
 import { stepThrowPairs } from './thrown.js';
 import { stepFlung } from './flung.js';
+import { stepFormations } from './formations.js';
 import { stepBubbles, exhale } from './waterBody.js';
 import { stepBodyHarm, trySever } from './bodyHarm.js';
 import { stepDulled } from './senses.js';
@@ -611,6 +612,7 @@ export class Simulation {
     stepCars(this, dt); // cars driven (you, an AI): their dynamics, their voxels moved with them (sim/cars.js)
     if (w.cars?.length) stepOccupants(this, dt); // getting in; a crash on the people in it (sim/occupants.js)
     if (w.enemies.some((e) => e.throwPair)) stepThrowPairs(this, dt); // sparring pairs (models/throwPair.js)
+    if (w.formationsLinked ? w.formations?.length : w.enemies.length) stepFormations(this, dt); // the historic formations: their drill, shields, pikes, horse archers, morale (sim/formations.js)
     stepFlung(this, dt); // men flung (thrown, blasted, crashed, knocked off): through the air, off walls, down, into the water, up again (sim/flung.js)
     for (const e of w.enemies) if (e.bubbles && !e.dead) exhale(w, e, [e.p[0], e.p[1] + 0.5, e.p[2]], dt); // a diver's breath out (ai/swim.js m.bubbles)
     if (w.enemies.length || w.bodyParts?.length) stepBodyHarm(this, dt); // men on fire, rolling; severed parts flying (sim/bodyHarm.js)

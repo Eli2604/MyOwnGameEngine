@@ -487,7 +487,7 @@ export function stepProjectiles(sim, dt) {
       continue;
     }
     // arrow
-    if (hit && !g.lit && g.hitPos) {
+    if (hit && !g.lit && g.hitPos && !g.plain) {
       g.lit = true;
       sim.ignite(g.hitPos, h * 0.9);
       w.noises.push({ p: g.hitPos.slice(), loud: 6, time: w.time, kind: 'arrow' });
@@ -503,8 +503,10 @@ export function stepProjectiles(sim, dt) {
       }
       keep.push(g);
     } else if (g.resting) keep.push(Object.assign(g, { burnLeft: 0, spent: true, ttl: (g.ttl ?? 60) - dt }));
+    // (a plain arrow, a pilum: sim/formations.js; struck in a man or a shield, gone)
+    else if (g.plain && hit) continue;
     // (a bolt not burning, still in flight: on till it lands)
-    else if (g.bolt && g.age < 30) keep.push(g);
+    else if ((g.bolt || g.plain) && g.age < 30) keep.push(g);
   }
   w.projectiles = keep.filter((g) => !g.spent || g.ttl > 0);
 }
