@@ -3,13 +3,13 @@
  "version": 1,
  "id": "battleFormations",
  "name": "Battle formations: the testudo, the pike square, horse archers",
- "description": "Three fights of the ancient world on one dusty plain at the end of a summer afternoon. West: a Roman cohort in testudo (36 veterans, shields locked in front, at the sides and overhead) advances in step on a line of steppe archers loosing volleys at it; the arrows stick in the shields or glance off them by their angle, a man down is replaced by the next of his file; at 24 m it opens its ranks, throws its pila, closes again and charges. In the middle: a square of pikemen, the outer ranks’ points levelled on every side, and six knights charging it: the horses refuse the points, rear and bolt; one driven on is impaled and its rider thrown over the pikes. East: a column of auxiliaries on the march galled by eight horse archers riding their loop round it, each shooting as he passes; the column goes out after them, they feign a retreat and shoot back over their horses’ rumps, and when it breaks they close. 🎬 Movie › ▶ Play movie: the film of it. ai/formations.js, sim/formations.js.",
+ "description": "Three fights of the ancient world on one dusty plain at the end of a summer afternoon. West: a Roman cohort in testudo (36 veterans, shields locked in front, at the sides and overhead) advances in step on a line of steppe archers loosing volleys at it; the arrows stick in the shields or glance off them by their angle, a man down is replaced by the next of his file; at 24 m it opens its ranks, throws its pila, closes again and charges. In the middle: a square of pikemen, the outer ranks’ points levelled on every side, and six knights charging it: the horses refuse the points, rear and bolt; one driven on is impaled and its rider thrown over the pikes. East: a column of auxiliaries (raw men among veterans) on the march galled by eight horse archers riding their loop round it, each shooting as he passes; the column goes out after them, they feign a retreat and shoot back over their horses’ rumps, and when it breaks they close. 🎬 Movie › ▶ Play movie: the film of it. ai/formations.js, sim/formations.js.",
  "start": {
   "as": "environment"
  },
  "scene": {
   "name": "Battle formations: the testudo, the pike square, horse archers",
-  "description": "Three fights of the ancient world on one dusty plain at the end of a summer afternoon. West: a Roman cohort in testudo (36 veterans, shields locked in front, at the sides and overhead) advances in step on a line of steppe archers loosing volleys at it; the arrows stick in the shields or glance off them by their angle, a man down is replaced by the next of his file; at 24 m it opens its ranks, throws its pila, closes again and charges. In the middle: a square of pikemen, the outer ranks’ points levelled on every side, and six knights charging it: the horses refuse the points, rear and bolt; one driven on is impaled and its rider thrown over the pikes. East: a column of auxiliaries on the march galled by eight horse archers riding their loop round it, each shooting as he passes; the column goes out after them, they feign a retreat and shoot back over their horses’ rumps, and when it breaks they close. 🎬 Movie › ▶ Play movie: the film of it. ai/formations.js, sim/formations.js.",
+  "description": "Three fights of the ancient world on one dusty plain at the end of a summer afternoon. West: a Roman cohort in testudo (36 veterans, shields locked in front, at the sides and overhead) advances in step on a line of steppe archers loosing volleys at it; the arrows stick in the shields or glance off them by their angle, a man down is replaced by the next of his file; at 24 m it opens its ranks, throws its pila, closes again and charges. In the middle: a square of pikemen, the outer ranks’ points levelled on every side, and six knights charging it: the horses refuse the points, rear and bolt; one driven on is impaled and its rider thrown over the pikes. East: a column of auxiliaries (raw men among veterans) on the march galled by eight horse archers riding their loop round it, each shooting as he passes; the column goes out after them, they feign a retreat and shoot back over their horses’ rumps, and when it breaks they close. 🎬 Movie › ▶ Play movie: the film of it. ai/formations.js, sim/formations.js.",
   "world": {
    "size": [
     260,
@@ -17,7 +17,7 @@
     150
    ],
    "h": 0.5,
-   "ground": "grass",
+   "ground": "soil",
    "era": 100
   },
   "weather": {
@@ -155,7 +155,7 @@
        "tdur": 0.6
       }
      ],
-     "clock": "movie",
+     "clock": "sim",
      "simSpeed": 1,
      "fadeIn": 1,
      "fadeOut": 1.5,
@@ -394,7 +394,7 @@
      "count": 24,
      "files": 3,
      "side": "blue",
-     "skill": "regular",
+     "skill": "mixed",
      "heading": 0,
      "order": "form",
      "then": "advance",
@@ -539,13 +539,13 @@
    },
    {
     "type": "camera",
-    "x": 127,
-    "y": 1.4,
-    "z": 66,
+    "x": 131,
+    "y": 1.5,
+    "z": 58,
     "aimPoint": [
-     118,
-     1.6,
-     60
+     121,
+     1.5,
+     68
     ],
     "params": {
      "name": "Pike points",
@@ -568,13 +568,13 @@
    },
    {
     "type": "camera",
-    "x": 205,
-    "y": 9,
-    "z": 8,
+    "x": 200,
+    "y": 12,
+    "z": 4,
     "aimPoint": [
-     212,
+     226,
      0,
-     50
+     48
     ],
     "params": {
      "name": "Horse archers high",

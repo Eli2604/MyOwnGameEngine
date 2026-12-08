@@ -311,8 +311,8 @@ const FORMATIONS_FILM = {
     FCAM('Testudo close', [47, 1.6, 52], [40, 1.6, 47], { focal: 50 }),
     FCAM('Archers', [30, 1.8, 92], [40, 1.4, 78], { focal: 35 }),
     FCAM('Pike square', [140, 3, 58], [120, 1.5, 70], { focal: 35 }),
-    FCAM('Pike points', [127, 1.4, 66], [118, 1.6, 60], { focal: 24 }),
-    FCAM('Horse archers high', [205, 9, 8], [212, 0, 50], { focal: 24, move: 'crane', travel: 10, duration: 20 }),
+    FCAM('Pike points', [131, 1.5, 58], [121, 1.5, 68], { focal: 24 }),
+    FCAM('Horse archers high', [200, 12, 4], [226, 0, 48], { focal: 24, move: 'crane', travel: 10, duration: 20 }),
     FCAM('The loop', [214, 1.8, 30], [232, 1.5, 46], { focal: 35 }),
   ],
   movie: {
@@ -332,7 +332,8 @@ const FORMATIONS_FILM = {
           { camera: 'Testudo close', start: 70, dur: 10, from: 0, transition: 'dissolve', tdur: 1 },
           { camera: 'Horse archers high', start: 80, dur: 12, from: 0, transition: 'cut', tdur: 0.6 },
         ],
-        clock: 'movie',
+        // (on the simulation's clock: the cuts and captions keep with the fight however fast the machine runs it)
+        clock: 'sim',
         simSpeed: 1,
         fadeIn: 1,
         fadeOut: 1.5,
@@ -1416,8 +1417,8 @@ export const SCENARIOS = {
   // fights on one plain, played as a film (its cameras and script track: 🎬 Movie) or walked into
   battleFormations: {
     name: 'Battle formations: the testudo, the pike square, horse archers',
-    description: 'Three fights of the ancient world on one dusty plain at the end of a summer afternoon. West: a Roman cohort in testudo (36 veterans, shields locked in front, at the sides and overhead) advances in step on a line of steppe archers loosing volleys at it; the arrows stick in the shields or glance off them by their angle, a man down is replaced by the next of his file; at 24 m it opens its ranks, throws its pila, closes again and charges. In the middle: a square of pikemen, the outer ranks\u2019 points levelled on every side, and six knights charging it: the horses refuse the points, rear and bolt; one driven on is impaled and its rider thrown over the pikes. East: a column of auxiliaries on the march galled by eight horse archers riding their loop round it, each shooting as he passes; the column goes out after them, they feign a retreat and shoot back over their horses\u2019 rumps, and when it breaks they close. 🎬 Movie › ▶ Play movie: the film of it. ai/formations.js, sim/formations.js.',
-    world: { size: [260, 10, 150], h: 0.5, ground: 'grass', era: 100 }, // (antiquity: no radios, ai/comms.js periodMan)
+    description: 'Three fights of the ancient world on one dusty plain at the end of a summer afternoon. West: a Roman cohort in testudo (36 veterans, shields locked in front, at the sides and overhead) advances in step on a line of steppe archers loosing volleys at it; the arrows stick in the shields or glance off them by their angle, a man down is replaced by the next of his file; at 24 m it opens its ranks, throws its pila, closes again and charges. In the middle: a square of pikemen, the outer ranks\u2019 points levelled on every side, and six knights charging it: the horses refuse the points, rear and bolt; one driven on is impaled and its rider thrown over the pikes. East: a column of auxiliaries (raw men among veterans) on the march galled by eight horse archers riding their loop round it, each shooting as he passes; the column goes out after them, they feign a retreat and shoot back over their horses\u2019 rumps, and when it breaks they close. 🎬 Movie › ▶ Play movie: the film of it. ai/formations.js, sim/formations.js.',
+    world: { size: [260, 10, 150], h: 0.5, ground: 'soil', era: 100 }, // (a dry plain: bare earth, no grass to draw over 4 ha) // (antiquity: no radios, ai/comms.js periodMan)
     weather: w({ ambient: 27, humidity: 0.3, windSpeed: 3, windDir: 200, time: 17.6, season: 'summer' }),
     view: { camera: [130, 30, -12], target: [130, 0, 60] },
     walkStart: { p: [130, null, 8], yaw: 0 },
@@ -1430,7 +1431,7 @@ export const SCENARIOS = {
       { type: 'formation', params: { kind: 'pikeSquare', count: 49, side: 'red', skill: 'veteran', heading: 0, order: 'halt', then: 'halt', seed: 3 }, x: 120, z: 75 },
       { type: 'cavalry', params: { kind: 'knights', count: 6, route: '0,0; 0,12', side: 'blue', seed: 5 }, x: 120, z: 22 },
       // the column on the march and the horse archers round it
-      { type: 'formation', params: { kind: 'shieldWall', count: 24, files: 3, side: 'blue', skill: 'regular', heading: 0, order: 'form', then: 'advance', after: 2, target: '0,40', seed: 4 }, x: 185, z: 22 },
+      { type: 'formation', params: { kind: 'shieldWall', count: 24, files: 3, side: 'blue', skill: 'mixed', heading: 0, order: 'form', then: 'advance', after: 2, target: '0,40', seed: 4 }, x: 185, z: 22 },
       // (their loop out on the column's flank: where they start is the side they keep to)
       { type: 'formation', params: { kind: 'cantabrian', count: 8, side: 'red', skill: 'veteran', heading: -90, order: 'form', then: 'advance', after: 1, seed: 6 }, x: 245, z: 45 },
       ...FORMATIONS_FILM.cameras,

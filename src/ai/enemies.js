@@ -279,8 +279,9 @@ export class EnemyAI {
     if (this.enlistedN === w.enemies.length) return;
     this.enlistedN = w.enemies.length;
     // (an actor is no guard: sim/acts.js has him, models/actor.js; nor a city's resident: src/city/life.js)
-    // (nor the helmsman of a boat on patrol: sim/boatPatrol.js has him)
-    const free = w.enemies.filter((g) => !g.squad && !g.actor && !g.catapultCrew && !g.throwPair && !g.civilian && !g.boatPatrol);
+    // (nor the helmsman of a boat on patrol: sim/boatPatrol.js has him; nor a man of a formation: sim/formations.js,
+    // its drill his orders; 139 of them in squads of four took half a second a step, PLAN3 EM)
+    const free = w.enemies.filter((g) => !g.squad && !g.actor && !g.catapultCrew && !g.throwPair && !g.civilian && !g.boatPatrol && !g.drill);
     if (!free.length) return;
     for (const g of free) g.guard = true;
     this.teams = null;

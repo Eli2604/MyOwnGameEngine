@@ -180,8 +180,9 @@ function stepOne(sim, F, dt, now) {
     order(F, F.then, F.then === 'wheel' ? F.heading + Math.PI / 2 : F.targetPt ?? foeC ?? null);
   }
   if (!D.foot) return void stepHorse(sim, F, dt, now);
-  // the drill's own answers
-  if (F.pila && F.foe && dFoe < 24 && (F.order === 'advance' || F.order === 'halt')) {
+  // the drill's own answers (the pila at foot, not at riders who come and go)
+  const mountedFoe = F.foe && !DRILLS[F.foe.kind].foot;
+  if (F.pila && F.foe && !mountedFoe && dFoe < 24 && (F.order === 'advance' || F.order === 'halt')) {
     order(F, 'open');
     F.pila = false;
     F.thrown = false;
@@ -197,7 +198,7 @@ function stepOne(sim, F, dt, now) {
   }
   if (F.order === 'charge' && F.foe) F.goal = F.foe.c.slice();
   // a column galled by horse archers goes out after them (a while), then on its way again
-  const galled = F.foe && !DRILLS[F.foe.kind].foot && F.kind !== 'testudo';
+  const galled = mountedFoe && F.kind !== 'testudo';
   if (galled && (F.hitsLately ?? 0) >= 4 && !F.sallyT && F.order !== 'charge') {
     F.sallyT = now;
     F.resume = { order: F.order, goal: F.goal };
