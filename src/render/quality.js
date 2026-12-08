@@ -1,3 +1,4 @@
+import { FILM_LOOK_TIERS } from '../cinema/filmStyles.js';
 /**
  * Graphics quality presets (Graphics › Quality; render/view.js setQuality). Level 0 is the best;
  * 'auto' starts by the GPU (startLevel: high on a discrete one, medium on an integrated one) and
@@ -150,6 +151,9 @@ export const FX_TIERS = {
  *   particles         the one particle system (render/particles.js): glow, lit: the pools' sizes (the emissive
  *                     kinds, a ring; the lit ones, sorted); sort: the lit ones back to front each frame; near: m
  *                     past which a burst thins out (fewer, bigger: count × size² kept)
+ *   filmLooks         the film looks, drawn styles and lens effects (cinema/filmStyles.js FILM_LOOK_TIERS,
+ *                     render/cinePost.js): the style passes, the depth for outlines, the depth of field's samples,
+ *                     the motion blur's kind, how many lights flare, the split screen's resolution
  */
 export const TIER_SECTIONS = {
   apes: {
@@ -233,6 +237,7 @@ export const TIER_SECTIONS = {
     low: { maps: 1, detail: 0 },
     lowest: { maps: 0, detail: 0 },
   },
+  filmLooks: FILM_LOOK_TIERS,
 };
 for (const L of QUALITY_LEVELS) for (const [k, S] of Object.entries(TIER_SECTIONS)) QUALITY_PRESETS[L][k] = S[L];
 /** A section across the tiers: { ultra, high, medium, low, lowest } (the presets' own objects). */
