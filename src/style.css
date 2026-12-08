@@ -1191,7 +1191,7 @@ body[data-mode='edit'] #toolhint {
   font-size: 11px;
 }
 /* a movie playing: only the picture */
-body.cinema > *:not(#view):not(#cineBar) {
+body.cinema > *:not(#view):not(#cineBar):not(#cineTitle):not(#cineSubtitle) {
   display: none !important;
 }
 body.cinema #view {
@@ -1212,6 +1212,35 @@ body.cinema #view {
 }
 #cineBar.keep {
   color: #ff8a8a;
+}
+/* a film look's title card and subtitle (cinema/director.js showTitles; PLAN3 EL) */
+#cineTitle,
+#cineSubtitle {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 80vw;
+  text-align: center;
+  color: #f4efe2;
+  pointer-events: none;
+  z-index: 39;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+}
+#cineTitle {
+  top: 42%;
+  font: 600 clamp(24px, 4.2vw, 64px) / 1.15 Georgia, 'Times New Roman', serif;
+  letter-spacing: 0.08em;
+}
+#cineSubtitle {
+  bottom: 12%;
+  font: 500 clamp(14px, 1.7vw, 26px) / 1.3 system-ui, sans-serif;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 2px 10px;
+  border-radius: 3px;
+}
+#cineTitle[hidden],
+#cineSubtitle[hidden] {
+  display: none;
 }
 
 /* the game menu (ui/gameMenu.js): in Play the editor's panel is hidden unless asked for */

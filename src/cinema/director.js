@@ -21,7 +21,9 @@ import * as THREE from 'three';
 import { flattenObjects } from '../models/composite.js';
 import { MODELS } from '../models/index.js';
 import { lensOf, lensView, SENSORS, FRAMES, cocScalePx } from './lens.js';
-import { exposureGain, whiteBalanceGains, gradeUniforms, motionBlurHistory, shake } from './look.js';
+import { exposureGain, whiteBalanceGains, gradeUniforms, motionBlurHistory, shake, shutterTime } from './look.js';
+import { styleSettings, rackFocus, dollyFocal, speedAt, flareLights, FILM_LOOK_TIERS } from './filmStyles.js';
+import { presetOf } from '../render/quality.js';
 import { evalCamera, basePose, subjectsOf, smoothTowards, moveDuration } from './rig.js';
 import { resolveTargets, objectTargets, framingOf, frameTarget, pickCutAway, cutAwayNames, targetPoint } from './aim.js';
 import { migrateMovie, sequenceOf, clipAt, sequenceDuration, clockToMovie } from './timeline.js';
@@ -33,6 +35,8 @@ import { lookOf } from './filmLook.js';
 export const FX_KEYS = ['exposure', 'whiteBalance', 'tint', 'gradeAmount', 'grain', 'vignette', 'chromatic', 'distortion', 'bloom', 'streaks', 'shake'];
 
 const DEG = Math.PI / 180;
+/** The transitions that mix the picture before into the new one (a dissolve, a wipe, an iris: render/cinePost.js). */
+const MIXING = new Set(['dissolve', 'wipe', 'iris']);
 
 /** A camera's parameters with every default. */
 export function cameraParams(node) {
@@ -76,28 +80,61 @@ export function targetsOf(scene, world) {
 /**
  * Everything the camera gives at time t: its pose (world-local), its lens on the canvas and the
  * look's settings for render/cinePost.js. subject: from the world (rig.js subjectsOf); dt: the
- * frame time (motion blur); widthPx: the drawing buffer's width.
+ * frame time (motion blur); widthPx: the drawing buffer's width. The film looks (PLAN3 EL,
+ * cinema/filmStyles.js): shotT the time into the shot (a rack focus), dolly a state kept through
+ * the shot (a dolly zoom: its first distance and focal length), tier the quality tier's row
+ * (render/quality.js filmLooks), move { speed, foe } for a drawn style's speed lines.
  */
-export function cameraFrame(cam, t, { subject = null, look = null, carrier = null, canvasAspect = 16 / 9, widthPx = 1920, dt = 1 / 60, clock = 0, motion = true } = {}) {
+export function cameraFrame(cam, t, { subject = null, look = null, carrier = null, canvasAspect = 16 / 9, widthPx = 1920, dt = 1 / 60, clock = 0, motion = true, shotT = t, dolly = null, tier = FILM_LOOK_TIERS.high, move = null } = {}) {
   const P = cam.params;
   const E = evalCamera(cam, t, subject, { look, carrier });
-  const fx = (k) => E.fx?.[k] ?? P[k];
   const L = lensOf(P.lens);
-  const squeeze = L.squeeze ?? 1;
+  // a rack focus (the focus pulled from one distance to another during the shot) and a dolly zoom
+  // (the focal length following the distance, the subject keeping its size while the world behind it swells or shrinks)
+  const rf = rackFocus(P.rack, shotT);
+  if (rf != null) E.focus = rf;
+  if (P.dollyZoom > 0 && dolly) {
+    const lp = E.lookPoint ?? E.target;
+    const d = Math.hypot(lp[0] - E.pos[0], lp[1] - E.pos[1], lp[2] - E.pos[2]);
+    dolly.d0 ??= d;
+    dolly.f0 ??= E.focal;
+    E.focal = Math.max(4, Math.min(400, dollyFocal(dolly.f0, dolly.d0, d, P.dollyZoom)));
+  }
   const frame = P.letterbox === 'lens' ? (L.letterbox ? FRAMES[L.letterbox] : 0) : FRAMES[P.letterbox] ?? 0;
   const sensor = SENSORS[P.sensor] ?? SENSORS['Super 35'];
-  const lv = lensView({ focal: E.focal, sensor, squeeze, frame, canvasAspect, fisheye: L.kind === 'fisheye' });
+  const lv = lensView({ focal: E.focal, sensor, squeeze: L.squeeze ?? 1, frame, canvasAspect, fisheye: L.kind === 'fisheye' });
   // framing (cinema/aim.js): what it looks at kept at a third of the frame, not in the middle
   const [fx0, fy0] = framingOf(P);
   if (E.lookPoint && (fx0 || fy0)) E.target = frameTarget(E.pos, E.lookPoint, fx0, fy0, lv.hFov, lv.frameAspect);
+  const { settings, thermal } = lookSettings(P, E, lv, { widthPx, dt, clock, motion, tier, move });
+  return { E, lv, settings, thermal, shake: E.fx?.shake ?? P.shake };
+}
+
+/**
+ * The look's settings for render/cinePost.js from a camera's params (its look laid over) and its
+ * lens now (E: focal, fstop, focus, fx — the keys' effects; lv: lensView). Play's view option
+ * (Director.renderPlay) calls it with the view's own camera.
+ */
+export function lookSettings(P, E, lv, { widthPx = 1920, dt = 1 / 60, clock = 0, motion = true, tier = FILM_LOOK_TIERS.high, move = null } = {}) {
+  const fx = (k) => E.fx?.[k] ?? P[k];
+  const L = lensOf(P.lens);
+  const squeeze = L.squeeze ?? 1;
+  const sensor = SENSORS[P.sensor] ?? SENSORS['Super 35'];
   const G = gradeUniforms(P.grade, fx('gradeAmount'));
   const frameW = widthPx * (1 - 2 * lv.bars.x);
-  const cocScale = P.dof ? cocScalePx({ focal: E.focal, fstop: E.fstop, focus: E.focus, sensorWidth: sensor.w, widthPx: frameW, squeeze }) : 0;
+  // (focus < 0: on what is in the middle, found by the shader; its scale as at 10 m)
+  const cocScale = P.dof ? cocScalePx({ focal: E.focal, fstop: E.fstop, focus: E.focus >= 0 ? E.focus : 10, sensorWidth: sensor.w, widthPx: frameW, squeeze }) : 0;
   const maxCoc = Math.min(28 * (widthPx / 1920) + 4, cocScale * 1.5);
   const settings = {
     dof: P.dof ? { focus: E.focus, cocScale, maxCoc, oval: L.kind === 'anamorphic' ? 0.6 : 1 } : null,
     bloom: fx('bloom'),
     motion: motion ? motionBlurHistory(P.shutter, P.fps, dt) : 0,
+    // (each pixel along the camera's motion, as far as it moves while the shutter is open; the tier's or the look's kind)
+    velocity: motion && P.shutter > 0 ? { scale: Math.min(2, shutterTime(P.shutter, P.fps) / Math.max(1e-3, dt)) } : null,
+    motionMode: P.motionBlur ?? 'auto',
+    flare: { amount: Math.max(0, +P.flare || 0), anamorphic: (P.flareKind && P.flareKind !== 'lens' ? P.flareKind : L.kind === 'anamorphic' ? 'anamorphic' : 'spherical') === 'anamorphic', lights: [] },
+    style: styleSettings(P, tier, move),
+    tier,
     time: clock,
     final: {
       gainExp: exposureGain({ exposure: fx('exposure') + G.exposure, auto: P.autoExposure, iso: P.iso, fstop: E.fstop, shutter: P.shutter, fps: P.fps }),
@@ -110,6 +147,15 @@ export function cameraFrame(cam, t, { subject = null, look = null, carrier = nul
       mono: G.mono,
       bleach: G.bleach,
       nightVision: G.nightVision,
+      mixR: G.mixer.slice(0, 3),
+      mixG: G.mixer.slice(3, 6),
+      mixB: G.mixer.slice(6, 9),
+      duoLo: G.duoLo,
+      duoHi: G.duoHi,
+      duo: G.duo,
+      keepHue: G.keepHue,
+      keepWidth: G.keepWidth,
+      keep: G.keep,
       grain: fx('grain') + G.nightVision * 0.25,
       vignette: fx('vignette'),
       chromatic: fx('chromatic'),
@@ -119,7 +165,7 @@ export function cameraFrame(cam, t, { subject = null, look = null, carrier = nul
       frameAspect: lv.frameAspect,
     },
   };
-  return { E, lv, settings, thermal: G.thermal, shake: fx('shake') };
+  return { settings, thermal: G.thermal };
 }
 
 export class Director {
@@ -138,6 +184,17 @@ export class Director {
     this.bar.id = 'cineBar';
     this.bar.hidden = true;
     document.body.append(this.bar);
+    // a look's title card and subtitle over the picture (PLAN3 EL)
+    this.titleEl = document.createElement('div');
+    this.titleEl.id = 'cineTitle';
+    this.titleEl.hidden = true;
+    this.subEl = document.createElement('div');
+    this.subEl.id = 'cineSubtitle';
+    this.subEl.hidden = true;
+    document.body.append(this.titleEl, this.subEl);
+    this.shotSerial = 0;
+    this.shotT = 0;
+    this.dolly = {};
     window.addEventListener(
       'keydown',
       (e) => {
@@ -157,6 +214,117 @@ export class Director {
 
   get post() {
     return (this._post ??= new CinePost(this.view.renderer));
+  }
+
+  /** A new shot (a cut): the motion blur starts again, the shot's clock, its dolly zoom and its held frame. */
+  newShot() {
+    this.post.cut();
+    this.shotSerial++;
+    this.shotT = 0;
+    this.dolly = {};
+    this.prevCamPos = null;
+  }
+
+  /** The quality tier's row for the looks (render/quality.js TIER_SECTIONS.filmLooks). */
+  tier() {
+    return (this.view.preset ?? presetOf(this.view.quality?.level ?? 1)).filmLooks ?? FILM_LOOK_TIERS.high;
+  }
+
+  /** The look's title card and subtitle (P.title, P.subtitle), or none. */
+  showTitles(P) {
+    const set = (e, text) => {
+      const t = typeof text === 'string' ? text : '';
+      if (e.textContent !== t) e.textContent = t;
+      e.hidden = !t;
+    };
+    set(this.titleEl, P?.title);
+    set(this.subEl, P?.subtitle);
+  }
+
+  /**
+   * The lights a lens flare comes from, through the view's camera now: the sun and the light rig's
+   * lit lights (render/lightRig.js), brightest first (cinema/filmStyles.js flareLights).
+   */
+  flareSources(n) {
+    const v = this.view;
+    const cp = v.camera.position;
+    let sun = null;
+    if (v.sun && v.sun.visible !== false && v.sun.intensity > 0) {
+      const d = new THREE.Vector3().subVectors(v.sun.getWorldPosition(new THREE.Vector3()), v.sun.target.getWorldPosition(new THREE.Vector3())).normalize();
+      const c = v.sun.color;
+      sun = { dir: [d.x, d.y, d.z], rgb: [c.r, c.g, c.b], intensity: v.sun.intensity };
+    }
+    const lights = [];
+    const rig = v.lightRig;
+    for (const S of [rig?.point ?? [], rig?.spot ?? []])
+      for (const s of S) {
+        const l = s.l;
+        if (!s.src || !l?.visible || !(l.intensity > 0)) continue;
+        const p = l.getWorldPosition(new THREE.Vector3());
+        lights.push({ pos: [p.x, p.y, p.z], rgb: [l.color.r, l.color.g, l.color.b], intensity: l.intensity, distance: p.distanceTo(cp) });
+      }
+    return flareLights(sun, lights, n);
+  }
+
+  /** A three.js camera for another world camera's picture (the split screen, the picture in picture). */
+  insetCamera(name, cur, t, dt) {
+    const all = this.cameras();
+    const other = (name ? all.find((c) => c.name === name) : null) ?? all.find((c) => c.name !== cur?.name);
+    if (!other) return null;
+    const v = this.view;
+    const R = resolveTargets(other, targetsOf(this.ctx.scene, this.ctx.sim?.world));
+    const F = cameraFrame(other, t, { subject: R.follow, look: R.look, carrier: R.carrier, canvasAspect: v.camera.aspect, dt, motion: false });
+    const c = (this._insetCam ??= new THREE.PerspectiveCamera());
+    c.near = v.camera.near;
+    c.far = v.camera.far;
+    c.aspect = v.camera.aspect;
+    c.fov = F.lv.fov;
+    c.position.copy(v.root.localToWorld(new THREE.Vector3(...F.E.pos)));
+    c.up.set(0, 1, 0);
+    c.lookAt(v.root.localToWorld(new THREE.Vector3(...F.E.target)));
+    c.updateProjectionMatrix();
+    c.updateMatrixWorld();
+    return c;
+  }
+
+  /**
+   * Play's view option (the game menu's Graphics: a look, lens flare, motion blur, depth of field;
+   * ui/settings.js): the view's own camera through the look, drawn after the frame (render/view.js).
+   * o: { look (a name, cinema/filmLook.js), flare, motionBlur, dof }.
+   */
+  renderPlay(o) {
+    const v = this.view;
+    const now = performance.now() / 1000;
+    const dt = Math.min(0.1, Math.max(1e-3, now - (this.playT ?? now - 1 / 60)));
+    this.playT = now;
+    this.playClock = (this.playClock ?? 0) + dt;
+    const P = { ...cameraParams({}), grade: 'Neutral', grain: 0, vignette: 0, chromatic: 0, bloom: 0, streaks: 0, distortion: 0, letterbox: 'none', lens: 'Custom', dof: !!o.dof, fstop: 4, shutter: o.motionBlur ? 180 : 0, fps: 1 / dt, flare: o.flare ? 0.6 : 0, ...(lookOf(o.look) ?? {}) };
+    const c3 = v.camera;
+    const size = v.renderer.getDrawingBufferSize(this._size ?? (this._size = new THREE.Vector2()));
+    const sensor = SENSORS[P.sensor] ?? SENSORS['Super 35'];
+    const focal = sensor.w / 2 / Math.tan(Math.atan(Math.tan((c3.fov * DEG) / 2) * c3.aspect));
+    const frame = FRAMES[P.letterbox] ?? 0;
+    const lv = lensView({ focal, sensor, frame, canvasAspect: c3.aspect });
+    // (the camera's speed for the drawn styles' speed lines)
+    const move = this.moveOf(c3.position, dt);
+    const tier = this.tier();
+    const { settings } = lookSettings(P, { focal, fstop: P.fstop, focus: -1 }, lv, { widthPx: size.x, dt, clock: this.playClock, motion: !!o.motionBlur, tier, move });
+    if (settings.flare.amount > 0) settings.flare.lights = this.flareSources(tier.flare);
+    if (!o.motionBlur) settings.velocity = null;
+    this.post.render(v.scene, c3, settings);
+  }
+
+  /** The view camera's speed (m/s) and the point on the screen it heads for (the speed lines' centre). */
+  moveOf(pos, dt) {
+    const prev = this.prevCamPos;
+    this.prevCamPos = pos.clone();
+    if (!prev || !(dt > 0)) return { speed: 0, foe: [0.5, 0.5] };
+    const vel = pos.clone().sub(prev).divideScalar(dt);
+    const speed = vel.length();
+    if (speed < 0.5) return { speed, foe: [0.5, 0.5] };
+    const p = pos.clone().add(vel.normalize().multiplyScalar(10)).project(this.view.camera);
+    const foe = p.z < 1 ? [Math.min(1, Math.max(0, p.x * 0.5 + 0.5)), Math.min(1, Math.max(0, p.y * 0.5 + 0.5))] : [0.5, 0.5];
+    return { speed, foe };
   }
 
   cameras() {
@@ -180,7 +348,7 @@ export class Director {
     this.shotIndex = -1;
     this.started = performance.now();
     v.controls.enabled = false;
-    this.post.cut();
+    this.newShot();
   }
 
   /** Look through a camera (by name) at time t of its move. */
@@ -306,6 +474,7 @@ export class Director {
     }
     this.saved = null;
     this.restoreThermal();
+    this.showTitles(null);
     if (kind === 'script') {
       document.body.classList.remove('cinema');
       this.script = null;
@@ -374,7 +543,7 @@ export class Director {
       }
       if (S.cut) {
         this.smoothPos = this.smoothLook = null;
-        this.post.cut();
+        this.newShot();
       }
       // (the script's camera: where it stands and what it looks at, its lens and look)
       const sc = { node: {}, index: 0, name: S.shot ?? 'script', params: S.params, keys: [], base: { origin: S.pos, yaw: 0, pitch: 0, roll: 0 }, follow: '', lookAt: '', lookOffset: null, aimPoint: S.target, aimDist: 10, path: null };
@@ -406,10 +575,10 @@ export class Director {
         return;
       }
       if (s.index !== this.shotIndex) {
-        if (s.index > 0 && s.clip.transition === 'dissolve' && s.dissolve > 0) this.post.freeze();
+        if (s.index > 0 && MIXING.has(s.clip.transition) && s.dissolve > 0) this.post.freeze();
         this.shotIndex = s.index;
         this.smoothPos = this.smoothLook = null;
-        this.post.cut();
+        this.newShot();
       }
       if (this.recorder) this.bar.textContent = `● REC  ${s.index + 1}/${seq.clips.length} ${s.clip?.camera ?? '—'} · ${this.t.toFixed(1)} s · Esc stops`;
       if (this.recorder) (this.bar.hidden = false), this.bar.classList.add('keep');
@@ -419,11 +588,13 @@ export class Director {
         return;
       }
       cam = this.cameraNamed(s.clip.camera);
-      // (the sequence's look and the clip's over the camera's own: filmLook.js; item 12's styles plug in there)
+      // (the sequence's look and the clip's over the camera's own: filmLook.js; the styles and techniques: filmStyles.js)
       const L = lookOf(seq.look, s.clip.look);
       if (cam && L) cam = { ...cam, params: { ...cam.params, ...L } };
+      // slow motion and speed ramps: the world's time scale through the clip (in Play)
+      if (this.kind === 'movie') this.ctx.state.timeScale = (seq.simSpeed ?? 1) * speedAt(L?.worldSpeed, (this.t - s.start) / Math.max(1e-3, s.end - s.start));
       t = s.local;
-      blend = s;
+      blend = { ...s, mix: s.clip.transition, shot: s.index };
     } else {
       cam = this.cameraNamed(this.name);
       if (this.kind === 'preview') {
@@ -432,7 +603,7 @@ export class Director {
         if (this.t > d + 0.5) {
           this.t = 0;
           this.smoothPos = this.smoothLook = null;
-          this.post.cut();
+          this.newShot();
         }
         t = this.t;
         this.onTime?.(this.t);
@@ -466,7 +637,7 @@ export class Director {
     if (pick !== (this.cutName ?? null)) {
       this.cutName = pick;
       this.smoothPos = this.smoothLook = null;
-      this.post.cut();
+      this.newShot();
     }
     return pick ? this.cameraNamed(pick) ?? cam : cam;
   }
@@ -482,7 +653,10 @@ export class Director {
     let look = R.look;
     if (look && P.look === 'subject') look = this.smoothLook = smoothTowards(this.smoothLook, look, dt, P.lookLag);
     const size = v.renderer.getDrawingBufferSize(this._size ?? (this._size = new THREE.Vector2()));
-    const F = cameraFrame(cam, t, { subject: R.follow, look, carrier: R.carrier, canvasAspect: v.camera.aspect, widthPx: size.x, dt, clock: this.clock, motion: this.kind !== 'look' });
+    this.shotT += dt;
+    const tier = this.tier();
+    const move = this.moveOf(v.camera.position, dt);
+    const F = cameraFrame(cam, t, { subject: R.follow, look, carrier: R.carrier, canvasAspect: v.camera.aspect, widthPx: size.x, dt, clock: this.clock, motion: this.kind !== 'look', shotT: blend.start != null ? this.t - blend.start : this.shotT, dolly: this.dolly, tier, move });
     let pos = F.E.pos;
     let target = F.E.target;
     if (F.E.smooth) {
@@ -509,7 +683,14 @@ export class Director {
     // the thermal grade: the voxels coloured by their heat, as Play's thermal camera (no smoke)
     if (F.thermal) this.setThermal();
     else this.restoreThermal();
-    this.frameSettings = { ...F.settings, dissolve: blend.dissolve ?? 0, black: blend.black ?? 0 };
+    this.frameSettings = { ...F.settings, dissolve: blend.dissolve ?? 0, black: blend.black ?? 0, mix: blend.mix ?? 'dissolve' };
+    // the film looks' techniques (PLAN3 EL): the lens flare's lights, a freeze frame, another camera beside it or inset, titles
+    const S = this.frameSettings;
+    if (S.flare.amount > 0) S.flare.lights = this.flareSources(tier.flare);
+    S.hold = P.freeze ? `${this.shotSerial}` : null;
+    const inset = typeof P.pip === 'string' ? 'pip' : typeof P.split === 'string' ? 'split' : null;
+    S.inset = inset && tier.inset > 0 ? { mode: inset, camera: this.insetCamera(inset === 'pip' ? P.pip : P.split, cam, t, dt) } : null;
+    this.showTitles(P);
     this.lastFrame = F;
   }
 

@@ -3,7 +3,7 @@
  *
  *  place.movie: { version: 2, active (the sequence that plays), sequences: [{ name,
  *    clips: [{ camera (its name), start (s of movie time), dur (s), from (s into the camera's
- *    own move), transition ('cut' | 'dissolve' | 'fade': how it comes in), tdur (s) }],
+ *    own move), transition ('cut' | 'dissolve' | 'fade' | 'wipe' | 'iris': how it comes in), tdur (s) }],
  *    clock ('movie': the clips' times are seconds of the movie as it plays; 'sim': seconds of the
  *    simulation, which runs simSpeed times as fast, so a clip at 10 s of simulation time comes
  *    in at 10 / simSpeed s of movie time), simSpeed, fadeIn, fadeOut, restart }] }
@@ -236,7 +236,8 @@ export function clipAt(seq, t) {
   const prev = clips[i - 1];
   const joined = prev && Math.abs(clipEnd(prev) - start) < 0.01;
   let dissolve = 0, black = 0;
-  if (joined && c.transition === 'dissolve' && tdur > 0 && into < tdur) dissolve = 1 - into / tdur;
+  // (a wipe and an iris mix the two pictures as a dissolve does, by shape: render/cinePost.js)
+  if (joined && (c.transition === 'dissolve' || c.transition === 'wipe' || c.transition === 'iris') && tdur > 0 && into < tdur) dissolve = 1 - into / tdur;
   if (c.transition === 'fade' && tdur > 0 && into < tdur / 2 && (prev || start > 0)) black = Math.max(black, 1 - into / (tdur / 2));
   const next = clips[i + 1];
   const ntd = Math.max(0, next?.tdur ?? 0.6);
