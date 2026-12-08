@@ -80,6 +80,11 @@ test('every model builds voxels with its default parameters', () => {
       assert.ok(world.animals.length >= 1 && world.enemies.length >= 1, 'mounted men are creatures, not voxels');
       continue;
     }
+    if (type === 'formation') {
+      // (a historic formation: its men in their ranks, not voxels: sim/formations.js)
+      assert.ok(world.enemies.length >= 1 && world.enemies.every((e) => e.drill), 'a formation is men, not voxels');
+      continue;
+    }
     if (type === 'animal') {
       assert.ok(world.animals.length >= 1, 'an animal is a creature, not voxels');
       continue;

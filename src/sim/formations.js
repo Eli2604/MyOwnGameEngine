@@ -73,6 +73,8 @@ function link(sim) {
       e.guardCtl = true;
       e.formation = F;
       e._h = e.health ?? 100;
+      // (a shield on his arm: the far crowd's figure carries one too, render/crowdFigures.js)
+      if (DRILLS[F.kind].shield) e.shield = true;
     }
     if (!DRILLS[F.kind].foot) {
       // (its horses: the riders' own; sim/mounts.js puts the riders on them and leaves the reins to us)
@@ -112,6 +114,7 @@ export function stepFormations(sim, dt) {
         F.step.losses++;
       }
     }
+    F.hitsLately = (F.hitsLately ?? 0) * Math.exp(-dt / 15) + F.step.hits;
     const was = F.broken;
     F.lastFoe = F.foe ?? F.lastFoe;
     stepMorale(F, dt, { ...F.step, victory: F.lastFoe?.broken && !F.foeBrokeSeen });
@@ -206,7 +209,6 @@ function stepOne(sim, F, dt, now) {
     F.hitsLately = 0;
     if (F.resume) order(F, F.resume.order === 'charge' ? 'advance' : F.resume.order, F.targetPt ?? F.resume.goal);
   }
-  F.hitsLately = (F.hitsLately ?? 0) * Math.exp(-dt / 15) + F.step.hits;
   // in action: under fire or at grips within the last 10 s (the front rank relieved in turn while it lasts)
   if (F.step.hits + F.step.blocked + F.step.contact > 0) F.actionT = now;
   const underFire = now - (F.actionT ?? -99) < 10;
@@ -395,7 +397,8 @@ function pikesAgainstHorses(sim, dt, now) {
       a.pikeWill ??= a.tack === 'barding' && v > 8 && simRandom() < 0.25 / (1 + 2 * (a.refusedN ?? 0)) ? 1 : 0;
       const what = horseAtPikes(v * Math.max(0.3, toward), P.dist, a.pikeWill);
       if (what === 'refuse') refuse(sim, a, F, P, now);
-      else if (what === 'impaled') impale(sim, a, F, P, now);
+      // (impaled only running onto them: one bolting away from among them is not)
+      else if (what === 'impaled' && toward > 0.3) impale(sim, a, F, P, now);
     }
   }
 }

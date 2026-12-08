@@ -301,6 +301,56 @@ const RICOCHET_AIMS = '15,0.9,2.4; 15,0.9,4.3; 14,0.6,6; 14,0.95,7.7; 15,0.8,8.6
 const MOTO_LAP = [[20, 0, 12], [50, 0, 14], [70, 4, 9], [74, 12, 7], [66, 18, 9], [40, 18, 13], [10, 18, 10], [-6, 12, 7], [-6, 3, 7], [4, 0, 9]];
 const BIKE_LAP = [[12, 0, 6], [26, -1, 5], [30, -5, 4], [22, -7, 5], [2, -7, 6], [-6, -4, 4], [-4, 0, 5]];
 
+// the battle formations' film (battleFormations): its cameras (static, aimed at a point; one craning
+// up over the horse archers) and its sequence: the cuts between the three fights and the script
+// track's captions (cinema/scriptPlayer.js), on the movie's clock
+const FCAM = (name, at, aim, o = {}) => ({ type: 'camera', x: at[0], y: at[1], z: at[2], aimPoint: aim, params: { name, look: 'point', focal: o.focal ?? 35, lens: o.lens ?? 'Custom', grade: 'Teal & orange', gradeAmount: 0.35, grain: 0.12, vignette: 0.35, bloom: 0.5, dof: true, fstop: 5.6, focusMode: 'target', letterbox: '2.39:1', move: o.move ?? 'static', travel: o.travel ?? 5, duration: o.duration ?? 6, ...(o.p ?? {}) } });
+const FORMATIONS_FILM = {
+  cameras: [
+    FCAM('Testudo wide', [62, 2.2, 30], [40, 1.2, 40], { focal: 28 }),
+    FCAM('Testudo close', [47, 1.6, 52], [40, 1.6, 47], { focal: 50 }),
+    FCAM('Archers', [30, 1.8, 92], [40, 1.4, 78], { focal: 35 }),
+    FCAM('Pike square', [140, 3, 58], [120, 1.5, 70], { focal: 35 }),
+    FCAM('Pike points', [127, 1.4, 66], [118, 1.6, 60], { focal: 24 }),
+    FCAM('Horse archers high', [205, 9, 8], [212, 0, 50], { focal: 24, move: 'crane', travel: 10, duration: 20 }),
+    FCAM('The loop', [214, 1.8, 30], [232, 1.5, 46], { focal: 35 }),
+  ],
+  movie: {
+    version: 2,
+    active: 0,
+    sequences: [
+      {
+        name: 'Battle formations',
+        clips: [
+          { camera: 'Testudo wide', start: 0, dur: 12, from: 0, transition: 'fade', tdur: 1.2 },
+          { camera: 'Archers', start: 12, dur: 6, from: 0, transition: 'cut', tdur: 0.6 },
+          { camera: 'Testudo close', start: 18, dur: 8, from: 0, transition: 'cut', tdur: 0.6 },
+          { camera: 'Pike square', start: 26, dur: 10, from: 0, transition: 'dissolve', tdur: 1 },
+          { camera: 'Pike points', start: 36, dur: 10, from: 0, transition: 'cut', tdur: 0.6 },
+          { camera: 'Horse archers high', start: 46, dur: 14, from: 0, transition: 'dissolve', tdur: 1 },
+          { camera: 'The loop', start: 60, dur: 10, from: 0, transition: 'cut', tdur: 0.6 },
+          { camera: 'Testudo close', start: 70, dur: 10, from: 0, transition: 'dissolve', tdur: 1 },
+          { camera: 'Horse archers high', start: 80, dur: 12, from: 0, transition: 'cut', tdur: 0.6 },
+        ],
+        clock: 'movie',
+        simSpeed: 1,
+        fadeIn: 1,
+        fadeOut: 1.5,
+        restart: true,
+        script: {
+          beats: [
+            { id: 'testudo', title: 'The testudo under arrows', dur: 26, cues: [{ at: 1, do: [{ act: 'caption', text: 'A cohort in testudo: shields locked in front, at the sides and overhead' }] }, { at: 7, do: [{ act: 'caption', text: null }] }, { at: 12, do: [{ act: 'caption', text: 'The archers loose their volleys: the arrows stick in the shields or glance off them' }] }, { at: 18, do: [{ act: 'caption', text: null }] }] },
+            { id: 'pikes', title: 'The pike square and the knights', dur: 20, cues: [{ at: 1, do: [{ act: 'caption', text: 'A pike square: the points levelled on every side. The horses refuse them' }] }, { at: 8, do: [{ act: 'caption', text: null }] }] },
+            { id: 'horse', title: 'Horse archers round a column', dur: 24, cues: [{ at: 1, do: [{ act: 'caption', text: 'Horse archers ride their loop round the column, each shooting as he passes' }] }, { at: 8, do: [{ act: 'caption', text: null }] }, { at: 15, do: [{ act: 'caption', text: 'Drawn out, they feign a retreat and shoot back over the rump' }] }, { at: 21, do: [{ act: 'caption', text: null }] }] },
+            { id: 'pila', title: 'Pila, and the charge', dur: 10, cues: [{ at: 1, do: [{ act: 'caption', text: 'Ranks opened, pila thrown; closed again, and the charge' }] }, { at: 7, do: [{ act: 'caption', text: null }] }] },
+            { id: 'close', title: 'The column breaks', dur: 12, cues: [{ at: 1, do: [{ act: 'caption', text: 'The column breaks, and the horse archers close' }] }, { at: 8, do: [{ act: 'caption', text: null }] }] },
+          ],
+        },
+      },
+    ],
+  },
+};
+
 export const SCENARIOS = {
   // (the old Metal bars on burners, then the smithy scene: the smithy in the Fantasy world's harbour village, ?scenario=metalBars)
   // (the old Forest fire in fog is the forest in the fog valley of the Fantasy world: ?scenario=foggyForest)
@@ -1360,6 +1410,30 @@ export const SCENARIOS = {
       { type: 'squad', params: { unit: 'Charlie', side: 'red', size: 4, mission: 'ambush', killX: 0, killZ: -12, killR: 5, lure: 'noise', springWhen: 'half', training: 'veteran' }, x: 60, z: 32 },
       { type: 'squad', params: { unit: 'Alpha', side: 'blue', size: 4, headcams: true, threatX: 112, threatZ: 0 }, x: 4, z: 20 },
       { type: 'squad', params: { unit: 'Bravo', side: 'blue', size: 4, headcams: true, threatX: 2, threatZ: 0 }, x: 117, z: 7 },
+    ],
+  },
+  // the historic formations (PLAN3 EM: ai/formations.js, sim/formations.js, models/formation.js): three
+  // fights on one plain, played as a film (its cameras and script track: 🎬 Movie) or walked into
+  battleFormations: {
+    name: 'Battle formations: the testudo, the pike square, horse archers',
+    description: 'Three fights of the ancient world on one dusty plain at the end of a summer afternoon. West: a Roman cohort in testudo (36 veterans, shields locked in front, at the sides and overhead) advances in step on a line of steppe archers loosing volleys at it; the arrows stick in the shields or glance off them by their angle, a man down is replaced by the next of his file; at 24 m it opens its ranks, throws its pila, closes again and charges. In the middle: a square of pikemen, the outer ranks\u2019 points levelled on every side, and six knights charging it: the horses refuse the points, rear and bolt; one driven on is impaled and its rider thrown over the pikes. East: a column of auxiliaries on the march galled by eight horse archers riding their loop round it, each shooting as he passes; the column goes out after them, they feign a retreat and shoot back over their horses\u2019 rumps, and when it breaks they close. 🎬 Movie › ▶ Play movie: the film of it. ai/formations.js, sim/formations.js.',
+    world: { size: [260, 10, 150], h: 0.5, ground: 'grass', era: 100 }, // (antiquity: no radios, ai/comms.js periodMan)
+    weather: w({ ambient: 27, humidity: 0.3, windSpeed: 3, windDir: 200, time: 17.6, season: 'summer' }),
+    view: { camera: [130, 30, -12], target: [130, 0, 60] },
+    walkStart: { p: [130, null, 8], yaw: 0 },
+    movie: FORMATIONS_FILM.movie,
+    objects: [
+      // the cohort and the archers it advances on
+      { type: 'formation', params: { kind: 'testudo', count: 36, side: 'blue', skill: 'veteran', heading: 0, order: 'form', then: 'advance', after: 3, seed: 1 }, x: 40, z: 22 },
+      { type: 'formation', params: { kind: 'volleyLine', count: 16, side: 'red', skill: 'regular', heading: 180, order: 'halt', then: 'halt', seed: 2 }, x: 40, z: 84 },
+      // the pike square and the knights who charge it
+      { type: 'formation', params: { kind: 'pikeSquare', count: 49, side: 'red', skill: 'veteran', heading: 0, order: 'halt', then: 'halt', seed: 3 }, x: 120, z: 75 },
+      { type: 'cavalry', params: { kind: 'knights', count: 6, route: '0,0; 0,12', side: 'blue', seed: 5 }, x: 120, z: 22 },
+      // the column on the march and the horse archers round it
+      { type: 'formation', params: { kind: 'shieldWall', count: 24, files: 3, side: 'blue', skill: 'regular', heading: 0, order: 'form', then: 'advance', after: 2, target: '0,40', seed: 4 }, x: 185, z: 22 },
+      // (their loop out on the column's flank: where they start is the side they keep to)
+      { type: 'formation', params: { kind: 'cantabrian', count: 8, side: 'red', skill: 'veteran', heading: -90, order: 'form', then: 'advance', after: 1, seed: 6 }, x: 245, z: 45 },
+      ...FORMATIONS_FILM.cameras,
     ],
   },
   arena: {

@@ -7341,22 +7341,26 @@ export class OperatorFigure {
       }
       // the drill's props: the shield and the pike, set where the stance holds them (setDrillStance)
       const props = {};
-      const wood = mat('wood', { color: id === 'legionary' ? '#7a1a14' : '#8a6a3a', rough: 0.6 });
+      // (the scutum's face painted on its hide: red, the paint's kind of the library)
+      const wood = mat('paint', { color: id === 'legionary' ? '#7a1a14' : '#8a6a3a', wear: 0.3 });
       const sh = new THREE.Group();
       if (id === 'legionary') {
-        // the scutum: curved, 1.05 m by 0.66 m, painted, an iron boss and an edging of brass
-        const r = 0.6, th = 0.66 / r;
-        const face = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1.05, 12, 1, true, -th / 2, th), wood);
-        face.material.side = THREE.DoubleSide;
-        face.position.z = -r;
+        // the scutum: 1.05 m by 0.66 m, its two edges bent back (its curve), painted, an iron boss, an edging of brass
+        const face = new THREE.Mesh(new THREE.BoxGeometry(0.44, 1.05, 0.03), wood);
         sh.add(face);
+        for (const x of [-1, 1]) {
+          const wing = new THREE.Mesh(new THREE.BoxGeometry(0.13, 1.05, 0.03), wood);
+          wing.position.set(x * 0.27, 0, -0.03);
+          wing.rotation.y = x * 0.45;
+          sh.add(wing);
+        }
         const boss = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), metal);
         boss.rotation.x = Math.PI / 2;
         boss.position.z = 0.005;
         sh.add(boss);
         for (const y of [-0.52, 0.52]) {
-          const rim = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.004, r + 0.004, 0.02, 12, 1, true, -th / 2, th), trim);
-          rim.position.set(0, y, -r);
+          const rim = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.025, 0.04), trim);
+          rim.position.set(0, y, -0.005);
           sh.add(rim);
         }
       } else {

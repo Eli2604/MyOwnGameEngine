@@ -47,8 +47,8 @@ const wrap = (d) => {
  * front man's body) and levelled (the ranks whose points reach past the front); bow.
  */
 export const DRILLS = {
-  testudo: { label: 'Testudo (the tortoise: shields locked front, sides and overhead)', foot: true, spacing: 0.85, files: 6, pace: 0.75, run: 1.6, turn: 0.1, shield: 'scutum', skill: 'testudo' },
-  shieldWall: { label: 'Shield wall (a line, shields locked edge to edge)', foot: true, spacing: 0.9, files: 10, pace: 1.1, run: 3.2, turn: 0.15, shield: 'scutum', skill: 'shieldWall' },
+  testudo: { label: 'Testudo (the tortoise: shields locked front, sides and overhead)', foot: true, spacing: 0.72, files: 6, pace: 0.75, run: 1.6, turn: 0.1, shield: 'scutum', skill: 'testudo' },
+  shieldWall: { label: 'Shield wall (a line, shields locked edge to edge)', foot: true, spacing: 0.8, files: 10, pace: 1.1, run: 3.2, turn: 0.15, shield: 'scutum', skill: 'shieldWall' },
   phalanx: { label: 'Phalanx (pikes levelled by the first five ranks)', foot: true, spacing: 0.95, files: 8, pace: 1.0, run: 2.2, turn: 0.06, shield: 'aspis', pike: 5.5, levelled: 5, skill: 'pikeDrill' },
   pikeSquare: { label: 'Pike square (closed to face every side)', foot: true, spacing: 1.0, files: 8, pace: 0.45, run: 0.8, turn: 0.04, shield: null, pike: 5.0, levelled: 2, square: true, skill: 'pikeSquare' },
   cantabrian: { label: 'Cantabrian circle (horse archers riding a loop)', foot: false, spacing: 7, files: 1, pace: 7, run: 12, turn: 1, bow: true, radius: 16, standoff: 32, skill: 'horseArchery' },
