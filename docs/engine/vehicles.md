@@ -707,6 +707,15 @@ round that misses ends.
 - Tests: test/occupants.test.js and test/carSeat.test.js (as before, now by the clip),
   test/rigParts.test.js, test/rigBoardAI.test.js, test/soundtrack.test.js.
 
+### The mirrors (PLAN3 EQ)
+
+Every car, SUV, van, truck and bus has its door mirrors and (but a truck) the inside one, placed by its body,
+aimed for the driver's eyes, adjustable and folding, broken by rounds, blows, bodies, other cars and crashes
+(cracked, burst into shards you can pick up, snapped off to hang on the cable, torn off to fall); their glass is
+one of the reflecting surfaces drawn by distance. Driving: V the driver's seat, Z / X / C a glance at the left,
+right and inside mirror, I J K L adjust it, M folds them; F strikes one on foot. See
+[performance-and-rendering.md "Reflections by distance, and the cars' mirrors"](performance-and-rendering.md#reflections-by-distance-and-the-cars-mirrors-plan3-eq).
+
 ### A crash, and what it does to the car
 
 - **Seen** (`crashWatch`, every step for every car): the vehicle's speed along itself over the

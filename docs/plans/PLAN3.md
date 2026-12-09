@@ -5614,9 +5614,87 @@ into the water does not reach the diver (it stops at the surface); the guard tea
 the diver (the squad AI's); a dragon, a helicopter's crew see by the patch rule when the diver breathes in the world,
 the surveillance cameras not; the patches on a puddle or the rain's sheet are not drawn (no one dives there).
 
+## Phase EQ — The cars' mirrors and reflections by distance
+
+(Branch `mirrors`; docs/TODO.md "Next" item 21. The API: [performance-and-rendering.md "Reflections by distance, and the cars' mirrors"](../engine/performance-and-rendering.md#reflections-by-distance-and-the-cars-mirrors-plan3-eq).)
+
+On what was there (three's Reflector under the held shard and the surveillance mirrors, the water's own planar mirror,
+the crash glass, the glass shards of DM, ai/reflect.js's convex car mirror for the agents, the one quality table and
+material library): no system of its own.
+
+- **The mirrors** (sim/carMirrors.js): every car, SUV, van, truck and bus has two door mirrors and (but a truck's cab) the
+  inside one, placed by its body (the side window's front foot on the belt, the body's half width there; the SUV's own;
+  a bus's on long arms forward of its windscreen), sized by it, aimed for the driver's eye (the normal halving the way
+  back to it and the lane alongside), adjustable (±0.35 rad), folding by their motor. The old box on the shaped body and
+  the SUV's sphere are gone for them.
+- **Broken by physics**: `strikeMirror` by the energy into it (3 J cracked: the crash glass's web from the point struck;
+  12 J burst: float glass into `world.shards`, the bigger a hand's breadth, picked up as a mirror or a blade; 30 J the
+  housing snapped off, hanging on its cable as a pendulum the car's accelerations swing, torn off at speed; 90 J torn
+  off and falling into `world.carParts`); a blow along the car under the snap folds it on its detent. What strikes it,
+  each step: a round's way (the `shot` event: 15 J + 3 % of its energy), a blast, a man it is driven into or who runs into
+  it, another car's flank; a crash's side impact (sim/crashGlass.js), a frontal's torn-off mirror (sim/crashDeform.js,
+  every car now, not the SUV alone); F on foot. The agents see by the mirrors as they are (sim/surveil.js →
+  `mirrorSurfaces`: none folded, hanging or burst; a cracked one shows less).
+- **Reflections by distance** (render/reflections.js, `TIER_SECTIONS.reflect`): each surface's level each frame by its
+  distance, its size on the screen and the tier: grey far, the sky's map, a shared low-resolution cube probe round the
+  eye nearer, a real planar reflection close up and big enough (its texels by its size, drawn every 1–16 frames by its
+  distance and tier, out to the tier's reach), at most `live` of them and `renders` drawn a frame, the water's mirror
+  one of those in the frame it is drawn. The cars' mirrors, the placed flat mirrors (render/surveil.js: their old
+  nearest-three-at-build rule gone, SURVEIL_QUALITY's mirror fields with it) and the held shard on it.
+- **Drawn** (render/carMirrors.js): the housing in the car's paint on its arm (a rounded shell, the glass just proud of
+  it), the inside one a dark frame on its stem; cracked the web over it, burst its backing, hanging on its cable;
+  torn-off ones lie as parts (render/suvParts.js). The shaped saloon's front seats drawn where the seats are (their
+  head rests stood where the driver's eyes are).
+- **Driving** (walk/carDrive.js): V the driver's seat, Z / X / C held a glance at each mirror, I J K L adjust it, M folds.
+- **The showcase** `carMirrors`: a car park at dusk, a saloon, the SUV, a van, a truck and a bus, a pond; a rifle on a
+  rest shoots a door mirror every 6 s (hanging), a marksman's tears the bus's off (falling).
+
+**In node** (the showcase, dt 1/60): the saloon's right mirror snapped off at 7.4 s, the van's at 13.4 s, the SUV's
+left at 19.4 s, the bus's torn off at 11.4 s and lying 4.6 m on; 25 pieces of glass a mirror. `stepCarMirrors` for
+the five cars: a few µs a step.
+
+**In the browser** (headless GPU Chrome on the laptop, medium; `%TEMP%/claude/mirrors-work/capC.mjs`, shots in
+`shots/`): `?scenario=carMirrors` ready in 16–61 s (the first, cold, 483 s), no page errors; from the saloon's driver's
+seat its left mirror at 1.06 m (104 px across) planar at 128 texels, the inside one at 0.68 m (214 px) at 256;
+the round's mirror hanging on its cable, the van's cracked (C-eye-L, C-eye-I, C-hanging-R, C-cracked-van-L, C-outside-L,
+A-far-carpark-medium). Two faults found and fixed there: the planar ones drawn from inside the frame (the Reflector's
+own way) saw the scene as the post-processing's passes left it, the sky alone (now drawn before the frame, as the
+water's mirror is); with the water's skip list hidden the paving behind the car went (not hidden now).
+
+**The cost** (from the saloon's driver's seat at its left mirror, the frame's render with a pixel read after it, median
+ms; the reflections at each tier's numbers on the same medium frame; `reflections.cost()`):
+
+| tier | median ms | p90 | planar draws a frame | probe faces a frame | their CPU ms a frame |
+|---|---|---|---|---|---|
+| ultra | 75.3 | 84.1 | 1.0 (256 texels) | 1.07 | 28.8 |
+| high | 57.8 | 69.9 | 0.5 (128) | 0.46 | 13.5 |
+| medium | 52.8 | 65.9 | 0.33 (128) | 0.15 | 8.6 |
+| low | 48.2 | 55.4 | 0 | 0.07 | 0.8 |
+| lowest | 46.3 | 53.0 | 0 | 0 | 0 |
+| off | 48.2 | 53.7 | 0 | 0 | 0 |
+
+One planar draw is the scene's draw calls again: ~20–29 ms on the laptop's integrated GPU in this scene (its texels
+hardly matter), a probe face about as much; hence the hard budget (medium: one live, drawn every 3rd–6th frame; the
+probe 2 faces a second). Far off (the whole car park in view, the pond's mirror every other frame): no planar, 65–69 ms
+at every tier, the water's mirror the same as before.
+
+**Tests**: test/mirrors.test.js (new, 7: the layout by body, aimed for the driver, adjusted, folded; struck by energy:
+cracked, burst into pickable shards, hanging and swinging, torn off at speed, folded on its detent; a round's way, a man
+run into, a walker not, another car's flank, a side impact; the levels by distance, the texels, the rates, the budget
+with the water; the tiers' order; the system in a frame without a GPU); test/crashDamage.test.js (the torn-off mirror
+now the drawn one too), test/glassHail.test.js (the shard without the system), the others below.
+
+**Left**: the windows, the cars' paint, glass and chrome and the polished floors stay on the sky's map (the probe's cube
+is there for them: a material's envMap, PMREM'd by three, at a program and a blur per update); no screen-space
+reflections; a planar draw lands in one frame (a hitch of ~20 ms on the laptop every few frames on medium: it could be
+split, or drawn with fewer things in it once the water's skip list is understood); the convex surveillance mirrors keep
+their own cube; a bike's, a tank's and the rocket truck's mirrors; the city's far traffic keeps its boxes; an AI driver
+does not glance at his mirrors; an agent's blow does not aim at them; the glass of a fallen housing does not break when
+it lands.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EQ (mirrors and reflections: `mirrors`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
