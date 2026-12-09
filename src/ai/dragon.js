@@ -379,11 +379,13 @@ export function pose(d, w, dt) {
         const ang = (d.tailSwing ?? 0) * u ** WALLS.bend;
         const c = Math.cos(ang), s = Math.sin(ang);
         // (held out straight behind it for the stroke, d.tailStraight: not trailing round its last turn)
+        // (and raised from its root by d.tailLift rad, its length kept: what it reaches up it gives up in reach)
         const r = (i - iT) * ds;
-        const x = (body[i][0] - hx) * (1 - st) + back[0] * r * st, z = (body[i][2] - hz) * (1 - st) + back[2] * r * st;
+        const cp = Math.cos((d.tailLift ?? 0) * st), sp = Math.sin((d.tailLift ?? 0) * st);
+        const x = (body[i][0] - hx) * (1 - st) + back[0] * r * cp * st, z = (body[i][2] - hz) * (1 - st) + back[2] * r * cp * st;
         body[i][0] = hx + x * c + z * s;
         body[i][2] = hz - x * s + z * c;
-        body[i][1] += (Hp[1] - body[i][1]) * st * 0.999 + (d.tailLift ?? 0) * u ** 1.5;
+        body[i][1] += (Hp[1] + r * sp - body[i][1]) * st * 0.999;
       }
     }
   }
@@ -1249,11 +1251,17 @@ export class DragonAI {
         return;
       }
       if (dh < (act === 'charge' ? 18 : 12) * k) {
-        const feet = d.p[1] - clearance(0, k, 0);
+        const feet = groundAt(w, d.p[0], d.p[2], d.p[1] + 0.5).y; // (the ground it stands on: lying down, its chest is low)
         const top = groundAt(w, wp.p[0], wp.p[2]).y;
-        // (a charge: its chest's height; its tail: the top of what stands there, as high as it reaches;
+        // (the wall-walk there: the lowest of what stands round the place, the merlons over it)
+        let walk = top;
+        for (const [ox, oz] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) {
+          const y = groundAt(w, wp.p[0] + ox, wp.p[2] + oz).y;
+          if (y > feet + 1 && y < walk) walk = y;
+        }
+        // (a charge: its chest's height; its tail: half a metre over the wall-walk there (its merlons, the men's legs), a plain top's own course, as high as it reaches;
         // its fire: the wall's face, or with 'high' what is on top of it: a hoarding, a roof)
-        const y = act === 'charge' ? d.p[1] : act === 'sweep' ? Math.min(top - 0.3, feet + (0.9 + WALLS.lift * PLAN.tail) * k) : wp.acts.has('high') ? top - 0.9 : Math.max(feet + 0.6, Math.min(top - 0.5, feet + 1.6 * k));
+        const y = act === 'charge' ? d.p[1] : act === 'sweep' ? Math.min(walk < top ? walk + 0.5 : top - 0.3, feet + (0.9 + Math.sin(WALLS.lift) * WALLS.reach * PLAN.tail) * k) : wp.acts.has('high') ? top - 0.9 : Math.max(feet + 0.6, Math.min(top - 0.5, feet + 1.6 * k));
         startBreach(d, act, [wp.p[0], y, wp.p[2]], act === 'burn' ? { max: wp.acts.has('long') ? 6 : 3 } : {});
         d.legDid = d.leg;
         return;

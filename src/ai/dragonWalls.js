@@ -56,10 +56,13 @@ export const WALLS = {
   minHealth: 0.5, // of its health: under it, it does not ram
   tailKg: 0.14, // the tail's share of its weight
   tailBody: 2.5, // the hips and trunk swinging behind it (× the tail's own ½ I ω²)
-  swing: 1.2, // rad to each side
+  swing: 1.2, // rad to each side at most
+  before: 0.6, // rad of swing before the place, where the stroke starts
+  past: 0.9, // rad past it, where it ends
   swingT: 0.4, // s × √k for the stroke
   windT: 0.5, // s winding up
-  lift: 0.65, // of the tail's length: how high its tip reaches
+  lift: 0.85, // rad: how far up from level it raises its tail
+  reach: 0.8, // of its tail's length to the place: the rest of it goes on past it (what stands behind a merlon)
   bend: 0.7, // the whip's curve: a part at u of its length turns by swing × u^bend
   manKg: 60, // of the tail behind a blow on a man (× k³)
   spall: 0.07, // 1/s: what the jet cracks of the stone it plays on (the middle of it)
@@ -145,14 +148,14 @@ function onWall(sim, d, at) {
 export function planBreach(ai, d, w, T) {
   if (d.breach || d.mode !== 'ground' || d.cling || (d.breachCool ?? 0) > 0) return null;
   const k = d.k, sim = ai.sim;
-  const feet = d.p[1] - clearance(0, k, 0);
+  const feet = groundAt(w, d.p[0], d.p[2], d.p[1] + 0.5).y;
   const dx = T.p[0] - d.p[0], dz = T.p[2] - d.p[2];
   const dh = Math.hypot(dx, dz);
   if (dh < 1.5 * k || dh > 40) return null;
   const dir = [dx / dh, 0, dz / dh];
   // up on a wall top, a battlement, a tower its tail reaches: the tail
   const up = T.p[1] - feet;
-  const reachUp = (0.9 + WALLS.lift * PLAN.tail) * k;
+  const reachUp = (0.9 + Math.sin(WALLS.lift) * WALLS.reach * PLAN.tail) * k;
   if (up > 1.2 * k && up < reachUp && dh < 12 * k) {
     // (standing on something built: under their feet, or a step to a side on a narrow wall-walk)
     let on = false;
@@ -351,26 +354,37 @@ function stepSweep(ai, d, w, dt, b) {
   if (b.phase === 'go') {
     // near enough for its tail to reach, then round: its back to the place
     const dh = Math.hypot(b.at[0] - d.p[0], b.at[2] - d.p[2]);
+    b.from ??= d.p.slice();
     // (its chest to within half its tail's length: its hips are a trunk behind it, and come round to about there)
-    if (dh > L * 0.55 && !(d.blocked > 0.4) && b.t < 12) {
+    if (dh > L * 0.45 && !(d.blocked > 0.4) && b.t < 12) {
       ai.groundMove(d, w, dt, b.at, 3.5 * Math.sqrt(k));
       return true;
     }
     b.phase = 'turn';
     b.t = 0;
     d.blocked = 0;
-    const dd = dh || 1;
-    b.away = [d.p[0] - ((b.at[0] - d.p[0]) / dd) * 12 * k, 0, d.p[2] - ((b.at[2] - d.p[2]) / dd) * 12 * k];
+    // (back out along the line it came in on: its trunk then lies on a line through the place, its tail
+    // square to the wall it faces, not along its battlement)
+    const fx = b.at[0] - b.from[0], fz = b.at[2] - b.from[2];
+    const fl = Math.hypot(fx, fz);
+    const dir = fl > 1 ? [fx / fl, fz / fl] : [(b.at[0] - d.p[0]) / (dh || 1), (b.at[2] - d.p[2]) / (dh || 1)];
+    b.away = [b.at[0] - dir[0] * 1.7 * L, 0, b.at[2] - dir[1] * 1.7 * L];
   }
   if (b.phase === 'turn') {
     // it walks off from it until its body lies away from the place, its hips within the tail's reach
     const B = d.tailBack ?? [-Math.sin(d.yaw), 0, -Math.cos(d.yaw)];
     const aligned = hd > 0.1 && (hx * B[0] + hz * B[2]) / hd > 0.8;
-    // (its hips far enough off that its tail has room to wind up before the place)
-    if (aligned && hd > 0.62 * L && hd < 1.0 * L) {
+    // (its hips far enough off that its tail has room to wind up before the place, and near enough
+    // that its tail, raised to the place's height, still reaches it: its length is what it is)
+    const up = Math.max(0, b.at[1] - H[1]);
+    const far = Math.sqrt(Math.max(0.04 * L * L, (WALLS.reach * L) ** 2 - up * up));
+    // (and not so near that it would have to raise it steeper than it can: its tail would meet the wall under the place)
+    const near = Math.max(Math.min(0.62 * L, 0.75 * far), up / Math.tan(WALLS.lift));
+    if (near >= far) return false; // (too high for its tail)
+    if (aligned && hd > near && hd < far && tailClear(sim, w, H, b.at)) {
       b.phase = 'wind';
       b.t = 0;
-    } else if (b.t > 9 || (aligned && hd > 1.15 * L) || d.blocked > 1.2) {
+    } else if (b.t > 9 || (aligned && hd > far + 0.15 * L) || d.blocked > 1.2) {
       // not from here: once more from the start, then it lets it be
       if (++b.tries > 1) return false;
       b.phase = 'go';
@@ -388,15 +402,22 @@ function stepSweep(ai, d, w, dt, b) {
     if (b.side === undefined) {
       const cr = back[2] * hx - back[0] * hz; // (> 0: the place to the +angle side, as pose() turns it)
       b.side = cr >= 0 ? 1 : -1;
-      // how high: the place over its hips, on the tail's arc
-      b.lift = clamp(b.at[1] - H[1], -0.2 * k, WALLS.lift * L);
+      // the stroke: from a little before the place to well past it (the swing that points the part of
+      // the tail at the place's distance at it; not the whole arc: it would spend itself on the
+      // battlement on the way)
+      const ut = clamp(hd / (L * Math.cos(Math.atan2(Math.max(0, b.at[1] - H[1]), Math.max(hd, 0.3 * L)))), 0.3, 1);
+      const mid = Math.atan2(cr, back[0] * hx + back[2] * hz) / ut ** WALLS.bend;
+      b.a0 = clamp(mid - b.side * WALLS.before, -WALLS.swing, WALLS.swing);
+      b.a1 = clamp(mid + b.side * WALLS.past, -WALLS.swing, WALLS.swing);
+      // how high: its tail raised from its root so that it passes through the place
+      b.lift = clamp(Math.atan2(b.at[1] - H[1], Math.max(hd, 0.3 * L)), -0.1, WALLS.lift);
       b.E0 = b.E = sweepEnergy(d) * (d.force ?? 1) ** 2;
       b.struck = new Set();
       b.broke = 0;
       b.flung = 0;
     }
     const u = clamp(b.t / WALLS.windT, 0, 1);
-    d.tailSwing = -b.side * WALLS.swing * u * u * (3 - 2 * u);
+    d.tailSwing = b.a0 * u * u * (3 - 2 * u);
     d.tailLift = b.lift * u;
     d.tailStraight = Math.min(1, u * 2);
     if (u >= 1) {
@@ -413,7 +434,7 @@ function stepSweep(ai, d, w, dt, b) {
     const a1 = a0 + b.side * om * dt;
     tailStrike(ai, d, w, dt, b, a0, a1);
     d.tailSwing = a1;
-    if (b.side * a1 >= WALLS.swing || b.E < 0.12 * b.E0) {
+    if (b.side * a1 >= b.side * b.a1 || b.E < 0.12 * b.E0) {
       // (stopped dead by what it met: bruised by what it could not break)
       if (b.E < 0.12 * b.E0 && b.stopped) {
         const hp = (b.stopped * 0.5) / (WALLS.jPerHp * k ** 3);
@@ -442,13 +463,27 @@ function stepSweep(ai, d, w, dt, b) {
   return true;
 }
 
+/**
+ * Is the way clear for its tail, raised from its hips H straight at the place (nothing built under
+ * the line on the way: else its tail would meet the wall below the place and stop there)?
+ */
+function tailClear(sim, w, H, at) {
+  const dx = at[0] - H[0], dz = at[2] - H[2];
+  const hd = Math.hypot(dx, dz);
+  if (hd < 0.5) return false;
+  const slope = (at[1] - H[1]) / hd;
+  for (let r = 0.4; r < hd - w.h * 0.75; r += w.h * 0.5) if (built(sim, w, w.voxelAt(H[0] + (dx / hd) * r, H[1] + slope * r - 0.15, H[2] + (dz / hd) * r))) return false;
+  return true;
+}
+
 /** Where the part of the tail at u (0 its root, 1 its tip) is, swung by angle a (as pose() draws it). */
 function tailAt(d, u, a, lift) {
   const { H, back, L } = tailFrame(d);
   const ang = a * u ** WALLS.bend;
   const c = Math.cos(ang), s = Math.sin(ang);
   const x = back[0] * c + back[2] * s, z = -back[0] * s + back[2] * c;
-  return [H[0] + x * L * u, H[1] + lift * u ** 1.5, H[2] + z * L * u]; // (held out level from its root: pose())
+  const cp = Math.cos(lift), sp = Math.sin(lift);
+  return [H[0] + x * L * u * cp, H[1] + L * u * sp, H[2] + z * L * u * cp]; // (held out straight from its root, raised by lift rad: pose())
 }
 
 /** The stroke from angle a0 to a1 this step: what the tail's parts meet. */

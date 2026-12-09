@@ -280,7 +280,11 @@ export function loadCheck(sim, owner, at) {
       for (let x = x0; x <= x1; x++) {
         const k = at3(x, y, z);
         if (cell[k] < 0) continue;
-        const held = y === y0 || (cutX0 && x === x0) || (cutX1 && x === x1) || (cutZ0 && z === z0) || (cutZ1 && z === z1) || w.flags[cell[k]] & F_ANCHOR;
+        // (what lies on the ground itself is held by it: the burnt timber of a hoarding at the wall's
+        // foot was found hanging at every look, and fell where it lay again and again, PLAN3 FA)
+        const under = cell[k] - w.nx;
+        const onGround = y > y0 && w.mat[under] && w.owner[under] !== owner && GROUND.test(MATERIALS[w.mat[under]].name);
+        const held = y === y0 || onGround || (cutX0 && x === x0) || (cutX1 && x === x1) || (cutZ0 && z === z0) || (cutZ1 && z === z1) || w.flags[cell[k]] & F_ANCHOR;
         if (!held) continue;
         cost[k] = 0;
         push(k);
