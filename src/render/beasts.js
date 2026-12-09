@@ -1575,6 +1575,14 @@ export function poseBeast(F, a, t, dt) {
   b.tail0.rotation.z = (sp === 'horse' || sp === 'cattle' ? 0.25 : 0.08) * swish;
   b.tail1.rotation.z = 0.15 * Math.sin(t * 1.3 + seed * 9 - 0.7);
   b.tail2.rotation.z = 0.12 * Math.sin(t * 1.3 + seed * 9 - 1.4);
+  // (a cow's or a horse's swat at the flies on its hindquarters: the simulation's swing, sim/insects.js a.tailSwish; the tip lags and whips)
+  if (Number.isFinite(a.tailSwish)) {
+    const k = a.swat ? 1 : 0.6;
+    b.tail0.rotation.z = a.tailSwish;
+    b.tail1.rotation.z = a.tailSwish * 0.55 * k + (1 - k) * b.tail1.rotation.z;
+    b.tail2.rotation.z = a.tailSwish * 0.45 * k + (1 - k) * b.tail2.rotation.z;
+    if (a.swat) b.tail0.rotation.x += 0.35 * Math.abs(a.tailSwish); // (lifted off the hocks as it swings)
+  }
   // the ears: now and then a flick
   const flick = Math.max(0, Math.sin(t * 0.7 + seed * 13)) ** 8;
   b.earL.rotation.z = 0.3 * flick;

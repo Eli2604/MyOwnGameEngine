@@ -100,6 +100,7 @@ import { MonkeyRenderer } from './monkeys.js';
 import { ApeRenderer } from './apes.js';
 import { SubmarineFx } from './submarine.js';
 import { AnimalRenderer } from './animals.js';
+import { InsectRenderer } from './insects.js';
 import { WireRenderer } from './wire.js';
 import { LooseRenderer } from './loose.js';
 import { FurnitureRenderer } from './furniture.js';
@@ -504,6 +505,7 @@ export class View {
     this.dragons = new DragonRenderer(this.root, this.flames);
     this.dogs = new DogRenderer(this.root); // working dogs: their fur, their gaits (render/dogs.js)
     this.animals = new AnimalRenderer(this.root); // cats, squirrels, rabbits, mice in fur, snakes in scales, birds in feathers: their gaits and acts (render/animals.js)
+    this.insectsR = new InsectRenderer(this.root); // bees round the flowers and their hive, flies round the herds, the dung and the dead (render/insects.js)
     this.seaLife = new SeaLifeRenderer(this.root); // sharks, fish schools, octopuses, jellyfish, crabs, rays; kelp, seagrass, coral (render/seaLife.js)
     this.cetaceans = new CetaceanRenderer(this.root); // dolphins and whales, their splashes, blows and rings (render/cetaceans.js)
     this.natureFx = new NatureFxRenderer(this.root); // a tsunami's flood, a meteor's fireball, a shower's streaks, a comet; the orbit camera shaken (render/natureFx.js, PLAN3 CZ)
@@ -1655,6 +1657,7 @@ export class View {
     this.surveilR?.setTier(P.name); // (the monitor feeds' size and rate: render/quality.js SURVEIL_QUALITY)
     this.passFluid?.setTier(P.name); // (a fluid wall's grid, its rings and dents: render/quality.js TIER_SECTIONS.passFluid)
     this.tyresR?.setTier(P.name); // (how near a tyre is squashed where it meets the ground, a rim's sparks: TIER_SECTIONS.tyres)
+    this.insectsR?.setTier(P.name); // (the bees and flies: how many, how near whole, specks, a shimmer: TIER_SECTIONS.insects)
     this.reflections?.setTier(P.name); // (every reflecting surface's level by distance, the planar budget, the probe: render/quality.js TIER_SECTIONS.reflect)
     // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
@@ -1919,6 +1922,9 @@ export class View {
     // (the camera: far animals think less often, sim/animals.js, and are drawn cheaply or not at all)
     if (this.world) this.world.eye = [this.camera.position.x, this.camera.position.y, this.camera.position.z];
     this.animals.update(this.world, this.time, dt, this.camera.position);
+    // the bees and the flies (sim/insects.js): their budget and reach by the tier, drawn by distance (render/insects.js)
+    if (this.world && this.preset?.name) this.world.insectTier = this.preset.name;
+    this.insectsR.update(this.world, this.time, this.cameraLocal(), { light: this.breath?.light ?? 1, px: this.pointScale() });
     // the weather on them: wet, mud, snow, sweat and the wind, a few times a second each; drips near the camera
     // the rain on what is made by hand (render/materials.js: wet, glossier, the porous darker; drying after)
     if (this.world) setMaterialWeather(sim?.weather ?? {}, { indoor: !!this.world.indoor || !!this.world.vacuum, dt });
