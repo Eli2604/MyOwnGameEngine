@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { particlesFor } from './particles.js';
 import { RigPointLight } from './lightRig.js';
 
@@ -115,7 +116,7 @@ export class BloodRenderer {
       const m = new THREE.InstancedMesh(plane, mat, MAX);
       m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
       m.count = 0;
-      m.frustumCulled = false;
+      cullDynamic(m);
       m.renderOrder = 2;
       this.meshes[kind] = m;
       this.group.add(m);
@@ -125,14 +126,14 @@ export class BloodRenderer {
     this.dropPos = new Float32Array(600 * 3);
     this.dropGeo.setAttribute('position', new THREE.BufferAttribute(this.dropPos, 3));
     this.drops = new THREE.Points(this.dropGeo, new THREE.PointsMaterial({ color: 0x6a0606, size: 0.025, sizeAttenuation: true }));
-    this.drops.frustumCulled = false;
+    cullDynamic(this.drops);
     this.group.add(this.drops);
     // tracers / muzzle flashes
     this.tracerGeo = new THREE.BufferGeometry();
     this.tracerPos = new Float32Array(40 * 6);
     this.tracerGeo.setAttribute('position', new THREE.BufferAttribute(this.tracerPos, 3));
     this.tracers = new THREE.LineSegments(this.tracerGeo, new THREE.LineBasicMaterial({ color: 0xffe0a0, transparent: true, opacity: 0.7 }));
-    this.tracers.frustumCulled = false;
+    cullDynamic(this.tracers);
     this.group.add(this.tracers);
     this.flash = new RigPointLight(0xffc070, 0, 6, 2);
     this.group.add(this.flash);

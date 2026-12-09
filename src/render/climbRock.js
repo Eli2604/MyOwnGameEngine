@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { prefetchHolds } from '../models/climbHolds.js';
 import { rockSDF, sdfNormal } from '../models/climbRock.js';
 import { material } from './pbr.js';
@@ -247,7 +248,7 @@ export class ClimbRockRenderer {
     if (!this.ropeMesh) {
       const geo = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).translate(0, 0.5, 0);
       this.ropeMesh = new THREE.InstancedMesh(geo, mat('rope', { color: 0xffffff, rough: 0.75, maps: false }), 256);
-      this.ropeMesh.frustumCulled = false;
+      cullDynamic(this.ropeMesh);
       this.ropeMesh.castShadow = true;
       this.root.add(this.ropeMesh);
       this.ropeTmp = { m: new THREE.Matrix4(), q: new THREE.Quaternion(), a: new THREE.Vector3(), d: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0), s: new THREE.Vector3(), c: new THREE.Color() };

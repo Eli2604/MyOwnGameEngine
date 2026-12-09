@@ -135,6 +135,7 @@ import { StirrerRenderer } from './stirrers.js';
 import { RopeRenderer } from './ropes.js';
 import { BodyWeatherFx } from './bodyWeatherFx.js';
 import { DetailCull } from './detailCull.js';
+import { Culling } from './culling.js';
 import { EdgeTrees, growTemplate } from './edgeTrees.js';
 import { cursor } from '../sim/events.js';
 import { RendererSet, renderersOf, gpuOf, sweepGpu, freeThing } from './rendererSet.js';
@@ -2078,6 +2079,12 @@ export class View {
       this.clouds.render(this.camera, db.x, db.y);
     } else this.clouds.ok = false;
     this.fitShadows();
+    // the culling (render/culling.js): the moving things' bounds for every pass's frustum test, and what the
+    // voxel world hides from the eye left out of the eye's draws (the shadow pass and the mirrors still draw it)
+    this.camera.updateMatrixWorld();
+    (this.culling ??= new Culling(this)).hook(this.scene, r, this.camera);
+    this.culling.update(this.world, this.camera, this.root, this.preset);
+    if (this.culling.debug) this.culling.overlay();
     // small things far off left out of this frame (render/detailCull.js; the tier's detailPx, shadowPx):
     // under a pixel or two not drawn, a few pixels across not drawn into the sun's map; put back after
     if (this.preset?.detailPx || this.preset?.shadowPx) {
@@ -2113,6 +2120,7 @@ export class View {
     } else r.render(this.scene, this.camera);
     this.waterMirror.finish();
     this.detailCull?.restore();
+    this.culling.finish();
     // overlay: flames, sparks, spray. After the volume (or AO) pass the screen has no depth
     // buffer, so the particles test against the scene depth texture themselves.
     const depth = useVolume ? this.volume.target.depthTexture : aoDepth;

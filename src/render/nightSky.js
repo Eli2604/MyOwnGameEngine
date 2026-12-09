@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { alwaysDrawn } from './culling.js';
 import { SKY_CLOUDS_GLSL } from './clouds.js';
 import { starCatalogue, bvToRgb, starMatrix, planets, galacticMatrix, limitingMag, meteorRates, pickMeteor, PLANETS } from '../sim/nightSky.js';
 import { tiersOf } from './quality.js';
@@ -222,7 +223,7 @@ export class NightSky {
     this.stars = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { ...uniforms, ...this.shared, ...this.starU }, vertexShader: STAR_VERT, fragmentShader: STAR_FRAG, transparent: true, depthWrite: false, fog: false }));
     this.stars.onBeforeRender = hook;
     this.stars.renderOrder = -2;
-    this.stars.frustumCulled = false;
+    alwaysDrawn(this.stars, 'the night sky: round the camera');
     group.add(this.stars);
     this.counts = {};
     for (const [k, T] of Object.entries(SKY_TIERS)) {
@@ -247,7 +248,7 @@ export class NightSky {
     this.meteorMesh = new THREE.Mesh(mg, new THREE.ShaderMaterial({ uniforms: { ...uniforms, ...this.shared }, vertexShader: METEOR_VERT, fragmentShader: METEOR_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide }));
     this.meteorMesh.onBeforeRender = hook;
     this.meteorMesh.renderOrder = -2;
-    this.meteorMesh.frustumCulled = false;
+    alwaysDrawn(this.meteorMesh, 'the night sky: round the camera');
     this.meteorMesh.visible = false;
     this.meteorMesh.userData.noAO = true;
     group.add(this.meteorMesh);
@@ -301,7 +302,7 @@ export class NightSky {
       const U = { ...this.uniforms, ...this.shared, ...this.auroraU, uOff: { value: (k - (T.aurora - 1) / 2) * 140 + (k % 2) * 40 }, uPhase: { value: k * 2.17 + 0.4 } };
       const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, vertexShader: AURORA_VERT, fragmentShader: AURORA_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
       m.onBeforeRender = this.hook;
-      m.frustumCulled = false;
+      alwaysDrawn(m, 'the night sky: round the camera');
       m.renderOrder = -2;
       m.userData.noAO = true;
       this.auroraGroup.add(m);

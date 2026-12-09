@@ -22,6 +22,7 @@ import { ropeDrawEnds } from '../ai/ropeLines.js';
 import { carriesCoil } from '../ai/ropeTeam.js';
 import { PACE } from '../ai/patrol.js';
 import { lod, updateEvery } from './lod.js';
+import { occludee, cullDynamic } from './culling.js';
 import { FlashlightPool } from './flashlights.js';
 import { PhysicsWorld as RigidWorld, VoxelGridCollider } from '../physics/index.js';
 import { zonePhysics } from '../sim/timeZones.js';
@@ -294,6 +295,7 @@ function prepareLod(f) {
   f.lodDt = 0;
   f.lodHidden = new Set();
   const skip = new Set([f.drone, f.goggles, f.ctrl, f.thermal, f.nade, f.flashHand, f.rope, f.flash, ...(f.zones ?? [])].filter(Boolean));
+  f.lodSkip = skip;
   const sphere = new THREE.Sphere();
   f.lodSmall = [];
   f.lodCasters = [];
@@ -312,6 +314,39 @@ function prepareLod(f) {
     for (const c of o.children) walk(c);
   };
   walk(f.group);
+}
+
+/**
+ * The skinned parts put on a figure after prepareLod (its kit, a beard, a coat's skirts, the anatomy's layers:
+ * operator/rig.js and kitGear.js make them never culled): culled with him, by the same sphere round the whole
+ * figure; and the sphere the culling looks at him by grown to hold what he holds. Called now and then by the
+ * culling (render/culling.js occludee's upkeep).
+ */
+const FIGURE_REACH = 1.4; // m from his hips: a man's body, whatever his pose
+const _reachS = new THREE.Sphere();
+const _reachV = new THREE.Vector3();
+function cullNewParts(f) {
+  const skip = f.lodSkip;
+  const hips = f.bones?.hips;
+  if (hips) _reachV.setFromMatrixPosition(hips.matrixWorld);
+  let reach = FIGURE_REACH;
+  const walk = (o) => {
+    if (skip?.has(o)) return;
+    if (o.isSkinnedMesh && o.frustumCulled === false) {
+      o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.9, 0), 2.2);
+      o.frustumCulled = true;
+      o.userData.cull = 'part';
+    } else if (hips && o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.visible && o.geometry?.attributes.position?.count) {
+      // (what he holds: a rifle, a pike, a banner reach further than his body: his sphere grown to hold them)
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      _reachS.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
+      const r = _reachS.center.distanceTo(_reachV) + _reachS.radius;
+      if (r > reach && r === r) reach = r;
+    }
+    for (const c of o.children) if (c.visible) walk(c);
+  };
+  walk(f.group);
+  if (f.lodPerson?.userData.occludee) f.lodPerson.userData.occludee.radius = Math.min(reach, 12);
 }
 
 /** What the lips say when a figure talks with no line of its own (a tavern's talk, a quay's): never heard, only seen. */
@@ -336,7 +371,8 @@ function lodBefore(f, e, k) {
   // the animation: every frame near, less often further off or out of view (staggered)
   // (a rider within ~40 m every frame: posed every other one his hands stayed where the bars were as
   // they turned, off the grips)
-  const every = f.lodState.inView ? (e.onBike && lv <= 1 ? 1 : updateEvery(lv, FIGURE_LOD.rates)) : FIGURE_LOD.rates.at(-1);
+  // (hidden behind the world, render/culling.js: as one out of view)
+  const every = f.lodState.inView && !f.lodPerson?.userData.occluded ? (e.onBike && lv <= 1 ? 1 : updateEvery(lv, FIGURE_LOD.rates)) : FIGURE_LOD.rates.at(-1);
   return every <= 1 || (lod.frame + k) % every === 0;
 }
 
@@ -910,6 +946,10 @@ export class EnemyRenderer {
       f.poolKey = loadout; // (the pool's key: given back, it goes to the next one of the bare body)
     }
     prepareLod(f);
+    // (behind a wall or a hill he is left out of the eye's draws: render/culling.js; a sphere round his hips, whatever his pose)
+    // (his body and what he wears and holds: the `person` under his group; his drone, his rope, what he threw are not his)
+    f.lodPerson = f.group.children.find((c) => c.name === 'person') ?? null;
+    if (f.lodPerson) occludee(f.lodPerson, { anchor: f.bones?.hips ?? null, center: [0, 0.95, 0], radius: FIGURE_REACH, kind: 'figure', upkeep: () => cullNewParts(f) });
     this.scene.add(f.group);
     return f;
   }
@@ -951,7 +991,7 @@ export class EnemyRenderer {
       for (const m of [mug, plate]) {
         m.count = 0;
         m.castShadow = true;
-        m.frustumCulled = false;
+        cullDynamic(m);
         m.name = 'handProps';
         this.scene.add(m);
       }

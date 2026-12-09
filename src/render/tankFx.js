@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { Puffs } from './flights.js';
 import { MATERIALS } from '../sim/materials.js';
 import { RigPointLight } from './lightRig.js';
@@ -57,7 +58,7 @@ export class TankFx {
       const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 8, 6), new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
       g.add(core, glow, head);
       g.visible = false;
-      for (const m of [core, glow, head]) m.frustumCulled = false;
+      for (const m of [core, glow, head]) cullDynamic(m);
       this.root.add(g);
       return { g, core, glow, head, shot: null, t0: 0 };
     });

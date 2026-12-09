@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { RigPointLight, requestLight } from './lightRig.js';
 import { adaptFlame } from './flameLook.js';
 import { particlesFor } from './particles.js';
@@ -79,7 +80,7 @@ export class SpellFx {
     // a target marked by laser for fire support (ai/fireSupport.js w.lasers): a faint red beam and its spot
     this.laserGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
     this.laser = new THREE.LineSegments(this.laserGeo, new THREE.LineBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0.55 }));
-    this.laser.frustumCulled = false;
+    cullDynamic(this.laser);
     this.root.add(this.laser);
     this.spot = new THREE.Mesh(ball, glowMat(0xff2a1a, 0.9));
     this.spot.scale.setScalar(0.06);

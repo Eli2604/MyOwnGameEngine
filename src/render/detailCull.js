@@ -43,7 +43,8 @@ export class DetailCull {
     const visit = (o) => {
       if (!o.visible) return;
       if ((o.isMesh || o.isInstancedMesh) && o.frustumCulled !== false) {
-        const bs = o.isInstancedMesh ? o.boundingSphere : o.geometry?.boundingSphere;
+        // (its own sphere where the culling gave it one: render/culling.js)
+        const bs = o.isInstancedMesh ? o.boundingSphere : (o.boundingSphere ?? o.geometry?.boundingSphere);
         if (bs) {
           st.looked++;
           S.copy(bs).applyMatrix4(o.matrixWorld);
