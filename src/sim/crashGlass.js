@@ -75,8 +75,8 @@ const wdir = (c, l) => {
 let seed = 12345;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
-/** n pieces of glass of kind K from points pick(), flung with vel(); into w.shards (the oldest lying ones make room). The cars' mirrors' too (sim/carMirrors.js). */
-export function spray(w, n, K, pick, vel, { kind = K.kind, size = K.size } = {}) {
+/** n pieces of glass of kind K from points pick(), flung with vel(); into w.shards (the oldest lying ones make room). The cars' mirrors' too (sim/carMirrors.js), a pot's and ice's (sim/contact.js: colour). */
+export function spray(w, n, K, pick, vel, { kind = K.kind, size = K.size, colour = null } = {}) {
   const S = (w.shards ??= []);
   for (let j = 0; j < n; j++) {
     if (S.length >= MAX_SHARDS) {
@@ -86,7 +86,7 @@ export function spray(w, n, K, pick, vel, { kind = K.kind, size = K.size } = {})
     const sz = size[0] + (size[1] - size[0]) * rnd() ** 1.6;
     S.push({
       p: pick(), v: vel(), rot: [rnd() * 6.3, rnd() * 6.3, rnd() * 6.3], spin: [(rnd() - 0.5) * 30, (rnd() - 0.5) * 30, (rnd() - 0.5) * 30],
-      size: sz, kind, bounce: K.bounce, colour: kind === 'cube' ? null : [0.8, 0.9, 0.92], shape: Math.floor(rnd() * 4), rest: false, age: 0,
+      size: sz, kind, bounce: K.bounce, colour: colour ?? (kind === 'cube' ? null : [0.8, 0.9, 0.92]), shape: Math.floor(rnd() * 4), rest: false, age: 0,
       mass: kind === 'cube' ? 2500 * sz ** 3 : 2500 * sz * sz * 0.5 * 0.005,
     });
   }

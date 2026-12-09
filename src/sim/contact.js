@@ -2,7 +2,6 @@ import { MATERIALS, MAT, mechanics } from './materials.js';
 import { contact as hertz } from '../audio/physics.js';
 import { groundTop, surfaceAt } from './groundContact.js';
 import { stampStrip, soleSink, MARK_GROUND } from './groundMarks.js';
-import { simRandom } from './rng.js';
 
 /**
  * One collision rule for every pair of things that meet (PLAN3 FD; TODO item 47): from the two
@@ -306,7 +305,9 @@ export function applyMarks(sim, r, at) {
     if (!w.decals) continue;
     const p = [at.point[0] + nrm[0] * 0.002, at.point[1] + nrm[1] * 0.002, at.point[2] + nrm[2] * 0.002];
     const rad = Math.max(0.03, Math.min(0.6, m.size / 2));
-    w.decals.push({ p, n: nrm.slice(), r: rad, kind: m.kind, t, seed: simRandom(), ...(TONE[m.kind] ? { tone: TONE[m.kind] } : {}), ...(m.depth ? { depth: m.depth } : {}) });
+    // (its turn from where it is, not the shared random stream: a mark does not shift what else happens)
+    const seed = (Math.abs(Math.sin(p[0] * 12.9898 + p[1] * 78.233 + p[2] * 37.719) * 43758.5453) % 1);
+    w.decals.push({ p, n: nrm.slice(), r: rad, kind: m.kind, t, seed, ...(TONE[m.kind] ? { tone: TONE[m.kind] } : {}), ...(m.depth ? { depth: m.depth } : {}) });
     if (w.decals.length > 900) w.decals.splice(0, w.decals.length - 900);
     w.decalVersion = (w.decalVersion ?? 0) + 1;
     n++;
