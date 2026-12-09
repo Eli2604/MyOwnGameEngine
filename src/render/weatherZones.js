@@ -324,7 +324,10 @@ export class FogBankRenderer {
       U.uZ.value[k].set(q.c[0], q.c[2], q.across[0], q.across[2]);
       U.uZ2.value[k].set(rx, rz, Math.max(0.01, p.edge / Math.min(rx, rz)), p.fog);
       const fh = p.fogHeight ?? 8;
-      U.uZ3.value[k].set(fh, Math.max(0.6, fh * 0.3), this.zoneTop(q), 0);
+      // (a cenote's humid air: it lies on the pool, as deep as the shaft; the sun's shafts in it: render/media.js uZ4)
+      const sh = Array.isArray(p.open);
+      U.uZ3.value[k].set(fh, sh ? fh * 0.9 : Math.max(0.6, fh * 0.3), sh ? p.base : this.zoneTop(q), 0);
+      U.uZ4?.value[k].set(sh ? p.base : 0, sh ? p.shafts ?? 0 : 0, sh ? p.open[0] : 0, sh ? p.open[1] : 0);
     });
     return true;
   }

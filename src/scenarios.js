@@ -1639,6 +1639,37 @@ export const SCENARIOS = {
       { type: 'candle', params: { height: 0.11, radius: 0.04, wax: 'beeswax', color: '#d8c58e' }, x: 6.55, z: 10.8, y: 1.7 },
     ],
   },
+  // the cenote (PLAN3 EZ): the island with a sinkhole in its limestone, the sea's water in it, a flooded passage out to the sea
+  cenote: {
+    name: 'Cenote: a sinkhole on the island (rain down its walls, the sun’s shafts in the pool, a jump from the rim, a flooded passage to the sea)',
+    description: 'A small island in a warm sea late in the morning, a shower just over. In its limestone a cenote (models/cenote.js): a round sinkhole 7 m across open to the sky, its rim overhanging, roots and vines hanging down its walls to the water, 3.5 m below the rim a clear pool 4.5 m deep. The pool is the sea’s own water (one water body: sim/waterBody.js waterAt; the tide moves it), and from its wall a flooded passage runs 12 m under the land, with a dog-leg in it, out to the sea: dark in its middle, the light at each end, damselfish in it. The weather shows in it (sim/cenote.js): in rain the water runs off the table of rock and pours over the lip in thin falls, the walls go dark and wet; after the rain the roots and vines drip for minutes, each drop a ring on the pool; mist hangs in the shaft, more in damp air, in the morning and when the sun warms the wet rock (Weather › Rain, Humidity, Time of day). With the sun high its shafts come down through the opening and the mist into the water, the caustics dancing in its patch on the pool’s floor (at noon it stands straight over the pool); early in the morning and in the evening the light climbs the wall and the pool lies in shade. A man runs to the rim and jumps in (the shared plunge: the splash and crown, the cavity and its rings, his air in bubbles), swims to the stair cut in the rock and climbs out; a diver in a scuba set goes down the stair, under, and through the passage to the sea and back, his bubbles gathering on its roof. Walk in at the rim: jump (walk off the edge), dive (C / Ctrl) to the passage’s mouth in the wall below the lip and swim through to the sea (W where you look; a torch: N), or take the stair. PLAN3 EZ.',
+    world: { size: [44, 13, 40], h: 0.25, ground: 'none' },
+    weather: w({ ambient: 29, humidity: 0.85, windSpeed: 1.5, windDir: 60, rain: 0, sunshine: 1, clouds: 0.15, time: 10.5, season: 'summer', day: 172, latitude: 20.6, waterClarity: 0.97 }),
+    timeScale: 1,
+    // (from over the rim by the stair's head, down into the shaft: the pool, the sun's patch in it, the hanging roots)
+    view: { camera: [26.8, 12.6, 25.6], target: [19.6, 6.4, 18.6] },
+    walkStart: { p: [24.6, null, 20.9], yaw: 1.28 },
+    objects: [
+      // the island (models/island.js), its cenote a little north-west of its middle, the passage out under its north shore;
+      // the table still holds the shower (cenoteWet: the drips off the roots and vines, the mist)
+      { type: 'island', params: { width: 44, depth: 40, seaLevel: 6, hill: 4, plateau: 1.2, canal: false, pond: false, hut: false, catacombs: '', boatTo: '', pierLength: 5, cenote: true, cenoteWet: 1, seed: 5 }, x: 22, z: 20 },
+      // what grows round the rim: a strangler fig and a kapok (their roots go down the walls), palms, bananas, ferns
+      { type: 'tree', params: { species: 'fig', height: 6.5, crownRadius: 3.4, seed: 3 }, x: 14.6, z: 21.4, y: 'auto' },
+      { type: 'tree', params: { species: 'kapok', height: 8, crownRadius: 3.2, seed: 7 }, x: 17.2, z: 25.6, y: 'auto' },
+      { type: 'tree', params: { species: 'palm', height: 5.2, crownRadius: 1.9, seed: 2 }, x: 26.4, z: 22.6, y: 'auto' },
+      { type: 'tree', params: { species: 'palm', height: 4.4, crownRadius: 1.7, seed: 5 }, x: 24.2, z: 12.6, y: 'auto' },
+      { type: 'tree', params: { species: 'banana', height: 2.6, crownRadius: 1.2, seed: 4 }, x: 15.4, z: 15.2, y: 'auto' },
+      { type: 'tree', params: { species: 'treeFern', height: 2.4, crownRadius: 1.3, seed: 6 }, x: 20.8, z: 13.4, y: 'auto' },
+      { type: 'tree', params: { species: 'fern', height: 0.8, crownRadius: 0.7, seed: 8 }, x: 16.2, z: 18.2, y: 'auto' },
+      { type: 'tree', params: { species: 'fern', height: 0.7, crownRadius: 0.6, seed: 9 }, x: 22.4, z: 14.6, y: 'auto' },
+      { type: 'tree', params: { species: 'palm', height: 6, crownRadius: 2, seed: 11 }, x: 33, z: 27, y: 'auto' },
+      { type: 'tree', params: { species: 'palm', height: 5, crownRadius: 1.8, seed: 12 }, x: 9.5, z: 28.5, y: 'auto' },
+      // the one who jumps (sim/cenote.js jumpIn: again every 45 s) and the cave diver (caveDive: through the passage and back)
+      { type: 'actor', params: { act: 'jumpIn', delay: 5, every: 45, dress: 'civilian' }, x: 26.3, z: 16.8, y: 'auto', rotation: 200 },
+      { type: 'actor', params: { act: 'caveDive', delay: 2, every: 30, dress: 'civilian' }, x: 23.6, z: 27.2, y: 'auto', rotation: 60 },
+      { type: 'animal', params: { species: 'gull', count: 3, range: 14, seed: 4 }, x: 12, z: 6 },
+    ],
+  },
   droneCamp: {
     name: 'Military camp: drone operations desk',
     description: 'A camp with a swarm of drones flown by the group logic of the drones repo (vendor/drones); a drone operator walks to his desk with a monitor per drone and a tactical map; jammers cut the link to the camp or GNSS.',

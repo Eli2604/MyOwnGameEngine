@@ -45,6 +45,7 @@ import { ClimbRockRenderer } from './climbRock.js';
 import { LitterRenderer } from './litter.js';
 import { RainPuddleRenderer } from './rainPuddles.js';
 import { UnderseaDressing } from './underseaDressing.js';
+import { CenoteRenderer } from './cenote.js';
 import { updateClouds, CloudRenderer, setCloudLight, setCloudFlash, CLOUD_UNIFORMS } from './clouds.js';
 import { cloudCover, stormCoreNear } from '../sim/clouds.js';
 import { nightLook, exposureAt } from './nightLight.js';
@@ -363,6 +364,7 @@ export class View {
     this.climbRocks = new ClimbRockRenderer(this.root); // climbing rocks, their faces fine (models/climbRock.js)
     this.litter = new LitterRenderer(this.root); // fallen leaves and petals, flying and lying (sim/foliage.js)
     this.undersea = new UnderseaDressing(this.root); // kelp, sea grass and coral standing on their beds (the CW grounds)
+    this.cenoteR = new CenoteRenderer(this.root); // a cenote's roots and vines, the pours over its lip, the sun in its pool (render/cenote.js; PLAN3 EZ)
     this.rainPuddles = new RainPuddleRenderer(this.root); // rain water standing on the ground (sim/rainPuddles.js)
     this.windowsR = new WindowRenderer(this.root); // windows: frames, panes, shards (sim/windows.js)
     this.glassLight = new GlassLight(this.root); // the sun through the windows' glass on the floor, its shafts in dusty or misty air (PLAN3 DM)
@@ -557,7 +559,7 @@ export class View {
         this.props.setWorld(w);
       },
     });
-    plain('webs', 'litter', 'rainPuddles', 'undersea', 'windowsR', 'glassLight', 'fogBanks', 'lampsR', 'surveilR', 'commandWallR', 'laserR', 'soldierFx', 'catapultR', 'flowersR');
+    plain('webs', 'litter', 'rainPuddles', 'undersea', 'cenoteR', 'windowsR', 'glassLight', 'fogBanks', 'lampsR', 'surveilR', 'commandWallR', 'laserR', 'soldierFx', 'catapultR', 'flowersR');
     R.add('coverR', { dispose: () => this.coverR?.dispose?.() }, { setWorld: (w) => (this.coverR ??= new GroundCoverRenderer(this.root, this.trees.windU)).setWorld(w) });
     // a shore's marram tufts, wrack and shells (render/shore.js; models/beach.js beachShore)
     R.add('shoreR', { dispose: () => this.shoreR?.dispose?.() }, {
@@ -1295,6 +1297,11 @@ export class View {
     if (d.lengthSq() < 1e-9) d.set(0.6, 1.2, 0.4);
     setWaterSun(d, this.sun.color, this.dark ? 0 : this.sun.intensity / 2.4);
     if (!this.world) return;
+    // a cenote: what hangs in it, its pours, the sun's patch in its pool and the dark of its passage (render/cenote.js)
+    if (this.cenoteR.items.length) {
+      const l = d.length() || 1;
+      this.cenoteR.update(this.time, { sunDir: [d.x / l, d.y / l, d.z / l], noShadows: !this.preset?.shadows });
+    }
     this.inland.update(dt, this.waterWeather);
     // the waves of bodies moving through the water round where the eye looks, the blood in it (render/waterFx.js)
     {

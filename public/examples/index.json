@@ -1224,6 +1224,22 @@
    "bytes": 3499
   },
   {
+   "id": "cenote",
+   "title": "Cenote: a sinkhole on the island (rain down its walls, the sun’s shafts in the pool, a jump from the rim, a flooded passage to the sea)",
+   "category": "Weather, ground and water",
+   "thumbnail": "cenote/thumbnail.svg",
+   "scene": "cenote.scene.json",
+   "scenes": [
+    "cenote.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A small island in a warm sea late in the morning, a shower just over. In its limestone a cenote (models/cenote.js): a round sinkhole 7 m across open to the sky, its rim overhanging, roots and vines…",
+   "showcase": "cenote",
+   "bytes": 7584
+  },
+  {
    "id": "carrier",
    "title": "Carrier, islands and a spaceship",
    "category": "Other examples",

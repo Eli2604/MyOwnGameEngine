@@ -4,6 +4,7 @@ import { groundTop } from './groundContact.js';
 import { laserCut } from './laserCutter.js';
 import { emitSound } from '../ai/perception.js';
 import { portraitStep } from '../models/portrait.js';
+import { jumpIn, caveDive } from './cenote.js';
 
 /**
  * Acts (PLAN2 G): what a man does step by step, the AI holding off him meanwhile (e.actTask:
@@ -19,6 +20,7 @@ import { portraitStep } from '../models/portrait.js';
  *  - spearThrust, spearThrow, shootBow: a spearman's thrust at a man in reach, his spear thrown, an
  *    archer's arrow (sim.shootArrow).
  *  - laserCut: the cutter held to a wall, cutting along a line (sim/laserCutter.js).
+ *  - jumpIn, caveDive (sim/cenote.js): a jump from a cenote's rim into its pool; a dive through its flooded passage to the sea and back.
  * e.act: { kind, steps, k (the step), t (in it), done }.
  */
 export const C4 = { kg: 0.5, joulesPerKg: 6.7e6, safe: 12 };
@@ -127,7 +129,9 @@ function actorTarget(e) {
   return [h[0] + tz * s + tx * c, h[1] + ty, h[2] + tz * c - tx * s];
 }
 
-/** The actors of a scene: each starts his act when it is time (a spear, a bow: again and again). */
+/** The acts done again and again (every `every` s): the others once. */
+const AGAIN = ['spear', 'bow', 'jumpIn', 'caveDive'];
+/** The actors of a scene: each starts his act when it is time (a spear, a bow, a jump, a dive: again and again). */
 export function stepActors(sim, dt) {
   const w = sim.world;
   const t = w.time ?? 0;
@@ -144,7 +148,7 @@ export function stepActors(sim, dt) {
       continue;
     }
     if (t < R.delay || (e.act && !e.act.hold)) continue;
-    if (R.started && !['spear', 'bow'].includes(R.act)) {
+    if (R.started && !AGAIN.includes(R.act)) {
       // (bound: cut free after a while, and bound again)
       if (R.act === 'bound' && e.bound && t - R.started > 20) cutFree(sim, e);
       else if (R.act === 'bound' && !e.bound && t - R.started > 26) (R.started = t), bind(sim, e, 'cord');
@@ -166,6 +170,11 @@ export function stepActors(sim, dt) {
       const dummy = { p: [T[0], T[1] - 1.2, T[2]], health: 100 };
       spearThrust(sim, e, dummy);
     } else if (R.act === 'bow') shootBow(sim, e, T);
+    else if (R.act === 'jumpIn' || R.act === 'caveDive') {
+      // (the cenote nearest where he stood: sim/cenote.js)
+      const C = (w.cenotes ?? []).reduce((b, c) => (!b || Math.hypot(c.c[0] - R.home[0], c.c[2] - R.home[2]) < Math.hypot(b.c[0] - R.home[0], b.c[2] - R.home[2]) ? c : b), null);
+      if (C) (R.act === 'jumpIn' ? jumpIn : caveDive)(sim, e, C);
+    }
   }
 }
 

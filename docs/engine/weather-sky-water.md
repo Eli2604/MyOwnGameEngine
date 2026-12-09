@@ -1373,6 +1373,44 @@ surface's shader and the one perception.
 - The squad's men knocked into the water by other means than a throw (a fall off a deck, a slip) still settle
   to the swimming level as before.
 
+## A cenote (models/cenote.js, sim/cenote.js; PLAN3 EZ)
+
+A sinkhole in an island's limestone with the sea's water in it and a flooded passage out to the sea
+(`?scenario=cenote`; the `island` model's `cenote`, `cenoteX`, `cenoteZ`, `cenoteRadius`, `cenoteRim`,
+`cenoteDepth`, `cenoteHeading`, `cenoteBend`, `cenoteFish`, `cenoteWet`). It adds no water, weather or
+renderer of its own kind: each part goes through the shared one.
+
+| what | whose it is |
+|---|---|
+| the pool, the passage's water | the sea's (`waterAt`: kind `sea`); under the land `waterAt(…, { from })`, or `floodedAt(w, x, z)` → `{ kind: 'cave', surface (the roof), bed, depth, level, cave: true }` |
+| the pool's surface | render/ocean.js (its `uStill` region: a third of the swell, no swash) |
+| a jump's splash, cavity, bubbles | `startPlunge` / `intoWater` (sim/waterBody.js) |
+| drops off the roots, the pours' feet | `w.drips` (render/rain.js, as the eaves'), `pressCavity` (the wave field) |
+| the mist and the sun's shafts | a weather zone (`C.zone`: `fog`, `shafts`, `base`, `open: [rim, radius]`) in the media pass (render/media.js `uZ4`) |
+| the sun's patch, the caustics, the passage's dark | render/waterSurface.js `setWaterCenote`, `addUnderwater` (`uWCen`, `uWCenSun`, `uWCaveA`, `uWCaveB`) |
+| the roots and vines, the pours | render/cenote.js `CenoteRenderer` (two meshes, `cullStatic`) |
+| the jumper, the diver | sim/acts.js actors (`jumpIn`, `caveDive`) |
+| the fish | sim/seaLife.js (three areas the island brings; a school's `roam`) |
+
+`world.cenotes[i]`: `{ c (the pool's middle on the sea's level), r (the opening), rBelow (the pool under the
+lip), rim, floor, roof, sea, width, dir, path (the passage's middle line, a point a metre, from the pool's
+middle out past the exit), mouth, middle, exit, length (m under rock), jump, stairTop, stairFoot, stairLow,
+zone, wx }`.
+
+`C.wx` (sim/cenote.js `stepCenotes`, `CENOTE_WX`): `store` (mm of rain the table holds), `run` (l/s into the
+shaft while it rains), `drip` (l/s dripping after), `wet` (0..1 the walls), `mist` (0..1), `sun { lit, spot,
+floor, elevation, strength }`, `drips [{ x, y, z, to, rate }]`, `streams [{ a, x, z, top, w, flow }]`.
+
+- `cenoteSites(C)`: the hangers (roots, vines) and the lip's low places, seeded: the simulation's drips and
+  the renderer's meshes are the same sites.
+- `sunInCenote(C, sunDir)`: the share of the opening's disc of sunlight that lands on the water, where its
+  patch lies on the water and (refracted, n 1.333) on the floor.
+- `cenoteAt(w, p)`, `inPassage(C, x, z)`: which cenote a point is in.
+- `jumpIn(sim, e, C, o)`, `caveDive(sim, e, C, o)`: the acts (C.jumps, C.dives count them; C.lastJump).
+
+Tiers: render/quality.js `cenote` (0..3: what hangs, the pours, the drops; render/cenote.js `CENOTE_TIERS`).
+Limits: PLAN3 EZ "Left".
+
 ## Known limits
 
 - Moving through water and blood in it (PLAN3 DD): the wave field has no dispersion, so a fast body's

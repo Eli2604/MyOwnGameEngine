@@ -406,6 +406,9 @@ float oceanRise(vec2 xz) {
 export class Ocean {
   constructor() {
     this.uniforms = {
+      // a sheltered water of the sea's inside the land (a cenote's pool, models/cenote.js): x, z, radius, 1: there the
+      // swell is only felt (a third of it) and no swash runs up its walls
+      uStill: { value: new THREE.Vector4(0, 0, 0, 0) },
       uTime: SEA_WAVES.uTime,
       uWaves: SEA_WAVES.uWaves,
       uSteep: SEA_WAVES.uSteep,
@@ -501,6 +504,8 @@ export class Ocean {
     this.mesh = mesh;
     const s = world.sea;
     const [x0, z0, x1, z1] = s.box;
+    const cn = world.cenotes?.[0];
+    this.uniforms.uStill.value.set(cn?.c[0] ?? 0, cn?.c[2] ?? 0, cn ? cn.rBelow + 1.5 : 0, cn ? 1 : 0);
     this.uniforms.uHasHole.value = x1 - x0 > 0.01 && z1 - z0 > 0.01 ? 1 : 0;
     this.uniforms.uHole.value.set(x0, z0, x1, z1);
     // a drawn ship round the simulated slice (render/hull.js): its waterline, for the foam
@@ -808,6 +813,7 @@ export class Ocean {
       Object.assign(shader.uniforms, U, WATER_UNIFORMS);
       const common = /* glsl */ `
 uniform float uTime, uSteep, uHs, uWind, uRain, uGrey, uLevel, uHasHole;
+uniform vec4 uStill;
 uniform vec2 uDir, uSeaOrigin;
 uniform vec4 uWaves[${MAX_WAVES}];
 uniform vec3 uSky;
@@ -1021,9 +1027,12 @@ vec3 oD = oWaves(oW.xz, oDamp(oW.xz, oDep) * (1.0 - oIce(oW.xz)), oN);
 // drains back (render/oceanShore.js): the surface lifted onto the sand under it, sunk under the sand
 // past its front (hidden), the waves and their sway fading out into it
 float oSwB = 0.0;
+// (a cenote's pool: the sea's swell only felt in it, no swash up its walls)
+bool oStill = uStill.w > 0.5 && distance(oW.xz, uStill.xy) < uStill.z;
+if (oStill) oD *= 0.3;
 {
   float e = oElev(oW.xz);
-  if (uWSwash.w > 0.5 && e > -0.45 && e < 1.2) {
+  if (!oStill && uWSwash.w > 0.5 && e > -0.45 && e < 1.2) {
     float y = oSwash(e, swashAt(oW.xz, uTime), oSwB);
     oD.xz *= 1.0 - oSwB;
     oD.y = mix(oD.y, y, oSwB);

@@ -621,6 +621,16 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
       fall: F && { ...F, lip: toWorld(...F.lip), dir: dirToWorld(F.dir), across: dirToWorld(F.across), pool: toWorld(...F.pool), ledge: F.ledge && { ...F.ledge, y: oy + F.ledge.y, ceil: oy + F.ledge.ceil, mid: toWorld(...F.ledge.mid) } },
     });
   }
+  // a cenote (models/cenote.js): its shaft, pool and passage in the world; the humid air in its shaft a weather zone of
+  // its own (the mist the sun's shafts show in: sim/cenote.js drives it, render/media.js draws it)
+  for (const cn of built.cenotes ?? []) {
+    const P3 = (q) => toWorld(q[0], q[1], q[2]);
+    const C = { ...cn, owner: ownerIndex, c: P3(cn.c), dir: dirToWorld(cn.dir), path: cn.path.map(P3), rim: oy + cn.rim, floor: oy + cn.floor, roof: oy + cn.roof, sea: oy + cn.sea };
+    for (const k of ['mouth', 'middle', 'exit', 'jump', 'stairTop', 'stairFoot', 'stairLow']) C[k] = P3(cn[k]);
+    C.zone = { cenote: true, owner: ownerIndex, c: [C.c[0], C.sea, C.c[2]], across: [1, 0, 0], params: { width: 2 * C.rBelow + 1, depth: 2 * C.rBelow + 1, edge: 1.2, rain: -1, hail: -1, hailSize: -1, fog: 0.12, fogHeight: C.rim - C.sea + 1.5, windSpeed: -1, temperature: -99, dust: -1, shafts: 1, base: C.sea, open: [C.rim, C.r] } };
+    (world.weatherZones ??= []).push(C.zone);
+    (world.cenotes ??= []).push(C);
+  }
   for (const m of built.mills ?? []) (world.mills ??= []).push({ omega: 0, angle: 0, ...m, owner: ownerIndex, p: toWorld(...m.p), axis: dirToWorld(m.axis) });
   for (const lo of built.loose ?? []) {
     const p = toWorld(...lo.p);
