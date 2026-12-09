@@ -435,6 +435,8 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   });
   // lines and hanging cloth (sim/hangingCloth.js: the one line simulation's nets in world.lines): a washing line and its wash
   if (built.lines?.length || built.cloths?.length) addBuiltNets(world, built, toWorld, dirToWorld, ownerIndex);
+  // what catches cloth (sim/lines.js snags: a nail in a post, a branch): its point in the world
+  for (const s of built.snags ?? []) (world.snags ??= []).push({ ...s, p: toWorld(...s.p), owner: ownerIndex });
   for (const s of built.inertSystems ?? []) world.inertSystems.push({ ...s, p: toWorld(...s.p), fired: false });
   // a window (models/window.js): its params and its place (origin at its sill's middle, across it, out of it: sim/windows.js)
   // a weather zone (models/weatherZone.js): its settings and its place (sim/weatherZones.js)

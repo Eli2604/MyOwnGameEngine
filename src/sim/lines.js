@@ -120,6 +120,7 @@ export const CLOTHS = {
   polyester: { gsm: 0.12, strength: 7e3, stretch: 2e4, bend: 2e-5, drag: 1.3, wetStrength: 0, color: '#c84a3a' },
   leather: { gsm: 1.2, strength: 1.5e4, stretch: 5e4, bend: 3e-3, drag: 1.2, wetStrength: -0.1, color: '#6a4a2a' },
   pvc: { gsm: 0.65, strength: 1.2e4, stretch: 2e4, bend: 6e-4, drag: 1.2, wetStrength: 0, color: '#3a5a8a' }, // (a tarpaulin, a strip curtain)
+  beads: { gsm: 1.1, strength: 5e3, stretch: 3e4, bend: 1e-6, drag: 0.5, wetStrength: 0, color: '#b0763a' }, // (strings of beads: a bead curtain's strands)
   denim: { gsm: 0.45, strength: 1.6e4, stretch: 5e4, bend: 3e-4, drag: 1.3, wetStrength: 0.1, color: '#34495e' },
 };
 /** What a cloth's cut takes per tool (1: through; a blade, a shard, fire: through any cloth; a round weakens the threads round its hole). */
@@ -135,9 +136,11 @@ export const LINE_TIERS = tiersOf('lines');
  * Hanging cloth by tier (render/quality.js TIER_SECTIONS.hangCloth): sim (m: simulated within),
  * sway (m: past sim it only sways, past this it is still), points (the most cloth points stepped a
  * step: the nearest first, the rest sway), fray (m: the frayed threads drawn within), holes (a
- * cloth's round holes kept).
+ * cloth's round holes kept), sub (its small steps a step: fewer, a little more give across it).
  */
 export const CLOTH_TIERS = tiersOf('hangCloth');
+/** The steps a cloth takes to settle as it was hung: no pin lets go, nothing rips under load before. */
+const SETTLE = 40;
 /** How long (steps) a stirred cloth is simulated whatever its distance or calm. */
 const STIR = 240;
 /** Why a constraint went (net.why). */
@@ -515,6 +518,17 @@ function windInto(env, p, out) {
 const _p = [0, 0, 0], _wv = [0, 0, 0];
 const NONE = [];
 
+/** The constraints at each point (not the bending ones): { at (n + 1 offsets), c (the constraints) }, worked out once. */
+export function adjOf(N) {
+  if (N._adj) return N._adj;
+  const at = new Int32Array(N.n + 1);
+  for (let c = 0; c < N.nc; c++) if (N.flag[c] !== 2) at[N.a[c * 2] + 1]++, at[N.a[c * 2 + 1] + 1]++;
+  for (let k = 0; k < N.n; k++) at[k + 1] += at[k];
+  const cs = new Int32Array(at[N.n]), fill = at.slice(0, N.n);
+  for (let c = 0; c < N.nc; c++) if (N.flag[c] !== 2) (cs[fill[N.a[c * 2]]++] = c), (cs[fill[N.a[c * 2 + 1]]++] = c);
+  return (N._adj = { at, c: cs });
+}
+
 /** A net's box [x0, y0, z0, x1, y1, z1] (kept until it next moves; fresh: worked out now). */
 export function boxOf(N, fresh = false) {
   const B = (N._box ??= [0, 0, 0, 0, 0, 0]);
@@ -636,6 +650,8 @@ export function stepNet(N, dt, env = {}) {
     if (near.length || boxes.length || caps.length) N.asleep = false;
   }
   if (snags.length) catchOn(N, snags, dt);
+  // (what it lies over: its own still boxes, a tarpaulin's load)
+  if (N.boxes) boxes = boxes.length ? boxes.concat(N.boxes) : N.boxes;
   // (asleep: woken by heat under it now and then, a fire lit by it)
   if (N.asleep && env.tempAt && (N._tick = (N._tick ?? 0) + 1) % 30 === 0) {
     for (const k of [0, N.n >> 1, N.n - 1]) {
@@ -651,10 +667,23 @@ export function stepNet(N, dt, env = {}) {
   const fresh = !N._gy;
   const gy = (N._gy ??= new Float64Array(n));
   const gt = (N._gt = (N._gt ?? -1) + 1);
+  const groundTop = N.groundTop ?? Infinity;
   for (let k = 0; k < n; k++) {
     if (!fresh && N.still < 2 && (k + gt) % GROUND_EVERY) continue;
     if (N.w0[k] === 0 && !fresh) continue;
-    gy[k] = env.ground ? env.ground(x[k * 3], x[k * 3 + 2], x[k * 3 + 1] + 0.3) ?? -Infinity : env.floor ?? -Infinity;
+    // (a hung cloth: nothing above its own hem is ground to it: not its rail, not the bar it hangs from)
+    if (!env.ground) {
+      gy[k] = env.floor ?? -Infinity;
+      continue;
+    }
+    const from = Math.min(x[k * 3 + 1] + 0.3, groundTop);
+    const g = env.ground(x[k * 3], x[k * 3 + 2], from) ?? -Infinity;
+    // (read from inside something solid, the coarse voxels of what it hangs by or lies over: not its ground; the lowest ground it has found stands in)
+    if (g > from + 1e-6) gy[k] = N._glow ?? -Infinity;
+    else {
+      gy[k] = g;
+      if (g > -Infinity && !(g > N._glow)) N._glow = g;
+    }
   }
   const isLine = N.type === 'line';
   const K = N.kind;
@@ -731,8 +760,11 @@ export function stepNet(N, dt, env = {}) {
     // a line's segments: solved together (a direct solve along the chain: a heavy load on a light
     // rope, a stiff steel cable converge in one go); then the rest (bending, cloth) one pass each
     for (const ch of N.chains) solveChain(N, h2, ch.p, ch.c);
+    const odd = !isLine && (s & 1) === 1;
     for (let c = 0; c < nc; c++) {
       if (broken[c] || inChain[c]) continue;
+      // (a cloth's bending: every other pass holds its folds open as well)
+      if (odd && flag[c] === 2) continue;
       const i = a[c * 2], j = a[c * 2 + 1];
       const wi = w[i], wj = w[j];
       const ws = wi + wj;
@@ -886,15 +918,23 @@ export function stepNet(N, dt, env = {}) {
   // tension (N): the last substep's multipliers
   for (let c = 0; c < nc; c++) N.T[c] = broken[c] || flag[c] === 2 ? 0 : Math.max(0, -lam[c]) / h2;
   // the pins' loads, and the ones that let go
+  const adj = adjOf(N);
   for (const [i, P] of N.pins) {
     let F = 0;
-    for (let c = 0; c < (isLine ? N.nSeg : N.structEnd); c++) if (!broken[c] && (a[c * 2] === i || a[c * 2 + 1] === i)) F = Math.max(F, N.T[c]);
+    for (let q = adj.at[i]; q < adj.at[i + 1]; q++) {
+      const c = adj.c[q];
+      if (c < (isLine ? N.nSeg : N.structEnd) && !broken[c] && N.T[c] > F) F = N.T[c];
+    }
     P.F = F;
-    if (P.strength > 0 && F > P.strength) {
+    // (cloth: its load over two steps, one step's jolt does not pull it off; nor while it settles as hung)
+    const Fs = isLine ? F : 0.5 * (F + (P.Fp ?? F));
+    P.Fp = F;
+    if (P.strength > 0 && Fs > P.strength && (isLine || (N._moved ?? 0) > SETTLE)) {
       N.pins.delete(i);
       N.events.push({ type: N.type === 'cloth' ? 'clothPinPulled' : 'lineAnchorPulled', i, F, pos: P.q?.slice?.() ?? null });
     }
   }
+  if (N.rail) slideRings(N);
   // heat (the world's temperatures), damage by heat, and the breaks
   heatAndBreak(N, dt, env);
   N._moved = (N._moved ?? 0) + 1;
@@ -906,6 +946,52 @@ export function stepNet(N, dt, env = {}) {
   if (moved < 2e-5 * sub && !env.windOn && !pinMoved && hot < (env.ambient ?? 20) + 60) {
     if (++N.still > 90) N.asleep = true;
   } else N.still = 0;
+}
+
+/**
+ * A curtain on its rail (net.rail: { a, u (the rail's start and unit direction), length, rings: [{ k
+ * (its point), s (m along the rail), fixed }] in order along it, gap (the cloth between two rings, m) }):
+ * each ring runs along the rail after the cloth hanging under it (drawn aside by a hand, pushed by a
+ * body: the curtain gathers and stays where it was left), never past its neighbours, never farther
+ * from them than the cloth between them reaches.
+ */
+export function slideRings(N) {
+  const R = N.rail, x = N.x, c = N.cols;
+  let moved = false;
+  for (let q = 0; q < R.rings.length; q++) {
+    const g = R.rings[q];
+    const P = N.pins.get(g.k);
+    if (!P) continue; // (pulled off its ring)
+    if (g.fixed) continue;
+    const b = g.k + c;
+    const d = (x[b * 3] - x[g.k * 3]) * R.u[0] + (x[b * 3 + 1] - x[g.k * 3 + 1]) * R.u[1] + (x[b * 3 + 2] - x[g.k * 3 + 2]) * R.u[2];
+    const slack = R.slack ?? 0.012;
+    let s = g.s;
+    if (d > slack) s += (d - slack) * 0.5;
+    else if (d < -slack) s += (d + slack) * 0.5;
+    // (between its neighbours: a ring's width apart at least, the cloth between them at most)
+    const lo = q > 0 ? R.rings[q - 1].s + (R.min ?? 0.012) : 0, hi = q < R.rings.length - 1 ? R.rings[q + 1].s - (R.min ?? 0.012) : R.length;
+    const lo2 = q > 0 ? R.rings[q - 1].s : -Infinity, hi2 = q < R.rings.length - 1 ? R.rings[q + 1].s : Infinity;
+    s = Math.max(lo, Math.min(hi, s));
+    s = Math.max(hi2 - R.gap, Math.min(lo2 + R.gap, s));
+    s = Math.max(0, Math.min(R.length, s));
+    if (Math.abs(s - g.s) < 1e-5) continue;
+    g.s = s;
+    P.at[0] = R.a[0] + R.u[0] * s;
+    P.at[1] = R.a[1] + R.u[1] * s;
+    P.at[2] = R.a[2] + R.u[2] * s;
+    moved = true;
+  }
+  if (moved) R.moved = (R.moved ?? 0) + 1;
+  return moved;
+}
+/** How far a curtain on a rail is drawn open (0: spread over its rail as hung .. 1: gathered as far as its rings go). */
+export function drawnOpen(N) {
+  const R = N.rail;
+  if (!R?.rings.length) return 0;
+  const n = R.rings.length;
+  const span = Math.abs(R.rings[n - 1].s - R.rings[0].s), full = R.span0 ?? span, least = (n - 1) * (R.min ?? 0.012);
+  return Math.max(0, Math.min(1, (full - span) / Math.max(1e-6, full - least)));
 }
 
 /** A cloth's normals (one a point, from its neighbours) into N._nrm. */
@@ -1017,6 +1103,8 @@ function heatAndBreak(N, dt, env) {
   const H = isLine ? K.heat ?? {} : { burn: 300 };
   const amb = env.ambient ?? 20;
   let worst = -1, worstK = 1, rips = 0;
+  const Tp = isLine ? null : (N._Tp ??= new Float32Array(N.nc));
+  const settling = !isLine && (N._moved ?? 0) <= SETTLE;
   for (let c = 0; c < N.nc; c++) {
     if (N.broken[c] || N.flag[c] === 2) continue;
     const i3 = a[c * 2] * 3, j3 = a[c * 2 + 1] * 3;
@@ -1040,13 +1128,16 @@ function heatAndBreak(N, dt, env) {
       continue;
     }
     if (!(N.strength[c] > 0)) continue;
-    const k = N.T[c] / Math.max(1e-6, N.strength[c] * strengthLeft(N, c));
-    if (k <= 1) continue;
+    // (cloth: its load over two steps, a jolt of one step does not rip it; nor while it settles as hung)
+    const Tc = isLine ? N.T[c] : 0.5 * (N.T[c] + Tp[c]);
+    const k = Tc / Math.max(1e-6, N.strength[c] * strengthLeft(N, c));
+    if (k <= 1 || settling) continue;
     if (!isLine && rips < 3) (part(N, c, 'load'), rips++);
     else if (k > worstK) (worst = c), (worstK = k);
   }
   // (a line parts at its weakest point under the load, once: the load is off it then)
   if (isLine && worst >= 0) part(N, worst, 'load');
+  if (Tp) Tp.set(N.T);
   N._tick = (N._tick ?? 0) + 1;
 }
 
@@ -1091,11 +1182,8 @@ export function part(N, c, why = 'load') {
     N.events.push({ type: 'lineParted', kind: N.kindName, family: K.family, why, T, whip: v, danger: v > 12, fray: K.family === 'wire', s: c * N.seg, pos });
   } else {
     // a rip runs: the constraints round this one weakened (the stress at the end of a tear)
-    for (let d = 0; d < N.nc; d++) {
-      if (N.broken[d] || N.flag[d] === 2) continue;
-      const p = N.a[d * 2], q = N.a[d * 2 + 1];
-      if (p === i || p === j || q === i || q === j) N.dmg[d] = Math.min(0.95, N.dmg[d] + 0.45);
-    }
+    const adj = adjOf(N);
+    for (const k of [i, j]) for (let q = adj.at[k]; q < adj.at[k + 1]; q++) if (!N.broken[adj.c[q]]) N.dmg[adj.c[q]] = Math.min(0.95, N.dmg[adj.c[q]] + (N.why[c] === 1 ? 0.12 : 0.45));
     N.torn = (N.torn ?? 0) + 1;
     if (why !== 'cut' || N.torn % 8 === 1) N.events.push({ type: why === 'load' ? 'clothTorn' : why === 'fire' ? 'clothBurnt' : 'clothCut', T, pos });
   }
@@ -1406,6 +1494,7 @@ export function stepLines(sim, dt) {
     const step = Math.min(N.sinceStep, 0.1);
     N.sinceStep = 0;
     if (N.type === 'cloth') {
+      if (!N.mesh && !N.subOwn) N.sub = CT.sub;
       if (N.stir > 0) N.stir--;
       cs.clothSim++;
       if (!N.asleep) cs.clothPoints += N.n;

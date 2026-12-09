@@ -97,6 +97,8 @@ export const GROUPS = [
   // boats on voyages from harbour to harbour, and what their crews find ashore (models/voyage.js, src/voyage/)
   ['Voyages', ['voyage', 'tavern', 'campSite']],
   ['Furniture & props', ['couch', 'livingRoom', 'sideTable', 'teaCup', 'clothesline', 'statue', 'scannedProp', 'spiderWeb']],
+  // cloth placed in scenes (models/clothWorks.js; PLAN3 EX): parted, drawn aside, cut and torn (sim/lines.js, sim/clothCut.js)
+  ['Cloth & canvas', ['curtain', 'tent', 'marketStall', 'banner', 'flag', 'tarpaulin']],
   ['Nature', ['tree', 'grass', 'hedge', 'deadWood', 'volcano', 'terrain', 'beach']],
   // every kind of tree as an object of its own (models/treeObjects.js: oak, willow, pine, birch, ...)
   ['Trees', Object.keys(TREE_OBJECTS)],
