@@ -195,8 +195,49 @@ export const LIMBS = { armL: 'Left arm', armR: 'Right arm', legL: 'Left leg', le
 /** Where a tattoo or a scar may go (operator/kitGear.js: the bone and the band round it). */
 export const MARK_SPOTS = {
   foreArmL: 'Left forearm', foreArmR: 'Right forearm', upperArmL: 'Left upper arm', upperArmR: 'Right upper arm',
-  chest: 'Chest', back: 'Back', neck: 'Neck', thighL: 'Left thigh', thighR: 'Right thigh', calfL: 'Left calf', calfR: 'Right calf', face: 'Face (the cheek)',
+  chest: 'Chest', back: 'Back', neck: 'Neck', thighL: 'Left thigh', thighR: 'Right thigh', calfL: 'Left calf', calfR: 'Right calf',
 };
+/**
+ * Each spot on the figure's bind pose (operator/rig.js REST; x his left, y up, z ahead): the limb's axis a → b, the
+ * spot t of the way along it, its radius r (m), the side it faces (dir), a picture's size at scale 1 (m).
+ */
+export const SPOT_GEO = {
+  foreArmL: { a: [0.272, 1.159, 0.133], b: [0.099, 1.029, 0.295], t: 0.45, r: 0.042, dir: [0.2, 1, 0], size: 0.08 },
+  foreArmR: { a: [-0.349, 1.183, 0.11], b: [-0.123, 1.202, 0.258], t: 0.45, r: 0.042, dir: [-0.2, 1, 0], size: 0.08 },
+  upperArmL: { a: [0.215, 1.42, 0.02], b: [0.272, 1.159, 0.133], t: 0.5, r: 0.05, dir: [1, 0, 0], size: 0.09 },
+  upperArmR: { a: [-0.215, 1.42, 0.01], b: [-0.349, 1.183, 0.11], t: 0.5, r: 0.05, dir: [-1, 0, 0], size: 0.09 },
+  chest: { a: [0, 1.46, 0.005], b: [0, 1.1, 0.005], t: 0.4, r: 0.12, dir: [0, 0, 1], size: 0.16 },
+  back: { a: [0, 1.46, 0.005], b: [0, 1.1, 0.005], t: 0.35, r: 0.12, dir: [0, 0, -1], size: 0.2 },
+  neck: { a: [0, 1.42, 0.005], b: [0, 1.58, 0.01], t: 0.4, r: 0.055, dir: [1, 0, -0.4], size: 0.06 },
+  thighL: { a: [0.1, 0.95, 0], b: [0.115, 0.52, 0.045], t: 0.4, r: 0.075, dir: [0.6, 0, 1], size: 0.11 },
+  thighR: { a: [-0.1, 0.95, 0], b: [-0.115, 0.52, 0.045], t: 0.4, r: 0.075, dir: [-0.6, 0, 1], size: 0.11 },
+  calfL: { a: [0.115, 0.52, 0.045], b: [0.125, 0.1, 0], t: 0.35, r: 0.052, dir: [0.7, 0, -1], size: 0.08 },
+  calfR: { a: [-0.115, 0.52, 0.045], b: [-0.125, 0.1, 0], t: 0.35, r: 0.052, dir: [-0.7, 0, -1], size: 0.08 },
+};
+/**
+ * A scar at a spot, as his body's skin layer keeps them (sim/bodyLayers.js skin.scars: a segment on the skin in the bind
+ * pose and its width): along the limb, length (m) and width (m) by size 0..1.
+ */
+export function scarAt(spot, size = 0.5, seed = 0) {
+  const S = SPOT_GEO[spot];
+  if (!S) return null;
+  const a = S.a, b = S.b;
+  const ax = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+  const la = Math.hypot(...ax) || 1;
+  const u = ax.map((v) => v / la);
+  const d0 = S.dir;
+  const dd = d0[0] * u[0] + d0[1] * u[1] + d0[2] * u[2];
+  const n = [d0[0] - dd * u[0], d0[1] - dd * u[1], d0[2] - dd * u[2]];
+  const ln = Math.hypot(...n) || 1;
+  const t = Math.max(0.1, Math.min(0.9, S.t + 0.15 * Math.sin(seed * 2.3)));
+  const c = [0, 1, 2].map((k) => a[k] + ax[k] * t + (n[k] / ln) * S.r);
+  const L = 0.03 + 0.09 * size;
+  // (a little slanted across the limb)
+  const cr = [u[1] * n[2] - u[2] * n[1], u[2] * n[0] - u[0] * n[2], u[0] * n[1] - u[1] * n[0]].map((v) => v / ln);
+  const dir = u.map((v, k) => v * 0.85 + cr[k] * 0.5 * Math.cos(seed));
+  const r4 = (x) => Math.round(x * 10000) / 10000;
+  return [...c.map((v, k) => r4(v - (dir[k] * L) / 2)), ...c.map((v, k) => r4(v + (dir[k] * L) / 2)), r4(0.003 + 0.01 * size)];
+}
 /** The tattoo designs drawn without a picture (operator/kitGear.js tattooTexture). */
 export const TATTOOS = { anchor: 'An anchor', rose: 'A rose', tribal: 'Tribal bands', skull: 'A skull', dragon: 'A dragon', script: 'A word', stars: 'Stars', image: 'A picture (chosen)' };
 /** Piercings and jewellery (his looks' jewellery: operator/rig.js jewelMeshes draws them at the close rung). */
