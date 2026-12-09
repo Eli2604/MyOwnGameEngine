@@ -2526,12 +2526,15 @@ export class Walkthrough {
     let y = floor + h * 0.5;
     while (y < w.size[1] && this.isWater(x, y, z)) y += h;
     let surface = Math.floor((y - h * 0.5) / h) * h;
+    const top = surface; // (the top of the water over the floor: under a roof, the roof's underside)
     // the open sea: its surface is the waves', not a voxel's top
-    if (this.inSea(x, floor + h * 0.5, z)) surface = this.seaSurface(x, z);
+    const sea = this.inSea(x, floor + h * 0.5, z);
+    if (sea) surface = this.seaSurface(x, z);
     const depth = Math.max(0, surface - floor);
     // (under ice there is no air: what you came through is the hole)
     const air = y < w.size[1] && !this.solidAt(x, y, z) && !this.solidAt(x, y + h, z) && !((w.ice?.at(w, x, z)?.thick ?? 0) > 0.02);
-    return { depth, surface, air };
+    // (roof: the sea's water full to a roof of rock over it: a flooded cave, a cenote's passage; its underside)
+    return { depth, surface, air, roof: !air && sea && !w.sea?.ship && top < surface - 0.3 ? top : null };
   }
 
   /**
@@ -2958,7 +2961,9 @@ export class Walkthrough {
         this.surgeSaid = true;
       } else this.surgeSaid = false;
     }
-    this.swimming = this.water.depth > 1.3 && this.water.air;
+    // (a flooded cave, PLAN3 EZ: already under and swimming you swim on in under its roof, your head kept below it)
+    const roofed = this.water.roof != null && this.swimming && (this.dive ?? 0) > 0.2 && this.water.roof - floor > 1.1;
+    this.swimming = this.water.depth > 1.3 && (this.water.air || roofed);
     if (w.ice && this.water.depth > 0.6 && !this.downed && sim.weather.ambient <= 2) {
       this.hurt(dt * (this.sealed ? 0.4 : 0.8));
       if (!this.coldSaid) this.say('The water is ice cold – get out (onto the ice edge, or the bank)', 4);
@@ -2982,7 +2987,8 @@ export class Walkthrough {
       if (locked && this.keys.has('Space')) vy += 1.2;
       if (this.dive > 0.2 && fz !== 0) vy += Math.sin(this.pitch) * speed * fz * 1.6;
       const maxDive = Math.max(0, this.water.surface - floor - eye - 0.05);
-      this.dive = Math.min(maxDive, Math.max(0, (this.dive ?? 0) - vy * dt));
+      const minDive = roofed ? Math.min(maxDive, this.water.surface - this.water.roof + 0.27) : 0;
+      this.dive = Math.min(maxDive, Math.max(minDive, (this.dive ?? 0) - vy * dt));
       if (this.dive > 0.05 && !this.diveSaid) {
         this.say('Diving – Space to come up, C / Ctrl to go deeper, W to swim where you look', 4);
         this.diveSaid = true;

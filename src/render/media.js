@@ -46,6 +46,11 @@ uniform vec3 uCamL, uCol;
 uniform vec4 uZ[${GROUND_FOG_ZONES}];
 uniform vec4 uZ2[${GROUND_FOG_ZONES}];
 uniform vec4 uZ3[${GROUND_FOG_ZONES}];
+// a bank the sun's shafts show in (a cenote's humid air, PLAN3 EZ: sim/cenote.js): the level it lies on (the pool's:
+// not the floor under the water), how strong the shafts are (0: a bank as the others), the rim's height and the
+// opening's radius: the sun's light is in it only where its ray comes down through the opening
+uniform vec4 uZ4[${GROUND_FOG_ZONES}];
+float gfSh, gfLit;
 uniform vec2 uGround;
 uniform int uN;
 uniform float uTime, uSteps, uFar, uDensity, uBlend;
@@ -128,17 +133,33 @@ vec2 zoneSpan(int k, vec3 ro, vec3 rd, float L) {
 }
 float fogAt(vec3 p) {
   float s = 0.0;
+  gfSh = 0.0;
+  gfLit = 0.0;
   for (int k = 0; k < ${GROUND_FOG_ZONES}; k++) {
     if (k >= uN) break;
     float top0 = uZ3[k].x, H = uZ3[k].y;
     float w = gfW(k, p.xz);
     if (w <= 0.0) continue;
     float g = texture2D(tGround, p.xz * uGround).r;
+    bool shaft = uZ4[k].w > 0.0;
+    if (shaft) g = max(g, uZ4[k].x);
     float hab = p.y - g;
     float h = exp(-max(hab, 0.0) / H) * (1.0 - smoothstep(top0 * 0.5, top0, hab));
-    vec3 q = p * vec3(0.08, 0.2, 0.08) + vec3(uTime * 0.03, uTime * 0.004, uTime * 0.017);
+    vec3 q = p * (shaft ? vec3(0.35, 0.5, 0.35) : vec3(0.08, 0.2, 0.08)) + vec3(uTime * 0.03, uTime * 0.004, uTime * 0.017);
     float n = gfN(q);
-    s += uZ2[k].w * uDensity * w * h * (0.3 + 1.4 * n * n);
+    float sk = uZ2[k].w * uDensity * w * h * (0.3 + 1.4 * n * n);
+    if (shaft) {
+      // (in the water under it: the same rays, fainter, in what little it scatters)
+      if (p.y < uZ4[k].x) sk = uZ2[k].w * uDensity * w * 0.22;
+      float lit = p.y >= uZ4[k].z ? 1.0 : 0.0;
+      if (uSunDir.y > 0.02 && p.y < uZ4[k].z) {
+        vec3 r = p + uSunDir * ((uZ4[k].z - p.y) / uSunDir.y);
+        lit = 1.0 - smoothstep(uZ4[k].w - 0.4, uZ4[k].w + 0.1, distance(r.xz, uZ[k].xy));
+      }
+      gfSh += sk;
+      gfLit += sk * lit * uZ4[k].y;
+    }
+    s += sk;
   }
   return s;
 }
@@ -235,6 +256,8 @@ void stepAt(vec3 p, float dt, float hg, inout vec3 Ls, inout float T) {
     vec3 fire = uFireC / (1.0 + dot(tf, tf)) * 0.0796;
     // what each throws toward the eye, weighted by its share of the extinction here
     vec3 lF = uCol + lamps;
+    // (a shaft's mist: dim in the shade of the rock, the sun's light in it where its rays come down, thrown forward)
+    if (gfSh > 0.0) lF = mix(lF, uCol * 0.3 + uSkyCol * 0.2 + lamps + uSunCol * (gfLit / gfSh) * sun * (0.1 + 0.08 * min(hg, 6.0)), gfSh / max(sF, 1e-6));
     vec3 lD = cD * (uSunCol * TsD * sun * (0.22 + 0.12 * min(hg, 5.0)) + uSkyCol * 0.75 + lamps + fire);
     vec3 lS = cS * (uSkyCol * 0.6 + uSunCol * TsD * sun * 0.32 + lamps + fire); // (a matt thing's: E / π)
     Ls += T * a * (sF * lF + sD * lD + sS * lS + sH * uHazeCol) / sig;
@@ -322,6 +345,7 @@ export class MediaPass extends Pass {
       uZ: { value: Array.from({ length: GROUND_FOG_ZONES }, () => v4()) },
       uZ2: { value: Array.from({ length: GROUND_FOG_ZONES }, () => v4(1, 1, 0.5, 0)) },
       uZ3: { value: Array.from({ length: GROUND_FOG_ZONES }, () => v4(1, 1, 0, 0)) },
+      uZ4: { value: Array.from({ length: GROUND_FOG_ZONES }, () => v4(0, 0, 0, 0)) },
       uGround: { value: new THREE.Vector2(1, 1) },
       uN: { value: 0 },
       uTime: { value: 0 },

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { alwaysDrawn } from './culling.js';
+import { LIVE } from './quality.js';
 import { snowShare } from '../sim/snow.js';
 import { swirlPoint } from '../sim/stirrers.js';
 import { windShelter } from '../sim/windShelter.js';
@@ -135,6 +136,20 @@ export class RainRenderer {
   updateDrips(dt, world) {
     const S = world?.snow;
     const list = this.dstate;
+    // (and the drops off what hangs from a cenote's rim, after rain: sim/cenote.js w.drips; as many in the air as the tier allows)
+    const D = world?.drips;
+    if (D?.length && LIVE.cenote > 0) {
+      const cap = [0, 80, 200, 400][Math.min(3, LIVE.cenote)];
+      for (const d of D) {
+        const key = d.x * 1e4 + d.z;
+        let a = (this.dripAcc.get(key) ?? Math.random()) + Math.min(6, d.rate / 5e-5) * dt;
+        while (a >= 1 && list.length < cap) {
+          a -= 1;
+          list.push({ x: d.x + (Math.random() - 0.5) * 0.06, y: d.y - 0.02, z: d.z + (Math.random() - 0.5) * 0.06, vy: 0, to: d.to });
+        }
+        this.dripAcc.set(key, a % 1);
+      }
+    }
     if (S?.drips?.length) {
       // (no more than ~1500 drops in the air: the eaves share them)
       const per = Math.max(1, S.drips.length / 300);

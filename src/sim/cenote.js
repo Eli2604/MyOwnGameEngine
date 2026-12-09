@@ -1,6 +1,6 @@
 import { timeOf } from './clock.js';
 import { weatherAt } from './weatherZones.js';
-import { pressCavity, startPlunge, waterBody } from './waterBody.js';
+import { pressCavity, startPlunge, waterBody, floodedAt } from './waterBody.js';
 import { startAct } from './acts.js';
 import { groundTop } from './groundContact.js';
 import { CENOTE } from '../models/cenote.js';
@@ -350,7 +350,7 @@ export function caveDive(sim, e, C, o = {}) {
       m.moving = true;
       m.speed = speed;
       // under the rock the water's top is the roof (his bubbles gather there); in the pool and the sea, the surface
-      const roofed = !waterBody(w, m.p[0], m.p[2], { flow: false });
+      const roofed = !waterBody(w, m.p[0], m.p[2], { flow: false }) && !!floodedAt(w, m.p[0], m.p[2])?.cave;
       const top = roofed ? C.roof : C.sea;
       const head = m.p[1] + SWIM_Y;
       m.submerged = Math.max(0, C.sea - head);

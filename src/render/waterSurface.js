@@ -50,6 +50,17 @@ export const WATER_UNIFORMS = {
   uWDepthTex: { value: null },
   uWDepthBox: { value: new THREE.Vector4(0, 0, 1, 1) },
   uWHole: { value: new THREE.Vector4(0, 0, 0, 0) },
+  // a cenote (models/cenote.js; render/cenote.js sets them: setWaterCenote): its opening (x, z, radius, the rim's
+  // height; radius 0: none), the sun's rays in its water (towards the sun, bent by Snell's law; w its strength)
+  // and in the air; its flooded passage (the mouth and how wide the cave's reach is; the exit and how far the
+  // light of an end carries, m), how dark it is (0: as lit as the rest), 1 where the sun's own light is cut too
+  // (a tier without shadows)
+  uWCen: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uWCenSun: { value: new THREE.Vector4(0, 1, 0, 0) },
+  uWCenAir: { value: new THREE.Vector3(0, 1, 0) },
+  uWCaveA: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uWCaveB: { value: new THREE.Vector4(0, 0, 0, 4) },
+  uWCaveOn: { value: new THREE.Vector2(0, 0) },
   // the swash on the shore (render/oceanShore.js SWASH_GLSL): its mean reach over the still sea (m),
   // waves a second (1/Tp), the sheet's depth at most (m), 1 where there is a shore (render/ocean.js);
   // where the waves run to (x, z: the ripple marks' crests across it)
@@ -104,6 +115,32 @@ export function setWaterSwash(Hs, dir, Tp = SWASH.T) {
 /** The swash's sheet's depth at most (m) behind its front, for waves Hs high. */
 export const swashThickness = (Hs) => Math.min(0.14, 0.03 + 0.05 * Math.max(0, Hs));
 
+/**
+ * A cenote for the floors under its water (the voxels: addUnderwater): the sun's patch in its pool (where the
+ * caustics dance: what of the opening's disc the rays, bent into the water, carry down), and its flooded
+ * passage dark between its two ends. C: world.cenotes' (null: none); sunDir towards the sun; strength 0..1
+ * (the clouds, the time of day); noShadows: the tier draws no shadows (the sun's own light cut in the cave too).
+ */
+export function setWaterCenote(C, sunDir = null, strength = 0, noShadows = false) {
+  const U = WATER_UNIFORMS;
+  if (!C) {
+    U.uWCen.value.set(0, 0, 0, 0);
+    U.uWCaveA.value.set(0, 0, 0, 0);
+    U.uWCaveOn.value.set(0, 0);
+    return;
+  }
+  U.uWCen.value.set(C.c[0], C.c[2], C.r, C.rim);
+  const s = sunDir ?? [0, 1, 0];
+  const hz = Math.hypot(s[0], s[2]);
+  // (into the water: sin θ' = sin θ / 1.333)
+  const k = 1 / 1.333, y = Math.sqrt(Math.max(1e-4, 1 - hz * hz * k * k));
+  U.uWCenSun.value.set(s[0] * k, y, s[2] * k, s[1] > 0.02 ? strength : 0);
+  U.uWCenAir.value.set(s[0], Math.max(0.02, s[1]), s[2]);
+  U.uWCaveA.value.set(C.mouth[0], C.mouth[1], C.mouth[2], C.width * 1.2 + 3.5);
+  U.uWCaveB.value.set(C.exit[0], C.exit[1], C.exit[2], Math.max(2.5, C.length * 0.3));
+  U.uWCaveOn.value.set(1, noShadows ? 1 : 0);
+}
+
 /** The sea (its level, depth map, a ship's hole), or none. */
 export function setWaterSea(world, ocean) {
   const U = WATER_UNIFORMS;
@@ -142,6 +179,16 @@ export function addUnderwater(shader, P, { voxels = false, shore = null, wet = n
 uniform float uWHasSea, uWSeaLevel;
 uniform sampler2D uWDepthTex;
 uniform vec4 uWDepthBox, uWHole${shore ? ', uWSwash' : ''};
+${voxels ? `uniform vec4 uWCen, uWCenSun, uWCaveA, uWCaveB;
+uniform vec3 uWCenAir;
+uniform vec2 uWCaveOn;
+float uwCave;
+// a cenote's sun (render/cenote.js): is p, under its water, in the light that comes down its opening?
+float uwCenLit(vec3 p) {
+  vec3 s = p + uWCenSun.xyz * ((uWSeaLevel - p.y) / uWCenSun.y);
+  vec3 r = s + uWCenAir * ((uWCen.w - uWSeaLevel) / uWCenAir.y);
+  return (1.0 - smoothstep(uWCen.z - 0.45, uWCen.z + 0.1, distance(r.xz, uWCen.xy))) * uWCenSun.w;
+}` : ''}
 ${shore ? 'uniform vec2 uWSwashDir;\n' + SWASH_GLSL : ''}
 ${WATER_GLSL}`,
     )
@@ -152,6 +199,8 @@ ${WATER_GLSL}`,
   vec3 uwP = ${P};
   float uwD = uWSeaLevel - uwP.y;
   bool uwIn = uWHasSea > 0.5 && uwD > 0.0;
+  float uwCen = 1.0;
+  ${voxels ? 'uwCave = 1.0;' : ''}
   ${
     voxels
       ? `if (uwIn) {
@@ -168,9 +217,27 @@ ${shore ? `  // (on the shore: not where the swash's backwash has drawn the wate
     float tE = wTurbidAt(uwD);
     // caustics: sharp near the surface, fading with depth and in murky water
     float cg = wAbsorb(tE).g + wScatter(tE);
-    float ca = wCaustic(uwP.xz, uWTime) * min(uWSun, 1.0) * exp(-uwD * cg * 1.2) * smoothstep(0.0, 0.5, uwD) * (1.0 - 0.6 * uWGrease);
+    ${voxels ? `// (a cenote's pool: the caustics in the sun's patch only, gathered there; the rest of its floor in the shaft's shade)
+    if (uWCen.z > 0.0 && distance(uwP.xz, uWCen.xy) < uWCen.z + 2.5) {
+      float lit = uwCenLit(uwP);
+      uwCen = 2.4 * lit;
+      diffuseColor.rgb *= 0.62 + 0.5 * lit;
+    }` : ''}
+    float ca = wCaustic(uwP.xz, uWTime) * min(uWSun, 1.0) * exp(-uwD * cg * 1.2) * smoothstep(0.0, 0.5, uwD) * (1.0 - 0.6 * uWGrease) * uwCen;
     diffuseColor.rgb = wSeenK(diffuseColor.rgb * (1.0 + 0.8 * ca), uwD, tE, wPath(normalize(cameraPosition - uwP)));
   }
+  ${voxels ? `// a flooded cave under the land (a cenote's passage): the water's colour over its rock by the way the light
+  // came (from the nearer end), dark between its ends
+  else if (uWHasSea > 0.5 && uwD > 0.3 && uWCaveA.w > 0.0) {
+    vec3 cvAB = uWCaveB.xyz - uWCaveA.xyz;
+    float cvT = clamp(dot(uwP - uWCaveA.xyz, cvAB) / dot(cvAB, cvAB), 0.0, 1.0);
+    if (distance(uwP, uWCaveA.xyz + cvAB * cvT) < uWCaveA.w) {
+      float cvD = min(distance(uwP, uWCaveA.xyz), distance(uwP, uWCaveB.xyz));
+      uwCave = mix(1.0, 0.035 + 0.965 * exp(-cvD / uWCaveB.w), uWCaveOn.x);
+      float tE = wTurbidAt(uwD);
+      diffuseColor.rgb = wSeenK(diffuseColor.rgb, uwD + 0.6 * cvD, tE, wPath(normalize(cameraPosition - uwP)));
+    }
+  }` : ''}
   ${
     shore
       ? `float swH = -uwD;
@@ -215,6 +282,15 @@ ${shore ? `  // (on the shore: not where the swash's backwash has drawn the wate
       : ''
   }
 }`,
+    );
+  // (a flooded cave: what the sky and the surroundings throw on its rock is cut by how dark it is; a torch's light is not)
+  if (voxels)
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <lights_fragment_end>',
+      `#include <lights_fragment_end>
+  reflectedLight.indirectDiffuse *= uwCave;
+  reflectedLight.indirectSpecular *= uwCave;
+  if (uWCaveOn.y > 0.5) { reflectedLight.directDiffuse *= uwCave; reflectedLight.directSpecular *= uwCave; }`,
     );
 }
 

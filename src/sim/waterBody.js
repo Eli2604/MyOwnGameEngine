@@ -162,8 +162,8 @@ export { waterBody as waterAt };
 /**
  * The water of a flooded cave at (x, z): a cenote's passage under the land (w.cenotes, models/cenote.js),
  * where the column from above finds the land and no water. { kind: 'cave', surface (the water's top
- * there: the cave's roof), bed, depth, level (the sea's: what its pressure is by), cave: true, mat, i }
- * or null. The fish and a diver ask this where waterAt says dry (sim/seaLife.js waterColumn, sim/cenote.js).
+ * there: the cave's roof), bed, depth, level (the sea's: what its pressure is by), cave: true, mat, i };
+ * under the rim's overhang, where the pool is open to the air, the sea's own column (cave: false); or null. The fish and a diver ask this where waterAt says dry (sim/seaLife.js waterColumn, sim/cenote.js).
  */
 export function floodedAt(w, x, z) {
   const L = w.cenotes;
@@ -182,9 +182,10 @@ export function floodedAt(w, x, z) {
     let lo = y, hi = y;
     while (lo > 0 && !at(lo - 1)) lo--;
     while (hi < w.ny - 1 && !at(hi + 1) && (hi + 1) * h < C.sea) hi++;
-    if ((hi + 1) * h >= C.sea - 1e-6) continue; // (open to the surface: the sea's own column, waterAt has it)
-    const bed = lo * h, surface = (hi + 1) * h;
-    const i = lo > 0 ? cx + w.nx * (lo - 1 + w.ny * cz) : -1;
+    const bed = lo * h, i = lo > 0 ? cx + w.nx * (lo - 1 + w.ny * cz) : -1;
+    // (open up to the sea's level: the pool under the rim's overhang: the sea's own surface, air over it)
+    if ((hi + 1) * h >= C.sea - 1e-6) return { kind: 'sea', surface: C.sea, bed, depth: C.sea - bed, level: C.sea, flow: null, open: false, cave: false, mat: i >= 0 ? w.mat[i] : 0, i };
+    const surface = (hi + 1) * h;
     return { kind: 'cave', surface, bed, depth: surface - bed, level: C.sea, flow: null, open: false, cave: true, mat: i >= 0 ? w.mat[i] : 0, i };
   }
   return null;
