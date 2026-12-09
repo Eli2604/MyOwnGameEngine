@@ -289,7 +289,7 @@ export class EnemyAI {
     // (an actor is no guard: sim/acts.js has him, models/actor.js; nor a city's resident: src/city/life.js)
     // (nor the helmsman of a boat on patrol: sim/boatPatrol.js has him; nor a man of a formation: sim/formations.js,
     // its drill his orders; 139 of them in squads of four took half a second a step, PLAN3 EM)
-    const free = w.enemies.filter((g) => !g.squad && !g.actor && !g.catapultCrew && !g.throwPair && !g.civilian && !g.boatPatrol && !g.drill);
+    const free = w.enemies.filter((g) => !g.squad && !g.actor && !g.catapultCrew && !g.throwPair && !g.fightPair && !g.civilian && !g.boatPatrol && !g.drill);
     if (!free.length) return;
     for (const g of free) g.guard = true;
     this.teams = null;
@@ -390,7 +390,7 @@ export class EnemyAI {
       if (e.rope) continue; // on a rope or a cable: ai/rope.js has him
       if (e.mount) continue; // on a horse, in a howdah: sim/mounts.js has him (and drops him when he is thrown)
       if (e.gateTask || e.actTask || e.actor || e.catapultCrew || e.boarding || e.alighting || e.throwBack || e.tkHeld || e.ejected) continue; // (getting into a car, thrown from one: sim/occupants.js) a sentry gone to work the gate (sim/gates.js has him till it is down again); an act of his own (sim/acts.js)
-      if (e.climber || e.throwPair) continue;
+      if (e.climber || e.throwPair || e.fightPair) continue; // (a fight pair: sim/closeCombat.js stepFightPairs)
       if (e.bodyCtl) continue; // (alight: running, then rolling: sim/bodyHarm.js has him) // (a scene's climber, a sparring pair: sim/climbers.js, sim/thrown.js have them, their place and facing too)
       // a combat roll under way (ai/evade.js): carried along it (one the dragon's snatch started, it carries him itself)
       if (e.trav && (!e.squad || e.guardCtl)) {

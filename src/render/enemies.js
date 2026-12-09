@@ -28,6 +28,7 @@ import { zonePhysics } from '../sim/timeZones.js';
 import { FigureRagdoll, RAGDOLLS, applyBones, simBones } from '../operator/ragdoll.js';
 import { FigurePool } from './figurePool.js';
 import { bareAssets, stripKit } from './bareFigure.js';
+import { showHeld } from './closeCombat.js';
 import { CrowdFigures, CROWD_FIG, CROWD_ASTRIDE, figureLook, seedOf } from './crowdFigures.js';
 import { teamLooks } from '../ai/friendlyFire.js';
 import { BOARD, SIT_DUCK, ALIGHT } from '../sim/occupants.js';
@@ -1082,7 +1083,7 @@ export class EnemyRenderer {
     } else if (e.dead) name = 'die';
     // afloat in a gravity zone (sim/zoneBodies.js): treading the air as he drifts, pulling himself along a hold
     else if (e.zoneFloat && !sq) name = e.zoneFloat.hold ? 'swim' : 'treadWater';
-    else if ((e.heliCrew != null || e.climber || e.actor || e.throwPair || e.catapultCrew || e.actTask) && e.guardCtl && e.anim) {
+    else if ((e.heliCrew != null || e.climber || e.actor || e.throwPair || e.fightPair || e.catapultCrew || e.actTask) && e.guardCtl && e.anim) {
       // aboard a helicopter or on its cable (ai/helicopter.js): seated, at the door gun, kneeling in the door, roping
       name = e.anim;
       if (!f.A?.clips?.[name]) name = { kneelAim: 'crouchAim', kneelShoot: 'crouchShoot' }[name] ?? name; // (a figure without the kneeling clips)
@@ -1190,14 +1191,17 @@ export class EnemyRenderer {
         f.rollT = e.animT;
         f.play(name, { restart: true, fade: 0.12, speed: f.A.clips[name].duration / e.trav.dur });
       }
-    } else if (ONCE[f.shown] && f.shown !== 'die' && f.current?.isRunning() && !(sq && ONCE[name] && e.animT !== f.animT) && !e.dead) {
+    } else if (ONCE[f.shown] && f.shown !== 'die' && f.current?.isRunning() && !((sq || e.fightPair) && ONCE[name] && e.animT !== f.animT) && !e.dead) {
       // let a draw, a throw or a radio call finish
-    } else if (sq && ONCE[name] && e.animT !== f.animT) {
+    } else if ((sq || e.fightPair) && ONCE[name] && e.animT !== f.animT) {
+      // (a squad's man, a fight pair's: each move he starts played from its start, one after another: sim/closeCombat.js)
       f.animT = e.animT;
       if (name === 'deployDrone') f.deployDrone();
       else f.play(name, { restart: true, fade: 0.15 });
     } else if (!ONCE[name] || f.shown !== name) f.play(name);
-    if (MOVING[f.state] && !sq) {
+    // (a fight pair's move: its clip at its own pace, not held still as a walk is when he stands: the walk's state stays set under it)
+    if (e.fightPair && !sq && !MOVING[f.shown]) f.setSpeed(1);
+    else if (MOVING[f.state] && !sq) {
       const moving = sq ? e.moving : sp > 0.05 || e.moving;
       f.setSpeed(moving ? Math.max(0.5, Math.min(1.8, (sq ? e.speed : f.speed) / MOVING[f.state])) : 0.001);
     }
@@ -1224,6 +1228,7 @@ export class EnemyRenderer {
     }
     // a civilian's hands are empty (not up for a fight)
     if (e.civilian && f.weapon === 'fists') f.weapon = 'none';
+    showHeld(f, e); // (a knife or a pistol the close-combat code has him hold: render/closeCombat.js)
     f.setGear({ thermal: !!e.thermal, light: e.lightSrc !== undefined ? !!e.lightOn && e.lightSrc === 'weapon' : !!e.light, rope: carriesCoil(e), mask: !!e.maskOn });
     if (e.aimAt) f.droneTarget = new THREE.Vector3(e.aimAt[0], e.aimAt[1], e.aimAt[2]);
     f.droneGoal = e.droneGoal ? new THREE.Vector3(e.droneGoal[0], e.droneGoal[1], e.droneGoal[2]) : null;
@@ -1276,8 +1281,10 @@ export class EnemyRenderer {
       // every part where the sim has it (blended in from his seat's pose over its first moment)
       f.ragdoll?.dispose();
       f.ragdoll = null;
-      f.bodyT = f.bodyOf === e.body ? f.bodyT + dt : 0;
-      f.bodyOf = e.body;
+      // (its own mark: f.bodyOf is his designed body's, set to this one above already, which left bodyT
+      // undefined and the blend NaN: a flung man near the camera drawn nowhere)
+      f.bodyT = f.ragBodyOf === e.body ? (f.bodyT ?? 0) + dt : 0;
+      f.ragBodyOf = e.body;
       applyBones(f, simBones(e.body.bones), Math.min(1, f.bodyT / 0.1));
     } else if (RAGDOLLS.on && (e.dead || e.ejected || e.limp) && !e.held && !e.rope && e.heliCrew == null && this.ragWorld) {
       f.ragdoll ??= new FigureRagdoll(f, this.ragWorld, { velocity: e.knock?.v ?? e.limp?.v ?? null });

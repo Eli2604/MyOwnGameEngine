@@ -71,6 +71,7 @@ import { pickScene } from './pick.js';
 import { vehiclePicker } from './pickVehicles.js';
 import { BloodRenderer } from './blood.js';
 import { BrassRenderer } from './brass.js';
+import { CloseCombatRenderer } from './closeCombat.js';
 import { Ocean, shipFoamOf, SEA_WAVES } from './ocean.js';
 import { ArchipelagoRenderer } from './archipelago.js';
 import { VolcanoRenderer } from './volcano.js';
@@ -390,6 +391,7 @@ export class View {
     this.gates = new GateRenderer(this.root); // gate arms swinging (sim/gates.js)
     this.blood = new BloodRenderer(this.root); // blood, bullet holes, shots
     this.brass = new BrassRenderer(this.root); // spent cases and dropped magazines, the bullet cam's round (sim/brass.js, sim/camRound.js)
+    this.closeCombat = new CloseCombatRenderer(this.root); // knives and pistols on the floor (sim/closeCombat.js, PLAN3 ES)
     this._camLocal = new THREE.Vector3();
     // flames and the extinguisher jet are drawn in a separate overlay pass (after the volumetric smoke)
     this.overlay = new THREE.Scene();
@@ -562,7 +564,7 @@ export class View {
     plain('shards', 'vision', 'doors', 'trees', 'volcanoes', 'waterworks', 'floats', 'voyages', 'cars', 'cityLife');
     R.add('cityMarks', this.cityMarks, { setWorld: () => this.cityMarks.dispose() });
     R.add('cityProps', this.cityProps, { setWorld: () => this.cityProps.dispose() });
-    plain('trains', 'terminal', 'gates', 'blood', 'brass', 'particles', 'flames', 'patches', 'breath', 'bodyWx', 'carWinter', 'tea', 'smithy', 'snow', 'groundMarks', 'groundDustR');
+    plain('trains', 'terminal', 'gates', 'blood', 'brass', 'closeCombat', 'particles', 'flames', 'patches', 'breath', 'bodyWx', 'carWinter', 'tea', 'smithy', 'snow', 'groundMarks', 'groundDustR');
     R.add('dustTier', {}, { setWorld: (w) => this.preset?.name && setDustTier(w, this.preset.name) });
     plain('sandR', 'snowDriftR', 'smoke');
     R.add('spray', this.spray, { setWorld: (w) => this.spray.setScale(w) });
@@ -2030,6 +2032,7 @@ export class View {
     this.gates.update(dt);
     this.blood.update(this.time);
     this.brass.update(presetOf(this.quality.level).name);
+    this.closeCombat.update(this.world);
     this.ossuary.update(this.time, this.root.worldToLocal(this._camLocal.copy(this.camera.position)));
     this.updateFlash(dt);
     this.updateBolts(dt);

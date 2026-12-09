@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "fightYard",
+ "title": "Fight yard: disarms, kicks and takedowns (PLAN3 ES)",
+ "description": "Five pairs fight bout after bout in a walled yard (models/fightPair.js; ai/closeCombat.js, sim/closeCombat.js), each man picking his move by the situation and the skills he has: on the left a man with a knife and one who takes it off him (a wrist lock puts it in his own hand and he uses it; a blow to the forearm drops it, a kick sends it skidding across the sand, to be picked up or kicked away); then a pistol held on a man at arm's length and his answer to it (the gun struck or kicked out of the hand, the one who gets it holds it on the other); a pistol stripped from its holster after a double-leg; two kickers (push kicks to keep the other off, front and round kicks, a kick caught and the standing leg swept, a stomp on the man down); and two grapplers, the second 25 kg heavier (tackles met by the sprawl, throws by the hip block, the man taken down pinned and turned over onto his front, and getting out from under). Who wins each exchange is by skill, strength and balance (the centre of mass over the stance, a man on one leg mid-kick or leaning into a throw goes easiest); the man taken down goes as a body with the drive of it, hurt as the anatomy has it. Walk in (Shift+G disarm, V kick, Shift+V push kick, B throw, Shift+B tackle; on a man down V stomps, B pins; G / V / B as his move comes counter it; E picks up a weapon on the floor).",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "fightYard.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "fightYard.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "fightYard"
+}

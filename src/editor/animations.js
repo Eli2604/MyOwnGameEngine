@@ -17,7 +17,7 @@ export const DOG_CLIPS = { stand: 'Stand', walk: 'Walk', trot: 'Trot', gallop: '
 const G = [
   ['Moving', /^(idle|walk|run|stairs|slide$|crouch$|crawl|jump|vault|climbJump|mantle|drop(Down|Roll)|slideCover|roll(Left|Right|Forward)|diveProne|sidestep|sitChair|deskSit|getUp|gearUp)/],
   ['Weapons', /^(aim|shoot|crouchAim|crouchShoot|proneAim|proneShoot|kneel|reload|coverFire|aimWalk|drawSecondary|holsterRifle|drawRifle|holsterSecondary|drawPistol|holsterPistol|flame|throwGrenade|throwFlash|peek|lean|slice|fireCarry)/],
-  ['Close combat', /^(guard|fistsUp|jab|cross|hook|uppercut|frontKick|roundKick|lowKick|hipThrow|shoulderThrow|footSweep|clinch|block|slip|hitHead|hitBody|knockDown|downed)/],
+  ['Close combat', /^(guard|fistsUp|jab|cross|hook|uppercut|frontKick|roundKick|lowKick|hipThrow|shoulderThrow|footSweep|clinch|block|slip|hitHead|hitBody|knockDown|downed|wristLock|forearmStrike|kickDisarm|holsterStrip|pushKick|stomp|kickAway|tackle|doubleLeg|pin|turnOver|sprawl|hipBlock|catchKick|wristEscape|escape|disarmed|pushed)/],
   ['Blades and bows', /^(drawKnife|sheathKnife|knifeReady|stab|sword|spearThrust|bowDraw)/],
   ['Gear and acts', /^(dropWeapon|pickupOne|rollPickup|dropPack|packOn|placeCharge|detonate|laserCut|haulRope|drawTorch|stowTorch|setTripwire|deployDrone|droneControl|droneScout|boundIdle|boundWalk)/],
   ['Signals and radio', /^(signal|radio)/],

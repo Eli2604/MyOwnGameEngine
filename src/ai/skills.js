@@ -51,6 +51,8 @@ export const DISCIPLINES = {
       block: { label: 'Blocks and slips', tier: 1, acts: ['block', 'slip'] },
       kicks: { label: 'Kicks', tier: 2, acts: ['frontKick', 'roundKick', 'lowKick'], requires: ['strikes'] },
       flyingKick: { label: 'Flying kick', tier: 4, acts: ['flyingKick'], requires: ['kicks'] },
+      // (close combat beyond the blow: ai/closeCombat.js, PLAN3 ES)
+      kickTech: { label: 'Push kick, stomp, a weapon kicked away', tier: 2, acts: ['pushKick', 'stomp', 'kickAway'], requires: ['kicks'] },
     },
   },
   grappling: {
@@ -61,6 +63,11 @@ export const DISCIPLINES = {
       throws: { label: 'Throws and sweeps', tier: 2, acts: ['hipThrow', 'shoulderThrow', 'footSweep'], requires: ['clinch'] },
       escape: { label: 'Escapes', tier: 2, acts: ['escape'], requires: ['clinch'] },
       choke: { label: 'Chokes', tier: 3, acts: ['choke'], requires: ['clinch'] },
+      // (ai/closeCombat.js, PLAN3 ES: disarms, takedowns, the ground, the counters)
+      takedowns: { label: 'Tackle, double-leg takedown', tier: 2, acts: ['tackle', 'doubleLeg'], requires: ['clinch'] },
+      groundControl: { label: 'Pinning, turning a man over', tier: 3, acts: ['pin', 'turnOver'], requires: ['takedowns'] },
+      disarms: { label: 'Disarms (wrist lock, forearm strike, kick, holster strip)', tier: 3, acts: ['wristLock', 'forearmStrike', 'kickDisarm', 'holsterStrip'], requires: ['clinch'] },
+      counters: { label: 'Counters (sprawl, hip block, catching a kick, wrist escape)', tier: 4, acts: ['sprawl', 'hipBlock', 'catchKick', 'wristEscape'], requires: ['clinch'] },
     },
   },
   kendo: {
@@ -327,7 +334,7 @@ export function knows(m, act) {
 /** Acts done lying down (all a man who can only crawl does). */
 const LYING = new Set(['crawl', 'proneAim', 'proneShoot', 'fire', 'aim', 'reload', 'radio', 'grenade', 'throwGrenade', 'stab', 'knife', 'firstAid', 'mask']);
 /** Acts that need both arms. */
-const TWO_HANDED = new Set(['fire', 'reload', 'aim', 'proneAim', 'proneShoot', 'crouchAim', 'crouchFire', 'aimWalk', 'mantle', 'climbJump', 'rockClimb', 'rappel', 'rappelQuick', 'fastRope', 'zipline', 'clinch', 'hipThrow', 'shoulderThrow', 'choke', 'liftCasualty', 'fireCarry']);
+const TWO_HANDED = new Set(['fire', 'reload', 'aim', 'proneAim', 'proneShoot', 'crouchAim', 'crouchFire', 'aimWalk', 'mantle', 'climbJump', 'rockClimb', 'rappel', 'rappelQuick', 'fastRope', 'zipline', 'clinch', 'hipThrow', 'shoulderThrow', 'choke', 'wristLock', 'doubleLeg', 'turnOver', 'liftCasualty', 'fireCarry']);
 
 /** Does his body let him (his wounds: legs out, he only crawls; an arm out, nothing two-handed)? */
 export function bodyAllows(m, act) {

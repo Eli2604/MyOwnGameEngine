@@ -103,6 +103,7 @@ import { HeliAI } from '../ai/helicopter.js';
 import { sideOf, squadHostiles, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { applyMelee } from '../ai/melee.js';
 import { stepThrowPairs } from './thrown.js';
+import { stepClose, landClose, nearestLoose, takeLoose, kickLoose } from './closeCombat.js';
 import { stepFlung, applyHarm } from './flung.js';
 import { passDrag } from './passThrough.js';
 import { stepFormations } from './formations.js';
@@ -617,6 +618,8 @@ export class Simulation {
     if (this.world.cars?.length) stepCarMirrors(this, dt); // their mirrors folding, swinging, struck by rounds, blows, bodies, other cars (sim/carMirrors.js, PLAN3 EQ)
     if (w.cars?.length) stepOccupants(this, dt); // getting in; a crash on the people in it (sim/occupants.js)
     if (w.enemies.some((e) => e.throwPair)) stepThrowPairs(this, dt); // sparring pairs (models/throwPair.js)
+    lap('close combat');
+    stepClose(this, dt); // close combat (sim/closeCombat.js, PLAN3 ES): weapons on the floor, pins, the fight pairs
     lap('formations');
     if (w.formationsLinked ? w.formations?.length : w.enemies.length) stepFormations(this, dt); // the historic formations: their drill, shields, pikes, horse archers, morale (sim/formations.js)
     stepFlung(this, dt); // men flung (thrown, blasted, crashed, knocked off): through the air, off walls, down, into the water, up again (sim/flung.js)
@@ -2552,6 +2555,17 @@ export class Simulation {
           applyMelee(h, { ...res, dmg: 0 }, w.time, e, { flight: true }); // (thrown: as a body, sim/thrown.js)
         }
       },
+      // close combat beyond the blow (ai/closeCombat.js; sim/closeCombat.js landClose): a disarm, a kick,
+      // a takedown, a pin, a counter, on you or a soldier of another side
+      close: (e, h, res) => {
+        if (h !== pl() && !foe(h)) return;
+        landClose(this, e, h, res);
+        if (res.pin) w.ccPins = true;
+      },
+      // a weapon lying near him (sim/closeCombat.js): to pick up, or kick away
+      looseNear: (e, r = 3) => nearestLoose(w, e.p, r),
+      takeLoose: (e, it) => takeLoose(w, it),
+      kickLoose: (e, it, dir) => kickLoose(w, it, dir, 5),
       // (a man of a time before radio, a knight in the arena: no fire team's drill calls, "moving!", "frag out!": ai/comms.js periodShout)
       shout: (e, text) => {
         const line = periodMan(e, w.era ?? null) ? periodShout(text) : text;

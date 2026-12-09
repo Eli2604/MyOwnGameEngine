@@ -287,6 +287,22 @@
    "bytes": 3107
   },
   {
+   "id": "fightYard",
+   "title": "Fight yard: disarms, kicks and takedowns (PLAN3 ES)",
+   "category": "Humans, skills and squads",
+   "thumbnail": "fightYard/thumbnail.svg",
+   "scene": "fightYard.scene.json",
+   "scenes": [
+    "fightYard.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "Five pairs fight bout after bout in a walled yard (models/fightPair.js; ai/closeCombat.js, sim/closeCombat.js), each man picking his move by the situation and the skills he has: on the left a man…",
+   "showcase": "fightYard",
+   "bytes": 5338
+  },
+  {
    "id": "riverPatrol",
    "title": "Fantasy world – Great forest (the river patrols at dawn)",
    "category": "Humans, skills and squads",

@@ -47,7 +47,7 @@ import { pressureAt, suctionAt } from '../sim/vacuum.js';
 import { waterStirAt } from '../sim/stirrers.js';
 import { startPlunge, stepPlunge, breathOut } from '../sim/waterBody.js';
 import { burble } from '../audio/burble.js';
-import { shoot, WEAPONS } from '../sim/wounds.js';
+import { shoot, WEAPONS, wound } from '../sim/wounds.js';
 import { riotKitNear, riotGearHit } from '../city/riot.js';
 import { friendlyInLine, friendlyFireOn } from '../ai/friendlyFire.js';
 import { probe, moveFor, ability, geoFor, durFor, rootAt, eyeDip } from '../ai/parkour.js';
@@ -55,7 +55,9 @@ import { ROLLS, rollAt, rollEyeDip } from '../ai/evade.js';
 import { startRope, rappelFrom, nearRope } from '../ai/rope.js';
 import { allows, evadeKind, gaitK, whyNot } from '../ai/weapons.js';
 import { MELEE, resolveMelee, applyMelee, playerMove } from '../ai/melee.js';
-import { startThrown, stepThrown, THROW_FLIGHT } from '../ai/thrown.js';
+import { startThrown, startFlung, stepThrown, THROW_FLIGHT } from '../ai/thrown.js';
+import { CLOSE, resolveClose, playerClose, playerCounter } from '../ai/closeCombat.js';
+import { landClose, nearestLoose, takeLoose, kickLoose, dropLoose } from '../sim/closeCombat.js';
 import { thrownHost, thrownImpact } from '../sim/thrown.js';
 import { peekOptions } from '../ai/peek.js';
 import { lightSource, TORCH_T } from '../ai/flashlight.js';
@@ -112,7 +114,12 @@ const AIR_LITRES = 2040;
  * air round you, smoke and heat and all, and it stings your eyes; on, the cylinder again).
  * 7 (or Q, to swap to it and back) is the rifle: hold the right mouse button to bring it up
  * to your eye, looking along its sight, the view zoomed in a little.
- * Hand-to-hand (ai/melee.js): G punches, V kicks, B throws the man in front of you.
+ * Hand-to-hand (ai/melee.js): G punches, V kicks, B throws the man in front of you. Beyond the blow
+ * (ai/closeCombat.js): Shift+G takes the knife or pistol out of his hand (a wrist lock close in, a blow
+ * to the forearm, a kick from further) or strips his holster; Shift+V a push kick (a weapon at your feet:
+ * kicked away); Shift+B a tackle (a double-leg close in); on a man down V stomps, B pins him and again
+ * turns him over; G / V / B as his move comes at you counter it (a wrist escape, the kick caught, a
+ * sprawl or a hip block). A weapon you take is yours (a knife: G stabs; a pistol: 7); E picks one up.
  * Z shouts ("Hey! Get back!"): a big cat coming at you thinks again if you stand your ground
  * (sim/fear.js; a torch going in your hand, a shot, keep it off better).
  * In deep water: C / Ctrl dives, Space comes up, K ditches kit. Under water the mask's air goes
@@ -489,6 +496,12 @@ export class Walkthrough {
     const p = [this.pos.x, this.pos.y + 1.1, this.pos.z];
     // an agent the story has a conversation with: talk to him (story/runner.js, story/dialogueBox.js)
     if (!this.seated && this.hooks.talk?.([this.pos.x, this.pos.y, this.pos.z])) return;
+    // a knife or a pistol on the floor (struck or kicked out of a hand: sim/closeCombat.js): yours
+    const lw = !this.seated && w.ccLoose?.items.length ? nearestLoose(w, [this.pos.x, this.pos.y, this.pos.z], 1.3) : null;
+    if (lw) {
+      const got = takeLoose(w, lw);
+      if (got) return this.takeWeapon(sim, got.kind, got.rounds);
+    }
     // a magazine on the ground with rounds in it, for your gun (sim/brass.js): picked up, one more spare (walk/arms.js)
     if (!this.seated && w.brass?.items.length) {
       const A = this.armsNow();
@@ -827,7 +840,8 @@ export class Walkthrough {
   }
   /** Your weapon handling (walk/arms.js), made from your kit; made again when the kit changes (a loadout, the Rig's attachments). */
   armsNow() {
-    const K = this.gear().kit;
+    // (a pistol you took off a man: yours till it is taken back, walk/walk.js takeWeapon)
+    const K = this.ccKit ?? this.gear().kit;
     const key = JSON.stringify([K.primary, K.mags, K.attach ?? null]);
     if (!this.arms) this.arms = new PlayerArms(K, { skill: this.me?.skill ?? 'regular', view: this.third ? 'third' : 'first' });
     else if (this.arms.kitKey !== key) this.arms.setKit(K);
@@ -1200,6 +1214,11 @@ export class Walkthrough {
     // knife (sim/glassHurt.js shardStab: the cut by its edge, a snap on a bone or a plate, your own
     // palm cut bare-handed), within its reach
     if (what === 'punch' && this.mirrorShard) return this.shardStrike(sim, best, bd);
+    // close combat beyond the blow (ai/closeCombat.js): a counter, a disarm, a push kick, a takedown, a stomp, a pin
+    const cc = this.closeMove(sim, what, best, bd, fwd);
+    if (cc !== undefined) return cc;
+    // a knife you took: G stabs with it
+    if (what === 'punch' && this.ccHeld === 'knife') return this.knifeStab(sim, best, bd);
     const n = (this.meleeN = (this.meleeN ?? 0) + 1);
     const kind = playerMove(what, bd, n);
     this.meleeCd = w.time + MELEE[kind].dur;
@@ -1217,6 +1236,103 @@ export class Walkthrough {
     const label = MELEE[kind].label;
     this.say(res.hit ? `${label}${res.blocked ? ' – blocked' : res.down ? ' – he goes down' : ''}` : `${label} – ${res.why || 'missed'}`, 1.2);
     return res;
+  }
+
+  /**
+   * Close combat beyond the blow (ai/closeCombat.js, sim/closeCombat.js), the key what ('punch' G,
+   * 'kick' V, 'throw' B) with Shift or not: first a counter to the move a man is making at you that
+   * this key answers in time (G a wrist escape, V the kick caught, B a sprawl or a hip block); then
+   * Shift+G a disarm (by the distance: a wrist lock, a forearm strike, a kick; his holster), Shift+V a
+   * push kick (a weapon at your feet and nobody near: kicked away), Shift+B a tackle or a double-leg;
+   * on a man down V a stomp, B a pin and then the turn-over. Returns the result, or undefined: not
+   * one of these (ai/melee.js's punches, kicks and throws then).
+   */
+  closeMove(sim, what, best, bd, fwd) {
+    const w = sim.world, now = w.time;
+    const shift = this.keys?.has('ShiftLeft') || this.keys?.has('ShiftRight');
+    const pl = sim.ai?.player;
+    const key = { punch: 'G', kick: 'V', throw: 'B' }[what];
+    for (const e of w.enemies ?? []) {
+      if (e.dead || Math.hypot(e.p[0] - this.pos.x, e.p[2] - this.pos.z) > 2.8 || (e.ccAt != null && e.ccOf && e.ccOf !== pl)) continue;
+      const c = playerCounter(key, e, now);
+      if (c && pl) {
+        pl.ccCounter = c;
+        pl.ccCounterUntil = now + CLOSE[c].dur;
+        this.meleeCd = now + CLOSE[c].dur;
+        this.arm = { mode: 'swing', t: 0 };
+        this.say(CLOSE[c].label, 1.2);
+        return { counter: c };
+      }
+    }
+    const me = { p: [this.pos.x, this.pos.y, this.pos.z], yaw: Math.atan2(fwd[0], fwd[1]), skill: this.me?.skill ?? 'regular', skills: this.me?.skills, ccHeld: this.ccHeld ?? null, health: this.health, name: 'you' };
+    const loose = w.ccLoose?.items.length ? nearestLoose(w, me.p, 0.9) : null;
+    const want = shift ? { punch: 'disarm', kick: 'pushKick', throw: 'takedown' }[what] : what;
+    if (!best && want !== 'pushKick') return undefined;
+    const kind = playerClose(want, bd, best, now, { loose: !!loose });
+    if (!kind) return undefined;
+    this.meleeCd = now + CLOSE[kind].dur;
+    this.arm = { mode: 'swing', t: 0 };
+    if (kind === 'kickAway') {
+      kickLoose(w, loose, fwd, 6);
+      this.say(`You kick the ${loose.kind} away across the floor`, 1.5);
+      return { kickAway: true };
+    }
+    if (!best) return this.say(`${CLOSE[kind].label} – nobody there`, 1.2), null;
+    const res = resolveClose(me, best, kind, bd, { now });
+    const out = landClose(sim, me, best, res);
+    if (out.taken) this.takeWeapon(sim, out.taken, me.ccRounds ?? 0);
+    // countered: it is you who goes down (or is thrown off)
+    if (res.countered && res.back) (w.playerHits ??= []).push({ zone: 'torso', time: now, from: [best.p[0], best.p[1] + 1.3, best.p[2]], weapon: 'fist', melee: res.countered, close: true, down: !!res.back.down, dmg: res.back.dmg ?? 0, drive: res.drive ? [-res.drive[0], -res.drive[1]] : null, push: 0.4 });
+    const label = CLOSE[kind].label;
+    if (!out.taken) this.say(res.countered ? `${label} – he answers: ${CLOSE[res.countered].label.toLowerCase()}` : res.hit ? `${label}${res.disarm ? ` – the ${res.disarm} ${res.to === 'fly' ? 'flies out of his hand' : 'falls from his hand'}` : res.down ? ' – he goes down' : res.pin ? ' – you hold him down' : ''}` : `${label} – ${res.why || 'missed'}`, 1.6);
+    return res;
+  }
+
+  /** A knife or a pistol taken (off a man, off the floor): in your hands (the pistol as your gun, 7). */
+  takeWeapon(sim, kind, rounds = 0) {
+    this.ccHeld = kind;
+    if (sim?.ai?.player) sim.ai.player.ccHeld = kind;
+    if (kind === 'pistol') {
+      this.ccKit = { primary: 'pistol', mags: 0 };
+      const A = this.armsNow();
+      A.gun.mag = Math.max(0, Math.min(A.gun.size ?? 15, rounds || 0));
+      A.gun.spares = [];
+      this.tool = 'rifle';
+      this.say(`You have his pistol (${A.gun.mag} rounds) – 7`, 2.5);
+    } else {
+      this.tool = 'fists';
+      this.say('You have his knife – G stabs with it', 2.5);
+    }
+  }
+  /** Yours taken off you (a man's disarm): out of your hands, into his or onto the floor. */
+  loseWeapon(sim, kind, hit) {
+    const w = sim.world;
+    if (this.ccHeld !== kind) return false;
+    this.ccHeld = null;
+    if (sim.ai?.player) sim.ai.player.ccHeld = null;
+    if (kind === 'pistol') {
+      this.ccKit = null;
+      this.tool = 'fists';
+    }
+    if (hit.to !== 'hand') {
+      const d = hit.drive ?? [-Math.sin(this.yaw), -Math.cos(this.yaw)];
+      const sp = hit.to === 'fly' ? 4 : 0.6;
+      dropLoose(w, kind, [this.pos.x - Math.sin(this.yaw) * 0.35, this.pos.y + 1.1, this.pos.z - Math.cos(this.yaw) * 0.35], [d[0] * sp, hit.to === 'fly' ? 2 : 0.3, d[1] * sp], { rounds: kind === 'pistol' ? this.armsNow?.().gun?.mag ?? 0 : 0 });
+    }
+    return true;
+  }
+  /** The knife you took: a stab into the man in front of you (sim/wounds.js: where the plates are not). */
+  knifeStab(sim, best, d) {
+    const w = sim.world;
+    this.meleeCd = w.time + 0.7;
+    this.arm = { mode: 'swing', t: 0 };
+    if (!best || d > 1.5) return this.say('Stab – missed', 1.2), best ? { hit: false } : null;
+    const dx = best.p[0] - this.pos.x, dz = best.p[2] - this.pos.z, l = Math.hypot(dx, dz) || 1;
+    const at = [best.p[0] - (dx / l) * 0.15, best.p[1] + 1.1, best.p[2] - (dz / l) * 0.15];
+    w.events.push({ type: 'impact', pos: at.slice(), materials: ['steel', 'flesh'], energy: 25, mass: 0.3, speed: 4, radius: 0.002, size: 0.3, sizeA: 0.05, time: w.time, kind: 'stab' });
+    wound(sim, best, 'torso', 'knife', at, [dx / l, 0, dz / l], { underArmour: true });
+    this.say('You stab him with his own knife', 1.5);
+    return { hit: true, stab: true };
   }
 
   /**
@@ -1736,6 +1852,11 @@ export class Walkthrough {
         this.say(hit.weapon === 'bottle' ? 'A bottle smashes on your shield' : 'A stone on your shield', 1.2);
         continue;
       }
+      // close combat on you (sim/closeCombat.js landClose): your weapon taken, pushed back, taken down
+      if (hit.close) {
+        this.closeHit(w, hit, G, flying);
+        continue;
+      }
       // what hit you matters as much as where (sim/wounds.js WEAPONS; a stone or a bottle thrown: a bruise, a cut)
       const blunt = { stone: 0.3, bottle: 0.4 }[hit.weapon];
       // (a ricochet, a round through a wall: what it has left, hit.dmgK)
@@ -1760,6 +1881,27 @@ export class Walkthrough {
         this.trav = null;
       }
     }
+  }
+
+  /** A close move on you (sim/closeCombat.js): the harm, your weapon taken, a push, down as a body. */
+  closeHit(w, hit, G = { mult: 1 }, flying = false) {
+    const sim = this.hooks.getSim();
+    if (hit.dmg) this.hurt(hit.dmg * (G.mult ?? 1));
+    const label = CLOSE[hit.melee]?.label ?? 'A blow';
+    if (hit.disarm && this.loseWeapon(sim, hit.disarm, hit)) return this.say(`${label} – your ${hit.disarm} is gone`, 2);
+    if (hit.push && hit.drive && !hit.down) {
+      const k = Math.min(1, hit.push);
+      this.pos.x += hit.drive[0] * k;
+      this.pos.z += hit.drive[1] * k;
+    }
+    if (hit.down && !flying && !this.thrownMe && !this.downed) {
+      const d = hit.drive ?? [-Math.sin(this.yaw), -Math.cos(this.yaw)];
+      const me = { p: [this.pos.x, this.pos.y, this.pos.z], health: this.health, yaw: this.yaw };
+      startFlung(me, { v: [d[0] * 2.2, 0.6, d[1] * 2.2], cause: 'throw', stun: 1.5, spin: 2.2, tilt: -0.3 }, w.time);
+      this.thrownMe = me;
+      this.trav = null;
+    }
+    this.say(`${label}${hit.down ? ' – you go down' : ''}`, 1.6);
   }
 
   /**

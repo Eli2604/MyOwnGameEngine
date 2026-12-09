@@ -53,6 +53,7 @@ import { rollKeys, rollAt, ROLLS, ROLL, ROLL_LABELS } from '../ai/evade.js';
 import { recoilSpec, recoilAt, pullTime, pumpTimes } from '../ai/recoil.js';
 import { allows as handlingAllows } from '../ai/weapons.js';
 import { MELEE, REACT } from '../ai/melee.js';
+import { CLOSE, CLOSE_REACT } from '../ai/closeCombat.js';
 import { PEEK_CLIPS, PEEK_LABELS } from '../ai/peek.js';
 import { TORCH_T } from '../ai/flashlight.js';
 import { makeLightBeam } from '../render/lightBeams.js';
@@ -2135,6 +2136,170 @@ const GETUP_K = [
   })()],
   [1.3, G()],
 ];
+/* ---------- close combat beyond the blow (ai/closeCombat.js, PLAN3 ES): disarms, kicks, takedowns, the ground, counters ---------- */
+/** The guard with these set (a key of the close clips). */
+const gk = (o) => Object.assign(G(), o);
+/** Kneeling over a man on the ground, the hands on him (f: the shift of his weight). */
+function kneelOver(p, f = 0, reach = 0.55) {
+  fistsFree(p);
+  p.hipsPos = [0, -0.55, 0.05]; p.hips = [0.15, 0, 0];
+  p.thighL = [-1.5, 0, 0.18]; p.shinL = [1.55, 0, 0]; p.footL = [0.1, 0, 0];
+  p.thighR = [0.05, 0, -0.2]; p.shinR = [1.55, 0, 0]; p.footR = [-0.2, 0, 0];
+  p.spine = [0.55 + 0.04 * sin(f), 0, 0]; p.chest = [0.15, 0, 0]; p.head = [-0.35, 0, 0];
+  p.lT = [0.18, 0.55 + 0.02 * sin(f), reach]; p.rT = [-0.18, 0.55 - 0.02 * sin(f), reach];
+  p.lPole = [1, -0.2, -0.5]; p.rPole = [-1, -0.2, -0.5];
+  return p;
+}
+/** Lying on his back, or face down (front: rolled over about his spine), the arms working. */
+function lyingHeld(p, f = 0, front = false) {
+  lying(p, f);
+  p.hips = [p.hips[0], front ? Math.PI : 0, p.hips[2]];
+  p.lT = [0.32, 1.05 + 0.05 * sin(f * 2), 0.1]; p.rT = [front ? -0.15 : -0.3, front ? 1.1 : 1.05 - 0.05 * sin(f * 2), front ? -0.2 : 0.1];
+  return p;
+}
+const CLOSE_CLIPS = {
+  // disarms
+  wristLock: [CLOSE.wristLock.dur, (t) => keyed([
+    [0, G()],
+    [0.35, gk({ lT: [0.06, 1.25, 0.56], rT: [-0.1, 1.22, 0.5], spine: [0.25, -0.1, 0], hipsPos: [0, -0.12, 0.06] })],
+    [CLOSE.wristLock.hit, gk({ lT: [0.22, 1.0, 0.42], rT: [-0.02, 0.98, 0.5], spine: [0.4, 0.45, 0], chest: [0.1, 0.2, 0], hipsPos: [0, -0.18, 0.04] })],
+    [1.1, gk({ lT: [0.12, 1.4, 0.3], rT: [-0.16, 1.18, 0.28], spine: [0.1, 0.1, 0] })],
+    [CLOSE.wristLock.dur, G()],
+  ], t)],
+  wristLock_d: [CLOSE.wristLock.dur, (t) => keyed([
+    [0, gk({ rT: [-0.08, 1.3, 0.52] })],
+    [0.35, gk({ rT: [-0.06, 1.26, 0.55] })],
+    [CLOSE.wristLock.hit, gk({ rT: [0.02, 1.0, 0.58], spine: [0.85, 0, -0.25], head: [-0.5, 0, 0], hipsPos: [0, -0.32, 0.1], thighL: [-0.9, 0, 0.1], shinL: [1.2, 0, 0] })],
+    [1.1, gk({ spine: [0.45, 0, 0], hipsPos: [0, -0.2, -0.1], rT: [-0.12, 1.1, 0.3] })],
+    [CLOSE.wristLock.dur, G()],
+  ], t)],
+  forearmStrike: [CLOSE.forearmStrike.dur, (t) => keyed([
+    [0, G()],
+    [0.14, gk({ lT: [0.2, 1.62, 0.3], spine: [0, 0.3, 0] })],
+    [CLOSE.forearmStrike.hit, gk({ lT: [-0.02, 1.05, 0.6], spine: [0.25, -0.35, 0], hipsPos: [0, -0.12, 0.06] })],
+    [CLOSE.forearmStrike.dur, G()],
+  ], t)],
+  kickDisarm: [CLOSE.kickDisarm.dur, (t) => {
+    const p = G(), c = env(t, 0.05, 0.22, 0.45, 0.7), x = env(t, 0.22, CLOSE.kickDisarm.hit, CLOSE.kickDisarm.hit + 0.05, 0.55);
+    p.thighR = [0.3 - 2.1 * c, 0, -0.1 - 0.2 * c]; p.shinR = [0.35 + 1.5 * c - 1.7 * x, 0, 0]; p.footR = [-0.65 + 1.1 * c, 0, 0];
+    p.thighL = [-0.2, 0, 0.08]; p.shinL = [0.3, 0, 0]; p.spine[0] -= 0.35 * c; p.hipsPos[2] -= 0.06 * c;
+    return p;
+  }],
+  holsterStrip: [CLOSE.holsterStrip.dur, (t) => keyed([
+    [0, G()],
+    [CLOSE.holsterStrip.hit, gk({ rT: [-0.32, 0.95, 0.5], lT: [0.08, 1.3, 0.5], spine: [0.35, -0.3, 0], hipsPos: [0, -0.15, 0.08] })],
+    [0.75, gk({ rT: [-0.15, 1.2, 0.3], spine: [0.1, 0, 0] })],
+    [CLOSE.holsterStrip.dur, G()],
+  ], t)],
+  holsterStrip_d: [CLOSE.holsterStrip.dur, (t) => keyed([
+    [0, G()],
+    [CLOSE.holsterStrip.hit, gk({ rT: [-0.3, 1.0, 0.1], spine: [0.1, 0.35, 0], hipsPos: [0, -0.1, -0.05] })],
+    [CLOSE.holsterStrip.dur, G()],
+  ], t)],
+  // kicks
+  pushKick: [CLOSE.pushKick.dur, (t) => {
+    const p = G(), c = env(t, 0.03, 0.18, 0.38, 0.6), x = env(t, 0.18, CLOSE.pushKick.hit, CLOSE.pushKick.hit + 0.08, 0.5);
+    p.thighR = [0.3 - 1.7 * c, 0, -0.05]; p.shinR = [0.35 + 1.5 * c - 1.85 * x, 0, 0]; p.footR = [-0.65 + 0.5 * c - 0.5 * x, 0, 0];
+    p.thighL = [-0.1, 0, 0.08]; p.shinL = [0.25, 0, 0]; p.spine[0] -= 0.4 * c; p.hipsPos[2] += 0.08 * x;
+    return p;
+  }],
+  stomp: [CLOSE.stomp.dur, (t) => keyed([
+    [0, G()],
+    [0.25, gk({ thighR: [-1.4, 0, -0.08], shinR: [1.7, 0, 0], footR: [0.1, 0, 0], thighL: [-0.15, 0, 0.08], shinL: [0.3, 0, 0], spine: [0.15, 0, 0], lT: [0.15, 1.35, 0.3] })],
+    [CLOSE.stomp.hit, gk({ thighR: [-0.75, 0, -0.08], shinR: [0.45, 0, 0], footR: [0.15, 0, 0], hipsPos: [0, -0.16, 0.08], spine: [0.3, 0, 0], head: [-0.3, 0, 0] })],
+    [CLOSE.stomp.dur, G()],
+  ], t)],
+  kickAway: [CLOSE.kickAway.dur, (t) => keyed([
+    [0, G()],
+    [0.15, gk({ thighR: [0.45, 0, -0.1], shinR: [0.5, 0, 0], head: [-0.35, 0, 0] })],
+    [CLOSE.kickAway.hit, gk({ thighR: [-0.75, 0, -0.35], shinR: [0.15, 0, 0], footR: [0.2, 0, 0], head: [-0.35, 0, 0], spine: [-0.1, -0.2, 0] })],
+    [CLOSE.kickAway.dur, G()],
+  ], t)],
+  // takedowns (the man taken down goes as a body in the world: sim/closeCombat.js; his clip for the Rig)
+  tackle: [CLOSE.tackle.dur, (t) => keyed([
+    [0, G()],
+    [0.25, gk({ hipsPos: [0, -0.35, 0.2], spine: [0.9, 0, 0], head: [-0.6, 0, 0], thighL: [-1.0, 0, 0.1], shinL: [1.0, 0, 0], thighR: [0.5, 0, -0.1], shinR: [0.6, 0, 0], lT: [0.25, 0.95, 0.6], rT: [-0.25, 0.95, 0.6] })],
+    [CLOSE.tackle.hit, gk({ hipsPos: [0, -0.5, 0.55], hips: [0.5, 0, 0], spine: [0.8, 0, 0], head: [-0.7, 0, 0], thighL: [-0.4, 0, 0.1], shinL: [0.6, 0, 0], thighR: [0.6, 0, -0.1], shinR: [0.2, 0, 0], lT: [0.25, 0.75, 0.75], rT: [-0.25, 0.75, 0.75] })],
+    [0.85, kneelOver(pose0(), 0, 0.65)],
+    [CLOSE.tackle.dur, kneelOver(pose0(), 0.5, 0.6)],
+  ], t)],
+  tackle_d: [CLOSE.tackle.dur, (t) => keyed([
+    [0, G()],
+    [CLOSE.tackle.hit, gk({ hips: [-0.6, 0, 0], hipsPos: [0, -0.2, -0.2], spine: [-0.2, 0, 0], head: [0.4, 0, 0], lT: [0.3, 1.5, 0.1], rT: [-0.3, 1.5, 0.1] })],
+    [0.9, lying(pose0(), 0, -0.9)],
+    [CLOSE.tackle.dur, lying(pose0(), 0.4, -0.9)],
+  ], t)],
+  doubleLeg: [CLOSE.doubleLeg.dur, (t) => keyed([
+    [0, G()],
+    [0.35, gk({ hipsPos: [0, -0.45, 0.25], spine: [0.75, 0, 0], head: [-0.4, 0, 0], thighL: [-1.2, 0, 0.12], shinL: [1.3, 0, 0], thighR: [0.4, 0, -0.1], shinR: [1.2, 0, 0], lT: [0.25, 0.75, 0.55], rT: [-0.25, 0.75, 0.55] })],
+    [CLOSE.doubleLeg.hit, gk({ hipsPos: [0, -0.3, 0.45], spine: [0.6, 0, 0], head: [-0.2, 0, 0], thighL: [-0.6, 0, 0.12], shinL: [0.8, 0, 0], thighR: [0.2, 0, -0.1], shinR: [0.5, 0, 0], lT: [0.2, 0.7, 0.45], rT: [-0.2, 0.7, 0.45] })],
+    [1.0, kneelOver(pose0(), 0, 0.6)],
+    [CLOSE.doubleLeg.dur, kneelOver(pose0(), 0.5, 0.55)],
+  ], t)],
+  doubleLeg_d: [CLOSE.doubleLeg.dur, (t) => keyed([
+    [0, G()],
+    [CLOSE.doubleLeg.hit, gk({ hips: [-0.5, 0, 0], hipsPos: [0, -0.15, -0.15], thighL: [-0.2, 0, 0.05], thighR: [-0.2, 0, -0.05], shinL: [0.1, 0, 0], shinR: [0.1, 0, 0], lT: [0.25, 1.3, 0.35], rT: [-0.25, 1.3, 0.35] })],
+    [1.0, lying(pose0(), 0, -0.6)],
+    [CLOSE.doubleLeg.dur, lying(pose0(), 0.4, -0.6)],
+  ], t)],
+  // the ground
+  pin: [CLOSE.pin.dur, (t) => keyed([[0, G()], [0.45, kneelOver(pose0(), 0, 0.5)], [CLOSE.pin.dur, kneelOver(pose0(), 0.4, 0.55)]], t)],
+  pinHold: [2.0, (t, u) => kneelOver(pose0(), TAU * u, 0.55)],
+  pin_d: [CLOSE.pin.dur, (t) => keyed([[0, lying(pose0())], [CLOSE.pin.dur, lyingHeld(pose0(), 0)]], t)],
+  pinned: [2.0, (t, u) => lyingHeld(pose0(), TAU * u)],
+  turnOver: [CLOSE.turnOver.dur, (t) => keyed([
+    [0, kneelOver(pose0(), 0, 0.55)],
+    [0.4, Object.assign(kneelOver(pose0(), 0, 0.7), { lT: [0.35, 0.45, 0.7], rT: [-0.05, 0.5, 0.7] })],
+    [CLOSE.turnOver.hit, Object.assign(kneelOver(pose0(), 0, 0.5), { lT: [0.0, 0.7, 0.45], rT: [-0.3, 0.6, 0.4], spine: [0.4, -0.4, 0] })],
+    [CLOSE.turnOver.dur, Object.assign(kneelOver(pose0(), 0.3, 0.5), { rT: [-0.1, 0.75, 0.35] })],
+  ], t)],
+  turnOver_d: [CLOSE.turnOver.dur, (t) => keyed([
+    [0, lyingHeld(pose0(), 0)],
+    [CLOSE.turnOver.hit, Object.assign(lyingHeld(pose0(), 0), { hips: [-1.5, Math.PI / 2, 0] })],
+    [CLOSE.turnOver.dur, lyingHeld(pose0(), 0, true)],
+  ], t)],
+  pinnedFront: [2.0, (t, u) => lyingHeld(pose0(), TAU * u, true)],
+  // counters
+  sprawl: [CLOSE.sprawl.dur, (t) => keyed([
+    [0, G()],
+    [0.25, gk({ hipsPos: [0, -0.62, -0.35], hips: [1.0, 0, 0], thighL: [0.55, 0, 0.25], thighR: [0.55, 0, -0.25], shinL: [0.15, 0, 0], shinR: [0.15, 0, 0], spine: [0.2, 0, 0], head: [-0.6, 0, 0], lT: [0.25, 0.55, 0.45], rT: [-0.25, 0.55, 0.45] })],
+    [0.55, gk({ hipsPos: [0, -0.55, -0.3], hips: [0.9, 0, 0], thighL: [0.5, 0, 0.25], thighR: [0.5, 0, -0.25], shinL: [0.2, 0, 0], shinR: [0.2, 0, 0], spine: [0.2, 0, 0], head: [-0.6, 0, 0], lT: [0.25, 0.6, 0.45], rT: [-0.25, 0.6, 0.45] })],
+    [CLOSE.sprawl.dur, G()],
+  ], t)],
+  hipBlock: [CLOSE.hipBlock.dur, (t) => keyed([
+    [0, clinchPose(pose0())],
+    [0.2, gk({ hipsPos: [0, -0.28, -0.15], spine: [0.3, 0, 0], thighL: [-0.85, 0, 0.2], thighR: [-0.3, 0, -0.2], shinL: [1.0, 0, 0], shinR: [0.8, 0, 0], lT: [0.15, 1.02, 0.42], rT: [-0.15, 1.02, 0.42] })],
+    [0.5, gk({ hipsPos: [0, -0.25, -0.12], spine: [0.25, 0, 0], thighL: [-0.8, 0, 0.2], thighR: [-0.3, 0, -0.2], shinL: [0.95, 0, 0], shinR: [0.8, 0, 0], lT: [0.15, 1.05, 0.48], rT: [-0.15, 1.05, 0.48] })],
+    [CLOSE.hipBlock.dur, G()],
+  ], t)],
+  catchKick: [CLOSE.catchKick.dur, (t) => keyed([
+    [0, G()],
+    [0.2, gk({ lT: [0.12, 1.0, 0.38], rT: [-0.05, 1.15, 0.4], spine: [0.15, -0.2, 0], hipsPos: [0, -0.12, 0] })],
+    [0.5, gk({ lT: [0.25, 1.05, 0.3], rT: [-0.05, 1.2, 0.45], spine: [0.1, 0.4, 0], thighR: [-0.4, 0, -0.5], shinR: [0.2, 0, 0], hipsPos: [0, -0.12, 0] })],
+    [CLOSE.catchKick.dur, G()],
+  ], t)],
+  wristEscape: [CLOSE.wristEscape.dur, (t) => keyed([
+    [0, gk({ rT: [-0.08, 1.3, 0.5] })],
+    [0.2, gk({ rT: [-0.2, 1.3, 0.12], lT: [0.1, 1.35, 0.45], spine: [0, 0.45, 0], hipsPos: [0, -0.06, -0.08] })],
+    [CLOSE.wristEscape.dur, G()],
+  ], t)],
+  escape: [CLOSE.escape.dur, (t) => keyed([
+    [0, lyingHeld(pose0(), 0)],
+    [0.35, Object.assign(lyingHeld(pose0(), 1), { hipsPos: [0, -0.62, 0], thighL: [-1.0, 0, 0.2], shinL: [1.6, 0, 0], thighR: [-1.0, 0, -0.2], shinR: [1.6, 0, 0] })],
+    [0.7, Object.assign(lying(pose0()), { hips: [-1.5, 1.2, 0], hipsPos: [0, -0.75, -0.3] })],
+    [CLOSE.escape.dur, lying(pose0(), 0, -0.4)],
+  ], t)],
+  // the man's side
+  disarmed: [CLOSE_REACT.disarmed.dur, strike(0, 0.08, 0.2, CLOSE_REACT.disarmed.dur, (p, e) => {
+    p.rT = lerpA(p.rT, [-0.25, 1.15, 0.2], e); p.spine[1] -= 0.3 * e; p.hipsPos[2] -= 0.05 * e; p.head[0] += 0.15 * e;
+  })],
+  pushed: [CLOSE_REACT.pushed.dur, (t) => keyed([
+    [0, G()],
+    [0.15, gk({ spine: [0.55, 0, 0], head: [0.2, 0, 0], hipsPos: [0, -0.15, -0.1], lT: [0.12, 1.15, 0.3], rT: [-0.12, 1.15, 0.3], thighL: [0.35, 0, 0.1], shinL: [0.4, 0, 0] })],
+    [0.4, gk({ spine: [0.2, 0, 0], thighR: [0.5, 0, -0.1], shinR: [0.4, 0, 0], hipsPos: [0, -0.12, -0.05] })],
+    [CLOSE_REACT.pushed.dur, G()],
+  ], t)],
+};
 /** The hand-to-hand clips: [duration, pose(t, u)]. */
 const MELEE_CLIPS = {
   guard: [1.2, (t, u) => boxGuard(pose0(), TAU * u)],
@@ -2200,14 +2365,18 @@ const MELEE_CLIPS = {
   knockDown: [REACT.knockDown.dur, (t) => keyed(KNOCK_K, t)],
   downed: [2.6, (t, u) => lying(pose0(), TAU * u)],
   getUp: [REACT.getUp.dur, (t) => keyed(GETUP_K, t)],
+  ...CLOSE_CLIPS,
 };
 export const MELEE_CLIP = Object.fromEntries(Object.keys(MELEE_CLIPS).map((k) => [k, 1]));
-const MELEE_LOOP = { guard: 1, clinch: 1, clinch_d: 1, downed: 1 };
+const MELEE_LOOP = { guard: 1, clinch: 1, clinch_d: 1, downed: 1, pinHold: 1, pinned: 1, pinnedFront: 1 };
 const MELEE_ONCE = Object.fromEntries(Object.keys(MELEE_CLIPS).filter((k) => !MELEE_LOOP[k]).map((k) => [k, 1]));
 const MELEE_LABELS = {
   guard: 'Guard (boxing)', fistsUp: 'Fists up', ...Object.fromEntries(Object.entries(MELEE).map(([k, v]) => [k, v.label])),
   ...Object.fromEntries(Object.entries(REACT).map(([k, v]) => [k, v.label])), downed: 'Down (on his back)',
   clinch_d: 'Clinch (held)', hipThrow_d: 'Hip throw (thrown)', shoulderThrow_d: 'Shoulder throw (thrown)', footSweep_d: 'Foot sweep (swept)',
+  // (ai/closeCombat.js)
+  ...Object.fromEntries(Object.entries(CLOSE).map(([k, v]) => [k, v.label])), ...Object.fromEntries(Object.entries(CLOSE_REACT).map(([k, v]) => [k, v.label])),
+  wristLock_d: 'Wrist lock (disarmed)', holsterStrip_d: 'Holster stripped', tackle_d: 'Tackled', doubleLeg_d: 'Taken down (double-leg)', pin_d: 'Pinned (pinned down)', turnOver_d: 'Turned over', pinHold: 'Holding him down',
 };
 /** Unarmed (weapon 'fists'): what each clip becomes (the rest: the empty-handed versions). */
 const FIST_AS = { aim: 'guard', shoot: 'guard', crouchAim: 'guard', crouchShoot: 'guard', kneelAim: 'guard', kneelShoot: 'guard', knifeReady: 'guard', stab: 'jab', flame: 'guard', reload: 'guard', idle: 'guard', proneShoot: 'proneAim' };
