@@ -97,7 +97,8 @@ export function stepWebs(sim, dt, D) {
   const k = 1 - Math.exp(-dt / 1.0);
   for (const web of w.webs) {
     if (!web.anchors) anchorWeb(w, web);
-    if (!web.ok || web.burnt || web.torn) continue;
+    // (a torn one's strands still drift in the air: render/webs.js draws them a while)
+    if (!web.ok || web.burnt) continue;
     const q = airAt(w, web.p, tmp);
     const air = (web.air ??= [0, 0, 0]);
     air[0] += (q.vx - air[0]) * k;
@@ -148,16 +149,16 @@ export function stepWebSway(web, dt, t = 0) {
   const om2 = om * om;
   const zeta = 0.12;
   // the push: ~3 cm at 1 m/s through a 25 cm web, the same for any dew (more mass, as much more drag from the drops)
-  const gamma = om2 * 0.03 * (web.radius / 0.25);
+  const gamma = om2 * 0.03 * (web.radius / 0.25) * (web.torn ? 3 : 1);
   const un = air[0] * n[0] + air[1] * n[1] + air[2] * n[2];
   const speed = Math.hypot(air[0], air[1], air[2]);
   // flutter: eddies off the threads, growing with the speed
   const fl = speed * 0.35 * Math.sin(t * 11.3 + web.seed * 1.7) * Math.sin(t * 4.1 + web.seed);
   const f = [0, 0, 0];
   for (let i = 0; i < 3; i++) f[i] = (un + fl) * n[i] + 0.15 * (air[i] - un * n[i]);
-  // the dew's weight sags it a little
-  const sag = -0.08 * web.radius * (web.dew ?? 0);
-  const cap = web.radius / 3;
+  // the dew's weight sags it a little; a torn one hangs from what holds it, loose, and swings further
+  const sag = -0.08 * web.radius * (web.dew ?? 0) - (web.torn ? 0.25 * web.radius : 0);
+  const cap = web.radius / (web.torn ? 1.2 : 3);
   const h = 1 / 240;
   for (let left = dt; left > 1e-9; left -= h) {
     const d = Math.min(h, left);
@@ -180,7 +181,9 @@ export function stepWebSway(web, dt, t = 0) {
 
 /**
  * Someone walking into webs: those whose hub is within reach of a body (a vertical segment
- * through `p`, ±`half` m, of radius `r`) tear. Returns how many.
+ * through `p`, ±`half` m, of radius `r`) tear: the half on the far side broken off, the strands
+ * left on its anchors hang and drift in the air (stepWebSway: sagging, swinging further) until
+ * they settle (render/webs.js draws them a while). Returns how many.
  */
 export function tearWebs(w, p, r = 0.3, half = 0.9) {
   let n = 0;
@@ -190,6 +193,10 @@ export function tearWebs(w, p, r = 0.3, half = 0.9) {
     const d = Math.hypot(web.p[0] - p[0], dy, web.p[2] - p[2]);
     if (d < r + web.radius * 0.6) {
       web.torn = true;
+      // (when, and which way it was pushed: the half on that side broken off, the rest hanging and drifting: render/webs.js)
+      web.tornAt = w.time ?? 0;
+      const tx = web.p[0] - p[0], tz = web.p[2] - p[2], tl = Math.hypot(tx, tz) || 1;
+      web.tornDir = [tx / tl, 0, tz / tl];
       w.events.push({ type: 'webGone', pos: web.p.slice(), time: w.time ?? 0, cause: 'torn' });
       n++;
     }

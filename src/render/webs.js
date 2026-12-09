@@ -141,7 +141,38 @@ export function webGeometry(web) {
     const j = Math.floor(rand() * (k + 1));
     [drops[k], drops[j]] = [drops[j], drops[k]];
   }
+  if (web.torn) return tornGeometry(web, pos, sway);
   return { pos: new Float32Array(pos), sway: new Float32Array(sway), drops: drops.slice(0, MAX_DROPS) };
+}
+
+/** A torn web's remains drawn this long (s), fading. */
+export const TORN_S = 90;
+
+/**
+ * A torn web (sim/webs.js tearWebs: tornDir the way it was pushed): the half on that side broken off;
+ * what is tied to an anchor there left as a loose strand (its free end swinging), the rest hanging
+ * looser from its anchors; no dew.
+ */
+function tornGeometry(web, pos, sway) {
+  const P = web.p, d = web.tornDir ?? [1, 0, 0], R = web.radius;
+  const outP = [], outS = [];
+  for (let k = 0; k < sway.length; k += 2) {
+    const a = [pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2]], b = [pos[k * 3 + 3], pos[k * 3 + 4], pos[k * 3 + 5]];
+    const sa = sway[k], sb = sway[k + 1];
+    const side = ((a[0] + b[0]) / 2 - P[0]) * d[0] + ((a[2] + b[2]) / 2 - P[2]) * d[2];
+    if (side > -0.1 * R) {
+      // broken off: a strand left on its anchor, its free end loose
+      if (sa > 0.05 && sb > 0.05) continue;
+      const [q0, q1] = sa <= sb ? [a, b] : [b, a];
+      const f = 0.55;
+      outP.push(...q0, q0[0] + (q1[0] - q0[0]) * f, q0[1] + (q1[1] - q0[1]) * f, q0[2] + (q1[2] - q0[2]) * f);
+      outS.push(0, 1.4);
+    } else {
+      outP.push(...a, ...b);
+      outS.push(Math.min(1.4, sa * 1.4), Math.min(1.4, sb * 1.4));
+    }
+  }
+  return { pos: new Float32Array(outP), sway: new Float32Array(outS), drops: [] };
 }
 
 
@@ -456,11 +487,14 @@ export class WebRenderer {
     // the webs in reach, nearest first
     const near = [];
     for (const web of w.webs) {
-      if (!web.ok || web.burnt || web.torn) continue;
+      if (!web.ok || web.burnt) continue;
+      // (a torn one's remains a while, fading: TORN_S)
+      const age = web.torn ? (w.time ?? 0) - (web.tornAt ?? -1e9) : 0;
+      if (web.torn && !(age < TORN_S)) continue;
       const k = Math.max(1, web.radius / 0.35);
       const far = WEB_FADE[1] * k;
       const d = Math.max(0, Math.hypot(web.p[0] - cam[0], web.p[1] - cam[1], web.p[2] - cam[2]) - web.radius);
-      if (d < far) near.push({ web, d, fade: Math.min(1, Math.max(0, (far - d) / ((WEB_FADE[1] - WEB_FADE[0]) * k))) });
+      if (d < far) near.push({ web, d, fade: Math.min(1, Math.max(0, (far - d) / ((WEB_FADE[1] - WEB_FADE[0]) * k))) * (web.torn ? 1 - age / TORN_S : 1) });
     }
     near.sort((a, b) => a.d - b.d);
     if (near.length > MAX_WEBS) near.length = MAX_WEBS;
@@ -477,7 +511,7 @@ export class WebRenderer {
       used.add(s);
     }
     let key = '';
-    for (const n of near) key += slots.get(n.web) + ':' + (n.web.seed ?? 0) + ':' + Math.round(Math.min(1, n.web.dew ?? 0) * 8) + ',';
+    for (const n of near) key += slots.get(n.web) + ':' + (n.web.seed ?? 0) + ':' + Math.round(Math.min(1, n.web.dew ?? 0) * 8) + (n.web.torn ? 't' : '') + ',';
     if (key !== this.key) {
       this.key = key;
       this.rebuild(near.map((n) => ({ web: n.web, slot: slots.get(n.web) })));
