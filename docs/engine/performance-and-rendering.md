@@ -1228,6 +1228,11 @@ setting drives them all; the modules' names are kept as views of them (`APE_TIER
 tank, the dragon): `chunks` rigid lumps at once (120, 90, 60, 36, 20; past it the rest of a blow falls as
 flying voxels) and `perRam` voxels a blow breaks (320, 240, 160, 100, 60; the rest of its energy cracks
 what is left).
+`preset.insects` (PLAN3 FC; sim/insects.js `INSECT_TIERS`, w.insectTier set by the view each frame;
+render/insects.js `setTier`): `bees` and `flies` at once (360/480 … 30/45), `near` m drawn whole with
+beating wings (9, 6, 4, 2.5, 0), `mid` m a speck (45 … 10), `far` m a faint shimmer of every
+`shimmer`-th past it (90, 70, 45; none on low and lowest), `sim` m from the eye within which a colony
+or a host has any out (120 … 30), `hz` their steps a second (30 … 10).
 
 ## One material library (PLAN3 EI)
 

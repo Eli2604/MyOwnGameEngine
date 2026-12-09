@@ -803,6 +803,53 @@ no NaN, drawn, the cost bounded).
   coarsest first; the nearest level stands in meanwhile. Detail by the tier (MONKEY_TIERS,
   `creatureLod`).
 
+### Bees and flies (PLAN3 FC)
+
+Try it: `?scenario=beeMeadow` (*Bee meadow*: three straw skeps, a flower meadow, cattle, horses, a dung
+heap, a dead sheep). sim/insects.js, stepped after the animals (sim/simulation.js `stepInsects`):
+
+- **Bees**: a colony at each entrance of a hive (models/villageProp.js `kind: 'hive'`, one to three
+  skeps on a bench, entrances to its +z), or without one a bumblebee nest by each of the three biggest
+  patches of flowers. Up to 40 foragers a skep go out one after another to the flowers within 40 m
+  (`world.flowers`, planted beds and wildflowers, on a 4 m grid; a burnt or badly wilted one passed
+  over), feed on each for 1.5–5 s, move to a flower near it, and after 3–8 fly home and in
+  (`w.insects.visits`, `homecomings`).
+- **The day** (`insectWeather(sim, p)`): the share out is the season's (spring 0.8, summer 1, autumn 0.3,
+  winter 0; `seasonOf` from the weather's season or its day and latitude) × the warmth (none under
+  10 °C, all from 16 °C) × dry (none from 0.4 mm/h) × calm (by sim/wind.js `windAt` at the colony:
+  all under 4.5 m/s, none from 8) × the sun (sim/clock.js `timeOf`: none under the horizon, all from
+  12° up: fewer at dusk and dawn). Those out when it turns fly home.
+- **Flies**: round the cattle (12), horses (9), sheep, deer and boar (fewer), a dung heap
+  (`kind: 'dung'`, 26 × its size) and the dead (an animal, a dog or a man, 12–16, coming in over the
+  first 90 s; `animal` objects take `dead: true` for a carcass). × the season and the warmth (none in
+  winter or under 6 °C) × the heat (up to 1.9 at 32 °C). At night, in rain or a strong wind most of
+  them sit on what they are round. Each darts from one point round the body to the next (the body's
+  ellipsoid along its heading) and lands on it now and then.
+- **Reacting**: a cow or a horse with flies on her hindquarters swats with her tail every 1.6–4 s
+  (`a.swat`; `a.tailSwish` is the tail's swing, drawn by render/beasts.js): those at the rear scatter,
+  one in eight killed. A man (or you) walking through scatters the flies round a host and lifts the bees
+  off the flowers at his feet. A loud noise (`w.noises`: a shot, a blast) scatters every fly within
+  25–40 m, sends the bees home and rouses a hive near it. Lingering within 2 m of a hive's entrance
+  (faster for haste, more within a metre) rouses it too: up to six guards fly at the nearest man's
+  head and sting (a `sting` event; you: `w.playerHits` weapon `sting`, sim/wounds.js 0.02; an agent:
+  0.5 health and a 0.3 s flinch); a bee that stings dies.
+- **Drawn** (render/insects.js, by the tier: render/quality.js `TIER_SECTIONS.insects`): within `near`
+  m whole (a honeybee's banded abdomen and furry thorax, a bumblebee bigger and darker, a fly's grey
+  thorax and red eyes), its wings beating (a new place each frame: the blur) or folded over its back
+  when it sits; within `mid` a speck (one draw of points, 1–3 px); past it to `far` every
+  `shimmer`-th one faint. Three draws at most, each culled by `cullDynamic`.
+- **Heard** (audio/insectSounds.js through SoundScape `place`): a bee going by (~230 Hz; a bumblebee
+  ~150), a hive's hum (higher and louder roused), the flies' whine by how many fly, a sting's zip:
+  `insectBuzz` events four times a second for the nearest only (a bee within 5 m, a hive 14, flies 9).
+- **Budgets**: bees / flies at once 360/480, 240/320, 140/200, 70/100, 30/45 (ultra … lowest), to the
+  colonies and hosts nearest the eye first; past `sim` m (120 … 30) none out; at most `hz` steps a
+  second (30 … 10), a long step cut in tenths. `w.insectCost` { last, mean, max } ms.
+
+Tests: test/insects.test.js (the props; the season and the day's shares; bees out, on their flowers
+and home; none in winter, rain or at night, the rain sending them home; bumblebees without a hive;
+flies on the dung, a cow and the dead, more in the heat, sitting in the rain; the swat; a man through
+them, a shot, the guards' stings; the tiers' budgets and the step's cost).
+
 ### Dolphins and whales
 
 Part of the sea life ([Sea life](weather-sky-water.md#sea-life): models/seaLife.js `dolphins`,
