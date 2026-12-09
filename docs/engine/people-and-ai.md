@@ -1596,6 +1596,96 @@ its hips kept each frame on the sim's body: render/enemies.js):
 The *Dojo yard* scene (`?scenario=dojo`): three sparring pairs (`models/throwPair.js`), thrown into a
 brick wall, off a terrace and onto open ground, again and again.
 
+### Close combat beyond the blow: disarms, kicks, takedowns, counters (ai/closeCombat.js; PLAN3 ES)
+
+The moves beyond the punches, kicks and throws of ai/melee.js, for the men and for you alike. The
+logic is pure (ai/closeCombat.js); what touches the world is sim/closeCombat.js; each move has its
+clip in operator/rig.js (the paired ones with the other man's `<move>_d`); the skill tree's nodes
+(ai/skills.js) say who knows them.
+
+| move | kind | node | what it does |
+|---|---|---|---|
+| wristLock | disarm | grappling `disarms` | his knife or pistol twisted out of his hand: into yours |
+| forearmStrike | disarm | `disarms` | a blow to the forearm: it falls at his feet |
+| kickDisarm | disarm | `disarms` | kicked out of his hand: it flies off across the floor |
+| holsterStrip | disarm | `disarms` | his pistol out of its holster: yours |
+| pushKick | kick | kung-fu `kickTech` | drives him back (by the two men's strength); off balance already he goes down |
+| stomp | kick | `kickTech` | on a man down (he may roll clear) |
+| kickAway | kick | `kickTech` | a weapon on the floor kicked away across it |
+| tackle | takedown | grappling `takedowns` | from a run-in (0.9–2.6 m): driven back and down |
+| doubleLeg | takedown | `takedowns` | close in: the legs taken, down |
+| pin | ground | `groundControl` | holds a man down (4 s), he kneels over him |
+| turnOver | ground | `groundControl` | rolls the pinned man onto his front, an arm behind him |
+| sprawl / hipBlock / catchKick / wristEscape | counter | grappling `counters` (tier 4) | against the takedowns / the throws and the sweep / the kicks / the disarms |
+| escape | counter | grappling `escape` | out from under a pin or the turn-over |
+
+**Who wins** (`closeOdds`, `counterOdds`): each move has a base chance; it is scaled by the attacker's
+power against the defender's resistance, `base × 2A / (A + D)`. A = his skill at the move's node
+(`skillAt`: his experience's melee × 1 if he has learnt the node, ½ if not × how far into its
+discipline) × his strength (`strengthOf`: his weight^0.67, his fitness, his health, his arms as the
+anatomy leaves them, m.limbs or m.wounds) × his own balance. D for a takedown, a throw or a kick: the
+defender's skill at the counters × his strength × his balance against the way the move takes him
+(`balanceAgainst`). For a disarm: his grip (his weapon arm) and his skill at keeping it, less when the
+hand is out there (stabbing, aiming). A counter up in time (`counterUp`, put up within
+`COUNTER_WINDOW` 0.45 s of the move landing) beats the move by `counterOdds` and turns it on its
+maker (`BACK`: the tackler flattened by the sprawl, the kicker's standing leg swept, the throw stopped
+at the hip, the disarm twisted free, the pin broken).
+
+**Balance** (`comOf`, `balanceAgainst`): his centre of mass against the base his stance gives him (the
+half-width `STANCE`: a guard 0.28 m, standing 0.2, walking 0.15, running 0.1, on one leg mid-kick
+0.06, crouched 0.32; legs hurt narrow it). What moves it: the move he is making (into a punch or a
+throw forward, a kick leaning back, a tackle far over his front foot), his run (ahead of his feet), a
+push or a blow that rocked him (`m.ccLean`, fading at 2.2/s). Against a move driving him `dir`: 0 his
+centre past his base that way, 1 all on the other side, 0.5 square on his feet. A throw pulls him in
+and over (towards the thrower), the rest drive him back.
+
+**The AI** (`pickClose`, ai/soldier.js handFight; the fight pairs): an unarmed man facing a knife or a
+pistol takes it (the disarm that reaches); a man down is stamped on or pinned, and a pinned one turned
+over; a man coming on fast is kept off with the push kick; from a run-in a grappler tackles; a weapon on
+the floor at his feet with the other man near is kicked away, and one by him when the other is down or
+away is picked up (`giveTo`: a knife in his hand, a pistol as his sidearm, used as the AI uses them:
+knifeFight, the squad's fire). He counters what is coming (`counterFor`, by his reaction time) before
+he blocks or slips (ai/melee.js). A knife wielder (knifeFight) puts up the wrist escape. Otherwise the
+strikes, the clinch and the throws of ai/melee.js, whose throws and kicks his counters also meet
+(`meleeCountered`).
+
+**In the world** (sim/closeCombat.js `landClose`, the host's `close(m, h, res)`): the harm through the
+guard AI (sim.ai.damage), the blow on the part it lands on through the anatomy (sim/flung.js
+`flungHit`: the stamp on the chest, the boot on the forearm, at the foot's or the hand's speed, what
+comes in behind it), a man taken down flung as a body with the drive of it (sim/flung.js `fling`:
+the point body, the jointed ragdoll near the camera; his landing hurt as the anatomy has it), the
+weapon struck or kicked out falling or flying onto the floor as a loose weapon (`w.ccLoose`:
+it falls, slides on its friction (a knife μ 0.35, a pistol 0.45, rougher off soil) and stops against a
+wall; `kickLoose`, `nearestLoose`, `takeLoose`), an 'impact' event (its sound) and a 'close' event (the
+news: kind, hit, countered, disarm, down). On you: w.playerHits ({ close: true, disarm, down, push,
+drive }).
+
+**You** (walk/walk.js): Shift+G a disarm (by the distance: a wrist lock up to 1 m, a blow to the
+forearm to 1.15 m, a kick from further; his holster if his hand is empty), Shift+V a push kick (a
+weapon at your feet and nobody near: kicked away), Shift+B a tackle (a double-leg close in); on a man
+down V stomps, B pins him and B again turns him over. As a man's move comes at you, the same key
+counters it (`playerCounter`: G a wrist escape, V the kick caught, B a sprawl or a hip block). A knife
+you take: G stabs with it (sim/wounds.js, where the plates are not); a pistol: your gun (7) with the
+rounds it had; E picks one up off the floor. A man's disarm takes yours (into his hand, or onto the
+floor); his takedown sends you down as a body.
+
+**The fight pairs** (models/fightPair.js, sim/closeCombat.js `stepFightPairs`): two men fighting
+bout after bout, a style each (knife, pistol, holster, kicks, grapple), their experience and trees set
+by it, the second man heavier by a parameter; a bout ends with one beaten (health under 30), held at
+gunpoint, or after 45 s; then they walk back to their marks, whole again. The showcase
+`?scenario=fightYard` (the example project `fightYard`) has five.
+
+Clips (operator/rig.js, the Animations panel's *Close combat* group): wristLock(_d), forearmStrike,
+kickDisarm, holsterStrip(_d), pushKick, stomp, kickAway, tackle(_d), doubleLeg(_d), pin(_d), pinHold,
+pinned, turnOver(_d), pinnedFront, sprawl, hipBlock, catchKick, wristEscape, escape, disarmed, pushed.
+render/closeCombat.js draws the loose weapons and the weapon the code has a man hold (m.ccHeld: the
+rig's knife in his fist, a pistol; m.ccHolster: the rig's sidearm in its holster).
+
+Tests: test/closeCombat.test.js (balance, the odds by skill, weight and a hurt arm, the disarms, the
+kicks, the takedowns, the pin and the turn-over, the counters, the AI's choice by situation, the tree
+and the clips, the player's keys, in the world: the flung body, the dropped knife sliding and kicked,
+a soldier's handFight going for the knife, the showcase's pairs using every kind).
+
 ### Gear: carrying, switching, dropping, picking up; experience
 
 - **Where each weapon rides** (`ai/weapons.js` `HANDLING[k].slot`): the rifle, shotgun and machine gun

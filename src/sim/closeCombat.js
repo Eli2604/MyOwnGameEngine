@@ -348,7 +348,11 @@ function fighter(sim, m, o, dt, now) {
   // a move of his landing
   if (m.ccAt != null) {
     // (the run-in of a tackle: he drives on into him)
-    if (CLOSE[m.ccKind]?.rush && d > 0.6) stepTo(sim, m, [o.p[0], o.p[2]], dt, PAIR.run);
+    if (CLOSE[m.ccKind]?.rush && d > 0.6) {
+      const a = m.anim;
+      stepTo(sim, m, [o.p[0], o.p[2]], dt, PAIR.run);
+      m.anim = a; // (his tackle's clip, not a run's)
+    }
     if (now >= m.ccAt) {
       const kind = m.ccKind;
       m.ccAt = null;
