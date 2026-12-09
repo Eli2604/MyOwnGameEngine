@@ -243,6 +243,7 @@ export function modelsUsed(scene, entries) {
 
 const GROUND = { soil: '#7a6a4f', grass: '#5c7d45', sand: '#cdb88a', snow: '#e6ecf0', rock: '#7d7a76', concrete: '#9a9a96', asphalt: '#4c4d50', mud: '#5a4a35', none: '#3b6f8f', water: '#3b6f8f', ice: '#cfe3ee' };
 const KIND = [
+  [/^terrain/i, null], // (the ground itself: drawn as the ground)
   [/water|pond|lake|river|sea|pool|ocean|canal|fountain|wave/i, '#4f8fc0'],
   [/tree|forest|bush|hedge|grass|plant|crop|garden|meadow|flower|foliage|reed/i, '#3f7a3a'],
   [/agent|human|person|squad|soldier|crowd|group|people|enemy|player|figure/i, '#f0c040'],
