@@ -175,6 +175,7 @@ export class SpellDirector extends OfficeDirector {
       const o = {};
       if (R.self) o.self = true;
       if (R.to) o.to = R.to;
+      if (R.power) o.power = R.power;
       if (R.dir) o.dir = R.dir.slice();
       const at = R.target ? this.target(R.target) : null;
       if (at) {

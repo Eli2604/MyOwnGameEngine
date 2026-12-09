@@ -23,6 +23,8 @@ import { WEATHER_RAMP } from '../ai/weatherMagic.js';
 import { SPELLS, CAST_T } from '../ai/magic.js';
 import { HALL } from './spellHallScene.js';
 
+/** The pass-through's power in the hall (× its time: 14 s × (0.6 + 0.8 × 0.3) × 0.6 ≈ 7 s of the world's; the beat 20 s after the cast, for a world running behind the film's clock). */
+export const PASS_POWER = 0.6;
 /** The magician's share of the Magic branch for his zones' size and length (ai/zoneMagic.js: × 0.7 + 0.6 s, × 0.6 + 0.8 s). */
 export const MAGIC_SKILL = 0.3;
 
@@ -70,7 +72,7 @@ export const SPELL_RULES = {
   invisibility: { target: 'circle', r: 2.5, castAt: CAST_AT, watch: SPELLS.invisibility.dur + 2, shot: 'self' },
   // (from in front of the stone wall: the doorway made fluid, he walks through it and back, a round and a stone
   // through it from the court, then it sets: sim/passThrough.js; spellFilm.js PASS_ACTS)
-  passThrough: { target: 'stoneWall', from: [6, 7.6], castAt: CAST_AT, then: 'walkThrough', after: 1.2, also: [{ after: 6.6, then: 'shootThrough' }, { after: 7.6, then: 'throwThrough' }], watch: SPELLS.passThrough.dur * (0.6 + 0.8 * MAGIC_SKILL) + 2.5, shot: 'wall' },
+  passThrough: { target: 'stoneWall', from: [6, 7.6], castAt: CAST_AT, then: 'walkThrough', after: 1.2, also: [{ after: 6.6, then: 'shootThrough' }, { after: 7.6, then: 'throwThrough' }], power: PASS_POWER, watch: 20, shot: 'wall' },
   telekinesisPerson: { tk: 'brute1', throwAt: 'pond', castAt: CAST_AT, then: 'throw', after: 2.2, watch: 7, shot: 'target' },
   windStorm: sky({ dir: [1, 0, 0] }),
   fogCall: sky(),

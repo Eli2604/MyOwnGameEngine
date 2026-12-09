@@ -481,6 +481,12 @@ export class View {
     // ?asyncCompile=0 to compile as three does, each program when first drawn, the page waiting
     this.asyncCompile = /[?&]asyncCompile=0/.test(globalThis.location?.search ?? '') ? null : installAsyncCompile(this.renderer, { gate: (scene) => scene === this.scene, light: () => ({ hemi: this.hemi.intensity, sun: this.sun.intensity, env: this.scene.environment ? this.scene.environmentIntensity ?? 1 : 0 }) });
     // (the crews' and the yards' seamen alike: render/frigateCrew.js warmUp)
+    // (a wall made fluid: its slab's program ahead; its voxels hidden once its program is ready: render/passThrough.js)
+    this.passFluid.precompile = (obj) => this.enemies.precompile(obj);
+    this.passFluid.ready = (m) => {
+      const p = this.renderer.properties.get(m)?.currentProgram;
+      return !!p && (p.isReady?.() ?? true);
+    };
     crewHooks.precompile = (obj) => Promise.race([this.enemies.precompile(obj), new Promise((r) => setTimeout(r, this.enemies.precompileWait))]);
     this.ropes = new RopeRenderer(this.root); // ropes and cables (ai/rope.js): fast ropes, ziplines, rappel ropes
     this.dragons = new DragonRenderer(this.root, this.flames);

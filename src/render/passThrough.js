@@ -19,6 +19,10 @@ import { FLAME_GAIN } from './flameLook.js';
  *  - its edge flowing (the spell areas' fluid edge, render/spellAreas.js: noise carried along it,
  *    a faint band of the spell's colour);
  *  - as it sets (area.k → 0) the ripples still and the sheen goes; set, the voxels are shown again.
+ * Its program (the library's textured one with this patch: one for every kind) compiled when a world comes
+ * (precompile: render/view.js compileAhead), and its voxels hidden only once it is ready (ready: the
+ * engine compiles in the background, render/asyncCompile.js, and draws nothing transparent meanwhile:
+ * the doorway stood open a few seconds on the laptop).
  * By the tier (render/quality.js TIER_SECTIONS.passFluid): seg (grid cells a metre), rings and dents
  * uploaded, the sheen. Costs (this.stats): the slabs drawn, their vertices, ms a frame.
  */
@@ -38,7 +42,7 @@ attribute float aFace;
 varying vec3 vPQ; // the local place (x, y) and its face
 float pfEdge(vec2 q) { return min(uPBox.x - abs(q.x), min(q.y - uPBox.y, uPBox.z - q.y)); }
 float pfH(vec2 q, float face) {
-  float h = 0.005 * sin(q.x * 7.0 + uPT * 1.7) * sin(q.y * 5.0 - uPT * 1.3) + 0.003 * sin((q.x + q.y) * 11.0 + uPT * 2.3);
+  float h = 0.009 * sin(q.x * 7.0 + uPT * 1.7) * sin(q.y * 5.0 - uPT * 1.3) + 0.005 * sin((q.x + q.y) * 11.0 + uPT * 2.3);
   for (int i = 0; i < ${NR}; i++) {
     if (uRip[i].w <= 0.0 || uRipF[i] != face) continue;
     float age = uRip[i].z;
@@ -90,9 +94,10 @@ function patchFluid(shader) {
       '#include <color_fragment>',
       `#include <color_fragment>
       // (a little see-through while fluid: a body in it a shadow inside)
-      diffuseColor.a *= mix(1.0, 0.86, uPK);`
+      diffuseColor.a *= mix(1.0, 0.8, uPK);`
     )
-    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.07, uPK); metalnessFactor *= 1.0 - uPK;')
+    .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(roughnessFactor, 0.07, uPK);')
+    .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor *= 1.0 - uPK;')
     .replace(
       '#include <emissivemap_fragment>',
       `#include <emissivemap_fragment>
@@ -102,10 +107,12 @@ function patchFluid(shader) {
         // the edge flowing (as the spell areas' rim): noise carried along it, a faint band of the spell's colour
         float e = min(uPBox.x - abs(q.x), min(q.y - uPBox.y, uPBox.z - q.y));
         float n = pfNoise(q * 3.5 + vec2(t, -t * 0.8)) * 0.6 + pfNoise(q * 9.0 - vec2(t * 1.3, t)) * 0.4;
-        float band = exp(-pow(e - 0.05 - 0.05 * n, 2.0) / 0.0012) * step(0.5, abs(vPQ.z));
+        // (x * x, not pow(x, 2.0): pow of a negative base is undefined in GLSL, NaN on the GPU: the slab was drawn as nothing)
+        float be = e - 0.05 - 0.05 * n;
+        float band = exp(-be * be / 0.0012) * step(0.5, abs(vPQ.z));
         // a slow sheen running over the face
         float sh = pow(pfNoise(q * 2.2 + vec2(t * 0.7, t * 1.1)), 3.0) * uPSheen;
-        totalEmissiveRadiance += uPTint * (band * 0.35 + sh * 0.12) * uPK;
+        totalEmissiveRadiance += uPTint * (band * 0.45 + sh * 0.22) * uPK;
       }`
     );
 }
@@ -166,6 +173,10 @@ export class PassThroughRenderer {
     this.t = 0;
     this.tier = passTier('medium');
     this.stats = { drawn: 0, verts: 0, ms: 0, builds: 0 };
+    // (render/view.js: compile a mesh ahead; is a material's program ready)
+    this.precompile = null;
+    this.ready = null;
+    this.warm = null;
   }
 
   setTier(name) {
@@ -175,6 +186,19 @@ export class PassThroughRenderer {
   setWorld(w) {
     for (const id of [...this.items.keys()]) this.drop(id);
     this.world = w;
+    // (the slab's program compiled ahead, once: a stand-in area; its material kept, so the program is)
+    if (!this.warm && this.precompile && w?.mat) {
+      const A = { id: 0, matName: 'stone', sHalf: 0.5, tMin: 0, tMax: 1, thick: 0.25, n: [0, 0, 1], v: [0, 1, 0], c: [0, -50, 0], cells: [] };
+      const g = slabGeometry(A, 2);
+      const m = this.material(A);
+      this.warm = new THREE.Mesh(g, m);
+      this.warm.frustumCulled = false;
+      try {
+        this.precompile(this.warm);
+      } catch {
+        /* compiled when first drawn, then */
+      }
+    }
   }
 
   /** Its voxels hidden (drawn by the slab instead) or shown again. */
@@ -191,7 +215,8 @@ export class PassThroughRenderer {
     if (n) w.geomVersion = (w.geomVersion ?? 0) + 1;
   }
 
-  build(A) {
+  /** The slab's material: the library's for the stuff, transparent, its patch and uniforms. */
+  material(A) {
     const m = matUnique(kindOf(A.matName));
     m.transparent = true;
     m.depthWrite = true;
@@ -207,6 +232,11 @@ export class PassThroughRenderer {
       uDentR: { value: Array.from({ length: ND }, () => new THREE.Vector2(0.3, 0.8)) },
     };
     patchShader(m, 'passFluid', patchFluid);
+    return m;
+  }
+
+  build(A) {
+    const m = this.material(A);
     const g = slabGeometry(A, this.tier.seg);
     const mesh = new THREE.Mesh(g, m);
     // the area's frame: x = v × n (−u), y = v, z = n (right-handed), at its face's middle bottom
@@ -220,15 +250,14 @@ export class PassThroughRenderer {
     mesh.renderOrder = 3;
     mesh.name = `passFluid:${A.id}`;
     this.root.add(mesh);
-    this.hide(A, true);
     this.stats.builds++;
-    return { A, mesh, mat: m, verts: g.attributes.position.count };
+    return { A, mesh, mat: m, verts: g.attributes.position.count, hidden: false };
   }
 
   drop(id) {
     const it = this.items.get(id);
     if (!it) return;
-    this.hide(it.A, false);
+    if (it.hidden) this.hide(it.A, false);
     this.root.remove(it.mesh);
     it.mesh.geometry.dispose();
     it.mat.dispose();
@@ -249,6 +278,8 @@ export class PassThroughRenderer {
         live.add(A.id);
         let it = this.items.get(A.id);
         if (!it) this.items.set(A.id, (it = this.build(A)));
+        // (its voxels hidden once its program is ready: till then they stand where it is)
+        if (!it.hidden && (this.ready?.(it.mat) ?? true)) (this.hide(A, true), (it.hidden = true));
         const U = it.mat.userData.passU;
         U.uPK.value = A.k ?? 0;
         U.uPT.value = this.t;
@@ -278,6 +309,7 @@ export class PassThroughRenderer {
 
   dispose() {
     for (const id of [...this.items.keys()]) this.drop(id);
+    if (this.warm) this.warm.geometry.dispose(), this.warm.material.dispose(), (this.warm = null);
     this.root.parent?.remove(this.root);
   }
 }

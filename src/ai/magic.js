@@ -191,10 +191,10 @@ export function whyNotSpell(m, spell, now = 0) {
 /**
  * Cast a spell: m (p, his eyes about 1.6 m up), aim (a unit direction) or a target point; a
  * weather spell o.local (a zone round him, not the scene's weather), the time spell o.to (dawn,
- * noon, dusk, night).
+ * noon, dusk, night); the pass-through o.power (× its time).
  * host: { world, ignite(p, r), solid(x, y, z), time }. Returns { ok, why }.
  */
-export function castSpell(host, m, spell, { dir, at, local = false, to = null, self = false, r = null } = {}) {
+export function castSpell(host, m, spell, { dir, at, local = false, to = null, self = false, r = null, power = null } = {}) {
   const w = host.world;
   const now = w.time ?? 0;
   const why = whyNotSpell(m, spell, now);
@@ -236,7 +236,7 @@ export function castSpell(host, m, spell, { dir, at, local = false, to = null, s
     zoneAt = q.at;
   } else if (spell === 'passThrough') {
     // (on the wall he aims at: its cost the doorway's, by its area and the wall's thickness)
-    const q = castPassThrough(host, m, { at, dir: at ? null : d, r: r ?? undefined, power: host.passPower });
+    const q = castPassThrough(host, m, { at, dir: at ? null : d, r: r ?? undefined, power: power ?? host.passPower });
     if (!q.ok) return q;
     cost = q.cost;
     zoneAt = q.at;
