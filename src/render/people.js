@@ -330,7 +330,8 @@ export function dressFigure(fig, who, world = null, D = dressOf(who, world)) {
   fig.setLooks?.(D.looks ? { seed: who?.id ?? who?.name, ...D.looks } : null);
   fig.looksOf = D.looks ?? null;
   if (D.outfit && D.outfit.id !== 'soldier') fig.setOutfit?.(D.outfit);
-  if (D.source !== 'soldier' && D.source !== 'own') {
+  // (one in his own clothes that are no soldier's: none of the soldier's kit either; PLAN3 ET: a sitter's low meshes wore the carrier)
+  if (D.source !== 'soldier' && (D.source !== 'own' || (D.outfit && D.outfit.id !== 'soldier' && !who?.squad && !who?.side))) {
     fig.setArmour?.(false);
     if (fig.parts?.helmet) fig.parts.helmet.visible = false;
     if (fig.parts?.pack) fig.parts.pack.visible = false;
