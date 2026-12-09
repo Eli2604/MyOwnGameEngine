@@ -68,7 +68,7 @@ export const WALLS = {
   burnEvery: 2, // s between the marks
 };
 
-const TAIL_U = [0.4, 0.55, 0.7, 0.85, 1];
+const TAIL_U = [0.22, 0.4, 0.55, 0.7, 0.85, 1];
 const SOFT = new Set(['grass', 'leaves', 'needles', 'twigs', 'ash', 'hay', 'straw', 'snow']);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -351,7 +351,8 @@ function stepSweep(ai, d, w, dt, b) {
   if (b.phase === 'go') {
     // near enough for its tail to reach, then round: its back to the place
     const dh = Math.hypot(b.at[0] - d.p[0], b.at[2] - d.p[2]);
-    if (dh > L * 0.9 && !(d.blocked > 0.4) && b.t < 12) {
+    // (its chest to within half its tail's length: its hips are a trunk behind it, and come round to about there)
+    if (dh > L * 0.55 && !(d.blocked > 0.4) && b.t < 12) {
       ai.groundMove(d, w, dt, b.at, 3.5 * Math.sqrt(k));
       return true;
     }
@@ -365,10 +366,11 @@ function stepSweep(ai, d, w, dt, b) {
     // it walks off from it until its body lies away from the place, its hips within the tail's reach
     const B = d.tailBack ?? [-Math.sin(d.yaw), 0, -Math.cos(d.yaw)];
     const aligned = hd > 0.1 && (hx * B[0] + hz * B[2]) / hd > 0.8;
-    if (aligned && hd > 0.45 * L && hd < 0.95 * L) {
+    // (its hips far enough off that its tail has room to wind up before the place)
+    if (aligned && hd > 0.62 * L && hd < 1.0 * L) {
       b.phase = 'wind';
       b.t = 0;
-    } else if (b.t > 8 || hd > 1.6 * L || d.blocked > 1) {
+    } else if (b.t > 9 || (aligned && hd > 1.15 * L) || d.blocked > 1.2) {
       // not from here: once more from the start, then it lets it be
       if (++b.tries > 1) return false;
       b.phase = 'go';

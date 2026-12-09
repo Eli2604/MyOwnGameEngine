@@ -93,17 +93,29 @@ test('a charge: its energy against the wall’s strength (a 9 m dragon through a
 });
 
 test('a tail sweep: the tail’s energy knocks the wall’s top off and flings the man behind it; the tail slows by what it spends', () => {
-  const sim = yard({ route: '30,15 sweep; 14,15 rest', thickness: 0.4, height: 1.6, objects: [{ type: 'enemy', params: { count: 1, spread: 0.5, weapon: 'unarmed' }, x: 29.1, z: 15 }] });
+  // a pier of brick with a man standing to each side of it: the tail meets one of them, then the pier
+  const sim = createSimulation({
+    world: { size: [48, 10, 30], h: 0.4, ground: 'soil' },
+    objects: [
+      { type: 'dragon', params: { route: '30,15 sweep; 14,15 rest', start: 'route' }, x: 8, z: 15, rotation: 90 },
+      { type: 'wall', params: { length: 0.8, height: 2, thickness: 0.4, material: 'brick' }, x: 30, z: 15, rotation: 90 },
+      { type: 'enemy', params: { count: 1, spread: 0.5, weapon: 'unarmed' }, x: 29.8, z: 13.8 },
+      { type: 'enemy', params: { count: 1, spread: 0.5, weapon: 'unarmed', seed: 2 }, x: 29.8, z: 16.2 },
+    ],
+    noFire: true,
+  });
   const w = sim.world, d = w.dragons[0];
-  const man = w.enemies[0];
+  const men = w.enemies.slice(0, 2);
+  const man = men[0];
   const brick0 = count(w, 'brick');
   let swing = 0, straight = 0;
   run(sim, (W) => events(W, 'dragonSweep').length > 0, () => {
     // (he stands his ground by the wall until it comes)
-    if (!man.thrown && !man.body) {
-      man.p[0] = 29.1;
-      man.p[2] = 15;
-    }
+    men.forEach((m, n) => {
+      if (m.thrown || m.body || m.dead) return;
+      m.p[0] = 29.8;
+      m.p[2] = n ? 16.2 : 13.8;
+    });
     swing = Math.max(swing, Math.abs(d.tailSwing ?? 0));
     straight = Math.max(straight, d.tailStraight ?? 0);
   });
@@ -113,7 +125,8 @@ test('a tail sweep: the tail’s energy knocks the wall’s top off and flings t
   assert.ok(s.broke > 0 && count(w, 'brick') < brick0, `bricks knocked out (${s.broke})`);
   assert.ok(d.lastSweep.used <= d.lastSweep.E + 1 && d.lastSweep.E === sweepEnergy(d), 'no more than the sweep’s ½ I ω²');
   assert.ok(s.flung >= 1 && events(w, 'flung').some((e) => e.cause === 'tail'), 'the man flung by it (sim/flung.js)');
-  assert.ok(man.thrown || man.body || man.dead || man.health < 100, 'he is down or hurt');
+  assert.ok(men.some((m) => m.thrown || m.body || m.dead || m.health < 100), 'he is down or hurt');
+  void man;
   // the tail comes back behind it
   run(sim, () => !d.breach);
   assert.ok(!d.tailSwing && !d.tailLift && !d.tailStraight, 'its tail at rest again');
