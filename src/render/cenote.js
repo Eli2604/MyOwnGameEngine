@@ -22,8 +22,8 @@ import { cenoteSites } from '../sim/cenote.js';
  * shared bubbles.
  *
  * By tier (render/quality.js `cenote`): 0 four in ten of what hangs, no pours; 1 six in ten, 3 pours;
- * 2 all that hangs, 6 pours; 3 all 8 pours. A frame's cost: two draws at most (≈ 9 k triangles for
- * what hangs, 640 for the pours) and three uniforms; nothing is rebuilt after setWorld.
+ * 2 all that hangs, 6 pours; 3 all 8 pours. A frame's cost: two draws at most (≈ 2.4 k triangles for
+ * what hangs, 320 for the pours) and three uniforms; nothing is rebuilt after setWorld.
  */
 export const CENOTE_TIERS = { hang: [0.4, 0.6, 1, 1], pours: [0, 3, 6, 8] };
 const POUR_SEG = 10;
@@ -95,7 +95,7 @@ export function hangerGeometry(C) {
     for (let i = 0; i <= n; i++) {
       const t = i / n;
       const y = H.top - H.len * t;
-      const wob = Math.sin(t * (3 + 5 * H.seed) + H.seed * 20) * 0.07 * t + Math.sin(t * 13 + H.seed * 7) * 0.015;
+      const wob = Math.sin(t * (3 + 5 * H.seed) + H.seed * 20) * (root ? 0.16 : 0.09) * t + Math.sin(t * 13 + H.seed * 7) * (root ? 0.04 : 0.02);
       const out = -0.06 * Math.sin(Math.PI * Math.min(1, t * 1.5)) * (0.5 + H.seed);
       const cx = H.x + rx * out - rz * wob, cz = H.z + rz * out + rx * wob;
       const r = H.thick * (1 - 0.62 * t) * (root ? 1 + 0.25 * Math.sin(t * 17 + H.seed * 9) : 1);
@@ -117,7 +117,7 @@ export function hangerGeometry(C) {
         for (let s = -1; s <= 1; s += 2) {
           const la = H.seed * 40 + i * 2.4 + s;
           const lx = Math.cos(la), lz = Math.sin(la);
-          const L = 0.07 + 0.06 * Math.abs(Math.sin(la * 3.3));
+          const L = 0.04 + 0.04 * Math.abs(Math.sin(la * 3.3));
           const b0 = pos.length / 3;
           const g = 0.3 + 0.2 * Math.abs(Math.sin(la * 1.7));
           pos.push(cx, y, cz, cx + lx * L - lz * L * 0.5, y - L * 0.5, cz + lz * L + lx * L * 0.5, cx + lx * L + lz * L * 0.5, y - L * 0.5, cz + lz * L - lx * L * 0.5, cx + lx * L * 1.7, y - L * 1.3, cz + lz * L * 1.7);

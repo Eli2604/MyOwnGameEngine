@@ -149,12 +149,15 @@ float fogAt(vec3 p) {
     float n = gfN(q);
     float sk = uZ2[k].w * uDensity * w * h * (0.3 + 1.4 * n * n);
     if (shaft) {
+      sk *= 1.6;
       // (in the water under it: the same rays, fainter, in what little it scatters)
       if (p.y < uZ4[k].x) sk = uZ2[k].w * uDensity * w * 0.22;
       float lit = p.y >= uZ4[k].z ? 1.0 : 0.0;
       if (uSunDir.y > 0.02 && p.y < uZ4[k].z) {
         vec3 r = p + uSunDir * ((uZ4[k].z - p.y) / uSunDir.y);
         lit = 1.0 - smoothstep(uZ4[k].w - 0.4, uZ4[k].w + 0.1, distance(r.xz, uZ[k].xy));
+        // (broken into shafts by what grows at the rim: the same along a ray, drifting slowly)
+        lit *= 0.15 + 1.9 * smoothstep(0.38, 0.78, gfN(vec3(r.xz * 1.5, uTime * 0.05)));
       }
       gfSh += sk;
       gfLit += sk * lit * uZ4[k].y;
@@ -257,7 +260,7 @@ void stepAt(vec3 p, float dt, float hg, inout vec3 Ls, inout float T) {
     // what each throws toward the eye, weighted by its share of the extinction here
     vec3 lF = uCol + lamps;
     // (a shaft's mist: dim in the shade of the rock, the sun's light in it where its rays come down, thrown forward)
-    if (gfSh > 0.0) lF = mix(lF, uCol * 0.3 + uSkyCol * 0.2 + lamps + uSunCol * (gfLit / gfSh) * sun * (0.1 + 0.08 * min(hg, 6.0)), gfSh / max(sF, 1e-6));
+    if (gfSh > 0.0) lF = mix(lF, uCol * 0.16 + uSkyCol * 0.1 + lamps + uSunCol * (gfLit / gfSh) * sun * (0.45 + 0.18 * min(hg, 6.0)), gfSh / max(sF, 1e-6));
     vec3 lD = cD * (uSunCol * TsD * sun * (0.22 + 0.12 * min(hg, 5.0)) + uSkyCol * 0.75 + lamps + fire);
     vec3 lS = cS * (uSkyCol * 0.6 + uSunCol * TsD * sun * 0.32 + lamps + fire); // (a matt thing's: E / π)
     Ls += T * a * (sF * lF + sD * lD + sS * lS + sH * uHazeCol) / sig;

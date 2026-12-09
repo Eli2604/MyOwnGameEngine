@@ -81,7 +81,7 @@ export function cenoteSites(C) {
     const r = C.r - 0.12 - 0.2 * hash(k, seed + 4);
     const x = C.c[0] + Math.cos(a) * r, z = C.c[2] + Math.sin(a) * r;
     const top = C.rim - 0.05;
-    hangers.push({ a, x, z, top, len, kind: root ? 'root' : 'vine', thick: root ? 0.025 + 0.03 * hash(k, seed + 5) : 0.012, tip: [x, Math.max(C.sea, top - len), z], seed: hash(k, seed + 6) });
+    hangers.push({ a, x, z, top, len, kind: root ? 'root' : 'vine', thick: root ? 0.016 + 0.022 * hash(k, seed + 5) : 0.009, tip: [x, Math.max(C.sea, top - len), z], seed: hash(k, seed + 6) });
   }
   const streams = [];
   let sum = 0;
