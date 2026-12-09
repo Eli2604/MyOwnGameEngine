@@ -2,6 +2,7 @@ import { SPECIES } from '../models/animal.js';
 import { emitSound } from '../ai/perception.js';
 import { envNow, defendAgainst, playerNow, senseNow, loudNoise, scare, move, turnTo, flee, inside, leapStep } from './animals.js';
 import { simRandom } from './rng.js';
+import { homeOf, wildThreat } from './animalLife.js';
 
 /**
  * The hoofed animals and the fox (PLAN3 Z; models/animal.js kind 'ungulate' and 'fox'; drawn by
@@ -129,6 +130,12 @@ export function herdThink(sim, a, S, dt) {
   if (env) {
     scare(a, env.p, now, env.calm);
     alarm(H, env.p, a, now, env.calm);
+  }
+  // a wolf pack on the hunt (sim/animalLife.js): the herd runs from it
+  const wolf = wildThreat(sim, a, S);
+  if (wolf) {
+    scare(a, wolf.p, now, S.calm);
+    alarm(H, wolf.p, a, now, S.calm);
   }
   // a wound: off (a boar at the man who did it, if he is near)
   if ((a.hurtT ?? -9) > (a.hurtSeen ?? -9)) {
@@ -282,7 +289,8 @@ function herdLife(sim, a, S, H, dt) {
   const now = w.time ?? 0;
   // the herd's drift: a point in its range, renewed now and then
   if (!H.goal || now > H.goalT) {
-    const home = H.members[0]?.home ?? a.p;
+    // (its home, or in winter its winter grazing: sim/animalLife.js homeOf)
+    const home = homeOf(sim, a, H);
     const ang = simRandom() * TAU, r = Math.sqrt(simRandom()) * (a.range ?? 12) * 0.8;
     H.goal = [home[0] + Math.cos(ang) * r, home[1], home[2] + Math.sin(ang) * r];
     H.goalT = now + 40 + simRandom() * 60;
@@ -311,6 +319,7 @@ function herdLife(sim, a, S, H, dt) {
     // a stag's bellow (its roar in the rut): heard far off
     A.called = true;
     emitSound(w, { pos: [a.p[0], a.p[1] + S.shoulder * 1.2, a.p[2]], loudness_dB: 96, kind: 'bellow', source: a });
+    (w.events ??= []).push({ type: 'wildCall', call: 'roar', pos: [a.p[0], a.p[1] + S.shoulder * 1.2, a.p[2]], time: now, seed: a.seed ?? 0.5 }); // (heard: audio/forestSounds.js)
   }
 }
 
@@ -329,7 +338,7 @@ function nextAct(sim, a, S, H, now) {
   const gx = H.goal[0] - a.p[0], gz = H.goal[2] - a.p[2], gL = Math.hypot(gx, gz);
   const [sx, szz] = apart(a, S, H);
   // (driven off its ground (a fright, a flight): it makes its way back, walking, before it grazes on)
-  const home = H.members[0]?.home ?? a.p;
+  const home = homeOf(sim, a, H);
   const away = hd(H.centre, home) > (a.range ?? 12) * 0.9;
   const bias = away ? 2.5 : 0.9;
   const [ex, ez] = edgeAway(sim.world, a.p, 6);
@@ -342,6 +351,11 @@ function nextAct(sim, a, S, H, now) {
   };
   const sp = a.species;
   if (away && R < 0.75) return { kind: 'walk', goal: stepTo(3 + simRandom() * 3), speed: G.walk, then: 'stand', stay: 1, until: now + 20 };
+  // (by the clock, sim/animalLife.js: a stag roars in the rut; at dawn and dusk they graze the most; a young one keeps to its mother)
+  const L = a.life;
+  if (L?.rut && a.male && sp === 'deer' && R < 0.3) return { kind: 'call', then: 'call', until: now + 3.5 };
+  if (a.young && a.mother && !a.mother.dead && hd(a.p, a.mother.p) > 2.5) return { kind: 'rejoin', goal: [a.mother.p[0] + 0.8, a.p[1], a.mother.p[2] + 0.5], speed: G.trot, then: 'stand', stay: 1, until: now + 6 };
+  if (L && L.graze > 0.6 && R < 0.75 && sp !== 'boar') return { kind: 'graze', goal: stepTo(0.5 + simRandom() * 1.5), speed: G.walk * 0.35, moving: 'graze', then: 'graze', stay: 6 + simRandom() * 10, until: now + 25 };
   if (sp === 'boar') {
     if (R < 0.55) return { kind: 'root', goal: stepTo(0.6 + simRandom() * 1.6), speed: G.walk * 0.35, moving: 'root', then: 'root', stay: 6 + simRandom() * 10, until: now + 25 };
     if (R < 0.72) return { kind: 'walk', goal: stepTo(3 + simRandom() * 5), speed: G.walk, then: 'stand', stay: 2, until: now + 20 };

@@ -14,6 +14,10 @@ import { groundAt as lookup } from './ground.js';
 import { routeStep } from './nav.js';
 import { timeOf } from './clock.js';
 import { weatherWind } from './wind.js';
+import { wake, wildThreat } from './animalLife.js';
+
+/** How each kind sleeps (sim/animalLife.js a.asleep): lying down, a snake coiled, a bird on its perch, a rabbit flat. */
+const SLEEP_ANIM = { feline: 'lie', ungulate: 'lie', fox: 'lie', snake: 'coil', bird: 'stand', rabbit: 'freeze', mouse: 'freeze', squirrel: 'stand' };
 
 /**
  * Animals (models/animal.js): cats and their kin (a house cat, a tiger, a leopard, a lion),
@@ -58,7 +62,7 @@ const LOUD_KINDS = new Set(['gunshot', 'explosion', 'grenade', 'rocket', 'flashb
  * gave it is already alarmed (sim/herds.js alarm); the others only look up. Counted as loud they
  * set every herd in the pasture off at each bark, again and again, into the corners.
  */
-export const ANIMAL_CALLS = new Set(['bark', 'birds', 'snort', 'bellow', 'trumpet', 'thump', 'bleat', 'moo', 'neigh', 'whinny', 'call', 'song', 'squeal', 'grunt', 'hiss', 'caw']);
+export const ANIMAL_CALLS = new Set(['bark', 'howl', 'birds', 'snort', 'bellow', 'trumpet', 'thump', 'bleat', 'moo', 'neigh', 'whinny', 'call', 'song', 'squeal', 'grunt', 'hiss', 'caw']);
 
 export const gaitsOf = (species) => (SPECIES[species] ?? SPECIES.cat).gaits;
 /**
@@ -261,6 +265,14 @@ function think(sim, a, dt) {
   a.pitch = 0;
   a.anim = 'stand';
   a.hidden = false;
+  // its day and year (sim/animalLife.js): gone for the winter (hibernating, migrated) or a bat in its
+  // roost; asleep, its senses dulled: a man close, a bang, a fire or a wound wakes it
+  if (a.dormant) return void (a.hidden = true);
+  if (a.asleep && !a.air && !a.tree && !a.leap && !a.charge) {
+    const t = senseNow(sim, a);
+    if (loudNoise(sim, a) || (t && t.d < (S.alertAt ?? 10) * 0.4) || envNow(sim, a, S) || (a.hurtT ?? -9) > now - 2 || (a.herdKey && (w.herds?.[a.herdKey]?.alarm?.until ?? 0) > now) || (S.kind === 'ungulate' && wildThreat(sim, a, S))) wake(a, now);
+    else return void (a.anim = SLEEP_ANIM[S.kind] ?? 'lie');
+  }
   if (S.kind === 'bird') return birdThink(sim, a, S, dt);
   if (S.kind === 'snake') return snakeThink(sim, a, S, dt);
   if (S.kind === 'ungulate') return herdThink(sim, a, S, dt); // (deer, boar, horses, cattle, sheep: sim/herds.js)

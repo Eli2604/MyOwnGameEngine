@@ -1276,6 +1276,11 @@ const BUILDS = {
   pigeon: { arm: 0.4, hand: 0.36, tipK: 0.8, tail: 0.36, tailW: 0.17, beak: 0.045, beakR: 0.014, hook: 0, legs: 0.11, head: 0.062, stand: -0.3, fold: [-0.4, 1.3, 0.3] },
   eagle: { arm: 0.5, hand: 0.5, tipK: 0.38, tail: 0.36, tailW: 0.22, beak: 0.075, beakR: 0.028, hook: 0.8, legs: 0.17, head: 0.072, stand: -0.45, fold: [-0.1, 1.35, 0.3] },
   buzzard: { arm: 0.46, hand: 0.44, tipK: 0.45, tail: 0.38, tailW: 0.2, beak: 0.06, beakR: 0.022, hook: 0.7, legs: 0.15, head: 0.068, stand: -0.5, fold: [-0.1, 1.35, 0.3] },
+  // (sim/animalLife.js's night birds and the swallow: an owl's big round head and short tail, upright;
+  // a bat's broad wings and no tail to speak of; a swallow's long pointed wings and forked tail)
+  owl: { arm: 0.44, hand: 0.4, tipK: 0.5, tail: 0.24, tailW: 0.2, beak: 0.04, beakR: 0.02, hook: 0.9, legs: 0.15, head: 0.1, stand: -0.75, fold: [-0.2, 1.3, 0.3] },
+  bat: { arm: 0.9, hand: 0.95, tipK: 0.3, tail: 0.12, tailW: 0.2, beak: 0.02, beakR: 0.02, hook: 0, legs: 0.06, head: 0.09, stand: -0.2, fold: [-0.9, 1.4, 0.5] },
+  swallow: { arm: 0.42, hand: 0.5, tipK: 0.95, tail: 0.5, tailW: 0.14, beak: 0.03, beakR: 0.01, hook: 0, legs: 0.07, head: 0.06, stand: -0.2, fold: [-0.5, 1.3, 0.3] },
 };
 
 /**

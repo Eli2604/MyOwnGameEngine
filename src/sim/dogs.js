@@ -6,6 +6,7 @@ import { groundMaterial } from './impact.js';
 import { simRandom } from './rng.js';
 import { routeStep } from './nav.js';
 import { weatherWind } from './wind.js';
+import { wildDogStep, petDogStep, wake } from './animalLife.js';
 
 /**
  * Dogs (PLAN3 U): a working dog (a shepherd's build) with its handler, its senses and its skills.
@@ -325,6 +326,9 @@ function think(sim, d, dt) {
       (w.dogEvents ??= []).push({ kind: 'bark', p: d.p.slice(), time: w.time ?? 0 });
     } else d.anim = 'bark';
   };
+  // a wolf of a pack, a pet in its yard: their days by the clock, their moods (sim/animalLife.js)
+  if (d.mode === 'wild') return wildDogStep(sim, d, dt, move, GAITS, t);
+  if (d.mode === 'pet') return petDogStep(sim, d, dt, move, GAITS, t, barking);
   switch (d.mode ?? 'heel') {
     case 'guard': {
       if (t) {
@@ -423,7 +427,8 @@ function think(sim, d, dt) {
     default: {
       const h = d.handler;
       if (!h) {
-        d.anim = t && (d.skills?.guarding ?? 0) > 0.3 ? (barking(), 'bark') : 'sit';
+        if (t && d.asleep) wake(d, w.time ?? 0);
+        d.anim = t && (d.skills?.guarding ?? 0) > 0.3 ? (barking(), 'bark') : d.asleep ? 'lie' : 'sit';
         return;
       }
       // at the handler's left, a metre and a bit; sits when he stops

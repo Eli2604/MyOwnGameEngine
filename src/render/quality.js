@@ -194,6 +194,9 @@ export const FX_TIERS = {
  *                     material: render/settleCover.js), cells at most a patch, puffs a frame of a lifted cloud's particles
  *   insects           the bees and the flies (sim/insects.js, render/insects.js; PLAN3 FC): how many at once, the reach
  *                     of the whole insect (wings beating), of a speck, of the far shimmer; how far from the eye they live
+ *   animalLife        the animals' moods drawn (sim/animalLife.js, render/dogs.js, render/animals.js; PLAN3 FE): m from the eye
+ *                     within which the ears, the tail and the body follow the mood (mood), the ears twitch (twitch), the
+ *                     fur rises (hackles), the lips and the eyes show it (face); coat: the winter coat drawn
  *   filmLooks         the film looks, drawn styles and lens effects (cinema/filmStyles.js FILM_LOOK_TIERS,
  *                     render/cinePost.js): the style passes, the depth for outlines, the depth of field's samples,
  *                     the motion blur's kind, how many lights flare, the split screen's resolution
@@ -367,6 +370,15 @@ export const TIER_SECTIONS = {
     medium: { bees: 140, flies: 200, near: 4, mid: 25, far: 45, shimmer: 5, sim: 70, hz: 20 },
     low: { bees: 70, flies: 100, near: 2.5, mid: 16, far: 0, shimmer: 0, sim: 45, hz: 15 },
     lowest: { bees: 30, flies: 45, near: 0, mid: 10, far: 0, shimmer: 0, sim: 30, hz: 10 },
+  },
+  animalLife: {
+    // the animals' moods drawn (sim/animalLife.js; PLAN3 FE): m from the eye within which the ears, tail and body follow the
+    // mood, the ears twitch, the fur rises (a dog's hackles, a cat's bushed tail), the lips and eyes show it; coat: the winter coat
+    ultra: { mood: 70, twitch: 20, hackles: 40, face: 16, coat: true },
+    high: { mood: 55, twitch: 15, hackles: 30, face: 12, coat: true },
+    medium: { mood: 40, twitch: 10, hackles: 20, face: 8, coat: true },
+    low: { mood: 25, twitch: 0, hackles: 10, face: 0, coat: true },
+    lowest: { mood: 12, twitch: 0, hackles: 0, face: 0, coat: false },
   },
   filmLooks: FILM_LOOK_TIERS,
 };
@@ -563,7 +575,7 @@ export const startLevel = (cls) => (cls === 'discrete' ? AUTO_BEST : AUTO_BEST +
  * (medium's), so node (the tests) and a page before its first setQuality see what they always did.
  */
 export const LIVE = Object.fromEntries(
-  ['aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'leafShadow', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg', 'hair', 'hairNear', 'cenote', 'cloth', 'clothNear', 'sandHaze', 'puddleWaves', 'faceNear', 'faceFar', 'figureLadder'].map((k) => [k, QUALITY_PRESETS.medium[k]]),
+  ['aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'leafShadow', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg', 'hair', 'hairNear', 'cenote', 'cloth', 'clothNear', 'sandHaze', 'puddleWaves', 'faceNear', 'faceFar', 'figureLadder', 'animalLife'].map((k) => [k, QUALITY_PRESETS.medium[k]]),
 );
 /** Copy the preset's audit fields into LIVE. */
 export function applyLive(P) {

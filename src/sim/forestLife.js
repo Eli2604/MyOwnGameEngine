@@ -2,6 +2,7 @@ import { stepGiantSpiders } from './giantSpider.js';
 import { stepMonkeys } from './monkeys.js';
 import { stepApes } from './apes.js';
 import { simRandom } from './rng.js';
+import { songRate } from './animalLife.js';
 
 /**
  * The forests' own life (sim/simulation.js, after the animals): the giant spider
@@ -47,8 +48,10 @@ function birdsong(sim, dt) {
   if (t - (w._songT ?? -1) < 0.25 && t >= (w._songT ?? 0)) return;
   w._songT = t;
   const eye = w.eye ?? sim.ai?.player?.p ?? null;
+  // (the dawn chorus: by the clock, sim/animalLife.js songRate: three times as often at dawn, none at night)
+  const rate = songRate(sim);
   for (const a of w.animals) {
-    if (a.species !== 'songbird' || a.dead) continue;
+    if (a.species !== 'songbird' || a.dead || a.dormant) continue;
     if (eye && Math.hypot(a.p[0] - eye[0], a.p[1] - eye[1], a.p[2] - eye[2]) > HEAR) continue;
     if (a.air) {
       // (flushed: a burst of alarm calls as it goes up)
@@ -59,9 +62,13 @@ function birdsong(sim, dt) {
       continue;
     }
     a.alarmed = false;
-    a.songAt ??= t + simRandom() * SONG_EVERY[1];
+    if (rate < 0.03 || a.asleep) {
+      a.songAt = null;
+      continue;
+    }
+    a.songAt ??= t + (simRandom() * SONG_EVERY[1]) / rate;
     if (t < a.songAt) continue;
-    a.songAt = t + SONG_EVERY[0] + simRandom() * (SONG_EVERY[1] - SONG_EVERY[0]);
+    a.songAt = t + (SONG_EVERY[0] + simRandom() * (SONG_EVERY[1] - SONG_EVERY[0])) / rate;
     if (a.anim === 'alert') continue; // (watching you: quiet)
     a.singing = t;
     w.events.push({ type: 'birdSong', pos: a.p.slice(), time: t, call: 'song', seed: a.seed ?? 0.5, coat: a.coat });
