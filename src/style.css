@@ -1603,6 +1603,150 @@ body.gm-open #subtitles { display: none; }
   border-color: var(--accent, #e08a5a);
   color: var(--accent, #e08a5a);
 }
+/* the Open dialog (editor/openDialog.js): the example projects as cards, a project folder of one's own */
+.fileDialog.openDialog {
+  width: min(980px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+}
+.openHead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.openHead h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.openHead .x {
+  margin-left: auto;
+}
+.openTabs {
+  display: flex;
+  gap: 4px;
+}
+.fileDialog .openTabs button.on,
+.fileDialog .openChips button.on {
+  border-color: var(--accent, #e08a5a);
+  color: var(--accent, #e08a5a);
+}
+.openBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow: hidden;
+}
+.openSearch {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: #15161a;
+  color: #eee;
+  font: inherit;
+}
+.openChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.fileDialog .openChips button {
+  padding: 2px 9px;
+  font-size: 12px;
+}
+.openChips .n {
+  color: var(--muted, #9aa);
+}
+.openGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+  overflow-y: auto;
+  min-height: 0;
+  max-height: calc(100vh - 220px);
+  padding-right: 4px;
+}
+.exCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #1f2026;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 8px;
+}
+.fileDialog .exCard button.thumb {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  overflow: hidden;
+  background: #111;
+  aspect-ratio: 16 / 10;
+}
+.exCard .thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.exCard .thumb .tag {
+  position: absolute;
+  left: 6px;
+  top: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.65);
+  font-size: 11px;
+}
+.exCard .meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+}
+.exCard .meta b {
+  font-size: 13px;
+}
+.exCard .meta .cat {
+  color: var(--muted, #9aa);
+  font-size: 11px;
+}
+.exCard .meta p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #c8c8cc;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.exCard .acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: auto;
+}
+.fileDialog .exCard .acts button {
+  padding: 2px 7px;
+  font-size: 12px;
+}
+.openActs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 600px) {
+  .openGrid {
+    grid-template-columns: 1fr;
+  }
+}
 body.fileDrop::after {
   content: 'Drop a .scene.json (and its .bake) to open it';
   position: fixed;
