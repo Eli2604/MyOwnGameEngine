@@ -1249,6 +1249,45 @@ mended by keeping only the loose ones (`LOOSE`). The far views (the camera 12 m 
 stood elsewhere. The magicians past 6 m on medium: the outfit's cone (b3-spellHall-medium-far.png) → their robes
 (a4-spellHall-medium-far.png); the bare body in when the scene says ready (`people.anat` true; before, `anat@0.006` still pending).
 
+## One ladder for a human (PLAN3 ET)
+
+(What it means for the people: [people: one ladder for a human](people-and-ai.md#one-ladder-for-a-human-faces-that-live-skin-goosebumps-renderpeoplejs-plan3-et).)
+Before, each feature of a person had a reach of its own and no budget: the face's (`faceNear`, `faceFar`), the hair's
+(`hair`, `hairNear`: strands on everyone within it), the cloth's (`cloth`, `clothNear`: every man within it simulated),
+the sculpt's (`figDetail`). Now **render/people.js** gives each figure one rung a frame and every feature reads it:
+
+```js
+import { people, RUNG, rungAllows, ladderOf, peopleTier } from './people.js';
+people.close(who, d, reach)      // the close rung: within reach (faceNear), among the tier's figureLadder.closeN nearest
+rungAllows(RUNG.NEAR)            // { face: 1, skin: 1, jewel: false, hair: ≤ 1, cloth: 0, silhouette: true }
+ladderOf(LIVE)                   // the table below for the tier
+people.force = RUNG.FIGURE       // every figure on one rung (the tools, the browser check); null: by distance
+people.stats().close             // how many had the close rung last frame
+```
+
+`OperatorFigure.ladderStep()` (operator/rig.js, in `updateFace`) takes his rung (`this.rung`, `this.rungAllows`); the face's
+level is capped by it, operator/hairGroom.js and operator/clothFigure.js cap their tiers by it, `applyLadder` writes the
+skin's rung (`uSkM.z`), the goosebumps (`uSkM.w`), the bruises and the jewellery's visibility. No program of its own: the
+face's life is two more vec4 uniforms of the one operator program (`uFL`, `uFM`), the skin's a uniform's two free lanes.
+
+| tier | close: reach, budget | near: reach, budget | figure: reach, cap | the close rung's hair, cloth, skin | jewellery |
+|---|---|---|---|---|---|
+| ultra | 9 m, 8 | 18 m, 10 | 40 m, 60 | strands and all the cards (3), cloth 3 within 10 m, fine skin | yes |
+| high | 5.5 m, 5 | 10 m, 6 | 30 m, 36 | strands and 60 % of the cards (2), cloth 2 within 7 m, fine skin | yes |
+| medium | 4 m, 3 | 6 m, 4 | 23 m, 24 | shells (1), cloth 1 within 4 m, fine skin | yes |
+| low | 3 m, 2 | 5 m, 3 | 18 m, 18 | painted (0), skinned, the skin's colours only | yes |
+| lowest | 2 m, 1 | 4 m, 2 | 14 m, 12 | painted, skinned, the skin's colours only | no |
+
+The near rung everywhere: the face blinks (to `faceFar`), the skin's colours baked (freckles, bruises, scars), the hair's
+shells at most, the clothes skinned; the figure rung: the painted face, a painted cap of hair, the clothes baked; the
+crowd: the colours and the silhouette (the helm, the shield, the robe and hood, the weapon slung across the back:
+render/crowdFigures.js `FIG_FLAG.weapon`). Your first-person hands and rifle at the top rung (`figureLadder.vmFull`, high
+and ultra): sculpted at the 'full' spacings (operator/rig.js `loadViewModelAssets`, a few seconds of the workers' once).
+
+**Costs** (node, the laptop): a live face's frame 1.0 µs (1.1 before: the life's few numbers in the noise), `lifeOf` 0.11 µs,
+`people.close` 0.15 µs; the close rung's budget holds the strands, the live cloth and the fine skin to the nearest few
+(they had none: the gym's 23 people on high could all be within `hairNear` and `clothNear`). In the browser: see PLAN3 ET.
+
 ## Reflections by distance, and the cars' mirrors (PLAN3 EQ)
 
 One system for every reflecting surface (render/reflections.js `Reflections`, `view.reflections`), its numbers

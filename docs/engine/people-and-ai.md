@@ -859,7 +859,8 @@ a soldier close up (`hair=beard`, `clay=1|2`, `cy=`).
   box's speaker and the intro's yard captain speak their lines.
 - **Level of detail** by the tier (render/quality.js `faceNear` / `faceFar`: 9 / 18 m on ultra down to
   2 / 3.5 m on lowest): within faceNear all of it, out to faceFar blinks only, beyond it still. A long
-  lens brings a face near; `faceCloseUp` forces it. The logic costs ~1.6 µs a face a frame animated,
+  lens brings a face near; `faceCloseUp` forces it; capped by his rung of the one ladder (PLAN3 ET: the close rung alive,
+  the near rung blinking, below it still; [the ladder](#one-ladder-for-a-human-faces-that-live-skin-goosebumps-renderpeoplejs-plan3-et)). The logic costs ~1.6 µs a face a frame animated,
   0.3 µs blinking; a rigged head is ~590 vertices more.
 - Apes and monkeys have faces of their own on the same animation (render/apeFace.js: brows, lids,
   lips, corners; the display's bared teeth, the pant-hoot).
