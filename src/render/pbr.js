@@ -3,6 +3,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { BAKE_VERT, BAKE_FRAG } from './pbrBake.js';
 import { loadScans, disposeScans, SCAN_FRAG } from './pbrScans.js';
 import { patchShader } from './shaderPatch.js';
+import { SETTLE_UNIFORMS, SETTLE_GLSL } from './settleCover.js';
 import { openDb } from '../ui/store.js';
 
 /**
@@ -956,7 +957,7 @@ void pbrDecal(inout PbrS s, float L, vec3 pw, vec3 nw, float above, float k) {
  * functions), body (at the end of the voxel pbrMain, on its s and nw) } or null.
  */
 export function injectPBR(shader, mode, space = 'world', useUv = false, hook = null) {
-  Object.assign(shader.uniforms, PBR_UNIFORMS);
+  Object.assign(shader.uniforms, PBR_UNIFORMS, SETTLE_UNIFORMS);
   const voxel = mode === 'voxel';
   const objSpace = space === 'object' || space === 'scaled';
   // ('scaled': the object's own frame in its metres, however it is scaled: a box scaled to a plank shows the grain at its size)
@@ -1053,6 +1054,13 @@ PbrS pbrMain(vec3 nw) {
   // (vPbrMisc: x the mesh's occlusion, y metres above the ground, z char, w wet)
   pbrWeather(s, ids.x, vPbrP, nw, vPbrMisc.x, vPbrMisc.y, 1.0, 1.0);
   pbrDecal(s, ids.x, vPbrP, nw, vPbrMisc.y, 1.0);
+  {
+    // the settled layer baked (render/settleCover.js; the live patches' areas their own): its colour as it is, not tinted by the voxel's
+    vec3 vc = max(vColor.rgb, vec3(0.05));
+    vec3 sa = s.a * vc;
+    settleCover(sa, s.r, s.m, vPbrP, nw, 1.0, 1.0);
+    s.a = sa / vc;
+  }
   if (ch > 0.02) {
     // (the vertex colour, which multiplies the albedo after this, carries no char: the char's own albedo)
     s.a = mix(s.a, c.a / max(vColor.rgb, vec3(0.05)), ch);
@@ -1102,6 +1110,8 @@ PbrS pbrMain(vec3 nw) {
   s.a *= uPbrTint;
   s.r *= uPbrRough;
   if (uPbrMetal >= 0.0) s.m = uPbrMetal;
+  // the settled layer baked (render/settleCover.js), as much as the material takes the dirt
+  settleCover(s.a, s.r, s.m, pw, nWorld, min(1.0, uPbrWeather.x), 0.0);
   return s;
 }`;
   const toView = objSpace ? 'normalize((viewMatrix * vec4(mat3(modelMatrix) * pbr.n, 0.0)).xyz)' : 'normalize((viewMatrix * vec4(pbr.n, 0.0)).xyz)';
@@ -1117,6 +1127,7 @@ ${uniformsMesh}`,
     )
     .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>
 ${PBR_GLSL}
+${SETTLE_GLSL}
 ${hook?.head ?? ''}
 ${main}`)
     .replace(

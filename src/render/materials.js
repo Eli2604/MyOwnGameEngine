@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { material as pbrMaterial, PBR, PBR_LAYERS } from './pbr.js';
 import { patchShader } from './shaderPatch.js';
+import { SETTLE_UNIFORMS, SETTLE_GLSL } from './settleCover.js';
 
 /**
  * One material library (PLAN3 EI; docs/engine/engine-audit.md §10): every lit surface made by hand
@@ -25,6 +26,8 @@ import { patchShader } from './shaderPatch.js';
  *   rough, metal the kind's by default
  *   wet          wet of its own 0..1 (a deck awash); the scene's rain adds to it on what is out in it
  *   rain         how much the scene's rain reaches it (default 1; 0 under cover)
+ *   settle       how much of the scene's settled cover it takes (render/settleCover.js: dust, sand; the snow × rain);
+ *                default 1, 0 for glass, a mirror, a screen and what glows
  *   dirt, wear   0..1: grime in blotches and low down; chips and scuffs showing what is under
  *                (paint: the metal; wood: paler wood; steel: brighter bare steel)
  *   vary         the colour and roughness wandering over the surface (default the kind's)
@@ -136,11 +139,12 @@ export function setMaterialWeather(weather = {}, { indoor = false, dt = 1 / 30 }
 
 const MAT_GLSL = /* glsl */ `
 uniform vec4 uMatA;     // x wet (own), y dirt, z wear, w vary
-uniform vec4 uMatB;     // x porous, y takes the rain, z the kind's roughness
+uniform vec4 uMatB;     // x porous, y takes the rain, z the kind's roughness, w takes the settled cover
 uniform vec4 uMatUnder; // what wear shows: rgb (linear), metalness
 uniform vec4 uMatWx;    // x the scene's wetness, y detail
 varying vec3 vMatO;
 varying vec3 vMatN;
+varying vec3 vMatW;
 float matH(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float matN(vec3 x) {
   vec3 i = floor(x), f = fract(x);
@@ -177,6 +181,8 @@ const MAT_FRAG = /* glsl */ `
   float mWt = clamp(uMatA.x + uMatWx.x * uMatB.y * mix(0.4, 1.0, mUp) * (0.7 + 0.6 * mN2), 0.0, 1.0);
   diffuseColor.rgb *= 1.0 - 0.55 * uMatB.x * mWt;
   roughnessFactor = mix(roughnessFactor, mix(0.06, 0.2, mN2), mWt * 0.85);
+  // the settled layer (render/settleCover.js: dust, sand, the snow on what is out in it), on what faces up
+  settleCover(diffuseColor.rgb, roughnessFactor, metalnessFactor, vMatW, mNw, uMatB.w * (uSetK.x > 1.5 ? uMatB.y : 1.0), 0.0);
 }`;
 
 const MAT_PATCH = function (shader) {
@@ -185,8 +191,9 @@ const MAT_PATCH = function (shader) {
   shader.uniforms.uMatB = U.uMatB;
   shader.uniforms.uMatUnder = U.uMatUnder;
   shader.uniforms.uMatWx = MAT_GLOBAL.uMatWx;
+  Object.assign(shader.uniforms, SETTLE_UNIFORMS);
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', '#include <common>\nvarying vec3 vMatO;\nvarying vec3 vMatN;')
+    .replace('#include <common>', '#include <common>\nvarying vec3 vMatO;\nvarying vec3 vMatN;\nvarying vec3 vMatW;')
     .replace(
       '#include <project_vertex>',
       `#include <project_vertex>
@@ -200,10 +207,11 @@ const MAT_PATCH = function (shader) {
   // (the object's own metres: its pattern moves with it, the same size however it is scaled)
   vMatO = mP.xyz * vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
   vMatN = mat3(modelMatrix) * mNo;
+  vMatW = (modelMatrix * mP).xyz;
 }`,
     );
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', `#include <common>\n${MAT_GLSL}`)
+    .replace('#include <common>', `#include <common>\n${MAT_GLSL}\n${SETTLE_GLSL}`)
     .replace('#include <lights_physical_fragment>', `${MAT_FRAG}\n#include <lights_physical_fragment>`);
 };
 
@@ -239,7 +247,7 @@ export function physicalAlbedo(c, metal) {
 }
 
 // the options handled here; any other is a MeshStandardMaterial field passed on
-const OWN = new Set(['color', 'rough', 'roughness', 'metal', 'metalness', 'wet', 'rain', 'dirt', 'wear', 'vary', 'maps', 'scale', 'emissive', 'emissiveIntensity', 'side', 'transparent', 'opacity', 'depthWrite', 'name']);
+const OWN = new Set(['color', 'rough', 'roughness', 'metal', 'metalness', 'wet', 'rain', 'settle', 'dirt', 'wear', 'vary', 'maps', 'scale', 'emissive', 'emissiveIntensity', 'side', 'transparent', 'opacity', 'depthWrite', 'name']);
 const keyVal = (v) => (v == null ? '' : v.isTexture ? `T${v.uuid}` : v.isColor ? v.getHexString() : typeof v === 'object' ? JSON.stringify(v) : String(v));
 const CACHE = new Map();
 const STATS = { made: 0, shared: 0, hits: 0, unique: 0, kinds: {} };
@@ -263,6 +271,8 @@ function resolve(kind, o) {
     depthWrite: o.depthWrite ?? !transparent,
     wet: o.wet ?? 0,
     rain: o.rain ?? 1,
+    // (the settled cover: glass, a mirror, a screen and what glows shed it, or are wiped)
+    settle: o.settle ?? (k.glass || kind === 'mirror' || kind === 'screen' || o.emissive != null ? 0 : 1),
     dirt: o.dirt ?? 0,
     wear: o.wear ?? 0,
     vary: o.vary ?? (textured ? 0 : k.vary),
@@ -273,7 +283,7 @@ function resolve(kind, o) {
 }
 
 function keyOf(r) {
-  const parts = [r.kind, r.color.getHexString(), r.rough.toFixed(3), (+r.metal).toFixed(3), r.transparent ? 1 : 0, r.opacity.toFixed(3), r.side, r.depthWrite ? 1 : 0, r.wet.toFixed(2), r.rain.toFixed(2), r.dirt.toFixed(2), r.wear.toFixed(2), r.vary.toFixed(2), r.scale.toFixed(3), r.textured ? 1 : 0, r.emissive ? r.emissive.getHexString() : '', r.emissive ? r.emissiveIntensity.toFixed(3) : ''];
+  const parts = [r.kind, r.color.getHexString(), r.rough.toFixed(3), (+r.metal).toFixed(3), r.transparent ? 1 : 0, r.opacity.toFixed(3), r.side, r.depthWrite ? 1 : 0, r.wet.toFixed(2), r.rain.toFixed(2), r.settle.toFixed(2), r.dirt.toFixed(2), r.wear.toFixed(2), r.vary.toFixed(2), r.scale.toFixed(3), r.textured ? 1 : 0, r.emissive ? r.emissive.getHexString() : '', r.emissive ? r.emissiveIntensity.toFixed(3) : ''];
   for (const f of Object.keys(r.extra).sort()) parts.push(`${f}=${keyVal(r.extra[f])}`);
   return parts.join('|');
 }
@@ -307,7 +317,8 @@ function build(r) {
   const under = k.under ? toColor(k.under.slice(0, 3)) : r.color.clone().multiplyScalar(1.35);
   m.userData.matU = {
     uMatA: { value: new THREE.Vector4(r.wet, r.dirt, r.wear, r.vary) },
-    uMatB: { value: new THREE.Vector4(k.porous, r.rain, r.rough, 0) },
+    // (a textured one takes the cover in the PBR library's own patch: not twice)
+    uMatB: { value: new THREE.Vector4(k.porous, r.rain, r.rough, r.textured ? 0 : r.settle) },
     uMatUnder: { value: new THREE.Vector4(under.r, under.g, under.b, k.under ? k.under[3] : r.metal) },
   };
   patchShader(m, 'mat', MAT_PATCH);
