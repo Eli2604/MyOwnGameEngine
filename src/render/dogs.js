@@ -357,6 +357,12 @@ export function poseDogMood(F, d, t, L) {
     if (e.drop) e.m.rotation.set(0.35 * M.prick - 0.6 * M.flat, yaw * 0.4, z);
     else e.m.rotation.set(0.2 * M.prick - 1.15 * M.flat + 0.15 * M.droop, yaw, z);
   }
+  // afraid and standing: crouched, the head low (cowering)
+  if (M.fear > 0.3 && d.anim === 'stand' && (d.speed ?? 0) < 0.15) {
+    F.body.position.y -= 0.12 * F.s * M.fear;
+    F.body.rotation.x += 0.1 * M.fear;
+    neck.rotation.x += 0.45 * M.fear;
+  }
   // the head to the sound, standing or sitting
   if ((d.anim === 'stand' || d.anim === 'sit') && (d.speed ?? 0) < 0.15) neck.rotation.y = 0.55 * M.earYaw * M.alert;
   // the tail: held high, wagging, tucked between the legs, or low

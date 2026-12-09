@@ -442,7 +442,7 @@ export function petDogStep(sim, d, dt, move, GAITS, sensed, barking) {
   if (d.cowerT != null && now < d.cowerT) {
     const corner = d.corner ?? d.home;
     if (Math.hypot(corner[0] - d.p[0], corner[2] - d.p[2]) > 0.6) move(sim, d, corner, GAITS.trot, dt);
-    else d.anim = 'lie';
+    else d.anim = 'stand'; // (cowering: crouched, ears flat, tail tucked: render/dogs.js)
     return;
   }
   if (sensed && sensed.how !== 'hearing' && sensed.d < 14) {

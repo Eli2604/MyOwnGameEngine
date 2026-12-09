@@ -479,7 +479,8 @@ export function poseCatMood(F, a, t, L) {
     for (const e of catEars) e.m.rotation.set(0, 0, e.rz);
     for (const e of eyes) e.scale.set(1, a.asleep ? 0.1 : 1, 1);
     for (const p of pupils) p.scale.set(1, a.asleep ? 0.01 : 1, 1);
-    if (F.furUp) (F.furUp = 0), setFurMood(F, 0, 0);
+    if (F.furUp || F.bushUp) (F.furUp = F.bushUp = 0), setFurMood(F, 0, 0);
+    for (const sg of tail) sg.children[0]?.isMesh && sg.children[0].scale.set(1, 1, 1);
     return;
   }
   // the ears: to the sound, pricked; flattened out to the sides and back (fear, anger); a twitch now and then
@@ -506,22 +507,27 @@ export function poseCatMood(F, a, t, L) {
   // at bay: the back arched, the legs straight and stiff, side-on, the tail up in an arch, all its fur up
   const A = M.arch;
   if (A > 0.05) {
-    body.position.y = F.rest.bodyY * (1 + 0.18 * A);
     body.rotation.x *= 1 - A;
     body.rotation.y = 0.45 * A;
-    trunk.loin.position.y = trunk.y[1] + 0.16 * s * A;
-    trunk.chest.position.y = trunk.y[0] + 0.05 * s * A;
-    trunk.rump.position.y = trunk.y[2] + 0.06 * s * A;
-    trunk.chest.rotation.x = -0.3 * A;
-    trunk.rump.rotation.x = 0.3 * A;
+    body.position.y = F.rest.bodyY * (1 + 0.28 * A);
+    trunk.loin.position.y = trunk.y[1] + 0.3 * s * A;
+    trunk.chest.position.y = trunk.y[0] + 0.08 * s * A;
+    trunk.rump.position.y = trunk.y[2] + 0.1 * s * A;
+    trunk.chest.rotation.x = -0.5 * A;
+    trunk.rump.rotation.x = 0.5 * A;
     for (const Lg of Object.values(legs)) (Lg.top.rotation.x *= 1 - A), (Lg.low.rotation.x *= 1 - A);
     neck.rotation.x += (0.05 - neck.rotation.x) * A;
     neck.rotation.y = -0.5 * A; // (its face to what it faces, side-on)
     tail[0].rotation.x += (2.5 - tail[0].rotation.x) * A;
     for (let k = 1; k < tail.length; k++) tail[k].rotation.x += ((k >= 3 ? -0.45 : 0.1) - tail[k].rotation.x) * A;
   }
-  const up = L.hackles ? M.hackles : 0;
+  // (a cat's fur short and fine: raised it stands out several times its length; its tail bushed thick)
+  const up = L.hackles ? M.hackles * 2.5 : 0;
   const bush = L.hackles ? Math.max(M.arch, M.hackles * 0.6) * 1.5 : 0;
+  for (let k = 0; k < tail.length; k++) {
+    const m = tail[k].children[0];
+    if (m?.isMesh) m.scale.set(1 + 0.9 * bush, 1, 1 + 0.9 * bush);
+  }
   if (Math.abs(up - (F.furUp ?? 0)) > 0.02 || Math.abs(bush - (F.bushUp ?? 0)) > 0.02) (F.furUp = up), (F.bushUp = bush), setFurMood(F, up, bush);
   // the eyes: shut asleep, narrowed content, wide in fear; the pupils wide in fear or the dark of a hunt, slits at ease
   const open = L.face ? 0.1 + 0.9 * M.eyes : a.asleep ? 0.1 : 1;

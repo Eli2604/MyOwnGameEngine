@@ -37,7 +37,7 @@ ${FUR_VERT_DECL}`;
  */
 export const groomVertex = (droop = 0.3) => `float gWet = clamp(uFurWx.x, 0.0, 1.0);
 float gPart = floor(aFurA.y + 0.5);
-float gRaise = clamp(uFurMood.x, 0.0, 1.0) * (gPart < 0.5 ? smoothstep(0.1, 0.7, normal.y) : (abs(gPart - 3.0) < 0.5 ? 1.0 + uFurMood.y : 0.0));
+float gRaise = clamp(uFurMood.x, 0.0, 3.0) * (gPart < 0.5 ? smoothstep(0.1, 0.7, normal.y) : (abs(gPart - 3.0) < 0.5 ? 1.0 + uFurMood.y : 0.0));
 float gFur = uFur * aGroom.x * (1.0 - 0.25 * gWet) * (1.0 + 1.6 * gRaise) * (1.0 + 0.45 * clamp(uCoatWx.z, 0.0, 1.0));
 vGroom = aGroom;
 vGroom.z = clamp(aGroom.z + 0.6 * gWet, 0.0, 1.0);
