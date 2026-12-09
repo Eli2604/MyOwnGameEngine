@@ -22,11 +22,14 @@ import { stateOf, markDamaged } from './collapseMarks.js';
  *        stands as it was built: a row the window's first look found loaded past half its own
  *        strength (an office's plaster partitions under its slabs: the frame the voxels leave out)
  *        keeps that margin, crushed once it has lost about half of what it bore then;
+ *        charred timber bears less by what has burnt of it (COLLAPSE.char: a burnt wall or roof
+ *        comes down under what is on it, PLAN3 FA);
  *      · each voxel's way down to the foot (up a column free, sideways or hanging costing the
  *        distance; another member that holds, of other stuff, held as the foot: a wall on a slab):
  *        past the material's span (spanOf: laid masonry hardly any, an arch's worth; concrete ~20
  *        times its member's depth, a skin of it a little; timber and steel more) it hangs on
- *        nothing: it cracks and sags a step at a time (COLLAPSE.sag a look) and comes down;
+ *        nothing: it cracks and sags a step at a time (COLLAPSE.sag a look) and comes down
+ *        (charred timber spans less, as it bears less);
  *      · its foot and balance (the whole structure in the window): under COLLAPSE.footMin of its
  *        foot, or its centre of mass past what is left of it, it topples whole, thrown over
  *        outwards (the higher the further).
@@ -45,7 +48,7 @@ import { stateOf, markDamaged } from './collapseMarks.js';
  *   buriedUnder(w, e)            the rubble voxels in his body's room
  *   digOut(sim, e, n)            n pieces off him
  */
-export const COLLAPSE = { every: 0.4, window: 4, wallK: 0.012, sag: 0.4, crush: 0.45, footMin: 0.5, bury: 0.05, digEvery: 0.7, maxCells: 250000, life: 6 };
+export const COLLAPSE = { every: 0.4, window: 4, wallK: 0.012, sag: 0.4, crush: 0.45, footMin: 0.5, bury: 0.05, digEvery: 0.7, maxCells: 250000, life: 6, char: 0.9 };
 /**
  * How far each material spans with nothing under it (m). Concrete by its depth too (depth: the
  * member's height, m): a slab or a beam spans ~20 times its depth (an office's 0.25 m floor 5 m,
@@ -146,7 +149,9 @@ export function loadCheck(sim, owner, at) {
         const i = w.idx(x, y, z);
         if (!w.mat[i] || w.owner[i] !== owner || w.flags[i] & F_FALLING) continue;
         cell[at3(x, y, z)] = i;
-        const left = 1 - Math.min(1, w.crack[i] ?? 0);
+        // (charred timber bears less: what has burnt of it, COLLAPSE.char of it gone at char 1)
+        const M0 = MATERIALS[w.mat[i]];
+        const left = (1 - Math.min(1, w.crack[i] ?? 0)) * (M0.combustible && w.char ? 1 - COLLAPSE.char * Math.min(1, w.char[i]) : 1);
         rowN[y - y0] += left;
         let st = strengthOf.get(w.mat[i]);
         if (st === undefined) strengthOf.set(w.mat[i], (st = mechanics(w.mat[i]).strength ?? 0));
@@ -249,6 +254,8 @@ export function loadCheck(sim, owner, at) {
           let r;
           if (M.name === 'concrete') r = spanOf(M, (e - y) * h) / h;
           else if ((r = reachOf.get(m)) === undefined) reachOf.set(m, (r = spanOf(M) / h));
+          // (a charred beam or board spans less: what is left of its section)
+          if (M.combustible && w.char) r *= 1 - COLLAPSE.char * Math.min(1, w.char[cell[k]]);
           reach[k] = r;
         }
         y = e;
@@ -273,7 +280,11 @@ export function loadCheck(sim, owner, at) {
       for (let x = x0; x <= x1; x++) {
         const k = at3(x, y, z);
         if (cell[k] < 0) continue;
-        const held = y === y0 || (cutX0 && x === x0) || (cutX1 && x === x1) || (cutZ0 && z === z0) || (cutZ1 && z === z1) || w.flags[cell[k]] & F_ANCHOR;
+        // (what lies on the ground itself is held by it: the burnt timber of a hoarding at the wall's
+        // foot was found hanging at every look, and fell where it lay again and again, PLAN3 FA)
+        const under = cell[k] - w.nx;
+        const onGround = y > y0 && w.mat[under] && w.owner[under] !== owner && GROUND.test(MATERIALS[w.mat[under]].name);
+        const held = y === y0 || onGround || (cutX0 && x === x0) || (cutX1 && x === x1) || (cutZ0 && z === z0) || (cutZ1 && z === z1) || w.flags[cell[k]] & F_ANCHOR;
         if (!held) continue;
         cost[k] = 0;
         push(k);

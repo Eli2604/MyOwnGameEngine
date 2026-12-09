@@ -1224,6 +1224,10 @@ The tier tables that lived in their modules (APE_TIERS, MONKEY_TIERS, FISH_TIERS
 MARKS_TIERS, DUST_DRAW, DUST_TIERS, COMMAND_WALL, BRASS_CAP, MAG_CAP; FX_TIERS) are sections of
 render/quality.js's presets (`TIER_SECTIONS`: `preset.apes`, `preset.marks`, `preset.dust`, …): one
 setting drives them all; the modules' names are kept as views of them (`APE_TIERS = tiersOf('apes')`).
+`preset.debris` (PLAN3 FA; sim/crush.js `DEBRIS_TIERS`, `setDebrisTier`): what a ram breaks out (a car, a
+tank, the dragon): `chunks` rigid lumps at once (120, 90, 60, 36, 20; past it the rest of a blow falls as
+flying voxels) and `perRam` voxels a blow breaks (320, 240, 160, 100, 60; the rest of its energy cracks
+what is left).
 
 ## One material library (PLAN3 EI)
 

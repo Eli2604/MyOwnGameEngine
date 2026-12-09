@@ -6486,9 +6486,94 @@ wet look, not a film that flows down the rock's own shape; no drip sound of its 
 the distance to its ends, not light traced through the water; the island of the big worlds (the carrier's, the
 Fantasy world's) has no cenote yet (the scene is its own: `?scenario=cenote`).
 
+## Phase FA — The dragon breaks walls: a charge, a tail sweep, its fire
+
+(Branch `dragonWalls`; docs/TODO.md "Next" item 28, the user's words "dragon body/tail/fire breath knock walls".
+The API: [walk-through-and-creatures.md "It breaks walls"](../engine/walk-through-and-creatures.md#it-breaks-walls-plan3-fa).)
+
+On what was there (the dragon stamped and landed with sim/crush.js `crush`, a radius and a toughness of its
+own; a wall in its way it climbed or flew over; its fire lit what burns): the dragon breaks walls by the shared
+physics, with no breaking code of its own. One new module, ai/dragonWalls.js, that turns what the dragon does
+into an energy and hands it to `ramStructure`, `fling`, the load check and the fire simulation.
+
+- **Its body, a charge**: it runs at the wall (6 √k m/s² to 9 √k m/s, its head down) and gives it its share
+  (`RAM_SHARE.dragon` 0.55) of ½ m v² over its chest's face: one `ramStructure`, as a vehicle's. A 9 m dragon
+  (3 t, 121 kJ) breaks eight bricks out of a garden wall and is stopped; the 14 m one (11 t, ~700 kJ) goes
+  through it, and takes 25 voxels (0.35 m) a blow out of a metre of ashlar its fire had cracked, which holds (two blows in the showcase: a deep breach, not a way through). Through, it goes on
+  slower; stopped, it stands dazed up to 1.6 s. It is hurt by what its own body took (1400 k³ J a health
+  point: 33–61 of the big one's 3200 a charge), and under half its health it does not ram.
+- **Its body, a fall or a landing**: `slam`, the same call pushed straight down (`ramStructure` takes a
+  vertical push now: the patch lies flat, what breaks is knocked down and in), from `land()` and `fall()`.
+- **Its tail**: it walks up, backs out along the line it came in on until its trunk points away and its
+  raised tail has a clear line to the place, winds up and whips through (pose(): `d.tailSwing`,
+  `d.tailStraight`, `d.tailLift`). The stroke's ½ I ω² (82 kJ at 9 m, 480 kJ at 14 m) is spent where its
+  parts meet what is built (a `ramStructure` each along the way they move) and on the men in its way, struck
+  (sim/impact.js) and flung (sim/flung.js `fling`, cause `tail`); it slows by what it spends and stops on
+  what it cannot break. In the showcase: 12–19 voxels of merlons and wall top a stroke, the three lookouts
+  flung off the wall-walk.
+- **Its fire**: on masonry the jet cracks the face (`heatWall`: `w.crack` up to 0.85, less from the middle;
+  spall flakes, their dust and sound): it takes that much less to break and bears that much less. On timber
+  the fire simulation burns it; the place is watched while it burns (`stepBurns`) and sim/collapse.js now
+  counts char: a charred voxel bears and spans less (`COLLAPSE.char` 0.9), so burnt boards, rafters and a
+  beam's far end come down by the load check before they are ash.
+- **What falls**: the rigid debris and flying voxels `ramStructure` always threw, its dust in the shared dust
+  volume, the masonry over a breach by the load check, the thud and shockwave from sim/impact.js. Capped by
+  the tier: render/quality.js `debris` (`chunks` rigid lumps at once: 120, 90, 60, 36, 20; `perRam` voxels a
+  blow: 320, 240, 160, 100, 60), for every ram (cars and tanks too; high is what it was). The cap is now kept
+  inside one blow as well (a blow of 100 lumps went over it).
+- **Its choice**: hunting on the ground, blocked or its prey near and out of reach, `planBreach`: prey up on
+  a wall its tail reaches: a sweep; a wall between them: timber: its fire; masonry a charge would open: a
+  charge; stouter: its fire first, then the charge. Attacking a castle, its route says what to do where:
+  `charge`, `sweep`, `burn` (`high`, `long`) at a waypoint; until its last order of the round is done it does
+  not turn aside for prey out of its reach. *At the start: route* sends it off at once.
+- **The castle** (models/castle.js): its curtain walls' stone can be left unfixed (a breach then comes down by
+  its load; towers, gatehouse and keep stay fixed); a timber hoarding on the south wall (put-logs, posts, a
+  plate, rafters, an inch of boards, shingles).
+- **The showcase** `?scenario=dragonSiege` (*Dragon at the walls*, card and Help topic, the example project):
+  the sweep at the lookouts, the fire on the curtain wall, the run-up and two charges, the fire on the hoarding at two places.
+- **Culling**: no new meshes (the dragon's own, posed; the hoarding is voxels).
+
+**Costs** (the laptop's integrated GPU, headless Chrome on D3D11, 1280 × 720, medium only; the scene: 0.94 M
+cells at 0.35 m; three runs, the machine shared with another agent): the frame 52–63 ms with nothing
+happening (the scene's own), 80–86 ms in the seconds after the charge; the simulation's step 8–12 ms mean
+before, 15–18 ms in the five seconds after a charge while the debris flies and the load checks run (a single
+step up to 120–290 ms when a breach's masonry comes down: the load check's window). The other tiers were not
+measured in the browser: what the tier changes is the count (rigid lumps at once, voxels a blow); 11 lumps at
+most were aloft at medium (its cap 60). The fire's time lapse (the simulation stepped in half seconds):
+80–160 ms a step.
+
+**Browser** (`?scenario=dragonSiege`, medium, the scene held until ready): the sweep at 20 s (17 voxels of
+merlons and wall top, the three lookouts flung), the fire on the wall, a charge at 61 s (25 voxels out, the
+wall held, the dragon dazed and 49 health down); the hoarding set alight; stepped on, its roof and front came
+down burning at the wall's foot twelve minutes after (a look then found the charred timber lying on the
+ground hanging, and it fell where it lay at every look, the step at 160 ms: what lies on the ground is held
+now, sim/collapse.js). In the last run the second charge met the first one's rubble 3.5 m before the wall,
+broke one voxel of it and counted itself through: a charge that breaks through something short of its wall
+with most of its energy left now runs on at the wall (in node the second charge takes another 25 voxels out;
+not seen again in the browser). The smoke of the fire on the wall hid the charge from the camera beside it;
+the breach shows in the wide view after. ?scenario=windowEntry and ?scenario=dunes load (the world built,
+sceneReady, no page errors).
+
+**Tests**: test/dragonWalls.test.js (new, 9): a ram pushed down; a charge through a garden wall and stopped by
+a stout one (energy, hurt, dazed); the tail's stroke on a pier and the man beside it; the fire's cracks, their
+limit, the mark; charred timber's far ends coming down; the plan by what the wall is; a landing against a
+fall; the debris tiers; the castle unfixed standing as built and its breach coming down. One file at a time:
+dragonWalls 9, dragon 13, dragonair 9, dragonevade 4, destruction 8 (its meteor's wall-clock bound fails while
+another run loads the machine), flungBody 8, dustLayer 15, groundDust 10, culling 9, castleCourt 8, help 8,
+qualityTiers 15, sceneFiles 12, projects 12, scenes 6, animals 17, fireFx 11, blastRays 5, officeMovie 8.
+
+**Left**: a metre of ashlar is not broken through by two charges of the largest dragon (a breach a voxel or two deep: thinner walls and brick it goes through); timber burns at its real pace (the hoarding came down twelve minutes after it was lit): its fall
+is a matter of raising the time scale, not of the first minute; the dragon charges from where it stands (the
+route gives it a run-up with a waypoint behind it; hunting, it does not back off first); the tail's stroke is
+level or raised, never a blow down on a roof; its first try at a stance often fails and it comes round again
+(ten seconds); it walks over the rubble it made rather than shoving it; a timber wall is burnt, never rammed;
+the cracks its fire leaves are not drawn on the stone; the castle's towers and gatehouse stay fixed (their
+vaults are not voxels, the load check would bring their flat ceilings down); the stamp still breaks by
+`crush` (its own radius and toughness), beside the new `slam`.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

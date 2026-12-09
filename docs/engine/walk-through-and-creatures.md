@@ -291,6 +291,11 @@ moves and hunts, render/dragon.js for how it looks). It is about 9 m from nose t
   trees.
 - `sniff`: stop and taste the air. At a stairway it looks in.
 - `fly`: fly there and land.
+- `charge`, `sweep`, `burn`: attack what is built at the waypoint (see *It breaks walls* below):
+  run at the wall and ram it; turn its back and whip its tail through the battlement or the
+  tower's top there; play its fire on it (`burn high`: on what stands on top of the wall, a
+  hoarding, a roof; `burn long`: twice as many breaths). While one of these is still to come
+  on its round it keeps to its orders: prey it sees is not hunted until it comes within its reach.
 
 Without one of these it crawls. Where there is no way on foot, it flies. On the island the
 default round is:
@@ -306,7 +311,80 @@ default round is:
 
 Seeing prey, a noise or a wound interrupts the round, and afterwards it goes on. With an
 empty route it rests in its lair, now and then flies round the island, lands somewhere to
-crawl about, and goes home.
+crawl about, and goes home. *At the start: route* (models/dragon.js `start`) sends it off on
+its round at once.
+
+#### It breaks walls (PLAN3 FA)
+
+ai/dragonWalls.js; the showcase `?scenario=dragonSiege`; test/dragonWalls.test.js. The dragon
+breaks nothing itself: each of these hands an energy to the shared physics.
+
+- **A charge.** It runs at the wall (`WALLS.accel` 6 √k m/s² up to `WALLS.speed` 9 √k m/s; k its
+  length / 9 m), its head down (`d.ram`), and where its chest meets what is built it gives the
+  wall its share of ½ m v² (m = 3000 k³ kg; sim/crush.js `RAM_SHARE.dragon` 0.55: its own flesh
+  and bone take the rest) over the face it presses with (1.5 k wide, 1.7 k high): one
+  `ramStructure`, the call a car or a tank breaks a wall with (see [vehicles.md, *Structures*](vehicles.md)).
+  The break is the wall's own strength: a 9 m dragon (121 kJ) takes eight bricks out of a garden
+  wall and is stopped; the showcase's 14 m one (≈ 700 kJ at a full run) goes through it, and breaks
+  twenty-odd voxels out of a metre of cracked ashlar. Through (its shoulders' width open), it goes
+  on with what is left of its speed; stopped, it stands dazed (`WALLS.dazed` 1.6 s at full
+  speed). Either way it is hurt by what its body took (`WALLS.jPerHp` 1400 k³ J a health point:
+  stopped dead, all the wall did not take), and under half its health (`WALLS.minHealth`) it does
+  not ram. Event `dragonRam` { broke, through, speed, damage, material }.
+- **A fall or a landing** (`slam`): its weight coming down at its speed on a roof or a wall
+  top, the same `ramStructure` pushed straight down (new: a vertical push lays the patch flat and
+  knocks what breaks down and in). `land()` and `fall()` call it besides their footfalls. Event
+  `dragonSlam`.
+- **Its tail.** It walks up within its tail's reach, walks off until its trunk points away from
+  the place, winds its tail to one side (`d.tailSwing`, held out straight and lifted:
+  `d.tailStraight`, `d.tailLift`, drawn by `pose()`), and whips it through 2 × 1.2 rad in 0.4 √k s.
+  The stroke's energy is ½ I ω² of the tail (14 % of its weight, a rod turning at its root) and
+  the hips behind it (× 2.5): 82 kJ at 9 m, 480 kJ at 14 m. Each part of the tail that meets
+  what is built spends its share there (`ramStructure` along the way it moves: merlons, a
+  parapet, a tower's top course knocked off outwards), and the stroke slows by what was spent;
+  a part that breaks nothing stops on it, and a stroke stopped dead bruises it. Men in its way
+  are struck (sim/impact.js, by zone) and flung with the speed the blow shares with their weight
+  (sim/flung.js `fling`, cause `tail`); you are knocked down by it (`dragonTail`). It raises its
+  tail from its root by up to `WALLS.lift` 0.85 rad, its length kept (what it reaches up it gives
+  up in reach), and stands where the raised tail passes through the place with a fifth of its
+  length to go on past it (`WALLS.reach` 0.8: whoever stands behind the merlon): a wall top up to
+  0.9 k + 0.6 × its tail's length above its feet (4.8 m at 14 m). Event `dragonSweep`
+  { broke, flung }.
+- **Its fire on walls** (`heatWall`, from `breath()`): what does not burn cracks where the jet
+  plays on it (thermal shock: `w.crack` + `WALLS.spall` 0.07 k a second in the middle of it, less
+  outwards, up to `WALLS.heatMax` 0.85: heat alone does not bring ashlar down), a flake bursting
+  off now and then (the fire simulation's `spall` event, its dust). A cracked voxel takes that
+  much less to break and bears that much less in the load check. Timber burns by the fire
+  simulation at its real pace (minutes: thin shingles first, boards after, posts last); the
+  place is watched while it burns (`stepBurns`: marked for the load check every 2 s), and
+  sim/collapse.js now counts the char: a charred voxel bears and spans less by what has burnt of
+  it (`COLLAPSE.char` 0.9), so a burnt beam's far end, a board between two posts, a roof on
+  burnt rafters come down under their own weight before they are ash.
+- **What falls** is the shared debris: rigid lumps of up to four voxels where the world has
+  rigid bodies, else flying voxels; its dust in the shared dust volume; the masonry left over a
+  breach comes down by the load check; the thud, the shockwave and the sound of scales on stone
+  are sim/impact.js's. The debris is capped by the quality tier (render/quality.js `debris`:
+  `chunks` rigid lumps at once, 120 ultra … 20 lowest, the rest of a blow as flying voxels;
+  `perRam` voxels a blow breaks, 320 … 60, the rest of its energy cracking what is left;
+  sim/crush.js `setDebrisTier`, set with the quality by render/view.js). For every ram: a car's
+  and a tank's too.
+- **Its choice** (`planBreach`, from `hunt()` on the ground when it is blocked or its prey is
+  near and out of reach): prey up on something built within its tail's reach: a sweep; a wall
+  between them (`wallAhead`): timber: its fire; masonry a charge would open (its energy over the
+  work to break one voxel, against twice the wall's thickness in voxels): a charge; stouter: its
+  fire first (`then: 'charge'`), until the stone is cracked as far as heat takes it or a charge
+  would break eight voxels; with no fuel and no wings it batters at it. Otherwise it goes round,
+  climbs or flies as before.
+- **The castle** (models/castle.js): *Its curtain walls' stone fixed* off leaves the curtain
+  walls, their battlements and the stairs standing by their own weight (the towers, the gatehouse
+  and the keep stay fixed: their vaults are not voxels), so a breach comes down; *Timber
+  hoarding* puts a covered gallery of boards on the south wall (put-logs, posts, a plate,
+  rafters, an inch of boards, shingles: sections that burn as timber does).
+
+Left: it charges from where it stands (a route puts a waypoint behind it for a run-up; hunting,
+it does not back off first); the tail's stroke is level (no downward blow on a roof); its body
+does not shove the rubble it walks over; a timber wall is burnt, not rammed, whatever its
+thickness; the stone's cracks are not drawn on the wall's face.
 
 ### The phoenix (catacombs)
 

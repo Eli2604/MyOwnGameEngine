@@ -3,13 +3,16 @@
  * render/dragon.js). It lies there to rest, and comes back there to heal.
  *  length      nose to tail; wings, strength and fire scale with it
  *  colours     the fish-scale skin: a dark back, sides and a pale belly
- *  start       lying in its lair, or already in the air
+ *  start       lying in its lair, already in the air, or off on its round at once
  *  route       its round, waypoints in the zone's metres: "x,z action; x,z action; ..."
  *              actions: rest (lie down a while), climb (crawl up and over what is
  *              there: a wall, a roof, a steep hilltop), sniff (stop and taste the air),
  *              fly (fly there and land), fight (fly at the nearest other dragon and fight it in
- *              the air: ai/dragonAir.js). Empty: it rests in its lair and now and
- *              then flies round and lands somewhere to crawl about.
+ *              the air: ai/dragonAir.js); attacking what is built there (ai/dragonWalls.js): charge
+ *              (it runs at the wall and rams it), sweep (its tail through the battlement or the
+ *              tower's top), burn (its fire on it: stone cracks, timber burns; 'burn high': on what
+ *              is on top of the wall, 'burn long': twice as many breaths). Empty: it rests in its
+ *              lair and now and then flies round and lands somewhere to crawl about.
  */
 /** What its age does: health ×, scales (of a wound taken off). */
 const AGE = { young: { health: 0.6, armour: 0 }, adult: { health: 1, armour: 0 }, ancient: { health: 1.6, armour: 0.2 } };
@@ -19,8 +22,8 @@ export default {
     length: { value: 9, min: 4, max: 14, step: 0.5, label: 'Length nose to tail (m)' },
     colours: { value: 'bronze', options: ['bronze', 'tarpon', 'koi'], label: 'Scales' },
     health: { value: 600, min: 100, max: 3000, step: 50, label: 'Health' },
-    start: { value: 'rest', options: ['rest', 'fly'], label: 'At the start' },
-    route: { value: '', label: 'Route: "x,z action; ..." (rest, climb, sniff, fly, fight). Draw it in the view: Round below' },
+    start: { value: 'rest', options: ['rest', 'fly', 'route'], label: 'At the start (route: off on its round at once)' },
+    route: { value: '', label: 'Route: "x,z action; ..." (rest, climb, sniff, fly, fight; at a wall: charge, sweep, burn). Draw it in the view: Round below' },
     roamArea: { value: '', label: 'Roams over: "x,z; x,z; …" (a polygon in the world’s metres; empty: the whole island). Draw it: Round below' },
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Random seed' },
     // its senses (ai/perception.js)

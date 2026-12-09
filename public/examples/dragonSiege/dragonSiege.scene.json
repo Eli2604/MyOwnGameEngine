@@ -1,0 +1,174 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "dragonSiege",
+ "name": "Dragon at the walls: a charge, a tail sweep and its fire bring a castle’s wall down",
+ "description": "A dragon of fourteen metres attacks a small castle from the south (ai/dragonWalls.js; PLAN3 FA), by its route’s orders. It turns its back to the battlement where the lookouts stand and whips its tail through it: merlons fly, the men are struck and flung off the wall. It plays its fire on the curtain wall: the stone cracks and spalls in the heat. Then it backs off, runs at the cracked stretch, its head down, and rams it with its eleven tonnes, twice: a metre of ashlar does not give to one blow. What its energy breaks out of the wall is thrown into the courtyard as blocks, what the first blow cracked the second breaks, the masonry over the breach sags and comes down, dust rolls off it, and the dragon is hurt by each blow and stands dazed where the wall holds. Last it burns the timber hoarding on the wall’s east end: the boards and shingles catch, char and burn through over minutes (raise Simulation › Time scale to watch), and what the fire has left of the gallery comes down under its own weight. Everything broken is the engine’s shared physics: the ram a vehicle breaks a wall with (sim/crush.js), the load check (sim/collapse.js), the rigid debris, the dust and the impact sounds. Graphics › Quality sets how much debris flies as rigid blocks.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Dragon at the walls: a charge, a tail sweep and its fire bring a castle’s wall down",
+  "description": "A dragon of fourteen metres attacks a small castle from the south (ai/dragonWalls.js; PLAN3 FA), by its route’s orders. It turns its back to the battlement where the lookouts stand and whips its tail through it: merlons fly, the men are struck and flung off the wall. It plays its fire on the curtain wall: the stone cracks and spalls in the heat. Then it backs off, runs at the cracked stretch, its head down, and rams it with its eleven tonnes, twice: a metre of ashlar does not give to one blow. What its energy breaks out of the wall is thrown into the courtyard as blocks, what the first blow cracked the second breaks, the masonry over the breach sags and comes down, dust rolls off it, and the dragon is hurt by each blow and stands dazed where the wall holds. Last it burns the timber hoarding on the wall’s east end: the boards and shingles catch, char and burn through over minutes (raise Simulation › Time scale to watch), and what the fire has left of the gallery comes down under its own weight. Everything broken is the engine’s shared physics: the ram a vehicle breaks a wall with (sim/crush.js), the load check (sim/collapse.js), the rigid debris, the dust and the impact sounds. Graphics › Quality sets how much debris flies as rigid blocks.",
+  "world": {
+   "size": [
+    60,
+    13,
+    52
+   ],
+   "h": 0.35,
+   "ground": "soil"
+  },
+  "weather": {
+   "ambient": 13,
+   "humidity": 0.55,
+   "windSpeed": 2.5,
+   "windDir": 250,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.75,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "autumn",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 280,
+   "year": 2026,
+   "time": 17.2,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "rigidBodies": true,
+  "view": {
+   "camera": [
+    15.5,
+    6.5,
+    43
+   ],
+   "target": [
+    31,
+    3,
+    29.5
+   ]
+  },
+  "walkStart": {
+   "p": [
+    12,
+    null,
+    44
+   ],
+   "yaw": -2.2
+  },
+  "objects": [
+   {
+    "type": "grass",
+    "params": {
+     "width": 58,
+     "depth": 20,
+     "height": 0.25,
+     "density": 0.5,
+     "moisture": 0.5
+    },
+    "x": 30,
+    "z": 41
+   },
+   {
+    "type": "castle",
+    "params": {
+     "width": 22,
+     "depth": 18,
+     "wallHeight": 3.4,
+     "wallThickness": 1,
+     "towerHeight": 6,
+     "towerRadius": 2.2,
+     "keep": false,
+     "hall": false,
+     "stables": false,
+     "well": false,
+     "gateOpen": false,
+     "foundation": 2.2,
+     "anchored": false,
+     "hoarding": 5.5
+    },
+    "x": 34,
+    "z": 20
+   },
+   {
+    "type": "dragon",
+    "params": {
+     "length": 14,
+     "health": 2000,
+     "age": "ancient",
+     "start": "route",
+     "fireCapacity": 1.6,
+     "route": "34.5,28.8 sweep; 28,40; 28,29 burn; 28,42; 28,29 charge; 28,42; 28,29 charge; 34,38; 38.6,29.6 burn high; 41.6,29.6 burn high; 30,46 rest"
+    },
+    "x": 34,
+    "z": 46,
+    "rotation": 180
+   },
+   {
+    "type": "enemy",
+    "params": {
+     "count": 1,
+     "spread": 0.5,
+     "level": 3.4,
+     "weapon": "unarmed",
+     "patrol": "area",
+     "patrolWidth": 1,
+     "patrolDepth": 1,
+     "seed": 4
+    },
+    "x": 33.3,
+    "z": 28.3
+   },
+   {
+    "type": "enemy",
+    "params": {
+     "count": 1,
+     "spread": 0.5,
+     "level": 3.4,
+     "weapon": "unarmed",
+     "patrol": "area",
+     "patrolWidth": 1,
+     "patrolDepth": 1,
+     "seed": 5
+    },
+    "x": 34.5,
+    "z": 28.3
+   },
+   {
+    "type": "enemy",
+    "params": {
+     "count": 1,
+     "spread": 0.5,
+     "level": 3.4,
+     "weapon": "unarmed",
+     "patrol": "area",
+     "patrolWidth": 1,
+     "patrolDepth": 1,
+     "seed": 6
+    },
+    "x": 35.7,
+    "z": 28.3
+   }
+  ]
+ }
+}

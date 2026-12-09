@@ -7,8 +7,9 @@ import { splatter } from '../sim/wounds.js';
 import { stepSnatch, stepFight, stepThrown, startSnatch, startFight, rival, holdCarried, BLOWS } from './dragonAir.js';
 import { sense as senseEvade, stepEvade, evadeRollHit } from './dragonEvade.js';
 import { DragonRagdoll, DRAGON_RAGDOLL } from '../physics/dragonRagdoll.js';
+import { WALLS, planBreach, startBreach, stepBreach, heatWall, slam, stepBurns } from './dragonWalls.js';
 
-const DRAGON_KG = 3000; // what it weighs (k = 1): ice must be ~30 cm to bear it
+export const DRAGON_KG = 3000; // what it weighs (k = 1): ice must be ~30 cm to bear it
 import { MATERIALS } from '../sim/materials.js';
 import { perceive, senses, hears, headOf, SENSES, beamsIn } from './perception.js';
 import { simRandom } from '../sim/rng.js';
@@ -159,6 +160,20 @@ export function parseRoute(text) {
   return out.length ? out : null;
 }
 
+/**
+ * Is it on an attack its route orders (ai/dragonWalls.js): the waypoint it is on its way to, or one
+ * still to come this round, a charge, a sweep or a burn? (The walk between two of them is part of it.)
+ */
+function attackLeg(d) {
+  const R = d.routePts;
+  if (!R?.length) return false;
+  for (let n = (((d.leg ?? 0) % R.length) + R.length) % R.length; n < R.length; n++) {
+    const a = R[n].acts;
+    if (a.has('charge') || a.has('sweep') || a.has('burn')) return true;
+  }
+  return false;
+}
+
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const len3 = (a) => Math.hypot(a[0], a[1], a[2]);
@@ -256,6 +271,12 @@ export function initDragon(d, w) {
     d.flapAmp = 1;
     d.roam = { phase: 'fly', until: 25 };
   }
+  // (off on its round at once: an attack on a castle that does not begin with a nap)
+  if (d.startState === 'route' && d.routePts) {
+    d.state = 'route';
+    d.crouch = 0;
+    d.alert = 1;
+  }
   pose(d, w, 0);
   return d;
 }
@@ -287,7 +308,7 @@ function resample(trail, ds, length) {
 }
 
 /** How high the body is carried at distance s behind the shoulders (m), standing (crouch 0) or lying (1). */
-function clearance(s, k, crouch) {
+export function clearance(s, k, crouch) {
   const T = PLAN.trunk;
   const sn = s / k;
   const [, ry] = bodyRadius(PLAN.neck + sn);
@@ -342,6 +363,32 @@ export function pose(d, w, dt) {
       body[i][1] += (gy - body[i][1]) * gf;
     }
   }
+  // its tail swung to a side and lifted (a sweep: ai/dragonWalls.js): turned about its root, more
+  // towards its tip (a whip's curve); the way it points back kept for the sweep's own reckoning
+  {
+    const iT = Math.min(body.length - 2, Math.round(T / ds));
+    // (the way its trunk points back at the hips: the tail's root)
+    const Hp = body[iT], Pp = body[Math.max(0, iT - 4)];
+    const bl = Math.hypot(Hp[0] - Pp[0], Hp[2] - Pp[2]) || 1;
+    const back = (d.tailBack = [(Hp[0] - Pp[0]) / bl, 0, (Hp[2] - Pp[2]) / bl]);
+    const st = d.tailStraight ?? 0;
+    if (st > 0 || d.tailSwing || d.tailLift) {
+      const hx = Hp[0], hz = Hp[2];
+      for (let i = iT + 1; i < body.length; i++) {
+        const u = Math.min(1, (i - iT) / Math.max(1, body.length - 1 - iT));
+        const ang = (d.tailSwing ?? 0) * u ** WALLS.bend;
+        const c = Math.cos(ang), s = Math.sin(ang);
+        // (held out straight behind it for the stroke, d.tailStraight: not trailing round its last turn)
+        // (and raised from its root by d.tailLift rad, its length kept: what it reaches up it gives up in reach)
+        const r = (i - iT) * ds;
+        const cp = Math.cos((d.tailLift ?? 0) * st), sp = Math.sin((d.tailLift ?? 0) * st);
+        const x = (body[i][0] - hx) * (1 - st) + back[0] * r * cp * st, z = (body[i][2] - hz) * (1 - st) + back[2] * r * cp * st;
+        body[i][0] = hx + x * c + z * s;
+        body[i][2] = hz - x * s + z * c;
+        body[i][1] += (Hp[1] + r * sp - body[i][1]) * st * 0.999;
+      }
+    }
+  }
   const C = body[0];
   const F = norm(sub(body[0], body[2]));
   const Fh = norm([F[0], 0, F[2]]);
@@ -378,6 +425,7 @@ export function pose(d, w, dt) {
     let rise = 0.35 * k;
     if (look) rise = clamp((look[1] - C[1]) * 0.4, -0.5 * k, 0.9 * k);
     if (d.windT > 0 || d.breathT > 0) rise = Math.max(rise, 0.25 * k);
+    if (d.ram > 0) rise += (-0.3 * k - rise) * Math.min(1, d.ram); // (a charge: its head down)
     const stand = [hd[0] * neck * 0.85, rise, hd[2] * neck * 0.85];
     // lying: the chin on the ground in front
     const fx = C[0] + hd[0] * neck * 0.9;
@@ -854,6 +902,7 @@ export class DragonAI {
     this.heardUpTo = w.time;
     if (w.noises.length > 300) w.noises.splice(0, w.noises.length - 150); // its footfalls add up
     stepThrown(this.sim, dt); // what a dragon threw, falling (ai/dragonAir.js)
+    stepBurns(this, w, dt); // what its fire landed on, watched while it burns (ai/dragonWalls.js)
     for (const d of w.dragons) {
       initDragon(d, w);
       d.time = (d.time ?? 0) + dt;
@@ -876,6 +925,7 @@ export class DragonAI {
     d.sated = Math.max(0, d.sated - dt);
     d.anger = Math.max(0, d.anger - dt);
     d.snatchCool = Math.max(0, (d.snatchCool ?? 0) - dt);
+    d.breachCool = Math.max(0, (d.breachCool ?? 0) - dt);
     d.timer -= dt;
     d.blink = Math.max(0, d.blink - dt);
     if (simRandom() < dt * 0.25) d.blink = 0.18;
@@ -928,7 +978,10 @@ export class DragonAI {
     if (d.health < d.maxHealth * (0.4 - 0.3 * (d.aggression ?? 0.5)) && d.state !== 'devour' && d.state !== 'snatch') d.state = 'flee';
     else if (d.state === 'flee' && d.health > d.maxHealth * 0.6) d.state = 'rest';
     const T = d.target;
-    if (T && d.state !== 'devour' && d.state !== 'flee' && d.state !== 'snatch' && d.state !== 'fight' && (d.sated <= 0 || d.anger > 0)) d.state = 'hunt';
+    // (attacking what its route tells it to, a wall, a gate: it keeps at it; whoever comes within its reach it takes)
+    const ordered = (d.state === 'route' || (d.breach && d.legDid === d.leg)) && d.mode === 'ground' && attackLeg(d) && T && (Math.hypot(T.p[0] - d.p[0], T.p[2] - d.p[2]) > 4 * k || Math.abs(T.p[1] - (d.p[1] - clearance(0, k, 0))) > 1.2 * k);
+    if (ordered && d.state === 'hunt') d.state = 'route';
+    if (T && !ordered && d.state !== 'devour' && d.state !== 'flee' && d.state !== 'snatch' && d.state !== 'fight' && (d.sated <= 0 || d.anger > 0)) d.state = 'hunt';
     if (d.state === 'hunt' && (!T || (d.sated > 0 && d.anger <= 0))) {
       d.state = 'roam';
       d.roam = { phase: d.mode === 'air' ? 'home' : 'walk', until: 10 };
@@ -936,6 +989,12 @@ export class DragonAI {
     }
     d.look = null;
     if (d.breathT > 0 || d.windT > 0) d.look = d.aim ?? null;
+    // (a wall it was breaking: let be when it does something else: ai/dragonWalls.js)
+    if (d.breach && d.state !== 'hunt' && d.state !== 'route') {
+      d.breach = null;
+      d.ram = 0;
+      d.tailSwing = d.tailLift = d.tailStraight = 0;
+    }
 
     switch (d.state) {
       case 'rest':
@@ -1181,6 +1240,33 @@ export class DragonAI {
       return;
     }
     d.legSpot = null;
+    // attacking what is built there (ai/dragonWalls.js): a charge at the wall, its tail through
+    // the battlement, its fire on it; then on along its round
+    const act = wp.acts.has('charge') ? 'charge' : wp.acts.has('sweep') ? 'sweep' : wp.acts.has('burn') ? 'burn' : null;
+    if (act) {
+      if (d.breach && stepBreach(this, d, w, dt)) return;
+      if (d.legDid === d.leg) {
+        d.legDid = null;
+        next();
+        return;
+      }
+      if (dh < (act === 'charge' ? 18 : 12) * k) {
+        const feet = groundAt(w, d.p[0], d.p[2], d.p[1] + 0.5).y; // (the ground it stands on: lying down, its chest is low)
+        const top = groundAt(w, wp.p[0], wp.p[2]).y;
+        // (the wall-walk there: the lowest of what stands round the place, the merlons over it)
+        let walk = top;
+        for (const [ox, oz] of [[0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]]) {
+          const y = groundAt(w, wp.p[0] + ox, wp.p[2] + oz).y;
+          if (y > feet + 1 && y < walk) walk = y;
+        }
+        // (a charge: its chest's height; its tail: half a metre over the wall-walk there (its merlons, the men's legs), a plain top's own course, as high as it reaches;
+        // its fire: the wall's face, or with 'high' what is on top of it: a hoarding, a roof)
+        const y = act === 'charge' ? d.p[1] : act === 'sweep' ? Math.min(walk < top ? walk + 0.5 : top - 0.3, feet + (0.9 + Math.sin(WALLS.lift) * WALLS.reach * PLAN.tail) * k) : wp.acts.has('high') ? top - 0.9 : Math.max(feet + 0.6, Math.min(top - 0.5, feet + 1.6 * k));
+        startBreach(d, act, [wp.p[0], y, wp.p[2]], act === 'burn' ? { max: wp.acts.has('long') ? 6 : 3 } : {});
+        d.legDid = d.leg;
+        return;
+      }
+    }
     if (dh > 1.3 * k) {
       const climb = wp.acts.has('climb') || prev.acts.has('climb');
       this.groundMove(d, w, dt, wp.p, (climb && d.cling > 0 ? 1.4 : 2.0) * Math.sqrt(k), { climb, swim: true });
@@ -1287,6 +1373,8 @@ export class DragonAI {
       return;
     }
     d.hunt = null;
+    // a wall it is breaking to get at them (a charge, its tail, its fire: ai/dragonWalls.js)
+    if (d.breach && stepBreach(this, d, w, dt)) return;
     const reach = !roof && Math.abs(T.p[1] - (d.p[1] - clearance(0, k, 0))) < 2.5 * k;
     if (d.biteT > 0) {
       this.groundMove(d, w, dt, null, 0);
@@ -1310,6 +1398,9 @@ export class DragonAI {
       this.startBreath(d, center, 0.6);
       return;
     }
+    // up on a wall its tail reaches, or a wall in its way that it can break: it breaks it
+    // (planBreach: by what the wall is made of and what a charge of its weight would do to it)
+    if ((d.blocked > 0.5 || (!reach && !roof && dh < 9 * k)) && d.biteT <= 0 && planBreach(this, d, w, T)) return;
     if (roof && w.time - T.lastSeen < 45) {
       // under a roof: it breaks the place open to get at them. It burns it (the fire lands on
       // the walls, the door, the roof, and what burns catches), or climbs onto it and stamps,
@@ -1633,6 +1724,8 @@ export class DragonAI {
     d.jetLen = L;
     // where it lands, it sets things alight (it is a sticky, burning liquid)
     d.igniteT = (d.igniteT ?? 0) - dt;
+    // on a wall: stone cracks in the heat, the place watched while its timber burns (ai/dragonWalls.js)
+    heatWall(this, d, w, dt, hit);
     if (hit.p && d.igniteT <= 0) {
       d.igniteT = 0.25;
       this.sim.ignite(hit.p, 0.6 * k);
@@ -1928,6 +2021,8 @@ export class DragonAI {
       d.flare = 0;
       d.cling = 0;
       this.footfall(d, w, 1, impact); // all four feet at once, hard
+      // (and its weight on what it lands on, by its speed: sim/crush.js ramStructure, pushed down)
+      slam(this, d, w, [d.p[0], here, d.p[2]], Math.sqrt((d.vy ?? 0) ** 2 + 2 * G * drop), 1, 1.6 * k);
       w.noises.push({ p: d.p.slice(), loud: 20, time: w.time, kind: 'dragon' });
       return true;
     }
@@ -2104,6 +2199,8 @@ export class DragonAI {
     w.events.push({ type: 'dragonCrash', pos: d.p.slice(), time: w.time, name: 'the dragon', damage: dmg });
     w.noises.push({ p: d.p.slice(), loud: 40, time: w.time, kind: 'dragon' });
     this.footfall(d, w, 1, 1 + v * 0.08); // its whole weight on what it hits
+    // (the fall's energy against what it came down on: a roof, a wall top; sim/crush.js ramStructure)
+    slam(this, d, w, [d.p[0], g, d.p[2]], Math.hypot(v, d.speed * 0.3), 1, 2 * k);
     this.sim.ai?.blast?.(d.p, 2.5 * k); // whoever it lands on
     if (d.health <= 0) w.events.push({ type: 'dragonHit', pos: d.chest.slice(), time: w.time, name: 'the dragon (the fall)' });
   }

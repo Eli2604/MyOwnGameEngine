@@ -3533,6 +3533,10 @@ export class Walkthrough {
         this.hurt(10);
         this.damageMask(0.06);
         this.say('DRAGON FIRE – your gear is burning: crawl (C) to roll it out, or get water on you', 3);
+      } else if (ev.type === 'dragonTail' && !this.downed) {
+        // its tail's sweep caught you (ai/dragonWalls.js)
+        this.hurt(ev.damage ?? 30);
+        this.say('THE DRAGON’S TAIL – it knocks you off your feet', 3);
       } else if (ev.type === 'devoured') this.devoured();
       else if (ev.type === 'playerLanded' && !this.downed) {
         this.hurt(ev.damage ?? 0);

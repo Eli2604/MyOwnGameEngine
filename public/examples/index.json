@@ -647,6 +647,22 @@
    "bytes": 5237
   },
   {
+   "id": "dragonSiege",
+   "title": "Dragon at the walls: a charge, a tail sweep and its fire bring a castle’s wall down",
+   "category": "The world",
+   "thumbnail": "dragonSiege/thumbnail.svg",
+   "scene": "dragonSiege.scene.json",
+   "scenes": [
+    "dragonSiege.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A dragon of fourteen metres attacks a small castle from the south (ai/dragonWalls.js; PLAN3 FA), by its route’s orders. It turns its back to the battlement where the lookouts stand and whips its…",
+   "showcase": "dragonSiege",
+   "bytes": 5573
+  },
+  {
    "id": "clothMarket",
    "title": "Market and camp: cloth that is parted, drawn aside, cut and torn (curtains, a tent, awnings, banners)",
    "category": "The world",

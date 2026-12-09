@@ -259,6 +259,14 @@ export const TIER_SECTIONS = {
     lowest: { res: 64, perFrame: 1, hz: 1, near: 15 },
   }, // (was COMMAND_WALL, render/commandWall.js)
   brass: { ultra: 320, high: 200, medium: 120, low: 60, lowest: 24 }, // (was BRASS_CAP, render/brass.js)
+  // (what a ram breaks out, sim/crush.js ramStructure: a car, a tank, the dragon: rigid lumps at once, voxels a blow)
+  debris: {
+    ultra: { chunks: 120, perRam: 320 },
+    high: { chunks: 90, perRam: 240 },
+    medium: { chunks: 60, perRam: 160 },
+    low: { chunks: 36, perRam: 100 },
+    lowest: { chunks: 20, perRam: 60 },
+  },
   mags: { ultra: 32, high: 20, medium: 12, low: 8, lowest: 4 }, // (was MAG_CAP, render/brass.js)
   fx: FX_TIERS,
   particles: {

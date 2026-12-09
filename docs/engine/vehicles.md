@@ -2554,8 +2554,9 @@ What differed (and was what the user saw):
   one impact (the sound). The crush, the glass, the parts and the people are the Δv each felt
   (`crashWatch` → `crashDamage`), as before.
 - **Structures** (sim/crush.js `ramStructure`, for every vehicle, from `hitSomething` and the
-  tank's `tankCrush`): the structure's share of the energy the vehicle brings (`RAM_SHARE`: a car's
-  crumple zone takes 60 %, a tank's hull 15 %) breaks out the voxels of the face it presses with (its
+  tank's `tankCrush`; the dragon's charge, fall and tail too: ai/dragonWalls.js, PLAN3 FA, a push
+  straight down laying the patch flat): the structure's share of the energy the vehicle brings (`RAM_SHARE`: a car's
+  crumple zone takes 60 %, a tank's hull 15 %, a dragon's body 45 %) breaks out the voxels of the face it presses with (its
   bumper to its bonnet across its width; a tank's glacis over what its tracks climb), nearest first,
   each costing its tensile strength × its volume × `RAM_WORK` (0.06: calibrated on the SUV's ram
   through the test track's brick wall, 14 m/s); what is left cracks the next one (`w.crack`, counted
