@@ -319,6 +319,22 @@
    "bytes": 5792
   },
   {
+   "id": "armoury",
+   "title": "Armoury: agents kitted in the Agent tab (weapons, shields, armour, headgear, tools, skin, limbs)",
+   "category": "Humans, skills and squads",
+   "thumbnail": "armoury/thumbnail.svg",
+   "scene": "armoury.scene.json",
+   "scenes": [
+    "armoury.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "Agents kitted in the Rig’s Agent tab (ai/agentKit.js; drawn by operator/kitGear.js), standing for inspection in two rows on a courtyard: a wizard with his staff and cloak, a shaman in a carved…",
+   "showcase": "armoury",
+   "bytes": 60751
+  },
+  {
    "id": "riverPatrol",
    "title": "Fantasy world – Great forest (the river patrols at dawn)",
    "category": "Humans, skills and squads",
@@ -1325,21 +1341,6 @@
    },
    "summary": "A blue squad of five on a dirt yard, a jeep left standing 14 m off. Told to mount up while suspecting it (window.fire.sim.squads[0].suspect, then ai/squadVehicle.js startBoarding), they secure it…",
    "bytes": 2761
-  },
-  {
-   "id": "armoury",
-   "title": "Armoury: agents kitted in the Agent tab (weapons, shields, armour, headgear, tools, skin, limbs)",
-   "category": "Other examples",
-   "thumbnail": "armoury/thumbnail.svg",
-   "scene": "armoury.scene.json",
-   "scenes": [
-    "armoury.scene.json"
-   ],
-   "start": {
-    "as": "environment"
-   },
-   "summary": "Agents kitted in the Rig’s Agent tab (ai/agentKit.js; drawn by operator/kitGear.js), standing for inspection in two rows on a courtyard: a wizard with his staff and cloak, a shaman in a carved…",
-   "bytes": 60751
   },
   {
    "id": "droneCamp",
