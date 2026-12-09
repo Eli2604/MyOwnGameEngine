@@ -6,6 +6,8 @@ import { pedals, startEngine, stopEngine, carToWorld } from '../sim/carPhysics.j
 import { gateNear, gatePassable, requestGate, callsignOf } from '../sim/gates.js';
 import { PlayerBoard } from './boardClip.js';
 import { cursor, eventsOf } from '../sim/events.js';
+import { carRot } from '../sim/carPhysics.js';
+import { driverEye, mirrorWorld, adjustMirror, foldMirrors, hasMirrors, MIRROR_AIM } from '../sim/carMirrors.js';
 
 /**
  * Driving a car yourself (one of the world's cars: sim/cars.js; the dynamics: sim/carPhysics.js).
@@ -25,6 +27,10 @@ import { cursor, eventsOf } from '../sim/events.js';
  *                them fighting you there): refused, and the sentries come for you
  *   mouse        look round it (the camera comes back behind it)
  *   E            get out (once it is slow); you are put down by the driver's door
+ *   V            from the driver's seat (your eyes) or the chase camera behind it
+ *   Z / X / C    held: a glance at the left, the right, the inside mirror (sim/carMirrors.js: what is behind
+ *                you is in it, render/reflections.js); with it, I / K tilt it up / down, J / L turn it
+ *   M            the door mirrors folded in, or out
  * You hear it (and every other car) from its engine, tyres and wind: audio/carSound.js. Rounds
  * hit you in it as on foot. An EV shows its charge and range (the motor's rpm, regenerating when
  * you brake or lift off); a hybrid its charge and whether its engine is running (EV / series /
@@ -137,6 +143,7 @@ export class CarDrive {
     }
     this.hornWas = o.horn;
     c.horn = o.horn;
+    this.mirrorKeys(keys, dt);
     this.radioLines();
     this.fireRequested = this.flaresRequested = false;
     this.lookT = (this.lookT ?? 0) + dt;
@@ -165,10 +172,13 @@ export class CarDrive {
     const gy = this.walk.floorAt?.(this.camPos.x, this.camPos.z, this.camPos.y + 1) ?? -Infinity;
     if (Number.isFinite(gy) && this.camPos.y < gy + 0.5) this.camPos.y = gy + 0.5;
     const cam = this.view.camera;
-    cam.position.copy(this.camPos);
-    cam.up.set(0, 1, 0);
-    cam.lookAt(target.clone().add(new THREE.Vector3(Math.cos(c.yaw), 0, -Math.sin(c.yaw)).multiplyScalar(2)));
-    cam.updateMatrixWorld();
+    if (this.cockpit) this.cockpitCam(dt);
+    else {
+      cam.position.copy(this.camPos);
+      cam.up.set(0, 1, 0);
+      cam.lookAt(target.clone().add(new THREE.Vector3(Math.cos(c.yaw), 0, -Math.sin(c.yaw)).multiplyScalar(2)));
+      cam.updateMatrixWorld();
+    }
     const kmh = Math.round(Math.abs(c.u) * 3.6);
     const ev = S.powertrain === 'electric', hyb = S.powertrain === 'hybrid';
     const gear = c.mode === 'D' ? `D${c.gear > 0 && !S.single ? c.gear : ''}` : c.mode;
@@ -200,6 +210,7 @@ export class CarDrive {
     this.hud.textContent =
       `${c.label.toUpperCase()} ${drive}  ${String(kmh).padStart(3)} km/h   ${gear.padEnd(3)}  ${String(Math.round(c.rpm)).padStart(5)} rpm ${bar}   ${energy}\n` +
       `W/S on / brake (S at rest: reverse)  A/D steer  Space handbrake  H horn  R ${S.single ? 'power' : 'engine'}  E get out` +
+      (hasMirrors(c) ? '  V seat view  Z/X/C mirrors (IJKL adjust)  M fold' : '') +
       (this.gateHint() ? `
 ${this.gateHint()}` : '') +
       (warn.length ? `\n${warn.join('   ')}` : '');
@@ -222,9 +233,47 @@ ${this.gateHint()}` : '') +
     }
   }
 
-  /** X: no ejection seat. */
+  /** X: no ejection seat (in a car with mirrors: a glance at the right one, mirrorKeys). */
   eject() {
-    this.walk.say('E to get out', 2);
+    if (!hasMirrors(this.c)) this.walk.say('E to get out', 2);
+  }
+
+  /** V: your eyes in the driver's seat, or the chase camera. */
+  toggleView() {
+    this.cockpit = !this.cockpit;
+    this.cockDir = null;
+    this.walk.say(this.cockpit ? 'From the driver’s seat – Z / X / C: the left, right, inside mirror' : 'From behind', 2);
+  }
+
+  /** The mirrors from the driver's seat: a glance (Z / X / C held), adjusted (I / K, J / L), folded (M). */
+  mirrorKeys(keys, dt) {
+    const c = this.c;
+    if (!hasMirrors(c)) return (this.glance = null);
+    const k = (code) => (keys.has(code) ? 1 : 0);
+    this.glance = keys.has('KeyZ') ? 'L' : keys.has('KeyX') ? 'R' : keys.has('KeyC') ? 'I' : null;
+    if (this.glance && !c.td && !c.rl) adjustMirror(c, this.glance, (k('KeyJ') - k('KeyL')) * MIRROR_AIM.rate * dt, (k('KeyI') - k('KeyK')) * MIRROR_AIM.rate * dt);
+    if (keys.has('KeyM') && !this.foldWas) this.walk.say(foldMirrors(c) ? 'Mirrors folding in' : 'Mirrors folding out', 1.5);
+    this.foldWas = keys.has('KeyM');
+  }
+
+  /** Your eyes in the driver's seat (V), looking where you look, or at the mirror you glance at. */
+  cockpitCam(dt) {
+    const c = this.c;
+    const R = carRot(c.yaw ?? 0, c.pitch ?? 0, c.roll ?? 0);
+    const eye = carToWorld(c, driverEye(c), R);
+    const P = this.glance ? mirrorWorld(c, this.glance, R) : null;
+    let d;
+    if (P) d = new THREE.Vector3(P.centre[0] - eye[0], P.centre[1] - eye[1], P.centre[2] - eye[2]).normalize();
+    else {
+      const a = (c.yaw ?? 0) + this.look[0], p = this.look[1] * 0.6 - 0.06;
+      d = new THREE.Vector3(Math.cos(a) * Math.cos(p), Math.sin(p), -Math.sin(a) * Math.cos(p));
+    }
+    this.cockDir = this.cockDir ? this.cockDir.lerp(d, Math.min(1, dt * 9)).normalize() : d;
+    const cam = this.view.camera;
+    cam.position.set(eye[0], eye[1], eye[2]);
+    cam.up.set(R[1], R[4], R[7]);
+    cam.lookAt(eye[0] + this.cockDir.x, eye[1] + this.cockDir.y, eye[2] + this.cockDir.z);
+    cam.updateMatrixWorld();
   }
 
   /** The gate you are at, in a word (the instruments' line). */

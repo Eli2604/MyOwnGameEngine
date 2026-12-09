@@ -137,6 +137,16 @@ export function partMesh(rec, color = '#3a3f45') {
     m.castShadow = true;
     return m;
   }
+  // a door mirror torn off (sim/carMirrors.js, sim/crashDeform.js): its housing in the car's paint, the glass on its face (or its dark backing, burst)
+  if (rec.kind === 'mirror') {
+    const [d, h, w] = rec.size;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(Math.max(0.04, d), Math.max(0.04, h), Math.max(0.04, w)), mat('carPaint', { color, rough: 0.35 }));
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(0.04, w) * 0.9, Math.max(0.04, h) * 0.9).rotateY(-Math.PI / 2), rec.glass === 'burst' ? mat('plasticMatte', { color: 0x0b0c0d }) : mat('mirror', { color: 0xd4dadd, rough: 0.05, rain: 0 }));
+    g.position.x = -Math.max(0.04, d) / 2 - 0.002;
+    m.add(g);
+    m.castShadow = true;
+    return m;
+  }
   const partMat = rec.lamp
     ? mat('glass', { color: rec.colour ?? '#dfe6ee', rough: 0.08, opacity: 1, transparent: false, emissive: 0x222428 })
     : rec.colour
