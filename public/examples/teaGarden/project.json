@@ -1,0 +1,19 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "teaGarden",
+ "title": "Carrier, islands and a spaceship – Lake house: tea on the veranda",
+ "description": "A place of Carrier, islands and a spaceship (its project: carrier).",
+ "category": "Other examples",
+ "start": {
+  "scene": "teaGarden.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "teaGarden.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "uses": [
+  "carrier"
+ ]
+}

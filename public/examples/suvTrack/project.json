@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "suvTrack",
+ "title": "Test track: the luxury SUV (per-wheel dynamics)",
+ "description": "A dirt circuit with the luxury SUV lapping it by itself (a driver at the wheel): over a row of humps (the suspension working: pitch and roll), through a puddle (the splash), round a mud drift pad sideways, along a gravel back straight, and straight into a brick wall each lap (dents, parts torn off, bricks flying, until there is nothing left of it). Its tyres leave ruts and throw dirt. Walk up to it (you start beside the start line) and take it yourself: E at the driver door when it stops, W/S/A/D. Its dynamics: sim/suvDynamics.js; its parts: sim/suvParts.js.",
+ "category": "Vehicles",
+ "start": {
+  "scene": "suvTrack.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "suvTrack.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "suvTrack"
+}

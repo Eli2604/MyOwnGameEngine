@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "rainyYard",
+ "title": "A yard in the rain (PLAN2 C)",
+ "description": "An autumn afternoon of steady rain: the paving and the lawn darkened and glossy, the water standing in the hollows and running together (it rained before: 18 mm), rings on the pond and the puddles, splashes round you, the beads on the car windows gathering and running down, the leaves twitching under the drops and beaten off. Stop the rain (Weather › Rain) and watch it soak away and dry. sim/rainPuddles.js, sim/glassDrops.js.",
+ "category": "Weather, ground and water",
+ "start": {
+  "scene": "rainyYard.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "rainyYard.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "rainyYard"
+}

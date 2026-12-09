@@ -1,0 +1,19 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "laundry",
+ "title": "Carrier, islands and a spaceship – Washing line & barbecue",
+ "description": "A place of Carrier, islands and a spaceship (its project: carrier).",
+ "category": "Other examples",
+ "start": {
+  "scene": "laundry.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "laundry.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "uses": [
+  "carrier"
+ ]
+}

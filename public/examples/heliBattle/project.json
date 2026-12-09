@@ -1,0 +1,16 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "heliBattle",
+ "title": "Helicopter battle: carrier and military base",
+ "description": "The carrier's world with a fight in it. Twenty seconds in, two blue armed helicopters take off on patrol over the sea north of the ship, and two red attack helicopters come in from the north-east: their crews pick each other out, they close and turn after each other, fire their chin guns and heat-seeking missiles, drop flares against them, break off when hit, and go home when out of ammunition. Over at the military base on the camp island (the places list, or zoom out and click it) a blue convoy, a jeep with a heavy machine gun on its roof and a truck, crosses the landing ground behind the ridge and two blue patrol boats lie off the east shore; forty seconds after you get there a red gunship comes over the base from the west and hunts them with rockets and its cannon (and you, if it sees you): the jeep's gunner and the boat's fire back, a hit fuel tank burns and bursts, holed boats fill and sink. An armed blue attack helicopter stands on the landing ground for you: E at its cockpit, W/S collective, the mouse the cyclic, A/D the pedals, Space its gun (onto the identified target nearest the nose), a click a pair of rockets, T a missile once the seeker has locked (keep the nose on it), F flares. Everything else in the world is as in the carrier scene.",
+ "category": "Other examples",
+ "start": {
+  "scene": "heliBattle.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "heliBattle.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg"
+}

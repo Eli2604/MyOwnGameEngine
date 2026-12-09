@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "railway",
+ "title": "Port city – Railway (to Eastgate)",
+ "description": "A place of Port city (its project: portCity).",
+ "category": "The world",
+ "start": {
+  "scene": "railway.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "railway.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "railway",
+ "uses": [
+  "portCity"
+ ]
+}

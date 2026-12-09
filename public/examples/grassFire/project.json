@@ -1,0 +1,19 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "grassFire",
+ "title": "Carrier, islands and a spaceship – Meadow: grass fire",
+ "description": "A place of Carrier, islands and a spaceship (its project: carrier).",
+ "category": "Other examples",
+ "start": {
+  "scene": "grassFire.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "grassFire.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "uses": [
+  "carrier"
+ ]
+}

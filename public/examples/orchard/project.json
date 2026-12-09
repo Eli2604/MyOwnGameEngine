@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "orchard",
+ "title": "Orchard in autumn: leaves through the year (PLAN2 B)",
+ "description": "Oaks, maples, birches, a plane, apple trees and a pine in a blustery autumn: the maples gone red, the birches yellow, the leaves letting go in the gusts, fluttering down and lying round the trees, whirled up again and blown along when the wind gets under them (wet ones stick after rain), the rustle of it. Weather › Season (or the date): bare in winter (an oak keeps some brown leaves), fresh green and apple blossom in spring, its petals beaten off by rain and wind. Its calendar per kind: sim/foliage.js.",
+ "category": "Weather, ground and water",
+ "start": {
+  "scene": "orchard.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "orchard.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "orchard"
+}

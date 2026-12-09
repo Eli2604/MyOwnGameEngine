@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "k9",
+ "title": "K9: a patrol with its dog (PLAN3 U)",
+ "description": "A meadow with a copse and a wall. A patrol of two (red) walks its round with their German shepherd at heel. Let them see you and slip away out of sight: the dog is put on your track and follows your scent over grass and stone to where you hide, sits and barks; set on you, it runs you down and holds you. Downwind of it, it smells you from far off; upwind, only close. sim/dogs.js, render/dogs.js.",
+ "category": "Animals",
+ "start": {
+  "scene": "k9.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "k9.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "k9"
+}

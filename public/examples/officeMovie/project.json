@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "officeMovie",
+ "title": "The office raid (the movie): a van in the rain, an office building, a lab",
+ "description": "The second showcase film, played with the engine’s own systems: a van with soldiers drives along a motorway in mist and rain, its wipers going; it comes to an office building at dusk and the team gets out. One of them radios for the helicopter; it comes in and a second team fast-ropes onto the roof, goes over the edge on ropes and in through the upper windows (one with a glass breaker, one swinging in feet first); a gunfight and hand-to-hand in the corridor and the offices. The first team crosses the car park under the security cameras, cuts their power at the cabinet, blows the lab’s steel door with a charge and fights through to the lab: a man thrown over a desk, glassware and chemicals smashed, screens broken, and gas let into the lab through its ceiling vents spreading through the air; the men pull their masks on or choke. Along the way a man calls a blocked way, a gunner at a window is laser-marked and called in to the helicopter, a flare goes up for help, the parquet creaks. Esc skips to the end: you walk from the lab. src/office/officeMovie.js.",
+ "category": "The world",
+ "start": {
+  "scene": "officeMovie.scene.json",
+  "as": "movie"
+ },
+ "scenes": [
+  "officeMovie.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "officeMovie"
+}

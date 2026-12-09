@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "battleFormations",
+ "title": "Battle formations: the testudo, the pike square, horse archers",
+ "description": "Three fights of the ancient world on one dusty plain at the end of a summer afternoon. West: a Roman cohort in testudo (36 veterans, shields locked in front, at the sides and overhead) advances in step on a line of steppe archers loosing volleys at it; the arrows stick in the shields or glance off them by their angle, a man down is replaced by the next of his file; at 24 m it opens its ranks, throws its pila, closes again and charges. In the middle: a square of pikemen, the outer ranks’ points levelled on every side, and six knights charging it: the horses refuse the points, rear and bolt; one driven on is impaled and its rider thrown over the pikes. East: a column of auxiliaries (raw men among veterans) on the march galled by eight horse archers riding their loop round it, each shooting as he passes; the column goes out after them, they feign a retreat and shoot back over their horses’ rumps, and when it breaks they close. 🎬 Movie › ▶ Play movie: the film of it. ai/formations.js, sim/formations.js.",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "battleFormations.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "battleFormations.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "battleFormations"
+}

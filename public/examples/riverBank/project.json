@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "riverBank",
+ "title": "At the bank: water-shy animals stop at a stream and call (sim/waterShy.js)",
+ "description": "A meadow on a still afternoon, a stream across it (four metres wide, waist deep). On its west bank a flock of sheep, rabbits, a cat and a troop of macaques. A man walks the west side of the meadow, up and down along the hedge: what he comes near moves off from him, east, and so to the water. None of them goes in: at the edge each stops, looks over the water and calls (a bleat, a squeal, a bark), hesitates and goes along the bank instead. Fire a shot (or walk up) and they flee along it, not through it. Sheep, rabbits, cats, monkeys and the apes are water-shy (a paddle deep at most); deer, dogs and horses would swim. sim/waterShy.js, sim/animals.js, sim/monkeys.js.",
+ "category": "Animals",
+ "start": {
+  "scene": "riverBank.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "riverBank.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "riverBank"
+}

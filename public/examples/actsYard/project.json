@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "actsYard",
+ "title": "Men at work: a C4 breach, a chair, bound hands, a laser cutter, a spear, a bow (PLAN2 G)",
+ "description": "A training yard. A sapper walks to the brick wall, sets his pack down, presses a charge on the wall, puts his pack back on, runs back to a safe distance and fires it: the wall blown in. A man takes his pack off and sits down on a chair. A captive stands with his hands zip-tied in front of him (cut free after a while). A man with a laser cutter cuts a slot through a concrete wall (sparks). A spearman thrusts at a target; an archer looses at another. You: 9 the laser cutter, 0 a spear, E at a chair to sit. sim/acts.js, sim/laserCutter.js.",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "actsYard.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "actsYard.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "actsYard"
+}

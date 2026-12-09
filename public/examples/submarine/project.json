@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "submarine",
+ "title": "Submarines: a dive, a torpedo attack, a duel under the sea",
+ "description": "A small, fast open sea (45 m deep in the place, deep water off it) in a fresh breeze. Our submarine (a WW2-style diesel-electric boat, 68 m: British) lies surfaced in the middle of it, her watch on the bridge and on the casing; a Spanish frigate cruises past a few hundred metres off, and a Spanish submarine is hunting dived a kilometre away. Her captain sights the frigate and fires a spread of two from the bow tubes, their gyros set for the intercept: the bubble trails run out, a column of water goes up against her side and she settles, the sea pouring in. The enemy submarine hears her and fires: her sound room hears the torpedo coming, the watch tumbles down the hatches and she crash dives, hard over, deep. Walk her decks (you start in the control room): the ladders to the conning tower and the bridge, the torpedo rooms with their reloads on the racks, the messes, the engine room, the pump room under the control room; red light when she is dived. E at the helm takes her: W/S the telegraph, A/D the rudder, R/F the planes (rise / dive), G flood and B blow the main ballast, C crash dive, X emergency blow, 1 surface, 2 periscope depth, 3 to 60 m, Space fire a bow tube at the nearest enemy (T the stern tube), V the periscope. A boat lies alongside: from it, E steps you aboard her casing. src/sub/, render/submarine.js, models/submarine.js.",
+ "category": "The world",
+ "start": {
+  "scene": "submarine.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "submarine.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "submarine"
+}

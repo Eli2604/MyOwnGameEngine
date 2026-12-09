@@ -1,0 +1,19 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "tankRupture",
+ "title": "Carrier, islands and a spaceship – Car fire by a house (the car's fuel tank)",
+ "description": "A place of Carrier, islands and a spaceship (its project: carrier).",
+ "category": "Other examples",
+ "start": {
+  "scene": "tankRupture.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "tankRupture.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "uses": [
+  "carrier"
+ ]
+}

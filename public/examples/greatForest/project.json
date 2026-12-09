@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "greatForest",
+ "title": "Fantasy world – Great forest",
+ "description": "A place of Fantasy world (its project: fantasy).",
+ "category": "Animals",
+ "start": {
+  "scene": "greatForest.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "greatForest.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "pasture",
+ "uses": [
+  "fantasy"
+ ]
+}

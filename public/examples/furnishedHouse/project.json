@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "furnishedHouse",
+ "title": "The house furnished: furniture as bodies that fall, tip, break and burn (PLAN2 K)",
+ "description": "A two-storey house with everything in it a rigid body: the sofa, armchairs, the dining table and its chairs, the coffee table with a vase and a bowl, the TV on its stand, bookshelves full of books (each a body), lamps lit, plants, the kitchen's pots, plates, glasses and kettle, the bed upstairs. Four people come in and sit down on the sofa, the armchairs and a dining chair (the seat is where the body is: a chair knocked over is not sat on). Walk into a chair and it slides; shove a bookshelf over and its books spill; throw a grenade (3) and it all flies, the china and the glass shatter, the lamps go out; set the sofa alight (the fire tool) and it burns, chars, sets the room going and collapses into embers. sim/furniture.js, models/furniturePieces.js.",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "furnishedHouse.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "furnishedHouse.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "furnishedHouse"
+}

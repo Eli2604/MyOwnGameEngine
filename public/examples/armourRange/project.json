@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "armourRange",
+ "title": "Armour range: a tank, a rocket truck, a naval launcher (PLAN2 I)",
+ "description": "A firing range. A main battle tank (after the Leopard 2 class) watches its sector, lays its gun on a concrete bunker 70 m off and fires every 12 s, two HE rounds and an APFSDS in turn (real ballistics, a tracer): the HE bursts on the bunker (the face broken out, the blast, fragments, fire, dust, chips), the long rod punches through it and spalls its back; shot away at its foot, the bunker comes down. Rounds that miss end in the earth berm at the end of the range. A second tank drives round the range, its gunner sweeping his sector and laying on the targets. A rocket launcher truck (after the HIMARS class) raises its pod and ripples six rockets at targets 230 m down the range every 60 s. A naval canister launcher (after the Mk 141 class) on the quay sends a missile out of each of its four canisters in turn. Walk up to the tank or the truck and take them (E): W/S, A/D (the tank turns on the spot), J/L the turret or the pod, I/K the gun, Space fires. Drive the tank through the brick wall. sim/tankDynamics.js, sim/launchers.js.",
+ "category": "Vehicles",
+ "start": {
+  "scene": "armourRange.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "armourRange.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "armourRange"
+}

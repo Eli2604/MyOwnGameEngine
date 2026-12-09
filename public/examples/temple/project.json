@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "temple",
+ "title": "Fantasy world – Temple on the mountain",
+ "description": "A place of Fantasy world (its project: fantasy).",
+ "category": "The world",
+ "start": {
+  "scene": "temple.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "temple.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "temple",
+ "uses": [
+  "fantasy"
+ ]
+}

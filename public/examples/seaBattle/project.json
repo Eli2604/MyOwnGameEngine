@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "seaBattle",
+ "title": "Sea battle: a Spanish and a British frigate meet in the open sea",
+ "description": "Two frigates of the 1780s, one under the Spanish flag, one under the British, cruising in the open sea on opposite courses a mile apart in a fresh breeze. Their lookouts sight each other: the crews beat to quarters, the guns cast loose and run out, and the captains take them in: closing for the weather gauge and across the bow, then broadside to broadside, the guns laid for the range and fired as they bear, reloaded by their crews. Round shot holes the hulls (the sea comes in through the holes under the waterline, the pumps against it), tears the sails and parts the lines (three strikes bring a mast down), and drives splinters among the men. The one beaten strikes her colours: the flag comes down and her guns fall silent. A small place (only the sea), so it builds in seconds. src/ship/battle.js, src/ship/shipDamage.js, src/ship/nations.js.",
+ "category": "The world",
+ "start": {
+  "scene": "seaBattle.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "seaBattle.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "seaBattle"
+}

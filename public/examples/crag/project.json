@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "crag",
+ "title": "Port city – Climbing gym (BLOC & ROPE) (the climbing gym, busy on an evening (the Crag that was))",
+ "description": "A place of Port city (its project: portCity).",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "crag.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "crag.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "crag",
+ "uses": [
+  "portCity"
+ ]
+}

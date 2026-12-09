@@ -1,0 +1,16 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "diverBubbles",
+ "title": "Bubbles on the water: two scuba divers along a channel under a guard’s eyes",
+ "description": "A channel nearly 3 m deep through a meadow on a calm, bright morning. Two blue soldiers in scuba sets (fins, masks, the tanks on their backs) swim along it under water from its west end, past a red guard walking his round on the north bank. Every breath they let out rises (its bubbles growing as they rise, wobbling, breaking up) and boils up on the surface a few seconds later as a patch of foam rings, wider the deeper they are; swimming on, they leave a trail of patches. The guard notices a patch only where he is looking, by its size, how long it shows, the light and the water (calm water shows it; rain, wind and chop hide it: Weather › Rain, Wind), the sooner the more alert he is: he shouts, goes to the bank nearest it, follows the trail and fires a burst into it. The burble is heard close by. Walk in (a scuba set in your kit) and your own breath does the same. sim/waterBody.js breathOut, ai/perception.js noticePatch, render/bubbles.js.",
+ "category": "Other examples",
+ "start": {
+  "scene": "diverBubbles.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "diverBubbles.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg"
+}

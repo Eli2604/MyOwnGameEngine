@@ -2,8 +2,8 @@
  * Scene files (PLAN3 DH): the format (src/editor/sceneFile.js) read and written back the same, the
  * libraries a file takes with it, the bake (src/sim/bake.js: the world built from it the same as
  * built afresh; stale once the scene changes or the engine's bake version does), and the built-in
- * scenes as files (public/scenes/, scripts/scenes.mjs): each the same as its scene in code, each
- * building the same world.
+ * scenes as files (each in its example project, public/examples/<id>/, scripts/scenes.mjs): each the
+ * same as its scene in code, each building the same world.
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,8 +17,8 @@ import { defaultParams } from '../src/models/index.js';
 import { seedRandom } from '../src/sim/rng.js';
 import { exampleFiles } from '../scripts/scenes.mjs';
 
-const DIR = new URL('../public/scenes/', import.meta.url);
-const readExample = async (id) => readSceneFile(await readFile(new URL(`${id}.scene.json`, DIR), 'utf8'));
+const DIR = new URL('../public/examples/', import.meta.url);
+const readExample = async (id) => readSceneFile(await readFile(new URL(`${id}/${id}.scene.json`, DIR), 'utf8'));
 
 /** A small scene with what a scene can hold: a terrain with its brush layer, weather, a movie, zones. */
 function sample() {
@@ -229,9 +229,9 @@ test('every scene in code has its file, the same as the code (node scripts/scene
   const all = await exampleFiles();
   assert.equal(all.length, Object.keys(SCENARIOS).length + Object.keys(SCENARIO_ALIASES).length);
   const index = JSON.parse(await readFile(new URL('index.json', DIR), 'utf8'));
-  assert.deepEqual(index.scenes.map((e) => e.id).sort(), all.map((e) => e.id).sort());
+  assert.deepEqual(index.projects.map((e) => e.id).sort(), all.map((e) => e.id).sort());
   for (const ex of all) {
-    const text = await readFile(new URL(`${ex.id}.scene.json`, DIR), 'utf8');
+    const text = await readFile(new URL(`${ex.id}/${ex.id}.scene.json`, DIR), 'utf8');
     assert.deepEqual(JSON.parse(text), ex.file, `${ex.id}: the file differs from the code: node scripts/scenes.mjs export`);
   }
 });

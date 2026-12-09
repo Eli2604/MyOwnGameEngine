@@ -37,7 +37,7 @@ import { breakPiece, pushPiece } from '../sim/furniture.js';
 import { shoot } from '../sim/wounds.js';
 import { marksOf } from '../sim/groundContact.js';
 import { hydrateFilm } from '../cinema/filmScript.js';
-import OFFICE_FILE from '../../public/scenes/officeMovie.scene.json' with { type: 'json' };
+import OFFICE_FILE from '../../public/examples/officeMovie/officeMovie.scene.json' with { type: 'json' };
 
 const G = OFFICE.floors[0], U = OFFICE.floors[1], ROOF = OFFICE.roof;
 const P = OFFICE.posts;
@@ -306,7 +306,7 @@ function cctvCam(name, look, extra = {}) {
 // ------------------------------------------------------------------ the script: the scene file's
 
 /**
- * The film's script is data (PLAN3 DO): public/scenes/officeMovie.scene.json's `film` (its beats, their cues and
+ * The film's script is data (PLAN3 DO): public/examples/officeMovie/officeMovie.scene.json's `film` (its beats, their cues and
  * shots, the lines, the captions; edited in the editor's 🎬 film pane and its Movie timeline, played
  * through cinema/filmScript.js hydrateFilm). That file is its source: scripts/scenes.mjs export keeps
  * its film. What stays here is the film's code: the hooks its beats, cues and shots name by key

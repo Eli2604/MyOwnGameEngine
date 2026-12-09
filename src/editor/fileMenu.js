@@ -1,14 +1,20 @@
 /**
- * The editor's files (PLAN3 DH): a scene as a file (editor/sceneFile.js), as a real engine's
- * editor has it. In the Scene's picker (the top bar's 🌍 Scene ▾), under File:
+ * The editor's files (PLAN3 DH, EP): a scene as a file (editor/sceneFile.js) in a project, a folder
+ * (editor/project.js), as a real engine's editor has it. In the Scene's picker (the top bar's
+ * 🌍 Scene ▾), under File:
  *
  *   New scene              an empty piece of ground
- *   Open…  (Ctrl+O)        a .scene.json from disk (and its .bake, chosen with it); or dropped on the page
- *   Open example ▸         the built-in scenes, each a file of public/scenes/ (their list: index.json)
- *   Save   (Ctrl+S)        to the file it came from (the browser's File System Access: written in
- *                          place); else as Save as
- *   Save as… (Ctrl+Shift+S) a new file: the browser's save dialog where it has one (Chrome, Edge),
- *                          else a download (ui/saveFile.js)
+ *   Open…  (Ctrl+O)        the Open dialog (editor/openDialog.js): the examples, each a project of
+ *                          public/examples/ (their list: index.json), with their thumbnails, by the
+ *                          showcase's categories, searched; or a project folder of one's own (the
+ *                          browser's folder dialog: File System Access showDirectoryPicker, else a
+ *                          folder input), or a .scene.json alone (and its .bake, chosen with it); or
+ *                          one dropped on the page
+ *   Save   (Ctrl+S)        into the project folder it came from (written in place: project.json, its
+ *                          scene file, library.json, models.json, its bake), or the file; else as Save as
+ *   Save as… (Ctrl+Shift+S) a new project folder (the browser's folder dialog where it has one: Chrome,
+ *                          Edge), else the scene file downloaded (ui/saveFile.js): a project of one file
+ *   Export scene file…     the scene file alone (its library inside): the save dialog, else a download
  *   Bake / Bake every place / Save bake as…
  *                          its start built ahead and kept (sim/bake.js): in this browser (opened
  *                          again, it starts from it), and as a .bake file beside the scene's
@@ -28,17 +34,35 @@ import { ensureGroups, saveGroups } from '../ai/groups.js';
 import { loadStories, saveStories } from '../story/story.js';
 import { loadCustom, saveCustom, installCustom } from '../ai/customAnims.js';
 import { loadPartLibrary, savePartLibrary } from '../rig/rigParts.js';
+import { readProjectFile, findExample, exampleUrl, readExamplesIndex, projectOfFolder, projectFolderFiles, toProjectFile, readLibraryFile, modelsUsed, projectSlug, sceneIdOf, EXAMPLES_DIR, PROJECT_FILE } from './project.js';
 import { el } from '../ui/dom.js';
 import { openDb } from '../ui/store.js';
 
 
-const SCENES_DIR = 'scenes/';
 const START_LABEL = { environment: 'Played as a place', movie: 'Its movie played', edit: 'Opened to edit' };
 const FILE_TYPES = [{ description: 'Scene', accept: { 'application/json': [SCENE_EXT, '.json'] } }];
 const BAKE_TYPES = [{ description: 'Scene bake', accept: { 'application/octet-stream': ['.bake'] } }];
 
 /** The browser's own file dialogs (File System Access: Chrome, Edge), not inside a frame that may not. */
 const canPick = () => typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function' && typeof window.showOpenFilePicker === 'function';
+/** The browser's own folder dialog (File System Access: Chrome, Edge). */
+const canPickDir = () => typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
+
+/** A folder handle's files, walked: [{ path, file }] (path inside it; its subfolders' too, two deep). */
+async function walkDir(dir, prefix = '', depth = 0, out = []) {
+  for await (const [name, h] of dir.entries()) {
+    if (h.kind === 'file') out.push({ path: prefix + name, file: await h.getFile() });
+    else if (depth < 2 && !name.startsWith('.')) await walkDir(h, `${prefix}${name}/`, depth + 1, out);
+  }
+  return out;
+}
+/** A file written into a folder handle (made if it is not there). */
+async function writeInto(dir, name, data) {
+  const h = await dir.getFileHandle(name, { create: true });
+  const w = await h.createWritable();
+  await w.write(data);
+  await w.close();
+}
 
 /* ---------------------------------------------------------------- the bakes kept in this browser */
 const DB = 'fire-bakes';
@@ -84,10 +108,10 @@ export class SceneFiles {
   constructor(ed) {
     this.ed = ed;
     this.C = ed.ctx;
-    this.cur = { name: null, handle: null, id: null, example: false, start: { as: 'environment', walk: false } };
+    this.cur = { name: null, handle: null, dir: null, project: null, files: null, id: null, example: false, start: { as: 'environment', walk: false } };
     this.dirty = false;
     this.bakeBytes = null; // (the open scene's bake: its container, uncompressed)
-    this.examples = null; // (public/scenes/index.json's list, once read)
+    this.examples = null; // (public/examples/index.json: { categories, projects }, once read)
     this.timings = []; // [{ what, ms, baked }] (a capture reads them: how long a scene took to open)
     this.installDrop();
   }
@@ -120,7 +144,7 @@ export class SceneFiles {
   }
   /** A scene opened another way (from the code, from this browser's store, a story's next scene): no file, nothing changed. */
   opened({ name = null, id = null, example = false } = {}) {
-    this.cur = { name, handle: null, id, example, start: { ...startOf({ scene: this.C.scene }) } };
+    this.cur = { name, handle: null, dir: null, project: null, files: null, id, example, start: { ...startOf({ scene: this.C.scene }) } };
     this.setBake(null);
     this.markSaved();
   }
@@ -180,13 +204,14 @@ export class SceneFiles {
   /* ------------------------------------------------------------ the menu */
   /** The File section of the Scene's picker (editor.js toggleMenu). item(label, fn, cls, title). */
   menu(m, item) {
-    m.append(el('h4', {}, `File${this.cur.name ? ` · ${this.cur.name}` : ''}${this.dirty ? ' •' : ''}`));
+    const where = this.cur.project ? `${this.cur.project.title}${this.cur.example ? ' (example)' : ''}` : this.cur.name;
+    m.append(el('h4', {}, `File${where ? ` · ${where}` : ''}${this.dirty ? ' •' : ''}`));
     m.append(
       item('New scene', () => this.newScene(), '', 'An empty piece of ground (asks to save this one first)'),
-      item('Open…  Ctrl+O', () => this.open(), '', `A ${SCENE_EXT} file from disk (choose its .bake with it to start from that); or drop one on the page`),
-      item('Open example ▸', () => this.exampleMenu(), '', 'The built-in scenes, each a scene file (public/scenes/)'),
-      item('Save  Ctrl+S', () => this.save(), '', this.cur.handle ? `Into ${this.cur.name}` : 'Save as a file'),
-      item('Save as…  Ctrl+Shift+S', () => this.saveAs(), '', canPick() ? 'A new file (the save dialog)' : 'A new file (downloaded)'),
+      item('Open…  Ctrl+O', () => this.openDialog(), '', `A project: an example (public/examples/), or a folder or a ${SCENE_EXT} of your own; or drop a file on the page`),
+      item('Save  Ctrl+S', () => this.save(), '', this.cur.dir ? `Into its folder (${this.cur.dir.name})` : this.cur.handle ? `Into ${this.cur.name}` : 'Save as a project'),
+      item('Save as…  Ctrl+Shift+S', () => this.saveAs(), '', canPickDir() ? 'A new project folder (the folder dialog: choose or make an empty folder)' : 'The scene file, downloaded (a project of one file)'),
+      item('Export scene file…', () => this.saveSceneAs(), '', canPick() ? 'The scene file alone, its library inside (the save dialog)' : 'The scene file alone, its library inside (downloaded)'),
       item('Bake', () => this.bake('start'), '', 'Build its start ahead and keep it: opened again, it starts from it (rebuilt when the scene changes)'),
     );
     if (this.C.scene?.zones) m.append(item('Bake every place', () => this.bake('all'), '', `Every place of this world (${Object.keys(this.C.scene.zones).length}): slower to bake, larger`));
@@ -207,29 +232,22 @@ export class SceneFiles {
     m.append(item(`${st.walk ? '☑' : '☐'} Walking in it (as a place)`, () => this.setStart('environment', !st.walk), '', 'Played as a place: you start walking in it'));
   }
 
-  async exampleMenu() {
-    const m = this.ed.menu;
-    const list = await this.listExamples();
-    this.ed.toggleMenu(true, 'scene');
-    m.replaceChildren(el('h4', {}, 'Open example'), el('button', { onclick: () => this.ed.toggleMenu(true, 'scene') }, '◂ Back'));
-    if (!list.length) m.append(el('p', { class: 'small' }, 'No examples found (public/scenes/index.json).'));
-    const tag = { movie: '🎬', edit: '✎', environment: '' };
-    for (const e of list) {
-      if (e.page === 'rig.html') continue;
-      m.append(el('button', { title: [e.summary, e.base ? `A place of ${e.base}` : null, `Starts: ${START_LABEL[e.start?.as] ?? ''}`].filter(Boolean).join('\n'), onclick: () => (this.ed.toggleMenu(false), this.openExample(e.id)) }, `${tag[e.start?.as] ?? ''} ${e.name}`.trim()));
-    }
-  }
-
   /* ------------------------------------------------------------ actions */
   async newScene() {
     if (!(await this.confirmLeave())) return;
     this.ed.newScene();
-    this.cur = { name: null, handle: null, id: null, example: false, start: { as: 'edit', walk: false } };
+    this.cur = { name: null, handle: null, dir: null, project: null, files: null, id: null, example: false, start: { as: 'edit', walk: false } };
     this.setBake(null);
     this.markSaved();
   }
 
-  /** Open… : the browser's open dialog (a scene file, and its .bake with it), else a file input. */
+  /** Open… : the Open dialog (editor/openDialog.js): an example, a project folder, a scene file. */
+  async openDialog() {
+    const { showOpenDialog } = await import('./openDialog.js');
+    return showOpenDialog(this);
+  }
+
+  /** Open a scene file… : the browser's open dialog (a scene file, and its .bake with it), else a file input. */
   async open() {
     if (!(await this.confirmLeave())) return;
     if (canPick()) {
@@ -247,9 +265,70 @@ export class SceneFiles {
     input.click();
   }
 
+  /** Open a project folder… : the browser's folder dialog (written back to on Save), else a folder input (read only: Save as). */
+  async openFolder() {
+    if (!(await this.confirmLeave())) return;
+    if (canPickDir()) {
+      try {
+        const dir = await window.showDirectoryPicker({ id: 'fireSimProject', mode: 'readwrite' });
+        return this.openProjectFiles(await walkDir(dir), { dir, folder: dir.name });
+      } catch (e) {
+        if (e?.name === 'AbortError') return;
+        // (not allowed here, a frame: a folder input)
+      }
+    }
+    const input = el('input', { type: 'file', multiple: true });
+    input.webkitdirectory = true;
+    input.setAttribute('webkitdirectory', '');
+    input.onchange = () => {
+      const list = [...input.files].map((file) => ({ path: file.webkitRelativePath || file.name, file }));
+      const folder = list[0]?.path.split('/')[0] ?? null;
+      this.openProjectFiles(list, { folder });
+    };
+    input.click();
+  }
+
+  /**
+   * A project's folder read (its files: [{ path, file }]) and opened: its start scene (or `scene`, a
+   * file name in it), its library.json and models.json taken into the editor's libraries, its bake.
+   * dir: the folder's handle (Save writes into it), or none.
+   */
+  async openProjectFiles(list, { dir = null, folder = null, scene = null, as = null, walk = false } = {}) {
+    try {
+      const P = await projectOfFolder(list, { folder });
+      const name = scene && P.files.has(scene) ? scene : P.sceneName;
+      const read = readSceneFile(await P.files.get(name).text());
+      // its own library beside the scene (library.json): with the scene file's, the folder's first
+      const lib = P.project.library && P.files.has(P.project.library) ? readLibraryFile(await P.files.get(P.project.library).text()) : null;
+      if (lib) read.library = { ...(read.library ?? {}), ...lib };
+      if (P.project.models && P.files.has(P.project.models)) await this.importModels(await P.files.get(P.project.models).text());
+      const bf = P.project.bake && P.files.get(P.project.bake);
+      const bake = bf ? await readBakeFile(new Uint8Array(await bf.arrayBuffer())).catch(() => null) : null;
+      await this.openRead(read, { name, dir, project: P.project, files: P.files, bake, as, walk });
+      return read;
+    } catch (e) {
+      alert(`Could not open the project${folder ? ` ${folder}` : ''}: ${e.message}`);
+      return null;
+    }
+  }
+
+  /** A project's models (models.json: models/modelLibrary.js's) kept in this browser's model library and made known to the world. */
+  async importModels(text) {
+    try {
+      const { modelStore } = await import('./modelStore.js');
+      const S = modelStore();
+      const n = await S.importJson(text);
+      await S.loadIntoRegistry();
+      return n;
+    } catch (e) {
+      console.warn('project models', e);
+      return 0;
+    }
+  }
+
   /** Files chosen or dropped: the scene file among them opened, a .bake with it used. */
   async openFiles(list, asked = false) {
-    const sceneF = list.find((f) => !/\.bake$/i.test(f.file.name));
+    const sceneF = list.find((f) => !/\.bake$/i.test(f.file.name) && f.file.name !== PROJECT_FILE);
     const bakeF = list.find((f) => /\.bake$/i.test(f.file.name));
     if (!sceneF) {
       // (a bake alone: for the scene open, if it is the one it was baked from)
@@ -279,39 +358,67 @@ export class SceneFiles {
     }
   }
 
-  /** The examples' list (public/scenes/index.json), read once. */
-  async listExamples() {
+  /* ------------------------------------------------------------ the examples (public/examples/) */
+  /** The examples' index (public/examples/index.json: { categories, projects }), read once. */
+  async examplesIndex() {
     if (this.examples) return this.examples;
     try {
-      const r = await fetch(`${SCENES_DIR}index.json`, { cache: 'no-cache' });
+      const r = await fetch(`${EXAMPLES_DIR}index.json`, { cache: 'no-cache' });
       if (!r.ok) throw new Error(r.status);
-      this.examples = (await r.json()).scenes ?? [];
+      this.examples = readExamplesIndex(await r.json());
     } catch {
-      this.examples = [];
+      this.examples = { categories: [], projects: [] };
     }
     return this.examples;
   }
+  /** The example projects (the index's entries: { id, title, summary, category, thumbnail, start, … }). */
+  async listExamples() {
+    return (await this.examplesIndex()).projects;
+  }
+  /** An example by a project's or a scene's id (?project=, ?scene=, an old ?scenario= key): { project: its entry, scene: its file }. */
+  async resolveExample(id) {
+    return findExample(await this.examplesIndex(), id) ?? { project: { id, title: id }, scene: `${id}${SCENE_EXT}` };
+  }
+  /** An example's scene file read (by a project's or a scene's id; a variant's base is another example). */
   async fetchExample(id) {
-    const r = await fetch(`${SCENES_DIR}${encodeURIComponent(id)}${SCENE_EXT}`, { cache: 'no-cache' });
+    const x = await this.resolveExample(id);
+    const r = await fetch(exampleUrl(x.project.id, x.scene), { cache: 'no-cache' });
     if (!r.ok) throw new Error(`no example "${id}" (${r.status})`);
     return readSceneFile(await r.text());
   }
+  /** An example's project file (its project.json), or one made from its index entry. */
+  async fetchExampleProject(x) {
+    try {
+      const r = await fetch(exampleUrl(x.project.id, PROJECT_FILE), { cache: 'no-cache' });
+      if (r.ok) return readProjectFile(await r.text());
+    } catch {}
+    return toProjectFile({ id: x.project.id, title: x.project.title, description: x.project.summary, category: x.project.category, start: { scene: x.scene, ...(x.project.start ?? {}) }, scenes: [x.scene] });
+  }
 
-  /** An example opened from its file (public/scenes/<id>.scene.json; a variant from its base's). as: how it starts (its own by default). */
+  /**
+   * An example opened: a project of public/examples/ (by its id, or a scene's in it: ?scene=, ?project=,
+   * an old key), its start scene (a variant's base from its own project). as: how it starts (its own by default).
+   */
   async openExample(id, { as = null, ask = true, walk = false } = {}) {
     if (ask && !(await this.confirmLeave())) return null;
     const t0 = performance.now();
-    const read = await this.fetchExample(id);
-    // (a bake made by scripts/scenes.mjs bake, served beside it: optional)
+    const x = await this.resolveExample(id);
+    const [read, project] = await Promise.all([this.fetchExample(id), this.fetchExampleProject(x)]);
+    // (a bake made by scripts/scenes.mjs bake, served in its project's folder (a variant's: its base's): optional)
     let bake = null;
     try {
-      const r = await fetch(`${SCENES_DIR}${encodeURIComponent(read.base ?? id)}.bake`, { cache: 'no-cache' });
+      const bid = read.base ?? x.project.id;
+      const r = await fetch(exampleUrl(bid, `${bid}.bake`), { cache: 'no-cache' });
       if (r.ok && /octet|bake/.test(r.headers.get('content-type') ?? 'octet')) bake = await readBakeFile(new Uint8Array(await r.arrayBuffer()));
     } catch {
       bake = null;
     }
-    await this.openRead(read, { name: `${id}${SCENE_EXT}`, example: true, id, bake, as, walk, t0 });
+    await this.openRead(read, { name: x.scene, example: true, id: sceneIdOf(x.scene), project, bake, as, walk, t0 });
     return read;
+  }
+  /** An example project opened (?project=<id>&scene=<a scene of it>): as openExample. */
+  openProject(id, { scene = null, ...o } = {}) {
+    return this.openExample(scene ?? id, o);
   }
 
   /** A scene file by its address (?scene=…/x.scene.json): opened as an example is (not saved back to it). */
@@ -325,9 +432,17 @@ export class SceneFiles {
     return read;
   }
 
+  /** A variant's base: a scene file of the project's own folder, else an example's. */
+  loadBase(files = this.cur.files) {
+    return async (b) => {
+      const f = files?.get?.(`${b}${SCENE_EXT}`);
+      return f ? readSceneFile(await f.text()) : this.fetchExample(b);
+    };
+  }
+
   /** A scene file read, opened: its scene (a variant's base fetched), its library kept, its bake used, started as it says. */
-  async openRead(read, { name, handle = null, example = false, id = null, bake = null, as = null, walk = false, t0 = performance.now() } = {}) {
-    const scene = liftPlaces(await sceneOfFile(read, (b) => this.fetchExample(b)));
+  async openRead(read, { name, handle = null, dir = null, project = null, files = null, example = false, id = null, bake = null, as = null, walk = false, t0 = performance.now() } = {}) {
+    const scene = liftPlaces(await sceneOfFile(read, this.loadBase(files)));
     if (scene.page) {
       // (a page of its own: the Rig, the drone camp)
       return this.ed.setMode(scene.page === 'camp.html' ? 'camp' : 'rig');
@@ -342,7 +457,7 @@ export class SceneFiles {
     }
     this.setBake(raw, bake);
     const key = example ? read.base ?? id : null;
-    this.cur = { name, handle, id: read.id ?? id, example, start: { ...read.start } };
+    this.cur = { name, handle, dir, project, files, id: read.id ?? id, example, start: { ...read.start } };
     const start = { ...read.start, ...(as && START_MODES.includes(as) ? { as } : {}), ...(walk ? { walk: true } : {}) };
     const tb = performance.now();
     this.opening = true; // (the editor's open: not a scene opened another way, editor.js open)
@@ -359,8 +474,9 @@ export class SceneFiles {
     return scene;
   }
 
-  /** Save: into its file (the File System Access handle) when it has one, else Save as. → whether it was saved. */
+  /** Save: into its project folder or its file (File System Access handles) when it has one, else Save as. → whether it was saved. */
   async save() {
+    if (this.cur.dir && !this.cur.example) return this.saveProject(this.cur.dir);
     if (!this.cur.handle) return this.saveAs();
     try {
       await this.write(this.cur.handle, sceneFileText(this.fileOf()));
@@ -374,8 +490,68 @@ export class SceneFiles {
     }
   }
 
-  /** Save as: a new file (the save dialog, else a download). → whether it was saved. */
+  /** Save as: a new project folder (the folder dialog), else the scene file (the save dialog, else a download). → whether it was saved. */
   async saveAs() {
+    if (canPickDir()) {
+      try {
+        const dir = await window.showDirectoryPicker({ id: 'fireSimProject', mode: 'readwrite' });
+        return this.saveProject(dir, { fresh: true });
+      } catch (e) {
+        if (e?.name === 'AbortError') return false;
+        // (not allowed here: the scene file)
+      }
+    }
+    return this.saveSceneAs();
+  }
+
+  /**
+   * The project written into a folder (its handle): project.json, its scene file, library.json,
+   * models.json, its bake (editor/project.js projectFolderFiles). fresh: a new project (Save as: an
+   * example's or a file's becomes one's own, named by the folder). → whether it was saved.
+   */
+  async saveProject(dir, { fresh = false } = {}) {
+    try {
+      const file = this.fileOf();
+      const own = !fresh && this.cur.project && !this.cur.example;
+      const sceneName = own && /\.scene\.json$/i.test(this.cur.name ?? '') ? this.cur.name : sceneFileName(file.name);
+      const base = own
+        ? this.cur.project
+        : { id: projectSlug(dir.name ?? file.name), title: this.cur.project && !this.cur.example ? this.cur.project.title : file.name, description: file.description, category: this.cur.project?.category };
+      const project = toProjectFile({ ...base, start: { scene: sceneName, as: this.cur.start.as, walk: this.cur.start.walk }, scenes: own ? base.scenes : [sceneName] });
+      const models = await this.modelsOf(file.scene);
+      const bake = this.bakeBytes ? { name: this.bakeName(sceneName), bytes: await bakeFile(this.bakeBytes) } : null;
+      const out = projectFolderFiles({ project, scene: { name: sceneName, file }, sceneText: sceneFileText(file), models, bake });
+      for (const [name, data] of out) await writeInto(dir, name, data);
+      const saved = readProjectFile(out[0][1]);
+      this.cur = { ...this.cur, name: sceneName, handle: null, dir, project: saved, files: null, example: false };
+      this.markSaved();
+      this.ed.versions?.keep?.(this.ed.versionKey(), this.ed.state(), { note: `saved to ${dir.name ?? 'its folder'}` }).catch?.(() => {});
+      this.toast(`Saved: ${dir.name ? `${dir.name}/` : ''}${sceneName} (${out.length} files)`);
+      return true;
+    } catch (e) {
+      alert(`Could not save the project: ${e.message}`);
+      return false;
+    }
+  }
+
+  /** The model library's entries the scene places, as a model library file (their files inside), or null. */
+  async modelsOf(scene) {
+    try {
+      const { modelStore } = await import('./modelStore.js');
+      const { libraryToJson } = await import('../models/modelLibrary.js');
+      const S = modelStore();
+      const used = modelsUsed(scene, await S.list());
+      if (!used.length) return null;
+      const files = new Map();
+      for (const e of used) for (const f of await S.files(e.id)) files.set(`${e.id}/${f.name}`, f.data);
+      return libraryToJson(used, files);
+    } catch {
+      return null;
+    }
+  }
+
+  /** Export scene file: the scene file alone, its library inside (the save dialog, else a download). → whether it was saved. */
+  async saveSceneAs() {
     const file = this.fileOf();
     const text = sceneFileText(file);
     const suggested = this.cur.example || !this.cur.name ? sceneFileName(file.name) : this.cur.name;
@@ -383,7 +559,7 @@ export class SceneFiles {
       try {
         const h = await window.showSaveFilePicker({ suggestedName: suggested, types: FILE_TYPES });
         await this.write(h, text);
-        this.cur = { ...this.cur, name: h.name, handle: h, example: false };
+        this.cur = { ...this.cur, name: h.name, handle: h, dir: null, project: null, files: null, example: false };
         this.markSaved();
         this.toast(`Saved: ${h.name}`);
         return true;
@@ -395,7 +571,7 @@ export class SceneFiles {
     const { saveFile } = await import('../ui/saveFile.js');
     const r = await saveFile(new Blob([text], { type: 'application/json' }), suggested).catch((e) => (alert(e.message), 'failed'));
     if (r === 'declined' || r === 'failed') return false;
-    this.cur = { ...this.cur, name: suggested, handle: null, example: false };
+    this.cur = { ...this.cur, name: suggested, handle: null, dir: null, project: null, files: null, example: false };
     this.markSaved();
     return true;
   }
@@ -450,8 +626,8 @@ export class SceneFiles {
     return { ms, bytes: raw.length, places: b.meta.places.length };
   }
 
-  bakeName() {
-    const n = this.cur.name && !this.cur.example ? this.cur.name : sceneFileName(this.C.scene?.name);
+  bakeName(scene = null) {
+    const n = scene ?? (this.cur.name && !this.cur.example ? this.cur.name : sceneFileName(this.C.scene?.name));
     return n.replace(/(\.scene)?\.json$/i, '') + '.bake';
   }
 
@@ -506,7 +682,7 @@ export class SceneFiles {
     }
     if (e.code === 'KeyO' && !e.shiftKey) {
       e.preventDefault();
-      this.open();
+      this.openDialog();
       return true;
     }
     return false;

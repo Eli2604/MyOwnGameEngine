@@ -20,7 +20,7 @@ import { DOCK_PLACE, SEA_PLACE, WRECK, DOCK_WEATHER } from './introScene.js';
 import { berthAtOnce } from '../ship/frigateWorld.js';
 import { sailOn, standDown, batter, dismast, raiseKraken, broadside, placeShip, refit, wrecked, clearKrakens, getUnderWay, SHIP_SPOTS, groundY, headingOfCourse } from './introMovie.js';
 import { hydrateFilm } from '../cinema/filmScript.js';
-import INTRO_FILE from '../../public/scenes/intro.scene.json' with { type: 'json' };
+import INTRO_FILE from '../../public/examples/intro/intro.scene.json' with { type: 'json' };
 
 const W = (q) => ({ f: 'w', q });
 const S = (q) => ({ f: 's', q });
@@ -141,7 +141,7 @@ const STORM = { time: 23.6, windSpeed: 21, windDir: 270, rain: 16, clouds: 0.95,
 // ------------------------------------------------------------------ the script: the scene file's
 
 /**
- * The film's script is data (PLAN3 DO): public/scenes/intro.scene.json's `film` (its beats, their cues and
+ * The film's script is data (PLAN3 DO): public/examples/intro/intro.scene.json's `film` (its beats, their cues and
  * shots, the lines, the captions; edited in the editor's 🎬 film pane and its Movie timeline, played
  * through cinema/filmScript.js hydrateFilm). That file is its source: scripts/scenes.mjs export keeps
  * its film. What stays here is the film's code: the hooks its beats, cues and shots name by key

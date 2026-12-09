@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "castleFountain",
+ "title": "Fantasy world – Castle (the fountain wall)",
+ "description": "A place of Fantasy world (its project: fantasy).",
+ "category": "The world",
+ "start": {
+  "scene": "castleFountain.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "castleFountain.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "fantasy",
+ "uses": [
+  "fantasy"
+ ]
+}

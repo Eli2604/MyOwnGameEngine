@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "riverPatrol",
+ "title": "Fantasy world – Great forest (the river patrols at dawn)",
+ "description": "A place of Fantasy world (its project: fantasy).",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "riverPatrol.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "riverPatrol.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "riverPatrol",
+ "uses": [
+  "fantasy"
+ ]
+}

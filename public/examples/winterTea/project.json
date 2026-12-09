@@ -1,0 +1,19 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "winterTea",
+ "title": "Carrier, islands and a spaceship – Lake house: tea on the veranda (a cold snap: the lake frozen)",
+ "description": "A place of Carrier, islands and a spaceship (its project: carrier).",
+ "category": "Other examples",
+ "start": {
+  "scene": "winterTea.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "winterTea.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "uses": [
+  "carrier"
+ ]
+}

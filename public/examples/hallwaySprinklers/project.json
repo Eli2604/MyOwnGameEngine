@@ -1,0 +1,19 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "hallwaySprinklers",
+ "title": "Carrier, islands and a spaceship – HQ corridor (sprinklers)",
+ "description": "A place of Carrier, islands and a spaceship (its project: carrier).",
+ "category": "Other examples",
+ "start": {
+  "scene": "hallwaySprinklers.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "hallwaySprinklers.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "uses": [
+  "carrier"
+ ]
+}

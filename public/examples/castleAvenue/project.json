@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "castleAvenue",
+ "title": "Fantasy world – Castle (the cherry avenue)",
+ "description": "A place of Fantasy world (its project: fantasy).",
+ "category": "The world",
+ "start": {
+  "scene": "castleAvenue.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "castleAvenue.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "fantasy",
+ "uses": [
+  "fantasy"
+ ]
+}

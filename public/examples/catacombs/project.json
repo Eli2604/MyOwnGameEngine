@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "catacombs",
+ "title": "Fantasy world – Catacombs under the church",
+ "description": "A place of Fantasy world (its project: fantasy).",
+ "category": "The world",
+ "start": {
+  "scene": "catacombs.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "catacombs.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "fantasy",
+ "uses": [
+  "fantasy"
+ ]
+}

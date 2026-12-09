@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "windowEntry",
+ "title": "Office block: in through the windows off the roof",
+ "description": "An office block (a simple shell: two storeys, the upper one glazed on its east side) at dusk. A blue fire team on its flat roof with the objective in the room under it: the leader signals a window entry; each man with a rope goes to the edge over his window, ties it off and throws it down; they go over together, down the wall, and hang braced beside the panes; each sets a glass breaker on his pane, and on \"Go!\" the panes shatter at once and they go in through the openings; the others follow down the ropes; inside each takes his side of the window, weapon up, and the leader calls the room clear (ai/windowEntry.js). Set the Window entry of the squad to \"swing\" (or take away its glass breakers) and they go in by force: a swing out from the wall and back in through the glass feet first. The leader carries a flare gun (sim/signalFlares.js) and a laser designator (ai/laserMark.js); a second blue team waits on the ground to the east.",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "windowEntry.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "windowEntry.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "windowEntry"
+}

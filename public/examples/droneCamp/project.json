@@ -1,0 +1,16 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "droneCamp",
+ "title": "Military camp: drone operations desk",
+ "description": "A camp with a swarm of drones flown by the group logic of the drones repo (vendor/drones); a drone operator walks to his desk with a monitor per drone and a tactical map; jammers cut the link to the camp or GNSS.",
+ "category": "Other examples",
+ "start": {
+  "scene": "droneCamp.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "droneCamp.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg"
+}

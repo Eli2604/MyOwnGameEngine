@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "feast",
+ "title": "The king's feast: the jester's fire show in the great hall",
+ "description": "The castle's great hall on its own (as it stands in the Fantasy world's castle: models/greatHall.js), on an autumn evening: a hammer-beam roof, tapestries and banners, a fire in the great fireplace, chandeliers of candles, the king on his throne on the dais, his nobles at the high table, lords, ladies and knights down the long tables, servants bringing dishes and wine, minstrels by the fire. On the open floor the jester in motley juggles lit torches, breathes fire (a real jet of flame and heat: what it reaches catches) and spins fire poi; the hall claps, laughs and flinches. sim/feast.js, render/greatHall.js.",
+ "category": "The world",
+ "start": {
+  "scene": "feast.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "feast.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "fantasy"
+}

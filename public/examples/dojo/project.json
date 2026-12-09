@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "dojo",
+ "title": "Dojo yard: throws (a wall, a ledge, open ground)",
+ "description": "Three sparring pairs (models/throwPair.js): in each one throws the other, again and again: a hip throw, a foot sweep, a shoulder throw. The man thrown goes as a body with the momentum of the throw (ai/thrown.js, drawn as a ragdoll): on the left into a brick wall, which he hits (an impact that hurts) and comes back off; in the middle off the edge of a terrace and down it, hurt by the fall; on the right onto open ground, where he lands and rolls on. Then he lies a moment and gets up, walks back to his mark, and it goes again. Walk in and throw one yourself (B), or get thrown.",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "dojo.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "dojo.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "dojo"
+}

@@ -1,0 +1,19 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "neighbourhood",
+ "title": "Carrier, islands and a spaceship – Garden on a dry day",
+ "description": "A place of Carrier, islands and a spaceship (its project: carrier).",
+ "category": "Other examples",
+ "start": {
+  "scene": "neighbourhood.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "neighbourhood.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "uses": [
+  "carrier"
+ ]
+}

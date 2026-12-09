@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "surveilPost",
+ "title": "Guarded office at night: cameras, their power, mirrors and glass",
+ "description": "A small guarded office at night. Five security cameras watch it (a vandal-proof one over the glazed front doors, a pan camera sweeping the yard from a pole, a dome in the lobby, a vandal-proof dome in the corridor, an armoured one by the back door), all cabled to the power cabinet on the east wall (which also feeds the office lights) and to the recorder in the server room. A guard sits at the monitor wall in the guard room behind a glass partition; what the cameras show him he radios, and two guards outside are sent to look. A convex mirror at the corridor corner and a polished steel panel at its end let the guards see round the corners, and you or anyone they see in a mirror can see them in it. A blue fire team comes from the south: the cameras cover the way in, so they first cut the power at the cabinet (or shoot the cameras from where the cameras cannot see them); the lights go out, the guard at the monitors sees the feeds die and sends a man to the cabinet. Kill a camera yourself: shoot it (one round for a plain one, more for a vandal-proof dome, the armoured one shrugs off rifle rounds), cut its cable, switch the cabinet off, cut its main cable, put a charge in it, or wreck the servers.",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "surveilPost.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "surveilPost.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "surveilPost"
+}

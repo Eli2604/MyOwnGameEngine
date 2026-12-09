@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "kraken",
+ "title": "The kraken: a gigantic octopus takes a frigate, crushes her and drags her under",
+ "description": "The open sea in a fresh breeze, a frigate cruising. Deep under her a kraken (a mantle of 30 m, eight arms of 63 m): it comes up beside her (a swell over it, the water boiling white, then the mantle breaking the surface, its eyes on her), throws its arms out of the sea and over her: four round her hull (up her side, over the rail, across the deck, down the far side and under her keel), three round her masts in coils, one in the air. It squeezes: she heels towards it, her masts go one after another, her sides are stove in and the sea comes in; then it goes down and takes her with it. Every arm is a chain with its own weight, drag and muscle; where it breaks the surface or slaps down there is spray, rings and white water. A lookout who sights it reports a monster and the captain bears away (src/ship/battle.js). A small place (only the sea), so it builds in seconds. src/sim/kraken.js, src/render/kraken.js, src/models/kraken.js.",
+ "category": "The world",
+ "start": {
+  "scene": "kraken.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "kraken.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "kraken"
+}

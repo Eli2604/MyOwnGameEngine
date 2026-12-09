@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "colossus",
+ "title": "Fantasy world – Sea colossus",
+ "description": "A place of Fantasy world (its project: fantasy).",
+ "category": "The world",
+ "start": {
+  "scene": "colossus.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "colossus.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "colossus",
+ "uses": [
+  "fantasy"
+ ]
+}

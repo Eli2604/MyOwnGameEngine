@@ -599,10 +599,12 @@ function scheduleRestart() {
 // ---------------------------------------------------------------------------
 // GUI
 const gui = new GUI({ title: 'Play' });
+// (the game menu's scenes: its own list, the game's; the editor lists none: PLAN3 EP)
 const scenarioNames = Object.fromEntries(Object.entries(SCENARIOS).map(([k, v]) => [v.name, k]));
 // (the rig and the drone camp are modes of the editor: stages of their own)
 const pageMode = (k) => ({ 'rig.html': 'rig', 'camp.html': 'camp' })[SCENARIOS[k]?.page];
-gui.add(state, 'scenario', scenarioNames).name('Scenario').onChange((k) => (pageMode(k) ? editor.setMode(pageMode(k)) : editor.open(cloneScene(SCENARIOS[k]), k)));
+// (a scene: a project opened, an example or one's own, through the Open dialog: editor/openDialog.js; no list of scenes here, PLAN3 EP)
+gui.add({ open: () => editor.files.openDialog() }, 'open').name('📂 Open… (an example or a project)');
 gui.add({ restart }, 'restart').name('↺ Restart scene');
 gui.add({ walkIn: () => startWalk() }, 'walkIn').name('🚒 Walk through as a firefighter');
 gui.add({ pick: () => setTool('walkstart') }, 'pick').name('📍 Set the walk-in start (click the scene)');
@@ -1778,10 +1780,22 @@ if (view.softwareGpu) PATCH.maxActive = 4;
  * up as the link says: at the page's start, and for another scene opened in this page (openPage).
  * ?warm=1 without a scenario: the showcase's warm-up (ui/showcaseWarm.js), not the carrier.
  */
+/**
+ * The scene file a link names (PLAN3 EP): ?project=<example>[&scene=<a scene of it>], or ?scene=<an
+ * example's id (a project's, or a scene's in one: an old key)> or <the address of a .scene.json>.
+ * → { id, url (an address, not an example) } or null (?scenario=…: the scene from the code).
+ */
+function sceneFileQuery(q) {
+  if (q.get('scenario')) return null;
+  const p = q.get('project'), s = q.get('scene');
+  if (!p && !s) return null;
+  return { id: p ? s ?? p : s, url: !p && /[/.]/.test(s) };
+}
+
 function sceneOfQuery(qs) {
   if (qs.get('warm') && !qs.get('scenario')) return warmScene();
-  // ...&scene=<example id or a .scene.json's address>: a scene file (opened once the page is up: below), a small ground till then
-  if (qs.get('scene') && !qs.get('scenario')) return { name: 'Opening…', world: { size: [8, 4, 8], h: 0.25, ground: 'soil' }, objects: [] };
+  // ...&project=<example>, &scene=<example id or a .scene.json's address>: a scene file (opened once the page is up: below), a small ground till then
+  if (sceneFileQuery(qs)) return { name: 'Opening…', world: { size: [8, 4, 8], h: 0.25, ground: 'soil' }, objects: [] };
   const asked = resolveScenario(qs.get('scenario'));
   if (asked && !SCENARIOS[asked.scenario].page) state.scenario = asked.scenario;
   const sc = asked?.scenario === state.scenario ? openScenario(qs.get('scenario')) : cloneScene(SCENARIOS[state.scenario]);
@@ -2087,18 +2101,19 @@ async function settleScene() {
  */
 async function openPage(search) {
   const q = new URLSearchParams(search);
-  // (a scene file, ?scene=…&as=…&walk=1: opened in this page by the editor's files, editor/fileMenu.js)
-  if (q.get('scene') && !q.get('scenario') && !q.get('mode') && !intro && !isFilm(scene)) {
-    const s = q.get('scene');
+  // (a project or a scene file, ?project=…&scene=…&as=…&walk=1: opened in this page by the editor's files, editor/fileMenu.js)
+  const fq = sceneFileQuery(q);
+  if (fq && !q.get('mode') && !intro && !isFilm(scene)) {
+    const s = fq.id;
     const as = ['environment', 'movie', 'edit'].includes(q.get('as')) ? q.get('as') : null;
     // (a film, as with ?scenario=intro: a page of its own)
-    const ex = (await editor.files.listExamples()).find((e) => e.id === s);
+    const ex = fq.url ? null : (await editor.files.resolveExample(s)).project;
     if (as === 'movie' || (!as && ex?.start?.as === 'movie')) return false;
     view.paused = false;
     while (loading.busy) await new Promise((r) => setTimeout(r, 100));
     if (gameMenu.isOpen) gameMenu.close();
     const o = { as, ask: false, walk: !!q.get('walk') };
-    await (/[/.]/.test(s) ? editor.files.openUrl(s, o) : editor.files.openExample(s, o));
+    await (fq.url ? editor.files.openUrl(s, o) : editor.files.openExample(s, o));
     return true;
   }
   const key = q.get('scenario');
@@ -2171,15 +2186,17 @@ installPageLife({
 
 // handy for debugging from the console
 /**
- * ...&scene=suvTrack (an example: public/scenes/suvTrack.scene.json) or &scene=<address of a .scene.json>,
- * &as=environment|movie|edit (how it starts: the file's own by default), &walk=1 (as a place, walking):
- * a scene file opened in the page (editor/fileMenu.js).
+ * ...&project=suvTrack (an example project: public/examples/suvTrack/, its start scene; &scene=<a scene
+ * of it>), &scene=suvTrack (the example project holding that scene: an old link) or &scene=<address of
+ * a .scene.json>, &as=environment|movie|edit (how it starts: the file's own by default), &walk=1 (as a
+ * place, walking): a project's scene file opened in the page (editor/fileMenu.js).
  */
-if (qs.get('scene') && !qs.get('scenario')) {
+if (sceneFileQuery(qs)) {
   const F = editor.files;
+  const fq = sceneFileQuery(qs);
   const as = ['environment', 'movie', 'edit'].includes(qs.get('as')) ? qs.get('as') : null;
-  const s = qs.get('scene');
-  (/[/.]/.test(s) ? F.openUrl(s, { as, ask: false, walk: !!qs.get('walk') }) : F.openExample(s, { as, ask: false, walk: !!qs.get('walk') })).catch((e) => toast(`Could not open ${s}: ${e.message}`));
+  const s = fq.id;
+  (fq.url ? F.openUrl(s, { as, ask: false, walk: !!qs.get('walk') }) : F.openExample(s, { as, ask: false, walk: !!qs.get('walk') })).catch((e) => toast(`Could not open ${s}: ${e.message}`));
 }
 
 window.fire = { people, sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };

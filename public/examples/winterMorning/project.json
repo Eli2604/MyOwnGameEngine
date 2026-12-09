@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "winterMorning",
+ "title": "A freezing morning: frosted cars, a driver clearing his, exhaust in the cold (sim/carWinter.js, sim/exhaust.js)",
+ "description": "A clear freezing morning after a night of −7 °C, the yard under snow. The cars stood out all night: their glass is white with frost and misted inside, snow lies on their roofs and bonnets. A man comes out to the blue car, starts it (the heater and the heated rear window on), brushes the snow off and scrapes its glass, the windscreen from both sides, the rear window, his side window, and drives off; the exhaust hangs behind it as a thick white plume that drifts with the breeze. The white car has been running for a while: its heater is clearing the screen from the vents upwards and the rear window in lines. The diesel van idles darker. In the garage a car left running fills it with its fumes. Weather › Temperature: at +12 °C the plume is next to nothing; Rain: it lingers low.",
+ "category": "Vehicles",
+ "start": {
+  "scene": "winterMorning.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "winterMorning.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "winterMorning"
+}

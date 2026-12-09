@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "climbGym",
+ "title": "Port city – Climbing gym (BLOC & ROPE) (the climbing gym)",
+ "description": "A place of Port city (its project: portCity).",
+ "category": "The world",
+ "start": {
+  "scene": "climbGym.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "climbGym.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "portCity",
+ "uses": [
+  "portCity"
+ ]
+}

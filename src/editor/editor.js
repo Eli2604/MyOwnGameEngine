@@ -15,8 +15,10 @@
  *               handles in the view, brushes (raise, lower, smooth, flatten, noise, paint a
  *               surface, plant vegetation, erase), roads, water; tilted to look at it in 3D.
  *
- * Scenes: files (editor/fileMenu.js: new, open, save, save as, bake; the built-in scenes are example
- * files, public/scenes/), scenes saved in this browser (localStorage), their version history. The
+ * Scenes: files in projects (editor/fileMenu.js: new, open, save, save as, bake; editor/project.js: a
+ * project is a folder; the built-in scenes are example projects, public/examples/, opened through
+ * File › Open's dialog: editor/openDialog.js), scenes saved in this browser (localStorage), their
+ * version history. The
  * drone camp, a world of another scale (a swarm over kilometres of hills), opens as a stage of its
  * own (camp/stage.js).
  *
@@ -29,7 +31,7 @@ import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { MODELS, defaultParams } from '../models/index.js';
 import { TREE_OBJECTS } from '../models/treeObjects.js';
 import { MATERIAL_NAMES } from '../sim/materials.js';
-import { SCENARIOS, cloneScene } from '../scenarios.js';
+import { cloneScene } from '../scenarios.js';
 import { defaultWeather, EXPOSURES, VARY, INSIDE_AIR, exposureOf, WATER_SETTINGS } from '../sim/weather.js';
 import { skyFolder } from '../skyGui.js';
 import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects.js';
@@ -578,7 +580,7 @@ export class Editor {
     if (key === 'groups') return this.groupsMenu(m, item);
     if (key === 'objects') return void this.objectsMenu(m, item);
     const C = this.ctx;
-    // File: new, open, open example, save, save as, bake, how it starts (editor/fileMenu.js)
+    // File: new, open (a project: an example or one's own), save, save as, bake, how it starts (editor/fileMenu.js)
     this.files.menu(m, item);
     m.append(el('h4', {}, 'In this browser'));
     m.append(
@@ -598,15 +600,7 @@ export class Editor {
           ),
         );
     }
-    // the built-in scenes: each a scene file (public/scenes/, File › Open example); from the code
-    // (src/scenarios.js) where the files cannot be read (a page opened from disk, the one-file build)
-    m.append(el('h4', {}, 'Examples'));
-    for (const [k, s] of Object.entries(SCENARIOS)) {
-      if (s.page === 'rig.html') continue; // the rig is a mode
-      const fromCode = () => (this.open(cloneScene(SCENARIOS[k]), k), this.files.opened({ name: `${k}.scene.json`, id: k, example: true }));
-      const fromFile = () => this.files.openExample(k).catch((e) => (console.warn('example file', e), fromCode()));
-      m.append(item(s.name, () => (s.page === 'camp.html' ? (this.lastWorldMode = this.worldMode(), this.setMode('camp')) : fromFile()), C.state.scenario === k ? 'on' : ''));
-    }
+    // (the built-in scenes are example projects, public/examples/: File › Open…, not listed here)
   }
 
   /**
