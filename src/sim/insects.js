@@ -1,6 +1,5 @@
 import { timeOf } from './clock.js';
 import { windAt } from './wind.js';
-import { simRandom } from './rng.js';
 import { tiersOf } from '../render/quality.js';
 import { SPECIES } from '../models/animal.js';
 
@@ -50,6 +49,15 @@ const tierOf = (w) => INSECT_TIERS[w.insectTier ?? 'medium'] ?? INSECT_TIERS.med
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const TAU = Math.PI * 2;
+/**
+ * The insects' own random stream (kept in w.insects.rs, so a save keeps it): deterministic, and apart
+ * from the simulation's (sim/rng.js), so that a meadow's flies do not change what the rest of it draws.
+ */
+let RS = null;
+function simRandom() {
+  RS.rs = (Math.imul(RS.rs, 1664525) + 1013904223) >>> 0;
+  return RS.rs / 4294967296;
+}
 
 const SEASON_BEES = { spring: 0.8, summer: 1, autumn: 0.3, winter: 0 };
 const SEASON_FLIES = { spring: 0.6, summer: 1, autumn: 0.7, winter: 0 };
@@ -98,7 +106,7 @@ export function insectWeather(sim, p = null) {
 }
 
 export function insectsOf(w) {
-  return (w.insects ??= { colonies: null, hosts: [], bees: [], flies: [], visits: 0, homecomings: 0, swats: 0, swatted: 0, stings: 0, scatters: 0, acc: 0, scanT: -1, noiseT: -1, buzzT: -1, gridN: -1, none: false, wx: null });
+  return (w.insects ??= { colonies: null, hosts: [], bees: [], flies: [], visits: 0, homecomings: 0, swats: 0, swatted: 0, stings: 0, scatters: 0, acc: 0, scanT: -1, noiseT: -1, buzzT: -1, gridN: -1, none: false, wx: null, rs: 0x9e3779b9 });
 }
 
 // ---------------------------------------------------------------- the world: colonies, hosts, flowers
@@ -238,6 +246,7 @@ export function stepInsects(sim, dt) {
   const w = sim.world;
   if (!(dt > 0)) return;
   const I = insectsOf(w);
+  RS = I;
   const t = w.time ?? 0;
   const T = tierOf(w);
   if (t - I.scanT >= 1 || t < I.scanT) {
