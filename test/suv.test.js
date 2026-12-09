@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { suvSpec, makeSuv, stepSuv } from '../src/sim/suvDynamics.js';
 import { setMode, G } from '../src/sim/carPhysics.js';
 import { dustStats } from '../src/sim/groundDust.js';
+import { stepTyres, mendTyre } from '../src/sim/tyres.js';
 
 const FLAT = { ground: () => ({ y: 0, mu: 1, road: true }) };
 /** An SUV, its engine running, in drive. */
@@ -183,6 +184,9 @@ test('rounds into its parts: a tyre goes flat (and pulls), the radiator leaks (i
   assert.equal(hTyre.part, 'cornerFL');
   assert.equal(hTyre.k, 'tyres');
   carHit(ctx, c, hTyre.k, 18, hTyre.p, [0, 0, 1], { part: hTyre.part });
+  // (holed: its air out in a few seconds, sim/tyres.js)
+  assert.ok(c.tyre[0].holes > 0, 'holed');
+  for (let t = 0; t < 8; t += 0.05) stepTyres(ctx.world, [c], 0.05);
   assert.equal(c.flats[0], true, 'flat');
   assert.ok(ctx.world.events.some((e) => e.type === 'tyreFlat' && e.corner === 0));
   // the radiator, from in front (along -x)
@@ -193,7 +197,7 @@ test('rounds into its parts: a tyre goes flat (and pulls), the radiator leaks (i
   carHit(ctx, c, null, 10, rad.p, [-1, 0, 0], { part: 'radiator' });
   assert.ok(c.coolantLeak > 0, 'leaking');
   // run it hard until it overheats and seizes
-  c.flats[0] = false;
+  mendTyre(c, 0);
   run(c, 400, FLAT, { throttle: 0.4, brake: 0, steer: 0 });
   assert.equal(c.dead, true, `seized: coolant ${c.coolant?.toFixed(2)}`);
   // a bumper: its own damage, nothing more

@@ -15,6 +15,7 @@ import { placeSmithy } from '../sim/smithy.js';
 import { placeGroundCover } from '../sim/groundCover.js';
 import { spotToWorld, voyageToWorld } from '../voyage/spots.js';
 import { addBuiltNets } from '../sim/hangingCloth.js';
+import { glassPatch } from './spikeStrip.js';
 
 /**
  * Primitive shapes, defined in a model's local frame (metres, y up, origin at
@@ -478,6 +479,18 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   // a naval launcher (models/navalLauncher.js): its rack's place and way (sim/launchers.js)
   // a firing point on a range (models/gunRest.js): its muzzle and aim points (sim/gunRest.js)
   if (built.gunRest) (world.gunRests ??= []).push({ ...built.gunRest, p: toWorld(...built.gunRest.p), owner: ownerIndex });
+  // a spike strip, a nail board on the road (models/spikeStrip.js: sim/tyres.js w.tyreHazards); broken glass: lying
+  // shards, the engine's own (sim/windows.js w.shards: they cut a tyre and a foot alike)
+  if (built.tyreHazard) {
+    const H = built.tyreHazard;
+    const ax = dirToWorld([1, 0, 0]);
+    const l = Math.hypot(ax[0], ax[2]) || 1;
+    if (H.kind === 'glass') {
+      const S = (world.shards ??= []);
+      for (const q of glassPatch(H, rng)) S.push({ p: toWorld(q.x, 0.004, q.z), v: [0, 0, 0], rot: q.rot, spin: [0, 0, 0], size: q.size, kind: 'shard', bounce: 0.15, colour: q.colour, shape: q.shape, rest: true, age: 0, mass: 2500 * q.size * q.size * 0.5 * 0.005 });
+      world.windowsVersion = (world.windowsVersion ?? 0) + 1;
+    } else (world.tyreHazards ??= []).push({ ...H, c: toWorld(0, 0, 0), u: [ax[0] / l, ax[2] / l], owner: ownerIndex });
+  }
   if (built.navalLauncher) (world.navalLaunchers ??= []).push({ ...built.navalLauncher, p: toWorld(...built.navalLauncher.p), fwd: dirToWorld([0, 0, 1]), across: dirToWorld([1, 0, 0]), left: 4, owner: ownerIndex });
   // the furniture as bodies (models/furniturePieces.js, sim/furniture.js): each piece where it stands, turned with the object
   if (built.furniture?.length) {

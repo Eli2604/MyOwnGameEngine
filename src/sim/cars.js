@@ -18,6 +18,7 @@ import { hatchOpen, hatchPoint, commanderSeat } from '../ai/tankCrew.js';
 import { dragAir } from './bodyAir.js';
 import { impact } from './impact.js';
 import { stepDriver } from '../ai/carDriver.js';
+import { stepTyres, tyreDriver, mendTyre } from './tyres.js';
 import { wheelContact, groundDrag, groundWork, groundTop } from './groundContact.js';
 import { windAtCar } from './carWind.js';
 import { isCore, stepVehicles } from '../physics/vehicleCore.js';
@@ -690,6 +691,8 @@ function controls(c, dt, ctx) {
     // (round again: a pit stop at the start, its mechanicals patched up; its dents and lost parts stay)
     if (L.i > 0 && L.i % L.points.length === 0) {
       c.damage = Math.min(c.damage, 0.4);
+      // (new tyres: sim/tyres.js)
+      if (c.tyre?.some((T) => T.f < 0.9)) mendTyre(c);
       if (c.wrecked && !c.burning) {
         c.dead = c.wrecked = false;
         c.why = null;
@@ -708,6 +711,8 @@ function controls(c, dt, ctx) {
   if (d && !d.dead && c.drive && !c.drive.done) {
     if (!c.running && c.crank <= 0 && carUsable(c)) startEngine(c);
     stepDriver(c, dt, ctx);
+    // a tyre gone: he limps on to the pit (a lap) or pulls over (sim/tyres.js)
+    if (c.tyre) tyreDriver(c, dt);
     return;
   }
   // no one driving: in park, the brake on (the engine left running if it was, unless no one is in it)
@@ -1039,6 +1044,8 @@ export function stepCars(sim, dt) {
     },
   });
   ctx.sim = sim;
+  // their tyres: the air out of a hole, what lies under each wheel, the heat (sim/tyres.js)
+  stepTyres(w, w.cars, dt);
   stepCarList(w.cars, dt, ctx);
   // the bikes' riders: getting on, back on after a fall (sim/bikeDynamics.js)
   stepRiders(w.cars, dt, { board: boardCar, time: w.time, vault: { canVault, startVault, stepVault } });

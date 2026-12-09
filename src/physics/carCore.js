@@ -307,7 +307,8 @@ function carForces(c, B, h) {
     W.contact = false;
     W.load = 0;
     if (!gq) continue;
-    const gap = p[q][1] - gq.y;
+    // (a soft or flat tyre: its corner lower by what it is squashed more, sim/tyres.js)
+    const gap = p[q][1] - gq.y + (c.tyre?.[q]?.drop ?? 0);
     W.gap = gap;
     if (gap > droop) continue;
     const mw = (m * (q < 2 ? S.b : S.a)) / L / 2;

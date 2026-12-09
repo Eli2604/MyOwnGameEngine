@@ -162,6 +162,38 @@ function solidAt(w, x, y, z) {
   return m;
 }
 
+/** The lying shards by cell (0.5 m), rebuilt when they change. */
+export function lyingGrid(w) {
+  const v = w.windowsVersion ?? 0;
+  if (w.shardGrid && w.shardGridV === v && w.shardGridN === w.shards.length) return w.shardGrid;
+  const G = new Map();
+  for (const q of w.shards) {
+    if (!q.rest) continue;
+    const k = Math.floor(q.p[0] * 2) + ',' + Math.floor(q.p[2] * 2);
+    let L = G.get(k);
+    if (!L) G.set(k, (L = []));
+    L.push(q);
+  }
+  w.shardGrid = G;
+  w.shardGridV = v;
+  w.shardGridN = w.shards.length;
+  return G;
+}
+export function lyingNear(G, p, r) {
+  const out = [];
+  for (let a = Math.floor((p[0] - r) * 2); a <= Math.floor((p[0] + r) * 2); a++)
+    for (let b = Math.floor((p[2] - r) * 2); b <= Math.floor((p[2] + r) * 2); b++)
+      for (const q of G.get(a + ',' + b) ?? []) if (Math.hypot(q.p[0] - p[0], q.p[2] - p[2]) < r + q.size / 2 && Math.abs(q.p[1] - p[1]) < 0.25) out.push(q);
+  return out;
+}
+
+/** The lying shards within r of p (on the ground, at its height): the one grid, for whoever steps or rolls on them (sim/glassHurt.js, sim/tyres.js). */
+export function shardsNear(w, p, r) {
+  if (!w.shards?.length) return [];
+  const G = lyingGrid(w);
+  return G.size ? lyingNear(G, p, r) : [];
+}
+
 /** Every step: the windows' timers, the shards flying, landing, lying. */
 export function stepWindows(sim, dt) {
   const w = sim.world;

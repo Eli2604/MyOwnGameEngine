@@ -45,6 +45,7 @@ import { heliRayHit, heliToWorld } from '../ai/helicopter.js';
 import { vehicleKind } from '../ai/vehicleSides.js';
 import { xorshift32 } from './rng.js';
 import { idCounter } from './ids.js';
+import { holeTyre } from './tyres.js';
 
 const G = 9.81;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -498,8 +499,6 @@ export function carHit(ctx, c, k, amount, p, dir = null, o = {}) {
       killCar(c, 'the engine is shot through');
       if (heavy || ctx.rand() < 0.4) carIgnite(ctx, c, p, 'fire');
     }
-  } else if (k === 'tyres') {
-    if (r.value > 0.5) c.flats = (c.flats ?? 0) + 1;
   } else if (k === 'cabin') {
     // the men in it: the one nearest where it came through (a blast: them all)
     const men = c.seats.filter((s) => s.who && !s.who.dead);
@@ -522,11 +521,9 @@ function suvPartHit(ctx, c, id, amount, p) {
   c.partDmg[id] = Math.min(1, (c.partDmg[id] ?? 0) + amount / hp);
   const w = ctx.world;
   w.events?.push({ type: 'carPartHit', pos: p.slice(), time: w.time ?? 0, name: c.label ?? 'car', part: id, value: c.partDmg[id] });
-  // a round into a tyre: it goes flat (that corner's: sim/suvDynamics.js runs it low, slow and pulling)
-  if (P.kind === 'corner' && Array.isArray(c.flats) && !c.flats[P.corner]) {
-    c.flats[P.corner] = true;
-    w.events?.push({ type: 'tyreFlat', pos: p.slice(), time: w.time ?? 0, name: c.label ?? 'car', corner: P.corner });
-  }
+  // a round into a tyre: holed, it goes down by its hole (sim/tyres.js; sim/suvDynamics.js runs it low, slow and
+  // pulling as it does); a shell's blast bursts it
+  if (P.kind === 'corner') holeTyre(c, P.corner, amount >= VEHICLE_WEAPONS.shell ? 'blowout' : 'bullet', { p });
   // the radiator holed: its coolant runs out; the engine runs hot, loses power, then seizes
   if (P.kind === 'radiator') c.coolantLeak = Math.max(c.coolantLeak ?? 0, 0.2 + c.partDmg[id]);
   // a door, the bonnet, the tailgate: holed enough, its latch goes (sim/suvParts.js: it swings)

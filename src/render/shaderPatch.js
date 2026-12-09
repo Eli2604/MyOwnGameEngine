@@ -71,3 +71,9 @@ export function patchShader(m, name, fn) {
 export function patchesOf(m) {
   return (PATCHES.get(m) ?? []).map((p) => p.name);
 }
+
+/** The patches of one material put on another (a clone: three's clone drops them), in their order. */
+export function copyPatches(from, to) {
+  for (const p of PATCHES.get(from) ?? []) patchShader(to, p.name, p.fn);
+  return to;
+}

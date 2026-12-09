@@ -21,6 +21,7 @@ import { PASS, roundThrough, passRipple } from './passThrough.js';
 import { simRandom } from './rng.js';
 import { walkCells } from './raycast.js';
 import { roundThroughLines } from './lines.js';
+import { tyreShot, holeTyre } from './tyres.js';
 
 /** A round's way into a time zone slower than this: it crawls through it as a projectile (sim/explosions.js 'round'). */
 export const CRAWL_RATE = 0.6;
@@ -367,6 +368,10 @@ export function shoot(sim, from, dir, opts = {}) {
   const tF = best ? Math.hypot(best.p[0] - from[0], best.p[1] - from[1], best.p[2] - from[2]) : wall ? wall.t : range;
   const fr = sim.shipShot && w.frigates?.length ? sim.shipShot(from, d, tF, weapon) : null;
   if (fr) best = { ship: fr.F, zone: 'hull', p: fr.p };
+  // a vehicle's tyre nearer still (sim/tyres.js: holed, it goes down by its hole; the round stops in the wheel)
+  const tT = best ? Math.hypot(best.p[0] - from[0], best.p[1] - from[1], best.p[2] - from[2]) : wall ? wall.t + w.h : range;
+  const ty = w.cars?.length ? tyreShot(w, from, d, tT) : null;
+  if (ty) best = { car: ty.c, tyre: ty.i, zone: 'tyre', p: ty.p };
   // into the water: a crack and a spout (what a shark and a school shy from: sim/fear.js); a round
   // goes no more than ~1.5 m on in the water (or, flat enough, it skips off it: a ricochet)
   const tW = best ? Math.hypot(best.p[0] - from[0], best.p[1] - from[1], best.p[2] - from[2]) : wall ? wall.t : range;
@@ -432,6 +437,10 @@ export function shoot(sim, from, dir, opts = {}) {
   if (best?.enemy) {
     best.wound = wound(sim, best.enemy, best.zone, weapon, best.p, d, seg ? { dmgK } : {});
     if (seg) best.enemy.ricochetHit = w.time;
+    return best;
+  }
+  if (best?.tyre != null) {
+    holeTyre(best.car, best.tyre, 'bullet', { p: best.p });
     return best;
   }
   if (best?.dragon || best?.heli || best?.boat || best?.animal || best?.ship) return best;

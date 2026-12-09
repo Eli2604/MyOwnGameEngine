@@ -1,6 +1,7 @@
 import { makeCar, sfx, startEngine, G } from './carPhysics.js';
 import { SuspensionRig } from '../physics/suspension.js';
 import { wheelGround } from './ground.js';
+import { tyreOf } from './tyres.js';
 
 /**
  * A large luxury SUV's dynamics (docs/plans/PLAN1.md 11), per wheel (opt-in: spec.dyn 'multibody'; the old
@@ -27,8 +28,9 @@ import { wheelGround } from './ground.js';
  *  - Brakes per wheel (front biased); ABS (each wheel's pressure let off when it locks), traction
  *    control (a spinning driven wheel braked, the engine cut), ESP (a yaw beyond what the
  *    steering asks: the outer front braked; pushing wide: the inner rear).
- *  - A flat tyre (c.flats[i]: a shot, sim/wounds.js): it runs lower, softer, with less grip and
- *    much more drag: the car pulls to that side.
+ *  - Its tyres by their air (sim/tyres.js tyreOf: a round, a spike strip, glass, a blowout): soft,
+ *    each squashes more under its load (the corner lower), with less grip and cornering stiffness and
+ *    more drag; flat, its rim on the road: the car pulls to that side.
  *  - The arms (armsOf: physics/suspension.js, jointed in the shared engine): each corner's travel
  *    swings its control arms, tilts its upright, compresses its spring joint, stepped with the car;
  *    an arm broken off (a blow on the wheel, a crash: sim/suvParts.js) takes the corner off (c.susp.off):
@@ -288,7 +290,7 @@ export function subStepSuv(c, h, env) {
   c.steer += clamp(clamp(inp.steer ?? 0, -1, 1) * lock - c.steer, -S.steerRate * h, S.steerRate * h);
   c.wheelAngle = c.steer * S.steerRatio;
   // a flat front tyre drags on its scrub radius: the steering, compliant, is turned towards it (it pulls)
-  const pull = ((c.flats?.[0] ? 1 : 0) - (c.flats?.[1] ? 1 : 0)) * 0.012 * clamp(vAbs / 8, 0, 1);
+  const pull = ((1 - tyreOf(c, 0).f) - (1 - tyreOf(c, 1).f)) * 0.012 * clamp(vAbs / 8, 0, 1);
   const tdel = Math.tan(c.steer + pull);
   const wb = S.wheelbase;
   const dIn = Math.atan2(wb * tdel, wb - (S.trackF / 2) * Math.abs(tdel));
@@ -323,13 +325,13 @@ export function subStepSuv(c, h, env) {
     const q = K[i];
     const wx = c.x + q.x * fx + q.y * rx, wz = c.z + q.x * fz + q.y * rz;
     pts.push([wx, wz]);
-    const flat = c.flats?.[i];
-    const Rr = flat ? R0 - 0.07 : R0;
+    const T = tyreOf(c, i);
+    const Rr = R0;
     // (the way it rolls: the body's forward turned by its steering)
     const dS = M.delta[i];
     const g = castGround(c, env, i, wx, wz, fx * Math.cos(dS) + rx * Math.sin(dS), fz * Math.cos(dS) + rz * Math.sin(dS), Rr, zs + 0.5);
-    // the tyre: squashed into the ground
-    // (past ~9 cm the rim takes it: stiff, but no more than a hard knock)
+    // the tyre: squashed into the ground, by its air (sim/tyres.js)
+    // (past its sidewall's height the rim takes it: stiff, but no more than a hard knock)
     if (off?.[i]) {
       // no wheel under it: the sill at the corner (16 cm under the CG's design height) dragged on the ground
       M.Fz[i] = 0;
@@ -341,9 +343,10 @@ export function subStepSuv(c, h, env) {
       travel[i] = 0;
       continue;
     }
-    const pen = Math.min(Rr - (M.zu[i] - g.y), 0.12);
-    const kt = (flat ? 0.35 : 1) * S.tyreK;
-    M.Fz[i] = pen > 0 ? Math.max(0, kt * pen + (pen > 0.09 ? 6 * kt * (pen - 0.09) : 0) - S.tyreC * M.vzu[i]) : 0;
+    const wall = T.wall ?? 0.1;
+    const pen = Math.min(Rr - (M.zu[i] - g.y), wall + 0.04);
+    const kt = T.kt * S.tyreK;
+    M.Fz[i] = pen > 0 ? Math.max(0, kt * pen + (pen > wall ? 2 * S.tyreK * (pen - wall) : 0) - S.tyreC * M.vzu[i]) : 0;
     // the spring and damper: the body's point over the corner against the wheel's
     const zb = zs + q.x * th - q.y * ph;
     const vzb = M.vzs + q.x * M.wth - q.y * M.wph;
@@ -458,8 +461,10 @@ export function subStepSuv(c, h, env) {
   for (let i = 0; i < 4; i++) {
     const q = K[i];
     const g = M.gnd[i] ?? { mu: 1 };
-    const flat = c.flats?.[i];
-    const Rr = flat ? R0 - 0.07 : R0;
+    const T = tyreOf(c, i);
+    // (its rolling radius: down as it goes soft, by all it is squashed when flat)
+    const sq = T.f < 1 && g.y > -1e8 ? Math.max(0, R0 - (M.zu[i] - g.y)) : 0;
+    const Rr = R0 - sq * (1 - T.f);
     const d = M.delta[i];
     const cd = Math.cos(d), sd = Math.sin(d);
     const vx = u + r * q.y, vy = v - r * q.x;
@@ -495,11 +500,11 @@ export function subStepSuv(c, h, env) {
     if (Fz > 0) {
       const Fz0 = q.W + S.unsprung * G;
       const dfz = clamp(Fz / Fz0 - 1, -0.9, 2); // (load sensitivity, within what a tyre sees: a spike of load does not turn its grip negative)
-      const mu = S.mu * (g.mu ?? 1) * (1 - S.loadSens * dfz) * (flat ? 0.5 : 1);
+      const mu = S.mu * (g.mu ?? 1) * (1 - S.loadSens * dfz) * T.mu;
       const D = mu * Fz;
       const Bx = (S.cKappa * (1 - 0.1 * dfz)) / (S.Cx * mu);
       const Ca = q.front ? S.cAlphaF : S.cAlphaR;
-      const By = ((flat ? 0.45 : 1) * Ca * (1 - 0.2 * dfz)) / (S.Cy * mu);
+      const By = (T.ca * Ca * (1 - 0.2 * dfz)) / (S.Cy * mu);
       const Fx0 = mf(M.kap[i], Bx, S.Cx, D, S.Ex);
       const Fy0 = -mf(M.alp[i], By, S.Cy, D, S.Ey);
       // combined slip: each falls with the other's slip
@@ -512,8 +517,8 @@ export function subStepSuv(c, h, env) {
       }
       // (slow: the tyre's slip damped, or at a standstill it would ring like the spring it is; within its grip)
       if (avl < 4) Fx = clamp(Fx + 0.25 * Fz * (M.w[i] * Rr - vLong) * (1 - avl / 4), -D * 1.02, D * 1.02);
-      // rolling resistance (a flat one drags hard)
-      Fx -= Math.sign(vLong) * (flat ? 0.15 : S.Crr) * Fz * Math.min(1, avl * 2);
+      // rolling resistance (a soft one drags, a flat one hard, on its rim harder: sim/tyres.js)
+      Fx -= Math.sign(vLong) * (S.Crr + T.dcrr) * Fz * Math.min(1, avl * 2);
       skid = Math.max(skid, Math.max(0, Math.abs(M.kap[i]) - 0.1) * 3 + Math.max(0, Math.abs(M.alp[i]) - 0.1) * 4);
     }
     M.Fx[i] = Fx;

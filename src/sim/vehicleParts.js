@@ -5,8 +5,9 @@
  * makes it go, part by part, and what that leaves it able to do.
  *
  *  - The wheels (car, SUV, truck: W.parts.wheels[FL, FR, RL, RR] 0..1): a round in a tyre (the
- *    'tyres' zone, the corner it is nearest) flattens it (≥ 0.5: it pulls to that side, ≤ 16 m/s),
- *    a heavy hit breaks the wheel or its arm (1: the rim on the ground, it drags and pulls hard, ≤ 5 m/s).
+ *    'tyres' zone, the corner it is nearest) holes it (sim/tyres.js: it goes down by its hole, a heavy
+ *    one bursts it; the dynamics pull to that side, the rim on the road), a heavy hit breaks the wheel
+ *    or its arm (1: the rim on the ground, it drags and pulls hard, ≤ 5 m/s).
  *  - The tracks (a tank: W.parts.tracks[L, R] 0..1): a hit low on its side, on the running gear
  *    (a mine, a shell): at 1 the track is thrown: that side's sprocket drives nothing, the tank only
  *    slews round the dead track (sim/tankDynamics.js), both: it cannot move.
@@ -20,6 +21,8 @@
  *   partsInput(c, out)              on whoever drives (sim/suvParts.js wreckInput): the steering and the power
  *   partsOf(c)                      { wheels, tracks, engine, steer, power, vmax } for a test, the inspector
  */
+import { holeTyre } from './tyres.js';
+
 export const VPARTS = { flat: 0.5, steerSlow: 0.6, trackVmax: 1.5 };
 
 /** Its wreck record (as sim/suvParts.js crashDamage keeps it) and its parts. */
@@ -60,13 +63,15 @@ export function vehiclePartHit(c, part, sev, o = {}) {
     const i = +part.slice(5);
     const was = W.wheels[i];
     P.wheels[i] = add(P.wheels[i]);
-    W.wheels[i] = Math.max(W.wheels[i], P.wheels[i] >= 1 ? 2 : P.wheels[i] >= VPARTS.flat ? 1 : 0);
-    if (Array.isArray(c.flats) && W.wheels[i] >= 1) c.flats[i] = true;
+    // the tyre holed (sim/tyres.js: it goes down by its hole; a heavy hit bursts it); the wheel broken at 1
+    holeTyre(c, i, o.heavy ? 'blowout' : 'bullet');
+    name = 'a tyre holed';
+    W.wheels[i] = Math.max(W.wheels[i], P.wheels[i] >= 1 ? 2 : 0);
     if (W.wheels[i] > was) {
       const side = i % 2 ? -1 : 1; // (a right wheel pulls it right: steer +: to the left)
       W.pull = Math.max(-0.45, Math.min(0.45, W.pull + side * (W.wheels[i] === 2 ? 0.25 : 0.07) * (i < 2 ? 1 : 0.5)));
       if (W.wheels[i] === 2) W.drag = Math.max(W.drag, 0.3);
-      name = W.wheels[i] === 2 ? 'a wheel broken' : 'a tyre flat';
+      name = 'a wheel broken';
     }
   } else if (part === 'trackL' || part === 'trackR') {
     const i = part === 'trackL' ? 0 : 1;

@@ -446,8 +446,8 @@ test('vehicles piece by piece: a tyre shot flat pulls it, a wheel broken drags i
   assert.equal(partAt(c, 'tyres', [1.3, 0.3, 0.8]), 'wheel1');
   assert.equal(partAt(c, 'tyres', [-1.3, 0.3, -0.8]), 'wheel2');
   vehiclePartHit(c, 'wheel1', 0.6);
-  assert.equal(c.wreck.wheels[1], 1, 'flat');
-  assert.ok(c.wreck.pull < 0 && c.wreck.vmax === 16);
+  // (the tyre holed: it goes down by its hole and the dynamics pull, sim/tyres.js; no input pull)
+  assert.ok(c.tyre[1].holes > 0 && c.wreck.wheels[1] === 0 && c.wreck.pull === 0);
   vehiclePartHit(c, 'wheel1', 0.5);
   assert.equal(c.wreck.wheels[1], 2, 'broken');
   assert.equal(c.wreck.vmax, 5);

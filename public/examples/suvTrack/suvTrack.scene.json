@@ -197,6 +197,17 @@
        "height": 0,
        "slope": 0,
        "surface": "gravel"
+      },
+      {
+       "name": "Tyre test road (paved)",
+       "shape": "rectangle",
+       "x": 0,
+       "z": 20.5,
+       "width": 108,
+       "depth": 15,
+       "height": 0,
+       "slope": 0,
+       "surface": "paving"
       }
      ]
     },
@@ -417,6 +428,96 @@
     "x": 116,
     "y": "auto",
     "z": 20,
+    "rotation": 90
+   },
+   {
+    "type": "car",
+    "params": {
+     "bodyColor": "#c8c2b0",
+     "crewMen": 1,
+     "crewKind": "civilian",
+     "lap": [
+      [
+       30,
+       0,
+       12
+      ],
+      [
+       80,
+       0,
+       11
+      ],
+      [
+       89,
+       2.5,
+       6
+      ],
+      [
+       89,
+       8,
+       6
+      ],
+      [
+       80,
+       10.5,
+       8
+      ],
+      [
+       50,
+       10.5,
+       12
+      ],
+      [
+       0,
+       10.5,
+       10
+      ],
+      [
+       -8,
+       8,
+       6
+      ],
+      [
+       -8,
+       2.5,
+       6
+      ],
+      [
+       0,
+       0,
+       8
+      ]
+     ]
+    },
+    "x": 24,
+    "y": "auto",
+    "z": 45.5,
+    "rotation": 0
+   },
+   {
+    "type": "spikeStrip",
+    "params": {
+     "kind": "spikes",
+     "length": 1.1,
+     "width": 0.3,
+     "density": 1
+    },
+    "x": 46,
+    "y": "auto",
+    "z": 46.4,
+    "rotation": 90
+   },
+   {
+    "type": "spikeStrip",
+    "params": {
+     "kind": "glass",
+     "length": 2.6,
+     "width": 2,
+     "density": 1.2
+    },
+    "x": 64,
+    "y": "auto",
+    "z": 56,
     "rotation": 90
    }
   ]

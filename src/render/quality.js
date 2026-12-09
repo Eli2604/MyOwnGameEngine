@@ -171,7 +171,10 @@ export const FX_TIERS = {
  *                     the hair's strands, the live cloth), skin the most of the skin's detail there (2 pores, goosebumps
  *                     and freckles in relief, 1 colours only), jewel: jewellery and small kit drawn at the close rung; vmFull:
  *                     your first-person hands sculpted at the finest level ('full': the fingers on the grip and trigger)
- *   filmLooks        the film looks, drawn styles and lens effects (cinema/filmStyles.js FILM_LOOK_TIERS,
+ *   tyres             the tyres drawn as they are (render/tyres.js; PLAN3 EU): near m within which a wheel's tyre is
+ *                     squashed where it meets the ground (its contact patch, the sidewall's bulge: a vertex patch on its
+ *                     own material; past it the shared one), sparks: × the sparks thrown off a rim on a hard road (0: none)
+ *   filmLooks         the film looks, drawn styles and lens effects (cinema/filmStyles.js FILM_LOOK_TIERS,
  *                     render/cinePost.js): the style passes, the depth for outlines, the depth of field's samples,
  *                     the motion blur's kind, how many lights flare, the split screen's resolution
  */
@@ -290,6 +293,14 @@ export const TIER_SECTIONS = {
     medium: { closeN: 3, skin: 2, jewel: 1, vmFull: 0 },
     low: { closeN: 2, skin: 1, jewel: 1, vmFull: 0 },
     lowest: { closeN: 1, skin: 1, jewel: 0, vmFull: 0 },
+  },
+  tyres: {
+    // (a wheel's own material copy within near: one program for all of them, a few uniforms each a frame)
+    ultra: { near: 40, sparks: 1.5 },
+    high: { near: 28, sparks: 1 },
+    medium: { near: 16, sparks: 0.7 },
+    low: { near: 8, sparks: 0.4 },
+    lowest: { near: 0, sparks: 0.2 },
   },
   filmLooks: FILM_LOOK_TIERS,
 };

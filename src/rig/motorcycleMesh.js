@@ -152,6 +152,8 @@ export function buildMotorcycleMesh(p = {}) {
   if (detail === 0) lod.near = lod.far;
   const bike = {
     group, body, wheels: [], kind, detail, points, lod, stats, lodNear: null, isBike: true,
+    // (its two wheels' spinning nodes, front and rear, for the tyres' look: render/tyres.js)
+    tyreNodes: [{ spin: front.spin, r: R, i: 0 }, { spin: rear.spin, r: R, i: 1 }],
     /** The near build drawn (true) or the far one. */
     setLod(near) {
       near = !!near && detail > 0;
