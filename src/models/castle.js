@@ -31,6 +31,10 @@ export default {
     roofs: { value: true, label: 'Wooden roofs on the corner towers' },
     well: { value: true, label: 'A well in the courtyard (off where a pond is: models/castleCourt.js)' },
     foundation: { value: 3, min: 0, max: 8, step: 0.1, label: 'Foundations into the ground (m)' },
+    // (off: its masonry stands by its own weight, so what is breached, undermined or knocked off it
+    // falls: a siege, the dragon at its walls (ai/dragonWalls.js); on: it stands whatever is done to it)
+    anchored: { value: true, label: 'Its stone fixed (off: a breached wall comes down by its load)' },
+    hoarding: { value: 0, min: 0, max: 20, step: 0.5, label: 'Timber hoarding on the south wall, from its east tower (m; a covered gallery of boards out over the wall’s foot: it burns)' },
   },
   build(p, { h }) {
     const W = p.width / 2;
@@ -41,7 +45,7 @@ export default {
     const gw = p.gateWidth / 2;
     const gh = 3.4; // the gate passage's height
     const prims = [];
-    const stone = { material: 'stone', color: [0.56, 0.54, 0.5], variation: 0.14, anchored: true };
+    const stone = { material: 'stone', color: [0.56, 0.54, 0.5], variation: 0.14, anchored: p.anchored !== false };
     const dark = { ...stone, color: [0.48, 0.46, 0.42] };
     const oak = { material: 'oak', color: [0.4, 0.28, 0.16], variation: 0.1 };
     const timber = { material: 'wood', color: [0.5, 0.36, 0.22], variation: 0.12 };
@@ -73,6 +77,32 @@ export default {
     merlons([W, -D + 2.5], [W, D - 2.5], Hw);
     merlons([-W, -D + 2.5], [-W, -gw - 3.2], Hw);
     merlons([-W, gw + 3.2], [-W, D - 2.5], Hw);
+    // a hoarding on the south wall (a siege's timber gallery: put-logs through the parapet, a floor
+    // of planks out over the wall's foot, a front of boards with slits, a pent roof of shingles):
+    // timber, not fixed: it burns, and what the fire leaves comes down
+    if (p.hoarding > 0) {
+      const hx1 = W - p.towerRadius - 0.4, hx0 = Math.max(-W + p.towerRadius + 0.4, hx1 - p.hoarding);
+      const out = 1.1, t = Math.max(h, 0.15);
+      // (boards of 5 cm, shingles of 3: a voxel's share of them, so they burn through as boards do)
+      const board = { ...timber, density: Math.min(1, 0.05 / t) }, thin = { ...shingle, density: Math.min(1, 0.03 / t) };
+      const beam = { ...oak, density: Math.min(1, (0.2 / t) ** 2) };
+      const step = (hx1 - hx0) / Math.max(1, Math.round((hx1 - hx0) / 1.4));
+      const lay = Math.max(h, 0.18);
+      const roofTop = (z) => Hw + 2.5 - (Math.max(0, z - (D - 0.5)) / (out + 0.5)) * 0.8;
+      box(hx0, Hw - t, D - 0.6, hx1, Hw, D + out, board); // its floor, on the put-logs
+      for (let x = hx0; x <= hx1 + 1e-6; x += step) {
+        box(x - t / 2, Hw - 2 * t, D - 0.9, x + t / 2, Hw - t, D + out, beam); // a put-log, through the wall's top
+        box(x - t / 2, Hw, D - 0.5 - t, x + t / 2, Hw + 2.5, D - 0.5, beam); // a post on the wall-walk's edge, the roof's back on it
+        box(x - t / 2, Hw, D + out - t, x + t / 2, Hw + 1.7, D + out, beam); // a post in its front
+        // a rafter from the back post down to the front, under the shingles
+        prims.push({ shape: 'custom', bounds: [[x - t / 2, Hw + 1.2, D - 0.5 - t], [x + t / 2, Hw + 2.5, D + out]], test: (X, y, z) => z <= D + out && y <= roofTop(z) - lay && y >= roofTop(z) - 2 * lay, ...beam });
+      }
+      box(hx0, Hw + 2.5 - 2 * lay, D - 0.5 - t, hx1, Hw + 2.5 - lay, D - 0.5, beam); // the plate on the back posts
+      box(hx0, Hw, D + out - t, hx1, Hw + 1.7, D + out, board); // its front
+      for (let x = hx0 + step / 2; x < hx1 - 0.3; x += step) carve(x - 0.12, Hw + 0.7, D + out - t - 0.05, x + 0.12, Hw + 1.4, D + out + 0.05);
+      for (const x of [hx0, hx1 - t]) box(x, Hw, D - 0.2, x + t, Hw + 1.7, D + out, board); // its ends
+      prims.push({ shape: 'custom', bounds: [[hx0, Hw + 1.6, D - 0.5 - t], [hx1, Hw + 2.5, D + out]], test: (x, y, z) => z <= D + out + 0.1 && y <= roofTop(z) && y >= roofTop(z) - lay, ...thin });
+    }
     // stone stairs up to the wall-walk, along the inside of the south wall (east of the stables)
     const steps = Math.ceil(Hw / 0.3);
     const sx0 = W - T - 2.4 - steps * 0.35;

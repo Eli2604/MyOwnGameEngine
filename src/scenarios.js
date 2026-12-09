@@ -1586,6 +1586,24 @@ export const SCENARIOS = {
       armourySquad('red', 'Ravens', ['viking', 'raider', 'raider', 'flemish'], 21, 5, -10),
     ],
   },
+  dragonSiege: {
+    name: 'Dragon at the walls: a charge, a tail sweep and its fire bring a castle’s wall down',
+    description: 'A dragon of fourteen metres attacks a small castle from the south (ai/dragonWalls.js; PLAN3 FA), by its route’s orders. It plays its fire on the curtain wall: the stone cracks and spalls in the heat. Then it runs at the cracked stretch, its head down, and rams it with its eleven tonnes: what its energy breaks out of the wall is thrown into the courtyard as blocks, the masonry over the breach sags and comes down, dust rolls off it, and the dragon is hurt and stands dazed if the wall holds. It turns its back to the battlement where the lookouts stand and whips its tail through it: merlons fly, the men are struck and flung off the wall. Last it burns the timber hoarding on the wall’s east end: the boards and shingles catch, char and burn through over minutes (raise Simulation › Time scale to watch), and what the fire has left of the gallery comes down under its own weight. Everything broken is the engine’s shared physics: the ram a vehicle breaks a wall with (sim/crush.js), the load check (sim/collapse.js), the rigid debris, the dust and the impact sounds. Graphics › Quality sets how much debris flies as rigid blocks.',
+    world: { size: [60, 13, 52], h: 0.35, ground: 'soil' },
+    weather: w({ ambient: 13, humidity: 0.55, windSpeed: 2.5, windDir: 250, time: 17.2, season: 'autumn', day: 280, sunshine: 0.75 }),
+    timeScale: 1,
+    rigidBodies: true,
+    view: { camera: [15.5, 6.5, 43], target: [31, 3, 29.5] },
+    walkStart: { p: [12, null, 44], yaw: -2.2 },
+    objects: [
+      { type: 'grass', params: { width: 58, depth: 20, height: 0.25, density: 0.5, moisture: 0.5 }, x: 30, z: 41 },
+      // (its stone not fixed: it stands by its own weight, so a breach comes down; a hoarding on the south wall's east end)
+      { type: 'castle', params: { width: 22, depth: 18, wallHeight: 4.2, wallThickness: 0.8, towerHeight: 6.5, towerRadius: 2.2, keep: false, hall: false, stables: false, well: false, gateOpen: false, foundation: 2.2, anchored: false, hoarding: 5.5 }, x: 34, z: 20 },
+      { type: 'dragon', params: { length: 14, health: 2000, age: 'ancient', start: 'route', fireCapacity: 1.6, route: '28,29 burn; 28,29 charge; 34.5,28.8 sweep; 40,29.6 burn high long; 30,46 rest' }, x: 28, z: 46, rotation: 180 },
+      // the lookouts on the south wall-walk
+      { type: 'enemy', params: { count: 3, spread: 1.2, level: 4.2, weapon: 'unarmed', seed: 4 }, x: 34.5, z: 28.4 },
+    ],
+  },
   clothMarket: {
     name: 'Market and camp: cloth that is parted, drawn aside, cut and torn (curtains, a tent, awnings, banners)',
     description: 'A market street and a camp on a windy evening (models/clothWorks.js; PLAN3 EX): three stalls under striped awnings with a cloth hung across each back, a pair of curtains on a rail across the street, a strip curtain and a bead curtain, a ridge tent with its door flaps, banners on their cross bars, a flag, a tarpaulin lashed over a load and a washing line. All of it is cloth of the one line simulation (sim/lines.js): the wind blows it, a body parts it, a hand draws a curtain along its rail and it stays gathered, a blade slits it along its stroke (the slit of no width until it is pulled open, its edge clean; a tear’s ragged, loose threads hanging from it), a round leaves a hole, a hard pull rips it or takes it off its rings and stakes. Men walk their rounds through it (sim/clothCut.js): one draws the street’s curtains aside with his left hand, one goes through the wash, one through the strips and the beads, one cuts his way into the tent through its wall with his knife and out through the other; two men spar with a knife by the tarpaulin. Walk in with a knife on you: G slits the cloth ahead of you (look up for a long cut); without it G grabs and hauls (a curtain off its rings); stab a man and the blade goes through his cloak or his coat too; walk at a curtain and your hand draws it aside, run and you barge through. Near you the cloth is simulated, further off it only sways, far off it is still (Graphics › Quality: the distances and how much cloth is simulated at once).',

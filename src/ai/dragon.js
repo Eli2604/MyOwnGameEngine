@@ -160,6 +160,14 @@ export function parseRoute(text) {
   return out.length ? out : null;
 }
 
+/** Is the waypoint it is on its way to an attack on what is built there (charge, sweep, burn: ai/dragonWalls.js)? */
+function attackLeg(d) {
+  const R = d.routePts;
+  if (!R?.length) return false;
+  const a = R[(((d.leg ?? 0) % R.length) + R.length) % R.length].acts;
+  return a.has('charge') || a.has('sweep') || a.has('burn');
+}
+
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const len3 = (a) => Math.hypot(a[0], a[1], a[2]);
@@ -256,6 +264,12 @@ export function initDragon(d, w) {
     d.groundF = 0;
     d.flapAmp = 1;
     d.roam = { phase: 'fly', until: 25 };
+  }
+  // (off on its round at once: an attack on a castle that does not begin with a nap)
+  if (d.startState === 'route' && d.routePts) {
+    d.state = 'route';
+    d.crouch = 0;
+    d.alert = 1;
   }
   pose(d, w, 0);
   return d;
@@ -956,7 +970,10 @@ export class DragonAI {
     if (d.health < d.maxHealth * (0.4 - 0.3 * (d.aggression ?? 0.5)) && d.state !== 'devour' && d.state !== 'snatch') d.state = 'flee';
     else if (d.state === 'flee' && d.health > d.maxHealth * 0.6) d.state = 'rest';
     const T = d.target;
-    if (T && d.state !== 'devour' && d.state !== 'flee' && d.state !== 'snatch' && d.state !== 'fight' && (d.sated <= 0 || d.anger > 0)) d.state = 'hunt';
+    // (attacking what its route tells it to, a wall, a gate: it keeps at it; whoever comes within its reach it takes)
+    const ordered = (d.state === 'route' || (d.breach && d.legDid === d.leg)) && d.mode === 'ground' && attackLeg(d) && T && (Math.hypot(T.p[0] - d.p[0], T.p[2] - d.p[2]) > 4 * k || Math.abs(T.p[1] - d.p[1]) > 2 * k);
+    if (ordered && d.state === 'hunt') d.state = 'route';
+    if (T && !ordered && d.state !== 'devour' && d.state !== 'flee' && d.state !== 'snatch' && d.state !== 'fight' && (d.sated <= 0 || d.anger > 0)) d.state = 'hunt';
     if (d.state === 'hunt' && (!T || (d.sated > 0 && d.anger <= 0))) {
       d.state = 'roam';
       d.roam = { phase: d.mode === 'air' ? 'home' : 'walk', until: 10 };
@@ -1228,7 +1245,9 @@ export class DragonAI {
       if (dh < (act === 'charge' ? 18 : 12) * k) {
         const feet = d.p[1] - clearance(0, k, 0);
         const top = groundAt(w, wp.p[0], wp.p[2]).y;
-        const y = act === 'charge' ? d.p[1] : act === 'sweep' ? Math.min(top - 0.3, feet + (0.9 + WALLS.lift * PLAN.tail) * k) : Math.max(feet + 0.6, Math.min(top - 0.5, feet + 1.6 * k));
+        // (a charge: its chest's height; its tail: the top of what stands there, as high as it reaches;
+        // its fire: the wall's face, or with 'high' what is on top of it: a hoarding, a roof)
+        const y = act === 'charge' ? d.p[1] : act === 'sweep' ? Math.min(top - 0.3, feet + (0.9 + WALLS.lift * PLAN.tail) * k) : wp.acts.has('high') ? top - 0.9 : Math.max(feet + 0.6, Math.min(top - 0.5, feet + 1.6 * k));
         startBreach(d, act, [wp.p[0], y, wp.p[2]], act === 'burn' ? { max: wp.acts.has('long') ? 6 : 3 } : {});
         d.legDid = d.leg;
         return;

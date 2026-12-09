@@ -64,8 +64,8 @@ export const WALLS = {
   manKg: 60, // of the tail behind a blow on a man (× k³)
   spall: 0.07, // 1/s: what the jet cracks of the stone it plays on (the middle of it)
   heatMax: 0.85, // heat alone does not bring ashlar down
-  burnFor: 120, // s a place it set alight is watched
-  burnEvery: 1, // s between the marks
+  burnFor: 120, // s a place it set alight is watched (and on while it burns)
+  burnEvery: 2, // s between the marks
 };
 
 const TAIL_U = [0.4, 0.55, 0.7, 0.85, 1];
@@ -120,6 +120,21 @@ export function sweepEnergy(d) {
 export function startBreach(d, kind, at, o = {}) {
   d.breach = { kind, at: at.slice(), phase: 'go', t: 0, tries: 0, ...o };
   return d.breach;
+}
+
+/**
+ * The place as given (a route's waypoint: about where the wall is) put on what is built there:
+ * the first of it on the line from the dragon through the place, a voxel into it.
+ */
+function onWall(sim, d, at) {
+  const w = sim.world;
+  const dx = at[0] - d.p[0], dz = at[2] - d.p[2];
+  const l = Math.hypot(dx, dz);
+  if (l < 0.5) return at;
+  const dir = [dx / l, 0, dz / l];
+  const from = [at[0] - dir[0] * Math.min(l, 2.5), at[1], at[2] - dir[2] * Math.min(l, 2.5)];
+  const hit = wallAhead(sim, from, dir, Math.min(l, 2.5) + 2.5, at[1], at[1]);
+  return hit ? [hit.p[0] + dir[0] * w.h * 0.5, at[1], hit.p[2] + dir[2] * w.h * 0.5] : at;
 }
 
 /**
@@ -493,6 +508,10 @@ function tailStrike(ai, d, w, dt, b, a0, a1) {
 
 function stepBurn(ai, d, w, dt, b) {
   const k = d.k, sim = ai.sim;
+  if (!b.placed) {
+    b.placed = true;
+    b.at = onWall(sim, d, b.at);
+  }
   const dx = b.at[0] - d.p[0], dz = b.at[2] - d.p[2];
   const dh = Math.hypot(dx, dz);
   d.look = b.at;
@@ -518,15 +537,20 @@ function stepBurn(ai, d, w, dt, b) {
     }
   }
   if (b.t > 60) return false;
-  // where its fire reaches it: 4.5–8 k m off, facing it
-  if (dh > 8 * k) {
+  // where its fire reaches it: within 6 k m, facing it
+  if (dh > 6 * k) {
     ai.groundMove(d, w, dt, b.at, 3.5 * Math.sqrt(k));
     if (d.blocked > 1.5) return false;
     return true;
   }
+  // its body towards it (its neck turns only so far): a few steps round until it faces the place
+  const F = d.forward ?? [Math.sin(d.yaw), 0, Math.cos(d.yaw)];
+  const fl = Math.hypot(F[0], F[2]) || 1;
+  if (dh > 0.5 && (F[0] * dx + F[2] * dz) / (fl * dh) < 0.75 && b.t < 45) {
+    ai.groundMove(d, w, dt, dh > 3 * k ? b.at : [d.p[0] + dx * 9, 0, d.p[2] + dz * 9], 1.6 * Math.sqrt(k));
+    return true;
+  }
   ai.groundMove(d, w, dt, null, 0);
-  // (turning to it on the spot: its neck does the rest)
-  d.yaw += clamp(wrap(Math.atan2(dx, dz) - d.yaw) * 2, -1, 1) * dt;
   if (d.fuel > 0.3 && d.breathCool <= 0) {
     ai.startBreath(d, b.at, 0.5);
     b.breaths = (b.breaths ?? 0) + 1;
@@ -602,8 +626,12 @@ export function stepBurns(ai, w, dt) {
     q.next = WALLS.burnEvery;
     let burning = false;
     ai.sim.forSphere(q.p, q.r, (i) => {
-      if (w.flags[i] & F_BURNING || (w.char?.[i] ?? 0) > 0.3) burning = true;
+      if (w.flags[i] & F_BURNING) burning = true;
     });
-    if (burning) markDamaged(w, q.p.slice(), q.r);
+    // (watched as long as it burns: timber takes its minutes to burn through)
+    if (burning) {
+      q.until = Math.max(q.until, w.time + 30);
+      markDamaged(w, q.p.slice(), q.r);
+    }
   }
 }
