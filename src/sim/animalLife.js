@@ -212,8 +212,8 @@ function lifeOf(sim, c, P, Y, now, born) {
   if (sleepy && !c.asleep) (c.asleep = true), (c.sleptT = now);
   else if (!sleepy && c.asleep && act > thr + 0.08) c.asleep = false;
   else if (busy) c.asleep = false;
-  // the young: born in their window to the females of a herd that has a male (one each a year, half of them)
-  if (born && R.young && isAnimalCreature(c) && !c.male && !c.young && inWindow(Y.day, R.young) && c.bornYear !== (sim.weather?.year ?? 0)) {
+  // the young: born in their window to the females of a herd that has a male (one each a year, half of them), as the running clock goes through it
+  if (born && !P.fixed && R.young && isAnimalCreature(c) && !c.male && !c.young && inWindow(Y.day, R.young) && c.bornYear !== (sim.weather?.year ?? 0)) {
     c.bornYear = sim.weather?.year ?? 0;
     if (ownShare(c) < 0.55 && (SPECIES[c.species]?.kind === 'ungulate' || c.species === 'rabbit')) {
       const y = { ...c, p: [c.p[0] + 0.6, c.p[1], c.p[2] + 0.4], home: (c.home ?? c.p).slice(), size: (c.size ?? 1) * 0.42, young: true, mother: c, bornDay: Y.day, seed: (ownShare(c) * 7.31) % 1, life: { ...L }, act: null, fear: null, alert: null, feet: null, feetAt: null, seen: null, sensed: null, senseT: null, lodN: 0, lodDt: 0 };

@@ -1,0 +1,193 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "petYard",
+ "name": "Pet yard: dogs and cats, their ears to every sound (wagging, tucked, hackles up, a cat arched at bay)",
+ "description": "A farmyard on a spring evening (sim/animalLife.js; PLAN3 FE). A Labrador and a shepherd pad round the yard, lie down, doze; three cats wash, wander and sleep on the crates. Every sound turns their ears to it, by its side and how loud it is at their ears: the twang and thud of the archer practising across the lane (the dogs bark at the stranger, hackles up along their necks and backs, lips back off their teeth). A dog that sees a cat goes for it barking: the cat stands at bay side-on, back arched, fur up and tail bushed, hissing, its ears flat. Walk in: the dogs come to you wagging, their ears soft. Fire a shot: the dogs cower in their corner with their ears flat and their tails tucked, the cats bolt for cover, eyes wide. Close up (by Graphics › Quality) the ears twitch, the fur rises, the eyes narrow or shut in sleep; further off only the ears and the tails.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Pet yard: dogs and cats, their ears to every sound (wagging, tucked, hackles up, a cat arched at bay)",
+  "description": "A farmyard on a spring evening (sim/animalLife.js; PLAN3 FE). A Labrador and a shepherd pad round the yard, lie down, doze; three cats wash, wander and sleep on the crates. Every sound turns their ears to it, by its side and how loud it is at their ears: the twang and thud of the archer practising across the lane (the dogs bark at the stranger, hackles up along their necks and backs, lips back off their teeth). A dog that sees a cat goes for it barking: the cat stands at bay side-on, back arched, fur up and tail bushed, hissing, its ears flat. Walk in: the dogs come to you wagging, their ears soft. Fire a shot: the dogs cower in their corner with their ears flat and their tails tucked, the cats bolt for cover, eyes wide. Close up (by Graphics › Quality) the ears twitch, the fur rises, the eyes narrow or shut in sleep; further off only the ears and the tails.",
+  "world": {
+   "size": [
+    44,
+    8,
+    40
+   ],
+   "h": 0.25,
+   "ground": "grass"
+  },
+  "weather": {
+   "ambient": 15,
+   "humidity": 0.6,
+   "windSpeed": 1,
+   "windDir": 200,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.8,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 135,
+   "year": 2026,
+   "time": 19.2,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "view": {
+   "camera": [
+    20,
+    3.2,
+    4
+   ],
+   "target": [
+    20,
+    0.5,
+    17
+   ]
+  },
+  "walkStart": {
+   "p": [
+    20,
+    null,
+    3
+   ],
+   "yaw": 0
+  },
+  "objects": [
+   {
+    "type": "villageProp",
+    "params": {
+     "kind": "fence",
+     "length": 36,
+     "seed": 3
+    },
+    "x": 22,
+    "z": 27
+   },
+   {
+    "type": "crate",
+    "params": {
+     "size": 0.8
+    },
+    "x": 8,
+    "z": 22,
+    "y": "auto"
+   },
+   {
+    "type": "crate",
+    "params": {
+     "size": 0.8
+    },
+    "x": 31,
+    "z": 21,
+    "y": "auto"
+   },
+   {
+    "type": "woodPile",
+    "params": {},
+    "x": 36,
+    "z": 12,
+    "y": "auto"
+   },
+   {
+    "type": "dog",
+    "params": {
+     "breed": "labrador",
+     "start": "pet",
+     "side": "blue",
+     "name": "Bess",
+     "range": 6
+    },
+    "x": 16,
+    "z": 14
+   },
+   {
+    "type": "dog",
+    "params": {
+     "breed": "shepherd",
+     "start": "pet",
+     "side": "blue",
+     "name": "Rex",
+     "range": 7
+    },
+    "x": 25,
+    "z": 12
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "cat",
+     "coat": "tabby",
+     "range": 5,
+     "seed": 3
+    },
+    "x": 10,
+    "z": 20
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "cat",
+     "coat": "black",
+     "range": 5,
+     "seed": 6
+    },
+    "x": 30,
+    "z": 19
+   },
+   {
+    "type": "animal",
+    "params": {
+     "species": "cat",
+     "coat": "ginger",
+     "range": 6,
+     "seed": 9
+    },
+    "x": 20,
+    "z": 23
+   },
+   {
+    "type": "rangeTarget",
+    "params": {},
+    "x": 34,
+    "z": 36.5,
+    "y": "auto"
+   },
+   {
+    "type": "actor",
+    "params": {
+     "act": "bow",
+     "delay": 4,
+     "tx": 0,
+     "tz": 7,
+     "every": 7,
+     "weapon": "bow",
+     "dress": "civilian"
+    },
+    "x": 34,
+    "z": 29.5
+   }
+  ]
+ }
+}
