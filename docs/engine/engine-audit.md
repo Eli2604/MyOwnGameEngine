@@ -581,6 +581,14 @@ frigate's rigging lines (and a parted one, render/shipWreckage.js) as static sha
 ropes routed through their quickdraws (a sliding constraint), the crane's spreader ropes (harbour/terminal.js:
 a pendulum), the helicopter's hoist and the tow cables (none yet).
 
+**Done (EX, branch `clothCut`):** the clothes on the people are nets of sim/lines.js (`makeMeshCloth`;
+sim/clothDrape.js `LiveCloth` wraps one: its own solver is gone; his limbs are the solver's capsules), so a
+blade cuts them as it cuts a curtain. Hanging cloth is placed in scenes (models/clothWorks.js) and drawn by
+one renderer (render/hangingCloth.js, from render/ropes.js). The line and cloth tiers are in the one table
+(render/quality.js `lines`, `hangCloth`). Left: **ship/sails.js is still its own solver** (what moving it
+takes: PLAN3 EX "The sails"); the drape's one-off settling when a garment is first made (`drapeGarment`:
+seams, layers, the body's field) is sim/clothDrape.js's own passes.
+
 ## 15. Glass shards (P2, S)
 
 **Implementations.** render/shards.js `ShardRenderer` (up to 600 points, its own `Math.random`

@@ -195,6 +195,13 @@ moves dust up to ~0.7 m off: lean over what you blow on). **Shift+K** wipes with
 (sim/dustLayer.js) lifts as a little cloud that drifts and settles; what it hid is said once when it shows ("Under the
 dust: a treasure map"). In deep water K still ditches your kit.
 
+**Cloth** (PLAN3 EX; sim/clothCut.js): walk at a curtain and your hand draws it aside as a man's does (it
+stays gathered on its rail); run and you barge through; your body parts whatever hangs. **G** with nobody in
+reach and cloth within 1.15 m ahead: with a knife (one you took, or a scene's `walkStart.knife`) or a shard,
+a slit down it from where you look (higher for a longer cut, 1.25 m at most); bare-handed, a grab and a haul
+(a curtain off its rings past what they hold, thin cloth ripped). A stab into a man goes through his cloak or
+coat too. A hung cloth's own voxels no longer stop you (sim/ground.js `plantAt`).
+
 ### Hyper-focus
 
 Hold **P** (rebindable; the gamepad's R3): time slows round you (the world at a quarter of its

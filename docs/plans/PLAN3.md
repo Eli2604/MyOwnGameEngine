@@ -6181,9 +6181,134 @@ live snow patch on a mesh (the snow on things is the snow field's on the voxels,
 it only by its feet; wet dust does not turn to mud; sand patches on a beach's props not placed; the altar not in the
 Fantasy world's own catacombs; the map not a thing you can pick up and read.
 
+## Phase EX — Cloth cut, torn and drawn aside: curtains, a tent, stalls, banners; the clothes on the one solver
+
+(Branch `clothCut`; docs/TODO.md "Next" item 19. The API: [physics-and-sound.md "Cloth cut, torn and drawn aside"](../engine/physics-and-sound.md#cloth-cut-torn-and-drawn-aside-plan3-ex),
+[performance-and-rendering.md "Hanging cloth drawn"](../engine/performance-and-rendering.md#hanging-cloth-drawn-plan3-ex).)
+
+On what EG left (the cloth of the one line simulation, sim/lines.js: parted by bodies, cut along a radius, torn,
+off its pegs; only the washing line used it; the clothes on the people and the sails each their own solver):
+cloth placed in scenes, used by the fighting and the moving, drawn as cut and torn cloth looks, and the clothes
+on the people moved onto the solver. No second system: the nets are sim/lines.js's, drawn by render/ropes.js's
+cloth renderer, their tiers in render/quality.js.
+
+- **The solver** (sim/lines.js): capsules (a hand, a forearm, a man's limbs), upright boxes (vehicles; a
+  cloth's own still boxes: a tarpaulin's load), snags (a point brushing past one fast is caught, nicked, and
+  rips from there when pulled), tethers, a cloth of any mesh (`makeMeshCloth`), a blade's stroke as the surface
+  its edge sweeps (`sweepCut`, `strokeThroughLines`: a slit, not a swath), a round's hole kept in the cloth's
+  grid (it weakens the threads round it instead of taking the cell), why each constraint went (`N.why`), a
+  curtain's rings running along its rail (`slideRings`: drawn aside it stays gathered). A cloth hauled between
+  two holds gives at its weakest (`tearBetween`: the hand's grip, the ring or stake, or the cloth: a rip opened
+  at the hold across the pull): the solver's own reading of a thread's load is the load that moves its points,
+  and a banner hauled to twice its length never ripped. A jolt of one step neither rips cloth nor unpins it (its
+  load over two steps does); a cloth just hung settles before anything can rip. A hung cloth's ground is what
+  lies under its hem (it lay on its own rail's coarse voxels). Under the sky a cloth feels the weather's wind
+  at least (the air grid's was slack near the ground: banners and the flag hung limp), a weave lets a share of
+  it through (`porous`), and the push on its face never more than brings it to the air's own speed (light
+  cloth in a gale blew up).
+- **By distance and budget** (render/quality.js `hangCloth`; `lines`: EG's tiers moved into the one table):
+  simulated within `sim` m while the tier's `points` last, swaying past that (not stepped: the renderer moves it
+  by the wind), still past `sway` m; taut cloth only while stirred; the solver's small steps and the cloth's
+  steps a second a tier; nets that waited out a step's `ms` come forward by their wait; somebody at a cloth
+  that only sways has it simulated while there is room.
+- **Placed in scenes** (models/clothWorks.js, the editor's "Cloth & canvas"; sim/hangingCloth.js): `curtain` (a
+  pair, one, strips, beads: cloth, colour, pattern, fullness in pleats, on posts or a rail alone, what a ring
+  holds), `tent` (a ridge tent: one sheet over the ridge pole, staked and guyed with cords of the line
+  simulation; a gable; two door flaps), `marketStall` (a striped awning and valance, a cloth across its back, its
+  counter and goods, a nail in a post that catches), `banner` (six devices, three feet), `flag` (six designs),
+  `tarpaulin` (lashed over crates), `clothWalker`. A cloth says how it is cut and hung: its rows along a profile,
+  an outline, pleats between rings, a rail, strips, stakes and lacing with their strengths, slack, what it lies
+  over, whether it is a wall.
+- **Drawn** (render/hangingCloth.js): what a cut or a tear left of each cell (a slit's two halves, each hanging
+  from its side: no width until it is pulled open; corners, flaps), a cut's edge clean and a tear's ragged, loose
+  threads close up, a round's holes, looks (a weave with its relief, stripes, a banner's device, a flag's design,
+  clear PVC strips, beads), rings and stakes; simulated, swaying or still by distance; nothing uploaded while it
+  rests; bounds from the net's box.
+- **The fighting** (sim/clothCut.js `bladeStroke`): the sword's cut and thrust (sim/simulation.js slash), the
+  knife's stab (the soldiers', the fight pairs', yours), a shard: the swept edge through whatever cloth hangs in
+  its way, and through the clothes of the man it lands on.
+- **The moving** (`clothAhead`, asked by ai/squad.js, ai/enemies.js and the walkers): at a walk a man's left
+  hand takes the curtain where it meets it and carries it aside (the clip `curtainAside`); at a run he barges
+  through; a tent's wall he slits from head height to the ground with his blade, standing (`clothSlash`), and
+  steps through the slit; without a blade he shoulders it. You: your hand at a walk, your blade with G (a slit
+  down from where you look), your bare hands with G (`tugCloth`: off its rings, or ripped); a scene may start
+  you with a knife (`walkStart.knife`). A car is a box the cloth is carried by and lies over, its mirrors snags.
+- **Walked through**: a hung cloth's own voxels (hidden, a fraction of a millimetre, there for its fire) were a
+  wall to the guards, the squads, the navigation and your walk since EG (the wash too); sim/ground.js `plantAt`
+  has them pushed aside like leaves.
+- **The clothes on the people** (sim/clothDrape.js `LiveCloth`): a net of the solver (its own PBD loop gone):
+  the drape's live vertices and the held ones their edges reach, the held ones and the tethers set from the skin
+  each step, his limbs the solver's capsules, the cloth from `CLOTHS`. Its look kept: a cloak in still air
+  hangs 0.31 m off its bind place (0.33 before), blown back 0.14 m at 4 m/s and 0.27 m at 12 m/s (0.20 and
+  0.30 before); a skirt holds its length better (it sagged 0.25 m on its tethers, 0.12 now); a step of a 1274
+  vertex cloak 1.2–2.0 ms (1.1–1.7 before, the machine shared). A blade that lands on a man cuts what he wears
+  (operator/clothFigure.js `applyClothCuts`): the garments by patterns and the draped pieces of PLAN3 EV's kit
+  (a cloak, a mantle, a tabard): the triangles the stroke passed through gone at every level of detail, the
+  live net's edges parted.
+- **The scene** `clothMarket`: a market street and a camp on a windy evening: three stalls, a pair of curtains
+  across the street, a strip curtain and a bead curtain, a ridge tent, three banners, a flag, a tarpaulin, the
+  washing line; four men on their rounds (through the curtains, the wash, the beads and the strips, and one
+  cutting his way through the tent), two sparring with a knife. 24 cloths, 10 200 points. Its showcase card,
+  Help topic and example project.
+- Found on the way: test/clothInspect.test.js failed since EG (the wash's mesh, hidden once the line simulation
+  draws it, was skipped by the pick): it is what a click finds again.
+
+**The sails** (ship/sails.js) are not moved: left as their own solver, with what moving them takes. A sail is an
+8 × 8 grid in the ship's frame, 10 passes a 1/30 s sub-step, its edges pinned by kind (the head along its
+yard, a luff along its stay, the gaff), each clew within its sheet's eased length of where the sheet leads
+(`tether`), cut fuller than its edges (`fullness`), and loaded by its own law (`loadPanels`: the apparent wind
+on each panel, Cn(α) rising to 1.3–1.45, a luffing sail's flutter), which is also the force and moment on the
+ship and the loads on her rigging; `press` 0.4 of it shapes the cloth. On sim/lines.js that is: `makeCloth` 8 × 8
+with rest lengths × (1 + fullness) and a canvas of 2 kg/m² (`SAIL.canvas`), the pinned edges as function pins
+in her frame, the clews with `N.tether` / `N.home` (there since EX), gravity given in her frame (`env.g` is a
+number: a vector is needed for a heeled ship), and **a per-point outer force** (`N.force`, to add to the
+solver's predict step: not there yet) fed from `loadPanels` × `press` in place of the solver's own drag;
+`stepCloth` and `relax` then go, `measure`, `finish`, `flatSail` and the rig stay. The risk is in the
+numbers the frigate's tests hold (test/frigateSails.test.js and the ones on her speed and heel: the belly's
+depth, the centre of effort, the luffing flutter): the solver's cloth holds its length harder than ten passes
+did, so the belly comes from the fullness alone and must be matched again. Then a blade or a round through a
+sail is `strokeThroughLines` / `roundThroughLines` in her frame.
+
+**Cost** (node; the laptop, shared with other agents' work: about twice what it does alone). The showcase `clothMarket` (24 cloths, 10 967 points, from its camera; test/clothCut.test.js prints it): the lines' step 3.5 ms on ultra (12 cloths simulated), 1.3 ms on medium (7 simulated, 17 swaying), 0.65 ms on lowest (3 simulated, 20 swaying, 1 still); all of it simulated for its first 1.5 s while it settles. A curtain of 416 points in a 3.6 m/s wind on its own: 0.5 ms a step at 2 small steps, 0.7 at 3, 1.0 at 4 (1.2–2.4 µs a point); in a world (the ground under it, the air's heat, the wind's field) about 2.5 µs a point at 3. EG's rope and garment (test/lines.test.js "cost") step no slower than before: 0.37 and 0.28 ms against 0.39–0.44 and 0.32–0.34 (that test's 1.5 ms bound fails when the machine is busy with other work; it passes alone).
+
+**In the browser** (headless GPU Chrome on the laptop; `%TEMP%/claude/clothCut-work/cap2.mjs`, `loadcheck.mjs`, shots in
+`shots/`; four runs of the showcase, what each showed fixed before the next): `?scenario=clothMarket` ready in 39–56 s
+(166 s the first, cold), no page errors. On high from the scene's camera (24 cloths, 18 000 triangles): 9 cloths
+simulated (3 600 points), 15 swaying; the lines' step 2.5–3.0 ms (2.6–2.8 steps a frame at the page's 75–90 ms frames
+there: the headless laptop, the scene's people and shadows), render/hangingCloth.js 1.4–2.0 ms of CPU a frame (11–17
+sheets uploaded, their normals). From 60 m (all swaying) 1.0 ms a step and 1.0 ms a frame; from 190 m (all still)
+0.13 ms and 0.4 ms (nothing uploaded). By tier from the scene's camera: ultra 4.1 ms a step and 1.7 ms a frame (10
+simulated, 4 900 points); medium 2.2 ms and 1.5 ms (3 simulated, 21 swaying); lowest 0.55 ms and 0.7 ms (1 simulated,
+19 swaying, 4 still; the page's frame 31 ms). The first run's 4.5–8 ms a step on high (and the step's time overrun
+by the cloths a man stood by) is what the tier's rate, the stricter share of the step's time and the bounded touch
+were for. The shots: the market (market-overview, market-lowest), a banner and the flag in the breeze and at 8 m/s
+(banner-wind, banner-wind-strong, flag-wind, flag-wind-strong: limp in the first run, the air grid's wind being slack
+there), a man's left hand drawing the street's curtain aside and the curtain left gathered on its rail
+(curtain-drawing, curtain-parted, curtain-left-gathered: drawn 1.00), the soldier slitting the tent's gable with his
+knife and the slit after (tent-cutting, tent-cut-through, tent-slit-after, tent-slit-close: 33 threads), a silk banner
+hauled till it rips and its ragged edge with its loose threads (tear-pulling, frayed-tear, frayed-tear-close,
+frayed-tear-still: 43 threads torn, 136 loose threads drawn; it stretched to twice its length and never ripped until
+`tearBetween`), a round's hole (round-holes: seven in the first run's), near, far and very far (lod-near, lod-far,
+lod-very-far). `?scenario=windowEntry` ready in 24–42 s and `?scenario=dunes` in 27–56 s, no page errors.
+
+**Tests**: test/clothCut.test.js (new, 10): a stroke is a slit of no width that pulls open; a round's hole; capsules
+and a curtain's rings; a vehicle's box and a snag; the levels of detail and the budget; every model hung as cut
+with nothing ripping in a wind; a man drawing a curtain aside, cutting through a tent, shouldering a wall; a
+sword through a banner and the stroke in the struck man's own frame, a pull that takes a curtain off its rings;
+a cloak as a net of the solver, cut; the showcase and its cost a tier. Run one file at a time on the final code: clothCut 10, lines 9, ropes 8, laundry 1, clothInspect 2 (one failed since EG), clothFigure 8, clothPattern 8, undergrowth 6, melee 5, closeCombat 10, swords 4, agentKit 12, figureLooks 13, qualityTiers 15, help 8, scenes 6: all pass; on the code before the last browser fixes also sceneFiles 12, projects 12, squad 11, frigateSails 11, animations 2, rigParts 6, enemyfigure 1 (`node scripts/scenes.mjs check` passes on the final code).
+
+**Left**: the sails (above). A garment ripped by a pull or a snag (cut only; nothing sets a worn cloth's
+strength); a piece cut right off a garment falling (it stays within its tether); the first-person arm drawing a
+curtain (the hand works, no arm is drawn); the fists and kicks on cloth, arrows and thrown blades through it
+(rounds hole it); a tree's branches as snags (the solver takes any snag: no tree model gives them); dogs and
+animals drawing nothing aside; a car's driver not slowing for cloth; rain wetting hanging cloth
+(`N.wetNow` is there, nothing sets it); the cloth without voxels of its own (the tent, the awning, the flag, the
+tarpaulin, strips, beads) does not burn; a far curtain is not drawn coarser (its sheet is the grid at every
+distance: only its motion is cheaper); the bead curtain's strands draw no thread between the beads.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EX (cloth cut and torn: `clothCut`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

@@ -1485,7 +1485,8 @@ away, sim/cloth.js) breaks them where its fire is. `cellWhole(N, i, j)`: the ren
 after the men on the ropes): nets near the camera (`world.eye`) step fully, between `near` and `far`
 every `slowEvery` steps, past `far` they freeze (unless something that moves holds them: a man on
 it, a helicopter), within the tier's `ms` (`LINE_TIERS` by `world.lineTier`, the view's quality
-preset): ultra 70 / 220 m, 3 ms; high 50 / 160 m, 2 ms; medium 35 / 120 m, 1.5 ms; low 25 / 80 m,
+preset; the table itself is render/quality.js `lines` since EX, and hanging cloth has its own distances and
+budget: below): ultra 70 / 220 m, 3 ms; high 50 / 160 m, 2 ms; medium 35 / 120 m, 1.5 ms; low 25 / 80 m,
 1 ms; lowest 15 / 50 m, 0.6 ms. A net at rest sleeps (no wind, its pins still, not hot) until a pin
 moves, a body comes near, it is cut or a blast reaches it. `world.lineStats` { nets, awake, points,
 ms }. Their events go to world.events with a name.
@@ -1529,6 +1530,116 @@ render/floats.js (the moorings), render/climbRock.js (a lead rope's slack to the
 1.1 ms a step in a 3 m/s wind, nothing once at rest in still air. The catenary of a manila rope
 (10 m over 8 m) sags 2.655 m against the formula's 2.654, its tension at the supports within 1 %;
 nylon under 80 kg stretches 1.86 % (W/EA 1.87 %), steel 0.02 %, a dynamic rope 8.1 %.
+
+### Cloth cut, torn and drawn aside (PLAN3 EX)
+
+What sim/lines.js gained for cloth that hangs in scenes and is worn (sim/clothCut.js uses it for the fighting
+and the moving; models/clothWorks.js hangs it; render/hangingCloth.js draws it):
+
+- **More that touches it** (`envOf(sim)`, each filtered by the net's box, `boxOf(N)`): `capsules` (a segment
+  and a radius, a mass, its velocity: a hand, a forearm, a man's own limbs under his clothes; `world.lineCapsules`),
+  `boxes` (upright boxes `{ c, yaw, half: [along, up, across], v, m }`: vehicles, `world.lineBoxes`; a point
+  inside goes out through the nearest face, carried along; a cloth's own still boxes, `N.boxes`: a tarpaulin's
+  load), `snags` (`{ p, r, v, strength, name }`: a model's, `world.snags`, and moving ones, `world.lineSnags`: a
+  cloth point passing one faster than a drift is caught (a pin of kind `snag` that follows it), the threads round
+  it nicked, so a pull rips from there; `clothSnagged`, `clothOffSnag`), a tether (`N.tether`, `N.home`: a point
+  never farther from where its owner carries it), its own wind (`env.windAt`), a weight that changes (`N.wetNow`).
+- **A blade's stroke** is the surface its edge sweeps: `sweepCut(N, a0, b0, a1, b1, tool)` (hilt a, tip b, from
+  one place to the next) bites every constraint that passes through it and nothing else: a slit, where
+  `cutAlong` takes all within a radius. `strokeThroughLines(w, …)` does it for every net whose box the stroke
+  reaches (`clothSlit`). `N.why[c]` says how a constraint went (`WHY`: cut, load, fire);
+  `cellSides(N, i, j)` which sides of a cell are left (and whether it was torn or burnt): what the renderer draws
+  of a cut cell. A cut weakens the threads at its ends a little, a tear a lot (the rip runs).
+- **A round** (`roundThroughLines`) leaves a hole where it went through the cloth (`clothHit`: the cell and where
+  in it; `N.holes`: `{ i, j, r }` in the cloth's own grid, the tier's `holes` at most) and weakens the threads
+  round it (0.55 of them: a second round there parts them); the cell stays cloth.
+- **A curtain on its rail** (`N.rail`, `slideRings`, `drawnOpen`): each ring runs along the rail after the
+  cloth under it once that leans past what the ring's friction holds (`mu` 0.3), pushing the next ring along,
+  never farther from it than the cloth between them reaches: drawn aside it stays gathered; hanging in its
+  pleats it stays.
+- **A cloth of any mesh** (`makeMeshCloth({ pos, edges, rest, bends, bendRest, tris, material | M, free, tears
+  })`): edges that hold hard when pulled and softly when pushed, its normals from its triangles. **The clothes
+  on the people are nets of it**: sim/clothDrape.js `LiveCloth` (its own solver is gone) builds one from a
+  drape's live vertices and the held ones their edges reach, sets the held ones and every point's tether from the
+  skin each step, his posed limbs its capsules, the wind where he is its own, the cloth from `CLOTHS` by the
+  garment's material (its weight the garment's); `LiveCloth.cut(a0, b0, a1, b1, positions)` takes a stroke:
+  the triangles it passes through are gone from what is drawn (`index()`), the net's edges it crosses parted.
+  (The drape that is baked and skinned, `drapeGarment`: seams, layers, the body's field, is still settled by
+  sim/clothDrape.js's own passes when a garment is first made: a one-off bake, not a running solver.)
+- **By distance and budget** (`stepLines`; `CLOTH_TIERS` = render/quality.js `hangCloth`, `LINE_TIERS` =
+  its `lines`: the tiers moved into the one table): a cloth within `sim` m is simulated while the tier's
+  `points` last (the nearest first), with the tier's `sub` small steps; past that it only sways (`N.lod`
+  `'sway'`: not stepped, the renderer moves it), past `sway` m it is `'still'`. Taut cloth (`N.calm`: a tent's
+  wall, an awning, a tarpaulin) is simulated only while stirred (`N.stir`: a cut, a round, a blast, a snag, a
+  body or a vehicle at its box; 4 s). A cloth just hung settles for 1.5 s wherever it is; for the first 40 steps
+  nothing rips and no pin lets go, and after that only a load borne over two steps does (one step's jolt does
+  not). Nets that waited out a step's `ms` come forward by their wait: none starves. `world.lineStats` adds
+  cloths, clothSim, clothSway, clothStill, clothLate, clothPoints.
+  A cloth steps at its tier's rate (`hz`: its time kept, it steps the longer for it; one a hand holds or just
+  cut, every step), and one farther than 4 m waits when the step's `ms` are spent. Somebody at a cloth that only
+  sways has it simulated while he is at it and a second more, while there is room (twice the tier's points).
+  Ultra 40 / 160 m, 5000 points, 4 small steps, 60 a second; high 26 / 110 m, 3000, 3, 60; medium 16 / 75 m,
+  1600, 3, 30; low 10 / 45 m, 800, 2, 30; lowest 6 / 28 m, 400, 2, 20.
+- **Hauled between two holds** (`tearBetween`): the solver's reading of a thread's load is the load that moves
+  its points, not what a cloth stretched between a hand and its rings bears (a banner hauled to twice its length
+  never ripped). So a cloth held by something that moves (a pin of kind `hand` or `snag`) farther from another
+  of its pins than the cloth between the two reaches (its cut length there × 1 + the material's `tear`: linen
+  0.10, cotton and canvas 0.12, silk 0.18, wool 0.25, nylon 0.28) has the weakest of the three give: the hold
+  itself if it has a strength (a hand drawing a curtain: it slips), the pin if it has one under a hand's breadth
+  of the cloth's (a ring, a peg, a stake: `clothPinPulled`), else the cloth: a rip opened at the hold across
+  the pull, a thread more to each side every step (`clothTorn`, its edge ragged). A ring that runs on its rail
+  gives along it: only what hauls it down or out counts.
+- **The wind on it**: under the sky the weather's wind at least (by height, with its gusts), the air grid's own
+  where that blows harder (a rotor's wash, a blast); indoors (`world.indoor`) the grid's draughts alone. (The
+  grid's wind near the ground is slack in a small scene: banners and a flag hung limp.) A weave lets a share of
+  it through (`CLOTHS.porous`: linen 0.4, cotton 0.35, canvas 0.15, a tarpaulin none), and the push on a
+  cloth's face is never more than brings it to the air's own speed in a step.
+- **A hung cloth's ground** is what lies under its hem: read from no higher than 0.3 m over its lowest point
+  (its own rail, the bar it hangs from, the coarse voxels of what it lies over are not its ground).
+- **Its own voxels are walked through** (sim/ground.js `plantAt`: hidden cotton or polyester thinner than
+  `CLOTH_DENS`, as leaves are): the guard AI, the squads, the navigation and your own walk no longer treat a
+  curtain or the wash as a wall (they did since EG: the way went round it).
+
+**Hung in scenes** (sim/hangingCloth.js `addBuiltNets`, a model's `built.cloths`): `profile` (its rows along a
+line of points: over a ridge, down a wall, over a load, an awning's slope and valance) with `slack`, `outline`
+(a polygon: a gable, a swallowtail), `fullness` and `rings` (cut wider than it hangs, in pleats between its
+rings; `rail: true`: the rings run along it), `slits` from `slitFrom` (strips, strands of beads: nothing of the
+cloth missing), `pins` / `pinTop` ('shape': every column's top-most point) / `pinBottom` / `pinLeft` /
+`pinRight` with their strengths (rings, stakes, lacing, a hoist), `calm`, `wall`, `hung`, `look`, `boxes`,
+`draw`; a model's `built.snags` → `world.snags`. **models/clothWorks.js**: `curtain` (a pair, one, strips,
+beads; cloth, colour, pattern, fullness, posts or the rail alone, what a ring holds), `tent` (a ridge tent: its
+walls and roof one sheet over the ridge pole, staked and guyed; a gable; two door flaps), `marketStall` (a
+striped awning with its valance, a cloth across its back, goods on its counter, a nail in a post), `banner`
+(devices: pale, fess, cross, chevron, saltire, roundel; a straight foot, a swallowtail, a point), `flag`
+(designs), `tarpaulin` (lashed over crates), `clothWalker` (a man on a round of up to four points).
+
+**The fighting and the moving** (sim/clothCut.js; `stepClothWorld(sim, dt)` before `stepLines`):
+
+- `bladeStroke(sim, m, move, o)`: 'cut' (down across from his right shoulder to his left hip), 'thrust' /
+  'stab' (the point driven in, a short rip), 'slash' (straight down a cloth `dist` m ahead from `top` to
+  `foot`); the blade's length by what he holds (`bladeOf`: his sword, a knife, a shard). It slits the world's
+  cloth it passes through and gives the stroke, in his own frame, to the man it lands on (`e.clothCuts`,
+  `e.clothCutN`): operator/clothFigure.js `applyClothCuts` (from render/enemies.js) takes it into each garment
+  by a pattern he wears and each draped piece on him (a kit's cloak or mantle, a tabard). Called by the sword's
+  slash and the knife's stab (sim/simulation.js), the fight pairs' stab (sim/closeCombat.js), your knife and
+  your slash at cloth (walk/walk.js).
+- `clothAhead(sim, m, dt, { speed, yaw, hands, blade })` → the share of his pace he keeps; asked by ai/squad.js
+  (through the host), ai/enemies.js `move` and the walkers. A cloth within 0.8 m ahead at chest height: at a
+  walk (under 2.3 m/s) and not a wall, the act **draw** (1.25 s at 0.6 of his pace: his left hand out, closes on
+  the cloth where it meets it, three points down its fold held to the hand at 35 N at most, carried 0.62 m to
+  his left, let go behind him; a forearm capsule besides; clip `curtainAside`); faster, he barges (0.75). A
+  **wall** (`N.wall`) not yet open there: with a blade the act **cut** (1.25 s standing: the blade in at 1.9 m
+  and drawn to the ground in steps of `bladeStroke` 'slash', clip `clothSlash`, then through the slit);
+  without one he shoulders it at 0.3 of his pace. The same cloth (or the other curtain of its pair) is not his
+  business again for 2.5 s.
+- `tugCloth(sim, m)`: the cloth ahead held where a hand closes and hauled 0.7 m back and 0.6 m down in half a
+  second (`tearBetween`: off its rings, or ripped where it has none that give).
+- Vehicles: every car near a cloth is a box (`world.lineBoxes`) and its two mirrors are snags
+  (`world.lineSnags`, when it moves).
+- The walkers (`e.clothWalk`): from point to point of their route at their pace, turned to where they go.
+- You: at a walk your hand draws a curtain aside as a man's does (no arm drawn); running you barge.
+
+**Measured** (node; the machine shared with other work, so about twice what it does alone). The showcase `clothMarket` (24 cloths, 10 967 points, from its camera; test/clothCut.test.js prints it): the lines' step 3.5 ms on ultra (12 cloths simulated), 1.3 ms on medium (7 simulated, 17 swaying), 0.65 ms on lowest (3 simulated, 20 swaying, 1 still); all of it simulated for its first 1.5 s while it settles. A curtain of 416 points in a 3.6 m/s wind on its own: 0.5 ms a step at 2 small steps, 0.7 at 3, 1.0 at 4 (1.2–2.4 µs a point); in a world (the ground under it, the air's heat, the wind's field) about 2.5 µs a point at 3. EG's rope and garment (test/lines.test.js "cost") step no slower than before: 0.37 and 0.28 ms against 0.39–0.44 and 0.32–0.34 (that test's 1.5 ms bound fails when the machine is busy with other work; it passes alone).
 
 ## A voice of his or her own (PLAN3 EN)
 
