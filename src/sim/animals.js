@@ -14,7 +14,7 @@ import { groundAt as lookup } from './ground.js';
 import { routeStep } from './nav.js';
 import { timeOf } from './clock.js';
 import { weatherWind } from './wind.js';
-import { wake, wildThreat } from './animalLife.js';
+import { wake, wildThreat, catAtBay } from './animalLife.js';
 
 /** How each kind sleeps (sim/animalLife.js a.asleep): lying down, a snake coiled, a bird on its perch, a rabbit flat. */
 const SLEEP_ANIM = { feline: 'lie', ungulate: 'lie', fox: 'lie', snake: 'coil', bird: 'stand', rabbit: 'freeze', mouse: 'freeze', squirrel: 'stand' };
@@ -279,6 +279,7 @@ function think(sim, a, dt) {
   if (S.kind === 'fox') return foxThink(sim, a, S, dt);
   if (a.leap) return leapStep(sim, a, S, dt);
   if (a.tree) return treeStep(sim, a, S, dt);
+  if (catAtBay(sim, a)) return; // (a dog at it: at bay, arched, hissing: sim/animalLife.js)
   if (a.hunts && huntThink(sim, a, S, dt)) return;
   const t = senseNow(sim, a);
   const boom = !a.hunts ? loudNoise(sim, a) : null;

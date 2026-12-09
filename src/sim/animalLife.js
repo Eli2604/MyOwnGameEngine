@@ -463,6 +463,17 @@ export function petDogStep(sim, d, dt, move, GAITS, sensed, barking) {
     }
   }
   if (d.asleep) return void (d.anim = 'lie');
+  // a cat in its yard: it goes for it, barking (a while, then it loses interest); the cat stands at bay (catAtBay)
+  if (d.catT != null && now - d.catT > 40) d.catT = null;
+  const cat = d.catT == null || now - d.catT < 10 ? nearestCat(w, d, 9) : null;
+  if (cat) {
+    d.catT ??= now;
+    const dc = Math.hypot(cat.p[0] - d.p[0], cat.p[2] - d.p[2]);
+    if (dc > 2.2) move(sim, d, cat.p, GAITS.trot * 0.8, dt);
+    d.yaw = Math.atan2(cat.p[0] - d.p[0], cat.p[2] - d.p[2]);
+    if (dc < 4) barking();
+    return;
+  }
   // a sound heard: it looks, stands, ears up
   if (M?.heard && now - M.heard.t < 2.5) {
     d.yaw += Math.max(-0.08, Math.min(0.08, angTo(d, M.heard.p) * 0.3));
@@ -478,6 +489,41 @@ export function petDogStep(sim, d, dt, move, GAITS, sensed, barking) {
   if (Math.hypot(d.goal[0] - d.p[0], d.goal[2] - d.p[2]) > 0.5) move(sim, d, d.goal, GAITS.walk * 0.8, dt);
   else d.anim = d.restAnim ?? 'sit';
 }
+/** The nearest house cat awake and about within reach of c. */
+function nearestCat(w, c, reach) {
+  let best = null, bd = reach;
+  for (const a of w.animals ?? []) {
+    if (a.species !== 'cat' || a.dead || a.hidden || a.dormant || a.asleep || a.tree || (a.p[1] - c.p[1]) > 0.8) continue;
+    const d = Math.hypot(a.p[0] - c.p[0], a.p[2] - c.p[2]);
+    if (d < bd) (bd = d), (best = a);
+  }
+  return best;
+}
+/**
+ * A house cat with a dog come close (within 3.5 m, awake): it stands at bay, side-on, its back
+ * arched and its fur up, hissing (anim 'snarl': its mood's arch), facing the dog; true while it does.
+ */
+export function catAtBay(sim, a) {
+  if (a.species !== 'cat') return false;
+  const w = sim.world;
+  let dog = null, bd = 3.5;
+  for (const d of w.dogs ?? []) {
+    if (d.dead || d.asleep || d.cowerT > (w.time ?? 0)) continue;
+    const dist = Math.hypot(d.p[0] - a.p[0], d.p[2] - a.p[2]);
+    if (dist < bd && Math.abs(d.p[1] - a.p[1]) < 0.8) (bd = dist), (dog = d);
+  }
+  if (!dog) return false;
+  if (a.asleep) wake(a, w.time ?? 0);
+  a.yaw = Math.atan2(dog.p[0] - a.p[0], dog.p[2] - a.p[2]);
+  a.anim = 'snarl';
+  a.speed = 0;
+  a.bayT = w.time ?? 0;
+  if ((w.time ?? 0) >= (a.hissT ?? 0)) {
+    a.hissT = (w.time ?? 0) + 2.5;
+    emitSound(w, { pos: [a.p[0], a.p[1] + 0.3, a.p[2]], loudness_dB: 62, kind: 'hiss', source: a });
+  }
+  return true;
+}
 const angTo = (c, p) => {
   let a = Math.atan2(p[0] - c.p[0], p[2] - c.p[2]) - (c.yaw ?? 0);
   a = ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
@@ -490,7 +536,7 @@ const angTo = (c, p) => {
 export const hasMood = (c) => !!c.breed || ['feline', 'fox'].includes(SPECIES[c.species]?.kind);
 /** A sound's level at a creature's ears (dB): its loudness at 1 m less the spreading (20 log10 d). */
 export const levelAt = (n, p) => (n.dB ?? 60) - 20 * Math.log10(Math.max(1, Math.hypot(n.p[0] - p[0], n.p[1] - p[1], n.p[2] - p[2])));
-const HEAR_DB = 28; // under this at its ears it does not turn to it
+const HEAR_DB = 20; // under this at its ears it does not turn to it
 const BANG_DB = 98; // over this, a fright
 
 /**
@@ -558,7 +604,7 @@ export function moodStep(sim, c, now, dt, k = 1 - Math.exp(-dt * 5)) {
   if (c.hunting) anger = Math.max(anger, 0.35);
   if (anim === 'snarl') fear = Math.max(fear, 0.6); // (a cat at bay: afraid and angry both: the arched back)
   const joy = c.happyT != null && now - c.happyT < 1.5 ? 1 : c.mode === 'wild' && c.howlUntil > now ? 0.4 : 0;
-  const heardNow = M.heard && now - M.heard.t < 2.5 ? clamp01((M.heard.level - HEAR_DB) / 35) : 0;
+  const heardNow = M.heard && now - M.heard.t < 2.5 ? clamp01((M.heard.level - HEAR_DB) / 25) : 0;
   const stalking = anim === 'stalk' || (anim === 'crouch' && !c.fear);
   const alert = Math.max(heardNow, stalking ? 1 : 0, c.alert ? 0.8 : 0, anim === 'howl' ? 0.6 : 0);
   const rest = c.asleep ? 1 : anim === 'lie' || anim === 'sit' || anim === 'groom' ? 0.6 : 0;

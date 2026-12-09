@@ -192,6 +192,25 @@ test('the moods: a pet wags at you; a barking dog’s hackles and lips; a cat at
   assert.ok(calm.mood.eyes === 0 && calm.mood.droop > 0.6 && calm.mood.hackles < 0.05);
 });
 
+test('a dog at a cat: the cat stands at bay, arched, its fur up, hissing', () => {
+  const sim = valley([{ type: 'dog', params: { breed: 'shepherd', start: 'pet', side: 'blue' }, x: 30, z: 30 }, { type: 'animal', params: { species: 'cat', coat: 'black', range: 1, seed: 2 }, x: 35, z: 30 }], { day: 172, time: 10, clock: 'fixed' });
+  run(sim, 6);
+  const cat = sim.world.animals[0], d = sim.world.dogs[0];
+  assert.ok(Math.hypot(cat.p[0] - d.p[0], cat.p[2] - d.p[2]) < 3.6, 'the dog went for it');
+  assert.equal(cat.anim, 'snarl');
+  assert.ok(cat.mood.arch > 0.5 && cat.mood.hackles > 0.5, JSON.stringify(cat.mood));
+  assert.ok(sim.world.noises.some((n) => n.kind === 'hiss'));
+});
+
+test('a clock standing still keeps only the deep of sleep: a scene at 10 am awake, songbirds asleep at night', () => {
+  const day = valley([DEER(), { type: 'animal', params: { species: 'cat', range: 3, seed: 1 }, x: 20, z: 20 }], { day: 172, time: 10, clock: 'fixed' });
+  run(day, 2);
+  assert.ok(day.world.animals.every((a) => !a.asleep), 'awake at 10 am with the clock fixed');
+  const night = valley([{ type: 'animal', params: { species: 'songbird', count: 4, range: 4, seed: 1 }, x: 20, z: 20 }], { day: 80, time: 1, clock: 'fixed' });
+  run(night, 3);
+  assert.ok(night.world.animals.every((a) => a.asleep || a.air), 'birds roosting at night');
+});
+
 test('the scan is cheap and spread: every LIFE_EVERY s', () => {
   const sim = valley([DEER({ count: 8 }), WOLF(10, 10), WOLF(12, 10)], { day: 172, time: 6 });
   run(sim, 1);
