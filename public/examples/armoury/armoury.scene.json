@@ -1705,10 +1705,10 @@
      "style": "assault",
      "aggression": 0.7,
      "morale": 0.56,
-     "threatX": 12,
+     "threatX": 10,
      "threatZ": 0
     },
-    "x": 6,
+    "x": 11,
     "z": 5
    },
    {
@@ -3185,10 +3185,10 @@
      "style": "assault",
      "aggression": 0.7,
      "morale": 0.56,
-     "threatX": -12,
+     "threatX": -10,
      "threatZ": 0
     },
-    "x": 26,
+    "x": 21,
     "z": 5
    }
   ]

@@ -1573,8 +1573,8 @@ export const SCENARIOS = {
       ...['wizard', 'shaman', 'miner', 'climber', 'reveller', 'veteran', 'riot', 'crossbowman'].map((k, i) => ({ type: 'portrait', params: { kit: k, seed: 20 + i, facing: 0, expressions: 'calm', every: 8 }, x: 5.5 + i * 3, z: 15.5 })),
       ...['crusader', 'samuraiPair', 'standard', 'viking'].map((k, i) => ({ type: 'portrait', params: { kit: k, seed: 40 + i, facing: 0, expressions: 'calm', every: 8 }, x: 8 + i * 5.3, z: 12 })),
       { type: 'wall', params: { length: 30, height: 1.1, thickness: 0.4, material: 'stone' }, x: 16, z: 1 },
-      armourySquad('blue', 'Lions', ['crusader', 'crusader', 'halberdier', 'standard'], 6, 5, 12),
-      armourySquad('red', 'Ravens', ['viking', 'raider', 'raider', 'flemish'], 26, 5, -12),
+      armourySquad('blue', 'Lions', ['crusader', 'crusader', 'halberdier', 'standard'], 11, 5, 10),
+      armourySquad('red', 'Ravens', ['viking', 'raider', 'raider', 'flemish'], 21, 5, -10),
     ],
   },
   droneCamp: {

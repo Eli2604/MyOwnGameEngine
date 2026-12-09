@@ -53,10 +53,12 @@ export default {
     // (kitted as an example of the Agent tab: its kit, its archetype, its looks over his sculpt's)
     const X = KIT_EXAMPLES[p.kit];
     if (X) {
-      const arch = X.archetype === 'soldier' ? 'civilian' : X.archetype;
-      looks = sculptedLooks(arch, X.looks ?? {});
+      // (a civilian's clothes by patterns, his outfit their colours: his low meshes and the crowd far off in them, not
+      // the soldier's camouflage; an archetype's own: a knight's, a magician's)
+      const D = X.archetype === 'soldier' ? dressedAs(X.kit?.gear?.feet === 'climbing' ? 'climber' : 'home', k) : null;
+      looks = D ? { ...D.looks, ...(X.looks ?? {}) } : sculptedLooks(X.archetype, X.looks ?? {});
       kit = JSON.parse(JSON.stringify(X.kit));
-      outfit = null;
+      outfit = D ? D.outfit : null;
     }
     const list = (s) => String(s ?? '').split(/[ ,]+/).filter(Boolean);
     const HAIR = { short: [0.03, 0.2], long: [0.2, 0.3], ponytail: [0.24, 0], cropped: [0.012, 0] };
@@ -83,7 +85,8 @@ export default {
     };
     return {
       prims: [],
-      enemies: [{ p: [0, 0, 0], name: X ? X.name : `Sitter ${k}`, actor: { act: 'pose', delay: 0, target: [0, 1.6, 2], portrait }, guardCtl: true, loadout: X ? PRIMARY[kit.primary]?.loadout ?? 'rifle' : 'unarmed', kit, looks, archetype: X ? (X.archetype !== 'soldier' ? X.archetype : undefined) : SCULPTS[p.dress] && p.dress !== 'soldier' ? p.dress : undefined, ...(p.woman ? { body: { preset: 'woman' } } : {}) }],
+      // (a kitted sitter: neutral, no side's enemy, ai/sides.js)
+      enemies: [{ p: [0, 0, 0], ...(X ? { side: 'neutral' } : {}), name: X ? X.name : `Sitter ${k}`, actor: { act: 'pose', delay: 0, target: [0, 1.6, 2], portrait }, guardCtl: true, loadout: X ? PRIMARY[kit.primary]?.loadout ?? 'rifle' : 'unarmed', kit, looks, archetype: X ? (X.archetype !== 'soldier' ? X.archetype : undefined) : SCULPTS[p.dress] && p.dress !== 'soldier' ? p.dress : undefined, ...(p.woman ? { body: { preset: 'woman' } } : {}) }],
     };
   },
 };
