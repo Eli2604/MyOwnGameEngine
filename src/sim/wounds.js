@@ -11,6 +11,7 @@ import { boatShot } from './boats.js';
 import { cellsShot } from './batteries.js';
 import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { armourPen, armourDamageK } from '../ai/loadout.js';
+import { headPen, shieldStrike } from '../ai/agentKit.js';
 import { bleedIntoWater, BLOOD } from './bloodWater.js';
 import { waterSurfaceAt } from './stirrers.js';
 import { rayAnimal, hurtAnimal } from './fear.js';
@@ -114,12 +115,42 @@ export const WEAPONS = {
   shard: { dmg: 0.55, pen: 0, penHelmet: 0, bleed: 1.5 }, // a shard of glass held as a knife (sim/glassHurt.js shardStab: × its size, dmgK) // a deep cut by broken glass (sim/glassHurt.js: × what got through, dmgK)
   fragment: { dmg: 0.5, pen: 0.1, penHelmet: 0.25, bleed: 1 },
   arrow: { dmg: 1, pen: 0.05, penHelmet: 0.2, bleed: 1.2 },
+  // the hand weapons of the Agent tab (ai/agentKit.js HAND_WEAPONS; PLAN3 EV): blades cut and bleed, points go
+  // deep, axes chop, maces and hammers bruise and break through plate as a blow (their pen), bolts as arrows harder
+  dagger: { dmg: 0.8, pen: 0.04, penHelmet: 0.02, bleed: 1.8 },
+  shortsword: { dmg: 0.9, pen: 0.03, penHelmet: 0.06, bleed: 1.9 },
+  twoHander: { dmg: 1.2, pen: 0.06, penHelmet: 0.15, bleed: 2.2 },
+  sabre: { dmg: 0.9, pen: 0.02, penHelmet: 0.05, bleed: 2.1 },
+  rapier: { dmg: 0.85, pen: 0.05, penHelmet: 0.03, bleed: 1.6 },
+  wakizashi: { dmg: 0.85, pen: 0.02, penHelmet: 0.04, bleed: 2 },
+  gladius: { dmg: 0.95, pen: 0.04, penHelmet: 0.05, bleed: 2 },
+  spear: { dmg: 1, pen: 0.08, penHelmet: 0.08, bleed: 1.9 },
+  bannerSpear: { dmg: 1, pen: 0.08, penHelmet: 0.08, bleed: 1.9 },
+  pike: { dmg: 1.05, pen: 0.1, penHelmet: 0.1, bleed: 1.9 },
+  halberd: { dmg: 1.3, pen: 0.2, penHelmet: 0.3, bleed: 2 },
+  handAxe: { dmg: 0.9, pen: 0.05, penHelmet: 0.12, bleed: 1.8 },
+  battleAxe: { dmg: 1.15, pen: 0.1, penHelmet: 0.22, bleed: 2 },
+  warAxe: { dmg: 1.35, pen: 0.18, penHelmet: 0.35, bleed: 2.2 },
+  goedendag: { dmg: 1.2, pen: 0.3, penHelmet: 0.4, bleed: 1.1 },
+  mace: { dmg: 1.05, pen: 0.35, penHelmet: 0.45, bleed: 0.7 },
+  warHammer: { dmg: 1.1, pen: 0.45, penHelmet: 0.55, bleed: 0.8 },
+  bolt: { dmg: 1.2, pen: 0.12, penHelmet: 0.3, bleed: 1.3 },
 };
 const weaponOf = (kind) => WEAPONS[kind === 'bullet' ? 'rifle' : kind] ?? WEAPONS.rifle;
 
-/** Did armour stop it? (torso: the plates; head: the helmet, if still on) */
+/**
+ * Did armour stop it? (torso: the plates; head: the helmet, if still on.) First his armour layers and his headgear
+ * as the Agent tab chose them (ai/agentKit.js: m.gearArmour, the chance a blow of the kind gets through every layer
+ * at the zone; m.headgear's), then his loadout's.
+ */
 export function armourStops(e, zone, kind, rand = simRandom) {
   const W = weaponOf(kind);
+  const G = e.gearArmour?.[zone];
+  if (G && rand() > (G.pen[kind === 'bullet' ? 'rifle' : kind] ?? G.pen.rifle ?? 1)) return true;
+  if (zone === 'head' && e.headgear && !e.helmetOff) {
+    const p = headPen(e.headgear, kind);
+    if (p != null) return rand() > p;
+  }
   // (a level from his loadout, ai/loadout.js ARMOUR: a soft vest, heavy armour with side plates and
   // shoulders; 'plates' or a plain e.armour: the plate carrier, the weapon's pen as it is)
   const lvl = e.armourLevel;
@@ -157,11 +188,24 @@ export function wound(sim, e, zone, kind, p, dir, opts = {}) {
   if (zone === 'head' && kind !== 'knife' && kind !== 'fist' && headcamStrike(e, p)) w.events.push({ type: 'radioHit', pos: p.slice(), time: w.time, name: 'headcam' });
   // (a blade put in where the armour is not: opts.underArmour)
   // (a round with little left, off a wall or through one: a plate or a helmet stops it as a pistol round)
-  const dmgK = opts.dmgK ?? 1;
-  if (!opts.underArmour && armourStops(e, zone, dmgK < 0.5 && kind !== 'knife' ? 'pistol' : kind, () => sim.rand())) {
+  let dmgK = opts.dmgK ?? 1;
+  // his shield (ai/agentKit.js shieldStrike, PLAN3 EV): a missile from his front meets it by its angle and its stuff
+  // (sim/ballistics.js resolveImpact): it glances, sticks, or comes through with what it has left
+  if (e.shield?.kind && dir && !opts.underArmour && !opts.noShield) {
+    const S = shieldStrike(e, zone, kind, dir, { v: opts.v ?? null, E: opts.E ?? null, rand: () => sim.rand() });
+    if (S && S.outcome !== 'through') {
+      e.lastHitT = w.time;
+      w.events.push({ type: 'shieldHit', pos: p.slice(), time: w.time, name: e.shield.kind, outcome: S.outcome, kind });
+      return { stopped: true, shield: S.outcome };
+    }
+    if (S) dmgK *= Math.max(0.1, Math.min(1, S.k ?? 1));
+  }
+  // (his armour layers meet a cut too: mail where the plates are not; the takedown's knife at the neck goes past them)
+  const layered = opts.underArmour && !opts.bare && e.gearArmour?.[zone];
+  if ((!opts.underArmour || layered) && armourStops(e, zone, dmgK < 0.5 && kind !== 'knife' ? 'pistol' : kind, () => sim.rand())) {
     sim.ai?.damage(e, kind === 'knife' ? 2 : 6 * W.dmg);
     e.lastHitT = w.time;
-    w.events.push({ type: 'armourHit', pos: p.slice(), time: w.time, name: zone === 'head' ? 'helmet' : 'plate' });
+    w.events.push({ type: 'armourHit', pos: p.slice(), time: w.time, name: zone === 'head' ? 'helmet' : e.gearArmour?.[zone] ? e.gearArmour[zone].layers.at(-1) : 'plate' });
     return { stopped: true };
   }
   e.wounds ??= {};
@@ -177,9 +221,9 @@ export function wound(sim, e, zone, kind, p, dir, opts = {}) {
   if (zone === 'armL' || zone === 'armR') e.canFire = false; // a hand that cannot hold the rifle
   const legs = (e.wounds.legL ?? 0) + (e.wounds.legR ?? 0);
   e.speedFactor = legs >= 2 || (e.wounds.legL && e.wounds.legR) ? 0.18 : legs ? 0.45 : 1;
-  e.crawling = !!(e.wounds.legL && e.wounds.legR);
-  // (what got through his armour there still does less: ai/loadout.js armourDamageK)
-  sim.ai?.damage(e, (kind === 'arrow' ? Z.arrow : Z.bullet * W.dmg) * armourDamageK(e.armourLevel, zone) * (radio ? 0.6 : 1) * dmgK);
+  e.crawling = !!(e.wounds.legL && e.wounds.legR) || !!e.limbs?.crawl;
+  // (what got through his armour there still does less: ai/loadout.js armourDamageK; his layers' padding too)
+  sim.ai?.damage(e, (kind === 'arrow' || kind === 'bolt' ? Z.arrow * (kind === 'bolt' ? 1.2 : 1) : Z.bullet * W.dmg) * armourDamageK(e.armourLevel, zone) * (e.gearArmour?.[zone]?.dmg ?? 1) * (radio ? 0.6 : 1) * dmgK);
   // the spray behind the wound, onto whatever is there
   splatter(sim, p, dir, (zone === 'head' ? 2.2 : zone === 'torso' ? 1.6 : 1) * (kind === 'knife' ? 0.6 : 1));
   w.events.push({ type: 'enemyHit', pos: p.slice(), time: w.time, name: zone, ...(e.isPlayer ? {} : { voice: voiceOf(e), vs: vocalState(e) }) });

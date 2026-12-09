@@ -33,6 +33,7 @@
 import { HANDLING } from './weapons.js';
 import { normalizeAttach, attachEffects, GUN_KINDS } from './attachments.js';
 import { bodyStats, AVG } from '../sim/body.js';
+import { normalizeGear, gearItems, applyGear } from './agentKit.js';
 
 export const BODY_KG = 80; // the man himself
 export const UNIFORM_KG = 4; // uniform, boots, belt
@@ -57,6 +58,23 @@ export const PRIMARY = {
   gladius: { label: 'Gladius (a short sword) and pilum', kg: 3.2, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'gladius' },
   // a machete: cuts a way through the undergrowth (sim/undergrowth.js), a blade in a fight too
   machete: { label: 'Machete (cuts through undergrowth)', kg: 0.6, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'machete' },
+  // the hand weapons the Rig's Agent tab offers (ai/agentKit.js HAND_WEAPONS; PLAN3 EV): each a blade in his hands as the
+  // swords are (ai/soldier.js swordFight; drawn by operator/rig.js setSword, operator/kitGear.js weaponModel)
+  dagger: { label: 'Dagger (a fighting knife)', kg: 0.4, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'dagger' },
+  shortsword: { label: 'Short sword (an arming sword)', kg: 1.0, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'shortsword' },
+  twoHander: { label: 'Two-handed sword (zweihänder)', kg: 3.2, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'twoHander' },
+  sabre: { label: 'Sabre', kg: 1.0, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'sabre' },
+  rapier: { label: 'Rapier', kg: 1.1, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'rapier' },
+  wakizashi: { label: 'Wakizashi', kg: 0.7, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'wakizashi' },
+  handAxe: { label: 'Hand axe', kg: 0.9, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'handAxe' },
+  battleAxe: { label: 'Battle axe', kg: 1.6, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'battleAxe' },
+  warAxe: { label: 'War axe (Dane axe)', kg: 2.2, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'warAxe' },
+  bannerSpear: { label: 'Spear with a banner', kg: 2.4, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'bannerSpear' },
+  halberd: { label: 'Halberd', kg: 3.0, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'halberd' },
+  goedendag: { label: 'Goedendag', kg: 2.5, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'goedendag' },
+  mace: { label: 'Flanged mace', kg: 1.4, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'mace' },
+  warHammer: { label: 'War hammer', kg: 1.6, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'warHammer' },
+  crossbow: { label: 'Crossbow (bolts)', kg: 4.5, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'crossbow' },
 };
 export const SIDEARM = {
   carbine: { label: 'Compact carbine (9 mm, across the back)', kg: 2.2, mag: { rounds: 20, kg: 0.3 }, mags: 2, arms: 'secondary' },
@@ -151,6 +169,9 @@ export const KIT_FIELDS = {
   drybag: { bool: true, label: 'Dry bag (diving: weapon sealed, pack towed)' },
   weights: { min: 0, max: 6, step: 1, label: 'Dive weights (kg of lead)' },
   diveWorn: { bool: true, label: 'Diving kit worn (else in the backpack)' },
+  // what the Rig's Agent tab chooses beyond the loadout (ai/agentKit.js normalizeGear: a shield, armour layers, a
+  // mantle, tools, footwear, a wand, headgear and masks, limbs; PLAN3 EV): one object, edited there, not in the Gear tab
+  gear: { obj: true, label: 'Kit (the Agent tab: shield, armour, mantle, tools, head, feet, limbs)' },
 };
 
 /** A rifleman's kit: the reference load (mobility() 1.0 on the AI's speeds). */
@@ -229,6 +250,10 @@ export function fullKit(role = 'rifleman', over = {}) {
   // (the flame gun's tanks are on his back: no pack with them)
   if (k.primary === 'flamer' && k.pack !== 'none' && !over?.pack) k.pack = 'none';
   if (!BREATHER[k.breather]) k.breather = 'none';
+  // (the Agent tab's kit: kept compact, none chosen no key)
+  const gear = normalizeGear(k.gear);
+  if (gear) k.gear = gear;
+  else delete k.gear;
   // (diving kit with no pack to go in, or more than his pack has room for: he has to wear it)
   if (!k.diveWorn) {
     const st = diveStowage(k);
@@ -298,6 +323,8 @@ export function kitMass(kit) {
   add((BREATHER[k.breather]?.label ?? '') + inPack, BREATHER[k.breather]?.kg ?? 0);
   for (const f of Object.keys(DIVE_FLAT)) if (k[f]) add(DIVE_FLAT[f].label + inPack, DIVE_FLAT[f].kg);
   add(`${k.weights} kg dive weights${inPack}`, k.weights ?? 0);
+  // (the Agent tab's kit: a shield, armour layers, a mantle, tools, headgear, footwear: ai/agentKit.js)
+  for (const [label, kg] of gearItems(k.gear)) items.push([label, kg]);
   add('Uniform, boots, belt', UNIFORM_KG);
   const total = items.reduce((s, [, kg]) => s + kg, 0);
   return { total: +total.toFixed(2), carry: +(total - P.kg - UNIFORM_KG).toFixed(2), items };
@@ -393,6 +420,8 @@ export function applyKit(m) {
   // (a ghillie suit: hard to see, still and in the green: ai/perception.js noticeRate camo)
   if (K.ghillie) m.camo ??= 0.7;
   if (K.primary === 'none') m.noKnife ??= !K.knife;
+  // (the Agent tab's kit on him: armour layers, headgear, a shield, his limbs, tools: ai/agentKit.js)
+  applyGear(m, K);
   return m;
 }
 

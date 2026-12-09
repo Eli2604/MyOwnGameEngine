@@ -79,6 +79,9 @@ export const DISCIPLINES = {
       thrust: { label: 'Thrusts', tier: 2, acts: ['thrust'], requires: ['guard'] },
       parry: { label: 'Parries', tier: 3, acts: ['parry'], requires: ['guard'] },
       quickDraw: { label: 'The quick draw (iaijutsu)', tier: 4, acts: ['quickDraw'], requires: ['cut'] },
+      // (the Agent tab's kit, PLAN3 EV: ai/agentKit.js HAND_WEAPONS throw and dual)
+      throwBlade: { label: 'Throwing a blade (a dagger, a hand axe, a spear)', tier: 3, acts: ['throwBlade'], requires: ['cut'] },
+      dualWield: { label: 'Two weapons at once (two short swords, katana and wakizashi, sword and dagger)', tier: 4, acts: ['dualWield'], requires: ['parry'] },
     },
   },
   swim: {

@@ -91,6 +91,7 @@ import { mountSoundtrack } from '../editor/soundtrackPanel.js';
 import GUI from 'lil-gui';
 import { routeToggleButton } from '../ui/routeToggle.js';
 import { mk } from '../ui/dom.js';
+import { lifeOf } from '../operator/faceAnim.js';
 
 /* Layout: full-bleed field; tabbed control panel docked left; FPS readout top-right; build progress centered */
 const CSS = `
@@ -254,6 +255,15 @@ const CSS = `
 #modebar .rig-fps b.g{color:#8fb36a}#modebar .rig-fps b.y{color:#d9a441}#modebar .rig-fps b.r{color:#d4553b}
 #modebar .rig-fps canvas,#modebar .rig-fps [data-id="fpsT"]{display:none}
 body[data-mode="rig"] #editHint{display:none}
+.rigst .agKit{margin-top:8px;border-top:1px solid rgba(255,255,255,.08);padding-top:6px}
+.rigst .agKitGroup{margin:2px 0;padding:2px 0}
+.rigst .agKitGroup>summary{cursor:pointer;list-style:revert}
+.rigst .agKitGrid{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}
+.rigst .agKitGrid .sl.ag{grid-template-columns:1fr auto}
+.rigst .agKitRow{display:flex;gap:6px;align-items:center}
+.rigst .agKitRow .sl.ag{flex:1}
+.rigst .agKitTattoo{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:4px;margin:3px 0;border-radius:4px;background:rgba(255,255,255,.04)}
+.rigst .agKitTattoo .sl.ag{flex:1 1 45%}
 .rigst .agStatus{font-size:12px;padding:4px 6px;border-radius:4px;background:rgba(143,179,106,.15);color:#cfe3b8}
 .rigst .agStatus.saving{background:rgba(217,164,65,.18);color:#ffd27a}
 .rigst .agStatus.failed,.rigst .agStatus.none{background:rgba(212,85,59,.15);color:#f2b8a8}
@@ -1015,6 +1025,8 @@ export function mountRig(root, opts = {}) {
     }
     update(dt) {
       const d = this.d, f = this.fig, g = f.group;
+      // (his looks' life: freckles, a blind eye, bruises, as the world shows them: operator/faceAnim.js lifeOf; the Agent tab's skin)
+      if (this.looks && f.setLife && f.detail !== false) f.setLife(lifeOf({ looks: this.looks, wounds: this.wounds }, performance.now() / 1000));
       if (this.patrol && !d.dead && MOVING[f.state] && f.shown === f.state) {
         const tgt = this.patrol.pts[this.patrol.i];
         const dx = tgt[0] - d.p[0], dz = tgt[2] - d.p[2], dist = Math.hypot(dx, dz);
@@ -1228,6 +1240,7 @@ export function mountRig(root, opts = {}) {
   for (const r of ROLE_KEYS) $('loRole').appendChild(Object.assign(document.createElement('option'), { value: r, textContent: ROLES[r].label }));
   const LO_LABELS = { primary: KIT_PRIMARY, sidearm: SIDEARM, pack: PACK, armour: ARMOUR, radio: RADIO, medkit: MEDKIT, breather: BREATHER };
   for (const [key, F] of Object.entries(KIT_FIELDS)) {
+    if (F.obj) continue; // (the Agent tab's kit: rig/agentPanel.js)
     const lab = document.createElement('label');
     lab.className = 'sl';
     const name = Object.assign(document.createElement('span'), { textContent: F.label.replace(/ \(.*\)$/, '') });
@@ -1293,7 +1306,7 @@ export function mountRig(root, opts = {}) {
     if (document.activeElement !== $('loRole')) $('loRole').value = e.role ?? 'rifleman';
     for (const [k, F] of Object.entries(KIT_FIELDS)) {
       const c = loCtl[k];
-      if (document.activeElement === c) continue;
+      if (!c || document.activeElement === c) continue;
       if (F.bool) c.checked = !!kit[k];
       else c.value = kit[k];
       if (loCtl[k + 'O']) loCtl[k + 'O'].textContent = String(kit[k]);
@@ -1446,6 +1459,23 @@ export function mountRig(root, opts = {}) {
       for (const t of gearTargets()) wearKit(t, { ...currentKit(t), sidearm: k });
       onChange();
     },
+    // the Agent tab's kit (PLAN3 EV: rig/agentPanel.js drawKit): his kit as it is on him, and a new one put on him (the
+    // figure made again where the primary needs it: wearKit), drawn at once (the live preview)
+    kit: () => (selected ? currentKit(selected) : null),
+    setKit: (k) => {
+      if (!selected) return;
+      wearKit(selected, k);
+      onChange();
+    },
+    // (what his kit costs on him: its pieces and their triangles, the time to put it on)
+    kitStats: () => {
+      const K = selected?.fig?.kitGear;
+      if (!K) return null;
+      let tris = 0;
+      for (const p of [...K.parts, ...K.cloth]) p.traverse((m) => m.isMesh && (tris += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3));
+      return { pieces: K.parts.length + K.cloth.length, tris: Math.round(tris), ms: selected.fig.kitMs ?? null };
+    },
+    openTab: (t) => clickTab(t),
     setLooks: (L) => {
       // (kept on him: a new figure, after a change of loadout or of what he is deployed as, wears them too)
       if (!selected) return;

@@ -66,6 +66,37 @@ export const armedLook = (o, id) => (o.loadout != null && o.loadout !== 'unarmed
  * darker, as the full figure's uniform recoloured looks from afar; his hair).
  */
 export function figureLook(o) {
+  const look = outfitLook(o);
+  return o.kit?.gear ? kitLook(look, o.kit.gear) : look;
+}
+/** (the metals of the Agent tab's armour, sRGB: ai/agentKit.js ARMOUR_METALS) */
+const KIT_METAL = { steel: [0.66, 0.68, 0.7], iron: [0.37, 0.38, 0.4], blackened: [0.16, 0.16, 0.18], bronze: [0.69, 0.54, 0.29], gilt: [0.79, 0.64, 0.29] };
+/**
+ * What the Agent tab's kit makes of a look far off (PLAN3 EV; the silhouette kept at every rung): his shield on his
+ * arm, a cloak or a mantle as the coat's skirts in its colour, a surcoat or a tabard his body's colour, a helm's metal
+ * or a hat's felt on his head (a brim), a hood up, a balaclava dark; plate or mail with nothing over it his body's metal.
+ */
+export function kitLook(look, G) {
+  const L = { ...look };
+  const metal = lin(KIT_METAL[G.metal] ?? KIT_METAL.steel);
+  if (G.shield && G.shield !== 'none') L.flags |= FIG_FLAG.shield;
+  if (G.over === 'cloak' || G.over === 'mantle') {
+    L.flags |= FIG_FLAG.coat;
+    if (G.overColour) L.extra = hex(G.overColour);
+    if (G.over === 'cloak' && G.overColour) L.cloth = hex(G.overColour);
+  } else if ((G.over === 'surcoat' || G.over === 'tabard') && G.overColour) L.cloth = hex(G.overColour);
+  else if (Array.isArray(G.armour) && (G.armour.includes('breastplate') || G.armour.includes('mail') || G.armour.includes('lamellar'))) L.cloth = metal;
+  if (Array.isArray(G.armour) && G.armour.includes('plateLegs')) L.legs = metal;
+  if (G.head === 'greatHelm' || G.head === 'nasal' || G.head === 'military') L.head = G.head === 'military' ? lin([0.3, 0.32, 0.26]) : metal;
+  else if (G.head === 'hat') (L.head = lin([0.12, 0.1, 0.09])), (L.flags |= FIG_FLAG.brim);
+  else if (G.head === 'cap') L.head = lin([0.2, 0.21, 0.23]);
+  else if (G.head === 'hood') (L.flags |= FIG_FLAG.hood), (L.head = G.overColour ? hex(G.overColour) : L.head);
+  if (G.face === 'balaclava' || G.face === 'gasMask') L.head = lin([0.06, 0.06, 0.07]);
+  if (G.feet === 'barefoot' || G.feet === 'sandals') L.flags |= FIG_FLAG.bare;
+  return L;
+}
+/** A look by the outfit (figureLook's, before the kit). */
+function outfitLook(o) {
   const id = o.outfit?.id ?? (o.role === 'police' ? 'police' : o.role === 'riot' ? 'riotPolice' : o.rioter ? 'rioter' : 'civilian');
   const cloth = o.outfit?.cloth ?? o.cloth ?? [0.3, 0.3, 0.3];
   const L = o.looks;

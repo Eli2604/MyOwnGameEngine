@@ -73,6 +73,7 @@ import { beardShell } from './faceRig.js';
 import { attachHair } from './hairGroom.js';
 import { attachCloth, drapedPiece } from './clothFigure.js';
 import { templateGarment } from '../sim/clothPattern.js';
+import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame } from './kitGear.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { people, RUNG, rungAllows, peopleTier } from '../render/people.js';
 import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton } from '../sim/body.js';
@@ -5284,6 +5285,19 @@ export function jewelMeshes(kinds, metal = 'gold') {
         if (k === 'studs') put('head', new THREE.SphereGeometry(0.0028, 8, 6), at);
         else put('head', new THREE.TorusGeometry(0.0075, 0.0011, 5, 20), at, P.H.x);
       }
+    } else if (k === 'bracelet') {
+      // (round his left wrist, along the forearm's way)
+      const a = REST.foreArmL, b = REST.handL;
+      const at = a.clone().lerp(b, 0.9);
+      put('foreArmL', new THREE.TorusGeometry(0.036, 0.0035, 6, 28), at.toArray(), b.clone().sub(a).toArray());
+    } else if (k === 'nose' || k === 'brow' || k === 'lip') {
+      // piercings (the Agent tab, PLAN3 EV): a ring through the left nostril, a bar through the right brow, a ring at
+      // the lip's left corner
+      if (k === 'nose') put('head', new THREE.TorusGeometry(0.0055, 0.001, 5, 16), headToFig(0.014, -0.034, 0.104), P.H.x);
+      else if (k === 'brow') {
+        put('head', new THREE.SphereGeometry(0.0022, 8, 6), headToFig(-0.04, 0.038, 0.088));
+        put('head', new THREE.SphereGeometry(0.0022, 8, 6), headToFig(-0.046, 0.026, 0.087));
+      } else put('head', new THREE.TorusGeometry(0.005, 0.001, 5, 16), headToFig(0.017, -0.062, 0.092), P.H.x);
     } else if (k === 'ring' || k === 'ringR') {
       const H = SC.HANDS[k === 'ring' ? 1 : 0];
       const R = SC.P.R;
@@ -6024,6 +6038,8 @@ export class OperatorFigure {
     const SKIN = { light: [0.88, 0.7, 0.6], medium: [0.8, 0.58, 0.45], tan: [0.66, 0.46, 0.33], dark: [0.38, 0.25, 0.18] };
     if (U.uSkin) U.uSkin.value = L && SKIN[L.skin] ? [...SKIN[L.skin], 1] : [0, 0, 0, 0];
     if (U.uTattoo) U.uTattoo.value = L?.tattoos ? 1 : 0;
+    // his tattoos placed and scaled from a design or a picture (the Agent tab's marks: operator/kitGear.js tattooArt)
+    tattooArt(this, L?.marks ?? null);
     // his face's own (garment.js faceOf: brows, lips, stubble, eyes' colour, the jaw and nose), from his seed
     const Fc = faceOf(L?.seed ?? L?.name ?? (this.faceSeed ??= ++FACE_SEED), L ?? {});
     if (U.garment) (U.garment.uFace.value = Fc.face), (U.garment.uFace2.value = Fc.face2), (U.garment.uHair.value = Fc.hair), (U.garment.uBuild.value = Fc.build);
@@ -6106,15 +6122,31 @@ export class OperatorFigure {
    * samurai's; null: none): held as the knife is (the grip in the right fist, the blade out of the
    * top of it), a two-handed grip's length of hilt below.
    */
-  setSword(kind = null) {
-    if (this.sword?.userData.kind === kind) return this;
+  setSword(kind = null, o = {}) {
+    // (the hand it is in, a spear's banner: the Agent tab's, PLAN3 EV)
+    const hand = o.hand === 'left' ? 'L' : 'R';
+    const key = `${kind}|${hand}|${o.banner ?? ''}`;
+    if (this.sword?.userData.key === key || (!kind && !this.sword)) return this;
     if (this.sword) {
       this.sword.parent?.remove(this.sword);
       this.sword = null;
     }
     if (!kind) return this;
+    // the Agent tab's hand weapons (operator/kitGear.js weaponModel: a dagger, a sabre, axes, a halberd, a mace...; a pike in
+    // the fist of one who is not a phalangite, whose sarissa is his outfit's)
+    const made = kind === 'pike' && this.outfit === 'phalangite' ? null : weaponModel(kind, { banner: o.banner });
+    if (made) {
+      made.userData.key = key;
+      const T = gripFrame(this, hand);
+      made.position.copy(T.p);
+      made.quaternion.copy(T.q);
+      this.bones['hand' + hand].add(made);
+      this.sword = made;
+      return this;
+    }
     const g = new THREE.Group();
     g.userData.kind = kind;
+    g.userData.key = key;
     const steel = mat('steel', { color: '#c9ccd0', rough: 0.22 });
     const dark = mat('leather', { color: kind === 'katana' ? '#1a1418' : '#3a2a1c', rough: 0.75 });
     const gold = mat('brass', { color: '#8a6a2a', rough: 0.4 });
@@ -6195,10 +6227,11 @@ export class OperatorFigure {
       add(new THREE.BoxGeometry(0.044, 0.82, 0.006), steel, 0.48);
       add(new THREE.ConeGeometry(0.022, 0.06, 4), steel, 0.92).rotation.y = Math.PI / 4;
     }
-    const T = this.A.knifeHand;
+    // (in the hand chosen: the left the right's mirror, operator/kitGear.js gripFrame)
+    const T = gripFrame(this, hand);
     g.position.copy(T.p);
     g.quaternion.copy(T.q);
-    this.bones.handR.add(g);
+    this.bones['hand' + hand].add(g);
     this.sword = g;
     return this;
   }
@@ -6649,6 +6682,8 @@ export class OperatorFigure {
     }
     // (and his body's fit: the clip's own hips, weapon and limbs back: setBody)
     if (this.bodyRaw?.on) this.unfitPose();
+    // (and his kit's pose over the clip: the shield's grip, a dead arm, a stiff leg: operator/kitGear.js kitPose)
+    if (this.kitBent) kitUnpose(this);
     const bend = (b, q) => {
       b.quaternion.premultiply(q);
       this.bent.push([b, q.clone().invert()]);
@@ -6777,6 +6812,9 @@ export class OperatorFigure {
     if (roped) this.updateRope(fast);
     // a pose laid over the clip (setIKPose): the torso leant, the hands and feet put on their points
     if (this.ikPose) this.applyIKPose();
+    // the Agent tab's kit over his clip (operator/kitGear.js): a blade sheathed or drawn, the shield's grip in his left
+    // hand, a dead arm hanging, a stiff leg, the crutch
+    if (this.kitGear) kitPose(this);
     // the kit worn on his back and chest kept on it wherever the pose bends his back (operator/kitFollow.js)
     followKit(this, trunk);
     // (what he carries of the 📦 Objects library: his hands on it, objects/carry.js)
@@ -6784,6 +6822,8 @@ export class OperatorFigure {
     this.updateFace(dt);
     // (his groomed hair: its level of detail, the wind and his motion, the weather: operator/hairGroom.js)
     this.hair?.update(dt);
+    // (under a helmet, a hood, a balaclava: none of it)
+    if (this.kitGear?.hidesHair) kitHair(this);
     // (his clothes by patterns: baked or live by distance and tier, the weather: operator/clothFigure.js)
     this.cloth?.update(dt);
   }
@@ -6879,6 +6919,8 @@ export class OperatorFigure {
     const jk = this.looks?.jewellery ?? null;
     if (jk !== this.jewelKey) this.setJewellery(jk);
     if (this.jewels && this.jewels.visible !== A.jewel) this.jewels.visible = A.jewel;
+    // (the kit's small things: the close and near rungs, operator/kitGear.js)
+    if (this.kitGear) kitLadder(this);
   }
   /** His bruises (this.bruises [{ zone: head, torso, armL, armR, legL, legR, age 0 fresh .. 1 old }]) in the scars' slots left free (skinShader.js: a width < 0). */
   showBruises() {
@@ -7371,6 +7413,10 @@ export class OperatorFigure {
       const sp = this.parts.sidePistol;
       if (!police && sp?.parent === this.bones.hips && !sp.userData.pivot) sp.visible = false;
     } else if (this.sheath) this.sheath.visible = true; // (the rest of his kit: setLoadout's)
+    // (a phalangite's sarissa is his outfit's: none in his fist as well)
+    if (id === 'phalangite' && this.sword?.userData.kind === 'pike') (this.sword.parent?.remove(this.sword), (this.sword = null));
+    // (what the Agent tab's kit has of its own hides the outfit's: its helm under a chosen hat, its shield: operator/kitGear.js)
+    kitCover(this, true);
     return id;
   }
 
@@ -7794,8 +7840,8 @@ export class OperatorFigure {
     const flags = {};
     // the primary on the weapon bone (the flame gun and bare hands need a figure made with them)
     const want = KIT_PRIMARY[k.primary]?.rig ?? 'rifle';
-    // a sword (a knight's, a samurai's): in his hands (setSword)
-    this.setSword(KIT_PRIMARY[k.primary]?.sword ?? null);
+    // a sword (a knight's, a samurai's): in his hands (setSword); the Agent tab's hand weapons too, in the hand chosen
+    this.setSword(KIT_PRIMARY[k.primary]?.sword ?? null, { hand: k.gear?.hand, banner: k.gear?.banner });
     this.needsRebuild = (want === 'torch') !== (this.loadout === 'torch') || (want === 'unarmed') !== (this.loadout === 'unarmed');
     if (!this.needsRebuild && want !== 'torch' && want !== 'unarmed') this.setPrimary(want);
     flags.primary = this.needsRebuild ? this.loadout : want;
@@ -8009,6 +8055,9 @@ export class OperatorFigure {
     }
     flags.towed = dw && !!k.drybag && k.pack !== 'none';
     this.kitFlags = flags;
+    // what the Agent tab chose beyond the loadout (operator/kitGear.js: armour layers, the cloth over them, a shield,
+    // headgear and masks, a second weapon, a scabbard, tools, a wand, accessories, footwear, a crutch)
+    wearKitGear(this, k);
     return flags;
   }
   /** Where the weapon light sits along the weapon in his hands (rifle-local x). */

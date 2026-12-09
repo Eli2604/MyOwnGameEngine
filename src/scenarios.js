@@ -11,6 +11,10 @@ import { introScene } from './intro/introScene.js';
 import { surveilScene } from './surveilScene.js';
 import { officeScene } from './office/officeScene.js';
 import { spellHallScene } from './spellHall/spellHallScene.js';
+import { squadFromAgents } from './ai/agents.js';
+import { KIT_EXAMPLES } from './ai/agentKit.js';
+import { presetTree } from './ai/skills.js';
+import { sculptedLooks, sculptBody } from './ai/archetypes.js';
 
 /**
  * Scene description format (also used for JSON import/export):
@@ -1564,6 +1568,24 @@ export const SCENARIOS = {
       { type: 'portrait', params: { dress: 'magician', seed: 11, expressions: 'calm' }, x: 10, z: 46 },
     ],
   },
+  // PLAN3 EV: the Agent tab's kit (ai/agentKit.js, operator/kitGear.js) on agents kitted differently, and two sides of them
+  // fighting with it (shields blocking, armour turning blades, a crossbow, thrown axes)
+  armoury: {
+    name: 'Armoury: agents kitted in the Agent tab (weapons, shields, armour, headgear, tools, skin, limbs)',
+    description: 'Agents kitted in the Rig’s Agent tab (ai/agentKit.js; drawn by operator/kitGear.js), standing for inspection in two rows on a courtyard: a wizard with his staff and cloak, a shaman in a carved ritual mask with a torch and tribal tattoos, a miner with his pickaxe in hand, a lantern, a shovel and a rope, a climber in her harness and chalk bag, a carnival reveller with rapier and dagger in a Venetian mask and piercings, a veteran with a dead arm and a limp on his crutch, a riot officer with a clear shield and a gas mask, the crossbowman behind his pavise; behind them two sides fight with what they carry: crusaders (mail under plate, a great helm, a heater shield with its cross, a surcoat over it), a halberdier and a standard-bearer with his dragon banner against Vikings (round shields, a battle axe, a cloak), raiders with an axe in each hand and a Flemish militiaman with his goedendag. Their shields block the blows they see coming and stop arrows and bolts by their angle and stuff; mail and plate turn cuts; the kit’s weight sets their pace. Graphics › Quality: the small kit (pouches, a flask, jewellery) drawn close up only; the helmets, shields, weapons and mantles at every distance. Open any of them in the Rig (Edit › 🦴 Rig) to change his kit.',
+    world: { size: [32, 6, 26], h: 0.2, ground: 'soil' },
+    weather: w({ ambient: 14, humidity: 0.6, windSpeed: 2, windDir: 200, time: 15.5, season: 'autumn', day: 285, sunshine: 0.7 }),
+    timeScale: 1,
+    view: { camera: [16, 2.1, 23.5], target: [16, 1.3, 10] },
+    walkStart: { p: [16, null, 22], yaw: Math.PI },
+    objects: [
+      ...['wizard', 'shaman', 'miner', 'climber', 'reveller', 'veteran', 'riot', 'crossbowman'].map((k, i) => ({ type: 'portrait', params: { kit: k, seed: 20 + i, facing: 0, expressions: 'calm', every: 8 }, x: 5.5 + i * 3, z: 15.5 })),
+      ...['crusader', 'samuraiPair', 'standard', 'viking'].map((k, i) => ({ type: 'portrait', params: { kit: k, seed: 40 + i, facing: 0, expressions: 'calm', every: 8 }, x: 8 + i * 5.3, z: 12 })),
+      { type: 'wall', params: { length: 30, height: 1.1, thickness: 0.4, material: 'stone' }, x: 16, z: 1 },
+      armourySquad('blue', 'Lions', ['crusader', 'crusader', 'halberdier', 'standard'], 11, 5, 10),
+      armourySquad('red', 'Ravens', ['viking', 'raider', 'raider', 'flemish'], 21, 5, -10),
+    ],
+  },
   droneCamp: {
     name: 'Military camp: drone operations desk',
     description: 'A camp with a swarm of drones flown by the group logic of the drones repo (vendor/drones); a drone operator walks to his desk with a monitor per drone and a tactical map; jammers cut the link to the camp or GNSS.',
@@ -1602,6 +1624,16 @@ SCENARIOS.feast = {
     { type: 'woodPile', params: { arrangement: 'teepee', logs: 6, logLength: 0.9, logRadius: 0.09, moisture: 0.08, stones: false }, x: 2.42, z: 6.6, y: 'auto', ignite: true },
   ],
 };
+/** A squad of the Agent tab's kitted examples (the armoury: ai/agentKit.js KIT_EXAMPLES), facing its threat along x. */
+function armourySquad(side, unit, keys, x, z, threatX) {
+  const members = keys.map((k) => {
+    const X = KIT_EXAMPLES[k];
+    const arch = X.archetype === 'soldier' ? 'civilian' : X.archetype;
+    return { name: X.name, kind: 'human', archetype: X.archetype, skill: 'veteran', kit: JSON.parse(JSON.stringify(X.kit)), skills: presetTree(X.archetype, 'elite'), looks: sculptedLooks(arch, X.looks ?? {}), body: sculptBody(arch) };
+  });
+  const s = squadFromAgents({ name: unit, unit, side, members });
+  return { ...s, params: { ...s.params, threatX, threatZ: 0 }, x, z };
+}
 /** Camera spots for the feast (?scenario=feast&cam=…&look=…, its frame). */
 export const FEAST_SHOTS = {
   hall: { cam: [3.0, 4.2, 9.8], look: [11.5, 1.5, 5.4] },

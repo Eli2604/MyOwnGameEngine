@@ -53,6 +53,8 @@ export const BALLISTIC = {
   soft: { crit: 0, keep: 0.5, out: 1, cone: 10, R: 1.5e3, toll: 0, dust: 0.3 },
   // (rawhide over wood: a shield's face, PLAN3 EM ai/formations.js; an arrow skids off it below ~27°)
   hide: { crit: 15, keep: 0.55, out: 0.8, cone: 10, R: 8e3, toll: 0, dust: 0.2 },
+  // (polycarbonate: a riot shield's, PLAN3 EV ai/agentKit.js; tough, it dents and holds a stone, a bottle, a baton, not a bullet)
+  polymer: { crit: 10, keep: 0.5, out: 0.8, cone: 8, R: 2.5e4, toll: 0 },
 };
 export const V_REF = 900; // m/s: the speed the critical angles are given at
 export const E_REF = 1750; // J: a 5.56 mm rifle round's (the fx scale with √(E/E_REF))

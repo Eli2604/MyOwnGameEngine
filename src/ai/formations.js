@@ -84,6 +84,11 @@ export const MISSILES = {
   arrow: { m: 0.065, v: 50 },
   pilum: { m: 2.0, v: 18 },
   stone: { m: 0.05, v: 30 },
+  // (the Agent tab's kit, PLAN3 EV: a crossbow's bolt; a dagger, a hand axe, a spear thrown: ai/soldier.js swordFight)
+  bolt: { m: 0.08, v: 60 },
+  dagger: { m: 0.4, v: 14 },
+  handAxe: { m: 0.9, v: 13 },
+  spear: { m: 1.8, v: 17 },
 };
 export const missileE = (k, v = MISSILES[k].v) => 0.5 * MISSILES[k].m * v * v;
 /** Below this (J) what comes out through a shield does no harm. */

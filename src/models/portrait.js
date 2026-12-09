@@ -11,6 +11,8 @@
 import { dressedAs, sculptedLooks, SCULPTS } from '../ai/archetypes.js';
 import { normalizeGroom } from '../sim/groom.js';
 import { voiceOf } from '../audio/voice.js';
+import { KIT_EXAMPLES } from '../ai/agentKit.js';
+import { PRIMARY } from '../ai/loadout.js';
 
 export const PORTRAIT_DRESS = ['home', 'winter', 'knight', 'magician', 'king', 'soldier'];
 export const PORTRAIT_EXPRESSIONS = ['calm', 'joy', 'surprise', 'fear', 'anger', 'pain', 'disgust', 'strain'];
@@ -34,6 +36,9 @@ export default {
     woman: { value: false, label: 'A woman' },
     skin: { value: 'seed', options: ['seed', 'light', 'medium', 'tan', 'dark'], label: 'Skin (seed: by who he is)' },
     hair: { value: 'seed', options: ['seed', 'short', 'long', 'ponytail', 'cropped'], label: 'Hair (seed: by who he is)' },
+    // kitted as one of the Agent tab's examples (ai/agentKit.js KIT_EXAMPLES, PLAN3 EV): his weapons, shield, armour,
+    // headgear, tools and skin as chosen there (none: dressed as above)
+    kit: { value: 'none', options: ['none', ...Object.keys(KIT_EXAMPLES)], label: 'Kitted as (the Agent tab’s examples)' },
   },
   build(p) {
     const k = Math.round(p.seed ?? 1);
@@ -45,6 +50,16 @@ export default {
       outfit = D.outfit; // (his clothes' colours on his low meshes and in the crowd far off: render/people.js dressOf)
     } else if (SCULPTS[p.dress]) looks = sculptedLooks(p.dress, null);
     else looks = {};
+    // (kitted as an example of the Agent tab: its kit, its archetype, its looks over his sculpt's)
+    const X = KIT_EXAMPLES[p.kit];
+    if (X) {
+      // (a civilian's clothes by patterns, his outfit their colours: his low meshes and the crowd far off in them, not
+      // the soldier's camouflage; an archetype's own: a knight's, a magician's)
+      const D = X.archetype === 'soldier' ? dressedAs(X.kit?.gear?.feet === 'climbing' ? 'climber' : 'home', k) : null;
+      looks = D ? { ...D.looks, ...(X.looks ?? {}) } : sculptedLooks(X.archetype, X.looks ?? {});
+      kit = JSON.parse(JSON.stringify(X.kit));
+      outfit = D ? D.outfit : null;
+    }
     const list = (s) => String(s ?? '').split(/[ ,]+/).filter(Boolean);
     const HAIR = { short: [0.03, 0.2], long: [0.2, 0.3], ponytail: [0.24, 0], cropped: [0.012, 0] };
     if (p.skin && p.skin !== 'seed') looks = { ...looks, skin: p.skin };
@@ -65,12 +80,13 @@ export default {
       facing: p.facing,
       crying: !!p.crying,
       // (no soldier: his hands at rest, not a fighter's guard; drawn as the crowd far off: render/enemies.js)
-      civilian: p.dress !== 'knight' && p.dress !== 'soldier',
+      civilian: !X && p.dress !== 'knight' && p.dress !== 'soldier',
       outfit,
     };
     return {
       prims: [],
-      enemies: [{ p: [0, 0, 0], name: `Sitter ${k}`, actor: { act: 'pose', delay: 0, target: [0, 1.6, 2], portrait }, guardCtl: true, loadout: 'unarmed', kit, looks, archetype: SCULPTS[p.dress] && p.dress !== 'soldier' ? p.dress : undefined, ...(p.woman ? { body: { preset: 'woman' } } : {}) }],
+      // (a kitted sitter: neutral, no side's enemy, ai/sides.js)
+      enemies: [{ p: [0, 0, 0], ...(X ? { side: 'neutral' } : {}), name: X ? X.name : `Sitter ${k}`, actor: { act: 'pose', delay: 0, target: [0, 1.6, 2], portrait }, guardCtl: true, loadout: X ? PRIMARY[kit.primary]?.loadout ?? 'rifle' : 'unarmed', kit, looks, archetype: X ? (X.archetype !== 'soldier' ? X.archetype : undefined) : SCULPTS[p.dress] && p.dress !== 'soldier' ? p.dress : undefined, ...(p.woman ? { body: { preset: 'woman' } } : {}) }],
     };
   },
 };

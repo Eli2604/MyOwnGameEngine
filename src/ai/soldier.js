@@ -25,6 +25,7 @@ import { rideSpread } from './riding.js';
 import { recoilSpec } from './recoil.js';
 import { EXPERIENCE, nerveOf } from './experience.js';
 import { applyKit, PRIMARY, SIDEARM } from './loadout.js';
+import { HAND_WEAPONS } from './agentKit.js';
 import { FIGHT_D, pickMelee, startMelee, resolveMelee, applyMelee, defendAgainst } from './melee.js';
 import { CLOSE as CLOSE_MOVES, pickClose, startClose, resolveClose, applyClose, counterFor, meleeCountered, giveTo, isDown } from './closeCombat.js';
 import { reloadPlan, phasesCrossed } from './weaponState.js';
@@ -448,6 +449,30 @@ function swordFight(sq, m, h, d, dt) {
       const dd = Math.hypot(h.p[0] - m.p[0], h.p[2] - m.p[2]);
       if (dd < SWORD_REACH + 0.4) sq.host.slash?.(m, h, m.slashMove);
     }
+    return true;
+  }
+  // (the Agent tab's kit, PLAN3 EV) a crossbow or a bow: loosed at him from where he stands (reloaded between)
+  const prim = m.kit?.primary;
+  if ((prim === 'crossbow' || (prim === 'bow' && knows(m, 'shootBow'))) && d > 4 && !m.formation) {
+    m.path = null;
+    if (t >= (m.loosedAt ?? -99) + (prim === 'crossbow' ? 6 : 2.5)) {
+      m.loosedAt = t;
+      sq.setAnim(m, prim === 'crossbow' ? 'aim' : 'shootBow', 0.8);
+      sq.host.loose?.(m, h, prim === 'crossbow' ? 'bolt' : 'arrow');
+    } else if (!sq.busy(m)) sq.setAnim(m, 'idle');
+    return true;
+  }
+  // a dagger, a hand axe or a spear thrown at him from 4–14 m (his tree's throwBlade), once; then the weapon in his
+  // other hand, or his fists
+  if (HAND_WEAPONS[prim]?.throw && !m.bladeThrown && d > 4 && d < 14 && knows(m, 'throwBlade') && sq.host.loose) {
+    m.bladeThrown = true;
+    sq.setAnim(m, 'throwGrenade', 1.2);
+    sq.host.loose(m, h, prim === 'dagger' ? 'dagger' : prim === 'handAxe' ? 'handAxe' : 'spear');
+    // (his kit without it: the figure drawn again without it in his hand, render/enemies.js)
+    m.kit = { ...m.kit, primary: m.offhand ?? 'none', gear: m.kit.gear ? { ...m.kit.gear, offhand: undefined } : undefined };
+    if (!m.offhand) m.weapon = 'fists';
+    m.offhand = undefined;
+    m.thrownWeapon = prim;
     return true;
   }
   if (d > SWORD_REACH) {

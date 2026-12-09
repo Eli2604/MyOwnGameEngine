@@ -6013,9 +6013,112 @@ squirm and its shadow (the patch is a vertex patch on the wheel's mesh); a bike'
 lost; a shredded tyre not drawn gone; the hiss, the blowout's bang and the rim's grinding as sounds; a wheel changed by
 the road; a strip thrown across the road by an officer; each wheel's own slip on the axle model.
 
+## Phase EV — What an agent carries and wears: the Agent tab's kit
+
+(Branch `agentKit`; docs/TODO.md "Next" item 25. The people: [people-and-ai.md "What an agent carries and wears"](../engine/people-and-ai.md#what-an-agent-carries-and-wears-aiagentkitjs-operatorkitgearjs-plan3-ev);
+the editor: [editor-and-tools.md "Agents and squads (the Rig)"](../engine/editor-and-tools.md#agents-and-squads-the-rig); the help topics `editor-agentKit` and `armoury`.)
+
+On what was there (the one loadout ai/loadout.js and its weight and mobility; the agents ai/agents.js and their squads and
+scene files; the archetypes' outfits operator/rig.js `buildOutfit`; the wounds and armour sim/wounds.js; the one impact model
+sim/ballistics.js `resolveImpact` and the formations' shields ai/formations.js; the sword fight ai/soldier.js; the clothes by
+patterns operator/clothFigure.js `drapedPiece`; the material library render/materials.js; the ladder render/people.js and the
+crowd render/crowdFigures.js; the operator's one program operator/shader.js): no system of its own.
+
+- **The choices** (ai/agentKit.js, pure): hand weapons by group (knives; swords: short, gladius, longsword, two-handed, sabre,
+  rapier, katana, wakizashi; hand, battle and war axes; spears with or without a banner, pikes, halberds; the goedendag; maces,
+  war hammers; bows, crossbows; pistols, rifles, shotguns), each a **primary** of the one loadout (`PRIMARY`: 15 new ones), the
+  hand, a second weapon (`dualOk`), the sheath and whether drawn; shields (round, kite, heater, tower, buckler, riot, scutum,
+  aspis) by stuff (wood, hide, iron-rimmed, bronze, steel, polycarbonate) and a painted design or a chosen picture; tools on
+  the belt or in the hand; armour layers (gambeson, mail, lamellar, breastplate, plate arms and legs) and their metal; a cloak,
+  mantle, surcoat or tabard over them; footwear; a wand or a staff; headgear and masks; accessories; limbs and a crutch. One
+  object in the kit, `kit.gear` (`KIT_FIELDS.gear`, kept compact by `normalizeGear`: none chosen, no key: old kits and files
+  load as they were); the skin's marks in the looks (`marks`: tattoos, `jewellery` with piercings and a bracelet, `freckles`,
+  `bruises`, `blindEye`); scars into the body's skin layer (`scarAt`, the sculpt mode's own). Saved with the agent, his squad's
+  men, the Groups and the scene files (round trip in test/agentKit.test.js).
+- **What it does** (`applyGear` from ai/loadout.js `applyKit`): its weight through `kitMass` and `mobility` (`gearItems`: a
+  crusader in plate over mail with a great helm and a heater ~40 kg more: run < 0.8 ×, stamina drained > 1.3 × sooner); its
+  armour by layer and blow class at the zones it covers (`gearZones` → `m.gearArmour`, read by sim/wounds.js `armourStops`
+  and the wound's damage; a sword's cut "under the plates" now meets the layers there); headgear (`headPen`, the great helm's
+  narrow view `m.fovK`); the shield through the one impact model (`shieldStrike`: a missile from his front by its angle and
+  stuff, a new `polymer` class for polycarbonate; a blade he sees coming by its block chance; events `shieldHit`,
+  `shieldBlock`); every hand weapon in the sword fight with its own wound (sim/wounds.js `WEAPONS`: 18 new); a crossbow (and a
+  bow when known) loosed at range, a dagger, hand axe or spear thrown once (the tree's new kendo nodes `throwBlade`, and
+  `dualWield` for more parries with a second blade; the formations' one projectile: `MISSILES.bolt`, `dagger`, `handAxe`,
+  `spear`); limbs (`limbEffects` on `paceK` and `mob`: a paralysed leg ×0.38, ×0.55 on a crutch; a dead arm no climbing and a
+  one-handed grip, a two-handed weapon ×0.6); tools (a lantern or torch his light, a rope a coil, a crowbar, a pickaxe, a
+  shovel: `m.pry`, `m.dig`), a gas mask worn.
+- **Drawn** (operator/kitGear.js; OperatorFigure.setLoadout → `wearKitGear`, once per design): procedural: primitives, lathes,
+  extruded outlines and tubes in the library's stuffs, canvas textures painted once (a shield's design or picture with its
+  wear, riveted mail, a gambeson's quilting, lamellar, the masks); the cloth over the armour cut by its pattern and draped
+  over it (`drapedPiece`, as the knight's tabard). Posed over the clip (`kitPose`, undone by `kitUnpose`): a sheathed blade in
+  its scabbard until he fights, the left hand on the shield's grip, a dead arm hanging, a weak one sagging, a paralysed leg
+  stiff, the crutch upright. His outfit's own covered (`kitCover`: its helm under a hat, its plate under the kit's, its tabard
+  under a surcoat, the scutum or staff when he carries another); his hair under a helmet, hood or balaclava. Tattoos: four
+  boxes in his bind pose projecting one atlas onto his bare skin in the operator's own program (`TATTOO_ART`, `tattooBox`).
+  **Draws**: the pieces merged by material (`mergeByMaterial`) and the bones' into one skinned mesh a stuff (`skinMerge`): the
+  examples' mean 20.5 → 11.3 meshes (a crusader's 55 → 17).
+- **By the ladder**: the small kit (pouches, flask, radio, buckle, chalk bag, the mask's feathers) close and near only
+  (`kitLadder`); jewellery and piercings close only; the helmet, shield, weapon and mantle at every rung, and in the crowd
+  (render/crowdFigures.js `kitLook`: the shield, a cloak or mantle as the coat's skirts in its colour, a surcoat's colour, a
+  helm's metal, a hat's brim, a hood, a balaclava, mail's and plate's metal). The pose near the camera only.
+- **The Rig's Agent tab** (rig/agentKitPanel.js `mountKitSection`, below the voice): the groups above, each folding; each
+  choice put on the Rig's figure at once (the stage's `setKit` → `wearKit`; the shared editor stage) and autosaved; 🖼 a picture
+  for a shield or a tattoo (scaled to 256 px); + Scar, 🗿 Sculpt…; the weight line and the kit's cost on him (pieces,
+  triangles, ms). The Rig now shows his looks' life (freckles, a blind eye, bruises: `lifeOf`) as the world does.
+- **The showcase** `armoury` (src/scenarios.js; models/portrait.js `kit`: a sitter kitted as one of `KIT_EXAMPLES`, neutral,
+  his civilian clothes' colours far off): twelve sitters and two squads of kitted agents fighting; its card, help topic and
+  example project. Agent presets: Crusader, Viking, Two-sword samurai, Riot officer, Miner.
+- **Seen and mended in the browser**: the armoury was night by 15:30 (the wizard sitter cast the weather spell: a sitter now
+  casts nothing, ai/magicAI.js); the squads killed the sitters (no side carried for an actor: models/voxelizer.js now keeps it;
+  the sitters neutral); the civilians' camouflage on their low meshes (their clothes' colours now); the knight's blue tabard
+  and box breastplate through the kit's surcoat and plate (covered now).
+
+**Measured** (headless GPU Chrome on the laptop, `%TEMP%/claude/agentKit-work`: cap-A2, cap-B1, cap-C1, cap-D1; shots in
+`shots/`):
+
+| what, tier | frame median (ms) | draw calls | triangles |
+|---|---|---|---|
+| armoury from its camera (20 kitted, all on the figure rung), medium: kit drawn → its meshes hidden | 88.7 → 72.9 | 1052 → 783 | 1.54 M → 1.43 M |
+| armoury from 4 m (2 near, 18 figure), medium: kit drawn → hidden | 89.5 → 87.8 | 1059 → 778 | 2.83 M → 2.73 M |
+| the same two after the far kit's shadows went (cap-D3, the machine busier: 400–800 MB free), its camera; from 4 m | 99.9 → 83.3; 100.1 → 100 | 887 → 715; 906 → 714 | 1.46 M → 1.39 M; 3.06 M → 2.99 M |
+| armoury from its camera, low / medium / high (kit drawn) | 83 / 100 / 153 | — | — |
+| the Rig (medium): the figure bare → the Crusader in full kit → the Viking kitted (dual axes, a crutch, a tattoo) | 16.7 → 16.7 → 16.7 (vsync; p90 33 / 33 / 18) | — | — |
+
+The kit's 269 draws over 20 people (13 a man: his merged skinned stuffs, his weapon's, shield's and tools' meshes, and
+the shadow pass's) cost ~16 ms a frame from the armoury's camera on the laptop (CPU-bound by draws); since, the far
+figures' kit casts no shadow (`kitLadder`): 172 draws for the 20 (8.6 a man), the frame's cost of the kit the same ~16 ms in
+the busier run (its frames are vsync and load bound: read the calls). Putting a kit on the Rig's figure: 11–15 ms
+(1074 ms the first time a surcoat drapes, 407 ms a cloak). The scene ready in 66–69 s on low and medium, 154 s on high (the
+sculpts compiling).
+
+In node (kitbench.mjs, the test's figure): putting a kit on 5–30 ms without cloth over it; a cloak, surcoat or tabard drapes
+once per design in 0.4–1.4 s (cached after: the second crusader 14 ms); the pose over the clip 40–130 µs a figure a frame (near
+the camera only). The armoury's simulation (simrun.mjs, 70 s): the step's median 0.5–2.8 ms; shields blocked 4 blows, armour
+stopped 6–12, 5–9 parries, both raiders threw their axes.
+
+**In the browser** (medium unless said): `?scenario=armoury` ready in 66 s (157 s the first time, the sculpts compiling), no
+page errors; the sitters on the figure rung from its camera, the fight behind (armoury-*); the Rig (`?scenario=arena&mode=rig&tab=agent`):
+the Crusader picked, his kit section open, the shield's design and colours, a cloak and a nasal helm, the Viking's hand axes
+and a paralysed leg with a crutch, a tattoo, freckles and piercings, each on the figure at once and saved to the library
+(rig-kit-*); `?scenario=windowEntry` ready, `?scenario=dunes` ready, no page errors.
+
+**Tests**: test/agentKit.test.js (new, 12: the catalogue against the one loadout, the wounds and the missiles; kept compact,
+old kits as they were, pictures checked; the weight; armour by layer and blow; the shield by angle and stuff and the block; the
+limbs; saved with the agent, in a squad and a scene file; every weapon, shield and tool drawn within its triangles; on the
+figure: worn, covered, the ladder, sheathed and drawn, the shield's grip, a dead arm hanging, taken off again, the left hand;
+tattoos' boxes and the shader's four; the crowd's silhouette; the Agent tab's section). Green, one file at a time: agentKit (12), agents (3), rigAgents (9), rigOverlay (11: its Agent section now name, kind and notes first, then the voice and the kit; it had not followed the voice), sculptedArchetypes (7), archetypes (3), figureLooks (13), peopleDrawn (8), crowdDraw (6), qualityTiers (15), formations (9), swords (4), closeCombat (10), melee (5), ballistics (9), wounds (4), loadout (12), skills (6), magic (12), zoneMagic (8), acts (5), squadSkills (3), groups (11), groupsStage (5), enemyfigure (1), sceneFiles (12), scenes (6), projects (12), help (8: 59 cards).
+
+**Left**: the hand weapons fight with the sword's two clips (no axe, mace, halberd or crossbow moves of their own: a crossbow
+is loosed from the aim clip); the shield's block is a chance, not a body that swings to meet a blow; barefoot and sandals do
+not take off a sculpted soldier's boots (the clothes by patterns' own feet do); tattoos project flat at the average man's
+spots (a heavy build's skin stands off them; a large one round a thin limb stretches); four scar slots shared with bruises; a
+pickaxe or a shovel does not dig yet; a dead arm hangs by its bones (no ragdoll); a cloak's or surcoat's first drape blocks
+for up to ~1.4 s (once per design; to prefetch with the scene's figures); the armoury is heavy on the laptop (20 people in
+full kit: see the table) and its people are past the detail reach from its camera (the tier's figDetail).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
