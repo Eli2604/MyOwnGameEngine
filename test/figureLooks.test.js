@@ -335,3 +335,16 @@ test('the sitter: his expressions in turn, his lines in his voice (events), faci
   assert.deepEqual(said, ['say:Hello there.', 'vocal:laugh']);
   assert.ok(w.events.every((x) => x.voice === voiceOf(e)), 'in his own voice (the events carry it)');
 });
+
+test('the silhouette far off: the crowd figure keeps his weapon (slung on his back), his helm, his robe and hood', async () => {
+  const { figureLook, FIG_FLAG, crowdFigureGeometry } = await import('../src/render/crowdFigures.js');
+  const { farDressOf } = await import('../src/render/people.js');
+  assert.ok(figureLook({ loadout: 'rifle' }).flags & FIG_FLAG.weapon, 'a soldier');
+  assert.ok(figureLook({ archetype: 'knight', outfit: { id: 'knight' } }).flags & FIG_FLAG.weapon, 'a knight');
+  assert.equal(figureLook({ loadout: 'unarmed', kit: { primary: 'none' } }).flags & FIG_FLAG.weapon, 0, 'a civilian');
+  const mage = figureLook(farDressOf({ archetype: 'magician' }));
+  assert.ok(mage.flags & FIG_FLAG.hood && mage.flags & FIG_FLAG.coat, 'the robe and hood');
+  const g = crowdFigureGeometry();
+  const part = g.attributes.aPart.array;
+  assert.ok(part.some((p) => p === 10), 'the weapon a part of its own (folded away unless armed)');
+});
