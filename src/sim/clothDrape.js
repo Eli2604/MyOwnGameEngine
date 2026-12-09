@@ -28,7 +28,8 @@
  *  - **Live** (LiveCloth): the panels marked live (a skirt, a cape, a coat's tails, a scarf's end,
  *    an apron) move with his motion and the wind; the rest is held where the skin carries it, and
  *    what is live is tethered to there (it never runs away). Capsules of his posed limbs are the
- *    body; iterations by tier.
+ *    body; iterations by tier. A net of the one line simulation (sim/lines.js makeMeshCloth; PLAN3
+ *    EX), so a blade's stroke cuts it (LiveCloth.cut).
  *
  *   drapeGarment(g, opts) → D: { pos, nrm, idx, uv, panel, si, sw, live, depth, edges, rest, …, stats }
  *   drapeCloth(cloth, opts) → [D…] in layer order (each over the ones under it)
@@ -38,6 +39,7 @@
 import { SC } from '../operator/sculpt.js';
 import { tissueOf, surfaceWeights, surfaceOffset, surfaceValues, armFrames, NCH } from './bodyLayers.js';
 import { CLOTH_MATERIALS, outlineOf, layered, garmentKey } from './clothPattern.js';
+import { makeMeshCloth, stepNet, part, crossesSweep, CLOTHS } from './lines.js';
 
 const TAU = Math.PI * 2;
 const sm01 = (t) => {
@@ -1187,143 +1189,172 @@ export function bodyCapsules(L = null) {
 
 /**
  * The live cloth of a drape: its live vertices simulated (world space), the rest where the skin
- * carries them (set each step), the live ones tethered to there (live × 0.35 m at most).
+ * carries them (set each step), the live ones tethered to there (live × 0.35 m at most). A net of
+ * the one line simulation (sim/lines.js makeMeshCloth, stepNet; PLAN3 EX: no solver of its own):
+ * its live vertices and the held ones their edges reach, the drape's edges and bends its
+ * constraints, his posed limbs its capsules, its cloth the shared table's (CLOTHS by the garment's
+ * material), so a blade cuts it as it cuts a curtain (cut: the triangles the stroke passes through
+ * gone from what is drawn, the edges it crosses parted in the net: the cloth either side hangs free).
  * step(dt, skinned (Float32 xyz of every vertex, posed), capsules ([{ a, b, r }] posed), wind
- * ([x, y, z, gust] m/s), opts { iters, sub, wet (0..1: heavier), g }) → its positions (pos).
+ * ([x, y, z, gust] m/s), opts { iters, sub, mat, wet (0..1: heavier), g }) → its positions (pos).
  */
 export class LiveCloth {
   constructor(D) {
     this.D = D;
     this.n = D.n;
     this.pos = null;
-    this.prev = null;
     this.t = 0;
     // (only the constraints with a live end: the rest is the skin's)
     const L = D.live;
+    const id = new Int32Array(D.n).fill(-1);
+    const pts = [];
+    const idOf = (v) => (id[v] >= 0 ? id[v] : ((id[v] = pts.length), pts.push(v), id[v]));
     const E = [], R = [];
     for (let e = 0; e < D.rest.length; e++) {
       const a = D.edges[e * 2], b = D.edges[e * 2 + 1];
-      if (L[a] > 0 || L[b] > 0) E.push(a, b), R.push(D.rest[e]);
+      if (L[a] > 0 || L[b] > 0) E.push(idOf(a), idOf(b)), R.push(D.rest[e]);
     }
-    this.E = Uint32Array.from(E);
-    this.R = Float32Array.from(R);
     const B = [], BR = [];
     for (let e = 0; e < D.bendRest.length; e++) {
       const a = D.bends[e * 2], b = D.bends[e * 2 + 1];
-      if (L[a] > 0 || L[b] > 0) B.push(a, b), BR.push(D.bendRest[e]);
+      if (L[a] > 0 || L[b] > 0) B.push(idOf(a), idOf(b)), BR.push(D.bendRest[e]);
     }
+    const T = [];
+    for (let t = 0; t + 2 < (D.idx?.length ?? 0); t += 3) if (id[D.idx[t]] >= 0 && id[D.idx[t + 1]] >= 0 && id[D.idx[t + 2]] >= 0) T.push(id[D.idx[t]], id[D.idx[t + 1]], id[D.idx[t + 2]]);
+    this.pts = Uint32Array.from(pts); // (the net's points: the drape's vertices)
+    this.id = id;
+    this.E = Uint32Array.from(E);
+    this.R = Float32Array.from(R);
     this.B = Uint32Array.from(B);
     this.BR = Float32Array.from(BR);
+    this.T = Uint32Array.from(T);
     this.act = Uint32Array.from([...Array(D.n).keys()].filter((i) => L[i] > 0));
     this.mat = null;
     this.off = D.off + 0.004;
+    this.net = null;
+    this.gone = null; // (per triangle of the drape: cut away)
+    this.cuts = 0;
   }
   get active() {
     return this.act.length;
   }
+  /** Its net for a cloth (CLOTH_MATERIALS entry), made on first use; again when its cloth changes. */
+  netFor(mat = CLOTH_MATERIALS.cotton) {
+    if (this.net && this.mat === mat) return this.net;
+    const D = this.D, pts = this.pts, P = this.pos ?? D.pos;
+    const key = Object.keys(CLOTH_MATERIALS).find((k) => CLOTH_MATERIALS[k] === mat) ?? 'cotton';
+    const C = CLOTHS[key] ?? CLOTHS.cotton;
+    const pos = new Float64Array(pts.length * 3), free = new Uint8Array(pts.length), tether = new Float32Array(pts.length);
+    for (let q = 0; q < pts.length; q++) {
+      const v = pts[q];
+      pos[q * 3] = P[v * 3];
+      pos[q * 3 + 1] = P[v * 3 + 1];
+      pos[q * 3 + 2] = P[v * 3 + 2];
+      free[q] = D.live[v] > 0 ? 1 : 0;
+      tether[q] = D.live[v] * 0.35;
+    }
+    // (its own weight and fold from the garment's table, its strength and stretch from the shared one)
+    const M = { ...C, gsm: mat.weight ?? C.gsm, bend: C.bend * (0.5 + 2 * (mat.bend ?? 0.1)) };
+    const old = this.net;
+    const N = makeMeshCloth({ pos, edges: this.E, rest: this.R, bends: this.B, bendRest: this.BR, tris: this.T, material: key, M, free, tears: false, damp: 0.9, r: 0, name: 'his clothes' });
+    N.off = this.off;
+    N.tether = tether;
+    N.home = new Float64Array(pos);
+    // (what was cut stays cut)
+    if (old && old.nc === N.nc) for (let c = 0; c < N.nc; c++) if (old.broken[c]) (N.broken[c] = 1), (N.why[c] = old.why[c]);
+    this.net = N;
+    this.mat = mat;
+    return N;
+  }
   reset(skinned) {
     this.pos = Float32Array.from(skinned);
-    this.prev = Float32Array.from(skinned);
+    const N = this.net;
+    if (N) for (let q = 0; q < this.pts.length; q++) for (let k = 0; k < 3; k++) N.x[q * 3 + k] = N.px[q * 3 + k] = N.home[q * 3 + k] = skinned[this.pts[q] * 3 + k];
   }
   step(dt, skinned, caps, wind = [0, 0, 0, 0], o = {}) {
     if (!this.pos || this.pos.length !== skinned.length) this.reset(skinned);
-    const { pos, prev, D } = this;
+    const { pos, D, pts } = this;
     const L = D.live;
-    const n = this.n;
     const iters = o.iters ?? 4, sub = o.sub ?? 1;
-    const h = Math.min(1 / 30, dt) / sub;
-    const mat = o.mat ?? CLOTH_MATERIALS.cotton;
-    const ks = 1 - Math.pow(1 - clamp(mat.stretch, 0, 0.999), 1 / iters);
-    const kb = 1 - Math.pow(1 - clamp(mat.bend, 0, 0.999), 1 / iters);
-    const wet = o.wet ?? 0;
-    const g = (o.g ?? -9.8) * (1 + wet * 0.6);
-    const drag = 0.02 / (0.3 + mat.weight * (1 + wet));
+    const N = this.netFor(o.mat ?? CLOTH_MATERIALS.cotton);
     this.t += dt;
-    // the fixed ones where the skin is
-    for (let i = 0; i < n; i++) if (!(L[i] > 0)) for (let q = 0; q < 3; q++) pos[i * 3 + q] = prev[i * 3 + q] = skinned[i * 3 + q];
-    const gust = 1 + (wind[3] ?? 0) * 0.6 * Math.sin(this.t * 2.3) * Math.sin(this.t * 0.7 + 1.3);
-    for (let s = 0; s < sub; s++) {
-      for (const i of this.act) {
-        const o3 = i * 3;
-        for (let q = 0; q < 3; q++) {
-          const v = (pos[o3 + q] - prev[o3 + q]) * 0.985;
-          prev[o3 + q] = pos[o3 + q];
-          // the wind against the cloth's own motion (a drag), a flutter
-          const rel = wind[q] * gust * (1 + 0.25 * Math.sin(this.t * 7 + i * 0.37 + q)) - v / h;
-          pos[o3 + q] += v + rel * drag * h * h * 60;
-        }
-        pos[o3 + 1] += g * h * h;
-      }
-      for (let it = 0; it < iters; it++) {
-        const E = this.E, R = this.R;
-        for (let e = 0; e < R.length; e++) {
-          const a = E[e * 2], b = E[e * 2 + 1];
-          const wa = L[a] > 0 ? 1 : 0, wb = L[b] > 0 ? 1 : 0;
-          if (wa + wb === 0) continue;
-          const A = a * 3, Bo = b * 3;
-          const dx = pos[Bo] - pos[A], dy = pos[Bo + 1] - pos[A + 1], dz = pos[Bo + 2] - pos[A + 2];
-          const l = Math.sqrt(dx * dx + dy * dy + dz * dz);
-          if (l < 1e-9) continue;
-          let df = (l - R[e]) / l;
-          df *= df < 0 ? ks * 0.3 : ks;
-          const k = df / (wa + wb);
-          pos[A] += dx * k * wa;
-          pos[A + 1] += dy * k * wa;
-          pos[A + 2] += dz * k * wa;
-          pos[Bo] -= dx * k * wb;
-          pos[Bo + 1] -= dy * k * wb;
-          pos[Bo + 2] -= dz * k * wb;
-        }
-        if (it === 0) {
-          const B = this.B, BR = this.BR;
-          for (let e = 0; e < BR.length; e++) {
-            const a = B[e * 2], b = B[e * 2 + 1];
-            const wa = L[a] > 0 ? 1 : 0, wb = L[b] > 0 ? 1 : 0;
-            if (wa + wb === 0) continue;
-            const A = a * 3, Bo = b * 3;
-            const dx = pos[Bo] - pos[A], dy = pos[Bo + 1] - pos[A + 1], dz = pos[Bo + 2] - pos[A + 2];
-            const l = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (l < 1e-9 || l > BR[e]) continue;
-            const k = (((l - BR[e]) / l) * kb) / (wa + wb);
-            pos[A] += dx * k * wa;
-            pos[A + 1] += dy * k * wa;
-            pos[A + 2] += dz * k * wa;
-            pos[Bo] -= dx * k * wb;
-            pos[Bo + 1] -= dy * k * wb;
-            pos[Bo + 2] -= dz * k * wb;
-          }
-        }
-      }
-      // the body: his posed capsules; the tether to where the skin would carry it
-      const off = this.off;
-      for (const i of this.act) {
-        const o3 = i * 3;
-        for (const C of caps) {
-          const ax = C.a[0], ay = C.a[1], az = C.a[2];
-          const bx = C.b[0] - ax, by = C.b[1] - ay, bz = C.b[2] - az;
-          const px = pos[o3] - ax, py = pos[o3 + 1] - ay, pz = pos[o3 + 2] - az;
-          const t = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz || 1), 0, 1);
-          const dx = px - bx * t, dy = py - by * t, dz = pz - bz * t;
-          const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-          const r = C.r + off;
-          if (d < r && d > 1e-6) {
-            const k = (r - d) / d;
-            pos[o3] += dx * k;
-            pos[o3 + 1] += dy * k;
-            pos[o3 + 2] += dz * k;
-          }
-        }
-        const mx = L[i] * 0.35;
-        const dx = pos[o3] - skinned[o3], dy = pos[o3 + 1] - skinned[o3 + 1], dz = pos[o3 + 2] - skinned[o3 + 2];
-        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (d > mx) {
-          const k = mx / d;
-          pos[o3] = skinned[o3] + dx * k;
-          pos[o3 + 1] = skinned[o3 + 1] + dy * k;
-          pos[o3 + 2] = skinned[o3 + 2] + dz * k;
-        }
-      }
+    // the fixed ones where the skin is; every point's place on the skin (its tether's middle)
+    pos.set(skinned);
+    if (!pts.length) return pos;
+    const x = N.x, px = N.px, home = N.home;
+    for (let q = 0; q < pts.length; q++) {
+      const v3 = pts[q] * 3, q3 = q * 3;
+      home[q3] = skinned[v3];
+      home[q3 + 1] = skinned[v3 + 1];
+      home[q3 + 2] = skinned[v3 + 2];
+      if (!(L[pts[q]] > 0)) for (let k = 0; k < 3; k++) x[q3 + k] = px[q3 + k] = home[q3 + k];
+    }
+    // the wind where he is (sheltered by him: a share of it), its gusts, a flutter across the cloth
+    const t = this.t;
+    const gust = 1 + (wind[3] ?? 0) * 0.6 * Math.sin(t * 2.3) * Math.sin(t * 0.7 + 1.3);
+    const env = (this.env ??= { bodies: [], capsules: null, windOn: false, g: 9.8, windAt: null });
+    // (its pull grows with the wind's speed, not its square: a breeze already lifts a cape)
+    const K = LIVE_WIND * gust * Math.sqrt(12 / Math.max(1, Math.hypot(wind[0], wind[1], wind[2])));
+    env.capsules = caps;
+    env.windOn = Math.abs(wind[0]) + Math.abs(wind[1]) + Math.abs(wind[2]) > 1e-4;
+    env.windAt = (p, out) => {
+      const f = K * (1 + 0.25 * Math.sin(t * 7 + p[0] * 9 + p[1] * 7 + p[2] * 5));
+      out[0] = wind[0] * f;
+      out[1] = wind[1] * f;
+      out[2] = wind[2] * f;
+      return out;
+    };
+    env.g = -(o.g ?? -9.8);
+    N.wetNow = (o.wet ?? 0) * 0.6;
+    N.sub = Math.max(2, Math.min(6, Math.round(iters * sub * 0.6)));
+    N.asleep = false;
+    stepNet(N, Math.min(1 / 30, dt), env);
+    for (let q = 0; q < pts.length; q++) {
+      if (!(L[pts[q]] > 0)) continue;
+      const v3 = pts[q] * 3, q3 = q * 3;
+      pos[v3] = x[q3];
+      pos[v3 + 1] = x[q3 + 1];
+      pos[v3 + 2] = x[q3 + 2];
     }
     return pos;
   }
+  /**
+   * A blade's stroke through the garment: its edge from a0 (by the hilt) to b0 (the tip) swept to
+   * a1 → b1, in the space of P (its live positions: the world's; or the drape's own, D.pos: the bind
+   * pose). The triangles it passes through are gone from what is drawn (gone, index()), the net's
+   * edges it crosses parted: the cloth either side of the cut hangs and moves free. → triangles cut.
+   */
+  cut(a0, b0, a1, b1, P = this.pos ?? this.D.pos) {
+    const D = this.D, I = D.idx;
+    const nt = (I.length / 3) | 0;
+    const p = [0, 0, 0], q = [0, 0, 0];
+    const cross = (a, b) => {
+      p[0] = P[a * 3]; p[1] = P[a * 3 + 1]; p[2] = P[a * 3 + 2];
+      q[0] = P[b * 3]; q[1] = P[b * 3 + 1]; q[2] = P[b * 3 + 2];
+      return crossesSweep(p, q, a0, b0, a1, b1);
+    };
+    let n = 0;
+    for (let t = 0; t < nt; t++) {
+      if (this.gone?.[t]) continue;
+      const a = I[t * 3], b = I[t * 3 + 1], c = I[t * 3 + 2];
+      if (!cross(a, b) && !cross(b, c) && !cross(c, a)) continue;
+      (this.gone ??= new Uint8Array(nt))[t] = 1;
+      n++;
+    }
+    if (!n) return 0;
+    const N = this.netFor(this.mat ?? CLOTH_MATERIALS.cotton);
+    for (let c = 0; c < N.structEnd; c++) if (!N.broken[c] && cross(this.pts[N.a[c * 2]], this.pts[N.a[c * 2 + 1]])) part(N, c, 'cut');
+    N.events.length = 0;
+    this.cuts++;
+    return n;
+  }
+  /** The drape's triangles that are left (its index without the ones cut away), or null: all of them. */
+  index() {
+    if (!this.gone) return null;
+    const I = this.D.idx, out = [];
+    for (let t = 0; t * 3 < I.length; t++) if (!this.gone[t]) out.push(I[t * 3], I[t * 3 + 1], I[t * 3 + 2]);
+    return out;
+  }
 }
+/** The share of the wind a man's clothes feel on their faces (he shelters them; the old solver's gentle pull kept). */
+const LIVE_WIND = 0.3;

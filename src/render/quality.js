@@ -174,6 +174,14 @@ export const FX_TIERS = {
  *   tyres             the tyres drawn as they are (render/tyres.js; PLAN3 EU): near m within which a wheel's tyre is
  *                     squashed where it meets the ground (its contact patch, the sidewall's bulge: a vertex patch on its
  *                     own material; past it the shared one), sparks: × the sparks thrown off a rim on a hard road (0: none)
+ *   lines             the one line simulation (sim/lines.js LINE_TIERS; PLAN3 EG): near (m: every net within steps fully),
+ *                     far (m: past it a net freezes), slowEvery (steps between the steps of a net between them), ms (the most
+ *                     a step spends: past it the farthest nets wait for the next)
+ *   hangCloth         hanging cloth (sim/lines.js CLOTH_TIERS, render/ropes.js; PLAN3 EX): sim (m within which a cloth is
+ *                     simulated), sway (m: past sim it only sways in the wind, undrawn work; past this it is still), points
+ *                     (the most cloth points stepped a step: the nearest cloths first, the rest sway), fray (m within which
+ *                     a cut's or a tear's loose threads are drawn), holes (the round holes a cloth keeps), normals (frames
+ *                     between a simulated cloth's normals: 1 every frame)
  *   dustLayer         dust, sand and snow settled on things (sim/dustLayer.js, render/dustLayer.js; PLAN3 EW): cell m of the
  *                     live layer's grid, hz its steps, near m within which a patch is drawn live (past it baked into the
  *                     material: render/settleCover.js), cells at most a patch, puffs a frame of a lifted cloud's particles
@@ -296,6 +304,23 @@ export const TIER_SECTIONS = {
     medium: { closeN: 3, skin: 2, jewel: 1, vmFull: 0 },
     low: { closeN: 2, skin: 1, jewel: 1, vmFull: 0 },
     lowest: { closeN: 1, skin: 1, jewel: 0, vmFull: 0 },
+  },
+  lines: {
+    // the one line simulation's budgets (sim/lines.js: ropes, cables, chains, cords)
+    ultra: { near: 70, far: 220, slowEvery: 2, ms: 3 },
+    high: { near: 50, far: 160, slowEvery: 3, ms: 2 },
+    medium: { near: 35, far: 120, slowEvery: 4, ms: 1.5 },
+    low: { near: 25, far: 80, slowEvery: 6, ms: 1 },
+    lowest: { near: 15, far: 50, slowEvery: 8, ms: 0.6 },
+  },
+  hangCloth: {
+    // hanging cloth (sim/lines.js stepLines, render/ropes.js; PLAN3 EX): simulated within sim m while the points last, swaying to
+    // sway m, still past it; the loose threads of a cut within fray m; the holes a cloth keeps; its normals every n-th frame
+    ultra: { sim: 45, sway: 160, points: 9000, fray: 14, holes: 48, normals: 1 },
+    high: { sim: 30, sway: 110, points: 6000, fray: 9, holes: 32, normals: 1 },
+    medium: { sim: 20, sway: 75, points: 3500, fray: 6, holes: 24, normals: 2 },
+    low: { sim: 12, sway: 45, points: 1800, fray: 3, holes: 12, normals: 3 },
+    lowest: { sim: 7, sway: 28, points: 800, fray: 0, holes: 6, normals: 4 },
   },
   dustLayer: {
     // the settled layer (sim/dustLayer.js, render/dustLayer.js; PLAN3 EW): cell m of the live layer's grid, hz its steps a second,

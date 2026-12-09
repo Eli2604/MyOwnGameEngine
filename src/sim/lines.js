@@ -1,5 +1,6 @@
 import { groundY, THROUGH } from './ground.js';
 import { airAt } from './airAt.js';
+import { tiersOf } from '../render/quality.js';
 
 /**
  * One line simulation (PLAN3 EG; engine audit §14): every rope, cable, chain and cord, and the
@@ -39,13 +40,28 @@ import { airAt } from './airAt.js';
  * strong pull or a snag tears it (a constraint past its strength breaks; the ones next to a break
  * weakened: a nick runs into a rip), a pin past its strength lets go (the curtain off its rail).
  * Its fire is the voxels' (sim/cloth.js): net.burnt(p) says where its cloth has burnt away.
+ * (PLAN3 EX) Limbs and hands as capsules (env.capsules: a segment and a radius: a hand drawing a
+ * curtain aside, a man's own limbs under his clothes), vehicles as upright boxes (env.boxes: a car
+ * driving through a curtain or the wash), snags (env.snags: a nail, a branch, a vehicle's mirror:
+ * a cloth point brushing past one is caught on it, nicked there, and rips when it is pulled on),
+ * a blade's stroke as the surface its edge sweeps (sweepCut, strokeThroughLines: only what it
+ * passes through is cut: a slit, not a swath), a round's hole kept where it went through
+ * (net.holes, in the cloth's own grid), why each constraint went (net.why: cut, torn, burnt: the
+ * drawn edge clean or frayed). A cloth of any mesh (makeMeshCloth: the clothes on the people,
+ * sim/clothDrape.js LiveCloth): edges and bends given, its fixed points where the skin carries
+ * them, each free point tethered to its place there.
  *
  * World: world.lines (every net: ropes, cables, chains, cords, cloth), stepped by stepLines(sim,
  * dt) after the men on the ropes (ai/rope.js keeps each world.ropes entry's line, rope.line, in
  * it). Cost: near the camera (world.eye) every net steps fully; past LINE_TIERS[tier].near they
  * step at a lower rate, past .far they freeze (unless something holds them: a rider, a moving
  * pin); a net that has come to rest sleeps until its pins move, a body comes near, it is cut or a
- * blast reaches it. w.lineStats: { nets, awake, points, ms }.
+ * blast reaches it. Hanging cloth by its own distances and budget (CLOTH_TIERS: render/quality.js
+ * hangCloth): simulated within `sim` m while the tier's `points` last (the nearest first), past
+ * that it only sways (net.lod 'sway': not stepped, render/ropes.js moves it a little in the wind),
+ * past `sway` m it is still ('still'); taut cloth (net.calm: a tent's wall, a tarpaulin) is only
+ * simulated while something stirs it (a body, a cut, a round, a blast, a snag: net.stir).
+ * w.lineStats: { nets, awake, points, ms, cloths, clothSim, clothSway, clothStill, clothPoints }.
  *
  * The static shapes (no simulation: long still lines, drawings): catenaryPoints (a hanging
  * line's exact catenary between two points for its length), sagPoints (the parabola of a line's
@@ -104,22 +120,28 @@ export const CLOTHS = {
   polyester: { gsm: 0.12, strength: 7e3, stretch: 2e4, bend: 2e-5, drag: 1.3, wetStrength: 0, color: '#c84a3a' },
   leather: { gsm: 1.2, strength: 1.5e4, stretch: 5e4, bend: 3e-3, drag: 1.2, wetStrength: -0.1, color: '#6a4a2a' },
   pvc: { gsm: 0.65, strength: 1.2e4, stretch: 2e4, bend: 6e-4, drag: 1.2, wetStrength: 0, color: '#3a5a8a' }, // (a tarpaulin, a strip curtain)
+  denim: { gsm: 0.45, strength: 1.6e4, stretch: 5e4, bend: 3e-4, drag: 1.3, wetStrength: 0.1, color: '#34495e' },
 };
-/** What a cloth's cut takes per tool (1: through; a blade, a shard, fire: through any cloth but the edge of leather slows it). */
-const CLOTH_CUT = { blade: 1, shard: 1, round: 1, cutter: 1, boltCutter: 1, grinder: 1, torch: 1, fire: 1, blow: 0 };
+/** What a cloth's cut takes per tool (1: through; a blade, a shard, fire: through any cloth; a round weakens the threads round its hole). */
+const CLOTH_CUT = { blade: 1, shard: 1, round: 0.55, cutter: 1, boltCutter: 1, grinder: 1, torch: 1, fire: 1, blow: 0 };
 
 /**
  * Budgets per quality tier: near (m: every net within steps fully), far (m: past it a net
  * freezes), slowEvery (steps between the steps of a net between near and far), ms (the most a
  * step spends: past it the farthest nets wait for the next step).
  */
-export const LINE_TIERS = {
-  ultra: { near: 70, far: 220, slowEvery: 2, ms: 3 },
-  high: { near: 50, far: 160, slowEvery: 3, ms: 2 },
-  medium: { near: 35, far: 120, slowEvery: 4, ms: 1.5 },
-  low: { near: 25, far: 80, slowEvery: 6, ms: 1 },
-  lowest: { near: 15, far: 50, slowEvery: 8, ms: 0.6 },
-};
+export const LINE_TIERS = tiersOf('lines');
+/**
+ * Hanging cloth by tier (render/quality.js TIER_SECTIONS.hangCloth): sim (m: simulated within),
+ * sway (m: past sim it only sways, past this it is still), points (the most cloth points stepped a
+ * step: the nearest first, the rest sway), fray (m: the frayed threads drawn within), holes (a
+ * cloth's round holes kept).
+ */
+export const CLOTH_TIERS = tiersOf('hangCloth');
+/** How long (steps) a stirred cloth is simulated whatever its distance or calm. */
+const STIR = 240;
+/** Why a constraint went (net.why). */
+export const WHY = { cut: 1, load: 2, fire: 3 };
 
 let nextId = 1;
 
@@ -143,6 +165,7 @@ function newNet(type, n, c) {
     dmg: new Float32Array(c), // 0..1 of it gone (cuts, rounds, fire)
     heat: new Float32Array(c), // °C
     broken: new Uint8Array(c),
+    why: new Uint8Array(c), // why it went (WHY: 1 cut, 2 torn, 3 burnt)
     strength: new Float64Array(c), // N (0: does not break)
     nc: c,
     pins: new Map(), // point -> { at, strength, voxel, F }
@@ -156,6 +179,8 @@ function newNet(type, n, c) {
     sinceStep: 0,
     events: [],
     version: 0, // bumped when a constraint breaks (the renderer rebuilds)
+    stir: 0, // steps it is simulated for whatever its distance (something touched it)
+    lod: 'sim', // 'sim' | 'sway' | 'still' (cloth: stepLines)
   };
 }
 
@@ -368,6 +393,66 @@ export function makeCloth(o = {}) {
   else if (o.pinTop === 'ends') for (const i of [0, cols - 1]) setPin(N, i, N.x.slice(i * 3, i * 3 + 3), { strength: pinStr });
   else if (Number.isFinite(o.pinTop)) for (let i = 0; i < cols; i += o.pinTop) setPin(N, i, N.x.slice(i * 3, i * 3 + 3), { strength: pinStr });
   for (const P of o.pins ?? []) setPin(N, P.i + (P.j ?? 0) * cols, P.at ?? N.x.slice((P.i + (P.j ?? 0) * cols) * 3, (P.i + (P.j ?? 0) * cols) * 3 + 3), P);
+  N.calm = !!o.calm;
+  N.wall = !!o.wall;
+  sealCloth(N);
+  return N;
+}
+/** What is cloth now is what it was cut as (net.cell0: its whole cells; after shaping it: sim/hangingCloth.js): what goes later was cut, torn or burnt away. */
+export function sealCloth(N) {
+  if (N.mesh) return N;
+  const c0 = (N.cell0 = new Uint8Array((N.cols - 1) * (N.rows - 1)));
+  for (let j = 0; j < N.rows - 1; j++) for (let i = 0; i < N.cols - 1; i++) c0[i + j * (N.cols - 1)] = cellWhole(N, i, j) ? 1 : 0;
+  return N;
+}
+
+/**
+ * A cloth of any mesh (the clothes on the people: sim/clothDrape.js LiveCloth): { pos (xyz of its
+ * points), edges (pairs), rest (m), bends (pairs across each inner edge), bendRest, tris (its
+ * triangles: the wind on its faces), material (CLOTHS key) or M ({ gsm, strength, stretch, bend,
+ * drag }), free (per point: > 0 free, else held where it is put: net.x set by its owner), tears
+ * (false: it does not tear under load; a blade still cuts it), sub, damp } → the net (type 'cloth',
+ * net.mesh). Its edges hold their length hard when pulled, softly when pushed (it folds).
+ */
+export function makeMeshCloth(o = {}) {
+  const pos = o.pos, n = pos.length / 3;
+  const ne = o.rest.length, nb = o.bendRest?.length ?? 0;
+  const M = o.M ?? CLOTHS[o.material ?? 'cotton'] ?? CLOTHS.cotton;
+  const N = newNet('cloth', n, ne + nb);
+  N.mesh = true;
+  N.cols = N.rows = 0;
+  N.tris = o.tris ?? null;
+  N.material = o.material ?? 'cotton';
+  N.M = M;
+  N.wet = o.wet ?? 0;
+  N.name = o.name ?? `${N.material} cloth`;
+  N.owner = o.owner ?? null;
+  N.color = o.color ?? M.color;
+  N.touch = o.touch !== false;
+  N.r = o.r ?? 0.006;
+  N.sub = o.sub ?? 4;
+  N.damp = o.damp ?? 0.9;
+  N.mu = 0.8;
+  N.burnt = null;
+  N.x.set(pos);
+  N.px.set(pos);
+  let mean = 0;
+  for (let e = 0; e < ne; e++) mean += o.rest[e];
+  mean = ne ? mean / ne : 0.03;
+  N.dx = N.dy = mean;
+  // (a point's share of the cloth: about a rhombus of its edges)
+  const mass = M.gsm * (1 + Math.max(0, N.wet)) * mean * mean * 0.87;
+  for (let k = 0; k < n; k++) N.w0[k] = !o.free || o.free[k] > 0 ? 1 / mass : 0;
+  const tears = o.tears !== false;
+  let c = 0;
+  for (let e = 0; e < ne; e++) setCon(N, c++, o.edges[e * 2], o.edges[e * 2 + 1], o.rest[e], 1 / M.stretch, 3, tears ? M.strength * o.rest[e] : 0);
+  N.structEnd = N.downStart = c;
+  const kb = (48 * M.bend) / Math.pow(2 * mean, 3);
+  for (let e = 0; e < nb; e++) setCon(N, c++, o.bends[e * 2], o.bends[e * 2 + 1], o.bendRest[e], 1 / (kb * mean), 2, 0);
+  N.nc = c;
+  N.inChain = new Uint8Array(N.nc);
+  N.chains = [];
+  N.rest0 = new Float64Array(N.x);
   return N;
 }
 /** A cloth's point (column i, row j) as [x, y, z]. */
@@ -383,12 +468,31 @@ export function cellWhole(N, i, j) {
   return !N.broken[top] && !N.broken[bot] && !N.broken[left] && !N.broken[right];
 }
 
+/**
+ * Which sides of cell (i, j) are there: bits 1 top, 2 bottom, 4 left, 8 right (15: whole), and in
+ * bits 16.. whether any side went by fire (16: burnt: nothing of it is left to draw). A slit down a
+ * cloth leaves its cells with their left and right sides: each half still hangs from its side
+ * (render/ropes.js draws the halves, the cut between them of no width until it is pulled open).
+ */
+export function cellSides(N, i, j) {
+  const c = N.cols;
+  const top = i + j * (c - 1), bot = i + (j + 1) * (c - 1);
+  const left = N.downStart + i + j * c, right = N.downStart + i + 1 + j * c;
+  const B = N.broken, Y = N.why;
+  let m = (B[top] ? 0 : 1) | (B[bot] ? 0 : 2) | (B[left] ? 0 : 4) | (B[right] ? 0 : 8);
+  if ((B[top] && Y[top] === 3) || (B[bot] && Y[bot] === 3) || (B[left] && Y[left] === 3) || (B[right] && Y[right] === 3)) m |= 16;
+  // (how it went: 32 when any of its sides was torn rather than cut: a ragged edge)
+  if ((B[top] && Y[top] === 2) || (B[bot] && Y[bot] === 2) || (B[left] && Y[left] === 2) || (B[right] && Y[right] === 2)) m |= 32;
+  return m;
+}
+
 /* ------------------------------------------------------------------ solver */
 
 /** The world's wind at p into out [vx, vy, vz] (the air grid where it has one, else the weather's by height). */
 function windInto(env, p, out) {
   out[0] = out[1] = out[2] = 0;
   if (!env.windOn) return out;
+  if (env.windAt) return env.windAt(p, out); // (its owner's own: a man's clothes in the wind where he is)
   const w = env.w;
   if (w?.vx) {
     const A = airAt(w, p, env.air);
@@ -409,11 +513,74 @@ function windInto(env, p, out) {
 }
 
 const _p = [0, 0, 0], _wv = [0, 0, 0];
+const NONE = [];
+
+/** A net's box [x0, y0, z0, x1, y1, z1] (kept until it next moves; fresh: worked out now). */
+export function boxOf(N, fresh = false) {
+  const B = (N._box ??= [0, 0, 0, 0, 0, 0]);
+  if (!fresh && N._boxAt === (N._moved ?? 0)) return B;
+  const x = N.x;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (let k = 0; k < N.n; k++) {
+    if (N.w0[k] === 0 && !N.pins.has(k) && !N.mesh) continue; // (a point cut out of its shape)
+    const a = x[k * 3], b = x[k * 3 + 1], c = x[k * 3 + 2];
+    if (a < x0) x0 = a;
+    if (a > x1) x1 = a;
+    if (b < y0) y0 = b;
+    if (b > y1) y1 = b;
+    if (c < z0) z0 = c;
+    if (c > z1) z1 = c;
+  }
+  B[0] = x0; B[1] = y0; B[2] = z0; B[3] = x1; B[4] = y1; B[5] = z1;
+  N._boxAt = N._moved ?? 0;
+  return B;
+}
+
+/**
+ * Snags (a nail, a branch, a vehicle's mirror: { p, r (m: its reach, default 0.05), v ([vx, vy, vz]
+ * its own speed), strength (N: past it the cloth comes off it; 0: never), name }): a free point of
+ * the cloth brushing past one within its reach (faster than a drift) is caught on it: held there
+ * (a pin of kind 'snag' that follows it), the threads round it nicked, so a pull on it rips from
+ * there. One point a snag and a cloth.
+ */
+function catchOn(N, snags, dt) {
+  const x = N.x, px = N.px, h = dt / N.sub;
+  for (const S of snags) {
+    const held = (N.snagged ??= new Map());
+    if (held.has(S)) {
+      if (!N.pins.has(held.get(S))) held.delete(S); // (pulled off it, or torn free: it may catch again)
+      continue;
+    }
+    const r = (S.r ?? 0.05) + N.r;
+    let best = -1, bd = r * r;
+    for (let k = 0; k < N.n; k++) {
+      if (N.w0[k] === 0 || N.pins.has(k)) continue;
+      const ex = x[k * 3] - S.p[0], ey = x[k * 3 + 1] - S.p[1], ez = x[k * 3 + 2] - S.p[2];
+      const d2 = ex * ex + ey * ey + ez * ez;
+      if (d2 < bd) (bd = d2), (best = k);
+    }
+    if (best < 0) continue;
+    // (how fast it passes it: its own speed against the snag's)
+    const sv = S.v ?? ZERO3;
+    const vx = (x[best * 3] - px[best * 3]) / h - sv[0], vy = (x[best * 3 + 1] - px[best * 3 + 1]) / h - sv[1], vz = (x[best * 3 + 2] - px[best * 3 + 2]) / h - sv[2];
+    if (vx * vx + vy * vy + vz * vz < (S.minV ?? 0.35) ** 2) continue;
+    N.pins.set(best, { at: S, fixed: false, strength: S.strength ?? 0, voxel: false, kind: 'snag', F: 0, last: null });
+    held.set(S, best);
+    for (let c = 0; c < N.nc; c++) if (!N.broken[c] && N.flag[c] !== 2 && (N.a[c * 2] === best || N.a[c * 2 + 1] === best)) N.dmg[c] = Math.min(0.9, N.dmg[c] + 0.35);
+    N.asleep = false;
+    N.stir = STIR;
+    N.events.push({ type: 'clothSnagged', i: best, pos: [S.p[0], S.p[1], S.p[2]], on: S.name ?? 'a snag' });
+  }
+}
+const ZERO3 = [0, 0, 0];
 
 /**
  * One step of a net (dt s) in env: { g (gravity m/s², default 9.81), ground(x, z, yFrom) → y | null,
- * solid(x, y, z) → bool, bodies: [{ p (feet), r, h (height), src }], wind: [vx, 0, vz] (the weather's
- * at 2 m), windOn, w (the world: its air grid), t }.
+ * solid(x, y, z) → bool, bodies: [{ p (feet), r, h (height), src }], capsules: [{ a, b, r, m, v:
+ * [vx, vy, vz], src }] (limbs, a hand), boxes: [{ c (its middle), yaw, half: [along, up, across], m,
+ * v: [vx, vz], src }] (vehicles), snags: [{ p, r, v, strength, name }] (what catches cloth), wind:
+ * [vx, 0, vz] (the weather's at 2 m), windOn, windAt(p, out) (its own wind), w (the world: its air
+ * grid), t }.
  */
 export function stepNet(N, dt, env = {}) {
   if (!(dt > 0)) return;
@@ -422,7 +589,9 @@ export function stepNet(N, dt, env = {}) {
   const g = env.g ?? G;
   const damp = Math.max(0, 1 - N.damp * h);
   // pins: where they hold now; free points as free
-  for (let k = 0; k < n; k++) w[k] = N.w0[k];
+  // (wetter than it was made: heavier)
+  const wetK = N.wetNow != null ? (1 + Math.max(0, N.wet)) / (1 + Math.max(0, N.wetNow)) : 1;
+  for (let k = 0; k < n; k++) w[k] = N.w0[k] * wetK;
   let pinMoved = false;
   for (const [i, P] of N.pins) {
     const q = pinPos(P);
@@ -450,23 +619,23 @@ export function stepNet(N, dt, env = {}) {
       for (let q = k; q < Math.min(n, k + 4); q++) (wind[q * 3] = _wv[0]), (wind[q * 3 + 1] = _wv[1]), (wind[q * 3 + 2] = _wv[2]);
     }
   } else wind.fill(0);
-  const bodies = N.touch ? env.bodies ?? [] : [];
+  const bodies = N.touch ? env.bodies ?? NONE : NONE;
+  const capsAll = N.touch ? env.capsules ?? NONE : NONE, boxesAll = N.touch ? env.boxes ?? NONE : NONE, snagsAll = N.touch && N.type === 'cloth' && !N.mesh ? env.snags ?? NONE : NONE;
   // (the bodies near it: its box grown by a body's reach)
-  let near = bodies;
-  if (bodies.length) {
-    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, z0 = Infinity, z1 = -Infinity;
-    for (let k = 0; k < n; k++) {
-      const a = x[k * 3], b = x[k * 3 + 1], c = x[k * 3 + 2];
-      if (a < x0) x0 = a;
-      if (a > x1) x1 = a;
-      if (b < y0) y0 = b;
-      if (b > y1) y1 = b;
-      if (c < z0) z0 = c;
-      if (c > z1) z1 = c;
-    }
+  let near = bodies, caps = capsAll, boxes = boxesAll, snags = snagsAll;
+  if (bodies.length || boxesAll.length || snagsAll.length || (capsAll.length && !N.mesh)) {
+    const [x0, y0, z0, x1, y1, z1] = boxOf(N, true);
     near = bodies.filter((B) => B.p[0] > x0 - B.r - 0.1 && B.p[0] < x1 + B.r + 0.1 && B.p[2] > z0 - B.r - 0.1 && B.p[2] < z1 + B.r + 0.1 && B.p[1] < y1 + 0.1 && B.p[1] + (B.h ?? 1.8) > y0 - 0.1);
-    if (near.length) N.asleep = false;
+    if (capsAll.length) caps = capsAll.filter((C) => Math.max(C.a[0], C.b[0]) > x0 - C.r - 0.1 && Math.min(C.a[0], C.b[0]) < x1 + C.r + 0.1 && Math.max(C.a[1], C.b[1]) > y0 - C.r - 0.1 && Math.min(C.a[1], C.b[1]) < y1 + C.r + 0.1 && Math.max(C.a[2], C.b[2]) > z0 - C.r - 0.1 && Math.min(C.a[2], C.b[2]) < z1 + C.r + 0.1);
+    if (boxesAll.length)
+      boxes = boxesAll.filter((B) => {
+        const R = Math.hypot(B.half[0], B.half[2]) + 0.1;
+        return B.c[0] > x0 - R && B.c[0] < x1 + R && B.c[2] > z0 - R && B.c[2] < z1 + R && B.c[1] - B.half[1] < y1 + 0.1 && B.c[1] + B.half[1] > y0 - 0.1;
+      });
+    if (snagsAll.length) snags = snagsAll.filter((S) => S.p[0] > x0 - 0.2 && S.p[0] < x1 + 0.2 && S.p[1] > y0 - 0.2 && S.p[1] < y1 + 0.2 && S.p[2] > z0 - 0.2 && S.p[2] < z1 + 0.2);
+    if (near.length || boxes.length || caps.length) N.asleep = false;
   }
+  if (snags.length) catchOn(N, snags, dt);
   // (asleep: woken by heat under it now and then, a fire lit by it)
   if (N.asleep && env.tempAt && (N._tick = (N._tick ?? 0) + 1) % 30 === 0) {
     for (const k of [0, N.n >> 1, N.n - 1]) {
@@ -544,7 +713,11 @@ export function stepNet(N, dt, env = {}) {
           ny = nrm[i3 + 1];
           nz = nrm[i3 + 2];
           const vn = rx * nx + ry * ny + rz * nz;
-          const f = dragK * vn * Math.abs(vn) * w[k];
+          let f = dragK * vn * Math.abs(vn) * w[k];
+          // (never more than brings it to the air's own speed in the step: light cloth in a gale stays stable)
+          const lim = Math.abs(vn) / h;
+          if (f > lim) f = lim;
+          else if (f < -lim) f = -lim;
           // (and a little along it: the flutter)
           ax += f * nx + 0.02 * dragK * rx * w[k] * Math.sqrt(rs);
           ay += f * ny;
@@ -577,7 +750,8 @@ export function stepNet(N, dt, env = {}) {
         continue;
       }
       const at = comp[c] / h2;
-      const dl = (-C) / (ws + at); // (λ from zero each substep: one pass)
+      let dl = (-C) / (ws + at); // (λ from zero each substep: one pass)
+      if (fl === 3 && C < 0) dl *= 0.3; // (a mesh's edge pushed: soft, it folds)
       lam[c] = dl;
       const sx = (dl * dx) / d, sy = (dl * dy) / d, sz = (dl * dz) / d;
       x[i3] -= wi * sx;
@@ -588,7 +762,9 @@ export function stepNet(N, dt, env = {}) {
       x[j3 + 2] += wj * sz;
     }
     // collisions: the ground, the voxels, the bodies
-    const rr = N.r;
+    const rr = N.r, off = N.off ?? 0, tether = N.tether ?? null, home = N.home;
+    // (a man's clothes: his limbs and the tether once a step, after its last pass)
+    if (N.mesh && s < sub - 1) continue;
     for (let k = 0; k < n; k++) {
       if (w[k] === 0) continue;
       const i3 = k * 3;
@@ -637,6 +813,74 @@ export function stepNet(N, dt, env = {}) {
         // (the force it took, N, felt by him: net.push)
         (N.push ??= new Map()).set(B, (N.push.get(B) ?? 0) + (wp > 0 ? (push * fp) / wp / h2 : 0) / sub);
       }
+      // limbs and hands: capsules (a segment and a radius)
+      for (let q = 0; q < caps.length; q++) {
+        const C = caps[q];
+        const ax = C.a[0], ay = C.a[1], az = C.a[2];
+        const bx = C.b[0] - ax, by = C.b[1] - ay, bz = C.b[2] - az;
+        const qx = x[i3] - ax, qy = x[i3 + 1] - ay, qz = x[i3 + 2] - az;
+        const bb = bx * bx + by * by + bz * bz;
+        let t = bb > 1e-12 ? (qx * bx + qy * by + qz * bz) / bb : 0;
+        t = t < 0 ? 0 : t > 1 ? 1 : t;
+        const ex = qx - bx * t, ey = qy - by * t, ez = qz - bz * t;
+        const R = C.r + rr + off;
+        const d2 = ex * ex + ey * ey + ez * ez;
+        if (d2 >= R * R || d2 < 1e-12) continue;
+        const d = Math.sqrt(d2);
+        const wb = C.m ? 1 / C.m : 0, wp = w[k];
+        const fp = wp / (wp + wb), push = ((R - d) / d) * fp;
+        x[i3] += ex * push;
+        x[i3 + 1] += ey * push;
+        x[i3 + 2] += ez * push;
+        if (C.v) {
+          px[i3] -= C.v[0] * h * 0.3;
+          px[i3 + 1] -= C.v[1] * h * 0.3;
+          px[i3 + 2] -= C.v[2] * h * 0.3;
+        }
+        if (C.m) (N.push ??= new Map()).set(C.src ?? C, (N.push.get(C.src ?? C) ?? 0) + (wp > 0 ? ((R - d) * fp) / wp / h2 : 0) / sub);
+      }
+      // vehicles: upright boxes (out through the nearest face: ahead of its nose, then up over it)
+      for (let q = 0; q < boxes.length; q++) {
+        const B = boxes[q];
+        const cs = Math.cos(B.yaw ?? 0), sn = Math.sin(B.yaw ?? 0);
+        const ex = x[i3] - B.c[0], ey = x[i3 + 1] - B.c[1], ez = x[i3 + 2] - B.c[2];
+        // (its frame: l along its heading (sin, cos of its yaw), s across)
+        const l = ex * sn + ez * cs, sd = ex * cs - ez * sn;
+        const hl = B.half[0] + rr, hu = B.half[1] + rr, hs = B.half[2] + rr;
+        if (l <= -hl || l >= hl || ey <= -hu || ey >= hu || sd <= -hs || sd >= hs) continue;
+        const pl = hl - Math.abs(l), pu = hu - ey, ps = hs - Math.abs(sd);
+        if (pl <= pu && pl <= ps) {
+          const k2 = Math.sign(l) || 1;
+          x[i3] += sn * pl * k2;
+          x[i3 + 2] += cs * pl * k2;
+        } else if (ps <= pu) {
+          const k2 = Math.sign(sd) || 1;
+          x[i3] += cs * ps * k2;
+          x[i3 + 2] -= sn * ps * k2;
+        } else {
+          x[i3 + 1] += pu;
+          // (on its roof: carried along a little)
+          px[i3] += (x[i3] - px[i3]) * 0.3;
+          px[i3 + 2] += (x[i3 + 2] - px[i3 + 2]) * 0.3;
+        }
+        if (B.v) {
+          px[i3] -= B.v[0] * h * 0.5;
+          px[i3 + 2] -= B.v[1] * h * 0.5;
+        }
+        (N.push ??= new Map()).set(B.src ?? B, 1);
+      }
+      // tethered to where its owner carries it (a man's live clothes)
+      if (tether) {
+        const mx = tether[k];
+        const ex = x[i3] - home[i3], ey = x[i3 + 1] - home[i3 + 1], ez = x[i3 + 2] - home[i3 + 2];
+        const d = Math.sqrt(ex * ex + ey * ey + ez * ez);
+        if (d > mx) {
+          const f = mx / d;
+          x[i3] = home[i3] + ex * f;
+          x[i3 + 1] = home[i3 + 1] + ey * f;
+          x[i3 + 2] = home[i3 + 2] + ez * f;
+        }
+      }
     }
   }
   // tension (N): the last substep's multipliers
@@ -653,6 +897,7 @@ export function stepNet(N, dt, env = {}) {
   }
   // heat (the world's temperatures), damage by heat, and the breaks
   heatAndBreak(N, dt, env);
+  N._moved = (N._moved ?? 0) + 1;
   // at rest: asleep (woken by a moving pin, a body, a cut, a blast)
   for (let k = 0; k < n * 3; k++) moved = Math.max(moved, Math.abs(x[k] - px[k]));
   // (not while it is hot: it heats and weakens; nor in the wind)
@@ -667,6 +912,26 @@ export function stepNet(N, dt, env = {}) {
 export function clothNormals(N) {
   const x = N.x, c = N.cols, r = N.rows;
   const out = (N._nrm ??= new Float64Array(N.n * 3));
+  if (N.mesh) {
+    // (a mesh: each point's the sum of its triangles')
+    out.fill(0);
+    const T = N.tris;
+    if (!T) return out;
+    for (let t = 0; t < T.length; t += 3) {
+      const a = T[t] * 3, b = T[t + 1] * 3, d = T[t + 2] * 3;
+      const ux = x[b] - x[a], uy = x[b + 1] - x[a + 1], uz = x[b + 2] - x[a + 2];
+      const qx = x[d] - x[a], qy = x[d + 1] - x[a + 1], qz = x[d + 2] - x[a + 2];
+      const nx = uy * qz - uz * qy, ny = uz * qx - ux * qz, nz = ux * qy - uy * qx;
+      out[a] += nx; out[a + 1] += ny; out[a + 2] += nz;
+      out[b] += nx; out[b + 1] += ny; out[b + 2] += nz;
+      out[d] += nx; out[d + 1] += ny; out[d + 2] += nz;
+    }
+    for (let k = 0; k < N.n * 3; k += 3) {
+      const l = Math.hypot(out[k], out[k + 1], out[k + 2]) || 1;
+      out[k] /= l; out[k + 1] /= l; out[k + 2] /= l;
+    }
+    return out;
+  }
   for (let j = 0; j < r; j++)
     for (let i = 0; i < c; i++) {
       const k = i + j * c;
@@ -800,8 +1065,10 @@ export function strengthLeft(N, c) {
 export function part(N, c, why = 'load') {
   if (N.broken[c]) return;
   N.broken[c] = 1;
+  N.why[c] = WHY[why] ?? 1;
   N.version++;
   N.asleep = false;
+  N.stir = STIR;
   const i = N.a[c * 2], j = N.a[c * 2 + 1];
   const T = N.T[c];
   const pos = [(N.x[i * 3] + N.x[j * 3]) / 2, (N.x[i * 3 + 1] + N.x[j * 3 + 1]) / 2, (N.x[i * 3 + 2] + N.x[j * 3 + 2]) / 2];
@@ -873,6 +1140,7 @@ export function cutLine(N, c, tool = 'blade', k = 1) {
   }
   N.dmg[c] = Math.min(1, N.dmg[c] + b);
   N.asleep = false;
+  N.stir = STIR;
   if (N.dmg[c] >= 0.999) {
     part(N, c, 'cut');
     return true;
@@ -915,6 +1183,104 @@ export function cutAlong(N, a, b, tool = 'blade', r = 0.02) {
   return parted;
 }
 
+/** Does segment pq pass through triangle abc (Möller–Trumbore)? */
+function segTri(p, q, a, b, c) {
+  const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2];
+  const e1x = b[0] - a[0], e1y = b[1] - a[1], e1z = b[2] - a[2];
+  const e2x = c[0] - a[0], e2y = c[1] - a[1], e2z = c[2] - a[2];
+  const hx = dy * e2z - dz * e2y, hy = dz * e2x - dx * e2z, hz = dx * e2y - dy * e2x;
+  const det = e1x * hx + e1y * hy + e1z * hz;
+  if (det > -1e-12 && det < 1e-12) return -1;
+  const f = 1 / det;
+  const sx = p[0] - a[0], sy = p[1] - a[1], sz = p[2] - a[2];
+  const u = f * (sx * hx + sy * hy + sz * hz);
+  if (u < -1e-9 || u > 1 + 1e-9) return -1;
+  const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x;
+  const v = f * (dx * qx + dy * qy + dz * qz);
+  if (v < -1e-9 || u + v > 1 + 1e-9) return -1;
+  const t = f * (e2x * qx + e2y * qy + e2z * qz);
+  return t >= 0 && t <= 1 ? t : -1;
+}
+/** Does segment pq pass through the surface a blade's edge sweeps from (a0 → b0) to (a1 → b1): hilt a, tip b? */
+export function crossesSweep(p, q, a0, b0, a1, b1) {
+  return segTri(p, q, a0, b0, b1) >= 0 || segTri(p, q, a0, b1, a1) >= 0;
+}
+/**
+ * A blade's stroke through a net: its edge from a0 (by the hilt) to b0 (its tip) swept to a1 → b1:
+ * every constraint that passes through the surface it sweeps is bitten (a line: the first only).
+ * A cloth: a slit along the stroke, no wider than the blade (cutAlong takes all within a radius).
+ * → how many parted.
+ */
+export function sweepCut(N, a0, b0, a1, b1, tool = 'blade') {
+  if (biteOf(N, tool) <= 0) {
+    // (a blade on a chain: only if it meets it)
+    if (N.type !== 'line') return 0;
+  }
+  let parted = 0;
+  const end = N.type === 'line' ? N.nSeg : N.nc;
+  const x = N.x, p = [0, 0, 0], q = [0, 0, 0];
+  for (let c = 0; c < end; c++) {
+    if (N.broken[c] || N.flag[c] === 2) continue;
+    const i = N.a[c * 2] * 3, j = N.a[c * 2 + 1] * 3;
+    p[0] = x[i]; p[1] = x[i + 1]; p[2] = x[i + 2];
+    q[0] = x[j]; q[1] = x[j + 1]; q[2] = x[j + 2];
+    if (!crossesSweep(p, q, a0, b0, a1, b1)) continue;
+    if (cutLine(N, c, tool)) parted++;
+    if (N.type === 'line') break;
+  }
+  return parted;
+}
+/**
+ * A blade's stroke through the world's nets (a sword's cut, a knife's slash, a shard's: sim/clothCut.js
+ * bladeStroke): each net whose box the stroke reaches. → { cut (constraints parted), nets: [net] }.
+ */
+export function strokeThroughLines(w, a0, b0, a1, b1, tool = 'blade') {
+  const out = { cut: 0, nets: [] };
+  if (!w.lines?.length) return out;
+  const lo = [0, 0, 0], hi = [0, 0, 0];
+  for (let q = 0; q < 3; q++) (lo[q] = Math.min(a0[q], b0[q], a1[q], b1[q]) - 0.05), (hi[q] = Math.max(a0[q], b0[q], a1[q], b1[q]) + 0.05);
+  for (const N of w.lines) {
+    const B = boxOf(N);
+    if (B[0] > hi[0] || B[3] < lo[0] || B[1] > hi[1] || B[4] < lo[1] || B[2] > hi[2] || B[5] < lo[2]) continue;
+    const n = sweepCut(N, a0, b0, a1, b1, tool);
+    if (!n) continue;
+    out.cut += n;
+    out.nets.push(N);
+    if (N.type === 'cloth') N.events.push({ type: 'clothSlit', n, pos: [(a0[0] + b1[0]) / 2, (a0[1] + b1[1]) / 2, (a0[2] + b1[2]) / 2], tool });
+  }
+  return out;
+}
+
+/**
+ * Where a path from `from` to `to` goes through a cloth (its whole cells, as two triangles each):
+ * { i, j (the cell), u, v (0..1 across and down it), t (0..1 along the path), pos }, the first it
+ * meets, or null.
+ */
+export function clothHit(N, from, to) {
+  if (N.type !== 'cloth' || N.mesh) return null;
+  const B = boxOf(N);
+  for (let q = 0; q < 3; q++) if (Math.min(from[q], to[q]) > B[q + 3] + 0.02 || Math.max(from[q], to[q]) < B[q] - 0.02) return null;
+  const x = N.x, c = N.cols;
+  let best = null;
+  const P = (k) => [x[k * 3], x[k * 3 + 1], x[k * 3 + 2]];
+  for (let j = 0; j < N.rows - 1; j++)
+    for (let i = 0; i < c - 1; i++) {
+      if (!cellWhole(N, i, j)) continue;
+      const a = P(i + j * c), b = P(i + 1 + j * c), d = P(i + (j + 1) * c), e = P(i + 1 + (j + 1) * c);
+      let t = segTri(from, to, a, b, d);
+      if (t < 0) t = segTri(from, to, b, e, d);
+      if (t < 0 || (best && t >= best.t)) continue;
+      const pos = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t];
+      // (where in the cell: along its top and its left side)
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
+      const rx = pos[0] - a[0], ry = pos[1] - a[1], rz = pos[2] - a[2];
+      const u = Math.max(0, Math.min(1, (rx * ux + ry * uy + rz * uz) / (ux * ux + uy * uy + uz * uz || 1)));
+      const v = Math.max(0, Math.min(1, (rx * vx + ry * vy + rz * vz) / (vx * vx + vy * vy + vz * vz || 1)));
+      best = { i, j, u, v, t, pos };
+    }
+  return best;
+}
+
 /* ------------------------------------------------------------------ the world's nets */
 
 /** The bodies that touch nets (the men, the player, the dogs; world.lineBodies) as capsules { p, r, h, m, v, src }. */
@@ -949,6 +1315,10 @@ export function envOf(sim) {
     ground: hasGrid ? (x, z, from) => groundY(w, x, z, { from, through: THROUGH.all }, null) : (x, z) => w.groundLevel ?? 0,
     solid,
     bodies: bodiesOf(sim),
+    // (hands and limbs, vehicles, what catches cloth: sim/clothCut.js fills them each step; a model's own snags: world.snags)
+    capsules: w.lineCapsules ?? NONE,
+    boxes: w.lineBoxes ?? NONE,
+    snags: w.lineSnags?.length ? (w.snags?.length ? w.snags.concat(w.lineSnags) : w.lineSnags) : w.snags ?? NONE,
     wind: [Math.cos(rad) * U, 0, Math.sin(rad) * U],
     windOn: U > 0.05 || !!w.vx,
     air: {},
@@ -963,6 +1333,8 @@ export function envOf(sim) {
 /** A net put into the world (world.lines); returns it. */
 export function addNet(w, N) {
   (w.lines ??= []).push(N);
+  // (a cloth just hung: it settles into how it hangs, however far it is)
+  if (N.type === 'cloth') N.stir = Math.max(N.stir ?? 0, 90);
   return N;
 }
 /** A net out of the world. */
@@ -994,16 +1366,38 @@ export function stepLines(sim, dt) {
   const eye = w.eye ?? null;
   const order = nets.map((N) => ({ N, d: distTo(N, eye) })).sort((p, q) => p.d - q.d);
   let awake = 0, points = 0;
+  const CT = CLOTH_TIERS[w.lineTier] ?? CLOTH_TIERS.high;
+  const cs = { cloths: 0, clothSim: 0, clothSway: 0, clothStill: 0, clothPoints: 0 };
   w._lineTick = (w._lineTick ?? 0) + 1;
   for (const { N, d } of order) {
-    const held = [...N.pins.values()].some((P) => !P.fixed);
-    if (d > Tier.far && !held) {
-      N.frozen = true;
-      continue;
+    let held = false;
+    for (const P of N.pins.values()) if (!P.fixed && P.kind !== 'peg') { held = true; break; }
+    if (N.type === 'cloth') {
+      // hanging cloth: simulated near while the points last, swaying past that, still far off
+      cs.cloths++;
+      const stirred = N.stir > 0 || held;
+      let lod = stirred ? 'sim' : d > CT.sway ? 'still' : d > CT.sim || N.calm || cs.clothPoints + N.n > CT.points ? 'sway' : 'sim';
+      // (somebody at a cloth that only sways: it is his to part)
+      if (lod === 'sway' && (env.bodies.length || env.boxes.length) && touchedBy(N, env)) (N.stir = STIR), (lod = 'sim');
+      N.lod = lod;
+      N.frozen = lod === 'still';
+      if (lod !== 'sim') {
+        lod === 'sway' ? cs.clothSway++ : cs.clothStill++;
+        N.sinceStep = 0;
+        continue;
+      }
+    } else {
+      if (d > Tier.far && !held) {
+        N.frozen = true;
+        continue;
+      }
+      N.frozen = false;
+      if (d > Tier.near && !held && w._lineTick % Tier.slowEvery) {
+        N.sinceStep += dt;
+        continue;
+      }
     }
-    N.frozen = false;
     N.sinceStep += dt;
-    if (d > Tier.near && !held && w._lineTick % Tier.slowEvery) continue;
     if (t0 && performance.now() - t0 > Tier.ms && d > 8) {
       N.late = true; // (past the budget: next step)
       continue;
@@ -1011,6 +1405,11 @@ export function stepLines(sim, dt) {
     N.late = false;
     const step = Math.min(N.sinceStep, 0.1);
     N.sinceStep = 0;
+    if (N.type === 'cloth') {
+      if (N.stir > 0) N.stir--;
+      cs.clothSim++;
+      if (!N.asleep) cs.clothPoints += N.n;
+    }
     stepNet(N, step, env);
     if (!N.asleep) awake++;
     points += N.n;
@@ -1019,7 +1418,17 @@ export function stepLines(sim, dt) {
       N.events.length = 0;
     }
   }
-  w.lineStats = { nets: nets.length, awake, points, ms: t0 ? performance.now() - t0 : 0 };
+  w.lineStats = { nets: nets.length, awake, points, ms: t0 ? performance.now() - t0 : 0, ...cs };
+}
+/** Is a body or a vehicle at a net's box (as it last was)? */
+function touchedBy(N, env) {
+  const B = boxOf(N);
+  for (const b of env.bodies) if (b.p[0] > B[0] - b.r - 0.3 && b.p[0] < B[3] + b.r + 0.3 && b.p[2] > B[2] - b.r - 0.3 && b.p[2] < B[5] + b.r + 0.3 && b.p[1] < B[4] + 0.1 && b.p[1] + (b.h ?? 1.8) > B[1] - 0.1) return true;
+  for (const b of env.boxes) {
+    const R = Math.hypot(b.half[0], b.half[2]) + 0.4;
+    if (b.c[0] > B[0] - R && b.c[0] < B[3] + R && b.c[2] > B[2] - R && b.c[2] < B[5] + R && b.c[1] - b.half[1] < B[4] && b.c[1] + b.half[1] > B[1]) return true;
+  }
+  return false;
 }
 function eventName(N, e) {
   switch (e.type) {
@@ -1032,7 +1441,13 @@ function eventName(N, e) {
     case 'clothCut':
       return `${N.name} cut`;
     case 'clothPinPulled':
-      return `${N.name} pulled off its line`;
+      return `${N.name} pulled off its ${N.hung ?? 'line'}`;
+    case 'clothSnagged':
+      return `${N.name} caught on ${e.on}`;
+    case 'clothSlit':
+      return `${N.name} slit by a ${e.tool === 'shard' ? 'shard' : 'blade'}`;
+    case 'clothHoled':
+      return `a round through ${N.name}`;
     default:
       return N.name;
   }
@@ -1046,8 +1461,26 @@ export function roundThroughLines(w, from, d, maxT, tool = 'round') {
   for (const N of w.lines) {
     // (its box first)
     const r = N.type === 'cloth' ? 0.015 : 0.006;
-    if (N.type === 'cloth') hits += cutAlong(N, from, to, tool, r) ? 1 : 0;
-    else {
+    if (N.type === 'cloth') {
+      const H = clothHit(N, from, to);
+      if (!H && N.mesh !== true) continue;
+      const cut = cutAlong(N, from, to, tool, r);
+      if (H) {
+        // (its hole, in the cloth's own grid: render/ropes.js draws it there as the cloth moves)
+        const holes = (N.holes ??= []);
+        holes.push({ i: H.i + H.u, j: H.j + H.v, r: tool === 'round' ? 0.006 : 0.012 });
+        const keep = (CLOTH_TIERS[w.lineTier] ?? CLOTH_TIERS.high).holes;
+        while (holes.length > keep) holes.shift();
+        // (and a twitch where it went through)
+        const c = N.cols;
+        for (const k of [H.i + H.j * c, H.i + 1 + H.j * c, H.i + (H.j + 1) * c, H.i + 1 + (H.j + 1) * c]) if (N.w0[k] > 0 && !N.pins.has(k)) for (let q = 0; q < 3; q++) N.px[k * 3 + q] -= d[q] * 0.004;
+        N.version++;
+        N.asleep = false;
+        N.stir = STIR;
+        N.events.push({ type: 'clothHoled', pos: H.pos });
+      }
+      hits += H || cut ? 1 : 0;
+    } else {
       const c = (() => {
         for (let k = 0; k < N.nSeg; k++) if (!N.broken[k] && segSegDist(P3(N, k), P3(N, k + 1), from, to) < r + N.r) return k;
         return -1;
@@ -1080,6 +1513,7 @@ export function blastLines(w, p, E, R) {
     }
     if (!any) continue;
     N.asleep = false;
+    N.stir = STIR;
     // close: cloth shredded, fibre frayed
     const near = R * 0.5;
     for (let c = 0; c < N.nc; c++) {
