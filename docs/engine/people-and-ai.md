@@ -1710,6 +1710,65 @@ kicks, the takedowns, the pin and the turn-over, the counters, the AI's choice b
 and the clips, the player's keys, in the world: the flung body, the dropped knife sliding and kicked,
 a soldier's handFight going for the knife, the showcase's pairs using every kind).
 
+### The martial arts: tricking, capoeira, kung fu (ai/martialArts.js; PLAN3 FB)
+
+Moves of the one close-combat table: `MARTIAL` is spread into ai/closeCombat.js `CLOSE`, so `closeOdds`,
+`counterOdds`, `resolveClose`, `applyClose`, `startClose`, `pickClose` and sim/closeCombat.js `landClose` serve them
+as they serve the disarms and takedowns. Fields beyond `CLOSE`'s: `art` ('tricking' | 'capoeira' | 'kungfu'), `v`
+(m/s: the foot's or hand's speed into the part, for the anatomy), `down` (the chance a clean hit drops a man square on
+his feet), `air` ([from, to] s off the floor), `spin`, `low` (hands on the floor), `open` (s open after a miss),
+`hits` (a chain's blows), `move` (m sideways: the aú).
+
+| Art | Moves | Nodes (ai/skills.js) |
+| --- | --- | --- |
+| Tricking | `tornadoKick`, `kick540`, `butterflyKick`, `hook360` | kung-fu `tricking` (tier 4, needs `kungfuKicks`) |
+| Capoeira | `ginga` (stance), `au` (evade), `esquiva` (counter), `martelo`, `armada`, `meiaLua`, `rasteira` (sweep) | capoeira `ginga`, `esquiva`, `au`, `capoeiraKicks`, `rasteira`, `compasso` |
+| Kung fu | `horseStance` (stance), `palmStrike`, `chainPunch`, `sideKick`, `crescentKick`, `dragonSweep`, `tanSao` (counter) | kung-fu `horseStance`, `palmStrikes`, `kungfuBlocks`, `kungfuKicks`, `kungfuSweeps` |
+
+- **Balance**: `STANCE` gains `air` (0.02 m: in the air), `low` (0.34: a tripod), `ginga` (0.24), `horse` (0.42).
+  `inAir(m, now)`, `midMove(m, now)` (in the air, or turning on one leg): a hit on such a man drops him, whatever
+  it is (the fight pairs' and the soldiers' strikes check it too).
+- **`resolveMartial`** (inside `resolveClose` for a move with `art`): a sweep succeeds by the balance and the base he
+  has (0.95 mid-move); a strike or kick lands by `closeOdds`; blocked (his forearms up) it does 35 % and never drops
+  him; a clean one drops him with `down × (1.5 − balance)`; a miss: `res.whiff = { stun, down }` (`applyClose` opens
+  him; `landClose` flings him if he came down badly).
+- **Counters**: `COUNTERS_OF[move]` lists every counter to a move (the ES ones first; `COUNTER_OF` is its first);
+  `counterFor` puts up the first he has learnt; `counterOdds(def, att, kind, { counter })`. The esquiva answers blows
+  at the head (punches, round and spinning kicks); the tan sao punches and palms; `catchKick` the standing kicks of
+  the arts (`CATCHABLE`), never one in the air. The aú: `evading(m, now)` makes a blow miss; `stepSlide` moves him.
+- **Picking**: `artNodes(m)` (the arts' nodes of a man with a tree of his own, else null: then nothing here is
+  picked and no roll is spent); `pickMartial(m, foe, d, ctx)`; `idleStance(m)` ('ginga' | 'horseStance' | 'guard');
+  `playerMartial(what, d, knows, { run, nobody })` for Alt+G / V / B.
+- **Clips** (operator/rig.js `MARTIAL_CLIPS`): one per move; `ginga` and `horseStance` loop.
+- **Fight pairs** (models/fightPair.js): styles `tricking`, `capoeira`, `kungfu`, `arts`. `?scenario=martialYard`.
+
+Tests: test/moves.test.js.
+
+### Parkour wall moves: wall run, wall flip, tic-tac, cat leap (ai/wallMoves.js; PLAN3 FB)
+
+Beside ai/parkour.js (its `surface`, `clear`, `mono`, `ability`), pure:
+
+- `GRIP`, `gripOf(material, wet)`: a shoe's friction on a wall (brick 0.85 … glass 0.32; wet × 0.55, smooth ones
+  × 0.4). `footPush(vn, mu)`: the lift a planted foot gives (≤ `LEG` 3.4 m/s). `planWallRun(v, mu, k)` → `{ len, T,
+  steps, rise, endUp, support }`. `ticTacReach(v, mu)`, `catLeapRange(v, h)`. `wallSkill(m)` (his level, fitness).
+- Probes on `solid(x, y, z)`: `sideWall`, `wallLength`, `gapAhead`, `wallAhead`, `blockedAhead`.
+- `planWall(solid, m, p, dir, speed, { mu }, { want, free })` → `{ kind, geo, dur, odds, mu, why }` or null: the wall
+  run needs a wall within 1 m beside him and (unless `free`) a gap to cross; the cat leap a gap with an edge 0.5–1.7 m
+  above his floor; the tic-tac a standable ledge above what he jump-climbs (≤ 3 m) with a wall within 1.5 m beside the
+  take-off; the flip (only when wanted) a wall of 1.6 m or more. He must have learnt it (`knows`), run at its
+  `minSpeed`, and be whole (`ability`).
+- `startWall(m, P, dir, now, rand)` → `m.wallMove` (`failAt`: where it fails, decided here by `P.odds`), his clip
+  (`wallRunR` with the wall on his right); `stepWall(m, dt)` → 'go' | 'done' | 'fail' (then `W.v`, `W.away`);
+  `wallRoot(kind, u, geo)` → `{ f, up, side, yaw }`; `wallEye` for the player's camera.
+
+In the world (sim/wallMoves.js): `wallGrip(sim, x, y, z, wet)`; `failWall(sim, m)` (sim/flung.js `fling`, cause
+'fall'); `stepWallMoves(sim, dt)` from the simulation's step (nothing without runners); the runners' states `wait` →
+`run` → `move` → `out` → `back` (`fell` after a fall). Events: `wallMove` `{ kind, ok (null: started or declined),
+odds, mu, why }`. The model: `wallRunner` (`move`, `level`, `heading`, `speed`, `up`, `every`, `delay`, `wet`,
+`dare`, `lane`, `laneSide`). `?scenario=wallCourse`.
+
+Tests: test/moves.test.js.
+
 ### Gear: carrying, switching, dropping, picking up; experience
 
 - **Where each weapon rides** (`ai/weapons.js` `HANDLING[k].slot`): the rifle, shotgun and machine gun

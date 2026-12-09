@@ -59,6 +59,9 @@ import { MELEE, resolveMelee, applyMelee, playerMove } from '../ai/melee.js';
 import { startThrown, startFlung, stepThrown, THROW_FLIGHT } from '../ai/thrown.js';
 import { CLOSE, resolveClose, playerClose, playerCounter } from '../ai/closeCombat.js';
 import { landClose, nearestLoose, takeLoose, kickLoose, dropLoose } from '../sim/closeCombat.js';
+import { playerMartial } from '../ai/martialArts.js';
+import { planWall, startWall, stepWall, wallEye, WALL } from '../ai/wallMoves.js';
+import { wallGrip } from '../sim/wallMoves.js';
 import { thrownHost, thrownImpact } from '../sim/thrown.js';
 import { peekOptions } from '../ai/peek.js';
 import { lightSource, TORCH_T } from '../ai/flashlight.js';
@@ -120,7 +123,9 @@ const AIR_LITRES = 2040;
  * Hand-to-hand (ai/melee.js): G punches, V kicks, B throws the man in front of you. Beyond the blow
  * (ai/closeCombat.js): Shift+G takes the knife or pistol out of his hand (a wrist lock close in, a blow
  * to the forearm, a kick from further) or strips his holster; Shift+V a push kick (a weapon at your feet:
- * kicked away); Shift+B a tackle (a double-leg close in); on a man down V stomps, B pins him and again
+ * kicked away); Shift+B a tackle (a double-leg close in); the martial arts with Alt (ai/martialArts.js:
+ * Alt+G the palm and the chain punches, Alt+V a kick of the arts, with Shift a tricking kick, Alt+B the
+ * sweep, or the cartwheel with nobody in reach); on a man down V stomps, B pins him and again
  * turns him over; G / V / B as his move comes at you counter it (a wrist escape, the kick caught, a
  * sprawl or a hip block). A weapon you take is yours (a knife: G stabs; a pistol: 7); E picks one up.
  * Z shouts ("Hey! Get back!"): a big cat coming at you thinks again if you stand your ground
@@ -383,6 +388,7 @@ export class Walkthrough {
       if (e.code === 'KeyO') this.inert();
       if (e.code === 'KeyF') this.strike();
       // hand-to-hand (ai/melee.js): G punch, V kick, B throw
+      if (e.altKey && (e.code === 'KeyG' || e.code === 'KeyV' || e.code === 'KeyB')) e.preventDefault(); // (Alt + the key: the martial arts; not the browser's menu)
       if (!e.repeat && (e.code === 'KeyG' || e.code === 'KeyV' || e.code === 'KeyB') && !this.crawl && !this.swimming && !this.downed) this.melee({ KeyG: 'punch', KeyV: 'kick', KeyB: 'throw' }[e.code]);
       // Space by a low wall, a ledge or a drop ahead: over it, up onto it, down off it
       // (or onto a rope: its top within reach, or your own rigged at a drop too deep to jump: ai/rope.js)
@@ -1293,6 +1299,8 @@ export class Walkthrough {
     }
     const me = { p: [this.pos.x, this.pos.y, this.pos.z], yaw: Math.atan2(fwd[0], fwd[1]), skill: this.me?.skill ?? 'regular', skills: this.me?.skills, ccHeld: this.ccHeld ?? null, health: this.health, name: 'you' };
     const loose = w.ccLoose?.items.length ? nearestLoose(w, me.p, 0.9) : null;
+    // the martial arts (ai/martialArts.js, PLAN3 FB): Alt with the key
+    if (this.keys?.has('AltLeft') || this.keys?.has('AltRight')) return this.martialMove(sim, what, best, bd, me, shift);
     const want = shift ? { punch: 'disarm', kick: 'pushKick', throw: 'takedown' }[what] : what;
     if (!best && want !== 'pushKick') return undefined;
     const kind = playerClose(want, bd, best, now, { loose: !!loose });
@@ -1312,6 +1320,43 @@ export class Walkthrough {
     if (res.countered && res.back) (w.playerHits ??= []).push({ zone: 'torso', time: now, from: [best.p[0], best.p[1] + 1.3, best.p[2]], weapon: 'fist', melee: res.countered, close: true, down: !!res.back.down, dmg: res.back.dmg ?? 0, drive: res.drive ? [-res.drive[0], -res.drive[1]] : null, push: 0.4 });
     const label = CLOSE[kind].label;
     if (!out.taken) this.say(res.countered ? `${label} – he answers: ${CLOSE[res.countered].label.toLowerCase()}` : res.hit ? `${label}${res.disarm ? ` – the ${res.disarm} ${res.to === 'fly' ? 'flies out of his hand' : 'falls from his hand'}` : res.down ? ' – he goes down' : res.pin ? ' – you hold him down' : ''}` : `${label} – ${res.why || 'missed'}`, 1.6);
+    return res;
+  }
+
+  /**
+   * The martial arts (ai/martialArts.js; PLAN3 FB), Alt held: G the hand (a palm strike, chain punches
+   * close in), V a kick (by the distance and what you have learnt: martelo, armada, the meia lua de
+   * compasso, a side kick; Shift too: a tricking kick, the 540 first), B the sweep (nobody in reach: the
+   * aú, a cartwheel off the line). Through the same landing as the rest (sim/closeCombat.js landClose):
+   * a miss out of the air may put you on the floor, a counter turns it on you.
+   */
+  martialMove(sim, what, best, bd, me, shift) {
+    const w = sim.world, now = w.time, pl = sim.ai?.player;
+    const kind = playerMartial(what, bd, (k) => knows(me, k), { run: shift, nobody: !best });
+    if (!kind) return this.say('Not trained in that', 1.2), null;
+    const M = CLOSE[kind];
+    this.meleeCd = now + M.dur;
+    this.arm = { mode: 'swing', t: 0 };
+    if (M.kind === 'evade') {
+      this.auSide = -(this.auSide ?? 1);
+      if (pl) (pl.ccEvadeFrom = now + M.evade[0]), (pl.ccEvadeUntil = now + M.evade[1]);
+      this.roll(this.auSide > 0 ? 'rollRight' : 'rollLeft');
+      this.say(M.label, 1.2);
+      return { evade: kind };
+    }
+    if (!best) return this.say(`${M.label} – nobody there`, 1.2), null;
+    // (in the middle of it as it lands: in the air, on one leg)
+    Object.assign(me, { anim: kind, animT: now - M.hit, animUntil: now + M.dur - M.hit });
+    const res = resolveClose(me, best, kind, bd, { now });
+    landClose(sim, me, best, res);
+    const fell = !!res.whiff?.down;
+    if (res.whiff) this.meleeCd += res.whiff.stun;
+    if ((res.countered && res.back) || fell) (w.playerHits ??= []).push({ zone: 'torso', time: now, from: [best.p[0], best.p[1] + 1.3, best.p[2]], weapon: 'fist', melee: res.countered ?? kind, close: true, down: fell || !!res.back?.down, dmg: fell ? 3 : res.back?.dmg ?? 0, drive: res.drive ? [-res.drive[0], -res.drive[1]] : null, push: 0.4 });
+    this.say(res.countered ? `${M.label} – he answers: ${CLOSE[res.countered].label.toLowerCase()}` : res.hit ? `${M.label}${res.blocked ? ' – blocked' : res.down ? ' – he goes down' : ''}` : `${M.label} – ${fell ? 'you come down badly' : res.why || 'missed'}`, 1.5);
+    if (res.hit) {
+      w.noises.push({ p: best.p.slice(), loud: 6, time: w.time, kind: 'strike' });
+      this.sound.door?.();
+    }
     return res;
   }
 
@@ -2571,6 +2616,8 @@ export class Walkthrough {
   parkour() {
     const dir = [-Math.sin(this.yaw), -Math.cos(this.yaw)];
     if (this.ropeStart(null)) return true; // a rope's top right here
+    // at a run: the wall moves (ai/wallMoves.js), where a wall and the ground ahead give one
+    if ((this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')) && this.wallStart(dir)) return true;
     const geo = probe((x, y, z) => this.solidAt(x, y, z), [this.pos.x, this.pos.y, this.pos.z], dir, { range: 1.4 });
     if (!geo) return false;
     // a drop too deep to jump: a rope rigged at the edge, down it (as the soldiers rappel)
@@ -2591,6 +2638,31 @@ export class Walkthrough {
       for (let k = 0; k < (wire.kind === 'razor' ? 3 : 2); k++) (w.playerHits ??= []).push({ zone: k ? 'legs' : 'arms', time: w.time, from: [this.pos.x, this.pos.y + 1, this.pos.z], weapon: 'wire' });
       this.say(wire.kind === 'razor' ? 'Razor wire: it cuts you to pieces as you drag yourself over' : 'Barbed wire: it snags and tears you as you get over', 2.5);
     }
+    return true;
+  }
+  /**
+   * The parkour wall moves (ai/wallMoves.js; PLAN3 FB), Space at a run (Shift): a wall beside you: a
+   * wall run along it (over a gap ahead, or just along it); a gap with a wall's edge beyond: the cat
+   * leap; a ledge too high to climb with a wall beside it: the tic-tac; a wall too high to climb (or
+   * any wall with S held): the wall flip. Whether it works: your speed, the wall's grip (its
+   * material, wet), what you have learnt; when it does not you fall as a body.
+   */
+  wallStart(dir) {
+    const sim = this.hooks.getSim?.(), w = sim?.world;
+    if (!w || this.health < 45) return false;
+    const me = { p: [this.pos.x, this.pos.y, this.pos.z], health: this.health, handling: this.handling(), skill: this.me?.skill ?? 'regular', skills: this.me?.skills, name: 'you' };
+    const solid = (x, y, z) => this.solidAt(x, y, z);
+    const env = { mu: (x, y, z) => wallGrip(sim, x, y, z) };
+    const speed = 5;
+    let P = this.keys.has('KeyS') ? null : planWall(solid, me, me.p, dir, speed, env, { free: true });
+    if (!P) {
+      const F = planWall(solid, me, me.p, dir, speed, env, { want: 'wallFlip' });
+      if (F && (this.keys.has('KeyS') || F.geo.h > 2.3)) P = F;
+    }
+    if (!P) return false;
+    const W = startWall(me, P, dir, w.time, Math.random);
+    this.trav = { wall: true, kind: P.kind, me, W, yaw0: this.yaw, t: 0, dur: P.dur };
+    this.say(`${WALL[P.kind].label}${P.odds < 0.5 ? ` – ${P.why || 'a long shot'}` : ''}`, 1.2);
     return true;
   }
   /**
@@ -2860,6 +2932,27 @@ export class Walkthrough {
         this.trav = null;
         bodyLanding(sim, { p: [this.pos.x, this.pos.y, this.pos.z], name: 'you' }, { speed: T.kind === 'diveProne' ? 3.2 : 2.4, roll: true, name: 'your roll' });
         if (T.kind === 'diveProne') this.crawl = true; // (down flat: the crawl's eye height, as the dip ends)
+      }
+    } else if (this.trav?.wall) {
+      // a wall move under way (ai/wallMoves.js): carried along its path, the flip's half turn with it
+      const T = this.trav, me = T.me, W = T.W;
+      const st = stepWall(me, dt);
+      this.pos.set(me.p[0], me.p[1], me.p[2]);
+      this.yaw = T.yaw0 + (me.yaw - W.yaw);
+      dip = wallEye(T.kind, Math.min(1, W.t / W.dur), W.geo).dip;
+      moving = 1;
+      if (st === 'done') {
+        this.trav = null;
+        this.pos.y = this.floorAt(this.pos.x, this.pos.z, this.pos.y + 0.45);
+        bodyLanding(sim, { p: [this.pos.x, this.pos.y, this.pos.z], name: 'you' }, { height: T.kind === 'wallFlip' ? 1.1 : 0.6, name: 'your landing' });
+      } else if (st === 'fail') {
+        // the foot slipped, the hands missed: down as a body (ai/thrown.js), as the men fall
+        this.trav = null;
+        const v = W.v ?? [0, 0, 0], a = W.away ?? [0, 0];
+        const b = { p: [this.pos.x, this.pos.y, this.pos.z], health: this.health, yaw: this.yaw };
+        startFlung(b, { v: [v[0] * 0.6 + a[0] * 1.2, Math.min(1.5, v[1] * 0.5), v[2] * 0.6 + a[1] * 1.2], cause: 'fall', stun: 1.5, spin: 2.2, tilt: -0.5 }, sim.world.time);
+        this.thrownMe = b;
+        this.say(`${WALL[T.kind].label}: ${W.why} – you fall`, 2);
       }
     } else if (this.trav) {
       // a vault, a climb or a drop under way: carried along its path (ai/parkour.js)

@@ -107,6 +107,7 @@ import { sideOf, squadHostiles, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { applyMelee } from '../ai/melee.js';
 import { stepThrowPairs } from './thrown.js';
 import { stepClose, landClose, nearestLoose, takeLoose, kickLoose } from './closeCombat.js';
+import { stepWallMoves } from './wallMoves.js';
 import { stepFlung, applyHarm } from './flung.js';
 import { passDrag } from './passThrough.js';
 import { stepFormations, loose as looseMissile } from './formations.js';
@@ -625,6 +626,7 @@ export class Simulation {
     if (w.enemies.some((e) => e.throwPair)) stepThrowPairs(this, dt); // sparring pairs (models/throwPair.js)
     lap('close combat');
     stepClose(this, dt); // close combat (sim/closeCombat.js, PLAN3 ES): weapons on the floor, pins, the fight pairs
+    stepWallMoves(this, dt); // a parkour course's runners (sim/wallMoves.js, PLAN3 FB): nothing with none
     lap('formations');
     if (w.formationsLinked ? w.formations?.length : w.enemies.length) stepFormations(this, dt); // the historic formations: their drill, shields, pikes, horse archers, morale (sim/formations.js)
     stepFlung(this, dt); // men flung (thrown, blasted, crashed, knocked off): through the air, off walls, down, into the water, up again (sim/flung.js)

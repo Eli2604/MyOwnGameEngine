@@ -1547,6 +1547,56 @@ export const SCENARIOS = {
       { type: 'fightPair', params: { style: 'grapple', levelA: 'elite', levelB: 'regular', heavyB: 25, delay: 2.5 }, x: 27, z: 8 },
     ],
   },
+  martialYard: {
+    name: 'Martial arts yard: tricking, capoeira, kung fu (PLAN3 FB)',
+    description: 'Four pairs spar bout after bout in a walled yard with the martial arts of the skill tree (ai/martialArts.js; models/fightPair.js; the one close-combat table, ai/closeCombat.js, and its world, sim/closeCombat.js). On the left a tricker against a boxer: the tornado kick, the 540, the butterfly kick and the 360 hook, thrown when the boxer is dazed (and now and then cold): the hardest blows in the yard, and for the time he is in the air he stands on nothing: a jab then puts him down, and a kick that misses leaves him open or on the floor. Then two capoeiristas: never still (the ginga), wheeling off the line (the aú), under a blow (the esquiva), the martelo and the armada, the meia lua de compasso with both hands on the floor, the rasteira that takes the leg of a man mid-kick. Two kung fu men: the horse stance, palm strikes that drive a man back, chain punches, side and crescent kicks, the low spinning sweep, the deflecting block. On the right a capoeirista against a kung fu man. A blow lands on the part it meets (the anatomy), a man dropped goes as a body. Walk in: Alt+G the hand, Alt+V the kick (Shift too: a tricking kick), Alt+B the sweep, or the cartwheel with nobody in reach.',
+    world: { size: [28, 8, 18], h: 0.2, ground: 'soil' },
+    weather: w({ ambient: 24, humidity: 0.45, windSpeed: 1, windDir: 0, time: 16, season: 'summer' }),
+    timeScale: 1,
+    view: { camera: [14, 4.2, 15.5] },
+    walkStart: { p: [14, null, 13.5], yaw: 0 },
+    objects: [
+      { type: 'wall', params: { length: 24, height: 1.2, thickness: 0.4, material: 'brick' }, x: 14, z: 3 },
+      { type: 'wall', params: { length: 10, height: 1.2, thickness: 0.4, material: 'brick' }, x: 2, z: 8, rotation: 90 },
+      { type: 'wall', params: { length: 10, height: 1.2, thickness: 0.4, material: 'brick' }, x: 26, z: 8, rotation: 90 },
+      { type: 'fightPair', params: { style: 'tricking', levelA: 'elite', levelB: 'regular', delay: 1 }, x: 5, z: 8 },
+      { type: 'fightPair', params: { style: 'capoeira', levelA: 'veteran', levelB: 'veteran', delay: 1.5 }, x: 11, z: 8 },
+      { type: 'fightPair', params: { style: 'kungfu', levelA: 'veteran', levelB: 'regular', delay: 2 }, x: 17, z: 8 },
+      { type: 'fightPair', params: { style: 'arts', levelA: 'veteran', levelB: 'veteran', delay: 1 }, x: 23, z: 8 },
+    ],
+  },
+  wallCourse: {
+    name: 'Parkour course: wall run, cat leap, tic-tac, wall flip (PLAN3 FB)',
+    description: 'Five lanes of a parkour course, a runner on each (models/wallRunner.js; ai/wallMoves.js, sim/wallMoves.js), each finding his wall by the voxels and its grip by its material. From the left: a wall run along a brick wall over a 2.8 m gap between two platforms, the body tilted into the wall, four steps on it; the same gap beside a steel wall hosed down, where a recruit who tries it anyway finds no grip, slips off and falls into the gap as a body (sim/flung.js), gets up and walks back for more; a cat leap over a 3 m gap to the edge of a higher block, the hands on it, the feet on its face, and the climb-up; a tic-tac off a side wall up to a 2.6 m ledge, higher than a jump climb reaches; and a wall flip: two steps up the wall and over backwards, landing facing the way he came. How far a wall run goes, how high a tic-tac reaches and whether a flip gets its lift come from the push of the foot and the friction of the wall (brick 0.85, steel 0.45, wet half of that), his speed and his experience. Walk in: at a run (Shift) Space beside a wall runs along it, towards a gap with a ledge beyond leaps for it, at a ledge too high with a wall beside it tic-tacs up, and at a wall too high to climb flips off it.',
+    world: { size: [36, 10, 24], h: 0.2, ground: 'soil' },
+    weather: w({ ambient: 20, humidity: 0.45, windSpeed: 1, windDir: 0, time: 10.5, season: 'summer' }),
+    timeScale: 1,
+    view: { camera: [17, 6.5, 25.5] },
+    walkStart: { p: [9.5, null, 21], yaw: 0 },
+    objects: [
+      // lane 1: the wall run over a gap (brick)
+      { type: 'wall', params: { length: 4, height: 1.2, thickness: 6, material: 'concrete' }, x: 4.5, z: 6 },
+      { type: 'wall', params: { length: 4, height: 1.2, thickness: 6, material: 'concrete' }, x: 4.5, z: 14.8 },
+      { type: 'wall', params: { length: 14, height: 4, thickness: 0.4, material: 'brick' }, x: 6.5, z: 10, rotation: 90 },
+      { type: 'wallRunner', params: { move: 'wallRun', level: 'veteran', heading: 0, up: 1.2, every: 3, delay: 1 }, x: 5.85, z: 4.5 },
+      // lane 2: the same beside a steel wall hosed down: no grip
+      { type: 'wall', params: { length: 4, height: 1.2, thickness: 6, material: 'concrete' }, x: 12.5, z: 6 },
+      { type: 'wall', params: { length: 4, height: 1.2, thickness: 6, material: 'concrete' }, x: 12.5, z: 14.8 },
+      { type: 'wall', params: { length: 14, height: 4, thickness: 0.4, material: 'steel' }, x: 14.5, z: 10, rotation: 90 },
+      { type: 'wallRunner', params: { move: 'wallRun', level: 'recruit', heading: 0, up: 1.2, every: 4, delay: 2.5, wet: 1, dare: true }, x: 13.85, z: 4.5 },
+      // lane 3: the cat leap to a higher block
+      { type: 'wall', params: { length: 3, height: 1.2, thickness: 6, material: 'concrete' }, x: 19.5, z: 6 },
+      { type: 'wall', params: { length: 3, height: 1.8, thickness: 4, material: 'concrete' }, x: 19.5, z: 14 },
+      { type: 'wallRunner', params: { move: 'catLeap', level: 'veteran', heading: 0, up: 1.2, every: 3, delay: 2, lane: 2.6 }, x: 19.5, z: 4.5 },
+      // lane 4: the tic-tac off a side wall up to a high ledge
+      { type: 'wall', params: { length: 4, height: 2.6, thickness: 3, material: 'concrete' }, x: 25, z: 13.5 },
+      { type: 'wall', params: { length: 5, height: 3.8, thickness: 0.4, material: 'brick' }, x: 26.2, z: 9.5, rotation: 90 },
+      { type: 'wallRunner', params: { move: 'ticTac', level: 'elite', heading: 0, every: 3, delay: 3 }, x: 25.3, z: 5 },
+      // lane 5: the wall flip
+      { type: 'wall', params: { length: 3, height: 2.6, thickness: 0.4, material: 'brick' }, x: 31.5, z: 10 },
+      { type: 'wallRunner', params: { move: 'wallFlip', level: 'veteran', heading: 0, speed: 4.5, every: 2.5, delay: 1.5 }, x: 31.5, z: 5 },
+    ],
+  },
   faceGallery: {
     name: 'Faces: a portrait gallery on a cold day (the ladder of detail, faces that live, goosebumps)',
     description: 'People standing for their portraits on a raw autumn afternoon (2 °C, a stiff breeze), set out at the distances of the one level-of-detail ladder for a human (render/people.js, PLAN3 ET). The three nearest have the close rung: their faces live (joy, surprise, fear, anger, pain, disgust by the face’s muscles; the eyes on you while they speak, saccades, blinks; the lips with their voices’ sounds: a line said, a laugh, a cough, crying; the nostrils flare, the ears twitch), their skin in its fine detail (pores, freckles, a bruise, a scarred blind eye, tears and red eyes) and goosebumps on the bare arms of the man in the T-shirt in the cold, their jewellery, their hair’s strands. Behind them the near rung (the face blinks, the skin baked, the hair’s shells, the clothes skinned), then the figure rung (painted, the hair a cap, the clothes baked: a knight’s helm, a magician’s robe and cloak kept), and the crowd far off (the silhouette: the helm, the robe). Graphics › Quality moves every rung: the budgets and reaches by tier. Walk in to look closer.',

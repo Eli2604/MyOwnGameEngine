@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "martialYard",
+ "title": "Martial arts yard: tricking, capoeira, kung fu (PLAN3 FB)",
+ "description": "Four pairs spar bout after bout in a walled yard with the martial arts of the skill tree (ai/martialArts.js; models/fightPair.js; the one close-combat table, ai/closeCombat.js, and its world, sim/closeCombat.js). On the left a tricker against a boxer: the tornado kick, the 540, the butterfly kick and the 360 hook, thrown when the boxer is dazed (and now and then cold): the hardest blows in the yard, and for the time he is in the air he stands on nothing: a jab then puts him down, and a kick that misses leaves him open or on the floor. Then two capoeiristas: never still (the ginga), wheeling off the line (the aú), under a blow (the esquiva), the martelo and the armada, the meia lua de compasso with both hands on the floor, the rasteira that takes the leg of a man mid-kick. Two kung fu men: the horse stance, palm strikes that drive a man back, chain punches, side and crescent kicks, the low spinning sweep, the deflecting block. On the right a capoeirista against a kung fu man. A blow lands on the part it meets (the anatomy), a man dropped goes as a body. Walk in: Alt+G the hand, Alt+V the kick (Shift too: a tricking kick), Alt+B the sweep, or the cartwheel with nobody in reach.",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "martialYard.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "martialYard.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "martialYard"
+}

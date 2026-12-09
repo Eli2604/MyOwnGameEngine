@@ -303,6 +303,38 @@
    "bytes": 5338
   },
   {
+   "id": "martialYard",
+   "title": "Martial arts yard: tricking, capoeira, kung fu (PLAN3 FB)",
+   "category": "Humans, skills and squads",
+   "thumbnail": "martialYard/thumbnail.svg",
+   "scene": "martialYard.scene.json",
+   "scenes": [
+    "martialYard.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "Four pairs spar bout after bout in a walled yard with the martial arts of the skill tree (ai/martialArts.js; models/fightPair.js; the one close-combat table, ai/closeCombat.js, and its world,…",
+   "showcase": "martialYard",
+   "bytes": 4840
+  },
+  {
+   "id": "wallCourse",
+   "title": "Parkour course: wall run, cat leap, tic-tac, wall flip (PLAN3 FB)",
+   "category": "Humans, skills and squads",
+   "thumbnail": "wallCourse/thumbnail.svg",
+   "scene": "wallCourse.scene.json",
+   "scenes": [
+    "wallCourse.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "Five lanes of a parkour course, a runner on each (models/wallRunner.js; ai/wallMoves.js, sim/wallMoves.js), each finding his wall by the voxels and its grip by its material. From the left: a wall…",
+   "showcase": "wallCourse",
+   "bytes": 6618
+  },
+  {
    "id": "faceGallery",
    "title": "Faces: a portrait gallery on a cold day (the ladder of detail, faces that live, goosebumps)",
    "category": "Humans, skills and squads",
