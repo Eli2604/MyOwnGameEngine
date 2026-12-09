@@ -2663,6 +2663,64 @@ scene's figures when anyone wears patterns (`prefetchAnat`; render/enemies.js `a
 garments' program compiled with the figures' (`warmUp`), and the scene is not ready till it is in
 (main.js `figuresStatus`: `people.anat`).
 
+## One ladder for a human: faces that live, skin, goosebumps (render/people.js; PLAN3 ET)
+
+The further a person is from the camera, the less of him is drawn and simulated, **rung by rung, every feature by
+the same rung** (docs/TODO.md items 42, 26, 41; the API and its costs:
+[performance: the ladder](performance-and-rendering.md#one-ladder-for-a-human-plan3-et)):
+
+| rung | who | his face | his skin | his hair | his clothes, his mantle | jewellery, small kit |
+|---|---|---|---|---|---|---|
+| 0 close | within `faceNear` and among the tier's `figureLadder.closeN` nearest of everyone's people (`people.close`) | alive: expressions by its muscles, the gaze on what he attends to, saccades, blinks, the lids, the mouth with his voice, the nostrils and ears, tears, red eyes | fine: pores, freckles, bruises and scars in relief, goosebumps | the tier's (`hair`: strands and cards) | the tier's (`cloth`: simulated within `clothNear`) | drawn |
+| 1 near | his full sculpt (`people.ask` 0: `figDetail`, `figFull`) | blinks only | baked: freckles, bruises, scars as colour | the shells | skinned (the baked drape on his bones) | not drawn |
+| 2 figure | his low meshes (`people.ask` 1: `figFar`) | painted | none | a painted cap | baked (a robe, a cloak kept: `LOOSE`) | not drawn |
+| 3 crowd | the instanced crowd figure (`people.ask` 2) | — | — | — | the colours | — |
+
+The **silhouette** stays at every rung: the helmet, the shield, the weapon, the mantle (the crowd figure's helm and
+plate, its shield, a robe to the ground with its hood, and his weapon slung across his back: render/crowdFigures.js
+`FIG_FLAG.weapon`, `armedLook`). **Per-agent kit**: what the ladder draws of him is what he wears and carries (his
+looks' `jewellery`, his kit's helmet and weapon, his outfit's cloak): the Rig's Agent tab's choices (TODO item 25)
+come through the same fields.
+
+**His face** (operator/faceAnim.js, operator/faceRig.js, the one operator program: operator/garment.js):
+- **Expressions** (`EXPRESSIONS`, `expressionOf`, `faceStateOf`): calm, strain (effort), fear, pain, anger, shout,
+  dead, and now **joy** (the corners up and back, the cheeks raised under the eyes: a true smile), **surprise** (the
+  brows up, the lids wide, the jaw dropped), **disgust** (the upper lip raised, the nose wrinkled, the corners down);
+  from his state: hit or in pain, shouting, under fire or fleeing, startled (`e.startleAt`), disgusted (`e.disgust`),
+  in a fight, straining, glad (`e.mood` 'joy', laughing, cheering); or the one a scene sets (`e.expression`).
+- **His life besides the pose** (`lifeOf(e, time)`, `OperatorFigure.setLife`; two more uniforms, `uFL`, `uFM`): the
+  **nostrils** flared by effort, anger, fear and disgust (with each hard breath), the **ears** twitching now and then
+  (a surprise holds them up), **tears** (crying, tear gas `e.gasK`, grit `e.dull.eyes`, smoke: the lower lid's rim wet
+  and a wet, glossy track from the inner corner down beside the nose), **red eyes** (the same, a blow to the head: the
+  whites and the lids' rims reddened), the **flush** of effort and heat (his body's warmth, sim/bodyWeather.js `heat`;
+  pale with fear), a **blind eye** (his looks' `blindEye` 'left' | 'right' | 'both', `blindKind` 'clouded': milky over
+  the iris and pupil, or 'scarred': dull, a pale raised line through the brow and lids), **freckles** (`looks.freckles`
+  0..1: over the nose and cheeks, the shoulders and arms).
+- **The gaze by what he attends to** (`attendOf(e, cam, speaking)`): what he is told to look at, his target, the one
+  he talks to, where he last saw you while he hunts you, where a noise drew him; else you while he speaks.
+- **The mouth with his voice** (PLAN3 EN): a line at his voice's pace (`speak(text, dur, voice)`: its rate, the jaw
+  opened by its loudness); his vocal sounds each with its mouth and its face (`vocal(kind, dur)`: a shout, a scream,
+  pain, a grunt, a cough, panting, a laugh, crying, a whistle; `VOCAL_FACE`), from the events that carry his voice
+  (render/enemies.js `voiceToFace`: the man whose voice it is, nearest the sound, at the close rung).
+- Anyone drawn bare under clothes by patterns now has eyes of his own to move (a seaman's head before; a soldier's
+  stay behind his glasses).
+
+**His skin by the rung** (`uSkM.z`: 1 none, 2 baked colours, 3 the fine detail; 0, unset, all of it as before): the
+pores, a scar's and a bruise's relief and the goosebumps at the close rung only; **bruises** (`bruisesOf`: where he was
+hurt, `e.wounds` by zone, fresh from his last hit and yellowing over ten minutes; his looks' `bruises`) in the scars'
+free slots (a width < 0: a soft blotch, red-purple to yellow-green by its age). **Goosebumps** (item 41): his chill
+(sim/bodyWeather.js `chillOf`, `st.chill`: the air as it feels on him, the wind's chill and wet skin colder, less his
+warmth, eased over half a minute) or fear raise the follicles on his bare trunk, arms and legs in small bumps, the skin
+paler and bluish, the fine hairs up (a little fuzz in the sheen); at the close rung only.
+
+**Jewellery** (`looks.jewellery`: necklace, chain, earrings, studs, ring, ringR; `looks.metal` gold or silver): a few
+small meshes on his bones (operator/rig.js `jewelMeshes`), drawn at the close rung only, no shadow.
+
+**A sitter** (models/portrait.js, the `portrait` object; sim/acts.js's 'pose' act): a man who stands for his portrait,
+facing where he is told, through his expressions in turn, saying his lines in his own voice (events: heard, and seen on
+his lips), with freckles, jewellery, a blind eye, bruises, crying. The showcase `faceGallery` sets them out at the
+ladder's distances on a cold day.
+
 ## Historic battle formations (ai/formations.js, sim/formations.js; PLAN3 EM)
 
 Bodies of men that fight as one: the Roman cohort's shield wall and testudo, the phalanx and the pike square, the

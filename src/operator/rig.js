@@ -5288,6 +5288,7 @@ export class OperatorFigure {
     const foam = new THREE.Mesh(A.foam, A.black);
     foam.position.set(0.036, -0.059, 0.115);
     hf.add(foam);
+    this.parts.mic = hf; // (the headset's boom mic: with a radio only, setLoadout; PLAN3 ET: a civilian's face had a soldier's mic before it)
     // the drone kit: the quadcopter (in the pack until taken out), goggles, controller
     this.drone = A.drone.clone();
     this.drone.visible = false;
@@ -7648,6 +7649,7 @@ export class OperatorFigure {
     // the radio: the pack's antenna for a handheld set; a manpack: the set on the pack and a long whip
     const ant = pack.children.find((m) => m.geometry === this.A.antenna);
     if (ant) ant.visible = k.radio !== 'none';
+    if (this.parts.mic) this.parts.mic.visible = k.radio !== 'none';
     flags.antenna = k.radio !== 'none' && flags.pack;
     flags.manpack = show('manpack', k.radio === 'manpack', () => {
       const g = new THREE.Group();

@@ -9,6 +9,7 @@
  * (sim/bodyWeather.js chill). Stepped by sim/acts.js (the actors' 'pose' act: portraitStep).
  */
 import { dressedAs, sculptedLooks, SCULPTS } from '../ai/archetypes.js';
+import { normalizeGroom } from '../sim/groom.js';
 import { voiceOf } from '../audio/voice.js';
 
 export const PORTRAIT_DRESS = ['home', 'winter', 'knight', 'magician', 'king', 'soldier'];
@@ -31,6 +32,8 @@ export default {
     bruises: { value: '', label: 'Bruises (head, torso, armL, armR, legL, legR)' },
     crying: { value: false, label: 'Crying (tears, red eyes)' },
     woman: { value: false, label: 'A woman' },
+    skin: { value: 'seed', options: ['seed', 'light', 'medium', 'tan', 'dark'], label: 'Skin (seed: by who he is)' },
+    hair: { value: 'seed', options: ['seed', 'short', 'long', 'ponytail', 'cropped'], label: 'Hair (seed: by who he is)' },
   },
   build(p) {
     const k = Math.round(p.seed ?? 1);
@@ -42,6 +45,9 @@ export default {
     } else if (SCULPTS[p.dress]) looks = sculptedLooks(p.dress, null);
     else looks = {};
     const list = (s) => String(s ?? '').split(/[ ,]+/).filter(Boolean);
+    const HAIR = { short: [0.03, 0.2], long: [0.2, 0.3], ponytail: [0.24, 0], cropped: [0.012, 0] };
+    if (p.skin && p.skin !== 'seed') looks = { ...looks, skin: p.skin };
+    if (HAIR[p.hair]) looks = { ...looks, hair: p.hair === 'cropped' ? 'short' : p.hair, groom: normalizeGroom({ regions: { scalp: { len: HAIR[p.hair][0], curl: HAIR[p.hair][1] } } }, 'human') };
     looks = {
       ...looks,
       seed: `sitter${k}`,
@@ -57,6 +63,8 @@ export default {
       lineEvery: p.lineEvery,
       facing: p.facing,
       crying: !!p.crying,
+      // (no soldier: his hands at rest, not a fighter's guard; drawn as the crowd far off: render/enemies.js)
+      civilian: p.dress !== 'knight' && p.dress !== 'soldier',
     };
     return {
       prims: [],
@@ -75,6 +83,7 @@ export function portraitStep(w, e, t) {
   e.yaw = ((R.facing ?? 180) * Math.PI) / 180;
   e.guardCtl = true;
   e.moving = false;
+  if (R.civilian) e.civilian = true;
   const X = R.expressions?.length ? R.expressions : ['calm'];
   const i = Math.floor(Math.max(0, t) / Math.max(0.5, R.every ?? 4));
   e.expression = X[i % X.length];

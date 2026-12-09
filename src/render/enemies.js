@@ -78,7 +78,7 @@ const CROWD_OUTFITS = new Set(['civilian', 'police', 'riotPolice', 'rioter']);
 export function crowdDrawable(e) {
   if (e.held || e.devoured || e.aboard != null || e.onFire > 0 || e.state === 'lure' || e.droneStage) return false;
   // (a formation's men on foot too: a cohort of 48 is drawn as the crowd past the reach, sim/formations.js)
-  return !!(e.civilian || e.actTask === 'city' || (e.actTask === 'drill' && !e.mount) || e.rioter || e.role === 'police' || e.role === 'riot' || CROWD_OUTFITS.has(e.outfit?.id));
+  return !!(e.civilian || e.actor?.act === 'pose' || e.actTask === 'city' || (e.actTask === 'drill' && !e.mount) || e.rioter || e.role === 'police' || e.role === 'riot' || CROWD_OUTFITS.has(e.outfit?.id));
 }
 /**
  * The people split: those drawn as full figures, those as the far crowd (fullOnes: who was full, for the
