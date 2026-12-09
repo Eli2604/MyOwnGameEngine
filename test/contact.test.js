@@ -130,3 +130,24 @@ test('the marks into the world: a print in the mud, decals on the hard floor, bu
   for (let k = 0; k < 40; k++) applyMarks(w, chip, { point: [1, 0.4, 1], normal: [0, 1, 0] });
   assert.ok(w.decals.length <= CONTACT.marksPerStep, 'the budget a step');
 });
+
+test('the impact lab: the same things break on concrete and the deck, lie whole in the mud and the grass, and mark them', async () => {
+  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { labState } = await import('../src/sim/impactLab.js');
+  const sim = createSimulation(cloneScene(SCENARIOS.impactLab));
+  const w = sim.world;
+  assert.ok(sim.rigid, 'rigid bodies on');
+  // (the first act only: the things dropped, before the bricks and blocks are thrown)
+  while (w.time < 12) sim.step(1 / 30);
+  const on = (floor, kind) => w.loose.find((o) => o.lab?.floor === floor && o.kind === kind);
+  for (const k of ['pane', 'ice']) assert.equal(on('concrete', k).brokeHow, 'shatter', `${k} on concrete`);
+  assert.equal(on('concrete', 'crate').brokeHow, 'splinter');
+  for (const f of ['grass', 'mud']) for (const k of ['pane', 'pot', 'brick', 'ice', 'crate']) assert.ok(!on(f, k).brokeHow, `${k} whole on ${f}`);
+  assert.ok(!on('concrete', 'plate').brokeHow && !on('concrete', 'sandbag').brokeHow, 'steel and a sandbag do not break');
+  const S = marksStats(w);
+  assert.ok(S.crushed > 20, 'the grass laid flat');
+  assert.ok(S.deepest > 0.02, 'prints in the mud');
+  assert.ok(w.shards.length > 20, 'the shards lie');
+  assert.ok(labState(w).broken.shatter >= 2);
+  assert.ok(w.events.some((e) => e.type === 'broke' && e.how === 'shatter'));
+});

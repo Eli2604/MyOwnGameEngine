@@ -695,6 +695,22 @@
    "bytes": 5573
   },
   {
+   "id": "impactLab",
+   "title": "Impact lab: what breaks and what is marked, by force and material (glass, a pot, a brick, steel, a crate, a car door, a sandbag, ice on grass, mud, concrete, wood)",
+   "category": "The world",
+   "thumbnail": "impactLab/thumbnail.svg",
+   "scene": "impactLab.scene.json",
+   "scenes": [
+    "impactLab.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "Four floors side by side, grass, mud, concrete and a wooden deck, and over each a row of eight things of different stuff that are let go in turn from two and a half metres (models/impactLab.js;…",
+   "showcase": "impactLab",
+   "bytes": 4308
+  },
+  {
    "id": "clothMarket",
    "title": "Market and camp: cloth that is parted, drawn aside, cut and torn (curtains, a tent, awnings, banners)",
    "category": "The world",

@@ -525,7 +525,8 @@ export class SimPhysics {
     const rec = (body, u, m) => {
       if (!body || !body.invMass) return { material: m, mass: Infinity };
       const o = u?.loose ?? null;
-      return { material: o?.material ?? m, mass: body.mass, fragile: o?.fragile, thin: o?.thin, how: o?.how, area: o?.area, temp: u?.fragment?.temp, body, loose: o };
+      // (a drum's, a gas cylinder's wall is a thin shell)
+      return { material: o?.material ?? m, mass: body.mass, fragile: o?.fragile, thin: o?.thin ?? (o?.kind === 'drum' || o?.kind === 'cylinder' ? 0.01 : undefined), how: o?.how, area: o?.area, temp: u?.fragment?.temp, body, loose: o };
     };
     // B the one struck (the world, a fixed thing; else a), A the one moving into it; the normal out of B at A
     let A = rec(e.b, ub, e.materials[1]), B = rec(e.a, ua, e.materials[0]);

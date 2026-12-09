@@ -182,8 +182,6 @@ export const CONTACT = {
   voxelGlassJ: 5, voxelBrittleJ: 20, voxelCrackJ: 400,
 };
 
-const THIN = { shell: 0.01, plate: 0.05, bar: 0.3, block: 1 };
-
 function side(X, P, taken, other, Q, ground) {
   const B0 = breakOf(P.name);
   // (a thing may break its own way: a sandbag squashes, it does not tear)
@@ -197,7 +195,8 @@ function side(X, P, taken, other, Q, ground) {
   if (ground) return out;
   if (B.how === 'dent') {
     // bent: its plastic work W = σ·A·d·thin (a sheet bends far before it is crushed)
-    const thin = X.thin ?? THIN[P.shape] ?? 1;
+    // (its `thin` the thing's own: a car door's skin, a drum's wall; a lump of metal 1)
+    const thin = X.thin ?? 1;
     const A = Math.max(0.002, X.area ?? 0.01);
     out.dent = Math.min(0.3, taken / (P.strength * A * thin));
     return out;

@@ -1,0 +1,93 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "impactLab",
+ "name": "Impact lab: what breaks and what is marked, by force and material (glass, a pot, a brick, steel, a crate, a car door, a sandbag, ice on grass, mud, concrete, wood)",
+ "description": "Four floors side by side, grass, mud, concrete and a wooden deck, and over each a row of eight things of different stuff that are let go in turn from two and a half metres (models/impactLab.js; PLAN3 FD): a glass pane, a terracotta pot, a brick, a steel plate, a wooden crate, a car door, a sandbag and a block of ice. What each does when it lands is the engine’s one collision rule (sim/contact.js), from the blow’s energy and the two materials (how stiff, how hard, how strong, how brittle each is): the energy lost in the contact is shared by the two by how much each gives, and what one takes past what breaks it, it breaks in its own way. The pane, the pot and the ice shatter into shards on the concrete and the deck and land whole in the mud and the grass, which take their prints instead (the grass laid flat); the brick bursts on the concrete; the crate splinters; the car door and the plate dent where they struck and are struck; the sandbag settles. Then bricks are thrown down onto the car door and the plate (dents), a steel block onto the pane (it shatters even in the mud) and another skidded across each floor (a scrape on the concrete and the deck, a furrow in the mud). The bounce and the friction of each pair come from the same table. Every 45 seconds it runs again; the marks stay and weather.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Impact lab: what breaks and what is marked, by force and material (glass, a pot, a brick, steel, a crate, a car door, a sandbag, ice on grass, mud, concrete, wood)",
+  "description": "Four floors side by side, grass, mud, concrete and a wooden deck, and over each a row of eight things of different stuff that are let go in turn from two and a half metres (models/impactLab.js; PLAN3 FD): a glass pane, a terracotta pot, a brick, a steel plate, a wooden crate, a car door, a sandbag and a block of ice. What each does when it lands is the engine’s one collision rule (sim/contact.js), from the blow’s energy and the two materials (how stiff, how hard, how strong, how brittle each is): the energy lost in the contact is shared by the two by how much each gives, and what one takes past what breaks it, it breaks in its own way. The pane, the pot and the ice shatter into shards on the concrete and the deck and land whole in the mud and the grass, which take their prints instead (the grass laid flat); the brick bursts on the concrete; the crate splinters; the car door and the plate dent where they struck and are struck; the sandbag settles. Then bricks are thrown down onto the car door and the plate (dents), a steel block onto the pane (it shatters even in the mud) and another skidded across each floor (a scrape on the concrete and the deck, a furrow in the mud). The bounce and the friction of each pair come from the same table. Every 45 seconds it runs again; the marks stay and weather.",
+  "world": {
+   "size": [
+    22,
+    5,
+    16
+   ],
+   "h": 0.15,
+   "ground": "soil"
+  },
+  "weather": {
+   "ambient": 16,
+   "humidity": 0.5,
+   "windSpeed": 1,
+   "windDir": 200,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.85,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 180,
+   "year": 2026,
+   "time": 11,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "rigidBodies": true,
+  "view": {
+   "camera": [
+    11,
+    4.2,
+    15.5
+   ],
+   "target": [
+    11,
+    0.6,
+    7
+   ]
+  },
+  "walkStart": {
+   "p": [
+    11,
+    null,
+    14.5
+   ],
+   "yaw": 3.141592653589793
+  },
+  "objects": [
+   {
+    "type": "impactLab",
+    "params": {
+     "height": 2.5,
+     "lane": 4,
+     "spacing": 1.25,
+     "every": 45
+    },
+    "x": 11,
+    "z": 7.6
+   }
+  ]
+ }
+}
