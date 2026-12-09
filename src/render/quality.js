@@ -174,6 +174,9 @@ export const FX_TIERS = {
  *   tyres             the tyres drawn as they are (render/tyres.js; PLAN3 EU): near m within which a wheel's tyre is
  *                     squashed where it meets the ground (its contact patch, the sidewall's bulge: a vertex patch on its
  *                     own material; past it the shared one), sparks: × the sparks thrown off a rim on a hard road (0: none)
+ *   dustLayer         dust, sand and snow settled on things (sim/dustLayer.js, render/dustLayer.js; PLAN3 EW): cell m of the
+ *                     live layer's grid, hz its steps, near m within which a patch is drawn live (past it baked into the
+ *                     material: render/settleCover.js), cells at most a patch, puffs a frame of a lifted cloud's particles
  *   filmLooks         the film looks, drawn styles and lens effects (cinema/filmStyles.js FILM_LOOK_TIERS,
  *                     render/cinePost.js): the style passes, the depth for outlines, the depth of field's samples,
  *                     the motion blur's kind, how many lights flare, the split screen's resolution
@@ -293,6 +296,16 @@ export const TIER_SECTIONS = {
     medium: { closeN: 3, skin: 2, jewel: 1, vmFull: 0 },
     low: { closeN: 2, skin: 1, jewel: 1, vmFull: 0 },
     lowest: { closeN: 1, skin: 1, jewel: 0, vmFull: 0 },
+  },
+  dustLayer: {
+    // the settled layer (sim/dustLayer.js, render/dustLayer.js; PLAN3 EW): cell m of the live layer's grid, hz its steps a second,
+    // near m within which a patch is drawn live (past it baked: the material's mask, render/settleCover.js), cells at most a patch
+    // (a big floor coarser), puffs: particles of a lifted cloud a frame at most
+    ultra: { cell: 0.02, hz: 20, near: 14, cells: 160000, puffs: 60 },
+    high: { cell: 0.025, hz: 15, near: 10, cells: 100000, puffs: 40 },
+    medium: { cell: 0.035, hz: 12, near: 7, cells: 50000, puffs: 24 },
+    low: { cell: 0.05, hz: 8, near: 4.5, cells: 20000, puffs: 12 },
+    lowest: { cell: 0.08, hz: 5, near: 2.5, cells: 6000, puffs: 6 },
   },
   tyres: {
     // (a wheel's own material copy within near: one program for all of them, a few uniforms each a frame)

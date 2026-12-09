@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "catacombAltar",
+ "title": "Catacombs: the altar under the dust (settling dust, the breath that blows it off, a map under it)",
+ "description": "A crypt off a gallery of the catacombs, untouched for centuries (models/dustyAltar.js; PLAN3 EW): thick dust on the floor, the three steps, the dais and the stone altar, cobwebs strung across the corners, the candle stands and the steps; torches burn on the walls. Everything that faces up lies under the settled layer (sim/dustLayer.js): close up a live layer you see the edges of, far off baked into the stone (render/settleCover.js). Walk in: blow on it (K) and the dust lifts in a little cloud that drifts in the torchlight and settles again; wipe it with your hand (Shift+K). On the altar, under the dust, a treasure map: its lines show where the dust is cleared. Your footprints stay in the floor’s dust; a web you brush tears and its strands drift. Take out your torch (N): its beam shows in the raised dust.",
+ "category": "Weather, ground and water",
+ "start": {
+  "scene": "catacombAltar.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "catacombAltar.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "catacombAltar"
+}

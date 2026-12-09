@@ -232,7 +232,10 @@ of the forest, a gravel path winding up to it from the forest's east edge; its o
   third of its radius.
 - Dew beads on it in damp air (fog, rain, near the dew point, a dewy morning) and dries in warm
   dry air. It weighs the web down and makes it swing slower.
-- It is gone in hot gas (over 120 °C) and tears when you or anyone walks through it (sim/undergrowth.js).
+- It is gone in hot gas (over 120 °C) and tears when you or anyone walks through it (sim/undergrowth.js), or your
+  hand brushes it (Shift+K, wiping dust): the half pushed is broken off, the strands left on its anchors hang lower and
+  loose, swing further in the air and are drawn for 90 s, fading (`tornAt`, `tornDir`; render/webs.js `TORN_S`).
+  A breath or any jet of air (sim/dustLayer.js `gustDust`) sways the webs in it.
 - It is drawn only close up: it fades in between 15 and 10 m (further for a bigger one, × radius /
   0.35), the nearest 48. The threads are ribbons ~1.5 px wide on the screen, their edges smoothed in
   the shader, translucent and silky (a fibre's highlight where a thread lies across the half-way

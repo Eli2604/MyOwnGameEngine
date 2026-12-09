@@ -69,6 +69,7 @@ import { hasSet, stepGas, breathHoldCap, breathRate, diveAbility, waterLoad, pac
 import { useSmithy } from '../sim/smithy.js';
 import { flameHold, blowOutFlame, relight } from '../sim/flameWind.js';
 import { tearWebs } from '../sim/webs.js';
+import { gustDust, wipeDust, dustRay } from '../sim/dustLayer.js';
 import { gasAt, nearCanister, returnCanister } from '../sim/gas.js';
 import { bodySolidAt, bodyFloorAt } from '../sim/walkBodies.js';
 import { groundAt } from '../sim/ground.js';
@@ -288,6 +289,8 @@ export class Walkthrough {
       }
       if ((e.code === 'KeyC' || e.code === 'ControlLeft') && !this.swimming) this.toggleCrawl(); // in deep water: dive (held)
       if (e.code === 'KeyK' && !e.repeat && this.swimming) this.ditch(); // in deep water: ditch the heaviest of your kit
+      // on land: blow where you look (K), wipe it with your hand (Shift+K): the dust settled on things (sim/dustLayer.js)
+      if (e.code === 'KeyK' && !e.repeat && !this.swimming) (e.shiftKey ? this.wipeNow() : this.blowNow());
       if (e.code === 'KeyJ' && !e.repeat && !this.swimming) this.gearUp(); // diving kit in your pack: out and on (ai/dive.js)
       if (e.code === 'KeyT') this.setThermal(!this.thermal);
       // H: from behind your shoulder (you drawn: the operator figure), or your eyes
@@ -1803,6 +1806,58 @@ export class Walkthrough {
     this.el.under.style.opacity = f ? '1' : '0';
   }
 
+  /**
+   * K: a breath blown where you look (0.7 s: ~16 m/s through pursed lips, leaning in a quarter metre, a round jet
+   * that moves dust up to ~0.9 m from the eye; sim/dustLayer.js gustDust): the dust settled there lifts in a little cloud and settles again;
+   * what was hidden under it shows.
+   */
+  blowNow() {
+    if (this.blowT > 0.2) return;
+    this.blowT = 0.7;
+    this.blowN = (this.blowN ?? 0) + 1;
+    if (this.blowN === 1) this.say('You blow the dust off', 1.2);
+  }
+
+  blowStep(w, dt) {
+    const T = 0.7;
+    this.blowT = Math.max(0, this.blowT - dt);
+    const s = Math.sin(Math.PI * Math.min(1, (T - this.blowT) / T));
+    const cam = this.view.camera;
+    const e = this.eyeP ?? cam.position;
+    const f = cam.getWorldDirection((this._blowF ??= new THREE.Vector3()));
+    // (from the mouth: a little under the eye, and leaning in towards what you blow on: a quarter metre)
+    gustDust(w, { p: [e.x + f.x * 0.25, e.y - 0.08 + f.y * 0.25, e.z + f.z * 0.25], dir: [f.x, f.y, f.z], speed: 16 * (0.35 + 0.65 * s), r0: 0.016, reach: 1.2, dt });
+    this.dustFound(w);
+  }
+
+  /** Shift+K: a sweep of your hand over the dust where you look (within reach), across the way you look; a web there torn. */
+  wipeNow() {
+    const w = this.hooks.getSim()?.world;
+    if (!w) return;
+    const cam = this.view.camera;
+    const e = this.eyeP ?? cam.position;
+    const f = cam.getWorldDirection((this._blowF ??= new THREE.Vector3()));
+    const hit = dustRay(w, [e.x, e.y, e.z], [f.x, f.y, f.z], 1.15);
+    if (!hit) return this.say('Nothing in reach to wipe', 1);
+    // (side to side, each stroke the other way)
+    const side = (this.wipeSide = -(this.wipeSide || -1));
+    const rx = Math.cos(this.yaw) * side, rz = -Math.sin(this.yaw) * side;
+    wipeDust(w, [hit.p[0] - rx * 0.16, hit.p[1], hit.p[2] - rz * 0.16], [rx, 0, rz], { r: 0.07, len: 0.32 });
+    if (w.webs?.length) tearWebs(w, hit.p, 0.18, 0.15);
+    this.arm = { mode: 'swing', t: 0 };
+    this.dustFound(w);
+  }
+
+  /** What the dust hid, said once when it shows. */
+  dustFound(w) {
+    for (const P of w.dustLayer?.patches ?? [])
+      for (const U of P.under)
+        if (U.share > 0.25 && !U.told) {
+          U.told = true;
+          this.say(`Under the dust: ${U.label.toLowerCase()}`, 3);
+        }
+  }
+
   say(text, seconds = 4) {
     const w = this.hooks.getSim().world;
     this.message = text;
@@ -3018,6 +3073,8 @@ export class Walkthrough {
     this.lastStep = [this.pos.x, this.pos.z];
     // spider webs in your way tear (sim/webs.js)
     if (w.webs?.length && tearWebs(w, [this.pos.x, this.pos.y + (this.crawl ? 0.3 : 0.9), this.pos.z], 0.3, this.crawl ? 0.3 : 0.9)) this.say('You walk into a spider web', 1.5);
+    // your breath on the dust while you blow (K): a short gust from the mouth where you look
+    if (this.blowT > 0) this.blowStep(w, dt);
     if (this.stride > (this.crawl ? 0.5 : stepV > 2.2 ? 1.2 : 0.75) && !this.swimming) {
       // (the same rule as the soldiers': ai/perception.js stepNoise: your pace, the ground, your kit's rattle)
       const under = w.voxelAt(this.pos.x, this.pos.y - w.h * 0.5, this.pos.z);

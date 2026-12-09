@@ -107,6 +107,8 @@ import { PatchRenderer } from './patches.js';
 import { SnowRenderer } from './snow.js';
 import { GroundMarksRenderer } from './groundMarks.js';
 import { GroundDustRenderer } from './groundDust.js';
+import { DustLayerRenderer } from './dustLayer.js';
+import { setDustLayerTier } from '../sim/dustLayer.js';
 import { setDustTier, setDustFocus } from '../sim/groundDust.js';
 import { SandRenderer } from './sand.js';
 import { SnowDriftRenderer } from './snowDrift.js';
@@ -428,6 +430,7 @@ export class View {
     this.snow = new SnowRenderer(this.root); // snow lying (sim/snow.js)
     this.groundMarks = new GroundMarksRenderer(this.root); // ruts, berms, tracks, prints, wheel spray, boats' wakes (sim/groundMarks.js)
     this.groundDustR = new GroundDustRenderer(this.root); // the dust off the ground as a lit volume (sim/groundDust.js)
+    this.dustLayerR = new DustLayerRenderer(this.root); // dust, sand and snow settled on things: live close up, baked far off (sim/dustLayer.js)
     this.sandR = new SandRenderer(this.root); // wind-blown sand: grains skimming, ripples, drifts (sim/sand.js)
     this.snowDriftR = new SnowDriftRenderer(this.root); // blowing snow: a ground blizzard, spindrift off the crests (sim/snowDrift.js)
     this.waveSpray = new WaveSprayRenderer(this.root); // the spray the waves throw off what stands in the sea (sim/waveSpray.js)
@@ -569,6 +572,8 @@ export class View {
     R.add('cityProps', this.cityProps, { setWorld: () => this.cityProps.dispose() });
     plain('trains', 'terminal', 'gates', 'blood', 'brass', 'closeCombat', 'particles', 'flames', 'patches', 'breath', 'bodyWx', 'carWinter', 'tea', 'smithy', 'snow', 'groundMarks', 'groundDustR');
     R.add('dustTier', {}, { setWorld: (w) => this.preset?.name && setDustTier(w, this.preset.name) });
+    plain('dustLayerR');
+    R.add('dustLayerTier', {}, { setWorld: (w) => this.preset?.name && setDustLayerTier(w, this.preset.name) });
     plain('sandR', 'snowDriftR', 'smoke');
     R.add('spray', this.spray, { setWorld: (w) => this.spray.setScale(w) });
     plain('surface', 'puddles', 'ice', 'inland', 'bubbles', 'stirrers', 'ropes', 'volume');
@@ -1446,7 +1451,8 @@ export class View {
     const cold = (W.ambient ?? 15) <= 0.5;
     // (by day the world round a beam is as bright as it: not seen; indoors and underground, dark)
     const day = this.dark ? 0 : (this.dayF ?? 1) * Math.min(1, (this.light ?? 1) * 1.2);
-    U.uBeamAir.value = beamScatter({ fog: Math.min(1, (W.fog ?? 0) + mist), rain: cold ? 0 : W.rain ?? 0, snow: cold ? Math.min(1, (W.rain ?? 0) / 8) : 0, day });
+    // (the dust in the air round the eye: a cloud blown off the settled layer, render/dustLayer.js)
+    U.uBeamAir.value = beamScatter({ fog: Math.min(1, (W.fog ?? 0) + mist), rain: cold ? 0 : W.rain ?? 0, snow: cold ? Math.min(1, (W.rain ?? 0) / 8) : 0, dust: this.dustLayerR?.airDust ?? 0, day });
     U.uBeamTime.value = this.time ?? 0;
     U.uBeamFogD.value = this.scene.fog?.density ?? 0;
     BEAM_SMOKE.day = day;
@@ -1629,6 +1635,9 @@ export class View {
     this.groundMarks?.setTier(P.name);
     this.groundDustR?.setTier(P.name);
     if (this.world) setDustTier(this.world, P.name);
+    // the settled layer: its grid's cell and how near it is drawn live (render/quality.js TIER_SECTIONS.dustLayer)
+    this.dustLayerR?.setTier(P.name);
+    if (this.world) setDustLayerTier(this.world, P.name);
     this.commandWallR?.setTier(P.name); // (the headcam feeds' size, how many a frame: render/commandWall.js COMMAND_WALL)
     this.surveilR?.setTier(P.name); // (the monitor feeds' size and rate: render/quality.js SURVEIL_QUALITY)
     this.passFluid?.setTier(P.name); // (a fluid wall's grid, its rings and dents: render/quality.js TIER_SECTIONS.passFluid)
@@ -1966,6 +1975,9 @@ export class View {
       if (this.world) setDustFocus(this.world, camL);
       const wn = this.world?.windNow ?? [0, 0];
       this.groundDustR.update(this.camera, dt, { sunDir: GM.sun, sun: (this._dustSun ??= new THREE.Color()).copy(this.sun.color).multiplyScalar(this.sun.intensity), sky: (this._dustSky ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.55 * this.hemi.intensity), wind: wn });
+      // the settled layer: live close up, baked far off; its lifted puffs; the baked cover's uniforms (render/dustLayer.js)
+      const fw = this.camera.getWorldDirection((this._dlF ??= new THREE.Vector3()));
+      this.dustLayerR.update(camL, dt, { indoor: !!this.world?.indoor, ahead: [camL[0] + fw.x * 0.8, camL[1] + fw.y * 0.8, camL[2] + fw.z * 0.8] });
     }
     this.sandR.update(dt, this.cameraLocal());
     this.updateSnowCover();

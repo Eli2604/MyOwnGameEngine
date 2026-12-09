@@ -187,6 +187,14 @@ other and you. They:
   part hits with its real mass and speed (½·m·v²), so a burnt-off oak limb is dangerous.
   The same applies to you.
 
+### Blowing and wiping the dust (PLAN3 EW)
+
+**K** on land blows where you look: a breath of 0.7 s from your mouth (~16 m/s through the lips, a round jet that
+moves dust up to ~0.7 m off: lean over what you blow on). **Shift+K** wipes with your hand where you look (within
+1.15 m), a sweep across the way you look, each stroke the other way; a web there tears. The dust settled on things
+(sim/dustLayer.js) lifts as a little cloud that drifts and settles; what it hid is said once when it shows ("Under the
+dust: a treasure map"). In deep water K still ditches your kit.
+
 ### Hyper-focus
 
 Hold **P** (rebindable; the gamepad's R3): time slows round you (the world at a quarter of its

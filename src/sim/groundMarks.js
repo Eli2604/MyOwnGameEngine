@@ -1,5 +1,6 @@
 import { groundTop, surfaceAt } from './groundContact.js';
 import { raiseDust } from './groundDust.js';
+import { stepOnDust } from './dustLayer.js';
 import { lcgOn } from './rng.js';
 
 /**
@@ -403,6 +404,8 @@ export function footfall(w, st, p, dir, dist, dt, o = {}) {
   const g = groundTop(w, x, z, (p[1] ?? 0) + 0.6);
   if (!g) return null;
   const S = surfaceAt(w, g, x, z);
+  // (a foot on the settled layer: its print pressed into it, a puff at the feet: sim/dustLayer.js)
+  if (w.dustLayer) stepOnDust(w, x, S.y, z, yaw, sp);
   if (S.snow || S.ice || S.water > 0.03) return null;
   const run = clamp((sp - 2.2) / 2.5, 0, 1);
   // the load on the foot: his weight, more at a heel strike, much more running
