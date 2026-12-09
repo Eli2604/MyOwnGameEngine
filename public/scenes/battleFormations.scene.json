@@ -1,0 +1,643 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "battleFormations",
+ "name": "Battle formations: the testudo, the pike square, horse archers",
+ "description": "Three fights of the ancient world on one dusty plain at the end of a summer afternoon. West: a Roman cohort in testudo (36 veterans, shields locked in front, at the sides and overhead) advances in step on a line of steppe archers loosing volleys at it; the arrows stick in the shields or glance off them by their angle, a man down is replaced by the next of his file; at 24 m it opens its ranks, throws its pila, closes again and charges. In the middle: a square of pikemen, the outer ranks’ points levelled on every side, and six knights charging it: the horses refuse the points, rear and bolt; one driven on is impaled and its rider thrown over the pikes. East: a column of auxiliaries (raw men among veterans) on the march galled by eight horse archers riding their loop round it, each shooting as he passes; the column goes out after them, they feign a retreat and shoot back over their horses’ rumps, and when it breaks they close. 🎬 Movie › ▶ Play movie: the film of it. ai/formations.js, sim/formations.js.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Battle formations: the testudo, the pike square, horse archers",
+  "description": "Three fights of the ancient world on one dusty plain at the end of a summer afternoon. West: a Roman cohort in testudo (36 veterans, shields locked in front, at the sides and overhead) advances in step on a line of steppe archers loosing volleys at it; the arrows stick in the shields or glance off them by their angle, a man down is replaced by the next of his file; at 24 m it opens its ranks, throws its pila, closes again and charges. In the middle: a square of pikemen, the outer ranks’ points levelled on every side, and six knights charging it: the horses refuse the points, rear and bolt; one driven on is impaled and its rider thrown over the pikes. East: a column of auxiliaries (raw men among veterans) on the march galled by eight horse archers riding their loop round it, each shooting as he passes; the column goes out after them, they feign a retreat and shoot back over their horses’ rumps, and when it breaks they close. 🎬 Movie › ▶ Play movie: the film of it. ai/formations.js, sim/formations.js.",
+  "world": {
+   "size": [
+    260,
+    10,
+    150
+   ],
+   "h": 0.5,
+   "ground": "soil",
+   "era": 100
+  },
+  "weather": {
+   "ambient": 27,
+   "humidity": 0.3,
+   "windSpeed": 3,
+   "windDir": 200,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 1,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": null,
+   "year": 2026,
+   "time": 17.6,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "view": {
+   "camera": [
+    130,
+    30,
+    -12
+   ],
+   "target": [
+    130,
+    0,
+    60
+   ]
+  },
+  "walkStart": {
+   "p": [
+    130,
+    null,
+    8
+   ],
+   "yaw": 0
+  },
+  "movie": {
+   "version": 2,
+   "active": 0,
+   "sequences": [
+    {
+     "name": "Battle formations",
+     "clips": [
+      {
+       "camera": "Testudo wide",
+       "start": 0,
+       "dur": 12,
+       "from": 0,
+       "transition": "fade",
+       "tdur": 1.2
+      },
+      {
+       "camera": "Archers",
+       "start": 12,
+       "dur": 6,
+       "from": 0,
+       "transition": "cut",
+       "tdur": 0.6
+      },
+      {
+       "camera": "Testudo close",
+       "start": 18,
+       "dur": 8,
+       "from": 0,
+       "transition": "cut",
+       "tdur": 0.6
+      },
+      {
+       "camera": "Pike square",
+       "start": 26,
+       "dur": 10,
+       "from": 0,
+       "transition": "dissolve",
+       "tdur": 1
+      },
+      {
+       "camera": "Pike points",
+       "start": 36,
+       "dur": 10,
+       "from": 0,
+       "transition": "cut",
+       "tdur": 0.6
+      },
+      {
+       "camera": "Horse archers high",
+       "start": 46,
+       "dur": 14,
+       "from": 0,
+       "transition": "dissolve",
+       "tdur": 1
+      },
+      {
+       "camera": "The loop",
+       "start": 60,
+       "dur": 10,
+       "from": 0,
+       "transition": "cut",
+       "tdur": 0.6
+      },
+      {
+       "camera": "Testudo close",
+       "start": 70,
+       "dur": 10,
+       "from": 0,
+       "transition": "dissolve",
+       "tdur": 1
+      },
+      {
+       "camera": "Horse archers high",
+       "start": 80,
+       "dur": 12,
+       "from": 0,
+       "transition": "cut",
+       "tdur": 0.6
+      }
+     ],
+     "clock": "sim",
+     "simSpeed": 1,
+     "fadeIn": 1,
+     "fadeOut": 1.5,
+     "restart": true,
+     "script": {
+      "beats": [
+       {
+        "id": "testudo",
+        "title": "The testudo under arrows",
+        "dur": 26,
+        "cues": [
+         {
+          "at": 1,
+          "do": [
+           {
+            "act": "caption",
+            "text": "A cohort in testudo: shields locked in front, at the sides and overhead"
+           }
+          ]
+         },
+         {
+          "at": 7,
+          "do": [
+           {
+            "act": "caption",
+            "text": null
+           }
+          ]
+         },
+         {
+          "at": 12,
+          "do": [
+           {
+            "act": "caption",
+            "text": "The archers loose their volleys: the arrows stick in the shields or glance off them"
+           }
+          ]
+         },
+         {
+          "at": 18,
+          "do": [
+           {
+            "act": "caption",
+            "text": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "id": "pikes",
+        "title": "The pike square and the knights",
+        "dur": 20,
+        "cues": [
+         {
+          "at": 1,
+          "do": [
+           {
+            "act": "caption",
+            "text": "A pike square: the points levelled on every side. The horses refuse them"
+           }
+          ]
+         },
+         {
+          "at": 8,
+          "do": [
+           {
+            "act": "caption",
+            "text": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "id": "horse",
+        "title": "Horse archers round a column",
+        "dur": 24,
+        "cues": [
+         {
+          "at": 1,
+          "do": [
+           {
+            "act": "caption",
+            "text": "Horse archers ride their loop round the column, each shooting as he passes"
+           }
+          ]
+         },
+         {
+          "at": 8,
+          "do": [
+           {
+            "act": "caption",
+            "text": null
+           }
+          ]
+         },
+         {
+          "at": 15,
+          "do": [
+           {
+            "act": "caption",
+            "text": "Drawn out, they feign a retreat and shoot back over the rump"
+           }
+          ]
+         },
+         {
+          "at": 21,
+          "do": [
+           {
+            "act": "caption",
+            "text": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "id": "pila",
+        "title": "Pila, and the charge",
+        "dur": 10,
+        "cues": [
+         {
+          "at": 1,
+          "do": [
+           {
+            "act": "caption",
+            "text": "Ranks opened, pila thrown; closed again, and the charge"
+           }
+          ]
+         },
+         {
+          "at": 7,
+          "do": [
+           {
+            "act": "caption",
+            "text": null
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "id": "close",
+        "title": "Until it breaks",
+        "dur": 12,
+        "cues": [
+         {
+          "at": 1,
+          "do": [
+           {
+            "act": "caption",
+            "text": "They wear the column down, and close only when it breaks"
+           }
+          ]
+         },
+         {
+          "at": 8,
+          "do": [
+           {
+            "act": "caption",
+            "text": null
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "objects": [
+   {
+    "type": "formation",
+    "params": {
+     "kind": "testudo",
+     "count": 36,
+     "side": "blue",
+     "skill": "veteran",
+     "heading": 0,
+     "order": "form",
+     "then": "advance",
+     "after": 3,
+     "seed": 1
+    },
+    "x": 40,
+    "z": 22
+   },
+   {
+    "type": "formation",
+    "params": {
+     "kind": "volleyLine",
+     "count": 16,
+     "side": "red",
+     "skill": "regular",
+     "heading": 180,
+     "order": "halt",
+     "then": "halt",
+     "seed": 2
+    },
+    "x": 40,
+    "z": 84
+   },
+   {
+    "type": "formation",
+    "params": {
+     "kind": "pikeSquare",
+     "count": 49,
+     "side": "red",
+     "skill": "veteran",
+     "heading": 0,
+     "order": "halt",
+     "then": "halt",
+     "seed": 3
+    },
+    "x": 120,
+    "z": 75
+   },
+   {
+    "type": "cavalry",
+    "params": {
+     "kind": "knights",
+     "count": 6,
+     "route": "0,0; 0,12",
+     "side": "blue",
+     "seed": 5
+    },
+    "x": 120,
+    "z": 22
+   },
+   {
+    "type": "formation",
+    "params": {
+     "kind": "shieldWall",
+     "count": 24,
+     "files": 3,
+     "side": "blue",
+     "skill": "mixed",
+     "heading": 0,
+     "order": "form",
+     "then": "advance",
+     "after": 2,
+     "target": "0,40",
+     "seed": 4
+    },
+    "x": 185,
+    "z": 22
+   },
+   {
+    "type": "formation",
+    "params": {
+     "kind": "cantabrian",
+     "count": 8,
+     "side": "red",
+     "skill": "veteran",
+     "heading": -90,
+     "order": "form",
+     "then": "advance",
+     "after": 1,
+     "seed": 6
+    },
+    "x": 245,
+    "z": 45
+   },
+   {
+    "type": "camera",
+    "x": 64,
+    "y": 2.2,
+    "z": 40,
+    "aimPoint": [
+     40,
+     1.2,
+     40
+    ],
+    "lookAt": "human:15",
+    "params": {
+     "name": "Testudo wide",
+     "look": "subject",
+     "focal": 28,
+     "lens": "Custom",
+     "grade": "Teal & orange",
+     "gradeAmount": 0.35,
+     "grain": 0.12,
+     "vignette": 0.35,
+     "bloom": 0.5,
+     "dof": true,
+     "fstop": 5.6,
+     "focusMode": "subject",
+     "letterbox": "2.39:1",
+     "move": "static",
+     "travel": 5,
+     "duration": 6
+    }
+   },
+   {
+    "type": "camera",
+    "x": 50,
+    "y": 2.2,
+    "z": 30,
+    "aimPoint": [
+     40,
+     1.6,
+     40
+    ],
+    "lookAt": "human:15",
+    "follow": "human:15",
+    "params": {
+     "name": "Testudo close",
+     "look": "subject",
+     "focal": 40,
+     "lens": "Custom",
+     "grade": "Teal & orange",
+     "gradeAmount": 0.35,
+     "grain": 0.12,
+     "vignette": 0.35,
+     "bloom": 0.5,
+     "dof": true,
+     "fstop": 5.6,
+     "focusMode": "subject",
+     "letterbox": "2.39:1",
+     "move": "follow",
+     "travel": 5,
+     "duration": 6,
+     "radius": 9,
+     "height": 2.2,
+     "side": 5,
+     "lag": 0.8
+    }
+   },
+   {
+    "type": "camera",
+    "x": 30,
+    "y": 1.8,
+    "z": 92,
+    "aimPoint": [
+     40,
+     1.4,
+     78
+    ],
+    "params": {
+     "name": "Archers",
+     "look": "point",
+     "focal": 35,
+     "lens": "Custom",
+     "grade": "Teal & orange",
+     "gradeAmount": 0.35,
+     "grain": 0.12,
+     "vignette": 0.35,
+     "bloom": 0.5,
+     "dof": true,
+     "fstop": 5.6,
+     "focusMode": "target",
+     "letterbox": "2.39:1",
+     "move": "static",
+     "travel": 5,
+     "duration": 6
+    }
+   },
+   {
+    "type": "camera",
+    "x": 140,
+    "y": 3,
+    "z": 58,
+    "aimPoint": [
+     120,
+     1.5,
+     70
+    ],
+    "params": {
+     "name": "Pike square",
+     "look": "point",
+     "focal": 35,
+     "lens": "Custom",
+     "grade": "Teal & orange",
+     "gradeAmount": 0.35,
+     "grain": 0.12,
+     "vignette": 0.35,
+     "bloom": 0.5,
+     "dof": true,
+     "fstop": 5.6,
+     "focusMode": "target",
+     "letterbox": "2.39:1",
+     "move": "static",
+     "travel": 5,
+     "duration": 6
+    }
+   },
+   {
+    "type": "camera",
+    "x": 131,
+    "y": 1.5,
+    "z": 58,
+    "aimPoint": [
+     121,
+     1.5,
+     68
+    ],
+    "params": {
+     "name": "Pike points",
+     "look": "point",
+     "focal": 24,
+     "lens": "Custom",
+     "grade": "Teal & orange",
+     "gradeAmount": 0.35,
+     "grain": 0.12,
+     "vignette": 0.35,
+     "bloom": 0.5,
+     "dof": true,
+     "fstop": 5.6,
+     "focusMode": "target",
+     "letterbox": "2.39:1",
+     "move": "static",
+     "travel": 5,
+     "duration": 6
+    }
+   },
+   {
+    "type": "camera",
+    "x": 200,
+    "y": 14,
+    "z": 4,
+    "aimPoint": [
+     226,
+     0,
+     48
+    ],
+    "lookAt": "human:110",
+    "params": {
+     "name": "Horse archers high",
+     "look": "subject",
+     "focal": 24,
+     "lens": "Custom",
+     "grade": "Teal & orange",
+     "gradeAmount": 0.35,
+     "grain": 0.12,
+     "vignette": 0.35,
+     "bloom": 0.5,
+     "dof": true,
+     "fstop": 5.6,
+     "focusMode": "subject",
+     "letterbox": "2.39:1",
+     "move": "static",
+     "travel": 5,
+     "duration": 6
+    }
+   },
+   {
+    "type": "camera",
+    "x": 214,
+    "y": 1.8,
+    "z": 30,
+    "aimPoint": [
+     232,
+     1.5,
+     46
+    ],
+    "lookAt": "human:127",
+    "follow": "human:127",
+    "params": {
+     "name": "The loop",
+     "look": "subject",
+     "focal": 35,
+     "lens": "Custom",
+     "grade": "Teal & orange",
+     "gradeAmount": 0.35,
+     "grain": 0.12,
+     "vignette": 0.35,
+     "bloom": 0.5,
+     "dof": true,
+     "fstop": 5.6,
+     "focusMode": "subject",
+     "letterbox": "2.39:1",
+     "move": "follow",
+     "travel": 5,
+     "duration": 6,
+     "radius": 11,
+     "height": 3,
+     "side": -6,
+     "lag": 0.6
+    }
+   }
+  ]
+ }
+}

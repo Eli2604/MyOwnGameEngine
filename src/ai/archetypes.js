@@ -64,6 +64,31 @@ export const ARCHETYPES = {
     extra: ['knife'],
     style: { range: 'melee' },
   },
+  // the historic formations (ai/formations.js, PLAN3 EM): a Roman legionary (scutum, pilum, gladius),
+  // a pikeman of the phalanx (the sarissa, a small round shield), a horse archer of the steppe (the
+  // composite bow; on foot too, an archer of the line)
+  legionary: {
+    label: 'Legionary',
+    kit: { primary: 'gladius', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+    outfit: { id: 'legionary', cloth: [0.55, 0.08, 0.07], mix: 1, metal: [0.6, 0.6, 0.6], trim: [0.72, 0.56, 0.24] },
+    skills: ['drill', 'kendo', 'jump'],
+    style: { range: 'melee' },
+  },
+  phalangite: {
+    label: 'Pikeman (phalanx)',
+    kit: { primary: 'pike', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+    outfit: { id: 'phalangite', cloth: [0.82, 0.78, 0.66], mix: 1, metal: [0.72, 0.55, 0.3] },
+    skills: ['drill', 'jump'],
+    style: { range: 'melee' },
+  },
+  horseArcher: {
+    label: 'Horse archer (the steppe)',
+    kit: { primary: 'bow', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+    outfit: { id: 'horseArcher', cloth: [0.42, 0.24, 0.12], mix: 1, trim: [0.7, 0.62, 0.4] },
+    skills: ['archery', 'kendo', 'jump'],
+    extra: ['horse', 'closeOrder', 'horseArchery', 'knife'],
+    style: { range: 'bow' },
+  },
 };
 
 export const ARCHETYPE_KEYS = Object.keys(ARCHETYPES);
@@ -166,6 +191,30 @@ export const SCULPTS = {
     groom: { hair: 'ponytail', beard: 'clean', hairColour: '#111111', age: 0.35, regions: { scalp: { len: 0.24, clump: 0.65, lie: 0.98 } } },
     // (the hakama, wide; the kosode; tabi)
     outfit: [G('trousers', { n: 'Hakama', col: '#1e2236', ease: 0.45, thick: 1.2 }), G('shirt', { n: 'Kosode', mat: 'silk', col: '#2a2e44', ease: 0.1 }), G('boots', { n: 'Tabi', mat: 'cotton', col: '#e8e4d8', h: 0.07 })],
+    skin: 'tan',
+  },
+  legionary: {
+    label: 'Legionary',
+    build: { bones: 'average', layers: 'athletic', over: { shoulders: 1.06, neckW: 1.1 } },
+    groom: { hair: 'short', beard: 'clean', hairColour: '#2a1e14', age: 0.3, regions: { scalp: { len: 0.01, dens: 0.9 } } },
+    // (the red wool tunic to the knee, the braccae under it in the north, the hobnailed caligae)
+    outfit: [G('breeches', { n: 'Braccae', col: '#5a4630' }), G('shirt', { n: 'Tunic', mat: 'wool', col: '#8a1e18', ease: 0.12 }), G('boots', { n: 'Caligae', col: '#4a3220', h: 0.14 })],
+    skin: 'medium',
+  },
+  phalangite: {
+    label: 'Pikeman',
+    build: { bones: 'shortStocky', layers: 'lean', over: { torsoW: 1.04 } },
+    groom: { hair: 'short', beard: 'full', hairColour: '#3a2414', age: 0.4, regions: { beard: { len: 0.025, curl: 0.55 } } },
+    // (the linen chiton under the linothorax, sandals)
+    outfit: [G('breeches', { n: 'Short breeches', mat: 'cotton', col: '#c8bca0' }), G('shirt', { n: 'Chiton', mat: 'cotton', col: '#ddd4bc', ease: 0.16 }), G('boots', { n: 'Sandals', col: '#5a3e24', h: 0.05 })],
+    skin: 'tan',
+  },
+  horseArcher: {
+    label: 'Horse archer',
+    build: { bones: 'average', layers: 'lean', over: { thighW: 1.08, shoulders: 0.97 } },
+    groom: { hair: 'long', beard: 'full', hairColour: '#1a120c', age: 0.35, regions: { scalp: { len: 0.25, clump: 0.6 }, beard: { len: 0.04, curl: 0.3 } } },
+    // (the wide trousers, the kaftan wrapped left over right, the soft riding boots)
+    outfit: [G('trousers', { mat: 'wool', col: '#4a3a26', ease: 0.22 }), G('coat', { n: 'Kaftan', mat: 'wool', col: '#6a3418', ease: 0.1 }), G('boots', { n: 'Riding boots', col: '#2a1c12', h: 0.34 })],
     skin: 'tan',
   },
 };

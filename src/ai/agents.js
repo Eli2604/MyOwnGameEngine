@@ -186,6 +186,28 @@ export const AGENT_PRESETS = [
     body: sculptBody('civilian'),
     sculpt: 'civilian',
   },
+  // the historic formations (ai/formations.js: the Groups' cohorts and troops of horse in their drill)
+  {
+    name: 'Legionary', kind: 'human', archetype: 'legionary', skill: 'veteran', notes: 'A Roman legionary: scutum, pilum and gladius; drilled in the shield wall and the testudo.',
+    kit: { primary: 'gladius', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', frag: 0, smoke: 0, flash: 0 },
+    skills: presetTree('legionary', 'veteran'),
+    looks: sculptedLooks('legionary'),
+    body: sculptBody('legionary'),
+  },
+  {
+    name: 'Pikeman', kind: 'human', archetype: 'phalangite', skill: 'veteran', notes: 'A pikeman of the phalanx: the 5.5 m sarissa, a small round shield; pike drill and the square.',
+    kit: { primary: 'pike', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', frag: 0, smoke: 0, flash: 0 },
+    skills: presetTree('phalangite', 'veteran'),
+    looks: sculptedLooks('phalangite'),
+    body: sculptBody('phalangite'),
+  },
+  {
+    name: 'Horse archer', kind: 'human', archetype: 'horseArcher', skill: 'elite', notes: 'A horse archer of the steppe: the composite bow from the saddle, the loop, the feigned retreat, the Parthian shot.',
+    kit: { primary: 'bow', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', frag: 0, smoke: 0, flash: 0 },
+    skills: presetTree('horseArcher', 'elite'),
+    looks: sculptedLooks('horseArcher'),
+    body: sculptBody('horseArcher'),
+  },
   { name: 'Rifleman', kind: 'human', archetype: 'soldier', kit: { primary: 'rifle' }, looks: { ropes: true } },
   { name: 'Rex', kind: 'dog', dog: { breed: 'malinois', hunting: 0.9 } },
   { name: 'Alley cat', kind: 'animal', animal: { species: 'cat' } },

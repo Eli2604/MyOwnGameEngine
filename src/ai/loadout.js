@@ -52,6 +52,9 @@ export const PRIMARY = {
   katana: { label: "Katana (a samurai's)", kg: 1.1, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'katana' },
   bow: { label: 'Bow (arrows)', kg: 1.0, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'bow' },
   spear: { label: 'Spear (thrust, thrown)', kg: 1.8, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'spear' },
+  // the historic formations (ai/formations.js): the phalanx's sarissa, the legionary's short sword (his pilum thrown)
+  pike: { label: 'Pike (the sarissa, 5.5 m)', kg: 5.5, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'pike' },
+  gladius: { label: 'Gladius (a short sword) and pilum', kg: 3.2, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'gladius' },
   // a machete: cuts a way through the undergrowth (sim/undergrowth.js), a blade in a fight too
   machete: { label: 'Machete (cuts through undergrowth)', kg: 0.6, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'machete' },
 };

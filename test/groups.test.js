@@ -33,7 +33,7 @@ test('the library: seeded once with the presets, listed under its three headings
   assert.ok(S.m.has('fireSim.groups'));
   const menu = groupMenu(lib);
   assert.deepEqual(menu.map((c) => c.label), Object.values(GROUP_CATS), 'squads, patrols and crews; flocks, herds and packs; schools and troops');
-  assert.deepEqual(menu[0].groups.map((g) => g.kind).sort(), ['crew', 'patrol', 'squad', 'squad']);
+  assert.deepEqual(menu[0].groups.map((g) => g.kind).sort(), ['cohort', 'cohort', 'crew', 'horse', 'patrol', 'squad', 'squad']);
   // new: blank, from a preset of its kind, a copy of one in the library; names unique
   assert.deepEqual(groupTemplatesFor(lib, 'herd').map((t) => t[0]).slice(0, 3), ['', 'p:preset-deer', 'p:preset-sheep']);
   const a = newGroup(lib, { name: 'Gate guards', kind: 'patrol', from: 'p:preset-guards' });
@@ -68,13 +68,13 @@ test('the library: seeded once with the presets, listed under its three headings
   assert.deepEqual(importGroups(again, 'not json'), []);
 });
 
-test('the presets: ten, each its own (kind, members, formation, behaviour), every kind there, their members found', () => {
-  assert.equal(GROUP_PRESETS.length, 10);
+test('the presets: thirteen, each its own (kind, members, formation, behaviour), every kind there, their members found', () => {
+  assert.equal(GROUP_PRESETS.length, 13);
   const names = GROUP_PRESETS.map((g) => g.name);
-  assert.equal(new Set(names).size, 10);
-  assert.deepEqual([...new Set(GROUP_PRESETS.map((g) => g.kind))].sort(), Object.keys(GROUP_KINDS).sort(), 'squads, patrols, crews, flocks, herds, packs, schools, troops');
+  assert.equal(new Set(names).size, 13);
+  assert.deepEqual([...new Set(GROUP_PRESETS.map((g) => g.kind))].sort(), Object.keys(GROUP_KINDS).sort(), 'squads, patrols, crews, flocks, herds, packs, schools, troops, cohorts, horse');
   const sig = GROUP_PRESETS.map((g) => JSON.stringify({ ...normalizeGroup(g), id: 0, name: 0, notes: 0 }));
-  assert.equal(new Set(sig).size, 10, 'no two alike');
+  assert.equal(new Set(sig).size, 13, 'no two alike');
   for (const g of GROUP_PRESETS) assert.ok(memberList(g, agents).length >= 2, `${g.name}: its members`);
   assert.equal(memberList(preset('preset-starlings'), agents)[0].species, 'starling');
   assert.equal(memberList(preset('preset-wolves'), agents)[0].ref, 'wolf');

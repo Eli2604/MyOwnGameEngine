@@ -9,7 +9,10 @@
  *    guarding it), its animals (sim/animals.js: one herd, its species' grazing and flight in
  *    sim/herds.js; a flock of birds that lifts off and settles together), its apes (sim/apes.js: a
  *    troop behind its silverback), its fish (sim/seaLife.js: a school, each fish a boid);
- *  - its vehicles: objects beside it (its children), crewed by its men.
+ *  - its vehicles: objects beside it (its children), crewed by its men;
+ *  - a cohort or a troop of horse in its drill (behaviour 'drill' on a historic formation: ai/formations.js):
+ *    a formation (models/formation.js, sim/formations.js) of its men as they were designed, its first
+ *    order, the next after a while, on the threat (horse archers: their horses with them).
  *
  * Every member carries the group's name (`group`): the Story names groups (story/story.js).
  * The params hold the group's id and a copy of its definition, its agents' own with it (def): the
@@ -21,6 +24,8 @@ import { agentToMan } from '../ai/agents.js';
 import squad from './squad.js';
 import animal, { SPECIES } from './animal.js';
 import { BREEDS } from './dog.js';
+import formation from './formation.js';
+import { DRILLS } from '../ai/formations.js';
 
 const defaults = (M) => Object.fromEntries(Object.entries(M.params).map(([k, s]) => [k, s.value]));
 
@@ -32,6 +37,21 @@ export function expandGroup(p) {
   const name = p.name || G.name;
   const L = placeMembers(G, []);
   const out = { prims: [], enemies: [], dogs: [], animals: [], props: [], seaLife: [] };
+  // a formation in its drill: its men (their own kit, looks, trees) in its ranks, run by sim/formations.js
+  if (G.behaviour.mode === 'drill' && DRILLS[G.formation.shape]) {
+    const men = L.filter((m) => m.as === 'man');
+    const D = G.behaviour.drill;
+    const B = formation.build({ ...defaults(formation), kind: G.formation.shape, count: men.length, side, heading: 180 + G.formation.facing, order: D.order, then: D.then, after: D.after, target: `${p.threatX ?? G.behaviour.threat[0]},${p.threatZ ?? G.behaviour.threat[1]}`, seed: p.seed ?? 1 });
+    B.enemies.forEach((e, k) => {
+      const own = agentToMan(men[k].agent, p.animSets ?? null);
+      Object.assign(e, { ...own, name: own.name ? `${own.name} ${k + 1}` : e.name, group: name });
+      // (his own kit, but a weapon of the formation's if he came with none of its kind)
+      if (!own.kit) e.kit = B.enemies[k].kit;
+    });
+    out.enemies.push(...B.enemies);
+    out.animals.push(...B.animals);
+    return out;
+  }
   // the men: a squad of their own (its AI, tactics, side; a patrol on its route)
   const men = L.filter((m) => m.as === 'man');
   if (men.length) {
@@ -101,12 +121,12 @@ export function expandGroup(p) {
 }
 
 export default {
-  label: 'Group (from 👥 Groups: a squad, patrol, crew, flock, herd, pack, school or troop)',
+  label: 'Group (from 👥 Groups: a squad, patrol, crew, flock, herd, pack, school, troop, cohort or troop of horse)',
   about: 'A group of the Groups library: its members in its formation, with its behaviour. Made in the 👥 Groups module; placed from there or from + Add › From Groups.',
   params: {
     name: { value: '', label: 'Name (the group’s: the Story names it)' },
     groupId: { value: '', label: 'Group (its id in the library)' },
-    kind: { value: 'squad', options: ['squad', 'patrol', 'crew', 'flock', 'herd', 'pack', 'school', 'troop'], label: 'Kind' },
+    kind: { value: 'squad', options: ['squad', 'patrol', 'crew', 'flock', 'herd', 'pack', 'school', 'troop', 'cohort', 'horse'], label: 'Kind' },
     side: { value: 'enemy', options: Object.keys(SIDES), label: 'Side (friend: yours; enemy; neutral: nobody’s)' },
     unit: { value: 'Alpha', options: UNITS, label: 'Call sign (its men)' },
     threatX: { value: 0, min: -60, max: 60, step: 0.5, label: 'Squad: threat offset X (m)' },

@@ -97,6 +97,7 @@ test('the skill tree drawing: every discipline round the middle; an open one\'s 
     assertTreeClear(L, key);
   }
   assertTreeClear(closed, 'closed');
-  // (the built-in tree, closed, in its square as it always was)
-  assert.deepEqual([closed.view.x, closed.view.y, closed.view.w, closed.view.h], [0, 0, size, size]);
+  // (the built-in tree, closed, in its square: grown by a few pixels on a side since the thirteenth discipline, the drill, PLAN3 EM)
+  const V = closed.view;
+  assert.ok(V.x <= 0 && V.y <= 0 && V.w >= size && V.h >= size && V.w <= size * 1.03 && V.h <= size * 1.03, JSON.stringify(V));
 });

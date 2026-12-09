@@ -76,7 +76,8 @@ const CROWD_OUTFITS = new Set(['civilian', 'police', 'riotPolice', 'rioter']);
 /** Drawn as the far crowd is, when far enough. */
 export function crowdDrawable(e) {
   if (e.held || e.devoured || e.aboard != null || e.onFire > 0 || e.state === 'lure' || e.droneStage) return false;
-  return !!(e.civilian || e.actTask === 'city' || e.rioter || e.role === 'police' || e.role === 'riot' || CROWD_OUTFITS.has(e.outfit?.id));
+  // (a formation's men on foot too: a cohort of 48 is drawn as the crowd past the reach, sim/formations.js)
+  return !!(e.civilian || e.actTask === 'city' || (e.actTask === 'drill' && !e.mount) || e.rioter || e.role === 'police' || e.role === 'riot' || CROWD_OUTFITS.has(e.outfit?.id));
 }
 /**
  * The people split: those drawn as full figures, those as the far crowd (fullOnes: who was full, for the
@@ -1099,6 +1100,8 @@ export class EnemyRenderer {
     // on a rope (ai/rope.js): the figure's rope runs from its anchor to its end (rappelling, fast-roping)
     if (e.rope && e.rope.kind !== 'zipline') [f.ropeTop, f.ropeTail] = e.rope.rope.line ? ropeDrawEnds(e, e.rope.rope) : ropeEnds(e.rope.rope);
     else f.ropeTop = f.ropeTail = null;
+    // a man of a formation (sim/formations.js): his shield and pike where his stance holds them (operator/rig.js DRILL_HOLD)
+    if (e.drill && f.setDrillStance) f.setDrillStance(e.dead ? 'shieldRest' : name);
     if (e.previewAnim && !e.dead) {
       // the editor's animation overlay (editor/animations.js): the clip asked for, again each time it is asked
       name = e.previewAnim;

@@ -115,6 +115,7 @@ function usedTo(G, boom, now) {
 
 function stepGroup(sim, G, dt, now) {
   const w = sim.world;
+  if (G.drill) return; // (a formation's horses: sim/formations.js has the reins; its riders are put on them here)
   const alive = G.members.filter((a) => !a.dead);
   if (!alive.length) return;
   const elephants = G.kind === 'elephants';
@@ -327,7 +328,8 @@ function placeRiders(sim, a, now) {
     m.state = 'mounted';
     if (horse) {
       const swinging = (m.swingT ?? -9) > now - 0.9;
-      m.anim = swinging ? 'horseSword' : a.lance === 'couched' ? 'horseLance' : 'horseRide';
+      // (a horse archer's draw as he passes, or back over the rump: sim/formations.js m.bowT)
+      m.anim = swinging ? 'horseSword' : a.lance === 'couched' ? 'horseLance' : (m.bowT ?? -9) > now - 1.1 ? (m.bowBack ? 'horseBowBack' : 'horseBow') : 'horseRide';
       m.animPhase = null;
     } else m.anim = m.archer && (m.loosedT ?? -9) > now - 0.6 ? 'shoot' : m.archer && a.cavTarget ? 'aim' : 'idle';
   }

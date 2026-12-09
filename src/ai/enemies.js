@@ -13,6 +13,7 @@ import { groundAt } from '../sim/ground.js';
 import { waterAt as waterBodyAt } from '../sim/waterBody.js';
 import { toggleDoor } from '../sim/doors.js';
 import { hitZone, wound, shoot } from '../sim/wounds.js';
+import { drillHit } from '../sim/formations.js';
 import { dangers, pickRoll, startRoll, stepRoll, worthRolling } from './evade.js';
 import { impact, groundMaterial, bodyLanding } from '../sim/impact.js';
 import { nextLeg, areaGoal, holdAt, paceOf, leashHolds, insideZone } from './patrol.js';
@@ -62,7 +63,7 @@ export class EnemyAI {
     this.sim = sim;
     this.player = null; // set each frame by the walk-through: { p: [x,y,z] feet, head }
     this.heardUpTo = 0;
-    sim.hitEnemy = (p, type) => this.hit(p, type);
+    sim.hitEnemy = (p, type, g) => this.hit(p, type, g);
   }
 
   get world() {
@@ -278,8 +279,9 @@ export class EnemyAI {
     if (this.enlistedN === w.enemies.length) return;
     this.enlistedN = w.enemies.length;
     // (an actor is no guard: sim/acts.js has him, models/actor.js; nor a city's resident: src/city/life.js)
-    // (nor the helmsman of a boat on patrol: sim/boatPatrol.js has him)
-    const free = w.enemies.filter((g) => !g.squad && !g.actor && !g.catapultCrew && !g.throwPair && !g.civilian && !g.boatPatrol);
+    // (nor the helmsman of a boat on patrol: sim/boatPatrol.js has him; nor a man of a formation: sim/formations.js,
+    // its drill his orders; 139 of them in squads of four took half a second a step, PLAN3 EM)
+    const free = w.enemies.filter((g) => !g.squad && !g.actor && !g.catapultCrew && !g.throwPair && !g.civilian && !g.boatPatrol && !g.drill);
     if (!free.length) return;
     for (const g of free) g.guard = true;
     this.teams = null;
@@ -1033,12 +1035,20 @@ export class EnemyAI {
       if (e.dead) continue;
       if (Math.abs(p[0] - e.p[0]) > 0.45 || Math.abs(p[2] - e.p[2]) > 0.45) continue;
       if (type === 'arrow') {
+        // (not its archer, nor his formation's (loosed over their heads); not the man it glanced off)
+        if (g && (g.by === e || g.skip === e || (g.by?.mount && g.by.mount === e.mount) || (g.by?.formation && g.by.formation === e.formation))) continue;
         // where it lands decides what it does (head, torso, an arm, a leg)
         const zone = hitZone(e, p);
         if (!zone) continue;
+        // a man of a formation: his shield first, by its angle and its stuff (sim/formations.js)
+        if (e.formation && g) {
+          const s = drillHit(this.sim, e, g, p);
+          if (s === 'glance') continue;
+          if (s) return true;
+        }
         wound(this.sim, e, zone, 'arrow', p, g?.v ?? [0, 0, 1]);
-        if (zone === 'torso' || zone === 'head') e.onFire = 10; // the burning rag
-        e.state = 'flee';
+        if (!g?.plain && (zone === 'torso' || zone === 'head')) e.onFire = 10; // the burning rag
+        if (!e.formation) e.state = 'flee';
         return true;
       }
       if (Math.hypot(p[0] - e.p[0], p[2] - e.p[2]) < 0.35 && p[1] > e.p[1] && p[1] < e.p[1] + 1.85) {

@@ -438,6 +438,17 @@
    "bytes": 3673
   },
   {
+   "id": "battleFormations",
+   "name": "Battle formations: the testudo, the pike square, horse archers",
+   "file": "battleFormations.scene.json",
+   "start": {
+    "as": "environment"
+   },
+   "movie": true,
+   "summary": "Three fights of the ancient world on one dusty plain at the end of a summer afternoon. West: a Roman cohort in testudo (36 veterans, shields locked in front,…",
+   "bytes": 13704
+  },
+  {
    "id": "arena",
    "name": "Arena: knights, samurai and kung-fu fighters (archetypes, swords, anatomy)",
    "file": "arena.scene.json",
@@ -500,7 +511,7 @@
    "places": 12,
    "movie": true,
    "summary": "The game’s opening as a movie, played with the engine’s own systems: a fine evening at the docks, a man of the town asks the captain for a passage and goes…",
-   "bytes": 238011
+   "bytes": 251639
   },
   {
    "id": "officeMovie",

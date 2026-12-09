@@ -1,6 +1,7 @@
 import { SPECIES } from '../models/animal.js';
 import { steerAlong, profileOf } from '../sim/nav.js';
 import { normalizeGroup, placeMembers, inHome, homePolygon, rngOf, SIDES } from './groups.js';
+import { DRILLS, newFormation, order as drillOrder, stepDrill, circleGoal, stepHorseArchers, bowShot, slotWorld } from './formations.js';
 
 /**
  * A group's behaviour played in a small area (the Groups module's ▶ Preview: src/groups/stage.js;
@@ -20,7 +21,10 @@ import { normalizeGroup, placeMembers, inHome, homePolygon, rngOf, SIDES } from 
  *  - a patrol route: the leader walks it point by point (a post: he waits there its seconds, looking
  *    round), in order (loop, back and forth, one way), the others in file behind him;
  *  - fleeing from threats (any group with flee on): a threat within `at` m of any of them alarms
- *    them all; they run away from it together, until `to` m off, then stop and look back.
+ *    them all; they run away from it together, until `to` m off, then stop and look back;
+ *  - the drill (a cohort, a troop of horse: ai/formations.js): formed, then its next order after a
+ *    while (advance on the threat, wheel, open and close, charge, retreat), each man to his slot in
+ *    his stance (shields locked, pikes levelled); horse archers ride their loop round the threat.
  *
  * In Play the world's own AIs run the members (models/agentGroup.js: the squad AI on its route, the
  * herds of sim/herds.js, the birds' flocks of sim/animals.js, the dogs, the apes, the fish schools);
@@ -28,6 +32,8 @@ import { normalizeGroup, placeMembers, inHome, homePolygon, rngOf, SIDES } from 
  */
 
 const TAU = Math.PI * 2;
+/** The drill's stances that have a clip of their own on the move (operator/rig.js: shieldFrontWalk...). */
+export const WALKS = { shieldFront: 1, shieldOver: 1, shieldSide: 1, shieldBack: 1, pikeLevel: 1, pikeUp: 1 };
 const len2 = (x, z) => Math.hypot(x, z);
 /** How fast each kind goes (m/s): walk, run. */
 function paces(m) {
@@ -329,6 +335,45 @@ function flee(w, M, dt) {
   return true;
 }
 
+/**
+ * The drill (ai/formations.js): the formation made once from the members as they stand (facing −z:
+ * heading π), its first order, then its next after `after` s (advance, charge: on the threat); each
+ * man walked to his slot, turned to its face, posed in its stance; horse archers round the threat.
+ */
+function drill(w, M, dt) {
+  const G = w.group;
+  const B = G.behaviour.drill;
+  const shape = G.formation.shape;
+  if (!DRILLS[shape]) return follow(w, M, dt, null, paces(M[0])[0]);
+  if (!w.drill) {
+    const men = w.members.filter((m) => m.as === 'man' || m.as === 'animal');
+    w.drill = newFormation(shape, men, { c: [0, 0], heading: Math.PI + (G.formation.facing * Math.PI) / 180, spacing: G.formation.spacing, bySkill: false, drill: B.skill ?? 0.6 });
+    w.drill.base = [0, 0];
+    // (its first man where he stands: the slots are the group's, the leader at the origin)
+    const W0 = slotWorld(w.drill, 0), m0 = w.drill.members[0];
+    if (m0) w.drill.c = [w.drill.c[0] + m0.p[0] - W0.p[0], w.drill.c[1] + m0.p[2] - W0.p[1]];
+    drillOrder(w.drill, B.order);
+  }
+  const F = w.drill;
+  const threat = G.behaviour.threat;
+  if (F.orderT > B.after && F.order === B.order && B.then !== B.order) drillOrder(F, B.then, B.then === 'wheel' ? F.heading + Math.PI / 2 : B.then === 'advance' || B.then === 'charge' ? threat : null);
+  if (shape === 'cantabrian') {
+    stepHorseArchers(F, dt, { c: threat });
+    F.members.forEach((m, k) => {
+      if (!m || m.dead) return;
+      const Gk = circleGoal(F, k, F.loopT, threat);
+      goTo(m, Gk.p[0], Gk.p[1], DRILLS.cantabrian.run, dt, 0.5);
+      m.drillAnim = bowShot([m.p[0], m.p[2]], m.yaw, threat) ? 'horseBow' : null;
+    });
+    return;
+  }
+  for (const g of stepDrill(F, dt)) {
+    goTo(g.m, g.p[0], g.p[1], DRILLS[shape].run, dt, 0.15);
+    g.m.drillYaw = g.yaw;
+    g.m.drillAnim = g.stance;
+  }
+}
+
 /** One step of the group's behaviour (dt s): its members moved, turned and posed for the renderers. */
 export function stepGroup(w, dt) {
   w.time += dt;
@@ -355,6 +400,7 @@ export function stepGroup(w, dt) {
       if (w.time >= w.goalT) (w.goal = homePoint(w)), (w.goalT = w.time + B.graze.moveOn * (0.5 + w.rand()));
       follow(w, M, dt, w.goal, walk);
     } else if (B.mode === 'tactics') follow(w, M, dt, B.threat, walk * 0.8);
+    else if (B.mode === 'drill') drill(w, M, dt);
     else follow(w, M, dt, null, walk);
   }
   for (const m of M) {
@@ -363,7 +409,10 @@ export function stepGroup(w, dt) {
     m.speed = len2(m.vel[0], m.vel[2]);
     if (m.speed > 0.05) m.yaw = Math.atan2(m.vel[0], m.vel[2]);
     const [walk, run] = paces(m);
-    if (m.as === 'man') m.anim = m.speed < 0.1 ? 'idle' : m.speed > (walk + run) / 2 ? 'run' : 'walk';
+    // (in the drill: turned to his slot's face when he stands in it, posed in its stance)
+    if (m.drillYaw != null && m.speed < 0.3) m.yaw = m.drillYaw;
+    if (m.drillAnim && m.as === 'man') m.anim = m.drillAnim + (m.speed > 0.3 && WALKS[m.drillAnim] ? 'Walk' : '');
+    else if (m.as === 'man') m.anim = m.speed < 0.1 ? 'idle' : m.speed > (walk + run) / 2 ? 'run' : 'walk';
     else if (m.as === 'animal') m.anim = m.air ? 'fly' : m.speed < 0.08 ? (m.grazing ? 'graze' : 'stand') : m.speed > (walk + run) / 2 ? 'run' : 'walk';
     else if (m.as === 'dog') m.anim = m.speed < 0.1 ? 'stand' : 'walk';
     else if (m.as === 'ape') m.anim = m.speed < 0.1 ? 'sit' : 'walk';

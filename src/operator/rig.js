@@ -967,6 +967,16 @@ export function horseClipPose(name, u = 0, t = 0) {
     p.spine = [0.08, 0, 0]; p.chest = [0.04, 0, 0]; p.head = [-0.1, 0.12 * Math.sin(f * 0.5), 0];
     return freeHands(p, [0.1, 0.56, 0.36], [-0.1, 0.56, 0.36], [1, -0.5, -0.5], [-1, -0.5, -0.5]);
   }
+  if (name === 'horseBow' || name === 'horseBowBack') {
+    // the composite bow drawn from the saddle: to his left as he passes (the target on his left), or
+    // turned back over the horse's rump (the Parthian shot); drawn to the cheek, loosed, drawn again
+    const back = name === 'horseBowBack';
+    const d = Math.min(1, u * 1.6), loose = u > 0.75 ? (u - 0.75) / 0.25 : 0;
+    p.spine = [0.04, back ? 0.55 : 0.35, 0]; p.chest = [0, back ? 0.75 : 0.45, 0]; p.head = [0, back ? 0.5 : 0.4, 0];
+    const l = back ? [0.42, 1.02, -0.52] : [0.62, 1.02, 0.18];
+    const r = back ? [0.08 - 0.12 * d + 0.1 * loose, 1.04, -0.04 + 0.25 * d] : [0.2 - 0.3 * d + 0.12 * loose, 1.06, 0.1];
+    return freeHands(p, l, r, [1, -0.3, -0.6], [-1, -0.3, -0.6]);
+  }
   if (name === 'horseLance') {
     p.spine = [0.28, 0, 0]; p.chest = [0.06, -0.15, 0]; p.head = [-0.32, 0, 0];
     return freeHands(p, [0.08, 0.62, 0.42], [-0.2, 0.6, 0.12], [1, -0.5, -0.5], [-1, -0.8, 0.2]);
@@ -2303,6 +2313,90 @@ function seated(p) {
   p.hipsPos = [0, -0.5, -0.04]; p.thighR = [-1.5, 0, -0.06]; p.thighL = [-1.5, 0, 0.06]; p.shinR = [1.5, 0, 0]; p.shinL = [1.5, 0, 0];
   return p;
 }
+/* ---------- the drill (ai/formations.js, sim/formations.js): shields locked, overhead, pikes levelled ---------- */
+/**
+ * A man in a formation's stance (u the clip's loop; walk: in step, the legs walking). The shield
+ * and the pike are the outfit's (setDrillStance puts them where the stance holds them); the hands
+ * here go to their grips:
+ *   shieldFront  the scutum square before him, the left fist on its grip behind the boss, the gladius low at the right
+ *   shieldOver   both arms up, the shield flat over his head (the testudo's roof)
+ *   shieldHigh   the shield up and forward over the front man's head (a shield wall's second rank)
+ *   shieldRest   the shield grounded at his left side
+ *   pikeLevel    the pike levelled along his right side at the hip, the right hand back on the shaft, the left forward
+ *   pikeUp       the pike upright at his right side
+ *   pilumThrow   the pilum (in the right hand) drawn back high and thrown, the shield held out at the left
+ */
+export function drillPose(name, u = 0, walk = false) {
+  const p = handsFree(stance(pose0()));
+  const f = TAU * u;
+  if (walk) walkLegs(p, f, 0.32);
+  p.sling2 = 1;
+  if (name === 'shieldOver') {
+    p.spine = [0.06, 0, 0];
+    p.head = [-0.05, 0, 0];
+    return HANDS_FRONT(p, [0.13, 1.82, 0.14], [-0.13, 1.82, 0.14]);
+  }
+  if (name === 'shieldHigh') {
+    p.spine = [0.1, 0, 0];
+    return HANDS_FRONT(p, [0.1, 1.48, 0.3], [-0.2, 1.05, 0.22]);
+  }
+  if (name === 'shieldRest') return HANDS_FRONT(p, [0.3, 1.0, 0.08], [-0.24, 0.98, 0.1]);
+  if (name === 'pikeLevel') {
+    p.spine = [0.14, 0, 0];
+    p.thighL = [-0.25, 0, 0.05]; p.shinL = [0.2, 0, 0];
+    return HANDS_FRONT(p, [-0.06, 1.2, 0.38], [-0.13, 1.18, -0.32]);
+  }
+  if (name === 'pikeUp') return HANDS_FRONT(p, [-0.15, 1.42, 0.16], [-0.19, 1.12, 0.15]);
+  // shieldFront (and a side's, the rear's: the same, he faces out)
+  p.spine = [0.12, 0, 0];
+  p.thighL = walk ? p.thighL : [-0.2, 0, 0.06];
+  p.shinL = walk ? p.shinL : [0.18, 0, 0];
+  return HANDS_FRONT(p, [0.12, 1.08, 0.3], [-0.22, 1.02, 0.24 + 0.04 * Math.sin(f)]);
+}
+function pilumPose(t) {
+  const p = drillPose('shieldRest', 0);
+  const back = env(t, 0, 0.3, 0.4, 0.45), fwd = env(t, 0.4, 0.55, 0.65, 0.9);
+  p.spine = [0.1 * fwd, -0.35 * back + 0.35 * fwd, 0];
+  p.thighL = [-0.35 * fwd, 0, 0];
+  p.shinL = [0.3 * fwd, 0, 0];
+  return HANDS_FRONT(p, [0.3, 1.1, 0.3], [-0.22, 1.55 + 0.15 * back - 0.25 * fwd, -0.25 * back + 0.55 * fwd]);
+}
+const DRILL_CLIPS = {
+  shieldFront: [2.4, (t, u) => drillPose('shieldFront', u)],
+  shieldFrontWalk: [1.1, (t, u) => drillPose('shieldFront', u, true)],
+  shieldSide: [2.4, (t, u) => drillPose('shieldFront', u)],
+  shieldSideWalk: [1.1, (t, u) => drillPose('shieldFront', u, true)],
+  shieldBack: [2.4, (t, u) => drillPose('shieldFront', u)],
+  shieldBackWalk: [1.1, (t, u) => drillPose('shieldFront', u, true)],
+  shieldOver: [2.4, (t, u) => drillPose('shieldOver', u)],
+  shieldOverWalk: [1.1, (t, u) => drillPose('shieldOver', u, true)],
+  shieldHigh: [2.4, (t, u) => drillPose('shieldHigh', u)],
+  shieldRest: [2.4, (t, u) => drillPose('shieldRest', u)],
+  pikeLevel: [2.4, (t, u) => drillPose('pikeLevel', u)],
+  pikeLevelWalk: [1.1, (t, u) => drillPose('pikeLevel', u, true)],
+  pikeUp: [2.4, (t, u) => drillPose('pikeUp', u)],
+  pikeUpWalk: [1.1, (t, u) => drillPose('pikeUp', u, true)],
+  pilumThrow: [0.9, (t) => pilumPose(t)],
+};
+/** Where the drill's shield and pike are held in each stance (figure space: +z ahead, +x his left; rot: Euler XYZ). */
+export const DRILL_HOLD = {
+  front: { shield: [[0.1, 1.06, 0.36], [0, 0, 0]], pike: [[-0.13, 1.2, 1.1], [Math.PI / 2, 0, 0]] },
+  over: { shield: [[0, 1.93, 0.13], [-1.22, 0, 0]] },
+  high: { shield: [[0.06, 1.5, 0.34], [-0.79, 0, 0]] },
+  rest: { shield: [[0.31, 0.92, 0.04], [0, Math.PI / 2, 0]], pike: [[-0.19, 2.85, 0.15], [0.06, 0, 0]] },
+  pikeLevel: { shield: [[0.17, 1.15, 0.24], [0, 0.2, 0]], pike: [[-0.12, 1.2, 1.1], [Math.PI / 2, 0, 0]] },
+  pikeUp: { shield: [[0.17, 1.15, 0.24], [0, 0.2, 0]], pike: [[-0.19, 2.85, 0.15], [0.06, 0, 0]] },
+};
+/** The hold of a clip (null: none of the drill's). */
+export function drillHoldOf(anim = '') {
+  const a = String(anim ?? '').replace(/Walk$/, '');
+  if (a === 'shieldOver') return 'over';
+  if (a === 'shieldHigh') return 'high';
+  if (a === 'shieldFront' || a === 'shieldSide' || a === 'shieldBack') return 'front';
+  if (a === 'pikeLevel') return 'pikeLevel';
+  if (a === 'pikeUp') return 'pikeUp';
+  return 'rest';
+}
 const ACT_CLIPS = {
   // the pack back on: the pack-off the other way (lifted, swung round onto the back, the straps done up)
   packOn: [PACK_OFF_T, (t) => keyed(PACK_K, PACK_OFF_T - t)],
@@ -2751,6 +2845,7 @@ const ACT_CLIPS = {
     p.head = [0, 0.55, 0];
     return p;
   }],
+  ...DRILL_CLIPS,
 };
 const GEAR_CLIPS = {
   dropWeapon: [0.8, (t) => dropWeaponPose(t)],
@@ -3047,6 +3142,9 @@ const CLIPS = {
   horseRide: [1.2, (t, u) => horseClipPose('horseRide', u, t)],
   horseLance: [0.8, (t, u) => horseClipPose('horseLance', u, t)],
   horseSword: [1.3, (t, u) => horseClipPose('horseSword', u, t)],
+  // the horse archer (sim/formations.js): the draw from the saddle, to the left as he passes, back over the rump
+  horseBow: [1.1, (t, u) => horseClipPose('horseBow', u, t)],
+  horseBowBack: [1.1, (t, u) => horseClipPose('horseBowBack', u, t)],
   // flying the drone on a search: bigger stick inputs, the head turning with it
   droneScout: [4.0, (t, u) => {
     const p = droneKneel(pose0(), 1);
@@ -3217,7 +3315,7 @@ const CLIPS = {
 // the rest pose a blank custom clip (ai/customAnims.js) is keyed over: standing, the weapon slung, the arms down at his sides
 CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0.93, 0.03], [1, -0.3, -0.6], [-1, -0.3, -0.6])];
 
-export const ONCE = { deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1,
+export const ONCE = { pilumThrow: 1, deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1,
   placeBreaker: 1, windowSwing: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowDraw: 1, ...PEEK, ...TORCH_CLIPS };
 /** Ground speed each moving clip is made for (m/s). */
@@ -5817,6 +5915,17 @@ export class OperatorFigure {
       add(new THREE.CylinderGeometry(0.014, 0.016, 2.1, 8), ash, 0.35);
       add(new THREE.ConeGeometry(0.03, 0.26, 4), steel, 1.53).rotation.y = Math.PI / 4;
       add(new THREE.CylinderGeometry(0.018, 0.016, 0.08, 8), steel, 1.38);
+    } else if (kind === 'pike') {
+      // (the sarissa is the pikeman's outfit's: setDrillStance holds it where his stance does; nothing in the fist)
+      this.sword = null;
+      return this;
+    } else if (kind === 'gladius') {
+      // the gladius: a ribbed bone grip, a round pommel, a short broad blade with a long point
+      add(new THREE.CylinderGeometry(0.015, 0.017, 0.1, 8), mat('wood', { color: '#d8ccb0', rough: 0.6 }), -0.02);
+      add(new THREE.SphereGeometry(0.028, 10, 8), mat('wood', { color: '#6a4a2a', rough: 0.5 }), -0.09);
+      add(new THREE.BoxGeometry(0.07, 0.02, 0.03), gold, 0.04);
+      add(new THREE.BoxGeometry(0.05, 0.46, 0.006), steel, 0.28);
+      add(new THREE.ConeGeometry(0.025, 0.1, 4), steel, 0.56).rotation.y = Math.PI / 4;
     } else if (kind === 'machete') {
       // a wooden grip with its rivets, a broad, straight blade widening a little to its tip
       add(new THREE.CylinderGeometry(0.015, 0.017, 0.13, 8), dark, -0.02);
@@ -7214,8 +7323,97 @@ export class OperatorFigure {
       // a rioter (src/city/riot.js): his hood up, a scarf over his face
       put(new THREE.ConeGeometry(0.15, 0.3, 16, 1, true), cloth, [0, 0.1, -0.03], 'headFrame', [-0.3, 0, 0]); // the hood
       put(C(0.105, 0.1, 0.09, 14), std([0.08, 0.08, 0.09]), [0, -0.05, 0.015], 'headFrame'); // the scarf
+    } else if (id === 'legionary' || id === 'phalangite') {
+      // the historic formations (ai/formations.js): a legionary's galea (its bowl, neck guard, cheek pieces and
+      // crest), the lorica's iron bands round his chest and shoulders; a pikeman's bronze helmet and linen cuirass
+      const iron = id === 'legionary' ? metal : std(o.metal ?? [0.72, 0.55, 0.3], { metalness: 0.85, roughness: 0.32 });
+      put(new THREE.SphereGeometry(0.128, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), iron, [0, 0.055, 0], 'headFrame'); // the bowl
+      put(C(0.13, 0.15, 0.06, 18, true), iron, [0, 0.02, -0.06], 'headFrame', [0.5, 0, 0], [1, 1, 0.6]); // the neck guard
+      for (const x of [-1, 1]) put(B(0.012, 0.11, 0.08), iron, [x * 0.115, -0.03, 0.05], 'headFrame', [0, x * 0.25, 0]); // a cheek piece
+      if (id === 'legionary') {
+        put(B(0.025, 0.09, 0.2), std([0.62, 0.08, 0.06]), [0, 0.2, -0.01], 'headFrame'); // the crest
+        for (let k = 0; k < 4; k++) put(C(0.17 - k * 0.004, 0.172 - k * 0.004, 0.05, 18, true), iron, [0, 1.38 - k * 0.07, 0.005], 'chest', null, [1.08, 1, 0.82]); // the lorica's bands
+        for (const x of [-1, 1]) put(S(0.085), iron, [x * 0.2, 1.43, 0], 'upperArm' + (x > 0 ? 'L' : 'R'), null, [1.1, 0.7, 1.15]); // its shoulder plates
+        soft(put(C(0.18, 0.24, 0.26, 16, true), cloth, [0, 0.82, 0], 'hips')); // the tunic's skirt
+      } else {
+        put(C(0.172, 0.175, 0.3, 16, true), std([0.86, 0.82, 0.72]), [0, 1.3, 0.005], 'chest', null, [1.06, 1, 0.84]); // the linothorax
+        soft(put(C(0.18, 0.23, 0.22, 16, true), std([0.86, 0.82, 0.72]), [0, 0.86, 0], 'hips')); // its pteruges
+      }
+      // the drill's props: the shield and the pike, set where the stance holds them (setDrillStance)
+      const props = {};
+      // (the scutum's face painted on its hide: red, the paint's kind of the library)
+      const wood = mat('paint', { color: id === 'legionary' ? '#7a1a14' : '#8a6a3a', wear: 0.3 });
+      const sh = new THREE.Group();
+      if (id === 'legionary') {
+        // the scutum: 1.05 m by 0.66 m, its two edges bent back (its curve), painted, an iron boss, an edging of brass
+        const face = new THREE.Mesh(new THREE.BoxGeometry(0.44, 1.05, 0.03), wood);
+        sh.add(face);
+        for (const x of [-1, 1]) {
+          const wing = new THREE.Mesh(new THREE.BoxGeometry(0.13, 1.05, 0.03), wood);
+          wing.position.set(x * 0.27, 0, -0.03);
+          wing.rotation.y = x * 0.45;
+          sh.add(wing);
+        }
+        const boss = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), metal);
+        boss.rotation.x = Math.PI / 2;
+        boss.position.z = 0.005;
+        sh.add(boss);
+        for (const y of [-0.52, 0.52]) {
+          const rim = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.025, 0.04), trim);
+          rim.position.set(0, y, -0.005);
+          sh.add(rim);
+        }
+      } else {
+        // the aspis: round, 0.9 m (a pikeman's smaller, 0.65 m, hung from his neck), bronze-faced
+        const face = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.04, 22), iron);
+        face.rotation.x = Math.PI / 2;
+        sh.add(face);
+        // and the sarissa: 5.5 m of cornel ash, an iron head, a bronze butt spike
+        const pk = new THREE.Group();
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 5.5, 7), mat('wood', { color: '#8a6a44', rough: 0.8 }));
+        shaft.position.y = 0.9;
+        pk.add(shaft);
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.3, 4), metal);
+        head.position.y = 3.8;
+        pk.add(head);
+        for (const m of [shaft, head]) m.castShadow = true;
+        this.bones.chest.add(pk);
+        out.push(pk);
+        props.pike = pk;
+      }
+      for (const m of sh.children) m.castShadow = true;
+      this.bones.chest.add(sh);
+      out.push(sh);
+      props.shield = sh;
+      (this.drillProps ??= {})[id] = props;
+      this.drillHold = null;
+    } else if (id === 'horseArcher') {
+      // a horse archer of the steppe: a fur-trimmed cap, the bow case and quiver at his left hip
+      put(new THREE.ConeGeometry(0.12, 0.22, 14), cloth, [0, 0.14, -0.01], 'headFrame'); // the cap
+      put(C(0.125, 0.125, 0.05, 16), std([0.35, 0.27, 0.18], { roughness: 0.95 }), [0, 0.06, -0.01], 'headFrame'); // its fur rim
+      put(B(0.12, 0.5, 0.08), std([0.36, 0.22, 0.12]), [0.2, 0.85, -0.12], 'hips', [0.3, 0, 0.15]); // the quiver
+      for (let k = 0; k < 5; k++) put(C(0.004, 0.004, 0.2, 4), std([0.8, 0.76, 0.66]), [0.19 + (k % 3) * 0.015, 1.18, -0.21 + (k % 2) * 0.012], 'hips', [0.3, 0, 0.15]); // its fletchings
     }
     return out;
+  }
+  /**
+   * The drill's shield and pike where a stance holds them (DRILL_HOLD; sim/formations.js through the
+   * renderer: the man's clip): his outfit's props on his chest, moved only when the hold changes.
+   */
+  setDrillStance(anim) {
+    const P = this.drillProps?.[this.outfit];
+    if (!P) return;
+    const k = drillHoldOf(anim);
+    if (k === this.drillHold) return;
+    this.drillHold = k;
+    const H = DRILL_HOLD[k];
+    const chest = REST.chest;
+    for (const [part, obj] of Object.entries(P)) {
+      const at = H[part] ?? DRILL_HOLD.rest[part];
+      if (!at) continue;
+      obj.position.set(at[0][0] - chest.x, at[0][1] - chest.y, at[0][2] - chest.z);
+      obj.rotation.set(at[1][0], at[1][1], at[1][2]);
+    }
   }
 
   setLoadout(kit = {}) {
