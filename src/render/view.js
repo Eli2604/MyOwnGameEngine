@@ -90,6 +90,7 @@ import { GateRenderer } from './gates.js';
 import { EnemyRenderer } from './enemies.js';
 import { DragonRenderer } from './dragon.js';
 import { DogRenderer } from './dogs.js';
+import { setCoatSeason } from './furShade.js';
 import { SeaLifeRenderer } from './seaLife.js';
 import { CetaceanRenderer } from './cetaceans.js';
 import { ShakeFxRenderer } from './shakeFx.js';
@@ -1918,7 +1919,9 @@ export class View {
     if (this.world && this.preset?.name) this.world.lineTier = this.preset.name;
     this.ropes.update(this.camera, { wind: sim.weather?.windSpeed ?? 0, t: this.time });
     this.dragons.update(this.world, this.time, dt);
-    this.dogs.update(this.world, this.time, dt);
+    // (their moods close up by the tier, sim/animalLife.js; the season's coat on every creature: render/furShade.js)
+    this.dogs.update(this.world, this.time, dt, this.camera.position);
+    setCoatSeason(this.preset?.animalLife?.coat === false ? 0 : (this.world?.coatSeason ?? 0));
     // (the camera: far animals think less often, sim/animals.js, and are drawn cheaply or not at all)
     if (this.world) this.world.eye = [this.camera.position.x, this.camera.position.y, this.camera.position.z];
     this.animals.update(this.world, this.time, dt, this.camera.position);

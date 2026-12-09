@@ -6,6 +6,7 @@ import { lod as detail } from './lod.js';
 import { buildBeast, poseBeast } from './beasts.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, groomAttributes, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
+import { setFurMood } from './furGroom.js';
 
 /**
  * Animals drawn (models/animal.js; sim/animals.js w.animals), in fur as the working dog is
@@ -26,6 +27,13 @@ import { patchShader } from './shaderPatch.js';
  * drawn over the face), the tail flicked; a squirrel sitting up on its haunches to eat, climbing a
  * trunk (head up; down head first), clinging; a rabbit sitting up with its ears up, thumping,
  * frozen flat with its ears back, grazing.
+ *
+ * A cat's mood (sim/animalLife.js a.mood; PLAN3 FE), close up by the tier (render/quality.js
+ * TIER_SECTIONS.animalLife): its ears turned to a sound and pricked, flattened out to the sides in
+ * fear or anger, twitching; its tail held high, lashing, tucked; at bay its back arched, side-on, its
+ * fur up and its tail bushed (render/furGroom.js setFurMood); its pupils wide in fear, its eyes
+ * narrowed content, shut asleep. Asleep any of them lies with its head down; one gone for the
+ * winter or away (hibernating, migrated, a bat in its roost: a.dormant) is not drawn.
  */
 const SHELLS = 8;
 const TAU = Math.PI * 2;
@@ -226,17 +234,22 @@ function buildFeline(sp, coatName, size) {
   face.add(muzzle, nose, jaw);
   const eyeC = house ? (coatName === 'black' ? 0xd8b020 : coatName === 'white' ? 0x5aa0d8 : 0x9ab832) : 0xd89a28;
   const em = eyeMat(eyeC);
+  const catEars = [], eyes = [], pupils = [];
   for (const x of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.02 * s * hs, 8, 6), em);
     eye.position.set(x * 0.055 * s * hs, 0.025 * s * hs, 0.105 * s * hs);
     const pupil = new THREE.Mesh(new THREE.BoxGeometry(0.005 * s * hs, 0.03 * s * hs, 0.005 * s * hs), DARK);
     pupil.position.set(x * 0.058 * s * hs, 0.025 * s * hs, 0.123 * s * hs);
     face.add(eye, pupil);
+    eyes.push(eye);
+    pupils.push(pupil);
     const er = (house ? 0.055 : 0.04) * s * hs, eh = (house ? 0.085 : 0.05) * s * hs;
-    const ear = furred(new THREE.ConeGeometry(er, eh, 8).scale(1, 1, 0.45), mk(2, fur * 0.4, { axis: 1 }));
-    ear.position.set(x * 0.075 * s * hs, 0.11 * s * hs, -0.02 * s * hs);
+    // (pivoting at its base: turned, pricked, flattened by the mood)
+    const ear = furred(new THREE.ConeGeometry(er, eh, 8).scale(1, 1, 0.45).translate(0, eh / 2, 0), mk(2, fur * 0.4, { axis: 1 }));
+    ear.position.set(x * 0.075 * s * hs, 0.11 * s * hs - eh / 2, -0.02 * s * hs);
     ear.rotation.z = -x * 0.35;
     face.add(ear);
+    catEars.push({ m: ear, x, rz: -x * 0.35 });
   }
   // the tail: six pieces from the croup, ringed (a tabby's, a tiger's)
   const tail = [];
@@ -272,7 +285,8 @@ function buildFeline(sp, coatName, size) {
     low.add(paw);
     legs[id] = { top, low, front, L1, L2 };
   }
-  return { kind: 'feline', root, body, neck, head, jaw, tongue, tail, legs, s, phase: 0, rest: { bodyY: 0.66 * s, neck: -0.45 } };
+  const trunk = { chest, loin, rump, y: [chest.position.y, loin.position.y, rump.position.y] };
+  return { kind: 'feline', root, body, neck, head, jaw, tongue, tail, legs, catEars, eyes, pupils, trunk, s, phase: 0, rest: { bodyY: 0.66 * s, neck: -0.45 } };
 }
 
 /**
@@ -443,10 +457,77 @@ export function poseAnimal(F, a, t, dt) {
   if (gait !== 'stand') F.phase = (F.phase + (v * dt) / (STRIDE[gait] * (F.strideScale ?? Math.max(0.05, F.kind === 'feline' ? F.s : 0.25 * F.s)))) % 1;
   resetPose(F);
   if (F.ears) for (const e of F.ears) e.rotation.x = 0;
-  if (F.kind === 'feline') poseFeline(F, a, anim, gait, t);
+  if (F.kind === 'feline') poseFeline(F, a, anim, gait, t), poseCatMood(F, a, t, F.moodL ?? MOOD_ALL);
   else if (F.kind === 'mouse') poseMouse(F, a, anim, gait, t);
   else if (F.kind === 'squirrel') poseSquirrel(F, a, anim, gait, t);
   else poseRabbit(F, a, anim, gait, t);
+}
+
+const MOOD_ALL = { mood: true, twitch: true, hackles: true, face: true };
+const MOOD_NEAR = { mood: 40, twitch: 10, hackles: 20, face: 8 };
+/**
+ * A cat's mood shown (sim/animalLife.js a.mood): L { mood, twitch, hackles, face } what is drawn at
+ * its distance by the tier (render/quality.js TIER_SECTIONS.animalLife).
+ */
+export function poseCatMood(F, a, t, L) {
+  const M = a.mood;
+  const { catEars, tail, body, neck, legs, trunk, eyes, pupils, s } = F;
+  for (let k = 0; k < 3; k++) [trunk.chest, trunk.loin, trunk.rump][k].position.y = trunk.y[k];
+  trunk.chest.rotation.x = trunk.rump.rotation.x = 0;
+  if (a.asleep && (a.anim === 'lie' || !a.anim)) neck.rotation.x = 0.25; // (asleep: the head down)
+  if (!M || !L.mood) {
+    for (const e of catEars) e.m.rotation.set(0, 0, e.rz);
+    for (const e of eyes) e.scale.set(1, a.asleep ? 0.1 : 1, 1);
+    for (const p of pupils) p.scale.set(1, a.asleep ? 0.01 : 1, 1);
+    if (F.furUp) (F.furUp = 0), setFurMood(F, 0, 0);
+    return;
+  }
+  // the ears: to the sound, pricked; flattened out to the sides and back (fear, anger); a twitch now and then
+  const seed = a.seed ?? 0.3;
+  for (const e of catEars) {
+    const yaw = M.earYaw * (e.x * M.earYaw < 0 ? 1 : 0.6) * (1 - M.flat);
+    let z = e.rz - e.x * (0.9 * M.flat + 0.2 * M.droop);
+    if (L.twitch) {
+      const ph = (t * 0.27 + e.x * 0.23 + seed + 4) % 1;
+      if (ph < 0.035) z += e.x * 0.4 * Math.sin((ph / 0.035) * Math.PI);
+    }
+    e.m.rotation.set(0.15 * M.prick - 0.7 * M.flat, yaw, z);
+  }
+  // the tail: lashing (anger, a hunter's stalk), held high (alert, at ease walking), tucked (fear)
+  if (M.lash > 0.05) {
+    const f = 4 + 5 * M.anger;
+    tail[0].rotation.z = M.lash * 0.45 * Math.sin(t * f);
+    for (let k = 1; k < tail.length; k++) tail[k].rotation.z = M.lash * 0.3 * Math.sin(t * f - k * 0.6);
+  }
+  if (M.tuck > 0.05 && M.arch < 0.3) {
+    tail[0].rotation.x += (0.05 - tail[0].rotation.x) * M.tuck;
+    for (let k = 1; k < tail.length; k++) tail[k].rotation.x += 0.3 * M.tuck;
+  }
+  // at bay: the back arched, the legs straight and stiff, side-on, the tail up in an arch, all its fur up
+  const A = M.arch;
+  if (A > 0.05) {
+    body.position.y = F.rest.bodyY * (1 + 0.18 * A);
+    body.rotation.x *= 1 - A;
+    body.rotation.y = 0.45 * A;
+    trunk.loin.position.y = trunk.y[1] + 0.16 * s * A;
+    trunk.chest.position.y = trunk.y[0] + 0.05 * s * A;
+    trunk.rump.position.y = trunk.y[2] + 0.06 * s * A;
+    trunk.chest.rotation.x = -0.3 * A;
+    trunk.rump.rotation.x = 0.3 * A;
+    for (const Lg of Object.values(legs)) (Lg.top.rotation.x *= 1 - A), (Lg.low.rotation.x *= 1 - A);
+    neck.rotation.x += (0.05 - neck.rotation.x) * A;
+    neck.rotation.y = -0.5 * A; // (its face to what it faces, side-on)
+    tail[0].rotation.x += (2.5 - tail[0].rotation.x) * A;
+    for (let k = 1; k < tail.length; k++) tail[k].rotation.x += ((k >= 3 ? -0.45 : 0.1) - tail[k].rotation.x) * A;
+  }
+  const up = L.hackles ? M.hackles : 0;
+  const bush = L.hackles ? Math.max(M.arch, M.hackles * 0.6) * 1.5 : 0;
+  if (Math.abs(up - (F.furUp ?? 0)) > 0.02 || Math.abs(bush - (F.bushUp ?? 0)) > 0.02) (F.furUp = up), (F.bushUp = bush), setFurMood(F, up, bush);
+  // the eyes: shut asleep, narrowed content, wide in fear; the pupils wide in fear or the dark of a hunt, slits at ease
+  const open = L.face ? 0.1 + 0.9 * M.eyes : a.asleep ? 0.1 : 1;
+  for (const e of eyes) e.scale.set(1, open, 1);
+  const wide = L.face ? 1 + 3.5 * Math.max(M.fear, M.alert * 0.4) : 1;
+  for (const p of pupils) p.scale.set(wide, a.asleep ? 0.01 : 1, 1);
 }
 
 function poseFeline(F, a, anim, gait, t) {
@@ -1550,7 +1631,7 @@ export class AnimalRenderer {
       let F = this.figs.get(a);
       const kind = SPECIES[a.species]?.kind ?? 'feline';
       const d = eye ? Math.hypot(eye.x - a.p[0], eye.y - a.p[1], eye.z - a.p[2]) : 0;
-      if (d > (HIDE_AT[kind] ?? 90) * (a.size ?? 1) ** 0.5 || a.hidden) {
+      if (d > (HIDE_AT[kind] ?? 90) * (a.size ?? 1) ** 0.5 || a.hidden || a.dormant) {
         if (F) F.root.visible = false;
         continue;
       }
@@ -1593,6 +1674,11 @@ export class AnimalRenderer {
       F.root.position.set(a.p[0], a.p[1], a.p[2]);
       F.root.rotation.set(a.dead ? 0 : (a.pitch ?? 0), a.yaw ?? 0, a.dead ? Math.PI / 2 : a.air ? (a.roll ?? 0) : 0, 'YXZ');
       if (F.beast && a.dead) F.root.position.y += F.T.width * (a.size ?? 1); // (on its side: its flank on the ground)
+      // (a cat's mood close up by the tier: sim/animalLife.js, render/quality.js TIER_SECTIONS.animalLife)
+      if (F.kind === 'feline') {
+        const T = LIVE.animalLife ?? MOOD_NEAR;
+        F.moodL = { mood: d < T.mood, twitch: d < T.twitch, hackles: d < T.hackles, face: d < T.face };
+      }
       poseAnimal(F, a.dead ? { species: a.species, anim: F.beast ? 'dead' : 'lie', speed: 0 } : a, time, dt);
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, a.wx)
       if (F.shells?.length && F.groomed !== (a.groom ?? null)) applyAnimalGroom(F, a);

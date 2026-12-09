@@ -53,6 +53,7 @@ const sstep = (a, b, x) => {
 export const LIFE_EVERY = 0.5; // s between the rhythm scans
 export const MOOD_NEAR = 60; // m from an eye within which the moods are kept
 export const WAKE_STAY = 60; // s a woken animal stays up
+export const DEEP_SLEEP = 0.15; // with the clock standing still: asleep only under this activity (night for the day's animals, day for the night's)
 
 /**
  * Each species' day and year. a: how active it is at [dawn, day, dusk, night] (0..1); sleep: under
@@ -104,7 +105,7 @@ export const rhythmOf = (c) => RHYTHMS[rhythmKey(c)] ?? null;
  * No clock (a weather without a time): midday.
  */
 export function dayParts(tm) {
-  if (!tm || !tm.known) return { dawn: 0, day: 1, dusk: 0, night: 0, morning: true };
+  if (!tm || !tm.known) return { dawn: 0, day: 1, dusk: 0, night: 0, morning: true, unknown: true };
   const el = tm.elevation;
   const twi = sstep(-13, -7, el) * (1 - sstep(4, 10, el));
   const day = sstep(4, 10, el);
@@ -168,6 +169,7 @@ export function stepAnimalLife(sim, dt) {
   w._lifeT = now;
   const tm = timeOf(sim);
   const P = dayParts(tm);
+  P.fixed = !tm.running; // (a clock that stands still: only the deep of its sleeping time, so a scene set at 10 am is not a sleeping one)
   const Y = yearOf(sim);
   w.coatSeason = Y.coat;
   w.dayParts = P;
@@ -182,7 +184,8 @@ function lifeOf(sim, c, P, Y, now, born) {
   if (c.dead) return;
   const R = rhythmOf(c);
   if (!R) return;
-  const act = activityOf(R, P);
+  // (no time of day in the weather: no day to keep; awake, as before the clock was asked)
+  const act = P.unknown ? 1 : activityOf(R, P);
   const L = (c.life ??= {});
   L.active = act;
   L.part = P.night > 0.5 ? 'night' : P.dawn > 0.5 ? 'dawn' : P.dusk > 0.5 ? 'dusk' : 'day';
@@ -202,7 +205,7 @@ function lifeOf(sim, c, P, Y, now, born) {
   }
   if (c.dormant) return;
   // sleep: under its threshold (± its own share), not frightened, not woken lately; a bird only perched
-  const thr = R.sleep + (ownShare(c) - 0.5) * 0.2;
+  const thr = Math.min(P.fixed ? DEEP_SLEEP : 1, R.sleep + (ownShare(c) - 0.5) * 0.2);
   const woken = c.wokeT != null && now - c.wokeT < WAKE_STAY && now >= c.wokeT;
   const busy = c.fear || c.charge || c.leap || c.air || c.hunting || (c.mode && c.mode !== 'wild' && c.mode !== 'pet' && c.mode !== 'heel') || c.handler;
   const sleepy = act < thr && !woken && !busy;

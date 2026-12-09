@@ -4,6 +4,8 @@ import { mergeCreature } from './animals.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { BREEDS as DOG_BREEDS } from '../models/dog.js';
 import { patchShader } from './shaderPatch.js';
+import { setFurMood } from './furGroom.js';
+import { LIVE } from './quality.js';
 
 /**
  * Working dogs drawn (PLAN3 U; sim/dogs.js w.dogs): a body of parts (the chest, the loins, the
@@ -16,7 +18,14 @@ import { patchShader } from './shaderPatch.js';
  * Its gaits by its speed (sim/dogs.js gaitOf): a walk (lateral sequence: left hind, left fore,
  * right hind, right fore), a trot (diagonal pairs), a gallop (rotary: the hinds, then the fores;
  * the spine flexing and the body pitching); and its acts: sit, lie, sniff (nose to the ground),
- * bark (the jaw snapping, the head jerking), bite and hold (head low, jaw clamped, pulling), pant.
+ * bark (the jaw snapping, the head jerking), bite and hold (head low, jaw clamped, pulling), pant;
+ * a wolf's howl (sitting, the muzzle to the sky), asleep (curled, the head down, the eyes shut).
+ *
+ * Its mood (sim/animalLife.js d.mood; PLAN3 FE), close up by the tier (render/quality.js
+ * TIER_SECTIONS.animalLife): the ears turned to a sound and pricked, laid back flat in fear or
+ * anger, drooping at rest, twitching now and then; the tail wagging (joy), tucked (fear), held high
+ * (alert, angry), low; the head turned to the sound; the hackles up along the neck and the back
+ * (render/furGroom.js setFurMood); the lips back off the teeth; the eyes wide, narrow or shut.
  */
 const SHELLS = 8;
 
@@ -146,15 +155,24 @@ export function buildDog(breed = 'shepherd', size = 1) {
   const tongue = new THREE.Mesh(new THREE.BoxGeometry(0.035 * s, 0.008 * s, 0.11 * s), pink);
   tongue.position.set(0, 0.012 * s, 0.08 * s);
   jaw.add(jawM, tongue);
+  const ears = [], eyes = [];
   for (const x of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.012 * s, 8, 6), dark);
     eye.position.set(x * 0.045 * s, 0.03 * s, 0.075 * s);
     snout.add(eye);
-    const ear = furred(B.ears === 'drop' ? ell(0.012 * s, 0.07 * s, 0.045 * s) : new THREE.ConeGeometry(0.045 * s, 0.11 * s, 8), M.head);
-    ear.position.set(x * 0.05 * s, B.ears === 'drop' ? 0.0 : 0.09 * s, -0.02 * s);
-    ear.rotation.z = B.ears === 'drop' ? -x * 0.25 : -x * 0.25;
+    eyes.push(eye);
+    // (each ear pivots at its base: turned, pricked, laid back by the mood; a pricked one a flattened cone, its opening forward)
+    const drop = B.ears === 'drop';
+    const ear = furred(drop ? ell(0.012 * s, 0.07 * s, 0.045 * s).translate(0, -0.05 * s, 0) : new THREE.ConeGeometry(0.045 * s, 0.11 * s, 8).scale(1, 1, 0.55).translate(0, 0.055 * s, 0), M.head);
+    ear.position.set(x * 0.05 * s, drop ? 0.05 * s : 0.035 * s, -0.02 * s);
+    ear.rotation.z = -x * 0.25;
     snout.add(ear);
+    ears.push({ m: ear, x, drop, rz: -x * 0.25 });
   }
+  // the teeth the lips draw back from (a snarl: shown by their scale)
+  const teeth = new THREE.Mesh(new THREE.BoxGeometry(0.05 * s, 0.014 * s, 0.05 * s), new THREE.MeshStandardMaterial({ color: 0xe8e0cc, roughness: 0.4 }));
+  teeth.position.set(0, -0.045 * s, 0.15 * s);
+  snout.add(teeth);
   snout.add(muzzle, nose, jaw);
   // the tail: three pieces from the croup
   const tail = [];
@@ -191,7 +209,7 @@ export function buildDog(breed = 'shepherd', size = 1) {
     low.add(paw);
     legs[id] = { top, low, front, L1, L2 };
   }
-  return { root, body, neck, head, snout, jaw, tongue, tail, legs, s, phase: 0, mats: Object.values(M) };
+  return { root, body, neck, head, snout, jaw, tongue, tail, legs, ears, eyes, teeth, s, phase: 0, mats: Object.values(M), curled: B.tail === 'curled' };
 }
 
 const TAU = Math.PI * 2;
@@ -280,6 +298,18 @@ export function poseDog(F, d, t, dt) {
       tongue.visible = b > 0.3;
       break;
     }
+    case 'howl': {
+      // (a wolf's: sitting, the muzzle to the sky, the jaw a little open, trembling)
+      body.rotation.x = -0.55;
+      body.position.y = 0.36 * s;
+      legs.LH.top.rotation.x = legs.RH.top.rotation.x = 1.5;
+      legs.LH.low.rotation.x = legs.RH.low.rotation.x = -2.3;
+      legs.LF.top.rotation.x = legs.RF.top.rotation.x = 0.5;
+      neck.rotation.x = -1.55;
+      head.rotation.x = -0.35;
+      jaw.rotation.x = 0.3 + 0.04 * Math.sin(t * 31);
+      break;
+    }
     case 'bite': {
       // head low and forward, jaw clamped, shaking and pulling back
       neck.rotation.x = -0.1;
@@ -299,6 +329,65 @@ export function poseDog(F, d, t, dt) {
       }
   }
   if (gait && anim !== 'sniff') F.heat = Math.max(0, (F.heat ?? 0) + dt * (v > 4 ? 0.3 : 0));
+  if (d.asleep && anim === 'lie') neck.rotation.x = 0.15; // (asleep: the head down on its paws)
+}
+
+/**
+ * The mood shown (sim/animalLife.js d.mood): L { mood, twitch, hackles, face } what is drawn at its
+ * distance by the tier (render/quality.js TIER_SECTIONS.animalLife).
+ */
+export function poseDogMood(F, d, t, L) {
+  const M = d.mood;
+  const { ears, tail, neck, jaw, teeth, eyes } = F;
+  if (!M || !L.mood) {
+    for (const e of ears) e.m.rotation.set(0, 0, e.rz);
+    if (teeth) teeth.scale.setScalar(0.001);
+    if (F.furUp) (F.furUp = 0), setFurMood(F, 0, 0);
+    return;
+  }
+  // the ears: turned to the sound (the near ear more), pricked; laid back flat; drooping out to the sides; a twitch now and then
+  const seed = d.seed ?? (Math.abs(d.p[0] * 0.13) % 1);
+  for (const e of ears) {
+    const yaw = M.earYaw * (e.x * M.earYaw < 0 ? 1 : 0.6) * (1 - M.flat);
+    let z = e.rz - e.x * (0.45 * M.droop + 0.25 * M.flat);
+    if (L.twitch) {
+      const ph = (t * 0.31 + e.x * 0.17 + seed + 4) % 1;
+      if (ph < 0.04) z += e.x * 0.35 * Math.sin((ph / 0.04) * Math.PI);
+    }
+    if (e.drop) e.m.rotation.set(0.35 * M.prick - 0.6 * M.flat, yaw * 0.4, z);
+    else e.m.rotation.set(0.2 * M.prick - 1.15 * M.flat + 0.15 * M.droop, yaw, z);
+  }
+  // the head to the sound, standing or sitting
+  if ((d.anim === 'stand' || d.anim === 'sit') && (d.speed ?? 0) < 0.15) neck.rotation.y = 0.55 * M.earYaw * M.alert;
+  // the tail: held high, wagging, tucked between the legs, or low
+  const strong = Math.max(M.high, M.wag, M.tuck);
+  if (strong > 0.05) {
+    let x = tail[0].rotation.x;
+    if (!F.curled || M.tuck > 0.4) {
+      x += (2.0 - x) * M.high;
+      x += (1.3 - x) * M.wag;
+      x += (-0.4 - x) * M.tuck;
+    }
+    tail[0].rotation.x = x;
+    const f = 2 * Math.PI * (2.8 + 1.2 * M.wag);
+    tail[0].rotation.z = M.wag * 0.7 * Math.sin(t * f) + (1 - M.wag) * tail[0].rotation.z * (1 - M.tuck) * (1 - M.high * 0.7);
+    for (let k = 1; k < tail.length; k++) {
+      tail[k].rotation.z = M.wag * 0.35 * Math.sin(t * f - k * 0.9);
+      tail[k].rotation.x += 0.45 * M.tuck;
+    }
+  } else tail[0].rotation.z *= 0.3 + 0.7 * (1 - M.droop); // (at rest: hardly a sway)
+  // the hackles up (render/furGroom.js)
+  const up = L.hackles ? M.hackles : 0;
+  if (Math.abs(up - (F.furUp ?? 0)) > 0.02) (F.furUp = up), setFurMood(F, up, 0);
+  // the face: the lips back off the teeth, the jaw a little open; the eyes wide, narrow, shut
+  if (L.face) {
+    teeth.scale.setScalar(M.snarl > 0.25 ? 1 : 0.001);
+    if (M.snarl > 0.25) jaw.rotation.x = Math.max(jaw.rotation.x, 0.14 * M.snarl);
+    for (const e of eyes) e.scale.set(1 + 0.2 * M.fear, 0.12 + 0.88 * M.eyes + 0.2 * M.fear, 1);
+  } else {
+    teeth.scale.setScalar(0.001);
+    for (const e of eyes) e.scale.set(1, d.asleep ? 0.12 : 1, 1);
+  }
 }
 
 /** A dog's coat from its groom (sim/groom.js: its breed's by default, the brushes' over it): render/furGroom.js. */
@@ -312,9 +401,10 @@ export class DogRenderer {
     this.parent = parent;
     this.figs = new Map();
   }
-  update(world, time, dt) {
+  update(world, time, dt, eye = null) {
     const D = world?.dogs ?? [];
     const seen = new Set();
+    const T = LIVE.animalLife ?? { mood: 40, twitch: 10, hackles: 20, face: 8 };
     for (const d of D) {
       let F = this.figs.get(d);
       if (!F) {
@@ -328,6 +418,9 @@ export class DogRenderer {
       F.root.position.set(d.p[0], d.p[1], d.p[2]);
       F.root.rotation.set(d.dead ? Math.PI / 2 : 0, d.yaw ?? 0, 0, 'YXZ');
       poseDog(F, d.dead ? { anim: 'lie', speed: 0 } : d, time, dt);
+      // its mood, close up by the tier (sim/animalLife.js; render/quality.js TIER_SECTIONS.animalLife)
+      const dist = eye ? Math.hypot(eye.x - d.p[0], eye.y - d.p[1], eye.z - d.p[2]) : 0;
+      poseDogMood(F, d.dead ? { p: d.p } : d, time, { mood: dist < T.mood, twitch: dist < T.twitch, hackles: dist < T.hackles, face: dist < T.face });
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, d.wx)
       if (F.groomed !== (d.groom ?? null)) applyDogGroom(F, d);
       updateCreatureFur(F, dt, d.wx);

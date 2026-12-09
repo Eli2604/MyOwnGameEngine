@@ -7,7 +7,7 @@ import { emitSound } from '../src/ai/perception.js';
 import { SPECIES } from '../src/models/animal.js';
 import { TIER_SECTIONS, QUALITY_LEVELS } from '../src/render/quality.js';
 
-const W = (o = {}) => ({ windSpeed: 1, ambient: 14, latitude: 52, longitude: 5, ...o });
+const W = (o = {}) => ({ windSpeed: 1, ambient: 14, latitude: 52, longitude: 5, clock: 'running', timeSpeed: 1, ...o });
 const parts = (o) => dayParts(timeOf({ weather: W(o) }));
 function valley(objects, weather = {}, size = [90, 12, 90]) {
   return createSimulation({ world: { size, h: 0.25, ground: 'grass' }, weather: W(weather), noFire: true, objects });
