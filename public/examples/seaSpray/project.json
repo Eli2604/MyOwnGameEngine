@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "seaSpray",
+ "title": "Sea spray: storm waves breaking on a sea stack and a breakwater",
+ "description": "A rocky coast in a gale blowing onshore (20 m/s): the swell runs in from the south, steep and breaking, and bursts on what stands in the sea. Off the beach a sea stack (13 m of sheer rock), a concrete breakwater to the east, and a low causeway of rubble out to the stack, its top half a metre over the still level. Each crest that reaches a face slams into it and the water shoots up it as a sheet, several wave heights up a sheer face (less up the causeway’s rubble slope), tears into spray at its top and bursts: big drops fall back in a second or two and splash white on the sea, the fine mist billows on the wind over the stack and the land, spreading, lingering and thinning. White water spreads round each base; foam washes down the faces. Off the stack a launch lies moored, two aboard: the crests burst on its sides and the green water comes over its gunwale onto them; a motor launch runs up and down past it, its bow throwing spray out to both sides, slamming into the swell, white water in its wake. Walk out along the causeway (the waves throw green water over it: past your footing’s hold it knocks you down and carries you) and stand in the spray (drops on your eyes). Weather › Wind: calm it to watch the spray die away (a calm sea throws none, but the launch’s bow still does under way). sim/waveSpray.js, sim/hullSpray.js, render/waveSpray.js, models/seaRocks.js.",
+ "category": "The world",
+ "start": {
+  "scene": "seaSpray.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "seaSpray.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "seaSpray"
+}

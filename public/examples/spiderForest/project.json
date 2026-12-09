@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "spiderForest",
+ "title": "Spider forest: the giant spider in its web, monkeys in the trees, songbirds",
+ "description": "A small stand of pines and oaks on a misty morning (the creatures of the Fantasy world’s forests, close up and quick to build). Between two pines a giant spider’s web (4 m high, its prey wrapped in it): the spider (legs spanning 3.4 m) waits at its hub, head down. Walk into the web and you stick; it feels the web shake and rushes to you. Come near it on the ground and it climbs a trunk over your way and drops onto you on its thread; it bites (its venom slows you), wraps you in silk and drags you to its web. A torch (2) or fire drives it off; shoot it (7) and it falls, its legs curling up. A troop of macaques moves through the crowns (climbing, leaping from tree to tree, grooming, eating, calling), comes down to the ground now and then and flees up the trees from you, a shot or the spider; a young one comes to look at you if you stand still. Songbirds flit from crown to crown and sing. src/sim/giantSpider.js, src/sim/monkeys.js, src/render/giantSpider.js, src/render/monkeys.js.",
+ "category": "The world",
+ "start": {
+  "scene": "spiderForest.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "spiderForest.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "spiderForest"
+}

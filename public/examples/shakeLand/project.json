@@ -1,0 +1,16 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "shakeLand",
+ "title": "Shaking ground: a tank past a pond, trees and grass in the pressure waves (PLAN3 CY)",
+ "description": "A grassy rise with a pond, oaks and birches round it, a lone tank driving its round past the water: the ground trembles as it comes (felt by the man on the far side before he sees it), the pond ripples, the leaves shiver and the grass quivers, loose things rattle, the camera shakes as it passes close. Set a blast off on the grass (&blast=x,y,z,energy) and the grass is flattened out from it and springs back; a jet low over the trees bends them. sim/shake.js, render/shakeFx.js.",
+ "category": "Other examples",
+ "start": {
+  "scene": "shakeLand.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "shakeLand.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg"
+}

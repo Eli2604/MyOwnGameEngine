@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "krakenStorm",
+ "title": "The kraken at night in a storm",
+ "description": "The kraken scene (?scenario=kraken) at night in a gale with rain and a high sea: the frigate under her sails in the dark, the kraken coming up beside her, its wet skin and its arms lit by her lanterns and the lightning, a few faint points of cold light along it. src/sim/kraken.js, src/render/kraken.js.",
+ "category": "The world",
+ "start": {
+  "scene": "krakenStorm.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "krakenStorm.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "kraken"
+}

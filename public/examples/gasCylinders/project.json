@@ -1,0 +1,19 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "gasCylinders",
+ "title": "Carrier, islands and a spaceship – Below deck (the gas cylinders in the store room)",
+ "description": "A place of Carrier, islands and a spaceship (its project: carrier).",
+ "category": "Other examples",
+ "start": {
+  "scene": "gasCylinders.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "gasCylinders.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "uses": [
+  "carrier"
+ ]
+}

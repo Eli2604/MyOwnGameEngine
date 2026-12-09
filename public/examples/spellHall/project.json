@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "spellHall",
+ "title": "The spell hall: a magician casts every spell of the skill tree",
+ "description": "A courtyard under an open sky where a magician steps through every node of the skill tree’s Magic branch, one spell after the other, each at a target fit for it: a gust at a smoking brazier, a fire bolt into a straw dummy, a ward of mist, a chair lifted and thrown at the wooden wall, a blink, his circle made unseen (the dog still smells them), a brute lifted and flung into the pond, the storm wind, fog, a clear sky, rain, snow, hail, the day turned, a gravity zone dispelled, weightless, light and heavy gravity, a lift, a well, a push, slow time, haste and a stasis. A caption names each spell and its node; the area is put back as it was before the next. The film pane lists one beat per spell (jump to any); Esc skips to the end and you walk the hall. Walls of stone, brick, wood and steel, a house with a door, a pond, training dummies, brutes, his apprentices, a dog, things to lift. src/spellHall/.",
+ "category": "The world",
+ "start": {
+  "scene": "spellHall.scene.json",
+  "as": "movie"
+ },
+ "scenes": [
+  "spellHall.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "spellHall"
+}

@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "skyValley",
+ "title": "Clouds over a valley, a shower on the hill, fog below (PLAN2 E)",
+ "description": "Fair-weather cumulus drifting over hills on a breezy summer day, their shadows sweeping across the ground. A shower hangs over the east hill (rain there, dry beside it), snow falls on the top of the west hill in its own cold air and lies over its eternal snow (thinning in patches down to its snow line, less on the steep faces, drifted in the lee; on the crowns and boughs of its trees), fog lies in the valley (walk down into it and the air closes round you). Weather › Clouds: their cover, kind (cumulus, stratus, storm) and height. Add your own zone in Edit world › Weather zone. sim/clouds.js, sim/weatherZones.js.",
+ "category": "Weather, ground and water",
+ "start": {
+  "scene": "skyValley.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "skyValley.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "skyValley"
+}

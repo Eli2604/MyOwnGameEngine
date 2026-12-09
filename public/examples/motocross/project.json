@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "motocross",
+ "title": "Motocross: a motorcycle and a bicycle on a dirt track (PLAN3 AE)",
+ "description": "A dirt circuit with kickers on its straights. A rider laps it on a trail bike: leaning into the bends (tan φ = v²/gR; the counter-steer falls out of the bike's own balance), off the kickers into the air, standing on the pegs over the rough, his foot down when he stops; if he comes off, he gets up, walks back, picks it up and gets on again. A stunt rider runs at a bicycle on its stand and vaults onto it, and pedals round the infield. A spare motorcycle stands by the start for you: E by it, W/S, A/D (it leans), Space a hop, held a wheelie; a click fires one-handed. Riding is a skill (Skills › Vehicles): a man without it does not take the bars. sim/bikeDynamics.js, ai/riding.js, rig/motorcycleMesh.js.",
+ "category": "Vehicles",
+ "start": {
+  "scene": "motocross.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "motocross.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "motocross"
+}

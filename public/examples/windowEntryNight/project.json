@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "windowEntryNight",
+ "title": "Office block at night: in through the glass by force, flares",
+ "description": "The office block of the window entry at night. The blue team on the roof carries no glass breakers: on \"Go!\" each man pushes off, swings out from the wall on his rope and comes back in through the pane feet first (ai/windowEntry.js, ai/rope.js). The leader carries a flare gun (sim/signalFlares.js): an illumination flare lights the ground under it for everyone, a red star calls the second team.",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "windowEntryNight.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "windowEntryNight.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "windowEntry"
+}

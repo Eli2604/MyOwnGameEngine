@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "intro",
+ "title": "The intro: a passage on a frigate (the movie)",
+ "description": "The game’s opening as a movie, played with the engine’s own systems: a fine evening at the docks, a man of the town asks the captain for a passage and goes aboard with the other passengers; she sails; in the night a storm builds, a pirate comes up out of the dark and grapples to board her; a kraken rises and takes the pirate under while she runs before the gale, and before dawn she is driven onto the reef of Wreck Point. You wake on its beach in the morning, and the game begins. Esc or the skip button lands you there at once. src/intro/introMovie.js.",
+ "category": "The world",
+ "start": {
+  "scene": "intro.scene.json",
+  "as": "movie"
+ },
+ "scenes": [
+  "intro.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "intro"
+}

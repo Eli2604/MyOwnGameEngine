@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "portCity",
+ "title": "Port city",
+ "description": "A world of its own: a flat coast on the North Sea, a grey breezy morning. You are put down on the quay of a container terminal (after Antwerp's Deurganckdok): three ship-to-shore gantry cranes on their rails work a container ship moored alongside, their spreaders swinging boxes over its deck; behind the quay the yard, blocks of stacked 20 and 40 ft containers in the shipping lines' colours worked by straddle carriers, a block of reefers in their rack, the freight station's shed, light masts; along its back a rail spur with a container train; in the east the terminal's offices and its gate (four lanes, booths, a canopy, the OCR portal) where the access road leaves for the highway. The highway runs east from the gate: a dual carriageway with a concrete barrier on its median and lighting masts, across the polder, a diamond interchange half way (a crossroad on a bridge over it, slip roads off and on), sign gantries before the exits, to the city's west edge. The city lies on the coast beyond: a place of its own, ~300 × 300 m, its waterfront to the south; on its main avenue a climbing gym (BLOC & ROPE: bouldering and rope walls, a training area, a bar; its members coming and going), in by its door. Signposts at the roads' ends take you along them (E); zoomed out each place shows as a box.",
+ "category": "The world",
+ "start": {
+  "scene": "portCity.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "portCity.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "portCity"
+}

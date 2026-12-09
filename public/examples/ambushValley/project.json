@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "ambushValley",
+ "title": "Ambush in the valley (squad tree, headset cameras, command intel)",
+ "description": "A red team has drilled the ambush (the squad tree, ai/squadSkills.js): it lies hidden behind a low hedge above the road, a kill zone marked on it. A blue patrol (Alpha, headset cameras on) walks down the road towards it; the red team waits, low and still, throws a stone into the zone to draw them in, and springs it when they are in it (\"ambush, ambush, fire!\"). Alpha’s cameras stream what they see to the command; Bravo, waiting far up the valley, is told on the radio (\"Bravo, Command: four hostiles … seen by Alpha\") and knows of them although it cannot see them (ai/intel.js). A low hedge hides them (they lie behind it and fire over it).",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "ambushValley.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "ambushValley.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "ambushValley"
+}

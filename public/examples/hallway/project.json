@@ -1,0 +1,19 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "hallway",
+ "title": "Carrier, islands and a spaceship – Below deck (the passageway's gas line)",
+ "description": "A place of Carrier, islands and a spaceship (its project: carrier).",
+ "category": "Other examples",
+ "start": {
+  "scene": "hallway.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "hallway.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "uses": [
+  "carrier"
+ ]
+}

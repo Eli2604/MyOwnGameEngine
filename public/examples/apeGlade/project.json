@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "apeGlade",
+ "title": "Ape glade: a troop of gorillas behind its silverback, a pool they will not cross",
+ "description": "A glade in a warm forest on a still morning, a pool along its east side. A troop of gorillas lives here: a silverback (the silver saddle of his back, the crest of his skull), females, a blackback and the young. He feeds a while and moves on to another spot of the glade, knuckle-walking; the troop follows him and settles round him where he stops: sitting and feeding (a hand to the mouth, the jaw chewing), pulling up stems and carrying them off to eat, grooming each other, the young up a tree and down again. They are afraid of water: the pool bounds their range; come to its edge they stop, hesitate and hoot, and fleeing they go along the bank, not through it. Walk up to them: the silverback puts himself between you and his troop, rises on his legs, hoots and beats his chest, tears up a branch and throws it at you, then charges on all fours and stops short of you, slapping the ground. Stay and he does it again; a shot sends the whole troop off (he goes last). Sculpted bodies (their muscles, hands with fingers, a face that reads), their hair in shells; how fine by the quality (Graphics). sim/apes.js, sim/waterShy.js, render/apes.js, render/apeAnatomy.js, render/sculpt.js.",
+ "category": "Animals",
+ "start": {
+  "scene": "apeGlade.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "apeGlade.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "apeGlade"
+}

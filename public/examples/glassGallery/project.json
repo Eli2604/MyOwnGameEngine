@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "glassGallery",
+ "title": "The glass gallery: light and shards (PLAN2 D, PLAN3 DM)",
+ "description": "A long, still, dusty hall on a summer morning, its south wall a window of each kind: float glass in a wooden frame of four panes, a tempered pane in aluminium, laminated in steel, frosted glass, leaded diamond quarries, thick bullseye glass, a gothic lancet of stained glass in stone tracery, a rose window. The sun comes through each its own way and lies on the floor: a sharp clear patch through the float glass, a soft glow through the frosted, the lattice of the cames through the quarries, the bullseye’s light gathered into bright rippling lines, the stained glass’s colours in pools that creep over the floor with the sun; the beams stand in the air because the hall is dusty (a weather zone’s dust: in clean air they are not seen; outdoors fog, mist, rain or smoke show them). From the 40th second the panes break one after another, each by its glass: float in long shards, tempered in a burst of small cubes, laminated crazes and stays, stained glass in coloured pieces; the shards fall, bounce and lie, each heard. Walk over them and they crunch (barefoot they cut; crawling, your hands); E picks up a shard a hand across: hold it out at a corner with Z / X to look round it. Add one in Edit world › Window: its frame, inlets, glass, shape. sim/windows.js, sim/glassHurt.js, render/windows.js, render/glassLight.js.",
+ "category": "The world",
+ "start": {
+  "scene": "glassGallery.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "glassGallery.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "glassGallery"
+}

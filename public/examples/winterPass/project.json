@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "winterPass",
+ "title": "Winter mountain road: snow, black ice on the bridge, a gusty side wind (car dynamics)",
+ "description": "An early winter morning on a mountain road, the fields under snow, the air just above freezing and a strong gusty wind across the road. The road is wet from the night; on the bridge over the gully (air under its deck: it cooled further in the night) the wet has frozen: black ice, unseen. On the hill top the snow has drifted across the road and turned to slush. A car on winter tyres laps the road (it slows for the slush, comes onto the bridge at its speed, feels the ice go and is slower over it the next time round, the wheel held into the gusts); an empty high-sided box van laps behind it (the gusts push it across its lane and lean on it: it goes much slower); a truck with 7 t on crawls up the hill in its first gear (more and it would not: it would roll back, the driver on the brakes). Yours, on snow chains, stands at the start: E at the driver door, W/S/A/D. Weather › Wind: a gale (30 m/s) blows the van over; Temperature: below −2 °C the whole road freezes; freezingRain: a glaze on everything. sim/groundContact.js, sim/roadIce.js, sim/carWind.js, ai/carDriver.js roadSense.",
+ "category": "Vehicles",
+ "start": {
+  "scene": "winterPass.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "winterPass.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "winterPass"
+}

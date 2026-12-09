@@ -1,0 +1,19 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "threeTrees",
+ "title": "Carrier, islands and a spaceship – Oak, willow & pine: grass fire",
+ "description": "A place of Carrier, islands and a spaceship (its project: carrier).",
+ "category": "Other examples",
+ "start": {
+  "scene": "threeTrees.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "threeTrees.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "uses": [
+  "carrier"
+ ]
+}

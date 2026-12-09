@@ -1,0 +1,19 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "rainyHouse",
+ "title": "Carrier, islands and a spaceship – Lake house: tea on the veranda (in steady rain)",
+ "description": "A place of Carrier, islands and a spaceship (its project: carrier).",
+ "category": "Other examples",
+ "start": {
+  "scene": "rainyHouse.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "rainyHouse.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "uses": [
+  "carrier"
+ ]
+}

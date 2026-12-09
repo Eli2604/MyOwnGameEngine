@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "metalBars",
+ "title": "Fantasy world – Smithy",
+ "description": "A place of Fantasy world (its project: fantasy).",
+ "category": "The world",
+ "start": {
+  "scene": "metalBars.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "metalBars.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "fantasy",
+ "uses": [
+  "fantasy"
+ ]
+}

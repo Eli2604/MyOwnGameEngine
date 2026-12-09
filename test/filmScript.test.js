@@ -175,8 +175,8 @@ test('a film of places as data: its hooks named, its marks from the world’s ev
 });
 
 test('the office raid and the intro are data: their scene files hold their films, every hook their code names', async () => {
-  const office = read('../public/scenes/officeMovie.scene.json');
-  const intro = read('../public/scenes/intro.scene.json');
+  const office = read('../public/examples/officeMovie/officeMovie.scene.json');
+  const intro = read('../public/examples/intro/intro.scene.json');
   const { OFFICE_HOOKS, OFFICE_SCRIPT, officeScript } = await import('../src/office/officeScript.js');
   const { INTRO_HOOKS, INTRO_SCRIPT, introScript } = await import('../src/intro/introScript.js');
   for (const [file, hooks, S, make] of [[office, OFFICE_HOOKS, OFFICE_SCRIPT, officeScript], [intro, INTRO_HOOKS, INTRO_SCRIPT, introScript]]) {
@@ -229,7 +229,7 @@ for (const [name, until] of [['office', 'heliCall'], ['intro', 'night']]) {
 
 test('the film pane edits a film’s shots: a new one from the view at its time, one put where the view is (no longer the code’s), in order of their times', async () => {
   const { newFilmShot, setShotFromView, sortShots } = await import('../src/editor/filmPane.js');
-  const file = read('../public/scenes/officeMovie.scene.json');
+  const file = read('../public/examples/officeMovie/officeMovie.scene.json');
   const film = JSON.parse(JSON.stringify(file.scene.film));
   const B = film.beats.find((b) => b.id === 'upstairs');
   const n0 = B.shots.length;

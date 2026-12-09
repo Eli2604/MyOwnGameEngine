@@ -1,0 +1,20 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "eastgate",
+ "title": "Port city – Eastgate (Eastgate)",
+ "description": "A place of Port city (its project: portCity).",
+ "category": "The world",
+ "start": {
+  "scene": "eastgate.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "eastgate.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "railway",
+ "uses": [
+  "portCity"
+ ]
+}

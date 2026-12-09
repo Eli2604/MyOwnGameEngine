@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "squadRange",
+ "title": "Squad on a range: bounding overwatch",
+ "description": "A fire team of sculpted, rigged soldiers (a commander, a gunner and two riflemen) advances on a threat across a desert range by bounding overwatch: one team runs or walks with rifles up to cover behind the brick walls and wooden crates while the other covers it, crouched and firing bursts (real rounds: tracers and holes in the walls), then the commander signals and they swap. On first contact, when the threat moves and when a man is down, the radio man of each team calls it in on the radio on his chest and the other team (Bravo, on the left flank) answers. The second rifleman of Bravo is a flame trooper: close to the threat he stands up and fires his flame gun (it sets the crates alight); he cannot fire it crouched. Everyone carries a compact carbine on his back. The drone operator of Alpha stays back: on contact he takes his backpack off, kneels, takes a quadcopter out, sets it down, pulls his goggles on and flies it over the threat. A rifleman throws hand grenades at the threat (the same grenades and blasts as the grenade tool). West of the walls stands a lookout: a concrete deck 3 m up on pillars with a staircase and glass rails; the gunners climb the stairs and take it as overwatch (from up there they see over the walls), and come down by the stairs when the team moves on. Throw your own grenades at them, place walls and crates (Place new object) or move the threat (tool: Squad: set the threat). The rig test page (Soldier rig test) has every animation, the hit areas and the gear on its own.",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "squadRange.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "squadRange.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "squadRange"
+}

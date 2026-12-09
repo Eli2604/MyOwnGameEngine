@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "ricochet",
+ "title": "Ricochet range: what a round does to steel, concrete, wood, sandbags, glass and water (PLAN3 BN)",
+ "description": "A short range. A rifle on a rest fires a round every 0.7 s at each target in turn, and what the round does is the stuff it meets, the angle and its speed (sim/ballistics.js): off a steel plate turned nearly edge-on it glances (a ricochet: bright sparks, a whine, and the round flies on, slower and tumbling, into the backstop); square on, the plate is dented and throws a spray of sparks; a concrete slab is pitted (dust, chips and a few sparks off its aggregate) and chewed away round after round; along the long concrete wall at a graze the round skips off; the pine board lets it through (splinters out of the back) into the sandbags, which stop it in a spurt of sand; the pane breaks; the water trough throws up a column. Walk in and shoot yourself: rounds come off the walls at you too.",
+ "category": "Vehicles",
+ "start": {
+  "scene": "ricochet.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "ricochet.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "ricochet"
+}

@@ -111,7 +111,7 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     let st = await stat(file).catch(() => null);
-    // (as Vite serves it: what is not at the root, from public/ — the example scene files, public/scenes/)
+    // (as Vite serves it: what is not at the root, from public/ — the example projects, public/examples/)
     if (!st) {
       const pub = normalize(join(ROOT, 'public', path));
       if (pub.startsWith(join(ROOT, 'public') + sep)) (file = pub), (st = await stat(file).catch(() => null));

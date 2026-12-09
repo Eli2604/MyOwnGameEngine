@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "arena",
+ "title": "Arena: knights, samurai and kung-fu fighters (archetypes, swords, anatomy)",
+ "description": "Three teams deployed as different humans (ai/archetypes.js: their outfits over the soldier figure, their skill trees): knights with longswords (blue), samurai with katanas (red) and a pair of kung-fu fighters bare-handed (green). They close and fight hand to hand: sword cuts and thrusts go through the anatomy (sim/anatomy.js: a cut opens the vessels it reaches, a thrust what it goes through), blood loss and shock take them down (sim/physiology.js). Press Y in the walk-through for x-ray (bones) or echo (vessels) vision. Their skill trees: Rig › Skills.",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "arena.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "arena.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "arena"
+}

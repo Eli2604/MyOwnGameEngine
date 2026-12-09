@@ -1,0 +1,16 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "forestFloor",
+ "title": "The forest floor on a dewy morning: mushrooms, wildflowers, webs (PLAN3 BP)",
+ "description": "A wood’s edge at sunrise, the air at its dew point. Under the oaks, pines and birches the floor is litter, and in it mushrooms grow where it is shady and damp: fly agarics and porcini under the pines, chanterelles under the broadleaves, honey fungus in clusters on a fallen log and brackets on its side, a fairy ring out in the grass. The meadow in front is in the sun: daisies, poppies, cornflowers, buttercups, clover, foxgloves at the edge of the shade, tussocks and seed heads. Spider webs hang in the lower branches and the shrubs, beaded with dew that glints in the low sun; a spider sits in some. Walk through one and it tears; a fire wilts and burns the plants. models/vegetation.js (mushrooms, grassTufts, wildflowers, deadWood, webs), sim/groundCover.js, render/groundCover.js, render/webs.js.",
+ "category": "Other examples",
+ "start": {
+  "scene": "forestFloor.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "forestFloor.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg"
+}

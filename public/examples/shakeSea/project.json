@@ -1,0 +1,16 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "shakeSea",
+ "title": "Rotor wash and a blast at sea: spray rings, a dome and a plume, waves up the beach (PLAN3 CY)",
+ "description": "A sandy shore, the sea to the south. A helicopter hovers low over the water off the beach: its wash blows a ring of spray and ripples out across the sea, flattens the marram on the dunes when it drifts in. Set a charge off in the water (&blast=x,y,z,energy, under the sea level): the surface lifts into a white dome, the plume bursts up through it, the rings run out and break up the beach, the fish near it stunned. sim/shake.js, render/shakeFx.js.",
+ "category": "Other examples",
+ "start": {
+  "scene": "shakeSea.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "shakeSea.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg"
+}
