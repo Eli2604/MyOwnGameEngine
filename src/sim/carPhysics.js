@@ -485,13 +485,18 @@ export function subStep(c, dt, env) {
   const gripR = FzR > 0 ? 1 - Math.min(0.3, 0.8 * ((dLat * (1 - S.rollFront)) / FzR) ** 2) : 1;
   // ---- the front axle's way: steered
   const cd = Math.cos(c.steer), sd = Math.sin(c.steer);
+  // its tyres by their air (sim/tyres.js: soft, flat, on the rim): each axle's cornering stiffness
+  // and grip the mean of its two's, their rolling resistance each its own (one dragging: a yaw)
+  const TY = c.tyre;
+  const caF = TY ? (TY[0].ca + TY[1].ca) / 2 : 1, caR = TY ? (TY[2].ca + TY[3].ca) / 2 : 1;
+  const mkF = TY ? (TY[0].mu + TY[1].mu) / 2 : 1, mkR = TY ? (TY[2].mu + TY[3].mu) / 2 : 1;
   const vfLat = v - S.a * c.wz; // (rightward speed of the front axle)
   // the wheel points (cos δ, −sin δ) in (fwd, right) (δ + left)
   const fLong = u * cd - vfLat * sd;
   const fLat = u * sd + vfLat * cd;
   const UMIN = 2;
   c.alphaF = Math.atan2(fLat, Math.max(Math.abs(fLong), UMIN));
-  let FyF = -S.cAlpha * FzF * c.alphaF;
+  let FyF = -S.cAlpha * caF * FzF * c.alphaF;
   const vrLat = v + S.b * c.wz;
   const rLong = u;
   // ---- what drives: an engine through the clutch and gears, a motor through its reduction
@@ -516,8 +521,8 @@ export function subStep(c, dt, env) {
   const tc = S.esp ? 0.5 : 0;
   const muDF = muW && !air && D.front > 0 && thr > 0.05 ? Math.min(muW[0], muW[1]) + (muF - Math.min(muW[0], muW[1])) * tc : muF;
   const muDR = muW && !air && D.front < 1 && thr > 0.05 ? Math.min(muW[2], muW[3]) + (muR - Math.min(muW[2], muW[3])) * tc : muR;
-  const tF = { C: S.cKappa * FzF, v: fLong, den: Math.max(Math.abs(fLong), 1), lim: muDF * FzF * gripF };
-  const tR = { C: S.cKappa * FzR, v: rLong, den: Math.max(Math.abs(rLong), 1), lim: muDR * FzR * gripR };
+  const tF = { C: S.cKappa * caF * FzF, v: fLong, den: Math.max(Math.abs(fLong), 1), lim: muDF * FzF * gripF * mkF };
+  const tR = { C: S.cKappa * caR * FzR, v: rLong, den: Math.max(Math.abs(rLong), 1), lim: muDR * FzR * gripR * mkR };
   const Ish = S.shaftI + Ix;
   let wF = c.omegaF, wR = c.omegaR, ws;
   if (D.kind === 'fwd') {
@@ -571,7 +576,7 @@ export function subStep(c, dt, env) {
     }
   }
   let FxR = slideX(tR.C, c.slipR, tR.lim);
-  let FyR = -S.cAlphaR * FzR * c.alphaR;
+  let FyR = -S.cAlphaR * caR * FzR * c.alphaR;
   {
     const t = Math.hypot(FxR, FyR), lim = tR.lim;
     if (t > lim && t > 0) {
@@ -579,8 +584,13 @@ export function subStep(c, dt, env) {
       FyR *= lim / t;
     }
   }
-  if (Math.abs(fLong) > 0.05 || Math.abs(wF) > 0.1) FxF -= Math.sign(fLong) * S.Crr * FzF * Math.min(1, Math.abs(fLong) * 2);
-  if (Math.abs(rLong) > 0.05 || Math.abs(wR) > 0.1) FxR -= Math.sign(rLong) * S.Crr * FzR * Math.min(1, Math.abs(rLong) * 2);
+  const crr = (i) => S.Crr + (TY ? TY[i].dcrr : 0);
+  const rrF = Math.abs(fLong) > 0.05 || Math.abs(wF) > 0.1 ? Math.sign(fLong) * FzF * Math.min(1, Math.abs(fLong) * 2) : 0;
+  const rrR = Math.abs(rLong) > 0.05 || Math.abs(wR) > 0.1 ? Math.sign(rLong) * FzR * Math.min(1, Math.abs(rLong) * 2) : 0;
+  FxF -= (rrF * (crr(0) + crr(1))) / 2;
+  FxR -= (rrR * (crr(2) + crr(3))) / 2;
+  // (one side dragging more than the other: it yaws the car to that side; + left)
+  const dragYaw = TY ? ((rrF * (crr(0) - crr(1)) + rrR * (crr(2) - crr(3))) / 2) * (S.track / 2) : 0;
   const lockF = FbDem > 0 && wF === 0 && Math.abs(fLong) > 1 ? 1 : 0;
   c.lockF = lockF;
   // ---- the body: the forces in (fwd, right), the air (drag, the side wind), the slope
@@ -592,7 +602,7 @@ export function subStep(c, dt, env) {
   // front forces into the body frame: wheel (long, lat) → (fwd, right)
   const Ffwd = FxF * cd + FyF * sd + FxR + aF + slopeF;
   const Fright = -FxF * sd + FyF * cd + FyR + aR + slopeR;
-  let Mz = -(S.a * (-FxF * sd + FyF * cd)) + S.b * FyR + (env.core ? 0 : A.mz); // (+ left: a rightward force at the front turns it right)
+  let Mz = -(S.a * (-FxF * sd + FyF * cd)) + S.b * FyR + (env.core ? 0 : A.mz) + dragYaw; // (+ left: a rightward force at the front turns it right)
   // split μ (one side on ice, the other on tarmac): near the limit the wheels on the grippy side
   // brake (or drive) harder than those on the slippery one: under braking it yaws towards the grippy side
   if (muW && !air) Mz += (splitShare(FxF, tF.lim, muW[0], muW[1]) + splitShare(FxR, tR.lim, muW[2], muW[3])) * (S.track / 2);

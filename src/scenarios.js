@@ -276,6 +276,9 @@ function lapFilm(lap, x0, z0, id, name, groundY) {
 // the SUV round the test track; a tank round the armour range
 const SUV_LAP = [[30, 0, 13], [50, 0, 14], [72, -3, 10, 'drift'], [78, -12, 9, 'drift'], [68, -18, 12], [32, -18, 16, 'ram'], [18, -18, 12], [-5, -16, 9], [-10, -7, 8], [0, 0, 10]];
 const SUV_FILM = lapFilm(SUV_LAP, 20, 30, 'car:luxury suv:1', 'SUV', 0.4);
+// the tyre test road beside it (PLAN3 EU): a paved loop from (24, 45.5) heading +x, over a spike strip laid
+// under its right wheels on the way out, back over broken glass; its pit at the start (new tyres each lap)
+const TYRE_LAP = [[30, 0, 12], [80, 0, 11], [89, 2.5, 6], [89, 8, 6], [80, 10.5, 8], [50, 10.5, 12], [0, 10.5, 10], [-8, 8, 6], [-8, 2.5, 6], [0, 0, 8]];
 // the winter pass (winterPass): its road's lap (world x, z: east along z 20, back along z 24, turning
 // at the ends), from where a vehicle stands (x0, z 20), at k × the speeds; the bridge deck's height
 // (round each turning place a loop it fits: out to the right of its lane first, then round on the
@@ -1371,7 +1374,7 @@ export const SCENARIOS = {
     view: { camera: [8, 7, 44] },
     walkStart: { p: [17, null, 37], yaw: Math.PI / 2 },
     objects: [
-      { type: 'terrain', params: { width: 130, depth: 60, base: 0.4, surface: 'soil', moisture: 0.1, areas: [{"name":"Hump 1","shape":"rectangle","x":-30,"z":-1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Hump 2","shape":"rectangle","x":-27,"z":1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Hump 3","shape":"rectangle","x":-24,"z":-1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Hump 4","shape":"rectangle","x":-21,"z":1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Hump 5","shape":"rectangle","x":-18,"z":-1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Puddle","shape":"ellipse","x":-5,"z":0,"width":9,"depth":6,"height":-0.25,"slope":3,"surface":"water","level":-0.08},{"name":"Drift pad (mud)","shape":"ellipse","x":30,"z":-10,"width":28,"depth":26,"height":0,"slope":0,"surface":"mud"},{"name":"Back straight (gravel)","shape":"rectangle","x":-15,"z":-18,"width":70,"depth":7,"height":0,"slope":0,"surface":"gravel"}] }, x: 65, z: 30 },
+      { type: 'terrain', params: { width: 130, depth: 60, base: 0.4, surface: 'soil', moisture: 0.1, areas: [{"name":"Hump 1","shape":"rectangle","x":-30,"z":-1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Hump 2","shape":"rectangle","x":-27,"z":1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Hump 3","shape":"rectangle","x":-24,"z":-1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Hump 4","shape":"rectangle","x":-21,"z":1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Hump 5","shape":"rectangle","x":-18,"z":-1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Puddle","shape":"ellipse","x":-5,"z":0,"width":9,"depth":6,"height":-0.25,"slope":3,"surface":"water","level":-0.08},{"name":"Drift pad (mud)","shape":"ellipse","x":30,"z":-10,"width":28,"depth":26,"height":0,"slope":0,"surface":"mud"},{"name":"Back straight (gravel)","shape":"rectangle","x":-15,"z":-18,"width":70,"depth":7,"height":0,"slope":0,"surface":"gravel"},{"name":"Tyre test road (paved)","shape":"rectangle","x":0,"z":20.5,"width":108,"depth":15,"height":0,"slope":0,"surface":"paving"}] }, x: 65, z: 30 },
       // its driver walks up and gets in; unbelted: at the ram into the wall he goes through the windscreen
       { type: 'suv', params: { side: 'blue', crewMen: 1, crewBoard: 'walk in', belts: 'off', lap: SUV_LAP }, x: 20, y: 'auto', z: 30 },
       // filmed: a tracking camera and cut-aways by the drift pad and the straights (🎬 Movie › ▶ Play movie)
@@ -1381,6 +1384,12 @@ export const SCENARIOS = {
       { type: 'crate', params: { size: 1.1 }, x: 35.3, y: 'auto', z: 8.4 },
       { type: 'crate', params: { size: 0.8 }, x: 46, y: 'auto', z: 8.6 },
       { type: 'wall', params: { length: 10, height: 0.8, thickness: 0.4, material: 'concrete' }, x: 116, y: 'auto', z: 20, rotation: 90 },
+      // the tyre test road (PLAN3 EU, sim/tyres.js): a car lapping it over a spike strip under its right wheels (the
+      // front right goes down in 10-20 s: it pulls right, the driver limps on, the rim on the road throws sparks)
+      // and back over broken glass (a cut by a shard's size: a slow leak); new tyres at its pit each lap
+      { type: 'car', params: { bodyColor: '#c8c2b0', crewMen: 1, crewKind: 'civilian', lap: TYRE_LAP }, x: 24, y: 'auto', z: 45.5, rotation: 0 },
+      { type: 'spikeStrip', params: { kind: 'spikes', length: 1.1, width: 0.3, density: 1 }, x: 46, y: 'auto', z: 46.4, rotation: 90 },
+      { type: 'spikeStrip', params: { kind: 'glass', length: 2.6, width: 2, density: 1.2 }, x: 64, y: 'auto', z: 56, rotation: 90 },
     ],
   },
   winterPass: {

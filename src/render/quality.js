@@ -166,6 +166,9 @@ export const FX_TIERS = {
  *                     envFar: m within which the sky's map shows in it (past it: plain grey)
  *   passFluid         a wall made fluid (render/passThrough.js; PLAN3 ER): seg its faces' grid cells a metre, rings and
  *                     dents of the sim's (sim/passThrough.js) moving them at most, sheen the slow light running over it (0: none)
+ *   tyres             the tyres drawn as they are (render/tyres.js; PLAN3 EU): near m within which a wheel's tyre is
+ *                     squashed where it meets the ground (its contact patch, the sidewall's bulge: a vertex patch on its
+ *                     own material; past it the shared one), sparks: × the sparks thrown off a rim on a hard road (0: none)
  *   filmLooks         the film looks, drawn styles and lens effects (cinema/filmStyles.js FILM_LOOK_TIERS,
  *                     render/cinePost.js): the style passes, the depth for outlines, the depth of field's samples,
  *                     the motion blur's kind, how many lights flare, the split screen's resolution
@@ -276,6 +279,14 @@ export const TIER_SECTIONS = {
     medium: { seg: 16, rings: 6, dents: 3, sheen: 1 },
     low: { seg: 10, rings: 4, dents: 2, sheen: 0 },
     lowest: { seg: 6, rings: 2, dents: 1, sheen: 0 },
+  },
+  tyres: {
+    // (a wheel's own material copy within near: one program for all of them, a few uniforms each a frame)
+    ultra: { near: 40, sparks: 1.5 },
+    high: { near: 28, sparks: 1 },
+    medium: { near: 16, sparks: 0.7 },
+    low: { near: 8, sparks: 0.4 },
+    lowest: { near: 0, sparks: 0.2 },
   },
   filmLooks: FILM_LOOK_TIERS,
 };

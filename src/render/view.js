@@ -37,6 +37,7 @@ import { ZoneFx } from './zoneFx.js';
 import { BodyHarmFx } from './bodyHarmFx.js';
 import { SpellAreas } from './spellAreas.js';
 import { PassThroughRenderer } from './passThrough.js';
+import { TyreRenderer } from './tyres.js';
 import { timeRateAt } from '../sim/timeZones.js';
 import { PropsRenderer } from './props.js';
 import { WebRenderer } from './webs.js';
@@ -383,6 +384,8 @@ export class View {
     this.voyages = new VoyageRenderer(this.root); // voyages' boats out of this place, their camps' gear (src/voyage/voyages.js)
     this.cars = new CarRenderer(this.root); // cars on the move (sim/cars.js): wheels turning and steering
     this.cars.reflections = this.reflections; // (their mirrors' glass: render/carMirrors.js)
+    this.tyresR = new TyreRenderer(this.root); // the tyres squashed close up, a rim's sparks, the spike strips (render/tyres.js, sim/tyres.js)
+    this.tyresR.setTier(this.preset?.name ?? presetOf(this.quality?.level ?? 1).name);
     this.cityLife = new CityLifeRenderer(this.root); // a city's residents far off, its traffic, its lights (src/city/life.js)
     this.cityMarks = new CityMarks(this.root); // its road markings, as decals (render/cityMarks.js)
     this.cityProps = new CityProps(this.root); // its street furniture, modelled (render/cityProps.js)
@@ -1629,6 +1632,7 @@ export class View {
     this.commandWallR?.setTier(P.name); // (the headcam feeds' size, how many a frame: render/commandWall.js COMMAND_WALL)
     this.surveilR?.setTier(P.name); // (the monitor feeds' size and rate: render/quality.js SURVEIL_QUALITY)
     this.passFluid?.setTier(P.name); // (a fluid wall's grid, its rings and dents: render/quality.js TIER_SECTIONS.passFluid)
+    this.tyresR?.setTier(P.name); // (how near a tyre is squashed where it meets the ground, a rim's sparks: TIER_SECTIONS.tyres)
     this.reflections?.setTier(P.name); // (every reflecting surface's level by distance, the planar budget, the probe: render/quality.js TIER_SECTIONS.reflect)
     // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
@@ -2024,6 +2028,7 @@ export class View {
     this.floats.update(dt, this.camera);
     this.voyages.update(dt, this.time);
     this.cars.update(dt, this.camera);
+    this.tyresR.update(dt, this.camera, this.cars, this.world);
     if (this.cityLife.world?.city) this.cityLife.update(dt, this.cameraLocal());
     this.cityMarks.update(this.world);
     this.cityProps.update(this.world);

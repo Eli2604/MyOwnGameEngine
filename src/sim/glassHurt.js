@@ -6,6 +6,7 @@ import { knows } from '../ai/skills.js';
 import { sculptOf } from '../ai/archetypes.js';
 import { MATERIALS } from './materials.js';
 import { cutFree } from './acts.js';
+import { lyingGrid, lyingNear } from './windows.js';
 
 /**
  * Hurt by glass, and a shard as a tool (PLAN3 phase DM; the shards: sim/windows.js w.shards).
@@ -91,31 +92,6 @@ function peopleOf(sim) {
   const pl = sim.ai?.player;
   PLAYER.e = pl ?? null;
   if (pl?.p && !pl.dead) out.push(pl);
-  return out;
-}
-
-/** The lying shards by cell (0.5 m), rebuilt when they change. */
-function lyingGrid(w) {
-  const v = w.windowsVersion ?? 0;
-  if (w.shardGrid && w.shardGridV === v && w.shardGridN === w.shards.length) return w.shardGrid;
-  const G = new Map();
-  for (const q of w.shards) {
-    if (!q.rest) continue;
-    const k = Math.floor(q.p[0] * 2) + ',' + Math.floor(q.p[2] * 2);
-    let L = G.get(k);
-    if (!L) G.set(k, (L = []));
-    L.push(q);
-  }
-  w.shardGrid = G;
-  w.shardGridV = v;
-  w.shardGridN = w.shards.length;
-  return G;
-}
-function lyingNear(G, p, r) {
-  const out = [];
-  for (let a = Math.floor((p[0] - r) * 2); a <= Math.floor((p[0] + r) * 2); a++)
-    for (let b = Math.floor((p[2] - r) * 2); b <= Math.floor((p[2] + r) * 2); b++)
-      for (const q of G.get(a + ',' + b) ?? []) if (Math.hypot(q.p[0] - p[0], q.p[2] - p[2]) < r + q.size / 2 && Math.abs(q.p[1] - p[1]) < 0.25) out.push(q);
   return out;
 }
 

@@ -117,7 +117,8 @@ function ground(c, env) {
   const from = c.y + S.maxStep + 0.05;
   // (the one wheel contact, sim/ground.js wheelGround; nothing under a wheel: it drops)
   const f = wheelGround(env, c.x + cy * h, c.z - sy * h, from), r = wheelGround(env, c.x - cy * h, c.z + sy * h, from);
-  const yF = f ? f.y : c.y - 10, yR = r ? r.y : c.y - 10;
+  // (a soft or flat tyre: that end lower by what it is squashed more, sim/tyres.js)
+  const yF = f ? f.y - (c.tyre?.[0].drop ?? 0) : c.y - 10, yR = r ? r.y - (c.tyre?.[1].drop ?? 0) : c.y - 10;
   return { yF, yR, mu: ((f?.mu ?? 1) + (r?.mu ?? 1)) / 2, road: !!(f?.road && r?.road), material: r?.material ?? f?.material };
 }
 
@@ -199,8 +200,12 @@ export function stepBike(c, dt, env = {}) {
   }
   const m = massOf(c);
   const Gd = ground(c, env);
-  const mu = Gd.mu;
-  c.groundInfo = { mu, muW: [mu, mu, mu, mu], road: Gd.road, material: Gd.material };
+  // its tyres by their air (sim/tyres.js): the grip the worse one has (the front's for the turn),
+  // the drive the rear's; their drag; a soft front weaves, on its rim it washes out
+  const TF = c.tyre?.[0], TR = c.tyre?.[1];
+  const mu = Gd.mu * (TF ? Math.min(TF.mu, TR.mu) : 1);
+  const muDrive = Gd.mu * (TR ? TR.mu : 1);
+  c.groundInfo = { mu: Gd.mu, muW: [Gd.mu, Gd.mu, Gd.mu, Gd.mu], road: Gd.road, material: Gd.material };
   let u = c.u ?? 0;
   const v = Math.abs(u);
   // the inputs (no one on it: none; getting on: not yet)
@@ -219,11 +224,11 @@ export function stepBike(c, dt, env = {}) {
       a = clamp((-0.8 - u) * 3, -2, 2);
     } else {
       const ux = Math.max(v, S.bicycle ? 1.5 : 4);
-      const Fd = thr * Math.min((B.power * B.eta) / ux, B.grip * mu * m * G);
+      const Fd = thr * Math.min((B.power * B.eta) / ux, B.grip * muDrive * m * G);
       a = Fd / m;
     }
     const dec = Math.min(0.95 * mu * G, (brk * 0.9 + rear * 0.45 * (1 - 0.5 * brk)) * mu * G);
-    const res = (0.5 * 1.2 * B.CdA * u * u + B.Crr * m * G) / m;
+    const res = (0.5 * 1.2 * B.CdA * u * u + (B.Crr + (TF ? (TF.dcrr + TR.dcrr) / 2 : 0)) * m * G) / m;
     u += (a - G * Math.sin(c.pitchG ?? 0)) * dt;
     u = toward(u, 0, (dec + res) * dt);
     // (no one on it, stopped: it does not roll off)
@@ -244,9 +249,11 @@ export function stepBike(c, dt, env = {}) {
   const kLim = (Math.min(Math.tan(B.leanMax), 0.8 * mu) * G) / v2;
   const kWant = onIt ? clamp(kCmd, -kLim, kLim) : 0;
   let rollT = -Math.atan((u * u * kWant) / G);
-  if (K.wobble) {
+  // (a soft front tyre squirms: it weaves under him, the more the softer and the faster)
+  const squirm = TF && !TF.rim ? Math.max(0, 0.6 - TF.f) * Math.min(1, v / 8) : 0;
+  if (K.wobble || squirm > 0) {
     K.noise += (simRandom() - 0.5) * 6 * dt - K.noise * 1.5 * dt;
-    rollT += K.noise * 0.6;
+    rollT += K.noise * (K.wobble ? 0.6 : 0.5 * squirm);
   }
   // (he leans in and out at a rider's pace, not at once)
   K.rollTgt = toward(K.rollTgt ?? 0, rollT, (K.wobble ? 1.0 : 1.6) * dt);
