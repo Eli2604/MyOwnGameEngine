@@ -1,4 +1,5 @@
 import { AnalogKeys, keysLevel } from '../ui/analog.js';
+import { playerVoice } from '../audio/voice.js';
 import { focusState, startFocus, stopFocus, stepFocus } from '../sim/focus.js';
 import { wireAcross } from '../sim/wire.js';
 import { passable, brushThrough, cutPlants } from '../sim/undergrowth.js';
@@ -3196,7 +3197,7 @@ export class Walkthrough {
     if (this.shoutNow) {
       this.shoutNow = false;
       emitSound(w, { pos: head.slice(), loudness_dB: 90, kind: 'shout', source: 'player' });
-      w.events.push({ type: 'shout', pos: head.slice(), time: w.time, name: 'you: "Hey! Get back!"' });
+      w.events.push({ type: 'shout', pos: head.slice(), time: w.time, name: 'you: "Hey! Get back!"', voice: playerVoice(), by: 'you' });
       this.say('“Hey! Get back!”', 1.5);
     }
     // where you are, for the enemies (they see your head)

@@ -1,4 +1,5 @@
 import { emitSound, wallLoss } from '../ai/perception.js';
+import { voiceOf, vocalState } from '../audio/voice.js';
 import { groundMaterial } from './impact.js';
 import { sandAt } from './sand.js';
 import { dustAt as dustVolumeAt, DUST } from './groundDust.js';
@@ -270,7 +271,7 @@ export function stepDulled(sim, dt) {
       st.cough = 0.6;
       const face = [e.p[0], e.p[1] + 1.55, e.p[2]];
       emitSound(w, { pos: face, loudness_dB: 62, kind: 'cough', source: e });
-      w.events?.push({ type: 'cough', pos: face, time: now, name: 'dust' });
+      w.events?.push({ type: 'cough', pos: face, time: now, name: 'dust', voice: voiceOf(e), vs: vocalState(e) });
     }
     stepDulledState(st, dt);
     // blinded close to the flash or reeling: a stumble now and then (his step slowed a moment)

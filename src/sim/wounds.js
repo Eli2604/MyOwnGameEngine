@@ -1,4 +1,5 @@
 import { headcamStrike } from '../ai/intel.js';
+import { voiceOf, vocalState } from '../audio/voice.js';
 import { hitAt, pathThrough, PENETRATION, WOUND_TYPE, toLocal } from './anatomy.js';
 import { projectileCandles } from './candleHits.js';
 import { radioStrike } from '../ai/comms.js';
@@ -179,7 +180,7 @@ export function wound(sim, e, zone, kind, p, dir, opts = {}) {
   sim.ai?.damage(e, (kind === 'arrow' ? Z.arrow : Z.bullet * W.dmg) * armourDamageK(e.armourLevel, zone) * (radio ? 0.6 : 1) * dmgK);
   // the spray behind the wound, onto whatever is there
   splatter(sim, p, dir, (zone === 'head' ? 2.2 : zone === 'torso' ? 1.6 : 1) * (kind === 'knife' ? 0.6 : 1));
-  w.events.push({ type: 'enemyHit', pos: p.slice(), time: w.time, name: zone });
+  w.events.push({ type: 'enemyHit', pos: p.slice(), time: w.time, name: zone, ...(e.isPlayer ? {} : { voice: voiceOf(e), vs: vocalState(e) }) });
   return Z;
 }
 

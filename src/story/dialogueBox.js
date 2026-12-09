@@ -1,4 +1,6 @@
 import { WHO } from './dialogue.js';
+import { voiceSay } from '../audio/radio.js';
+import { voiceOf, playerVoice } from '../audio/voice.js';
 
 /**
  * The dialogue box in Play: a band at the bottom of the screen with the speaker's line and your
@@ -78,6 +80,11 @@ export class DialogueBox {
     this.el.querySelector('.dlg-who').textContent = L?.who === 'you' ? 'You' : L?.who === 'narrator' ? '' : L?.who === 'agent' ? name : WHO[L?.who] ?? name;
     this.el.querySelector('.dlg-line').textContent = L?.text ?? '';
     // (his lips move with his line, his eyes on you while you talk: operator/faceAnim.js, render/enemies.js)
+    // (said aloud, his line in his own voice, yours in yours: audio/voice.js; the narrator's not)
+    if (L?.text && this.said !== L && (L.who === 'agent' || L.who === 'you')) {
+      this.said = L;
+      voiceSay(L.text, L.who === 'you' ? playerVoice() : voiceOf(typeof t.agent === 'object' ? t.agent : { name: name }));
+    }
     if (t.agent && typeof t.agent === 'object') {
       t.agent.talkingTo = true;
       this.agent = t.agent;

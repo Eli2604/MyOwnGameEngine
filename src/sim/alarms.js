@@ -1,4 +1,5 @@
 import { driverOf } from './cars.js';
+import { voiceOf, vocalState } from '../audio/voice.js';
 import { emitSound } from '../ai/perception.js';
 import { sightLine } from '../ai/perception.js';
 import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
@@ -117,7 +118,7 @@ export function raiseAlarm(w, e) {
   });
   if (best < 0 || (w.alarmCalls ?? []).some((c) => c.k === best)) return false;
   (w.alarmCalls ??= []).push({ k: best, at: (w.time ?? 0) + bd / 4.5 + 0.5, by: e, seen: e.lastSeen?.slice() });
-  w.events?.push({ type: 'shout', pos: e.p.slice(), time: w.time, name: 'enemy: "Sound the alarm!"' });
+  w.events?.push({ type: 'shout', pos: e.p.slice(), time: w.time, name: 'enemy: "Sound the alarm!"', voice: voiceOf(e), vs: vocalState(e) });
   return true;
 }
 

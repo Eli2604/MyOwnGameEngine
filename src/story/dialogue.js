@@ -1,3 +1,4 @@
+import { voiceOf, vocalState } from '../audio/voice.js';
 /**
  * Conversations with agents (the story's dialogue trees). Pure logic: walked by choices, its
  * replies' conditions and effects, what an agent's attitude does to him.
@@ -228,7 +229,7 @@ export function applyAttitude(a, attitude, ctx = {}) {
     a.searchUntil = now + 20;
     a.stunnedUntil = 0;
     if (attitude === 'attack') a.lureCooldown = Infinity; // (no luring off: he comes at you)
-    return [{ type: 'shout', pos: head, time: now, name: a.name ?? 'enemy' }];
+    return [{ type: 'shout', pos: head, time: now, name: a.name ?? 'enemy', voice: voiceOf(a), vs: vocalState(a) }];
   }
   return [];
 }

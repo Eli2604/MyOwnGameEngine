@@ -1,4 +1,5 @@
 import { MATERIALS } from './materials.js';
+import { voiceOf } from '../audio/voice.js';
 import { F_LIQUID, F_FALLING, F_BROKEN } from './world.js';
 import { shakeOf, quakePgv, quakePgvAt, quakeDuration, quakeEnd, quakeDist, quakeEnvelope, mmiOf, QUAKE, groundKindAt, waterAt } from './shake.js';
 import { isGround, reposeOf, isGroundTop, lowerColumn, slideTop } from './groundEdit.js';
@@ -397,7 +398,7 @@ function people(sim, q, now, env) {
     if (I < 4.5) continue;
     if (!q.felt.has(e)) {
       q.felt.add(e);
-      (w.events ??= []).push({ type: 'shout', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: now, name: 'earthquake' });
+      (w.events ??= []).push({ type: 'shout', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: now, name: 'earthquake', voice: voiceOf(e), vs: { fear: 1 } });
     }
     const roof = roofOver(w, e.p);
     if (I >= 6 && env > 0.4) {

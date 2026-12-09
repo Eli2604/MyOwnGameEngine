@@ -1,4 +1,5 @@
 import { SPECIES } from '../models/animal.js';
+import { voiceOf, vocalState } from '../audio/voice.js';
 import { emitSound } from '../ai/perception.js';
 import { MAT } from './materials.js';
 import { anyFire, fireNear, smokeAt, SMOKE_FLEE, predatorThreat, courageOf, hurtOf } from './fear.js';
@@ -883,7 +884,7 @@ export function defendAgainst(sim, a, prey) {
     // (no gun, no torch: he shouts at it, standing his ground)
     if ((m.shoutT ?? -9) < now - 2) {
       m.shoutT = now;
-      w.events.push({ type: 'shout', pos: [m.p[0], m.p[1] + 1.6, m.p[2]], time: now, name: 'enemy: "Get back! Hey!"' });
+      w.events.push({ type: 'shout', pos: [m.p[0], m.p[1] + 1.6, m.p[2]], time: now, name: 'enemy: "Get back! Hey!"', voice: voiceOf(m), vs: vocalState(m) });
       emitSound(w, { pos: [m.p[0], m.p[1] + 1.6, m.p[2]], loudness_dB: 88, kind: 'shout', source: m });
     }
   }
