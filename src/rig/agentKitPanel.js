@@ -272,7 +272,8 @@ export function mountKitSection(el, o) {
     const sr = mk('div', 'row');
     const spot = sel(Object.entries(MARK_SPOTS), 'foreArmR', () => {}, 'scarSpot');
     const size = range(0.5, 0, 1, 0.05, () => {}, 'scarSize');
-    sr.append(spot, size, button('+ Scar', () => {
+    d.append(field('A scar at', spot), field('Its size', size));
+    sr.append(button('+ Scar', () => {
       const s = scarAt(spot.value, +size.value, scars.length + 1);
       if (!s) return;
       const b = JSON.parse(JSON.stringify(B ?? { preset: 'average' }));
@@ -299,7 +300,7 @@ export function mountKitSection(el, o) {
       const up = (patch) => setMarks(marks.map((x, j) => (j === i ? { ...x, ...patch } : x)));
       r.append(sel(Object.entries(MARK_SPOTS), M.at, (v) => up({ at: v })), sel(Object.entries(TATTOOS), M.design, (v) => (v === 'image' && !M.image ? pickImage((url) => url && up({ design: 'image', image: url })) : up({ design: v }))));
       r.append(field('Size', range(M.scale, 0.3, 2.5, 0.05, (v) => up({ scale: v }))), field('Turn', range(M.rot, -180, 180, 5, (v) => up({ rot: v }))));
-      r.append(colour(M.colour ?? '#16202e', (v) => up({ colour: v })), button('🖼', () => pickImage((url) => url && up({ design: 'image', image: url })), 'A picture from a file'), button('✕', () => setMarks(marks.filter((_, j) => j !== i)), 'Take it off'));
+      r.append(field('Ink', colour(M.colour ?? '#16202e', (v) => up({ colour: v }))), button('🖼 Picture…', () => pickImage((url) => url && up({ design: 'image', image: url })), 'A picture from a file'), button('✕ Remove', () => setMarks(marks.filter((_, j) => j !== i)), 'Take it off'));
       d.append(r);
     });
     if (marks.length < 4) d.append(button('+ Tattoo', () => setMarks([...marks, { at: marks.length ? 'upperArmL' : 'foreArmR', design: 'anchor', scale: 1, rot: 0 }]), 'A tattoo: where, which, how large (on his bare skin: under his clothes it does not show)', 'addTattoo'));

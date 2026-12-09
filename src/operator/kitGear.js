@@ -1483,16 +1483,30 @@ export function gripFrame(fig, side = 'R') {
  * What his outfit had where his kit has its own (setOutfit calls it after it shows the outfit): the outfit's pieces on
  * his head under a chosen headgear, the formation's shield and the magician's staff when he carries others, hidden.
  */
-export function kitCover(fig) {
+export function kitCover(fig, fresh = false) {
   const K = fig.kitGear;
   const list = fig.outfitParts?.[fig.outfitKey] ?? [];
+  const B = fig.bones ?? {};
+  const A = new Set(K?.G?.armour ?? []);
+  const props = fig.drillProps?.[fig.outfit] ?? {};
   for (const m of list) {
-    if (m.userData.kitHidden) (m.visible = true), (m.userData.kitHidden = false);
+    // (shown again as the outfit had it; just shown by setOutfit (fresh): its own visibility stands)
+    if (m.userData.kitHidden) {
+      if (!fresh) m.visible = true;
+      m.userData.kitHidden = false;
+    }
     if (!K) continue;
-    const onHead = m.parent === fig.headFrame;
-    const isShield = fig.drillProps?.[fig.outfit]?.shield === m;
-    const isStaff = fig.outfit === 'magician' && m.parent === fig.bones?.handR;
-    if ((onHead && (K.coverHead || K.hidesFace)) || (isShield && K.coverShield) || (isStaff && K.G.wand)) {
+    const par = m.parent;
+    const onHead = par === fig.headFrame;
+    const isShield = props.shield === m;
+    const isStaff = fig.outfit === 'magician' && par === B.handR;
+    // (his outfit's own armour where the kit has its: a knight's breastplate, pauldrons, greaves, gauntlets; a tabard
+    // under a chosen surcoat or tabard)
+    const plate =
+      !m.userData.clothLike && !isShield && props.pike !== m &&
+      (((A.has('breastplate') || A.has('lamellar')) && par === B.chest) || (A.has('plateArms') && (par === B.upperArmL || par === B.upperArmR || par === B.handL || par === B.handR)) || (A.has('plateLegs') && (par === B.shinL || par === B.shinR)));
+    const tabard = m.userData.clothLike && (K.G.over === 'surcoat' || K.G.over === 'tabard') && (m.isSkinnedMesh || par === B.chest);
+    if ((onHead && (K.coverHead || K.hidesFace)) || (isShield && K.coverShield) || (isStaff && K.G.wand) || plate || tabard) {
       if (m.visible) (m.visible = false), (m.userData.kitHidden = true);
     }
   }

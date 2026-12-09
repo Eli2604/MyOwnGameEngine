@@ -7416,7 +7416,7 @@ export class OperatorFigure {
     // (a phalangite's sarissa is his outfit's: none in his fist as well)
     if (id === 'phalangite' && this.sword?.userData.kind === 'pike') (this.sword.parent?.remove(this.sword), (this.sword = null));
     // (what the Agent tab's kit has of its own hides the outfit's: its helm under a chosen hat, its shield: operator/kitGear.js)
-    kitCover(this);
+    kitCover(this, true);
     return id;
   }
 
