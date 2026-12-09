@@ -1703,6 +1703,87 @@ files (the library's agents, the squads' params); ui/settings.js `voice` for the
 **Costs**: see PLAN3 EN (0.2–2.3 ms a render near at 16 kHz, a third to half that far; a cache hit none; ≤ 6
 nodes a call). Tiers: render/quality.js `voiceDetail`, `voiceNear`, `vocalVoices`.
 
+## One collision rule: what breaks and what is marked (sim/contact.js; PLAN3 FD)
+
+TODO item 47: every pair of things that meet (a thing and the ground, debris and a wall, a crate and a
+pot, a fragment and a floor) decided by one rule, from the blow and the two materials. sim/contact.js:
+
+- **The pair** `pairOf(a, b)` → `{ friction, restitution, shareA }`: the surfaces of the two (`surfaceOf`: by the
+  material's mechanics class, sim/materials.js `mechanics`, with measured overrides), μ = √(μa·μb) and
+  e = √(ea·eb), or the pair's own where it is measured as a pair (`PAIR`: steel on ice 0.03, rubber on ice 0.15,
+  rubber on concrete 0.9, rubber on steel 0.7). The rigid bodies' contacts (physics/world.js) take theirs from
+  here: physics/materials.js re-exports `surfaceOf` and `combine` (one table; the same numbers as before but the pairs).
+- **The energy** of the blow (½ μ v², μ the reduced mass: the ground and what is built infinitely heavy; or
+  `energy` given), the part of it lost in the contact (1 − e²), shared by the two by their compliance (1/E; a sheet's
+  `thin` × its stiffness: a car door gives by bending long before its steel does). So a pane on mud gives the mud
+  nearly all of it; on concrete the pane takes ~30 %; a brick thrown onto a car door leaves the door ~95 %.
+- **Breaking** (`BREAK`, `breakOf(m)`: J per kg of the piece, ÷ the thing's `fragile`): what one takes past it, it
+  breaks its material's way: `shatter` (glass 2, ceramic 3, tiles 5, ice 3), `burst` (brick 12, concrete 20, stone
+  30, basalt 40, bone 25), `splinter` (pine 20, oak 35, dead wood 10), `crumble` (plaster 6, soil 2), `tear` (cloth
+  300, leather 500: only a great blow), `dent` (steel, aluminium, plastic: never breaks to a blow; the dent's depth
+  W / (σ·A·thin)), `squash` (rubber, foam, flesh, a sandbag: `how` given), `none` (liquids). A material not listed
+  gets its way by its class (brittle: shatter, granular: crumble, combustible: splinter, dense: dent). A thing of
+  infinite mass breaks only by the `breakJ` given (a voxel's work: sim/crush.js `breakWork`); else it is marked.
+- **The marks** (on the one struck, by the other; none on what broke, and none from what broke: its blow went
+  into breaking): the soft ground an `imprint` (its depth the ground's own give: sim/groundMarks.js `soleSink`,
+  Bekker, by the blow's force (the Hertz contact time of the pair, audio/physics.js `contact`) over its patch;
+  grass laid flat), metal a `dent`, glass and tiles a `crack` (starred) short of breaking, stone, brick and concrete
+  a `chip` from what is about as hard (at least 0.8 of its hardness: a crate does not chip concrete), wood a gouge
+  (`dent`), a slide along a face a `scrape`, a thing over 300 °C a `scorch`, a body's blow over 150 J a smear of
+  `blood`. `applyMarks(sim, r, at)` writes them: the imprints into the ground's marks (`markGround`, through
+  `stampStrip`: the one field of PLAN3 DT), the rest as decals (w.decals, drawn by render/blood.js; `scrape` and
+  `dent` are new kinds there), each turned by where it is (not by the shared random stream). At most
+  `CONTACT.marksPerStep` (12) a step.
+- **A piece on what is built** (`voxelBlow(M, E, anchored)`): glass over 5 J goes, a brittle (or soaked) voxel over
+  20 J cracks by E/400 J: physics/simPhysics.js `fragmentHit` asks it (the numbers it had).
+
+**Where it runs.** physics/simPhysics.js `contactOutcome(e)` on every impact of the rigid world (`onImpact`) that
+has a loose thing, a debris chunk or a fragment in it (not the vehicles, whose crashes are their own, nor the
+ragdolls, sim/flung.js's): the two as records (`material`, `mass`, and a loose thing's `fragile`, `thin`, `how`,
+`area`; a drum's and a gas cylinder's wall thin), the slide from the relative velocity, then the marks on a fixed
+one; a loose thing that breaks is `breakLoose`d (gone, and in its place shards (sim/crashGlass.js `spray`, a pot's
+and ice's coloured) or rigid fragments of its stuff, splinters long and thin, with its dust), one dented gets
+`o.dents` (in its own frame: render/loose.js presses its mesh in there), a sandbag settles (`o.squash`). The event
+`{ type: 'broke', how, material, pieces, name }` for the log. Loose things may now be of their own size and stuff
+(`o.box`, `o.material`, `o.look`; a `pot`).
+
+**What decided it before, and what goes through it now** (✔ through the rule; — left, and why):
+
+| Where | What it decides | Now |
+|---|---|---|
+| physics/materials.js `surfaceOf`, `combine` | a rigid contact's friction and bounce | ✔ moved into sim/contact.js (re-exported); the pairs measured as pairs added |
+| physics/simPhysics.js `impactEvent` | a rigid impact: its sound only | ✔ and `contactOutcome`: the marks, breaking, denting (the gap: a crate dropped broke nothing and marked nothing) |
+| physics/simPhysics.js `fragmentHit` | a fragment on a voxel: glass, brittle cracks, a thin wall holed, a hot one lights it | ✔ glass and brittle by `voxelBlow` (the same numbers); — the perforation (a plate's, π·a·t²·σ/2) and the ignition its own |
+| audio/physics.js `contact` | the Hertz contact time and an e for the sound and sim/impact.js | — the acoustic fit (sim/impact.js's harm and knock rest on it); the rule takes its contact time for the force |
+| sim/impact.js `computeImpact`, `impact` | a blow to a person or a creature: harm, knock, shockwave, crushing what is built | — people and creatures (zones, armour, knock); the rule is for things |
+| sim/crush.js `crush` | a weight on what is built (a dragon's foot): glass at once, cracks by density | — the structure's |
+| sim/crush.js `ramStructure`, `breakWork`, `RAM_SHARE` | a vehicle's or a dragon's ram through what is built, voxel by voxel by work | — the structure's break by work; the rule's `breakJ` takes `breakWork` for a fixed thing |
+| sim/ballistics.js `resolveImpact`, `impactFx` | a bullet: ricochet, penetration, embedding by stuff and angle | — a regime of its own (hundreds of m/s; the energy spent per metre, not shared in a contact) |
+| sim/ballistics.js `hailStrike`, sim/hail.js | hail: what breaks, cracks, dents, by chance | — statistical (a sample stands for many stones); its thresholds agree (glass 5 J) |
+| sim/suvParts.js `crashDamage`, sim/crashDeform.js, sim/crashGlass.js | a vehicle's crash by Δv: crush, parts torn off, glass | — the car's side, by Δv; the wall's side is `ramStructure` |
+| sim/tankCrush.js | what a tank drives over: bending, a car's roof, loose things flattened | — a beam's bending by its push |
+| ai/dragonWalls.js | the dragon's charge, slam, sweep, fire | — through `ramStructure` |
+| sim/flung.js, sim/thrown.js `stampBody` | a body landing: harm, its print | — the bodies' own (the rule skips the ragdolls) |
+| sim/closeCombat.js `landClose` | blows between people | — people |
+| sim/groundMarks.js `footfall`, `stampStrip`; sim/groundContact.js | feet, wheels, tracks pressing the ground | the marks' writer: the rule's imprints go through it |
+| sim/wounds.js `bulletHole`, `addDecal` | a round's hole, blood, a scorch | — the bullets'; the rule writes the same w.decals |
+| sim/glassHurt.js | shards cutting | — works on the shards the rule makes too |
+| sim/tyres.js, sim/groundContact.js `SURFACE` | a tyre's grip by the ground | — a tyre's slip curves, not a pair of rigid materials |
+
+**Costs** (node, this machine): `resolveContact` 3.1 µs a contact (200 000 mixed pairs); in the impact lab (48
+things on four floors, 534 k voxels) the rule's own work (the marks, and the breaks spawning shards and fragments)
+32–53 ms over its 91 contacts in 30 s (0.35–0.6 ms a contact, most of it a break's pieces); the whole step 6.7–8.1 ms
+against 4.9 ms with the rule switched off (the difference the pieces' bodies, flying and settling).
+
+**Tests**: test/contact.test.js (the pair table and the physics reading it; how each material breaks; the eight
+things on the four floors; the marks; the energy, the force and the pair's share; `voxelBlow`; the marks into the
+world and their budget; the lab's first act in the simulation).
+
+**Left**: the vehicles' crashes and the people's blows keep their own models (above); no mark on a moving body but a
+dent (a scrape on a car's paint, blood on a crate); the decals are the world's (a mark on a thing that then moves stays
+where it was); a burst's pieces are hulls of its material's colour (no fracture along the thing's shape); the tear is
+decided but only cloth (sim/lines.js) tears for real; the bullets and the hail keep their tables.
+
 ## Known limits
 
 - Nature's forces (PLAN3 CZ): a quake's building damage is by material, not by the structure's

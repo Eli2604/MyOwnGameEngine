@@ -41,6 +41,7 @@ two, **M** a week, **L** more (a phase of its own).
 | 22 | [Worker pools](#22-worker-pools-p3-s) | ~~8 worker factories, each its own pool~~ Done (EH: ui/workers.js) | P3 | S |
 | 23 | [Editor panel helpers](#23-editor-panel-helpers-p3-s) | ~~`el()` ×8, `mk()` ×32, `slider()` ×9~~ Done (EH: ui/dom.js); `navPane` used by 2 | P3 | S |
 | 24 | [Browser storage](#24-browser-storage-p4-s) | ~~5 IndexedDB openers~~ Done (EH: ui/store.js) | P4 | S |
+| 25 | [Collisions: what breaks, what is marked](#25-collisions-what-breaks-what-is-marked-p2-m) | ~~~15 places deciding breakage and marks; the rigid bodies' impacts only heard~~ Done (FD: sim/contact.js, one rule; the bullets, the hail, the vehicles' crashes and the people's blows keep their own) | P2 | M |
 
 Stragglers of the four merges already done: [below](#stragglers-of-dt-du-dv-dx). Stability hazards
 found on the way: [below](#stability-hazards).
@@ -729,6 +730,21 @@ were already guarded; the other localStorage users not moved). See
 [editor-and-tools.md](editor-and-tools.md#browser-storage-srcuistorejs-plan3-eh).
 
 ---
+
+## 25. Collisions: what breaks, what is marked (P2, M)
+
+**Implementations** (before PLAN3 FD): the rigid contacts' friction and bounce (physics/materials.js); the rigid
+impacts only heard (physics/simPhysics.js `impactEvent`: a crate dropped broke nothing and marked nothing); a
+fragment on a voxel (`fragmentHit`: glass > 5 J, brittle > 20 J); a weight on what is built (sim/crush.js `crush`);
+the rams (`ramStructure`, `breakWork`, `RAM_SHARE`); bullets (sim/ballistics.js `resolveImpact`); hail (`hailStrike`);
+the cars' crashes (sim/suvParts.js, crashDeform, crashGlass); tanks (sim/tankCrush.js); people's blows and landings
+(sim/impact.js, sim/closeCombat.js, sim/flung.js); the ground's marks (sim/groundMarks.js); decals (sim/wounds.js).
+
+**Done (PLAN3 FD, branch `collisions`):** sim/contact.js, the one rule for things: the pair's friction and bounce (the
+physics reads it), the energy shared by compliance, each material's way of breaking (`BREAK`), the marks on the other
+(imprints through the ground's marks, the rest as decals); the rigid world's impacts go through it
+(`contactOutcome`), a fragment's voxel blow (`voxelBlow`). The map of what decides what, and what was left as it
+was and why: [physics-and-sound.md](physics-and-sound.md#one-collision-rule-what-breaks-and-what-is-marked-simcontactjs-plan3-fd).
 
 ## Stragglers of DT, DU, DV, DX
 

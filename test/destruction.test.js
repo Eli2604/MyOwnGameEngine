@@ -13,6 +13,7 @@ import { breaksInBending, TANK_PUSH } from '../src/sim/tankCrush.js';
 import { SCENARIOS, cloneScene } from '../src/scenarios.js';
 import { natureAction } from '../src/sim/nature.js';
 import { RIGID_DEFAULTS } from '../src/physics/simPhysics.js';
+import { seed } from './seed.js';
 import { LANDINGS } from '../src/sim/vessels.js';
 
 // Forces, damage and destruction (PLAN3 DC): action and reaction, fragments that hit, walls that
@@ -95,6 +96,9 @@ test('the tank’s hull: surges back by the round’s momentum, nods back on its
 });
 
 test('fragments: a grenade’s pieces wound by the anatomy, the blast’s momentum knocks men down, walls chipped, cover holds', () => {
+  // (its draws the same each run: which of the 24 tracked pieces finds the far man is the stream's; unseeded, about one
+  // seed in five sent none his way and the test failed by chance, on main as on the branches)
+  seed(1);
   const sim = createSimulation({
     world: { size: [20, 4, 14], h: 0.25, ground: 'soil' },
     noFire: true,

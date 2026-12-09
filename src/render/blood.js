@@ -83,6 +83,29 @@ export function splatTexture(kind) {
       ctx.arc(64, 64, rr, r() * 6, r() * 6 + 2 + r() * 3);
       ctx.stroke();
     }
+  } else if (kind === 'scrape') {
+    // a scrape (PLAN3 FD, sim/contact.js): streaks along one way, ragged at their ends
+    ctx.strokeStyle = '#fff';
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 16; k++) {
+      const y = 40 + r() * 48, x0 = 10 + r() * 30, x1 = 88 + r() * 30;
+      ctx.globalAlpha = 0.35 + r() * 0.65;
+      ctx.lineWidth = 0.8 + r() * 2.6;
+      ctx.beginPath();
+      ctx.moveTo(x0, y);
+      ctx.lineTo(x1, y + (r() - 0.5) * 6);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  } else if (kind === 'dent') {
+    // a dent: a dish, its far side in shadow and a bright crease along its near rim (lit as from above)
+    const g = ctx.createRadialGradient(58, 54, 6, 64, 64, 58);
+    g.addColorStop(0, 'rgba(255,255,255,0.15)');
+    g.addColorStop(0.55, 'rgba(255,255,255,0.75)');
+    g.addColorStop(0.8, 'rgba(255,255,255,0.35)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 128, 128);
   } else {
     // a hole: black centre, darker rim
     const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
@@ -107,7 +130,7 @@ export class BloodRenderer {
     scene.add(this.group);
     this.meshes = {};
     const plane = new THREE.PlaneGeometry(1, 1);
-    for (const kind of ['blood', 'hole', 'chip', 'arrow', 'scorch', 'crack']) {
+    for (const kind of ['blood', 'hole', 'chip', 'arrow', 'scorch', 'crack', 'scrape', 'dent']) {
       const tex = splatTexture(kind === 'arrow' || kind === 'scorch' ? 'hole' : kind);
       const mat = new THREE.MeshStandardMaterial({
         map: tex, alphaMap: tex, transparent: true, depthWrite: false, roughness: kind === 'blood' ? 0.35 : 0.95,
@@ -152,7 +175,7 @@ export class BloodRenderer {
     const w = this.world;
     if (!w) return;
     // decals: rebuilt when there are new ones, recoloured as blood dries
-    const counts = { blood: 0, hole: 0, chip: 0, arrow: 0, scorch: 0, crack: 0 };
+    const counts = { blood: 0, hole: 0, chip: 0, arrow: 0, scorch: 0, crack: 0, scrape: 0, dent: 0 };
     const n = new THREE.Vector3();
     const p = new THREE.Vector3();
     const s = new THREE.Vector3();

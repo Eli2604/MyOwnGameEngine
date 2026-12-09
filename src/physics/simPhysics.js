@@ -46,6 +46,9 @@ import { stepChunkFire, chunkIsHot, chunkTopology } from './chunkFire.js';
 import { dragAir } from '../sim/bodyAir.js';
 import { debrisCollider, deferRigid, stepAlone } from './vehicleCore.js';
 import { bodyEnters, waterLevel } from '../sim/waterBody.js';
+import { voxelBlow, resolveContact, applyMarks, CONTACT } from '../sim/contact.js';
+import { spray } from '../sim/crashGlass.js';
+import { raiseDust } from '../sim/groundDust.js';
 
 const F_LIQUID = 1, F_FALLING = 2, F_ANCHOR = 4, F_HIDDEN = 64;
 const DEBRIS_GROUP = 1 << 1;
@@ -55,6 +58,9 @@ export const RIGID_DEFAULTS = { minVoxels: 3, maxVoxels: 1500, maxBodies: 120, m
 /** The shapes of the loose things (ai/dragonAir.js addLoose: r, half). */
 export function looseShape(o) {
   const r = o.r ?? 0.3, hh = o.half ?? 0.3;
+  // (a thing of its own size: a pane, a brick, a plate, a door, a sandbag: o.box its half sizes; a pot: a cylinder)
+  if (o.box) return new Box(o.box[0], o.box[1], o.box[2]);
+  if (o.kind === 'pot') return cylinderHull(r, hh, 12);
   if (o.kind === 'crate') return new Box(r, hh, r);
   if (o.kind === 'drum') return cylinderHull(r, hh, 14);
   if (o.kind === 'cylinder') return Capsule.y(r, Math.max(0.01, hh - r));
@@ -221,7 +227,7 @@ export class SimPhysics {
     if (!b) {
       const shape = looseShape(o);
       const q = quatFromEulerYXZ(o.rot ?? [0, 0, 0]);
-      b = this.physics.createBody({ shape, position: o.p, quaternion: q, mass: o.mass ?? 50, material: LOOSE_MAT[o.kind] ?? 'wood', angularDamping: 0.2, userData: { loose: o } });
+      b = this.physics.createBody({ shape, position: o.p, quaternion: q, mass: o.mass ?? 50, material: o.material ?? LOOSE_MAT[o.kind] ?? 'wood', angularDamping: 0.2, userData: { loose: o } });
       // (the shape frame is its middle, where o.p is)
       this.loose.set(o, b);
       o.rigid = true;
@@ -310,12 +316,14 @@ export class SimPhysics {
     if (c < 0 || c >= w.N || !w.mat[c]) return;
     const T = MATERIALS[w.mat[c]];
     const anchored = w.flags[c] & F_ANCHOR;
-    if (!anchored && T.shatterTemp !== Infinity && E > 5) {
+    // (what a piece does to a voxel of what is built: the one collision rule's, sim/contact.js voxelBlow)
+    const blow = voxelBlow(T, E, !!anchored);
+    if (blow.outcome === 'shatter') {
       w.flags[c] |= F_FALLING;
       sim.glassNoise?.(c);
       w.structureDirty = true;
-    } else if (!anchored && (T.brittle || T.wetFail !== Infinity) && E > 20) {
-      w.crack[c] += E / 400;
+    } else if (blow.outcome === 'crack') {
+      w.crack[c] += blow.crack;
       if (w.crack[c] >= 1) w.flags[c] |= F_FALLING;
       w.structureDirty = true;
     } else if (!(T.fluidity >= 0.95) && Math.floor(c / w.nx) % w.ny > 0) {
@@ -498,7 +506,104 @@ export class SimPhysics {
     if (e.energy > 50) w.noises.push({ p: e.point.slice(), loud: Math.min(40, 5 + Math.sqrt(e.energy) * 0.5), time: w.time, kind: 'impact' });
     const fr = e.b?.userData?.fragment ?? e.a?.userData?.fragment;
     if (fr) this.fragmentHit(fr, e);
+    this.contactOutcome(e);
   }
+
+  /**
+   * The one collision rule (sim/contact.js) on a rigid body's impact: a loose thing, a debris chunk or a
+   * fragment coming down on the ground, on what is built or on each other. What breaks (a loose pane, pot,
+   * brick, crate: breakLoose), what is dented (a drum, a car door: o.dents, render/loose.js), and the marks
+   * on what is struck (a print in the mud, grass laid flat, a chip, a dent, a scrape: applyMarks). Not the
+   * vehicles (their crashes are their own: sim/suvParts.js), not the ragdolls (sim/flung.js).
+   */
+  contactOutcome(e) {
+    const ua = e.a?.userData ?? null, ub = e.b?.userData ?? null;
+    const mine = (u) => !!(u?.loose || u?.chunk || u?.fragment);
+    if (!mine(ua) && !mine(ub)) return;
+    if (ua?.vehicle || ub?.vehicle || ua?.person || ub?.person) return;
+    if (e.speed < 1) return;
+    const rec = (body, u, m) => {
+      if (!body || !body.invMass) return { material: m, mass: Infinity };
+      const o = u?.loose ?? null;
+      // (a drum's, a gas cylinder's wall is a thin shell)
+      return { material: o?.material ?? m, mass: body.mass, fragile: o?.fragile, thin: o?.thin ?? (o?.kind === 'drum' || o?.kind === 'cylinder' ? 0.01 : undefined), how: o?.how, area: o?.area, temp: u?.fragment?.temp, body, loose: o };
+    };
+    // B the one struck (the world, a fixed thing; else a), A the one moving into it; the normal out of B at A
+    let A = rec(e.b, ub, e.materials[1]), B = rec(e.a, ua, e.materials[0]);
+    let n = e.normal ?? [0, 1, 0];
+    if (!Number.isFinite(A.mass) && Number.isFinite(B.mass)) ([A, B] = [B, A]), (n = n.map((c) => -c));
+    // (the slide along the face: the relative velocity's part across the normal)
+    const va = A.body?.vel ?? [0, 0, 0], vb = B.body?.vel ?? [0, 0, 0];
+    const rv = [va[0] - vb[0], va[1] - vb[1], va[2] - vb[2]];
+    const rn = rv[0] * n[0] + rv[1] * n[1] + rv[2] * n[2];
+    const slide = Math.hypot(rv[0] - rn * n[0], rv[1] - rn * n[1], rv[2] - rn * n[2]);
+    const r = resolveContact(A, B, { speed: e.speed, slide });
+    this.stats.contacts = (this.stats.contacts ?? 0) + 1;
+    if (!Number.isFinite(B.mass)) applyMarks(this.sim, r, { point: e.point, normal: n });
+    for (const [X, s, nOut] of [[A, r.a, n], [B, r.b, n.map((c) => -c)]]) {
+      const o = X.loose;
+      if (!o || o.gone) continue;
+      if (s.breaks) this.breakLoose(o, X.body, s, e.point, nOut);
+      else if (s.dent >= CONTACT.dentMin) dentLoose(o, X.body, e.point, s.dent, Math.sqrt(X.area ?? 0.01));
+      else if (s.how === 'squash' && s.taken > 20) o.squash = Math.min(0.25, (o.squash ?? 0) + s.taken / 4000);
+    }
+  }
+
+  /**
+   * A loose thing broken by a blow (sim/contact.js: how its material breaks): gone, and in its place what
+   * it broke into: shards (glass, a pot, ice: the windows' shards, sim/windows.js), lumps and chips (a
+   * brick, stone), splinters (a crate), crumbs and dust (plaster): rigid fragments of its material.
+   */
+  breakLoose(o, body, s, point, n) {
+    const w = this.w;
+    o.gone = true;
+    o.brokeHow = s.how;
+    const p = (body?.pos ?? o.p).slice();
+    const v = (body?.vel ?? [0, 0, 0]).slice();
+    const size = Math.max(0.05, o.r ?? 0.2);
+    const r = this.physics.rng;
+    const out = (k) => [v[0] * 0.3 + n[0] * k + (r() - 0.5) * k * 2, Math.abs(v[1]) * 0.15 + n[1] * k + r() * k, v[2] * 0.3 + n[2] * k + (r() - 0.5) * k * 2];
+    const pick = () => [p[0] + (r() - 0.5) * size, p[1] + (r() - 0.5) * size * 0.5, p[2] + (r() - 0.5) * size];
+    if (s.how === 'shatter') {
+      const glass = s.material === 'glass';
+      const colour = o.colour ?? (s.material === 'ice' || s.material === 'glacierIce' ? [0.82, 0.9, 0.96] : s.material === 'ceramic' ? [0.72, 0.38, 0.24] : null);
+      spray(w, Math.min(60, s.pieces * 2), { kind: glass ? 'shard' : 'piece', size: glass ? [0.03, Math.min(0.2, size * 0.6)] : [0.02, Math.min(0.09, size * 0.4)], bounce: 0.15 }, pick, () => out(1.6), { colour });
+    } else {
+      const k = Math.min(8, Math.max(2, s.pieces));
+      const piece = size / Math.cbrt(k) * (s.how === 'splinter' ? 0.9 : 0.7);
+      const mat = MAT[s.material] !== undefined ? s.material : 'stone';
+      for (let j = 0; j < k; j++) {
+        const pts = s.how === 'splinter' ? splinterPoints(piece, r) : null;
+        this.launchFragment({ p: pick(), v: out(1.2), size: piece, material: mat, points: pts, life: 40, name: `${o.kind ?? 'a thing'}'s piece` });
+      }
+      if (s.how === 'burst' || s.how === 'crumble') {
+        const M = MATERIALS[MAT[mat]];
+        raiseDust(w, [p[0], p[1] + 0.1, p[2]], Math.min(0.05, 0.002 * (body?.mass ?? 2)), { color: M?.color ?? [0.6, 0.55, 0.5], v: [0, 0.4, 0], r: Math.max(0.2, size) });
+      }
+    }
+    w.events.push({ type: 'broke', how: s.how, material: s.material, pos: p, time: w.time, pieces: s.pieces, name: `${o.label ?? o.kind ?? 'a thing'} ${HOW_WORD[s.how] ?? 'broke'}` });
+  }
+}
+
+const HOW_WORD = { shatter: 'shattered', burst: 'burst into pieces', splinter: 'splintered', crumble: 'crumbled', tear: 'tore' };
+
+/** A splinter's hull: long along x, thin across. */
+function splinterPoints(s, r) {
+  const pts = [];
+  for (let k = 0; k < 8; k++) pts.push([(r() - 0.5) * s * 2.4, (r() - 0.5) * s * 0.25, (r() - 0.5) * s * 0.4]);
+  pts.push([s * 1.3, 0, 0], [-s * 1.3, 0, 0], [0, s * 0.12, 0], [0, -s * 0.12, 0], [0, 0, s * 0.2], [0, 0, -s * 0.2]);
+  return pts;
+}
+
+/** A dent in a loose thing (in its own frame, where it was struck: render/loose.js presses its mesh in there). */
+function dentLoose(o, body, point, depth, r) {
+  const R = body?.R, c = body?.pos ?? o.p;
+  const d = [point[0] - c[0], point[1] - c[1], point[2] - c[2]];
+  // (the body's frame: R transposed)
+  const at = R ? [R[0] * d[0] + R[3] * d[1] + R[6] * d[2], R[1] * d[0] + R[4] * d[1] + R[7] * d[2], R[2] * d[0] + R[5] * d[1] + R[8] * d[2]] : d;
+  (o.dents ??= []).push({ at, depth, r: Math.max(0.05, r) });
+  if (o.dents.length > 12) o.dents.shift();
+  o.dentVer = (o.dentVer ?? 0) + 1;
 }
 
 function dominant(mats, n) {

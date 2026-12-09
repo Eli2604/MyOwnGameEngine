@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "impactLab",
+ "title": "Impact lab: what breaks and what is marked, by force and material (glass, a pot, a brick, steel, a crate, a car door, a sandbag, ice on grass, mud, concrete, wood)",
+ "description": "Four floors side by side, grass, mud, concrete and a wooden deck, and over each a row of eight things of different stuff that are let go in turn from two and a half metres (models/impactLab.js; PLAN3 FD): a glass pane, a terracotta pot, a brick, a steel plate, a wooden crate, a car door, a sandbag and a block of ice. What each does when it lands is the engine’s one collision rule (sim/contact.js), from the blow’s energy and the two materials (how stiff, how hard, how strong, how brittle each is): the energy lost in the contact is shared by the two by how much each gives, and what one takes past what breaks it, it breaks in its own way. The pane, the pot and the ice shatter into shards on the concrete and the deck and land whole in the mud and the grass, which take their prints instead (the grass laid flat); the brick bursts on the concrete; the crate splinters; the car door and the plate dent where they struck and are struck; the sandbag settles. Then bricks are thrown down onto the car door and the plate (dents), a steel block onto the pane (it shatters even in the mud) and another skidded across each floor (a scrape on the concrete and the deck, a furrow in the mud). The bounce and the friction of each pair come from the same table. Every 45 seconds it runs again; the marks stay and weather.",
+ "category": "The world",
+ "start": {
+  "scene": "impactLab.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "impactLab.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "impactLab"
+}
