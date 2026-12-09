@@ -18,11 +18,15 @@ import { stateOf, markDamaged } from './collapseMarks.js';
  *      · its rows: what stands of each row of it (cracked voxels counting for what is left of them)
  *        carries the masonry over it: the stress ρ g H_above / f (f the share of the row left) past
  *        the material's strength in the wall (COLLAPSE.wallK of its crushing strength: joints,
- *        eccentric load) crushes the row: it cracks a step at a time and crumbles;
+ *        eccentric load) crushes the row: it cracks a step at a time and crumbles. A structure
+ *        stands as it was built: a row the window's first look found loaded past half its own
+ *        strength (an office's plaster partitions under its slabs: the frame the voxels leave out)
+ *        keeps that margin, crushed once it has lost about half of what it bore then;
  *      · each voxel's way down to the foot (up a column free, sideways or hanging costing the
- *        distance): past the material's span (SPAN: laid masonry hardly any, an arch's worth;
- *        concrete a little; timber and steel more) it hangs on nothing: it cracks and sags a step
- *        at a time (COLLAPSE.sag a look) and comes down;
+ *        distance; another member that holds, of other stuff, held as the foot: a wall on a slab):
+ *        past the material's span (spanOf: laid masonry hardly any, an arch's worth; concrete ~20
+ *        times its member's depth, a skin of it a little; timber and steel more) it hangs on
+ *        nothing: it cracks and sags a step at a time (COLLAPSE.sag a look) and comes down;
  *      · its foot and balance (the whole structure in the window): under COLLAPSE.footMin of its
  *        foot, or its centre of mass past what is left of it, it topples whole, thrown over
  *        outwards (the higher the further).
@@ -42,12 +46,17 @@ import { stateOf, markDamaged } from './collapseMarks.js';
  *   digOut(sim, e, n)            n pieces off him
  */
 export const COLLAPSE = { every: 0.4, window: 4, wallK: 0.012, sag: 0.4, crush: 0.45, footMin: 0.5, bury: 0.05, digEvery: 0.7, maxCells: 250000, life: 6 };
-/** How far each material spans with nothing under it (m). */
-export function spanOf(M) {
+/**
+ * How far each material spans with nothing under it (m). Concrete by its depth too (depth: the
+ * member's height, m): a slab or a beam spans ~20 times its depth (an office's 0.25 m floor 5 m,
+ * at most CONCRETE_SPAN), a thin skin of it 1.2 m.
+ */
+export const CONCRETE_SPAN = 8;
+export function spanOf(M, depth = 0) {
   const n = M.name;
   if (/steel|iron|aluminium|copper|brass/.test(n)) return 5;
   if (M.combustible) return 3;
-  if (n === 'concrete') return 1.2;
+  if (n === 'concrete') return Math.max(1.2, Math.min(CONCRETE_SPAN, 20 * depth));
   if (M.brittle || /stone|brick|ashlar|sandstone|plaster|tiles/.test(n)) return 0.6;
   return 1;
 }
@@ -157,13 +166,21 @@ export function loadCheck(sim, owner, at) {
   // the load on each row: the weight of what stands over it (g h Σ ρ, a voxel's column of it), on
   // what the row left bears (wallK Σ its strength; at least 2 % of the widest row's share: a row
   // shot nearly through still a sliver)
+  // A structure stands as it was built: a row its first look found bearing more than its own stuff
+  // would (an office's plaster partitions under its slabs: the frame the voxels leave out holds them)
+  // keeps that margin (its use u0 at that look), so it is crushed only once it has lost about half
+  // of what it bore then (cap < load / max(1, 2 u0); a row first seen at under half its use: as before)
+  let use0 = T.use0?.get(key);
+  const first = !use0;
+  if (first) (T.use0 ??= new Map()).set(key, (use0 = new Float64Array(Y)));
   let crushedRow = -1;
   let above = 0;
   for (let y = Y - 1; y >= 0; y--) {
     if (above > 0 && rowN[y] > 0) {
       const load = 9.81 * h * above;
       const cap = COLLAPSE.wallK * Math.max(rowCap[y], (rowCap[y] / rowN[y]) * 0.02 * (full || 1));
-      if (load > cap && crushedRow < 0) crushedRow = y;
+      if (first) use0[y] = load / Math.max(cap, 1e-9);
+      if (load > cap * Math.max(1, 2 * use0[y]) && crushedRow < 0) crushedRow = y;
     }
     above += rowRho[y];
   }
@@ -212,12 +229,45 @@ export function loadCheck(sim, owner, at) {
     fell += n;
     return { crushed, sagging, fell, why };
   }
+  // each voxel's reach: by its own stuff's span (a slab's concrete, its carpet, a steel beam;
+  // concrete by the depth of the member it is in: the structure's run up and down its column)
+  const reachOf = new Map();
+  const reach = new Float32Array(N);
+  for (let z = 0; z < Z; z++)
+    for (let x = 0; x < X; x++)
+      for (let y = 0; y < Y; ) {
+        if (cell[x + X * (y + Y * z)] < 0) {
+          y++;
+          continue;
+        }
+        let e = y;
+        while (e < Y && cell[x + X * (e + Y * z)] >= 0) e++;
+        for (let q = y; q < e; q++) {
+          const k = x + X * (q + Y * z);
+          const m = w.mat[cell[k]];
+          const M = MATERIALS[m];
+          let r;
+          if (M.name === 'concrete') r = spanOf(M, (e - y) * h) / h;
+          else if ((r = reachOf.get(m)) === undefined) reachOf.set(m, (r = spanOf(M) / h));
+          reach[k] = r;
+        }
+        y = e;
+      }
   // each voxel's way down: up free, sideways and down a voxel each; held by the foot row and,
-  // where the window cuts the wall, by the wall beyond
+  // where the window cuts the wall, by the wall beyond; and by another member that holds (within
+  // its own reach) that it rests on or hangs from or abuts (a wall on a slab, a lintel under it: as
+  // on the foot; the same stuff on through is one member, its span its own)
   const INF = 0xffff;
   const cost = new Uint16Array(N).fill(INF);
-  const dq = new Int32Array(2 * N + 2);
-  let head = N, tail = N;
+  const q = new Int32Array(N + 1);
+  const inQ = new Uint8Array(N);
+  let head = 0, tail = 0;
+  const push = (k) => {
+    if (inQ[k]) return;
+    inQ[k] = 1;
+    q[tail] = k;
+    tail = tail === N ? 0 : tail + 1;
+  };
   for (let z = z0; z <= z1; z++)
     for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
@@ -226,29 +276,32 @@ export function loadCheck(sim, owner, at) {
         const held = y === y0 || (cutX0 && x === x0) || (cutX1 && x === x1) || (cutZ0 && z === z0) || (cutZ1 && z === z1) || w.flags[cell[k]] & F_ANCHOR;
         if (!held) continue;
         cost[k] = 0;
-        dq[tail++] = k;
+        push(k);
       }
-  while (head < tail) {
-    const k = dq[head++];
+  while (head !== tail) {
+    const k = q[head];
+    head = head === N ? 0 : head + 1;
+    inQ[k] = 0;
     const c = cost[k];
+    const holds = c <= reach[k];
+    const mk = w.mat[cell[k]];
     const x = k % X, y = Math.floor(k / X) % Y, z = Math.floor(k / (X * Y));
-    for (const [a, b, d, s] of [[x, y + 1, z, 0], [x, y - 1, z, 1], [x + 1, y, z, 1], [x - 1, y, z, 1], [x, y, z + 1, 1], [x, y, z - 1, 1]]) {
+    for (let n = 0; n < 6; n++) {
+      const a = n === 2 ? x + 1 : n === 3 ? x - 1 : x;
+      const b = n === 0 ? y + 1 : n === 1 ? y - 1 : y;
+      const d = n === 4 ? z + 1 : n === 5 ? z - 1 : z;
       if (a < 0 || b < 0 || d < 0 || a >= X || b >= Y || d >= Z) continue;
       const j = a + X * (b + Y * d);
-      if (cell[j] < 0 || cost[j] <= c + s) continue;
-      cost[j] = c + s;
-      if (s) dq[tail++] = j;
-      else dq[--head] = j;
+      if (cell[j] < 0) continue;
+      const s = n === 0 ? 0 : 1;
+      const v = (holds && w.mat[cell[j]] !== mk ? 0 : c) + s;
+      if (cost[j] <= v) continue;
+      cost[j] = v;
+      push(j);
     }
   }
-  // (each voxel by its own stuff's span: a slab's concrete, its carpet, a steel beam)
-  const reachOf = new Map();
   for (let k = 0; k < N; k++) {
-    if (cell[k] < 0) continue;
-    const m = w.mat[cell[k]];
-    let reach = reachOf.get(m);
-    if (reach === undefined) reachOf.set(m, (reach = spanOf(MATERIALS[m]) / h));
-    if (cost[k] <= reach) continue;
+    if (cell[k] < 0 || cost[k] <= reach[k]) continue;
     sagging++;
     crack(cell[k], cost[k] === INF ? 1 : COLLAPSE.sag);
   }

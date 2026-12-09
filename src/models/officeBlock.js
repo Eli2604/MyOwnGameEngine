@@ -132,7 +132,9 @@ function wallX(z, x0, x1, y0, y1, gaps, t, mat) {
   let x = x0;
   for (const [a, b] of cuts) {
     if (a > x) out.push({ shape: 'box', min: [x, y0, z - t / 2], max: [a, y1, z + t / 2], ...mat });
-    out.push({ shape: 'box', min: [a, y0 + OFFICE_BLOCK.doorH, z - t / 2], max: [b, y1, z + t / 2], ...mat }); // (the lintel over it)
+    // (the lintel over it: concrete, drawn as the wall's plaster; a plaster one would not span the lobby's
+    // 4 m opening: sim/collapse.js)
+    out.push({ shape: 'box', min: [a, y0 + OFFICE_BLOCK.doorH, z - t / 2], max: [b, y1, z + t / 2], ...mat, ...(mat.material === 'plaster' ? { material: 'concrete', finish: 'plaster' } : {}) });
     x = b;
   }
   if (x < x1) out.push({ shape: 'box', min: [x, y0, z - t / 2], max: [x1, y1, z + t / 2], ...mat });
