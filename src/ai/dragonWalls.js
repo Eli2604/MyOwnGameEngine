@@ -154,8 +154,10 @@ export function planBreach(ai, d, w, T) {
   const up = T.p[1] - feet;
   const reachUp = (0.9 + WALLS.lift * PLAN.tail) * k;
   if (up > 1.2 * k && up < reachUp && dh < 12 * k) {
-    const under = w.voxelAt(T.p[0], T.p[1] - w.h * 0.6, T.p[2]);
-    if (built(sim, w, under)) return startBreach(d, 'sweep', [T.p[0], T.p[1] + 0.8, T.p[2]]);
+    // (standing on something built: under their feet, or a step to a side on a narrow wall-walk)
+    let on = false;
+    for (const [ox, oz] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]]) on ||= !!built(sim, w, w.voxelAt(T.p[0] + ox, T.p[1] - w.h * 0.6, T.p[2] + oz));
+    if (on) return startBreach(d, 'sweep', [T.p[0], T.p[1] + 0.8, T.p[2]]);
   }
   const wall = wallAhead(sim, d.p, dir, Math.min(dh, 16 * k), feet + 0.5 * k, d.p[1] + 0.4 * k);
   if (!wall || wall.s > dh - 0.5) return null;

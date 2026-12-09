@@ -193,7 +193,8 @@ function throwOut(sim, cells, f, s, speed) {
   };
   for (const i of cells) w.flags[i] &= ~F_ANCHOR;
   const RB = sim.rigid;
-  if (!RB?.knockChunk || (RB.chunks?.length ?? 0) > debrisOf(w).chunks) {
+  const cap = debrisOf(w).chunks;
+  if (!RB?.knockChunk || (RB.chunks?.length ?? 0) > cap) {
     for (const i of cells) launchVoxel(w, i, vel());
     return;
   }
@@ -214,6 +215,11 @@ function throwOut(sim, cells, f, s, speed) {
         }
       }
     const v = vel();
+    // (past the tier's lumps at once: the rest of this blow as flying voxels, PLAN3 FA)
+    if ((RB.chunks?.length ?? 0) >= cap) {
+      for (const j of lump) launchVoxel(w, j, v);
+      continue;
+    }
     RB.knockChunk(lump, v, [(rnd() - 0.5) * 3, (rnd() - 0.5) * 3, (rnd() - 0.5) * 3]);
   }
 }

@@ -48,7 +48,7 @@ import { stateOf, markDamaged } from './collapseMarks.js';
  *   buriedUnder(w, e)            the rubble voxels in his body's room
  *   digOut(sim, e, n)            n pieces off him
  */
-export const COLLAPSE = { every: 0.4, window: 4, wallK: 0.012, sag: 0.4, crush: 0.45, footMin: 0.5, bury: 0.05, digEvery: 0.7, maxCells: 250000, life: 6, char: 0.8 };
+export const COLLAPSE = { every: 0.4, window: 4, wallK: 0.012, sag: 0.4, crush: 0.45, footMin: 0.5, bury: 0.05, digEvery: 0.7, maxCells: 250000, life: 6, char: 0.9 };
 /**
  * How far each material spans with nothing under it (m). Concrete by its depth too (depth: the
  * member's height, m): a slab or a beam spans ~20 times its depth (an office's 0.25 m floor 5 m,

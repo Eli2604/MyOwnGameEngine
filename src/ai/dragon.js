@@ -971,7 +971,7 @@ export class DragonAI {
     else if (d.state === 'flee' && d.health > d.maxHealth * 0.6) d.state = 'rest';
     const T = d.target;
     // (attacking what its route tells it to, a wall, a gate: it keeps at it; whoever comes within its reach it takes)
-    const ordered = (d.state === 'route' || (d.breach && d.legDid === d.leg)) && d.mode === 'ground' && attackLeg(d) && T && (Math.hypot(T.p[0] - d.p[0], T.p[2] - d.p[2]) > 4 * k || Math.abs(T.p[1] - d.p[1]) > 2 * k);
+    const ordered = (d.state === 'route' || (d.breach && d.legDid === d.leg)) && d.mode === 'ground' && attackLeg(d) && T && (Math.hypot(T.p[0] - d.p[0], T.p[2] - d.p[2]) > 4 * k || Math.abs(T.p[1] - (d.p[1] - clearance(0, k, 0))) > 1.2 * k);
     if (ordered && d.state === 'hunt') d.state = 'route';
     if (T && !ordered && d.state !== 'devour' && d.state !== 'flee' && d.state !== 'snatch' && d.state !== 'fight' && (d.sated <= 0 || d.anger > 0)) d.state = 'hunt';
     if (d.state === 'hunt' && (!T || (d.sated > 0 && d.anger <= 0))) {

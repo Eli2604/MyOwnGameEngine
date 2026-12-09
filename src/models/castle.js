@@ -31,9 +31,11 @@ export default {
     roofs: { value: true, label: 'Wooden roofs on the corner towers' },
     well: { value: true, label: 'A well in the courtyard (off where a pond is: models/castleCourt.js)' },
     foundation: { value: 3, min: 0, max: 8, step: 0.1, label: 'Foundations into the ground (m)' },
-    // (off: its masonry stands by its own weight, so what is breached, undermined or knocked off it
-    // falls: a siege, the dragon at its walls (ai/dragonWalls.js); on: it stands whatever is done to it)
-    anchored: { value: true, label: 'Its stone fixed (off: a breached wall comes down by its load)' },
+    // (off: the curtain walls, their battlements and the stairs stand by their own weight, so what is
+    // breached, undermined or knocked off them falls: a siege, the dragon at its walls
+    // (ai/dragonWalls.js); on: they stand whatever is done to them. The towers, the gatehouse and
+    // the keep are fixed either way)
+    anchored: { value: true, label: 'Its curtain walls’ stone fixed (off: a breached wall comes down by its load)' },
     hoarding: { value: 0, min: 0, max: 20, step: 0.5, label: 'Timber hoarding on the south wall, from its east tower (m; a covered gallery of boards out over the wall’s foot: it burns)' },
   },
   build(p, { h }) {
@@ -47,6 +49,8 @@ export default {
     const prims = [];
     const stone = { material: 'stone', color: [0.56, 0.54, 0.5], variation: 0.14, anchored: p.anchored !== false };
     const dark = { ...stone, color: [0.48, 0.46, 0.42] };
+    // (the towers, the gatehouse and the keep stay fixed: their vaults and floors are not voxels)
+    const fixed = { ...stone, anchored: true };
     const oak = { material: 'oak', color: [0.4, 0.28, 0.16], variation: 0.1 };
     const timber = { material: 'wood', color: [0.5, 0.36, 0.22], variation: 0.12 };
     const shingle = { material: 'shingles', color: [0.33, 0.24, 0.17], variation: 0.12 };
@@ -83,9 +87,10 @@ export default {
     if (p.hoarding > 0) {
       const hx1 = W - p.towerRadius - 0.4, hx0 = Math.max(-W + p.towerRadius + 0.4, hx1 - p.hoarding);
       const out = 1.1, t = Math.max(h, 0.15);
-      // (boards of 5 cm, shingles of 3: a voxel's share of them, so they burn through as boards do)
-      const board = { ...timber, density: Math.min(1, 0.05 / t) }, thin = { ...shingle, density: Math.min(1, 0.03 / t) };
-      const beam = { ...oak, density: Math.min(1, (0.2 / t) ** 2) };
+      // (boards of an inch, shingles of a centimetre, posts and put-logs 15 cm square: a voxel's
+      // share of them, so they burn through as boards and shingles do, in minutes, not as logs)
+      const board = { ...timber, density: Math.min(1, 0.025 / t) }, thin = { ...shingle, density: Math.min(1, 0.01 / t) };
+      const beam = { ...oak, density: Math.min(1, (0.15 / t) ** 2) };
       const step = (hx1 - hx0) / Math.max(1, Math.round((hx1 - hx0) / 1.4));
       const lay = Math.max(h, 0.18);
       const roofTop = (z) => Hw + 2.5 - (Math.max(0, z - (D - 0.5)) / (out + 0.5)) * 0.8;
@@ -113,7 +118,7 @@ export default {
     for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       const cx = sx * W;
       const cz = sz * D;
-      prims.push({ shape: 'cylinder', a: [cx, base, cz], b: [cx, Ht, cz], r: R, ...stone });
+      prims.push({ shape: 'cylinder', a: [cx, base, cz], b: [cx, Ht, cz], r: R, ...fixed });
       prims.push({ shape: 'cylinder', a: [cx, 0, cz], b: [cx, Ht - 0.6, cz], r: R - 0.7, ...stone, mode: 'carve' });
       // its door, on the courtyard side (diagonally in), and a slit
       const dx = -sx * (R - 0.35);
@@ -138,7 +143,7 @@ export default {
     const gx0 = -W - 1.5;
     const gx1 = -W + T + 1.2;
     const Hg = Hw + 2.5;
-    box(gx0, base, -gw - 3, gx1, Hg, gw + 3, stone);
+    box(gx0, base, -gw - 3, gx1, Hg, gw + 3, fixed);
     carve(gx0 - 0.1, 0, -gw, gx1 + 0.1, gh, gw); // the passage
     carve(gx0 + 0.6, gh + 0.4, -gw - 2.4, gx1 - 0.6, Hg - 0.4, gw + 2.4); // the room over it (the winch)
     carve(gx1 - 0.6, gh + 0.4, -0.6, gx1 + 0.1, gh + 2.6, 0.6); // its door onto the wall-walk side
@@ -161,7 +166,7 @@ export default {
       const k0 = [W - T - 7.5, -D + T];
       const k1 = [W - T, -D + T + 7.5];
       const Hk = p.keepHeight;
-      box(k0[0], base, k0[1], k1[0], Hk, k1[1], stone);
+      box(k0[0], base, k0[1], k1[0], Hk, k1[1], fixed);
       carve(k0[0] + 1, 0, k0[1] + 1, k1[0] - 1, Hk - 0.8, k1[1] - 1);
       for (const y of [Hk / 3, (2 * Hk) / 3]) box(k0[0] + 1, y - 0.25, k0[1] + 1, k1[0] - 1, y, k1[1] - 1, timber); // timber floors
       carve((k0[0] + k1[0]) / 2 - 0.6, 0, k1[1] - 1.1, (k0[0] + k1[0]) / 2 + 0.6, 2.4, k1[1] + 0.1); // the door, to the courtyard
