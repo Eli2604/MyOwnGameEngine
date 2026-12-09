@@ -60,7 +60,7 @@
   <body>
     <header>
       <h1>Help</h1>
-      <nav aria-label="Pages"><a href="./showcase.html" data-page>◀ Showcase</a><a href="./?mode=edit" data-page>Open the editor</a><a href="./?scenario=fantasy&amp;walk=1" data-page>Play: the Fantasy world</a></nav>
+      <nav aria-label="Pages"><a href="./showcase.html" data-page>◀ Showcase</a><a href="./?mode=edit" data-page>Open the editor</a><a href="./?project=fantasy&amp;walk=1" data-page>Play: the Fantasy world</a></nav>
       <button id="close" type="button" title="Close the help (Esc, F1)">✕ Close</button>
     </header>
     <main>
@@ -238,7 +238,7 @@
           <li><b>Tools</b> (click on something; dragging still turns the camera): Inspect (its material, temperatures, fuel, moisture), Ignite (a lighter), the fire torch (hold the left button), a hand grenade (thrown to where you click, 2.5 s), open or close a door, remove oxygen (floods a closed space with inert gas), a water bucket, a fire extinguisher (hold to spray: water, foam, CO2 or powder, each with its capacity and reach, and a refill).</li>
           <li><kbd data-action="info">F2</kbd> shows or hides the scene's information pane. In a scene of several places, <i>Scene objects › Zone</i> takes you to any of them.</li>
         </ul>
-        <div class="links"><a href="./?scenario=fantasy">Play the Fantasy world</a></div>
+        <div class="links"><a href="./?project=fantasy">Play the Fantasy world</a></div>
       </article>
       <article class="topic" id="editor-edit">
         <h3>✎ Edit world</h3>
@@ -284,7 +284,7 @@
           <li>The films: <b>▶ Play intro</b> (<a href="#intro">the intro</a>), <b>▶ Play the office raid</b> (<a href="#officeMovie">the office raid</a>) and <b>▶ Play the spell hall</b> (<a href="#spellHall">every spell, one by one</a>).</li>
           <li><a href="#editor-filmPane">🗂 The film pane</a> lists it all; <a href="#editor-filmScript">the script lane</a> under the clips says what happens.</li>
         </ul>
-        <div class="links"><a href="./?scenario=suvTrack&amp;mode=edit">The filmed test track</a></div>
+        <div class="links"><a href="./?project=suvTrack&amp;as=edit">The filmed test track</a></div>
       </article>
       <article class="topic" id="editor-filmPane">
         <h3>🗂 The film pane: sequences, shots and the script</h3>
@@ -307,8 +307,8 @@
           <li>Its <b>actions</b>: someone says a line, walks or runs to points, stands somewhere, boards or leaves a vehicle, fires, plays a clip; an object spawned or removed; an effect (an explosion, a fire, a spell); the weather, the time of day; a sound or music cue; a caption; wait until…, after a while, set a flag, a mark.</li>
           <li>▶ Play movie plays the script with the clips, on the place's own agents (taken by name, given back at the end). The intro and the office raid are scripts too, their files the source; what is their own code is named in them (⚙).</li>
         </ul>
-        <div class="links"><a href="./?scene=officeMovie">The office raid from its file</a><a href="./?scene=intro">The intro from its file</a></div>
-        <p class="src">src/cinema/filmScript.js · src/cinema/scriptPlayer.js · public/scenes/officeMovie.scene.json · public/scenes/intro.scene.json</p>
+        <div class="links"><a href="./?project=officeMovie">The office raid from its file</a><a href="./?project=intro">The intro from its file</a></div>
+        <p class="src">src/cinema/filmScript.js · src/cinema/scriptPlayer.js · public/examples/officeMovie/officeMovie.scene.json · public/examples/intro/intro.scene.json</p>
       </article>
       <article class="topic" id="editor-filmLooks">
         <h3>🎞 Film looks, drawn styles and lens effects</h3>
@@ -323,7 +323,7 @@
           <li><b>In Play:</b> the game menu's <b>Graphics</b> has a <b>look</b> over your own view, and <b>lens flare</b>, <b>motion blur</b> and <b>depth of field</b> (focused on what is in the middle).</li>
           <li><b>Quality:</b> each costs a pass or two over the frame; the tiers keep them light (fewer samples, the outlines from the colour only, fewer flaring lights, no depth of field on lowest).</li>
         </ul>
-        <div class="links"><a href="./?scene=suvTrack&amp;as=movie">The test track's movie</a><a href="./?scenario=suvTrack&amp;mode=edit">The filmed test track</a></div>
+        <div class="links"><a href="./?project=suvTrack&amp;as=movie">The test track's movie</a><a href="./?project=suvTrack&amp;as=edit">The filmed test track</a></div>
         <p class="src">src/cinema/filmStyles.js · src/cinema/filmLook.js · src/cinema/look.js · src/render/filmStylePass.js · src/render/cinePost.js · src/cinema/director.js</p>
       </article>
       <article class="topic" id="editor-voices">
@@ -338,25 +338,33 @@
           <li><b>Saved:</b> with the agent in the library, in the squads and groups placed, and in scene files. Agents and files from before have no voice set: theirs comes from the body.</li>
           <li><b>Quality:</b> each cry is made once and kept; a far one is made more simply; only a few sound at once (more on the higher tiers), a quiet one giving way to a loud one.</li>
         </ul>
-        <div class="links"><a href="./?scenario=windowEntry">The window entry (a fire team calling)</a><a href="./?mode=rig&amp;tab=agent">Rig › Agent</a></div>
+        <div class="links"><a href="./?project=windowEntry">The window entry (a fire team calling)</a><a href="./?mode=rig&amp;tab=agent">Rig › Agent</a></div>
         <p class="src">src/audio/voice.js · src/audio/sound.js (vocal) · src/audio/radio.js · src/rig/agentPanel.js · src/ai/agents.js · src/ui/settings.js</p>
       </article>
       <article class="topic" id="editor-files">
-        <h3>Scene files: opened, played as a place, played as a movie, edited</h3>
-        <p class="lede">Every scene is a file you can open, play, watch as a movie or edit, and save as your own.</p>
+        <h3>Projects: the examples and your own, opened, played as a place, played as a movie, edited</h3>
+        <p class="lede">Every scene is in a project, a folder you open, play, watch as a movie or edit, and save as your own; the examples are such projects.</p>
         <h4>What it does</h4>
-        <p>Every scene is a data file now (public/scenes/*.scene.json: the engine's models, the weather, the terrain, the film cameras and the movie, no code of its own). A file says how it starts, and opens any of three ways: played as a place (walking in it or watching), its movie played, or opened to edit. In the editor, 🌍 Scene ▾ › File: New, Open (or drop a file on the page), Open example, Save, Save as, Bake (its start built ahead: opened again it starts from it), and how the file starts.</p>
-        <h4>The Scene picker</h4>
+        <p>A project is a folder: its <b>project.json</b> (its title, description, category, thumbnail and the scene it starts with, and how), its scene file(s) (<code>*.scene.json</code>: the engine's models, the weather, the terrain, the film cameras and the movie, no code of its own), its own library (<b>library.json</b>: the agents, groups, stories, clips and their sounds it uses), the models it imported (<b>models.json</b>) and its bake. A scene opens any of three ways: played as a place (walking in it or watching), its movie played, or opened to edit.</p>
+        <p>The examples are such projects, one per built-in scene, in <code>public/examples/&lt;name&gt;/</code>: the showcase's cards open them, and so does the editor's Open dialog. Nothing in the editor's menus lists scenes: you open a project.</p>
+        <h4>The Open dialog</h4>
         <ul>
-        <li><b>🌍 Scene ▾</b> in the top bar: File (New, Open, Open example, Save, Save as, Bake, how the file starts), what you saved in this browser and its version history, export / import JSON, a new empty scene, and every built-in scene.</li>
-        <li>A file dropped on the page opens it.</li>
+        <li><b>File › Open…</b> (<kbd>Ctrl</kbd>+<kbd>O</kbd>, or 📂 Open… in the Play panel): <b>Examples</b>, a card each with its thumbnail and description, by the showcase's categories, with a search; a card opens its project as it starts, or ▶ Play, 🚶 Walk in, 🎬 Movie, ✎ Edit.</li>
+        <li><b>On this computer</b>: 📁 Open a project folder… (the browser's folder dialog in Chrome and Edge, and then Save writes back into it; elsewhere a folder upload, read only) or 📄 Open a scene file… (and its .bake with it). A file dropped on the page opens too.</li>
+        </ul>
+        <h4>Saving</h4>
+        <ul>
+        <li><b>Save</b> writes the project back into its folder (project.json, the scene file, library.json, models.json, the bake), or into the scene file it came from.</li>
+        <li><b>Save as…</b> makes a new project: choose (or make) an empty folder. An example saved as becomes a project of your own. Where the browser cannot write a folder, the scene file is downloaded (a project of one file: its library inside).</li>
+        <li><b>Export scene file…</b>: the scene file alone. <b>Bake</b>: its start built ahead (opened again it starts from it). <b>Starts as</b>: how the file starts.</li>
+        <li><b>🌍 Scene ▾</b> in the top bar also has what you saved in this browser and its version history.</li>
         </ul>
         <h4>Keys</h4>
-        <p class="keys"><kbd>Ctrl</kbd>+<kbd>S</kbd> save, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> save as, <kbd>Ctrl</kbd>+<kbd>O</kbd> open. A • before the scene's name: unsaved changes.</p>
+        <p class="keys"><kbd>Ctrl</kbd>+<kbd>S</kbd> save, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> save as, <kbd>Ctrl</kbd>+<kbd>O</kbd> open. A • before the scene's name: unsaved changes. Links: <code>?project=&lt;name&gt;</code> (and <code>&amp;as=movie|edit</code>, <code>&amp;walk=1</code>) opens an example; an old <code>?scene=&lt;name&gt;</code> opens the example that holds it.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scene=suvTrack">The test track as a place</a><a href="./?scene=suvTrack&amp;as=movie">As a movie</a><a href="./?scene=suvTrack&amp;as=edit">To edit</a><a href="./?scene=intro">The intro (a movie)</a><a href="./?scene=temple&amp;walk=1">The temple, walking</a><a href="./showcase.html#editor-files">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=suvTrack">The test track as a place</a><a href="./?project=suvTrack&amp;as=movie">As a movie</a><a href="./?project=suvTrack&amp;as=edit">To edit</a><a href="./?project=intro">The intro (a movie)</a><a href="./?project=temple&amp;walk=1">The temple, walking</a><a href="./showcase.html#editor-files">Its card in the showcase</a></div>
         <h4>Source files</h4>
-        <p class="src">editor/sceneFile.js · editor/fileMenu.js · sim/bake.js · scripts/scenes.mjs · public/scenes/</p>
+        <p class="src">editor/project.js · editor/openDialog.js · editor/sceneFile.js · editor/fileMenu.js · sim/bake.js · scripts/scenes.mjs · public/examples/</p>
       </article>
       <article class="topic" id="editor-rig">
         <h3>The Rig: agents, the skill tree, the animations and their editor</h3>
@@ -454,7 +462,7 @@
         <h4>How to try it</h4>
         <p class="keys">Wait for it to stop, <kbd>E</kbd> at the driver's door, <kbd>W</kbd><kbd>S</kbd><kbd>A</kbd><kbd>D</kbd>. The vehicle's properties: Crew at the start, Seat belts. 🎬 Movie › ▶ Play movie; Edit world › the SUV › Route › 🎬 Film this route.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=suvTrack">Watch</a><a href="./?scenario=suvTrack&amp;walk=1">Walk in and drive</a><a href="./?scenario=suvTrack&amp;mode=edit">Its route in Edit world</a><a href="./showcase.html#suvTrack">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=suvTrack">Watch</a><a href="./?project=suvTrack&amp;walk=1">Walk in and drive</a><a href="./?project=suvTrack&amp;as=edit">Its route in Edit world</a><a href="./showcase.html#suvTrack">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/suvDynamics.js · sim/suvParts.js · sim/crashDeform.js · sim/crashGlass.js · sim/occupants.js · sim/bodyRagdoll.js · sim/injury.js · render/crashDamage.js · render/cars.js · cinema/routeFilm.js</p>
       </article>
@@ -466,7 +474,7 @@
         <h4>How to try it</h4>
         <p class="keys"><kbd>E</kbd> by the spare bike, <kbd>W</kbd><kbd>S</kbd> throttle / brake, <kbd>A</kbd><kbd>D</kbd> lean, <kbd>Space</kbd> hop (held: wheelie), click: fire one-handed.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=motocross">Watch</a><a href="./?scenario=motocross&amp;walk=1">Walk in</a><a href="./showcase.html#motocross">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=motocross">Watch</a><a href="./?project=motocross&amp;walk=1">Walk in</a><a href="./showcase.html#motocross">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/bikeDynamics.js · ai/riding.js · rig/motorcycleMesh.js · walk/bikeRide.js</p>
       </article>
@@ -478,7 +486,7 @@
         <h4>How to try it</h4>
         <p class="keys"><kbd>E</kbd> at the tank or the truck; <kbd>W</kbd><kbd>S</kbd> <kbd>A</kbd><kbd>D</kbd> drive (the tank turns on the spot), <kbd>J</kbd><kbd>L</kbd> turret or pod, <kbd>I</kbd><kbd>K</kbd> gun, <kbd>Space</kbd> fire. 🎬 Movie › ▶ Play movie.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=armourRange">Watch</a><a href="./?scenario=armourRange&amp;walk=1">Walk in</a><a href="./showcase.html#armourRange">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=armourRange">Watch</a><a href="./?project=armourRange&amp;walk=1">Walk in</a><a href="./showcase.html#armourRange">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/tankDynamics.js · sim/tankGun.js · sim/launchers.js · rig/tankMesh.js · render/tankFx.js · rig/rocketTruckMesh.js</p>
       </article>
@@ -490,7 +498,7 @@
         <h4>How to try it</h4>
         <p class="keys">Walk in and shoot (click): rounds come off the steel at you too.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=ricochet">Watch</a><a href="./?scenario=ricochet&amp;walk=1">Walk in</a><a href="./showcase.html#ricochet">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=ricochet">Watch</a><a href="./?project=ricochet&amp;walk=1">Walk in</a><a href="./showcase.html#ricochet">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/ballistics.js · sim/wounds.js · sim/gunRest.js · render/impactFx.js · audio/physics.js ricochetWhine, bulletStrike</p>
       </article>
@@ -503,7 +511,7 @@
         <h4>How to try it</h4>
         <p class="keys">Scene params: frost (auto, light, heavy, none), snowOnCar, engine, heater, rearHeat, screenwash, clearGlass.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=winterMorning">Watch</a><a href="./?scenario=winterMorning&amp;walk=1">Walk in</a><a href="./showcase.html#winterMorning">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=winterMorning">Watch</a><a href="./?project=winterMorning&amp;walk=1">Walk in</a><a href="./showcase.html#winterMorning">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/carWinter.js · sim/exhaust.js · render/carWinter.js · render/frostCrystals.js · render/carShape.js · models/garage.js</p>
       </article>
@@ -516,7 +524,7 @@
         <h4>How to try it</h4>
         <p class="keys">Yours, on snow chains, at the start: <kbd>E</kbd> at the driver’s door, <kbd>W</kbd><kbd>S</kbd><kbd>A</kbd><kbd>D</kbd>. Weather › Wind: a gale (30 m/s) blows the van over; Temperature: below −2 °C the whole road freezes.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=winterPass">Watch</a><a href="./?scenario=winterPass&amp;walk=1">Walk in and drive</a><a href="./showcase.html#winterPass">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=winterPass">Watch</a><a href="./?project=winterPass&amp;walk=1">Walk in and drive</a><a href="./showcase.html#winterPass">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/groundContact.js · sim/roadIce.js · sim/carWind.js · sim/carPhysics.js · ai/carDriver.js</p>
       </article>
@@ -533,7 +541,7 @@
         <h4>How to try it</h4>
         <p class="keys">Walk in (or in by its door from the city's avenue), walk to a wall, <kbd>E</kbd>; <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> climb, <kbd>Space</kbd> dyno, <kbd>Q</kbd> shake out, <kbd>X</kbd> let go. <kbd>H</kbd> third person on foot. The <b>🧗 Routes</b> toggle shows the routes they read.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=crag">Watch</a><a href="./?scenario=crag&amp;walk=1">Walk in</a><a href="./?scenario=city">The city (its door on the main avenue)</a><a href="./showcase.html#crag">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=crag">Watch</a><a href="./?project=crag&amp;walk=1">Walk in</a><a href="./?project=city">The city (its door on the main avenue)</a><a href="./showcase.html#crag">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">models/climbGym.js · sim/climbGym.js · render/climbGym.js · render/climbGymWall.js · models/climbRock.js · ai/climb.js · ai/climbTech.js · ai/climbPlan.js · ai/climbAI.js · walk/rockClimb.js</p>
       </article>
@@ -545,7 +553,7 @@
         <h4>How to try it</h4>
         <p class="keys">The <b>🧗 Routes</b> toggle: in the editor's Scene tools, or in the Rig's bar (one setting). Open the climbing gym and watch.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=crag">The climbing gym</a><a href="#crag">Climbing gym: bouldering, ropes and a bar</a></div>
+        <div class="links"><a href="./?project=crag">The climbing gym</a><a href="#crag">Climbing gym: bouldering, ropes and a bar</a></div>
         <h4>Source files</h4>
         <p class="src">ai/climbPlan.js · ai/climbPlan.worker.js · ai/climbTech.js · render/climbRoute.js · ui/routeToggle.js</p>
       </article>
@@ -557,7 +565,7 @@
         <h4>How to try it</h4>
         <p class="keys">🎬 Movie › ▶ Play movie (or <b>Watch the film</b>): the three fights cut together with captions. Walk in among them (<kbd data-action="forward">W</kbd> and the mouse). In the editor’s 👥 Groups make a <b>Cohort</b> or a <b>Horse</b> troop, pick its formation (Testudo, Shield wall, Phalanx, Pike square, Cantabrian circle, Archers in line) and the <b>Drill</b> behaviour (its first order, the next, after how long); its men’s drill is their skill tree’s <b>Drill</b> (Rig › Skills). Place a <b>Formation</b> object in Edit world for its own settings (how many, drill: raw … veteran, its orders, its target).</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scene=battleFormations&amp;as=movie">Watch the film</a><a href="./?scenario=battleFormations">Watch</a><a href="./?scenario=battleFormations&amp;walk=1">Walk in</a><a href="./showcase.html#battleFormations">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=battleFormations&amp;as=movie">Watch the film</a><a href="./?project=battleFormations">Watch</a><a href="./?project=battleFormations&amp;walk=1">Walk in</a><a href="./showcase.html#battleFormations">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">ai/formations.js · sim/formations.js · models/formation.js · ai/groups.js · ai/groupBehaviour.js · sim/ballistics.js · sim/mounts.js · sim/flung.js · operator/rig.js</p>
       </article>
@@ -569,7 +577,7 @@
         <h4>How to try it</h4>
         <p class="keys">Walk in, <kbd>Y</kbd>: x-ray (bones), echo (vessels), off. Look back at your trail.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=arena">Watch</a><a href="./?scenario=arena&amp;walk=1">Walk in</a><a href="./showcase.html#arena">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=arena">Watch</a><a href="./?project=arena&amp;walk=1">Walk in</a><a href="./showcase.html#arena">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">ai/archetypes.js · sim/anatomy.js · sim/physiology.js · operator/rig.js · sim/trails.js · render/grassFur.js</p>
       </article>
@@ -581,7 +589,7 @@
         <h4>How to try it</h4>
         <p class="keys">Walk in, <kbd>B</kbd>: throw a man yourself; an unarmed soldier's throw sends you flying too.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=dojo">Watch</a><a href="./?scenario=dojo&amp;walk=1">Walk in</a><a href="./showcase.html#dojo">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=dojo">Watch</a><a href="./?project=dojo&amp;walk=1">Walk in</a><a href="./showcase.html#dojo">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">ai/thrown.js · sim/thrown.js · models/throwPair.js · operator/ragdoll.js</p>
       </article>
@@ -591,7 +599,7 @@
         <h4>What you’ll see</h4>
         <p>A red team lies hidden behind a hedge over the road; a blue patrol walks in; "ambush, ambush, fire!". The blue headset cameras stream to the command, which tells the other blue team on the radio.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=ambushValley">Watch</a><a href="./showcase.html#ambushValley">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=ambushValley">Watch</a><a href="./showcase.html#ambushValley">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">ai/ambush.js · ai/squadSkills.js · ai/intel.js</p>
       </article>
@@ -603,7 +611,7 @@
         <h4>How to try it</h4>
         <p class="keys">Behind an unaware guard: <kbd>G</kbd> takedown. <kbd>3</kbd> again and again: frag, tear gas, smoke, a stone. <kbd>M</kbd> your mask.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=squadRange">Range</a><a href="./?scenario=squadRange&amp;walk=1">Range: walk in</a><a href="./?scenario=squadClash">Clash</a><a href="./showcase.html#squadRange">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=squadRange">Range</a><a href="./?project=squadRange&amp;walk=1">Range: walk in</a><a href="./?project=squadClash">Clash</a><a href="./showcase.html#squadRange">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">ai/takedown.js · ai/peek.js · ai/comms.js · sim/gas.js · audio/sound.js · audio/physics.js</p>
       </article>
@@ -615,7 +623,7 @@
         <h4>How to try it</h4>
         <p class="keys"><kbd>9</kbd> laser cutter (hold), <kbd>0</kbd> spear (click: thrust, Shift: throw), <kbd>E</kbd> at a chair: sit.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=actsYard">Acts yard</a><a href="./?scenario=actsYard&amp;walk=1">Walk in</a><a href="./showcase.html#actsYard">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=actsYard">Acts yard</a><a href="./?project=actsYard&amp;walk=1">Walk in</a><a href="./showcase.html#actsYard">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/acts.js · sim/laserCutter.js · models/actor.js · models/chair.js</p>
       </article>
@@ -628,7 +636,7 @@
         <h4>How to try it</h4>
         <p class="keys">Walk in: barge into things; <kbd>3</kbd> a grenade; the fire tool on the sofa.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=furnishedHouse">The house</a><a href="./?scenario=furnishedHouse&amp;walk=1">Walk in</a><a href="./showcase.html#furnishedHouse">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=furnishedHouse">The house</a><a href="./?project=furnishedHouse&amp;walk=1">Walk in</a><a href="./showcase.html#furnishedHouse">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/furniture.js · sim/farRadiation.js · models/furniturePieces.js · models/furnishedHouse.js · render/furniture.js · city/furnish.js</p>
       </article>
@@ -640,7 +648,7 @@
         <h4>How to try it</h4>
         <p class="keys">Edit world › Patrols: each squad's path (hold till a time, halt), the boat's route.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=riverPatrol">River patrols</a><a href="./?scenario=riverPatrol&amp;walk=1">Walk in</a><a href="./showcase.html#riverPatrol">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=riverPatrol">River patrols</a><a href="./?project=riverPatrol&amp;walk=1">Walk in</a><a href="./showcase.html#riverPatrol">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">src/fantasyWorld.js · sim/boatPatrol.js · ai/patrol.js · sim/dogs.js · models/riverCamp.js</p>
       </article>
@@ -652,7 +660,7 @@
         <h4>How to try it</h4>
         <p class="keys">Edit world › the squad › Window entry: breaker or swing.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=windowEntry">At dusk</a><a href="./?scenario=windowEntryNight">At night: the swing, flares</a><a href="./?scenario=windowEntry&amp;walk=1">Walk in</a><a href="./showcase.html#windowEntry">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=windowEntry">At dusk</a><a href="./?project=windowEntryNight">At night: the swing, flares</a><a href="./?project=windowEntry&amp;walk=1">Walk in</a><a href="./showcase.html#windowEntry">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">ai/windowEntry.js · ai/rope.js · ai/blockedWay.js · ai/laserMark.js · sim/signalFlares.js · render/soldierFx.js · models/officeShell.js</p>
       </article>
@@ -665,7 +673,7 @@
         <h4>How to try it</h4>
         <p class="keys">Kill a camera: shoot it (one round for a plain one, more for a vandal-proof dome; the armoured one shrugs off rifle rounds), cut its cable, switch the cabinet off, cut its main cable, put a charge in it, wreck the servers.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=surveilPost">Watch</a><a href="./?scenario=surveilPost&amp;walk=1">Walk in</a><a href="./showcase.html#surveilPost">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=surveilPost">Watch</a><a href="./?project=surveilPost&amp;walk=1">Walk in</a><a href="./showcase.html#surveilPost">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/surveil.js · ai/reflect.js · ai/glass.js · ai/darken.js · sim/lights.js · render/surveil.js · models/surveillance.js</p>
       </article>
@@ -694,7 +702,7 @@
         <h4>How to try it</h4>
         <p class="keys"><kbd>P</kbd> held (gamepad R3). Edit world › Dog: breed, skills (tracking, hunting, guarding, search), its squad.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=k9&amp;walk=1">Walk in</a><a href="./?scenario=k9">Overview</a><a href="./showcase.html#k9">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=k9&amp;walk=1">Walk in</a><a href="./?project=k9">Overview</a><a href="./showcase.html#k9">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/dogs.js · render/dogs.js · models/dog.js · sim/focus.js · render/anatomyVision.js</p>
       </article>
@@ -707,7 +715,7 @@
         <h4>How to try it</h4>
         <p class="keys"><kbd>2</kbd> the fire torch (hold the left button), <kbd>Z</kbd> shout, <kbd>7</kbd> the rifle. Edit world › Animal: species, coat, how many, range, Hunts, Hunger; the birds: Aloft.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=wildlife&amp;walk=1">Walk in</a><a href="./?scenario=wildlife">Overview</a><a href="./showcase.html#wildlife">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=wildlife&amp;walk=1">Walk in</a><a href="./?project=wildlife">Overview</a><a href="./showcase.html#wildlife">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/animals.js · sim/fear.js · render/animals.js · models/animal.js</p>
       </article>
@@ -720,7 +728,7 @@
         <h4>How to try it</h4>
         <p class="keys"><kbd>E</kbd> by the saddled horse: up; <kbd>W</kbd>/<kbd>S</kbd> a gait up / down, <kbd>A</kbd>/<kbd>D</kbd> the reins, <kbd>V</kbd> view, <kbd>E</kbd> get down. Edit world › Animal: species, coat, Males, Saddled.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=pasture&amp;walk=1">Walk in</a><a href="./?scenario=pasture">Overview</a><a href="./?scenario=greatForest">The great forest</a><a href="./showcase.html#pasture">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=pasture&amp;walk=1">Walk in</a><a href="./?project=pasture">Overview</a><a href="./?project=greatForest">The great forest</a><a href="./showcase.html#pasture">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">render/beasts.js · sim/herds.js · sim/mounts.js · models/cavalry.js · ai/riding.js · walk/horseRide.js · models/animal.js</p>
       </article>
@@ -733,7 +741,7 @@
         <h4>How to try it</h4>
         <p class="keys">In deep water: <kbd>C</kbd> dives, <kbd>Space</kbd> comes up. Edit world › Sea life: kind, sharks, schools, kelp, coral, dolphins, pod size, whales.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=reef&amp;walk=1">Swim</a><a href="./?scenario=reef">Overview</a><a href="./showcase.html#reef">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=reef&amp;walk=1">Swim</a><a href="./?project=reef">Overview</a><a href="./showcase.html#reef">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/seaLife.js · sim/cetaceans.js · render/seaLife.js · render/cetaceans.js · models/seaLife.js</p>
       </article>
@@ -746,7 +754,7 @@
         <h4>How to try it</h4>
         <p class="keys">Graphics › Quality: how fine the sculpt and the coat.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=apeGlade">Watch</a><a href="./?scenario=apeGlade&amp;walk=1">Walk in</a><a href="./creatures.html">Creatures lab</a><a href="./creatures.html?show=fish&amp;hunt=1">The bait ball</a><a href="./showcase.html#apeGlade">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=apeGlade">Watch</a><a href="./?project=apeGlade&amp;walk=1">Walk in</a><a href="./creatures.html">Creatures lab</a><a href="./creatures.html?show=fish&amp;hunt=1">The bait ball</a><a href="./showcase.html#apeGlade">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/apes.js · sim/waterShy.js · render/apes.js · render/apeAnatomy.js · render/apeFace.js · render/monkeys.js · render/fishLook.js · sim/fishSchool.js</p>
       </article>
@@ -756,7 +764,7 @@
         <h4>What you’ll see</h4>
         <p>A meadow on a still afternoon, a stream across it, waist deep. A flock of sheep, rabbits, a cat and a troop of macaques on its west bank; a man walks the meadow along the hedge and what he comes near moves off from him, towards the water. None goes in: at the edge each stops, looks over, calls (a bleat, a squeal, a bark) and goes along the bank. Fire a shot and they flee along it, not through it. Sheep, rabbits, cats, monkeys and apes are water-shy; deer, dogs and horses swim.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=riverBank">Watch</a><a href="./?scenario=riverBank&amp;walk=1">Walk in</a><a href="./showcase.html#riverBank">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=riverBank">Watch</a><a href="./?project=riverBank&amp;walk=1">Walk in</a><a href="./showcase.html#riverBank">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/waterShy.js · sim/animals.js · sim/monkeys.js</p>
       </article>
@@ -776,7 +784,7 @@
         <h4>How to try it</h4>
         <p class="keys">Graphics › Quality (ultra … lowest, auto), Graphics › World surface (smooth or cubes). Signposts to the other places: <kbd>E</kbd>; the boat to the frigate: <kbd>E</kbd>; near her, <kbd>\</kbd> opens the ship's orders.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=fantasy">The village</a><a href="./?scenario=fantasy&amp;walk=1">Walk in</a><a href="./?scenario=frigate">The frigate</a><a href="./?scenario=fantasy&amp;zone=castle">The castle</a><a href="./?scenario=feast">The king's feast</a><a href="./showcase.html#fantasy">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=fantasy">The village</a><a href="./?project=fantasy&amp;walk=1">Walk in</a><a href="./?project=frigate">The frigate</a><a href="./?scenario=fantasy&amp;zone=castle">The castle</a><a href="./?project=feast">The king's feast</a><a href="./showcase.html#fantasy">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">models/castleCourt.js · sim/castleCourt.js · models/greatHall.js · sim/feast.js · render/greatHall.js · render/castleCourt.js · render/worldSurface.js · render/mesher.js · render/pbr.js · render/pbrBake.js · render/post.js · render/quality.js · src/voyage/ · models/voyage.js</p>
       </article>
@@ -788,7 +796,7 @@
         <h4>How to try it</h4>
         <p class="keys">On foot: <kbd>U</kbd> next spell, <kbd>I</kbd> cast. Edit world › add › Spider web.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=temple">Temple</a><a href="./?scenario=temple&amp;walk=1">Walk in</a><a href="./showcase.html#temple">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=temple">Temple</a><a href="./?project=temple&amp;walk=1">Walk in</a><a href="./showcase.html#temple">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">models/temple.js · sim/airPressure.js · sim/webs.js · models/spiderWeb.js · ai/magic.js · ai/telekinesis.js</p>
       </article>
@@ -798,7 +806,7 @@
         <h4>What you’ll see</h4>
         <p>In the Fantasy world, on the siege field under the north hills (a path up from the village): two men haul the arm down on the windlass, one carries a bolt from the pile and loads it, one lights its head at the brazier, the commander calls "Loose!" and one cuts the release. The springs swing the arm, the bolt leaves at its release angle and arcs down the slope to set the palisade burning.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=catapult">Siege field</a><a href="./?scenario=catapult&amp;walk=1">Walk in</a><a href="./showcase.html#catapult">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=catapult">Siege field</a><a href="./?project=catapult&amp;walk=1">Walk in</a><a href="./showcase.html#catapult">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">models/catapult.js · sim/catapult.js · render/catapult.js</p>
       </article>
@@ -812,7 +820,7 @@
         <h4>How to try it</h4>
         <p class="keys"><kbd>0</kbd> twice: the machete, click to cut. <kbd>C</kbd> to crouch. Edit world › Terrain › an area › Vegetation.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=greatForest">Great forest</a><a href="./?scenario=greatForest&amp;walk=1">Walk in</a><a href="./?scenario=greatForest&amp;cam=24.6,4.6,49.6&amp;look=22.8,5.2,48.3">Among the trunks</a><a href="./showcase.html#greatForest">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=greatForest">Great forest</a><a href="./?project=greatForest&amp;walk=1">Walk in</a><a href="./?scenario=greatForest&amp;cam=24.6,4.6,49.6&amp;look=22.8,5.2,48.3">Among the trunks</a><a href="./showcase.html#greatForest">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">src/fantasyWorld.js · models/vegetation.js · models/treeKinds.js · sim/undergrowth.js · sim/wading.js · render/forestFloor.js · render/trees.js · render/mesher.js · render/weatherZones.js</p>
       </article>
@@ -825,7 +833,7 @@
         <h4>How to try it</h4>
         <p class="keys"><kbd>2</kbd> the fire torch, <kbd>7</kbd> the rifle. Edit world › Giant spider: its span, its web, its cocoons; › Monkeys: kind, how many, range.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=spiderForest">Spider forest</a><a href="./?scenario=spiderForest&amp;walk=1">Walk in</a><a href="./?scenario=foggyForest">The fog valley</a><a href="./showcase.html#spiderForest">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=spiderForest">Spider forest</a><a href="./?project=spiderForest&amp;walk=1">Walk in</a><a href="./?project=foggyForest">The fog valley</a><a href="./showcase.html#spiderForest">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/giantSpider.js · render/giantSpider.js · sim/monkeys.js · render/monkeys.js · sim/forestLife.js · audio/forestSounds.js</p>
       </article>
@@ -837,7 +845,7 @@
         <h4>How to try it</h4>
         <p class="keys">From the great forest: the signpost at its west edge (<kbd>E</kbd>). Walking, you come ashore at the waystone.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=colossus">Sea colossus</a><a href="./?scenario=colossus&amp;walk=1">Walk the causeway</a><a href="./showcase.html#colossus">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=colossus">Sea colossus</a><a href="./?project=colossus&amp;walk=1">Walk the causeway</a><a href="./showcase.html#colossus">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">src/fantasyWorld.js · models/seaColossus.js · models/fantasyIsland.js · sim/waveSpray.js</p>
       </article>
@@ -854,7 +862,7 @@
         <h4>How to try it</h4>
         <p class="keys">From the village: the road down the causeway from the square's west end (signpost, <kbd>E</kbd>), or the boat at the landing stage (<kbd>E</kbd>). On board: the gangway, the ladders down to the gun deck; <kbd>E</kbd> at the entry port to go ashore. Her orders: <kbd>\</kbd> opens the panel, then <kbd>1</kbd>–<kbd>0</kbd> (set or furl all, brace, let go, weigh, quarters port or starboard, fire port or starboard, secure), <kbd>-</kbd> her routine on or off, <kbd>=</kbd> the sailing master's turn round the bay (again: home to the quay).</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=frigate">The frigate</a><a href="./?scenario=frigate&amp;walk=1">Go aboard</a><a href="./?scenario=frigate&amp;cam=11,9.1,25.6&amp;look=35,8.65,22.5">The gun deck</a><a href="./?scenario=frigate&amp;cam=5.5,14.45,27.5&amp;look=19,9.85,23.6">The upper deck</a><a href="./?scenario=frigate&amp;cam=43.1,8.7,13.8&amp;look=23.1,13,24.1">From the quay</a><a href="./?scenario=frigate&amp;cam=31.1,10.5,13.1&amp;look=15.1,8.6,5.7">The shipyard</a><a href="./showcase.html#frigate">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=frigate">The frigate</a><a href="./?project=frigate&amp;walk=1">Go aboard</a><a href="./?scenario=frigate&amp;cam=11,9.1,25.6&amp;look=35,8.65,22.5">The gun deck</a><a href="./?scenario=frigate&amp;cam=5.5,14.45,27.5&amp;look=19,9.85,23.6">The upper deck</a><a href="./?scenario=frigate&amp;cam=43.1,8.7,13.8&amp;look=23.1,13,24.1">From the quay</a><a href="./?scenario=frigate&amp;cam=31.1,10.5,13.1&amp;look=15.1,8.6,5.7">The shipyard</a><a href="./showcase.html#frigate">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">src/ship/frigateLayout.js · models/frigate.js · render/frigate.js · render/frigateHull.js · src/ship/frigateSim.js · src/ship/sails.js · src/ship/rigging.js · src/ship/anchors.js · src/ship/guns.js · src/ship/crew.js · render/frigateCrew.js · ui/frigateOrders.js · src/ship/frigatePilot.js · src/ship/frigateWorld.js · src/ship/frigateDecks.js · models/docks.js · render/docks.js · src/ship/shipyard.js · render/shipyardDrawing.js</p>
       </article>
@@ -866,7 +874,7 @@
         <p>Beaten, a captain may run for it (for the shore, or before the wind with every sail set), or, sinking, abandon her: the launch rowed off, the rest of the men swimming, the enemy taking them up as she founders and goes down. A stronger ship rams a disabled one, her stem stove into his side; alongside, the grapnels go over and her boarders cross with cutlasses and pistols to fight hand to hand on his deck until one side gives up and the prize is taken. Pirates under black colours board at odds a navy captain would not take; a ship driven onto rocks is holed and held there; a lookout who sights a monster has his captain run from it. A director (a film, a story) gives a captain his orders: flee, engage, board, ram, abandon, strike, wreck.</p>
         <p>Not yet seen in the browser: the battle and its tactics are checked by node tests only. Shot holes, torn sails and fallen masts are not drawn on a ship at sea.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=seaBattle">The sea battle</a><a href="./showcase.html#seaBattle">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=seaBattle">The sea battle</a><a href="./showcase.html#seaBattle">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">src/ship/battle.js · src/ship/tactics.js · src/ship/shipDamage.js · src/ship/nations.js · models/openSea.js · sim/injury.js · ai/melee.js · ai/swim.js</p>
       </article>
@@ -917,7 +925,7 @@
         <p>The open sea, a frigate cruising. Deep under her a gigantic octopus: a mantle of 30 m, eight arms of 63 m. It comes up beside her (the sea lifted over it and boiling white, then the mantle breaking through, its head awash and its eyes on her) and throws its arms out of the sea and over her: four round her hull (up her side, over the rail, across the deck, down the far side and under her keel), three round her masts in coils, one in the air, slapped down on the water now and then.</p>
         <p>Each arm is a chain with its own weight, drag and muscle, laid along its path on the ship as fast as it gets there; where it has come to its place it grips, and between its root and its first hold it pulls: up to 2 MN an arm, on her hull's own dynamics. It squeezes: she heels towards it, her masts go one after another, her sides are stove in and the sea comes in; then it goes straight down and she with it, her crew away in the boats and over the side. Where an arm breaks the surface or comes down on it there is spray, rings and white water. A round shot through its mantle, a blast or fire makes it flinch and let go; hurt enough, it flees. A lookout who sights it reports a monster and the captain bears away.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=kraken">The kraken</a><a href="./?scenario=krakenStorm">At night in a storm</a><a href="./showcase.html#kraken">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=kraken">The kraken</a><a href="./?project=krakenStorm">At night in a storm</a><a href="./showcase.html#kraken">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/kraken.js · render/kraken.js · models/kraken.js · src/ship/shipDamage.js · src/ship/tactics.js · render/ocean.js</p>
       </article>
@@ -930,7 +938,7 @@
         <h4>How to try it</h4>
         <p class="keys">At her helm: <kbd>W</kbd>/<kbd>S</kbd> telegraph · <kbd>A</kbd>/<kbd>D</kbd> rudder · <kbd>R</kbd>/<kbd>F</kbd> planes · <kbd>G</kbd>/<kbd>B</kbd> flood / blow · <kbd>1</kbd> surface <kbd>2</kbd> periscope depth <kbd>3</kbd> 60 m · <kbd>C</kbd> crash dive · <kbd>X</kbd> emergency blow · <kbd>Space</kbd>/<kbd>T</kbd> fire bow / stern · <kbd>V</kbd> periscope</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=submarine">The submarine</a><a href="./?scenario=submarine&amp;walk=1">Aboard her</a><a href="./showcase.html#submarine">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=submarine">The submarine</a><a href="./?project=submarine&amp;walk=1">Aboard her</a><a href="./showcase.html#submarine">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">src/sub/ · render/submarine.js · models/submarine.js · walk/subHelm.js · src/ship/shipDamage.js · render/ocean.js</p>
       </article>
@@ -942,7 +950,7 @@
         <h4>How to try it</h4>
         <p class="keys">Weather › Wind: calm it or raise it. Edit world › Rocky coast: the stack, the breakwater, the causeway.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=seaSpray">Overview</a><a href="./?scenario=seaSpray&amp;wind=12&amp;cam=50,12,52&amp;look=40,9,68">The boats in a fresh gale</a><a href="./?scenario=seaSpray&amp;wind=20&amp;cam=50,12,52&amp;look=40,9,68">The boats in the full gale</a><a href="./?scenario=seaSpray&amp;wind=1&amp;cam=50,12,52&amp;look=40,9,68">The boats in a calm</a><a href="./?scenario=seaSpray&amp;walk=1">Walk out on the causeway</a><a href="./showcase.html#seaSpray">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=seaSpray">Overview</a><a href="./?scenario=seaSpray&amp;wind=12&amp;cam=50,12,52&amp;look=40,9,68">The boats in a fresh gale</a><a href="./?scenario=seaSpray&amp;wind=20&amp;cam=50,12,52&amp;look=40,9,68">The boats in the full gale</a><a href="./?scenario=seaSpray&amp;wind=1&amp;cam=50,12,52&amp;look=40,9,68">The boats in a calm</a><a href="./?project=seaSpray&amp;walk=1">Walk out on the causeway</a><a href="./showcase.html#seaSpray">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/waveSpray.js · sim/hullSpray.js · render/waveSpray.js · models/seaRocks.js</p>
       </article>
@@ -954,7 +962,7 @@
         <h4>How to try it</h4>
         <p class="keys">Signposts at the roads' ends: <kbd>E</kbd>. Zoomed out, a box per place.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=portCity&amp;deploy=harbour">On the quay</a><a href="./?scenario=highway">The highway</a><a href="./showcase.html#portCity">Its card in the showcase</a></div>
+        <div class="links"><a href="./?scenario=portCity&amp;deploy=harbour">On the quay</a><a href="./?project=highway">The highway</a><a href="./showcase.html#portCity">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">src/portCity.js · models/portCoast.js · models/port.js · harbour/terminal.js · render/terminal.js</p>
       </article>
@@ -967,7 +975,7 @@
         <h4>How to try it</h4>
         <p class="keys">Signposts along the line: <kbd>E</kbd>. <kbd>E</kbd> by a seat to sit, at a train's open door to board, at the leading cab's seat to drive (<kbd>W</kbd>/<kbd>S</kbd> the controller, <kbd>Space</kbd> the emergency brake; <kbd>E</kbd> again hands it back to the automatic driver). Weather › Clock: running, to see the service by the hour.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=city&amp;cam=218,16,74&amp;look=180,4,22">The station</a><a href="./?scenario=city&amp;cam=196.2,3.55,12.75&amp;look=206,3,12.4">In the train</a><a href="./?scenario=city&amp;walk=1&amp;at=200,2.1,8.5,100,0">On platform 2</a><a href="./?scenario=railway&amp;cam=150,13,6&amp;look=228,8,30">The line</a><a href="./?scenario=eastgate">Eastgate</a><a href="./showcase.html#railway">Its card in the showcase</a></div>
+        <div class="links"><a href="./?scenario=city&amp;cam=218,16,74&amp;look=180,4,22">The station</a><a href="./?scenario=city&amp;cam=196.2,3.55,12.75&amp;look=206,3,12.4">In the train</a><a href="./?scenario=city&amp;walk=1&amp;at=200,2.1,8.5,100,0">On platform 2</a><a href="./?scenario=railway&amp;cam=150,13,6&amp;look=228,8,30">The line</a><a href="./?project=eastgate">Eastgate</a><a href="./showcase.html#railway">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">src/rail/line.js · src/rail/route.js · src/rail/dynamics.js · src/rail/timetable.js · src/rail/trains.js · src/rail/riders.js · src/rail/aboard.js · models/rail.js · render/rail.js · render/railTrain.js · render/trains.js · sim/walkBodies.js · walk/trainRide.js</p>
       </article>
@@ -982,7 +990,7 @@
         <h4>How to try it</h4>
         <p class="keys">Edit world › add › City building. <kbd>E</kbd> at a door to go in, by someone to talk. Weather › Clock: running, to watch a day. Story mode › Riots in the streets › ▶ Play story. In a riot, <kbd>E</kbd> by a riot van: a shield and a helmet.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=city&amp;walk=1">Walk in</a><a href="./?scenario=city">The city</a><a href="./?scenario=city&amp;time=23:00">At night</a><a href="./?scenario=city&amp;walk=1&amp;riot=60">A riot, walking</a><a href="./?scenario=city&amp;cam=100,3.7,158.5&amp;look=150,6,148">Down the avenue</a><a href="./showcase.html#city">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=city&amp;walk=1">Walk in</a><a href="./?project=city">The city</a><a href="./?scenario=city&amp;time=23:00">At night</a><a href="./?scenario=city&amp;walk=1&amp;riot=60">A riot, walking</a><a href="./?scenario=city&amp;cam=100,3.7,158.5&amp;look=150,6,148">Down the avenue</a><a href="./showcase.html#city">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">city/layout.js · city/plan.js · city/furnish.js · city/life.js · city/traffic.js · city/police.js · city/riot.js · city/crowd.js · render/cityLife.js · render/crowdFigures.js · render/worldSurface.js · render/decals.js</p>
       </article>
@@ -994,7 +1002,7 @@
         <h4>How to try it</h4>
         <p class="keys">Edit world › a wall's topping: barbed or razor wire. Weather › Presets › Dry gale; Edit world › Nature › Beach.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=campIsland">The camp island</a><a href="./?scenario=campIsland&amp;walk=1&amp;dryGale=1&amp;at=52,4.1,79.5,180">On the beach in a dry gale</a><a href="./showcase.html#campIsland">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=campIsland">The camp island</a><a href="./?scenario=campIsland&amp;walk=1&amp;dryGale=1&amp;at=52,4.1,79.5,180">On the beach in a dry gale</a><a href="./showcase.html#campIsland">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/wire.js · render/wire.js · sim/sand.js · render/sand.js · models/beach.js</p>
       </article>
@@ -1006,7 +1014,7 @@
         <h4>How to try it</h4>
         <p class="keys"><kbd>E</kbd> at an alarm's button or a light's pole. Edit world › Flood light, Alarm (button, motion, tripwire, door, camera).</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=campNight">Base at night</a><a href="./?scenario=campNight&amp;walk=1">Walk in</a><a href="./showcase.html#campNight">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=campNight">Base at night</a><a href="./?project=campNight&amp;walk=1">Walk in</a><a href="./showcase.html#campNight">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">models/floodLight.js · models/alarm.js · sim/alarms.js · render/lamps.js</p>
       </article>
@@ -1018,7 +1026,7 @@
         <h4>How to try it</h4>
         <p class="keys">Edit world › add › Window. A grenade (<kbd>3</kbd>) breaks them.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=glassGallery">Gallery</a><a href="./?scenario=glassGallery&amp;walk=1">Walk in</a><a href="./showcase.html#glassGallery">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=glassGallery">Gallery</a><a href="./?project=glassGallery&amp;walk=1">Walk in</a><a href="./showcase.html#glassGallery">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">models/window.js · sim/windows.js · render/windows.js</p>
       </article>
@@ -1030,7 +1038,7 @@
         <h4>How to try it</h4>
         <p class="keys">Weightless: <kbd>Space</kbd> up, <kbd>C</kbd> down. A grenade (<kbd>3</kbd>) at the crates. Edit world › Gravity zone.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=gravityLab">Gravity lab</a><a href="./?scenario=gravityLab&amp;walk=1">Walk in</a><a href="./showcase.html#gravityLab">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=gravityLab">Gravity lab</a><a href="./?project=gravityLab&amp;walk=1">Walk in</a><a href="./showcase.html#gravityLab">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">models/gravityZone.js · sim/gravity.js</p>
       </article>
@@ -1046,7 +1054,7 @@
         <h4>How to try it</h4>
         <p class="keys">Weather › Hail, Hailstones (mm), the Hail presets. Walk in: it hurts.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=hailstorm">Watch</a><a href="./?scenario=hailstorm&amp;walk=1">Walk in</a><a href="./showcase.html#hailstorm">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=hailstorm">Watch</a><a href="./?project=hailstorm&amp;walk=1">Walk in</a><a href="./showcase.html#hailstorm">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/hail.js · sim/ballistics.js hailstone, hailStrike · render/hail.js · audio/physics.js hailKnock</p>
       </article>
@@ -1058,7 +1066,7 @@
         <h4>How to try it</h4>
         <p class="keys">Weather › Season or Wind speed; walk in to hear it.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=orchard">Orchard</a><a href="./?scenario=orchard&amp;walk=1">Walk in</a><a href="./showcase.html#orchard">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=orchard">Orchard</a><a href="./?project=orchard&amp;walk=1">Walk in</a><a href="./showcase.html#orchard">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/foliage.js · render/litter.js · render/trees.js</p>
       </article>
@@ -1070,7 +1078,7 @@
         <h4>How to try it</h4>
         <p class="keys">Weather › Rain to 0: it soaks and dries away. Look across the pond low, then straight down. Graphics › Water reflections.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=rainyYard">Rainy yard</a><a href="./?scenario=rainyYard&amp;walk=1">Walk in</a><a href="./?scenario=rainyYard&amp;walk=1&amp;advance=900">A quarter of an hour on (mud)</a><a href="./showcase.html#rainyYard">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=rainyYard">Rainy yard</a><a href="./?project=rainyYard&amp;walk=1">Walk in</a><a href="./?scenario=rainyYard&amp;walk=1&amp;advance=900">A quarter of an hour on (mud)</a><a href="./showcase.html#rainyYard">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/rainPuddles.js · sim/glassDrops.js · sim/mud.js · sim/wading.js · render/waterMirror.js · render/waterOptics.js</p>
       </article>
@@ -1082,7 +1090,7 @@
         <h4>How to try it</h4>
         <p class="keys">Weather › Cloud cover, Clouds, Cloud base. Edit world › add › Weather zone.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=skyValley">Sky over a valley</a><a href="./?scenario=skyValley&amp;walk=1">Walk in</a><a href="./test/pages/clouds.html">The sky alone, by tier</a><a href="./showcase.html#skyValley">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=skyValley">Sky over a valley</a><a href="./?project=skyValley&amp;walk=1">Walk in</a><a href="./test/pages/clouds.html">The sky alone, by tier</a><a href="./showcase.html#skyValley">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">sim/clouds.js · sim/weatherZones.js · render/clouds.js</p>
       </article>
@@ -1094,7 +1102,7 @@
         <h4>How to try it</h4>
         <p class="keys">Weather › Wind: over ~6 m/s the sand moves; a calm lays it.</p>
         <h4>Open it</h4>
-        <div class="links"><a href="./?scenario=dunes">Watch</a><a href="./?scenario=dunes&amp;walk=1">Walk in</a><a href="./showcase.html#dunes">Its card in the showcase</a></div>
+        <div class="links"><a href="./?project=dunes">Watch</a><a href="./?project=dunes&amp;walk=1">Walk in</a><a href="./showcase.html#dunes">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">models/beach.js · models/dunes.js · render/shore.js · render/waterSurface.js · sim/sand.js</p>
       </article>

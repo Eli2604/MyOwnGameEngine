@@ -7,8 +7,9 @@
  *  - while you read the cards, with ?warm=1: a small scene of what most scenes share (figures,
  *    terrain, water, sky, foliage: ui/showcaseWarm.js), its programs compiled in the background,
  *    then held still (main.js pausePage);
- *  - a card's link opens its scene in that page (main.js openPage, the editor's own scene load, as
- *    the Scene picker does): what was compiled for one scene is there for the next;
+ *  - a card's link opens its example project in that page (./?project=<id>: public/examples/<id>/,
+ *    the editor's own project load, as File › Open does; main.js openPage): what was compiled for one
+ *    scene is there for the next; the showcase and the editor open the same examples (PLAN3 EP);
  *  - the address follows (history.pushState: showcase.html?scenario=…), so Back returns to the
  *    cards (the scene held still behind them) and Forward opens it again; showcase.html?scenario=…
  *    opened directly starts in that scene;
@@ -113,9 +114,9 @@ export function createShowcaseHost(o = {}) {
   host.backBtn.addEventListener('click', () => win.history.back());
   body.appendChild(host.backBtn);
 
-  // opened as showcase.html?scenario=…: straight into it; else the warm-up once the cards are up
+  // opened as showcase.html?project=… (or ?scenario=…, ?scene=…): straight into it; else the warm-up once the cards are up
   const q = win.location.search ?? '';
-  if (/[?&]scenario=/.test(q)) {
+  if (/[?&](scenario|scene|project)=/.test(q)) {
     win.history.replaceState({ scene: q }, '', 'showcase.html' + q);
     open(q, false);
   } else {
