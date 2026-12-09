@@ -53,9 +53,9 @@ function beeGeometry() {
 /** A house fly, about 7 mm, along +z: red eyes, the grey striped thorax, the abdomen. */
 function flyGeometry() {
   return mergeGeometries([
-    ellipsoid(0, 0.0001, 0.0026, 0.0013, 0.0011, 0.0009, (z, y) => (Math.abs(y) < 0.0011 && z > 0.0025 ? [0.42, 0.07, 0.04] : [0.12, 0.1, 0.09])),
-    ellipsoid(0, 0.0002, 0.0009, 0.0014, 0.0013, 0.0013, (z, y) => (y > 0.0006 && Math.abs(Math.sin(z * 4000)) > 0.5 ? [0.32, 0.31, 0.3] : [0.16, 0.16, 0.16])),
-    ellipsoid(0, -0.0001, -0.0016, 0.0015, 0.0012, 0.0021, () => [0.15, 0.13, 0.1]),
+    ellipsoid(0, 0.0001, 0.0026, 0.0013, 0.0011, 0.0009, (z, y) => (Math.abs(y) < 0.0011 && z > 0.0025 ? [0.3, 0.05, 0.03] : [0.05, 0.045, 0.04])),
+    ellipsoid(0, 0.0002, 0.0009, 0.0014, 0.0013, 0.0013, (z, y) => (y > 0.0006 && Math.abs(Math.sin(z * 4000)) > 0.5 ? [0.16, 0.155, 0.15] : [0.06, 0.06, 0.06])),
+    ellipsoid(0, -0.0001, -0.0016, 0.0015, 0.0012, 0.0021, () => [0.07, 0.06, 0.045]),
   ]);
 }
 /** One wing: a thin oval from its hinge (the origin) out along +x, its chord along z. */
@@ -85,7 +85,7 @@ export class InsectRenderer {
 
   build() {
     this.built = true;
-    const body = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0 });
+    const body = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0 });
     this.beeMesh = new THREE.InstancedMesh(beeGeometry(), body, CLOSE);
     this.flyMesh = new THREE.InstancedMesh(flyGeometry(), body, CLOSE);
     this.beeMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CLOSE * 3).fill(1), 3);
