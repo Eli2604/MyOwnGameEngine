@@ -164,6 +164,8 @@ export const FX_TIERS = {
  *                     scene is drawn out to; the probe (one cube map round the eye): probeRes texels a face, probeNear m within
  *                     which a surface shows it, probeHz faces drawn a second (probeFaces at most in a frame), probeReach m;
  *                     envFar: m within which the sky's map shows in it (past it: plain grey)
+ *   passFluid         a wall made fluid (render/passThrough.js; PLAN3 ER): seg its faces' grid cells a metre, rings and
+ *                     dents of the sim's (sim/passThrough.js) moving them at most, sheen the slow light running over it (0: none)
  *   filmLooks         the film looks, drawn styles and lens effects (cinema/filmStyles.js FILM_LOOK_TIERS,
  *                     render/cinePost.js): the style passes, the depth for outlines, the depth of field's samples,
  *                     the motion blur's kind, how many lights flare, the split screen's resolution
@@ -266,6 +268,14 @@ export const TIER_SECTIONS = {
     medium: { live: 1, renders: 1, near: 4, minPx: 80, res: 256, minRes: 64, px: 0.75, every: [3, 4, 6], reach: 60, probeRes: 64, probeNear: 30, probeHz: 2, probeFaces: 1, probeReach: 50, envFar: 250 },
     low: { live: 1, renders: 1, near: 2, minPx: 150, res: 128, minRes: 64, px: 0.5, every: [4, 6, 8], reach: 40, probeRes: 32, probeNear: 15, probeHz: 1, probeFaces: 1, probeReach: 30, envFar: 150 },
     lowest: { live: 1, renders: 1, near: 1.5, minPx: 200, res: 128, minRes: 64, px: 0.4, every: [4, 8, 16], reach: 40, probeRes: 0, probeNear: 0, probeHz: 0, probeFaces: 0, probeReach: 0, envFar: 80 },
+  },
+  passFluid: {
+    // (one slab per area, a few thousand vertices; its cost the vertex shader's rings and dents, three times a vertex for the slope)
+    ultra: { seg: 28, rings: 10, dents: 4, sheen: 1 },
+    high: { seg: 22, rings: 8, dents: 4, sheen: 1 },
+    medium: { seg: 16, rings: 6, dents: 3, sheen: 1 },
+    low: { seg: 10, rings: 4, dents: 2, sheen: 0 },
+    lowest: { seg: 6, rings: 2, dents: 1, sheen: 0 },
   },
   filmLooks: FILM_LOOK_TIERS,
 };

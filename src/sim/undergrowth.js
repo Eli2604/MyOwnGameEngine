@@ -31,8 +31,8 @@ const MAX_BENDS = 16;
 
 // (what voxel i is to a walker: the one ground lookup's rule, sim/ground.js plantAt)
 export { plantAt, TWIG_DENS };
-/** Can a body go through voxel i (pushing it aside)? */
-export const passable = (w, i) => plantAt(w, i) > 0;
+/** Can a body go through voxel i (pushing it aside; or wading through a wall made fluid: sim/passThrough.js w.passCells)? */
+export const passable = (w, i) => plantAt(w, i) > 0 || (!!w.passCells && w.passCells.has(i));
 
 let seed = 1;
 const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);

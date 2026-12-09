@@ -50,6 +50,8 @@ export const TARGETS = {
   well: { at: [25.5, 20], up: 1 },
   pushFrom: { at: [31, 21.5], up: 1 },
   door: { at: H.door, up: 1.2 },
+  // (the stone wall's south face, chest high: the pass-through spell's doorway)
+  stoneWall: { at: [H.walls.stone[0], H.walls.stone[1] + 0.27], up: 1.2 },
 };
 
 /** How long a zone spell of his lasts (its fade in, its time at his skill, its fade out). */
@@ -66,6 +68,9 @@ export const SPELL_RULES = {
   telekinesis: { tk: 'chair', throwAt: 'woodWall', castAt: CAST_AT, then: 'throw', after: 2.6, watch: 6, shot: 'target' },
   blink: { target: 'blinkTo', castAt: CAST_AT, watch: 4, shot: 'self' },
   invisibility: { target: 'circle', r: 2.5, castAt: CAST_AT, watch: SPELLS.invisibility.dur + 2, shot: 'self' },
+  // (from in front of the stone wall: the doorway made fluid, he walks through it and back, a round and a stone
+  // through it from the court, then it sets: sim/passThrough.js; spellFilm.js PASS_ACTS)
+  passThrough: { target: 'stoneWall', from: [6, 7.6], castAt: CAST_AT, then: 'walkThrough', after: 1.2, also: [{ after: 6.6, then: 'shootThrough' }, { after: 7.6, then: 'throwThrough' }], watch: SPELLS.passThrough.dur * (0.6 + 0.8 * MAGIC_SKILL) + 2.5, shot: 'wall' },
   telekinesisPerson: { tk: 'brute1', throwAt: 'pond', castAt: CAST_AT, then: 'throw', after: 2.2, watch: 7, shot: 'target' },
   windStorm: sky({ dir: [1, 0, 0] }),
   fogCall: sky(),

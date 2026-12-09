@@ -17,6 +17,7 @@ import { projectileCandles } from './candleHits.js';
 import { waterAt } from './shake.js';
 import { blast } from './blast.js';
 import { stepProjectile } from './projectiles.js';
+import { PASS, passRipple } from './passThrough.js';
 import { bangAt, flashAt } from './senses.js';
 
 /**
@@ -422,6 +423,18 @@ export function stepProjectiles(sim, dt) {
           continue;
         }
         const i = w.voxelAt(...g.p);
+        // a wall made fluid (sim/passThrough.js): through it as through water, slowed by its drag; a ring where it goes in and out
+        if (i >= 0 && w.passCells && w.passCells.has(i)) {
+          if (!g.inPass) passRipple(w, g.p, Math.min(1, 0.25 + Math.hypot(...g.v) / 20));
+          g.inPass = true;
+          const k = Math.exp(-PASS.objDrag * sdt);
+          for (let c = 0; c < 3; c++) g.v[c] *= k;
+          continue;
+        }
+        if (g.inPass) {
+          g.inPass = false;
+          passRipple(w, g.p, 0.3);
+        }
         if (g.p[1] < h * (w.sea ? 0 : 1) || (i >= 0 && w.mat[i])) {
           if (type === 'arrow' && i >= 0 && w.mat[i] && MATERIALS[w.mat[i]].shatterTemp !== Infinity) {
             // an arrow goes through glass and breaks it

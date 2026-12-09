@@ -1,4 +1,5 @@
 import { proficiency } from './skills.js';
+import { breakPass } from '../sim/passThrough.js';
 
 /**
  * The gravity and time spells (the Magic branch, ai/skills.js; cast through ai/magic.js castSpell,
@@ -97,6 +98,11 @@ export function dispelAt(w, p, r = 6, now = w.time ?? 0) {
     if (q.dispelled) continue;
     const d = Math.hypot(q.Z.c[0] - p[0], q.Z.c[1] - p[1], q.Z.c[2] - p[2]) - q.Z.params.width / 2;
     if (d < r && d < bd) (bd = d), (best = q);
+  }
+  // (a wall made fluid nearer than any zone: broken, sim/passThrough.js: it sets at once, whoever is in it hurt)
+  if (w.passAreas?.length) {
+    const near = w.passAreas.filter((A) => A.state === 'open' && !A.broken).map((A) => Math.hypot(A.c[0] - p[0], A.c[1] + 1 - p[1], A.c[2] - p[2]) - A.sHalf);
+    if (near.length && Math.min(...near) < Math.min(r, bd) && breakPass(w, p, r)) return true;
   }
   if (!best) return false;
   best.dispelled = true;

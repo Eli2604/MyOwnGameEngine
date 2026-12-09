@@ -2,6 +2,7 @@ import { knows, proficiency } from './skills.js';
 import { throwCanister } from '../sim/gas.js';
 import { WEATHER_SPELLS, castWeather, stepWeatherSpells } from './weatherMagic.js';
 import { ZONE_SPELLS, castZone, stepZoneSpells, zoneRadius, REACH as ZONE_REACH } from './zoneMagic.js';
+import { PASS, castPassThrough, stepPassThrough } from '../sim/passThrough.js';
 
 /**
  * Magic (docs/plans/PLAN1.md 3b; decided: spells drive the world's physics, not hit points). Each spell is an
@@ -24,6 +25,9 @@ import { ZONE_SPELLS, castZone, stepZoneSpells, zoneRadius, REACH as ZONE_REACH 
  *    for a while (e.invisible { k, until }): still, all but invisible; moving, a shimmer of bent
  *    light (ai/perception.js invisK; drawn: render/post.js's senses pass); heat sights and dogs' noses
  *    find them as ever; a shot of his own shows him a moment (its flash).
+ *  - Pass-through (PLAN3 ER): where he aims at a wall (a door, a floor) a doorway of it turns fluid
+ *    for a while (sim/passThrough.js: walked, thrown and shot through as water; it sets again); its
+ *    cost by the doorway's area and the wall's thickness (castPassThrough's), its circle o.r its half width.
  * Aimed at a place with a radius (PLAN3 DF; `spellArea`, `spellAim`): every spell but telekinesis
  * and the global weather can be cast on a point within its range (o.at) over a circle of o.r m
  * (between its rMin and rMax; a wider circle costs more focus: × r / r0); the circle is drawn while
@@ -47,6 +51,7 @@ export const SPELLS = {
   ...Object.fromEntries(Object.entries(WEATHER_SPELLS).map(([k, v]) => [k, { cost: v.cost, cooldown: v.cooldown, weather: true }])),
   ...Object.fromEntries(Object.entries(ZONE_SPELLS).map(([k, v]) => [k, { cost: v.cost, cooldown: v.cooldown, zone: v.kind }])),
   invisibility: { cost: 40, cooldown: 20, dur: 12 },
+  passThrough: { cost: PASS.cost, cooldown: PASS.cooldown, dur: PASS.dur },
 };
 /** Invisibility: s it comes on over, s it goes over; the share of it left while his own shot flashes. */
 export const INVIS_FADE = { in: 0.6, out: 1, shot: 0.35 };
@@ -63,6 +68,8 @@ export const SPELL_AREA = {
   ward: { r0: 2.5, rMin: 1.5, rMax: 6, range: 20 },
   blink: { r0: 0.5, rMin: 0.5, rMax: 0.5, range: BLINK_R },
   invisibility: { r0: 2.5, rMin: 0.6, rMax: 6, range: 25, law: 'area' },
+  // (its doorway's half width; its real cost by the doorway and the wall: sim/passThrough.js planPass)
+  passThrough: { r0: PASS.r0, rMin: PASS.rMin, rMax: PASS.rMax, range: PASS.range, law: 'area' },
   weather: { r0: 30, rMin: 8, rMax: 45, range: 60 },
 };
 /** What a circle of r costs over the spell's own (× r / r0, or its area's × (r / r0)²; at least 0.6). */
@@ -227,6 +234,12 @@ export function castSpell(host, m, spell, { dir, at, local = false, to = null, s
     const q = castInvisibility(host, m, { at: r ? at : null, r, self });
     if (!q.ok) return q;
     zoneAt = q.at;
+  } else if (spell === 'passThrough') {
+    // (on the wall he aims at: its cost the doorway's, by its area and the wall's thickness)
+    const q = castPassThrough(host, m, { at, dir: at ? null : d, r: r ?? undefined, power: host.passPower });
+    if (!q.ok) return q;
+    cost = q.cost;
+    zoneAt = q.at;
   } else if (spell === 'fireBolt') {
     // (aimed: it flies to the point and bursts over the circle)
     const range = r ? Math.hypot(at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]) + 0.5 : S.range;
@@ -256,7 +269,7 @@ export function castSpell(host, m, spell, { dir, at, local = false, to = null, s
   }
   m.focus = focusOf(m) - cost;
   // the area on the ground while it lasts (render/spellAreas.js: its circle, its fluid edge)
-  if (r && at) (w.spellAreas ??= []).push({ spell, c: (zoneAt ?? at).slice(), r, t0: now, until: now + areaDur, by: m });
+  if (r && at && spell !== 'passThrough') (w.spellAreas ??= []).push({ spell, c: (zoneAt ?? at).slice(), r, t0: now, until: now + areaDur, by: m });
   (m.spellReady ??= {})[spell] = now + S.cooldown;
   // his cast (the clip) and what is seen of it (render/spellFx.js)
   m.casting = { spell, t0: now, dur: S.weather ? CAST_T.weather : CAST_T.spell, dir: d.slice() };
@@ -291,6 +304,7 @@ export function stepMagic(host, dt) {
   if (w.spellAreas?.length) w.spellAreas = w.spellAreas.filter((a) => a.until > now);
   stepWeatherSpells(host, dt);
   stepZoneSpells(host, dt); // (the gravity and time spells' zones: ai/zoneMagic.js)
+  if (w.passAreas?.length) stepPassThrough(host, dt); // (the walls made fluid: sim/passThrough.js)
   if (w.spellFx?.length) w.spellFx = w.spellFx.filter((f) => now - f.t0 < f.dur);
   for (const m of host.casters?.() ?? []) if (m.casting && now - m.casting.t0 > m.casting.dur) {
     m.casting = null;

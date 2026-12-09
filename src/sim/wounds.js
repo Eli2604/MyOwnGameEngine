@@ -17,6 +17,7 @@ import { rayAnimal, hurtAnimal } from './fear.js';
 import { SPECIES } from '../models/animal.js';
 import { timeRateAt } from './timeZones.js';
 import { markDamaged } from './collapse.js';
+import { PASS, roundThrough, passRipple } from './passThrough.js';
 import { simRandom } from './rng.js';
 import { walkCells } from './raycast.js';
 import { roundThroughLines } from './lines.js';
@@ -290,6 +291,22 @@ export function shoot(sim, from, dir, opts = {}) {
   const E = opts.E ?? B0.E;
   const v = opts.v ?? B0.v * (opts.velK ?? 1); // (a suppressor: a little slower, ai/attachments.js velK)
   const wall = raySolid(w, from, d, range);
+  // a wall made fluid on its way (sim/passThrough.js): the shot up to it, a ring where it goes in
+  // and comes out, the water's resistance by its length in it, then on from its far side
+  if (w.passCells && !opts.noFluid && wall && w.passCells.has(wall.i)) {
+    const fl = roundThrough(w, from, d, Math.min(range, wall.t + PASS.maxThick + w.h));
+    if (fl) {
+      const before = fl.t > 0.05 ? shoot(sim, from, d, { ...opts, range: fl.t - 1e-3, noFluid: true }) : null;
+      if (before && (before.enemy || before.player || before.dragon || before.heli || before.boat || before.animal || before.ship || before.phoenix || before.wall || before.water)) return before;
+      passRipple(w, fl.p, 0.45);
+      const E2 = E - PASS.waterR * fl.len;
+      (w.events ??= []).push({ type: 'passRound', pos: fl.p.slice(), time: w.time, name: E2 > 20 ? 'through' : 'stopped in it', len: fl.len });
+      if (E2 <= 20 || seg + 1 > MAX_SEG) return { fluid: fl.p };
+      passRipple(w, fl.exit, 0.35);
+      const left = range - fl.tOut;
+      return { fluid: fl.p, through: true, next: left > 0.5 ? shoot(sim, fl.exit, d, { shooter: null, firer, player, weapon, seg: seg + 1, range: left, E: E2, v: v * Math.sqrt(E2 / E), tumble }) : null };
+    }
+  }
   // a slow time zone on its way (sim/timeZones.js): the shot up to its edge, then the round crawls
   // on through it, a projectile seen in flight (sim/explosions.js 'round'), hung in stasis
   if (w.timeZones?.length && !opts.inZone) {

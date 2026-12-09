@@ -36,6 +36,7 @@ import { SpellFx } from './spellFx.js';
 import { ZoneFx } from './zoneFx.js';
 import { BodyHarmFx } from './bodyHarmFx.js';
 import { SpellAreas } from './spellAreas.js';
+import { PassThroughRenderer } from './passThrough.js';
 import { timeRateAt } from '../sim/timeZones.js';
 import { PropsRenderer } from './props.js';
 import { WebRenderer } from './webs.js';
@@ -347,6 +348,8 @@ export class View {
     this.spellFx = new SpellFx(this.root); // the spells cast: the staff's glow, bolts, swirling clouds (ai/magic.js)
     this.zoneFx = new ZoneFx(this.root); // gravity and time zones: their shimmering edge, trails, crawling rounds, drops and globes (render/zoneFx.js)
     this.spellAreas = new SpellAreas(this.root); // the spells' circles and areas on the ground, their fluid edge (render/spellAreas.js)
+    this.passFluid = new PassThroughRenderer(this.root); // a wall made fluid by the pass-through spell (render/passThrough.js, sim/passThrough.js)
+    this.passFluid.setTier(this.preset?.name ?? presetOf(this.quality?.level ?? 1).name);
     this.bodyHarm = new BodyHarmFx(this.root); // severed parts and stumps, crushed and burning men, the unseen's shimmer, your senses (render/bodyHarmFx.js)
     this.tankFx = new TankFx(this.root); // a tank gun's tracers, muzzle blasts and impacts (sim/tankGun.js)
     this.impactFx = new ImpactFx(this.root); // what a bullet throws out of what it strikes: sparks, dust, chips, splinters, dirt, water (sim/ballistics.js)
@@ -531,7 +534,7 @@ export class View {
     const R = (this.renderers = new RendererSet());
     const plain = (...names) => names.forEach((k) => R.add(k, this[k]));
     const none = () => {};
-    plain('voxels', 'torches', 'ossuary', 'vehicles', 'flights', 'helis', 'shakeFx', 'natureFx', 'tankFx', 'spellFx', 'zoneFx', 'spellAreas');
+    plain('voxels', 'torches', 'ossuary', 'vehicles', 'flights', 'helis', 'shakeFx', 'natureFx', 'tankFx', 'spellFx', 'zoneFx', 'spellAreas', 'passFluid');
     R.add('props', this.props, {
       setWorld: (w) => {
         this.props.sunLight = this.sun; // stained glass: where its light falls, and how bright
@@ -1617,6 +1620,7 @@ export class View {
     if (this.world) setDustTier(this.world, P.name);
     this.commandWallR?.setTier(P.name); // (the headcam feeds' size, how many a frame: render/commandWall.js COMMAND_WALL)
     this.surveilR?.setTier(P.name); // (the monitor feeds' size and rate: render/quality.js SURVEIL_QUALITY)
+    this.passFluid?.setTier(P.name); // (a fluid wall's grid, its rings and dents: render/quality.js TIER_SECTIONS.passFluid)
     this.reflections?.setTier(P.name); // (every reflecting surface's level by distance, the planar budget, the probe: render/quality.js TIER_SECTIONS.reflect)
     // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
@@ -1967,6 +1971,7 @@ export class View {
     this.spellFx.update(dt);
     this.zoneFx.update(dt, this.world?.timeZones ? (p) => timeRateAt(this.world, p) : null);
     this.spellAreas.update(dt);
+    this.passFluid.update(dt);
     // (after the figures' clips: their severed bones folded, crushed parts, the unseen hidden; the post's senses pass)
     this.bodyHarm.update(dt, { world: this.world, enemies: this.enemies, camera: this.camera, root: this.root, flames: this.flames, post: this.preset?.post ? this.post : null, playerSenses: this.playerSenses });
     this.soldierFx.update(dt, this.time ?? 0, { camera: this.camera, dark: this.dark, light: this.light ?? 1, fog: this.weatherNow?.fog ?? 0, rain: this.weatherNow?.rain ?? 0 });

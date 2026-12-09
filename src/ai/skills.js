@@ -123,6 +123,8 @@ export const DISCIPLINES = {
       blink: { label: 'Blink', tier: 3, acts: ['blink'], requires: ['ward'] },
       // unseen (ai/magic.js castInvisibility: a shimmer moving, all but gone still; heat and a dog's nose find him)
       invisibility: { label: 'Invisibility (cost 40, 20 s)', tier: 3, acts: ['invisibility'], requires: ['ward'] },
+      // a doorway of a wall (a door, a floor) made fluid for a while: walked, thrown and shot through as water (sim/passThrough.js)
+      passThrough: { label: 'Pass through a wall (cost 30, 14 s)', tier: 3, acts: ['passThrough'], requires: ['blink'] },
       telekinesisPerson: { label: 'Telekinesis on people', tier: 4, acts: ['telekinesisPerson'], requires: ['telekinesis'] },
       // the weather and the day (ai/weatherMagic.js: the real weather turned)
       windStorm: { label: 'Storm wind (cost 40, 25 s)', tier: 2, acts: ['windStorm'], requires: ['gust'] },

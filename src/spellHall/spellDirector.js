@@ -25,6 +25,8 @@ import { snapshotHall, restoreHall } from './hallReset.js';
 import { HALL, CAST } from './spellHallScene.js';
 import { ruleOf, MAGIC_SKILL, TARGETS } from './spellRules.js';
 import { groundAt } from '../sim/ground.js';
+import { passDrag } from '../sim/passThrough.js';
+import { shoot } from '../sim/wounds.js';
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const norm = (v) => {
@@ -199,6 +201,19 @@ export class SpellDirector extends OfficeDirector {
     this.mark('thrown', { again: true });
     return out;
   }
+/** A round fired from a point along dir (no shooter: the film's; sim/wounds.js shoot: through a fluid wall too). */
+  shoot(from, dir, o = {}) {
+    const sim = this.sim();
+    if (!sim) return null;
+    const out = shoot(sim, from, dir, { weapon: 'rifle', ...o });
+    this.mark('shot', { again: true, through: !!out?.through });
+    return out;
+  }
+  /** A stone thrown from p at v (sim/explosions.js: it lands with a knock; through a fluid wall, slowed). */
+  throwStone(p, v) {
+    (this.w.projectiles ??= []).push({ type: 'stone', p: p.slice(), v: v.slice(), age: 0 });
+    this.mark('stone', { again: true });
+  }
   /** The hall's loose things (furniture of these kinds) thrown up at v m/s, a little apart. */
   toss(kinds = ['vase', 'pot', 'sideTable'], v = 5) {
     kinds.forEach((k, j) => {
@@ -222,7 +237,8 @@ export class SpellDirector extends OfficeDirector {
     if (!e.actTask) e.actTask = 'film';
     if (c.loose && !c.path.length) return;
     if (e.casting && !c.path.length) return;
-    const k = e.timeRate ?? 1;
+    // (his time's rate; wading through a wall made fluid: its drag, sim/passThrough.js)
+    const k = (e.timeRate ?? 1) * passDrag(this.w, e.p);
     super.placeOne(c, dt * k);
   }
 }
