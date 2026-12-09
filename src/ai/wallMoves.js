@@ -272,7 +272,7 @@ function keys(kind, g) {
   }
   if (kind === 'ticTac') {
     const f = g.pre, h = g.h, s = Math.max(0, g.d - BODY - 0.05);
-    return [[0, 0, 0, 0], [0.14, Math.max(0, f - 1.9), 0, s * 0.3], [0.3, f - 1.15, 0.6, s], [0.46, f - 0.42, h - 1.15, s * 0.2], [0.62, f - 0.32, h - 0.75, 0], [0.8, f + 0.15, h, 0], [1, f + g.post, h, 0]];
+    return [[0, 0, 0, 0], [0.14, Math.max(0, f - 1.9), 0, s * 0.3], [0.3, f - 1.15, 0.6, s], [0.46, f - 0.42, Math.max(0.65, h - 1.9), s * 0.2], [0.62, f - 0.34, h - 1.2, 0], [0.8, f + 0.15, h, 0], [1, f + g.post, h, 0]];
   }
   // the cat leap
   const e = g.pre, w = g.gap, h = g.h, hang = h - 1.2;

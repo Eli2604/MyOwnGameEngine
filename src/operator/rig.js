@@ -2529,8 +2529,9 @@ const WALL_CLIPS = {
     return keyed([
       [0.14, runFree(0.7)],
       [0.3, standFree({ hips: [0.1, -0.35, 0.3], hipsPos: [0, -0.12, 0], thighL: [-1.2, 0, 0.75], shinL: [1.0, 0, 0], thighR: [0.3, 0, -0.1], shinR: [0.6, 0, 0], spine: [0.2, 0.3, 0], lT: [0.5, 1.2, 0.1], rT: [-0.3, 1.5, 0.3] })],
-      [0.46, onEdge(standFree({ hips: [0.05, 0.1, 0], hipsPos: [0, -0.05, -0.05], thighL: [-0.9, 0, 0.1], shinL: [1.3, 0, 0], thighR: [-0.5, 0, -0.1], shinR: [0.9, 0, 0], spine: [0.05, 0, 0], head: [-0.5, 0, 0] }), 1.15, 0.42)],
-      [0.62, onEdge(standFree({ hipsPos: [0, -0.1, 0.02], thighL: [-1.0, 0, 0.12], shinL: [1.5, 0, 0], thighR: [-0.6, 0, -0.12], shinR: [1.2, 0, 0], spine: [0.35, 0, 0], head: [-0.4, 0, 0] }), 0.75, 0.32)],
+      // (hanging by the hands at full stretch, a foot on the face; then the pull, the elbows over the edge)
+      [0.46, onEdge(standFree({ hips: [0.05, 0.1, 0], hipsPos: [0, 0, -0.05], thighL: [-0.7, 0, 0.1], shinL: [1.0, 0, 0], thighR: [-0.2, 0, -0.1], shinR: [0.5, 0, 0], spine: [-0.05, 0, 0], head: [-0.5, 0, 0] }), 1.9, 0.42)],
+      [0.62, onEdge(standFree({ hipsPos: [0, -0.05, 0.02], thighL: [-1.2, 0, 0.12], shinL: [1.6, 0, 0], thighR: [-0.5, 0, -0.12], shinR: [1.1, 0, 0], spine: [0.3, 0, 0], head: [-0.4, 0, 0] }), 1.2, 0.34)],
       [0.8, onEdge(standFree({ hipsPos: [0, -0.5, 0], thighL: [-1.7, 0, 0.12], shinL: [1.9, 0, 0], thighR: [-1.2, 0, -0.12], shinR: [2.1, 0, 0], spine: [0.6, 0, 0], head: [-0.4, 0, 0] }), 0.08, 0.3, 0.8)],
       [1, standFree()],
     ], u);
