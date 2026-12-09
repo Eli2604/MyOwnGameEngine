@@ -1,0 +1,16 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "armoury",
+ "title": "Armoury: agents kitted in the Agent tab (weapons, shields, armour, headgear, tools, skin, limbs)",
+ "description": "Agents kitted in the Rig’s Agent tab (ai/agentKit.js; drawn by operator/kitGear.js), standing for inspection in two rows on a courtyard: a wizard with his staff and cloak, a shaman in a carved ritual mask with a torch and tribal tattoos, a miner with his pickaxe in hand, a lantern, a shovel and a rope, a climber in her harness and chalk bag, a carnival reveller with rapier and dagger in a Venetian mask and piercings, a veteran with a dead arm and a limp on his crutch, a riot officer with a clear shield and a gas mask, the crossbowman behind his pavise; behind them two sides fight with what they carry: crusaders (mail under plate, a great helm, a heater shield with its cross, a surcoat over it), a halberdier and a standard-bearer with his dragon banner against Vikings (round shields, a battle axe, a cloak), raiders with an axe in each hand and a Flemish militiaman with his goedendag. Their shields block the blows they see coming and stop arrows and bolts by their angle and stuff; mail and plate turn cuts; the kit’s weight sets their pace. Graphics › Quality: the small kit (pouches, a flask, jewellery) drawn close up only; the helmets, shields, weapons and mantles at every distance. Open any of them in the Rig (Edit › 🦴 Rig) to change his kit.",
+ "category": "Other examples",
+ "start": {
+  "scene": "armoury.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "armoury.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg"
+}
