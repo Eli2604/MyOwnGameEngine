@@ -65,6 +65,7 @@ import { windAt } from './wind.js';
  *   burstSoft(N, pos, why)        it bursts (a balloon) now
  *   inflate(N, fill)              its fill (1: as made)
  *   letGo(N)                      its string's pin let go (a child lets go: it rises away)
+ *   resetSoft(N, by)              as it was made (moved by `by`): a showcase's run again
  *   stepSoftBodies(sim, dt)       each step before the lines: the others it meets, the heat, the rags cleared
  *   jiggle(J, a, dt)              a lump of fat or muscle on a body (operator/rig.js): the shape match of one
  *                                 point, its spring and damping, driven by the bone's acceleration → offset
@@ -388,6 +389,7 @@ export function makeSoft(o = {}) {
     return H ? hitSoft(N, H.pos, d, tool) : false;
   };
   updateLift(N);
+  N.made = { x: Float64Array.from(N.x), rest: Float64Array.from(N.rest), restShape: Float64Array.from(N.restShape), fill: N.fill };
   if (St) setPin(N, n - 1, St.to ?? end, { kind: St.kind ?? 'post', strength: St.hold ?? 0 });
   N.events = [];
   return N;
@@ -411,6 +413,7 @@ export function addBuiltSofts(w, built, toWorld, owner = null) {
     const string = S.string ? { ...S.string, to: S.string.to ? toWorld(...S.string.to) : undefined } : undefined;
     const N = addSoft(w, { ...S, at: toWorld(...S.at), string, owner });
     N.prop = S.prop ?? null;
+    N.key = S.key ?? null;
     N.home = { ...S, at: toWorld(...S.at), string };
     out.push(N);
   }
@@ -486,6 +489,9 @@ const _A = new Float64Array(9);
 /** The volume (XPBD) and the shape match, every substep of stepNet (after the skin's pass); its neighbours at the last. */
 function softInner(N, h, h2, s, env) {
   const x = N.x, w = N.w, T = N.tris, nS = N.nSurf, K = N.K;
+  // the others it meets (its first substep, before its volume and shape: what a push takes from it there it bulges out
+  // elsewhere; the other soft bodies point by point, the rigid bodies as spheres)
+  if (s === 0 && N.others?.length) meetOthers(N, h);
   // the volume
   if (!N.popped && N.fill > 0) {
     const grad = (N._grad ??= new Float64Array(nS * 3));
@@ -514,7 +520,9 @@ function softInner(N, h, h2, s, env) {
       N.pressure = (P1 * N.V0 * N.fill) / Math.max(1e-9, V) - P_ATM;
       const r = Math.cbrt((3 * Math.max(V, 1e-9)) / (4 * Math.PI));
       N.tension = (N.pressure * r) / 2;
-      if (K.bursts && N.tension > K.skin.tear && (N._moved ?? 0) > 2) return burstSoft(N, centreOf(N), 'load');
+      // (held over a few steps: a jolt of one step, a squeeze in passing, does not burst it)
+      N.tensionHeld = (N.tensionHeld ?? N.tension) * 0.85 + N.tension * 0.15;
+      if (K.bursts && N.tensionHeld > K.skin.tear && (N._moved ?? 0) > 2) return burstSoft(N, centreOf(N), 'load');
     }
     if (den > 0) {
       const dl = -C / (den + at);
@@ -581,8 +589,6 @@ function softInner(N, h, h2, s, env) {
       for (let k = 0; k < nS; k++) (R[k * 3] -= mx), (R[k * 3 + 1] -= my), (R[k * 3 + 2] -= mz);
     }
   }
-  // the others it meets (the last substep: the other soft bodies point by point, the rigid bodies as spheres)
-  if (s === N.sub - 1 && N.others?.length) meetOthers(N, h);
 }
 
 /**
@@ -858,7 +864,7 @@ export function stepSoftBodies(sim, dt) {
     const r = b.shape?.r ?? b.shape?.boundRadius ?? 0.3;
     rig.push({ body: b, c: b.pos, r: Math.min(1.5, r * 0.9), m: b.mass, name: b.userData?.label ?? 'a thing' });
   }
-  const top = (w.h > 0 && w.size ? w.size[1] * w.h : 60) + 30;
+  const top = (w.size ? w.size[1] : 60) + 30;
   for (const N of softs) {
     N._age = (N._age ?? 0) + dt;
     if (!N.windAt && sim.weather) {
@@ -901,7 +907,8 @@ export function stepSoftBodies(sim, dt) {
     if (N.holes > 0 && !N.popped && N.fill > 0) N.fill = Math.max(N.K.content === 'sand' ? 0.35 : N.K.content === 'water' ? 0.05 : 0.15, N.fill - (N.K.leak ?? 0.05) * Math.min(6, N.holes) * dt);
     // gone: a free balloon past the world's top; a burst one's rags after a while
     const cy = me.c[1];
-    if ((N.flying && cy > top) || (N.popped && N._age - N.poppedAt > (N.ragsFor ?? 25))) {
+    const out = w.size && w.h > 0 && (me.c[0] < -40 || me.c[2] < -40 || me.c[0] > w.size[0] + 40 || me.c[2] > w.size[2] + 40);
+    if ((N.flying && (cy > top || out)) || (N.popped && N._age - N.poppedAt > (N.ragsFor ?? 25))) {
       removeNet(w, N);
       w.events?.push({ type: N.popped ? 'softCleared' : 'softFlownAway', time: w.time, name: N.popped ? `${N.name}'s rags cleared` : `${N.name} flown away`, net: N.id, owner: N.owner, home: N.home ?? null });
     }
@@ -932,4 +939,29 @@ export function jiggle(J, a, dt) {
       else if (o[q] < -max) (o[q] = -max), (v[q] = Math.max(0, v[q]));
     }
   return o;
+}
+
+/** As it was made (a showcase's run again: the ball dropped again, the sandbags refilled), moved by `by` [x,y,z] if given. */
+export function resetSoft(N, by = null) {
+  const M = N.made;
+  N.x.set(M.x);
+  if (by) for (let k = 0; k < N.n; k++) (N.x[k * 3] += by[0]), (N.x[k * 3 + 1] += by[1]), (N.x[k * 3 + 2] += by[2]);
+  N.px.set(N.x);
+  N.rest.set(M.rest);
+  N.restShape.set(M.restShape);
+  N.broken.fill(0);
+  N.dmg.fill(0);
+  N.lam.fill(0);
+  N.fill = M.fill;
+  N.popped = false;
+  N.holes = 0;
+  N.slumped = 0;
+  N.q = [0, 0, 0, 1];
+  N._V = N.V0;
+  N.asleep = false;
+  N.stir = 60;
+  N._met = null;
+  N.version++;
+  N._moved = (N._moved ?? 0) + 1;
+  updateLift(N);
 }

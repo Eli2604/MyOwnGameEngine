@@ -981,7 +981,8 @@ export function stepNet(N, dt, env = {}) {
   // (not while it is hot: it heats and weakens; nor in the wind)
   let hot = 0;
   for (let c = 0; c < N.nc; c += 7) hot = Math.max(hot, N.heat[c]);
-  if (moved < 2e-5 * sub && !env.windOn && !pinMoved && hot < (env.ambient ?? 20) + 60) {
+  // (a heavy soft body, a sandbag, the water bed, a jelly, sleeps in the wind: it does not stir it)
+  if (moved < 2e-5 * sub && !(env.windOn && !(N.soft && N.mass > 1)) && !pinMoved && hot < (env.ambient ?? 20) + 60) {
     if (++N.still > 90) N.asleep = true;
   } else N.still = 0;
 }

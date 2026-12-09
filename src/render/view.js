@@ -136,6 +136,7 @@ import { WaterMirror } from './waterMirror.js';
 import { Reflections } from './reflections.js';
 import { StirrerRenderer } from './stirrers.js';
 import { RopeRenderer } from './ropes.js';
+import { SoftRenderer } from './softBodies.js';
 import { BodyWeatherFx } from './bodyWeatherFx.js';
 import { DetailCull } from './detailCull.js';
 import { Culling } from './culling.js';
@@ -502,6 +503,7 @@ export class View {
     };
     crewHooks.precompile = (obj) => Promise.race([this.enemies.precompile(obj), new Promise((r) => setTimeout(r, this.enemies.precompileWait))]);
     this.ropes = new RopeRenderer(this.root); // ropes and cables (ai/rope.js): fast ropes, ziplines, rappel ropes
+    this.softs = new SoftRenderer(this.root); // soft bodies (sim/softBodies.js; PLAN3 FF): balloons, balls, jelly, a water bed, sandbags
     this.dragons = new DragonRenderer(this.root, this.flames);
     this.dogs = new DogRenderer(this.root); // working dogs: their fur, their gaits (render/dogs.js)
     this.animals = new AnimalRenderer(this.root); // cats, squirrels, rabbits, mice in fur, snakes in scales, birds in feathers: their gaits and acts (render/animals.js)
@@ -1917,6 +1919,7 @@ export class View {
     // (the line simulation's budget by the tier: sim/lines.js LINE_TIERS)
     if (this.world && this.preset?.name) this.world.lineTier = this.preset.name;
     this.ropes.update(this.camera, { wind: sim.weather?.windSpeed ?? 0, t: this.time });
+    this.softs.update(this.world, { t: this.time });
     this.dragons.update(this.world, this.time, dt);
     this.dogs.update(this.world, this.time, dt);
     // (the camera: far animals think less often, sim/animals.js, and are drawn cheaply or not at all)

@@ -15,6 +15,7 @@ import { placeSmithy } from '../sim/smithy.js';
 import { placeGroundCover } from '../sim/groundCover.js';
 import { spotToWorld, voyageToWorld } from '../voyage/spots.js';
 import { addBuiltNets } from '../sim/hangingCloth.js';
+import { addBuiltSofts } from '../sim/softBodies.js';
 import { glassPatch } from './spikeStrip.js';
 
 /**
@@ -435,6 +436,10 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   });
   // lines and hanging cloth (sim/hangingCloth.js: the one line simulation's nets in world.lines): a washing line and its wash
   if (built.lines?.length || built.cloths?.length) addBuiltNets(world, built, toWorld, dirToWorld, ownerIndex);
+  // soft bodies (sim/softBodies.js; PLAN3 FF): balloons on their strings, a ball, jelly, a water bed, sandbags
+  if (built.softs?.length) addBuiltSofts(world, built, toWorld, ownerIndex);
+  // a fairground's run (sim/fairground.js): its darts' throwers, its shooting gallery, its ball
+  if (built.fairground) world.fairground = { ...built.fairground, owner: ownerIndex, toWorld: built.fairground.points ? Object.fromEntries(Object.entries(built.fairground.points).map(([k, p]) => [k, toWorld(...p)])) : {} };
   // what catches cloth (sim/lines.js snags: a nail in a post, a branch): its point in the world
   for (const s of built.snags ?? []) (world.snags ??= []).push({ ...s, p: toWorld(...s.p), owner: ownerIndex });
   for (const s of built.inertSystems ?? []) world.inertSystems.push({ ...s, p: toWorld(...s.p), fired: false });

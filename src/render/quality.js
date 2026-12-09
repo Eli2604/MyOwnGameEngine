@@ -375,11 +375,11 @@ export const TIER_SECTIONS = {
     // soft bodies (sim/softBodies.js, sim/lines.js stepLines, render/softBodies.js; PLAN3 FF): simulated within sim m while the
     // points last (the nearest first), breathing as drawn (not stepped; a free balloon drifting as one) to wobble m, still past
     // it; sub: the solver's small steps a step at most; detail: the skin's mesh (2: 162 points a balloon, 1: 42, 0: 12)
-    ultra: { sim: 45, wobble: 160, points: 6000, sub: 10, detail: 2 },
-    high: { sim: 30, wobble: 110, points: 3500, sub: 8, detail: 2 },
-    medium: { sim: 20, wobble: 70, points: 1800, sub: 6, detail: 2 },
-    low: { sim: 12, wobble: 45, points: 800, sub: 5, detail: 1 },
-    lowest: { sim: 7, wobble: 25, points: 350, sub: 4, detail: 1 },
+    ultra: { sim: 45, wobble: 160, points: 9000, sub: 10, detail: 2 },
+    high: { sim: 30, wobble: 110, points: 4000, sub: 7, detail: 2 },
+    medium: { sim: 20, wobble: 70, points: 2400, sub: 5, detail: 2 },
+    low: { sim: 12, wobble: 45, points: 1200, sub: 4, detail: 1 },
+    lowest: { sim: 7, wobble: 25, points: 500, sub: 3, detail: 1 },
   },
   filmLooks: FILM_LOOK_TIERS,
 };

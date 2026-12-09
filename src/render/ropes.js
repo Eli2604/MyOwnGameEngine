@@ -103,6 +103,7 @@ export class RopeRenderer {
     const chains = [], pegs = [];
     const co = { cam: this.haveCam ? this.cam : null, wind: o.wind ?? 0, t: o.t ?? 0 };
     for (const N of nets) {
+      if (N.type === 'soft') continue; // (render/softBodies.js)
       if (N.type === 'cloth') {
         for (const [k, P] of N.pins) if (P.kind === 'peg') pegs.push([N.x[k * 3], N.x[k * 3 + 1], N.x[k * 3 + 2]]);
         this.sheets.draw(N, co);
