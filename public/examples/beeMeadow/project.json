@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "beeMeadow",
+ "title": "Bee meadow: bees from the hive to the flowers, flies round the cattle, the horses, the dung and the dead",
+ "description": "A farm meadow on a hot summer afternoon (sim/insects.js; PLAN3 FC). Bees fly out of three straw skeps on a bench to the flower meadow in front of them, feed on a flower for a few seconds, go from flower to flower and fly home, in at the entrance; close to, you hear each one go by and the hive’s hum. Flies swarm round the cattle and the horses in the paddock, round the dung heap by the gate and round a dead sheep: more of them in the heat. A cow swats at the flies on her hindquarters with her tail and they scatter; walk through them and they scatter round you, the bees lift off the flowers at your feet; a shot sends the bees home and every fly off. Linger at the skeps or knock at them and the colony is roused: its guards fly at your head and sting. How many are out is the day’s: none in winter or the cold, none in rain or a strong wind, none at night and fewer as the sun sets (Sky › time of day, Weather › rain, wind, temperature, season). Graphics › Quality: how many, how near they are drawn whole with their wings beating, specks further, a shimmer far off.",
+ "category": "Animals",
+ "start": {
+  "scene": "beeMeadow.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "beeMeadow.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "beeMeadow"
+}

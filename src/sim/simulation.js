@@ -44,6 +44,7 @@ import { stepBoatPatrols } from './boatPatrol.js';
 import { stepVoyages } from '../voyage/voyages.js';
 import { stepAnimals } from './animals.js';
 import { stepForestLife } from './forestLife.js';
+import { stepInsects } from './insects.js';
 import { stepSea } from './seaLife.js';
 import { stepShake } from './shake.js';
 import { stepNature } from './nature.js';
@@ -691,6 +692,7 @@ export class Simulation {
     if (w.dogs?.length) stepDogs(this, dt); // working dogs: their senses, orders, tracking and hunting (sim/dogs.js)
     if (w.animals?.length) stepAnimals(this, dt); // cats, squirrels, rabbits: their days, their fears, a tiger's hunt (sim/animals.js)
     if (!w._forestScan || w.giantSpiders?.length || w.monkeys?.length || w.apes?.length || w.apeThrown?.length || w.songbirds) stepForestLife(this, dt); // the forest's giant spider, its monkeys, its birdsong (sim/forestLife.js)
+    stepInsects(this, dt); // bees round the flowers and their hive, flies round the herds, the dung and the dead (sim/insects.js)
     if (w.seaSpawns?.length) stepSea(this, dt); // sharks, fish schools, octopuses, crabs, rays; kelp and seagrass laid out (sim/seaLife.js)
     // men on ropes and cables (ai/rope.js): rappelling, fast-roping (a helicopter's rope), on a zipline; the player's stand-in too
     if (w.ropes?.length || w.ropeRiders?.length) stepRopes(this, dt);

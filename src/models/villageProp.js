@@ -15,6 +15,8 @@
  *             hearth with its hood and chimney, the bellows, an anvil on its stump, the quench
  *             trough, tongs and hammers on the wall
  *   cobbles   a cobbled way: stones laid along a line (drawn only; the ground is the land's)
+ *   hive      straw bee skeps (one to three) on a plank bench, their entrances to +z (its bees: sim/insects.js)
+ *   dung      a heap of manure (the flies round it: sim/insects.js)
  *
  * Simulated as voxels of what they are made of (wood, steel, stone, fabric, straw), hidden: drawn
  * by render/villageProps.js from the same layout (`propLayout`) over them, following them as they
@@ -76,19 +78,31 @@ export function propLayout(kind, p) {
       return { W: 3.8, D: 2.9, H: 2.5, back: 2.0 };
     case 'cobbles':
       return { pts: p.pts ?? [[-2, 0], [2, 0]], half: p.half ?? 1 };
+    case 'hive': {
+      // skeps of coiled straw on a plank bench, each with its entrance at the foot of its front (+z)
+      const n = Math.max(1, Math.min(3, Math.round(p.count ?? 2)));
+      const bench = 0.46;
+      const skeps = Array.from({ length: n }, (_, k) => ({ x: (k - (n - 1) / 2) * 0.68 + (R() - 0.5) * 0.04, z: (R() - 0.5) * 0.04, r: 0.23 + R() * 0.03, H: 0.4 + R() * 0.06 }));
+      return { L: 0.5 + 0.68 * n, D: 0.5, bench, skeps, entrances: skeps.map((s) => [s.x, bench + 0.04, s.z + s.r + 0.03]) };
+    }
+    case 'dung': {
+      // (its size: the length, a metre or two across)
+      const r = Math.max(0.4, Math.min(1.5, (p.length ?? 1.6) / 2));
+      return { r, H: r * 0.5, lumps: Array.from({ length: 9 }, () => ({ a: R() * 6.28, d: Math.sqrt(R()) * 0.8, s: 0.2 + R() * 0.25 })) };
+    }
     default:
       return {};
   }
 }
 
-export const PROP_KINDS = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'cobbles'];
+export const PROP_KINDS = ['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'cobbles', 'hive', 'dung'];
 
 export default {
-  label: 'Village prop (barrels, crates, cart, well, fence, woodpile, sacks, lantern, stall, forge, cobbles)',
+  label: 'Village prop (barrels, crates, cart, well, fence, woodpile, sacks, lantern, stall, forge, cobbles, bee hive, dung heap)',
   params: {
     kind: { value: 'barrel', options: PROP_KINDS, label: 'What' },
-    count: { value: 2, min: 1, max: 6, step: 1, label: 'How many (barrels, crates, sacks)' },
-    length: { value: 4, min: 1, max: 12, step: 0.25, label: 'Length (fence, woodpile; m)' },
+    count: { value: 2, min: 1, max: 6, step: 1, label: 'How many (barrels, crates, sacks, the skeps of a hive)' },
+    length: { value: 4, min: 1, max: 12, step: 0.25, label: 'Length (fence, woodpile, across a dung heap; m)' },
     load: { value: '', options: ['', 'sacks', 'hay'], label: 'Cart load' },
     pts: { value: [[-2, 0], [2, 0]], label: 'Cobbles: the way (points x, z)' },
     half: { value: 1, min: 0.3, max: 3, step: 0.05, label: 'Cobbles: half the width (m)' },
@@ -182,6 +196,17 @@ export default {
         box([W / 2 - 0.95, 0, -D / 2 + 0.45], [W / 2 - 0.4, 0.55, -D / 2 + 1.55], 'wood', { density: 0.5 });
         break;
       }
+      case 'hive': {
+        const { L, D, bench, skeps } = Lo;
+        box([-L / 2, bench - 0.05, -D / 2], [L / 2, bench, D / 2], 'wood', { density: thin(0.04) });
+        for (const s of [-1, 1]) box([s * (L / 2 - 0.12) - 0.05, 0, -0.05], [s * (L / 2 - 0.12) + 0.05, bench - 0.05, 0.05], 'wood');
+        // (the skeps: coiled straw, light and dry: they burn)
+        for (const k of skeps) prims.push({ shape: 'ellipsoid', c: [k.x, bench, k.z], r: [k.r, k.H, k.r], material: 'twigs', moisture: 0.05, density: 0.35, color: [0.78, 0.66, 0.4], ...hid });
+        break;
+      }
+      case 'dung':
+        prims.push({ shape: 'ellipsoid', c: [0, 0, 0], r: [Lo.r, Lo.H, Lo.r * 0.85], material: 'soil', moisture: 0.4, color: [0.24, 0.17, 0.09], ...hid });
+        break;
       default:
         break;
     }

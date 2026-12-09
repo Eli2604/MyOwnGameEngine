@@ -192,6 +192,8 @@ export const FX_TIERS = {
  *   dustLayer         dust, sand and snow settled on things (sim/dustLayer.js, render/dustLayer.js; PLAN3 EW): cell m of the
  *                     live layer's grid, hz its steps, near m within which a patch is drawn live (past it baked into the
  *                     material: render/settleCover.js), cells at most a patch, puffs a frame of a lifted cloud's particles
+ *   insects           the bees and the flies (sim/insects.js, render/insects.js; PLAN3 FC): how many at once, the reach
+ *                     of the whole insect (wings beating), of a speck, of the far shimmer; how far from the eye they live
  *   filmLooks         the film looks, drawn styles and lens effects (cinema/filmStyles.js FILM_LOOK_TIERS,
  *                     render/cinePost.js): the style passes, the depth for outlines, the depth of field's samples,
  *                     the motion blur's kind, how many lights flare, the split screen's resolution
@@ -354,6 +356,17 @@ export const TIER_SECTIONS = {
     medium: { near: 16, sparks: 0.7 },
     low: { near: 8, sparks: 0.4 },
     lowest: { near: 0, sparks: 0.2 },
+  },
+  insects: {
+    // the bees and the flies (sim/insects.js, render/insects.js; PLAN3 FC): bees, flies: how many at once (the nearest the
+    // eye first); near m: drawn whole, wings beating; mid m: a speck (instanced points); far m: past mid every shimmer-th
+    // one a faint speck (0: none past mid); sim m: past it from the eye a colony or a host has none out (only counted);
+    // hz: their steps a second at most
+    ultra: { bees: 360, flies: 480, near: 9, mid: 45, far: 90, shimmer: 3, sim: 120, hz: 30 },
+    high: { bees: 240, flies: 320, near: 6, mid: 35, far: 70, shimmer: 4, sim: 90, hz: 30 },
+    medium: { bees: 140, flies: 200, near: 4, mid: 25, far: 45, shimmer: 5, sim: 70, hz: 20 },
+    low: { bees: 70, flies: 100, near: 2.5, mid: 16, far: 0, shimmer: 0, sim: 45, hz: 15 },
+    lowest: { bees: 30, flies: 45, near: 0, mid: 10, far: 0, shimmer: 0, sim: 30, hz: 10 },
   },
   filmLooks: FILM_LOOK_TIERS,
 };

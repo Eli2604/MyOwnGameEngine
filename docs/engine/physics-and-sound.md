@@ -421,6 +421,13 @@ there; the swords made one stock steel-on-flesh knock and no swing.
   (ai/comms.js `periodMan` by the archetype too; `periodShout`: the fire team's drill not shouted, a
   call for help or a charge in his words) and the firefighter's kit. A shout is not repeated within
   5 s nor queued behind a voice still waiting (radio.js `shoutSay`).
+- **The insects** (audio/insectSounds.js; PLAN3 FC): sim/insects.js sends `insectBuzz` four times a
+  second for the nearest only (two bees in the air within 5 m, a hive within 14, a host's flies within 9;
+  four at most), each a short burst through SoundScape `place` that runs into the next: a bee a saw at
+  ~230 Hz through a band, its pitch wavering as it turns (a bumblebee ~150 Hz, softer; a guard 15 %
+  higher, louder); a hive three detuned voices and a breath of noise by how many (higher, 1.6× louder
+  roused); the flies two or three glides round 175–215 Hz by how many are in the air (sitting ones are
+  silent); `sting` a short rising zip.
 - **The blades** (audio/blades.js, pure numbers; `BLADES`: a longsword 0.95 m, a katana 0.72 m, a knife,
   a sabre, a machete, a spear's shaft):
   - the swing (`swingWhoosh`): vortices shed off the blade at the Strouhal frequency f = 0.2·v/d (d its
