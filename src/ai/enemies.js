@@ -12,6 +12,7 @@ import { seeThrough } from './glass.js';
 import { indoorsAt } from '../sim/surveil.js';
 import { MATERIALS } from '../sim/materials.js';
 import { groundAt } from '../sim/ground.js';
+import { clothAhead } from '../sim/clothCut.js';
 import { waterAt as waterBodyAt } from '../sim/waterBody.js';
 import { toggleDoor } from '../sim/doors.js';
 import { hitZone, wound, shoot } from '../sim/wounds.js';
@@ -289,7 +290,7 @@ export class EnemyAI {
     // (an actor is no guard: sim/acts.js has him, models/actor.js; nor a city's resident: src/city/life.js)
     // (nor the helmsman of a boat on patrol: sim/boatPatrol.js has him; nor a man of a formation: sim/formations.js,
     // its drill his orders; 139 of them in squads of four took half a second a step, PLAN3 EM)
-    const free = w.enemies.filter((g) => !g.squad && !g.actor && !g.catapultCrew && !g.throwPair && !g.fightPair && !g.civilian && !g.boatPatrol && !g.drill);
+    const free = w.enemies.filter((g) => !g.squad && !g.actor && !g.catapultCrew && !g.throwPair && !g.fightPair && !g.clothWalk && !g.civilian && !g.boatPatrol && !g.drill);
     if (!free.length) return;
     for (const g of free) g.guard = true;
     this.teams = null;
@@ -390,7 +391,7 @@ export class EnemyAI {
       if (e.rope) continue; // on a rope or a cable: ai/rope.js has him
       if (e.mount) continue; // on a horse, in a howdah: sim/mounts.js has him (and drops him when he is thrown)
       if (e.gateTask || e.actTask || e.actor || e.catapultCrew || e.boarding || e.alighting || e.throwBack || e.tkHeld || e.ejected) continue; // (getting into a car, thrown from one: sim/occupants.js) a sentry gone to work the gate (sim/gates.js has him till it is down again); an act of his own (sim/acts.js)
-      if (e.climber || e.throwPair || e.fightPair) continue; // (a fight pair: sim/closeCombat.js stepFightPairs)
+      if (e.climber || e.throwPair || e.fightPair || e.clothWalk) continue; // (a fight pair: sim/closeCombat.js stepFightPairs; a man on his round through cloth: sim/clothCut.js)
       if (e.bodyCtl) continue; // (alight: running, then rolling: sim/bodyHarm.js has him) // (a scene's climber, a sparring pair: sim/climbers.js, sim/thrown.js have them, their place and facing too)
       // a combat roll under way (ai/evade.js): carried along it (one the dragon's snatch started, it carries him itself)
       if (e.trav && (!e.squad || e.guardCtl)) {
@@ -818,6 +819,8 @@ export class EnemyAI {
     if (d < 0.05) return;
     // (in a gravity zone: a long stride in the light, slowed in the heavy, pinned: sim/zoneBodies.js)
     // (round the others on his way: sim/bodies.js steerBodies, the city crowd's velocity obstacles)
+    // (cloth hanging in his way: drawn aside with a hand at a walk, barged through at a run, a tent's wall slit: sim/clothCut.js)
+    if (this.world.lines?.length) speed *= clothAhead(this.sim, e, dt, { speed, yaw: Math.atan2(dx, dz) });
     const bent = steerBodies(this.world, e, dx / d, dz / d, speed, route[route.length - 1]);
     const s = Math.min(d, speed * dt * (e.gravGait ?? 1) * (bent ? bent[2] : 1));
     const nx = e.p[0] + (bent ? bent[0] : dx / d) * s;

@@ -5,6 +5,7 @@ import { fling, flungHit } from './flung.js';
 import { floorBelow, solidAt } from './brass.js';
 import { emit } from './events.js';
 import { simRandom } from './rng.js';
+import { bladeStroke } from './clothCut.js';
 
 /**
  * Close combat in the world (PLAN3 ES; the logic: ai/closeCombat.js): what a disarm, a kick, a
@@ -488,6 +489,8 @@ function stabLands(sim, m, o, now) {
   const dir = [o.p[0] - m.p[0], 0, o.p[2] - m.p[2]];
   const l = Math.hypot(dir[0], dir[2]) || 1;
   emit(w, { type: 'impact', pos: p, materials: ['steel', 'flesh'], energy: 25, mass: 0.3, speed: 4, radius: 0.002, size: 0.3, sizeA: 0.05, time: now, kind: 'stab' });
+  // (and through his clothes, and any cloth between the two: sim/clothCut.js; PLAN3 EX)
+  if (w.lines?.length || o.looks?.cloth) bladeStroke(sim, m, 'stab', { blade: 'knife', target: o });
   // (a sparring pair's: a cut that shows, no wound that bleeds him out: the soldiers' knife is sim/simulation.js stab's)
   (o.stains ??= []).push({ zone: 'torso', at: [p[0] - o.p[0] - (dir[0] / l) * 0.15, 1.1, p[2] - o.p[2] - (dir[2] / l) * 0.15], t: now });
   if (o.stains.length > 6) o.stains.shift();

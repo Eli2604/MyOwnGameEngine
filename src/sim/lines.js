@@ -61,7 +61,9 @@ import { tiersOf } from '../render/quality.js';
  * that it only sways (net.lod 'sway': not stepped, render/ropes.js moves it a little in the wind),
  * past `sway` m it is still ('still'); taut cloth (net.calm: a tent's wall, a tarpaulin) is only
  * simulated while something stirs it (a body, a cut, a round, a blast, a snag: net.stir).
- * w.lineStats: { nets, awake, points, ms, cloths, clothSim, clothSway, clothStill, clothPoints }.
+ * A step has the tier's `ms`: past it the nets farther than 8 m wait (their time kept: they step
+ * the longer for it), each coming forward by its wait so that none starves.
+ * w.lineStats: { nets, awake, points, ms, cloths, clothSim, clothSway, clothStill, clothLate, clothPoints }.
  *
  * The static shapes (no simulation: long still lines, drawings): catenaryPoints (a hanging
  * line's exact catenary between two points for its length), sagPoints (the parabola of a line's
@@ -668,8 +670,9 @@ export function stepNet(N, dt, env = {}) {
   const gy = (N._gy ??= new Float64Array(n));
   const gt = (N._gt = (N._gt ?? -1) + 1);
   const groundTop = N.groundTop ?? Infinity;
+  const gEvery = N.type === 'cloth' ? GROUND_EVERY * 2 : GROUND_EVERY; // (a cloth's many points: each its ground half as often)
   for (let k = 0; k < n; k++) {
-    if (!fresh && N.still < 2 && (k + gt) % GROUND_EVERY) continue;
+    if (!fresh && N.still < 2 && (k + gt) % gEvery) continue;
     if (N.w0[k] === 0 && !fresh) continue;
     // (a hung cloth: nothing above its own hem is ground to it: not its rail, not the bar it hangs from)
     if (!env.ground) {
@@ -931,7 +934,8 @@ export function stepNet(N, dt, env = {}) {
     P.Fp = F;
     if (P.strength > 0 && Fs > P.strength && (isLine || (N._moved ?? 0) > SETTLE)) {
       N.pins.delete(i);
-      N.events.push({ type: N.type === 'cloth' ? 'clothPinPulled' : 'lineAnchorPulled', i, F, pos: P.q?.slice?.() ?? null });
+      // (a hand that held it: it slips from his fingers, no more than that)
+      if (P.kind !== 'hand') N.events.push({ type: N.type === 'cloth' ? (P.kind === 'snag' ? 'clothOffSnag' : 'clothPinPulled') : 'lineAnchorPulled', i, F, kind: P.kind, pos: P.q?.slice?.() ?? null });
     }
   }
   if (N.rail) slideRings(N);
@@ -951,9 +955,10 @@ export function stepNet(N, dt, env = {}) {
 /**
  * A curtain on its rail (net.rail: { a, u (the rail's start and unit direction), length, rings: [{ k
  * (its point), s (m along the rail), fixed }] in order along it, gap (the cloth between two rings, m) }):
- * each ring runs along the rail after the cloth hanging under it (drawn aside by a hand, pushed by a
- * body: the curtain gathers and stays where it was left), never past its neighbours, never farther
- * from them than the cloth between them reaches.
+ * each ring runs along the rail after the cloth hanging under it once that leans past what the ring's
+ * friction holds (mu: drawn aside by a hand, pushed by a body: the curtain gathers and stays where
+ * it was left; hanging in its pleats it stays), never past its neighbours, never farther from them
+ * than the cloth between them reaches.
  */
 export function slideRings(N) {
   const R = N.rail, x = N.x, c = N.cols;
@@ -963,17 +968,18 @@ export function slideRings(N) {
     const P = N.pins.get(g.k);
     if (!P) continue; // (pulled off its ring)
     if (g.fixed) continue;
-    const b = g.k + c;
+    // (how the cloth under it leans along the rail, a few points down: past what the ring's friction holds, it runs after it)
+    const down = Math.min(4, N.rows - 1), b = g.k + c * down;
     const d = (x[b * 3] - x[g.k * 3]) * R.u[0] + (x[b * 3 + 1] - x[g.k * 3 + 1]) * R.u[1] + (x[b * 3 + 2] - x[g.k * 3 + 2]) * R.u[2];
-    const slack = R.slack ?? 0.012;
+    const slack = (R.mu ?? 0.45) * down * N.dy;
     let s = g.s;
-    if (d > slack) s += (d - slack) * 0.5;
-    else if (d < -slack) s += (d + slack) * 0.5;
+    if (d > slack) s += (d - slack) * 0.25;
+    else if (d < -slack) s += (d + slack) * 0.25;
     // (between its neighbours: a ring's width apart at least, the cloth between them at most)
     const lo = q > 0 ? R.rings[q - 1].s + (R.min ?? 0.012) : 0, hi = q < R.rings.length - 1 ? R.rings[q + 1].s - (R.min ?? 0.012) : R.length;
-    const lo2 = q > 0 ? R.rings[q - 1].s : -Infinity, hi2 = q < R.rings.length - 1 ? R.rings[q + 1].s : Infinity;
     s = Math.max(lo, Math.min(hi, s));
-    s = Math.max(hi2 - R.gap, Math.min(lo2 + R.gap, s));
+    if (q > 0) s = Math.min(R.rings[q - 1].s + R.gap, s);
+    if (q < R.rings.length - 1) s = Math.max(R.rings[q + 1].s - R.gap, s);
     s = Math.max(0, Math.min(R.length, s));
     if (Math.abs(s - g.s) < 1e-5) continue;
     g.s = s;
@@ -1105,16 +1111,18 @@ function heatAndBreak(N, dt, env) {
   let worst = -1, worstK = 1, rips = 0;
   const Tp = isLine ? null : (N._Tp ??= new Float32Array(N.nc));
   const settling = !isLine && (N._moved ?? 0) <= SETTLE;
+  // (the air's heat read at each constraint in turn: a line's every 4th step, a cloth's (many more of them) every 16th)
+  const every = isLine ? 3 : 15;
   for (let c = 0; c < N.nc; c++) {
     if (N.broken[c] || N.flag[c] === 2) continue;
     const i3 = a[c * 2] * 3, j3 = a[c * 2 + 1] * 3;
-    if (env.tempAt && (c & 3) === (N._tick & 3)) {
+    if (env.tempAt && (c & every) === (N._tick & every)) {
       _p[0] = (x[i3] + x[j3]) / 2;
       _p[1] = (x[i3 + 1] + x[j3 + 1]) / 2;
       _p[2] = (x[i3 + 2] + x[j3 + 2]) / 2;
       const T = env.tempAt(_p);
       // (heats towards the air round it in ~5 s; cools as slowly)
-      N.heat[c] += ((T ?? amb) - N.heat[c]) * Math.min(1, (dt * 4) / 5);
+      N.heat[c] += ((T ?? amb) - N.heat[c]) * Math.min(1, (dt * (every + 1)) / 5);
     } else if (N.heat[c] === 0) N.heat[c] = amb;
     const hc = N.heat[c];
     if (H.burn && hc > H.burn) N.dmg[c] = Math.min(1, N.dmg[c] + dt * 0.5 * Math.min(3, (hc - H.burn) / 200 + 0.3));
@@ -1320,9 +1328,10 @@ export function sweepCut(N, a0, b0, a1, b1, tool = 'blade') {
 }
 /**
  * A blade's stroke through the world's nets (a sword's cut, a knife's slash, a shard's: sim/clothCut.js
- * bladeStroke): each net whose box the stroke reaches. → { cut (constraints parted), nets: [net] }.
+ * bladeStroke): each net whose box the stroke reaches (quiet: no word of it: one stretch of a longer
+ * cut). → { cut (constraints parted), nets: [net] }.
  */
-export function strokeThroughLines(w, a0, b0, a1, b1, tool = 'blade') {
+export function strokeThroughLines(w, a0, b0, a1, b1, tool = 'blade', quiet = false) {
   const out = { cut: 0, nets: [] };
   if (!w.lines?.length) return out;
   const lo = [0, 0, 0], hi = [0, 0, 0];
@@ -1334,7 +1343,7 @@ export function strokeThroughLines(w, a0, b0, a1, b1, tool = 'blade') {
     if (!n) continue;
     out.cut += n;
     out.nets.push(N);
-    if (N.type === 'cloth') N.events.push({ type: 'clothSlit', n, pos: [(a0[0] + b1[0]) / 2, (a0[1] + b1[1]) / 2, (a0[2] + b1[2]) / 2], tool });
+    if (N.type === 'cloth' && !quiet) N.events.push({ type: 'clothSlit', n, pos: [(a0[0] + b1[0]) / 2, (a0[1] + b1[1]) / 2, (a0[2] + b1[2]) / 2], tool });
   }
   return out;
 }
@@ -1452,10 +1461,11 @@ export function stepLines(sim, dt) {
   const Tier = LINE_TIERS[w.lineTier] ?? LINE_TIERS.high;
   const env = envOf(sim);
   const eye = w.eye ?? null;
-  const order = nets.map((N) => ({ N, d: distTo(N, eye) })).sort((p, q) => p.d - q.d);
+  // (the nearest first; one that has waited its turn out of the step's time comes forward by its wait, so none starves)
+  const order = nets.map((N) => ({ N, d: distTo(N, eye) })).sort((p, q) => p.d - (p.N.waited ?? 0) * 3 - (q.d - (q.N.waited ?? 0) * 3));
   let awake = 0, points = 0;
   const CT = CLOTH_TIERS[w.lineTier] ?? CLOTH_TIERS.high;
-  const cs = { cloths: 0, clothSim: 0, clothSway: 0, clothStill: 0, clothPoints: 0 };
+  const cs = { cloths: 0, clothSim: 0, clothSway: 0, clothStill: 0, clothLate: 0, clothPoints: 0 };
   w._lineTick = (w._lineTick ?? 0) + 1;
   for (const { N, d } of order) {
     let held = false;
@@ -1488,9 +1498,12 @@ export function stepLines(sim, dt) {
     N.sinceStep += dt;
     if (t0 && performance.now() - t0 > Tier.ms && d > 8) {
       N.late = true; // (past the budget: next step)
+      N.waited = (N.waited ?? 0) + 1;
+      if (N.type === 'cloth') cs.clothLate++;
       continue;
     }
     N.late = false;
+    N.waited = 0;
     const step = Math.min(N.sinceStep, 0.1);
     N.sinceStep = 0;
     if (N.type === 'cloth') {
@@ -1531,6 +1544,8 @@ function eventName(N, e) {
       return `${N.name} cut`;
     case 'clothPinPulled':
       return `${N.name} pulled off its ${N.hung ?? 'line'}`;
+    case 'clothOffSnag':
+      return `${N.name} pulled free of what caught it`;
     case 'clothSnagged':
       return `${N.name} caught on ${e.on}`;
     case 'clothSlit':

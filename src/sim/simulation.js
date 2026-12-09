@@ -93,6 +93,7 @@ import { SquadAI } from '../ai/squad.js';
 import { periodMan, periodWords, periodShout } from '../ai/comms.js';
 import { stepRopes } from '../ai/rope.js';
 import { stepLines } from './lines.js';
+import { stepClothWorld, bladeStroke, clothAhead } from './clothCut.js';
 import { nearestDoor } from './doors.js';
 import { stepSignalFlares, considerFlares } from './signalFlares.js';
 import { lowerRope } from '../ai/ropeTeam.js';
@@ -690,6 +691,8 @@ export class Simulation {
     // men on ropes and cables (ai/rope.js): rappelling, fast-roping (a helicopter's rope), on a zipline; the player's stand-in too
     if (w.ropes?.length || w.ropeRiders?.length) stepRopes(this, dt);
     // every rope, cable, chain, cord and hanging cloth (sim/lines.js: one line simulation)
+    // (cloth in the way of the moving: hands drawing it aside, vehicles, grabs, the walkers: sim/clothCut.js; PLAN3 EX)
+    if (w.lines?.length) stepClothWorld(this, dt);
     if (w.lines?.length) stepLines(this, dt);
     if (w.signalFlares?.length || w.flareBeams?.length) stepSignalFlares(this, dt); // signal and illumination flares: flight, light, landing, who sees them
     lap('dragons, phoenix, flights, helicopters');
@@ -2476,6 +2479,8 @@ export class Simulation {
         // (the sound of it: the blade going in)
         const hp = h?.p ?? (h === pl() ? h.p : null);
         if (hp) w.events.push({ type: 'impact', pos: [hp[0], hp[1] + 1.2, hp[2]], materials: ['steel', 'flesh'], energy: 25, mass: 0.3, speed: 4, radius: 0.002, size: 0.3, sizeA: 0.05, time: w.time, kind: 'stab' });
+        // (the knife through the cloth between them, and his clothes where it goes in: sim/clothCut.js)
+        if (hp && (w.lines?.length || h.looks?.cloth)) bladeStroke(this, e, 'stab', { blade: e.blade === 'shard' ? 'shard' : 'knife', target: h === pl() ? null : h, wear: h !== pl() });
         if (h === pl()) w.playerHits.push({ zone: simRandom() < 0.3 ? 'head' : 'torso', time: w.time, from: [e.p[0], e.p[1] + 1.3, e.p[2]], weapon: 'knife' });
         else if (foe(h)) {
           h.lastHitT = w.time;
@@ -2522,10 +2527,15 @@ export class Simulation {
       // a sword (ai/soldier.js swordFight): a cut where armour is not (the neck, an arm, a leg), a
       // thrust into the body (plates may turn it); a man with a sword who has learnt to parry may
       // turn it aside (ai/skills.js kendo)
+      // cloth hanging in a man's way (sim/clothCut.js): what he does about it, the share of his pace he keeps
+      clothAhead: (m, dt, sp) => (w.lines?.length ? clothAhead(this, m, dt, { speed: sp }) : 1),
       slash: (e, h, move) => {
         const kind = PRIMARY_KIT[e.kit?.primary]?.sword ?? 'longsword';
         const hp = h?.p;
         if (!hp) return;
+        // (the blade's stroke through whatever cloth hangs in its way: a curtain, a banner, a tent's wall, and the clothes of
+        // the man it lands on: sim/clothCut.js; PLAN3 EX)
+        if (w.lines?.length || h.looks?.cloth) bladeStroke(this, e, move === 'thrust' ? 'thrust' : 'cut', { blade: kind, target: h === pl() ? null : h, wear: h !== pl() });
         // (his shield in the way of a blow he sees coming: ai/agentKit.js shieldStrike, PLAN3 EV; a second blade in his
         // other hand, learnt (dualWield), parries more often)
         const reactK = Math.max(0, 1 - (EXPERIENCE[h.skill]?.react ?? 1));

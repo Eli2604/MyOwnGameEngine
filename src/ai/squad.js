@@ -1143,6 +1143,13 @@ export class SquadAI {
     // in the water (ai/swim.js): wading slows him; deep, he swims at what his load lets him
     if (m.swimming) return this.swimMove(m, dt, dx, dz, dy);
     if (m.wading) sp *= wadeK(this.waterAt(m.p[0], m.p[2], m)?.depth ?? 0);
+    // cloth hanging in his way (sim/clothCut.js; PLAN3 EX): a curtain drawn aside with a hand at a walk, barged through at a
+    // run, a tent's wall slit with his blade (he stands till it is through)
+    if (this.host?.clothAhead) {
+      sp *= this.host.clothAhead(m, dt, sp);
+      const C = m.clothClip;
+      if (C && !C.set) (C.set = true), this.setAnim(m, C.clip, C.dur);
+    }
     // a wall, a ledge or a drop ahead: over it, up it, down it (or, if he cannot, stop); only in
     // action (a threat, something to look into): on a routine move they walk round, as on patrol
     const alert = this.alert();

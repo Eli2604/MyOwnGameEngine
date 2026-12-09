@@ -85,6 +85,7 @@ import { pickFollowable, startFollow, stepFollow, followables, reframe } from '.
 import { spawnCamRound } from '../sim/camRound.js';
 import { ejectCase, dropMag, portOf, pickUpMag as pickMagOffGround } from '../sim/brass.js';
 import { pickShard, shardStab, SHARD_BLADE } from '../sim/glassHurt.js';
+import { bladeStroke, tugCloth, clothInWay } from '../sim/clothCut.js';
 import { ShardMirror, SHARD_HOLD } from '../render/shardMirror.js';
 import { mirrorRayHit, strikeMirror } from '../sim/carMirrors.js';
 import { chordDir } from '../sim/bulletFlight.js';
@@ -426,6 +427,8 @@ export class Walkthrough {
     this.pos.y = spawnFloor(w, sp.p);
     // yaw 0 = looking along +x
     this.yaw = -Math.PI / 2 - (sp.yaw ?? 0);
+    // (a scene that starts you with a knife on you: G slits the cloth ahead of you with it, sim/clothCut.js)
+    if (sp.knife) this.ccHeld = 'knife';
     this.pitch = 0;
     this.crawl = false;
     this.air = AIR_LITRES;
@@ -1205,6 +1208,26 @@ export class Walkthrough {
       best = e;
       bd = d;
     }
+    // cloth hanging ahead of you and no man within reach (sim/clothCut.js; PLAN3 EX): your blade slits it (a knife, a
+    // shard), your bare hands grab it and haul (off its rings, or it rips)
+    if (!best && what === 'punch' && w.lines?.length) {
+      const meC = { p: [this.pos.x, this.pos.y, this.pos.z], yaw: Math.atan2(fwd[0], fwd[1]), name: 'You', isPlayer: true };
+      const hit = clothInWay(w, meC, meC.yaw, 1.15);
+      if (hit) {
+        this.meleeCd = w.time + 0.7;
+        this.arm = { mode: 'swing', t: 0 };
+        if (this.ccHeld === 'knife' || this.mirrorShard) {
+          // (from where you look: high, a long slit down; lower, a shorter one)
+          const top = Math.max(0.9, Math.min(1.95, 1.55 + 1.2 * Math.sin(this.pitch ?? 0)));
+          const r = bladeStroke(sim, meC, 'slash', { blade: this.mirrorShard ? 'shard' : 'knife', len: 0.3, dist: hit.d, top, foot: Math.max(0.1, top - 1.25), wear: false });
+          this.say(r.cut ? `You slit ${hit.N.name}` : 'The blade finds no cloth', 1.4);
+          return { hit: r.cut > 0, cloth: true };
+        }
+        const N = tugCloth(sim, meC);
+        if (N) this.say(`You haul at ${N.name}`, 1.4);
+        return { hit: !!N, cloth: true };
+      }
+    }
     // behind one who has not noticed you, within reach: the takedown (ai/takedown.js), not a punch
     const meT = { p: [this.pos.x, this.pos.y, this.pos.z], yaw: Math.atan2(fwd[0], fwd[1]) };
     if (best && what === 'punch' && canTakedown(meT, best)) {
@@ -1335,6 +1358,8 @@ export class Walkthrough {
     const at = [best.p[0] - (dx / l) * 0.15, best.p[1] + 1.1, best.p[2] - (dz / l) * 0.15];
     w.events.push({ type: 'impact', pos: at.slice(), materials: ['steel', 'flesh'], energy: 25, mass: 0.3, speed: 4, radius: 0.002, size: 0.3, sizeA: 0.05, time: w.time, kind: 'stab' });
     wound(sim, best, 'torso', 'knife', at, [dx / l, 0, dz / l], { underArmour: true });
+    // (and through what he wears there: his cloak, his coat: sim/clothCut.js)
+    bladeStroke(sim, { p: [this.pos.x, this.pos.y, this.pos.z], name: 'You' }, 'stab', { blade: 'knife', target: best });
     this.say('You stab him with his own knife', 1.5);
     return { hit: true, stab: true };
   }
@@ -3449,6 +3474,8 @@ export class Walkthrough {
       swimming: !!this.swimming, torch: this.tool === 'torch' && !!this.spraying,
       // (your riot gear, where you face: the rioters see whose side you are on: src/city/riot.js)
       riotGear: this.riotGear ?? null, dir: [-Math.sin(this.yaw), 0, -Math.cos(this.yaw)],
+      // (how you face and go, what is in your hands: a curtain ahead of you at a walk is drawn aside by your hand, sim/clothCut.js)
+      faceYaw: Math.atan2(-Math.sin(this.yaw), -Math.cos(this.yaw)), ccHeld: this.ccHeld ?? null,
       // (your body among the others: sim/bodies.js stepBodies pushes you and is pushed by you; moved only where you can stand)
       v: this.bodyVel(dt), mass: 90 + (this.civilian ? 0 : 20), noBody: !!this.flight || !!this.ropeRider,
       moveBy: (dx, dz) => {

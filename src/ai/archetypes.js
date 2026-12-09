@@ -280,6 +280,7 @@ const rgbOf = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) /
  * varied by k:
  *   home     trousers or jeans, a shirt or a T-shirt, shoes
  *   winter   the same under a coat to the knee and a scarf
+ *   traveller  the same under a wool cloak
  *   climber  light stretch trousers, a bright T-shirt, tight climbing shoes
  * → the man's fields: { looks, outfit (the figure's civilian outfit in his top's colour), kitGiven, kit }.
  * (No sculpted body: a man's `body` is also his ragdoll's in a crash, sim/bodyRagdoll.js.)
@@ -298,6 +299,8 @@ export function dressedAs(kind = 'home', k = 0) {
     g.push(G(k % 2 ? 'tshirt' : 'shirt', { col: pick(['#d8d2c4', '#6a4f3a', '#7a8aa0', '#a04a3a', '#3e5a48'], k) }));
     g.push(G('boots', { n: 'Shoes', col: pick(['#3a2a1e', '#1c1a18', '#5a3e28'], k), h: 0.08 }));
     if (kind === 'winter') g.push(G('coat', { col: pick(['#2e2a26', '#3a4250', '#5a4a3a'], k) }), G('scarf', { col: pick(['#7a2a24', '#c8b070', '#2a4a6a'], k) }));
+    // (on the road: a wool cloak over it, loose from the shoulders: it moves, and a blade goes through it)
+    if (kind === 'traveller') g.push(G('cloak', { col: pick(['#4a2f2a', '#2f3a4a', '#3d4a30', '#3a2e4a'], k) }));
   }
   const cloth = encodeCloth(normalizeCloth({ v: 1, g }));
   const top = g.find((x) => x.t === 'coat') ?? g.find((x) => x.t === 'tshirt' || x.t === 'shirt');

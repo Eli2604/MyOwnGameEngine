@@ -14,6 +14,8 @@
  * Local frames: x across, y up, z through (a curtain hangs in the plane z = 0: you walk through it
  * along z).
  */
+import { dressedAs } from '../ai/archetypes.js';
+
 const CLOTH_MATS = ['cotton', 'linen', 'canvas', 'silk', 'wool', 'nylon', 'polyester', 'leather', 'pvc'];
 const WOOD = { material: 'wood', color: [0.42, 0.32, 0.22], anchored: true };
 const DARK_WOOD = { material: 'wood', color: [0.3, 0.22, 0.15], anchored: true };
@@ -205,9 +207,9 @@ export const tent = {
   label: 'Ridge tent (canvas: walls, gable ends, door flaps)',
   params: {
     length: { value: 3.6, min: 2, max: 8, step: 0.1, label: 'Length along the ridge (m)' },
-    width: { value: 2.8, min: 1.6, max: 5, step: 0.1, label: 'Width (m)' },
-    wall: { value: 1.2, min: 0, max: 2, step: 0.05, label: 'Wall height at the eaves (m; 0: an A tent)' },
-    ridge: { value: 2.3, min: 1.2, max: 3.5, step: 0.05, label: 'Ridge height (m)' },
+    width: { value: 3, min: 1.6, max: 5, step: 0.1, label: 'Width (m)' },
+    wall: { value: 1.7, min: 0, max: 2.2, step: 0.05, label: 'Wall height at the eaves (m; 0: an A tent)' },
+    ridge: { value: 2.6, min: 1.2, max: 3.8, step: 0.05, label: 'Ridge height (m)' },
     material: { value: 'canvas', options: ['canvas', 'linen', 'cotton', 'nylon', 'leather'], label: 'Cloth' },
     color: { value: '#cdbf9a', color: true, label: 'Colour' },
     stakes: { value: 180, min: 40, max: 800, step: 10, label: 'What a stake holds (N)' },
@@ -282,4 +284,38 @@ export const tarpaulin = {
   },
 };
 
-export const CLOTH_WORKS = { curtain, banner, flag, marketStall, tent, tarpaulin };
+export const clothWalker = {
+  label: 'Walker through cloth (a man on his round: draws curtains aside, cuts through canvas)',
+  params: {
+    stops: { value: 2, min: 2, max: 4, step: 1, label: 'Points of his round (after where he stands)' },
+    x1: { value: 0, min: -60, max: 60, step: 0.1, label: 'Point 1: x (m, from where he stands)' },
+    z1: { value: 5, min: -60, max: 60, step: 0.1, label: 'Point 1: z' },
+    x2: { value: 0, min: -60, max: 60, step: 0.1, label: 'Point 2: x' },
+    z2: { value: 0, min: -60, max: 60, step: 0.1, label: 'Point 2: z' },
+    x3: { value: 0, min: -60, max: 60, step: 0.1, label: 'Point 3: x' },
+    z3: { value: 0, min: -60, max: 60, step: 0.1, label: 'Point 3: z' },
+    x4: { value: 0, min: -60, max: 60, step: 0.1, label: 'Point 4: x' },
+    z4: { value: 0, min: -60, max: 60, step: 0.1, label: 'Point 4: z' },
+    round: { value: 'back', options: ['back', 'loop', 'once'], label: 'Then (back the way he came, round to the start, or he stays)' },
+    pace: { value: 1.3, min: 0.5, max: 4.5, step: 0.1, label: 'Pace (m/s; a run from 2.3: he barges through instead of drawing a curtain aside)' },
+    wait: { value: 2, min: 0, max: 60, step: 0.5, label: 'He stands at each end (s)' },
+    delay: { value: 0, min: 0, max: 120, step: 0.5, label: 'He sets off after (s)' },
+    blade: { value: true, label: 'A knife on him (a tent wall in his way: he cuts through it)' },
+    dress: { value: 'traveller', options: ['traveller', 'home', 'winter', 'soldier'], label: 'Dressed as (a cloak over his clothes, his own clothes, a coat and scarf, a soldier in kit)' },
+    seed: { value: 1, min: 1, max: 999, step: 1, label: 'Who he is (his looks)' },
+  },
+  build(p) {
+    const pts = [[0, 0]];
+    for (let k = 1; k <= Math.round(p.stops); k++) pts.push([p['x' + k], p['z' + k]]);
+    const last = pts.length - 1;
+    const route = p.round === 'back' ? [...pts.slice(1, last), [...pts[last], p.wait], ...pts.slice(1, last).reverse(), [...pts[0], p.wait]] : [...pts.slice(1, last), [...pts[last], p.wait], ...(p.round === 'loop' ? [[...pts[0], p.wait]] : [])];
+    const dress = p.dress === 'soldier' ? null : dressedAs(p.dress, Math.round(p.seed));
+    const yaw = Math.atan2(pts[1][0], pts[1][1]);
+    return {
+      prims: [],
+      enemies: [{ p: [0, 0, 0], yaw, clothWalk: { route, pace: p.pace, wait: p.delay, loop: p.round !== 'once', blade: !!p.blade }, guardCtl: true, loadout: 'unarmed', kit: { primary: 'none' }, ...(dress ? { ...dress, kit: { ...dress.kit, primary: 'none' } } : {}), name: p.dress === 'soldier' ? 'the soldier' : 'the man' }],
+    };
+  },
+};
+
+export const CLOTH_WORKS = { curtain, banner, flag, marketStall, tent, tarpaulin, clothWalker };
