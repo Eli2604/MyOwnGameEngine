@@ -1520,6 +1520,15 @@ export function kitLadder(fig) {
   if (K.smallShown === show) return;
   K.smallShown = show;
   for (const m of K.small) m.visible = show;
+  // (and his kit's shadow near only: far off a shield's or a helm's shadow is a few pixels, its draw a whole one; the
+  // armoury's 20 kitted on medium drew 269 more calls with it)
+  const set = (o) =>
+    o?.traverse?.((m) => {
+      if (!m.isMesh) return;
+      m.userData.castWas ??= m.castShadow;
+      m.castShadow = show && m.userData.castWas;
+    });
+  for (const p of [...K.parts, ...K.cloth, fig.sword, fig.offSword]) set(p);
 }
 
 /* ---------------------------------------------------------------- each frame, after the clip */
