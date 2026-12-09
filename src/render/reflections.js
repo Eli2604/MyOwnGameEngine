@@ -20,7 +20,7 @@ import { mat } from './materials.js';
  *   planar  close up: a real planar reflection (three's Reflector: the scene drawn again from the
  *           eye mirrored in its plane), its texels by its size on the screen (planarRes), drawn every
  *           so many frames by its distance (planarEvery), out to the tier's reach only, without what
- *           the water's mirror leaves out (view.mirrorSkip); at most `live` of them at once (the
+ *           (its whole scene: not the water's skip list); at most `live` of them at once (the
  *           biggest on the screen), at most `renders` drawn in one frame, the water's mirror one of
  *           them when it is drawn that frame. Between its draws it keeps its last image.
  *
@@ -84,7 +84,7 @@ export function planBudget(cands, T, { frame = 0, water = false } = {}) {
   return { live, due: T.renders - (water ? 1 : 0) - left };
 }
 
-const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _e = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
+const _p = new THREE.Vector3(), _n = new THREE.Vector3(), _e = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
 const _sphere = new THREE.Sphere(), _frustum = new THREE.Frustum(), _vp = new THREE.Matrix4();
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
@@ -212,25 +212,28 @@ export class Reflections {
     const rf = new Reflector(S.geometry, { textureWidth: res, textureHeight: Math.max(16, Math.min(res, r)), color: S.tint, clipBias: 0.003, multisample: 0 });
     rf.name = 'reflect:planar';
     const orig = rf.onBeforeRender;
-    // (drawn only when it is due, for the frame's own camera: between its draws, and for any other
-    // camera (the water's mirror, another reflector, a monitor's feed), it shows its last image)
-    rf.onBeforeRender = (r, scene, cam) => {
-      if (!S.due || cam !== this.mainCam) return;
+    // (drawn by frame() before the frame, as the water's mirror is, when it is due: drawn from inside the
+    // frame's own drawing it saw the scene as the post-processing's passes had left it, the sky alone;
+    // between its draws, and for any camera, it shows its last image)
+    rf.onBeforeRender = () => {};
+    S.draw = (r, scene, cam) => {
       S.due = false;
+      S.root.updateWorldMatrix(true, true);
       const t0 = now();
+      // (the scene out to the tier's reach only; everything else drawn: with the water's skip list
+      // (view.mirrorSkip) hidden the paving behind the car went, the mirror showing the sky alone)
       const P = this.proxy;
       P.copy(cam, false);
       P.far = Math.min(cam.far, this.T.reach);
       P.updateProjectionMatrix();
-      const hide = this.skip;
-      const was = hide.map((o) => o.visible);
-      for (const o of hide) o.visible = false;
       orig.call(rf, r, scene, P);
-      hide.forEach((o, k) => (o.visible = was[k]));
       S.last = this.frameN;
       S.rendered = true;
+      const ms = now() - t0;
       this.stats.renders++;
-      this.stats.ms += now() - t0;
+      this.stats.ms += ms;
+      this.win.renders++;
+      this.win.ms += ms;
     };
     S.root.add(rf);
     S.reflector = rf;
@@ -277,7 +280,6 @@ export class Reflections {
     const H = r ? r.getDrawingBufferSize(_s).y : 1080;
     const focal = H / (2 * Math.tan(((cam.fov ?? 60) * Math.PI) / 360)) * (cam.zoom ?? 1);
     const hasEnv = !!scene?.environment && (scene.environmentIntensity ?? 1) > 0;
-    this.skip = view.mirrorSkip?.() ?? [];
     const cands = [];
     const probeUsers = [];
     for (const S of this.surfaces) {
@@ -289,7 +291,7 @@ export class Reflections {
       const size = Math.max(S.w, S.h) * Math.max(_s.x, _s.y);
       _sphere.set(_p, size / 2 + 0.02);
       const inView = _frustum.intersectsSphere(_sphere) && isShown(S.root);
-      const facing = _n.dot(_e.clone().sub(_p)) > 0;
+      const facing = _n.dot(_d.subVectors(_e, _p)) > 0;
       const px = (size * focal) / Math.max(0.05, dist);
       S.dist = dist;
       S.px = px;
@@ -315,6 +317,7 @@ export class Reflections {
         if (r) this.makePlanar(S, res);
       }
       S.due = c.due;
+      if (S.due && r) S.draw(r, scene, cam);
     }
     // what each shows
     for (const S of this.surfaces) {
@@ -345,7 +348,7 @@ export class Reflections {
       if (n > 0) {
         P.acc = Math.max(0, P.acc - n);
         const t0 = now();
-        P.draw(r, scene, _e, n, [...probeUsers.map((S) => S.mesh), ...this.skip]);
+        P.draw(r, scene, _e, n, probeUsers.map((S) => S.mesh));
         st.probeFaces = n;
         st.ms += now() - t0;
       }
@@ -358,7 +361,7 @@ export class Reflections {
   tally() {
     const W = this.win, st = this.stats;
     W.frames++;
-    W.renders += st.renders + (st.water ? 1 : 0);
+    W.renders += st.water ? 1 : 0; // (the planar ones as they are drawn: makePlanar)
     W.probeFaces += st.probeFaces;
     W.water += st.water ? 1 : 0;
     W.ms += st.ms;

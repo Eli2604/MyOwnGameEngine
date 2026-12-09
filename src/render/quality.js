@@ -258,12 +258,14 @@ export const TIER_SECTIONS = {
     lowest: { near: 15, patches: 2, far: 60, rings: 0 },
   }, // (render/bubbles.js, sim/waterBody.js w.bubbleLod)
   reflect: {
-    // (a planar reflection is the scene drawn again: the budget is hard; low and lowest keep one only for a glass at your face: the shard you hold, your own mirror)
-    ultra: { live: 4, renders: 3, near: 18, minPx: 20, res: 1024, minRes: 128, px: 1.25, every: [1, 1, 2], reach: 400, probeRes: 128, probeNear: 60, probeHz: 30, probeFaces: 2, probeReach: 150, envFar: 600 },
-    high: { live: 3, renders: 2, near: 12, minPx: 24, res: 512, minRes: 128, px: 1, every: [1, 2, 3], reach: 250, probeRes: 96, probeNear: 45, probeHz: 18, probeFaces: 1, probeReach: 120, envFar: 400 },
-    medium: { live: 2, renders: 1, near: 7, minPx: 32, res: 256, minRes: 64, px: 0.75, every: [1, 2, 4], reach: 120, probeRes: 64, probeNear: 30, probeHz: 6, probeFaces: 1, probeReach: 80, envFar: 250 },
-    low: { live: 1, renders: 1, near: 3, minPx: 120, res: 128, minRes: 64, px: 0.5, every: [2, 3, 6], reach: 60, probeRes: 32, probeNear: 15, probeHz: 3, probeFaces: 1, probeReach: 50, envFar: 150 },
-    lowest: { live: 1, renders: 1, near: 1.5, minPx: 200, res: 128, minRes: 64, px: 0.4, every: [2, 4, 8], reach: 40, probeRes: 0, probeNear: 0, probeHz: 0, probeFaces: 0, probeReach: 0, envFar: 80 },
+    // (a planar reflection is the scene drawn again: on the laptop ~20 ms of draw calls each (the car park, medium), the
+    // probe's face as much at its size: the budget is hard, the draws spread over frames; low and lowest keep one only
+    // for a glass at your face: the shard you hold, your own mirror from the driver's seat)
+    ultra: { live: 3, renders: 2, near: 18, minPx: 20, res: 1024, minRes: 128, px: 1.25, every: [1, 2, 3], reach: 400, probeRes: 128, probeNear: 60, probeHz: 12, probeFaces: 2, probeReach: 100, envFar: 600 },
+    high: { live: 2, renders: 1, near: 12, minPx: 24, res: 512, minRes: 128, px: 1, every: [2, 3, 4], reach: 200, probeRes: 96, probeNear: 45, probeHz: 6, probeFaces: 1, probeReach: 80, envFar: 400 },
+    medium: { live: 1, renders: 1, near: 4, minPx: 80, res: 256, minRes: 64, px: 0.75, every: [3, 4, 6], reach: 60, probeRes: 64, probeNear: 30, probeHz: 2, probeFaces: 1, probeReach: 50, envFar: 250 },
+    low: { live: 1, renders: 1, near: 2, minPx: 150, res: 128, minRes: 64, px: 0.5, every: [4, 6, 8], reach: 40, probeRes: 32, probeNear: 15, probeHz: 1, probeFaces: 1, probeReach: 30, envFar: 150 },
+    lowest: { live: 1, renders: 1, near: 1.5, minPx: 200, res: 128, minRes: 64, px: 0.4, every: [4, 8, 16], reach: 40, probeRes: 0, probeNear: 0, probeHz: 0, probeFaces: 0, probeReach: 0, envFar: 80 },
   },
   filmLooks: FILM_LOOK_TIERS,
 };

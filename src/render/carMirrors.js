@@ -81,11 +81,12 @@ export function buildMirrors(c, body, { reflections = null, paint = null } = {})
     const shellGeo = shellGeometry(w, h, d);
     owned.push(shellGeo);
     const shell = new THREE.Mesh(shellGeo, inside ? dark : housingMat);
-    shell.position.z = -d / 2 - 0.003;
+    // (a door mirror's housing a little fuller at its back, into the wind; its open face just behind the glass)
+    const deep = inside ? 1 : 1.15;
+    shell.scale.set(1, 1, deep);
+    shell.position.z = -(d / 2) * deep - 0.003;
     shell.castShadow = !inside;
     shell.name = 'car:mirrorHousing';
-    // (a door mirror's housing a little fuller at its back, into the wind)
-    if (!inside) shell.scale.set(1, 1, 1.15);
     holder.add(shell);
     const back = new THREE.Mesh(owned[owned.push(new THREE.PlaneGeometry(L.w * 0.98, L.h * 0.98)) - 1], backing);
     back.position.z = -0.001;

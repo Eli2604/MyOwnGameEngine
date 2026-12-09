@@ -183,7 +183,9 @@ export function shapeGeometry(S, detail = 1) {
   if (S.glass) {
     // (seen through the glass: the front seats' backs and head rests, the rear bench, the dash)
     const cabF = S.ws.foot[0], cabR = S.rear.top[0];
-    const sx = cabF - 0.95, rx = Math.max(cabR + 0.25, sx - 0.95);
+    // (the front seats' backs behind where the front seats are, sim/cars.js carSeats: the cushion 0.85 m behind
+    // the firewall at 0.2 L; drawn ahead of it the head rests stood where the driver's eyes are)
+    const sx = Math.min(cabF - 0.95, 0.2 * L - 0.85 - 0.17), rx = Math.max(cabR + 0.25, sx - 0.95);
     for (const s of [-1, 1]) {
       det.push(box(0.1, 0.55, 0.46, SEAT, [sx, S.belt + 0.05, s * (W / 2 - 0.45)]));
       det.push(box(0.09, 0.16, 0.24, SEAT, [sx - 0.02, S.belt + 0.42, s * (W / 2 - 0.45)]));
