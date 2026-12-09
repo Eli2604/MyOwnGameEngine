@@ -287,3 +287,30 @@ test('a building of many stuffs bears its floors by each row’s own: plaster on
   assert.equal(r.crushed, 0, `nothing crushed (${r.why})`);
   assert.equal(r.fell, 0);
 });
+
+test('a building stands as it was built: the office block looked at anywhere is neither crushed nor sagging (plaster partitions under slabs, a 4 m lintel); a row of it shot mostly away is crushed; a concrete slab spans by its depth', async () => {
+  const { loadCheck, spanOf } = await import('../src/sim/collapse.js');
+  const { makeOfficeStage } = await import('../src/office/officeStage.js');
+  const { OFFICE_PLACE } = await import('../src/office/officeScene.js');
+  const sim = makeOfficeStage().sim(OFFICE_PLACE);
+  const w = sim.world;
+  const at = [21.875, 5.375, 16.125]; // (the upstairs corridor's wall, where the guard's rounds go in the film)
+  const O = w.owner[w.voxelAt(...at)];
+  for (const p of [at, [20, 1.5, 18], [30, 1.5, 17], [36, 5, 12], [26, 5, 21]]) {
+    const r = loadCheck(sim, O, p);
+    assert.deepEqual([r.crushed, r.sagging, r.fell], [0, 0, 0], `stands at ${p} (${r.why})`);
+  }
+  // a row of the upper floor's walls round it shot away but for one voxel in five: crushed
+  const h = w.h;
+  const [ax, , az] = w.coords(w.voxelAt(...at));
+  for (let x = ax - 16; x <= ax + 16; x++)
+    for (let dz = -16; dz <= 16; dz++) {
+      const i = w.idx(x, Math.floor(5.1 / h), az + dz);
+      if (w.mat[i] === MAT.plaster && (x + dz) % 5) w.clearVoxel(i);
+    }
+  w.rebuildLists?.();
+  assert.ok(loadCheck(sim, O, at).crushed > 0, 'what is left of the row crushed');
+  assert.equal(spanOf(MATERIALS[MAT.concrete]), 1.2);
+  assert.equal(spanOf(MATERIALS[MAT.concrete], 0.25), 5);
+  assert.equal(spanOf(MATERIALS[MAT.brick], 2), 0.6, 'masonry by its stuff alone');
+});
