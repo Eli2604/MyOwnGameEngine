@@ -110,21 +110,22 @@ export const LINE_KINDS = {
 /**
  * Cloth materials: areal mass (kg/m²), strength (N per m of width), stiffness (N per m of width
  * at 100 % strain), tear (the stretch between two holds past which it rips: a hand hauling at it
- * against its rings, a snag: tearBetween), bending (N·m), drag, wetness (water per dry weight takes
+ * against its rings, a snag: tearBetween), bending (N·m), drag, porous (the share of the wind that goes
+ * through its weave: a loose linen lets 40 % by, a tarpaulin none), wetness (water per dry weight takes
  * it up: mass × (1 + wet), strength × (1 + wetStrength·min(1, wet))).
  */
 export const CLOTHS = {
-  cotton: { gsm: 0.15, strength: 6e3, stretch: 2e4, tear: 0.12, bend: 2e-5, drag: 1.3, wetStrength: 0.1, color: '#f2f1ec' },
-  linen: { gsm: 0.18, strength: 8e3, stretch: 3e4, tear: 0.1, bend: 4e-5, drag: 1.3, wetStrength: 0.15, color: '#e8e2d0' },
-  canvas: { gsm: 0.4, strength: 2e4, stretch: 6e4, tear: 0.12, bend: 4e-4, drag: 1.3, wetStrength: 0.1, color: '#c8b88a' },
-  silk: { gsm: 0.06, strength: 4e3, stretch: 1e4, tear: 0.18, bend: 5e-6, drag: 1.2, wetStrength: -0.15, color: '#e8d8e0' },
-  wool: { gsm: 0.3, strength: 4e3, stretch: 8e3, tear: 0.25, bend: 1e-4, drag: 1.3, wetStrength: -0.2, color: '#8a6a4a' },
-  nylon: { gsm: 0.07, strength: 1e4, stretch: 1.5e4, tear: 0.28, bend: 8e-6, drag: 1.2, wetStrength: -0.1, color: '#4a6a8a' },
-  polyester: { gsm: 0.12, strength: 7e3, stretch: 2e4, tear: 0.2, bend: 2e-5, drag: 1.3, wetStrength: 0, color: '#c84a3a' },
-  leather: { gsm: 1.2, strength: 1.5e4, stretch: 5e4, tear: 0.18, bend: 3e-3, drag: 1.2, wetStrength: -0.1, color: '#6a4a2a' },
-  pvc: { gsm: 0.65, strength: 1.2e4, stretch: 2e4, tear: 0.22, bend: 6e-4, drag: 1.2, wetStrength: 0, color: '#3a5a8a' }, // (a tarpaulin, a strip curtain)
-  beads: { gsm: 1.1, strength: 5e3, stretch: 3e4, tear: 0.08, bend: 1e-6, drag: 0.5, wetStrength: 0, color: '#b0763a' }, // (strings of beads: a bead curtain's strands)
-  denim: { gsm: 0.45, strength: 1.6e4, stretch: 5e4, tear: 0.12, bend: 3e-4, drag: 1.3, wetStrength: 0.1, color: '#34495e' },
+  cotton: { gsm: 0.15, strength: 6e3, stretch: 2e4, tear: 0.12, bend: 2e-5, drag: 1.3, porous: 0.35, wetStrength: 0.1, color: '#f2f1ec' },
+  linen: { gsm: 0.18, strength: 8e3, stretch: 3e4, tear: 0.1, bend: 4e-5, drag: 1.3, porous: 0.4, wetStrength: 0.15, color: '#e8e2d0' },
+  canvas: { gsm: 0.4, strength: 2e4, stretch: 6e4, tear: 0.12, bend: 4e-4, drag: 1.3, porous: 0.15, wetStrength: 0.1, color: '#c8b88a' },
+  silk: { gsm: 0.06, strength: 4e3, stretch: 1e4, tear: 0.18, bend: 5e-6, drag: 1.2, porous: 0.2, wetStrength: -0.15, color: '#e8d8e0' },
+  wool: { gsm: 0.3, strength: 4e3, stretch: 8e3, tear: 0.25, bend: 1e-4, drag: 1.3, porous: 0.4, wetStrength: -0.2, color: '#8a6a4a' },
+  nylon: { gsm: 0.07, strength: 1e4, stretch: 1.5e4, tear: 0.28, bend: 8e-6, drag: 1.2, porous: 0.05, wetStrength: -0.1, color: '#4a6a8a' },
+  polyester: { gsm: 0.12, strength: 7e3, stretch: 2e4, tear: 0.2, bend: 2e-5, drag: 1.3, porous: 0.15, wetStrength: 0, color: '#c84a3a' },
+  leather: { gsm: 1.2, strength: 1.5e4, stretch: 5e4, tear: 0.18, bend: 3e-3, drag: 1.2, porous: 0, wetStrength: -0.1, color: '#6a4a2a' },
+  pvc: { gsm: 0.65, strength: 1.2e4, stretch: 2e4, tear: 0.22, bend: 6e-4, drag: 1.2, porous: 0, wetStrength: 0, color: '#3a5a8a' }, // (a tarpaulin, a strip curtain)
+  beads: { gsm: 1.1, strength: 5e3, stretch: 3e4, tear: 0.08, bend: 1e-6, drag: 0.5, porous: 0.6, wetStrength: 0, color: '#b0763a' }, // (strings of beads: a bead curtain's strands)
+  denim: { gsm: 0.45, strength: 1.6e4, stretch: 5e4, tear: 0.12, bend: 3e-4, drag: 1.3, porous: 0.15, wetStrength: 0.1, color: '#34495e' },
 };
 /** What a cloth's cut takes per tool (1: through; a blade, a shard, fire: through any cloth; a round weakens the threads round its hole). */
 const CLOTH_CUT = { blade: 1, shard: 1, round: 0.55, cutter: 1, boltCutter: 1, grinder: 1, torch: 1, fire: 1, blow: 0 };
@@ -706,7 +707,7 @@ export function stepNet(N, dt, env = {}) {
   }
   const isLine = N.type === 'line';
   const K = N.kind;
-  const dragK = isLine ? 0.5 * RHO_AIR * (K.drag ?? 1.2) * K.d * N.seg : 0.5 * RHO_AIR * (N.M?.drag ?? 1.3) * N.dx * N.dy;
+  const dragK = isLine ? 0.5 * RHO_AIR * (K.drag ?? 1.2) * K.d * N.seg : 0.5 * RHO_AIR * (N.M?.drag ?? 1.3) * (1 - (N.M?.porous ?? 0)) * N.dx * N.dy;
   const lam = N.lam, a = N.a, rest = N.rest, comp = N.comp, flag = N.flag, broken = N.broken, inChain = N.inChain;
   const nc = N.nc;
   let moved = 0;
@@ -990,8 +991,8 @@ export function slideRings(N) {
     const down = Math.min(4, N.rows - 1), b = g.k + c * down;
     const d = (x[b * 3] - x[g.k * 3]) * R.u[0] + (x[b * 3 + 1] - x[g.k * 3 + 1]) * R.u[1] + (x[b * 3 + 2] - x[g.k * 3 + 2]) * R.u[2];
     const slack = (R.mu ?? 0.3) * down * N.dy;
-    if (d > slack) (want[q] += (d - slack) * 0.25), (any = true);
-    else if (d < -slack) (want[q] += (d + slack) * 0.25), (any = true);
+    if (d > slack) (want[q] += (d - slack) * 0.5), (any = true);
+    else if (d < -slack) (want[q] += (d + slack) * 0.5), (any = true);
   }
   if (!any) return false;
   // a ring run up against the next pushes it along (one tied to the rail stops them all)
@@ -1040,6 +1041,8 @@ export function drawnOpen(N) {
 function tearBetween(N) {
   const M = N.M, tear = M.tear ?? 0.2, x = N.x, c = N.cols;
   const clothN = M.strength * 0.1 * (1 + (M.wetStrength ?? 0) * Math.min(1, N.wet ?? 0)); // (a hand's breadth of it)
+  const R = N.rail ?? null;
+  const free = R ? (R._free ??= new Set(R.rings.filter((g) => !g.fixed).map((g) => g.k))) : null;
   for (const [k, H] of N.pins) {
     if (H.fixed || (H.kind !== 'hand' && H.kind !== 'snag')) continue;
     const i = k % c, j = (k - i) / c;
@@ -1047,9 +1050,18 @@ function tearBetween(N) {
     for (const [k2, P] of N.pins) {
       if (k2 === k || (!P.fixed && P.kind === H.kind)) continue;
       const i2 = k2 % c, j2 = (k2 - i2) / c;
-      const rest = Math.hypot((i - i2) * N.dx, (j - j2) * N.dy);
+      let rest = Math.hypot((i - i2) * N.dx, (j - j2) * N.dy);
       if (rest < 1e-6) continue;
-      const r = Math.hypot(x[k * 3] - x[k2 * 3], x[k * 3 + 1] - x[k2 * 3 + 1], x[k * 3 + 2] - x[k2 * 3 + 2]) / rest - 1;
+      let ex = x[k * 3] - x[k2 * 3], ey = x[k * 3 + 1] - x[k2 * 3 + 1], ez = x[k * 3 + 2] - x[k2 * 3 + 2];
+      // (a ring that runs on its rail gives along it: only what hauls it down or out from the rail counts)
+      if (R && P.kind === 'ring' && free.has(k2)) {
+        const al = ex * R.u[0] + ey * R.u[1] + ez * R.u[2];
+        ex -= al * R.u[0];
+        ey -= al * R.u[1];
+        ez -= al * R.u[2];
+        rest = Math.max(N.dy, Math.abs(j - j2) * N.dy);
+      }
+      const r = Math.hypot(ex, ey, ez) / rest - 1;
       if (r > wr) (wr = r), (worst = k2), (wi = i2), (wj = j2);
     }
     if (worst < 0) continue;

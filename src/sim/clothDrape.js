@@ -1254,7 +1254,8 @@ export class LiveCloth {
       tether[q] = D.live[v] * 0.35;
     }
     // (its own weight and fold from the garment's table, its strength and stretch from the shared one)
-    const M = { ...C, gsm: mat.weight ?? C.gsm, bend: C.bend * (0.5 + 2 * (mat.bend ?? 0.1)) };
+    // (the wind's share he lets through to his clothes is LIVE_WIND's: not the weave's again)
+    const M = { ...C, porous: 0, gsm: mat.weight ?? C.gsm, bend: C.bend * (0.5 + 2 * (mat.bend ?? 0.1)) };
     const old = this.net;
     const N = makeMeshCloth({ pos, edges: this.E, rest: this.R, bends: this.B, bendRest: this.BR, tris: this.T, material: key, M, free, tears: false, damp: 0.9, r: 0, name: 'his clothes' });
     N.off = this.off;

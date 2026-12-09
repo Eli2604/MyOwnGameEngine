@@ -412,10 +412,10 @@ export class ClothSheets {
             const on = (k) => N.w0[k] > 0 || N.pins.has(k);
             const A = on(a), B2 = on(b), C2 = on(c), D = on(d);
             if (A + B2 + C2 + D === 3) {
-              if (!D && con(a, b) && con(a, c)) idx.push(a, c, b);
-              else if (!A && con(b, d) && con(c, d)) idx.push(b, c, d);
-              else if (!B2 && con(a, c) && con(c, d)) idx.push(a, c, d);
-              else if (!C2 && con(a, b) && con(b, d)) idx.push(a, d, b);
+              if (!D) idx.push(a, c, b);
+              else if (!A) idx.push(b, c, d);
+              else if (!B2) idx.push(a, c, d);
+              else idx.push(a, d, b);
             }
           }
           continue;
