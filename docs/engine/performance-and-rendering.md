@@ -974,7 +974,16 @@ dustRay(w, o, d, reach); layerAt(w, x, y, z); uncovered(patch, k); dustLayerStat
 **Costs** (node, the laptop, test/dustLayer.test.js: a 5.6 m room with a block, one patch): a step (still air, no
 rain: the settling every 5 s, the reveal) 0.01–0.6 ms; a breath's frame (its cone's cells) 0.06 ms on lowest
 (4 800 cells), 0.12–0.65 on medium (25 000), 0.5–1.2 on high and ultra (49 000–77 000). The catacomb scene's two
-patches: 12 000 + 8 700 cells on medium, a step 0.17 ms. BROWSER_COSTS
+patches: 12 000 + 8 700 cells on medium, a step 0.17 ms. 
+**In the browser** (headless GPU Chrome on the laptop, medium; `%TEMP%/claude/dustLayer-work/cap.mjs`, `cap2.mjs`,
+shots in `shots/`): `?scenario=catacombAltar` ready in 17–51 s, no page errors; the two patches live (77 000
+vertices, one draw each), render/dustLayer.js 0.3–0.9 ms of CPU a frame (2 ms the frame a breath's uploads come), a
+breath's frame 0.4–1.8 ms, the step 0.07–0.5 ms; the page's frames 535 ms median there (the headless laptop: the
+crypt's torches and the media pass, not the layer). The dust on the altar (a-1-dust-on-altar), a breath and its
+cloud in the torch's beam (c-2-breath, c-3-cloud-in-beam), nine breaths and the map 47 % shown, the event said
+(c-5-map-blown-clear; the hand's strokes: a-5-map-revealed), a web torn by the candle stand (a-6-web-torn), the crypt
+from the gallery baked and live (a-7-far-baked, a-8-far-live: the same look, the hand-over unseen).
+`?scenario=windowEntry` ready in 23–101 s and `?scenario=dunes` in 36–39 s, no page errors.
 
 ## The renderer core: one lifecycle, one light rig, chained shader patches (PLAN3 EA)
 
