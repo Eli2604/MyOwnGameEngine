@@ -440,7 +440,7 @@ export class ClothRig {
   stepLive(it, dt, L) {
     const fig = this.fig;
     const D = it.D;
-    if (!it.sim) it.sim = new LiveCloth(D);
+    if (!it.sim) it.sim = it.cutter ?? new LiveCloth(D); // (one that a blade has already been through: sim/clothCut.js)
     if (!it.liveMesh) {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(D.n * 3), 3));
@@ -449,7 +449,7 @@ export class ClothRig {
       // (the weather read by the bind pose's place and region, as the baked drape's)
       if (it.mesh.geometry.attributes.aWxR) g.setAttribute('aWxR', it.mesh.geometry.attributes.aWxR);
       if (it.mesh.geometry.attributes.aBind) g.setAttribute('aBind', it.mesh.geometry.attributes.aBind);
-      g.setIndex(it.mesh.geometry.index);
+      g.setIndex(it.mesh.geometry.index); // (the drape's, or what a blade left of it: applyClothCuts)
       const m = new THREE.Mesh(g, it.mat);
       m.frustumCulled = false;
       m.castShadow = m.receiveShadow = true;
@@ -603,4 +603,56 @@ export function drapedPiece(fig, g, opts = {}) {
   (fig.group.children.find((c) => c.name === 'person') ?? fig.group).add(m);
   m.bind(fig.skel, IDENT);
   return m;
+}
+
+/** A geometry of its own for a mesh whose garment has been cut: the drape's attributes shared, its own index (the triangles left). */
+function cutGeometry(geo, index) {
+  const g = new THREE.BufferGeometry();
+  for (const [k, a] of Object.entries(geo.attributes)) g.setAttribute(k, a);
+  g.setIndex(index);
+  g.boundingSphere = geo.boundingSphere;
+  g.boundingBox = geo.boundingBox;
+  g.userData.drape = geo.userData.drape;
+  g.userData.cut = true;
+  return g;
+}
+/**
+ * The blade strokes that landed on a man taken into his clothes (PLAN3 EX; e.clothCuts: strokes in his
+ * own frame, the garments' bind frame, from sim/clothCut.js bladeStroke; e.clothCutN counts them): each
+ * garment by a pattern he wears (fig.cloth's: shirt, coat, cloak, skirt) and each draped piece on him (a
+ * kit's cloak or mantle, a tabard, an apron: drapedPiece) loses the triangles the stroke passed through,
+ * and its live net (sim/clothDrape.js LiveCloth, a net of the one line simulation) the edges it crossed:
+ * the cloth either side of the gash hangs and moves free. → how many garments were cut.
+ */
+export function applyClothCuts(fig, e) {
+  const n = e.clothCutN ?? 0, had = fig.clothCutN ?? 0;
+  if (n === had) return 0;
+  fig.clothCutN = n;
+  const fresh = (e.clothCuts ?? []).slice(-Math.max(0, n - had));
+  let cut = 0;
+  for (const S of fresh) {
+    for (const it of fig.cloth?.items ?? []) {
+      if (!it.D?.idx) continue;
+      const L = (it.cutter ??= it.sim || new LiveCloth(it.D));
+      if (!L.cut(S.a0, S.b0, S.a1, S.b1, it.D.pos)) continue;
+      const index = new THREE.BufferAttribute(Uint32Array.from(L.index()), 1);
+      it.mesh.geometry = it.mesh.geometry.userData.cut ? (it.mesh.geometry.setIndex(index), it.mesh.geometry) : cutGeometry(it.mesh.geometry, index);
+      it.liveMesh?.geometry.setIndex(index);
+      // (its live net is the one that was cut)
+      if (!it.sim && it.sim !== false) it.sim = L;
+      cut++;
+    }
+    // the draped pieces on him: a kit's cloak, a tabard, an apron
+    fig.group?.traverse?.((m) => {
+      const D = m.geometry?.userData?.drape;
+      if (!m.isSkinnedMesh || !D?.idx || !m.userData.cloth || fig.cloth?.items?.some((it) => it.mesh === m || it.liveMesh === m)) return;
+      const L = (m.userData.cutter ??= new LiveCloth(D));
+      if (!L.cut(S.a0, S.b0, S.a1, S.b1, D.pos)) return;
+      const index = new THREE.BufferAttribute(Uint32Array.from(L.index()), 1);
+      m.geometry = m.geometry.userData.cut ? (m.geometry.setIndex(index), m.geometry) : cutGeometry(m.geometry, index);
+      cut++;
+    });
+  }
+  fig.clothCutGarments = (fig.clothCutGarments ?? 0) + cut;
+  return cut;
 }

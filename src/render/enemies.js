@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const _Yax = new THREE.Vector3(0, 1, 0);
 import { loadOperatorAssets, loadAnatAssets, OperatorFigure, PhysicsWorld, MOVING, ONCE, CAR_WORK, operatorStub } from '../operator/rig.js';
-import { prefetchAnat, anatReady } from '../operator/clothFigure.js';
+import { prefetchAnat, anatReady, applyClothCuts } from '../operator/clothFigure.js';
 import { VISION } from './anatomyVision.js';
 import { skinMasks } from '../operator/sculptLayers.js';
 import { faceStateOf, lifeOf, attendOf } from '../operator/faceAnim.js';
@@ -1128,6 +1128,8 @@ export class EnemyRenderer {
     f.prev = e.p.slice();
     f.speed = (f.speed ?? 0) * 0.8 + sp * 0.2;
     let name;
+    // (a blade through his clothes since the last frame: sim/clothCut.js bladeStroke → his garments' nets and meshes)
+    if (e.clothCutN && e.clothCutN !== f.clothCutN) applyClothCuts(f, e);
     const sq = e.squad && !e.guardCtl; // the squad AI animates it (a guard on patrol: the guard AI)
     // off the bike he rode since the last frame, slowly and on his feet: he gets off it (render/riderIK.js)
     if (f.rodeOn && !e.onBike && !e.bikeVault) {
@@ -1145,11 +1147,13 @@ export class EnemyRenderer {
     } else if (e.dead) name = 'die';
     // afloat in a gravity zone (sim/zoneBodies.js): treading the air as he drifts, pulling himself along a hold
     else if (e.zoneFloat && !sq) name = e.zoneFloat.hold ? 'swim' : 'treadWater';
-    else if ((e.heliCrew != null || e.climber || e.actor || e.throwPair || e.fightPair || e.catapultCrew || e.actTask) && e.guardCtl && e.anim) {
+    else if ((e.heliCrew != null || e.climber || e.actor || e.throwPair || e.fightPair || e.clothWalk || e.catapultCrew || e.actTask) && e.guardCtl && e.anim) {
       // aboard a helicopter or on its cable (ai/helicopter.js): seated, at the door gun, kneeling in the door, roping
       name = e.anim;
       if (!f.A?.clips?.[name]) name = { kneelAim: 'crouchAim', kneelShoot: 'crouchShoot' }[name] ?? name; // (a figure without the kneeling clips)
     }
+    // at a cloth in his way (sim/clothCut.js): his hand drawing it aside as he walks, his blade slitting a tent's wall
+    else if (e.clothAct && e.clothClip && f.A?.clips?.[e.clothClip.clip]) name = e.clothClip.clip;
     else if (sq) name = e.anim ?? 'crouchAim';
     // (alight, his own body's run and stop-drop-roll: sim/bodyHarm.js e.bodyCtl)
     else if (e.bodyCtl && e.anim && f.A?.clips?.[e.anim]) name = e.anim;

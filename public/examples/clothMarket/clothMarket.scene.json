@@ -1,0 +1,327 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "clothMarket",
+ "name": "Market and camp: cloth that is parted, drawn aside, cut and torn (curtains, a tent, awnings, banners)",
+ "description": "A market street and a camp on a windy evening (models/clothWorks.js; PLAN3 EX): three stalls under striped awnings with a cloth hung across each back, a pair of curtains on a rail across the street, a strip curtain and a bead curtain, a ridge tent with its door flaps, banners on their cross bars, a flag, a tarpaulin lashed over a load and a washing line. All of it is cloth of the one line simulation (sim/lines.js): the wind blows it, a body parts it, a hand draws a curtain along its rail and it stays gathered, a blade slits it along its stroke (the slit of no width until it is pulled open, its edge clean; a tear’s ragged, loose threads hanging from it), a round leaves a hole, a hard pull rips it or takes it off its rings and stakes. Men walk their rounds through it (sim/clothCut.js): one draws the street’s curtains aside with his left hand, one goes through the wash, one through the strips and the beads, one cuts his way into the tent through its wall with his knife and out through the other; two men spar with a knife by the tarpaulin. Walk in with a knife on you: G slits the cloth ahead of you (look up for a long cut); without it G grabs and hauls (a curtain off its rings); stab a man and the blade goes through his cloak or his coat too; walk at a curtain and your hand draws it aside, run and you barge through. Near you the cloth is simulated, further off it only sways, far off it is still (Graphics › Quality: the distances and how much cloth is simulated at once).",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Market and camp: cloth that is parted, drawn aside, cut and torn (curtains, a tent, awnings, banners)",
+  "description": "A market street and a camp on a windy evening (models/clothWorks.js; PLAN3 EX): three stalls under striped awnings with a cloth hung across each back, a pair of curtains on a rail across the street, a strip curtain and a bead curtain, a ridge tent with its door flaps, banners on their cross bars, a flag, a tarpaulin lashed over a load and a washing line. All of it is cloth of the one line simulation (sim/lines.js): the wind blows it, a body parts it, a hand draws a curtain along its rail and it stays gathered, a blade slits it along its stroke (the slit of no width until it is pulled open, its edge clean; a tear’s ragged, loose threads hanging from it), a round leaves a hole, a hard pull rips it or takes it off its rings and stakes. Men walk their rounds through it (sim/clothCut.js): one draws the street’s curtains aside with his left hand, one goes through the wash, one through the strips and the beads, one cuts his way into the tent through its wall with his knife and out through the other; two men spar with a knife by the tarpaulin. Walk in with a knife on you: G slits the cloth ahead of you (look up for a long cut); without it G grabs and hauls (a curtain off its rings); stab a man and the blade goes through his cloak or his coat too; walk at a curtain and your hand draws it aside, run and you barge through. Near you the cloth is simulated, further off it only sways, far off it is still (Graphics › Quality: the distances and how much cloth is simulated at once).",
+  "world": {
+   "size": [
+    30,
+    7,
+    22
+   ],
+   "h": 0.15,
+   "ground": "soil"
+  },
+  "weather": {
+   "ambient": 19,
+   "humidity": 0.5,
+   "windSpeed": 3.5,
+   "windDir": 25,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.85,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 190,
+   "year": 2026,
+   "time": 18,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    1.2,
+    3.6,
+    2.2
+   ],
+   "target": [
+    15,
+    1.3,
+    10.5
+   ]
+  },
+  "walkStart": {
+   "p": [
+    3,
+    null,
+    8
+   ],
+   "yaw": 0,
+   "knife": true
+  },
+  "objects": [
+   {
+    "type": "marketStall",
+    "params": {
+     "color": "#a8322c",
+     "color2": "#e8dcc0",
+     "backColor": "#6d7f5c",
+     "goods": "fruit",
+     "seed": 3
+    },
+    "x": 6,
+    "z": 12.5,
+    "rotation": 180
+   },
+   {
+    "type": "marketStall",
+    "params": {
+     "color": "#2f5d86",
+     "color2": "#e6dfc8",
+     "backColor": "#8a6a4a",
+     "goods": "cloth",
+     "seed": 5
+    },
+    "x": 10.5,
+    "z": 12.5,
+    "rotation": 180
+   },
+   {
+    "type": "marketStall",
+    "params": {
+     "color": "#c79a2e",
+     "color2": "#efe6cf",
+     "backColor": "#7a3f3a",
+     "goods": "pots",
+     "seed": 7
+    },
+    "x": 15,
+    "z": 12.5,
+    "rotation": 180
+   },
+   {
+    "type": "curtain",
+    "params": {
+     "kind": "pair",
+     "width": 2.2,
+     "height": 2.25,
+     "material": "linen",
+     "color": "#7f2a32",
+     "pattern": "plain",
+     "fullness": 1.7
+    },
+    "x": 19.5,
+    "z": 8.5,
+    "rotation": 90
+   },
+   {
+    "type": "curtain",
+    "params": {
+     "kind": "strips",
+     "width": 1.6,
+     "height": 2.1,
+     "color": "#9fc4cc"
+    },
+    "x": 12.5,
+    "z": 17.5
+   },
+   {
+    "type": "curtain",
+    "params": {
+     "kind": "beads",
+     "width": 1.1,
+     "height": 2,
+     "color": "#b0763a",
+     "color2": "#2f6a74"
+    },
+    "x": 6,
+    "z": 17.5
+   },
+   {
+    "type": "tent",
+    "params": {
+     "length": 3.6,
+     "width": 3,
+     "color": "#cdbf9a"
+    },
+    "x": 24.5,
+    "z": 15.5
+   },
+   {
+    "type": "tarpaulin",
+    "params": {
+     "length": 2.2,
+     "width": 1.3,
+     "height": 1,
+     "material": "pvc",
+     "color": "#3d5c46"
+    },
+    "x": 15,
+    "z": 4
+   },
+   {
+    "type": "banner",
+    "params": {
+     "width": 0.9,
+     "height": 2.2,
+     "pole": 3.8,
+     "color": "#1f3f7a",
+     "color2": "#d8b24a",
+     "device": "chevron",
+     "tail": "swallow"
+    },
+    "x": 2.8,
+    "z": 12
+   },
+   {
+    "type": "banner",
+    "params": {
+     "width": 0.8,
+     "height": 2,
+     "pole": 3.6,
+     "color": "#7a1f24",
+     "color2": "#e8e2d0",
+     "device": "cross",
+     "tail": "point",
+     "material": "silk"
+    },
+    "x": 18,
+    "z": 12.8
+   },
+   {
+    "type": "banner",
+    "params": {
+     "width": 1,
+     "height": 2.4,
+     "pole": 4,
+     "color": "#2c5a3a",
+     "color2": "#e0c060",
+     "device": "roundel",
+     "tail": "straight"
+    },
+    "x": 21.5,
+    "z": 3.5
+   },
+   {
+    "type": "flag",
+    "params": {
+     "pole": 6,
+     "fly": 1.8,
+     "hoist": 1.1,
+     "design": "tricolour"
+    },
+    "x": 27.5,
+    "z": 6
+   },
+   {
+    "type": "clothesline",
+    "params": {
+     "length": 5,
+     "height": 1.9,
+     "wet": 0.15,
+     "sparkAfter": 0
+    },
+    "x": 7.5,
+    "z": 4
+   },
+   {
+    "type": "clothWalker",
+    "params": {
+     "stops": 1,
+     "x1": 19,
+     "z1": 0,
+     "pace": 1.25,
+     "wait": 3,
+     "delay": 2,
+     "dress": "traveller",
+     "seed": 4,
+     "blade": false
+    },
+    "x": 4,
+    "z": 8.5
+   },
+   {
+    "type": "clothWalker",
+    "params": {
+     "stops": 1,
+     "x1": 0,
+     "z1": 5,
+     "pace": 1.2,
+     "wait": 4,
+     "delay": 5,
+     "dress": "home",
+     "seed": 9,
+     "blade": false
+    },
+    "x": 8.3,
+    "z": 1.4
+   },
+   {
+    "type": "clothWalker",
+    "params": {
+     "stops": 3,
+     "x1": 0,
+     "z1": 4,
+     "x2": 6.5,
+     "z2": 4,
+     "x3": 6.5,
+     "z3": 0,
+     "then": "loop",
+     "pace": 1.3,
+     "wait": 1,
+     "delay": 1,
+     "dress": "winter",
+     "seed": 13,
+     "blade": false
+    },
+    "x": 6,
+    "z": 15.5
+   },
+   {
+    "type": "clothWalker",
+    "params": {
+     "stops": 1,
+     "x1": 0,
+     "z1": 7.4,
+     "pace": 1.3,
+     "wait": 5,
+     "delay": 6,
+     "dress": "soldier",
+     "seed": 2,
+     "blade": true
+    },
+    "x": 25.4,
+    "z": 11.8
+   },
+   {
+    "type": "fightPair",
+    "params": {
+     "style": "knife",
+     "levelA": "veteran",
+     "levelB": "regular",
+     "delay": 4
+    },
+    "x": 19.5,
+    "z": 4,
+    "rotation": 90
+   }
+  ]
+ }
+}

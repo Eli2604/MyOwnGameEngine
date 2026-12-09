@@ -743,6 +743,29 @@ period figures, a far man) keeps the old ones.
   a cape live in the wind, saved with the agent, the carrier over the cloth, the period garments and
   the tabard, the Rig's Cloth tab, the cost per frame).
 
+**Since PLAN3 EX** the live cloth is a net of the one line simulation (sim/lines.js `makeMeshCloth`,
+`stepNet`): `LiveCloth` keeps its interface (`step(dt, skinned, capsules, wind, opts)` → `pos`) and holds the
+net (`LiveCloth.net`: the drape's live vertices and the held ones their edges reach; the tether 0.35 m × live;
+the tier's `iters` × `sub` as 2–6 small steps; the wind's pull by its speed, 0.3 of it at 12 m/s, sheltered
+by him). A blade that lands on him cuts what he wears: sim/clothCut.js `bladeStroke` leaves the stroke in his
+own frame (`e.clothCuts`), `applyClothCuts(fig, e)` (operator/clothFigure.js, called from render/enemies.js
+when `e.clothCutN` changed) takes it into every garment by a pattern (`LiveCloth.cut` on the drape's bind
+pose) and every draped piece on him (a kit's cloak or mantle, a tabard, an apron): the triangles the stroke
+passed through are gone from the baked, the far and the live mesh (a geometry of the figure's own, the drape's
+attributes shared), the net's edges it crossed parted, so close up the cloth either side of the gash moves
+free. Not yet: a garment ripped by a pull or a snag; a piece cut right off falling (it stays within its
+tether).
+
+**Cloth in his way** (sim/clothCut.js `clothAhead`; operator/rig.js, the section "cloth in his way"): asked as
+he moves (ai/squad.js `move` through `host.clothAhead`, ai/enemies.js `move`, the walkers of
+models/clothWorks.js `clothWalker`), it answers with the share of his pace he keeps and, when he does
+something about it, `m.clothAct` and `m.clothClip`. The clips: `curtainAside` (1.25 s, walking: the left hand
+off the weapon, out ahead at shoulder height, swept out to his left with the forearm upright, his chest and
+eyes after it) and `clothSlash` (1.25 s: the knife in above his head and drawn down to the ground as he drops
+into his knees, the free hand on the canvas beside the cut). render/enemies.js plays `clothClip` while
+`clothAct` runs, for a guard, a squad's man or a walker. The times are `CLOTH_CLIPS` (rig) and `CLOTH_ACT`
+(sim), kept equal.
+
 ### The weather on his body, hair, fur and clothes (sim/bodyWeather.js, render/bodyWeatherFx.js)
 
 The sculpting tool's phase 5 (PLAN3 CM): the weather and the ground make people and animals wet,

@@ -127,7 +127,7 @@ export class StatueDrawing {
       m.castShadow = false; // (its shadow would not lose the parts that are gone)
       m.receiveShadow = true;
       // (cloth simulated in the world, sim/hangingCloth.js: drawn by render/ropes.js; this one kept for its fire's state and the picking)
-      if (pr.clothSim && w.lines?.some((N) => N.type === 'cloth')) m.visible = false;
+      if (pr.clothSim && w.lines?.some((N) => N.type === 'cloth')) (m.visible = false), (m.userData.simHidden = true);
       this.drawn.push(m);
     }
     this.slots = this.own;
@@ -297,7 +297,8 @@ if (vState.r < 0.5) transformed = vec3(0.0);`
     for (const m of this.drawn) {
       // (not drawn: a level of detail dropped it)
       let shown = true;
-      for (let o = m; o; o = o.parent) if (!o.visible) shown = false;
+      // (the wash drawn by the line simulation instead, render/ropes.js: this one is still what a click finds, where it hangs at rest)
+      for (let o = m; o; o = o.parent) if (!o.visible && !(o === m && m.userData.simHidden)) shown = false;
       if (!shown) continue;
       const geo = m.geometry;
       inv.copy(m.matrixWorld).invert();

@@ -982,6 +982,58 @@ dust (render/stirrers.js), the tank's muzzle and impact puffs (render/tankFx.js)
 (render/impactFx.js) are still their own; snow keeps its own field (render/snow.js) and the prints in it
 are its cells; a wet road's spray and the water's (the sea, puddles) are the water's (another branch).
 
+## Hanging cloth drawn (PLAN3 EX)
+
+render/hangingCloth.js `ClothSheets` (owned by render/ropes.js, which hands it every cloth of `world.lines`;
+`ropes.update(camera, { wind, t })`, `ropes.setTier(preset.hangCloth)`). The simulation and what is hung:
+[physics-and-sound.md "Cloth cut, torn and drawn aside"](physics-and-sound.md#cloth-cut-torn-and-drawn-aside-plan3-ex).
+
+- **The sheet**: one mesh a cloth (its grid's points; `mat('fabric' | 'canvas' | 'leather' | 'plastic', …)`,
+  two-sided). Whole cells as two triangles. A cell a cut or a tear went through is drawn as what is left of it
+  (`cellSides`): with its left and right sides, two halves each hanging from its side, their free edge carried
+  on by the cloth beside it (a point half a cell out along the line from the neighbour: so a slit has no width
+  until it is pulled open); with two sides that meet, a corner; with one, a flap; with three, whole (a nick).
+  Burnt cells are gone. A cloth cut to an outline (a gable, a swallowtail) draws the cells its edge crosses as
+  their corner (a slope, not stairs); a strip curtain's strips, cut so by their maker, meet without a gap and
+  fray nothing. A cut's free edge is set back by 0–5 % of a cell at each point (clean), a tear's by 0–34 %
+  (ragged).
+- **Loose threads** (within the tier's `fray` m: 14 / 9 / 6 / 3 / 0): one a free edge point of a cut, three of a
+  tear (2–7 cm, hanging), as line segments in the cloth's colour, lighter; 900 a cloth at most.
+- **Holes**: a round's hole is two small marks (either side of the cloth) with a dark middle and broken threads
+  at its rim, placed in its cell each frame (the tier's `holes` a cloth: 48 / 32 / 24 / 12 / 6).
+- **Looks** (`N.look.kind`): plain (a weave drawn once: over-and-under crossings, slubs; its relief a normal
+  map), stripes / bands (a period a texture, in metres), a banner's device and hem, a flag's design, canvas, a
+  tarpaulin (matte plastic), strips (clear PVC: transparent, no shadow), beads (an instanced bead a point, two
+  colours down each strand). Silk, nylon, polyester, PVC and leather smoother; wet darker.
+- **By distance** (`N.lod`): `sim`: its points as they are when it moved (not uploaded again while it rests),
+  its normals every `normals`-th frame (1 / 1 / 2 / 3 / 4); `sway`: moved along its normals by the wind's speed
+  (up to 7 cm), more the farther from where it is held (the hops to its nearest pin, worked out when it is
+  rebuilt), every other frame; `still`: uploaded once.
+- **Its hardware**: the rings it hangs by and the stakes it is pegged with, instanced (placed again only when
+  they moved); the pegs of the wash as before.
+- **Bounds**: each sheet's bounding sphere and box are its net's (`boxOf`), kept as it moves (the meshes are
+  still `frustumCulled = false`, as the lines').
+
+**In the browser** (headless GPU Chrome on the laptop; `%TEMP%/claude/clothCut-work/cap2.mjs`, `loadcheck.mjs`, shots in
+`shots/`; four runs of the showcase, what each showed fixed before the next): `?scenario=clothMarket` ready in 39–56 s
+(166 s the first, cold), no page errors. On high from the scene's camera (24 cloths, 18 000 triangles): 9 cloths
+simulated (3 600 points), 15 swaying; the lines' step 2.5–3.0 ms (2.6–2.8 steps a frame at the page's 75–90 ms frames
+there: the headless laptop, the scene's people and shadows), render/hangingCloth.js 1.4–2.0 ms of CPU a frame (11–17
+sheets uploaded, their normals). From 60 m (all swaying) 1.0 ms a step and 1.0 ms a frame; from 190 m (all still)
+0.13 ms and 0.4 ms (nothing uploaded). By tier from the scene's camera: ultra 4.1 ms a step and 1.7 ms a frame (10
+simulated, 4 900 points); medium 2.2 ms and 1.5 ms (3 simulated, 21 swaying); lowest 0.55 ms and 0.7 ms (1 simulated,
+19 swaying, 4 still; the page's frame 31 ms). The first run's 4.5–8 ms a step on high (and the step's time overrun
+by the cloths a man stood by) is what the tier's rate, the stricter share of the step's time and the bounded touch
+were for. The shots: the market (market-overview, market-lowest), a banner and the flag in the breeze and at 8 m/s
+(banner-wind, banner-wind-strong, flag-wind, flag-wind-strong: limp in the first run, the air grid's wind being slack
+there), a man's left hand drawing the street's curtain aside and the curtain left gathered on its rail
+(curtain-drawing, curtain-parted, curtain-left-gathered: drawn 1.00), the soldier slitting the tent's gable with his
+knife and the slit after (tent-cutting, tent-cut-through, tent-slit-after, tent-slit-close: 33 threads), a silk banner
+hauled till it rips and its ragged edge with its loose threads (tear-pulling, frayed-tear, frayed-tear-close,
+frayed-tear-still: 43 threads torn, 136 loose threads drawn; it stretched to twice its length and never ripped until
+`tearBetween`), a round's hole (round-holes: seven in the first run's), near, far and very far (lod-near, lod-far,
+lod-very-far). `?scenario=windowEntry` ready in 24–42 s and `?scenario=dunes` in 27–56 s, no page errors.
+
 ## Dust, sand and snow settled on things (PLAN3 EW)
 
 One settled layer for every scene, on top of the ground's dust above: what lies on every surface that faces up, how it

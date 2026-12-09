@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { ropePoint } from '../ai/rope.js';
-import { cellWhole, lineAt } from '../sim/lines.js';
+import { lineAt } from '../sim/lines.js';
 import { mat } from './materials.js';
+import { ClothSheets } from './hangingCloth.js';
 
 /**
  * The world's lines and hanging cloth (world.lines: sim/lines.js, the one line simulation), drawn as
@@ -12,39 +13,19 @@ import { mat } from './materials.js';
  *    wire rope's ends splayed: frayed);
  *  - a chain: its links (an instanced torus, each turned a quarter to the one before), tinted by
  *    their heat (dull red to orange past the glow);
- *  - a cloth: its sheet (the grid's cells that are whole: cut, torn and burnt cells gone), both
- *    sides, a weave in its colour;
+ *  - a cloth: its sheet by its look and its distance, what a cut or a tear left of it, its frayed
+ *    edges, its holes (render/hangingCloth.js; PLAN3 EX);
  *  - a rappel rope's rigging: the sling and carabiner round its anchor (or the drilled bolt's
  *    hanger, the steel eye), the edge protector where it goes over the edge; a man on a rope
  *    holds it through his hands (operator/rig.js draws that stretch: here it is left out round
  *    his hold, ai/ropeLines.js R.lineS); a man on a zipline hangs from a pulley on the cable.
- * update(camera): the camera for the thinnest a line is drawn; the world's world.lines.
+ * update(camera, { wind (m/s), t (s) }): the camera for the thinnest a line is drawn and how near a
+ * cloth's loose threads show; the wind a cloth that is not simulated sways in; the world's world.lines.
  */
 const UP = new THREE.Vector3(0, 1, 0);
 const SIDES = 6;
 const tmpC = new THREE.Color();
 const HOT = new THREE.Color(1, 0.38, 0.08);
-
-let weave = null;
-function weaveTexture() {
-  if (weave || typeof document === 'undefined') return weave;
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const ctx = c.getContext('2d');
-  if (!ctx) return null;
-  ctx.fillStyle = '#dcdcdc';
-  ctx.fillRect(0, 0, 64, 64);
-  for (let k = 0; k < 64; k += 2) {
-    ctx.fillStyle = `rgba(255,255,255,${0.25 + (0.2 * ((k * 37) % 7)) / 7})`;
-    ctx.fillRect(k, 0, 1, 64);
-    ctx.fillStyle = `rgba(0,0,0,${0.06 + (0.05 * ((k * 53) % 5)) / 5})`;
-    ctx.fillRect(0, k, 64, 1);
-  }
-  weave = new THREE.CanvasTexture(c);
-  weave.wrapS = weave.wrapT = THREE.RepeatWrapping;
-  weave.colorSpace = THREE.SRGBColorSpace;
-  return weave;
-}
 
 /** The shade of a line's surface at angle th round it, s m along it, by its look (its lay). */
 export function layShade(look, th, s, d) {
@@ -69,7 +50,7 @@ export class RopeRenderer {
     this.group = new THREE.Group();
     parent.add(this.group);
     this.lines = new Map(); // net -> { mesh, n, version }
-    this.cloths = new Map();
+    this.sheets = new ClothSheets(this.group); // hanging cloth: its sheets, frayed edges, holes (render/hangingCloth.js)
     this.linkGeo = new THREE.TorusGeometry(1, 0.28, 6, 12).scale(1, 1.45, 1);
     this.linkMat = mat('steel', { color: 0xffffff, rough: 0.45, dirt: 0.2, maps: false });
     this.links = null;
@@ -92,14 +73,17 @@ export class RopeRenderer {
   setWorld(world) {
     this.world = world;
     for (const L of this.lines.values()) this.group.remove(L.mesh);
-    for (const C of this.cloths.values()) this.group.remove(C.mesh);
     for (const g of this.rigs.values()) this.group.remove(g);
     this.lines.clear();
-    this.cloths.clear();
+    this.sheets.clear();
     this.rigs.clear();
   }
+  /** The tier's hanging cloth (render/quality.js hangCloth: how near its loose threads show, its holes, its normals' rate). */
+  setTier(T) {
+    this.sheets.setTier(T);
+  }
 
-  update(camera = null) {
+  update(camera = null, o = {}) {
     const w = this.world;
     if (camera) {
       camera.getWorldPosition(this.cam);
@@ -108,19 +92,24 @@ export class RopeRenderer {
     const nets = w?.lines ?? [];
     const riders = [...(w?.enemies ?? []), ...(w?.ropeRiders ?? [])].filter((e) => e.rope);
     // gone from the world: their meshes go too
-    for (const M of [this.lines, this.cloths])
-      for (const [N, L] of M)
-        if (!nets.includes(N)) {
-          this.group.remove(L.mesh);
-          L.mesh.geometry.dispose();
-          M.delete(N);
-        }
+    for (const [N, L] of this.lines)
+      if (!nets.includes(N)) {
+        this.group.remove(L.mesh);
+        L.mesh.geometry.dispose();
+        this.lines.delete(N);
+      }
+    this.sheets.prune(nets);
+    this.sheets.begin();
     const chains = [], pegs = [];
+    const co = { cam: this.haveCam ? this.cam : null, wind: o.wind ?? 0, t: o.t ?? 0 };
     for (const N of nets) {
-      if (N.type === 'cloth') this.drawCloth(N, pegs);
-      else if (N.kind?.look === 'chain') chains.push(N);
+      if (N.type === 'cloth') {
+        for (const [k, P] of N.pins) if (P.kind === 'peg') pegs.push([N.x[k * 3], N.x[k * 3 + 1], N.x[k * 3 + 2]]);
+        this.sheets.draw(N, co);
+      } else if (N.kind?.look === 'chain') chains.push(N);
       else this.drawLine(N, riders);
     }
+    this.sheets.end();
     this.drawChains(chains);
     this.drawPegs(pegs);
     this.drawRigging(w);
@@ -295,43 +284,6 @@ export class RopeRenderer {
     this.pegs.count = pegs.length;
     this.pegs.visible = true;
     this.pegs.instanceMatrix.needsUpdate = true;
-  }
-
-  /** A cloth: its sheet as it hangs now (its pegs into pegs). */
-  drawCloth(N, pegs = []) {
-    for (const [k, P] of N.pins) if (P.kind === 'peg') pegs.push([N.x[k * 3], N.x[k * 3 + 1], N.x[k * 3 + 2]]);
-    let C = this.cloths.get(N);
-    const cols = N.cols, rows = N.rows;
-    if (!C) {
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N.n * 3), 3).setUsage(THREE.DynamicDrawUsage));
-      const uv = new Float32Array(N.n * 2);
-      for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) uv.set([(i * N.dx) / 0.12, 1 - (j * N.dy) / 0.12], (i + j * cols) * 2);
-      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      const clothMat = mat('fabric', { color: new THREE.Color(N.color), map: weaveTexture(), rough: 0.92, side: THREE.DoubleSide });
-      const mesh = new THREE.Mesh(geo, clothMat);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.frustumCulled = false;
-      this.group.add(mesh);
-      C = { mesh, version: -1 };
-      this.cloths.set(N, C);
-    }
-    const geo = C.mesh.geometry;
-    if (C.version !== N.version) {
-      const idx = [];
-      for (let j = 0; j < rows - 1; j++)
-        for (let i = 0; i < cols - 1; i++) {
-          if (!cellWhole(N, i, j)) continue;
-          const a = i + j * cols, b = a + 1, c = a + cols, d = c + 1;
-          idx.push(a, c, b, b, c, d);
-        }
-      geo.setIndex(idx);
-      C.version = N.version;
-    }
-    geo.attributes.position.array.set(N.x);
-    geo.attributes.position.needsUpdate = true;
-    geo.computeVertexNormals();
   }
 
   /** A rappel rope's rigging: the sling and carabiner round the anchor (or the bolt's hanger, the eye), the edge protector. */

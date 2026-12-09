@@ -1638,6 +1638,8 @@ export class View {
     if (this.world) setDustTier(this.world, P.name);
     // the settled layer: its grid's cell and how near it is drawn live (render/quality.js TIER_SECTIONS.dustLayer)
     this.dustLayerR?.setTier(P.name);
+    // hanging cloth: how near its loose threads show, the holes it keeps, its normals' rate (render/quality.js TIER_SECTIONS.hangCloth)
+    this.ropes?.setTier(P.hangCloth);
     if (this.world) setDustLayerTier(this.world, P.name);
     this.commandWallR?.setTier(P.name); // (the headcam feeds' size, how many a frame: render/commandWall.js COMMAND_WALL)
     this.surveilR?.setTier(P.name); // (the monitor feeds' size and rate: render/quality.js SURVEIL_QUALITY)
@@ -1901,7 +1903,7 @@ export class View {
     this.enemies.update(this.world, this.time);
     // (the line simulation's budget by the tier: sim/lines.js LINE_TIERS)
     if (this.world && this.preset?.name) this.world.lineTier = this.preset.name;
-    this.ropes.update(this.camera);
+    this.ropes.update(this.camera, { wind: sim.weather?.windSpeed ?? 0, t: this.time });
     this.dragons.update(this.world, this.time, dt);
     this.dogs.update(this.world, this.time, dt);
     // (the camera: far animals think less often, sim/animals.js, and are drawn cheaply or not at all)
