@@ -5351,9 +5351,94 @@ reference changed.
 no limbs of its own far off (the render side's limp ragdoll or the stand-in's turned rest pose); a ragdoll flung in the
 open meets the voxels as the vehicles do (no plants, no loose things).
 
+## Phase EM — Historic battle formations
+
+(Branch `formations`; docs/TODO.md "Next" item 16. The API: [people-and-ai.md "Historic battle formations"](../engine/people-and-ai.md#historic-battle-formations-aiformationsjs-simformationsjs-plan3-em).)
+
+- **The logic, pure** (ai/formations.js, no three.js, no world): six kinds (`DRILLS`: the testudo, the shield wall, the
+  phalanx, the pike square, the cantabrian circle, a line of archers), their slots (ranks and files, the square's rings
+  facing out, the loop), the men placed by skill (the best in front and on the outer files, the file closers behind,
+  the raw inside), the orders (form, advance in step, halt, wheel, close, open, charge, retreat) moving its centre and
+  heading at its pace, a gap filled by the next of the file, the front rank relieved every 45 s in action, broken ground
+  slowing it and costing a pike block its order; morale (wounds, losses, the din on the shields for the raw, cavalry,
+  the flank; raw men break at a higher floor and sooner).
+- **Shields by their angle and stuff**, through the one impact model (sim/ballistics.js `resolveImpact`, a new `hide`
+  class for a shield's face: crit 15°, ~27° for an arrow): each stance holds its shield (a testudo's roof over the ranks
+  in front too); a missile meets the best-facing one: it glances below the critical angle, else it goes through the
+  plies (longer the slanter): a war arrow sticks (its point through, harmless under 20 J), a pilum comes through.
+  Raw men's shields leave gaps.
+- **Pikes and horses**: the hedge's distance on each face that has points (none at a phalanx's flanks and rear); a
+  horse that can stop refuses (rears, bolts: ai/riding.js its spook); one carried on (a barded war horse at the gallop,
+  one approach in four, less each time it refused) is impaled, its rider thrown over the pikes (sim/flung.js `fling`),
+  the pikeman it comes onto knocked down.
+- **Horse archers**: the loop out on the side they came from, its near edge 32 m from the target, ridden with the
+  target on their left; each shoots as he passes and the next takes his place; drawn out, a feigned retreat shooting back
+  (the Parthian shot), then the loop again; at a broken enemy they close.
+- **On the world** (sim/formations.js, every step after the animals): the men of a `formation` object (models/formation.js)
+  made into a formation once and taken from their own AI (and kept out of the guards' squads: see the cost); its orders on
+  a timeline and the drill's answers (a cohort opens, throws its pila, closes and charges; a column galled by horse
+  archers goes out after them a while; a line of archers looses volleys); its riders' horses ridden by it (sim/mounts.js
+  places the riders: `cav.drill`); arrows and pila the one projectile (a plain arrow: no burning rag; ai/enemies.js
+  `hit` → `drillHit`; a man's own formation not hit by its own volleys; the projectile's own `g` now reaches `hit`, it
+  did not before); the front strikes within its reach; broken, its men run.
+- **The editor**: 👥 Groups' kinds Cohort and Horse, the six shapes, the behaviour Drill (its orders, played in the
+  preview), presets (Roman cohort, Pike square, Horse archers) of new agents (Legionary, Pikeman, Horse archer: the
+  archetypes `legionary`, `phalangite`, `horseArcher` with their sculpts, kits, outfits); placed, a group in Drill is a
+  formation in Play. The skill tree's 13th discipline, **Drill** (close order, the shield wall, the testudo, the pilum,
+  pike drill, the pike square, horse archery, command). The Formation object for a scene.
+- **Drawn**: the drill's clips (operator/rig.js: shields front, over, high, grounded, side, back, in step; pikes levelled
+  and up; the pilum thrown; on horseback the draw to the left and back over the rump), the outfits (galea, lorica,
+  scutum; bronze helmet, linothorax, aspis, sarissa; cap and quiver) and the shield and pike held where the stance holds
+  them (`setDrillStance`); far off, the far crowd with a shield.
+- **The showcase** `battleFormations` (src/scenarios.js; scene file; its card and Help topic): a cohort of 36 veterans
+  in testudo advancing on 16 archers' volleys, 49 pikemen in a square against 6 knights, a column of 24 (raw men among
+  veterans) galled by 8 horse archers; its film (🎬 Movie: 7 cameras, 9 clips over 92 s, a script track of captions in 5
+  beats), opened from the card by `?scene=battleFormations&as=movie`.
+
+**In node** (`%TEMP%/claude/formations-work/run1.mjs`, `run2.mjs`; flat grass, h 0.5):
+
+| fight | what happens |
+|---|---|
+| testudo (36 veterans) under 16 archers' volleys, 90 s | it advances 0.74 m/s in step under 12 volleys; 117 arrows on its shields: 93 stuck, 24 glanced, 0 through; 8 men down (gaps); at 24 m it opens (60 s), throws its pila, closes and charges (67 s); the archers, charged home, break at ~78 s; the testudo's morale never under 0.95 |
+| pike square (49) against 6 knights, 60 s | 12 refusals (reared and bolted), 3 impaled and their riders thrown (3 flung); the square's morale 0.94 → 1.00, nobody lost |
+| a column of 24 (mixed) and 8 horse archers on its flank, 100 s | 130 arrows (80 of them back over the rump); the column goes out after them three times (each a feigned retreat), loses men, breaks at ~65 s; the horse archers close |
+| a raw column, the same | it breaks at ~18 s; a regular one (browser run 2) held past 70 s |
+
+**The cost** (the showcase's armies full: 133 men in five formations, 8 horse archers, 6 knights): the formations' own
+step 0.12–0.37 ms in node, 1.1–1.5 ms in the browser. The first browser run drew 1.3 frames a second: the profiler put
+424 ms a frame in "squads AI": every man of the formations had been enlisted by the guards' AI into squads of four (13
+squads: ai/enemies.js `enlist`), each looking at every enemy every step. A formation's men are left out of it now: in
+node the scene's step went from 535 ms to 41 ms (the knights' one squad, its sight lines through the grass to 139 men,
+is most of what is left: ~15 ms).
+
+**In the browser** (headless GPU Chrome on the laptop, medium; `%TEMP%/claude/formations-work/cap-fm*.mjs`, shots in
+`shots/`; four sessions, no page errors in any): the place built and `fire.sceneReady()` ready in 212–252 s, its film
+(`?scene=battleFormations&as=movie`) in 211–332 s. The frame with the armies full: 1.3 fps (run 1: "squads AI" 424 ms,
+render 75 ms) → 4.8 fps once the formations' men were no guards (squads AI 27–37 ms: the knights' one squad; render
+85–95 ms) → 7.3 fps on the dry plain (render 41 ms, squads AI 22 ms, the air 5 ms, the formations 2 ms; 2 steps a
+frame). Captured: the testudo from the side and from above its roof (front, side, rear and roof shields; arrows stuck),
+from the front closing in step; a barded horse rearing before the pike square, an impaled one lying in front of the
+levelled points, the pikes from among the front rank; the horse archers drawing to their left as they pass, an arrow
+in the air; the film letterboxed with its captions ("Ranks opened, pila thrown; closed again, and the charge"). In the
+film's run (the sim's clock): 101 arrows stuck in the testudo's shields and 23 glanced, none through; it opened and
+threw at 57 s, charged at 66 s; the square refused 16 times and lost 3 horses to its points; 225 horse archers' arrows
+(106 back over the rump), the column going out after them five times. Two static cameras of the film framed empty
+ground once the testudo had moved on: they follow a man of the testudo and a horse archer now (not re-captured).
+
+**Tests**: test/formations.test.js (new: the shapes, the Groups' kinds and drill; members by skill; arrows glance,
+stick or slip past by the angle, a pilum through, raw gaps; horses refuse a pike line, one carried on is impaled, no
+points at a phalanx's flanks; broken ground; the horse archers' loop out of reach, shooting as they pass, the feint and
+the Parthian shot, closing on a broken enemy; morale: raw break, veterans hold; the drill's advance, open and close,
+wheel, a gap filled, the front relieved; the preview; in the world: a testudo under volleys).
+
+**Left**: fighting from inside a testudo (only its front strikes, and only in a charge); the showcase's plain is flat
+(the phalanx losing its order on broken ground is in the tests only); the far crowd carries a shield but no pike; a
+shield is the stance's (nothing knocks it aside); horses do not press against the square; the loop meets the world's
+edge as a wall; the knights' squad still looks at every man (the sight lines through the grass).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EM (formations: `formations`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
