@@ -578,7 +578,7 @@ export class SimPhysics {
       }
       if (s.how === 'burst' || s.how === 'crumble') {
         const M = MATERIALS[MAT[mat]];
-        raiseDust(w, [p[0], p[1] + 0.1, p[2]], Math.min(0.5, 0.02 * (body?.mass ?? 2)), { color: M?.color ?? [0.6, 0.55, 0.5], v: [0, 0.6, 0], r: Math.max(0.3, size) });
+        raiseDust(w, [p[0], p[1] + 0.1, p[2]], Math.min(0.05, 0.002 * (body?.mass ?? 2)), { color: M?.color ?? [0.6, 0.55, 0.5], v: [0, 0.4, 0], r: Math.max(0.2, size) });
       }
     }
     w.events.push({ type: 'broke', how: s.how, material: s.material, pos: p, time: w.time, pieces: s.pieces, name: `${o.label ?? o.kind ?? 'a thing'} ${HOW_WORD[s.how] ?? 'broke'}` });
