@@ -547,8 +547,8 @@ The cheaper medium and low tiers (phase AV; *Known limits* below for the measure
 - **small things far off** (render/detailCull.js; `detailPx`, `shadowPx`): on medium a mesh under
   1 pixel across on the screen is not drawn that frame (nor into the water's mirror), one under 3
   casts no shadow into the sun's map; low 1.5 and 4, lowest 2 and 4; high and ultra draw all of it.
-  Bounding spheres only, childless meshes only, what is not frustum culled left alone; put back
-  after the frame;
+  Bounding spheres only (an object's own where render/culling.js gave it one), childless meshes only,
+  what is not frustum culled left alone; put back after the frame;
 - **the water's planar mirror** (render/waterMirror.js `mirrorDue`; `mirrorEvery`: 1 high and ultra,
   2 medium, 3 low, 4 lowest): the whole scene drawn a second time, kept for a frame or more (its
   texture and matrix together), at once when the eye moves over 0.5 m or turns over 3°;
@@ -686,6 +686,86 @@ Tests: test/drawCalls.test.js (a creature merged into a few draws, every skinned
 part puts it, inside its bounds; the animals drawn for the world's list, shells and shadows by
 distance; dogs; trees batched per kind and cell, packed as they change, a felled one alone; doors
 merged and batched, one that opens or chars alone; the far people).
+
+## Culling: the frustum per pass, empty pools, and what the world hides (PLAN3 EY)
+
+One module, render/culling.js; render/view.js calls it once before a frame's draws (`culling.update`) and
+once after (`culling.finish`). Three things:
+
+**1. Bounds that are right, so three.js's frustum test can be left on.** three tests every drawn object's
+bounding sphere against the camera of the pass in hand: the eye's, the sun's shadow camera, a mirror's, the
+water's reflection. What broke it was a sphere that was wrong (instances that move, points written every
+frame, vertices a shader moves), so ~190 places in src/ switched the test off (`frustumCulled = false`) and
+their objects were drawn by every pass, in view or not, with something in them or not. The helper gives an
+object a sphere of its own (`o.boundingSphere`, which three reads before the geometry's), so every pass culls
+it by its own camera: out of the eye's view it still casts into the sun's map if it stands in the sun's.
+
+| call | for | the sphere |
+|---|---|---|
+| `cullDynamic(o, { pad, attr })` | a pool written on the CPU: an instanced mesh, points, lines, a ribbon | round what is drawn now: the instances' places (those of no size left out) and the geometry's radius × the largest scale; else the `attr` (default `position`) over the draw range or the instance count; made again only when that buffer was written (its `version`) or the count changed. Nothing in it: an empty sphere, no pass draws it |
+| `cullStatic(o, pad)` | a still mesh a shader moves | the geometry's (an instanced mesh's: its instances'), once, + `pad` m (the most the shader moves a vertex) |
+| `cullFollow(o, anchor, r, at)` | a skinned thing | r m round `anchor` (an Object3D), every frame |
+| `alwaysDrawn(o, why)` | what every pass must draw | none: the test stays off, `userData.alwaysDrawn` says why (the sky's dome, the stars, the moon, the rain round the camera, the sea laid out round the camera, a full-screen pass's quad) |
+
+**2. Never-culled things with nothing in them are not drawn** (`skipEmpty`, no bounds needed): an instanced
+mesh of count 0, an instanced geometry of none, an empty draw range. Most of the never-culled are pools that
+are empty most of the time (brass, tracers, splashes, markers, torpedoes …); each was a program bound and its
+uniforms sent by every pass, for nothing, ~60 of them in every scene. The list of the scene's never-culled
+leaves is looked up again every second; the empty ones are hidden for the frame and put back after it.
+
+A figure's skinned parts put on after it was made (its kit, a beard, a coat's skirts: operator/rig.js and
+kitGear.js make them never culled) are culled with him by the figure's own sphere (render/enemies.js
+`cullNewParts`, called twice a second through the occludee's `upkeep`): they were the bulk of what was drawn
+out of view (92 skinned meshes in the armoury).
+
+**3. Occlusion by the voxel world.** What stands wholly behind a wall, a floor or a hill as the eye sees it is
+left out of the eye's draws. The occluders are the world's voxels themselves, walked on the CPU (sim/raycast.js
+`walkCells`, the one walk): no depth read back from the GPU, no frame of latency, nothing reprojected, and a
+wall knocked down stops hiding the frame it goes. `occludee(group, { anchor | center, radius, kind, pad,
+upkeep })` registers a thing by a sphere (a figure: 1.4 m round his hip bone, grown to hold what he holds, a
+pike or a banner; a vehicle: `occludeeOf`, the sphere of its body as built); each frame `occludeRays` rays go
+from the eye to points over the sphere's disc (the first to its centre, the rest on a spiral that turns every
+frame):
+
+- only a voxel that fills its cell and is not seen through stops a ray (`opaqueVoxel`: stone, brick, concrete,
+  soil, sand, planks, steel …; not glass, foliage, a door's voxels, a thin part (`dens` < 1), a mesh's
+  stand-in (`F_HIDDEN`), anything falling or liquid), and only where the 3 × 3 voxels of the face the ray came
+  in by are all such (`occludingFace`): an opening counts a voxel wider all round, an edge a voxel shorter.
+  The occluders are eroded, never the occludee;
+- a ray counts only up to the sphere's near side: what is in or behind the thing never hides it;
+- hidden only after `occludeHold` (3) frames in a row with every ray stopped (30 points on medium), shown
+  again the frame one ray gets through; within 1 m, past `occludeFar`, or with the eye inside a solid: shown;
+- its sphere is grown by twice what it moved since the last frame (its matrices are last frame's).
+
+A thing wholly outside the eye's frustum by the same sphere is left out of the eye's draws as a group too
+(three tests its meshes one by one: a figure is dozens of nodes to walk).
+
+**Per camera.** Hidden things are switched off only for the draws by the eye's camera
+(`Scene.onBeforeRender` knows the camera): the water's mirror, the planar reflections, the probe and any other
+camera draw them as before, and the shadow pass of the eye's own draw too (`renderer.shadowMap.render` is
+wrapped: it comes after the eye's list is made, the hidden are switched on again before it, their skeletons
+brought up to date). Outside the draws nothing is changed: an owner's `visible` is its own.
+
+**The ladder.** `group.userData.occluded` tells the owner: a hidden figure is posed at the tier's slowest
+`animRates` step, as one out of view is (render/enemies.js `lodBefore`). The x-ray and echo visions (which see
+people through walls) switch the occlusion off.
+
+**Knobs and tools.** render/quality.js: `occludeRays` (14 ultra, 12 high, 10 medium, 8 low and lowest; 0: off),
+`occludeHold` (3), `occludeFar` (600 … 250 m). `?cull=debug`: an overlay with what was culled and why (bounds
+made, empty pools skipped, groups out of view, hidden behind the world, voxels walked, ms);
+`fire.view.culling.stats` the same as numbers. `?cull=0`: as before this phase (to measure against);
+`?cull=frustum`: no occlusion. `culling.dryRun = true`: everything worked out, nothing hidden (the checks).
+
+**Costs** (the laptop's integrated GPU, 1280 × 720, medium; the sim frozen at the same moment, the culling
+switched off and on in the same page; PLAN3 EY has the table): the occlusion walk 0.1–0.7 ms a frame for 6–71
+figures; a frame's draw calls −29 … −43 %, its triangles −25 … −44 % in the ten scenes measured, mostly the empty
+pools, the pools of instances of no size and the kit out of view no longer drawn by three passes.
+
+**Left**: ~130 places still switch the test off themselves (shader-moved meshes: grass, sails, flags, the
+creatures' skins, webs; the rig's and the editors' own overlays): they are skipped while empty, drawn by every
+pass otherwise; the world's surface chunks, buildings' props and animals are not occludees yet (the rays over
+a sphere suit things a few metres across; a chunk needs a denser test or a depth pyramid); the far crowd's
+instances are not hidden one by one; mesh occluders (a ship's hull, a vehicle) do not hide anything.
 
 ## Shader compiles: lights and shadows fixed from the start
 
