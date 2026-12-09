@@ -110,6 +110,7 @@ import { GroundDustRenderer } from './groundDust.js';
 import { DustLayerRenderer } from './dustLayer.js';
 import { setDustLayerTier } from '../sim/dustLayer.js';
 import { setDustTier, setDustFocus } from '../sim/groundDust.js';
+import { setDebrisTier } from '../sim/crush.js';
 import { SandRenderer } from './sand.js';
 import { SnowDriftRenderer } from './snowDrift.js';
 import { ShoreRenderer } from './shore.js';
@@ -573,6 +574,7 @@ export class View {
     R.add('cityProps', this.cityProps, { setWorld: () => this.cityProps.dispose() });
     plain('trains', 'terminal', 'gates', 'blood', 'brass', 'closeCombat', 'particles', 'flames', 'patches', 'breath', 'bodyWx', 'carWinter', 'tea', 'smithy', 'snow', 'groundMarks', 'groundDustR');
     R.add('dustTier', {}, { setWorld: (w) => this.preset?.name && setDustTier(w, this.preset.name) });
+    R.add('debrisTier', {}, { setWorld: (w) => this.preset?.name && setDebrisTier(w, this.preset.name) });
     plain('dustLayerR');
     R.add('dustLayerTier', {}, { setWorld: (w) => this.preset?.name && setDustLayerTier(w, this.preset.name) });
     plain('sandR', 'snowDriftR', 'smoke');
@@ -1636,6 +1638,7 @@ export class View {
     this.groundMarks?.setTier(P.name);
     this.groundDustR?.setTier(P.name);
     if (this.world) setDustTier(this.world, P.name);
+    if (this.world) setDebrisTier(this.world, P.name); // (what a ram breaks out: sim/crush.js)
     // the settled layer: its grid's cell and how near it is drawn live (render/quality.js TIER_SECTIONS.dustLayer)
     this.dustLayerR?.setTier(P.name);
     // hanging cloth: how near its loose threads show, the holes it keeps, its normals' rate (render/quality.js TIER_SECTIONS.hangCloth)

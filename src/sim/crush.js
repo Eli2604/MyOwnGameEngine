@@ -4,6 +4,19 @@ import { launchVoxel } from './vessels.js';
 import { markDamaged } from './collapseMarks.js';
 import { raiseDust } from './groundDust.js';
 import { simRandom } from './rng.js';
+import { tiersOf } from '../render/quality.js';
+
+/**
+ * The debris of a ram by the quality tier (render/quality.js: the presets' `debris`): `chunks`
+ * rigid lumps at once at most (past it what breaks falls as flying voxels, cheaper), `perRam`
+ * voxels broken out by one blow at most (the rest of its energy cracks what is left).
+ */
+export const DEBRIS_TIERS = tiersOf('debris');
+/** The quality tier's debris budget (render/view.js setQuality; node and the tests: high's, as it was). */
+export function setDebrisTier(w, level) {
+  if (w) w.debrisTier = DEBRIS_TIERS[level] ? level : 'high';
+}
+const debrisOf = (w) => DEBRIS_TIERS[w.debrisTier ?? 'high'] ?? DEBRIS_TIERS.high;
 
 // (the ground itself does not give: a foot comes down on it, it does not stamp a hole in the island)
 const GROUND = new Set(['soil', 'quarrySand', 'grass', 'beachSand', 'sand', 'gravel', 'hillRock', 'bedrock', 'basalt', 'mud', 'tephra', 'whiteSand', 'blackSand', 'desertSand', 'pebbles', 'coral', 'sinter']);
@@ -70,7 +83,9 @@ export function breakWork(w, i) {
   return tensileOf(M) * w.h ** 3 * Math.min(1, w.dens[i] ?? 1) * RAM_WORK;
 }
 /** Of what a vehicle brings into a structure (½ m v_n²), the share the structure takes (the rest its own crumple zone). */
-export const RAM_SHARE = { car: 0.4, tank: 0.85 };
+export const RAM_SHARE = { car: 0.4, tank: 0.85, dragon: 0.55 };
+/** Can it be broken out by a ram at all (not the ground, liquids, steel plate, loose sand)? */
+export const rammable = (M) => !!M && !(M.fluidity >= 0.95 || GROUND.has(M.name) || M.density > 5000 || M.granular);
 
 /**
  * A vehicle (anything heavy) rams what is built at p, pushing along n (into it, horizontal), with
@@ -83,35 +98,41 @@ export const RAM_SHARE = { car: 0.4, tank: 0.85 };
  * the load check (sim/collapse.js markDamaged): what it carried (a lintel, the floor above, the
  * roof) sags and comes down when what is left cannot hold it. Not the ground, liquids, steel
  * plate, the vehicles' own voxels (opts.skip: owners). → { broke, cracked, used }
+ * A push straight down (n mostly vertical: a dragon falling on a roof, PLAN3 FA): the patch lies
+ * flat (width along x, height along z), depth down into it; what breaks is knocked down and in.
  */
 export function ramStructure(sim, p, n, E, { width = 1.6, height = 0.7, depth = 0.8, speed = 3, skip = null } = {}) {
   const w = sim.world;
   const out = { broke: 0, cracked: 0, used: 0 };
   if (!w?.mat || !(E > 0)) return out;
   const h = w.h;
-  const l = Math.hypot(n[0], n[2]) || 1;
-  const f = [n[0] / l, 0, n[2] / l], s = [-f[2], 0, f[0]];
+  const l0 = Math.hypot(n[0], n[2]), l = l0 || 1;
+  const vert = Math.abs(n[1] ?? 0) > 2 * l0;
+  const f = vert ? [0, Math.sign(n[1]), 0] : [n[0] / l, 0, n[2] / l], s = vert ? [1, 0, 0] : [-f[2], 0, f[0]];
+  const u = vert ? [0, 0, 1] : [0, 1, 0];
   const R = Math.hypot(width / 2, height / 2, depth) + h;
   const cand = [];
   sim.forSphere(p, R, (i) => {
     const m = w.mat[i];
     if (!m || w.flags[i] & F_FALLING) return;
     const M = MATERIALS[m];
-    if (M.fluidity >= 0.95 || GROUND.has(M.name) || M.density > 5000 || M.granular) return;
+    if (!rammable(M)) return;
     if (skip?.has(w.owner[i])) return;
     const [x, y, z] = w.coords(i);
     if (y <= 1) return;
     const c = w.center(x, y, z);
     const d = [c[0] - p[0], c[1] - p[1], c[2] - p[2]];
-    const a = d[0] * f[0] + d[2] * f[2], b = d[0] * s[0] + d[2] * s[2];
-    if (a < -h || a > depth || Math.abs(b) > width / 2 + h * 0.5 || Math.abs(d[1]) > height / 2 + h * 0.5) return;
-    cand.push([Math.max(0, a) + 0.5 * Math.abs(b) + 0.5 * Math.abs(d[1]), i]);
+    const a = d[0] * f[0] + d[1] * f[1] + d[2] * f[2], b = d[0] * s[0] + d[2] * s[2], e = d[1] * u[1] + d[2] * u[2];
+    if (a < -h || a > depth || Math.abs(b) > width / 2 + h * 0.5 || Math.abs(e) > height / 2 + h * 0.5) return;
+    cand.push([Math.max(0, a) + 0.5 * Math.abs(b) + 0.5 * Math.abs(e), i]);
   });
   if (!cand.length) return out;
   cand.sort((A, B) => A[0] - B[0]);
   const broke = [];
   let left = E;
+  const most = debrisOf(w).perRam;
   for (const [, i] of cand) {
+    if (broke.length >= most) break;
     const M = MATERIALS[w.mat[i]];
     const glass = M.shatterTemp !== Infinity;
     const full = breakWork(w, i) * (glass ? 0.05 : 1);
@@ -166,11 +187,13 @@ function throwOut(sim, cells, f, s, speed) {
   const vMin = 2 + 2.5 * w.h;
   const vel = () => {
     const k = Math.max(vMin, speed) * (0.45 + 0.5 * rnd()), q = (rnd() - 0.5) * speed * 0.35;
+    // (knocked down and in, by a push from above: no hop up first)
+    if (f[1]) return [s[0] * q, f[1] * k * 0.5, (rnd() - 0.5) * speed * 0.35];
     return [f[0] * k + s[0] * q, 0.4 + rnd() * 1.2, f[2] * k + s[2] * q];
   };
   for (const i of cells) w.flags[i] &= ~F_ANCHOR;
   const RB = sim.rigid;
-  if (!RB?.knockChunk || (RB.chunks?.length ?? 0) > 90) {
+  if (!RB?.knockChunk || (RB.chunks?.length ?? 0) > debrisOf(w).chunks) {
     for (const i of cells) launchVoxel(w, i, vel());
     return;
   }
