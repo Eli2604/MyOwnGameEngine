@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { groundAt } from '../ai/dragon.js';
 import { mat } from './materials.js';
 
@@ -18,28 +19,28 @@ export class MarkerRenderer {
     const g = new THREE.SphereGeometry(1, 12, 8);
     this.grenades = new THREE.InstancedMesh(g, mat('paint', { color: 0x3d4a2a, rough: 0.6, metal: 0.3, wear: 0.3 }), 32);
     this.grenades.count = 0;
-    this.grenades.frustumCulled = false;
+    cullDynamic(this.grenades);
     scene.add(this.grenades);
     // arrows (shaft + fletching as one thin box) and rockets
     const ag = new THREE.BoxGeometry(0.02, 0.02, 0.8);
     this.arrows = new THREE.InstancedMesh(ag, mat('wood', { color: 0x6b4a2b, rough: 0.8, maps: false }), 64);
     this.arrows.count = 0;
-    this.arrows.frustumCulled = false;
+    cullDynamic(this.arrows);
     scene.add(this.arrows);
     const rg = new THREE.CylinderGeometry(0.07, 0.07, 1.4, 10);
     rg.rotateX(Math.PI / 2);
     this.rockets = new THREE.InstancedMesh(rg, mat('paint', { color: 0xd8d8d0, rough: 0.4, metal: 0.3, wear: 0.2 }), 32);
     this.rockets.count = 0;
-    this.rockets.frustumCulled = false;
+    cullDynamic(this.rockets);
     scene.add(this.rockets);
     // tripwires: the charge (a small olive block) and the wire (a hair-thin box, stretched along it)
     this.charges = new THREE.InstancedMesh(new THREE.BoxGeometry(0.09, 0.14, 0.06), mat('plasticMatte', { color: 0x4a5236, rough: 0.7 }), 16);
     this.charges.count = 0;
-    this.charges.frustumCulled = false;
+    cullDynamic(this.charges);
     scene.add(this.charges);
     this.wires = new THREE.InstancedMesh(new THREE.BoxGeometry(0.004, 0.004, 1), mat('steel', { color: 0x9a9a92, rough: 0.3, maps: false }), 16);
     this.wires.count = 0;
-    this.wires.frustumCulled = false;
+    cullDynamic(this.wires);
     scene.add(this.wires);
     this.q = new THREE.Quaternion();
     this.fwd = new THREE.Vector3(0, 0, 1);

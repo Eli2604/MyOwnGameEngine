@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { alwaysDrawn } from './culling.js';
 import { SKY_CLOUDS_GLSL, CLOUD_UNIFORMS, CLOUD_SKY_UNIFORMS } from './clouds.js';
 import { cloudDensity } from '../sim/clouds.js';
 import { NightSky } from './nightSky.js';
@@ -353,7 +354,7 @@ export class SkyRenderer {
       dome.material.uniformsNeedUpdate = true;
     };
     dome.onBeforeRender = this.cloudHook;
-    dome.frustumCulled = false;
+    alwaysDrawn(dome, 'the sky: round the camera');
     this.dome = dome;
     this.group.add(dome);
     // the night sky: the catalogue's stars and the planets (one points draw), the meteors, the
@@ -365,7 +366,7 @@ export class SkyRenderer {
     this.moonU = { uLight: { value: new THREE.Vector3(0, 0, 1) }, uAlpha: { value: 1 }, uTint: { value: new THREE.Color(0xf4f1e6) }, uShadow: { value: new THREE.Vector4(0, 0, 0, 0) } };
     this.moon = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: this.moonU, vertexShader: moonVert, fragmentShader: moonFrag, transparent: true, depthWrite: false, fog: false }));
     this.moon.renderOrder = -1;
-    this.moon.frustumCulled = false;
+    alwaysDrawn(this.moon, 'the sky: round the camera');
     this.group.add(this.moon);
     this.sunDir = new THREE.Vector3(0, 1, 0);
     this.moonDir = new THREE.Vector3(0, -1, 0);

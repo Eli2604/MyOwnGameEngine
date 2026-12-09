@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { stsCrane, straddleCarrier, FT40, CH, CW } from '../models/port.js';
 import { TERMINAL, swayOf } from '../harbour/terminal.js';
 import { mat } from './materials.js';
@@ -121,7 +122,7 @@ export class TerminalRenderer {
       m.count = 0;
       m.castShadow = shadow;
       m.receiveShadow = true;
-      m.frustumCulled = false;
+      cullDynamic(m);
       this.group.add(m);
       return m;
     };

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { makeLightBeam } from './lightBeams.js';
 import { RigSpotLight } from './lightRig.js';
 import { mat, matUnique } from './materials.js';
@@ -100,7 +101,7 @@ export class LampRenderer {
       LAMPS.fakeMax,
     );
     this.fakes.count = 0;
-    this.fakes.frustumCulled = false;
+    cullDynamic(this.fakes);
     this.fakes.renderOrder = 2;
     this.group.add(this.fakes);
     this._m = new THREE.Matrix4();

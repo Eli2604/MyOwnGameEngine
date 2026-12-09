@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { lod } from './lod.js';
 import { beamFall, placePool, poolTexture } from './lamps.js';
 import { RigSpotLight } from './lightRig.js';
@@ -46,7 +47,7 @@ export class FlashlightPool {
     );
     this.fakes.count = 0;
     this.fakes.visible = false;
-    this.fakes.frustumCulled = false;
+    cullDynamic(this.fakes);
     this.fakes.renderOrder = 2;
     scene.add(this.fakes);
     this._m = new THREE.Matrix4();

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { alwaysDrawn } from './culling.js';
 import { MATERIALS } from '../sim/materials.js';
 import { BAKE_VERT, BAKE_FRAG } from './pbrBake.js';
 import { loadScans, disposeScans, SCAN_FRAG } from './pbrScans.js';
@@ -563,7 +564,7 @@ function prewarm(renderer) {
   const comp = new THREE.Scene();
   for (const m of scanMats()) {
     const q = new THREE.Mesh(quad, m);
-    q.frustumCulled = false;
+    alwaysDrawn(q, 'a full-screen pass (a bake)');
     comp.add(q);
   }
   const was = renderer.getRenderTarget();
@@ -617,7 +618,7 @@ async function bakeLayers(renderer, mine, todo) {
       );
   }
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
-  quad.frustumCulled = false;
+  alwaysDrawn(quad, 'a full-screen pass (a bake)');
   const scene = new THREE.Scene();
   scene.add(quad);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -627,7 +628,7 @@ async function bakeLayers(renderer, mine, todo) {
     const comp = new THREE.Scene();
     for (const m of all) {
       const q = new THREE.Mesh(quad.geometry, m);
-      q.frustumCulled = false;
+      alwaysDrawn(q, 'a full-screen pass (a bake)');
       comp.add(q);
     }
     const was0 = renderer.getRenderTarget();

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { alwaysDrawn } from './culling.js';
 import { snowShare } from '../sim/snow.js';
 import { swirlPoint } from '../sim/stirrers.js';
 import { windShelter } from '../sim/windShelter.js';
@@ -23,7 +24,7 @@ export class RainRenderer {
     this.attr = new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('position', this.attr);
     this.lines = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ color: 0xaab4c4, transparent: true, opacity: 0.45 }));
-    this.lines.frustumCulled = false;
+    alwaysDrawn(this.lines, 'the weather: falls round the camera');
     scene.add(this.lines);
     // snowflakes: soft white points
     this.fpos = new Float32Array(max * 3);
@@ -32,7 +33,7 @@ export class RainRenderer {
     fg.setAttribute('position', this.fattr);
     // (round and soft, no bigger than ~14 px however near: a flake by the lens drew as a large square)
     this.flakes = new THREE.Points(fg, softPoints(new THREE.PointsMaterial({ color: 0xffffff, size: 0.04, transparent: true, opacity: 0.9, depthWrite: false }), { maxPx: 14, minPx: 1.5, soft: 2, key: 'flakes' }));
-    this.flakes.frustumCulled = false;
+    alwaysDrawn(this.flakes, 'the weather: falls round the camera');
     this.flakes.visible = false;
     scene.add(this.flakes);
     for (let k = 0; k < max; k++) {
@@ -49,7 +50,7 @@ export class RainRenderer {
     this.dattr = new THREE.BufferAttribute(this.dpos, 3).setUsage(THREE.DynamicDrawUsage);
     dg.setAttribute('position', this.dattr);
     this.dripLines = new THREE.LineSegments(dg, new THREE.LineBasicMaterial({ color: 0xc8d6e6, transparent: true, opacity: 0.7 }));
-    this.dripLines.frustumCulled = false;
+    alwaysDrawn(this.dripLines, 'the weather: falls round the camera');
     scene.add(this.dripLines);
     this.dripAcc = new Map();
     // splashes where the drops land round you: a little crown of droplets thrown up off the
@@ -61,7 +62,7 @@ export class RainRenderer {
     this.sattr = new THREE.BufferAttribute(this.spos, 3).setUsage(THREE.DynamicDrawUsage);
     sg.setAttribute('position', this.sattr);
     this.splashes = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xd2dce8, size: 0.012, transparent: true, opacity: 0.75, depthWrite: false }));
-    this.splashes.frustumCulled = false;
+    alwaysDrawn(this.splashes, 'the weather: falls round the camera');
     scene.add(this.splashes);
     this.sAcc = 0;
   }

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { alwaysDrawn } from './culling.js';
 import { PUDDLE } from '../sim/rainPuddles.js';
 
 /**
@@ -192,7 +193,7 @@ export class PuddleWaves {
     this.fresh = true;
     if (!this.quad) {
       this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: STEP_FRAG, uniforms: this.uniforms, depthTest: false, depthWrite: false }));
-      this.quad.frustumCulled = false;
+      alwaysDrawn(this.quad, 'a full-screen pass (the field of the ripples)');
       this.scene = new THREE.Scene();
       this.scene.add(this.quad);
       this.cam = new THREE.Camera();

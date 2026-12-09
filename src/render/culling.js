@@ -1,0 +1,677 @@
+import * as THREE from 'three';
+import { walkCells } from '../sim/raycast.js';
+import { MATERIALS } from '../sim/materials.js';
+import { F_LIQUID, F_FALLING, F_HIDDEN } from '../sim/world.js';
+
+/**
+ * The engine's culling, in one place (PLAN3 EY; docs/engine/performance-and-rendering.md "Culling").
+ *
+ * 1. The frustum. three.js tests every drawn object's bounding sphere against the camera of the pass
+ *    (the eye's, the sun's shadow camera, a mirror's, the water's): per camera, for nothing. What
+ *    broke it is a sphere that is wrong: a pool of instances that move, points written every frame,
+ *    vertices a shader moves. Those used to switch the test off (`frustumCulled = false`) and were
+ *    drawn by every pass, in view or not, empty or not. Here they get a sphere that is right:
+ *
+ *      cullStatic(o, pad)            the geometry's (an instanced mesh's: its instances') sphere, once,
+ *                                    grown by `pad` m (what the shader moves its vertices at most)
+ *      cullDynamic(o, { pad, attr }) the sphere round what is drawn now: an instanced mesh's
+ *                                    instances (their matrices), else the `attr` (default 'position')
+ *                                    of what its draw range or instance count holds; made again only
+ *                                    when that buffer was written (its version) or the count changed.
+ *                                    Nothing in it (count 0): an empty sphere, not drawn by any pass
+ *      cullFollow(o, anchor, r, at)  a sphere of r m round `anchor` (an Object3D: a figure's root or
+ *                                    hip bone), for skinned things
+ *      alwaysDrawn(o, why)           the few that must: the sky's dome, a full-screen pass
+ *
+ *    And whatever is still never culled (a pool some renderer left so) is not drawn while there is nothing in it
+ *    (an instanced mesh of count 0, an empty draw range): the frame's `skipEmpty`, no bounds needed. Most of
+ *    the never-culled are such pools, empty most of the time (brass, tracers, splashes, markers …): each was
+ *    a program bound and its uniforms sent by every pass for nothing.
+ *
+ *    The spheres are the object's own (`o.boundingSphere`, which three reads before the geometry's),
+ *    so every pass culls by its own camera: a thing out of the eye's view still casts into the sun's
+ *    map when it is in the sun's.
+ *
+ * 2. Occlusion: what stands wholly behind the voxel world (a wall, a hill, a floor) as the eye sees
+ *    it is not drawn by the eye's passes. The occluders are the world's voxels themselves, on the
+ *    CPU: no depth read back, no frame of latency, nothing to reproject. A thing registered with
+ *    `occludee(o, …)` (a figure, a vehicle, an animal, a big prop: its whole group) is looked at
+ *    with a few rays a frame from the eye to points over its sphere's disc (sim/raycast.js
+ *    walkCells, the one walk):
+ *
+ *      - only voxels that fill their cell and are not seen through stop a ray (OPAQUE: stone, brick,
+ *        soil, sand …; not glass, foliage, a door, a thin part, a mesh's stand-in, anything falling),
+ *        and only where the 3 × 3 voxels of the face it came in by are all such: an opening is a voxel
+ *        wider all round, an edge a voxel shorter (the occluders are eroded, never the occludee);
+ *      - a ray stops counting at the sphere's near side: what is in or behind the thing never hides it;
+ *      - hidden only after `hold` frames in a row with every ray stopped (the rays turn each frame, so
+ *        that is hold × rays points); shown again the frame one ray gets through (the no-pop rule);
+ *      - within `near` m, or the eye inside a solid voxel: shown;
+ *      - wholly outside the eye's frustum (its sphere, grown): left out of the eye's draws as a whole group
+ *        (three tests its meshes one by one; a figure is dozens).
+ *
+ *    Only the eye's passes hide them (Scene.onBeforeRender by the camera): the sun's shadow pass, the
+ *    mirrors, the water's reflection and every other camera draw them as before (their skeletons
+ *    brought up to date for the shadow). `o.userData.occluded` says so to its owner (render/people.js:
+ *    a hidden figure asks for no more than the ladder's `figure` rung and animates at its slow rate).
+ *
+ *   const C = new Culling(view)           (render/view.js; the tier's occludeRays, occludeHold, occludeFar)
+ *   C.update(world, camera, root, T)      before the frame's draws
+ *   C.finish()                            after them
+ *   C.stats                               what was looked at, hidden, and why (the overlay: ?cull=debug)
+ */
+
+// ---------------------------------------------------------------- the frustum's bounds
+
+/** Every object given bounds here that are made again as it changes (weak: a renderer's dispose needs no call). */
+const DYNAMIC = new Set();
+/** Counts for the overlay and the audit. */
+export const CULL_COUNTS = { static: 0, dynamic: 0, follow: 0, always: 0 };
+/** `?cull=0`: the old behaviour (nothing given bounds here is culled, nothing occluded), to measure against. */
+export const CULL_SWITCH = { frustum: true, occlusion: true };
+
+const _v = new THREE.Vector3();
+const _m = new THREE.Matrix4();
+const EMPTY_R = -Infinity; // (a sphere three's frustum test always fails: distance < -radius)
+
+function ownSphere(o) {
+  if (!o.boundingSphere) o.boundingSphere = new THREE.Sphere();
+  return o.boundingSphere;
+}
+
+/** The geometry's sphere (an instanced mesh's: round its instances), once, grown by pad m (what a shader moves the vertices at most). */
+export function cullStatic(o, pad = 0) {
+  CULL_COUNTS.static++;
+  o.userData.cull = 'static';
+  if (!CULL_SWITCH.frustum) return ((o.frustumCulled = false), o);
+  const S = ownSphere(o);
+  if (o.isInstancedMesh) instanceSphere(o, S, pad);
+  else {
+    const g = o.geometry;
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    S.copy(g.boundingSphere);
+    S.radius += pad;
+  }
+  o.frustumCulled = true;
+  return o;
+}
+
+/** The sphere round what is drawn now, made again when its buffer was written or its count changed (see the head). */
+export function cullDynamic(o, { pad = 0, attr = null } = {}) {
+  CULL_COUNTS.dynamic++;
+  o.userData.cull = 'dynamic';
+  if (!CULL_SWITCH.frustum) return ((o.frustumCulled = false), o);
+  ownSphere(o).set(_v.set(0, 0, 0), EMPTY_R);
+  o.frustumCulled = true;
+  DYNAMIC.add(new WeakRef(o));
+  o.userData.cullDyn = { pad, attr, ver: -1, n: -1, geo: null };
+  return o;
+}
+
+/** A sphere of r m round `anchor` (an Object3D; `at`: a point in the anchor's frame), for skinned things: made again every frame. */
+export function cullFollow(o, anchor, r, at = null) {
+  CULL_COUNTS.follow++;
+  o.userData.cull = 'follow';
+  if (!CULL_SWITCH.frustum) return ((o.frustumCulled = false), o);
+  ownSphere(o).set(_v.set(0, 0, 0), r);
+  o.frustumCulled = true;
+  DYNAMIC.add(new WeakRef(o));
+  o.userData.cullDyn = { follow: anchor, r, at };
+  return o;
+}
+
+/** One that every pass must draw (the sky's dome, a full-screen quad, what follows the camera): says why. */
+export function alwaysDrawn(o, why = '') {
+  CULL_COUNTS.always++;
+  o.frustumCulled = false;
+  o.userData.cull = 'always';
+  o.userData.alwaysDrawn = why;
+  return o;
+}
+
+/** Is there nothing of it to draw (an instanced mesh of count 0, an instanced geometry of none, an empty draw range, no vertices)? */
+export function nothingDrawn(o) {
+  if (o.isInstancedMesh && o.count === 0) return true;
+  const g = o.geometry;
+  if (!g) return false;
+  if (g.isInstancedBufferGeometry && g.instanceCount === 0) return true;
+  if (g.drawRange.count === 0) return true;
+  const p = g.attributes.position;
+  return !!p && p.count === 0;
+}
+
+/** How many of an object are drawn now: an instanced mesh's count, an instanced geometry's, else the draw range's (Infinity: all). */
+function drawnCount(o) {
+  if (o.isInstancedMesh) return o.count;
+  const g = o.geometry;
+  if (g.isInstancedBufferGeometry && Number.isFinite(g.instanceCount)) return g.instanceCount;
+  return g.drawRange.count;
+}
+
+/** The sphere round an instanced mesh's instances (their places; the geometry's radius × the largest scale), into S. Instances of no size are left out. */
+export function instanceSphere(o, S, pad = 0) {
+  const g = o.geometry;
+  if (!g.boundingSphere) g.computeBoundingSphere();
+  const gr = g.boundingSphere.radius + g.boundingSphere.center.length();
+  const a = o.instanceMatrix.array;
+  const n = o.count;
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, s2 = 0;
+  for (let i = 0, k = 0; i < n; i++, k += 16) {
+    const sx = a[k] * a[k] + a[k + 1] * a[k + 1] + a[k + 2] * a[k + 2];
+    const sy = a[k + 4] * a[k + 4] + a[k + 5] * a[k + 5] + a[k + 6] * a[k + 6];
+    const sz = a[k + 8] * a[k + 8] + a[k + 9] * a[k + 9] + a[k + 10] * a[k + 10];
+    const s = sx > sy ? (sx > sz ? sx : sz) : sy > sz ? sy : sz;
+    if (!(s > 1e-12)) continue;
+    if (s > s2) s2 = s;
+    const x = a[k + 12], y = a[k + 13], z = a[k + 14];
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+  }
+  if (x1 < x0) return S.set(_v.set(0, 0, 0), EMPTY_R);
+  const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+  S.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  S.radius = 0.5 * Math.sqrt(dx * dx + dy * dy + dz * dz) + gr * Math.sqrt(s2) + pad;
+  return S;
+}
+
+/** The sphere round the first n items of an attribute (itemSize ≥ 3: places), into S; `base`: added to the radius. Items not finite are left out. */
+export function attributeSphere(at, n, S, base = 0) {
+  const a = at.array, w = at.isInterleavedBufferAttribute ? at.data.stride : at.itemSize, off = at.isInterleavedBufferAttribute ? at.offset : 0;
+  const arr = at.isInterleavedBufferAttribute ? at.data.array : a;
+  n = Math.min(n, at.count);
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (let i = 0, k = off; i < n; i++, k += w) {
+    const x = arr[k], y = arr[k + 1], z = arr[k + 2];
+    if (!(x - x === 0 && y - y === 0 && z - z === 0)) continue;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+  }
+  if (x1 < x0) return S.set(_v.set(0, 0, 0), EMPTY_R);
+  const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+  S.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  S.radius = 0.5 * Math.sqrt(dx * dx + dy * dy + dz * dz) + base;
+  return S;
+}
+
+/** One dynamic object's sphere brought up to date (true: made again). */
+export function refreshBounds(o) {
+  const D = o.userData.cullDyn;
+  if (!D) return false;
+  const S = o.boundingSphere;
+  if (D.follow) {
+    const A = D.follow;
+    if (D.at) _v.copy(D.at).applyMatrix4(A.matrixWorld);
+    else _v.setFromMatrixPosition(A.matrixWorld);
+    S.center.copy(_v).applyMatrix4(_m.copy(o.matrixWorld).invert());
+    const sc = o.matrixWorld.getMaxScaleOnAxis();
+    S.radius = D.r / (sc > 1e-9 ? sc : 1);
+    return true;
+  }
+  const g = o.geometry;
+  const n = drawnCount(o);
+  if (o.isInstancedMesh && !D.attr) {
+    const ver = o.instanceMatrix.version;
+    if (ver === D.ver && n === D.n && g === D.geo) return false;
+    D.ver = ver;
+    D.n = n;
+    D.geo = g;
+    if (n <= 0) S.radius = EMPTY_R;
+    else instanceSphere(o, S, D.pad);
+    return true;
+  }
+  const at = g.getAttribute(D.attr ?? 'position');
+  if (!at) return false;
+  const ver = at.isInterleavedBufferAttribute ? at.data.version : at.version;
+  if (ver === D.ver && n === D.n && g === D.geo && at === D.at) return false;
+  D.ver = ver;
+  D.n = n;
+  D.geo = g;
+  D.at = at;
+  if (n <= 0) {
+    S.radius = EMPTY_R;
+    return true;
+  }
+  let base = D.pad;
+  let count = n;
+  if (D.attr && at.isInstancedBufferAttribute) {
+    // (an instanced geometry placed by an attribute: its own shape round each place)
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    const bs = g.boundingSphere;
+    base += Number.isFinite(bs.radius) ? bs.radius + bs.center.length() : 0;
+    if (!Number.isFinite(count)) count = at.count;
+  } else if (g.index) count = at.count; // (indexed: the range counts indices; all its vertices)
+  else {
+    count = Math.min(at.count, g.drawRange.start + (Number.isFinite(n) ? n : at.count));
+  }
+  attributeSphere(at, count, S, base);
+  return true;
+}
+
+/** Every dynamic object's sphere, before the frame's draws. Returns { n, made, empty }. */
+export function refreshAllBounds(st = { n: 0, made: 0, empty: 0 }) {
+  st.n = st.made = st.empty = 0;
+  for (const ref of DYNAMIC) {
+    const o = ref.deref();
+    if (!o) {
+      DYNAMIC.delete(ref);
+      continue;
+    }
+    if (!o.visible || !o.parent) continue;
+    st.n++;
+    if (refreshBounds(o)) st.made++;
+    if (o.boundingSphere.radius === EMPTY_R) st.empty++;
+  }
+  return st;
+}
+
+// ---------------------------------------------------------------- occlusion by the voxel world
+
+/** The materials whose voxels fill their cell and are not seen through: what may hide a thing. */
+const OPAQUE_NAMES = ['soil', 'wood', 'steel', 'basalt', 'aluminium', 'brick', 'concrete', 'plaster', 'ceilingTile', 'stone', 'deckSteel', 'bedrock', 'quarrySand', 'ossuary', 'tiles', 'shingles', 'ashlar', 'beachSand', 'hillRock', 'sandstone', 'mud', 'tephra', 'whiteSand', 'blackSand', 'desertSand', 'pebbles', 'sinter'];
+let OPAQUE = null;
+export function opaqueTable() {
+  if (OPAQUE && OPAQUE.length === MATERIALS.length) return OPAQUE;
+  OPAQUE = new Uint8Array(MATERIALS.length);
+  const names = new Set(OPAQUE_NAMES);
+  MATERIALS.forEach((M, i) => (OPAQUE[i] = names.has(M.name) ? 1 : 0));
+  return OPAQUE;
+}
+const NOT_FULL = F_LIQUID | F_FALLING | F_HIDDEN;
+
+/** Does voxel (x, y, z) of w fill its cell with something not seen through? */
+export function opaqueVoxel(w, x, y, z) {
+  if (x < 0 || y < 0 || z < 0 || x >= w.nx || y >= w.ny || z >= w.nz) return false;
+  const i = x + w.nx * (y + w.ny * z);
+  const m = w.mat[i];
+  if (!m || !opaqueTable()[m]) return false;
+  if (w.flags[i] & NOT_FULL) return false;
+  if (w.dens && w.dens[i] < 1) return false;
+  if (w.doorTag && w.doorTag[i]) return false;
+  return true;
+}
+
+/** An occluding face: voxel (x, y, z) and the 8 round it in the plane across `axis` all opaque (the occluders eroded by a voxel). */
+export function occludingFace(w, x, y, z, axis) {
+  if (!opaqueVoxel(w, x, y, z)) return false;
+  if (axis < 0) return false;
+  for (let a = -1; a <= 1; a++)
+    for (let b = -1; b <= 1; b++) {
+      if (!a && !b) continue;
+      const ok = axis === 0 ? opaqueVoxel(w, x, y + a, z + b) : axis === 1 ? opaqueVoxel(w, x + a, y, z + b) : opaqueVoxel(w, x + a, y + b, z);
+      if (!ok) return false;
+    }
+  return true;
+}
+
+const _from = [0, 0, 0];
+const _dir = [0, 0, 0];
+const RAY = { cells: 0 };
+/** Is the ray from `eye` towards `to` (both in the world's frame, m) stopped by an occluding face before `maxT` m? */
+export function rayBlocked(w, eye, to, maxT) {
+  const dx = to[0] - eye[0], dy = to[1] - eye[1], dz = to[2] - eye[2];
+  const L = Math.hypot(dx, dy, dz);
+  if (!(L > 1e-6) || !(maxT > 0)) return false;
+  _from[0] = eye[0];
+  _from[1] = eye[1];
+  _from[2] = eye[2];
+  _dir[0] = dx / L;
+  _dir[1] = dy / L;
+  _dir[2] = dz / L;
+  return walkCells(w.h, _from, _dir, Math.min(L, maxT), (x, y, z, t0, t1, axis) => {
+    RAY.cells++;
+    return occludingFace(w, x, y, z, axis);
+  });
+}
+
+const GOLDEN = 2.399963229728653;
+const _to = [0, 0, 0];
+/**
+ * Is the sphere (centre c, radius r, the world's frame) hidden from `eye` behind the world's voxels, by `rays`
+ * rays this frame? The first to the centre, the rest over the disc across the line of sight (a
+ * sunflower's spiral, turned by `frame`: other points every frame). Each ray counts up to the
+ * sphere's near side only. false as soon as one gets through. o.near: within this many m of the sphere: not hidden.
+ */
+export function sphereHidden(w, eye, c, r, rays, frame = 0, near = 1) {
+  const dx = c[0] - eye[0], dy = c[1] - eye[1], dz = c[2] - eye[2];
+  const d = Math.hypot(dx, dy, dz);
+  if (!(d - r > near)) return false;
+  const maxT = d - r;
+  // (two axes across the line of sight)
+  const fx = dx / d, fy = dy / d, fz = dz / d;
+  let ux, uy, uz;
+  if (Math.abs(fy) < 0.99) {
+    // u = f × up
+    const l = Math.hypot(fz, fx);
+    ux = -fz / l;
+    uy = 0;
+    uz = fx / l;
+  } else {
+    ux = 1;
+    uy = 0;
+    uz = 0;
+  }
+  const vx = fy * uz - fz * uy, vy = fz * ux - fx * uz, vz = fx * uy - fy * ux;
+  for (let k = 0; k < rays; k++) {
+    let a = 0, b = 0;
+    if (k > 0) {
+      const rr = r * Math.sqrt((k - 0.5 + ((frame * 0.37) % 1) * 0.5) / (rays - 1));
+      const th = k * GOLDEN + frame * 1.7;
+      a = Math.cos(th) * rr;
+      b = Math.sin(th) * rr;
+    }
+    _to[0] = c[0] + ux * a + vx * b;
+    _to[1] = c[1] + uy * a + vy * b;
+    _to[2] = c[2] + uz * a + vz * b;
+    if (!rayBlocked(w, eye, _to, maxT)) return false;
+  }
+  return true;
+}
+
+/**
+ * One thing's state from frame to frame: hidden only after `hold` frames in a row wholly stopped, shown the
+ * frame it is not (the no-pop rule). st: { run } kept by the caller. Returns whether it is hidden now.
+ */
+export function occlusionStep(st, blocked, hold) {
+  if (!blocked) {
+    st.run = 0;
+    return false;
+  }
+  st.run = Math.min((st.run ?? 0) + 1, hold);
+  return st.run >= hold;
+}
+
+const OCCLUDEES = new Set();
+/**
+ * Register a thing the voxel world may hide from the eye: its whole group. o.radius (m) and o.center
+ * ([x, y, z] in its frame: default its origin; or o.anchor, an Object3D under it: a figure's hip bone, whatever
+ * its pose) give its sphere; o.kind names it in the overlay
+ * ('figure', 'vehicle', 'animal', 'prop'); o.pad (m) is added, and twice what it moved since the last frame.
+ * o.upkeep(obj): called now and then (twice a second) while it is in the scene: its owner's bounds for parts put on it since.
+ */
+export function occludee(obj, { radius = 1.2, center = null, anchor = null, kind = 'thing', pad = 0.3, upkeep = null } = {}) {
+  obj.userData.occludee = { radius, center, anchor, kind, pad, upkeep, run: 0, px: NaN, py: 0, pz: 0 };
+  obj.userData.occluded = false;
+  OCCLUDEES.add(new WeakRef(obj));
+  return obj;
+}
+
+const _box = new THREE.Box3();
+/**
+ * The same for a group as it stands now (a vehicle's body just built): its sphere from the boxes of what is
+ * under it, in its own frame, × o.grow (what turns on it: a door, a turret's gun), at least o.min m.
+ */
+export function occludeeOf(group, { kind = 'thing', grow = 1.1, min = 1, pad = 0.3 } = {}) {
+  group.updateMatrixWorld(true);
+  _box.setFromObject(group);
+  if (_box.isEmpty()) return occludee(group, { radius: Math.max(min, 3), kind, pad });
+  const S = _box.getBoundingSphere(new THREE.Sphere());
+  S.center.applyMatrix4(_m.copy(group.matrixWorld).invert());
+  const sc = group.matrixWorld.getMaxScaleOnAxis() || 1;
+  return occludee(group, { center: S.center.toArray(), radius: Math.max(min, (S.radius / sc) * grow), kind, pad });
+}
+
+export class Culling {
+  constructor(view = null) {
+    this.view = view;
+    this.frame = 0;
+    this.hidden = []; // occluded this frame (their owners' visibility untouched outside the eye's draws)
+    this.off = []; // those switched off for the draw in hand
+    this.emptied = []; // never-culled things with nothing in them, not drawn this frame
+    this.never = []; // the never-culled leaves of the scene (looked up again every second)
+    this.neverAt = -1e9;
+    this._frustum = new THREE.Frustum();
+    this._pm = new THREE.Matrix4();
+    this._s = new THREE.Sphere();
+    this.stats = { bounds: { n: 0, made: 0, empty: 0 }, never: 0, emptied: 0, outside: 0, occludees: 0, tested: 0, occluded: 0, rays: 0, cells: 0, ms: 0, byKind: {}, skipped: '' };
+    this.enabled = true;
+    this.debug = typeof location !== 'undefined' && /[?&]cull=debug/.test(location.search);
+    this.hooked = new WeakSet();
+    this._eye = [0, 0, 0];
+    this._c = [0, 0, 0];
+    this._inv = new THREE.Matrix4();
+  }
+
+  /** The eye's draws hide what is occluded; every other camera's (and the shadow pass of any) show it. */
+  hook(scene, renderer, camera) {
+    this.camera = camera;
+    if (scene && !this.hooked.has(scene)) {
+      this.hooked.add(scene);
+      const prev = scene.onBeforeRender;
+      scene.onBeforeRender = (r, sc, cam, ...rest) => {
+        prev?.call(sc, r, sc, cam, ...rest);
+        if (cam === this.camera) this.hide();
+        else this.show();
+      };
+    }
+    const sm = renderer?.shadowMap;
+    if (sm && !this.hooked.has(sm)) {
+      this.hooked.add(sm);
+      const render = sm.render;
+      sm.render = (lights, sc, cam) => {
+        // (the shadow pass comes after the eye's list is made: what the eye does not see still casts)
+        if (this.off.length && lights.length) this.show(true);
+        render.call(sm, lights, sc, cam);
+      };
+    }
+  }
+
+  hide() {
+    if (this.off.length || this.dryRun) return; // (dryRun: everything worked out and counted, nothing hidden: the checks)
+    for (const o of this.hidden)
+      if (o.visible) {
+        o.visible = false;
+        this.off.push(o);
+      }
+  }
+
+  /** skeletons: bring the shown things' bones up to date (three does it only for what the eye's list holds). */
+  show(skeletons = false) {
+    if (!this.off.length) return;
+    const frame = this.view?.renderer?.info.render.frame ?? -1;
+    for (const o of this.off) {
+      o.visible = true;
+      if (skeletons && !o.userData.occludee.out) {
+        const sk = (o.userData.occludee.skels ??= skeletonsOf(o));
+        for (const s of sk)
+          if (s.frame !== frame) {
+            s.update();
+            s.frame = frame;
+          }
+      }
+    }
+    this.off.length = 0;
+  }
+
+  /**
+   * Before the frame's draws: the dynamic bounds; then every occludee looked at from the camera.
+   * w: the voxel world; root: what carries it (its frame); T: { occludeRays, occludeHold, occludeFar }.
+   */
+  update(w, camera, root, T = {}) {
+    const st = this.stats;
+    this.show();
+    this.hidden.length = 0;
+    this.frame++;
+    refreshAllBounds(st.bounds);
+    this.skipEmpty(this.view?.scene ?? null);
+    st.outside = 0;
+    st.occludees = st.tested = st.occluded = st.rays = 0;
+    st.byKind = {};
+    st.skipped = '';
+    const rays = T.occludeRays | 0;
+    const on = this.enabled && CULL_SWITCH.occlusion && rays > 0 && w?.mat && camera && root;
+    const t0 = on ? performance.now() : 0;
+    RAY.cells = 0;
+    let eyeIn = false;
+    if (on) {
+      const inv = this._inv.copy(root.matrixWorld).invert();
+      _v.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(inv);
+      const E = this._eye;
+      E[0] = _v.x;
+      E[1] = _v.y;
+      E[2] = _v.z;
+      eyeIn = opaqueVoxel(w, Math.floor(E[0] / w.h), Math.floor(E[1] / w.h), Math.floor(E[2] / w.h));
+      if (eyeIn) st.skipped = 'eye in a solid';
+    } else st.skipped = !rays ? 'tier' : !CULL_SWITCH.occlusion || !this.enabled ? 'off' : 'no world';
+    const groups = CULL_SWITCH.frustum && camera?.projectionMatrix && root;
+    if (groups) {
+      if (!on) this._inv.copy(root.matrixWorld).invert();
+      // (in the world's frame: projection × view × root)
+      this._frustum.setFromProjectionMatrix(this._pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(root.matrixWorld));
+    }
+    const hold = Math.max(1, T.occludeHold ?? 3);
+    const far = T.occludeFar ?? 400;
+    for (const ref of OCCLUDEES) {
+      const o = ref.deref();
+      if (!o) {
+        OCCLUDEES.delete(ref);
+        continue;
+      }
+      const U = o.userData.occludee;
+      if (U.upkeep && CULL_SWITCH.frustum && o.visible && (!U.kept || (this.frame + o.id) % 30 === 0)) {
+        U.kept = true;
+        U.upkeep(o);
+      }
+      if (this.frame % 240 === 0) U.skels = null; // (what it wears changes: its skeletons looked up again now and then)
+      if (!(on || groups) || !o.visible || !o.parent) {
+        U.run = 0;
+        o.userData.occluded = false;
+        continue;
+      }
+      st.occludees++;
+      if (U.anchor) _v.setFromMatrixPosition(U.anchor.matrixWorld);
+      else if (U.center) _v.set(U.center[0], U.center[1], U.center[2]).applyMatrix4(o.matrixWorld);
+      else _v.setFromMatrixPosition(o.matrixWorld);
+      _v.applyMatrix4(this._inv);
+      const c = this._c;
+      c[0] = _v.x;
+      c[1] = _v.y;
+      c[2] = _v.z;
+      const d = Math.hypot(c[0] - this._eye[0], c[1] - this._eye[1], c[2] - this._eye[2]);
+      // (its matrices are last frame's: twice what it moved since is added to its sphere)
+      const moved = U.px === U.px ? Math.hypot(c[0] - U.px, c[1] - U.py, c[2] - U.pz) : 0;
+      U.px = c[0];
+      U.py = c[1];
+      U.pz = c[2];
+      let blocked = false;
+      if (groups) {
+        // (wholly out of the eye's view: the group left out of its draws; not `occluded`: its owner knows by its own test)
+        this._s.center.set(c[0], c[1], c[2]);
+        this._s.radius = U.radius + U.pad + 2 * moved + 0.5;
+        if (!this._frustum.intersectsSphere(this._s)) {
+          U.run = 0;
+          o.userData.occluded = false;
+          this.hidden.push(o);
+          U.out = true;
+          st.outside++;
+          continue;
+        }
+        U.out = false;
+      }
+      if (on && !eyeIn && d < far) {
+        st.tested++;
+        // (once hidden: all the rays every frame; while shown: the first that gets through ends it)
+        blocked = sphereHidden(w, this._eye, c, U.radius + U.pad + 2 * moved, rays, this.frame + (o.id % 7), T.occludeNear ?? 1);
+        st.rays += rays;
+      }
+      const hid = occlusionStep(U, blocked, hold);
+      o.userData.occluded = hid;
+      if (hid) {
+        this.hidden.push(o);
+        st.occluded++;
+        st.byKind[U.kind] = (st.byKind[U.kind] ?? 0) + 1;
+      }
+    }
+    st.cells = RAY.cells;
+    if (on) st.ms = performance.now() - t0;
+    else st.ms = 0;
+    return st;
+  }
+
+  /** After the frame's draws: everything as its owner left it. */
+  finish() {
+    this.show();
+    for (const o of this.emptied) o.visible = true;
+    this.emptied.length = 0;
+  }
+
+  /**
+   * The never-culled things with nothing in them left out of this frame (every pass): an instanced mesh of
+   * count 0, an instanced geometry of none, a draw range of none. The list of the never-culled leaves is made
+   * again every second (one that came since is drawn as before till then).
+   */
+  skipEmpty(scene) {
+    const st = this.stats;
+    st.emptied = 0;
+    if (!scene || !CULL_SWITCH.frustum) return;
+    const now = this.frame;
+    if (now - this.neverAt >= 60 || this.neverScene !== scene) {
+      this.neverAt = now;
+      this.neverScene = scene;
+      const L = this.never;
+      L.length = 0;
+      scene.traverse((o) => {
+        if (o.frustumCulled === false && (o.isMesh || o.isPoints || o.isLine) && !o.children.length && o.geometry && o.userData.cull !== 'always') L.push(o);
+      });
+    }
+    st.never = this.never.length;
+    for (const o of this.never) {
+      if (!o.visible || o.frustumCulled !== false || !o.geometry) continue;
+      if (nothingDrawn(o)) {
+        o.visible = false;
+        this.emptied.push(o);
+      }
+    }
+    st.emptied = this.emptied.length;
+  }
+
+  /** The overlay's lines (?cull=debug; the profiler's foot). */
+  report(renderer = this.view?.renderer) {
+    const s = this.stats;
+    const kinds = Object.entries(s.byKind).map(([k, n]) => `${k} ${n}`).join(', ');
+    const lines = [
+      `culling: bounds ${CULL_COUNTS.static} static, ${s.bounds.n} dynamic in the scene (${s.bounds.empty} empty; ${s.bounds.made} made again); never culled ${s.never}, of them ${s.emptied} empty: not drawn; ${CULL_COUNTS.always} always drawn by rule`,
+      `groups: ${s.outside} of ${s.occludees} out of the eye's view; occlusion${s.skipped ? ' (' + s.skipped + ')' : ''}: ${s.occluded} hidden behind the world${kinds ? ' (' + kinds + ')' : ''}; ${s.tested} looked at, ${s.cells} voxels walked, ${s.ms.toFixed(2)} ms`,
+    ];
+    if (renderer) lines.push(`last draw: ${renderer.info.render.calls} calls, ${renderer.info.render.triangles} triangles`);
+    return lines;
+  }
+}
+
+function skeletonsOf(o) {
+  const set = new Set();
+  o.traverse((c) => c.isSkinnedMesh && c.skeleton && set.add(c.skeleton));
+  return [...set];
+}
+
+/** The page's switch (?cull=0: as before this phase; ?cull=frustum: bounds only; ?cull=debug: the overlay). */
+export function cullSwitchFromQuery(search) {
+  const q = new URLSearchParams(search ?? '').get('cull');
+  if (q === '0' || q === 'off') CULL_SWITCH.frustum = CULL_SWITCH.occlusion = false;
+  else if (q === 'frustum') CULL_SWITCH.occlusion = false;
+  return q;
+}
+
+/** The overlay (?cull=debug): what was culled and why, four times a second. */
+Culling.prototype.overlay = function () {
+  if (typeof document === 'undefined') return;
+  const now = performance.now();
+  if (now - (this._ovT ?? 0) < 250) return;
+  this._ovT = now;
+  if (!this._ov) {
+    const el = (this._ov = document.createElement('pre'));
+    el.id = 'cullOverlay';
+    el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:50;margin:0;padding:6px 8px;font:11px/1.35 monospace;color:#cfe;background:rgba(0,0,0,.6);pointer-events:none;white-space:pre-wrap;max-width:70vw';
+    document.body.appendChild(el);
+  }
+  this._ov.textContent = this.report().join('\n');
+};
+
+if (typeof location !== 'undefined') cullSwitchFromQuery(location.search);

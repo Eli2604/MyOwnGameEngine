@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { material } from './pbr.js';
 import { mat } from './materials.js';
 import { RigPointLight } from './lightRig.js';
@@ -40,7 +41,7 @@ export class FurnitureRenderer {
       const m = new THREE.InstancedMesh(geo, mat, MAX);
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
-      m.frustumCulled = false;
+      cullDynamic(m);
       m.castShadow = m.receiveShadow = true;
       m.count = 0;
       this.group.add(m);

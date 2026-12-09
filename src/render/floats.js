@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { buildRowBoatMesh } from './rowBoatMesh.js';
 import { toWorld } from '../sim/buoyancy.js';
@@ -39,7 +40,7 @@ export class FloatRenderer {
     this.group.add(m.group);
     // its painter, when it is moored (sim/boats.js f.mooring): from its stem to the ring ashore
     const line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(3 * LINE_N), 3)), new THREE.LineBasicMaterial({ color: 0xd8cfb4 }));
-    line.frustumCulled = false;
+    cullDynamic(line);
     line.visible = false;
     this.group.add(line);
     const it = { f, m, line, char: 0, gone: false };

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { alwaysDrawn } from './culling.js';
 import { LightRig, theRig } from './lightRig.js';
 import { SkyRenderer, skyColors, sunColor } from './sky.js';
 import { CLOUD_UNIFORMS } from './clouds.js';
@@ -101,7 +102,7 @@ class EditorStage {
     U.uSunDir.value.fromArray(STUDIO.key.dir).normalize();
     sunColor(STUDIO.sunEl, U.uSunCol.value);
     const dome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), sky.dome.material);
-    dome.frustumCulled = false;
+    alwaysDrawn(dome, 'the backdrop of the stage: round the camera');
     dome.onBeforeRender = sky.cloudHook;
     es.add(dome);
     const ground = new THREE.Mesh(new THREE.CircleGeometry(80, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.05, 0.045, 0.035), fog: false }));

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { F_BURNING } from '../sim/world.js';
 import { blackbody } from './colors.js';
 import { GLOW_EPS, GLOW_OX } from './heatColor.js';
@@ -13,7 +14,7 @@ export class DebrisRenderer {
     this.mesh = new THREE.InstancedMesh(geo, mat('rock', { color: 0xffffff, rough: 0.7, dirt: 0.2, maps: false }), max);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
-    this.mesh.frustumCulled = false;
+    cullDynamic(this.mesh);
     this.mesh.castShadow = true;
     this.mesh.count = 0;
     scene.add(this.mesh);
@@ -115,7 +116,7 @@ export class DebrisRenderer {
       this.chunkMesh = new THREE.InstancedMesh(this.mesh.geometry, this.mesh.material, max);
       this.chunkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.chunkMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
-      this.chunkMesh.frustumCulled = false;
+      cullDynamic(this.chunkMesh);
       this.chunkMesh.castShadow = this.chunkMesh.receiveShadow = true;
       this.mesh.parent.add(this.chunkMesh);
     }

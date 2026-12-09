@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { MAX_FLYING, MAX_GROUND } from '../sim/foliage.js';
 import { mat } from './materials.js';
 
@@ -14,7 +15,7 @@ export class LitterRenderer {
     this.mesh = new THREE.InstancedMesh(geo, paper, MAX_FLYING + MAX_GROUND);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array((MAX_FLYING + MAX_GROUND) * 3), 3);
     this.mesh.count = 0;
-    this.mesh.frustumCulled = false;
+    cullDynamic(this.mesh);
     this.mesh.receiveShadow = true;
     parent.add(this.mesh);
     this.m = new THREE.Matrix4();

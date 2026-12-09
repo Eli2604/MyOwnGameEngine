@@ -1,4 +1,5 @@
 import { hideParts, partMesh, dentsOf, poseArms } from './suvParts.js';
+import { occludeeOf } from './culling.js';
 import { deformBody, hideTorn, cutGlass, shatterScreen, buildAirbags, poseAirbags, puddleMesh, plume, wheelHarm, sagOf, pieceBox, sideWindowOf } from './crashDamage.js';
 import { dimsOf } from '../sim/crashDeform.js';
 import { windscreenOf } from '../sim/crashGlass.js';
@@ -288,6 +289,8 @@ export class CarRenderer {
         m = buildShapedCar(c, { detail: this.detail });
         m.group.rotation.order = 'YZX';
         m.body.rotation.order = 'ZXY';
+        // (behind a wall or a hill it is left out of the eye's draws: render/culling.js)
+        occludeeOf(m.group, { kind: 'vehicle', grow: 1.15, min: 1.2, pad: 0.5 });
         this.group.add(m.group);
         this.items.set(c, m);
         m.tick = -1;
@@ -298,6 +301,8 @@ export class CarRenderer {
         m = c.bk ? buildMotorcycleMesh({ ...(c.params ?? {}), kind: c.bk.kind, detail: this.detail }) : c.spec?.dyn === 'multibody' ? buildSuvMesh(c.params ?? {}) : c.spec?.dyn === 'tracked' ? buildTankMesh(c.params ?? {}) : c.rl ? buildRocketTruckMesh(c.params ?? {}) : buildCarMesh(c.params ?? {});
         m.group.rotation.order = 'YZX'; // (R = Ry(yaw) · Rz(pitch) · Rx(roll): sim/carPhysics.js carRot)
         m.body.rotation.order = 'ZXY';
+        // (behind a wall or a hill it is left out of the eye's draws: render/culling.js)
+        occludeeOf(m.group, { kind: 'vehicle', grow: 1.15, min: 1.2, pad: 0.5 });
         this.group.add(m.group);
         this.items.set(c, m);
         m.tick = -1;

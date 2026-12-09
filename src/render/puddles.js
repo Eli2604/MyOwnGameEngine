@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 
 /** Shallow water on floors (less than a voxel deep): a glossy water surface per column. */
 export class PuddleRenderer {
@@ -24,7 +25,7 @@ export class PuddleRenderer {
       cap,
     );
     this.mesh.count = 0;
-    this.mesh.frustumCulled = false;
+    cullDynamic(this.mesh);
     this.mesh.renderOrder = 1;
     this.scene.add(this.mesh);
     this.cap = cap;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { CASES, MAGS } from '../sim/brass.js';
 import { tiersOf } from './quality.js';
 import { mat } from './materials.js';
@@ -57,21 +58,21 @@ export class BrassRenderer {
     this.cases = new THREE.InstancedMesh(cg, brass, MAXC);
     this.cases.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAXC * 3), 3);
     this.cases.count = 0;
-    this.cases.frustumCulled = false;
+    cullDynamic(this.cases);
     this.cases.castShadow = false;
     const mg = new THREE.BoxGeometry(1, 1, 1);
     this.mags = new THREE.InstancedMesh(mg, mat('gunmetal', { color: 0x3a3c3e, rough: 0.55, metal: 0.45 }), MAXM);
     this.mags.count = 0;
-    this.mags.frustumCulled = false;
+    cullDynamic(this.mags);
     this.mags.castShadow = true;
     // the bullet cam's round (roundGeometry: a jacketed spitzer, its ogive, bearing surface and boat
     // tail, 1 long along +z, the tip at +z; scaled to the calibre) and a faint trail of disturbed air
     // behind it: a thin cone, bright at the round, gone at its end (vertex colours, additive)
     this.round = new THREE.Mesh(roundGeometry(), mat('brass', { color: 0xc8823c, rough: 0.22, metal: 0.9, emissive: 0x2a1406 }));
     this.round.visible = false;
-    this.round.frustumCulled = false;
+    cullDynamic(this.round);
     this.trail = new THREE.Mesh(trailGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
-    this.trail.frustumCulled = false;
+    cullDynamic(this.trail);
     this.trail.visible = false;
     this.group.add(this.cases, this.mags, this.round, this.trail);
     this.ver = -1;

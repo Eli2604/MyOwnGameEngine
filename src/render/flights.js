@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { buildJetMesh } from './jetMesh.js';
 import { radioSay } from '../audio/radio.js';
 import { PilotFigure } from './pilotFigure.js';
@@ -116,7 +117,7 @@ export class FlightRenderer {
       geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
       geo.setDrawRange(0, 0);
       const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0x9fe0ff, transparent: true, opacity: 0.55 }));
-      line.frustumCulled = false;
+      cullDynamic(line);
       this.scene.add(line);
       return { line, n, pts: [], t: 0 };
     });

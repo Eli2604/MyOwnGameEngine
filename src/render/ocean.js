@@ -1,4 +1,5 @@
 import { LIVE } from './quality.js';
+import { alwaysDrawn } from './culling.js';
 import * as THREE from 'three';
 import { carrierHullEnds } from './hull.js';
 import { WATER_GLSL, WATER_SURFACE_GLSL, WAKE_GLSL } from './waterOptics.js';
@@ -493,7 +494,7 @@ export class Ocean {
     g.computeBoundingSphere();
     g.boundingSphere.radius = R * 1.1;
     const mesh = new THREE.Mesh(g, this.material);
-    mesh.frustumCulled = false;
+    alwaysDrawn(mesh, 'the sea: laid out round the camera, its swell made by the shader');
     mesh.receiveShadow = true;
     mesh.renderOrder = 1;
     this.world = world;

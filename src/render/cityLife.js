@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { buildCarMesh } from '../rig/vehicleMeshes.js';
 import { lightOf } from '../city/streets.js';
 import { posNow } from '../city/life.js';
@@ -71,7 +72,7 @@ export class CityLifeRenderer {
     for (const m of [...this.bodyMeshes, this.beacons, this.bands, this.lamps, this.poles, this.stopPosts, this.stopSigns, this.heads, this.shutters, this.shutterBoxes]) {
       m.count = 0;
       m.castShadow = m !== this.lamps && m !== this.beacons;
-      m.frustumCulled = false;
+      cullDynamic(m);
       this.group.add(m);
     }
     this.meshes = new Map(); // physics car → its mesh

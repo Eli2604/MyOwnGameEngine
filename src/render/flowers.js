@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 
 /**
  * The flowers of a colour (models/flowerBed.js: world.flowers [{ p, c, s }]): a green stem and a
@@ -37,7 +38,7 @@ export class FlowerRenderer {
     const heads = new THREE.InstancedMesh(headGeo, this.material(0xffffff), n);
     heads.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
     for (const mm of [stems, heads]) {
-      mm.frustumCulled = false;
+      cullDynamic(mm);
       mm.receiveShadow = true;
       this.parent.add(mm);
     }

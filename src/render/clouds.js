@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { alwaysDrawn } from './culling.js';
 import { cloudLayer, cloudMap, CLOUD_GLSL, MAP_N, rainShaftParams, RAIN_SHAFT } from '../sim/clouds.js';
 
 /**
@@ -579,7 +580,7 @@ export class CloudRenderer {
     };
     this.material = new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: VOL_VERT, fragmentShader: VOL_FRAG, depthTest: false, depthWrite: false });
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material);
-    this.quad.frustumCulled = false;
+    alwaysDrawn(this.quad, 'a full-screen pass');
     this.scene = new THREE.Scene();
     this.scene.add(this.quad);
     this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);

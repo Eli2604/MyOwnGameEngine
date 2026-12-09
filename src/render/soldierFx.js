@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { fxOf } from './quality.js';
 import { FLARE } from '../sim/signalFlares.js';
 import { RigPointLight } from './lightRig.js';
@@ -43,7 +44,7 @@ function ribbon() {
     }
   g.setIndex(idx);
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false }));
-  m.frustumCulled = false;
+  cullDynamic(m);
   m.renderOrder = 6;
   return m;
 }
@@ -99,7 +100,7 @@ export class SoldierFx {
       const lines = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(4 * 6), 3)), new THREE.LineBasicMaterial({ color: 0x9a968c }));
       const tg = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_TRAIL * 3), 3));
       const trail = new THREE.Line(tg, new THREE.LineBasicMaterial({ color: 0xcfcac0, transparent: true, opacity: 0.5 }));
-      trail.frustumCulled = lines.frustumCulled = false;
+      cullDynamic(trail), cullDynamic(lines);
       g.add(star, h1, h2, chute, lines);
       g.visible = trail.visible = false;
       this.root.add(g, trail);
@@ -112,7 +113,7 @@ export class SoldierFx {
     sg.setAttribute('position', new THREE.BufferAttribute(this.spos, 3));
     sg.setAttribute('color', new THREE.BufferAttribute(this.scol, 3));
     this.sparks = new THREE.Points(sg, new THREE.PointsMaterial({ size: 0.09, vertexColors: true, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-    this.sparks.frustumCulled = false;
+    cullDynamic(this.sparks);
     this.sparks.visible = false;
     this.root.add(this.sparks);
     this.sparkList = [];

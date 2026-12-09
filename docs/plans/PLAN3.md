@@ -6181,9 +6181,104 @@ live snow patch on a mesh (the snow on things is the snow field's on the voxels,
 it only by its feet; wet dust does not turn to mud; sand patches on a beach's props not placed; the altar not in the
 Fantasy world's own catacombs; the map not a thing you can pick up and read.
 
+## Phase EY — Culling: the frustum per pass, empty pools, what the world hides
+
+(Branch `culling`; docs/TODO.md "Next" item 38, the user's question "Are we already using frustum and occlusion
+culling?". The API: [performance-and-rendering.md "Culling"](../engine/performance-and-rendering.md#culling-the-frustum-per-pass-empty-pools-and-what-the-world-hides-plan3-ey).)
+
+On what was there (three.js's frustum test per object, switched off by 189 lines in src/, `frustumCulled = false`,
+where a shader or the CPU moves what is drawn; no occlusion; render/detailCull.js for the small and far): one
+module, render/culling.js, no parallel system.
+
+**Measured first** (the laptop's integrated GPU, headless Chrome on D3D11, 1280 × 720, medium): a frame was
+500–1400 draw calls and 0.7–7.7 M triangles over its passes (the eye's, the sun's shadow map, the mirrors), and
+in every scene 66–160 visible objects were never culled, ~60 of them pools with nothing in them (brass, tracers,
+markers, splashes, a submarine's torpedoes in an armoury): each a program bound and uniforms sent, by every pass.
+With figures in the scene the rest were their kit: skinned meshes put on after the figure was made
+(92 in the armoury), never culled, drawn by every pass wherever the camera looked.
+
+**The frustum**:
+
+- `cullDynamic`, `cullStatic`, `cullFollow`, `alwaysDrawn` (render/culling.js): an object's own sphere
+  (`o.boundingSphere`), right for what moves, so three's test stays on and every pass culls by its own camera
+  (out of the eye's view a thing still casts into the sun's map when it stands in the sun's). 39 pools written
+  on the CPU moved to `cullDynamic` (blood, brass, the city's people, debris, flares, the lamps' and torches'
+  glows, flight trails, floats, flowers, furniture, lasers, litter, markers, puddles, shards, soldiers' tracers,
+  spell beams, the terminal's and the trains' instances, tank tracers, hand props …): the sphere round what is
+  drawn now, made again only when the buffer was written; empty, or all its instances of no size: no pass draws
+  it. 17 declared `alwaysDrawn` with the reason (the sky's dome and moon, the stars, the rain round the camera,
+  the sea round the camera, the full-screen passes' quads);
+- **never-culled and empty: not drawn** (`skipEmpty`): whatever still switches the test off itself is left out
+  of the frame while there is nothing in it, with no bounds needed;
+- a figure's kit and the other skinned parts put on him later: culled with him (render/enemies.js
+  `cullNewParts`);
+- render/detailCull.js reads the object's own sphere where it has one.
+
+**Occlusion**: by the voxel world, on the CPU. The choice, on this GPU: a hierarchical-Z test needs last
+frame's depth read back (a stall, or two or three frames late through a buffer) and reprojected, GPU queries
+need proxy draws and are a frame or two late as well; both pop at an occluder's edge when the camera moves.
+The voxels are the occluders already and are in memory: a few rays a frame per thing through them
+(sim/raycast.js `walkCells`) cost 0.1–0.7 ms for 6–82 figures, with no latency: a wall knocked down stops
+hiding the same frame. `occludee(group, …)`: figures (render/enemies.js: 1.4 m round the hip bone, grown to
+hold a pike or a banner) and vehicles (render/cars.js); `occludeRays` rays to points over the sphere's disc,
+other points every frame; only opaque voxels that fill their cell stop a ray, and only with the 3 × 3 round
+them on that face opaque too (openings a voxel wider, edges a voxel shorter); hidden after `occludeHold`
+frames wholly stopped, shown the frame one ray gets through. A thing wholly outside the eye's frustum is left
+out as a group too. **Per camera**: only the eye's draws leave them out (`Scene.onBeforeRender` by the
+camera); the shadow pass (wrapped: the hidden switched on again before it, their skeletons updated), the
+water's mirror, the reflections and the probe draw them. A hidden figure is posed at the tier's slowest
+`animRates` step. The tiers: `occludeRays` 14/12/10/8/8, `occludeHold` 3, `occludeFar` 600–250 m.
+`?cull=debug` shows what was culled and why; `?cull=0` is the engine as before.
+
+**Before and after** (medium unless said; the sim run to the same second and frozen, then in one page the
+culling on, off (after a warm-up: what was never drawn compiles first), and on again; a frame's draw calls and
+triangles over all its passes; the frame's time between two animation frames, and the render's own on the CPU):
+
+| scene (medium) | draw calls | triangles | frame ms | render CPU ms | left out by the eye |
+|---|---|---|---|---|---|
+| armoury (20 kitted people) | 982 → 600 | 1.72 M → 1.13 M | 75 → 39 | 54 → 32 | 63 empty pools, 2 of 20 people out of view |
+| battleFormations (139 men) | 714 → 449 | 1.38 M → 0.77 M | 60 → 29 | 26 → 19 | 65 empty pools, 27 of 82 figures out of view |
+| climbGym | 706 → 477 | 1.90 M → 1.34 M | 76 → 39 | 29 → 25 | 65 empty pools, 8 of 24 figures out of view |
+| windowEntry (the office block) | 715 → 481 | 0.99 M → 0.70 M | 50 → 23 | 50 → 12 | 67 empty pools, 2 of 6 out of view; behind the block: 6 of 6 hidden |
+| dunes | 176 → 125 | 1.09 M → 0.82 M | 61 → 35 | 25 → 11 | 61 empty pools |
+| furnishedHouse (an interior) | 281 → 196 | 1.62 M → 1.07 M | 53 → 26 | 26 → 15 | 57 empty pools |
+| city | 1438 → 904 | 7.75 M → 5.27 M | 145 → 72 | 49 → 34 | 57 empty pools, the people's instances by their own spheres |
+| portCity (the sea's mirror) | 437 → 254 | 3.52 M → 2.15 M | 90 → 47 | 36 → 33 | 74 empty pools |
+| fantasy | 636 → 361 | 6.09 M → 3.73 M | 130 → 63 | 85 → 61 | 88 empty pools, 9 of 9 figures out of view |
+| suvTrack | 867 → 577 | 0.71 M → 0.49 M | 74 → 38 | 61 → 37 | 65 empty pools |
+| windowEntry, high | 742 → 507 | 0.99 M → 0.70 M | 96 → 62 | 44 → 23 | as on medium |
+| city, high | 1641 → 1051 | 7.90 M → 5.43 M | 236 → 117 | 212 → 38 | as on medium |
+
+Two loads with `?cull=0` (the engine as before the phase, the same protocol) agree with the "off" column: windowEntry 716 calls, 0.99 M triangles, 45–52 ms a frame, 22–25 ms of render on the CPU; the armoury 983, 1.72 M, 80–90 ms, 73–79 ms. With the sim running and each mode in its own load (the first measurements): the armoury 66 → 46 ms a frame, the battle formations 113 → 83 ms (most of that frame is the simulation of 139 men).
+
+Pixels: the frame with the culling on against the frame with it off differs no more than two frames with it on
+the same seconds apart (clouds, water and cloth still move with the sim frozen): the share of the frame's pixels more than 24/255 apart, off against on / on against on: armoury 0.56 % / 0.97 %, battleFormations 0.07 / 0.08, climbGym 1.37 / 1.89, windowEntry 0.05 / 0.04, furnishedHouse 0.08 / 0.06, city 0.16 / 0.09 (0.15 / 0.16 in another run), suvTrack 0.02 / 0.01, portCity 1.81 / 1.76, fantasy 4.50 / 7.08, dunes 19.2 / 4.1 and 10.1 / 17.1 in two runs (the swash runs up and down the sand). The walk round the
+office block (`orbit.mjs`: 48 poses at head height, each frame drawn with the occlusion hiding and again with
+nothing hidden): up to 6 of 6 men hidden behind the block (10 poses), 267 → 230 calls and 383 k → 210 k
+triangles there, 0 pixels of 921 600 different at every one of those poses; 0.1 ms a frame on average.
+
+**Simulation side** (noted, not changed): a hidden figure's cloth and hair (operator/clothFigure.js,
+hairGroom.js) and face (faceAnim.js) still step when he is within their reach; the far crowd's instances
+(render/crowdFigures.js) are written whether seen or not; a hidden vehicle's wheels, suspension and plume are
+still posed; the particle pools' CPU updates do not know the camera. Each could read `userData.occluded` or
+the group's `out` flag; none changes what the simulation computes.
+
+**Tests**: test/culling.test.js (new, 9: the pools' spheres and their versions, per-camera culling, the
+occluders and their erosion, a window, an edge, the hold and the no-pop rule, the eye's draws only, the tiers'
+knobs), and qualityTiers (15), renderCore (17), perfTiers (4), peopleDrawn (8), crowdDraw (6), figureLooks (13),
+mirrors (7), waterOptics (10): all pass.
+
+**Left**: ~130 lines still switch the test off themselves (shader-moved meshes: grass, sails, flags, creatures'
+skins, webs; the Rig's and the editors' overlays; operator/rig.js was left alone, another branch works in it):
+skipped while empty, drawn by every pass otherwise; the world's surface chunks, buildings' props, animals and
+the crews of ships are not occludees (a chunk needs a denser test than rays over a sphere, or a depth
+pyramid); mesh occluders (a hull, a vehicle) hide nothing; interiors have no cells or portals of their own
+(the rays through the walls' voxels do that work for figures); the far crowd is not hidden man by man; the
+times above are from a loaded machine and move ±20 % between runs, the calls and triangles do not.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

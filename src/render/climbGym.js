@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { material } from './pbr.js';
 import { box, rod, merge, ring, lathe } from './villageKit.js';
 import { lod } from './lod.js';
@@ -478,7 +479,7 @@ export class ClimbGymDrawing {
     const dg = new THREE.BufferGeometry();
     dg.setAttribute('position', new THREE.BufferAttribute(this.dust.p, 3));
     this.dustPts = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xf4f2ec, size: 0.035, transparent: true, opacity: 0.55, depthWrite: false, sizeAttenuation: true, map: canvasOf(32, 32, (x) => { const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); }) }));
-    this.dustPts.frustumCulled = false;
+    cullDynamic(this.dustPts);
     this.group.add(this.dustPts);
   }
 

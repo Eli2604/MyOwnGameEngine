@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { RigPointLight } from './lightRig.js';
 import { particlesFor } from './particles.js';
 
@@ -13,14 +14,14 @@ export class LaserRenderer {
     this.bpos = new Float32Array(32 * 6);
     g.setAttribute('position', new THREE.BufferAttribute(this.bpos, 3));
     this.beams = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0xff4020, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
-    this.beams.frustumCulled = false;
+    cullDynamic(this.beams);
     this.glow = new RigPointLight(0xff7030, 0, 3, 2);
     this.max = 600;
     this.spos = new Float32Array(this.max * 3);
     const sg = new THREE.BufferGeometry();
     sg.setAttribute('position', new THREE.BufferAttribute(this.spos, 3));
     this.sparks = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffb050, size: 0.025, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
-    this.sparks.frustumCulled = false;
+    cullDynamic(this.sparks);
     this.list = [];
     this.charges = new THREE.Group();
     parent.add(this.beams, this.glow, this.sparks, this.charges);

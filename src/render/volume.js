@@ -1,4 +1,5 @@
 import { LIVE } from './quality.js';
+import { alwaysDrawn } from './culling.js';
 import * as THREE from 'three';
 import { steamDepth } from './smoke.js';
 
@@ -141,7 +142,7 @@ export class VolumeRenderer {
         depthWrite: false,
       }),
     );
-    this.quad.frustumCulled = false;
+    alwaysDrawn(this.quad, 'a full-screen pass');
     this.quadScene = new THREE.Scene();
     this.quadScene.add(this.quad);
     this.quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);

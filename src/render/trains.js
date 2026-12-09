@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { buildTrain } from './railTrain.js';
 import { TRAIN } from '../rail/trainData.js';
 import { freeGeometry } from './rendererSet.js';
@@ -83,7 +84,7 @@ export class TrainsRenderer {
       const geo = new THREE.BoxGeometry(4.3, 1.35, 1.8);
       geo.translate(0, 0.95, 0);
       this.lane = new THREE.InstancedMesh(geo, mat('paint', { color: 0xffffff, rough: 0.35, metal: 0.5, dirt: 0.15 }), 8);
-      this.lane.frustumCulled = false;
+      cullDynamic(this.lane);
       this.lane.name = 'laneCars';
       this.group.add(this.lane);
       this._m = new THREE.Matrix4();

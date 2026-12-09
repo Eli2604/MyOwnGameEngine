@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { mat } from './materials.js';
 
 /**
@@ -66,7 +67,7 @@ function buildMast(d, id, f) {
   // its shrouds to her chains: lines from its head to the rail (updated as it falls)
   const lines = new THREE.LineSegments(new THREE.BufferGeometry(), ROPE);
   lines.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6 * 3 * 2), 3));
-  lines.frustumCulled = false;
+  cullDynamic(lines);
   return { pivot, lines, len, stump, x: M.x, t: 0, gone: 0 };
 }
 

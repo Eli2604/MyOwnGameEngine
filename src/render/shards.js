@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 import { cursor, eventsOf } from '../sim/events.js';
 
 /**
@@ -23,7 +24,7 @@ export class ShardRenderer {
     this.pos = new Float32Array(MAX * 3);
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
     this.points = new THREE.Points(this.geo, new THREE.PointsMaterial({ color: 0xdff2ff, size: 0.018, sizeAttenuation: true, transparent: true, opacity: 0.85, depthWrite: false }));
-    this.points.frustumCulled = false;
+    cullDynamic(this.points);
     root.add(this.points);
     this.list = [];
     this.world = null;

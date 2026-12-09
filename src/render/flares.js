@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 
 /**
  * Flares and missiles of a jet flight (ai/flight.js: flight.flares, flight.missiles) drawn: each
@@ -34,7 +35,7 @@ export class FlareFx {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(N * 3), 3));
     geo.setDrawRange(0, 0);
     const trail = new THREE.Line(geo, this.smokeMat);
-    trail.frustumCulled = false;
+    cullDynamic(trail);
     let head, glow;
     if (kind === 'flare') {
       head = new THREE.Mesh(BALL, this.ballMat);
