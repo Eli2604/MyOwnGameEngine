@@ -292,3 +292,49 @@ test('the crowd far off: the shield, the helm, the mantle and the surcoat\'s col
   assert.ok(helm.head[0] > 0.3, 'a steel helm: the head grey');
   assert.ok(KIT_FIELDS.gear.obj, 'the gear a field of the kit (one object)');
 });
+
+test('the Agent tab\'s kit section: each choice put on him at once (none allowed), his looks\' marks and jewellery, a scar into his body', async () => {
+  const { installFakeDom } = await import('./fakeDom.js');
+  const doc = installFakeDom();
+  const { mountKitSection } = await import('../src/rig/agentKitPanel.js');
+  let K = fullKit(undefined, { primary: 'longsword' }), L = { seed: 1 }, B = null;
+  const puts = [];
+  const el = doc.createElement('div');
+  doc.body.append(el);
+  mountKitSection(el, { kit: () => K, setKit: (k) => puts.push((K = fullKit(undefined, k))), looks: () => L, setLooks: (x) => (L = x), body: () => B, setBody: (b) => (B = b), openTab: () => {} });
+  const pick = (key, v) => {
+    const s = el.querySelector(`[data-kit="${key}"]`);
+    assert.ok(s, key);
+    if (s.type === 'checkbox') s.checked = v;
+    else s.value = v;
+    s.dispatch('change');
+  };
+  pick('shield', 'kite');
+  assert.equal(K.gear.shield, 'kite', 'on him at once (the stage\'s setKit)');
+  pick('shieldMat', 'hide');
+  pick('shieldDesign', 'cross');
+  pick('armour:mail', true);
+  pick('armour:breastplate', true);
+  pick('over', 'surcoat');
+  pick('head', 'greatHelm');
+  pick('tool:lantern', true);
+  pick('limb:legR', 'paralysed');
+  pick('crutch', true);
+  assert.deepEqual(K.gear.armour, ['mail', 'breastplate']);
+  assert.ok(K.gear.over === 'surcoat' && K.gear.head === 'greatHelm' && K.gear.crutch && K.gear.tools[0].id === 'lantern' && K.helmet === false);
+  pick('primary', 'katana');
+  pick('offhand', 'wakizashi');
+  assert.equal(K.primary, 'katana');
+  assert.equal(K.gear.offhand, 'wakizashi');
+  // none again: the key goes
+  pick('shield', 'none');
+  assert.equal(K.gear.shield, undefined);
+  // looks: jewellery, freckles, a tattoo; a scar into his body's skin layer
+  pick('jewel:nose', true);
+  assert.deepEqual(L.jewellery, ['nose']);
+  el.querySelector('[data-kit="addTattoo"]').dispatch('click');
+  assert.equal(L.marks.length, 1);
+  el.querySelector('[data-kit="addScar"]').dispatch('click');
+  assert.equal(B.layers.skin.scars.length, 1);
+  assert.ok(el.querySelector('[data-id="kitSummary"]').textContent.includes('kg'), 'the weight and what it does');
+});

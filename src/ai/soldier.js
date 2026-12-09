@@ -453,7 +453,7 @@ function swordFight(sq, m, h, d, dt) {
   }
   // (the Agent tab's kit, PLAN3 EV) a crossbow or a bow: loosed at him from where he stands (reloaded between)
   const prim = m.kit?.primary;
-  if ((prim === 'crossbow' || (prim === 'bow' && knows(m, 'bow'))) && d > 4 && !m.formation) {
+  if ((prim === 'crossbow' || (prim === 'bow' && knows(m, 'shootBow'))) && d > 4 && !m.formation) {
     m.path = null;
     if (t >= (m.loosedAt ?? -99) + (prim === 'crossbow' ? 6 : 2.5)) {
       m.loosedAt = t;

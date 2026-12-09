@@ -186,8 +186,10 @@ test('the Rig per agent: Agent (name, kind, notes), Looks, Body and Skills each 
     openSculpt: () => calls.sculpt++,
   });
   const labels = (x) => x.querySelectorAll('label').map((l) => l.children[0].textContent);
-  // the Agent section: its name, kind and notes (the rest have their own sections)
-  assert.deepEqual(labels(el), ['Name', 'Kind', 'Notes']);
+  // the Agent section: its name, kind and notes first (the rest have their own sections); then his voice (PLAN3 EN) and
+  // his kit (PLAN3 EV: what he carries and wears)
+  assert.deepEqual(labels(el).slice(0, 3), ['Name', 'Kind', 'Notes']);
+  assert.ok(el.querySelector('[data-id="agentVoice"]') && el.querySelector('[data-id="agentKit"]'), 'his voice, his kit');
   assert.ok(el.querySelector('[data-id="agentStatus"]'), 'the autosave says what it did');
   // Looks: its groups, every look there is (the period garment and the beard too)
   const heads = looks.querySelectorAll('.lab').map((h) => h.textContent);

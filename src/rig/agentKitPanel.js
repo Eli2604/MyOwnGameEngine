@@ -1,0 +1,325 @@
+import { mk } from '../ui/dom.js';
+import {
+  HAND_WEAPONS, WEAPON_GROUPS, dualOk, SHIELD_KINDS, SHIELD_MATS, DESIGNS, TOOLS, ARMOUR_LAYERS, ARMOUR_ORDER, ARMOUR_METALS, OVER, FOOTWEAR, WANDS,
+  HEADGEAR, FACEGEAR, ACCESSORIES, LIMBS, LIMB_STATES, MARK_SPOTS, TATTOOS, JEWELLERY, MAX_IMAGE, normalizeGear, normalizeMarks, limbEffects, scarAt, imageOk,
+} from '../ai/agentKit.js';
+import { loadSummary } from '../ai/loadout.js';
+import { knows } from '../ai/skills.js';
+
+/**
+ * The Agent tab's kit section (PLAN3 EV; docs/TODO.md item 25): what the agent carries and wears, each choice optional
+ * ("none" allowed), shown on him at once on the shared editor stage (the Rig's figure: the stage's setKit puts the kit
+ * on him, operator/kitGear.js draws it), saved with the agent (his kit's gear, his looks' marks and jewellery, his body's
+ * scars: ai/agents.js) and so in the squads and the scene files. Its groups (each folds):
+ *
+ *   Hand weapons      the weapon (knives, swords, axes, polearms, maces and hammers, bows, firearms), the hand, a second
+ *                     one in the other hand (as his tree's dualWield allows), where it is sheathed, drawn or sheathed,
+ *                     a spear's banner; what his tree lets him do with it (throw it, two at once)
+ *   Shield            its kind, its stuff, its painted design in two colours or a picture chosen from a file
+ *   Armour and clothing   the layers as worn (a gambeson, mail, lamellar, a breastplate, plate arms and legs) and their
+ *                     metal; a cloak, a mantle, a surcoat or a tabard over them and its colour; his garments by
+ *                     pattern (the Looks tab)
+ *   Head and face     a helmet, a knight's helm, a nasal helm, a cap, a hat, a hood; a gas mask, a balaclava, a carnival
+ *                     or a ritual mask
+ *   Footwear, Equipment (tools on the belt or in the hand), Wand or staff (in the hand, on the belt or the back)
+ *   Jewellery and accessories   necklaces, rings, a bracelet, earrings and piercings, the metal; a belt, pouches, a
+ *                     chalk bag, a harness
+ *   Skin              freckles, bruises, a blind eye; scars (into his body's skin layer: the sculpt mode's), tattoos
+ *                     placed and scaled from a design or a picture
+ *   Limbs             each arm and leg sound, weak or paralysed; a crutch; what it leaves him
+ *   and the weight of it all and what it does to him (ai/loadout.js kitMass, mobility)
+ *
+ * mountKitSection(el, { kit(), setKit(kit), looks(), setLooks(L), body(), setBody(B), skills(), fitness(), stats(),
+ *   openSculpt(), openTab(t) }) → { refresh(), el }
+ */
+export function mountKitSection(el, o) {
+  const root = mk('div', 'agKit');
+  root.dataset.id = 'agentKit';
+  el.append(root);
+  const open = (mountKitSection.open ??= new Set(['weapons']));
+  const field = (label, input, title = '') => {
+    const r = mk('label', 'sl ag');
+    if (title) r.title = title;
+    r.append(mk('span', null, label), input);
+    return r;
+  };
+  const sel = (opts, value, on, key = '') => {
+    const s = document.createElement('select');
+    let group = null;
+    for (const v of opts) {
+      if (v && v.group) {
+        group = document.createElement('optgroup');
+        group.label = v.group;
+        s.append(group);
+        continue;
+      }
+      const [k, label] = Array.isArray(v) ? v : [v, v];
+      (group ?? s).append(new Option(label, k, false, k === value));
+    }
+    s.value = value;
+    if (key) s.dataset.kit = key;
+    s.addEventListener('change', () => on(s.value));
+    return s;
+  };
+  const check = (value, on, key = '') => {
+    const i = document.createElement('input');
+    i.type = 'checkbox';
+    i.checked = !!value;
+    if (key) i.dataset.kit = key;
+    i.addEventListener('change', () => on(i.checked));
+    return i;
+  };
+  const colour = (value, on, key = '') => {
+    const i = document.createElement('input');
+    i.type = 'color';
+    i.value = value;
+    if (key) i.dataset.kit = key;
+    i.addEventListener('change', () => on(i.value));
+    return i;
+  };
+  const range = (value, min, max, step, on, key = '') => {
+    const i = document.createElement('input');
+    i.type = 'range';
+    Object.assign(i, { min, max, step });
+    i.value = value;
+    if (key) i.dataset.kit = key;
+    i.addEventListener('change', () => on(+i.value));
+    return i;
+  };
+  const button = (label, fn, title = '', key = '') => {
+    const b = mk('button', null, label);
+    b.type = 'button';
+    b.title = title;
+    if (key) b.dataset.kit = key;
+    b.addEventListener('click', fn);
+    return b;
+  };
+  /** A group that folds (its open state kept while the panel lives). */
+  const group = (id, title) => {
+    const d = document.createElement('details');
+    d.className = 'agKitGroup';
+    d.dataset.kitGroup = id;
+    d.open = open.has(id);
+    d.addEventListener('toggle', () => (d.open ? open.add(id) : open.delete(id)));
+    const s = mk('summary', 'lab', title);
+    d.append(s);
+    root.append(d);
+    return d;
+  };
+  const kit = () => o.kit() ?? {};
+  const gear = () => normalizeGear(kit().gear) ?? {};
+  /** His gear with these fields changed (undefined: taken off), on him at once. */
+  const setGear = (patch) => {
+    const k = kit();
+    const g = normalizeGear({ ...(k.gear ?? {}), ...patch });
+    const next = { ...k };
+    if (g) next.gear = g;
+    else delete next.gear;
+    o.setKit(next);
+    refresh();
+  };
+  const setKitField = (patch) => {
+    o.setKit({ ...kit(), ...patch });
+    refresh();
+  };
+  const looks = () => o.looks() ?? {};
+  const setLook = (patch) => {
+    const L = { ...looks(), ...patch };
+    for (const [k, v] of Object.entries(patch)) if (v === undefined) delete L[k];
+    o.setLooks(L);
+    refresh();
+  };
+  /** A picture from a file, scaled down to at most 256 px a side (a PNG, else a JPEG to fit MAX_IMAGE): its data URL. */
+  const pickImage = (then) => {
+    const i = document.createElement('input');
+    i.type = 'file';
+    i.accept = 'image/*';
+    i.addEventListener('change', () => {
+      const f = i.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          const k = Math.min(1, 256 / Math.max(im.width, im.height));
+          const c = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(im.width * k)), height: Math.max(1, Math.round(im.height * k)) });
+          c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+          let url = c.toDataURL('image/png');
+          if (url.length > MAX_IMAGE) url = c.toDataURL('image/jpeg', 0.82);
+          if (url.length > MAX_IMAGE) url = c.toDataURL('image/jpeg', 0.6);
+          then(imageOk(url));
+        };
+        im.src = r.result;
+      };
+      r.readAsDataURL(f);
+    });
+    i.click();
+  };
+
+  function refresh() {
+    root.replaceChildren();
+    root.append(mk('div', 'lab', 'Kit: what he carries and wears'));
+    const K = kit();
+    const G = gear();
+    const sk = o.skills?.();
+    const can = (id) => !sk || knows({ skills: sk }, id);
+
+    /* hand weapons */
+    let d = group('weapons', '⚔ Hand weapons');
+    const weapons = [];
+    for (const g of WEAPON_GROUPS) {
+      weapons.push({ group: g });
+      for (const [k, W] of Object.entries(HAND_WEAPONS)) if (W.group === g) weapons.push([k, W.label]);
+    }
+    const prim = HAND_WEAPONS[K.primary] ? K.primary : K.primary ?? 'none';
+    d.append(field('Weapon', sel(weapons, prim, (v) => setKitField({ primary: v, ...(v === 'none' ? {} : { sidearm: K.sidearm ?? 'none' }) }), 'primary')));
+    const W = HAND_WEAPONS[prim];
+    if (W && prim !== 'none') {
+      d.append(field('In his', sel([['right', 'Right hand'], ['left', 'Left hand']], G.hand ?? 'right', (v) => setGear({ hand: v === 'left' ? 'left' : undefined }), 'hand')));
+      const offs = [['none', 'Nothing'], ...Object.entries(HAND_WEAPONS).filter(([k]) => dualOk(prim, k) && k !== 'none').map(([k, X]) => [k, X.label])];
+      if (offs.length > 1) d.append(field('Other hand', sel(offs, G.offhand ?? 'none', (v) => setGear({ offhand: v === 'none' ? undefined : v }), 'offhand'), 'A second weapon: his tree’s “two weapons at once” (dualWield) lets him fight with both'));
+      if (!['Firearms', 'Bows', 'Polearms'].includes(W.group)) {
+        d.append(field('Sheathed at', sel([['hip', 'The left hip'], ['back', 'Across the back'], ['thigh', 'The right thigh']], G.sheath ?? 'hip', (v) => setGear({ sheath: v }), 'sheath')));
+        d.append(field('Drawn', check(G.drawn !== false, (v) => setGear({ drawn: v ? undefined : false }), 'drawn'), 'Off: in its scabbard until he fights'));
+      }
+      if (prim === 'bannerSpear') d.append(field('Banner', colour(G.banner ?? '#b3161b', (v) => setGear({ banner: v }), 'banner')));
+      const notes = [];
+      if (W.throw) notes.push(can('throwBlade') ? 'he throws it (his tree: throwing a blade)' : 'his tree would let him throw it (throwing a blade)');
+      if (G.offhand) notes.push(can('dualWield') ? 'he fights with both (two weapons at once)' : 'the second is carried: his tree has not two weapons at once');
+      if (W.hands === 2 && limbEffects(G).twoHands === false) notes.push('one arm is dead: a one-handed grip, weaker');
+      if (notes.length) d.append(mk('p', 'hint', notes.join('; ') + '.'));
+    }
+
+    /* shield */
+    d = group('shield', '🛡 Shield');
+    d.append(field('Shield', sel(Object.entries(SHIELD_KINDS).map(([k, S]) => [k, S.label]), G.shield ?? 'none', (v) => setGear({ shield: v === 'none' ? undefined : v }), 'shield')));
+    if (G.shield) {
+      const S = SHIELD_KINDS[G.shield];
+      d.append(field('Of', sel(Object.entries(SHIELD_MATS).map(([k, M]) => [k, M.label]), G.shieldMat ?? S.mat ?? 'wood', (v) => setGear({ shieldMat: v }), 'shieldMat')));
+      if (G.shield !== 'riot') {
+        d.append(field('Painted', sel(Object.entries(DESIGNS).map(([k, l]) => [k, l]), G.shieldDesign ?? 'plain', (v) => (v === 'image' && !G.shieldImage ? pickImage((url) => url && setGear({ shieldDesign: 'image', shieldImage: url })) : setGear({ shieldDesign: v })), 'shieldDesign')));
+        d.append(field('Field', colour(G.shieldPaint ?? SHIELD_MATS[G.shieldMat ?? S.mat ?? 'wood'].colour, (v) => setGear({ shieldPaint: v }), 'shieldPaint')));
+        d.append(field('Charge', colour(G.shieldPaint2 ?? '#e8d7a5', (v) => setGear({ shieldPaint2: v }), 'shieldPaint2')));
+        const row = mk('div', 'row');
+        row.append(button('🖼 A picture…', () => pickImage((url) => url && setGear({ shieldDesign: 'image', shieldImage: url })), 'A picture from a file painted on its face (scaled down to 256 px)', 'shieldImage'));
+        if (G.shieldImage) row.append(button('✕ Picture', () => setGear({ shieldImage: undefined, shieldDesign: 'plain' }), 'Take the picture off'));
+        d.append(row);
+      }
+      d.append(mk('p', 'hint', `${S.kg} kg in wood; a blow he sees coming is blocked ${Math.round(S.block * 100)}% of the time; a missile from his front meets it by its angle and stuff (sim/ballistics.js).`));
+    }
+
+    /* armour and clothing */
+    d = group('armour', '🥋 Armour and clothing');
+    const layers = new Set(G.armour ?? []);
+    const grid = mk('div', 'agKitGrid');
+    for (const k of ARMOUR_ORDER) grid.append(field(ARMOUR_LAYERS[k].label.replace(/ \(.*/, ''), check(layers.has(k), (v) => setGear({ armour: v ? [...layers, k] : [...layers].filter((x) => x !== k) }), `armour:${k}`), ARMOUR_LAYERS[k].label));
+    d.append(grid);
+    if (layers.size) d.append(field('Metal', sel(Object.entries(ARMOUR_METALS).map(([k, M]) => [k, M.label]), G.metal ?? 'steel', (v) => setGear({ metal: v }), 'metal')));
+    d.append(field('Over it', sel(Object.entries(OVER).map(([k, X]) => [k, X.label]), G.over ?? 'none', (v) => setGear({ over: v === 'none' ? undefined : v }), 'over')));
+    if (G.over) d.append(field('Its colour', colour(G.overColour ?? '#5a3a24', (v) => setGear({ overColour: v }), 'overColour')));
+    d.append(field("Loadout's vest", sel([['none', 'None'], ['soft', 'Soft vest'], ['plates', 'Plate carrier'], ['heavy', 'Heavy armour']], K.armour ?? 'plates', (v) => setKitField({ armour: v }), 'vest')));
+    if (o.openTab) d.append(button('👕 Garments by pattern… (shirts, trousers, coats, robes, dresses, uniforms)', () => o.openTab('looks'), 'His clothes cut from patterns, layered: the Looks tab', 'garments'));
+
+    /* head and face */
+    d = group('head', '⛑ Head and face');
+    const headNow = G.head ?? (K.helmet ? 'military' : 'auto');
+    d.append(field('Head', sel(Object.entries(HEADGEAR).map(([k, H]) => [k, H.label]), headNow, (v) => (v === 'military' ? setKitField({ helmet: true, gear: normalizeGear({ ...(K.gear ?? {}), head: 'military' }) }) : v === 'auto' ? setGear({ head: undefined }) : (o.setKit({ ...kit(), helmet: false, gear: normalizeGear({ ...(kit().gear ?? {}), head: v }) ?? undefined }), refresh())), 'head')));
+    d.append(field('Face', sel(Object.entries(FACEGEAR).map(([k, F]) => [k, F.label]), G.face ?? 'none', (v) => setGear({ face: v === 'none' ? undefined : v }), 'face')));
+
+    /* footwear, equipment, wand */
+    d = group('feet', '🥾 Footwear');
+    d.append(field('On his feet', sel(Object.entries(FOOTWEAR).map(([k, F]) => [k, F.label]), G.feet ?? 'auto', (v) => setGear({ feet: v === 'auto' ? undefined : v }), 'feet')));
+    d = group('tools', '🔨 Equipment (belt or hand)');
+    const tools = G.tools ?? [];
+    for (const [k, T] of Object.entries(TOOLS)) {
+      const t = tools.find((x) => x.id === k);
+      const r = mk('div', 'agKitRow');
+      r.append(field(T.label, check(!!t, (v) => setGear({ tools: v ? [...tools, { id: k }] : tools.filter((x) => x.id !== k) }), `tool:${k}`)));
+      if (t) r.append(sel([['belt', 'on the belt'], ['hand', 'in the hand']], t.at, (v) => setGear({ tools: tools.map((x) => (x.id === k ? { ...x, at: v } : x)) }), `toolAt:${k}`));
+      d.append(r);
+    }
+    d.append(mk('p', 'hint', 'In the hand: the left, when it is free (no shield, no second weapon, no two-handed weapon). A lantern or a torch is his light; a rope a coil he can lower; a crowbar opens a way; a pickaxe or a shovel digs.'));
+    d = group('wand', '🪄 Wand or staff');
+    d.append(field('Carries', sel(Object.entries(WANDS).map(([k, X]) => [k, X.label]), G.wand ?? 'none', (v) => setGear({ wand: v === 'none' ? undefined : v }), 'wand')));
+    if (G.wand) d.append(field('Where', sel([['hand', 'In his hand'], ['belt', 'On his belt'], ['back', 'On his back']], G.wandAt ?? 'hand', (v) => setGear({ wandAt: v === 'hand' ? undefined : v }), 'wandAt')));
+
+    /* jewellery and accessories */
+    d = group('jewellery', '💍 Jewellery and accessories');
+    const L = looks();
+    const jw = new Set(Array.isArray(L.jewellery) ? L.jewellery : typeof L.jewellery === 'string' ? L.jewellery.split(/[ ,]+/).filter(Boolean) : []);
+    const jg = mk('div', 'agKitGrid');
+    for (const [k, label] of Object.entries(JEWELLERY)) jg.append(field(label, check(jw.has(k), (v) => setLook({ jewellery: (v ? [...jw, k] : [...jw].filter((x) => x !== k)).length ? (v ? [...jw, k] : [...jw].filter((x) => x !== k)) : undefined }), `jewel:${k}`)));
+    d.append(jg);
+    d.append(field('Metal', sel([['gold', 'Gold'], ['silver', 'Silver']], L.metal ?? 'gold', (v) => setLook({ metal: v }), 'jewelMetal')));
+    const acc = new Set(G.acc ?? []);
+    const ag = mk('div', 'agKitGrid');
+    for (const [k, A] of Object.entries(ACCESSORIES)) ag.append(field(A.label, check(acc.has(k), (v) => setGear({ acc: v ? [...acc, k] : [...acc].filter((x) => x !== k) }), `acc:${k}`)));
+    d.append(ag);
+    d.append(mk('p', 'hint', 'Jewellery, piercings and small kit are drawn close up only (the ladder of detail).'));
+
+    /* skin */
+    d = group('skin', '🩹 Skin: freckles, scars, bruises, tattoos');
+    d.append(field('Freckles', range(L.freckles ?? 0, 0, 1, 0.05, (v) => setLook({ freckles: v > 0 ? v : undefined }), 'freckles')));
+    const br = new Set((L.bruises ?? []).map((b) => b.zone));
+    const bg = mk('div', 'agKitGrid');
+    for (const [z, label] of Object.entries({ head: 'Head', torso: 'Body', armL: 'Left arm', armR: 'Right arm', legL: 'Left leg', legR: 'Right leg' }))
+      bg.append(field(`Bruise: ${label}`, check(br.has(z), (v) => setLook({ bruises: (v ? [...(L.bruises ?? []), { zone: z, age: 0.3 }] : (L.bruises ?? []).filter((b) => b.zone !== z)) }), `bruise:${z}`)));
+    d.append(bg);
+    d.append(field('A blind eye', sel([['none', 'None'], ['left', 'Left'], ['right', 'Right']], L.blindEye ?? 'none', (v) => setLook({ blindEye: v === 'none' ? undefined : v }), 'blindEye')));
+    // scars: into his body's skin layer (sim/bodyLayers.js; the sculpt mode draws and edits the same)
+    const B = o.body?.() ?? null;
+    const scars = B?.layers?.skin?.scars ?? [];
+    const sr = mk('div', 'row');
+    const spot = sel(Object.entries(MARK_SPOTS), 'foreArmR', () => {}, 'scarSpot');
+    const size = range(0.5, 0, 1, 0.05, () => {}, 'scarSize');
+    sr.append(spot, size, button('+ Scar', () => {
+      const s = scarAt(spot.value, +size.value, scars.length + 1);
+      if (!s) return;
+      const b = JSON.parse(JSON.stringify(B ?? { preset: 'average' }));
+      b.layers ??= {};
+      b.layers.skin ??= {};
+      b.layers.skin.scars = [...(b.layers.skin.scars ?? []), s].slice(-4);
+      o.setBody(b);
+      refresh();
+    }, 'A scar there (his body’s skin layer: the sculpt mode edits it too)', 'addScar'));
+    if (scars.length) sr.append(button(`✕ ${scars.length} scar${scars.length > 1 ? 's' : ''}`, () => {
+      const b = JSON.parse(JSON.stringify(B));
+      b.layers.skin.scars = [];
+      o.setBody(b);
+      refresh();
+    }, 'Take his scars away', 'clearScars'));
+    d.append(sr);
+    if (o.openSculpt) d.append(button('🗿 Sculpt: skeleton, muscle, scars by brush…', () => o.openSculpt(), 'The sculpt mode (PLAN3 CM)', 'sculpt'));
+    // tattoos: placed, scaled and turned, from a design or a picture
+    const marks = normalizeMarks(L.marks) ?? [];
+    const setMarks = (M) => setLook({ marks: normalizeMarks(M) ?? undefined });
+    marks.forEach((M, i) => {
+      const r = mk('div', 'agKitTattoo');
+      r.dataset.kitTattoo = String(i);
+      const up = (patch) => setMarks(marks.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+      r.append(sel(Object.entries(MARK_SPOTS), M.at, (v) => up({ at: v })), sel(Object.entries(TATTOOS), M.design, (v) => (v === 'image' && !M.image ? pickImage((url) => url && up({ design: 'image', image: url })) : up({ design: v }))));
+      r.append(field('Size', range(M.scale, 0.3, 2.5, 0.05, (v) => up({ scale: v }))), field('Turn', range(M.rot, -180, 180, 5, (v) => up({ rot: v }))));
+      r.append(colour(M.colour ?? '#16202e', (v) => up({ colour: v })), button('🖼', () => pickImage((url) => url && up({ design: 'image', image: url })), 'A picture from a file'), button('✕', () => setMarks(marks.filter((_, j) => j !== i)), 'Take it off'));
+      d.append(r);
+    });
+    if (marks.length < 4) d.append(button('+ Tattoo', () => setMarks([...marks, { at: marks.length ? 'upperArmL' : 'foreArmR', design: 'anchor', scale: 1, rot: 0 }]), 'A tattoo: where, which, how large (on his bare skin: under his clothes it does not show)', 'addTattoo'));
+
+    /* limbs */
+    d = group('limbs', '🦿 Limbs');
+    const lim = G.limbs ?? {};
+    for (const [k, label] of Object.entries(LIMBS)) d.append(field(label, sel(LIMB_STATES.map((s) => [s, s === 'ok' ? 'Sound' : s === 'weak' ? 'Weak' : 'Paralysed']), lim[k] ?? 'ok', (v) => setGear({ limbs: { ...lim, [k]: v } }), `limb:${k}`)));
+    if (lim.legL || lim.legR) d.append(field('A crutch', check(!!G.crutch, (v) => setGear({ crutch: v || undefined }), 'crutch')));
+    const X = limbEffects(G);
+    d.append(mk('p', 'hint', `${X.label}: his pace ×${X.speed.toFixed(2)}${X.climb ? '' : ', no climbing'}${X.twoHands ? '' : ', a one-handed grip'}${X.crawl ? ', he crawls' : ''}.`));
+
+    /* the weight and its cost */
+    const fit = o.fitness?.() ?? 0.5;
+    const sum = mk('p', 'hint agKitSum', `${loadSummary(K, fit)}.`);
+    sum.dataset.id = 'kitSummary';
+    root.append(sum);
+    const st = o.stats?.();
+    if (st) root.append(mk('p', 'hint', `On him: ${st.pieces} pieces, ${st.tris.toLocaleString()} triangles${st.ms != null ? `, made in ${st.ms} ms` : ''} (the small kit drawn close up only; the shield, the helmet, the weapon and the mantle at every distance).`));
+  }
+  refresh();
+  return { refresh, el: root };
+}

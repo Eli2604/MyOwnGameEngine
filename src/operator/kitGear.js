@@ -983,6 +983,7 @@ export function wearKitGear(fig, kit) {
   const G = normalizeGear(kit?.gear);
   const key = JSON.stringify([G, kit?.primary ?? null, kit?.helmet ?? null]);
   if (fig.kitGearKey === key) return fig.kitGear;
+  const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
   removeKitGear(fig);
   fig.kitGearKey = key;
   if (!G || !fig.bones) return (kitCover(fig), null);
@@ -1340,8 +1341,9 @@ export function wearKitGear(fig, kit) {
   }
   K.limbs = G.limbs ?? null;
   K.hand = hand;
-  // (the shield's hand, the crutch's, a held tool's: the left hand on its own; a dead arm hangs whatever it held)
   kitCover(fig);
+  // (what it took to put on: the Agent tab's readout, the cost scripts)
+  fig.kitMs = typeof performance !== 'undefined' ? +(performance.now() - t0).toFixed(1) : 0;
   return K;
 }
 /** (a knight's breastplate as a distance, for the surcoat to drape over: operator/rig.js's BREASTPLATE) */

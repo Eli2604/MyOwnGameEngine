@@ -9,6 +9,7 @@ import { mk } from '../ui/dom.js';
 import { VOICE_FIELDS, VOICE_KEYS, VOCALS, resolveVoice, normalizeVoice, speechFor, setPlayerVoice } from '../audio/voice.js';
 import { voiceSay, playVocal } from '../audio/radio.js';
 import { load as loadSettings, save as saveSettings } from '../ui/settings.js';
+import { mountKitSection } from './agentKitPanel.js';
 
 /**
  * The Rig's agent (PLAN3 V; the named agents of the Rig's picker): one agent of the library
@@ -45,6 +46,7 @@ export function mountAgentPanel(el, o) {
   let A = normalizeAgent({ name: 'Soldier' });
   let bound = null; // (the man it is on: only his changes are saved to it)
   let bodyUI = null;
+  let kitUI = null; // (the Agent tab's kit section: rig/agentKitPanel.js)
   let pending = null;
   let state = 'none';
   const delay = o.delay ?? 300;
@@ -175,6 +177,33 @@ export function mountAgentPanel(el, o) {
     el.append(field('Notes', notes));
     el.append(mk('div', 'muted', A.kind === 'human' ? describeAgent(A) : `A ${describeAgent(A)}: this stage shows the humans; it is drawn in the world`));
     if (A.kind === 'human') drawVoice(el);
+    // what he carries and wears (PLAN3 EV: rig/agentKitPanel.js; the choices ai/agentKit.js), shown on him as they are set
+    if (A.kind === 'human')
+      kitUI = mountKitSection(el, {
+        kit: () => (o.kit?.() ?? A.kit ?? {}),
+        setKit: (k) => {
+          if (o.setKit) o.setKit(k);
+          else A.kit = k;
+          touch();
+        },
+        looks: () => A.looks,
+        setLooks: (L) => {
+          A.looks = { ...L };
+          show();
+          touch();
+        },
+        body: () => (o.selected?.() ? o.body?.() ?? A.body : A.body),
+        setBody: (B) => {
+          A.body = B;
+          o.setBody?.(B);
+          touch();
+        },
+        skills: () => o.selected?.()?.skills ?? A.skills ?? null,
+        fitness: () => o.selected?.()?.fitness ?? 0.5,
+        stats: () => o.kitStats?.() ?? null,
+        openSculpt: o.openSculpt ? () => o.openSculpt() : null,
+        openTab: o.openTab ?? null,
+      });
     drawStatus();
     el.append(statusEl);
     const row = mk('div', 'row');
@@ -349,6 +378,8 @@ export function mountAgentPanel(el, o) {
     refresh: draw,
     refreshSummary: () => {},
     refreshBody: () => bodyUI?.refresh(),
+    /** The kit section drawn again (his kit changed on the figure: the Gear tab, a preset). */
+    refreshKit: () => kitUI?.refresh(),
     agent: () => A,
     current: () => current,
     save,
