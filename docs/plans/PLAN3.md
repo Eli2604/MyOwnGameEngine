@@ -6246,6 +6246,10 @@ triangles over all its passes; the frame's time between two animation frames, an
 | portCity (the sea's mirror) | 437 → 254 | 3.52 M → 2.15 M | 90 → 47 | 36 → 33 | 74 empty pools |
 | fantasy | 636 → 361 | 6.09 M → 3.73 M | 130 → 63 | 85 → 61 | 88 empty pools, 9 of 9 figures out of view |
 | suvTrack | 867 → 577 | 0.71 M → 0.49 M | 74 → 38 | 61 → 37 | 65 empty pools |
+| windowEntry, high | 742 → 507 | 0.99 M → 0.70 M | 96 → 62 | 44 → 23 | as on medium |
+| city, high | 1641 → 1051 | 7.90 M → 5.43 M | 236 → 117 | 212 → 38 | as on medium |
+
+Two loads with `?cull=0` (the engine as before the phase, the same protocol) agree with the "off" column: windowEntry 716 calls, 0.99 M triangles, 45–52 ms a frame, 22–25 ms of render on the CPU; the armoury 983, 1.72 M, 80–90 ms, 73–79 ms. With the sim running and each mode in its own load (the first measurements): the armoury 66 → 46 ms a frame, the battle formations 113 → 83 ms (most of that frame is the simulation of 139 men).
 
 Pixels: the frame with the culling on against the frame with it off differs no more than two frames with it on
 the same seconds apart (clouds, water and cloth still move with the sim frozen): the share of the frame's pixels more than 24/255 apart, off against on / on against on: armoury 0.56 % / 0.97 %, battleFormations 0.07 / 0.08, climbGym 1.37 / 1.89, windowEntry 0.05 / 0.04, furnishedHouse 0.08 / 0.06, city 0.16 / 0.09 (0.15 / 0.16 in another run), suvTrack 0.02 / 0.01, portCity 1.81 / 1.76, fantasy 4.50 / 7.08, dunes 19.2 / 4.1 and 10.1 / 17.1 in two runs (the swash runs up and down the sand). The walk round the
