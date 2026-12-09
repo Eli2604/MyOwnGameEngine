@@ -2770,8 +2770,9 @@ the same rung** (docs/TODO.md items 42, 26, 41; the API and its costs:
 The **silhouette** stays at every rung: the helmet, the shield, the weapon, the mantle (the crowd figure's helm and
 plate, its shield, a robe to the ground with its hood, and his weapon slung across his back: render/crowdFigures.js
 `FIG_FLAG.weapon`, `armedLook`). **Per-agent kit**: what the ladder draws of him is what he wears and carries (his
-looks' `jewellery`, his kit's helmet and weapon, his outfit's cloak): the Rig's Agent tab's choices (TODO item 25)
-come through the same fields.
+looks' `jewellery`, his kit's helmet and weapon, his outfit's cloak): the Rig's Agent tab's choices come through the same
+fields ([what an agent carries and wears](#what-an-agent-carries-and-wears-aiagentkitjs-operatorkitgearjs-plan3-ev): the
+small kit close and near, the shield, helm, weapon and mantle at every rung).
 
 **His face** (operator/faceAnim.js, operator/faceRig.js, the one operator program: operator/garment.js):
 - **Expressions** (`EXPRESSIONS`, `expressionOf`, `faceStateOf`): calm, strain (effort), fear, pain, anger, shout,
@@ -2811,6 +2812,102 @@ small meshes on his bones (operator/rig.js `jewelMeshes`), drawn at the close ru
 facing where he is told, through his expressions in turn, saying his lines in his own voice (events: heard, and seen on
 his lips), with freckles, jewellery, a blind eye, bruises, crying. The showcase `faceGallery` sets them out at the
 ladder's distances on a cold day.
+
+## What an agent carries and wears (ai/agentKit.js, operator/kitGear.js; PLAN3 EV)
+
+Chosen in the Rig's Agent tab under **Kit** (rig/agentKitPanel.js; [editor: the Agent tab](editor-and-tools.md#agents-and-squads-the-rig)),
+kept where his kit and looks already go, drawn by the one figure and acting through the systems that were there: **no
+parallel system** (docs/engine/engine-audit.md).
+
+**Where it is kept.** His kit (ai/loadout.js) has one more field, `gear` (`KIT_FIELDS.gear`, an object: ai/agentKit.js
+`normalizeGear` keeps only what was chosen, none no key, so an old kit, agent or scene file loads as it was): the hand, a
+second weapon, the sheath and whether drawn, a spear's banner, the shield (kind, stuff, two colours, a design or a picture as
+a data URL of at most `MAX_IMAGE`), tools (belt or hand), armour layers and their metal, what is worn over them and its
+colour, footwear, a wand or a staff and where, headgear, a mask, accessories, limbs and a crutch. The hand weapons are
+**primaries** of the one loadout (`PRIMARY`: a dagger, a short sword, a two-handed sword, a sabre, a rapier, a wakizashi, a
+hand axe, a battle axe, a war axe, a spear with a banner, a halberd, a goedendag, a mace, a war hammer, a crossbow, beside
+the longsword, katana, gladius, machete, spear, pike, bow and the firearms that were). His looks keep the skin's marks:
+`marks` (tattoos: up to four, `normalizeMarks`), `jewellery` (now with a bracelet and nose, brow and lip piercings),
+`freckles`, `bruises`, `blindEye`; scars go into his body's skin layer (`body.layers.skin.scars`, sim/bodyLayers.js:
+the sculpt mode's own; `scarAt` makes one at a spot). So it goes with the agent into the library, a squad's men
+(`agentToMan`, models/squad.js `squadMen`), the Groups, the scene files and the world's man.
+
+**What it does** (ai/loadout.js `applyKit` → ai/agentKit.js `applyGear`; numbers in the tables of ai/agentKit.js):
+- **Weight**: `kitMass` lists every piece (`gearItems`): a shield by its kind and stuff (a heater 3.5 kg in wood, a tower
+  shield 11, iron-rimmed × 1.25), a gambeson 3.5 kg, mail 10, a breastplate 7, plate arms 4.5, plate legs 6, a great helm 3,
+  tools and accessories, a second weapon, boots for footwear (barefoot lighter than the uniform's boots); so `mobility` and
+  the paces: a knight in full plate over mail with a helm and a shield carries ~40 kg more, runs at < 0.8 × and tires > 1.3 ×
+  sooner (test/agentKit.test.js).
+- **Protection**: each armour layer stops blows by their class (`WEAPON_CLASS`: cut, pierce, blunt, arrow, pistol, rifle,
+  fragment) at the zones it covers; `gearZones` makes them one armour level of zones (`m.gearArmour`: the chance a blow
+  of a kind gets through every layer there, and the damage of one that does), read by sim/wounds.js `armourStops` before
+  the loadout's own and by `wound`'s damage. A sword's cut, which went "where the plates are not", now meets the layers
+  that cover that zone (mail on the arms and legs). Headgear by `HEADGEAR.stop` (`headPen`): the great helm narrows his
+  view (`m.fovK` 0.45). Mail turns a cut (0.9), not a hammer's blow (0.1); a breastplate turns a pistol round half the
+  time, a rifle's hardly.
+- **The shield** (`m.shield`; `shieldStrike`): held before his left side. A missile from his front (the left more) at a
+  zone it covers meets it through the one impact model (sim/ballistics.js `resolveImpact`, as the formations' shields do):
+  its face (wood, hide, bronze, steel, polycarbonate: a new class `polymer`) and plies, longer the slanter; a glance, stuck,
+  or through with what is left (its damage scaled by it). A steel shield stops a pistol round, not a rifle's; a riot shield a
+  stone, not a bullet; a hide-faced kite shield an arrow. A blade he sees coming is blocked by its `block` chance (his
+  skill), with the shield's sound (audio/blades.js 'shield'). Events `shieldHit` { outcome }, `shieldBlock`.
+- **The weapons**: each hand weapon fights as the swords do (ai/soldier.js `swordFight`), its wound by its kind
+  (sim/wounds.js `WEAPONS`: an axe chops, a mace's and a hammer's blows get through plate more, a bolt is an arrow harder).
+  A crossbow, or a bow when he knows it, looses at range (the formations' one projectile, sim/formations.js `loose`:
+  `MISSILES.bolt`); his tree's **throwing a blade** (kendo `throwBlade`) throws a dagger, a hand axe or a spear once from
+  4–14 m (`MISSILES.dagger`, `handAxe`, `spear`), then he fights with the weapon in his other hand or his fists; **two
+  weapons at once** (`dualWield`) adds to his parries with a second blade.
+- **Limbs** (`limbEffects`): a paralysed leg ×0.38 his pace (×0.55 on a crutch), a weak one ×0.85; a dead arm takes his
+  climbing and his two-handed grip (a two-handed weapon strikes ×0.6); both legs: he crawls. On `m.paceK` and `m.mob`, so
+  every AI that moves him by them.
+- **Tools**: a lantern or a torch is his light (`m.light`), a rope a coil (`m.ropes`), a crowbar a way through
+  (`m.pry`), a pickaxe or a shovel digs (`m.dig`: the hooks; nothing digs yet), a gas mask worn `m.maskOn`; a wand's or a
+  staff's focus (`m.spellFocus`).
+
+**Drawn** (operator/kitGear.js; OperatorFigure.setLoadout calls `wearKitGear` once per design): procedural, every piece
+from primitives, lathes, extruded outlines and tubes in the material library's stuffs; textures painted once on a canvas
+(a shield's face by its design, or the chosen picture over its field, with scuffs and a darker rim; riveted mail; a
+gambeson's quilting; lamellar's plates and lacing; a carnival or a ritual mask's paint). The weapons hang in the grip's frame
+(`weaponModel`, the left hand the right's mirror: `gripFrame`); the shield before his left side on the chest, his left hand
+on its grip (`kitPose`: the arm's two bones to it); the armour on his bones (the breastplate turned on a profile, the mail's
+hauberk and coif, plate's pauldrons, couters, vambraces, cuisses, poleyns, greaves and sabatons); a cloak, a mantle, a
+surcoat, a tabard and a hood cut by a pattern (sim/clothPattern.js) and draped over the armour (operator/clothFigure.js
+`drapedPiece`, as the knight's tabard is). A blade sheathed by choice rides in its scabbard until he fights (the sword
+clips); a dead arm hangs, a weak one sags, a paralysed leg is held stiff at the knee, the crutch upright under his hand
+(`kitPose`, over the clip and undone before the next: `kitUnpose`). What the kit has of its own hides his outfit's
+(`kitCover`: the knight's helm under a hat, the legionary's scutum when he carries another shield, the magician's staff);
+his hair under a helmet, a hood or a balaclava (`kitHair`). **Tattoos** (`tattooArt`): each a box in his bind pose at its
+spot (`SPOT_GEO`: the limb's axis, its radius, the side it faces), its picture one slot of an atlas, projected by the
+operator's own program onto his bare skin only (operator/shader.js `TATTOO_ART`: four boxes, one texture; under his clothes
+nothing). Piercings and a bracelet are jewellery (operator/rig.js `jewelMeshes`).
+
+**By the ladder** (render/people.js `RUNG`): the small kit (pouches, a flask, a radio, the belt's buckle, a chalk bag, the
+mask's feathers) at the close and near rungs only (`kitLadder`, from `applyLadder`); jewellery and piercings at the close
+rung (as before); the helmet, the shield, the weapon, a mantle or cloak at every rung the figure draws, and in the crowd far
+off (render/crowdFigures.js `kitLook`: his shield, a cloak or mantle as the coat's skirts in its colour, a surcoat's
+colour, a helm's metal or a hat's brim, a hood, a balaclava's dark head, the metal of mail or plate; his weapon as before).
+The kit's pose (the shield's grip, a dead arm) is done near the camera only (`fig.detail`); far off the blade's place is all.
+
+**The showcase** `armoury` (src/scenarios.js; models/portrait.js `kit`: a sitter kitted as one of `KIT_EXAMPLES`):
+twelve sitters kitted differently and two squads of kitted agents fighting (crusaders, a halberdier, a standard-bearer
+against Vikings, axe-throwing raiders and a Flemish militiaman). In node over 70 s: shields blocked 4 blows, armour stopped
+8, 4 parries, both raiders threw their axes, 2 men died; the step's median 2.8 ms.
+
+API: ai/agentKit.js `HAND_WEAPONS`, `WEAPON_GROUPS`, `dualOk`, `SHIELD_KINDS`, `SHIELD_MATS`, `DESIGNS`, `TOOLS`,
+`ARMOUR_LAYERS`, `ARMOUR_METALS`, `OVER`, `FOOTWEAR`, `WANDS`, `HEADGEAR`, `FACEGEAR`, `ACCESSORIES`, `LIMBS`,
+`MARK_SPOTS`, `SPOT_GEO`, `TATTOOS`, `JEWELLERY`, `normalizeGear`, `normalizeMarks`, `gearItems`, `gearZones`,
+`headPen`, `limbEffects`, `applyGear`, `shieldStrike`, `scarAt`, `KIT_EXAMPLES`; operator/kitGear.js `wearKitGear`,
+`removeKitGear`, `kitPose`, `kitUnpose`, `kitLadder`, `kitCover`, `kitHair`, `tattooArt`, `tattooBox`,
+`weaponModel`, `shieldModel`, `shieldTexture`, `toolModel`, `gripFrame`; render/crowdFigures.js `kitLook`.
+
+Limits: the hand weapons fight with the sword's two clips (a cut, a thrust: an axe and a mace swing as a sword does; a
+halberd and a pike are thrust as a spear); a thrown blade is the arrow's projectile (it does not tumble, it is gone after);
+the crossbow is held as a sword and loosed from the aim clip; the shield is the chest's (it does not swing out to meet a
+blow; its block is a chance), and the left hand reaches for its grip over whatever the clip does with it; barefoot and
+sandals do not take off a sculpted soldier's boots (the clothes by patterns' bare feet do); tattoos project flat (a large one
+round a thin limb stretches at its sides) and the spots are the average man's (a heavy build's skin stands a little off
+them); the scars' slots are four (shared with bruises); a dead arm hangs by its bones only (no ragdoll); nothing digs with
+a pickaxe yet.
 
 ## Historic battle formations (ai/formations.js, sim/formations.js; PLAN3 EM)
 

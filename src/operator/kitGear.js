@@ -4,7 +4,7 @@ import { mat, matUnique } from '../render/materials.js';
 import { templateGarment } from '../sim/clothPattern.js';
 import { REST, greatHelmGeometry } from './rig.js';
 import {
-  normalizeGear, normalizeMarks, SHIELD_KINDS, SHIELD_MATS, ARMOUR_METALS, TOOLS, OVER, HEADGEAR, HAND_WEAPONS, SPOT_GEO, limbEffects,
+  normalizeGear, normalizeMarks, SHIELD_KINDS, SHIELD_MATS, ARMOUR_METALS, TOOLS, HEADGEAR, HAND_WEAPONS, SPOT_GEO, limbEffects,
 } from '../ai/agentKit.js';
 
 /**
@@ -32,19 +32,11 @@ import {
 
 const DEG = Math.PI / 180;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const hasCanvas = () => typeof document !== 'undefined' || typeof OffscreenCanvas !== 'undefined';
 function canvas(w, h) {
   if (typeof document !== 'undefined') return Object.assign(document.createElement('canvas'), { width: w, height: h });
   if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
   return null;
 }
-const hexRgb = (h, d = [0.5, 0.5, 0.5]) => {
-  const m = /^#?([0-9a-f]{6})$/i.exec(String(h ?? ''));
-  if (!m) return d;
-  const v = parseInt(m[1], 16);
-  return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
-};
-const shade = (hex, k) => '#' + hexRgb(hex).map((c) => Math.round(Math.max(0, Math.min(1, c * k)) * 255).toString(16).padStart(2, '0')).join('');
 
 /* ---------------------------------------------------------------- textures, made once */
 
@@ -1518,7 +1510,7 @@ export function kitLadder(fig) {
 
 /* ---------------------------------------------------------------- each frame, after the clip */
 
-const _a = V(), _b = V(), _c = V(), _t = V(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
+const _a = V(), _b = V(), _c = V(), _t = V(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 /** A bone turned (world) so its child's way from it goes to `to`, eased by k; the old local rotation kept to restore. */
 function aimBone(fig, bone, child, to, k = 1) {
   bone.getWorldPosition(_a);

@@ -1164,7 +1164,33 @@ agent**.
 - a human: **Agent** · **Looks** · **Body** · **Skills** · **Gear & loadout** · **Clips** · **Hit zones**;
 - a dog: Agent · Looks · Skills · Clips; an animal or a vehicle: Agent · Looks · Clips.
 
-1. **Agent**: name (renamed in the library), kind (`KINDS`), notes; the autosave's state; 🪖 Squad designer….
+1. **Agent**: name (renamed in the library), kind (`KINDS`), notes; the autosave's state; 🪖 Squad designer…; a human's
+   **Voice**; and a human's **Kit** (rig/agentKitPanel.js `mountKitSection`, PLAN3 EV; the help topic `editor-agentKit`):
+   what he carries and wears, each choice optional (none allowed), put on the figure at once (the stage's `setKit` →
+   `wearKit` → OperatorFigure.setLoadout → operator/kitGear.js `wearKitGear`: the live preview on the editor's one stage)
+   and autosaved with the agent. Its groups fold (their open state kept while the Rig lives):
+   - *⚔ Hand weapons*: the weapon by group (knives, swords, axes, polearms, maces and hammers, bows, firearms: ai/agentKit.js
+     `HAND_WEAPONS`, each a primary of ai/loadout.js), the hand, a second weapon for the other hand (`dualOk`: two of a
+     one-handed kind, katana and wakizashi, sword and dagger), where a blade is sheathed (the left hip, across the back, the
+     right thigh) and whether it is drawn (sheathed: in its scabbard until he fights), a spear's banner colour; a line on what
+     his tree lets him do with it (throwBlade, dualWield; a two-handed weapon with a dead arm);
+   - *🛡 Shield*: its kind (`SHIELD_KINDS`), its stuff (`SHIELD_MATS`), its design (`DESIGNS`) in two colours, **🖼 A
+     picture…** (a file scaled down to 256 px, a PNG or a JPEG under `MAX_IMAGE`: kept in the gear as a data URL), its kg and
+     block chance;
+   - *🥋 Armour and clothing*: the layers as worn (`ARMOUR_LAYERS`) and their metal, a cloak, a mantle, a surcoat or a
+     tabard over them and its colour, the loadout's vest; **👕 Garments by pattern…** opens the Looks tab (the clothes by
+     patterns: shirts, trousers, coats, robes, dresses, uniforms);
+   - *⛑ Head and face*, *🥾 Footwear*, *🔨 Equipment* (each tool on the belt or in the hand), *🪄 Wand or staff* (in the hand,
+     on the belt or the back);
+   - *💍 Jewellery and accessories*: his looks' `jewellery` (necklace, chain, earrings, studs, rings, a bracelet, nose, brow
+     and lip piercings) and `metal`; the gear's accessories (a belt, pouches, a chalk bag, a harness);
+   - *🩹 Skin*: freckles, bruises by zone, a blind eye (his looks: `freckles`, `bruises`, `blindEye`, shown on the Rig's
+     figure through operator/faceAnim.js `lifeOf` as in the world); **+ Scar** at a spot and size (ai/agentKit.js `scarAt`:
+     a segment into his body's skin layer, `body.layers.skin.scars`, the sculpt mode's own), ✕ to clear them, 🗿 Sculpt…;
+     tattoos (his looks' `marks`, up to four: a spot, a design or a picture, its size, its turn, its ink);
+   - *🦿 Limbs*: each arm and leg sound, weak or paralysed, a crutch, and what it leaves him (`limbEffects`);
+   - the weight of it all and what it does (ai/loadout.js `loadSummary`), and its cost on him (the stage's `kitStats`: its
+     pieces, triangles, the ms it took to make).
 2. **Looks** (`LOOKS`, in `LOOK_GROUPS`), shown on him as they are set and drawn so in the world
    (render/enemies.js `setLooks`, `outfitFor`):
    - *Clothing*: its colour over the camouflage and how much of it; a **period garment** drawn on
