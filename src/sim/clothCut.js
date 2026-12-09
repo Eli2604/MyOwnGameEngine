@@ -237,7 +237,7 @@ function stepAct(sim, m, A, now) {
     C.b[2] = hand[2];
     A.on = out > 0.2;
     // the hand closes on the cloth where it meets it (its edge, a fold) and carries it aside; open again behind him
-    if (!A.hold && !A.let && t >= D.from * 0.7) grip(w, A, hand);
+    if (!A.hold && !A.let && t >= D.from * 0.7) grip(w, A, hand, [Math.cos(yaw), -Math.sin(yaw)]);
     if (A.hold) {
       // (drawn to the hand, not snatched: at most a few centimetres a step)
       for (const H of A.hold) {
@@ -267,17 +267,25 @@ function stepAct(sim, m, A, now) {
 }
 
 /** The hand closes on the cloth nearest it (the curtain in his way, or the other of its pair): three points down its fold held to the hand. */
-function grip(w, A, hand) {
+function grip(w, A, hand, left) {
   let best = null, bd = 0.38 * 0.38;
-  for (const N of clothNets(w)) {
-    if (N.draw === false || (N !== A.N && (N.owner == null || N.owner !== A.N.owner))) continue;
-    const x = N.x;
-    for (let k = 0; k < N.n; k++) {
-      if (!(N.w0[k] > 0) || N.pins.has(k)) continue;
-      const dx = x[k * 3] - hand[0], dy = x[k * 3 + 1] - hand[1], dz = x[k * 3 + 2] - hand[2];
-      const d2 = dx * dx + dy * dy * 0.25 + dz * dz;
-      if (d2 < bd) (bd = d2), (best = { N, k });
+  // (first the cloth that hangs to the side he sweeps it to: of a pair of curtains the one on his left; else whatever is in reach)
+  for (const side of [true, false]) {
+    for (const N of clothNets(w)) {
+      if (N.draw === false || (N !== A.N && (N.owner == null || N.owner !== A.N.owner))) continue;
+      if (side) {
+        const B = boxOf(N);
+        if (((B[0] + B[3]) / 2 - hand[0]) * left[0] + ((B[2] + B[5]) / 2 - hand[2]) * left[1] < -0.05) continue;
+      }
+      const x = N.x;
+      for (let k = 0; k < N.n; k++) {
+        if (!(N.w0[k] > 0) || N.pins.has(k)) continue;
+        const dx = x[k * 3] - hand[0], dy = x[k * 3 + 1] - hand[1], dz = x[k * 3 + 2] - hand[2];
+        const d2 = dx * dx + dy * dy * 0.25 + dz * dz;
+        if (d2 < bd) (bd = d2), (best = { N, k });
+      }
     }
+    if (best) break;
   }
   A.let = true; // (one try: nothing in reach, the forearm alone pushes it)
   if (!best) return;

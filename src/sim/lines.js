@@ -109,21 +109,22 @@ export const LINE_KINDS = {
 
 /**
  * Cloth materials: areal mass (kg/m²), strength (N per m of width), stiffness (N per m of width
- * at 100 % strain), bending (N·m), drag, wetness (water per dry weight takes it up: mass × (1 +
- * wet), strength × (1 + wetStrength·min(1, wet))).
+ * at 100 % strain), tear (the stretch between two holds past which it rips: a hand hauling at it
+ * against its rings, a snag: tearBetween), bending (N·m), drag, wetness (water per dry weight takes
+ * it up: mass × (1 + wet), strength × (1 + wetStrength·min(1, wet))).
  */
 export const CLOTHS = {
-  cotton: { gsm: 0.15, strength: 6e3, stretch: 2e4, bend: 2e-5, drag: 1.3, wetStrength: 0.1, color: '#f2f1ec' },
-  linen: { gsm: 0.18, strength: 8e3, stretch: 3e4, bend: 4e-5, drag: 1.3, wetStrength: 0.15, color: '#e8e2d0' },
-  canvas: { gsm: 0.4, strength: 2e4, stretch: 6e4, bend: 4e-4, drag: 1.3, wetStrength: 0.1, color: '#c8b88a' },
-  silk: { gsm: 0.06, strength: 4e3, stretch: 1e4, bend: 5e-6, drag: 1.2, wetStrength: -0.15, color: '#e8d8e0' },
-  wool: { gsm: 0.3, strength: 4e3, stretch: 8e3, bend: 1e-4, drag: 1.3, wetStrength: -0.2, color: '#8a6a4a' },
-  nylon: { gsm: 0.07, strength: 1e4, stretch: 1.5e4, bend: 8e-6, drag: 1.2, wetStrength: -0.1, color: '#4a6a8a' },
-  polyester: { gsm: 0.12, strength: 7e3, stretch: 2e4, bend: 2e-5, drag: 1.3, wetStrength: 0, color: '#c84a3a' },
-  leather: { gsm: 1.2, strength: 1.5e4, stretch: 5e4, bend: 3e-3, drag: 1.2, wetStrength: -0.1, color: '#6a4a2a' },
-  pvc: { gsm: 0.65, strength: 1.2e4, stretch: 2e4, bend: 6e-4, drag: 1.2, wetStrength: 0, color: '#3a5a8a' }, // (a tarpaulin, a strip curtain)
-  beads: { gsm: 1.1, strength: 5e3, stretch: 3e4, bend: 1e-6, drag: 0.5, wetStrength: 0, color: '#b0763a' }, // (strings of beads: a bead curtain's strands)
-  denim: { gsm: 0.45, strength: 1.6e4, stretch: 5e4, bend: 3e-4, drag: 1.3, wetStrength: 0.1, color: '#34495e' },
+  cotton: { gsm: 0.15, strength: 6e3, stretch: 2e4, tear: 0.12, bend: 2e-5, drag: 1.3, wetStrength: 0.1, color: '#f2f1ec' },
+  linen: { gsm: 0.18, strength: 8e3, stretch: 3e4, tear: 0.1, bend: 4e-5, drag: 1.3, wetStrength: 0.15, color: '#e8e2d0' },
+  canvas: { gsm: 0.4, strength: 2e4, stretch: 6e4, tear: 0.12, bend: 4e-4, drag: 1.3, wetStrength: 0.1, color: '#c8b88a' },
+  silk: { gsm: 0.06, strength: 4e3, stretch: 1e4, tear: 0.18, bend: 5e-6, drag: 1.2, wetStrength: -0.15, color: '#e8d8e0' },
+  wool: { gsm: 0.3, strength: 4e3, stretch: 8e3, tear: 0.25, bend: 1e-4, drag: 1.3, wetStrength: -0.2, color: '#8a6a4a' },
+  nylon: { gsm: 0.07, strength: 1e4, stretch: 1.5e4, tear: 0.28, bend: 8e-6, drag: 1.2, wetStrength: -0.1, color: '#4a6a8a' },
+  polyester: { gsm: 0.12, strength: 7e3, stretch: 2e4, tear: 0.2, bend: 2e-5, drag: 1.3, wetStrength: 0, color: '#c84a3a' },
+  leather: { gsm: 1.2, strength: 1.5e4, stretch: 5e4, tear: 0.18, bend: 3e-3, drag: 1.2, wetStrength: -0.1, color: '#6a4a2a' },
+  pvc: { gsm: 0.65, strength: 1.2e4, stretch: 2e4, tear: 0.22, bend: 6e-4, drag: 1.2, wetStrength: 0, color: '#3a5a8a' }, // (a tarpaulin, a strip curtain)
+  beads: { gsm: 1.1, strength: 5e3, stretch: 3e4, tear: 0.08, bend: 1e-6, drag: 0.5, wetStrength: 0, color: '#b0763a' }, // (strings of beads: a bead curtain's strands)
+  denim: { gsm: 0.45, strength: 1.6e4, stretch: 5e4, tear: 0.12, bend: 3e-4, drag: 1.3, wetStrength: 0.1, color: '#34495e' },
 };
 /** What a cloth's cut takes per tool (1: through; a blade, a shard, fire: through any cloth; a round weakens the threads round its hole). */
 const CLOTH_CUT = { blade: 1, shard: 1, round: 0.55, cutter: 1, boltCutter: 1, grinder: 1, torch: 1, fire: 1, blow: 0 };
@@ -622,7 +623,7 @@ export function stepNet(N, dt, env = {}) {
   // (wetter than it was made: heavier)
   const wetK = N.wetNow != null ? (1 + Math.max(0, N.wet)) / (1 + Math.max(0, N.wetNow)) : 1;
   for (let k = 0; k < n; k++) w[k] = N.w0[k] * wetK;
-  let pinMoved = false;
+  let pinMoved = false, holds = false;
   for (const [i, P] of N.pins) {
     const q = pinPos(P);
     if (!q) continue;
@@ -636,6 +637,7 @@ export function stepNet(N, dt, env = {}) {
     P.last = P.last ? ((P.last[0] = q[0]), (P.last[1] = q[1]), (P.last[2] = q[2]), P.last) : q.slice();
     P.q = q;
     w[i] = 0;
+    if (!P.fixed && (P.kind === 'hand' || P.kind === 'snag')) holds = true;
   }
   if (pinMoved) N.asleep = false;
   // the wind at a few points (every 4th, shared with its neighbours)
@@ -953,6 +955,7 @@ export function stepNet(N, dt, env = {}) {
     }
   }
   if (N.rail) slideRings(N);
+  if (holds && !N.mesh && (N._moved ?? 0) > SETTLE) tearBetween(N);
   // heat (the world's temperatures), damage by heat, and the breaks
   heatAndBreak(N, dt, env);
   N._moved = (N._moved ?? 0) + 1;
@@ -986,7 +989,7 @@ export function slideRings(N) {
     // (how the cloth under it leans along the rail, a few points down: past what the ring's friction holds, it runs after it)
     const down = Math.min(4, N.rows - 1), b = g.k + c * down;
     const d = (x[b * 3] - x[g.k * 3]) * R.u[0] + (x[b * 3 + 1] - x[g.k * 3 + 1]) * R.u[1] + (x[b * 3 + 2] - x[g.k * 3 + 2]) * R.u[2];
-    const slack = (R.mu ?? 0.45) * down * N.dy;
+    const slack = (R.mu ?? 0.3) * down * N.dy;
     if (d > slack) (want[q] += (d - slack) * 0.25), (any = true);
     else if (d < -slack) (want[q] += (d + slack) * 0.25), (any = true);
   }
@@ -1022,6 +1025,77 @@ export function drawnOpen(N) {
   const n = R.rings.length;
   const span = Math.abs(R.rings[n - 1].s - R.rings[0].s), full = R.span0 ?? span, least = (n - 1) * (R.min ?? 0.012);
   return Math.max(0, Math.min(1, (full - span) / Math.max(1e-6, full - least)));
+}
+
+/**
+ * A cloth held by something that moves (a hand hauling at it, a snag carrying it off: a pin of kind
+ * 'hand' or 'snag') and by its other pins: hauled farther from one of them than the cloth between
+ * the two reaches (its cut length there × 1 + its material's `tear`), the weakest of the three
+ * gives: the hold itself (a hand's grip that has a strength: it slips), the pin (a ring, a peg, a
+ * stake that has one: off it comes, `clothPinPulled`), or the cloth: a rip opens at the hold, across
+ * the pull, a thread more to each side every step while it is hauled (`clothTorn`: its edge ragged).
+ * (The solver's own reading of a thread's load is the load that moves its points, not what a cloth
+ * stretched between two holds bears: a hard pull never ripped it.)
+ */
+function tearBetween(N) {
+  const M = N.M, tear = M.tear ?? 0.2, x = N.x, c = N.cols;
+  const clothN = M.strength * 0.1 * (1 + (M.wetStrength ?? 0) * Math.min(1, N.wet ?? 0)); // (a hand's breadth of it)
+  for (const [k, H] of N.pins) {
+    if (H.fixed || (H.kind !== 'hand' && H.kind !== 'snag')) continue;
+    const i = k % c, j = (k - i) / c;
+    let worst = -1, wr = tear, wi = 0, wj = 0;
+    for (const [k2, P] of N.pins) {
+      if (k2 === k || (!P.fixed && P.kind === H.kind)) continue;
+      const i2 = k2 % c, j2 = (k2 - i2) / c;
+      const rest = Math.hypot((i - i2) * N.dx, (j - j2) * N.dy);
+      if (rest < 1e-6) continue;
+      const r = Math.hypot(x[k * 3] - x[k2 * 3], x[k * 3 + 1] - x[k2 * 3 + 1], x[k * 3 + 2] - x[k2 * 3 + 2]) / rest - 1;
+      if (r > wr) (wr = r), (worst = k2), (wi = i2), (wj = j2);
+    }
+    if (worst < 0) continue;
+    const P = N.pins.get(worst);
+    const hs = H.strength > 0 ? H.strength : Infinity, ps = P.strength > 0 ? P.strength : Infinity;
+    if (hs <= ps && hs <= clothN) {
+      N.pins.delete(k); // (it slips from the hand)
+      continue;
+    }
+    if (ps < clothN) {
+      N.pins.delete(worst);
+      N.events.push({ type: 'clothPinPulled', i: worst, F: ps, kind: P.kind, pos: [x[worst * 3], x[worst * 3 + 1], x[worst * 3 + 2]] });
+      continue;
+    }
+    // the cloth rips: from the hold, across the pull, one thread more to each side (and what crosses it of the weave's bias)
+    const r = (H.rip = (H.rip ?? 0) + 1) - 1;
+    const S0 = N.structEnd, cw = c - 1;
+    const bias = (ci, cj) => {
+      if (ci < 0 || cj < 0 || ci >= cw || cj >= N.rows - 1) return;
+      const s = S0 + 2 * (ci + cj * cw);
+      if (!N.broken[s]) part(N, s, 'load');
+      if (!N.broken[s + 1]) part(N, s + 1, 'load');
+    };
+    if (Math.abs(wj - j) >= Math.abs(wi - i)) {
+      // (hauled along its columns: the rip runs along the row between the hold and the pin)
+      const jr = wj < j ? j - 1 : j;
+      if (jr < 0 || jr >= N.rows - 1) continue;
+      for (const ii of r ? [i - r, i + r] : [i]) {
+        if (ii < 0 || ii >= c) continue;
+        const d = N.downStart + ii + jr * c;
+        if (!N.broken[d]) part(N, d, 'load');
+        bias(ii - 1, jr);
+        bias(ii, jr);
+      }
+    } else {
+      const ic = wi < i ? i - 1 : i;
+      if (ic < 0 || ic >= cw) continue;
+      for (const jj of r ? [j - r, j + r] : [j]) {
+        if (jj < 0 || jj >= N.rows) continue;
+        const d = ic + jj * cw;
+        if (!N.broken[d]) part(N, d, 'load');
+        bias(ic, jj - 1);
+        bias(ic, jj);
+      }
+    }
+  }
 }
 
 /** A cloth's normals (one a point, from its neighbours) into N._nrm. */
@@ -1166,6 +1240,7 @@ function heatAndBreak(N, dt, env) {
     }
     const S = N.strength[c];
     if (!(S > 0)) continue;
+
     // (cloth: its load over two steps, a jolt of one step does not rip it; nor while it settles as hung)
     const Tc = isLine ? N.T[c] : 0.5 * (N.T[c] + Tp[c]);
     // (most bear nothing near their strength: no more asked of them)
@@ -1225,7 +1300,8 @@ export function part(N, c, why = 'load') {
     const adj = adjOf(N);
     for (const k of [i, j]) for (let q = adj.at[k]; q < adj.at[k + 1]; q++) if (!N.broken[adj.c[q]]) N.dmg[adj.c[q]] = Math.min(0.95, N.dmg[adj.c[q]] + (N.why[c] === 1 ? 0.12 : 0.45));
     N.torn = (N.torn ?? 0) + 1;
-    if (why !== 'cut' || N.torn % 8 === 1) N.events.push({ type: why === 'load' ? 'clothTorn' : why === 'fire' ? 'clothBurnt' : 'clothCut', T, pos });
+    // (a word of it for the first thread, then every eighth: a rip is one tear, not thirty)
+    if (N.torn % 8 === 1) N.events.push({ type: why === 'load' ? 'clothTorn' : why === 'fire' ? 'clothBurnt' : 'clothCut', T, pos });
   }
 }
 
