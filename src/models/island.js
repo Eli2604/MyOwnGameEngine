@@ -1,4 +1,6 @@
 import { islandFall } from './islandFall.js';
+import { islandCenote } from './cenote.js';
+const CENOTE_WX_HOLD = 6; // mm of rain the cenote's table holds (sim/cenote.js CENOTE_WX.hold)
 import { placeRowBoat } from './rowBoat.js';
 import { LANDS } from './fantasyIsland.js';
 
@@ -9,7 +11,9 @@ import { LANDS } from './fantasyIsland.js';
  * another island: rowing boats, models/rowBoat.js, afloat at the pier) and the
  * stone entrance down to the catacombs at the shore. Optionally a waterfall: a
  * stream on a rocky height falling over a cliff into a pool, a walkway behind the
- * falling water, and a river from the pool down to the sea (models/islandFall.js).
+ * falling water, and a river from the pool down to the sea (models/islandFall.js). Optionally a
+ * cenote: a sinkhole in a table of limestone open to the sky, the sea's water in it, a stair down
+ * into it and a flooded passage out under the land to the sea (models/cenote.js).
  *
  * The terrain is a height field. To keep the simulation small only its top
  * layers are voxels (the hills are hollow inside, nobody digs there).
@@ -48,6 +52,17 @@ export default {
     fallWidth: { value: 2.4, min: 1, max: 5, step: 0.1, label: 'Width of the fall (m)' },
     riverWidth: { value: 2, min: 1, max: 4, step: 0.1, label: 'River width (m)' },
     flow: { value: 1, min: 0, max: 5, step: 0.05, label: 'Water over the fall (m³/s)' },
+    // a cenote (models/cenote.js): a sinkhole in the limestone, the sea's water in it, a flooded passage to the sea
+    cenote: { value: false, label: 'Cenote: a sinkhole with a pool and a flooded passage to the sea' },
+    cenoteX: { value: -0.1, min: -0.8, max: 0.8, step: 0.01, label: 'Cenote at X (share of half width)' },
+    cenoteZ: { value: -0.05, min: -0.8, max: 0.8, step: 0.01, label: 'Cenote at Z (share of half depth)' },
+    cenoteRadius: { value: 3.5, min: 2, max: 8, step: 0.1, label: 'Cenote: radius at the rim (m)' },
+    cenoteRim: { value: 3.5, min: 1.5, max: 8, step: 0.25, label: 'Cenote: the rim over the water (m)' },
+    cenoteDepth: { value: 4.5, min: 3, max: 6, step: 0.25, label: 'Cenote: the pool’s depth (m)' },
+    cenoteHeading: { value: -110, min: -180, max: 180, step: 5, label: 'Cenote: its passage runs towards (degrees from +X to +Z)' },
+    cenoteBend: { value: 3, min: 0, max: 5, step: 0.25, label: 'Cenote: the dog-leg in its passage (m aside)' },
+    cenoteFish: { value: true, label: 'Cenote: fish in the pool and the passage' },
+    cenoteWet: { value: 0, min: 0, max: 1, step: 0.05, label: 'Cenote: a shower just over (0..1: its walls wet, the table holding rain that drips out)' },
     seed: { value: 5, min: 1, max: 999, step: 1, label: 'Random seed' },
     // part of a larger land (models/fantasyIsland.js: LANDS): its ground rises out of the sea
     // beyond this island's coast and joins it; landX/landZ: this island's centre in that land's frame
@@ -58,7 +73,7 @@ export default {
   },
   build(p, { h, rng }) {
     const T = islandTerrain(p, h);
-    const { W, D, sea, height, fall, pondC, pondDist, land } = T;
+    const { W, D, sea, height, fall, cen, pondC, pondDist, land } = T;
     const prims = [];
     const step = h;
     let pondLevel = -Infinity;
@@ -74,18 +89,20 @@ export default {
         const y = Math.max(h, height(cx, cz));
         const n = rng() * 0.08;
         const flowing = fall?.water(cx, cz);
-        const rock = y > sea + p.plateau + p.hill * 0.55 || !!fall?.rock(cx, cz);
+        const lime = !!cen?.rock(cx, cz); // (the cenote's bare limestone)
+        const rock = lime || y > sea + p.plateau + p.hill * 0.55 || !!fall?.rock(cx, cz);
         const sand = !rock && y < sea + 0.45;
         // (part of a larger land: its roads and paths, models/fantasyIsland.js)
         const road = !!land && !rock && !sand && !flowing && land.road(cx + p.landX, cz + p.landZ);
-        const color = rock ? [0.36 + n, 0.34 + n, 0.31 + n] : sand ? [0.78 + n, 0.7 + n, 0.5] : road ? [0.5 + n, 0.44 + n, 0.33 + n] : [0.32 + n, 0.42 + n, 0.2];
+        const color = lime ? [0.74 + n, 0.71 + n, 0.62 + n] : rock ? [0.36 + n, 0.34 + n, 0.31 + n] : sand ? [0.78 + n, 0.7 + n, 0.5] : road ? [0.5 + n, 0.44 + n, 0.33 + n] : [0.32 + n, 0.42 + n, 0.2];
         // the green slopes are grass (it burns: a lighter or a spark sets it going), on soil
         const sward = !rock && !sand && !road && !(p.pond && pondDist(cx, cz) < pondC.r) && !flowing;
         // down at least to its lowest neighbour's top: where the ground steps down (the shore,
         // the canal banks) there is no gap to see through under the thin shell of voxels
         const nb = Math.min(height(cx - step, cz), height(cx + step, cz), height(cx, cz - step), height(cx, cz + step));
-        const bottom = Math.max(0, Math.min(y - Math.max(2.2 * h, 0.6), nb - h)); // (at least 0.6 m of ground: a blast digs a crater in it, not a hole through)
-        prims.push({ shape: 'box', min: [x, bottom, z], max: [x + step, sward ? y - h : y, z + step], material: rock ? 'hillRock' : sand ? 'beachSand' : road ? 'quarrySand' : 'soil', anchored: true, color: sward ? [0.3, 0.24, 0.16] : color, variation: 0.05 });
+        // (round the cenote and over its passage the rock is solid down to the base: models/cenote.js)
+        const bottom = cen?.solid(cx, cz) ? 0 : Math.max(0, Math.min(y - Math.max(2.2 * h, 0.6), nb - h)); // (at least 0.6 m of ground: a blast digs a crater in it, not a hole through)
+        prims.push({ shape: 'box', min: [x, bottom, z], max: [x + step, sward ? y - h : y, z + step], material: lime ? 'bedrock' : rock ? 'hillRock' : sand ? 'beachSand' : road ? 'quarrySand' : 'soil', anchored: true, color: sward ? [0.3, 0.24, 0.16] : color, variation: 0.05 });
         if (sward) prims.push({ shape: 'box', min: [x, y - h, z], max: [x + step, y, z + step], material: 'grass', moisture: 0.2, color, variation: 0.04, anchored: true });
         if (p.pond && y < pondLevel && pondDist(cx, cz) < pondC.r)
           prims.push({ shape: 'box', min: [x, y, z], max: [x + step, pondLevel, z + step], material: 'water' });
@@ -152,14 +169,18 @@ export function islandTerrain(p, h) {
   };
   // the waterfall, its pool and the river (models/islandFall.js): it reshapes the terrain round it
   const fall = p.waterfall ? islandFall(p, { h, sea, W, D, ground: (x, z) => ground(x, z) }) : null;
-  const height = fall ? (x, z) => fall.shape(x, z, ground(x, z)) : ground;
-  return { W, D, sea, height, ground, fall, pondC, pondDist, land: ext };
+  const fallen = fall ? (x, z) => fall.shape(x, z, ground(x, z)) : ground;
+  // the cenote, its stair and its passage to the sea (models/cenote.js): it reshapes the terrain round it too
+  const cen = p.cenote ? islandCenote(p, { h, sea, W, D, ground: (x, z) => fallen(x, z) }) : null;
+  const height = cen ? (x, z) => cen.shape(x, z, fallen(x, z)) : fallen;
+  return { W, D, sea, height, ground, fall, cen, pondC, pondDist, land: ext };
 }
 
 /** The pier, the boats, the catacomb entrance: the island's things on its terrain. */
 function finishIsland(p, h, T, prims) {
-  const { W, D, sea, height, fall } = T;
+  const { W, D, sea, height, fall, cen } = T;
   if (fall) prims.push(...fall.prims);
+  if (cen) prims.push(...cen.prims);
   // the pier and a boat on the west shore
   const px = -W * 0.98;
   const pz = D * 0.35;
@@ -203,6 +224,10 @@ function finishIsland(p, h, T, prims) {
   return {
     prims,
     ...(fall ? { rivers: [fall.river], loose: fall.loose } : {}),
+    // the cenote (sim/cenote.js, render/cenote.js), and the fish of its pool and its passage (sim/seaLife.js: damselfish
+    // and snappers; no sharks, nothing of the open sea's)
+    ...(cen ? { cenotes: [{ ...cen.record, wet0: p.cenoteWet ?? 0, store0: (p.cenoteWet ?? 0) * CENOTE_WX_HOLD }] } : {}),
+    ...(cen && p.cenoteFish ? { seaLife: cenoteFish(cen.record, p.seed) } : {}),
     sea: { level: sea, box: [0, 0, 0, 0] },
     heaters: p.hut
       ? [
@@ -214,4 +239,13 @@ function finishIsland(p, h, T, prims) {
     floats,
     spawn: { p: [px + p.pierLength - 2, ph, pz], yaw: 0 },
   };
+}
+
+/** The fish a cenote brings (models/seaLife.js's spec, as the area gives it): a school in its pool, one in its passage, one off its exit. */
+function cenoteFish(C, seed) {
+  const area = (c, r, kinds, n, roam) => ({
+    box: [c[0] - r, c[2] - r, c[0] + r, c[2] + r], kind: 'coast', seed: 1 + Math.abs(Math.round(seed + c[0] * 7 + c[2] * 13)), hunts: false, hunger: 0, sharks: 0,
+    schools: 1, schoolKinds: kinds, schoolRoam: roam, fishPerSchool: n, bigFish: 0, octopi: 0, jellies: 0, crabs: 0, rays: 0, dolphins: 0, podSize: 0, whales: 0, roam: 0, kelp: 0, wrack: 0, seagrass: 0, coral: 0,
+  });
+  return [area(C.c, C.r * 0.8, ['damsel'], 40, C.r), area(C.middle, 1.6, ['damsel'], 30, 4), area(C.path[C.path.length - 1], 3, ['snapper'], 36, 0)];
 }

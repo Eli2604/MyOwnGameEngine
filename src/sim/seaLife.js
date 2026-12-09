@@ -9,6 +9,7 @@ import { simRandom, parkMiller } from './rng.js';
 // (through sim/cetaceans.js: importing sim/waterBody.js here first changes the order the modules are
 // set up in, and with it the sea life's own course in test/seaLife.test.js's school)
 import { waterAt } from './cetaceans.js';
+import { floodedAt } from './waterBody.js';
 
 /**
  * Sea life (models/seaLife.js), laid out on the real bed and stepped; drawn by render/seaLife.js.
@@ -65,7 +66,8 @@ const STILL = { flow: false, puddles: false };
 export function waterColumn(w, x, z) {
   const h = w.h;
   if (!(x >= 0 && z >= 0 && x < w.nx * h && z < w.nz * h)) return null;
-  return waterAt(w, x, z, STILL);
+  // (and a flooded cave under the land: a cenote's passage, its water's top the roof)
+  return waterAt(w, x, z, STILL) ?? (w.cenotes ? floodedAt(w, x, z) : null);
 }
 
 /** The men in the water now: [{ m, depth (of the water where he is), surface, swim }]; you as you are now. */
@@ -179,7 +181,9 @@ function layoutArea(w, M, sp) {
     if (!q) break;
     const kind = kinds[k % kinds.length];
     const n = Math.max(5, Math.round((sp.fishPerSchool ?? 40) * (kind === 'damsel' ? 0.6 : kind === 'snapper' ? 0.7 : 1)));
-    M.schools.push(makeBoidSchool(kind, n, [q.x, q.c.depth > 14 ? q.c.surface - 7 : q.c.bed + q.c.depth * 0.5, q.z], R, sp.box));
+    const sch = makeBoidSchool(kind, n, [q.x, q.c.depth > 14 ? q.c.surface - 7 : q.c.bed + q.c.depth * 0.5, q.z], R, sp.box);
+    if (sp.schoolRoam > 0) sch.roam = sp.schoolRoam; // (a school that keeps to a small water: a cenote's pool, its passage)
+    M.schools.push(sch);
   }
   // single bigger fish: by the rocks
   for (let k = 0; k < (sp.bigFish ?? 0); k++) {
@@ -744,8 +748,9 @@ function schoolStep(sim, s, dt, men, M, obstacles) {
       if (!ac || ac.depth < 1) turn = true;
     }
     if (turn) {
-      const far = Math.hypot(s.c[0] - s.home[0], s.c[2] - s.home[2]) > 22;
-      const ang = simRandom() * TAU, r = far ? 0 : Math.sqrt(simRandom()) * 12;
+      const roam = s.roam ?? 12;
+      const far = Math.hypot(s.c[0] - s.home[0], s.c[2] - s.home[2]) > roam + 10;
+      const ang = simRandom() * TAU, r = far ? 0 : Math.sqrt(simRandom()) * roam;
       const gx = s.home[0] + Math.sin(ang) * r, gz = s.home[2] + Math.cos(ang) * r;
       const gc = waterColumn(w, gx, gz);
       s.goal = gc && gc.depth > 1 ? [gx, gc.bed + gc.depth * (0.3 + 0.4 * simRandom()), gz] : s.home.slice();

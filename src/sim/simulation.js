@@ -7,6 +7,7 @@ import { stepLaunchers } from './launchers.js';
 import { stepGunRests } from './gunRest.js';
 import { stepCatapults } from './catapult.js';
 import { stepActs, stepActors } from './acts.js';
+import { stepCenotes } from './cenote.js';
 import { gravityAt } from './gravity.js';
 import { zonePhysics, stepZoneRates, zoneAirBegin, zoneAirEnd, voxelRates, STILL } from './timeZones.js';
 import { stepZoneBodies, zoneHazard } from './zoneBodies.js';
@@ -575,6 +576,7 @@ export class Simulation {
     stepLaunchers(this, dt); // the rocket trucks' pods, naval launchers, tanks firing (sim/launchers.js)
     if (this.world.gunRests) stepGunRests(this, dt); // a range's firing points (sim/gunRest.js, PLAN3 BN)
     stepCatapults(this, dt); // catapults and their crews, the arm's swing, the bolts loosed (sim/catapult.js)
+    if (w.cenotes) stepCenotes(this, dt); // a cenote's weather: the pours and drips off its rim, its mist, the sun in its shaft (sim/cenote.js)
     stepActors(this, dt); // the scene's actors start their acts (models/actor.js)
     stepActs(this, dt); // men's acts: a C4 breach, sitting, bound hands, a spear, a bow, the cutter (sim/acts.js)
     stepAlarms(this, dt); // flood lights on and off, alarms' sensors and sirens, the guards sent (sim/alarms.js)

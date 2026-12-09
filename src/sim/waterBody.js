@@ -45,6 +45,8 @@ import { PATCH, patchRadius, surfaceClutter, patchShow, patchOf } from './bubble
  *    breathes under water (scuba, a held breath, a rebreather's leak), each release a plume that boils
  *    up after depth / rise as a patch of foam rings (w.bubblePatches; sim/bubblePatches.js) that those
  *    looking at the water may notice (ai/perception.js noticePatch), drawn on the one surface.
+ *  - floodedAt(w, x, z): the water of a flooded cave under the land (a cenote's passage to the sea,
+ *    models/cenote.js): the sea's, its top the cave's roof.
  */
 export const RHO_W = 1000;
 const G = 9.81;
@@ -156,6 +158,37 @@ export function waterBody(w, x, z, opts = {}) {
 
 /** The water at (x, z): the one water model (waterBody's other name, PLAN3 EC: sim/ground.js groundAt's twin). */
 export { waterBody as waterAt };
+
+/**
+ * The water of a flooded cave at (x, z): a cenote's passage under the land (w.cenotes, models/cenote.js),
+ * where the column from above finds the land and no water. { kind: 'cave', surface (the water's top
+ * there: the cave's roof), bed, depth, level (the sea's: what its pressure is by), cave: true, mat, i }
+ * or null. The fish and a diver ask this where waterAt says dry (sim/seaLife.js waterColumn, sim/cenote.js).
+ */
+export function floodedAt(w, x, z) {
+  const L = w.cenotes;
+  if (!L?.length || !w.mat) return null;
+  const h = w.h;
+  for (const C of L) {
+    const P = C.path;
+    let near = false;
+    for (let i = 0; i < P.length && !near; i++) near = Math.abs(P[i][0] - x) < C.width && Math.abs(P[i][2] - z) < C.width;
+    if (!near) continue;
+    const cx = Math.floor(x / h), cz = Math.floor(z / h);
+    if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) continue;
+    const at = (y) => w.mat[cx + w.nx * (y + w.ny * cz)];
+    let y = Math.floor(P[0][1] / h);
+    if (y < 0 || y >= w.ny || at(y)) continue; // (rock at the passage's height: beside it)
+    let lo = y, hi = y;
+    while (lo > 0 && !at(lo - 1)) lo--;
+    while (hi < w.ny - 1 && !at(hi + 1) && (hi + 1) * h < C.sea) hi++;
+    if ((hi + 1) * h >= C.sea - 1e-6) continue; // (open to the surface: the sea's own column, waterAt has it)
+    const bed = lo * h, surface = (hi + 1) * h;
+    const i = lo > 0 ? cx + w.nx * (lo - 1 + w.ny * cz) : -1;
+    return { kind: 'cave', surface, bed, depth: surface - bed, level: C.sea, flow: null, open: false, cave: true, mat: i >= 0 ? w.mat[i] : 0, i };
+  }
+  return null;
+}
 
 /** The boats' owners (seen through as the vehicles are), cached by the list's length. */
 function floatOwners(w) {
