@@ -8,6 +8,7 @@ import { normalizeCloth, encodeCloth } from '../sim/clothPattern.js';
 import { presetTree, closeTree, NODES } from './skills.js';
 import { groupTactics } from './crewSkills.js';
 import { normalizeProps } from '../objects/carryProps.js';
+import { normalizeVoice } from '../audio/voice.js';
 
 /**
  * Agents and squads as designed in the Rig (PLAN3 V). An agent, in the order it is made: its name
@@ -71,7 +72,7 @@ export const KIND_LABELS = { human: 'Human', dog: 'Dog', animal: 'Animal (cat, b
 /** The animals an agent can be (models/animal.js SPECIES) and the vehicles (their scene objects; the paint their bodyColor where they have one). */
 export const ANIMALS = Object.keys(SPECIES);
 export const VEHICLE_TYPES = { car: { label: 'Car', paint: true }, suv: { label: 'SUV', paint: false }, tank: { label: 'Tank', paint: false }, motorcycle: { label: 'Motorbike', paint: true } };
-const DEFAULT = { name: 'Soldier', kind: 'human', notes: '', nodeClips: null, archetype: 'soldier', role: 'rifleman', skill: 'regular', rank: 'PVT', kit: null, skills: null, looks: null, body: null, dog: null, animal: null, vehicle: null, anim: null, sculpt: null };
+const DEFAULT = { name: 'Soldier', kind: 'human', notes: '', nodeClips: null, archetype: 'soldier', role: 'rifleman', skill: 'regular', rank: 'PVT', kit: null, skills: null, looks: null, body: null, dog: null, animal: null, vehicle: null, anim: null, sculpt: null, voice: null };
 
 export function normalizeAgent(a = {}) {
   const o = { ...DEFAULT, ...a };
@@ -109,6 +110,8 @@ export function normalizeAgent(a = {}) {
   if (o.kind === 'vehicle' && !VEHICLE_TYPES[o.vehicle.type]) o.vehicle.type = 'car';
   // (a human's body: his skeleton's proportions, sim/body.js; the average man: null)
   o.body = o.kind === 'human' ? normalizeBody(a.body) : null;
+  // (a human's voice as set in the Rig, audio/voice.js: only what was set; none: his body's and his seed's)
+  o.voice = o.kind === 'human' ? normalizeVoice(a.voice) : null;
   // (a human's clips adjusted his way: only what changes something kept)
   o.anim = o.kind === 'human' ? cleanSet(a.anim) : null;
   // (the clips added to his skill tree's nodes, his own: { node: [clip ids] })
@@ -285,7 +288,7 @@ export function animOf(a, sets = null) {
 export function agentToMan(a, animSets = null) {
   const A = normalizeAgent(a);
   const anim = animOf(A, animSets);
-  return { name: A.name, archetype: A.archetype, ...(A.sculpt ? { sculpt: A.sculpt } : {}), role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(anim ? { anim } : {}), ...(A.nodeClips ? { nodeClips: JSON.parse(JSON.stringify(A.nodeClips)) } : {}), ...(A.props ? { props: A.props.map((p) => ({ ...p, offset: [...p.offset], rot: [...p.rot] })) } : {}) };
+  return { name: A.name, archetype: A.archetype, ...(A.sculpt ? { sculpt: A.sculpt } : {}), role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(A.voice ? { voice: { ...A.voice } } : {}), ...(anim ? { anim } : {}), ...(A.nodeClips ? { nodeClips: JSON.parse(JSON.stringify(A.nodeClips)) } : {}), ...(A.props ? { props: A.props.map((p) => ({ ...p, offset: [...p.offset], rot: [...p.rot] })) } : {}) };
 }
 
 /** The vehicles a squad may have. */

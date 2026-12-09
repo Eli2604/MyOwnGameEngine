@@ -1,4 +1,5 @@
 import { boardSeat, leaveSeat, seatWorld } from '../sim/boats.js';
+import { voiceOf } from '../audio/voice.js';
 import { sit, stand } from '../sim/acts.js';
 import { F_BURNING, F_SMOLDER } from '../sim/world.js';
 import { newConversation, addLine } from '../story/dialogue.js';
@@ -731,7 +732,7 @@ function goTo(sim, e, p, dt, run = false) {
 
 /** A word said (the event log; the people round him hear it). */
 function say(w, e, text, chat = null) {
-  w.events.push({ type: 'say', pos: [e.p[0], e.p[1] + 1.7, e.p[2]], time: w.time, name: `${e.name}: “${text}”`, who: e.name, text });
+  w.events.push({ type: 'say', pos: [e.p[0], e.p[1] + 1.7, e.p[2]], time: w.time, name: `${e.name}: “${text}”`, who: e.name, text, voice: voiceOf(e) });
   e.said = { text, until: (w.time ?? 0) + 4 };
   if (chat) chatLine(w, chat, e, text);
 }

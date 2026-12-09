@@ -9,6 +9,7 @@
  * key is translated into it (ui/input.js) and nothing else needs to know.
  */
 import { LOOK_NAMES } from '../cinema/filmLook.js';
+import { normalizeVoice } from '../audio/voice.js';
 
 /** [id, label, default keys, default gamepad (button index or stick direction), group] */
 const A = [
@@ -86,6 +87,8 @@ export function defaults() {
     sound: { master: 0.8, effects: 1, ambience: 1 },
     // the view you play in: your eyes (your arms and weapon drawn) or over the shoulder (your whole figure): walk/viewMode.js
     game: { view: 'first' },
+    // your own character's voice (audio/voice.js: only what was set; the Rig's Agent tab, 🎮 Make it my voice): null, a man's of your own
+    voice: null,
     access: { lang: browserLang(), subtitles: true, subSize: 1, palette: 'normal', uiScale: 1, reduceMotion: false },
     controls: {
       sensitivity: 1,
@@ -132,6 +135,7 @@ export function load(storage = globalThis.localStorage) {
     },
     sound: { master: clamp(so.master, 0, 1, 0.8), effects: clamp(so.effects, 0, 1.5, 1), ambience: clamp(so.ambience, 0, 1.5, 1) },
     game: { view: VIEWS.includes(s.game?.view) ? s.game.view : 'first' },
+    voice: normalizeVoice(s.voice),
     access: {
       lang: LANGUAGES.includes(ac.lang) ? ac.lang : D.access.lang,
       subtitles: ac.subtitles !== false,

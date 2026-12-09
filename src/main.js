@@ -36,6 +36,7 @@ import { Prebuild } from './sim/prebuild.js';
 import { BakeStore } from './sim/bake.js';
 import { Editor } from './editor/editor.js';
 import { load as loadSettings, save as saveSettings, canonical, PALETTES } from './ui/settings.js';
+import { setPlayerVoice } from './audio/voice.js';
 import { createHelpOverlay, helpTopicFor } from './ui/helpOverlay.js';
 import { viewModeOf } from './walk/viewMode.js';
 import { seedSim, setRandomState } from './sim/rng.js';
@@ -1460,6 +1461,8 @@ document.getElementById('walkRespawn').addEventListener('click', () => {
 // ---------------------------------------------------------------------------
 // The game's settings, its input layer and its menu (ui/settings.js, ui/input.js, ui/gameMenu.js)
 const settings = loadSettings();
+// your own voice (audio/voice.js: your shouts, your cough, your lines in a conversation)
+setPlayerVoice(settings.voice);
 /** A line of text over the view for a few seconds (a story's message when you are not walking). */
 function toast(t) {
   const d = document.createElement('div');

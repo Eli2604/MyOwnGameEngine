@@ -1,4 +1,5 @@
 import { lap, PROF } from './profile.js';
+import { voiceOf, vocalState } from '../audio/voice.js';
 import { stepFragments } from './fragments.js';
 import { stepCollapse } from './collapse.js';
 import { rainField } from './weatherZones.js';
@@ -2376,10 +2377,10 @@ export class Simulation {
       radio: (e, text, kind) => {
         if (periodMan(e, w.era ?? null)) {
           const line = periodWords(text, kind);
-          if (line) w.events.push({ type: 'shout', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: w.time, name: line });
+          if (line) w.events.push({ type: 'shout', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: w.time, name: line, voice: voiceOf(e), vs: vocalState(e) });
           return;
         }
-        w.events.push({ type: 'radio', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: w.time, name: text, kind });
+        w.events.push({ type: 'radio', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: w.time, name: text, kind, voice: voiceOf(e), vs: vocalState(e) });
       },
       fire: (e, target, weapon = 'rifle') => {
         const muzzle = [e.p[0] + Math.sin(e.yaw) * 0.6, e.p[1] + 1.1, e.p[2] + Math.cos(e.yaw) * 0.6];
@@ -2487,7 +2488,7 @@ export class Simulation {
         const s = Math.sin(e.yaw ?? 0), c = Math.cos(e.yaw ?? 0);
         const v = edgeSpeed(kind, move, power);
         const W = swingWhoosh({ blade: kind, move, speed: v });
-        w.events.push({ type: 'swing', pos: [e.p[0] + s * 0.7, e.p[1] + 1.3, e.p[2] + c * 0.7], blade: kind, move, speed: v, delay: Math.max(0, hitIn - W.rise), time: w.time });
+        w.events.push({ type: 'swing', pos: [e.p[0] + s * 0.7, e.p[1] + 1.3, e.p[2] + c * 0.7], blade: kind, move, speed: v, delay: Math.max(0, hitIn - W.rise), time: w.time, voice: voiceOf(e), vs: vocalState(e) });
       },
       // a sword (ai/soldier.js swordFight): a cut where armour is not (the neck, an arm, a leg), a
       // thrust into the body (plates may turn it); a man with a sword who has learnt to parry may
@@ -2542,7 +2543,7 @@ export class Simulation {
       // (a man of a time before radio, a knight in the arena: no fire team's drill calls, "moving!", "frag out!": ai/comms.js periodShout)
       shout: (e, text) => {
         const line = periodMan(e, w.era ?? null) ? periodShout(text) : text;
-        if (line) w.events.push({ type: 'shout', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: w.time, name: line });
+        if (line) w.events.push({ type: 'shout', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: w.time, name: line, voice: voiceOf(e), vs: vocalState(e) });
       },
       now: () => w.time,
       // a way to another floor (stairs): the guard AI's 3D paths over floors and stairs (ai/enemies.js)

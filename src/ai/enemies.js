@@ -1,4 +1,5 @@
 import { passable, plantCost } from '../sim/undergrowth.js';
+import { voiceOf, vocalState } from '../audio/voice.js';
 import { findTrail, followTrail } from '../sim/trails.js';
 import { safeToWade } from '../sim/wading.js';
 // (the noises a man makes moving: his own side's are nothing to look into)
@@ -420,7 +421,7 @@ export class EnemyAI {
         e.lastSeen = pl.p.slice();
         if (!e.alerted) {
           e.alerted = true;
-          w.events.push({ type: 'shout', pos: head, time: w.time, name: 'enemy' });
+          w.events.push({ type: 'shout', pos: head, time: w.time, name: 'enemy', voice: voiceOf(e), vs: vocalState(e) });
           // (an alarm of his side near: he raises it: sim/alarms.js)
           if (w.alarms?.length) raiseAlarm(w, e);
         }
@@ -439,7 +440,7 @@ export class EnemyAI {
           if (!sq.threat && !sq.inv) sq.investigate(L.spot, 'a light');
         } else if (!sq && this.suspiciousLight(e, head, L)) {
           e.lightCooldown = w.time + 8;
-          if (e.state !== 'investigate') w.events.push({ type: 'lightSeen', pos: head, time: w.time, name: 'enemy' });
+          if (e.state !== 'investigate') w.events.push({ type: 'lightSeen', pos: head, time: w.time, name: 'enemy', voice: voiceOf(e), vs: vocalState(e) });
           e.state = 'investigate';
           e.goal = L.spot.slice();
           e.goal[1] = e.p[1];
@@ -496,7 +497,7 @@ export class EnemyAI {
       } else if ((dragon = this.sim.dragonAI?.threat(e.p))) {
         // a dragon close by: run (away from it, into cover if there is some)
         if (e.state !== 'flee' || e.repath <= 0) {
-          if (e.state !== 'flee') w.events.push({ type: 'shout', pos: head, time: w.time, name: 'enemy' });
+          if (e.state !== 'flee') w.events.push({ type: 'shout', pos: head, time: w.time, name: 'enemy', voice: voiceOf(e), vs: vocalState(e) });
           e.state = 'flee';
           e.goal = this.awayFrom(e.p, dragon, 10);
           e.repath = 1.5;
@@ -504,7 +505,7 @@ export class EnemyAI {
         }
       } else if (e.hailShelter) {
         // big hail (sim/hail.js): run for the roof it found, and stay under it while it falls
-        if (e.state !== 'flee') w.events.push({ type: 'shout', pos: head, time: w.time, name: 'hail' });
+        if (e.state !== 'flee') w.events.push({ type: 'shout', pos: head, time: w.time, name: 'hail', voice: voiceOf(e), vs: vocalState(e) });
         e.state = 'flee';
         if (Math.hypot(e.hailShelter[0] - e.p[0], e.hailShelter[2] - e.p[2]) < 0.4) e.goal = e.route = null;
         else if (e.repath <= 0 || !e.goal) {
@@ -514,7 +515,7 @@ export class EnemyAI {
         }
       } else if (e.refuge && (e.refuge.until ?? Infinity) > w.time && !e.coverQuake) {
         // nature's forces (sim/nature.js): out of the buildings in a quake, up from a tsunami, away from a tornado
-        if (e.state !== 'flee') w.events.push({ type: 'shout', pos: head, time: w.time, name: e.refuge.why ?? 'run' });
+        if (e.state !== 'flee') w.events.push({ type: 'shout', pos: head, time: w.time, name: e.refuge.why ?? 'run', voice: voiceOf(e), vs: vocalState(e) });
         e.state = 'flee';
         if (Math.hypot(e.refuge.p[0] - e.p[0], e.refuge.p[2] - e.p[2]) < 0.6) e.goal = e.route = null;
         else if (e.repath <= 0 || !e.goal) {
@@ -727,7 +728,7 @@ export class EnemyAI {
       }
       // --- they fire back while they see you (or the escaped phoenix); otherwise walk along the route (limping if a leg is hit)
       const bird = !seesPlayer && e.state !== 'flee' ? this.sim.phoenixAI?.seenBy(head) : null;
-      if (bird && !e.sawBird) w.events.push({ type: 'shout', pos: head, time: w.time, name: 'enemy' });
+      if (bird && !e.sawBird) w.events.push({ type: 'shout', pos: head, time: w.time, name: 'enemy', voice: voiceOf(e), vs: vocalState(e) });
       e.sawBird = !!bird;
       e.aiming = (seesPlayer && this.fireAt(e, pl, dt)) || (!!bird && this.fireAt(e, bird, dt));
       // (on patrol: the pace of the drawn path's leg, or running back on the leash: ai/patrol.js)
@@ -767,7 +768,7 @@ export class EnemyAI {
       if (t.kind === 'fire' && !e.alerted) {
         // shot at: he knows someone is there
         e.alerted = true;
-        w.events.push({ type: 'shout', pos: [e.p[0], e.p[1] + EYE, e.p[2]], time: w.time, name: 'enemy' });
+        w.events.push({ type: 'shout', pos: [e.p[0], e.p[1] + EYE, e.p[2]], time: w.time, name: 'enemy', voice: voiceOf(e), vs: vocalState(e) });
       }
       return true;
     }
@@ -1023,7 +1024,7 @@ export class EnemyAI {
     if (e.health <= 0) {
       e.dead = true;
       e.health = 0;
-      this.world.events.push({ type: 'enemyDown', pos: e.p.slice(), time: this.world.time, name: 'enemy' });
+      this.world.events.push({ type: 'enemyDown', pos: e.p.slice(), time: this.world.time, name: 'enemy', voice: voiceOf(e) });
       // his body falling: ~1 m for its middle, ~4.4 m/s onto what is there (sim/impact.js: the thud)
       if (!e.held && !e.thrown) impact(this.sim ?? this.world, { pos: e.p.slice(), normal: [0, 1, 0], mass: 85, velocity: [0, -4.4, 0], materials: ['flesh', groundMaterial(this.world, e.p)], radius: 0.25, contactTime: 0.12, target: 'ground', kind: 'fall', name: 'a body falling', effects: { damage: false, crush: false } });
     }

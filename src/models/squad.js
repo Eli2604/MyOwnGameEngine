@@ -30,6 +30,7 @@ import { presetTree, levelFromTree, closeTree } from '../ai/skills.js';
 import { squadPreset } from '../ai/squadSkills.js';
 import { normalizeBody } from '../sim/body.js';
 import { normalizeProps } from '../objects/carryProps.js';
+import { normalizeVoice } from '../audio/voice.js';
 
 const G = { team: 'Team', exp: 'Experience & temper', wpn: 'Weapons per role', kit: 'Team kit', fire: 'Fire', senses: 'Senses & lights', strat: 'Strategy on contact', threat: 'Threat & place' };
 /** Per-role weapon params: wpn_<role>, 'role' (the role's own: ai/loadout.js ROLES) or a primary. */
@@ -122,6 +123,8 @@ export default {
         ...(m.looks ? { looks: m.looks } : {}),
         // (his body: his skeleton's proportions, sim/body.js; the anatomy his hits meet, his figure, his stride)
         ...(m.body ? { body: m.body } : {}),
+        // (his voice as set in the Rig: audio/voice.js; none: his body's, his place in the squad's)
+        ...(m.voice ? { voice: m.voice } : {}),
         // (his clips adjusted his way: the Rig's animation editor; render/enemies.js lays it on his figure)
         ...(m.anim ? { animAdjust: m.anim } : {}),
         ...(m.props ? { props: m.props } : {}),
@@ -241,6 +244,7 @@ export function squadMen(p = {}) {
       ...(typeof own.post === 'string' ? { post: own.post } : {}),
       ...(looks ? { looks } : {}),
       ...(body ? { body } : {}),
+      ...(normalizeVoice(own.voice) ? { voice: normalizeVoice(own.voice) } : {}),
       ...(sk ? { sculpt: sk } : {}),
       ...(own.anim && typeof own.anim === 'object' ? { anim: own.anim } : {}),
       // (the objects of the 📦 Objects library he carries: objects/carryProps.js, drawn by render/enemies.js)

@@ -1,4 +1,5 @@
 import { emitSound } from '../ai/perception.js';
+import { voiceOf, vocalState } from '../audio/voice.js';
 import { knows as knowsAct } from '../ai/skills.js';
 import { simRandom } from './rng.js';
 
@@ -210,7 +211,7 @@ export function stepGasExposure(sim, dt) {
       // a cough: it gives him away
       m.coughAt = w.time + 1.5 + simRandom() * 2.5;
       emitSound(w, { pos: face, loudness_dB: 62, kind: 'cough', source: m });
-      w.events.push({ type: 'cough', pos: face, time: w.time });
+      w.events.push({ type: 'cough', pos: face, time: w.time, voice: voiceOf(m), vs: vocalState(m) });
     }
     if (D > INCAPACITATE) {
       // can hardly see or breathe: out of it for a while (as a flashbang leaves him)

@@ -14,7 +14,8 @@ import { VISION } from './anatomyVision.js';
 import { skinMasks } from '../operator/sculptLayers.js';
 import { faceStateOf } from '../operator/faceAnim.js';
 import { SquadViz } from '../operator/squadviz.js';
-import { radioSay, shoutSay, flashBang } from '../audio/radio.js';
+import { radioSay, shoutSay, flashBang, voiceSay } from '../audio/radio.js';
+import { speechVolumeAt } from '../audio/voice.js';
 import { driveFromAI } from '../operator/drive.js';
 import { ropeEnds } from '../ai/rope.js';
 import { ropeDrawEnds } from '../ai/ropeLines.js';
@@ -879,8 +880,11 @@ export class EnemyRenderer {
     this.viz.update(list, threats, time);
     for (const ev of cursor(this, 'enemies', { from: 'now' }).read(world)) {
       // (no radio voices in a place of a time before radio: world.era, the 1780s docks)
-      if (ev.type === 'radio') !(world.era < 1900) && radioSay(ev.name, { reply: ev.kind === 'reply' });
-      else if (ev.type === 'shout' && ev.name !== 'enemy') shoutSay(ev.name);
+      // (each in his own voice, audio/voice.js: ev.voice; a shout as loud as he is near: the speech has no 3D)
+      if (ev.type === 'radio') !(world.era < 1900) && radioSay(ev.name, { reply: ev.kind === 'reply', voice: ev.voice ?? null });
+      else if (ev.type === 'shout' && ev.name !== 'enemy') shoutSay(ev.name, { voice: ev.voice ?? null, volume: ev.by === 'you' || !cam || !ev.pos ? 1 : speechVolumeAt(Math.hypot(ev.pos[0] - cam[0], ev.pos[1] - cam[1], ev.pos[2] - cam[2]), 6) });
+      // (a word said ashore, src/voyage/ashore.js: heard when near and nobody else is speaking)
+      else if (ev.type === 'say' && ev.voice && ev.text && cam && ev.pos && Math.hypot(ev.pos[0] - cam[0], ev.pos[2] - cam[2]) < 10) voiceSay(ev.text, ev.voice, { now: false, idle: true, volume: speechVolumeAt(Math.hypot(ev.pos[0] - cam[0], ev.pos[2] - cam[2]), 3) });
       else if (ev.type === 'explosion') this.ragWorld?.explosion(ev.pos, { energy: ev.energy, radius: (ev.radius ?? 2) * 1.5 }); // (the dead are thrown too)
       else if (ev.type === 'flashbang') {
         // the flash: a blinding light for an instant, then the bang

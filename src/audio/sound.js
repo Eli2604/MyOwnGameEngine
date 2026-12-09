@@ -62,6 +62,7 @@ import { hailstone } from '../sim/ballistics.js';
 import { tone, chantyAt, chantyNote, pawl, krakenRoar, timberCrack, broadside } from './seaVoices.js';
 import { bulletPass, impactSound, propagate, fireRoar, crackle, steamHiss, metalTick, aggregate, lodFor, windNoise, rainSound, wingBeat, gunshot, decompression, gainOf, dbOf, P_ATM } from './physics.js';
 import { cursor } from '../sim/events.js';
+import { VocalCache, vocalLod, vocalFor, resolveVoice, playerVoice, recipeDur, vocalRecipe, VOCAL_LEVEL } from './voice.js';
 
 const MAX_VOICES = 28;
 const FIRE_VOICES = 3;
@@ -75,6 +76,13 @@ export class SoundScape {
     this.creakDetail = 2;
     this.creakVoices = 4;
     this.creakEnds = [];
+    // a voice of his own (audio/voice.js): the vocal sounds rendered once and kept; how finely by the tier
+    // (render/quality.js voiceDetail, voiceNear) and how many at once (vocalVoices)
+    this.vocals = new VocalCache(48);
+    this.voiceDetail = 3;
+    this.voiceNear = 25;
+    this.vocalVoices = 6;
+    this.vocalEnds = [];
   }
 
   /** The quality tier (render/view.js setQuality): how finely the boards' creak is drawn and how many at once. */
@@ -82,6 +90,9 @@ export class SoundScape {
     if (!P) return;
     this.creakDetail = P.creakDetail ?? this.creakDetail;
     this.creakVoices = P.creakVoices ?? this.creakVoices;
+    this.voiceDetail = P.voiceDetail ?? this.voiceDetail;
+    this.voiceNear = P.voiceNear ?? this.voiceNear;
+    this.vocalVoices = P.vocalVoices ?? this.vocalVoices;
   }
 
   /** The room acoustics' settings ({ enabled, amount 0..2, occlusion }): the Sound menu. */
@@ -626,6 +637,8 @@ export class SoundScape {
         if (!e.silent) this.impact(e);
       } else if (e.type === 'swing' && e.pos) {
         this.swish(e); // a blade through the air (ai/soldier.js swordFight, the knife: audio/blades.js)
+        // (his grunt of effort with a heavy blow, now and then: audio/voice.js)
+        if (e.voice && (e.move === 'overhead' || Math.random() < 0.35)) this.vocal('grunt', [e.pos[0], e.pos[1] + 0.3, e.pos[2]], e.voice, e.vs, { delay: Math.max(0, (e.delay ?? 0) - 0.05) });
       } else if (e.type === 'treeFall') {
         this.impact({ pos: e.pos, materials: ['oak', 'soil'], energy: 4e4, mass: 800, speed: 10, size: 6, radius: 0.4, delay: 2.2 });
       } else if (e.type === 'flashover' || e.type === 'vaporIgnition') {
@@ -656,8 +669,8 @@ export class SoundScape {
         this.noiseTo(out, t, 2.2, 'lowpass', 900, 0.7, 0.8);
         this.noiseTo(out, t + 0.1, 1.4, 'bandpass', 2400, 0.8, 0.25);
         this.cry(e.pos, 1.2);
-      } else if (e.type === 'shout' || e.type === 'lightSeen') {
-        this.shout(e.pos); // "who's there?"
+      } else if (e.type === 'shout' || e.type === 'lightSeen' || e.type === 'vocal') {
+        this.vocal(vocalFor(e) ?? 'shout', e.pos, e.voice, e.vs); // "who's there?", in his own voice (audio/voice.js)
       } else if (e.type === 'shot') {
         // a round fired: its report from the muzzle (not your own: the walk-through plays that), and
         // what you hear of the round itself if it goes past you (the crack, a whizz, a ricochet's whine)
@@ -678,12 +691,8 @@ export class SoundScape {
           this.noiseTo(pl.out, pl.t0 + 0.03, 0.6, 'bandpass', 2200, 0.6, 0.35 * pl.gain);
         }
       } else if (e.type === 'cough') {
-        // a man in the gas
-        const pl = this.place(e.pos, 0.35, 0.5, { ref: 2 });
-        if (pl) {
-          this.noiseTo(pl.out, pl.t0, 0.12, 'bandpass', 600, 1.5, 0.7 * pl.gain);
-          this.noiseTo(pl.out, pl.t0 + 0.22, 0.1, 'bandpass', 700, 1.5, 0.5 * pl.gain);
-        }
+        // a man in the gas, the dust: his own cough (audio/voice.js)
+        this.vocal('cough', e.pos, e.voice, e.vs);
       } else if (e.type === 'capstanPawl' && e.pos) {
         // the capstan's pawls clicking over its rim as the men heave
         const pl = this.place(e.pos, 0.6, 0.3, { ref: 2 });
@@ -702,8 +711,11 @@ export class SoundScape {
         // a spent case or a dropped magazine landing (sim/brass.js): brass (a steel magazine) on what it hit
         const mag = e.kind === 'mag';
         this.impact({ pos: e.pos, materials: [mag ? 'steel' : 'brass', e.surface ?? 'concrete'], energy: (mag ? 0.2 : 0.004) * e.speed * e.speed, mass: mag ? 0.4 : 0.007, speed: e.speed, radius: mag ? 0.02 : 0.005, size: mag ? 0.15 : 0.05, sizeA: mag ? 0.15 : 0.04 });
+      } else if (e.type === 'enemyDown' && e.voice) {
+        this.vocal('scream', e.pos, e.voice, { hurt: 1 }); // his last cry
       } else if (e.type === 'enemyHit' && e.pos) {
-        // a round into a man: a dull smack
+        // a round into a man: a dull smack, and his cry of pain (his own voice: audio/voice.js)
+        if (e.voice) this.vocal('pain', e.pos, e.voice, e.vs, { delay: 0.06 });
         this.impact({ pos: e.pos, materials: ['steel', 'flesh'], energy: 60, mass: 0.01, speed: 300, radius: 0.004, size: 0.3, sizeA: 0.01 });
       } else if (e.type === 'armourHit' && e.pos) {
         // a round stopped by a plate: a hard knock and a ring
@@ -1601,37 +1613,62 @@ export class SoundScape {
     this.noiseTo(out, t + 0.1, dur - 0.2, 'bandpass', 900, 0.9, 0.35); // the breath in it
   }
 
-  /** A short voiced shout ("hey!") from p. */
-  shout(p) {
-    if (!this.running) return;
+  /** A short voiced shout ("hey!") from p (V: his voice; none: one the place gives). */
+  shout(p, V = null, vs = null) {
+    return this.vocal('shout', p, V, vs);
+  }
+
+  /**
+   * A vocal sound in his own voice (audio/voice.js: a shout, a scream, pain, a grunt, a cough, panting,
+   * a laugh, crying, a whistle): rendered by the formant synthesiser (once per voice, state and take:
+   * the cache), placed at p (null: your own, in your head) through place() (the distance, the walls, the
+   * room, the voice budget), at most vocalVoices at once (a quieter one is dropped); the far ones simpler
+   * (vocalLod). V: his voice (resolveVoice; none: a stranger's by where he is). vs: his state (applyState).
+   * Returns { dur, gain } or null.
+   */
+  vocal(kind, p, V = null, vs = null, o = {}) {
+    if (!this.running) return null;
     const ctx = this.ctx;
-    const t = ctx.currentTime;
-    const pan = ctx.createPanner();
-    pan.panningModel = 'HRTF';
-    pan.distanceModel = 'inverse';
-    pan.refDistance = 2;
-    if (pan.positionX) {
-      pan.positionX.value = p[0];
-      pan.positionY.value = p[1];
-      pan.positionZ.value = p[2];
+    V ??= p ? resolveVoice(null, { seed: `${Math.round(p[0] / 4)},${Math.round(p[2] / 4)}` }) : playerVoice();
+    const level = (VOCAL_LEVEL[kind] ?? 0.8) * (V.loud ?? 1);
+    const now = ctx.currentTime;
+    this.vocalEnds = this.vocalEnds.filter((v) => v.end > now);
+    const dur0 = recipeDur(vocalRecipe(kind, () => 0.5)) + 0.1;
+    let out, t0, gain, dist;
+    if (p) {
+      const pl = this.place(p, level, dur0, { ref: 2 });
+      if (!pl) return null;
+      ({ out, t0, gain, dist } = pl);
+    } else {
+      // your own voice: no distance, no direction
+      out = this.limiter;
+      t0 = now;
+      gain = level * 0.6;
+      dist = 0;
     }
-    pan.connect(this.master);
-    const o = ctx.createOscillator();
-    o.type = 'sawtooth';
-    o.frequency.setValueAtTime(220, t);
-    o.frequency.linearRampToValueAtTime(300, t + 0.12);
-    o.frequency.linearRampToValueAtTime(180, t + 0.35);
-    const f = ctx.createBiquadFilter();
-    f.type = 'bandpass';
-    f.frequency.value = 900;
-    f.Q.value = 2;
+    // (your own voice always has its place: the quietest other gives way)
+    const prio = p ? gain : Infinity;
+    if (this.vocalEnds.length >= this.vocalVoices) {
+      let q = 0;
+      for (let i = 1; i < this.vocalEnds.length; i++) if (this.vocalEnds[i].gain < this.vocalEnds[q].gain) q = i;
+      if (this.vocalEnds[q].gain >= prio) return null;
+      this.vocalEnds.splice(q, 1);
+    }
+    const lod = vocalLod(dist, this.voiceDetail, this.voiceNear);
+    const take = 1 + Math.floor(Math.random() * 3);
+    const r = this.vocals.get(kind, V, { ...lod, state: vs ?? null, seed: take });
+    const buf = ctx.createBuffer(1, r.data.length, r.sr);
+    if (buf.copyToChannel) buf.copyToChannel(r.data, 0);
+    else buf.getChannelData(0).set(r.data);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = this.pitch ?? 1;
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0.001, t);
-    g.gain.exponentialRampToValueAtTime(0.5, t + 0.04);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.38);
-    o.connect(f).connect(g).connect(pan);
-    o.start(t);
-    o.stop(t + 0.4);
+    g.gain.value = gain;
+    src.connect(g).connect(out);
+    src.start(t0 + (o.delay ?? 0));
+    this.vocalEnds.push({ end: now + r.dur + (o.delay ?? 0), gain: prio });
+    return { dur: r.dur, gain };
   }
 
   /** Breaking glass: a sharp crash and tinkling shards. */
@@ -1801,17 +1838,9 @@ export class SoundScape {
     this.burst(t, 0.04, 'highpass', 3500, 0.7, 0.25);
   }
 
-  /** A cough (smoke without the mask). */
+  /** A cough (smoke without the mask): your own (audio/voice.js playerVoice). */
   cough() {
-    if (!this.running) return;
-    const t = this.ctx.currentTime;
-    const n = 1 + Math.floor(Math.random() * 3);
-    for (let k = 0; k < n; k++) {
-      const t0 = t + k * (0.28 + Math.random() * 0.1);
-      this.burst(t0, 0.2, 'bandpass', 420 + Math.random() * 120, 1.2, 0.55);
-      this.burst(t0 + 0.01, 0.12, 'bandpass', 1300, 1.5, 0.2);
-      this.thump(t0, 0.2);
-    }
+    return this.vocal('cough', null, playerVoice(), null);
   }
 
   /** Raising the rifle to the eye, or bringing it down. */

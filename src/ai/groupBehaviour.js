@@ -79,7 +79,7 @@ export function previewWorld(g, lib = [], { seed = 1 } = {}) {
     let e;
     if (m.as === 'man') {
       const A = m.agent;
-      e = Object.assign(base, { name: A.name, archetype: A.archetype, kit: { ...(A.kit ?? {}) }, looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), skill: A.skill, side, health: 100, state: 'patrol', anim: 'idle', loadout: 'rifle' });
+      e = Object.assign(base, { name: A.name, archetype: A.archetype, kit: { ...(A.kit ?? {}) }, looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(A.voice ? { voice: { ...A.voice } } : {}), voiceSeed: `${G.name}|${A.name}|${k}`, skill: A.skill, side, health: 100, state: 'patrol', anim: 'idle', loadout: 'rifle' });
       w.enemies.push(e);
     } else if (m.as === 'dog') {
       e = Object.assign(base, { breed: m.ref ?? 'shepherd', size: m.agent?.dog?.size ?? 1, anim: 'stand', mode: 'heel', name: m.agent?.name ?? 'Dog', side });
