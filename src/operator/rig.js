@@ -2476,6 +2476,80 @@ const MARTIAL_CLIPS = {
     p.lPole = lerpA(p.lPole, [1, -1, 0.1], e);
   })],
 };
+/* ---------- the parkour wall moves (ai/wallMoves.js, PLAN3 FB): the body round a root the move carries (wallRoot) ---------- */
+/** Nominal lengths (s): each is played over the time its move takes (ai/wallMoves.js startWall's dur). */
+const WALL_DUR = { wallRun: 1.0, wallFlip: 1.3, ticTac: 1.7, catLeap: 2.0 };
+/** Running, the hands free. */
+const runFree = (ph) => fistsFree(CLIPS.run[1](0, ((ph % 1) + 1) % 1));
+/** Standing, the hands free, with these set. */
+const standFree = (o = {}) => Object.assign(handsFree(fistsFree(stance(pose0()))), o);
+/** Both hands on an edge y m above his feet, z m ahead (figure space). */
+const onEdge = (p, y, z, w = 1) => {
+  p.lTW = [0.2, y, z]; p.rTW = [-0.2, y, z]; p.lW = w; p.rW = w;
+  return p;
+};
+/** The wall run, the wall to side s (+1: his left): four steps on it, the body tilted into it, the near hand brushing it. */
+const wallRunClip = (s) => (t) => {
+  const u = t / WALL_DUR.wallRun, e = env(u, 0.06, 0.2, 0.8, 0.95);
+  const p = runFree(u * 2.5);
+  p.hips = [p.hips[0] + 0.08 * e, p.hips[1] - 0.25 * s * e, p.hips[2] - 0.48 * s * e];
+  p.spine = [p.spine[0], p.spine[1] + 0.2 * s * e, p.spine[2] + 0.16 * s * e];
+  p.head = [p.head[0], p.head[1] + 0.1 * s * e, p.head[2] + 0.25 * s * e];
+  p.hipsPos = [p.hipsPos[0] - 0.1 * s * e, p.hipsPos[1] + 0.05 * e, p.hipsPos[2]];
+  const near = [0.42 * s, 1.42, 0.12];
+  if (s > 0) p.lT = lerpA(p.lT, near, e);
+  else p.rT = lerpA(p.rT, near, e);
+  return p;
+};
+const WALL_CLIPS = {
+  wallRun: [WALL_DUR.wallRun, wallRunClip(1)],
+  wallRunR: [WALL_DUR.wallRun, wallRunClip(-1)],
+  // two steps up the wall, leaning back off it, the arms thrown up; over backwards, tucked; open, down on both feet
+  wallFlip: [WALL_DUR.wallFlip, (t) => {
+    const u = t / WALL_DUR.wallFlip;
+    const up = env(u, 0.18, 0.32, 0.42, 0.5), turn = ramp(u, 0.42, 0.8), tuck = env(u, 0.46, 0.56, 0.68, 0.8), land = env(u, 0.78, 0.86, 0.9, 1);
+    const p = u < 0.2 ? runFree(u * 4) : standFree();
+    const st = ramp(u, 0.2, 0.3) * (1 - ramp(u, 0.36, 0.44)); // (the first foot on the wall, then the second)
+    p.hips = [-0.55 * up - T2 * turn, 0, 0];
+    p.thighR = lerpA(lerpA(p.thighR, [-1.5, 0, -0.05], st), [-1.75, 0, -0.1], tuck); p.shinR = lerpA(lerpA(p.shinR, [1.1, 0, 0], st), [2.0, 0, 0], tuck);
+    p.thighL = lerpA(lerpA(p.thighL, [-0.9, 0, 0.05], up), [-1.75, 0, 0.1], tuck); p.shinL = lerpA(lerpA(p.shinL, [0.9, 0, 0], up), [2.0, 0, 0], tuck);
+    p.thighL = lerpA(p.thighL, [-0.7, 0, 0.08], land); p.shinL = lerpA(p.shinL, [1.2, 0, 0], land);
+    p.thighR = lerpA(p.thighR, [-0.7, 0, -0.08], land); p.shinR = lerpA(p.shinR, [1.2, 0, 0], land);
+    p.hipsPos = [0, -0.3 * land - 0.1 * tuck, 0];
+    p.spine = [0.5 * tuck + 0.3 * land - 0.2 * up, 0, 0]; p.head = [-0.5 * up * (1 - tuck) + 0.2 * tuck, 0, 0];
+    const armsUp = Math.max(up, 0) * (1 - tuck);
+    p.lT = lerpA(lerpA(p.lT, [0.26, 1.95, 0.05], armsUp), [0.2, 1.05, 0.35], Math.max(tuck, land * 0.6));
+    p.rT = lerpA(lerpA(p.rT, [-0.26, 1.95, 0.05], armsUp), [-0.2, 1.05, 0.35], Math.max(tuck, land * 0.6));
+    return p;
+  }],
+  // a foot high on the wall beside him, the push off it across and up, both hands onto the edge, the pull, a knee on top, up
+  ticTac: [WALL_DUR.ticTac, (t) => {
+    const u = t / WALL_DUR.ticTac;
+    if (u < 0.14) return runFree(u * 5);
+    return keyed([
+      [0.14, runFree(0.7)],
+      [0.3, standFree({ hips: [0.1, -0.35, 0.3], hipsPos: [0, -0.12, 0], thighL: [-1.2, 0, 0.75], shinL: [1.0, 0, 0], thighR: [0.3, 0, -0.1], shinR: [0.6, 0, 0], spine: [0.2, 0.3, 0], lT: [0.5, 1.2, 0.1], rT: [-0.3, 1.5, 0.3] })],
+      [0.46, onEdge(standFree({ hips: [0.05, 0.1, 0], hipsPos: [0, -0.05, -0.05], thighL: [-0.9, 0, 0.1], shinL: [1.3, 0, 0], thighR: [-0.5, 0, -0.1], shinR: [0.9, 0, 0], spine: [0.05, 0, 0], head: [-0.5, 0, 0] }), 1.15, 0.42)],
+      [0.62, onEdge(standFree({ hipsPos: [0, -0.1, 0.02], thighL: [-1.0, 0, 0.12], shinL: [1.5, 0, 0], thighR: [-0.6, 0, -0.12], shinR: [1.2, 0, 0], spine: [0.35, 0, 0], head: [-0.4, 0, 0] }), 0.75, 0.32)],
+      [0.8, onEdge(standFree({ hipsPos: [0, -0.5, 0], thighL: [-1.7, 0, 0.12], shinL: [1.9, 0, 0], thighR: [-1.2, 0, -0.12], shinR: [2.1, 0, 0], spine: [0.6, 0, 0], head: [-0.4, 0, 0] }), 0.08, 0.3, 0.8)],
+      [1, standFree()],
+    ], u);
+  }],
+  // the jump, the arms thrown out and the knees up; onto the wall: the hands on its edge, the feet on its face under him; the pull, over the top, up
+  catLeap: [WALL_DUR.catLeap, (t) => {
+    const u = t / WALL_DUR.catLeap;
+    if (u < 0.16) return runFree(u * 5);
+    return keyed([
+      [0.16, runFree(0.8)],
+      [0.33, standFree({ hips: [0.25, 0, 0], hipsPos: [0, 0.05, 0], thighL: [-1.3, 0, 0.08], shinL: [1.5, 0, 0], thighR: [-1.0, 0, -0.08], shinR: [1.3, 0, 0], spine: [0.15, 0, 0], head: [-0.3, 0, 0], lT: [0.24, 1.75, 0.5], rT: [-0.24, 1.75, 0.5] })],
+      [0.48, onEdge(standFree({ hips: [-0.15, 0, 0], hipsPos: [0, -0.32, -0.28], thighL: [-1.55, 0, 0.12], shinL: [1.35, 0, 0], thighR: [-1.3, 0, -0.12], shinR: [1.2, 0, 0], spine: [0.1, 0, 0], head: [-0.45, 0, 0] }), 1.2, 0.38)],
+      [0.6, onEdge(standFree({ hips: [-0.05, 0, 0], hipsPos: [0, -0.2, -0.2], thighL: [-1.4, 0, 0.12], shinL: [1.5, 0, 0], thighR: [-1.0, 0, -0.12], shinR: [1.3, 0, 0], spine: [0.25, 0, 0], head: [-0.4, 0, 0] }), 1.15, 0.38)],
+      [0.8, onEdge(standFree({ hipsPos: [0, -0.5, 0], thighL: [-1.7, 0, 0.12], shinL: [1.9, 0, 0], thighR: [-1.2, 0, -0.12], shinR: [2.1, 0, 0], spine: [0.6, 0, 0], head: [-0.4, 0, 0] }), 0.08, 0.3, 0.8)],
+      [1, standFree()],
+    ], u);
+  }],
+};
+export const WALL_CLIP = Object.fromEntries(Object.keys(WALL_CLIPS).map((k) => [k, 1]));
 /** The hand-to-hand clips: [duration, pose(t, u)]. */
 const MELEE_CLIPS = {
   guard: [1.2, (t, u) => boxGuard(pose0(), TAU * u)],
@@ -2543,6 +2617,8 @@ const MELEE_CLIPS = {
   getUp: [REACT.getUp.dur, (t) => keyed(GETUP_K, t)],
   ...CLOSE_CLIPS,
   ...MARTIAL_CLIPS,
+  // (the parkour wall moves ride with them: clips played once, the hands free)
+  ...WALL_CLIPS,
 };
 export const MELEE_CLIP = Object.fromEntries(Object.keys(MELEE_CLIPS).map((k) => [k, 1]));
 const MELEE_LOOP = { guard: 1, clinch: 1, clinch_d: 1, downed: 1, pinHold: 1, pinned: 1, pinnedFront: 1, ginga: 1, horseStance: 1 };
@@ -2553,6 +2629,7 @@ const MELEE_LABELS = {
   clinch_d: 'Clinch (held)', hipThrow_d: 'Hip throw (thrown)', shoulderThrow_d: 'Shoulder throw (thrown)', footSweep_d: 'Foot sweep (swept)',
   // (ai/closeCombat.js)
   ...Object.fromEntries(Object.entries(CLOSE).map(([k, v]) => [k, v.label])), ...Object.fromEntries(Object.entries(CLOSE_REACT).map(([k, v]) => [k, v.label])),
+  wallRun: 'Wall run (the wall on his left)', wallRunR: 'Wall run (the wall on his right)', wallFlip: 'Wall flip', ticTac: 'Tic-tac (off a wall up to a ledge)', catLeap: 'Cat leap (to a ledge, the climb-up)',
   wristLock_d: 'Wrist lock (disarmed)', holsterStrip_d: 'Holster stripped', tackle_d: 'Tackled', doubleLeg_d: 'Taken down (double-leg)', pin_d: 'Pinned (pinned down)', turnOver_d: 'Turned over', pinHold: 'Holding him down',
 };
 /** Unarmed (weapon 'fists'): what each clip becomes (the rest: the empty-handed versions). */

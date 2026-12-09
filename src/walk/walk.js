@@ -60,6 +60,8 @@ import { startThrown, startFlung, stepThrown, THROW_FLIGHT } from '../ai/thrown.
 import { CLOSE, resolveClose, playerClose, playerCounter } from '../ai/closeCombat.js';
 import { landClose, nearestLoose, takeLoose, kickLoose, dropLoose } from '../sim/closeCombat.js';
 import { playerMartial } from '../ai/martialArts.js';
+import { planWall, startWall, stepWall, wallEye, WALL } from '../ai/wallMoves.js';
+import { wallGrip } from '../sim/wallMoves.js';
 import { thrownHost, thrownImpact } from '../sim/thrown.js';
 import { peekOptions } from '../ai/peek.js';
 import { lightSource, TORCH_T } from '../ai/flashlight.js';
@@ -2614,6 +2616,8 @@ export class Walkthrough {
   parkour() {
     const dir = [-Math.sin(this.yaw), -Math.cos(this.yaw)];
     if (this.ropeStart(null)) return true; // a rope's top right here
+    // at a run: the wall moves (ai/wallMoves.js), where a wall and the ground ahead give one
+    if ((this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')) && this.wallStart(dir)) return true;
     const geo = probe((x, y, z) => this.solidAt(x, y, z), [this.pos.x, this.pos.y, this.pos.z], dir, { range: 1.4 });
     if (!geo) return false;
     // a drop too deep to jump: a rope rigged at the edge, down it (as the soldiers rappel)
@@ -2634,6 +2638,31 @@ export class Walkthrough {
       for (let k = 0; k < (wire.kind === 'razor' ? 3 : 2); k++) (w.playerHits ??= []).push({ zone: k ? 'legs' : 'arms', time: w.time, from: [this.pos.x, this.pos.y + 1, this.pos.z], weapon: 'wire' });
       this.say(wire.kind === 'razor' ? 'Razor wire: it cuts you to pieces as you drag yourself over' : 'Barbed wire: it snags and tears you as you get over', 2.5);
     }
+    return true;
+  }
+  /**
+   * The parkour wall moves (ai/wallMoves.js; PLAN3 FB), Space at a run (Shift): a wall beside you: a
+   * wall run along it (over a gap ahead, or just along it); a gap with a wall's edge beyond: the cat
+   * leap; a ledge too high to climb with a wall beside it: the tic-tac; a wall too high to climb (or
+   * any wall with S held): the wall flip. Whether it works: your speed, the wall's grip (its
+   * material, wet), what you have learnt; when it does not you fall as a body.
+   */
+  wallStart(dir) {
+    const sim = this.hooks.getSim?.(), w = sim?.world;
+    if (!w || this.health < 45) return false;
+    const me = { p: [this.pos.x, this.pos.y, this.pos.z], health: this.health, handling: this.handling(), skill: this.me?.skill ?? 'regular', skills: this.me?.skills, name: 'you' };
+    const solid = (x, y, z) => this.solidAt(x, y, z);
+    const env = { mu: (x, y, z) => wallGrip(sim, x, y, z) };
+    const speed = 5;
+    let P = this.keys.has('KeyS') ? null : planWall(solid, me, me.p, dir, speed, env, { free: true });
+    if (!P) {
+      const F = planWall(solid, me, me.p, dir, speed, env, { want: 'wallFlip' });
+      if (F && (this.keys.has('KeyS') || F.geo.h > 2.3)) P = F;
+    }
+    if (!P) return false;
+    const W = startWall(me, P, dir, w.time, Math.random);
+    this.trav = { wall: true, kind: P.kind, me, W, yaw0: this.yaw, t: 0, dur: P.dur };
+    this.say(`${WALL[P.kind].label}${P.odds < 0.5 ? ` – ${P.why || 'a long shot'}` : ''}`, 1.2);
     return true;
   }
   /**
@@ -2903,6 +2932,27 @@ export class Walkthrough {
         this.trav = null;
         bodyLanding(sim, { p: [this.pos.x, this.pos.y, this.pos.z], name: 'you' }, { speed: T.kind === 'diveProne' ? 3.2 : 2.4, roll: true, name: 'your roll' });
         if (T.kind === 'diveProne') this.crawl = true; // (down flat: the crawl's eye height, as the dip ends)
+      }
+    } else if (this.trav?.wall) {
+      // a wall move under way (ai/wallMoves.js): carried along its path, the flip's half turn with it
+      const T = this.trav, me = T.me, W = T.W;
+      const st = stepWall(me, dt);
+      this.pos.set(me.p[0], me.p[1], me.p[2]);
+      this.yaw = T.yaw0 + (me.yaw - W.yaw);
+      dip = wallEye(T.kind, Math.min(1, W.t / W.dur), W.geo).dip;
+      moving = 1;
+      if (st === 'done') {
+        this.trav = null;
+        this.pos.y = this.floorAt(this.pos.x, this.pos.z, this.pos.y + 0.45);
+        bodyLanding(sim, { p: [this.pos.x, this.pos.y, this.pos.z], name: 'you' }, { height: T.kind === 'wallFlip' ? 1.1 : 0.6, name: 'your landing' });
+      } else if (st === 'fail') {
+        // the foot slipped, the hands missed: down as a body (ai/thrown.js), as the men fall
+        this.trav = null;
+        const v = W.v ?? [0, 0, 0], a = W.away ?? [0, 0];
+        const b = { p: [this.pos.x, this.pos.y, this.pos.z], health: this.health, yaw: this.yaw };
+        startFlung(b, { v: [v[0] * 0.6 + a[0] * 1.2, Math.min(1.5, v[1] * 0.5), v[2] * 0.6 + a[1] * 1.2], cause: 'fall', stun: 1.5, spin: 2.2, tilt: -0.5 }, sim.world.time);
+        this.thrownMe = b;
+        this.say(`${WALL[T.kind].label}: ${W.why} – you fall`, 2);
       }
     } else if (this.trav) {
       // a vault, a climb or a drop under way: carried along its path (ai/parkour.js)

@@ -1147,7 +1147,7 @@ export class EnemyRenderer {
     } else if (e.dead) name = 'die';
     // afloat in a gravity zone (sim/zoneBodies.js): treading the air as he drifts, pulling himself along a hold
     else if (e.zoneFloat && !sq) name = e.zoneFloat.hold ? 'swim' : 'treadWater';
-    else if ((e.heliCrew != null || e.climber || e.actor || e.throwPair || e.fightPair || e.clothWalk || e.catapultCrew || e.actTask) && e.guardCtl && e.anim) {
+    else if ((e.heliCrew != null || e.climber || e.actor || e.throwPair || e.fightPair || e.wallRunner || e.clothWalk || e.catapultCrew || e.actTask) && e.guardCtl && e.anim) {
       // aboard a helicopter or on its cable (ai/helicopter.js): seated, at the door gun, kneeling in the door, roping
       name = e.anim;
       if (!f.A?.clips?.[name]) name = { kneelAim: 'crouchAim', kneelShoot: 'crouchShoot' }[name] ?? name; // (a figure without the kneeling clips)
@@ -1257,8 +1257,12 @@ export class EnemyRenderer {
         f.rollT = e.animT;
         f.play(name, { restart: true, fade: 0.12, speed: f.A.clips[name].duration / e.trav.dur });
       }
-    } else if (ONCE[f.shown] && f.shown !== 'die' && f.current?.isRunning() && !((sq || e.fightPair) && ONCE[name] && e.animT !== f.animT) && !e.dead) {
+    } else if (ONCE[f.shown] && f.shown !== 'die' && f.current?.isRunning() && !((sq || e.fightPair || e.wallRunner) && ONCE[name] && e.animT !== f.animT) && !e.dead) {
       // let a draw, a throw or a radio call finish
+    } else if (e.wallRunner && ONCE[name] && e.animT !== f.animT) {
+      // (a course's runner, sim/wallMoves.js: his wall move's clip over the time the move takes him)
+      f.animT = e.animT;
+      f.play(name, { restart: true, fade: 0.1, speed: e.animDur > 0 ? f.A.clips[name].duration / e.animDur : 1 });
     } else if ((sq || e.fightPair) && ONCE[name] && e.animT !== f.animT) {
       // (a squad's man, a fight pair's: each move he starts played from its start, one after another: sim/closeCombat.js)
       f.animT = e.animT;
