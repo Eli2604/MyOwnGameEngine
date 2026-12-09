@@ -44,11 +44,12 @@ export const BODIES = {
   horizon: 2.5, // s: and this far ahead in time
 };
 
-const SKIP_PAIR = ['clinchedBy', 'carry', 'carrying', 'carriedBy', 'dragging', 'draggedBy', 'partner'];
+const SKIP_PAIR = ['clinchedBy', 'pinning', 'pinnedBy', 'carry', 'carrying', 'carriedBy', 'dragging', 'draggedBy', 'partner'];
 /** Two whose closeness is meant: a clinch, a throw pair, one carrying or dragging the other, a rider and his mount. */
 export function meantClose(a, b) {
   for (const k of SKIP_PAIR) if ((a[k] && a[k] === b) || (b[k] && b[k] === a)) return true;
-  if (a.throwPair && b.throwPair && a.objIndex === b.objIndex) return true; // (a sparring pair: the two of one object, models/throwPair.js)
+  if (a.throwPair && b.throwPair && a.objIndex === b.objIndex) return true;
+  if (a.fightPair && b.fightPair && a.objIndex === b.objIndex) return true; // (a fight pair: sim/closeCombat.js, models/fightPair.js) // (a sparring pair: the two of one object, models/throwPair.js)
   if (a.mount === b || b.mount === a || a.rider === b || b.rider === a) return true;
   return false;
 }

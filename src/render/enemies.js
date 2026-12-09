@@ -28,6 +28,7 @@ import { zonePhysics } from '../sim/timeZones.js';
 import { FigureRagdoll, RAGDOLLS, applyBones, simBones } from '../operator/ragdoll.js';
 import { FigurePool } from './figurePool.js';
 import { bareAssets, stripKit } from './bareFigure.js';
+import { showHeld } from './closeCombat.js';
 import { CrowdFigures, CROWD_FIG, CROWD_ASTRIDE, figureLook, seedOf } from './crowdFigures.js';
 import { teamLooks } from '../ai/friendlyFire.js';
 import { BOARD, SIT_DUCK, ALIGHT } from '../sim/occupants.js';
@@ -1082,7 +1083,7 @@ export class EnemyRenderer {
     } else if (e.dead) name = 'die';
     // afloat in a gravity zone (sim/zoneBodies.js): treading the air as he drifts, pulling himself along a hold
     else if (e.zoneFloat && !sq) name = e.zoneFloat.hold ? 'swim' : 'treadWater';
-    else if ((e.heliCrew != null || e.climber || e.actor || e.throwPair || e.catapultCrew || e.actTask) && e.guardCtl && e.anim) {
+    else if ((e.heliCrew != null || e.climber || e.actor || e.throwPair || e.fightPair || e.catapultCrew || e.actTask) && e.guardCtl && e.anim) {
       // aboard a helicopter or on its cable (ai/helicopter.js): seated, at the door gun, kneeling in the door, roping
       name = e.anim;
       if (!f.A?.clips?.[name]) name = { kneelAim: 'crouchAim', kneelShoot: 'crouchShoot' }[name] ?? name; // (a figure without the kneeling clips)
@@ -1224,6 +1225,7 @@ export class EnemyRenderer {
     }
     // a civilian's hands are empty (not up for a fight)
     if (e.civilian && f.weapon === 'fists') f.weapon = 'none';
+    showHeld(f, e); // (a knife or a pistol the close-combat code has him hold: render/closeCombat.js)
     f.setGear({ thermal: !!e.thermal, light: e.lightSrc !== undefined ? !!e.lightOn && e.lightSrc === 'weapon' : !!e.light, rope: carriesCoil(e), mask: !!e.maskOn });
     if (e.aimAt) f.droneTarget = new THREE.Vector3(e.aimAt[0], e.aimAt[1], e.aimAt[2]);
     f.droneGoal = e.droneGoal ? new THREE.Vector3(e.droneGoal[0], e.droneGoal[1], e.droneGoal[2]) : null;

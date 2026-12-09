@@ -92,7 +92,7 @@ export function dropMag(w, p, v = [0, 0, 0], gun = 'rifle', rounds = 0, o = {}) 
 }
 
 /** Is it solid at p (the voxels; a world without a grid: the ground at floorY)? and what. */
-function solidAt(w, x, y, z) {
+export function solidAt(w, x, y, z) {
   if (!w.size || !w.voxelAt) return y <= (w.floorY ?? 0) ? { hard: !!w.floorHard, mat: w.floorHard ? 'concrete' : 'soil' } : null;
   if (y < 0) return { hard: false, mat: 'soil' };
   const i = w.voxelAt(x, y, z);

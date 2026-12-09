@@ -125,6 +125,7 @@
         <ul>
           <li>Behind a guard who has not seen you: <kbd data-action="punch">G</kbd> is a silent takedown (<a href="#squadRange">the squad range</a>).</li>
           <li><kbd data-action="throw">B</kbd> throws the man in front of you (<a href="#dojo">the dojo yard</a>).</li>
+          <li>Close combat beyond the blow (<a href="#fightYard">the fight yard</a>): <kbd>Shift</kbd>+<kbd data-action="punch">G</kbd> takes the knife or pistol out of his hand (a wrist lock close in puts it in yours, a blow to the forearm drops it, a kick from further sends it flying) or strips his holster; <kbd>Shift</kbd>+<kbd data-action="kick">V</kbd> a push kick to make room (a weapon at your feet: kicked away across the floor); <kbd>Shift</kbd>+<kbd data-action="throw">B</kbd> a tackle (a double-leg close in). On a man down <kbd data-action="kick">V</kbd> stomps, <kbd data-action="throw">B</kbd> pins him and again turns him over. As his move comes at you, the same key counters it: <kbd data-action="punch">G</kbd> a wrist escape, <kbd data-action="kick">V</kbd> the kick caught, <kbd data-action="throw">B</kbd> a sprawl or a hip block. A knife you take: <kbd data-action="punch">G</kbd> stabs; a pistol: <kbd>7</kbd>. <kbd data-action="interact">E</kbd> picks a weapon up off the floor.</li>
           <li>Hyper-focus, <kbd data-action="focus">P</kbd> held: time slows round you and you see the enemy through cover, as long as your reserve lasts (<a href="#k9">K9</a>).</li>
           <li>Talking: <kbd data-action="interact">E</kbd> by someone; <kbd>1</kbd>–<kbd>9</kbd> picks a reply, <kbd>Esc</kbd> walks away (<a href="#editor-story">conversations</a>).</li>
         </ul>
@@ -592,6 +593,18 @@
         <div class="links"><a href="./?project=dojo">Watch</a><a href="./?project=dojo&amp;walk=1">Walk in</a><a href="./showcase.html#dojo">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">ai/thrown.js · sim/thrown.js · models/throwPair.js · operator/ragdoll.js</p>
+      </article>
+      <article class="topic" id="fightYard">
+        <h3>Fight yard: disarms, kicks and takedowns</h3>
+        <p class="lede">Five pairs fight bout after bout with the moves beyond the blow: disarms, push kicks and stomps, tackles and takedowns, pins and the turn-over, and the counters to each. Walk in and fight one yourself.</p>
+        <h4>What you’ll see</h4>
+        <p>A man with a knife and one who takes it off him: a wrist lock puts it in his own hand and he uses it; a blow to the forearm drops it, a kick sends it skidding across the sand, to be picked up or kicked away. A pistol held on a man at arm's length, struck or kicked out of the hand; the one who gets it holds it on the other. A pistol stripped from its holster. Two kickers: push kicks to keep the other off, front and round kicks, a kick caught and the standing leg swept, a stomp on the man down. Two grapplers, the second 25 kg heavier: tackles met by the sprawl, throws by the hip block, the man taken down pinned and turned over onto his front, getting out from under. Each exchange is won by skill (the skill tree, experience), strength (weight, fitness, an arm hurt) and balance (the centre of mass over the stance: a man on one leg mid-kick or leaning into a throw goes easiest). The man taken down goes as a body with the drive of it, hurt as the anatomy has it.</p>
+        <h4>How to try it</h4>
+        <p class="keys">Walk in. <kbd>Shift</kbd>+<kbd data-action="punch">G</kbd> disarm, <kbd data-action="kick">V</kbd> kick (a man down: stomp), <kbd>Shift</kbd>+<kbd data-action="kick">V</kbd> push kick, <kbd data-action="throw">B</kbd> throw (a man down: pin, then turn over), <kbd>Shift</kbd>+<kbd data-action="throw">B</kbd> tackle; the same key as his move comes counters it; <kbd data-action="interact">E</kbd> picks up a weapon on the floor; a knife taken: <kbd data-action="punch">G</kbd> stabs, a pistol: <kbd>7</kbd>.</p>
+        <h4>Open it</h4>
+        <div class="links"><a href="./?project=fightYard">Watch</a><a href="./?project=fightYard&amp;walk=1">Walk in</a><a href="./showcase.html#fightYard">Its card in the showcase</a></div>
+        <h4>Source files</h4>
+        <p class="src">ai/closeCombat.js · sim/closeCombat.js · models/fightPair.js · operator/rig.js · render/closeCombat.js · walk/walk.js</p>
       </article>
       <article class="topic" id="ambushValley">
         <h3>Ambush in the valley</h3>

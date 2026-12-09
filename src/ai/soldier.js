@@ -26,6 +26,7 @@ import { recoilSpec } from './recoil.js';
 import { EXPERIENCE, nerveOf } from './experience.js';
 import { applyKit, PRIMARY, SIDEARM } from './loadout.js';
 import { FIGHT_D, pickMelee, startMelee, resolveMelee, applyMelee, defendAgainst } from './melee.js';
+import { CLOSE as CLOSE_MOVES, pickClose, startClose, resolveClose, applyClose, counterFor, meleeCountered, giveTo, isDown } from './closeCombat.js';
 import { reloadPlan, phasesCrossed } from './weaponState.js';
 import { swayState, sniperReady, afterShot, heartRateOf, stanceOf, holdMaxOf } from './sway.js';
 import { simRandom } from '../sim/rng.js';
@@ -329,11 +330,44 @@ export const HAND_RANGE = 9;
 function handFight(sq, m, h, d, dt) {
   const t = sq.time;
   sq.face(m, h.p, dt, 8);
+  // a close move of his landing (ai/closeCombat.js: a disarm, a push kick, a stomp, a takedown, a pin)
+  if (m.ccAt != null) {
+    if (t >= m.ccAt) {
+      const kind = m.ccKind;
+      m.ccAt = null;
+      const dd = Math.hypot(h.p[0] - m.p[0], h.p[2] - m.p[2]);
+      if (kind === 'kickAway') {
+        const it = sq.host.looseNear?.(m, 1.2);
+        if (it) sq.host.kickLoose?.(m, it, [Math.sin(m.yaw ?? 0), Math.cos(m.yaw ?? 0)]);
+      } else {
+        const R = CLOSE_MOVES[kind].reach;
+        const res = resolveClose(m, h, kind, dd > R[1] + 0.25 ? dd : Math.max(R[0], Math.min(dd, R[1] - 0.01)), { now: t });
+        res.dmg *= skillOf(m).melee;
+        m.lastMelee = res;
+        if (sq.host.close) sq.host.close(m, h, res);
+        else applyClose(m, h, res, t);
+      }
+    } else if (CLOSE_MOVES[m.ccKind]?.rush && d > 0.7) {
+      // (the run-in of a tackle)
+      m.path = [[h.p[0], m.p[1], h.p[2]]];
+      m.pathI = 0;
+      m.moveMode = 'run';
+      return false;
+    }
+    return true;
+  }
   if (m.meleeAt != null) {
     if (t >= m.meleeAt) {
       const kind = m.meleeKind;
       m.meleeAt = null;
       const dd = Math.hypot(h.p[0] - m.p[0], h.p[2] - m.p[2]);
+      // (met by his counter in time: a throw blocked at the hip, a kick caught: ai/closeCombat.js)
+      const ctr = meleeCountered(m, h, kind, { now: t });
+      if (ctr) {
+        if (sq.host.close) sq.host.close(m, h, ctr);
+        else applyClose(m, h, ctr, t);
+        return true;
+      }
       const res = resolveMelee(m, h, kind, dd, { now: t });
       res.dmg *= skillOf(m).melee; // (an old hand hits harder)
       m.lastMelee = res;
@@ -345,7 +379,12 @@ function handFight(sq, m, h, d, dt) {
     return true;
   }
   if (sq.busy(m)) return true;
-  // what is coming his way: a block or a slip
+  // what is coming his way: a counter to it (ai/closeCombat.js), a block or a slip
+  const ctr = counterFor(m, h, t, simRandom, skillOf(m).react);
+  if (ctr) {
+    startClose(m, ctr, t, h);
+    return true;
+  }
   const def = defendAgainst(m, h, t, simRandom, skillOf(m).react);
   if (def) {
     startMelee(m, def, t);
@@ -362,8 +401,26 @@ function handFight(sq, m, h, d, dt) {
     return false; // the squad's move() takes him there
   }
   m.path = null;
+  // a weapon on the floor by him, his man down or not on him: it is his (ai/closeCombat.js giveTo)
+  const it = sq.host.looseNear?.(m, 0.8);
+  if (it && it.rest && sq.host.takeLoose && (isDown(h, t) || d > 1.2)) {
+    const got = sq.host.takeLoose(m, it);
+    if (got) {
+      giveTo(m, got.kind, got.rounds);
+      sq.setAnim(m, 'pickupOne', 1.0 * skillOf(m).reload);
+      return true;
+    }
+  }
   m.meleeCd = (m.meleeCd ?? 0) - dt;
   if (m.meleeCd <= 0) {
+    // what the situation calls for beyond the blow (ai/closeCombat.js: take his weapon, a stomp or a pin on a man
+    // down, a push kick to keep him off, a tackle), else the strikes, the clinch and the throws (ai/melee.js)
+    const c = pickClose(m, h, d, { now: t, loose: !!sq.host.looseNear?.(m, 0.9) });
+    if (c) {
+      startClose(m, c, t, h);
+      m.meleeCd = 0.25 * skillOf(m).react;
+      return true;
+    }
     // (judgement: a poorer fighter now and then throws whatever reaches, not the right move)
     const k = pickMelee(m, h, d, { now: t, judgement: skillOf(m).judgement });
     if (k) {
@@ -437,6 +494,12 @@ function knifeFight(sq, m, h, d, dt) {
     return false; // the squad's move() takes him there
   }
   m.path = null;
+  // a disarm coming at the knife hand: the wrist escape (ai/closeCombat.js)
+  const ctr = counterFor(m, h, t, simRandom, skillOf(m).react);
+  if (ctr && !sq.busy(m)) {
+    startClose(m, ctr, t, h);
+    return true;
+  }
   m.stabCd = (m.stabCd ?? 0) - dt;
   if (m.stabCd <= 0) {
     const K = skillOf(m);
