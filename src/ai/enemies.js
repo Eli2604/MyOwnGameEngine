@@ -1159,7 +1159,10 @@ export class EnemyAI {
           if (s === 'glance') continue;
           if (s) return true;
         }
-        wound(this.sim, e, zone, 'arrow', p, g?.v ?? [0, 0, 1]);
+        // (a bolt, a thrown dagger, hand axe or spear wounds as its kind: sim/wounds.js WEAPONS; his own shield meets it there)
+        const mk = g?.missile && g.missile !== 'arrow' && g.missile !== 'pilum' && g.missile !== 'stone' ? g.missile : 'arrow';
+        const sp = g?.v ? Math.hypot(g.v[0], g.v[1], g.v[2]) : null;
+        wound(this.sim, e, zone, mk, p, g?.v ?? [0, 0, 1], sp ? { v: sp, E: 0.5 * (g.mass ?? 0.065) * sp * sp } : {});
         if (!g?.plain && (zone === 'torso' || zone === 'head')) e.onFire = 10; // the burning rag
         if (!e.formation) e.state = 'flee';
         return true;

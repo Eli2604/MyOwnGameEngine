@@ -1228,6 +1228,7 @@ export function mountRig(root, opts = {}) {
   for (const r of ROLE_KEYS) $('loRole').appendChild(Object.assign(document.createElement('option'), { value: r, textContent: ROLES[r].label }));
   const LO_LABELS = { primary: KIT_PRIMARY, sidearm: SIDEARM, pack: PACK, armour: ARMOUR, radio: RADIO, medkit: MEDKIT, breather: BREATHER };
   for (const [key, F] of Object.entries(KIT_FIELDS)) {
+    if (F.obj) continue; // (the Agent tab's kit: rig/agentPanel.js)
     const lab = document.createElement('label');
     lab.className = 'sl';
     const name = Object.assign(document.createElement('span'), { textContent: F.label.replace(/ \(.*\)$/, '') });
@@ -1293,7 +1294,7 @@ export function mountRig(root, opts = {}) {
     if (document.activeElement !== $('loRole')) $('loRole').value = e.role ?? 'rifleman';
     for (const [k, F] of Object.entries(KIT_FIELDS)) {
       const c = loCtl[k];
-      if (document.activeElement === c) continue;
+      if (!c || document.activeElement === c) continue;
       if (F.bool) c.checked = !!kit[k];
       else c.value = kit[k];
       if (loCtl[k + 'O']) loCtl[k + 'O'].textContent = String(kit[k]);

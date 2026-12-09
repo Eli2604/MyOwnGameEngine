@@ -100,6 +100,7 @@ export function squadFolders(gui, ob, change, rebuild, ctx = {}) {
     field('discipline', () => cur().discipline, (v) => put(i, 'discipline', v));
     f.add(proxy, 'discipline', 0, 1, 0.05).name('Discipline').onFinishChange(after(false));
     for (const [key, F] of Object.entries(KIT_FIELDS)) {
+      if (F.obj) continue; // (the Agent tab's kit: edited in the Rig, rig/agentPanel.js)
       // (a field his kit does not name: its plain value, off / the first / the least)
       field(key, () => cur().kit[key] ?? (F.bool ? false : F.options ? optionsOf(key)[Object.keys(optionsOf(key))[0]] : F.min ?? 0), (v) => put(i, key, v, true));
       const c = F.options ? f.add(proxy, key, optionsOf(key)) : F.bool ? f.add(proxy, key) : f.add(proxy, key, F.min, F.max, F.step);

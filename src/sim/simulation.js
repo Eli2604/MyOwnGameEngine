@@ -106,7 +106,8 @@ import { stepThrowPairs } from './thrown.js';
 import { stepClose, landClose, nearestLoose, takeLoose, kickLoose } from './closeCombat.js';
 import { stepFlung, applyHarm } from './flung.js';
 import { passDrag } from './passThrough.js';
-import { stepFormations } from './formations.js';
+import { stepFormations, loose as looseMissile } from './formations.js';
+import { shieldStrike, HAND_WEAPONS } from '../ai/agentKit.js';
 import { stepBubbles, breathOut, stepBubblePatches } from './waterBody.js';
 import { stepBodyHarm, trySever } from './bodyHarm.js';
 import { stepDulled } from './senses.js';
@@ -2485,6 +2486,17 @@ export class Simulation {
           this.ai.damage(h, 25);
         }
       },
+      // a bolt, an arrow, or a dagger, a hand axe, a spear thrown at h (ai/soldier.js swordFight; PLAN3 EV): the one
+      // projectile of the formations' missiles (sim/formations.js loose), led a little on a moving man
+      loose: (e, h, kind = 'arrow') => {
+        if (!h?.p) return false;
+        const from = [e.p[0], e.p[1] + 1.45, e.p[2]];
+        const spread = { elite: 0.25, veteran: 0.4, regular: 0.6, recruit: 0.9 }[e.skill] ?? 0.6;
+        const to = [h.p[0] + (simRandom() - 0.5) * spread, h.p[1] + 1.2 + (simRandom() - 0.5) * spread * 0.6, h.p[2] + (simRandom() - 0.5) * spread];
+        looseMissile(this, e, from, to, { kind });
+        w.events.push({ type: 'swing', pos: from, blade: kind === 'bolt' || kind === 'arrow' ? 'spear' : kind === 'handAxe' ? 'machete' : kind === 'dagger' ? 'knife' : 'spear', move: 'throw', speed: 12, time: w.time, voice: voiceOf(e) });
+        return true;
+      },
       // a stone thrown to land at `at` (a diversion: ai/military): heard where it lands
       stone: (e, at) => {
         const from = [e.p[0], e.p[1] + 1.6, e.p[2]];
@@ -2512,11 +2524,20 @@ export class Simulation {
         const kind = PRIMARY_KIT[e.kit?.primary]?.sword ?? 'longsword';
         const hp = h?.p;
         if (!hp) return;
-        const parried = h !== pl() && !!PRIMARY_KIT[h.kit?.primary]?.sword && knows(h, 'parry') && !h.slashAt && simRandom() < 0.3 + 0.3 * Math.max(0, 1 - (EXPERIENCE[h.skill]?.react ?? 1));
+        // (his shield in the way of a blow he sees coming: ai/agentKit.js shieldStrike, PLAN3 EV; a second blade in his
+        // other hand, learnt (dualWield), parries more often)
+        const reactK = Math.max(0, 1 - (EXPERIENCE[h.skill]?.react ?? 1));
+        const shielded = h !== pl() && h.shield?.kind && !h.slashAt && !!shieldStrike(h, move === 'thrust' ? 'torso' : 'armL', kind, [hp[0] - e.p[0], 0, hp[2] - e.p[2]], { melee: true, rand: simRandom, skillK: 0.8 + reactK });
+        const parried = !shielded && h !== pl() && !!PRIMARY_KIT[h.kit?.primary]?.sword && knows(h, 'parry') && !h.slashAt && simRandom() < 0.3 + 0.3 * reactK + (h.offhand && knows(h, 'dualWield') ? 0.15 : 0);
         // the sound of it by what the edge meets (audio/blades.js): blade on blade rings and scrapes in
         // the bind, on plate it clangs, on lamellar it clacks, into a shield it knocks, into flesh it thuds
         const power = { elite: 1.15, veteran: 1.05, regular: 1, recruit: 0.9 }[e.skill] ?? 1;
-        const target = targetOf(h === pl() ? null : h, move, parried);
+        const target = shielded ? 'shield' : targetOf(h === pl() ? null : h, move, parried);
+        if (shielded) {
+          w.events.push({ type: 'impact', pos: [hp[0], hp[1] + 1.25, hp[2]], ...bladeHit({ blade: kind, target: 'shield', move, speed: edgeSpeed(kind, move, power) * 0.8 }), time: w.time, kind: 'block', target: 'shield' });
+          w.events.push({ type: 'shieldBlock', pos: [hp[0], hp[1] + 1.25, hp[2]], time: w.time, name: h.shield.kind });
+          return;
+        }
         const hit = bladeHit({ blade: kind, target, move, speed: edgeSpeed(kind, move, power) * (target === 'blade' ? 0.6 : 0.8), other: PRIMARY_KIT[h.kit?.primary]?.sword });
         w.events.push({ type: 'impact', pos: [hp[0], hp[1] + (parried ? 1.3 : 1.2), hp[2]], ...hit, time: w.time, kind: parried ? 'parry' : 'slash', target });
         if (parried) {
@@ -2534,9 +2555,12 @@ export class Simulation {
         const seg = move === 'thrust' ? (simRandom() < 0.5 ? 'abdomen' : 'chest') : ['neck', 'upperArmL', 'upperArmR', 'foreArmR', 'thighL', 'thighR'][Math.floor(simRandom() * 6)];
         const at = bladeAt(e, h, seg);
         // (a cut goes where the plates are not; a thrust into the body meets them)
-        wound(this, h, SEGMENT[seg].zone, kind, at.p, at.dir, { underArmour: move !== 'thrust' });
+        // (his layers meet a cut where they cover him: mail, plate pieces; a two-handed weapon held in one hand, his
+        // other arm paralysed, strikes weaker: ai/agentKit.js limbEffects)
+        const oneK = e.limbs && !e.limbs.twoHands && HAND_WEAPONS[e.kit?.primary]?.hands === 2 ? 0.6 : 1;
+        const res = wound(this, h, SEGMENT[seg].zone, kind, at.p, at.dir, { underArmour: move !== 'thrust', noShield: true, dmgK: oneK });
         // a cut through a limb or the neck may take it off (sim/bodyHarm.js: by the blade and the bone)
-        if (move !== 'thrust') trySever(this, h, seg, kind, at.dir, { power: { elite: 1.3, veteran: 1.15, regular: 1, recruit: 0.85 }[e.skill] ?? 1 });
+        if (move !== 'thrust' && !res?.stopped) trySever(this, h, seg, kind, at.dir, { power: { elite: 1.3, veteran: 1.15, regular: 1, recruit: 0.85 }[e.skill] ?? 1 });
       },
       // hand-to-hand (ai/melee.js): a punch, a kick or a throw into you
       melee: (e, h, res) => {

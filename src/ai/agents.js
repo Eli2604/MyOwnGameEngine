@@ -9,6 +9,7 @@ import { presetTree, closeTree, NODES } from './skills.js';
 import { groupTactics } from './crewSkills.js';
 import { normalizeProps } from '../objects/carryProps.js';
 import { normalizeVoice } from '../audio/voice.js';
+import { normalizeGear, normalizeMarks, KIT_EXAMPLES } from './agentKit.js';
 
 /**
  * Agents and squads as designed in the Rig (PLAN3 V). An agent, in the order it is made: its name
@@ -99,6 +100,17 @@ export function normalizeAgent(a = {}) {
     const c = o.looks.cloth ? encodeCloth(normalizeCloth(o.looks.cloth)) : null;
     if (c) o.looks.cloth = c;
     else delete o.looks.cloth;
+    // (the skin's marks the Agent tab placed, ai/agentKit.js: tattoos by a design or a picture, where, how large)
+    const mk = normalizeMarks(o.looks.marks);
+    if (mk) o.looks.marks = mk;
+    else delete o.looks.marks;
+    // (his kit's extras, ai/loadout.js kit.gear: kept compact)
+    if (o.kit?.gear !== undefined) {
+      const G = normalizeGear(o.kit.gear);
+      o.kit = { ...o.kit };
+      if (G) o.kit.gear = G;
+      else delete o.kit.gear;
+    }
     // (his face as sculpted, sim/faceSculpt.js: the Rig's 😀 Face tab; only what differs from the base face)
     const fc = normalizeFace(o.looks.face);
     if (fc) o.looks.face = fc;
@@ -212,6 +224,12 @@ export const AGENT_PRESETS = [
     body: sculptBody('horseArcher'),
   },
   { name: 'Rifleman', kind: 'human', archetype: 'soldier', kit: { primary: 'rifle' }, looks: { ropes: true } },
+  // kitted in the Agent tab (ai/agentKit.js KIT_EXAMPLES, PLAN3 EV): a shield and its painted design, armour layered as
+  // worn, a mantle, headgear, tools, a second blade
+  ...['crusader', 'viking', 'samuraiPair', 'riot', 'miner'].map((k) => {
+    const X = KIT_EXAMPLES[k];
+    return { name: X.name, kind: 'human', archetype: X.archetype, skill: 'veteran', notes: `Kitted in the Agent tab: ${X.name.toLowerCase()}.`, kit: JSON.parse(JSON.stringify(X.kit)), skills: presetTree(X.archetype, 'veteran'), looks: sculptedLooks(X.archetype === 'soldier' ? 'civilian' : X.archetype, X.looks ?? {}), body: sculptBody(X.archetype === 'soldier' ? 'civilian' : X.archetype) };
+  }),
   { name: 'Rex', kind: 'dog', dog: { breed: 'malinois', hunting: 0.9 } },
   { name: 'Alley cat', kind: 'animal', animal: { species: 'cat' } },
   { name: 'Jeep', kind: 'vehicle', vehicle: { type: 'car', paint: '#4a5a3a' } },
