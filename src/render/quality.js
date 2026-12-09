@@ -181,7 +181,7 @@ export const FX_TIERS = {
  *                     simulated), sway (m: past sim it only sways in the wind, undrawn work; past this it is still), points
  *                     (the most cloth points stepped a step: the nearest cloths first, the rest sway), fray (m within which
  *                     a cut's or a tear's loose threads are drawn), holes (the round holes a cloth keeps), normals (frames
- *                     between a simulated cloth's normals: 1 every frame), sub (the solver's small steps a step)
+ *                     between a simulated cloth's normals: 1 every frame), sub (the solver's small steps a step), hz (its steps a second)
  *   dustLayer         dust, sand and snow settled on things (sim/dustLayer.js, render/dustLayer.js; PLAN3 EW): cell m of the
  *                     live layer's grid, hz its steps, near m within which a patch is drawn live (past it baked into the
  *                     material: render/settleCover.js), cells at most a patch, puffs a frame of a lifted cloud's particles
@@ -316,11 +316,11 @@ export const TIER_SECTIONS = {
   hangCloth: {
     // hanging cloth (sim/lines.js stepLines, render/ropes.js; PLAN3 EX): simulated within sim m while the points last, swaying to
     // sway m, still past it; the loose threads of a cut within fray m; the holes a cloth keeps; its normals every n-th frame
-    ultra: { sim: 40, sway: 160, points: 5000, fray: 14, holes: 48, normals: 1, sub: 4 },
-    high: { sim: 26, sway: 110, points: 3000, fray: 9, holes: 32, normals: 1, sub: 3 },
-    medium: { sim: 16, sway: 75, points: 1600, fray: 6, holes: 24, normals: 2, sub: 2 },
-    low: { sim: 10, sway: 45, points: 800, fray: 3, holes: 12, normals: 3, sub: 2 },
-    lowest: { sim: 6, sway: 28, points: 400, fray: 0, holes: 6, normals: 4, sub: 2 },
+    ultra: { sim: 40, sway: 160, points: 5000, fray: 14, holes: 48, normals: 1, sub: 4, hz: 60 },
+    high: { sim: 26, sway: 110, points: 3000, fray: 9, holes: 32, normals: 1, sub: 3, hz: 60 },
+    medium: { sim: 16, sway: 75, points: 1600, fray: 6, holes: 24, normals: 2, sub: 3, hz: 30 },
+    low: { sim: 10, sway: 45, points: 800, fray: 3, holes: 12, normals: 3, sub: 2, hz: 30 },
+    lowest: { sim: 6, sway: 28, points: 400, fray: 0, holes: 6, normals: 4, sub: 2, hz: 20 },
   },
   dustLayer: {
     // the settled layer (sim/dustLayer.js, render/dustLayer.js; PLAN3 EW): cell m of the live layer's grid, hz its steps a second,

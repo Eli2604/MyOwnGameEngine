@@ -108,7 +108,7 @@ export const banner = {
     ];
     const t = Math.min(H * 0.25, W * 0.6);
     const outline = p.tail === 'swallow' ? [[0, 0], [W, 0], [W, H], [W / 2, H - t], [0, H]] : p.tail === 'point' ? [[0, 0], [W, 0], [W, H - t], [W / 2, H], [0, H - t]] : null;
-    const cloths = [{ material: p.material, color: p.color, name: 'the banner', origin: [-W / 2, top, 0.06], u: [1, 0, 0], v: [0, -1, 0], width: W, height: H, spacing: Math.max(0.06, Math.min(0.1, W / 10)), pinTop: 'all', pinStrength: 0, outline, look: { kind: 'banner', device: p.device, color2: p.color2 }, hung: 'bar', draw: false }];
+    const cloths = [{ material: p.material, color: p.color, name: 'the banner', origin: [-W / 2, top, 0.06], u: [1, 0, 0], v: [0, -1, 0], width: W, height: H, spacing: Math.max(0.05, Math.min(0.075, W / 14)), pinTop: 'all', pinStrength: 0, outline, look: { kind: 'banner', device: p.device, color2: p.color2 }, hung: 'bar', draw: false }];
     if (burns(p.material)) clothVoxels(prims, h, [-W / 2, top - H, 0.06 - h * 0.5], [W / 2, top, 0.06 + h * 0.5], p.color);
     return { prims, cloths };
   },
@@ -237,7 +237,7 @@ export const tent = {
     const cols = Math.round(L / sp) + 1;
     for (let i = 0; i < cols; i++) pins.push({ x: (i * L) / (cols - 1), y: wall + slope, kind: 'lacing', strength: 0 }); // (the ridge)
     if (wall > 0.05) for (let i = 0; i < cols; i += 3) for (const y of [wall, wall + 2 * slope]) pins.push({ x: (i * L) / (cols - 1), y, kind: 'guy', strength: 700 }); // (the eaves on their guy lines)
-    const cloths = [{ ...base, name: "the tent's wall", origin: [-L / 2, 0.02, -W / 2], u: [1, 0, 0], v: [0, 0, 1], width: L, height: len, spacing: sp, profile: prof, pins, pinTop: 3, pinStrength: p.stakes, pinBottom: 3, slack: 0.03, calm: true, wall: true, swayK: 0.25 }];
+    const cloths = [{ ...base, name: "the tent's wall", origin: [-L / 2, 0.02, -W / 2], u: [1, 0, 0], v: [0, 0, 1], width: L, height: len, spacing: sp, profile: prof, pins, pinTop: 3, pinKind: 'stake', pinStrength: p.stakes, pinBottom: 3, slack: 0.03, calm: true, wall: true, swayK: 0.25 }];
     // the back gable: laced to the roof along its top, staked along its foot
     const gable = [[W / 2, 0], [W, R - wall], [W, R], [0, R], [0, R - wall]];
     cloths.push({ ...base, name: "the tent's back wall", origin: [-L / 2 + 0.015, R, -W / 2], u: [0, 0, 1], v: [0, -1, 0], width: W, height: R - 0.02, spacing: sp, outline: gable, pinTop: 'shape', pinStrength: 0, pinBottom: 3, pinLeft: 'all', pinRight: 'all', calm: true, wall: true, swayK: 0.25 });

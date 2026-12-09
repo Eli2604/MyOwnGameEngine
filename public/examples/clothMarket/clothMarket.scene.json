@@ -22,7 +22,7 @@
   "weather": {
    "ambient": 19,
    "humidity": 0.5,
-   "windSpeed": 4,
+   "windSpeed": 3,
    "windDir": 25,
    "rain": 0,
    "hail": 0,

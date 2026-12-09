@@ -34,7 +34,7 @@ export const CLOTH_ACT = {
   cut: { dur: 1.25, from: 0.32, to: 0.78, top: 1.9, foot: 0.12, pace: 0, blade: 0.3 }, // the slit: from head height to the ground
   barge: { pace: 0.75, wall: 0.3 },
   again: 2.5, // s: the same cloth is not his business again before
-  tug: { dur: 0.55, back: 0.55, down: 0.35 },
+  tug: { dur: 0.5, back: 0.7, down: 0.6 }, // (a hard haul: past the slack of its pleats)
 };
 /** The blades by what he carries: its length (m), what it is to the cloth. */
 const BLADES = { knife: 0.24, shard: 0.2, longsword: 0.95, katana: 0.72, sword: 0.85 };

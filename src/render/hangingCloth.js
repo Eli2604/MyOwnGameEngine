@@ -285,8 +285,8 @@ export function clothLook(N) {
   if (kind === 'banner') return { material: mat(base, { color: white, map: bannerTexture(N.color, L.color2 ?? '#ffffff', L.device ?? 'plain', (N.cols - 1) * N.dx / ((N.rows - 1) * N.dy)), rough, side }), uv: 'unit' };
   if (kind === 'flag') return { material: mat('fabric', { color: white, map: flagTexture(L.design ?? 'plain', N.color, L.color2 ?? N.color, L.color3 ?? N.color), rough, side }), uv: 'unit' };
   if (kind === 'strips') return { material: mat('plastic', { color: new THREE.Color(N.color).lerp(new THREE.Color('#dfe8ea'), 0.75), rough: 0.18, side, transparent: true, opacity: 0.42, depthWrite: false }), uv: 'm', per: 0.12 };
-  if (kind === 'tarp') return { material: mat('plasticMatte', { color: tint, map: weaveTexture(), rough: 0.5, side, ...relief }), uv: 'm', per: 0.05 };
-  return { material: mat(base, { color: tint, map: weaveTexture(), rough, side, ...relief }), uv: 'm', per: N.material === 'canvas' || kind === 'canvas' ? 0.16 : 0.12 };
+  if (kind === 'tarp') return { material: mat('plasticMatte', { color: tint, map: weaveTexture(), rough: 0.5, side, ...relief }), uv: 'm', per: 0.04 };
+  return { material: mat(base, { color: tint, map: weaveTexture(), rough, side, ...relief }), uv: 'm', per: N.material === 'canvas' || kind === 'canvas' ? 0.07 : 0.05 };
 }
 
 const hash = (k) => {
@@ -405,7 +405,21 @@ export class ClothSheets {
     };
     for (let j = 0; j < rows - 1; j++)
       for (let i = 0; i < cols - 1; i++) {
-        if (N.cell0 && !N.cell0[i + j * (cols - 1)]) continue;
+        if (N.cell0 && !N.cell0[i + j * (cols - 1)]) {
+          // (cut to an outline, a gable, a swallowtail: the cell the outline crosses, three of its corners cloth, is its corner: a slope, not stairs)
+          if (N.shaped) {
+            const a = i + j * cols, b = a + 1, c = a + cols, d = c + 1;
+            const on = (k) => N.w0[k] > 0 || N.pins.has(k);
+            const A = on(a), B2 = on(b), C2 = on(c), D = on(d);
+            if (A + B2 + C2 + D === 3) {
+              if (!D && con(a, b) && con(a, c)) idx.push(a, c, b);
+              else if (!A && con(b, d) && con(c, d)) idx.push(b, c, d);
+              else if (!B2 && con(a, c) && con(c, d)) idx.push(a, c, d);
+              else if (!C2 && con(a, b) && con(b, d)) idx.push(a, d, b);
+            }
+          }
+          continue;
+        }
         const m = cellSides(N, i, j);
         if (m & 16) continue;
         const s = m & 15;

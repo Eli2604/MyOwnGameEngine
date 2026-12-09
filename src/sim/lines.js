@@ -138,7 +138,8 @@ export const LINE_TIERS = tiersOf('lines');
  * Hanging cloth by tier (render/quality.js TIER_SECTIONS.hangCloth): sim (m: simulated within),
  * sway (m: past sim it only sways, past this it is still), points (the most cloth points stepped a
  * step: the nearest first, the rest sway), fray (m: the frayed threads drawn within), holes (a
- * cloth's round holes kept), sub (its small steps a step: fewer, a little more give across it).
+ * cloth's round holes kept), sub (its small steps a step: fewer, a little more give across it), hz (its
+ * steps a second: under the world's, it steps the longer for it).
  */
 export const CLOTH_TIERS = tiersOf('hangCloth');
 /** The steps a cloth takes to settle as it was hung: no pin lets go, nothing rips under load before. */
@@ -501,13 +502,21 @@ function windInto(env, p, out) {
   if (!env.windOn) return out;
   if (env.windAt) return env.windAt(p, out); // (its owner's own: a man's clothes in the wind where he is)
   const w = env.w;
+  let gx = 0, gy = 0, gz = 0, grid = false;
   if (w?.vx) {
     const A = airAt(w, p, env.air);
     if (A.inside) {
-      out[0] = A.vx;
-      out[1] = A.vy;
-      out[2] = A.vz;
-      return out;
+      // (indoors the air's own draughts are all there is)
+      if (env.indoor) {
+        out[0] = A.vx;
+        out[1] = A.vy;
+        out[2] = A.vz;
+        return out;
+      }
+      gx = A.vx;
+      gy = A.vy;
+      gz = A.vz;
+      grid = true;
     }
   }
   const prof = Math.min(1.3, Math.pow(Math.max(p[1] - (env.base ?? 0), 0.05) / 2, 0.2));
@@ -516,6 +525,9 @@ function windInto(env, p, out) {
   const gust = 1 + 0.35 * Math.sin(t * 0.7 + p[0] * 0.13 + p[2] * 0.11) + 0.15 * Math.sin(t * 2.3 + p[0] * 0.9);
   out[0] = env.wind[0] * prof * gust;
   out[2] = env.wind[2] * prof * gust;
+  // (under the sky: the weather's wind at least, as the settled dust and the trees have it: sim/wind.js; where the air's
+  // grid blows harder, a rotor's wash, a blast's wind, a fan, that)
+  if (grid && gx * gx + gy * gy + gz * gz > out[0] * out[0] + out[2] * out[2]) (out[0] = gx), (out[1] = gy), (out[2] = gz);
   return out;
 }
 
@@ -1125,6 +1137,7 @@ function heatAndBreak(N, dt, env) {
   const settling = !isLine && (N._moved ?? 0) <= SETTLE;
   // (the air's heat read at each constraint in turn: a line's every 4th step, a cloth's (many more of them) every 16th)
   const every = isLine ? 3 : 15;
+  const burnt = isLine ? null : N.burnt, burnEnd = isLine ? 0 : N.structEnd + 2 * (N.cols - 1) * (N.rows - 1);
   for (let c = 0; c < N.nc; c++) {
     if (N.broken[c] || N.flag[c] === 2) continue;
     const i3 = a[c * 2] * 3, j3 = a[c * 2 + 1] * 3;
@@ -1139,18 +1152,25 @@ function heatAndBreak(N, dt, env) {
     const hc = N.heat[c];
     if (H.burn && hc > H.burn) N.dmg[c] = Math.min(1, N.dmg[c] + dt * 0.5 * Math.min(3, (hc - H.burn) / 200 + 0.3));
     // cloth: the voxels burnt away under it (sim/cloth.js)
-    if (!isLine && N.burnt && (c & 7) === (N._tick & 7) && c < N.structEnd + 2 * (N.cols - 1) * (N.rows - 1)) {
+    // (each thread asked in turn, twice a second)
+    if (burnt && (c & 31) === (N._tick & 31) && c < burnEnd) {
       const r = N.rest0;
-      if (N.burnt([(r[i3] + r[j3]) / 2, (r[i3 + 1] + r[j3 + 1]) / 2, (r[i3 + 2] + r[j3 + 2]) / 2])) N.dmg[c] = 1;
+      _p[0] = (r[i3] + r[j3]) / 2;
+      _p[1] = (r[i3 + 1] + r[j3 + 1]) / 2;
+      _p[2] = (r[i3 + 2] + r[j3 + 2]) / 2;
+      if (burnt(_p)) N.dmg[c] = 1;
     }
     if (N.dmg[c] >= 1) {
       part(N, c, hc > (H.burn ?? 1e9) ? 'fire' : 'cut');
       continue;
     }
-    if (!(N.strength[c] > 0)) continue;
+    const S = N.strength[c];
+    if (!(S > 0)) continue;
     // (cloth: its load over two steps, a jolt of one step does not rip it; nor while it settles as hung)
     const Tc = isLine ? N.T[c] : 0.5 * (N.T[c] + Tp[c]);
-    const k = Tc / Math.max(1e-6, N.strength[c] * strengthLeft(N, c));
+    // (most bear nothing near their strength: no more asked of them)
+    if (Tc <= S * (1 - N.dmg[c]) * 0.08) continue;
+    const k = Tc / Math.max(1e-6, S * strengthLeft(N, c));
     if (k <= 1 || settling) continue;
     if (!isLine && rips < 3) (part(N, c, 'load'), rips++);
     else if (k > worstK) (worst = c), (worstK = k);
@@ -1430,6 +1450,8 @@ export function envOf(sim) {
     snags: w.lineSnags?.length ? (w.snags?.length ? w.snags.concat(w.lineSnags) : w.lineSnags) : w.snags ?? NONE,
     wind: [Math.cos(rad) * U, 0, Math.sin(rad) * U],
     windOn: U > 0.05 || !!w.vx,
+    indoor: !!w.indoor,
+    base: w.groundLevel ?? 0,
     air: {},
     ambient: w.ambient ?? 20,
     tempAt: hasGrid && w.temp ? (p) => {
@@ -1487,8 +1509,9 @@ export function stepLines(sim, dt) {
       cs.cloths++;
       const stirred = N.stir > 0 || held;
       let lod = stirred ? 'sim' : d > CT.sway ? 'still' : d > CT.sim || N.calm || cs.clothPoints + N.n > CT.points ? 'sway' : 'sim';
-      // (somebody at a cloth that only sways: it is his to part)
-      if (lod === 'sway' && (env.bodies.length || env.boxes.length) && touchedBy(N, env)) (N.stir = STIR), (lod = 'sim');
+      // (somebody at a cloth that only sways: it is his to part, for as long as he is at it and a second more; while
+      // there is room for it: twice the tier's points at most)
+      if (lod === 'sway' && (env.bodies.length || env.boxes.length) && cs.clothPoints + N.n <= 2 * CT.points && ((N.touched = touchedBy(N, env) ? 60 : Math.max(0, (N.touched ?? 0) - 1)) > 0)) lod = 'sim';
       N.lod = lod;
       N.frozen = lod === 'still';
       if (lod !== 'sim') {
@@ -1496,6 +1519,9 @@ export function stepLines(sim, dt) {
         N.sinceStep = 0;
         continue;
       }
+      // (what is simulated counts against the tier's points, whether this step is its turn or not)
+      cs.clothSim++;
+      if (!N.asleep) cs.clothPoints += N.n;
     } else {
       if (d > Tier.far && !held) {
         N.frozen = true;
@@ -1508,7 +1534,9 @@ export function stepLines(sim, dt) {
       }
     }
     N.sinceStep += dt;
-    if (t0 && performance.now() - t0 > Tier.ms && d > 8) {
+    // (a cloth steps at its tier's rate, its time kept: a hand on it, or just cut, every step)
+    if (N.type === 'cloth' && !held && !(N.stir > STIR - 20) && N.sinceStep < 1 / CT.hz - 1e-6) continue;
+    if (t0 && performance.now() - t0 > Tier.ms && d > (N.type === 'cloth' ? 4 : 8)) {
       N.late = true; // (past the budget: next step)
       N.waited = (N.waited ?? 0) + 1;
       if (N.type === 'cloth') cs.clothLate++;
@@ -1520,9 +1548,7 @@ export function stepLines(sim, dt) {
     N.sinceStep = 0;
     if (N.type === 'cloth') {
       if (!N.mesh && !N.subOwn) N.sub = CT.sub;
-      if (N.stir > 0) N.stir--;
-      cs.clothSim++;
-      if (!N.asleep) cs.clothPoints += N.n;
+      if (N.stir > 0) N.stir = Math.max(0, N.stir - Math.max(1, Math.round(step * 60)));
     }
     stepNet(N, step, env);
     if (!N.asleep) awake++;
@@ -1534,10 +1560,18 @@ export function stepLines(sim, dt) {
   }
   w.lineStats = { nets: nets.length, awake, points, ms: t0 ? performance.now() - t0 : 0, ...cs };
 }
-/** Is a body or a vehicle at a net's box (as it last was)? */
+/** Is a body or a vehicle at a net (its box as it last was; a taut cloth, a tent round a man: a point of it within reach of him)? */
 function touchedBy(N, env) {
   const B = boxOf(N);
-  for (const b of env.bodies) if (b.p[0] > B[0] - b.r - 0.3 && b.p[0] < B[3] + b.r + 0.3 && b.p[2] > B[2] - b.r - 0.3 && b.p[2] < B[5] + b.r + 0.3 && b.p[1] < B[4] + 0.1 && b.p[1] + (b.h ?? 1.8) > B[1] - 0.1) return true;
+  for (const b of env.bodies) {
+    if (!(b.p[0] > B[0] - b.r - 0.3 && b.p[0] < B[3] + b.r + 0.3 && b.p[2] > B[2] - b.r - 0.3 && b.p[2] < B[5] + b.r + 0.3 && b.p[1] < B[4] + 0.1 && b.p[1] + (b.h ?? 1.8) > B[1] - 0.1)) continue;
+    if (!N.calm) return true;
+    const R2 = (b.r + 0.3) ** 2, y0 = b.p[1], y1 = b.p[1] + (b.h ?? 1.8), x = N.x;
+    for (let k = 0; k < N.n; k++) {
+      const dx = x[k * 3] - b.p[0], dz = x[k * 3 + 2] - b.p[2];
+      if (dx * dx + dz * dz < R2 && x[k * 3 + 1] > y0 && x[k * 3 + 1] < y1) return true;
+    }
+  }
   for (const b of env.boxes) {
     const R = Math.hypot(b.half[0], b.half[2]) + 0.4;
     if (b.c[0] > B[0] - R && b.c[0] < B[3] + R && b.c[2] > B[2] - R && b.c[2] < B[5] + R && b.c[1] - b.half[1] < B[4] && b.c[1] + b.half[1] > B[1]) return true;

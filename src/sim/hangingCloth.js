@@ -81,7 +81,7 @@ export function addBuiltNets(world, built, toWorld, dirToWorld, owner) {
     const re = Math.max(2, 2 * Math.round((C.rings ?? 4) / 2));
     if (C.profile || full > 1) shapeHang(N, C, toWorld, dirToWorld, full, re, slack);
     if (C.shape) shapeCloth(N, C.shape, C.fold != null ? N.foldRow : null);
-    if (C.outline) shapeCloth(N, null, null, C.outline);
+    if (C.outline) shapeCloth(N, null, null, C.outline), (N.shaped = true);
     if (C.shape || C.outline) sealCloth(N);
     if (C.slits?.length) slitCloth(N, C.slits.map((x) => x * full), C.slitFrom ?? 0);
     // pegged to its line: the top row (or the fold) on the line's points
@@ -117,7 +117,7 @@ export function addBuiltNets(world, built, toWorld, dirToWorld, owner) {
         setPin(N, i + j * N.cols, here(i + j * N.cols), { kind: C.pinKind ?? 'lacing', strength: C.pinStrength ?? 0 });
         break;
       }
-    } else if (C.pinTop) for (let i = 0; i < N.cols; i += C.pinTop === 'all' ? 1 : C.pinTop) setPin(N, i, here(i), { kind: 'ring', strength: C.pinStrength ?? 0 });
+    } else if (C.pinTop) for (let i = 0; i < N.cols; i += C.pinTop === 'all' ? 1 : C.pinTop) setPin(N, i, here(i), { kind: C.pinKind ?? 'ring', strength: C.pinStrength ?? 0 });
     // its other edges: stakes along the foot, a hoist, lashings
     const edge = (n, kf, kind, strength) => {
       if (!n) return;
