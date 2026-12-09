@@ -1175,6 +1175,21 @@
    "bytes": 4584
   },
   {
+   "id": "carMirrors",
+   "title": "Wing mirrors: a car park at the end of the day, and rounds through them",
+   "category": "Other examples",
+   "thumbnail": "carMirrors/thumbnail.svg",
+   "scene": "carMirrors.scene.json",
+   "scenes": [
+    "carMirrors.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A paved car park on a summer evening, the sun low: a red saloon, the luxury SUV, a white van, a green truck and a yellow bus parked in two rows, a pond behind them. Every one has its door mirrors…",
+   "bytes": 6107
+  },
+  {
    "id": "tankDuel",
    "title": "Tanks at war, magicians, fire support (ai/tankCrew.js, ai/magicAI.js, ai/fireSupport.js)",
    "category": "Other examples",

@@ -157,6 +157,13 @@ export const FX_TIERS = {
  *                     a release is drawn as bubbles too (past it only its plume and the patch), patches: how many
  *                     patches on the water are drawn at once (the nearest, ≤ 8), far m past which none is,
  *                     rings: the rings of froth in each (0: a plain fleck of foam)
+ *   reflect           every reflecting surface by distance (render/reflections.js; PLAN3 EQ): live: planar reflections
+ *                     at once (the biggest on the screen), renders: drawn in one frame (the water's mirror one of them), near:
+ *                     m within which (and minPx: pixels across, at least) a surface may have one, res/minRes: its texels a side
+ *                     (px: per pixel it covers), every: frames between its draws in the near, middle and far third, reach: m its
+ *                     scene is drawn out to; the probe (one cube map round the eye): probeRes texels a face, probeNear m within
+ *                     which a surface shows it, probeHz faces drawn a second (probeFaces at most in a frame), probeReach m;
+ *                     envFar: m within which the sky's map shows in it (past it: plain grey)
  *   filmLooks         the film looks, drawn styles and lens effects (cinema/filmStyles.js FILM_LOOK_TIERS,
  *                     render/cinePost.js): the style passes, the depth for outlines, the depth of field's samples,
  *                     the motion blur's kind, how many lights flare, the split screen's resolution
@@ -250,6 +257,16 @@ export const TIER_SECTIONS = {
     low: { near: 25, patches: 4, far: 90, rings: 1 },
     lowest: { near: 15, patches: 2, far: 60, rings: 0 },
   }, // (render/bubbles.js, sim/waterBody.js w.bubbleLod)
+  reflect: {
+    // (a planar reflection is the scene drawn again: on the laptop ~20 ms of draw calls each (the car park, medium), the
+    // probe's face as much at its size: the budget is hard, the draws spread over frames; low and lowest keep one only
+    // for a glass at your face: the shard you hold, your own mirror from the driver's seat)
+    ultra: { live: 3, renders: 2, near: 18, minPx: 20, res: 1024, minRes: 128, px: 1.25, every: [1, 2, 3], reach: 400, probeRes: 128, probeNear: 60, probeHz: 12, probeFaces: 2, probeReach: 100, envFar: 600 },
+    high: { live: 2, renders: 1, near: 12, minPx: 24, res: 512, minRes: 128, px: 1, every: [2, 3, 4], reach: 200, probeRes: 96, probeNear: 45, probeHz: 6, probeFaces: 1, probeReach: 80, envFar: 400 },
+    medium: { live: 1, renders: 1, near: 4, minPx: 80, res: 256, minRes: 64, px: 0.75, every: [3, 4, 6], reach: 60, probeRes: 64, probeNear: 30, probeHz: 2, probeFaces: 1, probeReach: 50, envFar: 250 },
+    low: { live: 1, renders: 1, near: 2, minPx: 150, res: 128, minRes: 64, px: 0.5, every: [4, 6, 8], reach: 40, probeRes: 32, probeNear: 15, probeHz: 1, probeFaces: 1, probeReach: 30, envFar: 150 },
+    lowest: { live: 1, renders: 1, near: 1.5, minPx: 200, res: 128, minRes: 64, px: 0.4, every: [4, 8, 16], reach: 40, probeRes: 0, probeNear: 0, probeHz: 0, probeFaces: 0, probeReach: 0, envFar: 80 },
+  },
   filmLooks: FILM_LOOK_TIERS,
 };
 for (const L of QUALITY_LEVELS) for (const [k, S] of Object.entries(TIER_SECTIONS)) QUALITY_PRESETS[L][k] = S[L];
@@ -454,18 +471,16 @@ export function applyLive(P) {
 }
 
 /**
- * Surveillance by level (render/surveil.js): mirrors drawn as planar reflections (a second render
- * of the scene from the mirrored eye, mirrorRes texels a side, at most `mirrors` of them, the
- * nearest) or, below, a polished surface that shows the sky's light (no extra render); the monitor
+ * Surveillance by level (render/surveil.js) (its flat mirrors: render/reflections.js, TIER_SECTIONS.reflect); the monitor
  * wall's camera feeds rendered feedRes texels wide, feedHz times a second each, feedsPerFrame of
  * them at most in one frame (the rest wait their turn). A convex mirror: the room round it caught
  * in a cube map convexRes texels a side, convexFaces of its six faces drawn again on a
  * convexShare of the frames, while the eye is within convexNear m of it (0: the polished surface only).
  */
 export const SURVEIL_QUALITY = {
-  ultra: { mirror: 'planar', mirrors: 3, mirrorRes: 1024, feedRes: 512, feedHz: 15, feedsPerFrame: 2, convexRes: 256, convexFaces: 2, convexShare: 1, convexNear: 30 },
-  high: { mirror: 'planar', mirrors: 1, mirrorRes: 512, feedRes: 320, feedHz: 8, feedsPerFrame: 1, convexRes: 128, convexFaces: 1, convexShare: 0.5, convexNear: 25 },
-  medium: { mirror: 'planar', mirrors: 1, mirrorRes: 256, feedRes: 256, feedHz: 4, feedsPerFrame: 1, convexRes: 64, convexFaces: 1, convexShare: 0.2, convexNear: 15 },
-  low: { mirror: 'env', mirrors: 0, mirrorRes: 0, feedRes: 160, feedHz: 2, feedsPerFrame: 1, convexRes: 32, convexFaces: 1, convexShare: 0.08, convexNear: 10 },
-  lowest: { mirror: 'env', mirrors: 0, mirrorRes: 0, feedRes: 96, feedHz: 1, feedsPerFrame: 1, convexRes: 0, convexFaces: 0, convexShare: 0, convexNear: 0 },
+  ultra: { feedRes: 512, feedHz: 15, feedsPerFrame: 2, convexRes: 256, convexFaces: 2, convexShare: 1, convexNear: 30 },
+  high: { feedRes: 320, feedHz: 8, feedsPerFrame: 1, convexRes: 128, convexFaces: 1, convexShare: 0.5, convexNear: 25 },
+  medium: { feedRes: 256, feedHz: 4, feedsPerFrame: 1, convexRes: 64, convexFaces: 1, convexShare: 0.2, convexNear: 15 },
+  low: { feedRes: 160, feedHz: 2, feedsPerFrame: 1, convexRes: 32, convexFaces: 1, convexShare: 0.08, convexNear: 10 },
+  lowest: { feedRes: 96, feedHz: 1, feedsPerFrame: 1, convexRes: 0, convexFaces: 0, convexShare: 0, convexNear: 0 },
 };

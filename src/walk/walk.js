@@ -81,6 +81,7 @@ import { spawnCamRound } from '../sim/camRound.js';
 import { ejectCase, dropMag, portOf, pickUpMag as pickMagOffGround } from '../sim/brass.js';
 import { pickShard, shardStab, SHARD_BLADE } from '../sim/glassHurt.js';
 import { ShardMirror, SHARD_HOLD } from '../render/shardMirror.js';
+import { mirrorRayHit, strikeMirror } from '../sim/carMirrors.js';
 import { chordDir } from '../sim/bulletFlight.js';
 import { weatherWind } from '../sim/wind.js';
 import { BALLISTICS } from '../sim/wounds.js';
@@ -1127,6 +1128,22 @@ export class Walkthrough {
     if (this.arm && this.arm.mode === 'reach') return;
     this.arm = { mode: 'swing', t: 0 };
     const v = this.view;
+    // a car's mirror in front of you within reach: struck (sim/carMirrors.js: a helmet's or a handle's blow, ~40 J)
+    {
+      const e0 = this.eyeP ?? v.camera.position;
+      const f = v.camera.getWorldDirection(new THREE.Vector3());
+      let best = null;
+      for (const c of w.cars ?? []) {
+        const h = mirrorRayHit(c, [e0.x, e0.y, e0.z], [f.x, f.y, f.z], 1.6);
+        if (h && (!best || h.t < best.t)) best = { c, ...h };
+      }
+      if (best) {
+        const r = strikeMirror(sim, best.c, best.key, 40, { kind: 'blow', p: best.p, d: [f.x, f.y, f.z] });
+        this.sound.glass?.();
+        w.noises.push({ p: best.p.slice(), loud: 7, time: w.time, kind: 'strike' });
+        return this.say(r?.housing === 'off' ? 'The mirror comes off' : r?.housing === 'hanging' ? 'The mirror smashed: it hangs on its cable' : r?.glass ? `The mirror's glass ${r.glass}` : 'The mirror', 2);
+      }
+    }
     const rect = v.renderer.domElement.getBoundingClientRect();
     const hit = v.pick(rect.left + rect.width / 2, rect.top + rect.height / 2);
     if (!hit || hit.voxel < 0) return;
@@ -2823,11 +2840,10 @@ export class Walkthrough {
       cam.rotation.z = -lean.out * 0.35;
     }
     // the shard held out round the corner: a real mirror (render/shardMirror.js), the scene drawn
-    // from your eye mirrored in it (its texels the tier's mirrors': render/quality.js SURVEIL_QUALITY)
+    // from your eye mirrored in it (one of the view's reflecting surfaces: render/reflections.js)
     if (this.mirrorShard || this.shardMirror) {
-      this.shardMirror ??= new ShardMirror(cam);
-      const res = Math.max(128, this.view.surveilR?.tier?.mirrorRes || 0);
-      this.shardMirror.update(this.mirrorShard && !this.third ? (lean.shard ?? 0) - lean.out : 0, this.mirrorShard?.size ?? 0.08, Math.min(512, res));
+      this.shardMirror ??= new ShardMirror(cam, this.view.reflections ?? null);
+      this.shardMirror.update(this.mirrorShard && !this.third ? (lean.shard ?? 0) - lean.out : 0, this.mirrorShard?.size ?? 0.08, 256);
     }
     // where your eyes are (walk/viewMode.js): what you breathe, reach, light and shoot from, whichever view
     (this.eyeP ??= new THREE.Vector3()).copy(cam.position);

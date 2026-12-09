@@ -1,4 +1,5 @@
 import { carRot, carToWorld } from './carPhysics.js';
+import { hasMirrors, mirrorsOf, mirrorTorn } from './carMirrors.js';
 
 /**
  * What a crash does to a vehicle's shape (sim/suvParts.js crashDamage calls recordCrush): its
@@ -261,7 +262,11 @@ export function tearOff(c, { d, dir = 1, u0 = 0, lat = 0, nOut = null, detachPar
       if (!torn.includes(id)) torn.push(id);
     } else add(id, 'bumper');
   }
-  if (d >= T.mirror && c.spec?.dyn === 'multibody') add('mirror' + sideL, 'mirror');
+  // a door mirror (sim/carMirrors.js: the drawn one gone from the car, the piece flung on with it)
+  if (d >= T.mirror && hasMirrors(c) && mirrorsOf(c)[sideL]?.housing !== 'off') {
+    add('mirror' + sideL, 'mirror');
+    mirrorTorn(c, sideL);
+  }
   if (front && d >= T.bonnet && detachPart) {
     const rec = detachPart('bonnet');
     if (rec) {

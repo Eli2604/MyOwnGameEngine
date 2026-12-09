@@ -276,12 +276,13 @@ export function shatterScreen(m, c) {
   return out;
 }
 
-/** The web of cracks (u, v of the impact: 0..1, v down the canvas), as a texture: radial cracks, rings, crazing at the middle. */
-function webTexture(cu, cv, aspect, seed) {
+/** The web of cracks (u, v of the impact: 0..1, v down the canvas), as a texture: radial cracks, rings, crazing at the middle; size: its texels across (a car's mirror's: fewer). */
+export function webTexture(cu, cv, aspect, seed, size = 1024) {
   if (typeof document === 'undefined') return null;
   let s = (seed % 2147483646) + 1;
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const NWd = 1024, NHt = Math.round(1024 / Math.max(1, aspect));
+  const NWd = size, NHt = Math.round(size / Math.max(1, aspect));
+  const k1 = size / 1024; // (lengths and widths at its size)
   const cv2 = document.createElement('canvas');
   cv2.width = NWd;
   cv2.height = NHt;
@@ -299,6 +300,7 @@ function webTexture(cu, cv, aspect, seed) {
   g.fillStyle = halo;
   g.fillRect(0, 0, NWd, NHt);
   const line = (pts, wdt, a) => {
+    wdt = Math.max(0.8, wdt * k1);
     g.lineWidth = wdt;
     g.strokeStyle = `rgba(250,252,255,${a})`;
     g.beginPath();
@@ -320,8 +322,8 @@ function webTexture(cu, cv, aspect, seed) {
     const steps = 18 + Math.floor(rnd() * 30);
     for (let t = 0; t < steps; t++) {
       a += (rnd() - 0.5) * 0.3;
-      x += Math.cos(a) * 26;
-      y += Math.sin(a) * 26;
+      x += Math.cos(a) * 26 * k1;
+      y += Math.sin(a) * 26 * k1;
       pts.push([x, y]);
       if (rnd() < 0.05) {
         // a branch
@@ -329,8 +331,8 @@ function webTexture(cu, cv, aspect, seed) {
         const br = [[bx, by]];
         for (let q = 0; q < 8; q++) {
           b += (rnd() - 0.5) * 0.4;
-          bx += Math.cos(b) * 22;
-          by += Math.sin(b) * 22;
+          bx += Math.cos(b) * 22 * k1;
+          by += Math.sin(b) * 22 * k1;
           br.push([bx, by]);
         }
         line(br, 3, 0.85);
@@ -340,7 +342,7 @@ function webTexture(cu, cv, aspect, seed) {
     line(pts, 5 - Math.min(2, steps / 30), 0.95);
   }
   // the rings: concentric cracks between the rays, closer near the middle
-  for (let r = 14; r < NWd * 0.45; r *= 1.28 + rnd() * 0.15) {
+  for (let r = 14 * k1; r < NWd * 0.45; r *= 1.28 + rnd() * 0.15) {
     for (let k = 0; k < rays; k++) {
       if (rnd() < 0.25) continue;
       const a0 = (k / rays) * Math.PI * 2, a1 = ((k + 1) / rays) * Math.PI * 2;
@@ -350,9 +352,9 @@ function webTexture(cu, cv, aspect, seed) {
   }
   // the crazing at the middle: fine cracks every way
   for (let k = 0; k < 160; k++) {
-    const a = rnd() * Math.PI * 2, r = rnd() ** 1.5 * 70;
+    const a = rnd() * Math.PI * 2, r = rnd() ** 1.5 * 70 * k1;
     const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r, b = rnd() * Math.PI;
-    line([[x, y], [x + Math.cos(b) * 14, y + Math.sin(b) * 14]], 1.6, 0.85);
+    line([[x, y], [x + Math.cos(b) * 14 * k1, y + Math.sin(b) * 14 * k1]], 1.6, 0.85);
   }
   const t = new THREE.CanvasTexture(cv2);
   t.colorSpace = THREE.SRGBColorSpace;

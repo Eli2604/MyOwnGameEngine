@@ -3,6 +3,7 @@ import { carShapeOf } from './carShape.js';
 import { SHARD_KINDS, MAX_SHARDS } from './windows.js';
 import { impact } from './impact.js';
 import { simRandom } from './rng.js';
+import { crashMirrors } from './carMirrors.js';
 
 /**
  * A vehicle's glass in a crash (sim/occupants.js crashWatch, after sim/suvParts.js crashDamage).
@@ -74,8 +75,8 @@ const wdir = (c, l) => {
 let seed = 12345;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
-/** n pieces of glass of kind K from points pick(), flung with vel(); into w.shards (the oldest lying ones make room). */
-function spray(w, n, K, pick, vel, { kind = K.kind, size = K.size } = {}) {
+/** n pieces of glass of kind K from points pick(), flung with vel(); into w.shards (the oldest lying ones make room). The cars' mirrors' too (sim/carMirrors.js). */
+export function spray(w, n, K, pick, vel, { kind = K.kind, size = K.size } = {}) {
   const S = (w.shards ??= []);
   for (let j = 0; j < n; j++) {
     if (S.length >= MAX_SHARDS) {
@@ -92,7 +93,8 @@ function spray(w, n, K, pick, vel, { kind = K.kind, size = K.size } = {}) {
   w.windowsVersion = (w.windowsVersion ?? 0) + 1;
 }
 
-const sound = (sim, pos, v, mass, name) =>
+/** A pane breaking, heard (sim/impact.js 'shatter'): also the cars' mirrors' (sim/carMirrors.js). */
+export const glassSound = (sim, pos, v, mass, name) =>
   impact(sim, { pos: pos.slice(), mass, velocity: v.slice(), materials: ['glass', 'glass'], kind: 'shatter', name, radius: 0.05, size: 1.2, effects: { crush: false, damage: false, knock: false, shockwave: false } });
 
 /** The windscreen's state set (and what is drawn told: c.glassVer). */
@@ -130,13 +132,13 @@ export function crashGlass(sim, c, C) {
       const at = carToWorld(c, P.at);
       const fwd = wdir(c, [1, 0, 0]);
       spray(w, 140, SHARD_KINDS.stained, () => [at[0] + (rnd() - 0.5) * 0.6, at[1] + (rnd() - 0.5) * 0.4, at[2] + (rnd() - 0.5) * 1.2], () => [fwd[0] * u0 * (0.2 + 0.5 * rnd()) + (rnd() - 0.5) * 2, 0.5 + rnd() * 2, fwd[2] * u0 * (0.2 + 0.5 * rnd()) + (rnd() - 0.5) * 2], { kind: 'piece', size: [0.006, 0.025] });
-      sound(sim, at, fwd.map((x) => x * u0), 6, 'a windscreen shattering');
+      glassSound(sim, at, fwd.map((x) => x * u0), 6, 'a windscreen shattering');
     } else if (d >= G.burst && loose && !c.windscreen) {
       // his head stars it
       const P = headPoint(c, loose);
       setScreen(c, 'burst', P, now, { t0: now });
       c.windscreenOpening.open = false;
-      sound(sim, carToWorld(c, P.at), [0, 0, 0], 1, 'a windscreen cracking');
+      glassSound(sim, carToWorld(c, P.at), [0, 0, 0], 1, 'a windscreen cracking');
     }
   }
   // the side windows (tempered: they burst into cubes)
@@ -151,6 +153,8 @@ export function crashGlass(sim, c, C) {
     burstSideWindow(sim, c, 'F' + s, u0);
     if (sideImpact) burstSideWindow(sim, c, 'R' + s, u0);
   }
+  // the mirrors: the side struck takes its door mirror, a hard frontal shakes their glass (sim/carMirrors.js)
+  crashMirrors(sim, c, { dv: d, side: sideImpact ? lat : 0, sideImpact });
 }
 
 /** A side window's pane in the car's frame: x from x0 to x1, y from y0 to y1, at z. */
@@ -183,7 +187,7 @@ export function burstSideWindow(sim, c, key, u0 = 0) {
       return [fwd[0] * f + out[0] * o + (c.vx ?? 0), (rnd() - 0.2) * 1.8, fwd[2] * f + out[2] * o + (c.vz ?? 0)];
     },
   );
-  sound(sim, carToWorld(c, [(P.x0 + P.x1) / 2, (P.y0 + P.y1) / 2, P.z], R), out.map((x) => x * 4), 3, 'a side window bursting');
+  glassSound(sim, carToWorld(c, [(P.x0 + P.x1) / 2, (P.y0 + P.y1) / 2, P.z], R), out.map((x) => x * 4), 3, 'a side window bursting');
   return true;
 }
 
@@ -204,7 +208,7 @@ export function burstRearWindow(sim, c) {
     },
     () => [back[0] * rnd() * 1.2 + (rnd() - 0.5) * 1.2 + (c.vx ?? 0), (rnd() - 0.6) * 1.5, back[2] * rnd() * 1.2 + (rnd() - 0.5) * 1.2 + (c.vz ?? 0)],
   );
-  sound(sim, carToWorld(c, [(G.foot[0] + G.top[0]) / 2, (G.foot[1] + G.top[1]) / 2, 0], R), back.map((x) => x * 3), 3, 'a rear window bursting');
+  glassSound(sim, carToWorld(c, [(G.foot[0] + G.top[0]) / 2, (G.foot[1] + G.top[1]) / 2, 0], R), back.map((x) => x * 3), 3, 'a rear window bursting');
   return true;
 }
 
@@ -247,7 +251,7 @@ export function windscreenThrough(sim, c, at, v) {
     const k = 0.4 + rnd() * 0.7;
     return [v[0] * k + (rnd() - 0.5) * 2, v[1] * k + rnd() * 1.5, v[2] * k + (rnd() - 0.5) * 2];
   }, { kind: 'piece', size: [0.006, 0.03] });
-  sound(sim, q, v, 4, 'a windscreen bursting');
+  glassSound(sim, q, v, 4, 'a windscreen bursting');
 }
 
 /**
@@ -262,13 +266,13 @@ export function hailOnWindscreen(sim, c, E, z = 0, rand = simRandom) {
   const P = windscreenPoint(c, G.foot[1] + (G.top[1] - G.foot[1]) * (0.2 + 0.6 * rand()), z);
   if (E >= 120) {
     setScreen(c, 'shattered', P, now, { t0: now, through: false, hole: 0 });
-    sound(sim, carToWorld(c, P.at), [0, -20, 0], 2, 'a windscreen shattered by hail');
+    glassSound(sim, carToWorld(c, P.at), [0, -20, 0], 2, 'a windscreen shattered by hail');
     return 'shattered';
   }
   if (E >= 20 && !c.windscreen && rand() < Math.min(1, (E - 20) / 40 + 0.25)) {
     setScreen(c, 'burst', P, now, { t0: now });
     c.windscreenOpening.open = false;
-    sound(sim, carToWorld(c, P.at), [0, -10, 0], 1, 'a windscreen cracked by hail');
+    glassSound(sim, carToWorld(c, P.at), [0, -10, 0], 1, 'a windscreen cracked by hail');
     return 'burst';
   }
   return null;

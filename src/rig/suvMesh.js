@@ -191,6 +191,7 @@ export function buildSuvMesh(params = {}) {
     const mirror = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), paint));
     mirror.scale.set(0.9, 0.55, 1.05);
     mirror.position.set(0.74, 1.1, s * (B.gBelt(0.74) + 0.13));
+    mirror.name = 'suv:mirror'; // (in the world: render/carMirrors.js's in its place)
     body.add(mirror);
   }
   // ---- the doors: panels following the body's side, on pivots at their front edges (they swing out)

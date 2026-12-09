@@ -150,6 +150,7 @@ export class WaterMirror {
     const r = this.renderer;
     const cam = view.camera;
     this.armed = this.captured = this.mirrorOK = false;
+    this.drawn = false; // (its mirror drawn this frame: one of the planar reflections' budget, render/reflections.js)
     U.uWRefr.value = U.uWMirrorOn.value = 0;
     this.stats.mirror = this.stats.captured = false;
     for (const o of hide) if (o?.isMesh) this.attach(o);
@@ -169,7 +170,7 @@ export class WaterMirror {
     }
     U.uWBehindRes.value.set(size.x, size.y);
     this.armed = !this.failed;
-    if (this.mode === 'planar') this.mirrorOK = this.mirrorDue(cam) ? (this.lastOK = this.renderMirror(view, waters, hide, size)) : true;
+    if (this.mode === 'planar') this.mirrorOK = this.mirrorDue(cam) ? (this.drawn = this.lastOK = this.renderMirror(view, waters, hide, size)) : true;
     this.stats.mirror = this.mirrorOK;
   }
 

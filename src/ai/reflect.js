@@ -128,7 +128,8 @@ export function quality(S, g, o = {}) {
   // its size from the eye: a small mirror far off shows next to nothing
   const ang = (2 * min(S.hw, S.hh) * (K.convex ? 1 : max(0.2, g.cosI))) / max(0.3, g.d1);
   const sizeK = min(1, ang / 0.06);
-  return max(0, min(1, R * K.sharp * angK * sizeK));
+  // (a cracked glass: S.clear, the web across the image)
+  return max(0, min(1, R * K.sharp * angK * sizeK * (S.clear ?? 1)));
 }
 
 /** The effective distance of what is seen in it (m): the way there and on, a convex one's image smaller. */

@@ -164,7 +164,7 @@ export function shapeGeometry(S, detail = 1) {
     glass.setIndex(idx);
     glass.computeVertexNormals();
   }
-  // the detail: lamps, grille, plates, mirrors, the handles' line, the seats and the dash behind the glass
+  // the detail: lamps, grille, plates, the handles' line, the seats and the dash behind the glass
   const det = [];
   const nose = top(L / 2 - 0.08), tail = top(-L / 2 + 0.08);
   const hwF = hw(L / 2 - 0.05), hwR = hw(-L / 2 + 0.05);
@@ -172,8 +172,7 @@ export function shapeGeometry(S, detail = 1) {
     det.push(box(0.06, 0.11, Math.min(0.34, hwF * 0.36), LAMP, [L / 2 - 0.04, nose - 0.08, s * hwF * 0.66]));
     det.push(box(0.05, 0.05, 0.08, AMBER, [L / 2 - 0.05, nose - 0.16, s * hwF * 0.86]));
     det.push(box(0.06, box1 ? 0.3 : 0.12, box1 ? 0.14 : Math.min(0.36, hwR * 0.4), TAIL, [-L / 2 + 0.03, box1 ? S.belt : tail - 0.08, s * hwR * (box1 ? 0.9 : 0.64)]));
-    const mx = S.side.x1f + 0.02;
-    det.push(box(0.16, 0.1, 0.13, TRIM, [mx, S.side.y0 + 0.08, s * (hw(mx) + 0.06)]));
+    // (the door mirrors: render/carMirrors.js, shaped, aimed, folding and broken by sim/carMirrors.js)
     det.push(box(Math.max(0.5, S.side.x1f - S.side.x0f - 0.2), 0.008, 0.006, [0.2, 0.2, 0.21], [(S.side.x0f + S.side.x1f) / 2, S.belt - 0.09, s * (hw((S.side.x0f + S.side.x1f) / 2) + 0.003)]));
     for (const hx of [S.side.x1f - 0.35, (S.side.x0f + S.side.x1f) / 2 - 0.2]) det.push(box(0.14, 0.025, 0.025, [0.5, 0.51, 0.53], [hx, S.belt - 0.13, s * (hw(hx) + 0.008)]));
   }
@@ -184,7 +183,9 @@ export function shapeGeometry(S, detail = 1) {
   if (S.glass) {
     // (seen through the glass: the front seats' backs and head rests, the rear bench, the dash)
     const cabF = S.ws.foot[0], cabR = S.rear.top[0];
-    const sx = cabF - 0.95, rx = Math.max(cabR + 0.25, sx - 0.95);
+    // (the front seats' backs behind where the front seats are, sim/cars.js carSeats: the cushion 0.85 m behind
+    // the firewall at 0.2 L; drawn ahead of it the head rests stood where the driver's eyes are)
+    const sx = Math.min(cabF - 0.95, 0.2 * L - 0.85 - 0.17), rx = Math.max(cabR + 0.25, sx - 0.95);
     for (const s of [-1, 1]) {
       det.push(box(0.1, 0.55, 0.46, SEAT, [sx, S.belt + 0.05, s * (W / 2 - 0.45)]));
       det.push(box(0.09, 0.16, 0.24, SEAT, [sx - 0.02, S.belt + 0.42, s * (W / 2 - 0.45)]));

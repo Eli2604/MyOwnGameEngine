@@ -1,0 +1,16 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "carMirrors",
+ "title": "Wing mirrors: a car park at the end of the day, and rounds through them",
+ "description": "A paved car park on a summer evening, the sun low: a red saloon, the luxury SUV, a white van, a green truck and a yellow bus parked in two rows, a pond behind them. Every one has its door mirrors (and the mirror inside under the windscreen), shaped and placed by its body: a saloon’s small ones on the doors, the van’s and the truck’s tall ones on longer arms, the bus’s hanging forward of its windscreen on their long arms; each aimed for its driver’s eyes. Their glass reflects by distance (render/reflections.js): close up a real planar reflection, its sharpness by its size on the screen and the tier, nearer an image of the place round you, far off the sky’s; the water’s reflection shares the same budget. A rifle on a rest at the west end fires every 6 s at a door mirror (the saloon’s right, the van’s right, the SUV’s left): its glass bursts and the housing snaps off and hangs on its cable, swinging; a marksman’s rifle in the north corner tears the bus’s right mirror off, and it falls. The pieces of glass lie on the paving: walk up (you start by the saloon), pick one up (E) and hold it out round a corner (Z / X), or cut with it (G). Get in the saloon (E): V looks from the driver’s seat, Z / X / C (held) at the left, right and inside mirror, I / J / K / L adjust the one you look at, M folds them. F strikes a mirror; drive past another car too close and the flank takes it off. sim/carMirrors.js, render/carMirrors.js.",
+ "category": "Other examples",
+ "start": {
+  "scene": "carMirrors.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "carMirrors.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg"
+}

@@ -25,6 +25,7 @@ import { wheelPhase } from '../sim/carPhysics.js';
 import { wearDents, paintDents } from './hailDents.js';
 import { loadOperatorAssets, OperatorFigure, CAR_WHEEL } from '../operator/rig.js';
 import { people, dressFigure, LEVEL } from './people.js';
+import { buildMirrors, poseMirrors, disposeMirrors } from './carMirrors.js';
 
 /**
  * The cars of the world (sim/cars.js world.cars) drawn while they move: a car's voxels are hidden
@@ -222,6 +223,7 @@ export class CarRenderer {
   clear() {
     for (const m of this.items.values()) {
       this.group.remove(m.group);
+      disposeMirrors(m.mirrors);
       m.dispose();
     }
     this.items.clear();
@@ -300,6 +302,9 @@ export class CarRenderer {
         this.items.set(c, m);
         m.tick = -1;
       }
+      // its mirrors (render/carMirrors.js: placed by its body, their glass the view's reflecting surfaces), as sim/carMirrors.js has them
+      if (m.mirrors === undefined) m.mirrors = buildMirrors(c, m.body, { reflections: this.reflections ?? null, paint: m.paintMat ?? null });
+      poseMirrors(m.mirrors, c);
       m.group.position.set(c.x, c.y, c.z);
       // the ground's slope on the whole; the springs on the body
       m.group.rotation.set(c.rollG ?? 0, c.yaw, c.pitchG ?? 0);
@@ -430,6 +435,7 @@ export class CarRenderer {
       // parked car in a dark-blue box of its own voxels, frosted at its edges, winterPass)
       m.snap.show = null;
     }
+    disposeMirrors(m.mirrors);
     m.dispose();
     this.items.delete(c);
   }

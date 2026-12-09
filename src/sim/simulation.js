@@ -16,6 +16,7 @@ import { stepSurveil } from './surveil.js';
 import { stepLights, FIRE_SAMPLE } from './lights.js';
 import { stepWindows, catchWindowGlass, breakPane } from './windows.js';
 import { stepGlassHurt, shardStab } from './glassHurt.js';
+import { stepCarMirrors } from './carMirrors.js';
 import { stepPuddles } from './rainPuddles.js';
 import { stepOpenWater } from './openWater.js';
 import { stepSeaState } from './seaState.js';
@@ -612,6 +613,7 @@ export class Simulation {
     if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/city/life.js)
     lap('cars, occupants');
     stepCars(this, dt); // cars driven (you, an AI): their dynamics, their voxels moved with them (sim/cars.js)
+    if (this.world.cars?.length) stepCarMirrors(this, dt); // their mirrors folding, swinging, struck by rounds, blows, bodies, other cars (sim/carMirrors.js, PLAN3 EQ)
     if (w.cars?.length) stepOccupants(this, dt); // getting in; a crash on the people in it (sim/occupants.js)
     if (w.enemies.some((e) => e.throwPair)) stepThrowPairs(this, dt); // sparring pairs (models/throwPair.js)
     lap('formations');

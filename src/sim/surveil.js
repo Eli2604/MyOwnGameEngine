@@ -34,6 +34,7 @@
 import { shoot } from './wounds.js';
 import { emitSound, perceive, eyeOf, headOf, viewFactor } from '../ai/perception.js';
 import { makeSurface, reflectedSight, carSurfaces, leastShown } from '../ai/reflect.js';
+import { mirrorSurfaces, hasMirrors } from './carMirrors.js';
 import { seeThrough, lightLevel } from '../ai/glass.js';
 import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { handKind } from '../ai/weapons.js';
@@ -638,7 +639,8 @@ export function stepSurveil(sim, dt) {
       const back = [S.c[0] - S.n[0] * 1.2, S.c[1], S.c[2] - S.n[2] * 1.2];
       S.backLight = lightLevel(w, back, { indoors: (p) => indoorsAt(sim, p) });
     }
-    const cars = (w.cars ?? []).filter((c) => !c.wreck && Number.isFinite(c.x)).flatMap(carSurfaces);
+    // (a car's door mirrors as they are: placed, aimed, folded, broken: sim/carMirrors.js; its paint)
+    const cars = (w.cars ?? []).filter((c) => !c.wreck && Number.isFinite(c.x)).flatMap((c) => (hasMirrors(c) ? [...mirrorSurfaces(c), ...carSurfaces(c).filter((s) => s.kind !== 'carMirror')] : carSurfaces(c)));
     w.mirrors = cars.length ? (w.mirrorsFixed ?? []).concat(cars) : w.mirrorsFixed ?? [];
   }
   // the pan cameras sweep
