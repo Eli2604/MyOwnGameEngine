@@ -442,13 +442,13 @@ function postFilter(x, sr, post) {
 
 /**
  * How finely a vocal sound is made at a distance d (m), by the quality tier's voiceDetail (formants
- * near: 1…4) and voiceNear (m): near all of them at 22 kHz; past voiceNear two at 16 kHz; past 3×
- * one at 11 kHz (a far voice is a murmur: the air takes its highs anyway).
+ * near: 1…4) and voiceNear (m): near all of them at 16 kHz (the formants are under 5 kHz); past voiceNear two at 11 kHz; past 3×
+ * one at 8 kHz (a far voice is a murmur: the air takes its highs anyway).
  */
 export function vocalLod(d, detail = 3, near = 25) {
-  if (d <= near) return { formants: detail, sr: 22050 };
-  if (d <= near * 3) return { formants: Math.min(detail, 2), sr: 16000 };
-  return { formants: 1, sr: 11025 };
+  if (d <= near) return { formants: detail, sr: 16000 };
+  if (d <= near * 3) return { formants: Math.min(detail, 2), sr: 11025 };
+  return { formants: 1, sr: 8000 };
 }
 
 /** Rendered vocal sounds kept (LRU): key → { data, sr, dur }. */

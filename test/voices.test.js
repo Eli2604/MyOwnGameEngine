@@ -124,9 +124,9 @@ test('his state: under water and through a mask the highs go; the radio clips to
 });
 
 test('cheap: far voices simpler and cheaper, rendered once (the cache), the tiers set it', () => {
-  assert.deepEqual(vocalLod(5, 3, 25), { formants: 3, sr: 22050 });
+  assert.deepEqual(vocalLod(5, 3, 25), { formants: 3, sr: 16000 });
   assert.equal(vocalLod(60, 3, 25).formants, 2);
-  assert.deepEqual(vocalLod(200, 3, 25), { formants: 1, sr: 11025 });
+  assert.deepEqual(vocalLod(200, 3, 25), { formants: 1, sr: 8000 });
   const V = resolveVoice(null, { seed: 3 });
   const near = renderVocal('scream', V, vocalLod(5)), far = renderVocal('scream', V, vocalLod(200));
   assert.ok(far.data.length < near.data.length * 0.6, 'fewer samples');
