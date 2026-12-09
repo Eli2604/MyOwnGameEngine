@@ -475,7 +475,7 @@ export function cellWhole(N, i, j) {
 
 /**
  * Which sides of cell (i, j) are there: bits 1 top, 2 bottom, 4 left, 8 right (15: whole), and in
- * bits 16.. whether any side went by fire (16: burnt: nothing of it is left to draw). A slit down a
+ * bits 16.. how they went (16: one by fire: nothing of it is left to draw; 32: one torn; 64: one cut). A slit down a
  * cloth leaves its cells with their left and right sides: each half still hangs from its side
  * (render/ropes.js draws the halves, the cut between them of no width until it is pulled open).
  */
@@ -488,6 +488,8 @@ export function cellSides(N, i, j) {
   if ((B[top] && Y[top] === 3) || (B[bot] && Y[bot] === 3) || (B[left] && Y[left] === 3) || (B[right] && Y[right] === 3)) m |= 16;
   // (how it went: 32 when any of its sides was torn rather than cut: a ragged edge)
   if ((B[top] && Y[top] === 2) || (B[bot] && Y[bot] === 2) || (B[left] && Y[left] === 2) || (B[right] && Y[right] === 2)) m |= 32;
+  // (64 when any was cut by a blade; neither: it was made so: a strip curtain's strips)
+  if ((B[top] && Y[top] === 1) || (B[bot] && Y[bot] === 1) || (B[left] && Y[left] === 1) || (B[right] && Y[right] === 1)) m |= 64;
   return m;
 }
 

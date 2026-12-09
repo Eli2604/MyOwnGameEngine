@@ -384,7 +384,7 @@ export class ClothSheets {
       const c = d === 1 ? (lo % cols) + ((lo / cols) | 0) * (cols - 1) : N.downStart + lo;
       return !N.broken[c];
     };
-    const extOf = (k, dir, torn) => {
+    const extOf = (k, dir, torn, made = false) => {
       const key = k * 4 + dir;
       let e = ext.get(key);
       if (e != null) return e;
@@ -396,9 +396,10 @@ export class ClothSheets {
       else (from = j < rows - 1 ? k + cols : -1), (toward = k - cols);
       if (from >= 0 && (!(N.w0[from] > 0 || N.pins.has(from)) || !con(k, from))) from = -1;
       const r = hash(key + 17 * (N.cols + 1));
-      const f = torn ? 0.5 - 0.34 * r : 0.5 - 0.05 * r;
+      // (made so, a strip curtain's strips: its halves meet; a cut's edge a hair back, a tear's ragged)
+      const f = made ? 0.5 : torn ? 0.5 - 0.34 * r : 0.5 - 0.05 * r;
       e = n + extra.length;
-      extra.push({ k, from, toward, f, len: dir < 2 ? N.dx : N.dy, di: dir === 0 ? f : dir === 1 ? -f : 0, dj: dir === 2 ? f : dir === 3 ? -f : 0, torn, side: hash(key + 5) - 0.5 });
+      extra.push({ k, from, toward, f, len: dir < 2 ? N.dx : N.dy, di: dir === 0 ? f : dir === 1 ? -f : 0, dj: dir === 2 ? f : dir === 3 ? -f : 0, torn, made, side: hash(key + 5) - 0.5 });
       ext.set(key, e);
       return e;
     };
@@ -410,26 +411,26 @@ export class ClothSheets {
         const s = m & 15;
         if (!s) continue;
         const a = i + j * cols, b = a + 1, c = a + cols, d = c + 1;
-        const torn = !!(m & 32);
+        const torn = !!(m & 32), made = !(m & 96);
         if (s === 15 || bits(s) === 3) {
           idx.push(a, c, b, b, c, d);
           continue;
         }
         if (s & 4 && !(s & 3)) {
           // (hanging from its left side: out to the right as far as its half)
-          const a2 = extOf(a, 0, torn), c2 = extOf(c, 0, torn);
+          const a2 = extOf(a, 0, torn, made), c2 = extOf(c, 0, torn, made);
           idx.push(a, c, a2, a2, c, c2);
         }
         if (s & 8 && !(s & 3)) {
-          const b2 = extOf(b, 1, torn), d2 = extOf(d, 1, torn);
+          const b2 = extOf(b, 1, torn, made), d2 = extOf(d, 1, torn, made);
           idx.push(b2, d2, b, b, d2, d);
         }
         if (s & 1 && !(s & 12)) {
-          const a2 = extOf(a, 2, torn), b2 = extOf(b, 2, torn);
+          const a2 = extOf(a, 2, torn, made), b2 = extOf(b, 2, torn, made);
           idx.push(a, a2, b, b, a2, b2);
         }
         if (s & 2 && !(s & 12)) {
-          const c2 = extOf(c, 3, torn), d2 = extOf(d, 3, torn);
+          const c2 = extOf(c, 3, torn, made), d2 = extOf(d, 3, torn, made);
           idx.push(c2, c, d2, d2, c, d);
         }
         if (s === 5) idx.push(a, c, b);
@@ -487,6 +488,7 @@ export class ClothSheets {
     const th = [];
     for (let q = 0; q < extra.length; q++) {
       const e = extra[q];
+      if (e.made) continue; // (cut so by its maker: a hemmed edge)
       const nT = e.torn ? 3 : 1;
       for (let t = 0; t < nT; t++) {
         const r1 = hash(q * 31 + t * 7 + 3), r2 = hash(q * 17 + t * 13 + 11);
