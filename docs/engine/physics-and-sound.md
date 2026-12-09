@@ -1530,6 +1530,61 @@ render/floats.js (the moorings), render/climbRock.js (a lead rope's slack to the
 (10 m over 8 m) sags 2.655 m against the formula's 2.654, its tension at the supports within 1 %;
 nylon under 80 kg stretches 1.86 % (W/EA 1.87 %), steel 0.02 %, a dynamic rope 8.1 %.
 
+## A voice of his or her own (PLAN3 EN)
+
+`audio/voice.js`: every human has a voice, set in the Rig's Agent tab (Voice) or made from the body, and every
+sound a human makes comes from it.
+
+    normalizeVoice(v)                         // as kept: only the fields set, clamped; nothing: null
+    voiceFromBody({ body, looks, seed })      // sex (hips/shoulders, a full beard), frame (height, neck), age (looks), rasp (heavy, old), the rest by the seed
+    resolveVoice(own, { body, looks, seed, vary })   // what was set over the body's; vary: a squad member's own on top
+    voiceOf(e)                                // a man's (the sim's, a squad's, a group's, an agent): cached on him; seed = name|unit|squad (or e.voiceSeed)
+    playerVoice() / setPlayerVoice(v)         // yours (ui/settings.js voice; main.js at start; the Rig's 🎮 My voice)
+    voiceParams(V)                            // { f0, fScale, oq, jitter, shimmer, aspir, sub, tremor, loud, rate }
+    vocalState(e) → { breath, hurt, fear, mask, underwater }; applyState(P, s) → { P, post: 'mask'|'helmet'|'water'|'radio'|'' }
+    renderVocal(kind, V, { sr, formants, state, seed }) → { data: Float32Array, sr, dur, ms }
+    VocalCache(max).get(kind, V, o)           // rendered once per voice, state, LOD and take
+    vocalLod(dist, voiceDetail, voiceNear)    // { formants, sr }
+    speechFor(V, speechSynthesis.getVoices(), { shout, rate, volume }) → { voice, pitch, rate, volume }
+    speechVolumeAt(d, ref)                    // the speech's loudness by distance (it has no 3D)
+
+The fields: `sex` 0 female … 1 male, `pitch` semitones, `frame` the vocal tract's length (0.8…1.25: formants
+∝ 1/frame^0.85), `age` (0 a child: f0 → 275 Hz, formants ×1.28; past 0.55 a tremor of up to 4.5 % at 5.5 Hz, a
+man's voice a little higher and a woman's lower), `breath`, `rough`, `loud`, `rate`, `lang`, `speech`. A man's f0
+~115 Hz, a woman's ~210 Hz.
+
+**The synthesiser**: a Rosenberg glottal pulse (open phase a raised cosine, the closing sharp, its derivative the
+lips' radiation) with jitter, shimmer and a subharmonic (every other pulse weaker: the rasp), aspiration noise gated
+by the glottis, through a cascade of Klatt resonators at the vowels' formants (Peterson & Barney, ×fScale) gliding
+from one vowel to the next, and a first difference. Each sound is a recipe of segments (`vocalRecipe`: the pitch
+contour as × f0, the vowels, voiced and noise amounts, the envelope): shout ("hey!"), scream, pain ("agh!"),
+grunt, cough (1–3 bursts), pant (out and in), laugh ("ha" ×4–6 falling), cry (sobs and gasps), whistle (tones).
+The state's filter after: a mask (low-pass 1.4 kHz and a boxy 1 kHz resonance), a helmet (a 1.2 ms comb, dulled),
+under water (two poles at 380 Hz), a radio (300 Hz–3 kHz and tanh clipping).
+
+**In the SoundScape** (`audio/sound.js`): `vocal(kind, p, V, vs, { delay })` renders (or takes from the cache),
+then plays one buffer through `place()` (inverse square, air absorption, the walls between, the room's reverb send,
+the one-shot budget) or, with p null, straight in your head. At most `vocalVoices` sound at once: a quieter one
+gives way, yours never. The events that make one: `shout`, `lightSeen`, `vocal` (`e.vocal` the kind), `cough`,
+`enemyHit` with a voice (pain), `enemyDown` with a voice (a last cry), `swing` with a voice (a grunt now and
+then); each carries `voice` (voiceOf the man) and `vs` (vocalState) from where it is pushed (ai/enemies.js,
+sim/simulation.js, sim/gas.js, sim/senses.js, sim/wounds.js, sim/alarms.js, sim/animals.js, sim/quake.js,
+story/dialogue.js, walk/walk.js). `shout(p)` and `cough()` remain as the walk calls them, made the same way.
+
+**The speech** (`audio/radio.js`): `radioSay(text, { reply, voice })`, `shoutSay(text, { voice, volume })`,
+`voiceSay(text, V, { now, idle, volume })` build the utterance from `speechFor` (the voice named, else one of the
+language and sex by the seed; the pitch his f0 over the voice's own, ~115 or ~210 Hz). render/enemies.js speaks the
+radio and the shouts in the event's voice, a shout as loud as he is near, a word said ashore within 10 m when
+nobody else is speaking; story/dialogueBox.js his lines in his voice and yours in yours. `playVocal(kind, V)`: the
+Rig's ▶.
+
+**Saved**: `voice` on the agent (ai/agents.js normalizeAgent, agentToMan), a squad's men and the enemies built
+(models/squad.js), a group's members (ai/groupBehaviour.js, with `voiceSeed` = group|agent|index), and so in scene
+files (the library's agents, the squads' params); ui/settings.js `voice` for the player.
+
+**Costs**: see PLAN3 EN (0.2–2.3 ms a render near at 16 kHz, a third to half that far; a cache hit none; ≤ 6
+nodes a call). Tiers: render/quality.js `voiceDetail`, `voiceNear`, `vocalVoices`.
+
 ## Known limits
 
 - Nature's forces (PLAN3 CZ): a quake's building damage is by material, not by the structure's
