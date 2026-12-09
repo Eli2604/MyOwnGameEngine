@@ -498,6 +498,53 @@ const BUILD = {
       }
     }
   },
+  /** Bee skeps on a bench (models/villageProp.js 'hive'): domes of coiled straw rope, an entrance at each one's foot. */
+  hive(B, Lo) {
+    const R = B.R;
+    const { L, D, bench, skeps } = Lo;
+    const wood = tint(R, 0.06, 0.03, OAK);
+    const top = B.part('board', { tint: wood, name: 'bench' });
+    for (let z = -D / 2 + 0.08; z < D / 2; z += 0.17) top.add(beam([-L / 2, bench - 0.02, z], [L / 2, bench - 0.02, z], 0.16, 0.04, 0.006));
+    for (const s of [-1, 1]) B.piece('oak', beam([s * (L / 2 - 0.12), 0, 0], [s * (L / 2 - 0.12), bench - 0.04, 0], 0.1, 0.1, 0.012), { tint: wood, name: 'leg' });
+    for (const k of skeps) {
+      // the coils: one torus of straw rope a turn, smaller up the dome
+      const coils = Math.round(k.H / 0.045);
+      const straw = tint(R, 0.07, 0.03, [1.02, 0.9, 0.62]);
+      const sk = B.part('straw', { tint: straw, name: 'skep', bind: [[k.x - k.r, bench, k.z - k.r], [k.x + k.r, bench + k.H, k.z + k.r]] });
+      for (let c = 0; c < coils; c++) {
+        const y = (c + 0.5) / coils;
+        const rr = k.r * Math.sqrt(Math.max(0.02, 1 - y * y));
+        sk.add(ring(rr, 0.026, Math.max(10, Math.round(rr * 90)), 5).translate(k.x, bench + y * k.H, k.z));
+      }
+      sk.add(lump(k.r * 0.32, [1, 0.6, 1], 0.1, R, 1).translate(k.x, bench + k.H - 0.01, k.z));
+      // the binding of split bramble round the coils, the entrance a dark notch at the foot
+      const bind = B.part('bark', { detail: true, follow: sk.id, tint: [0.7, 0.55, 0.4] });
+      for (let a = 0; a < 8; a++) {
+        const t = (a / 8) * Math.PI * 2;
+        bind.add(rod([k.x + Math.sin(t) * k.r, bench + 0.02, k.z + Math.cos(t) * k.r], [k.x + Math.sin(t) * k.r * 0.4, bench + k.H * 0.92, k.z + Math.cos(t) * k.r * 0.4], 0.006, 0.005, 3));
+      }
+      B.part('coal', { follow: sk.id, tint: [0.25, 0.22, 0.2], name: 'entrance' }).add(box(0.09, 0.035, 0.03, k.x, bench + 0.018, k.z + k.r - 0.005));
+    }
+  },
+  /** A dung heap (models/villageProp.js 'dung'): a dark, wet heap of manure, lumps and old straw in it. */
+  dung(B, Lo) {
+    const R = B.R;
+    const { r, H } = Lo;
+    B.piece('soil', lump(1, [r, H, r * 0.85], 0.12, R, 3), { tint: tint(R, 0.05, 0.02, [0.42, 0.32, 0.22]), name: 'dung' });
+    const lumps = B.part('soil', { detail: true, tint: [0.38, 0.29, 0.2], name: 'lumps' });
+    for (const q of Lo.lumps) {
+      const x = Math.cos(q.a) * q.d * r, z = Math.sin(q.a) * q.d * r * 0.85;
+      const y = H * Math.sqrt(Math.max(0, 1 - q.d * q.d)) - 0.03;
+      lumps.add(lump(q.s * 0.35, [1, 0.55, 1], 0.25, R, 1).translate(x, y, z));
+    }
+    const wisps = B.part('straw', { detail: true, tint: [0.85, 0.72, 0.45] });
+    for (let k = 0; k < 30; k++) {
+      const a = R() * 6.28, d = Math.sqrt(R()) * 0.95;
+      const x = Math.cos(a) * d * r, z = Math.sin(a) * d * r * 0.85;
+      const y = H * Math.sqrt(Math.max(0, 1 - d * d));
+      wisps.add(rod([x, y, z], [x + R.jit(0.18), y + R.jit(0.04), z + R.jit(0.18)], 0.006, 0.004, 3));
+    }
+  },
   /** The landing stage (models/fantasyIsland.js landingStage): p.length, p.ph (deck), p.sea. */
   landing(B, Lo, p) {
     const R = B.R;
