@@ -419,6 +419,22 @@
    "bytes": 6791
   },
   {
+   "id": "beeMeadow",
+   "title": "Bee meadow: bees from the hive to the flowers, flies round the cattle, the horses, the dung and the dead",
+   "category": "Animals",
+   "thumbnail": "beeMeadow/thumbnail.svg",
+   "scene": "beeMeadow.scene.json",
+   "scenes": [
+    "beeMeadow.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A farm meadow on a hot summer afternoon (sim/insects.js; PLAN3 FC). Bees fly out of three straw skeps on a bench to the flower meadow in front of them, feed on a flower for a few seconds, go from…",
+   "showcase": "beeMeadow",
+   "bytes": 5244
+  },
+  {
    "id": "reef",
    "title": "Reef: a warm coast to swim along (fish schools, an octopus, kelp and coral, dolphins; a shark and a humpback further out)",
    "category": "Animals",
