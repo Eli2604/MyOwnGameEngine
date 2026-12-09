@@ -36,6 +36,7 @@ import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
 import { stepSand } from './sand.js';
 import { footfall, stepMarks } from './groundMarks.js';
 import { stepDust } from './groundDust.js';
+import { stepDustLayer } from './dustLayer.js';
 import { stepOccupants } from './occupants.js';
 import { stepDogs } from './dogs.js';
 import { stepBoatPatrols } from './boatPatrol.js';
@@ -822,6 +823,7 @@ export class Simulation {
     stepSand(this, dt); // dry sand blown by the wind, drifting in the lee (sim/sand.js)
     stepMarks(w, dt, this); // the ground's marks weathering: rain in the ruts, the wind on sand, prints filling (sim/groundMarks.js)
     stepDust(w, dt); // the dust raised off the ground carried by the air, settling (sim/groundDust.js)
+    if (w.dustLayer || w.dustCoversPending) stepDustLayer(this, dt); // dust, sand and snow settled on things: the wind, rain, melt, what it hid (sim/dustLayer.js)
   }
 
   /**

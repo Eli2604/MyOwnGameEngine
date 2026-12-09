@@ -599,6 +599,14 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   for (const cr of built.climbRocks ?? []) (world.climbRocks ??= []).push({ ...cr, owner: ownerIndex, origin: toWorld(0, 0, 0), heading: rot, R: Array.from(R) });
   // spider webs (models/spiderWeb.js; sim/webs.js anchors them on what is round them)
   for (const wb of built.webs ?? []) (world.webs ??= []).push({ ...wb, owner: ownerIndex, p: toWorld(...wb.p), n: dirToWorld(wb.n) });
+  // dust, sand or snow settled on the tops in an area (sim/dustLayer.js: laid when the world is whole), what lies hidden under it;
+  // the scene's baked cover on everything that faces up
+  const boxW = (min, max) => {
+    const c = [toWorld(min[0], 0, min[1]), toWorld(max[0], 0, min[1]), toWorld(min[0], 0, max[1]), toWorld(max[0], 0, max[1])];
+    return { min: [Math.min(...c.map((q) => q[0])), Math.min(...c.map((q) => q[2]))], max: [Math.max(...c.map((q) => q[0])), Math.max(...c.map((q) => q[2]))] };
+  };
+  for (const dc of built.dustCovers ?? []) (world.dustCoversPending ??= []).push({ ...dc, ...boxW(dc.min, dc.max), y0: oy + (dc.y0 ?? 0), y1: oy + (dc.y1 ?? 3), owner: ownerIndex, under: (dc.under ?? []).map((u) => ({ ...u, ...boxW(u.min, u.max) })) });
+  if (built.settle) world.settleCover = { ...(world.settleCover ?? {}), ...built.settle };
   // what stirs the water and the air (sim/stirrers.js), and the loose things it can carry
   for (const st of built.stirrers ?? []) world.stirrers.push({ ...st, owner: ownerIndex, p: toWorld(...st.p), ...(st.dir ? { dir: Array.isArray(st.dir) ? dirToWorld(st.dir) : st.dir } : {}), ...(st.kind === 'hose' ? { p0: toWorld(...st.p) } : {}) });
   // a waterfall's stream, its pool and the river down to the sea (sim/river.js), water mills on it

@@ -2,6 +2,7 @@ import { airAt } from './airAt.js';
 import { MAT } from './materials.js';
 import { addDust, addClod } from './groundMarks.js';
 import { tiersOf } from '../render/quality.js';
+import { depositLayer } from './dustLayer.js';
 
 /**
  * Dust raised off the ground as a volume, one for every scene (PLAN3 DT): what wheels and tracks
@@ -103,16 +104,36 @@ function place(w, D, x, z) {
 
 /** The ground under each column of the box (m), and the box's floor under the lowest of it. */
 function groundOf(w, D, force = false) {
-  if (!force && D.groundV === w.geomVersion) return;
+  // (under a roof, a vault, the rock over a cellar: the floor under where the eye is, or the dust was raised,
+  // not the roof's top; PLAN3 EW: a crypt's dust stays in the crypt)
+  const ref = D.focus ? D.focus[1] + 0.5 : D.refY ?? Infinity;
+  const refK = Number.isFinite(ref) ? Math.round(ref / D.cell) : 1e9;
+  if (!force && D.groundV === w.geomVersion && D.groundRef === refK) return;
   D.groundV = w.geomVersion;
+  D.groundRef = refK;
   const { nx, nz, cell } = D;
   const h = w.h;
+  const yRef = Number.isFinite(ref) ? Math.floor(ref / h) : 1e9;
   let lo = Infinity;
   for (let z = 0; z < nz; z++)
     for (let x = 0; x < nx; x++) {
       const cx = Math.floor((D.ox + (x + 0.5) * cell) / h), cz = Math.floor((D.oz + (z + 0.5) * cell) / h);
       let y = 0;
-      if (cx >= 0 && cz >= 0 && cx < w.nx && cz < w.nz && w.colTop) y = (w.colTop[cx + w.nx * cz] + 1) * h;
+      if (cx >= 0 && cz >= 0 && cx < w.nx && cz < w.nz && w.colTop) {
+        let top = w.colTop[cx + w.nx * cz];
+        if (top >= yRef && w.mat) {
+          // the highest solid at or under the reference with air over it
+          top = -1;
+          for (let yy = Math.min(yRef, w.ny - 2); yy >= 0; yy--) {
+            const i = w.idx(cx, yy, cz);
+            if (w.mat[i] && !w.mat[i + w.nx]) {
+              top = yy;
+              break;
+            }
+          }
+        }
+        y = (top + 1) * h;
+      }
       if (!(y > 0)) y = 0;
       D.ground[x + nx * z] = y;
       if (y < lo) lo = y;
@@ -192,6 +213,8 @@ export function raiseDust(w, p, kg, o = {}) {
     }
   }
   const D = dustOf(w);
+  // (no eye to keep the box round: the floor found under where it was raised)
+  if (!D.focus && D.empty) D.refY = p[1] + 0.5;
   if (!D.placed || (D.empty && !D.focus)) place(w, D, p[0], p[2]);
   groundOf(w, D);
   const c = D.cell;
@@ -408,6 +431,8 @@ function stepOnce(w, D, dt) {
           const kg = r * f * cell * area;
           D.laid += kg;
           addDust(w, D.ox + (x + 0.5) * cell, D.oz + (z + 0.5) * cell, ((kg / DUST.bulk / area) * 1000) * 40);
+          // (and on the settled layer where there is one: the floor, the steps, an altar's top; sim/dustLayer.js, mm at its own bulk)
+          if (w.dustLayer) depositLayer(w, D.ox + (x + 0.5) * cell, gy, D.oz + (z + 0.5) * cell, (kg / 500 / area) * 1000, cell / 2);
           R *= 1 - f;
           Gc *= 1 - f;
           Bc *= 1 - f;
