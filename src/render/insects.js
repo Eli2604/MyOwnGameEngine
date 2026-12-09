@@ -115,8 +115,8 @@ export class InsectRenderer {
           vCol = aCol;
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * mv;
-          // (about 12 mm across: a pixel or two at a few metres, never under one)
-          gl_PointSize = clamp(0.012 * uPx / max(0.1, -mv.z), 1.0, 3.0);
+          // (about 12 mm across: two or three pixels, never under two: a speck that shows)
+          gl_PointSize = clamp(0.012 * uPx / max(0.1, -mv.z), 2.0, 3.0);
         }`,
       fragmentShader: `
         uniform float uLight;
@@ -161,6 +161,7 @@ export class InsectRenderer {
     if (!this.built) this.build();
     this.frame++;
     const T = this.tier;
+    const px = o.px ?? this.ptsMat?.uniforms.uPx.value ?? 600;
     const near2 = T.near * T.near, mid2 = T.mid * T.mid, far2 = T.far * T.far;
     let nb = 0, nf = 0, nw = 0, np = 0, ns = 0;
     const put = (x, k, list, isBee) => {
@@ -176,7 +177,9 @@ export class InsectRenderer {
         const yaw = still ? (x.seed ?? 0) * 6.283 + t * 0.2 : Math.atan2(v[0], v[2]);
         _e.set(still ? 0 : -Math.atan2(v[1], hv) * 0.6, yaw, 0);
         _q.setFromEuler(_e);
-        const sc = x.bumble ? 1.55 : 1;
+        // (never under ~3 px long: a fly a few metres off would be under two; grown to stay seen, up to 3×)
+        const len = (isBee ? 0.013 : 0.007) * (x.bumble ? 1.55 : 1);
+        const sc = (x.bumble ? 1.55 : 1) * Math.min(3, Math.max(1, (3 * Math.sqrt(d2)) / (len * px)));
         _m.compose(_p.set(p[0], p[1], p[2]), _q, _s.set(sc, sc, sc));
         mesh.setMatrixAt(i, _m);
         if (isBee) {

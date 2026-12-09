@@ -133,7 +133,9 @@ function flowerGrid(w, I) {
 }
 const headOf = (f, out) => {
   out[0] = f.p[0];
-  out[1] = f.p[1] + (f.s ?? 0.3) * (1 - 0.4 * (f.wilt ?? 0)) + 0.02;
+  // (on top of its head: render/flowers.js's, a flattened ball of 0.025 + 0.05 s m)
+  const sz = f.s ?? 0.3;
+  out[1] = f.p[1] + sz * (1 - 0.4 * (f.wilt ?? 0)) + (f.k == null ? (0.025 + sz * 0.05) * 0.55 : 0.015) + 0.004;
   out[2] = f.p[2];
   return out;
 };
