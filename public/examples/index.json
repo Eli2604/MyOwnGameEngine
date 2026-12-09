@@ -287,6 +287,22 @@
    "bytes": 3107
   },
   {
+   "id": "faceGallery",
+   "title": "Faces: a portrait gallery on a cold day (the ladder of detail, faces that live, goosebumps)",
+   "category": "Humans, skills and squads",
+   "thumbnail": "faceGallery/thumbnail.svg",
+   "scene": "faceGallery.scene.json",
+   "scenes": [
+    "faceGallery.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "People standing for their portraits on a raw autumn afternoon (2 °C, a stiff breeze), set out at the distances of the one level-of-detail ladder for a human (render/people.js, PLAN3 ET). The three…",
+   "showcase": "faceGallery",
+   "bytes": 5792
+  },
+  {
    "id": "riverPatrol",
    "title": "Fantasy world – Great forest (the river patrols at dawn)",
    "category": "Humans, skills and squads",

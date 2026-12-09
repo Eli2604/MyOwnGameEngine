@@ -16,7 +16,7 @@ const topics = [...help.matchAll(/<article class="topic" id="([^"]+)">([\s\S]*?)
 const cards = [...showcase.matchAll(/<div class="card" id="([^"]+)">([\s\S]*?)\n\s*<\/div>\r?\n/g)].map((m) => ({ id: m[1], html: m[2] }));
 
 test('every showcase card is a pitch: a title, a few lines, its links and a How to ▸ to its help topic', () => {
-  assert.equal(cards.length, 56, 'the 56 cards');
+  assert.equal(cards.length, 57, 'the 57 cards');
   for (const c of cards) {
     assert.match(c.html, /<h3>[^<]+<\/h3>/, c.id);
     assert.ok(!/class="keys"|class="src"|<kbd>/.test(c.html), `${c.id}: no keys or source files on the card (they are in its help)`);

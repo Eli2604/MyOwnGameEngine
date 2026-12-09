@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "faceGallery",
+ "title": "Faces: a portrait gallery on a cold day (the ladder of detail, faces that live, goosebumps)",
+ "description": "People standing for their portraits on a raw autumn afternoon (2 °C, a stiff breeze), set out at the distances of the one level-of-detail ladder for a human (render/people.js, PLAN3 ET). The three nearest have the close rung: their faces live (joy, surprise, fear, anger, pain, disgust by the face’s muscles; the eyes on you while they speak, saccades, blinks; the lips with their voices’ sounds: a line said, a laugh, a cough, crying; the nostrils flare, the ears twitch), their skin in its fine detail (pores, freckles, a bruise, a scarred blind eye, tears and red eyes) and goosebumps on the bare arms of the man in the T-shirt in the cold, their jewellery, their hair’s strands. Behind them the near rung (the face blinks, the skin baked, the hair’s shells, the clothes skinned), then the figure rung (painted, the hair a cap, the clothes baked: a knight’s helm, a magician’s robe and cloak kept), and the crowd far off (the silhouette: the helm, the robe). Graphics › Quality moves every rung: the budgets and reaches by tier. Walk in to look closer.",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "faceGallery.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "faceGallery.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "faceGallery"
+}

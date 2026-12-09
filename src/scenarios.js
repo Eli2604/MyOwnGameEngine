@@ -1524,9 +1524,9 @@ export const SCENARIOS = {
     view: { camera: [10, 1.62, 2.2], target: [10, 1.5, 12] },
     walkStart: { p: [10, null, 1.4], yaw: Math.PI / 2 },
     objects: [
-      { type: 'portrait', params: { dress: 'home', seed: 1, expressions: 'joy,surprise,calm,disgust', every: 4, lines: 'Cold enough for you?|The wind goes right through this shirt.|laugh!|I should have brought a coat.', lineEvery: 5, freckles: 0.8, jewellery: 'necklace,earrings' }, x: 9.35, z: 3.5 },
+      { type: 'portrait', params: { dress: 'home', seed: 1, expressions: 'joy,surprise,calm,disgust', every: 4, lines: 'Cold enough for you?|The wind goes right through this shirt.|laugh!|I should have brought a coat.', lineEvery: 5, freckles: 0.8, jewellery: 'necklace,earrings', skin: 'light', hair: 'short' }, x: 9.35, z: 3.5 },
       { type: 'portrait', params: { dress: 'home', seed: 2, expressions: 'pain,fear,calm', every: 5, lines: 'I lost it, all of it.|cry!|They said it would hold.', lineEvery: 6, crying: true, jewellery: 'studs,ring' }, x: 10, z: 3.6 },
-      { type: 'portrait', params: { dress: 'home', seed: 4, expressions: 'anger,disgust,calm,surprise', every: 4, lines: 'Who did this to you?|cough!|Ask me again and see.', lineEvery: 5.5, blindEye: 'left', blindKind: 'scarred', bruises: 'head' }, x: 10.65, z: 3.5 },
+      { type: 'portrait', params: { dress: 'home', seed: 4, expressions: 'anger,disgust,calm,surprise', every: 4, lines: 'Who did this to you?|cough!|Ask me again and see.', lineEvery: 5.5, blindEye: 'left', blindKind: 'scarred', bruises: 'head', skin: 'medium' }, x: 10.65, z: 3.5 },
       { type: 'portrait', params: { dress: 'winter', seed: 5, expressions: 'calm,joy', every: 6, lines: 'Warm enough in this coat.', lineEvery: 8 }, x: 10.2, z: 6 },
       { type: 'portrait', params: { dress: 'home', seed: 6, expressions: 'calm,surprise', every: 5 }, x: 9.4, z: 9 },
       { type: 'portrait', params: { dress: 'knight', seed: 7, expressions: 'calm' }, x: 10.6, z: 14 },
