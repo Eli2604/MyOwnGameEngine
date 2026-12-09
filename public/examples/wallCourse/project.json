@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "wallCourse",
+ "title": "Parkour course: wall run, cat leap, tic-tac, wall flip (PLAN3 FB)",
+ "description": "Five lanes of a parkour course, a runner on each (models/wallRunner.js; ai/wallMoves.js, sim/wallMoves.js), each finding his wall by the voxels and its grip by its material. From the left: a wall run along a brick wall over a 2.8 m gap between two platforms, the body tilted into the wall, four steps on it; the same gap beside a steel wall hosed down, where a recruit who tries it anyway finds no grip, slips off and falls into the gap as a body (sim/flung.js), gets up and walks back for more; a cat leap over a 3 m gap to the edge of a higher block, the hands on it, the feet on its face, and the climb-up; a tic-tac off a side wall up to a 2.6 m ledge, higher than a jump climb reaches; and a wall flip: two steps up the wall and over backwards, landing facing the way he came. How far a wall run goes, how high a tic-tac reaches and whether a flip gets its lift come from the push of the foot and the friction of the wall (brick 0.85, steel 0.45, wet half of that), his speed and his experience. Walk in: at a run (Shift) Space beside a wall runs along it, towards a gap with a ledge beyond leaps for it, at a ledge too high with a wall beside it tic-tacs up, and at a wall too high to climb flips off it.",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "wallCourse.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "wallCourse.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "wallCourse"
+}
