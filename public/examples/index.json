@@ -647,6 +647,22 @@
    "bytes": 5237
   },
   {
+   "id": "clothMarket",
+   "title": "Market and camp: cloth that is parted, drawn aside, cut and torn (curtains, a tent, awnings, banners)",
+   "category": "The world",
+   "thumbnail": "clothMarket/thumbnail.svg",
+   "scene": "clothMarket.scene.json",
+   "scenes": [
+    "clothMarket.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A market street and a camp on a windy evening (models/clothWorks.js; PLAN3 EX): three stalls under striped awnings with a cloth hung across each back, a pair of curtains on a rail across the…",
+   "showcase": "clothMarket",
+   "bytes": 8315
+  },
+  {
    "id": "intro",
    "title": "The intro: a passage on a frigate (the movie)",
    "category": "The world",
