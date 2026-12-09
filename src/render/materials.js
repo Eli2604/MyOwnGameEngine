@@ -83,6 +83,8 @@ export const MATERIAL_KINDS = {
   // glazed and glass
   ceramic: K([0.86, 0.84, 0.8], 0.14, 0, { porous: 0, vary: 0.2 }),
   glass: K([0.86, 0.9, 0.92], 0.04, 0, { porous: 0, vary: 0, glass: true }),
+  // silvered glass (a mirror seen without a reflection of its own: the sky's light in it, render/reflections.js)
+  mirror: K([0.9, 0.92, 0.93], 0.03, 1, { porous: 0, vary: 0.05 }),
   // man-made
   plastic: K([0.5, 0.5, 0.5], 0.42, 0, { porous: 0, under: null, vary: 0.3 }),
   plasticMatte: K([0.5, 0.5, 0.5], 0.72, 0, { porous: 0.05, vary: 0.35 }),

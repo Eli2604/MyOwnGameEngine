@@ -125,6 +125,7 @@ import { InlandWaterRenderer, WATER_UNIFORMS, setWaterWeather, setWaterSun, setW
 import { WaterFxRenderer } from './waterFx.js';
 import { BubbleRenderer } from './bubbles.js';
 import { WaterMirror } from './waterMirror.js';
+import { Reflections } from './reflections.js';
 import { StirrerRenderer } from './stirrers.js';
 import { RopeRenderer } from './ropes.js';
 import { BodyWeatherFx } from './bodyWeatherFx.js';
@@ -363,6 +364,8 @@ export class View {
     this.soldierFx = new SoldierFx(this.root); // laser designators' beams and dots, signal and illumination flares, glass breakers (render/soldierFx.js)
     this.laserR = new LaserRenderer(this.root); // the laser cutter's beam and sparks, charges on walls (sim/laserCutter.js, sim/acts.js)
     this.lampsR = new LampRenderer(this.root); // flood lights and alarms (sim/alarms.js)
+    // every reflecting surface by its distance: planar close up, the probe nearer, the sky's map far off (render/reflections.js, PLAN3 EQ)
+    this.reflections = new Reflections(this.renderer);
     this.surveilR = new SurveilRenderer(this.root, this); // security cameras, mirrors, the monitor wall's feeds (sim/surveil.js)
     this.commandWallR = new CommandWallRenderer(this.root, this); // the command post's monitor wall: the headcams (ai/intel.js feeds)
     this.fogBanks = new FogBankRenderer(this.root); // weather zones' fog lying in the valleys (render/weatherZones.js)
@@ -375,6 +378,7 @@ export class View {
     this.floats = new FloatRenderer(this.root); // rowing boats afloat (sim/buoyancy.js)
     this.voyages = new VoyageRenderer(this.root); // voyages' boats out of this place, their camps' gear (src/voyage/voyages.js)
     this.cars = new CarRenderer(this.root); // cars on the move (sim/cars.js): wheels turning and steering
+    this.cars.reflections = this.reflections; // (their mirrors' glass: render/carMirrors.js)
     this.cityLife = new CityLifeRenderer(this.root); // a city's residents far off, its traffic, its lights (src/city/life.js)
     this.cityMarks = new CityMarks(this.root); // its road markings, as decals (render/cityMarks.js)
     this.cityProps = new CityProps(this.root); // its street furniture, modelled (render/cityProps.js)
@@ -1612,7 +1616,8 @@ export class View {
     this.groundDustR?.setTier(P.name);
     if (this.world) setDustTier(this.world, P.name);
     this.commandWallR?.setTier(P.name); // (the headcam feeds' size, how many a frame: render/commandWall.js COMMAND_WALL)
-    this.surveilR?.setTier(P.name); // (mirrors planar or polished, the monitor feeds' size and rate: render/quality.js SURVEIL_QUALITY)
+    this.surveilR?.setTier(P.name); // (the monitor feeds' size and rate: render/quality.js SURVEIL_QUALITY)
+    this.reflections?.setTier(P.name); // (every reflecting surface's level by distance, the planar budget, the probe: render/quality.js TIER_SECTIONS.reflect)
     // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
     // the soldiers' kit that shows, and the glass shards drawn: by the tier (render/quality.js FX_TIERS)
@@ -2051,6 +2056,8 @@ export class View {
     }
     // the water's mirror drawn, the copy of the scene behind it armed (render/waterMirror.js)
     this.waterMirror.prepare(this, [this.inland.mesh, this.rainPuddles.mesh, this.puddles.mesh, this.sea, this.waterworks.group]);
+    // every other reflecting surface's level, the planar ones due (the water's mirror one of the frame's budget), the probe (render/reflections.js)
+    this.reflections.frame(this, dt);
     // the weather zones' fog banks: a volume in the post-processing, else the points
     this.groundDustR.viaMedia = this.sandR.haze.viaMedia = !!this.preset.post;
     if (this.world?.weatherZones?.length) {

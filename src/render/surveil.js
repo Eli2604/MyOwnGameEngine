@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { Reflector } from 'three/addons/objects/Reflector.js';
 import { SURVEIL_QUALITY } from './quality.js';
 import { screenState } from '../sim/surveil.js';
 import { mat } from './materials.js';
@@ -9,10 +8,10 @@ import { mat } from './materials.js';
  *  - the cameras: a box housing on its bracket (a pan one turning with its sweep), a dome's smoked
  *    half sphere, an armoured one's dark steel shroud; a red light on while it has power; a
  *    broken one tipped and dark;
- *  - the mirrors: on the higher tiers (render/quality.js SURVEIL_QUALITY) the nearest are real
- *    planar reflections (three's Reflector: the scene drawn again from the mirrored eye, at the
- *    tier's resolution); otherwise a polished metal surface that shows the sky's light (the scene's
- *    environment map: no extra render); a convex one a cap of a sphere in its black rim, showing
+ *  - the mirrors: flat ones are reflecting surfaces of render/reflections.js (PLAN3 EQ: by their
+ *    distance and size on the screen and the tier, a real planar reflection close up, the probe's
+ *    image nearer, the polished surface that shows the sky's light further off, its budget shared
+ *    with every other mirror and the water); a convex one a cap of a sphere in its black rim, showing
  *    the room round it from a cube map caught at its middle (a face or two drawn again a frame,
  *    while the eye is near: the tier's convexRes, convexFaces; the polished surface at the lowest:
  *    at night that was a dark disc); broken: dark and crazed;
@@ -188,7 +187,7 @@ export class SurveilRenderer {
       o.traverse((q) => q.geometry?.dispose());
     }
     for (const m of this.mirrors) {
-      m.reflector?.dispose?.();
+      if (m.surface) this.view?.reflections?.remove(m.surface);
       m.cube?.rt.dispose();
       m.cube?.mat.dispose();
     }
@@ -353,14 +352,12 @@ export class SurveilRenderer {
       this.items.push({ c, g, head, led });
     }
     // --- mirrors (the placed ones; the windows draw their own glass: render/windows.js)
-    const camPos = this.view?.camera?.getWorldPosition?.(new THREE.Vector3());
-    const placed = (w.mirrorSpecs ?? []).map((M, k) => ({ M, k, d: camPos ? Math.hypot(M.c[0] - camPos.x, M.c[2] - camPos.z) : k }));
-    placed.sort((a, b) => a.d - b.d);
-    let planar = 0;
+    const placed = (w.mirrorSpecs ?? []).map((M, k) => ({ M, k }));
+    const R = this.view?.reflections;
     for (const { M } of placed) {
       const n = new THREE.Vector3(...M.n);
       let mesh;
-      let reflector = null;
+      let surface = null;
       if (M.kind === 'convex') {
         // a cap of a sphere, its rim the mirror's width across, standing out of its backing; it shows
         // the room round it from its middle (a cube map: convexCube) at the tiers that draw one
@@ -376,17 +373,17 @@ export class SurveilRenderer {
         this.group.add(rim);
         if (cube) {
           cube.hide = [mesh, rim];
-          this.mirrors.push({ M, mesh, reflector: null, n, cube });
+          this.mirrors.push({ M, mesh, surface: null, n, cube });
           this.group.add(mesh);
           continue;
         }
-      } else if (this.tier.mirror === 'planar' && planar < this.tier.mirrors && M.kind !== 'water' && typeof document !== 'undefined') {
-        planar++;
-        const r = this.tier.mirrorRes;
-        reflector = new Reflector(new THREE.PlaneGeometry(M.width, M.height), { textureWidth: r, textureHeight: Math.round((r * M.height) / M.width), color: M.kind === 'metal' ? 0x8a8e92 : 0xd8dcde, clipBias: 0.003 });
-        mesh = reflector;
+      } else if (R && M.kind !== 'water') {
+        // a reflecting surface by its distance (render/reflections.js): its own polished look far off
+        mesh = new THREE.Group();
+        mesh.name = 'surveil:mirror';
         mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
         mesh.position.set(M.c[0], M.c[1], M.c[2]);
+        surface = R.add({ root: mesh, geometry: new THREE.PlaneGeometry(M.width, M.height), w: M.width, h: M.height, tint: M.kind === 'metal' ? 0x8a8e92 : 0xd8dcde, plain: M.kind === 'metal' ? this.mat.metal : this.mat.polished, kind: M.kind });
       } else {
         mesh = new THREE.Mesh(new THREE.PlaneGeometry(M.width, M.height), M.kind === 'metal' ? this.mat.metal : this.mat.polished);
         mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
@@ -399,7 +396,7 @@ export class SurveilRenderer {
         fr.position.set(M.c[0] - n.x * 0.01, M.c[1] - n.y * 0.01, M.c[2] - n.z * 0.01);
         this.group.add(fr);
       }
-      this.mirrors.push({ M, mesh, reflector, n });
+      this.mirrors.push({ M, mesh, surface, n });
     }
     // --- the cables, as they run
     this.buildCables(w);
@@ -454,12 +451,12 @@ export class SurveilRenderer {
       const S = w.mirrors?.find((s) => s.placed && s.c[0] === m.M.c[0] && s.c[2] === m.M.c[2]);
       if (S?.broken && !m.shown) {
         m.shown = true;
-        if (m.reflector) m.reflector.visible = false;
-        const cr = new THREE.Mesh(m.mesh.geometry, this.mat.cracked);
+        if (m.surface) this.view.reflections.hide(m.surface);
+        const cr = new THREE.Mesh(m.surface?.geometry ?? m.mesh.geometry, this.mat.cracked);
         cr.position.copy(m.mesh.position);
         cr.quaternion.copy(m.mesh.quaternion);
         this.group.add(cr);
-        if (!m.reflector) m.mesh.visible = false;
+        if (!m.surface) m.mesh.visible = false;
       }
     }
     this.updateFeeds(time, sim);
