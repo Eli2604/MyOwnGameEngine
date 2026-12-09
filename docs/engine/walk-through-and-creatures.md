@@ -344,8 +344,11 @@ breaks nothing itself: each of these hands an energy to the shared physics.
   parapet, a tower's top course knocked off outwards), and the stroke slows by what was spent;
   a part that breaks nothing stops on it, and a stroke stopped dead bruises it. Men in its way
   are struck (sim/impact.js, by zone) and flung with the speed the blow shares with their weight
-  (sim/flung.js `fling`, cause `tail`); you are knocked down by it (`dragonTail`). Its tip
-  reaches 0.9 k + 0.65 × its tail's length above its feet (5 m at 14 m). Event `dragonSweep`
+  (sim/flung.js `fling`, cause `tail`); you are knocked down by it (`dragonTail`). It raises its
+  tail from its root by up to `WALLS.lift` 0.85 rad, its length kept (what it reaches up it gives
+  up in reach), and stands where the raised tail passes through the place with a fifth of its
+  length to go on past it (`WALLS.reach` 0.8: whoever stands behind the merlon): a wall top up to
+  0.9 k + 0.6 × its tail's length above its feet (4.8 m at 14 m). Event `dragonSweep`
   { broke, flung }.
 - **Its fire on walls** (`heatWall`, from `breath()`): what does not burn cracks where the jet
   plays on it (thermal shock: `w.crack` + `WALLS.spall` 0.07 k a second in the middle of it, less
