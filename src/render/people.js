@@ -78,6 +78,8 @@ export class People {
     this.closeN = 0;
     this.cutClose = Infinity;
     this.closeHad = new WeakSet();
+    // (a rung forced on everyone, for the tools and the browser check: RUNG.CLOSE … RUNG.CROWD; null: by distance)
+    this.force = null;
   }
 
   /** A new frame: last frame's asks give this one's cut-offs (called by ask when lod's frame moved or someone is asked twice). */
@@ -130,7 +132,8 @@ export class People {
     const crowd = o.crowd !== false;
     const was = st?.lv ?? -1;
     let lv;
-    if (crowd && (was >= 0 && was < LEVEL.CROWD ? d > PEOPLE_FAR.out : d > PEOPLE_FAR.in)) lv = LEVEL.CROWD;
+    if (this.force != null) lv = this.force >= RUNG.CROWD && crowd ? LEVEL.CROWD : this.force >= RUNG.FIGURE ? LEVEL.FIGURE : LEVEL.DETAIL;
+    else if (crowd && (was >= 0 && was < LEVEL.CROWD ? d > PEOPLE_FAR.out : d > PEOPLE_FAR.in)) lv = LEVEL.CROWD;
     // (past the cap of full figures: the farthest of those with a far form; one that has his keeps it till 10 % past the cut)
     else if (crowd && d > (was >= 0 && was < LEVEL.CROWD ? this.cutFull * 1.1 : this.cutFull)) lv = LEVEL.CROWD;
     else {
@@ -153,6 +156,7 @@ export class People {
     this.roll(null);
     if (who != null && this.closeWho.has(who)) this.begin();
     const T = peopleTier();
+    if (this.force != null) return this.force === RUNG.CLOSE;
     const had = who != null && this.closeHad.has(who);
     if (!(d < (reach ?? T.close) * (had ? 1 + DETAIL_HYST : 1))) {
       if (had) this.closeHad.delete(who);

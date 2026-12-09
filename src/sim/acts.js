@@ -3,6 +3,7 @@ import { explode } from './explosions.js';
 import { groundTop } from './groundContact.js';
 import { laserCut } from './laserCutter.js';
 import { emitSound } from '../ai/perception.js';
+import { portraitStep } from '../models/portrait.js';
 
 /**
  * Acts (PLAN2 G): what a man does step by step, the AI holding off him meanwhile (e.actTask:
@@ -137,6 +138,11 @@ export function stepActors(sim, dt) {
     if (e.kit && !e.kitGiven) applyKit(e);
     R.home ??= e.p.slice();
     R.yaw0 ??= e.yaw ?? 0;
+    // (a sitter for his portrait: his facing, expressions in turn, his lines: models/portrait.js, PLAN3 ET)
+    if (R.act === 'pose') {
+      portraitStep(w, e, t - (R.delay ?? 0));
+      continue;
+    }
     if (t < R.delay || (e.act && !e.act.hold)) continue;
     if (R.started && !['spear', 'bow'].includes(R.act)) {
       // (bound: cut free after a while, and bound again)

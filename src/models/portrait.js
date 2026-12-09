@@ -1,0 +1,101 @@
+/**
+ * A sitter: a man or a woman who stands for his portrait (PLAN3 ET, a showcase of the one level-of-detail ladder for a
+ * human and of faces that live: render/people.js, operator/faceAnim.js). He stands where he is put, facing `facing`
+ * (degrees, the world's: 0 towards +z), goes through his expressions in turn (each `every` s: the face's muscles), says
+ * his lines in his own voice (audio/voice.js: his lips by the visemes, a laugh, a cough, crying as vocal sounds), and
+ * shows what his looks give him: freckles, jewellery, a blind eye, bruises, tears. Dressed for the day as a civilian
+ * (ai/archetypes.js dressedAs: a shirt or a T-shirt, or a winter coat and scarf), or as an archetype (a knight: his helm,
+ * a magician: his robe and cloak). The cold of the scene's weather gives him goosebumps where his skin is bare
+ * (sim/bodyWeather.js chill). Stepped by sim/acts.js (the actors' 'pose' act: portraitStep).
+ */
+import { dressedAs, sculptedLooks, SCULPTS } from '../ai/archetypes.js';
+import { voiceOf } from '../audio/voice.js';
+
+export const PORTRAIT_DRESS = ['home', 'winter', 'knight', 'magician', 'king', 'soldier'];
+export const PORTRAIT_EXPRESSIONS = ['calm', 'joy', 'surprise', 'fear', 'anger', 'pain', 'disgust', 'strain'];
+
+export default {
+  label: 'Sitter (a face to look at: expressions, lines, freckles, jewellery, tears)',
+  params: {
+    dress: { value: 'home', options: PORTRAIT_DRESS, label: 'Dressed as' },
+    seed: { value: 1, min: 0, max: 99, step: 1, label: 'Who (his looks and clothes)' },
+    facing: { value: 180, min: -180, max: 180, step: 5, label: 'Facing (° of the world: 0 towards +z)' },
+    expressions: { value: 'calm,joy,surprise,fear,anger,pain,disgust', label: 'Expressions in turn (calm, joy, surprise, fear, anger, pain, disgust, strain)' },
+    every: { value: 4, min: 1, max: 60, step: 0.5, label: 'Each for (s)' },
+    lines: { value: '', label: 'His lines (| between them; laugh!, cough!, cry! for those sounds)' },
+    lineEvery: { value: 7, min: 2, max: 60, step: 0.5, label: 'A line every (s)' },
+    freckles: { value: 0, min: 0, max: 1, step: 0.05, label: 'Freckles' },
+    jewellery: { value: '', label: 'Jewellery (necklace, chain, earrings, studs, ring, ringR)' },
+    blindEye: { value: 'none', options: ['none', 'left', 'right'], label: 'A blind eye' },
+    blindKind: { value: 'clouded', options: ['clouded', 'scarred'], label: 'Blind: clouded or scarred' },
+    bruises: { value: '', label: 'Bruises (head, torso, armL, armR, legL, legR)' },
+    crying: { value: false, label: 'Crying (tears, red eyes)' },
+    woman: { value: false, label: 'A woman' },
+  },
+  build(p) {
+    const k = Math.round(p.seed ?? 1);
+    let looks, kit = { primary: 'none' };
+    if (p.dress === 'home' || p.dress === 'winter') {
+      const D = dressedAs(p.dress, k);
+      looks = { ...D.looks };
+      kit = { ...D.kit, primary: 'none' };
+    } else if (SCULPTS[p.dress]) looks = sculptedLooks(p.dress, null);
+    else looks = {};
+    const list = (s) => String(s ?? '').split(/[ ,]+/).filter(Boolean);
+    looks = {
+      ...looks,
+      seed: `sitter${k}`,
+      ...(p.freckles > 0 ? { freckles: p.freckles } : {}),
+      ...(list(p.jewellery).length ? { jewellery: list(p.jewellery) } : {}),
+      ...(p.blindEye !== 'none' ? { blindEye: p.blindEye, blindKind: p.blindKind } : {}),
+      ...(list(p.bruises).length ? { bruises: list(p.bruises).map((zone, i) => ({ zone, age: 0.15 + 0.3 * i })) } : {}),
+    };
+    const portrait = {
+      expressions: list(p.expressions),
+      every: p.every,
+      lines: String(p.lines ?? '').split('|').map((s) => s.trim()).filter(Boolean),
+      lineEvery: p.lineEvery,
+      facing: p.facing,
+      crying: !!p.crying,
+    };
+    return {
+      prims: [],
+      enemies: [{ p: [0, 0, 0], name: `Sitter ${k}`, actor: { act: 'pose', delay: 0, target: [0, 1.6, 2], portrait }, guardCtl: true, loadout: 'unarmed', kit, looks, archetype: SCULPTS[p.dress] && p.dress !== 'soldier' ? p.dress : undefined, ...(p.woman ? { body: { preset: 'woman' } } : {}) }],
+    };
+  },
+};
+
+/**
+ * A sitter's step (sim/acts.js stepActors: the 'pose' act): his facing, his expression in turn, his line when it is time
+ * (a vocal sound for 'laugh!', 'cough!', 'cry!', or a line said: an event with his voice, heard (audio/sound.js, render/enemies.js
+ * voiceSay) and seen on his face (render/enemies.js voiceToFace)), crying.
+ */
+export function portraitStep(w, e, t) {
+  const R = e.actor.portrait ?? {};
+  e.yaw = ((R.facing ?? 180) * Math.PI) / 180;
+  e.guardCtl = true;
+  e.moving = false;
+  const X = R.expressions?.length ? R.expressions : ['calm'];
+  const i = Math.floor(Math.max(0, t) / Math.max(0.5, R.every ?? 4));
+  e.expression = X[i % X.length];
+  e.crying = !!R.crying;
+  e.mood = e.expression === 'joy' ? 'joy' : R.crying ? 'sad' : null;
+  const L = R.lines ?? [];
+  if (L.length) {
+    const n = Math.floor(Math.max(0, t - 1) / Math.max(1, R.lineEvery ?? 7));
+    if (n !== R.said && t >= 1) {
+      R.said = n;
+      const line = L[n % L.length];
+      const vocal = /^(laugh|cough|cry|shout|scream|grunt|pant|whistle)!$/.exec(line)?.[1];
+      const face = [e.p[0], e.p[1] + 1.6, e.p[2]];
+      if (vocal) w.events?.push({ type: 'vocal', vocal, pos: face, time: w.time, name: e.name, voice: voiceOf(e) });
+      else {
+        R.lineAt = t;
+        R.lineDur = 0.6 + line.length * 0.06;
+        w.events?.push({ type: 'say', pos: face, time: w.time, name: `${e.name}: “${line}”`, who: e.name, text: line, voice: voiceOf(e) });
+      }
+    }
+  }
+  // (talking with his hands while a line is under way; standing at rest between)
+  e.anim = t - (R.lineAt ?? -99) < (R.lineDur ?? 0) ? 'talk' : 'idle';
+}

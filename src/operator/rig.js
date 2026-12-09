@@ -6671,6 +6671,10 @@ export class OperatorFigure {
       close = this.detail && (this.faceCloseUp ? people.close(this, 0) || true : people.close(this, d / (faceView.zoom || 1), faceView.near));
     }
     const rung = !this.detail ? RUNG.FIGURE : close ? RUNG.CLOSE : RUNG.NEAR;
+    // (eyes of his own to move: a seaman's bare head, or anyone drawn bare under clothes by patterns (operator/clothFigure.js:
+    // the bare body's face has the rig's eyes); a soldier's are behind his glasses)
+    const eyes = !!(this.A.sailor || this.cloth?.bare);
+    if (this.face.eyes !== eyes) (this.face.eyes = eyes), (this.face.dirty = true);
     if (rung !== this.rung || !this.rungAllows || this.rungTier !== LIVE.figureLadder) {
       this.rung = rung;
       this.rungTier = LIVE.figureLadder;
