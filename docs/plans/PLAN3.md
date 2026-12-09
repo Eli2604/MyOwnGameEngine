@@ -6276,9 +6276,94 @@ pyramid); mesh occluders (a hull, a vehicle) hide nothing; interiors have no cel
 (the rays through the walls' voxels do that work for figures); the far crowd is not hidden man by man; the
 times above are from a loaded machine and move ±20 % between runs, the calls and triangles do not.
 
+## Phase EZ — The cenote: a sinkhole on the island, the sea's water in it, a flooded passage to the sea
+
+(Branch `cenote`; docs/TODO.md "Next" item 48. The API: [weather-sky-water.md "A cenote"](../engine/weather-sky-water.md#a-cenote-modelscenotejs-simcenotejs-plan3-ez).)
+
+On what was there (the island's height field, a thin shell of voxels; the sea as the one water body standing
+over any bed lower than its level; the shared plunge, splash, wave field, bubbles; the weather zones' fog in the
+one media pass; the eaves' drips; the acts' actors; the sea life), a cenote added to the `island` model
+(`cenote: true`), through those modules, no water, weather or people of its own.
+
+- **The place** (models/cenote.js, called by models/island.js as the waterfall is): a table of bare limestone
+  (`bedrock`), a shaft 7 m across at the rim that widens under a lip of rock (a bell: the rim overhangs the
+  pool, what drips off it falls free), its floor 4.5 m under the sea's level; a stair cut in the rock opposite
+  the passage, a voxel a step, from the table down into the water; a passage 3 m wide from the pool's wall, its
+  roof 1 m under the sea's level, with a dog-leg (no straight line through it), out under the land to where the
+  island's flank goes under the sea, then an open gully in the sea bed to the edge. The rock round the shaft and
+  over the passage is solid down to the base (the island is a thin shell elsewhere); the shaft and the passage
+  are carved (`custom` carve primitives, rough by a noise). Its record goes into `world.cenotes`
+  (models/voxelizer.js).
+- **One water**: nothing of the pool is voxels. It is the sea (sim/waterBody.js `waterAt`: kind `sea`, the
+  sea's level, the tide's), so the ocean's own surface draws it (render/ocean.js, with a still region:
+  `uStill`, a third of the swell, no swash up its walls) and its depth map colours it. Under the land the
+  column from above finds rock: `waterAt` with `from` (a man's height: ai/enemies.js) says the sea there
+  as it always did; `floodedAt(w, x, z)` (new, sim/waterBody.js) gives the flooded cave's column (its top the
+  roof) for the fish (sim/seaLife.js `waterColumn`) and the diver.
+- **The weather in it** (sim/cenote.js `stepCenotes`, 10 times a second): the rain on the table within 2.5 m
+  of the rim is taken up while the table has room (6 mm), the rest runs to the shaft and pours over the lip at
+  its 8 low places (`wx.streams`, l/s each); what the table holds drips out over ~4 minutes from the tips of
+  the roots and vines (`w.drips`: drawn by the weather's drips, render/rain.js, as the eaves' melt water is);
+  each drop and each pour's foot presses a ring into the one wave field (`pressCavity`, 8 a second at most);
+  the walls wet in a shower and dry slowly in the shaft's damp; the mist is a weather zone of its own
+  (sim/weatherZones.js) whose fog follows the air's humidity, the wet rock in the sun, the morning's cool and
+  the rain.
+- **The sun** (`sunInCenote`, by sim/clock.js `timeOf`): the opening's disc carried along the sun's rays
+  onto the water and, bent by Snell's law, onto the floor; the share of it that reaches the water is 1 at noon
+  (87° up at 20.6° N in June), falls through the morning and is 0 at dusk. Drawn three ways from the same
+  geometry: the mist's shafts in the one media pass (render/media.js: a zone with `open` is lit by the sun
+  only where its ray comes down through the opening, and by the shadow map where the tier has one; the same
+  under the water, fainter); the sun's patch and the caustics gathered in it on the pool's floor
+  (render/waterSurface.js `addUnderwater`: `uwCenLit`); the passage dark between its ends (the sky's light
+  on its rock cut by the distance to the nearer end; a torch's is not).
+- **The jump and the dive** (sim/cenote.js `jumpIn`, `caveDive`: two acts of sim/acts.js, the `actor`
+  model's `jumpIn` and `caveDive`): a man runs to the rim and leaps; over the water it is the shared plunge
+  (`startPlunge`: he meets the water at ~8.5 m/s, the splash and crown, the cavity and its rings, his air in
+  bubbles; stepped with the flung men's), then he swims to the stair and climbs out. A diver in a scuba set
+  goes down the stair, under, and along the passage's middle line to the sea and back; his breath is the
+  shared `breathOut`, its bubbles gathering on the roof while he is under rock. The player: walking off the
+  rim is the walk's own plunge; already under and swimming he swims on in under the passage's roof, his head
+  kept below it (walk/walk.js: `water.roof`); before, water full to a ceiling was walked along its floor.
+- **Finding the way**: sim/nav.js `pathTo` for a man finds the way from the pool along the passage's floor to
+  the sea (410 nodes, ~40 ms) and down the stair; no change to the navigation.
+- **Fish**: the island brings three small schools with the cenote (damselfish in the pool and in the passage,
+  snappers off the exit; a school's `roam`, new, keeps it to a small water).
+- **Drawn** (render/cenote.js): the roots and vines as one mesh (2 376 triangles at its fullest, bounds of
+  its own: `cullStatic`), the pours as one more (two crossed ribbons a pour, hidden while nothing runs). No
+  `frustumCulled = false`.
+
+**By tier** (render/quality.js `cenote`, in the one table: ultra 3, high 3, medium 2, low 1, lowest 0):
+
+| `cenote` | what hangs | pours | drops in the air | the mist's shafts |
+|---|---|---|---|---|
+| 0 | 4 in 10 (roots first) | none | none | by the opening's geometry, at the tier's `fogSteps` |
+| 1 | 6 in 10 | 3 | 80 | the same (no shadow map on low) |
+| 2 | all | 6 | 200 | + the shadow map (the trees' and the vines' shade in them) |
+| 3 | all | 8 | 400 | the same, at ultra's `mediaSteps` |
+
+**Cost**: the simulation's step for one cenote 16 µs (10 a second; node, this machine); a frame: one
+draw for what hangs, one more while it rains, three uniforms; the shafts are the media pass's march over the
+zone's span (a cylinder 10.6 m across), no pass of their own; the caustics and the passage's dark are a
+few instructions in the floors' shader, in the cenote's region only. Measured in headless Chrome on the laptop at medium, in the same sessions (a loaded machine: ±20 %): the cenote 54–67 ms a frame dry (one draw of its own, 2 376 triangles), 64.5 ms in a 28 mm/h shower (two draws, 6 pours); dunes 48 ms and windowEntry 53 ms for comparison.
+
+**Checked**: test/cenote.test.js (9: the sinkhole and the pool as the sea's water; the passage flooded, under
+rock, joined at both ends, no line of sight through; a man's path through it and down the stair; the sun on
+the pool at noon and not at dusk, weaker under cloud; rain's pours, the drips after it, the rings, the mist;
+the roots and vines; the jump's splash, cavity and bubbles and the way out; the diver there and back with
+fish in the passage; the bounds and the tiers). In the browser (medium): `?scenario=cenote`, `?scenario=windowEntry` and `?scenario=dunes` load with no page errors (the world built, `fire.sceneReady()` ready); shots in %TEMP%/claude/cenote-work/shots/: d-rim.png (from the rim), d-beams.png and d-down.png (the shafts in the mist, the sun's patch on the pool's floor), d-rain.png and d-rain-rim.png (the pours over the lip, the wet walls), d-jump-air.png, d-splash.png, d-splash2.png (the jump), d-passage-to-sea.png and d-passage-to-pool.png (under water in the passage, the light at its end, the fish), d-exit.png and d-exit-above.png (the exit to the sea).
+
+**Left**: the squad AI does not choose the passage by itself (a soldier's planner keeps out of deep water on a
+routine move; the diver is an actor on the passage's line, and `pathTo` finds the way for whoever asks); the
+swimmer in a squad still moves along the surface line over rock (ai/squad.js `swimMove` has no test for the
+rock over a flooded cave); one cenote's sun and passage in the floors' shader (a second one in a scene would be
+drawn without its patch and its dark); the water running down the wall itself is the pours over the lip and the
+wet look, not a film that flows down the rock's own shape; no drip sound of its own; the passage's dark is by
+the distance to its ends, not light traced through the water; the island of the big worlds (the carrier's, the
+Fantasy world's) has no cenote yet (the scene is its own: `?scenario=cenote`).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EZ (cenote: `cenote`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
