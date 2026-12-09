@@ -2302,6 +2302,180 @@ const CLOSE_CLIPS = {
     [CLOSE_REACT.pushed.dur, G()],
   ], t)],
 };
+/* ---------- the martial arts (ai/martialArts.js, PLAN3 FB): tricking, capoeira, kung fu ---------- */
+/** 0 before a, 1 after b, smooth between. */
+const ramp = (t, a, b) => sm01(Math.max(0, Math.min(1, (t - a) / (b - a))));
+/** A jump: off the floor at a, back on it at b, h m up at the top. */
+const hop = (t, a, b, h) => (t <= a || t >= b ? 0 : 4 * h * ((t - a) / (b - a)) * (1 - (t - a) / (b - a)));
+/** The hands on the floor in front of him (figure space), by e. */
+const handsDown = (p, e, l = [0.2, 0.06, 0.4], r = [-0.14, 0.06, 0.36]) => {
+  p.lTW = l; p.rTW = r; p.lW = e; p.rW = e;
+  return p;
+};
+/** A spinning kick in the air: the turn (turns of 2π by t1), the jump, the left knee driven up, the right leg whipped round at head height. */
+const airKick = (K, o) => (t) => {
+  const p = G(), s = ramp(t, 0.05, K.hit - 0.02), c = env(t, K.hit - 0.18, K.hit - 0.02, K.hit + 0.04, K.hit + 0.28), x = env(t, K.hit - 0.12, K.hit, K.hit + 0.05, K.hit + 0.2);
+  const up = hop(t, K.air[0], K.air[1], o.h), dip = env(t, 0.08, K.air[0] - 0.04, K.air[0] - 0.02, K.air[0] + 0.04), l = env(t, K.air[0] - 0.1, K.air[0] + 0.04, K.hit - 0.12, K.hit + 0.08);
+  p.hips = [-(o.back ?? 0) * c, T2 * s + 0.6 * c, (o.roll ?? 0.15) * c];
+  p.hipsPos = [0, -0.1 + up - 0.14 * dip, 0.02 + 0.12 * c];
+  p.thighL = [-0.6 - 0.9 * l, 0, 0.1]; p.shinL = [0.85 + 0.8 * l, 0, 0];
+  p.thighR = [0.3 - 2.05 * c, 0, -0.12 - 0.5 * c]; p.shinR = [0.35 + 1.5 * c - 1.75 * x, 0, 0]; p.footR = [-0.65 + 0.9 * c, 0, 0];
+  p.spine[1] -= 0.5 * c; p.spine[0] -= 0.2 * c;
+  p.lT = lerpA(p.lT, [0.38, 1.36, 0.08], c); p.rT = lerpA(p.rT, [-0.42, 1.3, -0.05], c);
+  // (the 540: the legs change in the air, down on the leg that kicked)
+  if (o.swap) {
+    const w = env(t, K.hit + 0.04, K.hit + 0.16, K.air[1] - 0.02, K.air[1] + 0.12);
+    p.thighL = lerpA(p.thighL, [0.75, 0, 0.25], w); p.shinL = lerpA(p.shinL, [1.1, 0, 0], w);
+  }
+  return p;
+};
+const MARTIAL_CLIPS = {
+  // tricking
+  tornadoKick: [CLOSE.tornadoKick.dur, airKick(CLOSE.tornadoKick, { h: 0.36 })],
+  kick540: [CLOSE.kick540.dur, airKick(CLOSE.kick540, { h: 0.55, back: 0.35, roll: 0.4, swap: true })],
+  butterflyKick: [CLOSE.butterflyKick.dur, (t) => {
+    // the body laid out flat, turning; the legs thrown up behind it one after the other
+    const p = G(), s = ramp(t, 0.1, 0.82), a = env(t, 0.2, 0.38, 0.62, 0.82), up = hop(t, 0.28, 0.7, 0.3);
+    const l = env(t, 0.24, 0.4, 0.46, 0.66), r = env(t, 0.36, 0.5, 0.58, 0.78);
+    p.hips = [1.25 * a, T2 * s, 0]; p.hipsPos = [0, -0.1 + up - 0.1 * env(t, 0.1, 0.24, 0.26, 0.32), 0.02];
+    p.spine = [0.12 - 0.3 * a, -0.22 * (1 - a), 0]; p.head = [-0.12 - 0.5 * a, 0.2 * (1 - a), 0];
+    p.thighL = [-0.6 * (1 - l) + 0.75 * l - 1.0 * a * (1 - l), 0, 0.1 + 0.45 * l]; p.shinL = [0.85 * (1 - l) + 0.15 * l, 0, 0];
+    p.thighR = [0.3 * (1 - r) + 0.8 * r - 1.0 * a * (1 - r), 0, -0.12 - 0.45 * r]; p.shinR = [0.35 * (1 - r) + 0.15 * r, 0, 0];
+    p.lT = lerpA(p.lT, [0.62, 1.38, 0.12], a); p.rT = lerpA(p.rT, [-0.62, 1.38, 0.12], a);
+    return p;
+  }],
+  hook360: [CLOSE.hook360.dur, (t) => {
+    // turning the other way, a short jump, the right heel brought round and hooked through
+    const p = G(), s = ramp(t, 0.08, 0.64), c = env(t, 0.3, 0.46, 0.54, 0.76), hk = env(t, 0.5, 0.57, 0.62, 0.76), up = hop(t, 0.32, 0.56, 0.24);
+    p.hips = [0, -T2 * s, -0.2 * c]; p.hipsPos = [0, -0.1 + up, 0.02];
+    p.thighR = [0.3 - 0.95 * c, 0, -0.12 - 1.3 * c]; p.shinR = [0.35 - 0.25 * c + 1.2 * hk, 0, 0]; p.footR = [-0.65 + 0.7 * c, 0, 0];
+    p.thighL = [-0.6 - 0.3 * c, 0, 0.1]; p.shinL = [0.85 + 0.3 * c, 0, 0];
+    p.spine[2] = 0.3 * c; p.lT = lerpA(p.lT, [0.4, 1.4, 0.1], c);
+    return p;
+  }],
+  // capoeira
+  ginga: [CLOSE.ginga.dur, (t, u) => {
+    // never still: side to side, the foot of the side he leaves stepped back, the arm of that side across his face
+    const p = G(), s = sin(TAU * u), a = Math.max(0, s), b = Math.max(0, -s);
+    p.hipsPos = [0.2 * s, -0.24 - 0.06 * Math.abs(s), -0.04];
+    p.thighL = [-0.75 + 1.15 * a, 0, 0.18]; p.shinL = [1.0 - 0.3 * a, 0, 0]; p.footL = [-0.25 - 0.4 * a, 0, 0];
+    p.thighR = [-0.75 + 1.15 * b, 0, -0.18]; p.shinR = [1.0 - 0.3 * b, 0, 0]; p.footR = [-0.25 - 0.4 * b, 0, 0];
+    p.spine = [0.32, 0.3 * s, 0]; p.chest = [0.05, 0.15 * s, 0]; p.head = [-0.25, -0.3 * s, 0];
+    p.lT = [0.12 - 0.2 * a + 0.2 * b, 1.42 - 0.35 * b, 0.36 - 0.25 * b]; p.rT = [-0.12 + 0.2 * b - 0.2 * a, 1.42 - 0.35 * a, 0.36 - 0.25 * a];
+    return p;
+  }],
+  au: [CLOSE.au.dur, (t) => {
+    // the cartwheel: over sideways on the hands, the legs wide
+    const p = G(), r = ramp(t, 0.08, 0.84), m = env(t, 0.12, 0.34, 0.6, 0.84);
+    p.hips = [0, 0, -T2 * r]; p.hipsPos = [0, -0.1 * (1 - m) - 0.06 * m, 0.02];
+    p.spine = [0.12 * (1 - m), -0.22 * (1 - m), 0]; p.chest = [0, 0, 0]; p.head = [-0.12 * (1 - m), 0.2 * (1 - m), 0];
+    p.thighL = [-0.6 * (1 - m) - 0.1 * m, 0, 0.1 + 0.7 * m]; p.shinL = [0.85 * (1 - m) + 0.1 * m, 0, 0];
+    p.thighR = [0.3 * (1 - m) - 0.1 * m, 0, -0.12 - 0.7 * m]; p.shinR = [0.35 * (1 - m) + 0.1 * m, 0, 0];
+    p.lT = lerpA(p.lT, [0.34, 2.0, 0.05], m); p.rT = lerpA(p.rT, [-0.34, 2.0, 0.05], m);
+    return p;
+  }],
+  esquiva: [CLOSE.esquiva.dur, (t) => {
+    // down and to the side under it, a hand on the floor, the other arm over his face
+    const p = G(), e = env(t, 0, 0.15, 0.45, CLOSE.esquiva.dur);
+    p.hipsPos = [0.26 * e, -0.1 - 0.46 * e, 0.02]; p.spine = [0.12 + 0.45 * e, -0.22, 0.5 * e]; p.head = [-0.12 - 0.2 * e, 0.2, 0];
+    p.thighL = [-0.6 - 0.8 * e, 0, 0.1 + 0.3 * e]; p.shinL = [0.85 + 1.0 * e, 0, 0];
+    p.thighR = [0.3 - 0.9 * e, 0, -0.12 - 0.5 * e]; p.shinR = [0.35 + 0.9 * e, 0, 0];
+    p.lTW = [0.62, 0.06, 0.1]; p.lW = e; p.rT = lerpA(p.rT, [-0.02, 1.56, 0.3], e);
+    return p;
+  }],
+  martelo: [CLOSE.martelo.dur, (t) => {
+    const p = G(), c = env(t, 0.03, 0.2, 0.32, 0.5), x = env(t, 0.14, CLOSE.martelo.hit, CLOSE.martelo.hit + 0.05, 0.44);
+    p.hips = [0, 1.1 * c, 0]; p.spine[1] -= 0.6 * c; p.spine[2] = 0.32 * c;
+    p.thighR = [0.3 - 0.95 * c, 0, -0.12 - 1.35 * c]; p.shinR = [0.35 + 1.4 * c - 1.65 * x, 0, 0]; p.footR = [-0.65 + 0.8 * c, 0, 0];
+    p.thighL = [-0.25, 0, 0.1]; p.shinL = [0.35, 0, 0]; p.footL = [-0.1, 0, 0];
+    return p;
+  }],
+  armada: [CLOSE.armada.dur, (t) => {
+    // a full turn on the left foot, the straight right leg carried round at head height
+    const p = G(), s = ramp(t, 0.05, 0.62), c = env(t, 0.24, 0.4, 0.5, 0.72);
+    p.hips = [0, -T2 * s, 0]; p.spine[2] = 0.38 * c; p.spine[1] = -0.22 * (1 - c);
+    p.thighR = [0.3 - 0.6 * c, 0, -0.12 - 1.42 * c]; p.shinR = [0.35 - 0.27 * c, 0, 0]; p.footR = [-0.65 + 0.6 * c, 0, 0];
+    p.thighL = [-0.6 + 0.4 * c, 0, 0.1]; p.shinL = [0.85 - 0.5 * c, 0, 0]; p.footL = [-0.25 + 0.1 * c, 0, 0];
+    p.hipsPos = [0, -0.1 + 0.06 * c, 0.02];
+    p.lT = lerpA(p.lT, [0.42, 1.3, 0.05], c); p.rT = lerpA(p.rT, [-0.3, 1.2, -0.1], c);
+    return p;
+  }],
+  meiaLua: [CLOSE.meiaLua.dur, (t) => {
+    // both hands on the floor, the head down between them looking back at him, the body turned
+    // about them on the left foot, the right heel swept round at his head (the compass)
+    const p = G(), s = ramp(t, 0.14, 0.98), d = env(t, 0.08, 0.3, 0.76, 0.96), c = env(t, 0.28, 0.5, 0.62, 0.86);
+    p.hips = [1.05 * d, -T2 * s, 0]; p.hipsPos = [0, -0.1 - 0.2 * d, 0.02];
+    p.spine = [0.12 + 0.5 * d, -0.22 * (1 - d), 0]; p.head = [-0.12 + 0.45 * d, 0.2 * (1 - d), 0];
+    p.thighL = [-0.6 - 0.95 * d, 0, 0.1]; p.shinL = [0.85 + 0.25 * d, 0, 0]; p.footL = [-0.25 * (1 - d), 0, 0];
+    p.thighR = [0.3 + 0.9 * c - 0.9 * d * (1 - c), 0, -0.12]; p.shinR = [0.35 - 0.3 * c + 0.5 * d * (1 - c), 0, 0]; p.footR = [-0.65 * (1 - c), 0, 0];
+    return handsDown(p, d);
+  }],
+  rasteira: [CLOSE.rasteira.dur, (t) => {
+    // down on the left leg, a hand behind him on the floor, the right leg laid out low and hooked across his ankle
+    const p = G(), d = env(t, 0.04, 0.24, 0.56, 0.78), c = env(t, 0.1, 0.3, 0.5, 0.72), x = ramp(t, 0.28, 0.5);
+    p.hipsPos = [0, -0.1 - 0.5 * d, -0.06 * d]; p.spine = [0.12 - 0.3 * d, -0.22 + 0.5 * x * d, 0]; p.head = [-0.12 - 0.1 * d, 0.2, 0];
+    p.thighL = [-0.6 - 1.0 * d, 0, 0.1 + 0.2 * d]; p.shinL = [0.85 + 1.35 * d, 0, 0]; p.footL = [-0.25, 0, 0];
+    p.thighR = [0.3 - 1.75 * c, 0, -0.12 - 0.75 * c + 1.15 * x * c]; p.shinR = [0.35 - 0.3 * c, 0, 0]; p.footR = [-0.65 + 0.9 * c, 0, 0];
+    p.rTW = [-0.34, 0.06, -0.28]; p.rW = d;
+    return p;
+  }],
+  // kung fu
+  horseStance: [CLOSE.horseStance.dur, (t, u) => {
+    // wide and low, the back straight, the fists drawn back to the hips
+    const p = fistsFree(pose0()), b = sin(TAU * u);
+    p.hipsPos = [0, -0.34 + 0.008 * b, 0];
+    p.thighL = [-0.95, 0, 0.7]; p.shinL = [1.2, 0, 0]; p.footL = [-0.25, 0, -0.2];
+    p.thighR = [-0.95, 0, -0.7]; p.shinR = [1.2, 0, 0]; p.footR = [-0.25, 0, 0.2];
+    p.spine = [0.02, 0, 0]; p.head = [0, 0, 0];
+    p.lT = [0.24, 1.06 + 0.005 * b, 0.1]; p.rT = [-0.24, 1.06 + 0.005 * b, 0.1];
+    p.lPole = [1, -0.4, -1]; p.rPole = [-1, -0.4, -1];
+    return p;
+  }],
+  palmStrike: [CLOSE.palmStrike.dur, strike(0.03, CLOSE.palmStrike.hit, CLOSE.palmStrike.hit + 0.06, CLOSE.palmStrike.dur, (p, e) => {
+    // the heel of the right palm driven through him from the back foot, the left hand drawn to the hip
+    p.rT = lerpA(p.rT, [-0.02, 1.36, 0.7], e); p.lT = lerpA(p.lT, [0.22, 1.1, 0.06], e);
+    p.spine[1] += 0.5 * e; p.chest[1] += 0.2 * e; p.hipsPos[2] += 0.14 * e; p.hipsPos[1] -= 0.08 * e; p.footR[1] = 0.4 * e;
+    p.thighL[0] -= 0.25 * e; p.shinL[0] += 0.25 * e;
+  })],
+  chainPunch: [CLOSE.chainPunch.dur, (t) => {
+    // three straight punches down the centre line, left, right, left, stepping in
+    const p = G(), H = CLOSE.chainPunch.hits, e1 = env(t, H[0] - 0.12, H[0], H[0] + 0.02, H[0] + 0.1), e2 = env(t, H[1] - 0.12, H[1], H[1] + 0.02, H[1] + 0.1), e3 = env(t, H[2] - 0.12, H[2], H[2] + 0.03, H[2] + 0.2);
+    const inn = ramp(t, 0.06, 0.45) * (1 - ramp(t, 0.6, 0.9));
+    p.spine = [0.06, -0.05, 0]; p.chest = [0.02, 0, 0];
+    p.lT = lerpA([0.05, 1.42, 0.3], [0.0, 1.46, 0.64], Math.max(e1, e3)); p.rT = lerpA([-0.05, 1.4, 0.26], [0.0, 1.46, 0.64], e2);
+    p.hipsPos[2] += 0.12 * inn;
+    return p;
+  }],
+  sideKick: [CLOSE.sideKick.dur, (t) => {
+    // the knee brought up across him, the hips turned over, the heel thrust out sideways, the body laid away from it
+    const p = G(), c = env(t, 0.03, 0.18, 0.4, 0.62), x = env(t, 0.16, CLOSE.sideKick.hit, CLOSE.sideKick.hit + 0.06, 0.52);
+    p.hips = [0, 1.45 * c, 0]; p.spine[1] = -0.22 - 0.5 * c; p.spine[2] = 0.5 * x; p.head[1] = 0.2 - 0.9 * c;
+    p.thighR = [0.3 - 1.4 * c + 1.25 * x, 0, -0.12 - 1.4 * x]; p.shinR = [0.35 + 1.5 * c - 1.75 * x, 0, 0]; p.footR = [-0.65 + 0.65 * c, 0, 0];
+    p.thighL = [-0.25, 0, 0.08]; p.shinL = [0.35, 0, 0]; p.footL = [-0.1, 0, 0];
+    return p;
+  }],
+  crescentKick: [CLOSE.crescentKick.dur, (t) => {
+    // the straight leg swung up and across in an arc, from the inside out
+    const p = G(), c = env(t, 0.05, 0.28, 0.44, 0.7), w = ramp(t, 0.2, 0.5);
+    p.thighR = [0.3 - 2.15 * c, 0, -0.12 + (0.55 - 1.2 * w) * c]; p.shinR = [0.35 - 0.3 * c, 0, 0]; p.footR = [-0.65 + 0.5 * c, 0, 0];
+    p.thighL = [-0.6 + 0.35 * c, 0, 0.1]; p.shinL = [0.85 - 0.5 * c, 0, 0]; p.spine[0] -= 0.2 * c; p.hipsPos[2] -= 0.04 * c;
+    return p;
+  }],
+  dragonSweep: [CLOSE.dragonSweep.dur, (t) => {
+    // dropped onto the left heel, both hands on the floor, a full turn with the right leg laid out behind, low
+    const p = G(), s = ramp(t, 0.1, 0.82), d = env(t, 0.04, 0.24, 0.68, 0.88), c = env(t, 0.16, 0.34, 0.6, 0.8);
+    p.hips = [0.45 * d, T2 * s, 0]; p.hipsPos = [0, -0.1 - 0.52 * d, 0.02];
+    p.spine = [0.12 + 0.4 * d, -0.22 * (1 - d), 0]; p.head = [-0.12 - 0.2 * d, 0.2 * (1 - d), 0];
+    p.thighL = [-0.6 - 1.45 * d, 0, 0.1 + 0.15 * d]; p.shinL = [0.85 + 1.45 * d, 0, 0]; p.footL = [-0.25, 0, 0];
+    p.thighR = [0.3 + 0.75 * c - 1.3 * d * (1 - c), 0, -0.12]; p.shinR = [0.35 - 0.25 * c + 1.2 * d * (1 - c), 0, 0]; p.footR = [-0.65 * (1 - c), 0, 0];
+    return handsDown(p, d, [0.22, 0.06, 0.34], [-0.22, 0.06, 0.34]);
+  }],
+  tanSao: [CLOSE.tanSao.dur, strike(0, 0.1, 0.36, CLOSE.tanSao.dur, (p, e) => {
+    // the left forearm out, palm up, turning the punch aside; the right hand by the chest
+    p.lT = lerpA(p.lT, [0.2, 1.46, 0.52], e); p.rT = lerpA(p.rT, [-0.02, 1.38, 0.26], e); p.spine[1] += 0.22 * e;
+    p.lPole = lerpA(p.lPole, [1, -1, 0.1], e);
+  })],
+};
 /** The hand-to-hand clips: [duration, pose(t, u)]. */
 const MELEE_CLIPS = {
   guard: [1.2, (t, u) => boxGuard(pose0(), TAU * u)],
@@ -2368,9 +2542,10 @@ const MELEE_CLIPS = {
   downed: [2.6, (t, u) => lying(pose0(), TAU * u)],
   getUp: [REACT.getUp.dur, (t) => keyed(GETUP_K, t)],
   ...CLOSE_CLIPS,
+  ...MARTIAL_CLIPS,
 };
 export const MELEE_CLIP = Object.fromEntries(Object.keys(MELEE_CLIPS).map((k) => [k, 1]));
-const MELEE_LOOP = { guard: 1, clinch: 1, clinch_d: 1, downed: 1, pinHold: 1, pinned: 1, pinnedFront: 1 };
+const MELEE_LOOP = { guard: 1, clinch: 1, clinch_d: 1, downed: 1, pinHold: 1, pinned: 1, pinnedFront: 1, ginga: 1, horseStance: 1 };
 const MELEE_ONCE = Object.fromEntries(Object.keys(MELEE_CLIPS).filter((k) => !MELEE_LOOP[k]).map((k) => [k, 1]));
 const MELEE_LABELS = {
   guard: 'Guard (boxing)', fistsUp: 'Fists up', ...Object.fromEntries(Object.entries(MELEE).map(([k, v]) => [k, v.label])),

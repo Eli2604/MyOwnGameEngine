@@ -1,4 +1,5 @@
-import { CLOSE, resolveClose, applyClose, startClose, pickClose, counterFor, meleeCountered, heldWeapon, isDown, stepPin, unpin, strengthOf, closeOdds, giveTo } from '../ai/closeCombat.js';
+import { CLOSE, resolveClose, applyClose, startClose, pickClose, counterFor, meleeCountered, heldWeapon, isDown, stepPin, unpin, strengthOf, closeOdds, giveTo, stepSlide } from '../ai/closeCombat.js';
+import { idleStance, midMove } from '../ai/martialArts.js';
 import { MELEE, pickMelee, startMelee, resolveMelee, applyMelee, stepKnocked, defendAgainst, FIGHT_D } from '../ai/melee.js';
 import { experienceOf } from '../ai/experience.js';
 import { fling, flungHit } from './flung.js';
@@ -23,6 +24,11 @@ import { bladeStroke } from './clothCut.js';
  *    man (takeLoose: it is his to use: ai/closeCombat.js giveTo) or by you (E: walk/walk.js).
  *  - Fight pairs (models/fightPair.js, the showcase's): two men fighting bout after bout with these
  *    moves and ai/melee.js's, each picking by the situation and the skills he has (stepFightPairs).
+ *
+ *  - The martial arts (ai/martialArts.js, PLAN3 FB) land through the same landClose: the kick's foot
+ *    into the part it meets (the anatomy), a man dropped flung as a body with the blow's drive, a
+ *    spinning kick missed out of the air putting its own man on the floor (res.whiff), a chain's
+ *    blows each heard; a man hit in the middle of a spinning kick goes down whatever hit him.
  *
  * Settled loose weapons and no pairs: stepClose returns at once.
  */
@@ -170,14 +176,21 @@ export function landClose(sim, att, def, res) {
     emit(w, { type: 'impact', pos: [att.p[0], att.p[1] + 0.9, att.p[2]], materials: ['flesh', 'flesh'], energy: 60, mass: 3, speed: 3, radius: 0.05, size: 0.5, time: now, kind: 'blow' });
     return out;
   }
+  // a spinning kick missed out of the air, come down badly: its own man on the floor, as a body
+  if (res.whiff?.down && att && w.enemies.includes(att) && !att.thrown) {
+    emit(w, { type: 'close', pos: att.p.slice(), time: now, kind: res.kind, hit: false, fell: true, by: att.name ?? null, name: `${M?.label ?? res.kind} – ${att.name ?? 'he'} comes down badly` });
+    flingDown(sim, att, [Math.sin(att.yaw ?? 0), Math.cos(att.yaw ?? 0)], 1.3, 1.6);
+  }
   if (!res.hit) return out;
+  // (a chain of blows: the ones before the last heard too)
+  for (let i = 0; i < (res.hits?.length ?? 1) - 1; i++) emit(w, { type: 'impact', pos: [def.p[0], def.p[1] + 1.5, def.p[2]], materials: ['flesh', 'flesh'], energy: 50, mass: 1.5, speed: 5, radius: 0.04, size: 0.3, time: now, kind: 'blow' });
   // the sound of it: a boot, a fist, a body driven down
   const y = M?.zone === 'head' ? 1.6 : M?.zone === 'arms' ? 1.1 : res.down ? 0.5 : 1.15;
   emit(w, { type: 'impact', pos: [def.p[0], def.p[1] + y, def.p[2]], materials: [M?.limb === 'foot' ? 'boot' : 'flesh', 'flesh'], energy: res.down ? 160 : 90, mass: M?.limb === 'foot' ? 4 : 1.5, speed: res.v || 5, radius: 0.04, size: 0.4, time: now, kind: 'blow' });
   // the anatomy: the part it lands on, the speed of the foot or the hand, what comes in behind it
   if (res.part && res.v) flungHit(sim, def, { part: res.part, v: res.v * (strengthOf(att) ** 0.5), surface: 'flesh', mass: PART_KG[M?.limb] ?? 5, kind: 'blow', bruise: false, event: false, at: [def.p[0], def.p[1] + y, def.p[2]], name: M?.label });
   // taken down: as a body, driven the way the move takes him
-  if (res.down && w.enemies.includes(def) && res.drive) flingDown(sim, def, res.drive, res.kind === 'tackle' ? 2.6 : res.kind === 'doubleLeg' ? 1.8 : 1.4, res.stun, att);
+  if (res.down && w.enemies.includes(def) && res.drive) flingDown(sim, def, res.drive, res.kind === 'tackle' ? 2.6 : res.kind === 'doubleLeg' ? 1.8 : M?.art ? 1.0 + 0.22 * (M.v ?? 5) : 1.4, res.stun, M?.art ? null : att);
   // the weapon out of his hand: onto the floor, or flying off across it
   if (out.drop) {
     const dir = res.drive ?? [0, 1];
@@ -235,6 +248,11 @@ export const STYLES = {
   holster: { b: { holster: true } },
   kicks: {},
   grapple: {},
+  // (the martial arts, PLAN3 FB: what they are taught is their trees', models/fightPair.js)
+  tricking: {},
+  capoeira: {},
+  kungfu: {},
+  arts: {},
 };
 
 /**
@@ -285,11 +303,11 @@ function startBout(w, a, b, P, at) {
   const S = STYLES[P.style] ?? STYLES.kicks;
   for (const [m, role] of [[a, 'a'], [b, 'b']]) {
     const s = S[role] ?? {};
-    Object.assign(m, { health: 100, dead: false, ccHeld: s.held ?? null, ccRounds: s.rounds ?? 0, ccHolster: !!s.holster, ccAimUntil: null, ccTook: false, ccAt: null, meleeAt: null, stabAt: null, knockedUntil: null, gettingUp: false, faceDown: false, meleeStunUntil: 0, ccLean: null, injuries: [], woundList: [], stains: [], bleed: 0 });
+    Object.assign(m, { health: 100, dead: false, ccHeld: s.held ?? null, ccRounds: s.rounds ?? 0, ccHolster: !!s.holster, ccAimUntil: null, ccTook: false, ccAt: null, meleeAt: null, stabAt: null, knockedUntil: null, gettingUp: false, faceDown: false, meleeStunUntil: 0, ccLean: null, ccSlide: null, ccEvadeUntil: null, injuries: [], woundList: [], stains: [], bleed: 0 });
     unpin(m);
     m.pinning = null;
     m.clinchedBy = null;
-    m.anim = 'guard';
+    m.anim = idleStance(m);
   }
 }
 /** A step back to his mark: true while on his way. */
@@ -297,7 +315,7 @@ function homeStep(sim, m, o, dt, now) {
   if (m.thrown || stepKnocked(m, now)) return true;
   const h = m.home ?? m.p, oh = o.home ?? o.p;
   if (stepTo(sim, m, [h[0], h[2]], dt, PAIR.walk, 0.08)) return true;
-  if (m.anim === 'walk' || m.anim === 'run' || !busy(m, now)) m.anim = 'guard';
+  if (m.anim === 'walk' || m.anim === 'run' || !busy(m, now)) m.anim = idleStance(m);
   m.yaw = Math.atan2(oh[0] - h[0], oh[2] - h[2]);
   return false;
 }
@@ -337,6 +355,8 @@ function fighter(sim, m, o, dt, now) {
     }
     return;
   }
+  // (wheeling off the line: the aú carries him sideways)
+  if (m.ccSlide) stepSlide(m, dt, now, (x, z) => sim.ai?.floorAt?.(x, z, m.p[1] + 0.5) ?? null);
   const d = Math.hypot(o.p[0] - m.p[0], o.p[2] - m.p[2]);
   // the knife in his hand: the stab lands
   if (m.stabAt != null) {
@@ -381,6 +401,8 @@ function fighter(sim, m, o, dt, now) {
       else {
         const res = resolveMelee(m, o, kind, MELEE[kind].kind === 'throw' ? Math.min(dd, 0.85) : dd, { now });
         res.dmg *= experienceOf(m).melee ?? 1;
+        // (a man caught in the middle of a spinning kick, in the air or on one leg: down)
+        if (res.hit && !res.down && !res.blocked && midMove(o, now)) Object.assign(res, { down: true, react: 'knockDown', stun: Math.max(res.stun, 2) });
         if (res.hit) {
           if (res.dmg && sim.ai?.damage) sim.ai.damage(o, res.dmg);
           applyMelee(o, { ...res, dmg: 0 }, now, m, { flight: true, power: strengthOf(m) });
@@ -452,7 +474,7 @@ function fighter(sim, m, o, dt, now) {
     return;
   }
   m.ccCd = (m.ccCd ?? 0) - dt;
-  if (m.ccCd > 0) return void (m.anim = isDown(o, now) ? 'guard' : 'guard');
+  if (m.ccCd > 0) return void (m.anim = idleStance(m));
   const k = pickClose(m, o, d, { now, loose });
   if (k) {
     startClose(m, k, now, o);
@@ -478,7 +500,7 @@ function fighter(sim, m, o, dt, now) {
     return;
   }
   if (d > PAIR.fightD + 0.15) stepTo(sim, m, [o.p[0], o.p[2]], dt, PAIR.walk, PAIR.fightD);
-  else m.anim = 'guard';
+  else m.anim = idleStance(m);
 }
 /** The knife in his hand goes in (a fight pair's): a cut where it meets him, the harm. */
 function stabLands(sim, m, o, now) {

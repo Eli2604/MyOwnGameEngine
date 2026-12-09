@@ -2,6 +2,7 @@ import { knows, skillSet, proficiency } from './skills.js';
 import { experienceOf } from './experience.js';
 import { MELEE, REACT } from './melee.js';
 import { simRandom } from '../sim/rng.js';
+import { MARTIAL, MARTIAL_NODE_DISC, MARTIAL_BACK, MARTIAL_STANCE, CATCHABLE, inAir, midMove, evading, pickMartial, artNodes } from './martialArts.js';
 
 /**
  * Close combat beyond the blow (PLAN3 ES; TODO item 22): disarms, kicks, takedowns and the ground
@@ -33,6 +34,12 @@ import { simRandom } from '../sim/rng.js';
  * The state on a man: m.ccKind / m.ccAt (a move under way, landing then), m.ccOf (at whom),
  * m.ccCounter / m.ccCounterUntil (a counter up), m.ccLean ([x, z] m, his centre of mass pushed off,
  * fading), m.pinnedBy / m.pinning, m.faceDown; the weapon he holds: heldWeapon(m).
+ *
+ * The martial arts (PLAN3 FB; ai/martialArts.js MARTIAL, spread into CLOSE below): the tricking
+ * kicks, capoeira and kung fu through the same odds, counters and landing (`resolveMartial`): a
+ * spinning kick in the air is the hardest blow and leaves him on nothing (STANCE.air), open after a
+ * miss (res.whiff); a sweep takes a man by the balance he has left; the esquiva and the tan sao are
+ * counters; the aú takes him off the line (m.ccEvadeFrom / m.ccEvadeUntil, m.ccSlide).
  */
 export const CLOSE = {
   // disarms (to: where the weapon goes: 'hand' the taker's, 'floor' at their feet, 'fly' off across it)
@@ -53,9 +60,11 @@ export const CLOSE = {
   // counters (against: the moves each answers)
   sprawl: { label: 'Sprawl (against a takedown)', kind: 'counter', dur: 0.8, against: ['tackle', 'doubleLeg'], node: 'counters' },
   hipBlock: { label: 'Hip block (against a throw)', kind: 'counter', dur: 0.7, against: ['hipThrow', 'shoulderThrow', 'footSweep'], node: 'counters' },
-  catchKick: { label: 'Catch the kick', kind: 'counter', dur: 0.9, against: ['frontKick', 'roundKick', 'pushKick', 'kickDisarm'], node: 'counters' },
+  catchKick: { label: 'Catch the kick', kind: 'counter', dur: 0.9, against: ['frontKick', 'roundKick', 'pushKick', 'kickDisarm', ...CATCHABLE], node: 'counters' },
   wristEscape: { label: 'Wrist escape (against a disarm)', kind: 'counter', dur: 0.6, against: ['wristLock', 'forearmStrike', 'holsterStrip'], node: 'counters' },
   escape: { label: 'Escape from under (bridge and shrimp)', kind: 'counter', dur: 1.0, against: ['pin', 'turnOver'], node: 'escape' },
+  // the martial arts (ai/martialArts.js, PLAN3 FB): tricking, capoeira, kung fu
+  ...MARTIAL,
 };
 /** The man's side of the paired ones (operator/rig.js `<move>_d`) and the reactions the rest give. */
 export const CLOSE_REACT = {
@@ -64,14 +73,17 @@ export const CLOSE_REACT = {
   pinnedFront: { label: 'Held face down (an arm behind him)', dur: 2.0 },
   pushed: { label: 'Pushed back (stumbling)', dur: 0.7 },
 };
-/** The move each counter answers → the counter. */
-export const COUNTER_OF = Object.fromEntries(Object.entries(CLOSE).flatMap(([c, M]) => (M.against ?? []).map((k) => [k, c])));
+/** The move → every counter that answers it (the first: the one a man who knows them all puts up). */
+export const COUNTERS_OF = {};
+for (const [c, M] of Object.entries(CLOSE)) for (const k of M.against ?? []) (COUNTERS_OF[k] ??= []).push(c);
+/** The move each counter answers → the counter (its first). */
+export const COUNTER_OF = Object.fromEntries(Object.entries(COUNTERS_OF).map(([k, L]) => [k, L[0]]));
 /** The node in the skill tree each move belongs to (ai/skills.js DISCIPLINES). */
-const NODE_DISC = { disarms: 'grappling', takedowns: 'grappling', groundControl: 'grappling', counters: 'grappling', escape: 'grappling', kickTech: 'kungfu' };
+const NODE_DISC = { disarms: 'grappling', takedowns: 'grappling', groundControl: 'grappling', counters: 'grappling', escape: 'grappling', kickTech: 'kungfu', ...MARTIAL_NODE_DISC };
 /** How long before it lands a counter can still be put up (s). */
 export const COUNTER_WINDOW = 0.45;
 /** Stance: the half-width of the base he stands on (m) by what he is doing. */
-export const STANCE = { guard: 0.28, crouch: 0.32, stand: 0.2, walk: 0.15, run: 0.1, oneLeg: 0.06 };
+export const STANCE = { guard: 0.28, crouch: 0.32, stand: 0.2, walk: 0.15, run: 0.1, oneLeg: 0.06, ...MARTIAL_STANCE };
 /** How fast a push off his balance fades (1/s). */
 const LEAN_FADE = 2.2;
 
@@ -138,6 +150,13 @@ function stanceOf(m, now) {
   const a = m.anim ?? '';
   if (m.crawling || /crouch|kneel/.test(a)) return 'crouch';
   const M = CLOSE[a] ?? MELEE[a];
+  // (the arts: in the air on nothing; the hands on the floor: a tripod; the ginga, the horse stance)
+  if (M?.art && (M.kind === 'stance' || (m.animUntil ?? -Infinity) > now)) {
+    if (inAir(m, now)) return 'air';
+    if (M.low) return 'low';
+    if (a === 'ginga') return 'ginga';
+    if (a === 'horseStance') return 'horse';
+  }
   if (M && (M.oneLeg || M.limb === 'foot') && (m.animUntil ?? -Infinity) > now) return 'oneLeg';
   if (m.moving) return m.moveMode === 'run' || m.urgent || (m.speed ?? 0) > 2.5 ? 'run' : 'walk';
   if (/guard|clinch|Ready|fistsUp|block|slip/.test(a)) return 'guard';
@@ -211,7 +230,7 @@ export function closeOdds(att, def, kind, o = {}) {
 }
 /** The chance def's counter beats att's move (his skill and strength against the man's, his reaction). */
 export function counterOdds(def, att, kind, o = {}) {
-  const c = COUNTER_OF[kind];
+  const c = o.counter ?? COUNTER_OF[kind];
   if (!c) return 0;
   const now = now0(o);
   const D = skillAt(def, CLOSE[c].node) * strengthOf(def) * (0.7 + 0.6 * balanceAgainst(def, moveDir(att, def, kind), now));
@@ -262,6 +281,11 @@ export function pickClose(m, foe, d, o = {}) {
   if (!mine && may('tackle') && d > 1.25 && rand() < 0.3) return 'tackle';
   if (!mine && may('doubleLeg') && rand() < 0.12) return 'doubleLeg';
   if (d < 0.6 && may('pushKick') && rand() < 0.25) return 'pushKick';
+  // the arts he has been taught (ai/martialArts.js: only a man with a tree of his own)
+  if (artNodes(m)) {
+    const busy = (foe.animUntil ?? -Infinity) > now ? foe.anim : null;
+    return pickMartial(m, foe, d, { now, rand, judgement: o.judgement ?? experienceOf(m).judgement, foeDazed: (foe.meleeStunUntil ?? -Infinity) > now, foeGuard: (foe.guardUntil ?? -Infinity) > now && foe.guardKind === 'block', foeBusy: busy });
+  }
   return null;
 }
 /** Is a man d m away within the reach of this move? */
@@ -278,8 +302,9 @@ export function counterFor(m, foe, now, rand = simRandom, react = 1) {
   if (!foe || isDown(m, now) || (m.ccCounterUntil ?? -Infinity) > now) return null;
   const at = foe.ccAt ?? foe.meleeAt, kind = foe.ccAt != null ? foe.ccKind : foe.meleeKind;
   if (at == null || (foe.ccOf ?? m) !== m) return null;
-  const c = COUNTER_OF[kind];
-  if (!c || at - now > COUNTER_WINDOW || at < now || !knows(m, c)) return null;
+  // (of the counters that answer it, the first he has learnt)
+  const c = (COUNTERS_OF[kind] ?? []).find((x) => knows(m, x));
+  if (!c || at - now > COUNTER_WINDOW || at < now) return null;
   return rand() < 0.5 / react ? c : null;
 }
 
@@ -295,6 +320,19 @@ export function startClose(m, kind, now = 0, foe = null) {
     m.ccCounter = kind;
     m.ccCounterUntil = now + M.dur;
     m.ccAt = null;
+  } else if (M.kind === 'stance') {
+    // (a stance kept: its clip loops; nothing lands)
+    m.animDur = 0;
+    m.animUntil = now;
+    m.ccAt = null;
+  } else if (M.kind === 'evade') {
+    // the aú: off the line, sideways (one side, then the other), out of a blow's way while he wheels
+    m.ccAt = null;
+    m.ccEvadeFrom = now + M.evade[0];
+    m.ccEvadeUntil = now + M.evade[1];
+    const side = (m.ccSide = -(m.ccSide ?? 1));
+    const y = m.yaw ?? 0;
+    m.ccSlide = { v: [(Math.cos(y) * side * M.move) / M.dur, (-Math.sin(y) * side * M.move) / M.dur], until: now + M.dur };
   } else {
     m.ccKind = kind;
     m.ccAt = now + M.hit;
@@ -310,6 +348,7 @@ export function counterUp(def, kind, now) {
 
 /** What each counter does to the man whose move it beat. */
 export const BACK = {
+  ...MARTIAL_BACK,
   sprawl: { down: true, stun: 1.6, react: 'knockDown', dmg: 3, faceDown: true },
   hipBlock: { down: false, stun: 0.9, react: 'hitBody', dmg: 0 },
   catchKick: { down: true, stun: 1.8, react: 'knockDown', dmg: 4 },
@@ -322,8 +361,10 @@ export const BACK = {
  */
 export function meleeCountered(att, def, kind, o = {}) {
   const now = now0(o), rand = o.rand ?? simRandom;
+  // (wheeling out of the line: the aú)
+  if (evading(def, now)) return { hit: false, kind, evaded: true, why: 'he wheeled out of it', drive: moveDir(att, def, kind) };
   const c = counterUp(def, kind, now);
-  if (!c || rand() >= counterOdds(def, att, kind, { now })) return null;
+  if (!c || rand() >= counterOdds(def, att, kind, { now, counter: c })) return null;
   return { hit: false, kind, countered: c, back: BACK[c], why: CLOSE[c].label, drive: moveDir(att, def, kind) };
 }
 /**
@@ -336,7 +377,7 @@ export function meleeCountered(att, def, kind, o = {}) {
 export function resolveClose(att, def, kind, d, o = {}) {
   const M = CLOSE[kind] ?? MELEE[kind], now = now0(o), rand = o.rand ?? simRandom;
   const out = { hit: false, kind, why: '', dmg: 0, stun: 0, down: false, react: null, disarm: null, to: null, push: 0, drive: null, part: null, v: 0, pin: false, turn: false, countered: null, back: null, odds: 0 };
-  if (!M || M.kind === 'counter') return out;
+  if (!M || M.kind === 'counter' || M.kind === 'stance' || M.kind === 'evade') return out;
   const reach = CLOSE[kind] ? inCloseReach(kind, d) : !!M.reach && d >= M.reach[0] && d <= M.reach[1];
   if (!reach) return (out.why = 'out of reach'), out;
   const down = isDown(def, now);
@@ -346,13 +387,15 @@ export function resolveClose(att, def, kind, d, o = {}) {
   const dir = moveDir(att, def, kind);
   out.drive = dir;
   // a counter up in time: it may turn the move on him
+  if (evading(def, now)) return (out.evaded = true), (out.why = 'he wheeled out of it'), whiffed(out, att, M, now, rand);
   const c = counterUp(def, kind, now);
-  if (c && rand() < counterOdds(def, att, kind, { now })) {
+  if (c && rand() < counterOdds(def, att, kind, { now, counter: c })) {
     out.countered = c;
     out.why = CLOSE[c].label;
     out.back = BACK[c];
     return out;
   }
+  if (M.art) return resolveMartial(out, att, def, kind, M, dir, now, rand);
   if (M.kind === 'disarm') {
     const w = o.weapon !== undefined ? o.weapon : M.need === 'holstered' ? (holstered(def) ? 'pistol' : null) : heldWeapon(def);
     if (!w) return (out.why = M.need === 'holstered' ? 'no pistol in his holster' : 'nothing in his hand'), out;
@@ -400,6 +443,39 @@ export function resolveClose(att, def, kind, d, o = {}) {
   return out;
 }
 
+/** A miss by a move of the arts: open for a while; out of the air short of skill, he comes down badly. */
+function whiffed(out, att, M, now, rand) {
+  if (!M?.art || !M.open) return out;
+  const fall = M.air ? clamp(0.45 - 0.3 * skillAt(att, M.node), 0.04, 0.4) : M.spin && !M.low ? clamp(0.2 - 0.15 * skillAt(att, M.node), 0.02, 0.15) : 0;
+  out.whiff = { stun: M.open, down: fall > 0 && rand() < fall };
+  return out;
+}
+/**
+ * A strike, a kick or a sweep of the arts (ai/martialArts.js) by att on def: does it land (closeOdds:
+ * skill, strength, his balance), is it blocked (his forearms up: most of it taken, no fall), how
+ * hard (the foot's speed into the part: M.v, the anatomy's), does he go down (a man off balance,
+ * on one leg or in the air goes; a sweep takes him by the balance he has left), how far it drives
+ * him. A miss: res.whiff ({ stun, down }: open, or down out of the air).
+ */
+function resolveMartial(out, att, def, kind, M, dir, now, rand) {
+  out.odds = closeOdds(att, def, kind, { now });
+  const bal = balanceAgainst(def, dir, now), off = midMove(def, now);
+  if (M.kind === 'sweep') {
+    // the leg he stands on: sure against a man on one leg or in the air, hard against one square on a wide base
+    const p = off ? 0.95 : clamp(out.odds * (1.5 - 1.4 * bal) * (STANCE.guard / Math.max(0.05, comOf(def, now).base)), 0.03, 0.95);
+    out.odds = p;
+    if (rand() > p) return (out.why = 'he kept his feet'), Object.assign(out, { hit: true, dmg: M.dmg * 0.5, stun: 0.2, react: 'hitBody', part: 'shinL', v: M.v * 0.6 }), whiffed(out, att, M, now, rand);
+    return Object.assign(out, { hit: true, dmg: M.dmg, stun: M.stun, down: true, react: 'knockDown', push: 0.4, part: 'shinL', v: M.v });
+  }
+  if (rand() > out.odds) return (out.why = 'missed'), whiffed(out, att, M, now, rand);
+  const k = clamp(strengthOf(att) / Math.max(0.3, strengthOf(def)), 0.6, 1.5);
+  const part = M.zone === 'head' ? 'head' : M.zone === 'legs' ? 'shinL' : 'torso';
+  const blocked = (def.guardUntil ?? -Infinity) > now && def.guardKind === 'block' && !off;
+  if (blocked) return Object.assign(out, { hit: true, blocked: true, why: 'blocked', dmg: M.dmg * 0.35, stun: M.stun * 0.3, react: 'hitBody', part: 'foreArmL', v: M.v * 0.6, push: (M.push ?? 0) * 0.6 * k });
+  const down = off || ((M.down ?? 0) > 0 && rand() < clamp(M.down * (1.5 - bal), 0, 0.95)) || ((M.push ?? 0) > 0 && bal < 0.3);
+  return Object.assign(out, { hit: true, dmg: M.dmg, stun: down ? Math.max(M.stun, 2) : M.stun, down, react: down ? 'knockDown' : M.zone === 'head' ? 'hitHead' : 'hitBody', part, v: M.v * Math.sqrt(k), push: down ? 0.6 + (M.push ?? 0) : (M.push ?? 0) * k, hits: M.hits ?? null });
+}
+
 /**
  * The result of a close move on def (and, countered, on att): the state on the two men. Pure: the
  * world's part (the body flung, the injuries, the weapon on the floor) is sim/closeCombat.js
@@ -417,6 +493,11 @@ export function applyClose(att, def, res, now = 0) {
       unpin(def);
     }
     return out;
+  }
+  // a miss that leaves him open (a spinning kick at nothing), or on the floor (out of the air, badly)
+  if (res.whiff && att) {
+    att.meleeStunUntil = Math.max(att.meleeStunUntil ?? 0, now + res.whiff.stun);
+    if (res.whiff.down) hurtBy(att, { down: true, stun: 1.6, react: 'knockDown', dmg: 3 }, now, null);
   }
   if (!res.hit) return out;
   if (res.disarm) {
@@ -551,6 +632,15 @@ export function stepPin(m, now) {
     m.animDur = 0;
   }
 }
+/** A man wheeling off the line (the aú: m.ccSlide): moved on by dt; floor(x, z) → y (or null). */
+export function stepSlide(m, dt, now, floor = null) {
+  const S = m.ccSlide;
+  if (!S) return false;
+  if (now >= S.until || m.dead || isDown(m, now)) return (m.ccSlide = null), false;
+  const x = m.p[0] + S.v[0] * dt, z = m.p[2] + S.v[1] * dt;
+  m.p = [x, floor?.(x, z) ?? m.p[1], z];
+  return true;
+}
 /** The player's moves for Shift+G (a disarm), V / Shift+V (kicks), B / Shift+B (throws, takedowns), d m from the man, his state. */
 export function playerClose(what, d, foe, now = 0, o = {}) {
   const down = isDown(foe, now);
@@ -568,7 +658,6 @@ export function playerClose(what, d, foe, now = 0, o = {}) {
 export function playerCounter(key, foe, now) {
   const at = foe?.ccAt ?? foe?.meleeAt, kind = foe?.ccAt != null ? foe.ccKind : foe?.meleeKind;
   if (at == null || at - now > COUNTER_WINDOW || at < now) return null;
-  const c = COUNTER_OF[kind];
-  const ok = { G: ['wristEscape', 'escape'], V: ['catchKick', 'escape'], B: ['sprawl', 'hipBlock', 'escape'] }[key] ?? [];
-  return c && ok.includes(c) ? c : null;
+  const ok = { G: ['wristEscape', 'tanSao', 'escape'], V: ['catchKick', 'esquiva', 'escape'], B: ['sprawl', 'hipBlock', 'escape'] }[key] ?? [];
+  return (COUNTERS_OF[kind] ?? []).find((c) => ok.includes(c)) ?? null;
 }

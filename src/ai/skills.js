@@ -4,7 +4,7 @@ import { ARCHETYPES } from './archetypes.js';
 /**
  * A human's skill tree: what he has learnt to do.
  *
- * Disciplines (military, kung-fu, grappling, kendo, swim, jump, parkour, magic, cloak, equipment, vehicles),
+ * Disciplines (military, kung-fu, capoeira, grappling, kendo, swim, jump, parkour, magic, cloak, equipment, vehicles),
  * each of nodes; a node unlocks acts (clip and move names: the ones ai/weapons.js, ai/parkour.js,
  * ai/evade.js, ai/melee.js and the rest already use) and may need other nodes first. Its tier
  * (1 basic … 4 master) is what it costs and how experienced it makes him.
@@ -53,6 +53,26 @@ export const DISCIPLINES = {
       flyingKick: { label: 'Flying kick', tier: 4, acts: ['flyingKick'], requires: ['kicks'] },
       // (close combat beyond the blow: ai/closeCombat.js, PLAN3 ES)
       kickTech: { label: 'Push kick, stomp, a weapon kicked away', tier: 2, acts: ['pushKick', 'stomp', 'kickAway'], requires: ['kicks'] },
+      // (the martial arts: ai/martialArts.js, PLAN3 FB)
+      horseStance: { label: 'Horse stance (ma bu: wide and low)', tier: 1, acts: ['horseStance'] },
+      palmStrikes: { label: 'Palm strike, chain punches', tier: 2, acts: ['palmStrike', 'chainPunch'], requires: ['strikes'] },
+      kungfuBlocks: { label: 'Deflecting block (tan sao)', tier: 2, acts: ['tanSao'], requires: ['block'] },
+      kungfuKicks: { label: 'Side kick, crescent kick', tier: 3, acts: ['sideKick', 'crescentKick'], requires: ['kicks'] },
+      kungfuSweeps: { label: 'Low spinning sweep', tier: 3, acts: ['dragonSweep'], requires: ['kicks', 'horseStance'] },
+      tricking: { label: 'Tricking kicks (tornado, 540, butterfly, 360 hook)', tier: 4, acts: ['tornadoKick', 'kick540', 'butterflyKick', 'hook360'], requires: ['kungfuKicks'] },
+    },
+  },
+  // capoeira (ai/martialArts.js, PLAN3 FB): never still, low, the kicks spun from the floor
+  capoeira: {
+    label: 'Capoeira',
+    icon: '🤸',
+    nodes: {
+      ginga: { label: 'Ginga (the sway: its stance and footwork)', tier: 1, acts: ['ginga'] },
+      esquiva: { label: 'Esquiva (under a blow)', tier: 1, acts: ['esquiva'], requires: ['ginga'] },
+      au: { label: 'Aú (the cartwheel)', tier: 2, acts: ['au'], requires: ['ginga'] },
+      capoeiraKicks: { label: 'Martelo, armada', tier: 2, acts: ['martelo', 'armada'], requires: ['ginga'] },
+      rasteira: { label: 'Rasteira (the sweep)', tier: 3, acts: ['rasteira'], requires: ['esquiva'] },
+      compasso: { label: 'Meia lua de compasso', tier: 4, acts: ['meiaLua'], requires: ['capoeiraKicks', 'au'] },
     },
   },
   grappling: {
@@ -120,6 +140,10 @@ export const DISCIPLINES = {
       overhangs: { label: 'Overhangs', tier: 4, acts: ['overhangClimb'], requires: ['rockClimb'] },
       dyno: { label: 'Dyno (a jump for a hold)', tier: 4, acts: ['dyno'], requires: ['rockClimb'] },
       wallRun: { label: 'Wall run', tier: 4, acts: ['wallRun'], requires: ['climbJump'] },
+      // (the wall moves: ai/wallMoves.js, PLAN3 FB)
+      ticTac: { label: 'Tic-tac (off one wall to another, to a ledge)', tier: 3, acts: ['ticTac'], requires: ['climbJump'] },
+      catLeap: { label: 'Cat leap (a jump to a ledge, the climb-up)', tier: 3, acts: ['catLeap'], requires: ['climbJump'] },
+      wallFlip: { label: 'Wall flip', tier: 4, acts: ['wallFlip'], requires: ['wallRun'] },
     },
   },
   magic: {

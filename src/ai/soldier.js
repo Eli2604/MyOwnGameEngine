@@ -28,6 +28,7 @@ import { applyKit, PRIMARY, SIDEARM } from './loadout.js';
 import { HAND_WEAPONS } from './agentKit.js';
 import { FIGHT_D, pickMelee, startMelee, resolveMelee, applyMelee, defendAgainst } from './melee.js';
 import { CLOSE as CLOSE_MOVES, pickClose, startClose, resolveClose, applyClose, counterFor, meleeCountered, giveTo, isDown } from './closeCombat.js';
+import { midMove, idleStance } from './martialArts.js';
 import { reloadPlan, phasesCrossed } from './weaponState.js';
 import { swayState, sniperReady, afterShot, heartRateOf, stanceOf, holdMaxOf } from './sway.js';
 import { simRandom } from '../sim/rng.js';
@@ -371,6 +372,8 @@ function handFight(sq, m, h, d, dt) {
       }
       const res = resolveMelee(m, h, kind, dd, { now: t });
       res.dmg *= skillOf(m).melee; // (an old hand hits harder)
+      // (a man caught in the middle of a spinning kick, in the air or on one leg, goes down: ai/martialArts.js)
+      if (res.hit && !res.down && !res.blocked && midMove(h, t)) Object.assign(res, { down: true, react: 'knockDown', stun: Math.max(res.stun, 2) });
       m.lastMelee = res;
       if (res.hit) {
         if (sq.host.melee) sq.host.melee(m, h, res);
@@ -430,7 +433,7 @@ function handFight(sq, m, h, d, dt) {
       return true;
     }
   }
-  if (!sq.busy(m)) sq.setAnim(m, 'guard');
+  if (!sq.busy(m)) sq.setAnim(m, idleStance(m)); // (the ginga, the horse stance of a man taught them: ai/martialArts.js)
   return true;
 }
 
