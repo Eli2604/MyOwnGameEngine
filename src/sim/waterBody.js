@@ -5,6 +5,9 @@ import { pushSpray } from './hullSpray.js';
 import { wakeField, placeWake, WAKE } from './waterWake.js';
 import { buoyancy } from '../physics/forces.js';
 import { seaLevelOf } from './ground.js';
+import { emitSound } from '../ai/perception.js';
+import { BUBBLE_DB } from '../ai/dive.js';
+import { PATCH, patchRadius, surfaceClutter, patchShow, patchOf } from './bubblePatches.js';
 
 /**
  * One engine for the water (PLAN3 DU): what water is where, and what happens to what goes into it.
@@ -38,6 +41,10 @@ import { seaLevelOf } from './ground.js';
  *    size (Clift, Grace & Weber: ~0.2-0.3 m/s for millimetres, √(g·d)·0.71 for the big caps), growing
  *    as the pressure falls, wobbling, bursting at the surface (a fleck of foam, a ring). Drawn by
  *    render/bubbles.js.
+ *  - Breath bubbles (breathOut, releaseAir, stepBubblePatches; PLAN3 EO): what a man lets go as he
+ *    breathes under water (scuba, a held breath, a rebreather's leak), each release a plume that boils
+ *    up after depth / rise as a patch of foam rings (w.bubblePatches; sim/bubblePatches.js) that those
+ *    looking at the water may notice (ai/perception.js noticePatch), drawn on the one surface.
  */
 export const RHO_W = 1000;
 const G = 9.81;
@@ -424,14 +431,195 @@ export function stepBubbles(w, dt) {
 }
 
 /**
- * A diver breathing out under water (a scuba set: ai/swim.js m.bubbles, your own: walk/walk.js): a
- * burst of ~1 l every breath (every 1/rate s), at his head p; st keeps his breath's clock.
+ * A diver breathing out at a fixed rate (breaths a second): a burst of ~1 l every breath, at his
+ * head p; st keeps his breath's clock. The plain case of breathOut (below), on the same path.
  */
 export function exhale(w, st, p, dt, rate = 0.25) {
   st.exhaleT = (st.exhaleT ?? 0) + dt;
   if (st.exhaleT < 1 / rate) return 0;
   st.exhaleT = 0;
-  return bubbleBurst(w, p, 1, { spread: 0.08 });
+  return releaseAir(w, p, 1, { spread: 0.08, src: st });
+}
+
+/* ──────────────────────── breath bubbles and their surface patch (PLAN3 EO) ──────────────────────── */
+
+export { PATCH, patchRadius, surfaceClutter, patchShow, patchOf };
+
+/**
+ * What a man under water lets go as he breathes (an agent: ai/swim.js m.breathOut, the player:
+ * walk/walk.js; the same rules for both):
+ *  - open circuit (a scuba set, a firefighter's cylinder): his whole breath out every breath, the
+ *    rate and the breath's size by his effort (12 a minute of ~1 l resting, ~30 of ~2.5 l working
+ *    hard), the same lungful at depth holding (1 + d/10) times the air: a bigger boil deeper;
+ *  - a held breath: nothing at first, then a trickle once the urge comes (a share of his breath
+ *    used), and a burst blown out on his way up before he surfaces (to breathe in at once);
+ *  - a closed-circuit rebreather: nothing, but for a leak (l/s), the loop venting as its gas
+ *    expands on the way up (its overpressure valve: a purge), and a puff past a bad seal each breath.
+ * Each release rises as a plume (PATCH.rise: its big bubbles lead) and boils up on the surface
+ * after depth / rise seconds as a patch of foam rings (stepBubblePatches), spread wider the deeper
+ * he was; near the eye it is drawn as bubbles too (bubbleBurst, by the quality tier's reach).
+ */
+export const BREATH = {
+  rate: 12, rateWork: 12, // breaths a minute resting, + per unit of effort (0..1.5)
+  tidal: 1.0, tidalWork: 1.0, // l a breath (at his depth), + per unit of effort
+  trickle: 0.035, // l/s a breath-holder lets go once the urge comes …
+  trickleAfter: 0.4, // … after this share of his held breath
+  holdBurst: 1.8, // l he blows out on his way up …
+  burstDepth: 3, // … shallower than this (m)
+  leak: 0.1, // l/s a leaking rebreather loses at leak 1
+  loop: 6, // l: a rebreather's loop (vented as it expands on the way up)
+  seal: 0.12, // l a breath out past a bad seal (a mask, a mouthpiece)
+};
+
+/** Surface-equivalent litres of `litres` let go at depth d (m): Boyle, P_ATM the air's pressure in m of water. */
+export const surfaceLitres = (litres, d) => (litres * (P_ATM + Math.max(0, d))) / P_ATM;
+
+/**
+ * Air let go under water at p (litres at that depth) by someone (src): its plume on its way up
+ * to the surface (the patch it makes there), and the bubbles drawn near the eye (w.bubbleLod.near
+ * m: the quality tier's; past it only the plume, no bubbles to step). o: { surface, spread, src }.
+ * Returns how many bubbles were drawn (0: far, or the plume only).
+ */
+export function releaseAir(w, p, litres, o = {}) {
+  if (!(litres > 0)) return 0;
+  const s = o.surface ?? waterBody(w, p[0], p[2], { flow: false })?.surface;
+  if (s == null || p[1] >= s) return 0;
+  const d = Math.max(0, s - p[1]);
+  const now = w.time ?? 0;
+  const L = (w.bubblePlumes ??= []);
+  if (L.length >= PATCH.plumes) L.shift();
+  // (carried by the current as it rises: a river's, a whirlpool's)
+  const cur = w.rivers?.length || w.stirrers?.length ? waterStirAt(w, p[0], p[2], [0, 0]) : null;
+  L.push({ x: p[0], z: p[2], s, depth: d, litres: surfaceLitres(litres, d), t: now, at: now + d / PATCH.rise, src: o.src ?? null, vx: cur?.[0] ?? 0, vz: cur?.[1] ?? 0 });
+  // drawn as bubbles only near the eye (no eye: a test, always)
+  const E = w.eye;
+  const near = w.bubbleLod?.near ?? 60;
+  if (E && Math.hypot(E[0] - p[0], E[1] - p[1], E[2] - p[2]) > near) return 0;
+  return bubbleBurst(w, p, litres, { spread: o.spread ?? 0.08, surface: s });
+}
+
+/**
+ * One step of a man's breathing under water (see BREATH): st his state (an agent, the player: the
+ * clocks kept on it), p his head (or o.depth under o.surface), o { kind: 'scuba' | 'hold' |
+ * 'rebreather', effort (0..1.5), depth (m), surface, rising (on his way up), held (0..1 the share of
+ * his held breath used), leak (0..1), seal (a bad seal), purge (vent the loop now) }. Returns the
+ * litres he let go this step (at his depth).
+ */
+export function breathOut(w, st, p, dt, o = {}) {
+  const B = (st.breathBub ??= { t: 0, trickle: 0, burst: false, loopD: null });
+  const eff = Math.max(0, Math.min(1.5, o.effort ?? 0.3));
+  const s = o.surface ?? (o.depth != null ? p[1] + o.depth : undefined);
+  const d = o.depth ?? (s != null ? s - p[1] : 0);
+  const at = o.depth != null && s != null ? [p[0], s - o.depth, p[2]] : p;
+  const rel = (l, spread = 0.08) => (releaseAir(w, at, l, { surface: s, spread, src: st }), l);
+  const period = 60 / (BREATH.rate + BREATH.rateWork * eff);
+  let out = 0;
+  if (o.kind === 'scuba') {
+    // a breath every 60 / rate s; his whole breath out at once
+    B.t += dt;
+    if (B.t >= period) {
+      B.t -= period;
+      out += rel(BREATH.tidal + BREATH.tidalWork * eff, 0.1);
+    }
+  } else if (o.kind === 'hold') {
+    // nothing until the urge; then a trickle; a burst on the way up before he surfaces
+    if ((o.held ?? 0) > BREATH.trickleAfter && !B.burst) {
+      B.trickle += BREATH.trickle * (1 + eff) * dt;
+      if (B.trickle > 0.08) (out += rel(B.trickle, 0.05)), (B.trickle = 0);
+    }
+    if (o.rising && d < BREATH.burstDepth && d > 0.4 && !B.burst) {
+      B.burst = true;
+      out += rel(BREATH.holdBurst, 0.12);
+    }
+    if (!o.rising && d > BREATH.burstDepth) B.burst = false;
+  } else if (o.kind === 'rebreather') {
+    if (o.leak > 0) {
+      B.trickle += BREATH.leak * o.leak * dt;
+      if (B.trickle > 0.1) (out += rel(B.trickle, 0.06)), (B.trickle = 0);
+    }
+    // the loop's gas expanding on the way up: its overpressure vented (Boyle: loop · Δd / (P_ATM + d))
+    if (B.loopD == null || d > B.loopD) B.loopD = d;
+    const vent = (BREATH.loop * (B.loopD - d)) / (P_ATM + d);
+    if (vent > 0.3 || (o.purge && vent > 0.02)) {
+      out += rel(vent, 0.1);
+      B.loopD = d;
+    }
+    // a purge (the loop flushed: a mouthpiece cleared, a diluent flush): half of it out at once
+    if (o.purge && !B.purged) out += rel(BREATH.loop * 0.5, 0.12);
+    B.purged = !!o.purge;
+    if (o.seal) {
+      B.t += dt;
+      if (B.t >= period) (B.t -= period), (out += rel(BREATH.seal, 0.05));
+    }
+  }
+  return out;
+}
+
+/**
+ * The plumes on their way up and the patches on the surface, one step: a plume carried by the
+ * current there surfaces after depth / rise s and starts a patch, or feeds a live one of the same
+ * man near it; a patch boils while it is fed, its showing decaying (tau) and gone after its boil;
+ * how much the surface hides it there (surfaceClutter) once a second; its burble heard close by
+ * (a noise each PATCH.burble s: ai/perception.js emitSound, BUBBLE_DB + 10·log10 litres).
+ */
+export function stepBubblePatches(w, dt, weather = null) {
+  const now = w.time ?? 0;
+  const L = w.bubblePlumes;
+  if (L?.length) {
+    for (let k = 0; k < L.length; k++) {
+      const q = L[k];
+      q.x += q.vx * dt;
+      q.z += q.vz * dt;
+      if (now < q.at) continue;
+      L.splice(k--, 1);
+      surfacePlume(w, q, now, weather);
+    }
+  }
+  const P = w.bubblePatches;
+  if (!P?.length) return;
+  const decay = Math.exp(-dt / PATCH.tau);
+  for (let k = 0; k < P.length; k++) {
+    const p = P[k];
+    p.amt *= decay;
+    if (now > p.tLast + p.boil + 2) {
+      P.splice(k--, 1);
+      continue;
+    }
+    if (now >= p.hideT) {
+      p.hideT = now + 1;
+      p.hide = surfaceClutter(weather ?? {}, waterBody(w, p.x, p.z, { puddles: false }));
+    }
+  }
+}
+
+/** A plume reaching the surface: a new patch, or feeding a live one of the same man near it. */
+function surfacePlume(w, q, now, weather) {
+  const P = (w.bubblePatches ??= []);
+  const r = patchRadius(q.depth, q.litres);
+  let best = null;
+  for (const p of P)
+    if (p.src === q.src && now - p.tLast < p.boil + 1 && Math.hypot(p.x - q.x, p.z - q.z) < Math.max(p.r, r) * PATCH.merge && (!best || p.tLast > best.tLast)) best = p;
+  if (best) {
+    best.amt += q.litres;
+    best.litres += q.litres;
+    best.tLast = now;
+    best.depth = Math.max(best.depth, q.depth);
+    best.r = Math.max(best.r, r);
+    best.boil = PATCH.boil + PATCH.boilDepth * best.depth;
+  } else {
+    if (P.length >= PATCH.max) P.shift();
+    best = { id: (w.bubblePatchSeq = (w.bubblePatchSeq ?? 0) + 1), x: q.x, z: q.z, s: q.s, t0: now, tLast: now, amt: q.litres, litres: q.litres, depth: q.depth, r, boil: PATCH.boil + PATCH.boilDepth * q.depth, src: q.src, hide: surfaceClutter(weather ?? {}, waterBody(w, q.x, q.z, { puddles: false })), hideT: now + 1, burbleT: -Infinity };
+    P.push(best);
+  }
+  // its burble at the surface, close by (ai/perception.js: a noise like any other)
+  if (now - best.burbleT >= PATCH.burble) {
+    best.burbleT = now;
+    const dB = BUBBLE_DB + 10 * Math.log10(Math.max(0.1, q.litres));
+    emitSound(w, { pos: [best.x, best.s, best.z], loudness_dB: dB, kind: 'bubbles', source: q.src });
+    // (and to your ears, close by: audio/burble.js through walk/walk.js)
+    (w.plantEvents ??= []).push({ kind: 'burble', pos: [best.x, best.s, best.z], time: now, litres: q.litres, gain: Math.min(1, 10 ** ((dB - 50) / 30)), range: 20 });
+  }
+  return best;
 }
 
 /* ───────────────────────────── a man falling in ───────────────────────────── */

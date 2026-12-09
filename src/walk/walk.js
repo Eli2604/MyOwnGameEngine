@@ -45,7 +45,8 @@ import { spellArea, spellAim, areaCost, SPELLS } from '../ai/magic.js';
 import { dulledState, flashOn, bangOn, dustOn, earDb, dustAt, stepDulledState, DULL } from '../sim/senses.js';
 import { pressureAt, suctionAt } from '../sim/vacuum.js';
 import { waterStirAt } from '../sim/stirrers.js';
-import { startPlunge, stepPlunge, exhale } from '../sim/waterBody.js';
+import { startPlunge, stepPlunge, breathOut } from '../sim/waterBody.js';
+import { burble } from '../audio/burble.js';
 import { shoot, WEAPONS } from '../sim/wounds.js';
 import { riotKitNear, riotGearHit } from '../city/riot.js';
 import { friendlyInLine, friendlyFireOn } from '../ai/friendlyFire.js';
@@ -2930,7 +2931,7 @@ export class Walkthrough {
       this.waveHeard = w.waveEvents[w.waveEvents.length - 1].time;
     }
     if (w.plantEvents?.length) {
-      for (const e of w.plantEvents) if (e.time > (this.plantHeard ?? -1) && Math.hypot(e.pos[0] - this.pos.x, e.pos[2] - this.pos.z) < (e.range ?? 40)) this.sound.plant?.(e); // (a whale's splash, its blow: heard further)
+      for (const e of w.plantEvents) if (e.time > (this.plantHeard ?? -1) && Math.hypot(e.pos[0] - this.pos.x, e.pos[2] - this.pos.z) < (e.range ?? 40)) e.kind === 'burble' ? burble(this.sound, e) : this.sound.plant?.(e); // (a whale's splash, its blow: heard further; a breath's bubbles boiling up: audio/burble.js)
       this.plantHeard = w.plantEvents[w.plantEvents.length - 1].time;
     }
     this.stepFlashlight(dt, sim);
@@ -3066,8 +3067,6 @@ export class Walkthrough {
         else if (g.event === 'empty') this.say(`Your ${G.kit.breather === 'scuba' ? 'tank' : 'rebreather'} is empty – up!`, 3);
         fromSet = g.breathing;
         this.bubbles = g.bubbles;
-        // (your breath out from the set, rising: sim/waterBody.js)
-        if (this.bubbles) exhale(sim.world, this, [this.pos.x, this.pos.y + 1.4, this.pos.z], dt, 0.3);
       }
       if (!this.wasUnder) {
         // (a held breath lasts as long as a soldier's would: your fitness, your wind, your health, ai/dive.js)
@@ -3076,6 +3075,14 @@ export class Walkthrough {
       }
       // without the mask (or a set) you hold your breath: used faster working hard
       this.breathHeld = this.sealed || fromSet ? 0 : (this.breathHeld ?? 0) + dt * breathRate(diveAbility(G, this.headDepth).effort, moving > 0.1);
+      // what you let go as you breathe, as a soldier does (sim/waterBody.js breathOut): your set's or your
+      // mask's breath out (the cylinder is open circuit too: bubbles), a held breath's trickle and its
+      // burst on your way up; risen, it boils up on the surface where the guards may see it (PLAN3 EO)
+      const kind = fromSet ? (G.kit.breather === 'scuba' ? 'scuba' : 'rebreather') : this.sealed && this.air > 0 ? 'scuba' : 'hold';
+      const rising = (this.lastHeadDepth ?? this.headDepth) - this.headDepth > 0.15 * dt;
+      if (kind === 'scuba') this.bubbles = true;
+      breathOut(sim.world, this, head, dt, { kind, effort: Math.min(1.5, 0.2 + moving * (this.maskBurst ? 1.5 : 0.8)), depth: this.headDepth, surface: head[1] + this.headDepth, rising, held: (this.breathHeld ?? 0) / Math.max(1, this.breathCap ?? 30), leak: G.diveGas?.leak ?? 0, seal: !!G.kit?.badSeal });
+      this.lastHeadDepth = this.headDepth;
       if ((this.sealed && !fromSet && (this.air <= 0 || this.maskBurst)) || this.breathHeld > (this.breathCap ?? 30)) {
         this.hurt(18 * dt);
         if (w.time > this.messageUntil) this.say('DROWNING – get your head above the water!', 2);
@@ -3203,7 +3210,7 @@ export class Walkthrough {
     // where you are, for the enemies (they see your head)
     sim.ai.player = this.downed ? null : { p: [this.pos.x, this.pos.y, this.pos.z], head, moving: this.moving, lightOn: !!(this.lampOn || this.flashLit), beam: this.flashLit ? w.playerBeam : null, crouch: this.crawl,
       // (under water: hidden from above beyond what the water lets one see, bubbles from a scuba set: ai/perception.js)
-      submerged: this.headDepth ?? 0, waterVis: WATER_VIS, bubbles: !!this.bubbles,
+      submerged: this.headDepth ?? 0, waterVis: WATER_VIS, bubbles: !!this.bubbles, bubbleSrc: this,
       // (what the animals heed: you swimming (a shark circles), the fire torch going in your hand (a tiger keeps off): sim/fear.js)
       swimming: !!this.swimming, torch: this.tool === 'torch' && !!this.spraying,
       // (your riot gear, where you face: the rioters see whose side you are on: src/city/riot.js)

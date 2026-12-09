@@ -1127,8 +1127,9 @@ if (uRain > 0.0) {
   oN = normalize(oN + vec3((oxz - ctr) / max(rr, 1e-3), 0.0).xzy * ring * 0.4);
 }
 // the rings of people wading in it (sim/wading.js)
+vec3 oBub = wBubblePatch(oxz); // (a breath's bubbles boiling up: PLAN3 EO)
 {
-  vec2 wr = wWadeRings(oxz) + wSplashRings(oxz) + vOK.xy; // (and a splash's: sim/cetaceans.js)
+  vec2 wr = wWadeRings(oxz) + wSplashRings(oxz) + vOK.xy + oBub.yz; // (and a splash's: sim/cetaceans.js)
   oN = normalize(oN + vec3(wr.x, 0.0, wr.y));
 }
 vec3 oV = normalize(cameraPosition - vOWorld);
@@ -1181,6 +1182,7 @@ cover = max(cover, oShipFoam(oxz, uTime)); // (round the ships afloat: their wat
 cover = max(cover, wSplashFoam(oxz)); // (round a dolphin's splash, a whale's: sim/cetaceans.js)
 cover = max(cover, oSwFoam); // (the swash's: render/oceanShore.js)
 float foam = clamp(cover * mix(lace, 1.0, cover * cover * 0.6) * smoothstep(0.3, 0.6, fn + 0.2), 0.0, 1.0) * 0.9 * (1.0 - 0.75 * oSlick);
+foam = max(foam, oBub.x * 0.95); // (a breath's bubbles boiling up: render/waterOptics.js wBubblePatch)
 diffuseColor.rgb = mix(wcol, vec3(0.92, 0.95, 0.96), foam);
 // clear where it is shallow (you see the bottom), opaque deep down and at grazing angles
 // (over the island group's sea floor, drawn everywhere, the water is clear: you see the

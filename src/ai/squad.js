@@ -933,7 +933,7 @@ export class SquadAI {
       name: (q) => this.name(q),
       log,
       drown: this.host.drown ? (q, hp) => this.host.drown(q, hp) : null,
-      sound: (q, dB) => this.host.sound?.({ pos: q.p.slice(), loudness_dB: dB, kind: 'bubbles', source: q }),
+      // (his bubbles' burble: heard where they boil up on the surface, sim/waterBody.js stepBubblePatches)
     });
     if (r) {
       if (!m.trav) m.p[1] = r.y;
@@ -1732,7 +1732,7 @@ export class SquadAI {
         }
         const los = H.sightLine ? (a, b) => H.sightLine(a, b) : () => H.lineOfSight?.(m.p, h.p) ?? true;
         // (round a corner in a mirror, a pane against the dark: one bounce, less sure: ai/reflect.js)
-        const r = perceive(m, h, dt, { now, range: R, los, light: lit ? light : 1, beams: beams ?? undefined, eye, at, expect: this.threat, prof: senseProfile(m, 'human'), mirrors: H.mirrors?.() });
+        const r = perceive(m, h, dt, { now, range: R, los, light: lit ? light : 1, beams: beams ?? undefined, eye, at, expect: this.threat, prof: senseProfile(m, 'human'), mirrors: H.mirrors?.(), patchWorld: H.world });
         if (r.seen && (!spot || r.d < spot.d)) spot = { m, d: r.d };
         if (r.seen) (this.spotBy.get(h) ?? this.spotBy.set(h, []).get(h)).push(m);
       }

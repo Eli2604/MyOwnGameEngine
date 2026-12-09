@@ -3,9 +3,10 @@ import { voiceOf, vocalState } from '../audio/voice.js';
 import { findTrail, followTrail } from '../sim/trails.js';
 import { safeToWade } from '../sim/wading.js';
 // (the noises a man makes moving: his own side's are nothing to look into)
-const PEOPLE_NOISE = new Set(['footstep', 'creak', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark']);
+const PEOPLE_NOISE = new Set(['footstep', 'creak', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark', 'bubbles']);
 import { raiseAlarm } from '../sim/alarms.js';
-import { sightLine, perceive, senses, hears, eyeOf, beamsIn, wildCall, isDark, nightSightOf, NIGHT_EAR } from './perception.js';
+import { sightLine, perceive, senses, hears, eyeOf, beamsIn, wildCall, isDark, nightSightOf, NIGHT_EAR, noticePatch } from './perception.js';
+import { patchOf, patchShow } from '../sim/bubblePatches.js';
 import { stepLight } from './flashlight.js';
 import { seeThrough } from './glass.js';
 import { indoorsAt } from '../sim/surveil.js';
@@ -47,6 +48,10 @@ import { simRandom } from '../sim/rng.js';
  *    open a closed door when they reach it and mostly close it behind them.
  *  - A phoenix out of its cell (ai/phoenix.js): they see it by its own light, shout,
  *    and shoot at it when they do not see you.
+ *  - Bubbles boiling up on the water (sim/waterBody.js, PLAN3 EO: a diver's breath, yours): a guard
+ *    looking at that part of the surface notices the patch (ai/perception.js noticePatch: its size,
+ *    how long it shows, the light, the surface, his alertness) and goes to the bank to look, his team
+ *    told; seen again, he fires at it; he follows the diver's trail of patches as it moves on.
  */
 const EYE = 1.6;
 const R = 0.25;
@@ -54,6 +59,8 @@ const SPEED = 1.3;
 const RUN = 2.6;
 /** The deepest water a guard's route wades (m): deeper (a river's channel) it goes round, or not at all. */
 const WADE_MAX = 0.6;
+/** Watching bubbles (PLAN3 EO): forgotten after `forget` s without a patch; a new bank to stand on once the trail moved `regoal` m; fired at within `shoot` m. */
+const PATCH_WATCH = { forget: 15, regoal: 4, shoot: 28 };
 const FUELS = new Set(['paper', 'fabric', 'foam', 'wood', 'cable', 'grass', 'leaves', 'twigs', 'deadWood', 'plastic', 'shingles']);
 
 /** A man's floor (ai/enemies.js floorAt): sim/ground.js's rules, the vehicles stood on. */
@@ -447,6 +454,9 @@ export class EnemyAI {
           e.repath = 0;
         }
       }
+      // bubbles boiling up on the water: someone under it (PLAN3 EO)
+      e.bubbleShot = null;
+      if (!seesPlayer && (w.bubblePatches?.length || e.bubbleWatch) && !['lure', 'retreat', 'flee'].includes(e.state)) this.watchWater(e, head, dt);
       // a fresh trail in the grass under his feet, not his own side's (sim/trails.js): he follows it to see who made it
       if (!e.guard && w.trails?.active.size && !['investigate', 'lure', 'retreat', 'flee', 'chase', 'attack'].includes(e.state) && w.time >= (e.trailT ?? 0)) {
         e.trailT = w.time + 1.5;
@@ -730,7 +740,7 @@ export class EnemyAI {
       const bird = !seesPlayer && e.state !== 'flee' ? this.sim.phoenixAI?.seenBy(head) : null;
       if (bird && !e.sawBird) w.events.push({ type: 'shout', pos: head, time: w.time, name: 'enemy', voice: voiceOf(e), vs: vocalState(e) });
       e.sawBird = !!bird;
-      e.aiming = (seesPlayer && this.fireAt(e, pl, dt)) || (!!bird && this.fireAt(e, bird, dt));
+      e.aiming = (seesPlayer && this.fireAt(e, pl, dt)) || (!!bird && this.fireAt(e, bird, dt)) || !!e.bubbleShot;
       // (on patrol: the pace of the drawn path's leg, or running back on the leash: ai/patrol.js)
       const pace = e.state === 'patrol' ? paceOf(e) : ((e.pace = null), 1);
       if (e.state !== 'patrol' || e.moving) e.holdStance = null;
@@ -845,6 +855,108 @@ export class EnemyAI {
     e.yaw = Math.atan2(dx, dz);
     e.moving = true;
     e.walkPhase = (e.walkPhase ?? 0) + s * 4;
+  }
+
+  /**
+   * A guard watching the water (PLAN3 EO): the patches of bubbles boiling up on it (sim/waterBody.js
+   * w.bubblePatches) of anyone not on his side, noticed only where he looks (ai/perception.js
+   * noticePatch), looked at four times a second. Noticed: a shout, his team told (or he goes himself)
+   * to the bank nearest it to look; the trail followed as the diver moves on (his newest patch);
+   * seen again while he watches (or alerted already), he fires at it (fireAt, aimed just under the
+   * surface; e.bubbleShot while he does). Forgotten after PATCH_WATCH.forget s without a patch of his.
+   */
+  watchWater(e, head, dt) {
+    const w = this.world;
+    e.bubbleLookT = (e.bubbleLookT ?? 0) + dt;
+    const W0 = e.bubbleWatch;
+    if (e.bubbleLookT >= 0.25) {
+      const step = e.bubbleLookT;
+      e.bubbleLookT = 0;
+      const prof = senses(e, 'guard');
+      const ctx = { now: w.time, eye: head, prof, world: w, beams: beamsIn(w), los: (a, b) => this.sightLine(a, b) };
+      for (const P of w.bubblePatches ?? []) {
+        if (!this.foreignBubbles(e, P.src)) continue;
+        const r = noticePatch(e, P, step, ctx);
+        if (!r.seen) continue;
+        // (one trail at a time: another diver's patches noticed, but the one he watches kept while it is fresh)
+        const cur = e.bubbleWatch;
+        if (cur && cur.src !== P.src && w.time - cur.t < 3) continue;
+        const was = cur?.src === P.src ? cur : null;
+        e.bubbleWatch = was ?? { src: P.src, since: w.time, seenN: 0 };
+        if (was && w.time - was.t > 0.5) was.seenN++;
+        e.bubbleWatch.at = r.at;
+        e.bubbleWatch.t = w.time;
+        const seenBefore = (e.bubbleSeen ??= new Set()).has(P.src ?? P.id);
+        if (!was && !seenBefore) {
+          e.bubbleSeen.add(P.src ?? P.id);
+          w.events.push({ type: 'bubblesSeen', pos: r.at.slice(), time: w.time, name: 'enemy' });
+          w.events.push({ type: 'shout', pos: head, time: w.time, name: 'enemy' });
+          (w.bubbleLog ??= []).push({ t: w.time, who: e.name ?? 'a guard', text: 'notices bubbles on the water', at: r.at.slice() });
+        }
+        break;
+      }
+    }
+    const B = e.bubbleWatch;
+    if (!B) return;
+    // the trail: his newest patch, as long as it shows
+    const P = patchOf(w, B.src);
+    if (P && patchShow(P, w.time) > 0.1 && Math.hypot(P.x - B.at[0], P.z - B.at[2]) > 0.3) B.at = [P.x, P.s, P.z];
+    if (w.time - B.t > PATCH_WATCH.forget) {
+      e.bubbleWatch = null;
+      if (e.lookAt === B.look) e.lookAt = null;
+      return;
+    }
+    // eyes on it
+    B.look = B.at;
+    e.lookAt = B.at;
+    // to the bank nearest it (his team sent, if he has one), again as it moves on
+    if (!B.goal || Math.hypot(B.goal[0] - B.at[0], B.goal[2] - B.at[2]) > PATCH_WATCH.regoal) {
+      B.goal = B.at.slice();
+      const sq = e.guard ? this.sim.squadFor?.(e.unit) : null;
+      if (sq) {
+        if (!sq.threat) sq.investigate(this.bankNear(e, B.at), 'bubbles in the water');
+      } else {
+        e.state = 'investigate';
+        e.goal = this.bankNear(e, B.at);
+        e.goal[1] = e.p[1];
+        e.repath = 0;
+      }
+    }
+    // seen again (or he is alerted already) and fresh: a burst into it, just under the surface
+    const fresh = P && patchShow(P, w.time) * (1 - (P.hide ?? 0)) > 0.15 && w.time - B.t < 1;
+    // (fired here: a guard team's man in contact is the team's to move, not this loop's)
+    if (fresh && (B.seenN >= 1 || e.alerted) && Math.hypot(B.at[0] - e.p[0], B.at[2] - e.p[2]) < PATCH_WATCH.shoot) {
+      const T = { p: [B.at[0], B.at[1] - 1.5, B.at[2]], head: B.at, moving: false };
+      if (this.fireAt(e, T, dt)) {
+        e.bubbleShot = T;
+        if (!B.fired) (w.bubbleLog ??= []).push({ t: w.time, who: e.name ?? 'a guard', text: 'fires into the bubbles', at: B.at.slice() });
+        B.fired = true;
+      }
+    }
+  }
+
+  /** Bubbles not of his own side's (a diver of his, his own): the player's (the walk-through's bubbleSrc), a hostile man's, or nobody known. */
+  foreignBubbles(e, src) {
+    if (src == null) return true;
+    if (src === e) return false;
+    if (this.player && src === this.player.bubbleSrc) return hostile(sideOf(e), PLAYER_SIDE);
+    if (this.world.enemies.includes(src)) return hostile(sideOf(e), sideOf(src));
+    return true;
+  }
+
+  /** The dry ground nearest the water at `at`, along the way from e to it (where he can stand and look). */
+  bankNear(e, at) {
+    const dx = at[0] - e.p[0], dz = at[2] - e.p[2];
+    const L = Math.hypot(dx, dz);
+    if (L < 0.5) return e.p.slice();
+    let best = e.p.slice();
+    for (let s = 0; s <= L; s += 0.5) {
+      const x = e.p[0] + (dx * s) / L, z = e.p[2] + (dz * s) / L;
+      const W = waterBodyAt(this.world, x, z, { flow: false, puddles: false });
+      if (W && W.depth > WADE_MAX) break;
+      best = [x, e.p[1], z];
+    }
+    return best;
   }
 
   /** Can e see the spot the lamp lights up, and is it a place that should be dark? */

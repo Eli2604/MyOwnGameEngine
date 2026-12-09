@@ -102,6 +102,9 @@ export function wade(w, b, dt) {
     return out;
   }
   out.depth = W.depth;
+  // (a diver well under: no rings, no wake, no slosh up there; what gives him away is his breath's
+  // bubbles boiling up, sim/waterBody.js breathOut, PLAN3 EO)
+  if ((b.source?.submerged ?? 0) > 0.8) return out;
   const v = b.v ?? [0, 0];
   const f = wadeForces({ depth: W.depth, current: W.current, walk: [0, 0], mass: b.mass ?? 95 });
   out.ratio = f.ratio;

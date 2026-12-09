@@ -39,6 +39,9 @@ export const WATER_UNIFORMS = {
   uWSplash: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   uWSplashW: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1, 1, 1, 0)) },
   uWSplashFoam: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
+  // a breath's bubbles boiling up (sim/waterBody.js w.bubblePatches, PLAN3 EO): x, z, radius, strength; age, seed, boil, rings (render/bubbles.js sets them)
+  uWBubble: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
+  uWBubbleT: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   // the ground's tremble under still water (sim/shake.js: a tank, a rotor, a blast's wave): x, z, PPV0 (mm/s at 10 m), the ground's loss (1/m) (render/shakeFx.js sets them)
   uWShake: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
   // the sea, for the floors under it
@@ -351,7 +354,8 @@ float ie = 0.05;
 float ir0 = wNoise(iq1) + 0.5 * wNoise(iq2);
 float irx = wNoise(iq1 + vec2(ie, 0.0)) + 0.5 * wNoise(iq2 + vec2(ie, 0.0));
 float irz = wNoise(iq1 + vec2(0.0, ie)) + 0.5 * wNoise(iq2 + vec2(0.0, ie));
-vec2 iwRing = wRainRings(vIW.xz) + wWadeRings(vIWL) + wSplashRings(vIWL) + vIWK.xy; // (and the waves of bodies moving through it: sim/waterWake.js)
+vec3 iwBub = wBubblePatch(vIWL); // (a breath's bubbles boiling up: PLAN3 EO)
+vec2 iwRing = wRainRings(vIW.xz) + wWadeRings(vIWL) + wSplashRings(vIWL) + vIWK.xy + iwBub.yz; // (and the waves of bodies moving through it: sim/waterWake.js)
 iwN = normalize(vec3(-(irx - ir0) / ie * iwRip + iwRing.x, 1.0, -(irz - ir0) / ie * iwRip + iwRing.y));
 // stirred-up water: flecks of foam
 float iwFoam = uWTurb * smoothstep(0.62, 0.9, wNoise(vIW.xz * 3.0 + uWTime * 0.4) * 0.7 + wNoise(vIW.xz * 11.0) * 0.3) * (1.0 - 0.7 * iwSlick);
@@ -359,6 +363,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.88, 0.88), iwFoam);
 // a splash's white water (sim/cetaceans.js), lacy
 float iwSp = wSplashFoam(vIWL) * smoothstep(0.35, 0.75, wNoise(vIW.xz * 4.0 + uWTime * 0.2) * 0.6 + wNoise(vIW.xz * 13.0) * 0.4 + 0.2);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.96), iwSp);
+// a breath's bubbles boiling up: their froth (render/waterOptics.js wBubblePatch)
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.94, 0.95), iwBub.x);
 // blood in it (sim/bloodWater.js): reddened by how much is over each square metre
 diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
         )

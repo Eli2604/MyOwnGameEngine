@@ -575,6 +575,29 @@ export const SCENARIOS = {
   },
   // a guarded office at night: security cameras, their power and server, mirrors and glazed doors (src/surveilScene.js)
   surveilPost: surveilScene(),
+  // a breath's bubbles giving a diver away (PLAN3 EO)
+  diverBubbles: {
+    name: 'Bubbles on the water: two scuba divers along a channel under a guard’s eyes',
+    description: 'A channel nearly 3 m deep through a meadow on a calm, bright morning. Two blue soldiers in scuba sets (fins, masks, the tanks on their backs) swim along it under water from its west end, past a red guard walking his round on the north bank. Every breath they let out rises (its bubbles growing as they rise, wobbling, breaking up) and boils up on the surface a few seconds later as a patch of foam rings, wider the deeper they are; swimming on, they leave a trail of patches. The guard notices a patch only where he is looking, by its size, how long it shows, the light and the water (calm water shows it; rain, wind and chop hide it: Weather › Rain, Wind), the sooner the more alert he is: he shouts, goes to the bank nearest it, follows the trail and fires a burst into it. The burble is heard close by. Walk in (a scuba set in your kit) and your own breath does the same. sim/waterBody.js breathOut, ai/perception.js noticePatch, render/bubbles.js.',
+    world: { size: [64, 8, 36], h: 0.25, ground: 'none' },
+    weather: w({ ambient: 18, humidity: 0.6, windSpeed: 0.6, windDir: 90, rain: 0, sunshine: 1, clouds: 0.1, time: 10, season: 'summer', day: 190 }),
+    timeScale: 1,
+    view: { camera: [40, 6.5, 31], target: [30, 3.4, 18] },
+    walkStart: { p: [4, null, 18], yaw: Math.PI / 2 },
+    objects: [
+      { type: 'terrain', params: { width: 64, depth: 36, base: 4, surface: 'grass', moisture: 0.5, level: -0.4, seed: 4, areas: [
+        // the channel along the meadow: ~2.8 m of water, steep banks
+        { name: 'Channel', shape: 'rectangle', x: 0, z: 0, width: 80, depth: 12, height: -3.2, slope: 1.2, profile: 'linear', surface: 'water', level: -0.4 },
+      ] }, x: 32, z: 18 },
+      // the divers: two of a blue team in scuba sets, in the water at its west end, their way along it
+      { type: 'squad', params: { unit: 'Alpha', side: 'blue', size: 2, skill: 'veteran', armour: false, packs: 'none', nvg: 'none', ropes: 0, threatX: 52, threatZ: 0, men: [
+        { kit: { breather: 'scuba', diveWorn: true, fins: true, pack: 'none', armour: 'none' } },
+        { kit: { breather: 'scuba', diveWorn: true, fins: true, pack: 'none', armour: 'none' } },
+      ] }, x: 5, z: 18 },
+      // the guard on his round along the north bank, looking over the water
+      { type: 'enemy', params: { count: 1, spread: 0.5, patrol: 'route', patrolWidth: 14, patrolDepth: 1, seed: 3 }, x: 36, z: 27.5, y: 'auto' },
+    ],
+  },
   squadClash: {
     name: 'Squad against squad: two blue teams meet a red one',
     description: "Teams of two sides on a long desert range (the squad's Side param: blue fight on your side, red against you and the blue teams). Two blue fire teams, Alpha and Bravo, come down from the north; a red team, Charlie, comes up from the south. They make each other out across the range (sight, the dark, smoke and walls as ever: ai/perception.js), each team going for the nearest enemy it has seen, each man firing at the nearest he sees, with bounding overwatch between the brick walls and crates. Nobody fires at his own side, and the blue teams never at you. The red team is outnumbered two to one: its leader counts every enemy his men have seen (and the blue leaders count the teams beside them as their strength), seeing two to one he breaks contact at once, and once rounds crack past his men (pinned down) or he loses men, he calls the retreat: the word passed round, man by man back to the rally point under covering fire (ai/retreat.js). Walk in (you are blue) and help, or change a team's side in the editor.",

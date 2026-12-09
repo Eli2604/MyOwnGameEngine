@@ -56,6 +56,16 @@
    "bytes": 9538
   },
   {
+   "id": "diverBubbles",
+   "name": "Bubbles on the water: two scuba divers along a channel under a guard’s eyes",
+   "file": "diverBubbles.scene.json",
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A channel nearly 3 m deep through a meadow on a calm, bright morning. Two blue soldiers in scuba sets (fins, masks, the tanks on their backs) swim along it…",
+   "bytes": 4584
+  },
+  {
    "id": "squadClash",
    "name": "Squad against squad: two blue teams meet a red one",
    "file": "squadClash.scene.json",

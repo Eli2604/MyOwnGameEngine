@@ -30,8 +30,8 @@ import { experienceOf } from './experience.js';
 export const WATER_VIS = 4;
 /** m: open-circuit bubbles boiling up at the surface, seen from this far in daylight. */
 export const BUBBLE_RANGE = 40;
-/** dB at 1 m: the burble of the bubbles at the surface, each breath out. */
-export const BUBBLE_DB = 52;
+/** dB at 1 m: the burble of a litre of bubbles boiling up at the surface (heard ~10 m off; more air, louder: sim/waterBody.js). */
+export const BUBBLE_DB = 44;
 /** m: pure oxygen reaches ppO₂ 1.6 bar here (the limit for a working dive). */
 export const O2_DEPTH = 6;
 /** m of water he can swim under in (head under, his body clear of the bottom). */

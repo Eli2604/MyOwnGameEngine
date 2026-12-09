@@ -293,6 +293,49 @@ float wNoise(vec2 p) {
   vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(wHash(i), wHash(i + vec2(1, 0)), u.x), mix(wHash(i + vec2(0, 1)), wHash(i + vec2(1, 1)), u.x), u.y);
 }
+// a breath's bubbles boiling up on the surface (sim/waterBody.js w.bubblePatches, PLAN3 EO; render/bubbles.js
+// sets them): uWBubble x, z, radius (m), strength (0..1); uWBubbleT its age (s), a seed, how hard it boils
+// now (0..1: fed of late), its rings (0: a smooth fleck of foam far off; 3 at its finest). Returns the foam
+// (x) and the slope it gives the surface (yz): rings of froth carried out from the middle by the upwelling,
+// the middle domed and broken by bursts popping, flecks of foam twinkling over it
+uniform vec4 uWBubble[8];
+uniform vec4 uWBubbleT[8];
+vec3 wBubblePatch(vec2 p) {
+  vec3 o = vec3(0.0);
+  for (int k = 0; k < 8; k++) {
+    vec4 B = uWBubble[k];
+    if (B.w <= 0.0) continue;
+    vec2 dv = p - B.xy;
+    float d = length(dv);
+    float R = max(B.z, 0.1);
+    float u = d / R;
+    if (u > 1.7) continue;
+    vec4 T = uWBubbleT[k];
+    float n = wNoise(dv * 7.0 + T.y + uWTime * 0.6);
+    // the middle: the upwelling's dome, white where it boils hardest
+    float core = smoothstep(0.7, 0.0, u) * T.z * (0.45 + 0.55 * n);
+    // the rings: the bursts' froth carried outwards, spreading and thinning (T.w of them)
+    float ring = 0.0;
+    for (int j = 0; j < 3; j++) {
+      if (float(j) >= T.w) break;
+      float a = fract(T.x * 0.45 + float(j) / max(1.0, T.w) + T.y * 0.1);
+      float rr = R * (0.2 + 1.1 * a);
+      float x = (d - rr) / (0.05 + 0.08 * R);
+      ring = max(ring, exp(-x * x) * (1.0 - a) * (0.55 + 0.45 * wNoise(dv * 11.0 + float(j) * 5.3 + T.y)));
+    }
+    // flecks: small bursts popping all over it (~7 cm cells twinkling)
+    vec2 c = floor(p * 14.0);
+    float tw = fract(uWTime * (1.2 + wHash(c + T.y)) + wHash(c * 1.7 + T.y));
+    float fleck = step(0.6, wHash(c - floor(uWTime * 2.0 + wHash(c) * 5.0))) * (1.0 - tw) * smoothstep(1.2, 0.3, u) * T.z;
+    float foam = max(max(ring * 0.95, core * 0.7), fleck * 0.75) * B.w;
+    if (T.w < 0.5) foam = B.w * smoothstep(1.0, 0.3, u) * 0.6;
+    o.x = max(o.x, foam * smoothstep(1.7, 1.0, u));
+    // its slope: the dome (lifted in the middle), the rings' ripple running out
+    float rip = sin(d * 38.0 - uWTime * 8.0 + T.y) * 0.18 * smoothstep(1.5, 0.2, u) * step(0.5, T.w);
+    o.yz += dv / max(d, 1e-3) * (rip + 0.5 * u * exp(-u * u * 2.0) * T.z) * B.w;
+  }
+  return o;
+}
 float wTurbidAt(float depth) {
   return clamp(uWTurbid + uWTurb * (0.15 + 0.6 * exp(-max(depth, 0.0) / 3.0)), 0.0, 1.0);
 }

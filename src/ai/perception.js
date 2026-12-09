@@ -23,7 +23,13 @@
  *    looks; a light carried on shows its carrier from far away at night.
  *  - A man under water (target.submerged: his head's depth, m; ai/dive.js) is seen from above only
  *    within submergedRange (the water's visibility, target.waterVis, and his depth) and dimly; a
- *    scuba set's bubbles (target.bubbles) show where he is from BUBBLE_RANGE in daylight.
+ *    scuba set's bubbles (target.bubbles) show where he is from BUBBLE_RANGE in daylight; in a world
+ *    (ctx.world, or ctx.patchWorld for the patches alone) only while the patch they boil up in shows (sim/waterBody.js: its size, how long it
+ *    has shown, the surface hiding it).
+ *  - A patch of bubbles on the water (noticePatch, PLAN3 EO): noticed by one looking at that part of
+ *    the surface (his field of view), by its size and how long it shows, the light, the surface (calm
+ *    water shows it; rain, waves, chop and foam hide it) and his alertness; it raises his suspicion
+ *    (ai/enemies.js: a search, a shot at it, a moving trail followed).
  *
  * Hearing
  *  - Sounds are events with a loudness at the source (dB at 1 m), a place, a kind and a source:
@@ -55,6 +61,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { submergedRange, WATER_VIS, BUBBLE_RANGE, UNDER } from './dive.js';
 import { reflectedSight, REFLECT_K, REFLECT_RANGE } from './reflect.js';
 import { simRandom } from '../sim/rng.js';
+import { patchOf, patchShow } from '../sim/bubblePatches.js';
 
 const { hypot, min, max, log10, sqrt, acos } = Math;
 const DEG = Math.PI / 180;
@@ -469,7 +476,15 @@ export function perceive(obs, target, dt, ctx = {}) {
   if (target.submerged > UNDER) {
     const sub = submergedRange(target.submerged, target.waterVis ?? WATER_VIS);
     exposure *= 0.5;
-    if (target.bubbles && light > 0.3 && BUBBLE_RANGE * rK > sub) {
+    // (in a world: only while his patch shows on the surface, as much as it shows: sim/waterBody.js)
+    // (in a world whose water raises his breath (he breathes there: m.breathOut, your bubbleSrc; or
+    // its plumes are rising): his patch on the surface has to be noticed first, as any patch is:
+    // noticePatch; noticed, it shows where he is. Otherwise, a test's: the bubbles are there to be seen)
+    const PW0 = ctx.patchWorld ?? ctx.world;
+    const PW = PW0 && (target.breathOut !== undefined || target.bubbleSrc || PW0.bubblePlumes) ? PW0 : null;
+    const P = PW && target.bubbles ? patchOf(PW, target.bubbleSrc ?? target) : null;
+    const noticed = !PW ? true : P ? noticePatch(obs, P, dt, { now, prof, eye, world: ctx.world, beams: ctx.beams, los: ctx.los, light: ctx.light }).seen : false;
+    if (target.bubbles && noticed && light > 0.3 && BUBBLE_RANGE * rK > sub) {
       range = min(range, BUBBLE_RANGE * rK);
       exposure = 0.3;
     } else range = min(range, sub);
@@ -529,6 +544,65 @@ export function perceive(obs, target, dt, ctx = {}) {
 }
 /** Forget what he was noticing (a new life, a reset). */
 export const forget = (obs) => obs.aware?.clear();
+
+/**
+ * A patch of bubbles boiling up on the water (sim/waterBody.js w.bubblePatches, PLAN3 EO): how far
+ * off it can be made out (m, in daylight, at full strength), and how much more an alert man notices.
+ */
+export const PATCH_SIGHT = { range: BUBBLE_RANGE, alert: 1.8, forget: 12 };
+/**
+ * One step of his noticing a patch P (by its maker: one memory a diver, so a trail of patches
+ * builds on what he has noticed): only if it is in his field of view (viewFactor), within its
+ * range (PATCH_SIGHT.range × the light (lightK) × √ how strongly it shows × its size; looking down
+ * from higher, more of it), not hidden by a wall or the bank (ctx.los), as it shows (sim/waterBody.js
+ * patchShow, less what the surface hides: P.hide), faster for an alert man. ctx: { now, world, prof,
+ * eye, los(a, b), beams, light, alert }. Returns { seen, level (0..1), visible, d, at, src }.
+ */
+export function noticePatch(obs, P, dt, ctx = {}) {
+  const prof = ctx.prof ?? senses(obs);
+  const now = ctx.now ?? 0;
+  const eye = ctx.eye ?? eyeOf(obs, now);
+  const at = [P.x, P.s, P.z];
+  const d = hypot(at[0] - eye[0], at[1] - eye[1], at[2] - eye[2]);
+  const mem = (obs.patchAware ??= new Map());
+  const key = P.src ?? P.id;
+  let s = mem.get(key);
+  if (!s) {
+    if (mem.size > 16) for (const [k2, s2] of mem) if (now - s2.t > PATCH_SIGHT.forget) mem.delete(k2);
+    mem.set(key, (s = { a: 0, t: -Infinity, at, seenT: -Infinity }));
+  }
+  // (looked at once a moment: a guard's watch and his sight of a man both asking it build it once)
+  if (s.t === now && s.last && s.last.at[0] === at[0] && s.last.at[2] === at[2]) return s.last;
+  const show = patchShow(P, now) * (1 - (P.hide ?? 0));
+  let light = ctx.light ?? 1;
+  if (ctx.light == null && ctx.world) {
+    const amb = ambientLight(ctx.world, at, ctx);
+    if (amb.explicit) light = amb.level;
+  }
+  light = max(light, lightAt(ctx.beams ?? [], at));
+  const rK = lightK(light, prof.nightSight);
+  // (a patch seen from a bank at a glancing angle is a sliver; from a tower, the whole of it)
+  const el = max(0.35, min(1, ((eye[1] - at[1]) / max(1, d)) * 8));
+  const range = min(prof.sightRange, PATCH_SIGHT.range * rK * sqrt(show) * min(1.6, sqrt(P.r / 0.6)) * (0.6 + 0.4 * el));
+  const view = d <= range && show > 0.02 ? viewFactor(obs, eye, at, prof) : 0;
+  let visible = view > 0;
+  if (visible && ctx.los) {
+    const r = ctx.los(eye, [at[0], at[1] + 0.15, at[2]]);
+    visible = typeof r === 'object' ? r.clear : !!r;
+  }
+  s.t = now;
+  if (!visible) {
+    s.a = max(0, s.a - dt * 0.15);
+    return (s.last = { seen: false, level: s.a, visible: false, d, at, src: P.src });
+  }
+  s.at = at;
+  const alert = ctx.alert ?? (obs.alerted || ['investigate', 'search', 'engage', 'chase'].includes(obs.state) ? PATCH_SIGHT.alert : 1);
+  const rate = noticeRate({ q: d / max(1e-6, range), view, exposure: min(1, show * 1.2), size: P.r * 1.5, light: max(light, rK), react: prof.react }) * alert;
+  s.a = min(1, s.a + rate * dt * (now - s.seenT < 4 ? 4 : 1));
+  const seen = s.a >= 1;
+  if (seen) s.seenT = now;
+  return (s.last = { seen, level: s.a, visible: true, d, at, src: P.src });
+}
 
 /* ------------------------------------------------------------------ hearing */
 /** The threshold of hearing (dB) and the absorption on the way (dB per m: air, ground, clutter). */
