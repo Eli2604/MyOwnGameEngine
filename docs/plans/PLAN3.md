@@ -6462,14 +6462,20 @@ merlons and wall top, the three lookouts flung), the fire on the wall, a charge 
 wall held, the dragon dazed and 49 health down); the hoarding set alight; stepped on, its roof and front came
 down burning at the wall's foot twelve minutes after (a look then found the charred timber lying on the
 ground hanging, and it fell where it lay at every look, the step at 160 ms: what lies on the ground is held
-now, sim/collapse.js).
+now, sim/collapse.js). In the last run the second charge met the first one's rubble 3.5 m before the wall,
+broke one voxel of it and counted itself through: a charge that breaks through something short of its wall
+with most of its energy left now runs on at the wall (in node the second charge takes another 25 voxels out;
+not seen again in the browser). The smoke of the fire on the wall hid the charge from the camera beside it;
+the breach shows in the wide view after. ?scenario=windowEntry and ?scenario=dunes load (the world built,
+sceneReady, no page errors).
 
 **Tests**: test/dragonWalls.test.js (new, 9): a ram pushed down; a charge through a garden wall and stopped by
 a stout one (energy, hurt, dazed); the tail's stroke on a pier and the man beside it; the fire's cracks, their
 limit, the mark; charred timber's far ends coming down; the plan by what the wall is; a landing against a
 fall; the debris tiers; the castle unfixed standing as built and its breach coming down. One file at a time:
-dragonWalls 9, dragon 13, destruction 8 (its meteor's wall-clock bound fails on a loaded machine), help 8,
-qualityTiers 15, castleCourt 8, sceneFiles 12, projects 12, culling 9, groundDust 10.
+dragonWalls 9, dragon 13, dragonair 9, dragonevade 4, destruction 8 (its meteor's wall-clock bound fails while
+another run loads the machine), flungBody 8, dustLayer 15, groundDust 10, culling 9, castleCourt 8, help 8,
+qualityTiers 15, sceneFiles 12, projects 12, scenes 6, animals 17, fireFx 11, blastRays 5, officeMovie 8.
 
 **Left**: a metre of ashlar is not broken through by two charges of the largest dragon (a breach a voxel or two deep: thinner walls and brick it goes through); timber burns at its real pace (the hoarding came down twelve minutes after it was lit): its fall
 is a matter of raising the time scale, not of the first minute; the dragon charges from where it stands (the

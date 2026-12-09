@@ -299,7 +299,8 @@ function chargeHit(ai, d, w, b, wall, F) {
   d.hurtFlash = 0.4;
   if (through) {
     d.speed = v * Math.sqrt(Math.max(0, 1 - r.used / Math.max(give, 1))) * 0.8;
-    b.phase = 'through';
+    // (through something on its way, the rubble of its last blow: on at the wall it was going for)
+    b.phase = Math.hypot(b.at[0] - q[0], b.at[2] - q[2]) > 2 * k && r.used < 0.3 * give ? 'run' : 'through';
   } else {
     d.speed = 0;
     d.dazed = WALLS.dazed * clamp(v / (WALLS.speed * Math.sqrt(k)), 0.3, 1);
