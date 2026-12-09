@@ -961,32 +961,42 @@ export function stepNet(N, dt, env = {}) {
  * than the cloth between them reaches.
  */
 export function slideRings(N) {
-  const R = N.rail, x = N.x, c = N.cols;
-  let moved = false;
-  for (let q = 0; q < R.rings.length; q++) {
-    const g = R.rings[q];
-    const P = N.pins.get(g.k);
-    if (!P) continue; // (pulled off its ring)
-    if (g.fixed) continue;
+  const R = N.rail, x = N.x, c = N.cols, G = R.rings, n = G.length;
+  const min = R.min ?? 0.012;
+  const want = (R._want ??= new Float64Array(n));
+  let any = false;
+  for (let q = 0; q < n; q++) {
+    const g = G[q];
+    want[q] = g.s;
+    if (g.fixed || !N.pins.has(g.k)) continue; // (tied to the rail's end; pulled off its ring)
     // (how the cloth under it leans along the rail, a few points down: past what the ring's friction holds, it runs after it)
     const down = Math.min(4, N.rows - 1), b = g.k + c * down;
     const d = (x[b * 3] - x[g.k * 3]) * R.u[0] + (x[b * 3 + 1] - x[g.k * 3 + 1]) * R.u[1] + (x[b * 3 + 2] - x[g.k * 3 + 2]) * R.u[2];
     const slack = (R.mu ?? 0.45) * down * N.dy;
-    let s = g.s;
-    if (d > slack) s += (d - slack) * 0.25;
-    else if (d < -slack) s += (d + slack) * 0.25;
-    // (between its neighbours: a ring's width apart at least, the cloth between them at most)
-    const lo = q > 0 ? R.rings[q - 1].s + (R.min ?? 0.012) : 0, hi = q < R.rings.length - 1 ? R.rings[q + 1].s - (R.min ?? 0.012) : R.length;
-    s = Math.max(lo, Math.min(hi, s));
-    if (q > 0) s = Math.min(R.rings[q - 1].s + R.gap, s);
-    if (q < R.rings.length - 1) s = Math.max(R.rings[q + 1].s - R.gap, s);
-    s = Math.max(0, Math.min(R.length, s));
-    if (Math.abs(s - g.s) < 1e-5) continue;
-    g.s = s;
-    P.at[0] = R.a[0] + R.u[0] * s;
-    P.at[1] = R.a[1] + R.u[1] * s;
-    P.at[2] = R.a[2] + R.u[2] * s;
+    if (d > slack) (want[q] += (d - slack) * 0.25), (any = true);
+    else if (d < -slack) (want[q] += (d + slack) * 0.25), (any = true);
+  }
+  if (!any) return false;
+  // a ring run up against the next pushes it along (one tied to the rail stops them all)
+  for (let q = n - 1; q >= 1; q--) if (want[q] < G[q].s - 1e-9 && want[q - 1] > want[q] - min && !G[q - 1].fixed) want[q - 1] = want[q] - min;
+  for (let q = 0; q < n - 1; q++) if (want[q] > G[q].s + 1e-9 && want[q + 1] < want[q] + min && !G[q + 1].fixed) want[q + 1] = want[q] + min;
+  // on the rail, in their order, a ring's width apart at least, the cloth between two at most
+  for (let q = 0; q < n; q++) {
+    let v = G[q].fixed ? G[q].s : Math.max(0, Math.min(R.length, want[q]));
+    if (q > 0 && !G[q].fixed) v = Math.min(want[q - 1] + R.gap, Math.max(want[q - 1] + min, v));
+    want[q] = v;
+  }
+  for (let q = n - 2; q >= 0; q--) if (!G[q].fixed) want[q] = Math.max(want[q + 1] - R.gap, Math.min(want[q + 1] - min, want[q]));
+  let moved = false;
+  for (let q = 0; q < n; q++) {
+    const g = G[q], P = N.pins.get(g.k);
+    if (Math.abs(want[q] - g.s) < 1e-5) continue;
+    g.s = want[q];
     moved = true;
+    if (!P) continue;
+    P.at[0] = R.a[0] + R.u[0] * g.s;
+    P.at[1] = R.a[1] + R.u[1] * g.s;
+    P.at[2] = R.a[2] + R.u[2] * g.s;
   }
   if (moved) R.moved = (R.moved ?? 0) + 1;
   return moved;

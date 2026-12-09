@@ -27,7 +27,7 @@ import { bodyFloorAt } from './walkBodies.js';
  *    for (through without them) they are ground, kind 'deck' (a car's wheels see through the cars,
  *    not a ferry's deck).
  *  - a tree's voxels (its owner in w.trees) and what a walker pushes through (leaves, needles,
- *    twigs, a tree's thin wood: sim/undergrowth.js plantAt): no, while `through` has 'trees' /
+ *    twigs, a tree's thin wood, hung cloth's own thin hidden voxels: sim/undergrowth.js plantAt): no, while `through` has 'trees' /
  *    'plants' (both by default); asked for, kind 'tree' / 'plant'. Tall grass (the blades standing
  *    over the turf): no, while `through` has 'grass' (by default: a wheel flattens it); a man, an
  *    animal and a dragon stand on its top as they always have (their `through` 'plants').
@@ -80,6 +80,13 @@ const WATER = MAT.water;
 
 /** A tree's wood thinner than this (the voxel's filled share) is a twig: it gives, it snaps. */
 export const TWIG_DENS = 0.35;
+/**
+ * Hung cloth's own voxels (a curtain's, the wash's: drawn as cloth of the line simulation, sim/lines.js; their voxels
+ * hidden, a fraction of a millimetre thick, there for the fire): a body goes through them as through leaves (the
+ * cloth itself parts round him: sim/lines.js bodiesOf; PLAN3 EX). Thinner than this share of the voxel.
+ */
+export const CLOTH_DENS = 0.2;
+const CLOTH_M = Uint8Array.from(NAME, (n) => (n === 'cotton' || n === 'polyester' ? 1 : 0));
 
 /** The trees' owners (cached by the list's length). */
 export function treeOwners(w) {
@@ -112,6 +119,7 @@ export function plantAt(w, i) {
   if (!m) return 0;
   if (LEAF_M[m]) return 1;
   if (m === TWIGS) return 2;
+  if (CLOTH_M[m] && w.flags && w.flags[i] & F_HIDDEN && w.dens && w.dens[i] < CLOTH_DENS) return 1; // (hung cloth: pushed aside like leaves)
   if (WOOD_M[m] && w.dens && w.dens[i] < TWIG_DENS && treeOwners(w).has(w.owner[i])) return 2;
   return 0;
 }

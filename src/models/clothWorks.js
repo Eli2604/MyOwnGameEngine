@@ -287,7 +287,7 @@ export const tarpaulin = {
 export const clothWalker = {
   label: 'Walker through cloth (a man on his round: draws curtains aside, cuts through canvas)',
   params: {
-    stops: { value: 2, min: 2, max: 4, step: 1, label: 'Points of his round (after where he stands)' },
+    stops: { value: 1, min: 1, max: 4, step: 1, label: 'Points of his round (after where he stands)' },
     x1: { value: 0, min: -60, max: 60, step: 0.1, label: 'Point 1: x (m, from where he stands)' },
     z1: { value: 5, min: -60, max: 60, step: 0.1, label: 'Point 1: z' },
     x2: { value: 0, min: -60, max: 60, step: 0.1, label: 'Point 2: x' },
@@ -296,7 +296,7 @@ export const clothWalker = {
     z3: { value: 0, min: -60, max: 60, step: 0.1, label: 'Point 3: z' },
     x4: { value: 0, min: -60, max: 60, step: 0.1, label: 'Point 4: x' },
     z4: { value: 0, min: -60, max: 60, step: 0.1, label: 'Point 4: z' },
-    round: { value: 'back', options: ['back', 'loop', 'once'], label: 'Then (back the way he came, round to the start, or he stays)' },
+    then: { value: 'back', options: ['back', 'loop', 'once'], label: 'Then (back the way he came, round to the start, or he stays)' },
     pace: { value: 1.3, min: 0.5, max: 4.5, step: 0.1, label: 'Pace (m/s; a run from 2.3: he barges through instead of drawing a curtain aside)' },
     wait: { value: 2, min: 0, max: 60, step: 0.5, label: 'He stands at each end (s)' },
     delay: { value: 0, min: 0, max: 120, step: 0.5, label: 'He sets off after (s)' },
@@ -308,12 +308,12 @@ export const clothWalker = {
     const pts = [[0, 0]];
     for (let k = 1; k <= Math.round(p.stops); k++) pts.push([p['x' + k], p['z' + k]]);
     const last = pts.length - 1;
-    const route = p.round === 'back' ? [...pts.slice(1, last), [...pts[last], p.wait], ...pts.slice(1, last).reverse(), [...pts[0], p.wait]] : [...pts.slice(1, last), [...pts[last], p.wait], ...(p.round === 'loop' ? [[...pts[0], p.wait]] : [])];
+    const route = p.then === 'back' ? [...pts.slice(1, last), [...pts[last], p.wait], ...pts.slice(1, last).reverse(), [...pts[0], p.wait]] : [...pts.slice(1, last), [...pts[last], p.wait], ...(p.then === 'loop' ? [[...pts[0], p.wait]] : [])];
     const dress = p.dress === 'soldier' ? null : dressedAs(p.dress, Math.round(p.seed));
     const yaw = Math.atan2(pts[1][0], pts[1][1]);
     return {
       prims: [],
-      enemies: [{ p: [0, 0, 0], yaw, clothWalk: { route, pace: p.pace, wait: p.delay, loop: p.round !== 'once', blade: !!p.blade }, guardCtl: true, loadout: 'unarmed', kit: { primary: 'none' }, ...(dress ? { ...dress, kit: { ...dress.kit, primary: 'none' } } : {}), name: p.dress === 'soldier' ? 'the soldier' : 'the man' }],
+      enemies: [{ p: [0, 0, 0], yaw, clothWalk: { route, pace: p.pace, wait: p.delay, loop: p.then !== 'once', blade: !!p.blade }, guardCtl: true, loadout: 'unarmed', kit: { primary: 'none' }, ...(dress ? { ...dress, kit: { ...dress.kit, primary: 'none' } } : {}), name: p.dress === 'soldier' ? 'the soldier' : 'the man' }],
     };
   },
 };

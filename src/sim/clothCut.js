@@ -183,7 +183,7 @@ export function clothAhead(sim, m, dt, o = {}) {
   const hit = clothInWay(w, m, o.yaw ?? m.yaw ?? 0);
   if (!hit) return 1;
   const { N, k, d } = hit;
-  if (m.clothDone && m.clothDone.until > now && (m.clothDone.N === N || (N.owner != null && m.clothDone.owner === N.owner))) return (m.clothPace = N.wall && !openAt(N, k) ? CLOTH_ACT.barge.wall : CLOTH_ACT.barge.pace);
+  if (m.clothDone && m.clothDone.until > now && (m.clothDone.N === N || (N.owner != null && m.clothDone.owner === N.owner)) && (!m.clothDone.at || Math.hypot(m.p[0] - m.clothDone.at[0], m.p[2] - m.clothDone.at[2]) < 1.4)) return (m.clothPace = N.wall && !openAt(N, k) ? CLOTH_ACT.barge.wall : CLOTH_ACT.barge.pace);
   const speed = o.speed ?? m.speed ?? 1.4;
   const blade = o.blade === false ? null : bladeOf(m);
   if (N.wall && !openAt(N, k)) {
@@ -252,7 +252,7 @@ function stepAct(sim, m, A, now) {
   const K = CLOTH_ACT.cut;
   if (t >= K.dur || m.dead) {
     m.clothAct = null;
-    m.clothDone = { N: A.N, until: now + CLOTH_ACT.again + 2 };
+    m.clothDone = { N: A.N, until: now + CLOTH_ACT.again + 2, at: m.p.slice() }; // (this slit: the same tent's other wall is another matter)
     if (A.cutN) w.events?.push({ type: 'clothSlit', pos: at(m, A.yaw, 0, 1, A.dist), n: A.cutN, tool: 'blade', time: now, name: `${A.N.name} slit from head height to the ground` });
     return CLOTH_ACT.barge.pace;
   }
@@ -323,6 +323,7 @@ function stepWalkers(sim, dt) {
     if (!R || m.dead) continue;
     if (R.i == null) (R.i = 0), (R.until = now + (R.wait ?? 0));
     m.moving = false;
+    if (R.done) continue; // (his round walked once: he stays)
     if (m.knockedUntil != null && m.knockedUntil > now) continue;
     if (now < R.until) {
       if (!m.clothAct) m.anim = 'idle';
@@ -334,7 +335,7 @@ function stepWalkers(sim, dt) {
       R.i++;
       if (R.i >= R.route.length) {
         if (R.loop === false) {
-          m.clothWalk = null;
+          R.done = true;
           m.anim = 'idle';
           continue;
         }
@@ -353,7 +354,9 @@ function stepWalkers(sim, dt) {
     const sp = pace * k * Math.max(0, Math.cos(dy));
     const s = Math.min(d, sp * dt);
     const x = m.p[0] + Math.sin(m.yaw) * s, z = m.p[2] + Math.cos(m.yaw) * s;
-    m.p = [x, sim.ai?.floorAt?.(x, z, m.p[1] + 0.5) ?? m.p[1], z];
+    // (on the floor under him: a step up or down, not onto what he walks under)
+    const fy = sim.ai?.floorAt?.(x, z, m.p[1] + 0.5);
+    m.p = [x, fy != null && Math.abs(fy - m.p[1]) < 0.45 ? fy : m.p[1], z];
     m.speed = sp;
     m.moving = sp > 0.05;
     const C = m.clothClip;

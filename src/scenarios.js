@@ -1615,10 +1615,10 @@ export const SCENARIOS = {
       // a washing line
       { type: 'clothesline', params: { length: 5, height: 1.9, wet: 0.15, sparkAfter: 0 }, x: 7.5, z: 4 },
       // the men on their rounds: along the street through the curtains; through the wash; through the strips and the beads; through the tent, cutting his way
-      { type: 'clothWalker', params: { stops: 2, x1: 19, z1: 0, pace: 1.25, wait: 3, delay: 2, dress: 'traveller', seed: 4, blade: false }, x: 4, z: 8.5 },
-      { type: 'clothWalker', params: { stops: 2, x1: 0, z1: 5, pace: 1.2, wait: 4, delay: 5, dress: 'home', seed: 9, blade: false }, x: 8.3, z: 1.4 },
-      { type: 'clothWalker', params: { stops: 4, x1: 0, z1: 4, x2: 6.5, z2: 4, x3: 6.5, z3: 0, x4: 0, z4: 0, round: 'loop', pace: 1.3, wait: 1, delay: 1, dress: 'winter', seed: 13, blade: false }, x: 6, z: 15.5 },
-      { type: 'clothWalker', params: { stops: 2, x1: 0, z1: 7.4, pace: 1.3, wait: 5, delay: 6, dress: 'soldier', seed: 2, blade: true }, x: 25.4, z: 11.8 },
+      { type: 'clothWalker', params: { stops: 1, x1: 19, z1: 0, pace: 1.25, wait: 3, delay: 2, dress: 'traveller', seed: 4, blade: false }, x: 4, z: 8.5 },
+      { type: 'clothWalker', params: { stops: 1, x1: 0, z1: 5, pace: 1.2, wait: 4, delay: 5, dress: 'home', seed: 9, blade: false }, x: 8.3, z: 1.4 },
+      { type: 'clothWalker', params: { stops: 3, x1: 0, z1: 4, x2: 6.5, z2: 4, x3: 6.5, z3: 0, then: 'loop', pace: 1.3, wait: 1, delay: 1, dress: 'winter', seed: 13, blade: false }, x: 6, z: 15.5 },
+      { type: 'clothWalker', params: { stops: 1, x1: 0, z1: 7.4, pace: 1.3, wait: 5, delay: 6, dress: 'soldier', seed: 2, blade: true }, x: 25.4, z: 11.8 },
       // two men sparring with a knife by the tarpaulin
       { type: 'fightPair', params: { style: 'knife', levelA: 'veteran', levelB: 'regular', delay: 4 }, x: 19.5, z: 4, rotation: 90 },
     ],
