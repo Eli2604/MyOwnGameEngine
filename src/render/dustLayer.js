@@ -396,8 +396,8 @@ export class DustLayerRenderer {
       while (L.puffs.length && n < cap) {
         const q = L.puffs.shift();
         if (!fx) continue;
-        const count = Math.max(1, Math.min(6, Math.round(Math.sqrt(q.kg * 1e4))));
-        fx.emit('dust', { pos: q.p, vel: q.v, count, size: 0.035, grow: 7, life: [3, 6.5], color: q.color, alpha: 0.75, drag: 2.2, accel: -0.03, soft: 0.08, jitter: 0.1, spread: 0.03, lod: false });
+        const count = Math.max(2, Math.min(8, Math.round(Math.sqrt(q.kg * 4e6))));
+        fx.emit('dust', { pos: q.p, vel: q.v, count, size: 0.05, grow: 7, life: [3, 6.5], color: q.color, alpha: 1, drag: 2.2, accel: -0.03, soft: 0.08, jitter: 0.1, spread: 0.03, lod: false });
         n += count;
       }
       if (L.puffs.length > 200) L.puffs.length = 0;

@@ -47,7 +47,7 @@ import { tiersOf } from '../render/quality.js';
  * slide), melt (°C·s per mm: snow melts in warm air).
  */
 export const LAYER_KINDS = {
-  dust: { bulk: 500, opaque: 0.12, lift: 0.9, fines: 0.07, carry: 0.06, wash: 1, repose: 40, color: [0.55, 0.51, 0.45] },
+  dust: { bulk: 500, opaque: 0.12, lift: 0.9, fines: 0.07, carry: 0.15, wash: 1, repose: 40, color: [0.55, 0.51, 0.45] },
   sand: { bulk: 1500, opaque: 0.4, lift: 4.5, fines: 0.01, carry: 0.1, wash: 0.4, repose: 33, color: [0.74, 0.64, 0.46] },
   snow: { bulk: 120, opaque: 1.5, lift: 3.2, fines: 0.03, carry: 0.12, wash: 2, repose: 50, melt: 400, color: [0.92, 0.94, 0.97] },
 };
@@ -329,12 +329,12 @@ function binsOut(w, bins) {
 function erode(P, K, k, u, fx, fz, dt, bins) {
   const t = P.t[k];
   if (t <= FILM || u <= K.lift) return 0;
-  const rate = Math.min(8, 2.5 * (u / K.lift - 1));
+  const rate = Math.min(14, 6 * (u / K.lift - 1));
   const mm = (t - FILM) * (1 - Math.exp(-rate * dt));
   if (!(mm > 0)) return 0;
   P.t[k] = t - mm;
   const area = P.cell * P.cell;
-  const fines = K.fines * Math.min(2, u / K.lift / 2);
+  const fines = K.fines * Math.min(5, u / K.lift);
   const up = mm * Math.min(0.6, fines);
   binAdd(bins, P, k, (up / 1000) * K.bulk * area, fx * u, fz * u);
   // the rest carried along the surface and falling again
@@ -398,7 +398,7 @@ export function gustDust(w, o) {
   if (L?.patches.length) {
     const bins = liftBins();
     const ex = p[0] + dx * reach, ez = p[2] + dz * reach;
-    const wid = r0 + 0.11 * reach + 0.05;
+    const wid = r0 + 0.16 * reach + 0.05;
     for (const P of L.patches) {
       const K = LAYER_KINDS[P.kind];
       const B = boxOf(P, Math.min(p[0], ex) - wid, Math.min(p[2], ez) - wid, Math.max(p[0], ex) + wid, Math.max(p[2], ez) + wid);
@@ -414,7 +414,7 @@ export function gustDust(w, o) {
           if (x <= 0 || x > reach) continue;
           const rx = qx - x * dx, ry = qy - x * dy, rz = qz - x * dz;
           const r2 = rx * rx + ry * ry + rz * rz;
-          const bw = r0 + 0.11 * x;
+          const bw = r0 + 0.16 * x;
           // the jet on the surface: its centre speed there, by how far off its axis; turned along the surface
           const u = U0 * Math.min(1, (6 * r0) / x) * Math.exp(-r2 / (bw * bw * 2));
           if (u <= K.lift) continue;
