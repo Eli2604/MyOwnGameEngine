@@ -1807,8 +1807,8 @@ export class Walkthrough {
   }
 
   /**
-   * K: a breath blown where you look (0.7 s: ~16 m/s through the lips, a round jet that moves dust up to
-   * ~0.7 m off; sim/dustLayer.js gustDust): the dust settled there lifts in a little cloud and settles again;
+   * K: a breath blown where you look (0.7 s: ~16 m/s through pursed lips, leaning in a quarter metre, a round jet
+   * that moves dust up to ~0.9 m from the eye; sim/dustLayer.js gustDust): the dust settled there lifts in a little cloud and settles again;
    * what was hidden under it shows.
    */
   blowNow() {
@@ -1825,8 +1825,8 @@ export class Walkthrough {
     const cam = this.view.camera;
     const e = this.eyeP ?? cam.position;
     const f = cam.getWorldDirection((this._blowF ??= new THREE.Vector3()));
-    // (from the mouth: a little under the eye and ahead of it)
-    gustDust(w, { p: [e.x + f.x * 0.06, e.y - 0.08 + f.y * 0.06, e.z + f.z * 0.06], dir: [f.x, f.y, f.z], speed: 16 * (0.35 + 0.65 * s), r0: 0.012, reach: 1.2, dt });
+    // (from the mouth: a little under the eye, and leaning in towards what you blow on: a quarter metre)
+    gustDust(w, { p: [e.x + f.x * 0.25, e.y - 0.08 + f.y * 0.25, e.z + f.z * 0.25], dir: [f.x, f.y, f.z], speed: 16 * (0.35 + 0.65 * s), r0: 0.016, reach: 1.2, dt });
     this.dustFound(w);
   }
 

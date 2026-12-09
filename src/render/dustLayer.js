@@ -335,6 +335,8 @@ export class DustLayerRenderer {
       const m = matUnique('paper', { color: [0.95, 0.93, 0.88], rough: 0.88, settle: 0, map: T, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
       const g = new THREE.PlaneGeometry(pr.w ?? 0.6, pr.l ?? 0.42);
       g.rotateX(-Math.PI / 2);
+      // (read from the altar's front, −z: its top towards +z)
+      g.rotateY(Math.PI);
       const mesh = new THREE.Mesh(g, m);
       mesh.position.set(pr.p[0], pr.p[1] + 0.0018, pr.p[2]);
       mesh.rotation.y = -(pr.heading ?? 0);
