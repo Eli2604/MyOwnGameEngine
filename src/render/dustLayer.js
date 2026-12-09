@@ -416,8 +416,9 @@ export class DustLayerRenderer {
   /** The baked cover's uniforms: the scene's (or the shared snow's on what is out in it), the nearest patches' own. */
   settleFrame(w, L, rects, o = {}) {
     let kind = L?.cover.kind ?? 'dust', amount = L?.cover.amount ?? 0, color = L?.cover.color ?? LAYER_KINDS.dust.color;
-    if (!(amount > 0) && w?.snow?.totals && !o.indoor) {
-      // (the shared snow's cover, a couple of times a second: what lies on the ground lies on what stands out in it)
+    if (L?.cover.fromSnow && w?.snow?.totals && !o.indoor) {
+      // (a scene that asks for it: the shared snow's cover, a couple of times a second: what lies on the ground lies
+      // on what stands out in it; not by default: the cars' own snow is sim/carWinter.js's)
       const now = performance.now();
       if (now - this._coverT > 2000) {
         this._coverT = now;

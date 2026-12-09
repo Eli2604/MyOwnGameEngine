@@ -225,6 +225,9 @@ test('the baked cover: the scene\'s, a patch\'s own mean; the shared patches tak
   const { w, P } = room();
   setSettleCover(w, { amount: 0.7 });
   assert.equal(w.dustLayer.cover.amount, 0.7);
+  assert.equal(w.dustLayer.cover.fromSnow, false, 'the shared snow cover only when a scene asks');
+  assert.equal(setSettleCover(w, { kind: 'snow', fromSnow: true }).fromSnow, true);
+  setSettleCover(w, { kind: 'dust', fromSnow: false, amount: 0.7 });
   assert.ok(patchCover(P) > 0.9, 'a patch 2 mm thick reads as covered');
   setSettleUniforms({ kind: 'sand', amount: 0.5, rects: [{ x0: 1, z0: 2, x1: 3, z1: 4, y0: 0, y1: 1, cover: 0.8, live: 1 }] });
   assert.equal(SETTLE_UNIFORMS.uSetK.value.x, 1);

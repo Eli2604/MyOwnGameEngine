@@ -25,7 +25,7 @@ import { tiersOf } from '../render/quality.js';
  *   addDustCover(w, o)           a patch over [o.min, o.max] (x, z) on the tops between o.y0 and o.y1:
  *                                o.mm thick (more in corners, less where exposed), o.kind ('dust',
  *                                'sand', 'snow'), o.color, o.rate (mm a year it settles), o.under
- *   setSettleCover(w, o)         the scene's baked cover { kind, amount 0..1, color }
+ *   setSettleCover(w, o)         the scene's baked cover { kind, amount 0..1, color, fromSnow (the shared snow's cover) }
  *   stepDustLayer(sim, dt)       each step: settling, the wind and the draughts, rain, melt, the reveal
  *   gustDust(w, o)               a jet of air over it (o: p, dir, speed m/s at p, r0 m, reach m, dt):
  *                                the player's breath, a fan, a door's draught
@@ -71,7 +71,8 @@ export function layerOf(w) {
 export function setSettleCover(w, o = {}) {
   const L = layerOf(w);
   const K = LAYER_KINDS[o.kind ?? L.cover.kind] ?? LAYER_KINDS.dust;
-  L.cover = { kind: o.kind ?? L.cover.kind, amount: clamp(o.amount ?? L.cover.amount, 0, 1), color: (o.color ?? K.color).slice() };
+  // (fromSnow: the cover the shared snow's on what stands out in it, sim/snow.js: render/dustLayer.js reads it)
+  L.cover = { kind: o.kind ?? L.cover.kind, amount: clamp(o.amount ?? L.cover.amount, 0, 1), color: (o.color ?? K.color).slice(), fromSnow: !!(o.fromSnow ?? L.cover.fromSnow) };
   L.version++;
   return L.cover;
 }
