@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat, matUnique } from '../render/materials.js';
 import { templateGarment } from '../sim/clothPattern.js';
 import { REST, greatHelmGeometry } from './rig.js';
@@ -449,7 +450,7 @@ export function weaponModel(kind, G = null) {
     add(new THREE.ConeGeometry(0.008, 0.03, 4), steel, 0, 0.55, 0.03);
     add(new THREE.BoxGeometry(0.012, 0.08, 0.012), iron, 0, -0.05, 0.03); // the trigger lever
   } else return null;
-  return g;
+  return mergeByMaterial(g);
 }
 
 /** A scabbard (a leather sheath with its chape and locket) for a blade of this length, the blade's way up +y (empty). */
@@ -1000,12 +1001,29 @@ export function wearKitGear(fig, kit) {
     obj.traverse?.((o) => {
       if (o.isMesh) o.castShadow = !small;
     });
+    // (a plain piece into its bone's holder, small or not: merged by material at the end, a draw a stuff a bone)
+    if (obj.isMesh && !obj.isSkinnedMesh) {
+      const hk = (bone === 'headFrame' ? 'headFrame' : bone) + (small ? ':small' : '');
+      let h = holders.get(hk);
+      if (!h) {
+        h = new THREE.Group();
+        h.name = 'kit:' + hk;
+        par.add(h);
+        holders.set(hk, h);
+        K.parts.push(h);
+        if (small) K.small.push(h);
+      }
+      h.add(obj);
+      if (silhouette) K.silhouette.push(h);
+      return obj;
+    }
     par.add(obj);
     K.parts.push(obj);
     if (small) K.small.push(obj);
     if (silhouette) K.silhouette.push(obj);
     return obj;
   };
+  const holders = new Map();
   const mesh = (geo, m) => {
     const o = new THREE.Mesh(geo, m);
     o.castShadow = true;
@@ -1341,10 +1359,114 @@ export function wearKitGear(fig, kit) {
   }
   K.limbs = G.limbs ?? null;
   K.hand = hand;
+  // (its pieces merged by material: a holder's per bone, a weapon's, a shield's, a tool's own: fewer draws)
+  for (const p of K.parts) if (!p.isSkinnedMesh) mergeByMaterial(p);
+  // (and the bones' pieces into one skinned mesh a stuff: the plate on fourteen bones one draw, not fourteen)
+  skinMerge(fig, K, holders);
   kitCover(fig);
   // (what it took to put on: the Agent tab's readout, the cost scripts)
   fig.kitMs = typeof performance !== 'undefined' ? +(performance.now() - t0).toFixed(1) : 0;
   return K;
+}
+/**
+ * A group's meshes merged by material into one mesh each, under the group (their transforms baked; skinned meshes, lines
+ * and anything marked userData.keep left as they are): a weapon of a dozen pieces in two or three stuffs, two or three
+ * draws. Returns the group.
+ */
+export function mergeByMaterial(root) {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+  const by = new Map();
+  root.traverse((m) => {
+    if (m === root || !m.isMesh || m.isSkinnedMesh || m.isInstancedMesh || m.userData.keep) return;
+    if (!by.has(m.material)) by.set(m.material, []);
+    by.get(m.material).push(m);
+  });
+  const _M = new THREE.Matrix4();
+  for (const [material, list] of by) {
+    if (list.length < 2) continue;
+    const geos = list.map((m) => {
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+      if (!g.attributes.normal) g.computeVertexNormals();
+      if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      g.clearGroups();
+      g.applyMatrix4(_M.multiplyMatrices(inv, m.matrixWorld));
+      return g;
+    });
+    const merged = mergeGeometries(geos);
+    for (const g of geos) g.dispose();
+    if (!merged) continue;
+    const mm = new THREE.Mesh(merged, material);
+    mm.castShadow = list.some((m) => m.castShadow);
+    mm.receiveShadow = list.some((m) => m.receiveShadow);
+    mm.name = 'merged';
+    for (const m of list) m.parent?.remove(m);
+    root.add(mm);
+  }
+  return root;
+}
+/**
+ * The pieces in the bones' holders (each a mesh a stuff, after mergeByMaterial) made one skinned mesh a stuff for the whole
+ * figure (and one for the small kit): each vertex on the bone its piece hung from, wholly (the figure's bind pose has his
+ * bones unturned, so a piece's bind place is its bone's rest place and its own transform; the head frame's its own). Bound
+ * to his skeleton as his body is. The holders taken off; K.parts and K.small hold the skinned meshes instead.
+ */
+function skinMerge(fig, K, holders) {
+  const body = fig.lod?.[0]?.[0];
+  if (!fig.skel || !body?.parent || !holders.size) return;
+  const groups = new Map();
+  const _M = new THREE.Matrix4(), _T = new THREE.Matrix4();
+  for (const [hk, h] of holders) {
+    const [bone, small] = hk.split(':');
+    const B = bone === 'headFrame' ? fig.bones.head : fig.bones[bone];
+    const bi = fig.skel.bones.indexOf(B);
+    if (bi < 0) continue;
+    const R = REST[bone === 'headFrame' ? 'head' : bone];
+    _T.makeTranslation(R.x, R.y, R.z);
+    if (bone === 'headFrame') _T.multiply(fig.headFrame.matrix);
+    for (const m of h.children) {
+      if (!m.isMesh) continue;
+      m.updateMatrix();
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+      if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      if (!g.attributes.normal) g.computeVertexNormals();
+      g.clearGroups();
+      g.applyMatrix4(_M.multiplyMatrices(_T, m.matrix));
+      const n = g.attributes.position.count;
+      const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+      for (let v = 0; v < n; v++) (si[v * 4] = bi), (sw[v * 4] = 1);
+      g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
+      g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+      const key = m.material.uuid + (small ? ':small' : '');
+      if (!groups.has(key)) groups.set(key, { material: m.material, small: !!small, geos: [], shadow: false });
+      const G = groups.get(key);
+      G.geos.push(g);
+      G.shadow ||= m.castShadow;
+    }
+  }
+  const made = [];
+  for (const G of groups.values()) {
+    const geo = G.geos.length > 1 ? mergeGeometries(G.geos) : G.geos[0];
+    if (G.geos.length > 1) for (const g of G.geos) g.dispose();
+    if (!geo) continue;
+    const sm = new THREE.SkinnedMesh(geo, G.material);
+    sm.name = 'kit';
+    sm.frustumCulled = false;
+    sm.castShadow = G.shadow && !G.small;
+    sm.receiveShadow = true;
+    body.parent.add(sm);
+    sm.bind(fig.skel, new THREE.Matrix4());
+    made.push(sm);
+    if (G.small) K.small.push(sm);
+  }
+  const hs = new Set(holders.values());
+  for (const h of hs) h.parent?.remove(h);
+  K.parts = K.parts.filter((p) => !hs.has(p)).concat(made);
+  K.small = K.small.filter((p) => !hs.has(p));
+  K.silhouette = K.silhouette.filter((p) => !hs.has(p)).concat(made.filter((m) => !K.small.includes(m)));
+  K.skinned = made.length;
 }
 /** (a knight's breastplate as a distance, for the surcoat to drape over: operator/rig.js's BREASTPLATE) */
 const BREAST_SDF = (p) => {
