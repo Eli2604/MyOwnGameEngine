@@ -1352,8 +1352,8 @@ surface's shader and the one perception.
   ~2.8 m deep through a meadow, two blue scuba divers swimming along it under water from its west end, a red
   guard on his round on the north bank.
 - **The cost** (test/diverBubbles.test.js): 32 patches and 96 plumes stepped with 12 guards looking at them four
-  times a second: COST_NODE ms a step in node; the showcase's guards' AI (with the watch) BROWSER_GUARDS; the
-  patches' upload a frame COST_FRAME (8 slots in the shader, skipped when empty).
+  times a second: 0.11 ms a step in node; the showcase's guards' AI with the watch 0.8 ms a step; the
+  patches' upload a frame 0.05 ms (0.1 at the 95th percentile) (8 slots in the shader, skipped when empty).
 
 ### Left
 

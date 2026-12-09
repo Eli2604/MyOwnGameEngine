@@ -5532,10 +5532,10 @@ the bubbles from 15 s (44 rounds in 50 s; 27 into the water); before the slosh f
 ("boats, ships, kraken" lap, where the bubbles step) and the guards' AI with the watch 0.8 ms.
 
 **The cost** (test/diverBubbles.test.js): 32 patches and 96 plumes stepped, 12 guards looking at all of them four times a
-second: 0.11 ms a step. A frame: the nearest ≤ 8 patches sorted and uploaded (BROWSER_UPLOAD); in the shader 8 slots, each
+second: 0.11 ms a step. A frame: the nearest ≤ 8 patches sorted and uploaded (render/bubbles.js `update` with them: 0.047 ms a frame on average, 0.1 ms at the 95th percentile, in the browser); in the shader 8 slots, each
 skipped when empty or more than 1.7 radii off.
 
-**In the browser**: BROWSER_RESULT
+**In the browser**: headless GPU Chrome on the laptop, medium (`%TEMP%/claude/diverBubbles-work/cap.mjs`, `sea.mjs`; shots in `shots/`): `?scenario=diverBubbles` built and `fire.sceneReady()` ready in 140 s, no page errors from it; by 16 s the divers under at 2.1 m, 4 patches showing (571 bubbles drawn), the guard noticing one at 13.4 s and firing into the bubbles at 16.6 s. Captured: the patch from above its rings (a-close0..2: the rings spreading, the boil, the bubbles rising under it through the refraction), the bubbles rising from the divers seen under water (a-under, a-guard), the wide view (a-wide); on the sea (`dunes`, b-sea) a patch's froth and rings on the ocean's surface. The first sea load showed the base's own page error (`hasAir is not defined`, render/waveSpray.js: every frame, the sea blank): fixed (the stray line removed), the second load clean.
 
 **Tests**: test/diverBubbles.test.js (new, 10: scuba by rate, effort and depth; the patch's delay, one fed, a trail, its
 burble heard at 6 m not 30; a held breath; a rebreather's leak, vent, purge, seal; the surface hiding it; noticed only
