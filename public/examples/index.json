@@ -1176,6 +1176,22 @@
    "bytes": 4197
   },
   {
+   "id": "catacombAltar",
+   "title": "Catacombs: the altar under the dust (settling dust, the breath that blows it off, a map under it)",
+   "category": "Weather, ground and water",
+   "thumbnail": "catacombAltar/thumbnail.svg",
+   "scene": "catacombAltar.scene.json",
+   "scenes": [
+    "catacombAltar.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A crypt off a gallery of the catacombs, untouched for centuries (models/dustyAltar.js; PLAN3 EW): thick dust on the floor, the three steps, the dais and the stone altar, cobwebs strung across the…",
+   "showcase": "catacombAltar",
+   "bytes": 3499
+  },
+  {
    "id": "carrier",
    "title": "Carrier, islands and a spaceship",
    "category": "Other examples",
