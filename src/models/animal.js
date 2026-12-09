@@ -154,6 +154,7 @@ export default {
     males: { value: 'auto', options: ['auto', 'none', 'all'], label: 'Males (a herd’s: auto its first a stag with antlers, a ram with horns, a tusker)' },
     tack: { value: false, label: 'Saddled (a horse: saddle and bridle; E by it to ride)' },
     nest: { value: false, label: 'Nest (an eagle: its eyrie of sticks where it is set)' },
+    dead: { value: false, label: 'Dead (a carcass on its side: the flies come to it, sim/insects.js)' },
     seed: { value: 1, min: 1, max: 99, step: 1, label: 'Seed (where they start)' },
   },
   build(p) {
@@ -172,6 +173,7 @@ export default {
       if (S.kind === 'bird' && (p.aloft === 'yes' || ((p.aloft ?? 'auto') === 'auto' && S.soars))) an.aloft = true;
       if (S.male && (p.males === 'all' || ((p.males ?? 'auto') === 'auto' && k === 0))) an.male = true;
       if (S.rideable && p.tack) an.tack = true;
+      if (p.dead) Object.assign(an, { dead: true, health: 0, anim: 'lie', speed: 0, aloft: false });
       animals.push(an);
     }
     // an eagle's eyrie: a ring of sticks, a bed of them

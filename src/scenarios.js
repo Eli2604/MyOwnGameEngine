@@ -1144,6 +1144,27 @@ export const SCENARIOS = {
       { type: 'cavalry', params: { kind: 'elephants', count: 1, route: '0,0; 0,-14', side: 'blue', archers: 2, seed: 4 }, x: 8, z: 66 },
     ],
   },
+  beeMeadow: {
+    name: 'Bee meadow: bees from the hive to the flowers, flies round the cattle, the horses, the dung and the dead',
+    description: 'A farm meadow on a hot summer afternoon (sim/insects.js; PLAN3 FC). Bees fly out of three straw skeps on a bench to the flower meadow in front of them, feed on a flower for a few seconds, go from flower to flower and fly home, in at the entrance; close to, you hear each one go by and the hive’s hum. Flies swarm round the cattle and the horses in the paddock, round the dung heap by the gate and round a dead sheep: more of them in the heat. A cow swats at the flies on her hindquarters with her tail and they scatter; walk through them and they scatter round you, the bees lift off the flowers at your feet; a shot sends the bees home and every fly off. Linger at the skeps or knock at them and the colony is roused: its guards fly at your head and sting. How many are out is the day’s: none in winter or the cold, none in rain or a strong wind, none at night and fewer as the sun sets (Sky › time of day, Weather › rain, wind, temperature, season). Graphics › Quality: how many, how near they are drawn whole with their wings beating, specks further, a shimmer far off.',
+    world: { size: [64, 10, 46], h: 0.25, ground: 'grass' },
+    weather: w({ ambient: 27, humidity: 0.45, windSpeed: 1.2, windDir: 20, time: 14.5, season: 'summer', day: 196, sunshine: 1 }),
+    view: { camera: [24, 2.2, 28.5], target: [31, 0.9, 20] },
+    walkStart: { p: [22, null, 31], yaw: 2.4 },
+    objects: [
+      { type: 'vegetation', params: { shape: 'ellipse', width: 22, depth: 15, trees: 'none', shrubs: 0, flowers: 6, flowerColor: 'mixed', vegSeed: 5 }, x: 17, z: 20 },
+      { type: 'vegetation', params: { shape: 'ellipse', width: 14, depth: 9, trees: 'none', shrubs: 0, flowers: 4, flowerColor: 'wildflowers', grassTufts: 1, vegSeed: 7 }, x: 22, z: 35 },
+      { type: 'vegetation', params: { shape: 'rectangle', width: 40, depth: 4, trees: 'mix: broadleaf', treeDensity: 3, treeAge: 30, shrubs: 6, flowers: 0, vegSeed: 11 }, x: 20, z: 3 },
+      // the skeps on their bench, their entrances to the flowers (west)
+      { type: 'villageProp', params: { kind: 'hive', count: 3, seed: 4 }, x: 31, z: 19, rotation: -90 },
+      // the paddock: a fence along its west side, the cattle and the horses, the dung heap by its gate, a dead sheep
+      { type: 'villageProp', params: { kind: 'fence', length: 30, seed: 3 }, x: 37, z: 23, rotation: 90 },
+      { type: 'animal', params: { species: 'cattle', count: 3, range: 6, seed: 8 }, x: 45, z: 28 },
+      { type: 'animal', params: { species: 'horse', count: 2, range: 6, seed: 6 }, x: 50, z: 14 },
+      { type: 'villageProp', params: { kind: 'dung', length: 2.2, seed: 2 }, x: 40, z: 34 },
+      { type: 'animal', params: { species: 'sheep', dead: true, range: 2, seed: 3 }, x: 41, z: 9 },
+    ],
+  },
   reef: {
     name: 'Reef: a warm coast to swim along (fish schools, an octopus, kelp and coral, dolphins; a shark and a humpback further out)',
     description: 'A stretch of warm coast on a summer morning: palms on the land, a sandy beach, then the shallows (a few metres of clear water over sand, seagrass meadows, rocky outcrops with wrack and coral heads, a reef crest along their edge) and beyond it the bottom falling away to 8 m of deep blue water with a kelp forest on its slope. Schools of sardines, yellowtail snappers and damselfish move as one, scatter when you swim at them (or a splash, a shot, the shark) and come together again; a grouper and a wrasse keep to their rocks; an octopus sits on the rocks in the colour of the bed and jets away in a cloud of ink when you come close; moon jellies drift with the current, crabs scuttle sideways on the strand and the bottom, a stingray glides over the sand. A pod of bottlenose dolphins cruises a metre or two under, each up to blow every half minute or so (a puff of spray, a roll), now and then one leaping clear on its arc (a spin, a breach on its side) and in again head first in a crown of spray, foam and rings; they ride a boat’s bow wave, come round you when you swim and flee a shot (sim/cetaceans.js). Out past the reef a humpback whale cruises near them: up every few minutes for a few tall bushy blows, then down with its fluke in the air; now and then it breaches, rolling onto its side, and crashes down, or slaps its long white pectoral fins and its tail on the water. Further out a reef shark cruises the deep water: swim out to it and it circles you, its fin up through the surface, closer and closer, then rushes in and bites. A hard splash, a round into the water (a shot), fire held out over it, or a wound turns it away; it keeps off round you and comes back from another side when it is quiet. The plants sway with the waves and the current; it all shows through the water from above and from under it (dive: C). models/seaLife.js, sim/seaLife.js, render/seaLife.js.',
