@@ -66,6 +66,16 @@
    "bytes": 4584
   },
   {
+   "id": "carMirrors",
+   "name": "Wing mirrors: a car park at the end of the day, and rounds through them",
+   "file": "carMirrors.scene.json",
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A paved car park on a summer evening, the sun low: a red saloon, the luxury SUV, a white van, a green truck and a yellow bus parked in two rows, a pond…",
+   "bytes": 6107
+  },
+  {
    "id": "squadClash",
    "name": "Squad against squad: two blue teams meet a red one",
    "file": "squadClash.scene.json",

@@ -598,6 +598,29 @@ export const SCENARIOS = {
       { type: 'enemy', params: { count: 1, spread: 0.5, patrol: 'route', patrolWidth: 14, patrolDepth: 1, seed: 3 }, x: 36, z: 27.5, y: 'auto' },
     ],
   },
+  // the cars' mirrors and reflections by distance (PLAN3 EQ): a car park at the end of the day, a round through a mirror
+  carMirrors: {
+    name: 'Wing mirrors: a car park at the end of the day, and rounds through them',
+    description: 'A paved car park on a summer evening, the sun low: a red saloon, the luxury SUV, a white van, a green truck and a yellow bus parked in two rows, a pond behind them. Every one has its door mirrors (and the mirror inside under the windscreen), shaped and placed by its body: a saloon’s small ones on the doors, the van’s and the truck’s tall ones on longer arms, the bus’s hanging forward of its windscreen on their long arms; each aimed for its driver’s eyes. Their glass reflects by distance (render/reflections.js): close up a real planar reflection, its sharpness by its size on the screen and the tier, nearer an image of the place round you, far off the sky’s; the water’s reflection shares the same budget. A rifle on a rest at the west end fires every 6 s at a door mirror (the saloon’s right, the van’s right, the SUV’s left): its glass bursts and the housing snaps off and hangs on its cable, swinging; a marksman’s rifle in the north corner tears the bus’s right mirror off, and it falls. The pieces of glass lie on the paving: walk up (you start by the saloon), pick one up (E) and hold it out round a corner (Z / X), or cut with it (G). Get in the saloon (E): V looks from the driver’s seat, Z / X / C (held) at the left, right and inside mirror, I / J / K / L adjust the one you look at, M folds them. F strikes a mirror; drive past another car too close and the flank takes it off. sim/carMirrors.js, render/carMirrors.js.',
+    world: { size: [48, 8, 34], h: 0.25, ground: 'soil' },
+    weather: w({ ambient: 20, humidity: 0.5, windSpeed: 1.5, windDir: 200, rain: 0, sunshine: 1, clouds: 0.2, time: 17.6, season: 'summer', day: 200 }),
+    timeScale: 1,
+    view: { camera: [12.6, 2.05, 9.6], target: [15.2, 1.55, 11.1] },
+    walkStart: { p: [11, null, 9], yaw: Math.PI / 2 },
+    objects: [
+      // the car park (paving) and its pond (the water's reflection in the same budget)
+      { type: 'terrain', params: { width: 48, depth: 34, base: 0.4, surface: 'paving', moisture: 0.1, areas: [{ name: 'Pond', shape: 'ellipse', x: -15, z: -9, width: 10, depth: 7, height: -0.6, slope: 2, surface: 'water', level: -0.12 }] }, x: 24, z: 17 },
+      { type: 'car', params: { bodyColor: '#9e1b1b' }, x: 15, y: 'auto', z: 12, rotation: 0 },
+      { type: 'suv', params: { bodyColor: '#1d2b3a' }, x: 15, y: 'auto', z: 19, rotation: 0 },
+      { type: 'car', params: { bodyColor: '#e8e8e4', length: 5.5, width: 2.1, height: 2.6, mass: 2200 }, x: 25, y: 'auto', z: 12, rotation: 0 },
+      { type: 'car', params: { bodyColor: '#3b5d3a', length: 7, width: 2.4, height: 3.0, heavy: true, powertrain: 'diesel' }, x: 26, y: 'auto', z: 19.5, rotation: 0 },
+      { type: 'car', params: { bodyColor: '#d8a21c', length: 11, width: 2.5, height: 3.1, heavy: true, powertrain: 'diesel' }, x: 28, y: 'auto', z: 27, rotation: 0 },
+      // a rifle on a rest: a round every 6 s at a door mirror (the saloon's right, the van's right, the SUV's left)
+      { type: 'gunRest', params: { every: 6, weapon: 'rifle', spread: 0.001, aims: '15.92, 1.83, 13.21; 27.27, 2.26, 13.44; 15.85, 1.91, 18.04' }, x: 6, y: 'auto', z: 14 },
+      // a marksman's: the bus's right mirror torn off
+      { type: 'gunRest', params: { every: 10, weapon: 'marksman', spread: 0.001, aims: '33.82, 3.05, 28.44' }, x: 8, y: 'auto', z: 30 },
+    ],
+  },
   squadClash: {
     name: 'Squad against squad: two blue teams meet a red one',
     description: "Teams of two sides on a long desert range (the squad's Side param: blue fight on your side, red against you and the blue teams). Two blue fire teams, Alpha and Bravo, come down from the north; a red team, Charlie, comes up from the south. They make each other out across the range (sight, the dark, smoke and walls as ever: ai/perception.js), each team going for the nearest enemy it has seen, each man firing at the nearest he sees, with bounding overwatch between the brick walls and crates. Nobody fires at his own side, and the blue teams never at you. The red team is outnumbered two to one: its leader counts every enemy his men have seen (and the blue leaders count the teams beside them as their strength), seeing two to one he breaks contact at once, and once rounds crack past his men (pinned down) or he loses men, he calls the retreat: the word passed round, man by man back to the rally point under covering fire (ai/retreat.js). Walk in (you are blue) and help, or change a team's side in the editor.",
