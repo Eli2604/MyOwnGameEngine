@@ -377,7 +377,9 @@ the other cars. It runs on its own dynamics, per wheel (the other cars keep thei
   centres). It dives under braking, squats under power and rolls in a turn; on a block one
   corner up, the diagonal wheels unload.
 - **Tyres**: a Magic Formula for each, with load sensitivity, combined slip and relaxation lengths
-  (smooth at a standstill too). A flat tyre runs lower, drags and pulls the car to its side.
+  (smooth at a standstill too). Each by its air ([Tyres](#tyres-squashed-holed-flat-on-the-rim-plan3-eu)): soft,
+  it squashes more and its corner sits lower, with less grip and more drag; flat, its rim on the road; it pulls the car
+  to its side.
 - **Drivetrain**: a torque converter (multiplying from a stall, locked up once moving), an 8-speed
   automatic, the rear driven and the front through a clutch coupling that takes more as the
   rear slips, open differentials (a light wheel spins).
@@ -387,7 +389,7 @@ the other cars. It runs on its own dynamics, per wheel (the other cars keep thei
   on a 40 m skid pad, understeering.
 - **Wheels cast against the ground**: each wheel's circle against the ground ahead of and behind
   it: it rolls up a kerb (with a jolt), and a step higher than its axle is a wall.
-- **Parts** (sim/suvParts.js): rounds go to the part they reach (a tyre goes flat; the radiator
+- **Parts** (sim/suvParts.js): rounds go to the part they reach (a tyre holed: it goes down by its hole; the radiator
   leaks until the engine overheats and seizes; a door, the bonnet or the tailgate holed: its
   latch goes). A crash goes to the part there: below its strength a dent (drawn: its mesh pushed
   in there), past it the part comes off and falls as a body of its own, the car lighter by it.
@@ -2501,8 +2503,8 @@ step (the first ~1 ms, building her index of lines by mast and side).
 hit zones, sim/ordnance.js `carHit`): each hit on a car, an SUV, a truck or a tank finds the part it
 struck (`partAt(c, zone, local)`) and hurts it (`vehiclePartHit`, by `PART_HP`: a wheel 30, a track
 150, the engine 160, the steering 70):
-- a tyre flat (≥ 0.5: it pulls to that side, ≤ 16 m/s), a wheel broken (1: the rim on the ground, it
-  drags and pulls hard, ≤ 5 m/s);
+- a tyre holed (sim/tyres.js: it goes down by its hole, a heavy hit bursts it; the pull, the drag and the rim are
+  the dynamics', no input pull), a wheel broken (1: the rim on the ground, it drags and pulls hard, ≤ 5 m/s);
 - a tank's track (low on its side) thrown at 1: that side drives nothing, the tank only slews round
   the dead track (sim/tankDynamics.js), both thrown: it cannot move;
 - the engine: its power falls with it (`W.power`: the tank's drive, the throttle held to it), dead at 1;
@@ -2643,6 +2645,89 @@ boxes (no rolling over each other, no yaw from an off-centre hit beyond the box 
 on land does not meet a car; the house on the range's 1 m grid is coarse (its 0.15 m slab a 1 m step
 the tank rides up; timber breaks out as voxels, not splinters); the tank field (tankDuel) has no
 building yet; the exhaust's plume at a few frames a second is still a trail of soft sprites.
+
+## Tyres: squashed, holed, flat, on the rim (PLAN3 EU)
+
+Every wheel of a car, a truck, the SUV, a motorcycle and a bicycle has a tyre (sim/tyres.js), one
+model that each vehicle's own dynamics reads: the axle model of sim/carPhysics.js and the springs of
+physics/carCore.js, sim/suvDynamics.js per wheel, sim/bikeDynamics.js. A tank has none.
+
+- **Its air**: a gauge pressure by kind (a car's 2.3 bar, the SUV's 2.5, a truck's 6.5, a
+  motorcycle's 2.4, a bicycle's 3.5) in its volume (30, 40, 90, 12, 2.5 litres). A hole lets it out
+  as an orifice does: choked (sonic) while the pressure is over ~0.9 bar gauge, dP/dt = −198.6·A/V·P_abs,
+  then subsonic (√(2ΔP·ρ)). A rifle round's two holes empty a car's tyre in ~4 s; a spike strip's
+  hollow spike (one or two of them go in and break off, their 3 mm bores open) in 10–30 s; a glass
+  cut by its size, from seconds (a 20 cm shard's slash) to minutes; a nail (its shank in the hole) in
+  ten minutes and more; a blowout at once. A bicycle's thin tube goes down several times sooner.
+- **What the pressure does** (f = P / P0): the tyre's vertical stiffness is mostly its air (the
+  carcass ~12 %): under the same load it squashes more, its corner sits lower (`drop`: the SUV's
+  through its own tyre spring, a car's through its spring's gap on the core, a bike's through the
+  ground under that wheel); at its sidewall's height the rim is on the road. Its grip (× 1 − 0.45(1 − f)²,
+  the rim's 0.32), its cornering stiffness (× 0.35 + 0.65√f) and its rolling resistance (+0.13(1 − f)²,
+  +0.1 on the rim) follow. One corner dragging is a yaw moment through each model's own forces (the
+  SUV's per wheel; the axle model's difference of its two wheels' drag × half its track); a front one
+  also turns the SUV's compliant steering on its scrub radius. A bike's front soft, it squirms (a weave
+  under the rider), its grip is the worse tyre's (a lean the rim cannot hold washes it out).
+- **Heat**: run soft at speed it flexes (its deflection over its own at full pressure) and heats;
+  past its limit it blows out: at a third of its pressure and 130 km/h in under a minute; at 43 km/h
+  it holds.
+- **Run on the rim**: sparks off a hard road (`sparks`: render/tyres.js throws them); after ~400 m
+  the tyre is torn off the rim (`shred`).
+- **What holes it**, through the engine's shared paths: a round along its ray (sim/wounds.js `shoot`:
+  `tyreShot`, the nearest tyre on the ray as a cylinder about its axle; the round stops in the wheel);
+  a shell, a round from a vehicle's gun (sim/ordnance.js `carHit`: the SUV's corners and a car's
+  'tyres' zone, through sim/vehicleParts.js: holed, a heavy one bursts it); a crash that breaks the
+  wheel (sim/suvParts.js crashDamage's flag); the lying glass (sim/windows.js `shardsNear`, the one
+  grid of lying shards sim/glassHurt.js reads for feet: a float shard or a stained piece under the
+  patch cuts it by chance, ~1.5 % a shard of 8 cm, by its size; tempered cubes do not; the crash's
+  glass and the mirrors' shards are these); a spike strip or a nail board (models/spikeStrip.js: no
+  voxels, w.tyreHazards: once each time a wheel rolls over it); broken glass laid by the same model
+  is lying shards in w.shards.
+- **AI drivers** (`tyreDriver`, after ai/carDriver.js's input): a moment after a tyre goes soft
+  (f < 0.55) or blows: on a lap he limps on at 6 m/s to the pit (new tyres there, sim/cars.js's lap);
+  on a drive he slows, eases to the right and stops, his drive given up. **You** feel it through the
+  same dynamics (the pull to hold, the drag, the rim's lost grip).
+- **Drawn** (render/tyres.js, TIER_SECTIONS.tyres): within the tier's `near` (ultra 40 m … low 8 m,
+  lowest none) each wheel's own mesh (the tyre's, or the whole wheel's merged: the shaped cars', the
+  bikes') gets its own copy of its material with a vertex patch ('tyreDeform'): the ground's plane, the
+  hub and the axle in its frame; what of the round tyre goes into the ground is flattened onto it (the
+  contact patch) and the sidewall bulges out over it by how far it is squashed; past `near` the shared
+  material again (no cost far off). A car's wheels are drawn down by their load's squash close up; the
+  SUV's are at their hub's height already. Sparks off a rim on a hard road into the one particle
+  system (× the tier's `sparks`). The spike strips (black and yellow hinged segments, two rows of
+  raked hollow spikes) and nail boards drawn as instances.
+- **The showcase**: suvTrack's tyre test road (a paved loop north of the dirt circuit): a car laps it
+  over a spike strip laid under its right wheels on the way out (holed; the front and rear right flat
+  in ~13–20 s, the driver limping on, the rims on the road throwing sparks) and back over broken glass;
+  new tyres at its pit each lap. The SUV's lap and its crash are as they were.
+
+  tyresOf(c), tyreOf(c, i), holeTyre(c, i, cause, o), mendTyre(c, i?), stepTyres(w, cars, dt),
+  tyreShot(w, from, d, max), tyreDriver(c, dt), tyreDraw(c, i), tyreReport(c)   // sim/tyres.js
+
+**Cost** (node, the laptop, `%TEMP%/claude/tyres-work/bench.mjs`, a step at 1/60 s): `stepTyres` 0.008 ms a step on
+suvTrack (two vehicles with tyres, the strip, 250 lying shards looked at under eight wheels), 0.0007 ms on winterPass
+and 0.0004 ms on motocross (no hazard, no glass, nothing holed: no tyre made, a look per car); the whole step 12.1,
+20.6 and 10.1 ms. In the dynamics: a tyre's factors read per wheel per substep (the SUV's 960 Hz: its cost test
+within budget, unchanged), the axle model's two means and a difference per substep. The tyre test road's car adds its
+own step to suvTrack (a core car).
+**In the browser** (headless GPU Chrome on the laptop, medium; `%TEMP%/claude/tyres-work/cap.mjs`, shots in `shots/`):
+`?scenario=suvTrack` ready in 225–324 s, no page errors; render/tyres.js 0.1–0.8 ms a frame with four tyres patched
+close up, sparks 2–5 a frame off two rims. The car's front right gone soft (1.5 bar) squashed onto the road
+(keep-car-tyre-soft-close), the SUV's tyre on its load (keep-suv-tyre-close: the flat patch, the sidewall's bulge), the
+flat on its rim (b-4-flat-close), the rims on the road throwing sparks as the driver limps on (b-3-rim-sparks), from
+above with no one steering (b-5-pull-above; the pull is measured in node: a front flat takes a hands-off car more than
+0.8 m off its line in 5 s). `?scenario=windowEntry` ready in 57 s and `?scenario=dunes` in 82 s, no page errors.
+
+**Tests**: test/tyres.test.js (new, 11), and suv, suvParts, crewsShips, cars, carDynamics, carPower, crashDamage, oneVehicles, motorcycle, bikeLook, ballistics, wounds, windows, glassDrops, mirrors, scenes (the spike strip not voxels), sceneFiles, projects, qualityTiers, renderCore, vehiclesCore, inspectVehicles, carCrash (the SUV track's crash unchanged), patrolPick, occupants: all pass.
+
+**Left**: a truck's tyres are four (its twin rear wheels and further axles not apart; the rocket truck's
+six drawn wheels have no tyres); the flattened patch and the bulge are a vertex patch on the wheel's
+mesh, not a tyre of its own (no tread squirm, no folds of a flat's sidewall, its shadow round); a bike's
+tyres are drawn squashed only by what they lost (not their load's squash); a tyre torn off the rim is
+not drawn gone; no sound of its own (the hiss, the blowout's bang, the rim's grinding) beyond the
+events; the AI does not change a wheel by the road (only at a lap's pit); a strip does not move (no
+officer to throw it); a car's dragging corner is on the axle model's mean grip of the axle (not each
+wheel's slip on its own).
 
 ## Known limits
 
