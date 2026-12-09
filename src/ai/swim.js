@@ -24,12 +24,15 @@
  *    held breath (his capacity: fitness, training, wind, wounds) coming up for air when it runs
  *    short and going under again, or breathing from a worn rebreather or scuba set; under water he
  *    is hidden from above (m.submerged, m.waterVis: ai/perception.js), a scuba set's bubbles
- *    (m.bubbles) give him away. The clips: duckDive, swimUnder (breaststroke, frog kick), finKick,
+ *    (m.bubbles) give him away. What he lets go as he breathes under water (m.breathOut: a scuba
+ *    set's breath out, a held breath's trickle and its burst on the way up, a rebreather's leak, vent
+ *    or bad seal) the simulation lets rise and boil up on the surface (sim/waterBody.js breathOut,
+ *    PLAN3 EO): the patch is seen and its burble heard there. The clips: duckDive, swimUnder (breaststroke, frog kick), finKick,
  *    surfacing. A man's held breath (m.breath) lasts breathHoldCap s however he went under.
  */
 import { applyKit, kitMass, mobility, PRIMARY } from './loadout.js';
 import { experienceOf } from './experience.js';
-import { breathHoldCap, waterLoad, diveAbility, diveDepthFor, stepGas, hasSet, breathRate, DIVE_MIN, UNDER, WATER_VIS, BUBBLE_DB } from './dive.js';
+import { breathHoldCap, waterLoad, diveAbility, diveDepthFor, stepGas, hasSet, breathRate, DIVE_MIN, UNDER, WATER_VIS } from './dive.js';
 
 /** Water deeper than this (m) he wades; deeper than SWIM_DEPTH (m) he swims (his chest under, feet off). */
 export const WADE = 0.3, SWIM_DEPTH = 1.25;
@@ -120,7 +123,7 @@ export function ditchGear(m) {
  * One step of a man in the water. w: { depth (m of water over the ground where he is), surface
  * (its height), floor (the ground's), vis (m one sees through it; ai/dive.js WATER_VIS) }. ctx:
  * { now (s), moving (he is swimming somewhere), log(m, text), drown(m, hp) (the damage, else his
- * health here), name(m), sound(m, dB) (his bubbles burbling) }. Returns null when he is not
+ * health here), name(m) }. Returns null when he is not
  * swimming (shallow: wading or dry; m.wading set), else { y (his feet), speed (m/s he may swim),
  * anim, under (his head under), diving }.
  */
@@ -155,6 +158,7 @@ export function stepSwim(m, dt, w, ctx = {}) {
   if (!m.dead && S.cls !== 'sinks' && ((m.diving && depth >= DIVE_MIN) || m.underDepth > 0.02)) return stepDive(m, dt, w, ctx, S, depth);
   m.underDepth = 0;
   m.bubbles = false;
+  m.breathOut = null;
   // his wind: swimming tires (struggling under a load, fast); treading water costs less
   m.stamina = Math.max(0, m.stamina - S.drain * (ctx.moving ? 1 : 0.6) * dt);
   const spent = m.stamina <= 0;
@@ -184,6 +188,8 @@ export function stepSwim(m, dt, w, ctx = {}) {
   const cap = breathHoldCap(m);
   if (headUnder) m.breath = (m.breath ?? cap) - dt * (1 + (m.under ? 0.8 : 0));
   else m.breath = Math.min(cap, (m.breath ?? cap) + dt * 3);
+  // (under, he holds his breath: its trickle once the urge comes, the last of it drowning)
+  m.breathOut = headUnder ? { kind: 'hold', effort: m.under ? 1 : 0.6, depth: m.sinkDepth, surface: w.surface, rising: !m.under, held: 1 - Math.max(0, m.breath) / Math.max(1, cap) } : null;
   const drowning = drownStep(m, dt, ctx);
   const speed = m.under ? 0.05 : S.cls === 'swims' ? S.speed * (spent ? 0.5 : 1) : S.speed;
   const anim = drowning || (headUnder && m.under) ? 'drown' : S.cls !== 'swims' || spent ? 'swimStruggle' : ctx.moving ? 'swim' : 'treadWater';
@@ -264,12 +270,11 @@ function stepDive(m, dt, w, ctx, S, depth) {
   m.stamina = Math.max(0, m.stamina - (headUnder ? D.drain * (moving ? 1 : 0.5) : S.drain * (moving ? 1 : 0.6)) * dt);
   const spent = m.stamina <= 0;
   const drowning = drownStep(m, dt, ctx);
-  // his bubbles: seen and heard at the surface (ai/perception.js), a burble each breath out
+  // his bubbles (ai/perception.js); what he lets go as he breathes, risen and boiling up on the
+  // surface where it is seen and its burble heard (sim/waterBody.js breathOut, stepped by the simulation)
   m.bubbles = bubbles;
-  if (bubbles && (ctx.now ?? 0) - (m.bubbleT ?? -Infinity) > 4) {
-    m.bubbleT = ctx.now ?? 0;
-    ctx.sound?.(m, BUBBLE_DB);
-  }
+  const work = moving ? Math.min(1.5, 0.3 + 0.5 * D.effort) : 0.1;
+  m.breathOut = headUnder ? breathState(m, set && breathing, work, cap, want < m.underDepth - 0.05, w.surface) : null;
   m.submerged = headUnder ? m.underDepth : 0;
   const speed = (headUnder ? D.speed : S.speed) * (spent ? 0.5 : 1);
   let anim;
@@ -283,6 +288,19 @@ function stepDive(m, dt, w, ctx, S, depth) {
   return { y, speed, anim, under: headUnder, diving: true };
 }
 
+/**
+ * What he lets go breathing under water (sim/waterBody.js breathOut's o): his scuba set's breath
+ * out; on a rebreather only its leak (m.diveGas.leak 0..1), a bad seal (kit.badSeal) or a purge
+ * (m.purge), and the loop vented on the way up; on a held breath its trickle and the burst on the way up.
+ */
+export function breathState(m, onSet, effort, cap, rising, surface) {
+  const depth = m.underDepth ?? m.submerged ?? 0;
+  const g = onSet ? m.diveGas : null;
+  if (g?.kind === 'scuba') return { kind: 'scuba', effort, depth, surface, rising };
+  if (g?.kind === 'rebreather') return { kind: 'rebreather', effort, depth, surface, rising, leak: g.leak ?? 0, seal: !!(m.kit?.badSeal || g.badSeal), purge: !!m.purge };
+  return { kind: 'hold', effort, depth, surface, rising, held: 1 - Math.max(0, m.breath ?? cap) / Math.max(1, cap) };
+}
+
 /** Out of the water: the weapon has to be cleared before it fires (DRAIN_T); the dive over. */
 function leaveWater(m, now) {
   m.under = false;
@@ -293,6 +311,7 @@ function leaveWater(m, now) {
   m.underDepth = 0;
   m.submerged = 0;
   m.bubbles = false;
+  m.breathOut = null;
   if (m.weaponWet) m.drainUntil = now + DRAIN_T;
 }
 /** Is his weapon still being cleared of water (after a swim)? */

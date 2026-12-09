@@ -149,12 +149,13 @@ test('scuba: air goes faster deeper, and its bubbles give him away; the rebreath
   }
   assert.ok(seen.scuba != null, 'the scuba diver\'s bubbles noticed');
   assert.ok(seen.rebreather == null, 'the rebreather diver unseen');
-  // and heard: a burble at the surface each breath (host.sound)
-  const heard = [];
+  // and what he lets go each breath, for the simulation to raise to the surface (its burble heard
+  // there: sim/waterBody.js breathOut, test/diverBubbles.test.js)
   const q = Object.assign(diver('scuba'), { p: [0, -2, 0], squad: 'R1', diving: true });
   kit(q);
-  for (let t = 0; t < 10; t += 0.1) stepSwim(q, 0.1, sea, { now: t, moving: true, sound: (m, dB) => heard.push(dB) });
-  assert.ok(heard.length >= 2 && heard[0] > 40, `bubbles heard (${heard.length})`);
+  for (let t = 0; t < 10; t += 0.1) stepSwim(q, 0.1, sea, { now: t, moving: true });
+  assert.equal(q.breathOut?.kind, 'scuba', `his breath out (${JSON.stringify(q.breathOut)})`);
+  assert.ok(q.breathOut.depth > 1.5 && q.breathOut.effort > 0.3, 'at his depth, working');
 });
 
 test('the rebreather deeper than its oxygen allows: toxicity builds, he convulses and loses the mouthpiece (logged)', () => {
