@@ -1,4 +1,4 @@
-import { makeMeshCloth, setPin, addNet, removeNet, boxOf, cutLine } from './lines.js';
+import { makeMeshCloth, setPin, addNet, removeNet, boxOf, cutLine, clothNormals } from './lines.js';
 import { pairOf } from './contact.js';
 import { windAt } from './wind.js';
 
@@ -581,50 +581,89 @@ function softInner(N, h, h2, s, env) {
       for (let k = 0; k < nS; k++) (R[k * 3] -= mx), (R[k * 3 + 1] -= my), (R[k * 3 + 2] -= mz);
     }
   }
-  // the others it meets (the last substep: the other soft bodies, the rigid bodies, as spheres)
+  // the others it meets (the last substep: the other soft bodies point by point, the rigid bodies as spheres)
   if (s === N.sub - 1 && N.others?.length) meetOthers(N, h);
 }
 
-/** The other soft bodies and rigid bodies near it (net.others: { c, r, m, soft | body }), as spheres: its points out of them. */
+/**
+ * The other soft bodies and the rigid bodies near it (net.others: { soft } | { body, c, r, m, name }):
+ *  - another soft body: each of its points inside the other's box against the other's nearest skin point,
+ *    along that one's normal (the skins kept apart by their two radii); the push shared by the two points'
+ *    masses (a beach ball's point on the water bed's: the ball's moves, the bed's hardly);
+ *  - a rigid body: a sphere round it; its share as an impulse (the points' momentum changed, the other way).
+ */
 function meetOthers(N, h) {
   const x = N.x, px = N.px, w = N.w;
-  const myC = centreOf(N, [0, 0, 0]);
   for (const O of N.others) {
-    const R = O.r, R2 = R * R;
-    let J = 0, jx = 0, jy = 0, jz = 0;
-    for (let k = 0; k < N.nSurf; k++) {
-      if (w[k] === 0) continue;
-      const ex = x[k * 3] - O.c[0], ey = x[k * 3 + 1] - O.c[1], ez = x[k * 3 + 2] - O.c[2];
-      const d2 = ex * ex + ey * ey + ez * ez;
-      if (d2 >= R2 || d2 < 1e-12) continue;
-      const d = Math.sqrt(d2);
-      // (shared by the masses: a point of a heavy water bed hardly moves for a beach ball)
-      const wm = w[k], wo = O.m > 0 ? 1 / O.m : 0;
-      const share = wm / (wm + wo * N.nSurf);
-      const push = (R - d) * share;
-      x[k * 3] += (ex / d) * push;
-      x[k * 3 + 1] += (ey / d) * push;
-      x[k * 3 + 2] += (ez / d) * push;
-      // (friction: its slide over the other slowed)
-      px[k * 3] += (x[k * 3] - px[k * 3]) * 0.1;
-      px[k * 3 + 2] += (x[k * 3 + 2] - px[k * 3 + 2]) * 0.1;
-      const m = 1 / wm;
-      J += 1;
-      jx -= (ex / d) * (R - d) * (1 - share) * m;
-      jy -= (ey / d) * (R - d) * (1 - share) * m;
-      jz -= (ez / d) * (R - d) * (1 - share) * m;
+    let met = 0;
+    if (O.soft) {
+      const S = O.soft, y = S.x, nS = S.nSurf;
+      const nrm = S._nrm ?? clothNormals(S);
+      const B = boxOf(S);
+      const gap = N.r + S.r + 0.008;
+      for (let k = 0; k < N.nSurf; k++) {
+        if (w[k] === 0) continue;
+        const p0 = x[k * 3], p1 = x[k * 3 + 1], p2 = x[k * 3 + 2];
+        if (p0 < B[0] - gap || p0 > B[3] + gap || p1 < B[1] - gap || p1 > B[4] + gap || p2 < B[2] - gap || p2 > B[5] + gap) continue;
+        let q = -1, bd = Infinity;
+        for (let j = 0; j < nS; j++) {
+          const d2 = (y[j * 3] - p0) ** 2 + (y[j * 3 + 1] - p1) ** 2 + (y[j * 3 + 2] - p2) ** 2;
+          if (d2 < bd) (bd = d2), (q = j);
+        }
+        if (q < 0 || bd > (S.dx * 1.5) ** 2 + gap * gap) continue;
+        const nx = nrm[q * 3], ny = nrm[q * 3 + 1], nz = nrm[q * 3 + 2];
+        const d = (p0 - y[q * 3]) * nx + (p1 - y[q * 3 + 1]) * ny + (p2 - y[q * 3 + 2]) * nz;
+        if (d >= gap) continue;
+        const pen = gap - d;
+        const wa = w[k], wb = S.w[q] || S.w0[q] || 0;
+        const fa = wa / (wa + wb);
+        x[k * 3] += nx * pen * fa;
+        x[k * 3 + 1] += ny * pen * fa;
+        x[k * 3 + 2] += nz * pen * fa;
+        if (wb > 0) (y[q * 3] -= nx * pen * (1 - fa)), (y[q * 3 + 1] -= ny * pen * (1 - fa)), (y[q * 3 + 2] -= nz * pen * (1 - fa));
+        // (friction: its slide over the other slowed)
+        px[k * 3] += (x[k * 3] - px[k * 3]) * 0.2;
+        px[k * 3 + 2] += (x[k * 3 + 2] - px[k * 3 + 2]) * 0.2;
+        met++;
+      }
+      if (met) (S.asleep = false), (S.stir = Math.max(S.stir ?? 0, 30));
+    } else {
+      const R = O.r, R2 = R * R;
+      const J = [0, 0, 0];
+      for (let k = 0; k < N.nSurf; k++) {
+        if (w[k] === 0) continue;
+        const ex = x[k * 3] - O.c[0], ey = x[k * 3 + 1] - O.c[1], ez = x[k * 3 + 2] - O.c[2];
+        const d2 = ex * ex + ey * ey + ez * ez;
+        if (d2 >= R2 || d2 < 1e-12) continue;
+        const d = Math.sqrt(d2);
+        // (shared by the masses: the body's spread over the points it meets)
+        const wm = w[k], wo = O.m > 0 ? 1 / O.m : 0;
+        const share = wm / (wm + wo);
+        const push = (R - d) * share;
+        x[k * 3] += (ex / d) * push;
+        x[k * 3 + 1] += (ey / d) * push;
+        x[k * 3 + 2] += (ez / d) * push;
+        px[k * 3] += (x[k * 3] - px[k * 3]) * 0.2;
+        px[k * 3 + 2] += (x[k * 3 + 2] - px[k * 3 + 2]) * 0.2;
+        // (the body's: the point's momentum changed, the other way)
+        const m = 1 / wm;
+        J[0] -= ((ex / d) * push * m) / h;
+        J[1] -= ((ey / d) * push * m) / h;
+        J[2] -= ((ez / d) * push * m) / h;
+        met++;
+      }
+      if (met && O.body?.applyImpulse && O.body.invMass > 0) {
+        O.body.applyImpulse(J);
+        O.body.wake?.();
+      }
     }
-    if (!J) continue;
+    if (!met) continue;
     N.asleep = false;
-    // (the other's share: a rigid body its impulse (m·Δx/h), the other soft body moved as one next step)
-    if (O.body?.applyImpulse && O.body.invMass > 0) {
-      O.body.applyImpulse([jx / h * 0.05, jy / h * 0.05, jz / h * 0.05]);
-      O.body.wake?.();
-    } else if (O.soft && O.m > 0) (O.soft._shove ??= [0, 0, 0]), (O.soft._shove[0] += jx / O.m), (O.soft._shove[1] += jy / O.m), (O.soft._shove[2] += jz / O.m);
-    if (!N._met?.has(O.soft ?? O.body)) {
-      (N._met ??= new Set()).add(O.soft ?? O.body);
-      const v = Math.hypot(x[N.knot >= 0 ? N.knot * 3 : 0] - px[N.knot >= 0 ? N.knot * 3 : 0], 0, 0) / h;
-      N.events.push({ type: 'softMet', with: O.soft?.name ?? O.name ?? 'a body', pos: myC.slice(), v, name: `${N.name} meets ${O.soft?.name ?? O.name ?? 'a body'}` });
+    const who = O.soft ?? O.body;
+    if (!N._met?.has(who)) {
+      (N._met ??= new Set()).add(who);
+      const nm = O.soft?.name ?? O.name ?? 'a body';
+      N.events.push({ type: 'softMet', with: nm, pos: centreOf(N), name: `${N.name} meets ${nm}` });
     }
   }
 }
@@ -838,8 +877,9 @@ export function stepSoftBodies(sim, dt) {
     N.others = [];
     for (const S of spheres) {
       if (S.soft === N || !(S.r > 0)) continue;
-      if (S.c[0] + S.r < B[0] || S.c[0] - S.r > B[3] || S.c[1] + S.r < B[1] || S.c[1] - S.r > B[4] || S.c[2] + S.r < B[2] || S.c[2] - S.r > B[5]) continue;
-      // (the heavier of two keeps its shape against the lighter: one of the two pushes, not both)
+      const Q = boxOf(S.soft);
+      if (Q[0] > B[3] + 0.02 || Q[3] < B[0] - 0.02 || Q[1] > B[4] + 0.02 || Q[4] < B[1] - 0.02 || Q[2] > B[5] + 0.02 || Q[5] < B[2] - 0.02) continue;
+      // (one of the two meets the other, the lighter against the heavier: the push shared by the masses there)
       if (S.m > me.m || (S.m === me.m && S.soft.id < N.id)) N.others.push(S);
     }
     for (const R of rig) if (!(R.c[0] + R.r < B[0] || R.c[0] - R.r > B[3] || R.c[1] + R.r < B[1] || R.c[1] - R.r > B[4] || R.c[2] + R.r < B[2] || R.c[2] - R.r > B[5])) N.others.push(R);
