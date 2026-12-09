@@ -6542,7 +6542,11 @@ the unchanged soldier; in the world the 540 through the anatomy; the yard; the g
 speed, height and grip; the path and the failed move; the course: every move done, the wet wall's falls, each runner
 back on his mark); the related suites (closeCombat, melee, throws, takedown, skills, parkour, animations, flungBody,
 wounds, scenes, sceneFiles, projects, help, officeMovie); `node scripts/scenes.mjs check`; the browser (headless
-Chrome): `?scenario=martialYard`, `?scenario=wallCourse`, `?scenario=windowEntry`, `?scenario=dunes`.
+Chrome, the GPU, medium quality, no page errors): `?scenario=martialYard` ready in 28–48 s (141 s the first, cold),
+`?scenario=wallCourse` in 29–43 s (201 s once, the machine busy), `?scenario=windowEntry` in 158 s, `?scenario=dunes`
+in 67 s; pictures at the frame itself (the page's frames stopped, so the clip and the sim are in step): the 540 in the
+air, the meia lua on its hands, a palm strike landing, the wall run over the gap, the wall flip upside down, the cat
+leap's hang, the tic-tac's, the recruit falling off the wet steel wall.
 
 **Left**: the arts' clips are keyed by hand (no foot planted by IK through a spin, no second man's `_d` clip of
 their own: the man hit plays the reactions there were); a chain's blows land as one result; the aú moves only a fight
