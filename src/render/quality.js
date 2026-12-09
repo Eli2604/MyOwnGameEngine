@@ -151,6 +151,10 @@ export const FX_TIERS = {
  *   particles         the one particle system (render/particles.js): glow, lit: the pools' sizes (the emissive
  *                     kinds, a ring; the lit ones, sorted); sort: the lit ones back to front each frame; near: m
  *                     past which a burst thins out (fewer, bigger: count × size² kept)
+ *   bubbles           a breath's bubbles (sim/waterBody.js releaseAir, render/bubbles.js; PLAN3 EO): near m within which
+ *                     a release is drawn as bubbles too (past it only its plume and the patch), patches: how many
+ *                     patches on the water are drawn at once (the nearest, ≤ 8), far m past which none is,
+ *                     rings: the rings of froth in each (0: a plain fleck of foam)
  *   filmLooks         the film looks, drawn styles and lens effects (cinema/filmStyles.js FILM_LOOK_TIERS,
  *                     render/cinePost.js): the style passes, the depth for outlines, the depth of field's samples,
  *                     the motion blur's kind, how many lights flare, the split screen's resolution
@@ -237,6 +241,13 @@ export const TIER_SECTIONS = {
     low: { maps: 1, detail: 0 },
     lowest: { maps: 0, detail: 0 },
   },
+  bubbles: {
+    ultra: { near: 80, patches: 8, far: 260, rings: 3 },
+    high: { near: 60, patches: 8, far: 200, rings: 3 },
+    medium: { near: 40, patches: 6, far: 140, rings: 2 },
+    low: { near: 25, patches: 4, far: 90, rings: 1 },
+    lowest: { near: 15, patches: 2, far: 60, rings: 0 },
+  }, // (render/bubbles.js, sim/waterBody.js w.bubbleLod)
   filmLooks: FILM_LOOK_TIERS,
 };
 for (const L of QUALITY_LEVELS) for (const [k, S] of Object.entries(TIER_SECTIONS)) QUALITY_PRESETS[L][k] = S[L];

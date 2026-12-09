@@ -193,7 +193,7 @@ test('drawn bubbles only near the eye (the quality tier\'s reach); the plume and
   }
 });
 
-test('the cost: 32 patches and 96 plumes stepped, 12 guards watching them, well under a millisecond a step', () => {
+test('the cost: 32 patches and 96 plumes stepped, 12 guards watching them, well under a millisecond a step', (t) => {
   const { w, surface } = pool(3);
   for (let k = 0; k < 32; k++) releaseAir(w, [3 + (k % 8) * 1.8, surface - 2, 3 + Math.floor(k / 8) * 3], 2, { surface, src: `d${k}` });
   for (let t = 0; t < 5; t += 0.1) (w.time = t), stepBubblePatches(w, 0.1, {});
@@ -208,6 +208,7 @@ test('the cost: 32 patches and 96 plumes stepped, 12 guards watching them, well 
     if (i % 5 === 0) for (const g of guards) for (const P of w.bubblePatches) noticePatch(g, P, 0.25, { now: w.time, light: 1 });
   }
   const ms = (performance.now() - t0) / N;
+  t.diagnostic(`${ms.toFixed(3)} ms a step`);
   assert.ok(ms < 1, `${ms.toFixed(3)} ms a step`);
 });
 

@@ -45,6 +45,7 @@ import { dulledState, flashOn, bangOn, dustOn, earDb, dustAt, stepDulledState, D
 import { pressureAt, suctionAt } from '../sim/vacuum.js';
 import { waterStirAt } from '../sim/stirrers.js';
 import { startPlunge, stepPlunge, breathOut } from '../sim/waterBody.js';
+import { burble } from '../audio/burble.js';
 import { shoot, WEAPONS } from '../sim/wounds.js';
 import { riotKitNear, riotGearHit } from '../city/riot.js';
 import { friendlyInLine, friendlyFireOn } from '../ai/friendlyFire.js';
@@ -2929,7 +2930,7 @@ export class Walkthrough {
       this.waveHeard = w.waveEvents[w.waveEvents.length - 1].time;
     }
     if (w.plantEvents?.length) {
-      for (const e of w.plantEvents) if (e.time > (this.plantHeard ?? -1) && Math.hypot(e.pos[0] - this.pos.x, e.pos[2] - this.pos.z) < (e.range ?? 40)) this.sound.plant?.(e); // (a whale's splash, its blow: heard further)
+      for (const e of w.plantEvents) if (e.time > (this.plantHeard ?? -1) && Math.hypot(e.pos[0] - this.pos.x, e.pos[2] - this.pos.z) < (e.range ?? 40)) e.kind === 'burble' ? burble(this.sound, e) : this.sound.plant?.(e); // (a whale's splash, its blow: heard further; a breath's bubbles boiling up: audio/burble.js)
       this.plantHeard = w.plantEvents[w.plantEvents.length - 1].time;
     }
     this.stepFlashlight(dt, sim);

@@ -610,7 +610,10 @@ function surfacePlume(w, q, now, weather) {
   // its burble at the surface, close by (ai/perception.js: a noise like any other)
   if (now - best.burbleT >= PATCH.burble) {
     best.burbleT = now;
-    emitSound(w, { pos: [best.x, best.s, best.z], loudness_dB: BUBBLE_DB + 10 * Math.log10(Math.max(0.1, q.litres)), kind: 'bubbles', source: q.src });
+    const dB = BUBBLE_DB + 10 * Math.log10(Math.max(0.1, q.litres));
+    emitSound(w, { pos: [best.x, best.s, best.z], loudness_dB: dB, kind: 'bubbles', source: q.src });
+    // (and to your ears, close by: audio/burble.js through walk/walk.js)
+    (w.plantEvents ??= []).push({ kind: 'burble', pos: [best.x, best.s, best.z], time: now, litres: q.litres, gain: Math.min(1, 10 ** ((dB - 50) / 30)), range: 20 });
   }
   return best;
 }

@@ -407,7 +407,8 @@ export class View {
     this.ice = new IceRenderer(this.root); // ice on the water (sim/ice.js)
     this.inland = new InlandWaterRenderer(this.root); // the surface of ponds, lakes, the canal (render/waterSurface.js)
     this.waterFx = new WaterFxRenderer(); // the waves of bodies moving through the water, the blood in it (render/waterFx.js)
-    this.bubbles = new BubbleRenderer(this.root); // the air under water rising (sim/waterBody.js w.bubbles)
+    this.bubbles = new BubbleRenderer(this.root); // the air under water rising (sim/waterBody.js w.bubbles), a breath's patches on the surface
+    this.bubbles.setTier(this.preset?.name ?? presetOf(this.quality?.level ?? 1).name);
     // water's reflection (the scene mirrored at its level) and refraction (the scene behind it bent) (render/waterMirror.js)
     this.waterMirror = new WaterMirror(this.renderer);
     this.setWaterReflections('planar');
@@ -1599,6 +1600,7 @@ export class View {
     const P = presetOf(q.level);
     this.preset = P;
     this.lightRig?.setBudget(P.lights); // (how many of the rig's lights this tier uses: never more made)
+    this.bubbles?.setTier(P.name); // (a breath's bubbles and their patches: how many, how far, PLAN3 EO)
     // the audit's numbers (render/quality.js LIVE, render/qualityApply.js): the figures' and creatures'
     // detail distances, the leaf cards, the spray, the flames, the mirror's size... (no compile)
     applyQualityKnobs(P);

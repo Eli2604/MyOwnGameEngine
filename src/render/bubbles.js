@@ -1,4 +1,10 @@
 import * as THREE from 'three';
+import { WATER_UNIFORMS } from './waterSurface.js';
+import { patchShow, PATCH } from '../sim/bubblePatches.js';
+import { tiersOf } from './quality.js';
+
+/** The quality tiers' bubbles (render/quality.js `bubbles`: near, patches, far, rings). */
+export const BUBBLE_TIERS = tiersOf('bubbles');
 
 /**
  * The bubbles under water (sim/waterBody.js w.bubbles: the air a body takes down when it falls in,
@@ -7,6 +13,12 @@ import * as THREE from 'three';
  * Opaque, drawn before the water: the water's refraction (render/waterMirror.js, the scene behind
  * it) shows them through the surface, bent, dimmed and tinted by the depth as the bed is.
  * Costs: nothing with no bubbles (hidden); up to BUBBLES.max points updated a frame.
+ *
+ * The patches a breath boils up in on the surface (sim/waterBody.js w.bubblePatches, PLAN3 EO): the
+ * nearest of them within the tier's reach handed to the one water surface's shader (render/waterOptics.js
+ * wBubblePatch: uWBubble, uWBubbleT), drawn on the sea and the inland water alike; how many, how far
+ * and in how much detail by the quality tier (BUBBLE_TIERS); the sim told the tier's reach for drawn
+ * bubbles (world.bubbleLod). Costs: a sort of ≤ 32 a frame; in the shader 8 slots, skipped when empty.
  */
 const VERT = /* glsl */ `
   attribute float aR;
@@ -61,7 +73,45 @@ export class BubbleRenderer {
     this.points.visible = false;
   }
 
+  /** The quality tier (render/quality.js preset name). */
+  setTier(name) {
+    this.tier = BUBBLE_TIERS[name] ?? BUBBLE_TIERS.medium;
+  }
+
+  /** The patches on the water to the shader: the nearest the tier draws, their strength, age and froth. */
+  updatePatches(camera) {
+    const w = this.world;
+    const T = this.tier ?? BUBBLE_TIERS.medium;
+    if (w) w.bubbleLod = T;
+    const UB = WATER_UNIFORMS.uWBubble.value, UT = WATER_UNIFORMS.uWBubbleT.value;
+    const P = w?.bubblePatches ?? [];
+    const now = w?.time ?? 0;
+    const c = camera.position;
+    const near = (this._near ??= []);
+    near.length = 0;
+    for (const p of P) {
+      const d = Math.hypot(p.x - c.x, p.z - c.z);
+      const s = patchShow(p, now);
+      if (d < T.far && s > 0.01) near.push({ p, d, s });
+    }
+    near.sort((a, b) => a.d - b.d);
+    const n = Math.min(T.patches, near.length, UB.length);
+    for (let k = 0; k < UB.length; k++) {
+      const q = k < n ? near[k] : null;
+      if (!q) {
+        UB[k].set(0, 0, 0, 0);
+        continue;
+      }
+      const p = q.p;
+      // (the surface hides some of it as it hides it from the eye: rain's rings, waves, chop)
+      UB[k].set(p.x, p.z, p.r, q.s * (1 - 0.5 * (p.hide ?? 0)) * Math.min(1, (T.far - q.d) / 20));
+      UT[k].set(now - p.t0, (p.id * 0.618) % 1 * 10, Math.min(1, p.amt / PATCH.full), q.d > T.far * 0.6 ? Math.min(1, T.rings) : T.rings);
+    }
+    this.patchesDrawn = n;
+  }
+
   update(camera, height) {
+    this.updatePatches(camera);
     const B = this.world?.bubbles;
     if (!B || !B.n) {
       this.points.visible = false;
