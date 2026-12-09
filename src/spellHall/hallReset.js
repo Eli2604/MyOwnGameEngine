@@ -16,6 +16,7 @@
  *   restoreHall(sim, S, { weather: (patch) => … })   → { voxels: n restored, cleared: n }
  */
 import { release } from '../ai/telekinesis.js';
+import { clearPass } from '../sim/passThrough.js';
 
 /** Scratch and per-step arrays of the world (not state: never restored). */
 const SCRATCH = /^(tmp|_turb|scan|solids$|activeSolids$|activeBuf$|region|closedCells$|blockAct$|blockRaw$|blockStir$)/;
@@ -93,6 +94,7 @@ export function restoreHall(sim, S, { weather = null } = {}) {
   w.spellAim = null;
   w.bolts = [];
   w.invisible = [];
+  clearPass(w); // (a wall made fluid: set again, sim/passThrough.js)
   if (w.stirrers) w.stirrers = w.stirrers.filter((s) => !s.spell);
   // (the ward's canisters, a stone, a grenade: what was thrown since)
   if (w.projectiles) w.projectiles = w.projectiles.slice(0, S.projectiles);

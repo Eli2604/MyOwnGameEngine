@@ -103,7 +103,8 @@ import { HeliAI } from '../ai/helicopter.js';
 import { sideOf, squadHostiles, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { applyMelee } from '../ai/melee.js';
 import { stepThrowPairs } from './thrown.js';
-import { stepFlung } from './flung.js';
+import { stepFlung, applyHarm } from './flung.js';
+import { passDrag } from './passThrough.js';
 import { stepFormations } from './formations.js';
 import { stepBubbles, breathOut, stepBubblePatches } from './waterBody.js';
 import { stepBodyHarm, trySever } from './bodyHarm.js';
@@ -716,6 +717,14 @@ export class Simulation {
       const dx = e.p[0] - q[0], dz = e.p[2] - q[2];
       const d = Math.hypot(dx, dz);
       if (d > 2 || dt <= 0) return;
+      // through a wall made fluid (sim/passThrough.js): wading, the step taken back by its drag
+      if (w.passCells && d > 0) {
+        const k = passDrag(w, e.p);
+        if (k < 1) {
+          e.p[0] = q[0] + dx * k;
+          e.p[2] = q[2] + dz * k;
+        }
+      }
       // in the water: the current's push (or swept off his feet: carried, whatever he meant to do), the rings he makes
       const wd = wade(w, { p: e.p, v: [dx / dt, dz / dt], mass: 80 + (e.kitKg ?? 15), source: e, wade: e.wade }, dt);
       e.wade = wd.state;
@@ -2629,6 +2638,8 @@ export class Simulation {
       // (you: an invisibility on yourself or your circle, ai/magic.js castInvisibility)
       player: () => this.ai?.player ?? null,
       playerMage: () => this.playerMage ?? null,
+      // (one caught in a wall made fluid when it is broken: sim/passThrough.js; you: your own damage, walk/walk.js)
+      hurt: (b, hp) => (b === this.ai?.player ? (this.world.playerHits ??= []).push({ zone: 'torso', time: this.world.time, weapon: 'crush', dmgK: hp / 30 }) : applyHarm(this, b, hp)),
     });
   }
   /** A spell cast by m (a man of the world, or the player's mage: walk/walk.js): ai/magic.js. */

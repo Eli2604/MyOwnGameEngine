@@ -2485,6 +2485,81 @@ the zone's pace, with a disc under them.
 lookups, nothing else), busy 80–370 µs (10 men burning, 10 blinded, a dust cloud, 6 parts flying). Drawn:
 see PLAN3 DF.
 
+## The pass-through spell: a wall made fluid for a while (sim/passThrough.js; PLAN3 ER)
+
+A node of the Magic branch (`passThrough`, tier 3 after blink; ai/skills.js), a spell of ai/magic.js
+(`SPELLS.passThrough`: cost 30 at its usual size, cooldown 6 s), cast by a man of the world, the spell
+hall's magician, the AI (ai/magicAI.js) and you (U to it, I: at the wall you look at; held, the wheel its width).
+
+**The area** (`planPass(w, eye, dir, { at, r, floor })`): where his aim meets a wall (the first solid on the
+ray, within `PASS.range` 6 m of his eyes), a doorway 2r wide (r 0.4–1.3, 0.6 by default) and ~2 m high
+(`hMin`..`hMax` by r) from the floor he stands on, through the wall's whole thickness (no more than
+`maxThick` 1.6 m: it must open on the far side); on a floor or a ceiling a square of 2r. Stone, brick,
+concrete, wood, earth flow; metal and glass do not (`flows`: by sim/ballistics.js's class; a steel wall
+refuses it, a steel bar in a brick wall stays). Its cost: 30 × max(0.6, area / 2.4 m²) × max(0.6, thickness
+/ 0.5 m) (a half-metre brick wall at r 0.6: 30; a metre of stone: 60; a 2 m doorway at r 1: ~80); its time
+`PASS.dur` 14 s × (0.6 + 0.8 × his Magic skill) × its power (`host.passPower`), after `fadeIn` 0.6 s.
+
+**The world** (`castPassThrough` → `w.passAreas`, `w.passCells`): the voxels stay as they are — their
+material, their strength, the load they carry (sim/collapse.js sees nothing change) — and their indices are
+marked fluid in one set (`w.passCells`, null while there is none: every check below is one null test then).
+The walkers' rules read it: sim/undergrowth.js `passable` (the guards' and the player's solid tests, the
+squads' host, the nav grid's `blocks`) and sim/ground.js `groundAt` (with `through: 'plants'`, a walker's:
+no floor in it). Opened and set it pushes a `navChange` event round itself, so sim/nav.js builds its tiles
+there again: the paths (`pathTo`, the guards' lattice) go through it while it is open and not after.
+
+**Passing through** (`stepPassThrough`, from `stepMagic` while there is one): for the men, you and the dogs,
+each area keeps who is in it (`A.bodies`: its frame's s across, t up, depth into it); a face crossed is a
+ring on it (`A.ripples`: face, place, time, strength; the first a crown), and while a body is through a
+face the face is pushed in round him (`A.dents`: a Mexican hat as sim/waterBody.js `pressCavity`'s, its
+rim raised). A walker wades: `passDrag(w, p)` 0.32 of his speed (the men's step taken back by it in
+sim/simulation.js `menInPlants`; your speed in walk/walk.js; the spell hall's walked men in its director).
+A round (sim/wounds.js `shoot`): the shot up to its face, a ring in, `PASS.waterR` 1200 J lost a metre in it
+(a rifle round keeps ~2/3 through half a metre; a pistol's stops in ~0.4 m: `{ fluid }`), a ring out, and on
+from the far side as a round through a wall (`next`). A thrown thing (sim/explosions.js: a grenade, a stone,
+a canister): slowed by `objDrag` (× e^−2.5 t) in it, a ring where it goes in and out (`passRipple`).
+
+**Its end**: at its time it sets over `setT` 0.8 s (`state` open → setting → set → gone); whoever is in it
+then is pushed out to the nearer side (`passOut`; you through `w.passPlayerPush`). A dispel (ai/zoneMagic.js
+`dispelAt`: the nearer of a zone and a fluid doorway) breaks it (`breakPass`): it sets at once and whoever
+is in it is hurt (`PASS.hurt` 35: `host.hurt`, sim/flung.js `applyHarm`; you a hit). A thing thrown still in
+it when it sets stays set in the wall. `clearPass(w)`: all gone at once (the spell hall's reset).
+
+**The AI** (ai/magicAI.js): a magician with a way to go (`m.passGoal`, an order: a film's, a script's)
+walks it (`state` investigate, his goal); `goThrough`: with a wall on the line within his reach
+(`planThrough(w, from, goal)`: the first solid at chest height, flowing, thin enough) and the way round
+over 1.6 × the straight line + 4 m, or none (sim/nav.js `pathTo`), he faces it, casts, and walks through.
+A magician who knows dispel breaks an enemy's open doorway within 12 m (`REACH.sense`: he senses the spell).
+
+**Drawn** (render/passThrough.js `PassThroughRenderer`, view.passFluid): its voxels hidden (F_HIDDEN, a
+geomVersion step, as a door's leaf is drawn in their place) and a slab in the area's frame instead, its two
+faces a grid (`TIER_SECTIONS.passFluid.seg` cells a metre) in the material library's material for the wall's
+stuff (render/materials.js: brick, stone, concrete, wood… its texture showing), patched ('passFluid'): its
+roughness down to a wet sheen as it turns fluid (the sky's light in it), a little see-through (a man in it a
+shadow), a soft ripple, the sim's rings and dents moving the faces (their normals by the slope), its edge
+flowing (noise along it, a faint band of the spell's colour, by the flames' gain), a slow sheen over it; as
+it sets the ripples still; set, the voxels are shown again. Its program (one for every kind: the library's textured one
+with this patch) is compiled when a world comes (view.passFluid.precompile) and the voxels hidden only once it is ready
+(view.passFluid.ready): the engine compiles in the background and draws nothing transparent meanwhile. Tiers: seg 28/22/16/10/6, rings 10/8/6/4/2,
+dents 4/4/3/2/1, the sheen from medium up.
+
+**Costs** (node, a 40 × 40 m court, h 0.25, 20 men): the cast 2.4 ms (80 cells); `stepMagic` with an area
+and a man in it ~11 µs a step (0.9 without); `groundAt` 0.15 → 0.24 µs a call while an area exists,
+`passable` +~15 ns; the nav tiles round it built again on the next query (a path through it 7 ms with the
+build). The renderer: one slab an area (~2,000 vertices on medium), its update a few µs a frame.
+
+**The showcase**: the spell hall's beat `spell:passThrough` (src/spellHall/: spellRules.js `stoneWall`,
+spellFilm.js `PASS_ACTS`): from in front of the stone wall he casts it, walks in and out of its far face,
+a rifle round and a thrown stone go through it from the court, and it sets again; filmed over his shoulder,
+from the side, from the far side, and as it sets.
+
+```js
+import { castSpell } from './ai/magic.js';
+castSpell(sim.magicHost(), mage, 'passThrough', { at: [x, y, z], r: 0.6 });   // → { ok, why }
+import { passDrag, planThrough, breakPass } from './sim/passThrough.js';
+mage.passGoal = [x, y, z];   // ai/magicAI.js: through the wall if the way round is long or none
+```
+
 ## Crews and groups by their skills; training; securing a vehicle (PLAN3 DG)
 
 **The posts** (ai/crewSkills.js). A man's skill at a post — the driver, the gunner, the loader, the

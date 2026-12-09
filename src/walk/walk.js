@@ -69,6 +69,7 @@ import { tearWebs } from '../sim/webs.js';
 import { gasAt, nearCanister, returnCanister } from '../sim/gas.js';
 import { bodySolidAt, bodyFloorAt } from '../sim/walkBodies.js';
 import { groundAt } from '../sim/ground.js';
+import { passDrag } from '../sim/passThrough.js';
 import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, leaveControls, cabStep, trainHint, riderReadout } from './trainRide.js';
 import { SubHelm } from './subHelm.js';
 import { PlayerArms, glRange } from './arms.js';
@@ -125,8 +126,8 @@ const AIR_LITRES = 2040;
  * warnings. Sound: breathing apparatus, fire, gas jet, hose, alarms.
  */
 /** The spells U goes through (ai/magic.js, ai/telekinesis.js; the zones: ai/zoneMagic.js). */
-export const SPELL_ORDER = ['fireBolt', 'gust', 'ward', 'blink', 'invisibility', 'telekinesis', ...Object.keys(ZONE_SPELLS)];
-const BASIC_LABEL = { fireBolt: 'fire bolt', gust: 'gust', ward: 'ward (a wall of mist)', blink: 'blink', invisibility: 'invisibility (unseen: a shimmer moving; thermals and dogs find you)', telekinesis: 'telekinesis (I: take hold / throw)' };
+export const SPELL_ORDER = ['fireBolt', 'gust', 'ward', 'blink', 'invisibility', 'passThrough', 'telekinesis', ...Object.keys(ZONE_SPELLS)];
+const BASIC_LABEL = { fireBolt: 'fire bolt', gust: 'gust', ward: 'ward (a wall of mist)', blink: 'blink', invisibility: 'invisibility (unseen: a shimmer moving; thermals and dogs find you)', passThrough: 'pass through a wall (look at a wall: a doorway of it fluid for a while; not metal)', telekinesis: 'telekinesis (I: take hold / throw)' };
 /** What a spell is called where you pick it. */
 export const spellLabel = (s) => BASIC_LABEL[s] ?? ZONE_SPELLS[s]?.label ?? s;
 
@@ -2590,7 +2591,7 @@ export class Walkthrough {
     // (and what is in your hands: ai/weapons.js gaitK)
     const gait = gaitK(this.handling(), this.crawl ? 'crawl' : hurry && this.aimK < 0.5 ? 'run' : 'walk');
     // (and the undergrowth you push through: sim/undergrowth.js, last frame's)
-    const speed = (this.crawl ? 0.5 : hurry && this.aimK < 0.5 ? 2.2 : 1.2) * gait * wadeK * trudge * (1 - 0.45 * this.aimK) * (this.plantSlow ?? 1) * (this.wadeSlow ?? 1) * (this.mudK ?? 1) * ((this.hooks.getSim()?.world.playerBitten ?? -1) > (this.hooks.getSim()?.world.time ?? 0) ? 0.25 : 1); // (a dog holding you: sim/dogs.js)
+    const speed = (this.crawl ? 0.5 : hurry && this.aimK < 0.5 ? 2.2 : 1.2) * gait * wadeK * trudge * (1 - 0.45 * this.aimK) * (this.plantSlow ?? 1) * (this.passSlow ?? 1) * (this.wadeSlow ?? 1) * (this.mudK ?? 1) * ((this.hooks.getSim()?.world.playerBitten ?? -1) > (this.hooks.getSim()?.world.time ?? 0) ? 0.25 : 1); // (a dog holding you: sim/dogs.js)
     const len = Math.hypot(fx, fz);
     let moving = 0;
     let dip = 0;
@@ -2927,6 +2928,14 @@ export class Walkthrough {
       this.plantPrev = [this.pos.x, this.pos.z];
       // the grass you tread down: your trail (sim/trails.js; the guards read it)
       if (dd > 1e-3 && dd < 2) tread(w, [this.pos.x, this.pos.y, this.pos.z], Math.atan2(this.pos.x - pv[0], this.pos.z - pv[1]), dd, { source: 'player', weight: 80 + (this.gear().kg ?? 15) });
+    }
+    // a wall made fluid (sim/passThrough.js): you wade through it; set with you in it, you are pushed out of it
+    this.passSlow = w.passCells ? passDrag(w, [this.pos.x, this.pos.y, this.pos.z]) : 1;
+    if (w.passPlayerPush) {
+      this.pos.x = w.passPlayerPush[0];
+      this.pos.z = w.passPlayerPush[2];
+      w.passPlayerPush = null;
+      this.say('The wall sets round you – pushed out of it', 2);
     }
     if (w.trees?.length && !this.swimming && !this.flight && dt > 0) {
       const sp = Math.hypot(this.pos.x - (this.plantPrevB?.[0] ?? this.pos.x), this.pos.z - (this.plantPrevB?.[1] ?? this.pos.z)) / dt;

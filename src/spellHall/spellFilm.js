@@ -57,6 +57,18 @@ function shotsOf(R) {
       { at: R.castAt + 3.5, cam: 'move', name: 'the hall in its weather', from: P([31, G + 3, 25]), to: P([29, G + 7, 27]), look: P([16, G + 1.5, 11]), dur: R.watch, lens: { fov: 58 } },
     ];
   }
+  if (R.shot === 'wall') {
+    // (the pass-through: over his shoulder at the wall, then from the side as he goes in, from the far side as he comes out)
+    const W = staticPoint(R.target);
+    const F = R.from ?? HALL.mark;
+    return [
+      { at: 0, cam: 'static', name: 'over his shoulder at the wall', pos: P([F[0] + 1.4, G + 2, F[1] + 3]), look: P([W[0], G + 1.1, W[2]]), lens: { fov: 50 } },
+      { at: after, cam: 'static', name: 'the wall turned fluid', pos: P([W[0] + 3.6, G + 1.7, W[2] + 3.2]), look: P([W[0] - 0.2, G + 1.1, W[2] - 0.2]), lens: { fov: 46 } },
+      { at: R.castAt + 4.4, cam: 'static', name: 'out the far side', pos: P([W[0] + 3.4, G + 1.8, W[2] - 3.6]), look: P([W[0] - 0.2, G + 1.1, W[2] - 0.4]), lens: { fov: 50 } },
+      { at: R.castAt + 6.3, cam: 'static', name: 'a round and a stone through it', pos: P([W[0] + 4.2, G + 1.6, W[2] + 2.2]), look: P([W[0] - 0.4, G + 1.2, W[2] - 0.2]), lens: { fov: 50 } },
+      { at: R.castAt + R.watch - 4, cam: 'static', name: 'it sets again', pos: P([W[0] + 2.6, G + 1.6, W[2] + 3.4]), look: P([W[0], G + 1.1, W[2]]), lens: { fov: 46 } },
+    ];
+  }
   const T = R.self || R.shot === 'self' ? (R.target ? staticPoint(R.target) : [M[0], G + 1, M[2]]) : staticPoint(R.tk ?? R.target ?? 'brutes');
   if (R.shot === 'self') {
     return [
@@ -96,6 +108,7 @@ export function spellBeat(node, k, n) {
   if (R.prep) cues.push({ at: R.prepAt ?? 0.5, do: [hook('prep', { spell: node.id })] });
   cues.push({ at: R.castAt, do: [hook('cast', { spell: node.id })] });
   if (R.then) cues.push({ at: r2(R.castAt + (R.after ?? 2)), do: [hook('then', { spell: node.id })] });
+  for (const X of R.also ?? []) cues.push({ at: r2(R.castAt + X.after), do: [hook('then', { spell: node.id, then: X.then })] });
   return { id: `spell:${node.id}`, title: node.label, dur, enter: [hook('reset', { spell: node.id })], cues, shots: shotsOf(R) };
 }
 
@@ -170,6 +183,27 @@ export const PREPS = {
   },
 };
 
+/** The pass-through's acts (sim/passThrough.js): through the stone wall's doorway and out the far side; a round and a stone through it. */
+const W0 = () => [HALL.walls.stone[0], HALL.walls.stone[1]];
+export const PASS_ACTS = {
+  /** He walks into the fluid wall and out of its north face, a step aside (out of the round's way). */
+  walkThrough: (I) => {
+    const [x, z] = W0();
+    I.walk('magus', [I.at([x, z + 1.0]), I.at([x, z - 1.4]), I.at([x + 1.6, z - 2.2])], { speed: 1.1, anim: 'idle' });
+  },
+  /** A rifle round from the court through the doorway (a ring in, a ring out: sim/wounds.js shoot). */
+  shootThrough: (I) => {
+    const [x, z] = W0();
+    const g = I.at([x - 0.15, z + 5.5], 1.25);
+    I.shoot?.(g, [0.0, -0.005, -1], { weapon: 'rifle', range: 20 });
+  },
+  /** A stone thrown through it, slowed in it (sim/explosions.js). */
+  throwThrough: (I) => {
+    const [x, z] = W0();
+    I.throwStone?.(I.at([x + 0.25, z + 3.2], 1.5), [0, 2.2, -7.5]);
+  },
+};
+
 export const SPELL_HOOKS = {
   reset(I, a = {}) {
     I.reset(a.spell ?? null);
@@ -183,8 +217,10 @@ export const SPELL_HOOKS = {
   },
   then(I, a = {}) {
     const R = ruleOf(a.spell);
-    if (R.then === 'throw') I.throwHeld(R.throwAt);
-    else if (R.then === 'toss') I.toss();
+    const then = a.then ?? R.then;
+    if (then === 'throw') I.throwHeld(R.throwAt);
+    else if (then === 'toss') I.toss();
+    else PASS_ACTS[then]?.(I, R);
   },
   handOver(I) {
     const s = HALL.mark;

@@ -171,6 +171,7 @@ export function groundAt(w, x, z, opts = NONE) {
   const veh = tb & T_VEH ? w.carOwners : null;
   const boats = tb & T_BOAT ? floatOwners(w) : null;
   const trees = tb & T_TREE && w.trees?.length ? treeOwners(w) : null;
+  const pass = w.passCells ?? null;
   const mat = w.mat, flags = w.flags, own = w.owner;
   // (down from `from`, or the column's top when that is lower: what is over it is air)
   const top = w.colTop && !w.derivedDirty && !w.listDirty ? w.colTop[cx + nx * cz] : ny - 1;
@@ -213,6 +214,8 @@ export function groundAt(w, x, z, opts = NONE) {
     if (owners && owners.has(o)) continue;
     if (skip && skip(i, m)) continue;
     if (tb & T_PLANT && plantAt(w, i)) continue;
+    // (a wall made fluid, sim/passThrough.js: no floor to a walker, as a plant is not)
+    if (tb & T_PLANT && pass && pass.has(i)) continue;
     if (tb & T_GRASS && m === GRASS && y > 0 && mat[i - nx] === GRASS) continue; // (tall grass: the blades over the turf)
     if (trees && trees.has(o)) continue;
     if (tb & T_HID && f & F_HIDDEN) continue;

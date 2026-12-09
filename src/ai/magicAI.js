@@ -5,6 +5,8 @@ import { grabPerson, release } from './telekinesis.js';
 import { zoneTactics } from './zoneTactics.js';
 import { simRandom } from '../sim/rng.js';
 import { timeOf } from '../sim/clock.js';
+import { planThrough, PASS } from '../sim/passThrough.js';
+import { pathTo } from '../sim/nav.js';
 
 /**
  * The magician in a fight (the squad AI's men deployed as magicians: ai/archetypes.js magician;
@@ -23,13 +25,17 @@ import { timeOf } from '../sim/clock.js';
  * a grenade coming in, a dispel of the enemy's zone over his own, heavy on a charge, lift off a roof
  * or out of cover, a well into the open, weightless on a bunch, slow on men crossing open ground,
  * haste round his own team going in, stasis on a fire's spread.
+ * And the pass-through spell (sim/passThrough.js, before all): a way to go (m.passGoal: an order, a
+ * film's or a script's) with a wall in it whose way round is long or none: a doorway of it made fluid
+ * and he walks through (his route, sim/nav.js, goes through it once it is open); a fluid doorway of the
+ * enemy's in sight: dispelled (it sets at once, whoever is in it hurt).
  * Facing what he casts at; his clip and its glow are ai/magic.js's (m.casting).
  *
  *   stepMagicAI(sim, dt)
  *   fireNear(sim, p, r)   the strongest fire within r of p: { p, flame } or null
  */
 export const THINK = 0.6;
-export const REACH = { bolt: 26, close: 6, escape: 14, fire: 10, wind: 30, stealth: 45 };
+export const REACH = { bolt: 26, close: 6, escape: 14, fire: 10, wind: 30, stealth: 45, sense: 12 };
 
 const d2 = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 export const isMagician = (m) => !!m && !m.dead && (m.archetype === 'magician' || m.mage === true);
@@ -60,6 +66,38 @@ function cast(sim, m, spell, o) {
 }
 const face = (m, at) => (m.yaw = Math.atan2(at[0] - m.p[0], at[2] - m.p[2]));
 
+/**
+ * His way to m.passGoal: walked (his route), or, with a wall in it within his reach and the way round
+ * long (over 1.6 × the straight line and 4 m) or none, a doorway of it made fluid first. True if he
+ * cast this time. Reached: the order done.
+ */
+export function goThrough(sim, m) {
+  const w = sim.world;
+  const G = m.passGoal;
+  const walk = () => {
+    if (m.state !== 'investigate' || !m.goal || Math.hypot(m.goal[0] - G[0], m.goal[2] - G[2]) > 0.3) {
+      m.state = 'investigate';
+      m.goal = G.slice();
+      m.repath = 0;
+    }
+  };
+  if (Math.hypot(G[0] - m.p[0], G[2] - m.p[2]) < 0.8) {
+    m.passGoal = null;
+    return false;
+  }
+  if (!knows(m, 'passThrough')) return walk(), false;
+  const P = planThrough(w, m.p, G);
+  if (!P) return walk(), false;
+  const straight = Math.hypot(G[0] - m.p[0], G[2] - m.p[2]);
+  const way = pathTo(w, 'man', m.p, G, { maxNodes: 6000 });
+  const round = way && !way.partial ? way.cost : Infinity;
+  if (round < straight * 1.6 + 4) return walk(), false;
+  face(m, P.at);
+  const ok = cast(sim, m, 'passThrough', { at: P.at, r: PASS.r0 });
+  walk();
+  return ok;
+}
+
 export function stepMagicAI(sim, dt) {
   const w = sim.world;
   const now = w.time ?? 0;
@@ -74,6 +112,8 @@ export function stepMagicAI(sim, dt) {
     }
     if ((m.magicT = (m.magicT ?? simRandom() * THINK) - dt) > 0 || m.casting) continue;
     m.magicT = THINK;
+    // 0. a way to go with a wall in it: through the wall
+    if (m.passGoal && goThrough(sim, m)) continue;
     const side = sideOf(m);
     const foes = squadHostiles(w, side, sim.ai?.player && !sim.ai.player.dead ? sim.ai.player : null).filter((h) => h.p && !h.dead);
     const eye = [m.p[0], m.p[1] + 1.5, m.p[2]];
@@ -83,6 +123,13 @@ export function stepMagicAI(sim, dt) {
     // 1. fire by him or his own: rain on it
     const fire = fireNear(sim, m.p, REACH.fire);
     if (fire && knows(m, 'rainCall') && cast(sim, m, 'rainCall', { at: fire.p })) continue;
+    // 1a. a wall made fluid by the enemy, near him: broken (he senses the spell)
+    const theirs = (w.passAreas ?? []).find((A) => A.state === 'open' && !A.broken && A.by !== m && A.side !== side && Math.hypot(A.c[0] - m.p[0], A.c[2] - m.p[2]) < REACH.sense);
+    if (theirs && knows(m, 'dispel')) {
+      const at = [theirs.c[0] + theirs.v[0], theirs.c[1] + theirs.v[1], theirs.c[2] + theirs.v[2]];
+      face(m, at);
+      if (cast(sim, m, 'dispel', { at })) continue;
+    }
     // 1b. the gravity and time spells, where they fit (ai/zoneTactics.js)
     const z = zoneTactics(sim, m, { foes, sees, fire, now });
     if (z) {
