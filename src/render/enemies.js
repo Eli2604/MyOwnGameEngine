@@ -12,10 +12,10 @@ import { loadOperatorAssets, loadAnatAssets, OperatorFigure, PhysicsWorld, MOVIN
 import { prefetchAnat, anatReady } from '../operator/clothFigure.js';
 import { VISION } from './anatomyVision.js';
 import { skinMasks } from '../operator/sculptLayers.js';
-import { faceStateOf } from '../operator/faceAnim.js';
+import { faceStateOf, lifeOf, attendOf } from '../operator/faceAnim.js';
 import { SquadViz } from '../operator/squadviz.js';
 import { radioSay, shoutSay, flashBang, voiceSay } from '../audio/radio.js';
-import { speechVolumeAt } from '../audio/voice.js';
+import { speechVolumeAt, voiceOf, vocalFor, vocalRecipe, recipeDur } from '../audio/voice.js';
 import { driveFromAI } from '../operator/drive.js';
 import { ropeEnds } from '../ai/rope.js';
 import { ropeDrawEnds } from '../ai/ropeLines.js';
@@ -79,7 +79,7 @@ const CROWD_OUTFITS = new Set(['civilian', 'police', 'riotPolice', 'rioter']);
 export function crowdDrawable(e) {
   if (e.held || e.devoured || e.aboard != null || e.onFire > 0 || e.state === 'lure' || e.droneStage) return false;
   // (a formation's men on foot too: a cohort of 48 is drawn as the crowd past the reach, sim/formations.js)
-  return !!(e.civilian || e.actTask === 'city' || (e.actTask === 'drill' && !e.mount) || e.rioter || e.role === 'police' || e.role === 'riot' || CROWD_OUTFITS.has(e.outfit?.id));
+  return !!(e.civilian || e.actor?.act === 'pose' || e.actTask === 'city' || (e.actTask === 'drill' && !e.mount) || e.rioter || e.role === 'police' || e.role === 'riot' || CROWD_OUTFITS.has(e.outfit?.id));
 }
 /**
  * The people split: those drawn as full figures, those as the far crowd (fullOnes: who was full, for the
@@ -886,7 +886,9 @@ export class EnemyRenderer {
       else if (ev.type === 'shout' && ev.name !== 'enemy') shoutSay(ev.name, { voice: ev.voice ?? null, volume: ev.by === 'you' || !cam || !ev.pos ? 1 : speechVolumeAt(Math.hypot(ev.pos[0] - cam[0], ev.pos[1] - cam[1], ev.pos[2] - cam[2]), 6) });
       // (a word said ashore, src/voyage/ashore.js: heard when near and nobody else is speaking)
       else if (ev.type === 'say' && ev.voice && ev.text && cam && ev.pos && Math.hypot(ev.pos[0] - cam[0], ev.pos[2] - cam[2]) < 10) voiceSay(ev.text, ev.voice, { now: false, idle: true, volume: speechVolumeAt(Math.hypot(ev.pos[0] - cam[0], ev.pos[2] - cam[2]), 3) });
-      else if (ev.type === 'explosion') this.ragWorld?.explosion(ev.pos, { energy: ev.energy, radius: (ev.radius ?? 2) * 1.5 }); // (the dead are thrown too)
+      // (his mouth and face with the sound he makes, PLAN3 ET: a vocal sound or a line said in his voice, at the close rung)
+      if (ev.voice && ev.pos) this.voiceToFace(ev, list);
+      if (ev.type === 'explosion') this.ragWorld?.explosion(ev.pos, { energy: ev.energy, radius: (ev.radius ?? 2) * 1.5 }); // (the dead are thrown too)
       else if (ev.type === 'flashbang') {
         // the flash: a blinding light for an instant, then the bang
         this.flashLight.position.set(ev.pos[0], ev.pos[1] + 0.3, ev.pos[2]);
@@ -916,6 +918,26 @@ export class EnemyRenderer {
    * Those whose figure is not built yet: the instanced low-poly human (render/crowdFigures.js),
    * in their outfit's colours, walking or standing, until it is.
    */
+  /**
+   * A sound of his on his face (PLAN3 ET, docs/TODO.md item 26: the mouth by the voice, audio/voice.js): an event with his
+   * voice (ev.voice, at his face: ev.pos) — a vocal sound (vocalFor: a shout, a scream, pain, a cough…) or a line said
+   * ('say', its text) — goes to the figure of the man whose voice it is, nearest the sound, if his face is alive (the
+   * ladder's close rung: faceLevel 2). Its length the synthesiser's for that sound (vocalRecipe).
+   */
+  voiceToFace(ev, list) {
+    const kind = ev.type === 'say' ? null : vocalFor(ev);
+    if (!kind && !(ev.type === 'say' && ev.text)) return;
+    let best = null, bd = 1.5;
+    for (const e of list) {
+      if (!e.p || e.dead) continue;
+      const d = Math.hypot(e.p[0] - ev.pos[0], e.p[2] - ev.pos[2]);
+      if (d < bd) (bd = d), (best = e);
+    }
+    const f = best ? this.pool.of(best) : null;
+    if (!f || f.faceLevel !== 2 || !f.face || voiceOf(best) !== ev.voice) return;
+    if (kind) f.face.vocal(kind, recipeDur(vocalRecipe(kind, () => 0.5)), ev.voice);
+    else f.say({ text: ev.text }, null, ev.voice);
+  }
   /**
    * What people hold in their hands (e.handProp: 'mug' | 'plate' | 'both', src/voyage/ashore.js):
    * a pewter mug in the right hand, a wooden plate in the left; at the figure's hand bones when it
@@ -1261,11 +1283,16 @@ export class EnemyRenderer {
     // (his eyes to e.lookAt, or to you while he speaks to you); nothing of it away from the camera
     if (e.dead) f.setFaceState('dead');
     else if (f.faceLevel > 0) f.setFaceState(faceStateOf(e, world.time ?? time));
-    if (e.speech) f.say(e.speech);
+    // (its life besides the pose, PLAN3 ET: tears, red eyes, the flush, a blind eye, freckles, bruises, fear's goosebumps;
+    // on the full sculpt only: the ladder's close and near rungs)
+    if (f.detail && f.setLife) f.setLife(lifeOf(e, world.time ?? time));
+    // (a line of his in his voice: its pace and loudness, audio/voice.js)
+    if (e.speech) e.speech !== f.face.spoken ? f.say(e.speech, null, voiceOf(e)) : f.say(e.speech);
     // (talking at table or at the bar with no line of his own: his lips go on a murmur)
     else if (f.faceLevel === 2 && !f.face.speaking && !e.dead && /^talk/.test(f.shown ?? '')) f.say(MURMUR[(k + Math.floor(time / 3)) % MURMUR.length]);
     if (f.faceLevel === 2 && f.face.eyes && !e.dead) {
-      const at = e.lookAt ?? ((e.talkingTo || f.face.speaking) && lod.cam ? lod.cam : null);
+      // (what he attends to, PLAN3 ET: his target, the one he talks to, where he saw you, a noise; else you while he speaks)
+      const at = attendOf(e, lod.cam, f.face.speaking);
       f.setLookAt(at ? this.scene.localToWorld((f.lookV ??= new THREE.Vector3()).set(at[0], at[1], at[2])) : null);
     } else if (f.lookTarget) f.setLookAt(null);
     if (lodBefore(f, e, k)) {

@@ -74,6 +74,7 @@ import { attachHair } from './hairGroom.js';
 import { attachCloth, drapedPiece } from './clothFigure.js';
 import { templateGarment } from '../sim/clothPattern.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
+import { people, RUNG, rungAllows, peopleTier } from '../render/people.js';
 import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton } from '../sim/body.js';
 import { fleshFigure, fleshDetail } from './sculptLayers.js';
 import { SEGMENT, segmentOf } from '../sim/anatomy.js';
@@ -4259,6 +4260,25 @@ export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
   });
   return cache[key];
 }
+/**
+ * Your first-person arms and rifle at a finer level (PLAN3 ET, the ladder's top rung for the viewmodel: walk/viewModel.js;
+ * render/quality.js figureLadder.vmFull): only what the viewmodel takes (the body for the sleeves, the gloved hands, the
+ * rifle, its magazine) sculpted at `lod` ('full': the fingers' joints and nails, the grip's texture), over the assets A
+ * (the rest: A's own). Once per lod.
+ */
+export function loadViewModelAssets(A, { lod = 'full', sync = false } = {}) {
+  const key = 'vm:' + lod;
+  if (!cache[key]) {
+    const H = LOD[lod] ?? LOD.full;
+    cache[key] = sculptParts(['person', 'hands', 'gun', 'mag'], H, { sync }).then((R) => {
+      toFigure(P.R, R.gun);
+      toFigure(P.R, R.mag);
+      toFigure(P.R, R.hands);
+      return { body: geometryOf(R.person, null, 'body'), hands: geometryOf(R.hands, null, 'hands'), rifle: geometryOf(R.gun, REST.weapon), mag: geometryOf(R.mag, MGRAB) };
+    });
+  }
+  return cache[key].then((F) => ({ ...A, person: [F.body, A.person?.[1], A.person?.[2], F.hands], rifle: F.rifle, mag: F.mag, vmLod: lod }));
+}
 /** The person's four meshes, bare: his body and face sculpted bare, the legs with bare feet (bareFeet), the hands ungloved. */
 function bareSet(A, R) {
   toFigure(P.H, R.faceBare);
@@ -5223,6 +5243,61 @@ function ik2(S, T, a, b, pole, out) {
   return out.copy(S).addScaledVector(dir, a * c).addScaledVector(pp, a * s);
 }
 const CUE_AT = new THREE.Vector3();
+/* ------------------------------------------------------------ the ladder's small things (PLAN3 ET) */
+
+/** Head-local (operator/sculpt.js P.H: x his left, y up, z forward) into figure space. */
+const headToFig = (x, y, z) => [0, 1, 2].map((k) => P.H.o[k] + P.H.x[k] * x + P.H.y[k] * y + P.H.z[k] * z);
+/** Where a bruise of a zone (sim/wounds.js e.wounds) shows, in the bind pose: [x, y, z, radius m]. */
+export const BRUISE_AT = {
+  head: [...headToFig(0.052, -0.006, 0.066), 0.02],
+  torso: [-0.085, 1.2, 0.11, 0.05],
+  armL: [0.285, 1.29, 0.075, 0.035],
+  armR: [-0.32, 1.3, 0.06, 0.035],
+  legL: [0.107, 0.74, 0.09, 0.045],
+  legR: [-0.107, 0.74, 0.09, 0.045],
+};
+/**
+ * Jewellery and small kit (setJewellery), in figure space on the bones they hang from: [{ bone, mesh }]. kinds: necklace,
+ * chain (a thinner one, no pendant), earrings (hoops), studs, ring (his left hand), ringR (his right); metal gold or silver.
+ */
+export function jewelMeshes(kinds, metal = 'gold') {
+  const M = mat(metal), out = [];
+  const put = (bone, geo, at, axis = null) => {
+    const m = new THREE.Mesh(geo, M);
+    m.position.set(at[0], at[1], at[2]);
+    if (axis) m.quaternion.setFromUnitVectors(_jz.set(0, 0, 1), _ja.set(axis[0], axis[1], axis[2]).normalize());
+    m.castShadow = false;
+    m.name = 'jewel';
+    out.push({ bone, mesh: m });
+    return m;
+  };
+  for (const k of new Set(kinds)) {
+    if (k === 'necklace' || k === 'chain') {
+      // (round the neck's base, its front lower: lying on the collarbones)
+      const g = new THREE.TorusGeometry(0.064, k === 'chain' ? 0.0012 : 0.0017, 6, 44);
+      g.scale(1, 0.86, 1);
+      put('chest', g, [0, 1.442, 0.018], [0, 0.94, 0.34]);
+      if (k === 'necklace') put('chest', new THREE.SphereGeometry(0.0055, 10, 8).scale(1, 1.4, 0.6), [0, 1.408, 0.084]);
+    } else if (k === 'earrings' || k === 'studs') {
+      for (const s of [1, -1]) {
+        const at = headToFig(s * 0.079, k === 'studs' ? -0.016 : -0.026, -0.004);
+        if (k === 'studs') put('head', new THREE.SphereGeometry(0.0028, 8, 6), at);
+        else put('head', new THREE.TorusGeometry(0.0075, 0.0011, 5, 20), at, P.H.x);
+      }
+    } else if (k === 'ring' || k === 'ringR') {
+      const H = SC.HANDS[k === 'ring' ? 1 : 0];
+      const R = SC.P.R;
+      const w = (q) => [0, 1, 2].map((j) => R.o[j] + R.x[j] * q[0] + R.y[j] * q[1] + R.z[j] * q[2]);
+      const W = w(H.W), K0 = w(H.knuck[0]), K1 = w(H.knuck[1]), Km = K0.map((x, j) => (x + K1[j]) / 2);
+      const along = Km.map((x, j) => x - W[j]), l = Math.hypot(...along) || 1;
+      const at = Km.map((x, j) => x + (along[j] / l) * 0.018 + (K1[j] - K0[j]) * 0.18);
+      put(k === 'ring' ? 'handL' : 'handR', new THREE.TorusGeometry(0.0095, 0.0019, 6, 20), at, along);
+    }
+  }
+  return out;
+}
+const _jz = new THREE.Vector3(), _ja = new THREE.Vector3();
+
 export class OperatorFigure {
   constructor(A, { zones = true, loadout = 'rifle' } = {}) {
     this.A = A;
@@ -5351,6 +5426,7 @@ export class OperatorFigure {
     this.face = new FaceAnim({ seed: ++FACE_SEED * 7919, eyes: !!A.sailor });
     const FU = opMat.userData.garment;
     if (FU?.uFA) (FU.uFA.value = this.face.A), (FU.uFB.value = this.face.B), (FU.uFG.value = this.face.G);
+    if (FU?.uFL) (FU.uFL.value = this.face.L), (FU.uFM.value = this.face.M); // (its life: PLAN3 ET, ladderStep)
     this.faceLevel = -1;
     this.faceCloseUp = false; // (held in a close-up: everything, whatever the distance)
     this.lookTarget = null; // a world point his eyes (and, part of the way, his head) turn to: setLookAt
@@ -5381,6 +5457,7 @@ export class OperatorFigure {
     const foam = new THREE.Mesh(A.foam, A.black);
     foam.position.set(0.036, -0.059, 0.115);
     hf.add(foam);
+    this.parts.mic = hf; // (the headset's boom mic: with a radio only, setLoadout; PLAN3 ET: a civilian's face had a soldier's mic before it)
     // the drone kit: the quadcopter (in the pack until taken out), goggles, controller
     this.drone = A.drone.clone();
     this.drone.visible = false;
@@ -6719,13 +6796,12 @@ export class OperatorFigure {
    */
   updateFace(dt) {
     const F = this.face;
+    // (his rung of the ladder first: what the face, the skin, the hair and the cloth may have this frame)
+    const R = this.ladderStep();
     let lv = 2;
     if (!this.detail) lv = 0;
-    else if (!this.faceCloseUp && faceView.on) {
-      const e = this.group.matrixWorld.elements;
-      const k = Math.hypot(e[0], e[1], e[2]) || 1;
-      lv = faceLod(Math.hypot(e[12] + e[4] * 1.6 - faceView.x, e[13] + e[5] * 1.6 - faceView.y, e[14] + e[6] * 1.6 - faceView.z) / k, faceView, { now: this.faceLevel });
-    }
+    else if (!this.faceCloseUp && faceView.on) lv = faceLod(R.d, faceView, { now: this.faceLevel });
+    lv = Math.min(lv, R.allows.face);
     this.faceLevel = lv;
     if (lv === 2) faceView.full++;
     else if (lv === 1) faceView.blinking++;
@@ -6737,8 +6813,8 @@ export class OperatorFigure {
     return this;
   }
   /** A line said: his lips move with its text over dur seconds (none: by its length); { text, dur } objects are said once each. */
-  say(text, dur = null) {
-    this.face.speak(text, dur);
+  say(text, dur = null, voice = null) {
+    this.face.speak(text, dur, voice);
     return this;
   }
   /** What he looks at: a world point (THREE.Vector3; kept, so it may move) or null. */
@@ -6747,6 +6823,110 @@ export class OperatorFigure {
     if (!p) this.face.lookAt(null);
     return this;
   }
+  /* ------------------------------------------------------------ the ladder on a figure (PLAN3 ET) */
+
+  /**
+   * His rung of the one ladder for a human (render/people.js RUNG, rungAllows) this frame: CLOSE (among the tier's
+   * closeN nearest within its close reach, people.close: a long lens nearer; held in a close-up: always), NEAR (his full
+   * sculpt), FIGURE (his low meshes). → { rung, d (m from the camera to his head), allows }; kept in this.rung,
+   * this.rungAllows. What each feature reads: the face (updateFace), the hair (hairGroom.js), the cloth (clothFigure.js),
+   * the skin (applyLadder: its uniforms), the jewellery.
+   */
+  ladderStep() {
+    let d = 0, close = true;
+    if (faceView.on) {
+      const e = this.group.matrixWorld.elements;
+      const k = Math.hypot(e[0], e[1], e[2]) || 1;
+      d = Math.hypot(e[12] + e[4] * 1.6 - faceView.x, e[13] + e[5] * 1.6 - faceView.y, e[14] + e[6] * 1.6 - faceView.z) / k;
+      close = this.detail && (this.faceCloseUp ? people.close(this, 0) || true : people.close(this, d / (faceView.zoom || 1), faceView.near));
+    }
+    const rung = !this.detail ? RUNG.FIGURE : close ? RUNG.CLOSE : RUNG.NEAR;
+    // (eyes of his own to move: a seaman's bare head, or anyone drawn bare under clothes by patterns (operator/clothFigure.js:
+    // the bare body's face has the rig's eyes); a soldier's are behind his glasses)
+    const eyes = !!(this.A.sailor || this.cloth?.bare);
+    if (this.face.eyes !== eyes) (this.face.eyes = eyes), (this.face.dirty = true);
+    if (rung !== this.rung || !this.rungAllows || this.rungTier !== LIVE.figureLadder) {
+      this.rung = rung;
+      this.rungTier = LIVE.figureLadder;
+      this.rungAllows = rungAllows(rung, peopleTier());
+    }
+    this.applyLadder();
+    return { rung, d, allows: this.rungAllows };
+  }
+  /** His life besides his pose (operator/faceAnim.js lifeOf: tears, red eyes, flush, a blind eye, freckles, fear's goosebumps; bruises [{ zone, age }]). */
+  setLife(s = {}) {
+    this.face.setLife(s);
+    this.fearGoose = s.goose ?? 0;
+    if (s.bruises) this.bruises = s.bruises;
+    return this;
+  }
+  /**
+   * (ladderStep's) the rung on his material and parts: the skin's (uSkM.z: 1 none, 2 baked colours, 3 the fine detail;
+   * uSkM.w the goosebumps, the close rung only: his chill, sim/bodyWeather.js, or fear), his bruises in the scars' free
+   * slots, his jewellery shown or not.
+   */
+  applyLadder() {
+    const A = this.rungAllows, U = this.mat?.userData;
+    const S = U?.uSkM?.value;
+    if (S) {
+      S[2] = A.skin + 1;
+      const chill = this.bwOwner?.chill ?? 0;
+      const g = Math.max(Math.min(1, Math.max(0, (chill - 0.25) / 0.45)), this.fearGoose ?? 0);
+      S[3] = A.skin >= 2 ? g : 0;
+      this.goose = S[3];
+    }
+    if (this.bruises !== this.bruisesShown || (S && this.bruiseSlots && S[0] !== this.bruiseSlots)) this.showBruises();
+    const jk = this.looks?.jewellery ?? null;
+    if (jk !== this.jewelKey) this.setJewellery(jk);
+    if (this.jewels && this.jewels.visible !== A.jewel) this.jewels.visible = A.jewel;
+  }
+  /** His bruises (this.bruises [{ zone: head, torso, armL, armR, legL, legR, age 0 fresh .. 1 old }]) in the scars' slots left free (skinShader.js: a width < 0). */
+  showBruises() {
+    this.bruisesShown = this.bruises;
+    const U = this.mat?.userData;
+    if (!U?.uScA) return;
+    const a = U.uScA.value, b = U.uScB.value, S = U.uSkM.value;
+    // (the scars sculptLayers.js put: the slots with a width > 0 from the start)
+    let n = 0;
+    while (n < 4 && a[n * 4 + 3] > 0) n++;
+    for (let i = n; i < 4; i++) a.fill(0, i * 4, i * 4 + 4), b.fill(0, i * 4, i * 4 + 4);
+    for (const B of (this.bruises ?? []).slice(0, 4 - n)) {
+      const P = BRUISE_AT[B.zone];
+      if (!P) continue;
+      a.set([P[0], P[1], P[2], -(P[3] * (B.size ?? 1))], n * 4);
+      b.set([P[0], P[1] + 0.001, P[2], Math.max(0, Math.min(1, B.age ?? 0))], n * 4);
+      n++;
+    }
+    S[0] = n;
+    this.bruiseSlots = n;
+  }
+  /**
+   * His jewellery and small kit (his looks' jewellery: a list of 'necklace', 'earrings', 'ring', 'ringR', 'studs', 'chain'),
+   * on his bones; drawn at the close rung only (applyLadder), its silhouette nothing. One group of a few small meshes.
+   */
+  setJewellery(list = null) {
+    this.jewelKey = list;
+    if (this.jewels) {
+      for (const m of this.jewels.userData.parts) m.parent?.remove(m);
+      this.jewels = null;
+    }
+    const L = Array.isArray(list) ? list : typeof list === 'string' ? list.split(/[ ,]+/) : [];
+    if (!L.length) return this;
+    const parts = jewelMeshes(L, this.looks?.metal === 'silver' ? 'silver' : 'gold');
+    const J = { visible: true, userData: { parts: [] } };
+    for (const { bone, mesh } of parts) {
+      const b = this.bones[bone];
+      if (!b) continue;
+      mesh.position.sub(REST[bone]);
+      b.add(mesh);
+      J.userData.parts.push(mesh);
+    }
+    // (shown and hidden together)
+    Object.defineProperty(J, 'visible', { get: () => J.userData.parts[0]?.visible ?? false, set: (v) => J.userData.parts.forEach((m) => (m.visible = v)) });
+    this.jewels = J;
+    return this;
+  }
+
   /** (update's: the head eased part of the way to lookTarget, the rest given to the eyes) */
   turnHead(dt, bend) {
     const T = this.headTurn;
@@ -7638,6 +7818,7 @@ export class OperatorFigure {
     // the radio: the pack's antenna for a handheld set; a manpack: the set on the pack and a long whip
     const ant = pack.children.find((m) => m.geometry === this.A.antenna);
     if (ant) ant.visible = k.radio !== 'none';
+    if (this.parts.mic) this.parts.mic.visible = k.radio !== 'none';
     flags.antenna = k.radio !== 'none' && flags.pack;
     flags.manpack = show('manpack', k.radio === 'manpack', () => {
       const g = new THREE.Group();
@@ -7744,6 +7925,7 @@ export class OperatorFigure {
       return m;
     });
     if (this.torchBelt) this.torchBelt.visible = !!k.torch;
+    if (k.torch === false) this.hasTorch = false; // (PLAN3 ET: a civilian's belt had the soldier's torch on it, holdTorch shows it by hasTorch)
     flags.torch = !!k.torch;
     if (this.parts.knife && this.parts.knife.parent === this.bones.thighR) this.parts.knife.visible = !!k.knife;
     flags.knife = !!k.knife;

@@ -51,7 +51,12 @@ const SKIN = { light: [0.86, 0.69, 0.58], medium: [0.74, 0.55, 0.42], tan: [0.6,
  * bare calves and feet; a round hat with its brim; a cocked hat (tri); a coat's skirts; stockings
  * (the calves white under knee breeches). sit and climb: the pose (set by add).
  */
-export const FIG_FLAG = { shield: 1, hood: 2, sit: 4, climb: 8, bare: 16, brim: 32, tri: 64, coat: 128, stock: 256, astride: 512 };
+export const FIG_FLAG = { shield: 1, hood: 2, sit: 4, climb: 8, bare: 16, brim: 32, tri: 64, coat: 128, stock: 256, astride: 512, weapon: 1024 };
+/**
+ * Whether a person's crowd figure carries his weapon (PLAN3 ET, the ladder: the silhouette kept at every rung): armed by
+ * his loadout or his kit's primary, or an archetype that fights with a blade (a knight, a samurai).
+ */
+export const armedLook = (o, id) => (o.loadout != null && o.loadout !== 'unarmed' && o.loadout !== 'none' && !o.civilian) || (o.kit?.primary != null && o.kit.primary !== 'none') || id === 'knight' || id === 'samurai';
 
 /**
  * The look of a person (a city resident, a crowd agent, a world.enemies record): linear colours
@@ -67,7 +72,7 @@ export function figureLook(o) {
   const skin = lin(SKIN[L?.skin] ?? SKIN.medium);
   const hair = L?.hair === 'none' ? skin : L?.hairColour ? hex(L.hairColour) : lin([0.16, 0.11, 0.07]);
   const dark = (c, k) => lin(c.map((v) => v * k));
-  let flags = o.shield ? FIG_FLAG.shield : 0;
+  let flags = (o.shield ? FIG_FLAG.shield : 0) | (armedLook(o, id) ? FIG_FLAG.weapon : 0);
   if (id === 'police') return { cloth: lin([0.82, 0.92, 0.12]), legs: lin([0.06, 0.08, 0.18]), skin, head: lin([0.06, 0.08, 0.18]), flags };
   if (id === 'riotPolice') return { cloth: lin([0.05, 0.06, 0.1]), legs: lin([0.05, 0.06, 0.1]), skin, head: lin([0.05, 0.06, 0.1]), flags: flags | FIG_FLAG.shield };
   if (id === 'rioter') return { cloth: lin(cloth), legs: dark(cloth, 0.7), skin: lin([0.08, 0.08, 0.09]), head: lin(cloth), flags: flags | FIG_FLAG.hood };
@@ -180,6 +185,8 @@ function personGeometry(sailor) {
     P(ball(0.017, 4, 2), arm, 2, s * 0.222, 0.825, 0.045); // its thumb
   }
   if (!sailor) P(new THREE.BoxGeometry(0.55, 0.95, 0.03), 5, 4, 0.12, 1.0, 0.36); // the shield (on the left arm, in front)
+  // his weapon slung across his back, its end over his right shoulder (a rifle, a sword, a spear: the silhouette far off; PLAN3 ET)
+  if (!sailor) P(new THREE.BoxGeometry(0.03, 1.0, 0.04).rotateZ(0.62), 10, 5, -0.02, 1.2, -0.17);
   const g = mergeGeometries(parts);
   for (const p of parts) p.dispose();
   return g;
@@ -414,7 +421,8 @@ if (aPart > 4.5 && aPart < 5.5 && crowdFlag(1.0) < 0.5) transformed *= 0.0;
 if (aPart > 5.5 && aPart < 6.5 && crowdFlag(2.0) > 0.5) transformed = vec3(0.0, 1.62, -0.01) + (transformed - vec3(0.0, 1.62, -0.01)) * vec3(1.3, 1.45, 1.3);
 if (aPart > 6.5 && aPart < 7.5 && crowdFlag(32.0) < 0.5) transformed *= 0.0;
 if (aPart > 7.5 && aPart < 8.5 && crowdFlag(64.0) < 0.5) transformed *= 0.0;
-if (aPart > 8.5 && crowdFlag(128.0) < 0.5) transformed *= 0.0;
+if (aPart > 8.5 && aPart < 9.5 && crowdFlag(128.0) < 0.5) transformed *= 0.0;
+if (aPart > 9.5 && crowdFlag(1024.0) < 0.5) transformed *= 0.0;
 transformed.y -= cSw.y;
 transformed = crowdRot(cSw.x) * transformed;
 transformed.y += cSw.y;`;

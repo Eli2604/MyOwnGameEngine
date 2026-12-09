@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { P as RIG_P, REST as RIG_REST, BI as RIG_BI, MGRAB as RIG_MGRAB } from '../operator/rig.js';
 import { attachGroup } from '../operator/attachMeshes.js';
 import { mat } from '../render/materials.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 /**
  * Your arms and weapon in first person (walk/walk.js updateGun builds the gun; this fits what is on
@@ -243,6 +244,17 @@ export const TRIGGER = { rifle: [0.329, -0.046, 0], pistol: [0.318, -0.04, 0] };
 const FOREGRIP_BOX = [[0.53, 0.59], [-0.1, 0.005], [-0.03, 0.03]];
 /** How far the pistol is raised in the viewmodel: its sights (rifle-local y 0.034) onto the line of sight. */
 export const PISTOL_LIFT = VM_ORIGIN[1] - 0.034;
+/**
+ * The pistol in one hand at the hip, both when aimed (PLAN3 ET; the round-3 check: a pistol held with the rifle's two-handed
+ * grip): the left hand's offset (rifle-local) from its cupped place round the right, by how far he aims (aim 0 the hip, 1
+ * the eye): at the hip down and away out of view (the arm by his side), brought up to cup the grip as he raises it.
+ */
+export const PISTOL_SUPPORT = { hip: [-0.12, -0.42, -0.16], from: 0.15, to: 0.75 };
+export function supportOffset(kind, aim = 1) {
+  if (kind !== 'pistol') return [0, 0, 0];
+  const S = PISTOL_SUPPORT, k = 1 - smooth(S.from, S.to, aim);
+  return [S.hip[0] * k, S.hip[1] * k, S.hip[2] * k];
+}
 /** Where the viewmodel's origin sits before the eye (walk.js updateGun): at the hip and aimed, rifles and the pistol (out at arm's length). */
 export const VM_HOLD = { rifle: { hip: [0.12, -0.085, -0.5], eye: [0, 0, -0.27] }, pistol: { hip: [0.09, -0.13, -0.47], eye: [0, 0, -0.5] } };
 
@@ -359,10 +371,17 @@ function pistolParts() {
     out.push({ geo: g, bone: 0, id, own: true });
   };
   const box = (w, h, d, x, y, z, id, rz = 0) => put(new THREE.BoxGeometry(w, h, d).rotateZ(rz).translate(x, y, z), id);
-  // the slide, its top narrower, the serrations at its back, the ejection port, the bore
-  box(0.19, 0.026, 0.026, 0.335, 0.007, 0, ID_METAL);
-  box(0.19, 0.008, 0.02, 0.335, 0.022, 0, ID_METAL);
+  // (PLAN3 ET: its big blocks with rounded edges, as a machined slide and a moulded frame are, not a box's hard ones)
+  const rbox = (w, h, d, x, y, z, id, rz = 0, r = 0.003) => put(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.2, h / 2.2, d / 2.2)).rotateZ(rz).translate(x, y, z), id);
+  // the slide, its top narrower, the serrations at its back and front, the ejection port, the bore
+  rbox(0.19, 0.026, 0.026, 0.335, 0.007, 0, ID_METAL, 0, 0.0035);
+  rbox(0.19, 0.009, 0.02, 0.335, 0.021, 0, ID_METAL, 0, 0.003);
   for (let k = 0; k < 6; k++) box(0.0025, 0.022, 0.0275, 0.248 + k * 0.006, 0.008, 0, ID_METAL);
+  for (let k = 0; k < 4; k++) box(0.002, 0.016, 0.0272, 0.392 + k * 0.005, 0.006, 0, ID_METAL);
+  // the slide stop, the takedown lever (his thumb's side), the magazine release behind the trigger guard
+  rbox(0.03, 0.004, 0.003, 0.33, -0.009, 0.0135, ID_METAL, 0, 0.0012);
+  rbox(0.008, 0.006, 0.003, 0.365, -0.012, 0.0135, ID_METAL, 0, 0.0012);
+  rbox(0.007, 0.009, 0.004, 0.296, -0.03, 0.013, ID_POLY, 0, 0.0015);
   box(0.04, 0.004, 0.0205, 0.36, 0.026, 0.001, ID_POLY);
   put(new THREE.CylinderGeometry(0.0055, 0.0055, 0.004, 12).rotateZ(-Math.PI / 2).translate(0.4305, 0.009, 0), ID_POLY);
   // the sights: a notch at the back (two posts on a base), a post at the front
@@ -370,17 +389,23 @@ function pistolParts() {
   box(0.008, 0.006, 0.006, 0.246, 0.033, 0.008, ID_METAL);
   box(0.008, 0.006, 0.006, 0.246, 0.033, -0.008, ID_METAL);
   box(0.005, 0.01, 0.004, 0.418, 0.031, 0, ID_METAL);
-  // the frame and its dust cover (a rail's slot under it), the trigger guard, the trigger
-  box(0.15, 0.02, 0.024, 0.35, -0.016, 0, ID_POLY);
+  // the frame and its dust cover (a rail's three slots under it), the trigger guard, the trigger
+  rbox(0.15, 0.02, 0.024, 0.35, -0.016, 0, ID_POLY, 0, 0.004);
   box(0.06, 0.004, 0.026, 0.385, -0.026, 0, ID_POLY);
+  for (let k = 0; k < 3; k++) box(0.004, 0.003, 0.027, 0.37 + k * 0.012, -0.0285, 0, ID_POLY);
   box(0.055, 0.02, 0.024, 0.3, -0.028, 0, ID_POLY);
   box(0.006, 0.03, 0.012, 0.347, -0.04, 0, ID_POLY, -0.35);
   box(0.052, 0.006, 0.012, 0.318, -0.054, 0, ID_POLY);
   box(0.005, 0.02, 0.006, 0.318, -0.036, 0, ID_METAL, 0.25);
-  // the grip (raked back), its beavertail over the web of the hand, the magazine's base plate
-  box(0.034, 0.105, 0.03, 0.276, -0.075, 0, ID_POLY, -0.35);
-  box(0.024, 0.01, 0.026, 0.245, -0.008, 0, ID_POLY, 0.3);
-  box(0.038, 0.008, 0.032, 0.257, -0.127, 0, ID_METAL, -0.35);
+  // the grip (raked back, rounded), its beavertail over the web of the hand, the front strap's finger grooves, the
+  // magazine's base plate
+  rbox(0.034, 0.105, 0.03, 0.276, -0.075, 0, ID_POLY, -0.35, 0.007);
+  rbox(0.024, 0.01, 0.026, 0.245, -0.008, 0, ID_POLY, 0.3, 0.004);
+  for (let k = 0; k < 3; k++) {
+    const t = 0.25 + k * 0.25, gx = 0.276 + 0.017 * Math.cos(0.35) - (t - 0.5) * 0.105 * Math.sin(0.35), gy = -0.075 + (0.5 - t) * 0.105 * Math.cos(0.35) - 0.017 * Math.sin(0.35);
+    put(new THREE.CylinderGeometry(0.004, 0.004, 0.028, 8).rotateX(Math.PI / 2).translate(gx + 0.002, gy, 0), ID_POLY);
+  }
+  rbox(0.038, 0.008, 0.032, 0.257, -0.127, 0, ID_METAL, -0.35, 0.002);
   return out;
 }
 /** A copy of a geometry moved (by a matrix, then an offset: weapon-bone or magazine space into figure space). */

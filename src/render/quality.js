@@ -166,7 +166,12 @@ export const FX_TIERS = {
  *                     envFar: m within which the sky's map shows in it (past it: plain grey)
  *   passFluid         a wall made fluid (render/passThrough.js; PLAN3 ER): seg its faces' grid cells a metre, rings and
  *                     dents of the sim's (sim/passThrough.js) moving them at most, sheen the slow light running over it (0: none)
- *   filmLooks         the film looks, drawn styles and lens effects (cinema/filmStyles.js FILM_LOOK_TIERS,
+ *   figureLadder      a human's level-of-detail ladder (render/people.js ladderOf; PLAN3 ET): closeN how many figures at once
+ *                     get the close rung (within faceNear: the live face, the skin's fine detail, goosebumps, jewellery,
+ *                     the hair's strands, the live cloth), skin the most of the skin's detail there (2 pores, goosebumps
+ *                     and freckles in relief, 1 colours only), jewel: jewellery and small kit drawn at the close rung; vmFull:
+ *                     your first-person hands sculpted at the finest level ('full': the fingers on the grip and trigger)
+ *   filmLooks        the film looks, drawn styles and lens effects (cinema/filmStyles.js FILM_LOOK_TIERS,
  *                     render/cinePost.js): the style passes, the depth for outlines, the depth of field's samples,
  *                     the motion blur's kind, how many lights flare, the split screen's resolution
  */
@@ -276,6 +281,15 @@ export const TIER_SECTIONS = {
     medium: { seg: 16, rings: 6, dents: 3, sheen: 1 },
     low: { seg: 10, rings: 4, dents: 2, sheen: 0 },
     lowest: { seg: 6, rings: 2, dents: 1, sheen: 0 },
+  },
+  figureLadder: {
+    // (the close rung's reach is faceNear; its cost per figure: the face's twelve-plus-eight numbers a frame, the skin's
+    // relief a few noise taps a pixel, the strands and live cloth the tier's own; the budget holds them to the nearest few)
+    ultra: { closeN: 8, skin: 2, jewel: 1, vmFull: 1 },
+    high: { closeN: 5, skin: 2, jewel: 1, vmFull: 1 },
+    medium: { closeN: 3, skin: 2, jewel: 1, vmFull: 0 },
+    low: { closeN: 2, skin: 1, jewel: 1, vmFull: 0 },
+    lowest: { closeN: 1, skin: 1, jewel: 0, vmFull: 0 },
   },
   filmLooks: FILM_LOOK_TIERS,
 };
@@ -472,7 +486,7 @@ export const startLevel = (cls) => (cls === 'discrete' ? AUTO_BEST : AUTO_BEST +
  * (medium's), so node (the tests) and a page before its first setQuality see what they always did.
  */
 export const LIVE = Object.fromEntries(
-  ['aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'leafShadow', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg', 'hair', 'hairNear', 'cloth', 'clothNear', 'sandHaze', 'puddleWaves'].map((k) => [k, QUALITY_PRESETS.medium[k]]),
+  ['aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'leafShadow', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg', 'hair', 'hairNear', 'cloth', 'clothNear', 'sandHaze', 'puddleWaves', 'faceNear', 'faceFar', 'figureLadder'].map((k) => [k, QUALITY_PRESETS.medium[k]]),
 );
 /** Copy the preset's audit fields into LIVE. */
 export function applyLive(P) {

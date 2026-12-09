@@ -13,7 +13,8 @@ import { seatNear } from '../sim/acts.js';
 import { alarmNear, pressAlarm, lampNear, pressLamp } from '../sim/alarms.js';
 import { gravityAt } from '../sim/gravity.js';
 import { rustleOf } from '../sim/foliage.js';
-import { loadOperatorAssets, OperatorFigure, operatorStub } from '../operator/rig.js';
+import { loadOperatorAssets, OperatorFigure, operatorStub, loadViewModelAssets } from '../operator/rig.js';
+import { LIVE as QUALITY_LIVE } from '../render/quality.js';
 import { canTakedown } from '../ai/takedown.js';
 import * as THREE from 'three';
 import { defaultSpawn, spawnFloor } from '../sim/createSimulation.js';
@@ -76,7 +77,7 @@ import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, leave
 import { SubHelm } from './subHelm.js';
 import { PlayerArms, glRange } from './arms.js';
 import { ScopeView } from './scopeView.js';
-import { fitViewModel, buildViewModel, reloadPose, deltaToVM, VIEWMODEL_LAYER } from './viewModel.js';
+import { fitViewModel, buildViewModel, reloadPose, deltaToVM, VIEWMODEL_LAYER, supportOffset } from './viewModel.js';
 import { makeOperatorMaterial } from '../operator/shader.js';
 import { nextView } from './viewMode.js';
 import { pickFollowable, startFollow, stepFollow, followables, reframe } from '../cinema/followCam.js';
@@ -1543,7 +1544,9 @@ export class Walkthrough {
     let rl = RL ? Math.sin(Math.min(1, rt / RL.plan.total) * Math.PI) : 0;
     if (vm) {
       const R = reloadPose(RL?.plan ?? null, rt);
-      vm.bones.left.position.set(...deltaToVM(R.hand));
+      // (a pistol in one hand at the hip, both raised to the eye: viewModel.js supportOffset, PLAN3 ET)
+      const so = supportOffset(vm.kind, a);
+      vm.bones.left.position.set(...deltaToVM([R.hand[0] + so[0], R.hand[1] + so[1], R.hand[2] + so[2]]));
       vm.bones.mag.position.set(...deltaToVM(R.mag));
       vm.bones.mag.scale.setScalar(vm.hasMag && R.shown ? 1 : 1e-4);
       rl = 0;
@@ -1577,9 +1580,16 @@ export class Walkthrough {
       this.vmMat = makeOperatorMaterial();
       this.vmMat.userData.standColor = ME_STAND; // (while its program compiles: render/asyncCompile.js)
     }
+    // (the ladder's top rung for your arms, PLAN3 ET: on a tier that allows it, the hands, sleeves and rifle sculpted at the
+    // finest level, operator/rig.js loadViewModelAssets; built again once they are in)
+    if (QUALITY_LIVE.figureLadder?.vmFull && !this.vmAssetsP && this.opAssets)
+      this.vmAssetsP = loadViewModelAssets(this.opAssets).then((F) => {
+        this.vmAssets = F;
+        if (this.gun) this.gun.userData.vmKey = null;
+      }, () => {});
     let vm = null;
     try {
-      vm = buildViewModel(this.opAssets, { kind: A.gun.kind, attach: A.gun.attach ?? {}, mat: this.vmMat });
+      vm = buildViewModel((QUALITY_LIVE.figureLadder?.vmFull && this.vmAssets) || this.opAssets, { kind: A.gun.kind, attach: A.gun.attach ?? {}, mat: this.vmMat });
     } catch (err) {
       console.warn('the viewmodel was not built:', err);
     }
