@@ -160,12 +160,18 @@ export function parseRoute(text) {
   return out.length ? out : null;
 }
 
-/** Is the waypoint it is on its way to an attack on what is built there (charge, sweep, burn: ai/dragonWalls.js)? */
+/**
+ * Is it on an attack its route orders (ai/dragonWalls.js): the waypoint it is on its way to, or one
+ * still to come this round, a charge, a sweep or a burn? (The walk between two of them is part of it.)
+ */
 function attackLeg(d) {
   const R = d.routePts;
   if (!R?.length) return false;
-  const a = R[(((d.leg ?? 0) % R.length) + R.length) % R.length].acts;
-  return a.has('charge') || a.has('sweep') || a.has('burn');
+  for (let n = (((d.leg ?? 0) % R.length) + R.length) % R.length; n < R.length; n++) {
+    const a = R[n].acts;
+    if (a.has('charge') || a.has('sweep') || a.has('burn')) return true;
+  }
+  return false;
 }
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
