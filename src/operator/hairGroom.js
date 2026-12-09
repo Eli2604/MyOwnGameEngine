@@ -698,7 +698,8 @@ export class HairRig {
   /** Each frame: the level of detail, the spring of the wind and his motion, the weather from his head's mask. */
   update(dt) {
     if (!this.shells) return;
-    const L = hairLod(LIVE.hair ?? 1, this.distance(), LIVE.hairNear ?? 3);
+    // (capped by his rung of the ladder, render/people.js rungAllows: the strands at the close rung only, shells near, painted past)
+    const L = hairLod(Math.min(LIVE.hair ?? 1, this.fig.rungAllows?.hair ?? 3), this.distance(), LIVE.hairNear ?? 3);
     if (!this.lodNow || this.lodNow.mode !== L.mode || this.lodNow.shells !== L.shells) {
       this.lodNow = L;
       for (const m of this.shells) {

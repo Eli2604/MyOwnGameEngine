@@ -402,7 +402,8 @@ export class ClothRig {
     }
     // not yet bare: his old painted clothes, no garments; far (his low meshes, render/people.js level 1): the painted
     // clothes and his loose garments baked over them ('far': a robe stays a robe, it was the outfit's low-poly cone)
-    const L = clothLod(LIVE.cloth ?? 1, this.distance(), LIVE.clothNear ?? 4);
+    // (capped by his rung of the ladder, render/people.js rungAllows: simulated at the close rung only, skinned past it)
+    const L = clothLod(Math.min(LIVE.cloth ?? 1, fig.rungAllows?.cloth ?? 3), this.distance(), LIVE.clothNear ?? 4);
     const mode = !bare || !this.on ? 'painted' : !fig.detail ? (this.items.some((it) => LOOSE.has(it.g.t)) ? 'far' : 'painted') : L.mode;
     if (mode !== this.mode) {
       this.mode = mode;

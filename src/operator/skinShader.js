@@ -128,10 +128,26 @@ void skinDetail(vec3 p){
  // age: blotches, a fine crepe, a drier skin
  if(uSkL.z>0.){float a=uSkL.z;float sp=smoothstep(.62,.8,vQ(p*90.,90.));sc=mix(sc,sc*vec3(.82,.7,.58),sp*a*.45);
   sh+=.00005*a*vQ(vec3(p.x*900.,p.y*260.,p.z*900.),900.);sr=mix(sr,.68,a*.4);}
- // scars: a pale, raised, glossier line
+ // scars: a pale, raised, glossier line (in relief at the ladder's close rung only: uSkM.z, PLAN3 ET); a bruise (its
+ // width < 0: its radius, PLAN3 ET): a soft blotch, dark red-purple fresh, yellowing green as it ages (uScB.w), a little swollen
+ float rl=uSkM.z<.5||uSkM.z>2.5?1.:0.;
  for(int i=0;i<4;i++){if(float(i)>=uSkM.x)break;vec3 a=uScA[i].xyz,b=uScB[i].xyz,ab=b-a;
-  float h=clamp(dot(p-a,ab)/max(dot(ab,ab),1e-8),0.,1.);float d=length(p-a-ab*h);float w=max(uScA[i].w,.001);
-  float s=1.-smoothstep(w*.45,w,d);sc=mix(sc,sc*vec3(1.16,.9,.88),s*.75);sh+=.0005*s*(1.-d/w);sr=mix(sr,.32,s);}
+  float h=clamp(dot(p-a,ab)/max(dot(ab,ab),1e-8),0.,1.);float d=length(p-a-ab*h);
+  if(uScA[i].w<0.){float R=-uScA[i].w;float bz=(1.-smoothstep(R*.25,R,d))*(.65+.35*vQ(p*240.,240.));float ag=uScB[i].w;
+   vec3 bc=mix(mix(vec3(.5,.2,.32),vec3(.42,.3,.45),smoothstep(0.,.35,ag)),vec3(.86,.8,.46),smoothstep(.45,1.,ag));
+   sc=mix(sc,sc*bc,bz*.75);sh+=.0004*bz*(1.-ag)*rl;continue;}
+  float w=max(uScA[i].w,.001);
+  float s=1.-smoothstep(w*.45,w,d);sc=mix(sc,sc*vec3(1.16,.9,.88),s*.75);sh+=.0005*s*(1.-d/w)*rl;sr=mix(sr,.32,s);}
+}
+// (PLAN3 ET, the skin's life at the ladder's close rung: goosebumps (uSkM.w: cold, sim/bodyWeather.js chill, or fear) on the
+// trunk, arms and legs: the follicles raised in small bumps, the skin paler and bluish, the fine hairs up (a little fuzz in the
+// sheen); freckles (uFM.w, his looks') on the shoulders, the upper back and chest, the arms)
+void skinLife(vec3 p,bool face){
+ float rg=vG.x;bool body=rg<2.5&&!face;
+ if(uSkM.w>0.&&body&&uSkM.z>2.5){float g=uSkM.w;float gb=smoothstep(.6,.82,vQ(p*1150.,1150.));
+  sh+=.00006*gb*g;sc*=1.-.05*g*gb;sc=mix(sc,sc*vec3(.9,.94,1.04),.55*g);sSheen+=vec3(.05,.045,.04)*g;}
+ if(uFM.w>0.&&uSkM.z!=1.&&body){float fz=smoothstep(1.05,1.35,p.y)+(rg>.5&&rg<1.5?.7:0.);float fr=smoothstep(.68,.8,vQ(p*700.,700.))*min(fz,1.);
+  sc=mix(sc,sc*vec3(.74,.56,.44),fr*uFM.w*.8);}
 }
 // (the weather's region of the body: sculptLayers.js WX_REGIONS)
 int wxRegion(vec3 p){
@@ -171,6 +187,6 @@ void wxSurf(vec3 p,int id,float up){
 `;
 /** In GARMENT_FRAG, before the skin is drawn: the sculpt view (his clothes as skin); after: its detail. */
 export const SKIN_VIEW = ' if(uSkL.w>.5&&(id==0||id==17||id==18||id==9||id==12||id==4||id==15))gSkin=true;';
-export const SKIN_AFTER = ' if(gSkin&&(uSkL.x+uSkL.y+uSkL.z+uSkM.x)>0.)skinDetail(p);' +
+export const SKIN_AFTER = ' if(gSkin&&(uSkL.x+uSkL.y+uSkL.z+uSkM.x)>0.)skinDetail(p);' + ' if(gSkin&&(uSkM.w>0.||uFM.w>0.))skinLife(p,gFace);' +
   // (the bare body's briefs, sculpt.js anat: its uv's v how much of them, smooth at their edges)
   ' if(id==1&&vG.x<2.5&&vUV.y>.001){float bf=smoothstep(.35,.65,vUV.y);sc=mix(sc,lin(vec3(.16,.17,.19))*(.9+.15*vA(p,600.)),bf);sr=mix(sr,.85,bf);sh=mix(sh,.00025*vA(p,1500.),bf);sSheen=mix(sSheen,vec3(.08),bf);sEm*=1.-bf;}';

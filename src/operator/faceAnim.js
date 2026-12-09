@@ -151,6 +151,13 @@ export const EXPRESSIONS = {
   anger: { jaw: 0.08, wide: 0.1, lipUp: 0.5, corner: -0.55, browIn: -1, browOut: 0.25, lid: 0.1, squint: 0.4 },
   shout: { jaw: 0.9, wide: 0.2, lipUp: 0.6, corner: -0.1, browIn: -0.5, browOut: 0.3, lid: -0.2, squint: 0.2 },
   dead: { jaw: 0.42, wide: 0, lipUp: 0, corner: -0.1, browIn: 0, browOut: 0, lid: 0.55, squint: 0 },
+  // (PLAN3 ET, the face's muscles: joy the zygomaticus pulling the corners up and back and the orbicularis raising
+  // the cheeks under the eyes (a true smile's squint); surprise the frontalis raising the brows, the lids wide, the
+  // jaw dropped; disgust the levator labii raising the upper lip and wrinkling the nose, the corners down, the brows
+  // drawn down; their nostrils and flush in FACE_LIFE)
+  joy: { jaw: 0.12, wide: 0.55, lipUp: 0.25, corner: 1, browIn: 0.15, browOut: 0.2, lid: 0.18, squint: 0.75 },
+  surprise: { jaw: 0.55, wide: -0.2, lipUp: 0.1, corner: 0, browIn: 1, browOut: 1, lid: -1, squint: 0 },
+  disgust: { jaw: 0.08, wide: 0.2, lipUp: 1, corner: -0.6, browIn: -0.8, browOut: -0.3, lid: 0.25, squint: 0.7 },
   // (the great apes' and the monkeys' own: render/apeFace.js) the threat: the lips drawn back off
   // bared teeth, the brows down; the pant-hoot: the lips pushed out in a funnel; alert: brows up,
   // eyes wide; content (grooming, being groomed): the lids heavy
@@ -168,13 +175,88 @@ const EKEYS = ['jaw', 'wide', 'lipUp', 'corner', 'browIn', 'browOut', 'lid', 'sq
  */
 export function expressionOf(s = {}) {
   if (s.dead) return 'dead';
+  // (one the scene or a script sets: e.expression)
+  if (s.expression && EXPRESSIONS[s.expression]) return s.expression;
   if (s.hurt) return 'pain';
   if (s.shouting) return 'shout';
   if (s.suppressed || s.afraid) return 'fear';
+  if (s.surprised) return 'surprise';
+  if (s.disgusted) return 'disgust';
   if (s.angry) return 'anger';
   if (s.firing || s.straining) return 'strain';
+  if (s.joy) return 'joy';
   return 'calm';
 }
+
+/**
+ * What the face does besides its pose (PLAN3 ET): per expression the nostrils' flare (effort, anger, fear, disgust's
+ * wrinkle) and the flush of the cheeks (effort, anger, a shout, joy); 0..1.
+ */
+export const FACE_LIFE = {
+  calm: { flare: 0, flush: 0 }, strain: { flare: 0.7, flush: 0.5 }, fear: { flare: 0.55, flush: -0.3 }, pain: { flare: 0.5, flush: 0.2 },
+  anger: { flare: 0.8, flush: 0.6 }, shout: { flare: 0.6, flush: 0.5 }, dead: { flare: 0, flush: -0.5 }, joy: { flare: 0.15, flush: 0.35 },
+  surprise: { flare: 0.3, flush: 0 }, disgust: { flare: 0.9, flush: 0.1 },
+};
+
+/**
+ * The life in a face besides its pose, off the agent (PLAN3 ET; FaceAnim.setLife): { tears (0..1: crying, tear
+ * gas, smoke or grit in the eyes), red (the eyes reddened: the same, a blow to the head, strain), flush (effort and
+ * heat: his body's warmth, sim/bodyWeather.js heat), blindL, blindR (an eye blind: 1 clouded, 2 scarred; his looks'
+ * blindEye 'left', 'right', 'both', blindKind), freckles (his looks', 0..1), goose (0..1: fear; the cold is the
+ * body's weather's: operator/rig.js) }.
+ */
+export function lifeOf(e, time = 0) {
+  if (!e) return {};
+  const recent = (t, d) => t != null && time - t >= 0 && time - t < d;
+  const gas = Math.max(0, Math.min(1, ((e.gasK ?? 1) - 1) / 1.5));
+  const grit = Math.max(0, Math.min(1, e.dull?.eyes ?? e.senses?.eyes ?? 0));
+  const smoke = Math.max(0, Math.min(1, e.smokeEyes ?? 0));
+  const crying = e.crying ? 1 : e.mood === 'sad' ? 0.6 : 0;
+  const eyes = Math.max(gas, grit * 0.8, smoke * 0.7);
+  const L = e.looks ?? {};
+  const side = L.blindEye ?? null, kind = L.blindKind === 'scarred' ? 2 : 1;
+  const heat = e.bw?.heat ?? e.weather?.heat ?? 0;
+  const afraid = !!(e.suppressed || e.pinned || e.panic || e.fear || e.state === 'flee' || e.expression === 'fear');
+  return {
+    tears: Math.max(crying, eyes),
+    red: Math.max(eyes, crying * 0.8, recent(e.lastHitT, 6) && (e.wounds?.head ?? 0) > 0 ? 0.7 : 0, e.redEyes ?? 0),
+    flush: Math.max(0, Math.min(1, (heat - 0.35) * 1.6)),
+    blindL: side === 'left' || side === 'both' ? kind : 0,
+    blindR: side === 'right' || side === 'both' ? kind : 0,
+    freckles: Math.max(0, Math.min(1, L.freckles ?? 0)),
+    goose: afraid ? 0.8 : 0,
+    bruises: bruisesOf(e, time),
+  };
+}
+
+/** sim/wounds.js's zones as the skin's (operator/rig.js BRUISE_AT). */
+const BRUISE_ZONE = { head: 'head', torso: 'torso', chest: 'torso', belly: 'torso', armL: 'armL', armR: 'armR', legL: 'legL', legR: 'legR' };
+/**
+ * His bruises [{ zone, age (0 fresh .. 1 yellowed), size }]: his looks' own (looks.bruises), and one where he was hurt (e.wounds
+ * by zone: sim/wounds.js), fresh from his last hit, yellowing over ten minutes. The same array while nothing changed.
+ */
+export function bruisesOf(e, time = 0) {
+  const W = e.wounds, LB = e.looks?.bruises;
+  let n = LB?.length ?? 0;
+  if (W) for (const z in W) n += W[z] ?? 0;
+  const age = e.lastHitT != null ? Math.min(1, Math.max(0, (time - e.lastHitT) / 600)) : 0.3;
+  const c = e.bruiseCache;
+  if (c && c.n === n && c.LB === LB && Math.abs(c.age - age) < 0.05) return c.list;
+  const list = (LB ?? []).map((b) => (typeof b === 'string' ? { zone: b, age: 0.2 } : b));
+  if (W) for (const z in W) if (W[z] > 0 && BRUISE_ZONE[z]) list.push({ zone: BRUISE_ZONE[z], age, size: Math.min(1.5, 0.8 + 0.2 * W[z]) });
+  e.bruiseCache = { n, LB, age, list };
+  return list;
+}
+
+/**
+ * A vocal sound's mouth (audio/voice.js VOCALS, the sound the synthesiser makes for him: renderVocal): its shapes as
+ * a line the visemes read, and the face it goes with.
+ */
+export const VOCAL_FACE = {
+  shout: { say: 'Haaa!', expr: 'shout' }, scream: { say: 'Aaaaah!', expr: 'fear' }, pain: { say: 'Ah! Uh.', expr: 'pain' },
+  grunt: { say: 'Mm. Uh.', expr: 'strain' }, cough: { say: 'Huh. Kuh. Huh.', expr: 'strain', red: 0.4 }, pant: { say: 'Ha, ha, ha, ha, ha', expr: 'strain' },
+  laugh: { say: 'Ha ha ha ha ha!', expr: 'joy' }, cry: { say: 'Uh, huh, uh, huh', expr: 'pain', tears: 1 }, whistle: { say: 'Woo, ooo', expr: 'calm' },
+};
 
 /**
  * An agent's state for his face, off the simulation's fields (ai/enemies.js, ai/squad.js,
@@ -197,6 +279,12 @@ export function faceStateOf(e, time = 0) {
     straining: !!e.carrying || !!e.dragging || !!e.onRock || /carry|drag|lift|climb|haul|row|push/i.test(anim),
     angry: !!e.melee || e.state === 'attack' || /stab|jab|cross|cut|thrust|guard/i.test(anim),
     talking: !!e.speech,
+    // (PLAN3 ET) startled a moment ago (a bang, a flash, a man appearing: e.startleAt), disgusted (e.disgust), glad
+    // (e.mood 'joy', laughing, cheering, clapping), or the face a scene sets (e.expression)
+    surprised: recent(e.startleAt, 1.4),
+    disgusted: !!e.disgust,
+    joy: e.mood === 'joy' || /laugh|cheer|clap/i.test(anim),
+    expression: e.expression ?? null,
   };
 }
 
@@ -251,6 +339,15 @@ export class FaceAnim {
     this.A = [0, 0, 0, 0];
     this.B = [0, 0, 0, 0];
     this.G = [0, 0, 0, 0];
+    // (PLAN3 ET) the life besides the pose: L (flare, ear, tears, red), M (blindL, blindR, flush, freckles) (garment.js
+    // uFL, uFM); what it eases towards (setLife), a vocal sound's face over the expression (vocal), the ears' twitch
+    this.L = [0, 0, 0, 0];
+    this.M = [0, 0, 0, 0];
+    this.life = { tears: 0, red: 0, flush: 0, blindL: 0, blindR: 0, freckles: 0 };
+    this.vocalExpr = null;
+    this.earAt = 3 + this.rand() * 8;
+    this.earT = -1;
+    this.loud = 1;
     this.level = -1;
     this.expr = 'calm';
     this.cur = { ...EXPRESSIONS.calm };
@@ -278,15 +375,45 @@ export class FaceAnim {
   }
 
   /** A line said from now: its text over dur seconds (none: by its length). An object { text, dur } is said once. */
-  speak(text, dur = null) {
+  speak(text, dur = null, voice = null) {
     if (text && typeof text === 'object') {
       if (text === this.spoken) return this;
       this.spoken = text;
       dur = text.dur ?? null;
+      voice = text.voice ?? voice;
       text = text.text;
     }
+    // (his voice, audio/voice.js: its rate sets the line's pace when no length is given, its loudness the jaw's opening)
+    if (dur == null && voice?.rate) dur = speechDuration(text) / Math.max(0.5, voice.rate);
+    this.loud = voice?.loud ? Math.max(0.75, Math.min(1.3, voice.loud)) : 1;
     this.track = text ? lipTrack(text, dur) : null;
     this.speechT = 0;
+    return this;
+  }
+
+  /**
+   * A vocal sound of his (audio/voice.js VOCALS: shout, scream, pain, grunt, cough, pant, laugh, cry, whistle) over dur s:
+   * its mouth (VOCAL_FACE's shapes through the visemes) and its face for as long; a cough reddens the eyes a little,
+   * crying brings tears.
+   */
+  vocal(kind, dur = 0.8, voice = null) {
+    const V = VOCAL_FACE[kind];
+    if (!V) return this;
+    this.track = lipTrack(V.say, Math.max(0.25, dur));
+    this.speechT = 0;
+    this.loud = voice?.loud ? Math.max(0.75, Math.min(1.3, voice.loud)) : 1;
+    this.vocalExpr = { expr: V.expr, until: this.t + dur + 0.25, red: V.red ?? 0, tears: V.tears ?? 0 };
+    this.dirty = true;
+    return this;
+  }
+
+  /** The life besides the pose (lifeOf's: tears, red, flush, blindL, blindR, freckles; any left out kept). */
+  setLife(s = {}) {
+    for (const k in this.life) if (s[k] != null) this.life[k] = s[k];
+    // (what does not move is written at once: the blind eye and the freckles at any level)
+    this.M[0] = this.life.blindL;
+    this.M[1] = this.life.blindR;
+    this.M[3] = this.life.freckles;
     return this;
   }
   get speaking() {
@@ -314,6 +441,28 @@ export class FaceAnim {
     this.G[2] = E.squint;
     this.G[3] = 0; // (no lashes: faceRig.js lashAt)
     Object.assign(this.cur, E);
+    // (the nostrils and the ears at rest; the tears, the red, the flush as they are: colours, no cost)
+    this.L[0] = this.L[1] = 0;
+    this.L[2] = this.life.tears;
+    this.L[3] = this.life.red;
+    this.M[2] = this.life.flush;
+  }
+
+  /** (update's: the ears' small twitch now and then, a bigger one on a surprise: 0..1) */
+  ear(dt) {
+    if (this.earT < 0) {
+      this.earAt -= dt;
+      if (this.earAt > 0 && this.expr !== 'surprise') return 0;
+      this.earT = 0;
+      this.earAt = 4 + this.rand() * 12;
+    }
+    this.earT += dt;
+    const u = this.earT / 0.35;
+    if (u >= 1) {
+      this.earT = this.expr === 'surprise' ? 0.35 : -1;
+      return this.expr === 'surprise' ? 1 : 0;
+    }
+    return Math.sin(u * Math.PI) * (this.expr === 'surprise' ? 1 : 0.6);
   }
 
   blink(dt) {
@@ -364,10 +513,14 @@ export class FaceAnim {
     }
     this.dirty = false;
     // the expression eased in; a face in pain or under strain is never quite still
-    const E = EXPRESSIONS[this.expr], C = this.cur;
-    const k = Math.min(1, dt * (this.expr === 'pain' || this.expr === 'fear' || this.expr === 'shout' ? 11 : 5));
+    // (a vocal sound's face over his own while it lasts: vocal)
+    const VE = this.vocalExpr && this.t < this.vocalExpr.until && this.expr !== 'dead' ? this.vocalExpr : null;
+    if (this.vocalExpr && !VE) this.vocalExpr = null;
+    const ex = VE ? VE.expr : this.expr;
+    const E = EXPRESSIONS[ex], C = this.cur;
+    const k = Math.min(1, dt * (ex === 'pain' || ex === 'fear' || ex === 'shout' || ex === 'surprise' ? 11 : 5));
     for (const key of EKEYS) C[key] += (E[key] - C[key]) * k;
-    const live = this.expr === 'pain' ? 0.12 : this.expr === 'strain' || this.expr === 'fear' ? 0.06 : 0.015;
+    const live = ex === 'pain' ? 0.12 : ex === 'strain' || ex === 'fear' ? 0.06 : 0.015;
     const wob = Math.sin(this.t * 7.3) * Math.sin(this.t * 2.1 + 1.3) * live;
     // speech over it
     const M = this.mouth;
@@ -378,7 +531,7 @@ export class FaceAnim {
     } else M.on = false;
     const sp = M.on ? 1 : 0;
     const dead = this.expr === 'dead';
-    this.A[0] = Math.max(0, Math.min(1, C.jaw * (sp ? 0.35 : 1) + (sp ? M.jaw : 0) + (dead ? 0 : wob * 0.5)));
+    this.A[0] = Math.max(0, Math.min(1, C.jaw * (sp ? 0.35 : 1) + (sp ? M.jaw * this.loud : 0) + (dead ? 0 : wob * 0.5)));
     this.A[3] = Math.max(-1, Math.min(1, C.wide * (sp ? 0.5 : 1) + (sp ? M.wide : 0)));
     this.B[3] = Math.max(0, Math.min(1, C.lipUp * (sp ? 0.6 : 1) + (sp ? M.lipUp : 0)));
     this.B[2] = C.corner;
@@ -415,6 +568,34 @@ export class FaceAnim {
       const lid = C.lid - this.gaze[1] * 0.6;
       this.A[1] = this.A[2] = Math.max(-0.3, Math.min(1, lid + (1 - lid) * b));
     }
+    // (PLAN3 ET) the nostrils flared by effort, anger, fear and disgust's wrinkle, with each breath of a hard one; the
+    // ears' twitch; tears and red eyes eased (a vocal sound's own on top: a cough, crying); the flush
+    const FL = FACE_LIFE[ex] ?? FACE_LIFE.calm, Lf = this.life;
+    const breath = FL.flare > 0.4 ? 0.15 * Math.sin(this.t * 5.5) : 0;
+    const e = Math.min(1, dt * 4);
+    this.L[0] += (Math.max(0, FL.flare + breath) * (dead ? 0 : 1) - this.L[0]) * Math.min(1, dt * 8);
+    this.L[1] = dead ? 0 : this.ear(dt);
+    this.L[2] += (Math.max(Lf.tears, VE?.tears ?? 0) - this.L[2]) * Math.min(1, dt * 0.8);
+    this.L[3] += (Math.max(Lf.red, VE?.red ?? 0) - this.L[3]) * Math.min(1, dt * 0.5);
+    this.M[2] += (Math.max(-0.5, Math.min(1, Lf.flush + FL.flush)) - this.M[2]) * e;
     return true;
   }
+}
+
+/**
+ * What he attends to, as a world point [x, y, z] his eyes (and, part of the way, his head) turn to (render/enemies.js:
+ * PLAN3 ET, the gaze by perception): what he is told to look at (e.lookAt), his aim's target (e.aimAt), the one he talks
+ * to (e.talkingTo: his head), where he last saw you while he hunts you (e.lastSeen, alerted), where a noise or a light
+ * drew him (e.goal, investigating); else the camera while he speaks (cam), else nothing (his own glances).
+ */
+export function attendOf(e, cam = null, speaking = false) {
+  if (!e) return null;
+  if (e.lookAt) return e.lookAt;
+  const head = (q) => (q?.p ? [q.p[0], q.p[1] + 1.6, q.p[2]] : Array.isArray(q) ? q : null);
+  if (e.aimAt) return head(e.aimAt);
+  if (e.talkingTo && typeof e.talkingTo === 'object') return head(e.talkingTo) ?? cam;
+  if (e.talkingTo || speaking) return cam;
+  if (e.alerted && e.lastSeen) return [e.lastSeen[0], e.lastSeen[1] + 1.5, e.lastSeen[2]];
+  if (e.state === 'investigate' && e.goal) return [e.goal[0], e.goal[1] + 1.2, e.goal[2]];
+  return null;
 }

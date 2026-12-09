@@ -110,6 +110,22 @@ export const DIRT = {
 /** How much of his height the water reaches him at, by how he holds himself (the bind pose's heights over the water's depth). */
 const STANCE_H = { stand: 1, crouch: 0.68, kneel: 0.56, sit: 0.5, prone: 0.12, lying: 0.12, swim: 0.05 };
 
+/**
+ * The chill on his skin (PLAN3 ET; 0..1: goosebumps from ~0.25): the air as it feels on him (T °C less the wind's chill,
+ * ~0.7 °C a m/s to 10 m/s, and up to 6 °C more on wet skin) under ~14 °C, less his body's warmth (heat 0..1), eased
+ * towards it over ~25 s (faster when it rises).
+ */
+export function chillOf(T, wind = 0, wet = 0, heat = 0) {
+  const feel = T - 0.7 * Math.min(10, Math.max(0, wind)) - 6 * clamp01(wet);
+  return clamp01(((14 - feel) / 16) * (1 - 0.85 * clamp01(heat)));
+}
+export function chillStep(c, T, wind, wet, heat, dt) {
+  const want = chillOf(T, wind, wet, heat);
+  return c + (want - c) * Math.min(1, dt / (want > c ? 12 : 30));
+}
+/** How wet his bare skin is, about (the arms and the head: the regions most often bare). */
+const wetSkin = (m) => Math.max(m[R.foreArmL * 4], m[R.foreArmR * 4], m[R.head * 4]);
+
 /** A figure's weather (phase: 0..1, its place in the update's round: staggered). */
 export function createBodyWeather(phase = simRandom()) {
   return {
@@ -120,6 +136,7 @@ export function createBodyWeather(phase = simRandom()) {
     lineWet: 0,
     frost: 0,
     heat: 0,
+    chill: 0,
     lean: [0, 0],
     wind: [0, 0, 0],
     drip: 0,
@@ -239,6 +256,9 @@ export function stepBodyWeather(st, env, act, dt) {
   const want = clamp01(effort * 0.85 + Math.max(0, (T - 21) / 14) + (env.sun ?? 0) / 2500 - Math.max(0, (8 - T) / 40));
   const tau = want > st.heat ? 70 : 200;
   st.heat += (want - st.heat) * Math.min(1, dt / tau);
+  // his chill (PLAN3 ET, the goosebumps: render through operator/rig.js): the air as it feels (the wind's chill, wet skin
+  // colder), less his warmth; eased over half a minute (a gust of cold, a wet arm at once more)
+  st.chill = chillStep(st.chill ?? 0, T, Math.hypot(wind[0], wind[1]), wetSkin(m), st.heat, dt);
   const sweatMake = Math.max(0, st.heat - 0.42) * BW.sweatK * (T < 5 ? 0.5 : 1);
   // snow: settles when it is cold; melts in warmth, sun and his body's heat (skin faster); shaken off running
   const melt = Math.max(0, T - 0.5) * BW.meltK * (1 + (env.sun ?? 0) / 350) + (rain > 0 ? rain * 0.004 * open : 0);

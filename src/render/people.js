@@ -47,10 +47,11 @@ export const CAP_PER_FULL = 6;
 /** The detail distance's hysteresis (×): finer once nearer than detail × (1 − h), coarser past detail × (1 + h). */
 export const DETAIL_HYST = 0.12;
 
-/** The tier's numbers for people (render/quality.js LIVE). */
+/** The tier's numbers for people (render/quality.js LIVE; the ladder's close rung: faceNear and the figureLadder section). */
 export function peopleTier(L = LIVE) {
   const full = L.figFull ?? 4;
-  return { detail: L.figDetail ?? 6, far: L.figFar ?? PEOPLE_FAR.in, full, cap: Math.max(6, Math.round(full * CAP_PER_FULL)), rates: L.animRates ?? [1, 2, 4, 8] };
+  const FL = L.figureLadder ?? {};
+  return { detail: L.figDetail ?? 6, far: L.figFar ?? PEOPLE_FAR.in, full, cap: Math.max(6, Math.round(full * CAP_PER_FULL)), rates: L.animRates ?? [1, 2, 4, 8], close: L.faceNear ?? 5, closeN: FL.closeN ?? 4, skin: FL.skin ?? 2, jewel: FL.jewel ?? 1 };
 }
 
 /** Frames between a person's posings at d m (the tier's animRates by figDetail, figFar, 2 figFar). */
@@ -69,8 +70,14 @@ export class People {
     this.cutDetail = Infinity; // the figFull-th nearest of last frame: nearer may have full detail
     this.cutFull = Infinity; // the cap-th nearest with a far form: nearer may be a full figure
     this.counts = new Map(); // owner → [detail, figure, crowd] of this frame
-    this.last = { frame: 0, cap: 0, detail: 0, figure: 0, crowd: 0, owners: {} };
+    this.last = { frame: 0, cap: 0, detail: 0, figure: 0, crowd: 0, close: 0, owners: {} };
     this.stagger = 0;
+    // the ladder's close rung (close below): the distances asked this frame, who asked, last frame's cut-off, who had it
+    this.closeAsk = [];
+    this.closeWho = new Set();
+    this.closeN = 0;
+    this.cutClose = Infinity;
+    this.closeHad = new WeakSet();
   }
 
   /** A new frame: last frame's asks give this one's cut-offs (called by ask when lod's frame moved or someone is asked twice). */
@@ -92,7 +99,13 @@ export class People {
       figure += c[1];
       crowd += c[2];
     }
-    this.last = { frame: this.frame, cap: T.cap, detail, figure, crowd, owners };
+    this.last = { frame: this.frame, cap: T.cap, detail, figure, crowd, close: this.closeN, owners };
+    // (the close rung: the closeN-th nearest of those asked last frame)
+    const cs = this.closeAsk.sort((a, b) => a - b);
+    this.cutClose = cs.length > T.closeN ? (T.closeN > 0 ? cs[T.closeN - 1] : -1) : Infinity;
+    this.closeAsk = [];
+    this.closeWho.clear();
+    this.closeN = 0;
     this.now.clear();
     this.counts.clear();
     this.frame = frame;
@@ -130,6 +143,29 @@ export class People {
     return lv;
   }
 
+  /**
+   * The ladder's close rung for `who` this frame (operator/rig.js ladderStep: RUNG.CLOSE): within the tier's close
+   * reach (reach, else faceNear m; d as it counts on the reference view: a long lens brings him nearer) and among the closeN
+   * nearest of everyone asked (last frame's cut-off). One that had it keeps it to 12 % past the reach and 10 % past
+   * the cut (no flicker at either edge).
+   */
+  close(who, d, reach = null) {
+    this.roll(null);
+    if (who != null && this.closeWho.has(who)) this.begin();
+    const T = peopleTier();
+    const had = who != null && this.closeHad.has(who);
+    if (!(d < (reach ?? T.close) * (had ? 1 + DETAIL_HYST : 1))) {
+      if (had) this.closeHad.delete(who);
+      return false;
+    }
+    if (who != null) this.closeWho.add(who);
+    this.closeAsk.push(d);
+    const ok = d <= (had ? this.cutClose * 1.1 : this.cutClose);
+    if (who != null) ok ? this.closeHad.add(who) : this.closeHad.delete(who);
+    if (ok) this.closeN++;
+    return ok;
+  }
+
   /** People an owner draws without asking (a city's far crowd: level 2), counted in the stats. */
   count(owner, lv, n = 1) {
     if (lv == null) return;
@@ -159,6 +195,58 @@ export class People {
 
 /** The one the renderers ask. */
 export const people = new People();
+
+/* ---------------------------------------------------------------- the ladder (PLAN3 ET) */
+
+/**
+ * One level-of-detail ladder for a human (docs/TODO.md items 42, 26, 41): the further away, the less of him is drawn
+ * and simulated, rung by rung, each feature by the same rung (no feature with a reach of its own past its rung's):
+ *   0 CLOSE   within the close reach (faceNear) and among the tier's closeN nearest of everyone's people: the face
+ *             alive (expressions by its muscles, the eyes on what he attends to, saccades, blinks, the mouth with his
+ *             voice, the nostrils and ears, tears, red eyes), the skin's fine detail (pores, goosebumps, freckles,
+ *             bruises and scars in relief), jewellery and small kit, his hair's strands and cards (the tier's hair),
+ *             his clothes and mantle simulated (the tier's cloth within clothNear)
+ *   1 NEAR    the full sculpt (people.ask's DETAIL: within figDetail, among figFull): the face blinks only, the skin's
+ *             detail baked (freckles, bruises and scars as colour; no pores, no goosebumps), no jewellery, the hair's
+ *             shells (no strands), the clothes and mantle skinned (their baked drape on his bones)
+ *   2 FIGURE  the figure on its low meshes (people.ask's FIGURE: within figFar): a painted face, no skin detail, the
+ *             hair a painted cap, the clothes baked (the loose ones: a robe, a cloak, kept over the painted body)
+ *   3 CROWD   the instanced crowd figure (render/crowdFigures.js): the colours and the silhouette only
+ * The silhouette at every rung: the helmet, the shield, the weapon, the mantle (render/crowdFigures.js figureLook:
+ * the crowd's helmet, shield, hood, coat's skirts and the long arm).
+ */
+export const RUNG = { CLOSE: 0, NEAR: 1, FIGURE: 2, CROWD: 3 };
+export const RUNG_NAMES = ['close', 'near', 'figure', 'crowd'];
+
+/**
+ * What a rung allows (T: peopleTier): { face: the face's most (operator/faceAnim.js faceLod: 2 alive, 1 blinks, 0
+ * still), skin: 2 fine detail, 1 baked colours, 0 none (capped by the tier's figureLadder.skin), jewel, hair: the
+ * groom's tier at most (sim/groom.js hairLod: 3 strands and cards, 2, 1 shells, 0 painted; the tier's own `hair` the
+ * cap), cloth: the cloth's tier at most (sim/clothDrape.js clothLod: 0 skinned or baked), silhouette: always }.
+ */
+export function rungAllows(rung, T = peopleTier(), L = LIVE) {
+  const hair = L.hair ?? 1, cloth = L.cloth ?? 1;
+  if (rung <= RUNG.CLOSE) return { face: 2, skin: Math.min(2, T.skin), jewel: !!T.jewel, hair, cloth, silhouette: true };
+  if (rung === RUNG.NEAR) return { face: 1, skin: Math.min(1, T.skin), jewel: false, hair: Math.min(1, hair), cloth: 0, silhouette: true };
+  return { face: 0, skin: 0, jewel: false, hair: 0, cloth: 0, silhouette: true };
+}
+
+/** The rung of a figure: his people level (0 DETAIL, 1 FIGURE, 2 CROWD) and whether he has the close rung. */
+export const rungOf = (level, close = false) => (level >= LEVEL.CROWD ? RUNG.CROWD : level >= LEVEL.FIGURE ? RUNG.FIGURE : close ? RUNG.CLOSE : RUNG.NEAR);
+
+/**
+ * The ladder for a tier (render/quality.js LIVE, or a preset): a row a rung, { rung, name, reach (m: drawn so out
+ * to it), budget (how many figures at once at most; Infinity: no cap), allows } — the docs' table and the tests'.
+ */
+export function ladderOf(L = LIVE) {
+  const T = peopleTier(L);
+  return [
+    { rung: RUNG.CLOSE, name: 'close', reach: T.close, budget: T.closeN, allows: rungAllows(RUNG.CLOSE, T, L) },
+    { rung: RUNG.NEAR, name: 'near', reach: T.detail, budget: T.full, allows: rungAllows(RUNG.NEAR, T, L) },
+    { rung: RUNG.FIGURE, name: 'figure', reach: T.far, budget: T.cap, allows: rungAllows(RUNG.FIGURE, T, L) },
+    { rung: RUNG.CROWD, name: 'crowd', reach: Infinity, budget: Infinity, allows: rungAllows(RUNG.CROWD, T, L) },
+  ];
+}
 
 /* ---------------------------------------------------------------- what they wear */
 
