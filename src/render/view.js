@@ -2083,6 +2083,8 @@ export class View {
     // voxel world hides from the eye left out of the eye's draws (the shadow pass and the mirrors still draw it)
     this.camera.updateMatrixWorld();
     (this.culling ??= new Culling(this)).hook(this.scene, r, this.camera);
+    // (the x-ray and the echo see people through walls, render/anatomyVision.js: nothing hidden behind the world then)
+    this.culling.enabled = (this.vision?.mode ?? 'off') === 'off';
     this.culling.update(this.world, this.camera, this.root, this.preset);
     if (this.culling.debug) this.culling.overlay();
     // small things far off left out of this frame (render/detailCull.js; the tier's detailPx, shadowPx):
