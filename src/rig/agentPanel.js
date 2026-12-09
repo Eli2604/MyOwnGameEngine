@@ -6,13 +6,18 @@ import { openOverlay } from '../ui/overlay.js';
 import { mountAnimations } from '../editor/animations.js';
 import { mountBodySection } from './bodyPanel.js';
 import { mk } from '../ui/dom.js';
+import { VOICE_FIELDS, VOICE_KEYS, VOCALS, resolveVoice, normalizeVoice, speechFor, setPlayerVoice } from '../audio/voice.js';
+import { voiceSay, playVocal } from '../audio/radio.js';
+import { load as loadSettings, save as saveSettings } from '../ui/settings.js';
 
 /**
  * The Rig's agent (PLAN3 V; the named agents of the Rig's picker): one agent of the library
  * (ai/agents.js: a foot soldier, a knight, a sniper, ...) on the Rig's figure, made in the Rig's
  * sections (the top bar's second row, per kind of agent: rig/stage.js):
  *
- *   Agent    its name (renamed in the library), its kind, notes; the autosave's state; the squad designer
+ *   Agent    its name (renamed in the library), its kind, notes; the autosave's state; the squad designer;
+ *            a human's voice (audio/voice.js: sex, pitch, timbre, age, breath, rasp, loudness, rate, the
+ *            speech voice and its language; ▶ to hear it; 🎮 to make it the player's own)
  *   Looks    a human's clothing (colour, how much over the camouflage, a period garment: operator/garment.js),
  *            hair (style, colour, beard), skin and age, tattoos, chains, ropes, shown on him as they are set;
  *            a dog's breed, size and markings; an animal's species, coat, size, markings; a vehicle's type and paint
@@ -169,6 +174,7 @@ export function mountAgentPanel(el, o) {
     notes.addEventListener('input', () => ((A.notes = notes.value), touch()));
     el.append(field('Notes', notes));
     el.append(mk('div', 'muted', A.kind === 'human' ? describeAgent(A) : `A ${describeAgent(A)}: this stage shows the humans; it is drawn in the world`));
+    if (A.kind === 'human') drawVoice(el);
     drawStatus();
     el.append(statusEl);
     const row = mk('div', 'row');
@@ -178,6 +184,70 @@ export function mountAgentPanel(el, o) {
     row.append(btn(o.openGroups ? '👥 Groups: squads…' : '🪖 Squad designer…', () => (o.openGroups ? o.openGroups(A) : squadDesigner(lib, o)), o.openGroups ? 'Squads, patrols and crews of agents from the library: designed in 👥 Groups (members, formation, tactics), placed in the world' : 'A squad of agents from the library: placed in the world', '', 'openGroups'));
     el.append(row);
     el.append(mk('p', 'hint', 'New, duplicate, rename and delete agents in the top bar: 🦴 Rig ▾.'));
+  }
+  /**
+   * His voice (audio/voice.js): each field his own once moved (else his body's and his name's: shown as
+   * "auto"); the speech voice by language and name; ▶ a line spoken and each vocal sound; ↺ back to his
+   * body's; 🎮 the player's own voice from now on (ui/settings.js voice).
+   */
+  function drawVoice(to) {
+    head(to, 'Voice');
+    const box = mk('div', 'agVoice');
+    box.dataset.id = 'agentVoice';
+    to.append(box);
+    const whole = () => resolveVoice(A.voice, { body: o.selected?.() ? o.body?.() ?? A.body : A.body, looks: A.looks, seed: A.name });
+    const set = (k, v) => {
+      A.voice = normalizeVoice({ ...(A.voice ?? {}), [k]: v });
+      touch();
+    };
+    const draw = () => {
+      box.replaceChildren();
+      const V = whole();
+      for (const k of VOICE_KEYS) {
+        const F = VOICE_FIELDS[k];
+        const own = A.voice && k in A.voice;
+        let row = null;
+        const i = Object.assign(inp('range', V[k], (v) => (set(k, v), (row.firstChild.textContent = F.label))), { min: F.min, max: F.max, step: F.step });
+        i.value = V[k];
+        i.dataset.voice = k;
+        box.append((row = field(`${F.label}${own ? '' : ' (auto)'}`, i)));
+      }
+      // the speech voice: its language and its name (the browser's voices; '' chosen by sex, language, seed)
+      const ss = globalThis.speechSynthesis;
+      const voices = ss?.getVoices?.() ?? [];
+      const langs = [...new Set(voices.map((v) => v.lang).filter(Boolean))].sort();
+      const ls = sel([['', 'English (auto)'], ...langs.map((l) => [l, l])], V.lang ?? '', (v) => {
+        A.voice = normalizeVoice({ ...(A.voice ?? {}), lang: v || undefined, speech: undefined });
+        touch();
+        draw();
+      });
+      ls.dataset.voice = 'lang';
+      box.append(field('Accent / language', ls));
+      const pool = voices.filter((v) => !V.lang || String(v.lang).toLowerCase().startsWith(V.lang.toLowerCase()));
+      const picked = speechFor(V, voices).voice?.name ?? '';
+      const vs = sel([['', `Auto${picked ? ` (${picked})` : ''}`], ...pool.map((v) => [v.name, `${v.name} · ${v.lang}`])], V.speech ?? '', (v) => set('speech', v || undefined));
+      vs.dataset.voice = 'speech';
+      box.append(field('Speech voice', vs));
+      if (!voices.length && ss && !draw.waited) {
+        draw.waited = true;
+        ss.addEventListener?.('voiceschanged', () => draw(), { once: true });
+      }
+      const row = mk('div', 'row');
+      row.append(btn('▶ Speak', () => voiceSay(A.notes?.trim()?.split(/[.!?]/)[0] || `I am ${A.name}. Ready when you are.`, whole()), 'A line in his voice (the browser’s speech: its voice, his pitch and rate)', '', 'voiceSpeak'));
+      const kinds = sel(VOCALS.map((k) => [k, k]), drawVoice.kind ?? 'shout', (v) => (drawVoice.kind = v));
+      kinds.dataset.voice = 'vocal';
+      row.append(kinds, btn('▶', () => playVocal(kinds.value, whole()), 'The vocal sound in his voice (the formant synthesiser: audio/voice.js)', '', 'voiceVocal'));
+      row.append(btn('↺', () => ((A.voice = null), touch(), draw()), "Back to his body's voice (every field auto)", '', 'voiceReset'));
+      row.append(btn('🎮 My voice', () => {
+        const s = loadSettings();
+        s.voice = normalizeVoice({ ...whole(), seed: undefined });
+        saveSettings(s);
+        setPlayerVoice(s.voice);
+        statusEl.textContent = `🎮 ${A.name}'s voice is yours now (your shouts, your cough, your lines)`;
+      }, "Make this the voice of the player's own character", '', 'voiceMine'));
+      box.append(row);
+    };
+    draw();
   }
   /** Its animations (not a human: a list of what it does in the world; not played on this stage). */
   function animsOf() {
