@@ -1265,6 +1265,10 @@ a jet's pilot (a profile, `SENSES.pilot`).
   flag. Darkness shortens sight (by `nightSight`); a beam (a flashlight) lights what it falls on, so
   the man with the light sees there; and **a light carried on gives its carrier away** from far off
   (further for whoever looks into it).
+- **A patch of bubbles on the water** (`noticePatch`, PLAN3 EO): a diver's breath boiling up, noticed only
+  where he looks, by its size, how long it shows, the light, the surface and his alertness; a guard watching
+  the water (ai/enemies.js `watchWater`) goes to the bank, follows the trail and fires into it; a breathing diver
+  is located by `perceive` only once his patch is noticed. See [weather-sky-water.md](weather-sky-water.md#breath-bubbles-that-give-a-diver-away-plan3-eo).
 - **Hearing**: sounds are events `{ pos, loudness_dB, kind, source }` (`emitSound(world, ...)`, for
   the impact and sound modules too) in `world.noises`. A sound carries to the threshold of hearing,
   spreading and absorbed on the way (`rangeFromDb`: a rifle shot ~3 km, a walk on stone ~20 m);

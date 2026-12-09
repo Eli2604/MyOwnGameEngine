@@ -1290,6 +1290,71 @@ sand in the waterline's squares); the water's value noise hashed without `sin` (
 oceanShore.js `swHash`, waterOptics.js `wHash`, puddleWaves.js, waveSpray.js: sin of a large argument loses its
 digits on the GPU, the foam in squares far from the origin: seaSpray's "square foam").
 
+### Breath bubbles that give a diver away (PLAN3 EO)
+
+(Branch `diverBubbles`; docs/TODO.md item 15; [PLAN3 EO](../plans/PLAN3.md#phase-eo--breath-bubbles-that-give-a-diver-away).)
+The air a man lets go under water as he breathes, risen to the surface as a patch of foam rings that those
+looking at the water may notice. On the bubbles above (sim/waterBody.js: no system of its own), the one
+surface's shader and the one perception.
+
+- **What he lets go** (`breathOut(w, st, p, dt, o)`, `BREATH`): o `{ kind, effort (0..1.5), depth, surface,
+  rising, held, leak, seal, purge }`, the same for an agent (ai/swim.js sets `m.breathOut` each step under water,
+  `breathState`; the simulation lets it out: sim/simulation.js) and for you (walk/walk.js):
+  - *open circuit* (a scuba set; your firefighter's cylinder too): his whole breath every breath, 12 a minute of
+    ~1 l resting, ~26 of ~2.2 l working hard; the same lungful deeper holds (1 + d/10.33) times the air
+    (`surfaceLitres`): a bigger boil, a wider patch;
+  - *a held breath*: nothing until the urge (40 % of his breath used), then a trickle (~0.035 l/s, more
+    working), and a burst of ~1.8 l blown out on his way up shallower than 3 m (to breathe in at once);
+  - *a rebreather*: nothing, but for a leak (`m.diveGas.leak` 0..1: 0.1 l/s at 1), its loop (6 l) vented as
+    it expands on the way up (6·Δd/(10.33 + d) l), a purge (`m.purge`: half the loop at once) and a puff past a
+    bad seal (`kit.badSeal`) each breath;
+  - a man held under by his load holds his breath the same way, his last air going as he drowns.
+- **Its plume and the patch** (`releaseAir`, `stepBubblePatches`; the numbers and the pure rules in
+  sim/bubblePatches.js, which the senses read too: `PATCH`, `patchRadius`, `patchShow`, `surfaceClutter`,
+  `patchOf`): each release rises as a plume carried by the current (`w.bubblePlumes`, at most 96), its big
+  bubbles leading at `PATCH.rise` 0.45 m/s, and boils up after depth / rise s (6 s from 2.7 m) as a patch
+  (`w.bubblePatches`, at most 32: the oldest dropped) of radius 0.25 + 0.12·depth + 0.12·√litres m; a plume of
+  the same man surfacing within 0.9 of a live patch's radius feeds it (a still diver keeps one boiling), else it
+  starts a new one (a swimming diver leaves a trail of them). A patch shows by its air of late (`amt`, decaying
+  over 2.5 s; full at 2.5 l) and boils 2 s + 0.4 s a metre of depth after its last feed (the small bubbles
+  straggling), then fades in 2 s. Near the eye (`w.bubbleLod.near`, the quality tier's) the release is drawn
+  as bubbles too (`bubbleBurst`: growing, wobbling, breaking up, bursting in flecks); farther, only its plume.
+- **The surface hides it** (`surfaceClutter`, once a second for each patch, `P.hide` 0..1): the rain's rings
+  (all but gone at 8 mm/h), the wind's waves and whitecaps (from 3 m/s: a sea's sooner than a pond's), a current's
+  chop (from 0.4 m/s), stirred water; each takes its share of what is left.
+- **Its burble**: a noise at the patch on the surface (ai/perception.js `emitSound`, kind `bubbles`,
+  `BUBBLE_DB` 44 dB at 1 m for a litre, +10·log10 litres; once each 2 s a patch): heard ~10 m off, not across
+  the water. A guard's own side's burble is nothing to look into. A diver more than 0.8 m under makes no rings,
+  wake or slosh up there (sim/wading.js): his bubbles are what gives him away.
+- **Seen by those looking at the water** (ai/perception.js `noticePatch(obs, P, dt, ctx)`, `PATCH_SIGHT`): only
+  in his field of view (`viewFactor`: behind him, never), with a clear line to it (the bank, a wall), within
+  40 m × the light (`lightK`: the naked eye at night next to nothing; a torch's beam on it, night vision) ×
+  √ how strongly it shows (less what the surface hides) × its size (√(r/0.6), at most 1.6) × the angle he looks
+  down at it (from a tower more of it than from the bank); noticed over a moment as anything is (`noticeRate`),
+  1.8× faster for an alert man (alerted, investigating, searching, engaged). One memory a maker
+  (`obs.patchAware`): a trail of patches builds on what he has noticed. A man under water with a breathing world
+  (`target.breathOut`, your `bubbleSrc`) is located by his bubbles (`perceive`, `BUBBLE_RANGE`) only once his patch
+  is noticed; the squads' sight asks it the same way (`patchWorld`).
+- **What the guard does** (ai/enemies.js `watchWater`, four times a second, `PATCH_WATCH`): a patch noticed of
+  anyone not on his side (yours: hostile to the guards; a red guard's own divers: nothing) — a shout and
+  `bubblesSeen`, his eyes kept on it (`e.lookAt`), his team sent (`investigate`) or he goes himself to the dry bank
+  nearest it (`bankNear`); the trail followed (the diver's newest patch; a new bank once it moved 4 m); seen again
+  while he watches, or alerted already, a burst into it from within 28 m, aimed 1.5 m under its middle
+  (`fireAt`); forgotten 15 s after his last patch. `w.bubbleLog` keeps what was noticed and fired at.
+- **Drawn on the one surface** (render/waterOptics.js `wBubblePatch`, on the sea (render/ocean.js) and the inland
+  water (render/waterSurface.js) alike; uniforms `uWBubble`, `uWBubbleT` set by render/bubbles.js
+  `updatePatches`): the middle domed by the upwelling and white where it boils hardest, rings of froth carried
+  out and thinning, flecks popping over it, its slope on the surface's normal (the ripples running out); the
+  nearest within the tier's reach, `TIER_SECTIONS.bubbles` (render/quality.js): ultra 8 patches to 260 m, 3 rings,
+  drawn bubbles within 80 m; high 8 / 200 m / 3 / 60 m; medium 6 / 140 m / 2 / 40 m; low 4 / 90 m / 1 / 25 m;
+  lowest 2 / 60 m / a plain fleck / 15 m. You see the same patches the guards do.
+- **The showcase** `?scenario=diverBubbles` (src/scenarios.js; public/scenes/diverBubbles.scene.json): a channel
+  ~2.8 m deep through a meadow, two blue scuba divers swimming along it under water from its west end, a red
+  guard on his round on the north bank.
+- **The cost** (test/diverBubbles.test.js): 32 patches and 96 plumes stepped with 12 guards looking at them four
+  times a second: COST_NODE ms a step in node; the showcase's guards' AI (with the watch) BROWSER_GUARDS; the
+  patches' upload a frame COST_FRAME (8 slots in the shader, skipped when empty).
+
 ### Left
 
 - The other water lookups (sim/seaLife.js `waterColumn`, sim/cetaceans.js `seaAt`, sim/shake.js `waterAt`,
@@ -1299,8 +1364,12 @@ digits on the GPU, the foam in squares far from the origin: seaSpray's "square f
 - Three ring systems beside the wave field: the wading rings (`w.wadeRings`), the cetaceans' (`w.splashRings`)
   and the shake's tremble; a tank's own bow rings (sim/tankCrush.js, the vehicles' file) now beside its wake.
 - render/puddles.js (water spilled on floors) still flat blue quads, not the shared surface.
-- A diver's breath out by his rate, effort and depth, a breath-holder's trickle; the surface's patch of rings
-  spread by the depth. The swash a little coarse at grazing views far off (the sea's mesh).
+- The swash a little coarse at grazing views far off (the sea's mesh). Breath bubbles (EO): the squads' men
+  watching the water see a diver by his patch but do not go to the bank or fire into it as a guard does; a
+  round into the water does not reach the diver under it; the patch's burble is a sound you do not
+  hear in the editor's preview (only the walk-through plays it: audio/burble.js); the surveillance cameras ask
+  `perceive` without the world (a diver's bubbles there to be seen as before); a patch on a puddle or the rain's
+  sheet is not drawn (no one dives there).
 - The squad's men knocked into the water by other means than a throw (a fall off a deck, a slip) still settle
   to the swimming level as before.
 

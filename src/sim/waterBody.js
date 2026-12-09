@@ -41,6 +41,10 @@ import { PATCH, patchRadius, surfaceClutter, patchShow, patchOf } from './bubble
  *    size (Clift, Grace & Weber: ~0.2-0.3 m/s for millimetres, √(g·d)·0.71 for the big caps), growing
  *    as the pressure falls, wobbling, bursting at the surface (a fleck of foam, a ring). Drawn by
  *    render/bubbles.js.
+ *  - Breath bubbles (breathOut, releaseAir, stepBubblePatches; PLAN3 EO): what a man lets go as he
+ *    breathes under water (scuba, a held breath, a rebreather's leak), each release a plume that boils
+ *    up after depth / rise as a patch of foam rings (w.bubblePatches; sim/bubblePatches.js) that those
+ *    looking at the water may notice (ai/perception.js noticePatch), drawn on the one surface.
  */
 export const RHO_W = 1000;
 const G = 9.81;
