@@ -286,7 +286,6 @@ export class WaveSprayRenderer {
     env.seaTop = level + (spec ? 1.6 * spec.Hs + 0.3 : 0.5);
     env.drift = [mean[0], mean[2]];
     env.turb = 0.25 + 0.08 * Math.hypot(mean[0], mean[2]);
-    void hasAir;
     C.step(dt, env);
     // where the drops fell back: foam (merged into a few spots a frame)
     const S = C.splashes;
