@@ -300,7 +300,7 @@
        },
        {
         "id": "close",
-        "title": "The column breaks",
+        "title": "Until it breaks",
         "dur": 12,
         "cues": [
          {
@@ -308,7 +308,7 @@
           "do": [
            {
             "act": "caption",
-            "text": "The column breaks, and the horse archers close"
+            "text": "They wear the column down, and close only when it breaks"
            }
           ]
          },
@@ -423,17 +423,18 @@
    },
    {
     "type": "camera",
-    "x": 62,
+    "x": 64,
     "y": 2.2,
-    "z": 30,
+    "z": 40,
     "aimPoint": [
      40,
      1.2,
      40
     ],
+    "lookAt": "human:15",
     "params": {
      "name": "Testudo wide",
-     "look": "point",
+     "look": "subject",
      "focal": 28,
      "lens": "Custom",
      "grade": "Teal & orange",
@@ -443,7 +444,7 @@
      "bloom": 0.5,
      "dof": true,
      "fstop": 5.6,
-     "focusMode": "target",
+     "focusMode": "subject",
      "letterbox": "2.39:1",
      "move": "static",
      "travel": 5,
@@ -452,18 +453,20 @@
    },
    {
     "type": "camera",
-    "x": 47,
-    "y": 1.6,
-    "z": 52,
+    "x": 50,
+    "y": 2.2,
+    "z": 30,
     "aimPoint": [
      40,
      1.6,
-     47
+     40
     ],
+    "lookAt": "human:15",
+    "follow": "human:15",
     "params": {
      "name": "Testudo close",
-     "look": "point",
-     "focal": 50,
+     "look": "subject",
+     "focal": 40,
      "lens": "Custom",
      "grade": "Teal & orange",
      "gradeAmount": 0.35,
@@ -472,11 +475,15 @@
      "bloom": 0.5,
      "dof": true,
      "fstop": 5.6,
-     "focusMode": "target",
+     "focusMode": "subject",
      "letterbox": "2.39:1",
-     "move": "static",
+     "move": "follow",
      "travel": 5,
-     "duration": 6
+     "duration": 6,
+     "radius": 9,
+     "height": 2.2,
+     "side": 5,
+     "lag": 0.8
     }
    },
    {
@@ -569,16 +576,17 @@
    {
     "type": "camera",
     "x": 200,
-    "y": 12,
+    "y": 14,
     "z": 4,
     "aimPoint": [
      226,
      0,
      48
     ],
+    "lookAt": "human:110",
     "params": {
      "name": "Horse archers high",
-     "look": "point",
+     "look": "subject",
      "focal": 24,
      "lens": "Custom",
      "grade": "Teal & orange",
@@ -588,11 +596,11 @@
      "bloom": 0.5,
      "dof": true,
      "fstop": 5.6,
-     "focusMode": "target",
+     "focusMode": "subject",
      "letterbox": "2.39:1",
-     "move": "crane",
-     "travel": 10,
-     "duration": 20
+     "move": "static",
+     "travel": 5,
+     "duration": 6
     }
    },
    {
@@ -605,9 +613,11 @@
      1.5,
      46
     ],
+    "lookAt": "human:127",
+    "follow": "human:127",
     "params": {
      "name": "The loop",
-     "look": "point",
+     "look": "subject",
      "focal": 35,
      "lens": "Custom",
      "grade": "Teal & orange",
@@ -617,11 +627,15 @@
      "bloom": 0.5,
      "dof": true,
      "fstop": 5.6,
-     "focusMode": "target",
+     "focusMode": "subject",
      "letterbox": "2.39:1",
-     "move": "static",
+     "move": "follow",
      "travel": 5,
-     "duration": 6
+     "duration": 6,
+     "radius": 11,
+     "height": 3,
+     "side": -6,
+     "lag": 0.6
     }
    }
   ]

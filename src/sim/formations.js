@@ -196,7 +196,11 @@ function stepOne(sim, F, dt, now) {
     F.chargeAfter = null;
     order(F, 'charge', F.foe.c);
   }
-  if (F.order === 'charge' && F.foe) F.goal = F.foe.c.slice();
+  if (F.order === 'charge' && F.foe) {
+    F.goal = F.foe.c.slice();
+    // (a body of foot charging home: the one it runs at feels it, as it feels horse)
+    if (dFoe < 20 && F.foe.step) F.foe.step.charge = Math.max(F.foe.step.charge, 0.7);
+  }
   // a column galled by horse archers goes out after them (a while), then on its way again
   const galled = mountedFoe && F.kind !== 'testudo';
   if (galled && (F.hitsLately ?? 0) >= 4 && !F.sallyT && F.order !== 'charge') {
@@ -272,6 +276,8 @@ function strikeFront(sim, F, now) {
     const rel = wrap(Math.atan2(T.m.p[0] - e.p[0], T.m.p[2] - e.p[2]) - e.yaw);
     if (Math.abs(rel) > 0.9) continue;
     F.step.contact++;
+    // (and the man struck at: his formation is at grips too)
+    if (T.m.formation?.step) T.m.formation.step.contact++;
     e.strikeT = now;
     const skill = 0.6 + 0.4 * F.drill;
     const hit = simRandom() < skill * (T.m.formation && !T.m.formation.broken ? 0.45 : 0.75);

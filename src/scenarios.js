@@ -301,19 +301,21 @@ const RICOCHET_AIMS = '15,0.9,2.4; 15,0.9,4.3; 14,0.6,6; 14,0.95,7.7; 15,0.8,8.6
 const MOTO_LAP = [[20, 0, 12], [50, 0, 14], [70, 4, 9], [74, 12, 7], [66, 18, 9], [40, 18, 13], [10, 18, 10], [-6, 12, 7], [-6, 3, 7], [4, 0, 9]];
 const BIKE_LAP = [[12, 0, 6], [26, -1, 5], [30, -5, 4], [22, -7, 5], [2, -7, 6], [-6, -4, 4], [-4, 0, 5]];
 
-// the battle formations' film (battleFormations): its cameras (static, aimed at a point; one craning
-// up over the horse archers) and its sequence: the cuts between the three fights and the script
-// track's captions (cinema/scriptPlayer.js), on the movie's clock
-const FCAM = (name, at, aim, o = {}) => ({ type: 'camera', x: at[0], y: at[1], z: at[2], aimPoint: aim, params: { name, look: 'point', focal: o.focal ?? 35, lens: o.lens ?? 'Custom', grade: 'Teal & orange', gradeAmount: 0.35, grain: 0.12, vignette: 0.35, bloom: 0.5, dof: true, fstop: 5.6, focusMode: 'target', letterbox: '2.39:1', move: o.move ?? 'static', travel: o.travel ?? 5, duration: o.duration ?? 6, ...(o.p ?? {}) } });
+// the battle formations' film (battleFormations): its cameras (aimed at a point, or at a man of a
+// formation as it moves: 'human:n', the world's men counted in order, cinema/rig.js subjectsOf; one
+// following a man of the testudo, one a horse archer) and its sequence: the cuts between the three
+// fights and the script track's captions (cinema/scriptPlayer.js), on the simulation's clock
+const FCAM = (name, at, aim, o = {}) => ({ type: 'camera', x: at[0], y: at[1], z: at[2], aimPoint: aim, ...(o.on ? { lookAt: o.on, ...(o.move === 'follow' ? { follow: o.on } : {}) } : {}), params: { name, look: o.on ? 'subject' : 'point', focal: o.focal ?? 35, lens: o.lens ?? 'Custom', grade: 'Teal & orange', gradeAmount: 0.35, grain: 0.12, vignette: 0.35, bloom: 0.5, dof: true, fstop: 5.6, focusMode: o.on ? 'subject' : 'target', letterbox: '2.39:1', move: o.move ?? 'static', travel: o.travel ?? 5, duration: o.duration ?? 6, ...(o.p ?? {}) } });
 const FORMATIONS_FILM = {
   cameras: [
-    FCAM('Testudo wide', [62, 2.2, 30], [40, 1.2, 40], { focal: 28 }),
-    FCAM('Testudo close', [47, 1.6, 52], [40, 1.6, 47], { focal: 50 }),
+    // (the testudo's 36 are the world's men 1–36, the archers 37–52, the pikemen 53–101, the column 102–125, the horse archers 126–133)
+    FCAM('Testudo wide', [64, 2.2, 40], [40, 1.2, 40], { focal: 28, on: 'human:15' }),
+    FCAM('Testudo close', [50, 2.2, 30], [40, 1.6, 40], { focal: 40, on: 'human:15', move: 'follow', p: { radius: 9, height: 2.2, side: 5, lag: 0.8 } }),
     FCAM('Archers', [30, 1.8, 92], [40, 1.4, 78], { focal: 35 }),
     FCAM('Pike square', [140, 3, 58], [120, 1.5, 70], { focal: 35 }),
     FCAM('Pike points', [131, 1.5, 58], [121, 1.5, 68], { focal: 24 }),
-    FCAM('Horse archers high', [200, 12, 4], [226, 0, 48], { focal: 24, move: 'crane', travel: 10, duration: 20 }),
-    FCAM('The loop', [214, 1.8, 30], [232, 1.5, 46], { focal: 35 }),
+    FCAM('Horse archers high', [200, 14, 4], [226, 0, 48], { focal: 24, on: 'human:110' }),
+    FCAM('The loop', [214, 1.8, 30], [232, 1.5, 46], { focal: 35, on: 'human:127', move: 'follow', p: { radius: 11, height: 3, side: -6, lag: 0.6 } }),
   ],
   movie: {
     version: 2,
@@ -344,7 +346,7 @@ const FORMATIONS_FILM = {
             { id: 'pikes', title: 'The pike square and the knights', dur: 20, cues: [{ at: 1, do: [{ act: 'caption', text: 'A pike square: the points levelled on every side. The horses refuse them' }] }, { at: 8, do: [{ act: 'caption', text: null }] }] },
             { id: 'horse', title: 'Horse archers round a column', dur: 24, cues: [{ at: 1, do: [{ act: 'caption', text: 'Horse archers ride their loop round the column, each shooting as he passes' }] }, { at: 8, do: [{ act: 'caption', text: null }] }, { at: 15, do: [{ act: 'caption', text: 'Drawn out, they feign a retreat and shoot back over the rump' }] }, { at: 21, do: [{ act: 'caption', text: null }] }] },
             { id: 'pila', title: 'Pila, and the charge', dur: 10, cues: [{ at: 1, do: [{ act: 'caption', text: 'Ranks opened, pila thrown; closed again, and the charge' }] }, { at: 7, do: [{ act: 'caption', text: null }] }] },
-            { id: 'close', title: 'The column breaks', dur: 12, cues: [{ at: 1, do: [{ act: 'caption', text: 'The column breaks, and the horse archers close' }] }, { at: 8, do: [{ act: 'caption', text: null }] }] },
+            { id: 'close', title: 'Until it breaks', dur: 12, cues: [{ at: 1, do: [{ act: 'caption', text: 'They wear the column down, and close only when it breaks' }] }, { at: 8, do: [{ act: 'caption', text: null }] }] },
           ],
         },
       },
