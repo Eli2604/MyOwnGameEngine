@@ -6021,16 +6021,16 @@ crowd render/crowdFigures.js; the operator's one program operator/shader.js): no
 **Measured** (headless GPU Chrome on the laptop, `%TEMP%/claude/agentKit-work`: cap-A2, cap-B1, cap-C1, cap-D1; shots in
 `shots/`):
 
-| what, tier | frame median (ms) | draw calls | triangles |
-|---|---|---|---|
-| armoury from its camera (20 kitted, all on the figure rung), medium: kit drawn → its meshes hidden | 88.7 → 72.9 | 1052 → 783 | 1.54 M → 1.43 M |
-| armoury from 4 m (2 near, 18 figure), medium: kit drawn → hidden | 89.5 → 87.8 | 1059 → 778 | 2.83 M → 2.73 M |
-| armoury from its camera, low / medium / high (kit drawn) | 83 / 100 / 153 | — | — |
-| the Rig (medium): the figure bare → the Crusader in full kit → the Viking kitted (dual axes, a crutch, a tattoo) | 16.7 → 16.7 → 16.7 (vsync; p90 33 / 33 / 18) | — | — |
-
+| what, tier | frame median (ms) | draw calls | triangles |
+|---|---|---|---|
+| armoury from its camera (20 kitted, all on the figure rung), medium: kit drawn → its meshes hidden | 88.7 → 72.9 | 1052 → 783 | 1.54 M → 1.43 M |
+| armoury from 4 m (2 near, 18 figure), medium: kit drawn → hidden | 89.5 → 87.8 | 1059 → 778 | 2.83 M → 2.73 M |
+| armoury from its camera, low / medium / high (kit drawn) | 83 / 100 / 153 | — | — |
+| the Rig (medium): the figure bare → the Crusader in full kit → the Viking kitted (dual axes, a crutch, a tattoo) | 16.7 → 16.7 → 16.7 (vsync; p90 33 / 33 / 18) | — | — |
+
 The kit's 269 draws over 20 people (13 a man: his merged skinned stuffs, his weapon's, shield's and tools' meshes, and
 the shadow pass's) cost ~16 ms a frame from the armoury's camera on the laptop (CPU-bound by draws); after this run the far
-figures' kit casts no shadow (), the shadow pass's share of them gone. Putting a kit on the Rig's figure: 11–15 ms
+figures' kit casts no shadow (`kitLadder`), the shadow pass's share of them gone. Putting a kit on the Rig's figure: 11–15 ms
 (1074 ms the first time a surcoat drapes, 407 ms a cloak). The scene ready in 66–69 s on low and medium, 154 s on high (the
 sculpts compiling).
 
