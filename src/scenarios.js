@@ -1564,6 +1564,22 @@ export const SCENARIOS = {
       { type: 'portrait', params: { dress: 'magician', seed: 11, expressions: 'calm' }, x: 10, z: 46 },
     ],
   },
+  catacombAltar: {
+    name: 'Catacombs: the altar under the dust (settling dust, the breath that blows it off, a map under it)',
+    description: 'A crypt off a gallery of the catacombs, untouched for centuries (models/dustyAltar.js; PLAN3 EW): thick dust on the floor, the three steps, the dais and the stone altar, cobwebs strung across the corners, the candle stands and the steps; torches burn on the walls. Everything that faces up lies under the settled layer (sim/dustLayer.js): close up a live layer you see the edges of, far off baked into the stone (render/settleCover.js). Walk in: blow on it (K) and the dust lifts in a little cloud that drifts in the torchlight and settles again; wipe it with your hand (Shift+K). On the altar, under the dust, a treasure map: its lines show where the dust is cleared. Your footprints stay in the floor’s dust; a web you brush tears and its strands drift. Take out your torch (N): its beam shows in the raised dust.',
+    world: { size: [10, 4.2, 15], h: 0.1, ground: 'quarrySand' },
+    weather: w({ ambient: 12, humidity: 0.7, windSpeed: 0, windDir: 0, time: 22, season: 'autumn', sunshine: 0 }),
+    exposure: 'underground',
+    timeScale: 1,
+    view: { dark: true, camera: [5.9, 2.35, 8.0], target: [5, 1.45, 10.8] },
+    walkStart: { p: [5, null, 1.2], yaw: Math.PI / 2 },
+    objects: [
+      { type: 'dustyAltar', params: {}, x: 5, z: 9 },
+      // candles on the stands, burnt down and long out
+      { type: 'candle', params: { height: 0.16, radius: 0.04, wax: 'beeswax', color: '#d8c58e' }, x: 3.45, z: 10.8, y: 1.7 },
+      { type: 'candle', params: { height: 0.11, radius: 0.04, wax: 'beeswax', color: '#d8c58e' }, x: 6.55, z: 10.8, y: 1.7 },
+    ],
+  },
   droneCamp: {
     name: 'Military camp: drone operations desk',
     description: 'A camp with a swarm of drones flown by the group logic of the drones repo (vendor/drones); a drone operator walks to his desk with a monitor per drone and a tactical map; jammers cut the link to the camp or GNSS.',
