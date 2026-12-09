@@ -7756,6 +7756,7 @@ export class OperatorFigure {
       return m;
     });
     if (this.torchBelt) this.torchBelt.visible = !!k.torch;
+    if (k.torch === false) this.hasTorch = false; // (PLAN3 ET: a civilian's belt had the soldier's torch on it, holdTorch shows it by hasTorch)
     flags.torch = !!k.torch;
     if (this.parts.knife && this.parts.knife.parent === this.bones.thighR) this.parts.knife.visible = !!k.knife;
     flags.knife = !!k.knife;

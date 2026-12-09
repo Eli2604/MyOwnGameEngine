@@ -446,6 +446,13 @@ export class FaceAnim {
     this.L[2] = this.life.tears;
     this.L[3] = this.life.red;
     this.M[2] = this.life.flush;
+    this.droop();
+  }
+
+  /** (a scarred blind eye's lid hangs half shut over it: M[0] his left, M[1] his right, 2 scarred) */
+  droop() {
+    if (this.M[0] > 1.5) this.A[1] = Math.max(this.A[1], 0.5);
+    if (this.M[1] > 1.5) this.A[2] = Math.max(this.A[2], 0.5);
   }
 
   /** (update's: the ears' small twitch now and then, a bigger one on a surprise: 0..1) */
@@ -509,6 +516,7 @@ export class FaceAnim {
       if (this.dirty) (this.still(), (this.dirty = false));
       const b = this.blink(dt);
       this.A[1] = this.A[2] = this.cur.lid + (1 - this.cur.lid) * b;
+      this.droop();
       return moved || this.A[1] !== was;
     }
     this.dirty = false;
@@ -578,6 +586,7 @@ export class FaceAnim {
     this.L[2] += (Math.max(Lf.tears, VE?.tears ?? 0) - this.L[2]) * Math.min(1, dt * 0.8);
     this.L[3] += (Math.max(Lf.red, VE?.red ?? 0) - this.L[3]) * Math.min(1, dt * 0.5);
     this.M[2] += (Math.max(-0.5, Math.min(1, Lf.flush + FL.flush)) - this.M[2]) * e;
+    this.droop();
     return true;
   }
 }

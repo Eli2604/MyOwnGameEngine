@@ -37,11 +37,12 @@ export default {
   },
   build(p) {
     const k = Math.round(p.seed ?? 1);
-    let looks, kit = { primary: 'none' };
+    let looks, kit = { primary: 'none' }, outfit = null;
     if (p.dress === 'home' || p.dress === 'winter') {
       const D = dressedAs(p.dress, k);
       looks = { ...D.looks };
       kit = { ...D.kit, primary: 'none' };
+      outfit = D.outfit; // (his clothes' colours on his low meshes and in the crowd far off: render/people.js dressOf)
     } else if (SCULPTS[p.dress]) looks = sculptedLooks(p.dress, null);
     else looks = {};
     const list = (s) => String(s ?? '').split(/[ ,]+/).filter(Boolean);
@@ -65,6 +66,7 @@ export default {
       crying: !!p.crying,
       // (no soldier: his hands at rest, not a fighter's guard; drawn as the crowd far off: render/enemies.js)
       civilian: p.dress !== 'knight' && p.dress !== 'soldier',
+      outfit,
     };
     return {
       prims: [],
@@ -84,6 +86,7 @@ export function portraitStep(w, e, t) {
   e.guardCtl = true;
   e.moving = false;
   if (R.civilian) e.civilian = true;
+  if (R.outfit && !e.outfit) e.outfit = R.outfit;
   const X = R.expressions?.length ? R.expressions : ['calm'];
   const i = Math.floor(Math.max(0, t) / Math.max(0.5, R.every ?? 4));
   e.expression = X[i % X.length];

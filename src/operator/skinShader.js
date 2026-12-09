@@ -144,10 +144,11 @@ void skinDetail(vec3 p){
 // sheen); freckles (uFM.w, his looks') on the shoulders, the upper back and chest, the arms)
 void skinLife(vec3 p,bool face){
  float rg=vG.x;bool body=rg<2.5&&!face;
- if(uSkM.w>0.&&body&&uSkM.z>2.5){float g=uSkM.w;float gb=smoothstep(.6,.82,vQ(p*1150.,1150.));
-  sh+=.00006*gb*g;sc*=1.-.05*g*gb;sc=mix(sc,sc*vec3(.9,.94,1.04),.55*g);sSheen+=vec3(.05,.045,.04)*g;}
- if(uFM.w>0.&&uSkM.z!=1.&&body){float fz=smoothstep(1.05,1.35,p.y)+(rg>.5&&rg<1.5?.7:0.);float fr=smoothstep(.68,.8,vQ(p*700.,700.))*min(fz,1.);
-  sc=mix(sc,sc*vec3(.74,.56,.44),fr*uFM.w*.8);}
+ if(uSkM.w>0.&&body&&uSkM.z>2.5){float g=uSkM.w;float gb=smoothstep(.55,.8,vQ(p*620.,620.));float gb2=smoothstep(.6,.85,vQ(p*1300.+7.,1300.));
+  // (each follicle raised: a bump with its own small shadow ring; the skin between paler)
+  sh+=(.00012*gb+.00005*gb2)*g;sc*=1.-.08*g*gb;sc=mix(sc,sc*vec3(.88,.93,1.05),.6*g);sSheen+=vec3(.07,.065,.06)*g;sr=mix(sr,.62,.4*g);}
+ if(uFM.w>0.&&uSkM.z!=1.&&body){float fz=smoothstep(1.05,1.35,p.y)+(rg>.5&&rg<1.5?.7:0.);float fr=smoothstep(.62,.74,vQ(p*380.,380.))*min(fz,1.);
+  sc=mix(sc,sc*vec3(.7,.52,.4),(fr*.85+(1.-aF(380.))*.2*min(fz,1.))*uFM.w);}
 }
 // (the weather's region of the body: sculptLayers.js WX_REGIONS)
 int wxRegion(vec3 p){

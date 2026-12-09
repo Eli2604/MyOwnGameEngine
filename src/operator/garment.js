@@ -258,8 +258,9 @@ void skinSurf(vec3 p,bool face){
   sc*=1.-.14*wt;sr=mix(sr,.05,wt);sh+=.00015*tr*uFL.z;}
  float bsc=h.x>0.?uFM.x:uFM.y;if(bsc>1.5){float lx=abs(ax-.031-.12*(h.y-.017));float sl=(1.-smoothstep(.0008,.0022,lx))*smoothstep(-.012,-.002,h.y)*(1.-smoothstep(.05,.06,h.y))*step(.05,h.z);
   sc=mix(sc,sc*vec3(1.15,.92,.9),sl*.8);sh+=.0004*sl;sr=mix(sr,.3,sl);}
- if(uFM.w>0.&&uSkM.z!=1.){float fz=e2(vec2(ax-.03,h.y+.006)/vec2(.032,.022))*step(.04,h.z);float fr=smoothstep(.66,.8,vQ(h*1100.,1100.))*fz;
-  sc=mix(sc,sc*vec3(.74,.56,.44),fr*uFM.w*.85);}
+ if(uFM.w>0.&&uSkM.z!=1.){float fz=e2(vec2(ax-.03,h.y+.006)/vec2(.034,.024))*step(.04,h.z);float fa=aF(420.);float fr=smoothstep(.62,.74,vQ(h*420.,420.))*fz;
+  // (each freckle where it resolves; their mean, a warm tint, where it does not: the rung's baked colour far off)
+  sc=mix(sc,sc*vec3(.7,.52,.4),(fr*.9+(1.-fa)*.22*fz)*uFM.w);}
 }
 // an eyeball (faceRig.js, id 23; its vUV from its front, the iris's edge at .425): the iris as it grows (fibres out
 // from the pupil, the collarette's ring, crypts, a warmer ring round the pupil, the limbal ring at its edge) in the
@@ -386,7 +387,7 @@ export const GARMENT_FRAG = `
   // (PLAN3 ET) red eyes: the white reddened, more towards its edge; tears: a wetter, brighter film; a blind eye: clouded
   // milky over the iris and pupil (1), or scarred, dull and grey all over (2)
   float er=length(vUV);if(uFL.w>0.)sc=mix(sc,sc*vec3(1.3,.5,.46),uFL.w*.7*smoothstep(.42,.9,er));
-  float bs=hl.x>0.?uFM.x:uFM.y;if(bs>.5)sc=bs>1.5?mix(sc,lin(vec3(.5,.48,.47)),.75):mix(sc,lin(vec3(.7,.73,.76))*(.92+.1*vn(vec3(vUV*30.,1.))),(1.-smoothstep(.36,.5,er))*.85);
+  float bs=hl.x>0.?uFM.x:uFM.y;if(bs>.5)sc=bs>1.5?mix(sc,lin(vec3(.62,.58,.57))*(.9+.15*vn(vec3(vUV*24.,2.))),.95):mix(sc,lin(vec3(.78,.8,.83))*(.9+.12*vn(vec3(vUV*30.,1.))),(1.-smoothstep(.4,.52,er))*.95);
   sr=mix(sr,.02,uFL.z);
   sc*=1.-.5*smoothstep(.001,.0085,hl.y-.017);}
  else if(id==21){float tg=1.-smoothstep(-.6,-.15,vUV.y);sc=mix(vec3(.012,.003,.003),lin(vec3(.55,.2,.2)),tg*.7);sr=.85;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
