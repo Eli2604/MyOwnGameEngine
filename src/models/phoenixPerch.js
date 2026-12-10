@@ -1,6 +1,6 @@
 /**
  * A phoenix on its perch (PLAN3 FK): a tame bird of fire (ai/phoenix.js, drawn by render/phoenix.js)
- * on a carved stone pillar, as in an aviary or a temple court. Tame: it stays on its perch (no gate to
+ * on a polished marble pillar (sim/materials.js marble: white, grey-veined), as in an aviary or a temple court. Tame: it stays on its perch (no gate to
  * wait behind), turns its head after you, now and then spreads its wings and calls; a shot or a blast
  * burns it to ash and it is born again on the pillar. Its burning feathers take the shared fire look,
  * the wind and the rain (render/phoenix.js).
@@ -14,7 +14,7 @@ export default {
   },
   build(p) {
     const H = p.height ?? 1.3;
-    const stone = { material: 'stone', anchored: true, color: [0.56, 0.52, 0.46], variation: 0.08 };
+    const stone = { material: 'marble', anchored: true, color: [0.86, 0.85, 0.82], variation: 0.03 };
     const prims = [
       // a plinth, the shaft, a broad capital for its feet
       { shape: 'box', min: [-0.4, 0, -0.4], max: [0.4, 0.2, 0.4], ...stone },
