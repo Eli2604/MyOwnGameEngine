@@ -160,6 +160,8 @@ try {
     log(`==== stage ${s}`);
     await BUILD[s](ctx);
   }
+  // (a few seconds for the browser to write its storage: the library's last edits were lost to a Chrome closed at once)
+  await tool('wait', { seconds: 4 }, { quiet: true });
   log('DONE', `${calls.length} calls, ${calls.filter((c) => !c.ok).length} errors`);
   fs.writeFileSync(path.join(OUT, `calls-${STAGES.join('-')}.json`), JSON.stringify(calls, null, 1));
 } catch (e) {

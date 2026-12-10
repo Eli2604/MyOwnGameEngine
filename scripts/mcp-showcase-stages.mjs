@@ -209,6 +209,8 @@ export const STAGES = {
     // the team: a squad of their own, on our side, in a line; Kaya at Lena's heel
     await edit('makeGroup', { name: 'Rescue team', kind: 'squad', side: 'friend', members: [{ agent: 'Lena', count: 1 }, { agent: 'Tom', count: 1 }, { agent: 'Ines', count: 1 }, { agent: 'Ravi', count: 1 }, { agent: 'Kaya', count: 1 }], formation: { shape: 'line', spacing: 1.6 }, behaviour: { mode: 'hold' }, notes: 'Search and rescue: Lena leads, Kaya searches, Tom and Ravi carry, Ines on the radio.' });
     await edit('makeGroup', { name: 'Casualty', kind: 'squad', side: 'neutral', members: [{ agent: 'Jonas', count: 1 }], formation: { shape: 'line', spacing: 1 }, behaviour: { mode: 'hold' }, notes: 'The farmer, down in his hall.' });
+  },
+  async portraits({ tool, shot }) {
     for (const n of ['Lena', 'Tom', 'Ines', 'Ravi']) {
       await tool('showAgent', { name: n, view: 'figure', detail: 'high', shot: 'upper', turn: 10 });
       await shot(`06-team-${n}`);
