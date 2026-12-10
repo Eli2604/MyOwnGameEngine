@@ -24,7 +24,7 @@ const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)
 const nextFrame = () => new Promise((r) => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => r()) : setTimeout(r, 0)));
 
 /** The libraries these edit (their own undo entries). */
-export const STUDIO_LIBRARY = { newAgent: 'agents', designBody: 'agents', sculptBody: 'agents', setAgentLooks: 'agents', dressAgent: 'agents', setAgentSkills: 'agents', makeGroup: 'groups' };
+export const STUDIO_LIBRARY = { newAgent: 'agents', deleteAgent: 'agents', designBody: 'agents', sculptBody: 'agents', setAgentLooks: 'agents', dressAgent: 'agents', setAgentSkills: 'agents', makeGroup: 'groups' };
 
 /** The movie last recorded: { bytes, mime, seconds, frames, mode } (getRecording reads it). */
 let lastMovie = null;
@@ -348,6 +348,11 @@ export const studioPlans = {
     if (a.notes) g.notes = a.notes;
     T.lib[i] = normalizeAgent(g);
     return { summary: `A new ${kind} "${g.name}"${a.from ? ` (a copy of ${a.from})` : ''}${a.breed ? `, a ${a.breed}` : ''}`, result: { name: g.name } };
+  },
+  deleteAgent(a, T) {
+    const { i, name } = agentIn(T, a, this);
+    T.lib.splice(i, 1);
+    return { summary: `${name} taken out of the library` };
   },
   async designBody(a, T) {
     const D = await import('../sim/bodyDesign.js');

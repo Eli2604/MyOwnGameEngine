@@ -96,9 +96,10 @@ export const STAGES = {
    */
   async body({ tool, edit, shot, state }) {
     const lib = await tool('listAgents');
-    const base = lib.agents.find((a) => a.name === 'Medic') ? 'Medic' : lib.agents.find((a) => a.kind === 'human').name;
-    const had = lib.agents.find((a) => a.name === 'Lena');
-    if (!had) await edit('newAgent', { name: 'Lena', from: base, notes: 'Search-and-rescue team leader, a paramedic and dog handler.' });
+    // (from the civilian: a person's own sculpt, not a soldier's, whose plate carrier is baked over his body)
+    const base = lib.agents.find((a) => a.name === 'Civilian') ? 'Civilian' : lib.agents.find((a) => a.kind === 'human').name;
+    if (lib.agents.some((a) => a.name === 'Lena')) await edit('deleteAgent', { name: 'Lena' });
+    await edit('newAgent', { name: 'Lena', from: base, notes: 'Search-and-rescue team leader, a paramedic and dog handler.' });
     await edit('designBody', { name: 'Lena', reset: true });
     await tool('showAgent', { name: 'Lena', view: 'skeleton', detail: 'low', shot: 'threeQuarter' });
     await shot('03-body-01-skeleton');
@@ -139,7 +140,7 @@ export const STAGES = {
     void L;
     await edit('setAgentLooks', { name: 'Lena', looks: {
       skin: 'light', hair: 'ponytail', hairColour: '#5a3a22', beard: 'clean', age: 0.32,
-      groom: { regions: { scalp: { len: 0.34, dens: 0.92, clump: 0.38, curl: 0.22, lie: 0.7, root: '#3b2414', tip: '#7c5534' }, brows: { dens: 0.8, len: 0.008, root: '#3b2414' }, body: { dens: 0.08, len: 0.006 } } },
+      groom: { regions: { scalp: { len: 0.34, dens: 0.92, clump: 0.38, curl: 0.22, lie: 0.7, root: '#3b2414', tip: '#7c5534' }, brows: { dens: 0.8, len: 0.008, root: '#3b2414' } } },
       face: { fem: 1, cheekbones: 0.35, jaw: -0.25, chin: 0.1, noseWidth: -0.2, noseBridge: 0.15, eyeSize: 0.08, upperLip: 0.15, lowerLip: 0.2, browArch: 0.25, lines: 0.15, iris: '#4f7a4a', lips: '#b86a62' },
     } });
     await tool('showAgent', { name: 'Lena', view: 'skin', detail: 'high', shot: 'face', turn: 25 });
@@ -168,7 +169,8 @@ export const STAGES = {
   async rig({ tool, edit, shot }) {
     await tool('listSkills', { query: 'medic' });
     await tool('listSkills', { query: 'radio' });
-    await edit('setAgentSkills', { name: 'Lena', preset: { archetype: 'medic', level: 'veteran' }, add: ['medic', 'radio'] });
+    await tool('listSkills', { query: 'rescue' });
+    await edit('setAgentSkills', { name: 'Lena', preset: { archetype: 'soldier', level: 'recruit' }, remove: ['firearms', 'grenades', 'knife'], add: ['medic', 'radio', 'searchRubble', 'triage', 'dogHandling', 'rescueCommand'] });
     await tool('showAgent', { name: 'Lena', view: 'skeleton', detail: 'high', shot: 'full', clip: 'liftCasualty' });
     await tool('wait', { seconds: 1.2 });
     await shot('05-rig-01-skeleton-lift');
@@ -189,7 +191,8 @@ export const STAGES = {
       { name: 'Ravi', sex: 'man', seed: 37, build: 0.5, looks: { skin: 'dark', hair: 'short', hairColour: '#120d0a', beard: 'full', age: 0.38, groom: { regions: { scalp: { len: 0.02, dens: 0.9, curl: 0.8 }, beard: { len: 0.02, dens: 0.9, curl: 0.6 } } }, face: { fem: 0, jaw: 0.25, noseWidth: 0.3, iris: '#2e1d10' } } },
     ];
     for (const c of crew) {
-      if (!have.has(c.name)) await edit('newAgent', { name: c.name, from: 'Lena', notes: 'Search-and-rescue team: a rescuer.' });
+      if (have.has(c.name)) await edit('deleteAgent', { name: c.name });
+      await edit('newAgent', { name: c.name, from: 'Lena', notes: 'Search-and-rescue team: a rescuer.' });
       await edit('designBody', { name: c.name, random: { seed: c.seed, sex: c.sex }, build: c.build, definition: 0.5 });
       await edit('setAgentLooks', { name: c.name, looks: c.looks });
     }
@@ -291,5 +294,85 @@ export const STAGES = {
       await shot(`08-work-${n}`);
     }
     await tool('playMovie', { stop: true });
+  },
+
+  /**
+   * 9. The teaser: recorded in the page (record: WebCodecs VP9 on the movie's own clock), cut between the shots
+   * (pause, set up, resume), titles over it; the land, the house, the body from the simple shapes to dressed, the team,
+   * the work at the house; then read back (getRecording) into public/media/rescue-team-teaser.webm.
+   */
+  async movie({ tool, fs, MOVIE, log, state }) {
+    const cut = async (fn) => {
+      await tool('record', { action: 'pause' });
+      await fn();
+      await tool('record', { action: 'resume' });
+    };
+    const title = (text, sub, dur = 3, at = 'lower') => tool('record', { action: 'title', text, sub, dur, at });
+    // everything made once before (the bare body, the shells of the hair, the scene's surface): no wait in the movie
+    await tool('setMode', { mode: 'play' });
+    await tool('wait', { seconds: 120, ready: true });
+    for (const v of ['shapes', 'skeleton', 'muscle', 'skin', 'clothes']) await tool('showAgent', { name: 'Lena', view: v, shot: 'threeQuarter' });
+    await tool('showAgent', { name: 'Lena', view: 'figure', detail: 'high', shot: 'threeQuarter' });
+    await tool('setMode', { mode: 'play' });
+    await tool('wait', { seconds: 60, ready: true });
+    await tool('setCamera', { position: [54, 20, 64], target: [28, 1.5, 27], fov: 42 });
+    await tool('record', { action: 'start', width: 1280, height: 720, fps: 30, bitrate: 3500000 });
+    // the land, the house
+    await title('Built through MCP', 'an AI client and the editor’s tools: nothing else', 3.6, 'middle');
+    await tool('wait', { seconds: 4, orbit: -20, dolly: 0.85 });
+    await title('The land', 'newScene · a terrain’s hills, ridge, pond and yard · brushes · forests', 3.2);
+    await tool('wait', { seconds: 3.5, orbit: -15, dolly: 0.8 });
+    await cut(() => tool('setCamera', { position: [37, 5.5, 47], target: [26, 2.6, 30], fov: 40 }));
+    await title('The house', 'placeObject: a furnished farmhouse on the levelled yard', 3);
+    await tool('wait', { seconds: 3.5, orbit: 12, dolly: 0.8 });
+    // the body, from the simple shapes
+    const body = [
+      ['shapes', 'From simple shapes', 'a capsule on each bone', 'threeQuarter'],
+      ['skeleton', 'Her skeleton', 'designBody: a tall woman’s bones, longer legs', 'threeQuarter'],
+      ['muscle', 'Muscle per group', 'build, shoulders, back, thighs, calves', 'threeQuarter'],
+      ['skin', 'Fat, skin, the brush', 'fat per region · sculptBody · veins, tendons, a scar', 'threeQuarter'],
+      ['skin', 'Her face', 'the face’s sliders · the groomed hair', 'face'],
+      ['clothes', 'Garments cut on her body', 'dressAgent: shirt, cargo trousers, a rescue jacket, boots', 'threeQuarter'],
+      ['figure', 'Kit, voice, skills', 'setAgentKit · setAgentVoice · setAgentSkills: medic, search and rescue', 'threeQuarter'],
+    ];
+    for (const [view, t, sub, shotName] of body) {
+      await cut(() => tool('showAgent', { name: 'Lena', view, detail: 'high', shot: shotName, turn: -20 }));
+      await title(t, sub, 2.6);
+      await tool('wait', { seconds: 2.4, orbit: 35 });
+    }
+    // the team
+    await cut(() => tool('showAgent', { name: 'Tom', view: 'figure', detail: 'high', shot: 'upper', turn: 10 }));
+    await title('Her team', 'newAgent from her · a random body in her family · their own faces and hair', 3.6);
+    for (const n of ['Tom', 'Ines', 'Ravi']) {
+      if (n !== 'Tom') await cut(() => tool('showAgent', { name: n, view: 'figure', detail: 'high', shot: 'upper', turn: 10 }));
+      await tool('wait', { seconds: 1.4, orbit: 15 });
+    }
+    // the work at the house: the place's movie played (its shots, its script)
+    await cut(async () => {
+      await tool('setMode', { mode: 'play' });
+      await tool('playMovie', {});
+      await tool('wait', { seconds: 20, ready: true });
+    });
+    await title('At work', 'makeGroup · placeGroup · the film’s script · Kaya finds the farmer', 3.5);
+    const P = await tool('getFilmScript');
+    log('FILM', JSON.stringify(P).slice(0, 300));
+    await tool('wait', { seconds: 22 });
+    await title('Search and rescue at the farmhouse', 'every step an MCP tool call: scripts/mcp-showcase.mjs', 3.5, 'middle');
+    await tool('wait', { seconds: 3.6 });
+    const R = await tool('record', { action: 'stop' });
+    log('MOVIE', JSON.stringify(R));
+    // read back in pieces
+    const parts = [];
+    for (let off = 0; ; ) {
+      const g = await tool('getRecording', { offset: off, length: 3000000 }, { quiet: true });
+      parts.push(Buffer.from(g.base64, 'base64'));
+      off += g.length;
+      if (g.done || !g.length) break;
+    }
+    fs.mkdirSync(MOVIE.replace(/[\\/][^\\/]+$/, ''), { recursive: true });
+    fs.writeFileSync(MOVIE, Buffer.concat(parts));
+    log('WROTE', MOVIE, Buffer.concat(parts).length, 'bytes');
+    state.movie = R;
+    await tool('playMovie', { stop: true }, { soft: true });
   },
 };

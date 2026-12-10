@@ -540,6 +540,10 @@ test('the studio (PLAN3 FR): its lists are the engine’s; a scene from nothing;
   assert.equal(node.type, 'agentGroup');
   assert.equal(node.params.def.members[0].agentDef.name, 'Mara', 'her definition copied in');
   assert.equal(ed.undo.length, steps + 1);
+  const del = await api.call('deleteAgent', { name: 'Kaya', apply: true });
+  assert.ok(del.applied && !agent('Kaya'), del.error);
+  await api.call('undo');
+  assert.ok(agent('Kaya'), 'undone: back');
   // the library's edits undone one by one: the group gone from the library
   await api.call('undo');
   await api.call('undo');
