@@ -12,6 +12,7 @@ import { canopyOf, floorLayer } from './forestFloor.js';
 import { RoadIceLayer, ROAD_ICE_UNIFORMS, ROAD_ICE_HEAD, ROAD_ICE_BODY } from './roadIce.js';
 import { SNOW_BED_LAYER } from './snow.js';
 import { patchShader } from './shaderPatch.js';
+import { occludeeBox } from './culling.js';
 
 const CHUNK = 16; // voxels a side: the unit that is meshed again when its voxels change
 // (what is kept of a world left, built: WorldSurface stash)
@@ -819,6 +820,8 @@ export class WorldSurface {
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.userData.batch = b;
+    // (behind a hill or a block as the eye sees it: left out of the eye's draws, render/culling.js)
+    occludeeBox(mesh, geo.boundingBox, { kind: 'chunk' });
     // (drawn too into the snow's bed: render/snow.js drawBed, again when a batch was built again)
     mesh.layers.enable(SNOW_BED_LAYER);
     this.batchVersion = (this.batchVersion ?? 0) + 1;

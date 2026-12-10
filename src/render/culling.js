@@ -152,7 +152,7 @@ export function skinReach(mesh, hair = null) {
   const g = mesh.geometry;
   const sk = mesh.skeleton;
   const r = REACH.get(g);
-  if (r !== undefined && r.sk === sk) return r.reach;
+  if (r !== undefined && r.sk === sk && r.hair === (hair ? hair.attr + hair.k : '')) return r.reach;
   const P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight;
   let reach = 0;
   if (P && I && W && sk) {
@@ -186,7 +186,7 @@ export function skinReach(mesh, hair = null) {
     for (let i = 0, n = H.count; i < n; i++) if (H.getX(i) > h) h = H.getX(i);
     reach += h * (hair.k ?? 1);
   }
-  REACH.set(g, { sk, reach });
+  REACH.set(g, { sk, reach, hair: hair ? hair.attr + hair.k : '' });
   return reach;
 }
 
@@ -499,6 +499,66 @@ export function sphereHidden(w, eye, c, r, rays, frame = 0, near = 1) {
   return true;
 }
 
+const HALTON = (i, b) => {
+  let f = 1, r = 0;
+  while (i > 0) {
+    f /= b;
+    r += f * (i % b);
+    i = Math.floor(i / b);
+  }
+  return r;
+};
+// (a box's 12 edges: from corner a to corner b, the corners numbered x + 2 y + 4 z)
+const BOX_EDGES = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7];
+/**
+ * Is the box (B: [x0, y0, z0, x1, y1, z1], the world's frame) hidden from `eye` behind the world's voxels, by
+ * `rays` rays this time? A big thing (a batch of the world's surface: 8 m a side) comes out from behind a hill
+ * top first, from behind a wall edge first: a third of the rays go to its top face, a third to its edges, a third
+ * into its volume (a hole in what hides it: a window), other points every time (`seq`: Halton's). Each ray
+ * counts up to where it enters the box only: the box's own voxels never hide it. false as soon as one gets
+ * through, or with the eye in the box.
+ */
+export function boxHidden(w, eye, B, rays, seq = 0) {
+  const ex = eye[0], ey = eye[1], ez = eye[2];
+  if (ex >= B[0] && ex <= B[3] && ey >= B[1] && ey <= B[4] && ez >= B[2] && ez <= B[5]) return false;
+  const sx = B[3] - B[0], sy = B[4] - B[1], sz = B[5] - B[2];
+  for (let k = 0; k < rays; k++) {
+    const i = seq + k + 1;
+    const a = HALTON(i, 2), b = HALTON(i, 3);
+    let px, py, pz;
+    const m = (seq + k) % 3;
+    if (m === 0) {
+      // (the face towards the eye's height: the top seen from above or level, the bottom from below)
+      px = B[0] + a * sx;
+      py = ey < B[1] ? B[1] : B[4];
+      pz = B[2] + b * sz;
+    } else if (m === 1) {
+      const e = (Math.floor((seq + k) / 3) % 12) * 2, c0 = BOX_EDGES[e], c1 = BOX_EDGES[e + 1];
+      const x0 = c0 & 1, y0 = (c0 >> 1) & 1, z0 = (c0 >> 2) & 1, x1 = c1 & 1, y1 = (c1 >> 1) & 1, z1 = (c1 >> 2) & 1;
+      px = B[0] + sx * (x0 + (x1 - x0) * a);
+      py = B[1] + sy * (y0 + (y1 - y0) * a);
+      pz = B[2] + sz * (z0 + (z1 - z0) * a);
+    } else {
+      px = B[0] + a * sx;
+      py = B[1] + b * sy;
+      pz = B[2] + HALTON(i, 5) * sz;
+    }
+    // where the ray to it enters the box (the slabs)
+    const dx = px - ex, dy = py - ey, dz = pz - ez;
+    const L = Math.hypot(dx, dy, dz);
+    if (!(L > 1e-6)) return false;
+    let t0 = 0;
+    if (dx !== 0) t0 = Math.max(t0, Math.min((B[0] - ex) / dx, (B[3] - ex) / dx));
+    if (dy !== 0) t0 = Math.max(t0, Math.min((B[1] - ey) / dy, (B[4] - ey) / dy));
+    if (dz !== 0) t0 = Math.max(t0, Math.min((B[2] - ez) / dz, (B[5] - ez) / dz));
+    _to[0] = px;
+    _to[1] = py;
+    _to[2] = pz;
+    if (!rayBlocked(w, eye, _to, Math.min(1, t0) * L - 0.02)) return false;
+  }
+  return true;
+}
+
 /**
  * One thing's state from frame to frame: hidden only after `hold` frames in a row wholly stopped, shown the
  * frame it is not (the no-pop rule). st: { run } kept by the caller. Returns whether it is hidden now.
@@ -527,7 +587,20 @@ export function occludee(obj, { radius = 1.2, center = null, anchor = null, kind
   return obj;
 }
 
+/**
+ * A big thing by its box (a batch of the world's surface, a building's shell): box, a THREE.Box3 in obj's frame.
+ * Looked at with the tier's `occludeChunks` rays (boxHidden), not every frame while it is shown (the frames are
+ * shared out among them), every frame once hidden; hidden after twice the hold; never within o.near m of it.
+ */
+export function occludeeBox(obj, box, { kind = 'chunk', near = 3 } = {}) {
+  obj.userData.occludee = { box: [box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z], kind, near, pad: 0, run: 0, seq: (obj.id * 7919) % 1024 };
+  obj.userData.occluded = false;
+  OCCLUDEES.add(new WeakRef(obj));
+  return obj;
+}
+
 const _box = new THREE.Box3();
+const _wb = [0, 0, 0, 0, 0, 0];
 /**
  * The same for a group as it stands now (a vehicle's body just built): its sphere from the boxes of what is
  * under it, in its own frame, × o.grow (what turns on it: a door, a turret's gun), at least o.min m.
@@ -554,13 +627,16 @@ export class Culling {
     this._frustum = new THREE.Frustum();
     this._pm = new THREE.Matrix4();
     this._s = new THREE.Sphere();
-    this.stats = { bounds: { n: 0, made: 0, empty: 0 }, never: 0, emptied: 0, outside: 0, occludees: 0, tested: 0, occluded: 0, rays: 0, cells: 0, ms: 0, byKind: {}, skipped: '' };
+    this.stats = { bounds: { n: 0, made: 0, empty: 0 }, never: 0, emptied: 0, outside: 0, occludees: 0, tested: 0, occluded: 0, rays: 0, cells: 0, ms: 0, byKind: {}, skipped: '', boxes: 0, boxesOut: 0, boxesTested: 0, ofKind: {} };
     this.enabled = true;
     this.debug = typeof location !== 'undefined' && /[?&]cull=debug/.test(location.search);
     this.hooked = new WeakSet();
     this._eye = [0, 0, 0];
     this._c = [0, 0, 0];
     this._inv = new THREE.Matrix4();
+    this._bm = new THREE.Matrix4();
+    this._b3 = new THREE.Box3();
+    this.boxBudget = 60000; // voxels walked in a frame past which the shown boxes wait for their turn
   }
 
   /** The eye's draws hide what is occluded; every other camera's (and the shadow pass of any) show it. */
@@ -627,7 +703,9 @@ export class Culling {
     this.skipEmpty(this.view?.scene ?? null);
     st.outside = 0;
     st.occludees = st.tested = st.occluded = st.rays = 0;
+    st.boxes = st.boxesOut = st.boxesTested = 0;
     st.byKind = {};
+    st.ofKind = {};
     st.skipped = '';
     const rays = T.occludeRays | 0;
     const on = this.enabled && CULL_SWITCH.occlusion && rays > 0 && w?.mat && camera && root;
@@ -669,7 +747,12 @@ export class Culling {
         o.userData.occluded = false;
         continue;
       }
+      if (U.box) {
+        this.lookAtBox(o, U, w, on && !eyeIn, groups, T, hold, far);
+        continue;
+      }
       st.occludees++;
+      st.ofKind[U.kind] = (st.ofKind[U.kind] ?? 0) + 1;
       if (U.anchor) _v.setFromMatrixPosition(U.anchor.matrixWorld);
       else if (U.center) _v.set(U.center[0], U.center[1], U.center[2]).applyMatrix4(o.matrixWorld);
       else _v.setFromMatrixPosition(o.matrixWorld);
@@ -719,6 +802,65 @@ export class Culling {
     return st;
   }
 
+  /** One box occludee this frame (update's loop; see occludeeBox). */
+  lookAtBox(o, U, w, on, groups, T, hold, far) {
+    const st = this.stats;
+    const rays = T.occludeChunks | 0;
+    if (!on || !(rays > 0)) {
+      U.run = 0;
+      o.userData.occluded = false;
+      return;
+    }
+    st.boxes++;
+    // (its box in the world's frame: its corners through its matrix)
+    const B = U.box, m = this._bm.multiplyMatrices(this._inv, o.matrixWorld).elements, W = _wb;
+    W[0] = W[1] = W[2] = Infinity;
+    W[3] = W[4] = W[5] = -Infinity;
+    for (let c = 0; c < 8; c++) {
+      const x = B[c & 1 ? 3 : 0], y = B[c & 2 ? 4 : 1], z = B[c & 4 ? 5 : 2];
+      const wx = m[0] * x + m[4] * y + m[8] * z + m[12], wy = m[1] * x + m[5] * y + m[9] * z + m[13], wz = m[2] * x + m[6] * y + m[10] * z + m[14];
+      if (wx < W[0]) W[0] = wx;
+      if (wx > W[3]) W[3] = wx;
+      if (wy < W[1]) W[1] = wy;
+      if (wy > W[4]) W[4] = wy;
+      if (wz < W[2]) W[2] = wz;
+      if (wz > W[5]) W[5] = wz;
+    }
+    if (groups) {
+      this._b3.min.set(W[0], W[1], W[2]);
+      this._b3.max.set(W[3], W[4], W[5]);
+      if (!this._frustum.intersectsBox(this._b3)) {
+        // (out of the eye's view: three leaves its mesh out itself; looked at afresh when it comes back)
+        U.run = 0;
+        o.userData.occluded = false;
+        st.boxesOut++;
+        return;
+      }
+    }
+    const E = this._eye;
+    const dx = Math.max(W[0] - E[0], 0, E[0] - W[3]), dy = Math.max(W[1] - E[1], 0, E[1] - W[4]), dz = Math.max(W[2] - E[2], 0, E[2] - W[5]);
+    const d = Math.hypot(dx, dy, dz);
+    const holdB = hold * 2;
+    let hid = U.run >= holdB;
+    if (d < U.near || d > far) {
+      U.run = 0;
+      hid = false;
+    } else if (hid || ((this.frame + o.id) & 3) === 0 || (U.run > 0 && RAY.cells < this.boxBudget)) {
+      // (shown: one frame in four, and on while the rays are stopped; hidden: every frame)
+      st.boxesTested++;
+      const blocked = boxHidden(w, E, W, rays, U.seq);
+      U.seq = (U.seq + rays) % 60000;
+      st.rays += rays;
+      hid = occlusionStep(U, blocked, holdB);
+    }
+    o.userData.occluded = hid;
+    if (hid) {
+      this.hidden.push(o);
+      st.occluded++;
+      st.byKind[U.kind] = (st.byKind[U.kind] ?? 0) + 1;
+    }
+  }
+
   /** After the frame's draws: everything as its owner left it. */
   finish() {
     this.show();
@@ -734,7 +876,7 @@ export class Culling {
   skipEmpty(scene) {
     const st = this.stats;
     st.emptied = 0;
-    if (!scene || !CULL_SWITCH.frustum) return;
+    if (!scene || !CULL_SWITCH.frustum || this.dryRun) return;
     const now = this.frame;
     if (now - this.neverAt >= 60 || this.neverScene !== scene) {
       this.neverAt = now;
@@ -759,10 +901,11 @@ export class Culling {
   /** The overlay's lines (?cull=debug; the profiler's foot). */
   report(renderer = this.view?.renderer) {
     const s = this.stats;
-    const kinds = Object.entries(s.byKind).map(([k, n]) => `${k} ${n}`).join(', ');
+    const kinds = Object.entries(s.byKind).map(([k, n]) => `${k} ${n}${s.ofKind[k] ? ' of ' + s.ofKind[k] : ''}`).join(', ');
     const lines = [
-      `culling: bounds ${CULL_COUNTS.static} static, ${s.bounds.n} dynamic in the scene (${s.bounds.empty} empty; ${s.bounds.made} made again); never culled ${s.never}, of them ${s.emptied} empty: not drawn; ${CULL_COUNTS.always} always drawn by rule`,
+      `culling: bounds ${CULL_COUNTS.static} static, ${CULL_COUNTS.skinned} by their bones, ${s.bounds.n} dynamic in the scene (${s.bounds.empty} empty; ${s.bounds.made} made again); never culled ${s.never}, of them ${s.emptied} empty: not drawn; ${CULL_COUNTS.always} always drawn by rule`,
       `groups: ${s.outside} of ${s.occludees} out of the eye's view; occlusion${s.skipped ? ' (' + s.skipped + ')' : ''}: ${s.occluded} hidden behind the world${kinds ? ' (' + kinds + ')' : ''}; ${s.tested} looked at, ${s.cells} voxels walked, ${s.ms.toFixed(2)} ms`,
+      `the world's surface: ${s.boxes} batches (${s.boxesOut} out of view), ${s.byKind.chunk ?? 0} hidden behind the world, ${s.boxesTested} looked at this frame`,
     ];
     if (renderer) lines.push(`last draw: ${renderer.info.render.calls} calls, ${renderer.info.render.triangles} triangles`);
     return lines;

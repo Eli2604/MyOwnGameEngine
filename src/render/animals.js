@@ -7,7 +7,7 @@ import { buildBeast, poseBeast } from './beasts.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, groomAttributes, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
 import { setFurMood } from './furGroom.js';
-import { cullStatic, cullDynamic } from './culling.js';
+import { cullStatic, cullDynamic, occludee } from './culling.js';
 
 /**
  * Animals drawn (models/animal.js; sim/animals.js w.animals), in fur as the working dog is
@@ -1659,6 +1659,8 @@ export class AnimalRenderer {
         this.parent.add(F.root);
         this.figs.set(a, F);
         F.cullR = F.beast ? F.cullR : F.merged?.[0]?.boundingSphere?.radius ?? 1;
+        // (behind a wall or a hill as the eye sees it: left out of the eye's draws, render/culling.js; a snake lies in the world's frame)
+        if (!F.world) occludee(F.root, { center: [0, (F.cullR * 0.5) / (F.root.scale.y || 1), 0], radius: Math.max(0.3, F.cullR * 1.15), kind: 'animal', pad: 0.2 });
       }
       // out of the view: not posed, not drawn, its matrices not updated (view.js lazyMatrices; render/lod.js: the
       // view's frustum, as the figures are culled; none in a test without one)
@@ -1690,7 +1692,8 @@ export class AnimalRenderer {
       poseAnimal(F, a.dead ? { species: a.species, anim: F.beast ? 'dead' : 'lie', speed: 0 } : a, time, dt);
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, a.wx)
       if (F.shells?.length && F.groomed !== (a.groom ?? null)) applyAnimalGroom(F, a);
-      if (F.groomed !== undefined) updateCreatureFur(F, dt, a.wx);
+      // (hidden behind the world: its fur is not seen, its shadow has none: not moved)
+      if (F.groomed !== undefined && !F.root.userData.occluded) updateCreatureFur(F, dt, a.wx);
     }
     for (const [a, F] of this.figs)
       if (!seen.has(a)) {
