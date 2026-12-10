@@ -727,7 +727,7 @@ export class Culling {
     this._inv = new THREE.Matrix4();
     this._bm = new THREE.Matrix4();
     this._b3 = new THREE.Box3();
-    this.boxBudget = 60000; // voxels walked in a frame past which the shown boxes wait for their turn
+    this.boxBudget = 15000; // voxels walked in a frame past which the shown boxes wait for their turn
   }
 
   /** The eye's draws hide what is occluded; every other camera's (and the shadow pass of any) show it. */
