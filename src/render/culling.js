@@ -727,8 +727,8 @@ export class Culling {
     this._inv = new THREE.Matrix4();
     this._bm = new THREE.Matrix4();
     this._b3 = new THREE.Box3();
-    this.hidBudget = 30000; // voxels walked in a frame past which the batches still hidden are shown instead of looked at (~0.8 ms)
-    this.boxBudget = 15000; // voxels walked in a frame past which the shown boxes wait for their turn
+    this.hidBudget = 12000; // voxels walked in a frame past which the batches still hidden are shown instead of looked at (~0.4 ms)
+    this.boxBudget = 6000; // voxels walked in a frame past which the shown boxes wait for their turn
   }
 
   /** The eye's draws hide what is occluded; every other camera's (and the shadow pass of any) show it. */
@@ -940,7 +940,7 @@ export class Culling {
       // (too near, too far; or the frame's rays are spent: a hidden batch not looked at this frame is shown, never left hidden unseen)
       U.run = 0;
       hid = false;
-    } else if (hid || ((this.frame + o.id) & 7) === 0 || (U.run > 0 && RAY.cells < this.boxBudget)) {
+    } else if (hid || ((((this.frame + o.id) & 7) === 0 || U.run > 0) && RAY.cells < this.boxBudget)) {
       // (shown: one frame in eight, and on while the rays are stopped; hidden: every frame)
       st.boxesTested++;
       const blocked = boxHidden(w, E, W, rays, U.seq);
