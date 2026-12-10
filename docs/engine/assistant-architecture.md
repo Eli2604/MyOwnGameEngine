@@ -1,0 +1,116 @@
+# The AI assistant, motion capture and model generation: architecture
+
+How the editor's AI assistant (PLAN3 FM, built), spatial annotations (TODO 43), motion capture from video
+(TODO 39) and 3D model generation (TODO 49) fit together, and which open-source parts they use. The rule
+for every piece: the engine's own code stays in the browser with no new npm dependencies; anything that
+needs a big GPU runs outside the engine as a separate service and is reached through the assistant's tool
+table, never linked into the engine.
+
+## The whole picture
+
+```mermaid
+flowchart LR
+  subgraph Page["Editor page (browser)"]
+    Tools["assistantTools.js<br/>one tool table<br/>read / view / edit"]
+    Api["assistantApi.js<br/>preview → apply<br/>one undo step"]
+    Pane["🤖 Assistant pane<br/>chat, Apply / Discard"]
+    Notes["Annotations (TODO 43)<br/>pinned notes, kept with the scene"]
+    Mocap["Motion capture (TODO 39)<br/>MediaPipe Pose Landmarker"]
+    Lib["Model library<br/>imported models"]
+    Editor["Editor commands<br/>scene, Rig, terrain, film, undo"]
+  end
+
+  subgraph Local["This machine"]
+    Ollama["Ollama<br/>127.0.0.1:11434"]
+    Bridge["scripts/mcp-server.mjs<br/>MCP over stdio<br/>127.0.0.1 + token"]
+    Client["MCP client<br/>Claude Code, Claude Desktop,<br/>ollmcp, Open WebUI"]
+  end
+
+  subgraph GPU["GPU service (optional, 24 GB NVIDIA)"]
+    Trellis["TRELLIS.2 (MIT)<br/>image → mesh + PBR<br/>mesh + image → texture"]
+    UniRig["UniRig (MIT)<br/>mesh → skeleton"]
+    T2I["text → image model<br/>(licence to be chosen)"]
+  end
+
+  Pane -- "tool calls" --> Tools
+  Pane <-- "/api/chat" --> Ollama
+  Client <-- "stdio JSON-RPC" --> Bridge
+  Bridge <-- "SSE + POST, token" --> Tools
+  Tools --> Api --> Editor
+  Tools --> Notes
+  Tools --> Mocap
+  Tools --> Lib
+  Lib -- "generateModel (TODO 49)" --> GPU
+  T2I --> Trellis --> UniRig
+  UniRig -- "rigged GLB" --> Lib
+```
+
+- **One tool table** (src/editor/assistantTools.js) is what Ollama, an MCP client and the pane all see.
+  Every edit is previewed first and applied as one undo step (src/editor/assistantApi.js).
+- **The bridge** (scripts/mcp-server.mjs) only listens on 127.0.0.1, needs the token it prints, and
+  refuses other hosts and origins; nothing leaves the machine unless the user points a tool at a GPU
+  service of their own.
+
+## Spatial annotations (TODO 43): built in the engine
+
+```mermaid
+flowchart TD
+  User["User: pin a note<br/>(object, rig part, terrain spot,<br/>clip or film moment)"] --> Note
+  AI["Assistant: annotation tools<br/>list / read / add / resolve"] --> Note
+  Note["Annotation<br/>{ id, target, position, text, sketch,<br/>author: user | assistant, status }"] --> Scene["Scene file<br/>(saved with the project)"]
+  Note --> View["Drawn in the view<br/>pin + label, by distance"]
+  Note --> Ctx["Assistant context<br/>the note + what it points at<br/>(id, type, position, selection)"]
+  Ctx --> AI
+```
+
+- Built in the engine: it is small, and needs the editor's selection, undo and scene file, which an
+  outside library would duplicate. `vikcraft-3d-annotator` (MIT, three.js) was looked at and left: it is
+  aimed at CAD review.
+
+## Motion capture from video (TODO 39): integrate MediaPipe
+
+```mermaid
+flowchart LR
+  Video["Video file or webcam"] --> MP["MediaPipe Pose Landmarker<br/>(Apache-2.0, in the browser)<br/>33 landmarks, world metres"]
+  MP --> Clean["Clean-up<br/>smoothing, foot contacts locked,<br/>gaps filled"]
+  Clean --> Retarget["Retarget to the rig (ours)<br/>bone rotations from landmarks,<br/>IK for hands and feet"]
+  Retarget --> Clip["Clip in the animation editor<br/>(edited, saved like any clip)"]
+```
+
+- **Use:** MediaPipe Pose Landmarker (Apache-2.0; runs in the browser, about 6 MB for the light model).
+- **Write ourselves:** the retargeting onto our rig. Kalidokit (MIT) solves the same step for VRM avatars
+  and is a reference for the maths, but it is deprecated.
+- **Not usable:** GVHMR (non-commercial licence); WHAM (MIT code, but it needs the SMPL body model,
+  whose licence forbids commercial use).
+
+## 3D models from a photo or text (TODO 49): an outside GPU service
+
+```mermaid
+sequenceDiagram
+  participant U as User / assistant
+  participant E as Editor (tool generateModel)
+  participant S as GPU service
+  participant L as Model library
+  U->>E: "make a wooden cart" (text) or a photo
+  E->>S: request (image, or text → image first)
+  S->>S: TRELLIS.2: mesh + PBR textures (GLB)
+  S->>S: UniRig: skeleton (if it should move)
+  S-->>E: GLB (+ skeleton)
+  E->>E: skin weights (ours, until UniRig's skinning is released)
+  E->>U: preview in the view
+  U->>E: Apply
+  E->>L: added to the model library (one undo step)
+```
+
+- **TRELLIS.2** (Microsoft, MIT code and weights): one image → mesh with PBR materials; also textures an
+  existing mesh from a reference image. Needs Linux and an NVIDIA GPU with at least 24 GB, so it cannot
+  run on the laptop: it runs on a GPU machine or a cloud GPU of the user's own.
+- **Lighter fallbacks:** TripoSR (MIT, about 6 GB) and InstantMesh (Apache-2.0), lower quality.
+- **UniRig** (MIT, at least 8 GB NVIDIA): predicts the skeleton; its skinning model may not be released
+  yet, so the engine's own skinning fills in.
+- **Text to 3D:** TRELLIS.2 takes images only; a text-to-image model goes first (its licence to be checked
+  when chosen).
+- **Not usable:** Hunyuan3D (Tencent's licence excludes the EU, the UK and South Korea).
+- **Looked at, not for this:** Nedo (Apache-2.0, a neural cloth solver, CUDA only; the engine's cloth is
+  its own shared solver); Sculta / "forma" (GPL-3.0 headless modelling engine with its own MCP server:
+  usable only as a separate tool beside the engine, never linked into it).
