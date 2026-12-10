@@ -16,6 +16,8 @@ import { PRIMARY } from '../ai/loadout.js';
 import { DESIGN_KEYS, designBody, randomBody } from '../sim/bodyDesign.js';
 
 export const PORTRAIT_DRESS = ['home', 'winter', 'gym', 'knight', 'magician', 'king', 'soldier'];
+/** A bare chest far off (the figure's outfit colour, linear): by his skin. */
+const SKIN_FAR = { light: [0.62, 0.4, 0.28], medium: [0.45, 0.26, 0.15], tan: [0.36, 0.2, 0.1], dark: [0.15, 0.08, 0.04] };
 export const PORTRAIT_EXPRESSIONS = ['calm', 'joy', 'surprise', 'fear', 'anger', 'pain', 'disgust', 'strain'];
 
 export default {
@@ -73,6 +75,9 @@ export default {
     const HAIR = { short: [0.03, 0.2], long: [0.2, 0.3], ponytail: [0.24, 0], cropped: [0.012, 0] };
     if (p.skin && p.skin !== 'seed') looks = { ...looks, skin: p.skin };
     if (HAIR[p.hair]) looks = { ...looks, hair: p.hair === 'cropped' ? 'short' : p.hair, groom: normalizeGroom({ regions: { scalp: { len: HAIR[p.hair][0], curl: HAIR[p.hair][1] } } }, 'human') };
+    // (a woman by her body: no beard; bare-chested in shorts: his far figure in his skin's colour, not his shorts')
+    if (woman) looks = { ...looks, beard: 'clean' };
+    if (p.dress === 'gym' && !woman && outfit) outfit = { ...outfit, cloth: SKIN_FAR[looks.skin] ?? SKIN_FAR.medium };
     looks = {
       ...looks,
       seed: `sitter${k}`,

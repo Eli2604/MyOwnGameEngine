@@ -5548,6 +5548,8 @@ export const JIGGLE_COST = { figures: 0, ms: 0 };
 const JIG_GRAVITY = 0.3;
 /** The most a bone's acceleration counts for (m/s²) and the time a jolt takes to reach the flesh (s). */
 const JIG_A_MAX = 40, JIG_SOFTEN = 0.05;
+/** Under clothes by patterns a lump swings this much of its way; the garments that cover the seat and thighs, and those that do not cover the trunk. */
+const JIG_UNDER_CLOTH = 0.25, JIG_LEGWEAR = /trousers|breeches|skirt|robe|coat|dress|kilt|cloak|gown/i, JIG_NOT_TOP = /trousers|breeches|skirt|scarf|hat|belt|kilt/i;
 /** The figure's joints for a body: sim/body.js layout's { J, M, map }. */
 export const rigLayout = (B) => layout(RIG_NODES, B, RIG_GROUND);
 const _jigA = [0, 0, 0];
@@ -8647,7 +8649,8 @@ export class OperatorFigure {
    * moves the vertices of each region in the one operator program; nothing compiled, no mesh of its own).
    *
    * **The ladder** (render/people.js): the close rung only (`rungAllows.jiggle`: the tier's figureLadder.jiggle, and
-   * the rung's budget of figures, closeN); on any other rung nothing is stepped and the uniform holds age's sag alone
+   * the rung's budget of figures, closeN; what his clothes by patterns cover swings a quarter as far, their meshes
+   * being their own); on any other rung nothing is stepped and the uniform holds age's sag alone
    * (a constant, written once), so the far rungs keep the silhouette his muscle and fat bake gives them and no more.
    * Eight lumps a figure: a few dozen multiplications a frame (JIGGLE_COST).
    */
@@ -8661,7 +8664,7 @@ export class OperatorFigure {
       const lumps = jiggleSpec(this.body).map((l) => {
         const bone = this.bones[l.bone];
         const at = l.mid ? REST[l.mid].clone().sub(REST[l.bone]).multiplyScalar(0.5).toArray() : l.at;
-        return { ...l, k0: l.k, c0: l.c, bone, at, o: [0, 0, 0], v: [0, 0, 0], p: [0, 0, 0], w: [0, 0, 0], a: [0, 0, 0], has: 0 };
+        return { ...l, k0: l.k, c0: l.c, bone, at, o: [0, 0, 0], v: [0, 0, 0], p: [0, 0, 0], w: [0, 0, 0], a: [0, 0, 0], has: 0, cover: 1 };
       });
       J = this.jig = { lumps, live: false, rest: false };
     }
@@ -8681,6 +8684,19 @@ export class OperatorFigure {
       return;
     }
     const t0 = performance.now();
+    // (under his clothes by patterns, operator/clothFigure.js: their own meshes do not swing with him, so what they
+    // cover swings a quarter as far: nothing of his skin through a shirt or a trouser's leg)
+    const ck = this.cloth?.on ? this.cloth.key ?? '' : '';
+    if (J.coverKey !== ck) {
+      J.coverKey = ck;
+      let top = false, legs = false;
+      for (const g of (ck && this.cloth.cloth?.g) || []) {
+        if (g.shell) continue;
+        if (JIG_LEGWEAR.test(g.t)) legs = true;
+        if (!JIG_NOT_TOP.test(g.t)) top = true;
+      }
+      for (const l of J.lumps) l.cover = (/^(belly|chest|arm)/.test(l.id) ? top : /^(buttocks|thigh)/.test(l.id) ? legs : false) ? JIG_UNDER_CLOTH : 1;
+    }
     const tense = Math.max(this.tense ?? 0, MELEE_CLIP[this.shown] ? 0.5 : 0);
     const inv = 1 / dt, A = _jigA;
     for (let i = 0; i < J.lumps.length; i++) {
@@ -8710,8 +8726,8 @@ export class OperatorFigure {
       }
       l.k = l.k0 * (1 + 4 * tense);
       l.c = l.c0 * Math.sqrt(1 + 4 * tense);
-      const o = jiggle(l, A, dt);
-      (u[i * 4] = o[0]), (u[i * 4 + 1] = o[1] - l.sag), (u[i * 4 + 2] = o[2]);
+      const o = jiggle(l, A, dt), cv = l.cover;
+      (u[i * 4] = o[0] * cv), (u[i * 4 + 1] = o[1] * cv - l.sag), (u[i * 4 + 2] = o[2] * cv);
     }
     u[3] = 1;
     J.live = true;

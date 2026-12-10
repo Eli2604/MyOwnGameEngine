@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { normalizeBody, bodyStats, stature, POSTURE_KEYS, ASYM_KEYS, bodyPreset } from '../src/sim/body.js';
 import { normalizeLayers, layersPreset, surfaceWeights, CHANNELS, NCH, FAT_KEYS, FAT_RANGE, AVG_FAT, tissueOf } from '../src/sim/bodyLayers.js';
-import { MUSCLE_GROUP_KEYS, groupOf, setGroup, buildOf, setBuild, setBodyFat, setFatRegion, setAge, setPosture, DESIGNS, DESIGN_KEYS, designBody, randomBody, LAYER_VIEW_KEYS, viewLayers, JIG_LUMPS, JIG_N, JIG_K, JIG_MAX, jiggleSpec, jiggleAmount, bodyPhysics, physOf, fatOf, tissueVolume, RHO_FAT, RHO_LEAN, physicsText } from '../src/sim/bodyDesign.js';
+import { MUSCLE_GROUP_KEYS, groupOf, setGroup, buildOf, setBuild, setBodyFat, setFatRegion, setAge, setPosture, DESIGNS, DESIGN_KEYS, designBody, randomBody, LAYER_VIEW_KEYS, viewLayers, JIG_LUMPS, JIG_N, JIG_K, JIG_MAX, jiggleSpec, jiggleAmount, bodyPhysics, physOf, fatOf, massOf, tissueVolume, RHO_FAT, RHO_LEAN, physicsText } from '../src/sim/bodyDesign.js';
 import { manVolume, MAN_RHO_FAT, MAN_RHO_LEAN } from '../src/sim/waterBody.js';
 import { strengthOf, comOf } from '../src/ai/closeCombat.js';
 import { mobility } from '../src/ai/loadout.js';
@@ -206,6 +206,12 @@ test('what it does in the simulation: mass, strength, the stamina fat costs, bal
   assert.ok(bodyPhysics(H).lift > bodyPhysics(BB).lift + 3);
   assert.equal(fatOf({ body: H }), H.layers.fat.total);
   assert.equal(fatOf({}), null);
+  // (a thrown man's body is his ragdoll's: no design, the average man's numbers, the mass he was given or the caller's)
+  assert.equal(fatOf({ body: { bones: {} } }), null);
+  assert.equal(massOf({ body: { bones: {} } }, 85), 85);
+  assert.equal(massOf({ body: H }, 85), bodyPhysics(H).mass);
+  assert.equal(massOf({ mass: 70, body: H }), 70);
+  assert.equal(strengthOf({ body: { bones: {} } }), strengthOf({}));
   assert.equal(physOf(H), physOf(H), 'kept by the body');
   // strength in close combat: his muscle and his mass
   assert.ok(strengthOf({ body: S }) > 1.8 * strengthOf({}) && strengthOf({ body: R }) < strengthOf({}));

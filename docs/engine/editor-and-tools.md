@@ -1207,6 +1207,26 @@ agent**.
    height (the bones' lengths added up), mass, reach and stride read out. **🦴 X-ray** and **🫀 Echo**
    draw his own anatomy on the stage's figures, on their bones (operator/rig.js `showAnatomy`).
    **↺ Average** puts his bones back (his muscle, fat and sculpt kept);
+   - **The design** (PLAN3 FH; rig/bodyDesignPanel.js `mountDesignSection`, sim/bodyDesign.js; above the bones, and
+     the same block at the top of the sculpt mode's Body tab): **Start from** a whole design (a thin runner, an
+     athlete, a strongman, a bodybuilder, a heavy man, a tall and a short woman, an old man, a teenager); **🎲 Random**
+     (a body within plausible ranges; 🎲 Man, 🎲 Woman), **↺ Reset** (the average man, his brush sculpt kept);
+     **Build** (every muscle together), **Body fat**, **Age**; the folds **Muscle by group** (neck, shoulders, chest,
+     back, arms, forearms, abs, glutes, thighs, calves: volume and definition), **Fat by region** (belly, hips,
+     buttocks, thighs, chest, arms, face and neck) and **Posture · left against right** (stoop, spine curve, head
+     forward, lean; arm length, arm width, leg width). **Layers shown**: 🦴 Skeleton, 💪 + Muscle, 🧍 + Fat and skin,
+     👕 + Clothes (a view opens the sculpt mode on it: his bare body is made there). **👕 Clothes cut for this body…**
+     opens the Cloth tab's pattern editor; his clothes are draped again on the body as it changes
+     (operator/rig.js `setBody` → `cloth.set`). The read-out under the buttons: height, mass (lean and fat), BMI,
+     strength, the stamina's drain, balance and the centre of mass's height, floats or sinks, how much of him swings,
+     the voice his body gives. Each change sets his body on the figure at once (the preview) and is saved with the
+     agent.
+   - In the sculpt mode (`rigSculpt.setLayerView(view)`): the skeleton view draws his anatomy's x-ray with his
+     body's meshes hidden; the muscle view draws his own muscle under the least fat as muscle (a view: his layers
+     stay his); **Skeleton** folds out the bones' sliders there too; **✥ Drag bones** (rig/boneHandles.js) puts
+     sixteen handles on his joints: an elbow, a wrist, a knee or an ankle dragged along its bone lengthens it, the
+     neck's and the spine's joints the same for the trunk, the crown sizes the head, a shoulder or a hip dragged out
+     widens him (both sides together; `rigSculpt.handles.drag(id, [dx, dy, dz])` for a script).
    - **🗿 Sculpt…** (rig/sculptPanel.js `openSculpt`; the sculpting tool's phase 2): the sculpt mode.
      The selected man framed large on the stage, his kit off and his clothes drawn as his skin, his
      clip held where it is (⏸ Hold pose: sculpt in any pose; 🎒 Kit and 👕 Clothes bring them back),
@@ -1220,7 +1240,7 @@ agent**.
        (dial it out, back in, or exaggerate it), the radio the brushed one, ＋ Layer, ✕. **↶ Undo /
        ↷ Redo** (Ctrl+Z, Ctrl+Y) by stroke and by layer step.
      - **Muscle** per group (volume −1..+1 and definition), **Fat** (his body fat 4–45 % and where it
-       sits: belly, hips, chest, arms, face), **Skin** (veins and tendons, by default by his leanness
+       sits: belly, hips, buttocks, thighs, chest, arms, face and neck), **Skin** (veins and tendons, by default by his leanness
        and muscle; age; ✚ Scar: click its two ends on him), with build presets (lean, athletic,
        bodybuilder, skinny, heavy, obese, old).
      - **See into him**: 🦴 X-ray, 🫀 Echo (his vessels and organs with his muscle and fat as shells:

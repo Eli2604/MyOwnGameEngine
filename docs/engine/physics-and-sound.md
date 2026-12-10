@@ -1816,7 +1816,10 @@ blasts, heat) and, each substep, its own (net.inner):
 Kinds (`SOFT_KINDS`): balloon (latex, rubber's pair, 400 N/m, bursts at γ 1400 N/m or 70 °C), ball (rubber, 0.6 bar),
 beachBall, jelly (no skin of its own, its shape matched), waterBed (vinyl over ~650 kg of water), sandbag (fabric
 that only pulls, 3/4 full of sand, plastic). `jiggle(J, a, dt)`: a lump of fat or muscle as one point's spring
-against its bone's acceleration (the shape match's cheapest rung). Costs and what is left: PLAN3 FF.
+against its bone's acceleration (the shape match's cheapest rung). On the figures since PLAN3 FH: eight lumps a
+figure at the ladder's close rung (operator/rig.js `jiggleStep`; each lump's k, damping and reach from the fat and
+muscle there: [people-and-ai.md "Fat and muscle that jiggle"](people-and-ai.md#fat-and-muscle-that-jiggle-operatorrigjs-jigglestep-simsoftbodiesjs-jiggle)).
+Costs and what is left: PLAN3 FF.
 
 ## Known limits
 

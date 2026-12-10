@@ -127,8 +127,8 @@ export const DESIGNS = {
   athlete: { label: 'Athlete', bones: { preset: 'average', shoulders: 1.05, torsoW: 0.98 }, layers: { fat: { total: 0.11 }, muscle: M(0.5, 0.65, { deltoids: { v: 0.6, d: 0.7 }, lats: { v: 0.6, d: 0.65 } }) } },
   strongman: {
     label: 'Strongman',
-    bones: { preset: 'shortStocky', head: 1.02, neck: 0.85, neckW: 1.35, chest: 1.06, waist: 1.02, torsoW: 1.2, shoulders: 1.2, hips: 1.1, upperArm: 1.02, upperArmW: 1.22, foreArm: 1.02, foreArmW: 1.2, hand: 1.1, thigh: 1.02, thighW: 1.2, shin: 1.02, shinW: 1.16, foot: 1.05 },
-    layers: { fat: { total: 0.22, belly: 1.45, chest: 1.1, face: 1.3 }, muscle: M(0.85, 0.3, { neck: { v: 1, d: 0.3 }, deltoids: { v: 1, d: 0.35 }, lats: { v: 1, d: 0.3 }, abs: { v: 0.5, d: 0.05 } }) },
+    bones: { preset: 'shortStocky', head: 1.02, neck: 0.85, neckW: 1.35, chest: 1.06, waist: 1.02, torsoW: 1.2, shoulders: 1.16, hips: 1.1, upperArm: 1.02, upperArmW: 1.2, foreArm: 1.02, foreArmW: 1.2, hand: 1.1, thigh: 1.02, thighW: 1.2, shin: 1.02, shinW: 1.16, foot: 1.05 },
+    layers: { fat: { total: 0.22, belly: 1.45, chest: 1.1, face: 1.3 }, muscle: M(0.8, 0.3, { neck: { v: 1, d: 0.3 }, deltoids: { v: 0.6, d: 0.3 }, lats: { v: 0.9, d: 0.3 }, abs: { v: 0.5, d: 0.05 } }) },
     asym: { armW: 0.04 },
   },
   builder: { label: 'Bodybuilder', bones: { preset: 'average', shoulders: 1.1, torsoW: 1.04, neckW: 1.2, upperArmW: 1.15, thighW: 1.12 }, layers: { fat: { total: 0.06 }, muscle: M(1, 0.95), skin: { veins: 0.9 } } },
@@ -336,13 +336,16 @@ const PHYS = new WeakMap();
 const AVG_PHYS = bodyPhysics(null);
 /** bodyPhysics of a man's body, kept by the body's object (null: the average man's). */
 export function physOf(B) {
-  if (!B || typeof B !== 'object') return AVG_PHYS;
+  // (a man's `body` is also his ragdoll's once he is thrown or crashed, sim/bodyRagdoll.js: that is no design)
+  if (!B || typeof B !== 'object' || B.bones) return AVG_PHYS;
   let p = PHYS.get(B);
   if (!p) PHYS.set(B, (p = bodyPhysics(normalizeBody(B))));
   return p;
 }
 /** A man's body fat for the water (sim/waterBody.js startPlunge: m.body, else none said). */
-export const fatOf = (m) => (m?.body ? physOf(m.body).fat : null);
+export const fatOf = (m) => (m?.body && !m.body.bones ? physOf(m.body).fat : null);
+/** A man's mass (kg): what he was given, else his designed body's, else `none`. */
+export const massOf = (m, none = AVG_KG) => m?.mass ?? (m?.body && !m.body.bones ? physOf(m.body).mass : none);
 /** The read-out of a design's effects (the Rig's Body section). */
 export function physicsText(B) {
   const P = bodyPhysics(B);

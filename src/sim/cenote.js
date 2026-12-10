@@ -2,7 +2,7 @@ import { timeOf } from './clock.js';
 import { weatherAt } from './weatherZones.js';
 import { pressCavity, startPlunge, waterBody, floodedAt } from './waterBody.js';
 import { startAct } from './acts.js';
-import { physOf, fatOf } from './bodyDesign.js';
+import { massOf, fatOf } from './bodyDesign.js';
 import { groundTop } from './groundContact.js';
 import { CENOTE } from '../models/cenote.js';
 
@@ -300,7 +300,7 @@ export function jumpIn(sim, e, C, o = {}) {
         // over the water and falling: the plunge takes him from here (it falls the rest of the way first)
         const W = A.v[1] < 0 ? waterBody(w, m.p[0], m.p[2], { flow: false }) : null;
         if (W && W.depth > 0.9 && m.p[1] > W.surface) {
-          m.plunge = startPlunge(w, { p: [m.p[0], m.p[1] + 0.875, m.p[2]], v: A.v.slice(), mass: m.mass ?? (m.body ? physOf(m.body).mass : 80), fat: fatOf(m), kitLift: 0, flat: 1, source: m });
+          m.plunge = startPlunge(w, { p: [m.p[0], m.p[1] + 0.875, m.p[2]], v: A.v.slice(), mass: massOf(m, 80), fat: fatOf(m), kitLift: 0, flat: 1, source: m });
           A.plunged = !!m.plunge;
           if (A.plunged) (A.jumps = (C.jumps = (C.jumps ?? 0) + 1)), (C.lastJump = { t: w.time ?? 0, p: [m.p[0], W.surface, m.p[2]], by: m });
         }

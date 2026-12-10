@@ -6901,9 +6901,98 @@ spots); one winter tint for every coat (no white hare or stoat); the hoofed beas
 animals' ears and tails by mood (theirs as before); no eyelids or lips modelled (the eyes scaled, the teeth
 shown); no growl, whine or purr; the moods are not culled by what is in view (the 60 m round an eye).
 
+## Phase FH — A human's body designed: skeleton, muscle, fat, posture; fat and muscle that jiggle
+
+(Branch `bodyDesign`; the user, 2026-12-10: "fat and muscle (and being able in editor to design the skeleton, fat,
+muscle, cloths, .. of human)"; the part FF left: `jiggle` on the figures. The API:
+[people-and-ai.md "Body design"](../engine/people-and-ai.md#body-design-a-human-from-the-skeleton-out-simbodydesignjs-plan3-fh),
+[editor-and-tools.md "Body"](../engine/editor-and-tools.md#agents-and-squads-the-rig).)
+
+**What existed** (PLAN3 CL, CM and after; nothing of it made again): the skeleton's eighteen factors and six presets
+(sim/body.js; the Rig's Body section, rig/bodyPanel.js), muscle by twelve groups, fat by five regions and the skin
+(sim/bodyLayers.js), brushes (sim/bodySculpt.js), the sculpt mode with its Body, Face, Groom, Cloth and Weather tabs
+(rig/sculptPanel.js), the x-ray and echo of his own anatomy, clothes by patterns draped on his layers and draped
+again when his body changes (operator/clothFigure.js, sim/clothDrape.js), the bakes by distance
+(operator/sculptLayers.js), mass, reach, stride and strength (`bodyStats`), the body saved with the agent and
+carried into squads, groups and scenes. And `jiggle(J, a, dt)` (sim/softBodies.js), tested, on nobody.
+
+**What this phase adds**:
+
+- **sim/bodyDesign.js** (no data of its own: a design is a body): the ten muscle groups a designer thinks in
+  (`MUSCLE_GROUPS` over the twelve; `groupOf` / `setGroup`), the overall build (`buildOf` / `setBuild`: every group
+  moved together, their differences kept), `setBodyFat`, `setFatRegion`, `setAge`, `setPosture`; whole designs
+  (`DESIGNS`: a thin runner, an athlete, a strongman, a bodybuilder, a heavy man, a tall and a short woman, an old
+  man, a teenager; `designBody`); `randomBody(seed, { sex })` within plausible ranges (height σ 3.8 %, the frame σ
+  4 %, fat skewed up and higher for women, muscle and fat with the frame, a little posture, a dominant arm); the
+  layers' views (`LAYER_VIEWS`, `viewLayers`); the jiggle's lumps (`jiggleSpec`); what the design does in the
+  simulation (`bodyPhysics`, `physOf`, `fatOf`).
+- **sim/body.js**: `posture` (stoop, the spine's curve, the head forward, a lean) and `asym` (an arm the longer,
+  an arm or a leg the thicker), kept only where set (`normalizeBody`; a file without them: neither).
+  **sim/bodyLayers.js**: the fat regions are seven (the seat and the thighs split off "hips and seat": their surface
+  shares add up to what it was, and a file with the hips' value alone gives all three that value: an older body
+  bakes the same shape).
+- **Fat and muscle jiggle on the figures** (operator/rig.js, its own section: `jiggleStep`, `jigKick`): eight
+  lumps a figure (belly, chest, seat, the two thighs, the two upper arms, the cheeks), each one point on a spring to
+  its place on its bone (`jiggle`), driven by that place's acceleration (the bone's world matrix of the last frame
+  drawn, differenced twice, softened over 50 ms and held to 40 m/s²), in the bone's frame, with 0.3 of gravity's turn
+  (a belly flattens on his back). Each lump's stiffness from the tissue there: fat rides on what is under it as a
+  layer in shear, so k ∝ 1/t² (the heavy man's belly 2.2 Hz and 5 cm, the average man's 5.7 Hz and about 1 cm, the
+  runner's 13 Hz and a millimetre or two); muscle under it firms it, a tensed body (`fig.tense`, a strike's clip)
+  by five; age loosens it and lets it hang (`sag`, a constant on every rung). A blow (`hitFlash`) kicks them.
+  **Drawn by the one operator program** (operator/jiggleShader.js: `uJig[8]`, the vertices of each region moved by
+  weights worked out in the vertex stage from `aG` and the bind position, as the fat's own domes are laid; no
+  attribute, no mesh, no program of its own; the key is operator-v15). **The ladder**: the close rung only
+  (render/people.js `rungAllows.jiggle`, render/quality.js `figureLadder.jiggle`: on down to low, off at the
+  lowest; the rung's budget closeN); off it nothing is stepped.
+- **Posture and asymmetry on the figure**: `postureBends` laid over every clip in the bones' own frames (undone
+  before the next frame's clip, as the look and the twist are); the arms' and legs' maps by side (`asymK`).
+- **The Rig**: one design block (rig/bodyDesignPanel.js `mountDesignSection`) in the Agent tab's Body section and
+  at the top of the sculpt mode's Body tab: Start from (the designs), 🎲 Random / Man / Woman, ↺ Reset, Build, Body
+  fat, Age, the folds Muscle by group, Fat by region, Posture · left against right, **Layers shown** (🦴 Skeleton:
+  his anatomy's x-ray with his body's meshes hidden; 💪 + Muscle: his own muscle under the least fat, drawn as muscle
+  by the skin's shader (`skinView(fig, 2)`); 🧍 + Fat and skin; 👕 + Clothes: `setLayerView`), 👕 Clothes cut for
+  this body… (the Cloth tab's pattern editor), and the read-out of what the design does. In the sculpt mode also
+  the skeleton's sliders and **✥ Drag bones** (rig/boneHandles.js: sixteen handles on his joints; an elbow, a wrist,
+  a knee, an ankle, the neck's and the spine's joints dragged along their bone lengthen it, the crown sizes the
+  head, a shoulder or a hip dragged out widens him).
+- **In the simulation**: ai/closeCombat.js `strengthOf` (his muscle; his body's mass where no other is said) and
+  `comOf` (the base of his stance by wide hips, big feet and a low centre of mass); ai/loadout.js `mobility` (a body
+  with layers: his lean mass bears the load and the fat over the average share is carried like kit: the heavy man's
+  stamina drains ×1.39); sim/waterBody.js `manVolume({ fat })` (fat 900 kg/m³, the rest 1038: the average man's
+  1010 as before; sim/thrown.js and sim/cenote.js pass his); audio/voice.js `voiceFromBody` (a thick-muscled neck
+  the larger frame, body fat the rough edge).
+- **The showcase** `bodyParade` (*Bodies: fat and muscle that move*; models/portrait.js: a sitter's `body` (a
+  design or random), `moves` in turn, the `gym` dress of ai/archetypes.js `dressedAs`: shorts and trainers, a vest
+  on a woman): a heavy man, a strongman and a short woman in front, a runner, a tall woman, a bodybuilder and an old
+  man behind, random builds farther back, running on the spot, jumping and standing in turn. Its card (71 cards), the
+  Help topics `bodyParade` and `editor-bodyDesign`, the example project.
+
+**Costs** (this machine): the jiggle 1.6–1.9 µs a figure a frame in node (eight lumps, test/bodyDesign.test.js);
+@@BROWSER_COSTS@@
+
+**Checks**: test/bodyDesign.test.js (10: the file's fields, the handles, the designs, the random bodies, the views,
+the lumps, the simulation's hooks, the figure's jiggle, posture and asymmetry, the ladder and the shader),
+test/bodyDesignRig.test.js (3: the design block, the Body section, the sculpt mode's views, a design set, bones
+dragged); softBodies, figureLooks, agentKit, rigAgents, agents, sculptedArchetypes, sculptPanel, sculptFigure, body,
+bodyLayers, clothFigure, clothPattern, voices, closeCombat, loadout, oneWater, peopleDrawn, qualityTiers, culling,
+sceneFiles, scenes, projects, help (one at a time; all pass); rigOverlay 10 of 11 (the Skills overlay's tree is
+680 × 685.5 where its test wants 680 × 680: not this phase's files); `node scripts/scenes.mjs check` (108 match;
+the armoury's scene exported again: its bodies' two new fat regions); every src file through `node --check`;
+@@BROWSER_CHECKS@@
+
+**Left**: the clothes by patterns (operator/clothFigure.js: their own program) do not move with the jiggle under
+them (a shirt over a swinging belly stays; bare skin, painted clothes and the plate carrier do); the lumps are eight
+springs, not a soft skin (no wave across a belly, no flesh pressed by a belt or a chair; the lumps do not collide);
+the surface's normals are not turned with the swing; a blow shakes every lump, not the one struck; the crowd rung
+(render/crowdFigures.js) has no build at all (one silhouette for every body far off); the anatomy (sim/anatomy.js)
+and the ragdoll take no asymmetry and no posture; a leg's length is the same on both sides; the muscle view is the
+skin drawn red over his lean bake, not modelled muscles with their tendons; the bones' handles move both sides and
+no width of a single bone; `tense` is set by strikes' clips and by hosts, not yet by effort (a lift, a climb);
+swimming speed and the cold do not yet read his fat (the plunge does).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`), FH (body design: `bodyDesign`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
