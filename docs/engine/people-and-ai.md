@@ -2935,9 +2935,15 @@ tensed body by five, age loosens it by a third and lets it hang (`sag`).
 
 | | belly t | k (1/s²) | reach | running, the peak |
 |---|---|---|---|---|
-| thin runner (8 %) | 1.1 cm | 6500 | 0.6 cm | 1–3 mm |
+| thin runner (8 %) | 1.2 cm | 6500 | 0.7 cm | 1–3 mm |
 | average man (18 %) | 4.1 cm | 1277 | 2.3 cm | about 1 cm |
-| heavy man (34 %) | 11 cm | 190 | 5 cm | 3–5 cm |
+| heavy man (34 %) | 12 cm | 190 | 5 cm | 2.5–4 cm |
+
+A limb's lumps (the thighs, the upper arms) are firmer for their thickness and reach less far (`kRef` 900, `reach`
+0.3 and 0.35 of the tissue): bound round the bone, and the limb's own swing is fast. **Under clothes by patterns**
+(operator/clothFigure.js: their meshes are their own and do not swing) what a garment covers swings a quarter as far
+(a shirt: belly, chest, arms; trousers, breeches, a skirt, a coat, a robe: seat and thighs), so no skin comes through
+the cloth.
 
 **On the figure** (`OperatorFigure.jiggleStep(dt)`, called from `update` after the ladder's step): each lump's place
 in the world (its bone's matrix of the last frame drawn × its offset on the bone) differenced twice gives its
@@ -2957,7 +2963,7 @@ No attribute, no mesh and no program of its own; with the switch off it is one b
 `figureLadder.jiggle`, 1 from ultra to low, 0 at the lowest; the rung's budget `closeN` 8/5/3/2/1). On the near,
 figure and crowd rungs nothing is stepped and the uniform holds age's sag alone, written once: they keep the
 silhouette his muscle and fat bake gives them (the full bake near, the coarse one on the low meshes). Cost: 1.6–1.9 µs
-a figure a frame in node; in the browser see PLAN3 FH.
+a figure a frame in node; 10–60 µs in the browser (PLAN3 FH), 0.03–0.06 ms a frame for the figures on the rung.
 
 ### What a design does in the simulation (`bodyPhysics`, `physOf`)
 

@@ -6954,7 +6954,9 @@ carried into squads, groups and scenes. And `jiggle(J, a, dt)` (sim/softBodies.j
   this body… (the Cloth tab's pattern editor), and the read-out of what the design does. In the sculpt mode also
   the skeleton's sliders and **✥ Drag bones** (rig/boneHandles.js: sixteen handles on his joints; an elbow, a wrist,
   a knee, an ankle, the neck's and the spine's joints dragged along their bone lengthen it, the crown sizes the
-  head, a shoulder or a hip dragged out widens him).
+  head, a shoulder or a hip dragged out widens him) and **See him move** (still, walk, run, jump: `setMove`; while
+  the mode is open the figure is held in a close-up, `fig.faceCloseUp`, so the ladder gives him its close rung and
+  the swing shows as it is designed).
 - **In the simulation**: ai/closeCombat.js `strengthOf` (his muscle; his body's mass where no other is said) and
   `comOf` (the base of his stance by wide hips, big feet and a low centre of mass); ai/loadout.js `mobility` (a body
   with layers: his lean mass bears the load and the fat over the average share is carried like kit: the heavy man's
@@ -6967,8 +6969,16 @@ carried into squads, groups and scenes. And `jiggle(J, a, dt)` (sim/softBodies.j
   man behind, random builds farther back, running on the spot, jumping and standing in turn. Its card (71 cards), the
   Help topics `bodyParade` and `editor-bodyDesign`, the example project.
 
-**Costs** (this machine): the jiggle 1.6–1.9 µs a figure a frame in node (eight lumps, test/bodyDesign.test.js);
-@@BROWSER_COSTS@@
+**Costs** (this machine): the jiggle 1.6–1.9 µs a figure a frame in node (eight lumps, test/bodyDesign.test.js; 4–8
+with the machine busy). In the browser (headless Chrome, the GPU, medium; `JIGGLE_COST`, the page's timer 0.1 ms, so
+a sum over a few hundred steps): 10 µs a figure a frame in `bodyParade` (three figures on the close rung: 0.03 ms a
+frame), 54–61 µs in the Rig's sculpt mode on a busier machine (one figure: 0.06 ms a frame); nothing on any other
+rung. The Rig's preview: 16.7 ms a frame (60 a second, the display's) on the Agent and Body tabs before and after,
+and with the design block open; in the sculpt mode with the heavy man running on his bare body 16.7 ms median, 33 ms
+at the 90th percentile (the same with and without the jiggle: the bare body's and the cloth's cost). A slider's
+change on the preview (`fig.setBody`: the layers baked on the low meshes, his kit fitted) 8–16 ms. `bodyParade`
+(13 people: 5 on the full sculpt, 3 of them close, 5 figures, 3 crowd): 33–50 ms a frame at medium with the machine
+shared, as `faceGallery`'s.
 
 **Checks**: test/bodyDesign.test.js (10: the file's fields, the handles, the designs, the random bodies, the views,
 the lumps, the simulation's hooks, the figure's jiggle, posture and asymmetry, the ladder and the shader),
@@ -6978,7 +6988,22 @@ bodyLayers, clothFigure, clothPattern, voices, closeCombat, loadout, oneWater, p
 sceneFiles, scenes, projects, help (one at a time; all pass); rigOverlay 10 of 11 (the Skills overlay's tree is
 680 × 685.5 where its test wants 680 × 680: not this phase's files); `node scripts/scenes.mjs check` (108 match;
 the armoury's scene exported again: its bodies' two new fat regions); every src file through `node --check`;
-@@BROWSER_CHECKS@@
+the browser (headless Chrome, the GPU, medium, no page errors): `?scenario=bodyParade` ready (world built,
+`fire.sceneReady()` ready in 80 s, the bare bodies sculpted), three people on the close rung, each stepped every
+frame, the peaks of their swing read from their materials (a heavy man's belly 25–42 mm running and jumping, a
+runner's 2.5 mm, a short woman's chest 20 mm); `?scenario=windowEntry` and `?scenario=dunes` ready; the Rig
+(`?mode=rig&tab=body`): the design block in the Body tab, five designs picked and three sliders moved (the figure's
+body and the read-out following), each layer view opening the sculpt mode on it (skeleton: his x-ray, his meshes
+hidden; muscle: the skin's shader at 2; skin; clothes: his kit back), See him move › Run (the close rung, his lumps
+live), two bones dragged by their handles (the thigh 1 → 1.115, the shoulders 1.06 → 1.195), a random body, the mode
+closed (his body kept, his kit and skin back). Screenshots: bodyDesign-work/shots (parade2-wide, parade2-front,
+parade-medium-heavy, rig-body-tab-design, rig-layers-skeleton, rig-layers-muscle, rig-layers-skin,
+rig-layers-clothes, rig-skin-heavy-running, rig-drag-bones-handles). What the first run showed and what was changed
+for it: the thighs' swing pushed the skin through the shorts (their cloth is its own mesh): lumps under clothes by
+patterns now swing a quarter as far, and a limb's lumps are firmer with a shorter reach; a short woman had her seed's
+beard (a woman's body: none); the bare-chested far figures were drawn in their shorts' colour (now their skin's);
+on the Agent tab's stage the man stands on the figure rung (the stage's camera is past `figDetail`), so the swing
+shows in the sculpt mode, which holds him in a close-up.
 
 **Left**: the clothes by patterns (operator/clothFigure.js: their own program) do not move with the jiggle under
 them (a shirt over a swinging belly stays; bare skin, painted clothes and the plate carrier do); the lumps are eight

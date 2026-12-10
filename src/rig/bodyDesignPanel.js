@@ -23,8 +23,12 @@ import { voiceFromBody } from '../audio/voice.js';
  *  - What follows, read out: mass and its lean and fat, strength, what his fat costs his stamina, his balance, whether
  *    he floats, how much of him swings when he moves, the voice his body gives.
  *
+ *  - **See him move** (where the caller can: the sculpt mode): still, walk, run, jump, so the swing of his fat and
+ *    muscle shows while it is designed.
+ *
  * mountDesignSection(el, { get: () => body | null, set(body, done), view?: () => view, setView?(view), openClothes?(),
- *   seed?: () => any, open?: Set (the folds open, kept by the caller) }) → { refresh, el }
+ *   move?(clip | null), moving?: () => clip | null, seed?: () => any, open?: Set (the folds open, kept by the caller) })
+ *   → { refresh, el }
  */
 export function mountDesignSection(host, o) {
   const box = el('div', { className: 'bodyDesign' });
@@ -118,6 +122,13 @@ export function mountDesignSection(host, o) {
       const row = el('div', { className: 'row' });
       for (const k of LAYER_VIEW_KEYS) row.append(btn(LAYER_VIEWS[k].label, () => (o.setView(k), draw()), LAYER_VIEWS[k].note, 'layers-' + k, k === cur));
       box.append(el('div', { className: 'lab', textContent: 'Layers shown' }), row);
+    }
+    // him moving, so what is soft on him shows (the close rung's jiggle, operator/rig.js jiggleStep)
+    if (o.move) {
+      const cur = o.moving?.() ?? null;
+      const row = el('div', { className: 'row' });
+      for (const [clip, label, note] of [[null, '⏸ Still', 'His clip held where it is'], ['walk', '🚶 Walk', ''], ['run', '🏃 Run', 'On the spot: his belly, chest, seat and thighs swing as his fat and muscle have them'], ['jump', '⤒ Jump', '']]) row.append(btn(label, () => (o.move(clip), draw()), note, 'move-' + (clip ?? 'still'), clip === cur));
+      box.append(el('div', { className: 'lab', textContent: 'See him move (fat and muscle swing)' }), row);
     }
     if (o.openClothes) box.append(el('div', { className: 'row' }, btn('👕 Clothes cut for this body…', () => o.openClothes(), 'The garment pattern editor: his clothes by panels and seams, draped again on the body as it now is', 'designClothes')));
     readOut(B);

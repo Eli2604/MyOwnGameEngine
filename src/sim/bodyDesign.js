@@ -249,16 +249,18 @@ export function viewLayers(view, L) {
  * The lumps, in the order the figure's shader has them (operator/garment.js JIGGLE_VERT: uJig[i]): its bone
  * (operator/rig.js BONES), its place from that bone's joint (m, the bone's frame; `mid`: half way to that bone
  * instead), the fat region and the muscles under it, `ref` (m: the tissue at which it swings like a heavy man's belly,
- * `kRef` 1/s²), `part` (how much of the muscle's own bulk hangs loose when it is not tensed).
+ * `kRef` 1/s²), `part` (how much of the muscle's own bulk hangs loose when it is not tensed), `reach` (how far it
+ * swings at most, × its tissue: 0.55 where none is given).
  */
 export const JIG_LUMPS = [
   { id: 'belly', bone: 'spine', at: [0, -0.07, 0.11], fat: 'belly', muscle: ['abs'], ref: 0.085, kRef: 300, part: 0.1 },
   { id: 'chest', bone: 'chest', at: [0, -0.035, 0.1], fat: 'chest', muscle: ['chest'], ref: 0.06, kRef: 340, part: 0.3 },
   { id: 'buttocks', bone: 'hips', at: [0, -0.095, -0.1], fat: 'buttocks', muscle: ['glutes'], ref: 0.055, kRef: 380, part: 0.35 },
-  { id: 'thighR', bone: 'thighR', mid: 'shinR', fat: 'thighs', muscle: ['quads', 'hamstrings'], ref: 0.05, kRef: 420, part: 0.3 },
-  { id: 'thighL', bone: 'thighL', mid: 'shinL', fat: 'thighs', muscle: ['quads', 'hamstrings'], ref: 0.05, kRef: 420, part: 0.3 },
-  { id: 'armR', bone: 'upperArmR', mid: 'foreArmR', fat: 'arms', muscle: ['triceps', 'biceps'], ref: 0.03, kRef: 480, part: 0.3 },
-  { id: 'armL', bone: 'upperArmL', mid: 'foreArmL', fat: 'arms', muscle: ['triceps', 'biceps'], ref: 0.03, kRef: 480, part: 0.3 },
+  // (a limb's flesh is bound round its bone: firmer for its thickness and with less of a way to go than the trunk's)
+  { id: 'thighR', bone: 'thighR', mid: 'shinR', fat: 'thighs', muscle: ['quads', 'hamstrings'], ref: 0.05, kRef: 900, part: 0.3, reach: 0.3 },
+  { id: 'thighL', bone: 'thighL', mid: 'shinL', fat: 'thighs', muscle: ['quads', 'hamstrings'], ref: 0.05, kRef: 900, part: 0.3, reach: 0.3 },
+  { id: 'armR', bone: 'upperArmR', mid: 'foreArmR', fat: 'arms', muscle: ['triceps', 'biceps'], ref: 0.03, kRef: 900, part: 0.3, reach: 0.35 },
+  { id: 'armL', bone: 'upperArmL', mid: 'foreArmL', fat: 'arms', muscle: ['triceps', 'biceps'], ref: 0.03, kRef: 900, part: 0.3, reach: 0.35 },
   { id: 'cheeks', bone: 'head', at: [0, -0.03, 0.07], fat: 'face', muscle: [], ref: 0.012, kRef: 700, part: 0 },
 ];
 export const JIG_N = JIG_LUMPS.length;
@@ -288,7 +290,7 @@ export function jiggleSpec(B = null, { tense = 0 } = {}) {
     const t = Math.max(0.002, fat + P.part * Math.max(0, bulk));
     const firm = (1 + 0.5 * Math.max(0, mv)) * (1 + 4 * clamp(tense, 0, 1)) * (1 - 0.35 * age);
     const k = clamp(P.kRef * (P.ref / t) ** 2 * firm, JIG_K[0], JIG_K[1]);
-    return { id: P.id, bone: P.bone, ...(P.mid ? { mid: P.mid } : { at: P.at }), t: +t.toFixed(4), k: Math.round(k), c: +(2 * JIG_ZETA * Math.sqrt(k)).toFixed(2), max: +Math.min(JIG_MAX, 0.55 * t).toFixed(4), sag: +(age * 0.22 * t).toFixed(4) };
+    return { id: P.id, bone: P.bone, ...(P.mid ? { mid: P.mid } : { at: P.at }), t: +t.toFixed(4), k: Math.round(k), c: +(2 * JIG_ZETA * Math.sqrt(k)).toFixed(2), max: +Math.min(JIG_MAX, (P.reach ?? 0.55) * t).toFixed(4), sag: +(age * 0.22 * t).toFixed(4) };
   });
 }
 /** How much a body jiggles at all (0 a lean man .. 1 a heavy man's belly): the far rungs' and the docs' number. */

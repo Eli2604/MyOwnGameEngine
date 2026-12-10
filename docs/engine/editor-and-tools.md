@@ -1226,7 +1226,10 @@ agent**.
      stay his); **Skeleton** folds out the bones' sliders there too; **✥ Drag bones** (rig/boneHandles.js) puts
      sixteen handles on his joints: an elbow, a wrist, a knee or an ankle dragged along its bone lengthens it, the
      neck's and the spine's joints the same for the trunk, the crown sizes the head, a shoulder or a hip dragged out
-     widens him (both sides together; `rigSculpt.handles.drag(id, [dx, dy, dz])` for a script).
+     widens him (both sides together; `rigSculpt.handles.drag(id, [dx, dy, dz])` for a script). **See him move**
+     (⏸ Still, 🚶 Walk, 🏃 Run, ⤒ Jump; `rigSculpt.setMove(clip)`): his clip played so the swing of his fat and muscle
+     shows as it is designed; while the mode is open he is held in a close-up (`fig.faceCloseUp`: the ladder's close
+     rung whatever the stage's camera has him at; on the Agent tab's stage he is on the rung his distance gives him).
    - **🗿 Sculpt…** (rig/sculptPanel.js `openSculpt`; the sculpting tool's phase 2): the sculpt mode.
      The selected man framed large on the stage, his kit off and his clothes drawn as his skin, his
      clip held where it is (⏸ Hold pose: sculpt in any pose; 🎒 Kit and 👕 Clothes bring them back),

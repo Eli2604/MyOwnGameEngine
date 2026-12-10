@@ -149,6 +149,16 @@ test('the sculpt mode: the layers shown (skeleton, muscle, skin, clothes), a des
   const U = fig.mat.userData.uSkL.value;
   assert.equal(ui.state.layerView, 'skin');
   assert.equal(U[3], 1);
+  // held in a close-up while he is designed (the ladder's close rung), and moved so the swing shows
+  assert.equal(fig.faceCloseUp, true);
+  byId(body, 'move-run').click();
+  assert.equal(fig.shown, 'run');
+  assert.equal(ui.state.hold, false);
+  for (let i = 0; i < 30; i++) (fig.update(1 / 60), fig.group.updateMatrixWorld(true));
+  assert.equal(fig.rung, 0, 'the close rung');
+  assert.ok(fig.jig?.live && fig.mat.userData.uJig.value[3] === 1, 'his fat and muscle swinging in the preview');
+  ui.setMove(null);
+  assert.equal(ui.state.hold, true);
   // the skeleton alone
   ui.setLayerView('skeleton');
   assert.equal(anat[anat.length - 1], 'xray');
@@ -224,6 +234,7 @@ test('the sculpt mode: the layers shown (skeleton, muscle, skin, clothes), a des
   assert.ok(!ui.handles.dragging);
   ui.close();
   assert.equal(drawn(fig.parts.helmet), true);
+  assert.equal(fig.faceCloseUp, false);
   assert.equal(U[3], 0);
   assert.ok(person().every(drawn));
   assert.equal(man.body.shoulders, designBody('strongman').shoulders, 'saved: the design, as dragged');
