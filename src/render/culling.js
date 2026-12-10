@@ -66,7 +66,7 @@ import { F_LIQUID, F_FALLING, F_HIDDEN } from '../sim/world.js';
 /** Every object given bounds here that are made again as it changes (weak: a renderer's dispose needs no call). */
 const DYNAMIC = new Set();
 /** Counts for the overlay and the audit. */
-export const CULL_COUNTS = { static: 0, dynamic: 0, follow: 0, always: 0 };
+export const CULL_COUNTS = { static: 0, dynamic: 0, follow: 0, skinned: 0, always: 0 };
 /** `?cull=0`: the old behaviour (nothing given bounds here is culled, nothing occluded), to measure against. */
 export const CULL_SWITCH = { frustum: true, occlusion: true };
 
@@ -97,14 +97,14 @@ export function cullStatic(o, pad = 0) {
 }
 
 /** The sphere round what is drawn now, made again when its buffer was written or its count changed (see the head). */
-export function cullDynamic(o, { pad = 0, attr = null } = {}) {
+export function cullDynamic(o, { pad = 0, attr = null, below = -Infinity } = {}) {
   CULL_COUNTS.dynamic++;
   o.userData.cull = 'dynamic';
   if (!CULL_SWITCH.frustum) return ((o.frustumCulled = false), o);
   ownSphere(o).set(_v.set(0, 0, 0), EMPTY_R);
   o.frustumCulled = true;
   DYNAMIC.add(new WeakRef(o));
-  o.userData.cullDyn = { pad, attr, ver: -1, n: -1, geo: null };
+  o.userData.cullDyn = { pad, attr, below, ver: -1, n: -1, geo: null };
   return o;
 }
 
@@ -118,6 +118,94 @@ export function cullFollow(o, anchor, r, at = null) {
   DYNAMIC.add(new WeakRef(o));
   o.userData.cullDyn = { follow: anchor, r, at };
   return o;
+}
+
+/**
+ * A skinned mesh by its skeleton: the sphere round its bones as they stand (in the mesh's frame), grown by how
+ * far the skin reaches from the bones that carry it (worked out once per geometry from the bind pose: the
+ * farthest a vertex is from a bone that weighs on it), by `pad` m (what the shader adds: fur, a swelling) and by
+ * twice what the pose moved since the last frame (the bones' matrices are last frame's). Every frame; a few
+ * dozen bones. `hair`: { attr, k }: a vertex attribute whose first number is a length the shader moves the
+ * vertex by (a coat's hair), × k: its largest added to the reach.
+ */
+export function cullSkinned(o, { pad = 0, hair = null } = {}) {
+  CULL_COUNTS.skinned++;
+  o.userData.cull = 'skinned';
+  if (!CULL_SWITCH.frustum || !o.skeleton) return ((o.frustumCulled = false), o);
+  ownSphere(o).set(_v.set(0, 0, 0), Infinity);
+  o.frustumCulled = true;
+  DYNAMIC.add(new WeakRef(o));
+  o.userData.cullDyn = { skinned: true, pad, hair, geo: null, reach: 0, px: NaN, py: 0, pz: 0 };
+  return o;
+}
+
+const REACH = new WeakMap(); // geometry → the skin's reach from its bones (m, in the bind pose)
+const _bp = new THREE.Vector3();
+/** How far the skin of a skinned geometry reaches from the bones that weigh on each vertex, in the bind pose (m). */
+export function skinReach(mesh, hair = null) {
+  const g = mesh.geometry;
+  const sk = mesh.skeleton;
+  const r = REACH.get(g);
+  if (r !== undefined && r.sk === sk) return r.reach;
+  const P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight;
+  let reach = 0;
+  if (P && I && W && sk) {
+    // (a bone's place in the bind pose, in the mesh's frame: bindMatrix⁻¹ · boneInverse⁻¹ · 0)
+    const nb = sk.bones.length;
+    const bx = new Float32Array(nb * 3);
+    for (let b = 0; b < nb; b++) {
+      _m.copy(sk.boneInverses[b]).invert();
+      _bp.setFromMatrixPosition(_m).applyMatrix4(mesh.bindMatrixInverse);
+      bx[b * 3] = _bp.x;
+      bx[b * 3 + 1] = _bp.y;
+      bx[b * 3 + 2] = _bp.z;
+    }
+    let d2 = 0;
+    for (let i = 0, n = P.count; i < n; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+      for (let k = 0; k < 4; k++) {
+        if (!(W.getComponent(i, k) > 0)) continue;
+        const b = I.getComponent(i, k) * 3;
+        if (b >= bx.length) continue;
+        const dx = x - bx[b], dy = y - bx[b + 1], dz = z - bx[b + 2];
+        const d = dx * dx + dy * dy + dz * dz;
+        if (d > d2) d2 = d;
+      }
+    }
+    reach = Math.sqrt(d2);
+  }
+  const H = hair && g.attributes[hair.attr];
+  if (H) {
+    let h = 0;
+    for (let i = 0, n = H.count; i < n; i++) if (H.getX(i) > h) h = H.getX(i);
+    reach += h * (hair.k ?? 1);
+  }
+  REACH.set(g, { sk, reach });
+  return reach;
+}
+
+const BONES = { scale: 1 };
+/** The sphere round a skeleton's bones now, turned into the frame `inv` gives (world → local), into S; BONES.scale: their largest scale. false with none. */
+function bonesSphere(sk, inv, S) {
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, s2 = 0;
+  for (const b of sk.bones) {
+    const e = b.matrixWorld.elements;
+    const x = e[12], y = e[13], z = e[14];
+    if (!(x - x === 0 && y - y === 0 && z - z === 0)) continue;
+    const k = Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10]);
+    if (k > s2) s2 = k;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+  }
+  if (x1 < x0) return false;
+  S.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2).applyMatrix4(inv);
+  S.radius = 0.5 * Math.hypot(x1 - x0, y1 - y0, z1 - z0);
+  BONES.scale = Math.sqrt(s2);
+  return true;
 }
 
 /** One that every pass must draw (the sky's dome, a full-screen quad, what follows the camera): says why. */
@@ -179,14 +267,14 @@ export function instanceSphere(o, S, pad = 0) {
 }
 
 /** The sphere round the first n items of an attribute (itemSize ≥ 3: places), into S; `base`: added to the radius. Items not finite are left out. */
-export function attributeSphere(at, n, S, base = 0) {
+export function attributeSphere(at, n, S, base = 0, start = 0, below = -Infinity) {
   const a = at.array, w = at.isInterleavedBufferAttribute ? at.data.stride : at.itemSize, off = at.isInterleavedBufferAttribute ? at.offset : 0;
   const arr = at.isInterleavedBufferAttribute ? at.data.array : a;
   n = Math.min(n, at.count);
   let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
-  for (let i = 0, k = off; i < n; i++, k += w) {
+  for (let i = start, k = off + start * w; i < n; i++, k += w) {
     const x = arr[k], y = arr[k + 1], z = arr[k + 2];
-    if (!(x - x === 0 && y - y === 0 && z - z === 0)) continue;
+    if (!(x - x === 0 && y - y === 0 && z - z === 0) || y < below) continue;
     if (x < x0) x0 = x;
     if (x > x1) x1 = x;
     if (y < y0) y0 = y;
@@ -215,6 +303,28 @@ export function refreshBounds(o) {
     S.radius = D.r / (sc > 1e-9 ? sc : 1);
     return true;
   }
+  if (D.skinned) {
+    const sk = o.skeleton;
+    if (!sk || !sk.bones.length) return false;
+    if (D.geo !== o.geometry) {
+      D.geo = o.geometry;
+      D.reach = skinReach(o, D.hair);
+    }
+    const sc = o.matrixWorld.getMaxScaleOnAxis() || 1;
+    if (!bonesSphere(sk, _m.copy(o.matrixWorld).invert(), S)) {
+      S.radius = Infinity;
+      return true;
+    }
+    const c = S.center;
+    // (just made: its bones' matrices are not worked out yet: drawn, whatever the camera, this once)
+    const moved = D.px === D.px ? Math.hypot(c.x - D.px, c.y - D.py, c.z - D.pz) : Infinity;
+    D.px = c.x;
+    D.py = c.y;
+    D.pz = c.z;
+    // (the bones' box and their scale are the world's; the sphere is in the mesh's frame: ÷ its scale)
+    S.radius = (S.radius + D.reach * BONES.scale + D.pad) / sc + 2 * moved;
+    return true;
+  }
   const g = o.geometry;
   const n = drawnCount(o);
   if (o.isInstancedMesh && !D.attr) {
@@ -241,6 +351,7 @@ export function refreshBounds(o) {
   }
   let base = D.pad;
   let count = n;
+  let start = 0;
   if (D.attr && at.isInstancedBufferAttribute) {
     // (an instanced geometry placed by an attribute: its own shape round each place)
     if (!g.boundingSphere) g.computeBoundingSphere();
@@ -249,9 +360,10 @@ export function refreshBounds(o) {
     if (!Number.isFinite(count)) count = at.count;
   } else if (g.index) count = at.count; // (indexed: the range counts indices; all its vertices)
   else {
-    count = Math.min(at.count, g.drawRange.start + (Number.isFinite(n) ? n : at.count));
+    start = Math.min(at.count, g.drawRange.start);
+    count = Math.min(at.count, start + (Number.isFinite(n) ? n : at.count));
   }
-  attributeSphere(at, count, S, base);
+  attributeSphere(at, count, S, base, start, D.below);
   return true;
 }
 

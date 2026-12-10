@@ -8,6 +8,7 @@ import { ApeFace } from './apeFace.js';
 import { CREATURE_WX, COAT_WX_DECL, coatWeather } from './furShade.js';
 import { patchShader } from './shaderPatch.js';
 import { tiersOf } from './quality.js';
+import { cullSkinned } from './culling.js';
 
 /**
  * The great apes drawn (sim/apes.js: w.apes; docs/TODO.md, Animals): sculpted, not put together
@@ -314,8 +315,8 @@ function skinApe(F, l) {
     F.mesh = new THREE.SkinnedMesh(g, coatMaterial());
     F.mesh.bind(F.skeleton, new THREE.Matrix4());
     F.mesh.receiveShadow = true;
-    F.mesh.frustumCulled = false;
     F.root.add(F.mesh);
+    cullSkinned(F.mesh, { pad: 0.1 }); // (by its bones: render/culling.js)
   } else F.mesh.geometry = g;
   F.lod = l;
   F.mesh.castShadow = l < 2;
@@ -334,7 +335,7 @@ export function dressFur(F, material) {
   if (!F.fur) {
     F.fur = new THREE.SkinnedMesh(g, material);
     F.fur.bind(F.skeleton, new THREE.Matrix4());
-    F.fur.frustumCulled = false;
+    cullSkinned(F.fur, { pad: 0.05, hair: { attr: 'aHair', k: 1 } }); // (the shells stand off the skin by the hair's length)
     F.fur.castShadow = false;
     F.fur.receiveShadow = true;
     F.root.add(F.fur);
