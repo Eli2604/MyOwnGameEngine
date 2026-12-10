@@ -1507,7 +1507,9 @@ The same weapon rules for the soldiers and for you ([ai/weaponState.js](../../sr
   grip left out). The pistol its own (`pistolParts`: the slide with its serrations, ejection port and
   sights, the frame, the guard and trigger, the raked grip, the base plate), raised onto the line of
   sight (`PISTOL_LIFT`) and held out at arm's length in a two-handed grip, the left hand cupped round
-  the right. Where it sits before the eye is the viewmodel's (`VM_HOLD`: at the hip far enough out
+  the right; aimed, the forearms fall away to the lower corners (`ELBOW_PISTOL`: down and out, PLAN3 FO;
+  back along the line of sight they hid the hands and the grip and filled the lower third of the view with
+  sleeves), the pistol at 0.56 m. Where it sits before the eye is the viewmodel's (`VM_HOLD`: at the hip far enough out
   that both hands and the gun show). The breathing apparatus's readout sits low on the left, clear of
   the weapon, and the visor's vignette is softer (src/style.css). Until the figure's assets are in,
   the old box model stands in. In third your whole figure

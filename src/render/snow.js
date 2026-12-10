@@ -92,6 +92,8 @@ const RE_DIR = 'RE_Direct( directLight, geometryPosition, geometryNormal, geomet
 
 /** How far (m) the snow's mesh reaches out over the land round the box (the seam at its edge covered). */
 export const SNOW_LIP = 0.3;
+/** The ground the snow lies on that is the land itself (sim/snow.js SNOW_GROUND without the trees' wood and leaves): joined over its steps. */
+export const SNOW_LAND = new Set([...SNOW_GROUND].filter((m) => !['pine', 'oak', 'willow', 'bark', 'twigs', 'leaves', 'needles'].includes(m)));
 
 /**
  * The snow lying, for what else draws snow on itself (render/trees.js: the crowns and the boughs over
@@ -377,6 +379,12 @@ export class SnowRenderer {
     // slope, drawBed; where a terrace's ramps cross, the step was left in the snow's own bed and the
     // snow had holes along it in crosses)
     const ground = (j) => S.top[j] >= 0 && SNOW_GROUND.has(MATERIALS[w.mat[S.top[j]]].name);
+    // (and on the land itself, rock, earth, sand or ice, not a tree's wood, a step of up to four voxels: the snow
+    // stands on the drawn slope there too (drawBed; eased back to its own bed past uBedK.w, a slope still). On a steep peak the voxels step three or four at a time, and
+    // the Terrain CW showcase's snow peak had rows of holes along its terraces, the rock showing through in
+    // diamonds, the "dotted band" of round 5: PLAN3 FO)
+    const land = (j) => S.top[j] >= 0 && SNOW_LAND.has(MATERIALS[w.mat[S.top[j]]].name);
+    const landStep = Math.max(0.5, w.h * 4.2);
     const idx = [];
     for (let z = 0; z + 1 < sz; z++)
       for (let x = 0; x + 1 < sx; x++) {
@@ -387,7 +395,7 @@ export class SnowRenderer {
         if (!cover[a] || !cover[b] || !cover[c] || !cover[d]) continue;
         const lo = Math.min(base[a], base[b], base[c], base[d]);
         const hi = Math.max(base[a], base[b], base[c], base[d]);
-        if (hi - lo > step && !(hi - lo <= w.h * 2.6 && ground(a) && ground(b) && ground(c) && ground(d))) continue;
+        if (hi - lo > step && !(hi - lo <= w.h * 2.6 && ground(a) && ground(b) && ground(c) && ground(d)) && !(hi - lo <= landStep && land(a) && land(b) && land(c) && land(d))) continue;
         idx.push(a, c, b, b, c, d);
       }
     if (!idx.length) return;

@@ -399,6 +399,21 @@ export function basinSheet(B, n = 40, rings = 3) {
  * the ripples, the sky, the sun and the grease done in its shader. A basin's water (a fountain's
  * pond in its stone ring: basinsOf) is one round sheet at its level instead.
  */
+/**
+ * The level (m) under which a water of the scene's own is the sea's (drowned by it: a river's mouth, a plain's
+ * channel at a spring tide's high water), or null: no sea, or a ship's own (its hull's box: what floods in it is
+ * drawn). The voxels' water there is under the sea's surface, which render/ocean.js draws over it (its depth map
+ * finds the bed under that water); drawn too, the river's sheet lay under the sea's as a grey see-through plane
+ * with the channel's V in it (the round-5 check's high tide on terrainWater: PLAN3 FO). margin: half a voxel, so
+ * water standing at the sea's level (a cenote's pool, the sea's own) is kept.
+ */
+export function drownedBySea(w, margin = 0) {
+  const s = w?.sea;
+  if (!s || w.vacuum || s.ship || !Number.isFinite(s.level)) return null;
+  if (s.box && s.box[2] - s.box[0] > 0.01) return null;
+  return s.level - margin * 0.5;
+}
+
 export class InlandWaterRenderer {
   constructor(parent) {
     this.parent = parent;
@@ -510,7 +525,9 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
     this.t = 0;
     const s = waterSettings(weather ?? {});
     const vort = (w.stirrers ?? []).filter((q) => q.kind === 'vortex');
-    const key = [w.geomVersion, w.ice?.version ?? -1, s.clarity, s.turbidity, s.grease, s.turbulence, vort.map((q) => q.p.join(',') + q.radius).join(';')].join('|');
+    // (and the sea's level by 5 cm, as the tide moves: what of the water it drowns, drownedBySea)
+    const sl = drownedBySea(w, 0);
+    const key = [w.geomVersion, w.ice?.version ?? -1, s.clarity, s.turbidity, s.grease, s.turbulence, vort.map((q) => q.p.join(',') + q.radius).join(';'), sl == null ? '' : Math.round(sl * 20)].join('|');
     if (key === this.key) return;
     this.key = key;
     this.build(s, vort);
@@ -532,6 +549,7 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
     // a pond's shallow shelf and its deep middle met along the voxels' steps, a pale part and a dark
     // one with a stair-stepped edge between them; now its depth and colour run smoothly across)
     const basins = basinsOf(w);
+    const seaOver = drownedBySea(w, h);
     const cols = new Map();
     // (a vehicle or a boat standing in the water is seen through: the water under and round its hull)
     const own = w.carOwners?.size ? w.carOwners : null;
@@ -547,6 +565,8 @@ diffuseColor.rgb = wBloodTint(diffuseColor.rgb, vIWK.z, 2.0, vec3(1.0));`,
         }
         if (y < 0 || mat[cx + nx * (y + ny * cz)] !== water) continue;
         if (ice && ice.thick[c] > 0.003) continue; // frozen: the ice is drawn (render/ice.js)
+        // under the sea's surface: the sea is the water there (render/ocean.js draws it), not this sheet
+        if (seaOver != null && (y + 1) * h < seaOver) continue;
         const x0 = cx * h;
         const z0 = cz * h;
         // a basin's water is drawn as its one round sheet (below)

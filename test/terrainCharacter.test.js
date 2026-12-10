@@ -284,3 +284,18 @@ test('areas with a character are saved with the terrain and rebuilt; on a taken-
   assert.equal(kinds(W.geothermal), kinds(full.geothermal), 'its geothermal sources as a full build has them');
   assert.ok(W.geothermal.some((g) => g.kind === 'spring') && W.geothermal.some((g) => g.kind === 'vent'));
 });
+test('a volcano’s ash and cinders are drawn as ground, dark: not the fire’s pale ash standing in flat slabs (PLAN3 FO)', async () => {
+  const { pbrOfMaterial, TINT_OF_MAT, PBR_BASE_LINEAR, PBR } = await import('../src/render/pbr.js');
+  const { MATERIALS } = await import('../src/sim/materials.js');
+  // (render/worldSurface.js lays its ground layers (soil, grass, sand, gravel...) onto the smooth height field;
+  // 'ash' was not one of them)
+  assert.equal(pbrOfMaterial('tephra'), 'gravel');
+  const i = MATERIALS.findIndex((m) => m?.name === 'tephra');
+  const k = TINT_OF_MAT[i];
+  // its drawn albedo: the layer's mean times (1 - k) + k · its own colour over the mean (worldSurface.js)
+  const own = MATERIALS[i].color.map((c) => c ** 2.2);
+  const base = PBR_BASE_LINEAR[PBR.gravel];
+  const drawn = base.map((b, c) => b * (1 - k) + k * own[c]);
+  assert.ok(drawn[1] < 0.09, `dark cinders (green ${drawn[1].toFixed(3)} linear)`);
+  assert.equal(pbrOfMaterial('ash'), 'ash', 'a fire’s ash is still its own grey powder');
+});

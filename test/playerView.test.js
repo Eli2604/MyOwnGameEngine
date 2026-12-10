@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { operatorClips, OperatorFigure, solve, pose0, weaponKit, P, BI, REST } from '../src/operator/rig.js';
-import { buildViewModel, reloadPose, localToVM, deltaToVM, VIEWMODEL_LAYER, VM_POINTS, VM_HOLD, SUPPORT, TRIGGER, moveGrip, fingerLines } from '../src/walk/viewModel.js';
+import { buildViewModel, reloadPose, localToVM, deltaToVM, VIEWMODEL_LAYER, VM_POINTS, VM_HOLD, SUPPORT, TRIGGER, moveGrip, fingerLines, ELBOW_PISTOL, PISTOL_LIFT } from '../src/walk/viewModel.js';
 import { reloadPlan } from '../src/ai/weaponState.js';
 
 /**
@@ -183,4 +183,19 @@ test('first person: the reload takes the left hand to the magazine, to the pouch
   const tac = reloadPlan('rifle', { empty: false, tactical: true });
   assert.ok(near(reloadPose(tac, tac.total - 1e-4).hand, [0, 0, 0], 0.005));
   assert.deepEqual(deltaToVM([1, 0, 0]), [0, 0, -1], 'along the barrel is forward in view');
+});
+test('first person: the pistol aimed, the forearms fall away to the lower corners, not along the line of sight over the hands (PLAN3 FO)', () => {
+  // (browser check round 5 and after ET: aimed, both sleeves ran back towards the eye, hid the hands and the grip and
+  // filled the lower third of the view; measured on the sculpted figure, 13 % of the view sleeves, now ~8 %)
+  for (const side of ['right', 'left']) {
+    const W = P.rl(side === 'right' ? P.WR : P.WL);
+    const w = localToVM(W);
+    const wrist = [VM_HOLD.pistol.eye[0] + w[0], VM_HOLD.pistol.eye[1] + w[1] + PISTOL_LIFT, VM_HOLD.pistol.eye[2] + w[2]];
+    const toEye = wrist.map((v) => -v);
+    const arm = deltaToVM(ELBOW_PISTOL[side]);
+    const cos = (a, b) => (a[0] * b[0] + a[1] * b[1] + a[2] * b[2]) / Math.hypot(...a) / Math.hypot(...b);
+    const ang = (Math.acos(cos(arm, toEye)) * 180) / Math.PI;
+    assert.ok(ang > 60, `the ${side} forearm ${ang.toFixed(0)}° off the line from the wrist to the eye`);
+    assert.ok(arm[1] < 0 && Math.sign(arm[0]) === (side === 'right' ? 1 : -1), `the ${side} forearm down and out to its side`);
+  }
 });
