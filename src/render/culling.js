@@ -578,22 +578,30 @@ const HALTON = (i, b) => {
 const BOX_EDGES = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7];
 /**
  * Is the box (B: [x0, y0, z0, x1, y1, z1], the world's frame) hidden from `eye` behind the world's voxels, by
- * `rays` rays this time? A big thing (a batch of the world's surface: 8 m a side) comes out from behind a hill
- * top first, from behind a wall edge first: a third of the rays go to its top face, a third to its edges, a third
- * into its volume (a hole in what hides it: a window), other points every time (`seq`: Halton's). Each ray
- * counts up to where it enters the box only: the box's own voxels never hide it. false as soon as one gets
+ * its 8 corners and `rays` rays more this time? What comes out from behind a straight edge (a ridge line, a
+ * wall's end, a roof's line) shows a corner first: the box's outline as the eye sees it is convex, and a line
+ * across it leaves a corner on the side it uncovers. So the corners every time; and for what is not a straight
+ * edge (a window, a gap between two blocks narrower than the box) `rays` more: a third to the face towards the
+ * eye's height, a third to its edges, a third into its volume, other points every time (`seq`: Halton's). Each
+ * ray counts up to where it enters the box only: the box's own voxels never hide it. false as soon as one gets
  * through, or with the eye in the box.
  */
 export function boxHidden(w, eye, B, rays, seq = 0) {
   const ex = eye[0], ey = eye[1], ez = eye[2];
   if (ex >= B[0] && ex <= B[3] && ey >= B[1] && ey <= B[4] && ez >= B[2] && ez <= B[5]) return false;
   const sx = B[3] - B[0], sy = B[4] - B[1], sz = B[5] - B[2];
-  for (let k = 0; k < rays; k++) {
-    const i = seq + k + 1;
+  for (let k = -8; k < rays; k++) {
+    const i = seq + k + 9;
     const a = HALTON(i, 2), b = HALTON(i, 3);
     let px, py, pz;
-    const m = (seq + k) % 3;
-    if (m === 0) {
+    const m = k < 0 ? -1 : (seq + k) % 3;
+    if (m < 0) {
+      // (a corner: the top ones first)
+      const c = k + 8;
+      px = c & 1 ? B[3] : B[0];
+      py = c & 4 ? B[1] : B[4];
+      pz = c & 2 ? B[5] : B[2];
+    } else if (m === 0) {
       // (the face towards the eye's height: the top seen from above or level, the bottom from below)
       px = B[0] + a * sx;
       py = ey < B[1] ? B[1] : B[4];
@@ -624,6 +632,8 @@ export function boxHidden(w, eye, B, rays, seq = 0) {
   }
   return true;
 }
+/** The rays a look at a box takes (its corners and the tier's). */
+export const boxRays = (rays) => rays + 8;
 
 /**
  * One thing's state from frame to frame: hidden only after `hold` frames in a row wholly stopped, shown the
@@ -916,7 +926,7 @@ export class Culling {
       st.boxesTested++;
       const blocked = boxHidden(w, E, W, rays, U.seq);
       U.seq = (U.seq + rays) % 60000;
-      st.rays += rays;
+      st.rays += boxRays(rays);
       hid = occlusionStep(U, blocked, holdB);
     }
     o.userData.occluded = hid;
