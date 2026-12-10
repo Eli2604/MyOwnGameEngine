@@ -727,6 +727,7 @@ export class Culling {
     this._inv = new THREE.Matrix4();
     this._bm = new THREE.Matrix4();
     this._b3 = new THREE.Box3();
+    this.rayBudget = 25000; // voxels walked in a frame past which figures, vehicles and animals are shown unlooked at (~0.7 ms: a valley's herd cost 3 ms)
     this.hidBudget = 12000; // voxels walked in a frame past which the batches still hidden are shown instead of looked at (~0.4 ms)
     this.boxBudget = 6000; // voxels walked in a frame past which the shown boxes wait for their turn
   }
@@ -876,7 +877,8 @@ export class Culling {
         }
         U.out = false;
       }
-      if (on && !eyeIn && d < far) {
+      // (within the frame's rays: past them a thing is not looked at, and so shown)
+      if (on && !eyeIn && d < far && RAY.cells < this.rayBudget) {
         st.tested++;
         // (once hidden: all the rays every frame; while shown: the first that gets through ends it)
         blocked = sphereHidden(w, this._eye, c, U.radius + U.pad + 2 * moved, rays, this.frame + (o.id % 7), T.occludeNear ?? 1);
