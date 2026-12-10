@@ -727,6 +727,22 @@
    "bytes": 4308
   },
   {
+   "id": "fairground",
+   "title": "Fairground: soft bodies (helium balloons on the wind, darts and a shot that burst them, a bouncing ball, jelly, a water bed, sandbags)",
+   "category": "The world",
+   "thumbnail": "fairground/thumbnail.svg",
+   "scene": "fairground.scene.json",
+   "scenes": [
+    "fairground.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A fairground on a breezy afternoon (models/fairground.js; PLAN3 FF), every soft thing in it a closed skin of the one line simulation (sim/lines.js, sim/softBodies.js) with a volume it keeps, a…",
+   "showcase": "fairground",
+   "bytes": 4383
+  },
+  {
    "id": "clothMarket",
    "title": "Market and camp: cloth that is parted, drawn aside, cut and torn (curtains, a tent, awnings, banners)",
    "category": "The world",

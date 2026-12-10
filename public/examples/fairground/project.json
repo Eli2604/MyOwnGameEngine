@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "fairground",
+ "title": "Fairground: soft bodies (helium balloons on the wind, darts and a shot that burst them, a bouncing ball, jelly, a water bed, sandbags)",
+ "description": "A fairground on a breezy afternoon (models/fairground.js; PLAN3 FF), every soft thing in it a closed skin of the one line simulation (sim/lines.js, sim/softBodies.js) with a volume it keeps, a shape it springs back to or gives up, and the air it displaces. A balloon seller’s bunch of helium balloons tugs at its strings on the cart’s pole and leans with the gusts (sim/wind.js); now and then one is let go and rises away on the wind, and a man walks his round with one on a string in his hand. At the darts stall darts are thrown at the balloons tied over the board: one struck bursts, its rip running across it, its rags snapping back and falling, and a new one is tied on; a shot from the shooting gallery bursts one of the bunch (fire your own: a round through a balloon bursts it, through the ball or the water bed it leaves a hole they leak through, through jelly it passes). A rubber ball dropped by the path squashes and bounces (its bounce the rubber-on-soil pair of the one collision rule, sim/contact.js), a beach ball is kicked about, the jellies on their table wobble when it is knocked, a hand pressing the water bed in the shop makes its water bulge up round it, and sandbags dropped onto the pile slump and stay slumped. Near you they are simulated; farther off they only breathe as drawn, far off they are still (Graphics › Quality).",
+ "category": "The world",
+ "start": {
+  "scene": "fairground.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "fairground.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "fairground"
+}
