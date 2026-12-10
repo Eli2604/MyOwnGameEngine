@@ -8,6 +8,7 @@ import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStra
 import { patchShader } from './shaderPatch.js';
 import { setFurMood } from './furGroom.js';
 import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
+import { CREATURE_WX } from './furShade.js';
 
 /**
  * Animals drawn (models/animal.js; sim/animals.js w.animals), in fur as the working dog is
@@ -1395,7 +1396,7 @@ function buildBird(sp, coatName, size, a = null) {
   const S = SPECIES[sp];
   coatName = COATS[coatName] ? coatName : S.coats[0];
   // (its plumage by its sex and the season: render/feathers.js plumageOf; a cock's fork its sickles)
-  const plumage = plumageOf(sp, coatName, COATS[coatName], { male: maleOf(a), winter: a?.winter ?? 0 });
+  const plumage = plumageOf(sp, coatName, COATS[coatName], { male: maleOf(a), winter: a?.winter ?? CREATURE_WX.value.z });
   const pl = plumage;
   const B0 = BUILDS[sp] ?? BUILDS.crow;
   const B = plumage.feathers.streamers && B0.fork !== undefined ? { ...B0, fork: B0.fork * plumage.feathers.streamers } : plumage.feathers.streamers ? { ...B0, fork: plumage.feathers.streamers } : B0;

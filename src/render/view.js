@@ -1987,7 +1987,7 @@ export class View {
     this.wire.update();
     this.loose.update(this.world);
     this.furnitureR.update(this.world, this.camera);
-    this.phoenixes.update(this.world, this.time, dt);
+    this.phoenixes.update(this.world, this.time, dt, sim);
     this.patches.update(this.time, sim.patches, this.voxels.mode, dt, scale);
     this.flames.skip = this.patches.coarseSkip;
     this.snow.update(this.time);
