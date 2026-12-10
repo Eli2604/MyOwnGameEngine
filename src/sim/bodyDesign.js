@@ -115,10 +115,10 @@ export function setPosture(B, k, v) {
 const M = (v, d, own = {}) => ({ all: { v, d }, ...own });
 /**
  * Whole bodies to start from: label, `bones` (a skeleton preset of sim/body.js and factors over it), `layers` (muscle
- * as { all, group… }, fat, skin), `posture`, `asym`.
+ * as { all, group… }, fat, skin), `posture`, `asym`. (Their keys are none of the skeleton's or the builds' presets':
+ * a panel's three lists stay apart.)
  */
 export const DESIGNS = {
-  average: { label: 'Average man', bones: { preset: 'average' } },
   runner: {
     label: 'Thin runner',
     bones: { preset: 'tallLean', chest: 1.04, waist: 1.06, torsoW: 0.92, shoulders: 0.96, thigh: 1.08, shin: 1.09, thighW: 0.93, shinW: 0.92, upperArm: 1.06, foreArm: 1.06, upperArmW: 0.88, foreArmW: 0.88, neckW: 0.9 },
@@ -131,8 +131,8 @@ export const DESIGNS = {
     layers: { fat: { total: 0.22, belly: 1.45, chest: 1.1, face: 1.3 }, muscle: M(0.85, 0.3, { neck: { v: 1, d: 0.3 }, deltoids: { v: 1, d: 0.35 }, lats: { v: 1, d: 0.3 }, abs: { v: 0.5, d: 0.05 } }) },
     asym: { armW: 0.04 },
   },
-  bodybuilder: { label: 'Bodybuilder', bones: { preset: 'average', shoulders: 1.1, torsoW: 1.04, neckW: 1.2, upperArmW: 1.15, thighW: 1.12 }, layers: { fat: { total: 0.06 }, muscle: M(1, 0.95), skin: { veins: 0.9 } } },
-  heavy: {
+  builder: { label: 'Bodybuilder', bones: { preset: 'average', shoulders: 1.1, torsoW: 1.04, neckW: 1.2, upperArmW: 1.15, thighW: 1.12 }, layers: { fat: { total: 0.06 }, muscle: M(1, 0.95), skin: { veins: 0.9 } } },
+  heavyMan: {
     label: 'Heavy man',
     bones: { preset: 'heavy', torsoW: 1.2, neckW: 1.18, upperArmW: 1.12, foreArmW: 1.06, thighW: 1.14, shinW: 1.08 },
     layers: { fat: { total: 0.34, belly: 1.6, hips: 1.3, buttocks: 1.3, thighs: 1.2, chest: 1.5, arms: 1.3, face: 1.5 }, muscle: M(0.1, 0.05) },
@@ -154,7 +154,7 @@ export const DESIGNS = {
     layers: { fat: { total: 0.23, belly: 1.45, arms: 1.2, chest: 1.3, face: 1.2 }, muscle: M(-0.55, 0.1, { chest: { v: -0.7, d: 0 } }), skin: { age: 0.9, veins: 0.5 } },
     posture: { stoop: 0.65, head: 0.4 },
   },
-  teen: { label: 'Teenager', bones: { preset: 'teen' }, layers: { fat: { total: 0.13 }, muscle: M(-0.3, 0.25) }, posture: { head: 0.2 } },
+  teenager: { label: 'Teenager', bones: { preset: 'teen' }, layers: { fat: { total: 0.13 }, muscle: M(-0.3, 0.25) }, posture: { head: 0.2 } },
 };
 export const DESIGN_KEYS = Object.keys(DESIGNS);
 /** A design's body (normalized; the average man: null). keep: a body whose brush sculpt stays. */

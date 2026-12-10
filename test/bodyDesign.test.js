@@ -109,7 +109,7 @@ test('the design\'s handles: ten muscle groups, the overall build, body fat, a r
 });
 
 test('whole designs: a thin runner, a strongman, a heavy man, a tall and a short woman; each its own height, mass and build', () => {
-  for (const k of ['runner', 'strongman', 'heavy', 'tallWoman', 'shortWoman', 'bodybuilder', 'oldMan', 'teen']) assert.ok(DESIGNS[k], k);
+  for (const k of ['runner', 'strongman', 'heavyMan', 'tallWoman', 'shortWoman', 'builder', 'oldMan', 'teenager']) assert.ok(DESIGNS[k], k);
   assert.equal(designBody('average'), null);
   const P = Object.fromEntries(DESIGN_KEYS.map((k) => [k, bodyPhysics(designBody(k))]));
   for (const k of DESIGN_KEYS) {
@@ -119,9 +119,9 @@ test('whole designs: a thin runner, a strongman, a heavy man, a tall and a short
   }
   assert.ok(P.runner.mass < 70 && P.runner.fat < 0.1 && P.runner.stature > 1.88);
   assert.ok(P.strongman.strength > 2 && P.strongman.mass > 120);
-  assert.ok(P.heavy.fat > 0.3 && P.heavy.mass > 115 && P.heavy.staminaK > 1.25);
+  assert.ok(P.heavyMan.fat > 0.3 && P.heavyMan.mass > 115 && P.heavyMan.staminaK > 1.25);
   assert.ok(P.tallWoman.stature > 1.8 && P.shortWoman.stature < 1.6);
-  assert.ok(P.bodybuilder.strength > 1.8 && P.bodybuilder.fat < 0.08);
+  assert.ok(P.builder.strength > 1.8 && P.builder.fat < 0.08);
   assert.ok(designBody('oldMan').posture.stoop > 0.5 && designBody('oldMan').layers.skin.age > 0.8);
   // a design keeps his brush sculpt
   const sc = bodyPreset('heavy');
@@ -155,7 +155,7 @@ test('a random body: the same for the same seed, within plausible ranges, men an
 
 test('the layers shown: the muscle view is his own muscle under the least fat', () => {
   assert.deepEqual(LAYER_VIEW_KEYS, ['skeleton', 'muscle', 'skin', 'clothes']);
-  const L = designBody('heavy').layers;
+  const L = designBody('heavyMan').layers;
   const V = viewLayers('muscle', L);
   assert.equal(V.fat.total, FAT_RANGE[0]);
   for (const k of FAT_KEYS) assert.equal(V.fat[k], 0.5);
@@ -170,7 +170,7 @@ test('what moves on him: the lumps by the tissue there; a lean man barely, a hea
   assert.equal(JIG_N, 8);
   assert.deepEqual(JIG_LUMPS.map((l) => l.id), ['belly', 'chest', 'buttocks', 'thighR', 'thighL', 'armR', 'armL', 'cheeks']);
   const by = (B, o) => Object.fromEntries(jiggleSpec(B, o).map((l) => [l.id, l]));
-  const avg = by(null), run = by(designBody('runner')), heavy = by(designBody('heavy')), woman = by(designBody('shortWoman'));
+  const avg = by(null), run = by(designBody('runner')), heavy = by(designBody('heavyMan')), woman = by(designBody('shortWoman'));
   for (const S of [avg, run, heavy, woman]) for (const l of Object.values(S)) assert.ok(l.k >= JIG_K[0] && l.k <= JIG_K[1] && l.max > 0 && l.max <= JIG_MAX && l.c > 0);
   assert.ok(heavy.belly.max > 2 * avg.belly.max && avg.belly.max > 2.5 * run.belly.max, `belly: heavy ${heavy.belly.max}, average ${avg.belly.max}, runner ${run.belly.max}`);
   assert.ok(heavy.belly.k < avg.belly.k / 3 && run.belly.k > avg.belly.k * 3, 'thick and slow, thin and quick');
@@ -185,7 +185,7 @@ test('what moves on him: the lumps by the tissue there; a lean man barely, a hea
   // age: looser and hanging
   const old = by(setAge(null, 0.9));
   assert.ok(old.belly.k < avg.belly.k * 0.75 && old.belly.sag > 0.005 && avg.belly.sag === 0);
-  assert.ok(jiggleAmount(designBody('heavy')) === 1 && jiggleAmount(designBody('runner')) < 0.25);
+  assert.ok(jiggleAmount(designBody('heavyMan')) === 1 && jiggleAmount(designBody('runner')) < 0.25);
 });
 
 test('what it does in the simulation: mass, strength, the stamina fat costs, balance, floating, the voice', () => {
@@ -202,7 +202,7 @@ test('what it does in the simulation: mass, strength, the stamina fat costs, bal
   const lift = (mass, fat) => 1000 * manVolume({ mass, fat, lungs: 2, clothesAir: 0 }) - mass;
   assert.ok(lift(90, 0.35) > 2 && lift(90, 0.06) < 0, `a fat man floats on half a breath (${lift(90, 0.35).toFixed(1)} kg), a lean one of the same weight sinks (${lift(90, 0.06).toFixed(1)})`);
   assert.ok(Math.abs(tissueVolume(80) - 80 / 1010) < 1e-9);
-  const H = designBody('heavy'), S = designBody('strongman'), R = designBody('runner'), W = designBody('shortWoman'), BB = designBody('bodybuilder');
+  const H = designBody('heavyMan'), S = designBody('strongman'), R = designBody('runner'), W = designBody('shortWoman'), BB = designBody('builder');
   assert.ok(bodyPhysics(H).lift > bodyPhysics(BB).lift + 3);
   assert.equal(fatOf({ body: H }), H.layers.fat.total);
   assert.equal(fatOf({}), null);
@@ -227,7 +227,7 @@ test('what it does in the simulation: mass, strength, the stamina fat costs, bal
 
 test('the figure: his fat and muscle swing with his moves at the close rung; a heavy man\'s much, a runner\'s barely; nothing off it', () => {
   const U = (f) => f.mat.userData.uJig.value;
-  const heavy = figureOf(designBody('heavy'), 'run'), thin = figureOf(designBody('runner'), 'run'), avg = figureOf(null, 'run');
+  const heavy = figureOf(designBody('heavyMan'), 'run'), thin = figureOf(designBody('runner'), 'run'), avg = figureOf(null, 'run');
   const n0 = JIGGLE_COST.figures;
   const pH = run(heavy, 120), pT = run(thin, 120), pA = run(avg, 120);
   assert.equal(heavy.rung, RUNG.CLOSE);
@@ -250,11 +250,11 @@ test('the figure: his fat and muscle swing with his moves at the close rung; a h
   const hit = run(heavy, 20);
   assert.ok(hit[b] > still[b] + 0.004, `a blow: ${(hit[b] * 1000).toFixed(1)} mm`);
   // tensed: stiffer, less far
-  const loose = figureOf(designBody('heavy'), 'run'), tense = figureOf(designBody('heavy'), 'run');
+  const loose = figureOf(designBody('heavyMan'), 'run'), tense = figureOf(designBody('heavyMan'), 'run');
   tense.tense = 1;
   assert.ok(run(tense, 120)[b] < 0.6 * run(loose, 120)[b], 'a tensed body swings less');
   // off the close rung: nothing stepped, the uniform at rest (no age: all 0)
-  const far = figureOf(designBody('heavy'), 'run');
+  const far = figureOf(designBody('heavyMan'), 'run');
   far.detail = false; // (the figure rung: his low meshes, render/people.js FIGURE)
   const n1 = JIGGLE_COST.figures;
   const pF = run(far, 60);
@@ -321,7 +321,7 @@ test('the ladder and the shader: the jiggle is the close rung\'s, off at the low
   assert.ok(JIGGLE_VERT_DECL.includes(`uJig[${JIG_N}]`));
   for (let i = 0; i < JIG_N; i++) assert.ok(JIGGLE_VERT.includes(`uJig[${i}]`), 'lump ' + i + ' drawn');
   // (a figure with the tier's jiggle off: not stepped)
-  const f = figureOf(designBody('heavy'), 'run');
+  const f = figureOf(designBody('heavyMan'), 'run');
   run(f, 2);
   f.rungAllows = { ...f.rungAllows, jiggle: false };
   const n = JIGGLE_COST.figures;

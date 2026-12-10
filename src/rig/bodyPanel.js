@@ -1,4 +1,5 @@
 import { BODY_FIELDS, BODY_PRESETS, BODY_PRESET_KEYS, BODY_KEYS, normalizeBody, presetBody, bodyStats } from '../sim/body.js';
+import { mountDesignSection } from './bodyDesignPanel.js';
 
 /**
  * The Rig's Body section (the Agent tab, in the properties panel on the right): the skeleton's
@@ -14,8 +15,13 @@ import { BODY_FIELDS, BODY_PRESETS, BODY_PRESET_KEYS, BODY_KEYS, normalizeBody, 
  *  - 🗿 Sculpt…: the sculpt mode (rig/sculptPanel.js): his muscle, fat and skin, and brushes on him.
  *    What it made (the body's `layers` and `sculpt`) is kept through these sliders.
  *
+ *  - **The design** (PLAN3 FH, rig/bodyDesignPanel.js; above the bones): whole designs, a random body, the build,
+ *    body fat and age, muscle by group, fat by region, posture and his left against his right, the layers shown
+ *    (skeleton, + muscle, + fat and skin, + clothes: drawn by the sculpt mode, opened on that view), the clothes'
+ *    pattern editor, and what the design does in the simulation, read out.
+ *
  * mountBodySection(el, { get: () => body | null, set(body), anatomy(mode: 'off' | 'xray' | 'echo'),
- *   anatomyMode: () => mode, sculpt?() }) → { refresh }
+ *   anatomyMode: () => mode, sculpt?() → the sculpt mode (its setLayerView, setTab) }) → { refresh }
  */
 export function mountBodySection(el, o) {
   const box = document.createElement('div');
@@ -30,7 +36,7 @@ export function mountBodySection(el, o) {
   read.dataset.id = 'bodyStats';
   const fill = (b) => {
     const n = normalizeBody(b);
-    extra = { ...(n?.layers ? { layers: n.layers } : {}), ...(n?.sculpt ? { sculpt: n.sculpt } : {}) };
+    extra = { ...(n?.layers ? { layers: n.layers } : {}), ...(n?.sculpt ? { sculpt: n.sculpt } : {}), ...(n?.posture ? { posture: n.posture } : {}), ...(n?.asym ? { asym: n.asym } : {}) };
     B = { preset: b?.preset ?? 'average', ...Object.fromEntries(BODY_KEYS.map((k) => [k, n?.[k] ?? 1])) };
   };
   const shown = (k) => {
@@ -62,7 +68,31 @@ export function mountBodySection(el, o) {
       apply();
     });
     r.append(s, sel);
-    box.append(r, read);
+    // the design (rig/bodyDesignPanel.js): his muscle, fat, posture, whole designs; the layers shown and his clothes in the sculpt mode
+    const dh = document.createElement('div');
+    dh.className = 'bodyGroup';
+    dh.style.cssText = 'font-size:11px;opacity:.75;margin-top:4px';
+    dh.textContent = 'Design (muscle, fat, posture)';
+    // (the sculpt mode mounts the design itself and these bones under it: o.design false)
+    const sculptOf = () => (typeof window !== 'undefined' && window.rigSculpt) || o.sculpt?.();
+    if (o.design !== false) box.append(dh);
+    if (o.design !== false) mountDesignSection(box, {
+      get: () => normalizeBody({ ...B, ...extra }),
+      set: (b) => {
+        fill(b ? { ...b } : null);
+        o.set?.(normalizeBody({ ...B, ...extra }));
+        readOut();
+        sel.value = B.preset;
+      },
+      view: () => (typeof window !== 'undefined' && window.rigSculpt?.state?.layerView) || 'clothes',
+      setView: o.sculpt ? (k) => sculptOf()?.setLayerView?.(k) : null,
+      openClothes: o.sculpt ? () => sculptOf()?.setTab?.('cloth') : null,
+    });
+    const sh = document.createElement('div');
+    sh.className = 'bodyGroup';
+    sh.style.cssText = 'font-size:11px;opacity:.75;margin-top:6px';
+    sh.textContent = 'Skeleton';
+    box.append(sh, r, read);
     // each bone, by group
     let group = null;
     for (const k of BODY_KEYS) {
