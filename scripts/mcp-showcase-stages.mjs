@@ -223,4 +223,73 @@ export const STAGES = {
     await shot('07-team-at-the-house');
     await STAGES.save(arguments[0]);
   },
+
+  /**
+   * 8. The work: the film's script on the place's movie (editFilmScript): Kaya sent to search the house, finds the
+   * casualty and barks; Lena gives first aid, Tom lifts him and carries him out, Ines on the radio, Ravi at the door;
+   * the camera shots laid on its timeline (addShot); then played (playMovie) and looked at.
+   */
+  async work({ tool, edit, shot, state, log }) {
+    const P = await tool('listPeople');
+    log('PEOPLE', JSON.stringify(P).slice(0, 600));
+    // the places it happens: the door, the hall, the yard; the floor's height at each
+    const spots = { door: [27, 33.6], hall: [25.4, 31.4], aid: [25.4, 32.1], kneel: [26.3, 31.7], yardIn: [26, 36], yard: [26.4, 38.6], line: [26, 40], radio: [29.6, 41], dogYard: [26.8, 36.4], casualty: [24.6, 31.4] };
+    const G = await tool('groundAt', { points: Object.values(spots) });
+    const at = {};
+    Object.keys(spots).forEach((k, i) => (at[k] = G.points[i]));
+    const beats = [
+      { id: 'arrive', title: 'The search', dur: 9, cues: [
+        { at: 0, do: [
+          { act: 'put', who: 'Jonas', at: at.casualty, anim: 'downed', face: at.door },
+          { act: 'say', who: 'Lena', name: 'Lena', text: 'Kaya — search!' },
+          { act: 'run', who: 'Kaya', to: [at.dogYard], speed: 3.2, anim: 'sniff' },
+          { act: 'walk', who: 'Lena', to: [at.yardIn], speed: 1.5, anim: 'signalMove', face: at.door },
+          { act: 'walk', who: 'Tom', to: [[at.yardIn[0] - 1.4, at.yardIn[1], at.yardIn[2] + 1]], speed: 1.4, anim: 'idle', face: at.door },
+          { act: 'walk', who: 'Ravi', to: [[at.yardIn[0] + 1.5, at.yardIn[1], at.yardIn[2] + 1.2]], speed: 1.4, anim: 'idle', face: at.door },
+          { act: 'walk', who: 'Ines', to: [at.radio], speed: 1.3, anim: 'radio', face: at.door },
+        ] },
+        { at: 3, do: [{ act: 'walk', who: 'Kaya', to: [at.door, at.hall], speed: 2.2, anim: 'bark', face: at.casualty }] },
+        { at: 6.5, do: [{ act: 'say', who: 'Ines', name: 'Ines', text: 'Control, the dog has a find. Ground floor, the hall.' }] },
+      ] },
+      { id: 'found', title: 'First aid', dur: 9, cues: [
+        { at: 0, do: [
+          { act: 'walk', who: 'Lena', to: [at.door, at.aid], speed: 2.4, anim: 'firstAid', face: at.casualty },
+          { act: 'walk', who: 'Tom', to: [at.door, at.kneel], speed: 2.2, anim: 'crouch', face: at.casualty },
+          { act: 'walk', who: 'Ravi', to: [[at.door[0] + 0.8, at.door[1], at.door[2] + 0.8]], speed: 1.6, anim: 'idle', face: at.door },
+        ] },
+        { at: 2.5, do: [{ act: 'put', who: 'Kaya', at: [at.hall[0] - 0.9, at.hall[1], at.hall[2] - 0.6], anim: 'sit', face: at.casualty }, { act: 'say', who: 'Lena', name: 'Lena', text: 'Good girl. He’s breathing — bleeding from the leg.' }] },
+      ] },
+      { id: 'out', title: 'Out of the house', dur: 12, cues: [
+        { at: 0, do: [{ act: 'play', who: 'Tom', clip: 'liftCasualty', dur: 2.6 }, { act: 'play', who: 'Jonas', clip: 'lifted', dur: 2.6 }, { act: 'say', who: 'Tom', name: 'Tom', text: 'Got him. Moving.' }] },
+        { at: 2.6, do: [
+          { act: 'walk', who: 'Tom', to: [at.door, at.yard], speed: 1.1, gait: 'fireCarry', anim: 'putDownCasualty' },
+          { act: 'walk', who: 'Jonas', to: [at.door, at.yard], speed: 1.1, gait: 'carried', anim: 'downed' },
+          { act: 'walk', who: 'Lena', to: [at.door, [at.yard[0] + 1, at.yard[1], at.yard[2] + 0.6]], speed: 1.1, anim: 'firstAid', face: at.yard },
+          { act: 'walk', who: 'Kaya', to: [at.door, at.dogYard], speed: 1.3, anim: 'sit' },
+        ] },
+        { at: 9, do: [{ act: 'say', who: 'Ines', name: 'Ines', text: 'Casualty out. All of the team out.' }] },
+      ] },
+    ];
+    await edit('editFilmScript', { op: 'replace', script: { look: { grade: 'Warm', grain: 0.12, vignette: 0.35 }, beats } });
+    state.beats = beats;
+    // the shots: the land, the yard, the door, the hall, the yard again
+    const S = [
+      { name: 'Cam 1 · the yard', position: [33, 2.2, 47], target: [26.5, 1.8, 37], dur: 5, focal: 32, move: 'dolly', travel: 3 },
+      { name: 'Cam 2 · the door', position: [29.6, 1.6, 38.2], target: [26.8, 1.9, 33.4], dur: 4, focal: 45 },
+      { name: 'Cam 3 · the hall', position: [27.4, 1.5, 32.6], target: [25, 1.75, 31.2], dur: 9, focal: 28, shake: 0.15, transition: 'dissolve', tdur: 0.6 },
+      { name: 'Cam 4 · out', position: [30.5, 1.7, 40.5], target: [26.4, 1.9, 35.5], dur: 12, focal: 40, move: 'truck', travel: -2 },
+    ];
+    for (const s of S) await edit('addShot', { grade: 'Warm', grain: 0.12, vignette: 0.35, bloom: 0.5, dof: true, fstop: 4, ...s });
+    await tool('getFilmScript');
+  },
+
+  /** The movie played, looked at in stills. */
+  async play({ tool, shot }) {
+    await tool('playMovie', {});
+    for (const [t, n] of [[2.5, 'a'], [6, 'b'], [9, 'c'], [13, 'd'], [19, 'e'], [24, 'f'], [29, 'g']]) {
+      await tool('wait', { seconds: t - ([2.5, 6, 9, 13, 19, 24, 29][['a', 'b', 'c', 'd', 'e', 'f', 'g'].indexOf(n) - 1] ?? 0) });
+      await shot(`08-work-${n}`);
+    }
+    await tool('playMovie', { stop: true });
+  },
 };
