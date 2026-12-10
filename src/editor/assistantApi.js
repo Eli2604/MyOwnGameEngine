@@ -142,8 +142,8 @@ export class AssistantApi {
       const before = clone(this.part(target));
       r = await plan.call(this, args, target);
       const after = clone(this.part(target));
-      const put = (v) => this.putLibrary(lib, v);
-      await put(after);
+      const put = await this.putter(lib);
+      put(after);
       const entry = { label: r.summary, undo: () => put(clone(before)), redo: () => put(clone(after)) };
       if (ed.pushUndo) ed.pushUndo(entry);
       else (ed.undo ??= []).push(entry);
@@ -194,17 +194,26 @@ export class AssistantApi {
   part(t) {
     return t.lib ?? t.clips ?? { scene: t.scene, weather: t.weather === t.scene?.weather ? undefined : t.weather };
   }
-  async putLibrary(kind, v) {
+  /** (v) => a library put in place, at once (undo and redo call it as they do a scene's). */
+  async putter(kind) {
     if (kind === 'agents') {
       const { saveLibrary } = await import('../ai/agents.js');
-      saveLibrary(v, this.o.storage);
-      this.ed.stages?.rig?.agents?.reload?.();
-      this.ed.showRigSelection?.();
-    } else {
-      const { saveCustom, installCustom } = await import('../ai/customAnims.js');
+      return (v) => {
+        saveLibrary(v, this.o.storage);
+        // (the Rig's copy read again, its name in the bar)
+        try {
+          this.ed.stages?.rig?.agents?.reload?.();
+          if (this.ed.topBar) this.ed.showRigSelection?.();
+        } catch (e) {
+          console.warn('assistant: the Rig not refreshed', e);
+        }
+      };
+    }
+    const { saveCustom, installCustom } = await import('../ai/customAnims.js');
+    return (v) => {
       saveCustom(v, this.o.storage);
       installCustom(v);
-    }
+    };
   }
 
   // ------------------------------------------------------------------ the ghost in the view
