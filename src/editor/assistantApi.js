@@ -235,10 +235,17 @@ export class AssistantApi {
   groundY(x, z) {
     const w = this.ed.ctx?.sim?.world;
     if (!w?.mat || !w.idx) return 0;
+    const col = (cx, cz) => {
+      if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return Infinity;
+      for (let y = 1; y < w.ny; y++) if (!w.mat[w.idx(cx, y, cz)] && w.mat[w.idx(cx, y - 1, cz)]) return y * w.h;
+      return Infinity;
+    };
+    // (the lowest round it, a metre each way: beside a wall, the floor it stands on, not the wall's top)
+    const d = Math.max(1, Math.round(1 / w.h));
     const cx = Math.floor(x / w.h), cz = Math.floor(z / w.h);
-    if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return 0;
-    for (let y = 1; y < w.ny; y++) if (!w.mat[w.idx(cx, y, cz)] && w.mat[w.idx(cx, y - 1, cz)]) return y * w.h;
-    return 0;
+    let g = Infinity;
+    for (const [i, k] of [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d]]) g = Math.min(g, col(cx + i, cz + k));
+    return Number.isFinite(g) ? g : 0;
   }
 
   // ------------------------------------------------------------------ helpers
