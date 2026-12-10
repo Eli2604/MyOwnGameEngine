@@ -353,6 +353,11 @@ function updateProxies(now = false) {
   // (about once a second, however slow the frames)
   if (!now && performance.now() < proxyNext) return;
   proxyNext = performance.now() + 1000;
+  // Indoor places are not visible as distant scenery. Build direct children ahead so entering
+  // one (for example the HQ corridor) does not synchronously voxelise it on the main thread.
+  for (const [name, z] of Object.entries(scene.zones)) {
+    if (z.within === scene.zone && z.indoor && !zoneSims[name]) prebuild.want(name, zoneDesc(name), 5000);
+  }
   const here = scene.zones?.[scene.zone]?.origin;
   if (!here) return view.proxies.update([]);
   const list = [];
