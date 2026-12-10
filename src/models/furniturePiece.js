@@ -17,6 +17,7 @@ export default {
     width: { value: 0, min: 0, max: 3, step: 0.05, label: 'Width (m; 0: its own)' },
     seed: { value: 1, min: 1, max: 9999, step: 1, label: 'Seed (its books)' },
     lit: { value: true, label: 'A lamp: on' },
+    fill: { value: 0, min: 0, max: 1, step: 0.05, label: 'A container: its share full of water at the start' },
   },
   build(p) {
     const o = { kind: p.variant, seed: p.seed };
@@ -24,6 +25,7 @@ export default {
     if (p.width > 0) o.width = p.width;
     const furniture = placed(p.kind, [0, 0, 0], 0, o);
     if (!p.lit) for (const f of furniture) f.on = false;
+    if (p.fill > 0) for (const f of furniture) f.fill = p.fill;
     return { prims: [], furniture };
   },
 };

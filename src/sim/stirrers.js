@@ -161,10 +161,26 @@ export function airStirAt(w, p, out = [0, 0, 0]) {
   return out;
 }
 
-/** The surface current of all whirlpools and rivers (sim/river.js) at (x, z): [vx, vz]. */
+/**
+ * The surface current at (x, z): [vx, vz] (m/s): the rivers' (sim/river.js), the whirlpools', and the
+ * water running over the ground (the rain's and a flood's sheet, sim/runoff.js: its own discharge over
+ * its depth, the shallow-water flow's momentum; PLAN3 FL, sim/waterForce.js). The one current every
+ * floating, wading or dragged thing reads.
+ */
 export function waterStirAt(w, x, z, out = [0, 0]) {
   out[0] = out[1] = 0;
   if (w.rivers?.length) riverCurrent(w, x, z, out);
+  const P = w.puddles;
+  if (P?.vx && P.total > 0) {
+    const cx = Math.floor(x / P.h), cz = Math.floor(z / P.h);
+    if (cx >= 0 && cz >= 0 && cx < P.nx && cz < P.nz) {
+      const c = cx + P.nx * cz;
+      if (P.depth[c] > 0.004) {
+        out[0] += P.vx[c];
+        out[1] += P.vz[c];
+      }
+    }
+  }
   const t = [0, 0];
   for (const s of w.stirrers ?? []) {
     if (s.kind !== 'vortex') continue;

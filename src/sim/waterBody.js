@@ -151,7 +151,11 @@ export function waterBody(w, x, z, opts = {}) {
   if (!out) return null;
   if (opts.flow !== false) {
     out.flow = waterStirAt(w, x, z, [0, 0]);
-    if (out.kind !== 'sea' && Math.hypot(out.flow[0], out.flow[1]) > RIVER_FLOW && out.kind !== 'sheet') out.kind = 'river';
+    const sp = Math.hypot(out.flow[0], out.flow[1]);
+    // (the water on the ground running: a sheet, a flood's surge; a pond's column running: a river)
+    if (out.kind === 'puddle') {
+      if (sp > 0.05) out.kind = 'sheet';
+    } else if (out.kind !== 'sea' && sp > RIVER_FLOW && out.kind !== 'sheet' && out.kind !== 'spill') out.kind = 'river';
   }
   return out;
 }
@@ -757,9 +761,12 @@ export function bodyEnters(w, b, x, v) {
 export function waterForces(pw, w) {
   if (!pw || PW.has(pw)) return;
   PW.add(pw);
-  pw.addForceGenerator(buoyancy({ level: waterLevel(w), density: RHO_W, drag: 3, onEnter: (b, x, v) => bodyEnters(w, b, x, v) }));
+  pw.addForceGenerator(buoyancy({ level: waterLevel(w), density: RHO_W, drag: 3, flow: waterFlow(w), onEnter: (b, x, v) => bodyEnters(w, b, x, v) }));
 }
 const PW = new WeakSet();
+
+/** The water's current for physics/forces.js buoyancy: (x, z, out) → [vx, vz] (sim/stirrers.js waterStirAt: rivers, whirlpools, the sheet and a flood's surge). */
+export const waterFlow = (w) => (x, z, out) => waterStirAt(w, x, z, out);
 
 /**
  * The water's level for physics/forces.js buoyancy at (x, z) near y: waterBody's surface (−∞: none;
