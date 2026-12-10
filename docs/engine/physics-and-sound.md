@@ -672,6 +672,10 @@ what floats on the sea feels the waves as the depth under it has them and the ti
 
 ## Rigid-body physics (src/physics)
 
+(The water in the rigid world: `buoyancy` drags a body by its velocity relative to the water's current and puts
+the form drag on its wet part; containers that fill, weigh and tip, jets that push, sluice gates: [weather-sky-water.md
+"Water with weight and force"](weather-sky-water.md#water-with-weight-and-force-simwaterforcejs-plan3-fl), PLAN3 FL.)
+
 One shared rigid-body engine for everything that tumbles, rolls, swings or drives, colliding with
 the voxel world and with each other. Plain ES modules, no three.js (it runs in the tests as it
 runs in the browser), deterministic (no `Math.random`: `world.rng` is seeded).

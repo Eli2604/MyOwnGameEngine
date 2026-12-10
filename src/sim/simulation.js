@@ -12,6 +12,7 @@ import { gravityAt } from './gravity.js';
 import { zonePhysics, stepZoneRates, zoneAirBegin, zoneAirEnd, voxelRates, STILL } from './timeZones.js';
 import { stepZoneBodies, zoneHazard } from './zoneBodies.js';
 import { stepZoneWater } from './zoneWater.js';
+import { stepWaterForce } from './waterForce.js';
 import { stepAlarms } from './alarms.js';
 import { stepSurveil } from './surveil.js';
 import { stepLights, FIRE_SAMPLE } from './lights.js';
@@ -555,6 +556,8 @@ export class Simulation {
     stepDebris(this, dt);
     if (w.blastFrags?.length) stepFragments(this, dt); // a blast's tracked fragments (sim/fragments.js)
     if (w.collapse || w.buried?.length) stepCollapse(this, dt); // walls failing under their load, men buried (sim/collapse.js)
+    // water with weight and force: containers filling and tipping, spouts, a hose's push, sluice gates, the flood waking what it reaches (sim/waterForce.js)
+    if (w.spouts?.length || w.sluices?.length || w.reservoirsPending || w.furniture?.length || w.waterJets?.length || w.puddles?.total > 0) stepWaterForce(this, dt);
     this.rigid?.step(dt); // rigid bodies: debris chunks, knocked loose things, fragments (physics/simPhysics.js)
     if (w.furniture?.length) stepFurniture(this, dt); // the furniture as bodies: shoved, broken, burning, its seats (sim/furniture.js)
     stepStirrers(this, dt); // whirlpools and wind hoses: what floats and what is light goes with them

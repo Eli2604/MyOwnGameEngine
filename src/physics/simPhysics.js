@@ -45,7 +45,7 @@ import { launchVoxel } from '../sim/vessels.js';
 import { stepChunkFire, chunkIsHot, chunkTopology } from './chunkFire.js';
 import { dragAir } from '../sim/bodyAir.js';
 import { debrisCollider, deferRigid, stepAlone } from './vehicleCore.js';
-import { bodyEnters, waterLevel } from '../sim/waterBody.js';
+import { bodyEnters, waterLevel, waterFlow } from '../sim/waterBody.js';
 import { voxelBlow, resolveContact, applyMarks, CONTACT } from '../sim/contact.js';
 import { spray } from '../sim/crashGlass.js';
 import { raiseDust } from '../sim/groundDust.js';
@@ -88,7 +88,7 @@ export class SimPhysics {
     w._physicsWorld = this.physics;
     this.level = waterLevel(w);
     // (and what falls into the water splashes: the one water engine's way in, sim/waterBody.js)
-    this.physics.addForceGenerator(buoyancy({ level: this.level, density: 1000, drag: 3, onEnter: (b, x, v) => bodyEnters(w, b, x, v) }));
+    this.physics.addForceGenerator(buoyancy({ level: this.level, density: 1000, drag: 3, flow: waterFlow(w), onEnter: (b, x, v) => bodyEnters(w, b, x, v) }));
     this.chunks = [];
     this.loose = new Map(); // loose object → body
     this.fragments = [];

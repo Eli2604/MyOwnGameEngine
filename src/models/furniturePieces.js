@@ -27,7 +27,7 @@ import { lcg } from '../sim/rng.js';
 const box = (x0, y0, z0, x1, y1, z1, material, color, o = {}) => ({
   c: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2],
   s: [Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, Math.abs(z1 - z0) / 2],
-  material, color, fill: o.fill ?? 1, round: !!o.round,
+  material, color, fill: o.fill ?? 1, round: !!o.round, ...(o.hide ? { hide: true } : {}),
 });
 const cyl = (x, y0, z, r, y1, material, color, o = {}) => box(x - r, y0, z - r, x + r, y1, z + r, material, color, { ...o, round: true });
 const legs = (w, d, H, t, material, color, inset = 0.03) =>
@@ -289,6 +289,57 @@ export const PIECES = {
       for (let x = -W + 0.12; x < W - 0.1; x += 0.16 + R() * 0.06) items.push({ kind: R() < 0.6 ? 'reagent' : 'flask', p: [x, y + 0.001, (R() - 0.5) * 0.12], yaw: R() * 6, o: { liquid: LIQ[Math.floor(R() * LIQ.length)] } });
     }
     return { kind: 'labShelf', label: 'Chemicals shelf', parts, items };
+  },
+  /* ---- water works' things (PLAN3 FL: sim/waterForce.js) ---- */
+  /** A wooden packing crate (hollow: it floats; a flood carries it). */
+  crate(o = {}) {
+    const s = (o.width ?? 0.6) / 2;
+    return { kind: 'crate', label: 'Crate', parts: [box(-s, 0, -s, s, 2 * s, s, 'wood', o.color ?? [0.62, 0.48, 0.3], { fill: 0.16 })] };
+  },
+  /**
+   * Containers: open on top, they hold water (`holds`: R its inner radius or hw, hd a box's half
+   * sizes, H its inner depth, y0 its inner floor; sim/waterForce.js fills them, weighs them, tips them
+   * out). A round one's staves are drawn by render/waterForce.js (`hide`: the boxes are its collision).
+   */
+  bucket(o = {}) {
+    const R = o.radius ?? 0.16, H = o.height ?? 0.3, t = 0.018;
+    const wood = o.color ?? [0.55, 0.4, 0.25];
+    const hide = { hide: true };
+    const parts = [
+      cyl(0, 0, 0, R, t, 'wood', wood, hide),
+      box(-R, t, -R, -R + t, H, R, 'wood', wood, hide), box(R - t, t, -R, R, H, R, 'wood', wood, hide),
+      box(-R + t, t, -R, R - t, H, -R + t, 'wood', wood, hide), box(-R + t, t, R - t, R - t, H, R, 'wood', wood, hide),
+    ];
+    return { kind: 'bucket', label: 'Bucket', parts, holds: { R: R - t, H: H - t, y0: t }, look: { R, H, hoops: 2, color: wood, bulge: 0 } };
+  },
+  /** A water butt: an open barrel that catches the rain or a spout. */
+  waterButt(o = {}) {
+    const R = o.radius ?? 0.32, H = o.height ?? 0.9, color = o.color ?? [0.45, 0.32, 0.2];
+    return { ...PIECES.bucket({ radius: R, height: H, color }), kind: 'waterButt', label: 'Water butt', look: { R, H, hoops: 3, color, bulge: 0.04 } };
+  },
+  /**
+   * A tipping trough on its axle (a splash bucket): its axle low and off to one side (−x), an iron
+   * counterweight hung below and behind it holds it against its stop empty; filled past about half,
+   * the water's weight over the axle beats it, it goes over (the further it turns the more the water
+   * leans on it), pours out against its far stop and the counterweight swings it back.
+   * hinge: its axle (its frame), held to the world by sim/waterForce.js.
+   */
+  tipTrough(o = {}) {
+    const hw = (o.width ?? 0.42) / 2, hd = (o.depth ?? 0.8) / 2, H = o.height ?? 0.45, t = 0.03, f = 0.05;
+    const wood = o.color ?? [0.5, 0.36, 0.22], iron = [0.22, 0.22, 0.24];
+    const ax = -hw + 0.11; // (the axle's x: off to the counterweight's side)
+    const cw = o.counterweight ?? 0.05; // (m: the counterweight's length along the axle, each end)
+    const parts = [
+      box(-hw, 0, -hd, hw, f, hd, 'wood', wood),
+      box(-hw, f, -hd, -hw + t, H, hd, 'wood', wood), box(hw - t, f, -hd, hw, H, hd, 'wood', wood),
+      box(-hw + t, f, -hd, hw - t, H, -hd + t, 'wood', wood), box(-hw + t, f, hd - t, hw - t, H, hd, 'wood', wood),
+      // the counterweight's straps and its iron weight, below and behind the axle (at both ends)
+      ...[-1, 1].flatMap((s) => [
+        box(ax - 0.24, -0.2, s * hd - 0.012, ax - 0.02, 0.02, s * hd + 0.012, 'steel', iron, { fill: 0.25 }),
+        box(ax - 0.3, -0.24, s * hd - cw, ax - 0.18, -0.12, s * hd + cw, 'steel', iron),
+      ]),
+    ];
+    return { kind: 'tipTrough', label: 'Tipping trough', parts, holds: { hw: hw - t, hd: hd - t, H: H - f, y0: f, hinge: { p: [ax, f + 0.02, 0], axis: [0, 0, 1], lower: o.lower ?? 0, upper: o.upper ?? 1.95, friction: o.friction ?? 3 } } };
   },
 };
 

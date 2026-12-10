@@ -307,6 +307,22 @@ export class WaterworksRenderer {
       add(full, paddle, this.wetWood, Math.cos(a) * r, Math.sin(a) * r, 0, a);
       add(simple, paddleS, this.wetWood, Math.cos(a) * r, Math.sin(a) * r, 0, a);
     }
+    // an overshot wheel's buckets (sim/river.js overshot): the sole board round inside its paddles, closing
+    // each pair into a bucket, and the water in each (its fill: updateWheel)
+    let fills = null;
+    if (m.kind === 'overshot') {
+      add(full, new THREE.CylinderGeometry(R - pd, R - pd, W, 32, 1, true), this.wetWood, 0, 0, 0).rotation.set(Math.PI / 2, 0, 0);
+      add(simple, new THREE.CylinderGeometry(R - pd, R - pd, W, 12, 1, true), this.wetWood, 0, 0, 0).rotation.set(Math.PI / 2, 0, 0);
+      this.bucketWater ??= mat('glass', { color: [0.2, 0.32, 0.34], opacity: 0.8, rough: 0.05 });
+      const geo = new THREE.BoxGeometry(pd * 0.8, 1, W * 0.94);
+      geo.translate(0, 0.5, 0);
+      fills = [];
+      for (let k = 0; k < n; k++) {
+        const o = new THREE.Mesh(geo, this.bucketWater);
+        full.add(o);
+        fills.push(o);
+      }
+    }
     // the axle (it does not turn with... it does: on the wheel)
     add(full, new THREE.CylinderGeometry(0.1, 0.1, W + 0.9, 8), this.iron, 0, 0, 0).rotation.set(Math.PI / 2, 0, 0);
     // oriented: local z along the axle
@@ -315,7 +331,7 @@ export class WaterworksRenderer {
     this.group.add(root);
     const spray = makeSpray(90, this.sprayMat);
     this.group.add(spray.points);
-    return { m, root, spin, full, simple, state: {}, angle: m.angle ?? 0, spray };
+    return { m, root, spin, full, simple, state: {}, angle: m.angle ?? 0, spray, fills };
   }
 
   /** Once a frame: dt (s), time (s: the water's clock). */
@@ -399,6 +415,22 @@ export class WaterworksRenderer {
     // the simulation's angle where it is simulated; else turning at the speed it had
     wh.angle = this.live ? m.angle : wh.angle + (m.omega ?? 0) * dt;
     wh.spin.rotation.z = wh.angle;
+    // the water in an overshot wheel's buckets: level, as deep as it holds (between two paddles)
+    if (wh.fills && lv === 0) {
+      const n = wh.fills.length, B = m.buckets, cap = m.bucketKg ?? 0.5 * m.width * (m.paddle ?? 0.3) ** 2 * 1000;
+      const pd = m.paddle ?? 0.35;
+      for (let k = 0; k < n; k++) {
+        const o = wh.fills[k];
+        const f = B ? Math.min(1, B[k] / cap) : 0;
+        o.visible = f > 0.02;
+        if (!o.visible) continue;
+        const a = ((k + 0.5) / n) * Math.PI * 2; // (in the wheel's own frame: it turns with it)
+        const r = R - pd * 0.62;
+        o.position.set(Math.cos(a) * r, Math.sin(a) * r, 0);
+        o.rotation.z = -wh.angle; // (level: against the wheel's turn)
+        o.scale.set(1, Math.max(0.01, f * pd * 0.6), 1);
+      }
+    }
     // a splash where the paddles come up out of the water, downstream of the bottom
     const turning = Math.abs(m.omega ?? 0) * R;
     const N = lv === 0 && !m.broken ? wh.spray.n : 0;

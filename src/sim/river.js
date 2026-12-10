@@ -259,9 +259,10 @@ export function stepMill(sim, m, dt) {
   const bz = m.p[2];
   const t = [a[2], 0, -a[0]];
   const low = m.p[1] - R;
-  const surf = surfaceAt(w, bx, bz, low + m.paddle + w.h * 0.5); // (from over its paddle tips down)
+  // (from over its paddle tips down; else the water running over the ground: a race fed as a sheet, sim/runoff.js)
+  const surf = surfaceAt(w, bx, bz, low + m.paddle + w.h * 0.5) ?? sheetSurface(w, bx, bz);
   const immersion = m.broken || surf == null ? 0 : Math.max(0, Math.min(m.paddle, surf - low));
-  const cur = waterStirAt(w, bx, bz); // (the rivers' current and the whirlpools')
+  const cur = waterStirAt(w, bx, bz); // (the rivers' current, the whirlpools', the sheet's)
   const vt = cur[0] * t[0] + cur[1] * t[2];
   // ice round its foot grips the paddles
   // (round its foot: the column under its axle itself is no open water)
@@ -271,17 +272,19 @@ export function stepMill(sim, m, dt) {
       const ice = w.ice.at(w, bx + t[0] * k * R, bz + t[2] * k * R);
       if (ice && ice.thick > 0.02) frozen = true;
     }
-  const I = m.inertia;
+  // an overshot wheel: the weight of the water in its buckets (filled by a spout over it, sim/waterForce.js)
+  const tw = m.kind === 'overshot' && !m.broken ? overshot(m, dt) : 0;
+  const I = m.inertia + (m.waterKg ?? 0) * R * R;
   let om = m.omega;
   if (frozen || m.broken) om *= Math.exp(-dt / 0.3);
   else {
     const A = m.width * immersion;
     const k = 0.5 * RHO * m.cd * A * Math.abs(vt - om * R); // N per m/s of slip
     // (implicit in the water's drag: stable for any step)
-    om = (I * om + dt * k * R * vt) / (I + dt * (k * R * R + m.damping));
+    om = (I * om + dt * (k * R * vt + tw)) / (I + dt * (k * R * R + m.damping));
     const dec = (dt * m.friction) / I;
     om = Math.sign(om) * Math.max(0, Math.abs(om) - dec);
-    m.torque = k * R * (vt - om * R);
+    m.torque = k * R * (vt - om * R) + tw;
   }
   if (Math.abs(om) < 1e-4) om = 0;
   m.omega = om;
@@ -290,4 +293,65 @@ export function stepMill(sim, m, dt) {
   m.immersion = immersion;
   m.frozen = frozen;
   m.rpm = (om * 60) / (2 * Math.PI);
+}
+
+/** The water running over the ground at (x, z) (the sheet, sim/rainPuddles.js): its surface, or null. */
+function sheetSurface(w, x, z) {
+  const P = w.puddles;
+  if (!P || !(P.total > 0)) return null;
+  const cx = Math.floor(x / P.h), cz = Math.floor(z / P.h);
+  if (cx < 0 || cz < 0 || cx >= P.nx || cz >= P.nz) return null;
+  const c = cx + P.nx * cz;
+  return P.depth[c] > 0.01 ? P.base[c] + P.depth[c] : null;
+}
+
+/**
+ * An overshot wheel's buckets (PLAN3 FL): m.buckets kg of water in each (m.paddles of them, at
+ * angle a_k = angle + 2πk/n in the wheel's plane, a = π/2 its top, a = 0 its +t side). What a spout
+ * pours on it (m.inflow m³ since the last step, sim/waterForce.js) goes into the bucket nearest where
+ * it comes down; a bucket holds its water going down the loaded side and spills it towards the bottom
+ * (m.spilled, m³: sim/waterForce.js puts it on the ground or in the race under it); coming up it is
+ * empty. The torque of the water's weight about the axle: −g·R·Σ m_k·cos a_k. → N·m
+ */
+function overshot(m, dt) {
+  const n = m.paddles ?? 12;
+  const B = (m.buckets ??= new Array(n).fill(0));
+  const R = m.radius;
+  const cap = m.bucketKg ?? 0.5 * m.width * (m.paddle ?? 0.3) ** 2 * RHO;
+  const s = m.turn ?? -1; // (the way it turns, the angle falling: its loaded side is +t)
+  const TWO = Math.PI * 2;
+  if (m.inflow > 0) {
+    const a = m.axis, t = [a[2], 0, -a[0]];
+    const q = m.inflowAt ?? [m.p[0], m.p[1] + R, m.p[2]];
+    const ain = Math.atan2(q[1] - m.p[1], (q[0] - m.p[0]) * t[0] + (q[2] - m.p[2]) * t[2]);
+    let best = 0, bd = Infinity;
+    for (let k = 0; k < n; k++) {
+      const x = m.angle + (TWO * k) / n - ain;
+      const d = Math.abs(Math.atan2(Math.sin(x), Math.cos(x)));
+      if (d < bd) (bd = d), (best = k);
+    }
+    const kg = m.inflow * RHO;
+    const take = Math.min(kg, Math.max(0, cap - B[best]));
+    B[best] += take;
+    m.spilled = (m.spilled ?? 0) + (kg - take) / RHO;
+    m.inflow = 0;
+  }
+  let tau = 0, tot = 0;
+  for (let k = 0; k < n; k++) {
+    const ak = m.angle + (TWO * k) / n;
+    // how far past the top it has come, the way it turns (0 at the top, π at the bottom)
+    let phi = (s * (ak - Math.PI / 2)) % TWO;
+    if (phi < 0) phi += TWO;
+    const hold = phi < 1.9 ? 1 : phi < 2.7 ? 1 - (phi - 1.9) / 0.8 : phi > TWO - 0.7 ? 1 : 0;
+    const keep = cap * hold;
+    if (B[k] > keep) {
+      m.spilled = (m.spilled ?? 0) + (B[k] - keep) / RHO;
+      B[k] = keep;
+    }
+    tau += -9.81 * R * B[k] * Math.cos(ak);
+    tot += B[k];
+  }
+  m.waterKg = tot;
+  m.waterTorque = tau;
+  return tau;
 }

@@ -140,6 +140,12 @@ export class FurnitureRenderer {
       P.def.parts.forEach((q, k) => {
         const slot = P._slots[k];
         if (slot.i >= MAX) return;
+        // (a part drawn by its own renderer: a round bucket's staves, render/waterForce.js; the box its collision)
+        if (q.hide) {
+          slot.mesh.setMatrixAt(slot.i, this.zero);
+          touched.add(slot.mesh);
+          return;
+        }
         const S = P.parts[k];
         this.m.makeScale(Math.max(1e-3, q.s[0] * 2), Math.max(1e-3, q.s[1] * 2), Math.max(1e-3, q.s[2] * 2));
         this.m.setPosition(q.c[0], q.c[1], q.c[2]);
