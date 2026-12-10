@@ -190,6 +190,23 @@
    "bytes": 3532
   },
   {
+   "id": "rescueTeam",
+   "title": "Search and rescue at the farmhouse",
+   "category": "Humans, skills and squads",
+   "thumbnail": "rescueTeam/thumbnail.svg",
+   "scene": "rescueTeam.scene.json",
+   "scenes": [
+    "rescueTeam.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "movie": true,
+   "summary": "A farmhouse in a fold of the hills at the end of an autumn afternoon: a search-and-rescue team (a rescuer, her colleagues and their dog) built through the engine’s MCP tools from the base body up,…",
+   "showcase": "rescueTeam",
+   "bytes": 87981
+  },
+  {
    "id": "windowEntry",
    "title": "Office block: in through the windows off the roof",
    "category": "Humans, skills and squads",

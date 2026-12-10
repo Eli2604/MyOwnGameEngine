@@ -15,6 +15,7 @@ import { squadFromAgents } from './ai/agents.js';
 import { KIT_EXAMPLES } from './ai/agentKit.js';
 import { presetTree } from './ai/skills.js';
 import { sculptedLooks, sculptBody } from './ai/archetypes.js';
+import { RESCUE_TEAM } from './scenes/rescueTeam.js';
 
 /**
  * Scene description format (also used for JSON import/export):
@@ -850,6 +851,8 @@ export const SCENARIOS = {
       { type: 'actor', params: { act: 'sit', delay: 5, dress: 'civilian' }, x: 8.2, z: 9.4, y: 3.0 },
     ],
   },
+  // (built by an AI client through the editor's MCP tools alone: PLAN3 FR, scripts/mcp-showcase.mjs)
+  rescueTeam: RESCUE_TEAM,
   gravityLab: {
     name: 'Gravity zones: weightless, the moon, sideways (PLAN2 F)',
     description: 'Three bays, each with its own gravity: weightless (the shards of its window and the leaves of its maple drift off and keep drifting; walk in and you float: Space up, C down), the moon\'s 1.6 m/s² (they sink slowly, bounce high) and a field pulling sideways (everything lands on one side). The windows break by themselves one after another; throw a grenade (3) at the crates. A guard walks his rounds into the weightless bay and floats off, tumbling slowly, treading the air, grabbing at what he drifts past. A fountain in each bay (its jet as high as the pull there lets it: weightless it slows and hangs as a cloud of drops, and the basin’s water lifts out as globes drifting about the bay; on the moon it rises slowly and falls back slowly; sideways it arcs off to the side). A brazier burns in each bay: weightless its flame is a ball round the coals, its smoke hanging round it; on the moon a short slow flame; sideways the flame and its smoke lean away from the pull. Edit world › Gravity zone: a box or a sphere, its strength and direction. sim/gravity.js.',
