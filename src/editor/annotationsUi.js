@@ -86,7 +86,7 @@ export class AnnotationsUi {
       const sprite = pinSprite(n);
       sprite.userData.noteId = n.id;
       this.group.add(sprite);
-      this.pins.set(n.id, { sprite, key, aspect: sprite.userData.aspect });
+      this.pins.set(n.id, { sprite, key, aspect: sprite.userData.aspect, tall: sprite.userData.tall });
     }
     for (const [id, p] of this.pins) if (!keep.has(id)) (this.drop(p), this.pins.delete(id));
     this.tick(true);
@@ -135,7 +135,8 @@ export class AnnotationsUi {
       const s = pinSize(d);
       pin.sprite.visible = s > 0;
       if (!s) return;
-      pin.sprite.scale.set(s * pin.aspect, s, 1);
+      // (s: the label's height; a sketch over it adds to it)
+      pin.sprite.scale.set(s * pin.aspect, s * pin.tall, 1);
       // behind the voxel world (as the eye's occlusion sees it): faint; a few a tick, those in the eye's view
       if (w && (all || (i - this.occ + ids.length) % ids.length < 4)) {
         const inView = !EYE.ok || EYE.frustum.containsPoint(v.root.localToWorld(_p.set(p[0], p[1], p[2])));
@@ -372,7 +373,9 @@ function pinSprite(n) {
   const s = new THREE.Sprite(m);
   s.center.set(0.5, 0);
   s.renderOrder = 999;
-  s.userData.aspect = W / H;
+  // (sized by the label's line: 56 px of it the pin's height, the sketch over it in proportion)
+  s.userData.aspect = W / 56;
+  s.userData.tall = H / 56;
   return s;
 }
 function roundRect(g, x, y, w, h, r) {
