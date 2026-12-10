@@ -151,6 +151,11 @@ test('every model builds voxels with its default parameters', () => {
       assert.equal(world.tyreHazards?.length, 1, 'a spike strip lies on the road, not voxels');
       continue;
     }
+    if (type === 'treeGrowth') {
+      // what a scene says grows on the tree it stands by (sim/treeDetail.js): a record, no voxels
+      assert.equal(world.treeGrowth?.length, 1, 'a tree growth marker is a record, not voxels');
+      continue;
+    }
     if (type === 'jetFlight') {
       assert.equal(world.flights.length, 1, 'a flight of jets flies (ai/flight.js), not voxels');
       continue;
