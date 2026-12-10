@@ -3,6 +3,7 @@ import { ropePoint } from '../ai/rope.js';
 import { lineAt } from '../sim/lines.js';
 import { mat } from './materials.js';
 import { ClothSheets } from './hangingCloth.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * The world's lines and hanging cloth (world.lines: sim/lines.js, the one line simulation), drawn as
@@ -137,7 +138,7 @@ export class RopeRenderer {
       const lineMat = mat(K.metal ? 'steel' : 'rope', { color: 0xffffff, vertexColors: true, rough: K.metal ? 0.38 : 0.88, metal: K.metal ? 0.75 : 0 });
       const mesh = new THREE.Mesh(geo, lineMat);
       mesh.castShadow = true;
-      mesh.frustumCulled = false;
+      cullDynamic(mesh, { pad: 0.05 }); // (the line's tube written as it moves: the sphere round it, render/culling.js)
       this.group.add(mesh);
       L = { mesh, n, version: -1 };
       this.lines.set(N, L);
@@ -227,7 +228,7 @@ export class RopeRenderer {
       if (this.links) this.group.remove(this.links);
       this.links = new THREE.InstancedMesh(this.linkGeo, this.linkMat, Math.max(256, Math.ceil(count * 1.5)));
       this.links.castShadow = true;
-      this.links.frustumCulled = false;
+      cullDynamic(this.links, { pad: 0.05 });
       this.group.add(this.links);
     }
     const I = this.links;
@@ -277,7 +278,7 @@ export class RopeRenderer {
       if (this.pegs) this.group.remove(this.pegs);
       this.pegs = new THREE.InstancedMesh(this.pegGeo, this.pegMat, Math.max(64, pegs.length * 2));
       this.pegs.castShadow = true;
-      this.pegs.frustumCulled = false;
+      cullDynamic(this.pegs, { pad: 0.05 });
       this.group.add(this.pegs);
     }
     const M = new THREE.Matrix4();

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { cellSides, boxOf } from '../sim/lines.js';
 import { mat, matUnique } from './materials.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * Hanging cloth drawn (PLAN3 EX; the nets of the one line simulation: sim/lines.js makeCloth;
@@ -477,7 +478,7 @@ export class ClothSheets {
       if (I) this.group.remove(I);
       I = new THREE.InstancedMesh(geo, material, Math.max(64, list.length * 2));
       I.castShadow = true;
-      I.frustumCulled = false;
+      cullDynamic(I, { pad: 0.05 });
       this.group.add(I);
       I.userData.n = -1;
     }
@@ -650,7 +651,7 @@ export class ClothSheets {
       const mesh = new THREE.Mesh(geo, look.material);
       mesh.castShadow = kind !== 'strips';
       mesh.receiveShadow = true;
-      mesh.frustumCulled = false;
+      cullDynamic(mesh, { pad: 0.08 }); // (the cloth's points written by the solver or the sway: the sphere round them, render/culling.js)
       mesh.name = `cloth:${N.name}`;
       mesh.visible = kind !== 'beads';
       if (kind === 'strips') mesh.renderOrder = 2;
@@ -741,7 +742,7 @@ export class ClothSheets {
       g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(th.length * 6), 3).setUsage(THREE.DynamicDrawUsage));
       const col = new THREE.Color(N.color).lerp(new THREE.Color('#efe8dc'), 0.35);
       C.fray = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.85 }));
-      C.fray.frustumCulled = false;
+      cullDynamic(C.fray, { pad: 0.05 });
       C.fray.name = `fray:${N.name}`;
       this.group.add(C.fray);
     }
@@ -790,7 +791,7 @@ export class ClothSheets {
       g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       g.setIndex(idx);
       C.holes = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: holeTexture(), transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-      C.holes.frustumCulled = false;
+      cullDynamic(C.holes, { pad: 0.1 });
       C.holes.renderOrder = 1;
       C.holes.name = `holes:${N.name}`;
       C.holeCap = cap;
@@ -835,7 +836,7 @@ export class ClothSheets {
       const m = mat('plastic', { color: 0xffffff, rough: 0.3, maps: false });
       C.beads = new THREE.InstancedMesh(this.beadGeo, m, n);
       C.beads.castShadow = true;
-      C.beads.frustumCulled = false;
+      cullDynamic(C.beads, { pad: 0.05 });
       C.beads.name = `beads:${N.name}`;
       const c1 = new THREE.Color(N.color), c2 = new THREE.Color(N.look?.color2 ?? N.color);
       for (let k = 0; k < n; k++) C.beads.setColorAt(k, ((k / N.cols) | 0) % 3 === 1 ? c2 : c1);

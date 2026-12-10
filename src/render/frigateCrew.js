@@ -9,6 +9,7 @@ import { FrigateOrders } from '../ui/frigateOrders.js';
 import { LIVE } from './quality.js';
 import { people, LEVEL } from './people.js';
 import { mat } from './materials.js';
+import { alwaysDrawn } from './culling.js';
 
 /**
  * The frigate's crew drawn (src/ship/crew.js: F.crew, stepped with her in src/ship/frigateWorld.js),
@@ -153,7 +154,7 @@ export class CrewDrawing {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
     this.probe = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
-    this.probe.frustumCulled = false;
+    alwaysDrawn(this.probe, 'a speck never seen: its onBeforeRender tells which cameras draw the ship this frame');
     // (a water mirror's camera is drawn too, under the sea: the highest of this frame's is the eye)
     this.cams = new Map();
     this.probe.onBeforeRender = (r, sc, cam) => {
