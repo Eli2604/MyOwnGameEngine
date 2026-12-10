@@ -1227,6 +1227,9 @@ function featherMaterial(pl, part, { L = 0.4, span0 = 0, spanK = 1, fold = 0 } =
     uFold: { value: fold },
     // (its state, render/feathers.js: x its flight feathers and tail drawn as cards, y wet, z fluffed, w ruffled)
     uFx: { value: new THREE.Vector4() },
+    // (the head's crown and throat as its feather cards wear them, render/feathers.js plumageOf: under the cards close up)
+    uHeadC: { value: new THREE.Color(...(pl.feathers?.head ?? pl.base)) },
+    uHeadT: { value: new THREE.Color(...(pl.feathers?.throat ?? pl.belly)) },
   };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: pl.pattern === 10 ? 0.5 : 0.85, side: merged || (part >= 1 && part <= 3) ? THREE.DoubleSide : THREE.FrontSide });
   m.userData.U = U;
@@ -1241,6 +1244,7 @@ function featherMaterial(pl, part, { L = 0.4, span0 = 0, spanK = 1, fold = 0 } =
 uniform vec3 uBase, uStripe, uBelly, uMane;
 uniform float uPattern, uL, uFold;
 uniform vec4 uFx;
+uniform vec3 uHeadC, uHeadT;
 ${merged ? 'varying vec4 vFeat;' : PER_PART}
 varying vec2 vFU;
 varying vec3 vFP;
@@ -1338,6 +1342,8 @@ float fh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
       if (under > 0.3) c = mix(c, uStripe, 0.5 * step(0.6, fract(P.x * 50.0 + fh2(floor(P.zz * 30.0)) )) * smoothstep(0.0, 0.2, P.z + 0.1));
       c = mix(c, uMane, smoothstep(0.03, 0.0, abs(P.z - 0.1)) * under);
     }
+    // (its head under the feather cards close up: their colours, so no gap between them shows another)
+    if (uPart > 3.5 && uFx.x > 0.5) c = mix(uHeadT, uHeadC, smoothstep(-0.35, 0.35, N.y - 0.5 * N.z));
   }
   // its state (render/feathers.js): ruffled, the feathers lifted here and there; fluffed, softer; wet, the barbs
   // clumped into dark strands

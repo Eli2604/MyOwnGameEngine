@@ -388,7 +388,7 @@ export function featherLayout(sp, B, L, half, contour = 1, extra = false) {
         if (eyes.some((e) => Math.hypot(x - e[0], y - e[1], z - e[2]) < 0.42 * hr)) continue;
         if (zn > 0.55 && y < 0.25 * hr) continue;
         const nrm = new THREE.Vector3(x / (hx * hx), y / (hy * hy), z / (hz * hz)).normalize();
-        cards.push({ kind: KIND.contour, bone: 'head', sgn: 1, x, y, z, nrm: [nrm.x, nrm.y, nrm.z], len: 0.42 * hr, wid: 0.36 * hr, k: j / Math.max(1, hRows - 1), up: nrm.y, front: zn, side: Math.abs(nrm.x), region: 'head' });
+        cards.push({ kind: KIND.contour, bone: 'head', sgn: 1, x, y, z, nrm: [nrm.x, nrm.y, nrm.z], len: 0.5 * hr, wid: 0.42 * hr, k: j / Math.max(1, hRows - 1), up: nrm.y, front: zn, side: Math.abs(nrm.x), region: 'head' });
       }
     }
     // the neck: two rings between the head and the breast (the neck's frame), pointing back and out
