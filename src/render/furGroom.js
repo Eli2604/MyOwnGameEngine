@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { resolveGroom, groomBase, groomAt, CREATURE_REGIONS, PATTERNS } from '../sim/groom.js';
-import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, furUniforms, FurSpring } from './furShade.js';
+import { FUR_VERT_DECL, furVertTan, FUR_FRAG_DECL, FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, furUniforms, FurSpring, CREATURE_WX } from './furShade.js';
 
 /**
  * The dogs' and animals' coats from their groom (sim/groom.js; the sculpting tool's phase 3): their
@@ -23,20 +23,29 @@ attribute vec4 aComb;
 attribute vec4 aGCol;
 uniform vec3 uFlow;
 uniform vec2 uFurWx;
+uniform vec2 uFurMood;
+uniform vec3 uCoatWx;
 varying vec4 vGroom;
 varying vec4 vGCol;
 varying float vMark;
 ${FUR_VERT_DECL}`;
-/** In begin_vertex (uFur the part's fur length; droop: how much the tips hang). */
+/**
+ * In begin_vertex (uFur the part's fur length; droop: how much the tips hang). The mood's fur up
+ * (uFurMood.x, sim/animalLife.js: a dog's hackles along its neck and back, a cat's all over its back
+ * and its tail bushed: the trunk's upper side and the tail, standing out and not hanging) and the
+ * winter coat (uCoatWx.z: longer all over).
+ */
 export const groomVertex = (droop = 0.3) => `float gWet = clamp(uFurWx.x, 0.0, 1.0);
-float gFur = uFur * aGroom.x * (1.0 - 0.25 * gWet);
+float gPart = floor(aFurA.y + 0.5);
+float gRaise = clamp(uFurMood.x, 0.0, 3.0) * (gPart < 0.5 ? smoothstep(0.1, 0.7, normal.y) : (abs(gPart - 3.0) < 0.5 ? 1.0 + uFurMood.y : 0.0));
+float gFur = uFur * aGroom.x * (1.0 - 0.25 * gWet) * (1.0 + 1.6 * gRaise) * (1.0 + 0.45 * clamp(uCoatWx.z, 0.0, 1.0));
 vGroom = aGroom;
 vGroom.z = clamp(aGroom.z + 0.6 * gWet, 0.0, 1.0);
 vGCol = aGCol;
 vMark = aComb.w;
 vec3 gDir = normal + aComb.xyz * 1.2 - vec3(0.0, 0.5 * gWet, 0.0);
 transformed += gDir * aShell * gFur;
-transformed.y -= aShell * aShell * gFur * (${droop.toFixed(3)} + 0.5 * gWet);
+transformed.y -= aShell * aShell * gFur * (${droop.toFixed(3)} * (1.0 - min(1.0, gRaise)) + 0.5 * gWet);
 ${furVertTan('normal + aComb.xyz * 1.5 + vec3(0.0, -0.3, 0.0)')}`;
 /** Before project_vertex: the wind and its motion bend the shells by the square of how far out. */
 export const GROOM_PROJECT = 'transformed += uFlow * aShell * aShell * gFur * 1.5;';
@@ -45,6 +54,7 @@ varying vec4 vGCol;
 varying float vMark;
 uniform vec3 uMark;
 uniform float uMarkKind;
+uniform vec3 uCoatWx;
 ${FUR_FRAG_DECL}
 float gH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float gN(vec3 p) {
@@ -64,6 +74,7 @@ export const groomStrandPoint = (D) => `vec3 gP = vFP;
 export const GROOM_DISCARD = 'if (vShell > 0.01 && gH(q + 9.1) > vGroom.y) discard;';
 /** On the coat's colour c: the paint over it, the markings. */
 export const GROOM_COLOUR = `c = mix(c, vGCol.rgb, vGCol.a);
+  c = mix(c, vec3(dot(c, vec3(0.3, 0.59, 0.11))) * 0.92, 0.3 * clamp(uCoatWx.z, 0.0, 1.0)); // (the winter coat: duller)
   if (vMark > 0.01) {
     float mk = 0.0;
     if (uMarkKind < 0.5) mk = smoothstep(0.58, 0.66, gN(vFP * 16.0));
@@ -75,7 +86,14 @@ export const GROOM_COLOUR = `c = mix(c, vGCol.rgb, vGCol.a);
   }`;
 export const GROOM_LIGHT = { colour: `\nfloat furOut = vShell;\n${FUR_FRAG_COLOUR}`, light: FUR_FRAG_LIGHT };
 /** The merged fur material's own uniforms (its weather, wind and markings: each creature's). */
-export const groomUniforms = (mark = [0.08, 0.07, 0.06]) => ({ uFlow: { value: new THREE.Vector3() }, uMark: { value: new THREE.Color(...mark) }, uMarkKind: { value: 0 }, ...furUniforms([40, 0.1, 0.2, 0.5]) });
+export const groomUniforms = (mark = [0.08, 0.07, 0.06]) => ({ uFlow: { value: new THREE.Vector3() }, uMark: { value: new THREE.Color(...mark) }, uMarkKind: { value: 0 }, uFurMood: { value: new THREE.Vector2() }, uCoatWx: CREATURE_WX, ...furUniforms([40, 0.1, 0.2, 0.5]) });
+/** A creature's fur up by its mood (0..1; bush: the tail's more, a cat's): each merged fur of F (render/dogs.js, render/animals.js). */
+export function setFurMood(F, raise = 0, bush = 0) {
+  for (const m of F.shells ?? []) {
+    const U = m.material?.userData?.furU;
+    if (U?.uFurMood) U.uFurMood.value.set(raise, bush);
+  }
+}
 
 /** The attributes a merged fur's geometry gets (render/animals.js mergeCreature), neutral: the coat as built. */
 export function groomAttributes(geo, nv) {

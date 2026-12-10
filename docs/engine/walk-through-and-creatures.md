@@ -850,6 +850,64 @@ and home; none in winter, rain or at night, the rain sending them home; bumblebe
 flies on the dung, a cow and the dead, more in the heat, sitting in the rain; the swat; a man through
 them, a shot, the guards' stings; the tiers' budgets and the step's cost).
 
+### The animals' days, years and moods (PLAN3 FE)
+
+One module, `sim/animalLife.js`, stepped before the dogs and the animals (sim/simulation.js), answers for every
+creature of `w.animals` and `w.dogs`: is it my time to sleep, graze, hunt or sing; what season is it for me;
+how do I feel. It asks the one clock (`sim/clock.js timeOf`) and the one season (`sim/insects.js seasonOf`).
+
+- **The day**: `dayParts(timeOf(sim))` gives dawn, day, dusk and night as weights 0..1 by the sun's height
+  (twilight from about 13° below the horizon to 10° above it, morning or evening by the hour). `RHYTHMS[key]`
+  (by species, or `wolf` / `dog` for a breed) gives how active the species is in each part; `activityOf(R, P)`
+  combines them. Under its rhythm's `sleep` threshold (± its own share, by its seed) a creature sleeps
+  (`c.asleep`): sim/animals.js lies it down (`SLEEP_ANIM`: a bird on its perch, a snake coiled), with its senses
+  dulled. A man within 0.4 × its alert distance, a loud noise, a fire, a wound, its herd's alarm or a hunting
+  wolf wakes it (`wake`), and it stays up for `WAKE_STAY` (60 s). With the clock **fixed**, only the deepest
+  sleep is kept (activity under `DEEP_SLEEP`, 0.15), so a scene set at 10 am stays awake. A weather with no time
+  of day keeps every creature awake. `songRate` gives the dawn chorus (sim/forestLife.js: songbirds sing three
+  times as often at dawn and not at all at night).
+- **The year**: `yearOf(sim)` returns `{ day, season, coat, moult }`. `coat` runs from 0 (summer) to 1 (full
+  winter coat); the south is shifted half a year. Each species' windows are days of the year, wrapping over the
+  new year (`inWindow`): `rut` (sim/herds.js: a stag roars far more often, a `wildCall` 'roar' event), `young`
+  (while the clock runs through it, half the females of a herd or of the rabbits have one young each a year,
+  pushed into `w.animals` and into the herd, a.young and a.mother; the young keeps to its mother and grows over
+  its first year), `hibernate` and `away` (`c.dormant`: not drawn and not thinking; adders, grass snakes and bats
+  hibernate, swallows migrate; `bear` and `hedgehog` have rows in the table but no species yet), and `roost` (a
+  bat in its roost by day). `winterGround`: in winter the herd's home is the lowest ground round its range
+  (`homeOf`, found once per herd). `w.coatSeason` is drawn on every coat through `CREATURE_WX.z`
+  (render/furShade.js `setCoatSeason`, set by the view each frame): fur longer and duller (the beasts' shells,
+  the dogs' and animals' merged fur in render/furGroom.js), not drawn on the lowest tier.
+- **Wolves** (`wildDogStep`, a dog with `start: 'wild'`; models/dog.js `pack` groups them, `packOf`): they
+  lie up round their den by day. At dusk and through the night the leader starts a howl that the pack joins, a
+  beat apart (`wildCall` 'howl', 100 dB, heard by every creature's ears). They roam the range at a trot in file
+  behind the leader and hunt the nearest hoofed beast within 1.6 × 70 m, galloping it down from 30 m; a bite
+  held for 5 s brings it down. Herds flee a hunting wolf (`wildThreat`, in sim/herds.js). Wolves keep away from
+  any man within 28 m.
+- **Pets** (`petDogStep`, `start: 'pet'`): a pet wanders its yard (`range`), sleeps by its rhythm, comes to you
+  wagging, barks at a stranger it senses, and goes for a cat it sees, barking, for up to 10 s (then leaves cats
+  alone for 30 s). A cat with an awake dog within 3.5 m stands at bay (`catAtBay`: side-on, arched, 'snarl',
+  hissing). A bang over 98 dB at its ears sends the pet cowering in its corner.
+- **Moods** (`stepMoods`, `moodStep`; dogs, wolves, cats and their kin, the fox, within `MOOD_NEAR` 60 m of an
+  eye): each new noise of `w.noises` is levelled at the creature's ears (`levelAt`: its dB less 20 log10 of the
+  distance). The loudest of the last moments, if over 20 dB, is kept (`mood.heard`); one over 98 dB is a fright.
+  Its state gives fear, anger, joy, alertness and rest (eased in at about 5 a second), and from those come the
+  ears (`earYaw` towards the sound, `prick`, `flat`, `droop`), the tail (`wag`, `tuck`, `lash`, `high`;
+  `mood.tail` names the strongest), `hackles`, `arch` (a cat at bay), `snarl` (the lips) and `eyes` (0 shut ..
+  1 wide).
+- **Drawn** by distance and tier (render/quality.js `TIER_SECTIONS.animalLife`: `mood`, `twitch`, `hackles`,
+  `face` in metres, `coat`; e.g. medium 40 / 10 / 20 / 8). render/dogs.js `poseDogMood` turns the ears, which now
+  pivot at their base (a pricked ear a flattened cone), turns the head to the sound, sets the tail by mood, draws
+  the teeth the lips draw back from, scales the eyes, and raises the fur along the neck, back and tail
+  (`setFurMood` → the merged fur's `uFurMood`). render/animals.js `poseCatMood` does the same for a cat: ears
+  flattened out to the sides, a lashing tail, the arched back (the loins raised, the legs stiff, side-on), the
+  tail arched up and bushed (`uFurMood.y`), the pupils wide in fear. The asleep lie with the head down and the
+  eyes shut. A wolf's `howl` is a pose of its own.
+- **Heard** (audio/forestSounds.js `wildCall`): a howl (a long gliding note, rising, held with a waver,
+  falling; each wolf at its own pitch), a tawny owl's hoot, a stag's roar.
+- **New species** (models/animal.js; drawn by the bird builds of render/animals.js): `owl` (tawny), `bat`
+  (noctule), `swallow`.
+- **Showcases**: `?project=wolfValley` (the clock at 120×, late September at dusk) and `?project=petYard`.
+
 ### Dolphins and whales
 
 Part of the sea life ([Sea life](weather-sky-water.md#sea-life): models/seaLife.js `dolphins`,

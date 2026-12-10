@@ -41,6 +41,7 @@ import { stepDust } from './groundDust.js';
 import { stepDustLayer } from './dustLayer.js';
 import { stepOccupants } from './occupants.js';
 import { stepDogs } from './dogs.js';
+import { stepAnimalLife, stepMoods } from './animalLife.js';
 import { stepBoatPatrols } from './boatPatrol.js';
 import { stepVoyages } from '../voyage/voyages.js';
 import { stepAnimals } from './animals.js';
@@ -693,6 +694,7 @@ export class Simulation {
       this.ai.debrisHits();
     } else if (w.dogs?.length || w.animals?.length) stepBodies(this, dt); // (the player among the animals)
     lap('dogs, animals, sea life, ropes');
+    if (w.dogs?.length || w.animals?.length) stepAnimalLife(this, dt), stepMoods(this, dt); // their days, years and moods: sleep, hunt, graze, the seasons; ears, tails, hackles (sim/animalLife.js)
     if (w.dogs?.length) stepDogs(this, dt); // working dogs: their senses, orders, tracking and hunting (sim/dogs.js)
     if (w.animals?.length) stepAnimals(this, dt); // cats, squirrels, rabbits: their days, their fears, a tiger's hunt (sim/animals.js)
     if (!w._forestScan || w.giantSpiders?.length || w.monkeys?.length || w.apes?.length || w.apeThrown?.length || w.songbirds) stepForestLife(this, dt); // the forest's giant spider, its monkeys, its birdsong (sim/forestLife.js)

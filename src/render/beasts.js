@@ -1258,16 +1258,17 @@ function hideMaterial(B, coat) {
   patchShader(m, 'beasts:1257', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec3 aHair;\nuniform float uTime;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vHair;')
+      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec3 aHair;\nuniform float uTime;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vHair;\n' + COAT_WX_DECL)
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
 vShell = aShell;
 vFP = position;
 vHair = aHair;
-// (the shells out along the normal, at rest; long hair falling)
-transformed += normal * aShell * aHair.x;
-transformed.y -= aShell * aShell * aHair.x * (0.25 + 0.9 * aHair.z);
+// (the shells out along the normal, at rest; long hair falling; the winter coat longer: uCoatWx.z, sim/animalLife.js)
+float hairL = aHair.x * (1.0 + 0.5 * clamp(uCoatWx.z, 0.0, 1.0));
+transformed += normal * aShell * hairL;
+transformed.y -= aShell * aShell * hairL * (0.25 + 0.9 * aHair.z);
 // (long hair, a mane's, a tail's, stirring as it moves and in the air)
 transformed.x += aShell * aHair.z * aHair.x * 0.6 * sin(uTime * 2.3 + position.z * 9.0 + position.y * 5.0);`,
       );

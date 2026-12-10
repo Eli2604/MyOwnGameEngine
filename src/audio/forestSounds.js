@@ -11,9 +11,43 @@
  *  - the great apes (sim/apes.js 'apeCall': the hoots and the chest beat, the slap on the ground, a scream, a hoot
  *    at the water's edge; 'apeThrowLand': what was thrown landing);
  *  - the monkeys (sim/monkeys.js 'monkeyCall'): a contact coo (a soft rising hoo), the alarm (harsh
- *    barks, three or four).
+ *    barks, three or four);
+ *  - the calls of the wild by the clock (sim/animalLife.js, sim/herds.js 'wildCall'): a wolf's howl
+ *    (a long note rising, held with a waver, falling away: each wolf its own pitch, the pack's
+ *    voices overlapping), a tawny owl's hoot (a long "hoo", a pause, a quavering "hu-hu-hooo"), a
+ *    stag's roar in the rut (a deep groaning bellow, two or three).
  */
-export const FOREST_SOUNDS = new Set(['spiderTap', 'spiderChitter', 'spiderHiss', 'spiderBite', 'spiderLand', 'spiderHurt', 'birdSong', 'monkeyCall', 'apeCall', 'apeThrowLand']);
+export const FOREST_SOUNDS = new Set(['spiderTap', 'spiderChitter', 'spiderHiss', 'spiderBite', 'spiderLand', 'spiderHurt', 'birdSong', 'monkeyCall', 'apeCall', 'apeThrowLand', 'wildCall']);
+
+/**
+ * A voice gliding through its notes into out: pts [[t (s from t0), Hz], …], its level held between
+ * a quick rise and a fall at the end; type the oscillator's; vib a waver (Hz deep at vibHz).
+ */
+function glide(ss, out, t0, pts, level, type = 'sine', vib = 0, vibHz = 5) {
+  const ctx = ss.ctx;
+  const o = ctx.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(pts[0][1], t0);
+  for (const [t, f] of pts.slice(1)) o.frequency.linearRampToValueAtTime(f, t0 + t);
+  const end = t0 + pts[pts.length - 1][0];
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, level), t0 + Math.min(0.25, (end - t0) * 0.2));
+  g.gain.setValueAtTime(Math.max(0.0002, level), Math.max(t0 + 0.26, end - Math.min(0.6, (end - t0) * 0.3)));
+  g.gain.exponentialRampToValueAtTime(0.0001, end);
+  if (vib > 0) {
+    const v = ctx.createOscillator();
+    v.frequency.value = vibHz;
+    const vg = ctx.createGain();
+    vg.gain.value = vib;
+    v.connect(vg).connect(o.frequency);
+    v.start(t0);
+    v.stop(end + 0.02);
+  }
+  o.connect(g).connect(out);
+  o.start(t0);
+  o.stop(end + 0.02);
+}
 
 /** A tone into out at t: from f0 to f1 Hz over dur, its envelope quick in, out; a vibrato. */
 function tone(ss, out, t, dur, f0, f1, level, type = 'sine', vib = 0, vibHz = 30) {
@@ -127,6 +161,42 @@ export function forestSound(ss, e) {
           const d = 0.05 + R() * 0.12;
           tone(ss, pl.out, t, d, f0, f1, g * (0.6 + 0.4 * R()), 'sine', R() < 0.4 ? 200 + R() * 400 : 0, 35 + R() * 30);
           t += d + 0.02 + R() * 0.05;
+        }
+      }
+      return;
+    }
+    case 'wildCall': {
+      const R = rnd(e.seed);
+      if (e.call === 'howl') {
+        // a wolf's howl: rising, held with a waver, falling away (its own pitch)
+        const f = 330 + 160 * (e.voice ?? R()), dur = 3.2 + R() * 1.6;
+        const pl = ss.place(e.pos, 0.55, dur, { ref: 6 });
+        if (!pl) return;
+        const pts = [[0, f * 0.72], [0.55, f], [dur * 0.7, f * (1.02 + 0.04 * R())], [dur, f * 0.68]];
+        glide(ss, pl.out, pl.t0, pts, 0.3 * pl.gain, 'sine', 6 + 6 * R(), 4.5 + R() * 2);
+        glide(ss, pl.out, pl.t0, pts.map(([t, x]) => [t, x * 2]), 0.06 * pl.gain, 'triangle', 12, 5);
+        return;
+      }
+      if (e.call === 'hoot') {
+        // a tawny owl: "hoo-oo" … "hu-hu-hu-hooo"
+        const pl = ss.place(e.pos, 0.4, 2.6, { ref: 4 });
+        if (!pl) return;
+        const f = 560 + 60 * R();
+        glide(ss, pl.out, pl.t0, [[0, f * 0.96], [0.1, f], [0.55, f * 0.97]], 0.3 * pl.gain);
+        let t = pl.t0 + 1.1;
+        for (let i = 0; i < 3; i++) (glide(ss, pl.out, t, [[0, f * 0.95], [0.1, f]], 0.2 * pl.gain), (t += 0.14));
+        glide(ss, pl.out, t, [[0, f * 0.97], [0.15, f], [0.75, f * 0.94]], 0.28 * pl.gain, 'sine', 14, 18);
+        return;
+      }
+      if (e.call === 'roar') {
+        // a stag in the rut: a deep groaning bellow, two or three
+        const n = 2 + Math.floor(R() * 2);
+        const pl = ss.place(e.pos, 0.7, n * 1.6, { ref: 6 });
+        if (!pl) return;
+        for (let i = 0; i < n; i++) {
+          const t = pl.t0 + i * 1.5, f = 95 + 25 * R();
+          glide(ss, pl.out, t, [[0, f * 0.85], [0.35, f * 1.15], [1.2, f * 0.8]], 0.35 * pl.gain, 'sawtooth', 4, 9);
+          ss.noiseTo(pl.out, t, 1.2, 'bandpass', 420 + 120 * R(), 2, 0.18 * pl.gain);
         }
       }
       return;

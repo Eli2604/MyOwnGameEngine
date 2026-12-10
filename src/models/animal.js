@@ -136,6 +136,18 @@ SPECIES.songbird = { label: 'Songbird (robin, great tit, chaffinch)', kind: 'bir
 // a starling (a group's flock: ai/groups.js, a murmuration): glossy black with pale speckles, quick wingbeats, in flocks
 COATS.starling = { base: [0.03, 0.035, 0.04], stripe: [0.6, 0.55, 0.45], belly: [0.04, 0.045, 0.05], pattern: 10, mane: [0.08, 0.18, 0.12], beak: [0.6, 0.5, 0.12], legs: [0.35, 0.22, 0.2], eye: [0.02, 0.02, 0.02] };
 SPECIES.starling = { label: 'Starling (a flock)', kind: 'bird', shoulder: 0.08, kg: 0.08, length: 0.21, span: 0.38, coats: ['starling'], gaits: { walk: 0.5, trot: 0.9, run: 1.4 }, fly: 13, flap: 10, glides: 0.1, sight: 30, hear: 1.5, nose: 0.05, alertAt: 14, fleeAt: 7, flee: 'fly', jump: 0, calm: 12, perches: 0.6 };
+// the night's birds and a summer visitor (their days and years: sim/animalLife.js RHYTHMS): a tawny owl
+// (hunts and hoots at night, sleeps on its branch by day), a noctule bat (out at dusk and through the
+// night, in its roost by day, hibernating through the winter), a swallow (here from April to October,
+// away in Africa for the winter)
+Object.assign(COATS, {
+  tawnyOwl: { base: [0.26, 0.15, 0.07], stripe: [0.06, 0.04, 0.025], belly: [0.5, 0.36, 0.2], pattern: 13, mane: [0.62, 0.48, 0.3], beak: [0.55, 0.5, 0.36], legs: [0.55, 0.45, 0.32], eye: [0.01, 0.01, 0.01] },
+  noctule: { base: [0.2, 0.11, 0.05], stripe: [0.05, 0.035, 0.03], belly: [0.26, 0.15, 0.07], pattern: 10, mane: [0.04, 0.03, 0.025], beak: [0.04, 0.03, 0.03], legs: [0.04, 0.03, 0.03], eye: [0.01, 0.01, 0.01] },
+  swallow: { base: [0.012, 0.018, 0.06], stripe: [0.01, 0.012, 0.03], belly: [0.86, 0.8, 0.72], pattern: 11, mane: [0.45, 0.07, 0.03], beak: [0.01, 0.01, 0.01], legs: [0.02, 0.02, 0.02], eye: [0, 0, 0] },
+});
+SPECIES.owl = { label: 'Tawny owl (by night)', kind: 'bird', shoulder: 0.2, kg: 0.45, length: 0.38, span: 0.95, coats: ['tawnyOwl'], gaits: { walk: 0.3, trot: 0.6, run: 1.0 }, fly: 9, flap: 3, glides: 0.45, sight: 60, hear: 3, nose: 0.05, alertAt: 15, fleeAt: 8, flee: 'fly', jump: 0, calm: 20, perches: 0.98 };
+SPECIES.bat = { label: 'Noctule bat (dusk and night)', kind: 'bird', shoulder: 0.03, kg: 0.03, length: 0.08, span: 0.36, coats: ['noctule'], gaits: { walk: 0.1, trot: 0.2, run: 0.3 }, fly: 10, flap: 9, glides: 0.05, sight: 15, hear: 3, nose: 0.1, alertAt: 6, fleeAt: 3, flee: 'fly', jump: 0, calm: 6, perches: 0.95, moves: [3, 8] };
+SPECIES.swallow = { label: 'Swallow (summer)', kind: 'bird', shoulder: 0.05, kg: 0.02, length: 0.18, span: 0.33, coats: ['swallow'], gaits: { walk: 0.2, trot: 0.4, run: 0.6 }, fly: 11, flap: 7, glides: 0.3, sight: 30, hear: 1.5, nose: 0.05, alertAt: 8, fleeAt: 4, flee: 'fly', jump: 0, calm: 8, perches: 0.7, moves: [8, 16] };
 const COAT_OPTIONS = ['auto', 'tabby', 'black', 'ginger', 'white', 'red', 'grey', 'houseMouse', 'woodMouse', 'adder', 'adderBrown', 'bay', 'chestnut', 'dappleGrey', 'blackHorse', 'holstein', 'hereford', 'brownCow', 'sheepWhite', 'sheepBlackFace'];
 
 const rng = (seed) => parkMiller(seed);

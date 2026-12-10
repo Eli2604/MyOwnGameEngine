@@ -131,16 +131,25 @@ const _t = new THREE.Vector3(), _a = new THREE.Vector3();
  * The weather on the coats drawn shared (the apes' and monkeys', render/apes.js coatMaterial; the
  * hoofed beasts' and the fox's, render/beasts.js): one value for all of them (their materials are
  * shared by every creature of a kind), x wet, y snow, 0..1; phase 5 sets it (`setCreatureWeather`).
- * Wet darker and glossier, snow on what faces up.
+ * Wet darker and glossier, snow on what faces up. z: the season's coat (0 summer .. 1 the winter
+ * coat: longer, duller; sim/animalLife.js w.coatSeason, set by the view each frame: `setCoatSeason`),
+ * shared by every coat too (the dogs' and the animals' merged fur: render/furGroom.js).
  */
-export const CREATURE_WX = { value: new THREE.Vector2(0, 0) };
+export const CREATURE_WX = { value: new THREE.Vector3(0, 0, 0) };
 export function setCreatureWeather(wet = 0, snow = 0) {
-  CREATURE_WX.value.set(wet, snow);
+  CREATURE_WX.value.x = wet;
+  CREATURE_WX.value.y = snow;
 }
-export const COAT_WX_DECL = 'uniform vec2 uCoatWx;';
+/** The season's coat on every creature (0 summer .. 1 winter). */
+export function setCoatSeason(k = 0) {
+  CREATURE_WX.value.z = Math.max(0, Math.min(1, k || 0));
+}
+export const COAT_WX_DECL = 'uniform vec3 uCoatWx;';
 /** After emissivemap_fragment (the normal known, the lights not yet): shell, how far out (0..1). */
 export const coatWeather = (shell) => `{
   float cwW = clamp(uCoatWx.x, 0.0, 1.0), cwS = clamp(uCoatWx.y, 0.0, 1.0);
+  // (the winter coat: duller, greyer, a little darker; the summer's brighter and redder)
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * 0.92, 0.35 * clamp(uCoatWx.z, 0.0, 1.0));
   diffuseColor.rgb *= 1.0 - 0.45 * cwW;
   roughnessFactor = mix(roughnessFactor, 0.3, 0.7 * cwW);
   float cwUp = inverseTransformDirection(normal, viewMatrix).y;

@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "wolfValley",
+ "title": "Wolf valley: a day and a night of the wild, by the clock (wolves at dusk, deer at dawn, owls and bats, the dawn chorus, the rut)",
+ "description": "A valley in late September with the clock running fast (two minutes of the day each second: sim/animalLife.js; PLAN3 FE). Red deer graze the hillside at dusk, the stag roaring in the rut; through the evening the wolves wake at their den in the eastern wood, gather and howl together, then trot out in file behind their leader and hunt: the herd runs from them. Night falls: the songbirds go quiet and roost, a tawny owl hoots from the wood, bats come out over the meadow, the boar root in the dark. At dawn the birds burst into the dawn chorus and the deer graze again, the wolves come home to lie up for the day; at midday the deer lie up too. The year turns through the same clock (Weather › day of the year or season): the coats grow long and dull for the winter and moult in spring, the hinds drop their fawns in June, the snakes and bats go into their winter quarters, the swallows leave in October and come back in April, the herd comes down to its winter grazing by the stream. Walk in: the wolves keep off from you; a shot wakes and scatters everything.",
+ "category": "Animals",
+ "start": {
+  "scene": "wolfValley.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "wolfValley.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "wolfValley"
+}

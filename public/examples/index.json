@@ -467,6 +467,38 @@
    "bytes": 5244
   },
   {
+   "id": "wolfValley",
+   "title": "Wolf valley: a day and a night of the wild, by the clock (wolves at dusk, deer at dawn, owls and bats, the dawn chorus, the rut)",
+   "category": "Animals",
+   "thumbnail": "wolfValley/thumbnail.svg",
+   "scene": "wolfValley.scene.json",
+   "scenes": [
+    "wolfValley.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A valley in late September with the clock running fast (two minutes of the day each second: sim/animalLife.js; PLAN3 FE). Red deer graze the hillside at dusk, the stag roaring in the rut; through…",
+   "showcase": "wolfValley",
+   "bytes": 6694
+  },
+  {
+   "id": "petYard",
+   "title": "Pet yard: dogs and cats, their ears to every sound (wagging, tucked, hackles up, a cat arched at bay)",
+   "category": "Animals",
+   "thumbnail": "petYard/thumbnail.svg",
+   "scene": "petYard.scene.json",
+   "scenes": [
+    "petYard.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A farmyard on a spring evening (sim/animalLife.js; PLAN3 FE). A Labrador and a shepherd pad round the yard, lie down, doze; three cats wash, wander and sleep on the crates. Every sound turns their…",
+   "showcase": "petYard",
+   "bytes": 4684
+  },
+  {
    "id": "reef",
    "title": "Reef: a warm coast to swim along (fish schools, an octopus, kelp and coral, dolphins; a shark and a humpback further out)",
    "category": "Animals",

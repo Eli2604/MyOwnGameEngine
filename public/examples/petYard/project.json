@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "petYard",
+ "title": "Pet yard: dogs and cats, their ears to every sound (wagging, tucked, hackles up, a cat arched at bay)",
+ "description": "A farmyard on a spring evening (sim/animalLife.js; PLAN3 FE). A Labrador and a shepherd pad round the yard, lie down, doze; three cats wash, wander and sleep on the crates. Every sound turns their ears to it, by its side and how loud it is at their ears: the twang and thud of the archer practising across the lane (the dogs bark at the stranger, hackles up along their necks and backs, lips back off their teeth). A dog that sees a cat goes for it barking: the cat stands at bay side-on, back arched, fur up and tail bushed, hissing, its ears flat. Walk in: the dogs come to you wagging, their ears soft. Fire a shot: the dogs cower in their corner with their ears flat and their tails tucked, the cats bolt for cover, eyes wide. Close up (by Graphics › Quality) the ears twitch, the fur rises, the eyes narrow or shut in sleep; further off only the ears and the tails.",
+ "category": "Animals",
+ "start": {
+  "scene": "petYard.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "petYard.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "petYard"
+}
