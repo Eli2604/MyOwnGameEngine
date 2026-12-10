@@ -94,18 +94,22 @@ export const STAGES = {
    * the brush on the shoulders and the calves; the skin's veins, tendons, a scar; the close rung (the highest
    * resolution) shown against the far one.
    */
-  async body({ tool, edit, shot, state }) {
+  async body({ tool, edit, shot, state, log }) {
     const lib = await tool('listAgents');
     // (from the civilian: a person's own sculpt, not a soldier's, whose plate carrier is baked over his body)
     const base = lib.agents.find((a) => a.name === 'Civilian') ? 'Civilian' : lib.agents.find((a) => a.kind === 'human').name;
     if (lib.agents.some((a) => a.name === 'Lena')) await edit('deleteAgent', { name: 'Lena' });
     await edit('newAgent', { name: 'Lena', from: base, notes: 'Search-and-rescue team leader, a paramedic and dog handler.' });
     await edit('designBody', { name: 'Lena', reset: true });
-    await tool('showAgent', { name: 'Lena', view: 'skeleton', detail: 'low', shot: 'threeQuarter' });
-    await shot('03-body-01-skeleton');
-    const low = await tool('showAgent', { name: 'Lena', view: 'skin', detail: 'low', shot: 'threeQuarter' });
+    // the simple shapes: a capsule on each bone; then the base body at the far rung (the figure as the world draws it far off)
+    await tool('showAgent', { name: 'Lena', view: 'shapes', shot: 'threeQuarter' });
+    await shot('03-body-01-simple-shapes');
+    const low = await tool('showAgent', { name: 'Lena', view: 'figure', detail: 'low', shot: 'threeQuarter' });
     state.lowTris = low.triangles;
     await shot('03-body-02-base-far-rung');
+    const hi0 = await tool('showAgent', { name: 'Lena', view: 'figure', detail: 'high', shot: 'threeQuarter' });
+    log('LADDER', 'far rung', low.triangles, 'close rung', hi0.triangles);
+    await shot('03-body-02b-base-close-rung');
     // her skeleton: a tall woman's, a little longer in the leg, the shoulders of someone who carries
     await edit('designBody', { name: 'Lena', design: 'tallWoman', bones: { shoulders: 0.94, thigh: 1.03, shin: 1.04, neck: 1.04, hand: 0.93, foot: 0.93 } });
     await tool('showAgent', { name: 'Lena', view: 'skeleton', detail: 'high', shot: 'threeQuarter' });
