@@ -6971,7 +6971,7 @@ carried into squads, groups and scenes. And `jiggle(J, a, dt)` (sim/softBodies.j
 
 **Costs** (this machine): the jiggle 1.6–1.9 µs a figure a frame in node (eight lumps, test/bodyDesign.test.js; 4–8
 with the machine busy). In the browser (headless Chrome, the GPU, medium; `JIGGLE_COST`, the page's timer 0.1 ms, so
-a sum over a few hundred steps): 10 µs a figure a frame in `bodyParade` (three figures on the close rung: 0.03 ms a
+a sum over a few hundred steps): 10–14 µs a figure a frame in `bodyParade` (three figures on the close rung: 0.03–0.04 ms a
 frame), 54–61 µs in the Rig's sculpt mode on a busier machine (one figure: 0.06 ms a frame); nothing on any other
 rung. The Rig's preview: 16.7 ms a frame (60 a second, the display's) on the Agent and Body tabs before and after,
 and with the design block open; in the sculpt mode with the heavy man running on his bare body 16.7 ms median, 33 ms
@@ -6990,8 +6990,8 @@ sceneFiles, scenes, projects, help (one at a time; all pass); rigOverlay 10 of 1
 the armoury's scene exported again: its bodies' two new fat regions); every src file through `node --check`;
 the browser (headless Chrome, the GPU, medium, no page errors): `?scenario=bodyParade` ready (world built,
 `fire.sceneReady()` ready in 80 s, the bare bodies sculpted), three people on the close rung, each stepped every
-frame, the peaks of their swing read from their materials (a heavy man's belly 25–42 mm running and jumping, a
-runner's 2.5 mm, a short woman's chest 20 mm); `?scenario=windowEntry` and `?scenario=dunes` ready; the Rig
+frame, the peaks of their swing read from their materials (a heavy man's belly 25 mm running, up to 56 mm landing a jump; a
+runner's 2.5 mm; a short woman's chest 20 mm); `?scenario=windowEntry` and `?scenario=dunes` ready; the Rig
 (`?mode=rig&tab=body`): the design block in the Body tab, five designs picked and three sliders moved (the figure's
 body and the read-out following), each layer view opening the sculpt mode on it (skeleton: his x-ray, his meshes
 hidden; muscle: the skin's shader at 2; skin; clothes: his kit back), See him move › Run (the close rung, his lumps
