@@ -56,3 +56,23 @@ test("the yard's snow reaches over the box's edge (a strip of bare ground was le
   assert.ok(Math.abs(maxX - S.sx * S.sh - SNOW_LIP) < 1e-5 && Math.abs(maxZ - S.sz * S.sh - SNOW_LIP) < 1e-5, 'to over the far edge');
   assert.ok(Math.abs(S.sx * S.sh - w.nx * w.h) < w.h, 'the box');
 });
+test('snow on a steep peak is joined over the land’s steps of three or four voxels (rows of holes along its terraces: the CW showcase, PLAN3 FO); not over a wall', async () => {
+  const { SnowRenderer } = await import('../src/render/snow.js');
+  const { MATERIALS } = await import('../src/sim/materials.js');
+  const id = (name) => MATERIALS.findIndex((m) => m?.name === name);
+  const h = 0.25, sx = 8, sz = 4, n = sx * sz;
+  const quads = (top) => {
+    // a step of three voxels between the left and right halves; every cell topped by one voxel of the given material
+    const mat = new Uint8Array(4).fill(top);
+    const S = { sx, sz, sh: h / 2, base: new Float32Array(n), cover: new Uint8Array(n).fill(1), top: new Int32Array(n).fill(0) };
+    for (let j = 0; j < n; j++) S.base[j] = j % sx < sx / 2 ? 1 : 1 + 3 * h;
+    const w = { h, mat, size: [sx * h, 4, sz * h] };
+    const R = new SnowRenderer(new THREE.Group());
+    R.build(S, w);
+    return R.mesh ? R.mesh.geometry.index.count / 6 : 0;
+  };
+  const all = (sx - 1) * (sz - 1);
+  assert.equal(quads(id('hillRock')), all, 'rock: the step joined');
+  assert.equal(quads(id('glacierIce')), all, 'glacier ice: joined');
+  assert.ok(quads(id('concrete')) < all, "a wall's edge: not joined (no curtain of snow down it)");
+});
