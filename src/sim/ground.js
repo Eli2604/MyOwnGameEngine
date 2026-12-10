@@ -172,7 +172,9 @@ export function groundAt(w, x, z, opts = NONE) {
     // the people go on over the border: w.beyond, main.js areaBeyond; PLAN3 FS)
     const B = w.beyond?.(x, z);
     if (B?.world && B.world !== w) {
-      const g = groundAt(B.world, x - B.d[0], z - B.d[2], { ...opts, from: opts.from == null ? undefined : opts.from - B.d[1], skip: null, owners: null });
+      // (in a gap between two areas, a metre or few: its edge carried on, sim/areas.js BRIDGE)
+      const S = B.world.size;
+      const g = groundAt(B.world, Math.min(Math.max(x - B.d[0], 0), S[0] - 1e-3), Math.min(Math.max(z - B.d[2], 0), S[2] - 1e-3), { ...opts, from: opts.from == null ? undefined : opts.from - B.d[1], skip: null, owners: null });
       if (g) return { ...g, y: g.y + B.d[1], i: -1, owner: -1 };
     }
     return liquid && sea != null ? hit(sea, 'sea', 0, -1, -1, 0, false) : null;

@@ -39,7 +39,15 @@ test('a border crossed once a few cm past it, into the area beside; the edge of 
   assert.equal(borderCrossing(A, 'harbour', [-0.5, 3, 40]), null);
   assert.equal(openEdge(A, 'harbour', [-0.5, 3, 40]), null);
   assert.equal(openEdge(A, 'harbour', [240.2, 3, 40]), 'highway');
-  assert.equal(openEdge(A, 'highway', [240.2, 3, 90]), null, 'past the highway’s side: the sea, no area');
+  assert.equal(openEdge(A, 'highway', [300, 3, 90]), null, 'past the highway’s side: the sea, no area');
+  // a gap of a few metres between two (the isle's places: src/fantasyWorld.js) bridged: into the other once nearer to it
+  const G = areaBoxes({ island: { origin: [0, 0, 0], world: { size: [68, 22, 62] } }, village: { origin: [70, 1, 48], world: { size: [32, 11, 30] } } });
+  assert.equal(openEdge(G, 'island', [68.5, 0, 55]), 'village');
+  assert.equal(borderCrossing(G, 'island', [68.9, 0, 55]), null, 'still nearer the island');
+  assert.deepEqual(borderCrossing(G, 'island', [69.2, 0, 55]), { to: 'village', d: [70, 1, 48] });
+  assert.equal(borderCrossing(G, 'village', [69.2, 0, 55]), null, 'and not straight back');
+  assert.equal(borderCrossing(G, 'village', [68.8, 0, 55]).to, 'island');
+  assert.equal(openEdge(G, 'island', [68.5, 0, 20]), null, 'beside the village, not by it: the edge holds');
 });
 
 test('an area handed over keeps the player where he is in the world, his motion and what he carries', () => {

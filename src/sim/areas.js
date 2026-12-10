@@ -46,13 +46,23 @@ export function over(a, p, inset = 0) {
   return p[0] >= a.min[0] + inset && p[0] <= a.max[0] - inset && p[2] >= a.min[2] + inset && p[2] <= a.max[2] - inset;
 }
 
-/** The area (not `except`) whose footprint p is over, the one it is deepest in first; null: none. */
-export function areaAt(areas, p, except = null) {
+/**
+ * A gap this wide (m) between two areas is bridged: the isle's places lie a metre or few apart (the
+ * village and the island 2 m, the castle and the siege 1 m: src/fantasyWorld.js); in it the ground is the
+ * nearer area's edge carried on (main.js areaBeyond clamps into it).
+ */
+export const BRIDGE = 6;
+
+/**
+ * The area (not `except`) whose footprint p is over, or within `bridge` m of, the nearest (then the
+ * one it is deepest in) first; null: none.
+ */
+export function areaAt(areas, p, except = null, bridge = BRIDGE) {
   let best = null;
   let bestIn = -Infinity;
   for (const a of areas) {
-    if (a.name === except || !over(a, p)) continue;
-    const depth = Math.min(p[0] - a.min[0], a.max[0] - p[0], p[2] - a.min[2], a.max[2] - p[2]);
+    if (a.name === except || !over(a, p, -bridge)) continue;
+    const depth = over(a, p) ? Math.min(p[0] - a.min[0], a.max[0] - p[0], p[2] - a.min[2], a.max[2] - p[2]) : -gapTo(a, p);
     if (depth > bestIn) {
       best = a;
       bestIn = depth;
@@ -65,15 +75,16 @@ export function areaAt(areas, p, except = null) {
 export const CROSS_MARGIN = 0.05;
 
 /**
- * Has a body at p (world frame) crossed out of area `current` into another? { to, d } with d the
+ * Has a body at p (world frame) crossed out of area `current` into another (over it, or in a gap nearer to it)? { to, d } with d the
  * next area's origin less this one's (a point's coordinates in the next area's frame are its own
  * less d), or null: still in this one (or past its edge with nothing there: the edge holds).
  */
-export function borderCrossing(areas, current, p, margin = CROSS_MARGIN) {
+export function borderCrossing(areas, current, p, margin = CROSS_MARGIN, bridge = BRIDGE) {
   const here = areas.find((a) => a.name === current);
   if (!here || over(here, p, -margin)) return null;
-  const to = areaAt(areas, p, current);
-  if (!to) return null;
+  const to = areaAt(areas, p, current, bridge);
+  // (in a gap between two: into the other once nearer to it than to this one by the margin)
+  if (!to || gapTo(to, p) > gapTo(here, p) - margin) return null;
   return { to: to.name, d: to.origin.map((v, k) => v - here.origin[k]) };
 }
 
