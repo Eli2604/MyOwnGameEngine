@@ -482,6 +482,15 @@ test('the studio (PLAN3 FR): its lists are the engine’s; a scene from nothing;
   assert.ok(ls.applied, ls.error);
   assert.equal(ed.ctx.scene.name, 'Assistant test');
   assert.equal(ed.ctx.scene.objects.length, 2);
+  // a camera shot of the movie: a film camera aimed at a point, laid on the timeline after the last
+  const sh = await api.call('addShot', { name: 'Cam 1', position: [4, 2, 4], target: [10, 1, 10], dur: 3, grade: 'Warm', transition: 'fade', apply: true });
+  assert.ok(sh.applied, sh.error);
+  const cam = ed.ctx.scene.objects.at(-1);
+  assert.deepEqual([cam.type, cam.params.name, cam.params.look, cam.aimPoint], ['camera', 'Cam 1', 'point', [10, 1, 10]]);
+  const sh2 = await api.call('addShot', { name: 'Cam 2', position: [8, 2, 4], target: [10, 1, 10], dur: 2, apply: true });
+  assert.equal(sh2.start, 3, 'after the last');
+  assert.equal((await api.call('getFilmScript')).clips, 2);
+  assert.match((await api.call('addShot', { name: 'Cam 3', position: [1, 1, 1], target: [2, 1, 2], grade: 'Purple' })).error, /grade is one of/);
   // an agent: a copy of another, then his body from the inside out
   const n = await api.call('newAgent', { name: 'Mara', from: 'Medic', apply: true });
   assert.ok(n.applied, n.error);

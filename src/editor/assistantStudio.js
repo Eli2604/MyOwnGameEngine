@@ -179,6 +179,9 @@ export const studioMethods = {
     const d = a.distance ?? dist0;
     const ang = ((turn0 + (a.turn ?? 0)) * Math.PI) / 180;
     const dir = fwd.clone().applyAxisAngle(new V(0, 1, 0), ang);
+    // (framed in the middle of the picture: the sculpt mode shifts it right of its panel, which a screenshot does not have)
+    st.camera.clearViewOffset?.();
+    st.camera.updateProjectionMatrix?.();
     st.controls.target.copy(target);
     st.camera.position.copy(target).addScaledVector(dir, d).add(new V(0, up * d, 0));
     st.controls.update();
@@ -233,6 +236,19 @@ export const studioMethods = {
     lastMovie = await R.stop();
     return { recording: false, mime: lastMovie.mime, bytes: lastMovie.bytes.length, seconds: lastMovie.seconds, frames: lastMovie.frames, mode: lastMovie.mode, error: lastMovie.error ?? null, next: 'getRecording { offset } reads it in pieces.' };
   },
+  async playMovie({ sequence, stop = false } = {}) {
+    const D = this.ed.cinema?.director;
+    if (!D) throw new Error('No movie player here.');
+    if (stop) {
+      D.stop();
+      return { playing: false };
+    }
+    const { place, seq } = this.movieOf(this.ed.ctx.scene);
+    if (!seq?.clips?.length) throw new Error('The movie has no shots yet (addShot).');
+    await D.playMovie({ sequence });
+    const { sequenceDuration } = await import('../cinema/timeline.js');
+    return { playing: !!D.active, place: place.name ?? null, sequence: seq.name, seconds: sequenceDuration(seq), shots: seq.clips.length, beats: seq.script?.beats?.length ?? 0 };
+  },
   async wait({ seconds = 1, orbit = 0, dolly = 1, ready = false } = {}) {
     // (the scene all in: the page's own measure, main.js sceneReady)
     const isReady = () => { try { return !!(this.ed.ctx.sceneReady ?? globalThis.fire?.sceneReady)?.()?.ready; } catch { return true; } };
@@ -279,6 +295,36 @@ export const studioPlans = {
     Object.assign(S, d);
     if (W && T.weather) Object.assign(T.weather, W);
     return { summary: `Open the scene "${read.name ?? d.name ?? 'Untitled'}" (${this.entries(S).length} objects)`, select: null };
+  },
+  async addShot(a, T) {
+    const { MODELS } = await import('../models/index.js');
+    const { migrateMovie, addClip, sequenceDuration } = await import('../cinema/timeline.js');
+    const P = MODELS.camera?.params ?? {};
+    const params = { name: a.name, look: 'point', focal: a.focal ?? 35, move: a.move ?? 'static' };
+    const opt = (k, v) => {
+      if (v === undefined) return;
+      if (P[k]?.options && !P[k].options.includes(v)) throw new Error(`A camera's ${k} is one of: ${P[k].options.join(', ')}.`);
+      params[k] = v;
+    };
+    opt('grade', a.grade);
+    for (const k of ['travel', 'speed', 'grain', 'vignette', 'bloom', 'fstop', 'shake']) opt(k, a[k]);
+    if (a.dof !== undefined) params.dof = a.dof;
+    const [x, y, z] = a.position;
+    const dist = Math.hypot(a.target[0] - x, a.target[1] - (y + this.groundY(x, z)), a.target[2] - z);
+    params.focus = r2(Math.max(0.3, dist));
+    if (a.move === 'orbit') params.radius = r2(Math.max(0.5, Math.hypot(a.target[0] - x, a.target[2] - z)));
+    const node = { type: 'camera', params, x: r2(x), z: r2(z), y: r2(y), rotation: 0, aimPoint: a.target.map(r2) };
+    // (the movie's sequence shown, made if the place has none)
+    const { place } = this.movieOf(T.scene);
+    place.movie = migrateMovie(place.movie);
+    const seq = place.movie.sequences[place.movie.active ?? 0];
+    const old = (T.scene.objects ?? []).findIndex((o) => o.type === 'camera' && o.params?.name === a.name);
+    if (old >= 0) T.scene.objects.splice(old, 1, node);
+    else T.scene.objects.push(node);
+    const start = a.start ?? sequenceDuration(seq);
+    const clip = addClip(seq, a.name, start, a.dur ?? 4, { snap: false });
+    if (clip) Object.assign(clip, { transition: a.transition ?? 'cut', ...(a.tdur !== undefined ? { tdur: a.tdur } : {}) });
+    return { summary: `A shot "${a.name}" at ${clip?.start ?? start} s for ${a.dur ?? 4} s (${a.focal ?? 35} mm, ${params.move}${a.grade ? `, ${a.grade}` : ''}${a.transition && a.transition !== 'cut' ? `, a ${a.transition} in` : ''})`, ghost: { rings: [[x, z, 0.5]], colour: 0xffc040 }, filmOnly: false, result: { start: clip?.start ?? null, sequence: seq.name, shots: seq.clips.length } };
   },
   async newAgent(a, T) {
     const { newAgent, normalizeAgent, AGENT_PRESETS } = await import('../ai/agents.js');
