@@ -136,8 +136,11 @@ export async function startRecording(o = {}) {
       const tick = () => {
         if (active !== R) return;
         // (the encoder behind: the clock waits for it)
-        if (enc.encodeQueueSize > 3) return void (R.raf = realRaf(tick));
-        clock += 1000 / fps;
+        if (enc.encodeQueueSize > 3 && !R.paused) return void (R.raf = realRaf(tick));
+        // (paused: the page runs on as the real clock goes, nothing recorded: a cut while the next shot is set up)
+        const now = realNow();
+        clock += R.paused ? Math.min(100, Math.max(0, now - (R.lastReal ?? now))) : 1000 / fps;
+        R.lastReal = now;
         const q = queue;
         queue = [];
         for (const [, cb] of q) {
@@ -147,7 +150,7 @@ export async function startRecording(o = {}) {
             console.warn('recorder: a frame', e);
           }
         }
-        grab();
+        if (!R.paused) grab();
         R.raf = realRaf(tick);
       };
       R.raf = realRaf(tick);
@@ -181,9 +184,16 @@ export async function startRecording(o = {}) {
     mr.ondataavailable = (e) => e.data?.size && parts.push(e.data);
     mr.start(1000);
     const t0 = realNow();
+    let pausedFor = 0, pausedAt = 0;
+    R.pause = (on) => {
+      if (on && !R.paused) (pausedAt = realNow()), mr.pause();
+      if (!on && R.paused) (pausedFor += realNow() - pausedAt), mr.resume();
+      R.paused = !!on;
+    };
     const loop = () => {
       if (active !== R) return;
-      R.t = (realNow() - t0) / 1000;
+      if (R.paused) return void (R.raf = realRaf(loop));
+      R.t = (realNow() - t0 - pausedFor) / 1000;
       compose(g, o.source?.(), W, H, R.titleNow, R.t);
       R.frames++;
       R.raf = realRaf(loop);
@@ -197,6 +207,8 @@ export async function startRecording(o = {}) {
       return { bytes, mime: 'video/webm', seconds: +R.t.toFixed(2), frames: R.frames, mode: R.mode, error: R.error };
     };
   }
+  /** Paused (true) or going on (false): a cut (the fixed clock: the page on the real clock meanwhile). */
+  R.pause ??= (on) => (R.paused = !!on);
   /** A title over the movie from now (or `from`, s of the movie) to `until` (or for `dur` s): { text, sub, at: 'lower' | 'middle', size }. */
   R.title = (T) => {
     if (!T || !T.text) return void (R.titleNow = null);

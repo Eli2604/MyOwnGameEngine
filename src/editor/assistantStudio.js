@@ -195,6 +195,10 @@ export const studioMethods = {
       return { recording: true, mode: recorder.mode, width: recorder.width, height: recorder.height, fps: recorder.fps, bitrate: recorder.bitrate };
     }
     if (!recorder) throw new Error('Not recording (record { action: "start" }).');
+    if (a.action === 'pause' || a.action === 'resume') {
+      recorder.pause(a.action === 'pause');
+      return { paused: a.action === 'pause', at: r2(recorder.t), frames: recorder.frames };
+    }
     if (a.action === 'title') {
       recorder.title(a.text ? { text: a.text, sub: a.sub, dur: a.dur, at: a.at } : null);
       return { title: a.text ?? null, at: r2(recorder.t) };
