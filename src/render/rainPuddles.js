@@ -5,6 +5,7 @@ import { PUDDLE } from '../sim/rainPuddles.js';
 import { PuddleWaves, PUDDLE_WAVES_GLSL } from './puddleWaves.js';
 import { LIVE } from './quality.js';
 import { patchShader } from './shaderPatch.js';
+import { cullDynamic } from './culling.js';
 
 const MAX = 80000;
 // s the depth drawn takes to fall to 1/e of what it was (RainPuddleRenderer.update)
@@ -116,7 +117,7 @@ diffuseColor.a = max(diffuseColor.a, pm * 0.95 * smoothstep(0.0005, 0.004, vPD))
     });
     mat.customProgramCacheKey = () => 'rain-puddles-v7';
     this.mesh = new THREE.Mesh(geo, mat);
-    this.mesh.frustumCulled = false;
+    cullDynamic(this.mesh, { pad: 0.3 }); // (the sheets written as the water runs; a wake's rise in the shader)
     this.mesh.renderOrder = 2;
     parent.add(this.mesh);
   }

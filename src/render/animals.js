@@ -7,6 +7,7 @@ import { buildBeast, poseBeast } from './beasts.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, groomAttributes, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
 import { setFurMood } from './furGroom.js';
+import { cullStatic, cullDynamic, occludee } from './culling.js';
 
 /**
  * Animals drawn (models/animal.js; sim/animals.js w.animals), in fur as the working dog is
@@ -164,7 +165,8 @@ function furred(geo, mat, shadow = true) {
   for (let k = 0; k < SHELLS; k++) m.setMatrixAt(k, I);
   m.castShadow = shadow;
   m.receiveShadow = true;
-  m.frustumCulled = false;
+  // (the shells stand off the part by the hair's length, and droop: render/culling.js)
+  cullStatic(m, 1.7 * (mat.userData.fur?.furLen ?? 0.1) + 0.01);
   return m;
 }
 const ell = (rx, ry, rz, w = 16, h = 10) => new THREE.SphereGeometry(1, w, h).scale(rx, ry, rz);
@@ -1004,7 +1006,7 @@ function buildSnake(sp, coatName, size) {
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geo.setIndex(idx);
   const mesh = new THREE.Mesh(geo, snakeMaterial(coat, L, R));
-  mesh.frustumCulled = false;
+  cullDynamic(mesh, { pad: 0.02 }); // (its rings written every frame: the sphere round them)
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   // the radius along it: a rounded snout, the head (a viper's broad and flat), the neck, the body, the tail to a point
@@ -1657,6 +1659,8 @@ export class AnimalRenderer {
         this.parent.add(F.root);
         this.figs.set(a, F);
         F.cullR = F.beast ? F.cullR : F.merged?.[0]?.boundingSphere?.radius ?? 1;
+        // (behind a wall or a hill as the eye sees it: left out of the eye's draws, render/culling.js; a snake lies in the world's frame)
+        if (!F.world) occludee(F.root, { center: [0, (F.cullR * 0.5) / (F.root.scale.y || 1), 0], radius: Math.max(0.3, F.cullR * 1.15), kind: 'animal', pad: 0.2 });
       }
       // out of the view: not posed, not drawn, its matrices not updated (view.js lazyMatrices; render/lod.js: the
       // view's frustum, as the figures are culled; none in a test without one)
@@ -1688,7 +1692,8 @@ export class AnimalRenderer {
       poseAnimal(F, a.dead ? { species: a.species, anim: F.beast ? 'dead' : 'lie', speed: 0 } : a, time, dt);
       // (its groom, render/furGroom.js: its coat by the brushes; the wind and its motion through it; the weather, a.wx)
       if (F.shells?.length && F.groomed !== (a.groom ?? null)) applyAnimalGroom(F, a);
-      if (F.groomed !== undefined) updateCreatureFur(F, dt, a.wx);
+      // (hidden behind the world: its fur is not seen, its shadow has none: not moved)
+      if (F.groomed !== undefined && !F.root.userData.occluded) updateCreatureFur(F, dt, a.wx);
     }
     for (const [a, F] of this.figs)
       if (!seen.has(a)) {

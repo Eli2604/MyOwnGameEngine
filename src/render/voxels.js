@@ -8,6 +8,7 @@ import { HEAT_KIND, TINT_FROM, heatTint, GLOW_EPS, GLOW_OX } from './heatColor.j
 import { addUnderwater } from './waterSurface.js';
 import { AB } from '../sim/activity.js';
 import { patchShader } from './shaderPatch.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * Renders the surface voxels of the world as one InstancedMesh. Geometry is
@@ -68,7 +69,7 @@ export class VoxelRenderer {
     this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
-    this.mesh.frustumCulled = false;
+    cullDynamic(this.mesh, { pad: 0.05 }); // (the loose voxels as they fall: the sphere round them, render/culling.js)
     this.scene.add(this.mesh);
     this.capacity = cap;
     this.visible = new Int32Array(cap);

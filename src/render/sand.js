@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SAND } from '../sim/sand.js';
 import { LIVE } from './quality.js';
 import { WATER_UNIFORMS } from './waterSurface.js';
+import { cullDynamic, cullStatic } from './culling.js';
 
 /**
  * Wind-blown sand (sim/sand.js), near the camera only:
@@ -101,7 +102,7 @@ export class SandRenderer {
       MAX_GRAINS,
     );
     this.grains.count = 0;
-    this.grains.frustumCulled = false;
+    cullDynamic(this.grains, { pad: 0.1 });
     this.grains.renderOrder = 3;
     root.add(this.grains);
     const quad = new THREE.PlaneGeometry(1, 1);
@@ -114,7 +115,7 @@ export class SandRenderer {
       MAX_DECALS,
     );
     this.decals.count = 0;
-    this.decals.frustumCulled = false;
+    cullDynamic(this.decals, { pad: 0.1 });
     this.decals.renderOrder = 1;
     root.add(this.decals);
     this.p = []; // the grains in flight
@@ -522,7 +523,7 @@ export class SandHaze {
     ig.setAttribute('aLayer', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: layers }, (_, k) => k)), 1));
     ig.instanceCount = layers;
     this.mesh = new THREE.Mesh(ig, this.material);
-    this.mesh.frustumCulled = false;
+    cullStatic(this.mesh, w.size[1] + HAZE.top[1]); // (a sheet over the sand, lifted to the ground's height and the haze's top by the shader)
     this.mesh.renderOrder = 4;
     this.root.add(this.mesh);
     this.layers = layers;

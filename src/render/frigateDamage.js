@@ -5,6 +5,7 @@ import { mulberry32 } from '../sim/rng.js';
 import { patchShader } from './shaderPatch.js';
 import { sagAt } from '../sim/lines.js';
 import { mat, matUnique } from './materials.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * A frigate's damage drawn at sea (render/frigate.js FrigateDrawing; the damage itself:
@@ -189,7 +190,7 @@ export function holeMeshes(d) {
     const m = new THREE.InstancedMesh(geo, holeMat, n);
     m.name = name;
     m.count = 0;
-    m.frustumCulled = false;
+    cullDynamic(m, { pad: 0.2 });
     m.castShadow = false;
     m.receiveShadow = true;
     d.rig.add(m);
@@ -549,7 +550,7 @@ function ropeMesh(d) {
   geo.setDrawRange(0, 0);
   const m = new THREE.Mesh(geo, mat('rope', { color: 0x4a3b28, rough: 0.95, maps: false }));
   m.name = 'frigate:grapnel lines';
-  m.frustumCulled = false;
+  cullDynamic(m, { pad: 0.2 });
   m.castShadow = false;
   d.rig.add(m);
   return (d.ropes = { mesh: m, seen: new WeakMap(), n: 0 });

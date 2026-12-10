@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MATERIALS } from '../sim/materials.js';
 import { particlesFor } from './particles.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * What a bullet throws out of what it strikes (PLAN3 phase BN; sim/ballistics.js impactFx: the
@@ -101,7 +102,7 @@ class Batch {
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     });
     this.mesh = new THREE.Mesh(g, this.mat);
-    this.mesh.frustumCulled = false;
+    cullDynamic(this.mesh, { attr: 'aP', quads: true }); // (each a quad from its tail to its head: the sphere round the heads, by the longest tail and the widest: write())
     this.mesh.renderOrder = 5;
     this.geo = g;
     parent.add(this.mesh);
@@ -279,6 +280,7 @@ export class ImpactFx {
 
   write(P, B) {
     const pa = B.P.array, ta = B.T.array, ca = B.C.array, sa = B.S.array;
+    let reach = 0;
     for (let i = 0; i < P.n; i++) {
       const j = i * 3;
       const u = P.age[i] / P.life[i];
@@ -317,6 +319,8 @@ export class ImpactFx {
       // (a chip's turn rides in the alpha's whole part: the shader turns it; the fraction is the alpha)
       const alpha = P.shape[i] === CHIP ? Math.floor(P.spin[i] * 100 + P.age[i] * 12) + Math.min(0.999, a) : Math.min(0.999, a);
       const size = P.size[i] * (1 + P.grow[i] * P.age[i] * 6);
+      const rr = Math.hypot(x - tx, y - ty, z - tz) + size * 1.5;
+      if (rr > reach) reach = rr;
       for (let c = 0; c < 4; c++) {
         const q = (i * 4 + c) * 3;
         pa[q] = x;
@@ -341,6 +345,8 @@ export class ImpactFx {
       A.addUpdateRange?.(0, P.n * 4 * A.itemSize);
     }
     B.geo.setDrawRange(0, P.n * 6);
+    // (the bounds' pad: the longest streak and the widest quad; a hot streak is kept ~1.5 px wide: 0.3 m does for that)
+    if (B.mesh.userData.cullDyn) B.mesh.userData.cullDyn.pad = Math.ceil(reach * 4) / 4 + 0.3;
     B.mesh.visible = P.n > 0;
   }
 

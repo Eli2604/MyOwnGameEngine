@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RigPointLight } from './lightRig.js';
+import { cullStatic } from './culling.js';
 
 /**
  * Draws the phoenix (ai/phoenix.js) and the jailer's keys.
@@ -201,7 +202,7 @@ export class PhoenixRenderer {
     m.position.set(...at);
     m.rotation.set(rotX, rotY, 0, 'YXZ');
     m.renderOrder = 2;
-    m.frustumCulled = false; // they flutter out of their bounds
+    cullStatic(m, 0.3); // (they flutter out of their geometry's bounds: by 0.05 m × the flutter at the tip)
     parent.add(m);
     return m;
   }

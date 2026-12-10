@@ -3,6 +3,7 @@ import { lod } from './lod.js';
 import { requestLight } from './lightRig.js';
 import { tiersOf } from './quality.js';
 import { FLAME_SAT, FLAME_MAX_SIZE } from './flameLook.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * One particle system (PLAN3 EB; docs/engine/engine-audit.md §5). Every effect that throws particles
@@ -287,7 +288,12 @@ class Pool {
     g.instanceCount = 0;
     this.geo = g;
     this.mesh = new THREE.Mesh(g, sys.material);
-    this.mesh.frustumCulled = false;
+    // (moved in the vertex shader from where each began: the sphere round those places, grown by how far
+    // the farthest of them gets in its life, `reach`: render/culling.js)
+    cullDynamic(this.mesh, { attr: 'a0' });
+    this.rA = 0; // m: the farthest one of them gets from where it began, in still air (and its size)
+    this.rB = 0; // m per m/s of wind
+    this.rAt = 0;
     this.mesh.renderOrder = sorted ? 2 : 3;
     this.mesh.visible = false;
     this.mesh.name = 'particles:' + name;
@@ -308,6 +314,34 @@ class Pool {
     return s;
   }
 
+  /**
+   * A slot's reach noted, its data written: how far it gets from where it began in its life (the shader's
+   * motion: its velocity and the air's, its acceleration, held back by its drag), and its quad's size.
+   */
+  reach(s) {
+    const D = this.data, o = s * 4;
+    const life = D[1][o + 3];
+    const size = Math.max(D[2][o], D[2][o + 1]);
+    if (!(life < 1e8)) {
+      // (placed by its owner every frame: it does not move)
+      if (size > this.rA) this.rA = size;
+      return;
+    }
+    const v = Math.hypot(D[1][o], D[1][o + 1], D[1][o + 2]), air = Math.hypot(D[4][o], D[4][o + 1], D[4][o + 2]);
+    const k = D[2][o + 2], acc = Math.abs(D[2][o + 3]), w = Math.abs(D[4][o + 3]), st = Math.max(0, D[5][o + 2]) * 0.035;
+    let A, B;
+    if (k > 1e-3) {
+      const tk = Math.min(life, 1 / k), vT = air + acc / k;
+      A = vT * life + (v + vT) * tk + size + st * (v + vT);
+      B = w * (life + tk + st);
+    } else {
+      A = (v + air) * life + 0.5 * acc * life * life + size + st * (v + air + acc * life);
+      B = w * (life + st);
+    }
+    if (A > this.rA) this.rA = A;
+    if (B > this.rB) this.rB = B;
+  }
+
   mark(s) {
     if (s < this.dirty0) this.dirty0 = s;
     if (s + 1 > this.dirty1) this.dirty1 = s + 1;
@@ -315,6 +349,7 @@ class Pool {
 
   clear() {
     this.n = this.cursor = 0;
+    this.rA = this.rB = 0;
     this.end = 0;
     this.data[3].fill(0, 0, this.cap * 4);
     this.all = true;
@@ -365,6 +400,14 @@ class Pool {
       this.all = true;
     }
     this.n = w;
+    // (some died: the reach of those left)
+    if (moved) this.reachAll();
+  }
+
+  reachAll() {
+    this.rA = this.rB = 0;
+    for (let j = 0; j < this.n; j++) this.reach(j);
+    this.rAt = 0;
   }
 
   /** The frame's upload: what was written (or all that is drawn after a compaction). */
@@ -373,6 +416,12 @@ class Pool {
     else if (!this.stream && time > this.end && this.n) {
       // every one dead: the ring starts again from its first slot, nothing drawn
       this.n = this.cursor = 0;
+      this.rA = this.rB = 0;
+    } else if (!this.sorted && !this.stream && ++this.rAt > 120) this.reachAll(); // (a ring never empty: the fast ones long dead forgotten now and then)
+    const C = this.mesh.userData.cullDyn;
+    if (C) {
+      const wd = this.sys.wind;
+      C.pad = Math.ceil((this.rA + this.rB * Math.hypot(wd[0], wd[1], wd[2])) * 2) / 2;
     }
     const first = this.all ? 0 : this.dirty0, last = this.all ? this.n : this.dirty1;
     if (last > first) {
@@ -443,6 +492,12 @@ class Stream {
   end() {
     this.pool.n = this.n;
     this.pool.all = true;
+    // (where its owner put them: their sizes only)
+    const S = this.pool.data[2];
+    let m = 0;
+    for (let i = 0, e = this.n * 4; i < e; i += 4) if (S[i] > m) m = S[i];
+    this.pool.rA = m;
+    this.pool.rB = 0;
   }
   dispose() {
     this.pool.mesh.parent?.remove(this.pool.mesh);
@@ -582,6 +637,7 @@ export class ParticleSystem {
     D[6][o + 3] = K.breakup ?? 0;
     if (t0 + life > P.end) P.end = t0 + life;
     P.mark(s);
+    P.reach(s);
     return s;
   }
 
@@ -605,6 +661,7 @@ export class ParticleSystem {
     if (wind != null) D[4][o + 3] = wind;
     if (soft != null) D[6][o] = soft;
     if (stretch != null) D[5][o + 2] = stretch;
+    if (drag != null || accel != null || wind != null || stretch != null) P.reach(s);
   }
 
   /**

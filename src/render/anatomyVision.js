@@ -4,6 +4,7 @@ import { segmentsOf, structuresOf, posePoint, stanceOf, vesselRun } from '../sim
 import { tissueOf } from '../sim/bodyLayers.js';
 import { bodyKey } from '../sim/body.js';
 import { patchShader } from './shaderPatch.js';
+import { alwaysDrawn } from './culling.js';
 
 /**
  * Seeing into people (sim/anatomy.js), through their clothes and through walls. What is drawn is
@@ -539,7 +540,7 @@ export class AnatomyVision {
         transparent: true, depthTest: false, depthWrite: false, fog: false,
       }),
     );
-    this.overlay.frustumCulled = false;
+    alwaysDrawn(this.overlay, "a full-screen quad: the vision's tint");
     this.overlay.renderOrder = 9;
     this.overlay.userData.noAO = true;
     this.group.add(this.overlay);

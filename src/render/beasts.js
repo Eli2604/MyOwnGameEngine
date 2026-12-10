@@ -3,6 +3,7 @@ import { SPECIES, COATS } from '../models/animal.js';
 import { gaitOf } from '../sim/animals.js';
 import { CREATURE_WX, COAT_WX_DECL, coatWeather } from './furShade.js';
 import { patchShader } from './shaderPatch.js';
+import { cullSkinned } from './culling.js';
 
 /**
  * The hoofed animals and the fox drawn (PLAN3 Z: red deer, wild boar, horses, cattle, sheep, the
@@ -1420,9 +1421,9 @@ export function buildBeast(species, coatName, size = 1, a = {}) {
     m.bind(skeleton, IDENTITY);
     m.castShadow = true;
     m.receiveShadow = true;
-    m.frustumCulled = false;
     m.userData.shared = true;
     root.add(m);
+    cullSkinned(m, { pad: 0.05, hair: { attr: 'aHair', k: 3.5 } }); // (by its bones; the hair's shells stand off the hide: render/culling.js)
   }
   const F = {
     kind: 'beast',

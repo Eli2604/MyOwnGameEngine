@@ -2,6 +2,7 @@ import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { addUnderwater } from './waterSurface.js';
 import { patchShader } from './shaderPatch.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * The kraken drawn (sim/kraken.js: w.krakens).
@@ -437,7 +438,8 @@ class KrakenMesh {
     this.cups = new THREE.InstancedMesh(cupGeometry(), cupMaterial(), 8 * 2 * CUPS);
     this.cups.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for (const m of [this.body, this.eyes, this.arms, this.cups]) {
-      m.frustumCulled = false;
+      // (the arms and their suckers written every frame; the mantle pulses by 3.5 % of itself; its level changes its geometry: render/culling.js)
+      cullDynamic(m, m === this.body ? { grow: 1.06 } : { pad: 0.3 });
       m.castShadow = true;
       m.receiveShadow = true;
       this.group.add(m);
@@ -746,7 +748,7 @@ export function inkMesh(max = 6 * INK_BLOBS) {
   });
   const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 10), mat, max);
   m.name = 'kraken:ink';
-  m.frustumCulled = false;
+  cullDynamic(m);
   m.renderOrder = 3;
   m.setColorAt(0, new THREE.Color(0, 0, 0));
   m.count = 0;
@@ -817,7 +819,7 @@ export function streamMesh(max = STREAMS) {
   });
   const m = new THREE.Mesh(g, mat);
   m.name = 'kraken:streams';
-  m.frustumCulled = false;
+  cullDynamic(m, { attr: 'aTop', pad: 40 }); // (each falls from its top to the sea: no longer than an arm reaches up)
   m.renderOrder = 4;
   m.visible = false;
   return m;

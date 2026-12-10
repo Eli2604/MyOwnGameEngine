@@ -5,6 +5,7 @@ import { cabinetLive } from '../sim/surveil.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { patchShader } from './shaderPatch.js';
 import { mat } from './materials.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * The office building's finishes (models/officeBlock.js, the office movie: src/office/), drawn over
@@ -401,7 +402,7 @@ export class OfficeDress {
       for (const q of L) this.snap(q);
       const mesh = new THREE.InstancedMesh(quad, this.mats[key], L.length);
       mesh.name = `officeDress:${key}`;
-      mesh.frustumCulled = false;
+      cullDynamic(mesh, { pad: 0.05 });
       const behind = new Int32Array(L.length * SAMPLES.length), front = new Int32Array(L.length * SAMPLES.length);
       const mats = new Float32Array(L.length * 16);
       L.forEach((q, i) => {

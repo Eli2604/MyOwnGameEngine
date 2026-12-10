@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { uploadRange } from './uploadRange.js';
+import { cullStatic } from './culling.js';
 
 const VERT = /* glsl */ `
   attribute vec4 aColor;
@@ -124,7 +125,7 @@ export class SmokeRenderer {
       depthWrite: false,
     });
     this.points = new THREE.Points(geo, this.material);
-    this.points.frustumCulled = false;
+    cullStatic(this.points, ah * 2.6); // (a point per air cell, standing still: the grid's sphere, by a sprite's size)
     this.points.renderOrder = 2;
     this.scene.add(this.points);
   }

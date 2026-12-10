@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { addUnderwater, WATER_UNIFORMS } from './waterSurface.js';
 import { patchShader } from './shaderPatch.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * Dolphins and whales drawn (sim/cetaceans.js: w.marine.pods, w.marine.whales), and their splashes:
@@ -656,7 +657,7 @@ export class CetaceanRenderer {
     g.setDrawRange(0, 0);
     this.pmat = new THREE.ShaderMaterial({ vertexShader: PVERT, fragmentShader: PFRAG, transparent: true, depthWrite: false, uniforms: { uScale: { value: 600 }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uAmb: { value: new THREE.Color(0.35, 0.4, 0.45) } } });
     this.points = new THREE.Points(g, this.pmat);
-    this.points.frustumCulled = false;
+    cullDynamic(this.points, { pad: 3 }); // (the spouts' and splashes' sprites: the sphere round those alive)
     this.points.renderOrder = 3;
     this.group.add(this.points);
   }
@@ -686,7 +687,7 @@ export class CetaceanRenderer {
       g.setAttribute('aFlex', flex);
       this.dolphins = new THREE.InstancedMesh(g, cetaceanMaterial('dolphin', true), nd);
       this.dolphins.count = 0;
-      this.dolphins.frustumCulled = false;
+      cullDynamic(this.dolphins, { pad: 1.5 }); // (placed every frame; the body's bend in the shader is a share of its length)
       this.dolphins.castShadow = true;
       this.flex = flex;
       this.group.add(this.dolphins);

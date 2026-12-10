@@ -12,6 +12,7 @@ import { TORPEDO } from '../sub/torpedo.js';
 import { RigPointLight } from './lightRig.js';
 import { patchShader } from './shaderPatch.js';
 import { matUnique } from './materials.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * Submarines drawn (src/sub/subSim.js, on w.subs; their torpedoes w.torpedoes, the effects w.subFx),
@@ -682,7 +683,7 @@ export class SubmarineDrawing {
     // the reloads on their racks and in the tubes' way (instanced torpedoes)
     this.racked = new THREE.InstancedMesh(torpedoGeometry(), M.grey, 12);
     this.racked.name = 'submarine:reloads';
-    this.racked.frustumCulled = false;
+    cullDynamic(this.racked);
     this.insideGroup.add(this.racked);
   }
 
@@ -965,7 +966,7 @@ class Particles {
     this.uniforms = { uScale: { value: 800 }, uColor: { value: new THREE.Color(color) }, uRing: { value: ring } };
     this.mat = new THREE.ShaderMaterial({ vertexShader: BUBBLE_VS, fragmentShader: BUBBLE_FS, uniforms: this.uniforms, transparent: true, depthWrite: false });
     this.points = new THREE.Points(g, this.mat);
-    this.points.frustumCulled = false;
+    cullDynamic(this.points, { pad: 2 }); // (the bubbles alive)
     this.points.renderOrder = 3;
   }
   emit(p, v, life, size, kind = 0) {
@@ -1088,7 +1089,7 @@ class Track {
     this.mesh = new THREE.InstancedMesh(g, this.mat, TRACK.max);
     this.mesh.name = 'submarine:torpedo track';
     this.mesh.count = 0;
-    this.mesh.frustumCulled = false;
+    cullDynamic(this.mesh, { pad: 14 }); // (laid on the sea: lifted by the waves in the shader)
     this.mesh.renderOrder = 2;
     // each: x, z, its turn, its age, its size
     this.items = [];
@@ -1153,7 +1154,7 @@ export class SubmarineFx {
     this.torps = new THREE.InstancedMesh(torpedoGeometry(), mats().grey, 32);
     this.torps.name = 'submarine:torpedoes';
     this.torps.count = 0;
-    this.torps.frustumCulled = false;
+    cullDynamic(this.torps, { pad: 0.5 });
     this.group.add(this.torps);
     this.bubbles = new Particles(5000, 0xdff4ff, 1);
     this.bubbles.points.name = 'submarine:bubbles';

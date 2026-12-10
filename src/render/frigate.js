@@ -135,7 +135,7 @@ function instanced(geo, key, count, name) {
   m.name = name;
   m.castShadow = true;
   m.receiveShadow = true;
-  m.frustumCulled = false; // (its instances move: the bounds of the rest pose would cull them wrongly)
+  cullDynamic(m, { pad: 1 }); // (its instances move: the sphere round them as they stand; a far line is widened to a pixel)
   return m;
 }
 
@@ -197,7 +197,7 @@ function instancedColoured(geo, key, count, name) {
   m.name = name;
   m.castShadow = true;
   m.receiveShadow = true;
-  m.frustumCulled = false;
+  cullDynamic(m, { pad: 0.2 });
   return m;
 }
 
@@ -1338,7 +1338,7 @@ export class FrigateDrawing {
     this.flags = flags;
     this.flagMesh = new THREE.Mesh(geo, villageMaterial('shipFlag', true));
     this.flagMesh.name = 'frigate:flags';
-    this.flagMesh.frustumCulled = false;
+    cullDynamic(this.flagMesh, { pad: 0.1 }); // (waved on the CPU: the sphere round the cloth as written)
     this.rig.add(this.flagMesh);
     this.flagWind = [-1, 0, 0];
     this.waveFlags(0);

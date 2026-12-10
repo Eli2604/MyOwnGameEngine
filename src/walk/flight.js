@@ -11,6 +11,7 @@ import { ejectionEnvelope, Chute } from '../sim/ejection.js';
 import { PilotFigure } from '../render/pilotFigure.js';
 import { cursor, eventsOf } from '../sim/events.js';
 import { mat } from '../render/materials.js';
+import { cullDynamic } from '../render/culling.js';
 
 const G = 9.81;
 const V_LIFT = 45; // m/s: full lift (take-off speed)
@@ -233,7 +234,7 @@ export class Flight {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     const points = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0x3a3a3a, size: 2.2, transparent: true, opacity: 0.5, depthWrite: false }));
-    points.frustumCulled = false;
+    cullDynamic(points, { pad: 2.5, below: -9e4 }); // (the puffs laid so far; the unused wait far under the world)
     return { points, n, k: 0, global: Array.from({ length: n }, () => null) };
   }
 

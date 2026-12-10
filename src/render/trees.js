@@ -11,6 +11,7 @@ import { SHAKE_U, SHAKE_GLSL } from './shakeFx.js';
 import { SNOW_MAP } from './snow.js';
 import { patchShader } from './shaderPatch.js';
 import { BARK_LOOK_HEAD, BARK_LOOK_GLSL, barkLookUniforms, barkPbr, barkKey } from './barkLook.js';
+import { cullDynamic } from './culling.js';
 
 // pushed aside by the people going through (sim/undergrowth.js w.bends: up to four springs, each
 // its place, how far it pushes out, its reach): what is round it parts, away from its middle,
@@ -1408,7 +1409,7 @@ export class TreeRenderer {
       it.TU.uHt.value = 1e6;
       for (const ms of [it.segMesh, it.leafMesh]) {
         ms.matrixAutoUpdate = false;
-        ms.frustumCulled = false;
+        cullDynamic(ms, { pad: 0.5 }); // (lying: its instances' sphere, turned with its matrix)
       }
       it.tick = -1;
     }

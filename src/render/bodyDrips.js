@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { VERT, FRAG } from './breath.js';
 import { particlesFor } from './particles.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * Drops off wet people and animals (the sculpting tool's phase 5; render/bodyWeatherFx.js spawns
@@ -38,7 +39,7 @@ export class BodyDrips {
       depthWrite: false,
     });
     this.points = new THREE.Points(geo, this.material);
-    this.points.frustumCulled = false;
+    cullDynamic(this.points, { pad: 0.5 }); // (the sphere round the drops alive: render/culling.js)
     this.points.renderOrder = 3;
     this.points.name = 'bodyDrips';
     parent.add(this.points);

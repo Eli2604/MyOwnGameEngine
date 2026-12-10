@@ -9,6 +9,7 @@ import { mulberry32 } from '../sim/rng.js';
 import { patchShader } from './shaderPatch.js';
 import { sagAt } from '../sim/lines.js';
 import { mat } from './materials.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * The castle's court and approach drawn (models/castleCourt.js, sim/castleCourt.js; PLAN3 BR),
@@ -489,7 +490,7 @@ export class CastleCourtDrawing {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       const pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.045, map: dropTex, color: 0xeaf4ff, transparent: true, opacity: 0.85, depthWrite: false, sizeAttenuation: true }));
-      pts.frustumCulled = false;
+      cullDynamic(pts, { pad: 0.1, below: -9 }); // (the drops in the air; those not shed yet wait 10 m under)
       pts.renderOrder = 4;
       this.group.add(pts);
       // the splash where it lands: broken white water churned at its foot, rings of it running out
@@ -611,7 +612,7 @@ export class CastleCourtDrawing {
     this.chains = [0, 1].map(() => {
       const m = new THREE.InstancedMesh(link, this.bridgeMats.iron, this.linkN);
       m.castShadow = true;
-      m.frustumCulled = false;
+      cullDynamic(m, { pad: 0.05 }); // (the chain's links as the bridge stands)
       this.group.add(m);
       return m;
     });

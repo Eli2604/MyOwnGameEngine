@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DUST } from '../sim/groundDust.js';
 import { tiersOf } from './quality.js';
+import { alwaysDrawn } from './culling.js';
 
 /**
  * The dust raised off the ground drawn as a volume (sim/groundDust.js, PLAN3 DT): its box's density
@@ -184,7 +185,7 @@ export class GroundDustRenderer {
     g.setAttribute('aSlice', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n }, (_, k) => k), 1));
     g.instanceCount = n;
     this.mesh = new THREE.Mesh(g, this.material);
-    this.mesh.frustumCulled = false;
+    alwaysDrawn(this.mesh, "slices through the eye's view, laid out by the shader from the camera");
     this.mesh.renderOrder = 5;
     this.root.add(this.mesh);
     this.slicesBuilt = n;

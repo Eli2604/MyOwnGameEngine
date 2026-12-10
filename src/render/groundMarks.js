@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { softPoints } from './softPoints.js';
 import { MARK_CELL, MARK_TILE, MARK_KINDS } from '../sim/groundMarks.js';
 import { tiersOf } from './quality.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * The ground's marks drawn (sim/groundMarks.js, PLAN3 DT): one renderer for every scene's ruts,
@@ -406,7 +407,7 @@ export class GroundMarksRenderer {
     pg.instanceCount = 0;
     this.printU = { uSun: { value: this.sun }, uCam: { value: new THREE.Vector3() }, uSunK: { value: 0.6 }, uFar: { value: 40 }, uShadow: { value: 3 } };
     this.prints = new THREE.Mesh(pg, new THREE.ShaderMaterial({ vertexShader: PRINT_VERT, fragmentShader: PRINT_FRAG, uniforms: this.printU, ...MULTIPLY, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }));
-    this.prints.frustumCulled = false;
+    cullDynamic(this.prints, { attr: 'iPos', pad: 3 }); // (each print's quad laid out round its place in the shader)
     this.prints.renderOrder = 2;
     root.add(this.prints);
     this.printsKey = '';
@@ -419,7 +420,7 @@ export class GroundMarksRenderer {
     g.setDrawRange(0, 0);
     // (round, soft-edged clods and grains, held to ~22 px near the camera: they drew as hard square pixels)
     this.spray = new THREE.Points(g, softPoints(new THREE.PointsMaterial({ size: 0.08, vertexColors: true, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false }), { maxPx: 22, minPx: 1.5, soft: 1.6, key: 'spray' }));
-    this.spray.frustumCulled = false;
+    cullDynamic(this.spray, { pad: 0.3 });
     root.add(this.spray);
     // the wake
     const wq = new THREE.PlaneGeometry(1, 1);
@@ -429,7 +430,7 @@ export class GroundMarksRenderer {
     this.wake = new THREE.InstancedMesh(wq, new THREE.ShaderMaterial({ vertexShader: WAKE_VERT, fragmentShader: WAKE_FRAG, transparent: true, depthWrite: false }), MAX_WAKE);
     this.wake.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.wake.count = 0;
-    this.wake.frustumCulled = false;
+    cullDynamic(this.wake, { pad: 0.2 });
     this.wake.renderOrder = 3;
     root.add(this.wake);
     this.m = new THREE.Matrix4();

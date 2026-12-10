@@ -358,7 +358,7 @@ function makeCable(d) {
   const cableMat = mat('rope', { color: 0x6b5638, rough: 0.9, maps: false });
   const m = new THREE.InstancedMesh(geo, cableMat, 23);
   m.name = 'frigate:cable';
-  m.frustumCulled = false;
+  cullDynamic(m, { pad: 0.2 });
   m.castShadow = true;
   d.rig.add(m);
   return m;
@@ -492,7 +492,7 @@ function boatOars(LM, Bt) {
     g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
     M = new THREE.InstancedMesh(g, mat('wood', { color: 0x9a7a52, rough: 0.75, wear: 0.2 }), 12);
     M.name = 'frigate:launch oars';
-    M.frustumCulled = false;
+    cullDynamic(M, { pad: 0.2 });
     M.castShadow = true;
     LM.add(M);
     LM.userData.oars = M;
@@ -526,13 +526,13 @@ function makeFx(parent) {
   const light = new RigPointLight(0xffb070, 0, 80, 2);
   root.add(light);
   const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(0.066, 8, 6), mat('iron', { color: 0x1a1a1a, rough: 0.5 }), 32);
-  balls.frustumCulled = false;
+  cullDynamic(balls, { pad: 0.2 });
   balls.count = 0;
   root.add(balls);
   // (the boats she puts in the water when she is abandoned: a hull's bowl, open, its inside lighter)
   const boatGeo = new THREE.SphereGeometry(1, 16, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
   const boats = new THREE.InstancedMesh(boatGeo, mat('woodDark', { color: 0x2b2b2b, rough: 0.8, wet: 0.2, side: THREE.DoubleSide }), 4);
-  boats.frustumCulled = false;
+  cullDynamic(boats, { pad: 0.5 });
   boats.count = 0;
   boats.name = 'frigate:boats';
   root.add(boats);
@@ -593,7 +593,7 @@ export function makeGlare(parent, max = 48) {
     toneMapped: false,
   });
   const pts = new THREE.Points(geo, mat);
-  pts.frustumCulled = false;
+  cullDynamic(pts, { pad: 15 }); // (a glare metres across near, a few pixels far)
   pts.renderOrder = 6;
   pts.name = 'frigate:flash';
   // (the points' pixels per metre at 1 m: the camera's lens and the canvas)

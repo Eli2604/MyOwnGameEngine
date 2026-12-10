@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { WATER_UNIFORMS } from './waterSurface.js';
 import { patchShow, PATCH } from '../sim/bubblePatches.js';
 import { tiersOf } from './quality.js';
+import { cullDynamic } from './culling.js';
 
 /** The quality tiers' bubbles (render/quality.js `bubbles`: near, patches, far, rings). */
 export const BUBBLE_TIERS = tiersOf('bubbles');
@@ -60,7 +61,7 @@ export class BubbleRenderer {
     g.setAttribute('aR', this.radAttr);
     this.material = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uScale: { value: 600 } } });
     this.points = new THREE.Points(g, this.material);
-    this.points.frustumCulled = false;
+    cullDynamic(this.points, { pad: 0.6 });
     this.points.visible = false;
     this.points.name = 'bubbles';
     parent.add(this.points);

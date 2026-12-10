@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MATERIALS } from '../sim/materials.js';
 import { SNOW_GROUND } from '../sim/snow.js';
 import { patchShader } from './shaderPatch.js';
+import { cullStatic } from './culling.js';
 
 /**
  * Draws the snow lying in the scene (sim/snow.js): one mesh over its cells, each vertex on
@@ -399,7 +400,7 @@ export class SnowRenderer {
     this.mesh = new THREE.Mesh(geo, this.material);
     this.mesh.receiveShadow = true;
     this.mesh.castShadow = false;
-    this.mesh.frustumCulled = false;
+    cullStatic(this.mesh); // (its geometry's sphere is the world's: the shader lifts it by the snow's depth)
     this.root.add(this.mesh);
     this.version = -1; // fill the texture
     this.lastUpload = -1;

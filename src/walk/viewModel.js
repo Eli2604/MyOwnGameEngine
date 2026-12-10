@@ -3,6 +3,7 @@ import { P as RIG_P, REST as RIG_REST, BI as RIG_BI, MGRAB as RIG_MGRAB } from '
 import { attachGroup } from '../operator/attachMeshes.js';
 import { mat } from '../render/materials.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { alwaysDrawn } from '../render/culling.js';
 
 /**
  * Your arms and weapon in first person (walk/walk.js updateGun builds the gun; this fits what is on
@@ -535,7 +536,7 @@ export function buildViewModel(A, { kind = 'rifle', attach = {}, mat } = {}) {
   // one skinned mesh, three bones at its origin (identity binds: a bone's position is its part's offset)
   const mesh = new THREE.SkinnedMesh(geo, mat);
   mesh.name = 'viewmodel';
-  mesh.frustumCulled = false;
+  alwaysDrawn(mesh, "held before the eye, on the view model's own layer: only the eye's camera draws it");
   mesh.castShadow = false;
   mesh.receiveShadow = true; // (as the figures are: the same program)
   const bones = { gun: new THREE.Bone(), left: new THREE.Bone(), mag: new THREE.Bone() };

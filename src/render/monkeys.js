@@ -6,6 +6,7 @@ import { requestSculpt, sculptNow, SCULPT_WORKER } from './sculptClient.js';
 import { skinGeometry, coatMaterial, dressFur } from './apes.js';
 import { ApeFace } from './apeFace.js';
 import { tiersOf } from './quality.js';
+import { cullSkinned } from './culling.js';
 
 /**
  * Monkeys drawn (sim/monkeys.js: w.monkeys): sculpted as the great apes are, not tubes (render/
@@ -86,8 +87,8 @@ function skinMonkey(F, l) {
     F.mesh = new THREE.SkinnedMesh(g, coatMaterial(DENSITY));
     F.mesh.bind(F.skeleton, new THREE.Matrix4());
     F.mesh.receiveShadow = true;
-    F.mesh.frustumCulled = false;
     F.root.add(F.mesh);
+    cullSkinned(F.mesh, { pad: 0.1 }); // (by its bones: render/culling.js)
   } else F.mesh.geometry = g;
   F.lod = l;
   F.mesh.castShadow = l < 2;

@@ -5,6 +5,7 @@ import { canopyOf, litterAt } from './forestFloor.js';
 import { SHAKE_GLSL } from './shakeFx.js';
 import { SNOW_MAP } from './snow.js';
 import { patchShader } from './shaderPatch.js';
+import { alwaysDrawn } from './culling.js';
 
 /**
  * Grass close up as a fur of fine blades (PLAN3 P): hundreds a square metre, each a thin, tapering,
@@ -217,7 +218,7 @@ export class GrassFur {
       const maxP = Math.ceil(((Math.PI * (R.radius + PATCH * 1.5) ** 2) / (PATCH * PATCH)) * 1.3) + 8;
       const mesh = new THREE.InstancedMesh(geo, mat, maxP);
       mesh.count = 0;
-      mesh.frustumCulled = false;
+      alwaysDrawn(mesh, "patches laid out round the eye and in front of it by its owner; their heights are the shader's (the ground's texture)");
       mesh.receiveShadow = true;
       mesh.userData.ring = R;
       this.parent.add(mesh);

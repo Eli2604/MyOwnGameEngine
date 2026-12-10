@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 
 /**
  * Blowing snow (sim/snowDrift.js), near the camera only: a ground blizzard skimming low over the
@@ -58,7 +59,7 @@ export class SnowDriftRenderer {
     geo.setAttribute('aAlpha', this.alphaAttr);
     this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uScale: { value: 600 }, uColor: { value: new THREE.Color(0.92, 0.94, 0.98) } }, transparent: true, depthWrite: false });
     this.points = new THREE.Points(geo, this.mat);
-    this.points.frustumCulled = false;
+    cullDynamic(this.points, { pad: 2.5 });
     this.points.renderOrder = 3;
     this.points.visible = false;
     parent.add(this.points);

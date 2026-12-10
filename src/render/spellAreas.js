@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { FLAME_GAIN } from './flameLook.js';
 import { groundAt } from '../sim/ground.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * The spells' areas on the ground (PLAN3 DF; ai/magic.js w.spellAreas, w.spellAim):
@@ -100,7 +101,7 @@ export class SpellAreas {
     this.discs = Array.from({ length: POOL }, () => {
       const mat = new THREE.ShaderMaterial({ vertexShader: vert, fragmentShader: frag, uniforms: { uC: { value: new THREE.Vector3() }, uColor: { value: new THREE.Color() }, uAlpha: { value: 0 }, uTime: { value: 0 }, uR: { value: 1 }, uAim: { value: 0 }, uBad: { value: 0 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
       const m = new THREE.Mesh(discGeometry(), mat);
-      m.frustumCulled = false;
+      cullDynamic(m, { pad: 0.1 }); // (laid on the ground on the CPU)
       m.visible = false;
       m.renderOrder = 6;
       this.root.add(m);

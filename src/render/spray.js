@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { uploadRange } from './uploadRange.js';
+import { cullDynamic } from './culling.js';
 
 const VERT = /* glsl */ `
   attribute vec4 aColor;
@@ -64,7 +65,7 @@ export class SprayRenderer {
       depthWrite: false,
     });
     this.points = new THREE.Points(geo, this.material);
-    this.points.frustumCulled = false;
+    cullDynamic(this.points, { pad: 3 }); // (the sphere round the drops alive; a jet's widen as they go)
     this.points.renderOrder = 4;
     scene.add(this.points);
     this.spray = null;
