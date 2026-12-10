@@ -263,3 +263,136 @@ test('under bare poles in a seaway she drifts down the wind: the waves do not dr
     assert.ok(p[0] < 0 && Math.hypot(p[0], p[2]) < 250 && s.state.speed < 1, `heading ${hd}°, helm ${helm}°: moved (${p[0].toFixed(0)}, ${p[2].toFixed(0)}) in 5 min, ${s.state.knots.toFixed(1)} kn`);
   }
 });
+
+// ------------------------------------------------------------------ the sails on the one line solver (PLAN3 FG)
+
+test('her sails are nets of the one line solver; the force on her is the same whether they are stepped, swaying or not there', () => {
+  const run = (cloth) => {
+    const s = new Frigate({ sails: 'set' });
+    s.steer(0);
+    const env = { wind: { speed: 12, dir: windDirFor(90) }, cloth };
+    for (let k = 0; k < 30 * 30; k++) {
+      s.step(1 / 30, env);
+      if (k % 30 === 0) s.trim(0.3);
+    }
+    return s;
+  };
+  const sim = run('sim'), sway = run('sway'), still = run('still');
+  const net = sim.sails.mainTopsail.net;
+  assert.ok(net && net.type === 'cloth' && net.cols === 8 && net.rows === 8 && net.force, 'a cloth of sim/lines.js with the wind as its outer force');
+  assert.equal(sim.sails.mainTopsail.cloth.P, net.x, 'its points are the net`s');
+  assert.ok(net._moved > 100 && sim.sails.mainTopsail.belly > 1, 'stepped: it bellies');
+  assert.ok(sway.sails.mainTopsail.net && sway.sails.mainTopsail.lod === 'sway' && sway.sails.mainTopsail.net._fill && sway.sails.mainTopsail.belly === 0, 'swaying: a net laid as it fills, not stepped');
+  assert.equal(still.sails.mainTopsail.net, null, 'far off: no net');
+  for (const k of ['drive', 'side', 'heel', 'speed']) {
+    assert.equal(sim.state[k], still.state[k], `${k} the same stepped or not`);
+    assert.equal(sway.state[k], still.state[k], `${k} the same swaying`);
+  }
+  // the fleet's budget: the points left go to the sails in turn, the rest sway
+  const s = new Frigate({ sails: 'set' });
+  const budget = { points: 64 * 5 };
+  s.step(1 / 30, { wind: { speed: 10, dir: windDirFor(90) }, cloth: 'sim', clothBudget: budget });
+  const lods = Object.values(s.sails).map((q) => q.lod);
+  assert.equal(lods.filter((l) => l === 'sim').length, 5, 'five sails stepped');
+  assert.equal(lods.filter((l) => l === 'sway').length, lods.length - 5, 'the others sway');
+  assert.equal(budget.points, 0);
+});
+
+test('a round holes a sail; a blade slits it; a torn sail drives less', async () => {
+  const { shotThroughSails, bladeThroughSails } = await import('../src/ship/sails.js');
+  const { s, env } = heldShip(90);
+  s.braceAll(-0.5, 10);
+  for (let k = 0; k < 30 * 10; k++) s.step(1 / 30, env);
+  const top = s.sails.mainTopsail, net = top.net;
+  const at = (i, j) => [0, 1, 2].map((q) => net.x[(j * 8 + i) * 3 + q]);
+  const mid = at(3, 3).map((v, q) => (v + at(4, 4)[q]) / 2);
+  const F0 = Math.hypot(top.F[0], top.F[2]);
+  // a ball along her length through the middle of the main topsail
+  const hit = shotThroughSails(s.sails, [mid[0] - 1.5, mid[1], mid[2] + 0.2], [mid[0] + 1.5, mid[1], mid[2] + 0.2], 0.08);
+  assert.deepEqual(hit, ['mainTopsail'], 'through the main topsail');
+  assert.equal(net.holes.length, 1, 'a hole kept in its grid');
+  assert.ok(net.holes[0].r === 0.08 && Math.floor(net.holes[0].i) === 3 && Math.floor(net.holes[0].j) === 3, 'where it went through');
+  assert.ok(net.dmg[3 + 3 * 7] > 0.5, 'the threads round it weakened');
+  for (let k = 0; k < 60; k++) s.step(1 / 30, env);
+  assert.ok(Math.abs(Math.hypot(top.F[0], top.F[2]) - F0) < 0.05 * F0, 'a hole alone: it draws as before');
+  // a cutlass drawn across it: a slit, the threads it crosses parted
+  const a = at(2, 5), b = at(5, 5);
+  const cut = bladeThroughSails(s.sails, [a[0] - 1, a[1] + 0.9, a[2]], [a[0] + 1, a[1] + 0.9, a[2]], [b[0] - 1, b[1] + 0.9, b[2]], [b[0] + 1, b[1] + 0.9, b[2]]);
+  assert.ok(cut >= 3, `${cut} threads cut`);
+  assert.ok(top.torn > 0.02 && top.torn < 0.3, `torn ${top.torn.toFixed(2)}`);
+  s.step(1 / 30, env);
+  const F1 = Math.hypot(top.F[0], top.F[2]);
+  assert.ok(F1 < F0 * (1 - 0.3 * top.torn) && F1 > 0.5 * F0, `it drives less: ${(F1 / 1000).toFixed(1)} of ${(F0 / 1000).toFixed(1)} kN`);
+  // torn by shot far off (no net), then seen near: its net as torn; mended: a new one
+  const far = new Frigate({ sails: 'set' });
+  far.hold = { x: 0, z: 0, yaw: 0, period: 6 };
+  far.sails.foreTopsail.torn = 0.5;
+  far.step(1 / 30, { wind: env.wind, cloth: 'still' });
+  far.step(1 / 30, { wind: env.wind, cloth: 'sim' });
+  const fn = far.sails.foreTopsail.net;
+  assert.ok(fn.gone >= 30 && Math.abs(far.sails.foreTopsail.torn - 0.5) < 0.02, `its net torn to match (${fn.gone} threads)`);
+  far.sails.foreTopsail.torn = 0;
+  far.step(1 / 30, { wind: env.wind, cloth: 'sim' });
+  assert.ok(far.sails.foreTopsail.net !== fn && !far.sails.foreTopsail.net.gone, 'mended: a whole net');
+});
+
+test('a gale tears a weak sail to rags and leaves a sound one whole; wet canvas is heavier', () => {
+  const { s, env } = heldShip(90, 22);
+  s.braceAll(-0.5, 10);
+  s.sails.mainTopsail.strength = 0.15; // (old, rotten canvas)
+  for (let k = 0; k < 30 * 20; k++) s.step(1 / 30, env);
+  const weak = s.sails.mainTopsail, sound = s.sails.foreTopsail;
+  assert.ok(weak.torn > 0.3 && weak.rips > 0 && weak.net.gone > 20, `the weak topsail torn ${(weak.torn * 100).toFixed(0)} % (${weak.net.gone} threads)`);
+  assert.ok(!(sound.torn > 0) && !sound.net.gone, 'the sound one whole');
+  for (const q of Object.values(s.sails)) if (q !== weak) assert.ok(!(q.torn > 0), `the ${q.id} whole in 22 m/s`);
+  assert.ok(Math.hypot(weak.F[0], weak.F[2]) < 0.7 * Math.hypot(sound.F[0], sound.F[2]), 'and it drives less than the smaller fore topsail');
+  // rain: her canvas takes up water, its net weighs more
+  const w = heldShip(90, 8);
+  for (let k = 0; k < 30 * 60; k++) w.s.step(1 / 30, { ...w.env, rain: 1 });
+  const q = w.s.sails.mainCourse;
+  assert.ok(q.wet > 0.3 && q.net.wetNow === q.wet, `wet ${q.wet.toFixed(2)} of its weight`);
+  for (let k = 0; k < 30 * 30; k++) w.s.step(1 / 30, w.env);
+  assert.ok(q.wet < 0.5 && q.wet > 0, 'drying in the wind');
+});
+
+test('furled a sail has no net, reefed a smaller one; a sheet gone, it flogs; she heels and its cloth hangs by her frame', () => {
+  const { s, env } = heldShip(120, 10);
+  for (let k = 0; k < 30 * 5; k++) s.step(1 / 30, env);
+  const t = s.sails.mainTopsail;
+  const full = t.area;
+  s.setFraction('mainTopsail', 0.5, 1);
+  for (let k = 0; k < 30 * 5; k++) s.step(1 / 30, env);
+  assert.ok(t.net && t.area < 0.8 * full && t.area > 0.3 * full, `clewed half up: ${t.area.toFixed(0)} of ${full.toFixed(0)} m²`);
+  const foot = t.net.x[(7 * 8 + 3) * 3 + 1], head = t.net.x[3 * 3 + 1];
+  assert.ok(head - foot < 0.75 * 11.4, `its foot hauled up (${(head - foot).toFixed(1)} m of cloth down)`);
+  s.furl('mainTopsail', 1);
+  for (let k = 0; k < 30 * 3; k++) s.step(1 / 30, env);
+  assert.ok(!t.net && !t.cloth && t.F[0] === 0, 'furled: no net, no force');
+  s.loose('mainTopsail', 1);
+  s.hoist('mainTopsail', 1, 1);
+  for (let k = 0; k < 30 * 4; k++) s.step(1 / 30, env);
+  assert.ok(t.net && t.belly !== 0, 'loosed again: a new net');
+  // the jib's sheet gone: its clew flies
+  const j = s.sails.jib;
+  const clew = () => j.net.x.slice(63 * 3, 63 * 3 + 3);
+  const held = clew();
+  j.flogging = true;
+  let far = 0;
+  for (let k = 0; k < 30 * 6; k++) {
+    s.step(1 / 30, env);
+    const c = clew();
+    far = Math.max(far, Math.hypot(c[0] - held[0], c[1] - held[1], c[2] - held[2]));
+  }
+  assert.ok(far > 2, `the clew flies ${far.toFixed(1)} m from where its sheet held it`);
+  // becalmed and heeled: the cloth hangs down by gravity as her frame has it
+  const c = new Frigate({ sails: 'set' });
+  c.hold = { x: 0, z: 0, yaw: 0, period: 6 };
+  const sp = c.sails.jib;
+  for (let k = 0; k < 30 * 8; k++) {
+    c.body.roll = 0.35;
+    c.body.wx = 0;
+    c.step(1 / 30, { wind: { speed: 0, dir: 0 }, near: true });
+  }
+  const z = sp.net.x[63 * 3 + 2];
+  assert.ok(Math.abs(z) > 0.3, `heeled 20°, the jib's clew hangs ${z.toFixed(2)} m to her low side of its stay, in her frame`);
+});

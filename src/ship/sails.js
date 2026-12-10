@@ -281,7 +281,7 @@ export function makeSailNet(s, A) {
   // (the order its cloth splits in when it is torn: seams from the foot up, then across: tearTo)
   const seed = seedOf(s.id);
   const order = [];
-  for (let i = 0; i < N - 1; i++) for (let j = 0; j < N; j++) order.push([i + j * (N - 1), hash(seed + i * 131) * 4 + (N - 1 - j) / N + hash(seed + i * 17 + j * 71) * 0.6]);
+  for (let i = 0; i < N - 1; i++) for (let j = 1; j < N; j++) order.push([i + j * (N - 1), hash(seed + i * 131) * 4 + (N - 1 - j) / N + hash(seed + i * 17 + j * 71) * 0.6]);
   for (let i = 0; i < N; i++) for (let j = 0; j < N - 1; j++) order.push([net.downStart + i + j * N, 2.2 + 3 * hash(seed + 977 + i * 29 + j * 53)]);
   order.sort((a, b) => a[1] - b[1]);
   net.tearOrder = order.map((o) => o[0]);
@@ -473,7 +473,8 @@ function loadNet(s, net, wind, t) {
   s.shake = aw > 0 ? luffA / aw : 0;
 }
 
-const NET_ENV = { gv: null, windOn: false, t: 0, floor: -Infinity };
+// (floor: a piece torn right off falls to the sea, under her waterline: out of sight)
+const NET_ENV = { gv: null, windOn: false, t: 0, floor: -3 };
 
 /**
  * A sail's net stepped for dt: held where the rig has it, the wind on its panels, the one solver's
@@ -502,9 +503,29 @@ function tornOf(s, net) {
   if (net._tv === net.version) return;
   net._tv = net.version;
   let gone = 0;
-  for (let c = 0; c < net.structEnd; c++) if (net.broken[c]) gone++;
+  const B = net.broken, sh = net.structEnd, n1 = N - 1;
+  const open = (i, j) => {
+    if (i < 0 || j < 0 || i >= n1 || j >= n1) return;
+    const q = sh + 2 * (i + j * n1);
+    if (!B[q]) (B[q] = 1), (net.why[q] = 2);
+    if (!B[q + 1]) (B[q + 1] = 1), (net.why[q + 1] = 2);
+  };
+  // (a thread gone: the cloth either side of it opens: its cells' diagonals go with it)
+  for (let c = 0; c < net.structEnd; c++) {
+    if (!B[c]) continue;
+    gone++;
+    if (c < net.downStart) {
+      const i = c % n1, j = (c / n1) | 0;
+      open(i, j - 1);
+      open(i, j);
+    } else {
+      const k = c - net.downStart, i = k % N, j = (k / N) | 0;
+      open(i - 1, j);
+      open(i, j);
+    }
+  }
   net.gone = gone;
-  const share = Math.min(0.9, gone / (net.structEnd * SAIL.rags));
+  const share = Math.min(0.9, gone / (net.tearOrder.length * SAIL.rags));
   if (share > (s.torn ?? 0) + 1e-9) s.torn = share;
 }
 
@@ -514,9 +535,10 @@ function tornOf(s, net) {
  * until that share of its threads is gone (burning: burnt away). A sail mended: its net made again.
  */
 function tearTo(s, net) {
-  const want = Math.round(Math.min(0.9, s.torn ?? 0) * net.structEnd * SAIL.rags);
+  const want = Math.round(Math.min(0.9, s.torn ?? 0) * net.tearOrder.length * SAIL.rags);
   tornOf(s, net);
-  if ((net.gone ?? 0) >= want) return (net.gone ?? 0) > want + 3 && (s.torn ?? 0) < net.tornTo - 0.02;
+  // (mended, src/ship/shipDamage.js repair: less torn than its net: → true, a new net)
+  if ((net.gone ?? 0) >= want) return (net.gone ?? 0) > want + 3 && (s.torn ?? 0) < 0.89;
   const why = (s.burn ?? 0) > 0 ? 'fire' : 'load';
   let gone = net.gone ?? 0;
   for (const c of net.tearOrder) {
@@ -526,8 +548,8 @@ function tearTo(s, net) {
     gone++;
   }
   net.events.length = 0;
-  net.gone = gone;
-  net._tv = net.version;
+  net._tv = -1;
+  tornOf(s, net);
   net.tornTo = s.torn ?? 0;
   return false;
 }
@@ -553,7 +575,7 @@ export function shotThroughSails(sails, a, b, r = 0.08, tool = 'round') {
     if (net.holes?.length > n0 || net.holes?.length) net.holes[net.holes.length - 1].r = r;
     // (the cell it went through: its threads weakened)
     const c = N, i = H.i, j = H.j;
-    for (const q of [i + j * (c - 1), i + (j + 1) * (c - 1), net.downStart + i + j * c, net.downStart + i + 1 + j * c]) if (!net.broken[q]) net.dmg[q] = Math.min(0.9, net.dmg[q] + 0.3 + 2 * r);
+    for (const q of [i + j * (c - 1), i + (j + 1) * (c - 1), net.downStart + i + j * c, net.downStart + i + 1 + j * c]) if (!net.broken[q]) net.dmg[q] = Math.min(0.9, net.dmg[q] + Math.min(0.9, 0.15 + 9 * r));
     net.events.length = 0;
     s.holed = (s.holed ?? 0) + 1;
     out.push(s.id);

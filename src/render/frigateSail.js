@@ -11,14 +11,20 @@ import { boatPlaces, rowPhase, BOAT_STROKE } from '../ship/tactics.js';
 import { driveWreckage, dangling } from './shipWreckage.js';
 import { RigPointLight } from './lightRig.js';
 import { mat } from './materials.js';
+import { ClothSheets, sailGlow } from './hangingCloth.js';
+import { CLOTH_TIERS } from '../sim/lines.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * The frigate's drawing (render/frigate.js FrigateDrawing) following her simulation
  * (src/ship/frigateWorld.js: world.frigates), each frame:
  *  - her pose: the whole drawing where her hull is (heave, roll, pitch, swinging);
- *  - the yards braced and hoisted, the gaff and boom swung, each sail's surface (its cloth near
- *    the camera, resampled onto the drawing's grid; far, its flat panel bellied; furled, rolled up
- *    on its yard);
+ *  - the yards braced and hoisted, the gaff and boom swung, each sail's surface: where it has a
+ *    net (src/ship/sails.js: simulated near, swaying farther off) the shared hanging-cloth drawing
+ *    draws it (render/hangingCloth.js ClothSheets, under her rig: its cut and torn cells, frayed
+ *    edges, shot holes, the sails' look), its place in the one far mesh folded away; far off, no
+ *    net, the one mesh of all her sails as their filled shape (a draw call); furled, rolled up on
+ *    its yard;
  *  - the rigging: every line along its leads as they are now (on the yards, the clews), sagging
  *    by its tension (taut under load, a bight when eased);
  *  - the guns run in and out, their lids, the capstan turning, the wheel and rudder, the anchors
@@ -80,7 +86,8 @@ export function driveFrigate(d, dt) {
   if (w?.shipLinks?.length || d.ropes?.n) grapnelLines(d, F, w, S.t);
   for (const s of Object.values(ship.sails)) {
     const g = d.sails?.[s.id];
-    if (g && ((s.torn ?? 0) > 0.02 || s.shotAway || g.tornKey)) setTorn(d, s.id, s.torn ?? 0, !!s.shotAway);
+    // (a sail drawn as its net shows its own cuts and holes: the far mesh's shader tears are for the rest)
+    if (g && !(s.net && !s.shotAway) && ((s.torn ?? 0) > 0.02 || s.shotAway || g.tornKey)) setTorn(d, s.id, s.torn ?? 0, !!s.shotAway);
   }
   {
     // (the wind across her, in her frame: the tatters stream with it)
@@ -128,14 +135,17 @@ export function driveFrigate(d, dt) {
     const { sun, hemi } = S.lights;
     const k = sun || hemi ? Math.min(1, 0.7 * ((sun?.intensity ?? 0) / 2.4) + 0.3 * ((hemi?.intensity ?? 0) / 1.2)) : 1;
     d.sailMesh.material.emissive.setRGB(0.3 * k, 0.28 * k, 0.24 * k);
+    sailGlow(k);
   }
-  // the sails (far off: twice a second)
+  // the sails with a net (near: simulated; farther: swaying): the shared hanging-cloth drawing, in her frame
+  const sheets = drawNets(d, ship, w, S);
+  // the others (far off: twice a second): the one mesh
   S.sails += dt;
-  if (near || S.sails > 0.5) {
+  if (near || S.sails > 0.5 || sheets.changed) {
     S.sails = 0;
     for (const s of Object.values(ship.sails)) {
       const g = d.sails?.[s.id];
-      if (!g) continue;
+      if (!g || g.asNet) continue;
       if (spread(s) < 0.03 || !s.anchors) {
         const key = s.yard ? `${ship.yards[s.yard].y.toFixed(2)}|${ship.yards[s.yard].brace.toFixed(3)}` : '0';
         if (S.furled[s.id] !== key) {
@@ -191,6 +201,72 @@ export function driveFrigate(d, dt) {
   // the anchors and their cables
   for (const a of Object.values(ship.anchors)) drawAnchor(d, ship, a, S);
   fx(d, ship, F, dt, S);
+}
+
+const CAM = new THREE.Vector3();
+/**
+ * Her sails' nets drawn (render/hangingCloth.js ClothSheets under her rig, the ship's frame): each
+ * sail that has one (src/ship/sails.js: 'sim' or 'sway') as its sheet, its place in the one far
+ * mesh folded away meanwhile; a sail whose net has gone (furled, far off, shot away) back in the
+ * far mesh. Culled by their own bounds (each sheet's sphere is its net's box).
+ */
+function drawNets(d, ship, w, S) {
+  const sheets = (d.sheets ??= new ClothSheets(d.rig));
+  sheets.changed = false;
+  const T = CLOTH_TIERS[w?.lineTier] ?? CLOTH_TIERS.high;
+  sheets.setTier(T);
+  sheets.begin();
+  let cam = null;
+  if (w?.eye) {
+    const e = ship.toShip(w.eye);
+    cam = CAM.set(e[0], e[1], e[2]);
+  }
+  const wind = Math.max(0.5, Math.hypot(...(d.wind ?? [0, 0, 0])));
+  const nets = (sheets.nets ??= []);
+  nets.length = 0;
+  for (const s of Object.values(ship.sails)) {
+    const g = d.sails?.[s.id];
+    if (!g) continue;
+    const net = s.net && !s.shotAway && !d.sailGone(s.id) ? s.net : null;
+    if (!net) {
+      if (g.asNet) {
+        // (back in the far mesh: drawn there again at once)
+        g.asNet = false;
+        S.furled[s.id] = null;
+        sheets.changed = true;
+      }
+      continue;
+    }
+    if (!g.asNet) {
+      g.asNet = true;
+      foldAway(d, g);
+    }
+    nets.push(net);
+    sheets.draw(net, { cam, wind, t: S.t });
+    const C = sheets.cloths.get(net);
+    if (C && !C.culled) {
+      // (its sphere is its net's box, kept as it moves: culled by every pass's own camera)
+      C.culled = true;
+      C.mesh.frustumCulled = true;
+      C.mesh.castShadow = true;
+    }
+    if (C?.holes && !C.holes.userData.cull) cullDynamic(C.holes, { pad: 0.3 });
+  }
+  if (sheets.cloths.size > nets.length) sheets.prune(nets);
+  sheets.end();
+  return sheets;
+}
+
+/** A sail's place in the one far mesh folded to a point (its net's sheet is drawn in its stead). */
+function foldAway(d, g) {
+  const P = d.sailMesh.geometry.attributes.position.array, a = g.rest;
+  for (let k = 0; k < g.nu * g.nv; k++) {
+    const o = (g.start + k) * 3;
+    P[o] = a[0];
+    P[o + 1] = a[1];
+    P[o + 2] = a[2];
+  }
+  d.sailMesh.geometry.attributes.position.needsUpdate = true;
 }
 
 /** (no two points of a line together: a segment of no length has no direction, its matrix NaN) */

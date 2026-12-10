@@ -1,6 +1,7 @@
 import { blow, outcome } from '../sim/injury.js';
 import { railY } from './frigateLayout.js';
 import { shotThroughLines, dropMast } from './shipParts.js';
+import { shotThroughSails } from './sails.js';
 
 /**
  * What round shot does to a ship (src/ship/battle.js; the shot: src/ship/guns.js, its strike on a
@@ -264,6 +265,8 @@ export function rigStruck(sim, F, a, b) {
     // over the side: her yards and sails on it, falling to leeward, its wreckage alongside (src/ship/shipParts.js)
     if (D.masts[hit] >= DAMAGE.mastHits) dropMast(sim, F, hit, 'shot through');
   }
+  // (through the cloth where it is cloth, near the camera: a hole in each sail's net it passes, its threads weakened there: src/ship/sails.js)
+  shotThroughSails(s.sails, a, b, 0.08);
   // the sail nearest its way: on the mast it passes, at the height it passes
   let best = null, bd = 6;
   for (const q of Object.values(s.sails)) {

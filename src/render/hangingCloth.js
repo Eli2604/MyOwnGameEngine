@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { cellSides, boxOf } from '../sim/lines.js';
-import { mat } from './materials.js';
+import { mat, matUnique } from './materials.js';
 
 /**
  * Hanging cloth drawn (PLAN3 EX; the nets of the one line simulation: sim/lines.js makeCloth;
@@ -15,6 +15,9 @@ import { mat } from './materials.js';
  *    or bands, a banner's device, a flag's design (drawn once into a texture, the weave's threads
  *    and their relief over it), canvas, a tarpaulin's sheen, a strip curtain's clear PVC, a bead
  *    curtain's beads (an instanced bead a point). By material: silk and nylon smoother, wet darker.
+ *    A ship's sail ('sail': ship/sails.js nets, render/frigateSail.js; PLAN3 FG): its cloths sewn
+ *    side by side (a seam every ~0.6 m), the tabling round its edges, its reef bands with their
+ *    points, the linings at its corners, a patch or two, weathered towards the foot.
  *  - A round's holes (net.holes, in the cloth's own grid): small dark frayed marks that move with it.
  *  - By distance (net.lod, sim/lines.js stepLines by the tier's hangCloth): simulated, its points
  *    as they are each frame, its normals every `normals`-th frame; swaying: not simulated, moved a
@@ -239,6 +242,124 @@ function flagTexture(design, c1, c2, c3) {
   return TEX.get(key);
 }
 /** A round's hole: dark through the middle, its rim's broken threads. */
+/** A sail (kind 'square' | 'triangle' | 'gaff'; reefs: its reef bands; v: one of four, its patches and stains), head up. */
+function sailTexture(kind, reefs, v) {
+  const key = `sail|${kind}|${reefs}|${v}`;
+  if (TEX.has(key) || !hasDoc()) return TEX.get(key) ?? null;
+  const S = 512;
+  const c = canvasOf(S, S), ctx = c.getContext('2d');
+  if (!ctx) return null;
+  const rnd = (k) => hash(k * 7 + v * 131 + kind.length * 17);
+  ctx.fillStyle = '#e7dfc8';
+  ctx.fillRect(0, 0, S, S);
+  // its cloths, each bolt a little its own colour, the seams between them (doubled: darker, a stitch line either side)
+  const cloths = kind === 'square' ? 22 : 14;
+  const cw = S / cloths;
+  for (let k = 0; k < cloths; k++) {
+    const t = rnd(k + 3);
+    ctx.fillStyle = `rgba(${t > 0.5 ? '255,250,235' : '120,100,70'},${0.04 + 0.08 * Math.abs(t - 0.5)})`;
+    ctx.fillRect(k * cw, 0, cw, S);
+    ctx.fillStyle = 'rgba(110,90,60,0.22)';
+    ctx.fillRect(k * cw - 1.5, 0, 3, S);
+    ctx.fillStyle = 'rgba(70,55,35,0.3)';
+    ctx.fillRect(k * cw - 2, 0, 0.6, S);
+    ctx.fillRect(k * cw + 1.5, 0, 0.6, S);
+  }
+  // weathered: darker towards the foot, the rain's streaks down it, a stain or two
+  const g = ctx.createLinearGradient(0, 0, 0, S);
+  g.addColorStop(0, 'rgba(90,75,50,0.02)');
+  g.addColorStop(1, 'rgba(90,75,50,0.16)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  for (let k = 0; k < 26; k++) {
+    const x = rnd(k + 40) * S, y = rnd(k + 80) * S * 0.7, h = 40 + rnd(k + 120) * 180;
+    const sg = ctx.createLinearGradient(0, y, 0, y + h);
+    sg.addColorStop(0, 'rgba(95,80,55,0.12)');
+    sg.addColorStop(1, 'rgba(95,80,55,0)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(x, y, 2 + rnd(k + 160) * 5, h);
+  }
+  for (let k = 0; k < 5; k++) {
+    const x = rnd(k + 200) * S, y = rnd(k + 210) * S, r = 18 + rnd(k + 220) * 46;
+    const rg = ctx.createRadialGradient(x, y, 2, x, y, r);
+    rg.addColorStop(0, 'rgba(120,105,75,0.13)');
+    rg.addColorStop(1, 'rgba(120,105,75,0)');
+    ctx.fillStyle = rg;
+    ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+  }
+  // patches: a newer or an older cloth sewn on, its stitches round it
+  for (let k = 0; k < 2 + (v % 3); k++) {
+    const w = 26 + rnd(k + 300) * 44, h = 22 + rnd(k + 310) * 50;
+    const x = 20 + rnd(k + 320) * (S - 40 - w), y = 60 + rnd(k + 330) * (S - 100 - h);
+    ctx.fillStyle = rnd(k + 340) > 0.5 ? 'rgba(250,244,226,0.55)' : 'rgba(150,130,95,0.3)';
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = 'rgba(70,55,35,0.5)';
+    ctx.setLineDash([3, 2]);
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 1.5, y + 1.5, w - 3, h - 3);
+    ctx.setLineDash([]);
+  }
+  // its reef bands (a square sail's below its head, the spanker's above its foot): a doubled strip, the reef points hanging from it
+  for (let r = 0; r < reefs; r++) {
+    const y = kind === 'gaff' ? S * (0.86 - 0.12 * r) : S * (0.15 + 0.12 * r);
+    ctx.fillStyle = 'rgba(245,238,218,0.6)';
+    ctx.fillRect(0, y - 5, S, 10);
+    ctx.fillStyle = 'rgba(80,62,40,0.35)';
+    ctx.fillRect(0, y - 5.5, S, 1);
+    ctx.fillRect(0, y + 4.5, S, 1);
+    ctx.strokeStyle = 'rgba(88,70,46,0.8)';
+    ctx.lineWidth = 1.6;
+    for (let k = 0; k < cloths * 2; k++) {
+      const x = (k + 0.5) * (cw / 2);
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + 1.5, y + 9, x + (rnd(k + r * 50 + 400) - 0.5) * 4, y + 17);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(60,46,30,0.8)';
+      ctx.fillRect(x - 1, y - 1, 2, 2);
+    }
+  }
+  // the tabling round its edges (a broad hem, the bolt rope along it), the linings at its corners
+  ctx.fillStyle = 'rgba(150,128,92,0.32)';
+  ctx.fillRect(0, 0, S, 9);
+  ctx.fillRect(0, S - 9, S, 9);
+  ctx.fillRect(0, 0, 8, S);
+  ctx.fillRect(S - 8, 0, 8, S);
+  ctx.fillStyle = 'rgba(96,78,50,0.75)';
+  ctx.fillRect(0, 0, S, 2.5);
+  ctx.fillRect(0, S - 2.5, S, 2.5);
+  ctx.fillRect(0, 0, 2.5, S);
+  ctx.fillRect(S - 2.5, 0, 2.5, S);
+  ctx.fillStyle = 'rgba(170,150,112,0.4)';
+  for (const [x, y] of [[0, 0], [S, 0], [0, S], [S, S]]) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (x ? -58 : 58), y);
+    ctx.lineTo(x, y + (y ? -70 : 70));
+    ctx.fill();
+  }
+  threads(ctx, S, S, 2, 0.55);
+  TEX.set(key, finish(c, false));
+  return TEX.get(key);
+}
+/** The sails' materials (one a look: their glow is the light falling on them, set by render/frigateSail.js sailGlow). */
+const SAIL_MATS = new Map();
+function sailMaterial(L, wetK) {
+  const key = `${L.sail ?? 'square'}|${L.reefs ?? 0}|${(L.seed ?? 0) % 4}`;
+  let m = SAIL_MATS.get(key);
+  if (!m) {
+    m = matUnique('canvas', { color: new THREE.Color(wetK, wetK, wetK * 0.98), map: sailTexture(L.sail ?? 'square', L.reefs ?? 0, (L.seed ?? 0) % 4), rough: 0.93, side: THREE.DoubleSide });
+    m.emissive?.setRGB(0.3, 0.28, 0.24);
+    if (m.map && 'emissiveMap' in m) m.emissiveMap = m.map;
+    SAIL_MATS.set(key, m);
+  }
+  return m;
+}
+/** Canvas lets the light through: the sails' shaded side glows with k (0..1) of what falls on the other face. */
+export function sailGlow(k) {
+  for (const m of SAIL_MATS.values()) m.emissive?.setRGB(0.3 * k, 0.28 * k, 0.24 * k);
+}
+
 function holeTexture() {
   if (TEX.has('hole') || !hasDoc()) return TEX.get('hole') ?? null;
   const c = canvasOf(64, 64), ctx = c.getContext('2d');
@@ -278,6 +399,7 @@ export function clothLook(N) {
   const side = THREE.DoubleSide;
   const nm = weaveNormal();
   const relief = nm ? { normalMap: nm, normalScale: new THREE.Vector2(0.55, 0.55) } : {};
+  if (kind === 'sail') return { material: sailMaterial(L, wetK), uv: 'unit' };
   if (kind === 'stripes' || kind === 'bands') {
     const per = L.stripe ?? 0.24;
     return { material: mat(base, { color: white, map: stripeTexture(N.color, L.color2 ?? N.color, kind === 'bands'), rough, side, ...relief }), uv: 'm', per, nPer: 0.016 };
