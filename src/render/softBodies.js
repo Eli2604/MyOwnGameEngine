@@ -70,7 +70,7 @@ export class SoftRenderer {
     mesh.castShadow = N.kindName !== 'jelly';
     mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = true;
-    cullDynamic(mesh, { attr: pos, pad: 0.05 });
+    cullDynamic(mesh, { pad: 0.05 });
     this.group.add(mesh);
     let string = null;
     if (N.nStr) {
@@ -78,7 +78,7 @@ export class SoftRenderer {
       const sp = new THREE.BufferAttribute(new Float32Array((N.nStr + 1) * 3), 3).setUsage(THREE.DynamicDrawUsage);
       sg.setAttribute('position', sp);
       string = new THREE.Line(sg, this.stringMat);
-      cullDynamic(string, { attr: sp, pad: 0.02 });
+      cullDynamic(string, { pad: 0.02 });
       this.group.add(string);
     }
     const it = { mesh, string, ver: -1, edge: this.edgeIndex(N), phase: (N.id.length * 1.7 + n) % 6.28 };
