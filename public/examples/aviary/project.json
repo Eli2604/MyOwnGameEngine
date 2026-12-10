@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "aviary",
+ "title": "The aviary: birds in their feathers (a perched eagle close up, songbirds in a hedge, hens in a yard, an owl, a phoenix)",
+ "description": "A bird-rich corner of a farm on a cold, breezy autumn afternoon, made to be walked up to (render/feathers.js; PLAN3 FK). Close up every bird wears its feathers as feathers: a golden eagle on its rock and a buzzard on a post with their long primaries fanned into fingers when they open their wings, the secondaries along the arm, the coverts over them, the barred tail; robins, great tits and chaffinches in the hedge (the cock chaffinch pink-breasted, the hen dull buff); hens and their cock scratching in the yard behind the fence (his gold hackles and his green-black sickles), running off with flapping wings when you come close; a tawny owl asleep on its stump by the old oak, fluffed into a ball; crows and pigeons on the grass; a flock of starlings wheeling far off; and on its stone pillar a phoenix whose every feather is a flame. The wind lifts and ruffles the feathers on the ground (laid flat again in flight), a landing or a shot ruffles them; in the cold they fluff up, a sleeping bird the most; in rain they darken and clump into wet strands, and the phoenix gutters and steams. Farther off the feathers are the plumage’s shading, far off as they always were. Weather › rain, wind, temperature; Graphics › Quality: how near the cards start and on how many birds.",
+ "category": "Animals",
+ "start": {
+  "scene": "aviary.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "aviary.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "aviary"
+}

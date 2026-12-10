@@ -483,6 +483,22 @@
    "bytes": 5244
   },
   {
+   "id": "aviary",
+   "title": "The aviary: birds in their feathers (a perched eagle close up, songbirds in a hedge, hens in a yard, an owl, a phoenix)",
+   "category": "Animals",
+   "thumbnail": "aviary/thumbnail.svg",
+   "scene": "aviary.scene.json",
+   "scenes": [
+    "aviary.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A bird-rich corner of a farm on a cold, breezy autumn afternoon, made to be walked up to (render/feathers.js; PLAN3 FK). Close up every bird wears its feathers as feathers: a golden eagle on its…",
+   "showcase": "aviary",
+   "bytes": 7021
+  },
+  {
    "id": "oldWood",
    "title": "The old wood: trees close up (each kind’s bark, moss, fungi, ivy, an ants’ trail)",
    "category": "Animals",

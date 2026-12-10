@@ -174,6 +174,7 @@ export default {
     aloft: { value: 'auto', options: ['auto', 'yes', 'no'], label: 'Aloft (birds: in the air from the start; auto: a buzzard soars)' },
     males: { value: 'auto', options: ['auto', 'none', 'all'], label: 'Males (a herd’s: auto its first a stag with antlers, a ram with horns, a tusker)' },
     tack: { value: false, label: 'Saddled (a horse: saddle and bridle; E by it to ride)' },
+    perched: { value: false, label: 'Perched (a bird: stays on what it is set on, a rock, a post, a stump, preening and looking round, until something frightens it)' },
     nest: { value: false, label: 'Nest (an eagle: its eyrie of sticks where it is set)' },
     dead: { value: false, label: 'Dead (a carcass on its side: the flies come to it, sim/insects.js)' },
     seed: { value: 1, min: 1, max: 99, step: 1, label: 'Seed (where they start)' },
@@ -192,6 +193,9 @@ export default {
       const size = (p.size ?? 1) * (0.92 + 0.16 * R());
       const an = { p: [Math.cos(a) * r, 0, Math.sin(a) * r], home: [0, 0, 0], yaw: R() * Math.PI * 2, species: sp, coat, size, range, hunts: !!p.hunts && S.kind === 'feline' && sp !== 'cat', hunger: (p.hunger ?? 0.5) * (0.9 + 0.2 * R()), health: Math.round(10 + S.kg * 1.5), kg: S.kg * size ** 3, seed: R(), ...(p.groom && k === 0 ? { groom: p.groom } : {}) };
       if (S.kind === 'bird' && (p.aloft === 'yes' || ((p.aloft ?? 'auto') === 'auto' && S.soars))) an.aloft = true;
+      // (a soaring bird set down on purpose stays perched a minute or two before it goes up: sim/animals.js)
+      else if (S.soars && p.aloft === 'no') an.landed = 60 + 60 * R();
+      if (S.kind === 'bird' && p.perched && !an.aloft) an.perch = 'set';
       if (S.male && (p.males === 'all' || ((p.males ?? 'auto') === 'auto' && k === 0))) an.male = true;
       if (an.male && S.maleCoat && !(p.coat && p.coat !== 'auto' && S.coats.includes(p.coat))) an.coat = S.maleCoat;
       if (S.rideable && p.tack) an.tack = true;

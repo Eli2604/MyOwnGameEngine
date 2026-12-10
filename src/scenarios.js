@@ -1165,6 +1165,40 @@ export const SCENARIOS = {
       { type: 'animal', params: { species: 'sheep', dead: true, range: 2, seed: 3 }, x: 41, z: 9 },
     ],
   },
+  aviary: {
+    name: 'The aviary: birds in their feathers (a perched eagle close up, songbirds in a hedge, hens in a yard, an owl, a phoenix)',
+    description: 'A bird-rich corner of a farm on a cold, breezy autumn afternoon, made to be walked up to (render/feathers.js; PLAN3 FK). Close up every bird wears its feathers as feathers: a golden eagle on its rock and a buzzard on a post with their long primaries fanned into fingers when they open their wings, the secondaries along the arm, the coverts over them, the barred tail; robins, great tits and chaffinches in the hedge (the cock chaffinch pink-breasted, the hen dull buff); hens and their cock scratching in the yard behind the fence (his gold hackles and his green-black sickles), running off with flapping wings when you come close; a tawny owl asleep on its stump by the old oak, fluffed into a ball; crows and pigeons on the grass; a flock of starlings wheeling far off; and on its stone pillar a phoenix whose every feather is a flame. The wind lifts and ruffles the feathers on the ground (laid flat again in flight), a landing or a shot ruffles them; in the cold they fluff up, a sleeping bird the most; in rain they darken and clump into wet strands, and the phoenix gutters and steams. Farther off the feathers are the plumage’s shading, far off as they always were. Weather › rain, wind, temperature; Graphics › Quality: how near the cards start and on how many birds.',
+    world: { size: [48, 16, 36], h: 0.25, ground: 'grass' },
+    weather: w({ ambient: 4, humidity: 0.7, windSpeed: 4.5, windDir: 250, time: 16.2, season: 'autumn', day: 300, sunshine: 0.85, clouds: 0.35 }),
+    timeScale: 1,
+    view: { camera: [21.2, 2.3, 21.6], target: [23.6, 1.5, 18.6] },
+    walkStart: { p: [20.5, null, 22.5], yaw: 2.5 },
+    objects: [
+      // the golden eagle on its rock, the buzzard on a fence post: the raptors close up
+      { type: 'boulder', params: { size: 1.4, rock: 'hillRock', seed: 4 }, x: 24, z: 18, y: 'auto' },
+      { type: 'animal', params: { species: 'eagle', count: 1, aloft: 'no', perched: true, range: 3, seed: 2 }, x: 24, z: 18, y: 'auto' },
+      { type: 'animal', params: { species: 'buzzard', count: 1, aloft: 'no', perched: true, range: 3, seed: 5 }, x: 27.5, z: 21.5, y: 'auto' },
+      { type: 'deadWood', params: { kind: 'stump', length: 1.3, radius: 0.14, decay: 0.3, seed: 6 }, x: 27.5, z: 21.5, y: 'auto' },
+      // the hedge and its songbirds
+      { type: 'hedge', params: { kind: 'privet', length: 12, height: 1.5, thickness: 0.9 }, x: 14, z: 14 },
+      { type: 'animal', params: { species: 'songbird', count: 7, range: 6, seed: 3 }, x: 14, z: 16 },
+      // the yard: a fence round it, the hens and their cock
+      { type: 'villageProp', params: { kind: 'fence', length: 12, seed: 2 }, x: 31, z: 9 },
+      { type: 'villageProp', params: { kind: 'fence', length: 8, seed: 4 }, x: 37, z: 13, rotation: 90 },
+      { type: 'animal', params: { species: 'chicken', count: 7, range: 4, seed: 6 }, x: 31, z: 13 },
+      // the owl on its stump by the old oak (asleep by day: fluffed into a ball)
+      { type: 'oakTree', params: { height: 11, crownRadius: 4.5, trunkRadius: 0.45, seed: 3 }, x: 10, z: 27, y: 'auto' },
+      { type: 'deadWood', params: { kind: 'stump', length: 1.1, radius: 0.32, decay: 0.5, seed: 2 }, x: 17, z: 25.5, y: 'auto' },
+      { type: 'animal', params: { species: 'owl', count: 1, aloft: 'no', perched: true, range: 2, seed: 4 }, x: 17, z: 25.5, y: 'auto' },
+      // crows and pigeons on the grass; the starlings far off
+      { type: 'animal', params: { species: 'crow', count: 4, range: 8, seed: 7 }, x: 20, z: 27 },
+      { type: 'animal', params: { species: 'pigeon', count: 5, range: 6, seed: 8 }, x: 29, z: 26 },
+      { type: 'animal', params: { species: 'starling', count: 24, aloft: 'yes', range: 20, seed: 9 }, x: 30, z: 30 },
+      // the phoenix on its pillar
+      { type: 'phoenixPerch', params: { height: 1.3, facing: 220 }, x: 18.5, z: 18, y: 'auto' },
+      { type: 'vegetation', params: { shape: 'rectangle', width: 46, depth: 34, trees: 'none', shrubs: 2, flowers: 0.3, grassTufts: 1.2, vegSeed: 6 }, x: 24, z: 18 },
+    ],
+  },
   oldWood: {
     name: 'The old wood: trees close up (each kind’s bark, moss, fungi, ivy, an ants’ trail)',
     description: 'An old mixed wood on a damp autumn afternoon, made to be walked up to (sim/treeDetail.js; PLAN3 FJ). Far off the trees are as they always were. Come within some tens of metres and each kind shows its own bark: the ancient oak’s deep furrows, the beech’s smooth silver skin with dark eyes, the birches’ white paper with its dark lenticels and curling strips, the pine’s plates turning orange up the stem, the spruce’s scales, the plane’s flaking patches; moss on the north side of every trunk (north is away from the afternoon sun) and on the boughs’ tops, lichen in crusts. Closer still, the nearest trees get what lives on them: roots flaring into the ground, bracket fungi in tiers up the old oaks and the dead snag, honey fungus at their feet, ivy winding up the beech (evergreen) and a creeper up the maple (crimson in autumn, bare in winter), moss cushions, lichen rosettes, mistletoe in the apple’s crown, resin running from the pine, a wasp nest under the old oak’s boughs, the fallen leaves at each broadleaf’s foot, and wood ants running up and down the oak in a trail with beetles on the bark (the old oak you start at). Weather › rain: the bark goes dark and shining, most on the windward side; season: the climbers’ leaves and the litter change; Graphics › Quality: how near each rung starts and how many trees get the close one. A Tree growth marker at a tree’s foot (editor) says what that tree carries.',
