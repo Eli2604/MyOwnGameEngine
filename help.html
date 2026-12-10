@@ -220,7 +220,7 @@
         <p class="lede">One page over one world: play it, edit it, and make its characters, groups, objects and stories.</p>
         <p>The bar at the top has two rows.</p>
         <ul>
-          <li><b>The top row</b>: the modules, each showing what is selected in it: 🌍 Scene, 🦴 Rig, 👥 Groups, 📦 Objects, 📖 Story. Click a module's name to go to it; click its selection (▾) to pick another scene, character, group, object or story. At the end, <b>? Help</b> opens this help on the page for where you are (<kbd data-action="help">F1</kbd> does the same).</li>
+          <li><b>The top row</b>: the modules, each showing what is selected in it: 🌍 Scene, 🦴 Rig, 👥 Groups, 📦 Objects, 📖 Story. Click a module's name to go to it; click its selection (▾) to pick another scene, character, group, object or story. At the end, <b><a href="#editor-assistant">🤖 Assistant</a></b> asks a model about what is selected, and <b>? Help</b> opens this help on the page for where you are (<kbd data-action="help">F1</kbd> does the same).</li>
           <li><b>The second row</b>: the active module's tools. The Scene's: <a href="#editor-play">▶ Play</a>, <a href="#editor-edit">✎ Edit world</a>, <a href="#editor-terrain">⛰ Terrain</a>, ◇ Patrols and <a href="#editor-movie">🎬 Movie</a>.</li>
           <li>What you pick in one module is used in the others: the Rig's character is what Edit world's <b>+ Add</b> offers first, the Story's storyline is the one ▶ Run plays.</li>
         </ul>
@@ -476,6 +476,31 @@
         <div class="links"><a href="./?mode=story">Story mode</a><a href="./showcase.html#editor-story">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">story/story.js · story/storyPage.js · story/runner.js · story/dialogue.js · story/conversationEditor.js · story/dialogueBox.js</p>
+      </article>
+      <article class="topic" id="editor-assistant">
+        <h3>🤖 The AI assistant: a local model or an MCP client in the editor</h3>
+        <p class="lede">Ask a model about what is selected (“what is this?”, “paint this wall as brick”, “place a forest here”, “make a clip of him climbing”) and let it act through the editor’s own commands: every change previewed, applied with undo.</p>
+        <h4>What it does</h4>
+        <ul>
+          <li><b>🤖 Assistant</b> (the top bar, beside ? Help) opens its pane on the right. The model sees what you have selected (the object, the Rig’s agent, the terrain) and uses the editor’s tools: read the scene, the selection, an object’s parameters, the agents, the materials, the clips, the film script, the weather, the help, a picture of the view; select, switch mode, play, pause, undo.</li>
+          <li>Its changes: place, move, delete an object, set its parameters or its material, a stroke of the Terrain brushes, a forest planted, the weather and the time of day, an agent’s kit, body or voice, a new clip, the film script. Each is first a <b>preview</b>: a cyan ghost in the view (red for what would go) and a card with what would change; <b>Apply</b> does it as one undo step (<kbd>Ctrl</kbd>+<kbd>Z</kbd> takes it back), <b>Discard</b> drops it. “Apply the model’s changes without asking” lets it apply them itself (undo still works).</li>
+          <li>Nothing leaves this machine: the pane talks to Ollama at 127.0.0.1, the bridge listens on 127.0.0.1 only.</li>
+        </ul>
+        <h4>With Ollama (a model on this machine)</h4>
+        <ul>
+          <li>Install Ollama (ollama.com) and start it; pull a model that can use tools: <code>ollama pull qwen2.5</code> (or <code>llama3.1</code>, <code>mistral-nemo</code>).</li>
+          <li>Open the pane: it lists Ollama’s models (⟳ looks again); pick one and ask. If Ollama is not running the pane says so. Served from another address than localhost? Start Ollama with <code>OLLAMA_ORIGINS</code> set to the editor’s address.</li>
+        </ul>
+        <h4>With Claude Code or another MCP client</h4>
+        <ul>
+          <li>The bridge, <code>scripts/mcp-server.mjs</code>, is an MCP server over stdio. Claude Code: <code>claude mcp add engine -- node &lt;the project&gt;/scripts/mcp-server.mjs</code>. Claude Desktop and other clients (an Ollama MCP client such as ollmcp, or Open WebUI through mcpo): <code>{"mcpServers": {"engine": {"command": "node", "args": ["&lt;the project&gt;/scripts/mcp-server.mjs"]}}}</code>.</li>
+          <li>It prints its port (5245) and a token; ask the client for <b>bridgeStatus</b> if you cannot see it (or give your own: <code>--token</code>, <code>ENGINE_MCP_TOKEN</code>). In the pane, <b>🔌 MCP bridge</b>: the port and the token, <b>Connect</b>. The client’s calls show in the pane; <b>Confirm each change</b> makes a change it asks to apply wait for your Apply.</li>
+          <li>Its resources: <code>engine://scene</code>, <code>engine://selection</code>, <code>engine://film-script</code>, <code>engine://help</code> and <code>engine://help/{topic}</code>.</li>
+        </ul>
+        <h4>Open it</h4>
+        <div class="links"><a href="./?mode=edit">Edit world</a></div>
+        <h4>Source files</h4>
+        <p class="src">editor/assistantTools.js · editor/assistantApi.js · editor/assistantPane.js · editor/assistantOllama.js · editor/assistantBridge.js · scripts/mcp-server.mjs</p>
       </article>
       <article class="topic" id="editor-keys">
         <h3>The editor's keys</h3>
