@@ -6957,7 +6957,15 @@ round's hole, a blade's slit, a torn sail drives less, torn far off then seen ne
 sail and leaves the sound ones whole, rain; furled no net, reefed a smaller one, a sheet gone it flogs, heeled
 the cloth hangs by her frame). No old test's numbers were changed.
 
-**Left**: the looks were not judged close up beyond the browser check below; the net is 8 × 8 whatever the tier
+**In the browser** (headless GPU Chrome on the laptop; `%TEMP%/claude/sails-work/cap.mjs`, shots in `shots/`):
+`?scenario=seaBattle` ready in 33–69 s, no page errors; from 70 m on high her 14 sails stepped (her sails' step
+0.2–3.7 ms as measured there, the page at 60–70 ms frames), their drawing 0.6–0.85 ms a frame (14 sheets, 1 370
+triangles); from 570 m swaying (0.2 ms, nothing stepped); from 1 800 m no nets (0.03 ms); on lowest 7 stepped, 7
+swaying, 0.16 ms. Shots: set and drawing, yards squared, holed (ten holes), torn and slit, furled, far.
+`?scenario=windowEntry` and `?scenario=dunes` ready, no page errors.
+
+**Left**: a sail's holes go with its net (furled, or far off and back: the tears come again from `s.torn`, the
+holes do not); the looks were not judged close up beyond the browser check above; the net is 8 × 8 whatever the tier
 (a slit or a tear is 2 m cells coarse); a holed sail far off shows the old shader tears, near its net's (they do
 not match hole for hole); burning shows as cells burnt away, no flame or glow on the net (the old mesh's glow is
 the far one's); spray does not wet the lower sails (rain does), wetness does not darken a net already drawn; the
