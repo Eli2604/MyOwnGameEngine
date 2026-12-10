@@ -57,6 +57,8 @@ import { routeToggleButton } from '../ui/routeToggle.js';
 import { Owned } from '../render/rendererSet.js';
 import { disposeEditorStage } from '../render/stage.js';
 import { el } from '../ui/dom.js';
+import { AnnotationsUi } from './annotationsUi.js';
+import { stripUids } from './annotations.js';
 
 const STORE = 'fireEditor.scenes';
 /** The Rig's and the Story's selections (the top bar's modules), kept in this browser. */
@@ -229,6 +231,8 @@ export class Editor {
     this.cinema = new CinemaEditing(this);
     // the Terrain mode: the ground from above, its areas, brushes and roads (editor/terrainMode.js)
     this.terrainMode = new TerrainMode(this);
+    // notes pinned in the world for you and the assistant: the 📌 Note tool, their list, their pins (editor/annotationsUi.js; TODO 43)
+    this.annotations = new AnnotationsUi(this);
     // picking in the view (a click without a drag, so orbiting still works)
     const cv = v.renderer.domElement;
     cv.addEventListener('pointerdown', (e) => {
@@ -1169,6 +1173,8 @@ export class Editor {
       const gm = (m, label, key) => el('button', { class: (this.gizmoMode ?? 'translate') === m ? 'on' : '', title: `${label} (${key})`, onclick: () => ((this.gizmoMode = m), this.placeGizmo(), this.refresh()) }, label);
       o.append(el('div', { class: 'tools gm' }, gm('translate', '✥ Move', 'W'), gm('rotate', '⟳ Turn', 'T')));
     }
+    // the notes (editor/annotationsUi.js): filtered, a click goes there
+    this.annotations?.listInto(o);
     this.buildProps();
   }
 
@@ -1417,6 +1423,8 @@ export class Editor {
   /* ---------------- selection and the gizmo ---------------- */
   clickView(e) {
     const C = this.ctx;
+    // a note's pin opened, or the 📌 Note tool's click (editor/annotationsUi.js)
+    if (!this.placing && this.annotations?.click(e)) return;
     // drawing a patrol: the click is a point of it (editor/patrolPanel.js)
     if (!this.placing && this.patrol.click(e)) return;
     // a film camera (drawn, no voxels): picked by what is drawn
@@ -1659,7 +1667,7 @@ export class Editor {
     if (!e) return;
     this.snapshot();
     // (with what is in it; its places under names of their own)
-    const c = JSON.parse(JSON.stringify(e.node));
+    const c = stripUids(JSON.parse(JSON.stringify(e.node))); // (another object: the notes stay with the first)
     const [sx, , sz] = C.scene.world.size;
     if (e.parent < 0) {
       c.x = +Math.min(sx, (c.x ?? sx / 2) + 1).toFixed(2);

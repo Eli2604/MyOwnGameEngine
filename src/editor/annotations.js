@@ -294,3 +294,36 @@ export function notesContext(list, { near = null, radius = 25, max = 8, position
   }
   return L.slice(0, max).map((n) => ({ ...noteBrief(n, pos(n)), ...(about ? { about: about(n) } : {}) }));
 }
+
+/**
+ * The ground at a point of the world as built (m): the lowest first air over solid round it, a metre
+ * each way (as editor/assistantApi.js groundY: beside a wall, the floor, not the wall's top). 0 without one.
+ */
+export function groundYOf(w, x, z) {
+  if (!w?.mat || !w.idx) return 0;
+  const col = (cx, cz) => {
+    if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return Infinity;
+    for (let y = 1; y < w.ny; y++) if (!w.mat[w.idx(cx, y, cz)] && w.mat[w.idx(cx, y - 1, cz)]) return y * w.h;
+    return Infinity;
+  };
+  const d = Math.max(1, Math.round(1 / w.h));
+  const cx = Math.floor(x / w.h), cz = Math.floor(z / w.h);
+  let g = Infinity;
+  for (const [i, k] of [[0, 0], [d, 0], [-d, 0], [0, d], [0, -d]]) g = Math.min(g, col(cx + i, cz + k));
+  return Number.isFinite(g) ? g : 0;
+}
+
+/** A pin's height in the view (m) at d m from the eye: a little larger far off, never past `max`; 0 past `range` (hidden). */
+export const PIN = { base: 0.45, per: 0.03, max: 3, range: 90 };
+export function pinSize(d, P = PIN) {
+  if (!(d < P.range)) return 0;
+  return Math.min(P.max, P.base + d * P.per);
+}
+
+/** The objects' uids taken off a copy (a duplicate is another object: notes stay with the first). */
+export function stripUids(node) {
+  if (!node || typeof node !== 'object') return node;
+  delete node.uid;
+  for (const k of node.children ?? []) stripUids(k);
+  return node;
+}
