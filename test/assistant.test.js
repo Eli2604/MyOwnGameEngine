@@ -475,6 +475,13 @@ test('the studio (PLAN3 FR): its lists are the engine’s; a scene from nothing;
   assert.equal((await api.call('exportScene', { id: 'rescue' })).scene.name, 'The rescue');
   await api.call('undo');
   assert.equal(ed.ctx.scene.name, 'Assistant test', 'undone');
+  // a scene file opened in its place (what exportScene gave)
+  const file = await api.call('exportScene');
+  await api.call('newScene', { name: 'Empty', apply: true });
+  const ls = await api.call('loadScene', { file, apply: true });
+  assert.ok(ls.applied, ls.error);
+  assert.equal(ed.ctx.scene.name, 'Assistant test');
+  assert.equal(ed.ctx.scene.objects.length, 2);
   // an agent: a copy of another, then his body from the inside out
   const n = await api.call('newAgent', { name: 'Mara', from: 'Medic', apply: true });
   assert.ok(n.applied, n.error);

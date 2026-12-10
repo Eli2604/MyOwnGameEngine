@@ -15,4 +15,165 @@ export const STAGES = {
     await tool('listSkills', { query: 'medic' });
     await shot('00-probe');
   },
+
+  /** 1. The land: a new scene, a terrain of hills, a ridge, a pond, a yard levelled for the house, a path; brushed; forests. */
+  async terrain({ tool, edit, shot, state }) {
+    await edit('newScene', { name: 'Search and rescue at the farmhouse', description: 'A farmhouse in a fold of the hills at the end of an autumn afternoon: a search-and-rescue team (a rescuer, her colleagues and their dog) built through the engine’s MCP tools from the base body up, searching the house and bringing a casualty out (PLAN3 FR; docs/showcase/rescue-team-script.md).', size: [56, 16, 56], voxel: 0.25 });
+    const area = (o) => ({ enabled: true, shape: 'ellipse', rotation: 0, mode: 'add', slope: 4, profile: 'smooth', noise: 0, surface: 'grass', moisture: null, tall: null, level: -0.2, snow: 0.3, ...o });
+    const t = await edit('placeObject', {
+      type: 'terrain', x: 28, z: 28,
+      params: {
+        width: 56, depth: 56, base: 1.5, surface: 'grass', moisture: 0.42, tall: 0.12, edge: 0, seed: 7,
+        areas: [
+          area({ name: 'The hill', x: -15, z: -15, width: 30, depth: 24, rotation: 20, height: 4.5, slope: 11, noise: 0.7 }),
+          area({ name: 'The ridge', x: 10, z: -22, width: 34, depth: 10, rotation: -8, height: 2.6, slope: 7, noise: 0.5 }),
+          area({ name: 'Rocks on the hill', x: -18, z: -17, width: 7, depth: 5, rotation: 35, height: 0.8, slope: 1.2, noise: 0.5, surface: 'rock' }),
+          area({ name: 'The pond’s shore', x: 15, z: 13, width: 14, depth: 11, height: 0, slope: 0, surface: 'mud' }),
+          area({ name: 'The pond', x: 15, z: 13, width: 11, depth: 8, height: -1.3, slope: 2.2, surface: 'water', level: -0.35 }),
+          area({ name: 'The yard', shape: 'rectangle', x: -2, z: 2, width: 17, depth: 14, height: 0, mode: 'level', slope: 3, surface: 'gravel' }),
+          area({ name: 'The track', shape: 'rectangle', x: -2, z: 18, width: 3.2, depth: 20, height: 0, slope: 1, surface: 'soil' }),
+        ],
+      },
+    });
+    state.terrain = t.id;
+    // the brush over it: the hill roughened, its foot smoothed into the yard; mud where the track meets the yard
+    await edit('paintTerrain', { tool: 'noise', points: [[10, 10], [14, 8], [18, 12]], radius: 6, strength: 0.4 });
+    await edit('paintTerrain', { tool: 'smooth', points: [[18, 22], [20, 24]], radius: 4, strength: 0.6 });
+    await edit('paintTerrain', { tool: 'paint', surface: 'mud', points: [[26, 38], [26, 40], [26, 42]], radius: 1.8 });
+    // the woods: needles on the hill, broadleaves along the ridge and by the pond
+    await edit('placeForest', { x: 9, z: 9, radius: 8, forest: 'needle' });
+    await edit('placeForest', { x: 44, z: 6, radius: 7, forest: 'broadleaf' });
+    await edit('placeForest', { x: 52, z: 46, radius: 5, forest: 'broadleaf' });
+    await edit('placeForest', { x: 6, z: 48, radius: 6, forest: 'broadleaf' });
+    await edit('setWeather', { season: 'autumn', time: 17.2, sunshine: 0.85, windSpeed: 2.5, windDir: 60, humidity: 0.6, ambient: 12 });
+    await tool('setMode', { mode: 'edit' });
+    await tool('setCamera', { position: [52, 16, 60], target: [26, 1.5, 26], fov: 45 });
+    await tool('wait', { seconds: 3 });
+    await shot('01-terrain');
+    await tool('setCamera', { position: [6, 9, 52], target: [30, 2, 22], fov: 45 });
+    await tool('wait', { seconds: 1 });
+    await shot('01-terrain-b');
+  },
+
+  /** 2. The house: a farmhouse (furnished: its furniture as bodies) on the levelled yard. */
+  async house({ tool, edit, shot, state }) {
+    const types = await tool('listObjectTypes', { query: 'house' });
+    const all = types.groups.flatMap((g) => g.types.map((t) => t.type));
+    const type = all.includes('furnishedHouse') ? 'furnishedHouse' : all[0];
+    const h = await edit('placeObject', { type, x: 26, z: 29, rotation: 0, params: { furnished: true, lamps: true } });
+    state.house = h.id;
+    await tool('describe', { id: h.id });
+    await tool('setCamera', { position: [36, 6, 46], target: [26, 2.5, 30], fov: 45 });
+    await tool('wait', { seconds: 3 });
+    await shot('02-house');
+    // as it plays (no editor's marks): the house from the track, the land from the hill
+    await tool('setMode', { mode: 'play' });
+    await tool('setCamera', { position: [33, 4.5, 47], target: [26, 2.8, 30], fov: 40 });
+    await tool('wait', { seconds: 4 });
+    await shot('02-house-play');
+    await tool('setCamera', { position: [8, 11, 8], target: [30, 1, 34], fov: 50 });
+    await tool('wait', { seconds: 2 });
+    await shot('02-land-play');
+    await STAGES.save(arguments[0]);
+  },
+
+  /** The scene kept by the client (exportScene) and opened again in a later session (loadScene). */
+  async save({ tool, fs, path, OUT, log }) {
+    const file = await tool('exportScene', { id: 'rescueTeam' }, { quiet: true });
+    fs.writeFileSync(path.join(OUT, 'scene.json'), JSON.stringify(file));
+    log('SAVED', path.join(OUT, 'scene.json'));
+  },
+  async load({ tool, edit, fs, path, OUT }) {
+    await edit('loadScene', { file: JSON.parse(fs.readFileSync(path.join(OUT, 'scene.json'), 'utf8')) });
+    await tool('setMode', { mode: 'play' });
+  },
+
+  /**
+   * 3. The body, from the simple shapes to the close rung: the base body at the far rung (its bones, then its bare
+   * skin: blocks of a few thousand triangles); the skeleton's proportions; muscle per group; fat per region; posture;
+   * the brush on the shoulders and the calves; the skin's veins, tendons, a scar; the close rung (the highest
+   * resolution) shown against the far one.
+   */
+  async body({ tool, edit, shot, state }) {
+    const lib = await tool('listAgents');
+    const base = lib.agents.find((a) => a.name === 'Medic') ? 'Medic' : lib.agents.find((a) => a.kind === 'human').name;
+    const had = lib.agents.find((a) => a.name === 'Lena');
+    if (!had) await edit('newAgent', { name: 'Lena', from: base, notes: 'Search-and-rescue team leader, a paramedic and dog handler.' });
+    await edit('designBody', { name: 'Lena', reset: true });
+    await tool('showAgent', { name: 'Lena', view: 'skeleton', detail: 'low', shot: 'threeQuarter' });
+    await shot('03-body-01-skeleton');
+    const low = await tool('showAgent', { name: 'Lena', view: 'skin', detail: 'low', shot: 'threeQuarter' });
+    state.lowTris = low.triangles;
+    await shot('03-body-02-base-far-rung');
+    // her skeleton: a tall woman's, a little longer in the leg, the shoulders of someone who carries
+    await edit('designBody', { name: 'Lena', design: 'tallWoman', bones: { shoulders: 0.94, thigh: 1.03, shin: 1.04, neck: 1.04, hand: 0.93, foot: 0.93 } });
+    await tool('showAgent', { name: 'Lena', view: 'skeleton', detail: 'high', shot: 'threeQuarter' });
+    await shot('03-body-03-skeleton-proportions');
+    // her muscle: fit, a worker's back and legs
+    await edit('designBody', { name: 'Lena', build: 0.25, definition: 0.55, muscle: { shoulders: { v: 0.35, d: 0.6 }, back: { v: 0.4, d: 0.55 }, arms: { v: 0.25, d: 0.6 }, forearms: { v: 0.3, d: 0.65 }, thighs: { v: 0.45, d: 0.6 }, calves: { v: 0.4, d: 0.7 }, glutes: { v: 0.35, d: 0.5 }, abs: { v: 0.2, d: 0.5 } } });
+    await tool('showAgent', { name: 'Lena', view: 'muscle', detail: 'high', shot: 'threeQuarter' });
+    await shot('03-body-04-muscle');
+    // her fat: lean, a woman's share at the hips and chest; posture: upright, the right arm the stronger
+    await edit('designBody', { name: 'Lena', fat: 0.21, fatRegions: { belly: 0.6, hips: 1.25, buttocks: 1.25, thighs: 1.15, chest: 2.1, arms: 0.85, face: 0.9 }, posture: { stoop: 0.05, sway: 0.1 }, asym: { armW: -0.03 } });
+    // the brush: the deltoids' caps rounded, the calves' heads drawn up (mirrored)
+    await edit('sculptBody', { name: 'Lena', strokes: [
+      { brush: 'inflate', at: 'upperArmL', side: 'left', offset: [0.02, -0.03, 0], along: [0, -0.05, 0], dabs: 4, radius: 0.035, strength: 0.25 },
+      { brush: 'inflate', at: 'shinL', side: 'back', offset: [0, -0.1, -0.02], along: [0, -0.08, 0], dabs: 4, radius: 0.03, strength: 0.25 },
+      { brush: 'smooth', at: 'chest', side: 'front', offset: [0, -0.15, 0.1], dabs: 3, along: [0.1, 0, 0], radius: 0.06, strength: 0.4 },
+    ] });
+    // the skin: veins on the forearms, tendons; a scar on her left forearm
+    await edit('designBody', { name: 'Lena', skin: { veins: 0.3, tendons: 0.35, scars: [[0.33, 1.05, 0.04, 0.36, 0.98, 0.05, 0.004]] } });
+    const high = await tool('showAgent', { name: 'Lena', view: 'skin', detail: 'high', shot: 'threeQuarter' });
+    state.highTris = high.triangles;
+    await shot('03-body-05-skin-close-rung');
+    await tool('showAgent', { name: 'Lena', view: 'skin', detail: 'high', shot: 'face' });
+    await shot('03-body-06-face-bare');
+    await tool('showAgent', { name: 'Lena', view: 'skin', detail: 'high', shot: 'hands' });
+    await shot('03-body-07-hands');
+    await tool('getAgent', { name: 'Lena' });
+  },
+
+  /** 4. Grooming, cloth, garments, kit, voice. */
+  async groom({ tool, edit, shot }) {
+    const L = await tool('listLooks');
+    void L;
+    await edit('setAgentLooks', { name: 'Lena', looks: {
+      skin: 'light', hair: 'ponytail', hairColour: '#5a3a22', beard: 'clean', age: 0.32,
+      groom: { regions: { scalp: { len: 0.34, dens: 0.92, clump: 0.38, curl: 0.22, lie: 0.7, root: '#3b2414', tip: '#7c5534' }, brows: { dens: 0.8, len: 0.008, root: '#3b2414' }, body: { dens: 0.08, len: 0.006 } } },
+      face: { fem: 1, cheekbones: 0.35, jaw: -0.25, chin: 0.1, noseWidth: -0.2, noseBridge: 0.15, eyeSize: 0.08, upperLip: 0.15, lowerLip: 0.2, browArch: 0.25, lines: 0.15, iris: '#4f7a4a', lips: '#b86a62' },
+    } });
+    await tool('showAgent', { name: 'Lena', view: 'skin', detail: 'high', shot: 'face', turn: 25 });
+    await shot('04-groom-01-face');
+    await tool('showAgent', { name: 'Lena', view: 'skin', detail: 'high', shot: 'face', turn: 120 });
+    await shot('04-groom-02-hair');
+    // the garments cut on her body: a rescue jacket in signal red over a shirt, cargo trousers, boots, gloves
+    await edit('dressAgent', { name: 'Lena', garments: [
+      { template: 'tshirt', material: 'cotton', colour: '#3c4148', layer: 0 },
+      { template: 'cargo', material: 'canvas', colour: '#2d3034', layer: 0 },
+      { template: 'jacket', material: 'nylon', colour: '#c0321e', colour2: '#e8e2cf', print: 'plain', ease: 0.08, layer: 2 },
+      { template: 'boots', material: 'leather', colour: '#2b2420' },
+      { template: 'gloves', material: 'leather', colour: '#3a332c' },
+    ] });
+    await tool('showAgent', { name: 'Lena', view: 'clothes', detail: 'high', shot: 'threeQuarter' });
+    await shot('04-groom-03-garments');
+    // her kit: no weapon; a radio, a medical pack, a rope, a torch, a helmet
+    await edit('setAgentKit', { name: 'Lena', kit: { primary: 'none', sidearm: 'none', frag: 0, smoke: 0, flash: 0, mags: 0, sideMags: 0, helmet: true, armour: 'none', medkit: 'bag', radio: 'handheld', rope: true, torch: true, pack: 'assault', water: 1.5 } }).catch(() => null);
+    await tool('getAgent', { name: 'Lena' });
+    await edit('setAgentVoice', { name: 'Lena', voice: { sex: 0.1, pitch: 1, frame: 0.92, rate: 1.05 } }).catch(() => null);
+    await tool('showAgent', { name: 'Lena', view: 'figure', detail: 'high', shot: 'threeQuarter', clip: 'idle' });
+    await shot('04-groom-04-kit');
+  },
+
+  /** 5. The rig and her skills: the skeleton moving under her (a clip), the work she can do. */
+  async rig({ tool, edit, shot }) {
+    await tool('listSkills', { query: 'medic' });
+    await tool('listSkills', { query: 'radio' });
+    await edit('setAgentSkills', { name: 'Lena', preset: { archetype: 'medic', level: 'veteran' }, add: ['medic', 'radio'] });
+    await tool('showAgent', { name: 'Lena', view: 'skeleton', detail: 'high', shot: 'full', clip: 'liftCasualty' });
+    await tool('wait', { seconds: 1.2 });
+    await shot('05-rig-01-skeleton-lift');
+    await tool('showAgent', { name: 'Lena', view: 'figure', detail: 'high', shot: 'threeQuarter', clip: 'firstAid' });
+    await tool('wait', { seconds: 1.5 });
+    await shot('05-rig-02-first-aid');
+  },
 };

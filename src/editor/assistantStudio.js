@@ -241,6 +241,18 @@ export const studioPlans = {
     if (T.weather) Object.assign(T.weather, { time: 16.5, sunshine: 0.85, rain: 0, fog: 0, windSpeed: 2 });
     return { summary: `A new scene "${a.name}": ${fresh.world.size.join(' × ')} m, voxel ${fresh.world.h} m, ${fresh.world.ground} ground`, select: null };
   },
+  async loadScene(a, T) {
+    const { readSceneFile, sceneOfFile } = await import('./sceneFile.js');
+    const read = readSceneFile(a.file);
+    const d = await sceneOfFile(read);
+    const S = T.scene;
+    const W = d.weather;
+    delete d.weather;
+    for (const k of Object.keys(S)) if (k !== 'weather') delete S[k];
+    Object.assign(S, d);
+    if (W && T.weather) Object.assign(T.weather, W);
+    return { summary: `Open the scene "${read.name ?? d.name ?? 'Untitled'}" (${this.entries(S).length} objects)`, select: null };
+  },
   async newAgent(a, T) {
     const { newAgent, normalizeAgent, AGENT_PRESETS } = await import('../ai/agents.js');
     let from = '';
