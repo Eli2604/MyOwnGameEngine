@@ -94,6 +94,9 @@ export const sluice = {
     openAt: { value: 20, min: 0, max: 3600, step: 1, label: 'Let go at (s; 0: held by its latch)' },
     latch: { value: 60, min: 1, max: 500, step: 1, label: 'Latch holds up to (kN)' },
     apron: { value: 0, min: 0, max: 40, step: 0.5, label: 'Paved yard in front of it (m; 0: none)' },
+    apronWalls: { value: 0, min: 0, max: 2, step: 0.05, label: 'Walls along the yard (m high; 0: none)' },
+    refill: { value: 0, min: 0, max: 5000, step: 50, label: 'Stream into the pond (l/s; 0: none)' },
+    reclose: { value: false, label: 'A flushing gate: shuts again when the pond is down, opens when full' },
   },
   build(p, { h }) {
     const L = p.length, W = p.width / 2, t = Math.max(0.5, h * 2), Hw = p.wallHeight, g = p.gateWidth / 2;
@@ -108,6 +111,8 @@ export const sluice = {
       { shape: 'box', min: [-L, -h, -W], max: [0, 0, W], ...stone, color: [0.5, 0.48, 0.45] },
       // a paved yard in front (the surge runs out over its flags)
       ...(p.apron > 0 ? [{ shape: 'box', min: [0, -h, -W - t - 2], max: [p.apron, 0, W + t + 2], material: 'concrete', color: [0.6, 0.58, 0.55], variation: 0.08, anchored: true }] : []),
+      // its walls either side: the surge kept to the yard
+      ...(p.apron > 0 && p.apronWalls > 0 ? [-1, 1].map((sg) => ({ shape: 'box', min: [0, 0, sg < 0 ? -W - t - 2 - 0.3 : W + t + 2], max: [p.apron, p.apronWalls, sg < 0 ? -W - t - 2 : W + t + 2 + 0.3], material: 'brick', color: [0.55, 0.35, 0.28], anchored: true })) : []),
       // the gate's posts on the wall either side (its hinge bar between them is drawn, render/waterForce.js: no
       // voxels over the water, the sheet would take them for its floor)
       { shape: 'box', min: [-t * 0.6, Hw, -g - 0.25], max: [-t * 0.6 + 0.2, Hw + 0.9, -g - 0.05], ...timber },
@@ -117,9 +122,21 @@ export const sluice = {
     const leaf = { min: [-t * 0.75, 0, -g], max: [-t * 0.75 + Math.max(h, 0.12), Hw - 0.05, g] };
     prims.push({ shape: 'box', ...leaf, material: 'wood', color: [0.36, 0.26, 0.17], variation: 0.1 });
     const hinge = [leaf.min[0] + (leaf.max[0] - leaf.min[0]) / 2, leaf.max[1], 0];
+    // the stream into the pond: a flume over its back wall
+    const spouts = [];
+    if (p.refill > 0) {
+      const fw = Math.min(2 * W - 0.4, 2.5);
+      prims.push(
+        { shape: 'box', min: [-L - t - 3, Hw - 0.05, -fw / 2 - 0.08], max: [-L, Hw + 0.02, fw / 2 + 0.08], ...timber },
+        { shape: 'box', min: [-L - t - 3, Hw, -fw / 2 - 0.08], max: [-L, Hw + 0.3, -fw / 2], ...timber },
+        { shape: 'box', min: [-L - t - 3, Hw, fw / 2], max: [-L, Hw + 0.3, fw / 2 + 0.08], ...timber },
+      );
+      spouts.push({ p: [-L + 0.25, Hw + 0.08, 0], v: [0.9, 0, 0], Q: p.refill / 1000, spread: fw * 0.9, kind: 'flume', feed: true });
+    }
     return {
       prims,
-      sluices: [{ label: 'sluice gate', p: hinge, n: [1, 0, 0], axis: [0, 0, 1], width: 2 * g, height: leaf.max[1], y0: 0, leaf, openAt: p.openAt || null, latch: p.latch * 1000, mass: 2 * g * leaf.max[1] * Math.max(h, 0.12) * 650, damping: 400, stop: 1.35, angle: 0, omega: 0 }],
+      spouts,
+      sluices: [{ label: 'sluice gate', p: hinge, n: [1, 0, 0], axis: [0, 0, 1], width: 2 * g, height: leaf.max[1], y0: 0, leaf, openAt: p.openAt || null, latch: p.latch * 1000, reclose: p.reclose ? 0.15 : 0, mass: 2 * g * leaf.max[1] * Math.max(h, 0.12) * 650, damping: 400, stop: 1.35, angle: 0, omega: 0 }],
       reservoirs: [{ min: [-L + 0.01, -W + 0.01], max: [-t - 0.01, W - 0.01], level: Math.min(p.depth, Hw - 0.1) }],
     };
   },

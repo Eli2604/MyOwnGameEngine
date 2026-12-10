@@ -392,7 +392,9 @@ function stepSpouts(sim, dt) {
   const w = sim.world;
   const now = w.time ?? 0;
   for (const S of w.spouts) {
-    if (S.on === false || (S.from != null && now < S.from) || (S.until != null && now > S.until)) {
+    // (a pond's feed: shut while its flushing gate is open, sim/waterForce.js stepSluices)
+    if (S.feed && S.sluice === undefined) S.sluice = (w.sluices ?? []).find((g) => g.owner === S.owner) ?? null;
+    if (S.on === false || (S.from != null && now < S.from) || (S.until != null && now > S.until) || (S.feed && S.sluice?.open)) {
       S.flowing = false;
       continue;
     }
@@ -512,7 +514,13 @@ function stepSluices(sim, dt) {
     S.force = hydrostatic(up, dn, b);
     if (!S.open) {
       S.moment = hingeMoment(up, H, b) - hingeMoment(dn, H, b);
-      if ((S.openAt != null && now >= S.openAt) || S.force > S.latch || S.release) release(sim, S);
+      if ((S.openAt != null && now >= S.openAt && !S.openedAt) || S.force > S.latch || S.release) release(sim, S);
+      continue;
+    }
+    // (a flushing gate: the reservoir run down, it swings shut on its own weight and its latch catches it;
+    // the pond fills again from its stream and lets it go again when the water's push beats the latch)
+    if (S.reclose && up < S.reclose && now - S.openedAt > 8 && S.angle < 0.1 && Math.abs(S.omega) < 0.2) {
+      shut(sim, S);
       continue;
     }
     // open: it swings on its top hinge. The water's push on it: the hydrostatic moment of the leaf's
@@ -534,6 +542,26 @@ function stepSluices(sim, dt) {
   }
 }
 
+/** Sluice S shut again: its leaf's planks back in the grid (where nothing else is now), the sheet laid again. */
+function shut(sim, S) {
+  const w = sim.world;
+  S.open = false;
+  S.release = false;
+  S.angle = 0;
+  S.omega = 0;
+  for (const i of S.planks ?? []) if (!w.mat[i]) w.setVoxel(i, MAT.wood, { temp: w.ambient ?? 15, variation: 0.1 });
+  S.planks = [];
+  w.listDirty = true;
+  w.geomVersion = (w.geomVersion ?? 0) + 1;
+  if (w.puddles) {
+    w.puddles.layout(w);
+    w.puddles.seenGeom = w.geomVersion;
+    w.puddles.laidT = w.time ?? 0;
+  }
+  S.shutAt = w.time ?? 0;
+  (w.events ??= []).push({ type: 'sluice', pos: S.p.slice(), time: w.time ?? 0, name: `${S.label ?? 'sluice gate'} swung shut: the latch holds it while the pond fills again` });
+}
+
 /** Let sluice S go: its leaf's voxels out of the grid (it is drawn swinging: render/waterForce.js), the sheet laid again. */
 function release(sim, S) {
   const w = sim.world;
@@ -549,7 +577,9 @@ function release(sim, S) {
         for (let x = Math.floor((L.min[0] - h / 2) / h); x <= Math.floor((L.max[0] + h / 2 - 1e-6) / h); x++) {
           if (x < 0 || z < 0 || x >= w.nx || z >= w.nz || y >= w.ny) continue;
           const i = x + w.nx * (y + w.ny * z);
-          if (w.mat[i] === MAT.wood) w.clearVoxel(i);
+          if (w.mat[i] !== MAT.wood) continue;
+          (S.planks ??= []).push(i);
+          w.clearVoxel(i);
         }
   w.listDirty = true;
   w.geomVersion = (w.geomVersion ?? 0) + 1;
