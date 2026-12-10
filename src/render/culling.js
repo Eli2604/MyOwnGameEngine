@@ -727,6 +727,7 @@ export class Culling {
     this._inv = new THREE.Matrix4();
     this._bm = new THREE.Matrix4();
     this._b3 = new THREE.Box3();
+    this.hidBudget = 30000; // voxels walked in a frame past which the batches still hidden are shown instead of looked at (~0.8 ms)
     this.boxBudget = 15000; // voxels walked in a frame past which the shown boxes wait for their turn
   }
 
@@ -935,7 +936,8 @@ export class Culling {
     const d = Math.hypot(dx, dy, dz);
     const holdB = hold * 2;
     let hid = U.run >= holdB;
-    if (d < U.near || d > far) {
+    if (d < U.near || d > far || (hid && RAY.cells > this.hidBudget)) {
+      // (too near, too far; or the frame's rays are spent: a hidden batch not looked at this frame is shown, never left hidden unseen)
       U.run = 0;
       hid = false;
     } else if (hid || ((this.frame + o.id) & 7) === 0 || (U.run > 0 && RAY.cells < this.boxBudget)) {
