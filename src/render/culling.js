@@ -581,41 +581,44 @@ const BOX_EDGES = [0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2
  * its 8 corners and `rays` rays more this time? What comes out from behind a straight edge (a ridge line, a
  * wall's end, a roof's line) shows a corner first: the box's outline as the eye sees it is convex, and a line
  * across it leaves a corner on the side it uncovers. So the corners every time; and for what is not a straight
- * edge (a window, a gap between two blocks narrower than the box) `rays` more: a third to the face towards the
- * eye's height, a third to its edges, a third into its volume, other points every time (`seq`: Halton's). Each
- * ray counts up to where it enters the box only: the box's own voxels never hide it. false as soon as one gets
- * through, or with the eye in the box.
+ * edge (a window, a gap between two blocks narrower than the box) `rays` more: two in three into its volume
+ * (evenly over what the eye sees of it: a hole a tenth of it across is found by one ray in ten), the third to
+ * the face towards the eye's height or along an edge, other points every time (`seq`: each kind its own run of
+ * Halton's points). Each ray counts up to where it enters the box only: the box's own voxels never hide it.
+ * false as soon as one gets through, or with the eye in the box.
  */
 export function boxHidden(w, eye, B, rays, seq = 0) {
   const ex = eye[0], ey = eye[1], ez = eye[2];
   if (ex >= B[0] && ex <= B[3] && ey >= B[1] && ey <= B[4] && ez >= B[2] && ez <= B[5]) return false;
   const sx = B[3] - B[0], sy = B[4] - B[1], sz = B[5] - B[2];
   for (let k = -8; k < rays; k++) {
-    const i = seq + k + 9;
-    const a = HALTON(i, 2), b = HALTON(i, 3);
     let px, py, pz;
-    const m = k < 0 ? -1 : (seq + k) % 3;
+    // (each kind counts its own points: a run of Halton's taken one in three covers a third of the box)
+    const g = seq + k, m = k < 0 ? -1 : g % 3, g3 = Math.floor(g / 3);
     if (m < 0) {
       // (a corner: the top ones first)
       const c = k + 8;
       px = c & 1 ? B[3] : B[0];
       py = c & 4 ? B[1] : B[4];
       pz = c & 2 ? B[5] : B[2];
-    } else if (m === 0) {
+    } else if (m > 0) {
+      const i = g3 * 2 + m;
+      px = B[0] + HALTON(i, 2) * sx;
+      py = B[1] + HALTON(i, 3) * sy;
+      pz = B[2] + HALTON(i, 5) * sz;
+    } else if (g3 & 1) {
       // (the face towards the eye's height: the top seen from above or level, the bottom from below)
-      px = B[0] + a * sx;
+      const i = (g3 >> 1) + 1;
+      px = B[0] + HALTON(i, 2) * sx;
       py = ey < B[1] ? B[1] : B[4];
-      pz = B[2] + b * sz;
-    } else if (m === 1) {
-      const e = (Math.floor((seq + k) / 3) % 12) * 2, c0 = BOX_EDGES[e], c1 = BOX_EDGES[e + 1];
+      pz = B[2] + HALTON(i, 3) * sz;
+    } else {
+      const i = (g3 >> 1) + 1, a = HALTON(i, 2);
+      const e = ((g3 >> 1) % 12) * 2, c0 = BOX_EDGES[e], c1 = BOX_EDGES[e + 1];
       const x0 = c0 & 1, y0 = (c0 >> 1) & 1, z0 = (c0 >> 2) & 1, x1 = c1 & 1, y1 = (c1 >> 1) & 1, z1 = (c1 >> 2) & 1;
       px = B[0] + sx * (x0 + (x1 - x0) * a);
       py = B[1] + sy * (y0 + (y1 - y0) * a);
       pz = B[2] + sz * (z0 + (z1 - z0) * a);
-    } else {
-      px = B[0] + a * sx;
-      py = B[1] + b * sy;
-      pz = B[2] + HALTON(i, 5) * sz;
     }
     // where the ray to it enters the box (the slabs)
     const dx = px - ex, dy = py - ey, dz = pz - ez;

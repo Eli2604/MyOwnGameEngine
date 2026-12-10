@@ -397,11 +397,18 @@ test("a batch of the world's surface behind the wall: its box hidden; not throug
   assert.equal(boxHidden(w, eye, [2, 0, 5, 10, 3, 9], 9, 0), false, 'the wall is in it: its own voxels never hide it');
   assert.equal(boxHidden(w, [6, 1.6, 9], box, 9, 0), false, 'the eye in it');
   assert.equal(boxHidden(walled({ x1: 8 }), eye, box, 9, 0) && boxHidden(walled({ x1: 8 }), eye, box, 9, 9), false, 'past the end of the wall');
-  // a window 1 m across: found within the looks it takes to hide it (twice the hold)
-  const win = walled({ hole: [6, 1.5, 1] });
-  let seen = false;
-  for (let s = 0; s < 6 && !seen; s++) seen = !boxHidden(win, eye, box, 9, s * 9);
-  assert.equal(seen, true, 'seen through the window');
+  // a window 1 m across, low, level or high, to either side: found within the looks it takes to hide it (twice the hold)
+  for (const [x, y] of [[6, 1.5], [6, 1], [5, 2], [4.5, 1.2], [7.5, 1.8]]) {
+    const win = walled({ hole: [x, y, 1] });
+    let seen = false;
+    for (let s = 0; s < 6 && !seen; s++) seen = !boxHidden(win, eye, box, 6, 1000 + s * 6);
+    assert.equal(seen, true, `seen through the window at ${x}, ${y}`);
+  }
+  // a window it is not seen through (over where the eye sees the box on the wall): hidden still
+  for (let s = 0; s < 6; s++) assert.equal(boxHidden(walled({ hole: [6, 3.4, 0.5] }), eye, box, 6, s * 6), true);
+  // the rays into its volume are spread over all of it (each kind of ray its own run of points)
+  const open = new World({ size: [12, 6, 12], h: 0.25 });
+  assert.equal(boxHidden(open, eye, box, 6, 0), false);
 });
 
 test("the world's batches: looked at in turns while shown, every frame once hidden; shown the frame the wall goes; only the eye's draws", () => {
