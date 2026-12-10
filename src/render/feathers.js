@@ -380,7 +380,7 @@ export function featherLayout(sp, B, L, half, contour = 1, extra = false) {
     const eyes = [[0.78 * hr, 0.25 * hr, 0.45 * hr], [-0.78 * hr, 0.25 * hr, 0.45 * hr]];
     const hRows = Math.round(3 + 2 * contour), hAround = Math.round(7 + 4 * contour);
     for (let j = 0; j < hRows; j++) {
-      const zn = lerp(0.72, -0.75, j / Math.max(1, hRows - 1));
+      const zn = lerp(0.72, -0.5, j / Math.max(1, hRows - 1)); // (not round the back's pole: a card there would stand out; the neck's rings lie there)
       for (let i = 0; i < hAround; i++) {
         const ph = ((i + (j % 2) * 0.5) / hAround) * TAU;
         const s = Math.sqrt(Math.max(0, 1 - zn * zn));
