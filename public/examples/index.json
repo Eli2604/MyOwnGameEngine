@@ -1368,6 +1368,22 @@
    "bytes": 4021
   },
   {
+   "id": "waterWorks",
+   "title": "Water works: water with weight and force (a mill race and its wheels, a bucket filling, a tipping trough, a flushing sluice into a yard, hoses)",
+   "category": "Weather, ground and water",
+   "thumbnail": "waterWorks/thumbnail.svg",
+   "scene": "waterWorks.scene.json",
+   "scenes": [
+    "waterWorks.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "A mill yard on a summer afternoon where the water does the work (sim/waterForce.js; PLAN3 FL). Along the north side a stone head race falls half a metre to an undershot wheel: the water gathers…",
+   "showcase": "waterWorks",
+   "bytes": 8562
+  },
+  {
    "id": "dunes",
    "title": "Dunes: a sandy shore in an onshore wind (sand banks, the swash, a tide line; dunes with marram, a blow-out, a path)",
    "category": "Weather, ground and water",

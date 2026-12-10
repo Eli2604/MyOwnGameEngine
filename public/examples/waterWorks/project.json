@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "waterWorks",
+ "title": "Water works: water with weight and force (a mill race and its wheels, a bucket filling, a tipping trough, a flushing sluice into a yard, hoses)",
+ "description": "A mill yard on a summer afternoon where the water does the work (sim/waterForce.js; PLAN3 FL). Along the north side a stone head race falls half a metre to an undershot wheel: the water gathers speed down it and its drag on the paddles turns the wheel; beside it an overshot wheel under a flume, turned by the weight of the water in its buckets (each fills under the flume, carries its load down and spills it near the bottom). By the pump a wooden bucket fills under the spout and gets heavier (its litres and its kilograms), a water butt under a pipe beside it; a tipping trough hangs on its axle under a pipe: when it is about half full its water outweighs its counterweight, it goes over, dumps with a splash and swings back. In the middle a stone pond fed by a flume holds 1.4 m of water behind a flushing sluice gate: when the water’s push on its leaf beats its latch (25 kN) the gate is shoved open on its hinge and the pond surges out down the walled yard: the crates float off and are carried, the car is shoved, a bucket standing in it fills over its rim, a water butt goes over. Run down, the gate swings shut, its feed is opened and the pond fills again: about every two minutes it goes again. In the south-west a hose comes on at 8 s: its jet (12 kg/s at 24 m/s, ~290 N) knocks the stacked crates along; a second one, turned on a man standing beside them from 14 to 22 s, knocks him off his feet, wet through. The flowing water is the shallow-water sheet with its own momentum (the one current: rivers, whirlpools, the sheet), every body in it dragged by its speed relative to the water.",
+ "category": "Weather, ground and water",
+ "start": {
+  "scene": "waterWorks.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "waterWorks.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "waterWorks"
+}
