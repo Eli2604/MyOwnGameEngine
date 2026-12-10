@@ -1292,7 +1292,12 @@ float fh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
       if (uPart > 1.5) c = mix(c * 0.78, uStripe, smoothstep(0.75, 0.92, v) * (top ? 0.9 : 0.5));
     } else {
       // a buzzard: brown above, its feathers edged paler; below pale, the dark wrist, the barred flight feathers, the dark trailing edge
-      if (top) c = uBase * (0.9 + 0.25 * (1.0 - 0.7 * uFx.x) * fh2(floor(vec2(vFU.x * nF * 2.0, v * 6.0))));
+      // (each feather a little its own shade: by its row and place in it, as the scallops are, not a grid of cells)
+      if (top) {
+        float rowI = v < covert ? floor(v / covert * 3.0) : 9.0;
+        float colI = v < covert ? floor(vFU.x * nF * 2.2 + rowI * 0.5) : floor(vFU.x * nF);
+        c = uBase * (0.94 + 0.12 * (1.0 - 0.7 * uFx.x) * fh2(vec2(colI, rowI)));
+      }
       else {
         c = uMane;
         float wrist = smoothstep(0.1, 0.03, length(vec2(u - 0.43, (v - 0.22) * 0.6)));
@@ -1504,7 +1509,7 @@ function buildBird(sp, coatName, size, a = null) {
     shoulder.rotation.order = 'YXZ';
     body.add(shoulder);
     const armC = B.arm * L, handC = B.hand * L;
-    const armGeo = wingPanel(aLen, (u) => 0.05 * L * (1 - u * 0.3), (u) => -armC * (1 - 0.1 * u), sgn, 5, 4, 0.02 * L);
+    const armGeo = wingPanel(aLen, (u) => 0.05 * L * (1 - u * 0.3), (u) => -armC * (1 - 0.1 * u), sgn, 8, 4, 0.02 * L);
     const armMat = featherMaterial(pl, 1, { L, span0: 0, spanK: 0.42 });
     const arm = new THREE.Mesh(armGeo, armMat);
     shoulder.add(arm);
@@ -1513,7 +1518,7 @@ function buildBird(sp, coatName, size, a = null) {
     hand.rotation.order = 'YXZ';
     shoulder.add(hand);
     const tip = B.tipK;
-    const handGeo = wingPanel(hLen, (u) => 0.035 * L * (1 - u) - u * u * handC * 0.25 * tip, (u) => -handC * (1 - 0.1 * u) * (1 - tip * u ** 2.2) - u * u * handC * 0.25 * tip, sgn, 7, 4, 0.012 * L);
+    const handGeo = wingPanel(hLen, (u) => 0.035 * L * (1 - u) - u * u * handC * 0.25 * tip, (u) => -handC * (1 - 0.1 * u) * (1 - tip * u ** 2.2) - u * u * handC * 0.25 * tip, sgn, 10, 4, 0.012 * L);
     const handMat = featherMaterial(pl, 2, { L, span0: 0.42, spanK: 0.58 });
     const handM = new THREE.Mesh(handGeo, handMat);
     hand.add(handM);

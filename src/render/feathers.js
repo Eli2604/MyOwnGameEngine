@@ -5,6 +5,7 @@ import { tiersOf } from './quality.js';
 import { patchShader } from './shaderPatch.js';
 import { windAt } from '../sim/wind.js';
 import { chillOf } from '../sim/bodyWeather.js';
+import { FUR_FRAG_COLOUR, FUR_FRAG_LIGHT, CREATURE_WX } from './furShade.js';
 
 /**
  * Feathers on the birds (PLAN3 FK): one ladder a bird by its distance and the tier
@@ -80,25 +81,44 @@ export const FEATHER_FX = {
   fluffT: 12, // s: fluffing up and down
   coldShift: 6, // °C: a bird fluffs up at ~6 °C warmer than a man feels the chill (chillOf's 14 °C)
   sleep: 0.35, // asleep: fluffed up so much more
+  splitHit: 0.8, // a hit: the barbules unhooked, the vanes split open (render: gaps between the barbs)
+  splitLand: 0.12, // a hard landing's
+  zip: 25, // s: the splits zipped up again (the barbules re-hooking as the bird moves)
+  zipPreen: 2.5, // s: as fast while it preens (drawing each feather through its beak)
 };
 
-/** A new state: ruffle 0..1+, wet 0..1, fluff 0..1, fold 0..1 (eased), the last seen. */
-export const featherState = () => ({ ruffle: 0, kick: 0, wet: 0, fluff: 0, fold: 1, air: null, hurtT: null, wind: 0, phase: Math.random() * TAU });
+/**
+ * A new state: ruffle 0..1+, wet 0..1, fluff 0..1, fold 0..1 (eased), split 0..1 (the vanes open
+ * between their barbs), the wind's way through it (wdx, wdz: in the bird's own frame, x to its left,
+ * z forward; windK 0..1 how hard), the last seen.
+ */
+export const featherState = () => ({ ruffle: 0, kick: 0, wet: 0, fluff: 0, fold: 1, split: 0, wdx: 0, wdz: 0, windK: 0, air: null, hurtT: null, wind: 0, phase: Math.random() * TAU });
 
 /**
- * One step of a bird's feathers. inp: { dt, wind (m/s where it is), air (in flight), T (°C),
- * wet (0..1: a.wx.wet), hurtT (its last hit's time), now, preen, asleep, alarm, folded, shake }.
+ * One step of a bird's feathers. inp: { dt, wind (m/s where it is), windDir ([x, z] the way it
+ * blows in the bird's own frame, unit), air (in flight), T (°C), wet (0..1: a.wx.wet), hurtT (its
+ * last hit's time), now, preen, asleep, alarm, folded, shake }.
  */
 export function featherStep(st, inp) {
   const F = FEATHER_FX;
   const dt = Math.max(0, inp.dt ?? 0);
   const wind = Math.max(0, inp.wind ?? 0);
   // force: a landing, a hit, a gust, the shake
-  if (st.air === true && inp.air === false) st.kick += F.land;
+  if (st.air === true && inp.air === false) (st.kick += F.land), (st.split = Math.min(1, (st.split ?? 0) + F.splitLand));
   st.air = !!inp.air;
   if (inp.hurtT != null && inp.hurtT !== st.hurtT) {
-    if (st.hurtT != null || (inp.now ?? 0) - inp.hurtT < 1) st.kick += F.hit;
+    if (st.hurtT != null || (inp.now ?? 0) - inp.hurtT < 1) (st.kick += F.hit), (st.split = Math.min(1, (st.split ?? 0) + F.splitHit));
     st.hurtT = inp.hurtT;
+  }
+  // the splits zip up again, fast while it preens
+  st.split = (st.split ?? 0) * Math.exp(-dt / (inp.preen ? F.zipPreen : F.zip));
+  // the wind's way through it (eased: it parts them downwind, lifts them where it gets under them)
+  const wk = clamp01(wind / F.windK) * (inp.air ? F.airSleek : 1);
+  st.windK = (st.windK ?? 0) + (wk - (st.windK ?? 0)) * Math.min(1, dt / 0.4);
+  if (inp.windDir && wind > 0.2) {
+    const e = Math.min(1, dt / 0.6);
+    st.wdx = (st.wdx ?? 0) + (inp.windDir[0] - (st.wdx ?? 0)) * e;
+    st.wdz = (st.wdz ?? 0) + (inp.windDir[1] - (st.wdz ?? 0)) * e;
   }
   if (dt > 0) {
     const rise = (wind - st.wind) / dt;
@@ -147,34 +167,37 @@ export function plumageOf(species, coatName, coat, { male = true, winter = 0 } =
     flight: mulC(base, 0.82), flightU: mixC(belly, base, 0.5), tip: mulC(base, 0.55), bars: 0, barC: stripe,
     covert: base, covertTip: null, tail: mulC(base, 0.85), tailTip: mulC(base, 0.6), outerTail: null,
     gloss: 0, fringe: 0, fringeC: mixC(base, C(0.8, 0.75, 0.62), 0.45), spots: 0, spotC: belly, streamers: 0,
-    back: base, under: belly, breast: belly, head: base, nape: mane, throat: belly,
+    back: base, under: belly, breast: belly, head: base, nape: mane, throat: belly, cheek: null,
+    // the underwing's coverts; iridescence (structural colour: iri 0..1 on its feathers, iriHue the film's
+    // hue; neckIri on the neck and nape, tailIri on the tail alone: a cock's sickles)
+    underC: mixC(belly, base, 0.5), iri: 0, iriHue: 0.6, neckIri: 0, neckHue: 0.35, tailIri: 0,
   };
   switch (coatName) {
     case 'crow':
-      Object.assign(P, { flight: base, flightU: mulC(base, 1.3), tip: base, tail: base, tailTip: base, gloss: 0.9, under: mulC(base, 1.1), breast: base, head: base, nape: base, throat: base });
+      Object.assign(P, { flight: base, flightU: mulC(base, 1.3), tip: base, tail: base, tailTip: base, gloss: 0.9, under: mulC(base, 1.1), breast: base, head: base, nape: base, throat: base, underC: mulC(base, 1.2), iri: 0.45, iriHue: 0.62 });
       break;
     case 'gull':
-      Object.assign(P, { flight: base, flightU: mixC(base, belly, 0.6), tip: stripe, spots: 1, spotC: belly, covert: base, tail: belly, tailTip: belly, back: base, under: belly, breast: belly, head: belly, nape: belly, throat: belly });
+      Object.assign(P, { flight: base, flightU: mixC(base, belly, 0.6), tip: stripe, spots: 1, spotC: belly, covert: base, tail: belly, tailTip: belly, back: base, under: belly, breast: belly, head: belly, nape: belly, throat: belly, underC: belly });
       // (its winter head: streaked grey-brown)
       if (winter > 0) P.nape = mixC(belly, C(0.42, 0.4, 0.38), 0.6 * winter);
       break;
     case 'pigeon':
-      Object.assign(P, { flight: mulC(base, 0.78), flightU: mulC(belly, 1.1), tip: stripe, covert: base, covertTip: stripe, tail: mulC(base, 0.9), tailTip: stripe, gloss: 0.35, nape: mane, head: mulC(base, 0.82) });
+      Object.assign(P, { flight: mulC(base, 0.78), flightU: mulC(belly, 1.1), tip: stripe, covert: base, covertTip: stripe, tail: mulC(base, 0.9), tailTip: stripe, gloss: 0.35, nape: mane, head: mulC(base, 0.82), underC: mulC(belly, 1.1), neckIri: 1, neckHue: 0.32 });
       break;
     case 'goldenEagle':
-      Object.assign(P, { flight: mulC(base, 0.8), flightU: mixC(base, C(0.4, 0.36, 0.3), 0.4), tip: stripe, bars: 6, barC: mulC(base, 0.55), covert: mixC(base, mane, 0.25), tail: mulC(base, 0.9), tailTip: stripe, fringe: 0.6, fringeC: mixC(base, mane, 0.6), nape: mane, head: mixC(base, mane, 0.5), breast: mulC(base, 0.9), under: mulC(base, 0.85), throat: base });
+      Object.assign(P, { flight: mulC(base, 0.8), flightU: mixC(base, C(0.4, 0.36, 0.3), 0.4), tip: stripe, bars: 6, barC: mulC(base, 0.55), covert: mixC(base, mane, 0.25), tail: mulC(base, 0.9), tailTip: stripe, fringe: 0.6, fringeC: mixC(base, mane, 0.6), nape: mane, head: mixC(base, mane, 0.5), breast: mulC(base, 0.9), under: mulC(base, 0.85), throat: base, underC: mixC(base, C(0.3, 0.24, 0.17), 0.3) });
       break;
     case 'buzzard':
-      Object.assign(P, { flight: mulC(base, 0.9), flightU: mane, tip: stripe, bars: 8, barC: mixC(stripe, mane, 0.35), covert: base, tail: mulC(base, 1.1), tailTip: stripe, fringe: 0.5, fringeC: mixC(base, mane, 0.5), breast: mixC(belly, base, 0.35), under: belly, throat: belly });
+      Object.assign(P, { flight: mulC(base, 0.9), flightU: mane, tip: stripe, bars: 8, barC: mixC(stripe, mane, 0.35), covert: base, tail: mulC(base, 1.1), tailTip: stripe, fringe: 0.5, fringeC: mixC(base, mane, 0.5), breast: mixC(belly, base, 0.35), under: belly, throat: belly, underC: mixC(mane, stripe, 0.3) });
       break;
     case 'tawnyOwl':
-      Object.assign(P, { flight: base, flightU: mane, tip: mixC(base, stripe, 0.4), bars: 7, barC: stripe, covert: base, covertTip: mane, tail: base, tailTip: mixC(base, stripe, 0.4), fringe: 0.7, fringeC: mane, breast: belly, under: mane, head: base, nape: base, throat: belly });
+      Object.assign(P, { flight: base, flightU: mane, tip: mixC(base, stripe, 0.4), bars: 7, barC: stripe, covert: base, covertTip: mane, tail: base, tailTip: mixC(base, stripe, 0.4), fringe: 0.7, fringeC: mane, breast: belly, under: mane, head: base, nape: base, throat: belly, underC: mane });
       break;
     case 'robin':
       Object.assign(P, { flight: mulC(base, 0.9), flightU: mixC(base, C(0.55, 0.5, 0.42), 0.5), tip: mulC(base, 0.6), covert: base, covertTip: mixC(base, C(0.6, 0.45, 0.25), 0.4), tail: base, tailTip: mulC(base, 0.7), fringe: 0.25, breast: belly, under: C(0.62, 0.6, 0.55), throat: belly, head: base, nape: base });
       break;
     case 'greatTit':
-      Object.assign(P, { flight: stripe, flightU: C(0.25, 0.27, 0.3), tip: mulC(stripe, 0.6), covert: mixC(stripe, base, 0.3), covertTip: C(0.82, 0.82, 0.78), tail: stripe, tailTip: mulC(stripe, 0.7), outerTail: C(0.8, 0.8, 0.76), fringe: 0.35, fringeC: C(0.6, 0.65, 0.6), breast: belly, under: belly, head: mane, nape: mane, throat: mane });
+      Object.assign(P, { flight: stripe, flightU: C(0.25, 0.27, 0.3), tip: mulC(stripe, 0.6), covert: mixC(stripe, base, 0.3), covertTip: C(0.82, 0.82, 0.78), tail: stripe, tailTip: mulC(stripe, 0.7), outerTail: C(0.8, 0.8, 0.76), fringe: 0.35, fringeC: C(0.6, 0.65, 0.6), breast: belly, under: belly, head: mane, nape: mane, throat: mane, cheek: C(0.86, 0.86, 0.82) });
       break;
     case 'chaffinch':
       if (male) Object.assign(P, { flight: stripe, flightU: C(0.2, 0.2, 0.2), tip: stripe, covert: C(0.7, 0.68, 0.62), covertTip: C(0.82, 0.8, 0.74), tail: stripe, tailTip: stripe, outerTail: C(0.8, 0.8, 0.76), fringe: 0.5, fringeC: C(0.55, 0.5, 0.3), breast: belly, under: mixC(belly, C(0.7, 0.68, 0.62), 0.4), head: mane, nape: mane, throat: belly });
@@ -185,18 +208,18 @@ export function plumageOf(species, coatName, coat, { male = true, winter = 0 } =
       }
       break;
     case 'starling':
-      Object.assign(P, { flight: mulC(base, 1.4), flightU: mulC(base, 2), tip: base, covert: base, tail: base, tailTip: base, gloss: 1, fringe: 0.8, fringeC: C(0.45, 0.36, 0.22), breast: base, under: base, head: base, nape: base, throat: base });
+      Object.assign(P, { flight: mulC(base, 1.4), flightU: mulC(base, 2), tip: base, covert: base, tail: base, tailTip: base, gloss: 1, fringe: 0.8, fringeC: C(0.45, 0.36, 0.22), breast: base, under: base, head: base, nape: base, throat: base, underC: mulC(base, 2.5), iri: 0.9, iriHue: 0.78, neckIri: 0.95, neckHue: 0.3 });
       // (the winter dress: each body feather tipped white or buff, the bill dark)
       if (winter > 0) Object.assign(P, { spots: winter, spotC: C(0.85, 0.82, 0.74) });
       break;
     case 'swallow':
-      Object.assign(P, { flight: mulC(base, 1.2), flightU: C(0.05, 0.05, 0.06), tip: base, covert: base, tail: base, tailTip: base, outerTail: null, gloss: 0.9, streamers: male ? 1 : 0.55, throat: mane, breast: belly, under: belly, head: base, nape: base });
+      Object.assign(P, { flight: mulC(base, 1.2), flightU: C(0.05, 0.05, 0.06), tip: base, covert: base, tail: base, tailTip: base, outerTail: null, gloss: 0.9, streamers: male ? 1 : 0.55, throat: mane, breast: belly, under: belly, head: base, nape: base, underC: belly, iri: 0.65, iriHue: 0.62 });
       break;
     case 'hen':
       Object.assign(P, { flight: mulC(base, 0.75), flightU: mulC(base, 0.9), tip: stripe, covert: base, tail: stripe, tailTip: stripe, fringe: 0.5, fringeC: mixC(base, C(0.75, 0.55, 0.3), 0.5), breast: mixC(base, belly, 0.4), under: belly, head: base, nape: mane, throat: base });
       break;
     case 'rooster':
-      Object.assign(P, { flight: C(0.03, 0.025, 0.02), flightU: C(0.05, 0.04, 0.03), tip: C(0.02, 0.02, 0.02), covert: base, covertTip: mane, tail: C(0.012, 0.02, 0.015), tailTip: C(0.01, 0.018, 0.012), gloss: 0.8, streamers: 1.4, back: base, breast: C(0.02, 0.02, 0.018), under: C(0.02, 0.02, 0.018), head: mane, nape: mane, throat: base });
+      Object.assign(P, { flight: C(0.03, 0.025, 0.02), flightU: C(0.05, 0.04, 0.03), tip: C(0.02, 0.02, 0.02), covert: base, covertTip: mane, tail: C(0.012, 0.02, 0.015), tailTip: C(0.01, 0.018, 0.012), gloss: 0.8, streamers: 1.4, back: base, breast: C(0.02, 0.02, 0.018), under: C(0.02, 0.02, 0.018), head: mane, nape: mane, throat: base, tailIri: 0.9, iriHue: 0.38 });
       break;
     default:
       break;
@@ -227,10 +250,14 @@ export function featherCounts(sp) {
 /**
  * The cards of a bird (in metres, in its bones' frames): its build (render/animals.js BUILDS) B, its
  * length L, half its span (to the wing tip) half; contour 0..1 (how many body feathers: the tier's).
- * Each card: { kind, bone ('arm', 'hand', 'tail', 'body'), sgn (its wing's side), x, y, z (its root),
- * yaw (spread), yawFold, pitch, len, wid, k (0..1: where in its row), rest (the body's: its frame) }.
+ * extra (the tier's `head`): the small feathers too: the lesser and median coverts over the arm and the
+ * hand's leading edge (the panel's stepped shoulder under them hidden), the underwing's coverts, the
+ * head's and the neck's contour feathers.
+ * Each card: { kind, bone ('arm', 'hand', 'tail', 'body', 'head', 'neck'), sgn (its wing's side), x, y, z
+ * (its root), yaw (spread), yawFold, pitch, roll (π: under the wing, its top facing down), len, wid, k
+ * (0..1: where in its row), region ('body', 'head', 'neck'), nrm, up, front (a contour feather's) }.
  */
-export function featherLayout(sp, B, L, half, contour = 1) {
+export function featherLayout(sp, B, L, half, contour = 1, extra = false) {
   const n = featherCounts(sp);
   const cards = [];
   const aLen = half * 0.42, hLen = half * 0.58;
@@ -251,7 +278,7 @@ export function featherLayout(sp, B, L, half, contour = 1) {
       const len = Math.min(reach, handC * (1.05 - 0.35 * tip * k * k)) * (1 + 0.15 * k * (1 - tip));
       cards.push({ kind: KIND.primary, bone: 'hand', sgn, x: sgn * u * hLen, y: 0.0015 * L * (n.p - i), z: root, yaw: -sgn * ang, yawFold: -sgn * (1.42 - 0.06 * k), pitch: 0.02, len, wid: Math.max(0.05 * handC, (hLen / n.p) * 1.9), k, notch: k > 0.55 ? (k - 0.55) / 0.45 : 0 });
       // the primary coverts over them
-      if (i % 2 === 0) cards.push({ kind: KIND.covert, bone: 'hand', sgn, x: sgn * u * hLen, y: 0.006 * L, z: zl + 0.08 * (zt - zl), yaw: -sgn * ang * 0.8, yawFold: -sgn * 1.4, pitch: 0.03, len: 0.36 * handC, wid: (hLen / n.p) * 1.25, k });
+      if (i % 2 === 0) cards.push({ kind: KIND.covert, bone: 'hand', sgn, x: sgn * u * hLen, y: 0.006 * L, z: zl + 0.08 * (zt - zl), yaw: -sgn * ang * 0.8, yawFold: -sgn * 1.4, pitch: 0.03, len: 0.36 * handC, wid: Math.min((hLen / n.p) * 1.25, 0.36 * handC * 0.55), k });
     }
     // the secondaries along the arm, pointing back; the tertials at its root over them
     for (let i = 0; i < n.s; i++) {
@@ -261,7 +288,46 @@ export function featherLayout(sp, B, L, half, contour = 1) {
       const root = zl + 0.3 * (zt - zl);
       cards.push({ kind: KIND.secondary, bone: 'arm', sgn, x: sgn * u * aLen, y: 0.0012 * L * i, z: root, yaw: -sgn * 0.04 * (1 - k), yawFold: -sgn * (1.38 + 0.04 * k), pitch: 0.02, len: (root - zt) * 1.06 + 0.03 * armC, wid: (aLen / n.s) * 2.2, k });
       // the greater coverts: a row over their roots
-      cards.push({ kind: KIND.covert, bone: 'arm', sgn, x: sgn * u * aLen, y: 0.006 * L, z: zl + 0.1 * (zt - zl), yaw: -sgn * 0.04, yawFold: -sgn * 1.4, pitch: 0.03, len: 0.36 * armC, wid: (aLen / n.s) * 1.3, k });
+      cards.push({ kind: KIND.covert, bone: 'arm', sgn, x: sgn * u * aLen, y: 0.006 * L, z: zl + 0.1 * (zt - zl), yaw: -sgn * 0.04, yawFold: -sgn * 1.4, pitch: 0.03, len: 0.36 * armC, wid: Math.min((aLen / n.s) * 1.3, 0.36 * armC * 0.55), k });
+    }
+    if (extra) {
+      // the median and lesser coverts: rows over the arm's leading part, each row on top of the one behind,
+      // smaller to the front; the marginal coverts along the hand's leading edge
+      const m = Math.max(4, Math.round(n.s * 0.6));
+      for (const [row, at, len, y] of [[0, 0.05, 0.24, 0.0085], [1, 0.0, 0.15, 0.011]])
+        for (let i = 0; i < m; i++) {
+          const k = i / (m - 1);
+          const u = 0.08 + 0.86 * (1 - k) + (row ? 0.5 / m : 0);
+          if (u > 0.99) continue;
+          const zl = leadA(u), zt = trailA(u);
+          const ln = len * armC * (1 - 0.2 * u);
+          cards.push({ kind: KIND.covert, bone: 'arm', sgn, x: sgn * u * aLen, y: y * L, z: zl + at * (zt - zl), yaw: -sgn * 0.06, yawFold: -sgn * 1.4, pitch: 0.04, len: ln, wid: Math.min((aLen / m) * 1.5, ln * 0.6), k, small: 1 + row });
+        }
+      const mh = Math.max(3, Math.round(n.p * 0.6));
+      for (let i = 0; i < mh; i++) {
+        const k = i / (mh - 1);
+        const u = 0.05 + 0.6 * k;
+        const zl = leadH(u), zt = trailH(u);
+        const ln = 0.2 * handC * (1 - 0.3 * k);
+        cards.push({ kind: KIND.covert, bone: 'hand', sgn, x: sgn * u * hLen, y: 0.009 * L, z: zl + 0.02 * (zt - zl), yaw: -sgn * 0.3 * k, yawFold: -sgn * 1.4, pitch: 0.04, len: ln, wid: Math.min((hLen / mh) * 1.2, ln * 0.6), k, small: 2 });
+      }
+      // the underwing's coverts: rows under the arm and the hand, their top facing down
+      for (let i = 0; i < m; i++) {
+        const k = i / (m - 1);
+        const u = 0.06 + 0.9 * (1 - k);
+        const zl = leadA(u), zt = trailA(u);
+        for (const [at, len] of [[0.02, 0.42], [0.0, 0.22]]) {
+          const ln = len * armC;
+          cards.push({ kind: KIND.covert, bone: 'arm', sgn, x: sgn * u * aLen, y: -0.006 * L, z: zl + at * (zt - zl), yaw: -sgn * 0.05, yawFold: -sgn * 1.4, pitch: -0.03, roll: Math.PI, len: ln, wid: Math.min((aLen / m) * 1.5, ln * 0.6), k, under: 1 });
+        }
+      }
+      for (let i = 0; i < mh; i++) {
+        const k = i / (mh - 1);
+        const u = 0.05 + 0.7 * k;
+        const zl = leadH(u), zt = trailH(u);
+        const ln = 0.32 * handC * (1 - 0.3 * k);
+        cards.push({ kind: KIND.covert, bone: 'hand', sgn, x: sgn * u * hLen, y: -0.005 * L, z: zl + 0.03 * (zt - zl), yaw: -sgn * 0.5 * k, yawFold: -sgn * 1.4, pitch: -0.03, roll: Math.PI, len: ln, wid: Math.min((hLen / mh) * 1.3, ln * 0.6), k, under: 1 });
+      }
     }
     for (let i = 0; i < n.t; i++) {
       const k = i / Math.max(1, n.t - 1);
@@ -294,7 +360,7 @@ export function featherLayout(sp, B, L, half, contour = 1) {
         const x = Math.cos(ph) * s * rx * kz, y = Math.sin(ph) * s * ry * kz, z = zn * rz;
         // (the surface's normal, about)
         const nrm = new THREE.Vector3(x / (rx * rx), y / (ry * ry), z / (rz * rz)).normalize();
-        cards.push({ kind: KIND.contour, bone: 'body', sgn: 1, x, y, z, nrm: [nrm.x, nrm.y, nrm.z], len: 0.13 * L * (1 - 0.25 * Math.abs(zn)), wid: 0.11 * L, k: j / Math.max(1, rows - 1), up: nrm.y, front: zn });
+        cards.push({ kind: KIND.contour, bone: 'body', sgn: 1, x, y, z, nrm: [nrm.x, nrm.y, nrm.z], len: 0.13 * L * (1 - 0.25 * Math.abs(zn)), wid: 0.11 * L, k: j / Math.max(1, rows - 1), up: nrm.y, front: zn, region: 'body' });
       }
     }
   // the down under them: puffs on the belly and the flanks, seen when it fluffs up or is ruffled
@@ -305,16 +371,65 @@ export function featherLayout(sp, B, L, half, contour = 1) {
     const s = Math.sqrt(1 - zn * zn);
     const x = Math.cos(ph) * s * rx * 0.92, y = Math.sin(ph) * s * ry * 0.92, z = zn * rz;
     const nrm = new THREE.Vector3(x / (rx * rx), y / (ry * ry), z / (rz * rz)).normalize();
-    cards.push({ kind: KIND.down, bone: 'body', sgn: 1, x, y, z, nrm: [nrm.x, nrm.y, nrm.z], len: 0.09 * L, wid: 0.09 * L, k: i / Math.max(1, downs - 1), up: nrm.y, front: zn });
+    cards.push({ kind: KIND.down, bone: 'body', sgn: 1, x, y, z, nrm: [nrm.x, nrm.y, nrm.z], len: 0.09 * L, wid: 0.09 * L, k: i / Math.max(1, downs - 1), up: nrm.y, front: zn, region: 'body' });
+  }
+  if (extra && contour > 0) {
+    // the head's small feathers: rows over its egg (render/animals.js buildBird: hr × 0.95, 1, 1.15), pointing
+    // back, none over the eyes or the beak's root
+    const hr = (B.head ?? 0.07) * L, hx = hr * 0.95, hy = hr, hz = hr * 1.15;
+    const eyes = [[0.78 * hr, 0.25 * hr, 0.45 * hr], [-0.78 * hr, 0.25 * hr, 0.45 * hr]];
+    const hRows = Math.round(3 + 2 * contour), hAround = Math.round(7 + 4 * contour);
+    for (let j = 0; j < hRows; j++) {
+      const zn = lerp(0.72, -0.75, j / Math.max(1, hRows - 1));
+      for (let i = 0; i < hAround; i++) {
+        const ph = ((i + (j % 2) * 0.5) / hAround) * TAU;
+        const s = Math.sqrt(Math.max(0, 1 - zn * zn));
+        const x = Math.cos(ph) * s * hx, y = Math.sin(ph) * s * hy, z = zn * hz;
+        if (eyes.some((e) => Math.hypot(x - e[0], y - e[1], z - e[2]) < 0.42 * hr)) continue;
+        if (zn > 0.55 && y < 0.25 * hr) continue;
+        const nrm = new THREE.Vector3(x / (hx * hx), y / (hy * hy), z / (hz * hz)).normalize();
+        cards.push({ kind: KIND.contour, bone: 'head', sgn: 1, x, y, z, nrm: [nrm.x, nrm.y, nrm.z], len: 0.55 * hr, wid: 0.48 * hr, k: j / Math.max(1, hRows - 1), up: nrm.y, front: zn, side: Math.abs(nrm.x), region: 'head' });
+      }
+    }
+    // the neck: two rings between the head and the breast (the neck's frame), pointing back and out
+    const nAround = Math.round(7 + 3 * contour);
+    for (let j = 0; j < 2; j++)
+      for (let i = 0; i < nAround; i++) {
+        const ph = ((i + j * 0.5) / nAround) * TAU;
+        const r = (0.075 - 0.012 * j) * L;
+        const x = Math.cos(ph) * r, y = Math.sin(ph) * r * 0.95 + 0.02 * L * j, z = 0.03 * L * j;
+        const nrm = new THREE.Vector3(Math.cos(ph), Math.sin(ph), 0.25).normalize();
+        cards.push({ kind: KIND.contour, bone: 'neck', sgn: 1, x, y, z, nrm: [nrm.x, nrm.y, nrm.z], len: 0.1 * L, wid: 0.075 * L, k: j, up: nrm.y, front: 0.8, region: 'neck' });
+      }
   }
   return cards;
 }
 
 /**
- * The colours of a card: { top, under, tip (rgb), bars, mode (0 tip, 1 fringe, 2 spot), gloss, tipAt }.
+ * The colours of a card: { top, under, tip (rgb), bars, mode (0 tip, 1 fringe, 2 spot), gloss, tipAt,
+ * iri (0..1: structural colour, a thin film's), hue (its film's), trans (0..1: light through the vane) }.
  * pl: plumageOf's.
  */
 export function cardColours(pl, card) {
+  const K = baseColours(pl, card);
+  const P = pl.feathers;
+  // iridescence: the whole bird's (a starling's, a crow's, a swallow's), the neck's (a pigeon's: the neck,
+  // the nape and the breast's top), the tail's (a cock's sickles); little under the wing, none on the down
+  let iri = P.iri ?? 0, hue = P.iriHue ?? 0.6;
+  if (card.kind === KIND.down) iri = 0;
+  else if (card.under) iri *= 0.3;
+  if (card.kind === KIND.tail && P.tailIri) iri = Math.max(iri, P.tailIri);
+  const neck = card.region === 'neck' || (card.region === 'body' && (card.front ?? 0) > 0.45 && (card.up ?? 0) > -0.35) || (card.region === 'head' && (card.front ?? 0) < -0.3);
+  if (neck && P.neckIri) (iri = Math.max(iri * 0.5, P.neckIri)), (hue = P.neckHue ?? hue);
+  K.iri = clamp01(iri);
+  K.hue = hue;
+  K.trans = TRANS[card.kind] * (card.region === 'head' || card.region === 'neck' ? 0.6 : 1);
+  return K;
+}
+/** Light through a vane by its kind (primary, secondary, tertial, covert, tail, contour, down): thin flight feathers most. */
+const TRANS = [1, 1, 0.9, 0.6, 0.85, 0.3, 0.15];
+
+function baseColours(pl, card) {
   const P = pl.feathers;
   switch (card.kind) {
     case KIND.primary:
@@ -322,33 +437,49 @@ export function cardColours(pl, card) {
     case KIND.secondary:
     case KIND.tertial:
       return { top: card.kind === KIND.tertial ? mixC(P.flight, P.covert, 0.5) : P.flight, under: P.flightU, tip: P.tip, bars: P.bars, barC: P.barC, mode: P.fringe ? 1 : 0, gloss: P.gloss, tipAt: 0.85, spotC: P.spotC, fringeC: P.fringeC };
-    case KIND.covert:
-      return { top: P.covert, under: P.flightU, tip: P.covertTip ?? P.covert, bars: 0, barC: P.barC, mode: P.fringe ? 1 : 0, gloss: P.gloss, tipAt: P.covertTip ? 0.72 : 1, spotC: P.spotC, fringeC: P.fringeC };
+    case KIND.covert: {
+      // (under the wing: its coverts' own colour, the side seen from below; the small ones over the arm plain)
+      if (card.under) {
+        const u = P.underC ?? P.flightU;
+        return { top: u, under: mulC(u, 0.9), tip: u, bars: 0, barC: P.barC, mode: P.fringe ? 1 : 0, gloss: P.gloss * 0.5, tipAt: 1, spotC: P.spotC, fringeC: P.fringeC };
+      }
+      const small = card.small ? mixC(P.covert, P.back, 0.3) : P.covert;
+      return { top: small, under: P.flightU, tip: card.small ? small : P.covertTip ?? P.covert, bars: 0, barC: P.barC, mode: P.fringe ? 1 : 0, gloss: P.gloss, tipAt: card.small ? 1 : P.covertTip ? 0.72 : 1, spotC: P.spotC, fringeC: P.fringeC };
+    }
     case KIND.tail: {
       const outer = P.outerTail && card.outer > 0.8;
       return { top: outer ? P.outerTail : P.tail, under: outer ? P.outerTail : mixC(P.tail, P.flightU, 0.4), tip: P.tailTip, bars: P.bars ? Math.round(P.bars * 0.8) : 0, barC: P.barC, mode: P.fringe ? 1 : 0, gloss: P.gloss, tipAt: 0.82, spotC: P.spotC, fringeC: P.fringeC };
     }
     default: {
-      // the body: the back above, the breast in front below, the belly; the nape and the throat at the front
       const up = card.up ?? 0, front = card.front ?? 0;
-      let c = mixC(front > 0.2 ? P.breast : P.under, P.back, clamp01((up + 0.15) / 0.6));
-      // (the nape on top at the front, the throat under it: not the breast between)
-      if (front > 0.45 && up > 0.45) c = mixC(c, P.nape, clamp01((front - 0.45) / 0.25) * clamp01((up - 0.45) / 0.3));
-      else if (front > 0.55 && up < -0.1) c = mixC(c, P.throat, clamp01((front - 0.55) / 0.2));
+      let c;
+      if (card.region === 'head') {
+        // the head: its crown and nape above and behind, the throat and the face below in front; a tit's white cheek
+        c = mixC(P.throat, P.head, clamp01((up + 0.05) / 0.4 + clamp01(-front) * 0.8));
+        if (front < -0.4 && up > 0) c = mixC(c, P.nape, 0.5);
+        if (P.cheek && (card.side ?? 0) > 0.55 && up > -0.35 && up < 0.3 && front > -0.45) c = P.cheek;
+      } else if (card.region === 'neck') c = mixC(P.throat, P.nape, clamp01((up + 0.2) / 0.5));
+      else {
+        // the body: the back above, the breast in front below, the belly; the nape and the throat at the front
+        c = mixC(front > 0.2 ? P.breast : P.under, P.back, clamp01((up + 0.15) / 0.6));
+        // (the nape on top at the front, the throat under it: not the breast between)
+        if (front > 0.45 && up > 0.45) c = mixC(c, P.nape, clamp01((front - 0.45) / 0.25) * clamp01((up - 0.45) / 0.3));
+        else if (front > 0.55 && up < -0.1) c = mixC(c, P.throat, clamp01((front - 0.55) / 0.2));
+      }
       if (card.kind === KIND.down) c = mixC(c, C(0.45, 0.43, 0.4), 0.3);
-      const spot = P.spots > 0 && card.kind === KIND.contour;
-      return { top: c, under: mulC(c, 0.8), tip: spot ? P.spotC : mulC(c, 0.85), bars: P.bars && up < 0 ? Math.round(P.bars * 0.5) : 0, barC: P.barC, mode: spot ? 2 : P.fringe ? 1 : 0, gloss: P.gloss * (card.kind === KIND.down ? 0 : 1), tipAt: 0.75, spotC: P.spotC, fringeC: P.fringeC };
+      const spot = P.spots > 0 && card.kind === KIND.contour && card.region !== 'head';
+      return { top: c, under: mulC(c, 0.8), tip: spot ? P.spotC : mulC(c, 0.85), bars: P.bars && up < 0 && card.region === 'body' ? Math.round(P.bars * 0.5) : 0, barC: P.barC, mode: spot ? 2 : P.fringe ? 1 : 0, gloss: P.gloss * (card.kind === KIND.down ? 0 : 1), tipAt: 0.75, spotC: P.spotC, fringeC: P.fringeC };
     }
   }
 }
 
-/* ───────────────────────── the cards drawn ───────────────────────── */
+/* ───────────────────────── the feathers drawn ───────────────────────── */
 
-/** A card: x across (-½..½), along -z from its root (0..1), 2 × 6 quads (it bends along). */
+/** A card: x across (-½..½), along -z from its root (0..1), 4 × 5 quads (its vane arched across, bent along). */
 function cardGeometry() {
   const g = new THREE.BufferGeometry();
   const pos = [], uv = [], nrm = [], idx = [];
-  const NA = 2, NL = 6;
+  const NA = 4, NL = 5;
   for (let j = 0; j <= NL; j++)
     for (let i = 0; i <= NA; i++) {
       pos.push(i / NA - 0.5, 0, -j / NL);
@@ -368,70 +499,143 @@ function cardGeometry() {
   return g;
 }
 
-/** The feather cards' material: the outline, the shaft and barbs, its colours, wet clumps, the ruffle's flutter. */
-function cardMaterial(U) {
-  const m = matUnique('organic', { color: 0xffffff, rough: 0.8, metal: 0, vary: 0, maps: false, side: THREE.DoubleSide });
-  patchShader(m, 'feathers:card', (sh) => {
-    Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', `#include <common>
-attribute vec4 aTop, aUnder, aTip, aMisc, aState;
+/*
+ * The feather's shader, shared by its colour and its shadow (GLSL). Per card: aTop (rgb, kind), aUnder (rgb,
+ * bars), aTip (rgb, mode × 2 + gloss), aMisc (notch, tipAt, hue × 16 + iri, seed), aState (wet, ruffle, the
+ * barbs drawn 0..1, split), aMore (rim, light through it, -, shell 0..1).
+ */
+const VERT_DECL = `attribute vec4 aTop, aUnder, aTip, aMisc, aState, aMore;
 uniform float uTime;
 varying vec2 vCu;
-varying vec4 vTop, vUnder, vTip, vMisc, vState;`)
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-vCu = uv; vTop = aTop; vUnder = aUnder; vTip = aTip; vMisc = aMisc; vState = aState;
+varying vec4 vTop, vUnder, vTip, vMisc, vState, vMore;
+varying float vWr;
+// (its vane arched across, x, and bent down along, y: by its kind)
+vec2 featherCamber(float k) { return k > 5.5 ? vec2(0.0) : k > 4.5 ? vec2(0.2, 0.08) : k > 3.5 ? vec2(0.08, 0.03) : k > 2.5 ? vec2(0.14, 0.05) : vec2(0.1, 0.05); }`;
+/** In begin_vertex: the arch and the bend, a contour feather's lift and flutter, wet narrower and drooping. */
+const VERT_BEGIN = `vCu = uv; vTop = aTop; vUnder = aUnder; vTip = aTip; vMisc = aMisc; vState = aState; vMore = aMore;
 {
-  float s = uv.y, sd = aMisc.w;
-  float wet = aState.x, ruf = aState.y;
-  // (a contour feather's lift and flutter, a flight feather's flex; wet: narrower, drooping)
+  float fk = floor(aTop.w + 0.5);
+  mat3 fim = mat3(instanceMatrix);
+  vWr = length(fim[0]) / max(1e-6, length(fim[1]));
+  vec2 cb = featherCamber(fk);
+  float s = uv.y, sd = aMisc.w, wet = aState.x, ruf = aState.y;
+  transformed.y += cb.x * vWr * (1.0 - 4.0 * position.x * position.x) * (1.0 - 0.5 * wet) - cb.y * s * s;
   float fl = sin(uTime * (6.0 + 5.0 * sd) + sd * 40.0 + s * 3.0) * 0.6 + sin(uTime * 13.0 + sd * 17.0) * 0.4;
   transformed.y += s * s * (ruf * (0.12 + 0.18 * fl) - 0.05 * wet);
   transformed.x *= 1.0 - 0.3 * wet * s;
   transformed.x += s * s * ruf * 0.08 * fl;
-}`);
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>
-uniform float uTime;
+}`;
+/** After beginnormal_vertex (the colour's only): the arched, bent vane's normal. */
+const VERT_NORMAL = `{
+  float nk = floor(aTop.w + 0.5);
+  mat3 nim = mat3(instanceMatrix);
+  float nwr = length(nim[0]) / max(1e-6, length(nim[1]));
+  vec2 ncb = featherCamber(nk);
+  objectNormal = normalize(vec3(8.0 * ncb.x * nwr * position.x, 1.0, 2.0 * ncb.y * position.z));
+}`;
+/** The view's own axes of the card (the colour's: the barbs' direction for the highlight). */
+const VERT_AXES = `vFAx = normalize((modelViewMatrix * (instanceMatrix * vec4(1.0, 0.0, 0.0, 0.0))).xyz);
+vFAl = normalize((modelViewMatrix * (instanceMatrix * vec4(0.0, 0.0, -1.0, 0.0))).xyz);`;
+
+const FRAG_DECL = `uniform float uTime;
 varying vec2 vCu;
-varying vec4 vTop, vUnder, vTip, vMisc, vState;
-float fhC(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-float fWet = vState.x;
-{
+varying vec4 vTop, vUnder, vTip, vMisc, vState, vMore;
+varying float vWr;
+float fH1(float x) { return fract(sin(x * 127.1 + 0.37) * 43758.5453); }
+/*
+ * The feather's shape: its kind's outline, its barbs (lines leaving the rachis slanting to the tip, about
+ * 45°, curving tipward at the edge) hooked by their barbules into a closed vane, split open here and there
+ * (more where ruffled, struck), the tips standing apart at the edge, a contour feather's root loose down,
+ * the down all loose strands, wet barbs stuck into clumps; a shell (the nearest birds': as the fur's) only the
+ * barbs' own strands. Discards what is not feather. Out: an (0 the rachis .. 1 the vane's edge), tf (across a
+ * barb: 0.5 its middle), dk (the barbs drawn, 0..1: by the bird's distance and the barbs' size on screen).
+ */
+float featherCut(out float an, out float tf, out float dk) {
   float kind = floor(vTop.w + 0.5);
-  float s = vCu.y;
-  float a = vCu.x * 2.0 - 1.0;
-  float sd = vMisc.w;
-  bool flight = kind < 4.5;
-  // the outline: a flight feather's long vane, narrow in front of its shaft (the leading vane), its tip
-  // rounded; a primary's outer ones notched (the emargination: its fingers); a contour feather's
-  // rounded fan; down, a puff of loose barbs
+  float s = vCu.y, a = vCu.x * 2.0 - 1.0, sd = vMisc.w;
+  float wet = vState.x, ruf = clamp(vState.y, 0.0, 1.5), det = vState.z, split = vState.w, shell = vMore.w;
   float hw;
   if (kind > 5.5) {
-    float r = length(vec2(a, (s - 0.5) * 2.0));
-    float strand = fhC(floor(vec2(atan(a, s - 0.5) * 9.0, sd * 50.0)));
-    if (r > 0.55 + 0.45 * strand) discard;
-    hw = 1.0;
-  } else if (kind > 4.5 || (kind > 2.5 && kind < 3.5)) {
-    // (a contour feather's or a covert's: broad, rounded, the covert longer and more pointed)
-    hw = sqrt(max(0.0, s * (1.0 - s) * 4.0)) * (kind < 3.5 ? 1.0 - 0.35 * s * s : 0.85 + 0.15 * s);
-    if (abs(a) > hw) discard;
+    // the down: loose barbs from its root, no barbules to hook them, curling
+    vec2 p = vec2(a, s * 1.15 + 0.05);
+    float r = length(p);
+    float th = atan(p.x, p.y) + 0.35 * r * sin(r * 11.0 + sd * 31.0);
+    float q = th * 11.0 / 3.14159 + sd * 7.0;
+    float ln = 0.62 + 0.38 * fH1(floor(q) + sd * 13.0);
+    tf = fract(q);
+    an = r / ln;
+    dk = det;
+    if (r > ln || abs(tf - 0.5) > mix(0.25, 0.07, clamp(an, 0.0, 1.0)) + (1.0 - det) * 0.22) discard;
+    return 1.0;
+  }
+  if (kind > 4.5) {
+    // a contour feather: broad and rounded
+    hw = sqrt(max(0.0, s * (1.0 - s) * 4.0)) * (0.8 + 0.2 * s);
+  } else if (kind > 3.5) {
+    // a tail feather: long, the vanes near even, its tip rounded
+    hw = (a < 0.0 ? 0.78 : 1.0) * smoothstep(0.0, 0.08, s) * sqrt(max(0.0, 1.0 - pow(max(0.0, s - 0.8) / 0.2, 2.0)));
+    if (s < 0.04) hw = 0.07;
+  } else if (kind > 2.5) {
+    // a covert: shorter, rounded, even
+    hw = smoothstep(0.0, 0.16, s) * sqrt(max(0.0, 1.0 - pow(max(0.0, s - 0.5) / 0.5, 2.0)));
   } else {
-    float lead = a < 0.0 ? 0.62 - 0.25 * vMisc.x : 1.0;
-    float notch = 1.0 - vMisc.x * 0.45 * smoothstep(0.45, 0.7, s);
-    hw = lead * notch * smoothstep(0.0, 0.1, s) * sqrt(max(0.0, 1.0 - pow(max(0.0, s - 0.78) / 0.22, 2.0)));
-    if (s < 0.05) hw = 0.08;
-    if (abs(a) > hw) discard;
+    // a flight feather: the leading vane narrow, an outer primary's emarginated (stepped in at half its
+    // length: the finger), its trailing vane notched too; its tip rounded; the bare quill at its root
+    float nt = vMisc.x;
+    float lead = a < 0.0 ? (0.6 - 0.2 * nt) * (1.0 - 0.5 * nt * smoothstep(0.4, 0.48, s)) : 1.0 - 0.38 * nt * smoothstep(0.5, 0.6, s);
+    hw = lead * smoothstep(0.0, 0.1, s) * sqrt(max(0.0, 1.0 - pow(max(0.0, s - 0.78) / 0.22, 2.0)));
+    if (s < 0.05) hw = 0.07;
   }
-  // wet: the barbs stuck together into strands (gaps between them, more the wetter); the down plastered
-  float an = abs(a) / max(hw, 0.05);
-  if (fWet > 0.05 && kind < 6.5) {
-    float cl = fract(s * (flight ? 7.0 : 5.0) - an * 0.9 + sd * 3.0);
-    if (an > 0.18 && cl > 1.0 - 0.42 * fWet * smoothstep(0.1, 0.6, an)) discard;
+  an = abs(a) / max(hw, 0.02);
+  float nb = kind < 2.5 ? 90.0 : kind < 3.5 ? 46.0 : kind < 4.5 ? 80.0 : 30.0;
+  float t = nb * (s - abs(a) * 0.55 * vWr * (1.0 + 0.4 * an));
+  float id = floor(t);
+  tf = fract(t);
+  float side = a < 0.0 ? 1.0 : 0.0;
+  dk = det * (1.0 - smoothstep(0.35, 0.8, fwidth(t)));
+  // each barb ends at its own length: the edge frayed close up
+  if (abs(a) > hw * (1.0 - 0.08 * dk * fH1(id * 1.37 + side * 91.0 + sd * 53.0))) discard;
+  // wet: the barbs stuck in clumps, the vane open between them (a few to a vane: seen at any range)
+  if (wet > 0.05 && an > 0.15) {
+    float nc = kind < 2.5 ? 8.0 : kind < 4.5 ? 6.0 : 4.0;
+    if (fract(s * nc - an * 0.9 + sd * 3.0) > 1.0 - 0.45 * wet * smoothstep(0.15, 0.7, an)) discard;
   }
-  // the barbs (slanting out to the tip), the shaft
-  float barb = 0.86 + 0.14 * smoothstep(0.0, 0.35, fract(s * (flight ? 46.0 : 24.0) - an * 2.2 + sd * 7.0));
+  float bd = abs(tf - 0.5) * 2.0;
+  if (dk > 0.01) {
+    float sp = fH1(id * 3.1 + side * 17.0 + sd * 71.0);
+    float open = sp < 0.03 + 0.22 * ruf * ruf + 0.45 * split ? smoothstep(0.2 + 0.6 * fH1(id + sd * 5.0), 1.0, an) : 0.0;
+    float loose = kind > 4.5 ? smoothstep(0.34, 0.1, s) : smoothstep(0.14, 0.03, s) * 0.7;
+    float gap = max(max(smoothstep(0.88, 1.0, an) * 0.5, open * 0.7), loose * 0.6 * smoothstep(0.15, 0.6, an));
+    gap = max(gap, wet * 0.3 * smoothstep(0.3, 0.9, an));
+    if (shell > 0.0) {
+      gap = max(gap, 0.5 + 0.3 * shell);
+      if (fH1(id * 7.7 + floor(s * 9.0) * 3.3 + sd * 11.0 + shell * 5.0) < 0.35 + 0.4 * shell) discard;
+    }
+    if (bd > 1.0 - gap * dk) discard;
+  } else if (shell > 0.0) discard;
+  return hw;
+}`;
+
+/** The colour's own: the light's chunks (render/furShade.js) read these, set per fragment, not uniforms. */
+const FRAG_COLOUR_DECL = `uniform vec3 uCoatWx;
+varying vec3 vFAx, vFAl;
+vec2 uFurWx;
+vec4 uFurKK;
+float uFurRime = 0.0;
+vec3 vFurTan;
+float vFurUp;
+float furGloss = 1.0;
+float furOut = 1.0;
+vec3 fFilm;
+float fTransK, fIriK, fRimK;`;
+
+/** After color_fragment: the feather's colours, its rachis and barbs, light through it, its film; wet and snow (render/furShade.js). */
+const FRAG_COLOUR = `{
+  float an, tf, dk;
+  float hw = featherCut(an, tf, dk);
+  float kind = floor(vTop.w + 0.5);
+  float s = vCu.y, a = vCu.x * 2.0 - 1.0, sd = vMisc.w;
+  float wet = vState.x;
   vec3 c = gl_FrontFacing ? vTop.rgb : vUnder.rgb;
   // bars across it (an owl's, a buzzard's, the barred tail)
   if (vUnder.w > 0.5) c = mix(c, c * 0.42, step(0.62, fract(s * vUnder.w + 0.2)) * 0.8 * step(0.12, s));
@@ -442,38 +646,118 @@ float fWet = vState.x;
   c = mix(c, vTip.rgb, smoothstep(tipAt, min(1.0, tipAt + 0.08), s) * (mode > 1.5 ? 0.0 : 1.0));
   if (mode > 0.5 && mode < 1.5) c = mix(c, vec3(dot(c, vec3(0.3)) * 1.6 + 0.04), 0.35 * smoothstep(0.75, 0.97, an) * smoothstep(0.2, 0.5, s));
   if (mode > 1.5) c = mix(c, vTip.rgb, smoothstep(0.22, 0.12, length(vec2(an * 0.6, s - 0.8))));
-  // the shaft, paler; the barbs; the down at a contour feather's root, greyer
-  float shaft = smoothstep(0.07, 0.0, abs(a)) * step(0.02, s);
-  c = mix(c, c * 1.25 + 0.01, shaft * (kind < 5.5 ? 0.35 : 0.15));
+  // the rachis: paler, stout on a flight feather and narrowing to the tip, fine on a body feather
+  float rw = (kind < 4.5 ? 0.07 : 0.04) * (1.0 - 0.7 * s);
+  float shaft = kind > 5.5 ? 0.0 : smoothstep(rw, rw * 0.4, abs(a)) * step(0.02, s);
+  c = mix(c, c * 1.3 + 0.03, shaft * (kind < 4.5 ? 0.45 : 0.2));
+  // a contour feather's downy root, greyer
   if (kind > 4.5 && kind < 5.5) c = mix(c, vec3(0.5, 0.48, 0.45) * 0.5 + c * 0.5, smoothstep(0.35, 0.0, s) * 0.6);
-  c *= barb;
-  // wet: darker
-  c *= 1.0 - 0.5 * fWet;
-  // a crow's, a starling's sheen: blue to purple to green by how the light falls (the barbules)
-  if (gloss > 0.05) {
-    vec3 V = normalize(vViewPosition);
-    float f = 1.0 - abs(dot(normalize(vNormal), V));
-    c += gloss * f * 0.06 * vec3(0.35 + 0.3 * sin(f * 9.0 + sd), 0.4 + 0.3 * sin(f * 9.0 + 2.1), 0.8);
-  }
+  // the barbs: far, faint streaks; close, each a strand rounded across, the vane darker between them
+  float prof = 1.0 - pow(abs(tf - 0.5) * 2.0, 2.0);
+  c *= mix(0.9 + 0.1 * smoothstep(0.0, 0.35, tf), 0.76 + 0.3 * prof, dk);
+  float lum = dot(c, vec3(0.3, 0.59, 0.11));
+  // light through it (thin vanes glow against the sun; dark, melanin-laden feathers far less; the shaft none)
+  fTransK = vMore.y * (1.0 - 0.85 * shaft) * (0.2 + 0.8 * smoothstep(0.015, 0.25, lum)) * (1.0 - 0.5 * wet);
+  // structural colour: a thin film's by the angle it is seen at (a starling's purple and green, a pigeon's neck)
+  vec3 fV = normalize(vViewPosition);
+  float ct = abs(dot(normalize(vNormal), fV));
+  fFilm = 0.5 + 0.5 * cos(6.2832 * (ct * 1.4 + floor(vMisc.z) / 16.0 + vec3(0.0, 0.33, 0.67)));
+  fIriK = fract(vMisc.z) * (1.0 - shaft) * (1.0 - 0.5 * wet);
+  c = mix(c, c * 0.65 + fFilm * 0.04, fIriK * 0.5);
+  fRimK = vMore.x;
+  // the barb's way (the anisotropic highlight's, render/furShade.js), along the rachis on it, a down's strand radial
+  vFurTan = kind > 5.5 ? normalize(vFAx * a + vFAl * (s + 0.05)) : normalize(mix(normalize(sign(a + 1e-4) * vFAx + vFAl * 1.1 * (1.0 + 0.4 * an)), vFAl, shaft));
+  vFurUp = inverseTransformDirection(normalize(vNormal), viewMatrix).y;
+  uFurWx = vec2(wet, clamp(uCoatWx.y, 0.0, 1.0));
+  uFurKK = vec4(70.0, 0.06 + 0.12 * gloss + 0.12 * fIriK, 0.1, 0.3);
+  furOut = 1.0 - 0.5 * shaft;
   diffuseColor.rgb = c;
-}`)
+}`;
+
+/** After lights_fragment_end (after the fur's highlight and scatter): light through the vane, the film's shine, a small bird's rim. */
+const FRAG_LIGHT = `
+#if NUM_DIR_LIGHTS > 0
+{
+  vec3 tV = normalize(vViewPosition);
+  vec3 tc = diffuseColor.rgb * (0.55 + 1.6 * diffuseColor.rgb);
+  for (int ti = 0; ti < NUM_DIR_LIGHTS; ti++) {
+    vec3 tL = directionalLights[ti].direction;
+    // (the sun on the far side of the vane: through it, most when looking into the light)
+    float back = clamp(-dot(normal, tL), 0.0, 1.0);
+    float fwd = pow(clamp(dot(-tL, tV), 0.0, 1.0), 3.0);
+    reflectedLight.directDiffuse += directionalLights[ti].color * tc * fTransK * (0.75 * back + 0.6 * fwd * back);
+    if (fIriK > 0.01) {
+      vec3 tH = normalize(tL + tV);
+      float nh = clamp(dot(normal, tH), 0.0, 1.0);
+      reflectedLight.directSpecular += directionalLights[ti].color * fFilm * fIriK * (0.22 * pow(nh, 6.0) + 0.05) * clamp(dot(normal, tL), 0.0, 1.0);
+    }
+  }
+}
+#endif
+{
+  // a small bird: a faint rim of the sky's light round it (read against the grass)
+  float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0);
+  reflectedLight.indirectDiffuse += fRimK * rim * diffuseColor.rgb * 1.5;
+}`;
+
+/** The feather cards' material: shaped, shaded and lit as above (render/materials.js; the fur's light, render/furShade.js). */
+function cardMaterial(U) {
+  const m = matUnique('organic', { color: 0xffffff, rough: 0.8, metal: 0, vary: 0, maps: false, side: THREE.DoubleSide });
+  patchShader(m, 'feathers:card', (sh) => {
+    Object.assign(sh.uniforms, U, { uCoatWx: CREATURE_WX });
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>\n${VERT_DECL}\nvarying vec3 vFAx, vFAl;`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${VERT_NORMAL}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_BEGIN}\n${VERT_AXES}`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\n${FRAG_DECL}\n${FRAG_COLOUR_DECL}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${FRAG_COLOUR}\n${FUR_FRAG_COLOUR}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-roughnessFactor = mix(0.82 - 0.35 * fract(vTip.w / 2.0) * 2.0, 0.32, fWet);`);
+roughnessFactor = mix(0.78 - 0.4 * fract(vTip.w / 2.0) * 2.0, 0.28, vState.x);`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${FUR_FRAG_LIGHT}\n${FRAG_LIGHT}`);
   });
-  m.customProgramCacheKey = () => 'feather-card-v1';
+  m.customProgramCacheKey = () => 'feather-card-v2';
   return m;
 }
 
-const PER = 260; // cards a bird at most (a big one at the full contour)
-const _m = new THREE.Matrix4(), _f = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
-const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3(), _a = new THREE.Vector3(), _z = new THREE.Vector3(), _b = new THREE.Matrix4();
+/** Its shadow: the same shape (the outline, the splits, the wet clumps; the shells cast none). */
+function cardDepthMaterial(U) {
+  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+  patchShader(m, 'feathers:depth', (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${VERT_DECL}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${VERT_BEGIN}`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_DECL}`).replace(
+      '#include <clipping_planes_fragment>',
+      `#include <clipping_planes_fragment>
+if (vMore.w > 0.0) discard;
+{ float an, tf, dk; featherCut(an, tf, dk); }`,
+    );
+  });
+  m.customProgramCacheKey = () => 'feather-depth-v2';
+  return m;
+}
+/** The feathers' shader chunks (for the tests: what each material is patched with). */
+export const FEATHER_GLSL = { VERT_DECL, VERT_BEGIN, VERT_NORMAL, FRAG_DECL, FRAG_COLOUR, FRAG_LIGHT };
+
+/** Cards a bird at most (a big one at the full contour, with its small feathers: coverts, the head's, the neck's). */
+export const MAX_CARDS = 400;
+/** The shells' reach over a contour feather (× the bird's length). */
+const SHELL_H = 0.012;
+/** How much each kind lifts with the ruffle (the flight feathers little). */
+const RUF = [0.25, 0.25, 0.25, 0.6, 0.25, 1, 1];
+const _m = new THREE.Matrix4(), _t = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
+const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3(), _a = new THREE.Vector3(), _z = new THREE.Vector3(), _b = new THREE.Matrix4(), _v = new THREE.Vector3();
 const _wind = {};
-const _x1 = new THREE.Vector3(1, 0, 0);
+const _x1 = new THREE.Vector3(1, 0, 0), _y1 = new THREE.Vector3(0, 1, 0);
+const BODY_BONES = new Set(['body', 'head', 'neck']);
+
+/** The instances a tier's pool holds: its birds' cards and the nearest ones' shells. */
+export const featherCap = (T) => Math.max(1, T?.birds ?? 0) * MAX_CARDS + (T?.near ?? 0) * (T?.shells ?? 0) * 220;
 
 /**
- * The feathers drawn: the pool of cards (one instanced draw) and the panel's state (uFx) on each bird
- * by its rung. Built by render/animals.js AnimalRenderer; update(world, figs, eye, dt, t, sim) after
- * the birds are posed.
+ * The feathers drawn: the pool of cards (one instanced draw, its shadow on high and ultra) and the panel's
+ * state (uFx) on each bird by its rung. Built by render/animals.js AnimalRenderer; update(world, figs, eye,
+ * dt, t, sim) after the birds are posed.
  */
 export class FeatherRenderer {
   constructor(parent) {
@@ -483,33 +767,36 @@ export class FeatherRenderer {
     this.U = { uTime: { value: 0 } };
     this.geo = cardGeometry();
     this.material = cardMaterial(this.U);
+    this.depth = cardDepthMaterial(this.U);
     this.mesh = null;
-    this.slots = []; // the bird in each slot of PER cards
-    this.stats = { birds: 0, cards: 0, shaded: 0, ms: 0 };
-    this.alloc(this.T.birds);
+    this.slots = []; // each card bird in its place in the pool: { F, off, key, shells }
+    this.stats = { birds: 0, cards: 0, shells: 0, near: 0, shaded: 0, ms: 0 };
+    this.alloc(featherCap(this.T));
   }
   /** The tier (render/quality.js TIER_SECTIONS.feathers). */
   setTier(name) {
     if (!FEATHER_DRAW[name]) return;
     this.tier = name;
     this.T = FEATHER_DRAW[name];
-    if ((this.mesh?.userData.cap ?? 0) < this.T.birds * PER) this.alloc(this.T.birds);
+    if ((this.mesh?.userData.cap ?? 0) < featherCap(this.T)) this.alloc(featherCap(this.T));
+    this.mesh.castShadow = !!this.T.shadows;
     this.slots.length = 0;
   }
-  alloc(birds) {
-    const cap = Math.max(1, birds) * PER;
+  alloc(cap) {
     if (this.mesh) {
       this.parent.remove(this.mesh);
       this.mesh.dispose?.();
     }
     const geo = this.geo.clone();
     const at = (name) => geo.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage));
-    for (const k of ['aTop', 'aUnder', 'aTip', 'aMisc', 'aState']) at(k);
+    for (const k of ['aTop', 'aUnder', 'aTip', 'aMisc', 'aState', 'aMore']) at(k);
     const mesh = new THREE.InstancedMesh(geo, this.material, cap);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.count = 0;
     mesh.name = 'feathers';
-    mesh.castShadow = false;
+    // (each feather's own shadow on the tiers that have it: the same shape, render: cardDepthMaterial)
+    mesh.customDepthMaterial = this.depth;
+    mesh.castShadow = !!this.T.shadows;
     mesh.receiveShadow = true;
     mesh.userData.cap = cap;
     cullDynamic(mesh, { pad: 0.05 });
@@ -518,33 +805,39 @@ export class FeatherRenderer {
     this.slots.length = 0;
   }
 
-  /** The cards and plumage of a bird F (built once, kept on it). */
+  /** The cards and plumage of a bird F (built once for the tier's contour and small feathers, kept on it). */
   cardsOf(F, a) {
-    if (F.featherCards && F.featherCards.contour === this.T.contour) return F.featherCards;
-    const cards = featherLayout(F.species, F.B, F.L, F.half, this.T.contour).slice(0, PER);
+    const key = `${this.T.contour}|${this.T.head ? 1 : 0}`;
+    if (F.featherCards && F.featherCards.key === key) return F.featherCards;
+    const cards = featherLayout(F.species, F.B, F.L, F.half, this.T.contour, !!this.T.head).slice(0, MAX_CARDS);
     const pl = F.plumage ?? plumageOf(F.species, F.coat, F.pl ?? {}, { male: maleOf(a) });
     for (const c of cards) c.col = cardColours(pl, c);
-    F.featherCards = { cards, contour: this.T.contour };
+    // (the shells: over the body's, the head's and the neck's feathers and the down)
+    const shell = [];
+    cards.forEach((c, i) => (c.kind === KIND.contour || c.kind === KIND.down) && shell.push(i));
+    F.featherCards = { cards, key, contour: this.T.contour, shell };
     return F.featherCards;
   }
 
-  /** Write a bird's colours into its slot. */
-  paint(slot, F, a) {
-    const { cards } = this.cardsOf(F, a);
+  /** Write a bird's colours into the pool from off: its cards, then its shells (shells deep). */
+  paint(off, F, lay, shells) {
     const g = this.mesh.geometry;
-    const A = { top: g.attributes.aTop.array, under: g.attributes.aUnder.array, tip: g.attributes.aTip.array, misc: g.attributes.aMisc.array };
-    for (let i = 0; i < PER; i++) {
-      const o = (slot * PER + i) * 4;
-      const c = cards[i];
-      if (!c) continue;
+    const A = { top: g.attributes.aTop.array, under: g.attributes.aUnder.array, tip: g.attributes.aTip.array, misc: g.attributes.aMisc.array, more: g.attributes.aMore.array };
+    const rim = clamp01((0.32 - F.L) / 0.2);
+    const put = (o, c, i, shell) => {
       const K = c.col;
-      A.top.set([K.top[0], K.top[1], K.top[2], c.kind], o);
-      A.under.set([K.under[0], K.under[1], K.under[2], K.bars ?? 0], o);
+      A.top.set([K.top[0], K.top[1], K.top[2], c.kind], o * 4);
+      A.under.set([K.under[0], K.under[1], K.under[2], K.bars ?? 0], o * 4);
       // (mode × 2 + gloss: the fringe, a spot; the sheen)
-      A.tip.set([K.tip[0], K.tip[1], K.tip[2], (K.mode ?? 0) * 2 + Math.min(0.99, K.gloss ?? 0)], o);
-      A.misc.set([c.notch ?? 0, K.tipAt ?? 0.8, 0, (Math.sin(i * 12.9898 + slot * 78.233) * 43758.5453) % 1], o);
-    }
-    for (const k of ['aTop', 'aUnder', 'aTip', 'aMisc']) g.attributes[k].needsUpdate = true;
+      A.tip.set([K.tip[0], K.tip[1], K.tip[2], (K.mode ?? 0) * 2 + Math.min(0.99, K.gloss ?? 0)], o * 4);
+      // (the film: its hue × 16 + how much)
+      A.misc.set([c.notch ?? 0, K.tipAt ?? 0.8, Math.floor((K.hue ?? 0) * 16) + Math.min(0.99, K.iri ?? 0), Math.abs(Math.sin(i * 12.9898 + 78.233) * 43758.5453) % 1], o * 4);
+      A.more.set([rim, K.trans ?? 0.5, 0, shell], o * 4);
+    };
+    lay.cards.forEach((c, i) => put(off + i, c, i, 0));
+    let o = off + lay.cards.length;
+    for (let s = 1; s <= shells; s++) for (const i of lay.shell) put(o++, lay.cards[i], i, s / shells);
+    for (const k of ['aTop', 'aUnder', 'aTip', 'aMisc', 'aMore']) g.attributes[k].needsUpdate = true;
   }
 
   /**
@@ -566,55 +859,85 @@ export class FeatherRenderer {
       const rung = featherRung(d, F.L, T);
       if (rung < 2) {
         const st = (F.feather ??= featherState());
-        const w = sim || world ? windAt(sim ?? { world, weather: W }, a.p[0], a.p[1] + 0.5, a.p[2], _wind, { gusts: true }).speed : 0;
-        featherStep(st, { dt, wind: w, air: !!a.air, T: airT, wet: a.wx?.wet ?? 0, hurtT: a.hurtT ?? null, now, preen: a.anim === 'preen', asleep: !!a.asleep, alarm: a.anim === 'alert' || (a.air && a.flight?.kind === 'wheel'), folded: (F.wings?.[0]?.mats?.[0]?.userData?.U?.uFold?.value ?? 1) > 0.5, shake: (a.wx?.shake ?? 0) > 0 });
+        let w = 0, dir = null;
+        if (sim || world) {
+          const o = windAt(sim ?? { world, weather: W }, a.p[0], a.p[1] + 0.5, a.p[2], _wind, { gusts: true });
+          w = o.speed;
+          // (the wind's way in the bird's own frame: x to its left, z forward)
+          if (w > 0.2) {
+            _v.set(o.vx, 0, o.vz).applyQuaternion(_q2.copy(F.root.quaternion).invert());
+            const h = Math.hypot(_v.x, _v.z) || 1;
+            dir = [_v.x / h, _v.z / h];
+          }
+        }
+        featherStep(st, { dt, wind: w, windDir: dir, air: !!a.air, T: airT, wet: a.wx?.wet ?? 0, hurtT: a.hurtT ?? null, now, preen: a.anim === 'preen', asleep: !!a.asleep, alarm: a.anim === 'alert' || (a.air && a.flight?.kind === 'wheel'), folded: (F.wings?.[0]?.mats?.[0]?.userData?.U?.uFold?.value ?? 1) > 0.5, shake: (a.wx?.shake ?? 0) > 0 });
         birds.push({ a, F, d, L: F.L });
       }
       this.fx(F, rung, F.feather);
     }
-    // the card birds: the nearest within reach
+    // the card birds: the nearest within reach; the nearest few of them with their barbs and shells
     const pick = pickCardBirds(birds, T);
     const keep = new Set(pick.map((e) => e.F));
     for (const e of birds) if (!keep.has(e.F)) this.fx(e.F, 1, e.F.feather);
-    let n = 0;
-    const cap = this.mesh.userData.cap / PER;
-    pick.length = Math.min(pick.length, cap);
+    const cap = this.mesh.userData.cap;
     const S = this.mesh.geometry.attributes.aState.array;
     const M = this.mesh.instanceMatrix.array;
-    pick.forEach((e, slot) => {
-      const { F, a } = e;
-      if (this.slots[slot] !== F || F.featherCards?.contour !== T.contour) {
-        this.slots[slot] = F;
-        this.paint(slot, F, a);
+    let off = 0, nCards = 0, nShells = 0, nNear = 0, done = 0;
+    for (let k = 0; k < pick.length; k++) {
+      const { F, a, d } = pick[k];
+      const lay = this.cardsOf(F, a);
+      const det = barbDetail(k, d, F.L, T);
+      const shells = det > 0 ? T.shells ?? 0 : 0;
+      const n = lay.cards.length, ns = shells * lay.shell.length;
+      if (off + n + ns > cap) break;
+      const sl = this.slots[k];
+      if (!sl || sl.F !== F || sl.off !== off || sl.key !== lay.key || sl.shells !== shells) {
+        this.slots[k] = { F, off, key: lay.key, shells };
+        this.paint(off, F, lay, shells);
       }
       this.fx(F, 0, F.feather);
       F.root.updateMatrixWorld(true);
-      const cards = F.featherCards.cards;
       const st = F.feather;
       const fr = this.frames(F);
-      for (let i = 0; i < PER; i++) {
-        const o = slot * PER + i;
-        const c = cards[i];
-        if (!c || !this.cardMatrix(F, c, st, _m, fr)) {
-          _m.makeScale(0, 0, 0);
-        }
-        _m.toArray(M, o * 16);
+      const split = st.split ?? 0;
+      const state = (o, c) => {
         S[o * 4] = st.wet;
-        S[o * 4 + 1] = c ? st.ruffle * (c.kind === KIND.contour || c.kind === KIND.down ? 1 : c.kind === KIND.covert ? 0.6 : 0.25) : 0;
-        S[o * 4 + 2] = 0;
-        S[o * 4 + 3] = 0;
+        S[o * 4 + 1] = st.ruffle * RUF[c.kind];
+        S[o * 4 + 2] = det;
+        S[o * 4 + 3] = split;
+      };
+      for (let i = 0; i < n; i++) {
+        const c = lay.cards[i];
+        if (!this.cardMatrix(F, c, st, _m, fr)) _m.makeScale(0, 0, 0);
+        _m.toArray(M, (off + i) * 16);
+        state(off + i, c);
       }
-      n = (slot + 1) * PER;
-    });
-    this.slots.length = pick.length;
-    this.mesh.count = n;
-    if (n > 0) {
+      // the shells: each a copy of its card lifted along its normal (the fur's way: render/furGroom.js)
+      let o = off + n;
+      for (let sh = 1; sh <= shells; sh++)
+        for (const i of lay.shell) {
+          const c = lay.cards[i];
+          _m.fromArray(M, (off + i) * 16).multiply(_t.makeTranslation(0, (SHELL_H * F.L * sh) / shells / c.len, 0));
+          _m.toArray(M, o * 16);
+          state(o++, c);
+        }
+      off = o;
+      nCards += n;
+      nShells += ns;
+      if (det > 0) nNear++;
+      done = k + 1;
+    }
+    this.slots.length = done;
+    this.mesh.count = off;
+    if (off > 0) {
       this.mesh.instanceMatrix.needsUpdate = true;
       this.mesh.geometry.attributes.aState.needsUpdate = true;
     }
-    this.mesh.visible = n > 0;
-    this.stats.birds = pick.length;
-    this.stats.cards = pick.reduce((s, e) => s + e.F.featherCards.cards.length, 0);
+    this.mesh.visible = off > 0;
+    this.stats.birds = done;
+    this.stats.cards = nCards;
+    this.stats.shells = nShells;
+    this.stats.near = nNear;
     this.stats.shaded = birds.length;
     this.stats.ms = (typeof performance !== 'undefined' ? performance.now() : 0) - t0;
     return this.stats;
@@ -636,7 +959,8 @@ export class FeatherRenderer {
   /**
    * A card's matrix in the world now (its bone's frame, the fold, the spread, the lift), into out; false: not
    * drawn. Its matrix in its bone's frame is kept (c.lm) while what shapes it (the fold, the spread, the arm's
-   * and hand's scale, the fluff, the ruffle, the wet: a key in steps of 1/40) stays: a frame is then one product.
+   * and hand's scale, the fluff, the ruffle, the wet, the wind's way: a key in steps) stays: a frame is then one
+   * product.
    */
   cardMatrix(F, c, st, out, frames = null) {
     const fr = frames ?? this.frames(F);
@@ -647,7 +971,11 @@ export class FeatherRenderer {
     if (c.bone === 'arm') (frame = fr.shoulder[c.sgn > 0 ? 0 : 1]), (key = q40(fold) + 64 * q40(w.arm.scale.x) + 4096 * q40(w.arm.scale.z));
     else if (c.bone === 'hand') (frame = fr.hand[c.sgn > 0 ? 0 : 1]), (key = q40(fold) + 64 * q40(w.handM.scale.z));
     else if (c.bone === 'tail') (frame = fr.tail), (key = q40(fold) + 64 * q40(F.tail.scale.x));
-    else (frame = fr.body), (key = q40(st.fluff) + 64 * q40(st.ruffle) + 4096 * q40(st.wet));
+    else {
+      frame = fr[c.bone] ?? fr.body;
+      const wa = (Math.round(Math.atan2(st.wdz ?? 0, st.wdx ?? 0) / (TAU / 16)) + 16) % 16;
+      key = q40(st.fluff) + 64 * q40(st.ruffle) + 4096 * q40(st.wet) + 262144 * (wa + 16 * Math.round((st.windK ?? 0) * 10));
+    }
     if (!frame) return false;
     if (c.lk !== key) {
       c.lk = key;
@@ -658,9 +986,9 @@ export class FeatherRenderer {
     return true;
   }
 
-  /** The frames of a bird's bones in the world now: its shoulders, its hands, the tail (unscaled), the body. */
+  /** The frames of a bird's bones in the world now: its shoulders, its hands, the tail (unscaled), the body, the head, the neck. */
   frames(F) {
-    const f = (F.featherFrames ??= { shoulder: [new THREE.Matrix4(), new THREE.Matrix4()], hand: [new THREE.Matrix4(), new THREE.Matrix4()], tail: new THREE.Matrix4(), body: new THREE.Matrix4() });
+    const f = (F.featherFrames ??= { shoulder: [new THREE.Matrix4(), new THREE.Matrix4()], hand: [new THREE.Matrix4(), new THREE.Matrix4()], tail: new THREE.Matrix4(), body: new THREE.Matrix4(), head: new THREE.Matrix4(), neck: new THREE.Matrix4() });
     F.wings.forEach((w, k) => {
       f.shoulder[k].copy(w.shoulder.matrixWorld);
       f.hand[k].copy(w.hand.matrixWorld);
@@ -668,6 +996,8 @@ export class FeatherRenderer {
     _b.compose(F.tail.position, F.tail.quaternion, _s.set(1, 1, 1));
     f.tail.multiplyMatrices(F.body.matrixWorld, _b);
     f.body.copy(F.body.matrixWorld);
+    f.head.copy((F.head ?? F.body).matrixWorld);
+    f.neck.copy((F.neck ?? F.body).matrixWorld);
     return f;
   }
 
@@ -679,10 +1009,12 @@ export class FeatherRenderer {
       // points back then), their roots drawn together, the primaries stacked under the tertials
       if (c.bone === 'arm') _p.set(c.x * w.arm.scale.x, c.y, c.z * w.arm.scale.z);
       else _p.set(c.x * (1 - 0.8 * fold), c.y, c.z * w.handM.scale.z);
-      _e.set(c.pitch + (c.kind === KIND.covert ? 0.02 : 0), lerp(c.yaw, c.yawFold, fold), 0, 'YXZ');
+      _e.set(c.pitch + (c.kind === KIND.covert ? 0.02 : 0), lerp(c.yaw, c.yawFold, fold), c.roll ?? 0, 'YXZ');
       _q.setFromEuler(_e);
       const shorter = c.kind === KIND.primary ? 1 - 0.22 * fold : 1;
       _s.set(c.wid * (1 - 0.3 * fold), c.len * shorter, c.len * shorter);
+      // (the underwing's coverts tucked away folded)
+      if (c.under && fold > 0.7) return false;
     } else if (c.bone === 'tail') {
       const spread = F.tail.scale.x;
       _p.set(c.x * spread, c.y, c.z);
@@ -690,9 +1022,10 @@ export class FeatherRenderer {
       _q.setFromEuler(_e);
       _s.set(c.wid, c.len, c.len);
     } else {
-      // the body: tangent to it, pointing back; lifted by the fluff and the ruffle (the down under them, seen
-      // when they lift)
-      const grow = 1 + 0.14 * st.fluff;
+      // the body, the head, the neck: tangent to it, pointing back; lifted by the fluff and the ruffle (the down
+      // under them, seen when they lift); the wind lifts the feathers it gets under (blowing from their tips to
+      // their roots) and lays them over downwind
+      const grow = c.bone === 'body' ? 1 + 0.14 * st.fluff : 1 + 0.08 * st.fluff;
       _p.set(c.x * grow, c.y * grow, c.z * grow);
       if (!c.q0) {
         _n.fromArray(c.nrm);
@@ -702,12 +1035,19 @@ export class FeatherRenderer {
         _a.crossVectors(_n, _z).normalize();
         _b.makeBasis(_a, _n, _z);
         c.q0 = new THREE.Quaternion().setFromRotationMatrix(_b);
+        c.tipDir = [-_z.x, -_z.y, -_z.z];
+        c.sideDir = [_a.x, _a.y, _a.z];
       }
       _n.fromArray(c.nrm);
       const down = c.kind === KIND.down;
-      const lift = down ? 0.9 : 0.1 + 0.55 * st.fluff + 0.35 * st.ruffle * (0.5 + 0.5 * Math.sin(c.k * 17 + c.x * 300)) - 0.08 * st.wet;
-      _q.setFromAxisAngle(_x1, lift).premultiply(c.q0);
-      const show = down ? Math.min(1, 0.6 * st.ruffle + 0.3 * st.fluff) * (1 - 0.6 * st.wet) : 1;
+      const wk = st.windK ?? 0;
+      const under = wk > 0.01 ? Math.max(0, -((st.wdx ?? 0) * c.tipDir[0] + (st.wdz ?? 0) * c.tipDir[2])) : 0;
+      const lean = wk > 0.01 ? -((st.wdx ?? 0) * c.sideDir[0] + (st.wdz ?? 0) * c.sideDir[2]) * 0.6 * wk : 0;
+      const kickR = Math.max(0, st.ruffle - 0.7 * wk);
+      const rnd = 0.5 + 0.5 * Math.sin(c.k * 17 + c.x * 300 + c.y * 170);
+      const lift = down ? 0.9 : 0.1 + 0.55 * st.fluff + 0.35 * kickR * rnd + wk * (0.08 + 0.8 * under) * (0.6 + 0.4 * rnd) * (1 - 0.6 * st.wet) - 0.08 * st.wet;
+      _q.setFromAxisAngle(_x1, lift).premultiply(_q2.setFromAxisAngle(_y1, lean)).premultiply(c.q0);
+      const show = down ? Math.min(1, 0.6 * st.ruffle + 0.3 * st.fluff + 0.4 * wk * under) * (1 - 0.6 * st.wet) : 1;
       if (show <= 0.05) return false;
       _s.set(c.wid * show, c.len * show, c.len * show);
       _p.addScaledVector(_n, down ? -0.02 * F.L : 0.004 * F.L);
@@ -715,6 +1055,16 @@ export class FeatherRenderer {
     out.compose(_p, _q, _s);
     return true;
   }
+}
+
+/**
+ * How much of its barbs a card bird gets drawn (0..1): the nearest `near` of them (k: its place, nearest
+ * first) within `barbs` m × √ its length, faded over the last 30 %.
+ */
+export function barbDetail(k, d, L, T) {
+  if (!T || !(T.barbs > 0) || k >= (T.near ?? 0)) return 0;
+  const reach = T.barbs * Math.sqrt(Math.max(0.05, L));
+  return d < reach ? clamp01((reach - d) / (0.3 * reach)) : 0;
 }
 
 /** A bird's feather materials (its merged one, or each part's). */
