@@ -7,7 +7,7 @@ import { MAT } from '../sim/materials.js';
 import { AB } from '../sim/activity.js';
 import { meshChunk, expandMesh, snapToGround, sampleMargin, SAMPLE_MARGIN_Y, GROUND_RAMP } from './mesher.js';
 import { meshPool } from './meshPool.js';
-import { PBR_LAYERS, PBR_OF_MAT, PBR_BASE_LINEAR, PBR, injectPBR, pbrWant } from './pbr.js';
+import { PBR_LAYERS, PBR_OF_MAT, PBR_BASE_LINEAR, PBR, injectPBR, pbrWant, TINT_OF_MAT } from './pbr.js';
 import { canopyOf, floorLayer } from './forestFloor.js';
 import { RoadIceLayer, ROAD_ICE_UNIFORMS, ROAD_ICE_HEAD, ROAD_ICE_BODY } from './roadIce.js';
 import { SNOW_BED_LAYER } from './snow.js';
@@ -20,7 +20,7 @@ const KEPT = ['world', 'cdim', 'chunks', 'bdim', 'batches', 'groundTop', 'floor'
 const BATCH = 2; // chunks a side drawn as one mesh (2×2×2: 8 chunks a draw call)
 const GROUND = new Set(['soil', 'grass', 'sand', 'wetSand', 'gravel', 'cobbles', 'rock', 'waterEdge', 'moss']);
 const SHARP_OF_MAT = Float32Array.from(PBR_OF_MAT, (k) => PBR_LAYERS[k].sharp);
-const TINT_W = Float32Array.from(PBR_OF_MAT, (k) => PBR_LAYERS[k].tintWeight);
+const TINT_W = TINT_OF_MAT;
 const GROUND_MAT = Uint8Array.from(PBR_OF_MAT, (k) => (GROUND.has(PBR_LAYERS[k].name) ? 1 : 0));
 // the ground whose terraces of voxel steps are laid onto a smooth height field (render/mesher.js groundOf):
 // earth, grass, sand, shingle; not rock (an outcrop keeps its shape) nor cobbles (a laid paving)

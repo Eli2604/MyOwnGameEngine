@@ -175,7 +175,10 @@ const OF_SIM = {
   shingles: 'shingles', rubber: 'concrete', plastic: 'plaster', foam: 'plaster', fabric: 'cloth', paper: 'plaster', pages: 'plaster', books: 'cloth',
   wax: 'plaster', beeswax: 'plaster', wick: 'cloth', gasoline: 'glass', propane: 'glass', water: 'glass', charcoal: 'char', ash: 'ash',
   ashlar: 'stoneAshlar', beachSand: 'sand', hillRock: 'rock', cotton: 'cloth', polyester: 'cloth', brass: 'steel', sandstone: 'stoneAshlar',
-  pitch: 'char', mud: 'waterEdge', tephra: 'ash', liion: 'steel', butane: 'glass', forgeCoal: 'char',
+  // (tephra, a volcano's ash and cinders: loose stones laid on the ground's smooth field, dark by its own colour (TINT_OF_SIM);
+  // as the fire's soft grey ash it was not ground, its voxels' terraces stood as pale flat slabs round the volcanic
+  // area's cone: PLAN3 FO)
+  pitch: 'char', mud: 'waterEdge', tephra: 'gravel', liion: 'steel', butane: 'glass', forgeCoal: 'char',
   // (the Terrain editor's grounds, PLAN3 CW)
   whiteSand: 'sand', blackSand: 'wetSand', desertSand: 'sand', pebbles: 'gravel', // (pebbles: loose, not the laid cobbles' courses)
   coral: 'stoneRubble', seaweed: 'algae', kelp: 'algae',
@@ -218,6 +221,10 @@ export function pbrMacro(u, v, tile) {
 
 /** The layer name of a simulation material (by its name). */
 export const pbrOfMaterial = (name) => OF_SIM[name] ?? 'plaster';
+/** How much a material's own colour shows through its layer's texture, where it is not its layer's (PBR_LAYERS tintWeight). */
+export const TINT_OF_SIM = { tephra: 0.85 };
+/** The tint weight of every simulation material id. */
+export const TINT_OF_MAT = Float32Array.from(MATERIALS, (m) => TINT_OF_SIM[m.name] ?? PBR_LAYERS[PBR[pbrOfMaterial(m.name)]].tintWeight);
 /** The layer of every simulation material id. */
 export const PBR_OF_MAT = Uint8Array.from(MATERIALS, (m) => PBR[pbrOfMaterial(m.name)]);
 
