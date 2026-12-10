@@ -237,7 +237,8 @@ function nestGeometry() {
     const rad = 0.6 * Math.pow(Math.sin(Math.PI * (0.06 + 0.9 * Math.pow(t, 0.85))), 0.75) + 0.018 * Math.sin(t * 44);
     pts.push(new THREE.Vector2(Math.max(0.03, rad), -t * 1.5));
   }
-  const g = new THREE.LatheGeometry(pts, 20);
+  // (bottom up: a lathe's faces look out when its points climb)
+  const g = new THREE.LatheGeometry(pts.reverse(), 20);
   return painted(g, (x, y, z) => {
     const a = Math.atan2(z, x);
     const band = Math.sin(y * 26 + Math.sin(a * 5) * 1.6 + Math.sin(a * 2 + y * 3));
@@ -564,8 +565,8 @@ export class TreeDetailRenderer {
         }
         if (G.nest) {
           const s = G.nest.s * f;
-          // (against the bark, a third of it out of sight in a furrow: its top where it hangs)
-          _m.compose(_p.set(G.nest.p[0] - G.nest.n[0] * 0.07, G.nest.p[1], G.nest.p[2] - G.nest.n[2] * 0.07), _q.identity(), _s.set(s, s, s));
+          // (against the bark, its back in the bark: its top where it hangs)
+          _m.compose(_p.set(G.nest.p[0] - G.nest.n[0] * 0.035, G.nest.p[1], G.nest.p[2] - G.nest.n[2] * 0.035), _q.identity(), _s.set(s, s, s));
           put('nest');
         }
       }
