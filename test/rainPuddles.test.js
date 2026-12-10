@@ -97,3 +97,52 @@ test("the puddles' sheet is one smooth surface: shared corners down a ramp, dept
   const edge = out.depth[0];
   assert.ok(edge < 0.008 && edge > 0, `the corner ${edge}`);
 });
+test('the sheet fades out over a dry rim round it: a plain wet and dry by turns is one sheet, an edge no square step (PLAN3 FO)', async () => {
+  const { puddleSheet } = await import('../src/render/rainPuddles.js');
+  const { PUDDLE } = await import('../src/sim/rainPuddles.js');
+  const nx = 10, nz = 10, h = 0.25;
+  const V = 4000;
+  const out = () => ({ pos: new Float32Array(V * 3), depth: new Float32Array(V), flow: new Float32Array(V * 3), cover: new Float32Array(V), index: new Uint32Array(V * 6) });
+  // a flooded plain as it fills: its columns wet and dry by turns (it drew as a checkerboard of squares)
+  const depth = new Float32Array(nx * nz), base = new Float32Array(nx * nz);
+  for (let z = 2; z < 8; z++) for (let x = 2; x < 8; x++) depth[x + nx * z] = (x + z) % 2 ? 0.05 : 0;
+  let o = out();
+  let S = puddleSheet({ nx, nz, h, depth, base }, o);
+  const wet = depth.filter((d) => d >= PUDDLE.min).length;
+  assert.ok(S.cells > wet && S.rim === S.cells - wet, `the dry columns among and round the wet drawn too (${S.cells} cells, ${wet} wet, ${S.rim} rim)`);
+  // inside it every corner has two wet columns of four round it: no corner left out (alpha 1 at a cover of 0.5)
+  for (let v = 0; v < S.vertices; v++) {
+    const x = Math.round(o.pos[v * 3] / h), z = Math.round(o.pos[v * 3 + 2] / h);
+    if (x >= 3 && x <= 7 && z >= 3 && z <= 7) assert.ok(o.cover[v] >= 0.5, `corner ${x},${z} covered ${o.cover[v]}`);
+  }
+  // one wet column: drawn with the eight round it, its outer corners dry (cover 0, depth 0, on the ground)
+  depth.fill(0);
+  base.fill(1);
+  depth[5 + nx * 5] = 0.03;
+  o = out();
+  S = puddleSheet({ nx, nz, h, depth, base }, o);
+  assert.equal(S.cells, 9);
+  assert.equal(S.rim, 8);
+  assert.equal(S.vertices, 16);
+  let outer = 0;
+  for (let v = 0; v < S.vertices; v++) {
+    const x = Math.round(o.pos[v * 3] / h), z = Math.round(o.pos[v * 3 + 2] / h);
+    const inner = (x === 5 || x === 6) && (z === 5 || z === 6);
+    if (inner) assert.ok(Math.abs(o.cover[v] - 0.25) < 1e-6 && o.depth[v] > 0, 'the wet column\'s corners: a quarter covered');
+    else {
+      outer++;
+      assert.ok(o.cover[v] === 0 && o.depth[v] === 0 && Math.abs(o.pos[v * 3 + 1] - 1.004) < 1e-6, 'the rim\'s outer corners on the dry ground');
+    }
+  }
+  assert.equal(outer, 12);
+  // without a cover array (an old caller) the sheet is the wet columns only, as it was
+  const o2 = out();
+  delete o2.cover;
+  assert.equal(puddleSheet({ nx, nz, h, depth, base }, o2).cells, 1);
+  // a pond's own columns are not its rim
+  const sink = new Uint8Array(nx * nz);
+  for (let x = 0; x < nx; x++) sink[x + nx * 6] = 1;
+  o = out();
+  S = puddleSheet({ nx, nz, h, depth, base, sink, laid: 1 }, o);
+  assert.ok(S.rim <= 5, `the pond's row left to its own water (${S.rim})`);
+});
