@@ -6822,7 +6822,7 @@ softMs), the whole simulation step 6.6–11.6 ms at 1/30. Per tier (render/quali
 sub 10, 45 m; high 4000, sub 7, 30 m; medium 2400, sub 5, 20 m; low 1200, sub 4, 12 m; lowest 500, sub 3, 7 m. A frame
 draws each simulated skin's buffer (its normals made again) and nothing for one breathing or still.
 
-**Checks**: see below (the browser run's numbers in the order line's report).
+**Checks**: test/softBodies.test.js (14); lines, ropes, clothCut, clothFigure, contact, qualityTiers, culling, help, scenes, sceneFiles, projects (one at a time, all pass); `node scripts/scenes.mjs check` (105 match); every src file through `node --check`; the browser (headless Chrome, the GPU, medium, no page errors): `?scenario=fairground` ready in 52 s, 33 soft bodies (22 simulated, 11 breathing, 2432 points, 2.2 ms of soft-body work a step), 40 ms a frame over the whole fair and 53 ms close up with the machine shared with another agent's browser and tests; a dart's burst caught, the ball squashed to 0.75 of its height as it landed; `?scenario=windowEntry` and `?scenario=dunes` ready. (A first run drew no skin: `cullDynamic`'s `attr` is an attribute's name: fixed.)
 
 **Left**: fat and muscle jiggle is the function (`jiggle`), not yet wired onto the figures' bones in operator/rig.js;
 the bunch's balloons meet each other point by point but not their strings (they pass through); a soft body's skin
