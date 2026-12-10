@@ -1228,6 +1228,13 @@ setting drives them all; the modules' names are kept as views of them (`APE_TIER
 tank, the dragon): `chunks` rigid lumps at once (120, 90, 60, 36, 20; past it the rest of a blow falls as
 flying voxels) and `perRam` voxels a blow breaks (320, 240, 160, 100, 60; the rest of its energy cracks
 what is left).
+`preset.treeDetail` (PLAN3 FJ; sim/treeDetail.js `TREE_DETAIL_TIERS`, render/barkLook.js `setBarkTier`,
+render/treeDetail.js `setTier`): a tree's ladder by distance: `bark` m within which its kind's bark, moss,
+lichen and wet are in the material (70 / 50 / 32 / 16 / 0; the chunk skipped past it), `close` m within which
+the nearest `trees` trees carry their growths (30 / 22 / 14 / 8 / 0 m; 28 / 16 / 8 / 4 / 0 trees), `ivy` and
+`litter` the most leaves a tree, `ants` a trail and `antNear` m they are drawn within, `shadows` whether the
+growths cast. The lowest tier has none of it. [world-and-places.md "Trees close up"](world-and-places.md#trees-close-up-plan3-fj).
+
 `preset.insects` (PLAN3 FC; sim/insects.js `INSECT_TIERS`, w.insectTier set by the view each frame;
 render/insects.js `setTier`): `bees` and `flies` at once (360/480 … 30/45), `near` m drawn whole with
 beating wings (9, 6, 4, 2.5, 0), `mid` m a speck (45 … 10), `far` m a faint shimmer of every

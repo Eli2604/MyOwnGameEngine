@@ -50,6 +50,6 @@ export default {
         prims.push({ shape: 'capsule', a: [x, R * 0.9, 0], b: [x + 0.1, R * 0.9 + Math.sin(a) * 0.35, Math.cos(a) * 0.35], r: Math.max(0.03, R * 0.22), ...wood });
       }
     }
-    return { prims };
+    return { prims, deadWood: { kind: p.kind, length: p.length, radius: p.radius, decay: p.decay, seed: p.seed } };
   },
 };

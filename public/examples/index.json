@@ -483,6 +483,22 @@
    "bytes": 5244
   },
   {
+   "id": "oldWood",
+   "title": "The old wood: trees close up (each kind’s bark, moss, fungi, ivy, an ants’ trail)",
+   "category": "Animals",
+   "thumbnail": "oldWood/thumbnail.svg",
+   "scene": "oldWood.scene.json",
+   "scenes": [
+    "oldWood.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "An old mixed wood on a damp autumn afternoon, made to be walked up to (sim/treeDetail.js; PLAN3 FJ). Far off the trees are as they always were. Come within some tens of metres and each kind shows…",
+   "showcase": "oldWood",
+   "bytes": 10089
+  },
+  {
    "id": "wolfValley",
    "title": "Wolf valley: a day and a night of the wild, by the clock (wolves at dusk, deer at dawn, owls and bats, the dawn chorus, the rut)",
    "category": "Animals",

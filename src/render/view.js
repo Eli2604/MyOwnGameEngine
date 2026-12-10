@@ -102,6 +102,8 @@ import { ApeRenderer } from './apes.js';
 import { SubmarineFx } from './submarine.js';
 import { AnimalRenderer } from './animals.js';
 import { InsectRenderer } from './insects.js';
+import { TreeDetailRenderer } from './treeDetail.js';
+import { setBarkTier, setBarkWeather } from './barkLook.js';
 import { WireRenderer } from './wire.js';
 import { LooseRenderer } from './loose.js';
 import { FurnitureRenderer } from './furniture.js';
@@ -508,6 +510,7 @@ export class View {
     this.dragons = new DragonRenderer(this.root, this.flames);
     this.dogs = new DogRenderer(this.root); // working dogs: their fur, their gaits (render/dogs.js)
     this.animals = new AnimalRenderer(this.root); // cats, squirrels, rabbits, mice in fur, snakes in scales, birds in feathers: their gaits and acts (render/animals.js)
+    this.treeDetailR = new TreeDetailRenderer(this.root); // a tree close up: roots, fungi, climbers, moss, lichen, mistletoe, resin (render/treeDetail.js; PLAN3 FJ)
     this.insectsR = new InsectRenderer(this.root); // bees round the flowers and their hive, flies round the herds, the dung and the dead (render/insects.js)
     this.seaLife = new SeaLifeRenderer(this.root); // sharks, fish schools, octopuses, jellyfish, crabs, rays; kelp, seagrass, coral (render/seaLife.js)
     this.cetaceans = new CetaceanRenderer(this.root); // dolphins and whales, their splashes, blows and rings (render/cetaceans.js)
@@ -565,7 +568,7 @@ export class View {
         this.props.setWorld(w);
       },
     });
-    plain('webs', 'litter', 'rainPuddles', 'undersea', 'cenoteR', 'windowsR', 'glassLight', 'fogBanks', 'lampsR', 'surveilR', 'commandWallR', 'laserR', 'soldierFx', 'catapultR', 'flowersR');
+    plain('webs', 'litter', 'rainPuddles', 'undersea', 'cenoteR', 'windowsR', 'glassLight', 'fogBanks', 'lampsR', 'surveilR', 'commandWallR', 'laserR', 'soldierFx', 'catapultR', 'flowersR', 'treeDetailR');
     R.add('coverR', { dispose: () => this.coverR?.dispose?.() }, { setWorld: (w) => (this.coverR ??= new GroundCoverRenderer(this.root, this.trees.windU)).setWorld(w) });
     // a shore's marram tufts, wrack and shells (render/shore.js; models/beach.js beachShore)
     R.add('shoreR', { dispose: () => this.shoreR?.dispose?.() }, {
@@ -1660,6 +1663,9 @@ export class View {
     this.surveilR?.setTier(P.name); // (the monitor feeds' size and rate: render/quality.js SURVEIL_QUALITY)
     this.passFluid?.setTier(P.name); // (a fluid wall's grid, its rings and dents: render/quality.js TIER_SECTIONS.passFluid)
     this.tyresR?.setTier(P.name); // (how near a tyre is squashed where it meets the ground, a rim's sparks: TIER_SECTIONS.tyres)
+    // a tree close up: how near its kind's bark shows in the material, how near and on how many trees the growths (TIER_SECTIONS.treeDetail)
+    setBarkTier(P.name);
+    this.treeDetailR?.setTier(P.name);
     this.insectsR?.setTier(P.name); // (the bees and flies: how many, how near whole, specks, a shimmer: TIER_SECTIONS.insects)
     this.reflections?.setTier(P.name); // (every reflecting surface's level by distance, the planar budget, the probe: render/quality.js TIER_SECTIONS.reflect)
     // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)
@@ -2060,6 +2066,9 @@ export class View {
     const cd = this.camera.getWorldDirection(this._camDir ?? (this._camDir = new THREE.Vector3()));
     this.trees.fur.camDir = [cd.x, cd.y, cd.z];
     this.trees.update(this.time, this.cameraLocal());
+    // the bark's north, damp and windward side; the growths on the nearest trees (render/barkLook.js, render/treeDetail.js)
+    setBarkWeather(sim?.weather);
+    this.treeDetailR.update(this.world, this.trees, this.time, this.cameraLocal(), { season: this.season ?? 'summer' });
     this.volcanoes.update(this.time);
     this.waterworks.update(dt, this.world.time ?? this.time);
     this.floats.update(dt, this.camera);

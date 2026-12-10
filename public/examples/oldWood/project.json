@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "oldWood",
+ "title": "The old wood: trees close up (each kind’s bark, moss, fungi, ivy, an ants’ trail)",
+ "description": "An old mixed wood on a damp autumn afternoon, made to be walked up to (sim/treeDetail.js; PLAN3 FJ). Far off the trees are as they always were. Come within some tens of metres and each kind shows its own bark: the ancient oak’s deep furrows, the beech’s smooth silver skin with dark eyes, the birches’ white paper with its dark lenticels and curling strips, the pine’s plates turning orange up the stem, the spruce’s scales, the plane’s flaking patches; moss on the north side of every trunk (north is away from the afternoon sun) and on the boughs’ tops, lichen in crusts. Closer still, the nearest trees get what lives on them: roots flaring into the ground, bracket fungi in tiers up the old oaks and the dead snag, honey fungus at their feet, ivy winding up the beech (evergreen) and a creeper up the maple (crimson in autumn, bare in winter), moss cushions, lichen rosettes, mistletoe in the apple’s crown, resin running from the pine, a wasp nest under the old oak’s boughs, the fallen leaves at each broadleaf’s foot, and wood ants running up and down the oak in a trail with beetles on the bark (the old oak you start at). Weather › rain: the bark goes dark and shining, most on the windward side; season: the climbers’ leaves and the litter change; Graphics › Quality: how near each rung starts and how many trees get the close one. A Tree growth marker at a tree’s foot (editor) says what that tree carries.",
+ "category": "Animals",
+ "start": {
+  "scene": "oldWood.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "oldWood.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "oldWood"
+}

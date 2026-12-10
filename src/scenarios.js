@@ -1165,6 +1165,55 @@ export const SCENARIOS = {
       { type: 'animal', params: { species: 'sheep', dead: true, range: 2, seed: 3 }, x: 41, z: 9 },
     ],
   },
+  oldWood: {
+    name: 'The old wood: trees close up (each kind’s bark, moss, fungi, ivy, an ants’ trail)',
+    description: 'An old mixed wood on a damp autumn afternoon, made to be walked up to (sim/treeDetail.js; PLAN3 FJ). Far off the trees are as they always were. Come within some tens of metres and each kind shows its own bark: the ancient oak’s deep furrows, the beech’s smooth silver skin with dark eyes, the birches’ white paper with its dark lenticels and curling strips, the pine’s plates turning orange up the stem, the spruce’s scales, the plane’s flaking patches; moss on the north side of every trunk (north is away from the afternoon sun) and on the boughs’ tops, lichen in crusts. Closer still, the nearest trees get what lives on them: roots flaring into the ground, bracket fungi in tiers up the old oaks and the dead snag, honey fungus at their feet, ivy winding up the beech (evergreen) and a creeper up the maple (crimson in autumn, bare in winter), moss cushions, lichen rosettes, mistletoe in the apple’s crown, resin running from the pine, a wasp nest under the old oak’s boughs, the fallen leaves at each broadleaf’s foot, and wood ants running up and down the oak in a trail with beetles on the bark (the old oak you start at). Weather › rain: the bark goes dark and shining, most on the windward side; season: the climbers’ leaves and the litter change; Graphics › Quality: how near each rung starts and how many trees get the close one. A Tree growth marker at a tree’s foot (editor) says what that tree carries.',
+    world: { size: [56, 18, 40], h: 0.25, ground: 'grass' },
+    weather: w({ ambient: 14, humidity: 0.85, windSpeed: 1.5, windDir: 200, time: 15, season: 'autumn', day: 285, sunshine: 0.8, clouds: 0.3 }),
+    timeScale: 1,
+    view: { camera: [27.5, 2.2, 35], target: [24.5, 2, 28.5] },
+    walkStart: { p: [24.8, null, 31.2], yaw: Math.PI },
+    objects: [
+      // the ancient oak in the middle, on its own buttress roots: fungi on its bole, ivy on a part of it, moss
+      { type: 'ancientOakTree', params: { height: 13, crownRadius: 7, trunkRadius: 0.95, seed: 2 }, x: 24, z: 19, y: 'auto' },
+      { type: 'treeGrowth', params: { ivy: 0.35, climber: 'ivy', fungi: 1, moss: 1, lichen: 0.8, nest: 0, ants: 1, beetles: 0.5 }, x: 24.4, z: 19, y: 'auto' },
+      // the old oak you start at: bracket fungi up its north side, the ants’ trail, beetles, a wasp nest under its boughs
+      { type: 'oakTree', params: { height: 12, crownRadius: 4.4, trunkRadius: 0.42, seed: 6 }, x: 24.5, z: 28.5, y: 'auto' },
+      { type: 'treeGrowth', params: { ivy: 0, fungi: 1, moss: 1, lichen: 0.7, nest: 1, ants: 1, beetles: 0.75 }, x: 24.8, z: 28.5, y: 'auto' },
+      // an ivy-clad beech, a second one bare-stemmed
+      { type: 'beechTree', params: { height: 15, crownRadius: 4.5, trunkRadius: 0.34, seed: 3 }, x: 33, z: 22, y: 'auto' },
+      { type: 'treeGrowth', params: { ivy: 1, climber: 'ivy', fungi: 0, moss: 0.6 }, x: 33.3, z: 22, y: 'auto' },
+      { type: 'beechTree', params: { height: 14, crownRadius: 4, trunkRadius: 0.3, seed: 8 }, x: 39, z: 15, y: 'auto' },
+      { type: 'treeGrowth', params: { ivy: 0, fungi: 0, lichen: 1 }, x: 39.3, z: 15, y: 'auto' },
+      // birches: white paper; one dying, with a birch polypore
+      { type: 'birchTree', params: { height: 11, crownRadius: 2.2, trunkRadius: 0.16, seed: 2 }, x: 15, z: 24, y: 'auto' },
+      { type: 'treeGrowth', params: { ivy: 0, fungi: 1, dead: 1 }, x: 15.2, z: 24, y: 'auto' },
+      { type: 'birchTree', params: { height: 10, crownRadius: 2, trunkRadius: 0.14, seed: 5 }, x: 17.5, z: 26.5, y: 'auto' },
+      { type: 'birchTree', params: { height: 12, crownRadius: 2.4, trunkRadius: 0.18, seed: 9 }, x: 12.5, z: 27, y: 'auto' },
+      // conifers: a pine with resin and its own ants, a spruce, another pine
+      { type: 'pineTree', params: { height: 13, crownRadius: 2.6, trunkRadius: 0.3, deadBranches: 4, seed: 4 }, x: 10, z: 14, y: 'auto' },
+      { type: 'treeGrowth', params: { resin: 1, ants: 1, fungi: 0, ivy: 0 }, x: 10.3, z: 14, y: 'auto' },
+      { type: 'spruceTree', params: { height: 12, crownRadius: 2.2, trunkRadius: 0.24, seed: 6 }, x: 6, z: 20, y: 'auto' },
+      { type: 'pineTree', params: { height: 11, crownRadius: 2.2, trunkRadius: 0.24, seed: 11 }, x: 5, z: 10, y: 'auto' },
+      // a plane (flaking), a maple with a creeper, an apple with mistletoe, a poplar, oaks and a beech behind
+      { type: 'planeTree', params: { height: 13, crownRadius: 4.2, trunkRadius: 0.36, seed: 2 }, x: 44, z: 26, y: 'auto' },
+      { type: 'treeGrowth', params: { ivy: 0, fungi: 0 }, x: 44.3, z: 26, y: 'auto' },
+      { type: 'mapleTree', params: { height: 11, crownRadius: 3.4, trunkRadius: 0.28, seed: 7 }, x: 30, z: 30, y: 'auto' },
+      { type: 'treeGrowth', params: { ivy: 0.9, climber: 'creeper', fungi: 0 }, x: 30.3, z: 30, y: 'auto' },
+      { type: 'appleTree', params: { height: 5, crownRadius: 2.4, trunkRadius: 0.16, seed: 3 }, x: 19, z: 31, y: 'auto' },
+      { type: 'treeGrowth', params: { mistletoe: 1, ivy: 0, lichen: 1 }, x: 19.2, z: 31, y: 'auto' },
+      { type: 'poplarTree', params: { height: 14, crownRadius: 1.3, trunkRadius: 0.22, seed: 4 }, x: 50, z: 12, y: 'auto' },
+      { type: 'oakTree', params: { height: 10, crownRadius: 3.4, trunkRadius: 0.3, seed: 12 }, x: 46, z: 8, y: 'auto' },
+      { type: 'oakTree', params: { height: 9, crownRadius: 3, trunkRadius: 0.26, seed: 14 }, x: 36, z: 6, y: 'auto' },
+      { type: 'beechTree', params: { height: 13, crownRadius: 3.6, trunkRadius: 0.26, seed: 15 }, x: 16, z: 7, y: 'auto' },
+      // dead wood: a dead oak’s snag (broken off at five metres), a mossy stump, fallen logs
+      { type: 'deadWood', params: { kind: 'stump', length: 5, radius: 0.34, decay: 0.7, seed: 5 }, x: 29, z: 14, y: 'auto' },
+      { type: 'deadWood', params: { kind: 'stump', length: 0.6, radius: 0.3, decay: 0.9, seed: 3 }, x: 21, z: 26, y: 'auto' },
+      { type: 'deadWood', params: { kind: 'log', length: 4.2, radius: 0.24, decay: 0.8, seed: 2 }, x: 27.5, z: 25.5, y: 'auto', rotation: 25 },
+      { type: 'deadWood', params: { kind: 'log', length: 3, radius: 0.18, decay: 0.6, seed: 4 }, x: 37, z: 28, y: 'auto', rotation: 110 },
+      { type: 'vegetation', params: { shape: 'rectangle', width: 55, depth: 39, trees: 'none', shrubs: 3, mushrooms: 0.5, grassTufts: 1.2, flowers: 0, vegSeed: 4 }, x: 28, z: 20 },
+    ],
+  },
   wolfValley: {
     name: 'Wolf valley: a day and a night of the wild, by the clock (wolves at dusk, deer at dawn, owls and bats, the dawn chorus, the rut)',
     description: 'A valley in late September with the clock running fast (two minutes of the day each second: sim/animalLife.js; PLAN3 FE). Red deer graze the hillside at dusk, the stag roaring in the rut; through the evening the wolves wake at their den in the eastern wood, gather and howl together, then trot out in file behind their leader and hunt: the herd runs from them. Night falls: the songbirds go quiet and roost, a tawny owl hoots from the wood, bats come out over the meadow, the boar root in the dark. At dawn the birds burst into the dawn chorus and the deer graze again, the wolves come home to lie up for the day; at midday the deer lie up too. The year turns through the same clock (Weather › day of the year or season): the coats grow long and dull for the winter and moult in spring, the hinds drop their fawns in June, the snakes and bats go into their winter quarters, the swallows leave in October and come back in April, the herd comes down to its winter grazing by the stream. Walk in: the wolves keep off from you; a shot wakes and scatters everything.',

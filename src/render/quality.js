@@ -204,6 +204,12 @@ export const FX_TIERS = {
  *   animalLife        the animals' moods drawn (sim/animalLife.js, render/dogs.js, render/animals.js; PLAN3 FE): m from the eye
  *                     within which the ears, the tail and the body follow the mood (mood), the ears twitch (twitch), the
  *                     fur rises (hackles), the lips and the eyes show it (face); coat: the winter coat drawn
+ *   treeDetail        a tree close up (sim/treeDetail.js, render/barkLook.js, render/treeDetail.js; PLAN3 FJ), one ladder a tree
+ *                     by its distance: far (past bark m) as it always was; mid (within bark m, fading in over its outer third):
+ *                     its kind's bark in the material (the look, moss on the north side, lichen, the rain's wet); close (within
+ *                     close m, the nearest `trees` of them): its roots, fungi, climbers, moss cushions, lichen, mistletoe, resin,
+ *                     a wasp nest, the leaves at its foot (ivy: a tree's climber leaves at most; litter: the fallen leaves at most
+ *                     at a foot), its ants and beetles (ants: at most on a trail; antNear: m within which they are drawn)
  *   filmLooks         the film looks, drawn styles and lens effects (cinema/filmStyles.js FILM_LOOK_TIERS,
  *                     render/cinePost.js): the style passes, the depth for outlines, the depth of field's samples,
  *                     the motion blur's kind, how many lights flare, the split screen's resolution
@@ -398,6 +404,17 @@ export const TIER_SECTIONS = {
     medium: { mood: 40, twitch: 10, hackles: 20, face: 8, coat: true },
     low: { mood: 25, twitch: 0, hackles: 10, face: 0, coat: true },
     lowest: { mood: 12, twitch: 0, hackles: 0, face: 0, coat: false },
+  },
+  treeDetail: {
+    // a tree close up (sim/treeDetail.js; PLAN3 FJ): bark m: within it the kind's bark, moss, lichen and wet in the material (0: never);
+    // close m: within it the growths on it, for the nearest `trees` trees (and pieces of dead wood); ivy: a climber's leaves at most a
+    // tree; litter: fallen leaves at most at a foot; ants: at most on a trail; antNear m: ants and beetles drawn within it; shadows: the
+    // growths cast into the sun's map
+    ultra: { bark: 70, close: 30, trees: 28, ivy: 4500, litter: 160, ants: 90, antNear: 9, shadows: true },
+    high: { bark: 50, close: 22, trees: 16, ivy: 3000, litter: 110, ants: 64, antNear: 7, shadows: true },
+    medium: { bark: 32, close: 14, trees: 8, ivy: 1600, litter: 60, ants: 40, antNear: 5, shadows: false },
+    low: { bark: 16, close: 8, trees: 4, ivy: 500, litter: 24, ants: 16, antNear: 3, shadows: false },
+    lowest: { bark: 0, close: 0, trees: 0, ivy: 0, litter: 0, ants: 0, antNear: 0, shadows: false },
   },
   filmLooks: FILM_LOOK_TIERS,
 };

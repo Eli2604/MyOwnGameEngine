@@ -543,7 +543,10 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   if (built.vacuum) world.vacuum = true; // in space: no air outside the hull
   if (built.vacuum?.autoSeal === false) world.autoSeal = false; // (its doors do not close themselves on a pressure drop)
   // (a tree held in bloom: sim/foliage.js; an old tree's hollow: drawn by render/castleCourt.js)
-  if (built.tree) world.trees.push({ owner: ownerIndex, species: built.tree.species, kind: built.tree.kind ?? built.tree.species, segs: built.tree.skeleton.map((s) => ({ ...s, a: toWorld(...s.a), b: toWorld(...s.b) })), ...(built.tree.bloom != null ? { bloom: built.tree.bloom } : {}), ...(built.tree.hollow ? { hollow: { ...built.tree.hollow, p: toWorld(...built.tree.hollow.p), n: dirToWorld(built.tree.hollow.n) } } : {}) });
+  if (built.tree) world.trees.push({ owner: ownerIndex, species: built.tree.species, kind: built.tree.kind ?? built.tree.species, seed: built.tree.seed ?? 1, segs: built.tree.skeleton.map((s) => ({ ...s, a: toWorld(...s.a), b: toWorld(...s.b) })), ...(built.tree.bloom != null ? { bloom: built.tree.bloom } : {}), ...(built.tree.hollow ? { hollow: { ...built.tree.hollow, p: toWorld(...built.tree.hollow.p), n: dirToWorld(built.tree.hollow.n) } } : {}) });
+  // dead wood and what a scene says grows on a tree (models/deadWood.js, models/treeGrowth.js; sim/treeDetail.js: its growths close up)
+  if (built.deadWood) (world.deadWood ??= []).push({ ...built.deadWood, p: toWorld(0, 0, 0), axis: dirToWorld([1, 0, 0]), owner: ownerIndex });
+  if (built.treeGrowth) (world.treeGrowth ??= []).push({ ...built.treeGrowth, p: toWorld(0, 0, 0) });
   // a shore's small things (models/beach.js beachShore; render/shore.js): marram tufts, wrack, shells: [x, y, z, size, turn]
   if (built.shore) {
     const S = (world.shore ??= { marram: [], wrack: [], shells: [] });

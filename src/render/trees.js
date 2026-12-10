@@ -10,6 +10,7 @@ import { canopyOf, litterAt } from './forestFloor.js';
 import { SHAKE_U, SHAKE_GLSL } from './shakeFx.js';
 import { SNOW_MAP } from './snow.js';
 import { patchShader } from './shaderPatch.js';
+import { BARK_LOOK_HEAD, BARK_LOOK_GLSL, barkLookUniforms, barkPbr, barkKey } from './barkLook.js';
 
 // pushed aside by the people going through (sim/undergrowth.js w.bends: up to four springs, each
 // its place, how far it pushes out, its reach): what is round it parts, away from its middle,
@@ -177,6 +178,8 @@ float tGlow = clamp((vColor.r - vColor.b) / 1.5, 0.0, 1.0);
   diffuseColor.rgb *= 1.0 - 0.3 * foot * (1.0 - moss);
   pbr.r = mix(pbr.r, 0.97, moss);
 }
+// (the kind's own bark close up, moss on its north side, lichen, the rain: render/barkLook.js)
+${BARK_LOOK_GLSL}
 if (tCh > 0.02) {
   PbrS cs = pbrSample(PBR_CHAR, vPbrP, pbrNw, 0.5);
   float k = smoothstep(0.0, 0.55, tCh + (pbr.h - 0.5) * 0.5);
@@ -240,13 +243,13 @@ const BARK_FILL_GLSL = `#include <lights_fragment_end>
 #endif`;
 
 /** A tree's bark (batched: one material for every tree of its kind drawn together). */
-function barkMaterial(species, U, batched) {
-  const [name, o] = BARK_PBR[species] ?? BARK_PBR.oak;
+export function barkMaterial(species, U, batched, kind = species) {
+  const [name, o] = barkPbr(species, kind) ?? BARK_PBR[species] ?? BARK_PBR.oak;
   const bark = material(name, o);
   patchShader(bark, 'trees:246', function (sh) {
     // (after the library's surface, render/pbr.js, chained: render/shaderPatch.js; its position the tree's at rest)
     addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
-    Object.assign(sh.uniforms, U, { uSwayK: SWAY_K[species] ?? SWAY_ONE }, SNOW_MAP);
+    Object.assign(sh.uniforms, U, { uSwayK: SWAY_K[species] ?? SWAY_ONE }, SNOW_MAP, barkLookUniforms(species, kind));
     // (bamboo: where in its segment, the segment's length, the culm's foot: its nodes and its age)
     const bam = species === 'bamboo';
     const segV = bam ? '\nvarying float vSegY, vSegL;\nvarying vec3 vBambooC;' : '';
@@ -254,13 +257,13 @@ function barkMaterial(species, U, batched) {
       .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nvarying float vTreeUp;\n' + TREE_SNOW_HEAD + segV)
       .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + BARK_TAPER(batched) + TREE_WIND_GLSL(false) + TREE_SNOW_VERT + '\nvTreeUp = (instanceMatrix * vec4(transformed, 1.0)).y - uBase.y;' + (bam ? '\nvSegY = position.y;\nvSegL = length(instanceMatrix[1].xyz);\nvBambooC = instanceMatrix[3].xyz - uBase;' : ''));
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying float vTreeUp;\nvarying float vTreeSnow;' + segV)
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying float vTreeUp;\nvarying float vTreeSnow;' + segV + (bam ? '' : BARK_LOOK_HEAD))
       // (and the snow along the boughs' tops: TREE_SNOW_VERT)
       .replace('#include <color_fragment>', (bam ? BAMBOO_SIM_GLSL : BARK_SIM_GLSL) + `\nif (vTreeSnow > 0.0) {\n  float bs = vTreeSnow * smoothstep(0.25, 0.75, dot(normalize(vNormal), ${SNOW_UP}));\n  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.9, 0.94), bs * 0.92);\n}`)
       .replace('#include <emissivemap_fragment>', BARK_EMBER_GLSL)
       .replace('#include <lights_fragment_end>', BARK_FILL_GLSL);
   });
-  bark.customProgramCacheKey = () => (batched ? 'bark-pbr-batch-v4' : 'bark-pbr-v4') + (species === 'bamboo' ? '-bamboo' : '');
+  bark.customProgramCacheKey = () => (batched ? 'bark-pbr-batch-v5' : 'bark-pbr-v5') + (species === 'bamboo' ? '-bamboo' : '');
   return bark;
 }
 
@@ -927,7 +930,7 @@ export class TreeRenderer {
       top = Math.max(top, s.b[1]);
     }
     const TU = { ...this.windU, uBase: { value: new THREE.Vector3(...foot) }, uHt: { value: Math.max(1, top - foot[1]) }, uLeafScale: { value: 1 } };
-    const bark = barkMaterial(t.species, TU, false);
+    const bark = barkMaterial(t.species, TU, false, t.kind);
     const segMesh = new THREE.InstancedMesh(geo, bark, t.segs.length);
     segMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(t.segs.length * 3).fill(1), 3);
     segMesh.castShadow = true;
@@ -1471,7 +1474,7 @@ function batchTrees(R, items) {
   const by = new Map();
   for (const it of items) {
     if (it.grass || !it.foot) continue;
-    const key = `${it.t.species}|${Math.floor(it.foot[0] / TREE_BATCH_CELL)},${Math.floor(it.foot[2] / TREE_BATCH_CELL)}`;
+    const key = `${it.t.species}|${barkKey(it.t.species, it.t.kind)}|${Math.floor(it.foot[0] / TREE_BATCH_CELL)},${Math.floor(it.foot[2] / TREE_BATCH_CELL)}`;
     (by.get(key) ?? by.set(key, []).get(key)).push(it);
   }
   return [...by.values()].map((list) => new TreeBatch(R, list));
@@ -1505,7 +1508,7 @@ export class TreeBatch {
       m.count = 0;
       return m;
     };
-    this.bark = make(first.geo, barkMaterial(sp, { ...windU }, true), segCap);
+    this.bark = make(first.geo, barkMaterial(sp, { ...windU }, true, first.t.kind), segCap);
     this.leaf = make(first.leafMesh.geometry, leafMaterial(sp, { ...windU, ...R.leafUniforms(sp) }, true), leafCap);
     this.bark.userData.treeBatch = this.leaf.userData.treeBatch = this;
     // (its bounds: its trees', with room for the wind)

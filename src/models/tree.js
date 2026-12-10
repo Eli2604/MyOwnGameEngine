@@ -88,7 +88,7 @@ export default {
     };
     let ignite;
 
-    const tree = (o = {}) => ({ species, kind, skeleton, ...(p.bloom >= 0 ? { bloom: p.bloom } : {}), ...o });
+    const tree = (o = {}) => ({ species, kind, skeleton, seed: p.seed, ...(p.bloom >= 0 ? { bloom: p.bloom } : {}), ...o });
     const G = { p, S, h, rng, H, CR, prims, seg, leafBall, trunk, deadBranches, add, norm, tree, skeleton };
     if (S.form === 'branching') return branching(G);
     if (S.form === 'bamboo') return bamboo(G);
