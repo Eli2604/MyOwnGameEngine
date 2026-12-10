@@ -14,7 +14,7 @@
  */
 
 /** What a resource of the bridge reads in the page. */
-export const PAGE_RESOURCES = { 'engine://scene': 'getScene', 'engine://selection': 'getSelection', 'engine://film-script': 'getFilmScript' };
+export const PAGE_RESOURCES = { 'engine://scene': 'getScene', 'engine://selection': 'getSelection', 'engine://film-script': 'getFilmScript', 'engine://annotations': 'listAnnotations' };
 
 export class BridgeClient {
   constructor(api, o = {}) {

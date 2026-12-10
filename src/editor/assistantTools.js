@@ -18,9 +18,13 @@
  * them: getScene, getSelection); left out, the tools that take one use the selected object.
  * Positions are metres in the world (x east, z south, y up), as the scene file has them.
  *
- * Room left for TODO 43 (annotations: notes pinned to objects, read as context: a 'read' tool and
- * an 'edit' tool on the scene's notes) and TODO 49 (models made from text or photos: 'edit' tools on
- * the model library, reviewed step by step as previews are).
+ * The scene's annotations (TODO 43; PLAN3 FN; editor/annotations.js): listAnnotations and
+ * getAnnotation read them with what they point at; addAnnotation, replyToAnnotation and
+ * resolveAnnotation are edits (previewed, applied as one undo step, the world not rebuilt), the
+ * assistant's notes authored 'assistant'.
+ *
+ * Room left for TODO 49 (models made from text or photos: 'edit' tools on the model library,
+ * reviewed step by step as previews are).
  */
 
 const num = (description, extra = {}) => ({ type: 'number', description, ...extra });
@@ -50,6 +54,8 @@ export const TOOLS = [
   { name: 'getWeather', kind: 'read', title: 'The weather', description: 'The weather where you are: temperature, wind, rain or snow, fog, sunshine, season, time of day.', input: obj() },
   { name: 'screenshot', kind: 'read', title: 'Screenshot', description: 'A picture of the editor’s view as it is now (a JPEG data URL).', input: obj({ width: int('Its width in pixels (default 800, at most 1600).', { minimum: 64, maximum: 1600 }) }) },
   { name: 'help', kind: 'read', title: 'Help', description: 'The editor’s help: without a topic, the topics’ ids and titles; with one, its text.', input: obj({ topic: str('A topic id (e.g. "editor-edit", "editor-terrain", "editor-assistant").') }) },
+  { name: 'listAnnotations', kind: 'read', title: 'Annotations', description: 'The notes pinned in the scene (to an object, a place on the terrain, a part of a rig, a moment of a clip or the film) by the user or by you: their id, status (open, question, done), author, text, where they are. Filter by status, author, or near an object or a point.', input: obj({ status: str('Which: open, question, done, unresolved (open and question) or all (default: all).', { enum: ['open', 'question', 'done', 'unresolved', 'all'] }), author: str('Whose: user, assistant or all.', { enum: ['user', 'assistant', 'all'] }), near: int('Only those near this object (its id).', { minimum: 0 }), x: num('Only those near this point: x (m).'), z: num('…and z (m).'), radius: num('How near (m, default 15).', { minimum: 0.1 }) }) },
+  { name: 'getAnnotation', kind: 'read', title: 'An annotation', description: 'One note in full, with what it points at: the object (its id, type, position, parameters), the terrain spot, the rig part, the clip’s or film’s moment; its thread of replies; and what is selected now. Left out: the open note nearest the selection.', input: obj({ id: str('The note’s id (e.g. "n3": listAnnotations).') }) },
   // ---------------------------------------------------------------- the view
   { name: 'select', kind: 'view', title: 'Select', description: 'Select an object (as a click on it in Edit world does); -1 selects nothing.', input: obj({ id: int('The object’s id; -1: nothing.', { minimum: -1 }) }, ['id']) },
   { name: 'setMode', kind: 'view', title: 'Mode', description: 'Switch the editor’s mode: play (the simulation runs), edit (Edit world), terrain, rig.', input: obj({ mode: str('The mode.', { enum: MODES }) }, ['mode']) },
@@ -77,6 +83,13 @@ export const TOOLS = [
   { name: 'setAgentVoice', kind: 'edit', title: 'An agent’s voice', description: 'Change an agent’s voice (audio/voice.js: pitch, rate, accent…): the fields given are changed.', input: obj({ name: str('The agent’s name (default: the Rig’s agent).'), voice: { type: 'object', description: 'The voice’s fields to change.' } }, ['voice']) },
   { name: 'makeClip', kind: 'edit', title: 'Make a clip', description: 'A new animation clip in the Rig’s library (as + New animation does): a duplicate of a clip (listClips, e.g. a climb) to key further in the Rig, or blank.', input: obj({ name: str('Its name (e.g. "Climbing the wall").'), from: str('The clip it starts from (an id from listClips); left out: blank, the rest pose.'), length: num('Its length (s).', { minimum: 0.1 }), loop: { type: 'boolean', description: 'Loops (true) or plays once.' }, group: str('Its group in the animations (e.g. "Moving").') }, ['name']) },
   { name: 'editFilmScript', kind: 'edit', title: 'Edit the film script', description: 'Change the script of the place’s movie: addBeat {title, dur}, setBeat {beat, title?, dur?}, removeBeat {beat}, addCue {beat, at, actions}, removeCue {beat, cue}, replace {script}. Actions are the film script’s ({ act: "say", who, text } …: getFilmScript, help editor-filmScript).', input: obj({ op: str('What to do.', { enum: FILM_OPS }), beat: { type: ['integer', 'string'], description: 'The beat: its number (0…) or id.' }, cue: { type: ['integer', 'string'], description: 'The cue: its number in the beat or id.' }, title: str('A beat’s title.'), dur: num('A beat’s length (s).', { minimum: 0.1 }), at: num('A cue’s time (s into its beat).', { minimum: 0 }), actions: { type: 'array', items: { type: 'object' }, description: 'A cue’s actions.' }, script: { type: 'object', description: 'replace: the whole script ({ beats: [...] }).' } }, ['op']) },
+  // ---------------------------------------------------------------- annotations (your own notes, previewed like other edits)
+  {
+    name: 'addAnnotation', kind: 'edit', title: 'Leave a note', description: 'Leave your own note in the scene: a question where you are unsure, a done mark at the place you changed. Pinned to an object (id: it follows it), a point of the world (x, z: on the ground there), a part of a rig (agent and part), or a moment of a clip or the film (clip or film, time). Left out: the selected object.',
+    input: obj({ text: str('What it says (short).'), status: str('question: you ask the user; done: you did something here; open: a remark (default question).', { enum: ['open', 'question', 'done'] }), id: int('Pin it to this object (its id).', { minimum: 0 }), x: num('…or at this point: x (m).'), z: num('…and z (m).'), y: num('Its height (m) over the ground there or over the object’s origin (default 1.5).'), agent: str('…or on a rig: the agent’s name.'), part: str('…and the part (a bone or region: head, chest, hips, foreArmL…).'), clip: str('…or at a moment of a clip: its id (listClips).'), film: str('…or of the film: the sequence’s name or a beat’s id.'), time: num('The moment (s).', { minimum: 0 }) }, ['text']),
+  },
+  { name: 'replyToAnnotation', kind: 'edit', title: 'Reply to a note', description: 'Answer a note in its thread (and set its status if given: done when you did what it asked, question when you need to know more).', input: obj({ id: str('The note’s id.'), text: str('Your reply.'), status: str('Its status after the reply.', { enum: ['open', 'question', 'done'] }) }, ['id', 'text']) },
+  { name: 'resolveAnnotation', kind: 'edit', title: 'Resolve a note', description: 'Mark a note done (what it asked is done), with a last word in its thread if given.', input: obj({ id: str('The note’s id.'), text: str('What was done (optional).') }, ['id']) },
 ];
 
 /** The edit tools take apply: true to be done at once (else: a preview). */

@@ -24,6 +24,7 @@ export { helpTopics };
 import { MODELS, defaultParams, resolveParams } from '../models/index.js';
 import { flattenObjects, isPlace, uniquifyPlaces, placeKeys, rotationMatrix } from '../models/composite.js';
 import { GROUPS } from './editor.js';
+import { notesOf, setNotes, notePosition, objectIndex, ensureUid, filterNotes, noteBrief, findNote, addNote, replyNote, resolveNote, notesContext, RIG_PARTS } from './annotations.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
 const label = (type) => (MODELS[type]?.label ?? type).replace(/ \(.*\)$/, '');
@@ -180,6 +181,8 @@ export class AssistantApi {
       const { loadCustom } = await import('../ai/customAnims.js');
       return { clips: loadCustom(this.o.storage) };
     }
+    // (the scene's notes: a copy either way, put in place whole: editor/annotations.js)
+    if (lib === 'notes') return { notes: clone(notesOf(C.scene)), live: !copy };
     const W = C.weatherHere?.() ?? C.weather?.();
     if (!copy) return { scene: C.scene, weather: W };
     const scene = JSON.parse(JSON.stringify({ ...C.scene, weather: C.weather?.(), voxelScale: undefined }));
@@ -192,10 +195,16 @@ export class AssistantApi {
     return { scene, weather };
   }
   part(t) {
-    return t.lib ?? t.clips ?? { scene: t.scene, weather: t.weather === t.scene?.weather ? undefined : t.weather };
+    return t.lib ?? t.clips ?? t.notes ?? { scene: t.scene, weather: t.weather === t.scene?.weather ? undefined : t.weather };
   }
   /** (v) => a library put in place, at once (undo and redo call it as they do a scene's). */
   async putter(kind) {
+    if (kind === 'notes')
+      return (v) => {
+        setNotes(this.ed.ctx.scene, clone(v));
+        this.ed.files?.changed?.();
+        this.ed.annotations?.refresh?.();
+      };
     if (kind === 'agents') {
       const { saveLibrary } = await import('../ai/agents.js');
       return (v) => {
@@ -439,6 +448,79 @@ export class AssistantApi {
     return t;
   }
 
+  // ------------------------------------------------------------------ annotations (editor/annotations.js)
+
+  /** What notePosition needs of the world as built: the objects' records, origins, the ground. */
+  noteWorld(scene = this.ed.ctx.scene) {
+    const w = this.ed.ctx.sim?.world;
+    const live = scene === this.ed.ctx.scene;
+    return {
+      entries: this.entries(scene),
+      rec: (k) => (live ? this.rec(k) : null),
+      originY: (k) => (live && w?.origins?.[k] ? w.origins[k][1] : undefined),
+      groundY: w?.mat ? (x, z) => this.groundY(x, z) : null,
+    };
+  }
+  /** The notes of the place you are in, each with where it is now. */
+  notesNow() {
+    const S = this.ed.ctx.scene;
+    const W = this.noteWorld();
+    const place = S.zones ? S.zone ?? null : null;
+    const list = notesOf(S).filter((n) => (n.target?.place ?? null) === place || n.target?.kind === 'rig' || n.target?.kind === 'clip');
+    return { list, W, positions: new Map(list.map((n) => [n, notePosition(n, W)])) };
+  }
+  /** What a note points at, in a few words (the object's id, type, position; the rig part; the moment). */
+  noteAbout(n, W = this.noteWorld()) {
+    const t = n.target;
+    if (t.kind === 'object') {
+      const k = objectIndex(W.entries, t.ref);
+      return k >= 0 ? { object: this.brief(W.entries[k], k) } : { object: null, note: 'Its object is gone (deleted, or undone).' };
+    }
+    if (t.kind === 'rig') return { rig: { agent: t.ref, part: t.part ?? null } };
+    if (t.kind === 'clip') return { clip: { id: t.ref, time: t.time ?? 0 } };
+    if (t.kind === 'film') return { film: { ref: t.ref, time: t.time ?? 0 } };
+    return { [t.kind]: n.position ? { x: n.position[0], z: n.position[2] } : null };
+  }
+  listAnnotations({ status, author, near, x, z, radius } = {}) {
+    const { list, W, positions } = this.notesNow();
+    let at = null;
+    if (near !== undefined) {
+      const e = this.entry(near);
+      const rec = this.rec(e.id) ?? e.node;
+      at = [rec.x ?? 0, rec.z ?? 0];
+    } else if (typeof x === 'number' && typeof z === 'number') at = [x, z];
+    const L = filterNotes(list, { status, author, near: at, radius, positions });
+    const all = notesOf(this.ed.ctx.scene);
+    return {
+      count: L.length,
+      total: all.length,
+      open: all.filter((n) => n.status !== 'done').length,
+      annotations: L.map((n) => ({ ...noteBrief(n, positions.get(n)), about: this.noteAbout(n, W) })),
+    };
+  }
+  getAnnotation({ id } = {}) {
+    const { list, W, positions } = this.notesNow();
+    let n;
+    if (id) n = findNote(notesOf(this.ed.ctx.scene), id);
+    else {
+      const sel = this.ed.sel >= 0 ? this.rec(this.ed.sel) ?? this.entries()[this.ed.sel]?.node : null;
+      const near = notesContext(list, { near: sel ? [sel.x ?? 0, sel.z ?? 0] : null, positions, max: 1 })[0];
+      if (!near) return { annotation: null, note: 'No open annotations in the scene.', selection: this.getSelection() };
+      n = list.find((q) => q.id === near.id);
+    }
+    const t = n.target;
+    const about = this.noteAbout(n, W);
+    if (t.kind === 'object' && about.object) about.object = this.describe({ id: about.object.id });
+    return { annotation: { ...JSON.parse(JSON.stringify(n)), at: positions.get(n) ?? notePosition(n, W) }, about, selection: this.getSelection() };
+  }
+  /** The open notes near the selection, for the Ollama pane's system prompt. */
+  annotationsContext({ max = 8 } = {}) {
+    const { list, W, positions } = this.notesNow();
+    if (!list.length) return [];
+    const sel = this.ed.sel >= 0 ? this.rec(this.ed.sel) ?? this.entries()[this.ed.sel]?.node : null;
+    return notesContext(list, { near: sel ? [sel.x ?? 0, sel.z ?? 0] : null, positions, max, about: (n) => this.noteAbout(n, W) });
+  }
+
   // ------------------------------------------------------------------ the view
 
   select({ id }) {
@@ -488,7 +570,8 @@ export class AssistantApi {
 }
 
 /** The edits of a library (not the scene): their own undo entry. */
-const LIBRARY_TOOLS = { setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips' };
+const LIBRARY_TOOLS = { setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes' };
+const NOTE_COLOUR = { open: 0xffc040, question: 0x40a0ff, done: 0x40c060 };
 
 /**
  * The edits' plans: (args, target) → { summary, ghost?, select?, weatherOnly?, filmOnly?, result? },
@@ -697,6 +780,51 @@ AssistantApi.prototype.plans = {
       what = `cue ${c} of beat ${i} removed`;
     }
     return { summary: `Film script of ${place.name ?? 'the place'}${S.name ? ` (${S.name})` : ''}: ${what}`, filmOnly: true };
+  },
+  // (the notes: T.notes a copy of the scene's, put in place whole when applied; T.live: applied)
+  addAnnotation(a, T) {
+    const S = this.ed.ctx.scene;
+    const status = a.status ?? 'question';
+    const place = S.zones ? S.zone ?? null : null;
+    const h = typeof a.y === 'number' ? a.y : 1.5;
+    let target, position = null, where, ghost = null;
+    if (a.agent || a.part) {
+      const agent = a.agent ?? this.ed.rigAgent;
+      if (!agent) throw new Error('Which agent’s rig? Give agent (listAgents).');
+      if (a.part && !RIG_PARTS.includes(a.part)) throw new Error(`A part of a rig is one of: ${RIG_PARTS.join(', ')}.`);
+      target = { kind: 'rig', ref: agent, offset: null, ...(a.part ? { part: a.part } : {}) };
+      where = `on ${agent}’s rig${a.part ? ` (${a.part})` : ''}`;
+    } else if (a.clip || a.film) {
+      target = { kind: a.clip ? 'clip' : 'film', ref: a.clip ?? a.film, offset: null, time: a.time ?? 0 };
+      where = `at ${a.time ?? 0} s of ${a.clip ? `clip ${a.clip}` : `the film (${a.film})`}`;
+    } else if (typeof a.x === 'number' && typeof a.z === 'number') {
+      const g = this.groundY(a.x, a.z);
+      position = [a.x, g + h, a.z];
+      target = { kind: 'terrain', ref: null, offset: [0, h, 0], ...(place ? { place } : {}) };
+      where = `on the ground at ${a.x}, ${a.z}`;
+      ghost = { rings: [[a.x, a.z, 0.6]], colour: NOTE_COLOUR[status] };
+    } else {
+      const e = this.entry(a.id);
+      const rec = this.rec(e.id) ?? e.node;
+      const oy = this.ed.ctx.sim?.world?.origins?.[e.id]?.[1] ?? (typeof rec.y === 'number' ? rec.y : 0);
+      // (its uid given to the object only when applied: a preview changes nothing of the scene)
+      const ref = T.live ? ensureUid(e.node, (u) => this.entries().some((q) => q.node.uid === u)) : e.node.uid ?? '(given when applied)';
+      const offset = [0, h, 0];
+      position = [rec.x ?? 0, oy + h, rec.z ?? 0].map((v) => Math.round(v * 1000) / 1000);
+      target = { kind: 'object', ref, offset, ...(place ? { place } : {}) };
+      where = `on ${label(e.node.type).toLowerCase()} ${e.id}`;
+      ghost = { rings: [[position[0], position[2], 0.6]], colour: NOTE_COLOUR[status] };
+    }
+    const n = addNote(T.notes, { target, position, text: a.text, author: 'assistant', status });
+    return { summary: `A note (${status}) ${where}: “${a.text.length > 60 ? `${a.text.slice(0, 59)}…` : a.text}”`, ghost, result: { annotationId: n.id } };
+  },
+  replyToAnnotation(a, T) {
+    const n = replyNote(T.notes, a.id, { author: 'assistant', text: a.text, status: a.status });
+    return { summary: `A reply to note ${n.id}${a.status ? ` (now ${a.status})` : ''}: “${a.text.length > 60 ? `${a.text.slice(0, 59)}…` : a.text}”`, result: { annotationId: n.id } };
+  },
+  resolveAnnotation(a, T) {
+    const n = resolveNote(T.notes, a.id, { author: 'assistant', text: a.text });
+    return { summary: `Note ${n.id} marked done${a.text ? `: “${a.text.length > 60 ? `${a.text.slice(0, 59)}…` : a.text}”` : ''}`, result: { annotationId: n.id } };
   },
 };
 

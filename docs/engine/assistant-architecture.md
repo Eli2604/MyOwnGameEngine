@@ -51,20 +51,23 @@ flowchart LR
   refuses other hosts and origins; nothing leaves the machine unless the user points a tool at a GPU
   service of their own.
 
-## Spatial annotations (TODO 43): built in the engine
+## Spatial annotations (TODO 43, PLAN3 FN): built in the engine
 
 ```mermaid
 flowchart TD
-  User["User: pin a note<br/>(object, rig part, terrain spot,<br/>clip or film moment)"] --> Note
-  AI["Assistant: annotation tools<br/>list / read / add / resolve"] --> Note
-  Note["Annotation<br/>{ id, target, position, text, sketch,<br/>author: user | assistant, status }"] --> Scene["Scene file<br/>(saved with the project)"]
-  Note --> View["Drawn in the view<br/>pin + label, by distance"]
+  User["User: 📌 Note tool, the list<br/>(object, terrain spot; rig part,<br/>clip or film moment)"] -- "changeNotes:<br/>one undo step" --> Note
+  AI["Assistant: listAnnotations, getAnnotation,<br/>addAnnotation, replyToAnnotation,<br/>resolveAnnotation (previewed)"] -- "apply:<br/>one undo step" --> Note
+  Note["scene.annotations (editor/annotations.js)<br/>{ id, target {kind, ref, offset}, position, text,<br/>sketch, author: user | assistant,<br/>status: open | question | done, thread }"] --> Scene["Scene file<br/>(saved with the project)"]
+  Note --> View["Drawn in the view (annotationsUi.js)<br/>pin + label, sized by distance,<br/>hidden far off, faint behind walls"]
   Note --> Ctx["Assistant context<br/>the note + what it points at<br/>(id, type, position, selection)"]
-  Ctx --> AI
+  Ctx -- "system prompt (Ollama)<br/>engine://annotations (MCP)" --> AI
 ```
 
 - Built in the engine: it is small, and needs the editor's selection, undo and scene file, which an
-  outside library would duplicate. `vikcraft-3d-annotator` (MIT, three.js) was looked at and left: it is
+  outside library would duplicate. As built (editor-and-tools.md "Annotations"): an object's note names it
+  by a `uid` kept on its node and follows it; the notes' edits are undo entries of their own (the world not
+  rebuilt), the assistant's tools of the same kind as its library edits. Not yet drawn: a rig part's note on
+  the Rig's stage, a clip's or the film's on their timelines (kept, listed, read by the assistant). `vikcraft-3d-annotator` (MIT, three.js) was looked at and left: it is
   aimed at CAD review.
 
 ## Motion capture from video (TODO 39): integrate MediaPipe

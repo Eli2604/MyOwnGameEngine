@@ -250,6 +250,7 @@
           <li>Drag the arrows to move it (up too, onto a deck or a roof), the ring to turn it; <kbd>W</kbd> / <kbd>T</kbd> switch between them.</li>
           <li><b>+ Add</b> opens a palette of every model (walls, crates, houses, characters, vehicles, furniture, nature, whole places, cameras); pick one and click where it goes. <b>📦 Model library</b> there brings in your own 3D files (<a href="#editor-models">models</a>).</li>
           <li><kbd>Del</kbd> removes, <kbd>Ctrl</kbd>+<kbd>D</kbd> duplicates, <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd> undo and redo. Every change rebuilds the scene.</li>
+          <li><b>📌 Note</b> (in the bar): pin a note to an object or the ground, for yourself or the assistant; the notes are listed under the objects (<a href="#editor-annotations">notes</a>).</li>
           <li><b>Terrain</b> (+ Add › Nature › Terrain): the ground shaped by areas (hills, pits and lakes, plateaus, patches, polygons), each picked in its list or in the view and moved with the arrows; or shape it with brushes in <a href="#editor-terrain">⛰ Terrain</a>.</li>
           <li><b>Patrols and routes</b>: with a squad, a guard post, a dragon, a vehicle or a boat selected, its folder draws its track: <i>✎ Draw path</i> (each click on the ground adds a waypoint, a click on a leg inserts one), <i>✎ Draw area</i>, <i>▭ Rect</i> / <i>◯ Circle</i>; drag a handle to move a point, click it to pick it (<kbd>Del</kbd> deletes it, <kbd>Esc</kbd> lets go), <kbd>Enter</kbd> or <kbd>Esc</kbd> ends drawing. A waypoint can have a pause, a look round, a stance, a pace, and a hold till an hour. <b>◇ Patrols</b> shows every track.</li>
           <li>A vehicle's route: <b>🎬 Film this route</b> adds a camera following it and cameras by the route, and a sequence on the <a href="#editor-movie">movie</a>.</li>
@@ -483,7 +484,7 @@
         <h4>What it does</h4>
         <ul>
           <li><b>🤖 Assistant</b> (the top bar, beside ? Help) opens its pane on the right. The model sees what you have selected (the object, the Rig’s agent, the terrain) and uses the editor’s tools: read the scene, the selection, an object’s parameters, the agents, the materials, the clips, the film script, the weather, the help, a picture of the view; select, switch mode, play, pause, undo.</li>
-          <li>Its changes: place, move, delete an object, set its parameters or its material, a stroke of the Terrain brushes, a forest planted, the weather and the time of day, an agent’s kit, body or voice, a new clip, the film script. Each is first a <b>preview</b>: a cyan ghost in the view (red for what would go) and a card with what would change; <b>Apply</b> does it as one undo step (<kbd>Ctrl</kbd>+<kbd>Z</kbd> takes it back), <b>Discard</b> drops it. “Apply the model’s changes without asking” lets it apply them itself (undo still works).</li>
+          <li>Its changes: place, move, delete an object, set its parameters or its material, a stroke of the Terrain brushes, a forest planted, the weather and the time of day, an agent’s kit, body or voice, a new clip, the film script, <a href="#editor-annotations">📌 notes</a> of its own. Each is first a <b>preview</b>: a cyan ghost in the view (red for what would go) and a card with what would change; <b>Apply</b> does it as one undo step (<kbd>Ctrl</kbd>+<kbd>Z</kbd> takes it back), <b>Discard</b> drops it. “Apply the model’s changes without asking” lets it apply them itself (undo still works).</li>
           <li>Nothing leaves this machine: the pane talks to Ollama at 127.0.0.1, the bridge listens on 127.0.0.1 only.</li>
         </ul>
         <h4>With Ollama (a model on this machine)</h4>
@@ -495,12 +496,32 @@
         <ul>
           <li>The bridge, <code>scripts/mcp-server.mjs</code>, is an MCP server over stdio. Claude Code: <code>claude mcp add engine -- node &lt;the project&gt;/scripts/mcp-server.mjs</code>. Claude Desktop and other clients (an Ollama MCP client such as ollmcp, or Open WebUI through mcpo): <code>{"mcpServers": {"engine": {"command": "node", "args": ["&lt;the project&gt;/scripts/mcp-server.mjs"]}}}</code>.</li>
           <li>It prints its port (5245) and a token; ask the client for <b>bridgeStatus</b> if you cannot see it (or give your own: <code>--token</code>, <code>ENGINE_MCP_TOKEN</code>). In the pane, <b>🔌 MCP bridge</b>: the port and the token, <b>Connect</b>. The client’s calls show in the pane; <b>Confirm each change</b> makes a change it asks to apply wait for your Apply.</li>
-          <li>Its resources: <code>engine://scene</code>, <code>engine://selection</code>, <code>engine://film-script</code>, <code>engine://help</code> and <code>engine://help/{topic}</code>.</li>
+          <li>Its resources: <code>engine://scene</code>, <code>engine://selection</code>, <code>engine://film-script</code>, <code>engine://annotations</code> (<a href="#editor-annotations">the notes</a>), <code>engine://help</code> and <code>engine://help/{topic}</code>.</li>
         </ul>
         <h4>Open it</h4>
         <div class="links"><a href="./?mode=edit">Edit world</a></div>
         <h4>Source files</h4>
         <p class="src">editor/assistantTools.js · editor/assistantApi.js · editor/assistantPane.js · editor/assistantOllama.js · editor/assistantBridge.js · scripts/mcp-server.mjs</p>
+      </article>
+      <article class="topic" id="editor-annotations">
+        <h3>📌 Notes: annotations in the world, for you and the assistant</h3>
+        <p class="lede">Pin a note to an object, a place on the ground, a part of a rig or a moment of a clip or the film: a short text and, if you like, a sketch. The notes are kept with the scene, and the <a href="#editor-assistant">🤖 Assistant</a> reads them with what they point at, answers or acts on them, and leaves its own: a question where it is unsure, a done mark where it changed something.</p>
+        <h4>How to</h4>
+        <ul>
+          <li><b>📌 Note</b> (the Scene’s tools, in ✎ Edit world): click it, then an object (the note is pinned to it and follows it when it is moved or turned) or the ground (a place on the terrain: it stays on the ground if you raise or dig it). Type the text, <b>✎ Sketch</b> to draw a few strokes, <b>Pin it</b>. <kbd>Esc</kbd> cancels.</li>
+          <li>The pins in the view: a label with its mark (📌 open, ❓ a question, ✔ done; 🤖 the assistant’s), a little larger far off, hidden past 90 m, faint behind a wall. A click on one opens it: edit the text, the sketch, the status, reply in its thread, <b>✔ Done</b>, <b>✕ Delete</b>, <b>⌖ Go to</b>.</li>
+          <li>The list, under the objects in Edit world: <b>📌 Notes</b>, filtered by status (all, not done, open, questions, done) and by whose (mine, the assistant’s). A click flies the camera to the note and opens it; ✔ resolves it, ✕ deletes it.</li>
+          <li>Every change of a note is one undo step (<kbd>Ctrl</kbd>+<kbd>Z</kbd>), the world not rebuilt. The notes are saved in the scene file (an older file opens as it was, with none).</li>
+        </ul>
+        <h4>The assistant and the notes</h4>
+        <ul>
+          <li>Its tools: <b>listAnnotations</b> (by status, author, near an object or a point), <b>getAnnotation</b> (a note with what it points at: the object’s id, type, position and parameters; the rig part; the clip’s moment; and what is selected), <b>addAnnotation</b>, <b>replyToAnnotation</b>, <b>resolveAnnotation</b>. Its notes are previewed like its other changes (a ring where it would go) and applied as one undo step.</li>
+          <li>The open notes near what is selected go into the Ollama pane’s instructions, so “do what my note says” works; an MCP client reads them as <code>engine://annotations</code>.</li>
+        </ul>
+        <h4>Open it</h4>
+        <div class="links"><a href="./?project=windowEntry&amp;mode=edit">Edit world: the window entry</a></div>
+        <h4>Source files</h4>
+        <p class="src">editor/annotations.js · editor/annotationsUi.js · editor/assistantTools.js · editor/assistantApi.js · scripts/mcp-server.mjs</p>
       </article>
       <article class="topic" id="editor-keys">
         <h3>The editor's keys</h3>
