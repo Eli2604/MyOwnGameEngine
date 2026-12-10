@@ -18,7 +18,11 @@ import { F_LIQUID, F_FALLING, F_HIDDEN } from '../sim/world.js';
  *                                    instances (their matrices), else the `attr` (default 'position')
  *                                    of what its draw range or instance count holds; made again only
  *                                    when that buffer was written (its version) or the count changed.
- *                                    Nothing in it (count 0): an empty sphere, not drawn by any pass
+ *                                    Nothing in it (count 0): an empty sphere, not drawn by any pass.
+ *                                    `below`: places under this height are parked, not drawn (left out);
+ *                                    `grow`: × the radius (a shader that swells the shape by a share of it)
+ *      cullSkinned(o, { pad, hair }) a skinned mesh: the sphere round its bones as they stand, grown by the
+ *                                    skin's reach from them (from the bind pose, once) and the hair's length
  *      cullFollow(o, anchor, r, at)  a sphere of r m round `anchor` (an Object3D: a figure's root or
  *                                    hip bone), for skinned things
  *      alwaysDrawn(o, why)           the few that must: the sky's dome, a full-screen pass
@@ -97,14 +101,14 @@ export function cullStatic(o, pad = 0) {
 }
 
 /** The sphere round what is drawn now, made again when its buffer was written or its count changed (see the head). */
-export function cullDynamic(o, { pad = 0, attr = null, below = -Infinity } = {}) {
+export function cullDynamic(o, { pad = 0, attr = null, below = -Infinity, grow = 1 } = {}) {
   CULL_COUNTS.dynamic++;
   o.userData.cull = 'dynamic';
   if (!CULL_SWITCH.frustum) return ((o.frustumCulled = false), o);
   ownSphere(o).set(_v.set(0, 0, 0), EMPTY_R);
   o.frustumCulled = true;
   DYNAMIC.add(new WeakRef(o));
-  o.userData.cullDyn = { pad, attr, below, ver: -1, n: -1, geo: null };
+  o.userData.cullDyn = { pad, attr, below, grow, ver: -1, n: -1, geo: null };
   return o;
 }
 
@@ -335,6 +339,7 @@ export function refreshBounds(o) {
     D.geo = g;
     if (n <= 0) S.radius = EMPTY_R;
     else instanceSphere(o, S, D.pad);
+    if (D.grow !== 1 && S.radius > 0) S.radius *= D.grow;
     return true;
   }
   const at = g.getAttribute(D.attr ?? 'position');
@@ -364,6 +369,7 @@ export function refreshBounds(o) {
     count = Math.min(at.count, start + (Number.isFinite(n) ? n : at.count));
   }
   attributeSphere(at, count, S, base, start, D.below);
+  if (D.grow !== 1 && S.radius > 0) S.radius *= D.grow;
   return true;
 }
 

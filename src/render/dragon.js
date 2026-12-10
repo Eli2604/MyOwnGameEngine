@@ -4,6 +4,7 @@ import { splatTexture } from './blood.js';
 import { lod, updateEvery } from './lod.js';
 import { RigPointLight } from './lightRig.js';
 import { patchShader } from './shaderPatch.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * The dragon's level of detail (render/lod.js): its body, legs and wings are posed on the CPU
@@ -407,7 +408,7 @@ export class DragonRenderer {
       }
     bg.setIndex(idx);
     f.body = this.mesh(bg, M.body, root);
-    f.body.frustumCulled = false;
+    cullDynamic(f.body, { pad: 0.05 }); // (its rings written every frame: the sphere round them, render/culling.js)
     f.frames = Array.from({ length: rings }, () => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), u: new THREE.Vector3(), s: new THREE.Vector3(), rx: 0, ry: 0 }));
 
     // --- the dorsal fin, and the tail fin above and below (rebuilt every frame)
@@ -440,7 +441,7 @@ export class DragonRenderer {
     }
     cg.setIndex(cidx);
     f.crest = this.mesh(cg, M.fin, root);
-    f.crest.frustumCulled = false;
+    cullDynamic(f.crest, { pad: 0.05 });
 
     // --- the head
     f.head = this.buildHead(M, k);
@@ -462,7 +463,6 @@ export class DragonRenderer {
       const phase = (front ? 0 : 0.5) + (side > 0 ? 0 : 0.5);
       f.legs.push({ front, side, a, b, up, lo, joint, hipJ, foot, phase: phase % 1, plant: null });
     }
-    for (const m of [...f.legs.flatMap((l) => [l.up, l.lo])]) m.frustumCulled = false;
 
     // --- wings: bones and a skin on fin rays
     f.wings = [1, -1].map((side) => this.buildWing(M, k, side, root));
@@ -477,7 +477,7 @@ export class DragonRenderer {
     f.stains = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), sm, 40);
     f.stains.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(40 * 3), 3);
     f.stains.count = 0;
-    f.stains.frustumCulled = false;
+    cullDynamic(f.stains, { pad: 0.05 });
     f.stains.renderOrder = 2;
     root.add(f.stains);
     return f;
@@ -676,7 +676,6 @@ export class DragonRenderer {
       [0.045, 0.025, 1.1],
     ].map(([r0, r1, len]) => {
       const m = this.mesh(segmentGeometry(r0 * k, r1 * k, M.pal), M.skin, root);
-      m.frustumCulled = false;
       return { m, len: len * k };
     });
     // joints only as thick as the bones (no knobs)
@@ -728,7 +727,7 @@ export class DragonRenderer {
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     g.setIndex(idx);
     const skin = this.mesh(g, M.fin, root);
-    skin.frustumCulled = false;
+    cullDynamic(skin, { pad: 0.05 }); // (the membrane between the rays, written every frame)
     return { side, segs, joints, thumb, rays, skin, geo: g };
   }
 

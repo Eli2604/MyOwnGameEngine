@@ -6,6 +6,7 @@ import { WATER_GLSL } from './waterOptics.js';
 import { fishGeometry, fishFragment } from './fishLook.js';
 import { patchShader } from './shaderPatch.js';
 import { tiersOf } from './quality.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * Sea life drawn (models/seaLife.js; sim/seaLife.js w.marine), all of it under the water's look
@@ -446,7 +447,7 @@ export class SeaLifeRenderer {
       g.setAttribute('aSwim', new THREE.InstancedBufferAttribute(new Float32Array(need[k] * 3), 3).setUsage(THREE.DynamicDrawUsage));
       const mesh = new THREE.InstancedMesh(g, mat, need[k]);
       mesh.userData.tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
-      mesh.frustumCulled = false;
+      cullDynamic(mesh, { pad: 0.5 }); // (placed every frame; the tail's wag in the shader)
       mesh.count = 0;
       this.group.add(mesh);
       this.fishMesh[k] = mesh;
@@ -483,7 +484,7 @@ export class SeaLifeRenderer {
       ray: new THREE.InstancedMesh(rayGeo, seaMaterial({ color: 0x6a6050, kind: 'ray', side: THREE.DoubleSide, roughness: 0.8, far: 70 }), Math.max(1, M.rays.length)),
     };
     for (const m of Object.values(this.small)) {
-      m.frustumCulled = false;
+      cullDynamic(m, { pad: 0.5 });
       m.count = 0;
       this.group.add(m);
     }
