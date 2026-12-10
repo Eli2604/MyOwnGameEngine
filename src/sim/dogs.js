@@ -79,6 +79,12 @@ export function stepDogs(sim, dt) {
     if (d.zoneFloat || (d.timeRate !== undefined && d.timeRate < 0.02)) continue;
     const ddt = d.timeRate === undefined ? dt : dt * d.timeRate;
     d.t = (d.t ?? 0) + ddt;
+    // (held by a film, cinema/scriptPlayer.js: walked and put by it; its gait from its speed, a man's clip names its stand)
+    if (d.actTask === 'film') {
+      if (d.anim === 'idle' || d.anim === 'walk' || d.anim === 'run') d.anim = 'stand';
+      d.gait = gaitOf(d.speed ?? 0);
+      continue;
+    }
     squadOrders(sim, d);
     think(sim, d, ddt);
   }

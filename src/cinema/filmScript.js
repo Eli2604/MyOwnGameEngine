@@ -262,7 +262,9 @@ export function compileCond(c, hooks = {}) {
 export function agentNamed(w, who) {
   if (!who || !w) return null;
   const low = String(who).toLowerCase();
-  return (w.enemies ?? []).find((e) => e.filmId === who || e.id === who || String(e.name ?? '').toLowerCase() === low) ?? null;
+  const is = (e) => e.filmId === who || e.id === who || String(e.name ?? '').toLowerCase() === low;
+  // (a person first; else a dog: a group's dog walked, put, made to sit or bark by name: PLAN3 FR)
+  return (w.enemies ?? []).find(is) ?? (w.dogs ?? []).find((d) => !d.dead && is(d)) ?? null;
 }
 const vehicleNamed = (w, v) => {
   if (!w || v == null) return null;
