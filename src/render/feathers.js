@@ -860,6 +860,7 @@ export class FeatherRenderer {
    */
   update(world, figs, eye, dt, t, sim = null) {
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+    this.tick = (this.tick ?? 0) + 1;
     const T = this.T;
     this.U.uTime.value = t;
     const W = sim?.weather ?? world?.weather ?? {};
@@ -912,6 +913,7 @@ export class FeatherRenderer {
       }
       this.fx(F, 0, F.feather);
       F.root.updateMatrixWorld(true);
+      F.featherFresh = (this.tick + k) % 3 === 0;
       const st = F.feather;
       const fr = this.frames(F);
       const split = st.split ?? 0;
@@ -983,7 +985,7 @@ export class FeatherRenderer {
   cardMatrix(F, c, st, out, frames = null) {
     const fr = frames ?? this.frames(F);
     const fold = st.fold;
-    const q40 = (x) => Math.round(x * 40);
+    const q40 = (x) => Math.round(x * 40), q20 = (x) => Math.round(x * 20);
     let frame, key;
     const w = c.bone === 'arm' || c.bone === 'hand' ? F.wings[c.sgn > 0 ? 0 : 1] : null;
     if (c.bone === 'arm') (frame = fr.shoulder[c.sgn > 0 ? 0 : 1]), (key = q40(fold) + 64 * q40(w.arm.scale.x) + 4096 * q40(w.arm.scale.z));
@@ -992,10 +994,12 @@ export class FeatherRenderer {
     else {
       frame = fr[c.bone] ?? fr.body;
       const wa = (Math.round(Math.atan2(st.wdz ?? 0, st.wdx ?? 0) / (TAU / 16)) + 16) % 16;
-      key = q40(st.fluff) + 64 * q40(st.ruffle) + 4096 * q40(st.wet) + 262144 * (wa + 16 * Math.round((st.windK ?? 0) * 10));
+      key = q20(st.fluff) + 64 * q20(st.ruffle) + 4096 * q20(st.wet) + 262144 * (wa + 16 * Math.round((st.windK ?? 0) * 10));
     }
     if (!frame) return false;
-    if (c.lk !== key) {
+    // (a body feather's lift follows the ruffle and the wind: kept a frame or two when it changes, a bird's turn
+    // every third frame, F.featherFresh; the bones' own frames each frame)
+    if (c.lk !== key && (F.featherFresh !== false || !c.lm || !BODY_BONES.has(c.bone))) {
       c.lk = key;
       c.show = this.localMatrix(F, c, st, (c.lm ??= new THREE.Matrix4()), w);
     }
