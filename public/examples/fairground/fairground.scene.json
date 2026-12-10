@@ -1,0 +1,95 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "fairground",
+ "name": "Fairground: soft bodies (helium balloons on the wind, darts and a shot that burst them, a bouncing ball, jelly, a water bed, sandbags)",
+ "description": "A fairground on a breezy afternoon (models/fairground.js; PLAN3 FF), every soft thing in it a closed skin of the one line simulation (sim/lines.js, sim/softBodies.js) with a volume it keeps, a shape it springs back to or gives up, and the air it displaces. A balloon seller’s bunch of helium balloons tugs at its strings on the cart’s pole and leans with the gusts (sim/wind.js); now and then one is let go and rises away on the wind, and a man walks his round with one on a string in his hand. At the darts stall darts are thrown at the balloons tied over the board: one struck bursts, its rip running across it, its rags snapping back and falling, and a new one is tied on; a shot from the shooting gallery bursts one of the bunch (fire your own: a round through a balloon bursts it, through the ball or the water bed it leaves a hole they leak through, through jelly it passes). A rubber ball dropped by the path squashes and bounces (its bounce the rubber-on-soil pair of the one collision rule, sim/contact.js), a beach ball is kicked about, the jellies on their table wobble when it is knocked, a hand pressing the water bed in the shop makes its water bulge up round it, and sandbags dropped onto the pile slump and stay slumped. Near you they are simulated; farther off they only breathe as drawn, far off they are still (Graphics › Quality).",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Fairground: soft bodies (helium balloons on the wind, darts and a shot that burst them, a bouncing ball, jelly, a water bed, sandbags)",
+  "description": "A fairground on a breezy afternoon (models/fairground.js; PLAN3 FF), every soft thing in it a closed skin of the one line simulation (sim/lines.js, sim/softBodies.js) with a volume it keeps, a shape it springs back to or gives up, and the air it displaces. A balloon seller’s bunch of helium balloons tugs at its strings on the cart’s pole and leans with the gusts (sim/wind.js); now and then one is let go and rises away on the wind, and a man walks his round with one on a string in his hand. At the darts stall darts are thrown at the balloons tied over the board: one struck bursts, its rip running across it, its rags snapping back and falling, and a new one is tied on; a shot from the shooting gallery bursts one of the bunch (fire your own: a round through a balloon bursts it, through the ball or the water bed it leaves a hole they leak through, through jelly it passes). A rubber ball dropped by the path squashes and bounces (its bounce the rubber-on-soil pair of the one collision rule, sim/contact.js), a beach ball is kicked about, the jellies on their table wobble when it is knocked, a hand pressing the water bed in the shop makes its water bulge up round it, and sandbags dropped onto the pile slump and stay slumped. Near you they are simulated; farther off they only breathe as drawn, far off they are still (Graphics › Quality).",
+  "world": {
+   "size": [
+    30,
+    8,
+    16
+   ],
+   "h": 0.15,
+   "ground": "grass"
+  },
+  "weather": {
+   "ambient": 21,
+   "humidity": 0.45,
+   "windSpeed": 2.5,
+   "windDir": 300,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.9,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 200,
+   "year": 2026,
+   "time": 16,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "rigidBodies": true,
+  "view": {
+   "camera": [
+    12.5,
+    3.2,
+    17.5
+   ],
+   "target": [
+    12,
+    1.4,
+    7.5
+   ]
+  },
+  "walkStart": {
+   "p": [
+    10,
+    null,
+    14
+   ],
+   "yaw": 3.141592653589793
+  },
+  "objects": [
+   {
+    "type": "fairground",
+    "params": {
+     "balloons": 8,
+     "board": 12,
+     "dartEvery": 3.5,
+     "shotEvery": 11,
+     "letGoEvery": 16,
+     "carried": true
+    },
+    "x": 13,
+    "z": 9
+   }
+  ]
+ }
+}

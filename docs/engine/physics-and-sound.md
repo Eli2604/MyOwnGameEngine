@@ -1784,6 +1784,40 @@ dent (a scrape on a car's paint, blood on a crate); the decals are the world's (
 where it was); a burst's pieces are hulls of its material's colour (no fracture along the thing's shape); the tear is
 decided but only cloth (sim/lines.js) tears for real; the bullets and the hail keep their tables.
 
+## Soft bodies: closed skins in the line solver (sim/softBodies.js; PLAN3 FF)
+
+A soft body is a net of the one line simulation (sim/lines.js) of type `soft`: a closed triangle skin of points,
+its edges and its bends the solver's distance constraints, stepped by `stepNet` with what every net has (the ground,
+the voxels, the bodies' capsules and limbs, vehicles' boxes, the wind on its face by its normals, cuts, rounds,
+blasts, heat) and, each substep, its own (net.inner):
+
+- **Volume** (XPBD; Müller et al. 2007): C = V − V₀·fill, its gradient each point's triangles' opposite-edge cross
+  products / 6; compliance V/p for a gas (isothermal: squeezed, it pushes back), none for water, jelly and sand.
+  `fill` over 1 blows it up, under 1 lets it down (a leak).
+- **Shape** (Müller et al. 2005 shape matching, the rotation by Müller et al. 2016's quaternion iteration): each point
+  pulled `shape0` a substep to its place in the rotated rest shape; past `yield` m the rest shape takes the excess
+  (plasticity: a sandbag slumps and stays).
+- **Lift**: ρ_air·V·g over its skin's points (net.lift, added to gravity in the predict): a helium balloon (0.004 kg
+  latex, 12.7 l) rises at ~2 m/s against its drag; its wind is sim/wind.js `windAt` with gusts (net.windAt).
+- **String**: points of the same net under the knot (tension only), its end pinned (a post, a moving hand): one solve.
+- **Contacts**: the ground's bounce and friction from sim/contact.js `pairOf` (rubber on soil: a ball from 1.5 m comes
+  back to ~0.4 m); another soft body point by point against its skin along its normals (first substep, before the
+  volume, so a push here bulges out there; shared by the two points' masses); the rigid bodies of
+  physics/simPhysics.js as spheres, their impulse the points' momentum change.
+- **Burst and leaks** (net.onPart from `part`): a skin constraint parting while it holds gas bursts a balloon (the rip
+  across it, rest lengths × 0.35, the gas gone: `softBurst` with its J); a gas's tension by Laplace γ = Δp·r/2 held
+  over a few steps past the skin's `tear` bursts it too; a ball, the water bed, a sandbag are holed (`softHoled`) and
+  leak `leak` of their fill a second a hole. A round reaches it through `roundThroughLines` (net.struck: the segment
+  against its triangles), a blade through `sweepCut`, a dart's point through `pierceSoft`.
+- **Level of detail** (`SOFT_TIERS`, render/quality.js `softBodies`): simulated within `sim` m while the tier's
+  `points` last; past it breathing as drawn (render/softBodies.js scales it about its middle, nothing written), a free
+  one drifting as one (net.drift); past `wobble` m still. Heavy ones (over 1 kg) sleep in the wind.
+
+Kinds (`SOFT_KINDS`): balloon (latex, rubber's pair, 400 N/m, bursts at γ 1400 N/m or 70 °C), ball (rubber, 0.6 bar),
+beachBall, jelly (no skin of its own, its shape matched), waterBed (vinyl over ~650 kg of water), sandbag (fabric
+that only pulls, 3/4 full of sand, plastic). `jiggle(J, a, dt)`: a lump of fat or muscle as one point's spring
+against its bone's acceleration (the shape match's cheapest rung). Costs and what is left: PLAN3 FF.
+
 ## Known limits
 
 - Nature's forces (PLAN3 CZ): a quake's building damage is by material, not by the structure's

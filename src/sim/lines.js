@@ -144,6 +144,12 @@ export const LINE_TIERS = tiersOf('lines');
  * steps a second: under the world's, it steps the longer for it).
  */
 export const CLOTH_TIERS = tiersOf('hangCloth');
+/**
+ * Soft bodies by tier (render/quality.js softBodies; sim/softBodies.js, PLAN3 FF): sim (m: simulated within, while the
+ * points last), wobble (m: past sim not stepped, breathing as drawn; past this still), points (the most soft-body points
+ * stepped a step, the nearest first), sub (its small steps a step at most), detail (its skin's mesh: 2 the finest).
+ */
+export const SOFT_TIERS = tiersOf('softBodies');
 /** The steps a cloth takes to settle as it was hung: no pin lets go, nothing rips under load before. */
 const SETTLE = 40;
 /** How long (steps) a stirred cloth is simulated whatever its distance or calm. */
@@ -648,7 +654,9 @@ export function stepNet(N, dt, env = {}) {
       _p[0] = x[k * 3];
       _p[1] = x[k * 3 + 1];
       _p[2] = x[k * 3 + 2];
-      windInto(env, _p, _wv);
+      // (a soft body's own: sim/wind.js windAt where it is, with the gusts: sim/softBodies.js)
+      if (N.windAt) N.windAt(_p, _wv);
+      else windInto(env, _p, _wv);
       for (let q = k; q < Math.min(n, k + 4); q++) (wind[q * 3] = _wv[0]), (wind[q * 3 + 1] = _wv[1]), (wind[q * 3 + 2] = _wv[2]);
     }
   } else wind.fill(0);
@@ -712,6 +720,7 @@ export function stepNet(N, dt, env = {}) {
   const nc = N.nc;
   let moved = 0;
   const nrm = isLine ? null : clothNormals(N);
+  const lift = N.lift ?? null;
   for (let s = 0; s < sub; s++) {
     // predict
     for (let k = 0; k < n; k++) {
@@ -737,7 +746,8 @@ export function stepNet(N, dt, env = {}) {
       px[i3 + 2] = x[i3 + 2];
       // drag (the air relative to it; across a line only)
       let rx = wind[i3] - vx / h, ry = wind[i3 + 1] - vy / h, rz = wind[i3 + 2] - vz / h;
-      let ax = 0, ay = -g, az = 0;
+      // (a soft body's lift: the air it displaces, shared over its skin: sim/softBodies.js)
+      let ax = 0, ay = lift ? lift[k] - g : -g, az = 0;
       const rs = rx * rx + ry * ry + rz * rz;
       if (rs > 1e-6) {
         let nx, ny, nz;
@@ -813,16 +823,22 @@ export function stepNet(N, dt, env = {}) {
       x[j3 + 1] += wj * sy;
       x[j3 + 2] += wj * sz;
     }
+    // a soft body's own: its volume, its shape (sim/softBodies.js), each substep
+    if (N.inner) N.inner(N, h, h2, s, env);
     // collisions: the ground, the voxels, the bodies
     const rr = N.r, off = N.off ?? 0, tether = N.tether ?? null, home = N.home;
-    // (a man's clothes: his limbs and the tether once a step, after its last pass)
-    if (N.mesh && s < sub - 1) continue;
+    // (a man's clothes: his limbs and the tether once a step, after its last pass; a soft body every substep)
+    if (N.mesh && !N.soft && s < sub - 1) continue;
+    const bounce = N.bounce ?? 0;
     for (let k = 0; k < n; k++) {
       if (w[k] === 0) continue;
       const i3 = k * 3;
       const gk = gy[k];
       if (x[i3 + 1] < gk + rr) {
+        // (a soft body bounces by its pair's restitution: the one collision rule, sim/contact.js)
+        const vin = x[i3 + 1] - px[i3 + 1];
         x[i3 + 1] = gk + rr;
+        if (bounce && vin < 0) px[i3 + 1] = x[i3 + 1] + vin * bounce;
         // (friction: its slide along the ground slowed)
         px[i3] += (x[i3] - px[i3]) * N.mu;
         px[i3 + 2] += (x[i3 + 2] - px[i3 + 2]) * N.mu;
@@ -965,7 +981,8 @@ export function stepNet(N, dt, env = {}) {
   // (not while it is hot: it heats and weakens; nor in the wind)
   let hot = 0;
   for (let c = 0; c < N.nc; c += 7) hot = Math.max(hot, N.heat[c]);
-  if (moved < 2e-5 * sub && !env.windOn && !pinMoved && hot < (env.ambient ?? 20) + 60) {
+  // (a heavy soft body, a sandbag, the water bed, a jelly, sleeps in the wind: it does not stir it)
+  if (moved < 2e-5 * sub && !(env.windOn && !(N.soft && N.mass > 1)) && !pinMoved && hot < (env.ambient ?? 20) + 60) {
     if (++N.still > 90) N.asleep = true;
   } else N.still = 0;
 }
@@ -1216,7 +1233,7 @@ function solveChain(N, h2, P, Cc) {
 function heatAndBreak(N, dt, env) {
   const isLine = N.type === 'line';
   const K = N.kind, x = N.x, a = N.a;
-  const H = isLine ? K.heat ?? {} : { burn: 300 };
+  const H = isLine ? K.heat ?? {} : N.heatK ?? { burn: 300 };
   const amb = env.ambient ?? 20;
   let worst = -1, worstK = 1, rips = 0;
   const Tp = isLine ? null : (N._Tp ??= new Float32Array(N.nc));
@@ -1313,8 +1330,10 @@ export function part(N, c, why = 'load') {
     for (const k of [i, j]) for (let q = adj.at[k]; q < adj.at[k + 1]; q++) if (!N.broken[adj.c[q]]) N.dmg[adj.c[q]] = Math.min(0.95, N.dmg[adj.c[q]] + (N.why[c] === 1 ? 0.12 : 0.45));
     N.torn = (N.torn ?? 0) + 1;
     // (a word of it for the first thread, then every eighth: a rip is one tear, not thirty)
-    if (N.torn % 8 === 1) N.events.push({ type: why === 'load' ? 'clothTorn' : why === 'fire' ? 'clothBurnt' : 'clothCut', T, pos });
+    if (N.torn % 8 === 1 && !N.soft) N.events.push({ type: why === 'load' ? 'clothTorn' : why === 'fire' ? 'clothBurnt' : 'clothCut', T, pos });
   }
+  // (a soft body's skin: a balloon bursts, the rest are holed: sim/softBodies.js)
+  if (N.onPart) N.onPart(N, c, why);
 }
 
 /* ------------------------------------------------------------------ cutting */
@@ -1343,6 +1362,7 @@ const P3 = (N, i) => [N.x[i * 3], N.x[i * 3 + 1], N.x[i * 3 + 2]];
 /** What a tool takes of a net's segment at a bite (CUTS; cloth: CLOTH_CUT). */
 export function biteOf(N, tool) {
   if (N.type === 'cloth') return CLOTH_CUT[tool] ?? 0;
+  if (N.type === 'soft') return N.cuts?.[tool] ?? CLOTH_CUT[tool] ?? 0;
   return CUTS[N.kind.family]?.[tool] ?? 0;
 }
 
@@ -1588,11 +1608,31 @@ export function stepLines(sim, dt) {
   let awake = 0, points = 0;
   const CT = CLOTH_TIERS[w.lineTier] ?? CLOTH_TIERS.high;
   const cs = { cloths: 0, clothSim: 0, clothSway: 0, clothStill: 0, clothLate: 0, clothPoints: 0 };
+  const ST = SOFT_TIERS[w.lineTier] ?? SOFT_TIERS.high;
+  const ss = { softs: 0, softSim: 0, softWobble: 0, softStill: 0, softPoints: 0, softMs: 0 };
   w._lineTick = (w._lineTick ?? 0) + 1;
   for (const { N, d } of order) {
     let held = false;
     for (const P of N.pins.values()) if (!P.fixed && P.kind !== 'peg') { held = true; break; }
-    if (N.type === 'cloth') {
+    if (N.type === 'soft') {
+      // soft bodies (sim/softBodies.js): simulated near while the tier's points last, breathing (not stepped; a free one
+      // drifting as one) farther, still far off; something done to it steps it wherever it is
+      ss.softs++;
+      const stirred = N.stir > 0;
+      const lod = stirred || (d <= ST.sim && ss.softPoints + N.n <= ST.points) ? 'sim' : d > ST.wobble && !N.flying ? 'still' : 'wobble';
+      N.lod = lod;
+      N.frozen = lod === 'still';
+      if (lod !== 'sim') {
+        lod === 'wobble' ? ss.softWobble++ : ss.softStill++;
+        if (lod === 'wobble' && N.drift) N.drift(N, dt, env);
+        N.sinceStep = 0;
+        continue;
+      }
+      ss.softSim++;
+      ss.softPoints += N.n;
+      if (!N.subOwn) N.sub = Math.min(N.K?.sub ?? 8, ST.sub);
+      if (N.stir > 0) N.stir = Math.max(0, N.stir - 1);
+    } else if (N.type === 'cloth') {
       // hanging cloth: simulated near while the points last, swaying past that, still far off
       cs.cloths++;
       const stirred = N.stir > 0 || held;
@@ -1638,7 +1678,9 @@ export function stepLines(sim, dt) {
       if (!N.mesh && !N.subOwn) N.sub = CT.sub;
       if (N.stir > 0) N.stir = Math.max(0, N.stir - Math.max(1, Math.round(step * 60)));
     }
+    const ts = N.type === 'soft' && t0 ? performance.now() : 0;
     stepNet(N, step, env);
+    if (ts) ss.softMs += performance.now() - ts;
     if (!N.asleep) awake++;
     points += N.n;
     if (N.events.length) {
@@ -1646,7 +1688,7 @@ export function stepLines(sim, dt) {
       N.events.length = 0;
     }
   }
-  w.lineStats = { nets: nets.length, awake, points, ms: t0 ? performance.now() - t0 : 0, ...cs };
+  w.lineStats = { nets: nets.length, awake, points, ms: t0 ? performance.now() - t0 : 0, ...cs, ...ss };
 }
 /** Is a body or a vehicle at a net (its box as it last was; a taut cloth, a tent round a man: a point of it within reach of him)? */
 function touchedBy(N, env) {
@@ -1699,6 +1741,11 @@ export function roundThroughLines(w, from, d, maxT, tool = 'round') {
   for (const N of w.lines) {
     // (its box first)
     const r = N.type === 'cloth' ? 0.015 : 0.006;
+    if (N.type === 'soft') {
+      // (a soft body: where it meets its skin, bitten there: a balloon bursts, a ball is holed: sim/softBodies.js)
+      if (N.struck?.(N, from, to, d, tool)) hits++;
+      continue;
+    }
     if (N.type === 'cloth') {
       const H = clothHit(N, from, to);
       if (!H && N.mesh !== true) continue;

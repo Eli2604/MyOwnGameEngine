@@ -96,6 +96,8 @@ import { SquadAI } from '../ai/squad.js';
 import { periodMan, periodWords, periodShout } from '../ai/comms.js';
 import { stepRopes } from '../ai/rope.js';
 import { stepLines } from './lines.js';
+import { stepSoftBodies } from './softBodies.js';
+import { stepFairground } from './fairground.js';
 import { stepClothWorld, bladeStroke, clothAhead } from './clothCut.js';
 import { nearestDoor } from './doors.js';
 import { stepSignalFlares, considerFlares } from './signalFlares.js';
@@ -701,6 +703,9 @@ export class Simulation {
     // every rope, cable, chain, cord and hanging cloth (sim/lines.js: one line simulation)
     // (cloth in the way of the moving: hands drawing it aside, vehicles, grabs, the walkers: sim/clothCut.js; PLAN3 EX)
     if (w.lines?.length) stepClothWorld(this, dt);
+    // soft bodies (sim/softBodies.js; PLAN3 FF): what each meets, its wind, its lift, its heat; the fairground's darts and shots
+    if (w.fairground) stepFairground(this, dt);
+    if (w.lines?.length) stepSoftBodies(this, dt);
     if (w.lines?.length) stepLines(this, dt);
     if (w.signalFlares?.length || w.flareBeams?.length) stepSignalFlares(this, dt); // signal and illumination flares: flight, light, landing, who sees them
     lap('dragons, phoenix, flights, helicopters');

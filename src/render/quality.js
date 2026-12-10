@@ -194,6 +194,9 @@ export const FX_TIERS = {
  *                     material: render/settleCover.js), cells at most a patch, puffs a frame of a lifted cloud's particles
  *   insects           the bees and the flies (sim/insects.js, render/insects.js; PLAN3 FC): how many at once, the reach
  *                     of the whole insect (wings beating), of a speck, of the far shimmer; how far from the eye they live
+ *   softBodies        soft bodies (sim/softBodies.js SOFT_TIERS via sim/lines.js, render/softBodies.js; PLAN3 FF): sim (m within
+ *                     which one is simulated, while the points last), wobble (m: past sim it breathes as drawn, not stepped;
+ *                     past this still), points (the most stepped a step), sub (its small steps), detail (its skin's mesh)
  *   filmLooks         the film looks, drawn styles and lens effects (cinema/filmStyles.js FILM_LOOK_TIERS,
  *                     render/cinePost.js): the style passes, the depth for outlines, the depth of field's samples,
  *                     the motion blur's kind, how many lights flare, the split screen's resolution
@@ -367,6 +370,16 @@ export const TIER_SECTIONS = {
     medium: { bees: 140, flies: 200, near: 4, mid: 25, far: 45, shimmer: 5, sim: 70, hz: 20 },
     low: { bees: 70, flies: 100, near: 2.5, mid: 16, far: 0, shimmer: 0, sim: 45, hz: 15 },
     lowest: { bees: 30, flies: 45, near: 0, mid: 10, far: 0, shimmer: 0, sim: 30, hz: 10 },
+  },
+  softBodies: {
+    // soft bodies (sim/softBodies.js, sim/lines.js stepLines, render/softBodies.js; PLAN3 FF): simulated within sim m while the
+    // points last (the nearest first), breathing as drawn (not stepped; a free balloon drifting as one) to wobble m, still past
+    // it; sub: the solver's small steps a step at most; detail: the skin's mesh (2: 162 points a balloon, 1: 42, 0: 12)
+    ultra: { sim: 45, wobble: 160, points: 9000, sub: 10, detail: 2 },
+    high: { sim: 30, wobble: 110, points: 4000, sub: 7, detail: 2 },
+    medium: { sim: 20, wobble: 70, points: 2400, sub: 5, detail: 2 },
+    low: { sim: 12, wobble: 45, points: 1200, sub: 4, detail: 1 },
+    lowest: { sim: 7, wobble: 25, points: 500, sub: 3, detail: 1 },
   },
   filmLooks: FILM_LOOK_TIERS,
 };
