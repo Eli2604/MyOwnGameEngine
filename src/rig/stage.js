@@ -664,9 +664,11 @@ export function mountRig(root, opts = {}) {
   const soldiers = [];
   const GEAR = { armour: true, reload: 1, look: 0, recoil: 1, fireMode: 'burst' };
   /** The settings on a (new) figure. */
-  function applyGear(f, skill = 'regular') {
+  function applyGear(f, skill = 'regular', kit = null) {
     const K = SKILL[skill] ?? SKILL.regular;
-    f.setArmour(GEAR.armour);
+    // (the stage's armour toggle, and his own kit's: an agent with no armour in his kit (a rescuer, a civilian) wore the
+    // plate carrier on every new figure till his kit was worn again: PLAN3 FR)
+    f.setArmour(GEAR.armour && (kit?.armour ?? 'plates') !== 'none');
     f.setClipSpeed('reload', GEAR.reload / K.reload);
     // (switching, dropping and picking up go at his pace too)
     for (const n of ['holsterRifle', 'drawRifle', 'holsterSecondary', 'drawSecondary', 'drawKnife', 'sheathKnife', 'fistsUp', 'dropWeapon', 'pickup', 'pickupOne']) f.setClipSpeed(n, 1 / K.reload);
@@ -737,7 +739,7 @@ export function mountRig(root, opts = {}) {
       f.onRelease = (p) => throwGrenade(p.toArray(), aimVel(p.toArray(), aheadOf(this)));
       f.onFlashRelease = (p) => throwGrenade(p.toArray(), aimVel(p.toArray(), aheadOf(this)), 'flash');
       f.onFinished = (name) => name === 'pickup' && f.reequip(['rifle']);
-      applyGear(f, this.skill);
+      applyGear(f, this.skill, this.kit);
       if (this.kit) f.setLoadout(this.kit); // (the Loadout panel's: what he carries, drawn)
       // what he is deployed as and has learnt (the Skills tab: ai/archetypes.js, ai/skills.js)
       f.skills = this.skills ?? undefined;
@@ -1288,7 +1290,7 @@ export function mountRig(root, opts = {}) {
     if ((lo === 'torch') !== (e.loadout === 'torch') || (lo === 'unarmed') !== (e.loadout === 'unarmed')) return e.setLoadout(lo);
     e.loadout = lo;
     e.fig.setLoadout(e.kit);
-    applyGear(e.fig, e.skill);
+    applyGear(e.fig, e.skill, e.kit);
     e.fig.setArmour(e.kit.armour !== 'none');
     recoilChanged();
   }
@@ -1587,7 +1589,7 @@ export function mountRig(root, opts = {}) {
     // (his figure made again: the loadout his primary needs, his kit drawn, his outfit, looks, body: makeFigure)
     e.loadout = KIT_PRIMARY[kit.primary]?.rig ?? 'rifle';
     e.makeFigure();
-    applyGear(e.fig, e.skill);
+    applyGear(e.fig, e.skill, e.kit);
     if (e === selected) objPropsUI?.refresh();
     onChange();
   }
@@ -2786,7 +2788,7 @@ export function mountRig(root, opts = {}) {
   $('skillSel').onchange = () => {
     for (const e of gearTargets()) {
       e.skill = $('skillSel').value;
-      applyGear(e.fig, e.skill);
+      applyGear(e.fig, e.skill, e.kit);
     }
     onChange();
   };
@@ -2806,7 +2808,7 @@ export function mountRig(root, opts = {}) {
       else {
         e.loadout = k;
         e.fig.setPrimary(k);
-        applyGear(e.fig, e.skill);
+        applyGear(e.fig, e.skill, e.kit);
       }
     }
     recoilChanged();
