@@ -7067,8 +7067,9 @@ agents were loading (a frame 21–92 ms in both, the second set mostly the slowe
 0.1–0.3 ms a frame (0.8 ms in fantasy), the occlusion 0.1–0.3 ms where there is little to look at; before its
 rays were capped a battlefield's 87 hidden batches cost 13 ms and a valley's herd 3 ms a frame, so every kind
 of look is now within a frame's budget of voxels walked (`rayBudget` 25 000, `hidBudget` 12 000, `boxBudget`
-6 000: about 0.4–0.7 ms; past it a thing is shown, never left hidden unlooked at). The one high-tier pair
-(windowEntry, city) was not finished.
+6 000: about 0.4–0.7 ms; past it a thing is shown, never left hidden unlooked at). On high, this branch only (the
+other's load did not finish): windowEntry 487 calls and 0.69 M triangles, the city 1 027 and 5.43 M (EY's
+table had 507 and 0.70 M, 1 051 and 5.43 M for them, by the median).
 
 **The walk-through** (`walk.mjs`: the sim frozen and the view's clock stopped; the eye thrown to a new place and
 heading every step, on the ground, on roofs and on the lowest floor inside; each jump made three times from
