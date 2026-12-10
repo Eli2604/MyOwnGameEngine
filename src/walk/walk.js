@@ -2727,7 +2727,8 @@ export class Walkthrough {
   /** Is a body standing at (x, z) on floor y (eye height `eye`) intersecting anything? */
   blocked(x, z, y, eye) {
     const w = this.hooks.getSim().world;
-    if (x < RADIUS || z < RADIUS || x > w.size[0] - RADIUS || z > w.size[2] - RADIUS) return true;
+    // (the world's edge holds, unless another area of the world lies past it: then on into it, main.js areaBeyond)
+    if ((x < RADIUS || z < RADIUS || x > w.size[0] - RADIUS || z > w.size[2] - RADIUS) && !w.beyond?.(x + Math.sign(x - w.size[0] / 2) * RADIUS, z + Math.sign(z - w.size[2] / 2) * RADIUS)) return true;
     const top = y + eye + 0.12;
     for (let hy = y + 0.45; hy <= top; hy += w.h * 0.5)
       for (const [dx, dz] of [[0, 0], [RADIUS, 0], [-RADIUS, 0], [0, RADIUS], [0, -RADIUS]]) if (this.solidAt(x + dx, hy, z + dz)) return true;

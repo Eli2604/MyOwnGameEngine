@@ -219,6 +219,12 @@ export const FX_TIERS = {
  *   filmLooks         the film looks, drawn styles and lens effects (cinema/filmStyles.js FILM_LOOK_TIERS,
  *                     render/cinePost.js): the style passes, the depth for outlines, the depth of field's samples,
  *                     the motion blur's kind, how many lights flare, the split screen's resolution
+ *   areas             the areas of a world of places round the one you are in (sim/areas.js areaSchedule, render/scenery.js,
+ *                     main.js; PLAN3 FS): full: how many neighbours are drawn with their full look at once (the nearest),
+ *                     within fullNear m of the camera (or big enough on the screen); coarseFar: m past which one is only its
+ *                     stand-in; simNear: m within which a built neighbour's simulation runs (simHz steps a second, one a frame
+ *                     at most, on a frame with room; 0: parked, frozen as it was left); memMB: what built areas may hold (the
+ *                     worlds built ahead and the ones left; the farthest parked ones let go past it, none nearer than dropFar m)
  */
 export const TIER_SECTIONS = {
   apes: {
@@ -434,6 +440,16 @@ export const TIER_SECTIONS = {
     lowest: { cards: 0, birds: 0, contour: 0, shade: 0 },
   },
   filmLooks: FILM_LOOK_TIERS,
+  areas: {
+    // (a full neighbour: its smooth surface, props, trees and lights, a WorldSurface and renderers of its own: tens of MB
+    // on the GPU, a few ms a frame of background meshing until it is in; a running one: a step of its simulation, 15-55 ms
+    // on the laptop, on the frames that have room)
+    ultra: { full: 3, fullNear: 260, coarseFar: 2600, simNear: 120, simHz: 8, memMB: 2400, dropFar: 300 },
+    high: { full: 2, fullNear: 180, coarseFar: 1800, simNear: 90, simHz: 5, memMB: 1600, dropFar: 250 },
+    medium: { full: 1, fullNear: 120, coarseFar: 1200, simNear: 60, simHz: 2, memMB: 1000, dropFar: 200 },
+    low: { full: 1, fullNear: 60, coarseFar: 800, simNear: 0, simHz: 0, memMB: 700, dropFar: 150 },
+    lowest: { full: 0, fullNear: 0, coarseFar: 500, simNear: 0, simHz: 0, memMB: 450, dropFar: 100 },
+  },
 };
 for (const L of QUALITY_LEVELS) for (const [k, S] of Object.entries(TIER_SECTIONS)) QUALITY_PRESETS[L][k] = S[L];
 /** A section across the tiers: { ultra, high, medium, low, lowest } (the presets' own objects). */
@@ -628,7 +644,7 @@ export const startLevel = (cls) => (cls === 'discrete' ? AUTO_BEST : AUTO_BEST +
  * (medium's), so node (the tests) and a page before its first setQuality see what they always did.
  */
 export const LIVE = Object.fromEntries(
-  ['aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'leafShadow', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg', 'hair', 'hairNear', 'cenote', 'cloth', 'clothNear', 'sandHaze', 'puddleWaves', 'faceNear', 'faceFar', 'figureLadder', 'animalLife'].map((k) => [k, QUALITY_PRESETS.medium[k]]),
+  ['aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'leafShadow', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg', 'hair', 'hairNear', 'cenote', 'cloth', 'clothNear', 'sandHaze', 'puddleWaves', 'faceNear', 'faceFar', 'figureLadder', 'animalLife', 'areas'].map((k) => [k, QUALITY_PRESETS.medium[k]]),
 );
 /** Copy the preset's audit fields into LIVE. */
 export function applyLive(P) {

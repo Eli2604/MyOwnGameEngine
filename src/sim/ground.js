@@ -168,6 +168,13 @@ export function groundAt(w, x, z, opts = NONE) {
   const sea = opts.sea === false ? null : seaLevelOf(w, x, z);
   const liquid = !!opts.liquid;
   if (cx < 0 || cz < 0 || cx >= nx || cz >= nz) {
+    // (past an open edge: the ground of the area of the world beyond it, in this one's frame; the walk, the cars and
+    // the people go on over the border: w.beyond, main.js areaBeyond; PLAN3 FS)
+    const B = w.beyond?.(x, z);
+    if (B?.world && B.world !== w) {
+      const g = groundAt(B.world, x - B.d[0], z - B.d[2], { ...opts, from: opts.from == null ? undefined : opts.from - B.d[1], skip: null, owners: null });
+      if (g) return { ...g, y: g.y + B.d[1], i: -1, owner: -1 };
+    }
     return liquid && sea != null ? hit(sea, 'sea', 0, -1, -1, 0, false) : null;
   }
   const from = opts.from ?? Infinity;

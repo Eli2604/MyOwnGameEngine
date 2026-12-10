@@ -13,6 +13,8 @@ import { DoorRenderer } from './doors.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { mergeByMaterial, freezeMatrices } from './mergeStatic.js';
 import { mat } from './materials.js';
+import { LIVE } from './quality.js';
+import { areaSchedule } from '../sim/areas.js';
 
 /**
  * The places of a world you are not in, drawn as they are (the island seen from the flight deck:
@@ -41,7 +43,7 @@ export const PLACE_LOD = [
   [460, 340], // full detail above ~400 px (radius of the place on the screen), back below ~340
   [44, 32], // coarse voxels and objects above ~38 px
 ];
-lod.budgets.place ??= 1;
+lod.budgets.place ??= 1; // (the tier's areas.full: update)
 
 const KEEP_OBJECTS = 8; // s an unused level's meshes are kept (then freed)
 const KEEP_FULL = 4;
@@ -70,6 +72,10 @@ export class PlaceScenery {
     const st = this.stats;
     st.levels.fill(0);
     st.coarse = st.full = 0;
+    // (by the camera's distance to each place and the tier's budget: the nearest drawn in full, the far ones as
+    // their stand-ins: sim/areas.js areaSchedule, render/quality.js areas; PLAN3 FS)
+    this.schedule = this.scheduleOf(proxies);
+    lod.budgets.place = LIVE.areas?.full ?? 1;
     if (this.enabled)
       for (const [name, p] of proxies.items) {
         const z = p.zone;
@@ -110,7 +116,14 @@ export class PlaceScenery {
     const o = z.offset;
     // its size on the screen: half its diagonal (a flat island: mostly its footprint)
     const r = 0.5 * Math.hypot(sx, sz, sy * 0.5);
-    const lv = lod.level(it.state, o[0] + sx / 2, o[1] + sy * 0.3, o[2] + sz / 2, r, PLACE_LOD, 'place');
+    let lv = lod.level(it.state, o[0] + sx / 2, o[1] + sy * 0.3, o[2] + sz / 2, r, PLACE_LOD, 'place');
+    // (the tier's budget by distance: a neighbour you stand by is drawn in full however big it is on the screen, the
+    // village seen from the island's edge; one past coarseFar only as its stand-in)
+    const sch = this.schedule?.get(it.name);
+    if (sch?.draw === 'full') lv = 0;
+    else if (sch?.draw === 'proxy') lv = 2;
+    else if (sch && lv === 0 && (LIVE.areas?.full ?? 1) <= this.fullNow(it)) lv = 1;
+    it.state.level = lv;
     it.level = lv;
     this.stats.levels[lv]++;
     const t = this.time;
@@ -183,6 +196,28 @@ export class PlaceScenery {
         f.doors.update(dt);
       }
     });
+  }
+
+  /** The schedule of the places by the camera's distance (sim/areas.js areaSchedule; the places' frame: the one you are in). */
+  scheduleOf(proxies) {
+    const cam = lod.cam;
+    if (!cam || !this.enabled) return null;
+    const areas = [];
+    for (const [name, p] of proxies.items) {
+      const z = p.zone;
+      if (!z?.world) continue;
+      const o = z.offset;
+      const s = z.world.size;
+      areas.push({ name, origin: o, size: s, min: o, max: [o[0] + s[0], o[1] + s[1], o[2] + s[2]] });
+    }
+    return areaSchedule(areas, null, cam, LIVE.areas ?? { full: 1, fullNear: 0 }, this.schedule);
+  }
+
+  /** How many places other than `it` the schedule draws in full this frame. */
+  fullNow(it) {
+    let n = 0;
+    for (const [name, q] of this.schedule ?? []) if (name !== it.name && q.draw === 'full') n++;
+    return n;
   }
 
   /** Run fn with the level-of-detail camera in a place's own coordinates (its origin at `o`). */

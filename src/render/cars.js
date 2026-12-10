@@ -278,7 +278,8 @@ export class CarRenderer {
     for (const c of w?.cars ?? []) {
       // a plain car: its shaped body drawn over its voxels, moving or not (unless it burns, or most of it is gone)
       const shaped = this.shapes && isShaped(c);
-      if (shaped ? !this.showShaped(w, c) : !c.body?.hidden) continue;
+      // (a car driven in from the area beside has no voxels here: drawn as itself, sim/areas.js carryCar)
+      if (shaped ? !this.showShaped(w, c) : !(c.body?.hidden || c.carried)) continue;
       live.add(c);
       let m = this.items.get(c);
       if (m && !!m.shaped !== shaped) {
@@ -453,6 +454,7 @@ export class CarRenderer {
    */
   showShaped(w, c) {
     if (c.body) return !!c.body.hidden && bodyLeft(c.body) > SHAPE_LEFT;
+    if (c.carried) return !c.burning;
     if (!w?.mat || c.owner == null || c.owner < 0) return false;
     let m = this.items.get(c);
     if (!m?.snap && !this.snaps.has(c)) {
