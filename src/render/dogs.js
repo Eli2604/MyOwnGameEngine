@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mat } from './materials.js';
 import { BREEDS } from '../models/dog.js';
 import { mergeCreature } from './animals.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
@@ -170,7 +171,7 @@ export function buildDog(breed = 'shepherd', size = 1) {
     ears.push({ m: ear, x, drop, rz: -x * 0.25 });
   }
   // the teeth the lips draw back from (a snarl: shown by their scale)
-  const teeth = new THREE.Mesh(new THREE.BoxGeometry(0.05 * s, 0.014 * s, 0.05 * s), new THREE.MeshStandardMaterial({ color: 0xe8e0cc, roughness: 0.4 }));
+  const teeth = new THREE.Mesh(new THREE.BoxGeometry(0.05 * s, 0.014 * s, 0.05 * s), mat('bone', { color: 0xe8e0cc, rough: 0.4, vary: 0 }));
   teeth.position.set(0, -0.045 * s, 0.15 * s);
   snout.add(teeth);
   snout.add(muzzle, nose, jaw);

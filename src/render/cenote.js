@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mat } from './materials.js';
 import { LIVE } from './quality.js';
 import { cullStatic } from './culling.js';
 import { setWaterCenote } from './waterSurface.js';
@@ -181,7 +182,7 @@ export class CenoteRenderer {
     this.world = world;
     for (const C of world?.cenotes ?? []) {
       const H = hangerGeometry(C);
-      const hm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
+      const hm = mat('foliage', { color: 0xffffff, vertexColors: true, rough: 0.9, metal: 0, vary: 0, side: THREE.DoubleSide });
       const hang = new THREE.Mesh(H.geometry, hm);
       hang.castShadow = true;
       hang.receiveShadow = true;

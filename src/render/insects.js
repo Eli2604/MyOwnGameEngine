@@ -119,11 +119,11 @@ export class InsectRenderer {
 
   build() {
     this.built = true;
-    const body = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0 });
+    const body = mat('organic', { color: 0xffffff, vertexColors: true, rough: 0.7, metal: 0, vary: 0 });
     this.beeMesh = new THREE.InstancedMesh(beeGeometry(), body, CLOSE);
     this.flyMesh = new THREE.InstancedMesh(flyGeometry(), body, CLOSE);
     this.beeMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(CLOSE * 3).fill(1), 3);
-    const wingMat = new THREE.MeshStandardMaterial({ color: 0xdde6ee, roughness: 0.15, metalness: 0, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false });
+    const wingMat = mat('glass', { color: 0xdde6ee, rough: 0.15, metal: 0, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false });
     this.wingMesh = new THREE.InstancedMesh(wingGeometry(), wingMat, CLOSE * 4);
     // (the ants and the beetles on the bark: the library's own material, glossy chitin)
     const chitin = mat('organic', { color: 0xffffff, vertexColors: true, rough: 0.35, vary: 0 });
