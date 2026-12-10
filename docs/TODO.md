@@ -208,6 +208,24 @@ One line each; the details are under the phase.
 - **The older plans' leftovers done 2026-11-28** (sculpted archetypes, the command post's monitor wall and artillery, the SUV's jointed arms: [PLAN1](plans/PLAN1.md)): the plate armour not sculpted; no night look on the wall, the guns off the map; the linkage follows the reduced ride model, no steering in it.
 - **PLAN2 J's harbour**: its moving equipment is not voxels, the hull does not sail, the gate and the rail spur are not served ([PLAN2 J](plans/PLAN2.md#phase-j--the-harbour)).
 - **Leftovers of DI–DQ** ([DS](plans/PLAN3.md#phase-ds--leftovers-of-didq)): far snow bright under a high sun; the snow's column-step border with the grass and the slits; ~~the causeway's square foam~~ (DU: the water's noise hashed without `sin`, which lost its digits far out), the range's grass grid, ~~the shore's straight backwash edge~~ (DU: the run-down cut at its front, not along the −0.2 m contour; the swash's ground ramped across the waterline) and coarse swash far off (the sea's mesh: left); the wet boat (a drying front tried, not changed).
+- **The MCP test drive's gaps** ([FR](plans/PLAN3.md#phase-fr--the-mcp-test-drive-a-scene-a-person-and-a-team-built-by-an-ai-client-and-their-teaser)):
+  no tool for the face's own brushes (sculptBody works on the body's mesh; the head's sliders only, setAgentLooks
+  face), the groom's brushes (comb, cut, clump: only each region's fields), a garment's panels and seams (templates
+  only), keying a clip's poses (makeClip copies; the keys are the Rig's), the agent's sculpt (soldier or civilian:
+  newAgent from one), deleting a group, the Rig's backdrop; sculptBody and showAgent need the Rig (a human; a dog is
+  seen only in the world). A library edit's last writes can be lost when Chrome is closed at once (its storage written
+  lazily: the client waits a few seconds before it ends).
+- **The MCP test drive's look, against photoreal** (FR; the screenshots of docs/showcase/rescue-team-script.md):
+  *faces*: the face sliders on the base head read as a caricature at a close-up (large eyes, a hard nasolabial line,
+  a long woman's head); no scanned or high-frequency base, no detail normal map per region. *Skin*: plastic-smooth at
+  the close rung in the Rig's studio (the pores and the subsurface do not show), a soft line across the upper chest
+  where the bare body's layers meet. *Hair*: short hair and the shells read as square tiles at a close-up (the 1.2 cm
+  groom cells); body hair at a density of 0.08 reads as a pelt. *Garments*: the patterns' cloth reads as smooth
+  coloured plastic (no weave, no seams or stitching, few folds), the boots' shell did not show in the Rig. *The Rig's
+  stage*: a saturated blue gradient over a flat sand floor, no environment for a portrait. *World*: the pond's water a
+  flat grey disc at dusk, the terrain's edge a cliff into the base plane, the broadleaf forest's crowns one size
+  (lollipops); the furnished house's walls are good once its surface is meshed (`wait { ready }`: before it, a
+  screenshot shows the voxels).
 
 ### Later
 
