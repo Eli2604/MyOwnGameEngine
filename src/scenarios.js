@@ -1165,6 +1165,46 @@ export const SCENARIOS = {
       { type: 'animal', params: { species: 'sheep', dead: true, range: 2, seed: 3 }, x: 41, z: 9 },
     ],
   },
+  waterWorks: {
+    name: 'Water works: water with weight and force (a mill race and its wheels, a bucket filling, a tipping trough, a sluice let go into a yard, a hose)',
+    description: 'A mill yard on a summer afternoon where the water does the work (sim/waterForce.js; PLAN3 FL). Along the north side a stone head race falls half a metre to an undershot wheel: the water gathers speed down it and its drag on the paddles turns the wheel; beside it an overshot wheel under a flume, turned by the weight of the water in its buckets (each fills under the flume, carries its load down and spills it near the bottom). By the pump a wooden bucket fills under the spout and gets heavier (the litres and the kilograms in the inspector), a water butt under a pipe beside it; a tipping trough hangs on its axle under a pipe: when it is about half full its water outweighs its counterweight, it goes over, dumps with a splash and swings back. In the west a stone reservoir holds 1.6 m of water behind a sluice gate (some 20 kN on its leaf); at 25 s its latch is let go and the water shoves the gate open on its hinge and surges out over the paved yard: the crates float off and are carried, a car is shoved sideways. In the south-east a hose comes on at 8 s: its jet (12 kg/s at 24 m/s, ~290 N) knocks the stacked crates along the yard; a second one, turned on a man standing beside them at 14 s, knocks him off his feet, wet through. The flowing water is the shallow-water sheet with its own momentum (the one current: rivers, whirlpools, the sheet), every body in it dragged by its speed relative to the water; restart the scene (R) to see the sluice go again.',
+    world: { size: [48, 12, 44], h: 0.25, ground: 'grass' },
+    weather: w({ ambient: 21, humidity: 0.55, windSpeed: 1.5, windDir: 230, time: 15.5, season: 'summer', day: 200, sunshine: 0.9, clouds: 0.25 }),
+    timeScale: 1,
+    view: { camera: [24, 14, 42], target: [24, 0, 20] },
+    walkStart: { p: [19.5, null, 11.5], yaw: 3.0 },
+    objects: [
+      // the mill stream: an undershot wheel at the foot of its falling head race, an overshot wheel under its flume
+      { type: 'waterWheel', params: { kind: 'undershot', radius: 1.2, width: 0.8, paddles: 12, flow: 260, raceLength: 12, fall: 0.5, load: 40 }, x: 37, z: 4.5 },
+      { type: 'waterWheel', params: { kind: 'overshot', radius: 1.3, width: 0.7, paddles: 16, paddleDepth: 0.3, flow: 35, raceLength: 9, load: 650 }, x: 37, z: 11.5 },
+      // the pump and its bucket; a water butt under a pipe; the tipping trough on its frame under a pipe
+      { type: 'spout', params: { kind: 'pump', height: 0.62, reach: 0.38, flow: 0.6, speed: 0.4 }, x: 20, z: 9 },
+      { type: 'furniturePiece', params: { kind: 'bucket' }, x: 20.5, z: 9, y: 'auto' },
+      { type: 'spout', params: { kind: 'pipe', height: 1.3, reach: 0.4, flow: 1.5, speed: 0.6 }, x: 16.6, z: 9 },
+      { type: 'furniturePiece', params: { kind: 'waterButt' }, x: 17.15, z: 9, y: 'auto' },
+      { type: 'tipFrame', params: { axle: 1.55, span: 1.1 }, x: 25.1, z: 9 },
+      { type: 'furniturePiece', params: { kind: 'tipTrough' }, x: 25.2, z: 9, y: 1.43 },
+      { type: 'spout', params: { kind: 'pipe', height: 2.6, reach: 0.9, flow: 4, speed: 0.3 }, x: 24.2, z: 9 },
+      // the reservoir and its sluice gate, the paved yard in front with crates and a car
+      { type: 'sluice', params: { length: 12, width: 9, depth: 1.6, wallHeight: 2, gateWidth: 2.4, openAt: 25, latch: 60, apron: 24 }, x: 15, z: 25 },
+      { type: 'furniturePiece', params: { kind: 'crate' }, x: 17.5, z: 23, y: 'auto' },
+      { type: 'furniturePiece', params: { kind: 'crate' }, x: 18, z: 27.5, y: 'auto' },
+      { type: 'furniturePiece', params: { kind: 'crate', width: 0.5 }, x: 18, z: 27.5, y: 0.62 },
+      { type: 'furniturePiece', params: { kind: 'crate' }, x: 22, z: 21.5, y: 'auto' },
+      { type: 'furniturePiece', params: { kind: 'waterButt' }, x: 20.5, z: 29.5, y: 'auto' },
+      { type: 'furniturePiece', params: { kind: 'bucket' }, x: 17.2, z: 26, y: 'auto' },
+      { type: 'car', params: { bodyColor: '#5b6f7a' }, x: 19.6, z: 25, y: 'auto', rotation: 90 },
+      // the hose: crates stacked in its line, a man behind them
+      { type: 'hoseJet', params: { height: 1.0, flow: 12, speed: 24, elevation: -3, from: 8 }, x: 28, z: 38 },
+      { type: 'furniturePiece', params: { kind: 'crate' }, x: 32.5, z: 38, y: 'auto' },
+      { type: 'furniturePiece', params: { kind: 'crate', width: 0.5 }, x: 32.5, z: 38, y: 0.62 },
+      { type: 'furniturePiece', params: { kind: 'crate' }, x: 33.3, z: 38.2, y: 'auto' },
+      // and a second hose turned on a man standing in the yard at 14 s
+      { type: 'hoseJet', params: { height: 1.25, flow: 12, speed: 22, elevation: 0, from: 14 }, x: 28, z: 41.5 },
+      { type: 'actor', params: { act: 'sit', delay: 999 }, x: 33.5, z: 41.5 },
+      { type: 'vegetation', params: { shape: 'rectangle', width: 46, depth: 42, trees: 'none', shrubs: 0, flowers: 0.15, grassTufts: 0.8, vegSeed: 4 }, x: 24, z: 22 },
+    ],
+  },
   aviary: {
     name: 'The aviary: birds in their feathers (a perched eagle close up, songbirds in a hedge, hens in a yard, an owl, a phoenix)',
     description: 'A bird-rich corner of a farm on a cold, breezy autumn afternoon, made to be walked up to (render/feathers.js; PLAN3 FK). Close up every bird wears its feathers as feathers: a golden eagle on its rock and a buzzard on a post with their long primaries fanned into fingers when they open their wings, the secondaries along the arm, the coverts over them, the barred tail; robins, great tits and chaffinches in the hedge (the cock chaffinch pink-breasted, the hen dull buff); hens and their cock scratching in the yard behind the fence (his gold hackles and his green-black sickles), running off with flapping wings when you come close; a tawny owl asleep on its stump by the old oak, fluffed into a ball; crows and pigeons on the grass; a flock of starlings wheeling far off; and on its stone pillar a phoenix whose every feather is a flame. The wind lifts and ruffles the feathers on the ground (laid flat again in flight), a landing or a shot ruffles them; in the cold they fluff up, a sleeping bird the most; in rain they darken and clump into wet strands, and the phoenix gutters and steams. Farther off the feathers are the plumage’s shading, far off as they always were. Weather › rain, wind, temperature; Graphics › Quality: how near the cards start and on how many birds.',

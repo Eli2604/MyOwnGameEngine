@@ -78,6 +78,7 @@ import { Ocean, shipFoamOf, SEA_WAVES } from './ocean.js';
 import { ArchipelagoRenderer } from './archipelago.js';
 import { VolcanoRenderer } from './volcano.js';
 import { WaterworksRenderer } from './waterworks.js';
+import { WaterForceRenderer } from './waterForce.js';
 import { FloatRenderer } from './floats.js';
 import { VoyageRenderer } from './voyages.js';
 import { CarRenderer } from './cars.js';
@@ -391,6 +392,7 @@ export class View {
     this.trees = new TreeRenderer(this.root); // trees: bark and leaves
     this.volcanoes = new VolcanoRenderer(this.root); // volcanoes: basalt cones, glowing craters
     this.waterworks = new WaterworksRenderer(this.root); // waterfalls, rivers, water wheels (sim/river.js)
+    this.waterForceR = new WaterForceRenderer(this.root, this.waterworks); // buckets, butts and troughs with their water, spouts' streams, sluice gates (sim/waterForce.js)
     this.floats = new FloatRenderer(this.root); // rowing boats afloat (sim/buoyancy.js)
     this.voyages = new VoyageRenderer(this.root); // voyages' boats out of this place, their camps' gear (src/voyage/voyages.js)
     this.cars = new CarRenderer(this.root); // cars on the move (sim/cars.js): wheels turning and steering
@@ -579,7 +581,7 @@ export class View {
         this.shoreR.setWorld(w);
       },
     });
-    plain('shards', 'vision', 'doors', 'trees', 'volcanoes', 'waterworks', 'floats', 'voyages', 'cars', 'cityLife');
+    plain('shards', 'vision', 'doors', 'trees', 'volcanoes', 'waterworks', 'waterForceR', 'floats', 'voyages', 'cars', 'cityLife');
     R.add('cityMarks', this.cityMarks, { setWorld: () => this.cityMarks.dispose() });
     R.add('cityProps', this.cityProps, { setWorld: () => this.cityProps.dispose() });
     plain('trains', 'terminal', 'gates', 'blood', 'brass', 'closeCombat', 'particles', 'flames', 'patches', 'breath', 'bodyWx', 'carWinter', 'tea', 'smithy', 'snow', 'groundMarks', 'groundDustR');
@@ -2073,6 +2075,7 @@ export class View {
     this.treeDetailR.update(this.world, this.trees, this.time, this.cameraLocal(), { season: this.season ?? 'summer' });
     this.volcanoes.update(this.time);
     this.waterworks.update(dt, this.world.time ?? this.time);
+    this.waterForceR.update(dt);
     this.floats.update(dt, this.camera);
     this.voyages.update(dt, this.time);
     this.cars.update(dt, this.camera);

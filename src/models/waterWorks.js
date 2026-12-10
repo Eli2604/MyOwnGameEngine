@@ -93,6 +93,7 @@ export const sluice = {
     gateWidth: { value: 1.6, min: 0.5, max: 4, step: 0.1, label: 'Gate width (m)' },
     openAt: { value: 20, min: 0, max: 3600, step: 1, label: 'Let go at (s; 0: held by its latch)' },
     latch: { value: 60, min: 1, max: 500, step: 1, label: 'Latch holds up to (kN)' },
+    apron: { value: 0, min: 0, max: 40, step: 0.5, label: 'Paved yard in front of it (m; 0: none)' },
   },
   build(p, { h }) {
     const L = p.length, W = p.width / 2, t = Math.max(0.5, h * 2), Hw = p.wallHeight, g = p.gateWidth / 2;
@@ -105,6 +106,8 @@ export const sluice = {
       { shape: 'box', min: [-t, 0, g], max: [0, Hw, W], ...stone },
       // its floor of flags (the water stands on it), the gate's sill
       { shape: 'box', min: [-L, -h, -W], max: [0, 0, W], ...stone, color: [0.5, 0.48, 0.45] },
+      // a paved yard in front (the surge runs out over its flags)
+      ...(p.apron > 0 ? [{ shape: 'box', min: [0, -h, -W - t - 2], max: [p.apron, 0, W + t + 2], material: 'concrete', color: [0.6, 0.58, 0.55], variation: 0.08, anchored: true }] : []),
       // the gate's posts on the wall either side (its hinge bar between them is drawn, render/waterForce.js: no
       // voxels over the water, the sheet would take them for its floor)
       { shape: 'box', min: [-t * 0.6, Hw, -g - 0.25], max: [-t * 0.6 + 0.2, Hw + 0.9, -g - 0.05], ...timber },
@@ -196,6 +199,27 @@ export const waterWheel = {
         // and its load: what it drives (a pump, a saw, a pair of stones) takes damping·ω² of its power
         inertia: 250 * R * R + 120, friction: 10, damping: p.load,
       }],
+    };
+  },
+};
+
+export const tipFrame = {
+  label: 'Tipping trough on its frame (under a spout)',
+  params: {
+    axle: { value: 1.5, min: 0.6, max: 4, step: 0.05, label: 'Axle height (m)' },
+    span: { value: 1.1, min: 0.6, max: 3, step: 0.05, label: 'Between the posts (m)' },
+  },
+  build(p) {
+    const z = p.span / 2;
+    // two posts either side (along z: the trough's axle runs between them), their braces; no beam over it
+    // (the water it dumps falls clear of them)
+    return {
+      prims: [
+        { shape: 'box', min: [-0.09, 0, -z - 0.18], max: [0.09, p.axle + 0.25, -z], ...timber },
+        { shape: 'box', min: [-0.09, 0, z], max: [0.09, p.axle + 0.25, z + 0.18], ...timber },
+        { shape: 'box', min: [-0.5, 0, -z - 0.15], max: [0.5, 0.15, -z - 0.03], ...timber },
+        { shape: 'box', min: [-0.5, 0, z + 0.03], max: [0.5, 0.15, z + 0.15], ...timber },
+      ],
     };
   },
 };
