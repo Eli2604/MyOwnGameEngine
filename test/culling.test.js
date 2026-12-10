@@ -433,7 +433,7 @@ test("the world's batches: looked at in turns while shown, every frame once hidd
   const T = { occludeRays: 10, occludeChunks: 9, occludeHold: 3, occludeFar: 400 };
   let frames = 0;
   while (!behind.userData.occluded && frames < 40) (C.update(w, cam, root, T), frames++);
-  assert.ok(frames >= 6 && frames <= 12, `hidden after twice the hold of looks, the first within four frames (${frames})`);
+  assert.ok(frames >= 6 && frames <= 16, `hidden after twice the hold of looks, the first within eight frames (${frames})`);
   assert.equal(front.userData.occluded, false);
   assert.equal(close.userData.occluded, false, 'within its `near`: never');
   const st = C.update(w, cam, root, T);

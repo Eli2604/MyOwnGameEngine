@@ -668,8 +668,9 @@ export function occludee(obj, { radius = 1.2, center = null, anchor = null, kind
 
 /**
  * A big thing by its box (a batch of the world's surface, a building's shell): box, a THREE.Box3 in obj's frame.
- * Looked at with the tier's `occludeChunks` rays (boxHidden), not every frame while it is shown (the frames are
- * shared out among them), every frame once hidden; hidden after twice the hold; never within o.near m of it.
+ * Looked at with its corners and the tier's `occludeChunks` rays (boxHidden): one frame in eight while it is
+ * shown (the frames shared out among them) and on while every ray is stopped, every frame once hidden; hidden
+ * after twice the hold of such looks; never within o.near m of it.
  */
 export function occludeeBox(obj, box, { kind = 'chunk', near = 3 } = {}) {
   obj.userData.occludee = { box: [box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z], kind, near, pad: 0, run: 0, seq: (obj.id * 7919) % 1024 };
@@ -706,7 +707,7 @@ export class Culling {
     this._frustum = new THREE.Frustum();
     this._pm = new THREE.Matrix4();
     this._s = new THREE.Sphere();
-    this.stats = { bounds: { n: 0, made: 0, empty: 0 }, never: 0, emptied: 0, outside: 0, occludees: 0, tested: 0, occluded: 0, rays: 0, cells: 0, ms: 0, byKind: {}, skipped: '', boxes: 0, boxesOut: 0, boxesTested: 0, ofKind: {} };
+    this.stats = { bounds: { n: 0, made: 0, empty: 0 }, never: 0, emptied: 0, outside: 0, occludees: 0, tested: 0, occluded: 0, rays: 0, cells: 0, ms: 0, boundsMs: 0, byKind: {}, skipped: '', boxes: 0, boxesOut: 0, boxesTested: 0, ofKind: {} };
     this.enabled = true;
     this.debug = typeof location !== 'undefined' && /[?&]cull=debug/.test(location.search);
     this.hooked = new WeakSet();
@@ -778,8 +779,10 @@ export class Culling {
     this.show();
     this.hidden.length = 0;
     this.frame++;
+    const tb = performance.now();
     refreshAllBounds(st.bounds);
     this.skipEmpty(this.view?.scene ?? null);
+    st.boundsMs = performance.now() - tb;
     st.outside = 0;
     st.occludees = st.tested = st.occluded = st.rays = 0;
     st.boxes = st.boxesOut = st.boxesTested = 0;
@@ -924,8 +927,8 @@ export class Culling {
     if (d < U.near || d > far) {
       U.run = 0;
       hid = false;
-    } else if (hid || ((this.frame + o.id) & 3) === 0 || (U.run > 0 && RAY.cells < this.boxBudget)) {
-      // (shown: one frame in four, and on while the rays are stopped; hidden: every frame)
+    } else if (hid || ((this.frame + o.id) & 7) === 0 || (U.run > 0 && RAY.cells < this.boxBudget)) {
+      // (shown: one frame in eight, and on while the rays are stopped; hidden: every frame)
       st.boxesTested++;
       const blocked = boxHidden(w, E, W, rays, U.seq);
       U.seq = (U.seq + rays) % 60000;
@@ -982,7 +985,7 @@ export class Culling {
     const s = this.stats;
     const kinds = Object.entries(s.byKind).map(([k, n]) => `${k} ${n}${s.ofKind[k] ? ' of ' + s.ofKind[k] : ''}`).join(', ');
     const lines = [
-      `culling: bounds ${CULL_COUNTS.static} static, ${CULL_COUNTS.skinned} by their bones, ${s.bounds.n} dynamic in the scene (${s.bounds.empty} empty; ${s.bounds.made} made again); never culled ${s.never}, of them ${s.emptied} empty: not drawn; ${CULL_COUNTS.always} always drawn by rule`,
+      `culling: bounds ${CULL_COUNTS.static} static, ${CULL_COUNTS.skinned} by their bones, ${s.bounds.n} dynamic in the scene (${s.bounds.empty} empty; ${s.bounds.made} made again, ${s.boundsMs.toFixed(2)} ms); never culled ${s.never}, of them ${s.emptied} empty: not drawn; ${CULL_COUNTS.always} always drawn by rule`,
       `groups: ${s.outside} of ${s.occludees} out of the eye's view; occlusion${s.skipped ? ' (' + s.skipped + ')' : ''}: ${s.occluded} hidden behind the world${kinds ? ' (' + kinds + ')' : ''}; ${s.tested} looked at, ${s.cells} voxels walked, ${s.ms.toFixed(2)} ms`,
       `the world's surface: ${s.boxes} batches (${s.boxesOut} out of view), ${s.byKind.chunk ?? 0} hidden behind the world, ${s.boxesTested} looked at this frame`,
     ];

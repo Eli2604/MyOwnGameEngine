@@ -59,7 +59,7 @@ import { FILM_LOOK_TIERS } from '../cinema/filmStyles.js';
  *              a vehicle, an animal behind a wall or a hill is left out of the eye's draws; 0: none hidden);
  *              occludeHold: frames in a row wholly hidden before it goes (shown again at once); occludeFar: m
  *              within which they are looked at; occludeChunks: rays a look at each batch of the world's
- *              surface besides its 8 corners (its box: a hill's far side, the street behind a block; one frame in four while it
+ *              surface besides its 8 corners (its box: a hill's far side, the street behind a block; one frame in eight while it
  *              is shown, every frame once hidden, hidden after twice the hold; 0: none hidden)
  *   carBody    a plain car's shaped body (render/carShape.js): 0 coarse sections, no clear coat; 1; 2
  *              finer sections; frostTex: the frost crystals' texture (px a side, render/carWinter.js)
