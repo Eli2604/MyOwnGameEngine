@@ -245,7 +245,7 @@ test('FQ the ladder: the small feathers, the barbs and shells on the nearest few
   assert.ok(barbDetail(0, edge * 0.9, 0.5, H) > 0 && barbDetail(0, edge * 0.9, 0.5, H) < 1, 'faded');
   assert.equal(barbDetail(0, 1, 0.5, T.low), 0);
   // the pool's room: every card bird's cards and the near ones' shells
-  for (const L of QUALITY_LEVELS) assert.ok(featherCap(T[L]) >= T[L].birds * MAX_CARDS, L);
+  for (const L of QUALITY_LEVELS) assert.ok(featherCap(T[L]).cards >= T[L].birds * MAX_CARDS && featherCap(T[L]).shells >= T[L].near * T[L].shells * 200, L);
 });
 
 test('FQ the layout: the small coverts over the arm, the underwing coverts face down, the head and the neck feathered; coverts never round', () => {
@@ -341,18 +341,18 @@ test('FQ drawn: the nearest birds’ barbs and shells, packed in one draw; their
   const T = FEATHER_DRAW.high;
   assert.ok(st.near > 0 && st.near <= T.near, `near ${st.near}`);
   assert.ok(st.shells > 0, 'shells');
-  const mesh = R.feathers.mesh;
-  assert.equal(mesh.count, st.cards + st.shells, 'packed: no empty slots drawn');
-  // (the barbs on the nearest, none on the farther card birds)
-  const S = mesh.geometry.attributes.aState.array, More = mesh.geometry.attributes.aMore.array;
+  const mesh = R.feathers.mesh, shellMesh = R.feathers.shellMesh;
+  assert.equal(mesh.count, st.cards, 'packed: no empty slots drawn');
+  assert.equal(shellMesh.count, st.shells, 'the shells in their own pool');
+  // (the barbs on the nearest, none on the farther card birds; every shell a shell)
+  const S = mesh.geometry.attributes.aState.array, More = shellMesh.geometry.attributes.aMore.array;
   let withBarbs = 0, shellsSeen = 0;
-  for (let i = 0; i < mesh.count; i++) {
-    if (S[i * 4 + 2] > 0) withBarbs++;
-    if (More[i * 4 + 3] > 0) shellsSeen++;
-  }
+  for (let i = 0; i < mesh.count; i++) if (S[i * 4 + 2] > 0) withBarbs++;
+  for (let i = 0; i < shellMesh.count; i++) if (More[i * 4 + 3] > 0) shellsSeen++;
   assert.equal(shellsSeen, st.shells);
   assert.ok(withBarbs > 0 && withBarbs < mesh.count, `barbs on ${withBarbs} of ${mesh.count}`);
-  assert.ok(mesh.castShadow && mesh.customDepthMaterial, 'its shadow on high');
+  assert.ok(mesh.castShadow && mesh.customDepthMaterial && !shellMesh.castShadow, 'its shadow on high, the shells none');
+  assert.equal(shellMesh.userData.cull, 'dynamic');
   R.setTier('medium');
   R.update(world, 1, 1 / 30, eye, sim);
   assert.ok(!R.feathers.mesh.castShadow, 'none on medium');

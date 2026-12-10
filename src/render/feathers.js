@@ -753,8 +753,8 @@ const _wind = {};
 const _x1 = new THREE.Vector3(1, 0, 0), _y1 = new THREE.Vector3(0, 1, 0);
 const BODY_BONES = new Set(['body', 'head', 'neck']);
 
-/** The instances a tier's pool holds: its birds' cards and the nearest ones' shells. */
-export const featherCap = (T) => Math.max(1, T?.birds ?? 0) * MAX_CARDS + (T?.near ?? 0) * (T?.shells ?? 0) * 220;
+/** The instances a tier's pools hold: its birds' cards; the nearest ones' shells (a pool of their own: they cast no shadow). */
+export const featherCap = (T) => ({ cards: Math.max(1, T?.birds ?? 0) * MAX_CARDS, shells: Math.max(1, (T?.near ?? 0) * (T?.shells ?? 0) * 220) });
 
 /**
  * The feathers drawn: the pool of cards (one instanced draw, its shadow on high and ultra) and the panel's
@@ -771,7 +771,8 @@ export class FeatherRenderer {
     this.material = cardMaterial(this.U);
     this.depth = cardDepthMaterial(this.U);
     this.mesh = null;
-    this.slots = []; // each card bird in its place in the pool: { F, off, key, shells }
+    this.shellMesh = null;
+    this.slots = []; // each card bird in its place in the pools: { F, off, so, key, shells }
     this.stats = { birds: 0, cards: 0, shells: 0, near: 0, shaded: 0, ms: 0 };
     this.alloc(featherCap(this.T));
   }
@@ -780,30 +781,37 @@ export class FeatherRenderer {
     if (!FEATHER_DRAW[name]) return;
     this.tier = name;
     this.T = FEATHER_DRAW[name];
-    if ((this.mesh?.userData.cap ?? 0) < featherCap(this.T)) this.alloc(featherCap(this.T));
+    const cap = featherCap(this.T);
+    if ((this.mesh?.userData.cap ?? 0) < cap.cards || (this.shellMesh?.userData.cap ?? 0) < cap.shells) this.alloc(cap);
     this.mesh.castShadow = !!this.T.shadows;
     this.slots.length = 0;
   }
   alloc(cap) {
-    if (this.mesh) {
-      this.parent.remove(this.mesh);
-      this.mesh.dispose?.();
-    }
-    const geo = this.geo.clone();
-    const at = (name) => geo.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage));
-    for (const k of ['aTop', 'aUnder', 'aTip', 'aMisc', 'aState', 'aMore']) at(k);
-    const mesh = new THREE.InstancedMesh(geo, this.material, cap);
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    mesh.count = 0;
-    mesh.name = 'feathers';
-    // (each feather's own shadow on the tiers that have it: the same shape, render: cardDepthMaterial)
-    mesh.customDepthMaterial = this.depth;
-    mesh.castShadow = !!this.T.shadows;
-    mesh.receiveShadow = true;
-    mesh.userData.cap = cap;
-    cullDynamic(mesh, { pad: 0.05 });
-    this.parent.add(mesh);
-    this.mesh = mesh;
+    for (const m of [this.mesh, this.shellMesh])
+      if (m) {
+        this.parent.remove(m);
+        m.dispose?.();
+      }
+    const pool = (n, name) => {
+      const geo = this.geo.clone();
+      const at = (k) => geo.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage));
+      for (const k of ['aTop', 'aUnder', 'aTip', 'aMisc', 'aState', 'aMore']) at(k);
+      const mesh = new THREE.InstancedMesh(geo, this.material, n);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.count = 0;
+      mesh.name = name;
+      mesh.receiveShadow = true;
+      mesh.userData.cap = n;
+      cullDynamic(mesh, { pad: 0.05 });
+      this.parent.add(mesh);
+      return mesh;
+    };
+    this.mesh = pool(cap.cards, 'feathers');
+    // (each feather's own shadow on the tiers that have it: the same shape, render: cardDepthMaterial; the shells none)
+    this.mesh.customDepthMaterial = this.depth;
+    this.mesh.castShadow = !!this.T.shadows;
+    this.shellMesh = pool(cap.shells, 'featherShells');
+    this.shellMesh.castShadow = false;
     this.slots.length = 0;
   }
 
@@ -821,11 +829,12 @@ export class FeatherRenderer {
     return F.featherCards;
   }
 
-  /** Write a bird's colours into the pool from off: its cards, then its shells (shells deep). */
-  paint(off, F, lay, shells) {
-    const g = this.mesh.geometry;
-    const A = { top: g.attributes.aTop.array, under: g.attributes.aUnder.array, tip: g.attributes.aTip.array, misc: g.attributes.aMisc.array, more: g.attributes.aMore.array };
+  /** Write a bird's colours into the pools: its cards from off, its shells (shells deep) from so. */
+  paint(off, so, F, lay, shells) {
+    const arrays = (g) => ({ top: g.attributes.aTop.array, under: g.attributes.aUnder.array, tip: g.attributes.aTip.array, misc: g.attributes.aMisc.array, more: g.attributes.aMore.array });
+    const G = this.mesh.geometry, GS = this.shellMesh.geometry;
     const rim = clamp01((0.32 - F.L) / 0.2);
+    let A = arrays(G);
     const put = (o, c, i, shell) => {
       const K = c.col;
       A.top.set([K.top[0], K.top[1], K.top[2], c.kind], o * 4);
@@ -837,9 +846,12 @@ export class FeatherRenderer {
       A.more.set([rim, K.trans ?? 0.5, 0, shell], o * 4);
     };
     lay.cards.forEach((c, i) => put(off + i, c, i, 0));
-    let o = off + lay.cards.length;
+    for (const k of ['aTop', 'aUnder', 'aTip', 'aMisc', 'aMore']) G.attributes[k].needsUpdate = true;
+    if (!shells) return;
+    A = arrays(GS);
+    let o = so;
     for (let s = 1; s <= shells; s++) for (const i of lay.shell) put(o++, lay.cards[i], i, s / shells);
-    for (const k of ['aTop', 'aUnder', 'aTip', 'aMisc', 'aMore']) g.attributes[k].needsUpdate = true;
+    for (const k of ['aTop', 'aUnder', 'aTip', 'aMisc', 'aMore']) GS.attributes[k].needsUpdate = true;
   }
 
   /**
@@ -881,32 +893,33 @@ export class FeatherRenderer {
     const pick = pickCardBirds(birds, T);
     const keep = new Set(pick.map((e) => e.F));
     for (const e of birds) if (!keep.has(e.F)) this.fx(e.F, 1, e.F.feather);
-    const cap = this.mesh.userData.cap;
-    const S = this.mesh.geometry.attributes.aState.array;
-    const M = this.mesh.instanceMatrix.array;
-    let off = 0, nCards = 0, nShells = 0, nNear = 0, done = 0;
+    const cap = this.mesh.userData.cap, capS = this.shellMesh.userData.cap;
+    const S = this.mesh.geometry.attributes.aState.array, SS = this.shellMesh.geometry.attributes.aState.array;
+    const M = this.mesh.instanceMatrix.array, MS = this.shellMesh.instanceMatrix.array;
+    let off = 0, so = 0, nCards = 0, nShells = 0, nNear = 0, done = 0;
     for (let k = 0; k < pick.length; k++) {
       const { F, a, d } = pick[k];
       const lay = this.cardsOf(F, a);
       const det = barbDetail(k, d, F.L, T);
-      const shells = det > 0 ? T.shells ?? 0 : 0;
+      let shells = det > 0 ? T.shells ?? 0 : 0;
+      if (so + shells * lay.shell.length > capS) shells = 0;
       const n = lay.cards.length, ns = shells * lay.shell.length;
-      if (off + n + ns > cap) break;
+      if (off + n > cap) break;
       const sl = this.slots[k];
-      if (!sl || sl.F !== F || sl.off !== off || sl.key !== lay.key || sl.shells !== shells) {
-        this.slots[k] = { F, off, key: lay.key, shells };
-        this.paint(off, F, lay, shells);
+      if (!sl || sl.F !== F || sl.off !== off || sl.so !== so || sl.key !== lay.key || sl.shells !== shells) {
+        this.slots[k] = { F, off, so, key: lay.key, shells };
+        this.paint(off, so, F, lay, shells);
       }
       this.fx(F, 0, F.feather);
       F.root.updateMatrixWorld(true);
       const st = F.feather;
       const fr = this.frames(F);
       const split = st.split ?? 0;
-      const state = (o, c) => {
-        S[o * 4] = st.wet;
-        S[o * 4 + 1] = st.ruffle * RUF[c.kind];
-        S[o * 4 + 2] = det;
-        S[o * 4 + 3] = split;
+      const state = (o, c, A = S) => {
+        A[o * 4] = st.wet;
+        A[o * 4 + 1] = st.ruffle * RUF[c.kind];
+        A[o * 4 + 2] = det;
+        A[o * 4 + 3] = split;
       };
       for (let i = 0; i < n; i++) {
         const c = lay.cards[i];
@@ -915,27 +928,30 @@ export class FeatherRenderer {
         state(off + i, c);
       }
       // the shells: each a copy of its card lifted along its normal (the fur's way: render/furGroom.js)
-      let o = off + n;
+      let o = so;
       for (let sh = 1; sh <= shells; sh++)
         for (const i of lay.shell) {
           const c = lay.cards[i];
           _m.fromArray(M, (off + i) * 16).multiply(_t.makeTranslation(0, (SHELL_H * F.L * sh) / shells / c.len, 0));
-          _m.toArray(M, o * 16);
-          state(o++, c);
+          _m.toArray(MS, o * 16);
+          state(o++, c, SS);
         }
-      off = o;
+      so = o;
+      off += n;
       nCards += n;
       nShells += ns;
       if (det > 0) nNear++;
       done = k + 1;
     }
     this.slots.length = done;
-    this.mesh.count = off;
-    if (off > 0) {
-      this.mesh.instanceMatrix.needsUpdate = true;
-      this.mesh.geometry.attributes.aState.needsUpdate = true;
+    for (const [m, n] of [[this.mesh, off], [this.shellMesh, so]]) {
+      m.count = n;
+      if (n > 0) {
+        m.instanceMatrix.needsUpdate = true;
+        m.geometry.attributes.aState.needsUpdate = true;
+      }
+      m.visible = n > 0;
     }
-    this.mesh.visible = off > 0;
     this.stats.birds = done;
     this.stats.cards = nCards;
     this.stats.shells = nShells;
