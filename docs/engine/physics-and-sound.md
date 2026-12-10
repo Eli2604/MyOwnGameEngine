@@ -1540,6 +1540,12 @@ nylon under 80 kg stretches 1.86 % (W/EA 1.87 %), steel 0.02 %, a dynamic rope 8
 
 ### Cloth cut, torn and drawn aside (PLAN3 EX)
 
+A ship's sails are nets of it too (ship/sails.js, PLAN3 FG): for them the solver takes an outer force on each
+point (`net.force`, N, added in every small step: the wind's pressure on a sail by its angle, worked out by its
+owner; such a net does not fall asleep) and gravity as a vector (`env.gv`: a net simulated in a tilted frame, a
+heeling ship's). Their holes, slits and tears are the solver's (`roundThroughLines`, `sweepCut`, the threads'
+strength), in her frame. See [the ships](vehicles.md).
+
 What sim/lines.js gained for cloth that hangs in scenes and is worn (sim/clothCut.js uses it for the fighting
 and the moving; models/clothWorks.js hangs it; render/hangingCloth.js draws it):
 

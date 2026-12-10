@@ -586,8 +586,8 @@ a pendulum), the helicopter's hoist and the tow cables (none yet).
 sim/clothDrape.js `LiveCloth` wraps one: its own solver is gone; his limbs are the solver's capsules), so a
 blade cuts them as it cuts a curtain. Hanging cloth is placed in scenes (models/clothWorks.js) and drawn by
 one renderer (render/hangingCloth.js, from render/ropes.js). The line and cloth tiers are in the one table
-(render/quality.js `lines`, `hangCloth`). Left: **ship/sails.js is still its own solver** (what moving it
-takes: PLAN3 EX "The sails"); the drape's one-off settling when a garment is first made (`drapeGarment`:
+(render/quality.js `lines`, `hangCloth`). The sails are on it too (PLAN3 FG: ship/sails.js nets with the wind as `net.force` and gravity
+as `env.gv`, their own solver gone): **there is one cloth solver**. Left: the drape's one-off settling when a garment is first made (`drapeGarment`:
 seams, layers, the body's field) is sim/clothDrape.js's own passes.
 
 ## 15. Glass shards (P2, S)

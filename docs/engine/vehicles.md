@@ -1164,20 +1164,23 @@ head laced to its yard (hoisted to its height, braced round its mast), its clews
 at the yardarms below (a course's out to the side), hauled up to the yard by the clewlines and
 buntlines as it is clewed up; a jib's or staysail's luff along its stay (hoisted up it), its clew
 on its sheet; the spanker's head on the gaff, its luff to the mizzen, its clew at the boom's end
-(gaff and boom swing to leeward with it). Near the camera (`LOD.near`, 320 m) a sail is cloth: an
-8 × 8 grid of nodes (position-based dynamics: stretch-stiff, soft in shear; long-range tethers to
-the edges it hangs from so it never stretches out of its cut; each clew on its rope, no farther
-from its sheet's lead than the sheet is eased), stepped at most 30 times a second. The wind on each
-panel: the apparent wind V (the true wind at its height, the log profile over the sea, less the
-ship's motion there, her rolling included) at angle of attack α presses with
-½·ρ·|V|²·A·Cn(α) along the panel's normal (Cn = Cn_max·(1 − e^(−α/0.2)), Cn_max 1.3 square, 1.45
-fore-and-aft) plus a little skin friction; a panel under ~7.5° shakes (a flutter across it). So a
-sail bellies out to leeward (a course or topsail 15–25 % of its width), shakes head to wind (a jib:
-more than a quarter of it not drawing, its middle flapping), and a square sail with the wind on its
-fore side is taken aback: pressed back against the mast (its drive astern). The force on the ship
-is the sum over the panels (the cloth's shape is worked out under 40 % of it, `SAIL.press`: a
-stiffer cloth for its few passes); far off, the same law on one flat panel between the sail's
-corners (a jib weathercocking within its sheet's swing). The yards brace to ±35° (the shrouds and
+(gaff and boom swing to leeward with it). Its cloth is a net of the one line simulation (sim/lines.js
+`makeCloth`, PLAN3 FG; no solver of its own): an 8 × 8 grid in the ship's frame, its held edges pinned where
+the rig has them, each clew tethered within its sheet's eased length of where the sheet leads, its threads'
+lengths the sail's cut as it is spread now, gravity given in her frame (`env.gv`: she heels), stepped at most
+30 times a second. The wind on each panel is the net's outer force (`net.force`): the apparent wind V (the
+true wind at its height, the log profile over the sea, less the ship's motion there, her rolling included) at
+angle of attack α presses with ½·ρ·|V|²·A·Cn(α) along the panel's normal (Cn = Cn_max·(1 − e^(−α/0.2)), Cn_max
+1.3 square, 1.45 fore-and-aft) plus a little skin friction, × `SAIL.press` (40 %); a panel under ~7.5° shakes
+(a flutter across it). So a sail bellies out to leeward (a course or topsail 15–25 % of its width), shakes head
+to wind, flogs with a sheet gone, and a square sail with the wind on its fore side is pressed back against the
+mast. As any cloth of that solver a round holes it, a blade slits it and its threads part past their strength
+(`shotThroughSails`, `bladeThroughSails`; what is gone is the sail's `torn`, and a sail torn by the ships'
+damage model has its net opened to match); rain wets it (heavier). By distance (render/quality.js `hangCloth`
+`sailSim`, `sailSway`, `sailPoints`): simulated near while the fleet's points last, laid as it fills and
+swayed by the drawing farther off, no net far off; drawn by render/hangingCloth.js with a sail's look, the far
+ones as one mesh. **The force on the ship is always the sailing model's**: the same law on one flat panel
+between the sail's corners (a jib weathercocking within its sheet's swing). The yards brace to ±35° (the shrouds and
 stays stop them: `SAIL.braceMax`).
 
 **Rigging under load** (src/ship/rigging.js). Every line's tension from the sails' forces: a square
