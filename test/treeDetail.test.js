@@ -321,7 +321,11 @@ test('the old wood: its trees, its markers on their trees, the growths the card 
   for (const m of w.treeGrowth) assert.ok(w.trees.some((t) => trunkLine(t) && Math.hypot(trunkLine(t).foot[0] - m.p[0], trunkLine(t).foot[2] - m.p[2]) < 1.5), 'a marker by its tree');
   const G = (kind, k = 0) => treeGrowth(w.trees.filter((t) => t.kind === kind)[k], w);
   const oak = G('ancientOak');
-  assert.ok(oak.brackets.length >= 6 && oak.trail && oak.nest && oak.climber && oak.beetles >= 2 && oak.pads.length >= 8, 'the ancient oak: fungi, ants, a nest, ivy, moss');
+  assert.ok(oak.brackets.length >= 4 && oak.trail && oak.climber && oak.pads.length >= 8 && oak.roots.length === 0, 'the ancient oak: fungi, ants, ivy, moss, on its own buttresses');
+  assert.ok(oak.brackets.every((b) => b.y > oak.base + 0.8) && oak.trail.pts[0][1] > oak.base + 0.8, 'over its buttress roots');
+  const old = G('oak');
+  assert.ok(old.brackets.length >= 4 && old.trail && old.nest && old.beetles >= 2 && old.roots.length >= 4 && !old.climber, 'the old oak: fungi, ants, a nest, beetles, roots');
+  assert.ok(old.trail.pts[0][1] < old.base + 0.05 && old.trail.length > 3, 'its ants come over the ground and up the bole');
   assert.ok(G('beech').climber.kind === 'ivy' && G('beech').climber.leaves.length > 1000, 'the ivy-clad beech');
   assert.ok(G('beech', 1).climber === null, 'the bare beech');
   assert.ok(G('birch').brackets.length && G('birch').brackets[0].kind === 'hoof', 'a birch polypore');

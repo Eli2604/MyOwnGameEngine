@@ -131,12 +131,12 @@ export const BARK_LOOK_GLSL = /* glsl */ `
       float big = tdN3(P * vec3(1.3, 0.6, 1.3));
       float wr = tdN3(P * vec3(7.0, 90.0, 7.0));
       float streak = tdN3(P * vec3(30.0, 2.5, 30.0));
-      vec3 skin = mix(vec3(0.3, 0.31, 0.29), vec3(0.47, 0.47, 0.43), big) * (0.88 + 0.24 * streak);
+      vec3 skin = mix(vec3(0.36, 0.35, 0.31), vec3(0.5, 0.49, 0.43), big) * (0.9 + 0.2 * streak);
       float wrk = smoothstep(0.6, 0.74, wr);
       skin *= 1.0 - 0.2 * wrk;
       float eye = smoothstep(0.8, 0.87, tdN3(P * vec3(3.0, 5.0, 3.0) + 7.3));
       skin = mix(skin, vec3(0.1, 0.095, 0.085), eye * 0.85);
-      alb = mix(skin, skin * (0.75 + 0.5 * pbr.h), 0.25);
+      alb = mix(skin, skin * (0.8 + 0.4 * pbr.h), 0.15);
       flatK = 0.85;
       bh = -0.0015 * wrk - 0.004 * eye;
       hgt = 0.55 - 0.1 * wrk - 0.3 * eye;
@@ -194,10 +194,12 @@ export const BARK_LOOK_GLSL = /* glsl */ `
     float low = 1.0 - smoothstep(0.4, 5.0, vTreeUp);
     float mn = tdN3(P * vec3(6.0, 4.0, 6.0)) * 0.6 + tdN3(P * vec3(21.0, 16.0, 21.0)) * 0.4;
     float mossAmt = clamp(uBarkLook.y * (0.35 + 0.65 * uBarkEnv.z) * (shade * (0.3 + 0.7 * low) + topk * 0.55), 0.0, 1.0);
-    float mth = 1.0 - 0.78 * mossAmt;
-    float moss = smoothstep(mth, mth + 0.09, mn + (0.5 - hgt) * 0.22) * step(0.02, mossAmt);
+    float mth = 1.0 - 0.8 * mossAmt;
     float fuzz = tdN3(P * 70.0);
-    vec3 mossC = mix(vec3(0.055, 0.09, 0.02), vec3(0.15, 0.2, 0.045), fuzz) * (0.75 + 0.45 * uBarkEnv.z);
+    float tuft = tdN3(P * vec3(160.0, 110.0, 160.0));
+    // (its edge ragged by the fine tufts: a mat, not a blot)
+    float moss = smoothstep(mth, mth + 0.05, mn + (0.5 - hgt) * 0.22 + (tuft - 0.5) * 0.09) * step(0.02, mossAmt);
+    vec3 mossC = mix(vec3(0.07, 0.12, 0.022), vec3(0.2, 0.29, 0.06), fuzz * 0.6 + tuft * 0.4) * (0.8 + 0.4 * uBarkEnv.z);
     float algae = clamp(mossAmt * 1.4, 0.0, 1.0) * smoothstep(0.25, 0.65, mn);
     alb = mix(alb, alb * vec3(0.66, 0.95, 0.5), algae * 0.55);
     alb = mix(alb, mossC, moss * 0.94);
@@ -207,13 +209,17 @@ export const BARK_LOOK_GLSL = /* glsl */ `
     flatK = max(flatK, moss * 0.85);
     // lichen: crusts, grey-green, yellow on the lit side
     if (uBarkLook.z > 0.01) {
-      float ln = tdN3(P * 9.0 + 17.0);
-      float lf = tdN3(P * 36.0 + 5.0);
-      float lth = 0.82 - 0.2 * uBarkLook.z;
-      float lich = smoothstep(lth, lth + 0.035, ln + 0.09 * lf) * (1.0 - moss);
-      vec3 lichC = mix(vec3(0.42, 0.48, 0.4), vec3(0.6, 0.5, 0.12), step(0.62, tdN3(P * 1.7 + 9.0)) * (1.0 - shade));
-      alb = mix(alb, lichC * (0.75 + 0.4 * lf), lich * 0.88);
-      bh += 0.001 * lich * lf;
+      // (colonies: where a slow field is high, a crust of small grains, each with a paler rim; never a flat blot)
+      float ln = tdN3(P * 7.0 + 17.0) * 0.7 + tdN3(P * 23.0 + 3.0) * 0.3;
+      float lf = tdN3(P * 90.0 + 5.0);
+      float lg = tdN3(P * 260.0 + 1.0);
+      float lth = 0.74 - 0.12 * uBarkLook.z;
+      float col = smoothstep(lth, lth + 0.12, ln);
+      float lich = col * smoothstep(0.62 - 0.3 * col, 0.72 - 0.3 * col, lf * 0.65 + lg * 0.35) * (1.0 - moss);
+      float yel = smoothstep(0.66, 0.72, tdN3(P * 2.3 + 9.0)) * (1.0 - shade);
+      vec3 lichC = mix(vec3(0.3, 0.33, 0.27), vec3(0.4, 0.33, 0.09), yel) * (0.7 + 0.6 * lg);
+      alb = mix(alb, lichC, lich * 0.8);
+      bh += 0.0006 * lich * lg;
       rough = mix(rough, 0.95, lich);
     }
     // the rain: dark and shining, on the windward side and what faces up, in streaks down the stem

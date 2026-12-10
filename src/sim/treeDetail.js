@@ -247,7 +247,7 @@ export function trunkLine(t) {
 }
 
 /** A climber up a trunk: its stems (polylines on the bark) and its leaves, most of them low down and on the lit side's edges. */
-function climber(T, r, kind, cover, girth) {
+function climber(T, r, kind, cover, girth, low = 0) {
   const top = T.base + (T.top - T.base) * clamp(0.35 + 0.65 * cover, 0.2, 1);
   const stems = [];
   const leaves = [];
@@ -261,7 +261,7 @@ function climber(T, r, kind, cover, girth) {
       const c = onTrunk(T, y, a, 0.006 + 0.004 * depth, o);
       pts.push([c.p[0], c.p[1], c.p[2], c.n[0], c.n[2]]);
       // (a leaf or two a step, on stalks off the stem to either side, turned to the light: out and a little up)
-      const many = depth ? 2 : 4;
+      const many = depth ? 3 : 4 + Math.round(6 * cover);
       for (let k = 0; k < many; k++) {
         if (r() > 0.55 + 0.35 * cover) continue;
         const side = r() < 0.5 ? -1 : 1;
@@ -279,7 +279,7 @@ function climber(T, r, kind, cover, girth) {
     }
     if (pts.length > 1) stems.push({ pts, r: (depth ? 0.004 : 0.008) * (1 + girth) });
   };
-  for (let k = 0; k < n; k++) grow(T.base - 0.05, (k / n) * TAU + r() * 1.5, top * (0.7 + 0.3 * r()) + T.base * (0.3 - 0.3 * r()), 0);
+  for (let k = 0; k < n; k++) grow(T.base + low - 0.05, (k / n) * TAU + r() * 1.5, top * (0.7 + 0.3 * r()) + T.base * (0.3 - 0.3 * r()), 0);
   // (shuffled, so drawing only the first part of them thins the cover evenly: the tier's `ivy`, the season's share)
   for (let i = leaves.length - 1; i > 0; i--) {
     const j = Math.floor(r() * (i + 1));
@@ -289,22 +289,23 @@ function climber(T, r, kind, cover, girth) {
 }
 
 /** An ants' trail: from a nest in the ground by the foot, across the litter and up the bark, wandering round it a little. */
-function antTrail(T, r, foot) {
+function antTrail(T, r, foot, low = 0) {
   const a0 = r() * TAU;
   const R0 = trunkAt(T, T.base).r;
   const pts = [];
-  // the ground: from 0.5..0.9 m out to the foot
+  // the ground: from 0.5..0.9 m out to the foot (an ancient oak: they come up from between its buttresses, no ground to see)
   const out = 0.5 + r() * 0.4;
-  for (let k = 0; k <= 6; k++) {
-    const d = R0 + out * (1 - k / 6);
-    const wob = Math.sin(k * 1.7 + a0 * 3) * 0.03 * (1 - k / 6);
-    pts.push([foot[0] + Math.cos(a0 + wob) * d, T.base + 0.004, foot[2] + Math.sin(a0 + wob) * d, 0, 1, 0]);
-  }
-  // the bark: up to where the boughs start (two thirds of the trunk at most, 6 m)
-  const top = T.base + Math.min(6, (T.top - T.base) * 0.66);
+  if (!low)
+    for (let k = 0; k <= 6; k++) {
+      const d = R0 + out * (1 - k / 6);
+      const wob = Math.sin(k * 1.7 + a0 * 3) * 0.03 * (1 - k / 6);
+      pts.push([foot[0] + Math.cos(a0 + wob) * d, T.base + 0.004, foot[2] + Math.sin(a0 + wob) * d, 0, 1, 0]);
+    }
+  // the bark: up to where the boughs start (two thirds of the trunk at most, 6 m; a short bole: nearly all of it)
+  const top = T.base + Math.min(6, (T.top - T.base) * (low ? 0.95 : 0.66));
   let a = a0, drift = 0;
   const o = {};
-  for (let y = T.base + 0.03; y < top; y += 0.05) {
+  for (let y = T.base + low + 0.03; y < top; y += 0.05) {
     const c = onTrunk(T, y, a, 0.0025, o);
     pts.push([c.p[0], c.p[1], c.p[2], c.n[0], 0, c.n[2]]);
     drift = drift * 0.92 + (r() - 0.5) * 0.25;
@@ -313,7 +314,7 @@ function antTrail(T, r, foot) {
   // (its lengths along it, for a place by distance)
   const len = [0];
   for (let k = 1; k < pts.length; k++) len.push(len[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1], pts[k][2] - pts[k - 1][2]));
-  return { pts, len, length: len[len.length - 1], ground: 7 };
+  return { pts, len, length: len[len.length - 1], ground: low ? 0 : 7 };
 }
 /** The place s m along a trail and the bark's normal there (out.p, out.n, out.fwd: the way along it). */
 export function trailPoint(trail, s, out = {}) {
@@ -358,13 +359,16 @@ export function treeGrowth(t, w = null) {
   const M = markerFor(w, foot);
   const dead = !!(M?.dead > 0) || !!t.dead;
   const old = age > 0.55 || dead || t.kind === 'ancientOak';
-  const G = { seed, look, age, old, dead, R, H, foot: foot.slice(), base: T.base, top: T.top, kind: t.kind, T };
+  // (an ancient oak stands on its own flare of buttress roots, models/tree.js: what grows on its bole starts over them)
+  const own = t.kind === 'ancientOak';
+  const low = own ? Math.min(0.9, (T.top - T.base) * 0.35) : 0;
+  const G = { seed, look, age, old, dead, R, H, foot: foot.slice(), base: T.base, top: T.top, kind: t.kind, T, low };
   const o = {};
   const girth = clamp01((R - 0.1) / 0.5);
 
   // roots flaring into the ground: more and longer the older and stouter
   G.roots = [];
-  if (look.roots > 0 && R > 0.09) {
+  if (look.roots > 0 && R > 0.09 && !own) {
     const n = Math.round(4 + girth * 3 + r() * 1.5);
     const a0 = r() * TAU;
     for (let k = 0; k < n; k++) {
@@ -378,14 +382,14 @@ export function treeGrowth(t, w = null) {
   if (look.fungi && has(M, 'fungi', r(), dead ? 0.95 : old ? 0.45 : 0.06)) {
     const tiers = Math.round((2 + r() * 5) * (M?.fungi >= 0 ? 0.6 + M.fungi : 1) * (look.fungi === 'shelf' ? 1 : 0.6));
     const a0 = -Math.PI / 2 + (r() - 0.5) * 2.2;
-    let y = T.base + 0.25 + r() * 0.8;
-    for (let k = 0; k < tiers && y < T.top - 0.3; k++) {
+    let y = T.base + low + 0.25 + r() * 0.8;
+    for (let k = 0; k < tiers && y < T.top - 0.2; k++) {
       const many = look.fungi === 'shelf' ? 1 + Math.floor(r() * 3) : 1;
       for (let j = 0; j < many; j++) {
         const a = a0 + (r() - 0.5) * 0.5 + (j - (many - 1) / 2) * (0.16 / Math.max(0.1, R));
         G.brackets.push({ y: y + (r() - 0.5) * 0.05, a, s: (look.fungi === 'shelf' ? 0.07 + r() * 0.09 : 0.06 + r() * 0.07) * (0.8 + girth * 0.7), kind: look.fungi, v: r() });
       }
-      y += 0.12 + r() * 0.5;
+      y += (0.12 + r() * 0.5) * (own ? 0.5 : 1);
     }
   }
   // mushrooms round the foot (honey fungus on the roots of a sick or dead tree), by the season: autumn mostly
@@ -405,9 +409,9 @@ export function treeGrowth(t, w = null) {
 
   // a climber: ivy (evergreen) or a creeper (crimson in autumn, bare in winter)
   G.climber = null;
-  if (has(M, 'ivy', r(), look.ivy * (0.35 + 0.9 * age)) && R > 0.07) {
+  if (has(M, 'ivy', r(), R < 0.13 ? 0 : look.ivy * (0.35 + 0.9 * age)) && R > 0.07) {
     const kind = M?.climber && M.climber !== 'auto' ? M.climber : r() < 0.72 ? 'ivy' : 'creeper';
-    G.climber = climber(T, r, kind, M?.ivy >= 0 ? M.ivy : 0.25 + r() * 0.75, girth);
+    G.climber = climber(T, r, kind, M?.ivy >= 0 ? M.ivy : 0.25 + r() * 0.75, girth, low);
   }
 
   // moss cushions: on the north side low down and on the roots' tops
@@ -416,9 +420,9 @@ export function treeGrowth(t, w = null) {
   const nPads = Math.round(mossK * (4 + girth * 10));
   for (let k = 0; k < nPads; k++) {
     const a = -Math.PI / 2 + (r() + r() - 1) * 1.5;
-    const y = T.base + 0.03 + r() * r() * Math.min(2.2, (T.top - T.base) * 0.6);
+    const y = T.base + low + 0.03 + r() * r() * Math.min(2.2, (T.top - T.base) * 0.6);
     const c = onTrunk(T, y, a, -0.004, o);
-    G.pads.push({ p: c.p, n: c.n, s: 0.035 + r() * 0.06, v: r() });
+    G.pads.push({ p: c.p, n: c.n, s: 0.025 + r() * 0.04, v: r() });
   }
   // lichen rosettes: grey-green (Parmelia) all round, yellow (Xanthoria) on the lit side; more on the smooth barks
   G.lichen = [];
@@ -426,10 +430,10 @@ export function treeGrowth(t, w = null) {
   const nLich = Math.round(lichK * (5 + girth * 12));
   for (let k = 0; k < nLich; k++) {
     const a = r() * TAU;
-    const y = T.base + 0.3 + r() * Math.min(5, (T.top - T.base) * 0.85);
+    const y = T.base + low + 0.3 + r() * Math.min(5, (T.top - T.base - low) * 0.85);
     const c = onTrunk(T, y, a, 0.0015, o);
     const yellow = northShare(a) < 0.2 && r() < 0.35;
-    G.lichen.push({ p: c.p, n: c.n, s: 0.02 + r() * 0.045, yellow, roll: r() * TAU, v: r() });
+    G.lichen.push({ p: c.p, n: c.n, s: 0.012 + r() * 0.028, yellow, roll: r() * TAU, v: r() });
   }
 
   // mistletoe: balls in the crown, on the boughs of the kinds it lives on (evergreen: seen best in winter)
@@ -464,7 +468,7 @@ export function treeGrowth(t, w = null) {
   }
 
   // the ants' trail up the bark, and beetles on it (sim/insects.js walks them)
-  G.trail = has(M, 'ants', r(), look.ants * (0.5 + 0.5 * age)) ? antTrail(T, r, foot) : null;
+  G.trail = has(M, 'ants', r(), look.ants * (0.5 + 0.5 * age)) ? antTrail(T, r, foot, low) : null;
   const bx = r() < (dead ? 0.8 : 0.25) ? 1 + r() * 2 : 0;
   G.beetles = Math.round(M?.beetles >= 0 ? M.beetles * 4 : bx);
 

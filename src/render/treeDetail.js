@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cullDynamic } from './culling.js';
 import { mat } from './materials.js';
 import { barkGeometry, barkMaterial } from './trees.js';
@@ -46,10 +46,17 @@ const CAP = { roots: 256, brackets: 384, mushrooms: 256, stems: 6000, leaves: 14
 
 // ---------------------------------------------------------------- the shapes
 
-function painted(g, col) {
-  g = g.index ? g.toNonIndexed() : g;
-  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
-  g.computeVertexNormals();
+function painted(g, col, smooth = false) {
+  for (const k of Object.keys(g.attributes)) if (k !== 'position') g.deleteAttribute(k);
+  // (smooth: its vertices welded first, so the normals round it off; else each face flat: a leaf, a twig)
+  if (smooth) {
+    g = mergeVertices(g.index ? g.toNonIndexed() : g, 1e-5);
+    g.computeVertexNormals();
+    g = g.toNonIndexed();
+  } else {
+    g = g.index ? g.toNonIndexed() : g;
+    g.computeVertexNormals();
+  }
   const P = g.attributes.position;
   const c = new Float32Array(P.count * 3);
   for (let i = 0; i < P.count; i++) c.set(col(P.getX(i), P.getY(i), P.getZ(i)), i * 3);
@@ -65,7 +72,7 @@ const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, 
  */
 function bracketGeometry(kind) {
   const g = new THREE.SphereGeometry(1, 22, 10, 0, Math.PI);
-  const thick = kind === 'shelf' ? 0.16 : kind === 'hoof' ? 0.5 : 0.42;
+  const thick = kind === 'shelf' ? 0.26 : kind === 'hoof' ? 0.55 : 0.46;
   const P = g.attributes.position;
   for (let i = 0; i < P.count; i++) {
     let x = P.getX(i), y = P.getY(i), z = P.getZ(i);
@@ -82,12 +89,12 @@ function bracketGeometry(kind) {
   const bands = { shelf: [[0.2, 0.12, 0.07], [0.42, 0.3, 0.17], [0.16, 0.13, 0.11], [0.5, 0.4, 0.26], [0.3, 0.2, 0.12], [0.62, 0.52, 0.36]] };
   return painted(g, (x, y, z) => {
     const rr = Math.min(1, Math.hypot(x, z / 0.8));
-    if (y < -0.004) return kind === 'conk' ? [0.72, 0.66, 0.5] : [0.82, 0.78, 0.66];
-    if (kind === 'shelf') return rr > 0.93 ? [0.84, 0.8, 0.68] : bands.shelf[Math.floor(rr * 9) % 6];
+    if (y < -0.004) return kind === 'conk' ? [0.5, 0.44, 0.3] : kind === 'hoof' ? [0.62, 0.56, 0.44] : [0.56, 0.5, 0.36];
+    if (kind === 'shelf') return rr > 0.93 ? [0.7, 0.64, 0.48] : bands.shelf[Math.floor(rr * 9) % 6];
     if (kind === 'hoof') return lerp3([0.5, 0.4, 0.28], [0.74, 0.66, 0.52], Math.min(1, rr * 1.1));
     // the red-belted conk: grey-black by the wood, a red-orange belt, a cream rim
     return rr < 0.55 ? [0.09, 0.08, 0.075] : rr < 0.86 ? lerp3([0.3, 0.07, 0.03], [0.62, 0.22, 0.05], (rr - 0.55) / 0.31) : [0.86, 0.8, 0.62];
-  });
+  }, true);
 }
 
 /** An ivy leaf, flat in x-z, its stalk at the origin, its tip at +z 1: five lobes, folded a little along its midrib, the veins paler. */
@@ -127,9 +134,9 @@ function padGeometry() {
   }
   return painted(g, (x, y, z) => {
     const t = 0.5 + 0.5 * Math.sin(x * 23 + z * 17 + y * 31);
-    const k = 0.55 + 0.9 * Math.max(0, y);
-    return [(0.07 + 0.09 * t) * k, (0.13 + 0.12 * t) * k, (0.02 + 0.03 * t) * k];
-  });
+    const k = 0.5 + 0.8 * Math.max(0, y);
+    return [(0.05 + 0.06 * t) * k, (0.095 + 0.08 * t) * k, (0.015 + 0.02 * t) * k];
+  }, true);
 }
 
 /** A lichen rosette: a thin ruffled disc on the x-z plane, lobed at its rim, paler to the edge (tinted by its instance). */
@@ -468,7 +475,7 @@ export class TreeDetailRenderer {
         const key = b.kind === 'hoof' ? 'hoof' : b.kind === 'conk' ? 'conk' : 'shelf';
         outOf(q.p, q.n, s, s, s);
         const i = put(key);
-        const k = (0.8 + 0.4 * b.v) * dark;
+        const k = (0.75 + 0.35 * b.v) * dark;
         tint(key, i, k, k * (0.92 + 0.12 * b.v), k * 0.95);
       }
       if (live > 0.1) {
@@ -539,8 +546,8 @@ export class TreeDetailRenderer {
           const s = u.s * f;
           onSurface(u.p, u.n, u.roll, s, s, s);
           const i = put('lichen');
-          if (u.yellow) tint('lichen', i, 0.62, 0.5, 0.1);
-          else tint('lichen', i, 0.42 + 0.1 * u.v, 0.5 + 0.08 * u.v, 0.42);
+          if (u.yellow) tint('lichen', i, 0.4, 0.32, 0.07);
+          else tint('lichen', i, 0.24 + 0.08 * u.v, 0.29 + 0.07 * u.v, 0.22);
         }
         // --- mistletoe, resin, the wasp nest
         for (const u of G.mistletoe) {

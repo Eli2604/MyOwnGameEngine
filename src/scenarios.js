@@ -1167,16 +1167,19 @@ export const SCENARIOS = {
   },
   oldWood: {
     name: 'The old wood: trees close up (each kind’s bark, moss, fungi, ivy, an ants’ trail)',
-    description: 'An old mixed wood on a damp autumn afternoon, made to be walked up to (sim/treeDetail.js; PLAN3 FJ). Far off the trees are as they always were. Come within some tens of metres and each kind shows its own bark: the ancient oak’s deep furrows, the beech’s smooth silver skin with dark eyes, the birches’ white paper with its dark lenticels and curling strips, the pine’s plates turning orange up the stem, the spruce’s scales, the plane’s flaking patches; moss on the north side of every trunk (north is away from the afternoon sun) and on the boughs’ tops, lichen in crusts. Closer still, the nearest trees get what lives on them: roots flaring into the ground, bracket fungi in tiers up the old oak and the dead snag, honey fungus at their feet, ivy winding up the beech (evergreen) and a creeper up the maple (crimson in autumn, bare in winter), moss cushions, lichen rosettes, mistletoe in the apple’s crown, resin running from the pine, a wasp nest under the oak’s boughs, the fallen leaves at each broadleaf’s foot, and wood ants running up and down the oak in a trail with beetles on the bark. Weather › rain: the bark goes dark and shining, most on the windward side; season: the climbers’ leaves and the litter change; Graphics › Quality: how near each rung starts and how many trees get the close one. A Tree growth marker at a tree’s foot (editor) says what that tree carries.',
+    description: 'An old mixed wood on a damp autumn afternoon, made to be walked up to (sim/treeDetail.js; PLAN3 FJ). Far off the trees are as they always were. Come within some tens of metres and each kind shows its own bark: the ancient oak’s deep furrows, the beech’s smooth silver skin with dark eyes, the birches’ white paper with its dark lenticels and curling strips, the pine’s plates turning orange up the stem, the spruce’s scales, the plane’s flaking patches; moss on the north side of every trunk (north is away from the afternoon sun) and on the boughs’ tops, lichen in crusts. Closer still, the nearest trees get what lives on them: roots flaring into the ground, bracket fungi in tiers up the old oaks and the dead snag, honey fungus at their feet, ivy winding up the beech (evergreen) and a creeper up the maple (crimson in autumn, bare in winter), moss cushions, lichen rosettes, mistletoe in the apple’s crown, resin running from the pine, a wasp nest under the old oak’s boughs, the fallen leaves at each broadleaf’s foot, and wood ants running up and down the oak in a trail with beetles on the bark (the old oak you start at). Weather › rain: the bark goes dark and shining, most on the windward side; season: the climbers’ leaves and the litter change; Graphics › Quality: how near each rung starts and how many trees get the close one. A Tree growth marker at a tree’s foot (editor) says what that tree carries.',
     world: { size: [56, 18, 40], h: 0.25, ground: 'grass' },
     weather: w({ ambient: 14, humidity: 0.85, windSpeed: 1.5, windDir: 200, time: 15, season: 'autumn', day: 285, sunshine: 0.8, clouds: 0.3 }),
     timeScale: 1,
-    view: { camera: [27, 2.2, 33], target: [24, 1.6, 20] },
-    walkStart: { p: [25.5, null, 23], yaw: Math.PI },
+    view: { camera: [27.5, 2.2, 35], target: [24.5, 2, 28.5] },
+    walkStart: { p: [24.8, null, 31.2], yaw: Math.PI },
     objects: [
-      // the ancient oak in the middle: fungi up its north side, ivy on a part of it, the ants’ trail, a wasp nest
+      // the ancient oak in the middle, on its own buttress roots: fungi on its bole, ivy on a part of it, moss
       { type: 'ancientOakTree', params: { height: 13, crownRadius: 7, trunkRadius: 0.95, seed: 2 }, x: 24, z: 19, y: 'auto' },
-      { type: 'treeGrowth', params: { ivy: 0.35, climber: 'ivy', fungi: 1, moss: 1, lichen: 0.8, nest: 1, ants: 1, beetles: 0.75 }, x: 24.4, z: 19, y: 'auto' },
+      { type: 'treeGrowth', params: { ivy: 0.35, climber: 'ivy', fungi: 1, moss: 1, lichen: 0.8, nest: 0, ants: 1, beetles: 0.5 }, x: 24.4, z: 19, y: 'auto' },
+      // the old oak you start at: bracket fungi up its north side, the ants’ trail, beetles, a wasp nest under its boughs
+      { type: 'oakTree', params: { height: 12, crownRadius: 4.4, trunkRadius: 0.42, seed: 6 }, x: 24.5, z: 28.5, y: 'auto' },
+      { type: 'treeGrowth', params: { ivy: 0, fungi: 1, moss: 1, lichen: 0.7, nest: 1, ants: 1, beetles: 0.75 }, x: 24.8, z: 28.5, y: 'auto' },
       // an ivy-clad beech, a second one bare-stemmed
       { type: 'beechTree', params: { height: 15, crownRadius: 4.5, trunkRadius: 0.34, seed: 3 }, x: 33, z: 22, y: 'auto' },
       { type: 'treeGrowth', params: { ivy: 1, climber: 'ivy', fungi: 0, moss: 0.6 }, x: 33.3, z: 22, y: 'auto' },
