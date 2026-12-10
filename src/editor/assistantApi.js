@@ -1,0 +1,730 @@
+/**
+ * The AI assistant's tools done in the page (TODO 37; PLAN3 FM): editor/assistantTools.js's table
+ * implemented through the editor's own commands and its undo (editor/editor.js snapshot, rebuild,
+ * select, doUndo; the Terrain mode's strokes, models/terrainLayer.js; the agents' and the clips'
+ * libraries, ai/agents.js, ai/customAnims.js; the film script, cinema/filmScript.js).
+ *
+ *   const api = new AssistantApi(editor);
+ *   await api.call('getSelection');
+ *   const p = await api.call('placeObject', { type: 'crate', x: 4, z: 6 });  // a preview: nothing changes
+ *   await api.call('applyPreview', { previewId: p.previewId });           // done: one undo step
+ *   await api.call('undo');
+ *
+ * An edit tool plans its change on a copy of what it changes (the scene as undo keeps it, the
+ * library) to preview it: what would change (its summary, the fields before and after) and a ghost
+ * in the view (a box where an object would go, a ring where a brush would paint). Applied, the same
+ * plan runs on the real thing between the editor's snapshot and its rebuild (an edit of a library:
+ * an undo entry of its own on the editor's stack), so Ctrl+Z takes it back as any edit.
+ *
+ * api.on(fn): fn({ type: 'call' | 'preview' | 'applied' | 'discarded', ... }) (the Assistant pane).
+ * api.confirmRemote: an edit asked with apply: true from the MCP bridge waits for the user's Apply.
+ */
+import { TOOLS, toolNamed, checkArgs, FORESTS, helpTopics } from './assistantTools.js';
+export { helpTopics };
+import { MODELS, defaultParams, resolveParams } from '../models/index.js';
+import { flattenObjects, isPlace, uniquifyPlaces, placeKeys, rotationMatrix } from '../models/composite.js';
+import { GROUPS } from './editor.js';
+
+const r2 = (v) => Math.round(v * 100) / 100;
+const label = (type) => (MODELS[type]?.label ?? type).replace(/ \(.*\)$/, '');
+const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+
+/** What changed between two JSON values: [{ path, from, to }] (at most max of them). */
+export function diffJson(a, b, path = '', out = [], max = 40) {
+  if (out.length >= max) return out;
+  if (JSON.stringify(a) === JSON.stringify(b)) return out;
+  const isObj = (v) => v && typeof v === 'object';
+  if (isObj(a) && isObj(b) && Array.isArray(a) === Array.isArray(b)) {
+    const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+    for (const k of keys) diffJson(a[k], b[k], Array.isArray(a) ? `${path}[${k}]` : path ? `${path}.${k}` : k, out, max);
+    return out;
+  }
+  const short = (v) => {
+    const s = JSON.stringify(v);
+    return s && s.length > 160 ? `${s.slice(0, 157)}…` : v;
+  };
+  out.push({ path, from: short(a), to: short(b) });
+  return out;
+}
+
+/** A box round an object's place (world metres) for its ghost: [cx, cy, cz, sx, sy, sz]. */
+function ghostBox(node, groundY = 0) {
+  const p = resolveParams(MODELS[node.type] ?? { params: {} }, node.params ?? {});
+  const sx = +(p.length ?? p.width ?? p.size ?? 1.2) || 1.2;
+  const sz = +(p.depth ?? p.thickness ?? p.width ?? p.size ?? 1.2) || 1.2;
+  const sy = +(p.height ?? p.size ?? 1.8) || 1.8;
+  const y = (typeof node.y === 'number' ? node.y : 0) + groundY;
+  return { box: [node.x ?? 0, y + sy / 2, node.z ?? 0, Math.min(sx, 60), Math.min(sy, 40), Math.min(sz, 60)], turn: node.rotation ?? 0 };
+}
+
+export class AssistantApi {
+  /**
+   * ed: the editor (editor/editor.js; or any object with its ctx, sel, entries(), snapshot(),
+   * rebuild(), select(), selectNode(), doUndo(), doRedo(), pushUndo()). o: { fetchText(url) (help),
+   * storage (the libraries' localStorage) }.
+   */
+  constructor(ed, o = {}) {
+    this.ed = ed;
+    this.o = o;
+    this.pending = new Map();
+    this.seq = 0;
+    this.listeners = new Set();
+    this.confirmRemote = false;
+    this.tools = TOOLS;
+  }
+  on(fn) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+  emit(e) {
+    for (const f of this.listeners) {
+      try {
+        f(e);
+      } catch (err) {
+        console.warn('assistant listener', err);
+      }
+    }
+  }
+
+  /**
+   * A tool called: its arguments checked, then done. → its result (JSON-able), or { error }.
+   * opts.source: 'ollama' | 'remote' (the MCP bridge) | 'user'.
+   */
+  async call(name, args = {}, opts = {}) {
+    const T = toolNamed(name);
+    if (!T) return { error: `No tool "${name}". The tools: ${TOOLS.map((t) => t.name).join(', ')}.` };
+    args = args && typeof args === 'object' ? args : {};
+    const bad = checkArgs(T.input, args);
+    if (bad.length) return { error: `Arguments: ${bad.join('; ')}` };
+    this.emit({ type: 'call', name, args, source: opts.source });
+    try {
+      if (T.kind !== 'edit') return await this[name](args, opts);
+      return await this.edit(T, args, opts);
+    } catch (e) {
+      return { error: String(e?.message ?? e) };
+    }
+  }
+
+  // ------------------------------------------------------------------ edits: preview, apply
+
+  async edit(T, args, opts) {
+    const wait = args.apply && opts.source === 'remote' && this.confirmRemote;
+    if (!args.apply || wait) {
+      const P = await this.preview(T, args);
+      if (wait) P.waitingForUser = 'The user applies or discards it in the editor’s Assistant pane.';
+      return P;
+    }
+    return this.apply(T, args);
+  }
+  /** The plan run on a copy: what would change, nothing changed. */
+  async preview(T, args) {
+    const plan = this.plans[T.name];
+    const target = await this.target(T.name, true);
+    const before = clone(this.part(target));
+    const r = await plan.call(this, args, target);
+    const changes = diffJson(before, this.part(target));
+    const previewId = `p${++this.seq}`;
+    const P = { preview: true, previewId, tool: T.name, summary: r.summary, changes, ghost: r.ghost ?? null, note: 'Nothing changed yet: applyPreview (or the same call with apply: true) does it as one undo step.' };
+    this.pending.set(previewId, { name: T.name, args: { ...args, apply: undefined }, summary: r.summary, ghost: r.ghost });
+    this.showGhost(r.ghost);
+    this.emit({ type: 'preview', ...P, args });
+    return P;
+  }
+  /** The plan run on the real thing: one undo step. */
+  async apply(T, args) {
+    const ed = this.ed;
+    const C = ed.ctx;
+    const plan = this.plans[T.name];
+    const lib = LIBRARY_TOOLS[T.name];
+    let r;
+    if (lib) {
+      const target = await this.target(T.name, false);
+      const before = clone(this.part(target));
+      r = await plan.call(this, args, target);
+      const after = clone(this.part(target));
+      const put = (v) => this.putLibrary(lib, v);
+      await put(after);
+      const entry = { label: r.summary, undo: () => put(clone(before)), redo: () => put(clone(after)) };
+      if (ed.pushUndo) ed.pushUndo(entry);
+      else (ed.undo ??= []).push(entry);
+    } else {
+      const target = await this.target(T.name, false);
+      ed.snapshot();
+      try {
+        r = await plan.call(this, args, target);
+      } catch (e) {
+        ed.undo.pop(); // (nothing done: no undo step)
+        throw e;
+      }
+      if (r.weatherOnly) (C.applyWeather?.(), ed.files?.changed?.());
+      else if (r.filmOnly) (ed.files?.changed?.(), ed.cinema?.renderMovie?.(), ed.cinema?.pane?.render?.());
+      else {
+        if (r.select !== undefined) r.select === null ? (ed.sel = -1) : ed.selectNode(r.select);
+        ed.rebuild();
+      }
+    }
+    this.clearGhost();
+    const out = { applied: true, tool: T.name, summary: r.summary, undo: 'One undo step: the undo tool (or Ctrl+Z) takes it back.', ...(r.result ?? {}) };
+    this.emit({ type: 'applied', ...out });
+    return out;
+  }
+  /** What a tool changes, live or a copy: { scene, weather } or { lib } or { clips }. */
+  async target(name, copy) {
+    const C = this.ed.ctx;
+    const lib = LIBRARY_TOOLS[name];
+    if (lib === 'agents') {
+      const { ensureLibrary } = await import('../ai/agents.js');
+      return { lib: ensureLibrary(this.o.storage) };
+    }
+    if (lib === 'clips') {
+      const { loadCustom } = await import('../ai/customAnims.js');
+      return { clips: loadCustom(this.o.storage) };
+    }
+    const W = C.weatherHere?.() ?? C.weather?.();
+    if (!copy) return { scene: C.scene, weather: W };
+    const scene = JSON.parse(JSON.stringify({ ...C.scene, weather: C.weather?.(), voxelScale: undefined }));
+    // (the weather where you are: the scene's, or a place's own)
+    let weather = scene.weather;
+    if (W && W !== C.weather?.()) {
+      const k = Object.keys(C.scene.zones ?? {}).find((z) => C.scene.zones[z]?.weather === W);
+      weather = k ? scene.zones[k].weather : clone(W);
+    }
+    return { scene, weather };
+  }
+  part(t) {
+    return t.lib ?? t.clips ?? { scene: t.scene, weather: t.weather === t.scene?.weather ? undefined : t.weather };
+  }
+  async putLibrary(kind, v) {
+    if (kind === 'agents') {
+      const { saveLibrary } = await import('../ai/agents.js');
+      saveLibrary(v, this.o.storage);
+      this.ed.stages?.rig?.agents?.reload?.();
+      this.ed.showRigSelection?.();
+    } else {
+      const { saveCustom, installCustom } = await import('../ai/customAnims.js');
+      saveCustom(v, this.o.storage);
+      installCustom(v);
+    }
+  }
+
+  // ------------------------------------------------------------------ the ghost in the view
+
+  showGhost(g) {
+    this.o.ghost?.show?.(g);
+    const v = this.ed.ctx?.view;
+    if (!v?.root || !g || !globalThis.document) return;
+    import('./assistantGhost.js').then(({ drawGhost }) => (this.ghostObj = drawGhost(v.root, g, this.ghostObj, (x, z) => this.groundY(x, z)))).catch((e) => console.warn('assistant ghost', e));
+  }
+  clearGhost() {
+    this.o.ghost?.clear?.();
+    if (this.ghostObj) this.ghostObj.visible = false;
+  }
+  /** The ground's top at a point of the world (m), from the world as built. */
+  groundY(x, z) {
+    const w = this.ed.ctx?.sim?.world;
+    if (!w?.colTop) return 0;
+    const cx = Math.floor(x / w.h), cz = Math.floor(z / w.h);
+    if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return 0;
+    return (w.colTop[cx + w.nx * cz] + 1) * w.h;
+  }
+
+  // ------------------------------------------------------------------ helpers
+
+  entries(scene = this.ed.ctx.scene) {
+    return flattenObjects(scene.objects ?? []);
+  }
+  /** An object's entry by its id (left out: the selection) in a scene (the live one or a copy). */
+  entry(id, scene) {
+    const k = id ?? this.ed.sel;
+    if (k === undefined || k === null || k < 0) throw new Error('Nothing is selected: give an id (getScene lists them), or select an object.');
+    const e = this.entries(scene)[k];
+    if (!e) throw new Error(`No object ${k} (the scene has ${this.entries(scene).length}).`);
+    return { ...e, id: k };
+  }
+  /** An object in a few words: { id, type, label, x, z, y, rotation, in }. */
+  brief(e, k) {
+    const n = e.node;
+    return { id: k, type: n.type, label: n.name ?? n.params?.name ?? label(n.type), x: n.x, z: n.z, ...(n.y !== undefined ? { y: n.y } : {}), ...(n.rotation ? { rotation: n.rotation } : {}), ...(e.parent >= 0 ? { in: e.parent } : {}) };
+  }
+  rec(k) {
+    return this.ed.ctx.sim?.world?.objectTree?.[k]?.rec ?? null;
+  }
+  weatherNow() {
+    const C = this.ed.ctx;
+    const W = C.weatherHere?.() ?? C.weather?.() ?? {};
+    const pick = ['ambient', 'windSpeed', 'windDir', 'rain', 'hail', 'fog', 'sunshine', 'humidity', 'season', 'time', 'snowCover'];
+    return Object.fromEntries(pick.filter((k) => W[k] !== undefined).map((k) => [k, W[k]]));
+  }
+  /** The movie's sequence shown and the place it is of, in a scene (a copy, or the live one). */
+  movieOf(scene) {
+    const place = scene.zones ? scene.zones[scene.zone] ?? scene : scene;
+    const M = place.movie;
+    const seqs = Array.isArray(M?.sequences) ? M.sequences : null;
+    const k = Math.min(this.ed.cinema?.seqIndex ?? M?.active ?? 0, (seqs?.length ?? 1) - 1);
+    return { place, seq: seqs?.[Math.max(0, k)] ?? null, film: scene.film ?? place.film ?? null };
+  }
+
+  // ------------------------------------------------------------------ read
+
+  getScene({ limit = 200 } = {}) {
+    const ed = this.ed;
+    const C = ed.ctx;
+    const S = C.scene;
+    const E = this.entries();
+    return {
+      name: S.name ?? 'Scene',
+      description: S.description ?? '',
+      world: { size: S.world?.size, voxel: S.world?.h, ground: S.world?.ground },
+      mode: ed.mode,
+      place: S.zones ? S.zone : null,
+      places: S.zones ? Object.keys(S.zones) : undefined,
+      selected: ed.sel >= 0 ? ed.sel : null,
+      weather: this.weatherNow(),
+      objectCount: E.length,
+      objects: E.slice(0, limit).map((e, k) => this.brief(e, k)),
+      ...(E.length > limit ? { more: E.length - limit } : {}),
+      undoSteps: ed.undo?.length ?? 0,
+    };
+  }
+  getSelection() {
+    const ed = this.ed;
+    const out = { mode: ed.mode, selected: null, rig: { kind: ed.rigKind ?? null, agent: ed.rigAgent ?? null } };
+    if (ed.sel >= 0 && this.entries()[ed.sel]) out.selected = this.describe({ id: ed.sel });
+    if (ed.mode === 'terrain' && ed.terrainMode?.k >= 0) out.terrain = ed.terrainMode.k;
+    const pending = [...this.pending].map(([previewId, p]) => ({ previewId, tool: p.name, summary: p.summary }));
+    if (pending.length) out.previews = pending;
+    return out;
+  }
+  describe({ id } = {}) {
+    const e = this.entry(id);
+    const n = e.node;
+    const M = MODELS[n.type];
+    const p = resolveParams(M ?? { params: {} }, n.params ?? {});
+    const params = {};
+    for (const [k, spec] of Object.entries(M?.params ?? {})) {
+      const f = { value: p[k] };
+      if (spec.label) f.label = spec.label;
+      if (spec.options) f.options = spec.options;
+      if (spec.min !== undefined) (f.min = spec.min), (f.max = spec.max);
+      params[k] = f;
+    }
+    const rec = this.rec(e.id);
+    const kids = this.entries().map((q, k) => [q, k]).filter(([q]) => q.parent === e.id).map(([q, k]) => this.brief(q, k));
+    return {
+      ...this.brief(e, e.id),
+      typeLabel: M?.label ?? n.type,
+      ...(rec && e.parent >= 0 ? { inWorld: { x: r2(rec.x), z: r2(rec.z) } } : {}),
+      params,
+      ...(kids.length ? { contains: kids } : {}),
+      ...(isPlace(n) ? { place: true } : {}),
+    };
+  }
+  listObjectTypes({ query } = {}) {
+    const words = String(query ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+    const hit = (t) => words.every((w) => `${t} ${MODELS[t]?.label ?? ''}`.toLowerCase().includes(w));
+    const seen = new Set();
+    const groups = [];
+    for (const [g, ks] of GROUPS) {
+      const types = ks.filter((t) => MODELS[t] && hit(t)).map((t) => (seen.add(t), { type: t, label: MODELS[t].label }));
+      if (types.length) groups.push({ group: g, types });
+    }
+    const other = Object.keys(MODELS).filter((t) => !seen.has(t) && t !== 'imported' && t !== 'agentGroup' && hit(t)).map((t) => ({ type: t, label: MODELS[t].label }));
+    if (other.length) groups.push({ group: 'Other', types: other });
+    return { groups };
+  }
+  async listAgents() {
+    const { ensureLibrary, describeAgent } = await import('../ai/agents.js');
+    return { rigAgent: this.ed.rigAgent ?? null, agents: ensureLibrary(this.o.storage).map((a) => ({ name: a.name, kind: a.kind, what: describeAgent(a), ...(a.notes ? { notes: a.notes } : {}) })) };
+  }
+  async getAgent({ name }) {
+    const { ensureLibrary } = await import('../ai/agents.js');
+    const a = ensureLibrary(this.o.storage).find((q) => q.name === name);
+    if (!a) throw new Error(`No agent "${name}" (listAgents lists them).`);
+    const { anim, sculpt, ...rest } = a;
+    // (his looks' heavy parts in short: the cloth patterns, a face's sculpt)
+    const looks = Object.fromEntries(Object.entries(a.looks ?? {}).map(([k, v]) => [k, typeof v === 'object' && JSON.stringify(v).length > 300 ? '(set)' : v]));
+    return { ...rest, looks, anim: anim ? Object.keys(anim) : null, sculpt };
+  }
+  async listMaterials({ id } = {}) {
+    const { MATERIAL_NAMES } = await import('../sim/materials.js');
+    let kinds = [];
+    try {
+      kinds = (await import('../render/materials.js')).MATERIAL_KIND_NAMES;
+    } catch {
+      /* (no three.js here: the simulation's alone) */
+    }
+    const out = { simulation: MATERIAL_NAMES, look: kinds };
+    if (id !== undefined || this.ed.sel >= 0) {
+      try {
+        const e = this.entry(id);
+        out.object = { id: e.id, type: e.node.type, params: this.materialParams(e.node.type) };
+      } catch {
+        /* (nothing selected) */
+      }
+    }
+    return out;
+  }
+  /** A model's parameters that take a material (and its colour ones). */
+  materialParams(type) {
+    const P = MODELS[type]?.params ?? {};
+    return Object.entries(P)
+      .filter(([k, s]) => (/material$/i.test(k) && s.options) || /colou?r$/i.test(k))
+      .map(([k, s]) => ({ param: k, label: s.label, ...(s.options ? { options: s.options } : { colour: true }) }));
+  }
+  async listClips({ query } = {}) {
+    const words = String(query ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+    const hit = (id, l) => words.every((w) => `${id} ${l}`.toLowerCase().includes(w));
+    let builtin = {};
+    try {
+      builtin = (await import('../operator/rig.js')).LABELS ?? {};
+    } catch {
+      /* (no figure code here) */
+    }
+    const { loadCustom } = await import('../ai/customAnims.js');
+    const own = Object.values(loadCustom(this.o.storage).clips ?? {});
+    const clips = Object.entries(builtin).filter(([id, l]) => !id.startsWith('c_') && hit(id, l)).map(([id, l]) => ({ id, label: l }));
+    const mine = own.filter((c) => hit(c.id, c.label ?? c.name)).map((c) => ({ id: c.id, label: c.label ?? c.name, group: c.group, length: c.length, own: true }));
+    return { clips: clips.slice(0, 300), own: mine, ...(clips.length > 300 ? { more: clips.length - 300 } : {}) };
+  }
+  getFilmScript() {
+    const { place, seq, film } = this.movieOf(this.ed.ctx.scene);
+    return { place: place.name ?? null, sequence: seq?.name ?? null, script: seq?.script ?? null, clips: seq?.clips?.length ?? 0, ...(film ? { film: { beats: (film.beats ?? []).map((b) => ({ id: b.id, title: b.title, dur: b.dur, cues: b.cues?.length ?? 0 })) } } : {}) };
+  }
+  getWeather() {
+    return this.weatherNow();
+  }
+  async screenshot({ width = 800 } = {}) {
+    const cv = this.ed.ctx.view?.renderer?.domElement;
+    if (!cv?.toDataURL) throw new Error('No view to take a picture of.');
+    // (after the next frame is drawn: its drawing buffer is still there in the same task)
+    await new Promise((r) => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => r()) : r()));
+    const w = Math.min(1600, width, cv.width || width);
+    const h = Math.round(((cv.height || w) * w) / (cv.width || w));
+    let url;
+    if (w < cv.width && globalThis.document) {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      c.getContext('2d').drawImage(cv, 0, 0, w, h);
+      url = c.toDataURL('image/jpeg', 0.82);
+    } else url = cv.toDataURL('image/jpeg', 0.82);
+    return { image: url, width: w, height: h };
+  }
+  async help({ topic } = {}) {
+    const get = this.o.fetchText ?? (async (u) => (await fetch(u)).text());
+    const T = helpTopics(await get('./help.html'));
+    if (!topic) return { topics: T.map((t) => ({ id: t.id, title: t.title })) };
+    const t = T.find((x) => x.id === topic);
+    if (!t) throw new Error(`No help topic "${topic}" (help without a topic lists them).`);
+    return t;
+  }
+
+  // ------------------------------------------------------------------ the view
+
+  select({ id }) {
+    const n = this.entries().length;
+    if (id >= n) throw new Error(`No object ${id} (the scene has ${n}).`);
+    this.ed.select(id, true);
+    return { selected: id >= 0 ? this.brief(this.entries()[id], id) : null };
+  }
+  async setMode({ mode }) {
+    await this.ed.setMode(mode, mode === 'rig' ? this.ed.rigTarget?.() : undefined);
+    return { mode: this.ed.mode };
+  }
+  async play() {
+    if (this.ed.mode !== 'play') await this.ed.setMode('play');
+    this.ed.ctx.state.running = true;
+    return { running: true };
+  }
+  pause() {
+    this.ed.ctx.state.running = false;
+    return { running: false };
+  }
+  undo() {
+    const n = this.ed.undo?.length ?? 0;
+    if (!n) return { undone: false, note: 'Nothing to undo.' };
+    this.ed.doUndo();
+    return { undone: true, left: this.ed.undo.length };
+  }
+  redo() {
+    const n = this.ed.redo?.length ?? 0;
+    if (!n) return { redone: false, note: 'Nothing to redo.' };
+    this.ed.doRedo();
+    return { redone: true };
+  }
+  async applyPreview({ previewId }) {
+    const p = this.pending.get(previewId);
+    if (!p) throw new Error(`No preview "${previewId}" (applied or discarded already?).`);
+    this.pending.delete(previewId);
+    return this.apply(toolNamed(p.name), p.args);
+  }
+  discardPreview({ previewId } = {}) {
+    const ids = previewId ? [previewId] : [...this.pending.keys()];
+    for (const k of ids) this.pending.delete(k);
+    this.clearGhost();
+    this.emit({ type: 'discarded', ids });
+    return { discarded: ids };
+  }
+}
+
+/** The edits of a library (not the scene): their own undo entry. */
+const LIBRARY_TOOLS = { setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips' };
+
+/**
+ * The edits' plans: (args, target) → { summary, ghost?, select?, weatherOnly?, filmOnly?, result? },
+ * the change made in target (a copy for a preview; the real thing applied).
+ */
+AssistantApi.prototype.plans = {
+  placeObject(a, T) {
+    const M = MODELS[a.type];
+    if (!M || a.type === 'imported') throw new Error(`No object type "${a.type}" (listObjectTypes lists them).`);
+    const P = { ...defaultParams(a.type) };
+    const bad = [];
+    for (const [k, v] of Object.entries(a.params ?? {})) (k in M.params ? (P[k] = v) : bad.push(k));
+    let o = { type: a.type, params: P, x: r2(a.x), z: r2(a.z), rotation: a.rotation ?? 0, ignite: false };
+    if (typeof a.y === 'number') o.y = r2(a.y);
+    if (M.create) o = M.create(o);
+    const S = T.scene;
+    if (M.ground) {
+      const [sx, , sz] = S.world.size;
+      Object.assign(o, { x: sx / 2, z: sz / 2 });
+      delete o.y;
+      Object.assign(o.params, { width: sx, depth: sz });
+      for (const q of S.objects) if (!isPlace(q) && q.y === undefined) q.y = 'auto';
+    }
+    if (M.children) o.children = M.children(o.params);
+    uniquifyPlaces(o, placeKeys(S));
+    if (M.ground) S.objects.unshift(o);
+    else S.objects.push(o);
+    const id = this.entries(S).findIndex((e) => e.node === o);
+    return { summary: `Place a ${label(a.type).toLowerCase()} at ${o.x}, ${o.z}${o.rotation ? `, turned ${o.rotation}°` : ''}${bad.length ? ` (not its parameters: ${bad.join(', ')})` : ''}`, ghost: ghostBox(o, this.groundY(o.x, o.z)), select: o, result: { id } };
+  },
+  moveObject(a, T) {
+    const e = this.entry(a.id, T.scene);
+    const n = e.node;
+    const was = { x: n.x, z: n.z, y: n.y, rotation: n.rotation ?? 0 };
+    for (const k of ['x', 'z', 'y', 'rotation']) if (typeof a[k] === 'number') n[k] = r2(a[k]);
+    const ch = ['x', 'z', 'y', 'rotation'].filter((k) => typeof a[k] === 'number').map((k) => `${k} ${was[k] ?? '—'} → ${n[k]}`);
+    if (!ch.length) throw new Error('Nothing to move: give x, z, y or rotation.');
+    return { summary: `Move ${label(n.type).toLowerCase()} ${e.id}: ${ch.join(', ')}`, ghost: e.parent < 0 ? ghostBox(n, this.groundY(n.x, n.z)) : null, select: n };
+  },
+  deleteObject(a, T) {
+    const e = this.entry(a.id, T.scene);
+    const inside = e.end - e.id - 1;
+    e.list.splice(e.at, 1);
+    const rec = this.rec(e.id) ?? e.node;
+    return { summary: `Delete ${label(e.node.type).toLowerCase()} ${e.id}${inside > 0 ? ` and the ${inside} object${inside > 1 ? 's' : ''} in it` : ''}`, ghost: { ...ghostBox({ ...e.node, x: rec.x, z: rec.z }, this.groundY(rec.x ?? 0, rec.z ?? 0)), colour: 0xff5050 }, select: null };
+  },
+  setParams(a, T) {
+    const e = this.entry(a.id, T.scene);
+    const n = e.node;
+    const M = MODELS[n.type];
+    const set = [], bad = [];
+    n.params ??= {};
+    for (const [k, v] of Object.entries(a.params ?? {})) {
+      const s = M?.params?.[k];
+      if (!s) {
+        bad.push(`${k} (no such parameter)`);
+        continue;
+      }
+      if (s.options && !s.options.includes(v)) {
+        bad.push(`${k}: one of ${s.options.join(', ')}`);
+        continue;
+      }
+      let w = v;
+      if (typeof s.value === 'number') {
+        w = Number(v);
+        if (!Number.isFinite(w)) {
+          bad.push(`${k}: a number`);
+          continue;
+        }
+        if (s.min !== undefined) w = Math.max(s.min, Math.min(s.max, w));
+      }
+      n.params[k] = w;
+      set.push(`${k} = ${JSON.stringify(w)}`);
+    }
+    if (!set.length) throw new Error(`No parameter set: ${bad.join('; ')}`);
+    return { summary: `${label(n.type)} ${e.id}: ${set.join(', ')}${bad.length ? ` (left: ${bad.join('; ')})` : ''}`, ghost: e.parent < 0 ? ghostBox(n, this.groundY(n.x ?? 0, n.z ?? 0)) : null, select: n };
+  },
+  setMaterial(a, T) {
+    const e = this.entry(a.id, T.scene);
+    const n = e.node;
+    const MP = this.materialParams(n.type);
+    const mats = MP.filter((m) => m.options);
+    const set = [];
+    n.params ??= {};
+    if (a.material) {
+      const m = a.param ? mats.find((q) => q.param === a.param) : mats.find((q) => q.options.includes(a.material)) ?? mats[0];
+      if (!m) throw new Error(`A ${label(n.type).toLowerCase()} has no material to choose (${MP.length ? `only colours: ${MP.map((q) => q.param).join(', ')}` : 'it is made as it is'}).`);
+      if (!m.options.includes(a.material)) throw new Error(`Its ${m.param} is one of: ${m.options.join(', ')}.`);
+      n.params[m.param] = a.material;
+      set.push(`${m.param} = ${a.material}`);
+    }
+    if (a.color) {
+      const c = MP.find((q) => q.colour && (!a.param || q.param === a.param)) ?? MP.find((q) => q.colour);
+      if (!c) throw new Error(`A ${label(n.type).toLowerCase()} has no colour to set.`);
+      if (!/^#[0-9a-f]{6}$/i.test(a.color)) throw new Error('A colour as #rrggbb.');
+      n.params[c.param] = a.color;
+      set.push(`${c.param} = ${a.color}`);
+    }
+    if (!set.length) throw new Error('Give a material (listMaterials with the id lists its options) or a colour.');
+    return { summary: `${label(n.type)} ${e.id}: ${set.join(', ')}`, ghost: e.parent < 0 ? ghostBox(n, this.groundY(n.x ?? 0, n.z ?? 0)) : null, select: n };
+  },
+  async paintTerrain(a, T) {
+    const { node, k } = this.terrainIn(T.scene, a.id);
+    const r = a.radius ?? 3;
+    await this.strokeOn(node, { tool: a.tool, points: a.points.map(([x, z]) => this.toTerrain(node, x, z)), radius: r, strength: a.strength ?? 0.6, falloff: 0.6, surface: a.surface ?? 'grass' });
+    return { summary: `${a.tool} with a ${r} m brush over ${a.points.length} point${a.points.length > 1 ? 's' : ''} of terrain ${k}${a.tool === 'paint' ? ` (${a.surface ?? 'grass'})` : ''}`, ghost: { rings: a.points.map(([x, z]) => [x, z, r]) }, select: node };
+  },
+  async placeForest(a, T) {
+    const kind = FORESTS.includes(a.forest) ? a.forest : 'broadleaf';
+    const r = a.radius ?? 10;
+    const { FORESTS: F, VEG_PARAMS, VEG_KEYS } = await import('../models/vegetation.js');
+    const terrain = this.terrainsIn(T.scene)[0];
+    if (terrain) {
+      const veg = { ...Object.fromEntries(VEG_KEYS.filter((k) => k !== 'vegSeed').map((k) => [k, VEG_PARAMS[k].value])), ...F[kind] };
+      await this.strokeOn(terrain.node, { tool: 'vegetation', points: [this.toTerrain(terrain.node, a.x, a.z)], radius: r, strength: 1, falloff: 0.3, veg, seed: (Math.round(a.x * 7 + a.z * 13) % 997) + 1 });
+      return { summary: `Plant a ${kind} forest, ${r} m round ${a.x}, ${a.z} (terrain ${terrain.k}’s Plant brush)`, ghost: { rings: [[a.x, a.z, r]], colour: 0x2f9e44 }, select: terrain.node };
+    }
+    const M = MODELS.vegetation;
+    const P = { ...defaultParams('vegetation'), ...Object.fromEntries(Object.entries(F[kind]).filter(([k]) => k in M.params)), width: 2 * r, depth: 2 * r };
+    if (M.params.shape?.options?.includes('ellipse')) P.shape = 'ellipse';
+    const o = { type: 'vegetation', params: P, x: r2(a.x), z: r2(a.z), rotation: 0, ignite: false };
+    T.scene.objects.push(o);
+    return { summary: `Plant a ${kind} forest, ${r} m round ${a.x}, ${a.z} (a vegetation patch: the scene has no terrain)`, ghost: { rings: [[a.x, a.z, r]], colour: 0x2f9e44 }, select: o };
+  },
+  setWeather(a, T) {
+    const W = T.weather;
+    const set = [];
+    for (const k of ['ambient', 'windSpeed', 'windDir', 'rain', 'fog', 'sunshine', 'humidity', 'season', 'time'])
+      if (a[k] !== undefined) {
+        set.push(`${k} ${W[k] ?? '—'} → ${a[k]}`);
+        W[k] = a[k];
+      }
+    if (!set.length) throw new Error('Nothing to set: give ambient, windSpeed, windDir, rain, fog, sunshine, humidity, season or time.');
+    return { summary: `Weather: ${set.join(', ')}`, weatherOnly: true };
+  },
+  setTime(a, T) {
+    const W = T.weather;
+    const was = W.time;
+    W.time = a.hour % 24;
+    return { summary: `Time of day ${was ?? 12} → ${W.time} h`, weatherOnly: true };
+  },
+  async setAgentKit(a, T) {
+    return this.agentField(a, T, 'kit');
+  },
+  async setAgentBody(a, T) {
+    return this.agentField(a, T, 'body');
+  },
+  async setAgentVoice(a, T) {
+    return this.agentField(a, T, 'voice');
+  },
+  async makeClip(a, T) {
+    const { newClip, saveAsClip } = await import('../ai/customAnims.js');
+    let known = null;
+    if (a.from) {
+      const L = await this.listClips({});
+      known = L.clips.find((c) => c.id === a.from) ?? L.own.find((c) => c.id === a.from);
+      if (!known) throw new Error(`No clip "${a.from}" (listClips lists them; e.g. listClips { query: "climb" }).`);
+    }
+    const c = newClip({ name: a.name, label: a.name, group: a.group ?? 'Moving', from: a.from ? 'duplicate' : 'blank', source: a.from, length: a.length ?? 2, loop: a.loop ?? !!a.from });
+    const id = saveAsClip(T.clips, c, { name: a.name });
+    return { summary: `A new clip "${a.name}" (${id})${a.from ? `, from ${a.from}` : ', blank'}, ${c.length} s${c.loop ? ', looping' : ''}: key it further in the Rig (🦴 Rig › Clips)`, result: { clipId: id } };
+  },
+  async editFilmScript(a, T) {
+    const { normalizeScript, newBeat, newCue, newScript, sortCues } = await import('../cinema/filmScript.js');
+    const { place, seq } = this.movieOf(T.scene);
+    let S = seq;
+    if (!S) {
+      const { migrateMovie } = await import('../cinema/timeline.js');
+      place.movie = migrateMovie(place.movie);
+      S = place.movie.sequences[place.movie.active ?? 0];
+    }
+    const sc = (S.script = normalizeScript(S.script ?? newScript()));
+    const beatOf = (b) => {
+      const i = typeof b === 'number' ? b : sc.beats.findIndex((B) => B.id === b);
+      if (!sc.beats[i]) throw new Error(`No beat ${JSON.stringify(b)} (the script has ${sc.beats.length}: getFilmScript).`);
+      return [sc.beats[i], i];
+    };
+    let what;
+    if (a.op === 'replace') {
+      if (!a.script) throw new Error('replace: give the script ({ beats: [...] }).');
+      S.script = normalizeScript(clone(a.script));
+      what = `the script replaced (${S.script.beats.length} beats)`;
+    } else if (a.op === 'addBeat') {
+      const B = newBeat({ title: a.title ?? `Beat ${sc.beats.length + 1}`, dur: a.dur ?? 10 });
+      sc.beats.push(B);
+      what = `a beat "${B.title}" (${B.dur} s) added`;
+    } else if (a.op === 'setBeat') {
+      const [B, i] = beatOf(a.beat);
+      if (a.title !== undefined) B.title = a.title;
+      if (a.dur !== undefined) B.dur = a.dur;
+      what = `beat ${i} set`;
+    } else if (a.op === 'removeBeat') {
+      const [B, i] = beatOf(a.beat);
+      sc.beats.splice(i, 1);
+      what = `beat ${i} "${B.title}" removed`;
+    } else if (a.op === 'addCue') {
+      const [B, i] = beatOf(a.beat ?? 0);
+      B.cues.push(newCue({ at: a.at ?? 0, do: clone(a.actions ?? []) }));
+      sortCues(B);
+      what = `a cue at ${a.at ?? 0} s in beat ${i} (${(a.actions ?? []).map((q) => q.act).join(', ') || 'no actions yet'})`;
+    } else if (a.op === 'removeCue') {
+      const [B, i] = beatOf(a.beat ?? 0);
+      const c = typeof a.cue === 'number' ? a.cue : B.cues.findIndex((q) => q.id === a.cue);
+      if (!B.cues[c]) throw new Error(`No cue ${JSON.stringify(a.cue)} in beat ${i}.`);
+      B.cues.splice(c, 1);
+      what = `cue ${c} of beat ${i} removed`;
+    }
+    return { summary: `Film script of ${place.name ?? 'the place'}${S.name ? ` (${S.name})` : ''}: ${what}`, filmOnly: true };
+  },
+};
+
+Object.assign(AssistantApi.prototype, {
+  /** The scene's terrains: [{ k, node }]. */
+  terrainsIn(scene) {
+    const ed = this.ed;
+    const T = this.entries(scene).map((e, k) => ({ k, node: e.node, parent: e.parent })).filter((e) => e.node.type === 'terrain' && e.parent < 0);
+    // (the one the Terrain mode edits first)
+    const at = T.findIndex((t) => t.k === ed.terrainMode?.k || t.k === ed.sel);
+    if (at > 0) T.unshift(...T.splice(at, 1));
+    return T;
+  },
+  terrainIn(scene, id) {
+    const T = this.terrainsIn(scene);
+    const t = id !== undefined ? T.find((q) => q.k === id) : T[0];
+    if (!t) throw new Error(id !== undefined ? `Object ${id} is not a terrain.` : 'The scene has no terrain: ⛰ Terrain › + New terrain (or placeObject { type: "terrain" }) first.');
+    return t;
+  },
+  /** A world point in a terrain's frame ([x, z]): about its centre, turned with it. */
+  toTerrain(node, x, z) {
+    const R = rotationMatrix(node.rotation ?? 0, 0, 0);
+    const dx = x - (node.x ?? 0), dz = z - (node.z ?? 0);
+    return [r2(R[0] * dx + R[6] * dz), r2(R[2] * dx + R[8] * dz)];
+  },
+  /** A brush stroke into a terrain's brush layer (as the Terrain mode's stroke: models/terrainLayer.js). */
+  async strokeOn(node, stroke) {
+    const [{ layerFor, applyStroke, encodeLayer, layerEmpty }, { terrainField }, { groundSampler }] = await Promise.all([import('../models/terrainLayer.js'), import('../models/terrain.js'), import('./terrainMode.js')]);
+    const p = resolveParams(MODELS.terrain, node.params);
+    const h = this.ed.ctx.sim?.world?.h ?? this.ed.ctx.scene.world?.h ?? 0.2;
+    const D = layerFor(p);
+    applyStroke(D, stroke, groundSampler(terrainField(p, h)));
+    node.params.layer = layerEmpty(D) ? null : encodeLayer(D);
+  },
+  async agentField(a, T, field) {
+    const { normalizeAgent } = await import('../ai/agents.js');
+    const name = a.name ?? this.ed.rigAgent;
+    const i = T.lib.findIndex((q) => q.name === name);
+    if (i < 0) throw new Error(name ? `No agent "${name}" (listAgents lists them).` : 'Which agent? Give his name (listAgents), or pick one in the Rig.');
+    const A = T.lib[i];
+    if (field !== 'kit' && A.kind !== 'human') throw new Error(`${name} is a ${A.kind}: only a human has a ${field} to set.`);
+    const want = a[field] ?? {};
+    const was = A[field] ?? {};
+    const next = normalizeAgent({ ...A, [field]: { ...was, ...want } });
+    T.lib[i] = next;
+    const kept = Object.keys(want).filter((k) => JSON.stringify(next[field]?.[k]) === JSON.stringify(want[k]));
+    const dropped = Object.keys(want).filter((k) => !kept.includes(k));
+    if (!kept.length) throw new Error(`None of those are fields of his ${field} (or their values are out of range): ${dropped.join(', ')}. getAgent shows them.`);
+    return { summary: `${name}’s ${field}: ${kept.map((k) => `${k} ${JSON.stringify(was[k] ?? null)} → ${JSON.stringify(next[field][k])}`).join(', ')}${dropped.length ? ` (not taken: ${dropped.join(', ')})` : ''}` };
+  },
+});

@@ -302,6 +302,11 @@ export class Editor {
     T.setSelection('story', 'Open the Story');
     this.menu = el('div', { id: 'sceneMenu', hidden: true });
     document.body.append(bar, this.menu);
+    // 🤖 Assistant (TODO 37, PLAN3 FM): a local model (Ollama) or an MCP client asked about what is
+    // marked here, acting through the editor's commands (editor/assistantPane.js), beside ? Help
+    const ai = el('button', { class: 'assistantBtn', title: 'The AI assistant: ask a local model (Ollama) or an MCP client (Claude Code…) about what is selected; its changes previewed, applied with undo', onclick: () => this.openAssistant() }, '🤖 Assistant');
+    T.helpBtn?.before?.(ai);
+    this.assistantBtn = ai;
     // Esc closes the picker (before anything else takes the key)
     window.addEventListener?.('keydown', (e) => {
       if ((e.code === 'Escape' || e.key === 'Escape') && !this.menu.hidden) {
@@ -325,6 +330,17 @@ export class Editor {
     // the scene's name in the bar (a scene is loaded from elsewhere too: a story's action, a place, the Play GUI)
     this.showScene();
     this.life.every(700, () => this.showScene());
+  }
+
+  /** The Assistant pane (editor/assistantPane.js), made the first time: shown, or hidden (show false). → the pane. */
+  async openAssistant(show) {
+    if (!this.assistant) {
+      const { AssistantPane } = await import('./assistantPane.js');
+      this.assistant ??= new AssistantPane(this);
+    }
+    this.assistant.toggle(show);
+    this.assistantBtn?.classList.toggle('on', this.assistant.shown);
+    return this.assistant;
   }
 
   /** The editor gone (the page torn down, main.js): its timers and its panels' stopped. */
@@ -1597,9 +1613,24 @@ export class Editor {
     C.state.running = this.mode === 'play';
     this.select(Math.min(this.sel, this.entries().length - 1));
   }
+  /**
+   * An undo step that is not the scene (an edit of the agents' or the clips' library by the
+   * assistant: editor/assistantApi.js): { label, undo(), redo() }, on the same stack as the scene's.
+   */
+  pushUndo(entry) {
+    this.undo.push(entry);
+    if (this.undo.length > 60) this.undo.shift();
+    this.redo.length = 0;
+  }
   doUndo() {
     const C = this.ctx;
     if (!this.undo.length) return;
+    if (typeof this.undo[this.undo.length - 1] === 'object') {
+      const e = this.undo.pop();
+      e.undo();
+      this.redo.push(e);
+      return;
+    }
     this.redo.push(sceneText(C.scene, C.weather()));
     this.restore(this.undo.pop());
     this.files?.changed();
@@ -1607,6 +1638,12 @@ export class Editor {
   doRedo() {
     const C = this.ctx;
     if (!this.redo.length) return;
+    if (typeof this.redo[this.redo.length - 1] === 'object') {
+      const e = this.redo.pop();
+      e.redo();
+      this.undo.push(e);
+      return;
+    }
     this.undo.push(sceneText(C.scene, C.weather()));
     this.restore(this.redo.pop());
     this.files?.changed();
