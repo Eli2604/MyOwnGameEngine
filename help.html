@@ -927,6 +927,18 @@
         <h4>Source files</h4>
         <p class="src">sim/contact.js · physics/simPhysics.js contactOutcome · sim/impactLab.js · models/impactLab.js · sim/groundMarks.js · render/loose.js · render/blood.js</p>
       </article>
+      <article class="topic" id="fairground">
+        <h3>Fairground: balloons, a ball, jelly, a water bed</h3>
+        <p class="lede">Helium balloons tug at their strings and drift off on the wind; darts and a shot burst them, a rubber ball squashes and bounces, jelly wobbles, a water bed bulges round a hand and sandbags slump. Soft bodies that keep their volume, in the same solver as the ropes and the cloth.</p>
+        <h4>What you’ll see</h4>
+        <p>Every soft thing here is a closed skin of points in the engine’s one line simulation (the solver of the ropes and the cloth), with two more rules of its own: it keeps its volume (a gas as a gas does, pressed it pushes back; water, jelly and sand do not give theirs up: pressed here they bulge out there), and it has a shape it springs back to (a jelly) or gives up past a yield (a sandbag slumps and stays slumped). It displaces air, so a helium balloon is lifted and its string pulled taut, and it leans and tugs with the gusts. A balloon’s skin bursts when anything parts it while it holds its gas (a dart, a round, a blade, a flame, or its own tension past what latex stands, blown up too far or squashed): the rip runs across it and its rags snap back and fall. A ball or the water bed holed by a round leaks down instead; a round through jelly passes. The bounce of the ball on the ground is the rubber-on-soil pair of the engine’s one collision rule. Darts are thrown at the board’s balloons, a shot comes from the gallery now and then, a balloon of the bunch is let go and rises away on the wind, the ball is dropped again, the beach ball kicked, the table of jellies knocked, a hand presses the water bed in the shop and sandbags are dropped onto the pile.</p>
+        <h4>How to try it</h4>
+        <p class="keys">Walk in and fire at the balloons (they burst), at the ball or the water bed (they leak), at the jelly (it passes); cut a balloon with a knife. Walk into the bunch: the balloons are pushed aside. Graphics › Quality: near you they are simulated, farther off they only breathe as drawn, far off they are still; a balloon let go keeps drifting there. In the editor: Fairground › The seller’s balloons, Balloons on the darts board, A dart thrown every, A shot every, A balloon let go every, A man with a balloon.</p>
+        <h4>Open it</h4>
+        <div class="links"><a href="./?project=fairground">Watch</a><a href="./?project=fairground&amp;walk=1">Walk in</a><a href="./showcase.html#fairground">Its card in the showcase</a></div>
+        <h4>Source files</h4>
+        <p class="src">sim/softBodies.js · sim/lines.js stepNet · sim/fairground.js · models/fairground.js · render/softBodies.js · sim/contact.js pairOf · sim/wind.js windAt · render/quality.js softBodies</p>
+      </article>
       <article class="topic" id="greatForest">
         <h3>The great forest: rainforest to the peaks, the undergrowth, the river</h3>
         <p class="lede">A river winding through rainforest up to snowy peaks, with undergrowth you push through or cut with a machete, and a river that can sweep you off your feet.</p>
