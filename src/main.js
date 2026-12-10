@@ -417,6 +417,9 @@ function crossBorder(c, car) {
   const next = zoneSim(c.to);
   // (your car: out of the area it leaves, its voxels with it, into the next one's list: sim/areas.js carryCar)
   if (car) carryCar(car, left.world, next.world, c.d, (i) => left.world.clearVoxel(i));
+  // (its surface as the scenery drew it in full: taken as it is, not meshed again: render/worldSurface.js adopt)
+  const full = view.scenery.items.get(c.to)?.full;
+  const adopted = !!(full?.surface && view.surface?.adopt(full.surface));
   activateZone(c.to, true);
   shiftPoint(walk.pos, c.d);
   if (walk.bodyPrev) {
@@ -428,7 +431,7 @@ function crossBorder(c, car) {
     if (walk.flight.camPos) shiftPoint(walk.flight.camPos, c.d);
   }
   const ms = Math.round(performance.now() - t0);
-  areaStats.crossings.push({ from, to: c.to, ms, car: !!car, t: Math.round(t0) });
+  areaStats.crossings.push({ from, to: c.to, ms, car: !!car, adopted, t: Math.round(t0) });
   if (areaStats.crossings.length > 50) areaStats.crossings.shift();
 }
 
