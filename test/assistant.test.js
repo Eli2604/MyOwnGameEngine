@@ -548,6 +548,12 @@ test('the studio (PLAN3 FR): its lists are the engine’s; a scene from nothing;
   await api.call('undo');
   await api.call('undo');
   assert.ok(!ensureGroups(storage).some((q) => q.name === 'Rescue team'));
+  // the ground's height: over a terrain's shell, not in the hollow under it (a floor with room to stand over it)
+  { const nx = 4, ny = 24, nz = 4, mat = new Uint8Array(nx * ny * nz), idx = (x, y, z) => x + nx * (y + ny * z);
+    for (let x = 0; x < nx; x++) for (let z = 0; z < nz; z++) { mat[idx(x, 0, z)] = 1; for (let y = 2; y < 7; y++) mat[idx(x, y, z)] = 1; }
+    ed.ctx.sim = { world: { h: 0.25, nx, ny, nz, mat, idx } };
+    assert.deepEqual((await api.call('groundAt', { points: [[0.5, 0.5]] })).points[0], [0.5, 1.75, 0.5]);
+    ed.ctx.sim = null; }
   // the recording read without one; a movie's file written and read back
   assert.equal((await api.call('getRecording')).movie, null);
   const { WebmWriter, readEbml } = await import('../src/cinema/webmWriter.js');

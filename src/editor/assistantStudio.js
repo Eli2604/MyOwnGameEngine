@@ -236,7 +236,7 @@ export const studioMethods = {
     lastMovie = await R.stop();
     return { recording: false, mime: lastMovie.mime, bytes: lastMovie.bytes.length, seconds: lastMovie.seconds, frames: lastMovie.frames, mode: lastMovie.mode, error: lastMovie.error ?? null, next: 'getRecording { offset } reads it in pieces.' };
   },
-  async playMovie({ sequence, stop = false } = {}) {
+  async playMovie({ sequence, stop = false, restart = true } = {}) {
     const D = this.ed.cinema?.director;
     if (!D) throw new Error('No movie player here.');
     if (stop) {
@@ -245,7 +245,14 @@ export const studioMethods = {
     }
     const { place, seq } = this.movieOf(this.ed.ctx.scene);
     if (!seq?.clips?.length) throw new Error('The movie has no shots yet (addShot).');
-    await D.playMovie({ sequence });
+    // (restart false, in Play: the world as it is, the film's script puts its cast where it wants them)
+    const C = this.ed.ctx, R = C.restart;
+    if (restart === false && this.ed.mode === 'play') C.restart = () => {};
+    try {
+      await D.playMovie({ sequence });
+    } finally {
+      C.restart = R;
+    }
     const { sequenceDuration } = await import('../cinema/timeline.js');
     return { playing: !!D.active, place: place.name ?? null, sequence: seq.name, seconds: sequenceDuration(seq), shots: seq.clips.length, beats: seq.script?.beats?.length ?? 0 };
   },

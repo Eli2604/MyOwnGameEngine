@@ -145,7 +145,7 @@ export const STAGES = {
     await edit('setAgentLooks', { name: 'Lena', looks: {
       skin: 'light', hair: 'ponytail', hairColour: '#5a3a22', beard: 'clean', age: 0.32,
       groom: { regions: { scalp: { len: 0.34, dens: 0.92, clump: 0.38, curl: 0.22, lie: 0.7, root: '#3b2414', tip: '#7c5534' }, brows: { dens: 0.8, len: 0.008, root: '#3b2414' } } },
-      face: { fem: 1, cheekbones: 0.35, jaw: -0.25, chin: 0.1, noseWidth: -0.2, noseBridge: 0.15, eyeSize: 0.08, upperLip: 0.15, lowerLip: 0.2, browArch: 0.25, lines: 0.15, iris: '#4f7a4a', lips: '#b86a62' },
+      face: { fem: 1, cheekbones: 0.2, jaw: -0.15, noseWidth: -0.1, eyeSize: -0.15, upperLip: 0.1, lowerLip: 0.12, browArch: 0.15, iris: '#4f7a4a', lips: '#b07068' },
     } });
     await tool('showAgent', { name: 'Lena', view: 'skin', detail: 'high', shot: 'face', turn: 25 });
     await shot('04-groom-01-face');
@@ -250,6 +250,12 @@ export const STAGES = {
       { id: 'arrive', title: 'The search', dur: 9, cues: [
         { at: 0, do: [
           { act: 'put', who: 'Jonas', at: at.casualty, anim: 'downed', face: at.door },
+          // (everyone where the beat starts: it must stand on its own, and the world's own settling put two of them under the yard)
+          { act: 'put', who: 'Lena', at: [at.line[0], at.line[1], at.line[2] + 2], anim: 'idle', face: at.door },
+          { act: 'put', who: 'Tom', at: [at.line[0] - 1.6, at.line[1], at.line[2] + 2.4], anim: 'idle', face: at.door },
+          { act: 'put', who: 'Ravi', at: [at.line[0] + 1.6, at.line[1], at.line[2] + 2.4], anim: 'idle', face: at.door },
+          { act: 'put', who: 'Ines', at: [at.line[0] + 3, at.line[1], at.line[2] + 3], anim: 'idle', face: at.door },
+          { act: 'put', who: 'Kaya', at: [at.line[0] + 0.8, at.line[1], at.line[2] + 1.4], anim: 'stand', face: at.door },
           { act: 'say', who: 'Lena', name: 'Lena', text: 'Kaya — search!' },
           { act: 'run', who: 'Kaya', to: [at.dogYard], speed: 3.2, anim: 'sniff' },
           { act: 'walk', who: 'Lena', to: [at.yardIn], speed: 1.5, anim: 'signalMove', face: at.door },
@@ -294,7 +300,7 @@ export const STAGES = {
 
   /** The movie played, looked at in stills. */
   async play({ tool, shot }) {
-    await tool('playMovie', {});
+    await tool('playMovie', { restart: false });
     for (const [t, n] of [[2.5, 'a'], [6, 'b'], [9, 'c'], [13, 'd'], [19, 'e'], [24, 'f'], [29, 'g']]) {
       await tool('wait', { seconds: t - ([2.5, 6, 9, 13, 19, 24, 29][['a', 'b', 'c', 'd', 'e', 'f', 'g'].indexOf(n) - 1] ?? 0) });
       await shot(`08-work-${n}`);
@@ -356,8 +362,7 @@ export const STAGES = {
     // the work at the house: the place's movie played (its shots, its script)
     await cut(async () => {
       await tool('setMode', { mode: 'play' });
-      await tool('playMovie', {});
-      await tool('wait', { seconds: 20, ready: true });
+      await tool('playMovie', { restart: false });
     });
     await title('At work', 'makeGroup · placeGroup · the film’s script · Kaya finds the farmer', 3.5);
     const P = await tool('getFilmScript');

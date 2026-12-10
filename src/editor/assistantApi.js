@@ -284,7 +284,15 @@ export class AssistantApi {
     if (!w?.mat || !w.idx) return 0;
     const col = (cx, cz) => {
       if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return Infinity;
-      for (let y = 1; y < w.ny; y++) if (!w.mat[w.idx(cx, y, cz)] && w.mat[w.idx(cx, y - 1, cz)]) return y * w.h;
+      // (with room to stand over it: the hollow under a terrain's shell (its base thicker than its shell), a cellar's crawl
+      // space, are not the ground: PLAN3 FR, the test drive's casualty put under the farmhouse's yard)
+      const room = Math.max(2, Math.round(1.2 / w.h));
+      for (let y = 1; y < w.ny; y++) {
+        if (w.mat[w.idx(cx, y, cz)] || !w.mat[w.idx(cx, y - 1, cz)]) continue;
+        let free = true;
+        for (let k = 1; k < room && y + k < w.ny; k++) if (w.mat[w.idx(cx, y + k, cz)]) (free = false), (k = room);
+        if (free) return y * w.h;
+      }
       return Infinity;
     };
     // (the lowest round it, a metre each way: beside a wall, the floor it stands on, not the wall's top)
