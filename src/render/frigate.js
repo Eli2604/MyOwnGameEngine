@@ -15,6 +15,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { RigPointLight } from './lightRig.js';
 import { patchShader } from './shaderPatch.js';
 import { matUnique } from './materials.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * The frigate drawn (models/frigate.js; its layout src/ship/frigateLayout.js), in the ship's frame
@@ -644,6 +645,8 @@ export class FrigateDrawing {
       this.setLine(ln.id, ln.pts);
     }
     this.lineMesh.instanceColor.needsUpdate = true;
+    // (her lines move with her yards and sails: the sphere round them made again as they are placed, render/culling.js)
+    cullDynamic(this.lineMesh, { pad: 0.5 });
     this.rig.add(this.lineMesh);
     // the blocks (at every lead of the running rigging) and the deadeyes
     const leads = L.rigging.filter((r) => r.pin).flatMap((r) => r.via ?? []);
@@ -772,7 +775,9 @@ export class FrigateDrawing {
     this.sailMesh.name = 'frigate:sails';
     this.sailMesh.castShadow = true;
     this.sailMesh.receiveShadow = true;
-    this.sailMesh.frustumCulled = false;
+    // (the sails belly, brace round and furl: the sphere round them made again as they are written, render/culling.js;
+    // the shreds and tatters its shader and the wind move stay within the pad)
+    cullDynamic(this.sailMesh, { pad: 3 });
     for (const id of Object.keys(this.sails)) this.sailNormals(id);
     geo.computeBoundingSphere();
     this.rig.add(this.sailMesh);
@@ -885,7 +890,7 @@ export class FrigateDrawing {
 
   /** Torn sails' shreds and shot-away sails' tatters moving (each frame, near): their last shape again, now. */
   stirTorn() {
-    for (const [id, s] of Object.entries(this.sails)) if ((s.away || s.flaps?.length) && s.last && s.stamp !== this.time && !this.sailGone(id)) this.setSail(id, s.last);
+    for (const [id, s] of Object.entries(this.sails)) if ((s.away || s.flaps?.length) && !s.asNet && s.last && s.stamp !== this.time && !this.sailGone(id)) this.setSail(id, s.last);
   }
 
   sailNormals(id) {

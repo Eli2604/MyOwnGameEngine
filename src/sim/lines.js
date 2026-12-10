@@ -125,6 +125,7 @@ export const CLOTHS = {
   leather: { gsm: 1.2, strength: 1.5e4, stretch: 5e4, tear: 0.18, bend: 3e-3, drag: 1.2, porous: 0, wetStrength: -0.1, color: '#6a4a2a' },
   pvc: { gsm: 0.65, strength: 1.2e4, stretch: 2e4, tear: 0.22, bend: 6e-4, drag: 1.2, porous: 0, wetStrength: 0, color: '#3a5a8a' }, // (a tarpaulin, a strip curtain)
   beads: { gsm: 1.1, strength: 5e3, stretch: 3e4, tear: 0.08, bend: 1e-6, drag: 0.5, porous: 0.6, wetStrength: 0, color: '#b0763a' }, // (strings of beads: a bead curtain's strands)
+  sailcloth: { gsm: 0.65, strength: 3e4, stretch: 4e5, tear: 0.08, bend: 2e-3, drag: 1.3, porous: 0.05, wetStrength: 0.1, color: '#e6dcc0' }, // (flax canvas, a ship's sail: ship/sails.js)
   denim: { gsm: 0.45, strength: 1.6e4, stretch: 5e4, tear: 0.12, bend: 3e-4, drag: 1.3, porous: 0.15, wetStrength: 0.1, color: '#34495e' },
 };
 /** What a cloth's cut takes per tool (1: through; a blade, a shard, fire: through any cloth; a round weakens the threads round its hole). */
@@ -618,7 +619,9 @@ const ZERO3 = [0, 0, 0];
  * [vx, vy, vz], src }] (limbs, a hand), boxes: [{ c (its middle), yaw, half: [along, up, across], m,
  * v: [vx, vz], src }] (vehicles), snags: [{ p, r, v, strength, name }] (what catches cloth), wind:
  * [vx, 0, vz] (the weather's at 2 m), windOn, windAt(p, out) (its own wind), w (the world: its air
- * grid), t }.
+ * grid), t, gv: [gx, gy, gz] (gravity as a vector, in place of g: a net in a tilted frame, a heeling ship's sails) }.
+ * net.force (Float64Array n × 3, N): an outer force on each point, its owner's (the wind's pressure on a sail by
+ * its angle: ship/sails.js), added in every small step; a net with one does not fall asleep.
  */
 export function stepNet(N, dt, env = {}) {
   if (!(dt > 0)) return;
@@ -721,6 +724,7 @@ export function stepNet(N, dt, env = {}) {
   let moved = 0;
   const nrm = isLine ? null : clothNormals(N);
   const lift = N.lift ?? null;
+  const gv = env.gv ?? null, force = N.force ?? null;
   for (let s = 0; s < sub; s++) {
     // predict
     for (let k = 0; k < n; k++) {
@@ -748,6 +752,8 @@ export function stepNet(N, dt, env = {}) {
       let rx = wind[i3] - vx / h, ry = wind[i3 + 1] - vy / h, rz = wind[i3 + 2] - vz / h;
       // (a soft body's lift: the air it displaces, shared over its skin: sim/softBodies.js)
       let ax = 0, ay = lift ? lift[k] - g : -g, az = 0;
+      if (gv) (ax = gv[0]), (ay = gv[1] + (lift ? lift[k] : 0)), (az = gv[2]);
+      if (force) (ax += force[i3] * w[k]), (ay += force[i3 + 1] * w[k]), (az += force[i3 + 2] * w[k]);
       const rs = rx * rx + ry * ry + rz * rz;
       if (rs > 1e-6) {
         let nx, ny, nz;
@@ -982,7 +988,7 @@ export function stepNet(N, dt, env = {}) {
   let hot = 0;
   for (let c = 0; c < N.nc; c += 7) hot = Math.max(hot, N.heat[c]);
   // (a heavy soft body, a sandbag, the water bed, a jelly, sleeps in the wind: it does not stir it)
-  if (moved < 2e-5 * sub && !(env.windOn && !(N.soft && N.mass > 1)) && !pinMoved && hot < (env.ambient ?? 20) + 60) {
+  if (moved < 2e-5 * sub && !(env.windOn && !(N.soft && N.mass > 1)) && !force && !pinMoved && hot < (env.ambient ?? 20) + 60) {
     if (++N.still > 90) N.asleep = true;
   } else N.still = 0;
 }

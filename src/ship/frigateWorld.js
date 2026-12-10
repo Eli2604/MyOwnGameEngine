@@ -22,6 +22,8 @@ import { friends } from './nations.js';
 import { LANDS } from '../models/fantasyIsland.js';
 import { simRandom } from '../sim/rng.js';
 import { windHeading } from '../sim/wind.js';
+import { CLOTH_TIERS } from '../sim/lines.js';
+import { shotThroughSails } from './sails.js';
 
 /**
  * The frigate in the simulation's world (src/ship/frigateSim.js): every 'frigate' prop
@@ -77,7 +79,15 @@ export function stepFrigates(sim, dt) {
   // (ropes between ships, a stem fouled in a side: their pull this step, src/ship/tactics.js)
   for (const F of w.frigates) F.ship.extra = [];
   if (w.shipLinks?.length) stepLinks(w);
-  for (const F of w.frigates) {
+  // her sails' cloth (nets of the one line simulation, src/ship/sails.js): the tier's sail points shared out over the
+  // fleet, the nearest ship to the camera first (the rest sway, far off none: src/ship/frigateSim.js)
+  const clothBudget = { points: (CLOTH_TIERS[w.lineTier] ?? CLOTH_TIERS.high).sailPoints ?? 1800 };
+  let order = w.frigates;
+  if (w.eye && w.frigates.length > 1) {
+    const d2 = (F) => (F.ship.body.X - w.eye[0]) ** 2 + (F.ship.body.Z - w.eye[2]) ** 2;
+    order = w.frigates.slice().sort((a, b) => d2(a) - d2(b));
+  }
+  for (const F of order) {
     const ship = F.ship;
     // (gone down: she lies where she sank, nothing more to step; her men in the water still swim)
     if (F.wreck) {
@@ -95,8 +105,12 @@ export function stepFrigates(sim, dt) {
       // (the kraken's swell under her: she rides it, sim/swells.js)
       swell: w.krakens?.length ? swellFn(w) : null,
       eye: w.eye,
-      // (F.clothOff: her sails flat panels however near the camera: a film keeps one ship's cloth at a time, src/intro/)
+      // (F.clothOff: her sails no cloth however near the camera: a film keeps one ship's cloth at a time, src/intro/)
       near: F.clothOff ? false : undefined,
+      tier: w.lineTier,
+      clothBudget,
+      // (rain on her canvas, mm/h → 0..1: wet cloth is heavier)
+      rain: Math.min(1, (W.rain ?? 0) / 10),
       hooks: F.hooks,
     });
     if (spec && w.sea && !F.noSpray) frigateSpray(w, F, dt, spec, t);
@@ -1148,12 +1162,29 @@ export function shipRay(w, from, d, L) {
 export function shipShot(sim, from, d, tMax, weapon = 'rifle') {
   const w = sim.world;
   const r = shipRay(w, from, d, tMax);
+  // (through her canvas on its way: a hole in each sail's net it passes, src/ship/sails.js)
+  roundThroughSails(w, from, d, r ? r.t ?? Math.hypot(r.p[0] - from[0], r.p[1] - from[1], r.p[2] - from[2]) : tMax);
   if (!r) return null;
   r.F.hits = (r.F.hits ?? 0) + 1;
   r.F.roundsIn = (r.F.roundsIn ?? 0) + 1;
   w.events?.push({ type: 'bulletImpact', pos: r.p.slice(), n: r.H.n.slice(), material: 'oak', surface: 'wood', kind: 'hole', weapon, time: w.time ?? 0, ship: true });
   emitSound(w, { pos: r.p, loudness_dB: 85, kind: 'impact' });
   return r;
+}
+
+/** A round's way from `from` along unit d over L m through the sails of the ships near it (their nets, in each one's frame): holes. → how many sails. */
+export function roundThroughSails(w, from, d, L, r = 0.006) {
+  let n = 0;
+  const to = [from[0] + d[0] * L, from[1] + d[1] * L, from[2] + d[2] * L];
+  for (const F of w.frigates ?? []) {
+    const s = F.ship;
+    if (!s || F.wreck || s.clothLod === 'still') continue;
+    // (nowhere near her rig: she is 46 m long, her trucks 45 m up)
+    const b = s.body, mx = (from[0] + to[0]) / 2 - b.X, mz = (from[2] + to[2]) / 2 - b.Z;
+    if (Math.hypot(mx, mz) > L / 2 + 45) continue;
+    n += shotThroughSails(s.sails, s.toShip(from), s.toShip(to), r).length;
+  }
+  return n;
 }
 
 /**
