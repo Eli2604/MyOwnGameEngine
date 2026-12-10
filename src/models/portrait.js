@@ -13,8 +13,9 @@ import { normalizeGroom } from '../sim/groom.js';
 import { voiceOf } from '../audio/voice.js';
 import { KIT_EXAMPLES } from '../ai/agentKit.js';
 import { PRIMARY } from '../ai/loadout.js';
+import { DESIGN_KEYS, designBody, randomBody } from '../sim/bodyDesign.js';
 
-export const PORTRAIT_DRESS = ['home', 'winter', 'knight', 'magician', 'king', 'soldier'];
+export const PORTRAIT_DRESS = ['home', 'winter', 'gym', 'knight', 'magician', 'king', 'soldier'];
 export const PORTRAIT_EXPRESSIONS = ['calm', 'joy', 'surprise', 'fear', 'anger', 'pain', 'disgust', 'strain'];
 
 export default {
@@ -34,6 +35,11 @@ export default {
     bruises: { value: '', label: 'Bruises (head, torso, armL, armR, legL, legR)' },
     crying: { value: false, label: 'Crying (tears, red eyes)' },
     woman: { value: false, label: 'A woman' },
+    // his body as designed (sim/bodyDesign.js DESIGNS, PLAN3 FH: his skeleton, muscle, fat and posture; 'random': one drawn
+    // within plausible ranges by who he is), and the moves he goes through so it shows: what is soft on him swings
+    body: { value: 'none', options: ['none', ...DESIGN_KEYS, 'random'], label: 'His body (a design: skeleton, muscle, fat, posture)' },
+    moves: { value: '', label: 'Moves in turn (clips: idle, run, walk, jump, crouch…; none: he stands)' },
+    moveEvery: { value: 4, min: 1, max: 60, step: 0.5, label: 'Each move for (s)' },
     skin: { value: 'seed', options: ['seed', 'light', 'medium', 'tan', 'dark'], label: 'Skin (seed: by who he is)' },
     hair: { value: 'seed', options: ['seed', 'short', 'long', 'ponytail', 'cropped'], label: 'Hair (seed: by who he is)' },
     // kitted as one of the Agent tab's examples (ai/agentKit.js KIT_EXAMPLES, PLAN3 EV): his weapons, shield, armour,
@@ -43,8 +49,11 @@ export default {
   build(p) {
     const k = Math.round(p.seed ?? 1);
     let looks, kit = { primary: 'none' }, outfit = null;
-    if (p.dress === 'home' || p.dress === 'winter') {
-      const D = dressedAs(p.dress, k);
+    // (a design's body: a woman's by its skeleton; a random one a man's or a woman's as asked)
+    const body = p.body === 'random' ? randomBody('sitter' + k, { sex: p.woman ? 'woman' : 'man' }) : p.body && p.body !== 'none' ? designBody(p.body) : p.woman ? { preset: 'woman' } : null;
+    const woman = body?.preset === 'woman';
+    if (p.dress === 'home' || p.dress === 'winter' || p.dress === 'gym') {
+      const D = dressedAs(p.dress, k, { top: woman });
       looks = { ...D.looks };
       kit = { ...D.kit, primary: 'none' };
       outfit = D.outfit; // (his clothes' colours on his low meshes and in the crowd far off: render/people.js dressOf)
@@ -77,6 +86,8 @@ export default {
       every: p.every,
       lines: String(p.lines ?? '').split('|').map((s) => s.trim()).filter(Boolean),
       lineEvery: p.lineEvery,
+      moves: list(p.moves),
+      moveEvery: p.moveEvery ?? 4,
       facing: p.facing,
       crying: !!p.crying,
       // (no soldier: his hands at rest, not a fighter's guard; drawn as the crowd far off: render/enemies.js)
@@ -86,7 +97,7 @@ export default {
     return {
       prims: [],
       // (a kitted sitter: neutral, no side's enemy, ai/sides.js)
-      enemies: [{ p: [0, 0, 0], ...(X ? { side: 'neutral' } : {}), name: X ? X.name : `Sitter ${k}`, actor: { act: 'pose', delay: 0, target: [0, 1.6, 2], portrait }, guardCtl: true, loadout: X ? PRIMARY[kit.primary]?.loadout ?? 'rifle' : 'unarmed', kit, looks, archetype: X ? (X.archetype !== 'soldier' ? X.archetype : undefined) : SCULPTS[p.dress] && p.dress !== 'soldier' ? p.dress : undefined, ...(p.woman ? { body: { preset: 'woman' } } : {}) }],
+      enemies: [{ p: [0, 0, 0], ...(X ? { side: 'neutral' } : {}), name: X ? X.name : `Sitter ${k}`, actor: { act: 'pose', delay: 0, target: [0, 1.6, 2], portrait }, guardCtl: true, loadout: X ? PRIMARY[kit.primary]?.loadout ?? 'rifle' : 'unarmed', kit, looks, archetype: X ? (X.archetype !== 'soldier' ? X.archetype : undefined) : SCULPTS[p.dress] && p.dress !== 'soldier' ? p.dress : undefined, ...(body ? { body } : {}) }],
     };
   },
 };
@@ -124,6 +135,7 @@ export function portraitStep(w, e, t) {
       }
     }
   }
-  // (talking with his hands while a line is under way; standing at rest between)
-  e.anim = t - (R.lineAt ?? -99) < (R.lineDur ?? 0) ? 'talk' : 'idle';
+  // (talking with his hands while a line is under way; else his moves in turn (on the spot: a run, a jump), or standing at rest)
+  const mv = R.moves?.length ? R.moves[Math.floor(Math.max(0, t) / Math.max(0.5, R.moveEvery ?? 4)) % R.moves.length] : 'idle';
+  e.anim = t - (R.lineAt ?? -99) < (R.lineDur ?? 0) && mv === 'idle' ? 'talk' : mv;
 }

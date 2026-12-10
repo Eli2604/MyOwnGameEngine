@@ -351,6 +351,22 @@
    "bytes": 5792
   },
   {
+   "id": "bodyParade",
+   "title": "Bodies: a thin runner, a strongman, a heavy man, a tall and a short woman (fat and muscle that move)",
+   "category": "Humans, skills and squads",
+   "thumbnail": "bodyParade/thumbnail.svg",
+   "scene": "bodyParade.scene.json",
+   "scenes": [
+    "bodyParade.scene.json"
+   ],
+   "start": {
+    "as": "environment"
+   },
+   "summary": "People of different builds warming up side by side on a mild morning, in shorts so their bodies show (PLAN3 FH). Each is a body designed from the inside out (sim/bodyDesign.js; the Rig’s Body…",
+   "showcase": "bodyParade",
+   "bytes": 7141
+  },
+  {
    "id": "armoury",
    "title": "Armoury: agents kitted in the Agent tab (weapons, shields, armour, headgear, tools, skin, limbs)",
    "category": "Humans, skills and squads",
@@ -364,7 +380,7 @@
    },
    "summary": "Agents kitted in the Rig’s Agent tab (ai/agentKit.js; drawn by operator/kitGear.js), standing for inspection in two rows on a courtyard: a wizard with his staff and cloak, a shaman in a carved…",
    "showcase": "armoury",
-   "bytes": 60752
+   "bytes": 61136
   },
   {
    "id": "riverPatrol",

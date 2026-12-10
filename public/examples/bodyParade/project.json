@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "bodyParade",
+ "title": "Bodies: a thin runner, a strongman, a heavy man, a tall and a short woman (fat and muscle that move)",
+ "description": "People of different builds warming up side by side on a mild morning, in shorts so their bodies show (PLAN3 FH). Each is a body designed from the inside out (sim/bodyDesign.js; the Rig’s Body section makes them): a skeleton (height, the limbs’ and the trunk’s proportions, the shoulders’ and hips’ width), muscle by group, fat by region, a posture. In front a heavy man (34 % fat), a strongman and a short woman; behind them a thin runner, a tall woman, a bodybuilder and an old man with a stoop; farther back people of random builds. They run on the spot, jump and stand in turn, and what is soft on them swings against their bones as they move (sim/softBodies.js jiggle, operator/rig.js jiggleStep: one spring a lump of fat or muscle, driven by the bone’s acceleration): the heavy man’s belly, chest, seat and thighs much, the runner’s barely, the bodybuilder’s hardly at all. It is the close rung of the one level-of-detail ladder for a human (render/people.js): the nearest few get it (the tier’s figureLadder.closeN), the rest keep the silhouette their build gives them, down to the far crowd. The same designs act in the simulation: mass and strength in close combat, what carrying fat costs the stamina, the balance of a stance, who floats, the voice.",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "bodyParade.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "bodyParade.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "bodyParade"
+}

@@ -361,6 +361,25 @@
         <div class="links"><a href="./?mode=rig&amp;tab=agent">Rig › Agent</a><a href="./?project=armoury">The armoury</a></div>
         <p class="src">src/ai/agentKit.js · src/operator/kitGear.js · src/rig/agentKitPanel.js · src/ai/loadout.js · src/sim/wounds.js · src/render/crowdFigures.js</p>
       </article>
+      <article class="topic" id="editor-bodyDesign">
+        <h3>🧍 Body: designing a human from the skeleton out</h3>
+        <p class="lede">In the Rig's Agent tab, under <b>Body</b>, you design a human's skeleton, muscle, fat and posture. The figure on the stage changes as you move a slider, the design is saved with the agent, and it changes how he fights, tires, floats and sounds.</p>
+        <ul>
+          <li><b>Start from:</b> a whole design (a thin runner, an athlete, a strongman, a bodybuilder, a heavy man, a tall woman, a short woman, an old man, a teenager), or <b>🎲 Random</b> for a body drawn within plausible ranges (🎲 Man, 🎲 Woman to choose). <b>↺ Reset</b> gives the average man again and keeps anything you brushed on him.</li>
+          <li><b>Build, Body fat, Age:</b> three sliders that make most of a body. Build moves every muscle together; Age ages the skin and lets what hangs on him sag.</li>
+          <li><b>Muscle by group:</b> neck, shoulders, chest, back, arms, forearms, abs, glutes, thighs and calves, each with a volume and a definition (how sharply it shows, as far as his fat lets it).</li>
+          <li><b>Fat by region:</b> belly, hips, buttocks, thighs, chest, arms, face and neck, each as a share of the average.</li>
+          <li><b>Posture · left against right:</b> a stoop, the curve of the lower back, the head carried forward, a lean to one side; one arm longer or thicker than the other, one leg thicker.</li>
+          <li><b>Skeleton:</b> below the design, a slider for each bone's length and width: head, neck, chest, waist, torso width, shoulders, hips, upper arm, forearm, hand, thigh, shin, foot. His height is the sum of his bones.</li>
+          <li><b>Layers shown:</b> 🦴 Skeleton (his bones only), 💪 + Muscle (his muscle with the fat taken off), 🧍 + Fat and skin (him bare), 👕 + Clothes. A view other than Clothes opens the sculpt mode, where his bare body is made (a few seconds the first time); the same design block is at the top of its panel.</li>
+          <li><b>✥ Drag bones</b> (in the sculpt mode): handles appear on his joints. Drag an elbow, wrist, knee or ankle along its bone to lengthen it; the handles on the neck and spine do the same for the trunk, the one on the crown sizes the head; drag a shoulder or a hip outward to widen him. Both sides move together.</li>
+          <li><b>👕 Clothes cut for this body…</b> opens the garment pattern editor (the sculpt mode's Cloth tab). His clothes are draped again whenever his body changes, so a shirt cut for a thin man is refitted over a belly.</li>
+          <li><b>The line under the buttons</b> says what the design does: his height and mass (lean and fat), his strength, how much faster he tires carrying his fat, his balance, whether he floats, how much of him swings when he moves, and the voice his body gives him.</li>
+          <li><b>Distance:</b> the swing of fat and muscle is drawn only for the nearest few people; farther off a body keeps its outline.</li>
+        </ul>
+        <div class="links"><a href="./?mode=rig&amp;tab=agent">Rig › Agent</a><a href="./?project=bodyParade">Bodies side by side</a><a href="#editor-agentKit">The Agent tab's kit</a></div>
+        <p class="src">src/sim/bodyDesign.js · src/sim/body.js · src/sim/bodyLayers.js · src/rig/bodyDesignPanel.js · src/rig/bodyPanel.js · src/rig/sculptPanel.js · src/rig/boneHandles.js · src/operator/rig.js</p>
+      </article>
       <article class="topic" id="editor-files">
         <h3>Projects: the examples and your own, opened, played as a place, played as a movie, edited</h3>
         <p class="lede">Every scene is in a project, a folder you open, play, watch as a movie or edit, and save as your own; the examples are such projects.</p>
@@ -612,6 +631,18 @@
         <div class="links"><a href="./?project=faceGallery">Watch</a><a href="./?project=faceGallery&amp;walk=1">Walk in</a><a href="./showcase.html#faceGallery">Its card in the showcase</a></div>
         <h4>Source files</h4>
         <p class="src">render/people.js · operator/faceAnim.js · operator/garment.js · operator/skinShader.js · sim/bodyWeather.js · models/portrait.js</p>
+      </article>
+      <article class="topic" id="bodyParade">
+        <h3>Bodies: fat and muscle that move</h3>
+        <p class="lede">A heavy man, a strongman, a short and a tall woman, a thin runner, a bodybuilder and an old man warm up side by side. Each body is designed from its skeleton out, and what is soft on it swings as they run and jump: the heavy man’s belly much, the runner’s barely.</p>
+        <h4>What you’ll see</h4>
+        <p>People in shorts on a mild morning, running on the spot, jumping and standing in turn. Each is a body designed in three layers: a skeleton (height, the lengths of the legs, arms, trunk and neck, the width of shoulders and hips, the size of head, hands and feet), muscle by group and fat by region, plus a posture (the old man stoops, the heavy man’s back is hollow). In the front row stand the heavy man (34 % body fat), the strongman and the short woman; behind them the runner, the tall woman, the bodybuilder and the old man; farther back people of random builds. As they move, the soft parts of a body lag behind its bones and swing back: belly, chest, seat, thighs, upper arms and cheeks, each as far and as slowly as the fat and muscle there allow. A thick belly swings slowly and far; a lean one hardly moves; a tensed body is stiffer. Only the nearest few people get this (three at medium quality, five at high, eight at ultra); those farther off keep the outline their build gives them.</p>
+        <h4>How to try it</h4>
+        <p class="keys">Walk in and go up to each of them: whoever is nearest starts to move as you come close. Graphics › Quality changes how many get it at once (none at the lowest). To make a body of your own, open the editor’s Rig › Agent › Body: see <a href="#editor-bodyDesign">Designing a body</a>. In the editor, a Sitter has <b>His body</b> (one of the designs, or random) and <b>Moves in turn</b>.</p>
+        <h4>Open it</h4>
+        <div class="links"><a href="./?project=bodyParade">Watch</a><a href="./?project=bodyParade&amp;walk=1">Walk in</a><a href="./showcase.html#bodyParade">Its card in the showcase</a><a href="#editor-bodyDesign">Designing a body</a></div>
+        <h4>Source files</h4>
+        <p class="src">sim/bodyDesign.js · sim/softBodies.js jiggle · operator/rig.js jiggleStep · operator/jiggleShader.js · sim/body.js · sim/bodyLayers.js · render/people.js · models/portrait.js</p>
       </article>
       <article class="topic" id="armoury">
         <h3>Armoury: agents kitted in the Agent tab</h3>
