@@ -7,6 +7,7 @@ import { buildBeast, poseBeast } from './beasts.js';
 import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStrandPoint, GROOM_DISCARD, GROOM_COLOUR, GROOM_LIGHT, groomUniforms, groomAttributes, updateCreatureFur, applyCreatureGroom } from './furGroom.js';
 import { patchShader } from './shaderPatch.js';
 import { setFurMood } from './furGroom.js';
+import { cullStatic, cullDynamic } from './culling.js';
 
 /**
  * Animals drawn (models/animal.js; sim/animals.js w.animals), in fur as the working dog is
@@ -164,7 +165,8 @@ function furred(geo, mat, shadow = true) {
   for (let k = 0; k < SHELLS; k++) m.setMatrixAt(k, I);
   m.castShadow = shadow;
   m.receiveShadow = true;
-  m.frustumCulled = false;
+  // (the shells stand off the part by the hair's length, and droop: render/culling.js)
+  cullStatic(m, 1.7 * (mat.userData.fur?.furLen ?? 0.1) + 0.01);
   return m;
 }
 const ell = (rx, ry, rz, w = 16, h = 10) => new THREE.SphereGeometry(1, w, h).scale(rx, ry, rz);
@@ -1004,7 +1006,7 @@ function buildSnake(sp, coatName, size) {
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geo.setIndex(idx);
   const mesh = new THREE.Mesh(geo, snakeMaterial(coat, L, R));
-  mesh.frustumCulled = false;
+  cullDynamic(mesh, { pad: 0.02 }); // (its rings written every frame: the sphere round them)
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   // the radius along it: a rounded snout, the head (a viper's broad and flat), the neck, the body, the tail to a point

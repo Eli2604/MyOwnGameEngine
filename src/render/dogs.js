@@ -6,6 +6,7 @@ import { BREEDS as DOG_BREEDS } from '../models/dog.js';
 import { patchShader } from './shaderPatch.js';
 import { setFurMood } from './furGroom.js';
 import { LIVE } from './quality.js';
+import { cullStatic } from './culling.js';
 
 /**
  * Working dogs drawn (PLAN3 U; sim/dogs.js w.dogs): a body of parts (the chest, the loins, the
@@ -103,7 +104,7 @@ function furred(geo, mat) {
   for (let k = 0; k < SHELLS; k++) m.setMatrixAt(k, I);
   m.castShadow = true;
   m.receiveShadow = true;
-  m.frustumCulled = false;
+  cullStatic(m, 1.7 * (mat.userData.fur?.furLen ?? 0.1) + 0.01); // (the shells stand off the part by the hair's length)
   return m;
 }
 

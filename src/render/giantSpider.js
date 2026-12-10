@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { SPIDER, webPoint, inWeb } from '../sim/giantSpider.js';
 import { lcg } from '../sim/rng.js';
 import { patchShader } from './shaderPatch.js';
+import { cullStatic, cullDynamic } from './culling.js';
 
 /**
  * The giant spider drawn (sim/giantSpider.js: w.giantSpiders), its lair's web and its cocoons.
@@ -296,6 +297,9 @@ float vn3(vec3 p) {
   return mix(mix(mix(sh(i), sh(i + vec3(1, 0, 0)), f.x), mix(sh(i + vec3(0, 1, 0)), sh(i + vec3(1, 1, 0)), f.x), f.y),
              mix(mix(sh(i + vec3(0, 0, 1)), sh(i + vec3(1, 0, 1)), f.x), mix(sh(i + vec3(0, 1, 1)), sh(i + vec3(1, 1, 1)), f.x), f.y), f.z);
 }`;
+
+/** The most the silk's shader moves a thread (the wind's sway and a shake; a ribbon's width): the pad of its bounds, m. */
+const WEB_SWAY = 0.6;
 
 /**
  * The hairy chitin: part 0 the carapace, 1 the abdomen, 2 a leg segment (aV along it), 3 a
@@ -681,7 +685,7 @@ class SpiderMesh {
       const m = new THREE.InstancedMesh(g, mat, SHELLS);
       for (let k = 0; k < SHELLS; k++) m.setMatrixAt(k, new THREE.Matrix4());
       m.castShadow = true;
-      m.frustumCulled = false;
+      cullStatic(m, 0.08); // (the hair's shells stand off the chitin: 2 × the longest, render/culling.js)
       m.matrixAutoUpdate = false;
       return m;
     };
@@ -691,7 +695,7 @@ class SpiderMesh {
     this.fangs = new THREE.InstancedMesh(sh.fangG, sh.fangM, 2);
     this.eyes = new THREE.InstancedMesh(sh.eyeG, sh.eyeM, EYES.length);
     for (const m of [this.cheli, this.fangs, this.eyes]) {
-      m.frustumCulled = false;
+      cullDynamic(m, { pad: 0.02 });
       m.matrixAutoUpdate = false;
       m.castShadow = m !== this.eyes;
     }
@@ -700,7 +704,7 @@ class SpiderMesh {
     this.legs = {};
     for (const kind of Object.keys(SEGS)) {
       const m = new THREE.InstancedMesh(sh.segG[kind], sh.legM, 10);
-      m.frustumCulled = false;
+      cullDynamic(m, { pad: 0.05 }); // (its segments placed every frame; the hairs' shells)
       m.castShadow = true;
       m.matrixAutoUpdate = false;
       this.legs[kind] = m;
@@ -817,7 +821,7 @@ class LairMesh {
     this.torn = -1;
     this.build();
     this.dew = new THREE.InstancedMesh(shared.dewG, shared.dewM, 700);
-    this.dew.frustumCulled = false;
+    cullDynamic(this.dew, { pad: WEB_SWAY });
     this.dew.count = 0;
     this.group.add(this.dew);
     this.dewOn = -1;
@@ -832,7 +836,7 @@ class LairMesh {
     const { segs } = lairWebSegments(L);
     this.segs = segs;
     this.web = new THREE.Mesh(ribbonGeometry(segs), this.mat);
-    this.web.frustumCulled = false;
+    cullStatic(this.web, WEB_SWAY);
     this.web.renderOrder = 2;
     this.group.add(this.web);
     this.torn = L.torn ?? 0;
@@ -933,10 +937,10 @@ export class GiantSpiderRenderer {
     };
     this.cocoons = new THREE.InstancedMesh(this.shared.cocoonG, this.shared.cocoonM, 48);
     this.cocoons.castShadow = true;
-    this.cocoons.frustumCulled = false;
+    cullDynamic(this.cocoons, { pad: 0.1 });
     this.cocoons.count = 0;
     this.threads = new THREE.Mesh(new THREE.BufferGeometry(), this.shared.threadM);
-    this.threads.frustumCulled = false;
+    cullDynamic(this.threads, { pad: WEB_SWAY });
     this.group.add(this.cocoons, this.threads);
   }
 
