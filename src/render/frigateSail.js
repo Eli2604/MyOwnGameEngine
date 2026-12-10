@@ -212,6 +212,7 @@ const CAM = new THREE.Vector3();
  */
 function drawNets(d, ship, w, S) {
   const sheets = (d.sheets ??= new ClothSheets(d.rig));
+  const t0 = performance.now();
   sheets.changed = false;
   const T = CLOTH_TIERS[w?.lineTier] ?? CLOTH_TIERS.high;
   sheets.setTier(T);
@@ -254,6 +255,13 @@ function drawNets(d, ship, w, S) {
   }
   if (sheets.cloths.size > nets.length) sheets.prune(nets);
   sheets.end();
+  // (what her sails' drawing took this frame: the overlay, the checks)
+  const st = (ship.drawStats ??= { sheets: 0, uploaded: 0, tris: 0, holes: 0, ms: 0 });
+  st.sheets = sheets.stats.sheets;
+  st.uploaded = sheets.stats.uploaded;
+  st.tris = sheets.stats.tris;
+  st.holes = sheets.stats.holes;
+  st.ms += (performance.now() - t0 - st.ms) * 0.05;
   return sheets;
 }
 

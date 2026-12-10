@@ -65,7 +65,6 @@ export const SAIL = {
 const N = SAIL.n;
 const NN = N * N;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-const lerp = (a, b, t) => a + (b - a) * t;
 const lerp3 = (a, b, t, o = [0, 0, 0]) => {
   o[0] = a[0] + (b[0] - a[0]) * t;
   o[1] = a[1] + (b[1] - a[1]) * t;
@@ -148,12 +147,11 @@ export function spread(s) {
 
 /**
  * A sail's edges now (yards, stays, sheets as they stand): the cloth's pinned nodes (pin: their
- * places), its clews' ropes ({ i, t: where the sheet leads, r: how far it lets the clew go }), its
- * rest lengths across (by row) and down (by column), and its four corners (a b along the head, c d
- * along the foot) for the flat panel.
+ * places), its clews' ropes ({ i, t: where the sheet leads, r: how far it lets the clew go }), and
+ * its four corners (a b along the head, c d along the foot) for the flat panel and the net's cut.
  */
 export function sailAnchors(s, rig, A = null) {
-  A ??= { pin: new Float32Array(NN * 3), pinned: new Uint8Array(NN), ropes: [], restH: new Float32Array(N), restV: new Float32Array(N), a: [0, 0, 0], b: [0, 0, 0], c: [0, 0, 0], d: [0, 0, 0] };
+  A ??= { pin: new Float32Array(NN * 3), pinned: new Uint8Array(NN), ropes: [], a: [0, 0, 0], b: [0, 0, 0], c: [0, 0, 0], d: [0, 0, 0] };
   const C = s.def.corners;
   const sp = clamp(s.set, 0, 1);
   A.pinned.fill(0);
@@ -220,21 +218,7 @@ export function sailAnchors(s, rig, A = null) {
     for (let j = 1; j < N; j++) setPin(j * N, lerp3(A.a, A.c, j / (N - 1), t));
     A.ropes.push({ i: NN - 1, t: A.d.slice(), r: 0.1 + s.ease * sp });
   }
-  A.side = s.kind !== 'square'; // (held along its luff too: tethered to it)
-  // rest lengths: the edges' spans spread over the grid, cut a little full
-  const [fh, fv] = SAIL.fullness;
-  const top = [0, 0, 0], bot = [0, 0, 0];
-  for (let j = 0; j < N; j++) {
-    const v = j / (N - 1);
-    const w = lerp(dist(A.a, A.b), dist(A.c, A.d), v);
-    A.restH[j] = (w / (N - 1)) * (1 + fh);
-  }
-  for (let i = 0; i < N; i++) {
-    const u = i / (N - 1);
-    lerp3(A.a, A.b, u, top);
-    lerp3(A.c, A.d, u, bot);
-    A.restV[i] = (dist(top, bot) / (N - 1)) * (1 + fv);
-  }
+  A.side = s.kind !== 'square'; // (held along its luff too)
   return A;
 }
 
