@@ -9,6 +9,7 @@ import { groundAt } from './ground.js';
 import { waterBody, startPlunge, stepPlunge, intoWater, PLUNGE } from './waterBody.js';
 import { buoyancy as kitBuoyancy } from '../ai/dive.js';
 import { flungHit, ownLanding, standUp, FLUNG } from './flung.js';
+import { massOf, fatOf } from './bodyDesign.js';
 
 const GT = [0, 0, 0];
 
@@ -82,7 +83,7 @@ function plungeIn(w, m) {
     T.splashed = true;
     return false;
   }
-  const P = startPlunge(w, { p: T.c.slice(), v: T.v.slice(), mass: m.mass ?? PERSON_KG, kitLift: kitLiftOf(m), flat: 2, source: m });
+  const P = startPlunge(w, { p: T.c.slice(), v: T.v.slice(), mass: massOf(m, PERSON_KG), fat: fatOf(m), kitLift: kitLiftOf(m), flat: 2, source: m });
   if (!P) return false;
   m.plunge = P;
   m.thrown = null;

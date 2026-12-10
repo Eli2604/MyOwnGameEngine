@@ -76,7 +76,9 @@ import { templateGarment } from '../sim/clothPattern.js';
 import { wearKitGear, kitPose, kitUnpose, kitLadder, kitCover, kitHair, tattooArt, weaponModel, gripFrame } from './kitGear.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 import { people, RUNG, rungAllows, peopleTier } from '../render/people.js';
-import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton } from '../sim/body.js';
+import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton, asymK } from '../sim/body.js';
+import { jiggle } from '../sim/softBodies.js';
+import { jiggleSpec } from '../sim/bodyDesign.js';
 import { fleshFigure, fleshDetail } from './sculptLayers.js';
 import { SEGMENT, segmentOf } from '../sim/anatomy.js';
 import { anatomyGroups, mergeByMaterial, dressForVision } from '../render/anatomyVision.js';
@@ -5504,8 +5506,8 @@ const RIG_NODES = [
   { id: 'neck', parent: 'chest', M: (B) => axis3(rax('neck', 'head'), bf(B, 'neck'), bf(B, 'neckW')) },
   { id: 'head', parent: 'neck', M: (B) => uni3(bf(B, 'head')) },
   ...['R', 'L'].flatMap((s) => [
-    { id: 'upperArm' + s, parent: 'chest', off: (B) => diag3(bf(B, 'shoulders'), bf(B, 'chest'), bf(B, 'torsoW')), M: (B) => axis3(rax('upperArm' + s, 'foreArm' + s), bf(B, 'upperArm'), bf(B, 'upperArmW')) },
-    { id: 'foreArm' + s, parent: 'upperArm' + s, M: (B) => axis3(rax('foreArm' + s, 'hand' + s), bf(B, 'foreArm'), bf(B, 'foreArmW')) },
+    { id: 'upperArm' + s, parent: 'chest', off: (B) => diag3(bf(B, 'shoulders'), bf(B, 'chest'), bf(B, 'torsoW')), M: (B) => axis3(rax('upperArm' + s, 'foreArm' + s), bf(B, 'upperArm') * asymK(B, 'arm', s), bf(B, 'upperArmW') * asymK(B, 'armW', s)) },
+    { id: 'foreArm' + s, parent: 'upperArm' + s, M: (B) => axis3(rax('foreArm' + s, 'hand' + s), bf(B, 'foreArm') * asymK(B, 'arm', s), bf(B, 'foreArmW') * asymK(B, 'armW', s)) },
     { id: 'hand' + s, parent: 'foreArm' + s, M: (B) => uni3(bf(B, 'hand')) },
   ]),
   { id: 'weapon', parent: 'chest', off: () => I3 },
@@ -5513,8 +5515,8 @@ const RIG_NODES = [
   { id: 'bag', parent: 'root' },
   { id: 'drone', parent: 'root' },
   ...['R', 'L'].flatMap((s) => [
-    { id: 'thigh' + s, parent: 'hips', M: (B) => axis3(rax('thigh' + s, 'shin' + s), bf(B, 'thigh'), bf(B, 'thighW')) },
-    { id: 'shin' + s, parent: 'thigh' + s, M: (B) => axis3(rax('shin' + s, 'foot' + s), bf(B, 'shin'), bf(B, 'shinW')) },
+    { id: 'thigh' + s, parent: 'hips', M: (B) => axis3(rax('thigh' + s, 'shin' + s), bf(B, 'thigh'), bf(B, 'thighW') * asymK(B, 'legW', s)) },
+    { id: 'shin' + s, parent: 'thigh' + s, M: (B) => axis3(rax('shin' + s, 'foot' + s), bf(B, 'shin'), bf(B, 'shinW') * asymK(B, 'legW', s)) },
     { id: 'foot' + s, parent: 'shin' + s, M: (B) => uni3(bf(B, 'foot')) },
   ]),
 ].map((n) => ({ ...n, J: REST[n.id].toArray() }));
@@ -5524,8 +5526,33 @@ const RIG_UNDER = (() => {
   return [...out];
 })();
 const RIG_GROUND = { node: 'footR', y: (B) => REST.footR.y * bf(B, 'foot'), under: RIG_UNDER };
+/**
+ * His posture as bends of his bones (sim/body.js POSTURE_FIELDS; PLAN3 FH): [[bone, [x, y, z] radians, the bone's own
+ * frame: x forward, z to his right], …]. A stoop rounds the upper back and carries the neck forward, the head tipped
+ * back to keep his eyes level; the spine's curve hollows the lower back and brings the chest back over it; the lean
+ * tilts his trunk, the neck and head righting themselves.
+ */
+export function postureBends(po) {
+  if (!po) return [];
+  const s = po.stoop ?? 0, w = po.sway ?? 0, h = po.head ?? 0, l = po.lean ?? 0;
+  return [
+    ['spine', [0.1 * s - 0.16 * w, 0, -0.06 * l]],
+    ['chest', [0.26 * s + 0.12 * w, 0, -0.05 * l]],
+    ['neck', [0.16 * s + 0.28 * h, 0, 0.07 * l]],
+    ['head', [-0.24 * s - 0.22 * h, 0, 0.04 * l]],
+  ].filter(([, e]) => e[0] || e[2]);
+}
+/** What the jiggle costs (operator/rig.js jiggleStep: figures stepped and the ms spent, added up since the page loaded; the tools' and the checks'). */
+export const JIGGLE_COST = { figures: 0, ms: 0 };
+/** How much of gravity's turn in a lump's frame it feels (a belly flattens on his back, hangs when he bends over). */
+const JIG_GRAVITY = 0.3;
+/** The most a bone's acceleration counts for (m/s²) and the time a jolt takes to reach the flesh (s). */
+const JIG_A_MAX = 40, JIG_SOFTEN = 0.05;
+/** Under clothes by patterns a lump swings this much of its way; the garments that cover the seat and thighs, and those that do not cover the trunk. */
+const JIG_UNDER_CLOTH = 0.25, JIG_LEGWEAR = /trousers|breeches|skirt|robe|coat|dress|kilt|cloak|gown/i, JIG_NOT_TOP = /trousers|breeches|skirt|scarf|hat|belt|kilt/i;
 /** The figure's joints for a body: sim/body.js layout's { J, M, map }. */
 export const rigLayout = (B) => layout(RIG_NODES, B, RIG_GROUND);
+const _jigA = [0, 0, 0];
 const m3v = (M, v, out) => out.set(M[0] * v.x + M[1] * v.y + M[2] * v.z, M[3] * v.x + M[4] * v.y + M[5] * v.z, M[6] * v.x + M[7] * v.y + M[8] * v.z);
 // (the bind's identity: a mesh bound to his skeleton keeps the skeleton's inverses, his body's)
 const BIND_I = new THREE.Matrix4();
@@ -6993,6 +7020,11 @@ export class OperatorFigure {
     }
     // (and his body's fit: the clip's own hips, weapon and limbs back: setBody)
     if (this.bodyRaw?.on) this.unfitPose();
+    // (and his posture: the bends setBody keeps for his body, laid over the clip below)
+    if (this.postBent) {
+      for (const [b, , qi] of this.postBent) b.quaternion.multiply(qi);
+      this.postBent = null;
+    }
     // (and his kit's pose over the clip: the shield's grip, a dead arm, a stiff leg: operator/kitGear.js kitPose)
     if (this.kitBent) kitUnpose(this);
     const bend = (b, q) => {
@@ -7051,6 +7083,11 @@ export class OperatorFigure {
       const ax = new THREE.Vector3(1, 0, 0).applyQuaternion(hq), az = new THREE.Vector3(0, 0, 1).applyQuaternion(hq);
       for (const [b, k] of [[this.bones.spine, 0.45], [this.bones.chest, 0.55]])
         bend(b, new THREE.Quaternion().setFromAxisAngle(ax, wl[0] * k).multiply(new THREE.Quaternion().setFromAxisAngle(az, -wl[1] * k)));
+    }
+    // how he carries himself (his body's posture, sim/body.js; PLAN3 FH): each bone bent in its own frame, over the clip
+    if (this.postQ && this.shown !== 'die') {
+      for (const [b, q] of this.postQ) b.quaternion.multiply(q);
+      this.postBent = this.postQ;
     }
     // the hand torch held by the left arm over the clip; the weapon light's beam (ai/flashlight.js)
     this.holdTorch();
@@ -7131,6 +7168,8 @@ export class OperatorFigure {
     // (what he carries of the 📦 Objects library: his hands on it, objects/carry.js)
     if (this.carried?.length) carryPose(this);
     this.updateFace(dt);
+    // (his fat and muscle swinging against his bones: the close rung's, PLAN3 FH)
+    this.jiggleStep(dt);
     // (his groomed hair: its level of detail, the wind and his motion, the weather: operator/hairGroom.js)
     this.hair?.update(dt);
     // (under a helmet, a hood, a balaclava: none of it)
@@ -8482,6 +8521,8 @@ export class OperatorFigure {
   }
   hitFlash() {
     this.mat.userData.uHit.value = 1;
+    // (a blow: what is soft on him shakes)
+    this.jigKick();
   }
   /** Muzzle flash for a moment (seconds), for hosts that fire on their own schedule. */
   muzzle(s = 0.06) {
@@ -8597,6 +8638,113 @@ export class OperatorFigure {
     }
     return this;
   }
+  /* ------------------------------------------------------------ fat and muscle that jiggle (PLAN3 FH) */
+  /**
+   * What is soft on him swings against his bones (sim/softBodies.js `jiggle`: the soft body's shape match at its
+   * cheapest, one point on a spring a lump): his belly, chest, seat, thighs, upper arms and cheeks (sim/bodyDesign.js
+   * `jiggleSpec`: each lump's stiffness, damping and reach from the fat and muscle his body has there: a lean man's
+   * barely, a heavy man's much; `this.tense` 0..1 or a strike's clip stiffens them). Each lump's place in the world
+   * (its bone's matrix of the last frame drawn) differenced twice gives its acceleration, turned into the bone's
+   * frame with the share of gravity's turn it feels; the offsets go to his material (uJig: operator/jiggleShader.js
+   * moves the vertices of each region in the one operator program; nothing compiled, no mesh of its own).
+   *
+   * **The ladder** (render/people.js): the close rung only (`rungAllows.jiggle`: the tier's figureLadder.jiggle, and
+   * the rung's budget of figures, closeN; what his clothes by patterns cover swings a quarter as far, their meshes
+   * being their own); on any other rung nothing is stepped and the uniform holds age's sag alone
+   * (a constant, written once), so the far rungs keep the silhouette his muscle and fat bake gives them and no more.
+   * Eight lumps a figure: a few dozen multiplications a frame (JIGGLE_COST).
+   */
+  jiggleStep(dt) {
+    const U = this.mat?.userData.uJig;
+    if (!U) return;
+    const u = U.value;
+    let J = this.jig;
+    if (!J) {
+      // (his body's lumps: once a body)
+      const lumps = jiggleSpec(this.body).map((l) => {
+        const bone = this.bones[l.bone];
+        const at = l.mid ? REST[l.mid].clone().sub(REST[l.bone]).multiplyScalar(0.5).toArray() : l.at;
+        return { ...l, k0: l.k, c0: l.c, bone, at, o: [0, 0, 0], v: [0, 0, 0], p: [0, 0, 0], w: [0, 0, 0], a: [0, 0, 0], has: 0, cover: 1 };
+      });
+      J = this.jig = { lumps, live: false, rest: false };
+    }
+    const on = dt > 0 && dt < 0.12 && this.rung === RUNG.CLOSE && this.rungAllows?.jiggle !== false;
+    if (!on) {
+      if (J.rest) return;
+      // (off the close rung: age's sag alone, the springs at rest)
+      let any = 0;
+      J.lumps.forEach((l, i) => {
+        l.o.fill(0), l.v.fill(0), l.a.fill(0), (l.has = 0);
+        (u[i * 4] = 0), (u[i * 4 + 1] = -l.sag), (u[i * 4 + 2] = 0);
+        if (l.sag > 0) any = 1;
+      });
+      u[3] = any;
+      J.rest = true;
+      J.live = false;
+      return;
+    }
+    const t0 = performance.now();
+    // (under his clothes by patterns, operator/clothFigure.js: their own meshes do not swing with him, so what they
+    // cover swings a quarter as far: nothing of his skin through a shirt or a trouser's leg)
+    const ck = this.cloth?.on ? this.cloth.key ?? '' : '';
+    if (J.coverKey !== ck) {
+      J.coverKey = ck;
+      let top = false, legs = false;
+      for (const g of (ck && this.cloth.cloth?.g) || []) {
+        if (g.shell) continue;
+        if (JIG_LEGWEAR.test(g.t)) legs = true;
+        if (!JIG_NOT_TOP.test(g.t)) top = true;
+      }
+      for (const l of J.lumps) l.cover = (/^(belly|chest|arm)/.test(l.id) ? top : /^(buttocks|thigh)/.test(l.id) ? legs : false) ? JIG_UNDER_CLOTH : 1;
+    }
+    const tense = Math.max(this.tense ?? 0, MELEE_CLIP[this.shown] ? 0.5 : 0);
+    const inv = 1 / dt, A = _jigA;
+    for (let i = 0; i < J.lumps.length; i++) {
+      const l = J.lumps[i], e = l.bone.matrixWorld.elements, at = l.at;
+      const x = e[0] * at[0] + e[4] * at[1] + e[8] * at[2] + e[12], y = e[1] * at[0] + e[5] * at[1] + e[9] * at[2] + e[13], z = e[2] * at[0] + e[6] * at[1] + e[10] * at[2] + e[14];
+      let ax = 0, ay = 0, az = 0;
+      if (l.has && Math.abs(x - l.p[0]) + Math.abs(y - l.p[1]) + Math.abs(z - l.p[2]) < 1.2) {
+        const vx = (x - l.p[0]) * inv, vy = (y - l.p[1]) * inv, vz = (z - l.p[2]) * inv;
+        if (l.has > 1) (ax = (vx - l.w[0]) * inv), (ay = (vy - l.w[1]) * inv), (az = (vz - l.w[2]) * inv);
+        (l.w[0] = vx), (l.w[1] = vy), (l.w[2] = vz);
+        l.has = 2;
+      } else l.has = 1; // (the first frame, or he was put somewhere else: no jolt of it)
+      (l.p[0] = x), (l.p[1] = y), (l.p[2] = z);
+      // (a clip's snap or a frame's hitch is no 10 g: what a body's own moves reach, landing hard; and the jolt reaches
+      // the flesh through what it hangs on, over a few hundredths of a second: a keyframe's kink is no hammer blow)
+      const am = Math.hypot(ax, ay, az);
+      if (am > JIG_A_MAX) (ax *= JIG_A_MAX / am), (ay *= JIG_A_MAX / am), (az *= JIG_A_MAX / am);
+      const lp = 1 - Math.exp(-dt / JIG_SOFTEN);
+      ax = l.a[0] += (ax - l.a[0]) * lp;
+      ay = l.a[1] += (ay - l.a[1]) * lp;
+      az = l.a[2] += (az - l.a[2]) * lp;
+      // into the bone's frame (its axes' lengths: the figure's scale), with gravity's turn from where it hangs standing
+      for (let q = 0; q < 3; q++) {
+        const cx = e[q * 4], cy = e[q * 4 + 1], cz = e[q * 4 + 2];
+        const s2 = cx * cx + cy * cy + cz * cz || 1, s = Math.sqrt(s2);
+        A[q] = (cx * ax + cy * ay + cz * az) / s2 - JIG_GRAVITY * ((-9.81 * cy) / s - (q === 1 ? -9.81 : 0));
+      }
+      l.k = l.k0 * (1 + 4 * tense);
+      l.c = l.c0 * Math.sqrt(1 + 4 * tense);
+      const o = jiggle(l, A, dt), cv = l.cover;
+      (u[i * 4] = o[0] * cv), (u[i * 4 + 1] = o[1] * cv - l.sag), (u[i * 4 + 2] = o[2] * cv);
+    }
+    u[3] = 1;
+    J.live = true;
+    J.rest = false;
+    JIGGLE_COST.figures++;
+    JIGGLE_COST.ms += performance.now() - t0;
+  }
+  /**
+   * A blow on him (hitFlash; ai/closeCombat.js's hits through the renderer): what is soft shakes. dir: the way it drives
+   * him ([x, y, z], his own frame: +z his front; none: from his front), dv: the speed it gives the lumps (m/s).
+   */
+  jigKick(dir = null, dv = 1.2) {
+    const J = this.jig;
+    if (!J?.live) return;
+    const d = dir ?? [0, 0.25, -1];
+    for (const l of J.lumps) for (let q = 0; q < 3; q++) l.v[q] += d[q] * dv * Math.min(1, l.max / 0.02);
+  }
   /**
    * His body (sim/body.js: each bone's length and width; null the average man's). The bones moved
    * to his joints (the hips put where his legs make them: his feet on the ground), and the shared
@@ -8637,6 +8785,17 @@ export class OperatorFigure {
       }
     } else this.bodyLo = null;
     this.fitBody(Lo);
+    // (how he carries himself: update lays these over every clip)
+    if (this.postBent) {
+      for (const [pb, , qi] of this.postBent) pb.quaternion.multiply(qi);
+      this.postBent = null;
+    }
+    this.postQ = B?.posture ? postureBends(B.posture).map(([n, e]) => {
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(e[0], e[1], e[2]));
+      return [b[n], q, q.clone().invert()];
+    }) : null;
+    // (what is soft on him: jiggleStep makes its lumps again for this body)
+    this.jig = null;
     // his muscle, fat, skin and brush sculpt (sim/bodyLayers.js, sim/bodySculpt.js): his own bake of the body's meshes
     fleshFigure(this, B);
     // (his face: the woman's head under a woman's body, sim/faceSculpt.js)

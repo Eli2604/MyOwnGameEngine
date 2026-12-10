@@ -282,15 +282,20 @@ const rgbOf = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) /
  *   winter   the same under a coat to the knee and a scarf
  *   traveller  the same under a wool cloak
  *   climber  light stretch trousers, a bright T-shirt, tight climbing shoes
+ *   gym      shorts to the knee and trainers, the chest bare (o.top: a T-shirt over it): a body to be seen (PLAN3 FH)
  * → the man's fields: { looks, outfit (the figure's civilian outfit in his top's colour), kitGiven, kit }.
  * (No sculpted body: a man's `body` is also his ragdoll's in a crash, sim/bodyRagdoll.js.)
  */
-export function dressedAs(kind = 'home', k = 0) {
+export function dressedAs(kind = 'home', k = 0, o = {}) {
   const S = sculptOf('civilian');
   const hair = pick([['short', 0.016, 0], ['long', 0.2, 0.3], ['short', 0.03, 0.2], ['ponytail', 0.24, 0]], k);
   const groom = normalizeGroom({ regions: { scalp: { len: hair[1], curl: hair[2] } } }, 'human');
   const g = [];
-  if (kind === 'climber') {
+  if (kind === 'gym') {
+    g.push(G('breeches', { n: 'Shorts', mat: 'cotton', col: pick(['#23262c', '#2e3c5a', '#5a2a2a', '#2f4a3a', '#4a4236'], k), ease: 0.05 }));
+    if (o.top) g.push(G('tshirt', { n: 'Vest', col: pick(['#d8d2c4', '#7a8aa0', '#a04a3a', '#3e5a48'], k) }));
+    g.push(G('boots', { n: 'Trainers', col: pick(['#e0ddd4', '#2a2a30', '#c83a2a'], k), h: 0.06 }));
+  } else if (kind === 'climber') {
     g.push(G('trousers', { col: pick(['#b8b2a2', '#56606c', '#8a7a58', '#3c4a5a'], k), ease: 0.05 }));
     g.push(G('tshirt', { col: pick(['#c8402a', '#2a7ab0', '#e0a020', '#3a8a4a'], k) }));
     g.push(G('boots', { n: 'Climbing shoes', col: pick(['#c83a2a', '#2a2a30', '#d8a820'], k), h: 0.06 }));
@@ -303,7 +308,7 @@ export function dressedAs(kind = 'home', k = 0) {
     if (kind === 'traveller') g.push(G('cloak', { col: pick(['#4a2f2a', '#2f3a4a', '#3d4a30', '#3a2e4a'], k) }));
   }
   const cloth = encodeCloth(normalizeCloth({ v: 1, g }));
-  const top = g.find((x) => x.t === 'coat') ?? g.find((x) => x.t === 'tshirt' || x.t === 'shirt');
+  const top = g.find((x) => x.t === 'coat') ?? g.find((x) => x.t === 'tshirt' || x.t === 'shirt') ?? g[0];
   const looks = {
     ...S.looks,
     hair: hair[0],

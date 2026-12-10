@@ -8,7 +8,8 @@
  *    glutes, quads, hamstrings, calves) its volume (−1 wasted .. 0 the average man's .. +1 a
  *    bodybuilder's) and definition (0 smooth .. 1 every muscle drawn: shown as much as his fat lets it).
  *  - **Fat**: his body fat (`total`, a fraction: 0.04 a lean athlete .. 0.18 the average man ..
- *    0.45 obese) and where it sits (FAT_REGIONS: belly, hips, chest, arms, face; 1 the average share).
+ *    0.45 obese) and where it sits (FAT_REGIONS: belly, hips, buttocks, thighs, chest, arms,
+ *    face and neck; 1 the average share).
  *  - **Skin**: what shows on it: veins (the forearms, the backs of the hands, the neck: by default
  *    by his leanness and muscle), tendons, age; scars (segments on the body, in the figure's bind space).
  *
@@ -43,10 +44,13 @@ export const MUSCLE_KEYS = Object.keys(MUSCLES);
 /** Where fat sits: label, its average thickness there (m, the average man's), the anatomy segments it covers (share). 'general': everywhere else. */
 export const FAT_REGIONS = {
   belly: { label: 'Belly', thick: 0.04, segs: { abdomen: 1 } },
-  hips: { label: 'Hips and seat', thick: 0.026, segs: { pelvis: 1, thigh: 0.4 } },
+  hips: { label: 'Hips (flanks)', thick: 0.026, segs: { pelvis: 0.5 } },
+  // (PLAN3 FH: the seat and the thighs their own; what was 'Hips and seat' is these three, each at the hips' value where a file gives no more)
+  buttocks: { label: 'Buttocks', thick: 0.026, segs: { pelvis: 0.5 }, from: 'hips' },
+  thighs: { label: 'Thighs', thick: 0.026, segs: { thigh: 0.4 }, from: 'hips' },
   chest: { label: 'Chest (breasts)', thick: 0.018, segs: { chest: 0.6 }, max: 3 },
   arms: { label: 'Arms', thick: 0.01, segs: { upperArm: 1, foreArm: 0.5 } },
-  face: { label: 'Face and chin', thick: 0.005, segs: { head: 0.6, neck: 0.8 } },
+  face: { label: 'Face and neck',thick: 0.005, segs: { head: 0.6, neck: 0.8 } },
 };
 export const FAT_KEYS = Object.keys(FAT_REGIONS);
 /** The surface's channels, in order: every muscle group, then every fat region, then the general fat. */
@@ -96,7 +100,8 @@ export function normalizeLayers(L) {
     muscle[k] = { v: r3(clamp(num(m.v, all?.v ?? 0), -1, 1)), d: r3(clamp(num(m.d, all?.d ?? A.muscle[k].d), 0, 1)) };
   }
   const fat = { total: r3(clamp(num(L.fat?.total, AVG_FAT), FAT_RANGE[0], FAT_RANGE[1])) };
-  for (const k of FAT_KEYS) fat[k] = r3(clamp(num(L.fat?.[k], 1), 0, FAT_REGIONS[k].max ?? 2));
+  // (a region split off another later (the seat and the thighs off the hips): an older file's value for the one is all three's)
+  for (const k of FAT_KEYS) fat[k] = r3(clamp(num(L.fat?.[k], num(L.fat?.[FAT_REGIONS[k].from], 1)), 0, FAT_REGIONS[k].max ?? 2));
   const opt = (v) => (v == null || !Number.isFinite(v) ? null : r3(clamp(v, 0, 1)));
   const scars = (Array.isArray(L.skin?.scars) ? L.skin.scars : [])
     .filter((s) => Array.isArray(s) && s.length >= 7 && s.every(Number.isFinite))
@@ -207,7 +212,10 @@ export function surfaceWeights(p, n, g, F, out) {
   if (rg === 0 || (rg === 2 && t < 0.15)) {
     // the seat: a dome each side (the trunk's and the thighs' tops alike)
     out[CH.glutes] = dome((ax - 0.075) / 0.09, (y - 0.875) / 0.105) * sm(-0.35, 0.25, -n[2]);
-    out[CH['fat:hips']] = Math.max(dome((ax - 0.13) / 0.085, (y - 0.9) / 0.12) * Math.min(1, side + back), dome((ax - 0.07) / 0.1, (y - 0.86) / 0.1) * back * 0.8);
+    // (the flanks the hips'; what the seat adds over them the buttocks': the two add up to what 'hips and seat' was)
+    const hip = dome((ax - 0.13) / 0.085, (y - 0.9) / 0.12) * Math.min(1, side + back);
+    out[CH['fat:hips']] = hip;
+    out[CH['fat:buttocks']] = Math.max(0, dome((ax - 0.07) / 0.1, (y - 0.86) / 0.1) * back * 0.8 - hip);
   }
   if (rg === 0) {
     // the pectorals: a fan from the sternum (its lower edge a shelf, rising towards the armpit) to the arm
@@ -292,7 +300,8 @@ export function surfaceWeights(p, n, g, F, out) {
       const ta = sm(1.05, 1.15, t) * (1 - sm(1.4, 1.65, t)) * sm(0.3, 0.8, 0.6 * nf + 0.6 * nl) * 0.45;
       out[CH.calves] = Math.max(gm, gl, so, ta);
     }
-    out[CH['fat:hips']] = Math.max(out[CH['fat:hips']], bump(t, -0.3, 0.55) * Math.min(1, side + back) * 0.8);
+    // (the thighs' own: what the leg adds over the hips and the seat)
+    out[CH['fat:thighs']] = Math.max(0, bump(t, -0.3, 0.55) * Math.min(1, side + back) * 0.8 - out[CH['fat:hips']] - out[CH['fat:buttocks']]);
     out[CH['fat:general']] = t > 1.85 ? 0.05 : t > 1 ? 0.35 : 0.6;
   } else if (rg === 3) {
     // the head: cheeks and jowls, under the chin; the neck below

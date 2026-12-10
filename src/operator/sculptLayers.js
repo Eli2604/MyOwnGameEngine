@@ -208,10 +208,10 @@ function applySkin(fig, B) {
   U.uSkM.value[0] = S.scars.length;
   return fig;
 }
-/** The sculpt view: his clothes drawn as his skin (the body sculpted bare), or back. */
+/** The sculpt view: his clothes drawn as his skin (the body sculpted bare), or back; on 2: his skin drawn as the muscle under it (the Body section's muscle view, PLAN3 FH). */
 export function skinView(fig, on) {
   const v = fig.mat?.userData.uSkL?.value;
-  if (v) v[3] = on ? 1 : 0;
+  if (v) v[3] = on === 2 ? 2 : on ? 1 : 0;
 }
 
 /* ---------- the weather on his skin: per-region masks (phase 5's: wet, mud, snow, sweat) ---------- */

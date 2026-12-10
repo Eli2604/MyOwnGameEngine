@@ -190,4 +190,7 @@ void wxSurf(vec3 p,int id,float up){
 export const SKIN_VIEW = ' if(uSkL.w>.5&&(id==0||id==17||id==18||id==9||id==12||id==4||id==15))gSkin=true;';
 export const SKIN_AFTER = ' if(gSkin&&(uSkL.x+uSkL.y+uSkL.z+uSkM.x)>0.)skinDetail(p);' + ' if(gSkin&&(uSkM.w>0.||uFM.w>0.))skinLife(p,gFace);' +
   // (the bare body's briefs, sculpt.js anat: its uv's v how much of them, smooth at their edges)
-  ' if(id==1&&vG.x<2.5&&vUV.y>.001){float bf=smoothstep(.35,.65,vUV.y);sc=mix(sc,lin(vec3(.16,.17,.19))*(.9+.15*vA(p,600.)),bf);sr=mix(sr,.85,bf);sh=mix(sh,.00025*vA(p,1500.),bf);sSheen=mix(sSheen,vec3(.08),bf);sEm*=1.-bf;}';
+  ' if(id==1&&vG.x<2.5&&vUV.y>.001){float bf=smoothstep(.35,.65,vUV.y);sc=mix(sc,lin(vec3(.16,.17,.19))*(.9+.15*vA(p,600.)),bf);sr=mix(sr,.85,bf);sh=mix(sh,.00025*vA(p,1500.),bf);sSheen=mix(sSheen,vec3(.08),bf);sEm*=1.-bf;}' +
+  // (the Body section's muscle view, PLAN3 FH (uSkL.w 2; operator/sculptLayers.js skinView): his skin drawn as the
+  // muscle under it: red, its fibres running down the limbs and across the trunk, paler where it thins into tendon)
+  ' if(gSkin&&uSkL.w>1.5&&id!=16&&id!=23){float mf=fbm(vec3(p.x*(vG.x>.5&&vG.x<2.5?160.:30.),p.y*(vG.x>.5&&vG.x<2.5?9.:120.),p.z*110.));float mt=vG.x>.5&&vG.x<2.5?smoothstep(.82,1.,vG.y)*(1.-smoothstep(1.,1.16,vG.y))+smoothstep(1.7,1.95,vG.y):0.;sc=mix(mix(lin(vec3(.42,.07,.06)),lin(vec3(.74,.2,.16)),mf),lin(vec3(.86,.8,.72)),mt*.7);sr=.42;sh*=.3;sSheen=vec3(.06,.02,.02);sEm=vec3(0.);}';

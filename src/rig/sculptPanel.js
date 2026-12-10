@@ -4,6 +4,10 @@ import { MUSCLES, MUSCLE_KEYS, FAT_REGIONS, FAT_KEYS, FAT_RANGE, LAYERS_AVG, LAY
 import { BRUSHES, BRUSH_KEYS, FALLOFFS, nearVertices } from '../sim/bodySculpt.js';
 import { normalizeBody, bodyStats, bodyPreset, BODY_KEYS } from '../sim/body.js';
 import { h as el, slider as rangeRow } from '../ui/dom.js';
+import { viewLayers, LAYER_VIEWS } from '../sim/bodyDesign.js';
+import { mountDesignSection } from './bodyDesignPanel.js';
+import { mountBodySection } from './bodyPanel.js';
+import { boneHandles } from './boneHandles.js';
 
 /** The average man's bones (every factor 1): a build without a skeleton of its own after one with one (the woman's). */
 const AVG_BONES = Object.fromEntries([...BODY_KEYS.map((k) => [k, 1]), ['preset', undefined]]);
@@ -32,6 +36,12 @@ import { faceTab } from './facePanel.js';
  *  - **Muscle** per group (volume, definition), **fat** (his body fat and where it sits), **skin**
  *    (veins, tendons, age; scars: two clicks on him), each with presets (sim/bodyLayers.js).
  *  - **See into him**: the x-ray (his bones) and echo (vessels, organs, his muscle and fat as shells).
+ *  - **Design** (PLAN3 FH, rig/bodyDesignPanel.js; the Body tab's first block): the layers shown (`setLayerView`: the
+ *    skeleton only: his bones, his body's meshes hidden; + muscle: his own muscle under the least fat, drawn as
+ *    muscle; + fat and skin: him bare; + clothes: dressed, his kit on), whole designs, a random body, the build, body
+ *    fat, age, muscle by group, fat by region, posture and his left against his right; his **skeleton**'s sliders
+ *    (rig/bodyPanel.js) and ✥ **Drag bones** (rig/boneHandles.js: a joint dragged along its bone lengthens it, a
+ *    shoulder or a hip dragged out widens him).
  *  - The read-out: height, mass, fat, the sculpt's bytes as saved.
  *  - **😀 Face** (rig/facePanel.js, sim/faceSculpt.js): his face by sliders and presets (eyes: the iris,
  *    pupil, sclera, size, spacing, tilt, the lids' shape; the mouth and lips; the teeth; the brows; nose,
@@ -70,7 +80,7 @@ export function openSculpt(env) {
   let S = startSculpt(fig, normalizeBody(man.body));
   let L = normalizeLayers(man.body?.layers) ?? null;
   let bones = null; // (a preset's skeleton over his: the woman's)
-  const state = { tab: 'body', brush: { kind: 'pull', radius: 0.04, strength: 0.5, falloff: 'smooth', mirror: true }, hold: true, kit: false, clothes: false, showMask: true, scar: null, wx: { channel: 'wet', v: 0 }, lastHit: null };
+  const state = { tab: 'body', brush: { kind: 'pull', radius: 0.04, strength: 0.5, falloff: 'smooth', mirror: true }, hold: true, kit: false, clothes: false, layerView: 'skin', bones: false, showMask: true, scar: null, wx: { channel: 'wet', v: 0 }, lastHit: null };
   // everything he carries hidden (whatever is on his bones but his body's own meshes: the kit, the
   // weapons, the pouches, the holster, the sling, the belt's kit, a beard's shell; not his anatomy's x-ray)
   const own = new Set(fig.lod.filter(([, k]) => k === 'person').map(([m]) => m));
@@ -95,6 +105,10 @@ export function openSculpt(env) {
   const setKit = (on) => kitAll.forEach((o, i) => (on ? (o.layers.mask = kitMask[i]) : o.layers.disableAll()));
   setKit(false);
   skinView(fig, true);
+  // (held in a close-up while he is designed: the ladder's close rung whatever the stage's camera has him at, so his
+  // face lives and his fat and muscle swing as he moves: operator/rig.js ladderStep, jiggleStep)
+  const closeUpWas = fig.faceCloseUp;
+  fig.faceCloseUp = true;
   const holdPose = (on) => {
     const a = fig.current;
     if (!a) return;
@@ -223,7 +237,8 @@ export function openSculpt(env) {
   const layersChanged = () => {
     cancelAnimationFrame(layersT);
     layersT = requestAnimationFrame(() => {
-      S.setLayers(L);
+      // (the muscle view draws his muscle under the least fat: a view of his layers, not his layers)
+      S.setLayers(viewLayers(state.layerView, L));
       buildMask();
       commit();
     });
@@ -286,6 +301,14 @@ export function openSculpt(env) {
     paintCursor(S.pick(R.origin.toArray(), R.direction.toArray()) ?? h);
   };
   const onDown = (ev) => {
+    // (✥ Drag bones: a joint's handle under the mouse takes the drag before the brush)
+    if (ev.target === canvas && ev.button === 0 && state.bones && state.tab === 'body' && handles.down(ev)) {
+      ev.stopImmediatePropagation();
+      ev.preventDefault();
+      controls.enabled = false;
+      canvas.setPointerCapture?.(ev.pointerId);
+      return;
+    }
     if (ev.target !== canvas || ev.button !== 0 || waiting || state.tab === 'cloth' || state.tab === 'weather') return;
     const R = rayOf(ev);
     if (state.tab === 'groom') {
@@ -323,12 +346,14 @@ export function openSculpt(env) {
     }
   };
   const onMove = (ev) => {
+    if (handles.dragging) return void handles.move(ev);
     if (ev.target !== canvas && !stroke) return;
     pending = ev;
     raf ||= requestAnimationFrame(step);
   };
   const onUp = () => {
     controls.enabled = true;
+    if (handles.dragging) return void handles.up();
     if (!stroke) return;
     if (stroke.groom) return void ((stroke = null), groom?.up());
     stroke = null;
@@ -473,11 +498,70 @@ export function openSculpt(env) {
       readOut();
       return;
     }
+    // the design (PLAN3 FH): the layers shown, whole bodies, muscle, fat, posture; his skeleton's sliders; bones dragged
+    body.append(head('Design'));
+    mountDesignSection(body, { get: bodyNow, set: setDesign, view: () => state.layerView, setView: (k) => setLayerView(k), openClothes: () => setTab('cloth'), move: setMove, moving: () => (state.hold ? null : state.move), seed: () => man.name, open: folds });
+    body.append(el('div', { className: 'row' }, btn(state.bones ? '✥ Dragging bones' : '✥ Drag bones', () => ((state.bones = !state.bones), handles.show(state.bones), draw()), 'Handles on his joints: an elbow, a wrist, a knee or an ankle dragged along its bone lengthens it; the neck’s and the spine’s the same; a shoulder or a hip dragged out widens him (both sides together)', state.bones, 'dragBones')));
     // brushes
     body.append(head('Brush'));
     brushUI(body);
     bodyRest();
   };
+  /* ---------- the design (rig/bodyDesignPanel.js): his whole body set from its block; the layers shown ---------- */
+  const folds = (openSculpt.folds ??= new Set());
+  const bodyNow = () => normalizeBody({ ...S.body(), ...(bones ?? {}), layers: L });
+  /** His body set whole (a design, a slider of the design's block, a bone's slider or handle): his layers baked live, his bones, posture and asymmetries on him. */
+  const setDesign = (B2, done = true) => {
+    L = normalizeLayers(B2?.layers) ?? null;
+    bones = { ...AVG_BONES, ...Object.fromEntries(BODY_KEYS.filter((k) => B2?.[k] != null).map((k) => [k, B2[k]])), preset: B2?.preset, posture: B2?.posture, asym: B2?.asym };
+    layersChanged();
+    if (done) commit(true);
+  };
+  /** Him moving while he is designed (a clip played, or held again: null), so the swing of his fat and muscle shows. */
+  const setMove = (clip) => {
+    state.move = clip;
+    state.hold = !clip;
+    if (clip) (holdPose(false), fig.play(clip));
+    else holdPose(true);
+  };
+  const handles = boneHandles({ scene, camera, canvas, fig, get: bodyNow, set: (B2, done) => (setDesign(B2, done), done && draw()) });
+  // (his body's meshes hidden by their render layers, as the kit's: for the skeleton alone, his hair in the muscle view)
+  const hidden = new Map();
+  const hide = (pred) => {
+    for (const [o2, m] of hidden) o2.layers.mask = m;
+    hidden.clear();
+    if (!pred) return;
+    fig.group.traverse((o2) => {
+      if (!(o2.isMesh || o2.isLine || o2.isPoints) || o2.layers.mask === 0) return;
+      let anat = false, hair = false;
+      for (let p = o2; p && p !== fig.group; p = p.parent) (anat ||= !!p.userData?.anatomy), (hair ||= !!p.userData?.hair);
+      if (anat || !pred({ hair })) return;
+      hidden.set(o2, o2.layers.mask);
+      o2.layers.disableAll();
+    });
+  };
+  /**
+   * The layers shown (sim/bodyDesign.js LAYER_VIEWS), from the inside out: 'skeleton' his bones alone (his anatomy's
+   * x-ray, his body's meshes hidden), 'muscle' his own muscle under the least fat, drawn as muscle (a view of his
+   * layers: nothing of it is kept), 'skin' him bare, 'clothes' dressed (kit: his kit too; default with the clothes).
+   */
+  function setLayerView(view, { kit = view === 'clothes' } = {}) {
+    if (!(view in LAYER_VIEWS) || closed) return;
+    const was = state.layerView;
+    hide(null);
+    state.layerView = view;
+    state.clothes = view === 'clothes';
+    state.kit = kit;
+    setKit(kit);
+    rebase();
+    if (view === 'muscle' || was === 'muscle') S.setLayers(viewLayers(view, L)), buildMask();
+    skinView(fig, view === 'muscle' ? 2 : !state.clothes);
+    showCloth();
+    env.anatomy?.(view === 'skeleton' ? 'xray' : 'off');
+    if (view === 'skeleton') hide(() => true);
+    else if (view === 'muscle') hide((o2) => o2.hair);
+    draw();
+  }
   /** The brushes' row, radius, strength, falloff, symmetry, undo (the Body tab's; the Face tab's on his head). */
   const brushUI = (body) => {
     const br = el('div', { className: 'row' });
@@ -577,14 +661,22 @@ export function openSculpt(env) {
       btn('Auto', () => setL((X) => ((X.skin.veins = null), (X.skin.tendons = null)), true), 'Veins and tendons by his leanness and muscle'),
     );
     body.append(scars);
+    // his skeleton (rig/bodyPanel.js: the Agent tab's sliders, here beside the rest of him)
+    const skel = el('details');
+    skel.dataset.fold = 'skeleton';
+    skel.open = folds.has('skeleton');
+    skel.addEventListener('toggle', () => (skel.open ? folds.add('skeleton') : folds.delete('skeleton')));
+    skel.append(el('summary', { textContent: 'Skeleton (each bone’s length and width)' }));
+    mountBodySection(skel, { get: bodyNow, set: (B2) => setDesign(B2, true), design: false });
+    body.append(head('Skeleton'), skel);
     // see into him; how he is shown
     body.append(head('See into him · how he is shown'));
     const vw = el('div', { className: 'row' });
     const am = env.anatomyMode?.() ?? 'off';
     for (const [m, label] of [['xray', '🦴 X-ray'], ['echo', '🫀 Echo'], ['off', 'Skin']]) vw.append(btn(label, () => (env.anatomy?.(m), draw()), m === 'echo' ? 'His vessels and organs, his muscle and fat as shells over them' : '', am === m, 'anat-' + m));
     vw.append(
-      btn('👕 Clothes', () => ((state.clothes = !state.clothes), rebase(), showCloth(), draw()), 'Him dressed: his clothes over the body as sculpted (brush through them), or bare', state.clothes, 'clothes'),
-      btn('🎒 Kit', () => ((state.kit = !state.kit), setKit(state.kit), draw()), 'His helmet, pack, plate carrier and weapons', state.kit),
+      btn('👕 Clothes', () => setLayerView(state.clothes ? 'skin' : 'clothes', { kit: state.kit }), 'Him dressed: his clothes over the body as sculpted (brush through them), or bare', state.clothes, 'clothes'),
+      btn('🎒 Kit', () => ((state.kit = !state.kit), setKit(state.kit), state.layerView === 'skeleton' && hide(() => true), draw()), 'His helmet, pack, plate carrier and weapons', state.kit),
       btn('⏸ Hold pose', () => ((state.hold = !state.hold), holdPose(state.hold), draw()), 'His clip stopped where it is (sculpt in any pose)', state.hold, 'hold'),
     );
     body.append(vw);
@@ -709,7 +801,7 @@ export function openSculpt(env) {
     paintCursor(null);
     S.close();
     S = startSculpt(fig, B, { anat: bare ? anat : null });
-    skinView(fig, !state.clothes);
+    skinView(fig, state.layerView === 'muscle' ? 2 : !state.clothes);
     buildMask();
     // (his hair on the face now drawn; body hair on the bare body)
     if (fig.hair) (fig.hair.body = bare), fig.hair.rebuild();
@@ -718,6 +810,8 @@ export function openSculpt(env) {
     .then((A) => {
       anat = A;
       rebase();
+      // (a view asked for while his bare body was made: on it now)
+      if (state.layerView !== 'skin') setLayerView(state.layerView, { kit: state.kit });
       endWait();
       return out;
     })
@@ -732,6 +826,10 @@ export function openSculpt(env) {
     wxT?.close();
     wxT = null;
     clothT.close();
+    handles.dispose();
+    hide(null);
+    fig.faceCloseUp = closeUpWas;
+    if (state.layerView === 'skeleton') env.anatomy?.('off');
     if (fig.cloth) (fig.cloth.on = true), fig.cloth.update(0);
     endWait();
     window.removeEventListener('pointerdown', onDown, true);
@@ -778,6 +876,14 @@ export function openSculpt(env) {
       draw();
     },
     redraw: () => (draw(), buildMask()),
+    /** Him moving (a clip's name) or held again (null): the design block's See him move. */
+    setMove: (clip) => (setMove(clip), draw()),
+    /** The layers shown (PLAN3 FH): 'skeleton' | 'muscle' | 'skin' | 'clothes'. */
+    setLayerView,
+    /** His body set whole (a design: sim/bodyDesign.js designBody, randomBody). */
+    setDesign: (B2) => (setDesign(B2, true), draw()),
+    /** ✥ Drag bones (rig/boneHandles.js): its handles, down / move / up. */
+    handles,
     /** The Groom tab's (rig/groomPanel.js): its doc, brushes, regions. */
     groom,
     /** The Face tab's (rig/facePanel.js): its face, set(face). */

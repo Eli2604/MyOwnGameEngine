@@ -242,9 +242,14 @@ export function immersed(V, mass, sub, vRel, { Cd = 1, A = 1.2 * Math.cbrt(V) **
  * going out as they soak), and his kit's own lift less its weight (lift kg: ai/dive.js buoyancy, the
  * life vest +15, armour and a pack below 0). The net lift is ρ·V − mass.
  */
-export function manVolume({ mass = 80, lungs = 4, clothesAir = 3, kitLift = 0 } = {}) {
-  return mass / 1010 + (lungs + clothesAir) / 1000 + kitLift / RHO_W;
+export function manVolume({ mass = 80, lungs = 4, clothesAir = 3, kitLift = 0, fat = null } = {}) {
+  // (fat: his body fat, a fraction (sim/bodyDesign.js fatOf; PLAN3 FH): fat floats (900 kg/m³), the rest of him sinks
+  // (MAN_RHO_LEAN, so that the average man's 18 % gives the 1010 of a body nobody described); none said: 1010)
+  const tissue = fat == null ? mass / 1010 : (mass * fat) / MAN_RHO_FAT + (mass * (1 - fat)) / MAN_RHO_LEAN;
+  return tissue + (lungs + clothesAir) / 1000 + kitLift / RHO_W;
 }
+export const MAN_RHO_FAT = 900;
+export const MAN_RHO_LEAN = 0.82 / (1 / 1010 - 0.18 / 900);
 
 /**
  * A body falling in, down and back up, one step: P { y (its middle), vy, vx, vz, V, mass, h (its
@@ -671,10 +676,10 @@ export const PLUNGE = {
  * lungs (l), flat (1 feet or head first, 2.5 flat), source }. Returns the plunge { y, vy, vx, vz,
  * V, mass, h, A, s (the surface), bed, t, air } or null (no water deep enough there).
  */
-export function startPlunge(w, { p, v, mass = 80, kitLift = 0, lungs = 4, flat = 1, source = null }) {
+export function startPlunge(w, { p, v, mass = 80, kitLift = 0, lungs = 4, flat = 1, source = null, fat = null }) {
   const W = waterBody(w, p[0], p[2], { flow: false });
   if (!W || W.depth < PLUNGE.minDepth) return null;
-  const V = manVolume({ mass, lungs, clothesAir: 3, kitLift });
+  const V = manVolume({ mass, lungs, clothesAir: 3, kitLift, fat });
   const h = flat > 1.5 ? 0.45 : 1.75;
   const P = { y: p[1], vy: Math.min(0, v[1]), vx: v[0] * 0.5, vz: v[2] * 0.5, V, mass, h, A: flat > 1.5 ? 0.7 : 0.2, Cd: 1, s: W.surface, bed: W.bed, t: 0, air: 2, x: p[0], z: p[2], splash: 0, done: false, entered: false, flat, lungs, source };
   // (still over it: falling the rest of the way first, stepPlunge)

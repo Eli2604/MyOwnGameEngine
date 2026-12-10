@@ -77,6 +77,42 @@ export const BODY_PRESET_KEYS = Object.keys(BODY_PRESETS);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 /**
+ * How he carries himself (PLAN3 FH; kept in his body as `posture`, only what is not 0): bends of his spine, neck and
+ * head laid over every clip (operator/rig.js OperatorFigure posture), each 0 the average man's upright.
+ */
+export const POSTURE_FIELDS = {
+  stoop: { label: 'Stoop', note: 'the upper back rounded, the head carried forward (age, a desk)', min: 0, max: 1 },
+  sway: { label: 'Spine curve', note: 'the hollow of the lower back: − flat, + a sway back, the belly forward', min: -1, max: 1 },
+  head: { label: 'Head forward', note: 'the neck forward, the chin out', min: 0, max: 1 },
+  lean: { label: 'Lean', note: 'the trunk tilted: − to his right, + to his left (a shoulder carried lower)', min: -1, max: 1 },
+};
+export const POSTURE_KEYS = Object.keys(POSTURE_FIELDS);
+/**
+ * His left against his right (PLAN3 FH; `asym`, only what is not 0): + his left the longer or thicker, − his right,
+ * a fraction of the bone's measure (the arm's bones' lengths, the arms' and the legs' widths: a stronger arm, a wasted leg).
+ */
+export const ASYM_FIELDS = {
+  arm: { label: 'Arm length (left − right)', min: -0.08, max: 0.08 },
+  armW: { label: 'Arm width (left − right)', note: 'the stronger arm thicker', min: -0.2, max: 0.2 },
+  legW: { label: 'Leg width (left − right)', min: -0.15, max: 0.15 },
+};
+export const ASYM_KEYS = Object.keys(ASYM_FIELDS);
+const small = (b, F, keys) => {
+  if (!b || typeof b !== 'object') return null;
+  const o = {};
+  for (const k of keys) {
+    const v = Number.isFinite(b[k]) ? +clamp(b[k], F[k].min, F[k].max).toFixed(3) : 0;
+    if (v) o[k] = v;
+  }
+  return Object.keys(o).length ? o : null;
+};
+/** His posture and his asymmetries made whole (null: none). */
+export const normalizePosture = (p) => small(p, POSTURE_FIELDS, POSTURE_KEYS);
+export const normalizeAsym = (a) => small(a, ASYM_FIELDS, ASYM_KEYS);
+/** A side's factor of an asymmetry ('L' or 'R'; 1: none). */
+export const asymK = (B, k, side) => 1 + (B?.asym?.[k] ?? 0) * (side === 'L' ? 0.5 : -0.5);
+
+/**
  * A body made whole: every field a finite factor in its range, `preset` the one it started from;
  * its muscle, fat and skin (`layers`, sim/bodyLayers.js) and its brush sculpt (`sculpt`,
  * sim/bodySculpt.js) where they are not the average man's.
@@ -97,6 +133,11 @@ export function normalizeBody(b) {
   if (layers) (o.layers = layers), (any = true);
   const sculpt = normalizeSculpt(b.sculpt);
   if (sculpt) (o.sculpt = sculpt), (any = true);
+  // (PLAN3 FH: how he carries himself, his left against his right; a file without them: neither)
+  const posture = normalizePosture(b.posture);
+  if (posture) (o.posture = posture), (any = true);
+  const asym = normalizeAsym(b.asym);
+  if (asym) (o.asym = asym), (any = true);
   return any ? o : null;
 }
 /** A preset's body (normalized; the average man: null). */
@@ -111,16 +152,16 @@ export const PRESET_FLESH = ['heavy', 'woman'];
  */
 export function presetBody(k, keep = null) {
   const layers = PRESET_FLESH.includes(k) ? layersPreset(k) : keep?.layers;
-  return normalizeBody({ ...(BODY_PRESETS[k] ?? {}), preset: k, ...(layers ? { layers } : {}), ...(keep?.sculpt ? { sculpt: keep.sculpt } : {}) });
+  return normalizeBody({ ...(BODY_PRESETS[k] ?? {}), preset: k, ...(layers ? { layers } : {}), ...(keep?.sculpt ? { sculpt: keep.sculpt } : {}), ...(keep?.posture ? { posture: keep.posture } : {}), ...(keep?.asym ? { asym: keep.asym } : {}) });
 }
 /** A factor of a body (null: the average man). */
 export const bf = (B, k) => B?.[k] ?? 1;
 /** Are his bones the average man's (his muscle, fat and sculpt aside)? */
-export const isAverageSkeleton = (B) => !B || BODY_KEYS.every((k) => bf(B, k) === 1);
+export const isAverageSkeleton = (B) => !B || (BODY_KEYS.every((k) => bf(B, k) === 1) && !B.asym);
 /** Is it the average man's, as far as his anatomy, mass and stride go (his bones, muscle and fat; the brush sculpt is the skin's alone)? */
 export const isAverage = (B) => isAverageSkeleton(B) && !B?.layers;
 /** A short key for caching what follows from a body (his bones, muscle and fat). */
-export const bodyKey = (B) => (isAverage(B) ? 'avg' : BODY_KEYS.map((k) => bf(B, k)).join(',') + (B.layers ? '|' + layersKey(B.layers) : ''));
+export const bodyKey = (B) => (isAverage(B) ? 'avg' : BODY_KEYS.map((k) => bf(B, k)).join(',') + (B.layers ? '|' + layersKey(B.layers) : '') + (B.asym ? '|a' + ASYM_KEYS.map((k) => B.asym[k] ?? 0).join(',') : ''));
 
 /** The average man's measures (m), his feet at 0: the ankle, the leg's bones, the spine, the neck, the head to the crown. */
 export const AVG = { ankle: 0.1, shin: 0.42, thigh: 0.43, pelvis: 0.02, waist: 0.13, chest: 0.37, neck: 0.13, crown: 0.2, upperArm: 0.29, foreArm: 0.27, hand: 0.19, footL: 0.26, shoulders: 0.43, stature: 1.8 };

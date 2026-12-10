@@ -1509,6 +1509,9 @@ shells at most, the clothes skinned; the figure rung: the painted face, a painte
 crowd: the colours and the silhouette (the helm, the shield, the robe and hood, the weapon slung across the back:
 render/crowdFigures.js `FIG_FLAG.weapon`). Your first-person hands and rifle at the top rung (`figureLadder.vmFull`, high
 and ultra): sculpted at the 'full' spacings (operator/rig.js `loadViewModelAssets`, a few seconds of the workers' once).
+His fat and muscle swinging (PLAN3 FH; `figureLadder.jiggle`: 1 down to low, 0 at the lowest) are the close rung's:
+eight springs a figure (operator/rig.js `jiggleStep`, about 2 µs a figure a frame; `JIGGLE_COST`), their offsets one
+uniform of the one operator program (no draw call, no program more); the other rungs keep his build's silhouette.
 
 **Costs** (node, the laptop): a live face's frame 1.0 µs (1.1 before: the life's few numbers in the noise), `lifeOf` 0.11 µs,
 `people.close` 0.15 µs; the close rung's budget holds the strands, the live cloth and the fine skin to the nearest few

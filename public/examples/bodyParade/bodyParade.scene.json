@@ -1,0 +1,263 @@
+{
+ "format": "fireSim.scene",
+ "version": 1,
+ "id": "bodyParade",
+ "name": "Bodies: a thin runner, a strongman, a heavy man, a tall and a short woman (fat and muscle that move)",
+ "description": "People of different builds warming up side by side on a mild morning, in shorts so their bodies show (PLAN3 FH). Each is a body designed from the inside out (sim/bodyDesign.js; the Rig’s Body section makes them): a skeleton (height, the limbs’ and the trunk’s proportions, the shoulders’ and hips’ width), muscle by group, fat by region, a posture. In front a heavy man (34 % fat), a strongman and a short woman; behind them a thin runner, a tall woman, a bodybuilder and an old man with a stoop; farther back people of random builds. They run on the spot, jump and stand in turn, and what is soft on them swings against their bones as they move (sim/softBodies.js jiggle, operator/rig.js jiggleStep: one spring a lump of fat or muscle, driven by the bone’s acceleration): the heavy man’s belly, chest, seat and thighs much, the runner’s barely, the bodybuilder’s hardly at all. It is the close rung of the one level-of-detail ladder for a human (render/people.js): the nearest few get it (the tier’s figureLadder.closeN), the rest keep the silhouette their build gives them, down to the far crowd. The same designs act in the simulation: mass and strength in close combat, what carrying fat costs the stamina, the balance of a stance, who floats, the voice.",
+ "start": {
+  "as": "environment"
+ },
+ "scene": {
+  "name": "Bodies: a thin runner, a strongman, a heavy man, a tall and a short woman (fat and muscle that move)",
+  "description": "People of different builds warming up side by side on a mild morning, in shorts so their bodies show (PLAN3 FH). Each is a body designed from the inside out (sim/bodyDesign.js; the Rig’s Body section makes them): a skeleton (height, the limbs’ and the trunk’s proportions, the shoulders’ and hips’ width), muscle by group, fat by region, a posture. In front a heavy man (34 % fat), a strongman and a short woman; behind them a thin runner, a tall woman, a bodybuilder and an old man with a stoop; farther back people of random builds. They run on the spot, jump and stand in turn, and what is soft on them swings against their bones as they move (sim/softBodies.js jiggle, operator/rig.js jiggleStep: one spring a lump of fat or muscle, driven by the bone’s acceleration): the heavy man’s belly, chest, seat and thighs much, the runner’s barely, the bodybuilder’s hardly at all. It is the close rung of the one level-of-detail ladder for a human (render/people.js): the nearest few get it (the tier’s figureLadder.closeN), the rest keep the silhouette their build gives them, down to the far crowd. The same designs act in the simulation: mass and strength in close combat, what carrying fat costs the stamina, the balance of a stance, who floats, the voice.",
+  "world": {
+   "size": [
+    20,
+    6,
+    44
+   ],
+   "h": 0.25,
+   "ground": "grass"
+  },
+  "weather": {
+   "ambient": 19,
+   "humidity": 0.5,
+   "windSpeed": 1.5,
+   "windDir": 250,
+   "rain": 0,
+   "hail": 0,
+   "hailSize": 15,
+   "fog": 0,
+   "sunshine": 0.85,
+   "clouds": -1,
+   "cloudKind": "auto",
+   "cloudBase": 0,
+   "lightning": 0,
+   "season": "summer",
+   "snowCover": 0,
+   "iceCover": 0,
+   "iceSpeed": 1,
+   "snowSpeed": 1,
+   "vary": "fixed",
+   "waterClarity": 0.9,
+   "turbidity": 0,
+   "grease": 0,
+   "waterTurbulence": 0,
+   "day": 180,
+   "year": 2026,
+   "time": 9.5,
+   "latitude": 51.5,
+   "longitude": 0,
+   "utcOffset": 0,
+   "clock": "fixed",
+   "timeSpeed": 60,
+   "seasonFollowsDate": false,
+   "kp": 2
+  },
+  "timeScale": 1,
+  "view": {
+   "camera": [
+    10,
+    1.5,
+    1.6
+   ],
+   "target": [
+    10,
+    1.15,
+    12
+   ]
+  },
+  "walkStart": {
+   "p": [
+    10,
+    null,
+    1.2
+   ],
+   "yaw": 1.5707963267948966
+  },
+  "objects": [
+   {
+    "type": "portrait",
+    "params": {
+     "dress": "gym",
+     "seed": 21,
+     "body": "heavyMan",
+     "moves": "run,idle,jump,idle",
+     "moveEvery": 3,
+     "expressions": "strain,calm",
+     "every": 3,
+     "lines": "pant!|Give me a minute.",
+     "lineEvery": 12,
+     "skin": "light",
+     "hair": "short"
+    },
+    "x": 9.15,
+    "z": 4
+   },
+   {
+    "type": "portrait",
+    "params": {
+     "dress": "gym",
+     "seed": 22,
+     "body": "strongman",
+     "moves": "idle,run,idle,jump",
+     "moveEvery": 3,
+     "expressions": "calm,strain",
+     "every": 3,
+     "skin": "medium",
+     "hair": "cropped"
+    },
+    "x": 10.05,
+    "z": 4.1
+   },
+   {
+    "type": "portrait",
+    "params": {
+     "dress": "gym",
+     "seed": 23,
+     "body": "shortWoman",
+     "moves": "run,jump,idle,run",
+     "moveEvery": 3,
+     "expressions": "joy,calm",
+     "every": 4,
+     "lines": "laugh!",
+     "lineEvery": 14,
+     "hair": "ponytail"
+    },
+    "x": 10.9,
+    "z": 4
+   },
+   {
+    "type": "portrait",
+    "params": {
+     "dress": "gym",
+     "seed": 24,
+     "body": "runner",
+     "moves": "run,run,idle,jump",
+     "moveEvery": 3,
+     "expressions": "calm",
+     "hair": "short"
+    },
+    "x": 8.6,
+    "z": 5.6
+   },
+   {
+    "type": "portrait",
+    "params": {
+     "dress": "gym",
+     "seed": 25,
+     "body": "tallWoman",
+     "moves": "jump,idle,run,idle",
+     "moveEvery": 3,
+     "expressions": "calm,joy",
+     "every": 5,
+     "hair": "long"
+    },
+    "x": 11.5,
+    "z": 5.6
+   },
+   {
+    "type": "portrait",
+    "params": {
+     "dress": "gym",
+     "seed": 26,
+     "body": "builder",
+     "moves": "idle,jump,run,idle",
+     "moveEvery": 3,
+     "expressions": "calm",
+     "hair": "cropped",
+     "skin": "tan"
+    },
+    "x": 9.6,
+    "z": 6.6
+   },
+   {
+    "type": "portrait",
+    "params": {
+     "dress": "gym",
+     "seed": 27,
+     "body": "oldMan",
+     "moves": "idle,walk,idle,idle",
+     "moveEvery": 4,
+     "expressions": "calm",
+     "hair": "short"
+    },
+    "x": 10.6,
+    "z": 6.8
+   },
+   {
+    "type": "portrait",
+    "params": {
+     "dress": "gym",
+     "seed": 31,
+     "body": "random",
+     "moves": "run,idle",
+     "moveEvery": 4
+    },
+    "x": 9,
+    "z": 11
+   },
+   {
+    "type": "portrait",
+    "params": {
+     "dress": "gym",
+     "seed": 32,
+     "body": "random",
+     "woman": true,
+     "moves": "idle,run",
+     "moveEvery": 4
+    },
+    "x": 11,
+    "z": 12
+   },
+   {
+    "type": "portrait",
+    "params": {
+     "dress": "home",
+     "seed": 33,
+     "body": "heavyMan",
+     "moves": "walk,idle",
+     "moveEvery": 5
+    },
+    "x": 10,
+    "z": 18
+   },
+   {
+    "type": "portrait",
+    "params": {
+     "dress": "home",
+     "seed": 34,
+     "body": "random",
+     "moves": "idle,run",
+     "moveEvery": 4
+    },
+    "x": 8.8,
+    "z": 26
+   },
+   {
+    "type": "portrait",
+    "params": {
+     "dress": "home",
+     "seed": 35,
+     "body": "runner",
+     "moves": "run,idle",
+     "moveEvery": 4
+    },
+    "x": 11.2,
+    "z": 27
+   },
+   {
+    "type": "portrait",
+    "params": {
+     "dress": "home",
+     "seed": 36,
+     "body": "strongman",
+     "moves": "idle",
+     "moveEvery": 4
+    },
+    "x": 10,
+    "z": 36
+   }
+  ]
+ }
+}
