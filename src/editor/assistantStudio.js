@@ -219,7 +219,7 @@ export const studioMethods = {
     if (a.action === 'start') {
       if (recorder) throw new Error('Already recording (record { action: "stop" }).');
       const { startRecording } = await import('../cinema/recorder.js');
-      recorder = await startRecording({ source: () => this.viewNow().canvas, width: a.width, height: a.height, fps: a.fps, bitrate: a.bitrate, fixed: a.fixed });
+      recorder = await startRecording({ source: () => this.viewNow().canvas, width: a.width, height: a.height, fps: a.fps, bitrate: a.bitrate, fixed: a.fixed, codec: a.codec });
       return { recording: true, mode: recorder.mode, width: recorder.width, height: recorder.height, fps: recorder.fps, bitrate: recorder.bitrate };
     }
     if (!recorder) throw new Error('Not recording (record { action: "start" }).');

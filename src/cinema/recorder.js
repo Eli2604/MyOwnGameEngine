@@ -1,7 +1,7 @@
 /**
  * The page recorded to a movie (PLAN3 FR: the assistant's `record` tool, editor/assistantStudio.js): the view's canvas
  * (the world's, or the Rig's stage: whichever is shown) drawn each frame into a frame of the movie's size, with a title
- * over it when one is set, encoded with WebCodecs (VP9, else VP8) and written as WebM (cinema/webmWriter.js).
+ * over it when one is set, encoded with WebCodecs (VP8, or VP9 when asked: codec 'vp9') and written as WebM (cinema/webmWriter.js).
  *
  * **On a fixed clock** (`fixed: true`, the default): while it records, the page's time is the movie's: every frame the
  * page draws is one frame of the movie (1/fps s later than the one before), whatever it took to draw: the world's
@@ -60,9 +60,12 @@ function compose(g, src, W, H, T, t) {
   }
 }
 
-async function encoderConfig(width, height, fps, bitrate) {
+async function encoderConfig(width, height, fps, bitrate, prefer = 'vp8') {
   if (typeof VideoEncoder === 'undefined') return null;
-  for (const [codec, id] of [['vp09.00.10.08', 'V_VP9'], ['vp8', 'V_VP8']]) {
+  // (VP8 first: two to three times as fast to encode in software as VP9, which a slow machine's movie waits on)
+  const C = [['vp8', 'V_VP8'], ['vp09.00.10.08', 'V_VP9']];
+  if (prefer === 'vp9') C.reverse();
+  for (const [codec, id] of C) {
     const cfg = { codec, width, height, bitrate, framerate: fps, latencyMode: 'quality' };
     try {
       if ((await VideoEncoder.isConfigSupported(cfg)).supported) return { cfg, id };
@@ -86,7 +89,7 @@ export async function startRecording(o = {}) {
   canvas.height = H;
   const g = canvas.getContext('2d');
   const R = { width: W, height: H, fps, bitrate, frames: 0, t: 0, startedAt: Date.now(), titleNow: null, error: null, mode: null };
-  const cfg = await encoderConfig(W, H, fps, bitrate);
+  const cfg = await encoderConfig(W, H, fps, bitrate, o.codec);
   const keyEvery = Math.max(1, Math.round((o.keyEvery ?? 2) * fps));
   const realRaf = window.requestAnimationFrame.bind(window);
   const realCancel = window.cancelAnimationFrame.bind(window);
