@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patchShader } from './shaderPatch.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * People far off, drawn cheaply: one instanced low-poly human (a head, a torso, two arms, two
@@ -256,7 +257,7 @@ export class CrowdFigures {
     this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     this.mesh.count = 0;
     this.mesh.castShadow = true;
-    this.mesh.frustumCulled = false;
+    cullDynamic(this.mesh, { pad: 0.8 }); // (placed every frame; the gait's swing and a rider's splay are the shader's)
     this.n = 0;
     // the overridden walk and run (ai/crowdGait.js crowdGait: { walk, run } of { amp, rate }), or null
     this.gait = null;

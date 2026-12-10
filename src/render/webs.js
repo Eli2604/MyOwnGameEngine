@@ -5,6 +5,10 @@ import { lcg } from '../sim/rng.js';
 import { patchShader } from './shaderPatch.js';
 import { matUnique } from './materials.js';
 
+/** The most a web's sway (sim/webs.js stepWebSway: the wind, a body through it) moves its threads in the shader: the pad of the bounds, m. */
+const WEB_PAD = 1.5;
+import { cullStatic } from './culling.js';
+
 /**
  * Spider webs (sim/webs.js) drawn close up (PLAN3 BP): silk threads, brighter where the light
  * catches them, and when the air is damp, drops of dew strung along the capture spiral like
@@ -389,7 +393,7 @@ export class WebRenderer {
       tg.setAttribute('aWeb', new THREE.BufferAttribute(wi, 1));
       tg.setIndex(new THREE.BufferAttribute(idx, 1));
       this.threads = new THREE.Mesh(tg, this.threadMat);
-      this.threads.frustumCulled = false;
+      cullStatic(this.threads, WEB_PAD);
       this.threads.renderOrder = 5;
       this.group.add(this.threads);
     }
@@ -419,7 +423,7 @@ export class WebRenderer {
       });
       geo.setAttribute('aSway', new THREE.InstancedBufferAttribute(sw, 1));
       geo.setAttribute('aWeb', new THREE.InstancedBufferAttribute(wi, 1));
-      drops.frustumCulled = false;
+      cullStatic(drops, WEB_PAD);
       this.drops = drops;
       this.group.add(drops);
       const pg = new THREE.BufferGeometry();
@@ -428,7 +432,7 @@ export class WebRenderer {
       pg.setAttribute('aWeb', new THREE.BufferAttribute(wi.slice(), 1));
       pg.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
       this.glints = new THREE.Points(pg, this.glintMat);
-      this.glints.frustumCulled = false;
+      cullStatic(this.glints, WEB_PAD);
       this.glints.renderOrder = 6;
       this.group.add(this.glints);
     }
@@ -453,7 +457,7 @@ export class WebRenderer {
       }
       geo.setAttribute('aWeb', new THREE.InstancedBufferAttribute(wi, 1));
       geo.setAttribute('aSway', new THREE.InstancedBufferAttribute(sw, 1));
-      sp.frustumCulled = false;
+      cullStatic(sp, WEB_PAD);
       this.spiders = sp;
       this.group.add(sp);
     }

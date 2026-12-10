@@ -18,6 +18,7 @@
  */
 import * as THREE from 'three';
 import { windAt } from '../sim/wind.js';
+import { cullDynamic } from '../render/culling.js';
 
 /** The wind's colours by speed (m/s): [from, [r, g, b], its name]. */
 export const WIND_RAMP = [
@@ -181,7 +182,7 @@ export class WindOverlay {
     this.heads = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
     for (const o of [this.lines, this.heads]) {
       o.renderOrder = 9;
-      o.frustumCulled = false;
+      cullDynamic(o);
       this.group.add(o);
     }
   }

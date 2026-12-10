@@ -20,6 +20,7 @@
  */
 import * as THREE from 'three';
 import { flowAccumulation, floodZone } from '../sim/runoff.js';
+import { cullDynamic } from '../render/culling.js';
 
 /** The surfaces' colours on the map and their legend's names (models/terrain.js SURFACES keys). */
 export const SURFACE_MAP = {
@@ -247,7 +248,7 @@ export class TopoOverlay {
     this.trees = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ vertexColors: true, size: 4, sizeAttenuation: true, transparent: true, depthWrite: false, toneMapped: false, fog: false }));
     for (const [o, r] of [[this.sheet, 6], [this.lines, 7], [this.index, 7], [this.trees, 8]]) {
       o.renderOrder = r;
-      o.frustumCulled = false;
+      cullDynamic(o, { pad: o.isPoints ? 4 : 0 });
       this.group.add(o);
     }
   }

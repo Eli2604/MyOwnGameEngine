@@ -3,6 +3,7 @@ import { MAT } from '../sim/materials.js';
 import { waterAt } from '../sim/shake.js';
 import { patchShader } from './shaderPatch.js';
 import { mat, matUnique } from './materials.js';
+import { cullStatic } from './culling.js';
 
 /**
  * The undersea grounds dressed (the Terrain editor's kelp, sea grass, seaweed and coral, PLAN3 CW):
@@ -133,7 +134,7 @@ export class UnderseaDressing {
         c.multiplyScalar(0.8 + 0.4 * hash(k, 3, 9));
         M.setColorAt(k, c);
       });
-      M.frustumCulled = false;
+      cullStatic(M, 1.5); // (the blades sway at their tips in the shader)
       this.add(M);
     }
     for (const branchy of [false, true]) {
@@ -144,7 +145,7 @@ export class UnderseaDressing {
         M.setMatrixAt(k, m.compose(p.set(H.x, H.y, H.z), q.setFromAxisAngle(up, H.yaw), s.setScalar(H.s * (branchy ? 1.2 : 1))));
         M.setColorAt(k, c.setRGB(...H.colour));
       });
-      M.frustumCulled = false;
+      cullStatic(M, 0.3);
       this.add(M);
     }
   }

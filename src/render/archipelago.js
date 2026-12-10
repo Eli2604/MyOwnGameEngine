@@ -3,6 +3,7 @@ import { makeArchipelago } from '../models/archipelago.js';
 import { PATTERN_UNIFORMS, PHOTO_GLSL, PHOTO, photoAtlas } from './patterns.js';
 import { addUnderwater } from './waterSurface.js';
 import { patchShader } from './shaderPatch.js';
+import { cullStatic } from './culling.js';
 
 /**
  * The island group round the zone you are in (models/archipelago.js), drawn: the sea
@@ -147,7 +148,7 @@ if (uPhotoOn > 0.5) normal = normalize((viewMatrix * vec4(photoNormal(vAW.y < uS
     m.customProgramCacheKey = () => 'archipelago-v2';
     this.mesh = new THREE.Mesh(g, m);
     this.mesh.receiveShadow = true;
-    this.mesh.frustumCulled = false;
+    cullStatic(this.mesh);
     this.root.add(this.mesh);
 
     // ---- the depth map for the sea: a square round the zone, metres of water (0 on land)

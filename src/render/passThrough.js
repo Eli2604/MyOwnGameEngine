@@ -4,6 +4,7 @@ import { patchShader } from './shaderPatch.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { QUALITY_PRESETS } from './quality.js';
 import { FLAME_GAIN } from './flameLook.js';
+import { alwaysDrawn } from './culling.js';
 
 /**
  * A wall made fluid (sim/passThrough.js; PLAN3 ER) drawn as a slab of its own stuff gone liquid:
@@ -192,7 +193,7 @@ export class PassThroughRenderer {
       const g = slabGeometry(A, 2);
       const m = this.material(A);
       this.warm = new THREE.Mesh(g, m);
-      this.warm.frustumCulled = false;
+      alwaysDrawn(this.warm, "a stand-in for compiling the slab's program ahead: never in the scene");
       try {
         this.precompile(this.warm);
       } catch {

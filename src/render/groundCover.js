@@ -3,6 +3,7 @@ import { MUSHROOM_KINDS, GRASS_KINDS, FLOWER_KINDS } from '../sim/groundCover.js
 import { MUSHROOM_MESHES, GRASS_MESHES, FLOWER_MESHES, FLOWER_REF_H } from './groundCoverMeshes.js';
 import { patchShader } from './shaderPatch.js';
 import { mat, matUnique } from './materials.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * The ground cover drawn (PLAN3 BP; sim/groundCover.js places it): mushrooms, grass tufts and
@@ -68,7 +69,7 @@ export class GroundCoverRenderer {
     const add = (group, name, geo, mat, max) => {
       const m = new THREE.InstancedMesh(geo, mat, max);
       m.count = 0;
-      m.frustumCulled = false;
+      cullDynamic(m, { pad: 0.6 }); // (those in range placed every frame; the wind's sway is the shader's)
       m.receiveShadow = true;
       m.castShadow = false;
       m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3).fill(1), 3);

@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { RANK_ABBR } from '../ai/experience.js';
+import { cullDynamic } from '../render/culling.js';
 
 export const ROLE_COLOR = { UAV: '#b48ce6', CMD: '#e7c35a', MG: '#e0604a', R1: '#5aa9e6', R2: '#7cc46a' };
 
@@ -99,7 +100,7 @@ export class SquadViz {
     };
     it.ring.rotation.x = -Math.PI / 2;
     for (const o of [it.path, it.trail, it.ring, it.tag, it.plan]) {
-      o.frustumCulled = false;
+      if (o !== it.ring && o !== it.tag) cullDynamic(o, { quads: true }); // (ribbons written as he goes)
       this.root.add(o);
     }
     this.items.set(m, it);

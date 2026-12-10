@@ -20,7 +20,9 @@ import { F_LIQUID, F_FALLING, F_HIDDEN } from '../sim/world.js';
  *                                    when that buffer was written (its version) or the count changed.
  *                                    Nothing in it (count 0): an empty sphere, not drawn by any pass.
  *                                    `below`: places under this height are parked, not drawn (left out);
- *                                    `grow`: × the radius (a shader that swells the shape by a share of it)
+ *                                    `grow`: × the radius (a shader that swells the shape by a share of it);
+ *                                    `quads`: an indexed pool of quads in a row (4 vertices, 6 indices each):
+ *                                    only those the draw range holds
  *      cullSkinned(o, { pad, hair }) a skinned mesh: the sphere round its bones as they stand, grown by the
  *                                    skin's reach from them (from the bind pose, once) and the hair's length
  *      cullFollow(o, anchor, r, at)  a sphere of r m round `anchor` (an Object3D: a figure's root or
@@ -101,14 +103,14 @@ export function cullStatic(o, pad = 0) {
 }
 
 /** The sphere round what is drawn now, made again when its buffer was written or its count changed (see the head). */
-export function cullDynamic(o, { pad = 0, attr = null, below = -Infinity, grow = 1 } = {}) {
+export function cullDynamic(o, { pad = 0, attr = null, below = -Infinity, grow = 1, quads = false } = {}) {
   CULL_COUNTS.dynamic++;
   o.userData.cull = 'dynamic';
   if (!CULL_SWITCH.frustum) return ((o.frustumCulled = false), o);
   ownSphere(o).set(_v.set(0, 0, 0), EMPTY_R);
   o.frustumCulled = true;
   DYNAMIC.add(new WeakRef(o));
-  o.userData.cullDyn = { pad, attr, below, grow, ver: -1, n: -1, geo: null };
+  o.userData.cullDyn = { pad, attr, below, grow, quads, ver: -1, n: -1, geo: null };
   return o;
 }
 
@@ -366,7 +368,8 @@ export function refreshBounds(o) {
     const bs = g.boundingSphere;
     base += Number.isFinite(bs.radius) ? bs.radius + bs.center.length() : 0;
     if (!Number.isFinite(count)) count = at.count;
-  } else if (g.index) count = at.count; // (indexed: the range counts indices; all its vertices)
+  } else if (g.index && D.quads && Number.isFinite(n)) count = Math.min(at.count, Math.ceil((g.drawRange.start + n) / 6) * 4); // (quads in a row, 4 vertices and 6 indices each)
+  else if (g.index) count = at.count; // (indexed: the range counts indices; all its vertices)
   else {
     start = Math.min(at.count, g.drawRange.start);
     count = Math.min(at.count, start + (Number.isFinite(n) ? n : at.count));
@@ -739,7 +742,7 @@ export class Culling {
       const L = this.never;
       L.length = 0;
       scene.traverse((o) => {
-        if (o.frustumCulled === false && (o.isMesh || o.isPoints || o.isLine) && !o.children.length && o.geometry && o.userData.cull !== 'always') L.push(o);
+        if (o.frustumCulled === false && (o.isMesh || o.isPoints || o.isLine) && !o.children.length && o.geometry) L.push(o);
       });
     }
     st.never = this.never.length;

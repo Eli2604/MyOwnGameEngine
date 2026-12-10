@@ -3,6 +3,7 @@ import { insideOutline, paneAt, STAINED } from '../models/window.js';
 import { zoneWeight } from '../sim/weatherZones.js';
 import { dustAt } from '../sim/senses.js';
 import { smokeIn } from './lightBeams.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * The sunlight through the windows' glass (PLAN3 phase DM; models/window.js, sim/windows.js), each
@@ -282,12 +283,12 @@ export class GlassLight {
       }),
     );
     it.patch.renderOrder = 4;
-    it.patch.frustumCulled = false;
+    cullDynamic(it.patch, { pad: 0.05 }); // (its corners written as the sun moves)
     it.g.add(it.patch);
     it.shafts = [];
     for (let s = 0; s < this.slices; s++) {
       const m = new THREE.Mesh(quad(), new THREE.ShaderMaterial({ uniforms: { uT: { value: it.tex }, uAir: { value: 0 }, uF: { value: s / Math.max(1, this.slices) }, uSunC: { value: new THREE.Color(1, 0.96, 0.88) }, uUv: { value: it.uUv } }, vertexShader: PATCH_VERT, fragmentShader: SHAFT_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-      m.frustumCulled = false;
+      cullDynamic(m, { pad: 0.05 });
       m.renderOrder = 6;
       it.g.add(m);
       it.shafts.push(m);

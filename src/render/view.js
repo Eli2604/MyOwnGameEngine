@@ -140,7 +140,7 @@ import { RopeRenderer } from './ropes.js';
 import { SoftRenderer } from './softBodies.js';
 import { BodyWeatherFx } from './bodyWeatherFx.js';
 import { DetailCull } from './detailCull.js';
-import { Culling } from './culling.js';
+import { Culling, alwaysDrawn } from './culling.js';
 import { EdgeTrees, growTemplate } from './edgeTrees.js';
 import { cursor } from '../sim/events.js';
 import { RendererSet, renderersOf, gpuOf, sweepGpu, freeThing } from './rendererSet.js';
@@ -615,7 +615,7 @@ export class View {
     this.pmrem = new THREE.PMREMGenerator(this.renderer);
     const es = new THREE.Scene();
     this.envDome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), this.skyR.dome.material);
-    this.envDome.frustumCulled = false;
+    alwaysDrawn(this.envDome, "the sky's dome in the environment map's own scene: all round its camera");
     this.envDome.onBeforeRender = this.skyR.cloudHook; // (the flat clouds in the map: render/sky.js)
     es.add(this.envDome);
     this.envGround = new THREE.Mesh(new THREE.CircleGeometry(80, 24), new THREE.MeshBasicMaterial({ color: 0x2c281f, fog: false }));
@@ -1602,7 +1602,7 @@ export class View {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       this.stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 2, sizeAttenuation: false, transparent: true, fog: false, depthWrite: false }));
-      this.stars.frustumCulled = false;
+      alwaysDrawn(this.stars, 'the stars: all round the sky, whatever the camera');
       this.stars.renderOrder = -1;
       this.scene.add(this.stars);
     }
@@ -2298,7 +2298,6 @@ export class View {
       }
       seg(br, 0.08);
     }
-    for (const m of group.children) m.frustumCulled = false;
     group.renderOrder = 4;
     this.root.add(group);
     // (its light: flashOn, from where its channel leaves the cloud; no point light over the strike,

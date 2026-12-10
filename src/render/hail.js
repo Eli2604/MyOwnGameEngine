@@ -3,6 +3,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { hailstone } from '../sim/ballistics.js';
 import { patchShader } from './shaderPatch.js';
 import { weatherWind } from '../sim/wind.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * Hail falling round the eye (PLAN3 phases BQ, DM; sim/hail.js): white ice balls, their sizes
@@ -64,7 +65,7 @@ export class HailRenderer {
     mat.customProgramCacheKey = () => 'hailstone-v2';
     this.mesh = new THREE.InstancedMesh(geo, mat, this.cap);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.mesh.frustumCulled = false;
+    cullDynamic(this.mesh, { pad: 0.1 });
     this.mesh.count = 0;
     this.mesh.castShadow = false;
     this.mesh.receiveShadow = true;

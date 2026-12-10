@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { patchShader } from './shaderPatch.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * Ice on the water (sim/ice.js): a sheet over each frozen column. A first skin is clear
@@ -39,7 +40,7 @@ export class IceRenderer {
     this.mesh = new THREE.InstancedMesh(geo, mat, cap);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
     this.mesh.count = 0;
-    this.mesh.frustumCulled = false;
+    cullDynamic(this.mesh, { pad: 0.05 });
     this.mesh.renderOrder = 2;
     this.mesh.receiveShadow = true;
     this.scene.add(this.mesh);

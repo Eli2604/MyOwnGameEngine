@@ -6,6 +6,7 @@ import { adaptFlame } from './flameLook.js';
 import { raycastDrawn, nearestVoxel, nearestOf, toSim } from './pickThings.js';
 import { lcg } from '../sim/rng.js';
 import { mat } from './materials.js';
+import { cullStatic } from './culling.js';
 
 /**
  * The gothic church (models/church.js) drawn over its voxels:
@@ -1023,7 +1024,7 @@ export class ChurchDrawing {
     shaft.renderOrder = 3;
     shaft.userData.noShadow = true;
       shaft.userData.noAO = true; // not a surface: keep it out of the ambient occlusion
-    shaft.frustumCulled = false;
+    cullStatic(shaft, 0.05);
     p.group.add(shaft);
   }
 

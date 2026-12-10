@@ -48,6 +48,7 @@ import { FORESTS } from '../models/vegetation.js';
 import { SEASONS } from '../sim/weather.js';
 import { natureAction } from '../sim/nature.js';
 import { el } from '../ui/dom.js';
+import { cullDynamic, alwaysDrawn } from '../render/culling.js';
 
 const DEG = 180 / Math.PI;
 // (a brush layer's place in the scene's JSON, for undo of a stroke alone: TerrainMode.quickRestore)
@@ -194,7 +195,7 @@ export class TerrainMode {
     const line = (color) => {
       const l = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true }));
       l.renderOrder = 8;
-      l.frustumCulled = false;
+      cullDynamic(l);
       this.group.add(l);
       return l;
     };
@@ -202,11 +203,11 @@ export class TerrainMode {
     this.roadLine = line(0xffd27a);
     this.preview = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.4, vertexColors: true, transparent: true, opacity: 0.75, depthTest: false }));
     this.preview.renderOrder = 7;
-    this.preview.frustumCulled = false;
+    cullDynamic(this.preview, { pad: 0.5 });
     this.group.add(this.preview);
     this.handles = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 11, sizeAttenuation: false, vertexColors: true, depthTest: false }));
     this.handles.renderOrder = 9;
-    this.handles.frustumCulled = false;
+    alwaysDrawn(this.handles, "the editor's handles, sized in pixels; only while the Terrain editor is open");
     this.group.add(this.handles);
     this.handleList = [];
     // the topographic map (editor/topoMap.js) and its legend; the weather's preview run

@@ -4,6 +4,7 @@ import { WATER_UNIFORMS } from './waterSurface.js';
 import { wearRain } from './glassRain.js';
 import { patchShader } from './shaderPatch.js';
 import { mat, matUnique } from './materials.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * The windows (models/window.js, sim/windows.js) as they look: the frame round the opening (its
@@ -125,7 +126,7 @@ export class WindowRenderer {
     this.cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.7, 1), mat('glass', { color: 0xd8eeec, rough: 0.04, metal: 0.55, opacity: 0.8, depthWrite: true, rain: 0 }), 4000); // (tempered cubes: their faces catch the sky, glittering where they lie)
     for (const m of [this.tris, this.cubes]) {
       m.count = 0;
-      m.frustumCulled = false;
+      cullDynamic(m, { pad: 0.05 });
       this.group.add(m);
     }
     this.m = new THREE.Matrix4();
