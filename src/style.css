@@ -2291,3 +2291,7 @@ body.assistantOn :is(#props, .ed-props) {
 #notePanel .reply.assistant b {
   color: #59a8ff;
 }
+:is(#outliner, .ed-outliner) .list.notes .tag {
+  white-space: nowrap;
+  flex: none;
+}
