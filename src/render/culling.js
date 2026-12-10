@@ -160,6 +160,32 @@ export function cullSkinned(o, { pad = 0, hair = null } = {}) {
   return o;
 }
 
+/**
+ * A figure's skinned parts (its body, its kit, a beard, a coat: operator/rig.js and kitGear.js make them never
+ * culled): each by the bones that carry it. → how many were given bounds. Again now and then: what he puts on later.
+ */
+export function cullFigure(group, pad = 0.12) {
+  let n = 0;
+  group.traverse((o) => {
+    if (o.isSkinnedMesh && o.frustumCulled === false && o.userData.cull !== 'always' && o.skeleton) {
+      cullSkinned(o, { pad });
+      n++;
+    }
+  });
+  return n;
+}
+
+/**
+ * A figure drawn outside render/enemies.js (a ship's crew, a boat's): its parts culled by their bones, and the
+ * whole of him left out of the eye's draws behind the world (occludee: 1.4 m round his hips).
+ */
+export function figureCulled(fig, kind = 'figure') {
+  if (!fig?.group) return fig;
+  cullFigure(fig.group);
+  occludee(fig.group, { anchor: fig.bones?.hips ?? null, center: [0, 0.95, 0], radius: 1.4, kind, upkeep: () => cullFigure(fig.group) });
+  return fig;
+}
+
 const REACH = new WeakMap(); // geometry → the skin's reach from its bones (m, in the bind pose)
 const _bp = new THREE.Vector3();
 /** How far the skin of a skinned geometry reaches from the bones that weigh on each vertex, in the bind pose (m). */
@@ -206,6 +232,7 @@ export function skinReach(mesh, hair = null) {
 }
 
 const BONES = { scale: 1 };
+const PASS = { id: 0, on: false }; // (refreshAllBounds' pass: a skeleton's bones are looked at once in it)
 /** The sphere round a skeleton's bones now, turned into the frame `inv` gives (world → local), into S; BONES.scale: their largest scale. false with none. */
 function bonesSphere(sk, inv, S) {
   let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity, s2 = 0;
@@ -223,7 +250,8 @@ function bonesSphere(sk, inv, S) {
     if (z > z1) z1 = z;
   }
   if (x1 < x0) return false;
-  S.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2).applyMatrix4(inv);
+  S.center.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+  if (inv) S.center.applyMatrix4(inv);
   S.radius = 0.5 * Math.hypot(x1 - x0, y1 - y0, z1 - z0);
   BONES.scale = Math.sqrt(s2);
   return true;
@@ -332,9 +360,29 @@ export function refreshBounds(o) {
       D.reach = skinReach(o, D.hair);
     }
     const sc = o.matrixWorld.getMaxScaleOnAxis() || 1;
-    if (!bonesSphere(sk, _m.copy(o.matrixWorld).invert(), S)) {
-      S.radius = Infinity;
-      return true;
+    if (PASS.on && sk.cullPass === PASS.id) {
+      // (its bones looked at already this frame, for another of the meshes it carries)
+      if (!sk.cullOk) {
+        S.radius = Infinity;
+        return true;
+      }
+      S.center.copy(sk.cullC).applyMatrix4(_m.copy(o.matrixWorld).invert());
+      S.radius = sk.cullR;
+      BONES.scale = sk.cullS;
+    } else {
+      const ok = bonesSphere(sk, null, S);
+      if (PASS.on) {
+        sk.cullPass = PASS.id;
+        sk.cullOk = ok;
+        (sk.cullC ??= new THREE.Vector3()).copy(S.center);
+        sk.cullR = S.radius;
+        sk.cullS = BONES.scale;
+      }
+      if (!ok) {
+        S.radius = Infinity;
+        return true;
+      }
+      S.center.applyMatrix4(_m.copy(o.matrixWorld).invert());
     }
     const c = S.center;
     // (just made: its bones' matrices are not worked out yet: drawn, whatever the camera, this once)
@@ -397,6 +445,8 @@ export function refreshBounds(o) {
 /** Every dynamic object's sphere, before the frame's draws. Returns { n, made, empty }. */
 export function refreshAllBounds(st = { n: 0, made: 0, empty: 0 }) {
   st.n = st.made = st.empty = 0;
+  PASS.id++;
+  PASS.on = true;
   for (const ref of DYNAMIC) {
     const o = ref.deref();
     if (!o) {
@@ -408,6 +458,7 @@ export function refreshAllBounds(st = { n: 0, made: 0, empty: 0 }) {
     if (refreshBounds(o)) st.made++;
     if (o.boundingSphere.radius === EMPTY_R) st.empty++;
   }
+  PASS.on = false;
   return st;
 }
 

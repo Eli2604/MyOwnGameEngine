@@ -9,7 +9,7 @@ import { FrigateOrders } from '../ui/frigateOrders.js';
 import { LIVE } from './quality.js';
 import { people, LEVEL } from './people.js';
 import { mat } from './materials.js';
-import { alwaysDrawn } from './culling.js';
+import { alwaysDrawn, figureCulled } from './culling.js';
 
 /**
  * The frigate's crew drawn (src/ship/crew.js: F.crew, stepped with her in src/ship/frigateWorld.js),
@@ -338,6 +338,7 @@ export class CrewDrawing {
 
   build(A, m) {
     const fig = new OperatorFigure(A, { zones: false, loadout: 'unarmed' });
+    figureCulled(fig, 'crew'); // (his parts by their bones; behind a quay's sheds as the eye sees him: not drawn, render/culling.js)
     fig.autoFlash = false;
     fig.setArmour?.(false);
     // (none of the soldier's kit on a seaman: the knife's sheath on his thigh, the flash-bang on his belt)

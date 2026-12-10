@@ -3,6 +3,7 @@ import { loadOperatorAssets, OperatorFigure } from '../operator/rig.js';
 import { crewOf, SIT_DROP } from '../sim/boatCrew.js';
 import { bareAssets, stripKit, seamanOutfit } from './bareFigure.js';
 import { people, dressFigure, LEVEL } from './people.js';
+import { figureCulled } from './culling.js';
 
 /**
  * The people in the boats that nobody else draws (render/floats.js owns this): you, when the
@@ -92,6 +93,7 @@ export class BoatCrewRenderer {
           fig.setOutfit?.(seamanOutfit(this.nid + key.length * 7));
         } else dressFigure(fig, c.who, world); // (as he is, or as the scene casts him: render/people.js)
         this.parent.add(fig.group);
+        figureCulled(fig, 'crew');
         it = { fig, f, who: c.who, key, lod: {}, dt: 0 };
         this.figures.set(key, it);
       }

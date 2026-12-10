@@ -1329,16 +1329,18 @@ export class EnemyRenderer {
     if (f.setIKPose) f.setIKPose(e.onRock?.pose ? climbIK(e.onRock.pose, !lod.cam || Math.hypot(e.p[0] - lod.cam[0], e.p[1] - lod.cam[1], e.p[2] - lod.cam[2]) < CLIMB_NEAR) : f.rideIK ?? null);
     // his face (operator/faceAnim.js): what he is going through, a line of his said, whom he looks at
     // (his eyes to e.lookAt, or to you while he speaks to you); nothing of it away from the camera
+    // (hidden behind the world, render/culling.js: his face is not seen and casts nothing of its own: left as it was)
+    const hid = !!f.lodPerson?.userData.occluded;
     if (e.dead) f.setFaceState('dead');
-    else if (f.faceLevel > 0) f.setFaceState(faceStateOf(e, world.time ?? time));
+    else if (f.faceLevel > 0 && !hid) f.setFaceState(faceStateOf(e, world.time ?? time));
     // (its life besides the pose, PLAN3 ET: tears, red eyes, the flush, a blind eye, freckles, bruises, fear's goosebumps;
     // on the full sculpt only: the ladder's close and near rungs)
-    if (f.detail && f.setLife) f.setLife(lifeOf(e, world.time ?? time));
+    if (f.detail && f.setLife && !hid) f.setLife(lifeOf(e, world.time ?? time));
     // (a line of his in his voice: its pace and loudness, audio/voice.js)
     if (e.speech) e.speech !== f.face.spoken ? f.say(e.speech, null, voiceOf(e)) : f.say(e.speech);
     // (talking at table or at the bar with no line of his own: his lips go on a murmur)
     else if (f.faceLevel === 2 && !f.face.speaking && !e.dead && /^talk/.test(f.shown ?? '')) f.say(MURMUR[(k + Math.floor(time / 3)) % MURMUR.length]);
-    if (f.faceLevel === 2 && f.face.eyes && !e.dead) {
+    if (f.faceLevel === 2 && f.face.eyes && !e.dead && !hid) {
       // (what he attends to, PLAN3 ET: his target, the one he talks to, where he saw you, a noise; else you while he speaks)
       const at = attendOf(e, lod.cam, f.face.speaking);
       f.setLookAt(at ? this.scene.localToWorld((f.lookV ??= new THREE.Vector3()).set(at[0], at[1], at[2])) : null);

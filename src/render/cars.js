@@ -1,5 +1,5 @@
 import { hideParts, partMesh, dentsOf, poseArms } from './suvParts.js';
-import { occludeeOf } from './culling.js';
+import { occludeeOf, cullFigure } from './culling.js';
 import { deformBody, hideTorn, cutGlass, shatterScreen, buildAirbags, poseAirbags, puddleMesh, plume, wheelHarm, sagOf, pieceBox, sideWindowOf } from './crashDamage.js';
 import { dimsOf } from '../sim/crashDeform.js';
 import { windscreenOf } from '../sim/crashGlass.js';
@@ -691,6 +691,7 @@ export class CarRenderer {
           // not on the winter morning's driver)
           dressFigure(fig, m, w);
           this.group.add(fig.group);
+          cullFigure(fig.group); // (his parts by their bones: render/culling.js)
           it = { fig, c, who: m, key, lod: {}, dt: 0 };
           this.figures.set(key, it);
         }
