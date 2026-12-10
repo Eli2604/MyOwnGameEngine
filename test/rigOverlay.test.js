@@ -38,7 +38,9 @@ test("the Rig's Skills: the full-size tree in an overlay over the stage, the fig
   assert.ok(host.children.includes(canvas), 'the stage stays mounted');
   assert.ok(host.querySelector('.ov-panel').classList.contains('dock'));
   const svg = overlayBody().querySelector('svg');
-  assert.equal(svg.getAttribute('viewBox'), `0 0 ${SKILL_TREE_SIZE} ${SKILL_TREE_SIZE}`, 'the large tree');
+  // (the frame may grow a little with the disciplines: the fourteenth, capoeira, made it 680 × 685.5; as test/skills.test.js allows)
+  { const [vx, vy, vw, vh] = svg.getAttribute('viewBox').split(' ').map(Number);
+    assert.ok(vx === 0 && vy === 0 && vw >= SKILL_TREE_SIZE && vh >= SKILL_TREE_SIZE && vw <= SKILL_TREE_SIZE * 1.07 && vh <= SKILL_TREE_SIZE * 1.07, `the large tree (${svg.getAttribute('viewBox')})`); }
   assert.ok(SKILL_TREE_SIZE >= 600, 'not the side panel’s 360');
   assert.equal(svg.style.maxWidth, `${SKILL_TREE_SIZE}px`);
   // the tree in a few lines over it: one line per discipline
