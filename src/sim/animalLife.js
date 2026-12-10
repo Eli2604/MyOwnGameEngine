@@ -81,6 +81,7 @@ export const RHYTHMS = {
   adder: { a: [0.3, 1, 0.3, 0], sleep: 0.4, hibernate: [290, 75] },
   grassSnake: { a: [0.3, 1, 0.3, 0], sleep: 0.4, hibernate: [285, 90] },
   songbird: { a: [1, 0.8, 0.7, 0], sleep: 0.3, song: [3, 1, 0.8, 0], coat: 0.2 },
+  chicken: { a: [1, 1, 0.7, 0], sleep: 0.3, coat: 0.1 },
   starling: { a: [0.9, 1, 0.8, 0], sleep: 0.3, coat: 0.2 },
   crow: { a: [0.85, 1, 0.75, 0], sleep: 0.3 },
   gull: { a: [0.85, 1, 0.75, 0.05], sleep: 0.3 },

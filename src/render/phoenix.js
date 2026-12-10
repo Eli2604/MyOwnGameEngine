@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { RigPointLight } from './lightRig.js';
 import { cullStatic } from './culling.js';
+import { FLAME_GAIN, adaptFlame } from './flameLook.js';
+import { windAt } from '../sim/wind.js';
 
 /**
  * Draws the phoenix (ai/phoenix.js) and the jailer's keys.
@@ -22,6 +24,10 @@ import { cullStatic } from './culling.js';
  *    point light that casts shadows: the bars of its cell on the walls).
  *  - Killed: a burst of fire, then a heap of glowing ash; born again from it,
  *    growing out of the flames.
+ *  - Its burning feathers by the shared fire look and weather (PLAN3 FK): their heat and its glow by
+ *    the flames' gain against the scene's light (render/flameLook.js); blown downwind (sim/wind.js
+ *    windAt: the tips licking along the wind, fluttering faster in a gust); the rain hissing on them
+ *    (dimmer, guttering, steam off its back).
  */
 
 const S = 0.8; // overall size
@@ -40,6 +46,7 @@ const FEATHER_VERT = /* glsl */ `
   attribute float aSeed;
   uniform float uTime;
   uniform float uFlutter;
+  uniform vec3 uWind;
   varying vec2 vUv;
   varying float vSeed;
   void main() {
@@ -50,7 +57,10 @@ const FEATHER_VERT = /* glsl */ `
     // the tip licks and flutters like a flame
     p.y += sin(uTime * 9.0 + aSeed * 6.283 - u * 6.0) * 0.05 * u * u * uFlutter;
     p.x += sin(uTime * 6.3 + aSeed * 4.1 - u * 4.0) * 0.025 * u * u * uFlutter;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+    // (blown downwind: the tips the most)
+    vec4 wp = modelMatrix * vec4(p, 1.0);
+    wp.xyz += uWind * u * u * (0.8 + 0.2 * sin(uTime * 11.0 + aSeed * 9.0));
+    gl_Position = projectionMatrix * viewMatrix * wp;
   }
 `;
 
@@ -175,7 +185,8 @@ export class PhoenixRenderer {
     root.add(this.group);
     this.birds = [];
     this.keyMeshes = [];
-    this.uniforms = { uTime: { value: 0 }, uHeat: { value: 1 }, uFlutter: { value: 1 } };
+    this.uniforms = { uTime: { value: 0 }, uHeat: { value: 1 }, uFlutter: { value: 1 }, uWind: { value: new THREE.Vector3() } };
+    this._wind = {};
     this.featherMat = new THREE.ShaderMaterial({
       uniforms: this.uniforms,
       vertexShader: FEATHER_VERT,
@@ -317,7 +328,7 @@ export class PhoenixRenderer {
     this.group.add(b.light);
     const tex = glowTexture();
     if (tex) {
-      b.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: new THREE.Color(1.2, 0.9, 0.6) }));
+      b.glow = new THREE.Sprite(adaptFlame(new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, color: new THREE.Color(1.2, 0.9, 0.6) })));
       b.glow.scale.setScalar(2.2);
       b.glow.renderOrder = 1;
       this.group.add(b.glow);
@@ -360,8 +371,9 @@ export class PhoenixRenderer {
     return g;
   }
 
-  update(world, time, dt = 1 / 60) {
+  update(world, time, dt = 1 / 60, sim = null) {
     const list = world?.phoenixes ?? [];
+    this.sim = sim;
     this.uniforms.uTime.value = time;
     while (this.birds.length < list.length) this.birds.push(this.build());
     this.birds.forEach((b, k) => {
@@ -389,7 +401,15 @@ export class PhoenixRenderer {
     // (the rig's tunables, 1 and 0 in the world: size, wing span, flame intensity; a flame burst, f.flare 0..1)
     const flare = f.flare ?? 0;
     const heat = (f.heat ?? 1) * (1 + 1.2 * flare);
-    this.uniforms.uHeat.value = hurt * (f.state === 'reborn' ? 1.6 : 1) * heat;
+    // the weather on its fire (PLAN3 FK): the rain on it, the wind through its feathers; its heat by the flames' gain
+    const W = this.sim?.weather;
+    const indoor = !!this.sim?.world?.indoor;
+    const rain = indoor ? 0 : Math.min(1, (W?.rain ?? 0) / 2);
+    const wind = W ? windAt(this.sim, f.pos[0], f.pos[1], f.pos[2], this._wind, { gusts: true }) : null;
+    const wk = 0.012 * (f.size ?? 1);
+    this.uniforms.uWind.value.set((wind?.vx ?? 0) * wk, 0.004 * (wind?.speed ?? 0), (wind?.vz ?? 0) * wk);
+    this.uniforms.uHeat.value = hurt * (f.state === 'reborn' ? 1.6 : 1) * heat * (1 - 0.35 * rain) * Math.max(0.55, FLAME_GAIN.k);
+    if (rain > 0.05 && this.flames && Math.random() < rain * dt * 20) this.flames.spawn(f.pos[0] + (Math.random() - 0.5) * 0.4, f.pos[1] + 0.2, f.pos[2] + (Math.random() - 0.5) * 0.4, 0, 0.6 + Math.random() * 0.4, 0, 1.0, 0.02, 1, 1);
     // the wings: spread and beating, or folded along the back
     const s = f.wing ?? 0;
     const ph = f.flap ?? 0;
@@ -423,7 +443,7 @@ export class PhoenixRenderer {
       b.head.rotation.x = lerp(b.head.rotation.x, 0, Math.min(1, dt * 2));
     }
     b.lower.rotation.x = Math.PI / 2 - 0.1 + ((f.callT ?? 0) > 0 ? 0.5 : 0); // the beak opens to call
-    this.uniforms.uFlutter.value = (0.6 + 0.6 * s) * (1 + flare);
+    this.uniforms.uFlutter.value = (0.6 + 0.6 * s) * (1 + flare) * (1 + 0.05 * Math.min(20, wind?.speed ?? 0) + 0.8 * rain);
     // its light: flickering, brighter as it flies; low and red from the ash
     const flick = 0.85 + 0.15 * Math.sin(time * 17) * Math.sin(time * 9.3 + 1);
     const L = b.light;

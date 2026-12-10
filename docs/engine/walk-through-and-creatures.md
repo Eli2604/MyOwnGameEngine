@@ -917,6 +917,61 @@ how do I feel. It asks the one clock (`sim/clock.js timeOf`) and the one season 
   (noctule), `swallow`.
 - **Showcases**: `?project=wolfValley` (the clock at 120×, late September at dusk) and `?project=petYard`.
 
+### Feathers (PLAN3 FK)
+
+The birds of `render/animals.js` (songbirds, the starling, crows, gulls, pigeons, the buzzard and the golden eagle,
+the tawny owl, the swallow, chickens) wear their feathers by one ladder a bird, `render/feathers.js`, over the
+bird's own build (its bones: the shoulders, the hands, the tail, the body). Nothing is a system of its own: the
+tiers are one table (render/quality.js `TIER_SECTIONS.feathers`), the weather is the shared one on the creature
+(`a.wx`, sim/bodyWeather.js), the wind is sim/wind.js `windAt`, the cold is `chillOf`, culling is
+render/culling.js `cullDynamic`.
+
+- **The ladder** (`featherRung(d, L, T)`, by the distance × √ the bird's length, so a songbird's cards start
+  nearer than an eagle's): close, within `cards` m (34 / 24 / 15 / 8 / 0 for a 1 m bird, ultra … lowest), the
+  nearest `birds` (24 / 12 / 6 / 2 / 0: `pickCardBirds`) get **feather cards**; mid, within `shade` m
+  (110 / 80 / 50 / 25 / 0), the wing's panel and the body keep their painted feathers (render/animals.js
+  `featherMaterial`) with the bird's state on them (`uFx`: wet darker and glossy with clumped streaks, fluffed
+  softer, ruffled mottled); far, as they always were (`animalLod`: no eyes or toes, no shadow).
+- **The cards** (`featherLayout`, `FeatherRenderer`): on each wing the primaries (10; 9 on the small birds)
+  fanned from the wrist out to the tip, the outer ones notched (the emargination: an eagle's and a buzzard's
+  fingers), the primary coverts; the secondaries (9–14) along the arm and a row of greater coverts over their
+  roots; the tertials at the shoulder; the tail's feathers (12–14) fanned by its spread (`tail.scale.x`: wide
+  as it lands or soars), a swallow's fork and a cock's sickles (`B.fork`); the contour feathers in overlapping
+  rows over the egg of the body (`contour`: 1 / 1 / 0.6 / 0.3 of them by the tier) and the down under them,
+  shown where they lift. Each card hangs on its bone, so the flight feathers spread and fold with the wingbeat
+  (the arm's and hand's own scale on the upstroke), and folded they turn to lie along the wing as it lies along
+  the back, stacked. A card's matrix in its bone's frame is kept while the fold, the spread, the scales and the
+  state stay (in 1/40 steps): a frame is one product a card. The wing's panel gives up its flight feathers and the
+  tail to the cards (`uFx.x`) and keeps its lesser coverts. One instanced draw (24 triangles a card, ~150–250
+  a bird), double-sided, its outline cut in the fragment (a flight feather's narrow leading vane and rounded tip,
+  a contour feather's fan, a puff of down), the barbs and the shaft, the tip, bars, a pale fringe or a spot, a
+  crow's and a starling's sheen by the view.
+- **The state** (`featherStep`, pure; `F.feather`): ruffled by the wind where it stands (lifting them on the
+  ground, laid flat by the airflow in flight), kicked by force: a landing (from the air to the ground), a hit
+  (`a.hurtT`), a gust (the wind rising faster than 2.5 m/s a second), the shake; preening holds them ruffled.
+  Wet from the shared weather (`a.wx.wet`): darker, shining, the barbs stuck into strands (gaps cut between them),
+  drooping. Fluffed up in the cold (`chillOf` from ~6 °C warmer than a man feels it, less in flight), more
+  asleep (`a.asleep`), sleeked at once when alarmed; the body rounder by it. `FEATHER_FX` holds the numbers.
+- **Plumage** (`plumageOf(species, coat, coat's colours, { male, winter })`, `cardColours`): by the coat
+  (render/animals.js COATS) and what the feathers wear on it: a crow's gloss, a gull's black wing tips with white
+  spots, a pigeon's black bars, the golden eagle's golden nape and pale fringes, the buzzard's and the owl's barred
+  flight feathers, a robin's, a great tit's (white wing bar and outer tail), a chaffinch's; by sex (`maleOf`:
+  `a.male`, else by its seed): the hen chaffinch dull olive and buff, a female swallow's shorter streamers, a
+  cock's gold hackles and green-black sickles; the winter by the season's coat (`CREATURE_WX.z` when it is
+  built): a starling's white-spotted dress, a gull's streaked head.
+- **Poultry** (models/animal.js `chicken`: hens and a cock, the first of a flock `male` and in his own coat):
+  `grounded`: at a fright or a man close they run off (sim/animals.js), wings half open and flapping
+  (render/animals.js), never flying off; a comb and wattles (his bigger); they roost at night
+  (sim/animalLife.js `RHYTHMS.chicken`).
+- **Perched** (Animal › Perched): a bird set on a rock, a post or a stump stays there preening and looking round
+  until something frightens it; a soaring bird set down (`aloft: 'no'`) rests a minute or two before it goes up.
+- **The phoenix** (render/phoenix.js): its flame feathers' heat and its glow by the flames' gain against the
+  scene's light (render/flameLook.js `FLAME_GAIN`, `adaptFlame`), blown downwind and fluttering faster in a
+  gust (`windAt`), guttering in rain with steam off its back. `phoenixPerch` (models/phoenixPerch.js): a tame one
+  on a stone pillar (ai/phoenix.js `f.tame`: no gate, it stays).
+- **Show it**: `?project=aviary` (*The aviary*). Debug: `fire.view.animals.featherStats` ({ birds, cards,
+  shaded, ms }).
+
 ### Dolphins and whales
 
 Part of the sea life ([Sea life](weather-sky-water.md#sea-life): models/seaLife.js `dolphins`,

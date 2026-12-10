@@ -8,6 +8,8 @@ import { GROOM_VERT_DECL, GROOM_FRAG_DECL, groomVertex, GROOM_PROJECT, groomStra
 import { patchShader } from './shaderPatch.js';
 import { setFurMood } from './furGroom.js';
 import { cullStatic, cullDynamic, occludee } from './culling.js';
+import { FeatherRenderer, plumageOf, maleOf } from './feathers.js';
+import { CREATURE_WX } from './furShade.js';
 
 /**
  * Animals drawn (models/animal.js; sim/animals.js w.animals), in fur as the working dog is
@@ -404,7 +406,7 @@ export function buildAnimal(species = 'cat', coat, size = 1, a = {}) {
   if (S.kind === 'ungulate' || S.kind === 'fox') return buildBeast(species, coat, size, a);
   if (S.kind === 'mouse') return buildMouse(coat, size);
   if (S.kind === 'snake') return buildSnake(species, coat, size);
-  if (S.kind === 'bird') return buildBird(species, coat, size);
+  if (S.kind === 'bird') return buildBird(species, coat, size, a);
   return S.kind === 'feline' ? buildFeline(SPECIES[species] ? species : 'cat', coat, size) : buildSmall(species, coat, size);
 }
 /** Beyond how far (m) from the camera each kind is not drawn at all (× the square root of its size). */
@@ -1222,6 +1224,8 @@ function featherMaterial(pl, part, { L = 0.4, span0 = 0, spanK = 1, fold = 0 } =
     uSpan0: { value: span0 },
     uSpanK: { value: spanK },
     uFold: { value: fold },
+    // (its state, render/feathers.js: x its flight feathers and tail drawn as cards, y wet, z fluffed, w ruffled)
+    uFx: { value: new THREE.Vector4() },
   };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: pl.pattern === 10 ? 0.5 : 0.85, side: merged || (part >= 1 && part <= 3) ? THREE.DoubleSide : THREE.FrontSide });
   m.userData.U = U;
@@ -1235,6 +1239,7 @@ function featherMaterial(pl, part, { L = 0.4, span0 = 0, spanK = 1, fold = 0 } =
       .replace('#include <common>', `#include <common>
 uniform vec3 uBase, uStripe, uBelly, uMane;
 uniform float uPattern, uL, uFold;
+uniform vec4 uFx;
 ${merged ? 'varying vec4 vFeat;' : PER_PART}
 varying vec2 vFU;
 varying vec3 vFP;
@@ -1256,6 +1261,8 @@ float fh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
     // the flight feathers' tips, rounded; the hand's outer ones notched apart (its fingers)
     float notch = (uPart > 1.5 && u > 0.78 && uPattern != 12.0) ? 0.3 : 0.045;
     if (v > covert && v > 1.0 - notch * (2.0 * f - 1.0) * (2.0 * f - 1.0)) discard;
+    // (its flight feathers drawn as cards close up: render/feathers.js)
+    if (uFx.x > 0.5 && v > covert + 0.04) discard;
     if (v < covert) {
       // the coverts: rows of small feathers, each row half a feather on
       float rv = v / covert * 3.0;
@@ -1284,7 +1291,7 @@ float fh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
       if (uPart > 1.5) c = mix(c * 0.78, uStripe, smoothstep(0.75, 0.92, v) * (top ? 0.9 : 0.5));
     } else {
       // a buzzard: brown above, its feathers edged paler; below pale, the dark wrist, the barred flight feathers, the dark trailing edge
-      if (top) c = uBase * (0.9 + 0.25 * fh2(floor(vec2(vFU.x * nF * 2.0, v * 6.0))));
+      if (top) c = uBase * (0.9 + 0.25 * (1.0 - 0.7 * uFx.x) * fh2(floor(vec2(vFU.x * nF * 2.0, v * 6.0))));
       else {
         c = uMane;
         float wrist = smoothstep(0.1, 0.03, length(vec2(u - 0.43, (v - 0.22) * 0.6)));
@@ -1297,6 +1304,7 @@ float fh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
   } else if (uPart > 2.5 && uPart < 3.5) {
     // the tail: a fan of feathers, their tips rounded
     float f = fract(vFU.x * 12.0);
+    if (uFx.x > 0.5) discard;
     if (vFU.y > 1.0 - 0.06 * (2.0 * f - 1.0) * (2.0 * f - 1.0)) discard;
     shade = 0.82 + 0.18 * smoothstep(0.0, 0.15, f) * smoothstep(1.0, 0.85, f);
     if (uPattern < 10.5) c = uBase;
@@ -1325,10 +1333,17 @@ float fh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
       c = mix(c, uMane, smoothstep(0.03, 0.0, abs(P.z - 0.1)) * under);
     }
   }
-  diffuseColor.rgb = c * shade;
-}`);
+  // its state (render/feathers.js): ruffled, the feathers lifted here and there; fluffed, softer; wet, the barbs
+  // clumped into dark strands
+  shade *= 1.0 - 0.16 * uFx.w * fh2(floor(vFP.xz / uL * 45.0 + vFP.y / uL * 20.0));
+  shade = mix(shade, 1.0, 0.5 * uFx.z);
+  shade *= 1.0 - 0.3 * uFx.y * step(0.55, fract(vFU.x * 31.0 + vFP.y / uL * 17.0 + fh2(floor(vFP.xz / uL * 22.0))));
+  diffuseColor.rgb = c * shade * (1.0 - 0.38 * uFx.y);
+}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+roughnessFactor = mix(roughnessFactor, 0.3, uFx.y);`);
   });
-  m.customProgramCacheKey = () => (merged ? 'animal-feather-merged-v1' : 'animal-feather-v1');
+  m.customProgramCacheKey = () => (merged ? 'animal-feather-merged-v2' : 'animal-feather-v2');
   return m;
 }
 
@@ -1369,7 +1384,9 @@ const BUILDS = {
   // a bat's broad wings and no tail to speak of; a swallow's long pointed wings and forked tail)
   owl: { arm: 0.44, hand: 0.4, tipK: 0.5, tail: 0.24, tailW: 0.2, beak: 0.04, beakR: 0.02, hook: 0.9, legs: 0.15, head: 0.1, stand: -0.75, fold: [-0.2, 1.3, 0.3] },
   bat: { arm: 0.9, hand: 0.95, tipK: 0.3, tail: 0.12, tailW: 0.2, beak: 0.02, beakR: 0.02, hook: 0, legs: 0.06, head: 0.09, stand: -0.2, fold: [-0.9, 1.4, 0.5] },
-  swallow: { arm: 0.42, hand: 0.5, tipK: 0.95, tail: 0.5, tailW: 0.14, beak: 0.03, beakR: 0.01, hook: 0, legs: 0.07, head: 0.06, stand: -0.2, fold: [-0.5, 1.3, 0.3] },
+  swallow: { arm: 0.42, hand: 0.5, tipK: 0.95, tail: 0.5, tailW: 0.14, beak: 0.03, beakR: 0.01, hook: 0, legs: 0.07, head: 0.06, stand: -0.2, fold: [-0.5, 1.3, 0.3], fork: 0.9 },
+  // (poultry, PLAN3 FK: short round wings, the tail held up, a comb and wattles; a cock's sickles: fork)
+  chicken: { arm: 0.36, hand: 0.3, tipK: 0.35, tail: 0.3, tailW: 0.16, beak: 0.05, beakR: 0.02, hook: 0.2, legs: 0.2, head: 0.07, stand: -0.15, fold: [-0.3, 1.3, 0.3], tailUp: 0.9, comb: true },
 };
 
 /**
@@ -1377,10 +1394,14 @@ const BUILDS = {
  * the wings each an arm and a hand (two panels in a chain from the shoulder: they beat, glide, fold
  * along its back), two legs with their toes.
  */
-function buildBird(sp, coatName, size) {
+function buildBird(sp, coatName, size, a = null) {
   const S = SPECIES[sp];
-  const pl = COATS[coatName] ?? COATS[S.coats[0]];
-  const B = BUILDS[sp] ?? BUILDS.crow;
+  coatName = COATS[coatName] ? coatName : S.coats[0];
+  // (its plumage by its sex and the season: render/feathers.js plumageOf; a cock's fork its sickles)
+  const plumage = plumageOf(sp, coatName, COATS[coatName], { male: maleOf(a), winter: a?.winter ?? CREATURE_WX.value.z });
+  const pl = plumage;
+  const B0 = BUILDS[sp] ?? BUILDS.crow;
+  const B = plumage.feathers.streamers && B0.fork !== undefined ? { ...B0, fork: B0.fork * plumage.feathers.streamers } : plumage.feathers.streamers ? { ...B0, fork: plumage.feathers.streamers } : B0;
   const L = S.length * size;
   const half = (S.span * size) / 2 - 0.08 * L;
   const root = new THREE.Group();
@@ -1427,6 +1448,21 @@ function buildBird(sp, coatName, size) {
     }
   }
   head.add(beak);
+  // (poultry: a comb on the crown and wattles under the beak, a cock's bigger)
+  if (B.comb) {
+    const red = new THREE.MeshStandardMaterial({ color: 0x9a1208, roughness: 0.55 });
+    const big = plumage.male ? 1.6 : 0.8;
+    for (let k = 0; k < 5; k++) {
+      const c = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.22 * big, 6, 5).scale(0.45, 1.1, 0.8), red);
+      c.position.set(0, hr * (0.85 + 0.1 * big * Math.sin((k / 4) * Math.PI)), hr * (0.55 - 0.28 * k));
+      head.add(c);
+    }
+    for (const x of [-1, 1]) {
+      const wt = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.18 * big, 6, 5).scale(0.5, 1.4, 0.8), red);
+      wt.position.set(x * hr * 0.12, -hr * 0.55, hr * 1.05);
+      head.add(wt);
+    }
+  }
   const details = []; // (the small parts: not drawn farther off)
   const em = eyeMat(new THREE.Color(...pl.eye));
   for (const x of [-1, 1]) {
@@ -1502,7 +1538,7 @@ function buildBird(sp, coatName, size) {
     }
     legs.push({ hip, foot });
   }
-  return { kind: 'bird', species: sp, root, body, neck, head, tail, tailM, wings, legs, details, L, B, phase: 0, rest: { bodyY } };
+  return { kind: 'bird', species: sp, coat: coatName, pl: COATS[coatName], plumage, half, bodyM, root, body, neck, head, tail, tailM, wings, legs, details, L, B, phase: 0, rest: { bodyY } };
 }
 
 /** Pose a bird: on the ground (standing, walking, hopping, pecking, preening, alert, wings folded) or in the air (its wingbeat, gliding, soaring, landing). */
@@ -1556,7 +1592,7 @@ function poseBird(F, a, t, dt) {
     // on the ground (on its perch): upright by its build, the wings folded along its back
     body.rotation.x = B.stand;
     head.rotation.x = -B.stand * 0.9;
-    tail.rotation.x = -B.stand * 0.4 + 0.15;
+    tail.rotation.x = -B.stand * 0.4 + 0.15 - (B.tailUp ?? 0);
     for (const l of legs) l.hip.rotation.x = -B.stand;
     const v = a.speed ?? 0;
     const gait = gaitOf(a.species, v);
@@ -1616,6 +1652,18 @@ function poseBird(F, a, t, dt) {
       w.hand.rotation.set(0, s * 0.12, s * 0.05);
       for (const m of w.mats) m.userData.U.uFold.value = 1;
     }
+  // poultry running: the wings half open, flapping (PLAN3 FK)
+  const Sp = SPECIES[a.species];
+  if (!air && Sp?.grounded && (a.speed ?? 0) > Sp.gaits.trot)
+    for (const w of wings) {
+      const s = w.sgn, fl = Math.sin(t * 17 + (a.seed ?? 0) * 5);
+      w.shoulder.rotation.set(0.15, s * 0.35, s * (0.35 + 0.55 * fl));
+      w.arm.scale.set(0.9, 1, 1);
+      w.handM.scale.z = 1;
+      w.hand.position.x = s * w.aLen * 0.9;
+      w.hand.rotation.set(0, s * 0.35, s * 0.3 * Math.sin(t * 17 - 0.7));
+      for (const m of w.mats) m.userData.U.uFold.value = 0;
+    }
 }
 
 export class AnimalRenderer {
@@ -1625,13 +1673,19 @@ export class AnimalRenderer {
     parent.add(this.group);
     this.parent = this.group;
     this.figs = new Map();
+    // the birds' feathers close up by the tier (render/feathers.js; PLAN3 FK)
+    this.feathers = new FeatherRenderer(this.group);
+  }
+  /** The tier's feathers (render/quality.js TIER_SECTIONS.feathers). */
+  setTier(name) {
+    this.feathers?.setTier(name);
   }
   /**
    * eye: the camera (in the world's frame). Far off they are drawn cheaply: built only once they
    * come within sight, their fur in fewer shells, no shadows; beyond HIDE_AT (by their kind) not
    * at all; a mouse in its nest neither.
    */
-  update(world, time, dt, eye = null) {
+  update(world, time, dt, eye = null, sim = null) {
     const A = world?.animals ?? [];
     const seen = new Set();
     for (const a of A) {
@@ -1695,6 +1749,8 @@ export class AnimalRenderer {
       // (hidden behind the world: its fur is not seen, its shadow has none: not moved)
       if (F.groomed !== undefined && !F.root.userData.occluded) updateCreatureFur(F, dt, a.wx);
     }
+    // the feathers: cards on the nearest birds, the shading's state on the others near (render/feathers.js)
+    if (this.feathers) this.featherStats = this.feathers.update(world, this.figs, eye, dt, time, sim);
     for (const [a, F] of this.figs)
       if (!seen.has(a)) {
         this.parent.remove(F.root);
