@@ -2251,6 +2251,81 @@ vegetation is scattered with the areas' (models/voxelizer.js expandVegetation), 
 replacing the areas' there. A terrain made larger keeps its strokes in their place. In Edit world a
 selected terrain's properties have **⛰ Open in Terrain mode**.
 
+## The AI assistant (🤖 Assistant: Ollama and MCP; PLAN3 FM)
+
+Ask a model about what is marked in the editor ("what is this?", "paint this wall as brick", "place a
+broadleaf forest at 20, 30", "make a clip of him climbing", "make it rain at dusk") and let it act through
+the editor's own commands. Every change is a **preview** first (a cyan ghost in the view, red for what
+would go, and a card with what would change); applied, it is **one undo step** (Ctrl+Z, or the `undo` tool).
+Nothing leaves the machine: the pane talks to Ollama on 127.0.0.1, the MCP bridge listens on 127.0.0.1 only.
+
+```
+  Ollama (127.0.0.1:11434) ◀─ /api/chat, tools ─▶ 🤖 Assistant pane ─┐
+                                                                     ├─▶ AssistantApi ─▶ the editor's commands
+  Claude Code / Claude Desktop / an Ollama MCP client                │   (assistantApi.js)  (snapshot, rebuild, undo,
+     │ MCP, JSON-RPC over stdio                                      │                       the Terrain strokes, the
+     ▼                                                               │                       libraries, the film script)
+  scripts/mcp-server.mjs ── 127.0.0.1:5245, token ── SSE + POST ─────┘
+```
+
+**The pieces**
+
+- `src/editor/assistantTools.js`: the one table of tools (name, title, description, JSON schema, kind:
+  `read`, `view` or `edit`), as data, shared by the page, the Ollama pane and the bridge (`mcpTools`,
+  `ollamaTools`, `checkArgs`).
+- `src/editor/assistantApi.js` `AssistantApi`: the tools done in the page. An edit plans its change on a copy
+  of what it changes (the scene as undo keeps it, the agents' or clips' library) for the preview (`changes`:
+  the fields before and after; `ghost`); applied, the same plan runs on the real thing between the editor's
+  `snapshot()` and its `rebuild()` (a library: an undo entry of its own, `Editor.pushUndo({ undo, redo })`).
+  `api.call(name, args, { source })` → the result, or `{ error }` (arguments checked against the schema).
+- `src/editor/assistantPane.js`: the pane (🤖 Assistant in the top bar, `editor.openAssistant()`); the chat,
+  each tool call, the preview cards with Apply / Discard; the bridge's port and token, Connect.
+- `src/editor/assistantOllama.js`: Ollama's `/api/tags` and the tool loop on `/api/chat` (`chatLoop`), the
+  system prompt with the selection; a base that is not this machine is refused.
+- `src/editor/assistantBridge.js` and `scripts/mcp-server.mjs`: the MCP server (stdio, newline-delimited
+  JSON-RPC 2.0: `initialize`, `tools/list`, `tools/call`, `resources/list`, `resources/templates/list`,
+  `resources/read`, `ping`; protocol 2025-11-25 … 2024-11-05) and its bridge to the page: the page opens
+  `GET /page/events?token=…` (server-sent events: the requests) and answers on `POST /page/reply`
+  (`X-Engine-Token`). The token is random (or `--token`, `ENGINE_MCP_TOKEN`); a request without it, from
+  another host name (DNS rebinding) or another site's origin is refused; the server binds 127.0.0.1 only.
+
+**The tools**
+
+| Kind | Tools |
+| --- | --- |
+| read | `getScene`, `getSelection`, `describe` (an object's parameters with their options and ranges), `listObjectTypes`, `listAgents`, `getAgent`, `listMaterials`, `listClips`, `getFilmScript`, `getWeather`, `screenshot` (a JPEG of the view), `help` |
+| view | `select`, `setMode`, `play`, `pause`, `undo`, `redo`, `applyPreview`, `discardPreview` |
+| edit | `placeObject`, `moveObject`, `deleteObject`, `setParams`, `setMaterial`, `paintTerrain` (raise, lower, smooth, flatten, noise, paint, vegetation, erase), `placeForest` (needle, broadleaf, jungle, bamboo: the Plant brush, or a vegetation patch without a terrain), `setWeather`, `setTime`, `setAgentKit`, `setAgentBody`, `setAgentVoice`, `makeClip`, `editFilmScript` |
+
+Object ids are the editor's numbers (depth first, as the outliner lists them); left out, the selection.
+Positions are world metres. An edit without `apply: true` changes nothing; `applyPreview { previewId }`
+or the same call with `apply: true` does it. The bridge adds `bridgeStatus` (connected?, the port and
+token). Resources: `engine://scene`, `engine://selection`, `engine://film-script`, `engine://help`,
+`engine://help/{topic}` (help.html, read by the bridge itself).
+
+**Setting it up**
+
+1. *Ollama*: install it (ollama.com), start it (the app, or `ollama serve`), pull a model that can use
+   tools: `ollama pull qwen2.5` (or `llama3.1`, `mistral-nemo`). Open the editor, 🤖 Assistant: the pane lists
+   the models (⟳ again), pick one, ask. Not running: the pane says so. The editor served from an address that
+   is not localhost or 127.0.0.1: start Ollama with `OLLAMA_ORIGINS` set to it. "Apply the model's changes
+   without asking" gives the model `apply` (and `applyPreview`); off, you apply its previews.
+2. *Claude Code*: `claude mcp add engine -- node <the project>/scripts/mcp-server.mjs` (a port of its own:
+   `-- node … --port 5300`). Start the editor (`node scripts/serve.mjs`), 🤖 Assistant › 🔌 MCP bridge: the port
+   and the token the bridge printed (in `claude mcp` logs, or ask Claude to call `bridgeStatus`), Connect.
+   A fixed token instead: `claude mcp add engine -e ENGINE_MCP_TOKEN=<yours> -- node …`.
+3. *Claude Desktop and other MCP clients*, including those that drive an Ollama model through MCP (ollmcp,
+   Open WebUI through mcpo, …): the same server in their config,
+   `{ "mcpServers": { "engine": { "command": "node", "args": ["<the project>/scripts/mcp-server.mjs"] } } }`.
+4. "Confirm each change" (the bridge's section) makes an edit a client asks to apply at once wait for your
+   Apply in the pane.
+
+Room left for TODO 43 (annotations: notes pinned in the world read as context, a `read` and an `edit` tool on
+the scene's notes) and TODO 49 (models from text or photos: `edit` tools on the model library, reviewed step by
+step as previews are). Not done: rigging a model ("rig this" can set an agent's kit, body and voice and select
+him in the Rig; the Rig's skeleton fitting is not a tool), keying a clip's poses (makeClip makes its copy or a
+blank clip to key in the Rig), the camera moved by the model, streaming replies.
+
 ## Known limits
 
 What the editor, the films and the game layer do not do yet (moved from docs/TODO.md on 2026-11-28;

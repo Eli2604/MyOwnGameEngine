@@ -228,13 +228,17 @@ export class AssistantApi {
     this.o.ghost?.clear?.();
     if (this.ghostObj) this.ghostObj.visible = false;
   }
-  /** The ground's top at a point of the world (m), from the world as built. */
+  /**
+   * The ground at a point of the world (m), from the world as built: the first air over solid from
+   * the bottom up (where an object without a height stands: on the ground, not on a roof over it).
+   */
   groundY(x, z) {
     const w = this.ed.ctx?.sim?.world;
-    if (!w?.colTop) return 0;
+    if (!w?.mat || !w.idx) return 0;
     const cx = Math.floor(x / w.h), cz = Math.floor(z / w.h);
     if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return 0;
-    return (w.colTop[cx + w.nx * cz] + 1) * w.h;
+    for (let y = 1; y < w.ny; y++) if (!w.mat[w.idx(cx, y, cz)] && w.mat[w.idx(cx, y - 1, cz)]) return y * w.h;
+    return 0;
   }
 
   // ------------------------------------------------------------------ helpers

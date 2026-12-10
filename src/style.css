@@ -2058,6 +2058,10 @@ body.fileDrop::after {
 #assistantPane[hidden] {
   display: none;
 }
+/* (Edit world's properties beside it, not under it) */
+body.assistantOn :is(#props, .ed-props) {
+  right: 368px;
+}
 #assistantPane .head,
 #assistantPane .row {
   display: flex;
