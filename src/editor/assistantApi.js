@@ -229,7 +229,9 @@ export class AssistantApi {
             const strip = (a) => JSON.stringify({ ...a, body: null });
             const onlyBody = S && was && strip(was) === strip(now);
             const sameSculpt = JSON.stringify(was?.body?.sculpt ?? null) === JSON.stringify(now.body?.sculpt ?? null);
-            if (onlyBody && this.keepSculpt) void 0;
+            // (another agent changed, not the one shown: he is left as he is)
+            if (was && JSON.stringify(was) === JSON.stringify(now)) void 0;
+            else if (onlyBody && this.keepSculpt) void 0;
             else if (onlyBody && sameSculpt) S.setDesign(now.body);
             else {
               S?.close();
