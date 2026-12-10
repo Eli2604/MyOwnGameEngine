@@ -148,7 +148,7 @@
      "seed": 3
     },
     "x": 14,
-    "z": 16
+    "z": 17.5
    },
    {
     "type": "villageProp",
@@ -272,7 +272,7 @@
      "width": 46,
      "depth": 34,
      "trees": "none",
-     "shrubs": 2,
+     "shrubs": 0.5,
      "flowers": 0.3,
      "grassTufts": 1.2,
      "vegSeed": 6

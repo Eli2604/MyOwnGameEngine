@@ -1181,7 +1181,7 @@ export const SCENARIOS = {
       { type: 'deadWood', params: { kind: 'stump', length: 1.3, radius: 0.14, decay: 0.3, seed: 6 }, x: 27.5, z: 21.5, y: 'auto' },
       // the hedge and its songbirds
       { type: 'hedge', params: { kind: 'privet', length: 12, height: 1.5, thickness: 0.9 }, x: 14, z: 14 },
-      { type: 'animal', params: { species: 'songbird', count: 7, range: 6, seed: 3 }, x: 14, z: 16 },
+      { type: 'animal', params: { species: 'songbird', count: 7, range: 6, seed: 3 }, x: 14, z: 17.5 },
       // the yard: a fence round it, the hens and their cock
       { type: 'villageProp', params: { kind: 'fence', length: 12, seed: 2 }, x: 31, z: 9 },
       { type: 'villageProp', params: { kind: 'fence', length: 8, seed: 4 }, x: 37, z: 13, rotation: 90 },
@@ -1196,7 +1196,7 @@ export const SCENARIOS = {
       { type: 'animal', params: { species: 'starling', count: 24, aloft: 'yes', range: 20, seed: 9 }, x: 30, z: 30 },
       // the phoenix on its pillar
       { type: 'phoenixPerch', params: { height: 1.3, facing: 220 }, x: 18.5, z: 18, y: 'auto' },
-      { type: 'vegetation', params: { shape: 'rectangle', width: 46, depth: 34, trees: 'none', shrubs: 2, flowers: 0.3, grassTufts: 1.2, vegSeed: 6 }, x: 24, z: 18 },
+      { type: 'vegetation', params: { shape: 'rectangle', width: 46, depth: 34, trees: 'none', shrubs: 0.5, flowers: 0.3, grassTufts: 1.2, vegSeed: 6 }, x: 24, z: 18 },
     ],
   },
   oldWood: {

@@ -248,9 +248,9 @@ export function featherLayout(sp, B, L, half, contour = 1) {
       // (to the panel's trailing outline, about)
       const reach = Math.max(0.3 * handC, (root - zt) / Math.max(0.35, Math.cos(ang)) + 0.06 * handC);
       const len = Math.min(reach, handC * (1.05 - 0.35 * tip * k * k)) * (1 + 0.15 * k * (1 - tip));
-      cards.push({ kind: KIND.primary, bone: 'hand', sgn, x: sgn * u * hLen, y: 0.0015 * L * (n.p - i), z: root, yaw: -sgn * ang, yawFold: -sgn * 0.03 * k, pitch: 0.02, len, wid: Math.max(0.05 * handC, (hLen / n.p) * 1.9), k, notch: k > 0.55 ? (k - 0.55) / 0.45 : 0 });
+      cards.push({ kind: KIND.primary, bone: 'hand', sgn, x: sgn * u * hLen, y: 0.0015 * L * (n.p - i), z: root, yaw: -sgn * ang, yawFold: -sgn * (1.42 - 0.06 * k), pitch: 0.02, len, wid: Math.max(0.05 * handC, (hLen / n.p) * 1.9), k, notch: k > 0.55 ? (k - 0.55) / 0.45 : 0 });
       // the primary coverts over them
-      if (i % 2 === 0) cards.push({ kind: KIND.covert, bone: 'hand', sgn, x: sgn * u * hLen, y: 0.006 * L, z: zl + 0.08 * (zt - zl), yaw: -sgn * ang * 0.8, yawFold: 0, pitch: 0.03, len: 0.34 * handC, wid: (hLen / n.p) * 2.6, k });
+      if (i % 2 === 0) cards.push({ kind: KIND.covert, bone: 'hand', sgn, x: sgn * u * hLen, y: 0.006 * L, z: zl + 0.08 * (zt - zl), yaw: -sgn * ang * 0.8, yawFold: -sgn * 1.4, pitch: 0.03, len: 0.34 * handC, wid: (hLen / n.p) * 2.6, k });
     }
     // the secondaries along the arm, pointing back; the tertials at its root over them
     for (let i = 0; i < n.s; i++) {
@@ -258,15 +258,15 @@ export function featherLayout(sp, B, L, half, contour = 1) {
       const u = 0.06 + 0.9 * (1 - k);
       const zl = leadA(u), zt = trailA(u);
       const root = zl + 0.3 * (zt - zl);
-      cards.push({ kind: KIND.secondary, bone: 'arm', sgn, x: sgn * u * aLen, y: 0.0012 * L * i, z: root, yaw: -sgn * 0.04 * (1 - k), yawFold: sgn * 0.02, pitch: 0.02, len: (root - zt) * 1.06 + 0.03 * armC, wid: (aLen / n.s) * 2.2, k });
+      cards.push({ kind: KIND.secondary, bone: 'arm', sgn, x: sgn * u * aLen, y: 0.0012 * L * i, z: root, yaw: -sgn * 0.04 * (1 - k), yawFold: -sgn * (1.38 + 0.04 * k), pitch: 0.02, len: (root - zt) * 1.06 + 0.03 * armC, wid: (aLen / n.s) * 2.2, k });
       // the greater coverts: a row over their roots
-      cards.push({ kind: KIND.covert, bone: 'arm', sgn, x: sgn * u * aLen, y: 0.006 * L, z: zl + 0.1 * (zt - zl), yaw: -sgn * 0.04, yawFold: 0, pitch: 0.03, len: 0.34 * armC, wid: (aLen / n.s) * 2.4, k });
+      cards.push({ kind: KIND.covert, bone: 'arm', sgn, x: sgn * u * aLen, y: 0.006 * L, z: zl + 0.1 * (zt - zl), yaw: -sgn * 0.04, yawFold: -sgn * 1.4, pitch: 0.03, len: 0.34 * armC, wid: (aLen / n.s) * 2.4, k });
     }
     for (let i = 0; i < n.t; i++) {
       const k = i / Math.max(1, n.t - 1);
       const u = 0.02 + 0.1 * k;
       const zl = leadA(u), zt = trailA(u);
-      cards.push({ kind: KIND.tertial, bone: 'arm', sgn, x: sgn * u * aLen, y: 0.008 * L - 0.001 * L * i, z: zl + 0.25 * (zt - zl), yaw: sgn * (0.12 + 0.08 * k), yawFold: sgn * 0.05, pitch: 0.03, len: armC * (0.85 - 0.1 * k), wid: armC * 0.26, k });
+      cards.push({ kind: KIND.tertial, bone: 'arm', sgn, x: sgn * u * aLen, y: 0.008 * L - 0.001 * L * i, z: zl + 0.25 * (zt - zl), yaw: sgn * (0.12 + 0.08 * k), yawFold: -sgn * 1.3, pitch: 0.03, len: armC * (0.85 - 0.1 * k), wid: armC * 0.26, k });
     }
   }
   // the tail: a fan of feathers from the rump (its spread: the tail's scale across)
@@ -332,7 +332,7 @@ export function cardColours(pl, card) {
       const up = card.up ?? 0, front = card.front ?? 0;
       let c = mixC(front > 0.2 ? P.breast : P.under, P.back, clamp01((up + 0.15) / 0.6));
       if (front > 0.6) c = mixC(c, up > 0 ? P.nape : P.throat, clamp01((front - 0.6) / 0.25));
-      if (card.kind === KIND.down) c = mixC(c, C(0.6, 0.58, 0.55), 0.5);
+      if (card.kind === KIND.down) c = mixC(c, C(0.45, 0.43, 0.4), 0.3);
       const spot = P.spots > 0 && card.kind === KIND.contour;
       return { top: c, under: mulC(c, 0.8), tip: spot ? P.spotC : mulC(c, 0.85), bars: P.bars && up < 0 ? Math.round(P.bars * 0.5) : 0, barC: P.barC, mode: spot ? 2 : P.fringe ? 1 : 0, gloss: P.gloss * (card.kind === KIND.down ? 0 : 1), tipAt: 0.75, spotC: P.spotC, fringeC: P.fringeC };
     }
@@ -440,11 +440,11 @@ float fWet = vState.x;
   if (mode > 1.5) c = mix(c, vTip.rgb, smoothstep(0.22, 0.12, length(vec2(an * 0.6, s - 0.8))));
   // the shaft, paler; the barbs; the down at a contour feather's root, greyer
   float shaft = smoothstep(0.07, 0.0, abs(a)) * step(0.02, s);
-  c = mix(c, c * 1.5 + 0.03, shaft * (kind < 5.5 ? 0.5 : 0.2));
+  c = mix(c, c * 1.25 + 0.01, shaft * (kind < 5.5 ? 0.35 : 0.15));
   if (kind > 4.5 && kind < 5.5) c = mix(c, vec3(0.5, 0.48, 0.45) * 0.5 + c * 0.5, smoothstep(0.35, 0.0, s) * 0.6);
   c *= barb;
   // wet: darker
-  c *= 1.0 - 0.42 * fWet;
+  c *= 1.0 - 0.5 * fWet;
   // a crow's, a starling's sheen: blue to purple to green by how the light falls (the barbules)
   if (gloss > 0.05) {
     vec3 V = normalize(vViewPosition);
@@ -464,6 +464,7 @@ const PER = 260; // cards a bird at most (a big one at the full contour)
 const _m = new THREE.Matrix4(), _f = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
 const _p = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3(), _a = new THREE.Vector3(), _z = new THREE.Vector3(), _b = new THREE.Matrix4();
 const _wind = {};
+const _x1 = new THREE.Vector3(1, 0, 0);
 
 /**
  * The feathers drawn: the pool of cards (one instanced draw) and the panel's state (uFx) on each bird
@@ -586,10 +587,11 @@ export class FeatherRenderer {
       F.root.updateMatrixWorld(true);
       const cards = F.featherCards.cards;
       const st = F.feather;
+      const fr = this.frames(F);
       for (let i = 0; i < PER; i++) {
         const o = slot * PER + i;
         const c = cards[i];
-        if (!c || !this.cardMatrix(F, c, st, _m)) {
+        if (!c || !this.cardMatrix(F, c, st, _m, fr)) {
           _m.makeScale(0, 0, 0);
         }
         _m.toArray(M, o * 16);
@@ -627,54 +629,86 @@ export class FeatherRenderer {
     if (F.bodyM) F.bodyM.scale.setScalar(1 + 0.14 * (rung < 2 && st ? st.fluff : 0));
   }
 
-  /** A card's matrix in the world now (its bone's frame, the fold, the spread, the lift), into out; false: not drawn. */
-  cardMatrix(F, c, st, out) {
+  /**
+   * A card's matrix in the world now (its bone's frame, the fold, the spread, the lift), into out; false: not
+   * drawn. Its matrix in its bone's frame is kept (c.lm) while what shapes it (the fold, the spread, the arm's
+   * and hand's scale, the fluff, the ruffle, the wet: a key in steps of 1/40) stays: a frame is then one product.
+   */
+  cardMatrix(F, c, st, out, frames = null) {
+    const fr = frames ?? this.frames(F);
+    const fold = st.fold;
+    const q40 = (x) => Math.round(x * 40);
+    let frame, key;
+    const w = c.bone === 'arm' || c.bone === 'hand' ? F.wings[c.sgn > 0 ? 0 : 1] : null;
+    if (c.bone === 'arm') (frame = fr.shoulder[c.sgn > 0 ? 0 : 1]), (key = q40(fold) + 64 * q40(w.arm.scale.x) + 4096 * q40(w.arm.scale.z));
+    else if (c.bone === 'hand') (frame = fr.hand[c.sgn > 0 ? 0 : 1]), (key = q40(fold) + 64 * q40(w.handM.scale.z));
+    else if (c.bone === 'tail') (frame = fr.tail), (key = q40(fold) + 64 * q40(F.tail.scale.x));
+    else (frame = fr.body), (key = q40(st.fluff) + 64 * q40(st.ruffle) + 4096 * q40(st.wet));
+    if (!frame) return false;
+    if (c.lk !== key) {
+      c.lk = key;
+      c.show = this.localMatrix(F, c, st, (c.lm ??= new THREE.Matrix4()), w);
+    }
+    if (!c.show) return false;
+    out.multiplyMatrices(frame, c.lm);
+    return true;
+  }
+
+  /** The frames of a bird's bones in the world now: its shoulders, its hands, the tail (unscaled), the body. */
+  frames(F) {
+    const f = (F.featherFrames ??= { shoulder: [new THREE.Matrix4(), new THREE.Matrix4()], hand: [new THREE.Matrix4(), new THREE.Matrix4()], tail: new THREE.Matrix4(), body: new THREE.Matrix4() });
+    F.wings.forEach((w, k) => {
+      f.shoulder[k].copy(w.shoulder.matrixWorld);
+      f.hand[k].copy(w.hand.matrixWorld);
+    });
+    _b.compose(F.tail.position, F.tail.quaternion, _s.set(1, 1, 1));
+    f.tail.multiplyMatrices(F.body.matrixWorld, _b);
+    f.body.copy(F.body.matrixWorld);
+    return f;
+  }
+
+  /** A card's matrix in its bone's frame (see cardMatrix); false: not drawn now. */
+  localMatrix(F, c, st, out, w) {
     const fold = st.fold;
     if (c.bone === 'arm' || c.bone === 'hand') {
-      const w = F.wings[c.sgn > 0 ? 0 : 1];
-      if (!w) return false;
-      if (c.bone === 'arm') {
-        _f.copy(w.shoulder.matrixWorld);
-        _p.set(c.x * w.arm.scale.x, c.y, c.z * w.arm.scale.z);
-      } else {
-        _f.copy(w.hand.matrixWorld);
-        _p.set(c.x, c.y, c.z * w.handM.scale.z);
-      }
-      // (in flight the primaries part on the upstroke: the fingers)
+      // folded, the flight feathers turn to lie along the wing as it lies along the back (its span
+      // points back then), their roots drawn together, the primaries stacked under the tertials
+      if (c.bone === 'arm') _p.set(c.x * w.arm.scale.x, c.y, c.z * w.arm.scale.z);
+      else _p.set(c.x * (1 - 0.8 * fold), c.y, c.z * w.handM.scale.z);
       _e.set(c.pitch + (c.kind === KIND.covert ? 0.02 : 0), lerp(c.yaw, c.yawFold, fold), 0, 'YXZ');
       _q.setFromEuler(_e);
-      _s.set(c.wid * (1 - 0.35 * fold * (c.kind === KIND.primary ? 1 : 0)), c.len, c.len);
+      const shorter = c.kind === KIND.primary ? 1 - 0.22 * fold : 1;
+      _s.set(c.wid * (1 - 0.3 * fold), c.len * shorter, c.len * shorter);
     } else if (c.bone === 'tail') {
-      const tl = F.tail;
-      _b.compose(tl.position, tl.quaternion, _s.set(1, 1, 1));
-      _f.multiplyMatrices(F.body.matrixWorld, _b);
-      const spread = tl.scale.x;
+      const spread = F.tail.scale.x;
       _p.set(c.x * spread, c.y, c.z);
       _e.set(c.pitch, c.yaw * spread * (1 - 0.6 * fold), 0, 'YXZ');
       _q.setFromEuler(_e);
       _s.set(c.wid, c.len, c.len);
     } else {
-      // the body: tangent to it, pointing back; lifted by the fluff and the ruffle
-      _f.copy(F.body.matrixWorld);
+      // the body: tangent to it, pointing back; lifted by the fluff and the ruffle (the down under them, seen
+      // when they lift)
       const grow = 1 + 0.14 * st.fluff;
       _p.set(c.x * grow, c.y * grow, c.z * grow);
+      if (!c.q0) {
+        _n.fromArray(c.nrm);
+        _z.set(0, 0, 1).addScaledVector(_n, -_n.z);
+        if (_z.lengthSq() < 1e-6) _z.set(0, 1, 0);
+        _z.normalize();
+        _a.crossVectors(_n, _z).normalize();
+        _b.makeBasis(_a, _n, _z);
+        c.q0 = new THREE.Quaternion().setFromRotationMatrix(_b);
+      }
       _n.fromArray(c.nrm);
-      _z.set(0, 0, 1).addScaledVector(_n, -_n.z).normalize(); // (forward along the surface)
-      if (_z.lengthSq() < 1e-6) _z.set(0, 1, 0);
-      _a.crossVectors(_n, _z).normalize();
-      _b.makeBasis(_a, _n, _z);
-      _q.setFromRotationMatrix(_b);
       const down = c.kind === KIND.down;
       const lift = down ? 0.9 : 0.1 + 0.55 * st.fluff + 0.35 * st.ruffle * (0.5 + 0.5 * Math.sin(c.k * 17 + c.x * 300)) - 0.08 * st.wet;
-      _e.set(lift, 0, 0, 'YXZ');
-      _q.multiply(new THREE.Quaternion().setFromEuler(_e));
-      const show = down ? Math.min(1, 0.25 + st.fluff * 0.9 + st.ruffle * 0.6) * (1 - 0.5 * st.wet) : 1;
-      if (show <= 0.02) return false;
+      _q.setFromAxisAngle(_x1, lift).premultiply(c.q0);
+      const show = down ? Math.min(1, 0.6 * st.ruffle + 0.3 * st.fluff) * (1 - 0.6 * st.wet) : 1;
+      if (show <= 0.05) return false;
       _s.set(c.wid * show, c.len * show, c.len * show);
-      _p.addScaledVector(_n, down ? -0.01 * F.L : 0.004 * F.L);
+      _p.addScaledVector(_n, down ? -0.02 * F.L : 0.004 * F.L);
     }
     out.compose(_p, _q, _s);
-    out.premultiply(_f);
     return true;
   }
 }
