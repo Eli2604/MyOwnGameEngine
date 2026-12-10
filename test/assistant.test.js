@@ -114,7 +114,7 @@ test('read-only tools read the editor and change nothing (the scene, the undo st
   const before = ed.state();
   const libBefore = JSON.stringify([...Array(storage.length ?? 0)]);
   for (const T of TOOLS.filter((t) => t.kind === 'read' && t.name !== 'screenshot')) {
-    const args = T.name === 'getAgent' ? { name: 'Foot soldier' } : T.name === 'help' ? { topic: 'editor-assistant' } : {};
+    const args = T.name === 'getAgent' ? { name: 'Foot soldier' } : T.name === 'help' ? { topic: 'editor-assistant' } : T.name === 'groundAt' ? { points: [[5, 6]] } : {};
     const r = await api.call(T.name, args);
     assert.ok(r && !r.error, `${T.name}: ${r?.error}`);
   }

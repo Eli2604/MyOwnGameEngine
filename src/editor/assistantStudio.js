@@ -69,6 +69,18 @@ export const studioMethods = {
     const C = this.ed.ctx;
     return toSceneFile(C.scene, { weather: C.weather?.(), ...(id ? { id } : {}) });
   },
+  listPeople({ near, radius } = {}) {
+    const w = this.ed.ctx.sim?.world;
+    if (!w) return { people: [], dogs: [], animals: 0, note: 'No world built.' };
+    const pos = (p) => (p ? p.slice(0, 3).map(r2) : null);
+    const ok = (p) => !near || !p || Math.hypot(p[0] - near[0], p[2] - near[1]) <= (radius ?? 15);
+    const people = (w.enemies ?? []).filter((e) => ok(e.p)).map((e) => ({ name: e.name ?? e.id ?? null, ...(e.group ? { group: e.group } : {}), side: e.side ?? null, at: pos(e.p), anim: e.anim ?? null, ...(e.actTask ? { task: e.actTask } : {}), ...(e.dead ? { dead: true } : {}) }));
+    const dogs = (w.dogs ?? []).filter((d) => ok(d.p)).map((d) => ({ name: d.name ?? null, breed: d.breed, ...(d.group ? { group: d.group } : {}), order: d.mode ?? null, at: pos(d.p), anim: d.anim ?? null }));
+    return { people, dogs, animals: (w.animals ?? []).length };
+  },
+  groundAt({ points }) {
+    return { points: points.map(([x, z]) => [r2(x), r2(this.groundY(x, z)), r2(z)]) };
+  },
   getRecording({ offset = 0, length = 4000000 } = {}) {
     if (recorder) return { recording: true, seconds: r2(recorder.t), frames: recorder.frames, mode: recorder.mode, note: 'record { action: "stop" } first.' };
     if (!lastMovie) return { recording: false, movie: null, note: 'Nothing recorded yet (record { action: "start" }).' };
