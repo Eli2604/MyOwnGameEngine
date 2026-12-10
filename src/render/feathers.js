@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { matUnique } from './materials.js';
 import { cullDynamic } from './culling.js';
 import { tiersOf } from './quality.js';
 import { patchShader } from './shaderPatch.js';
@@ -369,7 +370,7 @@ function cardGeometry() {
 
 /** The feather cards' material: the outline, the shaft and barbs, its colours, wet clumps, the ruffle's flutter. */
 function cardMaterial(U) {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, side: THREE.DoubleSide });
+  const m = matUnique('organic', { color: 0xffffff, rough: 0.8, metal: 0, vary: 0, maps: false, side: THREE.DoubleSide });
   patchShader(m, 'feathers:card', (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader

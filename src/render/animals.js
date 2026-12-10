@@ -1,5 +1,6 @@
 import { LIVE } from './quality.js';
 import * as THREE from 'three';
+import { mat } from './materials.js';
 import { SPECIES, COATS } from '../models/animal.js';
 import { gaitOf, slither, wingbeat } from '../sim/animals.js';
 import { lod as detail } from './lod.js';
@@ -1450,7 +1451,7 @@ function buildBird(sp, coatName, size, a = null) {
   head.add(beak);
   // (poultry: a comb on the crown and wattles under the beak, a cock's bigger)
   if (B.comb) {
-    const red = new THREE.MeshStandardMaterial({ color: 0x9a1208, roughness: 0.55 });
+    const red = mat('organic', { color: 0x9a1208, rough: 0.55, vary: 0 });
     const big = plumage.male ? 1.6 : 0.8;
     for (let k = 0; k < 5; k++) {
       const c = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.22 * big, 6, 5).scale(0.45, 1.1, 0.8), red);
