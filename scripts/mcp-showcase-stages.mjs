@@ -48,7 +48,7 @@ export const STAGES = {
     await edit('setWeather', { season: 'autumn', time: 17.2, sunshine: 0.85, windSpeed: 2.5, windDir: 60, humidity: 0.6, ambient: 12 });
     await tool('setMode', { mode: 'edit' });
     await tool('setCamera', { position: [52, 16, 60], target: [26, 1.5, 26], fov: 45 });
-    await tool('wait', { seconds: 3 });
+    await tool('wait', { seconds: 90, ready: true });
     await shot('01-terrain');
     await tool('setCamera', { position: [6, 9, 52], target: [30, 2, 22], fov: 45 });
     await tool('wait', { seconds: 1 });
@@ -64,14 +64,14 @@ export const STAGES = {
     state.house = h.id;
     await tool('describe', { id: h.id });
     await tool('setCamera', { position: [36, 6, 46], target: [26, 2.5, 30], fov: 45 });
-    await tool('wait', { seconds: 3 });
+    await tool('wait', { seconds: 90, ready: true });
     await shot('02-house');
     // as it plays (no editor's marks): the house from the track, the land from the hill
     await tool('setMode', { mode: 'play' });
     await tool('setCamera', { position: [33, 4.5, 47], target: [26, 2.8, 30], fov: 40 });
-    await tool('wait', { seconds: 4 });
+    await tool('wait', { seconds: 90, ready: true });
     await shot('02-house-play');
-    await tool('setCamera', { position: [8, 11, 8], target: [30, 1, 34], fov: 50 });
+    await tool('setCamera', { position: [12, 12, 55], target: [28, 2, 26], fov: 50 });
     await tool('wait', { seconds: 2 });
     await shot('02-land-play');
     await STAGES.save(arguments[0]);
@@ -175,5 +175,52 @@ export const STAGES = {
     await tool('showAgent', { name: 'Lena', view: 'figure', detail: 'high', shot: 'threeQuarter', clip: 'firstAid' });
     await tool('wait', { seconds: 1.5 });
     await shot('05-rig-02-first-aid');
+  },
+
+  /**
+   * 6. The team: three more like her (copies of Lena, each body drawn at random within a family of fit rescuers, their
+   * own hair, skin and face; the same red jackets), a Belgian Malinois search dog, a casualty; the team made a group.
+   */
+  async team({ tool, edit, shot }) {
+    const have = new Set((await tool('listAgents')).agents.map((a) => a.name));
+    const crew = [
+      { name: 'Tom', sex: 'man', seed: 11, build: 0.35, looks: { skin: 'medium', hair: 'short', hairColour: '#2b1d13', beard: 'stubble', age: 0.45, groom: { regions: { scalp: { len: 0.03, dens: 0.85 }, beard: { len: 0.004, dens: 0.7 } } }, face: { fem: 0, jaw: 0.35, chin: 0.2, noseWidth: 0.15, browThick: 0.3, iris: '#5a3a1e' } } },
+      { name: 'Ines', sex: 'woman', seed: 23, build: 0.1, looks: { skin: 'tan', hair: 'long', hairColour: '#1c1410', beard: 'clean', age: 0.25, groom: { regions: { scalp: { len: 0.45, dens: 0.95, curl: 0.55, clump: 0.45 } } }, face: { fem: 1, eyeSize: 0.12, upperLip: 0.25, lowerLip: 0.3, cheekbones: 0.25, iris: '#2e1d10' } } },
+      { name: 'Ravi', sex: 'man', seed: 37, build: 0.5, looks: { skin: 'dark', hair: 'short', hairColour: '#120d0a', beard: 'full', age: 0.38, groom: { regions: { scalp: { len: 0.02, dens: 0.9, curl: 0.8 }, beard: { len: 0.02, dens: 0.9, curl: 0.6 } } }, face: { fem: 0, jaw: 0.25, noseWidth: 0.3, iris: '#2e1d10' } } },
+    ];
+    for (const c of crew) {
+      if (!have.has(c.name)) await edit('newAgent', { name: c.name, from: 'Lena', notes: 'Search-and-rescue team: a rescuer.' });
+      await edit('designBody', { name: c.name, random: { seed: c.seed, sex: c.sex }, build: c.build, definition: 0.5 });
+      await edit('setAgentLooks', { name: c.name, looks: c.looks });
+    }
+    if (!have.has('Kaya')) await edit('newAgent', { name: 'Kaya', kind: 'dog', breed: 'malinois', notes: 'Search dog: finds people in buildings and rubble, sits and barks where they are.' });
+    await edit('setAgentLooks', { name: 'Kaya', dog: { size: 0.95, search: 0.95, tracking: 0.9, guarding: 0.5, hunting: 0.2 } });
+    if (!have.has('Jonas')) await edit('newAgent', { name: 'Jonas', from: 'Civilian', notes: 'The casualty: the farmer, hurt in a fall inside his house.' });
+    await edit('designBody', { name: 'Jonas', design: 'oldMan' });
+    await edit('setAgentKit', { name: 'Jonas', kit: { primary: 'none', sidearm: 'none', helmet: false, pack: 'none', armour: 'none', radio: 'none' } }).catch(() => null);
+    await edit('dressAgent', { name: 'Jonas', garments: [{ template: 'shirt', material: 'cotton', colour: '#7a8aa0', print: 'check', colour2: '#3a4456' }, { template: 'trousers', material: 'denim', colour: '#34425a' }, { template: 'boots', colour: '#3b2c20' }] });
+    // the team: a squad of their own, on our side, in a line; Kaya at Lena's heel
+    await edit('makeGroup', { name: 'Rescue team', kind: 'squad', side: 'friend', members: [{ agent: 'Lena', count: 1 }, { agent: 'Tom', count: 1 }, { agent: 'Ines', count: 1 }, { agent: 'Ravi', count: 1 }, { agent: 'Kaya', count: 1 }], formation: { shape: 'line', spacing: 1.6 }, behaviour: { mode: 'hold' }, notes: 'Search and rescue: Lena leads, Kaya searches, Tom and Ravi carry, Ines on the radio.' });
+    await edit('makeGroup', { name: 'Casualty', kind: 'squad', side: 'neutral', members: [{ agent: 'Jonas', count: 1 }], formation: { shape: 'line', spacing: 1 }, behaviour: { mode: 'hold' }, notes: 'The farmer, down in his hall.' });
+    for (const n of ['Lena', 'Tom', 'Ines', 'Ravi']) {
+      await tool('showAgent', { name: n, view: 'figure', detail: 'high', shot: 'upper', turn: 10 });
+      await shot(`06-team-${n}`);
+    }
+  },
+
+  /** 7. The team placed at the house: the group on the track, the casualty inside; seen in Play. */
+  async place({ tool, edit, shot, state }) {
+    const sc = await tool('getScene', { limit: 400 });
+    for (const o of sc.objects.filter((q) => q.type === 'agentGroup').reverse()) await edit('deleteObject', { id: o.id }).catch(() => null);
+    await edit('placeGroup', { group: 'Rescue team', x: 26, z: 45, rotation: 180 });
+    await edit('placeGroup', { group: 'Casualty', x: 24, z: 31 });
+    await tool('setMode', { mode: 'play' });
+    await tool('wait', { seconds: 120, ready: true });
+    const P = await tool('listPeople');
+    state.people = P;
+    await tool('setCamera', { position: [31, 3.2, 52], target: [26, 1.9, 44], fov: 40 });
+    await tool('wait', { seconds: 2 });
+    await shot('07-team-at-the-house');
+    await STAGES.save(arguments[0]);
   },
 };

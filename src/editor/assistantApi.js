@@ -211,8 +211,9 @@ export class AssistantApi {
         this.ed.annotations?.refresh?.();
       };
     if (kind === 'agents') {
-      const { saveLibrary } = await import('../ai/agents.js');
+      const { saveLibrary, loadLibrary } = await import('../ai/agents.js');
       return (v) => {
+        const was = loadLibrary(this.o.storage).find((a) => a.name === this.ed.rigAgent);
         saveLibrary(v, this.o.storage);
         // (the Rig's copy read again, its name in the bar; the agent it shows put on its figure again, his new
         // definition whole: a body, looks or clothes changed by a tool show at once)
@@ -220,11 +221,22 @@ export class AssistantApi {
           const rig = this.ed.stages?.rig;
           rig?.agents?.reload?.();
           const shown = this.ed.rigAgent;
-          if (rig && shown && v.some((a) => a.name === shown)) {
+          const now = v.find((a) => a.name === shown);
+          if (rig && now) {
+            // (the sculpt mode open on him and only his body changed: set on him there, live (its bare body is not
+            // made again); his brush strokes made there by the tool (keepSculpt): as they are; else put on him whole)
             const S = globalThis.window?.rigSculpt;
-            if (S && !this.keepSculpt) S.close();
-            if (!this.keepSculpt) rig.selectAgent?.(shown);
+            const strip = (a) => JSON.stringify({ ...a, body: null });
+            const onlyBody = S && was && strip(was) === strip(now);
+            const sameSculpt = JSON.stringify(was?.body?.sculpt ?? null) === JSON.stringify(now.body?.sculpt ?? null);
+            if (onlyBody && this.keepSculpt) void 0;
+            else if (onlyBody && sameSculpt) S.setDesign(now.body);
+            else {
+              S?.close();
+              rig.selectAgent?.(shown);
+            }
           }
+          this.keepSculpt = false;
           if (this.ed.topBar) this.ed.showRigSelection?.();
         } catch (e) {
           console.warn('assistant: the Rig not refreshed', e);

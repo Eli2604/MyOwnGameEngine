@@ -113,17 +113,29 @@ export const studioMethods = {
     for (let k = 0; k < 40 && st.selected?.name !== name; k++) await nextFrame();
     const man = st.selected;
     if (!man?.fig) throw new Error('The Rig has no figure yet.');
+    // (the close rung back before the sculpt mode bakes his meshes: it draws on them)
+    if (a.view && a.view !== 'figure' && man.fig.detail === false && !globalThis.window?.rigSculpt) man.fig.setDetail(true);
     let view = 'figure';
+    // (the simple shapes: a capsule on each bone, his hit zones (operator/rig.js ZONES), drawn solid over his bones)
+    const { ZONES, showZones } = await import('../operator/rig.js');
+    if (a.view === 'shapes') {
+      for (const z of ZONES) Object.assign(z.fill, { visible: true, opacity: 0.92, depthTest: true, depthWrite: true, transparent: false }), Object.assign(z.wire, { visible: true, opacity: 0.6, depthTest: true }), (z.fill.needsUpdate = true);
+    } else if (this.zonesShown) {
+      for (const z of ZONES) Object.assign(z.fill, { transparent: true, depthWrite: false }), (z.fill.needsUpdate = true);
+      showZones(false);
+    }
+    this.zonesShown = a.view === 'shapes';
     if (a.view && a.view !== 'figure') {
       const S = globalThis.window?.rigSculpt ?? st.openSculpt();
       if (!S) throw new Error('The sculpt mode did not open.');
       await S.ready;
       for (let k = 0; k < 600 && S.waiting; k++) await nextFrame();
-      S.setLayerView(a.view);
+      S.setLayerView(a.view === 'shapes' ? 'skeleton' : a.view);
       view = a.view;
     }
     const fig = st.selected.fig;
-    if (a.detail) {
+    // (the far rung's meshes only on the figure as he is drawn in the world: the sculpt mode's views are its close rung)
+    if (a.detail && view === 'figure') {
       await fig.A.loReady;
       fig.setDetail(a.detail !== 'low');
     }
@@ -136,12 +148,13 @@ export const studioMethods = {
     const shot = this.frameShot(st, fig, a);
     await nextFrame();
     await nextFrame();
+    // (his body's own meshes, as the ladder swaps them: the person's, the head's, the hands'; not the kit hidden)
     let tris = 0, meshes = 0;
-    fig.group.traverseVisible?.((m) => {
-      if (!m.isMesh || !m.geometry) return;
+    for (const [m] of fig.lod ?? []) {
+      if (!m?.geometry || m.visible === false) continue;
       meshes++;
       tris += (m.geometry.index?.count ?? m.geometry.attributes.position?.count ?? 0) / 3;
-    });
+    }
     return { agent: name, view, detail: fig.detail === false ? 'low' : 'high', shot, triangles: Math.round(tris), meshes, clip: fig.shown ?? null };
   },
   /** The Rig's camera on a figure: the shot's target and distance, turned. */
@@ -220,13 +233,15 @@ export const studioMethods = {
     lastMovie = await R.stop();
     return { recording: false, mime: lastMovie.mime, bytes: lastMovie.bytes.length, seconds: lastMovie.seconds, frames: lastMovie.frames, mode: lastMovie.mode, error: lastMovie.error ?? null, next: 'getRecording { offset } reads it in pieces.' };
   },
-  async wait({ seconds = 1, orbit = 0, dolly = 1 } = {}) {
+  async wait({ seconds = 1, orbit = 0, dolly = 1, ready = false } = {}) {
+    // (the scene all in: the page's own measure, main.js sceneReady)
+    const isReady = () => { try { return !!(this.ed.ctx.sceneReady ?? globalThis.fire?.sceneReady)?.()?.ready; } catch { return true; } };
     const N = this.viewNow();
     const V = N.camera?.position.constructor;
     const t0 = performance.now();
     const off = N.camera && N.controls ? N.camera.position.clone().sub(N.controls.target) : null;
     let f = 0;
-    while (f < 1) {
+    while (f < 1 && !(ready && isReady())) {
       await nextFrame();
       f = Math.min(1, (performance.now() - t0) / 1000 / Math.max(1e-3, seconds));
       if (off && (orbit || dolly !== 1)) {
@@ -237,7 +252,7 @@ export const studioMethods = {
       }
       if (!globalThis.requestAnimationFrame) break;
     }
-    return { waited: r2((performance.now() - t0) / 1000), ...(recorder ? { movieAt: r2(recorder.t) } : {}) };
+    return { waited: r2((performance.now() - t0) / 1000), ...(ready ? { ready: isReady() } : {}), ...(recorder ? { movieAt: r2(recorder.t) } : {}) };
   },
 };
 
@@ -396,6 +411,8 @@ export const studioPlans = {
     }
     if (!hits) throw new Error('No stroke met his skin (an offset off him? the side he is seen from?).');
     const B = normalizeBody({ ...(A.body ?? {}), sculpt: SC.api.body().sculpt });
+    // (made on him live: the library's put keeps the sculpt mode as it is; an undo puts him back whole)
+    this.keepSculpt = true;
     T.lib[i] = normalizeAgent({ ...A, body: B });
     return { summary: `${name}: ${words.join(', ')} (${hits} dab${hits > 1 ? 's' : ''} on him${missed ? `, ${missed} missed` : ''})`, result: { dabs: hits, missed } };
   },
