@@ -8,6 +8,7 @@ import { Prebuild, packBuilt, unpackBuilt } from '../src/sim/prebuild.js';
 import { World } from '../src/sim/world.js';
 import { PlaceScenery, coarseSurface, PLACE_LOD } from '../src/render/scenery.js';
 import { lod } from '../src/render/lod.js';
+import { LIVE } from '../src/render/quality.js';
 
 /** A place of the carrier's world, as main.js builds it (zoneDesc). */
 function desc(name) {
@@ -80,6 +81,10 @@ test('scenery levels: stand-in far off, coarse closer, full close by (one place 
   const root = new THREE.Group();
   const sc = new PlaceScenery(root);
   sc.sliceMs = 1e9; // (all at once here)
+  // (the ladder by its size on the screen: the tier's distance within which a neighbour is drawn in full kept
+  // short here, render/quality.js areas.fullNear; PLAN3 FS: test/seamless.test.js)
+  const tier = LIVE.areas;
+  LIVE.areas = { ...tier, fullNear: 10 };
   const covered = new Map();
   const proxies = {
     items: new Map([['garden', { allowed: true, zone: { name: 'garden', offset: [100, 0, 0], world: w, size: w.size, sea: 0 } }]]),
@@ -111,6 +116,7 @@ test('scenery levels: stand-in far off, coarse closer, full close by (one place 
   proxies.items.clear();
   frame([0, 0, 0]);
   assert.equal(sc.items.size, 0);
+  LIVE.areas = tier;
 });
 
 test('prebuild: a memory budget; the world not asked for the longest goes first', async () => {
