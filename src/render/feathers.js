@@ -250,7 +250,7 @@ export function featherLayout(sp, B, L, half, contour = 1) {
       const len = Math.min(reach, handC * (1.05 - 0.35 * tip * k * k)) * (1 + 0.15 * k * (1 - tip));
       cards.push({ kind: KIND.primary, bone: 'hand', sgn, x: sgn * u * hLen, y: 0.0015 * L * (n.p - i), z: root, yaw: -sgn * ang, yawFold: -sgn * (1.42 - 0.06 * k), pitch: 0.02, len, wid: Math.max(0.05 * handC, (hLen / n.p) * 1.9), k, notch: k > 0.55 ? (k - 0.55) / 0.45 : 0 });
       // the primary coverts over them
-      if (i % 2 === 0) cards.push({ kind: KIND.covert, bone: 'hand', sgn, x: sgn * u * hLen, y: 0.006 * L, z: zl + 0.08 * (zt - zl), yaw: -sgn * ang * 0.8, yawFold: -sgn * 1.4, pitch: 0.03, len: 0.34 * handC, wid: (hLen / n.p) * 2.6, k });
+      if (i % 2 === 0) cards.push({ kind: KIND.covert, bone: 'hand', sgn, x: sgn * u * hLen, y: 0.006 * L, z: zl + 0.08 * (zt - zl), yaw: -sgn * ang * 0.8, yawFold: -sgn * 1.4, pitch: 0.03, len: 0.36 * handC, wid: (hLen / n.p) * 1.9, k });
     }
     // the secondaries along the arm, pointing back; the tertials at its root over them
     for (let i = 0; i < n.s; i++) {
@@ -260,7 +260,7 @@ export function featherLayout(sp, B, L, half, contour = 1) {
       const root = zl + 0.3 * (zt - zl);
       cards.push({ kind: KIND.secondary, bone: 'arm', sgn, x: sgn * u * aLen, y: 0.0012 * L * i, z: root, yaw: -sgn * 0.04 * (1 - k), yawFold: -sgn * (1.38 + 0.04 * k), pitch: 0.02, len: (root - zt) * 1.06 + 0.03 * armC, wid: (aLen / n.s) * 2.2, k });
       // the greater coverts: a row over their roots
-      cards.push({ kind: KIND.covert, bone: 'arm', sgn, x: sgn * u * aLen, y: 0.006 * L, z: zl + 0.1 * (zt - zl), yaw: -sgn * 0.04, yawFold: -sgn * 1.4, pitch: 0.03, len: 0.34 * armC, wid: (aLen / n.s) * 2.4, k });
+      cards.push({ kind: KIND.covert, bone: 'arm', sgn, x: sgn * u * aLen, y: 0.006 * L, z: zl + 0.1 * (zt - zl), yaw: -sgn * 0.04, yawFold: -sgn * 1.4, pitch: 0.03, len: 0.36 * armC, wid: (aLen / n.s) * 1.7, k });
     }
     for (let i = 0; i < n.t; i++) {
       const k = i / Math.max(1, n.t - 1);
@@ -285,7 +285,7 @@ export function featherLayout(sp, B, L, half, contour = 1) {
   const rx = 0.11 * L, ry = 0.105 * L, rz = 0.27 * L;
   if (contour > 0)
     for (let j = 0; j < rows; j++) {
-      const zn = lerp(0.82, -0.7, j / Math.max(1, rows - 1));
+      const zn = lerp(0.72, -0.7, j / Math.max(1, rows - 1));
       for (let i = 0; i < around; i++) {
         const ph = ((i + (j % 2) * 0.5) / around) * TAU;
         const s = Math.sqrt(Math.max(0, 1 - zn * zn));
@@ -331,7 +331,9 @@ export function cardColours(pl, card) {
       // the body: the back above, the breast in front below, the belly; the nape and the throat at the front
       const up = card.up ?? 0, front = card.front ?? 0;
       let c = mixC(front > 0.2 ? P.breast : P.under, P.back, clamp01((up + 0.15) / 0.6));
-      if (front > 0.6) c = mixC(c, up > 0 ? P.nape : P.throat, clamp01((front - 0.6) / 0.25));
+      // (the nape on top at the front, the throat under it: not the breast between)
+      if (front > 0.45 && up > 0.45) c = mixC(c, P.nape, clamp01((front - 0.45) / 0.25) * clamp01((up - 0.45) / 0.3));
+      else if (front > 0.55 && up < -0.1) c = mixC(c, P.throat, clamp01((front - 0.55) / 0.2));
       if (card.kind === KIND.down) c = mixC(c, C(0.45, 0.43, 0.4), 0.3);
       const spot = P.spots > 0 && card.kind === KIND.contour;
       return { top: c, under: mulC(c, 0.8), tip: spot ? P.spotC : mulC(c, 0.85), bars: P.bars && up < 0 ? Math.round(P.bars * 0.5) : 0, barC: P.barC, mode: spot ? 2 : P.fringe ? 1 : 0, gloss: P.gloss * (card.kind === KIND.down ? 0 : 1), tipAt: 0.75, spotC: P.spotC, fringeC: P.fringeC };
@@ -411,7 +413,8 @@ float fWet = vState.x;
     if (r > 0.55 + 0.45 * strand) discard;
     hw = 1.0;
   } else if (kind > 4.5 || (kind > 2.5 && kind < 3.5)) {
-    hw = sqrt(max(0.0, s * (1.0 - s) * 4.0)) * (0.85 + 0.15 * s);
+    // (a contour feather's or a covert's: broad, rounded, the covert longer and more pointed)
+    hw = sqrt(max(0.0, s * (1.0 - s) * 4.0)) * (kind < 3.5 ? 1.0 - 0.35 * s * s : 0.85 + 0.15 * s);
     if (abs(a) > hw) discard;
   } else {
     float lead = a < 0.0 ? 0.62 - 0.25 * vMisc.x : 1.0;

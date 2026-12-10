@@ -1289,7 +1289,7 @@ float fh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
       if (uPart > 1.5) c = mix(c * 0.78, uStripe, smoothstep(0.75, 0.92, v) * (top ? 0.9 : 0.5));
     } else {
       // a buzzard: brown above, its feathers edged paler; below pale, the dark wrist, the barred flight feathers, the dark trailing edge
-      if (top) c = uBase * (0.9 + 0.25 * fh2(floor(vec2(vFU.x * nF * 2.0, v * 6.0))));
+      if (top) c = uBase * (0.9 + 0.25 * (1.0 - 0.7 * uFx.x) * fh2(floor(vec2(vFU.x * nF * 2.0, v * 6.0))));
       else {
         c = uMane;
         float wrist = smoothstep(0.1, 0.03, length(vec2(u - 0.43, (v - 0.22) * 0.6)));
