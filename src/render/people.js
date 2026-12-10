@@ -51,7 +51,7 @@ export const DETAIL_HYST = 0.12;
 export function peopleTier(L = LIVE) {
   const full = L.figFull ?? 4;
   const FL = L.figureLadder ?? {};
-  return { detail: L.figDetail ?? 6, far: L.figFar ?? PEOPLE_FAR.in, full, cap: Math.max(6, Math.round(full * CAP_PER_FULL)), rates: L.animRates ?? [1, 2, 4, 8], close: L.faceNear ?? 5, closeN: FL.closeN ?? 4, skin: FL.skin ?? 2, jewel: FL.jewel ?? 1 };
+  return { detail: L.figDetail ?? 6, far: L.figFar ?? PEOPLE_FAR.in, full, cap: Math.max(6, Math.round(full * CAP_PER_FULL)), rates: L.animRates ?? [1, 2, 4, 8], close: L.faceNear ?? 5, closeN: FL.closeN ?? 4, skin: FL.skin ?? 2, jewel: FL.jewel ?? 1, jiggle: FL.jiggle ?? 1 };
 }
 
 /** Frames between a person's posings at d m (the tier's animRates by figDetail, figFar, 2 figFar). */
@@ -208,7 +208,8 @@ export const people = new People();
  *   0 CLOSE   within the close reach (faceNear) and among the tier's closeN nearest of everyone's people: the face
  *             alive (expressions by its muscles, the eyes on what he attends to, saccades, blinks, the mouth with his
  *             voice, the nostrils and ears, tears, red eyes), the skin's fine detail (pores, goosebumps, freckles,
- *             bruises and scars in relief), jewellery and small kit, his hair's strands and cards (the tier's hair),
+ *             bruises and scars in relief), jewellery and small kit, his fat and muscle swinging against his bones
+ *             (PLAN3 FH: operator/rig.js jiggleStep), his hair's strands and cards (the tier's hair),
  *             his clothes and mantle simulated (the tier's cloth within clothNear)
  *   1 NEAR    the full sculpt (people.ask's DETAIL: within figDetail, among figFull): the face blinks only, the skin's
  *             detail baked (freckles, bruises and scars as colour; no pores, no goosebumps), no jewellery, the hair's
@@ -224,15 +225,16 @@ export const RUNG_NAMES = ['close', 'near', 'figure', 'crowd'];
 
 /**
  * What a rung allows (T: peopleTier): { face: the face's most (operator/faceAnim.js faceLod: 2 alive, 1 blinks, 0
- * still), skin: 2 fine detail, 1 baked colours, 0 none (capped by the tier's figureLadder.skin), jewel, hair: the
+ * still), skin: 2 fine detail, 1 baked colours, 0 none (capped by the tier's figureLadder.skin), jewel, jiggle (his
+ * fat and muscle swinging: the close rung's, the tier's figureLadder.jiggle), hair: the
  * groom's tier at most (sim/groom.js hairLod: 3 strands and cards, 2, 1 shells, 0 painted; the tier's own `hair` the
  * cap), cloth: the cloth's tier at most (sim/clothDrape.js clothLod: 0 skinned or baked), silhouette: always }.
  */
 export function rungAllows(rung, T = peopleTier(), L = LIVE) {
   const hair = L.hair ?? 1, cloth = L.cloth ?? 1;
-  if (rung <= RUNG.CLOSE) return { face: 2, skin: Math.min(2, T.skin), jewel: !!T.jewel, hair, cloth, silhouette: true };
-  if (rung === RUNG.NEAR) return { face: 1, skin: Math.min(1, T.skin), jewel: false, hair: Math.min(1, hair), cloth: 0, silhouette: true };
-  return { face: 0, skin: 0, jewel: false, hair: 0, cloth: 0, silhouette: true };
+  if (rung <= RUNG.CLOSE) return { face: 2, skin: Math.min(2, T.skin), jewel: !!T.jewel, jiggle: !!(T.jiggle ?? 1), hair, cloth, silhouette: true };
+  if (rung === RUNG.NEAR) return { face: 1, skin: Math.min(1, T.skin), jewel: false, jiggle: false, hair: Math.min(1, hair), cloth: 0, silhouette: true };
+  return { face: 0, skin: 0, jewel: false, jiggle: false, hair: 0, cloth: 0, silhouette: true };
 }
 
 /** The rung of a figure: his people level (0 DETAIL, 1 FIGURE, 2 CROWD) and whether he has the close rung. */
