@@ -235,8 +235,14 @@ function turnedAbout(geo, W, E, dir) {
  *    (moveGrip: a turn about the barrel's side axis), the rifle's vertical grip left out;
  *  - with a pistol, the left hand cupped round the right on the grip (a two-handed grip), the arms out.
  */
-/** Where the elbows go with a pistol held out (rifle-local, from the wrist): back towards you, a little down and out. */
-export const ELBOW_PISTOL = { right: [-0.24, -0.09, 0.07], left: [-0.24, -0.09, -0.1] };
+/**
+ * Where the elbows go with a pistol held out (rifle-local, from the wrist): back towards you, down and out. (PLAN3 FO: they
+ * were back towards the eye and only a little down, [-0.24, -0.09, ±0.08]: aimed, both forearms ran along the line of
+ * sight, hid the hands and the grip, and their sleeves filled the lower third of the view, 13 % of it, the pistol's back
+ * a sliver over them; now the forearms fall away to the lower corners as a V, the hands and the grip seen over them, the
+ * sleeves ~8 %.)
+ */
+export const ELBOW_PISTOL = { right: [-0.2, -0.3, 0.14], left: [-0.2, -0.3, -0.16] };
 /** Where the left hand holds, per kind (rifle-local x, y of the handguard's or the pump's axis). */
 export const SUPPORT = { rifle: [0.6, 0.045], mg: [0.6, 0.045], carbine: [0.6, 0.018], marksman: [0.66, 0.02], shotgun: [0.57, 0.003] };
 /** The trigger's face (rifle-local) where the forefinger's pad goes: the sculpted rifle's, the pistol's. */
@@ -257,7 +263,8 @@ export function supportOffset(kind, aim = 1) {
   return [S.hip[0] * k, S.hip[1] * k, S.hip[2] * k];
 }
 /** Where the viewmodel's origin sits before the eye (walk.js updateGun): at the hip and aimed, rifles and the pistol (out at arm's length). */
-export const VM_HOLD = { rifle: { hip: [0.12, -0.085, -0.5], eye: [0, 0, -0.27] }, pistol: { hip: [0.09, -0.13, -0.47], eye: [0, 0, -0.5] } };
+// (the pistol aimed at 0.56 m, the arms near straight: at 0.5 the cupped gloves filled a fifth of the view's width, PLAN3 FO)
+export const VM_HOLD = { rifle: { hip: [0.12, -0.085, -0.5], eye: [0, 0, -0.27] }, pistol: { hip: [0.09, -0.13, -0.47], eye: [0, 0, -0.56] } };
 
 const smooth = (a, b, x) => {
   const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
