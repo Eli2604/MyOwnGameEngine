@@ -7087,9 +7087,116 @@ skin drawn red over his lean bake, not modelled muscles with their tendons; the 
 no width of a single bone; `tense` is set by strikes' clips and by hosts, not yet by effort (a lift, a climb);
 swimming speed and the cold do not yet read his fat (the plunge does).
 
+## Phase FJ — Trees in detail close up: each kind's bark, moss, fungi, ivy, ants
+
+(Branch `treeDetail`; docs/TODO.md "Next" item 33, the user's words "tree LOD close up (bark, mushrooms, ivy,
+ants)". The API: [world-and-places.md "Trees close up"](../engine/world-and-places.md#trees-close-up-plan3-fj);
+the ants: [walk-through-and-creatures.md "Bees and flies"](../engine/walk-through-and-creatures.md#bees-and-flies-plan3-fc).)
+
+A tree was the same at every distance: one of five bark families (oak, willow, pine, cherry, bamboo) from the
+material library, moss up its foot, its leaf cards. Walking up to a trunk showed no more than standing back did,
+and a beech, an oak and a plane shared one bark. Nothing new is a system of its own: the bark is the trees' own
+material with a chunk more (render/trees.js `barkMaterial`), the growths' materials are the library's
+(render/materials.js `mat`), the roots are drawn with the trunk's own bark shader, the wet is the library's
+wetness, the ants are a kind of sim/insects.js, the tiers are one table in render/quality.js.
+
+- **One ladder a tree** (sim/treeDetail.js `rungOf`; render/quality.js `TIER_SECTIONS.treeDetail`): far, past
+  `bark` m: as it was. Mid, within `bark` m (70 / 50 / 32 / 16 / 0, ultra … lowest): its kind's bark in the
+  material, faded in over the outer third by the fragment's own distance (nothing to pop). Close, within `close`
+  m (30 / 22 / 14 / 8 / 0) for the nearest `trees` (28 / 16 / 8 / 4 / 0) trees and pieces of dead wood: its
+  growths, each grown in over the outer quarter of `close` (its size × a fade in eighths), and its ants. The
+  lowest tier has none of it: the trees as they were.
+- **The bark of each kind** (render/barkLook.js; `barkOf(kind)`): eight looks chosen by a uniform in one chunk
+  after the library's surface and before the fire's char (so every bark still shares one program, and a burning
+  tree chars as before): furrowed (oak, willow), smooth (beech: a silver-grey skin, fine wrinkles across it, dark
+  eyes), peeling (birch: white paper, dark lenticels, strips curling off over a tan underlayer, the foot dark and
+  rough), plated (pine: dark seams, orange higher up), scaly (spruce, fir), flaking (plane: olive, cream, tan),
+  ridged (maple, apple, poplar), fibrous (palms). The pattern is value noise in the world's space (no seam round
+  a trunk, true to scale). The relief is the texture's normal, flattened where the look is smooth, with the look's
+  own height bumped in within 14 m. A look with a texture of its own makes that kind's trees in a 64 m cell a
+  batch of their own (`barkKey`): a beech no longer shares the oaks' draw.
+- **Moss, lichen, the rain**: moss on the side facing north (-z) and on the boughs' tops, thicker low down, by
+  the kind and the air's humidity, its edge ragged, an algae film round it; lichen as a crust of small grains in
+  colonies, grey-green, mustard on the lit side. The rain: the library's wetness (`MAT_GLOBAL.uMatWx`), dark and
+  shining, more on the side the wind drives it onto (`barkWeather`) and on what faces up, in streaks down the
+  stem; none in frost.
+- **What grows on it** (sim/treeDetail.js `treeGrowth`, made when the tree first comes into reach, from its own
+  seed, kind and age; kept off the world, so a save does not carry it and a load makes it again the same): roots
+  flaring into the ground; bracket fungi in tiers on old and dead wood (banded shelves, a birch's hoof, a
+  conifer's red-belted conk) and honey fungus at the foot (render/groundCoverMeshes.js's, by the season); a
+  climber, ivy or a creeper, its stems on the bark and its leaves by the season (`climberSeason`); moss cushions
+  on the north side; lichen rosettes; mistletoe in the crown; resin on a conifer; rarely a wasp nest; the fallen
+  leaves at a broadleaf's foot (`litterSeason`). An ancient oak's are placed over its own buttress roots. Dead
+  wood (models/deadWood.js, now recorded in `w.deadWood`): brackets, moss, beetles on a stump, a log, a snag.
+- **Drawn** (render/treeDetail.js): instances in a dozen pools shared by every tree in reach, each culled by
+  `cullDynamic`; filled again only when the set of trees, a fade, the season or a tree's char changes. The roots
+  are bark segments in the trees' own batched bark material (the same look, moss and wet as the stem).
+- **Ants and beetles** (sim/insects.js `planAnts`, `antsStep`; render/insects.js): wood ants on a tree's trail
+  (from the ground by its foot up the bark), up and down in two lanes at ~3.5 cm/s, stopping now and then;
+  beetles wandering on bark and dead wood; only near the eye (`ants` at most a trail: 90 / 64 / 40 / 16 / 0;
+  drawn within `antNear` 9 / 7 / 5 / 3 m), by the day (`antWeather`: the season, none under 7 °C, few in rain,
+  a quarter at night).
+- **Said by the scene**: a `treeGrowth` marker (models/treeGrowth.js) at a tree's foot: ivy, climber, fungi,
+  moss, lichen, mistletoe, resin, nest, ants, beetles, dead. The tree record keeps its `seed`.
+- **Fire and felling**: no voxel is added or changed (test: the same world with and without markers); a felled
+  or fallen tree has no growths, a charring one loses them as its bole chars; the look gives way to the char.
+- **The showcase** `oldWood` (*The old wood*): an old oak you start at (fungi, moss, the ants' trail, a nest), an
+  ancient oak, an ivy-clad beech and a bare one, birches (one with a polypore), a pine with resin, a spruce, a
+  plane, a maple with a creeper, an apple with mistletoe, a snag, a stump and logs; its card and Help topic (72
+  cards); public/examples/oldWood.
+
+**Cost** (headless Chrome on the laptop's GPU, 1280 × 720; the machine shared with other agents' runs, so the
+frame times are rough: the draws and triangles are exact):
+
+- The old wood (`?scenario=oldWood`, 80 trees, high): the whole frame 174–258 draws and 4.1–6.4 M triangles
+  (most of them the grass, the leaf cards and their shadows); with 10–16 trees on the close rung: 39–64 roots,
+  43–64 brackets, up to 60 mushrooms, 430–1080 stem pieces, 4200–8500 leaves (16 triangles each), 56–93 moss
+  cushions, 32–69 lichen rosettes, 13 ants drawn of 16–33 out. A fill of the pools 3–7 ms here (20–31 ms in the
+  first runs and in the great forest: a hitch when the set changes, not a per-frame cost).
+- The great forest (`?project=greatForest`, the fantasy world's wood, 303 trees, medium), the feature on, two
+  loads: by a trunk 1102 and 1140 draws, 7.11 and 7.15 M triangles; from 30 m off 1370 and 1376 draws, 6.64 and
+  6.68 M triangles; 8 trees on the close rung (22 roots, 6 brackets, 2315 stem pieces, 1630 leaves, 26 cushions,
+  50 lichen, 89 ants out); the insects' step 0.18–0.25 ms. The frame time of the two loads of the same thing was
+  166 and 105 ms by the trunk, 114 and 67 ms from 30 m: the machine's own spread that hour is larger than anything
+  this adds, so no per-frame cost in ms can be claimed from them.
+- On and off in one page (the switch flipped and the trees' batches made again; the old wood, medium, 8 trees on
+  the close rung with 3248 leaves): by the old oak 156 and 153 draws on against 122 off (+31–34: the pools, and
+  8 tree batches where there were 3, each drawn by the eye and the sun's map), 4.55 M triangles against 4.42 M
+  (+0.13 M); from 40 m off, past the close rung, 167 draws against 147 (the batches alone), the triangles the
+  same (3.04 M, 3.08 M). Frame times on / off / on again: 48.7 / 38.8 / 34.5 ms by the oak, 26.0 / 30.5 / 27.4 ms
+  far off: inside the run's own spread, no cost that can be told from it. The insects' step 0.11 ms.
+- Not measured: the great forest off (the on/off pass timed out in the one session that reached it), the high
+  and ultra tiers' frame times against off, and a real walk (the fills' hitch as the set changes).
+
+**Browser**: `?scenario=oldWood` (high) ready in 35–51 s, no page errors in three runs (the bark's shader
+compiles: one program more per batched/unbatched bark, as before). Screenshots (treeDetail-work/shots, `b-*` the
+second run): far, mid and near views; the old oak's lit side, its mossy north side with the brackets and the
+roots, its fungi, the nest; the ancient oak; the ivy-clad beech and the bare one (south, north, wet); the birch,
+its polypore and its foot; the pine and its resin; the spruce; the plane; the maple's creeper; the apple's
+mistletoe; the snag, the stump, the log; the beech, the oak and the birch in rain. `?scenario=windowEntry` and `?scenario=dunes` (medium) load: the world built, sceneReady, no page errors (26 s and 27 s; no trees there). One session held the browser lock 26 minutes (its page load stalled and the wall-clock watchdog did not fire till the machine came back); one started without the lock by a fault in the lock script and was stopped at once (fixed). `?treeDetail=0` did not take in the one load that tried it (`?project=greatForest…`): the switch was flipped in the page instead (`TREE_DETAIL_SWITCH.on`), which is what the on/off numbers use.
+
+**Tests**: test/treeDetail.test.js (new, 13): every kind's look; which trees share a bark material, the uniforms,
+the tier's reach, the weather's side; the tier table; the ladder by distance and its hysteresis; the close set;
+a tree's growths by its seed, its kind and a marker (the same when built again); fungi on the old, a nest rare;
+dead wood; the seasons; north; the ants (out near the eye, both ways, on their trail, none far off, in winter or
+on the lowest tier); the fire's voxels untouched; the old wood's scene. One file at a time: treeDetail 13,
+insects 9, trees 3, treekinds 7, foliage 6, forestCreatures 9, pbrLook 8, qualityTiers 15, culling 9,
+weatherLook 9, help 8, sceneFiles 12, projects 12, scenes 6 (the marker named there as a record without voxels); materials 6 of 7 (its budget of hand-made materials, 119, is already
+passed on the base branch: 123 there and here; none added).
+
+**Left**: the relief is a normal and a bump: no parallax, no displaced bark (close up the trunk is its 16 flat
+sides); the look is noise, not scanned bark: good at a few metres, soft at a hand's breadth; the growths do not
+burn as things of their own or fall with the tree; ivy stays on the bole (not out along the limbs) and does not
+sway; no wasps at the nest; the ants do not react to you, carry nothing and have no mound, and are not hidden as
+their tree chars; the roots, the mushrooms and the litter take the ground as level (on a slope they float or
+sink); dead wood's own surface is the voxel world's (dark and smooth: only its growths are new); a growth is
+placed on the round trunk's 16-sided drawing (8 sides on the low tier: up to a few centimetres off); filling the
+pools takes 3–20 ms when the set changes (a walk past many ivy-clad trees could show it); mosses do not grow or
+dry over the days; no birds' holes, galls or bark beetles' galleries.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`), FH (body design: `bodyDesign`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.), FG (sails on the line solver: `sails`)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`), FH (body design: `bodyDesign`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.), FG (sails on the line solver: `sails`), FJ (trees in detail: `treeDetail`)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

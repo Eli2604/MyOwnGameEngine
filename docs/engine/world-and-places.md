@@ -438,8 +438,9 @@ level-of-detail ladder, by its distance from the eye and the tier (render/qualit
 - **Fire and felling**: nothing here touches the tree's voxels (the fire reads those as before; a
   marker makes none). A tree that is felled or has fallen has no growths; as its bole chars the
   soft things shrivel and go and the fungi blacken; the bark's look gives way to the char.
-- `?treeDetail=0`: the trees as they were (no look, no growths, no ants, the old batches), to
-  measure against.
+- To measure against: `TREE_DETAIL_SWITCH.on = false` (sim/treeDetail.js), then `setBarkTier(name)` and
+  `view.trees.setWorld(world)`: the trees as they were (no look, no growths, no ants, the old batches).
+  `?treeDetail=0` sets it at load (it did not take with `?project=…` in the one load that tried it).
 
 Tests: test/treeDetail.test.js.
 
