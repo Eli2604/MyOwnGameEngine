@@ -101,10 +101,12 @@ export function voiceFromBody({ body = null, looks = null, seed = 0 } = {}) {
   let sex = body?.preset === 'woman' ? 0 : clamp(1 - (r - 1) / 0.2, 0, 1);
   if (looks?.beard === 'full') sex = 1;
   const h = stature(body) / 1.8;
-  const neck = bf(body, 'neckW');
+  // (PLAN3 FH: a thick-muscled neck the larger frame; a body without its layers as it was)
+  const neck = bf(body, 'neckW') * (1 + 0.12 * (body?.layers?.muscle?.neck?.v ?? 0));
   const frame = clamp(Math.pow(h, 0.9) * Math.pow(neck, 0.15) * (1 - 0.12 * (1 - sex)), 0.8, 1.25);
   const age = clamp(Number.isFinite(looks?.age) ? looks.age : body?.preset === 'teen' ? 0.15 : 0.3, 0, 1);
-  const heavy = clamp((bf(body, 'torsoW') - 1) / 0.3, 0, 1);
+  // (a heavy build by his bones' width, or by his body fat where it is designed: the rough edge)
+  const heavy = Math.max(clamp((bf(body, 'torsoW') - 1) / 0.3, 0, 1), clamp(((body?.layers?.fat?.total ?? 0) - 0.24) / 0.14, 0, 1));
   return {
     sex: +sex.toFixed(3),
     pitch: +((R() - 0.5) * 4).toFixed(2),

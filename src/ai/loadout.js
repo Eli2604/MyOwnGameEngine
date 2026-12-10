@@ -33,6 +33,7 @@
 import { HANDLING } from './weapons.js';
 import { normalizeAttach, attachEffects, GUN_KINDS } from './attachments.js';
 import { bodyStats, AVG } from '../sim/body.js';
+import { physOf } from '../sim/bodyDesign.js';
 import { normalizeGear, gearItems, applyGear } from './agentKit.js';
 
 export const BODY_KG = 80; // the man himself
@@ -349,7 +350,15 @@ export function mobility(total, { body = BODY_KG, fitness = 0.5, build = null } 
   const st = S ? Math.sqrt(S.stride) : 1;
   const rk = S ? S.reachUp / (AVG.stature + 0.37) : 1;
   const F = fitK(fitness);
-  const f = total / (body * F); // the load as a fraction of what he can carry well
+  // (PLAN3 FH: a body with its muscle and fat designed: his lean mass bears the load, and the fat over the average
+  // man's share is carried like kit: he tires sooner under it and runs slower; one without them as it was)
+  let carried = total;
+  if (build?.layers) {
+    const P = physOf(build);
+    body = P.carryKg;
+    carried = total + P.fatLoad;
+  }
+  const f = carried / (body * F); // the load as a fraction of what he can carry well
   const x = Math.max(0, f - 0.1) ** 1.3;
   return {
     load: +total.toFixed(1),

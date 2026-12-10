@@ -2,6 +2,7 @@ import { knows, skillSet, proficiency } from './skills.js';
 import { experienceOf } from './experience.js';
 import { MELEE, REACT } from './melee.js';
 import { simRandom } from '../sim/rng.js';
+import { physOf } from '../sim/bodyDesign.js';
 import { MARTIAL, MARTIAL_NODE_DISC, MARTIAL_BACK, MARTIAL_STANCE, CATCHABLE, inAir, midMove, evading, pickMartial, artNodes } from './martialArts.js';
 
 /**
@@ -136,11 +137,13 @@ export function legsOf(m) {
 }
 /** His strength (1 a regular man of 80 kg): his weight, his fitness, his health, his arms as hurt. */
 export function strengthOf(m, { grip = false } = {}) {
-  const kg = m?.bodyKg ?? m?.mass ?? 80;
+  // (his body as designed, sim/bodyDesign.js: its mass where nothing else says it, and what his muscle adds or lacks)
+  const P = m?.body ? physOf(m.body) : null;
+  const kg = m?.bodyKg ?? m?.mass ?? P?.mass ?? 80;
   const fit = 0.85 + 0.3 * clamp(Number.isFinite(m?.fitness) ? m.fitness : 0.5, 0, 1);
   const hp = 0.55 + 0.45 * clamp((m?.health ?? 100) / 100, 0, 1);
   const arm = grip ? armOf(m) : 0.7 + 0.3 * Math.min(armOf(m, 'L'), armOf(m, 'R'));
-  return (m?.strength ?? 1) * Math.pow(kg / 80, 0.67) * fit * hp * arm;
+  return (m?.strength ?? 1) * (P?.muscleK ?? 1) * Math.pow(kg / 80, 0.67) * fit * hp * arm;
 }
 
 /** Facing unit [x, z] of a man (his yaw: +z at 0). */
@@ -170,7 +173,8 @@ function stanceOf(m, now) {
  */
 export function comOf(m, now = 0) {
   const st = stanceOf(m, now);
-  const base = STANCE[st] * (0.5 + 0.5 * legsOf(m));
+  // (his build: wide hips, big feet and a low centre of mass keep him on his feet, sim/bodyDesign.js bodyPhysics)
+  const base = STANCE[st] * (0.5 + 0.5 * legsOf(m)) * (m?.body ? physOf(m.body).stability : 1);
   const f = facing(m);
   let lean = 0;
   const a = m.anim ?? '';
