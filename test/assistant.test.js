@@ -490,6 +490,9 @@ test('the studio (PLAN3 FR): its lists are the engine’s; a scene from nothing;
   const sh2 = await api.call('addShot', { name: 'Cam 2', position: [8, 2, 4], target: [10, 1, 10], dur: 2, apply: true });
   assert.equal(sh2.start, 3, 'after the last');
   assert.equal((await api.call('getFilmScript')).clips, 2);
+  await api.call('addShot', { name: 'Cam 9', position: [8, 2, 4], target: [10, 1, 10], first: true, apply: true });
+  assert.equal((await api.call('getFilmScript')).clips, 1, 'a new cut: the timeline cleared first');
+  assert.ok(!ed.ctx.scene.objects.some((o) => o.params?.name === 'Cam 1'), 'its cameras too');
   assert.match((await api.call('addShot', { name: 'Cam 3', position: [1, 1, 1], target: [2, 1, 2], grade: 'Purple' })).error, /grade is one of/);
   // an agent: a copy of another, then his body from the inside out
   const n = await api.call('newAgent', { name: 'Mara', from: 'Medic', apply: true });

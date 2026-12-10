@@ -294,7 +294,7 @@ export const STAGES = {
       { name: 'Cam 3 · the hall', position: [27.6, 1.6, 36.2], target: [25.4, 2.6, 31.4], dur: 9, focal: 28, shake: 0.15, transition: 'dissolve', tdur: 0.6 },
       { name: 'Cam 4 · out', position: [30.5, 1.7, 40.5], target: [26.4, 1.9, 35.5], dur: 12, focal: 40, move: 'truck', travel: -2 },
     ];
-    for (const s of S) await edit('addShot', { grade: 'Warm', grain: 0.12, vignette: 0.35, bloom: 0.5, dof: true, fstop: 4, ...s });
+    for (const [i, s] of S.entries()) await edit('addShot', { grade: 'Warm', grain: 0.12, vignette: 0.35, bloom: 0.5, dof: true, fstop: 4, ...(i === 0 ? { first: true } : {}), ...s });
     await tool('getFilmScript');
   },
 

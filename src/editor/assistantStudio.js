@@ -326,6 +326,11 @@ export const studioPlans = {
     const { place } = this.movieOf(T.scene);
     place.movie = migrateMovie(place.movie);
     const seq = place.movie.sequences[place.movie.active ?? 0];
+    if (a.first) {
+      const gone = new Set(seq.clips.map((c) => c.camera));
+      seq.clips.length = 0;
+      T.scene.objects = (T.scene.objects ?? []).filter((o) => !(o.type === 'camera' && gone.has(o.params?.name)));
+    }
     const old = (T.scene.objects ?? []).findIndex((o) => o.type === 'camera' && o.params?.name === a.name);
     if (old >= 0) T.scene.objects.splice(old, 1, node);
     else T.scene.objects.push(node);
