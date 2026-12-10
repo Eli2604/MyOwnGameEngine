@@ -140,7 +140,7 @@ import { RopeRenderer } from './ropes.js';
 import { SoftRenderer } from './softBodies.js';
 import { BodyWeatherFx } from './bodyWeatherFx.js';
 import { DetailCull } from './detailCull.js';
-import { Culling, alwaysDrawn } from './culling.js';
+import { Culling, alwaysDrawn, eyeView } from './culling.js';
 import { EdgeTrees, growTemplate } from './edgeTrees.js';
 import { cursor } from '../sim/events.js';
 import { RendererSet, renderersOf, gpuOf, sweepGpu, freeThing } from './rendererSet.js';
@@ -1046,6 +1046,7 @@ export class View {
     const cam = this.camera;
     cam.updateMatrixWorld();
     this.root.updateMatrixWorld();
+    eyeView(cam); // (the eye's frustum for the pools written this frame: render/culling.js EYE)
     const M = (this._lodM ??= new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(this.root.matrixWorld);
     const F = (this._lodF ??= new THREE.Frustum()).setFromProjectionMatrix(M);
     const S = (this._lodS ??= new THREE.Sphere());

@@ -76,6 +76,21 @@ export const CULL_COUNTS = { static: 0, dynamic: 0, follow: 0, skinned: 0, alway
 /** `?cull=0`: the old behaviour (nothing given bounds here is culled, nothing occluded), to measure against. */
 export const CULL_SWITCH = { frustum: true, occlusion: true };
 
+/**
+ * The eye's view this frame, in the scene's frame: set by the view before the renderers write their pools
+ * (render/view.js beginLod), read by a pool that draws fewer of its instances to the eye than to the sun and the
+ * mirrors (render/crowdFigures.js: those in the eye's view written first). pv: projection × view, to know at the
+ * draw that the camera is still where the pool was sorted for.
+ */
+export const EYE = { camera: null, frustum: new THREE.Frustum(), pv: new THREE.Matrix4(), ok: false };
+export function eyeView(camera) {
+  EYE.camera = camera;
+  EYE.pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  EYE.frustum.setFromProjectionMatrix(EYE.pv);
+  EYE.ok = CULL_SWITCH.frustum;
+  return EYE;
+}
+
 const _v = new THREE.Vector3();
 const _m = new THREE.Matrix4();
 const EMPTY_R = -Infinity; // (a sphere three's frustum test always fails: distance < -radius)

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { World, MAT } from '../src/sim/world.js';
 import { QUALITY_PRESETS as QUALITY } from '../src/render/quality.js';
-import { cullStatic, cullDynamic, cullFollow, alwaysDrawn, refreshBounds, refreshAllBounds, attributeSphere, opaqueVoxel, occludingFace, rayBlocked, sphereHidden, occlusionStep, occludee, Culling, CULL_SWITCH, cullSwitchFromQuery, cullSkinned, skinReach, boxHidden, occludeeBox } from '../src/render/culling.js';
+import { cullStatic, cullDynamic, cullFollow, alwaysDrawn, refreshBounds, refreshAllBounds, attributeSphere, opaqueVoxel, occludingFace, rayBlocked, sphereHidden, occlusionStep, occludee, Culling, CULL_SWITCH, cullSwitchFromQuery, cullSkinned, skinReach, boxHidden, occludeeBox, eyeView } from '../src/render/culling.js';
 
 // PLAN3 EY: the engine's culling (render/culling.js): bounds that are right for what moves, and the voxel world hiding things from the eye.
 
@@ -449,4 +449,50 @@ test("the world's batches: looked at in turns while shown, every frame once hidd
   assert.equal(behind.userData.occluded, false);
   assert.ok(C.report().some((l) => /world's surface/.test(l)));
   for (const [name, Q] of Object.entries(QUALITY)) assert.ok(Q.occludeChunks >= 0, name);
+});
+
+test("the far crowd: those in the eye's view first; the eye's draws take only them, the sun's map and a mirror all", async () => {
+  const { CrowdFigures, figureLook } = await import('../src/render/crowdFigures.js');
+  const L = figureLook({ outfit: { id: 'civilian', cloth: [0.5, 0.5, 0.5] } });
+  const R = figureLook({ outfit: { id: 'civilian', cloth: [0.9, 0.1, 0.1] } });
+  const C = new CrowdFigures(16);
+  const scene = new THREE.Scene();
+  scene.add(C.mesh);
+  const cam = eyeAt(0, 1.6, 0, 0, 1.6, -10);
+  scene.add(cam);
+  scene.updateMatrixWorld(true);
+  eyeView(cam);
+  C.begin();
+  // behind the eye, in front, behind, in front, far to the side, in front
+  const at = [[0, 30], [0, -8], [3, 40], [-1, -12], [200, 0], [1, -20]];
+  at.forEach(([x, z], k) => C.add(x, 0, z, 0, z < 0 ? R : L, { speed: 1, seed: k }));
+  C.end(1);
+  assert.equal(C.mesh.count, 6, 'all of them outside the draws (the bounds, the sun)');
+  assert.equal(C.nEye, 3);
+  const M = C.mesh.instanceMatrix.array, col = C.mesh.instanceColor.array;
+  for (let k = 0; k < 6; k++) {
+    assert.equal(M[k * 16 + 14] < 0, k < 3, 'those in view first');
+    assert.equal(col[k * 3] > col[k * 3 + 1] * 2, k < 3, 'each with its own look still (those in front in red)');
+  }
+  C.mesh.onBeforeRender(null, scene, cam);
+  assert.equal(C.mesh.count, 3, "the eye's draw");
+  C.mesh.onAfterRender();
+  assert.equal(C.mesh.count, 6);
+  C.mesh.onBeforeRender(null, scene, new THREE.PerspectiveCamera());
+  assert.equal(C.mesh.count, 6, "a mirror's camera: all");
+  // the eye moved since they were written (no beginLod between): all of them
+  cam.position.x += 1;
+  cam.updateMatrixWorld(true);
+  C.mesh.onBeforeRender(null, scene, cam);
+  assert.equal(C.mesh.count, 6);
+  // the page's switch off: as before
+  CULL_SWITCH.frustum = false;
+  eyeView(cam);
+  C.begin();
+  at.forEach(([x, z], k) => C.add(x, 0, z, 0, L, { seed: k }));
+  C.end(2);
+  C.mesh.onBeforeRender(null, scene, cam);
+  assert.equal(C.mesh.count, 6);
+  CULL_SWITCH.frustum = true;
+  C.dispose?.();
 });

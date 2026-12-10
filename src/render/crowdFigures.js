@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { patchShader } from './shaderPatch.js';
-import { cullDynamic } from './culling.js';
+import { cullDynamic, EYE } from './culling.js';
 
 /**
  * People far off, drawn cheaply: one instanced low-poly human (a head, a torso, two arms, two
@@ -259,6 +259,22 @@ export class CrowdFigures {
     this.mesh.castShadow = true;
     cullDynamic(this.mesh, { pad: 0.8 }); // (placed every frame; the gait's swing and a rider's splay are the shader's)
     this.n = 0;
+    // (the eye's draws: only those in its view, written first by end(); the sun's and the mirrors': all of them)
+    this.nEye = 0;
+    this.parted = false;
+    this.pv = new THREE.Matrix4();
+    this._pv = new THREE.Matrix4();
+    this._sp = new THREE.Sphere();
+    this.mesh.onBeforeRender = (r, sc, cam) => {
+      if (!this.parted || cam !== EYE.camera) return;
+      // (still where the instances were sorted for: else all of them)
+      const a = this._pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).elements, b = this.pv.elements;
+      for (let i = 0; i < 16; i++) if (a[i] !== b[i]) return;
+      this.mesh.count = this.nEye;
+    };
+    this.mesh.onAfterRender = () => {
+      this.mesh.count = this.n;
+    };
     // the overridden walk and run (ai/crowdGait.js crowdGait: { walk, run } of { amp, rate }), or null
     this.gait = null;
     this._m = new THREE.Matrix4();
@@ -351,8 +367,50 @@ export class CrowdFigures {
     return k;
   }
 
+  /**
+   * Those in the eye's view first (render/culling.js EYE: this frame's frustum): the eye's draws take only
+   * them (mesh.onBeforeRender), every other camera and the sun's map all of them. A figure's sphere: 2 m round
+   * its instance's origin (lying, a ragdoll's turn about its pivot), and 1 m for a parent that moves (a ship).
+   * → how many are in the eye's view.
+   */
+  part() {
+    const n = this.n;
+    this.parted = false;
+    this.nEye = n;
+    if (!EYE.ok || n < 4) return n;
+    const M = this.mesh.instanceMatrix.array, W = this.mesh.matrixWorld.elements, F = EYE.frustum, S = this._sp;
+    const sc = Math.hypot(W[0], W[1], W[2]) || 1;
+    const lists = [[M, 16], [this.mesh.instanceColor.array, 3], [this.legs.array, 3], [this.head.array, 3], [this.skin.array, 3], [this.walk.array, 4], [this.extra.array, 3]];
+    const seen = (k) => {
+      const x = M[k * 16 + 12], y = M[k * 16 + 13], z = M[k * 16 + 14];
+      S.center.set(W[0] * x + W[4] * y + W[8] * z + W[12], W[1] * x + W[5] * y + W[9] * z + W[13], W[2] * x + W[6] * y + W[10] * z + W[14]);
+      S.radius = 2 * sc * Math.max(1, Math.hypot(M[k * 16], M[k * 16 + 1], M[k * 16 + 2])) + 1;
+      return F.intersectsSphere(S);
+    };
+    let i = 0, j = n - 1;
+    while (i <= j) {
+      if (seen(i)) i++;
+      else {
+        while (j > i && !seen(j)) j--;
+        if (j <= i) break;
+        for (const [a, w] of lists) for (let c = 0; c < w; c++) {
+          const t = a[i * w + c];
+          a[i * w + c] = a[j * w + c];
+          a[j * w + c] = t;
+        }
+        i++;
+        j--;
+      }
+    }
+    this.nEye = i;
+    this.pv.copy(EYE.pv);
+    this.parted = true;
+    return i;
+  }
+
   end(time = 0) {
     this.uTime.value = time;
+    this.part();
     this.mesh.count = this.n;
     this.mesh.instanceMatrix.needsUpdate = true;
     for (const a of [this.mesh.instanceColor, this.legs, this.head, this.skin, this.walk]) a.needsUpdate = true;
