@@ -705,7 +705,25 @@ it by its own camera: out of the eye's view it still casts into the sun's map if
 | `cullDynamic(o, { pad, attr })` | a pool written on the CPU: an instanced mesh, points, lines, a ribbon | round what is drawn now: the instances' places (those of no size left out) and the geometry's radius × the largest scale; else the `attr` (default `position`) over the draw range or the instance count; made again only when that buffer was written (its `version`) or the count changed. Nothing in it: an empty sphere, no pass draws it |
 | `cullStatic(o, pad)` | a still mesh a shader moves | the geometry's (an instanced mesh's: its instances'), once, + `pad` m (the most the shader moves a vertex) |
 | `cullFollow(o, anchor, r, at)` | a skinned thing | r m round `anchor` (an Object3D), every frame |
-| `alwaysDrawn(o, why)` | what every pass must draw | none: the test stays off, `userData.alwaysDrawn` says why (the sky's dome, the stars, the moon, the rain round the camera, the sea laid out round the camera, a full-screen pass's quad) |
+| `cullSkinned(o, { pad, hair })` | a skinned mesh by its skeleton (PLAN3 FI) | round its bones as they stand (in the mesh's frame), every frame: one look at a skeleton for all the meshes it carries; grown by the skin's reach from the bones that carry it (from the bind pose, once per geometry: the farthest a vertex is from a bone that weighs on it), by `hair: { attr, k }` (a coat's length attribute × k), `pad`, and twice what the pose moved since the last frame. Just made, or shown again by its owner (its bones' matrices are stale): drawn that frame whatever the camera |
+| `cullFigure(group)`, `figureCulled(fig, kind)` | a figure drawn outside render/enemies.js (a ship's crew, a boat's, a car's occupants) | every never-culled skinned part under it by `cullSkinned`; `figureCulled` makes him an occludee too (1.4 m round his hips), his parts looked up again now and then |
+| `alwaysDrawn(o, why)` | what every pass must draw | none: the test stays off, `userData.alwaysDrawn` says why (the sky's dome, the stars, the moon, the rain round the camera, the sea laid out round the camera, a full-screen pass's quad; since FI the view model on its own layer, the ground dust's slices and the grass fur's patches laid out round the eye, a camera probe, the editor's pixel-sized handles: 26 in all) |
+
+`cullDynamic`'s options (PLAN3 FI): `below` (places under this height are parked, not drawn: left out), `grow`
+(× the radius: a shape the shader swells by a share of itself), `quads` (an indexed pool of quads in a row: only
+those the draw range holds), a draw range that does not start at 0, and a `pad` its owner changes as it goes
+(`o.userData.cullDyn.pad`): **the particles** (render/particles.js) are moved by their vertex shader from where
+each began, so their pool's sphere is round those places (`attr: 'a0'`) and its pad is the pool's reach: the
+farthest any of them gets in its life by the shader's own motion (m in still air + m per m/s of wind: its
+velocity and the air's, its acceleration, its drag), noted as each is spawned (`Pool.reach`), made again when
+some die. The same for impacts (the longest streak).
+
+**What a shader moves** gets its rest bounds and the most the shader moves a vertex as the pad: the fur's
+shells 1.7 × the hair's length, a web 1.5 m of sway, ground cover 0.6 m, the sand haze the world's height (the
+shader lifts the sheet to the ground), a torpedo's track the waves' rise, the kraken's mantle 6 % of itself.
+After FI nothing in render/ switches the test off itself: `grep -rn "frustumCulled = false" src` finds the
+helpers and 20 lines in operator/ and rig/ (the figure's own parts, culled with him at run time; the Rig's
+overlays).
 
 **2. Never-culled things with nothing in them are not drawn** (`skipEmpty`, no bounds needed): an instanced
 mesh of count 0, an instanced geometry of none, an empty draw range. Most of the never-culled are pools that
@@ -740,6 +758,22 @@ frame):
 A thing wholly outside the eye's frustum by the same sphere is left out of the eye's draws as a group too
 (three tests its meshes one by one: a figure is dozens of nodes to walk).
 
+**The world's surface** (PLAN3 FI; render/worldSurface.js: a draw per batch of 2 × 2 × 2 chunks) is hidden by
+box: `occludeeBox(mesh, box)`, `boxHidden`. A look at a batch is its 8 corners (what comes out from behind a
+straight edge — a ridge line, a wall's end, a roof's line — shows a corner first: the box's outline as the eye
+sees it is convex) and the tier's `occludeChunks` rays more (two in three into the box's volume, evenly over
+what the eye sees of it: a room seen through a window; the third to its top face or along an edge), each
+counted up to where it enters the box. A shown batch is looked at one frame in eight (and on while every ray
+is stopped); hidden after twice the hold of such looks; then every frame, and shown the frame one ray gets
+through; never within 3 m of the eye. **Animals** (render/animals.js) and **crews** (render/frigateCrew.js,
+boatCrew.js: `figureCulled`) are occludees as figures are.
+
+**The far crowd by camera** (PLAN3 FI; render/crowdFigures.js: one instanced mesh for the city's people, a
+battle's far ranks, a ship's far crew): `part()` writes those in the eye's view first (the eye's frustum of
+this frame: render/culling.js `EYE`, set by `eyeView` in the view's `beginLod`), the eye's draw takes only
+them (`mesh.onBeforeRender`: the count, if the camera is still where they were sorted for; else all), the
+sun's map and every other camera all of them.
+
 **Per camera.** Hidden things are switched off only for the draws by the eye's camera
 (`Scene.onBeforeRender` knows the camera): the water's mirror, the planar reflections, the probe and any other
 camera draw them as before, and the shadow pass of the eye's own draw too (`renderer.shadowMap.render` is
@@ -751,8 +785,11 @@ brought up to date). Outside the draws nothing is changed: an owner's `visible` 
 people through walls) switch the occlusion off.
 
 **Knobs and tools.** render/quality.js: `occludeRays` (14 ultra, 12 high, 10 medium, 8 low and lowest; 0: off),
-`occludeHold` (3), `occludeFar` (600 … 250 m). `?cull=debug`: an overlay with what was culled and why (bounds
-made, empty pools skipped, groups out of view, hidden behind the world, voxels walked, ms);
+`occludeChunks` (8, 8, 6, 6, 6 rays a look at a batch besides its corners; 0: no batch hidden), `occludeHold`
+(3), `occludeFar` (600 … 250 m). `?cull=debug`: an overlay with what was culled and why (bounds made, by
+their bones, and their ms; empty pools skipped; groups out of view; hidden behind the world by kind — figure,
+vehicle, animal, crew, chunk — of how many; the world's batches in and out of view, hidden, looked at this
+frame; voxels walked, ms);
 `fire.view.culling.stats` the same as numbers. `?cull=0`: as before this phase (to measure against);
 `?cull=frustum`: no occlusion. `culling.dryRun = true`: everything worked out, nothing hidden (the checks).
 
@@ -761,11 +798,25 @@ switched off and on in the same page; PLAN3 EY has the table): the occlusion wal
 figures; a frame's draw calls −29 … −43 %, its triangles −25 … −44 % in the ten scenes measured, mostly the empty
 pools, the pools of instances of no size and the kit out of view no longer drawn by three passes.
 
-**Left**: ~130 places still switch the test off themselves (shader-moved meshes: grass, sails, flags, the
-creatures' skins, webs; the rig's and the editors' own overlays): they are skipped while empty, drawn by every
-pass otherwise; the world's surface chunks, buildings' props and animals are not occludees yet (the rays over
-a sphere suit things a few metres across; a chunk needs a denser test or a depth pyramid); the far crowd's
-instances are not hidden one by one; mesh occluders (a ship's hull, a vehicle) do not hide anything.
+**Costs after PLAN3 FI** (the same laptop, medium; its tables are in the phase): the bounds 0.1–0.3 ms a frame
+(0.8 ms in fantasy), the occlusion 0.1–0.3 ms where there is little to look at. Every kind of look is within a
+frame's budget of voxels walked (`Culling.rayBudget` 25 000 for figures, vehicles and animals, `hidBudget`
+12 000 for the hidden batches, `boxBudget` 6 000 for the shown ones: about 0.4–0.7 ms): past it a thing is
+shown, never left hidden unlooked at (before the caps a battlefield's 87 hidden batches cost 13 ms a frame, a
+valley's herd 3 ms). From the default cameras the second pass changes a frame's calls and triangles by a few
+percent at most (the empty pools were EY's gain); the never-culled visible objects fall from 20–94 a scene to
+0–16. Walking through the office block and the furnished house the occlusion takes 3–12 % of the triangles
+off what the bounds leave, with no pixel different from the frame with all the culling off (`walk.mjs`: 0 of
+921 600 at 36 poses; 10 and 3 pixels from the bounds at two poses in wolfValley, not found yet).
+
+**Left** (after PLAN3 FI): 20 lines in operator/rig.js, clothFigure.js, hairGroom.js, kitGear.js and rig/ still
+switch the test off themselves (a figure's own parts: culled with him at run time by render/enemies.js or
+`cullFigure`; the Rig's overlays); a hidden figure's cloth and hair still step (inside those files; the hook
+is `group.userData.occluded`); furniture (nine instanced meshes for a whole world) and props (a church, a
+village) are not occludees; mesh occluders (a ship's hull, a vehicle) do not hide anything; interiors have no
+cells or portals: a batch seen through a very small opening is found by rays (two in three of
+`occludeChunks` a frame over its outline), so one seen by less than a few hundredths of its outline can stay
+hidden a few frames; the far crowd is sorted by the eye's frustum, not hidden man by man.
 
 ## Shader compiles: lights and shadows fixed from the start
 
