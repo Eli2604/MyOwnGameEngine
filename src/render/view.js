@@ -1666,6 +1666,7 @@ export class View {
     // a tree close up: how near its kind's bark shows in the material, how near and on how many trees the growths (TIER_SECTIONS.treeDetail)
     setBarkTier(P.name);
     this.treeDetailR?.setTier(P.name);
+    this.animals?.setTier?.(P.name); // (the birds' feathers: how near as cards, on how many, the shading's reach: TIER_SECTIONS.feathers)
     this.insectsR?.setTier(P.name); // (the bees and flies: how many, how near whole, specks, a shimmer: TIER_SECTIONS.insects)
     this.reflections?.setTier(P.name); // (every reflecting surface's level by distance, the planar budget, the probe: render/quality.js TIER_SECTIONS.reflect)
     // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)
@@ -1933,7 +1934,7 @@ export class View {
     setCoatSeason(this.preset?.animalLife?.coat === false ? 0 : (this.world?.coatSeason ?? 0));
     // (the camera: far animals think less often, sim/animals.js, and are drawn cheaply or not at all)
     if (this.world) this.world.eye = [this.camera.position.x, this.camera.position.y, this.camera.position.z];
-    this.animals.update(this.world, this.time, dt, this.camera.position);
+    this.animals.update(this.world, this.time, dt, this.camera.position, sim);
     // the bees and the flies (sim/insects.js): their budget and reach by the tier, drawn by distance (render/insects.js)
     if (this.world && this.preset?.name) this.world.insectTier = this.preset.name;
     this.insectsR.update(this.world, this.time, this.cameraLocal(), { light: this.breath?.light ?? 1, px: this.pointScale() });

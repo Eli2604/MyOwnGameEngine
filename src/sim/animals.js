@@ -1367,7 +1367,12 @@ function birdThink(sim, a, S, dt) {
       }
     }
   }
-  if (now - F.alarm < 3 && (a.landed ?? -1e9) < F.alarm) {
+  if (S.grounded && now - F.alarm < 3 && F.from && !a.act?.fled) {
+    // poultry: no flight at a fright, a run away from it, wings flapping (render/animals.js)
+    const aw = horiz(a.p[0] - F.from[0], a.p[2] - F.from[2]);
+    const r = 3 + simRandom() * 3;
+    a.act = { kind: 'walk', goal: [a.p[0] + aw[0] * r, a.p[1], a.p[2] + aw[1] * r], speed: S.gaits.run, then: 'alert', stay: 2, until: now + 5, fled: true };
+  } else if (!S.grounded && now - F.alarm < 3 && (a.landed ?? -1e9) < F.alarm) {
     // the flock goes up: each a moment after the first (it sees the others go)
     a.lift ??= now + (a === F.members[0] ? 0 : 0.05 + simRandom() * 0.45);
     if (now >= a.lift) {
@@ -1379,7 +1384,7 @@ function birdThink(sim, a, S, dt) {
   // a buzzard rested a while goes up to soar again
   if (S.soars && now - (a.landed ?? -1e9) > 30 + (a.seed ?? 0.5) * 40 && F.members.length === 1) return takeOff(a, S, [Math.sin(a.yaw ?? 0), Math.cos(a.yaw ?? 0)], 'soar');
   // the flock moves on now and then, all together (a short wheel, somewhere else)
-  if (now >= F.nextMove && a === F.members[0] && F.members.every((b) => b.mode !== 'air')) {
+  if (!S.grounded && now >= F.nextMove && a === F.members[0] && F.members.every((b) => b.mode !== 'air')) {
     F.nextMove = now + (S.moves?.[0] ?? 40) + simRandom() * (S.moves?.[1] ?? 80); // (a songbird flits more often)
     F.alarm = now;
     F.from = null;
@@ -1392,7 +1397,7 @@ function birdThink(sim, a, S, dt) {
     a.anim = 'alert';
     if (!a.perch && t.d < S.fleeAt * 1.6) {
       const aw = horiz(a.p[0] - t.man.p[0], a.p[2] - t.man.p[2]);
-      move(sim, a, [a.p[0] + aw[0], a.p[1], a.p[2] + aw[1]], S.gaits.walk * 1.3, dt, S);
+      move(sim, a, [a.p[0] + aw[0], a.p[1], a.p[2] + aw[1]], S.grounded && t.d < S.fleeAt ? S.gaits.run : S.gaits.walk * 1.3, dt, S);
       a.anim = a.speed > 0.05 ? 'move' : 'alert';
     }
     return;

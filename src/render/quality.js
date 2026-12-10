@@ -210,6 +210,10 @@ export const FX_TIERS = {
  *                     close m, the nearest `trees` of them): its roots, fungi, climbers, moss cushions, lichen, mistletoe, resin,
  *                     a wasp nest, the leaves at its foot (ivy: a tree's climber leaves at most; litter: the fallen leaves at most
  *                     at a foot), its ants and beetles (ants: at most on a trail; antNear: m within which they are drawn)
+ *   feathers          feathers on the birds (render/feathers.js; PLAN3 FK), one ladder a bird by its distance (× √ its
+ *                     length): close (within cards m, the nearest `birds`): its feathers as cards that spread and fold with
+ *                     the wingbeat (contour: the share of body feathers and down); mid (within shade m): the panel's
+ *                     feathered shading wet, fluffed and ruffled; far: as it was
  *   filmLooks         the film looks, drawn styles and lens effects (cinema/filmStyles.js FILM_LOOK_TIERS,
  *                     render/cinePost.js): the style passes, the depth for outlines, the depth of field's samples,
  *                     the motion blur's kind, how many lights flare, the split screen's resolution
@@ -415,6 +419,17 @@ export const TIER_SECTIONS = {
     medium: { bark: 32, close: 14, trees: 8, ivy: 1600, litter: 60, ants: 40, antNear: 5, shadows: false },
     low: { bark: 16, close: 8, trees: 4, ivy: 500, litter: 24, ants: 16, antNear: 3, shadows: false },
     lowest: { bark: 0, close: 0, trees: 0, ivy: 0, litter: 0, ants: 0, antNear: 0, shadows: false },
+  },
+  feathers: {
+    // feathers on the birds (render/feathers.js; PLAN3 FK), one ladder a bird by its distance (m × √ its length: a 1 m bird's):
+    // within cards m the nearest `birds` get their feathers as cards (the flight feathers, coverts, tail, contour feathers
+    // and down; contour 0..1: how many body feathers); within shade m the panel's shading with its state (wet, fluffed,
+    // ruffled); past it as it was
+    ultra: { cards: 34, birds: 24, contour: 1, shade: 110 },
+    high: { cards: 24, birds: 12, contour: 1, shade: 80 },
+    medium: { cards: 15, birds: 6, contour: 0.6, shade: 50 },
+    low: { cards: 8, birds: 2, contour: 0.3, shade: 25 },
+    lowest: { cards: 0, birds: 0, contour: 0, shade: 0 },
   },
   filmLooks: FILM_LOOK_TIERS,
 };
