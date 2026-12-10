@@ -22,7 +22,7 @@
  * Tools: src/editor/assistantTools.js (the same table the page runs: an edit previews unless called
  * with apply: true; applied, it is one undo step in the editor), and bridgeStatus (here: is a page
  * connected, the port and token to connect it). Resources: engine://scene, engine://selection,
- * engine://film-script (from the page), engine://help and engine://help/{topic} (help.html, read here).
+ * engine://film-script, engine://annotations (from the page), engine://help and engine://help/{topic} (help.html, read here).
  */
 import http from 'node:http';
 import fs from 'node:fs';
@@ -152,6 +152,7 @@ const RESOURCES = [
   { uri: 'engine://scene', name: 'scene', title: 'The open scene', description: 'The scene in the editor: its world, weather and objects (getScene).', mimeType: 'application/json' },
   { uri: 'engine://selection', name: 'selection', title: 'What is selected', description: 'What is marked in the editor now (getSelection).', mimeType: 'application/json' },
   { uri: 'engine://film-script', name: 'film-script', title: 'The film script', description: 'The script of the place’s movie (getFilmScript).', mimeType: 'application/json' },
+  { uri: 'engine://annotations', name: 'annotations', title: 'Annotations', description: 'The notes pinned in the scene by the user and the assistant: their status, author, text, where they are and what they point at (listAnnotations).', mimeType: 'application/json' },
   { uri: 'engine://help', name: 'help', title: 'Help topics', description: 'The editor’s help: its topics (engine://help/{topic} reads one).', mimeType: 'application/json' },
 ];
 const TEMPLATES = [{ uriTemplate: 'engine://help/{topic}', name: 'help-topic', title: 'A help topic', description: 'One topic of the editor’s help, as text.', mimeType: 'text/plain' }];
@@ -190,7 +191,7 @@ async function handle(msg) {
         protocolVersion: PROTOCOLS.includes(params.protocolVersion) ? params.protocolVersion : PROTOCOLS[0],
         capabilities: { tools: { listChanged: false }, resources: { listChanged: false, subscribe: false } },
         serverInfo: { name: 'engine-editor', title: 'Game engine editor', version: VERSION },
-        instructions: 'Tools on the game engine’s world editor open in the browser. Look first (getSelection: "this", "him", "here" mean what is selected; getScene, describe, listObjectTypes, listMaterials, listClips, getFilmScript, help). An edit tool without apply: true only previews (a ghost in the editor’s view, what would change); call it again with apply: true, or applyPreview, to do it as one undo step; undo takes it back. If the editor is not connected, bridgeStatus says how.',
+        instructions: 'Tools on the game engine’s world editor open in the browser. Look first (getSelection: "this", "him", "here" mean what is selected; getScene, describe, listObjectTypes, listMaterials, listClips, getFilmScript, listAnnotations: the notes the user pinned, help). Answer or act on a note, then leave your own: resolveAnnotation or addAnnotation with status done where you changed something, question where you are unsure. An edit tool without apply: true only previews (a ghost in the editor’s view, what would change); call it again with apply: true, or applyPreview, to do it as one undo step; undo takes it back. If the editor is not connected, bridgeStatus says how.',
       });
     }
     case 'ping':

@@ -205,7 +205,14 @@ export class AssistantPane {
     this.say('user', text);
     const S = this.set;
     const sel = await this.api.call('getSelection', {}, { source: 'ollama' });
-    const sys = { role: 'system', content: systemPrompt({ selection: sel }) };
+    // (the open notes near the selection: context for the model, editor/annotations.js)
+    let annotations = [];
+    try {
+      annotations = this.api.annotationsContext?.() ?? [];
+    } catch (e) {
+      console.warn('assistant: the notes not read', e);
+    }
+    const sys = { role: 'system', content: systemPrompt({ selection: sel, annotations }) };
     if (this.messages[0]?.role === 'system') this.messages[0] = sys;
     else this.messages.unshift(sys);
     this.messages.push({ role: 'user', content: text });

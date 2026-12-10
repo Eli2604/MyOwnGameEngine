@@ -48,15 +48,17 @@ export async function ollamaModels({ base = OLLAMA_BASE, fetch: f = globalThis.f
   return (j.models ?? []).map((m) => m.name ?? m.model).filter(Boolean);
 }
 
-/** The system prompt: what the assistant is, how its tools work, what is selected now. */
+/** The system prompt: what the assistant is, how its tools work, what is selected now, the open notes near it (editor/annotations.js). */
 export function systemPrompt(context = {}) {
   return [
     'You are the assistant of a game engine’s world editor (a voxel world: objects, terrain, weather, agents, animation clips, films).',
     'Use the tools to look (getSelection, getScene, describe, listObjectTypes, listMaterials, listClips, getFilmScript, help) before you change anything.',
     '"This", "him", "here" mean what is selected in the editor (getSelection). Positions are metres in the world (x, z; y up).',
     'A change (placeObject, moveObject, setMaterial, paintTerrain, placeForest, setWeather, makeClip, editFilmScript…) is only previewed: the user sees it and applies or discards it. Say what you previewed, in a sentence or two.',
+    'The user pins notes (annotations) in the scene: answer or act on them, then leave your own (resolveAnnotation, replyToAnnotation; addAnnotation: status done where you changed something, question where you are unsure). listAnnotations and getAnnotation read them with what they point at.',
     'Answer briefly.',
     context.selection ? `Selected now: ${JSON.stringify(context.selection).slice(0, 1500)}` : '',
+    context.annotations?.length ? `Open notes near the selection (annotations): ${JSON.stringify(context.annotations).slice(0, 2000)}` : '',
   ]
     .filter(Boolean)
     .join('\n');
