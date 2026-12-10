@@ -503,3 +503,31 @@ test("the far crowd: those in the eye's view first; the eye's draws take only th
   CULL_SWITCH.frustum = true;
   C.dispose?.();
 });
+
+test('a skinned thing its owner hid: drawn whatever the camera the frame it is shown again (its bones stand where they were)', () => {
+  const g = new THREE.CylinderGeometry(0.2, 0.2, 1, 6, 1);
+  const n = g.attributes.position.count;
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(n * 4), 4));
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(Float32Array.from({ length: n * 4 }, (_, k) => (k % 4 === 0 ? 1 : 0)), 4));
+  const scene = new THREE.Scene();
+  const root = new THREE.Group();
+  const bone = new THREE.Bone();
+  const mesh = new THREE.SkinnedMesh(g, new THREE.MeshBasicMaterial());
+  root.add(bone, mesh);
+  scene.add(root);
+  scene.updateMatrixWorld(true);
+  mesh.bind(new THREE.Skeleton([bone]), new THREE.Matrix4());
+  cullSkinned(mesh);
+  refreshAllBounds();
+  refreshAllBounds();
+  assert.ok(mesh.boundingSphere.radius < 2, 'by its bones');
+  root.visible = false;
+  root.position.set(50, 0, 0); // (moved while hidden: its matrices not worked out)
+  refreshAllBounds();
+  root.visible = true;
+  refreshAllBounds();
+  assert.equal(mesh.boundingSphere.radius, Infinity, 'shown again: drawn this once');
+  scene.updateMatrixWorld(true);
+  refreshAllBounds();
+  assert.ok(mesh.boundingSphere.radius < 2);
+});

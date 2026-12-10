@@ -454,6 +454,17 @@ export function refreshAllBounds(st = { n: 0, made: 0, empty: 0 }) {
       continue;
     }
     if (!o.visible || !o.parent) continue;
+    const D = o.userData.cullDyn;
+    if (D?.skinned) {
+      // (its owner hid it, or an ancestor: its bones' matrices stand where they were when it was last drawn.
+      // The frame it is shown again it is drawn whatever the camera, as when it was made)
+      let p = o.parent;
+      while (p && p.visible) p = p.parent;
+      if (p) {
+        D.px = NaN;
+        continue;
+      }
+    }
     st.n++;
     if (refreshBounds(o)) st.made++;
     if (o.boundingSphere.radius === EMPTY_R) st.empty++;
