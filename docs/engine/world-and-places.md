@@ -384,6 +384,65 @@ needles and on the dead wood, grass tufts and webs in the pines' dead lower bran
 fog; the great forest's bands have dead wood, mushrooms, grass tufts and webs (wildflowers in the
 broadleaf woods' clearings, grass up on the alpine meadow).
 
+### Trees close up (PLAN3 FJ)
+
+Try it: `?project=oldWood` (*The old wood*; `&walk=1` starts you at the ancient oak). A tree has one
+level-of-detail ladder, by its distance from the eye and the tier (render/quality.js
+`TIER_SECTIONS.treeDetail`; sim/treeDetail.js `rungOf`):
+
+| Rung | Within | What |
+|---|---|---|
+| far | past `bark` m | the tree as it always was: its family's bark, its leaf cards |
+| mid | `bark` m (70 / 50 / 32 / 16 / 0, ultra … lowest), fading in over the outer third | its kind's own bark, moss, lichen and the rain's wet, in the trees' own material (render/barkLook.js) |
+| close | `close` m (30 / 22 / 14 / 8 / 0), the nearest `trees` (28 / 16 / 8 / 4 / 0) trees and pieces of dead wood | what grows and lives on it (render/treeDetail.js; the ants and beetles: sim/insects.js) |
+
+- **The bark of each kind** (`barkOf(kind)`, `BARK_LOOKS`): furrowed (oak, ancient oak, willow),
+  smooth (beech, kapok, fig: a silver-grey skin, fine wrinkles across it, dark eyes), peeling (birch:
+  white paper, dark lenticels, strips curling off over a tan underlayer, the foot dark and rough),
+  plated (pine, larch: dark seams, orange higher up the stem), scaly (spruce, fir, juniper), flaking
+  (plane: patches of olive, cream and tan), ridged (maple, apple, poplar), fibrous (palms: the
+  family's own). The look is a chunk in the bark's shader (`BARK_LOOK_GLSL`, after the material
+  library's surface and before the fire's char), chosen by a uniform, so every bark still shares one
+  program; a look with a texture of its own (`barkPbr`) makes the trees of that kind in a 64 m cell a
+  batch of their own (`barkKey`: a beech no longer shares the oaks' draw). Past `bark` m the chunk
+  is skipped whole.
+- **Moss, lichen, wet**: moss on the side facing north (-z: sim/clock.js has +z south) and on the
+  boughs' tops, thicker low down, by the kind (`moss`) and the air's humidity; an algae film round
+  it; lichen in crusts, grey-green, yellow on the lit side. The rain is the material library's
+  wetness (render/materials.js `MAT_GLOBAL.uMatWx`, the same every made surface takes): dark and
+  shining, more on the side the wind drives it onto (`barkWeather`: against sim/wind.js `windDir`)
+  and on what faces up, in streaks down the stem; none when it freezes.
+- **What grows on a tree** (`treeGrowth(t, w)`): made once, when the tree first comes into reach,
+  from its own seed (`treeSeed`: models/tree.js's seed, its kind, where it stands), its kind's bark
+  and its age (its height against its kind's full height), so it is the same tree every time: roots
+  flaring into the ground (the trunk's own bark material); bracket fungi in tiers on old and dead
+  wood (banded shelves on the broadleaves, a pale hoof on a birch, a red-belted conk on a conifer)
+  and honey fungus round the foot (autumn mostly); a climber, ivy (evergreen) or a creeper (crimson
+  in autumn, bare in winter: `climberSeason`); moss cushions on the north side; lichen rosettes;
+  mistletoe in the crown (apple, poplar, maple); resin on a conifer; rarely a wasp nest; the fallen
+  leaves at a broadleaf's foot (`litterSeason`: autumn); an ants' trail and beetles.
+- **Dead wood** (models/deadWood.js; `w.deadWood`, `deadWoodGrowth`): a stump, a log and a snag (a
+  `stump` some metres long) carry brackets on their damp side, moss cushions and beetles.
+- **Saying what a tree carries**: a `treeGrowth` object (models/treeGrowth.js, *Tree growth*) put
+  within 1.5 m of a tree's foot: `ivy`, `climber` (ivy | creeper), `fungi`, `moss`, `lichen`,
+  `mistletoe`, `resin`, `nest`, `ants`, `beetles` (-1: by the tree's seed; 0 none; up to 1) and
+  `dead` (a dying tree: fungi and beetles as on dead wood). It has no voxels.
+- **Drawing** (render/treeDetail.js `TreeDetailRenderer`): instances in a few pools shared by every
+  tree in reach (roots a bark kind, three kinds of bracket, mushrooms, stems, leaves, moss, lichen,
+  mistletoe, resin, nests), each culled by `cullDynamic`; the materials are the library's
+  (render/materials.js `mat`). A tree coming into reach grows its things in over the outer quarter
+  of `close` (`closeSet`: a fade in eighths); the pools are filled again only when the set of
+  trees, a fade, the season or a tree's char changes. `ivy` (3200 / 2200 / 1200 / 450) caps a
+  tree's climber leaves, `litter` its fallen leaves; `shadows` (ultra, high): the roots, brackets
+  and mistletoe cast.
+- **Fire and felling**: nothing here touches the tree's voxels (the fire reads those as before; a
+  marker makes none). A tree that is felled or has fallen has no growths; as its bole chars the
+  soft things shrivel and go and the fungi blacken; the bark's look gives way to the char.
+- `?treeDetail=0`: the trees as they were (no look, no growths, no ants, the old batches), to
+  measure against.
+
+Tests: test/treeDetail.test.js.
+
 ### Objects of objects
 
 Any object can hold objects (`models/composite.js`): its `children`, each placed in its frame

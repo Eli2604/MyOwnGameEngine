@@ -5,7 +5,7 @@ import { mat } from './materials.js';
 import { barkGeometry, barkMaterial } from './trees.js';
 import { barkKey } from './barkLook.js';
 import { MUSHROOM_MESHES } from './groundCoverMeshes.js';
-import { TREE_DETAIL_TIERS, treeGrowth, deadWoodGrowth, trunkLine, closeSet, climberSeason, litterSeason, onTrunk } from '../sim/treeDetail.js';
+import { TREE_DETAIL_SWITCH, TREE_DETAIL_TIERS, treeGrowth, deadWoodGrowth, trunkLine, closeSet, climberSeason, litterSeason, onTrunk } from '../sim/treeDetail.js';
 
 /**
  * What grows on a tree, drawn close up (TODO 33; PLAN3 FJ): the close rung of a tree's ladder
@@ -389,7 +389,7 @@ export class TreeDetailRenderer {
   /** Each frame: the nearest trees' growths, filled again only when something changed. eye: [x, y, z] in the world's frame. */
   update(world, treesR, time, eye, o = {}) {
     const T = this.tier;
-    if (!world || !eye || !(T.close > 0) || (!world.trees?.length && !world.deadWood?.length)) {
+    if (!world || !eye || !(T.close > 0) || !TREE_DETAIL_SWITCH.on || (!world.trees?.length && !world.deadWood?.length)) {
       if (this.stats.trees) this.clear();
       this.sig = '';
       return;

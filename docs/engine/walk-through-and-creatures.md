@@ -833,6 +833,15 @@ heap, a dead sheep). sim/insects.js, stepped after the animals (sim/simulation.j
   (faster for haste, more within a metre) rouses it too: up to six guards fly at the nearest man's
   head and sting (a `sting` event; you: `w.playerHits` weapon `sting`, sim/wounds.js 0.02; an agent:
   0.5 health and a 0.3 s flinch); a bee that stings dies.
+- **Ants and beetles on the bark** (PLAN3 FJ; sim/treeDetail.js, try `?project=oldWood`): wood ants
+  run a tree's trail (`treeGrowth(t).trail`: from a nest in the ground by its foot, over the litter
+  and up the bark towards the crown) up and down in two lanes at ~3.5 cm/s, each stopping now and
+  then; beetles wander slowly on the bark of a tree or a piece of dead wood (`w.insects.ants`, a
+  beetle has `beetle: 1`). Only on the trees and dead wood near the eye (render/quality.js
+  `TIER_SECTIONS.treeDetail`: within twice `antNear`, the nearest `trees`, `ants` at most on a
+  trail: 44 / 32 / 22 / 10 / 0), by the day (`antWeather`: summer 1, spring 0.7, autumn 0.55, winter
+  0; none under 7 °C, few in rain, a quarter at night); a felled or burnt tree has none. Drawn whole
+  within `antNear` m (9 / 7 / 5 / 3), laid on the bark along their way, never under ~3 px.
 - **Drawn** (render/insects.js, by the tier: render/quality.js `TIER_SECTIONS.insects`): within `near`
   m whole (a honeybee's banded abdomen and furry thorax, a bumblebee bigger and darker, a fly's grey
   thorax and red eyes), its wings beating (a new place each frame: the blur) or folded over its back

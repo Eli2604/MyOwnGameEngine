@@ -39,6 +39,8 @@ import { trunkOf, trunkAt } from './giantSpider.js';
  */
 
 export const TREE_DETAIL_TIERS = tiersOf('treeDetail');
+/** `?treeDetail=0`: the trees as they were before this (no look, no growths, no ants; the old batches), to measure against. */
+export const TREE_DETAIL_SWITCH = { on: !(typeof location !== 'undefined' && /[?&]treeDetail=0/.test(location.search ?? '')) };
 export const NORTH = [0, 0, -1];
 
 const TAU = Math.PI * 2;

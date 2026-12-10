@@ -2,7 +2,7 @@ import { timeOf } from './clock.js';
 import { windAt } from './wind.js';
 import { tiersOf } from '../render/quality.js';
 import { SPECIES } from '../models/animal.js';
-import { TREE_DETAIL_TIERS, treeGrowth, deadWoodGrowth, trunkLine, trailPoint, onTrunk, woodPoint } from './treeDetail.js';
+import { TREE_DETAIL_SWITCH, TREE_DETAIL_TIERS, treeGrowth, deadWoodGrowth, trunkLine, trailPoint, onTrunk, woodPoint } from './treeDetail.js';
 
 /**
  * Insects round the flowers and the animals (TODO 27; PLAN3 FC): bees and flies, each one a small
@@ -322,7 +322,7 @@ function planAnts(sim, I) {
   const TD = TREE_DETAIL_TIERS[w.insectTier ?? 'medium'] ?? TREE_DETAIL_TIERS.medium;
   const eye = w.eye ?? sim.ai?.player?.p ?? null;
   const H = new Map();
-  if (eye && TD.antNear > 0 && TD.ants > 0 && (w.trees?.length || w.deadWood?.length)) {
+  if (eye && TREE_DETAIL_SWITCH.on && TD.antNear > 0 && TD.ants > 0 && (w.trees?.length || w.deadWood?.length)) {
     // (out within twice the distance they are drawn at: already on their way when you come up to the tree)
     const reach = Math.max(6, TD.antNear * 2);
     const near = [];

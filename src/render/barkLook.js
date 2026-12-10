@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MAT_GLOBAL } from './materials.js';
-import { barkOf, barkWeather, TREE_DETAIL_TIERS } from '../sim/treeDetail.js';
+import { barkOf, barkWeather, TREE_DETAIL_TIERS, TREE_DETAIL_SWITCH } from '../sim/treeDetail.js';
 
 /**
  * The bark close up, in the trees' own material (render/trees.js barkMaterial; TODO 33, PLAN3 FJ): the
@@ -38,14 +38,14 @@ import { barkOf, barkWeather, TREE_DETAIL_TIERS } from '../sim/treeDetail.js';
 
 /** Shared by every bark material: x the mid rung's reach (m; 0 off); the weather's north (xy), damp (z), frost (w); the rain's side. */
 export const BARK_U = {
-  uBarkLod: { value: new THREE.Vector2(TREE_DETAIL_TIERS.medium.bark, 0) },
+  uBarkLod: { value: new THREE.Vector2(TREE_DETAIL_SWITCH.on ? TREE_DETAIL_TIERS.medium.bark : 0, 0) },
   uBarkEnv: { value: new THREE.Vector4(0, -1, 0.5, 0) },
   uBarkWind: { value: new THREE.Vector2(0, 0) },
 };
 
 export function setBarkTier(name) {
   const T = TREE_DETAIL_TIERS[name] ?? TREE_DETAIL_TIERS.medium;
-  BARK_U.uBarkLod.value.x = T.bark;
+  BARK_U.uBarkLod.value.x = TREE_DETAIL_SWITCH.on ? T.bark : 0;
   return T;
 }
 export function setBarkWeather(W) {
@@ -59,12 +59,12 @@ export function setBarkWeather(W) {
 const FAMILY_PBR = new Set(['furrowed', 'fibrous']);
 const OWN_FAMILY = new Set(['sakura', 'bamboo']);
 export function barkPbr(species, kind) {
-  if (OWN_FAMILY.has(species)) return null;
+  if (OWN_FAMILY.has(species) || !TREE_DETAIL_SWITCH.on) return null;
   const L = barkOf(kind ?? species);
   return FAMILY_PBR.has(L.name) ? null : L.pbr;
 }
 export function barkKey(species, kind) {
-  if (OWN_FAMILY.has(species)) return 'own';
+  if (OWN_FAMILY.has(species) || !TREE_DETAIL_SWITCH.on) return 'own';
   const L = barkOf(kind ?? species);
   return FAMILY_PBR.has(L.name) ? 'own' : L.name;
 }
