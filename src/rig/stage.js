@@ -1430,7 +1430,9 @@ export function mountRig(root, opts = {}) {
   var agentUI = null;
   // eslint-disable-next-line no-var
   var anatomyMode = 'off';
-  agentUI = mountAgentPanel($('agentPanel'), {
+  // eslint-disable-next-line no-var
+  var agentOpts = null;
+  agentUI = mountAgentPanel($('agentPanel'), (agentOpts = {
     panes: { looks: $('looksPanel'), body: $('bodyPanel'), skills: $('kindSkills') },
     host: root,
     selected: () => selected,
@@ -1528,7 +1530,7 @@ export function mountRig(root, opts = {}) {
         anatomyMode: () => anatomyMode,
       });
     },
-  });
+  }));
   /**
    * A dog's or an animal's agent groomed (the Looks section's ✂ Groom…): on a stand-in of its kind on
    * the stage (rig/groomPanel.js openCreatureGroom), its groom saved with the agent.
@@ -3776,5 +3778,16 @@ export function mountRig(root, opts = {}) {
     get kind() {
       return kind;
     },
+    /** Its view (the assistant's screenshot, camera and recording: editor/assistantStudio.js): renderer, camera, controls, scene. */
+    renderer,
+    camera,
+    controls,
+    scene,
+    /** The figure selected ({ name, fig, body, looks, … }), or null. */
+    get selected() {
+      return selected;
+    },
+    /** The sculpt mode opened on the selected man (as the Body section's 🗿 Sculpt…): rig/sculptPanel.js's handle. */
+    openSculpt: () => agentOpts?.openSculpt?.() ?? null,
   };
 }
