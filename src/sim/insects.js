@@ -2,6 +2,7 @@ import { timeOf } from './clock.js';
 import { windAt } from './wind.js';
 import { tiersOf } from '../render/quality.js';
 import { SPECIES } from '../models/animal.js';
+import { TREE_DETAIL_TIERS, treeGrowth, deadWoodGrowth, trunkLine, trailPoint, onTrunk, woodPoint } from './treeDetail.js';
 
 /**
  * Insects round the flowers and the animals (TODO 27; PLAN3 FC): bees and flies, each one a small
@@ -29,6 +30,13 @@ import { SPECIES } from '../models/animal.js';
  *    blast by it: the colony is roused, its guards fly out at him and sting (a small wound: a
  *    'sting' event, w.playerHits weapon 'sting' for you, a little health and a flinch for an agent;
  *    the bee dies of it).
+ *  - Ants and beetles on the bark (TODO 33; PLAN3 FJ; sim/treeDetail.js): wood ants run up and down a
+ *    tree's trail (treeGrowth(t).trail: from their nest in the ground by its foot, over the litter
+ *    and up the bark towards the crown) in two lanes, each at its own pace, stopping now and then
+ *    to touch antennae; beetles wander slowly on the bark of a tree or a piece of dead wood. Only
+ *    on the trees near the eye (TIER_SECTIONS.treeDetail: within twice antNear, the nearest
+ *    `trees` of them, `ants` at most on a trail), by the day (antWeather): none in winter or under
+ *    ~7 °C, few in rain, fewer at night; a tree felled or burnt has none.
  *
  * Level of detail and budgets (render/quality.js TIER_SECTIONS.insects, the tier in w.insectTier,
  * set by the view): at most `bees` and `flies` at once, given to the colonies and the hosts nearest
@@ -38,7 +46,8 @@ import { SPECIES } from '../models/animal.js';
  *   stepInsects(sim, dt)        (sim/simulation.js, after the animals)
  *   insectWeather(sim, p?)      { bees, flies, flying, heat, season, … } 0..1 shares by the day's weather
  *   seasonOf(W)                 'spring' | 'summer' | 'autumn' | 'winter' (the weather's, or by its day and latitude)
- *   insectsOf(w)                w.insects { colonies, hosts, bees, flies, visits, homecomings, swats, swatted, stings, scatters }
+ *   insectsOf(w)                w.insects { colonies, hosts, bees, flies, ants, visits, homecomings, swats, swatted, stings, scatters }
+ *   antWeather(sim)             0..1: the share of a trail's ants out by the day
  *
  * Cost, every step, in w.insectCost { last, mean, max, n } (ms).
  */
@@ -106,7 +115,7 @@ export function insectWeather(sim, p = null) {
 }
 
 export function insectsOf(w) {
-  return (w.insects ??= { colonies: null, hosts: [], bees: [], flies: [], visits: 0, homecomings: 0, swats: 0, swatted: 0, stings: 0, scatters: 0, acc: 0, scanT: -1, noiseT: -1, buzzT: -1, gridN: -1, none: false, wx: null, rs: 0x9e3779b9 });
+  return (w.insects ??= { colonies: null, hosts: [], bees: [], flies: [], ants: [], visits: 0, homecomings: 0, swats: 0, swatted: 0, stings: 0, scatters: 0, acc: 0, scanT: -1, noiseT: -1, buzzT: -1, gridN: -1, none: false, wx: null, rs: 0x9e3779b9 });
 }
 
 // ---------------------------------------------------------------- the world: colonies, hosts, flowers
@@ -257,7 +266,8 @@ export function stepInsects(sim, dt) {
     const G = flowerGrid(w, I);
     if (!I.colonies) I.colonies = colonies(w, I, G);
     scanHosts(sim, I);
-    I.none = !I.colonies.length && !I.hosts.length && !I.bees.length && !I.flies.length;
+    const trails = planAnts(sim, I);
+    I.none = !I.colonies.length && !I.hosts.length && !I.bees.length && !I.flies.length && !trails && !I.ants.length;
     if (!I.none) plan(sim, I, T);
     I.scanMs = now() - t0;
   }
@@ -278,6 +288,7 @@ export function stepInsects(sim, dt) {
     for (const H of I.hosts) hostStep(sim, I, H, P, h);
     fliesStep(sim, I, h);
   }
+  antsStep(sim, I, h * n);
   buzz(sim, I);
   const ms = now() - t0 + (I.scanMs ?? 0);
   I.scanMs = 0;
@@ -286,6 +297,175 @@ export function stepInsects(sim, dt) {
   C.n++;
   C.mean += (ms - C.mean) / Math.min(C.n, 600);
   if (C.n > 30 && ms > C.max) C.max = ms;
+}
+
+// ---------------------------------------------------------------- ants and beetles on the bark
+
+const SEASON_ANTS = { spring: 0.7, summer: 1, autumn: 0.55, winter: 0 };
+const ANT_SPEED = 0.035; // m/s, a wood ant on bark
+const BEETLE_SPEED = 0.012;
+/** (the trails and the beetles' wood in reach, by world: kept off the world, out of its snapshot; an ant names its host by key) */
+const ANT_HOSTS = new WeakMap();
+
+/** The share of a trail's ants out (0..1): the season, the warmth (none under ~7 °C), the rain (few), the night (a quarter). */
+export function antWeather(sim) {
+  const W = sim?.weather ?? {};
+  const T = Number.isFinite(W.ambient) ? W.ambient : 15;
+  const day = clamp01((timeOf(sim).elevation + 4) / 12);
+  return (SEASON_ANTS[seasonOf(W)] ?? 0) * clamp01((T - 7) / 8) * clamp01(1 - (W.rain ?? 0) / 3) * (0.25 + 0.75 * day);
+}
+
+/** Once a second: the trees and the dead wood near the eye whose ants and beetles are out, and how many. Returns how many hosts. */
+function planAnts(sim, I) {
+  const w = sim.world;
+  I.ants ??= [];
+  const TD = TREE_DETAIL_TIERS[w.insectTier ?? 'medium'] ?? TREE_DETAIL_TIERS.medium;
+  const eye = w.eye ?? sim.ai?.player?.p ?? null;
+  const H = new Map();
+  if (eye && TD.antNear > 0 && TD.ants > 0 && (w.trees?.length || w.deadWood?.length)) {
+    // (out within twice the distance they are drawn at: already on their way when you come up to the tree)
+    const reach = Math.max(6, TD.antNear * 2);
+    const near = [];
+    for (const t of w.trees ?? []) {
+      if (t.fall || t.burnt) continue;
+      const f = t.segs?.[0]?.a;
+      if (!f) continue;
+      const d = Math.hypot(f[0] - eye[0], f[2] - eye[2], (f[1] - eye[1]) * 0.5);
+      if (d <= reach && trunkLine(t)) near.push({ t, d });
+    }
+    for (const dw of w.deadWood ?? []) {
+      const d = Math.hypot(dw.p[0] - eye[0], dw.p[2] - eye[2], (dw.p[1] - eye[1]) * 0.5);
+      if (d <= reach) near.push({ dw, d });
+    }
+    near.sort((a, b) => a.d - b.d);
+    if (near.length > TD.trees) near.length = TD.trees;
+    const share = antWeather(sim);
+    for (const e of near) {
+      const G = e.t ? treeGrowth(e.t, w) : deadWoodGrowth(e.dw);
+      if (!G) continue;
+      const key = e.t ? 't' + e.t.owner : 'd' + e.dw.owner;
+      const ants = G.trail ? Math.round(Math.min(TD.ants, 6 + G.trail.length * 6) * share) : 0;
+      const beetles = share > 0.05 ? G.beetles : 0;
+      if (ants || beetles) H.set(key, { key, G, dw: e.dw ?? null, ants, beetles, n: 0, nb: 0, acc: 0 });
+    }
+  }
+  const old = ANT_HOSTS.get(w);
+  if (old) for (const [k, h] of old) if (H.has(k)) H.get(k).acc = h.acc;
+  ANT_HOSTS.set(w, H);
+  return H.size;
+}
+
+/** A beetle's place on its wood: on a trunk (its height y, the angle a round it) or along dead wood (f 0..1, a). */
+function beetlePlace(h, b) {
+  if (h.dw) {
+    const q = woodPoint(h.dw, b.y, b.a, 0.003);
+    b.p = q.p;
+    b.n = q.n;
+    const ax = h.dw.kind === 'stump' ? [0, 1, 0] : h.dw.axis ?? [1, 0, 0];
+    b.fwd = [ax[0] * b.dir, ax[1] * b.dir, ax[2] * b.dir];
+    return;
+  }
+  const q = onTrunk(h.G.T, b.y, b.a, 0.003, b._q ?? {});
+  b.p = q.p;
+  b.n = q.n;
+  // (its heading in the bark's plane: hd 0 round the trunk, 90° up it)
+  const c = Math.cos(b.hd), s = Math.sin(b.hd);
+  b.fwd = [-q.n[2] * c, s, q.n[0] * c];
+}
+
+/** Every step: ants along their trails (two lanes, stopping to meet), beetles wandering; those whose tree is out of reach gone. */
+function antsStep(sim, I, h) {
+  const A = (I.ants ??= []);
+  const H = ANT_HOSTS.get(sim.world);
+  if (!H?.size) {
+    if (A.length) A.length = 0;
+    return;
+  }
+  for (const host of H.values()) host.n = host.nb = 0;
+  for (let i = A.length - 1; i >= 0; i--) {
+    const a = A[i];
+    const host = H.get(a.k);
+    let gone = !host;
+    if (!gone && a.beetle) {
+      host.nb++;
+      if (host.nb > host.beetles) gone = true;
+      else {
+        // (still most of the time; then a short walk, turning as it goes)
+        if (a.pause > 0) a.pause -= h;
+        else {
+          a.hd += (simRandom() - 0.5) * 2.5 * h;
+          if (host.dw) {
+            a.y += (a.dir * BEETLE_SPEED * h) / Math.max(0.3, host.dw.length);
+            if (a.y < 0.06 || a.y > 0.94) (a.dir = -a.dir), (a.y = Math.min(0.94, Math.max(0.06, a.y)));
+            a.a += (simRandom() - 0.5) * 0.4 * h;
+          } else {
+            const G = host.G;
+            a.y += Math.sin(a.hd) * BEETLE_SPEED * h;
+            a.a += (Math.cos(a.hd) * BEETLE_SPEED * h) / Math.max(0.08, G.R);
+            const lo = G.base + 0.15, hi = Math.min(G.top - 0.1, G.base + 3.5);
+            if (a.y < lo || a.y > hi) (a.hd = -a.hd), (a.y = Math.min(hi, Math.max(lo, a.y)));
+          }
+          if (simRandom() < 0.25 * h) a.pause = 1 + simRandom() * 6;
+          beetlePlace(host, a);
+        }
+      }
+    } else if (!gone) {
+      host.n++;
+      const T = host.G.trail;
+      if (a.pause > 0) a.pause -= h;
+      else {
+        a.s += a.dir * a.sp * h;
+        if (simRandom() < 0.12 * h) a.pause = 0.3 + simRandom() * 1.4;
+      }
+      // (at the top it turns back down, at the nest it goes in: out again while the trail wants it)
+      if (a.s >= T.length) (a.s = T.length), (a.dir = -1);
+      else if (a.s <= 0) {
+        if (host.n > host.ants) gone = true;
+        else (a.s = 0), (a.dir = 1);
+      }
+      if (!gone && host.n > host.ants + 2 && a.s < 0.3) gone = true;
+      if (!gone) {
+        trailPoint(T, a.s, a);
+        // (each keeps to its side of the trail, weaving a little)
+        const n = a.n, f = a.fwd;
+        const sx = n[1] * f[2] - n[2] * f[1], sy = n[2] * f[0] - n[0] * f[2], sz = n[0] * f[1] - n[1] * f[0];
+        const off = a.dir * 0.006 + Math.sin(a.seed * 40 + a.s * 23) * 0.005;
+        a.p[0] += sx * off + n[0] * 0.0015;
+        a.p[1] += sy * off + n[1] * 0.0015;
+        a.p[2] += sz * off + n[2] * 0.0015;
+        if (a.dir < 0) (f[0] = -f[0]), (f[1] = -f[1]), (f[2] = -f[2]);
+      }
+    }
+    if (gone) {
+      A[i] = A[A.length - 1];
+      A.pop();
+    }
+  }
+  // those that come out: an ant every quarter of a second at the nest (the first time, spread along the trail), the beetles at once
+  for (const host of H.values()) {
+    const T = host.G.trail;
+    if (T && host.n < host.ants) {
+      host.acc += h;
+      const first = host.n === 0 && host.ants > 3;
+      while ((first && host.n < host.ants) || host.acc >= 0.25) {
+        if (!first) host.acc -= 0.25;
+        if (host.n >= host.ants) break;
+        const seed = simRandom();
+        const a = { k: host.key, s: first ? simRandom() * T.length : 0, dir: first && simRandom() < 0.5 ? -1 : 1, sp: ANT_SPEED * (0.7 + 0.6 * simRandom()), pause: 0, seed, p: [0, 0, 0], n: [0, 1, 0], fwd: [0, 0, 1] };
+        trailPoint(T, a.s, a);
+        A.push(a);
+        host.n++;
+      }
+    }
+    while (host.nb < host.beetles) {
+      const b = { k: host.key, beetle: 1, y: 0, a: 0, hd: simRandom() * TAU, dir: simRandom() < 0.5 ? -1 : 1, pause: simRandom() * 4, seed: simRandom(), p: [0, 0, 0], n: [0, 1, 0], fwd: [0, 0, 1] };
+      if (host.dw) (b.y = 0.1 + simRandom() * 0.8), (b.a = host.dw.kind === 'stump' ? simRandom() * TAU : (simRandom() - 0.5) * 1.6);
+      else (b.y = host.G.base + 0.3 + simRandom() * Math.min(2, host.G.top - host.G.base - 0.5)), (b.a = simRandom() * TAU);
+      beetlePlace(host, b);
+      A.push(b);
+      host.nb++;
+    }
+  }
 }
 
 /** Once a second: how many out at each colony and round each host, by the weather and the budget (nearest the eye first). */

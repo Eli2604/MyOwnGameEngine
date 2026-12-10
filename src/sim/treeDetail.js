@@ -23,10 +23,11 @@ import { trunkOf, trunkAt } from './giantSpider.js';
  *          trail up the bark and the beetles on it (sim/insects.js).
  *
  *   barkOf(kind)               the kind's bark look { name, id, moss, lichen, … }
+ *   trunkLine(t)               its trunk (segments bottom up, foot, base, top), a short bole too
  *   treeSeed(t)                its own number (its seed, its kind, where it stands)
  *   treeGrowth(t, w)           what is on it (cached on the tree): { roots, brackets, mushrooms, climber,
  *                              pads, lichen, mistletoe, resin, nest, trail, beetles, litter }
- *   deadWoodGrowth(d)          the same for a stump or a fallen log (models/deadWood.js w.deadWood)
+ *   deadWoodGrowth(d)          the same for a stump or a fallen log (models/deadWood.js w.deadWood); woodPoint: a place on it
  *   rungOf(d, T, was)          'far' | 'mid' | 'close' at d m (a little hysteresis: no flicker at an edge)
  *   closeSet(list, eye, T)     the nearest T.trees of them within T.close m: [{ item, d, fade }]
  *   climberSeason(kind, season) a climber's leaves: { share drawn, color }
@@ -41,6 +42,7 @@ export const TREE_DETAIL_TIERS = tiersOf('treeDetail');
 export const NORTH = [0, 0, -1];
 
 const TAU = Math.PI * 2;
+const SIDE = TAU / 16;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const clamp01 = (x) => clamp(x, 0, 1);
 
@@ -63,13 +65,13 @@ export const BARK_LOOKS = {
 };
 /** Each kind's bark (models/treeKinds.js); a kind not named: by its family (its `render`). */
 export const BARK_OF = {
-  oak: 'furrowed', ancientOak: 'furrowed', willow: 'furrowed',
+  oak: 'furrowed', ancientOak: 'furrowed', willow: 'furrowed', shrub: 'furrowed',
   beech: 'smooth', kapok: 'smooth', fig: 'smooth', jungleGiant: 'smooth',
   birch: 'peeling',
   pine: 'plated', larch: 'plated', dwarfPine: 'plated',
   spruce: 'scaly', fir: 'scaly', juniper: 'scaly',
   plane: 'flaking',
-  maple: 'ridged', apple: 'ridged', poplar: 'ridged', shrub: 'ridged', sakura: 'ridged',
+  maple: 'ridged', apple: 'ridged', poplar: 'ridged', sakura: 'ridged',
   palm: 'fibrous', treeFern: 'fibrous', banana: 'fibrous', fern: 'fibrous', bamboo: 'fibrous',
 };
 const FAMILY_LOOK = { oak: 'furrowed', willow: 'ridged', pine: 'plated', sakura: 'ridged', bamboo: 'fibrous' };
@@ -108,6 +110,9 @@ function rng(seed) {
 export function onTrunk(T, y, a, out = 0, to = {}) {
   const c = trunkAt(T, y);
   const nx = Math.cos(a), nz = Math.sin(a);
+  // (the trunk as it is drawn close by: 16 flat sides, render/trees.js barkGeometry, a corner at +z: up to 2 % inside its round)
+  const th = (((Math.PI / 2 - a) % SIDE) + SIDE) % SIDE;
+  c.r *= Math.cos(SIDE / 2) / Math.cos(th - SIDE / 2);
   to.p = [c.x + nx * (c.r + out), y, c.z + nz * (c.r + out)];
   to.n = [nx, 0, nz];
   to.r = c.r;
@@ -203,6 +208,8 @@ export function barkWeather(W = {}) {
 // ---------------------------------------------------------------- what grows on a tree
 
 const CONIFER = new Set(['plated', 'scaly']);
+/** (a tree's or a piece of dead wood's growths, kept off the world: out of its snapshot, made again the same from its seed) */
+const GROWN = new WeakMap();
 /** A marker (models/treeGrowth.js, w.treeGrowth) within 1.5 m of a foot: what the scene says grows there. */
 function markerFor(w, foot) {
   let best = null, bd = 2.25;
@@ -214,6 +221,28 @@ function markerFor(w, foot) {
 }
 /** a marker's share (-1: as the tree's own seed has it) or the seed's */
 const said = (m, key, own) => (m && m[key] != null && m[key] >= 0 ? m[key] : own);
+/** Is it there: the marker says so (over 0), else the seed's draw x against its chance p. */
+const has = (m, key, x, p) => (m && m[key] != null && m[key] >= 0 ? m[key] > 0 : x < p);
+
+/** (the trunks, kept off the trees) */
+const TRUNKS = new WeakMap();
+/**
+ * A tree's trunk for what grows on it: sim/giantSpider.js trunkOf's (its segments bottom up, foot, base, top),
+ * and a short one's too (an apple's bole: the spider wants two metres to climb, moss wants none).
+ */
+export function trunkLine(t) {
+  if (TRUNKS.has(t)) return TRUNKS.get(t);
+  let T = trunkOf(t);
+  if (!T && t?.segs?.length && !t.burnt && t.kind !== 'shrub' && t.kind !== 'fern') {
+    let segs = t.segs.filter((q) => q.trunk);
+    if (!segs.length) segs = [t.segs.reduce((m, q) => (q.a[1] < m.a[1] ? q : m))];
+    segs = segs.slice().sort((a, b) => a.a[1] - b.a[1]);
+    const foot = segs[0].a, top = Math.max(...segs.map((q) => q.b[1]));
+    if (top - foot[1] >= 0.7 && (segs[0].r ?? 0) >= 0.06) T = { tree: t, segs, foot: foot.slice(), base: foot[1], top, r0: segs[0].r ?? 0.2 };
+  }
+  TRUNKS.set(t, T ?? null);
+  return T ?? null;
+}
 
 /** A climber up a trunk: its stems (polylines on the bark) and its leaves, most of them low down and on the lit side's edges. */
 function climber(T, r, kind, cover, girth) {
@@ -308,14 +337,14 @@ export function trailPoint(trail, s, out = {}) {
 }
 
 /**
- * What grows and lives on a tree (cached on it: t._growth), by its own seed, its kind's bark, its
+ * What grows and lives on a tree (cached, off the tree), by its own seed, its kind's bark, its
  * age (its height against its kind's full height, models/treeKinds.js GROWTH) and what a marker
  * (w.treeGrowth) says. null: nothing to climb (a shrub, a fern, a tree with no trunk).
  */
 export function treeGrowth(t, w = null) {
-  if (t._growth !== undefined) return t._growth;
-  const T = trunkOf(t);
-  if (!T || t.kind === 'bamboo') return (t._growth = null);
+  if (GROWN.has(t)) return GROWN.get(t);
+  const T = trunkLine(t);
+  if (!T || t.kind === 'bamboo') return GROWN.set(t, null), null;
   const look = barkOf(t.kind ?? t.species);
   const seed = treeSeed(t);
   const r = rng(seed);
@@ -344,8 +373,7 @@ export function treeGrowth(t, w = null) {
 
   // bracket fungi: on old and dead wood, in tiers up one side (the damp one, mostly north)
   G.brackets = [];
-  const pFungi = said(M, 'fungi', look.fungi ? (dead ? 0.95 : old ? 0.45 : 0.06) : 0);
-  if (look.fungi && r() < pFungi) {
+  if (look.fungi && has(M, 'fungi', r(), dead ? 0.95 : old ? 0.45 : 0.06)) {
     const tiers = Math.round((2 + r() * 5) * (M?.fungi >= 0 ? 0.6 + M.fungi : 1) * (look.fungi === 'shelf' ? 1 : 0.6));
     const a0 = -Math.PI / 2 + (r() - 0.5) * 2.2;
     let y = T.base + 0.25 + r() * 0.8;
@@ -375,8 +403,7 @@ export function treeGrowth(t, w = null) {
 
   // a climber: ivy (evergreen) or a creeper (crimson in autumn, bare in winter)
   G.climber = null;
-  const pIvy = said(M, 'ivy', look.ivy * (0.35 + 0.9 * age));
-  if (r() < pIvy && R > 0.07) {
+  if (has(M, 'ivy', r(), look.ivy * (0.35 + 0.9 * age)) && R > 0.07) {
     const kind = M?.climber && M.climber !== 'auto' ? M.climber : r() < 0.72 ? 'ivy' : 'creeper';
     G.climber = climber(T, r, kind, M?.ivy >= 0 ? M.ivy : 0.25 + r() * 0.75, girth);
   }
@@ -405,8 +432,7 @@ export function treeGrowth(t, w = null) {
 
   // mistletoe: balls in the crown, on the boughs of the kinds it lives on (evergreen: seen best in winter)
   G.mistletoe = [];
-  const pMist = said(M, 'mistletoe', look.mistletoe * (0.5 + age));
-  if (r() < pMist) {
+  if (has(M, 'mistletoe', r(), look.mistletoe * (0.5 + age))) {
     const boughs = t.segs.filter((s) => !s.trunk && !s.dead && s.r > 0.02 && s.r < 0.12 && s.a[1] > T.base + H * 0.45);
     const n = Math.min(boughs.length, 1 + Math.floor(r() * (M?.mistletoe >= 0 ? 1 + 4 * M.mistletoe : 3)));
     for (let k = 0; k < n; k++) {
@@ -418,7 +444,7 @@ export function treeGrowth(t, w = null) {
 
   // resin: runs and drops on a conifer, from a wound
   G.resin = [];
-  if (r() < said(M, 'resin', look.resin)) {
+  if (has(M, 'resin', r(), look.resin)) {
     const n = 2 + Math.floor(r() * 5);
     const a0 = r() * TAU, y0 = T.base + 0.5 + r() * 1.4;
     for (let k = 0; k < n; k++) {
@@ -429,15 +455,16 @@ export function treeGrowth(t, w = null) {
 
   // a wasp nest (a paper comb, a grey teardrop) under a bough or on the trunk under the crown: rare
   G.nest = null;
-  if (r() < said(M, 'nest', 0.035) && !CONIFER.has(look.name)) {
+  if (has(M, 'nest', r(), 0.035) && !CONIFER.has(look.name)) {
     const y = T.base + (T.top - T.base) * (0.6 + r() * 0.3);
     const c = onTrunk(T, y, r() * TAU, 0.11, o);
     G.nest = { p: c.p, n: c.n, s: 0.1 + r() * 0.06 };
   }
 
   // the ants' trail up the bark, and beetles on it (sim/insects.js walks them)
-  G.trail = r() < said(M, 'ants', look.ants * (0.5 + 0.5 * age)) ? antTrail(T, r, foot) : null;
-  G.beetles = Math.round(said(M, 'beetles', r() < (dead ? 0.8 : 0.25) ? 1 + r() * 2 : 0) * (M?.beetles >= 0 ? 4 : 1));
+  G.trail = has(M, 'ants', r(), look.ants * (0.5 + 0.5 * age)) ? antTrail(T, r, foot) : null;
+  const bx = r() < (dead ? 0.8 : 0.25) ? 1 + r() * 2 : 0;
+  G.beetles = Math.round(M?.beetles >= 0 ? M.beetles * 4 : bx);
 
   // the fallen leaves at its foot (a broadleaf's; litterSeason: autumn mostly), each in its place
   G.litter = [];
@@ -449,7 +476,25 @@ export function treeGrowth(t, w = null) {
       G.litter.push({ x: foot[0] + Math.cos(a) * d, z: foot[2] + Math.sin(a) * d, yaw: r() * TAU, s: 0.035 + r() * 0.03, v: r(), tilt: (r() - 0.5) * 0.5 });
     }
   }
-  return (t._growth = G);
+  GROWN.set(t, G);
+  return G;
+}
+
+/**
+ * A point on a piece of dead wood's surface: f along it (0..1; a stump: up it), a round it (a log: 0 its top), `out` m off it.
+ */
+export function woodPoint(d, f, a, out = 0) {
+  const R = d.radius, L = d.length;
+  if (d.kind === 'stump') {
+    const nx = Math.cos(a), nz = Math.sin(a);
+    return { p: [d.p[0] + nx * (R + out), d.p[1] + f * L, d.p[2] + nz * (R + out)], n: [nx, 0, nz] };
+  }
+  const ax = d.axis ?? [1, 0, 0];
+  const sx = -ax[2], sz = ax[0]; // (across it, level)
+  const c = [d.p[0] + ax[0] * (f - 0.5) * L, d.p[1] + R * 0.62, d.p[2] + ax[2] * (f - 0.5) * L];
+  const n = [sx * Math.sin(a), Math.cos(a), sz * Math.sin(a)];
+  const rr = R * (f > 0.5 ? 0.8 : 1);
+  return { p: [c[0] + n[0] * (rr + out), c[1] + n[1] * (rr + out), c[2] + n[2] * (rr + out)], n };
 }
 
 /**
@@ -457,24 +502,12 @@ export function treeGrowth(t, w = null) {
  * radius, decay, seed }): brackets along its damp side, moss cushions on its top, beetles in it.
  */
 export function deadWoodGrowth(d) {
-  if (d._growth !== undefined) return d._growth;
+  if (GROWN.has(d)) return GROWN.get(d);
   const r = rng(hash32((d.seed ?? 1) * 7919 + Math.round(d.p[0] * 4) * 31 + Math.round(d.p[2] * 4) * 131));
   const R = d.radius, L = d.length, decay = d.decay ?? 0.6;
   const G = { dead: true, old: true, R, foot: d.p.slice(), base: d.p[1], kind: d.kind, brackets: [], pads: [], lichen: [], mushrooms: [], roots: [], resin: [], mistletoe: [], litter: [], climber: null, nest: null, trail: null, beetles: 0, wood: d };
   const up = d.kind === 'stump';
-  // a point on its surface: along it (0..1) and round it (a; a log: 0 up)
-  const at = (f, a, out = 0) => {
-    if (up) {
-      const nx = Math.cos(a), nz = Math.sin(a);
-      return { p: [d.p[0] + nx * (R + out), d.p[1] + f * L, d.p[2] + nz * (R + out)], n: [nx, 0, nz] };
-    }
-    const ax = d.axis ?? [1, 0, 0];
-    const sx = -ax[2], sz = ax[0]; // (across it, level)
-    const c = [d.p[0] + ax[0] * (f - 0.5) * L, d.p[1] + R * 0.62, d.p[2] + ax[2] * (f - 0.5) * L];
-    const n = [sx * Math.sin(a), Math.cos(a), sz * Math.sin(a)];
-    const rr = R * (f > 0.5 ? 0.8 : 1);
-    return { p: [c[0] + n[0] * (rr + out), c[1] + n[1] * (rr + out), c[2] + n[2] * (rr + out)], n };
-  };
+  const at = (f, a, out = 0) => woodPoint(d, f, a, out);
   const tiers = Math.round((1 + r() * 4) * (0.4 + decay) * (up ? Math.max(1, L / 1.2) : L / 1.5));
   for (let k = 0; k < tiers; k++) {
     const f = up ? 0.15 + r() * 0.75 : 0.08 + r() * 0.84;
@@ -488,8 +521,8 @@ export function deadWoodGrowth(d) {
     G.pads.push({ p: q.p, n: q.n, s: 0.04 + r() * 0.07, v: r() });
   }
   G.beetles = r() < 0.6 ? 1 + Math.floor(r() * 3) : 0;
-  G.at = at;
-  return (d._growth = G);
+  GROWN.set(d, G);
+  return G;
 }
 
 /** A tree's growths counted (the tests, the overlay). */
