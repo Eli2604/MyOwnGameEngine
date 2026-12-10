@@ -388,7 +388,7 @@ export function featherLayout(sp, B, L, half, contour = 1, extra = false) {
         if (eyes.some((e) => Math.hypot(x - e[0], y - e[1], z - e[2]) < 0.42 * hr)) continue;
         if (zn > 0.55 && y < 0.25 * hr) continue;
         const nrm = new THREE.Vector3(x / (hx * hx), y / (hy * hy), z / (hz * hz)).normalize();
-        cards.push({ kind: KIND.contour, bone: 'head', sgn: 1, x, y, z, nrm: [nrm.x, nrm.y, nrm.z], len: 0.55 * hr, wid: 0.48 * hr, k: j / Math.max(1, hRows - 1), up: nrm.y, front: zn, side: Math.abs(nrm.x), region: 'head' });
+        cards.push({ kind: KIND.contour, bone: 'head', sgn: 1, x, y, z, nrm: [nrm.x, nrm.y, nrm.z], len: 0.42 * hr, wid: 0.36 * hr, k: j / Math.max(1, hRows - 1), up: nrm.y, front: zn, side: Math.abs(nrm.x), region: 'head' });
       }
     }
     // the neck: two rings between the head and the breast (the neck's frame), pointing back and out
@@ -398,8 +398,8 @@ export function featherLayout(sp, B, L, half, contour = 1, extra = false) {
         const ph = ((i + j * 0.5) / nAround) * TAU;
         const r = (0.075 - 0.012 * j) * L;
         const x = Math.cos(ph) * r, y = Math.sin(ph) * r * 0.95 + 0.02 * L * j, z = 0.03 * L * j;
-        const nrm = new THREE.Vector3(Math.cos(ph), Math.sin(ph), 0.25).normalize();
-        cards.push({ kind: KIND.contour, bone: 'neck', sgn: 1, x, y, z, nrm: [nrm.x, nrm.y, nrm.z], len: 0.1 * L, wid: 0.075 * L, k: j, up: nrm.y, front: 0.8, region: 'neck' });
+        const nrm = new THREE.Vector3(Math.cos(ph), Math.sin(ph), 0.1).normalize();
+        cards.push({ kind: KIND.contour, bone: 'neck', sgn: 1, x, y, z, nrm: [nrm.x, nrm.y, nrm.z], len: 0.085 * L, wid: 0.06 * L, k: j, up: nrm.y, front: 0.8, region: 'neck' });
       }
   }
   return cards;
@@ -569,15 +569,15 @@ float featherCut(out float an, out float tf, out float dk) {
     return 1.0;
   }
   if (kind > 4.5) {
-    // a contour feather: broad and rounded
-    hw = sqrt(max(0.0, s * (1.0 - s) * 4.0)) * (0.8 + 0.2 * s);
+    // a contour feather: narrow at its root (under the row in front), widening to a broad rounded tip
+    hw = smoothstep(0.0, 0.5, s) * sqrt(max(0.0, 1.0 - pow(max(0.0, s - 0.62) / 0.38, 2.0)));
   } else if (kind > 3.5) {
     // a tail feather: long, the vanes near even, its tip rounded
     hw = (a < 0.0 ? 0.78 : 1.0) * smoothstep(0.0, 0.08, s) * sqrt(max(0.0, 1.0 - pow(max(0.0, s - 0.8) / 0.2, 2.0)));
     if (s < 0.04) hw = 0.07;
   } else if (kind > 2.5) {
-    // a covert: shorter, rounded, even
-    hw = smoothstep(0.0, 0.16, s) * sqrt(max(0.0, 1.0 - pow(max(0.0, s - 0.5) / 0.5, 2.0)));
+    // a covert: shorter, even, widening to a rounded tip
+    hw = smoothstep(0.0, 0.3, s) * sqrt(max(0.0, 1.0 - pow(max(0.0, s - 0.55) / 0.45, 2.0)));
   } else {
     // a flight feather: the leading vane narrow, an outer primary's emarginated (stepped in at half its
     // length: the finger), its trailing vane notched too; its tip rounded; the bare quill at its root
@@ -655,6 +655,8 @@ const FRAG_COLOUR = `{
   // the barbs: far, faint streaks; close, each a strand rounded across, the vane darker between them
   float prof = 1.0 - pow(abs(tf - 0.5) * 2.0, 2.0);
   c *= mix(0.9 + 0.1 * smoothstep(0.0, 0.35, tf), 0.76 + 0.3 * prof, dk);
+  // (each feather a little its own: no two alike)
+  c *= 0.92 + 0.16 * fH1(sd * 91.7 + 3.1);
   float lum = dot(c, vec3(0.3, 0.59, 0.11));
   // light through it (thin vanes glow against the sun; dark, melanin-laden feathers far less; the shaft none)
   fTransK = vMore.y * (1.0 - 0.85 * shaft) * (0.2 + 0.8 * smoothstep(0.015, 0.25, lum)) * (1.0 - 0.5 * wet);
@@ -685,7 +687,7 @@ const FRAG_LIGHT = `
     // (the sun on the far side of the vane: through it, most when looking into the light)
     float back = clamp(-dot(normal, tL), 0.0, 1.0);
     float fwd = pow(clamp(dot(-tL, tV), 0.0, 1.0), 3.0);
-    reflectedLight.directDiffuse += directionalLights[ti].color * tc * fTransK * (0.75 * back + 0.6 * fwd * back);
+    reflectedLight.directDiffuse += directionalLights[ti].color * tc * fTransK * (0.75 * back + 1.2 * fwd * (0.3 + 0.7 * back));
     if (fIriK > 0.01) {
       vec3 tH = normalize(tL + tV);
       float nh = clamp(dot(normal, tH), 0.0, 1.0);
@@ -1045,12 +1047,13 @@ export class FeatherRenderer {
       const lean = wk > 0.01 ? -((st.wdx ?? 0) * c.sideDir[0] + (st.wdz ?? 0) * c.sideDir[2]) * 0.6 * wk : 0;
       const kickR = Math.max(0, st.ruffle - 0.7 * wk);
       const rnd = 0.5 + 0.5 * Math.sin(c.k * 17 + c.x * 300 + c.y * 170);
-      const lift = down ? 0.9 : 0.1 + 0.55 * st.fluff + 0.35 * kickR * rnd + wk * (0.08 + 0.8 * under) * (0.6 + 0.4 * rnd) * (1 - 0.6 * st.wet) - 0.08 * st.wet;
+      const small = c.bone === 'body' ? 1 : 0.3;
+      const lift = down ? 0.9 : small * (0.06 + 0.3 * st.fluff + 0.35 * kickR * rnd + wk * (0.06 + 0.6 * under) * (0.6 + 0.4 * rnd) * (1 - 0.6 * st.wet)) - 0.08 * st.wet;
       _q.setFromAxisAngle(_x1, lift).premultiply(_q2.setFromAxisAngle(_y1, lean)).premultiply(c.q0);
       const show = down ? Math.min(1, 0.6 * st.ruffle + 0.3 * st.fluff + 0.4 * wk * under) * (1 - 0.6 * st.wet) : 1;
       if (show <= 0.05) return false;
       _s.set(c.wid * show, c.len * show, c.len * show);
-      _p.addScaledVector(_n, down ? -0.02 * F.L : 0.004 * F.L);
+      _p.addScaledVector(_n, down ? -0.02 * F.L : (c.bone === 'body' ? 0.004 : 0.0015) * F.L);
     }
     out.compose(_p, _q, _s);
     return true;
