@@ -233,16 +233,17 @@ function nestGeometry() {
   const pts = [];
   for (let k = 0; k <= 16; k++) {
     const t = k / 16;
-    const rad = Math.sin(Math.PI * Math.pow(t, 0.75)) * (1 - 0.25 * t) + 0.03 * Math.sin(t * 60);
-    pts.push(new THREE.Vector2(Math.max(0.02, rad), -t * 1.5));
+    // (an egg hanging by its narrow top, fullest below its middle, closing to the hole at the bottom; its paper in overlapping shells)
+    const rad = 0.6 * Math.pow(Math.sin(Math.PI * (0.06 + 0.9 * Math.pow(t, 0.85))), 0.75) + 0.018 * Math.sin(t * 44);
+    pts.push(new THREE.Vector2(Math.max(0.03, rad), -t * 1.5));
   }
-  const g = new THREE.LatheGeometry(pts, 16);
+  const g = new THREE.LatheGeometry(pts, 20);
   return painted(g, (x, y, z) => {
     const a = Math.atan2(z, x);
-    const band = Math.sin(y * 22 + Math.sin(a * 5) * 1.4);
-    if (y < -1.44) return [0.05, 0.045, 0.04];
-    return band > 0.3 ? [0.56, 0.52, 0.44] : band > -0.4 ? [0.4, 0.38, 0.34] : [0.5, 0.42, 0.3];
-  });
+    const band = Math.sin(y * 26 + Math.sin(a * 5) * 1.6 + Math.sin(a * 2 + y * 3));
+    if (y < -1.46) return [0.04, 0.035, 0.03];
+    return band > 0.35 ? [0.42, 0.39, 0.33] : band > -0.3 ? [0.3, 0.285, 0.25] : [0.36, 0.31, 0.23];
+  }, true);
 }
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
@@ -563,7 +564,8 @@ export class TreeDetailRenderer {
         }
         if (G.nest) {
           const s = G.nest.s * f;
-          _m.compose(_p.set(G.nest.p[0], G.nest.p[1], G.nest.p[2]), _q.identity(), _s.set(s, s, s));
+          // (against the bark, a third of it out of sight in a furrow: its top where it hangs)
+          _m.compose(_p.set(G.nest.p[0] - G.nest.n[0] * 0.07, G.nest.p[1], G.nest.p[2] - G.nest.n[2] * 0.07), _q.identity(), _s.set(s, s, s));
           put('nest');
         }
       }

@@ -64,7 +64,7 @@ function flyGeometry() {
 }
 /** A wood ant, about 8 mm, along +z, its feet on y 0: a black head, a red-brown thorax, a black gaster; six legs, two antennae. */
 function antGeometry() {
-  const black = [0.035, 0.03, 0.028], red = [0.3, 0.09, 0.04];
+  const black = [0.05, 0.04, 0.035], red = [0.42, 0.13, 0.05];
   const leg = (z, side, reach) => {
     const g = new THREE.BoxGeometry(0.00022, 0.00022, 0.0032).toNonIndexed();
     g.rotateX(0.5).rotateY(side * reach).translate(side * 0.0013, 0.0009, z);

@@ -344,7 +344,7 @@ function planAnts(sim, I) {
       const G = e.t ? treeGrowth(e.t, w) : deadWoodGrowth(e.dw);
       if (!G) continue;
       const key = e.t ? 't' + e.t.owner : 'd' + e.dw.owner;
-      const ants = G.trail ? Math.round(Math.min(TD.ants, 6 + G.trail.length * 6) * share) : 0;
+      const ants = G.trail ? Math.round(Math.min(TD.ants, 6 + G.trail.length * 16) * share) : 0;
       const beetles = share > 0.05 ? G.beetles : 0;
       if (ants || beetles) H.set(key, { key, G, dw: e.dw ?? null, ants, beetles, n: 0, nb: 0, acc: 0 });
     }

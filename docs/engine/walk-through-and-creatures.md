@@ -839,7 +839,7 @@ heap, a dead sheep). sim/insects.js, stepped after the animals (sim/simulation.j
   then; beetles wander slowly on the bark of a tree or a piece of dead wood (`w.insects.ants`, a
   beetle has `beetle: 1`). Only on the trees and dead wood near the eye (render/quality.js
   `TIER_SECTIONS.treeDetail`: within twice `antNear`, the nearest `trees`, `ants` at most on a
-  trail: 44 / 32 / 22 / 10 / 0), by the day (`antWeather`: summer 1, spring 0.7, autumn 0.55, winter
+  trail: 90 / 64 / 40 / 16 / 0), by the day (`antWeather`: summer 1, spring 0.7, autumn 0.55, winter
   0; none under 7 °C, few in rain, a quarter at night); a felled or burnt tree has none. Drawn whole
   within `antNear` m (9 / 7 / 5 / 3), laid on the bark along their way, never under ~3 px.
 - **Drawn** (render/insects.js, by the tier: render/quality.js `TIER_SECTIONS.insects`): within `near`

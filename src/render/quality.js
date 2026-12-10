@@ -410,10 +410,10 @@ export const TIER_SECTIONS = {
     // close m: within it the growths on it, for the nearest `trees` trees (and pieces of dead wood); ivy: a climber's leaves at most a
     // tree; litter: fallen leaves at most at a foot; ants: at most on a trail; antNear m: ants and beetles drawn within it; shadows: the
     // growths cast into the sun's map
-    ultra: { bark: 70, close: 30, trees: 28, ivy: 3200, litter: 160, ants: 44, antNear: 9, shadows: true },
-    high: { bark: 50, close: 22, trees: 16, ivy: 2200, litter: 110, ants: 32, antNear: 7, shadows: true },
-    medium: { bark: 32, close: 14, trees: 8, ivy: 1200, litter: 60, ants: 22, antNear: 5, shadows: false },
-    low: { bark: 16, close: 8, trees: 4, ivy: 450, litter: 24, ants: 10, antNear: 3, shadows: false },
+    ultra: { bark: 70, close: 30, trees: 28, ivy: 4500, litter: 160, ants: 90, antNear: 9, shadows: true },
+    high: { bark: 50, close: 22, trees: 16, ivy: 3000, litter: 110, ants: 64, antNear: 7, shadows: true },
+    medium: { bark: 32, close: 14, trees: 8, ivy: 1600, litter: 60, ants: 40, antNear: 5, shadows: false },
+    low: { bark: 16, close: 8, trees: 4, ivy: 500, litter: 24, ants: 16, antNear: 3, shadows: false },
     lowest: { bark: 0, close: 0, trees: 0, ivy: 0, litter: 0, ants: 0, antNear: 0, shadows: false },
   },
   filmLooks: FILM_LOOK_TIERS,

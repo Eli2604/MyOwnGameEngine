@@ -268,7 +268,7 @@ function climber(T, r, kind, cover, girth, low = 0) {
         const off = (side * (0.02 + r() * r() * 0.16)) / Math.max(0.08, c.r);
         const ly = y + (r() - 0.5) * 0.08;
         const lc = onTrunk(T, ly, a + off, 0.012 + r() * 0.03, {});
-        leaves.push({ p: lc.p, n: lc.n, s: (kind === 'creeper' ? 0.085 : 0.068) * (0.7 + r() * 0.7), roll: (r() - 0.5) * 1.6, tilt: 0.25 + r() * 0.5, v: r() });
+        leaves.push({ p: lc.p, n: lc.n, s: (kind === 'creeper' ? 0.095 : 0.082) * (0.7 + r() * 0.7), roll: (r() - 0.5) * 1.6, tilt: 0.25 + r() * 0.5, v: r() });
       }
       drift += (r() - 0.5) * 0.35;
       drift *= 0.9;

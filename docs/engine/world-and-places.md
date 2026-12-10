@@ -432,7 +432,7 @@ level-of-detail ladder, by its distance from the eye and the tier (render/qualit
   mistletoe, resin, nests), each culled by `cullDynamic`; the materials are the library's
   (render/materials.js `mat`). A tree coming into reach grows its things in over the outer quarter
   of `close` (`closeSet`: a fade in eighths); the pools are filled again only when the set of
-  trees, a fade, the season or a tree's char changes. `ivy` (3200 / 2200 / 1200 / 450) caps a
+  trees, a fade, the season or a tree's char changes. `ivy` (4500 / 3000 / 1600 / 500) caps a
   tree's climber leaves, `litter` its fallen leaves; `shadows` (ultra, high): the roots, brackets
   and mistletoe cast.
 - **Fire and felling**: nothing here touches the tree's voxels (the fire reads those as before; a
