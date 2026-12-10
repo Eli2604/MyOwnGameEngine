@@ -4,6 +4,7 @@ import { funnelDepth, swirlSpeed, vortexPhase, waterSurfaceAt } from '../sim/sti
 import { WATER_GLSL } from './waterOptics.js';
 import { WATER_UNIFORMS } from './waterSurface.js';
 import { patchShader } from './shaderPatch.js';
+import { cullDynamic, cullStatic } from './culling.js';
 
 /**
  * What stirs the water and the air, drawn (sim/stirrers.js):
@@ -52,7 +53,9 @@ export class StirrerRenderer {
       else if (s.kind === 'hose') obj = s.dust === false ? null : this.hosePoints(s);
       else if (s.kind === 'jet') obj = this.jetPoints(s);
       if (!obj) continue;
-      obj.frustumCulled = false;
+      // (the dust and the jet's drops written every frame; the vortex's funnel stands where it was made)
+      if (obj.isPoints) cullDynamic(obj, { pad: (obj.material.size ?? 1) + 0.5 });
+      else cullStatic(obj, 0.2);
       this.group.add(obj);
       this.items.push({ s, obj });
     }

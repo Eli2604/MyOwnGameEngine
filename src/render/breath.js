@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { particlesFor } from './particles.js';
+import { cullDynamic } from './culling.js';
 
 export const VERT = /* glsl */ `
   attribute float aSize;
@@ -61,7 +62,7 @@ export class BreathRenderer {
       depthWrite: false,
     });
     this.points = new THREE.Points(geo, this.material);
-    this.points.frustumCulled = false;
+    cullDynamic(this.points, { pad: 1.5 }); // (the sphere round the puffs alive: render/culling.js)
     this.points.renderOrder = 3;
     scene.add(this.points);
     this.phase = new WeakMap(); // who -> time of their next breath out

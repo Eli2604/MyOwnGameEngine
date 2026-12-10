@@ -345,7 +345,10 @@ export function refreshBounds(o) {
   const at = g.getAttribute(D.attr ?? 'position');
   if (!at) return false;
   const ver = at.isInterleavedBufferAttribute ? at.data.version : at.version;
-  if (ver === D.ver && n === D.n && g === D.geo && at === D.at) return false;
+  const from = g.drawRange.start;
+  if (ver === D.ver && n === D.n && g === D.geo && at === D.at && D.pad === D.padWas && from === D.from) return false;
+  D.padWas = D.pad; // (an owner may change the pad as it goes: render/particles.js, by the wind)
+  D.from = from;
   D.ver = ver;
   D.n = n;
   D.geo = g;

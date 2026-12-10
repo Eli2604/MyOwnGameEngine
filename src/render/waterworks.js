@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mat } from './materials.js';
 import { lod } from './lod.js';
 import { WATER_UNIFORMS } from './waterSurface.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * Running water and what it drives, drawn (sim/river.js; models/islandFall.js, models/mill.js):
@@ -214,7 +215,7 @@ export class WaterworksRenderer {
     if (fl) {
       it.sheet = new THREE.Mesh(new THREE.BufferGeometry(), this.sheetMat);
       it.sheet.renderOrder = 3;
-      it.sheet.frustumCulled = false;
+      cullDynamic(it.sheet, { pad: 0.5 });
       this.group.add(it.sheet);
       it.spray = makeSpray(420, this.sprayMat);
       this.group.add(it.spray.points);
@@ -457,7 +458,7 @@ function makeSpray(n, mat) {
   g.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage));
   g.setDrawRange(0, 0);
   const points = new THREE.Points(g, mat);
-  points.frustumCulled = false;
+  cullDynamic(points, { pad: 1.5 });
   points.renderOrder = 4;
   return { n, points, parts: [], acc: 0 };
 }

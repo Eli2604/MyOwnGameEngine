@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { zoneWeight } from '../sim/weatherZones.js';
 import { MATERIALS } from '../sim/materials.js';
+import { cullStatic } from './culling.js';
 
 // what stands on the ground, not the ground: the fog bank lies under the trees, not on their crowns
 const TREE_MAT = Uint8Array.from(MATERIALS, (m) => (['bark', 'oak', 'willow', 'pine', 'leaves', 'needles', 'twigs', 'deadWood'].includes(m.name) ? 1 : 0));
@@ -285,7 +286,7 @@ export class FogBankRenderer {
     geo.setAttribute('aSize', new THREE.Float32BufferAttribute(size, 1));
     geo.setAttribute('aAlpha', new THREE.Float32BufferAttribute(alpha, 1));
     this.points = new THREE.Points(geo, new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false }));
-    this.points.frustumCulled = false;
+    cullStatic(this.points, size.reduce((a, b) => Math.max(a, b), 0) + 4); // (the bank's puffs stand still: their sphere, by the widest of them and its drift)
     this.points.renderOrder = 4;
     this.parent.add(this.points);
   }

@@ -3,6 +3,7 @@ import { VERT, FRAG, mistOnMixing } from './breath.js';
 import { TEA } from '../sim/tea.js';
 import { particlesFor } from './particles.js';
 import { mat, matUnique } from './materials.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * Cups of tea (sim/tea.js): the porcelain cup on its saucer, the tea in it (lower as it
@@ -45,7 +46,7 @@ export class TeaRenderer {
       depthWrite: false,
     });
     this.points = new THREE.Points(geo, this.material);
-    this.points.frustumCulled = false;
+    cullDynamic(this.points, { pad: 1 });
     this.points.renderOrder = 3;
     scene.add(this.points);
     this.light = 1;

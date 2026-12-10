@@ -4,6 +4,7 @@ import { SprayCloud, KIND, SPRAY } from '../sim/waveSpray.js';
 import { windAt } from '../sim/wind.js';
 import { waveHeight } from '../sim/buoyancy.js';
 import { HULL } from '../sim/hullSpray.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * The spray the waves throw off what stands in the sea (sim/waveSpray.js), drawn as a living
@@ -176,7 +177,7 @@ export class WaveSprayRenderer {
       depthWrite: false,
     });
     this.points = new THREE.Points(geo, this.material);
-    this.points.frustumCulled = false;
+    cullDynamic(this.points, { pad: 10 }); // (the sphere round the spray alive; a breaker's sheets are metres across)
     this.points.renderOrder = 4;
     root.add(this.points);
     this.lastId = 0;

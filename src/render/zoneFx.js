@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { cullDynamic } from './culling.js';
 
 /**
  * What the gravity and time zones look like (sim/gravity.js, sim/timeZones.js; the spells',
@@ -114,27 +115,27 @@ export class ZoneFx {
     // the rounds crawling: a slug and its wake along its way
     this.rounds = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.012, 0.03, 0.5, 6).rotateX(Math.PI / 2).translate(0, 0, -0.25), glow(0xfff0c0, 0.9), MAX_ROUNDS);
     this.rounds.count = 0;
-    this.rounds.frustumCulled = false;
+    cullDynamic(this.rounds);
     // the globes of water
     this.globes = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshPhysicalMaterial({ color: 0xbfe6ff, roughness: 0.05, metalness: 0, transmission: 0.85, thickness: 0.3, transparent: true, opacity: 0.75, ior: 1.33 }), MAX_GLOBES);
     this.globes.count = 0;
-    this.globes.frustumCulled = false;
+    cullDynamic(this.globes);
     // the fountains' drops
     this.dropPos = new Float32Array(MAX_DROPS * 3);
     const dg = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(this.dropPos, 3));
     this.drops = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xd8efff, size: 0.07, transparent: true, opacity: 0.85, depthWrite: false }));
-    this.drops.frustumCulled = false;
+    cullDynamic(this.drops, { pad: 0.1 });
     // (each drop's streak: from where it is back along its way, STREAK s of it, at most STREAK_MAX m)
     this.streakPos = new Float32Array(MAX_DROPS * 6);
     const sg = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(this.streakPos, 3));
     this.streaks = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.6, depthWrite: false }));
-    this.streaks.frustumCulled = false;
+    cullDynamic(this.streaks);
     // the trails in the fast zones
     this.trailPos = new Float32Array(MAX_TRAILS * (TRAIL_N - 1) * 6);
     this.trailCol = new Float32Array(MAX_TRAILS * (TRAIL_N - 1) * 6);
     const tg = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(this.trailPos, 3)).setAttribute('color', new THREE.BufferAttribute(this.trailCol, 3));
     this.trails = new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
-    this.trails.frustumCulled = false;
+    cullDynamic(this.trails);
     this.root.add(this.rounds, this.globes, this.drops, this.streaks, this.trails);
     this.hist = new WeakMap();
     this.world = null;

@@ -3,6 +3,7 @@ import { particlesFor } from './particles.js';
 import { cameraShake } from '../sim/shake.js';
 import { cometTail, cometDir } from '../sim/nightSky.js';
 import { RigPointLight } from './lightRig.js';
+import { cullDynamic } from './culling.js';
 
 /**
  * Nature's forces drawn (PLAN3 CZ; sim/nature.js and its parts). What the voxels and the other
@@ -118,7 +119,7 @@ export class NatureFxRenderer {
       const m = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.12, metalness: 0.05, depthWrite: false, side: THREE.DoubleSide });
       this.flood = new THREE.Mesh(g, m);
       this.flood.userData = { gx, gz, noAO: true };
-      this.flood.frustumCulled = false;
+      cullDynamic(this.flood, { pad: 0.2 }); // (the water's sheet written as it runs)
       this.flood.renderOrder = 2;
       this.group.add(this.flood);
     }
@@ -345,7 +346,7 @@ function points(pos, col, size, map, world) {
     fog: false,
   });
   const p = new THREE.Points(g, m);
-  p.frustumCulled = false;
+  cullDynamic(p, { pad: 60 }); // (meteors, streaks, a comet: written on the CPU; a head is tens of metres of glare)
   p.visible = false;
   p.renderOrder = 4;
   p.userData.noAO = true;
