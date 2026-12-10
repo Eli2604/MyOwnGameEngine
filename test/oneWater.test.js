@@ -263,3 +263,27 @@ test('thrown into water too shallow to go under (0.75 m): he lands on its bed, b
   assert.ok(!m.plunge, 'no plunge');
   assert.ok((w.splashFx ?? []).some((f) => f.kind === 'crown'), 'a splash');
 });
+test('the inland sheet leaves a river drowned by the sea to the sea (the grey see-through V at a spring tide’s high water: PLAN3 FO)', async () => {
+  const THREE = await import('three');
+  const { InlandWaterRenderer, drownedBySea } = await import('../src/render/waterSurface.js');
+  const sim = createSimulation(cloneScene(SCENARIOS.terrainWater));
+  sim.step(sim.dt);
+  const w = sim.world;
+  const draw = () => {
+    const r = new InlandWaterRenderer(new THREE.Group());
+    r.setWorld(w);
+    r.update(1, {});
+    return r.stats?.columns ?? 0;
+  };
+  const level = w.sea.level;
+  w.sea.level = 0.5; // (low water: the river over the sea, drawn)
+  const low = draw();
+  assert.ok(low > 50, `the river's ${low} columns drawn at low water`);
+  w.sea.level = 3.1; // (a spring tide's high water: over the river's 2.25 m)
+  assert.equal(draw(), 0, 'under the sea at high water: the sea is its surface');
+  w.sea.level = level;
+  // a ship's own sea (its hull's box): what floods in it is drawn
+  assert.equal(drownedBySea({ sea: { level: 2, box: [0, 0, 10, 10] } }, 0.25), null);
+  assert.equal(drownedBySea({ sea: { level: 2, box: [0, 0, 0, 0] } }, 0.25), 1.875);
+  assert.equal(drownedBySea({ vacuum: true, sea: { level: 2, box: [0, 0, 0, 0] } }), null);
+});
