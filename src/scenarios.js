@@ -64,7 +64,7 @@ export const SCENARIO_ALIASES = {
   // the frigate at anchor in the bay south-west of the village (src/fantasyWorld.js, models/frigate.js)
   frigate: { scenario: 'fantasy', zone: 'frigate' },
   // the great forest's river patrols from their camp at dawn, the sky's clock running (a minute a second): src/fantasyWorld.js
-  riverPatrol: { scenario: 'fantasy', zone: 'greatForest', weather: 'RIVER_DAWN', view: { camera: [61, 10, 61], target: [75, 4, 44] }, walkStart: { p: [64, null, 33], yaw: -2.29 } }, // (facing the camp's fire, 16 m off: yaw 2.4 faced away from it)
+  riverPatrol: { scenario: 'fantasy', zone: 'greatForest', weather: 'RIVER_DAWN', view: { camera: [63, 8, 58], target: [75, 4, 44] }, walkStart: { p: [64, null, 33], yaw: -2.29 } }, // (facing the camp's fire, 16 m off: yaw 2.4 faced away from it; the camera clear of the crown at (61, 10, 61), whose leaves filled the view)
   metalBars: { scenario: 'fantasy', zone: 'smithy' },
   // camera spots of the Fantasy world's places (their frames; not walking): the castle's cherry avenue
   // up the spur, the drawbridge under the blossom, the courtyard (the pond, the ancient oak, the

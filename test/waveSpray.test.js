@@ -66,6 +66,23 @@ test('a basement below the sea level is not the sea', () => {
   void nx;
 });
 
+test('a void under the land that reaches the world edge is not the sea (no faces in it: no surge over the street above)', () => {
+  const sim = coast(5);
+  const w = sim.world;
+  const { nx, h } = w;
+  const yL = Math.floor((w.sea.level - 1e-3) / h);
+  // (land over it: x 0..6, z 2..6 stands higher than the sea's level)
+  for (let z = 2 / h; z < 6 / h; z++) assert.ok(w.colTop[nx * z] > yL, 'covered');
+  for (let x = 0; x < 6 / h; x++)
+    for (let z = 2 / h; z < 6 / h; z++)
+      for (const y of [yL - 1, yL]) if (w.mat[w.idx(x, y, z)]) w.clearVoxel(w.idx(x, y, z));
+  w.updateDerived();
+  w.geomVersion++;
+  const WL = findWaterline(w, true);
+  const inside = [...Array(WL.n).keys()].filter((i) => WL.x[i] < 7 && WL.z[i] > 1 && WL.z[i] < 7);
+  assert.equal(inside.length, 0, `faces round the void (${inside.length})`);
+});
+
 test('the impact: pressure and run-up grow with the wave height and its steepness; a slope runs up less than a wall', () => {
   const base = { L: 60, T: 7, h: 6, tan: 20, incidence: 1, u: 1.5, width: 1.5 };
   const lo = waveImpact({ ...base, H: 1 }), mid = waveImpact({ ...base, H: 2.5, u: 2.5 }), hi = waveImpact({ ...base, H: 4.5, u: 3.5 });

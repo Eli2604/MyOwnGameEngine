@@ -195,7 +195,9 @@ export function findWaterline(w, force = false) {
   const fl = [];
   for (const f of w.floats ?? []) if (f.mb?.cells?.size) fl.push(f.mb.cells);
   const filled = fl.length ? (i) => mat[i] !== 0 && !fl.some((s) => s.has(i)) : (i) => mat[i] !== 0;
-  // the sea in the layer at the still level: empty cells joined to one open to the sky (or the edge)
+  // the sea in the layer at the still level: empty cells joined to one open to the sky (at the
+  // world's edge too: a void under the land that reached the edge was taken for the sea, its sides for
+  // faces, and waves "broke over" a village street; under a pier or a quay's deck is joined to the open water)
   const sea = new Uint8Array(L);
   const stack = [];
   const colTop = w.colTop;
@@ -204,15 +206,13 @@ export function findWaterline(w, force = false) {
       const c = x + nx * z;
       if (filled(at(x, yL, z))) continue;
       if (hull && (x + 0.5) * h > bx0 && (x + 0.5) * h < bx1 && (z + 0.5) * h > bz0 && (z + 0.5) * h < bz1) continue;
-      let open = x === 0 || z === 0 || x === nx - 1 || z === nz - 1;
-      if (!open) {
-        if (colTop) open = colTop[c] < yL;
-        else {
-          open = true;
-          for (let y = yL + 1; y < ny; y++) if (mat[at(x, y, z)]) {
-            open = false;
-            break;
-          }
+      let open;
+      if (colTop) open = colTop[c] < yL;
+      else {
+        open = true;
+        for (let y = yL + 1; y < ny; y++) if (mat[at(x, y, z)]) {
+          open = false;
+          break;
         }
       }
       if (open) {
