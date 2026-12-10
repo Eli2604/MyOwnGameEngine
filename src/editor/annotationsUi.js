@@ -107,7 +107,7 @@ export class AnnotationsUi {
     // (the notes changed behind our back: a scene opened, undone to, a place gone to)
     const S = this.scene();
     const seen = [S, notesOf(S), this.place()];
-    if (!all && this.seen && seen.some((q, k) => q !== this.seen[k])) {
+    if (!all && (!this.seen || seen.some((q, k) => q !== this.seen[k]))) {
       this.seen = seen;
       return this.refresh();
     }
