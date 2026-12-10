@@ -314,6 +314,13 @@ export class PlaceScenery {
           S.shadeMs = 1;
           S.frozen = true; // (its shading as it froze: not swept again every 60 ms)
           S.assistMs = 0; // (meshed in the workers alone, where there are: render/meshPool.js)
+          // (the area just walked out of, its surface still kept built by the view's: taken as it is, not meshed
+          // again; walking back in, the view's takes it back: render/worldSurface.js adopt, PLAN3 FS)
+          const kept = view.surface?.kept?.get(w);
+          if (kept) {
+            view.surface.kept.delete(w);
+            S.kept = new Map([[w, kept]]);
+          }
           S.setWorld(w);
           S.setVisible(true);
           while (!S.ready) {
