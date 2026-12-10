@@ -291,7 +291,7 @@ export const STAGES = {
     const S = [
       { name: 'Cam 1 · the yard', position: [33, 2.2, 47], target: [26.5, 1.8, 37], dur: 5, focal: 32, move: 'dolly', travel: 3 },
       { name: 'Cam 2 · the door', position: [29.6, 1.6, 38.2], target: [26.8, 1.9, 33.4], dur: 4, focal: 45 },
-      { name: 'Cam 3 · the hall', position: [27.4, 1.5, 32.6], target: [25, 1.75, 31.2], dur: 9, focal: 28, shake: 0.15, transition: 'dissolve', tdur: 0.6 },
+      { name: 'Cam 3 · the hall', position: [27.6, 1.6, 36.2], target: [25.4, 2.6, 31.4], dur: 9, focal: 28, shake: 0.15, transition: 'dissolve', tdur: 0.6 },
       { name: 'Cam 4 · out', position: [30.5, 1.7, 40.5], target: [26.4, 1.9, 35.5], dur: 12, focal: 40, move: 'truck', travel: -2 },
     ];
     for (const s of S) await edit('addShot', { grade: 'Warm', grain: 0.12, vignette: 0.35, bloom: 0.5, dof: true, fstop: 4, ...s });
@@ -300,6 +300,8 @@ export const STAGES = {
 
   /** The movie played, looked at in stills. */
   async play({ tool, shot }) {
+    // (the edits built the world again: its surface meshed before the film starts)
+    await tool('wait', { seconds: 120, ready: true });
     await tool('playMovie', { restart: false });
     for (const [t, n] of [[2.5, 'a'], [6, 'b'], [9, 'c'], [13, 'd'], [19, 'e'], [24, 'f'], [29, 'g']]) {
       await tool('wait', { seconds: t - ([2.5, 6, 9, 13, 19, 24, 29][['a', 'b', 'c', 'd', 'e', 'f', 'g'].indexOf(n) - 1] ?? 0) });
@@ -362,6 +364,7 @@ export const STAGES = {
     // the work at the house: the place's movie played (its shots, its script)
     await cut(async () => {
       await tool('setMode', { mode: 'play' });
+      await tool('wait', { seconds: 120, ready: true });
       await tool('playMovie', { restart: false });
     });
     await title('At work', 'makeGroup · placeGroup · the film’s script · Kaya finds the farmer', 3.5);

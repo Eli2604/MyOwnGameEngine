@@ -307,7 +307,8 @@ export const studioPlans = {
     const { MODELS } = await import('../models/index.js');
     const { migrateMovie, addClip, sequenceDuration } = await import('../cinema/timeline.js');
     const P = MODELS.camera?.params ?? {};
-    const params = { name: a.name, look: 'point', focal: a.focal ?? 35, move: a.move ?? 'static' };
+    // (motion blur along the camera's own move: the frames-before blur drew the people who walk through the shot as ghosts)
+    const params = { name: a.name, look: 'point', focal: a.focal ?? 35, move: a.move ?? 'static', motionBlur: 'velocity' };
     const opt = (k, v) => {
       if (v === undefined) return;
       if (P[k]?.options && !P[k].options.includes(v)) throw new Error(`A camera's ${k} is one of: ${P[k].options.join(', ')}.`);
