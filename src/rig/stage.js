@@ -607,16 +607,18 @@ export function mountRig(root, opts = {}) {
     c.height = 512;
     const g = c.getContext('2d');
     const gr = g.createLinearGradient(0, 0, 0, 512);
-    gr.addColorStop(0, '#0f4c99');
-    gr.addColorStop(0.6, '#2f78c2');
-    gr.addColorStop(1, '#a9c9e4');
+    // (a photographer's studio, not a desert noon: a soft graded grey backdrop the figure reads against; PLAN3 FR,
+    // the MCP test drive's close-ups, where the saturated blue over a sand floor made every figure a toy)
+    gr.addColorStop(0, '#2c3036');
+    gr.addColorStop(0.6, '#5d636b');
+    gr.addColorStop(1, '#a4a8ad');
     g.fillStyle = gr;
     g.fillRect(0, 0, 4, 512);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     scene.background = t;
   }
-  scene.fog = new THREE.Fog('#b9cfe2', 30, 90);
+  scene.fog = new THREE.Fog('#9fa3a8', 22, 80);
   const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 250);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -634,12 +636,12 @@ export function mountRig(root, opts = {}) {
     const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 512 * 512; i++) {
       const n = 0.86 + r() * 0.14;
-      id.data.set([178 * n, 150 * n, 112 * n, 255], i * 4);
+      id.data.set([128 * n, 126 * n, 122 * n, 255], i * 4);
     }
     g.putImageData(id, 0, 0);
     g.globalAlpha = 0.12;
     for (let i = 0; i < 60; i++) {
-      g.fillStyle = r() < 0.5 ? '#8f7552' : '#e2cfa8';
+      g.fillStyle = r() < 0.5 ? '#6a6864' : '#a8a5a0';
       g.beginPath();
       g.ellipse(r() * 512, r() * 512, 20 + r() * 70, 8 + r() * 30, r() * 3, 0, 7);
       g.fill();
