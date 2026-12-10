@@ -1,5 +1,6 @@
 import { frigateLayout } from './frigateLayout.js';
-import { makeRig, stepSail, yardHeight, braceFor, SAIL, spread, RHO_AIR } from './sails.js';
+import { makeRig, stepSail, dropNet, yardHeight, braceFor, SAIL, spread, RHO_AIR } from './sails.js';
+import { CLOTH_TIERS } from '../sim/lines.js';
 import { makeHullModel, makeHullBody, stepHull, shipToWorld, worldToShip, pointVelocity, mulv, mulvT } from './hullDynamics.js';
 import { makeAnchor, stepAnchor, makeCapstan, turnCapstan } from './anchors.js';
 import * as gunsMod from './guns.js';
@@ -19,7 +20,12 @@ import { rot, waveHeight } from '../sim/buoyancy.js';
  * blows to, as the weather's windDir) } — over the sea it grows with height (the log profile:
  * sim/wind.js windAt, { sea: true }), ~25 % more at the yards; waves: the weather's spectrum (sim/waveSpray.js
  * seaWaves) or null; t: the waves' clock; floor(x, z): the sea bed's height; eye: the camera
- * (near it the sails are cloth: farther than LOD.near, flat panels, the cloth dropped); hooks
+ * (her sails' cloth by its distance: simulated within the tier's hangCloth.sailSim m (nets of the
+ * one line simulation, sim/lines.js), laid as they fill and swaying to sailSway, none past it;
+ * the force on her is the sailing model's either way); tier (the quality tier's name: high),
+ * cloth ('sim' | 'sway' | 'still': her sails' cloth told, not by distance; near: true 'sim',
+ * false 'still'), clothBudget ({ points }: the cloth points the fleet may still step: the world
+ * shares them out, the nearest ship first), rain (0..1: it wets her canvas); hooks
  * (the world: src/ship/frigateWorld.js): { hit(p0, p1), strike(ball, hit), splash(e), sediment(e) }.
  *
  * Controls (rates: the crew's hauling; angles in radians):
@@ -198,7 +204,7 @@ export class Frigate {
     for (const s of Object.values(this.sails)) {
       s.set = s.setTarget = f;
       if (s.hoists) s.hoist = s.hoistTarget = f > 0 ? 1 : 0;
-      s.cloth = null;
+      dropNet(s);
       if (s.yard && s.hoists) this.yards[s.yard].y = yardHeight(this.yards[s.yard], s.hoist);
     }
   }
@@ -331,14 +337,28 @@ export class Frigate {
     this.controls(dt);
     // near the camera or not
     const eye = env.eye;
-    this.near = env.near ?? (eye ? Math.hypot(eye[0] - b.X, eye[2] - b.Z) < LOD.near : true);
-    // the sails
+    const eyeD = eye ? Math.hypot(eye[0] - b.X, eye[2] - b.Z) : 0;
+    this.near = env.near ?? (eye ? eyeD < LOD.near : true);
+    // the sails: their cloth simulated near, swaying farther off, none far off (the force on her the same)
     const ta = now();
     const wind = (p, o) => this.apparent(p, o);
     const g = mulvT(b.R, [0, -GRAV, 0]);
     const sF = this._sF.fill(0), sM = this._sM.fill(0);
+    const CT = CLOTH_TIERS[env.tier] ?? CLOTH_TIERS.high;
+    const lod = env.cloth ?? (env.near === true ? 'sim' : env.near === false ? 'still' : !eye || eyeD < CT.sailSim ? 'sim' : eyeD < CT.sailSway ? 'sway' : 'still');
+    const budget = env.clothBudget ?? null;
+    const NN = SAIL.n * SAIL.n;
+    // (rain on her canvas: wet in a few minutes, heavier; dry again in the wind)
+    const rain = env.rain ?? 0;
+    this.clothLod = lod;
     for (const s of Object.values(this.sails)) {
-      stepSail(s, this.rig, dt, wind, g, this.t, this.near);
+      if (rain > 0 || s.wet > 0) s.wet = Math.max(0, Math.min(0.5, (s.wet ?? 0) + (rain > 0 ? rain / 120 : -(1 + this.wind.speed / 8) / 900) * dt));
+      let sl = lod;
+      if (sl === 'sim' && budget && spread(s) >= 0.03 && !s.lost) {
+        if (budget.points < NN) sl = 'sway';
+        else budget.points -= NN;
+      }
+      stepSail(s, this.rig, dt, wind, g, this.t, sl, CT.sub);
       // (shot through: a torn sail draws less, src/ship/shipDamage.js)
       // (and piece by piece, src/ship/shipParts.js: s.keep, a sheet parted (flogging), a brace gone, burning)
       if (s.torn > 0 || s.keep < 1) {
