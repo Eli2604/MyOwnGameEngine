@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { buildAnimal, mergeCreature, poseAnimal, AnimalRenderer } from '../src/render/animals.js';
 import { SPECIES, COATS } from '../src/models/animal.js';
 import animalModel from '../src/models/animal.js';
-import { FEATHER_DRAW, FEATHER_FX, FEATHERLESS, featherRung, pickCardBirds, featherState, featherStep, plumageOf, maleOf, featherLayout, featherCounts, cardColours, FeatherRenderer } from '../src/render/feathers.js';
+import { FEATHER_DRAW, FEATHER_FX, FEATHERLESS, featherRung, pickCardBirds, featherState, featherStep, plumageOf, maleOf, featherLayout, featherCounts, cardColours, FeatherRenderer, barbDetail, featherCap, MAX_CARDS, FEATHER_GLSL } from '../src/render/feathers.js';
 import { TIER_SECTIONS, QUALITY_LEVELS } from '../src/render/quality.js';
 
 const BIRDS = Object.keys(SPECIES).filter((k) => SPECIES[k].kind === 'bird' && !FEATHERLESS.has(k));
@@ -125,7 +125,7 @@ test('the layout: primaries, secondaries, tertials, coverts, the tail, the conto
     assert.equal(count(2), n.t * 2, sp);
     assert.equal(count(4), n.r, sp);
     assert.ok(count(5) > 40 && count(6) > 4, sp);
-    assert.ok(cards.length <= 260, `${sp}: ${cards.length}`);
+    assert.ok(cards.length <= MAX_CARDS, `${sp}: ${cards.length}`);
     for (const c of cards) assert.ok(c.len > 0 && c.wid > 0 && Number.isFinite(c.x + c.y + c.z), sp);
     // the primaries fan out to the tip: the outer one turned farther out than the inner
     const P = cards.filter((c) => c.kind === 0 && c.sgn > 0);
@@ -221,4 +221,152 @@ test('poultry: hens and a cock, grounded; his comb and sickles', () => {
   mergeCreature(cock);
   poseAnimal(cock, { species: 'chicken', anim: 'move', speed: 3, p: [0, 0, 0] }, 1, 0.016);
   assert.equal(cock.wings[0].mats[0].userData.U.uFold.value, 0, 'running: the wings flapping');
+});
+
+/* ───── PLAN3 FQ: the feathers modelled as the fur is ───── */
+
+test('FQ the ladder: the small feathers, the barbs and shells on the nearest few, shadows; shrinking down the tiers', () => {
+  const T = TIER_SECTIONS.feathers;
+  for (let i = 1; i < QUALITY_LEVELS.length; i++) {
+    const a = T[QUALITY_LEVELS[i - 1]], b = T[QUALITY_LEVELS[i]];
+    assert.ok(b.barbs <= a.barbs && b.near <= a.near && b.shells <= a.shells, QUALITY_LEVELS[i]);
+    assert.ok(!b.shadows || a.shadows, 'shadows only up the ladder');
+    assert.ok(b.near <= b.birds, 'the barbs only on card birds');
+  }
+  assert.ok(T.ultra.shadows && T.high.shadows && !T.medium.shadows);
+  assert.equal(T.lowest.near + T.lowest.shells + T.lowest.barbs, 0);
+  assert.ok(T.high.head && !T.low.head);
+  // the barbs: only the nearest `near` card birds, within reach (× √ length), fading out at its edge
+  const H = T.high;
+  assert.equal(barbDetail(0, 1, 0.5, H), 1);
+  assert.equal(barbDetail(H.near, 1, 0.5, H), 0, 'past the nearest few');
+  assert.equal(barbDetail(0, 50, 0.5, H), 0, 'too far');
+  const edge = H.barbs * Math.sqrt(0.5);
+  assert.ok(barbDetail(0, edge * 0.9, 0.5, H) > 0 && barbDetail(0, edge * 0.9, 0.5, H) < 1, 'faded');
+  assert.equal(barbDetail(0, 1, 0.5, T.low), 0);
+  // the pool's room: every card bird's cards and the near ones' shells
+  for (const L of QUALITY_LEVELS) assert.ok(featherCap(T[L]).cards >= T[L].birds * MAX_CARDS && featherCap(T[L]).shells >= T[L].near * T[L].shells * 200, L);
+});
+
+test('FQ the layout: the small coverts over the arm, the underwing coverts face down, the head and the neck feathered; coverts never round', () => {
+  for (const sp of BIRDS) {
+    const F = buildAnimal(sp, undefined, 1);
+    const base = featherLayout(sp, F.B, F.L, F.half, 1, false);
+    const cards = featherLayout(sp, F.B, F.L, F.half, 1, true);
+    assert.ok(cards.length > base.length + 60 && cards.length <= MAX_CARDS, `${sp}: ${base.length} -> ${cards.length}`);
+    assert.ok(cards.filter((c) => c.small).length >= 12, `${sp}: lesser and median coverts`);
+    const under = cards.filter((c) => c.under);
+    assert.ok(under.length >= 12 && under.every((c) => Math.abs(c.roll - Math.PI) < 1e-9 && c.y < 0), `${sp}: underwing coverts`);
+    const head = cards.filter((c) => c.bone === 'head'), neck = cards.filter((c) => c.bone === 'neck');
+    assert.ok(head.length >= 15 && neck.length >= 14, `${sp}: head ${head.length} neck ${neck.length}`);
+    // (none over the eyes)
+    const hr = F.B.head * F.L;
+    for (const c of head) for (const x of [-1, 1]) assert.ok(Math.hypot(c.x - x * 0.78 * hr, c.y - 0.25 * hr, c.z - 0.45 * hr) >= 0.42 * hr - 1e-9, sp);
+    for (const c of cards.filter((c) => c.kind === 3)) assert.ok(c.wid <= c.len * 0.61, `${sp}: a covert ${c.wid.toFixed(3)} × ${c.len.toFixed(3)}`);
+    // the small feathers fewer with a thinner contour
+    assert.ok(featherLayout(sp, F.B, F.L, F.half, 0.3, true).filter((c) => c.bone === 'head').length < head.length);
+  }
+});
+
+test('FQ the state: a hit splits the vanes, preening zips them; the wind’s way through it', () => {
+  const st = featherState();
+  const step = (o, n = 1) => {
+    for (let i = 0; i < n; i++) featherStep(st, { dt: 1 / 30, T: 15, wind: 0, air: false, folded: true, now: 5, ...o });
+  };
+  step({}, 10);
+  assert.equal(st.split, 0);
+  step({ hurtT: 5 });
+  assert.ok(st.split > 0.7, `split ${st.split}`);
+  const a = st.split;
+  step({}, 90);
+  const slow = st.split;
+  assert.ok(slow > 0.6 * a, `zips slowly ${slow}`);
+  step({ preen: true }, 90);
+  assert.ok(st.split < slow * 0.5, `preened ${st.split}`);
+  // the wind's way, eased, in the bird's own frame
+  step({ wind: 10, windDir: [1, 0] }, 60);
+  assert.ok(st.wdx > 0.9 && Math.abs(st.wdz) < 0.1 && st.windK > 0.5, JSON.stringify([st.wdx, st.wdz, st.windK]));
+  step({ wind: 10, windDir: [1, 0], air: true }, 60);
+  assert.ok(st.windK < 0.3, 'sleeked in flight');
+});
+
+test('FQ the wind parts them: from behind it gets under the body feathers and lifts them; from ahead it lays them flat; sideways it leans them over', () => {
+  const { R, world, sim, eye } = scene('high', 'crow', 1);
+  for (let f = 0; f < 5; f++) R.update(world, f / 30, 1 / 30, eye, sim);
+  const F = R.figs.get(world.animals[0]);
+  const back = F.featherCards.cards.find((c) => c.bone === 'body' && c.kind === 5 && c.up > 0.6 && Math.abs(c.front) < 0.4);
+  assert.ok(back, 'a feather on the back');
+  const tipOf = (wdx, wdz, windK = 0.8) => {
+    const st = { ...featherState(), wdx, wdz, windK, ruffle: 0.56 };
+    const m = new THREE.Matrix4();
+    R.feathers.localMatrix(F, back, st, m, null);
+    return new THREE.Vector3(0, 0, -1).applyMatrix4(m);
+  };
+  const fromBehind = tipOf(0, 1), fromAhead = tipOf(0, -1), fromSide = tipOf(1, 0), still = tipOf(1, 0, 0);
+  assert.ok(fromBehind.y > fromAhead.y + 0.002 * F.L, `lifted ${fromBehind.y} vs ${fromAhead.y}`);
+  assert.ok(fromSide.x - still.x > 0.005 * F.L, `leaned downwind ${fromSide.x - still.x}`);
+});
+
+test('FQ structural colour and light through the vanes: by species and where on the bird', () => {
+  const at = (sp, coat, o) => {
+    const F = buildAnimal(sp, coat, 1);
+    const cards = featherLayout(sp, F.B, F.L, F.half, 1, true);
+    const pl = plumageOf(sp, F.coat, COATS[F.coat], o);
+    return cards.map((c) => ({ c, K: cardColours(pl, c) }));
+  };
+  const st = at('starling', 'starling');
+  assert.ok(st.filter((x) => x.c.kind === 5).every((x) => x.K.iri > 0.5), 'a starling all over');
+  const pg = at('pigeon', 'pigeon');
+  assert.ok(pg.filter((x) => x.c.bone === 'neck').every((x) => x.K.iri > 0.8), 'a pigeon’s neck');
+  assert.ok(pg.filter((x) => x.c.kind === 0).every((x) => x.K.iri === 0), 'not its wings');
+  const ck = at('chicken', 'rooster', { male: true });
+  assert.ok(ck.filter((x) => x.c.kind === 4).every((x) => x.K.iri > 0.5) && ck.filter((x) => x.c.kind === 0).every((x) => x.K.iri === 0), 'a cock’s sickles');
+  const bz = at('buzzard', 'buzzard');
+  assert.ok(bz.every((x) => x.K.iri === 0), 'a buzzard none');
+  // the light through them: a flight feather's vane most, the down least
+  const tr = (k) => bz.find((x) => x.c.kind === k).K.trans;
+  assert.ok(tr(0) > tr(3) && tr(3) > tr(5) && tr(5) > tr(6));
+  // the underwing's coverts their own colour (a buzzard's pale and mottled), a tit's white cheeks and black cap
+  const u = bz.find((x) => x.c.under);
+  assert.deepEqual(u.K.top, plumageOf('buzzard', 'buzzard', COATS.buzzard).feathers.underC);
+  const tit = at('songbird', 'greatTit');
+  assert.ok(tit.some((x) => x.c.bone === 'head' && x.K.top[0] > 0.8), 'white cheeks');
+  assert.ok(tit.some((x) => x.c.bone === 'head' && x.K.top[0] < 0.05), 'a black cap');
+});
+
+test('FQ drawn: the nearest birds’ barbs and shells, packed in one draw; their shadows by the tier; the shader patched in both materials', () => {
+  const { R, world, sim, eye } = scene('high', 'buzzard', 6);
+  for (let f = 0; f < 3; f++) R.update(world, f / 30, 1 / 30, eye, sim);
+  const st = R.featherStats;
+  const T = FEATHER_DRAW.high;
+  assert.ok(st.near > 0 && st.near <= T.near, `near ${st.near}`);
+  assert.ok(st.shells > 0, 'shells');
+  const mesh = R.feathers.mesh, shellMesh = R.feathers.shellMesh;
+  assert.equal(mesh.count, st.cards, 'packed: no empty slots drawn');
+  assert.equal(shellMesh.count, st.shells, 'the shells in their own pool');
+  // (the barbs on the nearest, none on the farther card birds; every shell a shell)
+  const S = mesh.geometry.attributes.aState.array, More = shellMesh.geometry.attributes.aMore.array;
+  let withBarbs = 0, shellsSeen = 0;
+  for (let i = 0; i < mesh.count; i++) if (S[i * 4 + 2] > 0) withBarbs++;
+  for (let i = 0; i < shellMesh.count; i++) if (More[i * 4 + 3] > 0) shellsSeen++;
+  assert.equal(shellsSeen, st.shells);
+  assert.ok(withBarbs > 0 && withBarbs < mesh.count, `barbs on ${withBarbs} of ${mesh.count}`);
+  assert.ok(mesh.castShadow && mesh.customDepthMaterial && !shellMesh.castShadow, 'its shadow on high, the shells none');
+  assert.equal(shellMesh.userData.cull, 'dynamic');
+  R.setTier('medium');
+  R.update(world, 1, 1 / 30, eye, sim);
+  assert.ok(!R.feathers.mesh.castShadow, 'none on medium');
+  // the patches find their places in three's shaders (a chunk renamed would leave a feather a flat card)
+  const patch = (m, lib) => {
+    const sh = { uniforms: {}, vertexShader: THREE.ShaderLib[lib].vertexShader, fragmentShader: THREE.ShaderLib[lib].fragmentShader };
+    m.onBeforeCompile(sh, {});
+    return sh;
+  };
+  const c = patch(R.feathers.material, 'standard');
+  for (const k of ['VERT_BEGIN', 'VERT_NORMAL']) assert.ok(c.vertexShader.includes(FEATHER_GLSL[k]), k);
+  for (const k of ['FRAG_DECL', 'FRAG_COLOUR', 'FRAG_LIGHT']) assert.ok(c.fragmentShader.includes(FEATHER_GLSL[k]), k);
+  assert.ok(c.fragmentShader.includes('furGloss') && c.fragmentShader.includes('vFurTan'), 'the fur’s light (render/furShade.js)');
+  assert.ok(c.uniforms.uCoatWx && c.uniforms.uTime, 'the uniforms');
+  const d = patch(R.feathers.depth, 'depth');
+  assert.ok(d.vertexShader.includes(FEATHER_GLSL.VERT_BEGIN) && d.fragmentShader.includes('featherCut(an, tf, dk)'), 'the shadow’s shape');
 });

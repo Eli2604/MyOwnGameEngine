@@ -215,7 +215,9 @@ export const FX_TIERS = {
  *   feathers          feathers on the birds (render/feathers.js; PLAN3 FK), one ladder a bird by its distance (× √ its
  *                     length): close (within cards m, the nearest `birds`): its feathers as cards that spread and fold with
  *                     the wingbeat (contour: the share of body feathers and down); mid (within shade m): the panel's
- *                     feathered shading wet, fluffed and ruffled; far: as it was
+ *                     feathered shading wet, fluffed and ruffled; far: as it was. PLAN3 FQ: head (the small feathers),
+ *                     the nearest `near` within barbs m their barbs drawn and their body feathers in `shells` shells,
+ *                     shadows (each feather its own)
  *   filmLooks         the film looks, drawn styles and lens effects (cinema/filmStyles.js FILM_LOOK_TIERS,
  *                     render/cinePost.js): the style passes, the depth for outlines, the depth of field's samples,
  *                     the motion blur's kind, how many lights flare, the split screen's resolution
@@ -426,12 +428,15 @@ export const TIER_SECTIONS = {
     // feathers on the birds (render/feathers.js; PLAN3 FK), one ladder a bird by its distance (m × √ its length: a 1 m bird's):
     // within cards m the nearest `birds` get their feathers as cards (the flight feathers, coverts, tail, contour feathers
     // and down; contour 0..1: how many body feathers); within shade m the panel's shading with its state (wet, fluffed,
-    // ruffled); past it as it was
-    ultra: { cards: 34, birds: 24, contour: 1, shade: 110 },
-    high: { cards: 24, birds: 12, contour: 1, shade: 80 },
-    medium: { cards: 15, birds: 6, contour: 0.6, shade: 50 },
-    low: { cards: 8, birds: 2, contour: 0.3, shade: 25 },
-    lowest: { cards: 0, birds: 0, contour: 0, shade: 0 },
+    // ruffled); past it as it was. PLAN3 FQ, the feathers modelled as the fur is: head, the small feathers on the cards birds
+    // (the lesser, median and underwing coverts, the head's and the neck's); the nearest `near` card birds within barbs m their
+    // barbs drawn (the vanes split, frayed, the down loose strands) and their body feathers in `shells` shells; shadows: each
+    // feather casts its own
+    ultra: { cards: 34, birds: 24, contour: 1, shade: 110, head: true, barbs: 14, near: 4, shells: 2, shadows: true },
+    high: { cards: 24, birds: 12, contour: 1, shade: 80, head: true, barbs: 9, near: 3, shells: 2, shadows: true },
+    medium: { cards: 15, birds: 6, contour: 0.6, shade: 50, head: true, barbs: 5, near: 1, shells: 1, shadows: false },
+    low: { cards: 8, birds: 2, contour: 0.3, shade: 25, head: false, barbs: 0, near: 0, shells: 0, shadows: false },
+    lowest: { cards: 0, birds: 0, contour: 0, shade: 0, head: false, barbs: 0, near: 0, shells: 0, shadows: false },
   },
   filmLooks: FILM_LOOK_TIERS,
 };

@@ -970,7 +970,51 @@ render/culling.js `cullDynamic`.
   gust (`windAt`), guttering in rain with steam off its back. `phoenixPerch` (models/phoenixPerch.js): a tame one
   on a stone pillar (ai/phoenix.js `f.tame`: no gate, it stays).
 - **Show it**: `?project=aviary` (*The aviary*). Debug: `fire.view.animals.featherStats` ({ birds, cards,
-  shaded, ms }).
+  shells, near, shaded, ms }).
+
+**Modelled as the fur is (PLAN3 FQ).** The cards are feathers, not painted shapes, on the same ladder and with the
+fur's own shading (render/furShade.js), nothing beside it:
+
+- **The barbs** (`featherCut`, in the fragment; the shadow's too): each card a rachis (paler, stout on a flight
+  feather, narrowing to the tip) with its barbs grown along both vanes as strands, slanting tipward at ~45°,
+  hooked by their barbules into a closed vane. The vane **splits** open between two barbs (a V from inside it out
+  to the edge) here and there, more where ruffled and after a hit (`featherStep`'s `split`: +0.8 a hit, +0.12
+  a hard landing, zipped up again over ~25 s, ~2.5 s while it preens); the edge is **frayed** barb by barb; a
+  contour feather's root is loose down (plumulaceous); **the down** is all loose curling strands; **wet** barbs
+  stick into clumps a few to a vane (seen at any range) and the vane opens between them. The barbs are drawn by
+  how big they are on screen (`fwidth`) and only on the nearest birds (`barbDetail`: the nearest `near` card
+  birds within `barbs` m × √ its length, faded over the last 30 %); farther, the faint streaks FK had.
+- **The shape by kind**: a flight feather's narrow leading vane, an outer primary's emargination (the vane stepped
+  in at half its length: the finger), the trailing vane notched on the outermost; tail feathers long with near-even
+  vanes; coverts rounded and never wider than 0.6 of their length; contour feathers broad and rounded. The card is
+  arched across (a contour feather cupped most) and bent down along, its normal with it.
+- **Shells** (the fur's way, render/furGroom.js): on those nearest birds their body, head and neck feathers and the
+  down are drawn again `shells` times, each lifted along its normal (to 1.2 % of the bird's length), only the
+  barbs' strands and fewer the higher: the plumage has depth at its edges.
+- **The light**: the fur's anisotropic highlight along each barb's way (two lobes) and its scatter
+  (`FUR_FRAG_LIGHT`), its wet and snow (`FUR_FRAG_COLOUR`: snow on the backs from `CREATURE_WX.y`); **light
+  through the vane** (the sun behind it: a wing glows against the sky; by the kind, a flight feather's most, the
+  down's least; dark, melanin-laden feathers far less; the rachis none); **structural colour** (`iri`, `hue`: a
+  thin film's colour by the angle it is seen at; `plumageOf` `iri`, `iriHue`, `neckIri`, `neckHue`,
+  `tailIri`): a starling all over with a green neck, a crow's blue, a swallow's steel blue, a pigeon's neck, a
+  cock's sickles; a small bird (< 0.32 m) a faint rim of the sky's light, so it reads against the grass.
+- **Shadows**: on high and ultra (`shadows`) each feather casts its own (`customDepthMaterial`: the same shape,
+  the splits and clumps; the shells cast none).
+- **More feathers** (`featherLayout(…, extra)`, the tier's `head`): the median and lesser coverts in rows over
+  the arm's leading part and the marginal coverts along the hand (the panel's shoulder under them no longer shows;
+  the panel itself is shaded by feather, not by a grid of cells), the underwing's coverts (turned face down: their
+  own colour, `underC`; tucked away folded), the head's small feathers (none over the eyes or the beak's root; a
+  great tit's white cheeks and black cap, a robin's orange face) and the neck's two rings.
+- **The wind's way** (`featherStep` `wdx`, `wdz`, `windK`: the wind in the bird's own frame, eased): it lifts
+  the body feathers it gets under (blowing from their tips to their roots: from behind), lays them flat from ahead
+  and leans them over downwind; the down shows where it gets under them.
+- **The pools**: the card birds packed one after another (no empty slots drawn) in one instanced draw that casts
+  the shadow; the shells in a second (`featherShells`: no shadow), drawn only while some bird has them
+  (`featherCap`: `birds` × 400 cards, `near` × `shells` × 220 shells). render/quality.js `feathers`:
+  `head` true / true / true / false / false, `barbs` 14 / 9 / 5 / 0 / 0 m, `near` 4 / 3 / 1 / 0 / 0,
+  `shells` 2 / 2 / 1 / 0 / 0, `shadows` on ultra and high.
+- The aviary's phoenix stands on polished marble now (sim/materials.js `marble`, render/patterns.js: clouded
+  white with grey veins).
 
 ### Dolphins and whales
 

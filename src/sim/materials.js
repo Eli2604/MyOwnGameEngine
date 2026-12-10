@@ -533,6 +533,13 @@ const DEFS = {
     label: 'Sinter (hot spring rock)', color: [0.86, 0.79, 0.62], density: 2000, specificHeat: 850, conductivity: 1.2,
     brittle: true, maxMoisture: 0.1, moisture: 0.05, oxidizeTemp: 600, charColor: [0.3, 0.27, 0.22],
   },
+  marble: {
+    // polished marble (a phoenix's pillar, a plinth): white with grey veins; it calcines like limestone in a
+    // fierce fire, sooted black
+    label: 'Marble', color: [0.86, 0.85, 0.82], density: 2700, specificHeat: 880, conductivity: 2.8,
+    brittle: true, maxMoisture: 0.01, moisture: 0.005, oxidizeTemp: 600, charColor: [0.2, 0.18, 0.16],
+    pattern: 'marble', // drawn polished, clouded and veined (render/patterns.js)
+  },
 };
 
 /** id -> material definition. id 0 is air/empty. */
@@ -741,6 +748,7 @@ const MECH = {
   bedrock: { ...STONE, E: 60e9 },
   hillRock: { ...STONE, E: 50e9 },
   ashlar: { ...STONE, E: 40e9 },
+  marble: { ...STONE, E: 55e9 },
   sandstone: { ...STONE, E: 15e9, eta: 0.02, strength: 40e6 },
   brick: { ...STONE, E: 15e9, eta: 0.02, strength: 20e6 },
   concrete: { ...STONE, E: 30e9, eta: 0.02, strength: 30e6 },

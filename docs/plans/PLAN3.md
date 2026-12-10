@@ -7691,9 +7691,111 @@ cause was local or written down as its own item.
 **Browser**: every scene above loaded in headless Chrome with no page errors; after the fixes riverPatrol, tavernInside's
 walk, `?scenario=windowEntry`, `?scenario=dunes` and seaSpray load with no page errors (`sceneReady` ready).
 
+## Phase FQ — The feathers modelled as the fur is: barbs, shells, light through the vane
+
+(Branch `featherFur`; docs/TODO.md item 32's "To reach AAA", the user's words "to get it to AAA the feathers need to
+be somewhat like the fur modelled". The API: [walk-through-and-creatures.md "Feathers"](../engine/walk-through-and-creatures.md#feathers-plan3-fk).)
+
+FK's feather cards were flat, hard-edged painted shapes: no light through them, no shadows, the head bare, the
+coverts round discs, the raptor's arm the panel's blocky cells. FQ makes each card a feather the way the fur is
+made, on FK's ladder and in FK's one instanced draw; nothing beside the engine: the fur's shading chunks
+(render/furShade.js `FUR_FRAG_LIGHT`, `FUR_FRAG_COLOUR`, `CREATURE_WX`), the material from render/materials.js
+(`matUnique` + `patchShader`; its shadow a `MeshDepthMaterial` patched the same way), culling by
+render/culling.js `cullDynamic`, the tiers in render/quality.js.
+
+- **The barbs** (render/feathers.js `featherCut`, in the fragment and in the shadow's): a rachis (paler, stout on a
+  flight feather, narrowing to the tip) with its barbs grown along both vanes as strands slanting tipward at ~45°,
+  hooked by their barbules into a closed vane. The vane **splits** open between two barbs (a V from inside the vane
+  to its edge) here and there, more where ruffled and after a hit (`featherStep`'s `split`: +0.8 a hit, +0.12 a
+  hard landing, zipped again over ~25 s, ~2.5 s while it preens); its edge **frayed** barb by barb; a contour
+  feather's root loose down; **the down** all loose curling strands; **wet** barbs stuck into clumps a few to a
+  vane (seen at any range), the vane open between them. The barbs are drawn by their size on screen (`fwidth`)
+  and only on the nearest birds (`barbDetail`: the nearest `near` card birds within `barbs` m × √ its length,
+  faded over the last 30 %); farther, FK's faint streaks.
+- **The shape by kind**: a flight feather's narrow leading vane, an outer primary's emargination (stepped in at
+  half its length), its trailing vane notched; tail feathers long with near-even vanes; coverts and contour
+  feathers narrow at the root (under the row in front) widening to a broad rounded tip, a covert never wider than
+  0.6 of its length (no discs); the card arched across (a contour feather cupped most) and bent along, its normal
+  with it (4 × 5 quads, 40 triangles).
+- **Shells** (the fur's way, render/furGroom.js): on those nearest birds their body, head and neck feathers and the
+  down are drawn again `shells` times, each lifted along its normal (to 1.2 % of the bird's length), only the
+  barbs' strands and fewer the higher: the plumage has depth at its edges.
+- **The light**: the fur's anisotropic highlight along each barb (two lobes) and its scatter; its wet (darker,
+  glossier) and snow (`CREATURE_WX.y` on the backs); **light through the vane** by its kind (a flight feather's
+  most, the down's least) and its colour (dark, melanin-laden feathers far less, the rachis none), most looking
+  into the light: a wing glows against a low sun; **structural colour** (a thin film's by the angle seen:
+  `plumageOf` `iri`, `iriHue`, `neckIri`, `neckHue`, `tailIri`): a starling all over with a green neck, a crow's
+  blue, a swallow's steel blue, a pigeon's neck, a cock's sickles; each feather a little its own shade; a small
+  bird (< 0.32 m) a faint rim of the sky's light against the grass.
+- **Shadows**: on high and ultra each feather casts its own (its shape, splits and clumps in the shadow map; the
+  shells none).
+- **More feathers** (`featherLayout(…, extra)`, the tier's `head`): the median and lesser coverts in rows over the
+  arm and the marginal coverts along the hand, the underwing's coverts (face down, their own colour `underC`,
+  tucked away folded), the head's small feathers (none over the eyes or the beak's root; a great tit's white
+  cheeks and black cap, a robin's orange face; the head under them takes their colours: render/animals.js
+  `uHeadC`, `uHeadT`) and the neck's two rings. The arm's panel is shaded by feather, not by a grid of cells, and
+  has more steps along its span (8 and 10).
+- **The wind's way** (`featherStep` `wdx`, `wdz`, `windK`, in the bird's own frame, eased): it lifts the body
+  feathers it gets under (from behind), lays them flat from ahead, leans them over downwind; the down shows where
+  it gets under. The cold lifts them less than FK (the fullness of the body shows it).
+- **The pool** packs the card birds one after another (FK drew a fixed 260 a bird, empty ones scaled to nothing),
+  then the shells: `featherCap` = `birds` × 400 + `near` × `shells` × 220.
+- **The ladder** (render/quality.js `feathers`, ultra / high / medium / low / lowest): `head` yes / yes / yes / no /
+  no; `barbs` 14 / 9 / 5 / 0 / 0 m (× √ the bird's length); `near` 4 / 3 / 1 / 0 / 0; `shells` 2 / 2 / 1 / 0 / 0;
+  `shadows` yes / yes / no / no / no; FK's `cards`, `birds`, `contour`, `shade` as they were.
+- **The phoenix's pillar** (models/phoenixPerch.js) is polished marble: sim/materials.js `marble` (white, grey
+  veins; like limestone in a fire), render/patterns.js `marble` (clouded, veined, flat relief), not FK's dressed
+  limestone blocks that read as brick.
+
+**Cost** (headless Chrome on the laptop's GPU, 1280 × 720, the machine shared with other agents' runs: the draws and
+triangles exact, the milliseconds noisy). In the aviary looking over the yard and the hedge (9 birds within the card
+reach on ultra and high), the cards on and off in one page (the shells, a pool of their own, stay on in both: they add
+40 triangles each, in the eye's pass only):
+
+| tier | card birds | cards | shells (near birds) | draws on / off | triangles on / off |
+|---|---|---|---|---|---|
+| ultra | 9 | 3412 | 1200 (3) | 412 / 402 | 7.10 M / 5.73 M |
+| high | 9 | 3412 | 800 (2) | 414 / 402 | 7.14 M / 5.50 M |
+| medium | 4 | 1220 | 122 (1) | 338 / 336 | 4.98 M / 4.88 M |
+| low | 2 | 302 | 0 | 152 / 150 | 3.61 M / 3.58 M |
+| lowest | 0 | 0 | 0 | 144 / 144 | 3.57 M |
+
+A card is 40 triangles (FK's 24), a bird 150–400 cards with its small feathers: the eye's pass carries 3412 cards in
+136 k triangles; on ultra and high the cards also go into every shadow pass (their own shadows), which is most of the
++1.4–1.6 M. Medium and low have no feather shadows: +2 draws, +24–97 k triangles. FK's same view: +2 draws, +101 k
+triangles on high. The flock far off: no bird on the card rung, 0 cards. The feathers' CPU a frame (node, 12
+buzzards on high / 24 eagles on ultra): 1.4–2.8 / 2.2–4.3 ms by the run, wind or still (FK 0.6 ms for 12 birds); a body feather's lift is rebuilt on its bird's turn every third frame, so a gusty wind does not rebuild them
+all each frame. In the browser 0.5–10 ms by the run (the machine loaded).
+
+**The look** (featherFur-work/shots: `b1-*`, `b2-*` before (the base's files served beside, the same page and
+cameras), `a1-*` … `a4-*` after; FK's cameras and closer ones): close up the vanes are fibrous now, barb strands
+catching the light, split and frayed at their edges, and the eagle's body reads as feathers rather than FK's painted
+discs; the head is feathered (a robin's orange face, the eagle's golden nape) instead of a bald painted sphere; seen
+from under against the low sun the wing glows warm with its bars showing through, where FK's was a dark silhouette;
+the arm's grid of cells is gone under the small coverts; the pillar is marble. **Not AAA yet**: at a metre the
+plumage still reads as layers of like cards (rows banded by their lift and shading, a shingled look on the small
+birds), with no occlusion between the layers; from above the eagle's small coverts read as rows of planks; a few
+feathers at the back of the crown stand out; the iridescence is subtle in the aviary's dusk light; small birds are
+still hidden by grass taller than they are.
+
+**Tests**: test/feathers.test.js 15 (FK's 9 and 6 new: the ladder's new rungs and `barbDetail`, `featherCap`; the
+small coverts, the underwing coverts face down, the head (none over the eyes) and the neck, coverts never round;
+the split and its zipping, the wind's way; the wind parting them by its way; structural colour and light through
+by species and place, the underwing's and a tit's head colours; the pool packed with its barbs and shells, the
+shadow by the tier, the shader's chunks found in three's colour and depth shaders). One file at a time: feathers
+15, animals 17, animalLife 16, phoenix 7, phoenixrig 7, forestCreatures 9, materials 7, qualityTiers 15, culling
+16, drawCalls 11, scenes 6, sceneFiles 12, projects 12, worldSurface 16.
+
+**Left**: the plumage as layers of cards (a groomed feather coat, the cards' sizes and directions by feather tract,
+occlusion between the layers, would be the next step); the small coverts' plank look from above; the feather shadows
+in every shadow pass (a shadow-only pool of the nearest birds' cards would cut most of the +1.4 M triangles); the CPU
+of the cards' matrices (the lift in the vertex shader would cut it); no magpie and no mallard (their sheen is ready in
+`plumageOf`); no moult, broken or shed feathers; no preening through the beak (it only zips the splits faster); the bat
+stays bare; chickens cannot flutter up; small birds in tall grass.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`), FH (body design: `bodyDesign`), FI (culling, second pass: `culling2`), FK (feathers: `feathers`), FL (water with weight and force: `waterForce`), FO (the round-5 look problems: `backlogLook`), FP (the backlog verified: `backlogVerify`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.), FG (sails on the line solver: `sails`), FJ (trees in detail: `treeDetail`), FM (the MCP assistant: `mcpAssistant`), FN (annotations: `annotations`)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`), FH (body design: `bodyDesign`), FI (culling, second pass: `culling2`), FK (feathers: `feathers`), FL (water with weight and force: `waterForce`), FO (the round-5 look problems: `backlogLook`), FP (the backlog verified: `backlogVerify`), FQ (feathers like the fur: `featherFur`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.), FG (sails on the line solver: `sails`), FJ (trees in detail: `treeDetail`), FM (the MCP assistant: `mcpAssistant`), FN (annotations: `annotations`)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

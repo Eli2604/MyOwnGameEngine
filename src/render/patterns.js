@@ -21,7 +21,7 @@ import { lcg } from '../sim/rng.js';
  * heat glow still show on it. Bones in ossuary walls are real geometry (render/ossuary.js).
  */
 
-export const PATTERNS = ['limestone', 'rock', 'gravel', 'deck', 'ashlar'];
+export const PATTERNS = ['limestone', 'rock', 'gravel', 'deck', 'ashlar', 'marble'];
 const TILE = 1024; // px per tile
 export const PATTERN_SIZE = 2.4; // metres covered by one tile
 const RELIEF = 0.03; // m: depth of the deepest joint
@@ -490,6 +490,48 @@ function deckHeight(ctx, ox) {
   }
 }
 
+/** Polished marble (PLAN3 FQ: the phoenix's pillar): white, clouded, grey veins wandering through it, finer ones off them. */
+function marbleColour(ctx, ox) {
+  const r = rng(71);
+  ctx.fillStyle = '#e4e0d8';
+  ctx.fillRect(ox, 0, TILE, TILE);
+  mottle(ctx, ox, r, 220, 'rgba(250,248,242,0.35)', 'rgba(170,166,158,0.22)', 120);
+  mottle(ctx, ox, r, 600, 'rgba(255,253,248,0.2)', 'rgba(190,186,178,0.18)', 30);
+  const vein = (w, a, n, rough) => {
+    let x = r() * TILE, y = r() * TILE;
+    let ang = r() * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(ox + x, y);
+    let last = x;
+    for (let s = 0; s < n; s++) {
+      ang += (r() - 0.5) * rough;
+      x += Math.cos(ang) * 18;
+      y += Math.sin(ang) * 18;
+      const px = ((x % TILE) + TILE) % TILE;
+      if (Math.abs(px - last) > TILE / 2) ctx.moveTo(ox + px, y);
+      else ctx.lineTo(ox + px, y);
+      last = px;
+    }
+    ctx.lineWidth = w;
+    ctx.strokeStyle = 'rgba(92,96,104,' + a.toFixed(2) + ')';
+    ctx.stroke();
+  };
+  ctx.save();
+  ctx.filter = 'blur(2px)';
+  for (let k = 0; k < 7; k++) vein(2 + r() * 4, 0.35 + r() * 0.3, 70, 0.6);
+  ctx.filter = 'blur(0.6px)';
+  for (let k = 0; k < 30; k++) vein(0.6 + r() * 1.2, 0.25 + r() * 0.3, 25, 1.1);
+  ctx.restore();
+  grain(ctx, ox, r, 9000, 0.08);
+}
+function marbleHeight(ctx, ox) {
+  // (polished: flat but for the faintest waviness)
+  const r = rng(73);
+  ctx.fillStyle = 'rgb(246,246,246)';
+  ctx.fillRect(ox, 0, TILE, TILE);
+  mottle(ctx, ox, r, 60, 'rgba(255,255,255,0.15)', 'rgba(0,0,0,0.04)', 160);
+}
+
 /** Build the two atlas textures (in a browser; in Node there is no canvas and no relief). */
 export function patternAtlas() {
   if (atlas || typeof document === 'undefined' || typeof document.createElement('canvas').getContext !== 'function') return atlas;
@@ -526,6 +568,9 @@ export function patternAtlas() {
     } else if (name === 'deck') {
       clip(cc, () => deckColour(cc, ox));
       clip(hc, () => deckHeight(hc, ox));
+    } else if (name === 'marble') {
+      clip(cc, () => marbleColour(cc, ox));
+      clip(hc, () => marbleHeight(hc, ox));
     }
     // the mean colour (linear): the texture is applied relative to it
     const d = cc.getImageData(ox, 0, TILE, TILE).data;
