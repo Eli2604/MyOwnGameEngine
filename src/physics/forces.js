@@ -57,7 +57,8 @@ export function buoyancy({ level, density = 1000, drag = 2, samples = 3, filter 
       const p = [cx / wet, cy / wet, cz / wet];
       body.velocityAt(p, v);
       const dx = ux - v[0], dz = uz - v[2];
-      const k = 0.5 * density * cd * 1.2 * Math.cbrt(wet) ** 2 * Math.hypot(dx, dz);
+      // (no more than takes it to the water's speed in the step: explicit, it would overshoot)
+      const k = Math.min(0.5 * density * cd * 1.2 * Math.cbrt(wet) ** 2 * Math.hypot(dx, dz), body.mass / Math.max(1e-4, dt) * 0.5);
       body.applyForce([k * dx, 0, k * dz], p);
     }
     if (first) onEnter(body, first.slice(0, 3), first.slice(3));

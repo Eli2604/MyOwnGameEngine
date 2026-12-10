@@ -640,6 +640,19 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     (world.cenotes ??= []).push(C);
   }
   for (const m of built.mills ?? []) (world.mills ??= []).push({ omega: 0, angle: 0, ...m, owner: ownerIndex, p: toWorld(...m.p), axis: dirToWorld(m.axis) });
+  // water with weight and force (models/waterWorks.js; sim/waterForce.js): spouts pouring, hoses' jets, sluice gates and their
+  // reservoirs' water (put on the ground's sheet when the world is whole)
+  for (const s of built.spouts ?? []) (world.spouts ??= []).push({ ...s, owner: ownerIndex, p: toWorld(...s.p), v: dirToWorld(s.v), across: dirToWorld([0, 0, 1]) });
+  for (const J of built.waterJets ?? []) (world.waterJets ??= []).push({ ...J, owner: ownerIndex, p: toWorld(...J.p), v: dirToWorld(J.v), basin: null, acc: 0 });
+  const boxOf = (min, max) => {
+    const c = [toWorld(min[0], min[1], min[2]), toWorld(max[0], max[1], max[2]), toWorld(min[0], max[1], max[2]), toWorld(max[0], min[1], min[2])];
+    return { min: [0, 1, 2].map((a) => Math.min(...c.map((q) => q[a]))), max: [0, 1, 2].map((a) => Math.max(...c.map((q) => q[a]))) };
+  };
+  for (const g of built.sluices ?? []) (world.sluices ??= []).push({ ...g, owner: ownerIndex, p: toWorld(...g.p), n: dirToWorld(g.n), axis: dirToWorld(g.axis), y0: oy + g.y0, leaf: boxOf(g.leaf.min, g.leaf.max) });
+  for (const r of built.reservoirs ?? []) {
+    const B = boxOf([r.min[0], 0, r.min[1]], [r.max[0], 0, r.max[1]]);
+    (world.reservoirsPending ??= []).push({ min: [B.min[0], B.min[2]], max: [B.max[0], B.max[2]], level: oy + r.level, owner: ownerIndex });
+  }
   for (const lo of built.loose ?? []) {
     const p = toWorld(...lo.p);
     if (lo.onWater) p[1] = (waterSurfaceAt(world, p[0], p[2]) ?? p[1]) + (lo.half ?? 0.3) * 0.3;

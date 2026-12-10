@@ -175,9 +175,13 @@ export function waterStirAt(w, x, z, out = [0, 0]) {
     const cx = Math.floor(x / P.h), cz = Math.floor(z / P.h);
     if (cx >= 0 && cz >= 0 && cx < P.nx && cz < P.nz) {
       const c = cx + P.nx * cz;
-      if (P.depth[c] > 0.004) {
-        out[0] += P.vx[c];
-        out[1] += P.vz[c];
+      const d = P.depth[c];
+      if (d > 0.004) {
+        // (no faster than twice the shallow water's wave speed: a film's last millimetres are not a jet)
+        const u = P.vx[c], v = P.vz[c], s = Math.hypot(u, v), cap = 2 * Math.sqrt(9.81 * d);
+        const k = s > cap ? cap / s : 1;
+        out[0] += u * k;
+        out[1] += v * k;
       }
     }
   }

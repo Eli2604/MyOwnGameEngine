@@ -5,6 +5,7 @@ import { setMassProps } from '../physics/vehicleCore.js';
 import { HingeJoint } from '../physics/joints.js';
 import { fling } from './flung.js';
 import { simRandom } from './rng.js';
+import { MAT } from './materials.js';
 
 /**
  * Water with weight and force (PLAN3 FL; docs/TODO.md item 31): the water of the voxel world carries
@@ -412,6 +413,14 @@ function stepSpouts(sim, dt) {
       // into the bucket under it (sim/river.js stepMill fills and empties them)
       T.mill.inflow = (T.mill.inflow ?? 0) + m3;
       T.mill.inflowAt = T.p;
+    } else if (S.spread > 0) {
+      // (a wide stream: a culvert's mouth, a flume's lip: across its width)
+      const n = Math.max(1, Math.round(S.spread / w.h));
+      const a = S.across ?? [0, 0, 1];
+      for (let k = 0; k < n; k++) {
+        const o = ((k + 0.5) / n - 0.5) * S.spread;
+        pourIntoSheet(w, T.p[0] + a[0] * o, T.p[2] + a[2] * o, m3 / n);
+      }
     } else pourIntoSheet(w, T.p[0], T.p[2], m3);
   }
 }
@@ -532,8 +541,18 @@ function release(sim, S) {
   S.openedAt = w.time ?? 0;
   S.angle = 0;
   S.omega = 0;
-  for (const i of S.cells ?? []) if (w.mat[i]) w.clearVoxel(i);
+  // (the leaf's planks: the wood in its box)
+  const L = S.leaf, h = w.h;
+  if (L)
+    for (let z = Math.floor((L.min[2] - h / 2) / h); z <= Math.floor((L.max[2] + h / 2 - 1e-6) / h); z++)
+      for (let y = Math.max(0, Math.floor(L.min[1] / h)); y <= Math.floor((L.max[1] - 1e-6) / h); y++)
+        for (let x = Math.floor((L.min[0] - h / 2) / h); x <= Math.floor((L.max[0] + h / 2 - 1e-6) / h); x++) {
+          if (x < 0 || z < 0 || x >= w.nx || z >= w.nz || y >= w.ny) continue;
+          const i = x + w.nx * (y + w.ny * z);
+          if (w.mat[i] === MAT.wood) w.clearVoxel(i);
+        }
   w.listDirty = true;
+  w.geomVersion = (w.geomVersion ?? 0) + 1;
   if (w.puddles) {
     w.puddles.layout(w);
     w.puddles.seenGeom = w.geomVersion;
@@ -612,10 +631,25 @@ export function stepWaterForce(sim, dt) {
   w.waterForceStats ??= { ms: 0, steps: 0 };
   if (w.furniture?.length && !w.containers && w.furnitureReady && sim.rigid) initContainers(sim);
   if (w.spouts?.length && !w.containers) w.containers = [];
+  // a reservoir's water, once the world is whole: the sheet's up to its level
+  if (w.reservoirsPending) {
+    for (const r of w.reservoirsPending) fillSheet(w, r.min[0], r.min[1], r.max[0], r.max[1], r.level);
+    w.reservoirsPending = null;
+  }
+  // the hoses: on and off at their times
+  for (const J of w.waterJets ?? []) if (J.push && (J.from != null || J.until != null)) J.on = (J.from == null || (w.time ?? 0) >= J.from) && (J.until == null || (w.time ?? 0) < J.until);
   if (w.containers?.length) stepContainers(sim, dt);
   if (w.spouts?.length) stepSpouts(sim, dt);
   if (w.sluices?.length) stepSluices(sim, dt);
   if (w.waterDrops?.length) stepJetHits(sim, dt);
+  // an overshot wheel's buckets spill near its foot: into the race or onto the ground under it
+  for (const m of w.mills ?? []) {
+    if (!(m.spilled > 0)) continue;
+    const t = [m.axis[2], 0, -m.axis[0]];
+    const k = (m.turn ?? -1) < 0 ? 0.6 : -0.6;
+    pourIntoSheet(w, m.p[0] + t[0] * k * m.radius, m.p[2] + t[2] * k * m.radius, m.spilled);
+    m.spilled = 0;
+  }
   w._wakeAcc = (w._wakeAcc ?? 0) + dt;
   if (w._wakeAcc >= WAKE_DT) {
     w._wakeAcc = 0;
@@ -628,4 +662,4 @@ export function stepWaterForce(sim, dt) {
 }
 
 /** Does this world have anything for stepWaterForce? */
-export const hasWaterForce = (w) => !!(w.spouts?.length || w.sluices?.length || w.furniture?.some?.((P) => P.def?.holds) || w.waterJets?.some?.((J) => J.push) || (w.puddles?.total > 0 && (w.furniture?.length || w.cars?.length)));
+export const hasWaterForce = (w) => !!(w.spouts?.length || w.mills?.some?.((m) => m.kind === 'overshot') || w.sluices?.length || w.furniture?.some?.((P) => P.def?.holds) || w.waterJets?.some?.((J) => J.push) || (w.puddles?.total > 0 && (w.furniture?.length || w.cars?.length)));
