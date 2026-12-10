@@ -293,7 +293,9 @@ a shell of ground (`shell` metres; the rest hollow, as the island's), down at le
 lowest neighbour's top so no gap shows at a step. Objects on it stand on its surface with y
 *auto*. Burning at start lights its grass nearest its centre. Two ground materials came with it:
 **mud** (wet soil: heavy, ~2.2 kJ/(kg·K), it holds water) and **tephra** (volcanic ash and
-cinders: porous basalt, ~1.1 t/m³, insulating, it melts as basalt does).
+cinders: porous basalt, ~1.1 t/m³, insulating, it melts as basalt does; drawn as loose dark cinders on the
+ground's smooth field, render/pbr.js gravel with its own colour, `TINT_OF_SIM`: as the fire's pale ash, no
+ground layer, its terraces stood as grey slabs round a volcanic area, PLAN3 FO).
 
 **A taken-over ground** (the Terrain mode's *Take over this ground*, models/groundTakeover.js; see
 [editor-and-tools.md](editor-and-tools.md#terrain-the-ground-from-above)): a terrain with a

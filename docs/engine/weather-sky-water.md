@@ -75,7 +75,10 @@ three voxels apart): on a hill's smoothed top it no longer stands a metre over t
 edge in the air, nor sinks into a slope (the drawn ground lies ~0.7 m over the ramps there). Its look: the
 wind's ripples and its grain in the light near by (gone under a pixel), glints of single crystals
 catching the sun (each a facet of its own, seen from one place and not the next), the light through
-it to its shaded side, blue; thin at a patch's edge, greyer. The trees over it carry it
+it to its shaded side, blue; thin at a patch's edge, greyer. On the land itself (rock, earth, sand, ice:
+render/snow.js `SNOW_LAND`, PLAN3 FO) its quads are joined over steps of up to four voxels (a wall's edge of
+more than two is not: no curtain of snow down it): a steep peak's terraces had left rows of diamond holes in
+it along its steps, the rock showing through (the Terrain CW showcase's "dotted band"). The trees over it carry it
 (`TREE_SNOW_VERT`): where snow lies under a tree, the upper faces of its clumps and the tops of its
 boughs are white, the trunk and the crown's underside not; the grass and the ground cover under it
 are not drawn where it is deeper than a few centimetres (a few tips through it where thin). skyValley's
@@ -554,7 +557,18 @@ it sets within seconds and the sea boils off it in clouds of steam.
   each corner of the wet columns, shared by the columns round it, its height their water's mean over
   the ground's ramp and its depth their mean (a dry column counting none, so it thins out at its
   edges); it was a flat square a column at the voxel's top, so run-off drew as a ladder of strips, one
-  a terrace, and a flooded plain as a checkerboard.
+  a terrace, and a flooded plain as a checkerboard. Round the wet columns a rim of the dry ones next to
+  them is drawn too (PLAN3 FO), its outer corners on the ground with no water (`cover` 0, the share of
+  the four columns round a corner that are wet): the sheet fades out across it, so a plain whose columns
+  are wet and dry by turns as it fills or drains is one sheet with soft edges, not squares. Its light is
+  the shared water look (render/waterOptics.js): where the scene is copied behind the water
+  (`wRefrOn`) the ground under it bent by Snell's law and dimmed and tinted over the light's path by its
+  depth, its own scattered colour where it is deep, the sky and the scene in it by Fresnel; drawn straight
+  to the screen the same as one blend, its body by its depth. The earth it carries is its turbidity
+  (`wAbsorb`/`wScatter` of its concentration over `RUNOFF.mudConc`): muddy water, brown, its surface
+  still water's; only near the most a flow carries (`RUNOFF.maxConc`) is it drawn as wet earth, matt
+  (the water works' surge had been drawn as earth: it read as mud or gravel). Its foam in streaks along
+  the flow, a metre long, not flecks.
 - **Evaporation** (sim/openWater.js `evaporationRate`, Penman 1948 for open water): E = (Δ·Rn/λ +
   γ·Ea)/(Δ + γ), Rn the sun the water takes in less what it radiates to the sky, Ea Penman's wind
   function 0.26·(1 + 0.54·u) mm/day/hPa times how dry the air is; water warmer than the air at
@@ -1280,7 +1294,12 @@ inland sheet now:
 - a vehicle or a boat standing in it seen through (the water under and round the hull, not a hole), and past
   the air a vehicle has just left (its column's top not yet lowered);
 - a pond's bank above the water is the ground it was dug in (models/terrain.js: the 'water' surface's mud only
-  up to max(0.3 m, 0.6 of a voxel) over its level), not a mud ring in the voxels' squares up its whole hollow.
+  up to max(0.3 m, 0.6 of a voxel) over its level), not a mud ring in the voxels' squares up its whole hollow;
+- water of the scene's own under the sea's level is the sea's (`drownedBySea`, PLAN3 FO: a river's mouth, a
+  plain's channel at a spring tide's high water): not drawn, the sea's surface is (render/ocean.js finds the bed
+  under it); drawn, it lay under the sea's as a grey see-through plane with the channel's V in it (terrainWater at
+  high tide). A ship's own sea (its hull's box) keeps what floods in it; the sheet is made again as the tide moves
+  by 5 cm.
 
 The sea's and the swash's (DL leftovers): the run-down cut at its ragged front everywhere in the swash band
 (cut only above −0.2 m, the edge was that depth's contour: a straight line along the beach in a backwash
