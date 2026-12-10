@@ -587,7 +587,11 @@ export function stepFlood(sim, dt) {
       const minAir = air0 * (101325 / (101325 + 1000 * 9.81 * dh));
       allowed = Math.max(0, Math.floor(airCells - minAir));
     }
-    let n = Math.min(Math.floor(units) + (sim.rand() < units % 1 ? 1 : 0), allowed);
+    const volume = units + (w._floodRemainder ?? 0);
+    const requested = Math.floor(volume);
+    let n = Math.min(requested, allowed);
+    // Carry sub-voxel volume forward so low inflow remains steady and deterministic.
+    w._floodRemainder = n === requested ? volume - requested : 0;
     // fill from the bottom up
     for (let y = 0; y < ny && n > 0; y++) {
       const row = byY[y];
@@ -597,7 +601,7 @@ export function stepFlood(sim, dt) {
         n--;
       }
     }
-  }
+  } else w._floodRemainder = 0;
   // water that ends up outside the hull, down in the sea, rejoins it (not a pond or a canal on
   // an island, above the sea: an island's sea box is empty, it has no hull)
   for (let k = 0; k < w.solidCount; k++) {
