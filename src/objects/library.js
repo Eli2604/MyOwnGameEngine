@@ -99,7 +99,8 @@ export async function saveDesign(store, mesh0, { entry = null, name = 'Object', 
     // (its mesh is in its own frame already: what an imported file's transform did is baked in)
     transform: { scale: 1, up: 'y', rot: [0, 0, 0], pivot: entry?.transform?.pivot ?? 'base' },
     collision: entry?.collision ?? { mode: 'voxels', cell: cellFor(B.size) },
-    parts: mesh.regions.map((r) => ({ name: `object / ${r.name}`, color: r.color, material: r.material })),
+    // (a region's look, PLAN3 FZ: kept with its part; drawn here and in the world, objects/looks.js)
+    parts: mesh.regions.map((r) => ({ name: `object / ${r.name}`, color: r.color, material: r.material, ...(r.look ? { look: r.look } : {}) })),
     rev: (entry?.rev ?? 0) + 1,
   });
   E.shape = computeShape(root, E, meshParts(root)).shape;
@@ -132,7 +133,7 @@ export async function loadDesign(store, id) {
     m.regions = m.regions.map((r, k) => {
       const part = E.parts[k];
       const n = named[k];
-      return { name: n?.name ?? String(part?.name ?? r.name).replace(/^object \/ /, ''), color: n?.color ?? part?.color ?? r.color, material: part?.material ?? n?.material ?? r.material, ...(n?.map ? { map: n.map } : {}) };
+      return { name: n?.name ?? String(part?.name ?? r.name).replace(/^object \/ /, ''), color: n?.color ?? part?.color ?? r.color, material: part?.material ?? n?.material ?? r.material, ...(n?.map ? { map: n.map } : {}), ...(part?.look ? { look: part.look } : {}) };
     });
     // (glTF's v runs down the image: back to three.js's)
     if (m.uv) for (let i = 1; i < m.uv.length; i += 2) m.uv[i] = 1 - m.uv[i];
@@ -145,7 +146,7 @@ export async function loadDesign(store, id) {
     // (its textures kept: each region's colour map, its uv; a glTF's v turned to run up the image)
     const maps = m.uv ? await regionMaps(root, files, m.materials) : [];
     delete m.materials;
-    m.regions = m.regions.map((r, k) => ({ ...r, material: E.parts[k]?.material ?? r.material, ...(maps[k] ? { map: maps[k] } : {}) }));
+    m.regions = m.regions.map((r, k) => ({ ...r, material: E.parts[k]?.material ?? r.material, ...(maps[k] ? { map: maps[k] } : {}), ...(E.parts[k]?.look ? { look: E.parts[k].look } : {}) }));
     if (!maps.some(Boolean)) m.uv = null;
     else if (uvFlipFor(files)) for (let i = 1; i < m.uv.length; i += 2) m.uv[i] = 1 - m.uv[i];
   }

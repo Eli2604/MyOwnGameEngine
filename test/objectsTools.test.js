@@ -74,3 +74,67 @@ test('closeSeams: a T-junction split (a face whose neighbours split its edge)', 
   assert.ok(closeSeams(m) >= 1);
   assert.equal(triangleCount(m), 5, 'the big one in two');
 });
+
+/* ---------------- the edit mode (objects/meshEdit.js) ---------------- */
+import { extrude, inset, bevelFaces, loopCut, mergeVerts, deleteSel, fillHoles, mirror, setOrigin, edgeLoop, linked, selVerts, selFaces, emptySel, moveVerts, faceNormal, openRims } from '../src/objects/meshEdit.js';
+import { meshBounds, weldMap } from '../src/objects/design.js';
+
+/** A box's faces whose normal is +y (its top). */
+const topOf = (m) => new Set([...Array(m.idx.length / 3).keys()].filter((t) => faceNormal(m, t)[1] > 0.99));
+
+test('edit: extrude the top of a box: taller by d, closed, the volume grown; inset, bevel keep it closed', () => {
+  const m = primitive('box', { detail: 0.25 });
+  const T = topOf(m);
+  assert.ok(T.size >= 2);
+  const E = extrude(m, T, 0.3);
+  near(meshBounds(E).size[1], 1.3, 1e-5, 'taller');
+  near(meshVolume(E), 1.3, 1e-4, 'its volume');
+  assert.ok(edgeStats(E).closed, 'closed');
+  const I = inset(m, T, 0.5);
+  assert.ok(edgeStats(I).closed && triangleCount(I) === triangleCount(m) + T.size * 6);
+  near(meshVolume(I), 1, 1e-5, 'an inset changes no volume');
+  const Bv = bevelFaces(m, T, 0.7, 0.05);
+  assert.ok(edgeStats(Bv).closed && meshVolume(Bv) > 1, 'a bevel pushes its middle out');
+});
+
+test('edit: a loop cut across a box adds a ring of vertices on the plane and keeps it closed; select a loop, linked', () => {
+  const m = primitive('box', { detail: 0.25 });
+  const C = loopCut(m, [0, 0.1, 0], [0, 1, 0]);
+  assert.ok(C.cuts > 0 && edgeStats(C).closed);
+  near(meshVolume(C), 1, 1e-5, 'the same volume');
+  let onPlane = 0;
+  for (let i = 1; i < C.pos.length; i += 3) if (Math.abs(C.pos[i] - 0.1) < 1e-6) onPlane++;
+  assert.ok(onPlane >= 8, `a ring on the plane (${onPlane})`);
+  // a loop along the box's equator: from one edge round all four sides
+  const W = weldMap(C.pos);
+  const ring = [...new Set([...Array(C.pos.length / 3).keys()].filter((i) => Math.abs(C.pos[i * 3 + 1] - 0.1) < 1e-6).map((i) => W[i]))];
+  const a = ring[0];
+  const b = ring.find((v) => v !== a && Math.hypot(C.pos[v * 3] - C.pos[a * 3], C.pos[v * 3 + 2] - C.pos[a * 3 + 2]) < 0.6);
+  const L = edgeLoop(C, a, b);
+  assert.ok([...L.places].every((v) => Math.abs(C.pos[v * 3 + 1] - 0.1) < 1e-6), 'the loop stays on the ring');
+  assert.ok(L.places.size >= 4, `along a side of the box, to its corners (${L.places.size}): the straightest way stops at a sharp corner`);
+  assert.equal(linked(m, new Set([0])).size, triangleCount(m), 'a box is one piece');
+});
+
+test('edit: delete, fill the hole; merge; move; mirror; set the origin', () => {
+  const m = primitive('box', { detail: 0.25 });
+  const T = topOf(m);
+  const S = emptySel('face');
+  for (const t of T) S.faces.add(t);
+  const D = deleteSel(m, S);
+  assert.ok(!edgeStats(D).closed && openRims(D).length === 1, 'a hole on top');
+  const F = fillHoles(D);
+  assert.ok(edgeStats(F).closed, 'filled: closed');
+  near(meshVolume(F), 1, 1e-5, 'its volume back');
+  // move the top up by 0.5
+  const up = moveVerts(m, selVerts(m, S), [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0.5, 0, 1]);
+  near(meshBounds(up).size[1], 1.5, 1e-6, 'moved');
+  assert.deepEqual([...selFaces(m, { ...emptySel('vert'), verts: selVerts(m, S) })].sort(), [...T].sort(), 'the top’s vertices take in its faces');
+  const M = mergeVerts(m, selVerts(m, S));
+  assert.ok(triangleCount(M) < triangleCount(m) && meshBounds(M).size[1] === 1, 'merged to a point at the middle of the top');
+  const half = setOrigin(m, [0.5, 0, 0]);
+  const both = mirror(half, 'x', true);
+  near(meshBounds(both).size[0], 2, 1e-6, 'mirrored, both halves');
+  near(meshVolume(mirror(m, 'x')), 1, 1e-6, 'a mirror keeps it outside out');
+  near(meshBounds(setOrigin(m, 'base')).min[1], 0, 1e-6, 'its origin at the middle of its base');
+});

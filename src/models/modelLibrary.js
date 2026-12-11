@@ -121,7 +121,7 @@ export function normalizeEntry(e = {}) {
       pivot: t.pivot === 'origin' ? 'origin' : 'base',
     },
     collision: { mode: COLLISION_MODES[c.mode] ? c.mode : 'voxels', cell: Number.isFinite(c.cell) && c.cell > 0 ? c.cell : 0.05 },
-    parts: Array.isArray(e.parts) ? e.parts.map((p) => ({ name: String(p.name ?? 'part'), color: p.color ?? '#999999', material: MAT[p.material] != null ? p.material : 'wood', ...(p.tris ? { tris: p.tris } : {}) })) : [],
+    parts: Array.isArray(e.parts) ? e.parts.map((p) => ({ name: String(p.name ?? 'part'), color: p.color ?? '#999999', material: MAT[p.material] != null ? p.material : 'wood', ...(p.tris ? { tris: p.tris } : {}), ...(p.look && typeof p.look === 'object' && p.look.kind ? { look: p.look } : {}) })) : [],
     kg: Number.isFinite(e.kg) && e.kg > 0 ? e.kg : null,
     shape: e.shape ?? null,
     thumb: e.thumb ?? null,
