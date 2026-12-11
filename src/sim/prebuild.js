@@ -171,7 +171,7 @@ export class Prebuild {
         this.worker.onerror = (e) => {
           e.preventDefault?.();
           this.workerFails = (this.workerFails ?? 0) + 1;
-          this.stats.workerError = String(e?.message ?? 'the worker failed');
+          this.stats.workerError = `${e?.message || 'the worker failed'}${e?.filename ? ` (${e.filename.split('/').pop()}:${e.lineno})` : ''} building ${this.busy?.name ?? '-'}`;
           console.warn('prebuild: the worker failed', this.stats.workerError, this.workerFails);
           try {
             w.terminate?.();

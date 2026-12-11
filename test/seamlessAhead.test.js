@@ -340,3 +340,26 @@ test('a car on the rigid-body core meets the area beside past an open edge, not 
   here.beyond = () => null;
   assert.equal(C.solid(12, 1, 5), true);
 });
+
+test('the worker that builds places ahead imports nothing bare (no import map in a worker): it loads', async () => {
+  const fs = await import('node:fs');
+  const path = await import('node:path');
+  const { fileURLToPath } = await import('node:url');
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/sim/prebuild.worker.js');
+  const seen = new Set();
+  const bare = [];
+  const re = /(?:^|\n)\s*(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|(?:^|\n)\s*import\s*['"]([^'"]+)['"]/g;
+  const walk = (f) => {
+    if (seen.has(f)) return;
+    seen.add(f);
+    const s = fs.readFileSync(f, 'utf8');
+    for (const m of s.matchAll(re)) {
+      const spec = m[1] ?? m[2];
+      if (spec.startsWith('.')) walk(path.resolve(path.dirname(f), spec));
+      else bare.push(`${spec} in ${path.relative(path.dirname(root), f)}`);
+    }
+  };
+  walk(root);
+  assert.ok(seen.size > 50, 'its whole graph walked');
+  assert.deepEqual(bare, [], 'a bare import ("three") failed the worker\'s load: every place was built on the page\'s thread');
+});

@@ -1,5 +1,5 @@
 import { SPECIES } from '../models/animal.js';
-import { cleanSet, mergeSets } from '../operator/animAdjust.js';
+import { cleanSet, mergeSets } from '../operator/animSets.js'; // (three-free: the sim and the prebuild worker import this)
 import { normalizeBody } from '../sim/body.js';
 import { SCULPTS, sculptBody, sculptedLooks } from './archetypes.js';
 import { normalizeGroom } from '../sim/groom.js';
