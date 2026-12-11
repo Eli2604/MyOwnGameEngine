@@ -7993,9 +7993,97 @@ programs compiled ahead); a neighbour city's residents and traffic (src/city/lif
 in a worker (it is still gathered on the page's thread, sooner); a car carried in carries no voxels (drawn by its shaped body,
 as FS); what flies from a neighbour back into the area you are in (its edges are open only while it is the one that runs).
 
+## Phase FT — The missing MCP tools, and every script's steps and events through MCP
+
+The user's request: implement the tools the MCP test drive (FR) found missing; and check that the MCP can create,
+update and delete scripts and the steps in a script, and the events of a script.
+
+**The missing tools** (src/editor/assistantAuthoring.js, in the one table of src/editor/assistantTools.js; previewed,
+one undo step each; test/assistantScripts.test.js):
+- *the face brushed*: `sculptFace`: the sculpt mode's brushes (push, pull, smooth, inflate, pinch, flatten, crease) at
+  the face's spots (forehead, brows, eyes, nose bridge and tip, nostrils, cheeks, cheekbones, lips, mouth corners,
+  chin, jaw, temples, ears) in the head's own frame (it is sculpted turned 0.42 rad: the ray re-aimed until it meets
+  the spot), mirrored by the face's spots, and a face preset first; kept in his body's sculpt;
+- *the groom painted spot by spot*: `groomBrush`: sim/groom.js GroomDoc's brushes (comb a way, grow, cut, fill, thin,
+  clump, curl, straighten, paint a colour, pattern, reset, mask) at the scalp's spots (top, crown, front, hairline,
+  back, nape, temples, sides, behind the ears), the brows, the beard's (moustache, chin, jaw, cheeks, neck) or a point
+  of his head, in the groom's own space (no figure needed), mirrored;
+- *a garment's pattern*: `getGarment` (its panels' points, edges with their length, bulge, pins and seams) and
+  `editGarment` (the 👕 Cloth tab's edits as data: set its cloth, colours, print, ease, layer, or a library material;
+  movePoint, setBulge, insertPoint, deletePoint; a dart: a wedge taken out of an edge, its legs sewn; sew, unpick, pin,
+  live; placePanel, addPanel (a copy, mirrored), removePanel; reset; remove). The cloth is the garment's: no panel has a
+  fabric of its own in the model;
+- *a clip's poses keyed*: `getClip` and `keyClip` (a bone's rotation in degrees at a time, keys deleted and moved; an
+  ease: hold keys either side, as the keys are Catmull-Rom with no ease of their own; the root's keys; events; the
+  clip's length, loop, blends);
+- *a base sculpt*: `setAgentSculpt` (any of ai/archetypes.js's thirteen sculpts: body, looks, clothes, which of them;
+  the archetype) and `newAgent { sculpt }`;
+- *groups*: `editGroup` (rename, kind, side, unit, members added, taken out, counted; formation; behaviour and its
+  route) and `deleteGroup` (roles are the agents' own: no group field for them);
+- *a dog or an animal on the Rig*: `showAgent` shows its stand-in (rig/groomPanel.js openCreatureGroom, now on the
+  stage's API as `showCreature`), framed from its side;
+- *the material library* (new, render/materialLibrary.js; localStorage `fireSim.materialLibrary`): `makeMaterial` (a
+  look kind of render/materials.js, colour, roughness, metal, a procedural pattern of render/pbr.js at a scale, detail
+  maps: dirt, wear, moss, relief), `deleteMaterial`, `assignMaterial` (an object's material parameter set to the
+  option nearest it and its colour; a terrain's surface, or painted at points; a garment's cloth, colour and print);
+  `listMaterials` lists it; `buildMaterial(def)` makes its three.js material.
+
+**Every script, its steps and its events** (src/editor/assistantScripts.js). The scripts the engine has: a sequence's
+film script of a place's movie (cinema/filmScript.js), the scene's own film (scene.film: the intro's, the office
+raid's), the Story library's stories (story/story.js) and their conversations (story/dialogue.js). (Group behaviours
+are fields, not scripts: editGroup; sim/acts.js's acts are code.) Through sixteen tools:
+- `listScripts`, `getScript` (the data and its steps flat, each with the ref the other tools take),
+  `listScriptEvents` (what it waits on, what it fires, and the words each takes);
+- `createScript`, `updateScript`, `deleteScript`;
+- `addScriptStep`, `updateScriptStep`, `deleteScriptStep`, `moveScriptStep`: beats, cues (re-sorted by time,
+  moved to another beat), actions (their kinds checked); a story's nodes (linked after another on a condition); a
+  conversation's lines and replies;
+- `setScriptEvent`, `deleteScriptEvent`: a beat's end condition, a cue's trigger (a time or a condition), the marks a
+  film sets on the world's events; a story's edges (from, to, when: an event matched, a place reached, a time, a flag,
+  an item, a reply said, an object's or a group's state; and what they do: flags, counters, a message, an object
+  spawned or removed, a scene loaded, nature…); a reply's condition and effects (flags, attitude, an item);
+- `playScript` (a film's script from a beat on the place's world: the movie's cameras when it has clips, else its own
+  player with the camera free; the scene's film from a beat, through the intro's player when the scene is a film; a
+  story from a node, on the story runner; a conversation opened in its story, from a line), `getScriptState`,
+  `fireEvent` (an event into the running world, carrying a place as the world's own do), `chooseReply`.
+The film scripts are the scene's (one undo step as any scene edit); the stories the library's (an undo entry of their
+own: assistantApi.js's library edits take a tool's arguments now, a story's or a film's).
+
+**The check** (scripts/mcp-script-check.mjs): an MCP client over stdio, as scripts/mcp-showcase.mjs, that drives the
+editor page (headless Chrome, windowEntry) through the bridge only; for each kind of script it creates, reads,
+updates, reorders, deletes and plays the script, its steps and its events, and checks each through the read tools and
+by playing it (a film's flags, captions and marks after a fired explosion; a story moved on by fired events to its
+ending, its flags set; a conversation's hidden reply not offered, the other chosen; a beat and a story deleted, undone,
+deleted). 60 checks, all passing:
+
+| script | what | create | read | update | delete | reorder | run |
+|---|---|---|---|---|---|---|---|
+| film | script | ok | ok | ok | ok | — | ok |
+| film | step | ok | ok | ok | ok | ok | — |
+| film | event | ok | ok | ok | ok | — | — |
+| sceneFilm | script | ok | ok | ok | ok | — | ok |
+| sceneFilm | step | ok | ok | ok | ok | ok | — |
+| sceneFilm | event | ok | ok | ok | ok | — | — |
+| story | script | ok | ok | ok | ok | — | ok |
+| story | step | ok | ok | ok | ok | ok | — |
+| story | event | ok | ok | ok | ok | — | — |
+| conversation | script | ok | ok | ok | ok | — | ok |
+| conversation | step | ok | ok | ok | ok | ok | — |
+| conversation | event | ok | ok | ok | ok | — | — |
+
+With `--authoring` it drives the new authoring tools on the Rig (a dog shown, a face brushed, the groom painted, a
+dart, a library material on a garment, a clip keyed, a base sculpt, a group edited and deleted) and saves their
+screenshots.
+
+**The bugs met, fixed**: the movie's script player (cinema/scriptPlayer.js) never set the film's marks on the world's
+events (script.marks: only the intro's player did); a film's script could not be played from a beat
+(`ScriptPlayer.jump`); an event fired by hand without a place broke the view's flash (fireEvent gives it one).
+
+The tool table: 62 → 90 tools (and the bridge's bridgeStatus).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`), FH (body design: `bodyDesign`), FI (culling, second pass: `culling2`), FK (feathers: `feathers`), FL (water with weight and force: `waterForce`), FO (the round-5 look problems: `backlogLook`), FP (the backlog verified: `backlogVerify`), FQ (feathers like the fur: `featherFur`), FR (the MCP test drive and teaser: `mcpShowcase`), FS (seamless areas: `seamless`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.), FG (sails on the line solver: `sails`), FJ (trees in detail: `treeDetail`), FM (the MCP assistant: `mcpAssistant`), FN (annotations: `annotations`), FU (seamless areas finished: `seamless2`)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`), FH (body design: `bodyDesign`), FI (culling, second pass: `culling2`), FK (feathers: `feathers`), FL (water with weight and force: `waterForce`), FO (the round-5 look problems: `backlogLook`), FP (the backlog verified: `backlogVerify`), FQ (feathers like the fur: `featherFur`), FR (the MCP test drive and teaser: `mcpShowcase`), FS (seamless areas: `seamless`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.), FG (sails on the line solver: `sails`), FJ (trees in detail: `treeDetail`), FM (the MCP assistant: `mcpAssistant`), FN (annotations: `annotations`), FU (seamless areas finished: `seamless2`), FT (the missing MCP tools and script CRUD: `mcpTools`)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

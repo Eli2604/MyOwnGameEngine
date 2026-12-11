@@ -50,6 +50,39 @@ flowchart LR
 - **The bridge** (scripts/mcp-server.mjs) only listens on 127.0.0.1, needs the token it prints, and
   refuses other hosts and origins; nothing leaves the machine unless the user points a tool at a GPU
   service of their own.
+- **The table's parts**: the base tools (assistantApi.js), the studio (assistantStudio.js, PLAN3 FR: a scene and
+  people from nothing, a movie), the authoring tools (assistantAuthoring.js, PLAN3 FT: face and groom brushes,
+  garment patterns, clip keys, base sculpts, groups, the material library) and the script tools
+  (assistantScripts.js, PLAN3 FT); each a set of methods (read, view) and plans (edit) mixed into AssistantApi. An
+  edit's library (its own undo entry) is named per tool, or chosen by its arguments (a story's or a film's).
+
+## Scripts, steps and events through the tools (PLAN3 FT)
+
+```mermaid
+flowchart LR
+  Client["MCP client / Ollama"] -- "listScripts, getScript,<br/>listScriptEvents" --> Read
+  Client -- "create/update/deleteScript,<br/>add/update/delete/moveScriptStep,<br/>set/deleteScriptEvent" --> Edit
+  Client -- "playScript, fireEvent,<br/>chooseReply, getScriptState" --> Run
+  subgraph Page["Editor page"]
+    Read["reads (copies)"]
+    Edit["edits: previewed,<br/>one undo step"]
+    Run["play"]
+  end
+  Edit --> Film["film: place.movie.sequences[k].script<br/>sceneFilm: scene.film<br/>(cinema/filmScript.js; the scene)"]
+  Edit --> Story["story, conversation:<br/>the Story library<br/>(story/story.js, story/dialogue.js)"]
+  Run --> SP["ScriptPlayer from a beat<br/>(or the director with cameras,<br/>the intro's player)"]
+  Run --> SR["StoryRunner from a node;<br/>a talk opened"]
+  SP -- "cues wait on" --> Ev["the world's events<br/>(sim/events.js)"]
+  SR -- "edges wait on" --> Ev
+  Run -- "fireEvent" --> Ev
+```
+
+- A script's **steps**: a film's beats, their cues and the cues' actions; a story's nodes; a conversation's lines and
+  replies. Its **events**: what it waits on (a beat's end condition, a cue's trigger, the marks a film sets on the
+  world's events; a story's edges and their conditions; a reply's condition) and what it fires (a film's marks, flags,
+  sounds, effects; a story's actions and flags; a conversation's said and talkEnded). `listScriptEvents` lists both
+  with the words each takes.
+- Group behaviours are a group's fields (editGroup), not scripts; sim/acts.js's acts are code.
 
 ## Spatial annotations (TODO 43, PLAN3 FN): built in the engine
 

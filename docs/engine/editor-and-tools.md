@@ -2322,8 +2322,8 @@ token). Resources: `engine://scene`, `engine://selection`, `engine://film-script
 
 Room left for TODO 49 (models from text or photos: `edit` tools on the model library, reviewed step by
 step as previews are). Not done: rigging a model ("rig this" can set an agent's kit, body and voice and select
-him in the Rig; the Rig's skeleton fitting is not a tool), keying a clip's poses (makeClip makes its copy or a
-blank clip to key in the Rig), streaming replies.
+him in the Rig; the Rig's skeleton fitting is not a tool), streaming replies. (A clip's poses are keyed by
+`keyClip`: PLAN3 FT, below.)
 
 **The studio tools** (PLAN3 FR, src/editor/assistantStudio.js; the MCP test drive scripts/mcp-showcase.mjs builds a
 whole scene with them alone, docs/showcase/rescue-team-script.md). In the same table, previewed and undone as the
@@ -2355,6 +2355,43 @@ others (a library's edit its own undo entry, the scene's a snapshot):
   movie's own clock, cinema/recorder.js and cinema/webmWriter.js), `wait` (the page's or the movie's seconds; the camera
   orbited or dollied meanwhile; until the scene is all in: `ready`), `getRecording` (the movie in base64 pieces).
 - The bridge waits up to 10 minutes for the long ones (wait, record, showAgent, sculptBody, a new scene, a group placed).
+
+**The authoring tools** (PLAN3 FT, src/editor/assistantAuthoring.js: what the MCP test drive found missing), in the
+same table, previewed, one undo step each:
+
+| Tool | What it does |
+| --- | --- |
+| `sculptFace` (edit) | The sculpt mode's brushes on his face at its spots (forehead, brow(L/R), eye, underEye, noseBridge, nose, noseTip, nostril, cheek, cheekbone, upperLip, lowerLip, mouthCorner, chin, jaw, temple, ear), in the head's own frame, mirrored; a face preset first (`preset`). Applied live in the Rig's sculpt mode, kept in his body's sculpt. |
+| `groomBrush` (edit) | The Groom tab's brushes (comb a way, grow, cut, fill, thin, clump, curl, straighten, paint a colour, pattern, reset, mask, unmask) at the scalp's, brows' and beard's spots or a point of his head; mirrored. In the groom's own space: no figure needed. |
+| `getGarment` (read), `editGarment` (edit) | A garment's pattern: its panels' points and edges (length, bulge, pinned, sewn), its seams; set its cloth, colours, print, ease, layer (or a library material), move, insert and delete points, an edge's bulge, a dart (its legs sewn), sew, unpick, pin, live, place, add (mirrored) and remove panels, reset, take it off. |
+| `getClip` (read), `keyClip` (edit) | A clip of your own: each bone's keys [t s, x°, y°, z°], the root's, its events; set, delete and move keys, ease a key (hold keys either side), the root, events, its length, loop and blends. |
+| `setAgentSculpt` (edit) | A human from an archetype's sculpt (soldier … horseArcher): his body, looks, clothes (which of them), his archetype; `newAgent { sculpt }` too. |
+| `editGroup`, `deleteGroup` (edit) | A group renamed, its kind, side, unit, notes, members added, taken out, counted, its formation and behaviour; a group deleted. |
+| `showAgent` (view) | Now a dog or an animal too: its stand-in on the Rig's stage, framed from its side. |
+| `makeMaterial`, `deleteMaterial`, `assignMaterial` (edit) | The material library (render/materialLibrary.js; `listMaterials` lists it): a look kind, colour, roughness, metal, a procedural pattern (render/pbr.js) at a scale, detail maps (dirt, wear, moss, relief); put on an object (its material parameter's nearest option and its colour), the terrain (its surface, or painted at points), a garment (its cloth, colour, print). |
+
+**The script tools** (PLAN3 FT, src/editor/assistantScripts.js): every script the engine plays, its steps and its
+events, created, read, changed, deleted and played. The kinds: `film` (a sequence's script of the place's movie, by
+the sequence's name), `sceneFilm` (the scene's own film: the intro's, the office raid's), `story` (a storyline of the
+📖 Story library, its id or name), `conversation` (a storyline's, `storyId/convId`). Their steps: beat, cue, action;
+node; line, reply. Their events: `beatEnd` (a beat's `until`), `cueTrigger` (a cue's `at`: a time or a condition),
+`mark` (a film's marks on the world's events), `edge` (a story's: from, to, when, and its set and action), `reply` (a
+reply's condition and effects).
+
+| Tool | What it does |
+| --- | --- |
+| `listScripts` (read) | Every script: the movie's sequences and whether each has a script, the scene's film, the stories and their conversations; which steps and events each kind has. |
+| `getScript` (read) | A script's data and its steps listed flat, each with its ref (`{ beat, cue, action }`, `{ node }`, `{ line }`, `{ reply }`). |
+| `listScriptEvents` (read) | What it waits on (triggers) and what it fires (emits: marks, flags, sounds, effects; a story's actions and texts; said, talkEnded), with the words each takes. |
+| `createScript`, `updateScript`, `deleteScript` (edit) | A script made (a copy of another), its own fields changed (a film's name, active, look, hooks; a story's name; a conversation's with, place, start), deleted (a film's whole sequence with `sequence: true`). |
+| `addScriptStep`, `updateScriptStep`, `deleteScriptStep`, `moveScriptStep` (edit) | A step added (where among its siblings; a node after another on a condition; a line after another), its fields changed (null: taken off), deleted, reordered (a cue to another beat or time). Action kinds and conditions checked. |
+| `setScriptEvent`, `deleteScriptEvent` (edit) | An event set (made or changed) or taken off. |
+| `playScript` (view) | Played from a step (a beat, a node, a line) or stopped: a film's on the place's world (the movie's cameras when it has clips), the scene's film (the intro's player when the scene is a film), a story on the story runner, a conversation opened. |
+| `getScriptState` (read), `fireEvent`, `chooseReply` (view) | Where it is (a beat, its flags and marks, the lines said; a node, its path; the line and the replies offered); an event put into the running world; a reply chosen. |
+
+The film scripts are the scene's (one undo step as any scene edit); the stories the Story library's (an undo entry of
+their own). `scripts/mcp-script-check.mjs` (an MCP client over stdio) checks every kind's create, read, update, delete,
+reorder and run through these tools in the page, and `--authoring` the authoring tools on the Rig.
 
 ### Annotations (📌 Note; TODO 43, PLAN3 FN)
 
