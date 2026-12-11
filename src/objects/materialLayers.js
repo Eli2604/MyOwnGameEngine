@@ -389,6 +389,8 @@ function maskReader(L, G) {
   }
   const shape = (raw, px, py, pz) => {
     const v = M.breakup > 0 ? raw + (fbm(px / M.scale, py / M.scale, pz / M.scale, M.seed * 7 + 1, 4) - 0.5) * 2 * M.breakup : raw;
+    // (nothing where there is nothing, however much is asked for)
+    if (v <= 0) return 0;
     const thr = 1 - M.amount;
     return smooth(thr - M.soft * 0.5, thr + M.soft * 0.5 + 1e-4, v);
   };

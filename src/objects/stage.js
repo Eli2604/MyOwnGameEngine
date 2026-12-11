@@ -499,6 +499,8 @@ export function mountObjects(root, opts = {}) {
     camera,
     controls,
     renderer,
+    /** The object's mesh drawn (the captures: its materials). */
+    view: () => view,
     frame: () => renderer.render(scene, camera),
   };
 }

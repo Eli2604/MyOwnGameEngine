@@ -97,51 +97,51 @@ export function drawLayers(to, ctx) {
 
   to.append(mk('div', 'lab', `Layers of ★ ${r.name}`));
   if (!D.mesh.uv) to.append(mk('p', 'hint', 'It has no uv yet: the first layer unwraps it (smart), as a texture does.'));
-  const list = mk('div', 'obj-layers');
-  list.dataset.id = 'objLayers';
+  const list = mk('div', 'obj-mlayers');
+  list.dataset.id = 'objMatLayers';
   // top of the stack first; the base (the look) at the bottom
   [...L].reverse().forEach((l) => {
     const i = L.indexOf(l);
-    const row = mk('div', `row obj-layer${cur?.id === l.id ? ' on' : ''}`);
+    const row = mk('div', `row obj-mlayer${cur?.id === l.id ? ' on' : ''}`);
     row.dataset.layer = l.id;
     const on = mk('input');
     on.type = 'checkbox';
     on.checked = l.on !== false;
-    on.dataset.id = `objLayerOn-${i}`;
+    on.dataset.id = `objMatLayerOn-${i}`;
     on.title = 'Shown (off: kept, not drawn)';
     on.addEventListener('change', () => change((list) => list.map((q) => (q.id === l.id ? { ...q, on: on.checked } : q)), `${l.name} ${on.checked ? 'shown' : 'hidden'}.`));
     const nm = mk('input');
     nm.type = 'text';
     nm.value = l.name;
-    nm.dataset.id = `objLayerName-${i}`;
+    nm.dataset.id = `objMatLayerName-${i}`;
     nm.addEventListener('change', () => change((list) => list.map((q) => (q.id === l.id ? { ...q, name: nm.value.trim() || q.name } : q)), 'A layer renamed.'));
     nm.addEventListener('focus', () => (layerUi.picked.set(k, l.id), void 0));
-    const pick = btn(cur?.id === l.id ? '●' : '○', () => (layerUi.picked.set(k, l.id), ctx.redraw()), 'Pick it: its settings below, the brush paints its mask', `objLayerPick-${i}`);
+    const pick = btn(cur?.id === l.id ? '●' : '○', () => (layerUi.picked.set(k, l.id), ctx.redraw()), 'Pick it: its settings below, the brush paints its mask', `objMatLayerPick-${i}`);
     row.append(pick, on, thumbOf(l), nm);
     row.append(
-      btn('▲', () => i < L.length - 1 && change((list) => (list.splice(i + 1, 0, list.splice(i, 1)[0]), list), `${l.name} moved up.`), 'Up the stack (over the one above)', `objLayerUp-${i}`),
-      btn('▼', () => i > 0 && change((list) => (list.splice(i - 1, 0, list.splice(i, 1)[0]), list), `${l.name} moved down.`), 'Down the stack', `objLayerDown-${i}`),
-      btn('✕', () => change((list) => list.filter((q) => q.id !== l.id), `${l.name} taken off.`), 'Take it off', `objLayerDel-${i}`),
+      btn('▲', () => i < L.length - 1 && change((list) => (list.splice(i + 1, 0, list.splice(i, 1)[0]), list), `${l.name} moved up.`), 'Up the stack (over the one above)', `objMatLayerUp-${i}`),
+      btn('▼', () => i > 0 && change((list) => (list.splice(i - 1, 0, list.splice(i, 1)[0]), list), `${l.name} moved down.`), 'Down the stack', `objMatLayerDown-${i}`),
+      btn('✕', () => change((list) => list.filter((q) => q.id !== l.id), `${l.name} taken off.`), 'Take it off', `objMatLayerDel-${i}`),
     );
     row.addEventListener('click', (e) => {
       if (e.target === row) (layerUi.picked.set(k, l.id), ctx.redraw());
     });
     list.append(row);
   });
-  const base = mk('div', 'row obj-layer base');
+  const base = mk('div', 'row obj-mlayer base');
   base.append(mk('span', 'hint', `Base: ${r.look?.name ?? `plain ${r.material}`}${r.map ? ' over its base colour map' : ''}`));
   list.append(base);
   to.append(list);
   const add = mk('div', 'row');
   add.append(
-    select(Object.entries(LAYER_KINDS), layerUi.addKind, (v) => (layerUi.addKind = v), 'objLayerKind'),
+    select(Object.entries(LAYER_KINDS), layerUi.addKind, (v) => (layerUi.addKind = v), 'objMatLayerKind'),
     btn('+ Layer', () => {
       if (L.length >= MAX_LAYERS) return ctx.say(`At most ${MAX_LAYERS} layers.`);
       const l = newLayer(layerUi.addKind);
       layerUi.picked.set(k, l.id);
       if (!ctx.doc().mesh.uv) return ctx.unwrapFirst(l, k);
       change((list) => [...list, l], `${r.name}: + ${l.name} (${MASK_SOURCES[l.mask.src].toLowerCase()}).`);
-    }, 'A layer of this kind on top (its preset: colour, roughness, its mask)', 'objLayerAdd'),
+    }, 'A layer of this kind on top (its preset: colour, roughness, its mask)', 'objMatLayerAdd'),
   );
   to.append(add);
   if (!cur) {
@@ -152,44 +152,44 @@ export function drawLayers(to, ctx) {
   const s = (label, v, min, max, step, key, id, sub = null) => rangeRow(label, { value: v, min, max, step, id, commit: true }, (x, commit) => set(sub ? { [sub]: { [key]: x } } : { [key]: x }, commit));
   to.append(mk('div', 'sub', `${cur.name} (${LAYER_KINDS[cur.kind]})`));
   const cr = mk('div', 'row');
-  cr.append(mk('span', null, 'Colours'), colour(cur.color, (v, c) => set({ color: v }, c), 'objLayerColor'), colour(cur.color2, (v, c) => set({ color2: v }, c), 'objLayerColor2'), select(Object.entries(BLEND_MODES), cur.blend, (v) => set({ blend: v }), 'objLayerBlend'));
+  cr.append(mk('span', null, 'Colours'), colour(cur.color, (v, c) => set({ color: v }, c), 'objMatLayerColor'), colour(cur.color2, (v, c) => set({ color2: v }, c), 'objMatLayerColor2'), select(Object.entries(BLEND_MODES), cur.blend, (v) => set({ blend: v }), 'objMatLayerBlend'));
   to.append(cr);
-  to.append(s('Opacity', cur.opacity, 0, 1, 0.01, 'opacity', 'objLayerOpacity'));
-  to.append(s('Roughness', cur.rough, 0, 1, 0.01, 'rough', 'objLayerRough'));
-  to.append(s('Metal', cur.metal, 0, 1, 0.01, 'metal', 'objLayerMetal'));
+  to.append(s('Opacity', cur.opacity, 0, 1, 0.01, 'opacity', 'objMatLayerOpacity'));
+  to.append(s('Roughness', cur.rough, 0, 1, 0.01, 'rough', 'objMatLayerRough'));
+  to.append(s('Metal', cur.metal, 0, 1, 0.01, 'metal', 'objMatLayerMetal'));
   // (relief in mm on the slider, metres kept)
-  to.append(rangeRow('Relief (mm)', { value: +(cur.relief * 1000).toFixed(2), min: 0, max: 6, step: 0.05, id: 'objLayerRelief', commit: true }, (x, commit) => set({ relief: x / 1000 }, commit)));
-  to.append(s('Grain', cur.grain, 0, 1, 0.01, 'grain', 'objLayerGrain'));
-  to.append(s('Grain size (m)', cur.grainScale, 0.005, 1, 0.005, 'grainScale', 'objLayerGrainScale'));
+  to.append(rangeRow('Relief (mm)', { value: +(cur.relief * 1000).toFixed(2), min: 0, max: 6, step: 0.05, id: 'objMatLayerRelief', commit: true }, (x, commit) => set({ relief: x / 1000 }, commit)));
+  to.append(s('Grain', cur.grain, 0, 1, 0.01, 'grain', 'objMatLayerGrain'));
+  to.append(s('Grain size (m)', cur.grainScale, 0.005, 1, 0.005, 'grainScale', 'objMatLayerGrainScale'));
   // its mask
   const M = cur.mask;
   to.append(mk('div', 'sub', 'Mask'));
-  to.append(select(Object.entries(MASK_SOURCES), M.src, (v) => set({ mask: { src: v } }, true, `${cur.name}: its mask ${MASK_SOURCES[v].toLowerCase()}.`), 'objLayerMask'));
-  if (M.src !== 'paint') to.append(s('Amount', M.amount, 0, 1, 0.01, 'amount', 'objMaskAmount', 'mask'));
-  if (M.src === 'edge' || M.src === 'cavity') to.append(s('Width (m)', M.width, 0.002, 0.3, 0.002, 'width', 'objMaskWidth', 'mask'));
+  to.append(select(Object.entries(MASK_SOURCES), M.src, (v) => set({ mask: { src: v } }, true, `${cur.name}: its mask ${MASK_SOURCES[v].toLowerCase()}.`), 'objMatLayerMask'));
+  if (M.src !== 'paint') to.append(s('Amount', M.amount, 0, 1, 0.01, 'amount', 'objMatMaskAmount', 'mask'));
+  if (M.src === 'edge' || M.src === 'cavity') to.append(s('Width (m)', M.width, 0.002, 0.3, 0.002, 'width', 'objMatMaskWidth', 'mask'));
   if (M.src === 'height' || M.src === 'slope') {
-    to.append(s(M.src === 'height' ? 'From (of its height)' : 'From (facing up)', M.lo, M.src === 'slope' ? -1 : 0, 1, 0.01, 'lo', 'objMaskLo', 'mask'));
-    to.append(s('To', M.hi, M.src === 'slope' ? -1 : 0, 1, 0.01, 'hi', 'objMaskHi', 'mask'));
+    to.append(s(M.src === 'height' ? 'From (of its height)' : 'From (facing up)', M.lo, M.src === 'slope' ? -1 : 0, 1, 0.01, 'lo', 'objMatMaskLo', 'mask'));
+    to.append(s('To', M.hi, M.src === 'slope' ? -1 : 0, 1, 0.01, 'hi', 'objMatMaskHi', 'mask'));
   }
-  to.append(s('Breakup', M.breakup, 0, 1, 0.01, 'breakup', 'objMaskBreakup', 'mask'));
-  to.append(s('Softness', M.soft, 0, 1, 0.01, 'soft', 'objMaskSoft', 'mask'));
-  to.append(s('Noise size (m)', M.scale, 0.005, 2, 0.005, 'scale', 'objMaskScale', 'mask'));
+  to.append(s('Breakup', M.breakup, 0, 1, 0.01, 'breakup', 'objMatMaskBreakup', 'mask'));
+  to.append(s('Softness', M.soft, 0, 1, 0.01, 'soft', 'objMatMaskSoft', 'mask'));
+  to.append(s('Noise size (m)', M.scale, 0.005, 2, 0.005, 'scale', 'objMatMaskScale', 'mask'));
   const inv = mk('label', 'ck');
   const ii = mk('input');
   ii.type = 'checkbox';
   ii.checked = M.invert;
-  ii.dataset.id = 'objMaskInvert';
+  ii.dataset.id = 'objMatMaskInvert';
   ii.addEventListener('change', () => set({ mask: { invert: ii.checked } }, true, `${cur.name}: its mask ${ii.checked ? 'inverted' : 'as it was'}.`));
   inv.append(ii, mk('span', null, ' Inverted'));
   to.append(inv);
-  to.append(btn('New noise', () => set({ mask: { seed: (M.seed % 9999) + 1 } }, true, `${cur.name}: another breakup.`), 'Another pattern of the same breakup', 'objMaskSeed'));
+  to.append(btn('New noise', () => set({ mask: { seed: (M.seed % 9999) + 1 } }, true, `${cur.name}: another breakup.`), 'Another pattern of the same breakup', 'objMatMaskSeed'));
   if (M.src === 'decal' && cur.decal) {
     const d = cur.decal;
     to.append(mk('div', 'sub', 'Decal'));
-    to.append(select(Object.entries(DECAL_SHAPES), d.shape, (v) => set({ decal: { shape: v } }, true, `${cur.name}: ${DECAL_SHAPES[v].toLowerCase()}.`), 'objDecalShape'));
-    to.append(s('Size (m)', d.size, 0.01, 3, 0.005, 'size', 'objDecalSize', 'decal'));
-    to.append(s('Turn (°)', d.rot, -180, 180, 1, 'rot', 'objDecalRot', 'decal'));
-    to.append(btn(ctx.brush.kind === 'decal' ? '📍 Click the object where it goes' : '📍 Place it on the object', () => ((ctx.brush.kind = 'decal'), ctx.redraw()), 'A click on the object puts it there, facing out of the surface', 'objDecalPlace', ctx.brush.kind === 'decal' ? 'on' : ''));
+    to.append(select(Object.entries(DECAL_SHAPES), d.shape, (v) => set({ decal: { shape: v } }, true, `${cur.name}: ${DECAL_SHAPES[v].toLowerCase()}.`), 'objMatDecalShape'));
+    to.append(s('Size (m)', d.size, 0.01, 3, 0.005, 'size', 'objMatDecalSize', 'decal'));
+    to.append(s('Turn (°)', d.rot, -180, 180, 1, 'rot', 'objMatDecalRot', 'decal'));
+    to.append(btn(ctx.brush.kind === 'decal' ? '📍 Click the object where it goes' : '📍 Place it on the object', () => ((ctx.brush.kind = 'decal'), ctx.redraw()), 'A click on the object puts it there, facing out of the surface', 'objMatDecalPlace', ctx.brush.kind === 'decal' ? 'on' : ''));
     const f = mk('input');
     f.type = 'file';
     f.accept = '.png,.jpg,.jpeg,.webp';
@@ -206,19 +206,19 @@ export function drawLayers(to, ctx) {
       set({ decal: { shape: 'image', image: { name: file.name, url } } }, true, `${cur.name}: ${file.name}.`);
     });
     const fb = mk('span');
-    fb.append(btn(d.image ? `Image: ${d.image.name}` : 'Its image…', () => f.click(), 'A PNG with transparency, a JPG', 'objDecalImage'), f);
+    fb.append(btn(d.image ? `Image: ${d.image.name}` : 'Its image…', () => f.click(), 'A PNG with transparency, a JPG', 'objMatDecalImage'), f);
     to.append(fb);
   }
   // painted with the brush
   to.append(mk('div', 'sub', 'Paint its mask'));
   const pr = mk('div', 'row');
   pr.append(
-    btn(ctx.brush.kind === 'layer' ? '🖌 Painting: drag on the object' : '🖌 Paint', () => ((ctx.brush.kind = 'layer'), ctx.redraw()), 'The brush adds to its mask where you drag (Ctrl: erases)', 'objLayerPaint', ctx.brush.kind === 'layer' ? 'on' : ''),
-    btn(ctx.brush.kind === 'layerErase' ? '⌫ Erasing: drag on the object' : '⌫ Erase', () => ((ctx.brush.kind = 'layerErase'), ctx.redraw()), 'The brush takes its mask away where you drag (Ctrl: paints)', 'objLayerErase', ctx.brush.kind === 'layerErase' ? 'on' : ''),
-    btn('Clear painted', () => set({ mask: { strokes: [] } }, true, `${cur.name}: its painted mask cleared.`), 'The dabs painted taken off (its procedural mask stays)', 'objLayerClear'),
+    btn(ctx.brush.kind === 'layer' ? '🖌 Painting: drag on the object' : '🖌 Paint', () => ((ctx.brush.kind = 'layer'), ctx.redraw()), 'The brush adds to its mask where you drag (Ctrl: erases)', 'objMatLayerPaint', ctx.brush.kind === 'layer' ? 'on' : ''),
+    btn(ctx.brush.kind === 'layerErase' ? '⌫ Erasing: drag on the object' : '⌫ Erase', () => ((ctx.brush.kind = 'layerErase'), ctx.redraw()), 'The brush takes its mask away where you drag (Ctrl: paints)', 'objMatLayerErase', ctx.brush.kind === 'layerErase' ? 'on' : ''),
+    btn('Clear painted', () => set({ mask: { strokes: [] } }, true, `${cur.name}: its painted mask cleared.`), 'The dabs painted taken off (its procedural mask stays)', 'objMatLayerClear'),
   );
   to.append(pr);
-  to.append(rangeRow('Brush radius (m)', { value: ctx.brush.radius, min: 0.005, max: 1, step: 0.005, id: 'objLayerRadius' }, (v) => (ctx.brush.radius = v)));
-  to.append(rangeRow('Brush strength', { value: ctx.brush.strength, min: 0.05, max: 1, step: 0.05, id: 'objLayerStrength' }, (v) => (ctx.brush.strength = v)));
+  to.append(rangeRow('Brush radius (m)', { value: ctx.brush.radius, min: 0.005, max: 1, step: 0.005, id: 'objMatLayerRadius' }, (v) => (ctx.brush.radius = v)));
+  to.append(rangeRow('Brush strength', { value: ctx.brush.strength, min: 0.05, max: 1, step: 0.05, id: 'objMatLayerStrength' }, (v) => (ctx.brush.strength = v)));
   to.append(mk('p', 'hint', `${M.strokes?.length ?? 0} dabs painted. The stack is baked into its maps (base colour, normal, roughness + metalness) in its uv: drawn here and in the world, exported in the GLB and OBJ.`));
 }
