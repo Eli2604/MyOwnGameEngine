@@ -93,7 +93,7 @@ export class PostFX {
     this.senses = new ShaderPass(SENSES);
     this.senses.enabled = false;
     composer.addPass(this.senses);
-    this.smaa = new SMAAPass(size.x, size.y);
+    this.smaa = new SMAAPass();
     composer.addPass(this.smaa);
     this.fxaa = new ShaderPass(FXAAShader);
     composer.addPass(this.fxaa);

@@ -123,7 +123,7 @@ diffuseColor.a = (1.0 - smoothstep(0.86, 1.0, vr)) * max(max(mix(0.95, 0.3, smoo
           '#include <opaque_fragment>',
           `{
   vec3 V = normalize(cameraPosition - vVW);
-  vec3 Nw = normalize(inverseTransformDirection(normal, viewMatrix));
+  vec3 Nw = normalize(transformDirectionByInverseViewMatrix(normal, viewMatrix));
   float fr = 0.02 + 0.98 * pow(1.0 - abs(dot(Nw, V)), 5.0);
   outgoingLight = mix(outgoingLight, uWSky * 0.95, fr * 0.8 * (1.0 - vFoam));
   outgoingLight += wGlint(Nw, V, vVW.xz, 0.0) * (1.0 - vFoam);

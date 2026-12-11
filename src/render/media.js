@@ -79,7 +79,7 @@ uniform vec3 uHazeCol;
 // the light
 uniform vec3 uSunDir, uSunCol, uSkyCol;
 uniform float uShadowOn;
-uniform sampler2D uShadow;
+uniform sampler2DShadow uShadow;
 uniform mat4 uShadowM;
 uniform int uSpotN;
 uniform vec4 uSpotP[4];  // position, range
@@ -171,7 +171,7 @@ float sunShadow(vec3 p) {
   vec4 sc = uShadowM * vec4(p, 1.0);
   sc.xyz /= sc.w;
   if (sc.x <= 0.0 || sc.y <= 0.0 || sc.x >= 1.0 || sc.y >= 1.0 || sc.z >= 1.0) return 1.0;
-  return step(sc.z - 0.002, unpackRGBAToDepth(texture2D(uShadow, sc.xy)));
+  return texture(uShadow, vec3(sc.xy, sc.z - 0.002));
 }
 vec3 spots(vec3 p) {
   vec3 L = vec3(0.0);
@@ -492,7 +492,7 @@ export class MediaPass extends Pass {
     if (sunCol) U.uSunCol.value.copy(sunCol);
     if (skyCol) U.uSkyCol.value.copy(skyCol);
     if (fogColor) U.uCol.value.copy(fogColor);
-    const map = sun?.castShadow && sun.shadow?.map?.texture;
+    const map = sun?.castShadow && sun.shadow?.map?.depthTexture;
     U.uShadowOn.value = map && sun.shadow.intensity !== 0 ? 1 : 0;
     if (map) {
       U.uShadow.value = map;

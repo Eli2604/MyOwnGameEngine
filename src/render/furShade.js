@@ -40,7 +40,7 @@ export const furVertTan = (expr) => `{
   furT = (skinMatrix * vec4(furT, 0.0)).xyz;
 #endif
   vFurTan = normalize(normalMatrix * furT + 1e-5);
-  vFurUp = inverseTransformDirection(transformedNormal, viewMatrix).y;
+  vFurUp = transformDirectionByInverseViewMatrix(transformedNormal, viewMatrix).y;
 }`;
 export const FUR_FRAG_DECL = 'uniform vec2 uFurWx;\nuniform float uFurRime;\nuniform vec4 uFurKK;\nvarying vec3 vFurTan;\nvarying float vFurUp;\nfloat furGloss = 1.0;';
 /** After the colour is set (diffuseColor.rgb): wet darker, snow on the strands facing up, rime (a hard frost) on the tips whichever way they face. */
@@ -152,6 +152,6 @@ export const coatWeather = (shell) => `{
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * 0.92, 0.35 * clamp(uCoatWx.z, 0.0, 1.0));
   diffuseColor.rgb *= 1.0 - 0.45 * cwW;
   roughnessFactor = mix(roughnessFactor, 0.3, 0.7 * cwW);
-  float cwUp = inverseTransformDirection(normal, viewMatrix).y;
+  float cwUp = transformDirectionByInverseViewMatrix(normal, viewMatrix).y;
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.92, 0.95), cwS * smoothstep(0.2, 0.7, cwUp) * smoothstep(0.2, 0.9, ${shell} + 0.3));
 }`;

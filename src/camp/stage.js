@@ -515,7 +515,7 @@ export function mountCamp(root, opts = {}) {
     camera.updateProjectionMatrix();
   }
   setView(qs.get('view') || 'desk');
-  const clock = new THREE.Clock();
+  const clock = new THREE.Timer(); // (THREE.Clock: deprecated in r183)
   let acc = 0, mapT0 = 0, rr = 0, fixed = qs.get('t') ? +qs.get('t') : null, frozen = false;
   const v = new THREE.Vector3();
   function tick(dt) {
@@ -548,6 +548,7 @@ export function mountCamp(root, opts = {}) {
     });
   }
   function frame() {
+    clock.update();
     let dt = Math.min(clock.getDelta(), 0.05);
     if (fixed != null && A) {
       for (let k = 0; k < Math.ceil(fixed / 0.05); k++) tick(0.05);
@@ -616,7 +617,7 @@ export function mountCamp(root, opts = {}) {
     root.hidden = false;
     addEventListener('resize', resize);
     resize();
-    clock.getDelta();
+    clock.update();
     renderer.setAnimationLoop(frame);
   }
   function hide() {

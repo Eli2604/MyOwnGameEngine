@@ -3616,7 +3616,7 @@ export function mountRig(root, opts = {}) {
   const fpsN = fq('fpsN'), fpsD = fq('fpsD'), fpsT = fq('fpsT'), fpsG = fq('fpsG').getContext('2d');
   const hist = [];
   let acc = 0, frames = 0, lastShown = performance.now();
-  const clock = new THREE.Clock();
+  const clock = new THREE.Timer(); // (THREE.Clock: deprecated in r183)
   let fixedT = qs.get('t') ? +qs.get('t') : null, frozen = false, now = 0;
   function tick(dt) {
     now += dt;
@@ -3634,6 +3634,7 @@ export function mountRig(root, opts = {}) {
     stepGrenades(dt);
   }
   function frame() {
+    clock.update();
     let dt = Math.min(clock.getDelta(), 0.05);
     const t0 = performance.now();
     if (fixedT != null && ready) {
@@ -3706,7 +3707,7 @@ export function mountRig(root, opts = {}) {
     root.hidden = false;
     addEventListener('resize', resize);
     resize();
-    clock.getDelta();
+    clock.update();
     lastShown = performance.now();
     frames = 0;
     acc = 0;
