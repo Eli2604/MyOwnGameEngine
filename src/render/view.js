@@ -665,6 +665,9 @@ export class View {
    */
   precompileWorld() {
     this._preWorld = this.world;
+    // (the figures' program first, the slowest of a scene by far, ~40-50 s on D3D from a cold cache: its stand-in
+    // compiled before the scene's own programs ask for the driver's threads; render/enemies.js useOperator)
+    if (this.world) this.enemies?.useOperator?.(this.world);
     this.passFluid?.warmUp?.();
     const m = this.surface?.material;
     if (!m || !this.world || !this.precompile || !this.asyncCompile?.stats.on) return null;
