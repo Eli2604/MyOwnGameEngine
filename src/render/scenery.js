@@ -106,6 +106,14 @@ export class PlaceScenery {
         this.drop(it);
         this.items.delete(name);
       }
+    // (the island group's terrain not drawn over the one in full beside you: render/archipelago.js setOther)
+    let other = null;
+    for (const it of this.items.values()) if (it.level === 0 && it.full?.ready && it.shows) {
+      const o = it.group.position;
+      other = [o.x, o.z, o.x + it.world.size[0], o.z + it.world.size[2]];
+      break;
+    }
+    view.archipelago?.setOther?.(other);
     this.runJobs();
     st.places = this.items.size;
     st.jobs = this.jobs.length;

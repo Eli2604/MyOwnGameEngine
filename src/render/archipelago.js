@@ -77,6 +77,8 @@ export class ArchipelagoRenderer {
       ...SNOW_COVER,
       uSea: { value: sea },
       uZone: { value: new THREE.Vector4(x0 + 0.01, z0 + 0.01, x1 - 0.01, z1 - 0.01) },
+      // (the area beside drawn in full: its own ground there too, not this over it: setOther, PLAN3 FS)
+      uZone2: (this.uZone2 = { value: new THREE.Vector4(0, 0, 0, 0) }),
     };
     const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 });
     patchShader(m, 'archipelago:98', (sh) => {
@@ -86,13 +88,14 @@ export class ArchipelagoRenderer {
         .replace('#include <common>', '#include <common>\nvarying vec3 vAW;\nvarying vec3 vAN;')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvAW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvAN = normalize(mat3(modelMatrix) * objectNormal);');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vAW;\nvarying vec3 vAN;\nuniform float uSea;\nuniform float uSnowCover;\nuniform vec4 uZone;\nvec3 aLocal;\n${A_NOISE}\n${PHOTO_GLSL}`)
+        .replace('#include <common>', `#include <common>\nvarying vec3 vAW;\nvarying vec3 vAN;\nuniform float uSea;\nuniform float uSnowCover;\nuniform vec4 uZone; uniform vec4 uZone2;\nvec3 aLocal;\n${A_NOISE}\n${PHOTO_GLSL}`)
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
 aLocal = vAW;
 // the zone itself: its voxels are the ground there
 if (vAW.x > uZone.x && vAW.x < uZone.z && vAW.z > uZone.y && vAW.z < uZone.w) discard;
+if (vAW.x > uZone2.x && vAW.x < uZone2.z && vAW.z > uZone2.y && vAW.z < uZone2.w) discard;
 float ht = vAW.y - uSea; // above (+) or below (-) the sea
 vec3 N = normalize(vAN);
 float steep = 1.0 - N.y;
@@ -142,6 +145,14 @@ if (uPhotoOn > 0.5) normal = normalize((viewMatrix * vec4(photoNormal(vAW.y < uS
     tex.needsUpdate = true;
     this.depthTex = tex;
     return { depthTex: tex, box: [cx - half, cz - half, cx + half, cz + half] };
+  }
+
+  /** The area beside drawn in full (render/scenery.js): [x0, z0, x1, z1] in the zone's frame, or null. */
+  setOther(box) {
+    const v = this.uZone2?.value;
+    if (!v) return;
+    if (box) v.set(box[0] + 0.01, box[1] + 0.01, box[2] - 0.01, box[3] - 0.01);
+    else v.set(0, 0, 0, 0);
   }
 
   /**
