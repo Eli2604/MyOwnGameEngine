@@ -2080,6 +2080,13 @@ export class Simulation {
     // second look for what moves is not needed)
     const G = granularOf();
     let anyMove = false;
+    // (the movers gathered in the same look at every solid: a second look at all of them for the movers was
+    // half of structure()'s time where a pool of water rests, ~2.4 k movers in ~460 k solids; looked again
+    // only if the lists are made again below; PLAN3 GC)
+    const movers = this.movers;
+    const vesselTag = w.vesselTag;
+    movers.length = 0;
+    const stamp0 = w.listStamp;
     {
       let loose = [];
       for (let k = 0; k < n; k++) {
@@ -2088,6 +2095,7 @@ export class Simulation {
         if (!(f & (F_FALLING | F_LIQUID)) && !G[mat[i]]) continue;
         anyMove = true;
         if (f & F_FALLING && !(f & F_LIQUID) && !G[mat[i]]) loose.push(i);
+        if (!(f & F_LIQUID && !(f & F_FALLING) && vesselTag[i] < 0)) movers.push(k);
       }
       // (in a weightless zone a piece knocked loose stays where it is: it floats: sim/gravity.js)
       if (loose.length && w.gravityZones) {
@@ -2134,8 +2142,10 @@ export class Simulation {
       }
     }
 
+    let rescan = false;
     if (this.paneOut?.length) {
       anyMove = true;
+      rescan = true; // (a pane broken or dropped: voxels taken out, the movers' indices looked for again)
       for (const i of this.paneOut) {
         // (a window's pane cracked by the heat: it breaks as its glass does)
         const win = w.windowVox?.get(i);
@@ -2144,11 +2154,11 @@ export class Simulation {
       }
       this.paneOut.length = 0;
     }
-    // collect movers
-    const movers = this.movers;
+    // collect movers (again only if the lists were made again above: their indices changed)
     const seaMask = w.seaMask; // cells that are open sea (water must not leave the hull there)
-    movers.length = 0;
-    for (let k = 0; anyMove && k < n; k++) {
+    if (w.listStamp !== stamp0) rescan = true;
+    if (rescan) movers.length = 0;
+    for (let k = 0; anyMove && rescan && k < n; k++) {
       const i = solids[k];
       const f = flags[i];
       // (a sealed vessel's contents stay in it: the vessel model holds them, sim/vessels.js; a leak
