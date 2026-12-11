@@ -863,18 +863,23 @@ export class View {
 
   setWorld(world, cameraOffset, keepCamera = false, markers = []) {
     // (what the last world drew: freed below once the new one is built, what it no longer draws)
+    // (where a change of world spends its time, ms: main.js areas, PLAN3 FS)
+    const T = (this.setWorldMs = { t0: performance.now() });
     const before = this.world ? gpuOf([this.scene, this.overlay]) : null;
+    T.gpuOf = performance.now();
     this.world = world;
     this.markers.setMarkers(markers, world);
     const [sx, sy, sz] = world.size;
     const diag = Math.hypot(sx, sy, sz);
     // every renderer, in its order (registerRenderers)
     this.renderers.setWorld(world);
+    T.renderers = performance.now();
     // a world of voxel buildings without the village's drawn ones (the city): its decals read from
     // its voxels, the windows' sills, the walls' tops (render/decals.js voxelDecals)
     this.voxelDecals?.dispose();
     this.voxelDecals = null;
     if (!this.props.decals && world.city) this.voxelDecals = voxelDecals(world, this.props.sunDir ? [this.props.sunDir.x, this.props.sunDir.z] : null);
+    T.decals = performance.now();
     this.climbWorld = world;
     cursor(this, 'view').reset(); // (the new world's events from its start)
     this.flash = null;
@@ -897,6 +902,7 @@ export class View {
       this.sea.position.y = world.sea.level;
       this.root.add(this.sea);
     }
+    T.sea = performance.now();
     // the island group round it: the sea floor and the other islands (render/archipelago.js)
     this.archipelago ??= new ArchipelagoRenderer(this.root);
     this.ocean.setBathy(this.archipelago.set(world.sea && !world.vacuum ? this.archSpec : null, this.zoneOrigin, world));
@@ -910,6 +916,7 @@ export class View {
     // next place finds the same waves under her, the sea drawn round her does not jump)
     if (this.zoneOrigin) world.seaOrigin = [this.zoneOrigin[0], this.zoneOrigin[2]];
     SEA_WAVES.uSeaOrigin.value.set(world.seaOrigin?.[0] ?? 0, world.seaOrigin?.[1] ?? 0);
+    T.archipelago = performance.now();
     this.waveSpray.setWorld(world, this.sea ? this.ocean : null);
     if (this.ground.geometry !== this.groundPlane) {
       this.ground.geometry.dispose();
@@ -942,7 +949,9 @@ export class View {
       this.ground.scale.set(1, 1, 1);
     }
     // trees past the edge, on that ground (a scene's view.edgeTrees: the tank field's tree lines, render/edgeTrees.js)
+    T.edge = performance.now();
     this.plantEdgeTrees(world, edge ? edge.y : null);
+    T.edgeTrees = performance.now();
     // a shore's land (a beach, its dunes) carried on past the box's sides, the sea's side left to the
     // ocean: the world's edge no longer a cut through the beach (render/edgeGround.js shoreSkirt)
     if (this.skirt) {
@@ -967,6 +976,7 @@ export class View {
       this.root.add(this.skirt);
     }
 
+    T.skirt = performance.now();
     this.camera.near = Math.max(0.002, world.h * 0.3);
     // far enough for the island group and the sea beyond it
     this.farBase = Math.max(diag * 30, (this.ocean.extent ?? 0) * 2.6);
@@ -981,8 +991,12 @@ export class View {
     this.controls.update();
     this.sizeShadows(world, diag);
     // the last world's geometries, materials and textures no longer drawn: let go (render/rendererSet.js)
+    T.shadows = performance.now();
     if (before) this.lastSweep = sweepGpu([this.scene, this.overlay], before);
+    T.sweep = performance.now();
     this.lightRig.reset();
+    let last = T.t0;
+    for (const k of Object.keys(T)) if (k !== 't0') [T[k], last] = [Math.round(T[k] - last), T[k]];
   }
 
   /**

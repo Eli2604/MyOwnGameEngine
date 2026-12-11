@@ -245,6 +245,33 @@ export class WorldSurface {
     }
   }
 
+  /**
+   * Another surface's built world taken as one kept (render/scenery.js: the area beside drawn in full; PLAN3 FS):
+   * walking into it, setWorld(its world) shows its meshes at once (restore) instead of meshing it all again, its
+   * batches drawn with this one's material and casting shadows. The other is left empty. Whether it was taken.
+   */
+  adopt(o) {
+    if (!o?.world || !o.ready || o === this || o.world === this.world) return false;
+    const st = {};
+    for (const k of KEPT) st[k] = o[k];
+    for (const b of o.batches ?? [])
+      if (b.mesh) {
+        o.group.remove(b.mesh);
+        b.mesh.material = this.material;
+        b.mesh.castShadow = true;
+        b.mesh.receiveShadow = true;
+      }
+    o.batches = [];
+    o.chunks = [];
+    o.world = null;
+    o.ready = false;
+    this.kept ??= new Map();
+    this.kept.delete(st.world);
+    this.kept.set(st.world, st);
+    this.adopted = (this.adopted ?? 0) + 1;
+    return true;
+  }
+
   /** Back to a world kept (stash): its meshes shown again, only what changed meanwhile meshed again. */
   restore(world, st) {
     Object.assign(this, st);

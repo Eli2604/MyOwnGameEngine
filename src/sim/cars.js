@@ -339,7 +339,12 @@ function terraced(w, cx, cz, y0) {
 export function hardIn(w, x, z, ya, yb) {
   const h = w.h;
   const cx = Math.floor(x / h), cz = Math.floor(z / h);
-  if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return 'edge';
+  if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) {
+    // (past an open edge the next area of the world: main.js areaBeyond; PLAN3 FS)
+    const B = w.beyond?.(x, z);
+    const S = B?.world?.size;
+    return S ? hardIn(B.world, Math.min(Math.max(x - B.d[0], 0), S[0] - 1e-3), Math.min(Math.max(z - B.d[2], 0), S[2] - 1e-3), ya - B.d[1], yb - B.d[1]) : 'edge';
+  }
   const y0 = Math.max(0, Math.floor(ya / h)), y1 = Math.min(w.ny - 1, Math.floor(yb / h));
   for (let y = y0; y <= y1; y++) {
     const i = cx + w.nx * (y + w.ny * cz);

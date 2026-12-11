@@ -1,0 +1,180 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { areaBoxes, areaAt, borderCrossing, openEdge, shiftPoint, carryCar, areaSchedule, areasToDrop, nearSteps, worldBytes, gapTo } from '../src/sim/areas.js';
+import { World } from '../src/sim/world.js';
+import { MAT } from '../src/sim/materials.js';
+import { groundAt } from '../src/sim/ground.js';
+import { hardIn } from '../src/sim/cars.js';
+import { QUALITY_LEVELS, QUALITY_PRESETS, LIVE } from '../src/render/quality.js';
+
+// the Port city's three areas side by side (src/portCity.js), a building's inside and a place under deck
+const zones = {
+  harbour: { origin: [0, 2, 0], world: { size: [240, 46, 140] } },
+  highway: { origin: [240, 8, 0], world: { size: [400, 16, 80] } },
+  city: { origin: [640, 9, -110], world: { size: [300, 29, 300] } },
+  'city-b0': { indoor: true, within: 'city', world: { size: [12, 10, 16] } },
+  below: { world: { size: [32, 4, 17] } },
+};
+
+test('the areas of a world: the zones in the open with an origin, not the insides', () => {
+  const A = areaBoxes(zones);
+  assert.deepEqual(A.map((a) => a.name), ['harbour', 'highway', 'city']);
+  assert.deepEqual(A[1].max, [640, 24, 80]);
+  assert.equal(areaAt(A, [250, 0, 40]).name, 'highway');
+  assert.equal(areaAt(A, [100, 0, 40], 'harbour'), null);
+  assert.equal(gapTo(A[2], [600, 0, 40]), 40);
+  assert.equal(gapTo(A[2], [700, 0, 40]), 0);
+});
+
+test('a border crossed once a few cm past it, into the area beside; the edge of the world holds', () => {
+  const A = areaBoxes(zones);
+  assert.equal(borderCrossing(A, 'harbour', [239.9, 3, 40]), null, 'still in the harbour');
+  assert.equal(borderCrossing(A, 'harbour', [240.02, 3, 40]), null, 'on the line: not yet');
+  const c = borderCrossing(A, 'harbour', [240.1, 3, 40]);
+  assert.deepEqual(c, { to: 'highway', d: [240, 6, 0] });
+  // (just over, in the highway's frame: not straight back again)
+  assert.equal(borderCrossing(A, 'highway', [239.99, 3, 40]), null);
+  assert.equal(borderCrossing(A, 'highway', [239.9, 3, 40]).to, 'harbour');
+  // past the harbour's west edge: nothing there, no crossing; its north edge (z 140) on the highway's side: none either
+  assert.equal(borderCrossing(A, 'harbour', [-0.5, 3, 40]), null);
+  assert.equal(openEdge(A, 'harbour', [-0.5, 3, 40]), null);
+  assert.equal(openEdge(A, 'harbour', [240.2, 3, 40]), 'highway');
+  assert.equal(openEdge(A, 'highway', [300, 3, 90]), null, 'past the highway’s side: the sea, no area');
+  // a gap of a few metres between two (the isle's places: src/fantasyWorld.js) bridged: into the other once nearer to it
+  const G = areaBoxes({ island: { origin: [0, 0, 0], world: { size: [68, 22, 62] } }, village: { origin: [70, 1, 48], world: { size: [32, 11, 30] } } });
+  assert.equal(openEdge(G, 'island', [68.5, 0, 55]), 'village');
+  assert.equal(borderCrossing(G, 'island', [68.9, 0, 55]), null, 'still nearer the island');
+  assert.deepEqual(borderCrossing(G, 'island', [69.2, 0, 55]), { to: 'village', d: [70, 1, 48] });
+  assert.equal(borderCrossing(G, 'village', [69.2, 0, 55]), null, 'and not straight back');
+  assert.equal(borderCrossing(G, 'village', [68.8, 0, 55]).to, 'island');
+  assert.equal(openEdge(G, 'island', [68.5, 0, 20]), null, 'beside the village, not by it: the edge holds');
+});
+
+test('an area handed over keeps the player where he is in the world, his motion and what he carries', () => {
+  const A = areaBoxes(zones);
+  const here = A[0];
+  const player = { pos: { x: 240.1, y: 2.5, z: 40 }, vel: [1.4, 0, 0.2], yaw: -1.2, held: ['extinguisher'] };
+  const before = [player.pos.x + here.origin[0], player.pos.y + here.origin[1], player.pos.z + here.origin[2]];
+  const c = borderCrossing(A, 'harbour', before);
+  shiftPoint(player.pos, c.d);
+  const next = A.find((a) => a.name === c.to);
+  assert.deepEqual([player.pos.x + next.origin[0], player.pos.y + next.origin[1], player.pos.z + next.origin[2]].map((v) => +v.toFixed(6)), before.map((v) => +v.toFixed(6)));
+  assert.deepEqual(player.vel, [1.4, 0, 0.2], 'his velocity is the same in either frame');
+  assert.equal(player.yaw, -1.2);
+  assert.deepEqual(player.held, ['extinguisher']);
+  assert.deepEqual(shiftPoint([1, 2, 3], [1, 1, 1]), [0, 1, 2]);
+});
+
+test('a car driven across: out of the area it leaves (its voxels cleared there), into the next with its motion and people', () => {
+  const from = new World({ size: [10, 4, 10], h: 1 });
+  const to = new World({ size: [10, 4, 10], h: 1 });
+  // (its voxels: owner 3)
+  for (const [x, y, z] of [[8, 1, 5], [9, 1, 5]]) from.setVoxel(from.idx(x, y, z), MAT.steel, { owner: 3 });
+  from.owner[from.idx(8, 1, 5)] = 3;
+  from.owner[from.idx(9, 1, 5)] = 3;
+  const driver = { name: 'you' };
+  const car = { isCar: true, owner: 3, body: { cells: 2 }, x: 9.9, y: 1, z: 5, x0: 2, z0: 5, vx: 12, vz: 0.5, wz: 0.1, yaw: 0.05, seats: [{ who: driver }], running: true };
+  from.cars = [car];
+  const cleared = [];
+  carryCar(car, from, to, [10, 0.5, 0], (i) => (cleared.push(i), from.clearVoxel(i)));
+  assert.deepEqual(from.cars, []);
+  assert.deepEqual(to.cars, [car]);
+  assert.equal(cleared.length, 2, 'its two voxels gone from where it was');
+  assert.ok(Math.abs(car.x + 0.1) < 1e-9 && car.y === 0.5 && car.z === 5, 'the same place in the next frame');
+  assert.equal(car.vx, 12);
+  assert.equal(car.wz, 0.1);
+  assert.equal(car.seats[0].who, driver);
+  assert.ok(car.carried && car.body === null && car.owner === -1 && car.world === to);
+});
+
+test('past an open edge the ground and what is hard are the next area’s (w.beyond), the edge of the world otherwise', () => {
+  const a = new World({ size: [10, 6, 10], h: 1 });
+  const b = new World({ size: [10, 6, 10], h: 1 });
+  for (let x = 0; x < 10; x++) for (let z = 0; z < 10; z++) {
+    a.setVoxel(a.idx(x, 0, z), MAT.concrete);
+    for (let y = 0; y < 2; y++) b.setVoxel(b.idx(x, y, z), MAT.concrete); // (one metre higher, its origin 1 m lower: the same level)
+  }
+  b.setVoxel(b.idx(3, 2, 5), MAT.concrete); // (a block in the way)
+  a.rebuildLists();
+  b.rebuildLists();
+  assert.equal(groundAt(a, 10.5, 5), null, 'no area beyond: nothing');
+  assert.equal(hardIn(a, 10.5, 5, 1.2, 2), 'edge');
+  a.beyond = (x, z) => (x >= 10 ? { world: b, d: [10, -1, 0] } : null);
+  const g = groundAt(a, 10.5, 5);
+  assert.equal(g.y, 1, 'the next area’s floor, in this one’s frame');
+  assert.equal(hardIn(a, 10.5, 5, 1.2, 2), null, 'open: on into it');
+  assert.equal(hardIn(a, 13.5, 5, 1.2, 2.5), 'concrete', 'its block in the way');
+  assert.equal(hardIn(a, -0.5, 5, 1.2, 2), 'edge', 'the other side: the edge of the world');
+});
+
+test('the rate schedule: the nearest neighbours drawn in full within the tier’s budget, the near ones run, the far parked', () => {
+  const A = areaBoxes(zones);
+  const T = QUALITY_PRESETS.medium.areas;
+  // standing on the harbour's quay by the highway's start
+  let s = areaSchedule(A, 'harbour', [230, 6, 40], T);
+  assert.equal(s.get('highway').draw, 'full');
+  assert.equal(s.get('highway').run, T.simHz);
+  assert.equal(s.get('city').draw, 'coarse', '400 m off: coarse');
+  assert.equal(s.get('city').run, 0, 'parked');
+  assert.ok(!s.has('harbour'));
+  // the lowest tier: none in full, none running
+  s = areaSchedule(A, 'harbour', [230, 6, 40], QUALITY_PRESETS.lowest.areas);
+  assert.equal(s.get('highway').draw, 'coarse');
+  assert.equal(s.get('highway').run, 0);
+  // far off: the stand-in
+  s = areaSchedule(A, 'city', [2600, 6, 40], T);
+  assert.equal(s.get('harbour').draw, 'proxy');
+  // (full kept a little past fullNear: no flicker on its line)
+  const prev = areaSchedule(A, 'harbour', [230, 6, 40], T);
+  const at = [240 - T.fullNear * 1.05, 6, 40];
+  assert.equal(areaSchedule(A, 'harbour', at, T).get('highway').draw, 'coarse');
+  assert.equal(areaSchedule(A, 'harbour', at, T, prev).get('highway').draw, 'full');
+  // the budget: two near ones, one full on medium, two on high
+  const two = areaBoxes({ ...zones, quay: { origin: [-40, 2, 0], world: { size: [40, 10, 140] } } });
+  const full = (t) => [...areaSchedule(two, 'harbour', [100, 6, 40], QUALITY_PRESETS[t].areas).values()].filter((q) => q.draw === 'full').length;
+  assert.equal(full('medium'), 1);
+  assert.equal(full('high'), 2);
+});
+
+test('a neighbour near runs at its rate, one step a frame at most', () => {
+  let acc = 0;
+  let steps = 0;
+  let most = 0;
+  for (let f = 0; f < 600; f++) {
+    const r = nearSteps(acc, 1 / 60, 2);
+    acc = r.acc;
+    steps += r.steps;
+    most = Math.max(most, r.steps);
+  }
+  assert.ok(steps >= 19 && steps <= 20, `${steps} steps in 10 s at 2 a second`);
+  assert.equal(most, 1);
+  // a slow frame owes no more than one
+  assert.equal(nearSteps(0, 2, 8).steps, 1);
+  assert.equal(nearSteps(0.5, 1 / 60, 0).steps, 0, 'parked');
+});
+
+test('memory within the budget: the farthest parked areas let go first, never one kept or near', () => {
+  const E = [
+    { name: 'a', gap: 50, bytes: 300e6, keep: true },
+    { name: 'b', gap: 800, bytes: 200e6 },
+    { name: 'c', gap: 1500, bytes: 300e6 },
+    { name: 'd', gap: 120, bytes: 300e6 },
+  ];
+  assert.deepEqual(areasToDrop(E, 1200e6, 200), [], 'within it: none');
+  assert.deepEqual(areasToDrop(E, 800e6, 200), ['c']);
+  assert.deepEqual(areasToDrop(E, 400e6, 200), ['c', 'b'], 'still over: what is near stays');
+  const w = new World({ size: [4, 2, 4], h: 0.5 });
+  assert.ok(worldBytes(w) > 0);
+});
+
+test('the tiers: one table, fewer areas in full, nearer, less memory going down', () => {
+  assert.ok(LIVE.areas, 'read at run time (render/quality.js LIVE)');
+  let prev = null;
+  for (const L of QUALITY_LEVELS) {
+    const T = QUALITY_PRESETS[L].areas;
+    for (const k of ['full', 'fullNear', 'coarseFar', 'simNear', 'simHz', 'memMB', 'dropFar']) assert.ok(Number.isFinite(T[k]), `${L}.${k}`);
+    if (prev) for (const k of ['full', 'fullNear', 'coarseFar', 'simNear', 'simHz', 'memMB']) assert.ok(T[k] <= prev[k], `${L}.${k} no more than the tier above`);
+    prev = T;
+  }
+  assert.equal(QUALITY_PRESETS.medium.areas.memMB * 0.6e6, 600e6, 'medium (the laptop): the worlds built ahead as before (sim/prebuild.js maxBytes)');
+});

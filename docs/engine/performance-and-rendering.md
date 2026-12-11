@@ -1635,6 +1635,27 @@ The cost per tier, measured from a driver's seat on the laptop: [PLAN3 EQ](../pl
 Driving (walk/carDrive.js): V your eyes in the driver's seat, Z / X / C held a glance at the left, right and inside
 mirror (I / K, J / L adjust it), M folds them.
 
+## Areas side by side: the neighbours by distance, the crossing, the memory (PLAN3 FS)
+
+A world of places is drawn and run by one budget per tier (render/quality.js `areas`, read through `LIVE.areas`;
+sim/areas.js `areaSchedule`): by the camera's distance to each area's box, the nearest `full` within `fullNear` m are
+drawn with their full look (render/scenery.js level 0: the same WorldSurface, props, trees, torches and doors as the
+area you are in, built in the background a few ms a frame), the rest by the size ladder as before, past `coarseFar`
+only the stand-in; a built neighbour within `simNear` steps `simHz` times a second (one step, one area a frame, never on
+a frame already over); the built areas hold at most `memMB` (60 % of it for the worlds built ahead, sim/prebuild.js
+`maxBytes`; the farthest parked areas past `dropFar` let go). Medium (the laptop): one neighbour in full within 120 m,
+stand-ins past 1200 m, neighbours within 60 m at 2 steps a second, 1000 MB; ultra three within 260 m, 8 steps a second,
+2400 MB; the lowest none in full and none running.
+
+Crossing a border on foot or at the wheel changes the view's world (render/view.js `setWorld`), which is timed by part
+(`view.setWorldMs`, each renderer's `renderers.lastMs`, main.js `window.fire.areas.marks`). What it no longer does in the
+crossing's frame: mesh the next area's surface (the scenery's, drawn in full, is taken as it is: render/worldSurface.js
+`adopt`; the area left's is given to the scenery), sample the island group's heights round it (render/archipelago.js
+`prepare`/`pump`, a few ms a frame while you are within 40 m of the border: 423 → 30–48 ms), make the panels again (a
+frame later, one a frame). Measured on the Port city's harbour ↔ highway border (medium, headless, the laptop loaded: a
+normal frame 50–66 ms): the crossing's own work 152–215 ms, the worst frame within 1.5 s of it 333–533 ms. Still to make
+ahead or keep per area: the trees (47–78 ms), the sea (32–54 ms), the island group's mesh, the scenery of the area left.
+
 ## Known limits
 
 The measurements, what is still too slow, and the tests that fail under load (moved from
