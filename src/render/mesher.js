@@ -671,11 +671,33 @@ export const SAMPLE_MARGIN_Y = GROUND_R + 3;
  * The same mesh as meshChunk over the world's own samples, as long as sub covers sampleMargin(ramp) (SAMPLE_MARGIN_Y up and down) round the
  * box (a read outside it throws). -> { m, e } or null (nothing there).
  */
+/**
+ * A coarse chunk's samples from the fine ones under it (fine: the fine box's size, 2 × n): each the topmost
+ * solid of its 2³, the upper layer first (render/worldSurface.js chunkSampler's order; PLAN3 FU).
+ */
+export function coarseSamples(fine, fn, n) {
+  const data = new fine.constructor(n[0] * n[1] * n[2]);
+  const fx = fn[0], fxy = fn[0] * fn[1];
+  for (let z = 0, k = 0; z < n[2]; z++)
+    for (let y = 0; y < n[1]; y++)
+      for (let x = 0; x < n[0]; x++, k++) {
+        let m = 0;
+        for (let dy = 1; dy >= 0 && !m; dy--)
+          for (let dz = 0; dz < 2 && !m; dz++) {
+            const i = 2 * x + fx * (2 * y + dy) + fxy * (2 * z + dz);
+            m = fine[i] || fine[i + 1];
+          }
+        data[k] = m;
+      }
+  return data;
+}
+
 export function meshFromSamples(job) {
   const { box, step, h, sub, sharp, field, ramp } = job;
   const [ox, oy, oz] = sub.o;
   const [sx, sy, sz] = sub.n;
-  const D = sub.data;
+  // (a coarse chunk's fine samples sent as they are, made coarse here: in the worker, not on the page's thread)
+  const D = sub.fine ? coarseSamples(sub.data, sub.fine, sub.n) : sub.data;
   const sample = (x, y, z) => {
     x -= ox;
     y -= oy;

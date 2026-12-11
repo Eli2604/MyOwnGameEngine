@@ -145,6 +145,10 @@ export class PlaceScenery {
     // freed a while after they are no longer needed
     if (it.full && t - it.used.full > KEEP_FULL) this.dropFull(it);
     if (it.objects && t - it.used.objects > KEEP_OBJECTS) this.dropObjects(it);
+    // (its full surface still being meshed: its samples gathered on this thread a few ms a frame, more when
+    // you are near it or the frame has room: walking up to it quickly you see it whole sooner, PLAN3 FU)
+    const S = it.full?.surface;
+    if (S && !S.ready) S.firstSendMs = ((sch?.gap ?? Infinity) < 80 ? 8 : 4) + (dt > 0 && dt < 0.035 ? 4 : 0);
     // what is drawn: the finest that is ready (else the stand-in, render/proxies.js)
     const full = lv === 0 && it.full?.ready;
     const coarse = lv <= 1 && !full && it.coarse?.ready;

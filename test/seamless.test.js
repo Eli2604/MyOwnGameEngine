@@ -228,3 +228,20 @@ test('the area you walk into made ahead, a step a frame: its trees and grass, it
   O.build(a, Math.hypot(...a.size));
   assert.equal(O.mesh.geometry, meshA, 'the mesh of an area of that size kept');
 });
+
+test('a coarse chunk sent fine and made coarse where it is meshed: the topmost solid of each 2³, upper layer first (PLAN3 FU)', async () => {
+  const { coarseSamples } = await import('../src/render/mesher.js');
+  const n = [3, 2, 4];
+  const fn = [6, 4, 8];
+  const fine = new Uint8Array(fn[0] * fn[1] * fn[2]);
+  let seed = 7;
+  for (let k = 0; k < fine.length; k++) fine[k] = (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % 5 === 0 ? 1 + (seed % 7) : 0;
+  const D = coarseSamples(fine, fn, n);
+  for (let z = 0, k = 0; z < n[2]; z++)
+    for (let y = 0; y < n[1]; y++)
+      for (let x = 0; x < n[0]; x++, k++) {
+        let m = 0;
+        for (const dy of [1, 0]) for (const dz of [0, 1]) for (const dx of [0, 1]) m ||= fine[2 * x + dx + fn[0] * (2 * y + dy) + fn[0] * fn[1] * (2 * z + dz)];
+        assert.equal(D[k], m);
+      }
+});

@@ -577,33 +577,19 @@ export class WorldSurface {
     const E = sampleMargin(this.ramp), EY = SAMPLE_MARGIN_Y;
     const o = [box[0] - E, box[1] - EY, box[2] - E];
     const n = [box[3] - box[0] + 2 * E + 1, box[4] - box[1] + 2 * EY + 1, box[5] - box[2] + 2 * E + 1];
-    const data = new w.mat.constructor(n[0] * n[1] * n[2]);
-    if (s === 1) yield* this.gatherFineSteps(data, o, n);
-    else {
-      // (coarse: the fine voxels under it gathered first, row by row; then each coarse sample as
-      // chunkSampler's: the topmost solid of its 2³, in the same order)
-      const fo = [2 * o[0], 2 * o[1], 2 * o[2]], fn = [2 * n[0], 2 * n[1], 2 * n[2]];
-      const fine = new w.mat.constructor(fn[0] * fn[1] * fn[2]);
-      yield* this.gatherFineSteps(fine, fo, fn);
-      const fxy = fn[0] * fn[1];
-      for (let z = 0, k = 0; z < n[2]; z++, yield)
-        for (let y = 0; y < n[1]; y++)
-          for (let x = 0; x < n[0]; x++, k++) {
-            let m = 0;
-            for (let dy = 1; dy >= 0 && !m; dy--)
-              for (let dz = 0; dz < 2 && !m; dz++)
-                for (let dx = 0; dx < 2; dx++) {
-                  const v = fine[2 * x + dx + fn[0] * (2 * y + dy) + fxy * (2 * z + dz)];
-                  if (v) {
-                    m = v;
-                    break;
-                  }
-                }
-            data[k] = m;
-          }
-      void sample;
+    if (s === 1) {
+      const data = new w.mat.constructor(n[0] * n[1] * n[2]);
+      yield* this.gatherFineSteps(data, o, n);
+      return { box, step: s, h: w.h, sub: { o, n, data }, sharp: SHARP_OF_MAT, field: FIELD_MAT, ramp: this.ramp };
     }
-    return { box, step: s, h: w.h, sub: { o, n, data }, sharp: SHARP_OF_MAT, field: FIELD_MAT, ramp: this.ramp };
+    // (coarse: the fine voxels under it gathered, row by row, and sent as they are; each coarse sample
+    // chunkSampler's, the topmost solid of its 2³, made where it is meshed: render/mesher.js
+    // coarseSamples, in the worker, not here: a third of a coarse chunk's time on the page's thread, PLAN3 FU)
+    void sample;
+    const fo = [2 * o[0], 2 * o[1], 2 * o[2]], fn = [2 * n[0], 2 * n[1], 2 * n[2]];
+    const fine = new w.mat.constructor(fn[0] * fn[1] * fn[2]);
+    yield* this.gatherFineSteps(fine, fo, fn);
+    return { box, step: s, h: w.h, sub: { o, n, data: fine, fine: fn }, sharp: SHARP_OF_MAT, field: FIELD_MAT, ramp: this.ramp };
   }
 
   /** sampleAt over a box of voxels (o: its low corner, n: its size) into data, row by row. */
