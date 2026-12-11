@@ -1,6 +1,6 @@
 import { MATERIALS, MAT } from './materials.js';
 import { blast } from './blast.js';
-import { stepProjectile } from './projectiles.js';
+import { stepProjectile, carryFlying } from './projectiles.js';
 import { launchVoxel } from './vessels.js';
 import { shockwave } from './impact.js';
 import { addDecal } from './wounds.js';
@@ -197,6 +197,21 @@ function flyRound(sim, ctx, g, dt) {
       const out = leaves(w, prev, d, L);
       if (out) {
         g.shot.path.push(out);
+        // (over an open edge: on into the area of the world beyond it, in its frame, its tracer a new
+        // shot there from the edge; this one's ends at it: PLAN3 FU)
+        const B = w.beyond?.(out[0] + d[0] * 0.05, out[2] + d[2] * 0.05);
+        if (B?.world) {
+          g.shot.hitAt = out.slice();
+          g.shot.tHit = w.time ?? 0;
+          g.shot.what = 'carried';
+          g.p = out.slice();
+          if (carryFlying(g, B, 'tankRounds')) {
+            const W = B.world;
+            g.shot = { id: g.id, kind: g.kind, from: g.p.slice(), path: [g.p.slice()], t0: W.time ?? 0, hitAt: null, tHit: null, inside: true };
+            push(W, 'tankShots', g.shot);
+            return false;
+          }
+        }
         return land(sim, g, out, d, { kind: 'beyond' });
       }
       g.shot.path.push(g.p.slice());

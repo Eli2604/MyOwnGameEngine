@@ -26,6 +26,8 @@ import { PATCH } from './sim/patches.js';
 import { lod } from './render/lod.js';
 import { levelOf, presetOf, AUTO_BEST, LIVE } from './render/quality.js';
 import { areaBoxes, areaAt, borderCrossing, shiftPoint, carryCar, areaSchedule, areasToDrop, worldBytes, gapTo, nearSteps } from './sim/areas.js';
+import { stepProjectiles } from './sim/explosions.js';
+import { stepTankRounds } from './sim/tankGun.js';
 import { describeCloth, clothRows } from './sim/cloth.js';
 import { describeThing } from './sim/inspectThings.js';
 import { vehicleOfVoxel } from './sim/inspectVehicles.js';
@@ -470,6 +472,7 @@ let nearTurn = 0;
 function runNeighbours(dt, overloaded) {
   const A = LIVE.areas;
   if (!scene.zones || !A) return;
+  flyNeighbours(dt);
   const cam = cameraInWorld();
   if (!cam) return;
   const sch = areaSchedule(areasNow(), scene.zone, cam, A);
@@ -491,6 +494,29 @@ function runNeighbours(dt, overloaded) {
   const [name, s] = due[nearTurn++ % due.length];
   s.tick(s.dt, { rate: 1, maxSteps: 1 });
   areaStats.steps[name] = (areaStats.steps[name] ?? 0) + 1;
+}
+
+/**
+ * What flies on in the areas beside you (carried over the border: sim/projectiles.js carryFlying; PLAN3 FU):
+ * an arrow, a grenade, a rocket, a shell that left the area you are in flies on at the full rate in the
+ * area it went into, whatever that area's own rate (its projectiles and shells stepped, nothing else); an
+ * area built ahead that something flew into is made one that can run (zoneSim) to take it.
+ */
+const inFlight = (w) => !!(w?.tankRounds?.length || w?.projectiles?.some((g) => !g.resting));
+function flyNeighbours(dt) {
+  if (!state.running || !(dt > 0)) return;
+  for (const a of areasNow()) {
+    if (a.name === scene.zone) continue;
+    const s = zoneSims[a.name];
+    const w = s?.world ?? prebuild.world(a.name);
+    if (!inFlight(w)) continue;
+    const S = s ?? zoneSim(a.name);
+    if (!S?.world || S === sim) continue;
+    S.world.projectiles ??= [];
+    if (S.world.projectiles.length) stepProjectiles(S, dt);
+    if (S.world.tankRounds?.length) stepTankRounds(S, dt);
+    areaStats.flying = (areaStats.flying ?? 0) + 1;
+  }
 }
 
 /**

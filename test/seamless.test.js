@@ -273,3 +273,21 @@ test('the Port city’s kerb: the highway rises to the city’s level at its end
     prev = y;
   }
 });
+
+test('a thing in flight carried over the border flies on in the area beyond, in its frame; at the world’s edge it is gone (PLAN3 FU)', async () => {
+  const { stepProjectiles } = await import('../src/sim/explosions.js');
+  const a = new World({ size: [10, 6, 10], h: 1 });
+  const b = new World({ size: [10, 6, 10], h: 1 });
+  a.projectiles = [{ type: 'stone', p: [9.7, 3, 5], v: [12, 1, 0], resting: false }, { type: 'stone', p: [0.2, 3, 5], v: [-12, 1, 0], resting: false }];
+  b.projectiles = [];
+  a.beyond = (x, z) => (x >= 10 ? { name: 'b', world: b, d: [10, 0.5, 0] } : null);
+  stepProjectiles({ world: a }, 0.05);
+  assert.equal(a.projectiles.length, 0, 'both out of this area: one carried on, one off the edge of the world');
+  assert.equal(b.projectiles.length, 1);
+  const g = b.projectiles[0];
+  assert.ok(g.p[0] >= 0 && g.p[0] < 1 && Math.abs(g.p[1] - 2.5) < 0.2 && g.p[2] === 5, 'in the next area’s frame: ' + g.p.map((v) => v.toFixed(2)));
+  assert.equal(g.v[0], 12, 'with its motion');
+  assert.equal(g.area, 'b');
+  stepProjectiles({ world: b }, 0.05);
+  assert.ok(g.p[0] > 0.5, 'and flies on there');
+});
