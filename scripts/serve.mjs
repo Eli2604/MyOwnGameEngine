@@ -7,7 +7,8 @@
  * straight from src/, and an import map (added to each HTML page as it is sent) points the bare
  * imports at node_modules: 'three', 'three/addons/…', 'three/examples/…', 'lil-gui'. The module
  * workers (operator/sculpt.worker.js, sim/prebuild.worker.js) import nothing bare, so they need
- * no map. Nothing is built, cached or written, unless asked:
+ * no map. Nothing is built or written, unless asked; a file the browser has is checked (its etag:
+ * its size and time) and not sent again while unchanged:
  *
  *   node scripts/serve.mjs [port]      (npm run serve; default port 5173)
  *   then http://localhost:5173/?scenario=temple&walk=1
@@ -121,9 +122,17 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     const ext = extname(file).toLowerCase();
+    // (a file the browser has, unchanged since: 304, nothing sent. Asked again every time (no-cache), so an
+    // edit is seen at once; a second visit's ~250 modules no longer sent whole: PLAN3 GC. The pages
+    // themselves, with the import map put in, never kept)
+    const tag = ext === '.html' ? null : `W/"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`;
+    if (tag && req.headers['if-none-match'] === tag) {
+      res.writeHead(304, { etag: tag, 'cache-control': 'no-cache' }).end();
+      return;
+    }
     let body = await readFile(file);
     if (ext === '.html') body = withImportMap(body.toString('utf8'));
-    res.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream', 'cache-control': 'no-store' });
+    res.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream', 'cache-control': tag ? 'no-cache' : 'no-store', ...(tag ? { etag: tag } : {}) });
     res.end(body);
   } catch (e) {
     res.writeHead(500, { 'content-type': 'text/plain' }).end(String(e?.stack ?? e));

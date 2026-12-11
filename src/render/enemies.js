@@ -786,6 +786,8 @@ export class EnemyRenderer {
       if (stub)
         try {
           this.early = Promise.resolve(this.precompile(stub)).then(() => (this.opTimes.compiled = Math.round(performance.now() - this.opTimes.t0)), () => {});
+          // (and their stand-in's, small: drawn in their place till their own is in, PLAN3 GC)
+          this.earlyLite = Promise.resolve(this.compileLite(stub)).then(() => (this.opTimes.lite = Math.round(performance.now() - this.opTimes.t0)), () => {});
         } catch {
           // (compiled with the first figure, then: warmUp)
         }
@@ -802,6 +804,20 @@ export class EnemyRenderer {
       );
     }
     return false;
+  }
+
+  /** The stand-in's program of every material of obj that gives one (userData.standIn) compiled ahead: → the precompile's promise. */
+  compileLite(obj) {
+    const swapped = [];
+    obj.traverse((o) => {
+      const s = o.material?.userData?.standIn;
+      if (s && !Array.isArray(o.material)) swapped.push([o, o.material]), (o.material = s);
+    });
+    try {
+      return swapped.length ? this.precompile(obj) : null;
+    } finally {
+      for (const [o, m] of swapped) o.material = m;
+    }
   }
 
   /**
@@ -824,7 +840,10 @@ export class EnemyRenderer {
         // (at most a few seconds: where the browser cannot compile in the background, compileAsync
         // may never settle, and the figures must not wait on it; they compile when first drawn then)
         // (precompileWait: render/view.js, longer where the browser compiles in the background)
-        await Promise.race([this.precompile(f.group), new Promise((r) => setTimeout(r, this.precompileWait ?? 4000))]);
+        // (their own program started, not waited for: ~45 s on D3D from a cold cache; they are drawn as its
+        // stand-in meanwhile, operator/shader.js makeOperatorLite, render/asyncCompile.js; the stand-in's waited for)
+        this.precompile(f.group);
+        await Promise.race([this.compileLite(f.group), new Promise((r) => setTimeout(r, this.precompileWait ?? 4000))]);
         f.dispose();
       } catch {
         // (compiled when first drawn, then)

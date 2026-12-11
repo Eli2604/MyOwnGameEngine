@@ -500,6 +500,8 @@ export class View {
     // stand-in of its colour meanwhile, the loading screen held till they are in (main.js
     // settleScene). On wherever the driver compiles in parallel (KHR_parallel_shader_compile);
     // ?asyncCompile=0 to compile as three does, each program when first drawn, the page waiting
+    // (behind the loading screen the scene drawn every this many ms, not every frame: render; ?loadDraw=ms, 0 every frame)
+    this.loadDrawMs = Number(new URLSearchParams(globalThis.location?.search ?? '').get('loadDraw') ?? 300) || 0;
     this.asyncCompile = /[?&]asyncCompile=0/.test(globalThis.location?.search ?? '') ? null : installAsyncCompile(this.renderer, { gate: (scene) => scene === this.scene, light: () => ({ hemi: this.hemi.intensity, sun: this.sun.intensity, env: this.scene.environment ? this.scene.environmentIntensity ?? 1 : 0 }) });
     // (the crews' and the yards' seamen alike: render/frigateCrew.js warmUp)
     // (a wall made fluid: its slab's program ahead; its voxels hidden once its program is ready: render/passThrough.js)
@@ -633,6 +635,51 @@ export class View {
     this.envKey = '';
     this.envT = -1e9;
     this.updateEnvironment(true);
+    // (the dome's program as the map draws it, into a target, started now in the background where the browser
+    // can: the sky is shown only once a world is in, and its first map then compiled it at once, the page
+    // waiting ~1 s on D3D at the first frame; PLAN3 GC)
+    if (this.renderer.extensions?.has?.('KHR_parallel_shader_compile')) {
+      const R = this.renderer, was = R.getRenderTarget(), seen = this.envDome.visible;
+      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+      try {
+        this.envDome.visible = true;
+        R.setRenderTarget(rt);
+        R.compile(es, new THREE.PerspectiveCamera(90, 1, 0.1, 100));
+      } catch {
+        // (compiled when first drawn, then)
+      }
+      R.setRenderTarget(was);
+      this.envDome.visible = seen;
+      rt.dispose();
+    }
+  }
+
+  /**
+   * The smooth surface's program compiled ahead (PLAN3 GC): its chunks are hidden till all are meshed
+   * (render/worldSurface.js ready), so the background compile (render/asyncCompile.js) first saw its
+   * material then, and its program (the largest of a scene: ~130 k characters, ~26 s on D3D from a cold
+   * cache) was the last thing the loading screen waited for. A three-vertex stand-in with a chunk's
+   * attributes is compiled with the scene's lights, fog and environment from the first frame (for the
+   * composer's target, as the scene is drawn), in the background where the browser can. The fluid
+   * wall's slab too (render/passThrough.js warmUp): here, with the scene's fog set.
+   */
+  precompileWorld() {
+    this._preWorld = this.world;
+    // (the figures' program first, the slowest of a scene by far, ~40-50 s on D3D from a cold cache: its stand-in
+    // compiled before the scene's own programs ask for the driver's threads; render/enemies.js useOperator)
+    if (this.world) this.enemies?.useOperator?.(this.world);
+    this.passFluid?.warmUp?.();
+    const m = this.surface?.material;
+    if (!m || !this.world || !this.precompile || !this.asyncCompile?.stats.on) return null;
+    const g = new THREE.BufferGeometry();
+    const f = (k) => new THREE.BufferAttribute(new Float32Array(3 * k), k);
+    for (const [n, k] of [['position', 3], ['normal', 3], ['aPbrIds', 3], ['aPbrCorner', 1], ['aPbrRoof', 1], ['color', 3], ['aGlow', 3], ['aPbrMisc', 4]]) g.setAttribute(n, f(k));
+    const mesh = new THREE.Mesh(g, m);
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    const job = this.precompile(mesh);
+    Promise.resolve(job).finally(() => g.dispose());
+    return job;
   }
 
   updateEnvironment(force = false) {
@@ -1915,6 +1962,8 @@ export class View {
     // the material layers asked for since the last frame (render/pbr.js: lazily, cached)
     if (this.pbrMs !== undefined) pbrTick(this.renderer);
     this.governQuality();
+    // (a new world: the smooth surface's and the fluid wall's programs started now: precompileWorld)
+    if (this._preWorld !== this.world) this.precompileWorld();
     this.time += dt;
     // a world camera looked through, a movie playing (cinema/director.js): the camera put there
     if (this.cinema?.active) this.cinema.update(dt);
@@ -2145,6 +2194,19 @@ export class View {
     this.updateParticles(dt, sim);
     this.skipHiddenMatrices();
     const r = this.renderer;
+    // behind the loading screen the scene is drawn only every loadDrawMs (PLAN3 GC): enough to find what
+    // is new and start its programs (render/asyncCompile.js), not every frame. Each draw there was a full
+    // frame (the shadow, the post chain, the sky's light) no one saw: the page's thread and the GPU's were
+    // busy with them while the surface was meshed and the programs compiled (35 of a cold load's 42 s in
+    // frames). Between draws only the compiles are looked at. (?loadDraw=0: every frame drawn)
+    if (this.loadingHold && this.loadDrawMs > 0) {
+      const t = performance.now();
+      if (t - (this._loadDrawAt ?? -Infinity) < this.loadDrawMs) {
+        this.asyncCompile?.flush();
+        return;
+      }
+      this._loadDrawAt = t;
+    } else this._loadDrawAt = -Infinity;
     // (the air grid's smoke as a volume: in the one media pass where the post-processing is on, render/media.js;
     // its own pass, the scene drawn twice, only without it)
     const useVolume = volumetric && this.smoke.enabled && !this.preset.post;
@@ -2205,7 +2267,14 @@ export class View {
       this.post.ao.enabled = this.preset.ao && this.aoOn;
       this.post.overlayEarly.enabled = !this.post.ao.enabled;
       this.post.overlayLate.enabled = this.post.ao.enabled;
-      this.post.render();
+      // (behind the loading screen, while the passes' own programs are still compiling: the scene alone
+      // into the composer's target, its programs found and started; drawn now, each pass's program would be
+      // waited for at once, the page held: PLAN3 GC)
+      if (this.loadingHold && !this.post.programsReady()) {
+        r.setRenderTarget(this.composer.readBuffer);
+        r.render(this.scene, this.camera);
+        r.setRenderTarget(null);
+      } else this.post.render();
       overlayDone = true;
     } else r.render(this.scene, this.camera);
     this.waterMirror.finish();

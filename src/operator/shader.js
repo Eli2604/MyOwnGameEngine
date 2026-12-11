@@ -67,7 +67,63 @@ export function makeOperatorMaterial() {
   m.userData.garment = Object.fromEntries([...GARMENT_UNIFORMS, 'uFX'].map((k) => [k, U[k]]));
   for (const k of SKIN_UNIFORMS) m.userData[k] = U[k];
   m.userData[JIG_UNIFORM] = U[JIG_UNIFORM];
+  // his stand-in while this program compiles (render/asyncCompile.js: drawn in its place till it is in)
+  m.userData.standIn = makeOperatorLite(U);
   return m;
+}
+
+/**
+ * The figure's stand-in while his own program compiles (PLAN3 GC). His program (operatorShader) is the
+ * slowest of a scene by far: ~40-50 s on D3D from a cold program cache (three's standard material with the
+ * same lights and skinning compiles in ~0.5 s; the time is in its procedural surface: the camouflage's and
+ * the cloth's noise, the garments, the skin). This one is the same body, the same skinning, the garments'
+ * thickness and the jiggle (his silhouette as it will be), lit as a standard material, each part its own
+ * flat colour (the camouflage's mean, the skin's tone, the period clothes' colours by region, the outfit's
+ * cloth): drawn in his place by the background compile (material.userData.standIn) until his own program
+ * is ready, then he is drawn as himself. Its uniforms are his (his colours, his build, his hit flash).
+ */
+export function makeOperatorLite(U) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.8 });
+  m.name = 'standIn:operator';
+  patchShader(m, 'shader:lite', (sh) => operatorLiteShader(sh, U));
+  m.customProgramCacheKey = () => 'operator-lite-1';
+  m.userData.isStandIn = true;
+  return m;
+}
+function operatorLiteShader(sh, U) {
+  sh.uniforms.uHit = U.hit;
+  sh.uniforms.uCloth = U.cloth;
+  sh.uniforms.uSkin = U.skin;
+  for (const k of GARMENT_UNIFORMS) sh.uniforms[k] = U[k];
+  sh.uniforms.uFX = U.uFX;
+  sh.uniforms[JIG_UNIFORM] = U[JIG_UNIFORM];
+  operatorVertex(sh);
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', `#include <common>
+uniform float uHit;uniform vec4 uCloth;uniform vec4 uSkin;uniform vec4 uGOn,uGShirt,uGCoat,uGLegs,uGShoe,uHair;flat varying float vId;varying vec3 vObj;varying float vAO;varying vec2 vG;
+vec3 lin(vec3 c){return pow(c,vec3(2.2));}
+vec3 liteSkin(){return lin(uSkin.a>0.?uSkin.rgb:vec3(.80,.58,.45));}
+vec3 liteCol(int id){
+ if(id==0||id==17||id==18)return uCloth.a>0.?mix(lin(vec3(.55,.5,.38)),lin(uCloth.rgb),uCloth.a):lin(vec3(.55,.5,.38));
+ if(id==1||id==20){if(uGOn.x>.5&&vG.x<2.5){if(vG.x>1.5)return uGLegs.a>0.?uGLegs.rgb:liteSkin();return uGCoat.a>0.?uGCoat.rgb:uGShirt.rgb;}if(uGOn.x>.5&&vG.x>4.5)return uGCoat.rgb;return liteSkin();}
+ if(id==2||id==19)return uHair.a>0.?uHair.rgb:lin(vec3(.42,.25,.13));
+ if(id==3)return lin(vec3(.64,.56,.43));
+ if(id==4)return lin(vec3(.68,.53,.38));
+ if(id==5)return lin(vec3(.11));
+ if(id==6)return lin(vec3(.2,.2,.21));
+ if(id==7)return lin(vec3(.05,.042,.03));
+ if(id==8)return lin(vec3(.42,.3,.19));
+ if(id==9)return lin(vec3(.5,.44,.33));
+ if(id==10||id==13)return lin(vec3(.58,.48,.36));
+ if(id==11)return lin(vec3(.6,.51,.39));
+ if(id==12)return lin(vec3(.45,.38,.28));
+ if(id==14)return lin(vec3(.45,.44,.4));
+ if(id==15)return lin(vec3(.48,.4,.3));
+ if(id==16||id==23)return lin(vec3(.8,.78,.75));
+ if(id==21)return lin(vec3(.3,.08,.08));
+ if(id==22)return lin(vec3(.8,.78,.7));
+ return vec3(.25);}`)
+    .replace('#include <color_fragment>', '#include <color_fragment>\nfloat aoD=vAO*vAO*(3.-2.*vAO);diffuseColor.rgb=liteCol(int(vId+.5))*mix(1.,aoD,.45);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.04,.02),uHit*.5);');
 }
 
 // a lens (id 7): the sky and the ground in it by its reflection, with Fresnel (the scene's own image-based light
@@ -76,12 +132,16 @@ const LENS = `if(int(vId+.5)==7&&uClay<.5){vec3 vd=normalize(vViewPosition);vec3
  float k=rw.y;vec3 env=k>0.?mix(vec3(.55,.6,.66),vec3(.22,.32,.5),sqrt(k)):mix(vec3(.2,.18,.15),vec3(.05,.045,.04),sqrt(-k));
  env+=vec3(.9)*smoothstep(.55,.7,k)*(1.-smoothstep(.85,.95,k))*.6;
  float fr=.04+.96*pow(1.-clamp(dot(normal,vd),0.,1.),5.);totalEmissiveRadiance+=env*(fr*.85+.07);}`;
-function operatorShader(sh, U) {
-  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];
+// (his vertices: the id, the uv, the occlusion, the garments' thickness and the jiggle; his program's and his stand-in's)
+function operatorVertex(sh) {
   sh.vertexShader=sh.vertexShader
    .replace('#include <common>','#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;'+GARMENT_VERT_DECL+JIGGLE_VERT_DECL)
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+GARMENT_VERT_NORMAL)
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=position;vAO=aAO;'+GARMENT_VERT+JIGGLE_VERT);
+}
+function operatorShader(sh, U) {
+  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];
+  operatorVertex(sh);
   sh.fragmentShader=sh.fragmentShader
    .replace('#include <common>',`#include <common>
 uniform int uOpN;uniform float uClay;uniform float uHit;uniform vec4 uCloth;uniform vec4 uMud;uniform vec4 uSkin;uniform float uTattoo;uniform int uTatN;uniform mat4 uTatP[4];uniform sampler2D uTatTex;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;
@@ -116,43 +176,53 @@ ${GARMENT_FRAG_FN}${SKIN_FRAG_FN}
 void surf(){
  int id=int(vId+.5);vec3 p=vObj;sc=vec3(.5);sr=.8;sm=0.;sh=0.;sSheen=vec3(0.);sEm=vec3(0.);
  gFw=length(fwidth(p));float wv=vA(p,1400.);float rf=clamp(1.-gFw*220.*1.5,0.,1.);
- if(id==0||id==17||id==18){sc=camo(p);sr=.92;sh=.00025*wv+.0004*vA(p,420.);
+ // (each kind of noise called once for all the parts, at the part's own scale and only where the part uses it: on D3D
+ // each call is its loops written out again, and the parts' ~35 calls were most of the figures' ~45 s compile. The
+ // same values as each part's own calls had; PLAN3 GC)
+ bool cam=id==0||id==17||id==18;bool hair=id==2||id==19;
+ float nV1=0.,nV2=0.,nF1=0.,nF2=0.,nA=0.,nQ=0.;vec3 hw=p;
+ if(hair||id==5||id==8||id==9||(cam&&uCloth.a>0.)){float k=id==2?90.:id==19?120.:(id==5||id==9)?200.:id==8?150.:60.;nV1=vn(p*k);if(hair)nV2=vn(p*k+3.);}
+ if(hair){hw=p+(id==2?.004:.003)*vec3(nV1,0.,nV2);float f=id==2?1100.:1500.;nQ=vQ(vec3(hw.x*f,hw.y*(id==2?300.:900.),hw.z*f),f);}
+ if(id==3||id==4||id==6||id==10||id==13||id==11||id==15||id==18)nF1=fbm(p*(id==3?35.:id==4?70.:id==6?120.:(id==10||id==13)?60.:id==11?50.:id==15?40.:22.));
+ if(id==3||id==11)nF2=fbm(p*(id==3?80.:22.));
+ if(cam||id==2||id==4||id==5||id==6||id==8||id==9||id==10||id==13||id==11)nA=vA(id==2?hw:p,cam?420.:(id==2||id==9)?500.:id==4?1300.:id==5?2000.:id==6?1800.:id==11?900.:1500.);
+ if(cam){sc=camo(p);sr=.92;sh=.00025*wv+.0004*nA;
    sh+=.00018*rf*max(step(.92,fract(p.x*220.+p.z*220.)),step(.92,fract(p.y*220.)));
    if(id==18){float sd=abs(p.z-.006);float outer=step(.14,abs(p.x));
      sh-=.0008*outer*(1.-smoothstep(.0008,.0024,sd));
      sc*=1.-.3*outer*(1.-smoothstep(.0,.0012,abs(sd-.0042)))*step(.45,fract(p.y*260.));
-     float dust=smoothstep(.55,.05,p.y)*(.45+.55*fbm(p*22.));sc=mix(sc,lin(vec3(.74,.66,.54)),dust*.5);sr=mix(sr,1.,dust);}
+     float dust=smoothstep(.55,.05,p.y)*(.45+.55*nF1);sc=mix(sc,lin(vec3(.74,.66,.54)),dust*.5);sr=mix(sr,1.,dust);}
    if(id==17){float row=fract(p.y*38.);float band=smoothstep(.0,.06,row)*(1.-smoothstep(.56,.62,row));
      float tack=smoothstep(.0,.05,abs(fract(p.x*26.)-.5)-.44);sh+=.0016*band-.0006*tack*band;sc*=mix(.78,1.,band);}}
  else if(id==1){}
- else if(id==2){vec3 hw=p+.004*vec3(vn(p*90.),0.,vn(p*90.+3.));float s=.6*vQ(vec3(hw.x*1100.,hw.y*300.,hw.z*1100.),1100.)+.4*vA(hw,500.);sc=mix(lin(vec3(.62,.38,.2)),lin(vec3(.34,.19,.09)),s);sc*=.85+.3*vn(p*90.);sr=.85;sh=.0007*s;
-   if(uHair.a>0.)sc=mix(mix(uHair.rgb*1.3,uHair.rgb*.55,s),lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*.8)*(.85+.3*vn(p*90.));}
- else if(id==3){sc=lin(vec3(.64,.56,.43))*(.92+.1*fbm(p*35.));sc=mix(sc,lin(vec3(.74,.67,.54)),smoothstep(.68,.72,fbm(p*80.)));sr=.72;sh=.00025*fbm(p*350.);}
- else if(id==4){sc=lin(vec3(.68,.53,.38))*(.88+.17*fbm(p*70.));sr=.95;sh=.00035*vA(p,1300.);}
- else if(id==5){sc=lin(vec3(.11,.11,.11))*(.9+.2*vn(p*200.));sr=.62;sh=.00012*vA(p,2000.);}
- else if(id==6){sc=lin(vec3(.15,.155,.16));sm=.6;sr=.36;sc=mix(sc,lin(vec3(.35,.35,.36)),smoothstep(.72,.8,fbm(p*120.)));sh=.00006*vA(p,1800.);}
+ else if(id==2){float s=.6*nQ+.4*nA;sc=mix(lin(vec3(.62,.38,.2)),lin(vec3(.34,.19,.09)),s);sc*=.85+.3*nV1;sr=.85;sh=.0007*s;
+   if(uHair.a>0.)sc=mix(mix(uHair.rgb*1.3,uHair.rgb*.55,s),lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*.8)*(.85+.3*nV1);}
+ else if(id==3){sc=lin(vec3(.64,.56,.43))*(.92+.1*nF1);sc=mix(sc,lin(vec3(.74,.67,.54)),smoothstep(.68,.72,nF2));sr=.72;sh=.00025*fbm(p*350.);}
+ else if(id==4){sc=lin(vec3(.68,.53,.38))*(.88+.17*nF1);sr=.95;sh=.00035*nA;}
+ else if(id==5){sc=lin(vec3(.11,.11,.11))*(.9+.2*nV1);sr=.62;sh=.00012*nA;}
+ else if(id==6){sc=lin(vec3(.15,.155,.16));sm=.6;sr=.36;sc=mix(sc,lin(vec3(.35,.35,.36)),smoothstep(.72,.8,nF1));sh=.00006*nA;}
  else if(id==7){sc=lin(vec3(.05,.042,.03));sr=.05;sm=0.;
    // (a pair of sunglasses' lens, sculpt.js: his eye behind the tint, faintly; its reflection at the emissive stage)
    if(vG.x>2.5&&vG.x<3.5){vec3 h=headL(p);float ex=(abs(h.x)-.031)/.0128,ey=(h.y-.017)/.006;float al=max(0.,1.-ex*ex);float o=1.-smoothstep(-.1,0.,ey*ey-al*sqrt(al));
     float ir=length(vec2((abs(h.x)-.031)/.0058,(h.y-.017)/.0058));vec3 ec=mix(lin(vec3(.8,.76,.72)),lin(vec3(.3,.22,.14)),1.-smoothstep(.9,1.,ir));ec=mix(ec,vec3(.003),1.-smoothstep(.36,.44,ir));
     sc+=ec*.06*o;}}
- else if(id==8){sc=lin(vec3(.42,.3,.19))*(.92+.1*vn(p*150.));sr=.48;sh=.00015*vA(p,1500.);}
+ else if(id==8){sc=lin(vec3(.42,.3,.19))*(.92+.1*nV1);sr=.48;sh=.00015*nA;}
  else if(id==9){vec2 g=vUV*78.;float lx=1.-smoothstep(.08,.14,fract(g.x)),ly=1.-smoothstep(.08,.14,fract(g.y));
    float dots=step(.72,fract(g.x*3.))*step(.72,fract(g.y*3.));
-   sc=mix(lin(vec3(.72,.64,.49)),lin(vec3(.24,.2,.15)),.8*clamp(lx+ly+dots*.5,0.,1.));sc*=.9+.15*vn(p*200.);sr=1.;sh=.00045*wv+.0005*vA(p,500.);}
- else if(id==10||id==13){sc=lin(vec3(.58,.48,.36))*(.92+.1*fbm(p*60.));sr=.68;sh=.0001*vA(p,1500.);}
- else if(id==11){sc=lin(vec3(.52,.42,.3))*(.88+.15*fbm(p*50.));sr=.85;sh=.0003*vA(p,900.);
+   sc=mix(lin(vec3(.72,.64,.49)),lin(vec3(.24,.2,.15)),.8*clamp(lx+ly+dots*.5,0.,1.));sc*=.9+.15*nV1;sr=1.;sh=.00045*wv+.0005*nA;}
+ else if(id==10||id==13){sc=lin(vec3(.58,.48,.36))*(.92+.1*nF1);sr=.68;sh=.0001*nA;}
+ else if(id==11){sc=lin(vec3(.52,.42,.3))*(.88+.15*nF1);sr=.85;sh=.0003*nA;
    float lx=abs(abs(p.x)-.125);
    if(p.z>.03&&p.y>.07&&p.y<.2){float L=step(.62,fract(p.y*75.+lx*40.))*(1.-smoothstep(.016,.022,lx));sc=mix(sc,lin(vec3(.22,.19,.15)),L*.85);sh+=.0009*L;}
-   float dust=.6*(.4+.6*fbm(p*22.));sc=mix(sc,lin(vec3(.74,.66,.54)),dust*.45);sr=1.;}
+   float dust=.6*(.4+.6*nF2);sc=mix(sc,lin(vec3(.74,.66,.54)),dust*.45);sr=1.;}
  else if(id==12){sc=lin(vec3(.45,.38,.28));sr=.95;sh=.0004*abs(sin(p.y*2400.+p.x*2400.))*aF(1080.);}
  else if(id==14){vec2 u=clamp(vUV,0.,1.);float st=step(.5,fract(u.y*6.5));sc=mix(lin(vec3(.23,.23,.21)),lin(vec3(.74,.72,.66)),st);
    if(u.x<.42&&u.y>.46){sc=lin(vec3(.2,.2,.19));vec2 q=fract(vec2(u.x*12.,u.y*10.));if(length(q-.5)<.22)sc=lin(vec3(.74,.72,.66));}sr=.9;}
- else if(id==19){vec3 hw=p+.003*vec3(vn(p*120.),0.,vn(p*120.+3.));float s=vQ(vec3(hw.x*1500.,hw.y*900.,hw.z*1500.),1500.);sc=mix(lin(vec3(.5,.31,.17)),lin(vec3(.28,.16,.08)),s);sc*=.85+.25*vn(p*160.);sr=.8;sh=.0004*s;}
- else if(id==15){sc=lin(vec3(.48,.4,.3))*(.9+.12*fbm(p*40.));sr=.95;sh=.0004*wv;
+ else if(id==19){float s=nQ;sc=mix(lin(vec3(.5,.31,.17)),lin(vec3(.28,.16,.08)),s);sc*=.85+.25*vn(p*160.);sr=.8;sh=.0004*s;}
+ else if(id==15){sc=lin(vec3(.48,.4,.3))*(.9+.12*nF1);sr=.95;sh=.0004*wv;
    float row=fract(p.y*38.);sh+=.0012*smoothstep(.0,.06,row)*(1.-smoothstep(.56,.62,row));}
  if(id==0||id==17||id==18||id==9||id==12||id==15||id==4||id==19)sSheen=sc*.55+.03;
- if(uCloth.a>0.&&(id==0||id==17||id==18)){sc=mix(sc,lin(uCloth.rgb)*(.85+.3*vn(p*60.)),uCloth.a);}
+ if(uCloth.a>0.&&(id==0||id==17||id==18)){sc=mix(sc,lin(uCloth.rgb)*(.85+.3*nV1),uCloth.a);}
 ${SKIN_GARMENT_FRAG}
  if(uClay>.5){sc=lin(vec3(.74,.68,.62));sr=.65;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);}
  if(uClay>1.5){float k=float(id);sc=.5+.5*cos(6.28*(k*.13+vec3(0.,.33,.67)));sh=0.;sm=0.;sr=1.;}

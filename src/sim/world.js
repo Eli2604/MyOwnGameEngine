@@ -378,6 +378,7 @@ export class World {
 
   /** Rebuild the compact list of solid voxel indices plus derived fields. */
   rebuildLists() {
+    this.listStamp = (this.listStamp ?? 0) + 1; // (the lists made again: indices into them kept elsewhere are stale)
     const { N, mat } = this;
     let count = 0;
     if (N <= 1 << 23) {
