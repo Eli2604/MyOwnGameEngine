@@ -7686,7 +7686,18 @@ orbited or dollied), getRecording.
 - A rescuer made from a soldier kept his plate carrier with no armour in his kit (a soldier's sculpt bakes it over
   him): the client makes her from the civilian.
 
-**The look, honestly**: see the report's verdict and docs/TODO.md "The MCP test drive's look".
+**Made**: the scene `rescueTeam` (src/scenes/rescueTeam.js, the example and its showcase card: 75 cards); the teaser
+public/media/rescue-team-teaser.webm (58.7 s, 1280 × 720, 30 fps, VP8 at 3.5 Mb/s, 21.9 MB, 1761 frames, on the movie's
+clock: the Rig's shots drawn at about the real rate, the world's at about 4 frames a second in headless Chrome, a smooth
+30 fps either way). The tool table: 39 → 62 tools (and the bridge's bridgeStatus).
+
+**Also fixed on the way**: the Rig's stage a photographer's grey studio (the saturated blue over sand made every
+close-up a toy); a new Rig figure wears its own kit's armour; the assistant's ground height over a terrain's shell, not
+in its hollow; addShot's cameras blur along their own move (the frames-before blur ghosted the walking cast); playMovie
+on the world as it is (restart false: no voxels while its surface meshes again); the recording in VP8 by default.
+
+**The look, honestly**: far from photoreal: docs/TODO.md "The MCP test drive's look, against photoreal" (faces, skin,
+hair, garments, the world, per area).
 
 ## Order
 
