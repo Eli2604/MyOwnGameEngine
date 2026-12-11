@@ -140,6 +140,90 @@ altar and a tall gothic chair in the apse; in the garden a painted bench and a j
 on the flight deck two oil drums. They burn, char, melt and are thrown about with their
 voxels, like the statue. (Poly Haven has no people: the guards are still our own figures.)
 
+## Areas side by side: moving between them, and what is drawn next door (PLAN3 FS)
+
+A world of places (the Port city's harbour, highway and city; the Fantasy world's isle places; the carrier's
+lake house and its neighbours) is a set of zones laid out in one frame by their `origin`. An **area** here is
+such a zone in the open: it has an `origin`, and is not a building's inside (`interior`, `indoor`) nor a place
+under another (below deck, the catacombs: no origin). sim/areas.js holds the rules for them.
+
+### How it worked before (the map)
+
+- **Built**: each zone is built (sim/createSimulation.js) the first time it is needed (main.js `zoneSim`), from
+  its description (`zoneDesc`: its world, objects, weather, exposure); a zone in the open the camera can see
+  big enough (`updateProxies`: over 36 px) is built ahead in a worker (sim/prebuild.js, prebuild.worker.js: its
+  world only, never simulated; at most 600 MB of them, the one not asked for longest let go), and taken as it is
+  when you go there. Indoor children of the zone you are in (the HQ's corridor, a city's buildings near the
+  camera: `interiorsNear`) are built ahead too (commits 903df07f, 30ece278), so a door opens at once.
+- **Simulated**: only the zone you are in steps. Every other one built is frozen as it was left (`zoneSims`, its
+  air solver's GPU memory released), never let go while the scene is loaded.
+- **Drawn**: the zone you are in by the view's renderers (render/view.js `setWorld`: the world's surface, props,
+  trees, people, water, lights). The others by render/proxies.js (a stand-in: columns of the top voxel's colour,
+  ~0.8 m, or a placeholder box, hill or hull before its world is built) and render/scenery.js over it, by the
+  place's size on the screen: level 1 (over ~38 px) its **coarse voxels** (cells of ~0.5–0.8 m coloured as their
+  top voxel) and its objects (props, trees, parked vehicles, waterworks, boats); level 0 (over ~400 px: in
+  practice only when the camera was nearly over it) its smooth surface, torches and doors; one place at a time.
+  Never its people, its water's surface, its lights beyond torches. So the area next door, even across the road,
+  was mostly coarse voxels: the user's complaint.
+- **Crossing**: a zone's edge was a wall for the walk (walk/walk.js `blocked`: within 0.3 m of the box's side)
+  and for a car (sim/cars.js `hardIn`: 'edge'); you went from one area to the next by a signpost, a hatch, a
+  ladder or a boat (E: main.js `switchZone`, a jump to the other side's arrival point), or by clicking its box
+  (`goToPlace`, the camera put on it). A train (`followTrain`) and the frigate (`followShip`) carried their cars,
+  bodies and riders across; the jet (walk/flight.js `followZone`) changed zone under it once 1.5 m inside. Each
+  change was `activateZone`: the next zone's simulation built if it was not (a stop of seconds without a
+  prebuilt world), the view's renderers set to its world (the surface meshed again unless kept: render/quality.js
+  keepPlaces), the camera kept in the world (keepView) or placed; the weather settings are the scene's (or the
+  zone's own), its clock the scene's; what you carry, your health and air are the walk's and go with you. Lost on
+  a change: nothing of the zone left (frozen), but what was in flight there (rounds, thrown things) stopped with it.
+
+### What FS changed
+
+The rules are sim/areas.js (tested in test/seamless.test.js), the budget one section of the quality table
+(render/quality.js `areas`, read at run time through `LIVE.areas`):
+
+| Tier | Drawn in full (nearest) | within | Stand-in past | Neighbours run within | at | Memory |
+|---|---|---|---|---|---|---|
+| ultra | 3 | 260 m | 2600 m | 120 m | 8 steps/s | 2400 MB |
+| high | 2 | 180 m | 1800 m | 90 m | 5 steps/s | 1600 MB |
+| medium (the laptop) | 1 | 120 m | 1200 m | 60 m | 2 steps/s | 1000 MB |
+| low | 1 | 60 m | 800 m | — (parked) | — | 700 MB |
+| lowest | 0 | — | 500 m | — | — | 450 MB |
+
+- **Open edges.** The world that runs has `w.beyond` (main.js `areaBeyond`): past its edge, the area beside it, if it
+  is built (ahead in the worker, or kept). The ground there (sim/ground.js `groundAt`, so the walk's floor, the
+  wheels, the people), what is hard there (sim/cars.js `hardIn`) and the walk's edge (walk/walk.js `blocked`) are
+  that area's, in this one's frame; one not built yet is asked for at once and the edge holds until it is. A gap of up
+  to 6 m between two (the isle's places lie a metre or few apart) is bridged: the nearer one's edge carried on
+  (`BRIDGE`).
+- **Crossing.** Every frame after the walk's step (main.js `followBorder`): you on foot, or the car you drive, 5 cm past
+  the border (in a gap: once nearer the other area) cross. The next area becomes the one that runs (`activateZone`,
+  the camera kept where it is in the world); you are moved into its frame (`shiftPoint`: the same place in the world,
+  your heading, your motion, what you carry, your air and health the walk's own); your car with you (`carryCar`: off
+  the list of the area it leaves, its voxels cleared there, onto the next one's with its speed, spin, engine and the
+  people in it; there it has no voxels and is drawn as its shaped body, render/cars.js `carried`, as the city's cars
+  under the world's dynamics are). Its surface as the scenery drew it in full is taken by the view's as it is
+  (render/worldSurface.js `adopt`), and the surface of the area you left is given to the scenery to draw it (no
+  meshing again either way). Back over the border the same. Trains, the frigate and the jet keep their own carrying.
+- **The weather and the time** are the scene's: an outdoor area without weather of its own uses the scene's settings
+  (main.js `settingsOf`), the sky's clock and the weather's drift are the scene's (`drift`), so the light, the wind and
+  the rain go on across the border. Each area's simulation keeps its own clock (`world.time`).
+- **Drawn as if close** (render/scenery.js): the camera's distance to each area's box (level, 0 over it) ranks them; the
+  nearest `full` within `fullNear` are drawn in full (their smooth textured surface, props, trees, torches and doors,
+  the same renderers as where you are), however small on the screen; the size ladder as before beyond that; past
+  `coarseFar` only the stand-in. The full look of the next area is built in the background a few ms a frame while you
+  come up to it.
+- **Near ones run** (main.js `runNeighbours`): a built neighbour within `simNear` steps at `simHz` (one step at a time,
+  one area a frame, never on a frame already over its budget), so its fire, its people and its traffic go on while you
+  look at it; the area you left keeps running at that rate while you are near its border. Farther ones are parked as
+  they were left.
+- **Memory** (main.js `trimAreas`, once a second): the worlds built ahead get 60 % of the tier's `memMB` (sim/prebuild.js
+  `maxBytes`: 600 MB on medium, as before); of the areas left and parked farther than `dropFar`, the farthest are let go
+  while the total is over it: their simulation disposed (built again from the scene if you go back: what happened there
+  is lost), their drawing freed as its world goes (render/scenery.js drops an item whose world changed; its GPU
+  resources through the renderers' own dispose, PLAN3 EA). Indoor places are not areas and are kept as before.
+- `window.fire.areas` (stats: the crossings with their ms, the areas dropped, the neighbours' steps, the bytes held;
+  `list()`, `beyond(x, z)`, `zoneSims`) is for measuring from the console or a test driver.
+
 ## The carrier and its server room
 
 The **carrier**: its flight deck is simulated over 210 × 48 m (a ship of ~250 m drawn round
