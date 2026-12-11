@@ -9,7 +9,7 @@ import { depthAt, dryWay, dryGoal, bankSteer } from '../src/sim/waterShy.js';
 import { MONKEY, canopyOf, spawnTroop, stepMonkeys } from '../src/sim/monkeys.js';
 
 /**
- * Afraid of water (sim/waterShy.js; docs/TODO.md, Animals): a meadow with a river across it
+ * Afraid of water (sim/waterShy.js; PLAN3 BY): a meadow with a river across it
  * (x 28..34, 0.75 m of water over its bed), the animals stepped by themselves.
  */
 const RIVER = [28, 34];

@@ -6,7 +6,7 @@ import { BREEDS } from '../src/models/dog.js';
 import { SPECIES } from '../src/models/animal.js';
 import { QUALITY_PRESETS, QUALITY_LEVELS, LIVE } from '../src/render/quality.js';
 
-// The sculpting tool's phase 3 (docs/TODO.md): grooming of fur and hair. The groom's fields from the
+// The sculpting tool's phase 3 (PLAN3 CM): grooming of fur and hair. The groom's fields from the
 // brushes, saving and loading it with the agent, the level of detail by tier and distance, a breed's
 // default coat, and what the wet does (sim/groom.js).
 

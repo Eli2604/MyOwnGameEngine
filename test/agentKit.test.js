@@ -32,7 +32,7 @@ test('the catalogue: every hand weapon is a primary of the one loadout, with its
   for (const k of Object.keys(HAND_WEAPONS).filter((k) => HAND_WEAPONS[k].throw)) assert.ok(MISSILES[k] || MISSILES.spear, `${k} thrown`);
   assert.ok(MISSILES.bolt && MISSILES.dagger && MISSILES.handAxe);
   assert.ok(NODES.throwBlade && NODES.dualWield, 'the skill tree: throwBlade, dualWield');
-  // the TODO's lists, each choosable
+  // the request's lists (PLAN3 EV), each choosable
   for (const k of ['dagger', 'shortsword', 'gladius', 'longsword', 'twoHander', 'sabre', 'rapier', 'katana', 'wakizashi', 'handAxe', 'battleAxe', 'warAxe', 'spear', 'bannerSpear', 'pike', 'halberd', 'goedendag', 'mace', 'warHammer', 'bow', 'crossbow', 'pistol', 'rifle', 'shotgun']) assert.ok(HAND_WEAPONS[k], k);
   for (const k of ['round', 'kite', 'heater', 'tower', 'buckler', 'riot']) assert.ok(SHIELD_KINDS[k], k);
   for (const k of ['wood', 'hide', 'ironRim', 'steel', 'polycarbonate']) assert.ok(SHIELD_MATS[k], k);

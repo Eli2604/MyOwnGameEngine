@@ -4,7 +4,7 @@ import { groundTop, surfaceAt } from './groundContact.js';
 import { stampStrip, soleSink, MARK_GROUND } from './groundMarks.js';
 
 /**
- * One collision rule for every pair of things that meet (PLAN3 FD; TODO item 47): from the two
+ * One collision rule for every pair of things that meet (PLAN3 FD): from the two
  * materials (sim/materials.js: their mechanics, E, hardness, strength, brittleness, density, loss)
  * and the blow (the closing speed along the normal, the slide along it, or the energy), which of
  * the two breaks and how, which leaves a mark on the other and what mark, and the bounce and the

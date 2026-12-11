@@ -12,7 +12,7 @@ import { dispelAt } from '../src/ai/zoneMagic.js';
 import { ruleOf, magicNodes } from '../src/spellHall/spellRules.js';
 import { SPELL_ORDER } from '../src/walk/walk.js';
 
-// sim/passThrough.js (PLAN3 ER; docs/TODO.md item 23): a doorway of a wall made fluid for a while.
+// sim/passThrough.js (PLAN3 ER): a doorway of a wall made fluid for a while.
 
 /** A flat concrete court (h 0.25) with a wall of `mat` across it at z 10..10+thick, x 2..18, 3 m high. */
 function court(mat = 'brick', thick = 0.5, o = {}) {

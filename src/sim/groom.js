@@ -1,5 +1,5 @@
 /**
- * Grooming of fur and hair (the sculpting tool's phase 3, docs/TODO.md): a man's hair, beard, brows
+ * Grooming of fur and hair (the sculpting tool's phase 3, PLAN3 CM): a man's hair, beard, brows
  * and body hair, a dog's, an animal's coat. Pure JS (no three.js): the Rig's Groom tab
  * (rig/groomPanel.js) drives it, the figures draw it (operator/hairGroom.js for a man's hair,
  * render/furGroom.js for the dogs' and animals' coats), node tests it.

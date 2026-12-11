@@ -1,5 +1,5 @@
 /**
- * Film looks, drawn styles, techniques and lens effects (TODO items 12 and 29, PLAN3 EL), without
+ * Film looks, drawn styles, techniques and lens effects (PLAN3 EL), without
  * three.js: what a look's name stands for, the style passes' modes and their settings, the
  * techniques' sums (a rack focus, a dolly zoom, a speed ramp, a wipe or an iris) and the lens
  * flare's layout. The passes themselves: render/filmStylePass.js, run by render/cinePost.js.

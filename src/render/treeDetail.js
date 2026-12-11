@@ -8,7 +8,7 @@ import { MUSHROOM_MESHES } from './groundCoverMeshes.js';
 import { TREE_DETAIL_SWITCH, TREE_DETAIL_TIERS, treeGrowth, deadWoodGrowth, trunkLine, closeSet, climberSeason, litterSeason, onTrunk } from '../sim/treeDetail.js';
 
 /**
- * What grows on a tree, drawn close up (TODO 33; PLAN3 FJ): the close rung of a tree's ladder
+ * What grows on a tree, drawn close up (PLAN3 FJ): the close rung of a tree's ladder
  * (sim/treeDetail.js; render/quality.js TIER_SECTIONS.treeDetail). Only the nearest `trees` trees and
  * pieces of dead wood within `close` m of the eye have any of it; past that nothing here is drawn or
  * even made. What a tree carries is its own (treeGrowth, by its seed); here it becomes instances in a

@@ -1,5 +1,5 @@
 /**
- * What an agent carries and wears beyond the soldier's loadout (docs/TODO.md item 25; PLAN3 EV): the Rig's Agent tab
+ * What an agent carries and wears beyond the soldier's loadout (PLAN3 EV): the Rig's Agent tab
  * chooses it, it is kept in his kit (ai/loadout.js `kit.gear`, so it goes wherever his kit goes: the agent library,
  * a squad's men, the scene files, the world's man) and his looks (the skin's marks), and it acts in the simulation
  * through the systems that were there: its weight through ai/loadout.js kitMass and mobility, its protection through

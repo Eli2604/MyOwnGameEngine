@@ -1,5 +1,5 @@
 /**
- * The 🤖 Assistant pane (TODO 37; PLAN3 FM), opened from the editor's top bar: ask a model about
+ * The 🤖 Assistant pane (PLAN3 FM), opened from the editor's top bar: ask a model about
  * what is marked in the editor ("rig this", "paint this wall as old brick", "place a forest here")
  * and let it act through the editor's own commands (editor/assistantApi.js), every change previewed
  * (a ghost in the view, what would change) with Apply / Discard, applied as one undo step.

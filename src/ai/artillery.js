@@ -3,7 +3,7 @@ import { ROUND_MASS, roundImpulse, trailRecoil } from '../sim/reaction.js';
 import { simRandom } from '../sim/rng.js';
 
 /**
- * The command's own artillery (PLAN1 §7; docs/TODO.md): the guns of a command post (models/commandPost.js
+ * The command's own artillery (PLAN1 §7): the guns of a command post (models/commandPost.js
  * `artillery`: mortars or howitzers, off the map behind it, `ammo` rounds with them). A fire mission on
  * a point is called from the post itself (callArtillery: the command's screen, a test, a story action)
  * or by one of its teams through the command (ai/fireSupport.js requestSupport 'artillery', picked when

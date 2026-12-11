@@ -1,5 +1,5 @@
 /**
- * A man's body from the inside out, its second layer (the sculpting tool's phase 2, docs/TODO.md):
+ * A man's body from the inside out, its second layer (the sculpting tool's phase 2, PLAN3 CM):
  * the muscle over his bones, the fat over his muscle and the skin over all of it. Kept in his body
  * (sim/body.js `B.layers`), so it travels where the body does: the agent, the squad's men, the
  * world's man, his figure and his anatomy.

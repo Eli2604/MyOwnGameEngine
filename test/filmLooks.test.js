@@ -1,4 +1,4 @@
-// Film looks, drawn styles, techniques and lens effects (TODO items 12 and 29, PLAN3 EL).
+// Film looks, drawn styles, techniques and lens effects (PLAN3 EL).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GRADES, gradeUniforms, applyGrade, hueOf } from '../src/cinema/look.js';

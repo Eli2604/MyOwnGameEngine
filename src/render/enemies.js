@@ -959,7 +959,7 @@ export class EnemyRenderer {
    * in their outfit's colours, walking or standing, until it is.
    */
   /**
-   * A sound of his on his face (PLAN3 ET, docs/TODO.md item 26: the mouth by the voice, audio/voice.js): an event with his
+   * A sound of his on his face (PLAN3 ET: the mouth by the voice, audio/voice.js): an event with his
    * voice (ev.voice, at his face: ev.pos) — a vocal sound (vocalFor: a shout, a scream, pain, a cough…) or a line said
    * ('say', its text) — goes to the figure of the man whose voice it is, nearest the sound, if his face is alive (the
    * ladder's close rung: faceLevel 2). Its length the synthesiser's for that sound (vocalRecipe).

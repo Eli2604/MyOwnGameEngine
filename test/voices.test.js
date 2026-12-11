@@ -1,4 +1,4 @@
-// PLAN3 EN: a voice of his or her own (audio/voice.js; TODO 17)
+// PLAN3 EN: a voice of his or her own (audio/voice.js)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeVoice, voiceFromBody, resolveVoice, voiceParams, renderVocal, VOCALS, vocalLod, VocalCache, speechFor, voiceSex, voiceOf, vocalState, setPlayerVoice, playerVoice, vocalFor, speechVolumeAt } from '../src/audio/voice.js';

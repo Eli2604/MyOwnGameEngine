@@ -1,5 +1,5 @@
 /**
- * The AI assistant's tools (TODO 37; PLAN3 FM): one table of what a model may ask of the editor,
+ * The AI assistant's tools (PLAN3 FM): one table of what a model may ask of the editor,
  * as data only (no three.js, no DOM), so that the page (editor/assistantApi.js: their
  * implementations, through the editor's own commands and undo), the Ollama pane
  * (editor/assistantPane.js, editor/assistantOllama.js) and the MCP bridge (scripts/mcp-server.mjs)
@@ -18,12 +18,12 @@
  * them: getScene, getSelection); left out, the tools that take one use the selected object.
  * Positions are metres in the world (x east, z south, y up), as the scene file has them.
  *
- * The scene's annotations (TODO 43; PLAN3 FN; editor/annotations.js): listAnnotations and
+ * The scene's annotations (PLAN3 FN; editor/annotations.js): listAnnotations and
  * getAnnotation read them with what they point at; addAnnotation, replyToAnnotation and
  * resolveAnnotation are edits (previewed, applied as one undo step, the world not rebuilt), the
  * assistant's notes authored 'assistant'.
  *
- * Room left for TODO 49 (models made from text or photos: 'edit' tools on the model library,
+ * Room left for FEAT-4, was TODO 49 (docs/plans/features-plan.md; models made from text or photos: 'edit' tools on the model library,
  * reviewed step by step as previews are).
  */
 

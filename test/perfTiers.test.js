@@ -4,7 +4,7 @@ import { shadowUpdate } from '../src/render/view.js';
 import { crewEvery, CREW_ANIM } from '../src/render/frigateCrew.js';
 import { QUALITY_PRESETS, QUALITY_LEVELS } from '../src/render/quality.js';
 
-// The frame's cuts for the laptop at medium (docs/TODO.md Performance, PLAN3 phase CF): the sun's
+// The frame's cuts for the laptop at medium (PLAN3 phase CF; docs/plans/engine-plan.md ENG-5): the sun's
 // shadow drawn every other frame below high, the crew's full figures posed less often further off.
 
 test('the sun\'s shadow: every frame on high and ultra, every other below, at once on a refit', () => {

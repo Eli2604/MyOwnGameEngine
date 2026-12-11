@@ -1,5 +1,5 @@
 /**
- * What grows on the tree it stands by (TODO 33; PLAN3 FJ): a marker with no voxels of its own, put at
+ * What grows on the tree it stands by (PLAN3 FJ): a marker with no voxels of its own, put at
  * a tree's foot (within 1.5 m), that says what that tree carries close up in place of what its own
  * seed would give it (sim/treeDetail.js treeGrowth): ivy or a creeper up its trunk, bracket fungi,
  * moss, lichen, mistletoe, resin, a wasp nest, an ants' trail, beetles. -1 leaves a thing to the

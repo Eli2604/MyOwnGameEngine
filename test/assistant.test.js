@@ -7,7 +7,7 @@ import { installFakeDom } from './fakeDom.js';
 import { TOOLS, TOOL_NAMES, mcpTools, ollamaTools, checkArgs, helpTopics } from '../src/editor/assistantTools.js';
 import { chatLoop, ollamaModels, localBase, resultText } from '../src/editor/assistantOllama.js';
 
-// The AI assistant (TODO 37; PLAN3 FM): its tool table (src/editor/assistantTools.js), done in the
+// The AI assistant (PLAN3 FM): its tool table (src/editor/assistantTools.js), done in the
 // page through the editor's own commands and undo (src/editor/assistantApi.js), the Ollama tool loop
 // (src/editor/assistantOllama.js) and the MCP bridge over stdio (scripts/mcp-server.mjs).
 

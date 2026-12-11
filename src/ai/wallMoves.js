@@ -1,5 +1,5 @@
 /**
- * Parkour wall moves (PLAN3 FB; TODO item 46), beside the vaults and climbs of ai/parkour.js (its
+ * Parkour wall moves (PLAN3 FB), beside the vaults and climbs of ai/parkour.js (its
  * probes and its curve, `surface`, `clear`, `mono`): pure logic, no three.js. The runners of a
  * course (sim/wallMoves.js, models/wallRunner.js) and the player's Space at a run (walk/walk.js) use
  * the same plan, the same path and the same odds; operator/rig.js has a clip for each.

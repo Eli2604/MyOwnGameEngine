@@ -1,5 +1,5 @@
 /**
- * Martial arts (PLAN3 FB; TODO item 34): the tricking kicks, capoeira and kung fu as moves of the
+ * Martial arts (PLAN3 FB): the tricking kicks, capoeira and kung fu as moves of the
  * one close-combat table (ai/closeCombat.js CLOSE spreads MARTIAL in: the same odds, counters,
  * landing and anatomy as PLAN3 ES's disarms and takedowns). Pure data and the picking of them; no
  * three.js, no import of ai/closeCombat.js (it imports this).

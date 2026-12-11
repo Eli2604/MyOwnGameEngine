@@ -1,4 +1,4 @@
-// The swash (docs/TODO.md, dunes 2026-12-02): the breaking wave, its run-up and its backwash one
+// The swash (PLAN3 DL, dunes 2026-12-02): the breaking wave, its run-up and its backwash one
 // surface; the same wave's phase on the sea and on the sand; the water drawing back, the sand drying.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

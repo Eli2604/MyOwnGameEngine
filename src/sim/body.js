@@ -1,6 +1,6 @@
 /**
  * A man's body from the inside out, its first layer: the skeleton's proportions (the sculpting tool's
- * phase 1, docs/TODO.md). Each bone's length and width as a factor of the average man's (1: his),
+ * phase 1, PLAN3 CM). Each bone's length and width as a factor of the average man's (1: his),
  * kept with the agent (ai/agents.js `body`), carried into scenes and Play (models/squad.js men,
  * the sim's man `e.body`).
  *

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The engine's MCP server (TODO 37; PLAN3 FM): the editor's tools and resources for any MCP client
+ * The engine's MCP server (PLAN3 FM): the editor's tools and resources for any MCP client
  * (Claude Code, Claude Desktop, an Ollama-based MCP client…), done by the editor page that is open.
  * No dependencies: MCP is JSON-RPC 2.0, here over stdio (newline-delimited JSON).
  *

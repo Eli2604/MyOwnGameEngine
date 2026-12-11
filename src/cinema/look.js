@@ -81,7 +81,7 @@ export const GRADES = {
   'Day for night': { gain: [0.45, 0.6, 0.95], gamma: [1.25, 1.2, 1.0], sat: 0.55, exposure: -1.2 },
   'Night vision': { nightVision: 1, exposure: 1.5 },
   Thermal: { thermal: 1, contrast: 1.1 },
-  // film stocks and processes (TODO item 12, PLAN3 EL): a channel mixer (mixer: rows r, g, b of the
+  // film stocks and processes (PLAN3 EL): a channel mixer (mixer: rows r, g, b of the
   // colour in), a duotone over the black and white (duo: [shadow, highlight] colours), one hue kept
   // in a black-and-white picture (keep: { hue 0..1, width, amount })
   Kodachrome: { lift: [-0.015, -0.01, 0], gain: [1.08, 1.0, 0.94], sat: 1.3, contrast: 1.18, mixer: [1.06, -0.04, -0.02, -0.02, 1.03, -0.01, -0.01, -0.05, 1.06] },

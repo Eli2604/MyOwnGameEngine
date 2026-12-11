@@ -8,7 +8,7 @@ import { simRandom } from './rng.js';
 import { MAT } from './materials.js';
 
 /**
- * Water with weight and force (PLAN3 FL; docs/TODO.md item 31): the water of the voxel world carries
+ * Water with weight and force (PLAN3 FL): the water of the voxel world carries
  * its mass and its momentum into the mechanics, through the one water (sim/waterBody.js), the one
  * current (sim/stirrers.js waterStirAt: the rivers', the whirlpools' and the shallow-water sheet's own
  * velocity, sim/runoff.js) and the one rigid-body world (physics/simPhysics.js, the furniture's bodies).

@@ -3,7 +3,7 @@ import { MAT_GLOBAL } from './materials.js';
 import { barkOf, barkWeather, TREE_DETAIL_TIERS, TREE_DETAIL_SWITCH } from '../sim/treeDetail.js';
 
 /**
- * The bark close up, in the trees' own material (render/trees.js barkMaterial; TODO 33, PLAN3 FJ): the
+ * The bark close up, in the trees' own material (render/trees.js barkMaterial; PLAN3 FJ): the
  * mid rung of a tree's ladder (sim/treeDetail.js). Past `bark` m (render/quality.js
  * TIER_SECTIONS.treeDetail) the chunk is skipped whole: the bark as it always was, at its old cost.
  * Within it, fading in over the outer third (no step to see), each kind gets its own bark over the

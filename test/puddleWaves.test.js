@@ -1,4 +1,4 @@
-// The rain's ripples on a puddle (docs/TODO.md, rainYard 2026-12-02): they run out, reflect off the
+// The rain's ripples on a puddle (PLAN3 DL, rainYard 2026-12-02): they run out, reflect off the
 // puddle's edge and die out in its shallows, not cut off at the edge or running on past it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

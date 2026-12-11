@@ -4,7 +4,7 @@ import { FISH_LOOKS, fishGeometry, fishSection, fishLightAt, fishSeenColour, fis
 import { FISH_TIERS } from '../src/render/seaLife.js';
 
 /**
- * The fishes' look (render/fishLook.js; docs/TODO.md, Animals): each species its own shape and
+ * The fishes' look (render/fishLook.js; PLAN3 BY): each species its own shape and
  * skin (no more blue blobs), eyes, fins, a silver flank that mirrors the water's light, and the
  * sea's light on it by the depth.
  */

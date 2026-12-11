@@ -2,7 +2,7 @@ import { waterAtFeet } from './wading.js';
 import { simRandom } from './rng.js';
 
 /**
- * Afraid of water (docs/TODO.md, Animals): apes, monkeys and other water-shy animals keep off
+ * Afraid of water (PLAN3 BY): apes, monkeys and other water-shy animals keep off
  * water deeper than a paddle. A species says so with `waterShy`: the deepest water (m) it will
  * set a foot in (a gorilla wades to its shins, a cat not past its paws). What swims keeps doing
  * so (no field: a dog to its own depth, sim/dogs.js; deer, horses, elephants).

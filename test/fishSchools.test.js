@@ -7,7 +7,7 @@ import { emitSound } from '../src/ai/perception.js';
 import { SEA_SPECIES } from '../src/models/seaLife.js';
 
 /**
- * Schools of fish as boids (sim/fishSchool.js; docs/TODO.md, Animals): on a reef coast's deep
+ * Schools of fish as boids (sim/fishSchool.js; PLAN3 BY): on a reef coast's deep
  * water (models/seaLife.js reefCoast), the sea life alone stepped with the world's clock.
  */
 function reef(params = {}) {
