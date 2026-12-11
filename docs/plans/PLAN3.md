@@ -538,7 +538,7 @@ perch; a long leg planned again), sim/dogs.js (the dog ranging ahead of the poin
 editor/patrolPanel.js (Hold till, Halt; boats' routes). test/riverPatrols.test.js.
 Open: the great forest's step (~180 ms) and its opening camera inside a
 tree crown; the riverPatrol camera facing away from the camp; the camp fire's smoke a large white
-cloud over the tents. Listed in [Performance and rendering: known limits](../engine/performance-and-rendering.md#step-and-frame-times) and [docs/TODO.md](../TODO.md#known-problems).
+cloud over the tents. Listed in [Performance and rendering: known limits](../engine/performance-and-rendering.md#step-and-frame-times) and [the engine plan](engine-plan.md#performance-and-culling).
 
 - **Day trips**: Alpha with its dog on the north bank at 08:00, Bravo on the south at 08:15, each
   in file, halting at its turn till 15:30, back at the camp by evening.
@@ -741,7 +741,7 @@ colossus, in the village bay and the camp island's waters. test/dolphins.test.js
 [Dolphins and whales](../engine/walk-through-and-creatures.md#dolphins-and-whales). Open: a dolphin
 can stray ~55 m from its pod (the pod test fails now and then); the dolphins and the whale, and the
 reef's GPU frame time, still to be looked at in a real browser
-([docs/TODO.md](../TODO.md#verification)).
+([ENG-24](engine-plan.md#tests-and-verification)).
 
 - **Dolphins**: a pod of 3–8 swimming by fluke beats, up to breathe, leaping and in head first.
 - **The humpback**: tall blows, the fluke up as it sounds, a breach that crashes down.
@@ -1067,7 +1067,7 @@ animation editor*).
 - **✏️ Edit on a clip**, the figure live beside it; saved for him or for his archetype; played so in
   the world. Under 1 ms a frame for a figure (the test's bound).
 - What's left: motion-captured clips; full-body IK on uneven ground
-  ([docs/TODO.md](../TODO.md#later)).
+  ([AAA-23](AAA-plan.md#8-backlog-absorbed-from-the-todo)).
 
 ## Phase BH — custom animations in the skill tree
 
@@ -2161,7 +2161,7 @@ their own, subscreens staying on a module switch.
     before: the rule is applied to the Rig; the dragon's, phoenix's, helicopter's and vehicles' acts
     and hit parts are still one section each (not split into Acts and Hit parts); the Rig's old
     standalone page (rig.html, without the editor's layout) keeps its old side panel.
-  - Mouse-wheel zoom in sculpt mode: to see in the browser ([docs/TODO.md](../TODO.md#verification)).
+  - Mouse-wheel zoom in sculpt mode: to see in the browser ([ENG-24](engine-plan.md#tests-and-verification)).
 
 ## Phase CL — editing any animation in the Rig; parkour against its obstacles
 
@@ -7469,7 +7469,7 @@ brush's `FORESTS`), the agents' library (ai/agents.js `normalizeAgent`), the cli
   how to connect it; "Confirm each change" makes a client's `apply: true` wait for the user's Apply. Resources:
   engine://scene, engine://selection, engine://film-script (from the page), engine://help and
   engine://help/{topic} (help.html, read by the bridge).
-- **Room for** TODO 43 (annotations read as context: a `read` and an `edit` tool on the scene's notes) and TODO 49
+- **Room for** TODO 43 (annotations read as context: a `read` and an `edit` tool on the scene's notes) and TODO 49 (now [FEAT-4](features-plan.md#open-requests))
   (models from text or photos: `edit` tools on the model library, each step a preview to review).
 
 **Browser** (headless Chrome, `?scenario=windowEntry&mode=edit`): the editor loads with 🤖 Assistant; the pane says
@@ -7550,8 +7550,8 @@ drops (12 a kg): coarse at the edges of the stream.
 
 ## Phase FN — Annotations: notes in the world, for the user and the assistant
 
-(Branch `annotations`; docs/TODO.md "Next" item 43. The design: [assistant-architecture.md](../engine/assistant-architecture.md#spatial-annotations-todo-43-plan3-fn-built-in-the-engine);
-the API: [editor-and-tools.md "Annotations"](../engine/editor-and-tools.md#annotations--note-todo-43-plan3-fn).)
+(Branch `annotations`; docs/TODO.md "Next" item 43. The design: [assistant-architecture.md](../engine/assistant-architecture.md#spatial-annotations-plan3-fn-built-in-the-engine);
+the API: [editor-and-tools.md "Annotations"](../engine/editor-and-tools.md#annotations--note-plan3-fn).)
 
 Notes placed in the world and the editor — pinned to an object, a place on the ground, a part of a rig, a moment
 of a clip or the film — with a short text and, if wanted, a sketch, kept with the scene; the assistant (FM) reads
@@ -7849,7 +7849,7 @@ hair, garments, the world, per area).
 
 ## Phase FS — Areas side by side: walked and driven across, the one next door drawn as if close
 
-(Branch `seamless`; docs/TODO.md Next 52, "Later: larger worlds streamed in seamlessly"; docs/engine/world-and-places.md
+(Branch `seamless`; docs/TODO.md Next 52 (now [ENG-13](engine-plan.md#seamless-areas-and-streaming)), "Later: larger worlds streamed in seamlessly"; docs/engine/world-and-places.md
 "Areas side by side".)
 
 A world of places (the Port city, the Fantasy world's isle, the lake house and its neighbours) was a set of zones you
@@ -7916,7 +7916,7 @@ tier table); test/scenery.test.js (the size ladder with the tier's distance kept
 
 ## Phase FU — Areas side by side, finished: the crossing made ahead, the neighbour's life, what flies over, the city's kerb
 
-(Branch `seamless2`; docs/TODO.md Next 52; docs/engine/world-and-places.md "Areas side by side"; performance-and-rendering.md
+(Branch `seamless2`; docs/TODO.md Next 52 (now [ENG-13](engine-plan.md#seamless-areas-and-streaming)); docs/engine/world-and-places.md "Areas side by side"; performance-and-rendering.md
 "Areas side by side". The user: "finish the seamless areas".)
 
 FS left the crossing at 150–215 ms of work and 330–530 ms worst frames, a neighbour's full surface at ~2.5 chunks a second,
@@ -8173,12 +8173,35 @@ two-cascade SunLight (A12) on WebGL; the extra shader programs' compile time at 
 **At merge**: package.json and package-lock.json changed (three 0.187.0, `--save-exact`): run `npm install` in the main
 repo once.
 
+## Phase FX — TODO split into three plans (`todoPlans`)
+
+(Branch `todoPlans`, docs only; the user's decision of 2026-12-11.) docs/TODO.md (386 lines mixing open requests, long
+struck-through entries for finished work, known problems and the long-term list) is split into three plans and a
+one-page index:
+
+- [the AAA plan](AAA-plan.md) (the look) keeps its roadmap A0–A15 and decisions D1–D12 and gains
+  [section 8](AAA-plan.md#8-backlog-absorbed-from-the-todo), the look notes and look bugs as AAA-1 … AAA-24, each
+  mapped to a roadmap step;
+- [the engine plan](engine-plan.md) (how it runs) is new: ENG-1 … ENG-25 (the "one engine" leftovers, performance and
+  culling, seamless areas — the old item 52 and FU's left — the solvers, the renderer path, saves, stability, the
+  tooling);
+- [the features plan](features-plan.md) (what you can do) is new: FEAT-1 … FEAT-52 (the open requests 39, 49, 51, 53,
+  the MCP and editor gaps with FT's left, FW's library files as a placeholder, showcases, behaviour, the known bugs).
+
+Each item: a stable ID with its old number in brackets, a status, a priority (P1–P3, first guesses for the user) and a
+size (S/M/L). The struck-through entries were not copied: each named a phase that is here (checked by grep: every phase
+the old list cites has its heading in this file). What finished entries still listed as left was carried into the
+plans. [docs/TODO.md](../TODO.md) is now the index (the plans, the naming, a "New requests (not yet sorted)" section);
+the list before the split is in git at 9f1b188c. The links to it and to its numbered items across the docs, src and
+test comments now point at the plan items or the PLAN3 phases; this file's older mentions of "docs/TODO.md item n" are
+left as the record of where a phase came from.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`), FH (body design: `bodyDesign`), FI (culling, second pass: `culling2`), FK (feathers: `feathers`), FL (water with weight and force: `waterForce`), FO (the round-5 look problems: `backlogLook`), FP (the backlog verified: `backlogVerify`), FQ (feathers like the fur: `featherFur`), FR (the MCP test drive and teaser: `mcpShowcase`), FS (seamless areas: `seamless`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.), FG (sails on the line solver: `sails`), FJ (trees in detail: `treeDetail`), FM (the MCP assistant: `mcpAssistant`), FN (annotations: `annotations`), FU (seamless areas finished: `seamless2`), FT (the missing MCP tools and script CRUD: `mcpTools`), FV (three.js r187: `threeUpgrade`)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`), FH (body design: `bodyDesign`), FI (culling, second pass: `culling2`), FK (feathers: `feathers`), FL (water with weight and force: `waterForce`), FO (the round-5 look problems: `backlogLook`), FP (the backlog verified: `backlogVerify`), FQ (feathers like the fur: `featherFur`), FR (the MCP test drive and teaser: `mcpShowcase`), FS (seamless areas: `seamless`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.), FG (sails on the line solver: `sails`), FJ (trees in detail: `treeDetail`), FM (the MCP assistant: `mcpAssistant`), FN (annotations: `annotations`), FU (seamless areas finished: `seamless2`), FT (the missing MCP tools and script CRUD: `mcpTools`), FV (three.js r187: `threeUpgrade`), FX (the TODO split into three plans: `todoPlans`)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
 testing agent and a documentation agent. N builds on the species of M; O works on any vegetation, but is best seen in M's
 rainforest. Each phase ends with the engine docs ([docs/engine](../engine/README.md)),
-[docs/TODO.md](../TODO.md), the showcase page updated, and the node tests green.
+the three plans (indexed by [docs/TODO.md](../TODO.md)), the showcase page updated, and the node tests green.
