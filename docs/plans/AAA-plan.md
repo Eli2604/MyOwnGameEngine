@@ -4,7 +4,7 @@ Written 2026-12-11 (branch `aaaPlan`) in answer to the user's question: *"make a
 what source information or opensource tools do you need to be able to make it AAA?"*
 
 **How to read it.** Each area gives the gap today (with its evidence: a screenshot in
-[docs/showcase/shots](../showcase/shots/), a PLAN3 phase verdict, a [TODO](../TODO.md) line), the target (what AAA
+[docs/showcase/shots](../showcase/shots/), a PLAN3 phase verdict, a line of the old [TODO](../TODO.md), now in section 8), the target (what AAA
 means there, against a named game or reference), the sources and tools that would close it (licence checked
 2026-12-11 on the licence page or LICENSE file itself; "secondary" where the site refused automated reads), what we
 build ourselves, the cost by tier, and a priority. The ordered roadmap, the decisions the user needs to make and a
@@ -36,7 +36,7 @@ WebGPU/TSL renderer only). Free, open data closes most of (1); our own work, gui
 **Gap.** [04-groom-01-face.jpg](../showcase/shots/04-groom-01-face.jpg),
 [04-groom-03-garments.jpg](../showcase/shots/04-groom-03-garments.jpg): the face sliders on the base head read as a
 caricature at a close-up (eyes too large and staring, a hard nasolabial line, a long woman's head); no scanned or
-high-frequency base, no detail normal per region (TODO "The MCP test drive's look, against photoreal"). The far face
+high-frequency base, no detail normal per region (the old TODO "The MCP test drive's look, against photoreal": AAA-1). The far face
 is the low sculpt's painted one, no baked texture of his own face; the tongue has no shapes of its own (PLAN3 ET
 *Left*). No tool for the face's own brushes (FR gaps). Lips by sound, wrinkles, beards (BV) are approximations.
 
@@ -114,7 +114,7 @@ half resolution on the laptop (estimates; Jimenez reports ~0.5 ms at 720p on 201
 
 ### 1.3 People: hair, beards, eyebrows, body hair
 
-**Gap.** TODO: short hair and the shells read as square tiles at a close-up (the 1.2 cm groom cells,
+**Gap.** TODO (now AAA-3): short hair and the shells read as square tiles at a close-up (the 1.2 cm groom cells,
 [04-groom-01-face.jpg](../showcase/shots/04-groom-01-face.jpg): the hairline is a noisy fringe of dots); body hair
 at 0.08 reads as a pelt; a long-haired groom's cards hang over the face (ET). The strands' budget is the close
 rung's.
@@ -235,7 +235,7 @@ outdoor scene).
 
 ### 1.8 Terrain and ground
 
-**Gap.** TODO: *the terrain's edge a cliff into the base plane*; [01-terrain-b.jpg](../showcase/shots/01-terrain-b.jpg)
+**Gap.** TODO (now AAA-7): *the terrain's edge a cliff into the base plane*; [01-terrain-b.jpg](../showcase/shots/01-terrain-b.jpg)
 the paths flat dark textures with hard edges, the horizon a flat plane; CW/CX: the looks not judged, browser
 captures dark.
 
@@ -255,7 +255,7 @@ LOD, faded into aerial perspective), height-blended layers with the scans' heigh
 
 ### 1.9 Water
 
-**Gap.** TODO: *the pond's water a flat grey disc at dusk*; ER *Left*: no refraction of what is behind; CX: one
+**Gap.** TODO (now AAA-6): *the pond's water a flat grey disc at dusk*; ER *Left*: no refraction of what is behind; CX: one
 shore wave of the peak period.
 
 **Target.** Small water: depth-tinted absorption, refraction, Fresnel reflection of the sky and the banks, ripples
@@ -294,7 +294,7 @@ glTF pipeline (A1). **Priority: 7** (M).
 **Gap.** [07-team-at-the-house.jpg](../showcase/shots/07-team-at-the-house.jpg): the team in the house's shade is
 near-black, the shaded side of the wall the same colour as the lit one only darker (no sky or bounce fill), the
 interior (windows) gets the same light as outside; the Rig's stage until FR was a flat gradient, now a grey studio
-with no environment map for a portrait. TODO "Later": global illumination, reflections.
+with no environment map for a portrait. The old TODO "Later": global illumination, reflections (AAA-24).
 
 **Target.** Indirect light: sky fill in shade, coloured bounce from the ground and walls, rooms darker than outside,
 light leaking through doors; a portrait studio with soft key, fill and rim lights and an HDRI. Reference: any UE5
@@ -367,8 +367,8 @@ shadows and lets the laptop render at lower scale; everything thin looks better)
 
 ### 1.15 Animation: mocap, blending, IK, facial
 
-**Gap.** TODO "Later": motion-captured clips and smooth blending; procedural clips today; BV: lips by sound,
-wrinkles approximated; TODO 39 (mocap from video, MediaPipe) not built.
+**Gap.** The old TODO "Later" (AAA-23): motion-captured clips and smooth blending; procedural clips today; BV: lips by sound,
+wrinkles approximated; FEAT-3 (was TODO 39: mocap from video, MediaPipe) not built.
 
 **Target.** Locomotion from mocap with motion matching (For Honor, The Last of Us Part II), foot locking and
 full-body IK on uneven ground, a FACS face driven by clips, the voice and a webcam.
@@ -388,7 +388,7 @@ full-body IK on uneven ground, a FACS face driven by clips, the voice and a webc
   only, decision D6.
 - IK: three's CCDIKSolver (MIT, in r169); our own (operator/rig.js `setIKPose`, render/riderIK.js).
 
-**What we build.** A BVH importer and retargeter (TODO 39's retargeting is the same step) into the clip library;
+**What we build.** A BVH importer and retargeter (FEAT-3's retargeting, was TODO 39, is the same step) into the clip library;
 a motion-matching database over the retargeted 100STYLE/CMU clips (features: foot positions, hip velocity,
 trajectory) for the player and the close agents (the far ones keep clips); foot locking; MediaPipe face capture in the
 Rig. **Cost.** Matching search ~0.1 ms an agent every few frames (KD-tree or brute force over ~100 k frames).
@@ -508,12 +508,12 @@ before push). The look bench (A0) is re-shot at the end of each phase.
 | A7 | **Hair cards from the groom** | L | A2 | Cards generated from guide strands, a strand-atlas bake, two-lobe shading, self-shadow, alpha-to-coverage + TAA; brows, lashes; strands on ultra | 04-groom-01 |
 | A8 | **KTX2 and the model pipeline** | M | A1 | KTX2 (Basis) for the material library, 2K on high/ultra, gltfpack/meshopt models, CC0 Poly Haven props imported with full PBR | load times, CT's gap |
 | A9 | **Grass and crowns** | L | A8 | Grass clumps with colour variety; crowns from branch graphs, leaf atlases from CC0 scans; octahedral impostors | 01-, 02-, 07- |
-| A10 | **Mocap and motion matching** | L | — | BVH import + retarget (shared with TODO 39), 100STYLE (credited) and CMU clips baked in, motion matching for the player and the close agents, foot locking; MediaPipe face capture in the Rig | "Later: animation" |
+| A10 | **Mocap and motion matching** | L | — | BVH import + retarget (shared with FEAT-3, was TODO 39), 100STYLE (credited) and CMU clips baked in, motion matching for the player and the close agents, foot locking; MediaPipe face capture in the Rig | "Later: animation" |
 | A11 | **Terrain to the horizon; water** | M | A4 | Far-land ring, height-blended layers, POM on paths; one small-water shader (refraction, absorption, ripples) | the pond, the cliff edge |
 | A12 | **Shadows** | M | A2 | Cascades with DK's steadiness, PCSS near, screen-space contact shadows; hair and feather shadow pools | teaser-p05's feet |
 | A13 | **Sky with aerial perspective; buildings' trim and windows** | M | A4 | Hillaire LUT sky ported, aerial perspective on all materials; eaves, sills, frames by rule; interior-mapped windows with the probe | 02-house-play |
 | A14 | **Feathers and fur as coats** | M | A7 | FQ's next step (feather coat by tract, layer occlusion), dogs on the card system | FQ's verdict |
-| A15 | **WebGPU/TSL materials** | XL | A1, all above | The materials as TSL nodes on WebGPURenderer (WebGL2 backend kept), three's SSGI/SSR/TRAA nodes, LightProbeGrid, FFT ocean in compute (web-ocean, MIT, as reference); with "Later: grid solvers on WebGPU" | §2 |
+| A15 | **WebGPU/TSL materials** | XL | A1, all above | The materials as TSL nodes on WebGPURenderer (WebGL2 backend kept), three's SSGI/SSR/TRAA nodes, LightProbeGrid, FFT ocean in compute (web-ocean, MIT, as reference); with the grid solvers on WebGPU ([ENG-15](engine-plan.md#solvers-and-physics-cores)) | §2 |
 
 Pairs that can run together (different domains): A1 ‖ A3; A2 ‖ A5; A4 ‖ A10; A6 ‖ A8; A7 ‖ A9; A11 ‖ A12; A13 ‖ A14.
 
@@ -603,7 +603,7 @@ the terms come from quotes of the official page).
 | Draco | mesh compression | Apache-2.0 | yes | notice | WASM | optional |
 | glTF-Transform | glTF pipeline | MIT | yes | notice | Node, offline | proposed |
 | Rhubarb Lip Sync | visemes | MIT | yes | notice | offline CLI | proposed |
-| MediaPipe Face/Pose Landmarker | capture | Apache-2.0 (code and models) | yes | notice | browser WASM | proposed (chosen for TODO 39) |
+| MediaPipe Face/Pose Landmarker | capture | Apache-2.0 (code and models) | yes | notice | browser WASM | proposed (chosen for FEAT-3, was TODO 39) |
 | wawa-lipsync | live visemes | MIT | yes | notice | browser | optional |
 | Motion-Matching (Holden) | motion matching | MIT | yes | notice | port | proposed |
 | Audio2Face-3D | audio → face | SDK MIT; **weights NVIDIA Open Model License**; Audio2Emotion restricted | check | — | offline, NVIDIA | optional (D6) |
@@ -656,3 +656,126 @@ the terms come from quotes of the official page).
 - Clavet, *Motion Matching* (GDC 2016); Holden et al., *Learned Motion Matching* (SIGGRAPH 2020).
 - Epic's MetaHuman and Unreal "Digital Humans" documentation, Unity's *The Heretic* / *Enemies* digital-human
   write-ups: references for skin, eyes and hair set-ups (not their assets).
+
+---
+
+## 8. Backlog absorbed from the TODO
+
+Added 2026-12-11 (branch `todoPlans`, PLAN3 FX) when [docs/TODO.md](../TODO.md) was split into three plans: every
+look note of the old list (the "not AAA" verdicts, the look bugs, the old "Later" rendering line) is here, mapped to
+the roadmap step (section 4) that closes it, or "no step yet". The roadmap A0–A15 and the decisions D1–D12 above are
+unchanged. How the engine runs is in the [engine plan](engine-plan.md); what you can do and the behaviour bugs, in the
+[features plan](features-plan.md).
+
+**How an item reads.** `AAA-n` is its stable ID; "(was TODO 32)" its number in the old list (the list before the split
+is in git at 9f1b188c, docs/TODO.md). Then its **status** (open, in progress, done — with its PLAN3 phase), its
+**priority** (P1 next, P2 soon, P3 later), its **size** (S/M/L as in section 4) and its **step**. **The priorities are
+first guesses** from the old list's wording and order (and section 4's top ten), for the user to adjust.
+
+Counts: 24 items — all open; P1 5, P2 13, P3 6.
+
+### People
+
+The MCP test drive's look, against photoreal ([FR](PLAN3.md#phase-fr--the-mcp-test-drive-a-scene-a-person-and-a-team-built-by-an-ai-client-and-their-teaser);
+the screenshots of [docs/showcase/rescue-team-script.md](../showcase/rescue-team-script.md)), is AAA-1 to AAA-8.
+
+- **AAA-1** · open · P1 · L · A5, A6 — **Faces**: the face sliders on the base head read as a caricature at a close-up
+  (large eyes, a hard nasolabial line, a long woman's head); no scanned or high-frequency base, no detail normal map per
+  region (1.1).
+- **AAA-2** · open · P1 · M · A6 — **Skin**: plastic-smooth at the close rung in the Rig's studio (the pores and the
+  subsurface do not show); a soft line across the upper chest where the bare body's layers meet (1.2).
+- **AAA-3** · open · P1 · L · A7 — **Hair**: short hair and the shells read as square tiles at a close-up (the 1.2 cm
+  groom cells); body hair at a density of 0.08 reads as a pelt (1.3).
+- **AAA-4** · open · P1 · M · A3 — **Garments**: the patterns' cloth reads as smooth coloured plastic (no weave, no
+  seams or stitching, few folds); the boots' shell did not show in the Rig (1.5).
+- **AAA-5** · open · P2 · S · A0 (bench), A4 — **The Rig's stage**: a saturated blue gradient over a flat sand floor, no
+  environment for a portrait (1.11).
+- **AAA-9** · open · P1 · M · A3 — **Cloth through the body** (CM, sculpting phase 4): an obese chest pokes through the
+  shirt where it meets the arm; small slits at the shoulder seams and armpits — seen 2026-12-10 in `faceGallery`'s
+  close rung (FP `F-fg-face0.png`) as large ragged holes under both arms and at the neckline of the home shirts, the
+  skin through them (1.5).
+- **AAA-10** · open · P2 · M · A7, A12, A14 — **Hair and fur** (CM, sculpting phase 3): long hair reads as flat stringy
+  cards and pokes through helmets and hats; short hair, stubble and brows are heavy close up; a groomed dog's coat looks
+  patchy with shaggy pale leg columns; the wet highlight can glare on a beard; the hair casts no shadow; hoofed beasts,
+  the fox, apes and monkeys have no groom of their own (1.3, 1.6).
+- **AAA-19** (was TODO 50's left) · open · P3 · M · no step yet (1.4) — **Bodies, the parade's**
+  ([FH](PLAN3.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle),
+  `bodyParade`): the far crowd has one silhouette for every build; the muscle view is the skin drawn as muscle over his
+  lean bake, not modelled muscles; the skinny neck and the woman's neck seam (not looked at since the sculpt fix).
+- **AAA-20** (was TODO 26, 41, 42's left) · open · P2 · M · A5, A6, A7 — **Faces that live, further; the face gallery**
+  ([ET](PLAN3.md#phase-et--one-ladder-for-a-human-faces-that-live-goosebumps-the-first-person-hands)): the tongue's own
+  shapes (the visemes move the jaw and lips, the tongue lies on the mouth's floor); sweat beads (the body weather's
+  sheen only); the ears' and nose's size are the face sculpt's (DB); the far face is the low sculpt's painted one (no
+  baked texture of his own face); small kit beyond jewellery (buckles, a watch) not yet meshes of their own;
+  goosebumps' fine body hairs drawn as hairs. `faceGallery`'s close rung (FP): the three nearest sitters stand 0.65 m
+  apart and rub their hands in front of them in the cold, their forearms through the neighbour's body
+  (`F-fg-default.png`); their shirts: AAA-9.
+- **AAA-22** · open · P3 · S · no step yet (1.4) — **Your hands in first person**: the gloves read as smooth coyote
+  mitts rather than fingered hands at the aimed pistol's distance (FO); CV listed the first-person arms as blocks and
+  the reload a tip of the gun (the hands, sleeves and rifle sculpted since, ET: check what is left).
+- **AAA-23** · open · P2 · L · A10 — **Animation** (old "Later"): motion-captured clips and smooth blending; full-body
+  IK on uneven ground (done: a driver's hands on the wheel, operator/rig.js `wheelHands`; the crew's hands and feet on
+  ropes, bars, rungs and footropes, `setIKPose`; a rider's hips, grips and pegs, render/riderIK.js); facial animation
+  beyond the rig (BV). Motion capture from video: [FEAT-3](features-plan.md#open-requests).
+
+### Animals and plants
+
+- **AAA-11** (was TODO 32's left) · open · P3 · M · A14 — **Feathers**
+  ([FQ](PLAN3.md#phase-fq--the-feathers-modelled-as-the-fur-is-barbs-shells-light-through-the-vane)): the user's AAA
+  path (2026-12-10, "the feathers modelled like the fur") is built in FQ; its verdict, **not AAA yet**: at a metre the
+  plumage still reads as layers of like cards (rows banded by their lift and shading, a shingled look on the small
+  birds), with no occlusion between the layers; from above the eagle's small coverts read as rows of planks; a few
+  feathers at the back of the crown stand out; the iridescence is subtle in the aviary's dusk light; small birds are
+  still hidden by grass taller than they are. Left from FK and FQ: no moult or broken feathers, no feathers shed by a
+  hit; a bat stays furless; no preening by the beak through a feather; chickens cannot flutter up onto a perch; no
+  magpie and no mallard (their sheen is ready in `plumageOf`'s iri, neckIri, tailIri) (1.6).
+- **AAA-8** · open · P2 · M · A9 — **Crowns**: the broadleaf forest's crowns one size (lollipops) (FR; 1.7).
+- **AAA-12** (was TODO 33's left) · open · P2 · M · A9 (bark relief: A11's POM) — **Trees and plants close up**
+  ([FJ](PLAN3.md#phase-fj--trees-in-detail-close-up-each-kinds-bark-moss-fungi-ivy-ants)): the bark's relief is the
+  texture's normal and a bump, no parallax or displaced bark; the growths do not burn or fall with the tree (they go as
+  its bark chars, none on a felled tree); ivy stays on the bole (not out along the limbs); no wasps flying at the nest;
+  the ants do not react to you, carry nothing and have no mound; the litter and the roots take the ground as level; the
+  mosses do not grow or dry over the days. From CW: the sea plants are voxels (no swaying, the fish not placed by
+  them); lianas without leaves along them (1.7).
+
+### Ground, water, sky
+
+- **AAA-6** · open · P2 · S · A11 — **The pond**: its water a flat grey disc at dusk (FR; 1.9).
+- **AAA-7** · open · P2 · S · A11 — **The terrain's edge**: a cliff into the base plane (FR; 1.8).
+- **AAA-13** · open · P2 · M · A11 — **Water and shore look bugs**: the frigate's lowest strakes make a stepped edge in
+  a trough ([vehicles: known limits](../engine/vehicles.md#known-limits)); two straight dotted dark lines across the dry
+  sand and the dunes, seen again 2026-12-10 in `dunes`' opening view, cause not found
+  ([BX](PLAN3.md#phase-bx--shores-sand-banks-the-swash-and-dunes)); the armour range pond's sheet still shows stepped
+  sides over the bank's near edge (DC); coarse swash far off (the sea's mesh; DS); the seaSpray causeway's foam in hard
+  squares (AV); the wet boat (a drying front tried, not changed; DS) (1.9).
+- **AAA-16** · open · P2 · M · A11, A4 — **Snow and ground look bugs**: far snow bright under a high sun; the snow's
+  column-step border with the grass and the slits; the armour range's grass strips with a faint grid (DS, AV); the
+  winter yard's shadows on the snow a very dark brown at sunrise (AV); snow on the windscreen's foot and in the wheel
+  arches not drawn (the polish fixes); the motocross ground's silhouette is not displaced and puddles form in the ruts
+  only when it rains (DT) (1.8).
+- **AAA-17** · open · P3 · S · A13, A2 — **Sky and night look bugs**: faint vertical stripes in the dark sky in every
+  capture, cause not looked into ([CU](PLAN3.md#phase-cu--the-night-sky)); the aurora's ribbons end in a straight
+  vertical edge seen edge-on; clouds: a faint lattice under a closed storm deck at a few frames a second (a rotated or
+  blue-noise jitter would take it; [weather: known limits](../engine/weather-sky-water.md#known-limits)); tankDuel at
+  night: its conjured fog barely shows (1.13).
+
+### Light, materials, the frame
+
+- **AAA-14** (was TODO 21's left) · open · P2 · M · A2/A15 (SSR), A4 — **Reflections**
+  ([EQ](PLAN3.md#phase-eq--the-cars-mirrors-and-reflections-by-distance)): the windows' glass, the cars' paint, glass
+  and chrome, and the polished floors stay on the sky's map (the probe's cube is there for them: their materials'
+  envMap, PMREM'd, at the cost of a program and a blur per update); no screen-space reflections; the convex
+  surveillance mirrors keep their own cube (render/surveil.js) (1.11).
+- **AAA-15** (was TODO 29's left) · open · P3 · S · A2 — **Lens**: emissive surfaces as flare sources; object motion
+  blur by velocity (EL; 1.14).
+- **AAA-18** · open · P2 · M · A8, A12, A2, A7, A3, A9, A11 — **The quality tiers' missing rungs**
+  ([CF](PLAN3.md#phase-cf--quality-scales-with-the-hardware-the-audit)): 2K textures on ultra (A8), shadow cascades
+  (A12), screen-space reflections (A2/A15), hair and cloth on figures (A7, A3), forest billboards (A9), the view
+  distance (A11). Measuring them needs a discrete GPU (D11; [ENG-25](engine-plan.md#tests-and-verification)).
+- **AAA-21** · open · P3 · S · no step yet (1.10) — **Kit and props**: the plate armour not sculpted, no night look on
+  the command post's monitor wall (PLAN1's leftovers); the crag's rock still a tilted slab with its holds in even rows
+  (where they are is the model's, models/climbRock.js features, which the climbers' routes use).
+- **AAA-24** · open · P2 · L · A2, A4, A8, A12, no step yet — **Rendering** (old "Later: scale and rendering"): global
+  illumination (A4), better shadows (A12), temporal anti-aliasing (A2), reflections (AAA-14); volumetric smoke, steam
+  and fog instead of particles (no step yet); authored models (A8). (Streaming:
+  [ENG-14](engine-plan.md#seamless-areas-and-streaming).)
