@@ -2,7 +2,8 @@
  * The editor's top bar, in two levels (editor/editor.js builds it, the panels add to it):
  *
  *   top row      the brand, then the modules: 🌍 Scene, 🦴 Rig, 👥 Groups, 📦 Objects, 📖 Story, and at its
- *                end ? Help (onHelp: main.js opens the help on the mode's topic, as F1 does). Each module shows
+ *                end ▦ View (the module's panes shown or hidden, Hide all: Tab, Reset layout: ui/panes.js) and
+ *                ? Help (onHelp: main.js opens the help on the mode's topic, as F1 does). Each module shows
  *                what is selected in it (the scene, the character or vehicle, the group, the object, the
  *                storyline): its name
  *                makes the module active, its selection (▾) opens the module's picker.
@@ -25,6 +26,7 @@
  * No three.js here, only the DOM (the tests drive it with test/fakeDom.js).
  */
 import { setOverlayModule } from '../ui/overlay.js';
+import { panesOf, setPane, hideAllPanes, resetPanes, onPanes } from '../ui/panes.js';
 
 /** The modules, in the bar's order. */
 export const MODULES = [
@@ -103,10 +105,21 @@ export class TopBar {
     help.dataset.help = '';
     help.title = 'Help (F1): how to use this mode, the editor and the game';
     help.addEventListener('click', () => this.o.onHelp?.());
-    top.append(help);
+    // ▦ View (PLAN3 FY): the active module's panes, each shown or hidden; Hide all (Tab); Reset layout
+    const view = (this.viewBtn = make('button', 'viewBtn', '▦ View'));
+    view.dataset.view = '';
+    view.title = 'The panes of this module: show or hide each (each also has its ✕, and a tab when hidden); Tab hides them all and brings them back';
+    view.addEventListener('click', (e) => (e?.stopPropagation?.(), this.toggleView()));
+    top.append(view, help);
+    this.viewMenu = make('div', 'viewMenu');
+    this.viewMenu.hidden = true;
+    onPanes(() => !this.viewMenu.hidden && this.drawView());
+    globalThis.document?.addEventListener?.('pointerdown', (e) => {
+      if (!this.viewMenu.hidden && !this.viewMenu.contains?.(e.target) && e.target !== view) this.toggleView(false);
+    });
     const tools = (this.toolsEl = make('div', 'tools'));
     tools.append(...Object.values(this.rows));
-    bar.append(top, tools);
+    bar.append(top, tools, this.viewMenu);
     // the Scene's modes (the Patrols and Movie toggles are added after them by their panels)
     for (const [m, label, title] of SCENE_MODES) {
       const b = make('button', 'tool', label);
@@ -116,6 +129,43 @@ export class TopBar {
       this.rows.scene.append(b);
     }
     this.setActive('scene');
+  }
+
+  /** The View menu shown (or hidden: show false). */
+  toggleView(show = this.viewMenu.hidden) {
+    this.viewMenu.hidden = !show;
+    this.viewBtn.classList.toggle('on', show);
+    if (show) this.drawView();
+  }
+
+  /** The View menu: the active module's panes (a tick: shown), Hide all panes (Tab), Reset layout. */
+  drawView() {
+    const m = this.viewMenu;
+    const key = this.active;
+    m.replaceChildren(make('h4', null, `Panes of ${MODULES.find((q) => q.key === key)?.name ?? key}`));
+    const L = panesOf(key);
+    for (const P of L) {
+      const b = make('button', `pane${P.hidden ? '' : ' on'}`);
+      b.dataset.paneId = P.id;
+      b.setAttribute('role', 'menuitemcheckbox');
+      b.setAttribute('aria-checked', String(!P.hidden));
+      b.title = P.shown ? '' : 'Not on the screen in this mode (it keeps this setting)';
+      b.append(make('span', 'tick', P.hidden ? '' : '✓'), make('span', null, ` ${P.label}`), P.shown ? null : make('span', 'muted', ' (not in this mode)'));
+      b.addEventListener('click', () => (setPane(key, P.id, !P.hidden), this.drawView()));
+      m.append(b);
+    }
+    if (!L.length) m.append(make('p', 'muted', 'No panes in this module.'));
+    const all = L.length && L.every((P) => P.hidden);
+    const hideAll = make('button', 'act', all ? 'Show the panes again' : 'Hide all panes');
+    hideAll.dataset.viewAct = 'all';
+    hideAll.append(make('span', 'key', ' Tab'));
+    hideAll.disabled = !L.length;
+    hideAll.addEventListener('click', () => (hideAllPanes(key), this.drawView()));
+    const reset = make('button', 'act', 'Reset layout');
+    reset.dataset.viewAct = 'reset';
+    reset.title = 'Every pane of this module shown, as at first';
+    reset.addEventListener('click', () => (resetPanes(key), this.drawView()));
+    m.append(make('hr'), hideAll, reset);
   }
 
   /** The second row's container of a module's tools (where its panels put their buttons). */
@@ -132,6 +182,7 @@ export class TopBar {
     this.el.dataset.active = key;
     if (globalThis.document?.body?.dataset) globalThis.document.body.dataset.module = key;
     if (from !== key && from) this.o.onLeave?.(from);
+    if (this.viewMenu && !this.viewMenu.hidden) this.drawView();
     setOverlayModule(key);
     this.applyOwned();
     if (from !== key) this.o.onEnter?.(key);

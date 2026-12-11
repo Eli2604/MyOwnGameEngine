@@ -41,6 +41,7 @@ import { toLocal, flattenObjects } from '../models/composite.js';
 import { FilmPane } from './filmPane.js';
 import { beatTimes, cueTime, moveCue, actionText, condText } from '../cinema/filmScript.js';
 import { el } from '../ui/dom.js';
+import { registerPane } from '../ui/panes.js';
 
 const SEL_COLOR = 0xffa040;
 const CAM_COLOR = 0xe8eef8;
@@ -101,6 +102,8 @@ export class CinemaEditing {
     (ed.sceneTools ?? ed.bar).append(this.btn); // (the Scene module's tools: editor/topBar.js)
     this.panel = el('div', { id: 'moviePanel', hidden: true });
     document.body.append(this.panel);
+    // (folds to a tab at the bottom: ui/panes.js)
+    registerPane(this.panel, { module: 'scene', id: 'movie', label: 'Movie timeline', side: 'bottom' });
     // the film pane on the left: the sequences, clips, cameras and the script's beats and cues (editor/filmPane.js)
     this.pane = new FilmPane(this);
     // the aim handle: dragged before the view's orbit and the gizmo get the pointer

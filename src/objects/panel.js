@@ -36,6 +36,7 @@ import { saveDesign, loadDesign, startMesh, isDesigned, categoryOf, uniqueName, 
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
 import { mk, slider as rangeRow } from '../ui/dom.js';
+import { registerPane } from '../ui/panes.js';
 
 /** The sections, in the bar's order. */
 export const OBJECT_SECTIONS = [
@@ -128,6 +129,9 @@ export function mountObjectsPanel(root, o = {}) {
   const props = mk('div', 'ed-props obj-props');
   props.dataset.id = 'objProps';
   root.append(list, props);
+  // each dock folds to a tab at its edge (ui/panes.js); the object framed in the room left (objects/stage.js)
+  registerPane(list, { module: 'objects', id: 'outliner', label: 'Outliner', side: 'left', onChange: (h) => (root.classList.toggle('dockLOff', h), o.onLayout?.()) });
+  registerPane(props, { module: 'objects', id: 'properties', label: 'Properties', side: 'right', onChange: (h) => (root.classList.toggle('dockROff', h), o.onLayout?.()) });
   const tabs = mk('div', 'objTabs');
   const tabBtns = {};
   for (const [k, label, title] of OBJECT_SECTIONS) {

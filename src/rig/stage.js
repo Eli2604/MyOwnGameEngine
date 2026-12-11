@@ -30,11 +30,13 @@
  */
 import { saveFile } from '../ui/saveFile.js';
 import { mountAgentPanel, sectionsFor } from './agentPanel.js';
-import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_OVERLAY, OVERLAY_WIDTH_CSS } from './layout.js';
+import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, DOCK_CSS_OVERLAY, OVERLAY_WIDTH_CSS } from './layout.js';
+import { registerPane } from '../ui/panes.js';
+import { stageOrbit } from '../render/stageControls.js';
+import { foldHeadings } from '../ui/tree.js';
 import { openSculpt } from './sculptPanel.js';
 import { openCreatureGroom } from './groomPanel.js';
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { OperatorFigure, loadOperatorAssets, PhysicsWorld, ZONES, showZones, placeZone, LABELS, MOVING, ONCE } from '../operator/rig.js';
 import { flashBang } from '../audio/radio.js';
 import { DragonRig } from './dragon.js';
@@ -233,13 +235,11 @@ const CSS = `
    another panel */
 .rigst.ed{${DOCK_CSS};--ov-dock-w:${OVERLAY_WIDTH_CSS}}
 .rigst.ed.dockLOff{${DOCK_CSS_FOLD}}
+.rigst.ed.dockROff{${DOCK_CSS_FOLD_R}}
 .rigst.ed.sculpting{--dockR:8px}
 .rigst.ed.sculpting .ed-props{display:none!important}
 .rigst.ed:has(> .ov-back.in:not([hidden])){${DOCK_CSS_OVERLAY}}
 .rigst.ed:has(> .ov-back.in:not([hidden])) .ed-outliner{display:none!important}
-.rigst.ed.dockLOff .ed-outliner{width:auto;padding:4px}
-.rigst.ed.dockLOff .ed-outliner > *:not(:first-child),.rigst.ed.dockLOff .ed-outliner > :first-child > :not(.collapse){display:none}
-.rigst.ed .ed-outliner button.collapse{margin-top:6px;width:100%;opacity:.8}
 .rigst.ed .rig-strip{position:absolute;left:var(--dockL);right:var(--dockR);bottom:8px;display:flex;flex-wrap:wrap-reverse;align-items:flex-end;justify-content:center;gap:8px;pointer-events:none;z-index:12;min-width:0}
 .rigst.ed .rig-strip > *{pointer-events:auto}
 .rigst.ed .rig-strip .transport.transport{position:static;left:auto;right:auto;bottom:auto;transform:none;margin:0;flex:1 1 380px;max-width:640px;min-width:0}
@@ -548,6 +548,9 @@ export function mountRig(root, opts = {}) {
     const props = document.createElement('div');
     props.className = 'ed-props';
     root.append(list, props);
+    // each dock folds to a tab at its edge (its ✕, the View menu, Tab: ui/panes.js); the figure framed in the room left
+    registerPane(list, { module: 'rig', id: 'outliner', label: 'Outliner', side: 'left', onChange: (h) => (root.classList.toggle('dockLOff', h), edReady && resize()) });
+    registerPane(props, { module: 'rig', id: 'properties', label: 'Properties', side: 'right', onChange: (h) => (root.classList.toggle('dockROff', h), edReady && resize()) });
     const gui = new GUI({ container: props, title: 'Properties', width: 300 });
     gui.$children.append($('panel'));
     // the acts (the dragon's, the phoenix's, the helicopter's, a vehicle's): a list on the left
@@ -620,11 +623,8 @@ export function mountRig(root, opts = {}) {
   }
   scene.fog = new THREE.Fog('#9fa3a8', 22, 80);
   const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 250);
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  controls.minDistance = 1;
-  controls.maxDistance = 45;
-  controls.maxPolarAngle = Math.PI * 0.495;
+  // (the stages' one orbit: the Groups' and the Objects' move as this does, render/stageControls.js)
+  const controls = stageOrbit(camera, renderer.domElement, { min: 1, max: 45 });
   camera.position.set(4.4, 2.5, 6.6);
   controls.target.set(-0.7, 0.95, 0.3);
   {
@@ -3241,8 +3241,6 @@ export function mountRig(root, opts = {}) {
           btn('', 'His skill tree, over the stage beside him: a skill clicked shows its card (learn it, its animations)', () => $('openTree').click(), '🌳 Skills…'),
         ),
       );
-      // the left dock's own collapse (the stage wider; the sections' panels stay on the right)
-      ED.top.append(btn('collapse', 'Fold this list away (the stage wider)', () => (root.classList.toggle('dockLOff'), edRefresh(), resize()), root.classList.contains('dockLOff') ? '»' : '« Fold'));
     }
     const pane = man ? null : kind === 'dragon' || kind === 'phoenix' ? kind : kind === 'helicopter' ? 'heli' : 'vehicle';
     for (const [k, g] of Object.entries(ED.acts)) g.hidden = k !== pane;
@@ -3267,6 +3265,9 @@ export function mountRig(root, opts = {}) {
         );
       ED.bottom.append(zl);
     }
+    // (its headings fold: the team, the hit zones; ui/tree.js)
+    foldHeadings(ED.top, 'rig.outliner');
+    foldHeadings(ED.bottom, 'rig.outliner');
   }
 
   /* ================= build, then run ================= */

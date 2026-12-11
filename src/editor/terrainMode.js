@@ -48,6 +48,7 @@ import { FORESTS } from '../models/vegetation.js';
 import { SEASONS } from '../sim/weather.js';
 import { natureAction } from '../sim/nature.js';
 import { el } from '../ui/dom.js';
+import { registerPane } from '../ui/panes.js';
 import { cullDynamic, alwaysDrawn } from '../render/culling.js';
 
 const DEG = 180 / Math.PI;
@@ -224,6 +225,8 @@ export class TerrainMode {
     // the panel
     this.panel = el('div', { id: 'terrainMode', hidden: true });
     document.body.append(this.panel);
+    // (folds to a tab at its edge: ui/panes.js)
+    registerPane(this.panel, { module: 'scene', id: 'terrain', label: 'Terrain', side: 'left' });
     // the pointer: before the orbit controls and the Play tools (a left press here is a stroke)
     window.addEventListener('pointerdown', (e) => this.down(e), true);
     window.addEventListener('pointermove', (e) => this.move(e), true);

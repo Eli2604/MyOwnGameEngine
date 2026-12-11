@@ -417,6 +417,73 @@ body {
 #modebar .module .msel .caret {
   color: var(--muted);
 }
+/* ▦ View (PLAN3 FY, ui/panes.js): the module's panes shown or hidden, Hide all (Tab), Reset layout */
+#modebar .top .viewBtn {
+  margin-left: auto;
+  padding: 4px 10px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+#modebar .top .viewBtn.on,
+#modebar .top .viewBtn:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+}
+#modebar .top .viewBtn ~ .help {
+  margin-left: 0;
+}
+#modebar .viewMenu {
+  position: absolute;
+  top: 38px;
+  right: 90px;
+  min-width: 230px;
+  padding: 6px;
+  background: rgba(24, 26, 31, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  z-index: 40;
+}
+#modebar .viewMenu[hidden] {
+  display: none;
+}
+#modebar .viewMenu h4 {
+  margin: 2px 6px 6px;
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+#modebar .viewMenu button {
+  display: flex;
+  width: 100%;
+  padding: 5px 8px;
+  text-align: left;
+  gap: 4px;
+}
+#modebar .viewMenu button:hover:not(:disabled) {
+  background: rgba(255, 154, 74, 0.25);
+}
+#modebar .viewMenu .tick {
+  display: inline-block;
+  width: 1.2em;
+  color: var(--accent);
+}
+#modebar .viewMenu .key,
+#modebar .viewMenu .muted {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+}
+#modebar .viewMenu hr {
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin: 4px 2px;
+}
+/* the outliner folded to its tab: the palette beside it moves over */
+body.outlinerOff #palette {
+  left: 48px;
+}
 /* ? Help at the top row's end (PLAN3 DN) */
 #modebar .top .help {
   margin-left: auto;
@@ -1662,6 +1729,18 @@ body.gm-open #subtitles { display: none; }
 }
 .openChips .n {
   color: var(--muted, #9aa);
+}
+/* All, not searched: the examples by category, each folding (PLAN3 FY) */
+.openGrid.grouped {
+  display: block;
+}
+.openGrid.grouped > h4.openCat {
+  margin: 10px 2px 6px;
+  font-size: 13px;
+}
+.openGrid.grouped > h4.openCat .n {
+  color: var(--muted);
+  font-weight: 400;
 }
 .openGrid {
   display: grid;

@@ -225,6 +225,17 @@
           <li>What you pick in one module is used in the others: the Rig's character is what Edit world's <b>+ Add</b> offers first, the Story's storyline is the one ▶ Run plays.</li>
         </ul>
         <p><kbd>P</kbd> goes to Play, <kbd>E</kbd> to Edit world, <kbd>R</kbd> (with a character or vehicle selected in Edit world) to the Rig. See <a href="#editor-keys">the editor's keys</a>.</p>
+        <h4>Panes: hide them, bring them back</h4>
+        <ul>
+          <li>Every pane (the outliner, the properties, the Terrain's panel, the film and movie panes, the Rig's, Groups', Objects' and Story's panels, the Assistant) has a <b>✕</b> in its top corner: it folds to a slim <b>tab</b> at its edge, and the view takes its room. Click the tab to bring it back.</li>
+          <li><b>▦ View</b> in the top row lists the panes of the module you are in: a tick on each one shown (click to hide or show it), <b>Hide all panes</b> and <b>Reset layout</b>.</li>
+          <li><kbd>Tab</kbd> hides every pane of the module; <kbd>Tab</kbd> again brings them back (not while you type in a field). Each module remembers its layout.</li>
+        </ul>
+        <h4>Lists that fold</h4>
+        <ul>
+          <li>The outliner is a tree: the World first, then people, groups, lights, cameras, places and the objects by kind (three or more of a kind in a branch of their own). The Groups' members, the Story's storylines, the pickers, the + Add palette and the Open dialog's examples fold by heading too.</li>
+          <li>Click ▸/▾ to fold or open a branch; <kbd>Alt</kbd>-click folds it with everything under it; ⊞ / ⊟ open or fold all. What you select opens its branches. In a list you clicked, <kbd>↑</kbd> <kbd>↓</kbd> move, <kbd>→</kbd> opens, <kbd>←</kbd> folds. The folds are remembered.</li>
+        </ul>
         <div class="links"><a href="./?mode=edit">Open the editor</a></div>
       </article>
       <article class="topic" id="editor-play">
@@ -431,6 +442,8 @@
         <ul>
           <li><b>👥 Groups ▾</b> lists the groups under Squads, patrols and crews; Flocks, herds and packs; Schools and troops. <b>+ New group…</b> (its name, its kind, and what it starts from: blank, a preset or a copy), Duplicate, Rename, Delete, and <b>+ Place</b> it in the scene.</li>
           <li>A group has a name, a kind, a side (friend, enemy, neutral), a squad's call sign and notes; its sections in the second row: <b>Members</b>, <b>Formation</b>, <b>Behaviour</b>, <b>Home area</b>, <b>Place</b>.</li>
+          <li><b>Members</b>: drag an agent or a species from the palette (searched, by kind) onto the members' list or onto the stage, where it takes the nearest place in the formation; a click on a tile adds one. Drag a member out of the list, or pick it and press <kbd>Delete</kbd>, to take it out; <b>×n</b> sets how many of a kind at once (a big herd or flock). <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes.</li>
+          <li>The stage turns, pans and zooms as the Rig's and the Objects' do: left drag turns, right drag pans, the wheel zooms.</li>
           <li>Placed, it is selected in Edit world with its own settings. Play runs it; the Story can name it.</li>
           <li>The library is kept in this browser and exported or imported as JSON with its agents in it.</li>
         </ul>
@@ -466,8 +479,11 @@
         <p>Conversations: his lines and your replies, each reply shown only when its condition holds (a flag, gold enough, an item) and with its effects (flags, an item he gives, a place he tells of, his attitude: he joins you, lets you pass, raises the alarm or attacks). In Play, E by him: the dialogue box at the bottom; he stops and faces you. The library starts with the castle gate's guard: talk your way past, bribe him or fight.</p>
         <h4>Making a story</h4>
         <ul>
-        <li>The second row: New story, <b>+ Scene</b>, <b>+ Moment</b>, <b>+ Ending</b>, <b>+ Talk</b>, <b>💬 Conversations</b>, <b>✚ Connect</b> (then click two nodes to make a choice between them), ✕ Delete, ⤓ Export / ⤒ Import, and <b>▶ Run</b>, which plays the storyline picked in <b>📖 Story ▾</b>.</li>
-        <li>Drag the nodes to arrange them; the bar counts the storylines from the start to the endings.</li>
+        <li>The second row keeps the story's files: New story, ⤓ Export / ⤒ Import, and <b>▶ Run</b>, which plays the storyline picked in <b>📖 Story ▾</b>.</li>
+        <li><b>Right-click the board</b>: + Scene, + Moment, + Ending or + Talk <i>there</i>, Paste, Select all, Fit view, <b>💬 Conversations…</b>, Undo, Redo.</li>
+        <li><b>Right-click a node</b>: Connect from here (then click the node it leads to), Edit, Duplicate, Copy, Set as start, ▶ Play from here, Delete. Or drag from a node's <b>●</b> handle (it shows as the mouse is over the node) to another node: a choice between them.</li>
+        <li><b>Right-click a choice</b>: edit its condition and effects, Reverse, Delete.</li>
+        <li>Drag the nodes to arrange them (<kbd>Shift</kbd>-click picks more than one); the bar counts the storylines from the start to the endings. The side panel folds to a tab with its ✕.</li>
         <li><b>💬 Conversations</b> opens the conversation editor: the lines as a tree with the replies under each (where it leads, a new line, the condition and effects), and <b>▶ Preview</b> to try it with the flags you give it.</li>
         <li>The library starts with two examples: <b>The castle gate</b> (talk your way past the guard, bribe him, find another way in, or fight) and <b>Riots in the streets</b> in the city.</li>
         </ul>

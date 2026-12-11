@@ -14,6 +14,7 @@
  * showOpenDialog(files) → Promise (settled when it closes); files: editor/fileMenu.js SceneFiles.
  */
 import { el } from '../ui/dom.js';
+import { foldHeadings } from '../ui/tree.js';
 import { filterExamples, categoriesOf, EXAMPLES_DIR } from './project.js';
 
 const START_TAG = { movie: '🎬 Film', edit: '✎ Edit', environment: '' };
@@ -64,6 +65,16 @@ export async function showOpenDialog(files, { tab = 'examples' } = {}) {
       chips.append(chip(null, filterExamples(index.projects).length), ...categoriesOf(index).map((c) => chip(c.name, c.n)));
       const fill = () => {
         const list = filterExamples(index.projects, state);
+        // (All, not searched: by category, each heading folding as it was, ui/tree.js; else the cards found)
+        const grouped = !state.category && !state.query && list.length;
+        grid.classList.toggle('grouped', !!grouped);
+        if (grouped) {
+          const by = new Map();
+          for (const e of list) (by.get(e.category ?? 'Other') ?? by.set(e.category ?? 'Other', []).get(e.category ?? 'Other')).push(e);
+          grid.replaceChildren(...[...by].flatMap(([c, L]) => [el('h4', { class: 'openCat', 'data-fold': c }, `${c} `, el('span', { class: 'n' }, String(L.length))), el('div', { class: 'openGrid' }, ...L.map(card))]));
+          foldHeadings(grid, 'open.examples');
+          return;
+        }
         grid.replaceChildren(...(list.length ? list.map(card) : [el('p', { class: 'small' }, index.projects.length ? 'No example matches.' : 'No examples found (public/examples/index.json).')]));
       };
       search.addEventListener('input', () => ((state.query = search.value), fill()));

@@ -16,6 +16,7 @@ import { ollamaTools, TOOL_GROUPS, pickToolGroups, toolsOfGroups, moreToolsTool 
 import { chatLoop, ollamaModels, systemPrompt, OLLAMA_BASE } from './assistantOllama.js';
 import { BridgeClient } from './assistantBridge.js';
 import { el } from '../ui/dom.js';
+import { registerPane } from '../ui/panes.js';
 
 const KEY = 'fireEditor.assistant';
 const load = () => {
@@ -56,7 +57,8 @@ export class AssistantPane {
   toggle(show = this.root.hidden) {
     this.root.hidden = !show;
     document.body.classList.toggle('assistantOn', show);
-    if (show) this.q.focus?.();
+    // (asked for: unfolded from its tab, ui/panes.js)
+    if (show) (this.pane?.set(false), this.q.focus?.());
   }
   keep() {
     save(this.set);
@@ -123,6 +125,8 @@ export class AssistantPane {
       ),
     );
     document.body.append(this.root);
+    // (folds to a tab at its edge, in every module: ui/panes.js)
+    this.pane = registerPane(this.root, { module: '*', id: 'assistant', label: 'Assistant', side: 'right', onChange: (h) => document.body.classList.toggle('assistantOn', !h && !this.root.hidden) });
     this.say('hint', 'Select something in the editor, then ask: “what is this?”, “paint this wall as brick”, “place a broadleaf forest at 20, 30”, “make it rain”. Changes are previewed (a cyan ghost in the view) until you Apply.');
   }
 
