@@ -1,0 +1,239 @@
+{
+ "format": "fireSim.itemExamples",
+ "version": 1,
+ "kind": "agent",
+ "categories": [
+  "Humans",
+  "Dogs",
+  "Animals",
+  "Vehicles",
+  "The rescue team"
+ ],
+ "items": [
+  {
+   "id": "foot-soldier",
+   "title": "Foot soldier",
+   "category": "Humans",
+   "thumbnail": "agents/foot-soldier.svg",
+   "file": "agents/foot-soldier.agent.json",
+   "summary": "The line infantryman: rifle, helmet, plate carrier.",
+   "bytes": 4742
+  },
+  {
+   "id": "sniper",
+   "title": "Sniper",
+   "category": "Humans",
+   "thumbnail": "agents/sniper.svg",
+   "file": "agents/sniper.agent.json",
+   "summary": "A long rifle with its scope, bipod and suppressor, a ghillie suit over the camouflage; the marksman's branch (the scope, breath control, the bipod, the ghillie: ai/skills.js), peeking, stealth,…",
+   "bytes": 5026
+  },
+  {
+   "id": "knight",
+   "title": "Knight",
+   "category": "Humans",
+   "thumbnail": "agents/knight.svg",
+   "file": "agents/knight.agent.json",
+   "summary": "Longsword, plate armour, a beard.",
+   "bytes": 4826
+  },
+  {
+   "id": "samurai",
+   "title": "Samurai",
+   "category": "Humans",
+   "thumbnail": "agents/samurai.svg",
+   "file": "agents/samurai.agent.json",
+   "summary": "Katana, lacquered armour, his hair tied back.",
+   "bytes": 4805
+  },
+  {
+   "id": "medic",
+   "title": "Medic",
+   "category": "Humans",
+   "thumbnail": "agents/medic.svg",
+   "file": "agents/medic.agent.json",
+   "summary": "A carbine and the medic's bag: first aid, carrying the wounded.",
+   "bytes": 5503
+  },
+  {
+   "id": "officer",
+   "title": "Officer",
+   "category": "Humans",
+   "thumbnail": "agents/officer.svg",
+   "file": "agents/officer.agent.json",
+   "summary": "A pistol, the radio, no pack: he leads.",
+   "bytes": 6152
+  },
+  {
+   "id": "civilian",
+   "title": "Civilian",
+   "category": "Humans",
+   "thumbnail": "agents/civilian.svg",
+   "file": "agents/civilian.agent.json",
+   "summary": "No weapon, no kit, everyday clothes: he swims, jumps, drives.",
+   "bytes": 3053
+  },
+  {
+   "id": "legionary",
+   "title": "Legionary",
+   "category": "Humans",
+   "thumbnail": "agents/legionary.svg",
+   "file": "agents/legionary.agent.json",
+   "summary": "A Roman legionary: scutum, pilum and gladius; drilled in the shield wall and the testudo.",
+   "bytes": 4788
+  },
+  {
+   "id": "pikeman",
+   "title": "Pikeman",
+   "category": "Humans",
+   "thumbnail": "agents/pikeman.svg",
+   "file": "agents/pikeman.agent.json",
+   "summary": "A pikeman of the phalanx: the 5.5 m sarissa, a small round shield; pike drill and the square.",
+   "bytes": 4772
+  },
+  {
+   "id": "horse-archer",
+   "title": "Horse archer",
+   "category": "Humans",
+   "thumbnail": "agents/horse-archer.svg",
+   "file": "agents/horse-archer.agent.json",
+   "summary": "A horse archer of the steppe: the composite bow from the saddle, the loop, the feigned retreat, the Parthian shot.",
+   "bytes": 4630
+  },
+  {
+   "id": "rifleman",
+   "title": "Rifleman",
+   "category": "Humans",
+   "thumbnail": "agents/rifleman.svg",
+   "file": "agents/rifleman.agent.json",
+   "summary": "human: soldier",
+   "bytes": 762
+  },
+  {
+   "id": "crusader",
+   "title": "Crusader",
+   "category": "Humans",
+   "thumbnail": "agents/crusader.svg",
+   "file": "agents/crusader.agent.json",
+   "summary": "Kitted in the Agent tab: crusader.",
+   "bytes": 5224
+  },
+  {
+   "id": "viking",
+   "title": "Viking",
+   "category": "Humans",
+   "thumbnail": "agents/viking.svg",
+   "file": "agents/viking.agent.json",
+   "summary": "Kitted in the Agent tab: viking.",
+   "bytes": 5275
+  },
+  {
+   "id": "two-sword-samurai",
+   "title": "Two-sword samurai",
+   "category": "Humans",
+   "thumbnail": "agents/two-sword-samurai.svg",
+   "file": "agents/two-sword-samurai.agent.json",
+   "summary": "Kitted in the Agent tab: two-sword samurai.",
+   "bytes": 4964
+  },
+  {
+   "id": "riot-officer",
+   "title": "Riot officer",
+   "category": "Humans",
+   "thumbnail": "agents/riot-officer.svg",
+   "file": "agents/riot-officer.agent.json",
+   "summary": "Kitted in the Agent tab: riot officer.",
+   "bytes": 3701
+  },
+  {
+   "id": "miner",
+   "title": "Miner",
+   "category": "Humans",
+   "thumbnail": "agents/miner.svg",
+   "file": "agents/miner.agent.json",
+   "summary": "Kitted in the Agent tab: miner.",
+   "bytes": 3956
+  },
+  {
+   "id": "rex",
+   "title": "Rex",
+   "category": "Dogs",
+   "thumbnail": "agents/rex.svg",
+   "file": "agents/rex.agent.json",
+   "summary": "dog",
+   "bytes": 891
+  },
+  {
+   "id": "alley-cat",
+   "title": "Alley cat",
+   "category": "Animals",
+   "thumbnail": "agents/alley-cat.svg",
+   "file": "agents/alley-cat.agent.json",
+   "summary": "animal",
+   "bytes": 862
+  },
+  {
+   "id": "jeep",
+   "title": "Jeep",
+   "category": "Vehicles",
+   "thumbnail": "agents/jeep.svg",
+   "file": "agents/jeep.agent.json",
+   "summary": "vehicle",
+   "bytes": 776
+  },
+  {
+   "id": "lena",
+   "title": "Lena",
+   "category": "The rescue team",
+   "thumbnail": "agents/lena.svg",
+   "file": "agents/lena.agent.json",
+   "summary": "Search-and-rescue team leader, a paramedic and dog handler.",
+   "bytes": 10277
+  },
+  {
+   "id": "tom",
+   "title": "Tom",
+   "category": "The rescue team",
+   "thumbnail": "agents/tom.svg",
+   "file": "agents/tom.agent.json",
+   "summary": "Search-and-rescue team: a rescuer.",
+   "bytes": 10250
+  },
+  {
+   "id": "ines",
+   "title": "Ines",
+   "category": "The rescue team",
+   "thumbnail": "agents/ines.svg",
+   "file": "agents/ines.agent.json",
+   "summary": "Search-and-rescue team: a rescuer.",
+   "bytes": 10156
+  },
+  {
+   "id": "ravi",
+   "title": "Ravi",
+   "category": "The rescue team",
+   "thumbnail": "agents/ravi.svg",
+   "file": "agents/ravi.agent.json",
+   "summary": "Search-and-rescue team: a rescuer.",
+   "bytes": 10196
+  },
+  {
+   "id": "kaya",
+   "title": "Kaya",
+   "category": "The rescue team",
+   "thumbnail": "agents/kaya.svg",
+   "file": "agents/kaya.agent.json",
+   "summary": "Search dog: finds people in buildings and rubble, sits and barks where they are.",
+   "bytes": 977
+  },
+  {
+   "id": "jonas",
+   "title": "Jonas",
+   "category": "The rescue team",
+   "thumbnail": "agents/jonas.svg",
+   "file": "agents/jonas.agent.json",
+   "summary": "The casualty: the farmer, hurt in a fall inside his house.",
+   "bytes": 4697
+  }
+ ]
+}

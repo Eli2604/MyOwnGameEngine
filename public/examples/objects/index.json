@@ -1,0 +1,55 @@
+{
+ "format": "fireSim.itemExamples",
+ "version": 1,
+ "kind": "object",
+ "categories": [
+  "Designed"
+ ],
+ "items": [
+  {
+   "id": "wooden-crate",
+   "title": "Wooden crate",
+   "category": "Designed",
+   "thumbnail": "objects/wooden-crate.svg",
+   "file": "objects/wooden-crate.object.json",
+   "summary": "A box of pine boards, 60 cm a side: it burns, it splinters.",
+   "bytes": 11116
+  },
+  {
+   "id": "steel-drum",
+   "title": "Steel drum",
+   "category": "Designed",
+   "thumbnail": "objects/steel-drum.svg",
+   "file": "objects/steel-drum.object.json",
+   "summary": "A 200-litre steel drum, painted blue.",
+   "bytes": 22006
+  },
+  {
+   "id": "traffic-cone",
+   "title": "Traffic cone",
+   "category": "Designed",
+   "thumbnail": "objects/traffic-cone.svg",
+   "file": "objects/traffic-cone.object.json",
+   "summary": "An orange road cone, 70 cm tall.",
+   "bytes": 23566
+  },
+  {
+   "id": "rubber-ball",
+   "title": "Rubber ball",
+   "category": "Designed",
+   "thumbnail": "objects/rubber-ball.svg",
+   "file": "objects/rubber-ball.object.json",
+   "summary": "A red rubber ball, 22 cm across: it bounces.",
+   "bytes": 62212
+  },
+  {
+   "id": "clay-pot",
+   "title": "Clay pot",
+   "category": "Designed",
+   "thumbnail": "objects/clay-pot.svg",
+   "file": "objects/clay-pot.object.json",
+   "summary": "A pot cut from a cylinder: a smaller one taken out of it (a boolean subtract).",
+   "bytes": 45789
+  }
+ ]
+}

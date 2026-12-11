@@ -1,0 +1,65 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "group",
+ "name": "Starlings",
+ "groups": [
+  {
+   "id": "preset-starlings",
+   "name": "Starlings",
+   "kind": "flock",
+   "notes": "A murmuration: forty starlings wheeling together, never touching.",
+   "side": "neutral",
+   "unit": "Alpha",
+   "members": [
+    {
+     "species": "starling",
+     "count": 40
+    }
+   ],
+   "formation": {
+    "shape": "cloud",
+    "spacing": 0.9,
+    "facing": 0
+   },
+   "behaviour": {
+    "mode": "flock",
+    "tactics": null,
+    "route": [],
+    "order": "loop",
+    "vehicle": "none",
+    "threat": [
+     0,
+     -20
+    ],
+    "flock": {
+     "separation": 1.6,
+     "alignment": 1.2,
+     "cohesion": 1,
+     "wander": 0.8,
+     "speed": 9
+    },
+    "graze": {
+     "moveOn": 25,
+     "speed": 0.35
+    },
+    "follow": false,
+    "flee": {
+     "on": true,
+     "at": 15,
+     "to": 40
+    },
+    "drill": {
+     "order": "form",
+     "then": "advance",
+     "after": 3,
+     "skill": null
+    }
+   },
+   "home": {
+    "shape": "radius",
+    "r": 40
+   }
+  }
+ ]
+}

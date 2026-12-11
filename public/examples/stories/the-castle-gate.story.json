@@ -1,0 +1,313 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "story",
+ "name": "The castle gate",
+ "stories": [
+  {
+   "id": "example-gate",
+   "name": "The castle gate",
+   "nodes": [
+    {
+     "id": "gate.n1",
+     "kind": "start",
+     "label": "Start",
+     "x": 80,
+     "y": 200
+    },
+    {
+     "id": "gate.n2",
+     "kind": "scene",
+     "label": "Up to the castle",
+     "x": 280,
+     "y": 200,
+     "scene": "fantasy",
+     "place": "castle",
+     "text": "The castle gate: a guard keeps it (walk up to him, E to talk). You have 10 gold pieces."
+    },
+    {
+     "id": "gate.n3",
+     "kind": "talk",
+     "label": "The gate guard",
+     "x": 480,
+     "y": 200,
+     "with": "*",
+     "conversation": "gate"
+    },
+    {
+     "id": "gate.n4",
+     "kind": "moment",
+     "label": "Through the gate",
+     "x": 700,
+     "y": 80
+    },
+    {
+     "id": "gate.n5",
+     "kind": "moment",
+     "label": "The postern",
+     "x": 700,
+     "y": 200,
+     "text": "The postern by the stables: through it, unseen."
+    },
+    {
+     "id": "gate.n6",
+     "kind": "moment",
+     "label": "A fight at the gate",
+     "x": 700,
+     "y": 320
+    },
+    {
+     "id": "gate.n7",
+     "kind": "ending",
+     "label": "In the castle",
+     "x": 920,
+     "y": 140,
+     "text": "You are in the castle."
+    },
+    {
+     "id": "gate.n8",
+     "kind": "ending",
+     "label": "Sent away",
+     "x": 920,
+     "y": 260,
+     "text": "Back down the hill."
+    },
+    {
+     "id": "gate.n9",
+     "kind": "ending",
+     "label": "Fought your way in",
+     "x": 920,
+     "y": 380,
+     "text": "The gate is yours, the hard way."
+    }
+   ],
+   "edges": [
+    {
+     "id": "gate.e1",
+     "from": "gate.n1",
+     "to": "gate.n2",
+     "label": "Go up to the castle",
+     "when": {},
+     "set": {
+      "add": {
+       "gold": 10
+      }
+     },
+     "action": {
+      "load": "fantasy",
+      "place": "castle"
+     }
+    },
+    {
+     "id": "gate.e2",
+     "from": "gate.n2",
+     "to": "gate.n3",
+     "label": "At the gate",
+     "when": {
+      "reach": "castle"
+     }
+    },
+    {
+     "id": "gate.e3",
+     "from": "gate.n3",
+     "to": "gate.n4",
+     "label": "Talked past (or bribed)",
+     "when": {
+      "any": [
+       {
+        "talked": "gate",
+        "ended": "gate.pass"
+       },
+       {
+        "talked": "gate",
+        "ended": "gate.smith"
+       }
+      ]
+     }
+    },
+    {
+     "id": "gate.e4",
+     "from": "gate.n3",
+     "to": "gate.n5",
+     "label": "Told of the postern",
+     "when": {
+      "said": "r.ask"
+     }
+    },
+    {
+     "id": "gate.e5",
+     "from": "gate.n3",
+     "to": "gate.n6",
+     "label": "Came to blows",
+     "when": {
+      "any": [
+       {
+        "talked": "gate",
+        "ended": "gate.fight"
+       },
+       {
+        "event": "enemyDown"
+       }
+      ]
+     }
+    },
+    {
+     "id": "gate.e6",
+     "from": "gate.n3",
+     "to": "gate.n8",
+     "label": "Went away",
+     "when": {
+      "talked": "gate",
+      "ended": "gate.away"
+     }
+    },
+    {
+     "id": "gate.e7",
+     "from": "gate.n4",
+     "to": "gate.n7",
+     "label": "Into the courtyard",
+     "when": {
+      "time": 5
+     }
+    },
+    {
+     "id": "gate.e8",
+     "from": "gate.n5",
+     "to": "gate.n7",
+     "label": "Through the postern",
+     "when": {
+      "time": 5
+     }
+    },
+    {
+     "id": "gate.e9",
+     "from": "gate.n6",
+     "to": "gate.n9",
+     "label": "The gate guard down",
+     "when": {
+      "event": "enemyDown"
+     }
+    }
+   ],
+   "conversations": [
+    {
+     "id": "gate",
+     "name": "The gate guard",
+     "with": "*",
+     "place": "castle",
+     "start": "gate.halt",
+     "nodes": [
+      {
+       "id": "gate.halt",
+       "who": "agent",
+       "text": "Halt. The castle is shut to strangers. What is your business?",
+       "replies": [
+        {
+         "id": "r.lord",
+         "text": "I have come to see the lord. He expects me.",
+         "to": "gate.lord"
+        },
+        {
+         "id": "r.bribe",
+         "text": "Perhaps five gold pieces would help you remember me. [5 gold]",
+         "to": "gate.pass",
+         "when": {
+          "counter": "gold",
+          "atLeast": 5
+         },
+         "set": {
+          "add": {
+           "gold": -5
+          },
+          "flags": {
+           "bribed": true
+          }
+         },
+         "attitude": "pass"
+        },
+        {
+         "id": "r.threat",
+         "text": "Stand aside, or I make you.",
+         "to": "gate.fight",
+         "attitude": "attack"
+        }
+       ]
+      },
+      {
+       "id": "gate.lord",
+       "who": "agent",
+       "text": "Is he now? Nobody told me. Off with you, before I lose my temper.",
+       "replies": [
+        {
+         "id": "r.smith",
+         "text": "The smith sent me: a blade for the garrison.",
+         "to": "gate.smith",
+         "when": {
+          "flag": "smithErrand"
+         },
+         "attitude": "pass"
+        },
+        {
+         "id": "r.ask",
+         "text": "Is there another way in? Asking for a friend. [5 gold]",
+         "to": "gate.postern",
+         "when": {
+          "counter": "gold",
+          "atLeast": 5
+         },
+         "set": {
+          "add": {
+           "gold": -5
+          }
+         },
+         "tell": "postern"
+        },
+        {
+         "id": "r.go",
+         "text": "Fine. I am going.",
+         "to": "gate.away"
+        },
+        {
+         "id": "r.alarm",
+         "text": "Then I shall call on the captain myself.",
+         "to": "gate.fight",
+         "attitude": "alarm"
+        }
+       ]
+      },
+      {
+       "id": "gate.smith",
+       "who": "agent",
+       "text": "The smith? Then show me the blade… Hm. Fine work. Go on through, and do not linger in the courtyard.",
+       "replies": []
+      },
+      {
+       "id": "gate.pass",
+       "who": "agent",
+       "text": "I did not see you. Go on, quickly: the captain walks the courtyard.",
+       "replies": []
+      },
+      {
+       "id": "gate.away",
+       "who": "agent",
+       "text": "Good. And stay down the hill.",
+       "replies": []
+      },
+      {
+       "id": "gate.fight",
+       "who": "agent",
+       "text": "To arms! Intruder at the gate!",
+       "replies": []
+      },
+      {
+       "id": "gate.postern",
+       "who": "agent",
+       "text": "Since you ask so nicely… there is a postern by the stables. I never told you that.",
+       "replies": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

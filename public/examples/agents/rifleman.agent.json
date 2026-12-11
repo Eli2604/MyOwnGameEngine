@@ -1,0 +1,43 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "agent",
+ "name": "Rifleman",
+ "agents": [
+  {
+   "name": "Rifleman",
+   "kind": "human",
+   "notes": "",
+   "nodeClips": null,
+   "archetype": "soldier",
+   "role": "rifleman",
+   "skill": "regular",
+   "rank": "PVT",
+   "kit": {
+    "primary": "rifle"
+   },
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "medium",
+    "hair": "short",
+    "hairColour": "#3a2a1c",
+    "beard": "stubble",
+    "age": 0.3,
+    "tattoos": false,
+    "chains": false,
+    "ropes": true
+   },
+   "body": null,
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": null,
+   "voice": null
+  }
+ ]
+}

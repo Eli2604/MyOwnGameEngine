@@ -1,0 +1,28 @@
+{
+ "format": "fireSim.itemExamples",
+ "version": 1,
+ "kind": "story",
+ "categories": [
+  "Storylines"
+ ],
+ "items": [
+  {
+   "id": "the-castle-gate",
+   "title": "The castle gate",
+   "category": "Storylines",
+   "thumbnail": "stories/the-castle-gate.svg",
+   "file": "stories/the-castle-gate.story.json",
+   "summary": "9 nodes · 9 choices · 1 conversations",
+   "bytes": 6433
+  },
+  {
+   "id": "riots-in-the-streets",
+   "title": "Riots in the streets",
+   "category": "Storylines",
+   "thumbnail": "stories/riots-in-the-streets.svg",
+   "file": "stories/riots-in-the-streets.story.json",
+   "summary": "14 nodes · 16 choices · 3 conversations",
+   "bytes": 10081
+  }
+ ]
+}

@@ -134,10 +134,13 @@ export function mountStory(root, o = {}) {
       draw();
     });
     if (!o.toolbar) b('▶ Play story', () => o.play?.(S), 'From its start, in Play: the world’s events taken through it');
+    // (in the editor: its files, editor/libraryFileMenu.js, as the File menu's: PLAN3 FW)
     b('⤓ Export', () => {
+      if (o.files) return o.files.exportItems('story', S.name);
       saveFile(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }), `${S.name.replace(/[^\w-]+/g, '_')}.story.json`).catch(() => {}); // (ui/saveFile.js)
     });
     b('⤒ Import', () => {
+      if (o.files) return o.files.importPick('story');
       const i = document.createElement('input');
       i.type = 'file';
       i.accept = '.json';

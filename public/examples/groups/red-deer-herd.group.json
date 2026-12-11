@@ -1,0 +1,65 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "group",
+ "name": "Red deer herd",
+ "groups": [
+  {
+   "id": "preset-deer",
+   "name": "Red deer herd",
+   "kind": "herd",
+   "notes": "A stag and his hinds grazing, moving on now and then; they flee together.",
+   "side": "neutral",
+   "unit": "Alpha",
+   "members": [
+    {
+     "species": "deer",
+     "count": 8
+    }
+   ],
+   "formation": {
+    "shape": "herd",
+    "spacing": 3,
+    "facing": 0
+   },
+   "behaviour": {
+    "mode": "graze",
+    "tactics": null,
+    "route": [],
+    "order": "loop",
+    "vehicle": "none",
+    "threat": [
+     0,
+     -20
+    ],
+    "flock": {
+     "separation": 1.5,
+     "alignment": 1,
+     "cohesion": 1,
+     "wander": 0.6,
+     "speed": 8
+    },
+    "graze": {
+     "moveOn": 30,
+     "speed": 0.4
+    },
+    "follow": true,
+    "flee": {
+     "on": true,
+     "at": 35,
+     "to": 90
+    },
+    "drill": {
+     "order": "form",
+     "then": "advance",
+     "after": 3,
+     "skill": null
+    }
+   },
+   "home": {
+    "shape": "radius",
+    "r": 45
+   }
+  }
+ ]
+}

@@ -1,0 +1,50 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "agent",
+ "name": "Rex",
+ "agents": [
+  {
+   "name": "Rex",
+   "kind": "dog",
+   "notes": "",
+   "nodeClips": null,
+   "archetype": "soldier",
+   "role": "rifleman",
+   "skill": "regular",
+   "rank": "PVT",
+   "kit": null,
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "medium",
+    "hair": "short",
+    "hairColour": "#3a2a1c",
+    "beard": "stubble",
+    "age": 0.3,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false
+   },
+   "body": null,
+   "dog": {
+    "breed": "malinois",
+    "size": 1,
+    "markings": "none",
+    "tracking": 0.8,
+    "hunting": 0.9,
+    "guarding": 0.7,
+    "search": 0.6,
+    "groom": null
+   },
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": null,
+   "voice": null
+  }
+ ]
+}

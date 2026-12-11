@@ -1,0 +1,444 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "agent",
+ "name": "Lena",
+ "agents": [
+  {
+   "name": "Lena",
+   "kind": "human",
+   "notes": "Search-and-rescue team leader, a paramedic and dog handler.",
+   "nodeClips": null,
+   "archetype": "soldier",
+   "role": "rifleman",
+   "skill": "recruit",
+   "rank": "",
+   "kit": {
+    "primary": "none",
+    "mags": 0,
+    "sidearm": "none",
+    "sideMags": 0,
+    "frag": 0,
+    "smoke": 0,
+    "flash": 0,
+    "gas": 0,
+    "mask": false,
+    "pack": "assault",
+    "armour": "none",
+    "helmet": true,
+    "nvg": false,
+    "headcam": false,
+    "radio": "handheld",
+    "rope": true,
+    "medkit": "bag",
+    "drone": false,
+    "breach": false,
+    "cutters": false,
+    "knife": false,
+    "torch": true,
+    "ghillie": false,
+    "water": 1.5,
+    "fins": false,
+    "breather": "none",
+    "drybag": false,
+    "weights": 0,
+    "diveWorn": false
+   },
+   "skills": [
+    "swim",
+    "jump",
+    "bicycle",
+    "car"
+   ],
+   "looks": {
+    "outfit": "#6a4f3a",
+    "outfitAmount": 1,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "light",
+    "hair": "ponytail",
+    "hairColour": "#5a3a22",
+    "beard": "clean",
+    "age": 0.32,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false,
+    "groom": {
+     "v": 1,
+     "regions": {
+      "scalp": {
+       "len": 0.34,
+       "dens": 0.92,
+       "clump": 0.38,
+       "curl": 0.22,
+       "lie": 0.7,
+       "root": "#3b2414",
+       "tip": "#7c5534"
+      },
+      "brows": {
+       "len": 0.008,
+       "dens": 0.8,
+       "root": "#3b2414"
+      }
+     }
+    },
+    "cloth": {
+     "v": 1,
+     "g": [
+      {
+       "t": "tshirt",
+       "col": "#3c4148",
+       "layer": 0,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         6
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ]
+       ]
+      },
+      {
+       "t": "cargo",
+       "col": "#2d3034",
+       "s": [
+        [
+         0,
+         1,
+         1,
+         4
+        ],
+        [
+         0,
+         3,
+         1,
+         2
+        ],
+        [
+         2,
+         3,
+         3,
+         0
+        ],
+        [
+         2,
+         1,
+         3,
+         2
+        ],
+        [
+         0,
+         4,
+         2,
+         0
+        ],
+        [
+         1,
+         1,
+         3,
+         3
+        ]
+       ]
+      },
+      {
+       "t": "jacket",
+       "mat": "nylon",
+       "col": "#c0321e",
+       "col2": "#e8e2cf",
+       "thick": 0.5,
+       "s": [
+        [
+         0,
+         1,
+         1,
+         6
+        ],
+        [
+         0,
+         7,
+         1,
+         0
+        ],
+        [
+         0,
+         3,
+         1,
+         4
+        ],
+        [
+         0,
+         5,
+         1,
+         2
+        ],
+        [
+         2,
+         0,
+         0,
+         2
+        ],
+        [
+         2,
+         1,
+         1,
+         5
+        ],
+        [
+         2,
+         4,
+         2,
+         2
+        ],
+        [
+         3,
+         0,
+         0,
+         6
+        ],
+        [
+         3,
+         1,
+         1,
+         1
+        ],
+        [
+         3,
+         4,
+         3,
+         2
+        ],
+        [
+         4,
+         2,
+         0,
+         0
+        ],
+        [
+         5,
+         2,
+         1,
+         7
+        ],
+        [
+         4,
+         1,
+         5,
+         3
+        ],
+        [
+         4,
+         3,
+         5,
+         1
+        ]
+       ]
+      },
+      {
+       "t": "boots",
+       "col": "#2b2420"
+      },
+      {
+       "t": "gloves",
+       "col": "#3a332c"
+      }
+     ]
+    },
+    "face": {
+     "eyeSize": -0.15,
+     "upperLip": 0.1,
+     "lowerLip": 0.12,
+     "browArch": 0.15,
+     "noseWidth": -0.1,
+     "noseBridge": 0.15,
+     "cheekbones": 0.2,
+     "jaw": -0.15,
+     "chin": 0.1,
+     "lines": 0.15,
+     "fem": 1,
+     "iris": "#4f7a4a",
+     "lips": "#b07068"
+    }
+   },
+   "body": {
+    "preset": "woman",
+    "head": 0.95,
+    "neck": 1.04,
+    "neckW": 0.8,
+    "chest": 1,
+    "waist": 1.06,
+    "torsoW": 0.88,
+    "shoulders": 0.94,
+    "hips": 1.08,
+    "upperArm": 1,
+    "upperArmW": 0.82,
+    "foreArm": 0.99,
+    "foreArmW": 0.8,
+    "hand": 0.93,
+    "thigh": 1.03,
+    "thighW": 0.95,
+    "shin": 1.04,
+    "shinW": 0.88,
+    "foot": 0.93,
+    "layers": {
+     "muscle": {
+      "neck": {
+       "v": -0.087,
+       "d": 0.55
+      },
+      "deltoids": {
+       "v": 0.35,
+       "d": 0.6
+      },
+      "chest": {
+       "v": 0.263,
+       "d": 0.55
+      },
+      "biceps": {
+       "v": 0.25,
+       "d": 0.6
+      },
+      "triceps": {
+       "v": 0.25,
+       "d": 0.6
+      },
+      "forearms": {
+       "v": 0.3,
+       "d": 0.65
+      },
+      "lats": {
+       "v": 0.4,
+       "d": 0.55
+      },
+      "abs": {
+       "v": 0.2,
+       "d": 0.5
+      },
+      "glutes": {
+       "v": 0.35,
+       "d": 0.5
+      },
+      "quads": {
+       "v": 0.45,
+       "d": 0.6
+      },
+      "hamstrings": {
+       "v": 0.45,
+       "d": 0.6
+      },
+      "calves": {
+       "v": 0.4,
+       "d": 0.7
+      }
+     },
+     "fat": {
+      "total": 0.21,
+      "belly": 0.6,
+      "hips": 1.25,
+      "buttocks": 1.25,
+      "thighs": 1.15,
+      "chest": 2.1,
+      "arms": 0.85,
+      "face": 0.9
+     },
+     "skin": {
+      "veins": 0.3,
+      "tendons": 0.35,
+      "age": null,
+      "scars": [
+       [
+        0.33,
+        1.05,
+        0.04,
+        0.36,
+        0.98,
+        0.05,
+        0.004
+       ]
+      ]
+     }
+    },
+    "sculpt": {
+     "layers": [
+      {
+       "name": "Layer 1",
+       "k": 1,
+       "d": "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"
+      }
+     ]
+    },
+    "posture": {
+     "stoop": 0.05,
+     "sway": 0.1
+    },
+    "asym": {
+     "armW": -0.03
+    }
+   },
+   "dog": null,
+   "animal": null,
+   "vehicle": null,
+   "anim": null,
+   "sculpt": "civilian",
+   "voice": {
+    "sex": 0.1,
+    "pitch": 1,
+    "frame": 0.92,
+    "rate": 1.05
+   }
+  }
+ ]
+}

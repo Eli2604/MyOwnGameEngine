@@ -62,7 +62,7 @@ Counts: 53 items — 52 open, 1 in progress; P1 4, P2 13, P3 36.
 
 ## MCP and the editor
 
-- **FEAT-5** · in progress (FW, another branch) · P1 · M — **Library files like scenes** (FW, in progress).
+- **FEAT-5** · done ([FW](PLAN3.md)) · P1 · M — **Library files like scenes**: agents, groups, objects and stories have their own files (`.agent.json`, `.group.json`, `.object.json`, `.story.json`), a File menu, the Open dialog with examples, and four MCP tools. Left: FEAT-54.
 - **FEAT-6** · open · P2 · M — **The MCP test drive's gaps left after FT**
   ([FR](PLAN3.md#phase-fr--the-mcp-test-drive-a-scene-a-person-and-a-team-built-by-an-ai-client-and-their-teaser),
   filled in [FT](PLAN3.md#phase-ft--the-missing-mcp-tools-and-every-scripts-steps-and-events-through-mcp)): the Rig's
@@ -119,6 +119,9 @@ Counts: 53 items — 52 open, 1 in progress; P1 4, P2 13, P3 36.
   look: AAA-12.)
 - **FEAT-18** · open · P3 · L — **AI and tools** (old "Later"): a behaviour-tree editor and a debug view of AI
   decisions; an asset browser; visual scripting. (A navigation mesh: [ENG-18](engine-plan.md#solvers-and-physics-cores).)
+- **FEAT-54** · open · P3 · M — **Library files, what FW left**: an object exported only with its files embedded (base64), not as a folder (a big imported model makes a big file); a project folder's library.json not split into per-item files, and the Open dialog's "Yours" tab shows only this browser's library; the Rig's animation-library export (clips and agents) still its own file with no kind of its own (Import… reads it); a .glb or other 3D model dropped on the Objects page not handled by the page drop (Import/Export only); a renamed imported object not renamed in the stories of the same file that name it by name (by id they follow).
+- **FEAT-55** · in progress (FY, `panes`) · P1 · M — **Panes hidden and reinstated, folding in every list and hierarchy; the Story board's menus and keys; the Groups pane's speed, camera and members by drag and drop** (the user, 2026-12-11).
+- **FEAT-56** · open (next: `objectsTools`) · P1 · L — **Objects: view modes (wireframe, x-ray, normals, clay…); the boolean join that does not work; the operation previewed as a ghost placed and turned by the mouse; editing after a start shape or an import (an edit mode: vertices, edges, faces, extrude, bevel…); a material browser with rendered previews, the look shown on the object** (the user, 2026-12-11).
 
 ## Showcases
 

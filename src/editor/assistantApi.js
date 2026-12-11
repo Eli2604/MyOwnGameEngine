@@ -27,6 +27,7 @@ import { GROUPS } from './editor.js';
 import { studioMethods, studioPlans, STUDIO_LIBRARY } from './assistantStudio.js';
 import { scriptMethods, scriptPlans, scriptLibrary, SCRIPT_EDITS } from './assistantScripts.js';
 import { authoringMethods, authoringPlans, AUTHORING_LIBRARY } from './assistantAuthoring.js';
+import { libraryFileMethods, libraryFilePlans, LIBRARY_FILE_EDITS, itemsTarget, itemsPutter } from './assistantLibrary.js';
 import { notesOf, setNotes, notePosition, objectIndex, ensureUid, filterNotes, noteBrief, findNote, addNote, replyNote, resolveNote, notesContext, RIG_PARTS } from './annotations.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -146,8 +147,9 @@ export class AssistantApi {
       const before = clone(this.part(target));
       r = await plan.call(this, args, target);
       const after = clone(this.part(target));
-      const put = await this.putter(lib);
-      put(after);
+      const put = await this.putter(lib, { before, after });
+      await put(after);
+      if (r.afterApply) await r.afterApply();
       const entry = { label: r.summary, undo: () => put(clone(before)), redo: () => put(clone(after)) };
       if (ed.pushUndo) ed.pushUndo(entry);
       else (ed.undo ??= []).push(entry);
@@ -198,6 +200,8 @@ export class AssistantApi {
       const { loadMaterialLibrary } = await import('../render/materialLibrary.js');
       return { lib: loadMaterialLibrary(this.o.storage), live: !copy };
     }
+    // (the library files' edits (PLAN3 FW): every library they touch, and the objects the file names)
+    if (lib === 'items') return itemsTarget(this, args, !copy);
     // (the scene's notes: a copy either way, put in place whole: editor/annotations.js)
     if (lib === 'notes') return { notes: clone(notesOf(C.scene)), live: !copy };
     const W = C.weatherHere?.() ?? C.weather?.();
@@ -215,7 +219,8 @@ export class AssistantApi {
     return t.lib ?? t.clips ?? t.notes ?? { scene: t.scene, weather: t.weather === t.scene?.weather ? undefined : t.weather };
   }
   /** (v) => a library put in place, at once (undo and redo call it as they do a scene's). */
-  async putter(kind) {
+  async putter(kind, opts = {}) {
+    if (kind === 'items') return itemsPutter(this, opts);
     if (kind === 'notes')
       return (v) => {
         setNotes(this.ed.ctx.scene, clone(v));
@@ -647,7 +652,7 @@ export class AssistantApi {
 }
 
 /** The edits of a library (not the scene): their own undo entry. */
-const LIBRARY_TOOLS = { setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes', ...STUDIO_LIBRARY, ...AUTHORING_LIBRARY, ...Object.fromEntries(SCRIPT_EDITS.map((n) => [n, scriptLibrary])) };
+const LIBRARY_TOOLS = { ...LIBRARY_FILE_EDITS, setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes', ...STUDIO_LIBRARY, ...AUTHORING_LIBRARY, ...Object.fromEntries(SCRIPT_EDITS.map((n) => [n, scriptLibrary])) };
 /** The library a tool edits (a name; or by its arguments: the script tools, a story's or a film's); null: the scene. */
 const libraryOf = (name, args) => {
   const L = LIBRARY_TOOLS[name];
@@ -981,5 +986,5 @@ Object.assign(AssistantApi.prototype, {
 Object.assign(AssistantApi.prototype, studioMethods);
 Object.assign(AssistantApi.prototype.plans, studioPlans);
 // the scripts' tools (PLAN3 FT: editor/assistantScripts.js) and the authoring tools (editor/assistantAuthoring.js)
-Object.assign(AssistantApi.prototype, scriptMethods, authoringMethods);
-Object.assign(AssistantApi.prototype.plans, scriptPlans, authoringPlans);
+Object.assign(AssistantApi.prototype, scriptMethods, authoringMethods, libraryFileMethods);
+Object.assign(AssistantApi.prototype.plans, scriptPlans, authoringPlans, libraryFilePlans);
