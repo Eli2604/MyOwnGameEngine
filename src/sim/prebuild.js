@@ -160,15 +160,28 @@ export class Prebuild {
       } catch {
         this.worker = null;
       }
+      // (none to be had now where the page can have workers (the pool full): again in a while, not built here: a
+      // place built on the page's thread is a frame of 0.3-1.7 s (the Fantasy isle's island); PLAN3 GF)
+      if (!this.worker && hasWorkers() && (this.workerFails ?? 0) < 4) return this.retryLater(job, q);
       if (this.worker) {
         this.worker.onmessage = (e) => this.arrived(e.data);
-        // (a worker that cannot load: build here instead)
+        // (a worker that failed (it could not load, or a build ran it out of memory): another, a few times; then
+        // built here instead. It was let go for good at the first error, and every place built on the page's thread)
+        const w = this.worker;
         this.worker.onerror = (e) => {
           e.preventDefault?.();
-          this.worker = null;
+          this.workerFails = (this.workerFails ?? 0) + 1;
+          this.stats.workerError = String(e?.message ?? 'the worker failed');
+          console.warn('prebuild: the worker failed', this.stats.workerError, this.workerFails);
+          try {
+            w.terminate?.();
+          } catch {
+            // (gone)
+          }
+          this.worker = this.workerFails < 4 ? undefined : null;
           const b = this.busy;
           this.busy = null;
-          if (b) this.wanted.set(b.name, { desc: b.desc, sig: b.sig, priority: 0 });
+          if (b) this.wanted.set(b.name, { desc: b.desc, sig: b.sig, priority: b.priority ?? 0 });
           this.pump();
         };
       }
@@ -192,6 +205,15 @@ export class Prebuild {
         this.busy = null;
       }
     });
+  }
+
+  /** No worker to be had now: the job back in the queue, tried again in 2 s. */
+  retryLater(job, q) {
+    this.worker = undefined;
+    this.busy = null;
+    this.wanted.set(job.name, q);
+    this.stats.waits = (this.stats.waits ?? 0) + 1;
+    if (!this.retryT) this.retryT = setTimeout(() => ((this.retryT = null), this.pump()), 2000);
   }
 
   arrived(msg) {
@@ -255,4 +277,5 @@ function defaultWorker() {
 }
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000;
+const hasWorkers = () => typeof Worker !== 'undefined' && typeof window !== 'undefined';
 const idle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 4000 }) : setTimeout(fn, 0));
