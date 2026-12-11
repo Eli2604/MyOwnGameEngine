@@ -225,7 +225,18 @@ function syncWeather(applyView = true) {
  * camera stays where it is in the world (a place of a world the camera has come close to).
  */
 const zoneMarks = { last: null };
-function activateZone(name, keepView = false) {
+/** Run each of fns on a frame of its own, from the next one on (what can wait a frame: the panels after a crossing). */
+function afterFrames(fns) {
+  const q = fns.slice();
+  const next = () => {
+    const f = q.shift();
+    if (!f) return;
+    f();
+    if (q.length) requestAnimationFrame(next);
+  };
+  requestAnimationFrame(next);
+}
+function activateZone(name, keepView = false, soft = false) {
   if (!scene.zones?.[name] || name === scene.zone) return sim;
   // (a story waits for it: story/story.js reach)
   sim?.world?.events?.push({ type: 'placeReached', place: name, time: sim.world.time, name });
@@ -280,9 +291,14 @@ function activateZone(name, keepView = false) {
   M.weather = performance.now();
   view.voxels.mode = state.mode;
   $('title').textContent = `${scene.name} – ${zd.name}`;
-  updateMenu();
-  buildWeatherFolder();
-  buildObjectsFolder();
+  // (walked into across a border: the panels made again a frame or two later, one at a time, not in the
+  // frame of the crossing: PLAN3 FS)
+  if (soft) afterFrames([updateMenu, buildWeatherFolder, buildObjectsFolder]);
+  else {
+    updateMenu();
+    buildWeatherFolder();
+    buildObjectsFolder();
+  }
   M.gui = performance.now();
   updateProxies(true);
   M.proxies = performance.now();
@@ -429,7 +445,7 @@ function crossBorder(c, car) {
   // (its surface as the scenery drew it in full: taken as it is, not meshed again: render/worldSurface.js adopt)
   const full = view.scenery.items.get(c.to)?.full;
   const adopted = !!(full?.surface && view.surface?.adopt(full.surface));
-  activateZone(c.to, true);
+  activateZone(c.to, true, true);
   shiftPoint(walk.pos, c.d);
   if (walk.bodyPrev) {
     walk.bodyPrev[0] -= c.d[0];
@@ -453,10 +469,12 @@ const nearAcc = new Map();
 let nearTurn = 0;
 function runNeighbours(dt, overloaded) {
   const A = LIVE.areas;
-  if (!scene.zones || !(A?.simHz > 0) || overloaded || !state.running) return;
+  if (!scene.zones || !A) return;
   const cam = cameraInWorld();
   if (!cam) return;
   const sch = areaSchedule(areasNow(), scene.zone, cam, A);
+  prepareNext(sch, overloaded);
+  if (!(A.simHz > 0) || overloaded || !state.running) return;
   const due = [];
   for (const [name, q] of sch) {
     const s = zoneSims[name];
@@ -473,6 +491,20 @@ function runNeighbours(dt, overloaded) {
   const [name, s] = due[nearTurn++ % due.length];
   s.tick(s.dt, { rate: 1, maxSteps: 1 });
   areaStats.steps[name] = (areaStats.steps[name] ?? 0) + 1;
+}
+
+/**
+ * The area you are about to walk into (the nearest built one within PREPARE_NEAR m): what the view makes
+ * for it on the way in made ahead, a few ms a frame: the island group's heights round it
+ * (render/archipelago.js prepare, pump).
+ */
+const PREPARE_NEAR = 40;
+function prepareNext(sch, overloaded) {
+  let best = null;
+  for (const [name, q] of sch) if (q.gap < PREPARE_NEAR && (!best || q.gap < best[1].gap)) best = [name, q];
+  const w = best && (zoneSims[best[0]]?.world ?? prebuild.world(best[0]));
+  if (w && view.archipelago && scene.archipelago) view.archipelago.prepare(scene.archipelago, scene.zones[best[0]].origin, w);
+  view.archipelago?.pump(overloaded ? 1 : 3);
 }
 
 /**

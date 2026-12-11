@@ -48,42 +48,24 @@ export class ArchipelagoRenderer {
       this.mesh = null;
     }
     if (!spec || !origin || !world.sea) return null;
-    const A = makeArchipelago(spec);
-    const sea = world.sea.level;
+    // (its heights sampled round the zone: built ahead a few ms a frame when it is the area you are walking
+    // into, prepare and pump; else here and now: PLAN3 FS)
+    const key = archKey(origin, world);
+    let data = this.ready?.get(key);
+    if (data) this.ready.delete(key);
+    else {
+      const gen = archData(spec, origin, world);
+      let r;
+      do r = gen.next();
+      while (!r.done);
+      data = r.value;
+    }
+    const { pos, D, R, cx, cz } = data;
     const [sx, , sz] = world.size;
-    const cx = sx / 2;
-    const cz = sz / 2;
-    const R = A.extent;
-    const H = (x, z) => A.heightAt(x + origin[0], z + origin[2]);
-    // ---- the terrain: a polar grid round the zone, fine near it, coarse far off
-    const rings = 200;
-    const segs = 320;
-    const inner = Math.max(Math.hypot(sx, sz) * 0.75, 40);
-    const pos = [];
-    const idx = [];
-    pos.push(cx, sea + H(cx, cz), cz);
-    for (let i = 1; i <= rings; i++) {
-      const t = i / rings;
-      const r = t < 0.35 ? (inner * t) / 0.35 : inner * Math.pow(R / inner, (t - 0.35) / 0.65);
-      for (let j = 0; j < segs; j++) {
-        const a = (j / segs) * Math.PI * 2;
-        const x = cx + Math.cos(a) * r;
-        const z = cz + Math.sin(a) * r;
-        pos.push(x, sea + H(x, z), z);
-      }
-    }
-    for (let j = 0; j < segs; j++) idx.push(0, 1 + ((j + 1) % segs), 1 + j);
-    for (let i = 1; i < rings; i++) {
-      const a0 = 1 + (i - 1) * segs;
-      const b0 = 1 + i * segs;
-      for (let j = 0; j < segs; j++) {
-        const j1 = (j + 1) % segs;
-        idx.push(a0 + j, a0 + j1, b0 + j1, a0 + j, b0 + j1, b0 + j);
-      }
-    }
+    const sea = world.sea.level;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(idx);
+    g.setIndex(archIndex());
     g.computeVertexNormals();
     g.computeBoundingSphere();
     // the zone's own box: the voxels are the ground there (a ship: open water)
@@ -152,16 +134,8 @@ if (uPhotoOn > 0.5) normal = normalize((viewMatrix * vec4(photoNormal(vAW.y < uS
     this.root.add(this.mesh);
 
     // ---- the depth map for the sea: a square round the zone, metres of water (0 on land)
-    const N = 640;
-    const D = new Uint16Array(N * N);
+    const N = DEPTH_N;
     const half = R;
-    for (let j = 0; j < N; j++)
-      for (let i = 0; i < N; i++) {
-        const x = cx - half + ((i + 0.5) / N) * 2 * half;
-        const z = cz - half + ((j + 0.5) / N) * 2 * half;
-        // a little finer near the zone: the map is sampled from the function directly
-        D[i + N * j] = THREE.DataUtils.toHalfFloat(Math.max(0, -H(x, z)));
-      }
     const tex = new THREE.DataTexture(D, N, N, THREE.RedFormat, THREE.HalfFloatType);
     tex.magFilter = THREE.LinearFilter;
     tex.minFilter = THREE.LinearFilter;
@@ -169,4 +143,99 @@ if (uPhotoOn > 0.5) normal = normalize((viewMatrix * vec4(photoNormal(vAW.y < uS
     this.depthTex = tex;
     return { depthTex: tex, box: [cx - half, cz - half, cx + half, cz + half] };
   }
+
+  /**
+   * Its heights for the zone at `origin` (world: its world) sampled ahead, a few ms a frame (pump): the
+   * area you are walking into (main.js), so the change of zone does not sample them all at once (~0.4 s
+   * on the laptop round the Port city's highway).
+   */
+  prepare(spec, origin, world) {
+    if (!spec || !origin || !world?.sea) return;
+    const key = archKey(origin, world);
+    if (this.ready?.has(key) || this.job?.key === key) return;
+    this.job = { key, gen: archData(spec, origin, world) };
+  }
+
+  /** The sampling ahead (prepare) for at most `ms` this frame. */
+  pump(ms = 2) {
+    const J = this.job;
+    if (!J) return;
+    const t0 = performance.now();
+    let r;
+    do r = J.gen.next();
+    while (!r.done && performance.now() - t0 < ms);
+    if (!r.done) return;
+    this.job = null;
+    this.ready ??= new Map();
+    this.ready.set(J.key, r.value);
+    // (the last two kept: walking back and forth over a border)
+    while (this.ready.size > 2) this.ready.delete(this.ready.keys().next().value);
+  }
+}
+
+const RINGS = 200;
+const SEGS = 320;
+const DEPTH_N = 640;
+const archKey = (origin, world) => `${origin.join(',')}|${world.size.join(',')}|${world.sea.level}`;
+let INDEX = null;
+/** The polar grid's triangles (the same for every zone). */
+function archIndex() {
+  if (INDEX) return INDEX;
+  const idx = [];
+  for (let j = 0; j < SEGS; j++) idx.push(0, 1 + ((j + 1) % SEGS), 1 + j);
+  for (let i = 1; i < RINGS; i++) {
+    const a0 = 1 + (i - 1) * SEGS;
+    const b0 = 1 + i * SEGS;
+    for (let j = 0; j < SEGS; j++) {
+      const j1 = (j + 1) % SEGS;
+      idx.push(a0 + j, a0 + j1, b0 + j1, a0 + j, b0 + j1, b0 + j);
+    }
+  }
+  return (INDEX = idx);
+}
+
+/**
+ * The terrain's heights round a zone (a polar grid, fine near it, coarse far off) and the sea's depth map
+ * (a square round it, metres of water, 0 on land): a generator, a few rings or rows a step.
+ */
+function* archData(spec, origin, world) {
+  const A = makeArchipelago(spec);
+  const sea = world.sea.level;
+  const [sx, , sz] = world.size;
+  const cx = sx / 2;
+  const cz = sz / 2;
+  const R = A.extent;
+  const H = (x, z) => A.heightAt(x + origin[0], z + origin[2]);
+  const inner = Math.max(Math.hypot(sx, sz) * 0.75, 40);
+  const pos = new Float32Array((1 + RINGS * SEGS) * 3);
+  let q = 0;
+  pos[q++] = cx;
+  pos[q++] = sea + H(cx, cz);
+  pos[q++] = cz;
+  for (let i = 1; i <= RINGS; i++) {
+    const t = i / RINGS;
+    const r = t < 0.35 ? (inner * t) / 0.35 : inner * Math.pow(R / inner, (t - 0.35) / 0.65);
+    for (let j = 0; j < SEGS; j++) {
+      const a = (j / SEGS) * Math.PI * 2;
+      const x = cx + Math.cos(a) * r;
+      const z = cz + Math.sin(a) * r;
+      pos[q++] = x;
+      pos[q++] = sea + H(x, z);
+      pos[q++] = z;
+    }
+    if (i % 4 === 0) yield;
+  }
+  const N = DEPTH_N;
+  const D = new Uint16Array(N * N);
+  const half = R;
+  for (let j = 0; j < N; j++) {
+    for (let i = 0; i < N; i++) {
+      const x = cx - half + ((i + 0.5) / N) * 2 * half;
+      const z = cz - half + ((j + 0.5) / N) * 2 * half;
+      // a little finer near the zone: the map is sampled from the function directly
+      D[i + N * j] = THREE.DataUtils.toHalfFloat(Math.max(0, -H(x, z)));
+    }
+    if (j % 8 === 7) yield;
+  }
+  return { pos, D, R, cx, cz };
 }
