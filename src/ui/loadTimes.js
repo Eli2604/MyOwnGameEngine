@@ -29,6 +29,9 @@ export function loadMark(name, extra = null) {
 /** Whether a phase was reached already (cheap: the frame asks before it looks). */
 export const loadHas = (name) => name in rec.marks;
 
+/** When the load being measured began (performance.now(): 0 for the page's own). */
+export const loadStart = () => rec.t0;
+
 /** A new record from now (another scene opened in the same page). */
 export function loadReset() {
   rec = { t0: now(), marks: {}, extra: {} };
