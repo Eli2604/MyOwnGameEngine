@@ -44,9 +44,17 @@ export function drawnMesh(mesh, crease = CREASE_DEFAULT) {
   return { ...m, nrm };
 }
 
-/** The mesh as a .glb (Uint8Array); its normals split at edges sharper than crease degrees. */
-export function writeGlb(mesh, { name = 'object', crease = CREASE_DEFAULT } = {}) {
+/**
+ * The mesh as a .glb (Uint8Array); its normals split at edges sharper than crease degrees. baked: by region, its
+ * material layers baked (objects/materialLayers.js bakedMaps: { map, normal, rough (packed) }): the material's
+ * textures (what any glTF reader draws), the stack itself and the region's own maps in its extras (to edit again).
+ * packedRM: by region, its separate roughness and metalness maps packed into one image (glTF's: G roughness, B
+ * metalness; objects/layerTextures.js packRoughMetal, in a browser): the material's metallicRoughnessTexture.
+ */
+export function writeGlb(mesh, { name = 'object', crease = CREASE_DEFAULT, baked = null, packedRM: packedRMs = null } = {}) {
   const m = drawnMesh(mesh, crease);
+  // (the regions some triangle is in: a compacted region's index in the mesh's, for what is given by region)
+  const used = [...new Set(mesh.reg)].sort((a, b) => a - b);
   const nrm = m.nrm;
   const n = m.pos.length / 3;
   const views = [];
@@ -107,20 +115,35 @@ export function writeGlb(mesh, { name = 'object', crease = CREASE_DEFAULT } = {}
     const ia = Uint32Array.from(tris);
     accessors.push({ bufferView: addView(u8(ia), 34963), componentType: 5125, count: ia.length, type: 'SCALAR' });
     const own = r.map?.data && m.uv ? addTexture(r.map, true) : null;
+    // (its material layers baked: PLAN3 GE; drawn as they are, white under them)
+    const L = m.uv && r.layers?.length ? baked?.[used[k] ?? k] ?? null : null;
     // (its tint over its maps: PLAN3 FZ's texture slots)
     const tint = own != null && r.tex?.tint ? hexRgb(r.tex.tint).map(srgbToLinear) : null;
-    const c = tint ?? ((texture != null && own == null) || m.col ? [1, 1, 1] : hexRgb(r.color).map(srgbToLinear));
+    const c = L ? [1, 1, 1] : tint ?? ((texture != null && own == null) || m.col ? [1, 1, 1] : hexRgb(r.color).map(srgbToLinear));
     // its other maps (normal, roughness, metalness, occlusion, emissive), each a texture; named in extras to read back
     const slots = {};
     for (const [k, T] of Object.entries(r.maps ?? {})) if (T?.data && m.uv) slots[k] = { index: addTexture(T, true), name: T.name ?? `${k}.png` };
     const named = Object.fromEntries(Object.entries(slots).map(([k, s]) => [k, { name: s.name, texture: s.index, ...(r.maps[k].packed ? { packed: true } : {}) }]));
-    const mat = { name: r.name, pbrMetallicRoughness: { baseColorFactor: [...c, 1], metallicFactor: slots.metal || (slots.rough && r.maps.rough.packed) ? 1 : 0, roughnessFactor: slots.rough ? 1 : 0.8 }, doubleSided: true, extras: { simMaterial: r.material, color: r.color, ...(own != null ? { regionMap: r.map.name ?? 'texture.png' } : {}), ...(Object.keys(slots).length ? { regionMaps: named } : {}), ...(r.tex ? { tex: r.tex } : {}) } };
+    const mat = { name: r.name, pbrMetallicRoughness: { baseColorFactor: [...c, 1], metallicFactor: slots.metal || (slots.rough && r.maps.rough.packed) ? 1 : 0, roughnessFactor: slots.rough ? 1 : 0.8 }, doubleSided: true, extras: { simMaterial: r.material, color: r.color, ...(own != null ? { regionMap: r.map.name ?? 'texture.png', ...(L ? { regionMapTexture: own } : {}) } : {}), ...(Object.keys(slots).length ? { regionMaps: named } : {}), ...(r.tex ? { tex: r.tex } : {}), ...(r.look ? { look: r.look } : {}), ...(r.layers?.length ? { layers: r.layers } : {}) } };
     if (own != null || texture != null) mat.pbrMetallicRoughness.baseColorTexture = { index: own ?? texture };
     if (slots.normal) mat.normalTexture = { index: slots.normal.index };
     if (slots.ao) mat.occlusionTexture = { index: slots.ao.index };
     if (slots.emissive) (mat.emissiveTexture = { index: slots.emissive.index }), (mat.emissiveFactor = [1, 1, 1]);
-    // (glTF keeps roughness in green and metalness in blue of one image: a roughness map there as it is; a metalness map alone there too)
-    if (slots.rough || slots.metal) mat.pbrMetallicRoughness.metallicRoughnessTexture = { index: (slots.rough ?? slots.metal).index };
+    // (glTF keeps roughness in green and metalness in blue of one image: a roughness map there as it is; a metalness
+    // map alone there too, unless both are given: then packed into one image here, PLAN3 GE)
+    const packedRM = slots.rough && slots.metal && !r.maps.rough.packed ? packedRMs?.[used[k] ?? k] ?? null : null;
+    if (packedRM) mat.pbrMetallicRoughness.metallicRoughnessTexture = { index: addTexture(packedRM, true) };
+    else if (slots.rough || slots.metal) mat.pbrMetallicRoughness.metallicRoughnessTexture = { index: (slots.rough ?? slots.metal).index };
+    if (slots.metal && !slots.rough) mat.pbrMetallicRoughness.roughnessFactor = 0.8;
+    // (the layers baked: the material's own textures; the region's own maps stay in the extras above)
+    if (L) {
+      mat.pbrMetallicRoughness.baseColorTexture = { index: addTexture(L.map, true) };
+      mat.normalTexture = { index: addTexture(L.normal, true) };
+      mat.pbrMetallicRoughness.metallicRoughnessTexture = { index: addTexture(L.rough, true) };
+      mat.pbrMetallicRoughness.metallicFactor = 1;
+      mat.pbrMetallicRoughness.roughnessFactor = 1;
+      mat.extras.baked = { size: L.size ?? null, key: L.key ?? null };
+    }
     json.materials.push(mat);
     json.meshes[0].primitives.push({ attributes: attrs, indices: accessors.length - 1, material: json.materials.length - 1, mode: 4 });
   });
@@ -162,23 +185,27 @@ export function glbRegionMaterials(bytes) {
       return v && bin ? { mime: im.mimeType ?? 'image/png', data: bin.slice(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength) } : null;
     };
     return (J.materials ?? []).map((q) => {
-      const ti = q.pbrMetallicRoughness?.baseColorTexture?.index;
+      // (its layers baked: the base colour texture is the bake's, its own map named apart, PLAN3 GE)
+      const ti = q.extras?.baked ? q.extras?.regionMapTexture : q.pbrMetallicRoughness?.baseColorTexture?.index;
       const im = q.extras?.regionMap && ti != null ? image(ti) : null;
       const maps = {};
       for (const [k, s] of Object.entries(q.extras?.regionMaps ?? {})) {
         const got = image(s.texture);
         if (got) maps[k] = { name: s.name, ...got, ...(s.packed ? { packed: true } : {}) };
       }
-      return { name: q.name, material: q.extras?.simMaterial ?? null, color: q.extras?.color ?? null, ...(im ? { map: { name: q.extras.regionMap, ...im } } : {}), ...(Object.keys(maps).length ? { maps } : {}), ...(q.extras?.tex ? { tex: q.extras.tex } : {}) };
+      return { name: q.name, material: q.extras?.simMaterial ?? null, color: q.extras?.color ?? null, ...(im ? { map: { name: q.extras.regionMap, ...im } } : {}), ...(Object.keys(maps).length ? { maps } : {}), ...(q.extras?.tex ? { tex: q.extras.tex } : {}), ...(q.extras?.look ? { look: q.extras.look } : {}), ...(Array.isArray(q.extras?.layers) ? { layers: q.extras.layers } : {}) };
     });
   } catch {
     return [];
   }
 }
 
-/** The mesh as OBJ text (and its .mtl: { obj, mtl }). */
-export function writeObj(mesh, { name = 'object', crease = CREASE_DEFAULT } = {}) {
+/** The names of a layered region's baked maps in an OBJ's .mtl (the packed roughness + metalness as two grey images). */
+export const objLayerNames = (B) => ({ map: B.map.name, normal: B.normal.name, rough: B.rough.name.replace(/_roughmetal\.png$/, '_rough.png'), metal: B.rough.name.replace(/_roughmetal\.png$/, '_metal.png') });
+/** The mesh as OBJ text (and its .mtl: { obj, mtl }). baked: as writeGlb's (the layers' maps named in the .mtl). */
+export function writeObj(mesh, { name = 'object', crease = CREASE_DEFAULT, baked = null } = {}) {
   const m = drawnMesh(mesh, crease);
+  const used = [...new Set(mesh.reg)].sort((a, b) => a - b);
   const nrm = m.nrm;
   const L = [`# ${name}: fire-simulation objects`, `mtllib ${name}.mtl`, `o ${name}`];
   const f = (x) => +x.toFixed(6);
@@ -192,7 +219,12 @@ export function writeObj(mesh, { name = 'object', crease = CREASE_DEFAULT } = {}
     // (its other maps by the PBR extension of the .mtl: norm, map_Pr, map_Pm, map_Ke; occlusion as map_ao)
     const MTL = { normal: 'norm', rough: 'map_Pr', metal: 'map_Pm', emissive: 'map_Ke', ao: 'map_ao' };
     const extra = m.uv ? Object.entries(r.maps ?? {}).filter(([, T]) => T?.data).map(([k, T]) => `${MTL[k]} ${T.name ?? `${k}.png`}`) : [];
-    mtl.push(`newmtl ${id}`, `Kd ${c.map((v) => v.toFixed(4)).join(' ')}`, ...(r.map?.data && m.uv ? [`map_Kd ${r.map.name ?? 'texture.png'}`] : m.texture && m.uv ? [`map_Kd ${m.texture.name ?? 'photo.jpg'}`] : []), ...extra, '');
+    // (its material layers baked, PLAN3 GE: their maps in place of its own)
+    const B = m.uv && r.layers?.length ? baked?.[used[k] ?? k] : null;
+    if (B) {
+      const n = objLayerNames(B);
+      mtl.push(`newmtl ${id}`, 'Kd 1.0000 1.0000 1.0000', `map_Kd ${n.map}`, `norm ${n.normal}`, `map_Pr ${n.rough}`, `map_Pm ${n.metal}`, '');
+    } else mtl.push(`newmtl ${id}`, `Kd ${c.map((v) => v.toFixed(4)).join(' ')}`, ...(r.map?.data && m.uv ? [`map_Kd ${r.map.name ?? 'texture.png'}`] : m.texture && m.uv ? [`map_Kd ${m.texture.name ?? 'photo.jpg'}`] : []), ...extra, '');
     L.push(`g ${id}`, `usemtl ${id}`);
     for (let t = 0; t < m.reg.length; t++) {
       if (m.reg[t] !== k) continue;

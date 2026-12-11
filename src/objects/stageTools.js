@@ -27,6 +27,7 @@ import { cloneMesh, toGeometry, weldMap, primitive } from './design.js';
 import { booleanAsync } from './csg.js';
 import { selVerts, selCenter, moveVerts, edgeLoop, linked, edgeKey, emptySel, faceNormal } from './meshEdit.js';
 import { regionLook, lookMaterial, lookKey } from './looks.js';
+import { stagePatterns, fillStagePatterns } from './layerTextures.js';
 import { seamKey } from './uv.js';
 
 export const VIEW_MODES = { shaded: 'Shaded', wire: 'Wireframe', shadedWire: 'Shaded + wireframe', xray: 'X-ray', flat: 'Flat colours per region', normals: 'Normals', clay: 'Clay (matcap)', checker: 'UV checker' };
@@ -213,7 +214,9 @@ export function stageTools(ctx) {
     pivot.position.fromArray(B.at);
     pivot.rotation.set(...B.rot.map((d) => (d * Math.PI) / 180), 'XYZ');
     pivot.scale.set(1, 1, 1);
-    ghostRoot.scale.setScalar(B.size);
+    // (its size on each axis of its own: S then X, Y or Z scales one, PLAN3 GE)
+    const k = B.scale ?? [1, 1, 1];
+    ghostRoot.scale.set(B.size * k[0], B.size * k[1], B.size * k[2]);
   }
   function ghostVisible() {
     const pnl = P();
@@ -544,7 +547,11 @@ export function stageTools(ctx) {
       pivot.updateMatrix();
       E.start = pivot.matrix.clone();
       E.places = selVerts(D.mesh, P().edit.sel);
-    } else if (gizmoFor === 'ghost') G.size0 = P().boolean.size;
+    } else if (gizmoFor === 'ghost') {
+      const B = P().boolean;
+      G.size0 = B.size;
+      G.dims0 = (B.scale ?? [1, 1, 1]).map((k) => k * B.size);
+    }
   });
   gizmo.addEventListener('objectChange', () => {
     const pnl = P();
@@ -562,8 +569,11 @@ export function stageTools(ctx) {
       B.at = pivot.position.toArray().map((v) => +v.toFixed(4));
       B.rot = [pivot.rotation.x, pivot.rotation.y, pivot.rotation.z].map((r) => +((r * 180) / Math.PI).toFixed(2));
       const s = pivot.scale;
-      const k = [s.x, s.y, s.z].reduce((a, b) => (Math.abs(b - 1) > Math.abs(a - 1) ? b : a), 1);
-      B.size = Math.max(0.01, +(G.size0 * k).toFixed(4));
+      // (each axis its own: the gizmo's one handle scales one; its middle all evenly)
+      const dims = G.dims0.map((v, i) => Math.max(0.01, v * [s.x, s.y, s.z][i]));
+      const top = Math.max(...dims);
+      B.size = +top.toFixed(4);
+      B.scale = dims.every((v) => Math.abs(v - top) < 1e-4) ? null : dims.map((v) => +(v / top).toFixed(4));
       pnl.syncBool();
       scheduleLive();
     }
@@ -586,14 +596,87 @@ export function stageTools(ctx) {
     } else if (gizmoFor === 'ghost') placeGhost();
   });
 
+  /* ---------------- the loop cut slid by the mouse, the knife (PLAN3 GE) ---------------- */
+  const cutMode = { kind: null, at: null, from: null, last: null };
+  const cutPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false }));
+  cutPlane.renderOrder = 7;
+  cutPlane.visible = false;
+  const knifeLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xffd23f, depthTest: false }));
+  knifeLine.renderOrder = 8;
+  knifeLine.visible = false;
+  ctx.holder.add(cutPlane, knifeLine);
+  function startCut(kind) {
+    if (!P().doc().mesh) return;
+    Object.assign(cutMode, { kind, at: null, from: null, last: null });
+    P().say(kind === 'slide' ? `Loop cut: move the mouse along ${P().edit.axis} (X, Y, Z: another axis), click to cut, Esc to stop.` : 'Knife: click where the cut starts, then where it ends (Esc stops).');
+  }
+  function cutOff() {
+    cutMode.kind = null;
+    cutPlane.visible = knifeLine.visible = false;
+  }
+  /** The loop cut's plane where the mouse is on the object (square to the axis). */
+  function slideAt(h) {
+    if (!h) return;
+    cutMode.last = h;
+    const m = P().doc().mesh;
+    const a = { x: 0, y: 1, z: 2 }[P().edit.axis];
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < m.pos.length; i += 3) for (let k = 0; k < 3; k++) (lo[k] = Math.min(lo[k], m.pos[i + k])), (hi[k] = Math.max(hi[k], m.pos[i + k]));
+    const at = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
+    at[a] = h.p[a];
+    cutMode.at = at;
+    cutPlane.position.fromArray(at);
+    cutPlane.rotation.set(a === 1 ? -Math.PI / 2 : 0, a === 0 ? Math.PI / 2 : 0, 0);
+    const span = hi.map((v, k) => (v - lo[k]) * 1.15 + 0.02);
+    const [w, h2] = a === 0 ? [span[2], span[1]] : a === 1 ? [span[0], span[2]] : [span[0], span[1]];
+    cutPlane.scale.set(w, h2, 1);
+    cutPlane.visible = true;
+  }
+  /** A click while cutting: the loop cut made, or the knife's start, then its end (the cut). → handled. */
+  function cutClick(e) {
+    const h = ctx.hitAt(e);
+    if (!h) return false;
+    const pnl = P();
+    if (cutMode.kind === 'slide') {
+      slideAt(h);
+      pnl.editOp('loopcutAt', cutMode.at);
+      cutOff();
+      return true;
+    }
+    if (!cutMode.from) {
+      cutMode.from = h.p;
+      knifeLine.geometry.setFromPoints([new THREE.Vector3(...h.p), new THREE.Vector3(...h.p)]);
+      knifeLine.visible = true;
+      return true;
+    }
+    const v = ctx.camera.getWorldDirection(new THREE.Vector3());
+    pnl.editOp('knife', { from: cutMode.from, to: h.p, view: [v.x, v.y, v.z] });
+    cutOff();
+    return true;
+  }
+  /** For the captures: the loop cut where the view's pixel falls (x, y), shown, not made. */
+  function slidePreview(x, y) {
+    const r = canvas.getBoundingClientRect();
+    startCut('slide');
+    slideAt(ctx.hitAt({ clientX: r.left + x, clientY: r.top + y }));
+    return cutMode.at;
+  }
+
   /* ---------------- the pointer and the keys ---------------- */
   let down = null;
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
+    if (cutMode.kind && S.section === 'edit') return void (cutClick(e) && drawEdit());
     if (gizmo.enabled && gizmo.axis) return; // (the gizmo's)
     if (S.section === 'edit' || (S.section === 'shape' && G.on)) down = { x: e.clientX, y: e.clientY, moved: false };
   });
   canvas.addEventListener('pointermove', (e) => {
+    if (cutMode.kind && S.section === 'edit') {
+      const h = ctx.hitAt(e);
+      if (cutMode.kind === 'slide') slideAt(h);
+      else if (cutMode.from && h) (knifeLine.geometry.setFromPoints([new THREE.Vector3(...cutMode.from), new THREE.Vector3(...h.p)]), (knifeLine.visible = true));
+      return;
+    }
     if (down && S.section === 'edit') {
       if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) down.moved = true;
       if (down.moved) {
@@ -659,8 +742,15 @@ export function stageTools(ctx) {
       return false;
     }
     if (S.section !== 'edit') return false;
-    if (e.ctrlKey && (k === 'r' || k === 'R')) return pnl.editOp('loopcut'), true;
+    // (the loop cut slid by the mouse, the knife: PLAN3 GE)
+    if (cutMode.kind) {
+      if (k === 'Escape') return cutOff(), true;
+      if ('xyz'.includes(k.toLowerCase()) && cutMode.kind === 'slide') return (pnl.edit.axis = k.toLowerCase()), slideAt(cutMode.last), pnl.redraw(), true;
+    }
+    if (e.ctrlKey && (k === 'r' || k === 'R')) return startCut('slide'), true;
+    if (e.ctrlKey && (k === 'b' || k === 'B')) return pnl.editOp('bevelEdges'), drawEdit(), true;
     if (e.ctrlKey || e.metaKey) return false;
+    if ((k === 'k' || k === 'K') && !gizmo.dragging) return startCut('knife'), true;
     if (gz && gizmo.enabled) return gizmo.setMode(gz), gizmo.setSpace(gz === 'translate' ? 'world' : 'local'), (gizmo.showX = gizmo.showY = gizmo.showZ = true), true;
     if ('xyz'.includes(k) && gizmo.enabled && k !== 'x') return axisLock(k), true;
     if (k === 'x' && gizmo.enabled && e.shiftKey) return axisLock('x'), true;
@@ -752,7 +842,10 @@ export function stageTools(ctx) {
       applyView(v, mats);
       return;
     }
-    const m = await lookMaterial(look, { side: THREE.DoubleSide, textured: false });
+    // (its pattern with the stage's copies of the patterns' textures: PLAN3 GE)
+    const ctxP = await stagePatterns().catch(() => null);
+    const m = await lookMaterial(look, { side: THREE.DoubleSide, textured: !!ctxP, context: ctxP });
+    if (ctxP) fillStagePatterns().catch(() => {});
     const D = P().doc();
     if (hoverMats) hoverMats.forEach((q) => q.dispose?.());
     hoverMats = [m];
@@ -787,6 +880,7 @@ export function stageTools(ctx) {
         G.ready = null;
         if (G.placed) placeGhost();
       } else if (what === 'edit') drawEdit();
+      else if (what === 'slide' || what === 'knife') startCut(what);
     },
     /** The mesh changed (drawn again): the overlays follow. */
     mesh(what) {
@@ -803,6 +897,9 @@ export function stageTools(ctx) {
       await runLive(true);
       return G.ready;
     },
+    startCut,
+    cutOff,
+    slidePreview,
     ghostGizmo,
     followMouse,
     boxSelect,

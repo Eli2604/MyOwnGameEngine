@@ -121,7 +121,8 @@ export const lookKey = (l) => JSON.stringify([l.kind, l.color, l.rough, l.metal,
  * Its three.js material: the PBR library's pattern when it has one and `textured` (in the object's own
  * metres, as it is scaled: render/pbr.js 'scaled'), else render/materials.js's kind (one of its own:
  * matUnique). opts: color (the region's own colour over the look's: a tint), map (a texture: an imported
- * model's), vertexColors, side, textured.
+ * model's), vertexColors, side, textured, context (render/pbr.js pbrContext: drawn by another renderer, the
+ * Objects' stage, with its own copies of the patterns' textures: PLAN3 GE).
  */
 export async function lookMaterial(look, opts = {}) {
   const l = normalizeLibMaterial(look) ?? simLook('wood');
@@ -134,7 +135,7 @@ export async function lookMaterial(look, opts = {}) {
     const hex = String(opts.color ?? l.color).replace('#', '');
     const lin = (x) => (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
     const tint = [0, 1, 2].map((k) => Math.min(3, lin(parseInt(hex.slice(k * 2, k * 2 + 2), 16) / 255) / Math.max(1e-3, lin(base[k]))));
-    const o = { color: new THREE.Color(tint[0], tint[1], tint[2]), scale: l.scale, roughness: l.rough, metalness: l.metal, normalScale: d.relief ?? 1, dirt: d.dirt ?? 0, moss: d.moss ?? 0, decal: 0, space: 'scaled', ...(side != null ? { side } : {}) };
+    const o = { color: new THREE.Color(tint[0], tint[1], tint[2]), scale: l.scale, roughness: l.rough, metalness: l.metal, normalScale: d.relief ?? 1, dirt: d.dirt ?? 0, moss: d.moss ?? 0, decal: 0, space: 'scaled', ...(side != null ? { side } : {}), ...(opts.context ? { context: opts.context } : {}) };
     const m = material(l.pattern, o);
     // (a clone keeps the pattern: three's own clone drops the shader's patch; render/statue.js clones it)
     m.clone = () => material(l.pattern, o);
@@ -142,7 +143,7 @@ export async function lookMaterial(look, opts = {}) {
     return m;
   }
   const { matUnique } = await import('../render/materials.js');
-  const m = matUnique(l.kind, { color: opts.map || opts.vertexColors ? opts.tint ?? '#ffffff' : opts.color ?? l.color, rough: l.rough, metal: l.metal, dirt: d.dirt ?? 0, wear: d.wear ?? 0, ...(opts.textured === false ? { maps: false } : {}), ...(opts.map ? { map: opts.map } : {}), ...(opts.vertexColors ? { vertexColors: true } : {}), ...(side != null ? { side } : {}) });
+  const m = matUnique(l.kind, { color: opts.map || opts.vertexColors ? opts.tint ?? '#ffffff' : opts.color ?? l.color, rough: l.rough, metal: l.metal, dirt: d.dirt ?? 0, wear: d.wear ?? 0, ...(opts.textured === false || opts.context ? { maps: false } : {}), ...(opts.map ? { map: opts.map } : {}), ...(opts.vertexColors ? { vertexColors: true } : {}), ...(side != null ? { side } : {}) });
   m.userData.look = l.name;
   return m;
 }

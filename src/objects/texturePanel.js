@@ -107,6 +107,25 @@ export function drawTexturesUv(to, ctx) {
     if (T) row.append(btn('✕', () => put(slot, null), `Take the ${label.toLowerCase()} map off`, `objTexOff-${slot}`));
     if (T) row.append(mk('span', 'hint', T.name ?? ''));
     to.append(row);
+    // (its own tiling, over the region's: PLAN3 GE)
+    if (T) {
+      const own = r.tex?.slots?.[slot];
+      const tr2 = mk('div', 'row obj-slot-tile');
+      const setOwn = (rep) =>
+        ctx.changed(() => {
+          const R = ctx.doc().mesh.regions[k];
+          const t0 = R.tex ?? { tint: '#ffffff', repeat: [1, 1], offset: [0, 0] };
+          const slots = { ...(t0.slots ?? {}) };
+          if (rep) slots[slot] = { repeat: rep, offset: own?.offset ?? [0, 0] };
+          else delete slots[slot];
+          R.tex = { ...t0, slots };
+          if (!Object.keys(slots).length) delete R.tex.slots;
+        }, rep ? `${r.name}: its ${label.toLowerCase()} map tiled ${rep.join(' × ')} of its own.` : `${r.name}: its ${label.toLowerCase()} map tiled as the region.`);
+      const cur = own?.repeat ?? r.tex?.repeat ?? [1, 1];
+      tr2.append(mk('span', 'hint', 'its tiling'), num(cur[0], 0.1, (v) => setOwn([v || 1, cur[1]]), `objSlotRepU-${slot}`), num(cur[1], 0.1, (v) => setOwn([cur[0], v || 1]), `objSlotRepV-${slot}`));
+      if (own) tr2.append(btn('↺', () => setOwn(null), 'Tiled as the region', `objSlotRepOff-${slot}`));
+      to.append(tr2);
+    }
   }
   const tex = r.tex ?? { tint: '#ffffff', repeat: [1, 1], offset: [0, 0] };
   const setTex = (patch, label) => ctx.changed(() => (ctx.doc().mesh.regions[k].tex = { ...tex, ...patch }), label);

@@ -12,7 +12,8 @@
  *                up: the file's up axis ('y', 'z', 'x', '-y', '-z', '-x'); rot: quarter turns
  *                about x, y, z after that; pivot: 'base' (its base's centre) or 'origin' (the file's)
  *     collision: { mode: 'box' | 'hull' | 'voxels', cell }  cell: the voxel size (m) of its shape
- *     parts: [{ name, color, material }]  every mesh part (a mesh, or a material of one) and the
+ *     parts: [{ name, color, material }]  every mesh part (a mesh, or a material of one; a designed one's look and
+ *                                         material layers too: objects/looks.js, objects/materialLayers.js) and the
  *                                         sim material it is (what burns, breaks, conducts)
  *     kg                                  its weight, if known (else its parts are solid)
  *     shape: { min, max, cell, n: [nx, ny, nz], cells, hull, size }
@@ -121,7 +122,7 @@ export function normalizeEntry(e = {}) {
       pivot: t.pivot === 'origin' ? 'origin' : 'base',
     },
     collision: { mode: COLLISION_MODES[c.mode] ? c.mode : 'voxels', cell: Number.isFinite(c.cell) && c.cell > 0 ? c.cell : 0.05 },
-    parts: Array.isArray(e.parts) ? e.parts.map((p) => ({ name: String(p.name ?? 'part'), color: p.color ?? '#999999', material: MAT[p.material] != null ? p.material : 'wood', ...(p.tris ? { tris: p.tris } : {}), ...(p.look && typeof p.look === 'object' && p.look.kind ? { look: p.look } : {}) })) : [],
+    parts: Array.isArray(e.parts) ? e.parts.map((p) => ({ name: String(p.name ?? 'part'), color: p.color ?? '#999999', material: MAT[p.material] != null ? p.material : 'wood', ...(p.tris ? { tris: p.tris } : {}), ...(p.look && typeof p.look === 'object' && p.look.kind ? { look: p.look } : {}), ...(Array.isArray(p.layers) && p.layers.length ? { layers: p.layers } : {}) })) : [],
     kg: Number.isFinite(e.kg) && e.kg > 0 ? e.kg : null,
     shape: e.shape ?? null,
     thumb: e.thumb ?? null,

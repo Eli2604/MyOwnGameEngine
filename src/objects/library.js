@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { normalizeEntry, newId } from '../models/modelLibrary.js';
 import { computeShape, meshParts, entryMatrix, parseModel } from '../models/meshTools.js';
 import { toGeometry, fromObject3D, primitive, voxelBlock, meshBounds, weldExact, PRIMITIVES, CREASE_DEFAULT } from './design.js';
+import { normalizeLayers, hasLayers, bakedMaps } from './materialLayers.js';
 import { writeGlb, compactRegions, glbRegionMaterials } from './glb.js';
 import { regionMaps, regionSlotMaps, uvFlipFor } from './textures.js';
 
@@ -81,12 +82,15 @@ const cellFor = (size) => Math.min(0.25, Math.max(0.01, Math.round((Math.max(...
  * updated: its name, tags, collision, weight kept) with its shape from the mesh, its parts its regions.
  * thumb(root, entry): its picture (a browser). → the entry saved.
  */
-export async function saveDesign(store, mesh0, { entry = null, name = 'Object', source = 'designed', design = null, category = null, thumb = null } = {}) {
+export async function saveDesign(store, mesh0, { entry = null, name = 'Object', source = 'designed', design = null, category = null, thumb = null, maps = null } = {}) {
   // (an imported file saved as a design (sculpted, painted): where it came from kept, design.imported)
   if (entry?.source === 'imported') design = { ...(design ?? entry.design ?? {}), imported: entry.design?.imported ?? entry.main ?? entry.name };
   const crease = creaseOf({ design: design ?? entry?.design });
   const { root, mesh } = designRoot(mesh0, { crease });
-  const files = [{ name: DESIGN_FILE, data: writeGlb(mesh, { name: entry?.name ?? name, crease }) }];
+  // (its regions' material layers baked into their maps, PLAN3 GE: maps(mesh) the page's (objects/layerTextures.js: the
+  // looks' patterns, the quality's size); else here, plain, at 256; and separate roughness + metalness maps packed)
+  const made = maps ? await maps(mesh).catch((e) => (console.warn('objects: the layers not baked', e), {})) : await layerMapsHere(mesh);
+  const files = [{ name: DESIGN_FILE, data: writeGlb(mesh, { name: entry?.name ?? name, crease, baked: made.baked ?? null, packedRM: made.packedRM ?? null }) }];
   if (mesh.texture?.data) files.push({ name: mesh.texture.name || 'photo.jpg', data: mesh.texture.data });
   const B = meshBounds(mesh);
   const E = normalizeEntry({
@@ -100,7 +104,7 @@ export async function saveDesign(store, mesh0, { entry = null, name = 'Object', 
     transform: { scale: 1, up: 'y', rot: [0, 0, 0], pivot: entry?.transform?.pivot ?? 'base' },
     collision: entry?.collision ?? { mode: 'voxels', cell: cellFor(B.size) },
     // (a region's look, PLAN3 FZ: kept with its part; drawn here and in the world, objects/looks.js)
-    parts: mesh.regions.map((r) => ({ name: `object / ${r.name}`, color: r.color, material: r.material, ...(r.look ? { look: r.look } : {}) })),
+    parts: mesh.regions.map((r) => ({ name: `object / ${r.name}`, color: r.color, material: r.material, ...(r.look ? { look: r.look } : {}), ...(r.layers?.length ? { layers: r.layers } : {}) })),
     rev: (entry?.rev ?? 0) + 1,
   });
   E.shape = computeShape(root, E, meshParts(root)).shape;
@@ -133,7 +137,8 @@ export async function loadDesign(store, id) {
     m.regions = m.regions.map((r, k) => {
       const part = E.parts[k];
       const n = named[k];
-      return { name: n?.name ?? String(part?.name ?? r.name).replace(/^object \/ /, ''), color: n?.color ?? part?.color ?? r.color, material: part?.material ?? n?.material ?? r.material, ...(n?.map ? { map: n.map } : {}), ...(n?.maps ? { maps: n.maps } : {}), ...(n?.tex ? { tex: n.tex } : {}), ...(part?.look ? { look: part.look } : {}) };
+      const layers = part?.layers ?? n?.layers ?? null;
+      return { name: n?.name ?? String(part?.name ?? r.name).replace(/^object \/ /, ''), color: n?.color ?? part?.color ?? r.color, material: part?.material ?? n?.material ?? r.material, ...(n?.map ? { map: n.map } : {}), ...(n?.maps ? { maps: n.maps } : {}), ...(n?.tex ? { tex: n.tex } : {}), ...(part?.look ? { look: part.look } : n?.look ? { look: n.look } : {}), ...(layers?.length ? { layers: normalizeLayers(layers) } : {}) };
     });
     // (glTF's v runs down the image: back to three.js's)
     if (m.uv) for (let i = 1; i < m.uv.length; i += 2) m.uv[i] = 1 - m.uv[i];
@@ -148,12 +153,19 @@ export async function loadDesign(store, id) {
     // (its other maps kept too, each in its slot: normal, roughness (+ metalness, glTF's), occlusion, emissive)
     const slots = m.uv ? await regionSlotMaps(root, files, m.materials) : [];
     delete m.materials;
-    m.regions = m.regions.map((r, k) => ({ ...r, material: E.parts[k]?.material ?? r.material, ...(maps[k] ? { map: maps[k] } : {}), ...(slots[k] ? { maps: slots[k] } : {}), ...(E.parts[k]?.look ? { look: E.parts[k].look } : {}) }));
+    m.regions = m.regions.map((r, k) => ({ ...r, material: E.parts[k]?.material ?? r.material, ...(maps[k] ? { map: maps[k] } : {}), ...(slots[k] ? { maps: slots[k] } : {}), ...(E.parts[k]?.look ? { look: E.parts[k].look } : {}), ...(E.parts[k]?.layers?.length ? { layers: normalizeLayers(E.parts[k].layers) } : {}) }));
     if (!maps.some(Boolean) && !slots.some(Boolean)) m.uv = null;
     else if (uvFlipFor(files)) for (let i = 1; i < m.uv.length; i += 2) m.uv[i] = 1 - m.uv[i];
   }
   // (welded later by the sculpt: weldMap)
   return { entry: E, mesh: m };
+}
+
+/** Layered regions' maps baked here (no page: node, the tests): plain (no pattern), at 256. → { baked } */
+async function layerMapsHere(mesh) {
+  if (!mesh.uv || !mesh.regions.some(hasLayers)) return {};
+  const baked = await Promise.all(mesh.regions.map((r, k) => (hasLayers(r) && mesh.reg.includes(k) ? bakedMaps(mesh, k, { size: 256 }) : null)));
+  return { baked };
 }
 
 /** A new object's mesh: a primitive, or a voxel block (n a side). */

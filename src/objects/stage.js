@@ -26,6 +26,9 @@ import { stageOrbit, frameBetweenDocks } from '../render/stageControls.js';
 import { editorStage } from '../render/stage.js';
 import { stageTools } from './stageTools.js';
 import { regionLook, lookMaterial } from './looks.js';
+import { hasLayers } from './materialLayers.js';
+import { pickedLayer } from './layerPanel.js';
+import { layerTextures, stagePatterns, fillStagePatterns, layerMaps } from './layerTextures.js';
 
 const CSS = `
 .objst{${DOCK_CSS};background:#17191c;overflow:hidden}
@@ -131,30 +134,51 @@ export function mountObjects(root, opts = {}) {
 
   let shown = false, raf = 0, panel = null, fitted = null;
 
-  /** Each region's material: its look (objects/looks.js; its own colour map, an imported model's texture, kept under it; else the photo over all). */
+  /**
+   * Each region's material: its look (objects/looks.js; its own colour map, an imported model's texture, kept under
+   * it; else the photo over all); its pattern drawn with this stage's copies of the patterns' textures (PLAN3 GE:
+   * read back from the world's renderer, objects/layerTextures.js stagePatterns); a region with material layers
+   * drawn with its stack baked (objects/materialLayers.js: a quick bake at once, the full one a moment later).
+   */
   async function regionMats(m) {
+    const ctx = await stagePatterns().catch(() => null);
     const made = await Promise.all(
-      m.regions.map((r) => {
-        const own = r.map?.data && m.uv ? slotTex(r, r.map, true) : null;
+      m.regions.map(async (r, k) => {
+        if (m.uv && hasLayers(r)) {
+          const T = await layerTextures(m, k, { onFull: () => panel.doc().mesh === m && redraw(panel.doc(), 'regions') }).catch((e) => (console.warn('layers', e), null));
+          if (T) {
+            const q = await lookMaterial(regionLook(r), { map: T.map, tint: '#ffffff', side: THREE.DoubleSide, textured: false });
+            q.normalMap = T.normal;
+            q.roughnessMap = q.metalnessMap = T.packed;
+            q.roughness = q.metalness = 1;
+            q.userData.layered = T.size;
+            q.needsUpdate = true;
+            return q;
+          }
+        }
+        const own = r.map?.data && m.uv ? slotTex(r, r.map, true, 'map') : null;
         const map = own ?? texture;
-        // (untextured here: the patterns' textures are baked on the world's renderer, not this stage's: PLAN3 FZ)
-        return lookMaterial(regionLook(r), { color: r.color, tint: own ? r.tex?.tint : null, map, vertexColors: !!m.col, side: THREE.DoubleSide, textured: false }).then((q) => withSlots(q, r, m));
+        return lookMaterial(regionLook(r), { color: r.color, tint: own ? r.tex?.tint : null, map, vertexColors: !!m.col, side: THREE.DoubleSide, textured: !!ctx, context: ctx }).then((q) => withSlots(q, r, m));
       }),
     );
     for (const q of mats) q.dispose?.();
     mats = made;
+    // (the patterns these asked for read back from the world's renderer: they show at the next frame)
+    if (ctx) fillStagePatterns().catch(() => {});
     return mats;
   }
   /** A region's map with its tiling and offset (a copy of the decoded one: its image shared). */
   const made = [];
-  function slotTex(r, T, colour) {
+  function slotTex(r, T, colour, slot = 'map') {
     const base = regionTex.get(T.data);
     if (!base) return null;
     const t = base.clone();
     t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(...(r.tex?.repeat ?? [1, 1]));
-    t.offset.set(...(r.tex?.offset ?? [0, 0]));
+    // (a slot's own tiling over the region's, PLAN3 GE)
+    const own = r.tex?.slots?.[slot];
+    t.repeat.set(...(own?.repeat ?? r.tex?.repeat ?? [1, 1]));
+    t.offset.set(...(own?.offset ?? r.tex?.offset ?? [0, 0]));
     t.needsUpdate = true;
     made.push(t);
     return t;
@@ -163,15 +187,15 @@ export function mountObjects(root, opts = {}) {
   function withSlots(q, r, m) {
     if (!m.uv || !r.maps) return q;
     const S = r.maps;
-    if (S.normal?.data) q.normalMap = slotTex(r, S.normal, false);
+    if (S.normal?.data) q.normalMap = slotTex(r, S.normal, false, 'normal');
     if (S.rough?.data) {
-      q.roughnessMap = slotTex(r, S.rough, false);
+      q.roughnessMap = slotTex(r, S.rough, false, 'rough');
       if (S.rough.packed) (q.metalnessMap = q.roughnessMap), (q.metalness = 1);
       q.roughness = 1;
     }
-    if (S.metal?.data) (q.metalnessMap = slotTex(r, S.metal, false)), (q.metalness = 1);
-    if (S.ao?.data) q.aoMap = slotTex(r, S.ao, false);
-    if (S.emissive?.data) (q.emissiveMap = slotTex(r, S.emissive, true)), q.emissive?.set(0xffffff);
+    if (S.metal?.data) (q.metalnessMap = slotTex(r, S.metal, false, 'metal')), (q.metalness = 1);
+    if (S.ao?.data) q.aoMap = slotTex(r, S.ao, false, 'ao');
+    if (S.emissive?.data) (q.emissiveMap = slotTex(r, S.emissive, true, 'emissive')), q.emissive?.set(0xffffff);
     q.needsUpdate = true;
     return q;
   }
@@ -308,15 +332,30 @@ export function mountObjects(root, opts = {}) {
     place(ring, h.p, h.n);
     if (B.mirror && Math.abs(h.p[0]) > 1e-4) place(mirrorRing, [-h.p[0], h.p[1], h.p[2]], [-h.n[0], h.n[1], h.n[2]]);
     else mirrorRing.visible = false;
-    ring.material.color.set(B.kind === 'paint' ? panel.doc().mesh?.regions[B.region]?.color ?? '#ff9a4a' : B.kind === 'mask' || B.kind === 'unmask' ? '#6fb3ff' : '#ff9a4a');
+    const lay = LAYER_BRUSH.includes(B.kind) ? panel.layerCtx && pickedLayer(panel.doc().mesh?.regions[B.region], B.region) : null;
+    ring.material.color.set(B.kind === 'paint' ? panel.doc().mesh?.regions[B.region]?.color ?? '#ff9a4a' : B.kind === 'mask' || B.kind === 'unmask' ? '#6fb3ff' : B.kind === 'layerErase' ? '#ff5a5a' : lay ? lay.color : '#ff9a4a');
   }
   let stroking = null;
+  // (the material layers' brushes, PLAN3 GE: the picked layer's mask painted, erased; its decal placed)
+  const LAYER_BRUSH = ['layer', 'layerErase', 'decal'];
   const brushNow = (e) => {
     const B = { ...panel.brush };
-    if (e.shiftKey && B.kind !== 'paint') B.kind = 'smooth';
-    else if (e.ctrlKey || e.metaKey) B.kind = { push: 'pull', pull: 'push', mask: 'unmask', unmask: 'mask', inflate: 'pinch', pinch: 'inflate' }[B.kind] ?? B.kind;
+    if (e.shiftKey && B.kind !== 'paint' && !LAYER_BRUSH.includes(B.kind)) B.kind = 'smooth';
+    else if (e.ctrlKey || e.metaKey) B.kind = { push: 'pull', pull: 'push', mask: 'unmask', unmask: 'mask', inflate: 'pinch', pinch: 'inflate', layer: 'layerErase', layerErase: 'layer' }[B.kind] ?? B.kind;
     return B;
   };
+  // (the layers drawn again while painting: one bake at a time, the latest dab's after it)
+  let lpBusy = false, lpAgain = false;
+  async function layerRedraw(D) {
+    if (lpBusy) return void (lpAgain = true);
+    lpBusy = true;
+    try {
+      await redraw(D, 'regions');
+    } finally {
+      lpBusy = false;
+      if (lpAgain) (lpAgain = false), layerRedraw(panel.doc());
+    }
+  }
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     const D = panel.doc();
@@ -332,6 +371,7 @@ export function mountObjects(root, opts = {}) {
   function dab(e, h) {
     const D = panel.doc();
     const B = brushNow(e);
+    if (LAYER_BRUSH.includes(B.kind)) return void (panel.layerDab(B, h) && layerRedraw(D));
     const changed = D.sculpt.stroke(B, h);
     if (changed.size) redraw(D, B.kind === 'paint' ? 'regions' : B.kind === 'mask' || B.kind === 'unmask' ? 'mask' : 'dab');
   }
@@ -409,7 +449,9 @@ export function mountObjects(root, opts = {}) {
     ...opts,
     thumb: opts.thumb ?? thumbOf,
     download: opts.download ?? download,
-    onMesh: (D, what) => redraw(D, what),
+    onMesh: (D, what) => (what === 'layers' ? layerRedraw(D) : redraw(D, what)),
+    // (its regions' material layers baked into the .glb it is kept as: objects/layerTextures.js)
+    layerMaps: opts.layerMaps ?? ((mesh) => layerMaps(mesh)),
     onObject: (E) => opts.onObject?.(E),
     // (a dock folded or shown: the view framed again)
     onLayout: () => shown && resize(),
@@ -459,6 +501,15 @@ export function mountObjects(root, opts = {}) {
     camera,
     controls,
     renderer,
+    /** The object's mesh drawn (the captures: its materials). */
+    view: () => view,
+    /**
+     * A mesh shown in the object's place (the assistant's preview of an edit, PLAN3 GE: editor/assistantObjects.js);
+     * null: the object as it is again.
+     */
+    async previewMesh(m) {
+      await redraw(m ? { mesh: m } : panel.doc(), 'regions');
+    },
     frame: () => renderer.render(scene, camera),
   };
 }

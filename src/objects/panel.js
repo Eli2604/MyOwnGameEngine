@@ -20,7 +20,8 @@
  *                  mask, symmetry, radius, strength, falloff; undo, redo; split where stretched
  *   Materials      its regions (name, colour, sim material: what burns, breaks, conducts; a look: the
  *                  material browser's rendered balls, hovered onto the object, clicked or dragged onto a
- *                  region or the object: objects/looks.js); paint one on
+ *                  region or the object: objects/looks.js); paint one on; the ★ region's material layers
+ *                  (paint, rust, dirt, moss, a decal… each a mask painted or procedural: objects/layerPanel.js)
  *   Physics        its collision (box, hull, voxels and their size), weight, tags, name
  *   Import/Export  3D files (glTF / GLB, OBJ, FBX, STL, PLY), scans and point clouds (PLY, XYZ / TXT,
  *                  LAS: meshed here), a photo (a relief by a depth model run here, or a luminance
@@ -38,10 +39,13 @@ import { PRIMITIVES, PRIMITIVE_KEYS, meshBounds, triangleCount, vertexCount, tra
 import { MeshSculpt, OBJECT_BRUSHES, FALLOFFS } from './sculptMesh.js';
 import { booleanMesh, booleanAsync, CSG_WORKER, BOOLEAN_OPS } from './csg.js';
 import { emptySel, selVerts, selFaces, selCenter, selCount, extrude, inset, bevelFaces, loopCut, mergeVerts, deleteSel, fillHoles, mirror, setOrigin, transformAll, linked, allEdges, EDIT_MODES } from './meshEdit.js';
+import { bevelEdges, knifeCut, bridgeLoops } from './meshEdit.js';
 import { lookCatalog, searchLooks, LOOK_CATEGORIES, keepLook, simForLook, regionLook } from './looks.js';
 import { drawTexturesUv } from './texturePanel.js';
-import { seamKey } from './uv.js';
-import { writeGlb, writeObj, writeStl } from './glb.js';
+import { drawLayers as drawMaterialLayers, pickedLayer } from './layerPanel.js';
+import { addStroke, normalizeLayer, cloneLayers, hasLayers, bakedMaps, splitPacked, encodePng } from './materialLayers.js';
+import { seamKey, unwrap } from './uv.js';
+import { writeGlb, writeObj, writeStl, objLayerNames } from './glb.js';
 import { saveDesign, loadDesign, startMesh, isDesigned, categoryOf, uniqueName, creaseOf } from './library.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
 import { openOverlay } from '../ui/overlay.js';
@@ -227,7 +231,7 @@ export function mountObjectsPanel(root, o = {}) {
     // (its sculpt layers into its entry: their lattices; the base goes in the .glb)
     const { layers: _old, ...design } = doc.entry.design ?? {};
     const layers = doc.sculpt?.layersJSON();
-    saving = saveDesign(store, doc.mesh, { entry: doc.entry, design: layers ? { ...design, layers } : design, thumb: o.thumb })
+    saving = saveDesign(store, doc.mesh, { entry: doc.entry, design: layers ? { ...design, layers } : design, thumb: o.thumb, maps: o.layerMaps ?? null })
       .then((E) => {
         if (doc === D) D.entry = E;
         status.text = `✓ Saved: "${E.name}"`;
@@ -350,6 +354,12 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(field('Operation', select(Object.entries(BOOLEAN_OPS), boolT.op, (v) => ((boolT.op = v), draw(), tool('boolean')), 'objBoolOp')));
     to.append(field('Shape', select(PRIMITIVE_KEYS.filter((k) => k !== 'plane').map((k) => [k, PRIMITIVES[k]]), boolT.tool, (v) => ((boolT.tool = v), tool('boolean')), 'objBoolTool')));
     to.append(field('Size (m)', num(boolT.size, 0.01, 50, 0.05, (v) => ((boolT.size = v), tool('boolean')), 'objBoolSize')));
+    // (scaled on one axis by the gizmo: S then X, Y or Z; PLAN3 GE)
+    if (boolT.scale) {
+      const r = mk('div', 'row');
+      r.append(mk('span', 'hint', `Its size: ${boolT.scale.map((k) => (k * boolT.size).toFixed(3)).join(' × ')} m`), btn('Even', () => ((boolT.scale = null), tool('boolean'), draw()), 'The same size on every axis again', '', 'objBoolEven'));
+      to.append(r);
+    }
     const at = mk('div', 'row');
     ['x', 'y', 'z'].forEach((a, k) => at.append(mk('span', null, a), num(+boolT.at[k].toFixed(3), -50, 50, 0.05, (v) => ((boolT.at[k] = v), tool('boolean')), `objBoolAt-${a}`)));
     to.append(field('Its middle at (m)', at));
@@ -388,6 +398,9 @@ export function mountObjectsPanel(root, o = {}) {
   function boolTool(detail = 0.5) {
     const T = primitive(boolT.tool, { size: boolT.size, detail });
     T.regions = [{ ...defaultRegion(D.mesh?.regions.length ?? 1), name: boolT.op === 'subtract' ? 'Cut' : PRIMITIVES[boolT.tool] }];
+    // (its size on each axis of its own, PLAN3 GE: the ghost scaled on one)
+    const k = boolT.scale;
+    if (k) transformMesh(T, [k[0], 0, 0, 0, 0, k[1], 0, 0, 0, 0, k[2], 0, 0, 0, 0, 1]);
     transformMesh(T, toolMatrix());
     return T;
   }
@@ -400,7 +413,7 @@ export function mountObjectsPanel(root, o = {}) {
     return m;
   }
   /** What the tool is now (a preview computed for it is the one applied). */
-  const boolKey = () => JSON.stringify([boolT.op, boolT.tool, boolT.size, boolT.at.map((v) => +v.toFixed(5)), boolT.rot.map((v) => +v.toFixed(3)), D.mesh?.pos.length, D.sculpt?.undoStack.length]);
+  const boolKey = () => JSON.stringify([boolT.op, boolT.tool, boolT.size, boolT.scale ?? null, boolT.at.map((v) => +v.toFixed(5)), boolT.rot.map((v) => +v.toFixed(3)), D.mesh?.pos.length, D.sculpt?.undoStack.length]);
   /** The fields of the tool set to it again (the ghost moved it). */
   function syncBool() {
     const set = (id, v) => {
@@ -486,6 +499,10 @@ export function mountObjectsPanel(root, o = {}) {
       btn('Delete (X)', () => editOp('delete'), 'The faces picked (or touching the vertices, edges picked) taken out', '', 'objEditDelete'),
       btn('Fill holes (F)', () => editOp('fill'), 'Each open rim (touching what is picked, else all) closed', '', 'objEditFill'),
       btn('Mirror', () => editOp('mirror'), 'Mirrored across the axis below (through its origin); with both halves when kept', '', 'objEditMirror'),
+      btn('Bevel edges (Ctrl+B)', () => editOp('bevelEdges'), 'The sharp edges among the faces picked (none: all) chamfered, the distance wide each side', '', 'objEditBevelEdges'),
+      btn('Slide a loop cut', () => o.onTool?.('slide'), 'A loop cut that follows the mouse along the axis below; a click makes it (Ctrl+R)', '', 'objEditSlide'),
+      btn('Knife (K)', () => o.onTool?.('knife'), 'Two clicks on the object: the faces between cut along the line, as seen', '', 'objEditKnife'),
+      btn('Bridge', () => editOp('bridge'), 'Two open rims (delete faces to open them) joined by a band of faces', '', 'objEditBridge'),
     );
     to.append(f);
     to.append(field('Axis (loop cut, mirror)', select([['x', 'x'], ['y', 'y'], ['z', 'z']], edit.axis, (v) => (edit.axis = v), 'objEditAxis')));
@@ -522,7 +539,7 @@ export function mountObjectsPanel(root, o = {}) {
     o.onTool?.('edit');
   }
   /** An edit operation by name (the buttons, the stage's keys, the assistant). → true when it did something. */
-  function editOp(name) {
+  function editOp(name, arg = null) {
     const m = D.mesh;
     if (!m) return false;
     const S = edit.sel;
@@ -564,6 +581,30 @@ export function mountObjectsPanel(root, o = {}) {
         const c = selCenter(m, S) ?? meshBounds(m).center;
         const R = loopCut(m, c, axisN);
         applyMesh(R, 'edit', `Loop cut across ${edit.axis} at ${c.map((v) => v.toFixed(2)).join(', ')}: ${R.cuts} faces cut.`);
+        return true;
+      }
+      case 'loopcutAt': {
+        const R = loopCut(m, arg, axisN);
+        applyMesh(R, 'edit', `Loop cut across ${edit.axis} at ${arg.map((v) => v.toFixed(3)).join(', ')}: ${R.cuts} faces cut.`);
+        return true;
+      }
+      case 'bevelEdges': {
+        const R = bevelEdges(m, F().size ? F() : null, edit.amount);
+        if (!R.bevelled) return say('Bevel edges: no sharp edge (turning 30° or more) among those picked.'), false;
+        applyMesh(R, 'edit', `${R.bevelled} edges bevelled ${edit.amount} m each side.`);
+        return true;
+      }
+      case 'knife': {
+        const R = knifeCut(m, arg.from, arg.to, arg.view);
+        applyMesh(R, 'edit', `Knife: ${R.cuts} faces cut.`);
+        return true;
+      }
+      case 'bridge': {
+        try {
+          applyMesh(bridgeLoops(m), 'edit', 'Two rims bridged.');
+        } catch (e) {
+          return say(e.message), false;
+        }
         return true;
       }
       case 'merge':
@@ -802,7 +843,66 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(btn(brush.kind === 'paint' ? '🖌 Painting: drag on the object' : '🖌 Paint the ★ region', () => ((brush.kind = 'paint'), draw()), 'Its faces under the brush become the region picked', brush.kind === 'paint' ? 'on' : '', 'objPaint'));
     to.append(slider('Radius (m)', brush.radius, 0.005, 1, 0.005, (v) => (brush.radius = v), 'objPaintRadius'));
     to.append(btn('Fill all with the ★ region', () => fillRegion(), '', '', 'objFill'));
+    drawMaterialLayers(to, layerCtx);
     drawBrowser(to);
+  }
+  /* ---------------- material layers (objects/layerPanel.js, objects/materialLayers.js: PLAN3 GE) ---------------- */
+  // (without the page's baker (node, the tests): plain, at 256)
+  const layerMapsHere = async (m) => ({ baked: m.uv ? await Promise.all(m.regions.map((r, k) => (hasLayers(r) && m.reg.includes(k) ? bakedMaps(m, k, { size: 256 }) : null))) : [] });
+  // (a slider moving: the stack as it was before it, put back when it is let go, so the step of the undo is the whole move)
+  let layerLive = null;
+  const layerCtx = {
+    doc: () => D,
+    region: () => brush.region,
+    brush,
+    say,
+    redraw: () => draw(),
+    changed: (fn, label) => {
+      if (layerLive) {
+        const R = D.mesh.regions[layerLive.k];
+        if (layerLive.layers) R.layers = layerLive.layers;
+        else delete R.layers;
+        layerLive = null;
+      }
+      D.sculpt.begin();
+      fn();
+      D.sculpt.end();
+      o.onMesh?.(D, 'regions');
+      if (label) say(label);
+      touch();
+      draw();
+    },
+    live: (fn) => {
+      const k = brush.region;
+      if (!layerLive || layerLive.k !== k) layerLive = { k, layers: cloneLayers(D.mesh.regions[k].layers) };
+      fn();
+      o.onMesh?.(D, 'layers');
+    },
+    /** The first layer on an object without uv: unwrapped (smart) first, one step of the undo with it. */
+    unwrapFirst: (l, k) => {
+      const U = unwrap(D.mesh, 'smart', { seams: edit.seams });
+      U.regions[k].layers = [...(U.regions[k].layers ?? []), l];
+      applyMesh(U, 'uv', `${U.regions[k].name}: + ${l.name}; it had no uv: unwrapped (smart) first.`);
+    },
+  };
+  /** A dab of the layer brush (the stage's): the picked layer's mask painted or erased, a decal placed (mirrored with symmetry). → done. */
+  function layerDab(B, h) {
+    const k = brush.region;
+    const r = D.mesh?.regions[k];
+    const l = pickedLayer(r, k);
+    if (!l) return say(`${r?.name ?? 'This region'} has no layer to paint: + Layer first.`), false;
+    if (B.kind === 'decal') {
+      r.layers = r.layers.map((q) => (q.id === l.id ? normalizeLayer({ ...q, mask: { ...q.mask, src: 'decal' }, decal: { ...(q.decal ?? {}), at: h.p, n: h.n } }) : q));
+      return true;
+    }
+    const s = (B.kind === 'layerErase' ? -1 : 1) * (B.strength ?? 0.5);
+    r.layers = r.layers.map((q) => {
+      if (q.id !== l.id) return q;
+      let n = addStroke(q, h.p, B.radius, s);
+      if (B.mirror && Math.abs(h.p[0]) > 1e-4) n = addStroke(n, [-h.p[0], h.p[1], h.p[2]], B.radius, s);
+      return n;
+    });
+    return true;
   }
   function fillRegion() {
     D.sculpt.begin();
@@ -1000,16 +1100,30 @@ export function mountObjectsPanel(root, o = {}) {
       say(`Could not make it: ${e.message}`);
     }
   }
-  function exportAs(fmt) {
+  async function exportAs(fmt) {
     if (!D.mesh || !D.entry) return;
     const base = D.entry.name.replace(/[^\w.-]+/g, '_') || 'object';
     const crease = creaseOf(D.entry);
     // (the file as it shows: a layered sculpt's base is kept only in its own .glb)
     const { base: _b, ...shown } = D.mesh;
-    if (fmt === 'glb') o.download?.(`${base}.glb`, writeGlb(shown, { name: D.entry.name, crease }), 'model/gltf-binary');
+    // (its material layers baked into maps, PLAN3 GE; separate roughness + metalness packed for glTF)
+    const made = fmt !== 'stl' && (D.mesh.regions.some(hasLayers) || D.mesh.regions.some((r) => r.maps?.rough && r.maps?.metal)) ? await (o.layerMaps ?? layerMapsHere)(D.mesh).catch((e) => (say(`The layers could not be baked: ${e.message}`), {})) : {};
+    if (fmt === 'glb') o.download?.(`${base}.glb`, writeGlb(shown, { name: D.entry.name, crease, baked: made.baked, packedRM: made.packedRM }), 'model/gltf-binary');
     else if (fmt === 'stl') o.download?.(`${base}.stl`, writeStl(D.mesh, { name: D.entry.name }), 'model/stl');
     else {
-      const { obj, mtl } = writeObj(D.mesh, { name: base, crease });
+      const { obj, mtl } = writeObj(D.mesh, { name: base, crease, baked: made.baked });
+      // (the layers' maps beside the .mtl naming them: base colour, normal, and the packed one as two greys)
+      for (const B of made.baked ?? []) {
+        if (!B) continue;
+        const n = objLayerNames(B);
+        o.download?.(n.map, B.map.data, 'image/png');
+        o.download?.(n.normal, B.normal.data, 'image/png');
+        if (B.packedRaw) {
+          const { rough, metal } = splitPacked(B.packedRaw);
+          o.download?.(n.rough, await encodePng(rough, B.size, B.size), 'image/png');
+          o.download?.(n.metal, await encodePng(metal, B.size, B.size), 'image/png');
+        }
+      }
       o.download?.(`${base}.obj`, obj, 'text/plain');
       o.download?.(`${base}.mtl`, mtl, 'text/plain');
       if (D.mesh.texture?.data && D.mesh.uv) o.download?.(D.mesh.texture.name ?? 'photo.jpg', D.mesh.texture.data, D.mesh.texture.mime);
@@ -1047,9 +1161,10 @@ export function mountObjectsPanel(root, o = {}) {
 
   function section(k) {
     active = OBJECT_SECTIONS.some((s) => s[0] === k) ? k : 'shape';
-    if (active !== 'sculpt' && active !== 'materials' && brush.kind === 'paint') brush.kind = 'pull';
-    if (active === 'materials' && brush.kind !== 'paint') brush.kind = 'paint';
-    if (active === 'sculpt' && brush.kind === 'paint') brush.kind = 'pull';
+    const MAT_BRUSHES = ['paint', 'layer', 'layerErase', 'decal'];
+    if (active !== 'sculpt' && active !== 'materials' && MAT_BRUSHES.includes(brush.kind)) brush.kind = 'pull';
+    if (active === 'materials' && !MAT_BRUSHES.includes(brush.kind)) brush.kind = 'paint';
+    if (active === 'sculpt' && MAT_BRUSHES.includes(brush.kind)) brush.kind = 'pull';
     draw();
     o.onSection?.(active);
   }
@@ -1081,6 +1196,9 @@ export function mountObjectsPanel(root, o = {}) {
     setEditMode,
     applyMesh,
     assignLook,
+    layerDab,
+    layerCtx,
+    store,
     photo,
     select: open,
     section,

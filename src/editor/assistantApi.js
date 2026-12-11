@@ -28,6 +28,7 @@ import { studioMethods, studioPlans, STUDIO_LIBRARY } from './assistantStudio.js
 import { scriptMethods, scriptPlans, scriptLibrary, SCRIPT_EDITS } from './assistantScripts.js';
 import { authoringMethods, authoringPlans, AUTHORING_LIBRARY } from './assistantAuthoring.js';
 import { libraryFileMethods, libraryFilePlans, LIBRARY_FILE_EDITS, itemsTarget, itemsPutter } from './assistantLibrary.js';
+import { objectMethods, objectPlans, objectTarget, objectPart, applyObject, OBJECT_LIBRARY } from './assistantObjects.js';
 import { notesOf, setNotes, notePosition, objectIndex, ensureUid, filterNotes, noteBrief, findNote, addNote, replyNote, resolveNote, notesContext, RIG_PARTS } from './annotations.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -129,6 +130,8 @@ export class AssistantApi {
     const r = await plan.call(this, args, target);
     const changes = diffJson(before, this.part(target));
     const previewId = `p${++this.seq}`;
+    // (an object's mesh, PLAN3 GE: the result shown on the Objects' stage in its place)
+    if (target.obj) this.showObjectPreview(target);
     const P = { preview: true, previewId, tool: T.name, summary: r.summary, changes, ghost: r.ghost ?? null, note: 'Nothing changed yet: applyPreview (or the same call with apply: true) does it as one undo step.' };
     this.pending.set(previewId, { name: T.name, args: { ...args, apply: undefined }, summary: r.summary, ghost: r.ghost });
     this.showGhost(r.ghost);
@@ -142,7 +145,9 @@ export class AssistantApi {
     const plan = this.plans[T.name];
     const lib = libraryOf(T.name, args);
     let r;
-    if (lib) {
+    // (an object's mesh in 📦 Objects, PLAN3 GE: one step of its undo and of the editor's)
+    if (lib === 'object') r = await applyObject(this, T, args);
+    else if (lib) {
       const target = await this.target(T.name, false, args);
       const before = clone(this.part(target));
       r = await plan.call(this, args, target);
@@ -202,6 +207,7 @@ export class AssistantApi {
     }
     // (the library files' edits (PLAN3 FW): every library they touch, and the objects the file names)
     if (lib === 'items') return itemsTarget(this, args, !copy);
+    if (lib === 'object') return objectTarget(this, args, copy);
     // (the scene's notes: a copy either way, put in place whole: editor/annotations.js)
     if (lib === 'notes') return { notes: clone(notesOf(C.scene)), live: !copy };
     const W = C.weatherHere?.() ?? C.weather?.();
@@ -216,7 +222,15 @@ export class AssistantApi {
     return { scene, weather };
   }
   part(t) {
+    if (t.obj) return objectPart(t);
     return t.lib ?? t.clips ?? t.notes ?? { scene: t.scene, weather: t.weather === t.scene?.weather ? undefined : t.weather };
+  }
+  /** A planned mesh shown on the Objects' stage in the object's place (cleared with the ghost). */
+  showObjectPreview(t) {
+    const st = t.obj.st;
+    if (!st?.previewMesh) return;
+    this.objPreview = st;
+    st.previewMesh(t.obj.mesh)?.catch?.((e) => console.warn('assistant: object preview', e));
   }
   /** (v) => a library put in place, at once (undo and redo call it as they do a scene's). */
   async putter(kind, opts = {}) {
@@ -306,6 +320,7 @@ export class AssistantApi {
   }
   clearGhost() {
     this.o.ghost?.clear?.();
+    if (this.objPreview) (this.objPreview.previewMesh?.(null), (this.objPreview = null));
     if (this.ghostObj) this.ghostObj.visible = false;
   }
   /**
@@ -670,7 +685,7 @@ export class AssistantApi {
 }
 
 /** The edits of a library (not the scene): their own undo entry. */
-const LIBRARY_TOOLS = { ...LIBRARY_FILE_EDITS, setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes', ...STUDIO_LIBRARY, ...AUTHORING_LIBRARY, ...Object.fromEntries(SCRIPT_EDITS.map((n) => [n, scriptLibrary])) };
+const LIBRARY_TOOLS = { ...OBJECT_LIBRARY, ...LIBRARY_FILE_EDITS, setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes', ...STUDIO_LIBRARY, ...AUTHORING_LIBRARY, ...Object.fromEntries(SCRIPT_EDITS.map((n) => [n, scriptLibrary])) };
 /** The library a tool edits (a name; or by its arguments: the script tools, a story's or a film's); null: the scene. */
 const libraryOf = (name, args) => {
   const L = LIBRARY_TOOLS[name];
@@ -1006,3 +1021,6 @@ Object.assign(AssistantApi.prototype.plans, studioPlans);
 // the scripts' tools (PLAN3 FT: editor/assistantScripts.js) and the authoring tools (editor/assistantAuthoring.js)
 Object.assign(AssistantApi.prototype, scriptMethods, authoringMethods, libraryFileMethods);
 Object.assign(AssistantApi.prototype.plans, scriptPlans, authoringPlans, libraryFilePlans);
+// the 📦 Objects' tools (PLAN3 GE: editor/assistantObjects.js)
+Object.assign(AssistantApi.prototype, objectMethods);
+Object.assign(AssistantApi.prototype.plans, objectPlans);

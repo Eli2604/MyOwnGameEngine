@@ -98,7 +98,8 @@ export function cloneMesh(m) {
     pos: m.pos.slice(),
     idx: m.idx.slice(),
     reg: m.reg.slice(),
-    regions: m.regions.map((r) => ({ ...r })),
+    // (a region's material layers copied too: a step of the undo keeps the stack as it was, objects/materialLayers.js)
+    regions: m.regions.map((r) => (r.layers ? { ...r, layers: r.layers.map((l) => ({ ...l, mask: { ...l.mask, ...(l.mask?.strokes ? { strokes: l.mask.strokes.slice() } : {}) }, ...(l.decal ? { decal: { ...l.decal } } : {}) })) } : { ...r })),
     col: m.col ? m.col.slice() : null,
     uv: m.uv ? m.uv.slice() : null,
     texture: m.texture ?? null,

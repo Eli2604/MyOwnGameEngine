@@ -48,17 +48,21 @@ async function withLooks(g, e) {
       // (its other maps as its file has them: normal, roughness, metalness, occlusion, emissive)
       // (its tiling and offset, the material's extras: glTF's loader puts them in userData)
       const tex = m.userData?.tex;
-      const tiled = (t) => {
+      const tiled = (t, slot) => {
         if (!t || !tex) return t;
         const c = t.clone();
         c.wrapS = c.wrapT = 1000; // (THREE.RepeatWrapping)
-        c.repeat.set(...(tex.repeat ?? [1, 1]));
-        c.offset.set(...(tex.offset ?? [0, 0]));
+        // (a slot's own tiling over the region's: PLAN3 GE)
+        const own = tex.slots?.[slot];
+        c.repeat.set(...(own?.repeat ?? tex.repeat ?? [1, 1]));
+        c.offset.set(...(own?.offset ?? tex.offset ?? [0, 0]));
         c.needsUpdate = true;
         return c;
       };
       const slots = {};
-      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (m[k]) slots[k] = tiled(m[k]);
+      // (a region's material layers baked, PLAN3 GE: its maps as they are, in its uv, not tiled)
+      const SLOT = { map: 'map', normalMap: 'normal', roughnessMap: 'rough', metalnessMap: 'metal', aoMap: 'ao', emissiveMap: 'emissive' };
+      for (const k of Object.keys(SLOT)) if (m[k]) slots[k] = m.userData?.baked ? m[k] : tiled(m[k], SLOT[k]);
       const put = (q) => {
         Object.assign(q, slots);
         if (m.roughnessMap) q.roughness = m.roughness;

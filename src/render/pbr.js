@@ -39,6 +39,8 @@ import { openDb } from '../ui/store.js';
  *     cutout     cut away (discard) where the texture's height is below this: 'net' 0.12 by
  *                default (its holes), the rest none
  *     transparent, opacity, side: passed on ('glass' is transparent at 0.3 by default)
+ *     context    a pbrContext: drawn by another renderer (another WebGL context: the Objects' stage), with
+ *                its own copies of the baked layers (read back from the world's: pbrLayerPixels)
  *   Materials made by material() share one shader program (only uniforms differ): any number of
  *   them costs no extra compiles. It works before the textures are baked (each shows its mean
  *   colour until then).
@@ -57,6 +59,10 @@ import { openDb } from '../ui/store.js';
  *                             the decals' map: render/decals.js sets it)
  *   pbrMacro(u, v, tile)      the large-scale variation at a point of a face's plane (metres): the
  *                             shader's, on the CPU (for tests and tools)
+ *   pbrLayerPixels(renderer, name, size)  a layer's baked textures read back as plain bytes (a Promise of
+ *                             { size, A (albedo linear + height), B (normal xy, roughness, metalness) }; null: not baked)
+ *   pbrContext(size)          the textures for another renderer: { uniforms, want(name) }; its layers filled
+ *                             from the world's renderer (pbrContextFill(ctx, renderer))
  *   injectPBR(shader, mode)   the shader hooks (mode 'mesh' or 'voxel'); used by material() and
  *                             render/worldSurface.js
  *
@@ -1180,6 +1186,8 @@ function compileFn(space, useUv) {
     const fn = function (shader) {
       Object.assign(shader.uniforms, this.userData.pbrUniforms);
       injectPBR(shader, 'mesh', space, useUv);
+      // (drawn by another renderer: its own copies of the textures and tables, pbrContext)
+      if (this.userData.pbrCtx) Object.assign(shader.uniforms, this.userData.pbrCtx.uniforms);
     };
     compileFns.set(key, fn);
   }
@@ -1219,7 +1227,117 @@ export function material(name, opts = {}) {
   const useUv = !!opts.uv;
   patchShader(m, 'pbr:1232', compileFn(space, useUv));
   m.customProgramCacheKey = () => `pbr|${space}|${useUv}`;
+  if (opts.context) (m.userData.pbrCtx = opts.context), opts.context.want(name);
   // (metalness 1 above: the shader's own value takes its place; for one with no metal parts it is 0)
   if (!l.metal && opts.metalness == null) m.userData.pbrUniforms.uPbrMetal.value = -1;
   return m;
+}
+
+// ---- the layers for another WebGL context (PLAN3 GE: the Objects' stage is a renderer of its own; the baked
+// arrays are the world's render targets, which another context cannot read: black there) ----
+const pixelsCache = new Map();
+/** Bake layer k if it is not (the world's renderer), within ms. → baked. */
+export async function pbrEnsure(renderer, k, ms = 8000) {
+  if (typeof k === 'string') k = PBR[k];
+  if (k === undefined) return false;
+  pbrWant(k);
+  const t0 = Date.now();
+  while (arrays && !arrays.done[k] && Date.now() - t0 < ms) {
+    const j = pbrTick(renderer) ?? job;
+    if (j) await Promise.race([j, new Promise((r) => setTimeout(r, ms))]);
+    else await new Promise((r) => setTimeout(r, 40));
+  }
+  return !!arrays?.done[k];
+}
+/** Box-filtered to a smaller power of two (RGBA bytes, s → t). */
+function shrink(px, s, t) {
+  if (t >= s) return px;
+  const f = s / t, out = new Uint8Array(t * t * 4);
+  for (let y = 0; y < t; y++)
+    for (let x = 0; x < t; x++)
+      for (let c = 0; c < 4; c++) {
+        let v = 0;
+        for (let j = 0; j < f; j++) for (let i = 0; i < f; i++) v += px[((y * f + j) * s + x * f + i) * 4 + c];
+        out[(y * t + x) * 4 + c] = Math.round(v / (f * f));
+      }
+  return out;
+}
+/** A layer's baked textures as plain bytes (rows as the texture's: t = 0 first), size texels a side at most. */
+export async function pbrLayerPixels(renderer, name, size = 256) {
+  const k = typeof name === 'string' ? PBR[name] : name;
+  if (k === undefined || !renderer) return null;
+  if (!(await pbrEnsure(renderer, k))) return null;
+  const a = arrays;
+  const key = `${k}|${size}|${a.size}|${a.A.texture.uuid}`;
+  if (pixelsCache.has(key)) return pixelsCache.get(key);
+  const s = a.size;
+  const read = (rt) => {
+    const buf = new Uint8Array(s * s * 4);
+    const was = renderer.getRenderTarget();
+    renderer.setRenderTarget(rt, k);
+    renderer.readRenderTargetPixels(rt, 0, 0, s, s, buf);
+    renderer.setRenderTarget(was);
+    return buf;
+  };
+  const t = Math.min(size, s);
+  const out = { size: t, A: shrink(read(a.A), s, t), B: shrink(read(a.B), s, t), k, tile: PBR_LAYERS[k].tile, relief: PBR_LAYERS[k].relief ?? 0.004, base: PBR_LAYERS[k].base };
+  pixelsCache.set(key, out);
+  return out;
+}
+/** The textures and tables for another renderer: its layers filled as they are wanted (pbrContextFill). */
+export function pbrContext(size = 256) {
+  const mk = () => {
+    const t = new THREE.DataArrayTexture(new Uint8Array(size * size * 4 * N), size, size, N);
+    t.format = THREE.RGBAFormat;
+    t.type = THREE.UnsignedByteType;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.anisotropy = 4;
+    t.needsUpdate = true;
+    return t;
+  };
+  const C = {
+    size,
+    wanted: new Set(),
+    filled: new Set(),
+    uniforms: {
+      uPbrA: { value: mk() },
+      uPbrB: { value: mk() },
+      uPbrReady: { value: 1 },
+      uPbrLRdy: { value: PBR_LAYERS.map(() => 0) },
+      uPbrTile: { value: PBR_UNIFORMS.uPbrTile.value },
+      uPbrInfo: { value: PBR_UNIFORMS.uPbrInfo.value },
+      uPbrBase: { value: PBR_UNIFORMS.uPbrBase.value },
+      uPbrHexL: { value: PBR_UNIFORMS.uPbrHexL.value },
+      uPbrDecalL: { value: PBR_UNIFORMS.uPbrDecalL.value },
+      uDecE1: { value: emptyMap() },
+      uDecE2: { value: emptyMap() },
+      uDecOn: { value: 0 },
+    },
+    want(name) {
+      const k = PBR[name];
+      if (k !== undefined) C.wanted.add(k);
+    },
+  };
+  return C;
+}
+/** The layers another renderer's context wants, read back from the world's renderer and put in. → how many new. */
+export async function pbrContextFill(C, renderer) {
+  let n = 0;
+  for (const k of [...C.wanted]) {
+    if (C.filled.has(k)) continue;
+    const px = await pbrLayerPixels(renderer, k, C.size);
+    if (!px || px.size !== C.size) continue;
+    for (const [u, src] of [['uPbrA', px.A], ['uPbrB', px.B]]) {
+      const t = C.uniforms[u].value;
+      t.image.data.set(src, k * C.size * C.size * 4);
+      t.needsUpdate = true;
+    }
+    C.uniforms.uPbrLRdy.value[k] = 1;
+    C.filled.add(k);
+    n++;
+  }
+  return n;
 }
