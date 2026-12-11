@@ -535,6 +535,39 @@ A discrete GPU machine is needed to **measure** high and ultra (CF: "a discrete 
 
 ## 5. What the user needs to provide or decide
 
+**Decided by the user on 2026-12-11.** The table below keeps the questions and the recommendations as they were asked;
+the answers and what they change in the roadmap are here.
+
+| # | decision | the user's answer |
+|---|---|---|
+| D1 | three upgrade | **Done** (A1, PLAN3 FV: r187) |
+| D2 | vendored permissive files | **Yes**: small, self-contained files under src/vendor/ with their licence beside them (MIT, BSD, Apache-2.0, ISC, CC0); still no npm dependencies |
+| D3 | CC-BY assets | **No: CC0 only** for assets (textures, HDRIs, models, scans, mocap, hair). No credits screen. Code under a permissive licence vendored per D2 keeps its licence file, which is not an on-screen credit |
+| D4 | a real person's scan | **No scan at all** (it is CC-BY, so out under D3): pores and wrinkles procedural |
+| D5 | asset storage | **Everything in the repo** (no LFS, no CDN); keep sizes in check by resolution per tier |
+| D6 | a big NVIDIA GPU | **The user has or will get one**: FEAT-4 (TRELLIS.2, UniRig) can be planned against a local GPU service |
+| D7 | offline tools on the laptop | **No installs**: no Blender, MakeHuman, basisu/toktx, gltfpack, Rhubarb, Meshroom. Asset work done in the engine or by node scripts |
+| D8 | non-open free assets out of the repo | **Yes** (implied by D3: Megascans/Fab and Mixamo are not used at all) |
+| D9 | mocap data | **No mocap data** (100STYLE is CC-BY; CMU not used either): hand-made and procedural clips; capture from video (FEAT-3, MediaPipe, Apache-2.0 code) later |
+| D10 | purchases | **No purchases** |
+| D11 | a discrete GPU to measure high/ultra | **Available**: A6, A7, A12 are tuned and measured on it as well as on the laptop |
+| D12 | when to start A15 (WebGPU/TSL) | **After A1–A9**, together with the GPU grid solvers |
+| A8 | texture compression without the CLI tools (asked with D7) | **Skip compression**: textures stay PNG/JPG/WebP; A8 keeps only model optimisation done in JS |
+
+**What this changes in the roadmap:**
+- **A0:** the studio HDRI from Poly Haven (CC0) stays; assets/CREDITS.md becomes a plain list of CC0 sources (no credits screen).
+- **A3 garments:** fabrics from Poly Haven / ambientCG (CC0) only.
+- **A5 head:** ICT-FaceKit (MIT, its licence file kept, D2) and MakeHuman's CC0 eyes, teeth, brows and lashes; not FLAME 2023 Open (CC-BY).
+- **A6 skin:** no Lee Perry-Smith detail; pores and wrinkle maps procedural. The separable-SSS port needs a required line in binaries: write the SSS from the paper instead (Jimenez et al.), or keep pre-integrated skin plus a screen-space blur of our own.
+- **A7 hair:** MakeHuman Hair 01 (CC0) and our own groom; not Hair 02/03 (CC-BY).
+- **A8:** no KTX2/Basis (no encoder without installs, and none vendored); model optimisation (meshopt-style reindexing, quantisation) in JS; textures at 1K in the repo and 2K/4K only where a tier needs them, as WebP where the browser decodes it.
+- **A9:** leaf atlases from CC0 scans only, or made procedurally.
+- **A10:** no 100STYLE or CMU data: motion matching over the engine's own clips (hand-made and procedural), foot locking and the BVH import kept for clips the user brings; MediaPipe face capture in the Rig stays (code, Apache-2.0).
+- **FEAT-4:** planned against the user's own NVIDIA GPU (D6), still reached through the assistant's tools as an outside service.
+- **The repo's size (D5, no compression):** each phase that adds textures reports the MB it adds; 2K/4K only for high and ultra.
+
+The questions as they were put:
+
 | # | decision | recommendation |
 |---|---|---|
 | D1 | Upgrade three from 0.169.0 to the current release (a version bump, the same dependency) | Yes, as A1, before the renderer work |
