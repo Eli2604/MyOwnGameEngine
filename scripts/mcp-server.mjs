@@ -7,7 +7,7 @@
  *   node scripts/mcp-server.mjs [--port 5245] [--token <token>] [--tools <names>]
  *     (env: ENGINE_MCP_PORT, ENGINE_MCP_TOKEN, ENGINE_MCP_TOOLS; the token is random when not given)
  *   --tools: only these tools, for a client with a small context window (all 90 take ~31 000
- *     tokens in every request): tool names and groups (TOOL_GROUPS below), comma-separated, e.g.
+ *     tokens in every request): tool names and groups (TOOL_GROUPS in src/editor/assistantTools.js), comma-separated, e.g.
  *     --tools look,scene,addAnnotation. bridgeStatus is always there. Default: all.
  *
  *   Claude Code:  claude mcp add engine -- node <repo>/scripts/mcp-server.mjs
@@ -33,7 +33,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { TOOLS, mcpTools, toolNamed, helpTopics } from '../src/editor/assistantTools.js';
+import { TOOLS, mcpTools, toolNamed, helpTopics, TOOL_GROUPS } from '../src/editor/assistantTools.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const VERSION = '1.0.0';
@@ -44,13 +44,6 @@ const argv = process.argv.slice(2);
 const arg = (k) => {
   const i = argv.indexOf(k);
   return i >= 0 ? argv[i + 1] : undefined;
-};
-/** Groups of tools for --tools (a small model's set is built from these). */
-const TOOL_GROUPS = {
-  look: ['getScene', 'getSelection', 'describe', 'listObjectTypes', 'listMaterials', 'help', 'select'],
-  scene: ['placeObject', 'moveObject', 'deleteObject', 'setParams', 'setMaterial', 'setWeather', 'setTime', 'applyPreview', 'discardPreview', 'undo', 'redo', 'play', 'pause'],
-  notes: ['listAnnotations', 'getAnnotation', 'addAnnotation', 'replyToAnnotation', 'resolveAnnotation'],
-  scripts: ['listScripts', 'getScript', 'listScriptEvents', 'createScript', 'updateScript', 'deleteScript', 'addScriptStep', 'updateScriptStep', 'deleteScriptStep', 'moveScriptStep', 'setScriptEvent', 'deleteScriptEvent', 'playScript', 'getScriptState', 'fireEvent', 'chooseReply'],
 };
 if (argv.includes('--help') || argv.includes('-h')) {
   process.stderr.write(`node scripts/mcp-server.mjs [--port 5245] [--token <token>] [--tools <names>]  (an MCP server over stdio; the editor connects on 127.0.0.1:<port>; --tools: tool names and groups, comma-separated: ${Object.keys(TOOL_GROUPS).join(', ')}, all)\n`);
@@ -70,7 +63,7 @@ const OFFERED = (() => {
   const names = new Set();
   for (const w of spec.split(',').map((s) => s.trim()).filter(Boolean)) {
     if (w === 'all') return null;
-    if (TOOL_GROUPS[w]) TOOL_GROUPS[w].forEach((n) => names.add(n));
+    if (TOOL_GROUPS[w]) TOOL_GROUPS[w].tools.forEach((n) => names.add(n));
     else if (toolNamed(w)) names.add(w);
     else log(`--tools: no tool or group "${w}" (groups: ${Object.keys(TOOL_GROUPS).join(', ')})`);
   }

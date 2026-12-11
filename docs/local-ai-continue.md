@@ -239,17 +239,33 @@ more than the local model's window. `--tools` in engine.yaml picks tool groups a
 
 | Group | Tools | ≈ tokens |
 |---|---|---|
-| `look` | getScene, getSelection, describe, listObjectTypes, listMaterials, help, select | 1 000 |
-| `scene` | placeObject, moveObject, deleteObject, setParams, setMaterial, setWeather, setTime, applyPreview, discardPreview, undo, redo, play, pause | 2 500 |
-| `notes` | the annotations: list, get, add, reply, resolve | 1 500 |
-| `scripts` | the film scripts: steps, events, play | 8 300 |
+| `look` | getScene, getSelection, describe, listObjectTypes, listMaterials, help, select, groundAt, screenshot | 1 000 |
+| `scene` | placeObject, moveObject, deleteObject, setParams, setMaterial, applyPreview, discardPreview, undo, redo | 1 000 |
+| `world` | weather, time of day, terrain, forests, play, pause, setMode, listPeople | 1 300 |
+| `files` | newScene, loadScene, exportScene | 500 |
+| `notes` | the annotations: list, get, add, reply, resolve | 1 100 |
+| `agents` | the agents' library: new, delete, kit, body, voice, skills, looks, showAgent | 2 300 |
+| `body` | designBody, sculptBody, sculptFace, setAgentSculpt, groomBrush, dressAgent, garments | 4 700 |
+| `animation` | listClips, getClip, makeClip, keyClip | 1 000 |
+| `groups` | the 👥 Groups library | 1 100 |
+| `materials` | the material library | 1 300 |
+| `movie` | the film script, shots, camera, playMovie, record | 2 500 |
+| `scripts` | scripts: steps, events, dialogue, play | 7 100 |
 | `all` | all 90 (for Claude) | 31 000 |
 
-The default is `look,scene` (~3 500 tokens; the budget rule counts it). One server listens on port 5245, and
+The groups are `TOOL_GROUPS` in [src/editor/assistantTools.js](../src/editor/assistantTools.js). The default here is
+`look,scene,world` (~3 300 tokens; the budget rule counts it). One server listens on port 5245, and
 the config applies to every model, so for Claude change the args to `all` (Continue restarts the server
-when the file changes), and back to `look,scene` for Qwen. Or set single tools to *Excluded* in
+when the file changes), and back for Qwen. Or set single tools to *Excluded* in
 Continue's tool settings: an excluded tool is not sent. `getScene` on a big scene is long: let the model
 `describe` or `select` one thing instead.
+
+**The editor's own Chat** (🤖 Assistant, a model in Ollama) picks its tools from the question: *Tools ›
+Picked from the question* (the default) sends `look` and the groups the question's words call for
+(`pickToolGroups`: “add a jet on the deck” → look + scene, ~2 400 tokens; “make it rain” → look + world),
+plus `moreTools`, with which the model loads a group the words missed. The groups stay for the rest of the
+conversation (🗑 clears them). *All* sends every tool: only for a big model, on a CPU a local model
+reads 30 000 tokens for ~15 minutes before it answers.
 
 If Continue shows the server as failed: port 5245 in use (another `node scripts/mcp-server.mjs`, e.g.
 Claude Code's), or `ENGINE_MCP_TOKEN` missing from `~/.continue/.env` (the server needs 8–128 of

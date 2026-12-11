@@ -4,7 +4,7 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { installFakeDom } from './fakeDom.js';
-import { TOOLS, TOOL_NAMES, mcpTools, ollamaTools, checkArgs, helpTopics } from '../src/editor/assistantTools.js';
+import { TOOLS, TOOL_NAMES, mcpTools, ollamaTools, checkArgs, helpTopics, TOOL_GROUPS, pickToolGroups, toolsOfGroups, moreToolsTool } from '../src/editor/assistantTools.js';
 import { chatLoop, ollamaModels, localBase, resultText } from '../src/editor/assistantOllama.js';
 
 // The AI assistant (TODO 37; PLAN3 FM): its tool table (src/editor/assistantTools.js), done in the
@@ -386,6 +386,37 @@ function fakePage(port, token, answer) {
     });
   });
 }
+
+test('tool groups: every tool in one; a question picks the groups its words call for, a small set', () => {
+  const grouped = new Set(Object.values(TOOL_GROUPS).flatMap((g) => g.tools));
+  assert.deepEqual(TOOLS.filter((t) => !grouped.has(t.name)).map((t) => t.name), [], 'every tool in a group');
+  for (const n of grouped) assert.ok(TOOL_NAMES.includes(n), n);
+  const size = (g) => JSON.stringify(ollamaTools(toolsOfGroups(g))).length;
+  const jet = pickToolGroups('add a Jet fighter on the Aircraft carrier’s deck');
+  assert.deepEqual(jet, ['look', 'scene']);
+  assert.ok(size(jet) < JSON.stringify(ollamaTools()).length / 8, 'a fraction of all');
+  assert.deepEqual(pickToolGroups('what is this?'), ['look', 'scene'], 'nothing called: look and scene');
+  assert.ok(pickToolGroups('make it rain at dusk').includes('world'));
+  assert.ok(pickToolGroups('give the soldier a beard').includes('body') && pickToolGroups('give the soldier a beard').includes('agents'));
+  assert.ok(pickToolGroups('a new cue in the script').includes('scripts'));
+  const more = moreToolsTool(['look', 'scene']).function;
+  assert.equal(more.name, 'moreTools');
+  assert.ok(!more.parameters.properties.groups.items.enum.includes('look') && more.parameters.properties.groups.items.enum.includes('world'));
+});
+
+test('chatLoop takes its tools anew at each step (moreTools adds a group)', async () => {
+  let have = ['look'];
+  const sent = [];
+  const replies = [
+    { message: { role: 'assistant', content: '', tool_calls: [{ function: { name: 'moreTools', arguments: { groups: ['scene'] } } }] } },
+    { message: { role: 'assistant', content: 'done' } },
+  ];
+  const fetch = async (u, o) => (sent.push(JSON.parse(o.body).tools.map((t) => t.function.name)), { ok: true, json: async () => replies.shift() });
+  const tools = () => [...ollamaTools(toolsOfGroups(have)), moreToolsTool(have)];
+  const r = await chatLoop({ model: 'm', messages: [], tools, fetch, call: async (n, a) => ((have = [...have, ...a.groups]), { loaded: a.groups }) });
+  assert.equal(r.content, 'done');
+  assert.ok(!sent[0].includes('placeObject') && sent[1].includes('placeObject'));
+});
 
 test('the MCP server --tools: only the named tools and groups are listed and callable; bridgeStatus always', async (t) => {
   const B = startBridge('tok_' + Math.random().toString(36).slice(2, 12), ['--tools', 'look,addAnnotation,noSuchTool']);
