@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MATERIALS } from '../sim/materials.js';
 import { textureUrl } from './assets.js';
 import { lcg } from '../sim/rng.js';
+import { openDb } from '../ui/store.js';
 
 /**
  * Surface relief for materials that are more than a colour (dressed limestone
@@ -171,6 +172,55 @@ vec3 photoNormal(int pid, vec3 P, vec3 N, float strength) {
 `;
 
 let atlas = null;
+
+/**
+ * The atlas kept in this browser (PLAN3 GC): painting it is ~2 s of the page's thread at every load
+ * (~230 000 grain strokes on two 6144 × 1024 canvases), the same every time. Kept in IndexedDB as two
+ * PNGs (lossless) and the tiles' mean colours, keyed by this file's own source (an edit paints it
+ * afresh); read back at the start (preloadPatternAtlas, main.js) and decoded off the page's thread.
+ * patternAtlas() takes it if it is in by then, else paints as before and keeps what it painted.
+ * ?patternCache=0: never kept.
+ */
+let kept = null; // { col: ImageBitmap, hgt: ImageBitmap, base: [[r, g, b]] }
+let keyP = null;
+const fnv = (s) => {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+};
+const atlasDb = () => (typeof indexedDB === 'undefined' || /[?&]patternCache=0/.test(globalThis.location?.search ?? '') ? null : openDb('fire-patterns', ['atlas']));
+const atlasKey = () => (keyP ??= fetch(import.meta.url).then((r) => r.text()).then((s) => `${fnv(s)}|${TILE}|${PATTERNS.join(',')}`));
+/** The kept atlas read back (once; at the start): → whether it was there. */
+export function preloadPatternAtlas() {
+  const db = atlasDb();
+  if (!db || atlas || typeof createImageBitmap !== 'function') return Promise.resolve(false);
+  return (preloadPatternAtlas.p ??= (async () => {
+    try {
+      const [d, key] = await Promise.all([db, atlasKey()]);
+      const v = await d.get('atlas', key);
+      if (!v?.col || !v?.hgt || v.base?.length !== PATTERNS.length) return false;
+      const o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+      const [col, hgt] = await Promise.all([createImageBitmap(v.col, o), createImageBitmap(v.hgt, o)]);
+      if (col.width !== TILE * PATTERNS.length || hgt.height !== TILE) return false;
+      kept = { col, hgt, base: v.base };
+      return true;
+    } catch {
+      return false;
+    }
+  })());
+}
+/** What was painted kept for the next load (the PNGs encoded off the page's thread). */
+async function keepAtlas(col, hgt, base) {
+  try {
+    const db = atlasDb();
+    if (!db || typeof col.toBlob !== 'function') return;
+    const png = (c) => new Promise((ok) => c.toBlob(ok, 'image/png'));
+    const [a, b, d, key] = await Promise.all([png(col), png(hgt), db, atlasKey()]);
+    if (a && b) await d.put('atlas', key, { col: a, hgt: b, base });
+  } catch {
+    // (not kept: painted again next time)
+  }
+}
 
 /** Seeded random numbers, so the walls look the same every time. */
 const rng = (seed) => lcg(seed >>> 0);
@@ -545,7 +595,16 @@ export function patternAtlas() {
   const hgt = make();
   const cc = col.getContext('2d', { willReadFrequently: true });
   const hc = hgt.getContext('2d');
-  PATTERNS.forEach((name, k) => {
+  const painted = !kept;
+  if (kept) {
+    // (read back from the last load's: preloadPatternAtlas)
+    cc.drawImage(kept.col, 0, 0);
+    hc.drawImage(kept.hgt, 0, 0);
+    kept.base.forEach((b, k) => PATTERN_UNIFORMS.uPatBase.value[k].set(b[0], b[1], b[2]));
+    kept.col.close?.();
+    kept.hgt.close?.();
+    kept = null;
+  } else PATTERNS.forEach((name, k) => {
     const ox = k * TILE;
     const clip = (ctx, fn) => {
       ctx.save();
@@ -579,6 +638,7 @@ export function patternAtlas() {
     const cnt = d.length / (4 * 37);
     PATTERN_UNIFORMS.uPatBase.value[k].set(sum[0] / cnt, sum[1] / cnt, sum[2] / cnt);
   });
+  if (painted) keepAtlas(col, hgt, PATTERN_UNIFORMS.uPatBase.value.map((v) => [v.x, v.y, v.z]));
   const tex = (c, srgb) => {
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;

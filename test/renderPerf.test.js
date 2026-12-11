@@ -129,9 +129,17 @@ test('the point lights: only those with a shadow written out, the rest one loop 
   const once = c;
   installLightLoops();
   assert.equal(THREE.ShaderChunk.lights_fragment_begin, once);
-  // a standard material's shader, as three resolves it, keeps one RE_Direct per kind of light
-  const sh = THREE.ShaderChunk.lights_fragment_begin.match(/RE_Direct\(/g).length;
-  assert.ok(sh <= 5, `${sh} RE_Direct calls`);
+  // the spot lights the same (PLAN3 GC): the shadowed written out, the rest one loop; three's own block kept
+  // after an #elif for a scene whose spot lights project a picture (NUM_SPOT_LIGHT_MAPS)
+  assert.match(c, /#if \( NUM_SPOT_LIGHTS > 0 \) && defined\( RE_Direct \) && \( NUM_SPOT_LIGHT_MAPS == 0 \)/);
+  assert.match(c, /for \( int i = slFirst; i < NUM_SPOT_LIGHTS \+ uLightLoop0; i \+\+ \)/);
+  assert.match(c, /#pragma unroll_loop_start\s+for \( int i = 0; i < NUM_SPOT_LIGHT_SHADOWS; i \+\+ \)/);
+  const el = c.indexOf('#elif ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )');
+  assert.ok(el > 0, "three's own spot block after an #elif");
+  // a standard material's shader, as three resolves it (no light maps), keeps one RE_Direct per kind of light
+  const live = c.slice(0, el) + c.slice(c.indexOf('#pragma unroll_loop_end', el));
+  const sh = live.match(/RE_Direct\(/g).length;
+  assert.ok(sh <= 6, `${sh} RE_Direct calls`);
 });
 
 test("the library's tables go to each program once, and again only when they change", async () => {

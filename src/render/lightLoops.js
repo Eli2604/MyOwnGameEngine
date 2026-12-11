@@ -51,6 +51,53 @@ export const POINT_LOOP_GLSL = /* glsl */ `
 #endif
 `;
 
+/**
+ * The spot lights' loop the same (PLAN3 GC): the scene's eight spot lights (the flashlights, the
+ * lamps' cones), three of them shadowed, were written out eight times, each a copy of the lighting
+ * model (on D3D the figures' program took ~60 s from a cold cache, the smooth surface's ~26 s).
+ * The shadowed ones stay written out (their maps by a constant index); the rest are one loop. Only
+ * where no spot light projects a picture (NUM_SPOT_LIGHT_MAPS 0: the engine has none); else three's own.
+ */
+export const SPOT_LOOP_GLSL = /* glsl */ `
+#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct ) && ( NUM_SPOT_LIGHT_MAPS == 0 )
+
+	SpotLight spotLight;
+	#if defined( USE_SHADOWMAP ) && NUM_SPOT_LIGHT_SHADOWS > 0
+	SpotLightShadow spotLightShadow;
+
+	#pragma unroll_loop_start
+	for ( int i = 0; i < NUM_SPOT_LIGHT_SHADOWS; i ++ ) {
+
+		spotLight = spotLights[ i ];
+
+		getSpotLightInfo( spotLight, geometryPosition, directLight );
+
+		spotLightShadow = spotLightShadows[ i ];
+		directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( spotShadowMap[ i ], spotLightShadow.shadowMapSize, spotLightShadow.shadowIntensity, spotLightShadow.shadowBias, spotLightShadow.shadowRadius, vSpotLightCoord[ i ] ) : 1.0;
+
+		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+
+	}
+	#pragma unroll_loop_end
+	int slFirst = NUM_SPOT_LIGHT_SHADOWS;
+	#else
+	int slFirst = 0;
+	#endif
+
+	for ( int i = slFirst; i < NUM_SPOT_LIGHTS + uLightLoop0; i ++ ) {
+
+		spotLight = spotLights[ i ];
+
+		getSpotLightInfo( spotLight, geometryPosition, directLight );
+
+		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+
+	}
+
+#elif ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )
+`;
+const SPOT_START = '#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )\n';
+
 const START = '#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )';
 const END = /#pragma unroll_loop_end\s*#endif/;
 
@@ -61,7 +108,10 @@ export function installLightLoops(chunks = THREE.ShaderChunk) {
   const a = src.indexOf(START);
   const m = a < 0 ? null : END.exec(src.slice(a));
   if (!m) return false; // (another three: left as it is)
-  chunks.lights_fragment_begin = src.slice(0, a) + POINT_LOOP_GLSL.trim() + src.slice(a + m.index + m[0].length);
+  let out = src.slice(0, a) + POINT_LOOP_GLSL.trim() + src.slice(a + m.index + m[0].length);
+  // (the spot lights' block: ours first, three's own after its #elif for a scene with light maps)
+  if (out.split(SPOT_START).length === 2) out = out.replace(SPOT_START, SPOT_LOOP_GLSL.trimStart());
+  chunks.lights_fragment_begin = out;
   chunks.lights_pars_begin = 'uniform int uLightLoop0;\n' + chunks.lights_pars_begin;
   return true;
 }

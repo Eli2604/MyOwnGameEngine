@@ -18,6 +18,8 @@ import { createSimulation, SIM_OPTIONS } from './sim/createSimulation.js';
 // in the app what breaks loose falls as rigid bodies (physics/simPhysics.js); ?rigid=0 for the old voxel-by-voxel fall
 SIM_OPTIONS.rigidBodies = new URLSearchParams(location.search).get('rigid') !== '0';
 loadMark('modules'); // (every module fetched and evaluated: ui/loadTimes.js)
+// (the voxels' relief atlas kept from the last load read back meanwhile: render/patterns.js)
+const patternsKept = preloadPatternAtlas();
 import { MODELS, defaultParams } from './models/index.js';
 import { liftPlaces, flattenObjects } from './models/composite.js';
 import { defaultWeather, SEASONS, EXPOSURES, VARY, INSIDE_AIR, exposureOf, liveWeather, WeatherDrift, WATER_SETTINGS } from './sim/weather.js';
@@ -53,6 +55,7 @@ import { Subtitles } from './ui/subtitles.js';
 import { ProfilerView } from './ui/profiler.js';
 import { lap, frame as profFrame } from './sim/profile.js';
 import { bakePBR } from './render/pbr.js';
+import { preloadPatternAtlas } from './render/patterns.js';
 import { sceneStatus } from './render/sceneReady.js';
 import { InputLayer } from './ui/input.js';
 import { GameMenu } from './ui/gameMenu.js';
@@ -2270,6 +2273,8 @@ if (isFilm(scene) && !['edit', 'rig', 'camp', 'terrain', 'story', 'groups', 'obj
   // (&beatAt=20: that far into it)
   if (qs.get('beat')) intro?.jump(qs.get('beat'), Number(qs.get('beatAt')) || 0);
 }
+// (the kept relief atlas in before the first frame paints it afresh: a moment at most)
+await Promise.race([patternsKept, new Promise((r) => setTimeout(r, 800))]);
 requestAnimationFrame(frame);
 // (the loading screen held, the world with it, till the scene is all in: its programs compiled in
 // the background meanwhile, render/asyncCompile.js; at most SETTLE_MAX_S)
