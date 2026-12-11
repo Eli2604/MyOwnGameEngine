@@ -224,12 +224,15 @@ function syncWeather(applyView = true) {
  * Make zone `name` the one that is simulated and shown (the others freeze). keepView: the
  * camera stays where it is in the world (a place of a world the camera has come close to).
  */
+const zoneMarks = { last: null };
 function activateZone(name, keepView = false) {
   if (!scene.zones?.[name] || name === scene.zone) return sim;
   // (a story waits for it: story/story.js reach)
   sim?.world?.events?.push({ type: 'placeReached', place: name, time: sim.world.time, name });
   const from = scene.zones[scene.zone]?.origin;
+  const M = (zoneMarks.last = { t0: performance.now() }); // (where a change of zone spends its time: window.fire.areas)
   const next = zoneSim(name);
+  M.sim = performance.now();
   zoneSims[scene.zone] = sim; // frozen while you are away
   sim.airSolver.release(); // (its GPU memory: sent again when it runs again)
   useZone(name);
@@ -255,7 +258,9 @@ function activateZone(name, keepView = false) {
   const cam = view.camera.position.clone();
   const target = view.controls.target.clone();
   view.viewTarget = zd.view?.target ?? null;
+  M.pre = performance.now();
   view.setWorld(sim.world, zd.view?.camera, true, sim.markers);
+  M.setWorld = performance.now();
   if (keepView && from && zd.origin) {
     // the same spot in the world, in the new zone's frame; looking the same way, at the place
     const d = new Vector3(...from.map((v, k) => v - zd.origin[k]));
@@ -272,12 +277,16 @@ function activateZone(name, keepView = false) {
   }
   view.markers.visible = state.markers;
   view.applyWeather(sim.weather);
+  M.weather = performance.now();
   view.voxels.mode = state.mode;
   $('title').textContent = `${scene.name} – ${zd.name}`;
   updateMenu();
   buildWeatherFolder();
   buildObjectsFolder();
+  M.gui = performance.now();
   updateProxies(true);
+  M.proxies = performance.now();
+  for (const k of Object.keys(M)) if (k !== 't0') M[k] = Math.round(M[k] - M.t0);
   return sim;
 }
 
@@ -2368,4 +2377,4 @@ if (sceneFileQuery(qs)) {
   (fq.url ? F.openUrl(s, { as, ask: false, walk: !!qs.get('walk') }) : F.openExample(s, { as, ask: false, walk: !!qs.get('walk') })).catch((e) => toast(`Could not open ${s}: ${e.message}`));
 }
 
-window.fire = { areas: { stats: areaStats, list: () => areasNow(), beyond: (x, z) => areaBeyond(x, z), get zoneSims() { return zoneSims; } }, people, sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };
+window.fire = { areas: { stats: areaStats, marks: zoneMarks, zone: () => scene.zone, list: () => areasNow(), beyond: (x, z) => areaBeyond(x, z), get zoneSims() { return zoneSims; } }, people, sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };

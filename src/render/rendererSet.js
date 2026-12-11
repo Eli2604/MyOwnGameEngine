@@ -153,10 +153,16 @@ export class RendererSet {
   }
   /** A scene change: each in the order added. */
   setWorld(w) {
+    // (what each took, ms: the slowest of a change of place, main.js areas; PLAN3 FS)
+    const ms = (this.lastMs = {});
+    const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
     for (const e of this.list) {
+      const t = now();
       if (e.setWorld) e.setWorld(w);
       else if (typeof e.r?.setWorld === 'function') e.r.setWorld(w);
       else if (typeof e.r?.clear === 'function') e.r.clear();
+      const dt = now() - t;
+      if (dt >= 1) ms[e.name] = Math.round(dt);
     }
   }
   /** The view gone: each one's dispose (the last added first). */
