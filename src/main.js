@@ -308,7 +308,9 @@ function activateZone(name, keepView = false, soft = false) {
   $('title').textContent = `${scene.name} – ${zd.name}`;
   // (walked into across a border: the panels made again a frame or two later, one at a time, not in the
   // frame of the crossing: PLAN3 FS)
-  if (soft) afterFrames([() => updateProxies(true), updateMenu, buildWeatherFolder, buildObjectsFolder]);
+  // (the weather's panel only if it is another weather here: the areas in the open share the scene's, and it was
+  // 13 ms in a frame after the crossing; PLAN3 GF)
+  if (soft) afterFrames([() => updateProxies(true), updateMenu, () => (weatherBuilt?.W !== settingsNow() || weatherBuilt.exp !== exposureOf(placeNow()) || weatherBuilt.outdoor !== menu.has('weather.outdoor') ? buildWeatherFolder() : null), buildObjectsFolder]);
   else {
     updateMenu();
     buildWeatherFolder();
@@ -1038,7 +1040,9 @@ function weatherNowText() {
 }
 
 /** The folder for where you are now (a scene loaded, a zone entered). */
+let weatherBuilt = null; // (what the weather's panel was last made for: activateZone)
 function buildWeatherFolder() {
+  weatherBuilt = { W: settingsNow(), exp: exposureOf(placeNow()), outdoor: menu.has('weather.outdoor') };
   for (const c of [...fW.controllers]) c.destroy();
   for (const c of [...fW.folders]) c.destroy();
   wc = [];
