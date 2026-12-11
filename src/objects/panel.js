@@ -34,11 +34,13 @@
  *                                       thumb(root, E), download(name, data, type), importer });
  *   P.select(id); P.section('sculpt'); P.doc(); P.brush; P.flush(); P.undo(); P.redo();
  */
-import { PRIMITIVES, PRIMITIVE_KEYS, meshBounds, triangleCount, vertexCount, transformMesh, defaultRegion, primitive, splitLongEdges, meanEdge, cloneMesh } from './design.js';
+import { PRIMITIVES, PRIMITIVE_KEYS, meshBounds, triangleCount, vertexCount, transformMesh, defaultRegion, primitive, splitLongEdges, meanEdge, cloneMesh, weldMap } from './design.js';
 import { MeshSculpt, OBJECT_BRUSHES, FALLOFFS } from './sculptMesh.js';
 import { booleanMesh, booleanAsync, CSG_WORKER, BOOLEAN_OPS } from './csg.js';
 import { emptySel, selVerts, selFaces, selCenter, selCount, extrude, inset, bevelFaces, loopCut, mergeVerts, deleteSel, fillHoles, mirror, setOrigin, transformAll, linked, allEdges, EDIT_MODES } from './meshEdit.js';
 import { lookCatalog, searchLooks, LOOK_CATEGORIES, keepLook, simForLook, regionLook } from './looks.js';
+import { drawTexturesUv } from './texturePanel.js';
+import { seamKey } from './uv.js';
 import { writeGlb, writeObj, writeStl } from './glb.js';
 import { saveDesign, loadDesign, startMesh, isDesigned, categoryOf, uniqueName, creaseOf } from './library.js';
 import { PART_MATERIALS, COLLISION_MODES, normalizeEntry } from '../models/modelLibrary.js';
@@ -51,6 +53,7 @@ export const OBJECT_SECTIONS = [
   ['edit', 'Edit', 'Its vertices, edges and faces: pick, move, turn, scale; extrude, inset, bevel, loop cut, merge, delete, fill holes, mirror; its origin'],
   ['sculpt', 'Sculpt', 'The body’s brushes on it: push, pull, smooth, inflate, pinch, flatten, crease, grab; mask, symmetry; undo'],
   ['materials', 'Materials', 'Its regions: each a look (the material browser) and a sim material (what burns, breaks, conducts); paint them on'],
+  ['uv', 'Textures & UV', 'The ★ region’s texture maps (base colour, normal, roughness, metalness, occlusion, emissive), tint, tiling; its uv unwrapped and edited'],
   ['physics', 'Physics', 'What holds it in the world (a box, its hull, voxels), its weight, tags and name'],
   ['io', 'Import/Export', '3D files (glTF, OBJ, FBX, STL, PLY), scans and point clouds, a photo to 3D; export as GLB, OBJ or STL'],
   ['place', 'Place', 'Into the scene (Edit world), where the view looks'],
@@ -131,7 +134,10 @@ export function mountObjectsPanel(root, o = {}) {
   // (the tool: its middle, its turn (degrees about x, y, z), its size; preview: the ghost on the object first)
   const boolT = { op: 'subtract', tool: 'sphere', size: 0.6, at: [0.35, 0.35, 0.35], rot: [0, 0, 0], preview: true, align: true, snap: 0 };
   // the edit mode: what is picked; the amounts its operations take
-  const edit = { sel: emptySel('face'), amount: 0.1, insetK: 0.7, axis: 'x', keep: true, move: [0, 0, 0], turn: 0, scale: 1 };
+  // (seams: marked on edges, by their ends' places, for the smart unwrap)
+  const edit = { sel: emptySel('face'), amount: 0.1, insetK: 0.7, axis: 'x', keep: true, move: [0, 0, 0], turn: 0, scale: 1, seams: new Set() };
+  // the uv editor's state (its island picked, its view)
+  const uvState = { sel: null, view: [0, 0, 1], kind: 'smart' };
   // the material browser: its search and heading; hover: shown on the whole object (else the ★ region)
   const browse = { query: '', category: 'all', whole: false };
   const photo = { mode: 'relief', useModel: true, size: 1, depth: 0.12, tol: 0.2, bg: null, img: null, file: null };
@@ -479,6 +485,9 @@ export function mountObjectsPanel(root, o = {}) {
     );
     to.append(f);
     to.append(field('Axis (loop cut, mirror)', select([['x', 'x'], ['y', 'y'], ['z', 'z']], edit.axis, (v) => (edit.axis = v), 'objEditAxis')));
+    const sm = mk('div', 'row');
+    sm.append(mk('span', null, `Seams (${edit.seams.size}):`), btn('Mark', () => editOp('seamMark'), 'The edges picked made seams: the smart unwrap parts its charts there (Textures & UV)', '', 'objSeamMark'), btn('Clear', () => editOp('seamClear'), 'The edges picked no seams (none picked: every seam)', '', 'objSeamClear'));
+    to.append(sm);
     to.append(check('Mirror keeps both halves', edit.keep, (v) => (edit.keep = v), 'objEditKeep'));
     to.append(mk('div', 'lab', 'The whole object'));
     const mv = mk('div', 'row');
@@ -564,6 +573,20 @@ export function mountObjectsPanel(root, o = {}) {
       case 'fill':
         applyMesh(fillHoles(m, selCount(S) ? V() : null), 'edit', 'Holes filled.');
         return true;
+      case 'seamMark':
+      case 'seamClear': {
+        if (S.mode !== 'edge' && name === 'seamMark') return say('Seams: pick edges first (Edges, 2).'), false;
+        // (an edge by its two places; the vertices there, any one of each)
+        const at = new Map();
+        const W = weldMap(m.pos);
+        for (let i = 0; i < W.length; i++) if (!at.has(W[i])) at.set(W[i], i);
+        const keys = [...S.edges].map((e) => e.split(',').map(Number)).map(([a, b]) => seamKey(m, at.get(a) ?? a, at.get(b) ?? b));
+        if (name === 'seamMark') keys.forEach((k) => edit.seams.add(k));
+        else if (keys.length) keys.forEach((k) => edit.seams.delete(k));
+        else edit.seams.clear();
+        say(`${edit.seams.size} seams marked.`);
+        break;
+      }
       case 'mirror':
         applyMesh(mirror(m, edit.axis, edit.keep), 'edit', `Mirrored across ${edit.axis}${edit.keep ? ', both halves kept' : ''}.`);
         return true;
@@ -785,6 +808,34 @@ export function mountObjectsPanel(root, o = {}) {
     touch();
     draw();
   }
+  /** Textures & UV (objects/texturePanel.js): the ★ region's maps, the object's uv. */
+  function drawUv(to) {
+    if (!need(to)) return;
+    drawTexturesUv(to, {
+      doc: () => D,
+      region: () => brush.region,
+      applyMesh,
+      edit,
+      uv: uvState,
+      get uvKind() {
+        return uvState.kind;
+      },
+      set uvKind(v) {
+        uvState.kind = v;
+      },
+      say,
+      // (a change of the regions' maps or tiling: one step of the undo, drawn again)
+      changed: (fn, label) => {
+        D.sculpt.begin();
+        fn();
+        D.sculpt.end();
+        o.onMesh?.(D, 'regions');
+        if (label) say(label);
+        touch();
+        draw();
+      },
+    });
+  }
   function drawPhysics(to) {
     if (!D.entry) return void need(to);
     const E = D.entry;
@@ -1003,7 +1054,7 @@ export function mountObjectsPanel(root, o = {}) {
     props.replaceChildren();
     const panel = mk('div', 'panel');
     panel.dataset.section = active;
-    ({ shape: drawShape, edit: drawEdit, sculpt: drawSculpt, materials: drawMaterials, physics: drawPhysics, io: drawIo, place: drawPlace })[active](panel);
+    ({ shape: drawShape, edit: drawEdit, sculpt: drawSculpt, materials: drawMaterials, uv: drawUv, physics: drawPhysics, io: drawIo, place: drawPlace })[active](panel);
     props.append(panel);
     drawList();
   }
@@ -1016,6 +1067,7 @@ export function mountObjectsPanel(root, o = {}) {
     brush,
     boolean: boolT,
     edit,
+    uv: uvState,
     browse,
     boolTool,
     boolKey,

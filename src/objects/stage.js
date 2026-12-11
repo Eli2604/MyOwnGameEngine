@@ -64,6 +64,10 @@ const CSS = `
 .objst .ed-props img.obj-sw{width:22px;height:22px;border-radius:50%;background:#2a2c30}
 .objst .ed-props img.obj-sw:not([src]){visibility:hidden}
 .objst .ed-props input[type=search]{flex:1}
+.objst .ed-props img.obj-tex{width:34px;height:34px;border-radius:4px;background:#2a2c30;object-fit:cover}
+.objst .ed-props img.obj-tex:not([src]){visibility:visible}
+.objst .ed-props .obj-slot .slot{min-width:72px}
+.objst .ed-props .obj-uved canvas{width:232px;height:232px;border-radius:4px;display:block;margin:4px 0;cursor:pointer;touch-action:none}
 #modebar .objTabs{display:flex;gap:4px}
 #modebar .obj-read{padding:0 8px;font:11px/1.2 ui-monospace,monospace;color:#a9a6a0;white-space:nowrap}
 `;
@@ -131,15 +135,45 @@ export function mountObjects(root, opts = {}) {
   async function regionMats(m) {
     const made = await Promise.all(
       m.regions.map((r) => {
-        const own = r.map?.data && m.uv ? regionTex.get(r.map.data) ?? null : null;
+        const own = r.map?.data && m.uv ? slotTex(r, r.map, true) : null;
         const map = own ?? texture;
         // (untextured here: the patterns' textures are baked on the world's renderer, not this stage's: PLAN3 FZ)
-        return lookMaterial(regionLook(r), { color: r.color, map, vertexColors: !!m.col, side: THREE.DoubleSide, textured: false });
+        return lookMaterial(regionLook(r), { color: r.color, tint: own ? r.tex?.tint : null, map, vertexColors: !!m.col, side: THREE.DoubleSide, textured: false }).then((q) => withSlots(q, r, m));
       }),
     );
     for (const q of mats) q.dispose?.();
     mats = made;
     return mats;
+  }
+  /** A region's map with its tiling and offset (a copy of the decoded one: its image shared). */
+  const made = [];
+  function slotTex(r, T, colour) {
+    const base = regionTex.get(T.data);
+    if (!base) return null;
+    const t = base.clone();
+    t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(...(r.tex?.repeat ?? [1, 1]));
+    t.offset.set(...(r.tex?.offset ?? [0, 0]));
+    t.needsUpdate = true;
+    made.push(t);
+    return t;
+  }
+  /** Its other maps on its material (normal, roughness, metalness, occlusion, emissive). */
+  function withSlots(q, r, m) {
+    if (!m.uv || !r.maps) return q;
+    const S = r.maps;
+    if (S.normal?.data) q.normalMap = slotTex(r, S.normal, false);
+    if (S.rough?.data) {
+      q.roughnessMap = slotTex(r, S.rough, false);
+      if (S.rough.packed) (q.metalnessMap = q.roughnessMap), (q.metalness = 1);
+      q.roughness = 1;
+    }
+    if (S.metal?.data) (q.metalnessMap = slotTex(r, S.metal, false)), (q.metalness = 1);
+    if (S.ao?.data) q.aoMap = slotTex(r, S.ao, false);
+    if (S.emissive?.data) (q.emissiveMap = slotTex(r, S.emissive, true)), q.emissive?.set(0xffffff);
+    q.needsUpdate = true;
+    return q;
   }
   // the regions' own maps, by their bytes (decoded once)
   const regionTex = new Map();
@@ -156,13 +190,15 @@ export function mountObjects(root, opts = {}) {
     return t;
   }
   async function loadRegionMaps(m) {
-    const want = new Set(m.regions.map((r) => r.map?.data).filter(Boolean));
+    const want = new Set(m.regions.flatMap((r) => [r.map?.data, ...Object.values(r.maps ?? {}).map((T) => T?.data)]).filter(Boolean));
+    for (const t of made.splice(0)) t.dispose();
     for (const [d, t] of regionTex) if (!want.has(d)) (t.dispose(), regionTex.delete(d));
     for (const r of m.regions)
-      if (r.map?.data && !regionTex.has(r.map.data)) {
-        const t = await imageTexture(r.map, true).catch(() => null);
-        if (t) regionTex.set(r.map.data, t);
-      }
+      for (const T of [r.map, ...Object.values(r.maps ?? {})])
+        if (T?.data && !regionTex.has(T.data)) {
+          const t = await imageTexture(T, true).catch(() => null);
+          if (t) regionTex.set(T.data, t);
+        }
   }
   async function loadTexture(m) {
     const t = m.texture;

@@ -43,8 +43,34 @@ async function withLooks(g, e) {
     const p = m?.isMaterial ? byName.get(m.name) : null;
     if (!p) return m;
     if (!made.has(m)) {
-      const L = await lookMaterial(regionLook(p), { color: p.color, map: m.map ?? null, vertexColors: !!m.vertexColors, side: m.side });
+      const L = await lookMaterial(regionLook(p), { color: p.color, map: m.map ?? null, tint: m.map ? `#${m.color.getHexString()}` : null, vertexColors: !!m.vertexColors, side: m.side });
       L.name = m.name;
+      // (its other maps as its file has them: normal, roughness, metalness, occlusion, emissive)
+      // (its tiling and offset, the material's extras: glTF's loader puts them in userData)
+      const tex = m.userData?.tex;
+      const tiled = (t) => {
+        if (!t || !tex) return t;
+        const c = t.clone();
+        c.wrapS = c.wrapT = 1000; // (THREE.RepeatWrapping)
+        c.repeat.set(...(tex.repeat ?? [1, 1]));
+        c.offset.set(...(tex.offset ?? [0, 0]));
+        c.needsUpdate = true;
+        return c;
+      };
+      const slots = {};
+      for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (m[k]) slots[k] = tiled(m[k]);
+      const put = (q) => {
+        Object.assign(q, slots);
+        if (m.roughnessMap) q.roughness = m.roughness;
+        if (m.metalnessMap) q.metalness = m.metalness;
+        if (m.emissiveMap) q.emissive.copy(m.emissive);
+        q.needsUpdate = true;
+        return q;
+      };
+      put(L);
+      // (render/statue.js clones it: the clone with its maps too)
+      const own = L.clone.bind(L);
+      L.clone = () => put(own());
       made.set(m, L);
     }
     return made.get(m);

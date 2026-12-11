@@ -27,6 +27,7 @@ import { cloneMesh, toGeometry, weldMap, primitive } from './design.js';
 import { booleanAsync } from './csg.js';
 import { selVerts, selCenter, moveVerts, edgeLoop, linked, edgeKey, emptySel, faceNormal } from './meshEdit.js';
 import { regionLook, lookMaterial, lookKey } from './looks.js';
+import { seamKey } from './uv.js';
 
 export const VIEW_MODES = { shaded: 'Shaded', wire: 'Wireframe', shadedWire: 'Shaded + wireframe', xray: 'X-ray', flat: 'Flat colours per region', normals: 'Normals', clay: 'Clay (matcap)', checker: 'UV checker' };
 const VIEW_KEY = 'fireSim.objects.view';
@@ -330,6 +331,7 @@ export function stageTools(ctx) {
     selFace: new THREE.MeshBasicMaterial({ color: 0xff9a4a, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     selEdge: new THREE.LineBasicMaterial({ color: 0xffb070, depthTest: true }),
     selVert: new THREE.PointsMaterial({ color: 0xffb070, size: 8, sizeAttenuation: false }),
+    seam: new THREE.LineBasicMaterial({ color: 0xff3030 }),
   };
   const editRoot = new THREE.Group();
   holder.add(editRoot);
@@ -369,6 +371,18 @@ export function stageTools(ctx) {
     eg.setIndex(seg);
     E.edges = new THREE.LineSegments(eg, ovMat.edge);
     editRoot.add(E.edges);
+    // the seams marked (the smart unwrap parts there): red
+    const seams = pnl.edit.seams;
+    if (seams?.size) {
+      const sx = [];
+      for (let q = 0; q < seg.length; q += 2) if (seams.has(seamKey(m, seg[q], seg[q + 1]))) sx.push(seg[q], seg[q + 1]);
+      if (sx.length) {
+        const sg = new THREE.BufferGeometry();
+        sg.setAttribute('position', new THREE.BufferAttribute(m.pos, 3));
+        sg.setIndex(sx);
+        editRoot.add(new THREE.LineSegments(sg, ovMat.seam));
+      }
+    }
     const sel = pnl.edit.sel;
     if (sel.mode === 'vert') {
       const firsts = [];

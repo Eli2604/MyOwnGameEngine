@@ -27,8 +27,8 @@ test('the 📦 Objects module: after Groups in the bar; its sections; the lifecy
   const P = mountObjectsPanel(box, { toolbar: T.tools('objects'), store: S, objectId: E.id, download: (name, data) => downloads.push([name, data.length]), place: (q) => (placed = q) });
   await P.ready;
   T.own('objects', P.el.list, P.el.props);
-  assert.deepEqual(T.tools('objects').querySelectorAll('[data-section]').map((b) => b.textContent), ['Shape', 'Edit', 'Sculpt', 'Materials', 'Physics', 'Import/Export', 'Place']);
-  assert.deepEqual(OBJECT_SECTIONS.map((s) => s[0]), ['shape', 'edit', 'sculpt', 'materials', 'physics', 'io', 'place']);
+  assert.deepEqual(T.tools('objects').querySelectorAll('[data-section]').map((b) => b.textContent), ['Shape', 'Edit', 'Sculpt', 'Materials', 'Textures & UV', 'Physics', 'Import/Export', 'Place']);
+  assert.deepEqual(OBJECT_SECTIONS.map((s) => s[0]), ['shape', 'edit', 'sculpt', 'materials', 'uv', 'physics', 'io', 'place']);
   assert.equal(P.doc().entry.name, 'Block');
   assert.ok(P.doc().mesh, 'its mesh read');
   assert.equal(P.el.list.querySelectorAll('[data-region]').length, 1, 'its regions in the left dock');

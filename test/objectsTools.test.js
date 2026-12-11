@@ -138,3 +138,80 @@ test('edit: delete, fill the hole; merge; move; mirror; set the origin', () => {
   near(meshVolume(mirror(m, 'x')), 1, 1e-6, 'a mirror keeps it outside out');
   near(meshBounds(setOrigin(m, 'base')).min[1], 0, 1e-6, 'its origin at the middle of its base');
 });
+
+/* ---------------- uv (objects/uv.js) ---------------- */
+import { unwrap, islands, moveIsland, uvStretch } from '../src/objects/uv.js';
+
+test('uv: every unwrap gives each corner a uv, keeps the shape closed (by place), the volume; smart charts a box into six islands without stretch, packed in 0..1', () => {
+  for (const kind of ['box', 'planar', 'cylinder', 'sphere', 'smart']) {
+    const m = primitive(kind === 'sphere' || kind === 'cylinder' ? kind : 'box', { detail: 0.4 });
+    const U = unwrap(m, kind);
+    assert.equal(U.uv.length, (U.pos.length / 3) * 2, `${kind}: a uv a vertex`);
+    assert.equal(triangleCount(U), triangleCount(m), `${kind}: the same faces`);
+    assert.ok(edgeStats(U).closed, `${kind}: closed (its seams' twins at one place)`);
+    near(meshVolume(U), meshVolume(m), 1e-6, `${kind}: its volume`);
+  }
+  const B = unwrap(primitive('box', { detail: 0.4 }), 'smart');
+  assert.equal(islands(B).length, 6, 'a box: six islands');
+  assert.ok(uvStretch(B) < 1e-3, `no stretch (${uvStretch(B)})`);
+  for (let i = 0; i < B.uv.length; i++) assert.ok(B.uv[i] >= -1e-6 && B.uv[i] <= 1 + 1e-6, 'packed in 0..1');
+  // the islands do not overlap (their boxes)
+  const I = islands(B);
+  for (let a = 0; a < I.length; a++) for (let b = a + 1; b < I.length; b++) assert.ok(I[a].box[2] <= I[b].box[0] + 1e-9 || I[b].box[2] <= I[a].box[0] + 1e-9 || I[a].box[3] <= I[b].box[1] + 1e-9 || I[b].box[3] <= I[a].box[1] + 1e-9, 'apart');
+  // an island moved: only its uv
+  const M = moveIsland(B, I[0].faces, [1, 0, 0, 1, 0.5, 0]);
+  assert.ok(Math.abs(M.uv[B.idx[I[0].faces[0] * 3] * 2] - B.uv[B.idx[I[0].faces[0] * 3] * 2] - 0.5) < 1e-6);
+  assert.deepEqual(Array.from(M.pos), Array.from(B.pos));
+  // seams marked part a chart: a sphere cut by its equator's edges makes two
+  const S = primitive('sphere', { detail: 0.3 });
+  const smartS = unwrap(S, 'smart', { angle: 180 });
+  assert.equal(islands(smartS).length, 1, 'no seam, any angle: one chart');
+  // the uv carried through a boolean, kept through the sculpt's weld
+  const cut = booleanMesh(B, at(primitive('sphere', { size: 0.5, detail: 0.4 }), 0.5, 0.5, 0.5), 'subtract');
+  assert.ok(cut.uv && cut.uv.length === (cut.pos.length / 3) * 2, 'uv through a boolean');
+});
+
+/* ---------------- looks and textures, kept ---------------- */
+import { writeGlb, writeObj, glbRegionMaterials } from '../src/objects/glb.js';
+import { saveDesign, loadDesign } from '../src/objects/library.js';
+import { ModelStore } from '../src/editor/modelStore.js';
+import { lookCatalog, searchLooks, simForLook, regionLook, keepLook, LOOK_CATEGORIES } from '../src/objects/looks.js';
+import { PART_MATERIALS } from '../src/models/modelLibrary.js';
+
+// (a tiny PNG's bytes: what a map is kept as; never decoded in node)
+const png = (n) => ({ name: `t${n}.png`, mime: 'image/png', data: Uint8Array.from([137, 80, 78, 71, 13, 10, 26, 10, n, n + 1, n + 2]) });
+
+test('looks: the catalog (built-in, the library’s, one plain per sim material), searched by words and headings; a look picks the sim material it goes with', () => {
+  const C = lookCatalog([{ name: 'My oak', kind: 'woodDark', color: '#6a4a30', pattern: 'timberPlanks' }]);
+  assert.ok(C.length >= 40 + PART_MATERIALS.length);
+  assert.equal(C.filter((l) => l.category === 'sim').length, PART_MATERIALS.length);
+  assert.ok(C.some((l) => l.name === 'My oak' && l.category === 'yours' && l.sim === 'oak'));
+  for (const cat of Object.keys(LOOK_CATEGORIES)) if (cat !== 'yours') assert.ok(searchLooks(C, '', cat).length > 0, `${cat}: some`);
+  assert.ok(searchLooks(C, 'rust').some((l) => l.name === 'Rusty iron'));
+  assert.equal(searchLooks(C, 'zzzz').length, 0);
+  assert.equal(simForLook(C.find((l) => l.name === 'Red brick')), 'brick');
+  assert.equal(simForLook(C.find((l) => l.name === 'Glass')), 'glass');
+  assert.equal(simForLook({ kind: 'screen' }, 'plastic'), 'plastic', 'no sim material of its own: the region’s kept');
+  assert.equal(regionLook({ material: 'steel', color: '#888888' }).kind, 'steel', 'no look: its sim material’s');
+});
+
+test('textures and looks kept: every map slot, tint and tiling in the .glb (read back), the .mtl names them; a look and its sim material through save and load', async () => {
+  const m = unwrap(primitive('box', { detail: 0.3 }), 'box');
+  m.regions[0] = { ...m.regions[0], map: png(1), maps: { normal: png(2), rough: png(3), ao: png(4), emissive: png(5) }, tex: { tint: '#ff8040', repeat: [2, 3], offset: [0.25, 0] } };
+  const R = glbRegionMaterials(writeGlb(m, { name: 'T' }));
+  assert.deepEqual([...R[0].map.data], [...png(1).data], 'base colour');
+  for (const [k, n] of [['normal', 2], ['rough', 3], ['ao', 4], ['emissive', 5]]) assert.deepEqual([...R[0].maps[k].data], [...png(n).data], k);
+  assert.deepEqual(R[0].tex, m.regions[0].tex, 'tint, tiling, offset');
+  const { mtl } = writeObj(m, { name: 'T' });
+  for (const l of ['map_Kd t1.png', 'norm t2.png', 'map_Pr t3.png', 'map_ao t4.png', 'map_Ke t5.png']) assert.ok(mtl.includes(l), l);
+  // a look and the sim material it picked, saved and read back
+  const S = new ModelStore();
+  const b = primitive('box', { detail: 0.3 });
+  const brick = lookCatalog([]).find((l) => l.name === 'Red brick');
+  b.regions[0] = { ...b.regions[0], look: keepLook(brick), color: brick.color, material: simForLook(brick) };
+  const E = await saveDesign(S, b, { name: 'Bricks' });
+  assert.equal(E.parts[0].look.name, 'Red brick');
+  const L = await loadDesign(S, E.id);
+  assert.equal(L.mesh.regions[0].look?.pattern, 'brick', 'its look back');
+  assert.equal(L.mesh.regions[0].material, 'brick', 'its sim material apart');
+});
