@@ -128,6 +128,24 @@ export const CLOTHS = {
   sailcloth: { gsm: 0.65, strength: 3e4, stretch: 4e5, tear: 0.08, bend: 2e-3, drag: 1.3, porous: 0.05, wetStrength: 0.1, color: '#e6dcc0' }, // (flax canvas, a ship's sail: ship/sails.js)
   denim: { gsm: 0.45, strength: 1.6e4, stretch: 5e4, tear: 0.12, bend: 3e-4, drag: 1.3, porous: 0.15, wetStrength: 0.1, color: '#34495e' },
 };
+/**
+ * (PLAN3 GD) How a tear's tip holds out, by cloth: [tip, wetTip]. tip: the share of a thread's strength the
+ * threads at the end of a tear hold out with (taken one at a time there, not the strip together: a woven
+ * cloth's tongue tear against its strip strength, ~0.1–0.4); wetTip: how much less wet (its threads swollen
+ * tight in the weave cannot bunch at the tip: × (1 + wetTip·wet)). Beads: a strand breaks whole.
+ */
+const TEAR_TIP = { cotton: [0.15, -0.4], linen: [0.16, -0.3], canvas: [0.2, -0.4], silk: [0.12, -0.3], wool: [0.25, -0.3], nylon: [0.3, -0.2], polyester: [0.26, -0.1], leather: [0.4, -0.3], pvc: [0.3, 0], beads: [1, 0], sailcloth: [0.16, -0.5], denim: [0.2, -0.3] };
+for (const [k, [tip, wetTip]] of Object.entries(TEAR_TIP)) Object.assign(CLOTHS[k], { tip, wetTip });
+/**
+ * A tear that widens (PLAN3 GD; tearFront): speed (m/s the front runs for each unit its tip's load is over
+ * what holds it), maxOver (no faster than that many units), seedDmg (a thread weakened this far, a round's
+ * hole round it, is where a tear can start: a musket ball's hole in a sail is not, a round shot's is),
+ * seedTip (a hole's own concentration of the load), seedLeft (a holed thread's strength counted no lower
+ * than that share: its damage is the hole's whole cell, the cloth beside a hole is whole), tipK and
+ * tipMax (a slit's: 1 + tipK·√(its threads gone), no more than tipMax: the longer the slit the harder its
+ * ends are loaded, Griffith's √a).
+ */
+export const TEAR = { speed: 1.2, maxOver: 5, seedDmg: 0.3, seedTip: 1.4, seedLeft: 0.5, tipK: 0.5, tipMax: 3 };
 /** What a cloth's cut takes per tool (1: through; a blade, a shard, fire: through any cloth; a round weakens the threads round its hole). */
 const CLOTH_CUT = { blade: 1, shard: 1, round: 0.55, cutter: 1, boltCutter: 1, grinder: 1, torch: 1, fire: 1, blow: 0 };
 
@@ -1287,23 +1305,257 @@ function heatAndBreak(N, dt, env) {
   }
   // (a line parts at its weakest point under the load, once: the load is off it then)
   if (isLine && worst >= 0) part(N, worst, 'load');
+  // (a cloth's tears widen at their ends, thread by thread, under the load: PLAN3 GD)
+  if (!isLine && !settling) tearFront(N, dt);
   if (Tp) Tp.set(N.T);
   N._tick = (N._tick ?? 0) + 1;
 }
 
-/** How much of a segment's strength is left (0..1): its damage, its heat (steel past `weak` °C). */
+/**
+ * How much of a segment's strength is left (0..1): its damage, its heat (steel past `weak` °C; cloth
+ * scorched past 0.4 of its burning heat, charred towards it), the whole net weakened (net.weak 0..1:
+ * old, rotten, sun-struck, burning: its owner's).
+ */
 export function strengthLeft(N, c) {
   let k = 1 - N.dmg[c];
-  const H = N.type === 'line' ? N.kind.heat ?? {} : {};
-  if (H.weak && N.heat[c] > H.weak) k *= Math.max(0.08, 1 - (N.heat[c] - H.weak) / 700);
+  if (N.type === 'line') {
+    const H = N.kind.heat ?? {};
+    if (H.weak && N.heat[c] > H.weak) k *= Math.max(0.08, 1 - (N.heat[c] - H.weak) / 700);
+  } else {
+    const burn = N.heatK?.burn ?? 300;
+    if (N.heat[c] > 0.4 * burn) k *= Math.max(0.15, 1 - (N.heat[c] - 0.4 * burn) / (0.6 * burn));
+    if (N.weak > 0) k *= 1 - Math.min(0.95, N.weak);
+  }
   return Math.max(0, k);
+}
+
+/* ------------------------------------------------------------------ a tear that widens (PLAN3 GD) */
+
+/**
+ * Threads of cloth (below net.structEnd: a grid's across and down threads, a mesh's edges) lying in line
+ * with b across the way a tear through b runs: two hops from b's ends, near parallel to b, beside it (not
+ * on past its ends: that is the same column, behind the tear). The cloth as it lies now (a grid or a mesh).
+ */
+function inLineOf(N, b, adj, out) {
+  out.length = 0;
+  const x = N.x, a = N.a, se = N.structEnd;
+  const p = a[b * 2], q = a[b * 2 + 1];
+  let ux = x[q * 3] - x[p * 3], uy = x[q * 3 + 1] - x[p * 3 + 1], uz = x[q * 3 + 2] - x[p * 3 + 2];
+  const ul = Math.hypot(ux, uy, uz) || 1e-9;
+  ux /= ul;
+  uy /= ul;
+  uz /= ul;
+  const mx = (x[p * 3] + x[q * 3]) / 2, my = (x[p * 3 + 1] + x[q * 3 + 1]) / 2, mz = (x[p * 3 + 2] + x[q * 3 + 2]) / 2;
+  for (const e of [p, q])
+    for (let t = adj.at[e]; t < adj.at[e + 1]; t++) {
+      const ct = adj.c[t];
+      if (ct >= se || ct === b) continue;
+      const r = a[ct * 2] === e ? a[ct * 2 + 1] : a[ct * 2];
+      for (let v = adj.at[r]; v < adj.at[r + 1]; v++) {
+        const u = adj.c[v];
+        if (u >= se || u === b || u === ct || out.includes(u)) continue;
+        const i = a[u * 2], j = a[u * 2 + 1];
+        const vx = x[j * 3] - x[i * 3], vy = x[j * 3 + 1] - x[i * 3 + 1], vz = x[j * 3 + 2] - x[i * 3 + 2];
+        const vl = Math.hypot(vx, vy, vz) || 1e-9;
+        if (Math.abs(ux * vx + uy * vy + uz * vz) < 0.8 * vl) continue;
+        const ox = (x[i * 3] + x[j * 3]) / 2 - mx, oy = (x[i * 3 + 1] + x[j * 3 + 1]) / 2 - my, oz = (x[i * 3 + 2] + x[j * 3 + 2]) / 2 - mz;
+        if (Math.abs(ox * ux + oy * uy + oz * uz) > 0.35 * Math.max(ul, vl)) continue;
+        out.push(u);
+      }
+    }
+  return out;
+}
+const _inl = [];
+
+/**
+ * A cloth's tears and where each can run on (net._front: { c (the threads at their ends), tip (each one's
+ * load concentrated: 1 + tipK * sqrt(its tear's threads gone)) }), worked out again when a thread goes (and
+ * every 32nd step for the weakened ones: a round's hole). A tear is the threads gone (cut, torn, burnt: not
+ * a strip curtain's gaps, made so) and the ones weakened past TEAR.seedDmg, joined where one lies in line
+ * beside the next; its ends are the whole threads beside it in line. A thread marked tough Infinity (a
+ * seam, a hem, a reef band, a bolt rope: net.tough, seamCloth) is never an end: a tear stops there, and
+ * that thread gives only to its whole strength (heatAndBreak).
+ */
+export function frontOf(N) {
+  if (N._front !== undefined && N._fv === N.version && ((N._tick ?? 0) & 31) !== 0) return N._front;
+  N._fv = N.version;
+  const se = N.structEnd, B = N.broken, Y = N.why, dmg = N.dmg, S = N.strength, tough = N.tough;
+  const mem = [];
+  for (let c = 0; c < se; c++) if (B[c] ? Y[c] > 0 : dmg[c] >= TEAR.seedDmg && S[c] > 0 && !(tough && tough[c] === Infinity)) mem.push(c);
+  if (!mem.length) return (N._front = null);
+  const adj = adjOf(N);
+  const at = new Map();
+  for (let k = 0; k < mem.length; k++) at.set(mem[k], k);
+  const par = new Int32Array(mem.length).map((_, k) => k);
+  const root = (k) => {
+    while (par[k] !== k) k = par[k] = par[par[k]];
+    return k;
+  };
+  const ends = new Map(); // a whole thread at an end -> the members beside it
+  const endOf = (u, k) => (ends.get(u) ?? ends.set(u, []).get(u)).push(k);
+  for (let k = 0; k < mem.length; k++) {
+    const b = mem[k];
+    if (!B[b]) endOf(b, k);
+    for (const u of inLineOf(N, b, adj, _inl)) {
+      const m = at.get(u);
+      if (m !== undefined && B[u] && B[b]) par[root(m)] = root(k);
+      if (B[u] || !(S[u] > 0) || (tough && tough[u] === Infinity)) continue;
+      endOf(u, k);
+    }
+  }
+  const size = new Float32Array(mem.length);
+  for (let k = 0; k < mem.length; k++) size[root(k)] += B[mem[k]] ? 1 : 0.5;
+  const c = new Int32Array(ends.size), tip = new Float32Array(ends.size);
+  let q = 0;
+  for (const [u, ks] of ends) {
+    let t = !B[u] && dmg[u] >= TEAR.seedDmg ? TEAR.seedTip : 1;
+    for (const k of ks) t = Math.max(t, Math.min(TEAR.tipMax, 1 + TEAR.tipK * Math.sqrt(size[root(k)])));
+    c[q] = u;
+    tip[q++] = t;
+  }
+  return (N._front = { c, tip, members: mem.length });
+}
+
+/**
+ * The ends of a cloth's tears run on (PLAN3 GD), each step: at each end the thread's load (over two
+ * steps), concentrated by its tear's length (frontOf), against what holds a tear's tip there (its
+ * strength left x the cloth's tip share (CLOTHS tip) x wet (wetTip) x net.tough); past it the thread
+ * gives over the time the front takes to cross it (TEAR.speed m/s a unit over), then parts ('load': a
+ * ragged edge), and the tear is longer: faster in a gale, in wet, weak or scorched cloth; stopped by a
+ * seam, a hem, a reef band, a bolt rope. net.tearing: threads parted so this step; net.fronts: ends running.
+ */
+export function tearFront(N, dt) {
+  const F = frontOf(N);
+  N.tearing = 0;
+  if (!F) return (N.fronts = 0);
+  const M = N.M ?? {};
+  const wet = Math.min(1, Math.max(0, N.wetNow ?? N.wet ?? 0));
+  const hold = (M.tip ?? 0.18) * Math.max(0.2, 1 + (M.wetTip ?? -0.3) * wet);
+  const P = (N._tearP ??= new Float32Array(N.nc));
+  const T = N.T, Tp = N._Tp, B = N.broken, S = N.strength, tough = N.tough;
+  let live = 0;
+  for (let k = 0; k < F.c.length; k++) {
+    const c = F.c[k];
+    if (B[c]) continue;
+    const Tc = Tp ? 0.5 * (T[c] + Tp[c]) : T[c];
+    const left = N.dmg[c] >= TEAR.seedDmg ? Math.max(TEAR.seedLeft * (1 - Math.min(0.95, N.weak || 0)), strengthLeft(N, c)) : strengthLeft(N, c);
+    const r = (Tc * F.tip[k]) / Math.max(1e-6, S[c] * left * hold * (tough ? tough[c] || 1 : 1));
+    if (r <= 1) {
+      if (P[c] > 0) P[c] = Math.max(0, P[c] - dt * 0.05);
+      continue;
+    }
+    live++;
+    P[c] += (dt * TEAR.speed * Math.min(TEAR.maxOver, r - 1)) / Math.max(0.01, N.rest[c]);
+    if (P[c] >= 1) {
+      part(N, c, 'load', true);
+      N.tearing++;
+    }
+  }
+  N.fronts = live;
+  return live;
+}
+
+/** How far each thread at a tear's end has given (0..1: the front's way across it), or 0. */
+export const tearProgress = (N, c) => N._tearP?.[c] ?? 0;
+
+/**
+ * A seam, a hem, a reef band, a bolt rope across a cloth (PLAN3 GD): the threads along it are stronger
+ * (x strength: its doubled cloth or its rope) and a tear stops there (net.tough Infinity: never a tear's
+ * end; it gives only to its whole strength). o: { rows (grid rows: the across threads along each), cols
+ * (columns: the down threads along each), edges (true: round its edges: a hem), threads (any: a mesh's
+ * seams), strength (x its threads' strength: default 2), tough (a number instead of a stop: x what a
+ * tear's tip there takes, a lighter seam that slows a tear) }.
+ */
+export function seamCloth(N, o = {}) {
+  const tough = (N.tough ??= new Float32Array(N.nc));
+  const k = o.strength ?? 2, t = o.tough ?? Infinity;
+  const mark = (c) => {
+    if (c < 0 || c >= N.structEnd) return;
+    if (!tough[c] || tough[c] === 1) N.strength[c] *= k;
+    tough[c] = t;
+  };
+  for (const c of o.threads ?? []) mark(c);
+  if (!N.mesh && N.cols) {
+    const C = N.cols, R = N.rows;
+    const row = (j) => {
+      for (let i = 0; i < C - 1; i++) mark(i + j * (C - 1));
+    };
+    const col = (i) => {
+      for (let j = 0; j < R - 1; j++) mark(N.downStart + i + j * C);
+    };
+    for (const j of o.rows ?? []) row(j);
+    for (const i of o.cols ?? []) col(i);
+    if (o.edges) (row(0), row(R - 1), col(0), col(C - 1));
+  }
+  N._front = undefined;
+  return N;
+}
+
+/**
+ * What of a grid cloth still hangs from what holds it (PLAN3 GD): of its cells (as it was cut: net.cell0)
+ * the whole ones, in pieces of whole cells side by side; those in a piece that holds a pin (held) and,
+ * where it has tethered points too (a sail's clews on their sheets), in a piece with both (spanned: what
+ * draws; spans: per cell). across: torn right across (no piece holds both). Worked out again when a
+ * thread goes. → { cells, whole, held, spanned, spans, across } or null (a mesh).
+ */
+export function clothHeld(N) {
+  if (N.mesh || !N.cols || !N.cell0) return null;
+  let teth = 0;
+  if (N.tether) for (let k = 0; k < N.n; k++) if (N.tether[k] < Infinity) teth++;
+  const key = `${N.version}|${N.pins.size}|${teth}`;
+  if (N._held && N._heldKey === key) return N._held;
+  N._heldKey = key;
+  // (the cloth itself, its whole cells side by side: a rope round its edge or a band along it does not
+  // hold a sail split across from leech to leech together)
+  const C = N.cols, cw = C - 1, nc = cw * (N.rows - 1);
+  const whole = new Uint8Array(nc), par = new Int32Array(nc).map((_, k) => k);
+  const root = (k) => {
+    while (par[k] !== k) k = par[k] = par[par[k]];
+    return k;
+  };
+  let cells = 0, nWhole = 0;
+  for (let j = 0; j < N.rows - 1; j++)
+    for (let i = 0; i < cw; i++) {
+      const q = i + j * cw;
+      if (!N.cell0[q]) continue;
+      cells++;
+      if (!cellWhole(N, i, j)) continue;
+      whole[q] = 1;
+      nWhole++;
+      if (i > 0 && whole[q - 1]) par[root(q - 1)] = root(q);
+      if (j > 0 && whole[q - cw]) par[root(q - cw)] = root(q);
+    }
+  const flag = new Uint8Array(nc);
+  // (a held point's piece: the whole cells round it; none whole there (a hole at a clew), the next ring out)
+  const mark = (k, f) => {
+    const i = k % C, j = (k / C) | 0;
+    for (let r = 1; r <= 2; r++) {
+      let hit = false;
+      for (let b = j - r; b < j + r; b++)
+        for (let a = i - r; a < i + r; a++) if (a >= 0 && b >= 0 && a < cw && b < N.rows - 1 && whole[a + b * cw]) (flag[root(a + b * cw)] |= f), (hit = true);
+      if (hit) return;
+    }
+  };
+  for (const k of N.pins.keys()) mark(k, 1);
+  if (teth) for (let k = 0; k < N.n; k++) if (N.tether[k] < Infinity) mark(k, 2);
+  const want = teth ? 3 : 1;
+  const spans = (N._spans ??= new Uint8Array(nc));
+  let held = 0, spanned = 0;
+  for (let q = 0; q < nc; q++) {
+    spans[q] = 0;
+    if (!whole[q]) continue;
+    const f = flag[root(q)];
+    if (f & 1) held++;
+    if ((f & want) === want) (spanned++, (spans[q] = 1));
+  }
+  return (N._held = { cells, whole: nWhole, held, spanned, spans, across: !!(teth && N.pins.size) && spanned === 0 });
 }
 
 /**
  * Constraint c parts (why: 'load' | 'cut' | 'fire'): gone, and under load both ends recoil with the
  * stored energy (a whip, dangerous for a steel cable); a cloth's neighbours weakened (the rip runs).
  */
-export function part(N, c, why = 'load') {
+export function part(N, c, why = 'load', front = false) {
   if (N.broken[c]) return;
   N.broken[c] = 1;
   N.why[c] = WHY[why] ?? 1;
@@ -1332,8 +1584,9 @@ export function part(N, c, why = 'load') {
     N.events.push({ type: 'lineParted', kind: N.kindName, family: K.family, why, T, whip: v, danger: v > 12, fray: K.family === 'wire', s: c * N.seg, pos });
   } else {
     // a rip runs: the constraints round this one weakened (the stress at the end of a tear)
+    // (not at a tear's running end: there the front is the stress itself: tearFront)
     const adj = adjOf(N);
-    for (const k of [i, j]) for (let q = adj.at[k]; q < adj.at[k + 1]; q++) if (!N.broken[adj.c[q]]) N.dmg[adj.c[q]] = Math.min(0.95, N.dmg[adj.c[q]] + (N.why[c] === 1 ? 0.12 : 0.45));
+    if (!front) for (const k of [i, j]) for (let q = adj.at[k]; q < adj.at[k + 1]; q++) if (!N.broken[adj.c[q]]) N.dmg[adj.c[q]] = Math.min(0.95, N.dmg[adj.c[q]] + (N.why[c] === 1 ? 0.12 : 0.45));
     N.torn = (N.torn ?? 0) + 1;
     // (a word of it for the first thread, then every eighth: a rip is one tear, not thirty)
     if (N.torn % 8 === 1 && !N.soft) N.events.push({ type: why === 'load' ? 'clothTorn' : why === 'fire' ? 'clothBurnt' : 'clothCut', T, pos });
