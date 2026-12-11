@@ -268,23 +268,34 @@ export class PlaceScenery {
         ob.props = new PropsRenderer(ob.group);
         ob.props.sunLight = null; // (stained glass: lit as by a steady sun, not the active place's light)
         ob.props.sunDir = new THREE.Vector3(...(w.sunDir ?? view.sunDir ?? [0.6, 1.2, 0.4])).normalize();
-        ob.props.setWorld(w);
+        // (a prop a step, a tree or a patch of grass a step, a frame each at most: the area just walked out of
+        // drawn beside you without a long frame, PLAN3 FU)
+        for (const _ of ob.props.setWorldSteps(w)) {
+          yield;
+          if (!alive()) return;
+        }
         // (its drawn parts follow their voxels only if they change: the place is not stepped)
         for (const d of ob.props.drawings ?? []) d.frozen = true;
-        yield;
-        if (!alive()) return;
         // (frozen: each prop's parts one mesh per kind of material, their colours in the vertices
         // (a church of parts each its own material to char by itself), all but what turns)
         turning = new Set(ob.props.spin.map((s) => s.o));
-        for (const o of ob.props.group.children) mergeByMaterial(o, turning, { template: true });
-        yield;
-        if (!alive()) return;
+        for (const o of [...ob.props.group.children]) {
+          mergeByMaterial(o, turning, { template: true });
+          yield;
+          if (!alive()) return;
+        }
         ob.trees = new TreeRenderer(ob.group);
         // (frozen: shaded once, not twice a second; no shadows from a place you are not in)
         ob.trees.frozen = true;
         ob.trees.castShadows = false;
         ob.trees.grassCell = 48;
-        ob.trees.setWorld(w);
+        const made = ob.trees.make(w);
+        let st;
+        while (!(st = made.next().value)?.done) {
+          yield;
+          if (!alive()) return;
+        }
+        ob.trees.setWorld(w, st);
         w.geomVersion = v;
         yield;
         if (!alive()) return;

@@ -35,6 +35,16 @@ function rnd(seed) {
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
 
+/**
+ * patchGeometry's, kept by its count and seed: the same for every world (a world walked into was 40-90 ms
+ * of making them again on the laptop, PLAN3 FU); disposed with a world only on the GPU (sent again when drawn).
+ */
+const PATCH_GEOS = new Map();
+function patchGeometryOf(n, seed) {
+  const k = n + '|' + seed;
+  return PATCH_GEOS.get(k) ?? PATCH_GEOS.set(k, patchGeometry(n, seed)).get(k);
+}
+
 /** A patch of n blades: per vertex its root in the patch, its place along the blade (t), side, seed, lean. */
 function patchGeometry(n, seed) {
   const r = rnd(seed);
@@ -201,7 +211,7 @@ export class GrassFur {
     this.U.uGridN.value.set(nx, nz);
     FUR_RINGS.forEach((R, k) => {
       const n = Math.round(R.density * this.scale * PATCH * PATCH);
-      const geo = patchGeometry(Math.max(1, n), 77 + k);
+      const geo = patchGeometryOf(Math.max(1, n), 77 + k);
       const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, side: THREE.DoubleSide });
       const RU = { uBladeW: { value: R.width }, uRingIn: { value: k ? FUR_RINGS[k - 1].radius : 0 }, uRingOut: { value: R.radius } };
       patchShader(mat, 'grassFur:205', (sh) => {

@@ -839,42 +839,140 @@ export class TreeRenderer {
     this.up = new THREE.Vector3(0, 1, 0);
   }
 
-  setWorld(world) {
-    for (const it of this.items) for (const m of it.meshes) this.group.remove(m);
-    for (const b of this.batches ?? []) b.dispose(this.group);
+  /**
+   * The trees and grass of a world. A world built ahead (prepare: the area you are walking up to, a few
+   * ms a frame) or kept from before (the area just left, while `keep` allows: render/quality.js
+   * keepPlaces) is shown as it was built, not built again in the frame of the crossing (PLAN3 FU); the
+   * world left kept built, hidden. Else built here at once. made: what make(world) built (render/scenery.js
+   * builds a place's trees so, a step a frame).
+   */
+  setWorld(world, made = null) {
+    const K = this.kept?.get(world);
+    if (K) this.kept.delete(world);
+    if (this.world && this.world !== world && this.keep > 0 && this.items.length) this.stash();
+    else {
+      for (const it of this.items) for (const m of it.meshes) this.group.remove(m);
+      for (const b of this.batches ?? []) b.dispose(this.group);
+    }
     this.items = [];
+    this.batches = [];
     this.world = world;
-    for (const t of world.trees ?? []) this.items.push(this.build(world, t));
-    this.batches = batchTrees(this, this.items);
-    const grass = [];
-    // (under the crowns the floor is litter, render/forestFloor.js: the grass's tufts left out there)
-    const canopy = canopyOf(world);
-    for (let k = 0; k < world.solidCount; k++) {
-      const i = world.solids[k];
-      if (MATERIALS[world.mat[i]].name !== 'grass') continue;
-      if (canopy.any) {
-        const [x, , z] = world.coords(i);
-        if (litterAt(canopy, x + 0.5, z + 0.5) > 0.6) continue;
-      }
-      grass.push(i);
+    let st = made?.done && made.world === world ? made : K?.done ? K : null;
+    if (K && K !== st) freeMade(K);
+    if (!st) {
+      const g = this.make(world);
+      while (!(st = g.next().value)?.done);
     }
-    // (in chunks of 12 m, each culled when out of the view: one mesh of all of it drew every tuft every frame;
-    // a place you are not in, render/scenery.js, in chunks of 48 m: fewer draws, its grass seen as a whole)
-    const chunks = new Map();
-    for (const i of grass) {
-      const [x, , z] = world.coords(i);
-      const C = this.grassCell ?? 12;
-      const key = Math.floor((x * world.h) / C) + ',' + Math.floor((z * world.h) / C);
-      (chunks.get(key) ?? chunks.set(key, []).get(key)).push(i);
-    }
-    for (const list of chunks.values()) this.items.push(this.buildGrass(world, list));
-    this.fur.setWorld(grass.length ? world : null);
+    this.trimKept();
+    this.bringBack(st);
+    this.fur.setWorld(st.grass ? world : null);
     this.windU.uFurR.value = this.fur.meshes.length ? FUR_RINGS[FUR_RINGS.length - 1].radius : 0;
     this.fur.setSeason(GRASS_SEASON[this.season.name]);
     world.geomVersion++;
   }
 
-  build(w, t) {
+  /**
+   * The trees and grass of world w built off the scene, a tree or a patch of grass a step (a generator:
+   * each step yields null; the last yields the built { world, items, batches, holder, grass, done }).
+   */
+  *make(w) {
+    const st = { world: w, items: [], batches: [], holder: new THREE.Group(), grass: 0, done: false };
+    const into = { windU: this.windU, leafUniforms: (sp) => this.leafUniforms(sp), group: st.holder };
+    for (const t of w.trees ?? []) {
+      st.items.push(this.build(w, t, st.items.length));
+      yield null;
+    }
+    st.batches = batchTrees(into, st.items);
+    const grass = [];
+    // (under the crowns the floor is litter, render/forestFloor.js: the grass's tufts left out there)
+    const canopy = canopyOf(w);
+    for (let k = 0; k < w.solidCount; k++) {
+      if (k % 200000 === 199999) yield null;
+      const i = w.solids[k];
+      if (MATERIALS[w.mat[i]].name !== 'grass') continue;
+      if (canopy.any) {
+        const [x, , z] = w.coords(i);
+        if (litterAt(canopy, x + 0.5, z + 0.5) > 0.6) continue;
+      }
+      grass.push(i);
+    }
+    st.grass = grass.length;
+    yield null;
+    // (in chunks of 12 m, each culled when out of the view: one mesh of all of it drew every tuft every frame;
+    // a place you are not in, render/scenery.js, in chunks of 48 m: fewer draws, its grass seen as a whole)
+    const chunks = new Map();
+    for (const i of grass) {
+      const [x, , z] = w.coords(i);
+      const C = this.grassCell ?? 12;
+      const key = Math.floor((x * w.h) / C) + ',' + Math.floor((z * w.h) / C);
+      (chunks.get(key) ?? chunks.set(key, []).get(key)).push(i);
+    }
+    for (const list of chunks.values()) {
+      st.items.push(this.buildGrass(w, list, st.holder));
+      yield null;
+    }
+    st.done = true;
+    yield st;
+  }
+
+  /**
+   * Build world w's trees ahead, off the scene (the area beside you that you are walking into: main.js
+   * prepareNext), within ms this frame (at least one step); kept until setWorld(w) shows them. Whether
+   * they are ready.
+   */
+  prepare(w, ms = 3) {
+    if (!w || w === this.world || !(this.keep > 0)) return false;
+    this.kept ??= new Map();
+    let K = this.kept.get(w);
+    if (K?.done) return true;
+    if (!K) {
+      K = { world: w, done: false, gen: this.make(w) };
+      this.kept.set(w, K);
+      this.trimKept();
+    }
+    const t0 = performance.now();
+    do {
+      const v = K.gen.next().value;
+      if (v?.done) {
+        Object.assign(K, v);
+        K.gen = null;
+        return true;
+      }
+    } while (performance.now() - t0 < ms);
+    return false;
+  }
+
+  /** The world now drawn put aside, built (its meshes off the scene, kept by the world). */
+  stash() {
+    const st = { world: this.world, items: this.items, batches: this.batches ?? [], holder: new THREE.Group(), grass: this.fur.world ? 1 : 0, done: true };
+    for (const it of this.items) for (const m of it.meshes) if (m.parent === this.group) st.holder.add(m);
+    for (const b of st.batches) st.holder.add(b.bark, b.leaf);
+    this.kept ??= new Map();
+    this.kept.delete(this.world);
+    this.kept.set(this.world, st);
+  }
+
+  /** A built world's trees shown (made ahead, kept, or just built). */
+  bringBack(st) {
+    this.items = st.items;
+    this.batches = st.batches;
+    for (const m of [...st.holder.children]) this.group.add(m);
+    for (const it of this.items) it.w = null;
+    for (const b of this.batches) b.stale = true;
+  }
+
+  /** At most `keep` worlds kept built (and one being made ahead); the oldest let go first. */
+  trimKept() {
+    if (!this.kept) return;
+    const keep = Math.max(0, this.keep ?? 0);
+    while (this.kept.size > keep + 1) {
+      const [w, old] = this.kept.entries().next().value;
+      freeMade(old);
+      this.kept.delete(w);
+    }
+  }
+
+  build(w, t, nth = this.items.length) {
     const h = w.h;
     // the tree's voxels: wood to its nearest segment, foliage as it is
     const wood = [];
@@ -992,7 +1090,7 @@ export class TreeRenderer {
     for (const i of wood) w.flags[i] |= F_HIDDEN;
     for (const i of leaves) w.flags[i] |= F_HIDDEN;
     // (phase: the trees shaded each on its own beat, not all in the same frame)
-    const it = { t, segMesh, leafMesh, segVox, leaves, cards, meshes: [segMesh, leafMesh], tick: -1, n, TU, foot, rmin: 0, geo, bark, taper, phase: hash(t.owner ?? this.items.length, 3, 5), leafS: 1, dirty: true };
+    const it = { t, segMesh, leafMesh, segVox, leaves, cards, meshes: [segMesh, leafMesh], tick: -1, n, TU, foot, rmin: 0, geo, bark, taper, phase: hash(t.owner ?? nth, 3, 5), leafS: 1, dirty: true, w };
     this.shade(it);
     return it;
   }
@@ -1003,7 +1101,7 @@ export class TreeRenderer {
    * blades stand on top; higher up in a tall patch the voxels are only the blades. They
    * bend in the wind (its strength and direction, gusts running through), more at their tips.
    */
-  buildGrass(w, voxels) {
+  buildGrass(w, voxels, parent = this.group) {
     const h = w.h;
     const cards = 1;
     const H = Math.min(h * 1.4, 0.55); // blades up to ~0.5 m
@@ -1055,7 +1153,7 @@ export class TreeRenderer {
     // (its bounds, for the view's culling: a little more for the blades and the wind)
     mesh.computeBoundingSphere();
     if (mesh.boundingSphere) mesh.boundingSphere.radius += 1;
-    this.group.add(mesh);
+    parent.add(mesh);
     // the turf is the ground (drawn as a voxel); the rest is blades only
     voxels.forEach((i, j) => {
       if (isTurf[j]) w.flags[i] &= ~F_HIDDEN;
@@ -1067,7 +1165,7 @@ export class TreeRenderer {
       const [x, , z] = w.coords(i);
       return x + w.nx * z;
     });
-    const it = { grass: true, leaves: voxels, leafMesh: mesh, cards, meshes: [mesh], tick: -1, owner: null, rest, col, trod: new Set() };
+    const it = { grass: true, leaves: voxels, leafMesh: mesh, cards, meshes: [mesh], tick: -1, owner: null, rest, col, trod: new Set(), w };
     this.shadeLeaves(it);
     return it;
   }
@@ -1085,7 +1183,7 @@ export class TreeRenderer {
 
   /** Colours and what is still there: from the voxels. */
   shade(it) {
-    const w = this.world;
+    const w = it.w ?? this.world;
     const { t, segMesh, leafMesh, segVox, leaves, cards } = it;
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     const col = segMesh.instanceColor.array;
@@ -1152,7 +1250,7 @@ export class TreeRenderer {
   }
 
   shadeLeaves(it) {
-    const w = this.world;
+    const w = it.w ?? this.world;
     const { leafMesh, leaves, cards } = it;
     // (the trodden grass: sim/trails.js)
     const TR = it.grass && it.rest ? w.trails : null;
@@ -1646,6 +1744,21 @@ export class TreeBatch {
       m.dispose();
     }
   }
+}
+
+/** A world's trees made or kept and no longer wanted: their meshes and batches freed. */
+function freeMade(st) {
+  for (const b of st.batches ?? []) b.dispose(st.holder);
+  for (const it of st.items ?? [])
+    for (const m of it.meshes) {
+      m.parent?.remove(m);
+      if (it.grass) {
+        m.geometry.dispose();
+        m.material.dispose();
+      }
+      m.dispose?.();
+    }
+  st.items = st.batches = null;
 }
 
 function hash(a, b, c) {

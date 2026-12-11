@@ -178,3 +178,53 @@ test('the tiers: one table, fewer areas in full, nearer, less memory going down'
   }
   assert.equal(QUALITY_PRESETS.medium.areas.memMB * 0.6e6, 600e6, 'medium (the laptop): the worlds built ahead as before (sim/prebuild.js maxBytes)');
 });
+
+test('the area you walk into made ahead, a step a frame: its trees and grass, its sea; the area left kept as built (PLAN3 FU)', async () => {
+  const THREE = await import('three');
+  const { TreeRenderer } = await import('../src/render/trees.js');
+  const { Ocean } = await import('../src/render/ocean.js');
+  const lawn = (n) => {
+    const w = new World({ size: [n, 4, n], h: 1 });
+    for (let x = 0; x < n; x++) for (let z = 0; z < n; z++) w.setVoxel(w.idx(x, 0, z), MAT.grass);
+    w.rebuildLists();
+    w.sea = { level: 0.5, box: [0, 0, 0, 0] };
+    return w;
+  };
+  const a = lawn(30);
+  const b = lawn(40);
+  const T = new TreeRenderer(new THREE.Group());
+  T.keep = 1;
+  T.setWorld(a);
+  const mine = T.items.slice();
+  assert.ok(mine.length > 0, 'its grass in patches');
+  // (made ahead off the scene: nothing of it drawn yet, the area you are in as it was)
+  let frames = 0;
+  while (!T.prepare(b, 0.01)) frames++;
+  assert.ok(frames > 1, 'a step a frame, not at once');
+  assert.deepEqual(T.items, mine);
+  assert.ok(T.group.children.every((m) => mine.some((it) => it.meshes.includes(m)) || T.fur.meshes.includes(m)));
+  const made = T.kept.get(b);
+  T.setWorld(b);
+  assert.equal(T.world, b);
+  assert.equal(T.items, made.items, 'shown as made, not built again');
+  assert.ok(made.items.every((it) => it.meshes.every((m) => m.parent === T.group)));
+  // (the area left kept built, hidden; walking back it is shown as it was)
+  assert.ok(T.kept.has(a) && mine.every((it) => it.meshes.every((m) => m.parent !== T.group)));
+  T.setWorld(a);
+  assert.deepEqual(T.items, mine);
+  // the sea: its mesh and depth made ahead, taken by build; its mesh kept by its size
+  const O = new Ocean();
+  O.build(a, Math.hypot(...a.size));
+  const meshA = O.mesh.geometry;
+  let k = 0;
+  while (!O.prepare(b, Math.hypot(...b.size), 0, 0.01)) k++;
+  const depth = O.ahead.B.depthTex;
+  O.dispose();
+  O.build(b, Math.hypot(...b.size));
+  assert.equal(O.depthTex, depth, 'its depth as made ahead');
+  assert.equal(O.uniforms.uDepthTex.value, depth);
+  assert.equal(O.depthOnly.length, 40 * 40);
+  O.dispose();
+  O.build(a, Math.hypot(...a.size));
+  assert.equal(O.mesh.geometry, meshA, 'the mesh of an area of that size kept');
+});
