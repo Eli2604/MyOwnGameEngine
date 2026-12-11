@@ -8077,7 +8077,7 @@ screenshots.
 
 **The bugs met, fixed**: the movie's script player (cinema/scriptPlayer.js) never set the film's marks on the world's
 events (script.marks: only the intro's player did); a film's script could not be played from a beat
-(`ScriptPlayer.jump`); an event fired by hand without a place broke the view's flash (fireEvent gives it one).
+(`ScriptPlayer.jump`); an event fired by hand without a place broke the view's flash (fireEvent gives it one). The Rig's agent panel (rig/agentPanel.js) kept its old copy of the agent on a library reload, so its next autosave wrote an assistant's edit (a dart) back over; it now takes an agent changed elsewhere (test/rigAgents.test.js). A dart keeps its edge's pin on both parts. The authoring checks (--authoring: a dog on the Rig, a face brushed, the groom painted, a dart, a library material on a garment, a clip keyed, a base sculpt, a group edited and deleted): 8 of 8 passing in the browser.
 
 The tool table: 62 → 90 tools (and the bridge's bridgeStatus).
 
