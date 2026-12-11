@@ -253,17 +253,30 @@ Counts: 53 items — 52 open, 1 in progress; P1 4, P2 13, P3 36.
 - **FEAT-44** · open · P2 · M — **Audio** (old "Later"): recorded samples beside the synthesised sounds (no sample loader
   yet); sound muffled through walls and doors, mixing groups, a better 3D model; room acoustics (echo and reverb from a
   space's size and contents; listed "in progress" in the old list, no branch named).
-- **FEAT-57** · open · P3 · M — **Panes and folding, the rest** ([FY](PLAN3.md#phase-fy--panes-hidden-and-folding-the-story-boards-menus-panes)):
-  panes dragged to another edge or resized (only hidden and shown now); the film pane's own sections fold as before
-  but are not a ui/tree.js tree; the model library overlay's categories (editor/modelLibraryUi.js) and the
-  conversation editor's tree do not fold yet; the outliner's groups do not list an agent group's members (they are
-  not scene objects); keyboard in folding headings is Enter / ← / → only (no ↑ ↓ between headings).
-- **FEAT-58** · open · P3 · S — **The board's menus elsewhere and the Groups' stage** ([FY](PLAN3.md#phase-fy--panes-hidden-and-folding-the-story-boards-menus-panes)):
-  ui/contextMenu.js is used by the Story board only (the outliner, the film pane and the Groups' members could use
-  it); the board has no zoom or pan of its own (Fit view redraws: it fits as before); the Groups' members cannot be
-  moved on the stage to another place in the formation (a drop picks the nearest place; moving one is drag out and
-  in again); picking a group the first time still takes seconds (its figures built and compiled: 3.9 s for the
-  starlings in headless Chrome).
+- **FEAT-57** · done ([GA](PLAN3.md#phase-ga--panes-resized-and-moved-the-boards-zoom-members-moved-the-groups-first-pick-panes2)) · P3 · M — **Panes and folding, the rest**: panes resized (their inner edge, kept
+  in bounds, the view its minimum) and moved (to another edge, floating, tabbed together, stacked), remembered,
+  Reset layout. Left: FEAT-70.
+- **FEAT-58** · done ([GA](PLAN3.md#phase-ga--panes-resized-and-moved-the-boards-zoom-members-moved-the-groups-first-pick-panes2)) · P3 · S — **The board's menus elsewhere and the Groups' stage**: the context menu in
+  the outliner and the Groups' members; the board's zoom, pan, box-select and minimap; members moved on the stage
+  (two change places); the first pick measured, the figures made a few a frame. Left: FEAT-70, FEAT-71.
+- **FEAT-70** · open · P3 · S — **Panes, folding and menus, what GA left** ([GA](PLAN3.md#phase-ga--panes-resized-and-moved-the-boards-zoom-members-moved-the-groups-first-pick-panes2); FY's left folding too): panes
+  stacked on one edge share it equally (no divider between them to drag); a floating pane does not snap; the
+  Objects' stage strip (objects/stage.js) follows the side docks but not a pane docked at the bottom
+  (`bottom: var(--dockB, 8px)` there, as the Rig's and Groups' have); the Story's side panel cannot go to the
+  bottom (a flex row); panes are moved by the mouse or the ⠿'s menu only (no keys); the outliner's menu has no
+  Hide / show (an object is voxels in the sim: hiding it means the builder leaving it out, editor-only); the film
+  pane has no context menu yet; the film pane's own sections fold but are not a ui/tree.js tree; the model library
+  overlay's categories (editor/modelLibraryUi.js) and the conversation editor's tree do not fold; the outliner's
+  groups do not list an agent group's members (they are not scene objects); the keys in folding headings are
+  Enter / ← / → only (no ↑ ↓ between headings).
+- **FEAT-71** · open · P3 · M — **The Groups' stage: its programs ahead, its cost, members' own places** ([GA](PLAN3.md#phase-ga--panes-resized-and-moved-the-boards-zoom-members-moved-the-groups-first-pick-panes2)): a
+  group's first pick costs the stage's shader programs compiled the first time (the editor stage is its own WebGL
+  context; 0.2 s with Chrome's program cache warm, ~5 s half warm, 60–75 s on an empty profile in headless Chrome);
+  the background compile (render/asyncCompile.js) moved that stop instead of shortening it (opt-in,
+  `?groupsAsync=1`): the programs compiled ahead for real need the stage and the world's view to share programs
+  or a cache warmed at the editor's start. The starlings drawn cost ~50–60 ms a frame (their feathered birds'
+  matrices: updateMatrixWorld). No formation keeps a member's own offset (a member moved on the stage changes
+  places with another).
 - **FEAT-53** · open · P3 · M — **The 2026-11-23 requests' leftovers**, each under its phase's *What's left* (the old
   list gave only the pointers): faces ([BV](PLAN3.md#phase-bv--faces-that-move): lips by sound, wrinkles, beards),
   clouds ([BW](PLAN3.md#phase-bw--clouds-with-shading)), shores ([BX](PLAN3.md#phase-bx--shores-sand-banks-the-swash-and-dunes)),

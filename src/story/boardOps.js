@@ -123,3 +123,31 @@ export function setStart(S, id) {
   addEdge(S, st.id, id, { label: 'start', when: {} });
   return true;
 }
+
+/* ---------------- the board's view: zoom and pan (PLAN3 GA) ---------------- */
+/** The board's zoom bounds (the scale: screen px per story unit). */
+export const BOARD_ZOOM = { min: 0.15, max: 3 };
+/**
+ * The view that fits the story in a board of cw x ch (px): { x, y, k } (the board's top-left corner in
+ * the story's units, its scale), no larger than 1 (a small story drawn at its size), the nodes 40 on.
+ */
+export function fitView(S, cw, ch, W = 150, H = 46, pad = 40) {
+  if (!cw || !ch || !S?.nodes?.length) return { x: 0, y: 0, k: 1 };
+  const x0 = Math.min(0, ...S.nodes.map((n) => n.x - pad)), y0 = Math.min(0, ...S.nodes.map((n) => n.y - pad));
+  const x1 = Math.max(...S.nodes.map((n) => n.x + W + pad)), y1 = Math.max(...S.nodes.map((n) => n.y + H + pad));
+  const k = Math.max(BOARD_ZOOM.min, Math.min(1, cw / (x1 - x0), ch / (y1 - y0)));
+  return { x: x0, y: y0, k };
+}
+/** The view zoomed by f about a point of the board (sx, sy: px from its top-left), that point kept under the mouse. */
+export function zoomView(v, f, sx, sy) {
+  const k = Math.max(BOARD_ZOOM.min, Math.min(BOARD_ZOOM.max, v.k * f));
+  const px = v.x + sx / v.k, py = v.y + sy / v.k;
+  return { x: px - sx / k, y: py - sy / k, k };
+}
+/** The view moved by dx, dy screen px (a drag: the board follows the mouse). */
+export const panView = (v, dx, dy) => ({ x: v.x - dx / v.k, y: v.y - dy / v.k, k: v.k });
+/** The nodes whose boxes meet a box of the story's units { x, y, w, h } (a box-select). → their ids. */
+export function nodesInBox(S, b, W = 150, H = 46) {
+  const x0 = Math.min(b.x, b.x + b.w), x1 = Math.max(b.x, b.x + b.w), y0 = Math.min(b.y, b.y + b.h), y1 = Math.max(b.y, b.y + b.h);
+  return (S?.nodes ?? []).filter((n) => n.x < x1 && n.x + W > x0 && n.y < y1 && n.y + H > y0).map((n) => n.id);
+}

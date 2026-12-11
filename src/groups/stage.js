@@ -19,6 +19,12 @@
  * palette land where they are dropped (the nearest place in the formation); a change that keeps the
  * members (spacing, facing, shape, home area) moves the figures drawn instead of building them again,
  * and a burst of changes (a slider dragged) is laid out once a frame.
+ *
+ * PLAN3 GA: a member's figure dragged onto another's place: the two change places (panel.swapMembers);
+ * a group picked: its figures made a few a frame (as many as fit in BUILD_MS, the first ones at once;
+ * the men by their own pool) instead of all in one frame; its programs' first compile is the driver's
+ * (?groupsAsync=1: in the background, render/stage.js compileAsync). st.timing: what the last group
+ * built cost (ms: its world, its figures made and drawn, the first frames).
  */
 import * as THREE from 'three';
 import { mountGroupsPanel } from './panel.js';
@@ -34,13 +40,18 @@ import { stageOrbit, frameBetweenDocks } from '../render/stageControls.js';
 import { placeMembers } from '../ai/groups.js';
 import { editorStage } from '../render/stage.js';
 
+/** A frame's time for making a new group's figures (ms): the others the next frames. */
+export const BUILD_MS = 12;
+/** The members' arrays made a few a frame (the first n of each; the men's figures are made a few a frame by their own pool, render/figurePool.js). */
+const DRAWN = ['dogs', 'animals', 'apes'];
+
 const CSS = `
 .grpst{${DOCK_CSS};background:#15181a;overflow:hidden}
 .grpst.dockLOff{${DOCK_CSS_FOLD}}
 .grpst.dockROff{${DOCK_CSS_FOLD_R}}
 .grpst canvas.grp-view.dropping{outline:2px dashed #ff9a4a;outline-offset:-6px}
 .grpst canvas.grp-view{position:absolute;inset:0;width:100%;height:100%;display:block}
-.grpst .grp-strip{position:absolute;left:var(--dockL);right:var(--dockR);bottom:8px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;z-index:12;pointer-events:none}
+.grpst .grp-strip{position:absolute;left:var(--dockL);right:var(--dockR);bottom:var(--dockB,8px);display:flex;flex-wrap:wrap;justify-content:center;gap:8px;z-index:12;pointer-events:none}
 .grpst .grp-strip>*{pointer-events:auto}
 .grpst .grp-strip[hidden]{display:none}
 .grpst .grp-strip button{background:rgba(18,18,22,.85);color:#eceae6;border:1px solid rgba(255,255,255,.15);border-radius:6px;padding:6px 12px;font:13px system-ui,sans-serif;cursor:pointer}
@@ -111,6 +122,13 @@ export function mountGroups(root, opts = {}) {
   const sv = editorStage().view({ canvas, shadow: { half: 45, near: 1, far: 160, at: [0, 0, 0] } });
   const renderer = sv.renderer;
   const scene = new THREE.Scene();
+  // (?groupsAsync=1: its new programs compiled in the background, plain stand-ins meanwhile (render/stage.js
+  // compileAsync). Measured (PLAN3 GA) it did not shorten the longest stop on a cold shader cache: the
+  // stand-ins' own small programs waited behind the big ones in the driver's queue, so it is not on by
+  // default. ?groupSlices=0: every figure made at once, the old way, to compare)
+  const QS = globalThis.location?.search ?? '';
+  const acStats = /[?&]groupsAsync=1/.test(QS) ? editorStage().compileAsync?.(scene) ?? null : null;
+  const slices = !/[?&]groupSlices=0/.test(QS);
   scene.background = new THREE.Color(0x9fb4c4);
   scene.fog = new THREE.Fog(0x9fb4c4, 90, 260);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 600);
@@ -154,6 +172,25 @@ export function mountGroups(root, opts = {}) {
   let fitted = null;
   let panel = null;
   let failed = false;
+  let timing = null, measure = 0; // (st.timing: the last group built, ms: its world, its figures made and drawn, the first frames)
+  const now = () => globalThis.performance?.now?.() ?? Date.now();
+  let afterBuild = null;
+  let made = Infinity, toMake = 0; // (a new group's figures: how many of each kind made so far, of how many)
+  /**
+   * The preview's world as the renderers see it: the first n members of each kind (the others not made
+   * yet), all of them once n is past them. One for each world built (a renderer keeps its figures for
+   * the world it is given: the men's pool is made anew for another).
+   */
+  let seenW = null, seenOf = null;
+  const sliceOf = (W, n) => {
+    if (seenOf !== W) ((seenOf = W), (seenW = Object.create(W)));
+    for (const k of DRAWN) {
+      if (!W[k]) continue;
+      if (n < W[k].length) seenW[k] = W[k].slice(0, n);
+      else delete seenW[k];
+    }
+    return seenW;
+  }; // (the member picked: its ring at its place again)
 
   const lineOf = (pts, color, y = 0.06, closed = true) => {
     const P = pts.map(([x, z]) => new THREE.Vector3(x, y, z));
@@ -237,6 +274,7 @@ export function mountGroups(root, opts = {}) {
     playing = false;
     panel?.el.strip.querySelector('[data-id="grpPlay"]')?.classList.remove('on');
     fit(G);
+    afterBuild?.();
     return true;
   }
   /** A change: laid out at the next frame (a slider's burst of changes: once). */
@@ -255,8 +293,17 @@ export function mountGroups(root, opts = {}) {
   /** The group laid out again (a change in a section): in formation, the preview stopped. */
   function rebuild(G) {
     if (relayout(G)) return void frame(0);
+    const t0 = now();
     cast = castOf(G);
     W = G ? previewWorld(G, opts.agents?.() ?? []) : null;
+    timing = { group: G?.id ?? null, world: 0, draw: 0, render: 0, frames: [], built: [], all: 0, allAt: null, t0 };
+    timing.world = +(now() - t0).toFixed(1);
+    measure = 6;
+    // (the figures made a few a frame: none yet)
+    made = slices ? 1 : Infinity;
+    toMake = W ? Math.max(0, ...DRAWN.map((k) => W[k]?.length ?? 0)) : 0;
+    if (!slices) made = toMake;
+    timing.all = toMake;
     // (a school in the water)
     const wet = !!W?.fish.length;
     water.visible = wet;
@@ -269,6 +316,7 @@ export function mountGroups(root, opts = {}) {
     panel?.el.strip.querySelector('[data-id="grpPlay"]')?.classList.remove('on');
     fit(G);
     frame(0);
+    afterBuild?.();
   }
   /** The camera to see the group and its home area (once per group, and when its area changes size). */
   function fit(G) {
@@ -299,20 +347,39 @@ export function mountGroups(root, opts = {}) {
     }
     if (W) {
       // (a renderer that fails is said once, not every frame, and stops neither the panel nor the view)
+      const t0 = now();
+      // (a group just built: its first figures now, more each frame while the frame has time for them)
+      const V = sliceOf(W, made);
       try {
-        drawGroupMembers(R, W, dt, camera.position);
+        drawGroupMembers(R, V, dt, camera.position);
       } catch (err) {
         if (!failed) console.error('Groups: the preview could not draw the group:', err);
         failed = true;
       }
       drawFish();
+      const took = now() - t0;
+      if (measure) timing.draw += +took.toFixed(1);
+      if (made < toMake) {
+        timing?.built.push([made, +took.toFixed(1)]);
+        // (twice as many next frame while there is time; one more at least)
+        made = Math.min(toMake, took < BUILD_MS / 2 ? made * 2 : took < BUILD_MS ? made + Math.max(1, made >> 1) : made + 1);
+        if (made >= toMake && timing) timing.allAt = +(now() - timing.t0).toFixed(0);
+      }
       if (W.threat) {
         threatMark.visible = true;
         threatMark.position.set(W.threat[0], 0.9, W.threat[1]);
       }
     }
     controls.update();
+    const t1 = measure ? now() : 0;
     renderer.render(scene, camera);
+    if (measure) {
+      // (the first frames after a group is built: what its figures cost to make and to draw the first time)
+      const ms = +(now() - t1).toFixed(1);
+      if (timing.frames.length === 0) timing.render = ms;
+      timing.frames.push(ms);
+      measure--;
+    }
   }
   function loop(t) {
     if (!shown) return;
@@ -373,6 +440,100 @@ export function mountGroups(root, opts = {}) {
     e.preventDefault();
     panel.addMember(m, groundAt(e));
   });
+  // a member's figure picked on the stage and dragged onto another's place in the formation: the two
+  // change places (PLAN3 GA: one undo step, the members' list follows); a click picks it (lit in the
+  // list: Delete takes it out). Picked by its place on the screen (its feet and its middle), so a
+  // flock aloft is picked as a herd is; not while the preview plays (they are not in their places).
+  const P3 = new THREE.Vector3();
+  const ringOf = (color) => {
+    const m = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.75, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2;
+    m.renderOrder = 10;
+    m.visible = false;
+    scene.add(m);
+    return m;
+  };
+  const pickRing = ringOf(0xffb347), dropRing = ringOf(0x4fc3ff);
+  const showRing = (m, s) => {
+    m.visible = !!s;
+    if (s) m.position.set(s[0], (s[1] ?? 0) + 0.06, s[2]);
+  };
+  /** The places of the members in the formation now (the ones drawn there: not a school's fish, a troop's apes, a vehicle): [{ k, slot }]. */
+  let slotsKept = { key: '', S: [] };
+  const slotsNow = () => {
+    const G = panel.group();
+    if (!G) return [];
+    const key = castOf(G) + JSON.stringify(G.formation);
+    if (slotsKept.key !== key)
+      slotsKept = {
+        key,
+        S: placeMembers(G, opts.agents?.() ?? [])
+          .map((m, k) => ({ k, slot: m.as === 'fish' || m.as === 'ape' || m.as === 'vehicle' ? null : m.slot }))
+          .filter((q) => q.slot),
+      };
+    return slotsKept.S;
+  };
+  /** The member under a point of the window (within px of its feet or its middle on the screen), or null. */
+  const slotAt = (e, S, px = 26) => {
+    const r = canvas.getBoundingClientRect();
+    let best = null, bd = px;
+    for (const q of S)
+      for (const up of [0.1, 0.9]) {
+        P3.set(q.slot[0], (q.slot[1] ?? 0) + up, q.slot[2]).project(camera);
+        if (P3.z > 1) continue;
+        const d = Math.hypot(e.clientX - (r.left + ((P3.x + 1) / 2) * r.width), e.clientY - (r.top + ((1 - P3.y) / 2) * r.height));
+        if (d < bd) (bd = d), (best = q);
+      }
+    return best;
+  };
+  const ringPicked = () => {
+    const k = panel?.picked?.();
+    showRing(pickRing, k == null ? null : slotsNow().find((q) => q.k === k)?.slot);
+  };
+  let memberDrag = null;
+  root.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.target !== canvas || e.button !== 0 || playing || e.altKey || e.ctrlKey || e.shiftKey || e.metaKey) return;
+      const S = slotsNow();
+      const q = slotAt(e, S);
+      if (!q) return;
+      // (the figure's, not the orbit's)
+      e.stopPropagation();
+      e.preventDefault();
+      const x0 = e.clientX, y0 = e.clientY;
+      let over = null, moved = false;
+      memberDrag = { k: q.k };
+      showRing(pickRing, q.slot);
+      const move = (ev) => {
+        if (!moved && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
+        moved = true;
+        canvas.style.cursor = 'grabbing';
+        over = slotAt(ev, S, 44);
+        if (over?.k === q.k) over = null;
+        showRing(dropRing, over?.slot);
+      };
+      const up = () => {
+        globalThis.removeEventListener('pointermove', move, true);
+        globalThis.removeEventListener('pointerup', up, true);
+        canvas.style.cursor = '';
+        showRing(dropRing, null);
+        memberDrag = null;
+        if (!moved) return void (panel.pickMember(q.k), ringPicked());
+        if (over && panel.swapMembers(q.k, over.k)) panel.pickMember(over.k);
+        ringPicked();
+      };
+      globalThis.addEventListener('pointermove', move, true);
+      globalThis.addEventListener('pointerup', up, true);
+    },
+    true,
+  );
+  afterBuild = ringPicked;
+  canvas.addEventListener('pointermove', (e) => {
+    if (memberDrag || e.buttons || playing) return;
+    canvas.style.cursor = slotAt(e, slotsNow()) ? 'grab' : '';
+  });
+
   rebuild(panel.group());
 
   return {
@@ -408,5 +569,9 @@ export function mountGroups(root, opts = {}) {
     },
     camera,
     controls,
+    /** The last group built (PLAN3 GA): { group, world, draw, render, frames } ms. */
+    get timing() {
+      return timing && { ...timing, compile: acStats ? { ...acStats, slowest: acStats.slowest?.slice(0, 3) } : null };
+    },
   };
 }
