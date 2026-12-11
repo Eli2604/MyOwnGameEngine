@@ -10,6 +10,10 @@ take it off this list and record it in its plan phase.
 
 ## Next
 
+**The way to AAA** (2026-12-11): what is still in the way of a photoreal look, area by area, the open data and
+open-source tools to integrate (licences checked), an ordered roadmap (A0–A15) and the decisions it needs from the
+user: [docs/plans/AAA-plan.md](plans/AAA-plan.md).
+
 In this order:
 
 1. ~~**Requested 2026-12-01: nature's forces**~~ Done (CZ, DE) (one agent each where large):

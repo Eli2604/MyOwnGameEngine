@@ -2,7 +2,8 @@
 
 The detailed description of the engine, by topic. These pages were the project's README; the
 [README](../../README.md) now gives the overview, and [docs/TODO.md](../TODO.md) what is still
-missing.
+missing. What stands between the engine's look and AAA, and the open data and tools to close it, is planned in
+[the AAA plan](../plans/AAA-plan.md).
 
 | Page | What it covers |
 |---|---|
