@@ -268,7 +268,9 @@ function activateZone(name, keepView = false, soft = false) {
   // (its edges open onto the areas beside it, and the one left's still, each in its own frame: areaBeyond, PLAN3 GF)
   if (left?.world) left.world.beyond = scene.zones[leftName]?.origin ? edgesOf(leftName) : null;
   sim.world.beyond = edgesOf(name);
-  // (the voyages round the world: their boats and crews put in this place, or taken out of it)
+  // (the voyages round the world: their boats and crews put in this place, or taken out of it; the place left not
+  // theirs while it runs as a neighbour: voyages.js stepVoyages)
+  if (left?.world?.voyages && scene.voyages?.length) left.world.voyages = { ...left.world.voyages, idle: true };
   if (scene.voyages?.length) attachVoyages(sim, sceneVoyages(scene), name, zd.origin ?? null);
   useSolver(sim);
   syncWeather(false);
