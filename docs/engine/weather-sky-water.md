@@ -1202,7 +1202,7 @@ Water's surface works as the glass does (render/windows.js), with water's own in
 ## One engine: the water (PLAN3 DU)
 
 The water was drawn and simulated by about a dozen pieces, so a fix in one scene did not reach the others
-(docs/TODO.md "One engine for all scenes"): the wakes and splashes worked on rainyYard's pond, while the
+(the old TODO's "One engine for all scenes", now [the engine plan](../plans/engine-plan.md#one-engine)): the wakes and splashes worked on rainyYard's pond, while the
 armour range's pond was blocky and the tank drove through it without a wave or a splash. The audit
 (2026-12-03):
 
@@ -1311,7 +1311,7 @@ digits on the GPU, the foam in squares far from the origin: seaSpray's "square f
 
 ### Breath bubbles that give a diver away (PLAN3 EO)
 
-(Branch `diverBubbles`; docs/TODO.md item 15; [PLAN3 EO](../plans/PLAN3.md#phase-eo--breath-bubbles-that-give-a-diver-away).)
+(Branch `diverBubbles`; [PLAN3 EO](../plans/PLAN3.md#phase-eo--breath-bubbles-that-give-a-diver-away).)
 The air a man lets go under water as he breathes, risen to the surface as a patch of foam rings that those
 looking at the water may notice. On the bubbles above (sim/waterBody.js: no system of its own), the one
 surface's shader and the one perception.
@@ -1565,8 +1565,8 @@ drives nothing. A parked car is shoved, not floated off. Hydrostatic pressure on
   the hull.
 
 What the weather, the sky and the water do not do yet, and what still looks wrong (moved from
-docs/TODO.md on 2026-11-28; the ones to act on are also one line each in
-[docs/TODO.md](../TODO.md#known-problems)).
+docs/TODO.md on 2026-11-28; the ones to act on are also
+items in the three plans indexed by [docs/TODO.md](../TODO.md)).
 
 - The clouds' volume under a closed storm deck (office heliCall): the honeycomb is gone, a faint fine lattice
   of the interleaved-gradient jitter is left at a few frames a second (the blend with the frames before keeps

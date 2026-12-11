@@ -1,9 +1,10 @@
 # What the engine supports
 
 The detailed description of the engine, by topic. These pages were the project's README; the
-[README](../../README.md) now gives the overview, and [docs/TODO.md](../TODO.md) what is still
-missing. What stands between the engine's look and AAA, and the open data and tools to close it, is planned in
-[the AAA plan](../plans/AAA-plan.md).
+[README](../../README.md) now gives the overview, and [docs/TODO.md](../TODO.md) the index of what is still
+missing, in three plans: [the AAA plan](../plans/AAA-plan.md) (the look: what stands between it and AAA, and the open
+data and tools to close it), [the engine plan](../plans/engine-plan.md) (how it runs) and
+[the features plan](../plans/features-plan.md) (what you can do, and the known bugs).
 
 | Page | What it covers |
 |---|---|

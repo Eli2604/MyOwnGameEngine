@@ -1273,7 +1273,7 @@ taken, the bottom, the swell ridden, a boat pulled for real, the ink).
 ## Known limits
 
 What the creatures here do not do yet, and what still looks wrong (moved from docs/TODO.md on
-2026-11-28; the ones to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
+2026-11-28; the ones to act on are also items in the three plans indexed by [docs/TODO.md](../TODO.md)).
 
 - The forests' creatures ([PLAN3 phase BO](../plans/PLAN3.md#phase-bo--the-forests-creatures-a-giant-spider-monkeys-songbirds)): the monkeys steal nothing (you carry no small items); the giant spider walks straight over the ground (no path round rocks or walls), its feet find only the ground, the trunk it is on and its web (not branches), it does not leap from tree to tree; its web does not catch arrows or burn, a cocoon cannot be cut open; a person caught and hung in the web is devoured with no way out but someone shooting or burning it off you before; the bird and monkey sounds are simple syntheses. Not yet seen in a browser (the GPU headless Chrome was saturated: every capture timed out, an unchanged scene too): the spider's look, its legs' poses, the web's silk shading, the monkeys' skinned body and poses and the songbirds' coats are checked only in node (finite buffers, draw counts), so tune them on first sight (?scenario=spiderForest, the fog valley ?scenario=foggyForest); (test/scenes.test.js passes with the scenario.)
 - The kraken (sim/kraken.js, render/kraken.js,

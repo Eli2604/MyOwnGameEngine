@@ -1,6 +1,6 @@
 # Engine audit: one system for each thing (2026-12-04)
 
-The TODO's "One engine for all scenes" asks for every thing the engine does to be done one way, so
+The TODO's "One engine for all scenes" (now [the engine plan](../plans/engine-plan.md#one-engine)) asks for every thing the engine does to be done one way, so
 that a fix in one place reaches every scene. PLAN3 DT (ground marks and dust), DU (water), DV
 (vehicles, crashes, ramming) and DX (bodies and the scene's sound) merged four of them. This page is
 the audit of the rest of `src/` (~900 files) on `plan-humans-world` at 2a9d3c37: what is still done

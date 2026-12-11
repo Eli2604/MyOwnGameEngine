@@ -1315,7 +1315,7 @@ its cab and through its gangway, the cars' colliders, Eastgate, the places joine
 ## Known limits
 
 What the places do not do yet, and what still looks wrong (moved from docs/TODO.md on 2026-11-28;
-the ones to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
+the ones to act on are also items in the three plans indexed by [docs/TODO.md](../TODO.md)).
 
 - The forest floor and its webs ([PLAN3 phase BP](../plans/PLAN3.md#phase-bp--the-forest-floor-mushrooms-grass-wildflowers-and-webs-in-the-trees),
   ?scenario=forestFloor): the ground cover is not trampled (only the webs tear when walked through);

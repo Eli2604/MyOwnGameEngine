@@ -522,7 +522,7 @@ world's man `e.body`, his figure and his anatomy (the brush sculpt alone changes
 
 ### His hair and a creature's coat: grooming (sim/groom.js, operator/hairGroom.js, render/furGroom.js)
 
-The sculpting tool's third layer (docs/TODO.md, phase 3): a man's hair, beard, brows and body hair,
+The sculpting tool's third layer (PLAN3 CM, phase 3): a man's hair, beard, brows and body hair,
 a dog's and an animal's coat, groomed with brushes and drawn by tier and distance.
 - **The groom** (sim/groom.js), kept with the agent and compact: a man's in his looks
   (`looks.groom`), a dog's in `dog.groom`, an animal's in `animal.groom` (ai/agents.js
@@ -891,7 +891,7 @@ a soldier close up (`hair=beard`, `clay=1|2`, `cy=`).
 
 ### His face sculpted: eyes, mouth, teeth, brows, the woman's head (sim/faceSculpt.js, rig/facePanel.js)
 
-(PLAN3 DB; docs/TODO.md item 5.) The sculpting tool's face: sliders, presets and the body's brushes in
+(PLAN3 DB.) The sculpting tool's face: sliders, presets and the body's brushes in
 the sculpt mode's **😀 Face** tab, kept in his looks (`looks.face`, only what differs from the base
 face: ai/agents.js normalizeAgent cleans it; it goes into squads with his looks, `agentToMan`).
 - **What it holds** (`FACE_FIELDS`, each −1..1 or 0..1, 0 the base face): the **eyes**: the iris's
@@ -2399,7 +2399,7 @@ next one's: `setOutfit` keys them by what they are). The soldiers of a squad in 
 the soldier's figure, and you the firefighter's (after the intro movie's hand-over too: the
 townsman is the film's figure, not the walk-through's).
 
-Not done ([docs/TODO.md](#known-limits)): **not yet seen in the browser** (the
+Not done ([known limits](#known-limits)): **not yet seen in the browser** (the
 node test, test/voyages.test.js *dressed for the age*, checks the outfits and that no soldier's kit
 is given); the clothes are a few rigid pieces over the body, not cloth; the seaman's body is
 sculpted from the soldier's held-rifle pose (his hands keep the gloves' shape, drawn as skin; his
@@ -2842,7 +2842,7 @@ garments' program compiled with the figures' (`warmUp`), and the scene is not re
 ## One ladder for a human: faces that live, skin, goosebumps (render/people.js; PLAN3 ET)
 
 The further a person is from the camera, the less of him is drawn and simulated, **rung by rung, every feature by
-the same rung** (docs/TODO.md items 42, 26, 41; the API and its costs:
+the same rung** (PLAN3 ET; the API and its costs:
 [performance: the ladder](performance-and-rendering.md#one-ladder-for-a-human-plan3-et)):
 
 | rung | who | his face | his skin | his hair | his clothes, his mantle | jewellery, small kit |
@@ -3205,7 +3205,7 @@ and come again); the horse archers' loop meets the world's edge as a wall.
 ## Known limits
 
 What the people and the AI do not do yet, and what still looks wrong (moved from docs/TODO.md on
-2026-11-28; the ones to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
+2026-11-28; the ones to act on are also items in the three plans indexed by [docs/TODO.md](../TODO.md)).
 
 - The period figures (operator/garment.js: clothes drawn on the skinned body, faces painted): they are still the soldier's sculpt underneath, so a seaman's or a gentleman's legs keep a trace of the combat trousers' thigh pockets and knee pads (pulled in, not gone) and his feet the boots shrink-wrapped onto the bare body's feet (operator/rig.js `bareFeet`; shoes and bare feet painted on them); the shoulders are the soldier's (broad, padded); the coat's skirts are one skinned shell (no cloth simulation: in a deep crouch or a stride a thigh can show through); the folds are bump only (the silhouette is the body's); hats, kerchiefs and a woman's shawl are still rigid pieces on the bones (the keeper's apron, a woman's long skirt and the knight's tabard are draped patterns: [his clothes by patterns](#his-clothes-by-patterns-simclothpatternjs-simclothdrapejs-operatorclothfigurejs)); the eyes are real now at the full and game spacings (operator/faceRig.js: eyeballs, lids, the mouth cut; painted only on the far and low sculpts; the mouth's corners sealed since faces2: PLAN3 BV). A sculpt of its own for the bare body (no pockets, no boots, a neck and shoulders of a civilian, the real eye opening) would take these away. The clothed figure costs ~25 % more GPU time per covered pixel than before (figure lab, five figures filling the frame: ~57 → ~71 ms on the shared machine), with half the draw calls (81 against 172).
 - Weapons as things (PLAN3 CV, node-tested): the AI never makes a tactical reload and its grenadiers do not use the under-barrel launcher; your first-person arms are blocks and the reload is the gun tipping (no hands on the magazine); the ghillie suit is not drawn on the figure and its camo is not tied to the green round him; the scope is the camera's zoom with an overlay (no lens distortion, no range card); only your rounds past 100 m are bent by drop and wind (the AI's long shots are hitscans: he is taken to dial the range).

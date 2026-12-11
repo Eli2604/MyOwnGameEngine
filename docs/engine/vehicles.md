@@ -1587,7 +1587,7 @@ The same bare body clothes the other seamen and the villagers of the age (the bo
 voyages' crews, the taverns' keepers and locals, the shipwrights): [People and AI: their
 clothes](people-and-ai.md#their-clothes-seamen-and-villagers-of-the-age).
 
-**Not yet** ([docs/TODO.md](#known-limits)): no chanty or fiddle heard (the capstan's pawls are:
+**Not yet** ([known limits](#known-limits)): no chanty or fiddle heard (the capstan's pawls are:
 audio/sound.js `capstanPawl`); some feet twist in the capstan's gait (its feet are the logic's
 points); the far stand-ins stand square to her deck; the seaman's hands keep the gloves' shape (drawn as skin).
 
@@ -1981,7 +1981,7 @@ drawn, the launch off her booms), test/frigateBoarding.test.js (the clips, the c
 and the pistol, the fallen as ragdolls, the prisoners, pirates' clothes),
 test/frigateGunnery.test.js (wad fires, the aim, waiting for the roll, the spring).
 
-What is not done ([docs/TODO.md](#known-limits)): **not yet seen in the browser (node tests only: the captures timed out on the loaded machine; none of the drawing, the clips, the pirates’ clothes or the ragdolls has been looked at)**; a fight is between
+What is not done ([known limits](#known-limits)): **not yet seen in the browser (node tests only: the captures timed out on the loaded machine; none of the drawing, the clips, the pirates’ clothes or the ragdolls has been looked at)**; a fight is between
 two ships (each fights the first enemy her lookout saw); off her place's grid she grounds on the
 land's height, not on another place's voxels (its piers); the holes are drawn over her side (decals standing a few centimetres out of it), not cut
 through it (no light through them, nothing seen inside); a body comes to rest and stays where it
@@ -2736,7 +2736,7 @@ wheel's slip on its own).
 ## Known limits
 
 What the vehicles and ships do not do yet, and what still looks wrong (moved from docs/TODO.md on
-2026-11-28; the ones to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
+2026-11-28; the ones to act on are also items in the three plans indexed by [docs/TODO.md](../TODO.md)).
 
 - The SUV's jointed arms (physics/suspension.js): the linkage follows the dynamics' travel (the
   reduced model at 960 Hz still decides the ride; the arms' geometry gives no camber thrust or bump

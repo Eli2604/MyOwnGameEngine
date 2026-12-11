@@ -44,7 +44,7 @@ Counts: 52 items — 51 open, 1 in progress; P1 4, P2 13, P3 35.
   integrate MediaPipe Pose Landmarker (Apache-2.0, in the browser: 33 landmarks in metres) and write the retargeting to
   our rig ourselves (Kalidokit, MIT but deprecated, only as a reference for the maths); not GVHMR (non-commercial
   licence) nor WHAM (needs the SMPL body model, non-commercial). Considered: TensorFlow.js MoveNet/BlazePose, offline
-  4D-Humans/HMR 2.0. Architecture: [assistant-architecture.md](../engine/assistant-architecture.md#motion-capture-from-video-todo-39-integrate-mediapipe);
+  4D-Humans/HMR 2.0. Architecture: [assistant-architecture.md](../engine/assistant-architecture.md#motion-capture-from-video-feat-3-was-todo-39-integrate-mediapipe);
   the retargeting step is shared with the BVH import of [AAA plan A10](AAA-plan.md#4-the-roadmap).
 - **FEAT-4** (was TODO 49) · open · P3 · L — **The AI assistant makes 3D models** (requested 2026-12-06): through the MCP
   assistant (PLAN3 FM), make a 3D model from a text description or from a photo (or several), then rig it
@@ -57,7 +57,7 @@ Counts: 52 items — 51 open, 1 in progress; P1 4, P2 13, P3 35.
   maybe not released, ours fills in), a text-to-image model first for text (its licence to be checked); fallbacks
   TripoSR (MIT, ~6 GB) and InstantMesh (Apache-2.0); not Hunyuan3D (licence excludes the EU); Sculta/forma (GPL-3.0)
   only as a separate tool, never linked. Architecture:
-  [assistant-architecture.md](../engine/assistant-architecture.md#3d-models-from-a-photo-or-text-todo-49-an-outside-gpu-service);
+  [assistant-architecture.md](../engine/assistant-architecture.md#3d-models-from-a-photo-or-text-feat-4-was-todo-49-an-outside-gpu-service);
   room for it in the tool table: src/editor/assistantTools.js.
 
 ## MCP and the editor
