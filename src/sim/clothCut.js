@@ -1,4 +1,5 @@
 import { strokeThroughLines, boxOf, setPin, unpin } from './lines.js';
+import { bladeThroughSails } from '../ship/sails.js';
 import { PRIMARY } from '../ai/loadout.js';
 
 /**
@@ -97,6 +98,17 @@ export function bladeStroke(sim, m, move = 'cut', o = {}) {
     b1 = at(m, yaw, -0.42, 0.62, 0.45 + len);
   }
   const out = w.lines?.length ? strokeThroughLines(w, a0, b0, a1, b1, tool, !!o.quiet) : { cut: 0, nets: [] };
+  // (a ship's sails in its way: their nets in her own frame, src/ship/sails.js; a slit there runs on in a gale: PLAN3 GD)
+  out.sails = 0;
+  for (const F of w.frigates ?? []) {
+    const s = F.ship;
+    if (!s?.sails || F.wreck || !s.toShip) continue;
+    // (her rig is 46 m long and 45 m up: nowhere near it, nothing to ask)
+    const X = s.body?.X ?? 0, Z = s.body?.Z ?? 0;
+    if (Math.hypot(a0[0] - X, a0[2] - Z) > 40) continue;
+    out.sails += bladeThroughSails(s.sails, s.toShip(a0), s.toShip(b0), s.toShip(a1), s.toShip(b1), tool);
+  }
+  out.cut += out.sails;
   out.wear = 0;
   // the clothes of the man it lands on (and of anyone else it passes through)
   if (o.wear !== false) {

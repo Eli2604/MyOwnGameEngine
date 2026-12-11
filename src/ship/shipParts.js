@@ -287,8 +287,15 @@ function stepSails(sim, F, dt) {
     const area = Math.max(1, P.size[q.def.id]?.area ?? q.def.area ?? 50);
     const p = Math.hypot(q.F?.[0] ?? 0, q.F?.[2] ?? 0) / (area * Math.max(0.05, spread(q)));
     const on = spread(q) > 0.03;
-    // a holed sail in a breeze splits further; a flogging one tears itself apart
-    if (on && (q.torn ?? 0) > 0.05 && p > PARTS.split) q.torn = Math.min(0.9, q.torn + 0.002 * ((p - PARTS.split) / 100) * dt);
+    // a holed sail in a breeze splits further (its cloth stepped near the eye: its own tears run, src/ship/sails.js,
+    // PLAN3 GD; torn across by them it has blown out); a flogging one tears itself apart
+    const netTears = q.net && q.lod === 'sim';
+    if (q.blownOut && !q._blownNoted) {
+      q._blownNoted = true;
+      sim?.world?.events?.push({ type: 'frigate', time: sim.world.time ?? 0, name: `the ${q.id} splits right across and blows out` });
+      note(sim, F, `the ${q.id} splits right across and blows out`, { part: 'sail', id: q.id, by: 'tear' });
+    } else if (!q.blownOut) q._blownNoted = false;
+    if (on && !netTears && (q.torn ?? 0) > 0.05 && p > PARTS.split) q.torn = Math.min(0.9, q.torn + 0.002 * ((p - PARTS.split) / 100) * dt);
     if (on && q.flogging && U > 6) q.torn = Math.min(0.9, (q.torn ?? 0) + 0.004 * (U / 10) ** 2 * dt);
     // too much sail in a gale: blown out of its bolt-ropes
     if (on && p > PARTS.blowOut) {

@@ -133,7 +133,7 @@ export const flag = {
       { shape: 'sphere', c: [0, p.pole + 0.03, 0], r: 0.05, material: 'steel', color: [0.85, 0.7, 0.3], anchored: true },
     ];
     const sp = Math.max(0.07, Math.min(0.11, p.fly / 14));
-    const cloths = [{ material: p.material, color: p.color, name: 'the flag', origin: [0.035, top, 0], u: [1, 0, 0], v: [0, -1, 0], width: p.fly, height: p.hoist, spacing: sp, pinLeft: 'all', pinStrength: 0, look: { kind: 'flag', design: p.design, color2: p.color2, color3: p.color3 }, hung: 'halyard', draw: false, voxels: false }];
+    const cloths = [{ material: p.material, color: p.color, name: 'the flag', origin: [0.035, top, 0], u: [1, 0, 0], v: [0, -1, 0], width: p.fly, height: p.hoist, spacing: sp, pinLeft: 'all', pinStrength: 0, look: { kind: 'flag', design: p.design, color2: p.color2, color3: p.color3 }, hung: 'halyard', draw: false, voxels: false, seams: { edges: true, strength: 1.5 } }];
     return { prims, cloths };
   },
 };
@@ -195,7 +195,7 @@ export const marketStall = {
     const pins = [];
     for (let x = 0; x <= W + 0.2 + 1e-6; x += sp * 3) pins.push({ x, y: slope, kind: 'lacing', strength: 0 });
     pins.push({ x: W + 0.2, y: slope, kind: 'lacing', strength: 0 });
-    const cloths = [{ material: 'canvas', color: p.color, name: "the stall's awning", origin: [-W / 2 - 0.1, yb + 0.035, -D / 2], u: [1, 0, 0], v: [0, 0, 1], width: W + 0.2, height: slope * k + val, spacing: sp, profile: prof, pinTop: 'all', pinStrength: 0, pins, slack: 0.02, calm: true, swayK: 1, look: { kind: 'stripes', color2: p.color2, stripe: 0.26 }, hung: 'frame', draw: false, voxels: false }];
+    const cloths = [{ material: 'canvas', color: p.color, name: "the stall's awning", origin: [-W / 2 - 0.1, yb + 0.035, -D / 2], u: [1, 0, 0], v: [0, 0, 1], width: W + 0.2, height: slope * k + val, spacing: sp, profile: prof, pinTop: 'all', pinStrength: 0, pins, slack: 0.02, calm: true, swayK: 1, look: { kind: 'stripes', color2: p.color2, stripe: 0.26 }, hung: 'frame', draw: false, voxels: false, seams: { edges: true, strength: 1.5 } }];
     if (p.back) cloths.push({ material: 'linen', color: p.backColor, name: "the cloth at the stall's back", origin: [-W / 2 + 0.05, yb - 0.04, -D / 2 + 0.05], u: [1, 0, 0], v: [0, -1, 0], width: W - 0.1, height: yb - 0.1, spacing: 0.1, fullness: 1.3, rings: 4, pinStrength: 120, look: { kind: 'plain' }, hung: 'rings', voxels: false });
     // a nail left in the front post: what brushes it at speed catches
     const snags = [{ p: [W / 2 + 0.045, 1.35, D / 2], r: 0.05, name: "a nail in the stall's post" }];

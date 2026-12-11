@@ -361,8 +361,9 @@ export class Frigate {
       stepSail(s, this.rig, dt, wind, g, this.t, sl, CT.sub);
       // (shot through: a torn sail draws less, src/ship/shipDamage.js)
       // (and piece by piece, src/ship/shipParts.js: s.keep, a sheet parted (flogging), a brace gone, burning)
-      if (s.torn > 0 || s.keep < 1) {
-        const keep = Math.max(0, 1 - (s.torn ?? 0)) * (s.keep ?? 1);
+      // (and as its net is torn, src/ship/sails.js s.rent: what no longer hangs between its head and its clews, PLAN3 GD)
+      if (s.torn > 0 || s.rent > 0 || s.keep < 1) {
+        const keep = Math.max(0, 1 - Math.max(s.torn ?? 0, s.rent ?? 0)) * (s.keep ?? 1);
         for (let k = 0; k < 3; k++) (s.F[k] *= keep), (s.M[k] *= keep);
       }
       for (let k = 0; k < 3; k++) {

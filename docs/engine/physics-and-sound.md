@@ -1658,6 +1658,46 @@ striped awning with its valance, a cloth across its back, goods on its counter, 
 
 **Measured** (node; the machine shared with other work, so about twice what it does alone). The showcase `clothMarket` (24 cloths, 10 967 points, from its camera; test/clothCut.test.js prints it): the lines' step 3.5 ms on ultra (12 cloths simulated), 1.3 ms on medium (7 simulated, 17 swaying), 0.65 ms on lowest (3 simulated, 20 swaying, 1 still); all of it simulated for its first 1.5 s while it settles. A curtain of 416 points in a 3.6 m/s wind on its own: 0.5 ms a step at 2 small steps, 0.7 at 3, 1.0 at 4 (1.2–2.4 µs a point); in a world (the ground under it, the air's heat, the wind's field) about 2.5 µs a point at 3. EG's rope and garment (test/lines.test.js "cost") step no slower than before: 0.37 and 0.28 ms against 0.39–0.44 and 0.32–0.34 (that test's 1.5 ms bound fails when the machine is busy with other work; it passes alone).
 
+### A tear that widens (PLAN3 GD)
+
+A hole or a slit in any cloth of the solver (a sail, a flag, an awning, a tent, a curtain, the clothes on the
+people: grid or mesh) grows under its load, thread by thread from its ends, until it is torn across; a seam stops
+it. All of it in sim/lines.js, nothing per owner:
+
+- **The tears and their ends** (`frontOf(N)`, worked out again when a thread goes and every 32nd step): a tear is
+  the threads gone (`N.why` set: cut, torn, burnt; a strip curtain's gaps, made so, are not) and the ones weakened
+  past `TEAR.seedDmg` (0.3: a round shot's hole in a sail is, a musket ball's is not), joined where one lies in
+  line beside the next. Its **ends** are the whole threads beside a tear in line with its threads (two hops from
+  a gone thread's ends, near parallel to it, beside it rather than on past it: the next down thread along a slit
+  across a cloth, not the ones above and below it). Each end's load is concentrated by its tear's length:
+  `1 + tipK·√(threads gone)` (`tipK` 0.5, to `tipMax` 3: Griffith's √a), a hole's own `seedTip` 1.4.
+- **The front runs** (`tearFront(N, dt)`, from `heatAndBreak` every step, not while a cloth settles): at each end
+  r = (its load over two steps × that concentration) / (its strength × what is left of it × the cloth's `tip`
+  share × wet × `N.tough`). Past 1 the thread gives over the time the front takes to cross it, `TEAR.speed` 1.2 m/s
+  a unit over (no more than 5 units), then parts as torn (a ragged edge, `part(N, c, 'load', true)`: at a running
+  end the neighbours are not weakened as well: the front is the stress itself); under 1 what it had given slowly
+  closes. `N.tearing` (threads parted this step), `N.fronts` (ends running), `tearProgress(N, c)`.
+- **What holds a tear's tip** (`CLOTHS[m].tip`: the threads at its end are taken one at a time, not the strip
+  together: cotton 0.15, linen 0.16, canvas 0.2, silk 0.12, wool 0.25, nylon 0.3, polyester 0.26, leather 0.4, PVC
+  0.3, sailcloth 0.16, denim 0.2; beads 1: a strand breaks whole) and **wet** (`wetTip`: × (1 + wetTip·wet), wet
+  threads swollen tight in the weave cannot bunch at the tip: sailcloth −0.5, cotton and canvas −0.4). **Weak**
+  cloth (`N.weak` 0..1: old, rotten, burning: its owner's) and **scorched** cloth (past 0.4 of its burning heat,
+  charred towards it) have less strength left (`strengthLeft`, also for the threads' whole strength).
+- **Seams, hems, reef bands, bolt ropes** (`seamCloth(N, { rows, cols, edges, threads, strength, tough })`): the
+  threads along it stronger (× `strength`, default 2) and marked `N.tough` Infinity: never a tear's end, so a tear
+  runs up to it and stops; it gives only to its whole strength. A number for `tough` instead slows a tear there
+  (× what its tip takes). Hung cloth takes `seams` (sim/hangingCloth.js; the flag and the awning are hemmed).
+- **What still hangs** (`clothHeld(N)`, a grid's): its whole cells in pieces side by side; those in a piece that
+  holds a pin (`held`) and, where it has tethered points too (a sail's clews), a pin and a tether (`spanned`,
+  `spans` per cell); `across` when no piece holds both: torn right across, whatever ropes along its edges still
+  join the pieces.
+
+Measured (node, test/sailTears.test.js): a 2 m canvas hung from its top, slit 0.5 m across its middle, a load
+along its foot: 60 kg holds it; torn across in 10.9 s under 220 kg, 1.8 s under 400 kg; under 200 kg 15.2 s dry,
+1.6 s wet, 2.5 s 30 % weaker; seams down it either side stop the tear there. A mesh's slit (a garment's net)
+widens the same way. The fronts cost nothing while a cloth has no tear; 0.5–1 µs a torn net a step (all fourteen
+sails of a frigate, six of them slit: 7–16 µs a step).
+
 ## A voice of his or her own (PLAN3 EN)
 
 `audio/voice.js`: every human has a voice, set in the Rig's Agent tab (Voice) or made from the body, and every

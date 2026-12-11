@@ -142,12 +142,24 @@ Counts: 53 items — 52 open, 1 in progress; P1 4, P2 13, P3 36.
 
 ## Behaviour
 
-- **FEAT-23** (was TODO 19's left) · open · P1 · M — **A sail's tear that widens** (the user, 2026-12-10;
+- **FEAT-23** (was TODO 19's left) · done ([GD](PLAN3.md#phase-gd--a-tear-that-widens-sailtears)) · P1 · M — **A sail's tear that widens** (the user, 2026-12-10;
   [FG](PLAN3.md#phase-fg--the-sails-on-the-one-line-solver)): a hole or a slit in a sail (and any loaded cloth) grows
   under the wind's load and the canvas's own weight, thread by thread from its ends, until the sail rips right across
-  and blows out, faster in a gale and in wet or weakened cloth, stopped by a seam, a reef band or the bolt rope. Left
-  with it in FG: the net is 8 × 8 on every tier, no flame on a burning net, the men's blades do not cut sails yet, the
-  other boats' sails.
+  and blows out, faster in a gale and in wet or weakened cloth, stopped by a seam, a reef band or the bolt rope; the
+  men's blades cut sails. Left: FEAT-100, FEAT-101, FEAT-102.
+- **FEAT-100** · open · P2 · M — **A sail's net finer on the better tiers** ([GD](PLAN3.md#phase-gd--a-tear-that-widens-sailtears); FG's left):
+  the net is 8 × 8 on every tier (ship/sails.js `SAIL.n` is fixed through the file, its renderer's `resampleSail`
+  and the tests' point numbers), so a tear runs in 2 m cells and jumps a cell at a time; a front part way across a
+  cell (`tearProgress`) is not drawn; its seams (a seam every ~0.6 m) are a slowing of the tear across its cloths,
+  not seams of their own.
+- **FEAT-101** · open · P3 · M — **Every boat's sails and flags as nets** ([GD](PLAN3.md#phase-gd--a-tear-that-widens-sailtears); FG's left): the other
+  boats' sails (boatKinds) and the ships' flags are not nets of the solver (they do not hole, slit or tear);
+  FEAT-2's parachute is to be one.
+- **FEAT-102** · open · P3 · S — **What a blown-out sail and a torn garment still lack** ([GD](PLAN3.md#phase-gd--a-tear-that-widens-sailtears)):
+  a sail split across stays joined at its leeches by its bolt ropes (they hold: nothing parts them, so its halves
+  never blow away; the rags flog in place); no sound of canvas splitting; no flame on a burning net (FG's left); a
+  garment's pattern seams are not stops (`seamCloth` takes a mesh's threads; clothDrape does not give them); nothing
+  loads a worn garment enough to tear it in play (a snag, a grip).
 - **FEAT-24** (was TODO 50's left) · open · P2 · M — **Clothes that move with the jiggle**
   ([FH](PLAN3.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)): clothes by
   patterns do not move with the jiggle under them; the lumps are springs, not a soft skin (no flesh pressed by a belt or

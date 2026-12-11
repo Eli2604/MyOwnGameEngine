@@ -1176,7 +1176,20 @@ angle of attack α presses with ½·ρ·|V|²·A·Cn(α) along the panel's norma
 to wind, flogs with a sheet gone, and a square sail with the wind on its fore side is pressed back against the
 mast. As any cloth of that solver a round holes it, a blade slits it and its threads part past their strength
 (`shotThroughSails`, `bladeThroughSails`; what is gone is the sail's `torn`, and a sail torn by the ships'
-damage model has its net opened to match); rain wets it (heavier). By distance (render/quality.js `hangCloth`
+damage model has its net opened to match); rain wets it (heavier). **A hole or a slit widens** (PLAN3 GD:
+the solver's tear fronts, [physics-and-sound.md "A tear that widens"](physics-and-sound.md#a-tear-that-widens-plan3-gd)):
+under the wind's load and its own weight, thread by thread from its ends, faster in a gale and in wet canvas
+(`s.wet`), old canvas (`s.strength`) or burning canvas (`s.burn` → `net.weak`); its bolt ropes round its edges and
+its reef bands across it (`net.reefRows`, where they are drawn) stop a tear, its seams slow one running across its
+cloths (× 1.4). A slit 2 cells across the main topsail holds in 12 m/s (and 14 dry), runs across to the leeches'
+bolt ropes in ~4 s in 22 m/s, in ~15 s wet in 14 m/s; a round shot's hole starts one in a gale, a musket ball's
+does not. **Torn right across it blows out** (`s.blownOut`, the ship's note "splits right across and blows out"):
+what no longer hangs between its head and its clews flogs (its panels' pressure × 0.25 and a hard flutter) and
+draws nothing: `s.rent` (1 − (the whole cells still spanned + 0.25 of the rest) / its cells) takes its share off
+the force on the ship with `s.torn` (the larger of the two; when its net goes, far off, it stays as `s.torn`); the
+main topsail blown out in 22 m/s drives 21 % of what it did. Near the eye a sail's own tears run and the damage
+model's "a holed sail splits in a breeze" (src/ship/shipParts.js) is left to the far ones. A man's blade
+(sim/clothCut.js `bladeStroke`) slits the sails of the ships near it. By distance (render/quality.js `hangCloth`
 `sailSim`, `sailSway`, `sailPoints`): simulated near while the fleet's points last, laid as it fills and
 swayed by the drawing farther off, no net far off; drawn by render/hangingCloth.js with a sail's look, the far
 ones as one mesh. **The force on the ship is always the sailing model's**: the same law on one flat panel
