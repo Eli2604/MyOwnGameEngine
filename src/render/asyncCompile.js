@@ -85,6 +85,9 @@ export function installAsyncCompile(renderer, opts = {}) {
   const gate = opts.gate ?? (() => true);
   // (the scene's light now, for the stand-ins' brightness: standInScale)
   const lightNow = opts.light ?? null;
+  // (ms of a flush given to starting compiles, at least one batch: sliceMs)
+  const sliceMs = opts.sliceMs ?? 10;
+  const clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
   // (slowest: the longest waits, ms, by material: where a scene's compile time goes)
   const stats = { on, skipped: 0, compiled: 0, pending: 0, slowest: [], lastNew: 0 };
   if (!on) return { stats, flush() {}, idle: () => true, uninstall() {} };
@@ -237,24 +240,35 @@ export function installAsyncCompile(renderer, opts = {}) {
       // driver takes them in the order given, and a stand-in queued behind a scene's large programs waited
       // for them, its mesh not drawn at all meanwhile; PLAN3 GC)
       const small = (it) => it[1].name === 'standIn' || !!it[1].userData?.isStandIn || it[2].endsWith('S');
+      // (a few at a time within sliceMs this frame, the rest the next: three makes each program's text and starts it
+      // here, ~1-4 ms each: a new area's dozens at once were a 70 ms frame on the Fantasy isle; PLAN3 GF)
+      const c0 = clock();
+      let any = false;
       for (const first of [true, false])
         for (const q of queue.values()) {
           const items = q.items.filter((it) => small(it) === first);
-          if (!items.length) continue;
-          const objs = [...new Set(items.map((it) => it[0]))];
-          // (renderer.compile walks what it is given: these objects only, with the scene's lights)
-          const only = { isScene: false, traverseVisible() {}, traverse: (cb) => objs.forEach((o) => cb(o)) };
-          try {
-            renderer.setRenderTarget(q.target ?? null);
-            renderer.compile(only, q.camera, q.scene);
-          } catch {
-            // (drawn as usual then: compiled when drawn)
+          while (items.length && !(any && clock() - c0 > sliceMs)) {
+            const chunk = items.splice(0, 6);
+            any = true;
+            const objs = [...new Set(chunk.map((it) => it[0]))];
+            // (renderer.compile walks what it is given: these objects only, with the scene's lights)
+            const only = { isScene: false, traverseVisible() {}, traverse: (cb) => objs.forEach((o) => cb(o)) };
+            try {
+              renderer.setRenderTarget(q.target ?? null);
+              renderer.compile(only, q.camera, q.scene);
+            } catch {
+              // (drawn as usual then: compiled when drawn)
+            }
+            for (const it of chunk) {
+              inflight.push({ material: it[1], kind: it[2], at: t });
+              q.items.splice(q.items.indexOf(it), 1);
+            }
           }
-          for (const [, m, kind] of items) inflight.push({ material: m, kind, at: t });
         }
       renderer.setRenderTarget(was);
-      queue = new Map();
+      for (const [k, q] of queue) if (!q.items.length) queue.delete(k);
       queued = 0;
+      for (const q of queue.values()) queued += q.items.length;
     }
     stats.pending = inflight.length;
   }

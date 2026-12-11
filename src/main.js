@@ -431,6 +431,18 @@ function edgesOf(name) {
   if (!f) edgeFns.set(name, (f = (x, z) => areaBeyond(x, z, name)));
   return f;
 }
+/** Where you are (on foot or at the wheel) 3 m ahead of you, in the world's frame, or null (not walking). */
+function walkerAhead() {
+  const here = scene.zones?.[scene.zone]?.origin;
+  if (!here || !walk.active) return null;
+  const C = walk.flight?.c;
+  const p = C ? [C.x, C.y, C.z] : [walk.pos.x, walk.pos.y, walk.pos.z];
+  const yaw = C ? C.yaw : walk.yaw;
+  // (the walk's forward is -z turned by yaw: walk/walk.js; a car's +x turned by its yaw: sim/carPhysics.js)
+  const v = C ? Math.hypot(C.vx, C.vz) : 0;
+  const f = C ? (v > 1 ? [C.vx / v, C.vz / v] : [Math.cos(yaw), -Math.sin(yaw)]) : [-Math.sin(yaw), -Math.cos(yaw)];
+  return [p[0] + here[0] + 3 * f[0], p[1] + here[1], p[2] + here[2] + 3 * f[1]];
+}
 /** The camera in the world's frame (the area you are in's origin added), or null. */
 function cameraInWorld() {
   const here = scene.zones?.[scene.zone]?.origin;
@@ -454,6 +466,16 @@ function followBorder() {
   const here = A.find((a) => a.name === scene.zone);
   if (!here) return;
   const lp = car ? [car.x, car.y, car.z] : [walk.pos.x, walk.pos.y, walk.pos.z];
+  // (at the wheel, an area ahead not built yet: the car held back gently (walk/carDrive.js holdEdge), not
+  // stopped by its edge as by a wall: a car driven up to it at speed had its front stove in and its engine
+  // dead there (FU's test car "took no throttle"); PLAN3 GF)
+  if (car) {
+    const ahead = borderCrossing(A, scene.zone, [lp[0] + car.vx * 1.5 + here.origin[0], lp[1] + here.origin[1], lp[2] + car.vz * 1.5 + here.origin[2]]);
+    const hold = !!ahead && !zoneSims[ahead.to] && !prebuild.world(ahead.to);
+    if (hold) wantArea(ahead.to, 1e7);
+    if (hold && !car.holdEdge) walk.say?.('The road ahead is not there yet: wait a moment', 2);
+    car.holdEdge = hold;
+  }
   const c = borderCrossing(A, scene.zone, lp.map((v, k) => v + here.origin[k]));
   if (!c) return;
   if (!zoneSims[c.to] && !prebuild.world(c.to)) return wantArea(c.to);
@@ -566,8 +588,20 @@ function flyNeighbours(dt) {
  */
 const PREPARE_NEAR = 40;
 function prepareNext(sch, overloaded) {
+  // (the one you are walking or driving up to: the nearest to you, a few metres ahead of you, not to the camera;
+  // not one inside the area you are in (the smithy in the village: not crossed into from it). By the camera's
+  // gap the Fantasy isle's island group was made ahead for another area than the one walked into, and made at
+  // the crossing: 430-780 ms; PLAN3 GF)
+  const me = walkerAhead();
+  const A = areasNow();
+  const here = A.find((a) => a.name === scene.zone);
   let best = null;
-  for (const [name, q] of sch) if (q.gap < PREPARE_NEAR && (!best || q.gap < best[1].gap)) best = [name, q];
+  for (const [name, q] of sch) {
+    const a = A.find((b) => b.name === name);
+    if (!a || (here && a.min[0] >= here.min[0] && a.max[0] <= here.max[0] && a.min[2] >= here.min[2] && a.max[2] <= here.max[2])) continue;
+    const g = me ? gapTo(a, me) : q.gap;
+    if (g < PREPARE_NEAR && (!best || g < best[2])) best = [name, q, g];
+  }
   // (the areas you are near and not built yet: asked for first, and not let go as small on the screen: an
   // edge holds until the area past it is built, PLAN3 FU)
   areaStats.near = new Set();

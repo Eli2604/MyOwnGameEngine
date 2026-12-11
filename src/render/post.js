@@ -141,7 +141,9 @@ export class PostFX {
   precompile() {
     const R = this.renderer;
     const mats = new Set();
-    const grab = (v) => (v?.isMaterial ? mats.add(v) : Array.isArray(v) ? v.forEach(grab) : null);
+    // (and a pass's full-screen quad's: the media's march (render/media.js) was left out, compiled at once the first
+    // time the media came on, 0.8 s on D3D on the Fantasy isle's crossing into the island; PLAN3 GF)
+    const grab = (v) => (v?.isMaterial ? mats.add(v) : Array.isArray(v) ? v.forEach(grab) : v?.isFullScreenQuad || (v && typeof v === 'object' && !v.isObject3D && v.material?.isMaterial) ? mats.add(v.material) : null);
     for (const p of this.composer.passes) for (const k of Object.keys(p)) grab(p[k]);
     const geo = new THREE.PlaneGeometry(2, 2);
     const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
