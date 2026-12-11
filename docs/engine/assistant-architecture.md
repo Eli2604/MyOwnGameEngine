@@ -1,7 +1,7 @@
 # The AI assistant, motion capture and model generation: architecture
 
-How the editor's AI assistant (PLAN3 FM, built), spatial annotations (TODO 43), motion capture from video
-(TODO 39) and 3D model generation (TODO 49) fit together, and which open-source parts they use. The rule
+How the editor's AI assistant (PLAN3 FM, built), spatial annotations (PLAN3 FN, built), motion capture from video
+([FEAT-3](../plans/features-plan.md#open-requests)) and 3D model generation ([FEAT-4](../plans/features-plan.md#open-requests)) fit together, and which open-source parts they use. The rule
 for every piece: the engine's own code stays in the browser with no new npm dependencies; anything that
 needs a big GPU runs outside the engine as a separate service and is reached through the assistant's tool
 table, never linked into the engine.
@@ -14,8 +14,8 @@ flowchart LR
     Tools["assistantTools.js<br/>one tool table<br/>read / view / edit"]
     Api["assistantApi.js<br/>preview → apply<br/>one undo step"]
     Pane["🤖 Assistant pane<br/>chat, Apply / Discard"]
-    Notes["Annotations (TODO 43)<br/>pinned notes, kept with the scene"]
-    Mocap["Motion capture (TODO 39)<br/>MediaPipe Pose Landmarker"]
+    Notes["Annotations (PLAN3 FN)<br/>pinned notes, kept with the scene"]
+    Mocap["Motion capture (FEAT-3)<br/>MediaPipe Pose Landmarker"]
     Lib["Model library<br/>imported models"]
     Editor["Editor commands<br/>scene, Rig, terrain, film, undo"]
   end
@@ -40,7 +40,7 @@ flowchart LR
   Tools --> Notes
   Tools --> Mocap
   Tools --> Lib
-  Lib -- "generateModel (TODO 49)" --> GPU
+  Lib -- "generateModel (FEAT-4)" --> GPU
   T2I --> Trellis --> UniRig
   UniRig -- "rigged GLB" --> Lib
 ```
@@ -84,7 +84,7 @@ flowchart LR
   with the words each takes.
 - Group behaviours are a group's fields (editGroup), not scripts; sim/acts.js's acts are code.
 
-## Spatial annotations (TODO 43, PLAN3 FN): built in the engine
+## Spatial annotations (PLAN3 FN): built in the engine
 
 ```mermaid
 flowchart TD
@@ -103,7 +103,7 @@ flowchart TD
   the Rig's stage, a clip's or the film's on their timelines (kept, listed, read by the assistant). `vikcraft-3d-annotator` (MIT, three.js) was looked at and left: it is
   aimed at CAD review.
 
-## Motion capture from video (TODO 39): integrate MediaPipe
+## Motion capture from video (FEAT-3, was TODO 39): integrate MediaPipe
 
 ```mermaid
 flowchart LR
@@ -119,7 +119,7 @@ flowchart LR
 - **Not usable:** GVHMR (non-commercial licence); WHAM (MIT code, but it needs the SMPL body model,
   whose licence forbids commercial use).
 
-## 3D models from a photo or text (TODO 49): an outside GPU service
+## 3D models from a photo or text (FEAT-4, was TODO 49): an outside GPU service
 
 ```mermaid
 sequenceDiagram

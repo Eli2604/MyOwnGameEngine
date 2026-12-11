@@ -322,7 +322,7 @@ the fields as the code had them, documented at the top of introScript.js):
 
 **Cost** (node, 0.2 s steps, the camera far off, so no cloth; ms a step, all in: the place, the ships, the kraken, the director): the docks 30–34 (the frigate's place with the yard, the British cruiser left out; with it, the place alone is ~44–51: [the docks](world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world)), the departure 24, the night 5–8, the pirates 8–9, the kraken 7–11, the wreck 5–10, the morning 5–11 (two runs). Wreck Point's own step is 29 ms with its heat and air running (100 × 20 × 84 m at 0.5 m, its ground a 1.5 m shell); held, ~4 ms. The whole film (about 5½ minutes) runs in ~25 s in node. In the browser, near the camera, a ship's cloth sails add ~10 ms: the pirate's sails are always flat panels (`F.clothOff`, src/ship/frigateWorld.js), so only our ship's are cloth.
 
-**Limits** ([docs/TODO.md](#known-limits)): seen in the browser headless (stills of
+**Limits** ([known limits](#known-limits)): seen in the browser headless (stills of
 the dock, the kraken, the wreck and the morning), not played through at speed, and the full figures
 never load headless (the stand-ins). Her shot holes are not drawn on a ship at sea.
 There is no sound of its own (the world's: the guns, the sea). The dialogue box shows
@@ -397,7 +397,7 @@ played by their directors). src/cinema/filmScript.js has the format and the sums
   world while the director (cinema/director.js `playMovie`) cuts the clips: the agents an action names
   are taken by name (or id) and held from their AI (`actTask: 'film'`) till the end, walked straight
   along their points; the lines and captions go to the cinema bar.
-- **A look** (src/cinema/filmLook.js; TODO item 12's drawn styles plug in here): the film's
+- **A look** (src/cinema/filmLook.js; PLAN3 EL's drawn styles plug in here): the film's
   (`film.look`), a sequence's and a clip's `look`, `{ grade: 'Black & white', grain: 0.4, … }` (a
   camera's params; the camera's grades are the dropdowns' names), each over the one before and over
   the camera's own; at a cut the new look comes with the picture (a dissolve blends both).
@@ -488,7 +488,7 @@ names and their params: `cinema/filmStyles.js` `LOOKS`; the passes: `render/film
   picture** (`split` / `pip`: another camera's name, or '' for the first other one: its picture drawn
   plainly into a target at the tier's resolution), **titles and subtitles** (`title`, `subtitle`:
   words over the picture; the forms have their fields).
-- **The lens** (TODO item 29): **lens flare** (`flare` 0..1, `flareKind` spherical or anamorphic —
+- **The lens** (PLAN3 EL): **lens flare** (`flare` 0..1, `flareKind` spherical or anamorphic —
   the anamorphic lens's by default) from the sun and the light rig's lit lights (`render/lightRig.js`
   slots), the brightest first (`flareLights`: a lamp by its intensity over its distance squared, the
   sun by its height); each seen or not by a tiny pass (16 taps round it into an 8×1 target: the
@@ -768,7 +768,7 @@ goes to the place, walks in if you were walking, and writes the saved graph over
 place (objects at the same place in both kept, their meshes and callbacks with them; new ones made
 of their class); a car, boat or helicopter you were in is boarded again. In node a save, load and
 run on is the same to the bit as a run never saved (test/saveGame.test.js). What it cannot keep:
-[docs/TODO.md](#known-limits).
+[known limits](#known-limits).
 
 The loading screen (ui/loading.js) is over the page from the start till the first scene is built,
 the materials are baked and the scene has settled, and again while a scene is opened from the menu
@@ -2320,7 +2320,7 @@ token). Resources: `engine://scene`, `engine://selection`, `engine://film-script
 4. "Confirm each change" (the bridge's section) makes an edit a client asks to apply at once wait for your
    Apply in the pane.
 
-Room left for TODO 49 (models from text or photos: `edit` tools on the model library, reviewed step by
+Room left for [FEAT-4](../plans/features-plan.md#open-requests) (was TODO 49; models from text or photos: `edit` tools on the model library, reviewed step by
 step as previews are). Not done: rigging a model ("rig this" can set an agent's kit, body and voice and select
 him in the Rig; the Rig's skeleton fitting is not a tool), streaming replies. (A clip's poses are keyed by
 `keyClip`: PLAN3 FT, below.)
@@ -2393,7 +2393,7 @@ The film scripts are the scene's (one undo step as any scene edit); the stories 
 their own). `scripts/mcp-script-check.mjs` (an MCP client over stdio) checks every kind's create, read, update, delete,
 reorder and run through these tools in the page, and `--authoring` the authoring tools on the Rig.
 
-### Annotations (📌 Note; TODO 43, PLAN3 FN)
+### Annotations (📌 Note; PLAN3 FN)
 
 Notes placed in the world and the editor, for the user and the assistant: pinned to an object (it follows
 it), a place on the ground, a part of a rig, a moment of a clip or the film; a short text and, if wanted, a
@@ -2438,7 +2438,7 @@ leaves its own (a `question` where it is unsure, a `done` mark where it changed 
 ## Known limits
 
 What the editor, the films and the game layer do not do yet (moved from docs/TODO.md on 2026-11-28;
-the ones to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
+the ones to act on are also items in the three plans indexed by [docs/TODO.md](../TODO.md)).
 
 - The rigged parts (PLAN3 DA): the world draws a double door as one leaf (its clip times only; the
   Rig draws both); the car's back doors, boot and bonnet, the van and the tank's hatches are panels

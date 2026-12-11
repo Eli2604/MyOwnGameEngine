@@ -64,7 +64,7 @@ import { FILM_LOOK_TIERS } from '../cinema/filmStyles.js';
  *   carBody    a plain car's shaped body (render/carShape.js): 0 coarse sections, no clear coat; 1; 2
  *              finer sections; frostTex: the frost crystals' texture (px a side, render/carWinter.js)
  *
- * The audit's fields (docs/TODO.md, "quality scales with the hardware"): medium and below keep the
+ * The audit's fields (PLAN3 CF, "quality scales with the hardware"): medium and below keep the
  * numbers these features were tuned to on the laptop (Intel UHD); high and ultra get more. Read at
  * run time through LIVE (below), so a switch changes a number, never a shader:
  *   tex        (above) 1024 on high and ultra: the scanned CC0 sets (assets/textures, 1K) at their

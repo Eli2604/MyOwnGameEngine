@@ -3,7 +3,7 @@ import { TREE_KINDS, GROWTH, treeKind } from '../models/treeKinds.js';
 import { trunkOf, trunkAt } from './giantSpider.js';
 
 /**
- * A tree close up (TODO 33; PLAN3 FJ): what grows and lives on its bark, and how near the eye has to
+ * A tree close up (PLAN3 FJ): what grows and lives on its bark, and how near the eye has to
  * be to see it. Everything here is data, made once a tree from its own seed, so it is the same tree
  * every time you come back to it; render/barkLook.js (the bark's material), render/treeDetail.js (the
  * growths) and sim/insects.js (the ants and beetles) draw and run it.

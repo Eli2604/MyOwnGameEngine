@@ -1,6 +1,6 @@
 # Plan: webs, gas, humans and skill trees, ambush, climbing, comms, anatomy, sound, temple, SUV
 
-Status: **Done.** All its phases are built (on branch `plan-humans-world`), and so are magic and telekinesis. The steps it left for later are listed as open in [docs/TODO.md](../TODO.md#next). The next round is [PLAN2.md](PLAN2.md).
+Status: **Done.** All its phases are built (on branch `plan-humans-world`), and so are magic and telekinesis. The steps it left for later are listed as open in [the three plans](../TODO.md). The next round is [PLAN2.md](PLAN2.md).
 
 When it was written: plan only, nothing implemented yet. "Squats" in the request is read as **squads**.
 

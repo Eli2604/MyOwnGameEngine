@@ -5,7 +5,7 @@ import { SPECIES } from '../models/animal.js';
 import { TREE_DETAIL_SWITCH, TREE_DETAIL_TIERS, treeGrowth, deadWoodGrowth, trunkLine, trailPoint, onTrunk, woodPoint } from './treeDetail.js';
 
 /**
- * Insects round the flowers and the animals (TODO 27; PLAN3 FC): bees and flies, each one a small
+ * Insects round the flowers and the animals (PLAN3 FC): bees and flies, each one a small
  * thing of its own with a place, a speed and a purpose, drawn by render/insects.js and heard
  * through the scene's sound (audio/insectSounds.js, SoundScape.place).
  *
@@ -30,7 +30,7 @@ import { TREE_DETAIL_SWITCH, TREE_DETAIL_TIERS, treeGrowth, deadWoodGrowth, trun
  *    blast by it: the colony is roused, its guards fly out at him and sting (a small wound: a
  *    'sting' event, w.playerHits weapon 'sting' for you, a little health and a flinch for an agent;
  *    the bee dies of it).
- *  - Ants and beetles on the bark (TODO 33; PLAN3 FJ; sim/treeDetail.js): wood ants run up and down a
+ *  - Ants and beetles on the bark (PLAN3 FJ; sim/treeDetail.js): wood ants run up and down a
  *    tree's trail (treeGrowth(t).trail: from their nest in the ground by its foot, over the litter
  *    and up the bark towards the crown) in two lanes, each at its own pace, stopping now and then
  *    to touch antennae; beetles wander slowly on the bark of a tree or a piece of dead wood. Only

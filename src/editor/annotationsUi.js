@@ -4,7 +4,7 @@ import { EYE, rayBlocked } from '../render/culling.js';
 import { notesOf, notesHere, notePosition, objectIndex, ensureUid, offsetFrom, filterNotes, noteLabel, changeNotes, addNote, editNote, replyNote, resolveNote, deleteNote, normalizeSketch, groundYOf, pinSize, NOTE_STATUSES, STATUS_MARK } from './annotations.js';
 
 /**
- * Annotations in the editor (TODO 43; PLAN3 FN): the 📌 Note tool, the notes' list in the outliner, the
+ * Annotations in the editor (PLAN3 FN): the 📌 Note tool, the notes' list in the outliner, the
  * pins in the view, a note's panel (its text, sketch, status, thread). The notes are the scene's
  * (editor/annotations.js); each change one undo step (changeNotes), the world not rebuilt.
  *

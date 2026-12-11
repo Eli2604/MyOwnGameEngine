@@ -7,7 +7,7 @@ import { loadSummary } from '../ai/loadout.js';
 import { knows } from '../ai/skills.js';
 
 /**
- * The Agent tab's kit section (PLAN3 EV; docs/TODO.md item 25): what the agent carries and wears, each choice optional
+ * The Agent tab's kit section (PLAN3 EV): what the agent carries and wears, each choice optional
  * ("none" allowed), shown on him at once on the shared editor stage (the Rig's figure: the stage's setKit puts the kit
  * on him, operator/kitGear.js draws it), saved with the agent (his kit's gear, his looks' marks and jewellery, his body's
  * scars: ai/agents.js) and so in the squads and the scene files. Its groups (each folds):

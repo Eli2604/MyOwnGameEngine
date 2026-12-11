@@ -13,7 +13,7 @@ import { ApeRenderer, APE_TIERS } from '../src/render/apes.js';
 /**
  * The great apes' faces (render/apeFace.js over operator/faceAnim.js; render/creatureSculpt.js
  * cuts the mouth, adds the lids, the mouth's inside, the teeth) and their sculpts made off the
- * main thread (render/sculptClient.js; docs/TODO.md, Animals).
+ * main thread (render/sculptClient.js; PLAN3 BY).
  */
 const build = 'silverback';
 const M = apeSculpt(build, 1.2 * LOD_K[1]);

@@ -1,5 +1,5 @@
 /**
- * Spatial annotations (TODO 43; PLAN3 FN): notes placed in the world and the editor, for the user and
+ * Spatial annotations (PLAN3 FN): notes placed in the world and the editor, for the user and
  * the AI assistant (docs/engine/assistant-architecture.md). Data only here (no three.js, no DOM), so
  * the editor (editor/annotationsUi.js: the 📌 Note tool, the list, the pins in the view), the
  * assistant's tools (editor/assistantApi.js) and the tests share it.

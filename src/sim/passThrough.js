@@ -5,7 +5,7 @@ import { groundAt } from './ground.js';
 import { proficiency } from '../ai/skills.js';
 
 /**
- * The pass-through spell (docs/TODO.md item 23; PLAN3 ER): cast on a wall (a door, a gate, a floor)
+ * The pass-through spell (PLAN3 ER): cast on a wall (a door, a gate, a floor)
  * it turns an area of it into a fluid for a while, by the spell's power and the caster's skill.
  *
  *  - **The area:** where his aim meets the wall, a doorway (2r wide, ~2 m high, from the floor he

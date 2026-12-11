@@ -1,5 +1,5 @@
 /**
- * The spell hall (?scenario=spellHall; docs/TODO.md item 24, PLAN3 DW): a courtyard under
+ * The spell hall (?scenario=spellHall; PLAN3 DW): a courtyard under
  * an open sky where a magician casts every spell of the skill tree's Magic branch, one after the
  * other, each at a target fit for it (src/spellHall/spellFilm.js), so each can be looked at.
  *

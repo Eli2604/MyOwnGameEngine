@@ -7,7 +7,7 @@ import { sculpt } from '../src/render/sculpt.js';
 import { qrot } from '../src/render/apePose.js';
 
 /**
- * The monkeys sculpted (render/monkeyAnatomy.js, render/creatureSculpt.js; docs/TODO.md, Animals):
+ * The monkeys sculpted (render/monkeyAnatomy.js, render/creatureSculpt.js; PLAN3 BY):
  * not tubes, a body with its limbs, hands and feet in proportion, a tail; posed by aims
  * (render/monkeyPose.js).
  */

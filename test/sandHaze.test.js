@@ -1,4 +1,4 @@
-// Blown sand as a haze (docs/TODO.md, dunes 2026-12-02): a sheet streaming over the ground by the
+// Blown sand as a haze (PLAN3 DL, dunes 2026-12-02): a sheet streaming over the ground by the
 // wind's strength, streamers off the crests, a sand fog in a storm; not separate splashes.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

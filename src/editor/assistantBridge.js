@@ -1,5 +1,5 @@
 /**
- * The page's end of the MCP bridge (TODO 37; PLAN3 FM): scripts/mcp-server.mjs, run by an MCP client
+ * The page's end of the MCP bridge (PLAN3 FM): scripts/mcp-server.mjs, run by an MCP client
  * (Claude Code, Claude Desktop, an Ollama MCP client…), serves 127.0.0.1:<port> only; the editor
  * connects to it when the user enables it in the Assistant pane with the bridge's token (it prints
  * it; another web page cannot know it, so cannot drive the editor).

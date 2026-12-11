@@ -12,7 +12,7 @@ import { CenoteRenderer, CENOTE_TIERS, hangerGeometry } from '../src/render/ceno
 import { WATER_UNIFORMS } from '../src/render/waterSurface.js';
 import { CENOTE } from '../src/models/cenote.js';
 
-// The cenote on the island (PLAN3 EZ; docs/TODO.md item 48): the sinkhole and its flooded passage are there
+// The cenote on the island (PLAN3 EZ): the sinkhole and its flooded passage are there
 // and joined, the pool is the sea's own water, a swimmer finds his way through, a jump makes the shared splash
 // and bubbles, the weather shows in it, the sun reaches the pool at noon and not at dusk.
 

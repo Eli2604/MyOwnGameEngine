@@ -13,7 +13,7 @@ import { buildViewModel, supportOffset, PISTOL_SUPPORT } from '../src/walk/viewM
 import { VOCALS, voiceOf } from '../src/audio/voice.js';
 import portrait, { portraitStep } from '../src/models/portrait.js';
 
-// PLAN3 ET: one level-of-detail ladder for a human (docs/TODO.md item 42), faces that live (item 26), goosebumps (item 41),
+// PLAN3 ET: one level-of-detail ladder for a human, faces that live, goosebumps,
 // the first-person hands (the round-3 known problem).
 
 const tier = (name, keys = ['figFar', 'figFull', 'figDetail', 'faceNear', 'faceFar', 'figureLadder', 'hair', 'cloth']) => {

@@ -203,7 +203,7 @@ export const people = new People();
 /* ---------------------------------------------------------------- the ladder (PLAN3 ET) */
 
 /**
- * One level-of-detail ladder for a human (docs/TODO.md items 42, 26, 41): the further away, the less of him is drawn
+ * One level-of-detail ladder for a human (PLAN3 ET): the further away, the less of him is drawn
  * and simulated, rung by rung, each feature by the same rung (no feature with a reach of its own past its rung's):
  *   0 CLOSE   within the close reach (faceNear) and among the tier's closeN nearest of everyone's people: the face
  *             alive (expressions by its muscles, the eyes on what he attends to, saccades, blinks, the mouth with his

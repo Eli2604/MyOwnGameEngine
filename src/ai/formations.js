@@ -2,7 +2,7 @@ import { resolveImpact } from '../sim/ballistics.js';
 import { proficiency, skillSet } from './skills.js';
 
 /**
- * Historic battle formations and their logic (PLAN3 EM; TODO 16): the Roman cohort's shield wall
+ * Historic battle formations and their logic (PLAN3 EM): the Roman cohort's shield wall
  * and testudo, the phalanx and the pike square, the steppe's horse archers in their cantabrian
  * circle, and a line of archers loosing volleys. Pure logic, no three.js, no world: a formation's
  * drill (its slots, its orders, its pace, its gaps filled, its front rank relieved), its morale,

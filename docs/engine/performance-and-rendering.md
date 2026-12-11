@@ -869,7 +869,7 @@ middle put many times the daylight on what was within a metre of it: a charred t
 voxels lit the trunk and the ground round it many times the daylight (the light now 9 where it was
 150). The white cloud over the view there is not the light, though: it stays with the light held, and
 is the smoke particles' white steam over the hot patch in the humid river air (render/smoke.js;
-open, docs/TODO.md). The bloom
+seen as a grey plume over the fire on 2026-12-10, PLAN3 FP). The bloom
 takes only what is over its threshold (a soft knee), each pixel's share clamped (render/post.js
 `BLOOM_CLAMP`, 4).
 
@@ -907,7 +907,7 @@ a redraw, only when the surface is built again; `snapToGround` 0.3 ms a coarse c
 
 ## One engine: the ground's marks and the dust off it (PLAN3 DT)
 
-The same thing was done in different ways in different scenes (docs/TODO.md "One engine for all scenes"),
+The same thing was done in different ways in different scenes (the old TODO's "One engine for all scenes", now [the engine plan](../plans/engine-plan.md#one-engine)),
 so a fix in one never reached the others. For the ground's marks and deformation, and for dust and spray,
 the audit (2026-12-03) found:
 
@@ -1714,8 +1714,8 @@ LightMapper (r187), VXGI; and `WebGPURenderer` does not run `onBeforeCompile` pa
 ## Known limits
 
 The measurements, what is still too slow, and the tests that fail under load (moved from
-docs/TODO.md on 2026-11-28; what is to be done about them is one line each in
-[docs/TODO.md](../TODO.md#known-problems)).
+docs/TODO.md on 2026-11-28; what is to be done about them is
+items in the three plans indexed by [docs/TODO.md](../TODO.md)).
 
 ### Step and frame times
 
@@ -1753,7 +1753,7 @@ scenes still too slow to play smoothly:
   woke (~10 ms: every one each step at 0.2 s steps, the guarantee that a change made from outside
   the step is seen within 0.2 s), labelling the air spaces again every other step (~6 ms: a moving
   body changes faces; an incremental labelling is not done), the rain (~5 ms), the solid passes
-  (~7 ms), the snow (~2 ms). The air on the GPU is the next step ([In progress](../TODO.md#later)).
+  (~7 ms), the snow (~2 ms). The air on the GPU is the next step ([ENG-15](../plans/engine-plan.md#solvers-and-physics-cores)).
 - **The great forest** (`?scenario=greatForest`, `riverPatrol`): 224 ms a step at dt 0.2 (the
   `perf` work measured ~85–135 ms on a quieter machine; ~360 before it), ~59 ms pinned to the
   performance cores after `perfThermo` (above). Its trees no longer come loose at the start.

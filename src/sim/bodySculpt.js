@@ -1,5 +1,5 @@
 /**
- * Brush sculpting on a man's body (the sculpting tool's phase 2, docs/TODO.md): the skin's surface
+ * Brush sculpting on a man's body (the sculpting tool's phase 2, PLAN3 CM): the skin's surface
  * pushed, pulled, smoothed, inflated, pinched, flattened, creased and grabbed, on top of his bones,
  * muscle and fat (sim/body.js, sim/bodyLayers.js). Pure JS (no three.js): the Rig's sculpt mode
  * (rig/sculptPanel.js) drives it, the figure bakes it (operator/sculptLayers.js), node tests it.

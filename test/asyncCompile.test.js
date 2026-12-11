@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { installAsyncCompile, drawKind } from '../src/render/asyncCompile.js';
 import { sceneStatus } from '../src/render/sceneReady.js';
 
-// The load time (docs/TODO.md): the scene's shader programs compiled in the background, the
+// The load time (docs/plans/engine-plan.md ENG-6): the scene's shader programs compiled in the background, the
 // meshes drawn with plain stand-ins meanwhile, and a scene's "ready" waiting for all of it.
 
 /** A renderer that only records: what was drawn with what, what was compiled; ready(m) whether m's program is in. */

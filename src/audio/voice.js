@@ -1,7 +1,7 @@
 import { stature, bf } from '../sim/body.js';
 
 /**
- * A voice of his or her own (PLAN3 EN; TODO 17). Every human has a voice: chosen in the Rig's Agent
+ * A voice of his or her own (PLAN3 EN). Every human has a voice: chosen in the Rig's Agent
  * tab (rig/agentPanel.js), saved with the agent (ai/agents.js `voice`: only what was set), and where
  * nothing is set made from the body (sex by the build, the frame by the height, the age by the looks,
  * a rough edge by a heavy build) and a stable seed (his name, his place in the group), so every man and

@@ -10,7 +10,7 @@ import { toSceneFile, sceneFileText, readSceneFile } from '../src/editor/sceneFi
 import { systemPrompt } from '../src/editor/assistantOllama.js';
 import { PAGE_RESOURCES, BridgeClient } from '../src/editor/assistantBridge.js';
 
-// Spatial annotations (TODO 43; PLAN3 FN): notes pinned in the world (src/editor/annotations.js), kept with
+// Spatial annotations (PLAN3 FN): notes pinned in the world (src/editor/annotations.js), kept with
 // the scene, each change one undo step; the assistant's tools on them (src/editor/assistantTools.js,
 // assistantApi.js), its resource engine://annotations through the bridge (scripts/mcp-server.mjs).
 

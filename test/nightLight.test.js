@@ -6,7 +6,7 @@ import { QUALITY_PRESETS, QUALITY_LEVELS } from '../src/render/quality.js';
 import { LampRenderer } from '../src/render/lamps.js';
 
 /**
- * The night's light (docs/TODO.md, the night pass): the beams of torches, lamps and headlights in
+ * The night's light (PLAN3 CI, the night pass): the beams of torches, lamps and headlights in
  * the air; the night's exposure; the stars behind the clouds and the fog; the power cut's lights
  * and monitors; the lightning's flash.
  */

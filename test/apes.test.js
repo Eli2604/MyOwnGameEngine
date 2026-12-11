@@ -8,7 +8,7 @@ import { depthAt } from '../src/sim/waterShy.js';
 import apesModel from '../src/models/apes.js';
 
 /**
- * The great apes (sim/apes.js; docs/TODO.md, Animals): a glade with trees, a river along its east
+ * The great apes (sim/apes.js; PLAN3 BY): a glade with trees, a river along its east
  * side (x 44..50, 0.75 m of water), the apes stepped by themselves.
  */
 const RIVER = [44, 50];

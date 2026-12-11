@@ -231,7 +231,7 @@ export class Editor {
     this.cinema = new CinemaEditing(this);
     // the Terrain mode: the ground from above, its areas, brushes and roads (editor/terrainMode.js)
     this.terrainMode = new TerrainMode(this);
-    // notes pinned in the world for you and the assistant: the 📌 Note tool, their list, their pins (editor/annotationsUi.js; TODO 43)
+    // notes pinned in the world for you and the assistant: the 📌 Note tool, their list, their pins (editor/annotationsUi.js; PLAN3 FN)
     this.annotations = new AnnotationsUi(this);
     // picking in the view (a click without a drag, so orbiting still works)
     const cv = v.renderer.domElement;
@@ -306,7 +306,7 @@ export class Editor {
     T.setSelection('story', 'Open the Story');
     this.menu = el('div', { id: 'sceneMenu', hidden: true });
     document.body.append(bar, this.menu);
-    // 🤖 Assistant (TODO 37, PLAN3 FM): a local model (Ollama) or an MCP client asked about what is
+    // 🤖 Assistant (PLAN3 FM): a local model (Ollama) or an MCP client asked about what is
     // marked here, acting through the editor's commands (editor/assistantPane.js), beside ? Help
     const ai = el('button', { class: 'assistantBtn', title: 'The AI assistant: ask a local model (Ollama) or an MCP client (Claude Code…) about what is selected; its changes previewed, applied with undo', onclick: () => this.openAssistant() }, '🤖 Assistant');
     T.helpBtn?.before?.(ai);

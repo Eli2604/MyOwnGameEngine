@@ -47,7 +47,7 @@ git submodule update --init             # once: vendor/drones, which test/camp.t
 ```
 
 The full suite takes about 35–40 minutes. A few tests fail now and then under a loaded machine;
-they are listed in [docs/TODO.md](docs/TODO.md#verification).
+they are listed in [performance: known limits](docs/engine/performance-and-rendering.md#known-limits).
 
 Fixing failing tests with a local model (Continue + Ollama in VS Code): [docs/local-ai-continue.md](docs/local-ai-continue.md).
 
@@ -92,16 +92,14 @@ zones, new human acts, the catapult, the military vehicles) are described by the
 
 ## What is still missing
 
-[docs/TODO.md](docs/TODO.md) is the one list of what the engine still lacks:
+What is still open is in three plans, indexed by [docs/TODO.md](docs/TODO.md):
 
-- the plan items not built yet: the harbour, the furnished house and 3D model import
-  ([PLAN2](docs/plans/PLAN2.md) J–L); the valley forest, vegetation in the terrain editor and
-  people among the plants ([PLAN3](docs/plans/PLAN3.md) M–O); and the steps
-  [PLAN1](docs/plans/PLAN1.md) left for later;
-- the known shortfalls of what is built (weather zones and the air grid's wind,
-  the tank's AI driving);
-- the open topics (scale and rendering, animation, audio, AI and tools, the game layer) and the
-  tests that fail now and then.
+- [the AAA plan](docs/plans/AAA-plan.md): the look (people, fur and feathers, foliage, terrain, water, light,
+  shadows, sky, post-processing), its roadmap A0–A15, the decisions it needs, and the look notes as AAA-n items;
+- [the engine plan](docs/plans/engine-plan.md): how it runs (the "one engine" leftovers, performance, seamless
+  areas and streaming, the GPU solvers, the renderer path, saves, the test tooling), as ENG-n items;
+- [the features plan](docs/plans/features-plan.md): what you can do (the open requests, the editor's and the
+  assistant's gaps, showcases, missing behaviour, the known bugs), as FEAT-n items.
 
 The plans themselves are in [docs/plans](docs/plans/): [PLAN1](docs/plans/PLAN1.md) and
 [PLAN2](docs/plans/PLAN2.md) with a status line per phase, and [PLAN3](docs/plans/PLAN3.md), the

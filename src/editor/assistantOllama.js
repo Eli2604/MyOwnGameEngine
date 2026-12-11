@@ -1,5 +1,5 @@
 /**
- * The assistant on a local model (TODO 37; PLAN3 FM): Ollama's chat API (http://127.0.0.1:11434,
+ * The assistant on a local model (PLAN3 FM): Ollama's chat API (http://127.0.0.1:11434,
  * /api/tags, /api/chat with tools) and the tool loop run in the page — the model asks for tools,
  * the page does them (editor/assistantApi.js), their results go back, until it answers. No three.js,
  * no DOM (test/assistant.test.js runs it on a mocked fetch).

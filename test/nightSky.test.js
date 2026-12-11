@@ -7,7 +7,7 @@ import { auroraAt, geomagneticLatitude, ovalEdge } from '../src/sim/aurora.js';
 import { skyLightOf } from '../src/ai/perception.js';
 import { nightLook } from '../src/render/nightLight.js';
 
-// The night sky (docs/TODO.md, "The night sky"): the eclipses on their real dates, the stars and
+// The night sky (PLAN3 CU, "The night sky"): the eclipses on their real dates, the stars and
 // the planets where they are, the meteor showers on their dates, the aurora by latitude and Kp,
 // and the light they leave the agents.
 

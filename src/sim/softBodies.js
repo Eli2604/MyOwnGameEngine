@@ -3,7 +3,7 @@ import { pairOf } from './contact.js';
 import { windAt } from './wind.js';
 
 /**
- * Soft bodies (PLAN3 FF; TODO item 30): closed volumes in the one line simulation (sim/lines.js,
+ * Soft bodies (PLAN3 FF): closed volumes in the one line simulation (sim/lines.js,
  * PLAN3 EG/EX: the XPBD solver of the ropes and the cloth). A soft body is a net of type 'soft':
  * a closed triangle mesh of points (its skin) held by the skin's distance constraints (stretch,
  * a few across each edge for its bending) and, every substep of the same solver, two constraints

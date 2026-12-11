@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { QUALITY_LEVELS, QUALITY_PRESETS, FX_TIERS, SURVEIL_QUALITY, LIVE, applyLive, autoStep, LADDER, gpuClass, startLevel, presetOf, AUTO_BEST } from '../src/render/quality.js';
 import { pbrSwitchPlan } from '../src/render/pbr.js';
 
-// The quality audit (docs/TODO.md, "quality scales with the hardware"): every tier has every field,
+// The quality audit (PLAN3 CF, "quality scales with the hardware"): every tier has every field,
 // each better or equal a tier up, the laptop's tiers keep its numbers, a switch is cheap, and the
 // adaptive ladder climbs to ultra when the frames allow.
 

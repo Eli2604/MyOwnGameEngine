@@ -1715,7 +1715,7 @@ nodes a call). Tiers: render/quality.js `voiceDetail`, `voiceNear`, `vocalVoices
 
 ## One collision rule: what breaks and what is marked (sim/contact.js; PLAN3 FD)
 
-TODO item 47: every pair of things that meet (a thing and the ground, debris and a wall, a crate and a
+PLAN3 FD: every pair of things that meet (a thing and the ground, debris and a wall, a crate and a
 pot, a fragment and a floor) decided by one rule, from the blow and the two materials. sim/contact.js:
 
 - **The pair** `pairOf(a, b)` → `{ friction, restitution, shareA }`: the surfaces of the two (`surfaceOf`: by the
@@ -1852,7 +1852,7 @@ Costs and what is left: PLAN3 FF.
   bow wave is rings and a splash on the voxel water, not a displaced surface.
 
 What the impacts, bodies and sounds do not do yet (moved from docs/TODO.md on 2026-11-28; the ones
-to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
+to act on are also items in the three plans indexed by [docs/TODO.md](../TODO.md)).
 
 - Ballistics ([PLAN3 phase BN](../plans/PLAN3.md#phase-bn--ballistics-ricochets-penetration-impacts-the-seas-sounds),  [physics-and-sound.md](#bullets-ricochet-penetration-embedding-simballisticsjs-plan3-bn)):  a round through a man is not continued (no over-penetration); the shotgun's pellets fly as one  round; arrows and the tank's shells keep their own models; the soldiers hold fire for a ricochet  towards their own men but do not yet bounce rounds round cover on purpose; a chewed-out block  falls as a broken pane does (no flying debris); the ricochet whine, the strikes and the sea's  voices (the chanty, the fiddle, the pawls, the kraken, the intro's ambience) not yet heard in a  browser (headless captures have no sound).
 - Bullet flight and brass (PLAN3 CV, node-tested): the cases are points with a radius (they do not stand on end or roll down a slope by its angle, they do not collide with each other or with people); a case is not kicked by a foot; the drop and drift bend only your shots past 100 m; the bullet cam's round flies through what moves into its way (the hitscan on arrival decides).

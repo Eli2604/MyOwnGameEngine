@@ -1,4 +1,4 @@
-// The shores (docs/TODO.md, requested 2026-11-23): sand banks under the shallows, the swash and the
+// The shores (PLAN3 BX, requested 2026-11-23): sand banks under the shallows, the swash and the
 // ripple marks, wet and dry sand, shells and wrack on the tide line (models/beach.js,
 // render/waterOptics.js, render/waterSurface.js, render/ocean.js shoreNear, render/shore.js); dunes
 // shaped by the wind with marram on their crests, a blow-out, paths (models/dunes.js); and a

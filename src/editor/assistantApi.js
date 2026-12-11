@@ -1,5 +1,5 @@
 /**
- * The AI assistant's tools done in the page (TODO 37; PLAN3 FM): editor/assistantTools.js's table
+ * The AI assistant's tools done in the page (PLAN3 FM): editor/assistantTools.js's table
  * implemented through the editor's own commands and its undo (editor/editor.js snapshot, rebuild,
  * select, doUndo; the Terrain mode's strokes, models/terrainLayer.js; the agents' and the clips'
  * libraries, ai/agents.js, ai/customAnims.js; the film script, cinema/filmScript.js).

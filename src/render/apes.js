@@ -11,7 +11,7 @@ import { tiersOf } from './quality.js';
 import { cullSkinned } from './culling.js';
 
 /**
- * The great apes drawn (sim/apes.js: w.apes; docs/TODO.md, Animals): sculpted, not put together
+ * The great apes drawn (sim/apes.js: w.apes; PLAN3 BY): sculpted, not put together
  * of tubes: each build's body one skin drawn round its anatomy (render/apeAnatomy.js: the masses
  * of its trunk, its muscles, its skull, its hands with their fingers; render/sculpt.js: melted
  * and meshed), over a skeleton of 37 bones posed by aims (render/apePose.js: the knuckles on the

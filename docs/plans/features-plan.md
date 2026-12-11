@@ -1,0 +1,306 @@
+# The features plan: what you can do
+
+Written 2026-12-11 (branch `todoPlans`, PLAN3 FX) when [docs/TODO.md](../TODO.md) was split into three plans. This one
+holds **what you can do** in the engine: the open requests, the MCP assistant's and the editor's gaps, the library
+files, the showcases, the behaviour still missing from what is built, and the known bugs. The look is in the
+[AAA plan](AAA-plan.md); how the engine runs (performance, streaming, solvers, the renderer path, saves, the tests) in the
+[engine plan](engine-plan.md). What is done is recorded under its phase in [PLAN3](PLAN3.md), not here.
+
+**How an item reads.** `FEAT-n` is its stable ID (kept when items move or are done); "(was TODO 51)" is its number in
+the old list (the list before the split is in git at 9f1b188c, docs/TODO.md). Then: its **status** (open, in progress,
+done — with its PLAN3 phase), its **priority** (P1 next, P2 soon, P3 later) and its **size** (S a day's agent run, M two
+to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
+adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
+
+Counts: 53 items — 52 open, 1 in progress; P1 4, P2 13, P3 36.
+
+## Open requests
+
+- **FEAT-1** (was TODO 53) · open · P1 · L — **The teaser as a build film** (requested 2026-12-11; planned in
+  [docs/showcase/rescue-team-script.md](../showcase/rescue-team-script.md) "The teaser, to be made"; the first teaser was
+  taken out): the whole build-up at a quick pace like a LEGO or construction time-lapse — one agent from a single shape
+  to a person, then the team, the terrain and the house step by step in the editor — and then highlights of the
+  engine's best showcases (chosen by the user later). Needed first: a blueprint view of an agent and of an object;
+  starting an agent from one shape; an object's construction played in order (a building's plan → walls by courses →
+  roof → fittings, for any building); recording the editor's UI with the view (`record` takes the canvas only); a
+  time-lapse speed per shot in the recording; the showcase highlights picked. Its look is judged against photoreal in
+  [AAA-1 … AAA-8](AAA-plan.md#8-backlog-absorbed-from-the-todo).
+- **FEAT-2** (was TODO 51) · open · P2 · M — **Parachutes on the one cloth, cable and air physics** (requested
+  2026-12-10): the parachutes today are their own logic — a pilot's canopy after ejection (sim/ejection.js `chuteInput`
+  and its phases, drawn by render/flights.js / render/pilotFigure.js), the signal flares' little chutes
+  (sim/signalFlares.js `chuteDrag`) and the ordnance flares' (sim/ordnance.js: a drag) — check them and move them onto
+  the shared engine: the canopy a cloth net of sim/lines.js (PLAN3 EG/EX/FG: like the sails, inflated by the air's
+  pressure on each panel through `net.force`, opening from its pack by the airflow, breathing, collapsing in turbulence
+  or when it hits something, tearing, holed by rounds, caught on a tree or a roof as cloth snags), its suspension lines
+  and risers real lines of the same solver (cords; the harness on the body's capsules, steering by pulling the
+  toggles), and the drag and lift from the canopy's shape in the air (sim/wind.js `windAt`, gusts, the air's density;
+  the buoyancy and drag of the soft-body/air code of PLAN3 FF where it fits) rather than a fixed fall speed; the
+  landing (the flare, the roll) and the canopy dragging its man in the wind on the ground, into water (sinking over
+  him); a round chute, a ram-air square, a drogue and a cargo chute as kinds; level of detail like the sails (simulated
+  near, a filled shape far).
+- **FEAT-3** (was TODO 39) · open · P2 · L — **Motion capture from video** (the user's question, 2026-12-05): load a
+  video and turn the person in it into a clip for our rig, retargeted to the rig's skeleton (IK for the hands and feet,
+  foot contacts locked to the ground, smoothing), and edited in the animation editor. **Chosen (2026-12-10):**
+  integrate MediaPipe Pose Landmarker (Apache-2.0, in the browser: 33 landmarks in metres) and write the retargeting to
+  our rig ourselves (Kalidokit, MIT but deprecated, only as a reference for the maths); not GVHMR (non-commercial
+  licence) nor WHAM (needs the SMPL body model, non-commercial). Considered: TensorFlow.js MoveNet/BlazePose, offline
+  4D-Humans/HMR 2.0. Architecture: [assistant-architecture.md](../engine/assistant-architecture.md#motion-capture-from-video-feat-3-was-todo-39-integrate-mediapipe);
+  the retargeting step is shared with the BVH import of [AAA plan A10](AAA-plan.md#4-the-roadmap).
+- **FEAT-4** (was TODO 49) · open · P3 · L — **The AI assistant makes 3D models** (requested 2026-12-06): through the MCP
+  assistant (PLAN3 FM), make a 3D model from a text description or from a photo (or several), then rig it
+  automatically (find its skeleton for a human, animal or vehicle, skin weights) and texture it (PBR materials from the
+  material library or generated maps), and add it to the model library (PLAN2 L) and the scene — with the user
+  reviewing each step (the mesh, the rig, the textures) before it is kept; local models where possible, the generated
+  asset's licence and source recorded. **Chosen (2026-12-10):** an outside GPU service reached through the assistant's
+  tools: TRELLIS.2 (Microsoft, MIT code and weights; image → mesh + PBR, and texturing a mesh from an image; needs Linux
+  and a 24 GB NVIDIA GPU, so not on the laptop: AAA decision D6), UniRig (MIT, ≥ 8 GB; the skeleton; its skinning
+  maybe not released, ours fills in), a text-to-image model first for text (its licence to be checked); fallbacks
+  TripoSR (MIT, ~6 GB) and InstantMesh (Apache-2.0); not Hunyuan3D (licence excludes the EU); Sculta/forma (GPL-3.0)
+  only as a separate tool, never linked. Architecture:
+  [assistant-architecture.md](../engine/assistant-architecture.md#3d-models-from-a-photo-or-text-feat-4-was-todo-49-an-outside-gpu-service);
+  room for it in the tool table: src/editor/assistantTools.js.
+
+## MCP and the editor
+
+- **FEAT-5** · in progress (FW, another branch) · P1 · M — **Library files like scenes** (FW, in progress).
+- **FEAT-6** · open · P2 · M — **The MCP test drive's gaps left after FT**
+  ([FR](PLAN3.md#phase-fr--the-mcp-test-drive-a-scene-a-person-and-a-team-built-by-an-ai-client-and-their-teaser),
+  filled in [FT](PLAN3.md#phase-ft--the-missing-mcp-tools-and-every-scripts-steps-and-events-through-mcp)): the Rig's
+  backdrop as a tool; a garment's panels have no fabric of their own (one cloth per garment in sim/clothPattern.js); a
+  clip's keys have no ease of their own (Catmull-Rom: keyClip's ease is hold keys); a group has no roles (an agent's
+  role is his own: no tool sets it); the groom brushes on a dog's or an animal's coat (humans only: the creatures'
+  groom space is the stand-in's); the material library is taken by objects, garments and the terrain through their
+  nearest options (an object's material parameter, a cloth, a surface), not drawn with its own pattern and maps on them
+  (buildMaterial makes it for a preview only); the face's spots are measured on the base head (a face far from it may
+  need an offset). (A library edit's last writes lost when Chrome closes at once: [ENG-22](engine-plan.md#scene-files-saves-and-stability).)
+- **FEAT-7** (was TODO 37's left) · open · P2 · M — **The assistant fits skeletons and keys clips**
+  ([FM](PLAN3.md#phase-fm--the-mcp-assistant-ollama-and-mcp-clients-in-the-editor)): rigging a model is not a tool
+  ("rig this" sets an agent's kit, body, voice and opens him in the Rig); a clip's poses are keyed in the Rig (makeClip
+  makes its copy or a blank clip); no camera moves by the model; no streamed replies.
+- **FEAT-8** (was TODO 43's left) · open · P3 · S — **Annotations** ([FN](PLAN3.md#phase-fn--annotations-notes-in-the-world-for-the-user-and-the-assistant)):
+  a rig part's note is not drawn on the Rig's stage, a clip's or the film's moment not on their timelines (kept,
+  listed, read by the assistant); the sketch is drawn on the pin's label, not as strokes in the world; no pins in Play.
+- **FEAT-9** (was TODO 18's left) · open · P2 · M — **Example projects** ([EP](PLAN3.md#phase-ep--example-projects-in-a-folder-opened-like-any-project)):
+  a clip's imported audio stays a data URL inside the library (no sound files beside it); a project of several scenes
+  is read and written but the editor has no way yet to add a second scene to one or switch between them (only
+  `?project=<id>&scene=<id>`); the thumbnails are plans drawn from the scene (no rendered pictures); the game menu's own
+  scene list (the player's) and the story editor's scene field still list the code's scenes; the films (intro, office
+  raid, spell hall) and links with the code's own parameters (a camera, a beat, the wind) are still `?scenario=`.
+- **FEAT-10** (was TODO 9's left) · open · P3 · M — **Films as data** ([DO](PLAN3.md#phase-do--films-scripted-in-the-editor-the-film-pane-the-script-as-data)):
+  much of the two films' working is still hooks (their setups, the fights, the rope work); the office raid compared
+  with its code only to its upstairs beat (the rest by its own test).
+- **FEAT-11** (was TODO 12's left) · open · P3 · S — **Film looks in the forms** ([EL](PLAN3.md#phase-el--film-looks-drawn-styles-and-lens-effects)):
+  a style's numbers in the forms (the presets are by name; the numbers only in the file).
+- **FEAT-12** (was TODO 17's left) · open · P3 · M — **Voices** ([EN](PLAN3.md#phase-en--a-voice-of-his-or-her-own)):
+  the speech itself has no audio graph in the browser (no timbre filter, no 3D, no room: only its volume falls with the
+  distance; a speech engine of our own, or recorded lines, would take it through the graph); panting, laughing and
+  crying are made but nothing in the sim calls them (the walk's breathing apparatus breathes as before; laughter and
+  tears want the story's moods); a voice field in the game menu itself (it is set from the Rig).
+- **FEAT-13** · open · P3 · M — **Groups** ([CS](PLAN3.md#phase-cs--groups-a-module-for-groups-of-agents)): Play
+  reading the group's flocking weights; a pack's hunt; the herds' leader and a polygon home in Play; fish and apes on
+  the stage; a Story action that spawns a group; members picked one by one.
+- **FEAT-14** · open · P3 · M — **Objects** ([CT](PLAN3.md#phase-ct--objects-a-module-for-designing-objects)): screened
+  Poisson; the fingers' grip and the far figures for a carried object; normal and roughness maps of an imported
+  model's textures; booleans' results remeshed; a Story spawn at a named place; the point-cloud mesh is speckled; the
+  lathe keeps faint banding in its shading.
+- **FEAT-15** · open · P3 · M — **The Rig and animation editing** ([CJ](PLAN3.md#phase-cj--the-editors-top-bar-in-two-levels-the-rig-laid-out-as-edit-world),
+  [CK](PLAN3.md#phase-ck--the-rig-around-named-agents-the-panels-hit-zones), [CL](PLAN3.md#phase-cl--editing-any-animation-in-the-rig-parkour-against-its-obstacles)):
+  Play picking the Rig's agent (so your attachments come from the scene's loadout) and running the storyline on ▶ Play;
+  dog and animal markings drawn; their own figures on the stage; Edit world on the one-dock layout; the animals'
+  skeletons on the stage, the dragon's flow, the docked editors on undo, Bake of the weapon's and fingers' tracks.
+- **FEAT-16** · open · P3 · M — **Sculpting** ([CM](PLAN3.md#phase-cm--sculpting-agents-body-fur-and-cloth-in-the-rig)):
+  a relaxed bind pose; a waiting state in sculpt mode; the woman's own face and pelvis (her head: DB); vessels
+  editable; flesh for the stand-ins; the weather (phase 5) on the player's own figure, boat and frigate crews and
+  drivers, mud colour per region, a beard of its own for the rime, a splash's spray and the puddles' own splashes
+  drawn, the lean on the crowd's stand-ins. (The near bake off the main thread: [ENG-12](engine-plan.md#performance-and-culling).)
+- **FEAT-17** · open · P3 · M — **The Terrain editor and take-over** ([CW](PLAN3.md#phase-cw--the-terrain-editor-more-a-topographic-map-weather-areas-with-a-character-forests-grounds),
+  [CN](PLAN3.md#phase-cn--the-terrain-mode-on-scenes-built-in-code)): no glacier flow; the weather panel not on undo;
+  what a generator placed following the ground; the land round a place and the sea. (The sea plants and lianas'
+  look: AAA-12.)
+- **FEAT-18** · open · P3 · L — **AI and tools** (old "Later"): a behaviour-tree editor and a debug view of AI
+  decisions; an asset browser; visual scripting. (A navigation mesh: [ENG-18](engine-plan.md#solvers-and-physics-cores).)
+
+## Showcases
+
+- **FEAT-19** (was TODO 45's left) · open · P3 · S — **The catacomb altar** ([EW](PLAN3.md#phase-ew--settling-dust-dust-sand-and-snow-on-things-blown-off-the-altar-under-the-dust)):
+  the altar in the Fantasy world's own catacombs (a scene of its own now: the big world not touched); the map not a
+  thing you can pick up and read.
+- **FEAT-20** (was TODO 48's left) · open · P3 · S — **The cenote** ([EZ](PLAN3.md#phase-ez--the-cenote-a-sinkhole-on-the-island-the-seas-water-in-it-a-flooded-passage-to-the-sea)):
+  the squad AI does not take the passage by itself (an actor dives it; `pathTo` finds the way); no film of water
+  flowing down the rock's own shape; one cenote's sun and passage in the floors' shader; the big worlds' islands have
+  none yet.
+- **FEAT-21** · open · P3 · M — **PLAN2 J's harbour** ([PLAN2 J](PLAN2.md#phase-j--the-harbour)): its moving equipment
+  is not voxels, the hull does not sail, the gate and the rail spur are not served.
+- **FEAT-22** · open · P3 · S — **PLAN1's leftovers** ([PLAN1](PLAN1.md)): the command post's guns off the map; the
+  SUV's jointed arms follow the reduced ride model, no steering in it. (The plate armour and the wall's night look:
+  AAA-21.)
+
+## Behaviour
+
+- **FEAT-23** (was TODO 19's left) · open · P1 · M — **A sail's tear that widens** (the user, 2026-12-10;
+  [FG](PLAN3.md#phase-fg--the-sails-on-the-one-line-solver)): a hole or a slit in a sail (and any loaded cloth) grows
+  under the wind's load and the canvas's own weight, thread by thread from its ends, until the sail rips right across
+  and blows out, faster in a gale and in wet or weakened cloth, stopped by a seam, a reef band or the bolt rope. Left
+  with it in FG: the net is 8 × 8 on every tier, no flame on a burning net, the men's blades do not cut sails yet, the
+  other boats' sails.
+- **FEAT-24** (was TODO 50's left) · open · P2 · M — **Clothes that move with the jiggle**
+  ([FH](PLAN3.md#phase-fh--a-humans-body-designed-skeleton-muscle-fat-posture-fat-and-muscle-that-jiggle)): clothes by
+  patterns do not move with the jiggle under them; the lumps are springs, not a soft skin (no flesh pressed by a belt or
+  a chair).
+- **FEAT-25** (was TODO 50's left) · open · P3 · M — **The designed body, further** (FH): the anatomy and the ragdoll
+  take no posture or asymmetry; legs are the same length on both sides; `tense` comes from strikes and hosts, not yet
+  from effort; swimming and the cold do not yet read his fat. (The far crowd's one silhouette and the muscle view: AAA-19.)
+- **FEAT-26** (was TODO 31's left) · open · P2 · L — **Voxel water with a velocity**
+  ([FL](PLAN3.md#phase-fl--water-with-weight-and-force-flow-that-pushes-containers-that-fill-wheels-a-sluice-a-hose)):
+  the voxel water itself still has no velocity (a pond's voxels push nothing, a breach floods cellularly); the sheet is
+  2.5-D (a beam over it is its floor); no turbine, and a wheel's work drives nothing; a parked car is shoved, not
+  floated off; pressure on a dam's or a hull's voxels not counted; containers are furniture bodies (no voxel tubs, their
+  hollow's lift not counted).
+- **FEAT-27** (was TODO 46's left) · open · P2 · M — **The AI using wall moves** ([FB](PLAN3.md#phase-fb--martial-arts-in-the-skill-tree-the-parkour-wall-moves)):
+  the wall run, flip, tic-tac and cat leap are not links of the squads' route grid (a course's runners and you only); a
+  straight wall only; hands and feet posed, not solved onto the wall.
+- **FEAT-28** (was TODO 22 and 34's left) · open · P3 · M — **Close combat and martial arts**
+  ([ES](PLAN3.md#phase-es--close-combat-beyond-the-blow-disarms-kicks-takedowns-counters), FB): the clips keyed by hand
+  (the two men's hands not solved onto each other; no feet solved through a spin, no defender clips of their own); your
+  own moves only the arm's swing in first person; a man goes for a loose weapon only at his feet; the tackler put on top
+  of the man he drives down, not flung with him; chokes and other joint locks; a chain's blows one result; the aú moves
+  only a fight pair's man and you; no forms as solo sequences.
+- **FEAT-29** (was TODO 25's left) · open · P3 · M — **What an agent carries and wears** ([EV](PLAN3.md#phase-ev--what-an-agent-carries-and-wears-the-agent-tabs-kit)):
+  the hand weapons fight with the sword's two clips (no axe, mace or halberd moves of their own); the shield's block a
+  chance, not a body that swings to meet a blow; barefoot and sandals do not take off a sculpted soldier's boots;
+  tattoos project flat on the average man's spots; a pickaxe or a shovel does not dig yet; the mantle is the baked drape.
+- **FEAT-30** (was TODO 19's left) · open · P3 · M — **Cloth cut, torn and drawn aside, further**
+  ([EX](PLAN3.md#phase-ex--cloth-cut-torn-and-drawn-aside-curtains-a-tent-stalls-banners-the-clothes-on-the-one-solver)):
+  your arm drawn drawing a curtain aside in first person; dogs and animals draw nothing aside; a driver does not slow
+  for cloth; a man cutting his way through a sail; fists and kicks on cloth; arrows and thrown blades through it; a
+  tree's branches as snags; the men do not grab and haul; a worn garment snagging; a garment ripped by a pull (cut
+  only), a piece cut off it falling; rain wetting hanging cloth; the cloth without voxels (tent, awning, flag,
+  tarpaulin) does not burn.
+- **FEAT-31** (was TODO 20's left) · open · P3 · M — **Chains and cables in use** ([EG](PLAN3.md#phase-eg--one-line-simulation-ropes-cables-chains-and-cloth)):
+  the clank and rattle (a sound by its links' speed); a wire rope's kink kept (its `kinkR` is there, not used); the uses
+  (an anchor's cable, a gate's chain, a crane's, a well, fetters, a flail, a dog's chain, the hawse); the cranes', the
+  hoist's and the tow cables. With the rappel ropes (EG): a pull-through (a doubled rope) for the team; the coil drawn on
+  his pack is the old one.
+- **FEAT-32** (was TODO 21's left) · open · P3 · S — **Mirrors** ([EQ](PLAN3.md#phase-eq--the-cars-mirrors-and-reflections-by-distance)): a bike's handlebar mirrors, the tank's and
+  the rocket truck's (their own meshes); the city's far traffic keeps its boxes (render/carBodies.js); an AI driver does
+  not glance at his before turning; the glass in a fallen housing does not break when it lands; a blow by an agent
+  (ai/melee.js) does not aim at mirrors. (The reflections themselves: AAA-14.)
+- **FEAT-33** (was TODO 23's left) · open · P3 · S — **The pass-through spell** ([ER](PLAN3.md#phase-er--the-pass-through-spell-a-wall-made-fluid)):
+  no refraction of what is behind the slab; no splash of the wall's stuff off a fast entry; everyone passes (the caster
+  cannot choose whom he lets through); no wake drawn inside the slab; dogs and animals not slowed; a man standing on a
+  cast floor simply falls (no sinking); no "less well" for metal (it refuses outright); a door's leaf still drawn over a
+  fluid door; magic sensing is the dispel only; a thing thrown and still in it when it sets is simply set in the wall.
+- **FEAT-34** (DF's left) · open · P3 · M — **Spells, bodies, senses** ([DF](PLAN3.md#phase-df--spells-aimed-and-unseen-what-can-happen-to-a-body-the-senses-dulled)):
+  the char not seen on the soldier's uniform in the browser; a runner's flames left behind him; a severed part a simple
+  limb (not the figure's mesh cut); crushed by bones, not dented; the dust cloud not drawn of its own; no shimmer of your
+  own; the unseen on the low tiers hidden still, seen running; the AI does not shield its eyes or put goggles on; a blind
+  eye is not a sense yet (sim/senses.js: the blind side's field of view; was TODO 26's left).
+- **FEAT-35** (DC's left) · open · P3 · M — **Forces, damage and destruction** ([DC](PLAN3.md#phase-dc--forces-damage-and-destruction-action-and-reaction-fragments-that-hit-walls-that-fall-tanks-that-crush)):
+  the AI figure does not show the shoulder's kick; tracked fragments not drawn and the statistical ones not on the
+  player or animals; a collapse looks at a 4 m window; a sagging span not drawn bending; the tank crushes by rule (no
+  contact forces), not boats or tanks; the building to drive through on the tank field (the armour range has one: DV);
+  on the 1 m grid the house is coarse (its 0.15 m slab a 1 m step), timber does not splinter as its own pieces. (The
+  crater's 3 s frame: ENG-11.)
+- **FEAT-36** (was TODO 15's left) · open · P3 · S — **Divers and falling into water** ([EO](PLAN3.md#phase-eo--breath-bubbles-that-give-a-diver-away), DU):
+  the squads' men see a diver by his patch but neither go to the bank nor fire into it as a guard does; a round into
+  the water stops at the surface, not reaching him; a guard team's man in contact may wade in after him; wet clothes
+  hanging heavy (only `m.gearWet`); a squad's man falling off a deck other than by a throw.
+- **FEAT-37** · open · P3 · M — **Water on the land and the sea** ([CX](PLAN3.md#phase-cx--water-on-the-land-and-the-sea-by-its-floor-run-off-mudflows-evaporation-floods-waves-tides)):
+  the sheet and the ponds' voxels two models joined at the bank (a pond rises a voxel layer at a time); evaporation not
+  into the air's humidity; no landslides or bank undercutting; one shore wave of the peak period (no sets, rips, drift
+  or set-up); the tide's range the scene's.
+- **FEAT-38** (was TODO 27, 28, 30's left) · open · P3 · M — **Insects, the dragon, soft bodies**
+  ([FC](PLAN3.md#phase-fc--insects-bees-from-the-hive-to-the-flowers-flies-round-the-herds-the-dung-and-the-dead),
+  [FA](PLAN3.md#phase-fa--the-dragon-breaks-walls-a-charge-a-tail-sweep-its-fire),
+  [FF](PLAN3.md#phase-ff--soft-bodies-balloons-a-ball-jelly-a-water-bed-sandbags-fat-that-jiggles)). *Insects*: no
+  other insects (butterflies, midges, wasps, mosquitoes at dusk); smoke does not calm a hive; a hive is not hurt by fire
+  or a blow; a sting is a hit like a hailstone's to you and a flinch to an agent (no swelling or allergy); flies follow
+  a galloping horse slowly; bees do not drink at water or swarm. *The dragon*: timber burns at its real pace (the
+  hoarding falls over tens of minutes); no run-up of its own when hunting; no downward tail blow on a roof; its stance
+  for a sweep often takes two tries; a timber wall is burnt, never rammed; the fire's cracks not drawn on the stone; the
+  castle's towers and gatehouse stay fixed. *Soft bodies*: strings pass through each other; no self-collision of a skin;
+  rigid bodies met as spheres; the water bed's water does not run out into the world; the burst's sound not played; no
+  children at the fair.
+- **FEAT-39** (was TODO 35 and 40's left) · open · P3 · M — **The animals' moods and lives** ([FE](PLAN3.md#phase-fe--the-animals-days-years-and-moods)):
+  the ears and tails of the hoofed beasts, the fox and the small animals by mood; no real eyelids or lips (the eyes
+  scaled, the teeth shown); the fur rises on the back and tail only; no growl or purr sounds; drinking at water and
+  gathering at a place; no bear or hedgehog yet (their rows are in the table); the birds' migration is a disappearance
+  (no flocks leaving), no nests, eggs or the young of birds and wolves; the young are smaller copies (no fawn's spots);
+  a fixed clock keeps only the deep of sleep; the coat's colour change is one tint for all (no white winter coat of a
+  stoat or a hare).
+- **FEAT-40** (was TODO 36 and 44's left) · open · P3 · S — **Tyres and settled dust**
+  ([EU](PLAN3.md#phase-eu--tyres-squashed-holed-flat-on-the-rim), [EW](PLAN3.md#phase-ew--settling-dust-dust-sand-and-snow-on-things-blown-off-the-altar-under-the-dust)).
+  *Tyres*: a truck's twin and further wheels, the tyre's own folds and shadow, its sounds, a wheel changed by the road.
+  *Dust*: patches only over the voxels' tops (a mesh object's own tops take the baked cover only; no patch on a slope or
+  a vehicle); sand as a kind of its own on a beach's props not placed; no live snow patch on a mesh; a passing body
+  stirs it only by its feet; no wet dust turning to mud.
+- **FEAT-41** · open · P3 · S — **Riders, climbers, the weapons' AI** ([CQ](PLAN3.md#phase-cq--riders-on-their-bikes-the-bikes-look-the-kit-on-a-bent-back),
+  [DP](PLAN3.md#phase-dp--climbing-that-moves-like-a-climber-technique-the-planned-route-the-crags-rock),
+  [CV](PLAN3.md#phase-cv--weapons-as-things-attachments-the-sniper-first-or-third-person-a-follow-camera)). *Riders*:
+  getting off for you; hanging off in a bend; the head up over the bars; your own figure's body. *Climbing*: your own
+  climb (walk/rockClimb.js, E at the top) still tops out the old way; the stand-in figures (before the sculpt is in) are
+  not posed on the rock; the rest as DP lists. *Weapons*: the AI's grenadiers on the launcher and its tactical reloads;
+  the ghillie suit drawn and its camo by the green; a range card; the AI's long shots bent by drop and wind.
+- **FEAT-42** · open · P3 · S — **Smaller behaviour leftovers**: buildings do not visibly rock in a quake (CZ); the
+  glass shard as a knife for you ("you cannot yet use it as a knife", item 8's note; DS lists the shard as a knife:
+  check before building); the kraken's snatched men their own ragdolls and a shove still a knock-back (EK).
+- **FEAT-43** · open · P3 · L — **The game layer** (old "Later"): gamepad vibration, an analogue helm and train cab;
+  the editor, HUD and agents' lines translated; colour-blind palettes for the world; multiplayer; mobile tuning
+  (consoles are out of reach for a browser app). (Saves: [ENG-21](engine-plan.md#scene-files-saves-and-stability).)
+- **FEAT-44** · open · P2 · M — **Audio** (old "Later"): recorded samples beside the synthesised sounds (no sample loader
+  yet); sound muffled through walls and doors, mixing groups, a better 3D model; room acoustics (echo and reverb from a
+  space's size and contents; listed "in progress" in the old list, no branch named).
+- **FEAT-53** · open · P3 · M — **The 2026-11-23 requests' leftovers**, each under its phase's *What's left* (the old
+  list gave only the pointers): faces ([BV](PLAN3.md#phase-bv--faces-that-move): lips by sound, wrinkles, beards),
+  clouds ([BW](PLAN3.md#phase-bw--clouds-with-shading)), shores ([BX](PLAN3.md#phase-bx--shores-sand-banks-the-swash-and-dunes)),
+  apes and fish ([BY](PLAN3.md#phase-by--water-shy-animals-apes-schools-of-fish)), scent
+  ([BZ](PLAN3.md#phase-bz--the-dogs-scent-what-fades-it)), window entry and flares
+  ([CA](PLAN3.md#phase-ca--soldiers-in-through-the-windows-a-blocked-way-laser-marks-flares)), mirrors and glass
+  ([CB](PLAN3.md#phase-cb--senses-mirrors-glass-and-the-light)), cameras ([CC](PLAN3.md#phase-cc--security-cameras-and-their-power)),
+  creak ([CD](PLAN3.md#phase-cd--wooden-floors-creak)), the winter car ([CE](PLAN3.md#phase-ce--exhaust-the-car-in-winter-shaped-car-bodies)),
+  the office film ([CG](PLAN3.md#phase-cg--the-office-raid-the-second-demo-film)), the road and wind
+  ([CH](PLAN3.md#phase-ch--the-road-under-the-wheels-the-weather-and-the-wind-on-a-car)), the night's light
+  ([CI](PLAN3.md#phase-ci--the-nights-light-and-the-fixes-after-the-seventh-browser-check)). To be read and sorted into
+  the three plans' items at the next tidy-up.
+
+## Known bugs
+
+From the browser checks (the last, 2026-12-10, [FP](PLAN3.md#phase-fp--the-backlog-verified); captures in
+%TEMP%\claude\backlogVerify-work\shots). Look-only bugs are in the [AAA plan's backlog](AAA-plan.md#8-backlog-absorbed-from-the-todo).
+
+- **FEAT-45** · open · P1 · M — **A scene with people rebuilt by an edit draws its voxel cubes for 10–30 s**: placing a
+  group in `dunes` (Groups › Place, or any edit that rebuilds the world while figures load) showed the beach as stepped
+  terraces (`C-grp-placed.png`, `J-dunes-group-edit.png`): the world surface meshes the whole new world again (569
+  chunks on 2 mesh workers, `ready` false) in the frame's budget beside the figures' loading, and the cubes stand in
+  till then (a plain rebuild without people: whole in a few seconds). Keep the last world's chunk meshes where a
+  chunk's voxels hash the same (render/worldSurface.js `chunkHash`), or mesh a rebuilt world as at a load. (The same
+  shows in the MCP test drive's screenshots before `wait { ready }`.)
+- **FEAT-46** · open · P2 · M — **A harbour's water is the open sea's**: in the harbour village the walk's start
+  (`tavernInside`'s, 1 m from the quay's edge, 0.6 m over the water) is in the overtopping waves' surge ("A wave breaks
+  over you!" on the street): the waves are the weather's open-sea spectrum everywhere, with no shelter behind a
+  breakwater or in a harbour (sim/waveSpray.js `seaWaves`; a fetch or a shelter factor by where the water is open to).
+  (A void under the village's ground at the world's west edge taken for the sea is fixed: FP.)
+- **FEAT-47** · open · P2 · S — **The sea battle at its own speed**: the opening view frames the two frigates a mile
+  apart, specks on the horizon, for minutes (follow: 'ships' keeps both in the frame). At ×40 they sailed 3.9 km east
+  side by side (350 m apart) in 25 minutes of the scene, past the ocean's 2 km extent; there the ship 78 m from a placed
+  camera was not drawn (`I-sb-near0.png`, `I-sb-near1.png`; at 12 minutes, 1.3 km out, both drawn whole:
+  `K-k-near0-ff.png`). Not traced: the drawing's culling or the ocean's extent past 2 km.
+- **FEAT-48** · open · P2 · S — **winterPass: the road on the hill is stepped paving, not a ramp**
+  ([CP](PLAN3.md#phase-cp--the-winter-look-and-what-the-wind-carries)). Seen again 2026-12-10 (FP, `wp-redcar*.png`):
+  0.25 m steps up the hill, the cars riding them. The cause: the terrain's `paving` lays concrete voxels, and
+  render/worldSurface.js `FIELD` (the ground whose terraces are laid on ramps) leaves concrete out, as it must for kerbs,
+  slabs and floors; a road laid by the terrain wants its own ramped layer (or the terrain to mark its paving as ground).
+- **FEAT-49** · open · P2 · S — **Open boats swamp in the page where node keeps them up**
+  ([vehicles: known limits](../engine/vehicles.md#known-limits)).
+- **FEAT-50** · open · P3 · S — **X-ray and echo**: they draw the anatomy's pose per stance, not the figure's animated
+  bones ([people: known limits](../engine/people-and-ai.md#known-limits)); the echo's organs faint; the knights' armour
+  and helmets as dark opaque blocks over the radiograph (listed open after the round-3 fixes; round 5's entry says the
+  kit is now dressed see-through by density, `sceneLook`: check before working on it).
+- **FEAT-51** · open · P3 · S — **While the figures load** the stand-ins hold nothing in their hands
+  ([people: known limits](../engine/people-and-ai.md#known-limits)); the winterMorning driver is drawn with a rifle on
+  his back; under a pattern the soldier's headset goes (CM); the Groom tab's style lists don't refresh when the
+  hairstyle changes elsewhere (CM); the spell hall's film start hold timed out (40 s) with the detailed sculpt pending
+  (DY).
+- **FEAT-52** · open · P3 · S — **Editor and film oddities**: the office film came back once without its finishes after
+  the lab and the motorway, cause not found ([CG](PLAN3.md#phase-cg--the-office-raid-the-second-demo-film)); after a
+  terrain stroke the ground-cover tufts over a raised spot keep their old height ([CN](PLAN3.md#phase-cn--the-terrain-mode-on-scenes-built-in-code)).

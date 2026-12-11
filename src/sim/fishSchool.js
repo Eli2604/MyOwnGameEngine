@@ -2,7 +2,7 @@ import { SEA_SPECIES } from '../models/seaLife.js';
 import { simRandom } from './rng.js';
 
 /**
- * A school of fish that moves as one (docs/TODO.md, Animals: schools of fish): every fish a boid
+ * A school of fish that moves as one (PLAN3 BY: schools of fish): every fish a boid
  * (sim/seaLife.js keeps the schools, lays them out and steps them; render/seaLife.js draws them
  * instanced, hundreds for a draw, their bodies flexing in the vertex shader).
  *
