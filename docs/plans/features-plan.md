@@ -12,7 +12,7 @@ done — with its PLAN3 phase), its **priority** (P1 next, P2 soon, P3 later) an
 to three, L a week or more). **The priorities are first guesses** from the old list's wording and order, for the user to
 adjust. When an item is done: mark it done with its phase, then drop it at the next tidy-up (PLAN3 keeps the record).
 
-Counts: 52 items — 51 open, 1 in progress; P1 4, P2 13, P3 35.
+Counts: 53 items — 52 open, 1 in progress; P1 4, P2 13, P3 36.
 
 ## Open requests
 
@@ -250,6 +250,18 @@ Counts: 52 items — 51 open, 1 in progress; P1 4, P2 13, P3 35.
 - **FEAT-44** · open · P2 · M — **Audio** (old "Later"): recorded samples beside the synthesised sounds (no sample loader
   yet); sound muffled through walls and doors, mixing groups, a better 3D model; room acoustics (echo and reverb from a
   space's size and contents; listed "in progress" in the old list, no branch named).
+- **FEAT-53** · open · P3 · M — **The 2026-11-23 requests' leftovers**, each under its phase's *What's left* (the old
+  list gave only the pointers): faces ([BV](PLAN3.md#phase-bv--faces-that-move): lips by sound, wrinkles, beards),
+  clouds ([BW](PLAN3.md#phase-bw--clouds-with-shading)), shores ([BX](PLAN3.md#phase-bx--shores-sand-banks-the-swash-and-dunes)),
+  apes and fish ([BY](PLAN3.md#phase-by--water-shy-animals-apes-schools-of-fish)), scent
+  ([BZ](PLAN3.md#phase-bz--the-dogs-scent-what-fades-it)), window entry and flares
+  ([CA](PLAN3.md#phase-ca--soldiers-in-through-the-windows-a-blocked-way-laser-marks-flares)), mirrors and glass
+  ([CB](PLAN3.md#phase-cb--senses-mirrors-glass-and-the-light)), cameras ([CC](PLAN3.md#phase-cc--security-cameras-and-their-power)),
+  creak ([CD](PLAN3.md#phase-cd--wooden-floors-creak)), the winter car ([CE](PLAN3.md#phase-ce--exhaust-the-car-in-winter-shaped-car-bodies)),
+  the office film ([CG](PLAN3.md#phase-cg--the-office-raid-the-second-demo-film)), the road and wind
+  ([CH](PLAN3.md#phase-ch--the-road-under-the-wheels-the-weather-and-the-wind-on-a-car)), the night's light
+  ([CI](PLAN3.md#phase-ci--the-nights-light-and-the-fixes-after-the-seventh-browser-check)). To be read and sorted into
+  the three plans' items at the next tidy-up.
 
 ## Known bugs
 
