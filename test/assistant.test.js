@@ -4,7 +4,7 @@ import http from 'node:http';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { installFakeDom } from './fakeDom.js';
-import { TOOLS, TOOL_NAMES, mcpTools, ollamaTools, checkArgs, helpTopics } from '../src/editor/assistantTools.js';
+import { TOOLS, TOOL_NAMES, mcpTools, ollamaTools, checkArgs, helpTopics, TOOL_GROUPS, pickToolGroups, toolsOfGroups, moreToolsTool } from '../src/editor/assistantTools.js';
 import { chatLoop, ollamaModels, localBase, resultText } from '../src/editor/assistantOllama.js';
 
 // The AI assistant (TODO 37; PLAN3 FM): its tool table (src/editor/assistantTools.js), done in the
@@ -319,9 +319,9 @@ test('the Ollama loop: tool calls done and fed back until it answers (a mocked O
 });
 
 /** The bridge run as an MCP client runs it, a fake editor page connected to it. */
-function startBridge(token) {
+function startBridge(token, extra = []) {
   const script = fileURLToPath(new URL('../scripts/mcp-server.mjs', import.meta.url));
-  const p = spawn(process.execPath, [script, '--port', '0', '--token', token], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const p = spawn(process.execPath, [script, '--port', '0', '--token', token, ...extra], { stdio: ['pipe', 'pipe', 'pipe'] });
   let buf = '';
   const waiting = new Map();
   p.stdout.on('data', (d) => {
@@ -386,6 +386,52 @@ function fakePage(port, token, answer) {
     });
   });
 }
+
+test('tool groups: every tool in one; a question picks the groups its words call for, a small set', () => {
+  const grouped = new Set(Object.values(TOOL_GROUPS).flatMap((g) => g.tools));
+  assert.deepEqual(TOOLS.filter((t) => !grouped.has(t.name)).map((t) => t.name), [], 'every tool in a group');
+  for (const n of grouped) assert.ok(TOOL_NAMES.includes(n), n);
+  const size = (g) => JSON.stringify(ollamaTools(toolsOfGroups(g))).length;
+  const jet = pickToolGroups('add a Jet fighter on the Aircraft carrier’s deck');
+  assert.deepEqual(jet, ['look', 'scene']);
+  assert.ok(size(jet) < JSON.stringify(ollamaTools()).length / 8, 'a fraction of all');
+  assert.deepEqual(pickToolGroups('what is this?'), ['look', 'scene'], 'nothing called: look and scene');
+  assert.ok(pickToolGroups('make it rain at dusk').includes('world'));
+  assert.ok(pickToolGroups('give the soldier a beard').includes('body') && pickToolGroups('give the soldier a beard').includes('agents'));
+  assert.ok(pickToolGroups('a new cue in the script').includes('scripts'));
+  const more = moreToolsTool(['look', 'scene']).function;
+  assert.equal(more.name, 'moreTools');
+  assert.ok(!more.parameters.properties.groups.items.enum.includes('look') && more.parameters.properties.groups.items.enum.includes('world'));
+});
+
+test('chatLoop takes its tools anew at each step (moreTools adds a group)', async () => {
+  let have = ['look'];
+  const sent = [];
+  const replies = [
+    { message: { role: 'assistant', content: '', tool_calls: [{ function: { name: 'moreTools', arguments: { groups: ['scene'] } } }] } },
+    { message: { role: 'assistant', content: 'done' } },
+  ];
+  const fetch = async (u, o) => (sent.push(JSON.parse(o.body).tools.map((t) => t.function.name)), { ok: true, json: async () => replies.shift() });
+  const tools = () => [...ollamaTools(toolsOfGroups(have)), moreToolsTool(have)];
+  const r = await chatLoop({ model: 'm', messages: [], tools, fetch, call: async (n, a) => ((have = [...have, ...a.groups]), { loaded: a.groups }) });
+  assert.equal(r.content, 'done');
+  assert.ok(!sent[0].includes('placeObject') && sent[1].includes('placeObject'));
+});
+
+test('the MCP server --tools: only the named tools and groups are listed and callable; bridgeStatus always', async (t) => {
+  const B = startBridge('tok_' + Math.random().toString(36).slice(2, 12), ['--tools', 'look,addAnnotation,noSuchTool']);
+  t.after(() => B.p.kill());
+  await B.port;
+  await B.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
+  const names = (await B.rpc('tools/list', {})).result.tools.map((x) => x.name);
+  for (const n of ['getScene', 'getSelection', 'help', 'addAnnotation', 'bridgeStatus']) assert.ok(names.includes(n), n);
+  assert.ok(!names.includes('placeObject') && !names.includes('noSuchTool'));
+  assert.ok(names.length < TOOLS.length / 3, 'a small set');
+  const refused = await B.rpc('tools/call', { name: 'placeObject', arguments: {} });
+  assert.match(refused.error.message, /not offered/);
+  const status = await B.rpc('tools/call', { name: 'bridgeStatus', arguments: {} });
+  assert.ok(!status.error);
+});
 
 test('the MCP server over stdio: initialize, tools/list, tools/call and resources through a fake page; strangers refused', async (t) => {
   const token = 'tok_' + Math.random().toString(36).slice(2, 12);

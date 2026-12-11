@@ -12,7 +12,7 @@
  *               tool calls are done here (editor/assistantBridge.js), their previews shown here too.
  */
 import { AssistantApi } from './assistantApi.js';
-import { ollamaTools } from './assistantTools.js';
+import { ollamaTools, TOOL_GROUPS, pickToolGroups, toolsOfGroups, moreToolsTool } from './assistantTools.js';
 import { chatLoop, ollamaModels, systemPrompt, OLLAMA_BASE } from './assistantOllama.js';
 import { BridgeClient } from './assistantBridge.js';
 import { el } from '../ui/dom.js';
@@ -41,7 +41,7 @@ export class AssistantPane {
   constructor(ed) {
     this.ed = ed;
     this.api = ed.assistantApi ?? (ed.assistantApi = new AssistantApi(ed));
-    this.set = { base: OLLAMA_BASE, model: '', port: 5245, token: '', confirm: false, autoApply: false, ...load() };
+    this.set = { base: OLLAMA_BASE, model: '', port: 5245, token: '', confirm: false, autoApply: false, tools: 'smart', ...load() };
     this.api.confirmRemote = !!this.set.confirm;
     this.messages = [];
     this.cards = new Map(); // previewId → its card
@@ -75,6 +75,11 @@ export class AssistantPane {
     const auto = el('input', { type: 'checkbox' });
     auto.checked = !!S.autoApply;
     auto.addEventListener('change', () => ((S.autoApply = auto.checked), this.keep()));
+    const toolSet = el('select', { title: 'The tools sent with each question. All: ~31 000 tokens, minutes of reading for a local model on a CPU, more than a small window. Picked: the groups the question’s words call for (~2 000–8 000 tokens); the model can load more (moreTools).' },
+      el('option', { value: 'smart' }, 'Picked from the question'),
+      el('option', { value: 'all' }, 'All (a big model)'));
+    toolSet.value = S.tools === 'all' ? 'all' : 'smart';
+    toolSet.addEventListener('change', () => ((S.tools = toolSet.value), this.keep()));
     this.log = el('div', { class: 'log', 'aria-live': 'polite' });
     this.q = el('textarea', { rows: 3, placeholder: 'Ask about what is selected… (Enter sends, Shift+Enter a new line)' });
     this.q.addEventListener('keydown', (e) => {
@@ -102,6 +107,7 @@ export class AssistantPane {
       el('div', { class: 'head' }, el('b', {}, '🤖 Assistant'), el('span', { class: 'grow' }), btn('🗑', 'Clear the conversation', () => this.clear()), btn('✕', 'Close the assistant', () => this.ed.openAssistant(false))),
       el('div', { class: 'row' }, el('label', {}, 'Ollama'), this.base, btn('⟳', 'Look for Ollama and its models again', () => this.loadModels())),
       el('div', { class: 'row' }, el('label', {}, 'Model'), this.model),
+      el('div', { class: 'row' }, el('label', {}, 'Tools'), toolSet),
       this.status,
       el('label', { class: 'check', title: 'Off: the model’s changes wait for your Apply' }, auto, ' Apply the model’s changes without asking (undo still takes them back)'),
       this.log,
@@ -132,6 +138,7 @@ export class AssistantPane {
   }
   clear() {
     this.messages = [];
+    this.groups.clear();
     this.log.replaceChildren();
   }
   /** A tool call shown: its name and arguments, what it returned (a picture shown). */
@@ -243,6 +250,23 @@ export class AssistantPane {
       this.sendBtn.disabled = false;
       this.stopBtn.hidden = true;
     }
+  }
+
+  /** The tool definitions sent now: all, or the conversation's groups and moreTools. */
+  toolDefs() {
+    const auto = { autoApply: this.set.autoApply };
+    if (this.set.tools === 'all') return ollamaTools(undefined, auto);
+    const have = [...this.groups];
+    const defs = ollamaTools(toolsOfGroups(have), auto);
+    return have.length < Object.keys(TOOL_GROUPS).length ? [...defs, moreToolsTool(have)] : defs;
+  }
+  /** moreTools: the groups asked for are added (their tools come with the next step). */
+  moreTools(args) {
+    const asked = [].concat(args?.groups ?? []).map(String);
+    const known = asked.filter((g) => TOOL_GROUPS[g]);
+    if (!known.length) return { error: `No such group: ${asked.join(', ') || '(none)'}. The groups: ${Object.keys(TOOL_GROUPS).join(', ')}.` };
+    known.forEach((g) => this.groups.add(g));
+    return { loaded: known, tools: toolsOfGroups(known).map((t) => t.name), note: 'They are yours from your next step on.' };
   }
 
   // ------------------------------------------------------------------ the bridge

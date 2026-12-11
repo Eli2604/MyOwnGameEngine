@@ -81,14 +81,15 @@ export function resultText(r) {
   return s.length > 12000 ? `${s.slice(0, 12000)}…(cut)` : s;
 }
 
-/** The tool loop: chat, do the tools it asks for, chat again, until it answers (or maxSteps). */
+/** The tool loop: chat, do the tools it asks for, chat again, until it answers (or maxSteps).
+ *  tools: the definitions, or a function giving them at each step (the set can grow: moreTools). */
 export async function chatLoop({ base = OLLAMA_BASE, model, messages, tools, call, onEvent = () => {}, maxSteps = 8, fetch: f = globalThis.fetch, signal } = {}) {
   const b = localBase(base);
   if (!model) throw new Error('Pick a model (Ollama’s, ⟳ lists them).');
   for (let step = 0; step < maxSteps; step++) {
     let res;
     try {
-      res = await f(`${b}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, messages, tools, stream: false }), signal });
+      res = await f(`${b}/api/chat`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, messages, tools: typeof tools === 'function' ? tools() : tools, stream: false }), signal });
     } catch (e) {
       if (e?.name === 'AbortError') throw e;
       throw new Error(notRunning(b, e));

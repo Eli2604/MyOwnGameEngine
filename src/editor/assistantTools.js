@@ -271,3 +271,65 @@ export function helpTopics(html) {
   const strip = (s) => s.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
   return [...String(html).matchAll(/<article class="topic" id="([^"]+)">([\s\S]*?)<\/article>/g)].map((m) => ({ id: m[1], title: strip(/<h3>([\s\S]*?)<\/h3>/.exec(m[2])?.[1] ?? m[1]), text: strip(m[2]) }));
 }
+
+// ------------------------------------------------------------------ tool groups: a small model's set
+// Every request carries its tools' definitions: all of them are ~31 000 tokens, more than a local
+// model's whole window (and minutes of reading on a CPU). So a local model gets the groups its
+// request needs (pickToolGroups: its words), and moreTools to load another group if one is missing.
+
+/** The tools in groups (each tool in one at least): what each group is for, its tools. */
+export const TOOL_GROUPS = {
+  look: { about: 'see the scene and what is selected, the object types, the materials, the help', tools: ['getScene', 'getSelection', 'describe', 'listObjectTypes', 'listMaterials', 'help', 'select', 'groundAt', 'screenshot'] },
+  scene: { about: 'place, move, change, paint or delete objects; apply or discard a preview; undo, redo', tools: ['placeObject', 'moveObject', 'deleteObject', 'setParams', 'setMaterial', 'applyPreview', 'discardPreview', 'undo', 'redo'] },
+  world: { about: 'weather, time of day, terrain, forests, play and pause the simulation, who is in the world', tools: ['getWeather', 'setWeather', 'setTime', 'paintTerrain', 'placeForest', 'play', 'pause', 'setMode', 'listPeople'] },
+  files: { about: 'a new scene, open one, export it', tools: ['newScene', 'loadScene', 'exportScene'] },
+  notes: { about: 'the notes pinned in the scene: read, add, answer, resolve', tools: ['listAnnotations', 'getAnnotation', 'addAnnotation', 'replyToAnnotation', 'resolveAnnotation'] },
+  agents: { about: 'the agents of the library (humans, dogs, animals): make, delete, kit, voice, skills, looks', tools: ['listAgents', 'getAgent', 'newAgent', 'deleteAgent', 'setAgentKit', 'setAgentBody', 'setAgentVoice', 'listSkills', 'setAgentSkills', 'listLooks', 'setAgentLooks', 'showAgent'] },
+  body: { about: 'a human’s body designed, sculpted (skin, face), his hair groomed, his clothes cut', tools: ['designBody', 'sculptBody', 'sculptFace', 'setAgentSculpt', 'groomBrush', 'dressAgent', 'getGarment', 'editGarment'] },
+  animation: { about: 'animation clips: list, make, pose', tools: ['listClips', 'getClip', 'makeClip', 'keyClip'] },
+  groups: { about: 'the 👥 Groups library: make, change, place, delete a group', tools: ['makeGroup', 'editGroup', 'placeGroup', 'deleteGroup'] },
+  materials: { about: 'the material library: make, change, assign, delete a material', tools: ['listMaterials', 'makeMaterial', 'assignMaterial', 'deleteMaterial'] },
+  movie: { about: 'the place’s movie: its film script, shots, the camera, play it, record a video', tools: ['getFilmScript', 'editFilmScript', 'addShot', 'playMovie', 'setCamera', 'record', 'wait', 'getRecording'] },
+  scripts: { about: 'scripts: their steps (beats, cues, actions), events, dialogue; play one, fire an event', tools: ['listScripts', 'getScript', 'listScriptEvents', 'createScript', 'updateScript', 'deleteScript', 'addScriptStep', 'updateScriptStep', 'deleteScriptStep', 'moveScriptStep', 'setScriptEvent', 'deleteScriptEvent', 'playScript', 'getScriptState', 'fireEvent', 'chooseReply'] },
+};
+
+/** The words that call for a group (look is always there; scene when no other group is called). */
+const GROUP_WORDS = {
+  scene: /\b(add|place|put|insert|spawn|drop|build|move|shift|push|slide|turn|rotate|face|delete|remove|erase|resiz|scal|bigger|smaller|taller|wider|longer|shorter|paint|colou?r|repaint|change|set|replace|swap|duplicate|copy|undo|redo|apply|discard|on top|next to|beside|behind|in front)/i,
+  world: /\b(weather|rain|snow|storm|wind|fog|mist|sun|cloud|temperature|°c|time of day|night|dawn|dusk|morning|evening|noon|midnight|o'?clock|terrain|hill|mountain|valley|ground|flatten|raise|lower|dig|crater|forest|trees?|woods?|plant|play\b|pause|simulat|people|who is)/i,
+  files: /\b(new scene|open|load|save|export|import|file)\b/i,
+  notes: /\b(notes?|annotat|comments?|todo|questions?|resolve)/i,
+  agents: /\b(agents?|soldiers?|humans?|person|persons|characters?|npcs?|dogs?|horses?|animals?|kit|weapons?|rifle|pistol|gun|helmet|armou?r|voice|skills?|looks|skin|library)/i,
+  body: /\b(body|bodies|sculpt|face|nose|eyes?|jaw|groom|hair|beard|cloth|garments?|dress|shirt|trousers|pants|jacket|coat|sleeve|pattern)/i,
+  animation: /\b(animat|clips?|pose|keyframe|walk cycle|gesture)/i,
+  groups: /\b(groups?|squads?|teams?|platoons?|units?)\b/i,
+  materials: /\b(materials?|textures?|brick|wood|metal|steel|stone|concrete|glass|fabric|marble)/i,
+  movie: /\b(movie|film|shots?|camera|record|video|cinemat|footage)/i,
+  scripts: /\b(scripts?|cues?|triggers?|events?|dialog|conversation|story|beats?|steps?)\b/i,
+};
+
+/** The groups a request needs, from its words: look always, scene when nothing else is called. */
+export function pickToolGroups(text = '') {
+  const g = ['look', ...Object.keys(GROUP_WORDS).filter((k) => GROUP_WORDS[k].test(text))];
+  if (g.length === 1) g.push('scene');
+  return g;
+}
+
+/** The tools of these groups (TOOLS' entries, in TOOLS' order). */
+export function toolsOfGroups(groups) {
+  const names = new Set(groups.flatMap((g) => TOOL_GROUPS[g]?.tools ?? []));
+  return TOOLS.filter((t) => names.has(t.name));
+}
+
+/** The tool that loads more groups (for the Ollama pane; the pane answers it itself). */
+export function moreToolsTool(have = []) {
+  const others = Object.keys(TOOL_GROUPS).filter((g) => !have.includes(g));
+  return {
+    type: 'function',
+    function: {
+      name: 'moreTools',
+      description: `Load more tools when the ones you have cannot do what was asked (they come with your next step). The groups you do not have yet: ${others.map((g) => `${g} (${TOOL_GROUPS[g].about})`).join('; ')}.`,
+      parameters: { type: 'object', properties: { groups: { type: 'array', items: { type: 'string', enum: others }, description: 'The groups to load.' } }, required: ['groups'] },
+    },
+  };
+}

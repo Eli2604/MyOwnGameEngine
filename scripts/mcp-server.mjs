@@ -4,8 +4,11 @@
  * (Claude Code, Claude Desktop, an Ollama-based MCP client…), done by the editor page that is open.
  * No dependencies: MCP is JSON-RPC 2.0, here over stdio (newline-delimited JSON).
  *
- *   node scripts/mcp-server.mjs [--port 5245] [--token <token>]
- *     (env: ENGINE_MCP_PORT, ENGINE_MCP_TOKEN; the token is random when not given)
+ *   node scripts/mcp-server.mjs [--port 5245] [--token <token>] [--tools <names>]
+ *     (env: ENGINE_MCP_PORT, ENGINE_MCP_TOKEN, ENGINE_MCP_TOOLS; the token is random when not given)
+ *   --tools: only these tools, for a client with a small context window (all 90 take ~31 000
+ *     tokens in every request): tool names and groups (TOOL_GROUPS in src/editor/assistantTools.js), comma-separated, e.g.
+ *     --tools look,scene,addAnnotation. bridgeStatus is always there. Default: all.
  *
  *   Claude Code:  claude mcp add engine -- node <repo>/scripts/mcp-server.mjs
  *   Other clients ({ "mcpServers": { "engine": { "command": "node", "args": ["<repo>/scripts/mcp-server.mjs"] } } })
@@ -30,7 +33,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
-import { TOOLS, mcpTools, toolNamed, helpTopics } from '../src/editor/assistantTools.js';
+import { TOOLS, mcpTools, toolNamed, helpTopics, TOOL_GROUPS } from '../src/editor/assistantTools.js';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
 const VERSION = '1.0.0';
@@ -43,7 +46,7 @@ const arg = (k) => {
   return i >= 0 ? argv[i + 1] : undefined;
 };
 if (argv.includes('--help') || argv.includes('-h')) {
-  process.stderr.write('node scripts/mcp-server.mjs [--port 5245] [--token <token>]  (an MCP server over stdio; the editor connects on 127.0.0.1:<port>)\n');
+  process.stderr.write(`node scripts/mcp-server.mjs [--port 5245] [--token <token>] [--tools <names>]  (an MCP server over stdio; the editor connects on 127.0.0.1:<port>; --tools: tool names and groups, comma-separated: ${Object.keys(TOOL_GROUPS).join(', ')}, all)\n`);
   process.exit(0);
 }
 const PORT = Number(arg('--port') ?? process.env.ENGINE_MCP_PORT ?? 5245);
@@ -53,6 +56,20 @@ if (!/^[A-Za-z0-9_-]{8,128}$/.test(TOKEN)) {
   process.exit(2);
 }
 const log = (...a) => process.stderr.write(`[engine-mcp] ${a.join(' ')}\n`);
+/** The tools offered (--tools): a set of names, or null for all. */
+const OFFERED = (() => {
+  const spec = String(arg('--tools') ?? process.env.ENGINE_MCP_TOOLS ?? 'all').trim();
+  if (!spec || spec === 'all') return null;
+  const names = new Set();
+  for (const w of spec.split(',').map((s) => s.trim()).filter(Boolean)) {
+    if (w === 'all') return null;
+    if (TOOL_GROUPS[w]) TOOL_GROUPS[w].tools.forEach((n) => names.add(n));
+    else if (toolNamed(w)) names.add(w);
+    else log(`--tools: no tool or group "${w}" (groups: ${Object.keys(TOOL_GROUPS).join(', ')})`);
+  }
+  return names;
+})();
+const offered = (name) => !OFFERED || OFFERED.has(name);
 
 // ---------------------------------------------------------------------------- the page
 
@@ -198,11 +215,12 @@ async function handle(msg) {
     case 'ping':
       return ok({});
     case 'tools/list':
-      return ok({ tools: [...mcpTools(TOOLS), BRIDGE_TOOL] });
+      return ok({ tools: [...mcpTools(TOOLS).filter((t) => offered(t.name)), BRIDGE_TOOL] });
     case 'tools/call': {
       const name = params.name;
       if (name === 'bridgeStatus') return ok(toolResult({ connected: !!page, since: page ? new Date(page.since).toISOString() : null, port, token: TOKEN, howTo: page ? 'Connected.' : notConnected() }));
       if (!toolNamed(name)) return fail(-32602, `Unknown tool: ${name}`);
+      if (!offered(name)) return fail(-32602, `Tool not offered by this server (started with --tools): ${name}`);
       try {
         // (the studio's long ones: a wait of the movie's clock, a recording stopped, the Rig's sculpt mode opened: up to 10 min)
         return ok(toolResult(await askPage({ kind: 'call', name, args: params.arguments ?? {} }, LONG.has(name) ? 600000 : 120000)));
