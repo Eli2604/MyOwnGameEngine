@@ -42,7 +42,7 @@ import { defaultParams } from '../models/index.js';
 import { liftPlaces } from '../models/composite.js';
 
 /** The engine's bake version: a bake of another is stale. Bump it when what a build makes changes. */
-export const BAKE_VERSION = 1;
+export const BAKE_VERSION = 2; // (2: generated vegetation seeded by its place among it, models/voxelizer.js seedAt: PLAN3 GB)
 export const BAKE_FORMAT = 'fireSim.bake';
 const MAGIC = [0x46, 0x53, 0x42, 0x4b]; // 'FSBK'
 

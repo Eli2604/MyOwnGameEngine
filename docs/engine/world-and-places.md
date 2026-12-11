@@ -246,7 +246,8 @@ in (it goes on running at the near rate while you are near it).
   smoke points built (keepPlaces), so walking back is not a rebuild.
 - **The crossing's frame** makes only the places' list (main.js `updateProxies(true, light)`: what to build ahead the
   next frame); the surface's shading memo is kept across worlds (render/worldSurface.js `memo`), its chunks hashed a
-  share a frame (`findDirty`, `hashMs`).
+  share a frame (`findDirty`, `hashMs`). A place built again by an edit keeps its surface's meshes where its voxels
+  are the same (render/worldSurface.js `carry`, PLAN3 GB; docs/engine/performance-and-rendering.md).
 - **The area left is drawn without a long frame**: render/scenery.js builds its props a prop a step
   (props.js `setWorldSteps`), its trees and grass a tree or a patch a step.
 - **A neighbour's life**, within the tier's budget (render/quality.js `areas`: `people`, `peopleFar`, `lights`; medium
@@ -421,6 +422,11 @@ list of **areas** in `params.areas`, saved with the scene like any parameter:
   - `boulders`: `boulders` per 100 m² (models/boulder.js), sizes round `boulderSize` spread by
     `boulderSpread` (a heavy tail of big ones), scattered when the scene is built (voxelizer.js
     expandVegetation).
+- **Generated vegetation stays as it was when the scene is edited** (PLAN3 GB): the trees, shrubs and boulders
+  expandVegetation scatters come after the scene's own objects; each is seeded (its shape, a crown's leaf fill) by
+  its place among them (`seedAt`), not by its index after the objects. By that index, an object placed or deleted
+  re-rolled every tree of the forests and the world surface was meshed again almost whole (a group placed in
+  rescueTeam: 508 of its 784 chunks). BAKE_VERSION 2.
 - **Geothermal** (sim/geothermal.js, the terrain's `geothermal` built into world.geothermal, one set per
   terrain): vents (~30 kW and 10 g/s of steam each into the air), hot ground in ~2 m tiles (its top
   three voxels held at their heat: it melts snow on it, rain does not cool it; ~8 W/m²K into the air),

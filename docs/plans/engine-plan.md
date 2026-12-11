@@ -69,6 +69,16 @@ but the first item here.
   back to the main thread; DC).
 - **ENG-12** · open · P3 · S — **Work still on the main thread**: a garment's drape the first time (0.3–0.6 s a
   garment); the sculpt's near bake (CM).
+- **ENG-80** · open · P2 · L — **An edit builds the whole place's voxels again** (main.js `load(scene, false)`:
+  createSimulation, 0.2–1.2 s in one frame on windowEntry, portCity, dunes, rescueTeam; GB): the surface is kept since GB,
+  but placing a group or an object that adds no voxels need not rebuild them at all (the group's members added to the
+  world as it is; an object voxelized into the world in place, as models/terrainRebuild.js does for a terrain's brush).
+- **ENG-81** · open · P1 · M — **Frames of 3–9 s after a group is placed**: the figures' garments draped on the main thread
+  (a CPU profile of a group placed in windowEntry: 16.6 s of 20 in sim/clothDrape.js, drapeGarment, bodyDistance; GB):
+  the view stands still meanwhile. Drape in a worker, or keep the drapes by design and body across rebuilds (ENG-12).
+- **ENG-82** · open · P3 · S — **An object deleted re-rolls the objects after it**: each own object is still seeded by its
+  index in the scene (models/voxelizer.js placeObject; the generated vegetation is by its place among it since GB), so
+  deleting one gives the rocks, crowns and walls after it another shape and the surface meshes them again.
 
 ## Seamless areas and streaming
 

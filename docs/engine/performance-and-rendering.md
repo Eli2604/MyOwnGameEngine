@@ -268,9 +268,20 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
   density's own surface (up to 1.25 voxels: what is left of a terrace is the slope; see *The
   polish*, below). A chunk is meshed again only when the occupancy hash of its
   voxels changes (burnt away, broken, built), nearest the camera first, within the quality's ms
-  a frame; the cubes are drawn until the whole surface has been meshed once. Eight chunks are one
-  draw call (a 32³ batch). Far chunks (beyond the quality's `lodNear`) are meshed at 2-voxel
-  samples, overlapping their neighbours by one coarse sample so no crack shows.
+  a frame; the cubes are drawn until the whole surface has been meshed once (not after an edit:
+  below). Eight chunks are one draw call (a 32³ batch). Far chunks (beyond the quality's `lodNear`)
+  are meshed at 2-voxel samples, overlapping their neighbours by one coarse sample so no crack shows.
+- **An edit keeps the surface** (PLAN3 GB): an edit in the editor (an object or a group placed, undo
+  and redo, the assistant's apply, a terrain change that builds the scene again) builds the place's
+  world again (main.js `load(scene, false)`, which marks the new world `rebuildOf` the old one).
+  render/worldSurface.js `carry` keeps the old world's chunks and batches, drawn as they are, and
+  compares the two worlds' voxels (`changedColumns`: material, hidden flag, colour, finish, four
+  bytes at a time, and the crowns' cover; the dunes' 20 M voxels in tens of ms): only the chunks
+  within chunkHash's margin of a changed column are meshed again (`markChunks`), nearest the camera
+  first, each batch's old mesh drawn till all its chunks are back; every batch is shaded again from
+  the new world and the chunk hashes swept after as a check. `ready` stays: no voxel cubes after an
+  edit. A world of another size, or one without `rebuildOf` (a scene opened, a place crossed into),
+  is meshed anew as before.
 - **The simulation on it**: per vertex, from the voxels round it (render/voxels.js shadeVoxel):
   a colour multiplier of the texture (scorching, soot, wet, foam, paint against the material's
   own colour), char (the char texture blended over it), wetness (a sheen, water in the hollows

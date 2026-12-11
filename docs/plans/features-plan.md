@@ -284,13 +284,15 @@ Counts: 53 items — 52 open, 1 in progress; P1 4, P2 13, P3 36.
 From the browser checks (the last, 2026-12-10, [FP](PLAN3.md#phase-fp--the-backlog-verified); captures in
 %TEMP%\claude\backlogVerify-work\shots). Look-only bugs are in the [AAA plan's backlog](AAA-plan.md#8-backlog-absorbed-from-the-todo).
 
-- **FEAT-45** · open · P1 · M — **A scene with people rebuilt by an edit draws its voxel cubes for 10–30 s**: placing a
+- **FEAT-45** · done ([GB](PLAN3.md)) · P1 · M — **A scene with people rebuilt by an edit draws its voxel cubes for 10–30 s**: placing a
   group in `dunes` (Groups › Place, or any edit that rebuilds the world while figures load) showed the beach as stepped
   terraces (`C-grp-placed.png`, `J-dunes-group-edit.png`): the world surface meshes the whole new world again (569
   chunks on 2 mesh workers, `ready` false) in the frame's budget beside the figures' loading, and the cubes stand in
   till then (a plain rebuild without people: whole in a few seconds). Keep the last world's chunk meshes where a
   chunk's voxels hash the same (render/worldSurface.js `chunkHash`), or mesh a rebuilt world as at a load. (The same
-  shows in the MCP test drive's screenshots before `wait { ready }`.)
+  shows in the MCP test drive's screenshots before `wait { ready }`.) Done (GB): a place built again by an edit keeps its surface's meshes where its voxels are the same
+  (render/worldSurface.js `carry`), no cubes; the forests no longer re-rolled by an object placed (voxelizer.js `seedAt`). Left: ENG-80,
+  ENG-81, ENG-82.
 - **FEAT-46** · open · P2 · M — **A harbour's water is the open sea's**: in the harbour village the walk's start
   (`tavernInside`'s, 1 m from the quay's edge, 0.6 m over the water) is in the overtopping waves' surge ("A wave breaks
   over you!" on the street): the waves are the weather's open-sea spectrum everywhere, with no shelter behind a

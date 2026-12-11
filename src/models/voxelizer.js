@@ -253,6 +253,10 @@ export function expandVegetation(objects = [], h = 0.25) {
     }
   }
   void h;
+  // (each its own seed by its place among them, seedAt, not by its index after the scene's objects: by that
+  // index, an object placed or removed re-rolled every tree and shrub of the forests, their shapes and
+  // colours, and the whole world surface was meshed again for a group placed: PLAN3 GB)
+  extra.forEach((o, k) => (o.seedAt = k));
   return extra.length ? [...objects, ...extra] : objects;
 }
 
@@ -346,7 +350,9 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
   if (!model) throw new Error(`Unknown model type '${obj.type}'`);
   const params = resolveParams(model, obj.params);
   const h = world.h;
-  let seed = (params.seed ?? 1) * 7919 + ownerIndex * 104729 + 17;
+  // (generated vegetation: by its place among it, expandVegetation's seedAt, so that it stays as it was when an object is added)
+  const seedIx = obj.seedAt != null ? 50000 + obj.seedAt : ownerIndex;
+  let seed = (params.seed ?? 1) * 7919 + seedIx * 104729 + 17;
   const rng = () => {
     seed = (seed * 1664525 + 1013904223) >>> 0;
     return seed / 4294967296;
@@ -722,7 +728,7 @@ export function placeObject(world, obj, ownerIndex = -1, opts = {}) {
     // (a finish over one material only: given, the others in its box are left as they are)
     const finishOnly = mode === 'finish' && p.material ? materialId(p.material) : null;
     const fill = p.fill ?? 1;
-    const salt = Math.floor((p.seed ?? 0) * 1000) + ownerIndex * 31;
+    const salt = Math.floor((p.seed ?? 0) * 1000) + seedIx * 31; // (a crown's leaves, fill < 1)
     const group = p.group ? ++world.groupCounter : 0; // one rigid panel per primitive
     const pipe = p.gasPipe ? { voxels: [], power: p.gasPipe.power ?? 150000, jetHeight: p.gasPipe.jetHeight ?? 1, dir: dirToWorld(p.gasPipe.dir), failTemp: p.gasPipe.failTemp ?? 450, owner: ownerIndex } : null;
     if (pipe) world.gasPipes.push(pipe);
