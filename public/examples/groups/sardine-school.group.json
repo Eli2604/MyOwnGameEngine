@@ -1,0 +1,65 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "group",
+ "name": "Sardine school",
+ "groups": [
+  {
+   "id": "preset-sardines",
+   "name": "Sardine school",
+   "kind": "school",
+   "notes": "Sixty sardines turning as one.",
+   "side": "neutral",
+   "unit": "Alpha",
+   "members": [
+    {
+     "species": "sardine",
+     "count": 60
+    }
+   ],
+   "formation": {
+    "shape": "cloud",
+    "spacing": 0.3,
+    "facing": 0
+   },
+   "behaviour": {
+    "mode": "flock",
+    "tactics": null,
+    "route": [],
+    "order": "loop",
+    "vehicle": "none",
+    "threat": [
+     0,
+     -20
+    ],
+    "flock": {
+     "separation": 1.4,
+     "alignment": 1.5,
+     "cohesion": 1.1,
+     "wander": 0.5,
+     "speed": 0.8
+    },
+    "graze": {
+     "moveOn": 25,
+     "speed": 0.35
+    },
+    "follow": false,
+    "flee": {
+     "on": true,
+     "at": 6,
+     "to": 15
+    },
+    "drill": {
+     "order": "form",
+     "then": "advance",
+     "after": 3,
+     "skill": null
+    }
+   },
+   "home": {
+    "shape": "radius",
+    "r": 15
+   }
+  }
+ ]
+}

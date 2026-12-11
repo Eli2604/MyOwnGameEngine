@@ -1,0 +1,1251 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "group",
+ "name": "Fire team",
+ "groups": [
+  {
+   "id": "preset-fireteam",
+   "name": "Fire team",
+   "kind": "squad",
+   "notes": "An officer, two riflemen and a medic in a wedge: suppress and flank, break contact, the room breach.",
+   "side": "enemy",
+   "unit": "Alpha",
+   "members": [
+    {
+     "agent": "Officer",
+     "count": 1
+    },
+    {
+     "agent": "Foot soldier",
+     "count": 2
+    },
+    {
+     "agent": "Medic",
+     "count": 1
+    }
+   ],
+   "formation": {
+    "shape": "wedge",
+    "spacing": 3,
+    "facing": 0
+   },
+   "behaviour": {
+    "mode": "tactics",
+    "tactics": [
+     "defend",
+     "withdraw",
+     "suppressFlank",
+     "retreat",
+     "word",
+     "breach",
+     "handSignals",
+     "radioDiscipline"
+    ],
+    "route": [],
+    "order": "loop",
+    "vehicle": "none",
+    "threat": [
+     0,
+     -25
+    ],
+    "flock": {
+     "separation": 1.5,
+     "alignment": 1,
+     "cohesion": 1,
+     "wander": 0.6,
+     "speed": 8
+    },
+    "graze": {
+     "moveOn": 25,
+     "speed": 0.35
+    },
+    "follow": false,
+    "flee": {
+     "on": false,
+     "at": 18,
+     "to": 45
+    },
+    "drill": {
+     "order": "form",
+     "then": "advance",
+     "after": 3,
+     "skill": null
+    }
+   },
+   "home": {
+    "shape": "radius",
+    "r": 30
+   }
+  }
+ ],
+ "deps": {
+  "agents": [
+   {
+    "name": "Officer",
+    "kind": "human",
+    "notes": "A pistol, the radio, no pack: he leads.",
+    "nodeClips": null,
+    "archetype": "soldier",
+    "role": "leader",
+    "skill": "veteran",
+    "rank": "CPT",
+    "kit": {
+     "primary": "pistol",
+     "sidearm": "none",
+     "pack": "none",
+     "helmet": false,
+     "armour": "soft",
+     "radio": "handheld",
+     "frag": 0
+    },
+    "skills": [
+     "firearms",
+     "grenades",
+     "knife",
+     "radio",
+     "peek",
+     "flashbang",
+     "gasGrenade",
+     "medic",
+     "stoneThrow",
+     "rope",
+     "breach",
+     "c4",
+     "mirrorPeek",
+     "sneak",
+     "camouflage",
+     "shadow",
+     "swim",
+     "dive",
+     "ditchGear",
+     "jump",
+     "drop",
+     "dropRoll",
+     "longJump",
+     "vault",
+     "roll",
+     "mantle",
+     "speedVault",
+     "slide",
+     "climbJump",
+     "rockClimb",
+     "crimping",
+     "ticTac",
+     "catLeap",
+     "armour",
+     "mask",
+     "nvg",
+     "headcam",
+     "heavyArmour",
+     "bicycle",
+     "car",
+     "horse",
+     "motorcycle",
+     "offroad",
+     "stunt",
+     "shootWhileRiding"
+    ],
+    "looks": {
+     "outfit": "#3d4630",
+     "outfitAmount": 0.65,
+     "garment": "none",
+     "garmentColour": "#d9d4c4",
+     "skin": "medium",
+     "hair": "short",
+     "hairColour": "#8a8a86",
+     "beard": "clean",
+     "age": 0.75,
+     "tattoos": false,
+     "chains": false,
+     "ropes": false,
+     "groom": {
+      "v": 1,
+      "regions": {
+       "scalp": {
+        "len": 0.018,
+        "lie": 0.85
+       }
+      }
+     },
+     "cloth": {
+      "v": 1,
+      "g": [
+       {
+        "t": "trousers",
+        "mat": "wool",
+        "col": "#3d4630",
+        "s": [
+         [
+          0,
+          1,
+          1,
+          4
+         ],
+         [
+          0,
+          3,
+          1,
+          2
+         ],
+         [
+          2,
+          3,
+          3,
+          0
+         ],
+         [
+          2,
+          1,
+          3,
+          2
+         ],
+         [
+          0,
+          4,
+          2,
+          0
+         ],
+         [
+          1,
+          1,
+          3,
+          3
+         ]
+        ]
+       },
+       {
+        "t": "shirt",
+        "col": "#c8c2a8",
+        "s": [
+         [
+          0,
+          1,
+          1,
+          6
+         ],
+         [
+          0,
+          7,
+          1,
+          0
+         ],
+         [
+          0,
+          3,
+          1,
+          4
+         ],
+         [
+          0,
+          5,
+          1,
+          2
+         ],
+         [
+          2,
+          0,
+          0,
+          2
+         ],
+         [
+          2,
+          1,
+          1,
+          5
+         ],
+         [
+          2,
+          4,
+          2,
+          2
+         ],
+         [
+          3,
+          0,
+          0,
+          6
+         ],
+         [
+          3,
+          1,
+          1,
+          1
+         ],
+         [
+          3,
+          4,
+          3,
+          2
+         ],
+         [
+          4,
+          0,
+          2,
+          3
+         ],
+         [
+          4,
+          3,
+          4,
+          1
+         ],
+         [
+          5,
+          0,
+          3,
+          3
+         ],
+         [
+          5,
+          3,
+          5,
+          1
+         ],
+         [
+          6,
+          2,
+          0,
+          0
+         ],
+         [
+          7,
+          2,
+          1,
+          7
+         ],
+         [
+          6,
+          1,
+          7,
+          3
+         ],
+         [
+          6,
+          3,
+          7,
+          1
+         ]
+        ]
+       },
+       {
+        "t": "jacket",
+        "col": "#3d4630",
+        "s": [
+         [
+          0,
+          1,
+          1,
+          6
+         ],
+         [
+          0,
+          7,
+          1,
+          0
+         ],
+         [
+          0,
+          3,
+          1,
+          4
+         ],
+         [
+          0,
+          5,
+          1,
+          2
+         ],
+         [
+          2,
+          0,
+          0,
+          2
+         ],
+         [
+          2,
+          1,
+          1,
+          5
+         ],
+         [
+          2,
+          4,
+          2,
+          2
+         ],
+         [
+          3,
+          0,
+          0,
+          6
+         ],
+         [
+          3,
+          1,
+          1,
+          1
+         ],
+         [
+          3,
+          4,
+          3,
+          2
+         ],
+         [
+          4,
+          2,
+          0,
+          0
+         ],
+         [
+          5,
+          2,
+          1,
+          7
+         ],
+         [
+          4,
+          1,
+          5,
+          3
+         ],
+         [
+          4,
+          3,
+          5,
+          1
+         ]
+        ]
+       },
+       {
+        "t": "boots",
+        "col": "#1a1612",
+        "h": 0.3
+       }
+      ]
+     }
+    },
+    "body": {
+     "preset": "tallLean",
+     "head": 1.02,
+     "neck": 1.1,
+     "neckW": 0.9,
+     "chest": 1.08,
+     "waist": 1.12,
+     "torsoW": 0.92,
+     "shoulders": 0.98,
+     "hips": 0.94,
+     "upperArm": 1.1,
+     "upperArmW": 0.84,
+     "foreArm": 1.1,
+     "foreArmW": 0.86,
+     "hand": 1.08,
+     "thigh": 1.12,
+     "thighW": 0.85,
+     "shin": 1.13,
+     "shinW": 0.86,
+     "foot": 1.08,
+     "layers": {
+      "muscle": {
+       "neck": {
+        "v": -0.55,
+        "d": 0.1
+       },
+       "deltoids": {
+        "v": -0.55,
+        "d": 0.1
+       },
+       "chest": {
+        "v": -0.7,
+        "d": 0
+       },
+       "biceps": {
+        "v": -0.55,
+        "d": 0.1
+       },
+       "triceps": {
+        "v": -0.55,
+        "d": 0.1
+       },
+       "forearms": {
+        "v": -0.55,
+        "d": 0.1
+       },
+       "lats": {
+        "v": -0.55,
+        "d": 0.1
+       },
+       "abs": {
+        "v": -0.55,
+        "d": 0.1
+       },
+       "glutes": {
+        "v": -0.55,
+        "d": 0.1
+       },
+       "quads": {
+        "v": -0.55,
+        "d": 0.1
+       },
+       "hamstrings": {
+        "v": -0.55,
+        "d": 0.1
+       },
+       "calves": {
+        "v": -0.55,
+        "d": 0.1
+       }
+      },
+      "fat": {
+       "total": 0.22,
+       "belly": 1.4,
+       "hips": 1,
+       "buttocks": 1,
+       "thighs": 1,
+       "chest": 1.3,
+       "arms": 1.2,
+       "face": 1
+      },
+      "skin": {
+       "veins": 0.5,
+       "tendons": null,
+       "age": 0.9,
+       "scars": []
+      }
+     }
+    },
+    "dog": null,
+    "animal": null,
+    "vehicle": null,
+    "anim": null,
+    "sculpt": null,
+    "voice": null
+   },
+   {
+    "name": "Foot soldier",
+    "kind": "human",
+    "notes": "The line infantryman: rifle, helmet, plate carrier.",
+    "nodeClips": null,
+    "archetype": "soldier",
+    "role": "rifleman",
+    "skill": "regular",
+    "rank": "PVT",
+    "kit": {
+     "primary": "rifle",
+     "helmet": true,
+     "armour": "plates",
+     "pack": "assault",
+     "sidearm": "none"
+    },
+    "skills": [
+     "firearms",
+     "grenades",
+     "knife",
+     "radio",
+     "peek",
+     "flashbang",
+     "gasGrenade",
+     "medic",
+     "stoneThrow",
+     "sneak",
+     "camouflage",
+     "swim",
+     "dive",
+     "ditchGear",
+     "jump",
+     "drop",
+     "dropRoll",
+     "vault",
+     "roll",
+     "mantle",
+     "speedVault",
+     "slide",
+     "armour",
+     "mask",
+     "nvg",
+     "headcam",
+     "bicycle",
+     "car",
+     "horse",
+     "motorcycle",
+     "offroad"
+    ],
+    "looks": {
+     "outfit": "#5b6347",
+     "outfitAmount": 0,
+     "garment": "none",
+     "garmentColour": "#d9d4c4",
+     "skin": "medium",
+     "hair": "short",
+     "hairColour": "#3a2a1c",
+     "beard": "stubble",
+     "age": 0.25,
+     "tattoos": false,
+     "chains": false,
+     "ropes": false,
+     "groom": {
+      "v": 1,
+      "regions": {
+       "scalp": {
+        "len": 0.012
+       }
+      }
+     },
+     "cloth": {
+      "v": 1,
+      "g": [
+       {
+        "t": "cargo",
+        "s": [
+         [
+          0,
+          1,
+          1,
+          4
+         ],
+         [
+          0,
+          3,
+          1,
+          2
+         ],
+         [
+          2,
+          3,
+          3,
+          0
+         ],
+         [
+          2,
+          1,
+          3,
+          2
+         ],
+         [
+          0,
+          4,
+          2,
+          0
+         ],
+         [
+          1,
+          1,
+          3,
+          3
+         ]
+        ]
+       },
+       {
+        "t": "smock",
+        "s": [
+         [
+          0,
+          1,
+          1,
+          6
+         ],
+         [
+          0,
+          7,
+          1,
+          0
+         ],
+         [
+          0,
+          3,
+          1,
+          4
+         ],
+         [
+          0,
+          5,
+          1,
+          2
+         ],
+         [
+          2,
+          0,
+          0,
+          2
+         ],
+         [
+          2,
+          1,
+          1,
+          5
+         ],
+         [
+          2,
+          4,
+          2,
+          2
+         ],
+         [
+          3,
+          0,
+          0,
+          6
+         ],
+         [
+          3,
+          1,
+          1,
+          1
+         ],
+         [
+          3,
+          4,
+          3,
+          2
+         ],
+         [
+          4,
+          0,
+          2,
+          3
+         ],
+         [
+          4,
+          3,
+          4,
+          1
+         ],
+         [
+          5,
+          0,
+          3,
+          3
+         ],
+         [
+          5,
+          3,
+          5,
+          1
+         ],
+         [
+          6,
+          2,
+          0,
+          0
+         ],
+         [
+          7,
+          2,
+          1,
+          7
+         ],
+         [
+          6,
+          1,
+          7,
+          3
+         ],
+         [
+          6,
+          3,
+          7,
+          1
+         ]
+        ]
+       },
+       {
+        "t": "boots"
+       },
+       {
+        "t": "gloves",
+        "col": "#3a3a30"
+       }
+      ]
+     }
+    },
+    "body": {
+     "preset": "average",
+     "head": 1,
+     "neck": 1,
+     "neckW": 1,
+     "chest": 1,
+     "waist": 1,
+     "torsoW": 1,
+     "shoulders": 1,
+     "hips": 1,
+     "upperArm": 1,
+     "upperArmW": 1,
+     "foreArm": 1,
+     "foreArmW": 1,
+     "hand": 1,
+     "thigh": 1,
+     "thighW": 1,
+     "shin": 1,
+     "shinW": 1,
+     "foot": 1,
+     "layers": {
+      "muscle": {
+       "neck": {
+        "v": 0.5,
+        "d": 0.65
+       },
+       "deltoids": {
+        "v": 0.6,
+        "d": 0.7
+       },
+       "chest": {
+        "v": 0.5,
+        "d": 0.65
+       },
+       "biceps": {
+        "v": 0.5,
+        "d": 0.65
+       },
+       "triceps": {
+        "v": 0.5,
+        "d": 0.65
+       },
+       "forearms": {
+        "v": 0.5,
+        "d": 0.65
+       },
+       "lats": {
+        "v": 0.6,
+        "d": 0.65
+       },
+       "abs": {
+        "v": 0.5,
+        "d": 0.65
+       },
+       "glutes": {
+        "v": 0.5,
+        "d": 0.65
+       },
+       "quads": {
+        "v": 0.5,
+        "d": 0.65
+       },
+       "hamstrings": {
+        "v": 0.5,
+        "d": 0.65
+       },
+       "calves": {
+        "v": 0.5,
+        "d": 0.65
+       }
+      },
+      "fat": {
+       "total": 0.11,
+       "belly": 1,
+       "hips": 1,
+       "buttocks": 1,
+       "thighs": 1,
+       "chest": 1,
+       "arms": 1,
+       "face": 1
+      },
+      "skin": {
+       "veins": null,
+       "tendons": null,
+       "age": null,
+       "scars": []
+      }
+     }
+    },
+    "dog": null,
+    "animal": null,
+    "vehicle": null,
+    "anim": null,
+    "sculpt": null,
+    "voice": null
+   },
+   {
+    "name": "Medic",
+    "kind": "human",
+    "notes": "A carbine and the medic's bag: first aid, carrying the wounded.",
+    "nodeClips": null,
+    "archetype": "soldier",
+    "role": "medic",
+    "skill": "regular",
+    "rank": "PVT",
+    "kit": {
+     "primary": "carbine",
+     "medkit": "bag",
+     "helmet": true,
+     "armour": "plates",
+     "smoke": 3
+    },
+    "skills": [
+     "firearms",
+     "grenades",
+     "knife",
+     "radio",
+     "sneak",
+     "swim",
+     "jump",
+     "drop",
+     "vault",
+     "roll",
+     "armour",
+     "mask",
+     "bicycle",
+     "car",
+     "horse",
+     "medic"
+    ],
+    "looks": {
+     "outfit": "#c8c8c0",
+     "outfitAmount": 0.15,
+     "garment": "none",
+     "garmentColour": "#d9d4c4",
+     "skin": "light",
+     "hair": "ponytail",
+     "hairColour": "#a0703a",
+     "beard": "clean",
+     "age": 0.2,
+     "tattoos": false,
+     "chains": false,
+     "ropes": false,
+     "groom": {
+      "v": 1,
+      "regions": {
+       "scalp": {
+        "len": 0.26,
+        "clump": 0.55
+       }
+      }
+     },
+     "cloth": {
+      "v": 1,
+      "g": [
+       {
+        "t": "cargo",
+        "s": [
+         [
+          0,
+          1,
+          1,
+          4
+         ],
+         [
+          0,
+          3,
+          1,
+          2
+         ],
+         [
+          2,
+          3,
+          3,
+          0
+         ],
+         [
+          2,
+          1,
+          3,
+          2
+         ],
+         [
+          0,
+          4,
+          2,
+          0
+         ],
+         [
+          1,
+          1,
+          3,
+          3
+         ]
+        ]
+       },
+       {
+        "t": "tshirt",
+        "col": "#7a7a6a",
+        "s": [
+         [
+          0,
+          1,
+          1,
+          6
+         ],
+         [
+          0,
+          7,
+          1,
+          0
+         ],
+         [
+          0,
+          3,
+          1,
+          4
+         ],
+         [
+          0,
+          5,
+          1,
+          2
+         ],
+         [
+          2,
+          0,
+          0,
+          2
+         ],
+         [
+          2,
+          1,
+          1,
+          5
+         ],
+         [
+          2,
+          4,
+          2,
+          2
+         ],
+         [
+          3,
+          0,
+          0,
+          6
+         ],
+         [
+          3,
+          1,
+          1,
+          1
+         ],
+         [
+          3,
+          4,
+          3,
+          2
+         ]
+        ]
+       },
+       {
+        "t": "smock",
+        "col": "#6a6e54",
+        "col2": "#3a3f2c",
+        "ease": 0.06,
+        "s": [
+         [
+          0,
+          1,
+          1,
+          6
+         ],
+         [
+          0,
+          7,
+          1,
+          0
+         ],
+         [
+          0,
+          3,
+          1,
+          4
+         ],
+         [
+          0,
+          5,
+          1,
+          2
+         ],
+         [
+          2,
+          0,
+          0,
+          2
+         ],
+         [
+          2,
+          1,
+          1,
+          5
+         ],
+         [
+          2,
+          4,
+          2,
+          2
+         ],
+         [
+          3,
+          0,
+          0,
+          6
+         ],
+         [
+          3,
+          1,
+          1,
+          1
+         ],
+         [
+          3,
+          4,
+          3,
+          2
+         ],
+         [
+          4,
+          0,
+          2,
+          3
+         ],
+         [
+          4,
+          3,
+          4,
+          1
+         ],
+         [
+          5,
+          0,
+          3,
+          3
+         ],
+         [
+          5,
+          3,
+          5,
+          1
+         ],
+         [
+          6,
+          2,
+          0,
+          0
+         ],
+         [
+          7,
+          2,
+          1,
+          7
+         ],
+         [
+          6,
+          1,
+          7,
+          3
+         ],
+         [
+          6,
+          3,
+          7,
+          1
+         ]
+        ]
+       },
+       {
+        "t": "boots"
+       },
+       {
+        "t": "gloves",
+        "n": "Nitrile gloves",
+        "mat": "nylon",
+        "col": "#5a7ab0",
+        "thick": 0.3
+       }
+      ]
+     }
+    },
+    "body": {
+     "preset": "woman",
+     "head": 0.95,
+     "neck": 1.02,
+     "neckW": 0.8,
+     "chest": 0.93,
+     "waist": 0.98,
+     "torsoW": 0.88,
+     "shoulders": 0.88,
+     "hips": 1.08,
+     "upperArm": 0.91,
+     "upperArmW": 0.82,
+     "foreArm": 0.9,
+     "foreArmW": 0.8,
+     "hand": 0.88,
+     "thigh": 0.93,
+     "thighW": 0.95,
+     "shin": 0.92,
+     "shinW": 0.88,
+     "foot": 0.88,
+     "layers": {
+      "muscle": {
+       "neck": {
+        "v": -0.6,
+        "d": 0.1
+       },
+       "deltoids": {
+        "v": -0.45,
+        "d": 0.2
+       },
+       "chest": {
+        "v": -0.35,
+        "d": 0.2
+       },
+       "biceps": {
+        "v": -0.35,
+        "d": 0.2
+       },
+       "triceps": {
+        "v": -0.35,
+        "d": 0.2
+       },
+       "forearms": {
+        "v": -0.35,
+        "d": 0.2
+       },
+       "lats": {
+        "v": -0.5,
+        "d": 0.2
+       },
+       "abs": {
+        "v": -0.35,
+        "d": 0.2
+       },
+       "glutes": {
+        "v": -0.35,
+        "d": 0.2
+       },
+       "quads": {
+        "v": -0.35,
+        "d": 0.2
+       },
+       "hamstrings": {
+        "v": -0.35,
+        "d": 0.2
+       },
+       "calves": {
+        "v": -0.35,
+        "d": 0.2
+       }
+      },
+      "fat": {
+       "total": 0.26,
+       "belly": 0.75,
+       "hips": 1.6,
+       "buttocks": 1.6,
+       "thighs": 1.6,
+       "chest": 3,
+       "arms": 1.15,
+       "face": 1
+      },
+      "skin": {
+       "veins": 0.1,
+       "tendons": 0.2,
+       "age": null,
+       "scars": []
+      }
+     }
+    },
+    "dog": null,
+    "animal": null,
+    "vehicle": null,
+    "anim": null,
+    "sculpt": null,
+    "voice": null
+   }
+  ]
+ }
+}

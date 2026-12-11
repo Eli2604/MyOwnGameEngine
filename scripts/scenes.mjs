@@ -10,8 +10,12 @@
  *                                             now a place of a world (a variant file of its base: the
  *                                             base's project referenced, not copied), and
  *                                             public/examples/index.json
- *   node scripts/scenes.mjs check             each project the same as its scene in code (exit 1 if not:
- *                                             run export again after changing a scene in code)
+ *                                             and the library files' examples (PLAN3 FW: editor/
+ *                                             libraryExamples.js): public/examples/agents/, groups/,
+ *                                             objects/, stories/ (each a .<kind>.json, its .svg, index.json)
+ *   node scripts/scenes.mjs check             each project the same as its scene in code, each library
+ *                                             example the same as the code's (exit 1 if not: run export
+ *                                             again after changing a scene, a preset, a story in code)
  *   node scripts/scenes.mjs bake [id …] [--all-places] [--voxel=1]
  *                                             bake them (sim/bake.js): public/examples/<id>/<id>.bake
  *                                             beside the file (not kept in git: made for a build or a
@@ -160,6 +164,13 @@ export async function exampleProjects() {
   return { projects, index };
 }
 
+/** The library files' examples (PLAN3 FW: editor/libraryExamples.js): { [kind]: { dir, files, index } }. */
+export async function libraryExamples() {
+  const { itemExamples } = await imp('src/editor/libraryExamples.js');
+  return itemExamples();
+}
+const KIND_DIRS = ['agents', 'groups', 'objects', 'stories'];
+
 async function exportAll(ids) {
   const { projects, index } = await exampleProjects();
   let n = 0;
@@ -171,6 +182,13 @@ async function exportAll(ids) {
   }
   await writeFile(join(DIR, 'index.json'), index);
   console.log(`${n} example projects written to public/examples/ (${projects.length} in the index)`);
+  if (ids.length) return;
+  for (const [kind, K] of Object.entries(await libraryExamples())) {
+    await mkdir(join(DIR, K.dir), { recursive: true });
+    for (const [name, text] of K.files) await writeFile(join(DIR, K.dir, name), text);
+    await writeFile(join(DIR, K.dir, 'index.json'), K.index);
+    console.log(`${K.files.size / 2} ${kind} examples written to public/examples/${K.dir}/`);
+  }
 }
 
 /** Does a file on disk say the same as the code's? (JSON compared as data, the rest as text.) */
@@ -189,14 +207,26 @@ export async function examplesDiffer() {
   }
   const disk = await readFile(join(DIR, 'index.json'), 'utf8').catch(() => null);
   if (disk === null || !same(disk, index, 'index.json')) out.push('differs from the code: index.json');
-  for (const d of await readdir(DIR, { withFileTypes: true })) if (d.isDirectory() && !projects.some((p) => p.id === d.name)) out.push(`not an example any more: ${d.name}/ (remove it)`);
-  return { out, n: projects.length };
+  for (const d of await readdir(DIR, { withFileTypes: true })) if (d.isDirectory() && !projects.some((p) => p.id === d.name) && !KIND_DIRS.includes(d.name)) out.push(`not an example any more: ${d.name}/ (remove it)`);
+  // the library files' examples (PLAN3 FW)
+  let items = 0;
+  for (const K of Object.values(await libraryExamples())) {
+    const files = new Map([...K.files, ['index.json', K.index]]);
+    for (const [name, text] of files) {
+      const disk = await readFile(join(DIR, K.dir, name), 'utf8').catch(() => null);
+      if (disk === null) out.push(`missing: ${K.dir}/${name}`);
+      else if (!same(disk, text, name)) out.push(`differs from the code: ${K.dir}/${name}`);
+    }
+    for (const f of await readdir(join(DIR, K.dir)).catch(() => [])) if (!files.has(f)) out.push(`not an example any more: ${K.dir}/${f} (remove it)`);
+    items += K.files.size / 2;
+  }
+  return { out, n: projects.length, items };
 }
 
 async function check() {
-  const { out, n } = await examplesDiffer();
+  const { out, n, items } = await examplesDiffer();
   for (const l of out) console.log(l);
-  console.log(out.length ? `${out.length} differ: node scripts/scenes.mjs export` : `all ${n} example projects match the code`);
+  console.log(out.length ? `${out.length} differ: node scripts/scenes.mjs export` : `all ${n} example projects and ${items} library examples match the code`);
   process.exitCode = out.length ? 1 : 0;
 }
 

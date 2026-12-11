@@ -1,0 +1,65 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "group",
+ "name": "Gorilla troop",
+ "groups": [
+  {
+   "id": "preset-apes",
+   "name": "Gorilla troop",
+   "kind": "troop",
+   "notes": "A silverback, his females and the young, feeding and following him.",
+   "side": "neutral",
+   "unit": "Alpha",
+   "members": [
+    {
+     "species": "gorilla",
+     "count": 7
+    }
+   ],
+   "formation": {
+    "shape": "herd",
+    "spacing": 2.5,
+    "facing": 0
+   },
+   "behaviour": {
+    "mode": "follow",
+    "tactics": null,
+    "route": [],
+    "order": "loop",
+    "vehicle": "none",
+    "threat": [
+     0,
+     -20
+    ],
+    "flock": {
+     "separation": 1.5,
+     "alignment": 1,
+     "cohesion": 1,
+     "wander": 0.6,
+     "speed": 8
+    },
+    "graze": {
+     "moveOn": 40,
+     "speed": 0.3
+    },
+    "follow": true,
+    "flee": {
+     "on": true,
+     "at": 18,
+     "to": 45
+    },
+    "drill": {
+     "order": "form",
+     "then": "advance",
+     "after": 3,
+     "skill": null
+    }
+   },
+   "home": {
+    "shape": "radius",
+    "r": 20
+   }
+  }
+ ]
+}

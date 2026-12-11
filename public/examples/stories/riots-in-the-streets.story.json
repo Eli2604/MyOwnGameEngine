@@ -1,0 +1,467 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "story",
+ "name": "Riots in the streets",
+ "stories": [
+  {
+   "id": "example-riot",
+   "name": "Riots in the streets",
+   "nodes": [
+    {
+     "id": "riot.n1",
+     "kind": "start",
+     "label": "Start",
+     "x": 80,
+     "y": 200
+    },
+    {
+     "id": "riot.n2",
+     "kind": "scene",
+     "label": "The avenue",
+     "x": 280,
+     "y": 260,
+     "scene": "portCity",
+     "place": "city",
+     "text": "Shouting up the avenue: a crowd is gathering. People hurry indoors, shutters come down. (Walk up to someone, E to talk: a rioter, the police, the shopkeeper at his door.)"
+    },
+    {
+     "id": "riot.n3",
+     "kind": "moment",
+     "label": "The riot",
+     "x": 480,
+     "y": 260,
+     "text": "The crowd fills the avenue, chanting. Somewhere glass breaks."
+    },
+    {
+     "id": "riot.n4",
+     "kind": "moment",
+     "label": "With the crowd",
+     "x": 700,
+     "y": 60,
+     "text": "You are one of them now. The vans are coming."
+    },
+    {
+     "id": "riot.n5",
+     "kind": "moment",
+     "label": "Behind the shields",
+     "x": 700,
+     "y": 200,
+     "text": "Behind the line of shields. The stones start to fly."
+    },
+    {
+     "id": "riot.n6",
+     "kind": "talk",
+     "label": "The shopkeeper",
+     "x": 700,
+     "y": 340,
+     "text": "At the shopkeeper’s door. Stay close to it.",
+     "with": "shopkeeper",
+     "conversation": "riot.shop"
+    },
+    {
+     "id": "riot.n7",
+     "kind": "moment",
+     "label": "Slipping away",
+     "x": 700,
+     "y": 480,
+     "text": "Away from the avenue, the noise behind you."
+    },
+    {
+     "id": "riot.n8",
+     "kind": "moment",
+     "label": "Face to face with the line",
+     "x": 920,
+     "y": 60,
+     "text": "The riot police are here: a wall of shields across the avenue."
+    },
+    {
+     "id": "riot.n9",
+     "kind": "ending",
+     "label": "A night in the cells",
+     "x": 1140,
+     "y": 20,
+     "text": "Cuffed and in the back of a van. A night in the cells."
+    },
+    {
+     "id": "riot.n10",
+     "kind": "ending",
+     "label": "Got away with it",
+     "x": 1140,
+     "y": 110,
+     "text": "The crowd melts away and you with it. Nobody saw your face."
+    },
+    {
+     "id": "riot.n11",
+     "kind": "ending",
+     "label": "Order restored",
+     "x": 1140,
+     "y": 200,
+     "text": "The avenue is quiet again. The officer nods to you: thanks."
+    },
+    {
+     "id": "riot.n12",
+     "kind": "ending",
+     "label": "The shop still stands",
+     "x": 1140,
+     "y": 300,
+     "text": "The crowd passed by. Mr Haddad sweeps the glass from his neighbours’ doorsteps; his own window is whole."
+    },
+    {
+     "id": "riot.n13",
+     "kind": "ending",
+     "label": "Looted anyway",
+     "x": 1140,
+     "y": 390,
+     "text": "They came through anyway. The shelves are bare."
+    },
+    {
+     "id": "riot.n14",
+     "kind": "ending",
+     "label": "Out of it",
+     "x": 1140,
+     "y": 480,
+     "text": "You are well out of it. The sirens fade behind you."
+    }
+   ],
+   "edges": [
+    {
+     "id": "riot.e1",
+     "from": "riot.n1",
+     "to": "riot.n2",
+     "label": "Into the city",
+     "when": {},
+     "action": {
+      "load": "portCity",
+      "place": "city",
+      "riot": {
+       "size": 60
+      },
+      "message": "The city: something is happening on the avenue."
+     }
+    },
+    {
+     "id": "riot.e2",
+     "from": "riot.n2",
+     "to": "riot.n3",
+     "label": "The riot breaks out",
+     "when": {
+      "event": "riotStarted"
+     }
+    },
+    {
+     "id": "riot.e3",
+     "from": "riot.n3",
+     "to": "riot.n4",
+     "label": "Joined the rioters",
+     "when": {
+      "flag": "joinedRiot"
+     }
+    },
+    {
+     "id": "riot.e4",
+     "from": "riot.n3",
+     "to": "riot.n5",
+     "label": "Helping the police",
+     "when": {
+      "flag": "helpedPolice"
+     }
+    },
+    {
+     "id": "riot.e5",
+     "from": "riot.n3",
+     "to": "riot.n6",
+     "label": "Stood by the shopkeeper",
+     "when": {
+      "flag": "guardShop"
+     }
+    },
+    {
+     "id": "riot.e6",
+     "from": "riot.n3",
+     "to": "riot.n7",
+     "label": "Slipped away",
+     "when": {
+      "any": [
+       {
+        "reach": "highway"
+       },
+       {
+        "reach": "harbour"
+       },
+       {
+        "said": "r.leave"
+       },
+       {
+        "said": "r.no"
+       },
+       {
+        "said": "r.no2"
+       }
+      ]
+     }
+    },
+    {
+     "id": "riot.e7",
+     "from": "riot.n4",
+     "to": "riot.n9",
+     "label": "Arrested",
+     "when": {
+      "event": "arrest",
+      "match": {
+       "suspect": "player"
+      }
+     }
+    },
+    {
+     "id": "riot.e8",
+     "from": "riot.n4",
+     "to": "riot.n8",
+     "label": "The police line",
+     "when": {
+      "event": "policeLine"
+     }
+    },
+    {
+     "id": "riot.e9",
+     "from": "riot.n4",
+     "to": "riot.n10",
+     "label": "The crowd breaks up",
+     "when": {
+      "event": "riotDispersed"
+     }
+    },
+    {
+     "id": "riot.e10",
+     "from": "riot.n8",
+     "to": "riot.n9",
+     "label": "Snatched from the crowd",
+     "when": {
+      "event": "arrest",
+      "match": {
+       "suspect": "player"
+      }
+     }
+    },
+    {
+     "id": "riot.e11",
+     "from": "riot.n8",
+     "to": "riot.n10",
+     "label": "The crowd breaks up",
+     "when": {
+      "event": "riotDispersed"
+     }
+    },
+    {
+     "id": "riot.e12",
+     "from": "riot.n5",
+     "to": "riot.n11",
+     "label": "The riot dispersed",
+     "when": {
+      "event": "riotDispersed"
+     }
+    },
+    {
+     "id": "riot.e13",
+     "from": "riot.n6",
+     "to": "riot.n13",
+     "label": "The shop looted",
+     "when": {
+      "event": "shopLooted",
+      "match": {
+       "keeper": true
+      }
+     }
+    },
+    {
+     "id": "riot.e14",
+     "from": "riot.n6",
+     "to": "riot.n12",
+     "label": "The riot passed",
+     "when": {
+      "event": "riotDispersed"
+     }
+    },
+    {
+     "id": "riot.e15",
+     "from": "riot.n6",
+     "to": "riot.n7",
+     "label": "Left him to it",
+     "when": {
+      "said": "r.sorry"
+     }
+    },
+    {
+     "id": "riot.e16",
+     "from": "riot.n7",
+     "to": "riot.n14",
+     "label": "Well away",
+     "when": {
+      "time": 20
+     }
+    }
+   ],
+   "conversations": [
+    {
+     "id": "riot.rioter",
+     "name": "A rioter",
+     "with": "rioter",
+     "place": "city",
+     "anytime": true,
+     "start": "rioter.hey",
+     "nodes": [
+      {
+       "id": "rioter.hey",
+       "who": "agent",
+       "text": "You with us or with them? They shut the factory, they raise the rents, and now they send the vans. Grab a stone.",
+       "replies": [
+        {
+         "id": "r.join",
+         "text": "I am with you.",
+         "to": "rioter.join",
+         "set": {
+          "flags": {
+           "joinedRiot": true
+          }
+         }
+        },
+        {
+         "id": "r.why",
+         "text": "Why smash up your own street?",
+         "to": "rioter.why"
+        },
+        {
+         "id": "r.no",
+         "text": "Not my fight.",
+         "to": "rioter.no"
+        }
+       ]
+      },
+      {
+       "id": "rioter.join",
+       "who": "agent",
+       "text": "That is the spirit. Stay with the crowd, keep your face covered, and do not get close to the shields.",
+       "replies": []
+      },
+      {
+       "id": "rioter.no",
+       "who": "agent",
+       "text": "Then get off the street before the gas comes.",
+       "replies": []
+      },
+      {
+       "id": "rioter.why",
+       "who": "agent",
+       "text": "Because nobody listens to a letter. They listen to this.",
+       "replies": [
+        {
+         "id": "r.join2",
+         "text": "Fair enough. Give me that stone.",
+         "to": "rioter.join",
+         "set": {
+          "flags": {
+           "joinedRiot": true
+          }
+         }
+        },
+        {
+         "id": "r.no2",
+         "text": "I will pass.",
+         "to": "rioter.no"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "id": "riot.officer",
+     "name": "A riot officer",
+     "with": "police",
+     "place": "city",
+     "anytime": true,
+     "start": "officer.back",
+     "nodes": [
+      {
+       "id": "officer.back",
+       "who": "agent",
+       "text": "Stay behind the line. This street is closed.",
+       "replies": [
+        {
+         "id": "r.help",
+         "text": "I live here. Let me help.",
+         "to": "officer.help",
+         "set": {
+          "flags": {
+           "helpedPolice": true
+          }
+         }
+        },
+        {
+         "id": "r.leave",
+         "text": "I am going.",
+         "to": "officer.off"
+        }
+       ]
+      },
+      {
+       "id": "officer.help",
+       "who": "agent",
+       "text": "You know this street? Good. If one of them comes at you, put him on the ground: we will cuff him.",
+       "replies": []
+      },
+      {
+       "id": "officer.off",
+       "who": "agent",
+       "text": "Then off you go. Not that way: down the side street.",
+       "replies": []
+      }
+     ]
+    },
+    {
+     "id": "riot.shop",
+     "name": "The shopkeeper",
+     "with": "shopkeeper",
+     "place": "city",
+     "anytime": true,
+     "start": "shop.please",
+     "nodes": [
+      {
+       "id": "shop.please",
+       "who": "agent",
+       "text": "Thirty years this shop. They have smashed the baker’s already. Please: if you stand here with me, they might pass us by.",
+       "replies": [
+        {
+         "id": "r.protect",
+         "text": "I will stand with you.",
+         "to": "shop.stay",
+         "set": {
+          "flags": {
+           "guardShop": true
+          }
+         }
+        },
+        {
+         "id": "r.sorry",
+         "text": "I cannot. I am sorry.",
+         "to": "shop.sorry"
+        }
+       ]
+      },
+      {
+       "id": "shop.stay",
+       "who": "agent",
+       "text": "Thank you. Stand by the door, where they can see you. They are not brave one by one.",
+       "replies": []
+      },
+      {
+       "id": "shop.sorry",
+       "who": "agent",
+       "text": "I understand. Go, quickly.",
+       "replies": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

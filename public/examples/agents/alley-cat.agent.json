@@ -1,0 +1,48 @@
+{
+ "format": "fireSim.item",
+ "version": 1,
+ "kind": "agent",
+ "name": "Alley cat",
+ "agents": [
+  {
+   "name": "Alley cat",
+   "kind": "animal",
+   "notes": "",
+   "nodeClips": null,
+   "archetype": "soldier",
+   "role": "rifleman",
+   "skill": "regular",
+   "rank": "PVT",
+   "kit": null,
+   "skills": null,
+   "looks": {
+    "outfit": "#5b6347",
+    "outfitAmount": 0,
+    "garment": "none",
+    "garmentColour": "#d9d4c4",
+    "skin": "medium",
+    "hair": "short",
+    "hairColour": "#3a2a1c",
+    "beard": "stubble",
+    "age": 0.3,
+    "tattoos": false,
+    "chains": false,
+    "ropes": false
+   },
+   "body": null,
+   "dog": null,
+   "animal": {
+    "size": 1,
+    "hunts": false,
+    "markings": "none",
+    "species": "cat",
+    "coat": "auto",
+    "groom": null
+   },
+   "vehicle": null,
+   "anim": null,
+   "sculpt": null,
+   "voice": null
+  }
+ ]
+}

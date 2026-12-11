@@ -1,0 +1,148 @@
+{
+ "format": "fireSim.itemExamples",
+ "version": 1,
+ "kind": "group",
+ "categories": [
+  "Squads, patrols and crews",
+  "Flocks, herds and packs",
+  "Schools and troops",
+  "The rescue team"
+ ],
+ "items": [
+  {
+   "id": "fire-team",
+   "title": "Fire team",
+   "category": "Squads, patrols and crews",
+   "thumbnail": "groups/fire-team.svg",
+   "file": "groups/fire-team.group.json",
+   "summary": "An officer, two riflemen and a medic in a wedge: suppress and flank, break contact, the room breach.",
+   "bytes": 18639
+  },
+  {
+   "id": "sniper-team",
+   "title": "Sniper team",
+   "category": "Squads, patrols and crews",
+   "thumbnail": "groups/sniper-team.svg",
+   "file": "groups/sniper-team.group.json",
+   "summary": "A sniper and his spotter, side by side: they hold, keep silent, slip away.",
+   "bytes": 7201
+  },
+  {
+   "id": "guard-patrol",
+   "title": "Guard patrol",
+   "category": "Squads, patrols and crews",
+   "thumbnail": "groups/guard-patrol.svg",
+   "file": "groups/guard-patrol.group.json",
+   "summary": "Three guards in file round a square, waiting and looking round at two posts.",
+   "bytes": 6435
+  },
+  {
+   "id": "jeep-crew",
+   "title": "Jeep crew",
+   "category": "Squads, patrols and crews",
+   "thumbnail": "groups/jeep-crew.svg",
+   "file": "groups/jeep-crew.group.json",
+   "summary": "A driver, a gunner and an officer with their jeep.",
+   "bytes": 12735
+  },
+  {
+   "id": "starlings",
+   "title": "Starlings",
+   "category": "Flocks, herds and packs",
+   "thumbnail": "groups/starlings.svg",
+   "file": "groups/starlings.group.json",
+   "summary": "A murmuration: forty starlings wheeling together, never touching.",
+   "bytes": 1063
+  },
+  {
+   "id": "red-deer-herd",
+   "title": "Red deer herd",
+   "category": "Flocks, herds and packs",
+   "thumbnail": "groups/red-deer-herd.svg",
+   "file": "groups/red-deer-herd.group.json",
+   "summary": "A stag and his hinds grazing, moving on now and then; they flee together.",
+   "bytes": 1061
+  },
+  {
+   "id": "sheep-and-dog",
+   "title": "Sheep and dog",
+   "category": "Flocks, herds and packs",
+   "thumbnail": "groups/sheep-and-dog.svg",
+   "file": "groups/sheep-and-dog.group.json",
+   "summary": "A flock of sheep close together, their dog at the edge.",
+   "bytes": 1105
+  },
+  {
+   "id": "wolf-pack",
+   "title": "Wolf pack",
+   "category": "Flocks, herds and packs",
+   "thumbnail": "groups/wolf-pack.svg",
+   "file": "groups/wolf-pack.group.json",
+   "summary": "Six wolves in file behind their leader.",
+   "bytes": 1028
+  },
+  {
+   "id": "sardine-school",
+   "title": "Sardine school",
+   "category": "Schools and troops",
+   "thumbnail": "groups/sardine-school.svg",
+   "file": "groups/sardine-school.group.json",
+   "summary": "Sixty sardines turning as one.",
+   "bytes": 1040
+  },
+  {
+   "id": "roman-cohort-testudo",
+   "title": "Roman cohort (testudo)",
+   "category": "Squads, patrols and crews",
+   "thumbnail": "groups/roman-cohort-testudo.svg",
+   "file": "groups/roman-cohort-testudo.group.json",
+   "summary": "Twenty-four legionaries in a testudo: shields locked in front, at the sides and overhead; they advance on the threat in step, open ranks to throw their pila, close and charge.",
+   "bytes": 6385
+  },
+  {
+   "id": "pike-square",
+   "title": "Pike square",
+   "category": "Squads, patrols and crews",
+   "thumbnail": "groups/pike-square.svg",
+   "file": "groups/pike-square.group.json",
+   "summary": "Pikemen in a square, the outer ranks’ points levelled on every side: horses refuse them.",
+   "bytes": 6253
+  },
+  {
+   "id": "horse-archers",
+   "title": "Horse archers",
+   "category": "Squads, patrols and crews",
+   "thumbnail": "groups/horse-archers.svg",
+   "file": "groups/horse-archers.group.json",
+   "summary": "Eight horse archers of the steppe riding their loop round the threat, each shooting as he passes.",
+   "bytes": 6118
+  },
+  {
+   "id": "gorilla-troop",
+   "title": "Gorilla troop",
+   "category": "Schools and troops",
+   "thumbnail": "groups/gorilla-troop.svg",
+   "file": "groups/gorilla-troop.group.json",
+   "summary": "A silverback, his females and the young, feeding and following him.",
+   "bytes": 1062
+  },
+  {
+   "id": "rescue-team",
+   "title": "Rescue team",
+   "category": "The rescue team",
+   "thumbnail": "groups/rescue-team.svg",
+   "file": "groups/rescue-team.group.json",
+   "summary": "Search and rescue: Lena leads, Kaya searches, Tom and Ravi carry, Ines on the radio.",
+   "bytes": 44591
+  },
+  {
+   "id": "casualty",
+   "title": "Casualty",
+   "category": "The rescue team",
+   "thumbnail": "groups/casualty.svg",
+   "file": "groups/casualty.group.json",
+   "summary": "The farmer, down in his hall.",
+   "bytes": 6110
+  }
+ ]
+}
