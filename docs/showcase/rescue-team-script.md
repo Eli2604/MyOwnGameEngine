@@ -84,3 +84,9 @@ Look: Warm grade, grain 0.12, vignette 0.35 (each shot's camera: depth of field 
 | 11 | 4.2 | Tom, Ines, Ravi, upper | Her team |
 | 12 | 22 | The place's movie: the search, first aid, out of the house | At work |
 | 13 | 3.6 | The last frame | Search and rescue at the farmhouse |
+
+## What the screenshots show
+
+docs/showcase/shots/: the land and the house (01-, 02-), her skeleton, muscle and bare skin on the Rig's stage (03-),
+her face and her garments (04-), Ravi (06-), the team at the farmhouse and the film's first shot (07-, 08-), a teaser
+frame (teaser-p05). Judged against photoreal: docs/TODO.md "The MCP test drive's look, against photoreal".
