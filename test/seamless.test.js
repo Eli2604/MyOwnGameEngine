@@ -291,3 +291,28 @@ test('a thing in flight carried over the border flies on in the area beyond, in 
   stepProjectiles({ world: b }, 0.05);
   assert.ok(g.p[0] > 0.5, 'and flies on there');
 });
+
+test('a surface shown again hashes its chunks against the voxels a share a frame, not all in one (PLAN3 FU)', async () => {
+  const THREE = await import('three');
+  const { WorldSurface } = await import('../src/render/worldSurface.js');
+  const w = new World({ size: [64, 8, 64], h: 1 });
+  for (let x = 0; x < 64; x++) for (let z = 0; z < 64; z++) w.setVoxel(w.idx(x, 0, z), MAT.concrete);
+  w.rebuildLists();
+  const s = new WorldSurface(new THREE.Group());
+  s.setWorld(w);
+  s.setVisible(true);
+  for (let k = 0; k < 200 && !s.ready; k++) s.update(0);
+  assert.ok(s.ready && s.chunks.length > 4);
+  w.setVoxel(w.idx(40, 1, 40), MAT.concrete);
+  w.rebuildLists();
+  w.geomVersion++;
+  s.hashMs = 0; // (one chunk a frame)
+  s.lastHash = -1e9;
+  s.findDirty(null, 1e6);
+  assert.equal(s.hashQ.i, 1, 'one chunk this frame');
+  let frames = 1;
+  while (s.hashQ) (s.findDirty(null, 1e6), frames++);
+  assert.equal(frames, s.chunks.length, 'the rest on the next frames');
+  assert.equal(s.version, w.geomVersion);
+  assert.ok(s.chunks.some((c) => c.dirty), 'the chunk that changed to be meshed again');
+});

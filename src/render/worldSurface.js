@@ -170,6 +170,7 @@ export class WorldSurface {
   }
 
   setWorld(world) {
+    this.hashQ = null; // (the hashing of the world left's chunks, part done: findDirty)
     this.wKey = null; // (the water's tops found again for this world)
     // (the place left kept built, hidden, while `keep` allows: back to it, its meshes are shown
     // again and only the chunks whose voxels changed meshed again; a jump back to the docks from the
@@ -389,7 +390,17 @@ export class WorldSurface {
   findDirty(cam, now) {
     const w = this.world;
     const C = CHUNK * w.h;
-    const geom = this.forceAll || (this.version !== w.geomVersion && now - (this.lastHash ?? -1e9) > 200);
+    // (the chunks' hashes against the voxels: once the surface is whole, a share of them a frame (hashMs), the
+    // rest on the next frames; all of them in one frame was a long one after a crossing (a world kept and
+    // shown again: every chunk of the harbour hashed at once) and whenever the world's shape changed: PLAN3 FU)
+    const start = !this.hashQ && (this.forceAll || (this.version !== w.geomVersion && now - (this.lastHash ?? -1e9) > 200));
+    if (start) {
+      this.hashQ = { i: 0, force: this.forceAll, v: w.geomVersion };
+      this.forceAll = false;
+    }
+    const Q = this.hashQ;
+    const t0 = performance.now();
+    const hashMs = this.ready ? this.hashMs ?? 3 : Infinity;
     for (const ch of this.chunks) {
       if (cam) {
         const dx = Math.max(0, Math.abs(cam.x - (ch.x + 0.5) * C) - C / 2);
@@ -403,18 +414,22 @@ export class WorldSurface {
           ch.dirty = true;
         }
       }
-      if (!geom) continue;
+    }
+    if (!Q) return;
+    const N = this.chunks.length;
+    while (Q.i < N) {
+      const ch = this.chunks[Q.i++];
       const hh = this.chunkHash(ch);
-      if (this.forceAll || hh !== ch.hash) {
+      if (Q.force || hh !== ch.hash) {
         ch.hash = hh;
         ch.dirty = true;
       }
+      if (performance.now() - t0 > hashMs) break;
     }
-    if (geom) {
-      this.version = w.geomVersion;
-      this.lastHash = now;
-      this.forceAll = false;
-    }
+    if (Q.i < N) return;
+    this.hashQ = null;
+    this.version = Q.v;
+    this.lastHash = now;
   }
 
   /** Mesh the dirty chunks, nearest first, within the budget; then rebuild their batches. */
