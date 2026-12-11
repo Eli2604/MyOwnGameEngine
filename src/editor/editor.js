@@ -51,6 +51,7 @@ import { getEntry, onRegistered, libraryEntries } from '../models/modelLibrary.j
 import { importedParams, entryFor } from '../models/imported.js';
 import { modelStore } from './modelStore.js';
 import { SceneFiles } from './fileMenu.js';
+import { LibraryFileMenu, kindOfModule } from './libraryFileMenu.js';
 import { SceneVersions } from './versions.js';
 import { openOverlay } from '../ui/overlay.js';
 import { routeToggleButton } from '../ui/routeToggle.js';
@@ -200,6 +201,8 @@ export class Editor {
     this.stages = {};
     // the scene as a file: new, open, save, save as, bake, how it starts (editor/fileMenu.js)
     this.files = new SceneFiles(this);
+    // (the agents', groups', objects' and stories' files: their File menus, the Open dialog, a file dropped: PLAN3 FW)
+    this.libraryFiles = new LibraryFileMenu(this);
     this.buildUi();
     // the gizmo: moves (on the ground plane, and up) and turns (about the vertical) a stand-in
     // for the selected object; the scene is rebuilt when you let go
@@ -489,6 +492,7 @@ export class Editor {
               // its tools in the bar's second row; the storyline picked in the bar (editor/topBar.js)
               toolbar: this.topBar.tools('story'),
               storyId: this.storyId,
+              files: this.libraryFiles,
               onStory: (S) => this.setStory(S, true),
               scenes: Object.entries(SCENARIOS).filter(([, s]) => !s.page).map(([k, s]) => [k, s.name]),
               // ▶ Run: the storyline from its start, in Play (main.js runs it: story/runner.js)
@@ -633,6 +637,7 @@ export class Editor {
    */
   rigMenu(m, item) {
     const lib = ensureLibrary();
+    this.libraryFiles.menu('agent', m, item);
     m.append(el('h4', {}, 'Agents'));
     for (const g of agentMenu(lib)) {
       m.append(el('div', { class: 'sub' }, g.label));
@@ -723,7 +728,9 @@ export class Editor {
     m.append(el('h4', {}, 'Loading the storylines…'));
     const st = await this.stage('story');
     if (this.menu.hidden || this.menuFor !== 'story') return;
-    m.replaceChildren(el('h4', {}, 'Storylines'));
+    m.replaceChildren();
+    this.libraryFiles.menu('story', m, item);
+    m.append(el('h4', {}, 'Storylines'));
     for (const S of st.list()) m.append(item(S.name, () => (this.setStory(S), this.setMode('story')), S.id === this.storyId ? 'on' : '', `${S.nodes.length} nodes · ${S.edges.length} choices`));
     m.append(el('h4', {}, 'New'), item('New storyline…', () => this.setMode('story').then(() => st.create())));
   }
@@ -750,20 +757,7 @@ export class Editor {
         this.showGroupSelection();
       },
       place: (G) => this.placeGroup(G),
-      exportJson: async (text, name) => {
-        const { saveFile } = await import('../ui/saveFile.js');
-        saveFile(new Blob([text], { type: 'application/json' }), name.replace(/[^\w.-]+/g, '-').toLowerCase()).catch((e) => alert(e.message));
-      },
-      importJson: (take) => {
-        const input = document.createElement('input');
-        input.type = 'file';
-        input.accept = 'application/json,.json';
-        input.onchange = async () => {
-          const added = take(await input.files[0].text());
-          if (!added.length) alert('No groups in that file.');
-        };
-        input.click();
-      },
+      files: this.libraryFiles,
     };
   }
 
@@ -774,6 +768,7 @@ export class Editor {
   groupsMenu(m, item) {
     const lib = ensureGroups();
     const A = ensureLibrary();
+    this.libraryFiles.menu('group', m, item);
     for (const c of groupMenu(lib)) {
       m.append(el('h4', {}, c.label));
       for (const G of c.groups) m.append(item(`${GROUP_KINDS[G.kind].icon} ${G.name}`, () => this.selectGroup(G.id), G.id === this.groupId ? 'on' : '', describeGroup(G, A)));
@@ -876,6 +871,7 @@ export class Editor {
       },
       onSaved: (E) => E.id === this.objectId && this.showObjectSelection(E),
       place: (E) => this.placeObject(E),
+      files: this.libraryFiles,
     };
   }
   /**
@@ -886,6 +882,7 @@ export class Editor {
     const S = modelStore();
     const all = await S.list().catch(() => []);
     const { objectMenu } = await import('../objects/library.js');
+    this.libraryFiles.menu('object', m, item, all.find((e) => e.id === this.objectId)?.name ?? null);
     const q = el('input', { type: 'search', class: 'objSearch', placeholder: 'Search objects (name, tag, material)…' });
     const box = el('div', { class: 'objMenuList' });
     const fill = () => {
@@ -1762,6 +1759,8 @@ export class Editor {
     if (C.walk.active) return;
     // Ctrl+S save, Ctrl+Shift+S save as, Ctrl+O open (the scene's files: editor/fileMenu.js)
     if (moduleOf(this.mode) === 'scene' && this.mode !== 'camp' && this.files.key(e)) return;
+    // the same keys in the Rig, Groups, Objects, Story: their files (editor/libraryFileMenu.js)
+    if (kindOfModule(this.mode) && this.libraryFiles.key(kindOfModule(this.mode), e)) return;
     // modes: P play, E edit, R rig (not while typing; not in the camp's own stage keys; in the
     // Rig as in Edit world, its overlays aside: the animation and clip editors take keys there)
     if (e.code === 'Escape' && !this.menu.hidden) return this.toggleMenu(false);

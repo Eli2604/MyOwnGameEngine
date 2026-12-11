@@ -337,9 +337,11 @@ export function mountGroupsPanel(root, o = {}) {
     to.append(go);
     to.append(mk('p', 'hint', `In Edit world: + Add › From Groups too. The Story names it: "${G.name}" (a condition: the group's members down, or seen).`));
     to.append(mk('div', 'lab', 'The library'));
-    to.append(btn('⤓ Export JSON', () => o.exportJson?.(exportGroups([G], agents()), `${G.name}.group.json`), 'This group as a JSON file (with its agents)', '', 'grpExport'));
-    to.append(btn('⤓ Export all', () => o.exportJson?.(exportGroups(groups(), agents()), 'groups.json'), 'Every group of the library', '', 'grpExportAll'));
-    to.append(btn('⤒ Import JSON…', () => o.importJson?.((text) => {
+    // (in the editor: its files, editor/libraryFileMenu.js, as the File menu's Export and Import: PLAN3 FW)
+    const F = o.files;
+    to.append(btn('⤓ Export file', () => (F ? F.exportItems('group', G.name) : o.exportJson?.(exportGroups([G], agents()), `${G.name}.group.json`)), 'This group as its .group.json file (with its agents)', '', 'grpExport'));
+    to.append(btn('⤓ Export all', () => (F ? F.exportItems('group', null) : o.exportJson?.(exportGroups(groups(), agents()), 'groups.json')), 'Every group of the library', '', 'grpExportAll'));
+    to.append(btn('⤒ Import…', () => F ? F.importPick('group') : o.importJson?.((text) => {
       lib = groups();
       const added = importGroups(lib, text);
       o.save?.(lib);

@@ -1,0 +1,395 @@
+/**
+ * The library files in the editor (PLAN3 FW): the File menu of the Rig's agents, 👥 Groups, 📦 Objects
+ * and the Story, as the Scene has one (editor/fileMenu.js), one code path for the four:
+ *
+ *   New …            a new agent, group, object or storyline (the module's own + New…)
+ *   Open…  Ctrl+O    the Open dialog (editor/openDialog.js) filtered to the kind: its examples
+ *                    (public/examples/<agents|groups|objects|stories>/, their thumbnails, categories,
+ *                    search), yours (the library in this browser), or a file on this computer
+ *   Export “X”…  Ctrl+S   the one selected as its file (<name>.agent.json …: editor/libraryFiles.js),
+ *                    what it needs with it (a group's agents, an agent's clips and props, a story's
+ *                    groups, people and objects, an object's files)
+ *   Export all …     the kind's whole library as one file
+ *   Import…          a file (or several) into the library: clashes asked (replace, keep both, skip)
+ *
+ * A file dropped on the page (editor/fileMenu.js installDrop) goes here when it is one of these
+ * kinds, in any mode (a .agent.json dropped on the scene goes into the agents' library).
+ * The assistant's tools (listExamples, openExample, exportItem, importItem: editor/assistantApi.js)
+ * use the same reading, deps and import.
+ *
+ *   const LF = new LibraryFileMenu(ed);  LF.menu('agent', m, item);  LF.openDialog('group');
+ */
+import { ITEM_KINDS, KIND_DIRS, readItemFile, toItemFile, itemFileText, itemFileName, depsOf, applyImport, clashesOf, clashKey, objectRecord, readKindIndex, itemThumbnail, itemSummary, itemCategory, kindOfFileName, detectKind } from './libraryFiles.js';
+import { EXAMPLES_DIR } from './project.js';
+import { ensureLibrary, saveLibrary, loadAnimSets, saveAnimSets } from '../ai/agents.js';
+import { ensureGroups, saveGroups } from '../ai/groups.js';
+import { loadStories, saveStories } from '../story/story.js';
+import { loadCustom, saveCustom, installCustom } from '../ai/customAnims.js';
+import { modelStore } from './modelStore.js';
+import { el } from '../ui/dom.js';
+
+const MODULE_KIND = { rig: 'agent', groups: 'group', objects: 'object', story: 'story' };
+export const kindOfModule = (m) => MODULE_KIND[m] ?? null;
+const svgUrl = (text) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`;
+const an = (w) => (/^[aeiou]/i.test(w) ? 'an' : 'a');
+
+export class LibraryFileMenu {
+  /** ed: the editor (editor/editor.js): its stages, its selection in each module, its + New. */
+  constructor(ed, { storage = globalThis.localStorage, store = null } = {}) {
+    this.ed = ed;
+    this.storage = storage;
+    this.store = store;
+    this.indexes = {};
+  }
+  objects() {
+    return (this.store ??= modelStore());
+  }
+
+  /* ------------------------------------------------------------ the libraries */
+  /** The stories as the Story page has them (its seeded examples too), else as kept. */
+  stories() {
+    return this.ed.stages?.story?.list?.() ?? loadStories(this.storage);
+  }
+  /** Every library, as they are now: { agents, groups, stories, objects (entries), clips, animSets }. */
+  async libs() {
+    return {
+      agents: ensureLibrary(this.storage),
+      groups: ensureGroups(this.storage),
+      stories: this.stories(),
+      objects: await this.objects().list().catch(() => []),
+      clips: loadCustom(this.storage),
+      animSets: loadAnimSets(this.storage),
+    };
+  }
+  /** A kind's library: its items. */
+  async list(kind) {
+    if (kind === 'agent') return ensureLibrary(this.storage);
+    if (kind === 'group') return ensureGroups(this.storage);
+    if (kind === 'story') return this.stories();
+    return this.objects().list().catch(() => []);
+  }
+  /** The item the module has selected (its name), or null. */
+  current(kind) {
+    const ed = this.ed;
+    if (kind === 'agent') return ed.rigAgent && ensureLibrary(this.storage).some((a) => a.name === ed.rigAgent) ? ed.rigAgent : null;
+    if (kind === 'group') return ensureGroups(this.storage).find((g) => g.id === ed.groupId)?.name ?? null;
+    if (kind === 'story') return this.stories().find((s) => s.id === ed.storyId)?.name ?? null;
+    return ed.objectId ? this.objectName ?? null : null;
+  }
+
+  /* ------------------------------------------------------------ export */
+  /**
+   * The file of some of a kind's items (names; null: all of them), what they need with them.
+   * → the file object (editor/libraryFiles.js toItemFile).
+   */
+  async fileOf(kind, names = null) {
+    const L = await this.libs();
+    const all = L[ITEM_KINDS[kind].key];
+    const pickd = names ? all.filter((it) => names.includes(it.name)) : all;
+    if (!pickd.length) throw new Error(names ? `No ${kind} "${names.join('", "')}" in the library` : `No ${ITEM_KINDS[kind].plural} in the library`);
+    const S = this.objects();
+    let items = pickd;
+    if (kind === 'object') items = await Promise.all(pickd.map(async (e) => objectRecord(e, await S.files(e.id))));
+    const d = depsOf(kind, kind === 'object' ? pickd : pickd, L);
+    const objects = [];
+    for (const id of d.objectIds) {
+      const e = L.objects.find((q) => q.id === id);
+      if (e) objects.push(objectRecord(e, await S.files(id)));
+    }
+    return toItemFile(kind, items, { ...d, objects }, names ? {} : { name: `All ${ITEM_KINDS[kind].plural}` });
+  }
+  /** Export: the one selected (name) or all, saved (the browser's save dialog, else a download). → its file name, or null. */
+  async exportItems(kind, name = this.current(kind)) {
+    const K = ITEM_KINDS[kind];
+    let file;
+    try {
+      file = await this.fileOf(kind, name ? [name] : null);
+    } catch (e) {
+      alert(`Could not export: ${e.message}`);
+      return null;
+    }
+    const fname = name ? itemFileName(kind, name) : `all-${K.plural}${K.ext}`;
+    const text = itemFileText(file);
+    if (typeof window !== 'undefined' && typeof window.showSaveFilePicker === 'function') {
+      try {
+        const h = await window.showSaveFilePicker({ suggestedName: fname, types: [{ description: K.label, accept: { 'application/json': [K.ext, '.json'] } }] });
+        const w = await h.createWritable();
+        await w.write(text);
+        await w.close();
+        this.toast(`Exported: ${h.name}`);
+        return h.name;
+      } catch (e) {
+        if (e?.name === 'AbortError') return null;
+        // (not allowed here, a frame: downloaded)
+      }
+    }
+    const { saveFile } = await import('../ui/saveFile.js');
+    const r = await saveFile(new Blob([text], { type: 'application/json' }), fname).catch((e) => (alert(e.message), 'failed'));
+    if (r === 'failed' || r === 'declined') return null;
+    this.lastExport = { name: fname, text };
+    return fname;
+  }
+
+  /* ------------------------------------------------------------ import */
+  /**
+   * A file's text into the libraries: read (an older file too), its clashes asked (ask(clashes) →
+   * { [clashKey]: 'replace' | 'rename' | 'skip' } or null to cancel), put in, the first of its own
+   * items selected in its module (select: false, not). want: the kind expected (null: any).
+   * → { kind, added, main } or null (cancelled, not one).
+   */
+  async importText(text, { want = null, ask = (c, R) => this.askClashes(c, R), select = true, quiet = false } = {}) {
+    let R;
+    try {
+      R = readItemFile(text, { want });
+    } catch (e) {
+      if (quiet) throw e;
+      alert(`Could not import it: ${e.message}`);
+      return null;
+    }
+    const L = await this.libs();
+    const clashes = clashesOf(R, L);
+    let choose = {};
+    if (clashes.length) {
+      choose = await ask(clashes, R);
+      if (!choose) return null;
+    }
+    const A = applyImport(R, L, choose);
+    await this.put(A);
+    if (!quiet) {
+      const n = A.added.filter((a) => a.how !== 'same' && a.how !== 'skipped');
+      this.toast(n.length ? `Into the libraries: ${n.map((a) => `${a.as}${a.how === 'renamed' ? ` (was ${a.name})` : a.how === 'replaced' ? ' (replaced)' : ''}`).join(', ')}` : 'Already in the library: nothing changed');
+    }
+    if (select && (A.main[0] ?? R.items[0])) await this.select(R.kind, A.main[0] ?? R.items[0].name);
+    return { kind: R.kind, added: A.added, main: A.main };
+  }
+  /** What applyImport gave, kept: the libraries saved, the object store written, the modules' copies read again. */
+  async put(A) {
+    const ed = this.ed;
+    if (A.objects.remove.length || A.objects.put.length) {
+      const S = this.objects();
+      for (const id of A.objects.remove) await S.remove(id);
+      for (const o of A.objects.put) {
+        await S.putFiles(o.entry.id, o.files);
+        await S.save(o.entry);
+      }
+    }
+    if (A.clips) (saveCustom(A.clips, this.storage), installCustom(A.clips));
+    if (A.animSets) saveAnimSets(A.animSets, this.storage);
+    if (A.agents) {
+      saveLibrary(A.agents, this.storage);
+      ed?.stages?.rig?.agents?.reload?.();
+    }
+    if (A.groups) {
+      saveGroups(A.groups, this.storage);
+      ed?.stages?.groups?.panel?.reload?.();
+    }
+    if (A.stories) {
+      saveStories(A.stories, this.storage);
+      if (ed?.mode === 'story') ed.stages?.story?.show?.();
+    }
+  }
+  /** The item named, selected in its module (the module opened on it). */
+  async select(kind, name) {
+    const ed = this.ed;
+    if (!ed) return;
+    if (kind === 'agent') return ed.selectAgent?.(name);
+    if (kind === 'group') {
+      const G = ensureGroups(this.storage).find((g) => g.name === name);
+      return G && ed.selectGroup?.(G.id);
+    }
+    if (kind === 'object') {
+      const E = (await this.objects().list()).find((e) => e.name === name);
+      return E && ed.selectObject?.(E.id);
+    }
+    if (kind === 'story') {
+      const S = loadStories(this.storage).find((s) => s.name === name);
+      if (!S) return;
+      await ed.setMode?.('story');
+      ed.stages?.story?.show?.();
+      ed.setStory?.(S);
+    }
+  }
+  /** Import… : files chosen (a kind's, or any), each imported. */
+  importPick(kind = null) {
+    const input = el('input', { type: 'file', accept: kind ? `${ITEM_KINDS[kind].ext},.json,application/json` : '.json,application/json', multiple: true });
+    input.onchange = async () => {
+      for (const f of input.files) await this.importText(await f.text(), { want: kind });
+    };
+    input.click();
+  }
+  /** Is this dropped file one of these kinds (its name, else its JSON)? → its kind or null. */
+  static async kindOfFile(file) {
+    const k = kindOfFileName(file.name);
+    if (k) return k;
+    if (!/\.json$/i.test(file.name)) return null;
+    try {
+      const d = detectKind(JSON.parse(await file.text()));
+      return ITEM_KINDS[d] ? d : null;
+    } catch {
+      return null;
+    }
+  }
+  /** Files dropped on the page (editor/fileMenu.js installDrop): those of these kinds imported. → how many. */
+  async dropFiles(files) {
+    let n = 0;
+    for (const f of files) if (await LibraryFileMenu.kindOfFile(f)) (await this.importText(await f.text())) && n++;
+    return n;
+  }
+
+  /** The clash dialog: each clash with Replace, Keep both, Skip. → choose (applyImport's) or null (cancelled). */
+  askClashes(clashes, R) {
+    return new Promise((ok) => {
+      const back = el('div', { class: 'fileDialogBack' });
+      const done = (v) => (back.remove(), ok(v));
+      const choice = {};
+      const rows = clashes.map((c) => {
+        choice[clashKey(c)] = c.dep ? 'skip' : 'rename';
+        const sel = el('select', { 'data-clash': clashKey(c), onchange: (e) => (choice[clashKey(c)] = e.target.value) });
+        for (const [v, t] of [['rename', 'Keep both (rename the file’s)'], ['replace', 'Replace yours'], ['skip', 'Skip (keep yours)']]) sel.append(el('option', { value: v, ...(choice[clashKey(c)] === v ? { selected: '' } : {}) }, t));
+        sel.value = choice[clashKey(c)];
+        return el('div', { class: 'row clashRow' }, el('span', {}, `${ITEM_KINDS[c.kind].icon} ${c.name}${c.dep ? ` (${an(R.kind)} ${R.kind}’s ${c.kind})` : ''}`), sel);
+      });
+      const box = el(
+        'div',
+        { class: 'fileDialog clashDialog', role: 'dialog', 'aria-modal': 'true' },
+        el('p', {}, `“${R.name}”: your library has ${clashes.length === 1 ? 'one of these names' : 'these names'} already (different):`),
+        ...rows,
+        el('div', { class: 'row' }, el('button', { class: 'primary', 'data-act': 'import', onclick: () => done(choice) }, 'Import'), el('button', { 'data-act': 'cancel', onclick: () => done(null) }, 'Cancel')),
+      );
+      back.append(box);
+      back.addEventListener('keydown', (e) => e.key === 'Escape' && done(null));
+      document.body.append(back);
+      box.querySelector('button')?.focus?.();
+    });
+  }
+
+  /* ------------------------------------------------------------ the examples */
+  /** A kind's examples' index (public/examples/<dir>/index.json): { categories, projects }, read once. */
+  async examplesIndex(kind) {
+    if (this.indexes[kind]) return this.indexes[kind];
+    try {
+      const r = await fetch(`${EXAMPLES_DIR}${KIND_DIRS[kind]}/index.json`, { cache: 'no-cache' });
+      if (!r.ok) throw new Error(r.status);
+      this.indexes[kind] = readKindIndex(await r.json(), kind);
+    } catch {
+      this.indexes[kind] = { kind, categories: [], projects: [] };
+    }
+    return this.indexes[kind];
+  }
+  /** An example's file's text (by its id). */
+  async exampleText(kind, id) {
+    const I = await this.examplesIndex(kind);
+    const e = I.projects.find((q) => q.id === id || q.title === id);
+    if (!e) throw new Error(`No ${kind} example "${id}" (listExamples lists them)`);
+    const r = await fetch(`${EXAMPLES_DIR}${e.file}`, { cache: 'no-cache' });
+    if (!r.ok) throw new Error(`${e.file}: ${r.status}`);
+    return r.text();
+  }
+  /** An example opened: into the library (clashes asked), selected in its module. */
+  async openExample(kind, id, o = {}) {
+    return this.importText(await this.exampleText(kind, id), { want: kind, ...o });
+  }
+
+  /* ------------------------------------------------------------ the Open dialog, the menu */
+  /** The Open dialog's source for a kind (editor/openDialog.js). */
+  sourceOf(kind) {
+    const K = ITEM_KINDS[kind];
+    const me = this;
+    return {
+      dialog: {
+        kind,
+        title: `Open ${an(K.label)} ${K.label.toLowerCase()}`,
+        noun: `${K.plural} examples`,
+        yoursNoun: `your ${K.plural}`,
+        yoursEmpty: `No ${K.plural} in your library yet: open an example, or make one (New).`,
+        indexPath: `public/examples/${KIND_DIRS[kind]}/index.json`,
+        examples: () => me.examplesIndex(kind),
+        async yours() {
+          const list = await me.list(kind);
+          const projects = list.map((it) => ({
+            id: it.id ?? it.name,
+            name: it.name,
+            title: it.name,
+            category: itemCategory(kind, it),
+            summary: itemSummary(kind, it),
+            thumbnailUrl: kind === 'object' && it.thumb ? it.thumb : svgUrl(itemThumbnail(kind, it)),
+          }));
+          const categories = [...new Set(projects.map((p) => p.category))];
+          return { categories, projects };
+        },
+        card: (e, go) => ({
+          open: go(() => me.openExample(kind, e.id)),
+          title: `Open ${e.title}: into your ${K.plural}`,
+          acts: [el('button', { title: `Into your ${K.plural}, opened in the module`, onclick: go(() => me.openExample(kind, e.id)) }, '⤒ Open')],
+        }),
+        yourCard: (e, go) => ({
+          open: go(() => me.select(kind, e.name)),
+          title: `Open ${e.title}`,
+          acts: [el('button', { title: `${e.title} as a ${K.ext} file`, onclick: go(() => me.exportItems(kind, e.name)) }, '⤓ Export')],
+        }),
+        computer: (go) => [
+          el('p', {}, `${an(K.label)[0].toUpperCase()}${an(K.label).slice(1)} ${K.label.toLowerCase()} file (${K.ext}) brings what it needs with it${kind === 'group' ? ': its agents' : kind === 'agent' ? ': his clips, the objects he carries' : kind === 'story' ? ': its groups, its people, its objects' : ': its model files'}. Older files (the JSON exported before) are read too.`),
+          el('div', { class: 'openActs' }, el('button', { class: 'primary', 'data-act': 'import', onclick: go(() => me.importPick(kind)) }, `📄 Import ${an(K.label)} ${K.label.toLowerCase()} file…`)),
+          el('p', { class: 'small' }, `Or drop a ${K.ext} on the page.`),
+        ],
+      },
+    };
+  }
+  async openDialog(kind, o = {}) {
+    if (kind === 'object') await this.refreshObjectName();
+    const { showOpenDialog } = await import('./openDialog.js');
+    return showOpenDialog(this.sourceOf(kind), o);
+  }
+  async refreshObjectName() {
+    const id = this.ed?.objectId;
+    this.objectName = id ? (await this.objects().get(id).catch(() => null))?.name ?? null : null;
+  }
+
+  /** New …: the module's own + New. */
+  newItem(kind) {
+    const ed = this.ed;
+    if (kind === 'agent') return ed.newAgent(ensureLibrary(this.storage));
+    if (kind === 'group') return ed.newGroup(ensureGroups(this.storage));
+    if (kind === 'object') return ed.newObject();
+    return ed.setMode('story').then(() => ed.stages?.story?.create?.());
+  }
+
+  /** The File section of a module's picker (editor.js toggleMenu: rigMenu, groupsMenu, objectsMenu, storyMenu). */
+  menu(kind, m, item, cur = this.current(kind)) {
+    const K = ITEM_KINDS[kind];
+    if (kind === 'object') this.objectName = cur;
+    const box = el('div', { class: 'libFile', 'data-kind': kind });
+    box.append(
+      el('h4', {}, `File · ${K.label}s`),
+      item(`New ${K.label.toLowerCase()}…`, () => this.newItem(kind), '', `A new ${K.label.toLowerCase()} in the library`),
+      item('Open…  Ctrl+O', () => this.openDialog(kind), '', `${K.label}s: the examples, yours, or a ${K.ext} of your own; or drop one on the page`),
+      ...(cur ? [item(`Export “${cur}”…  Ctrl+S`, () => this.exportItems(kind, cur), '', `${cur} as ${itemFileName(kind, cur)}, what it needs with it`)] : []),
+      item(`Export all ${K.plural}…`, () => this.exportItems(kind, null), '', `Every ${K.label.toLowerCase()} of your library, as one file`),
+      item('Import…', () => this.importPick(kind), '', `${an(K.label)[0].toUpperCase()}${an(K.label).slice(1)} ${K.ext} (or an older JSON) into the library: names taken are asked about`),
+    );
+    m.append(box);
+  }
+
+  /** Ctrl+O, Ctrl+S in a module (editor.js key). → handled. */
+  key(kind, e) {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return false;
+    if (e.code === 'KeyO') {
+      e.preventDefault();
+      this.openDialog(kind);
+      return true;
+    }
+    if (e.code === 'KeyS') {
+      e.preventDefault();
+      (kind === 'object' ? this.refreshObjectName() : Promise.resolve()).then(() => this.exportItems(kind));
+      return true;
+    }
+    return false;
+  }
+
+  toast(t) {
+    if (typeof document === 'undefined') return;
+    const d = el('div', { class: 'fileToast' }, t);
+    document.body.append(d);
+    setTimeout(() => d.remove(), 3500);
+  }
+}

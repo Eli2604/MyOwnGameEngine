@@ -326,8 +326,21 @@ export class SceneFiles {
     }
   }
 
-  /** Files chosen or dropped: the scene file among them opened, a .bake with it used. */
+  /**
+   * Files chosen or dropped: the scene file among them opened, a .bake with it used; an agent's,
+   * a group's, an object's or a story's file (.agent.json …) into its library (editor/libraryFileMenu.js).
+   */
   async openFiles(list, asked = false) {
+    const LF = this.ed.libraryFiles;
+    if (LF) {
+      const rest = [];
+      for (const f of list) {
+        if (/.bake$/i.test(f.file.name) || !(await LF.constructor.kindOfFile(f.file))) rest.push(f);
+        else await LF.importText(await f.file.text());
+      }
+      if (!rest.length) return;
+      list = rest;
+    }
     const sceneF = list.find((f) => !/\.bake$/i.test(f.file.name) && f.file.name !== PROJECT_FILE);
     const bakeF = list.find((f) => /\.bake$/i.test(f.file.name));
     if (!sceneF) {

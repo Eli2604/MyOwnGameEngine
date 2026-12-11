@@ -10,7 +10,8 @@
  * section's panel in the right dock, the preview's transport in a strip along the bottom between them,
  * the sections in the top bar's second row; the view is framed between the docks.
  *
- *   const st = mountGroups(box, { toolbar, groups(), agents(), save(lib), groupId, onGroup(G), place(G), exportJson, importJson });
+ *   const st = mountGroups(box, { toolbar, groups(), agents(), save(lib), groupId, onGroup(G), place(G), files });
+ *   (files: editor/libraryFileMenu.js, its Export and Import; without it: exportJson(text, name), importJson(take))
  *   st.show(); st.hide(); st.select(id); st.panel
  */
 import * as THREE from 'three';

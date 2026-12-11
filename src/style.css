@@ -1603,6 +1603,17 @@ body.gm-open #subtitles { display: none; }
   border-color: var(--accent, #e08a5a);
   color: var(--accent, #e08a5a);
 }
+/* a library file's clashes on import (editor/libraryFileMenu.js: PLAN3 FW): each name, what to do */
+.clashDialog .clashRow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 4px 0;
+}
+.clashDialog select {
+  max-width: 220px;
+}
 /* the Open dialog (editor/openDialog.js): the example projects as cards, a project folder of one's own */
 .fileDialog.openDialog {
   width: min(980px, calc(100vw - 32px));

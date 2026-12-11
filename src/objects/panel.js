@@ -537,7 +537,11 @@ export function mountObjectsPanel(root, o = {}) {
     if (D.entry && !isDesigned(D.entry)) to.append(btn('Its original files', () => exportOriginals(), 'The files it was imported from', '', 'objExportOrig'));
     to.append(mk('div', 'lab', 'The whole library'));
     const lb = mk('div', 'row');
-    lb.append(btn('Export library (JSON)', () => exportLibrary(), '', '', 'objLibExport'), filePick('Import library…', '.json', false, (F) => importLibrary(F[0]), 'objLibImport'));
+    // (in the editor: its files, editor/libraryFileMenu.js, as the File menu's: PLAN3 FW)
+    if (o.files) {
+      if (D.entry) ex.append(btn('Object file', () => o.files.exportItems('object', D.entry.name), 'Its .object.json: its entry and files, to import in another browser', '', 'objExportItem'));
+      lb.append(btn('Export all objects', () => o.files.exportItems('object', null), 'Every object as one .object.json', '', 'objLibExport'), btn('Import…', () => o.files.importPick('object'), 'An .object.json (or an older model library JSON)', '', 'objLibImport'));
+    } else lb.append(btn('Export library (JSON)', () => exportLibrary(), '', '', 'objLibExport'), filePick('Import library…', '.json', false, (F) => importLibrary(F[0]), 'objLibImport'));
     to.append(lb);
   }
   async function importFiles(F) {
