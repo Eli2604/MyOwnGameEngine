@@ -615,19 +615,23 @@ export class AssistantApi {
     await this.ed.setMode(mode, mode === 'rig' ? this.ed.rigTarget?.() : undefined);
     return { mode: this.ed.mode };
   }
-  /** The panes of a module shown or hidden (ui/panes.js). */
-  async setPanes({ module, show = [], hide = [], hideAll, reset }) {
+  /** The panes of a module shown or hidden, docked, floated, tabbed together, resized (ui/panes.js). */
+  async setPanes({ module, show = [], hide = [], hideAll, reset, dock = {}, size = {} }) {
     const P = await import('../ui/panes.js');
     const { moduleOf } = await import('./topBar.js');
     const m = module ?? moduleOf(this.ed.mode);
     const known = new Set(P.panesOf(m).map((q) => q.id));
-    const bad = [...show, ...hide].filter((id) => !known.has(id));
+    const bad = [...show, ...hide, ...Object.keys(dock ?? {}), ...Object.keys(size ?? {})].filter((id) => !known.has(id));
     if (bad.length) throw new Error(`No pane ${bad.join(', ')} in ${m} (its panes: ${[...known].join(', ') || 'none yet: open the module first'}).`);
     if (reset) P.resetPanes(m);
     if (hideAll !== undefined) P.hideAllPanes(m, !!hideAll);
     for (const id of show) P.setPane(m, id, false);
     for (const id of hide) P.setPane(m, id, true);
-    return { module: m, panes: P.panesOf(m).map((q) => ({ id: q.id, label: q.label, hidden: q.hidden, onScreen: q.shown })) };
+    // (dock: { id: 'left' | 'right' | 'bottom' | 'float' | 'with:<pane>' }; size: { id: px | null })
+    for (const [id, to] of Object.entries(dock ?? {}))
+      if (!P.movePane(m, id, String(to).startsWith('with:') ? { with: String(to).slice(5) } : { side: to })) throw new Error(`The pane ${id} cannot go to ${to} (its places: ${P.paneOf?.(m, id)?.sides?.join(', ') ?? 'left, right, bottom, float'}).`);
+    for (const [id, px] of Object.entries(size ?? {})) P.resizePane(m, id, px == null ? null : +px);
+    return { module: m, panes: P.panesOf(m).map((q) => ({ id: q.id, label: q.label, hidden: q.hidden, onScreen: q.shown, ...P.paneState(m, q.id) })) };
   }
   async play() {
     if (this.ed.mode !== 'play') await this.ed.setMode('play');

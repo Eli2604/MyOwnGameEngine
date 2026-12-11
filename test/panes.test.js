@@ -313,3 +313,185 @@ test('the Groups’ members: a tile dragged onto the stage lands at the nearest 
   assert.equal(P.group().members[0].count, 5);
   P.dispose();
 });
+
+// PLAN3 GA: panes resized and moved
+const PA = await import('../src/ui/panes.js');
+
+test('GA: every module at a laptop’s and a desktop’s size with its docks at their smallest and largest (each open or folded, a bottom strip or none): no overlaps, the view never under its minimum', () => {
+  const { fitDocks, PANE_SIZE, VIEW_MIN } = PA;
+  for (const [w, h] of [[1280, 720], [1366, 768], [1920, 1080]])
+    for (const [mod, views] of Object.entries(MODULE_DOCKS))
+      for (const [view, D] of Object.entries(views))
+        for (const size of [PANE_SIZE.min, PANE_SIZE.max, 10, 5000])
+          for (const fold of [0, 1, 2, 3])
+            for (const strip of [0, PANE_SIZE.bottomMin, 5000]) {
+              const o = { bar: 70, ...D, left: D.left ? size : D.left, right: D.right ? size : D.right, foldLeft: !!(fold & 1), foldRight: !!(fold & 2), strip, fit: true };
+              const B = dockBoxes(w, h, o);
+              const L = Object.entries(B).filter(([, b]) => b);
+              const tag = `${w}×${h} ${mod}/${view} size ${size} fold ${fold} strip ${strip}`;
+              for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) assert.ok(!boxesOverlap(L[i][1], L[j][1]), `${tag}: ${L[i][0]} over ${L[j][0]}`);
+              assert.ok(B.view.w >= VIEW_MIN.w, `${tag}: the view ${B.view.w} wide`);
+              assert.ok(B.view.h >= VIEW_MIN.h, `${tag}: the view ${B.view.h} high`);
+              for (const s of ['left', 'right']) if (B[s] && !o[s === 'left' ? 'foldLeft' : 'foldRight']) assert.ok(B[s].w >= PANE_SIZE.min && B[s].w <= PANE_SIZE.max, `${tag}: ${s} in its bounds`);
+            }
+  // both side docks at their largest at a laptop's width: shrunk in proportion, the view keeps its room
+  const F = fitDocks(1280, 720, { left: 640, right: 640 });
+  assert.equal(F.left, F.right);
+  assert.ok(1280 - F.left - F.right - 32 >= VIEW_MIN.w);
+});
+
+test('GA: the pane layout: panes on one edge stack, a tab group is one place, a bottom dock between the side docks, a floating pane where it was left; no overlaps at three sizes', () => {
+  const { paneLayout, VIEW_MIN } = PA;
+  const cases = [
+    [{ id: 'a', side: 'left', size: 240 }, { id: 'b', side: 'left', size: 300, order: 1 }, { id: 'c', side: 'right', size: 316 }],
+    [{ id: 'a', side: 'left', size: 640 }, { id: 'b', side: 'right', size: 640 }, { id: 'm', side: 'bottom', size: 900 }],
+    [{ id: 'a', side: 'right', size: 240, group: 'g' }, { id: 'b', side: 'right', size: 300, group: 'g', active: true }, { id: 'c', side: 'right', size: 200, folded: true }, { id: 'f', side: 'float', float: { x: 400, y: 200, w: 300, h: 300 } }],
+    [{ id: 'a', side: 'bottom', size: 200 }, { id: 'b', side: 'bottom', size: 260, folded: true }, { id: 'c', side: 'left', size: 180, folded: true }],
+  ];
+  for (const [w, h] of [[1280, 720], [1366, 768], [1920, 1080]])
+    for (const [ci, panes] of cases.entries()) {
+      const Lo = paneLayout(w, h, panes);
+      const shown = Object.entries(Lo.boxes).filter(([, b]) => !b.away && b.side !== 'float');
+      for (let i = 0; i < shown.length; i++) {
+        for (let j = i + 1; j < shown.length; j++) assert.ok(!boxesOverlap(shown[i][1], shown[j][1]), `${w} case ${ci}: ${shown[i][0]} over ${shown[j][0]}`);
+        assert.ok(!boxesOverlap(shown[i][1], Lo.view), `${w} case ${ci}: ${shown[i][0]} over the view`);
+        const b = shown[i][1];
+        assert.ok(b.x >= 0 && b.y >= 70 && b.x + b.w <= w && b.y + b.h <= h, `${w} case ${ci}: ${shown[i][0]} in the window`);
+      }
+      assert.ok(Lo.view.w >= VIEW_MIN.w && Lo.view.h >= VIEW_MIN.h, `${w} case ${ci}: the view keeps its room`);
+    }
+  const A = paneLayout(1366, 768, cases[0]);
+  assert.equal(A.boxes.a.x, A.boxes.b.x, 'stacked on the left');
+  assert.ok(A.boxes.b.y > A.boxes.a.y + A.boxes.a.h, 'one under the other');
+  assert.equal(A.dock.left, 300, 'the edge as wide as its widest');
+  const C = paneLayout(1366, 768, cases[2]);
+  assert.equal(C.boxes.a.away, true, 'the group’s other one away');
+  assert.equal(C.boxes.b.away, false);
+  assert.deepEqual(C.boxes.b.tabs, ['a', 'b']);
+  assert.deepEqual([C.boxes.f.x, C.boxes.f.y, C.boxes.f.w], [400, 200, 300], 'floating where it was left');
+  assert.equal(C.boxes.c.w, PANE_TAB.w, 'folded: its tab');
+  const M = paneLayout(1366, 768, cases[1]);
+  assert.ok(M.boxes.m.x >= M.boxes.a.x + M.boxes.a.w && M.boxes.m.x + M.boxes.m.w <= M.boxes.b.x, 'the bottom between the side docks');
+});
+
+test('GA: a pane resized and moved: its place and size kept per module, the host’s dock edges follow, the owner told; tabbed together; Reset layout; where it may go', () => {
+  _resetPanesForTests();
+  for (const k of Object.keys(mem)) delete mem[k];
+  globalThis.innerWidth = 1366;
+  globalThis.innerHeight = 768;
+  const host = div();
+  const mk = () => {
+    const d = doc.createElement('div');
+    host.append(d);
+    return d;
+  };
+  const a = mk(), b = mk();
+  const told = [];
+  registerPane(a, { module: 'groups', id: 'members', label: 'Members', side: 'left', size: 240, onChange: (h) => told.push(['a', h]) });
+  registerPane(b, { module: 'groups', id: 'properties', label: 'Properties', side: 'right', size: 316 });
+  assert.equal(a.style.left, undefined, 'as it was: left to its CSS');
+  assert.ok(a.querySelector('.paneGrip'), 'its ⠿');
+  // resized: placed, kept, the host's --dockL
+  PA.resizePane('groups', 'members', 400);
+  assert.equal(a.style.width, '400px');
+  assert.equal(host.style['--dockL'], '416px');
+  assert.equal(b.style.left, undefined, 'the other edge left alone');
+  assert.ok(told.length >= 2, 'the owner told (its view framed again)');
+  assert.equal(JSON.parse(mem['fireSim.paneLayout']).groups.members.size, 400, 'kept');
+  // past its largest: kept in bounds
+  PA.resizePane('groups', 'members', 5000);
+  assert.equal(a.style.width, `${PA.PANE_SIZE.max}px`);
+  // moved to the right: stacked with the properties; the left edge empty
+  PA.movePane('groups', 'members', { side: 'right' });
+  assert.equal(PA.paneState('groups', 'members').side, 'right');
+  assert.equal(a.dataset.paneSide, 'right');
+  assert.equal(host.style['--dockL'], '8px', 'nothing on the left: the view from the edge');
+  assert.equal(a.style.left, b.style.left, 'one edge');
+  assert.notEqual(a.style.top, b.style.top, 'stacked');
+  // tabbed together: one shown
+  PA.movePane('groups', 'members', { with: 'properties' });
+  assert.ok(b.classList.contains('paneAway') !== a.classList.contains('paneAway'), 'one of the two shown');
+  assert.ok(!a.classList.contains('paneAway'), 'the one dropped shown');
+  const tabs = a.querySelectorAll('[data-pane-tab]');
+  assert.deepEqual(tabs.map((t) => t.dataset.paneTab).sort(), ['members', 'properties']);
+  tabs.find((t) => t.dataset.paneTab === 'properties').click();
+  assert.ok(a.classList.contains('paneAway') && !b.classList.contains('paneAway'), 'its tab: the other shown');
+  // floated
+  PA.movePane('groups', 'members', { side: 'float', float: { x: 500, y: 200, w: 300, h: 260 } });
+  assert.ok(a.classList.contains('paneFloat'));
+  assert.equal(a.style.left, '500px');
+  assert.ok(!b.classList.contains('paneAway'), 'the group’s last one: no group');
+  // kept across a reload
+  _resetPanesForTests();
+  registerPane(a, { module: 'groups', id: 'members', label: 'Members', side: 'left' });
+  assert.equal(PA.paneState('groups', 'members').side, 'float');
+  assert.equal(a.style.left, '500px');
+  // where it may go: the movie's timeline at the bottom or floating only
+  const m = mk();
+  registerPane(m, { module: 'groups', id: 'tl', label: 'Timeline', side: 'bottom', sides: ['bottom', 'float'] });
+  assert.equal(PA.movePane('groups', 'tl', { side: 'left' }), false);
+  // Reset layout: where they were, as wide, the CSS's again
+  resetPanes('groups');
+  assert.equal(PA.paneState('groups', 'members').side, 'left');
+  assert.equal(a.style.left, undefined);
+  assert.ok(!a.classList.contains('paneFloat'));
+  assert.equal(host.style['--dockL'], undefined);
+  // the drop zones: an edge's band, another pane's middle (tab), anywhere else floats
+  const Z = PA.dropZones(1366, 768, { others: [{ id: 'p', label: 'Properties', side: 'right', box: { x: 1040, y: 78, w: 316, h: 680 } }] });
+  assert.equal(PA.dropZoneAt(10, 300, Z).side, 'left');
+  assert.equal(PA.dropZoneAt(1360, 300, Z).side, 'right');
+  assert.equal(PA.dropZoneAt(600, 760, Z).side, 'bottom');
+  assert.equal(PA.dropZoneAt(1200, 400, Z).with, 'p');
+  assert.equal(PA.dropZoneAt(600, 300, Z), null, 'floats');
+  assert.equal(PA.dropZones(1366, 768, { sides: ['bottom', 'float'] }).length, 1);
+});
+
+test('GA: the Story board’s view: fitted, zoomed about the mouse (that point kept under it), panned with the mouse, in its bounds; a box selects the nodes it meets', async () => {
+  const { fitView, zoomView, panView, nodesInBox, BOARD_ZOOM } = await import('../src/story/boardOps.js');
+  const S = { nodes: [{ id: 'a', x: 0, y: 0 }, { id: 'b', x: 400, y: 100 }, { id: 'c', x: 1800, y: 900 }] };
+  const F = fitView(S, 900, 500);
+  assert.ok(F.k < 1 && F.k >= BOARD_ZOOM.min, 'a large story drawn smaller');
+  assert.ok(F.x <= -40 && F.y <= -40, 'from its corner, 40 on');
+  assert.equal(fitView({ nodes: [{ id: 'a', x: 10, y: 10 }] }, 900, 500).k, 1, 'a small one at its size');
+  const v = { x: 100, y: 50, k: 1 };
+  const z = zoomView(v, 2, 300, 200);
+  assert.equal(z.k, 2);
+  assert.deepEqual([z.x + 300 / z.k, z.y + 200 / z.k], [v.x + 300, v.y + 200], 'the point under the mouse kept');
+  assert.equal(zoomView(v, 100, 0, 0).k, BOARD_ZOOM.max);
+  assert.equal(zoomView(v, 0.0001, 0, 0).k, BOARD_ZOOM.min);
+  const p = panView({ x: 0, y: 0, k: 2 }, 100, -50);
+  assert.deepEqual(p, { x: -50, y: 25, k: 2 }, 'the board follows the mouse');
+  assert.deepEqual(nodesInBox(S, { x: -10, y: -10, w: 450, h: 130 }), ['a', 'b']);
+  assert.deepEqual(nodesInBox(S, { x: 460, y: 140, w: -500, h: -200 }), ['a', 'b'], 'dragged up and left');
+  assert.deepEqual(nodesInBox(S, { x: 600, y: 300, w: 50, h: 50 }), []);
+});
+
+test('GA: the Groups’ members change places (a figure dragged on the stage onto another’s, the list’s menu): one undo step; the same kind: nothing', async () => {
+  const { mountGroupsPanel } = await import('../src/groups/panel.js');
+  const { ensureGroups, loadGroups, saveGroups } = await import('../src/ai/groups.js');
+  const { normalizeAgent } = await import('../src/ai/agents.js');
+  const store = {};
+  const St = { getItem: (k) => store[k] ?? null, setItem: (k, v) => (store[k] = String(v)), removeItem: (k) => delete store[k] };
+  ensureGroups(St);
+  const lib = [{ name: 'Officer', kind: 'human' }, { name: 'Foot soldier', kind: 'human' }, { name: 'Medic', kind: 'human' }].map((a) => normalizeAgent(a));
+  const P = mountGroupsPanel(div(), { groups: () => loadGroups(St), agents: () => lib, save: (L) => saveGroups(L, St), groupId: 'preset-fireteam' });
+  const M = () => P.group().members.map((m) => [m.agent, m.count]);
+  assert.deepEqual(M(), [['Officer', 1], ['Foot soldier', 2], ['Medic', 1]]);
+  assert.equal(P.swapMembers(1, 2), false, 'two riflemen: nothing to change');
+  assert.ok(P.swapMembers(3, 0), 'the medic onto the leader’s place');
+  assert.deepEqual(M(), [['Medic', 1], ['Foot soldier', 2], ['Officer', 1]]);
+  assert.equal(P.picked(), 0, 'picked where it went');
+  assert.ok(P.swapMembers(0, 1));
+  assert.deepEqual(M(), [['Foot soldier', 1], ['Medic', 1], ['Foot soldier', 1], ['Officer', 1]], 'a run split');
+  assert.ok(P.undo());
+  assert.deepEqual(M(), [['Medic', 1], ['Foot soldier', 2], ['Officer', 1]], 'one undo step');
+  assert.ok(P.undo());
+  assert.deepEqual(M(), [['Officer', 1], ['Foot soldier', 2], ['Medic', 1]]);
+  // the list's menu: make the leader, a place forward or back, take out
+  const menu = P.memberMenu({ clientX: 10, clientY: 10 }, 2);
+  const labels = menu.querySelectorAll('.ctxItem').map((b) => b.dataset.label);
+  assert.deepEqual(labels, ['★ Make the leader', '↑ A place forward', '↓ A place back', '↶ Undo', 'Take out']);
+  menu.querySelectorAll('.ctxItem').find((b) => b.dataset.label === '↓ A place back').click();
+  assert.deepEqual(M(), [['Officer', 1], ['Foot soldier', 1], ['Medic', 1], ['Foot soldier', 1]]);
+  P.dispose();
+});

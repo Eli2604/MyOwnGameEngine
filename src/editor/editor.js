@@ -59,6 +59,7 @@ import { Owned } from '../render/rendererSet.js';
 import { disposeEditorStage } from '../render/stage.js';
 import { el } from '../ui/dom.js';
 import { registerPane, paneKey } from '../ui/panes.js';
+import { openContextMenu } from '../ui/contextMenu.js';
 import { mountTree, treeTools, foldHeadings, rememberFolders } from '../ui/tree.js';
 import { AnnotationsUi } from './annotationsUi.js';
 import { stripUids } from './annotations.js';
@@ -1174,7 +1175,7 @@ export class Editor {
       const kids = kidsOf(ob).length;
       const tag = ob.type === 'camera' ? ob.params?.name ?? '' : ob.ref ? ob.ref : CHARACTERS[ob.type] ? (ob.type === 'squad' ? ob.params?.unit ?? 'team' : CHARACTERS[ob.type]) : ob.type === 'agentGroup' ? ob.params?.name ?? 'group' : kids ? `${kids} in it` : '';
       const name = ob.type === 'imported' ? (getEntry(ob.params?.id)?.name ?? (ob.params?.def ? `${ob.params.def.name ?? ob.params.name} (its copy)` : `Missing: ${ob.params?.name || 'model'}`)) : M?.label?.replace(/ \(.*\)$/, '') ?? ob.type;
-      return { id: `o:${i}`, icon: String(i + 1), label: name, tag, labelCls: i === this.sel ? 'on' : '', count: false, onClick: () => this.select(i, true), children: (ob.children ?? []).map(nodeOf) };
+      return { id: `o:${i}`, icon: String(i + 1), label: ob.label || name, tag, labelCls: i === this.sel ? 'on' : '', count: false, onClick: () => this.select(i, true), onContext: (ev) => this.objectMenu(ev, i), children: (ob.children ?? []).map(nodeOf) };
     };
     // (three or more of one kind in a branch: a branch of their own, Window ×12)
     const byType = (c, kids) => {
@@ -1793,6 +1794,62 @@ export class Editor {
     (into.children ??= []).push(e.node);
     this.selectNode(e.node);
     this.rebuild();
+  }
+  /**
+   * An object's menu in the outliner (right-click its row; PLAN3 GA, ui/contextMenu.js): rename, duplicate,
+   * focus the view on it, into the one above or out (its group in the tree), delete.
+   */
+  objectMenu(ev, i) {
+    this.select(i, true);
+    const e = this.cur();
+    if (!e) return null;
+    const above = e.list[e.at - 1];
+    const ob = e.node;
+    return openContextMenu({
+      x: ev.clientX,
+      y: ev.clientY,
+      title: ob.label || MODELS[ob.type]?.label?.replace(/ \(.*\)$/, '') || ob.type,
+      items: [
+        { label: '✎ Rename…', title: 'Its name in the outliner (empty: its kind again)', action: () => this.renameObject(i) },
+        { label: 'Duplicate', key: 'Ctrl+D', action: () => this.duplicate() },
+        { label: '⌖ Focus', title: 'The view turned to it, close', action: () => this.focusObject() },
+        '-',
+        { label: '⇥ Into the one above', disabled: !above || isPlace(above), title: 'Put it into the object above it in the list (it moves and turns with that one)', action: () => this.moveIn() },
+        { label: '⇤ Out', disabled: e.parent < 0, title: 'Take it out of the object it is in', action: () => this.moveOut() },
+        '-',
+        { label: 'Delete', key: 'Del', danger: true, action: () => this.remove() },
+      ],
+    });
+  }
+  /** The selected object's name in the outliner (asked); empty: its kind's again. One undo step. */
+  renameObject(i = this.sel, to = undefined) {
+    const e = i >= 0 ? this.entries()[i] : null;
+    if (!e) return false;
+    const ob = e.node;
+    const name = to ?? globalThis.prompt?.('Its name in the outliner (empty: its kind)', ob.label ?? '');
+    if (name == null) return false;
+    this.snapshot();
+    if (name.trim()) ob.label = name.trim();
+    else delete ob.label;
+    this.refresh();
+    this.files?.changed?.();
+    return true;
+  }
+  /** The view turned to the selected object, close to it (its box). */
+  focusObject() {
+    const V = this.ctx.view;
+    if (this.sel < 0 || !V?.controls) return false;
+    this.placeGizmo();
+    const b = this.box.box;
+    if (b.isEmpty()) return false;
+    const c = b.getCenter(new THREE.Vector3());
+    const r = Math.max(2, b.getSize(new THREE.Vector3()).length());
+    const at = this.box.parent ? this.box.parent.localToWorld(c.clone()) : c;
+    const d = V.camera.position.clone().sub(V.controls.target);
+    V.controls.target.copy(at);
+    V.camera.position.copy(at).add(d.setLength(r * 1.6));
+    V.controls.update?.();
+    return true;
   }
   /** Take the selected object out of the one it is in (to after it, in the one that one is in). */
   moveOut() {

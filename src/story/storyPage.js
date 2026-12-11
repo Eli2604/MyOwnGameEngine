@@ -9,7 +9,7 @@ import { DISCIPLINES } from '../ai/skills.js';
 import { openContextMenu, closeContextMenu, contextMenuOpen } from '../ui/contextMenu.js';
 import { registerPane, typing } from '../ui/panes.js';
 import { mountTree, treeTools } from '../ui/tree.js';
-import { storyHistory, connectNodes, copyNodes, pasteNodes, duplicateNodes, deleteSelection, reverseEdge, setStart } from './boardOps.js';
+import { storyHistory, connectNodes, copyNodes, pasteNodes, duplicateNodes, deleteSelection, reverseEdge, setStart, fitView, zoomView, panView, nodesInBox } from './boardOps.js';
 
 /**
  * The Story mode (PLAN3 AA): the storylines drawn as a graph, edited here, run in Play.
@@ -70,8 +70,18 @@ export function mountStory(root, o = {}) {
 .story .st-edge text{fill:#aab;font-size:11px}
 .story .st-ghost{fill:none;stroke:#e8673a;stroke-width:2;stroke-dasharray:6 4;pointer-events:none}
 .story .st-runs div{display:flex;gap:6px;align-items:center;margin:3px 0}
+.story .st-zoom{position:absolute;right:10px;bottom:8px;display:flex;gap:2px;align-items:center;background:rgba(18,20,24,.85);border:1px solid #2a2e35;border-radius:7px;padding:2px}
+.story .st-zoom button{padding:2px 8px;border:0;background:none;min-width:26px}
+.story .st-zoom button:hover{background:#2c3038}
+.story .st-zoom .pct{min-width:48px;text-align:center;color:#9aa0a6;font-size:11.5px}
+.story .st-mini{position:absolute;right:10px;bottom:44px;width:170px;height:106px;background:rgba(18,20,24,.88);border:1px solid #2a2e35;border-radius:6px;cursor:pointer}
+.story .st-mini rect.n{fill:#6b7280}
+.story .st-mini rect.v{fill:rgba(232,103,58,.12);stroke:#e8673a;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.story .st-band{fill:rgba(232,103,58,.12);stroke:#e8673a;stroke-width:1;stroke-dasharray:4 3;vector-effect:non-scaling-stroke;pointer-events:none}
+.story svg.panning{cursor:grabbing}
+.story svg.space{cursor:grab}
 </style>
-<div class="st-main"><div class="st-bar" data-s="bar"></div><div class="st-board"><svg data-s="svg" tabindex="0"></svg><div class="st-hint" data-s="hint"></div></div></div><div class="st-side" data-s="side"></div>`;
+<div class="st-main"><div class="st-bar" data-s="bar"></div><div class="st-board"><svg data-s="svg" tabindex="0"></svg><div class="st-hint" data-s="hint"></div><svg class="st-mini" data-s="mini" hidden></svg><div class="st-zoom" data-s="zoom"></div></div></div><div class="st-side" data-s="side"></div>`;
   const $ = (k) => root.querySelector(`[data-s="${k}"]`);
   const svg = $('svg');
   const NS = 'http://www.w3.org/2000/svg';
@@ -307,7 +317,9 @@ export function mountStory(root, o = {}) {
         '-',
         { label: 'Paste', key: 'Ctrl+V', disabled: !clip, action: () => paste(at) },
         { label: 'Select all', key: 'Ctrl+A', action: selectAll },
-        { label: 'Fit view', action: () => draw() },
+        { label: 'Zoom to fit', key: '0', action: () => fitBoard() },
+        { label: 'Zoom in', key: '+', action: () => zoomBy(1.25) },
+        { label: 'Zoom out', key: '−', action: () => zoomBy(0.8) },
         '-',
         { label: '💬 Conversations…', action: () => talks(), title: 'The dialogue trees: lines, replies, their conditions and effects' },
         { label: '↶ Undo', key: 'Ctrl+Z', disabled: !hist().canUndo, action: undo },
@@ -370,6 +382,9 @@ export function mountStory(root, o = {}) {
     else if (mod && k === 'KeyV') paste();
     else if (mod && k === 'KeyZ') e.shiftKey ? redo() : undo();
     else if (mod && k === 'KeyY') redo();
+    else if (!mod && (k === 'Equal' || k === 'NumpadAdd' || e.key === '+')) zoomBy(1.25);
+    else if (!mod && (k === 'Minus' || k === 'NumpadSubtract' || e.key === '-')) zoomBy(0.8);
+    else if (!mod && (k === 'Digit0' || k === 'Numpad0')) fitBoard();
     else done = false;
     if (done) {
       e.preventDefault?.();
@@ -391,7 +406,7 @@ export function mountStory(root, o = {}) {
     };
     const hint = $('hint');
     hint.className = `st-hint${connect ? ' connecting' : ''}`;
-    hint.textContent = connect ? `✚ From ${nodeOf(S, connect)?.label ?? '?'}: click the node it leads to (Esc: none)` : 'Right-click: add, paste, edit · drag a node’s ● to another: a choice · Del deletes · Ctrl+Z undo';
+    hint.textContent = connect ? `✚ From ${nodeOf(S, connect)?.label ?? '?'}: click the node it leads to (Esc: none)` : 'Right-click: add, paste, edit · drag a node’s ● to another: a choice · wheel: zoom · drag the board: pan · Shift-drag: select · Del deletes · Ctrl+Z undo';
     // the edges under the nodes: a curve from one's right to the other's left, its label in the middle
     for (const e of S.edges) {
       const a = nodeOf(S, e.from), z = nodeOf(S, e.to);
@@ -527,30 +542,197 @@ export function mountStory(root, o = {}) {
     window.addEventListener('mousemove', move);
     window.addEventListener('mouseup', up);
   }
+  // the empty board: dragged, it pans (a click: nothing selected); Shift-dragged, a box selects the
+  // nodes it meets (PLAN3 GA); the middle button or Space held: pan anywhere, over the nodes too
   svg.addEventListener('mousedown', (ev) => {
-    if (ev.button === 2) return;
-    if (connect) connect = null;
-    sel = null;
-    multi = new Set();
-    draw();
+    if (ev.button !== 0) return;
+    if (ev.shiftKey) return boxSelect(ev);
+    startPan(ev, true);
   });
+  svg.addEventListener(
+    'mousedown',
+    (ev) => {
+      if (ev.button === 1 || (ev.button === 0 && space)) {
+        ev.preventDefault?.();
+        ev.stopPropagation?.();
+        startPan(ev, false);
+      }
+    },
+    true,
+  );
+  svg.addEventListener(
+    'wheel',
+    (ev) => {
+      ev.preventDefault?.();
+      const r = svg.getBoundingClientRect();
+      const d = ev.deltaY * (ev.deltaMode === 1 ? 33 : ev.deltaMode === 2 ? 400 : 1);
+      // (Shift: the wheel pans across; a trackpad's pinch comes as Ctrl+wheel, small steps: zoomed more per step)
+      if (ev.shiftKey && !ev.ctrlKey) return setView(panView(view, -(ev.deltaX || d), 0));
+      setView(zoomView(view, Math.exp(-d * (ev.ctrlKey ? 0.01 : 0.0015)), ev.clientX - r.left, ev.clientY - r.top));
+    },
+    { passive: false },
+  );
+  // Space held: the board pans under a drag
+  // eslint-disable-next-line no-var
+  var space = false;
+  const onSpace = (e) => {
+    if (e.code !== 'Space' || root.hidden || !root.isConnected || typing(e.target)) return;
+    if (e.type === 'keydown' && e.target?.tagName === 'BUTTON') return;
+    space = e.type === 'keydown';
+    svg.classList.toggle('space', space);
+    e.preventDefault?.();
+  };
+  globalThis.addEventListener?.('keydown', onSpace, true);
+  globalThis.addEventListener?.('keyup', onSpace, true);
+  function startPan(ev, clickClears) {
+    const x0 = ev.clientX, y0 = ev.clientY, v0 = { ...view };
+    let moved = false;
+    const move = (e) => {
+      if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < 4) return;
+      moved = true;
+      svg.classList.add('panning');
+      setView(panView(v0, e.clientX - x0, e.clientY - y0));
+    };
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+      svg.classList.remove('panning');
+      if (moved || !clickClears) return;
+      if (connect) connect = null;
+      sel = null;
+      multi = new Set();
+      draw();
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  }
+  /** Shift-drag on the empty board: the nodes the box meets added to the selection. */
+  function boxSelect(ev) {
+    const a = boardAt(ev.clientX, ev.clientY);
+    const band = document.createElementNS(NS, 'rect');
+    band.setAttribute('class', 'st-band');
+    svg.append(band);
+    let b = a;
+    const move = (e) => {
+      b = boardAt(e.clientX, e.clientY);
+      band.setAttribute('x', Math.min(a.x, b.x));
+      band.setAttribute('y', Math.min(a.y, b.y));
+      band.setAttribute('width', Math.abs(b.x - a.x));
+      band.setAttribute('height', Math.abs(b.y - a.y));
+    };
+    const up = () => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+      band.remove();
+      const ids = nodesInBox(S, { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y }, W, H);
+      for (const id of ids) multi.add(id);
+      if (ids.length) sel = { kind: 'node', id: ids[0] };
+      draw();
+    };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  }
   svg.addEventListener('contextmenu', (ev) => (ev.preventDefault(), boardMenu(ev)));
   /**
    * The graph made to fit what the view has free (the side panel takes the right): wider or taller
    * than it, drawn smaller (a viewBox), so no node is cut off under the panel; drags scaled back.
    */
+  // (the board's view, PLAN3 GA: fitted until it is zoomed or panned; Zoom to fit, 0, fits it again.
+  // Each story keeps its own while the page is open)
   // eslint-disable-next-line no-var
-  var fitK = 1;
+  var fitK = 1, view = { x: 0, y: 0, k: 1 }, autoFit = true;
+  // eslint-disable-next-line no-var
+  var views = new Map();
   function fitGraph(S, W, H) {
     const cw = svg.clientWidth, ch = svg.clientHeight;
-    if (!cw || !ch || !S?.nodes?.length) return void ((fitK = 1), svg.removeAttribute('viewBox'));
-    const pad = 40;
-    const x0 = Math.min(0, ...S.nodes.map((n) => n.x - pad)), y0 = Math.min(0, ...S.nodes.map((n) => n.y - pad));
-    const x1 = Math.max(...S.nodes.map((n) => n.x + W + pad)), y1 = Math.max(...S.nodes.map((n) => n.y + H + pad));
-    fitK = Math.min(1, cw / (x1 - x0), ch / (y1 - y0));
-    if (fitK >= 1 && x0 === 0 && y0 === 0) return void svg.removeAttribute('viewBox');
-    svg.setAttribute('viewBox', `${x0} ${y0} ${cw / fitK} ${ch / fitK}`);
+    const kept = views.get(S?.id);
+    if (kept) ((view = kept), (autoFit = false));
+    else autoFit = true;
+    if (autoFit) view = cw && ch && S?.nodes?.length ? fitView(S, cw, ch, W, H) : { x: 0, y: 0, k: 1 };
+    applyView();
   }
+  function applyView() {
+    const cw = svg.clientWidth, ch = svg.clientHeight;
+    fitK = view.k;
+    if (cw && ch) svg.setAttribute('viewBox', `${view.x} ${view.y} ${cw / view.k} ${ch / view.k}`);
+    else svg.removeAttribute('viewBox');
+    zoomBar();
+    mini();
+  }
+  /** The view set by a zoom or a pan: kept for this story. */
+  function setView(v) {
+    view = v;
+    autoFit = false;
+    if (S) views.set(S.id, v);
+    applyView();
+  }
+  function zoomBy(f) {
+    const cw = svg.clientWidth || 800, ch = svg.clientHeight || 600;
+    setView(zoomView(view, f, cw / 2, ch / 2));
+  }
+  function fitBoard() {
+    if (S) views.delete(S.id);
+    autoFit = true;
+    fitGraph(S, W, H);
+  }
+  function zoomBar() {
+    const Z = $('zoom');
+    if (!Z) return;
+    if (!Z.querySelector('.pct')) {
+      const zb = (t, title, f) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = t;
+        b.title = title;
+        b.addEventListener('click', f);
+        return b;
+      };
+      const pct = document.createElement('span');
+      pct.className = 'pct';
+      Z.append(zb('−', 'Zoom out (−, the wheel)', () => zoomBy(0.8)), pct, zb('+', 'Zoom in (+, the wheel)', () => zoomBy(1.25)), zb('⤢', 'Zoom to fit (0)', () => fitBoard()));
+    }
+    Z.querySelector('.pct').textContent = `${Math.round(view.k * 100)}%`;
+  }
+  /** The minimap: the whole story and the part of it in view (shown once the view is zoomed or panned); a click there: the view there. */
+  function mini() {
+    const M = $('mini');
+    if (!M) return;
+    const cw = svg.clientWidth, ch = svg.clientHeight;
+    M.hidden = autoFit || !S?.nodes?.length || !cw;
+    if (M.hidden) return;
+    const vw = cw / view.k, vh = ch / view.k;
+    const x0 = Math.min(view.x, ...S.nodes.map((n) => n.x)) - 20, y0 = Math.min(view.y, ...S.nodes.map((n) => n.y)) - 20;
+    const x1 = Math.max(view.x + vw, ...S.nodes.map((n) => n.x + W)) + 20, y1 = Math.max(view.y + vh, ...S.nodes.map((n) => n.y + H)) + 20;
+    M.setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
+    M.dataset.box = [x0, y0, x1 - x0, y1 - y0].join(',');
+    M.replaceChildren();
+    const r = (cls, x, y, w, h) => {
+      const e = document.createElementNS(NS, 'rect');
+      for (const [k, v] of Object.entries({ class: cls, x, y, width: w, height: h, rx: cls === 'n' ? 8 : 4 })) e.setAttribute(k, v);
+      M.append(e);
+    };
+    for (const n of S.nodes) r('n', n.x, n.y, W, H);
+    r('v', view.x, view.y, vw, vh);
+  }
+  $('mini')?.addEventListener('mousedown', (ev) => {
+    ev.preventDefault?.();
+    ev.stopPropagation?.();
+    const M = $('mini');
+    const go = (e) => {
+      const [bx, by, bw, bh] = (M.dataset.box ?? '0,0,1,1').split(',').map(Number);
+      const R = M.getBoundingClientRect();
+      // (the minimap's viewBox keeps its aspect: meet, centred)
+      const sc = Math.min(R.width / bw, R.height / bh);
+      const ox = (R.width - bw * sc) / 2, oy = (R.height - bh * sc) / 2;
+      const px = bx + (e.clientX - R.left - ox) / sc, py = by + (e.clientY - R.top - oy) / sc;
+      const cw = svg.clientWidth, ch = svg.clientHeight;
+      setView({ x: px - cw / view.k / 2, y: py - ch / view.k / 2, k: view.k });
+    };
+    go(ev);
+    const up = () => (window.removeEventListener('mousemove', go), window.removeEventListener('mouseup', up));
+    window.addEventListener('mousemove', go);
+    window.addEventListener('mouseup', up);
+  });
   const side = () => {
     const P = $('side');
     P.replaceChildren();
@@ -751,7 +933,7 @@ export function mountStory(root, o = {}) {
   };
 
   // the side panel folds to a tab (ui/panes.js); the board takes its room
-  registerPane($('side'), { module: 'story', id: 'properties', label: 'Properties', side: 'right', onChange: () => root.isConnected && draw() });
+  registerPane($('side'), { module: 'story', id: 'properties', label: 'Properties', side: 'right', sides: ['left', 'right', 'float'], flow: true, size: 320, onChange: () => root.isConnected && draw() });
   draw();
   return {
     show() {
@@ -768,6 +950,8 @@ export function mountStory(root, o = {}) {
     },
     dispose() {
       globalThis.removeEventListener?.('keydown', onKey, true);
+      globalThis.removeEventListener?.('keydown', onSpace, true);
+      globalThis.removeEventListener?.('keyup', onSpace, true);
       closeContextMenu();
     },
     refresh: draw,
@@ -782,6 +966,14 @@ export function mountStory(root, o = {}) {
       addKind,
       connect: (a, b) => ((connect = a), finishConnect(b)),
       key: onKey,
+      /** the board's view: get() { x, y, k, fitted }; zoom(f), fit(), pan(dx, dy) (screen px), set({ x, y, k }) */
+      view: {
+        get: () => ({ ...view, fitted: autoFit }),
+        zoom: (f) => zoomBy(f),
+        fit: () => fitBoard(),
+        pan: (dx, dy) => setView(panView(view, dx, dy)),
+        set: (v) => setView({ ...view, ...v }),
+      },
       menu: { board: boardMenu, node: (ev, id) => nodeMenu(ev, nodeOf(S, id)), edge: (ev, id) => edgeMenu(ev, S.edges.find((e) => e.id === id)) },
       get selection() {
         return { sel, nodes: [...multi] };

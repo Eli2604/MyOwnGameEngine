@@ -4,6 +4,7 @@ import { LightRig, theRig } from './lightRig.js';
 import { SkyRenderer, skyColors, sunColor } from './sky.js';
 import { CLOUD_UNIFORMS } from './clouds.js';
 import { Owned } from './rendererSet.js';
+import { installAsyncCompile } from './asyncCompile.js';
 import './lightLoops.js'; // (three's chunks as the view has them: the point lights' loop, Lambert without the environment's light)
 
 /**
@@ -27,6 +28,8 @@ import './lightLoops.js'; // (three's chunks as the view has them: the point lig
  *   v.setSize(w, h); v.render(); v.dispose();
  *   await S.thumb(object, { size: 128 })                // a picture (data URL), queued: one a frame
  *   S.stats()   // { views, thumbs, queued, canvas: [w, h], rig }
+ *   S.compileAsync(scene)   // a view's scene whose new programs compile in the background (render/asyncCompile.js;
+ *                           // plain stand-ins drawn meanwhile): the Groups' preview with ?groupsAsync=1 (PLAN3 GA); → its stats
  *   disposeEditorStage()                                // the editor gone (editor.js: its life)
  */
 export const STUDIO = {
@@ -181,6 +184,8 @@ class EditorStage {
     r.setScissor(0, 0, w, h);
     r.setScissorTest(true);
     r.render(scene, camera);
+    // (a scene compiled in the background: what it queued started after the frame)
+    if (this.acScenes?.has(scene)) this.ac.flush();
     r.setScissorTest(false);
     const g = v.ctx;
     g.save();
@@ -249,8 +254,22 @@ class EditorStage {
     return { views: this.views.size, drawn: this.drawn, thumbs: this.thumbs, queued: this.queue.length, canvas: [cv.width, cv.height], rig: this.rig.stats(), memory: { ...this.renderer.info.memory }, programs: this.renderer.info.programs?.length ?? 0 };
   }
 
+  /**
+   * A scene drawn with its new programs compiled in the background (PLAN3 GA): a material three has not
+   * drawn yet waits, a plain stand-in drawn in its place, while the driver compiles it on its own
+   * threads (render/asyncCompile.js, the world's view does the same); only the scenes asked for (the
+   * thumbs, the Rig, the Objects as before). Without KHR_parallel_shader_compile it does nothing. On a cold
+   * shader cache it moved the Groups' stop rather than shortening it (PLAN3 GA): opt-in there. → its stats.
+   */
+  compileAsync(scene) {
+    this.acScenes ??= new Set();
+    this.ac ??= installAsyncCompile(this.renderer, { gate: (s) => this.acScenes.has(s) });
+    this.acScenes.add(scene);
+    return this.ac.stats;
+  }
   dispose() {
     this.disposed = true;
+    this.ac?.uninstall?.();
     for (const j of this.queue.splice(0)) j.reject(new Error('the editor stage was disposed'));
     for (const v of [...this.views]) v.dispose();
     this.rig.dispose();

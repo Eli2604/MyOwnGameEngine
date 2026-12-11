@@ -39,6 +39,7 @@ import { openOverlay, setOverlaySection } from '../ui/overlay.js';
 import { mk, slider as rangeRow } from '../ui/dom.js';
 import { registerPane, typing } from '../ui/panes.js';
 import { mountTree, treeTools, foldHeadings } from '../ui/tree.js';
+import { openContextMenu } from '../ui/contextMenu.js';
 
 /** The sections, in the bar's order. */
 export const GROUP_SECTIONS = [
@@ -201,6 +202,57 @@ export function mountGroupsPanel(root, o = {}) {
     }
     return false;
   }
+  /**
+   * Two members change places in the formation (PLAN3 GA: a figure dragged on the stage onto another's
+   * place): a and b are the members' numbers (the list's, ai/groups.js memberList). One undo step;
+   * the same kind on both: nothing to do. → done.
+   */
+  function swapMembers(a, b) {
+    if (!G || a === b || a == null || b == null) return false;
+    // (each one of its own, the list's numbers to them: a member whose agent is not in the library has none)
+    const one = [], at = [];
+    for (const q of G.members) {
+      const ok = !q.agent || q.agentDef || agents().some((x) => x.name === q.agent);
+      for (let c = 0; c < q.count; c++) {
+        if (ok) at.push(one.length);
+        one.push({ ...q, count: 1 });
+      }
+    }
+    const i = at[a], j = at[b];
+    if (i == null || j == null) return false;
+    const same = (p, q) => (p.agent ? p.agent === q.agent && !p.agentDef && !q.agentDef : p.species === q.species);
+    if (same(one[i], one[j])) return false;
+    snap();
+    [one[i], one[j]] = [one[j], one[i]];
+    G.members = mergeRuns(one);
+    picked = b;
+    touch();
+    draw();
+    return true;
+  }
+  /** A member's menu in the list (right-click; PLAN3 GA, ui/contextMenu.js): the leader, a place forward or back, taken out, undo. */
+  function memberMenu(e, j, n) {
+    picked = j;
+    draw();
+    return openContextMenu({
+      x: e.clientX,
+      y: e.clientY,
+      title: j === 0 ? 'The leader' : `Member ${j + 1}`,
+      items: [
+        { label: '★ Make the leader', disabled: j === 0, title: 'It changes places with the leader (the first: the others follow him)', action: () => swapMembers(j, 0) },
+        { label: '↑ A place forward', disabled: j === 0, action: () => swapMembers(j, j - 1) },
+        { label: '↓ A place back', disabled: j >= n - 1, action: () => swapMembers(j, j + 1) },
+        '-',
+        { label: '↶ Undo', key: 'Ctrl+Z', disabled: !U.length, action: () => back(U, R) },
+        { label: 'Take out', key: 'Del', danger: true, action: () => removeMember(j) },
+      ],
+    });
+  }
+  /** A member picked (the stage's click on its figure): lit in the list (Delete takes it out). */
+  function pickMember(k) {
+    picked = k == null || k < 0 ? null : k;
+    draw();
+  }
   /** Neighbours of the same kind as one entry (counts added, up to the limit). */
   function mergeRuns(M) {
     const out = [];
@@ -310,6 +362,7 @@ export function mountGroupsPanel(root, o = {}) {
           labelData: { member: j },
           title: `${j === 0 ? 'The leader (the others follow him). ' : ''}Drag it out of the list, or Delete: taken out`,
           onClick: () => ((picked = j), o.onMember?.(j)),
+          onContext: (e) => memberMenu(e, j, L.length),
         });
       }
       const cnt = mk('input', 'cnt');
@@ -631,6 +684,10 @@ export function mountGroupsPanel(root, o = {}) {
     /** (the stage, the tests) a member added (at [x, z]: the nearest place), taken out; what is being dragged in (from a drop event). */
     addMember,
     removeMember,
+    swapMembers,
+    pickMember,
+    memberMenu: (e, j) => memberMenu(e, j, memberList(G, agents()).length),
+    picked: () => picked,
     dragging: (e) => (e ? takeDrag(e) : dragged),
     undo: () => back(U, R),
     redo: () => back(R, U),

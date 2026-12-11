@@ -26,7 +26,7 @@
  * No three.js here, only the DOM (the tests drive it with test/fakeDom.js).
  */
 import { setOverlayModule } from '../ui/overlay.js';
-import { panesOf, setPane, hideAllPanes, resetPanes, onPanes } from '../ui/panes.js';
+import { panesOf, setPane, hideAllPanes, resetPanes, onPanes, layoutPanes } from '../ui/panes.js';
 
 /** The modules, in the bar's order. */
 export const MODULES = [
@@ -186,6 +186,10 @@ export class TopBar {
     setOverlayModule(key);
     this.applyOwned();
     if (from !== key) this.o.onEnter?.(key);
+    // (the panes moved or resized in this module: placed for it; the ones of every module, the assistant, too)
+    if (from !== key) layoutPanes();
+    // (the View menu open: the panes of the module entered, its stage mounted now)
+    if (from !== key && this.viewMenu && !this.viewMenu.hidden) this.drawView();
   }
 
   /** Elements of a module's own (its panels): on the screen only while it is active. */

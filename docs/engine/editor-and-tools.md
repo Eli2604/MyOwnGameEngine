@@ -1461,6 +1461,93 @@ actions as plain functions):
   herd or flock at once; one undo step each (Ctrl+Z, Ctrl+Y). The group's data are as before (`members`:
   `{ agent | species, count }`), so the MCP's `editGroup` works on them unchanged.
 
+#### Panes resized and moved (PLAN3 GA)
+
+ui/panes.js, the one module for every pane (FY's folding is unchanged):
+
+- **Resized**: the inner edge of a docked pane (a left pane's right edge, a right pane's left, a bottom pane's
+  top; a floating pane's lower right corner) is a handle: the gap beside it lights orange as the mouse comes
+  over it (`edgeAt`, a hit test over the panes' boxes, so a pane that scrolls needs no handle element of its own,
+  and a scrollbar keeps its few pixels). Dragged, the size is kept between `PANE_SIZE` (180–640 px a side;
+  110 px to half the window at the bottom) and so that the view keeps `VIEW_MIN` (360 × 220 px): both side docks
+  shrink in proportion when they would not leave it (`fitDocks`). A double-click on the edge: its size as it was.
+- **Moved**: the **⠿** beside a pane's ✕ (or its heading: an h3 / h4 / .head / .title at its top) dragged: the
+  drop zones show (a band along the left, right and bottom edges; the middle of every other docked pane: *Tab
+  with …*); dropped elsewhere it **floats** where it was let go (a shadow, over the view, its corner resizes
+  it). Esc while dragging: left where it was. A click on the ⠿: the same as a menu (Dock left / right / at the
+  bottom, Float, Tab with …, Size as it was, Place as it was, Hide). A pane may say where it can go
+  (`registerPane(el, { sides })`): the movie's timeline at the bottom or floating; the Story's side panel left,
+  right or floating (it is a flex child, `flow`: its order and width set, not a fixed box).
+- **Two panes on one edge** stack (each an equal share of its height; side by side at the bottom; a folded one
+  its tab); **tabbed together** they share one place, a row of tabs along its top (`showTab`), the others
+  `paneAway`. `paneLayout(w, h, panes)` is the rule as numbers (the boxes, the docks' sizes, the view).
+- **The rest follows**: a module whose panes are where they were and as wide is left to its CSS (nothing
+  changes for it); once a pane of an edge is moved or resized, that edge's panes are placed by `paneLayout`
+  (inline styles) and their parent (the stage's root; the body for the world editor) gets `--dockL`, `--dockR`,
+  `--dockB` (not important: the Rig's overlay and sculpting still win, `!important` there). The stages' strips
+  (the transport, the Force box) sit between them and above a bottom dock (`bottom: var(--dockB, 8px)`), the
+  Rig's read-out after the left dock, Edit world's palette beside the outliner wherever it is; the view is
+  framed between the docks measured (render/stageControls.js `docksOver`: a floating pane frames nothing, a
+  bottom one lifts the picture; the Rig's own `viewFrame` uses it now). Window resized, a module entered
+  (topBar `setActive` → `layoutPanes`), a pane shown or hidden: laid out again.
+- **Remembered per module** (localStorage `fireSim.paneLayout`: `{ module: { id: { side, size, group, active,
+  order, float } } }`, the folds still in `fireSim.panes`); **▦ View → Reset layout** clears both for the module.
+- **MCP**: `setPanes` takes `dock { id: left | right | bottom | float | with:<pane> }` and `size { id: px | null }`
+  too, and answers each pane's side and size.
+
+Tests (test/panes.test.js): every module's docks at 1280×720, 1366×768 and 1920×1080 with its docks at their
+smallest, largest, too small and too large (each open or folded; no strip, the smallest, a too-tall one): no
+two panels overlap, the view keeps `VIEW_MIN`, a side dock stays in its bounds; `paneLayout` (stacked, tabbed,
+a bottom dock between the side docks, floating, folded) at the three sizes; a pane resized, moved, tabbed,
+floated, kept across a reload, Reset; the drop zones.
+
+#### The Story board's zoom and pan (PLAN3 GA)
+
+The board has a view of its own (story/boardOps.js `fitView`, `zoomView`, `panView`; story/storyPage.js its
+viewBox): **fitted** to the story (as before: no node under the side panel, never larger than 1:1) until it is
+zoomed or panned, then kept per story while the page is open.
+
+- **Zoom**: the wheel, about the mouse (the point under it stays); a trackpad's pinch (Ctrl+wheel) in finer
+  steps; **+ / −**, **0** fits (`Zoom to fit`); the − % + ⤢ box at the board's lower right; the board's menu
+  (Zoom to fit, in, out). 15 % to 300 %.
+- **Pan**: drag the empty board (a click without a drag still clears the selection), the middle button or
+  **Space** held anywhere (over nodes too), Shift+wheel across.
+- **Box select**: **Shift+drag** on the empty board (Shift-click on a node still adds it): the nodes the box meets
+  are added to the selection (`nodesInBox`). Shift was free on the empty board; Ctrl-drag stays free.
+- **The minimap** (zoomed or panned only): the story's nodes and the part in view; click or drag in it to go there.
+- Everything on the board works at any zoom: the menus' "here" (`boardAt`: the screen's matrix), a node
+  dragged (by the zoom), drag-to-connect (the dashed line in the board's units).
+
+#### Groups: members moved on the stage, the first pick (PLAN3 GA)
+
+- **A member moved**: its figure on the stage (picked by its place on the screen, its feet or its middle, so a
+  flock aloft is picked as a herd is; not while the preview plays) dragged onto another's place: the two change
+  places in the formation (`panel.swapMembers`: the members' runs split and joined again, `mergeRuns`); an
+  orange ring at the one taken, a blue one where it would go; a click picks it in the list. One undo step; the
+  list follows. No formation keeps a member's own offset (`formationSlots` places them in order), so a move is
+  a swap. The list's right-click menu: ★ Make the leader, a place forward or back, Undo, Take out.
+- **The first pick**: measured in headless Chrome (1366×768, `first.mjs`: the longest frame from the pick till 4 s
+  after, `st.timing`). What it costs is the stage's shader programs compiled the first time (the Groups' stage
+  is the editor stage's own WebGL context: no program of the world's view is shared), and that depends on
+  Chrome's program cache: warm (the programs compiled once before in that profile), the starlings' pick's
+  longest frame is 183 ms, the deer's 150–333, the fire team's 0.5–0.6 s (13 s once, its men's programs
+  not in the cache yet);
+  half warm 4.7–5.5 s; on an empty profile 60–75 s, before and after alike (FY's 3.9 s was one of these).
+  The figures are now made **a few a frame** (`BUILD_MS` 12: one of each kind the first frame, twice as many
+  the next while the frame has time; the men by their own pool): no frame spends more than ~25 ms making
+  them, the starlings all in by 0.2–0.6 s, the deer by 0.12–0.23 s (a frame of 58–91 ms for the first deer:
+  its first beast); the renderers get one stable view of the preview world (`sliceOf`; a new one each frame
+  had made the men's pool and the apes anew every frame). The background compile (render/asyncCompile.js
+  through render/stage.js `compileAsync`) was tried: on a cold cache it moved the stop from the module's
+  opening to the pick (59 s) instead of shortening it (the stand-ins' own small programs waited behind the
+  big ones in ANGLE's queue) and left the home ring's lines out for ~10 s; it stays opt-in
+  (`?groupsAsync=1`). Compiling the programs ahead for real needs the stage and the world to share programs
+  (one context) or a program cache warmed at the editor's start: [FEAT-71](../plans/features-plan.md).
+- **The outliner's menu** (Edit world, ui/contextMenu.js): right-click an object: ✎ Rename… (its name in the
+  outliner, `ob.label`, kept in the scene; empty: its kind's again; one undo step), Duplicate, ⌖ Focus (the
+  view turned to it, close: its box), ⇥ Into the one above / ⇤ Out (what it is in: the outliner's grouping),
+  Delete. Hide / show is not there: an object is voxels in the sim (FEAT-70).
+
 **Swords in both hands** (operator/rig.js): a knight's longsword or a samurai's katana is held in
 both hands: *Sword: on guard* (`swordGuard`, chūdan), *cut* (`swordCut`: over the shoulder and down
 across) and *thrust* (`swordThrust`: off a lunge), and walking, running, crouching and jumping at

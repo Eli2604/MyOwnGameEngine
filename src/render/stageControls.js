@@ -29,27 +29,37 @@ export function stageOrbit(camera, dom, { min = 1, max = 45, brush = false } = {
   return c;
 }
 
-/** How far the docks come over the stage (px): { left, right }; a hidden or folded dock: its tab's edge. */
+/**
+ * How far the docks come over the stage (px): { left, right, bottom }; a hidden or folded dock: its
+ * tab's edge. A pane floating over the stage (ui/panes.js, PLAN3 GA) frames nothing; one docked at
+ * the bottom (data-pane-side="bottom") comes up from the bottom; a tab group's pane away: nothing.
+ */
 export function docksOver(stage, docks = []) {
   const S = stage.getBoundingClientRect?.();
-  let left = 0, right = 0;
-  if (!S?.width) return { left, right };
+  let left = 0, right = 0, bottom = 0;
+  if (!S?.width) return { left, right, bottom };
   for (const d of docks) {
     if (!d || d.hidden) continue;
+    if (d.classList?.contains('paneFloat') || d.classList?.contains('paneAway')) continue;
     const r = d.getBoundingClientRect?.();
     if (!r?.width) continue;
+    if (d.dataset?.paneSide === 'bottom') {
+      bottom = Math.max(bottom, S.bottom - r.top);
+      continue;
+    }
     const mid = (r.left + r.right) / 2 - S.left;
     if (mid < S.width / 2) left = Math.max(left, r.right - S.left);
     else right = Math.max(right, S.right - r.left);
   }
-  return { left: Math.min(left, S.width), right: Math.min(right, S.width) };
+  return { left: Math.min(left, S.width), right: Math.min(right, S.width), bottom: Math.max(0, Math.min(bottom, S.height * 0.6)) };
 }
 
 /** The view shifted to the room between the docks (a view offset), or not when the room is too small. */
 export function frameBetweenDocks(camera, stage, docks, w, h) {
   const F = docksOver(stage, docks);
   const shift = (F.left - F.right) / 2;
-  if (Math.abs(shift) > 2 && F.left + F.right < w - 120) camera.setViewOffset(w, h, -shift, 0, w, h);
+  const up = (F.bottom ?? 0) / 2;
+  if ((Math.abs(shift) > 2 && F.left + F.right < w - 120) || up > 2) camera.setViewOffset(w, h, F.left + F.right < w - 120 ? -shift : 0, up, w, h);
   else camera.clearViewOffset();
   camera.updateProjectionMatrix();
   return F;

@@ -32,7 +32,7 @@ import { saveFile } from '../ui/saveFile.js';
 import { mountAgentPanel, sectionsFor } from './agentPanel.js';
 import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, DOCK_CSS_OVERLAY, OVERLAY_WIDTH_CSS } from './layout.js';
 import { registerPane } from '../ui/panes.js';
-import { stageOrbit } from '../render/stageControls.js';
+import { stageOrbit, docksOver } from '../render/stageControls.js';
 import { foldHeadings } from '../ui/tree.js';
 import { openSculpt } from './sculptPanel.js';
 import { openCreatureGroom } from './groomPanel.js';
@@ -210,7 +210,7 @@ const CSS = `
 .rigst.ed .transport.transport{left:276px;right:328px;transform:none;width:auto;max-width:620px;min-width:0;margin:0 auto}
 @media (max-width:900px){.rigst.ed .transport.transport{left:8px;right:8px}}
 /* the FPS and force read-outs: in the middle, clear of the list and the properties */
-.rigst.ed .fps{left:256px;right:auto;top:8px;font-size:11px;min-width:0;padding:4px 8px;border:0;border-radius:6px;background:var(--panel)}
+.rigst.ed .fps{left:var(--dockL,256px);right:auto;top:8px;font-size:11px;min-width:0;padding:4px 8px;border:0;border-radius:6px;background:var(--panel)}
 .rigst.ed .fps b{font-family:var(--body);font-size:16px}
 .rigst.ed .fps canvas{display:none}
 /* (the bottom middle is kept free: a clip's transport bar goes there) */
@@ -236,11 +236,11 @@ const CSS = `
 .rigst.ed{${DOCK_CSS};--ov-dock-w:${OVERLAY_WIDTH_CSS}}
 .rigst.ed.dockLOff{${DOCK_CSS_FOLD}}
 .rigst.ed.dockROff{${DOCK_CSS_FOLD_R}}
-.rigst.ed.sculpting{--dockR:8px}
+.rigst.ed.sculpting{--dockR:8px!important}
 .rigst.ed.sculpting .ed-props{display:none!important}
-.rigst.ed:has(> .ov-back.in:not([hidden])){${DOCK_CSS_OVERLAY}}
+.rigst.ed:has(> .ov-back.in:not([hidden])){${DOCK_CSS_OVERLAY}!important}
 .rigst.ed:has(> .ov-back.in:not([hidden])) .ed-outliner{display:none!important}
-.rigst.ed .rig-strip{position:absolute;left:var(--dockL);right:var(--dockR);bottom:8px;display:flex;flex-wrap:wrap-reverse;align-items:flex-end;justify-content:center;gap:8px;pointer-events:none;z-index:12;min-width:0}
+.rigst.ed .rig-strip{position:absolute;left:var(--dockL);right:var(--dockR);bottom:var(--dockB,8px);display:flex;flex-wrap:wrap-reverse;align-items:flex-end;justify-content:center;gap:8px;pointer-events:none;z-index:12;min-width:0}
 .rigst.ed .rig-strip > *{pointer-events:auto}
 .rigst.ed .rig-strip .transport.transport{position:static;left:auto;right:auto;bottom:auto;transform:none;margin:0;flex:1 1 380px;max-width:640px;min-width:0}
 .rigst.ed .rig-strip .forcebox{position:static;left:auto;right:auto;bottom:auto;top:auto;flex:0 1 250px;width:auto;min-width:200px}
@@ -3584,25 +3584,16 @@ export function mountRig(root, opts = {}) {
     // picture moved over to the free part between them, the figure framed in it
     const F = viewFrame(w);
     viewShift = (F.left - F.right) / 2;
-    if (Math.abs(viewShift) > 2 && F.left + F.right < w - 120) camera.setViewOffset(w, h, -viewShift, 0, w, h);
+    const up = (F.bottom ?? 0) / 2;
+    if ((Math.abs(viewShift) > 2 && F.left + F.right < w - 120) || up > 2) camera.setViewOffset(w, h, F.left + F.right < w - 120 ? -viewShift : 0, up, w, h);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
-  /** How far the docks come over the stage, px: { left, right }. */
-  function viewFrame(w) {
-    const S = stage.getBoundingClientRect();
+  /** How far the docks come over the stage, px: { left, right, bottom } (moved, floating or at the bottom: render/stageControls.js docksOver). */
+  function viewFrame() {
     const ov = shownOverlay(root);
-    let left = 0, right = 0;
-    const lp = ov ? ov.panel : ED && !root.classList.contains('dockLOff') ? ED.list : null;
-    if (lp && !lp.hidden) {
-      const r = lp.getBoundingClientRect();
-      if (r.width) left = Math.max(0, r.right - S.left);
-    }
-    if (ED && !ED.props.hidden) {
-      const r = ED.props.getBoundingClientRect();
-      if (r.width) right = Math.max(0, S.right - r.left);
-    }
-    return { left: Math.min(left, w), right: Math.min(right, w) };
+    const lp = ov ? ov.panel : ED && !ED.list.classList.contains('paneFolded') ? ED.list : null;
+    return docksOver(stage, [lp, ED?.props]);
   }
   if (qs.get('nopanel')) {
     $('panel').hidden = true;

@@ -480,9 +480,9 @@ body {
   border-top: 1px solid rgba(255, 255, 255, 0.08);
   margin: 4px 2px;
 }
-/* the outliner folded to its tab: the palette beside it moves over */
+/* the outliner folded to its tab: the palette beside it moves over (a moved or resized dock: --dockL, ui/panes.js) */
 body.outlinerOff #palette {
-  left: 48px;
+  left: var(--dockL, 48px);
 }
 /* ? Help at the top row's end (PLAN3 DN) */
 #modebar .top .help {
@@ -749,7 +749,7 @@ body[data-mode] #hud {
   --width: 300px;
 }
 #palette {
-  left: 256px;
+  left: var(--dockL, 256px);
   width: min(460px, calc(100vw - 280px));
   max-height: calc(100vh - var(--bar-h) - 24px);
   overflow-y: auto;
@@ -771,7 +771,8 @@ body[data-mode] #hud {
 }
 #editHint {
   position: fixed;
-  bottom: 12px;
+  /* (above a pane docked at the bottom: ui/panes.js --dockB) */
+  bottom: calc(var(--dockB, 8px) + 4px);
   left: 50%;
   transform: translateX(-50%);
   background: var(--panel);

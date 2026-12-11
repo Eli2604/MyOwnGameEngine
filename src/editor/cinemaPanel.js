@@ -103,7 +103,7 @@ export class CinemaEditing {
     this.panel = el('div', { id: 'moviePanel', hidden: true });
     document.body.append(this.panel);
     // (folds to a tab at the bottom: ui/panes.js)
-    registerPane(this.panel, { module: 'scene', id: 'movie', label: 'Movie timeline', side: 'bottom' });
+    registerPane(this.panel, { module: 'scene', id: 'movie', label: 'Movie timeline', side: 'bottom', sides: ['bottom', 'float'] });
     // the film pane on the left: the sequences, clips, cameras and the script's beats and cues (editor/filmPane.js)
     this.pane = new FilmPane(this);
     // the aim handle: dragged before the view's orbit and the gizmo get the pointer
