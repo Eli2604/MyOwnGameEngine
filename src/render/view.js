@@ -643,10 +643,12 @@ export class View {
    * material then, and its program (the largest of a scene: ~130 k characters, ~26 s on D3D from a cold
    * cache) was the last thing the loading screen waited for. A three-vertex stand-in with a chunk's
    * attributes is compiled with the scene's lights, fog and environment from the first frame (for the
-   * composer's target, as the scene is drawn), in the background where the browser can.
+   * composer's target, as the scene is drawn), in the background where the browser can. The fluid
+   * wall's slab too (render/passThrough.js warmUp): here, with the scene's fog set.
    */
-  precompileSurface() {
+  precompileWorld() {
     this._preWorld = this.world;
+    this.passFluid?.warmUp?.();
     const m = this.surface?.material;
     if (!m || !this.world || !this.precompile || !this.asyncCompile?.stats.on) return null;
     const g = new THREE.BufferGeometry();
@@ -1940,8 +1942,8 @@ export class View {
     // the material layers asked for since the last frame (render/pbr.js: lazily, cached)
     if (this.pbrMs !== undefined) pbrTick(this.renderer);
     this.governQuality();
-    // (a new world: the smooth surface's program started now, not when its last chunk is meshed: precompileSurface)
-    if (this._preWorld !== this.world) this.precompileSurface();
+    // (a new world: the smooth surface's and the fluid wall's programs started now: precompileWorld)
+    if (this._preWorld !== this.world) this.precompileWorld();
     this.time += dt;
     // a world camera looked through, a movie playing (cinema/director.js): the camera put there
     if (this.cinema?.active) this.cinema.update(dt);

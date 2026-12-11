@@ -187,7 +187,16 @@ export class PassThroughRenderer {
   setWorld(w) {
     for (const id of [...this.items.keys()]) this.drop(id);
     this.world = w;
-    // (the slab's program compiled ahead, once: a stand-in area; its material kept, so the program is)
+  }
+
+  /**
+   * The slab's program compiled ahead, once: a stand-in area; its material kept, so the program is.
+   * At the world's first frame (render/view.js precompileWorld), not in setWorld: the scene's fog is
+   * set after it (view.applyWeather), and a program compiled before had none, ~7 s of a cold load's
+   * compiles on D3D for a program never drawn (PLAN3 GC).
+   */
+  warmUp() {
+    const w = this.world;
     if (!this.warm && this.precompile && w?.mat) {
       const A = { id: 0, matName: 'stone', sHalf: 0.5, tMin: 0, tMax: 1, thick: 0.25, n: [0, 0, 1], v: [0, 1, 0], c: [0, -50, 0], cells: [] };
       const g = slabGeometry(A, 2);
