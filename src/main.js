@@ -610,7 +610,8 @@ function prepareNext(sch, overloaded) {
   for (const [name, q] of sch)
     if (q.gap < PREPARE_NEAR && name !== scene.zone) {
       areaStats.near.add(name);
-      if (!zoneSims[name] && !prebuild.world(name)) wantArea(name, 1e7 - q.gap);
+      // (built ahead: kept as urgently wanted while you are near it, not let go for the next one near: prebuild.touch)
+      if (!zoneSims[name] && !prebuild.touch(name, 1e7 - q.gap)) wantArea(name, 1e7 - q.gap);
     }
   const w = best && (zoneSims[best[0]]?.world ?? prebuild.world(best[0]));
   if (w && view.archipelago && scene.archipelago) view.archipelago.prepare(scene.archipelago, scene.zones[best[0]].origin, w);

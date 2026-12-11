@@ -56,6 +56,23 @@ test('an area you are about to walk into is built ahead however full the budget 
   assert.deepEqual(two.sent, ['island']);
 });
 
+test('an area near asked for again as scenery stays urgent a while: not let go for the next one near (no building the same again and again)', () => {
+  const { pb, sent } = prebuildOf(400e6);
+  builtAhead(pb, 'island', 174, 1e7 - 2);
+  pb.built.get('island').urgentAt = performance.now() / 1000;
+  // (the stand-ins ask for it by its size on the screen every second: main.js updateProxies)
+  pb.want('island', desc('island', 100), 508);
+  assert.ok(pb.built.get('island').priority < URGENT);
+  builtAhead(pb, 'colossus', 174, 350);
+  pb.want('siege', desc('siege', 100), 1e7 - 6);
+  assert.deepEqual(sent, ['siege']);
+  assert.ok(pb.built.has('island'), 'the island kept: asked for urgently within the last keep s');
+  assert.ok(!pb.built.has('colossus'), 'the scenery let go');
+  // (an area near and built is kept so by prepareNext's touch, without its description)
+  assert.equal(pb.touch('island', 1e7 - 3), true);
+  assert.equal(pb.touch('nowhere', 1e7), false);
+});
+
 test('one too big for the room there is does not hold up the smaller ones behind it', () => {
   const { pb, sent } = prebuildOf(200e6);
   builtAhead(pb, 'lake', 150, 50);

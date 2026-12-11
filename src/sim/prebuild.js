@@ -74,7 +74,7 @@ export class Prebuild {
   makeRoom(need, urgent = false) {
     const t = now();
     const old = [...this.built].filter(([, e]) => t - e.seen > this.keep).sort((a, b) => a[1].seen - b[1].seen);
-    if (urgent) old.push(...[...this.built].filter(([, e]) => t - e.seen <= this.keep && !((e.priority ?? 0) >= URGENT)).sort((a, b) => (a[1].priority ?? 0) - (b[1].priority ?? 0)));
+    if (urgent) old.push(...[...this.built].filter(([, e]) => t - e.seen <= this.keep && !this.urgent(e, t)).sort((a, b) => (a[1].priority ?? 0) - (b[1].priority ?? 0)));
     while (this.bytes() + need > this.maxBytes && old.length) {
       this.built.delete(old.shift()[0]);
       this.stats.evicted++;
@@ -89,14 +89,32 @@ export class Prebuild {
    */
   want(name, desc, priority = 0) {
     const b = this.built.get(name);
-    if (b) {
-      b.seen = now(); // (still wanted: kept)
-      b.priority = priority;
-    }
+    if (b) this.touch(name, priority);
     if (this.has(name)) return;
     const sig = signature(desc);
     this.wanted.set(name, { desc, sig, priority });
     this.pump();
+  }
+
+  /**
+   * A world built ahead still wanted at `priority` (seen now: kept); asked for urgently it stays urgent for `keep`
+   * s, whatever it is asked for as scenery meanwhile (an area you are near, built, then asked for by its size on the
+   * screen, was let go for the next one near and built again: 30 times in two minutes on the Fantasy isle; PLAN3 GF).
+   * Whether it is built.
+   */
+  touch(name, priority = 0) {
+    const b = this.built.get(name);
+    if (!b) return false;
+    const t = now();
+    b.seen = t;
+    b.priority = priority;
+    if (priority >= URGENT) b.urgentAt = t;
+    return true;
+  }
+
+  /** Asked for urgently within the last `keep` s. */
+  urgent(e, t = now()) {
+    return (e.priority ?? 0) >= URGENT || t - (e.urgentAt ?? -Infinity) <= this.keep;
   }
 
   /** Not wanted any more (gone from the view before its turn). */
@@ -193,7 +211,7 @@ export class Prebuild {
       let bytes = 0;
       const bufs = new Set();
       for (const v of Object.values(built.world)) if (ArrayBuffer.isView(v) && !bufs.has(v.buffer)) bufs.add(v.buffer) && (bytes += v.buffer.byteLength);
-      this.built.set(job.name, { sig: job.sig, built, bytes, seen: now(), priority: job.priority });
+      this.built.set(job.name, { sig: job.sig, built, bytes, seen: now(), priority: job.priority, urgentAt: job.priority >= URGENT ? now() : undefined });
       this.stats.bytes = this.bytes();
       this.stats.builds++;
       this.stats.last = { name: job.name, ms: Math.round(now() - job.t0) };
