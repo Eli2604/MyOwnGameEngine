@@ -147,7 +147,7 @@ function notConnected() {
 
 // ---------------------------------------------------------------------------- MCP over stdio
 
-const LONG = new Set(['wait', 'record', 'showAgent', 'sculptBody', 'newScene', 'loadScene', 'placeGroup', 'applyPreview', 'playMovie', 'newAgent', 'designBody', 'setAgentLooks', 'dressAgent', 'setAgentKit', 'setAgentBody', 'setAgentSkills', 'deleteAgent']);
+const LONG = new Set(['wait', 'record', 'showAgent', 'sculptBody', 'sculptFace', 'groomBrush', 'editGarment', 'setAgentSculpt', 'keyClip', 'makeClip', 'playScript', 'fireEvent', 'assignMaterial', 'newScene', 'loadScene', 'placeGroup', 'applyPreview', 'playMovie', 'newAgent', 'designBody', 'setAgentLooks', 'dressAgent', 'setAgentKit', 'setAgentBody', 'setAgentSkills', 'deleteAgent']);
 const BRIDGE_TOOL = { name: 'bridgeStatus', title: 'Bridge status', description: 'Whether the editor page is connected to this MCP server, and the port and token to connect it (🤖 Assistant › 🔌 MCP bridge in the editor).', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: false } };
 const RESOURCES = [
   { uri: 'engine://scene', name: 'scene', title: 'The open scene', description: 'The scene in the editor: its world, weather and objects (getScene).', mimeType: 'application/json' },
