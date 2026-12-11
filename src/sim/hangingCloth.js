@@ -1,4 +1,4 @@
-import { makeLine, makeCloth, addNet, addLoad, setPin, lineAt, catenaryPoints, sealCloth, CLOTHS } from './lines.js';
+import { makeLine, makeCloth, addNet, addLoad, setPin, lineAt, catenaryPoints, sealCloth, seamCloth, CLOTHS } from './lines.js';
 
 /**
  * Lines and hanging cloth a model gives the world (built.lines, built.cloths: models/clothesline.js
@@ -32,7 +32,8 @@ import { makeLine, makeCloth, addNet, addLoad, setPin, lineAt, catenaryPoints, s
  *  - calm (taut: simulated only while something stirs it), wall (a man does not push through it: he
  *    cuts it, sim/clothCut.js), hung (what it comes off: 'rail', 'stakes', ...), look (how it is
  *    drawn: render/ropes.js), boxes: [{ c, half, yaw }] (local: what it lies over), draw (false: no
- *    hand draws it aside).
+ *    hand draws it aside), seams ({ rows, cols, edges, strength }: its hems and seams, sim/lines.js
+ *    seamCloth: stronger there, and a tear stops at them: PLAN3 GD).
  */
 export function addBuiltNets(world, built, toWorld, dirToWorld, owner) {
   const byId = new Map();
@@ -84,6 +85,8 @@ export function addBuiltNets(world, built, toWorld, dirToWorld, owner) {
     if (C.outline) shapeCloth(N, null, null, C.outline), (N.shaped = true);
     if (C.shape || C.outline) sealCloth(N);
     if (C.slits?.length) slitCloth(N, C.slits.map((x) => x * full), C.slitFrom ?? 0);
+    // (its hems and seams: a tear stops there)
+    if (C.seams) seamCloth(N, C.seams);
     // pegged to its line: the top row (or the fold) on the line's points
     const line = C.pegs ? byId.get(C.pegs.line) : null;
     const row = C.fold != null ? N.foldRow : 0;
