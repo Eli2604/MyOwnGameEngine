@@ -49,7 +49,7 @@
    "thumbnail": "objects/clay-pot.svg",
    "file": "objects/clay-pot.object.json",
    "summary": "A pot cut from a cylinder: a smaller one taken out of it (a boolean subtract).",
-   "bytes": 45789
+   "bytes": 47533
   }
  ]
 }
