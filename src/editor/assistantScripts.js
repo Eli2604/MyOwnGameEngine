@@ -514,7 +514,7 @@ export const scriptPlans = {
       for (const n of used) delete n.conversation;
       return done(a, `Conversation “${c.name}” deleted from “${S.name}”${used.length ? ` (${used.length} talk node(s) now without one)` : ''}`);
     }
-    const F = await filmIn(this, T.scene, a);
+    const F = await filmIn(this, T.scene, a, !!a.sequence);
     if (a.kind === 'film' && a.sequence) {
       const { removeSequence } = await import('../cinema/timeline.js');
       removeSequence(F.movie, F.k);

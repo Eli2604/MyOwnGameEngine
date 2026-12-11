@@ -311,7 +311,8 @@ export class ScriptPlayer {
   watch() {
     const w = this.w;
     if (w !== this.world) (this.world = w), cursor(this, 'watch', { from: 'now' }).reset(eventsOf(w));
-    for (const e of cursor(this, 'watch', { from: 'now' }).read(w)) this.beatEvents.push(e);
+    // (and the film's marks on them, script.marks: the intro's player did, the movie's did not; PLAN3 FT)
+    for (const e of cursor(this, 'watch', { from: 'now' }).read(w)) this.beatEvents.push(e), this.script.onEvent?.(this, e);
   }
   update(dt) {
     if (this.done) return;
