@@ -11,7 +11,9 @@
  *  - story:        a storyline (nodes; edges: their conditions and actions);
  *  - conversation: a storyline's conversation (lines, replies; a reply's condition and effects).
  * With --authoring it also drives the authoring tools on the Rig (a dog shown, a face brushed, a groom painted,
- * a garment's dart, a clip keyed, a library material) and saves their screenshots.
+ * a garment's dart, a clip keyed, a library material) and saves their screenshots. With --only objects (PLAN3 GE)
+ * it drives the 📦 Objects' tools on an example object: getObject, setObjectView, editMesh (edge bevels),
+ * previewBoolean (previewed, then applied), unwrapUV, importTexture, setMaterialLayers, undo.
  *
  *   node scripts/mcp-script-check.mjs [--cdp 9418] [--port 5259] [--page http://localhost:5258]
  *                                     [--scenario windowEntry] [--out dir] [--authoring]
@@ -399,6 +401,43 @@ async function authoringCheck() {
   await tool('setMode', { mode: 'edit' });
 }
 
+/* ------------------------------------------------------------------ the 📦 Objects' tools (PLAN3 GE) */
+
+async function objectsCheck() {
+  const O = 'objects';
+  const ex = await tool('listExamples', { kind: 'object' });
+  const first = (ex.examples ?? [])[0];
+  if (first) await edit('openExample', { kind: 'object', id: first.id, onClash: 'replace' });
+  const g = await tool('getObject', first ? { object: first.title ?? first.name ?? first.id } : {});
+  check(O, 'getObject', 'read', isOk(g) && g.object?.faces > 0, `${g.object?.name}: ${g.object?.faces} faces`);
+  const name = g.object?.name;
+  const v = await tool('setObjectView', { object: name, section: 'edit', view: 'shadedWire', camera: 'threeQuarter' });
+  check(O, 'setObjectView', 'view', isOk(v) && v.view === 'shadedWire', JSON.stringify(v).slice(0, 120));
+  const f0 = g.object?.faces ?? 0;
+  const b = await edit('editMesh', { object: name, op: 'bevelEdges', select: { all: true }, amount: 0.02 });
+  const g1 = await tool('getObject', { object: name });
+  check(O, 'editMesh', 'bevelEdges', isOk(b) && b.applied && g1.object.faces !== f0, b.summary ?? b.error);
+  const p = await tool('previewBoolean', { object: name, op: 'subtract', tool: 'sphere', at: [0, g1.object.max[1], 0], size: Math.max(...g1.object.size) * 0.4 });
+  const g2 = await tool('getObject', { object: name });
+  check(O, 'previewBoolean', 'preview', isOk(p) && p.preview && g2.object.faces === g1.object.faces, p.summary ?? p.error);
+  const pa = await tool('applyPreview', { previewId: p.previewId });
+  check(O, 'previewBoolean', 'apply', isOk(pa) && pa.applied, pa.summary ?? pa.error);
+  const u = await edit('unwrapUV', { object: name, kind: 'smart' });
+  check(O, 'unwrapUV', 'smart', isOk(u) && u.applied && /islands/.test(u.summary), u.summary ?? u.error);
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==';
+  const it = await edit('importTexture', { object: name, slot: 'normal', image: png, slotRepeat: [4, 4] });
+  check(O, 'importTexture', 'slot', isOk(it) && it.applied, it.summary ?? it.error);
+  const L = await edit('setMaterialLayers', { object: name, layers: [{ kind: 'paint', color: '#3a5a7a' }, { kind: 'rust', mask: { strokes: [[0, g1.object.size[1] / 2, 0, 0.1, 1]] } }] });
+  const g3 = await tool('getObject', { object: name });
+  check(O, 'setMaterialLayers', 'stack', isOk(L) && L.applied && g3.object.regions[0].layers?.length === 2, L.summary ?? L.error);
+  await tool('wait', { seconds: 3 }, { quiet: true });
+  await shot('ge-mcp-objects');
+  const un = await tool('undo');
+  const g4 = await tool('getObject', { object: name });
+  check(O, 'undo', 'layers', isOk(un) && !g4.object.regions[0].layers, JSON.stringify(un));
+  await tool('setMode', { mode: 'edit' });
+}
+
 /* ------------------------------------------------------------------ run */
 
 try {
@@ -408,7 +447,7 @@ try {
   const list = await rpc('tools/list');
   log('TOOLS', list.result.tools.length);
   await openPage();
-  for (const k of argv.includes('--only') ? arg('--only', '').split(',') : ['film', 'sceneFilm', 'story']) await (k === 'story' ? storyCheck() : filmCheck(k));
+  for (const k of argv.includes('--only') ? arg('--only', '').split(',') : ['film', 'sceneFilm', 'story']) await (k === 'story' ? storyCheck() : k === 'objects' ? objectsCheck() : filmCheck(k));
   if (AUTHORING) await authoringCheck();
   // the matrix
   const kinds = [...new Set(checks.map((c) => c.kind))];
@@ -424,7 +463,7 @@ try {
     }
   const table = [`| script | what | ${ops.join(' | ')} |`, `|---|---|${ops.map(() => '---').join('|')}|`, ...rows].join('\n');
   console.log(`\n${table}\n`);
-  for (const c of checks.filter((x) => x.kind === 'authoring')) console.log(`authoring ${c.what} (${c.op}): ${c.ok ? 'ok' : 'FAIL'} ${c.note}`);
+  for (const c of checks.filter((x) => x.kind === 'authoring' || x.kind === 'objects')) console.log(`${c.kind} ${c.what} (${c.op}): ${c.ok ? 'ok' : 'FAIL'} ${c.note}`);
   const failed = checks.filter((c) => !c.ok);
   log('DONE', `${checks.length} checks, ${failed.length} failed; page errors: ${openPage.errors?.length ?? 'n/a'}`);
   fs.writeFileSync(path.join(OUT, 'script-check.json'), JSON.stringify({ when: new Date().toISOString(), checks, table, pageErrors: openPage.errors ?? [] }, null, 1));

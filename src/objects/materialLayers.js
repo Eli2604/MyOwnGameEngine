@@ -122,6 +122,11 @@ export function normalizeLayers(list) {
 /** A layer of a kind, its preset with what differs (over). */
 export function newLayer(kind = 'paint', over = {}) {
   const P = LAYER_PRESETS[kind] ?? LAYER_PRESETS.custom;
+  // (a colour given without its second: the grain's a shade of it, not the preset's)
+  if (over.color && !over.color2 && /^#[0-9a-f]{6}$/i.test(over.color)) {
+    const v = parseInt(over.color.slice(1), 16);
+    over = { ...over, color2: `#${[16, 8, 0].map((s) => Math.round(((v >> s) & 255) * 0.78).toString(16).padStart(2, '0')).join('')}` };
+  }
   return normalizeLayer({ ...P, ...over, kind, id: over.id ?? newId(), mask: { ...P.mask, ...(over.mask ?? {}) }, ...(P.decal || over.decal ? { decal: { ...(P.decal ?? {}), ...(over.decal ?? {}) } } : {}) });
 }
 /** A layer kept in JSON (plain: a decal's image a data URL). */
@@ -388,7 +393,8 @@ function maskReader(L, G) {
     dec = { n, t: t2, b: b2, at: L.decal.at, size: L.decal.size, shape: L.decal.shape };
   }
   const shape = (raw, px, py, pz) => {
-    const v = M.breakup > 0 ? raw + (fbm(px / M.scale, py / M.scale, pz / M.scale, M.seed * 7 + 1, 4) - 0.5) * 2 * M.breakup : raw;
+    // (the breakup only where the mask has something to break: none out on a face's middle, a decal's outside)
+    const v = M.breakup > 0 && raw > 0 ? raw + (fbm(px / M.scale, py / M.scale, pz / M.scale, M.seed * 7 + 1, 4) - 0.5) * 2 * M.breakup * smooth(0, 0.25, raw) : raw;
     // (nothing where there is nothing, however much is asked for)
     if (v <= 0) return 0;
     const thr = 1 - M.amount;

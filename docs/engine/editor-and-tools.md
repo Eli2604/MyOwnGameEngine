@@ -2089,7 +2089,15 @@ drawn mesh is read again).
   X / Y / Z) on what is picked, live, one undo step on release; extrude (E), inset (I), bevel (B: a
   face's), loop cut (Ctrl+R: on the plane through what is picked, square to an axis), merge (M), delete
   (X), fill holes (F), mirror (both halves or not); the whole object moved, turned, scaled; its origin;
-  seams marked for the smart unwrap. Each a new mesh through `MeshSculpt.replace`: one step of the undo;
+  seams marked for the smart unwrap. **PLAN3 GE**: **Bevel edges** (Ctrl+B: the sharp edges, turning 30° or
+  more, among the faces picked, or all, chamfered the distance each side: each face cut d from the edge, then
+  every vertex near an edge clamped to its chamfer's plane, a few passes, so three edges meeting make a small
+  corner; closed, a box's twelve edges take 12 d²/2 of its volume: `bevelEdges`); the **loop cut slid by the
+  mouse** (Ctrl+R or *Slide a loop cut*: its plane follows the mouse along the axis, X / Y / Z another, a click
+  cuts, Esc stops: stageTools `startCut`); the **knife** (K: two clicks on the object; the faces seen between
+  them cut along the line as the camera sees it, the T-junctions closed: `knifeCut`); **Bridge** (two open rims
+  joined by a band of faces: `bridgeLoops`); the **edge loop goes on across a sharp corner** (square to the
+  crease, round a box: `edgeLoop` `across`). Each a new mesh through `MeshSculpt.replace`: one step of the undo;
   uv, colours and regions carried. A section with no mesh says why and offers *Import its files
   again…* and *Start from a box* (it stopped the panes after an import that could not be read).
   **Subdivide all**; **Sharp edges** (the crease angle, above); its height.
@@ -2121,13 +2129,40 @@ drawn mesh is read again).
   headings; hover shows it on the object (the ★ region or the whole), a click gives it to the ★ region,
   a drag onto a region's row or onto the object to that region (one undo step). A region keeps its look
   (`region.look`; `part.look` in the entry) apart from its sim material; a look picks the sim material
-  it goes with (`simForLook`). Drawn in the stage with the look's kind and colour (`matUnique`; its
-  pattern not: the stage is another WebGL context than the world's, where the patterns are baked) and
-  in the world with its pattern (render/importedModels.js `withLooks`).
+  it goes with (`simForLook`). Drawn in the stage with its pattern too (PLAN3 GE: the stage is another
+  WebGL context than the world's, where the patterns are baked; the layers it uses are read back from the
+  world's renderer as plain bytes, render/pbr.js `pbrLayerPixels`, into the stage's own texture arrays,
+  `pbrContext`, and its materials draw with those: `material(name, { context })`; bricks were black there)
+  and in the world (render/importedModels.js `withLooks`).
+- **Material layers** (PLAN3 GE; objects/materialLayers.js, objects/layerPanel.js, objects/layerTextures.js):
+  the ★ region's look as a **stack**: its base (the look, its pattern, or its own base colour map) and up to 8
+  layers over it, each **paint, rust, dirt, moss, dust, a decal or your own** (a preset each: rust at the
+  edges, dirt in the cavities, moss and dust on what faces up), with its colours (a second for its grain),
+  roughness, metal, relief (mm: paint stands proud, so a chip shows its edge; rust and moss bumpy), grain,
+  a **blend** (normal, multiply, overlay, screen, add) and an **opacity**; ☑ on, ▲ ▼, ✕, a thumbnail each.
+  Its **mask**: procedural (all over; **edge wear**: near the sharp convex edges and where the surface curves
+  out, its width; **cavities**: the concave edges and hollows; **height** (a band of its height); **facing
+  up** (a band of the normal's y); **noise**; a **decal** projected: a disc, square, ring, stripes or an
+  image, placed by a click on the object) with its amount, breakup (noise on its edge: chips, not a band),
+  softness, noise size, inverted, another noise; and **painted** with the brush on the object (🖌 paints,
+  ⌫ erases, Ctrl swaps them; the radius, the strength, symmetry): the dabs are kept as points of the
+  object (`[x, y, z, radius, strength]`), so they outlive a stroke that splits faces, a boolean, an
+  unwrap. The stack is **baked into the region's maps** in its uv (base colour, normal from the height,
+  roughness + metalness packed as glTF has them) in a worker (`bakeRegion`; the object unwrapped first if
+  it has no uv): a quick bake (256) shows at once while a slider moves or the brush paints, the full one
+  (the quality's texture size: 512 at medium, 1024 at high, 2048 at ultra) a moment later; every change
+  one step of the undo. The bake is what the stage draws, what the world draws (the `.glb`'s material
+  textures) and what GLB and OBJ export (the OBJ's `.mtl` names the base colour, normal and two grey
+  roughness and metalness images); the stack is kept with the region (`region.layers`: the entry's
+  part, the `.glb`'s extras, the `.object.json`). The region's **sim material stays as it was**: a layer
+  changes what it shows, not what burns.
 - **Textures & UV** (objects/texturePanel.js, objects/uv.js): the ★ region's slots, base colour
   (`region.map`), normal, roughness, metalness, occlusion, emissive (`region.maps`), each from an image
   or kept from an imported glTF / OBJ / FBX (textures.js `regionSlotMaps`), with its tint, tiling and
-  offset (`region.tex`); written into the `.glb` (embedded; `extras.regionMaps`, `extras.tex`) and named
+  offset (`region.tex`), and a slot's **own tiling** over the region's (`region.tex.slots`, PLAN3 GE: a
+  detail normal map tiled finer than the base colour); a separate roughness and metalness map **packed into
+  one glTF image** when written (green and blue: `layerTextures.packedRoughMetal`; the separate ones kept in
+  the extras to edit); written into the `.glb` (embedded; `extras.regionMaps`, `extras.tex`) and named
   in the OBJ's `.mtl` (`norm`, `map_Pr`, `map_Pm`, `map_Ke`, `map_ao`). **Unwrap**: smart (charts by
   angle and marked seams, laid flat, packed in 0..1), box, planar, cylinder, sphere; vertices split
   where the uv parts (twins at one place). The uv editor: the islands over the base colour, picked,
@@ -2196,6 +2231,18 @@ drawn mesh is read again).
   mounted it twice, two panels one over the other (an old region showing through, the face count of
   the other object, a canvas never sized and so drawn blurred). The view draws at the screen's pixel
   ratio (up to 2) and is resized with its box (a ResizeObserver).
+
+The boolean's ghost is **sized on one axis** too (PLAN3 GE): S then X, Y or Z scales that axis only (the
+tool's `scale`, *Even* puts it back).
+
+Tests (PLAN3 GE): test/materialLayers.test.js (the stack cleaned, its presets through JSON, dabs merged;
+the masks: edge wear at a box's edges and not its faces' middles, cavities in a notch's inner corner,
+height, facing up, painted and erased; the bake: rust over paint with edge wear and a painted patch, the
+steel under paint worn through, a flat face's normal; PNG written and inflated back; the baked maps in the
+.glb's material, the stack in its extras, the .mtl's names, through save, load and the .object.json),
+test/objectsEditMore.test.js (edge bevels closed with the volume they take, only the faces picked; the knife;
+a bridge; the edge loop round a box; a slot's own tiling and the packed roughness + metalness through the
+.glb; the ghost sized on one axis), test/assistantObjects.test.js (the assistant's Objects tools: below).
 
 Tests: test/objects.test.js (the primitives closed; the library's new / read back / duplicate / rename
 / delete and the picker's headings and search; sculpting a sphere with every brush, symmetry, the mask,
@@ -2556,9 +2603,27 @@ Nothing leaves the machine: the pane talks to Ollama on 127.0.0.1, the MCP bridg
 
 | Kind | Tools |
 | --- | --- |
-| read | `getScene`, `getSelection`, `describe` (an object's parameters with their options and ranges), `listObjectTypes`, `listAgents`, `getAgent`, `listMaterials`, `listClips`, `getFilmScript`, `getWeather`, `screenshot` (a JPEG of the view), `help`, `listAnnotations`, `getAnnotation`, `listExamples`, `exportItem` (the library files: below) |
-| view | `select`, `setMode`, `setPanes`, `play`, `pause`, `undo`, `redo`, `applyPreview`, `discardPreview` |
-| edit | `placeObject`, `moveObject`, `deleteObject`, `setParams`, `setMaterial`, `paintTerrain` (raise, lower, smooth, flatten, noise, paint, vegetation, erase), `placeForest` (needle, broadleaf, jungle, bamboo: the Plant brush, or a vegetation patch without a terrain), `setWeather`, `setTime`, `setAgentKit`, `setAgentBody`, `setAgentVoice`, `makeClip`, `editFilmScript`, `addAnnotation`, `replyToAnnotation`, `resolveAnnotation` (the notes: below), `openExample`, `importItem` (the library files: below) |
+| read | `getScene`, `getSelection`, `describe` (an object's parameters with their options and ranges), `listObjectTypes`, `listAgents`, `getAgent`, `listMaterials`, `listClips`, `getFilmScript`, `getWeather`, `screenshot` (a JPEG of the view), `help`, `listAnnotations`, `getAnnotation`, `listExamples`, `exportItem` (the library files: below), `getObject` (the 📦 Objects' object: below) |
+| view | `select`, `setMode`, `setPanes`, `play`, `pause`, `undo`, `redo`, `applyPreview`, `discardPreview`, `setObjectView` |
+| edit | `placeObject`, `moveObject`, `deleteObject`, `setParams`, `setMaterial`, `paintTerrain` (raise, lower, smooth, flatten, noise, paint, vegetation, erase), `placeForest` (needle, broadleaf, jungle, bamboo: the Plant brush, or a vegetation patch without a terrain), `setWeather`, `setTime`, `setAgentKit`, `setAgentBody`, `setAgentVoice`, `makeClip`, `editFilmScript`, `addAnnotation`, `replyToAnnotation`, `resolveAnnotation` (the notes: below), `openExample`, `importItem` (the library files: below), `editMesh`, `previewBoolean`, `importTexture`, `setMaterialLayers`, `unwrapUV` (the 📦 Objects: below) |
+
+**The 📦 Objects' tools** (PLAN3 GE; editor/assistantObjects.js, the group `objects`): on the object open in the
+Objects module, or one of its library named by `object` (its id or name: opened there).
+
+| Tool | Kind | What |
+| --- | --- | --- |
+| `getObject` | read | its faces, size, uv islands, regions (sim material, look, maps, material layers), the section and view; the library's objects |
+| `setObjectView` | view | the module shown on it: its section, view mode (shaded, wire, shadedWire, xray, flat, normals, clay, checker), the camera (front, back, left, right, top, bottom, threeQuarter) |
+| `editMesh` | edit | an Edit operation (extrude, inset, bevel, bevelEdges, loopCut, merge, delete, fill, mirror, move, scale, origin, knife, bridge) on faces picked by `select` (all, facing a direction, in a box, a region's, by number) |
+| `previewBoolean` | edit | add, subtract or intersect a primitive at its middle, turn and size (one number or one per axis); the stage's ghost set to it |
+| `importTexture` | edit | an image (a data URL, base64, a URL the page fetches) into a region's slot, its tint, tiling, a slot's own tiling |
+| `setMaterialLayers` | edit | a region's stack: the whole (`layers`), `add`, `remove`, `set` (a layer's kind, colours, blend, opacity, mask with painted dabs, decal) |
+| `unwrapUV` | edit | smart, box, planar, cylinder, sphere |
+
+Each edit is planned on a copy of the mesh and **shown on the Objects' stage in its place** (the preview;
+`stage.previewMesh`), nothing changed; applied, the mesh goes in as one step of the Objects' undo and one of
+the editor's (the `undo` tool, Ctrl+Z puts the mesh before it back). An object without uv is unwrapped
+(smart) before a texture or a layer.
 
 Object ids are the editor's numbers (depth first, as the outliner lists them); left out, the selection.
 Positions are world metres. An edit without `apply: true` changes nothing; `applyPreview { previewId }`

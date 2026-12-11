@@ -143,7 +143,7 @@ export async function lookMaterial(look, opts = {}) {
     return m;
   }
   const { matUnique } = await import('../render/materials.js');
-  const m = matUnique(l.kind, { color: opts.map || opts.vertexColors ? opts.tint ?? '#ffffff' : opts.color ?? l.color, rough: l.rough, metal: l.metal, dirt: d.dirt ?? 0, wear: d.wear ?? 0, ...(opts.textured === false ? { maps: false } : {}), ...(opts.map ? { map: opts.map } : {}), ...(opts.vertexColors ? { vertexColors: true } : {}), ...(side != null ? { side } : {}) });
+  const m = matUnique(l.kind, { color: opts.map || opts.vertexColors ? opts.tint ?? '#ffffff' : opts.color ?? l.color, rough: l.rough, metal: l.metal, dirt: d.dirt ?? 0, wear: d.wear ?? 0, ...(opts.textured === false || opts.context ? { maps: false } : {}), ...(opts.map ? { map: opts.map } : {}), ...(opts.vertexColors ? { vertexColors: true } : {}), ...(side != null ? { side } : {}) });
   m.userData.look = l.name;
   return m;
 }

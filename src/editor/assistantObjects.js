@@ -34,8 +34,8 @@ export async function objectsStage(api, show = true) {
   return st;
 }
 /** The object the tool means (an id or a name of the library: opened), its document. */
-async function docOf(api, args) {
-  const st = await objectsStage(api);
+async function docOf(api, args, show = true) {
+  const st = await objectsStage(api, show);
   const P = st.panel;
   if (args.object != null && args.object !== '') {
     const all = (await P.store?.list?.()) ?? [];
@@ -61,6 +61,8 @@ export function objectBrief(m, name = null) {
     faces: m.idx.length / 3,
     vertices: m.pos.length / 3,
     size: B.size.map((v) => +v.toFixed(3)),
+    min: B.min.map((v) => +v.toFixed(3)),
+    max: B.max.map((v) => +v.toFixed(3)),
     uv: m.uv ? `${islands(m).length} islands` : 'none',
     regions: m.regions.map((r, k) => ({
       index: k,
@@ -264,7 +266,8 @@ export const objectPlans = {
     if (a.tint || a.repeat || a.offset) m.regions[k].tex = { tint: a.tint ?? m.regions[k].tex?.tint ?? '#ffffff', repeat: a.repeat ?? m.regions[k].tex?.repeat ?? [1, 1], offset: a.offset ?? m.regions[k].tex?.offset ?? [0, 0], ...(m.regions[k].tex?.slots ? { slots: m.regions[k].tex.slots } : {}) };
     if (a.slotRepeat) m.regions[k].tex = { ...(m.regions[k].tex ?? { tint: '#ffffff', repeat: [1, 1], offset: [0, 0] }), slots: { ...(m.regions[k].tex?.slots ?? {}), [slot]: { repeat: a.slotRepeat, offset: a.slotOffset ?? [0, 0] } } };
     T.obj.mesh = m;
-    return { summary: `${T.obj.name} › ${m.regions[k].name}: ${name} as its ${slot} map (${data.length} bytes)${first}.` };
+    const SLOT_NAME = { map: 'base colour', normal: 'normal', rough: 'roughness', metal: 'metalness', ao: 'occlusion', emissive: 'emissive' };
+    return { summary: `${T.obj.name} › ${m.regions[k].name}: ${name} as its ${SLOT_NAME[slot] ?? slot} map (${data.length} bytes)${a.slotRepeat ? `, tiled ${a.slotRepeat.join(' × ')} of its own` : ''}${first}.` };
   },
   async setMaterialLayers(a, T) {
     let m = T.obj.mesh;
@@ -324,7 +327,14 @@ export async function applyObject(api, T, args) {
 /** The reads and views: getObject, setObjectView. */
 export const objectMethods = {
   async getObject(args = {}) {
-    const { st, P, D } = await docOf(this, args);
+    // (a read: no object, or no Objects module, said, not an error)
+    let got;
+    try {
+      got = await docOf(this, args, false);
+    } catch (e) {
+      return { object: null, note: String(e?.message ?? e) };
+    }
+    const { st, P, D } = got;
     const all = (await P.store?.list?.()) ?? [];
     return {
       object: { id: D.entry.id, ...objectBrief(D.mesh, D.entry.name) },
