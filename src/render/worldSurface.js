@@ -171,6 +171,7 @@ export class WorldSurface {
 
   setWorld(world) {
     this.hashQ = null; // (the hashing of the world left's chunks, part done: findDirty)
+    this.passTop = Math.max(this.passTop ?? 0, this.pass ?? 0); // (the memo's passes counted on across worlds: memo)
     this.wKey = null; // (the water's tops found again for this world)
     // (the place left kept built, hidden, while `keep` allows: back to it, its meshes are shown
     // again and only the chunks whose voxels changed meshed again; a jump back to the docks from the
@@ -204,11 +205,7 @@ export class WorldSurface {
     const canopy = canopyOf(world);
     this.floor = canopy.any ? canopy : null;
     this.groundDone = new Uint8Array(world.nx * world.nz);
-    this.stamp = new Int32Array(world.N);
-    this.vcol = new Float32Array(world.N * 3);
-    this.vglow = new Float32Array(world.N * 3);
-    this.vmisc = new Float32Array(world.N * 2);
-    this.pass = 1;
+    this.memo(world.N);
     this.version = -1;
     this.forceAll = true;
     this.ready = false; // (every chunk meshed once: the view shows the cubes till then)
@@ -235,6 +232,27 @@ export class WorldSurface {
     this.kept.set(this.world, st);
     this.batches = [];
     this.stamp = this.vcol = this.vglow = this.vmisc = null;
+  }
+
+  /**
+   * The shading's per-voxel memo for a world of N voxels: the last world's arrays kept and used again when big
+   * enough (made and cleared anew it was ~50 MB in the frame of a crossing into the Port city's harbour, and the
+   * collection after it: PLAN3 FU); its pass counted on, never back to 1, so what another world left in it is stale.
+   */
+  memo(N) {
+    const M = (WorldSurface.memoBufs ??= new WeakMap()).get(this) ?? {};
+    if (!M.stamp || M.stamp.length < N) {
+      M.stamp = new Int32Array(N);
+      M.vcol = new Float32Array(N * 3);
+      M.vglow = new Float32Array(N * 3);
+      M.vmisc = new Float32Array(N * 2);
+      WorldSurface.memoBufs.set(this, M);
+    }
+    this.stamp = M.stamp;
+    this.vcol = M.vcol;
+    this.vglow = M.vglow;
+    this.vmisc = M.vmisc;
+    this.pass = (this.passTop ?? 0) + 1;
   }
 
   /** At most `keep` worlds kept (the tier may have dropped it: none on the lowest), the oldest's meshes freed. */
@@ -278,11 +296,7 @@ export class WorldSurface {
     Object.assign(this, st);
     this.landed = [];
     for (const b of this.batches) if (b.mesh) this.group.add(b.mesh);
-    this.stamp = new Int32Array(world.N);
-    this.vcol = new Float32Array(world.N * 3);
-    this.vglow = new Float32Array(world.N * 3);
-    this.vmisc = new Float32Array(world.N * 2);
-    this.pass = 1;
+    this.memo(world.N);
     // (each chunk's hash against its voxels now: findDirty marks the ones that changed)
     this.version = -1;
     this.lastHash = -1e9;
