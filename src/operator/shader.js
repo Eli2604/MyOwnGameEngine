@@ -67,7 +67,63 @@ export function makeOperatorMaterial() {
   m.userData.garment = Object.fromEntries([...GARMENT_UNIFORMS, 'uFX'].map((k) => [k, U[k]]));
   for (const k of SKIN_UNIFORMS) m.userData[k] = U[k];
   m.userData[JIG_UNIFORM] = U[JIG_UNIFORM];
+  // his stand-in while this program compiles (render/asyncCompile.js: drawn in its place till it is in)
+  m.userData.standIn = makeOperatorLite(U);
   return m;
+}
+
+/**
+ * The figure's stand-in while his own program compiles (PLAN3 GC). His program (operatorShader) is the
+ * slowest of a scene by far: ~40-50 s on D3D from a cold program cache (three's standard material with the
+ * same lights and skinning compiles in ~0.5 s; the time is in its procedural surface: the camouflage's and
+ * the cloth's noise, the garments, the skin). This one is the same body, the same skinning, the garments'
+ * thickness and the jiggle (his silhouette as it will be), lit as a standard material, each part its own
+ * flat colour (the camouflage's mean, the skin's tone, the period clothes' colours by region, the outfit's
+ * cloth): drawn in his place by the background compile (material.userData.standIn) until his own program
+ * is ready, then he is drawn as himself. Its uniforms are his (his colours, his build, his hit flash).
+ */
+export function makeOperatorLite(U) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, envMapIntensity: 0.8 });
+  m.name = 'standIn:operator';
+  patchShader(m, 'shader:lite', (sh) => operatorLiteShader(sh, U));
+  m.customProgramCacheKey = () => 'operator-lite-1';
+  m.userData.isStandIn = true;
+  return m;
+}
+function operatorLiteShader(sh, U) {
+  sh.uniforms.uHit = U.hit;
+  sh.uniforms.uCloth = U.cloth;
+  sh.uniforms.uSkin = U.skin;
+  for (const k of GARMENT_UNIFORMS) sh.uniforms[k] = U[k];
+  sh.uniforms.uFX = U.uFX;
+  sh.uniforms[JIG_UNIFORM] = U[JIG_UNIFORM];
+  operatorVertex(sh);
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', `#include <common>
+uniform float uHit;uniform vec4 uCloth;uniform vec4 uSkin;uniform vec4 uGOn,uGShirt,uGCoat,uGLegs,uGShoe,uHair;flat varying float vId;varying vec3 vObj;varying float vAO;varying vec2 vG;
+vec3 lin(vec3 c){return pow(c,vec3(2.2));}
+vec3 liteSkin(){return lin(uSkin.a>0.?uSkin.rgb:vec3(.80,.58,.45));}
+vec3 liteCol(int id){
+ if(id==0||id==17||id==18)return uCloth.a>0.?mix(lin(vec3(.55,.5,.38)),lin(uCloth.rgb),uCloth.a):lin(vec3(.55,.5,.38));
+ if(id==1||id==20){if(uGOn.x>.5&&vG.x<2.5){if(vG.x>1.5)return uGLegs.a>0.?uGLegs.rgb:liteSkin();return uGCoat.a>0.?uGCoat.rgb:uGShirt.rgb;}if(uGOn.x>.5&&vG.x>4.5)return uGCoat.rgb;return liteSkin();}
+ if(id==2||id==19)return uHair.a>0.?uHair.rgb:lin(vec3(.42,.25,.13));
+ if(id==3)return lin(vec3(.64,.56,.43));
+ if(id==4)return lin(vec3(.68,.53,.38));
+ if(id==5)return lin(vec3(.11));
+ if(id==6)return lin(vec3(.2,.2,.21));
+ if(id==7)return lin(vec3(.05,.042,.03));
+ if(id==8)return lin(vec3(.42,.3,.19));
+ if(id==9)return lin(vec3(.5,.44,.33));
+ if(id==10||id==13)return lin(vec3(.58,.48,.36));
+ if(id==11)return lin(vec3(.6,.51,.39));
+ if(id==12)return lin(vec3(.45,.38,.28));
+ if(id==14)return lin(vec3(.45,.44,.4));
+ if(id==15)return lin(vec3(.48,.4,.3));
+ if(id==16||id==23)return lin(vec3(.8,.78,.75));
+ if(id==21)return lin(vec3(.3,.08,.08));
+ if(id==22)return lin(vec3(.8,.78,.7));
+ return vec3(.25);}`)
+    .replace('#include <color_fragment>', '#include <color_fragment>\nfloat aoD=vAO*vAO*(3.-2.*vAO);diffuseColor.rgb=liteCol(int(vId+.5))*mix(1.,aoD,.45);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.04,.02),uHit*.5);');
 }
 
 // a lens (id 7): the sky and the ground in it by its reflection, with Fresnel (the scene's own image-based light
@@ -76,12 +132,16 @@ const LENS = `if(int(vId+.5)==7&&uClay<.5){vec3 vd=normalize(vViewPosition);vec3
  float k=rw.y;vec3 env=k>0.?mix(vec3(.55,.6,.66),vec3(.22,.32,.5),sqrt(k)):mix(vec3(.2,.18,.15),vec3(.05,.045,.04),sqrt(-k));
  env+=vec3(.9)*smoothstep(.55,.7,k)*(1.-smoothstep(.85,.95,k))*.6;
  float fr=.04+.96*pow(1.-clamp(dot(normal,vd),0.,1.),5.);totalEmissiveRadiance+=env*(fr*.85+.07);}`;
-function operatorShader(sh, U) {
-  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];
+// (his vertices: the id, the uv, the occlusion, the garments' thickness and the jiggle; his program's and his stand-in's)
+function operatorVertex(sh) {
   sh.vertexShader=sh.vertexShader
    .replace('#include <common>','#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;'+GARMENT_VERT_DECL+JIGGLE_VERT_DECL)
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+GARMENT_VERT_NORMAL)
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=position;vAO=aAO;'+GARMENT_VERT+JIGGLE_VERT);
+}
+function operatorShader(sh, U) {
+  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;sh.uniforms.uTatN=U.tatN;sh.uniforms.uTatP=U.tatP;sh.uniforms.uTatTex=U.tatTex;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms.uFX=U.uFX;for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];sh.uniforms[JIG_UNIFORM]=U[JIG_UNIFORM];
+  operatorVertex(sh);
   sh.fragmentShader=sh.fragmentShader
    .replace('#include <common>',`#include <common>
 uniform int uOpN;uniform float uClay;uniform float uHit;uniform vec4 uCloth;uniform vec4 uMud;uniform vec4 uSkin;uniform float uTattoo;uniform int uTatN;uniform mat4 uTatP[4];uniform sampler2D uTatTex;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;

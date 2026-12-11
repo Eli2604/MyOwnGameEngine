@@ -27,6 +27,8 @@ import * as THREE from 'three';
  *   (light: how lit the stand-ins are drawn now; a material may give its own userData.standColor: standColor)
  *   ac.stats  { on, skipped, compiled, pending (queued or compiling), slowest }
  *   ac.idle(ms)  nothing queued or compiling, and nothing new for ms (a scene's programs all in)
+ *   (a material may give its own stand-in, userData.standIn: drawn as it is, lit, in its place; once that
+ *   is in, its own program compiling on does not keep idle false: the figures', operator/shader.js)
  */
 const WHITE = new THREE.Color(1, 1, 1);
 const _sc = new THREE.Color();
@@ -109,6 +111,9 @@ export function installAsyncCompile(renderer, opts = {}) {
   };
   const standFor = (m, object) => {
     if (!object.isMesh || m.transparent || m.visible === false || m.colorWrite === false || m.isShaderMaterial) return null;
+    // (a material's own stand-in, lit, where it gives one: the figures', operator/shader.js makeOperatorLite)
+    const own = m.userData?.standIn;
+    if (own?.isMaterial) return own;
     let s = stands.get(m);
     if (!s) {
       // (its texture with it where its colour is in one: a figure's camouflage, not a white body)
@@ -213,7 +218,7 @@ export function installAsyncCompile(renderer, opts = {}) {
       // (the small programs first, the stand-ins' and the shadow pass's depth ones, then the rest: the
       // driver takes them in the order given, and a stand-in queued behind a scene's large programs waited
       // for them, its mesh not drawn at all meanwhile; PLAN3 GC)
-      const small = (it) => it[1].name === 'standIn' || it[2].endsWith('S');
+      const small = (it) => it[1].name === 'standIn' || !!it[1].userData?.isStandIn || it[2].endsWith('S');
       for (const first of [true, false])
         for (const q of queue.values()) {
           const items = q.items.filter((it) => small(it) === first);
@@ -240,7 +245,9 @@ export function installAsyncCompile(renderer, opts = {}) {
     stats,
     flush,
     /** Nothing queued or compiling, and nothing new for ms. */
-    idle: (ms = 0) => !queued && !inflight.length && now() - stats.lastNew >= ms,
+    // (a program whose material has its own stand-in drawn already does not hold it: the figures' own, ~45 s
+    // on D3D from a cold cache, drawn as their stand-in till then; PLAN3 GC)
+    idle: (ms = 0) => !queued && inflight.every((f) => f.material.userData?.standIn && has(seen, f.material.userData.standIn, f.kind)) && now() - stats.lastNew >= ms,
     uninstall() {
       renderer.renderBufferDirect = orig;
     },

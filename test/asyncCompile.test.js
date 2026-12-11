@@ -235,3 +235,37 @@ test('only the view\'s scene held back: a one-off render (the sky into the envir
   R.renderBufferDirect(null, view, mesh.geometry, m, mesh, null);
   assert.equal(drawn.length, 0, "the view's scene held back");
 });
+
+test("a material's own stand-in (the figures'): drawn as it is in its place, and its program's long compile does not hold the scene once the stand-in is in (PLAN3 GC)", () => {
+  const { R, drawn, clock } = fakeRenderer();
+  const ac = installAsyncCompile(R, { now: clock.now });
+  const scene = new THREE.Scene();
+  const own = new THREE.MeshStandardMaterial({ color: 0x336699 });
+  own.userData.isStandIn = true;
+  const full = new THREE.MeshPhysicalMaterial({ color: 0xffffff });
+  full.userData.standIn = own;
+  const a = new THREE.Mesh(new THREE.BoxGeometry(), full);
+  const frame = () => {
+    drawn.length = 0;
+    R.renderBufferDirect(null, scene, a.geometry, full, a, null);
+    ac.flush();
+    clock.add(100);
+  };
+  frame();
+  assert.ok(R.compiled.some(([m]) => m === own), 'its own stand-in compiled, not a plain one');
+  assert.ok(!R.compiled.some(([m]) => m.isMeshBasicMaterial), 'no plain stand-in made');
+  assert.equal(R.compiled.findIndex(([m]) => m === own) < R.compiled.findIndex(([m]) => m === full), true, 'the stand-in started first');
+  assert.equal(ac.idle(0), false, 'nothing drawn yet: not idle');
+  R.ready = (m) => m === own;
+  frame();
+  frame();
+  assert.equal(drawn.length, 1);
+  assert.equal(drawn[0].mat, own, 'drawn as its stand-in, its colour untouched');
+  assert.equal(drawn[0].color, 0x336699);
+  clock.add(2000);
+  assert.equal(ac.idle(1500), true, 'its own program still compiling, its stand-in in: idle');
+  R.ready = () => true;
+  frame();
+  frame();
+  assert.equal(drawn[0].mat, full, 'then as itself');
+});
