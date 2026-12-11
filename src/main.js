@@ -1,6 +1,6 @@
 // (first: every worker and sound the page makes from here on kept, to be let go on pagehide: ui/pageLife.js)
 import { installPageLife, releaseRenderer } from './ui/pageLife.js';
-import { loadMark, loadHas, loadReset, loadTimes } from './ui/loadTimes.js';
+import { loadMark, loadHas, loadReset, loadTimes, loadStart } from './ui/loadTimes.js';
 import { saveFile } from './ui/saveFile.js';
 import GUI from 'lil-gui';
 import { MOUSE, Raycaster, Vector2, Vector3 } from 'three';
@@ -2336,8 +2336,10 @@ const sceneReady = () => figuresStatus();
 /**
  * The loading screen held till the scene is in: the world's surface meshed and every shader program
  * drawn so far compiled (render/asyncCompile.js: in the background, the frames going on behind the
- * screen), and the full figures, for at most SETTLE_FIGS_S of it (their sculpt takes its own time:
- * the stand-ins are drawn till then, render/crowdFigures.js); at most SETTLE_MAX_S in all (?settle=s).
+ * screen), and the full figures, till SETTLE_FIGS_S after the load began (their sculpt and their program
+ * take their own time, a minute from a cold program cache on D3D: the stand-ins are drawn till then,
+ * render/crowdFigures.js; it was SETTLE_FIGS_S from here, after the bake, PLAN3 GC); at most SETTLE_MAX_S in
+ * all (?settle=s).
  * Without the background compile (no KHR_parallel_shader_compile) the frames would stand still
  * compiling: not held then. loading.settled: how it ended (for a capture).
  */
@@ -2349,7 +2351,8 @@ async function settleScene() {
   for (;;) {
     const s = sceneReady();
     const el = (performance.now() - t0) / 1000;
-    const enough = s.surface && view.asyncCompile.idle(1500) && el > SETTLE_FIGS_S;
+    // (the figures waited for till SETTLE_FIGS_S since the load began: ui/loadTimes.js loadStart)
+    const enough = s.surface && view.asyncCompile.idle(1500) && (performance.now() - loadStart()) / 1000 > SETTLE_FIGS_S;
     if (s.ready || enough || el > SETTLE_MAX_S) {
       loading.settled = { ready: s.ready, surface: s.surface, figures: s.people?.ready, compiling: s.compiling, ms: Math.round(el * 1000) };
       loadMark('ready', { programs: view.renderer.info.programs?.length ?? null, compiled: view.asyncCompile.stats.compiled, slowest: view.asyncCompile.stats.slowest.slice(0, 5) });
