@@ -288,7 +288,8 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
   between materials blends its corners' materials by height. `material(name, opts)` gives the same
   surfaces to modelled meshes (the API is at the top of render/pbr.js). The bake's programs are
   compiled in parallel and its loops kept as loops (the D3D compiler unrolled them into a 27 s
-  compile); three r169 does not make an array render target's mip levels, so pbr.js makes them.
+  compile); three (r169, still so in r187) does not make an array render target's mip levels, so pbr.js makes them
+  (its uploads set the pixel storage through `renderer.state.pixelStorei`: three caches it since r184).
 - **Scanned materials** (render/pbrScans.js, assets/textures/, phase AV): the main layers are
   photo-scanned CC0 sets instead of their procedural functions: rock, stone rubble and ashlar, oak
   and pine bark, leaf and needle litter, soil, grass, sand, wet sand, planks, plaster, brick,
@@ -1655,6 +1656,30 @@ crossing's frame: mesh the next area's surface (the scenery's, drawn in full, is
 frame later, one a frame). Measured on the Port city's harbour ↔ highway border (medium, headless, the laptop loaded: a
 normal frame 50–66 ms): the crossing's own work 152–215 ms, the worst frame within 1.5 s of it 333–533 ms. Still to make
 ahead or keep per area: the trees (47–78 ms), the sea (32–54 ms), the island group's mesh, the scenery of the area left.
+
+## The renderer: three.js r187 on WebGL2 (PLAN3 FV)
+
+The engine draws with three.js **0.187.0** (`WebGLRenderer`, WebGL2; it was 0.169.0 until PLAN3 FV). Our materials are
+three's with `onBeforeCompile` patches (render/shaderPatch.js and the direct sites), and a patch that no longer finds
+its text changes nothing and says nothing: **test/shaderAnchors.test.js** checks every fixed text a patch searches for
+against the installed three's ShaderChunk/ShaderLib, so the next upgrade shows a lost anchor in node.
+
+What r170–r187 changed that the engine depends on:
+- **Shadow maps are depth textures compared in hardware** (r182): `PCFShadowMap` is the soft one (a 5-tap Vogel disk
+  rotated per pixel, `shadow.radius` its width in texels; `PCFSoftShadowMap` is deprecated); point lights' maps are
+  cube depth maps. Anything reading a shadow map itself reads `shadow.map.depthTexture` as a `sampler2DShadow` (the media
+  pass: render/media.js).
+- **PMREM is a cube render target** (r187); the indirect specular of rough materials is a little brighter (r181);
+  direct light has multi-scattering energy compensation.
+- **three caches the pixel storage state** (r184): raw `gl.pixelStorei` goes through `renderer.state.pixelStorei`.
+- `THREE.Timer` instead of `THREE.Clock` (r183, call `update()` each frame); `transformDirectionByInverseViewMatrix`
+  instead of `inverseTransformDirection` in GLSL (r185).
+
+**On WebGL now (not yet used)**: `LightProbeGridWebGL` (r186: an L2 SH irradiance grid the core shaders read; its bake
+is a cube capture per probe: AAA plan A4), `SunLight` (r187 addon: a sun with two shadow cascades, read by
+WebGLLights: A12), `renderer.compileAsync` (render/asyncCompile.js does its own), the old WebGL passes (TAARenderPass,
+SSRPass, GTAOPass). **WebGPU/TSL only**: the SSR, TRAA, SSGI and screen-space shadow nodes, clustered lights, the
+LightMapper (r187), VXGI; and `WebGPURenderer` does not run `onBeforeCompile` patches (AAA plan A15).
 
 ## Known limits
 
