@@ -50,6 +50,8 @@ const MORE_EVENTS = ['objectSpawned', 'objectRemoved', 'objectMissing', 'joined'
 const STORY_ACTION = new Set(['message', 'load', 'place', 'riot', 'drawbridge', 'feast', 'spawnObject', 'at', 'rot', 'tag', 'scale', 'removeObject', 'followCam', 'train', 'earthquake', 'tsunami', 'tornado', 'dustDevil', 'meteor', 'meteorShower', 'comet']);
 const REPLY_FIELDS = ['text', 'to', 'when', 'set', 'attitude', 'give', 'tell', 'crew'];
 const REPLY_WHEN = new Set(['flag', 'is', 'counter', 'atLeast', 'item', 'said', 'all', 'any', 'not']);
+/** World events drawn where they happen (fireEvent gives them a pos). */
+const POSITIONED = new Set(['explosion', 'shout', 'lightSeen', 'doorOpen', 'crash', 'gateBroken', 'fireBreath', 'injured', 'killed']);
 
 export function checkCond(c, keys, path, out = []) {
   if (c == null || typeof c === 'number') return out;
@@ -413,7 +415,12 @@ export const scriptMethods = {
     const w = this.ed.ctx.sim?.world;
     if (!w) throw new Error('No world running (setMode play first).');
     const { emit } = await import('../sim/events.js');
-    const e = emit(w, { ...clone(fields), type, time: w.time ?? 0 });
+    // (an event as the world's own carry it: a place (pos) where it has one, for what draws it (an explosion's flash);
+    // a notice only: the blast, the kill are not made by it (a film's effect action, the simulation make those))
+    const f = clone(fields);
+    const at = Array.isArray(f.pos) && f.pos.length === 3 ? f.pos : Array.isArray(f.at) && f.at.length === 3 ? f.at : null;
+    const P = at ?? (Array.isArray(w.size) ? [w.size[0] / 2, 1, w.size[2] / 2] : [0, 1, 0]);
+    const e = emit(w, { ...f, type, time: w.time ?? 0, ...(at || POSITIONED.has(type) ? { pos: P.map(Number) } : {}), ...(type === 'explosion' ? { energy: f.energy ?? 0, radius: f.radius ?? 0, flash: false } : {}) });
     // (the story fed at once: its edges on this event taken now, not at the next frame)
     const taken = this.ed.ctx.story?.run ? this.ed.ctx.story.frame?.(0) ?? [] : [];
     await nextFrame();
