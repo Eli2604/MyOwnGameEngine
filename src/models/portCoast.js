@@ -138,7 +138,36 @@ function harbourSurface(x, z) {
   return { y: LAND, kind: K.yard };
 }
 
+/**
+ * The way up from the highway to the city (its streets a metre over the land: the railway's stations are
+ * laid by that level, src/rail/line.js; PLAN3 FU): the highway's last metres (from u1 on, its frame) a voxel
+ * higher, level with the city's edge, driven up as the slope it is (sim/cars.js smoothGround); walked up a ramp
+ * of shallow steps before them (u0 to u1: walk boxes, sim/walkBodies.js; the voxels' metre is no step).
+ */
+export const CITY_RAMP = { u0: HIGHWAY.size[0] - 22, u1: HIGHWAY.size[0] - 10, rise: 1, steps: 12 };
+
 function highwaySurface(x, z) {
+  const s = highwayGround(x, z);
+  return x - HIGHWAY.origin[0] >= CITY_RAMP.u1 ? { ...s, y: s.y + CITY_RAMP.rise } : s;
+}
+
+/**
+ * The ramp's walk boxes for a window of the coast (world: x0, z0 its corner, w × d), in the window's frame
+ * (world less wx, wy, wz): a step every (u1 − u0) / steps m, each rise / steps higher, across the highway's width.
+ */
+export function cityRampBoxes(p) {
+  const R = CITY_RAMP;
+  const xa = HIGHWAY.origin[0] + R.u0, xb = HIGHWAY.origin[0] + R.u1;
+  const za = Math.max(HIGHWAY.origin[2], p.wz - p.h / 2), zb = Math.min(HIGHWAY.origin[2] + HIGHWAY.size[2], p.wz - p.h / 2 + p.depth);
+  if (xb <= p.wx - p.h / 2 || xa >= p.wx - p.h / 2 + p.width || zb <= za) return [];
+  const y0 = SEA_Y + LAND - p.wy;
+  const dx = (xb - xa) / R.steps;
+  const boxes = [];
+  for (let k = 0; k < R.steps; k++) boxes.push({ min: [xa + k * dx - p.wx, y0 - 0.5, za - p.wz], max: [xa + (k + 1) * dx - p.wx, y0 + (R.rise * (k + 1)) / R.steps, zb - p.wz], kind: 'floor' });
+  return boxes;
+}
+
+function highwayGround(x, z) {
   const u = x - HIGHWAY.origin[0];
   const v = z - ROAD_Z;
   const a = Math.abs(v);
@@ -293,6 +322,8 @@ export const portLand = {
           put(K.grass, c, y - h, y);
         } else put(kd, c, bottom, y);
       }
-    return { prims: [...layers.values()], sea: { level: SEA_Y - p.wy, box: [0, 0, 0, 0] } };
+    // (the way up to the city's level at the highway's end: its ramp's walk boxes, CITY_RAMP)
+    const ramp = cityRampBoxes({ ...p, h });
+    return { prims: [...layers.values()], sea: { level: SEA_Y - p.wy, box: [0, 0, 0, 0] }, ...(ramp.length ? { walkBodies: [{ id: 'cityRamp', boxes: ramp, origin: [0, 0, 0], yaw: 0 }] } : {}) };
   },
 };

@@ -178,3 +178,141 @@ test('the tiers: one table, fewer areas in full, nearer, less memory going down'
   }
   assert.equal(QUALITY_PRESETS.medium.areas.memMB * 0.6e6, 600e6, 'medium (the laptop): the worlds built ahead as before (sim/prebuild.js maxBytes)');
 });
+
+test('the area you walk into made ahead, a step a frame: its trees and grass, its sea; the area left kept as built (PLAN3 FU)', async () => {
+  const THREE = await import('three');
+  const { TreeRenderer } = await import('../src/render/trees.js');
+  const { Ocean } = await import('../src/render/ocean.js');
+  const lawn = (n) => {
+    const w = new World({ size: [n, 4, n], h: 1 });
+    for (let x = 0; x < n; x++) for (let z = 0; z < n; z++) w.setVoxel(w.idx(x, 0, z), MAT.grass);
+    w.rebuildLists();
+    w.sea = { level: 0.5, box: [0, 0, 0, 0] };
+    return w;
+  };
+  const a = lawn(30);
+  const b = lawn(40);
+  const T = new TreeRenderer(new THREE.Group());
+  T.keep = 1;
+  T.setWorld(a);
+  const mine = T.items.slice();
+  assert.ok(mine.length > 0, 'its grass in patches');
+  // (made ahead off the scene: nothing of it drawn yet, the area you are in as it was)
+  let frames = 0;
+  while (!T.prepare(b, 0.01)) frames++;
+  assert.ok(frames > 1, 'a step a frame, not at once');
+  assert.deepEqual(T.items, mine);
+  assert.ok(T.group.children.every((m) => mine.some((it) => it.meshes.includes(m)) || T.fur.meshes.includes(m)));
+  const made = T.kept.get(b);
+  T.setWorld(b);
+  assert.equal(T.world, b);
+  assert.equal(T.items, made.items, 'shown as made, not built again');
+  assert.ok(made.items.every((it) => it.meshes.every((m) => m.parent === T.group)));
+  // (the area left kept built, hidden; walking back it is shown as it was)
+  assert.ok(T.kept.has(a) && mine.every((it) => it.meshes.every((m) => m.parent !== T.group)));
+  T.setWorld(a);
+  assert.deepEqual(T.items, mine);
+  // the sea: its mesh and depth made ahead, taken by build; its mesh kept by its size
+  const O = new Ocean();
+  O.build(a, Math.hypot(...a.size));
+  const meshA = O.mesh.geometry;
+  let k = 0;
+  while (!O.prepare(b, Math.hypot(...b.size), 0, 0.01)) k++;
+  const depth = O.ahead.B.depthTex;
+  O.dispose();
+  O.build(b, Math.hypot(...b.size));
+  assert.equal(O.depthTex, depth, 'its depth as made ahead');
+  assert.equal(O.uniforms.uDepthTex.value, depth);
+  assert.equal(O.depthOnly.length, 40 * 40);
+  O.dispose();
+  O.build(a, Math.hypot(...a.size));
+  assert.equal(O.mesh.geometry, meshA, 'the mesh of an area of that size kept');
+});
+
+test('a coarse chunk sent fine and made coarse where it is meshed: the topmost solid of each 2³, upper layer first (PLAN3 FU)', async () => {
+  const { coarseSamples } = await import('../src/render/mesher.js');
+  const n = [3, 2, 4];
+  const fn = [6, 4, 8];
+  const fine = new Uint8Array(fn[0] * fn[1] * fn[2]);
+  let seed = 7;
+  for (let k = 0; k < fine.length; k++) fine[k] = (seed = (seed * 1103515245 + 12345) & 0x7fffffff) % 5 === 0 ? 1 + (seed % 7) : 0;
+  const D = coarseSamples(fine, fn, n);
+  for (let z = 0, k = 0; z < n[2]; z++)
+    for (let y = 0; y < n[1]; y++)
+      for (let x = 0; x < n[0]; x++, k++) {
+        let m = 0;
+        for (const dy of [1, 0]) for (const dz of [0, 1]) for (const dx of [0, 1]) m ||= fine[2 * x + dx + fn[0] * (2 * y + dy) + fn[0] * fn[1] * (2 * z + dz)];
+        assert.equal(D[k], m);
+      }
+});
+
+test('the Port city’s kerb: the highway rises to the city’s level at its end, walked up shallow steps, driven up as a slope (PLAN3 FU)', async () => {
+  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { CITY_RAMP, HIGHWAY, CITY, SEA_Y, LAND } = await import('../src/models/portCoast.js');
+  const { smoothGround } = await import('../src/sim/cars.js');
+  const W = createSimulation({ ...cloneScene(SCENARIOS.portCity), zone: 'highway' }).world;
+  const oy = HIGHWAY.origin[1];
+  const city = SEA_Y + LAND + 1; // (the city's streets: a voxel over its ground layer, at the land's level)
+  assert.equal(CITY.origin[1] + 2, city, 'the city’s streets a metre over the land, as the railway keeps them');
+  const at = (u, z = 20) => groundAt(W, u + 0.5, z + 0.5).y + oy;
+  assert.equal(at(CITY_RAMP.u0 - 4), SEA_Y + LAND, 'the highway at the land’s level');
+  assert.equal(at(HIGHWAY.size[0] - 1), city, 'its end level with the city’s edge');
+  // walked: no step over a few cm on the way up
+  let last = at(CITY_RAMP.u0 - 2);
+  for (let u = CITY_RAMP.u0 - 2; u < HIGHWAY.size[0]; u += 0.25) {
+    const y = groundAt(W, u, 20.5).y + oy;
+    assert.ok(y - last < 0.2, `a step of ${(y - last).toFixed(2)} m at ${u}`);
+    last = y;
+  }
+  // driven: the voxels' metre smoothed into a slope
+  let prev = smoothGround(W, CITY_RAMP.u1 - 4, 20.5, 5).y;
+  for (let u = CITY_RAMP.u1 - 4; u < CITY_RAMP.u1 + 4; u += 0.25) {
+    const y = smoothGround(W, u, 20.5, 5).y;
+    assert.ok(y - prev < 0.35, `a wheel's step of ${(y - prev).toFixed(2)} m at ${u}`);
+    prev = y;
+  }
+});
+
+test('a thing in flight carried over the border flies on in the area beyond, in its frame; at the world’s edge it is gone (PLAN3 FU)', async () => {
+  const { stepProjectiles } = await import('../src/sim/explosions.js');
+  const a = new World({ size: [10, 6, 10], h: 1 });
+  const b = new World({ size: [10, 6, 10], h: 1 });
+  a.projectiles = [{ type: 'stone', p: [9.7, 3, 5], v: [12, 1, 0], resting: false }, { type: 'stone', p: [0.2, 3, 5], v: [-12, 1, 0], resting: false }];
+  b.projectiles = [];
+  a.beyond = (x, z) => (x >= 10 ? { name: 'b', world: b, d: [10, 0.5, 0] } : null);
+  stepProjectiles({ world: a }, 0.05);
+  assert.equal(a.projectiles.length, 0, 'both out of this area: one carried on, one off the edge of the world');
+  assert.equal(b.projectiles.length, 1);
+  const g = b.projectiles[0];
+  assert.ok(g.p[0] >= 0 && g.p[0] < 1 && Math.abs(g.p[1] - 2.5) < 0.2 && g.p[2] === 5, 'in the next area’s frame: ' + g.p.map((v) => v.toFixed(2)));
+  assert.equal(g.v[0], 12, 'with its motion');
+  assert.equal(g.area, 'b');
+  stepProjectiles({ world: b }, 0.05);
+  assert.ok(g.p[0] > 0.5, 'and flies on there');
+});
+
+test('a surface shown again hashes its chunks against the voxels a share a frame, not all in one (PLAN3 FU)', async () => {
+  const THREE = await import('three');
+  const { WorldSurface } = await import('../src/render/worldSurface.js');
+  const w = new World({ size: [64, 8, 64], h: 1 });
+  for (let x = 0; x < 64; x++) for (let z = 0; z < 64; z++) w.setVoxel(w.idx(x, 0, z), MAT.concrete);
+  w.rebuildLists();
+  const s = new WorldSurface(new THREE.Group());
+  s.setWorld(w);
+  s.setVisible(true);
+  for (let k = 0; k < 200 && !s.ready; k++) s.update(0);
+  assert.ok(s.ready && s.chunks.length > 4);
+  w.setVoxel(w.idx(40, 1, 40), MAT.concrete);
+  w.rebuildLists();
+  w.geomVersion++;
+  s.hashMs = 0; // (one chunk a frame)
+  s.lastHash = -1e9;
+  s.findDirty(null, 1e6);
+  assert.equal(s.hashQ.i, 1, 'one chunk this frame');
+  let frames = 1;
+  while (s.hashQ) (s.findDirty(null, 1e6), frames++);
+  assert.equal(frames, s.chunks.length, 'the rest on the next frames');
+  assert.equal(s.version, w.geomVersion);
+  assert.ok(s.chunks.some((c) => c.dirty), 'the chunk that changed to be meshed again');
+});

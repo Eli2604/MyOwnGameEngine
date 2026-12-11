@@ -16,7 +16,7 @@ import { stepCanister } from './gas.js';
 import { projectileCandles } from './candleHits.js';
 import { waterAt } from './shake.js';
 import { blast } from './blast.js';
-import { stepProjectile } from './projectiles.js';
+import { stepProjectile, carryFlying } from './projectiles.js';
 import { PASS, passRipple } from './passThrough.js';
 import { bangAt, flashAt } from './senses.js';
 
@@ -397,6 +397,7 @@ export function stepProjectiles(sim, dt) {
     g.age = (g.age ?? 0) + dt;
     if (g.fuse !== undefined) g.fuse -= dt;
     let hit = false;
+    let moved = false;
     if (!g.resting) {
       const steps = Math.min(60, Math.max(1, Math.ceil((Math.hypot(...g.v) * dt) / (0.5 * h))));
       for (let s = 0; s < steps; s++) {
@@ -419,6 +420,11 @@ export function stepProjectiles(sim, dt) {
           // (an arrow or a catapult's bolt high over the world: on through the air, it comes down again)
           const over = g.p[1] >= w.size[1] && g.p[0] >= 0 && g.p[2] >= 0 && g.p[0] < w.size[0] && g.p[2] < w.size[2];
           if (over && type === 'arrow' && g.age < 30) continue;
+          // (out over an open edge: on into the area of the world beyond it, in its frame, PLAN3 FU)
+          if (!over && g.p[1] >= 0 && carryFlying(g, w.beyond?.(g.p[0], g.p[2]), 'projectiles', ['p', 'from', 'hitPos'])) {
+            moved = true;
+            break;
+          }
           if (type !== 'rocket' || g.age > 12 || g.p[1] < 0) g.gone = true;
           continue;
         }
@@ -459,7 +465,7 @@ export function stepProjectiles(sim, dt) {
         }
       }
     }
-    if (g.gone) continue;
+    if (g.gone || moved) continue;
     if (type === 'grenade') {
       if (g.fuse <= 0) explode(sim, g.p, g.energy, { name: 'grenade' });
       else keep.push(g);

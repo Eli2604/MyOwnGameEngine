@@ -1656,6 +1656,31 @@ frame later, one a frame). Measured on the Port city's harbour ↔ highway borde
 normal frame 50–66 ms): the crossing's own work 152–215 ms, the worst frame within 1.5 s of it 333–533 ms. Still to make
 ahead or keep per area: the trees (47–78 ms), the sea (32–54 ms), the island group's mesh, the scenery of the area left.
 
+
+**PLAN3 FU** (branch `seamless2`) makes the rest ahead or keeps it. While you are within 40 m of a border, the area beyond
+is made off the scene a few ms a frame (render/view.js `prepareWorld`): its props, trees and grass (their programs
+compiled), its sea's mesh (kept by its size) and depth, the island group's mesh. The area left keeps its trees, props
+and smoke points built. The crossing's frame makes only the places' list. The surface's shading memo (~50 MB on the
+harbour) is no longer made anew, and its chunks are hashed a share a frame. The area left's scenery is built a prop, a
+tree, a patch of grass a step. A neighbour's coarse chunks are made coarse in the mesh worker.
+
+Measured on the same walk the same day (base `base0` → `a2`):
+
+| | before | after |
+|---|---|---|
+| the crossing's own work | 334, 206, 227 ms | 91, 81, 60 ms |
+| of it: setWorld | 305, 173, 207 ms | 64, 45, 48 ms |
+| of it: trees / sea / island group | 119 / 71 / 64 ms (first) | 14 / 1 / 10 ms (first) |
+| the worst frame within 1.5 s | 600, 450, 316 ms | 217, 400, 367 ms |
+| a normal frame | 67–83 ms | 50–67 ms |
+| JS heap over the walk | 971 → 1264 MB | 979 → 1339 MB |
+
+The worst frame is not yet within twice a frame. A CPU profile of the 1.5 s round a crossing puts the rest in the frames
+after it: the new area's first simulation steps on the page's thread (the air solver's `merge`, `structure`, water),
+the GPU's uploads (`writeBuffer`, `upload`), a program compiled at once (`getProgramInfoLog`: the shadow pass, which
+render/asyncCompile.js leaves alone), and the next area's surface being gathered. To do: the first steps of the new
+area's simulation spread (or run ahead at the near rate up to the crossing), the shadow programs compiled ahead.
+
 ## Known limits
 
 The measurements, what is still too slow, and the tests that fail under load (moved from

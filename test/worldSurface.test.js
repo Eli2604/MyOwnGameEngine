@@ -358,6 +358,7 @@ test('meshed in workers: a chunk changed while its mesh is out is sent again, wh
   const s = new WorldSurface(new THREE.Scene());
   const pool = fakePool();
   s.pool = pool;
+  s.hashMs = Infinity; // (every chunk hashed in the frame: findDirty spreads it over frames otherwise, PLAN3 FU)
   s.setWorld(w);
   s.setVisible(true);
   const settle = async () => {

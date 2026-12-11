@@ -230,11 +230,54 @@ panels deferred; its surface taken as drawn on the second and third), the worst 
 wanted two frames (performance-and-rendering.md "Areas side by side" has what is left in it). Looking back from the
 highway the harbour is drawn in full (its textured quay, the gate's canopy, the ship's side), not as voxels.
 
-**Known**: the Port city's city stands a metre above the land and the highway (its streets one voxel over its ground
+**Known** (as FS left it; FU, below, ramps the kerb, carries what flies, draws the neighbour's people, water and lights): the Port city's city stands a metre above the land and the highway (its streets one voxel over its ground
 layer: models/portCoast.js CITY, rail/line.js), so the highway ends at a 1 m kerb into it on foot and by car; the
 Fantasy isle's gaps are bridged in node (test/seamless.test.js), not yet walked in the browser. A neighbour's people,
 its water's surface and its lights beyond torches are not drawn yet; rounds in flight stay in the area they were fired
 in (it goes on running at the near rate while you are near it).
+
+### What FU changed (branch `seamless2`)
+
+- **The area you walk into is made ahead** (main.js `prepareNext` → render/view.js `prepareWorld`, while you are within
+  40 m of its border, a few ms a frame, each part at least a step): its props (render/props.js `prepare`), its trees
+  and grass (render/trees.js `make`/`prepare`), their programs compiled as this scene draws them, its sea's mesh and
+  depth (render/ocean.js `prepare`, `geoFor`, `depthSteps`), the island group's heights and mesh
+  (render/archipelago.js). The crossing's setWorld takes them as made. The area you leave keeps its trees, props and
+  smoke points built (keepPlaces), so walking back is not a rebuild.
+- **The crossing's frame** makes only the places' list (main.js `updateProxies(true, light)`: what to build ahead the
+  next frame); the surface's shading memo is kept across worlds (render/worldSurface.js `memo`), its chunks hashed a
+  share a frame (`findDirty`, `hashMs`).
+- **The area left is drawn without a long frame**: render/scenery.js builds its props a prop a step
+  (props.js `setWorldSteps`), its trees and grass a tree or a patch a step.
+- **A neighbour's life**, within the tier's budget (render/quality.js `areas`: `people`, `peopleFar`, `lights`; medium
+  200 people within 120 m and 2 lights, ultra 600 / 260 m / 4, lowest none): render/scenery.js `neighbourLife` draws its
+  people (`w.enemies`) as the far crowd's figures (render/crowdFigures.js), its ponds' and channels' water
+  (render/waterSurface.js InlandWaterRenderer; the sea is the one sea round you) and asks the light rig for its nearest
+  burning torches and fires (render/lightRig.js `requestLight`).
+- **A neighbour's full surface comes in sooner**: a coarse chunk's samples are made coarse in the mesh worker
+  (render/mesher.js `coarseSamples`), and 8 ms a frame (12 with room in the frame) are given to gathering them near it
+  (was 4).
+- **What flies over a border flies on** (sim/projectiles.js `carryFlying`): an arrow, bolt, grenade, stone, canister or
+  rocket (sim/explosions.js `stepProjectiles`) or a tank's shell (sim/tankGun.js, its tracer a new shot from the edge)
+  out over an open edge goes into the next area's list in its frame, with its motion, and is stepped there at the full
+  rate (main.js `flyNeighbours`) whatever that area's own rate.
+- **The Port city's kerb** (models/portCoast.js `CITY_RAMP`): the highway's last 10 m are a voxel (1 m) higher, level
+  with the city's streets (the city keeps its level: the railway's stations are laid by it). On foot you go up a ramp
+  of 12 shallow walk boxes before it (sim/walkBodies.js; models/portCoast.js `cityRampBoxes`, part of the coast's own
+  window). At the wheel the step is driven as a slope (sim/cars.js `smoothGround`).
+
+**Measured** (FU, same walk as FS, medium, headless on the loaded laptop): the crossing's own work 91, 81 and 60 ms
+(was 334, 206, 227 the same day), the worst frame within 1.5 s 217, 400, 367 ms (was 600, 450, 316) against a 50–67 ms
+frame. That is still not the wanted two frames: the frames just after the crossing carry the new area's first
+simulation steps, GPU uploads and a shadow program compiled at once (PLAN3 FU, performance-and-rendering.md).
+**Checked in the browser** (headless, medium): the harbour ↔ highway walk above; walked from the highway up the kerb's
+ramp into the city (crossed); the Fantasy isle's village → frigate gap (3 m) walked across and back. The village →
+island (2 m) and village → siege (6 m) gaps held: the areas beyond were not built ahead in the worker within 200 s, and
+the edge holds until they are. A car over a border was not shown in the browser: the harbour's own car stops at the
+terminal gate's barrier before the border, and the test driver's car (spawned without voxels, as the city's traffic)
+took no throttle from it (it drives in node). Driving over a border is tested in node only (test/seamless.test.js: the
+kerb's slope; FS's hand-over). portCity, fantasy, carrier, `?scenario=windowEntry` and `?scenario=dunes` load with no
+page errors.
 
 ## The carrier and its server room
 

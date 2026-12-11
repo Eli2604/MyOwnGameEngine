@@ -63,11 +63,8 @@ export class ArchipelagoRenderer {
     const { pos, D, R, cx, cz } = data;
     const [sx, , sz] = world.size;
     const sea = world.sea.level;
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setIndex(archIndex());
-    g.computeVertexNormals();
-    g.computeBoundingSphere();
+    // (made ahead with its heights where it was: pump)
+    const g = data.geo ?? archGeometry(pos);
     // the zone's own box: the voxels are the ground there (a ship: open water)
     // (for an island: its voxel terrain, as the scenario gives it in spec.zones)
     const own = (spec.zones ?? []).find((q) => q.box[0] - origin[0] >= -0.5 && q.box[2] - origin[0] <= sx + 0.5 && q.box[1] - origin[2] >= -0.5 && q.box[3] - origin[2] <= sz + 0.5);
@@ -169,6 +166,12 @@ if (uPhotoOn > 0.5) normal = normalize((viewMatrix * vec4(photoNormal(vAW.y < uS
 
   /** The sampling ahead (prepare) for at most `ms` this frame. */
   pump(ms = 2) {
+    const G = this.geoNext;
+    if (G && !this.job) {
+      this.geoNext = null;
+      if (!G.geo && [...(this.ready?.values() ?? [])].includes(G)) G.geo = archGeometry(G.pos);
+      return;
+    }
     const J = this.job;
     if (!J) return;
     const t0 = performance.now();
@@ -177,8 +180,10 @@ if (uPhotoOn > 0.5) normal = normalize((viewMatrix * vec4(photoNormal(vAW.y < uS
     while (!r.done && performance.now() - t0 < ms);
     if (!r.done) return;
     this.job = null;
+    // (its mesh made a frame later, ahead too: its normals ~10 ms on the laptop, PLAN3 FU)
     this.ready ??= new Map();
     this.ready.set(J.key, r.value);
+    this.geoNext = r.value;
     // (the last two kept: walking back and forth over a border)
     while (this.ready.size > 2) this.ready.delete(this.ready.keys().next().value);
   }
@@ -202,7 +207,17 @@ function archIndex() {
       idx.push(a0 + j, a0 + j1, b0 + j1, a0 + j, b0 + j1, b0 + j);
     }
   }
-  return (INDEX = idx);
+  return (INDEX = Uint32Array.from(idx));
+}
+
+/** The terrain's mesh from its heights (the polar grid's points): its triangles, normals and bounds. */
+function archGeometry(pos) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(new THREE.BufferAttribute(archIndex().slice(), 1));
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  return g;
 }
 
 /**

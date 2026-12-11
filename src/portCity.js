@@ -1,6 +1,6 @@
 import { defaultWeather } from './sim/weather.js';
 import { cityPlace as buildCity } from './city/cityPlace.js';
-import { SEA_Y, LAND, HARBOUR, HIGHWAY, CITY, CITY2, RAILWAY, QUAY_Z, CITY_ENTRY, ROAD_Z, HW, CROSS, SLIP, BLOCKS, GATE_X, TRACKS } from './models/portCoast.js';
+import { SEA_Y, LAND, HARBOUR, HIGHWAY, CITY, CITY2, RAILWAY, QUAY_Z, CITY_ENTRY, ROAD_Z, HW, CROSS, SLIP, BLOCKS, GATE_X, TRACKS, CITY_RAMP } from './models/portCoast.js';
 import { STATIONS, TRACK_Z } from './rail/line.js';
 import { STATION, CROSSING } from './rail/plan.js';
 import { gymPlace, GYM_SIZE } from './models/climbGym.js';
@@ -121,7 +121,8 @@ function highwayPlace() {
   }
   for (let x = 20; x < P.size[0]; x += 40) if (Math.abs(x - (CROSS.u0 + CROSS.u1) / 2) > 15) objects.push({ type: 'lightMast', params: { height: 12, kind: 'road', arm: 5.5 }, x, z: axis, y: 'auto', rotation: 0 });
   // guard rails along the outer edges, where no slip road leaves or joins
-  for (const [x0, x1] of [[0, SLIP.u0], [SLIP.u1, P.size[0]]]) for (const s of [-1, 1]) objects.push({ type: 'crashBarrier', params: { length: x1 - x0, kind: 'steel' }, x: (x0 + x1) / 2, z: axis + s * (HW.half + 0.5), y: onLand(P) });
+  // (up to the way up to the city's level: CITY_RAMP, its last metres a voxel higher)
+  for (const [x0, x1] of [[0, SLIP.u0], [SLIP.u1, CITY_RAMP.u1]]) for (const s of [-1, 1]) objects.push({ type: 'crashBarrier', params: { length: x1 - x0, kind: 'steel' }, x: (x0 + x1) / 2, z: axis + s * (HW.half + 0.5), y: onLand(P) });
   // the interchange: the crossroad's bridge over the carriageways (its ends on the embankments), its pier on the median
   objects.push({ type: 'roadBridge', params: { length: 2 * CROSS.ramp0 + 2, width: CROSS.u1 - CROSS.u0, drop: HW.bridge, piers: '0' }, x: (CROSS.u0 + CROSS.u1) / 2, z: axis, y: onLand(P) + HW.bridge, rotation: 90 });
   // sign gantries before the exits (eastbound, westbound: turned to face it)

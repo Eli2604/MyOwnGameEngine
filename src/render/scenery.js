@@ -15,6 +15,10 @@ import { mergeByMaterial, freezeMatrices } from './mergeStatic.js';
 import { mat } from './materials.js';
 import { LIVE } from './quality.js';
 import { areaSchedule } from '../sim/areas.js';
+import { CrowdFigures, figureLook, seedOf } from './crowdFigures.js';
+import { InlandWaterRenderer } from './waterSurface.js';
+import { waterSettings } from './waterOptics.js';
+import { requestLight } from './lightRig.js';
 
 /**
  * The places of a world you are not in, drawn as they are (the island seen from the flight deck:
@@ -145,6 +149,10 @@ export class PlaceScenery {
     // freed a while after they are no longer needed
     if (it.full && t - it.used.full > KEEP_FULL) this.dropFull(it);
     if (it.objects && t - it.used.objects > KEEP_OBJECTS) this.dropObjects(it);
+    // (its full surface still being meshed: its samples gathered on this thread a few ms a frame, more when
+    // you are near it or the frame has room: walking up to it quickly you see it whole sooner, PLAN3 FU)
+    const S = it.full?.surface;
+    if (S && !S.ready) S.firstSendMs = ((sch?.gap ?? Infinity) < 80 ? 8 : 4) + (dt > 0 && dt < 0.035 ? 4 : 0);
     // what is drawn: the finest that is ready (else the stand-in, render/proxies.js)
     const full = lv === 0 && it.full?.ready;
     const coarse = lv <= 1 && !full && it.coarse?.ready;
@@ -202,8 +210,75 @@ export class PlaceScenery {
         }
         f.torches.update(t);
         f.doors.update(dt);
+        // (its people, its water, its lights: PLAN3 FU)
+        this.neighbourLife(it, f, view, dt);
       }
     });
+  }
+
+  /**
+   * What lives in a neighbour drawn in full (PLAN3 FU), within the tier's budget (render/quality.js areas):
+   * its people as the far crowd's figures (render/crowdFigures.js: the last rung of the figures' ladder, the
+   * same for anyone that far off), placed again five times a second (it runs at its lower rate, if at all);
+   * its ponds' and channels' water (render/waterSurface.js InlandWaterRenderer, made again when its voxels
+   * change); its burning torches and fires lit by the light rig (render/lightRig.js), the nearest first.
+   */
+  neighbourLife(it, f, view, dt) {
+    const A = LIVE.areas ?? {};
+    const w = it.world;
+    const cam = lod.cam;
+    const near = cam ? Math.hypot(cam[0] - w.size[0] / 2, cam[2] - w.size[2] / 2) - Math.hypot(w.size[0], w.size[2]) / 2 : 0;
+    // its people
+    const cap = (A.people ?? 0) > 0 && near < (A.peopleFar ?? 0) ? A.people : 0;
+    if (cap > 0 && w.enemies?.length) {
+      if (!f.people) {
+        f.people = new CrowdFigures(Math.min(cap, 1500));
+        f.people.mesh.castShadow = false;
+        f.group.add(f.people.mesh);
+        f.looks = new WeakMap();
+      }
+      f.peopleT = (f.peopleT ?? 1) + dt;
+      f.people.uTime.value = view.time ?? this.time;
+      if (f.peopleT >= 0.2) {
+        f.peopleT = 0;
+        const C = f.people;
+        C.begin();
+        for (const e of w.enemies) {
+          if (C.n >= C.max) break;
+          if (!e?.p || e.devoured || e.held || e.hidden) continue;
+          let look = f.looks.get(e);
+          if (!look) f.looks.set(e, (look = figureLook(e)));
+          C.add(e.p[0], e.p[1], e.p[2], e.yaw ?? 0, look, { speed: e.moving && !e.dead ? Math.max(1, e.speed ?? 1.4) : 0, down: !!e.dead, seed: seedOf(e.name ?? e.id ?? C.n) });
+        }
+        C.end(view.time ?? this.time);
+        C.parted = false; // (sorted for the eye in the world's frame, not this place's: all of them drawn)
+      }
+      f.people.mesh.visible = true;
+    } else if (f.people) f.people.mesh.visible = false;
+    // its water (ponds, channels, a pool: not the sea, the one sea drawn round you)
+    if (!f.water) {
+      f.water = new InlandWaterRenderer(f.group);
+      f.water.world = w;
+      f.waterV = -1;
+    }
+    if (f.waterV !== w.geomVersion) {
+      f.waterV = w.geomVersion;
+      f.water.build(waterSettings(view.waterWeather ?? {}), []);
+      if (f.water.mesh) f.water.mesh.castShadow = false;
+    }
+    // its lights: the nearest burning torches and fires, a light each from the rig while it is drawn
+    const nL = A.lights ?? 0;
+    if (nL > 0 && cam && w.heaters?.length) {
+      const o = it.group.position;
+      const lit = [];
+      for (const h of w.heaters) if (h.light && h.on && h.kind !== 'candle') lit.push([Math.hypot(h.pos[0] - cam[0], h.pos[1] - cam[1], h.pos[2] - cam[2]), h]);
+      lit.sort((a, b) => a[0] - b[0]);
+      for (let k = 0; k < Math.min(nL, lit.length); k++) {
+        const h = lit[k][1];
+        const fl = 0.8 + 0.2 * Math.sin(this.time * 13 + k) * Math.sin(this.time * 7.7 + k * 2);
+        requestLight({ pos: [o.x + h.pos[0], o.y + h.pos[1] + 0.25, o.z + h.pos[2]], color: 0xff9a4a, intensity: 6.5 * fl, range: 9, decay: 2, ttl: 0, priority: 0.6, key: 'area:' + it.name + ':' + k });
+      }
+    }
   }
 
   /** The schedule of the places by the camera's distance (sim/areas.js areaSchedule; the places' frame: the one you are in). */
@@ -268,23 +343,34 @@ export class PlaceScenery {
         ob.props = new PropsRenderer(ob.group);
         ob.props.sunLight = null; // (stained glass: lit as by a steady sun, not the active place's light)
         ob.props.sunDir = new THREE.Vector3(...(w.sunDir ?? view.sunDir ?? [0.6, 1.2, 0.4])).normalize();
-        ob.props.setWorld(w);
+        // (a prop a step, a tree or a patch of grass a step, a frame each at most: the area just walked out of
+        // drawn beside you without a long frame, PLAN3 FU)
+        for (const _ of ob.props.setWorldSteps(w)) {
+          yield;
+          if (!alive()) return;
+        }
         // (its drawn parts follow their voxels only if they change: the place is not stepped)
         for (const d of ob.props.drawings ?? []) d.frozen = true;
-        yield;
-        if (!alive()) return;
         // (frozen: each prop's parts one mesh per kind of material, their colours in the vertices
         // (a church of parts each its own material to char by itself), all but what turns)
         turning = new Set(ob.props.spin.map((s) => s.o));
-        for (const o of ob.props.group.children) mergeByMaterial(o, turning, { template: true });
-        yield;
-        if (!alive()) return;
+        for (const o of [...ob.props.group.children]) {
+          mergeByMaterial(o, turning, { template: true });
+          yield;
+          if (!alive()) return;
+        }
         ob.trees = new TreeRenderer(ob.group);
         // (frozen: shaded once, not twice a second; no shadows from a place you are not in)
         ob.trees.frozen = true;
         ob.trees.castShadows = false;
         ob.trees.grassCell = 48;
-        ob.trees.setWorld(w);
+        const made = ob.trees.make(w);
+        let st;
+        while (!(st = made.next().value)?.done) {
+          yield;
+          if (!alive()) return;
+        }
+        ob.trees.setWorld(w, st);
         w.geomVersion = v;
         yield;
         if (!alive()) return;

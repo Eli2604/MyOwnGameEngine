@@ -490,6 +490,8 @@ export class View {
       R.setRenderTarget(was);
       return job;
     };
+    // (the same for what an area you are walking into will draw: prepareWorld, PLAN3 FU)
+    this.precompile = this.enemies.precompile;
     // (with KHR_parallel_shader_compile the compile runs off the page's thread: wait for it, the
     // stand-ins drawn meanwhile; without it compileAsync may never settle, so not for long)
     this.enemies.precompileWait = this.renderer.extensions.has('KHR_parallel_shader_compile') ? 90000 : 4000;
@@ -1000,6 +1002,40 @@ export class View {
   }
 
   /**
+   * What setWorld makes for a world, made ahead within ms this frame (the area you are walking into:
+   * main.js prepareNext, PLAN3 FU): its trees and grass (render/trees.js prepare) and its sea (its mesh
+   * and depth: render/ocean.js prepare), so the frame of the crossing shows them as made. origin: its
+   * place in the world of places. Whether all of it is ready.
+   */
+  prepareWorld(world, origin, ms = 3) {
+    if (!world || world === this.world) return true;
+    const t0 = performance.now();
+    const over = () => performance.now() - t0 >= ms;
+    // (one after the other, each at least a step: its props, its trees and grass, its sea; none where
+    // the tier keeps no place built, render/quality.js keepPlaces)
+    if (this.props.keep > 0) {
+      if (!this.props.prepare(world, ms) || over()) return false;
+      if (!this.trees.prepare(world, ms - (performance.now() - t0))) return false;
+      // (their programs compiled ahead too, as this scene draws them: lit, to the composer's target)
+      const K = this.trees.kept?.get(world);
+      if (K?.done && !K.compiled && this.precompile) {
+        K.compiled = true;
+        const P = this.props.kept?.get(world);
+        const G = new THREE.Group();
+        G.children = [K.holder, ...(P?.children ?? [])]; // (looked through, not re-parented)
+        this.precompile(G);
+      }
+      if (over()) return false;
+    }
+    if (world.sea && !world.vacuum) {
+      const diag = Math.hypot(...world.size);
+      const extent = Math.max(this.archSpec && origin ? this.archSpec.extent ?? 2600 : 0, world.frigates?.length || world.props?.some((p) => p.type === 'frigate') ? 2000 : 0);
+      if (!this.ocean.prepare(world, diag, extent, ms - (performance.now() - t0))) return false;
+    }
+    return true;
+  }
+
+  /**
    * Who breathes here (the guards, you in the walk-through), and the air at their mouths:
    * in the cold their breath shows (render/breath.js).
    */
@@ -1083,7 +1119,7 @@ export class View {
   /** The fewest places left kept built while something plays (keptPlaces): the intro movie asks for its docks. */
   setKeepFloor(n = 0) {
     this.keepFloor = n;
-    if (this.surface) this.surface.keep = this.props.keep = keptPlaces(this.preset?.keepPlaces, n);
+    if (this.surface) this.surface.keep = this.props.keep = this.trees.keep = keptPlaces(this.preset?.keepPlaces, n);
   }
 
   /**
@@ -1718,7 +1754,7 @@ export class View {
         this.surface.invalidate();
       }
       // (the places left whose surface and props are kept built, hidden: a jump back is not a rebuild)
-      this.surface.keep = this.props.keep = keptPlaces(P.keepPlaces, this.keepFloor);
+      this.surface.keep = this.props.keep = this.trees.keep = keptPlaces(P.keepPlaces, this.keepFloor);
     }
     // the sun's shadow map: its size (a new map, no compile), its softness
     if (this.sun.shadow.mapSize.x !== P.shadowMap) {

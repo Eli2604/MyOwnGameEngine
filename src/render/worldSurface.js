@@ -170,6 +170,8 @@ export class WorldSurface {
   }
 
   setWorld(world) {
+    this.hashQ = null; // (the hashing of the world left's chunks, part done: findDirty)
+    this.passTop = Math.max(this.passTop ?? 0, this.pass ?? 0); // (the memo's passes counted on across worlds: memo)
     this.wKey = null; // (the water's tops found again for this world)
     // (the place left kept built, hidden, while `keep` allows: back to it, its meshes are shown
     // again and only the chunks whose voxels changed meshed again; a jump back to the docks from the
@@ -203,11 +205,7 @@ export class WorldSurface {
     const canopy = canopyOf(world);
     this.floor = canopy.any ? canopy : null;
     this.groundDone = new Uint8Array(world.nx * world.nz);
-    this.stamp = new Int32Array(world.N);
-    this.vcol = new Float32Array(world.N * 3);
-    this.vglow = new Float32Array(world.N * 3);
-    this.vmisc = new Float32Array(world.N * 2);
-    this.pass = 1;
+    this.memo(world.N);
     this.version = -1;
     this.forceAll = true;
     this.ready = false; // (every chunk meshed once: the view shows the cubes till then)
@@ -234,6 +232,27 @@ export class WorldSurface {
     this.kept.set(this.world, st);
     this.batches = [];
     this.stamp = this.vcol = this.vglow = this.vmisc = null;
+  }
+
+  /**
+   * The shading's per-voxel memo for a world of N voxels: the last world's arrays kept and used again when big
+   * enough (made and cleared anew it was ~50 MB in the frame of a crossing into the Port city's harbour, and the
+   * collection after it: PLAN3 FU); its pass counted on, never back to 1, so what another world left in it is stale.
+   */
+  memo(N) {
+    const M = (WorldSurface.memoBufs ??= new WeakMap()).get(this) ?? {};
+    if (!M.stamp || M.stamp.length < N) {
+      M.stamp = new Int32Array(N);
+      M.vcol = new Float32Array(N * 3);
+      M.vglow = new Float32Array(N * 3);
+      M.vmisc = new Float32Array(N * 2);
+      WorldSurface.memoBufs.set(this, M);
+    }
+    this.stamp = M.stamp;
+    this.vcol = M.vcol;
+    this.vglow = M.vglow;
+    this.vmisc = M.vmisc;
+    this.pass = (this.passTop ?? 0) + 1;
   }
 
   /** At most `keep` worlds kept (the tier may have dropped it: none on the lowest), the oldest's meshes freed. */
@@ -277,11 +296,7 @@ export class WorldSurface {
     Object.assign(this, st);
     this.landed = [];
     for (const b of this.batches) if (b.mesh) this.group.add(b.mesh);
-    this.stamp = new Int32Array(world.N);
-    this.vcol = new Float32Array(world.N * 3);
-    this.vglow = new Float32Array(world.N * 3);
-    this.vmisc = new Float32Array(world.N * 2);
-    this.pass = 1;
+    this.memo(world.N);
     // (each chunk's hash against its voxels now: findDirty marks the ones that changed)
     this.version = -1;
     this.lastHash = -1e9;
@@ -389,7 +404,17 @@ export class WorldSurface {
   findDirty(cam, now) {
     const w = this.world;
     const C = CHUNK * w.h;
-    const geom = this.forceAll || (this.version !== w.geomVersion && now - (this.lastHash ?? -1e9) > 200);
+    // (the chunks' hashes against the voxels: once the surface is whole, a share of them a frame (hashMs), the
+    // rest on the next frames; all of them in one frame was a long one after a crossing (a world kept and
+    // shown again: every chunk of the harbour hashed at once) and whenever the world's shape changed: PLAN3 FU)
+    const start = !this.hashQ && (this.forceAll || (this.version !== w.geomVersion && now - (this.lastHash ?? -1e9) > 200));
+    if (start) {
+      this.hashQ = { i: 0, force: this.forceAll, v: w.geomVersion };
+      this.forceAll = false;
+    }
+    const Q = this.hashQ;
+    const t0 = performance.now();
+    const hashMs = this.ready ? this.hashMs ?? 3 : Infinity;
     for (const ch of this.chunks) {
       if (cam) {
         const dx = Math.max(0, Math.abs(cam.x - (ch.x + 0.5) * C) - C / 2);
@@ -403,18 +428,22 @@ export class WorldSurface {
           ch.dirty = true;
         }
       }
-      if (!geom) continue;
+    }
+    if (!Q) return;
+    const N = this.chunks.length;
+    while (Q.i < N) {
+      const ch = this.chunks[Q.i++];
       const hh = this.chunkHash(ch);
-      if (this.forceAll || hh !== ch.hash) {
+      if (Q.force || hh !== ch.hash) {
         ch.hash = hh;
         ch.dirty = true;
       }
+      if (performance.now() - t0 > hashMs) break;
     }
-    if (geom) {
-      this.version = w.geomVersion;
-      this.lastHash = now;
-      this.forceAll = false;
-    }
+    if (Q.i < N) return;
+    this.hashQ = null;
+    this.version = Q.v;
+    this.lastHash = now;
   }
 
   /** Mesh the dirty chunks, nearest first, within the budget; then rebuild their batches. */
@@ -577,33 +606,19 @@ export class WorldSurface {
     const E = sampleMargin(this.ramp), EY = SAMPLE_MARGIN_Y;
     const o = [box[0] - E, box[1] - EY, box[2] - E];
     const n = [box[3] - box[0] + 2 * E + 1, box[4] - box[1] + 2 * EY + 1, box[5] - box[2] + 2 * E + 1];
-    const data = new w.mat.constructor(n[0] * n[1] * n[2]);
-    if (s === 1) yield* this.gatherFineSteps(data, o, n);
-    else {
-      // (coarse: the fine voxels under it gathered first, row by row; then each coarse sample as
-      // chunkSampler's: the topmost solid of its 2³, in the same order)
-      const fo = [2 * o[0], 2 * o[1], 2 * o[2]], fn = [2 * n[0], 2 * n[1], 2 * n[2]];
-      const fine = new w.mat.constructor(fn[0] * fn[1] * fn[2]);
-      yield* this.gatherFineSteps(fine, fo, fn);
-      const fxy = fn[0] * fn[1];
-      for (let z = 0, k = 0; z < n[2]; z++, yield)
-        for (let y = 0; y < n[1]; y++)
-          for (let x = 0; x < n[0]; x++, k++) {
-            let m = 0;
-            for (let dy = 1; dy >= 0 && !m; dy--)
-              for (let dz = 0; dz < 2 && !m; dz++)
-                for (let dx = 0; dx < 2; dx++) {
-                  const v = fine[2 * x + dx + fn[0] * (2 * y + dy) + fxy * (2 * z + dz)];
-                  if (v) {
-                    m = v;
-                    break;
-                  }
-                }
-            data[k] = m;
-          }
-      void sample;
+    if (s === 1) {
+      const data = new w.mat.constructor(n[0] * n[1] * n[2]);
+      yield* this.gatherFineSteps(data, o, n);
+      return { box, step: s, h: w.h, sub: { o, n, data }, sharp: SHARP_OF_MAT, field: FIELD_MAT, ramp: this.ramp };
     }
-    return { box, step: s, h: w.h, sub: { o, n, data }, sharp: SHARP_OF_MAT, field: FIELD_MAT, ramp: this.ramp };
+    // (coarse: the fine voxels under it gathered, row by row, and sent as they are; each coarse sample
+    // chunkSampler's, the topmost solid of its 2³, made where it is meshed: render/mesher.js
+    // coarseSamples, in the worker, not here: a third of a coarse chunk's time on the page's thread, PLAN3 FU)
+    void sample;
+    const fo = [2 * o[0], 2 * o[1], 2 * o[2]], fn = [2 * n[0], 2 * n[1], 2 * n[2]];
+    const fine = new w.mat.constructor(fn[0] * fn[1] * fn[2]);
+    yield* this.gatherFineSteps(fine, fo, fn);
+    return { box, step: s, h: w.h, sub: { o, n, data: fine, fine: fn }, sharp: SHARP_OF_MAT, field: FIELD_MAT, ramp: this.ramp };
   }
 
   /** sampleAt over a box of voxels (o: its low corner, n: its size) into data, row by row. */

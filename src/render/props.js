@@ -118,6 +118,58 @@ export class PropsRenderer {
     this.decals = villageDecals(world, this.drawings.filter((d) => d instanceof VillageDrawing), this.sunDir ? [this.sunDir.x, this.sunDir.z] : null);
   }
 
+  /**
+   * setWorld built a prop a step (a generator), nothing kept: render/scenery.js builds a place beside you
+   * so, not all its props in one frame (the docks' ~2 s; PLAN3 FU).
+   */
+  *setWorldSteps(world) {
+    this.decals?.dispose();
+    this.decals = null;
+    this.group.clear();
+    this.spin = [];
+    this.drawings = [];
+    this.lodItems = [];
+    this.world = world;
+    for (const pr of world.props ?? []) {
+      this.place(pr);
+      yield;
+    }
+    this.propsBuilt = world.props?.length ?? 0;
+    this.decals = villageDecals(world, this.drawings.filter((d) => d instanceof VillageDrawing), this.sunDir ? [this.sunDir.x, this.sunDir.z] : null);
+  }
+
+  /**
+   * The props of world w built ahead, off the scene (the area you are walking into: render/view.js
+   * prepareWorld, PLAN3 FU), within ms this frame (at least a prop); kept as a place left is, so
+   * setWorld(w) shows them as built. Whether they are ready.
+   */
+  prepare(w, ms = 3) {
+    if (!w || w === this.world || !(this.keep > 0)) return false;
+    if (this.kept?.has(w)) return true;
+    const A = this.ahead?.world === w ? this.ahead : (this.ahead = { world: w, R: null, gen: null });
+    if (!A.R) {
+      A.R = new PropsRenderer(new THREE.Group());
+      A.R.sunLight = this.sunLight;
+      A.R.sunDir = this.sunDir;
+      A.gen = A.R.setWorldSteps(w);
+    }
+    const t0 = performance.now();
+    do {
+      if (A.gen.next().done) {
+        const R = A.R;
+        this.ahead = null;
+        // (its decals made: this world's back on, its own off till it is shown)
+        R.decals?.off();
+        this.decals?.apply(this.sunDir ? [this.sunDir.x, this.sunDir.z] : null);
+        this.kept ??= new Map();
+        this.kept.set(w, { children: [...R.group.children], spin: R.spin, drawings: R.drawings, lodItems: R.lodItems, decals: R.decals, propsBuilt: R.propsBuilt });
+        R.group.clear();
+        return true;
+      }
+    } while (performance.now() - t0 < ms);
+    return false;
+  }
+
   /** A prop of the world built and put in its place. */
   place(pr) {
     const o = this.build(pr);

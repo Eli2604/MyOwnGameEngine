@@ -449,11 +449,13 @@ export const TIER_SECTIONS = {
     // (a full neighbour: its smooth surface, props, trees and lights, a WorldSurface and renderers of its own: tens of MB
     // on the GPU, a few ms a frame of background meshing until it is in; a running one: a step of its simulation, 15-55 ms
     // on the laptop, on the frames that have room)
-    ultra: { full: 3, fullNear: 260, coarseFar: 2600, simNear: 120, simHz: 8, memMB: 2400, dropFar: 300 },
-    high: { full: 2, fullNear: 180, coarseFar: 1800, simNear: 90, simHz: 5, memMB: 1600, dropFar: 250 },
-    medium: { full: 1, fullNear: 120, coarseFar: 1200, simNear: 60, simHz: 2, memMB: 1000, dropFar: 200 },
-    low: { full: 1, fullNear: 60, coarseFar: 800, simNear: 0, simHz: 0, memMB: 700, dropFar: 150 },
-    lowest: { full: 0, fullNear: 0, coarseFar: 500, simNear: 0, simHz: 0, memMB: 450, dropFar: 100 },
+    // (people, lights: what of a neighbour drawn in full is drawn of them, PLAN3 FU: its people as the far crowd's
+    // figures, at most `people`, within peopleFar m; its burning torches and fires lit by the light rig, at most `lights`)
+    ultra: { full: 3, fullNear: 260, coarseFar: 2600, simNear: 120, simHz: 8, memMB: 2400, dropFar: 300, people: 600, peopleFar: 260, lights: 4 },
+    high: { full: 2, fullNear: 180, coarseFar: 1800, simNear: 90, simHz: 5, memMB: 1600, dropFar: 250, people: 400, peopleFar: 180, lights: 3 },
+    medium: { full: 1, fullNear: 120, coarseFar: 1200, simNear: 60, simHz: 2, memMB: 1000, dropFar: 200, people: 200, peopleFar: 120, lights: 2 },
+    low: { full: 1, fullNear: 60, coarseFar: 800, simNear: 0, simHz: 0, memMB: 700, dropFar: 150, people: 80, peopleFar: 60, lights: 1 },
+    lowest: { full: 0, fullNear: 0, coarseFar: 500, simNear: 0, simHz: 0, memMB: 450, dropFar: 100, people: 0, peopleFar: 0, lights: 0 },
   },
 };
 for (const L of QUALITY_LEVELS) for (const [k, S] of Object.entries(TIER_SECTIONS)) QUALITY_PRESETS[L][k] = S[L];

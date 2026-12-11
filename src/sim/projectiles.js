@@ -120,3 +120,23 @@ export function stepProjectile(b, dt, o = {}) {
   else for (let c = 0; c < 3; c++) p[c] += v[c] * dt;
   return prev;
 }
+
+/**
+ * A body in flight out over an open edge of its world, carried on into the area of the world beyond it
+ * (B: w.beyond's { name, world, d }, main.js areaBeyond; PLAN3 FU): its points (keys: [x, y, z] in the
+ * world's frame) moved into that area's frame, the body put in that world's list `key` ('projectiles',
+ * 'tankRounds'), flying on there with its motion. Whether it was (false: no area there, the edge of the
+ * world: gone, as before).
+ */
+export function carryFlying(g, B, key, keys = ['p']) {
+  if (!B?.world || !B.d) return false;
+  for (const k of keys) {
+    const q = g[k];
+    if (!Array.isArray(q) || q.length < 3) continue;
+    for (let c = 0; c < 3; c++) q[c] -= B.d[c];
+  }
+  (B.world[key] ??= []).push(g);
+  g.carried = (g.carried ?? 0) + 1;
+  g.area = B.name;
+  return true;
+}

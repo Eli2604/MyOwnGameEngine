@@ -459,43 +459,9 @@ export class Ocean {
     const [sx, , sz] = world.size;
     const cx = sx / 2;
     const cz = sz / 2;
-    // out to the horizon, beyond the island group round it (render/archipelago.js)
-    const R = Math.max(diag * 12, (this.extent ?? 0) * 2.5);
-    const rings = Math.round(230 * LIVE.oceanSeg); // (more on the higher tiers: render/quality.js)
-    const segs = Math.round(300 * LIVE.oceanSeg);
-    const inner = Math.max(diag * 0.75, 12); // fine grid out to here
-    const pos = [];
-    const idx = [];
-    pos.push(cx, -cz, 0);
-    for (let i = 1; i <= rings; i++) {
-      const t = i / rings;
-      // linear to `inner` over the first 60 % of the rings, then growing fast to R
-      const r = t < 0.6 ? (inner * t) / 0.6 : inner * Math.pow(R / inner, (t - 0.6) / 0.4);
-      for (let j = 0; j < segs; j++) {
-        const a = (j / segs) * Math.PI * 2;
-        pos.push(cx + Math.cos(a) * r, -(cz + Math.sin(a) * r), 0);
-      }
-    }
-    for (let j = 0; j < segs; j++) idx.push(0, 1 + j, 1 + ((j + 1) % segs));
-    for (let i = 1; i < rings; i++) {
-      const a0 = 1 + (i - 1) * segs;
-      const b0 = 1 + i * segs;
-      for (let j = 0; j < segs; j++) {
-        const j1 = (j + 1) % segs;
-        idx.push(a0 + j, b0 + j, b0 + j1, a0 + j, b0 + j1, a0 + j1);
-      }
-    }
-    // (its fine middle follows the camera: OCEAN_SNAP; a ship far out from the scene's box, as the
-    // sea battle's a mile off, sat on cells 10-40 m across, her waterline cut by their straight edges
-    // into a jagged dark band and the waves under her hardly drawn)
-    this.center = [cx, cz];
-    this.snap = oceanSnap(inner, rings);
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).map((_, k) => (k % 3 === 2 ? 1 : 0)), 3));
-    g.setIndex(idx);
-    g.computeBoundingSphere();
-    g.boundingSphere.radius = R * 1.1;
+    const { g, center, snap } = this.geoFor(world, diag, this.extent ?? 0);
+    this.center = center;
+    this.snap = snap;
     const mesh = new THREE.Mesh(g, this.material);
     alwaysDrawn(mesh, 'the sea: laid out round the camera, its swell made by the shader');
     mesh.receiveShadow = true;
@@ -518,9 +484,96 @@ export class Ocean {
     this.uniforms.uLevel.value = s.level;
     this.uniforms.uDepthBox.value.set(0, 0, sx, sz);
     this.depthStamp = -1;
-    this.updateDepth(true);
+    const A = this.ahead;
+    this.ahead = null;
+    if (A?.done && A.world === world) {
+      // (made ahead: its buffers and texture now the sea's; the old ones let go)
+      if (this.depthTex !== A.B.depthTex) this.depthTex?.dispose();
+      Object.assign(this, A.B);
+      this.depthStamp = A.stamp;
+      this.shore.update(world);
+      this.showDepth(A.swash);
+    } else this.updateDepth(true);
     this.setWeather(this.weather, this.uniforms.uSky.value, this.uniforms.uGrey.value);
     return mesh;
+  }
+
+  /**
+   * The sea's mesh for a world of its size (a polar grid round its middle, out to the horizon), kept by
+   * its sizes: an area walked into again, or made ahead (prepare), not laid out again (PLAN3 FU).
+   * { g, center, snap }.
+   */
+  geoFor(world, diag, extent = 0) {
+    const [sx, , sz] = world.size;
+    const cx = sx / 2;
+    const cz = sz / 2;
+    const key = [sx, sz, diag.toFixed(2), extent, LIVE.oceanSeg].join('|');
+    this.geos ??= new Map();
+    const got = this.geos.get(key);
+    if (got) {
+      this.geos.delete(key);
+      this.geos.set(key, got);
+      return got;
+    }
+    // out to the horizon, beyond the island group round it (render/archipelago.js)
+    const R = Math.max(diag * 12, extent * 2.5);
+    const rings = Math.round(230 * LIVE.oceanSeg); // (more on the higher tiers: render/quality.js)
+    const segs = Math.round(300 * LIVE.oceanSeg);
+    const inner = Math.max(diag * 0.75, 12); // fine grid out to here
+    // (in typed arrays: as plain arrays pushed to, ~40 ms on the laptop)
+    const pos = new Float32Array((1 + rings * segs) * 3);
+    const idx = new Uint32Array(segs * 3 + (rings - 1) * segs * 6);
+    let p = 0;
+    let q = 0;
+    pos[p++] = cx;
+    pos[p++] = -cz;
+    pos[p++] = 0;
+    const cs = Float64Array.from({ length: segs }, (_, j) => Math.cos((j / segs) * Math.PI * 2));
+    const sn = Float64Array.from({ length: segs }, (_, j) => Math.sin((j / segs) * Math.PI * 2));
+    for (let i = 1; i <= rings; i++) {
+      const t = i / rings;
+      // linear to `inner` over the first 60 % of the rings, then growing fast to R
+      const r = t < 0.6 ? (inner * t) / 0.6 : inner * Math.pow(R / inner, (t - 0.6) / 0.4);
+      for (let j = 0; j < segs; j++) {
+        pos[p++] = cx + cs[j] * r;
+        pos[p++] = -(cz + sn[j] * r);
+        pos[p++] = 0;
+      }
+    }
+    for (let j = 0; j < segs; j++) (idx[q++] = 0), (idx[q++] = 1 + j), (idx[q++] = 1 + ((j + 1) % segs));
+    for (let i = 1; i < rings; i++) {
+      const a0 = 1 + (i - 1) * segs;
+      const b0 = 1 + i * segs;
+      for (let j = 0; j < segs; j++) {
+        const j1 = (j + 1) % segs;
+        idx[q++] = a0 + j;
+        idx[q++] = b0 + j;
+        idx[q++] = b0 + j1;
+        idx[q++] = a0 + j;
+        idx[q++] = b0 + j1;
+        idx[q++] = a0 + j1;
+      }
+    }
+    // (its fine middle follows the camera: OCEAN_SNAP; a ship far out from the scene's box, as the
+    // sea battle's a mile off, sat on cells 10-40 m across, her waterline cut by their straight edges
+    // into a jagged dark band and the waves under her hardly drawn)
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const nrm = new Float32Array(pos.length);
+    for (let k = 2; k < nrm.length; k += 3) nrm[k] = 1;
+    g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, -cz, 0), R * 1.1);
+    const out = { g, center: [cx, cz], snap: oceanSnap(inner, rings) };
+    this.geos.set(key, out);
+    // (three at most: the oldest let go, unless it is the one drawn)
+    for (const [k, o] of this.geos) {
+      if (this.geos.size <= 3) break;
+      if (o.g === this.mesh?.geometry) continue;
+      o.g.dispose();
+      this.geos.delete(k);
+    }
+    return out;
   }
 
   /** Where the sea is frozen over (sim/ice.js): per column, over the zone's depth map. */
@@ -566,7 +619,7 @@ export class Ocean {
 
   dispose() {
     SEA_WAVES.uSeaOn.value = 0;
-    this.mesh?.geometry.dispose();
+    // (its geometry kept by its sizes: geoFor)
     this.depthTex?.dispose();
     this.shore.dispose();
     this.mesh = null;
@@ -587,37 +640,58 @@ export class Ocean {
     if (!force && (w.time ?? 0) - this.depthStamp < 3) return;
     this.depthStamp = w.time ?? 0;
     this.shore.update(w); // (the shore's wave field: render/oceanShore.js)
+    const g = this.depthSteps(w, this, this.uniforms.uHasBathy.value > 0.5);
+    let r;
+    while (!(r = g.next()).done);
+    this.showDepth(r.value);
+  }
+
+  /** The depth's buffers (B: this, or one made ahead) for a world of nx × nz columns. */
+  depthBuffers(B, nx, nz) {
+    if (B.depthData && B.depthData.length === nx * nz * 4) return;
+    if (B === this) this.depthTex?.dispose();
+    B.depthData = new Uint8Array(nx * nz * 4);
+    B.depthOnly = new Uint8Array(nx * nz);
+    B.nearBuf = new Float32Array(nx * nz);
+    B.depthTex = new THREE.DataTexture(B.depthData, nx, nz, THREE.RGBAFormat, THREE.UnsignedByteType);
+    B.depthTex.magFilter = THREE.LinearFilter;
+    B.depthTex.minFilter = THREE.LinearFilter;
+    B.depthTex.wrapS = B.depthTex.wrapT = THREE.ClampToEdgeWrapping;
+  }
+
+  /** The depth just made shown: its texture sent again, the swash on the shore on or off. */
+  showDepth(swash) {
+    this.uniforms.uDepthTex.value = this.depthTex;
+    WATER_UNIFORMS.uWSwash.value.w = swash ? 1 : 0;
+    this.depthTex.needsUpdate = true;
+  }
+
+  /**
+   * The depth of world w into B's buffers (this, or a world's made ahead: prepare), a few rows a step
+   * (a generator; its value at the end: whether there is a shore for the swash). bathy: the island
+   * group's sea floor goes on outside (no made-up shelf).
+   */
+  *depthSteps(w, B, bathy) {
     const { nx, ny, nz, h, mat } = w;
-    if (!this.depthData || this.depthData.length !== nx * nz * 4) {
-      this.depthTex?.dispose();
-      this.depthData = new Uint8Array(nx * nz * 4);
-      this.depthOnly = new Uint8Array(nx * nz);
-      this.nearBuf = new Float32Array(nx * nz);
-      this.depthTex = new THREE.DataTexture(this.depthData, nx, nz, THREE.RGBAFormat, THREE.UnsignedByteType);
-      this.depthTex.magFilter = THREE.LinearFilter;
-      this.depthTex.minFilter = THREE.LinearFilter;
-      this.depthTex.wrapS = this.depthTex.wrapT = THREE.ClampToEdgeWrapping;
-      this.uniforms.uDepthTex.value = this.depthTex;
-    }
+    this.depthBuffers(B, nx, nz);
     const level = w.sea.level;
     const yTop = Math.min(ny - 1, Math.floor((level + 0.25) / h));
-    const D = this.depthOnly, RG = this.depthData;
+    const D = B.depthOnly, RG = B.depthData;
     // a ship at sea: open water under and around it (its hull is not the bottom); the open sea's
     // place likewise (models/openSea.js: its sand is only the simulation's floor)
     if (w.sea.box[2] - w.sea.box[0] > 0.01 || w.sea.deep) {
       D.fill(255);
       for (let k = 0; k < nx * nz; k++) (RG[k * 4] = 255), (RG[k * 4 + 1] = 0), (RG[k * 4 + 2] = 255), (RG[k * 4 + 3] = 0); // (no shore out here)
-      WATER_UNIFORMS.uWSwash.value.w = 0;
-      this.depthTex.needsUpdate = true;
-      return;
+      return 0;
     }
     // (what floats on it is not its bottom: a boat's own voxels read as the sea floor at the
     // surface flattened the waves under it to 12 % (shoaling), a calm patch of its own size that
     // it then drifted off the edge of every 3 s: full waves under one side, none under the other,
     // and the launches in seaSpray rolled over in a moderate sea; heightAt is what they float on)
     const afloat = floatCells(w);
-    const raw = (this.rawBuf?.length === nx * nz ? this.rawBuf : (this.rawBuf = new Float32Array(nx * nz)));
-    for (let z = 0; z < nz; z++)
+    const raw = (B.rawBuf?.length === nx * nz ? B.rawBuf : (B.rawBuf = new Float32Array(nx * nz)));
+    for (let z = 0; z < nz; z++) {
+      if (z % 24 === 23) yield;
       for (let x = 0; x < nx; x++) {
         let d = DEEP;
         for (let y = yTop; y >= 0; y--)
@@ -628,11 +702,13 @@ export class Ocean {
         D[x + nx * z] = Math.round((Math.min(d, DEEP) / DEEP) * 255);
         raw[x + nx * z] = d;
       }
+    }
+    yield;
     // the sea floor drops away from the shore (a shelf of ~30 %): the bottom the voxels give
     // is only the first metres, flat out to the edge of the scene
-    const dist = (this.distBuf ??= new Float32Array(nx * nz));
-    if (dist.length !== nx * nz) this.distBuf = new Float32Array(nx * nz);
-    const dd = this.distBuf;
+    const dist = (B.distBuf ??= new Float32Array(nx * nz));
+    if (dist.length !== nx * nz) B.distBuf = new Float32Array(nx * nz);
+    const dd = B.distBuf;
     for (let k = 0; k < nx * nz; k++) dd[k] = D[k] === 0 ? 0 : 1e6;
     const c1 = 1;
     const c2 = Math.SQRT2;
@@ -653,20 +729,49 @@ export class Ocean {
         if (x > 0 && z < nz - 1) dd[k] = Math.min(dd[k], dd[k + nx - 1] + c2);
       }
     for (let k = 0; k < nx * nz; k++) {
-      if (this.uniforms.uHasBathy.value > 0.5) break; // the island group's sea floor goes on outside: no made-up shelf
+      if (bathy) break; // the island group's sea floor goes on outside: no made-up shelf
       if (D[k] === 0 || dd[k] >= 1e6) continue;
       // (a beach's banks are its real floor: the shelf starts beyond them, sea.shelfFrom)
       const d = (D[k] / 255) * DEEP + Math.max(0, dd[k] * h - (w.sea.shelfFrom ?? 2)) * 0.3;
       D[k] = Math.round((Math.min(d, DEEP) / DEEP) * 255);
     }
-    const near = shoreNear(D, nx, nz, SWASH.near / h, this.nearBuf);
-    const fine = shallowDepth(raw, nx, nz, Math.round(SHALLOW_R / h), (this.fineBuf = this.fineBuf?.length === nx * nz * 2 ? this.fineBuf : new Float32Array(nx * nz * 2)));
+    yield;
+    const near = shoreNear(D, nx, nz, SWASH.near / h, B.nearBuf);
+    const fine = shallowDepth(raw, nx, nz, Math.round(SHALLOW_R / h), (B.fineBuf = B.fineBuf?.length === nx * nz * 2 ? B.fineBuf : new Float32Array(nx * nz * 2)));
     // (the ground's height over the still sea near it, the beach's terraces smoothed as the mesh's
     // ramp lays them: the swash runs up it, render/oceanShore.js)
-    const elev = groundElevation(w, raw, fine, level, (this.elevBuf = this.elevBuf?.length === nx * nz * 2 ? this.elevBuf : new Float32Array(nx * nz * 2)));
+    yield;
+    const elev = groundElevation(w, raw, fine, level, (B.elevBuf = B.elevBuf?.length === nx * nz * 2 ? B.elevBuf : new Float32Array(nx * nz * 2)));
     for (let k = 0; k < nx * nz; k++) (RG[k * 4] = D[k]), (RG[k * 4 + 1] = near[k]), (RG[k * 4 + 2] = Math.round(Math.min(1, fine[k] / SHALLOW) * 255)), (RG[k * 4 + 3] = elevByte(elev[k]));
-    WATER_UNIFORMS.uWSwash.value.w = 1;
-    this.depthTex.needsUpdate = true;
+    return 1;
+  }
+
+
+  /**
+   * The sea of the area you are walking into made ahead (main.js prepareNext, PLAN3 FU), within ms this
+   * frame (at least a step): its mesh (geoFor) and its depth (depthSteps into buffers of its own), taken
+   * by build(w) instead of made in the frame of the crossing. Whether it is ready.
+   */
+  prepare(w, diag, extent = 0, ms = 3) {
+    if (!w?.sea || w === this.world) return false;
+    const A = this.ahead?.world === w ? this.ahead : (this.ahead = { world: w, done: false, gen: null, B: {}, swash: 0 });
+    if (A.done) return true;
+    const t0 = performance.now();
+    if (!A.geo) {
+      A.geo = this.geoFor(w, diag, extent);
+      if (performance.now() - t0 > ms) return false;
+    }
+    A.gen ??= this.depthSteps(w, A.B, this.uniforms.uHasBathy.value > 0.5);
+    do {
+      const r = A.gen.next();
+      if (r.done) {
+        A.swash = r.value;
+        A.done = true;
+        A.stamp = w.time ?? 0;
+        return true;
+      }
+    } while (performance.now() - t0 < ms);
+    return false;
   }
 
   /** The whirlpools on the sea (up to 4: sim/stirrers.js). */
