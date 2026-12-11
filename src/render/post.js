@@ -155,7 +155,20 @@ export class PostFX {
       }
     }
     R.setRenderTarget(was);
+    this.preMats = mats;
     return mats.size;
+  }
+
+  /** Whether the passes' programs started by precompile are all compiled (no precompile: true). */
+  programsReady() {
+    if (!this.preMats?.size) return true;
+    const P = this.renderer.properties;
+    for (const m of this.preMats) {
+      const prog = P.get(m)?.currentProgram;
+      if (prog && !prog.isReady()) return false;
+      this.preMats.delete(m);
+    }
+    return true;
   }
 }
 

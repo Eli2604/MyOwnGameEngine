@@ -2245,7 +2245,14 @@ export class View {
       this.post.ao.enabled = this.preset.ao && this.aoOn;
       this.post.overlayEarly.enabled = !this.post.ao.enabled;
       this.post.overlayLate.enabled = this.post.ao.enabled;
-      this.post.render();
+      // (behind the loading screen, while the passes' own programs are still compiling: the scene alone
+      // into the composer's target, its programs found and started; drawn now, each pass's program would be
+      // waited for at once, the page held: PLAN3 GC)
+      if (this.loadingHold && !this.post.programsReady()) {
+        r.setRenderTarget(this.composer.readBuffer);
+        r.render(this.scene, this.camera);
+        r.setRenderTarget(null);
+      } else this.post.render();
       overlayDone = true;
     } else r.render(this.scene, this.camera);
     this.waterMirror.finish();
