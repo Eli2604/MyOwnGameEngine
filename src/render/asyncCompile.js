@@ -210,18 +210,25 @@ export function installAsyncCompile(renderer, opts = {}) {
     }
     if (queue.size) {
       const was = renderer.getRenderTarget();
-      for (const q of queue.values()) {
-        const objs = [...new Set(q.items.map((it) => it[0]))];
-        // (renderer.compile walks what it is given: these objects only, with the scene's lights)
-        const only = { isScene: false, traverseVisible() {}, traverse: (cb) => objs.forEach((o) => cb(o)) };
-        try {
-          renderer.setRenderTarget(q.target ?? null);
-          renderer.compile(only, q.camera, q.scene);
-        } catch {
-          // (drawn as usual then: compiled when drawn)
+      // (the small programs first, the stand-ins' and the shadow pass's depth ones, then the rest: the
+      // driver takes them in the order given, and a stand-in queued behind a scene's large programs waited
+      // for them, its mesh not drawn at all meanwhile; PLAN3 GC)
+      const small = (it) => it[1].name === 'standIn' || it[2].endsWith('S');
+      for (const first of [true, false])
+        for (const q of queue.values()) {
+          const items = q.items.filter((it) => small(it) === first);
+          if (!items.length) continue;
+          const objs = [...new Set(items.map((it) => it[0]))];
+          // (renderer.compile walks what it is given: these objects only, with the scene's lights)
+          const only = { isScene: false, traverseVisible() {}, traverse: (cb) => objs.forEach((o) => cb(o)) };
+          try {
+            renderer.setRenderTarget(q.target ?? null);
+            renderer.compile(only, q.camera, q.scene);
+          } catch {
+            // (drawn as usual then: compiled when drawn)
+          }
+          for (const [, m, kind] of items) inflight.push({ material: m, kind, at: t });
         }
-        for (const [, m, kind] of q.items) inflight.push({ material: m, kind, at: t });
-      }
       renderer.setRenderTarget(was);
       queue = new Map();
       queued = 0;
