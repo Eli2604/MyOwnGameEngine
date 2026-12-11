@@ -44,10 +44,10 @@ but the first item here.
 
 ## Performance and culling
 
-- **ENG-5** · open · P1 · M — **30 fps at medium is not reached on the laptop**: the GPU air's readback,
+- **ENG-5** · partly done ([GC](PLAN3.md#phase-gc--the-load-time-and-the-frame-at-medium-perfload): measured in five scenes, `structure()` cut; the rest ENG-90–95) · P1 · M — **30 fps at medium is not reached on the laptop**: the GPU air's readback,
   `structure()`'s scan, the activity scans, draw submission
   ([performance: step and frame times](../engine/performance-and-rendering.md#step-and-frame-times)).
-- **ENG-6** · open · P1 · M — **The load time**: 35–50 s against the 20–30 aimed at; the figures' program, the material
+- **ENG-6** · done for windowEntry ([GC](PLAN3.md#phase-gc--the-load-time-and-the-frame-at-medium-perfload): 42.5 → 24 s cold, 31 → 20 s warm; the figures' stand-in; the rest ENG-93, ENG-96) · P1 · M — **The load time**: 35–50 s against the 20–30 aimed at; the figures' program, the material
   variants (fewer since EI: the hand-made props share the library's programs), the compile order
   ([performance: the load time](../engine/performance-and-rendering.md#the-load-time)). Three r187 added shader
   programs' compile time at load (FV).
@@ -82,6 +82,25 @@ but the first item here.
 
 ## Seamless areas and streaming
 
+- **ENG-90** · open · P1 · M — **campNight's draw submission**: 1 391 draws a frame, 45 ms in the view at medium
+  (median 65.6 ms) ([GC](PLAN3.md#phase-gc--the-load-time-and-the-frame-at-medium-perfload)): batch or instance what
+  repeats (tents, crates, the camp's props, the boats' parts), merge static meshes by material.
+- **ENG-91** · open · P2 · M — **portCity's frame**: GPU ~41 ms a frame and the view ~38 ms on the CPU (three's draw 18,
+  wave spray's per-particle step 5.5); the surface still meshing ~10 ms a frame 40 s after the load (chunks marked
+  changed again: water or the city's changes; ~6 ms gathering, ~4 ms re-shading) ([GC](PLAN3.md)).
+- **ENG-92** · open · P2 · M — **rescueTeam's activity scans**: `updateActivity` and `gasRows` scan the whole world each
+  frame at this frame rate (K = 1), ~12 ms of a 65 ms frame; the remaining single scan in `structure()`; make them
+  incremental ([GC](PLAN3.md)).
+- **ENG-93** · open · P2 · S — **The figures' program, cheaper to compile**: 48.7 s alone on D3D against 0.55 s for a
+  standard material; the noise evaluated once for all parts (a5ece400, reverted until its close-ups match the old look),
+  the part-id branches flattened, the camouflage's octaves; compare close-ups before and after ([GC](PLAN3.md)).
+- **ENG-94** · open · P2 · S — **dunes' hitches**: whole-buffer uploads from `projectObject` (`bufferSubData` 4.4 s of a
+  10.3 s profile); find the buffer and upload only its changed range ([GC](PLAN3.md)).
+- **ENG-95** · open · P3 · M — **The GPU air's merge and compare** (~1 ms a frame in windowEntry, 7.7 in rescueTeam): the
+  GPU would have to report which blocks changed (a kernel change) ([GC](PLAN3.md)).
+- **ENG-96** · open · P3 · S — **Late materials and the load's checks left**: plastic, glass, rope and brass first drawn
+  15–65 s into a cold load; the stand-in figures and their switch to the full program not yet seen in the browser; the
+  other four scenes' loads before and after not measured ([GC](PLAN3.md)).
 - **ENG-13** (was TODO 52) · open · P1 · L — **Moving between areas seamlessly: what is left**
   ([FS](PLAN3.md#phase-fs--areas-side-by-side-walked-and-driven-across-the-one-next-door-drawn-as-if-close),
   [FU](PLAN3.md#phase-fu--areas-side-by-side-finished-the-crossing-made-ahead-the-neighbours-life-what-flies-over-the-citys-kerb);
