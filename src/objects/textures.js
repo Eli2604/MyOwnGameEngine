@@ -72,6 +72,74 @@ function gltfMaterialMap(J, mi, bin, files) {
   return gltfImage(J, si, bin, files);
 }
 
+/** A glTF material's other maps: { normal, rough (metallicRoughness: packed), ao, emissive } (null: none). */
+function gltfSlotMaps(J, mi, bin, files) {
+  const q = J.materials?.[mi];
+  if (!q) return null;
+  const img = (ref) => {
+    const T = ref?.index != null ? J.textures?.[ref.index] : null;
+    return T ? gltfImage(J, T.source ?? T.extensions?.EXT_texture_webp?.source, bin, files) : null;
+  };
+  const out = {};
+  const n = img(q.normalTexture), r = img(q.pbrMetallicRoughness?.metallicRoughnessTexture), a = img(q.occlusionTexture), e = img(q.emissiveTexture);
+  if (n) out.normal = n;
+  if (r) out.rough = { ...r, packed: true };
+  if (a) out.ao = a;
+  if (e) out.emissive = e;
+  return Object.keys(out).length ? out : null;
+}
+/** An .mtl's other maps (norm / bump, map_Pr, map_Pm, map_Ke, map_ao): { material: { slot: file } }. */
+export function mtlSlotMaps(text) {
+  const out = {};
+  let cur = null;
+  const key = { norm: 'normal', map_bump: 'normal', bump: 'normal', map_pr: 'rough', map_pm: 'metal', map_ke: 'emissive', map_ao: 'ao' };
+  for (const line of String(text).split(/\r?\n/)) {
+    const t = line.trim();
+    const m = /^newmtl\s+(.+)$/.exec(t);
+    if (m) cur = m[1].trim();
+    else if (cur) {
+      const k = key[t.split(/\s+/)[0].toLowerCase()];
+      if (k) (out[cur] ??= {})[k] = t.split(/\s+/).pop();
+    }
+  }
+  return out;
+}
+/**
+ * Each region's other maps (normal, roughness, metalness, occlusion, emissive) for the materials it came
+ * from: a glTF's by its material, an OBJ's by its .mtl, else the images the loader decoded (an FBX's).
+ * → [{ slot: map } | null].
+ */
+export async function regionSlotMaps(root, files, mats) {
+  const G = GLTF_INFO.get(root);
+  const glb = files.find((f) => ext(f.name) === 'glb');
+  const bin = G && glb ? glbChunks(glb.data)?.bin ?? null : null;
+  const mtl = files.find((f) => ext(f.name) === 'mtl');
+  const obj = mtl ? mtlSlotMaps(typeof mtl.data === 'string' ? mtl.data : new TextDecoder().decode(bytesOf(mtl.data))) : null;
+  const out = [];
+  for (const M of mats) {
+    let got = null;
+    const mi = M && G ? G.associations?.get(M)?.materials : null;
+    if (mi != null) got = gltfSlotMaps(G.json, mi, bin, files);
+    else if (M && obj?.[M.name]) {
+      got = {};
+      for (const [k, f] of Object.entries(obj[M.name])) {
+        const im = asMap(fileNamed(files, f));
+        if (im) got[k] = im;
+      }
+    } else if (M) {
+      got = {};
+      for (const [k, p] of [['normal', 'normalMap'], ['rough', 'roughnessMap'], ['metal', 'metalnessMap'], ['ao', 'aoMap'], ['emissive', 'emissiveMap']]) {
+        const T = M[p];
+        if (!T) continue;
+        const im = asMap(fileNamed(files, T.name) ?? fileNamed(files, T.image?.src ?? T.source?.data?.src)) ?? (await decodedMap(T));
+        if (im) got[k] = im;
+      }
+    }
+    out.push(got && Object.keys(got).length ? got : null);
+  }
+  return out;
+}
+
 /** An .mtl's colour maps: { material name: file name }. */
 export function mtlMaps(text) {
   const out = {};

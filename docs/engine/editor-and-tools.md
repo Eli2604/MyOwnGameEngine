@@ -36,8 +36,8 @@ at the top has two levels (`src/editor/topBar.js`):
 - **The second row**: the active module's tools. Scene: ▶ Play · ✎ Edit world · ⛰ Terrain ·
   ◇ Patrols · 🎬 Movie. Rig: its sections (Agent, Skills, Gear & loadout, Clips, Hit zones for a
   human or a squad; one section for the others), the stage's figures on the right. Groups: Members ·
-  Formation · Behaviour · Home area · Place (see [*Groups*](#groups-the--groups-module)). Objects: Shape · Sculpt ·
-  Materials · Physics · Import/Export · Place (see [*Objects*](#objects-the--objects-module)). Story: New
+  Formation · Behaviour · Home area · Place (see [*Groups*](#groups-the--groups-module)). Objects: Shape · Edit · Sculpt ·
+  Materials · Textures & UV · Physics · Import/Export · Place (see [*Objects*](#objects-the--objects-module)). Story: New
   story, + Scene, + Moment, + Ending, + Talk, 💬 Conversations, ✚ Connect, ✕ Delete, ⤓ / ⤒,
   its counts and **▶ Run**.
 - **The selections are used across the editor** and kept in this browser
@@ -1970,9 +1970,11 @@ before.
 
 **The stage** (src/objects/stage.js; the panels src/objects/panel.js), by the editor's layout rule:
 the object, its size and faces and its **regions** in the left dock (the one painted ★), the section's
-panel in the right dock, the sections in the bar's second row (**Shape · Sculpt · Materials · Physics
-· Import/Export · Place**), the view framed between the docks: the object on a floor with a 10 cm
-grid. The left button sculpts or paints (in Sculpt and Materials), the right turns the view, the
+panel in the right dock, the sections in the bar's second row (**Shape · Edit · Sculpt · Materials ·
+Textures & UV · Physics · Import/Export · Place**), the view framed between the docks: the object on a
+floor with a 10 cm grid. **View** (a menu over the stage, or **Z** then **1–8**; remembered,
+`fireSim.objects.view`; src/objects/stageTools.js): shaded, wireframe, shaded + wireframe, x-ray, flat
+colours per region, normals, clay (a matcap), uv checker. The left button sculpts or paints (in Sculpt and Materials), the right turns the view, the
 middle pans, the wheel zooms; Shift smooths, Ctrl turns push into pull (mask into unmask, inflate
 into pinch); Ctrl+Z / Ctrl+Y undo and redo. The brush is a ring on the surface (its mirror fainter).
 Every change is saved a moment later (its `.glb`, its shape, its picture; `rev` bumped so the world's
@@ -1985,8 +1987,24 @@ drawn mesh is read again).
   of their own). Only the faces near the other's box enter the BSP (a face wholly outside it is outside
   the other's solid: kept or dropped by the operation at once), so a 7 840-face sphere is cut in 43 ms
   (834 ms whole) and a 45 696-face one in 158 ms; the BSP's clipping is iterative (a convex mesh's tree is
-  a chain as deep as its faces). It runs in a worker (objects/csg.worker.js, `booleanAsync`) with its
-  progress in the status; changed meanwhile, the object keeps its edit and the boolean is dropped.
+  a chain as deep as its faces). Where one surface comes nowhere near the other's box (one inside the
+  other, or apart) a ray from one of its points decides inside or out (`insideMesh`: an empty tree was
+  taken as all outside, so a box added inside a sphere kept its walls inside, PLAN3 FZ). The result is
+  welded within the BSP's tolerance (`weldNear`) and its T-junctions split (`closeSeams`): watertight.
+  It runs in a worker (objects/csg.worker.js, `booleanAsync`) with its
+  progress in the status; changed meanwhile, the object keeps its edit and the boolean is dropped. The
+  tool has its middle, a turn (x, y, z °) and a size; with **Show it first** it is a ghost (green add,
+  red subtract, yellow intersect) that follows the mouse on the surface, turned to it (grid snap), its
+  result computed live in the worker (a coarser tool while it moves, in full at rest) and drawn in the
+  object's place; a click or Enter applies it (one undo step), G / R / S its gizmo (X / Y / Z), Esc.
+- **Edit** (objects/meshEdit.js, the operations as plain data): vertices, edges, faces (1 / 2 / 3),
+  picked by a click (Shift adds), a box, a loop (Alt+click, a double click); the gizmo (G / R / S,
+  X / Y / Z) on what is picked, live, one undo step on release; extrude (E), inset (I), bevel (B: a
+  face's), loop cut (Ctrl+R: on the plane through what is picked, square to an axis), merge (M), delete
+  (X), fill holes (F), mirror (both halves or not); the whole object moved, turned, scaled; its origin;
+  seams marked for the smart unwrap. Each a new mesh through `MeshSculpt.replace`: one step of the undo;
+  uv, colours and regions carried. A section with no mesh says why and offers *Import its files
+  again…* and *Start from a box* (it stopped the panes after an import that could not be read).
   **Subdivide all**; **Sharp edges** (the crease angle, above); its height.
 - **Sculpt**: the body's brushes (push, pull, smooth, inflate, pinch, flatten, crease, grab: one
   move for both, sim/bodySculpt.js `brushMove`), their falloffs, radius and strength, symmetry across
@@ -2007,9 +2025,26 @@ drawn mesh is read again).
   keep the layers. Kept as the entry's `design.layers` and the base as a `_BASE` attribute in the
   `.glb`; booleans, a new start, Subdivide all and a new height fold them into the base (undo brings
   them back).
-- **Materials**: its regions, each a name, a colour and a sim material (wood, steel, glass, …: what
-  burns, breaks, conducts); **+ Region**, **🖌 Paint** the ★ region on with the brush, **Fill all**.
-  A region is a part of the object in the world (its voxels of that material).
+- **Materials**: its regions, each a name, a colour, a **look** and a sim material (wood, steel, glass,
+  …: what burns, breaks, conducts); **+ Region**, **🖌 Paint** the ★ region on with the brush, **Fill all**.
+  A region is a part of the object in the world (its voxels of that material). The **material
+  browser** (objects/looks.js): the built-in looks (render/materials.js kinds, render/pbr.js patterns),
+  the material library's, one plain look per sim material, each a ball drawn once by the world's
+  renderer (where the patterns' textures are baked) into a small render target and kept; a search and
+  headings; hover shows it on the object (the ★ region or the whole), a click gives it to the ★ region,
+  a drag onto a region's row or onto the object to that region (one undo step). A region keeps its look
+  (`region.look`; `part.look` in the entry) apart from its sim material; a look picks the sim material
+  it goes with (`simForLook`). Drawn in the stage with the look's kind and colour (`matUnique`; its
+  pattern not: the stage is another WebGL context than the world's, where the patterns are baked) and
+  in the world with its pattern (render/importedModels.js `withLooks`).
+- **Textures & UV** (objects/texturePanel.js, objects/uv.js): the ★ region's slots, base colour
+  (`region.map`), normal, roughness, metalness, occlusion, emissive (`region.maps`), each from an image
+  or kept from an imported glTF / OBJ / FBX (textures.js `regionSlotMaps`), with its tint, tiling and
+  offset (`region.tex`); written into the `.glb` (embedded; `extras.regionMaps`, `extras.tex`) and named
+  in the OBJ's `.mtl` (`norm`, `map_Pr`, `map_Pm`, `map_Ke`, `map_ao`). **Unwrap**: smart (charts by
+  angle and marked seams, laid flat, packed in 0..1), box, planar, cylinder, sphere; vertices split
+  where the uv parts (twins at one place). The uv editor: the islands over the base colour, picked,
+  dragged, scaled, turned, flipped (each one undo step). No library: written here.
 - **Physics**: name, tags, heading; collision (a box, its hull, voxels and their size), weight; its
   shape in cells.
 - **Import/Export**: **3D files** (glTF / GLB with its .bin and textures, OBJ with its .mtl, FBX, STL,

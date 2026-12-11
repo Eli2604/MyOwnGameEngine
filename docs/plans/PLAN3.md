@@ -8325,9 +8325,118 @@ the board, a node and a choice, a node deleted by the Delete key (and Ctrl+Z), a
 
 What's left: [FEAT-57](features-plan.md) and [FEAT-58](features-plan.md).
 
+## Phase FZ — Objects: views, the join, previewed operations, editing, a material browser; textures and uv (`objectsTools`)
+
+The user's requests on the 📦 Objects module (FEAT-56): "Allow switching to different views such as wireframe,..."; "The
+add (join) functionality doesn't seem to work"; "Allow for seeing the impact of the operation before actually applying,
+and rather have it's coordinates adapted by mouse placement and changing orientation too"; "you can start from a simple
+shape or import, but then again you want to be able to modify it further and the panes don't allow it any more"; "The
+materials is a simple, basic selector, but a user would want to see what he's applying"; and, added while it was under
+way: "I also haven't found the import/export/applying of textures and multiple material layers and uv coordinates for
+objects yet".
+
+**The join** (src/objects/csg.js). Reproduced first, in node and in the browser (worker path): add, subtract and
+intersect of boxes, spheres, cylinders, overlapping, touching face to face, half over (coplanar faces), one inside the
+other, apart, a rod through a sphere, a torus with a rod. What was wrong: (1) the prefilter (only the faces near the
+other's box enter the BSP) built an *empty* tree where one surface came nowhere near the other's box (a box inside a
+sphere): an empty tree is all outside, so the inner box's walls were kept inside the sphere (add: volume 0.586 for
+0.522; a small box minus a sphere round it: 0.027 left for 0). Now a ray from one of its points, its crossings counted
+(`insideMesh`), decides inside or out, and the result is made at once. (2) The result was never watertight: the BSP
+splits a face where the other cut it but not its neighbour along the same edge (T-junctions: 1 763 open edges on a
+sphere joined to a sphere), and the vertices were welded by rounding (two points either side of a cell's edge stayed
+apart): a crack the sculpt pulls open. Now the vertices are welded within the BSP's own tolerance (`weldNear`, a grid
+looked at round each cell) and each open edge is split where a vertex lies on it (`closeSeams`; the rim's points a hair
+apart snapped): boxes, cylinders, nested and touching shapes come out closed; a sphere's pole against another's leaves a
+few sliver edges shared by three faces (under 0.5 %). (3) The Apply button kept saying "Apply: subtract" after Add was
+picked (the panel was not drawn again), and the default tool (a 0.6 m sphere at 0.35, 0.35, 0.35) sits mostly inside a
+1 m object, so an add showed a small bump: the preview below makes both plain. In the browser an add of the default
+sphere on a box went from volume 1.000 to 1.047 and a subtract to 0.935 (the worker), as node's.
+
+**View modes** (src/objects/stageTools.js): shaded, wireframe, shaded + wireframe, x-ray (see-through, its wireframe
+over), flat colours per region (a distinct hue each), normals, clay (a matcap), uv checker; a menu over the stage and
+**Z then 1–8** (1–3 stay the edit mode's: Z first); remembered (localStorage `fireSim.objects.view`). The materials of
+the modes are unlit or Lambert ones (not the lit-material budget's).
+
+**The boolean shown first** (Shape › *Show it first*, on by default): the tool drawn see-through (green add, red
+subtract, yellow intersect, its wireframe over) where the mouse is on the object, its up turned to the surface's normal
+(*Turned to the surface*), its middle snapped to a step (*Snap*); the result computed live in the worker (`booleanAsync`)
+with a coarser tool (detail 0.25) 120 ms after it moves, in full (0.5, as applied) when it rests 650 ms, one at a time,
+the latest winning, and drawn in the object's place. A click on the object or **Enter** applies it (the full result
+already made is used: no wait), one step of the undo. **G / R / S** give the tool render's TransformControls (as Edit
+world's gizmo), **X / Y / Z** one axis, Esc back to following, Esc again off. The tool has a turn (x, y, z in degrees,
+three.js's XYZ order) as well as its middle and size; the fields follow the ghost.
+
+**Edit mode** (Edit section; src/objects/meshEdit.js, the operations as plain data, node-tested): vertices, edges or
+faces (1 / 2 / 3); a click picks (on the mesh as it is, not the drawn one split at sharp edges), Shift adds, a drag a box
+(what faces the view, all in x-ray), Alt+click or a double click a loop (edges: the straightest way on, stopping at a
+corner sharper than 40°) or the linked faces; A all, Alt+A none, L linked. The gizmo on what is picked (G / R / S, X /
+Y / Z): moved live, applied on release as one step of the undo. **Extrude** (E: walls round the rim, the new faces picked
+after), **Inset** (I, each face), **Bevel** (B: an inset whose middle is pushed out; a face's, not an edge's), **Loop
+cut** (Ctrl+R: every face cut on the plane through what is picked, square to an axis), **Merge** (M), **Delete** (X),
+**Fill holes** (F: each open rim fanned from its middle), **Mirror** (an axis; both halves kept or not); the whole
+object moved, turned and scaled; its origin at its base, its middle or what is picked; seams marked for the unwrap.
+Twins at one place (a uv seam's) move as one; uv, colours and regions are carried. **The panes after a start or an
+import**: every section stopped at `need()` with "Its mesh is not in this browser." when a mesh could not be read, with
+nothing to do there; now it says why (the error) and offers *Import its files again…* and *Start from a box*. An
+imported model's mesh was already read to sculpt (loadDesign); it is now edited in Edit too (checked in the browser: a
+textured .glb imported, 18 faces of its top extruded 0.3 m, its uv and maps kept, closed).
+
+**Looks you can see** (Materials; src/objects/looks.js): a material browser of 46 built-in looks (render/materials.js
+kinds and render/pbr.js patterns: oak planks, rusty iron, red brick, ashlar, linen, glass…), the material library's
+(FT, "Your library") and one plain look per sim material, each a rendered ball (drawn once by the world's renderer, where
+the patterns' textures are baked, into one small render target; else by the editor's stage), with a search and
+headings. Hover: shown on the object (the ★ region, or the whole); a click gives it to the ★ region; dragged onto a
+region's row or onto the object, to that region. A region keeps its look (`region.look`, `part.look` in its entry) apart
+from its sim material (what burns, breaks, conducts); a look picks the sim material it goes with (`simForLook`), which can
+be changed after. Drawn with the look in the stage (render/materials.js `matUnique`, untextured there: the patterns'
+textures are baked on the world's renderer, a WebGL context of its own) and in the world with its pattern
+(render/importedModels.js `withLooks`, render/statue.js's clone keeping it). The stage's `new
+THREE.MeshStandardMaterial` per region is gone (one hand-made lit material fewer in src/).
+
+**Textures** (Textures & UV; src/objects/texturePanel.js): the ★ region's slots, base colour, normal, roughness,
+metalness, occlusion, emissive: each a thumbnail, *Load…* / *Replace…* an image (PNG, JPG, WebP), ✕; a tint, tiling and
+offset. An imported glTF's normal, metallic-roughness (packed, as glTF has it), occlusion and emissive textures, an OBJ's
+`norm` / `bump`, `map_Pr`, `map_Pm`, `map_Ke`, `map_ao`, an FBX's decoded maps come into their slots (textures.js
+`regionSlotMaps`). Written into the `.glb` (each map embedded; `extras.regionMaps`, `extras.tex` to read them back), named
+in the OBJ's `.mtl`, and so in the `.object.json` (its .glb inside). A texture given to an object without uv unwraps it
+first (smart).
+
+**UV** (src/objects/uv.js, written here: no library in node_modules, none small enough to vendor): *Unwrap* smart
+(charts of faces turning less than 66° from each other and from their chart's first, parted at seams marked in Edit;
+each laid flat along its mean normal and packed on shelves into 0..1), box, planar (along an axis, in metres: a tiling
+texture repeats a metre), cylinder, sphere; the vertices split where the uv parts (twins at one place: booleans, the
+sculpt, subdivision carry it as before). The uv editor: the islands over the ★ region's base colour (or a checker), a
+click picks one, a drag moves it, the wheel scales it, ⟳ 90°, flip, fit; each change one step of the undo. The *UV
+checker* view shows the stretch on the object.
+
+**Tests**: test/objectsTools.test.js (10: the join's boxes overlapping, touching, coplanar, closed with their volumes;
+one inside the other and apart; curved shapes against the whole tree; closeSeams; extrude, inset, bevel; loop cut, loop
+select, linked; delete, fill, merge, move, mirror, origin; every unwrap closed and a box's six islands packed without
+stretch, an island moved, uv through a boolean; the looks' catalog and search; every map slot, tint and tiling through
+the .glb and the .mtl, a look through save and load); test/objectsPanel.test.js (the sections).
+
+**In the browser** (headless Chrome, the editor's Objects): each view mode; the ghost (add and subtract) placed by the
+mouse on a box's side and turned, its result live; the join applied (closed: no open edge); a box's top extruded; the
+browser's 68 balls; Red brick on a box, then placed in the world with its bricks; a textured .glb imported (its base
+colour and normal map in their slots), its top extruded; a cylinder unwrapped (smart: 7 islands) in the uv checker.
+
+Left (FEAT-59, FEAT-60):
+- **Material layers** (a region's look as a stack: base + paint, rust, dirt, moss, decal, each a mask painted or
+  procedural, blend, opacity): not done.
+- **The assistant's tools** for the Objects (setObjectView, editMesh, previewBoolean, importTexture, setMaterialLayers,
+  unwrapUV): not done (the assistant's preview / apply / undo for an object's mesh is a target of its own to write).
+- The patterns of a look are drawn in the world and on the browser's balls, not on the Objects' stage (another WebGL
+  context: the PBR library's textures are baked on the world's); the stage shows the look's kind and colour.
+- Edit: edge bevels, a loop cut slid by the mouse, knife, bridge, select by islands of normals; the box select picks a
+  vertex behind the object in vertex mode; the edge loop stops at a sharp corner (no quad topology on triangles).
+- The ghost's size scales evenly (S on one axis scales it all); a texture's tiling and offset are the region's, not each
+  slot's; one uv set (a second only if cheap: not done); the metalness and roughness maps are packed into one glTF image
+  only as given (a separate metalness and roughness map: the roughness one is written).
+- A sphere's pole against another's leaves a few sliver edges shared by three faces after a join.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`), FH (body design: `bodyDesign`), FI (culling, second pass: `culling2`), FK (feathers: `feathers`), FL (water with weight and force: `waterForce`), FO (the round-5 look problems: `backlogLook`), FP (the backlog verified: `backlogVerify`), FQ (feathers like the fur: `featherFur`), FR (the MCP test drive and teaser: `mcpShowcase`), FS (seamless areas: `seamless`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.), FG (sails on the line solver: `sails`), FJ (trees in detail: `treeDetail`), FM (the MCP assistant: `mcpAssistant`), FN (annotations: `annotations`), FU (seamless areas finished: `seamless2`), FT (the missing MCP tools and script CRUD: `mcpTools`), FV (three.js r187: `threeUpgrade`), FX (the TODO split into three plans: `todoPlans`), FW (library files like scenes: `libraryFiles`), FY (panes hidden and folding; the story board's menus: `panes`)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`), FH (body design: `bodyDesign`), FI (culling, second pass: `culling2`), FK (feathers: `feathers`), FL (water with weight and force: `waterForce`), FO (the round-5 look problems: `backlogLook`), FP (the backlog verified: `backlogVerify`), FQ (feathers like the fur: `featherFur`), FR (the MCP test drive and teaser: `mcpShowcase`), FS (seamless areas: `seamless`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.), FG (sails on the line solver: `sails`), FJ (trees in detail: `treeDetail`), FM (the MCP assistant: `mcpAssistant`), FN (annotations: `annotations`), FU (seamless areas finished: `seamless2`), FT (the missing MCP tools and script CRUD: `mcpTools`), FV (three.js r187: `threeUpgrade`), FX (the TODO split into three plans: `todoPlans`), FW (library files like scenes: `libraryFiles`), FY (panes hidden and folding; the story board's menus: `panes`), FZ (Objects: views, the join, previewed operations, editing, a material browser: `objectsTools`)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

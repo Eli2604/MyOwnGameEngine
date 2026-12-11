@@ -9,6 +9,10 @@
  * left dock, the section's panel in the right dock, the sections in the top bar's second row; the view
  * is framed between the docks.
  *
+ * Its tools beside the brush (objects/stageTools.js, PLAN3 FZ): the view modes (Z), the boolean's
+ * ghost and live result, the edit mode's picking and gizmo, the looks (each region drawn with its look,
+ * objects/looks.js; the material browser's balls and hover).
+ *
  *   const st = mountObjects(box, { toolbar, store, objectId, onObject(E), place(E) });
  *   st.show(); st.hide(); st.select(id); st.panel
  */
@@ -20,6 +24,8 @@ import { placedModel } from '../models/meshTools.js';
 import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, RIG_LAYOUT } from '../rig/layout.js';
 import { stageOrbit, frameBetweenDocks } from '../render/stageControls.js';
 import { editorStage } from '../render/stage.js';
+import { stageTools } from './stageTools.js';
+import { regionLook, lookMaterial } from './looks.js';
 
 const CSS = `
 .objst{${DOCK_CSS};background:#17191c;overflow:hidden}
@@ -46,6 +52,24 @@ const CSS = `
 .objst .ed-props .hint,.objst .ed-outliner .hint{color:#a9a6a0;font-size:11.5px}
 .objst .ed-outliner .list button.on{color:#ffd27a}
 .objst .ed-outliner .obj-status{color:#9ccc65;font-size:11.5px}
+.objst .obj-viewbar{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;gap:6px;align-items:center;background:rgba(23,25,28,.85);border-radius:6px;padding:3px 8px;color:#a9a6a0;font:12px system-ui,sans-serif;z-index:3}
+.objst .obj-viewbar select{background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:2px 4px;font:inherit}
+.objst .obj-viewpie{position:absolute;top:40px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:1fr 1fr;gap:4px;background:rgba(23,25,28,.95);border-radius:8px;padding:8px;z-index:4}
+.objst .obj-viewpie button{background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:5px 10px;font:12px system-ui,sans-serif;cursor:pointer;text-align:left}
+.objst .obj-viewpie[hidden],.objst .obj-boxsel[hidden]{display:none}
+.objst .obj-boxsel{position:absolute;border:1px dashed #ff9a4a;background:rgba(255,154,74,.08);pointer-events:none;z-index:3}
+.objst .ed-props .obj-looks{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:4px}
+.objst .ed-props button.obj-look{display:flex;flex-direction:column;align-items:center;gap:2px;padding:3px;text-align:center;font-size:10.5px;line-height:1.15}
+.objst .ed-props button.obj-look img{width:56px;height:56px;border-radius:50%;display:block}
+.objst .ed-props button.obj-look img:not([src]){display:none}
+.objst .ed-props button.obj-look .sw{width:56px;height:56px;border-radius:50%;display:block}
+.objst .ed-props img.obj-sw{width:22px;height:22px;border-radius:50%;background:#2a2c30}
+.objst .ed-props img.obj-sw:not([src]){visibility:hidden}
+.objst .ed-props input[type=search]{flex:1}
+.objst .ed-props img.obj-tex{width:34px;height:34px;border-radius:4px;background:#2a2c30;object-fit:cover}
+.objst .ed-props img.obj-tex:not([src]){visibility:visible}
+.objst .ed-props .obj-slot .slot{min-width:72px}
+.objst .ed-props .obj-uved canvas{width:232px;height:232px;border-radius:4px;display:block;margin:4px 0;cursor:pointer;touch-action:none}
 #modebar .objTabs{display:flex;gap:4px}
 #modebar .obj-read{padding:0 8px;font:11px/1.2 ui-monospace,monospace;color:#a9a6a0;white-space:nowrap}
 `;
@@ -107,15 +131,49 @@ export function mountObjects(root, opts = {}) {
 
   let shown = false, raf = 0, panel = null, fitted = null;
 
-  function regionMats(m) {
-    for (const q of mats) q.dispose();
-    mats = m.regions.map((r) => {
-      // (a region's own colour map, an imported model's texture kept; else the photo over all)
-      const own = r.map?.data && m.uv ? regionTex.get(r.map.data) ?? null : null;
-      const map = own ?? texture;
-      return new THREE.MeshStandardMaterial({ color: own ? r.color : map || m.col ? 0xffffff : r.color, map, vertexColors: !!m.col, roughness: 0.75, metalness: 0, side: THREE.DoubleSide });
-    });
+  /** Each region's material: its look (objects/looks.js; its own colour map, an imported model's texture, kept under it; else the photo over all). */
+  async function regionMats(m) {
+    const made = await Promise.all(
+      m.regions.map((r) => {
+        const own = r.map?.data && m.uv ? slotTex(r, r.map, true) : null;
+        const map = own ?? texture;
+        // (untextured here: the patterns' textures are baked on the world's renderer, not this stage's: PLAN3 FZ)
+        return lookMaterial(regionLook(r), { color: r.color, tint: own ? r.tex?.tint : null, map, vertexColors: !!m.col, side: THREE.DoubleSide, textured: false }).then((q) => withSlots(q, r, m));
+      }),
+    );
+    for (const q of mats) q.dispose?.();
+    mats = made;
     return mats;
+  }
+  /** A region's map with its tiling and offset (a copy of the decoded one: its image shared). */
+  const made = [];
+  function slotTex(r, T, colour) {
+    const base = regionTex.get(T.data);
+    if (!base) return null;
+    const t = base.clone();
+    t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(...(r.tex?.repeat ?? [1, 1]));
+    t.offset.set(...(r.tex?.offset ?? [0, 0]));
+    t.needsUpdate = true;
+    made.push(t);
+    return t;
+  }
+  /** Its other maps on its material (normal, roughness, metalness, occlusion, emissive). */
+  function withSlots(q, r, m) {
+    if (!m.uv || !r.maps) return q;
+    const S = r.maps;
+    if (S.normal?.data) q.normalMap = slotTex(r, S.normal, false);
+    if (S.rough?.data) {
+      q.roughnessMap = slotTex(r, S.rough, false);
+      if (S.rough.packed) (q.metalnessMap = q.roughnessMap), (q.metalness = 1);
+      q.roughness = 1;
+    }
+    if (S.metal?.data) (q.metalnessMap = slotTex(r, S.metal, false)), (q.metalness = 1);
+    if (S.ao?.data) q.aoMap = slotTex(r, S.ao, false);
+    if (S.emissive?.data) (q.emissiveMap = slotTex(r, S.emissive, true)), q.emissive?.set(0xffffff);
+    q.needsUpdate = true;
+    return q;
   }
   // the regions' own maps, by their bytes (decoded once)
   const regionTex = new Map();
@@ -132,13 +190,15 @@ export function mountObjects(root, opts = {}) {
     return t;
   }
   async function loadRegionMaps(m) {
-    const want = new Set(m.regions.map((r) => r.map?.data).filter(Boolean));
+    const want = new Set(m.regions.flatMap((r) => [r.map?.data, ...Object.values(r.maps ?? {}).map((T) => T?.data)]).filter(Boolean));
+    for (const t of made.splice(0)) t.dispose();
     for (const [d, t] of regionTex) if (!want.has(d)) (t.dispose(), regionTex.delete(d));
     for (const r of m.regions)
-      if (r.map?.data && !regionTex.has(r.map.data)) {
-        const t = await imageTexture(r.map, true).catch(() => null);
-        if (t) regionTex.set(r.map.data, t);
-      }
+      for (const T of [r.map, ...Object.values(r.maps ?? {})])
+        if (T?.data && !regionTex.has(T.data)) {
+          const t = await imageTexture(T, true).catch(() => null);
+          if (t) regionTex.set(T.data, t);
+        }
   }
   async function loadTexture(m) {
     const t = m.texture;
@@ -181,18 +241,21 @@ export function mountObjects(root, opts = {}) {
     await loadTexture(m);
     await loadRegionMaps(m);
     if (D.mesh !== m) return;
+    const rm = await regionMats(m);
+    if (D.mesh !== m) return;
     const g = toGeometry(m, { crease: panel.crease() });
     g.userData.of = m.pos;
     g.computeBoundingBox();
     if (view) {
       view.geometry.dispose();
       view.geometry = g;
-      view.material = regionMats(m);
     } else {
-      view = new THREE.Mesh(g, regionMats(m));
+      view = new THREE.Mesh(g, rm);
       view.castShadow = view.receiveShadow = true;
       holder.add(view);
     }
+    tools.applyView(view, rm);
+    tools.mesh(what);
     // (stood on the floor: once per object and each new start, not while sculpting)
     if (what !== 'stroke' && what !== 'regions' && what !== 'mask' && what !== 'undo') {
       const B = meshBounds(m);
@@ -230,7 +293,7 @@ export function mountObjects(root, opts = {}) {
     const n = h.face.normal.clone();
     // (a face seen from behind: the brush on the side looked at)
     if (n.clone().transformDirection(view.matrixWorld).dot(ray.ray.direction) > 0) n.negate();
-    return { p: [p.x, p.y, p.z], n: [n.x, n.y, n.z], world: h.point };
+    return { p: [p.x, p.y, p.z], n: [n.x, n.y, n.z], world: h.point, region: h.face.materialIndex ?? 0 };
   }
   function showRing(h) {
     const B = panel.brush;
@@ -319,6 +382,7 @@ export function mountObjects(root, opts = {}) {
   addEventListener('keydown', (e) => {
     if (!shown || document.body.dataset.module !== 'objects') return;
     if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? '')) return;
+    if (tools.key(e)) return void e.preventDefault();
     if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') (e.preventDefault(), e.shiftKey ? panel.redo() : panel.undo());
     else if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') (e.preventDefault(), panel.redo());
   });
@@ -340,6 +404,7 @@ export function mountObjects(root, opts = {}) {
     renderer.render(scene, camera);
   }
 
+  const tools = stageTools({ scene, camera, renderer, canvas, holder, root, panel: () => panel, view: () => view, hitAt, redraw: (D, what) => redraw(D, what) });
   panel = mountObjectsPanel(root, {
     ...opts,
     thumb: opts.thumb ?? thumbOf,
@@ -348,7 +413,12 @@ export function mountObjects(root, opts = {}) {
     onObject: (E) => opts.onObject?.(E),
     // (a dock folded or shown: the view framed again)
     onLayout: () => shown && resize(),
+    onSection: (k) => (tools.section(k), opts.onSection?.(k)),
+    onTool: (what) => tools.tool(what),
+    lookThumb: (look) => tools.lookThumb(look),
+    previewLook: (look, k) => tools.previewLook(look, k),
   });
+  tools.section(panel.active());
   addEventListener('resize', resize);
   // (and when the stage's own box changes size: the docks, the bar's rows, shown after being hidden)
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => shown && resize()).observe(root);
@@ -385,6 +455,7 @@ export function mountObjects(root, opts = {}) {
       panel.touch();
       return h;
     },
+    tools,
     camera,
     controls,
     renderer,
