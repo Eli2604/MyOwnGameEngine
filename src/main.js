@@ -525,7 +525,7 @@ function runNeighbours(dt, overloaded) {
   // its own on the way, whatever the tier's near rate; the first is the dearest, every part of it awake and its
   // lists made: 150 ms on the highway, in the frames after the crossing before; PLAN3 GF)
   const P = areaStats.prepared && zoneSims[areaStats.prepared];
-  if (P && P !== sim && !P.warmed && !overloaded && state.running) {
+  if (P && P !== sim && !P.warmed && !overloaded && state.running && performance.now() - (areaStats.crossings.at(-1)?.t ?? -1e9) > 2000) {
     P.warmed = true;
     P.tick(P.dt, { rate: 1, maxSteps: 1 });
     areaStats.steps[areaStats.prepared] = (areaStats.steps[areaStats.prepared] ?? 0) + 1;
@@ -539,7 +539,9 @@ function runNeighbours(dt, overloaded) {
       s.airSolver.release();
       airHeld.delete(s);
     }
-  if (!(A.simHz > 0) || overloaded || !state.running) return;
+  // (not in the 2 s after a crossing: the frames after it carry the new area's first draws; a neighbour's step,
+  // 30-70 ms on the laptop, on one of them doubled it; PLAN3 GF)
+  if (!(A.simHz > 0) || overloaded || !state.running || performance.now() - (areaStats.crossings.at(-1)?.t ?? -1e9) < 2000) return;
   const due = [];
   for (const [name, q] of sch) {
     const s = zoneSims[name];

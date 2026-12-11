@@ -915,7 +915,11 @@ export class View {
     // (where a change of world spends its time, ms: main.js areas, PLAN3 FS)
     const T = (this.setWorldMs = { t0: performance.now() });
     this.sweepNow(); // (one put off from the last change, if it has not run yet)
-    const before = this.world ? gpuOf([this.scene, this.overlay]) : null;
+    // (what the scene draws now: taken on the way to the border for the area made ahead (prepareWorld, a frame of
+    // its own), not walked again in the crossing's frame, 5-10 ms; what was added since is only not freed by the sweep)
+    const pre = this.preSweep?.world === world && performance.now() - this.preSweep.t < 20000 ? this.preSweep.before : null;
+    this.preSweep = null;
+    const before = this.world ? pre ?? gpuOf([this.scene, this.overlay]) : null;
     T.gpuOf = performance.now();
     this.world = world;
     this.markers.setMarkers(markers, world);
@@ -1081,6 +1085,11 @@ export class View {
       const diag = Math.hypot(...world.size);
       const extent = Math.max(this.archSpec && origin ? this.archSpec.extent ?? 2600 : 0, world.frigates?.length || world.props?.some((p) => p.type === 'frigate') ? 2000 : 0);
       if (!this.ocean.prepare(world, diag, extent, ms - (performance.now() - t0))) return false;
+    }
+    // (last, on a frame of its own: what the scene draws, for the crossing's sweep: setWorld; again every 10 s)
+    if (this.preSweep?.world !== world || performance.now() - this.preSweep.t > 10000) {
+      if (over()) return false;
+      this.preSweep = { world, t: performance.now(), before: this.world ? gpuOf([this.scene, this.overlay]) : null };
     }
     return true;
   }
