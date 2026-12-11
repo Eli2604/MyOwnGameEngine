@@ -408,7 +408,7 @@ export function applyImport(R, lib = {}, choose = {}) {
       const i = have.findIndex((q) => nameOf(k, q) === n);
       let how = 'new';
       let as = n;
-      if (i >= 0 && sameItem(k, k === 'object' ? { ...it, id: have[i].id } : have[i], it)) {
+      if (i >= 0 && sameItem(k, have[i], it)) {
         how = 'same';
         if (k === 'object' && have[i].id !== it.id) renames.object.set(it.id, have[i].id);
       } else if (i >= 0) {

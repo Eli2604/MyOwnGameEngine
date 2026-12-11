@@ -173,3 +173,45 @@ test('a file dropped on the scene: an .agent.json goes into the agents, not open
   await F.openFiles([{ file: { name: 'squad.json', text: async () => old }, handle: null }], true);
   assert.ok(loadGroups(storage).some((g) => g.name === 'Sniper team'));
 });
+
+test('the assistant’s tools: listExamples, openExample and importItem previewed then applied as one undo step, exportItem', async () => {
+  const { AssistantApi } = await import('../src/editor/assistantApi.js');
+  const ed = editor();
+  ed.ctx = { scene: { name: 'x', objects: [] }, state: {} };
+  ed.undo = [];
+  ed.files = { examplesIndex: async () => ({ categories: ['A'], projects: [{ id: 'dunes', title: 'Dunes', category: 'A' }] }) };
+  const api = new AssistantApi(ed, { storage });
+  const L = await api.call('listExamples', { kind: 'group', query: 'rescue' });
+  assert.deepEqual(L.examples.map((e) => e.id), ['rescue-team', 'casualty']);
+  assert.deepEqual((await api.call('listExamples', { kind: 'scene' })).examples.map((e) => e.id), ['dunes']);
+  // a story example: previewed (nothing changes), then applied (one undo step), undone
+  saveLibrary([normalizeAgent({ name: 'Someone' })], storage);
+  storage.setItem('fireSim.stories', '[]');
+  const P = await api.call('openExample', { kind: 'story', id: 'riots-in-the-streets' });
+  assert.ok(P.preview && /Riots in the streets/.test(P.summary), P.error ?? P.summary);
+  assert.equal(loadStories(storage).length, 0, 'a preview changes nothing');
+  const A = await api.call('applyPreview', { previewId: P.previewId });
+  assert.ok(A.applied, A.error);
+  assert.deepEqual(loadStories(storage).map((s) => s.name), ['Riots in the streets']);
+  assert.deepEqual(ed.did.at(-1), ['story', 'Riots in the streets'], 'selected in the Story');
+  assert.equal(ed.undo.length, 1);
+  await ed.undo.pop().undo();
+  assert.equal(loadStories(storage).length, 0, 'undone');
+  // an object example applied, exported, imported again under another name (replace: no new copy)
+  const O = await api.call('openExample', { kind: 'object', id: 'traffic-cone', apply: true });
+  assert.ok(O.applied, O.error);
+  const S = ed.libraryFiles.objects();
+  assert.ok((await S.list()).some((e) => e.name === 'Traffic cone'));
+  const X = await api.call('exportItem', { kind: 'object', name: 'Traffic cone' });
+  assert.equal(X.fileName, 'traffic-cone.object.json');
+  assert.equal(X.file.objects[0].name, 'Traffic cone');
+  X.file.objects[0].tags = ['changed'];
+  const I = await api.call('importItem', { kind: 'object', json: X.file, onClash: 'rename', apply: true });
+  assert.ok(I.applied, I.error);
+  assert.deepEqual((await S.list()).map((e) => e.name).sort(), ['Traffic cone', 'Traffic cone 2']);
+  await ed.undo.pop().undo();
+  assert.deepEqual((await S.list()).map((e) => e.name), ['Traffic cone'], 'the import undone: its object out of the store');
+  // the wrong kind: said
+  const W = await api.call('importItem', { kind: 'group', json: X.file });
+  assert.match(W.error, /object file/);
+});
