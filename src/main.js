@@ -1,5 +1,6 @@
 // (first: every worker and sound the page makes from here on kept, to be let go on pagehide: ui/pageLife.js)
 import { installPageLife, releaseRenderer } from './ui/pageLife.js';
+import { loadMark, loadHas, loadReset, loadTimes } from './ui/loadTimes.js';
 import { saveFile } from './ui/saveFile.js';
 import GUI from 'lil-gui';
 import { MOUSE, Raycaster, Vector2, Vector3 } from 'three';
@@ -16,6 +17,7 @@ import { SCENARIOS, cloneScene, resolveScenario, openScenario, placeOrigin, LAKE
 import { createSimulation, SIM_OPTIONS } from './sim/createSimulation.js';
 // in the app what breaks loose falls as rigid bodies (physics/simPhysics.js); ?rigid=0 for the old voxel-by-voxel fall
 SIM_OPTIONS.rigidBodies = new URLSearchParams(location.search).get('rigid') !== '0';
+loadMark('modules'); // (every module fetched and evaluated: ui/loadTimes.js)
 import { MODELS, defaultParams } from './models/index.js';
 import { liftPlaces, flattenObjects } from './models/composite.js';
 import { defaultWeather, SEASONS, EXPOSURES, VARY, INSIDE_AIR, exposureOf, liveWeather, WeatherDrift, WATER_SETTINGS } from './sim/weather.js';
@@ -791,6 +793,7 @@ function load(desc, fresh = true) {
   sim = createSimulation(scene, baked);
   if (scene.zones) sim.world.beyond = areaBeyond; // (its edges open onto the areas beside it: areaBeyond)
   lastBuild = { ms: Math.round(performance.now() - tb), baked: !!baked, at: Date.now() };
+  loadMark('world', { worldMs: lastBuild.ms });
   useSolver(sim);
   syncWeather(false);
   if (walk?.active) walk.exit();
@@ -807,6 +810,7 @@ function load(desc, fresh = true) {
   // ("follow the battle": the orbit camera kept on the ships at sea, src/render/followShips.js)
   if (fresh) Object.assign(shipCam, { on: scene.view?.follow === 'ships', dist: null, userT: 0 });
   view.setWorld(sim.world, scene.view?.camera, !fresh, sim.markers);
+  loadMark('view');
   fitPlaces();
   updateProxies(true);
   view.markers.visible = state.markers;
@@ -1620,6 +1624,7 @@ function frame(now) {
   }
   lap('render (the view)');
   view.render(dt, sim);
+  if (!loadHas('ready')) loadWatch();
   lap('HUD, subtitles');
   updateHud(dt);
   subtitles.update(dt, sim?.world);
@@ -2181,6 +2186,7 @@ if (Number(qs.get('advance')) > 0) {
 }
 }
 await applyQuery(qs);
+loadMark('query');
 // F2 (ui/settings.js info; F1 before PLAN3 DN): show / hide the information pane (the scene, its description and the figures).
 // F1 (help, rebindable): the help over the page (ui/helpOverlay.js, help.html) on the topic for where you are:
 // the controls when walking, else the editor's mode (the Movie's with its panel up).
@@ -2269,7 +2275,7 @@ requestAnimationFrame(frame);
 // the background meanwhile, render/asyncCompile.js; at most SETTLE_MAX_S)
 loading
   .run(t('load.title'), [
-    [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex).catch(() => {}), 1],
+    [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex).catch(() => {}).then(() => loadMark('bake')), 1],
     [t('load.settle'), () => settleScene(), 3],
   ])
   .catch(() => loading.hide());
@@ -2313,6 +2319,13 @@ function figuresBusy() {
   return (s.people.loading || s.people.anat === false || s.crews.some((c) => c.loading)) && (sc.pending.length === 0 || sc.pending.some((p) => p.quiet < 20));
 }
 
+/** The load's phases seen from the frame (ui/loadTimes.js): the first frame, the surface, the programs, the figures. */
+function loadWatch() {
+  loadMark('firstFrame');
+  if (!loadHas('surface') && (!view.surface || !view.surface.visible || view.surface.ready)) loadMark('surface');
+  if (!loadHas('programs') && (!view.asyncCompile || view.asyncCompile.idle(1500))) loadMark('programs', { programsAt: view.renderer.info.programs?.length ?? null });
+  if (!loadHas('figures') && figuresStatus().people.ready) loadMark('figures');
+}
 /** The scene all in (figuresStatus: the figures, the world's surface, every program compiled): for captures and the loading screen. */
 const sceneReady = () => figuresStatus();
 /**
@@ -2334,6 +2347,7 @@ async function settleScene() {
     const enough = s.surface && view.asyncCompile.idle(1500) && el > SETTLE_FIGS_S;
     if (s.ready || enough || el > SETTLE_MAX_S) {
       loading.settled = { ready: s.ready, surface: s.surface, figures: s.people?.ready, compiling: s.compiling, ms: Math.round(el * 1000) };
+      loadMark('ready', { programs: view.renderer.info.programs?.length ?? null, compiled: view.asyncCompile.stats.compiled, slowest: view.asyncCompile.stats.slowest.slice(0, 5) });
       return s;
     }
     loading.progress(loading.at ?? 0.5, s.compiling ? t('load.shaders', { n: s.compiling }) : t('load.settle'));
@@ -2376,6 +2390,7 @@ async function openPage(search) {
   if (gameMenu.isOpen) gameMenu.close();
   if (walk.active) walk.exit();
   view.paused = false;
+  loadReset(); // (its own load measured: ui/loadTimes.js)
   await loading.run(t('load.scene', { name: S.name }), [
     [t('load.world'), () => editor.open(sceneOfQuery(q), asked.scenario), 4],
     [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex).catch(() => {}), 1],
@@ -2449,4 +2464,4 @@ if (sceneFileQuery(qs)) {
   (fq.url ? F.openUrl(s, { as, ask: false, walk: !!qs.get('walk') }) : F.openExample(s, { as, ask: false, walk: !!qs.get('walk') })).catch((e) => toast(`Could not open ${s}: ${e.message}`));
 }
 
-window.fire = { areas: { stats: areaStats, marks: zoneMarks, zone: () => scene.zone, list: () => areasNow(), beyond: (x, z) => areaBeyond(x, z), get zoneSims() { return zoneSims; } }, people, sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };
+window.fire = { areas: { stats: areaStats, marks: zoneMarks, zone: () => scene.zone, list: () => areasNow(), beyond: (x, z) => areaBeyond(x, z), get zoneSims() { return zoneSims; } }, people, sceneSound, files: editor.files, get lastBuild() { return lastBuild; }, bakes, figures: figuresStatus, sceneReady, loadTimes, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro, openPage, pausePage, sceneOfQuery, get settling() { return loading.busy; }, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };
