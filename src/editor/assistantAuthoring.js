@@ -429,6 +429,7 @@ export const authoringPlans = {
         const lab = Q.e[e];
         insertAfter(g, pi, e, [[A0[0], A0[1], 0], [tip[0], tip[1], 0], [B0[0], B0[1], b / 2]], ['dart', "dart'", lab + "'"]);
         g.seams.push([pi, e + 1, pi, e + 2]);
+        if (Q.pin.includes(e)) Q.pin.push(e + 3); // (the edge's far part held as its near one is)
         what = `a dart in edge ${lab} of ${Q.n} (${Math.round(depth * 1000)} mm deep, ${Math.round((a.width ?? 0.04) * 1000)} mm wide), its legs sewn`;
         break;
       }

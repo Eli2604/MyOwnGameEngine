@@ -286,3 +286,22 @@ test('the layout rule: at 1280×720 and 1920×1080, in every section, with or wi
         }
   assert.equal(RIG_LAYOUT.bar, 70, 'src/style.css --bar-h');
 });
+
+test('an agent changed elsewhere (the assistant’s tools) while the Rig edits him: reload takes it, a later autosave does not write the old one back (PLAN3 FT)', () => {
+  const S = memory();
+  const e = man();
+  const ui = mountAgentPanel(doc.createElement('div'), { storage: S, delay: 0, selected: () => e, applyAgent, setLooks: (L) => (e.looks = L) });
+  ui.select('Medic');
+  // (a library edit made elsewhere: his hair and his clothes)
+  const lib = ensureLibrary(S);
+  const i = lib.findIndex((a) => a.name === 'Medic');
+  lib[i] = normalizeAgent({ ...lib[i], looks: { ...lib[i].looks, hair: 'long', hairColour: '#c03020' } });
+  saveLibrary(lib, S);
+  ui.reload();
+  // (the stage touches him after an act played: his old looks were saved back over the edit)
+  ui.touch();
+  const now = loadLibrary(S).find((a) => a.name === 'Medic');
+  assert.equal(now.looks.hair, 'long');
+  assert.equal(now.looks.hairColour, '#c03020');
+  assert.equal(ui.agent().looks.hair, 'long');
+});

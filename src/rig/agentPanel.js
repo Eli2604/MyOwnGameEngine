@@ -48,6 +48,8 @@ export function mountAgentPanel(el, o) {
   let bodyUI = null;
   let kitUI = null; // (the Agent tab's kit section: rig/agentKitPanel.js)
   let pending = null;
+  /** The library's copy of the agent edited here as last read or written (reload: an edit made elsewhere told apart). */
+  let seen = null;
   let state = 'none';
   const delay = o.delay ?? 300;
   const field = (label, input) => {
@@ -111,6 +113,7 @@ export function mountAgentPanel(el, o) {
     if (i >= 0) lib[i] = next;
     else putAgent(lib, next);
     current = next.name;
+    seen = JSON.stringify(next);
     state = saveLibrary(lib, storage) ? 'saved' : 'failed';
     saveRigAgent(current, storage);
     drawStatus();
@@ -136,6 +139,7 @@ export function mountAgentPanel(el, o) {
     clearTimeout(pending);
     if (state === 'saving') save();
     A = normalizeAgent(JSON.parse(JSON.stringify(a)));
+    seen = JSON.stringify(a);
     current = A.name;
     saveRigAgent(current, storage);
     const e = o.selected?.();
@@ -392,6 +396,18 @@ export function mountAgentPanel(el, o) {
       const L = ensureLibrary(storage);
       lib.splice(0, lib.length, ...L);
       if (current && !lib.some((a) => a.name === current)) (current = null), (state = 'none');
+      else if (current) {
+        // (the agent edited here changed elsewhere, the assistant's tools: taken again, so that a later autosave of the
+        // old one does not write it back over that edit; PLAN3 FT, a dart cut by editGarment undone a moment later)
+        const now = lib.find((a) => a.name === current);
+        if (JSON.stringify(now) !== seen) {
+          clearTimeout(pending);
+          pending = null;
+          A = normalizeAgent(JSON.parse(JSON.stringify(now)));
+          seen = JSON.stringify(now);
+          if (state === 'saving') state = 'saved';
+        }
+      }
       draw();
     },
     /**
