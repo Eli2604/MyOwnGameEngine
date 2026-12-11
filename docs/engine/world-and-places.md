@@ -224,6 +224,18 @@ The rules are sim/areas.js (tested in test/seamless.test.js), the budget one sec
 - `window.fire.areas` (stats: the crossings with their ms, the areas dropped, the neighbours' steps, the bytes held;
   `list()`, `beyond(x, z)`, `zoneSims`) is for measuring from the console or a test driver.
 
+**Measured** (the Port city, harbour ↔ highway on foot, three times; medium, headless on the loaded laptop, a normal frame
+50–66 ms): the crossing's own work 215, 191 and 152 ms (was 680 before the island group was sampled ahead and the
+panels deferred; its surface taken as drawn on the second and third), the worst frame round it 333–533 ms: not yet the
+wanted two frames (performance-and-rendering.md "Areas side by side" has what is left in it). Looking back from the
+highway the harbour is drawn in full (its textured quay, the gate's canopy, the ship's side), not as voxels.
+
+**Known**: the Port city's city stands a metre above the land and the highway (its streets one voxel over its ground
+layer: models/portCoast.js CITY, rail/line.js), so the highway ends at a 1 m kerb into it on foot and by car; the
+Fantasy isle's gaps are bridged in node (test/seamless.test.js), not yet walked in the browser. A neighbour's people,
+its water's surface and its lights beyond torches are not drawn yet; rounds in flight stay in the area they were fired
+in (it goes on running at the near rate while you are near it).
+
 ## The carrier and its server room
 
 The **carrier**: its flight deck is simulated over 210 × 48 m (a ship of ~250 m drawn round
