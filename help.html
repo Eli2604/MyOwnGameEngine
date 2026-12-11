@@ -400,12 +400,19 @@
         <li><b>Export scene file…</b>: the scene file alone. <b>Bake</b>: its start built ahead (opened again it starts from it). <b>Starts as</b>: how the file starts.</li>
         <li><b>🌍 Scene ▾</b> in the top bar also has what you saved in this browser and its version history.</li>
         </ul>
+        <h4>Agents, groups, objects and stories as files</h4>
+        <ul>
+        <li>The Rig's agents, 👥 Groups, 📦 Objects and the Story have the same <b>File</b> menu at the top of their picker (▾ in the top bar): <b>New</b>, <b>Open…</b> (the same dialog: their <b>Examples</b>, <b>Yours</b>, or a file <b>On this computer</b>), <b>Export</b> the one selected or <b>all</b>, <b>Import…</b>. <kbd>Ctrl</kbd>+<kbd>O</kbd> and <kbd>Ctrl</kbd>+<kbd>S</kbd> open and export there.</li>
+        <li>The files: <code>*.agent.json</code>, <code>*.group.json</code>, <code>*.object.json</code>, <code>*.story.json</code>. Each carries what it needs: a group its agents (its dog too), an agent his own clips and the objects he carries, a story its groups, people and objects, an object its 3D files.</li>
+        <li>On import, a name you already have (a different one) is asked: keep both (the file's renamed), replace yours, or skip. Older exported JSON (a group's, a story's, the model library's) still imports. Drop any of these files on the page, in any mode, and it goes into its library.</li>
+        <li>The examples: the agent presets and the rescue team (Lena, Kaya the dog…), the group presets and the rescue team, designed objects (a crate, a drum, a cone, a ball, a clay pot), the castle gate and the riots stories.</li>
+        </ul>
         <h4>Keys</h4>
         <p class="keys"><kbd>Ctrl</kbd>+<kbd>S</kbd> save, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> save as, <kbd>Ctrl</kbd>+<kbd>O</kbd> open. A • before the scene's name: unsaved changes. Links: <code>?project=&lt;name&gt;</code> (and <code>&amp;as=movie|edit</code>, <code>&amp;walk=1</code>) opens an example; an old <code>?scene=&lt;name&gt;</code> opens the example that holds it.</p>
         <h4>Open it</h4>
         <div class="links"><a href="./?project=suvTrack">The test track as a place</a><a href="./?project=suvTrack&amp;as=movie">As a movie</a><a href="./?project=suvTrack&amp;as=edit">To edit</a><a href="./?project=intro">The intro (a movie)</a><a href="./?project=temple&amp;walk=1">The temple, walking</a><a href="./showcase.html#editor-files">Its card in the showcase</a></div>
         <h4>Source files</h4>
-        <p class="src">editor/project.js · editor/openDialog.js · editor/sceneFile.js · editor/fileMenu.js · sim/bake.js · scripts/scenes.mjs · public/examples/</p>
+        <p class="src">editor/project.js · editor/openDialog.js · editor/sceneFile.js · editor/fileMenu.js · editor/libraryFiles.js · editor/libraryFileMenu.js · sim/bake.js · scripts/scenes.mjs · public/examples/</p>
       </article>
       <article class="topic" id="editor-rig">
         <h3>The Rig: agents, the skill tree, the animations and their editor</h3>

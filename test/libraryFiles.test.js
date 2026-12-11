@@ -201,3 +201,11 @@ test('the examples: each kind’s index and files, the code’s; each opens as i
   assert.ok(team.deps.agents.some((a) => a.name === 'Kaya' && a.kind === 'dog'), 'the team’s dog with it');
   assert.ok(groups.projects.length >= 14);
 });
+
+test('the Story’s seeded stories are its examples: opening one is no clash', async () => {
+  for (const [id, S] of [['the-castle-gate', exampleStories()[0]], ['riots-in-the-streets', exampleStories()[1]]]) {
+    const R = readItemFile(await readFile(new URL(`../public/examples/stories/${id}.story.json`, import.meta.url), 'utf8'));
+    assert.deepEqual(clashesOf(R, { stories: [S] }), [], id);
+    assert.equal(applyImport(R, { stories: [S] }).stories, null, 'nothing changes');
+  }
+});

@@ -124,5 +124,32 @@ export function riotStory() {
   return s;
 }
 
-/** The default library: the stories the Story mode starts with (story/storyPage.js), each by its name. */
-export const exampleStories = () => [gateStory(), riotStory()];
+/** A story's generated ids (st…, n…, e…, cv…, l…, r… with a time in them) made stable: s1, n1, e1… in order. */
+export function stableStory(S, key) {
+  const map = new Map();
+  const gen = /^(st|n|e|cv|l|r)[0-9a-z]{6,}$/;
+  const name = (id, p) => {
+    if (typeof id !== 'string' || !gen.test(id) || map.has(id)) return;
+    map.set(id, `${key}.${p}${[...map.values()].filter((v) => v.startsWith(`${key}.${p}`)).length + 1}`);
+  };
+  name(S.id, 's');
+  for (const n of S.nodes) name(n.id, 'n');
+  for (const e of S.edges) name(e.id, 'e');
+  for (const c of S.conversations ?? []) {
+    name(c.id, 'c');
+    for (const l of c.nodes ?? []) {
+      name(l.id, 'l');
+      for (const r of l.replies ?? []) name(r.id, 'r');
+    }
+  }
+  const walk = (v) => (typeof v === 'string' ? map.get(v) ?? v : Array.isArray(v) ? v.map(walk) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])) : v);
+  const out = walk(S);
+  out.id = `example-${key}`;
+  return out;
+}
+
+/**
+ * The default library: the stories the Story mode starts with (story/storyPage.js), each by its name; their ids
+ * stable (stableStory), so the Story's seeded copy and its example file (public/examples/stories/, PLAN3 FW) are the same story.
+ */
+export const exampleStories = () => [stableStory(gateStory(), 'gate'), stableStory(riotStory(), 'riot')];

@@ -7,14 +7,15 @@
  *             and the rescue team's people (scenes/rescueTeam.js: Lena, Tom, Ines, Ravi, Kaya, Jonas)
  *   groups    the presets (ai/groups.js GROUP_PRESETS) and the rescue team, their agents with them
  *   objects   designed objects (objects/examples.js: a crate, a drum, a cone, a ball, a pot cut by a boolean)
- *   stories   story/examples.js (the castle gate, the riots), their generated ids made stable
+ *   stories   story/examples.js (the castle gate, the riots: their ids stable, as the Story seeds them)
  *
  * itemExamples() → { [kind]: { files: Map(name → text), index: text } }. Node only (no DOM; three.js
  * for the objects' meshes).
  */
 import { AGENT_PRESETS, normalizeAgent } from '../ai/agents.js';
 import { GROUP_PRESETS, normalizeGroup } from '../ai/groups.js';
-import { exampleStories } from '../story/examples.js';
+import { exampleStories, stableStory } from '../story/examples.js';
+export { stableStory };
 import { toItemFile, itemFileText, itemThumbnail, itemSummary, itemCategory, depsOf, objectRecord, ITEM_KINDS, KIND_DIRS, KIND_INDEX_FORMAT, KIND_NAMES } from './libraryFiles.js';
 
 const slug = (s) =>
@@ -42,30 +43,6 @@ async function rescueTeam() {
   return { groups: defs.map((def) => normalizeGroup({ ...def, id: `rescue-${slug(def.name)}` })), agents };
 }
 
-/** A story's generated ids (st…, n…, e…, cv…, l…, r… with a time in them) made stable: s1, n1, e1… in order. */
-export function stableStory(S, key) {
-  const map = new Map();
-  const gen = /^(st|n|e|cv|l|r)[0-9a-z]{6,}$/;
-  const name = (id, p) => {
-    if (typeof id !== 'string' || !gen.test(id) || map.has(id)) return;
-    map.set(id, `${key}.${p}${[...map.values()].filter((v) => v.startsWith(`${key}.${p}`)).length + 1}`);
-  };
-  name(S.id, 's');
-  for (const n of S.nodes) name(n.id, 'n');
-  for (const e of S.edges) name(e.id, 'e');
-  for (const c of S.conversations ?? []) {
-    name(c.id, 'c');
-    for (const l of c.nodes ?? []) {
-      name(l.id, 'l');
-      for (const r of l.replies ?? []) name(r.id, 'r');
-    }
-  }
-  const walk = (v) => (typeof v === 'string' ? map.get(v) ?? v : Array.isArray(v) ? v.map(walk) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)])) : v);
-  const out = walk(S);
-  out.id = `example-${key}`;
-  return out;
-}
-
 /** Each kind's examples: [{ id, item, deps, category, title }]. */
 export async function itemExampleList() {
   const team = await rescueTeam();
@@ -77,7 +54,7 @@ export async function itemExampleList() {
     ...team.agents.map((a) => ({ item: a, category: 'The rescue team' })),
   ];
   const groups = [...GROUP_PRESETS.map((g) => normalizeGroup(g)), ...team.groups].map((g) => ({ item: g, category: g.id.startsWith('rescue-') ? 'The rescue team' : itemCategory('group', g) }));
-  const stories = exampleStories().map((s, i) => ({ item: stableStory(s, ['gate', 'riot'][i] ?? `story${i + 1}`), category: 'Storylines' }));
+  const stories = exampleStories().map((s) => ({ item: s, category: 'Storylines' }));
   const { ModelStore } = await import('./modelStore.js');
   const { exampleObjects } = await import('../objects/examples.js');
   const store = new ModelStore();

@@ -1004,6 +1004,64 @@ parameters (`&cam=`, `&beat=`, `&wind=`…), and the films (`?scenario=intro`, `
 open that way as pages of their own. The showcase's cards link to the projects (`./?project=<id>`,
 `&walk=1`, `&as=movie|edit`), opened in its frame by ui/showcaseHost.js as the editor opens them.
 
+### Library files: an agent, a group, an object, a story as a file (PLAN3 FW)
+
+The Rig's agents, 👥 Groups, 📦 Objects and the Story each have the Scene's **File** menu, at the top of their picker
+(the top bar's ▾), one code path for the four (editor/libraryFileMenu.js; the format editor/libraryFiles.js):
+
+- **New …** — the module's own + New (an agent, a group, an object, a storyline).
+- **Open…** (Ctrl+O in the module) — the same Open dialog as the scene's, filtered to the kind: *Examples*
+  (`public/examples/agents/`, `groups/`, `objects/`, `stories/`: their thumbnails, a chip per category, a search),
+  *Yours* (the library in this browser, each with ⤓ Export), *On this computer* (a file imported). An example opened
+  goes into the library (with what it needs) and is selected in its module.
+- **Export “X”…** (Ctrl+S in the module) — the one selected as `<name>.agent.json` | `.group.json` | `.object.json` |
+  `.story.json` (the save dialog, else a download); **Export all …** — the kind's whole library as one file.
+- **Import…** — a file (or several) into the library; an older file is read too.
+- A file of these kinds **dropped on the page**, in any mode (the Scene's too: a dropped `.agent.json` goes into the
+  agents' library), or chosen in the Scene's *Open a scene file…*, is imported; a scene file opens as a scene.
+
+The modules' own buttons go through it: the Groups' ⤓ Export file / ⤓ Export all / ⤒ Import…, the Story's ⤓ Export /
+⤒ Import, the Objects' *Object file*, *Export all objects*, *Import…* (Import/Export section). The Rig's animation
+library export (the clips and the agents as `fireSim.library`, in the animation editor) stays the clips' own file; its
+file is read by Import… too (as agents, the clips with them).
+
+**The file** (`fireSim.item`, version 1):
+
+```
+{ "format": "fireSim.item", "version": 1, "kind": "group", "name": "Rescue team", "description": "…",
+  "groups": [ { …the group as ai/groups.js keeps it; its members name their agents… } ],
+  "deps": { "agents": [ … ], "groups": [ … ],
+            "objects": [ { …a model library entry, "files": [ { "name", "type", "size", "data": base64 } ] } ],
+            "clips": { "clips": { "c_…": { … } }, "disciplines": { … } }, "animSets": { "soldier": { … } } } }
+```
+
+- The item (or every item: Export all) is under its kind's list (`agents`, `groups`, `objects`, `stories`), as its
+  library keeps it. `deps`, what it needs that is not built in: a group's agents (its dog, its people), an agent's
+  custom clips (any clip id of the clip library named in him: his skill-tree node clips) with their disciplines, his
+  archetype's clip adjustments and the 📦 objects he carries, a story's groups (its conditions name them), its people
+  (a talk's or a conversation's `with`) and its objects (by id or name). An object carries its files (its `.glb`, its
+  photo, or the 3D files it was imported from) base64 inside. A sculpt is a built-in key; a face, a groom, garments
+  (`looks.cloth`), marks and a body are the agent's own data.
+- **Import**: an item whose name the library has, different, is a **clash**, asked in a dialog: *Keep both* (the file's
+  renamed, "Lena 2"; the file's groups and stories that name it follow; the default for the file's own items),
+  *Replace yours* (an object keeps its id: the scenes that place it find it), *Skip (keep yours)* (the default for what
+  it carries). The same item is no clash (nothing changes). Clips merge by id (the file's over yours); an archetype's
+  adjustments are added where yours have none. A group's or story's id taken by another gets a new one.
+- **Older files read**: the Groups' Export JSON (`{ "kind": "fireSim.groups" }`: its members' `agentDef` taken out as
+  deps), a bare story (the Story page's old ⤓), the model library's file (`fireSim.modelLibrary`), the Rig's library
+  export (`{ "kind": "fireSim.library", agents, custom, animSets }`), a project's `library.json` (the kind asked for its
+  item), a bare agent. A scene file is refused (*File › Open… in the Scene opens it*); the wrong kind says what it is.
+
+**The examples per kind** (`public/examples/<agents|groups|objects|stories>/`): each a `<id>.<kind>.json`, its
+`<id>.svg` (drawn from it: an agent standing in his clothes' colour, a group's formation from above, an object's shape
+banded by its parts' colours, a story's graph) and the kind's `index.json` (`fireSim.itemExamples`: kind, categories,
+items: id, title, category, thumbnail, file, summary, size). Made from the code (editor/libraryExamples.js) by
+`node scripts/scenes.mjs export`, compared by `check`: the agents' presets (Foot soldier … Jeep) and the rescue team's
+people (Lena, Tom, Ines, Ravi, Kaya the dog, Jonas: scenes/rescueTeam.js), the groups' presets and the rescue team's
+two groups (Rescue team, Casualty), five designed objects (objects/examples.js: a pine crate, a steel drum, a traffic
+cone, a rubber ball, a clay pot cut by a boolean), the two stories of story/examples.js (their generated ids made
+stable). Tests: test/libraryFiles.test.js, test/libraryFileMenu.test.js.
+
 **Adding an example:** write the scene in src/scenarios.js as before (and give it a card in
 showcase.html: its section is its category), then `node scripts/scenes.mjs export` writes its project
 (`public/examples/<id>/`: project.json, the scene file, the thumbnail) and the list (`index.json`);
@@ -2293,9 +2351,9 @@ Nothing leaves the machine: the pane talks to Ollama on 127.0.0.1, the MCP bridg
 
 | Kind | Tools |
 | --- | --- |
-| read | `getScene`, `getSelection`, `describe` (an object's parameters with their options and ranges), `listObjectTypes`, `listAgents`, `getAgent`, `listMaterials`, `listClips`, `getFilmScript`, `getWeather`, `screenshot` (a JPEG of the view), `help`, `listAnnotations`, `getAnnotation` |
+| read | `getScene`, `getSelection`, `describe` (an object's parameters with their options and ranges), `listObjectTypes`, `listAgents`, `getAgent`, `listMaterials`, `listClips`, `getFilmScript`, `getWeather`, `screenshot` (a JPEG of the view), `help`, `listAnnotations`, `getAnnotation`, `listExamples`, `exportItem` (the library files: below) |
 | view | `select`, `setMode`, `play`, `pause`, `undo`, `redo`, `applyPreview`, `discardPreview` |
-| edit | `placeObject`, `moveObject`, `deleteObject`, `setParams`, `setMaterial`, `paintTerrain` (raise, lower, smooth, flatten, noise, paint, vegetation, erase), `placeForest` (needle, broadleaf, jungle, bamboo: the Plant brush, or a vegetation patch without a terrain), `setWeather`, `setTime`, `setAgentKit`, `setAgentBody`, `setAgentVoice`, `makeClip`, `editFilmScript`, `addAnnotation`, `replyToAnnotation`, `resolveAnnotation` (the notes: below) |
+| edit | `placeObject`, `moveObject`, `deleteObject`, `setParams`, `setMaterial`, `paintTerrain` (raise, lower, smooth, flatten, noise, paint, vegetation, erase), `placeForest` (needle, broadleaf, jungle, bamboo: the Plant brush, or a vegetation patch without a terrain), `setWeather`, `setTime`, `setAgentKit`, `setAgentBody`, `setAgentVoice`, `makeClip`, `editFilmScript`, `addAnnotation`, `replyToAnnotation`, `resolveAnnotation` (the notes: below), `openExample`, `importItem` (the library files: below) |
 
 Object ids are the editor's numbers (depth first, as the outliner lists them); left out, the selection.
 Positions are world metres. An edit without `apply: true` changes nothing; `applyPreview { previewId }`
@@ -2388,6 +2446,21 @@ reply's condition and effects).
 | `setScriptEvent`, `deleteScriptEvent` (edit) | An event set (made or changed) or taken off. |
 | `playScript` (view) | Played from a step (a beat, a node, a line) or stopped: a film's on the place's world (the movie's cameras when it has clips), the scene's film (the intro's player when the scene is a film), a story on the story runner, a conversation opened. |
 | `getScriptState` (read), `fireEvent`, `chooseReply` (view) | Where it is (a beat, its flags and marks, the lines said; a node, its path; the line and the replies offered); an event put into the running world; a reply chosen. |
+
+**Library files (PLAN3 FW: editor/assistantLibrary.js)** — an agent, a group, an object or a story as its file,
+as the modules' File menus have them (*Library files*, above):
+
+| Tool | What it does |
+| --- | --- |
+| `listExamples` (read) | A kind's examples as File › Open… lists them (`agent`, `group`, `object`, `story`; `scene`: the example projects): id, title, category, summary; `query` narrows them. No kind: every kind's ids. |
+| `exportItem` (read) | An item as its file (`fireSim.item`: its deps with it, an object's files in base64), by `kind` and `name` (left out: the module's selected one, else the whole library), or `all: true`. |
+| `openExample` (edit) | An example (`kind`, `id`) into its library, what it needs with it, then selected in its module. |
+| `importItem` (edit) | A file (exportItem's, a `.agent.json` …, or an older one) into the libraries. |
+
+Both edits are previewed (what comes in, what is renamed or replaced) and applied as one undo step over every library
+they touch (agents, groups, stories, clips, the archetypes' adjustments, and the objects they bring: an undo takes them
+out of the store again). A name taken by a different item: `onClash` `rename` (keep both: the default for the file's
+own item), `replace`, `skip` (the default for what it carries: yours kept).
 
 The film scripts are the scene's (one undo step as any scene edit); the stories the Story library's (an undo entry of
 their own). `scripts/mcp-script-check.mjs` (an MCP client over stdio) checks every kind's create, read, update, delete,
