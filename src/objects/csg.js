@@ -15,20 +15,231 @@ import { workers } from '../ui/workers.js';
  * module runs it in a worker (booleanAsync: objects/csg.worker.js) with its progress; the primitives a
  * cut is made with are made coarser (detail 0.5).
  *
- * Imports nothing (the worker loads it without an import map).
+ * Where one's surface comes nowhere near the other's box (one wholly inside the other, or apart), the
+ * BSP of the other's few faces cannot tell inside from out (an empty tree is all outside: a box added
+ * inside a sphere kept its walls inside it, PLAN3 FZ): a ray from one of its points, its crossings of
+ * the other counted (insideMesh), decides it. The result's seams are closed: the BSP splits a face
+ * where the other cut it, not its neighbour along the same edge (a T-junction: an open edge, a crack
+ * the sculpt pulls open), so each open edge is split where a vertex lies on it (closeSeams), and the
+ * vertices are welded within a tolerance (weldNear), not by rounding: watertight where the inputs were.
+ *
+ * Imports only ui/workers.js, which imports nothing (the worker loads it without an import map).
  */
-/** (design.js weldMap, here so the worker needs nothing else) */
-function weldMap(pos, q = 1e-5) {
+
+/**
+ * Vertices within eps of each other as one (a grid of eps cells, the 27 round each looked in; not a
+ * rounding, which parts two points either side of a cell's edge): → Int32Array, each its first twin.
+ */
+// (a cell's key as a number: two cells may share one, the distances tell them apart)
+const cellHash = (x, y, z) => (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791)) | 0;
+export function weldNear(pos, eps = 1e-6) {
   const n = pos.length / 3;
   const out = new Int32Array(n);
-  const seen = new Map();
+  const grid = new Map();
+  const e2 = eps * eps;
   for (let i = 0; i < n; i++) {
-    const key = `${Math.round(pos[i * 3] / q)},${Math.round(pos[i * 3 + 1] / q)},${Math.round(pos[i * 3 + 2] / q)}`;
-    const j = seen.get(key);
-    if (j === undefined) seen.set(key, (out[i] = i));
-    else out[i] = j;
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2];
+    const cx = Math.floor(x / eps), cy = Math.floor(y / eps), cz = Math.floor(z / eps);
+    let hit = -1;
+    for (let dx = -1; dx <= 1 && hit < 0; dx++)
+      for (let dy = -1; dy <= 1 && hit < 0; dy++)
+        for (let dz = -1; dz <= 1 && hit < 0; dz++) {
+          const L = grid.get(cellHash(cx + dx, cy + dy, cz + dz));
+          if (L) for (const j of L) if ((pos[j * 3] - x) ** 2 + (pos[j * 3 + 1] - y) ** 2 + (pos[j * 3 + 2] - z) ** 2 <= e2) (hit = j);
+        }
+    if (hit >= 0) out[i] = hit;
+    else {
+      out[i] = i;
+      const k = cellHash(cx, cy, cz);
+      const L = grid.get(k);
+      L ? L.push(i) : grid.set(k, [i]);
+    }
   }
   return out;
+}
+
+/** Is point p inside the closed mesh m? (a ray from it, a little off every axis, its crossings counted) */
+export function insideMesh(m, p) {
+  const d = [0.8728, 0.3361, 0.3539]; // (no axis, no diagonal: through no edge of a primitive's grid)
+  const P = m.pos, I = m.idx;
+  let n = 0;
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+    const e1x = P[b] - P[a], e1y = P[b + 1] - P[a + 1], e1z = P[b + 2] - P[a + 2];
+    const e2x = P[c] - P[a], e2y = P[c + 1] - P[a + 1], e2z = P[c + 2] - P[a + 2];
+    const hx = d[1] * e2z - d[2] * e2y, hy = d[2] * e2x - d[0] * e2z, hz = d[0] * e2y - d[1] * e2x;
+    const det = e1x * hx + e1y * hy + e1z * hz;
+    if (Math.abs(det) < 1e-14) continue;
+    const sx = p[0] - P[a], sy = p[1] - P[a + 1], sz = p[2] - P[a + 2];
+    const u = (sx * hx + sy * hy + sz * hz) / det;
+    if (u < 0 || u > 1) continue;
+    const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x;
+    const v = (d[0] * qx + d[1] * qy + d[2] * qz) / det;
+    if (v < 0 || u + v > 1) continue;
+    if ((e2x * qx + e2y * qy + e2z * qz) / det > 0) n++;
+  }
+  return n % 2 === 1;
+}
+
+/**
+ * Its open edges closed where a vertex lies on one (the T-junctions a BSP leaves): the face along that
+ * edge split there (a fan from its far corner; from its middle when more than one of its edges is
+ * split). Vertices within eps are one place (welded meshes reuse them; a mesh with colours or uv gets
+ * a vertex of its own, its colour and uv taken along the face's edge). → how many faces were split.
+ */
+export function closeSeams(m, { eps = 1e-6, snap = eps * 2, passes = 4 } = {}) {
+  let total = 0;
+  for (let pass = 0; pass < passes; pass++) {
+    const W = weldNear(m.pos, eps);
+    const I = m.idx, P = m.pos;
+    const E = new Map();
+    for (let t = 0; t < I.length; t += 3)
+      for (let k = 0; k < 3; k++) {
+        const a = W[I[t + k]], b = W[I[t + ((k + 1) % 3)]];
+        if (a === b) continue;
+        const key = a < b ? a * 4294967296 + b : b * 4294967296 + a;
+        const r = E.get(key);
+        if (r) r.n++;
+        else E.set(key, { n: 1, t, k });
+      }
+    const open = [];
+    for (const r of E.values()) if (r.n === 1) open.push(r);
+    if (!open.length) break;
+    // the vertices on open edges, in a grid of the open edges' mean length
+    const V = new Set();
+    let L = 0;
+    for (const r of open) {
+      const a = I[r.t + r.k], b = I[r.t + ((r.k + 1) % 3)];
+      V.add(W[a]);
+      V.add(W[b]);
+      L += Math.hypot(P[a * 3] - P[b * 3], P[a * 3 + 1] - P[b * 3 + 1], P[a * 3 + 2] - P[b * 3 + 2]);
+    }
+    const cell = Math.max(eps * 10, L / open.length);
+    const G = new Map();
+    const ck = (x, y, z) => `${x},${y},${z}`;
+    for (const v of V) {
+      const k = ck(Math.floor(P[v * 3] / cell), Math.floor(P[v * 3 + 1] / cell), Math.floor(P[v * 3 + 2] / cell));
+      const q = G.get(k);
+      q ? q.push(v) : G.set(k, [v]);
+    }
+    // each open edge's vertices on it, by triangle and edge
+    const splits = new Map(); // t -> [[], [], []] (each edge's points: { v, s })
+    for (const r of open) {
+      const ia = I[r.t + r.k], ib = I[r.t + ((r.k + 1) % 3)];
+      const a = W[ia], b = W[ib], c3 = W[I[r.t + ((r.k + 2) % 3)]];
+      const ax = P[ia * 3], ay = P[ia * 3 + 1], az = P[ia * 3 + 2];
+      const dx = P[ib * 3] - ax, dy = P[ib * 3 + 1] - ay, dz = P[ib * 3 + 2] - az;
+      const l2 = dx * dx + dy * dy + dz * dz;
+      if (l2 < eps * eps) continue;
+      const lo = [Math.min(ax, ax + dx), Math.min(ay, ay + dy), Math.min(az, az + dz)].map((v) => Math.floor((v - eps) / cell));
+      const hi = [Math.max(ax, ax + dx), Math.max(ay, ay + dy), Math.max(az, az + dz)].map((v) => Math.floor((v + eps) / cell));
+      if ((hi[0] - lo[0] + 1) * (hi[1] - lo[1] + 1) * (hi[2] - lo[2] + 1) > 4096) continue;
+      const on = [];
+      for (let x = lo[0]; x <= hi[0]; x++)
+        for (let y = lo[1]; y <= hi[1]; y++)
+          for (let z = lo[2]; z <= hi[2]; z++)
+            for (const v of G.get(ck(x, y, z)) ?? []) {
+              if (v === a || v === b || v === c3) continue;
+              const px = P[v * 3] - ax, py = P[v * 3 + 1] - ay, pz = P[v * 3 + 2] - az;
+              const s = (px * dx + py * dy + pz * dz) / l2;
+              if (s <= 1e-9 || s >= 1 - 1e-9) continue;
+              const ex = px - s * dx, ey = py - s * dy, ez = pz - s * dz;
+              if (ex * ex + ey * ey + ez * ez <= snap * snap) on.push({ v, s });
+            }
+      if (!on.length) continue;
+      on.sort((p, q) => p.s - q.s);
+      if (!splits.has(r.t)) splits.set(r.t, [[], [], []]);
+      splits.get(r.t)[r.k] = on;
+    }
+    if (!splits.size) {
+      // nothing lies on them: the open edges' own ends within snap of each other made one (a rim cut from
+      // either side, its points a hair apart), else it is as closed as it gets
+      if (!snapOpen(m, W, V, snap)) break;
+      continue;
+    }
+    total += splits.size;
+    rebuildSplit(m, splits);
+  }
+  return total;
+}
+/** (closeSeams) The vertices of open edges (V, welded ids by W) within snap made one; → how many moved. */
+function snapOpen(m, W, V, snap) {
+  const ids = [...V];
+  const sub = new Float32Array(ids.length * 3);
+  ids.forEach((v, k) => sub.set(m.pos.subarray(v * 3, v * 3 + 3), k * 3));
+  const S = weldNear(sub, snap);
+  const to = new Map();
+  ids.forEach((v, k) => S[k] !== k && to.set(v, ids[S[k]]));
+  if (!to.size) return 0;
+  const idx = [], reg = [];
+  const I = m.idx;
+  for (let t = 0; t < I.length; t += 3) {
+    const q = [0, 1, 2].map((k) => {
+      const w = W[I[t + k]];
+      return to.has(w) ? to.get(w) : I[t + k];
+    });
+    if (W[q[0]] === W[q[1]] || W[q[1]] === W[q[2]] || W[q[0]] === W[q[2]]) continue;
+    idx.push(q[0], q[1], q[2]);
+    reg.push(m.reg[t / 3]);
+  }
+  m.idx = Uint32Array.from(idx);
+  m.reg = Uint8Array.from(reg);
+  return to.size;
+}
+/** (closeSeams) The triangles split at their edges' points. */
+function rebuildSplit(m, splits) {
+  const welded = !m.col && !m.uv;
+  const pos = Array.from(m.pos), col = m.col ? Array.from(m.col) : null, uv = m.uv ? Array.from(m.uv) : null;
+  const idx = [], reg = [];
+  const I = m.idx;
+  // a vertex at point v along a face's edge from i to j (at s): v itself where the mesh is welded
+  const along = (i, j, v, s) => {
+    if (welded) return v;
+    const n = pos.length / 3;
+    pos.push(m.pos[v * 3], m.pos[v * 3 + 1], m.pos[v * 3 + 2]);
+    if (col) for (let k = 0; k < 3; k++) col.push(m.col[i * 3 + k] + (m.col[j * 3 + k] - m.col[i * 3 + k]) * s);
+    if (uv) for (let k = 0; k < 2; k++) uv.push(m.uv[i * 2 + k] + (m.uv[j * 2 + k] - m.uv[i * 2 + k]) * s);
+    return n;
+  };
+  for (let t = 0; t < I.length; t += 3) {
+    const S = splits.get(t);
+    const r = m.reg[t / 3];
+    if (!S) {
+      idx.push(I[t], I[t + 1], I[t + 2]);
+      reg.push(r);
+      continue;
+    }
+    const c = [I[t], I[t + 1], I[t + 2]];
+    // the outline: each corner, then the points on the edge after it
+    const ring = [];
+    const cornerAt = [];
+    for (let k = 0; k < 3; k++) {
+      cornerAt.push(ring.length);
+      ring.push(c[k]);
+      for (const { v, s } of S[k]) ring.push(along(c[k], c[(k + 1) % 3], v, s));
+    }
+    const nSplit = S.filter((q) => q.length).length;
+    const tri = (p, q, s) => p !== q && q !== s && p !== s && (idx.push(p, q, s), reg.push(r));
+    if (nSplit === 1) {
+      // a fan from the corner across from the split edge
+      const k = S.findIndex((q) => q.length);
+      const far = cornerAt[(k + 2) % 3];
+      const n = ring.length;
+      for (let j = 1; j < n - 1; j++) tri(ring[far], ring[(far + j) % n], ring[(far + j + 1) % n]);
+    } else {
+      // a fan from its middle (a new vertex there)
+      const mid = pos.length / 3;
+      for (let k = 0; k < 3; k++) pos.push((m.pos[c[0] * 3 + k] + m.pos[c[1] * 3 + k] + m.pos[c[2] * 3 + k]) / 3);
+      if (col) for (let k = 0; k < 3; k++) col.push((m.col[c[0] * 3 + k] + m.col[c[1] * 3 + k] + m.col[c[2] * 3 + k]) / 3);
+      if (uv) for (let k = 0; k < 2; k++) uv.push((m.uv[c[0] * 2 + k] + m.uv[c[1] * 2 + k] + m.uv[c[2] * 2 + k]) / 3);
+      for (let j = 0; j < ring.length; j++) tri(mid, ring[j], ring[(j + 1) % ring.length]);
+    }
+  }
+  m.pos = Float32Array.from(pos);
+  if (col) m.col = Float32Array.from(col);
+  if (uv) m.uv = Float32Array.from(uv);
+  m.idx = Uint32Array.from(idx);
+  m.reg = Uint8Array.from(reg);
 }
 
 const EPS = 1e-5;
@@ -243,8 +454,8 @@ function polygons(m, regOffset = 0, keep = null) {
   return out;
 }
 
-/** Polygons back to a mesh (fans), welded by position. */
-function toMesh(polys, regions, withCol, withUv) {
+/** Polygons back to a mesh (fans), welded by position (within eps), its seams closed. */
+function toMesh(polys, regions, withCol, withUv, eps = 1e-6, snap = eps * 2) {
   const pos = [], col = [], uv = [], idx = [], reg = [];
   for (const p of polys) {
     const base = pos.length / 3;
@@ -259,7 +470,7 @@ function toMesh(polys, regions, withCol, withUv) {
   // (welded: one vertex a place, unless colours or uv differ there; then twins the sculpt moves as one)
   let map;
   if (!withCol && !withUv) {
-    const W = weldMap(P, 1e-6);
+    const W = weldNear(P, eps);
     const keep = new Int32Array(W.length).fill(-1);
     const np = [];
     map = new Int32Array(W.length);
@@ -279,9 +490,13 @@ function toMesh(polys, regions, withCol, withUv) {
       I.push(a, b, c);
       R.push(reg[t / 3]);
     }
-    return { pos: Float32Array.from(np), idx: Uint32Array.from(I), reg: Uint8Array.from(R), regions, col: null, uv: null, texture: null };
+    const M = { pos: Float32Array.from(np), idx: Uint32Array.from(I), reg: Uint8Array.from(R), regions, col: null, uv: null, texture: null };
+    closeSeams(M, { eps, snap });
+    return M;
   }
-  return { pos: P, idx: Uint32Array.from(idx), reg: Uint8Array.from(reg), regions, col: withCol ? Float32Array.from(col) : null, uv: withUv ? Float32Array.from(uv) : null, texture: null };
+  const M = { pos: P, idx: Uint32Array.from(idx), reg: Uint8Array.from(reg), regions, col: withCol ? Float32Array.from(col) : null, uv: withUv ? Float32Array.from(uv) : null, texture: null };
+  closeSeams(M, { eps, snap });
+  return M;
 }
 
 /**
@@ -301,11 +516,34 @@ export function booleanMesh(a, b, op = 'subtract', { onProgress = null, prefilte
   // (only the faces near the other's box into the BSP; the others kept or dropped by the operation)
   let na = null, nb = null;
   const out = [];
+  const Ba = meshBox(a), Bb = meshBox(b);
+  const ext = Math.max(Ba[3] - Ba[0], Ba[4] - Ba[1], Ba[5] - Ba[2], Bb[3] - Bb[0], Bb[4] - Bb[1], Bb[5] - Bb[2], 1e-3);
+  // (vertices this near are one: the BSP takes a point within EPS of a plane as on it, so a cut's rim made
+  // from either side can differ by that much)
+  const eps = 1e-7 + ext * 1e-6;
+  const snap = 2 * EPS + ext * 2e-6;
+  const withCol = !!(a.col || b.col), withUv = !!(a.uv || b.uv);
   if (prefilter) {
-    const Ba = meshBox(a), Bb = meshBox(b);
-    const g = 1e-4 + 1e-3 * Math.max(Ba[3] - Ba[0], Ba[4] - Ba[1], Ba[5] - Ba[2], Bb[3] - Bb[0], Bb[4] - Bb[1], Bb[5] - Bb[2]);
-    na = facesNear(a, Bb, g).near;
-    nb = facesNear(b2, Ba, g).near;
+    const g = 1e-4 + 1e-3 * ext;
+    const A0 = facesNear(a, Bb, g), B0 = facesNear(b2, Ba, g);
+    na = A0.near;
+    nb = B0.near;
+    // one's surface nowhere near the other's box: wholly inside the other or wholly outside it (a ray says)
+    if (!A0.count || !B0.count) {
+      const all = (m, flip = false) => {
+        const P = polygons(m);
+        if (flip) for (const p of P) p.flip();
+        return P;
+      };
+      const bInA = !A0.count && b.pos.length > 0 && insideMesh(a, [b.pos[0], b.pos[1], b.pos[2]]);
+      const aInB = !B0.count && a.pos.length > 0 && insideMesh(b, [a.pos[0], a.pos[1], a.pos[2]]);
+      let polys;
+      if (op === 'add') polys = bInA ? all(a) : aInB ? all(b2) : all(a).concat(all(b2));
+      else if (op === 'subtract') polys = bInA ? all(a).concat(all(b2, true)) : aInB ? [] : all(a);
+      else polys = bInA ? all(b2) : aInB ? all(a) : [];
+      onProgress?.(1, 'done');
+      return toMesh(polys, regions, withCol, withUv, eps, snap);
+    }
     const keepA = op !== 'intersect', keepB = op === 'add';
     if (keepA) out.push(...polygons(a, 0, na.map((v) => 1 - v)));
     if (keepB) out.push(...polygons(b2, 0, nb.map((v) => 1 - v)));
@@ -342,7 +580,7 @@ export function booleanMesh(a, b, op = 'subtract', { onProgress = null, prefilte
   }
   onProgress?.(0.85, 'welding');
   // (uv where either has them: an imported model's textures kept through a cut; the cutter's walls at 0, 0)
-  const R = toMesh(out.concat(A.all()), regions, !!(a.col || b.col), !!(a.uv || b.uv));
+  const R = toMesh(out.concat(A.all()), regions, withCol, withUv, eps, snap);
   onProgress?.(1, 'done');
   return R;
 }
