@@ -12,6 +12,7 @@ import { MAT } from '../src/sim/materials.js';
 import { QUALITY_LEVELS, QUALITY_PRESETS } from '../src/render/quality.js';
 import { carryCar, landCarried } from '../src/sim/areas.js';
 import { captureBody } from '../src/sim/carBody.js';
+import { vehicleCollider } from '../src/physics/vehicleCore.js';
 
 // PLAN3 GF (docs/plans/engine-plan.md ENG-13): the crossing between areas side by side made ahead or kept, so the frames
 // round it stay within about twice a frame; the areas past a gap built ahead however full the budget; a neighbour city's
@@ -316,4 +317,25 @@ test('a material drawn two ways waits for each way’s program: its current prog
   frame([inst, plain]);
   frame([inst, plain]);
   assert.equal(drawn.filter((q) => q === m).length, 2, 'both ways once both are in');
+});
+
+test('a car on the rigid-body core meets the area beside past an open edge, not a wall (physics/vehicleCore.js)', () => {
+  const here = new World({ size: [10, 6, 10], h: 1 });
+  const next = new World({ size: [10, 6, 10], h: 1 });
+  for (let x = 0; x < 10; x++) for (let z = 0; z < 10; z++) {
+    here.setVoxel(here.idx(x, 0, z), MAT.concrete);
+    next.setVoxel(next.idx(x, 0, z), MAT.concrete);
+  }
+  next.setVoxel(next.idx(3, 1, 5), MAT.concrete); // (a block in the way, 13 m along in here's frame)
+  const C = vehicleCollider(here);
+  // no area beside: the world's edge is a wall
+  assert.equal(C.solid(12, 2, 5), true);
+  // the next area 10 m on (+x), built: its road and its block, open above
+  here.beyond = (x, z) => (x >= 10 && z >= 0 && z < 10 ? { name: 'next', world: next, d: [10, 0, 0] } : null);
+  assert.equal(C.solid(12, 0, 5), true, 'its road');
+  assert.equal(C.solid(12, 1, 5), false, 'open over it');
+  assert.equal(C.solid(13, 1, 5), true, 'the block in its way');
+  // one not built yet: a wall still (the edge holds)
+  here.beyond = () => null;
+  assert.equal(C.solid(12, 1, 5), true);
 });
