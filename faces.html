@@ -128,10 +128,11 @@ inp.size = 50;
 inp.onkeydown = (ev) => ev.key === 'Enter' && lab.say(inp.value);
 bar.append(inp);
 if (qs.get('ui') === '0') bar.style.display = info.style.display = 'none';
-const clock = new THREE.Clock();
+const clock = new THREE.Timer(); // (THREE.Clock: deprecated in r183)
 let frames = 0;
 renderer.compileAsync(scene, camera).then(() => (lab.times.compiled = Math.round(performance.now() - lab.times.t0)));
 function tick() {
+  clock.update();
   const dt = Math.min(0.05, clock.getDelta());
   if (qs.get('still') !== '1' || frames < 3) for (const f of lab.figs) f.update(dt);
   applyManual();

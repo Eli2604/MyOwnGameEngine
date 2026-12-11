@@ -72,7 +72,7 @@ export function makeOperatorMaterial() {
 
 // a lens (id 7): the sky and the ground in it by its reflection, with Fresnel (the scene's own image-based light
 // adds to it where there is one; without, a glass was drawn as a black band)
-const LENS = `if(int(vId+.5)==7&&uClay<.5){vec3 vd=normalize(vViewPosition);vec3 rw=inverseTransformDirection(reflect(-vd,normal),viewMatrix);
+const LENS = `if(int(vId+.5)==7&&uClay<.5){vec3 vd=normalize(vViewPosition);vec3 rw=transformDirectionByInverseViewMatrix(reflect(-vd,normal),viewMatrix);
  float k=rw.y;vec3 env=k>0.?mix(vec3(.55,.6,.66),vec3(.22,.32,.5),sqrt(k)):mix(vec3(.2,.18,.15),vec3(.05,.045,.04),sqrt(-k));
  env+=vec3(.9)*smoothstep(.55,.7,k)*(1.-smoothstep(.85,.95,k))*.6;
  float fr=.04+.96*pow(1.-clamp(dot(normal,vd),0.,1.),5.);totalEmissiveRadiance+=env*(fr*.85+.07);}`;
@@ -157,7 +157,7 @@ ${SKIN_GARMENT_FRAG}
  if(uClay>.5){sc=lin(vec3(.74,.68,.62));sr=.65;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);}
  if(uClay>1.5){float k=float(id);sc=.5+.5*cos(6.28*(k*.13+vec3(0.,.33,.67)));sh=0.;sm=0.;sr=1.;}
 }`)
-   .replace('#include <color_fragment>','#include <color_fragment>\nsurf();if(int(vId+.5)==1){if(uTattoo>0.&&abs(vObj.x)>.16&&vObj.y>.82&&vObj.y<1.22){float tt=smoothstep(.55,.59,fbm(vObj*26.))+smoothstep(.93,.97,abs(sin(vObj.y*70.+fbm(vObj*8.)*5.)))*.7;sc=mix(sc,lin(vec3(.08,.11,.18)),clamp(tt,0.,1.)*.85);}'+TATTOO_ART+'}if(uSkM.y>.5)wxSurf(vObj,int(vId+.5),inverseTransformDirection(normalize(vNormal),viewMatrix).y);if(uMud.x+uMud.y+uMud.z>0.){float mn=fbm(vObj*18.)*.6+fbm(vObj*55.)*.4;float mf=uMud.x*smoothstep(.2,.06,vObj.y)+uMud.y*smoothstep(.7,.15,vObj.y)*.9+uMud.z*.7;mf=smoothstep(.35,.75,mf*(.55+.9*mn));vec3 mc=mix(lin(vec3(.5,.42,.31)),lin(vec3(.2,.15,.1)),uMud.w);sc=mix(sc,mc*(.85+.3*mn),mf);sr=mix(sr,mix(.95,.35,uMud.w),mf);}float aoD=vAO*vAO*(3.-2.*vAO);diffuseColor.rgb=sc*mix(1.,aoD,.45);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.04,.02),uHit*.5);')
+   .replace('#include <color_fragment>','#include <color_fragment>\nsurf();if(int(vId+.5)==1){if(uTattoo>0.&&abs(vObj.x)>.16&&vObj.y>.82&&vObj.y<1.22){float tt=smoothstep(.55,.59,fbm(vObj*26.))+smoothstep(.93,.97,abs(sin(vObj.y*70.+fbm(vObj*8.)*5.)))*.7;sc=mix(sc,lin(vec3(.08,.11,.18)),clamp(tt,0.,1.)*.85);}'+TATTOO_ART+'}if(uSkM.y>.5)wxSurf(vObj,int(vId+.5),transformDirectionByInverseViewMatrix(normalize(vNormal),viewMatrix).y);if(uMud.x+uMud.y+uMud.z>0.){float mn=fbm(vObj*18.)*.6+fbm(vObj*55.)*.4;float mf=uMud.x*smoothstep(.2,.06,vObj.y)+uMud.y*smoothstep(.7,.15,vObj.y)*.9+uMud.z*.7;mf=smoothstep(.35,.75,mf*(.55+.9*mn));vec3 mc=mix(lin(vec3(.5,.42,.31)),lin(vec3(.2,.15,.1)),uMud.w);sc=mix(sc,mc*(.85+.3*mn),mf);sr=mix(sr,mix(.95,.35,uMud.w),mf);}float aoD=vAO*vAO*(3.-2.*vAO);diffuseColor.rgb=sc*mix(1.,aoD,.45);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.04,.02),uHit*.5);')
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=sr;')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=sm;')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_SHEEN\nmaterial.sheenColor=sSheen;\n#endif')

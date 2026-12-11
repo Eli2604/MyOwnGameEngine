@@ -317,7 +317,8 @@ export class DragonRenderer {
       clearcoatRoughness: 0.28,
       iridescence: 0.6,
       iridescenceIOR: 1.4,
-      iridescenceThicknessRange: [160, 460],
+      iridescenceThicknessMinimum: 160,
+      iridescenceThicknessMaximum: 460,
     });
     // the body: as the skin, plus the throat glowing through the scales before it breathes fire
     const body = skin.clone();

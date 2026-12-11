@@ -439,7 +439,7 @@ metalnessFactor = 0.0;`)
   float cosIn = sqrt(1.0 - (1.0 - sy * sy) / 1.777);
   vec3 Tdown = fIn ? exp(-(fA + 0.5 * fS) * fD / max(0.5, cosIn)) : vec3(1.0);
   vec3 Vw = normalize(cameraPosition - vSeaP);
-  vec3 Nw = normalize(inverseTransformDirection(normal, viewMatrix));
+  vec3 Nw = normalize(transformDirectionByInverseViewMatrix(normal, viewMatrix));
   vec3 Rw = reflect(-Vw, Nw);
   // what a silver flank mirrors: the water round it, bright towards the surface (and the sun's
   // window in it), dark below; a sheen of colour over it by the angle

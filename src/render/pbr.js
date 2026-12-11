@@ -539,9 +539,11 @@ async function cachePut(entries) {
 function upload(renderer, rt, k, size, data) {
   const gl = renderer.getContext();
   renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(rt.texture).__webglTexture);
-  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  // (through three's state: since r184 it caches the pixel storage, and a raw call would leave its cache wrong for the next upload)
+  const ps = renderer.state.pixelStorei ? (n, v) => renderer.state.pixelStorei(n, v) : (n, v) => gl.pixelStorei(n, v);
+  ps(gl.UNPACK_FLIP_Y_WEBGL, false);
+  ps(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  ps(gl.UNPACK_ALIGNMENT, 4);
   gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k, size, size, 1, gl.RGBA, gl.UNSIGNED_BYTE, data);
   renderer.state.unbindTexture();
 }

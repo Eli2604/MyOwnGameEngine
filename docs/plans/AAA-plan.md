@@ -424,9 +424,10 @@ WebGPU/TSL renderer (which can also run on a WebGL2 backend, but **does not run 
 |---|---|---|
 | SSR node, TRAA node, CSMShadowNode, SMAA/SSAA nodes, ProgressiveLightMapGPU | r170 | WebGPU/TSL |
 | SSGI node, SSSNode (screen-space *contact* shadows, not skin) | r181 | WebGPU/TSL |
-| LightProbeGrid (L2 SH irradiance grid) | r184 (WebGL variant r186) | WebGPU; WebGL |
+| LightProbeGrid (L2 SH irradiance grid) | r184 (WebGL variant r186: `LightProbeGridWebGL`, read by the core shaders) | WebGPU; WebGL |
 | clustered lights | r185 | WebGPU/TSL |
-| LightMapper addon | r187 | to check |
+| LightMapper addon | r187 | WebGPU/TSL (imports `three/webgpu`) |
+| SunLight (two-cascade CSM sun, read by WebGLLights), soft PCF (hardware compare + Vogel disk, r182), improved indirect specular and PMREM (r181, r187) | r182–r187 | WebGL |
 | already in r169: KTX2Loader, MeshoptDecoder, CCDIKSolver, csm/CSM.js, GTAO, Water2 | | WebGL |
 
 So the plan has **two renderer steps**: **A1** bumps three from 0.169.0 to the current release on the WebGL path
@@ -498,7 +499,7 @@ before push). The look bench (A0) is re-shot at the end of each phase.
 | # | phase | size | depends on | what it delivers | main evidence it fixes |
 |---|---|---|---|---|---|
 | A0 | **The look bench and credits** | S | — | Fixed cameras for the teaser's shots, the Rig close-ups and three outdoor scenes, shot at every tier before and after each phase; a Poly Haven HDRI studio for the Rig (CC0); assets/CREDITS.md; a licence check in the fetch script | every screenshot |
-| A1 | **three r169 → current (WebGL path)** | L | A0 | The version bump, all 17 `onBeforeCompile` sites and the shader-patch chain re-verified, tests and every scene loaded | §2 |
+| A1 | **three r169 → current (WebGL path)** — **done** (PLAN3 FV, r187) | L | A0 | The version bump, all 17 `onBeforeCompile` sites and the shader-patch chain re-verified, tests and every scene loaded. Done: three 0.187.0; every shader-patch anchor checked by test/shaderAnchors.test.js (none lost); fixed the media pass's sun shadow (depth-texture shadow maps, r182), the point-light loop's guard, the pixel-storage cache (r184), the PMREM cube target on a scene change (r187), Lambert/Phong no longer lit twice by the sky (r187 gives them the scene environment) and the deprecations (Clock, SMAAPass size, iridescence range, inverseTransformDirection). Adopted by the upgrade itself: soft PCF, the better indirect specular and PMREM, multi-scatter compensation. Available on WebGL for later phases: LightProbeGridWebGL (A4), SunLight CSM (A12) | §2 |
 | A2 | **Temporal AA, velocity, upscaling** | M–L | A1 | Velocity MRT for every moving program, TAA with clipping and a reactive mask, RCAS sharpen, TAAU on medium/low | shimmer, the dithered hair |
 | A3 | **Garments: no clipping, real fabrics** | M | A0 | Skin-under-garment mask; Poly Haven/ambientCG fabrics in the library; seams and stitching; cloth sheen; boots in the Rig | teaser-p05, 04-groom-03 |
 | A4 | **Voxel irradiance probes (GI)** | L | A1 | Probe grid traced over the voxels in a worker, SH in a 3D texture, read by every material; specular occlusion | 07-team-at-the-house |

@@ -669,7 +669,7 @@ const FRAG_COLOUR = `{
   fRimK = vMore.x;
   // the barb's way (the anisotropic highlight's, render/furShade.js), along the rachis on it, a down's strand radial
   vFurTan = kind > 5.5 ? normalize(vFAx * a + vFAl * (s + 0.05)) : normalize(mix(normalize(sign(a + 1e-4) * vFAx + vFAl * 1.1 * (1.0 + 0.4 * an)), vFAl, shaft));
-  vFurUp = inverseTransformDirection(normalize(vNormal), viewMatrix).y;
+  vFurUp = transformDirectionByInverseViewMatrix(normalize(vNormal), viewMatrix).y;
   uFurWx = vec2(wet, clamp(uCoatWx.y, 0.0, 1.0));
   uFurKK = vec4(70.0, 0.06 + 0.12 * gloss + 0.12 * fIriK, 0.1, 0.3);
   furOut = 1.0 - 0.5 * shaft;

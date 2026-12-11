@@ -160,7 +160,8 @@ export class RendererSet {
       const t = now();
       if (e.setWorld) e.setWorld(w);
       else if (typeof e.r?.setWorld === 'function') e.r.setWorld(w);
-      else if (typeof e.r?.clear === 'function') e.r.clear();
+      // (a render target found on the view is only disposed: its clear(renderer) is not a renderer's; since r187 three's PMREM is a cube render target, which has one)
+      else if (typeof e.r?.clear === 'function' && !e.r.isRenderTarget) e.r.clear();
       const dt = now() - t;
       if (dt >= 1) ms[e.name] = Math.round(dt);
     }

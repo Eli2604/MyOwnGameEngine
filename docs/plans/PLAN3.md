@@ -8081,9 +8081,101 @@ events (script.marks: only the intro's player did); a film's script could not be
 
 The tool table: 62 → 90 tools (and the bridge's bridgeStatus).
 
+## FV. three.js r169 → r187 on the WebGL path (`threeUpgrade`; AAA plan A1, decision D1)
+
+**What**: three 0.169.0 → 0.187.0 (package.json, package-lock.json; the same dependency, no new one). The WebGL
+renderer is kept (WebGPU/TSL is A15). Every migration note r170–r187 (the wiki's Migration Guide) checked against the code.
+
+**Breaks found and fixed** (by the release that brought them):
+- r182 (shadow maps are depth textures compared in hardware; point lights' maps are cube depth maps): render/media.js
+  read the sun's map as packed RGBA (`unpackRGBAToDepth(texture2D(map.texture))`): the media pass's sun shadow now reads
+  `shadow.map.depthTexture` as a `sampler2DShadow`. render/lightLoops.js (the point lights' loop kept a loop) writes
+  the shadowed lights' `getPointShadow` under r187's own guard (`SHADOWMAP_TYPE_PCF || SHADOWMAP_TYPE_BASIC`).
+- r184 (three caches the pixel storage state): render/pbr.js's upload of a baked layer set `UNPACK_*` with raw
+  `gl.pixelStorei`, leaving three's cache wrong for the next texture upload: it goes through `renderer.state.pixelStorei`.
+- r187 (PMREM made with cube render targets): the view's environment target is a `WebGLCubeRenderTarget`, whose
+  `clear(renderer)` the renderer set (render/rendererSet.js) called with no renderer on a scene change, so no world was
+  built (`Cannot read properties of undefined (reading 'getRenderTarget')`): a render target is not cleared there now.
+- r187 (Lambert and Phong lit by `scene.environment`, as the standard materials are; r169 left them out): our Lambert
+  materials (the grass, the shore's marram and wrack, small props) are lit by the hemisphere light that stands for the
+  sky already, and with the sky's PMREM on top they were drawn near white (the dunes' driftwood and marram).
+  render/lightLoops.js `installNoLambertIBL` keeps the environment's diffuse light for the standard materials only
+  (also imported by render/stage.js, the Rig's and the editor's stage).
+- Deprecations (each a console warning): `THREE.Clock` → `THREE.Timer` (r183: camp/stage.js, rig/stage.js, faces.html);
+  `new SMAAPass(w, h)` → `new SMAAPass()` (r175); `iridescenceThicknessRange` → `iridescenceThicknessMinimum/Maximum`
+  (r187: render/dragon.js); GLSL `inverseTransformDirection` → `transformDirectionByInverseViewMatrix` (r185:
+  operator/shader.js, render/feathers.js, fishLook.js, furShade.js, stirrers.js).
+- Not hit: every addon we import is still there (OrbitControls, TransformControls, GLTF/FBX/OBJ/MTL/PLY/STL loaders,
+  EffectComposer and its passes, GTAO, SMAA, Reflector, ConvexGeometry, RoundedBox, BufferGeometryUtils); no WebGL1
+  paths, no removed encodings, no Sky addon, no RGBELoader, no `copyTextureToTexture3D`, no Multiply/Subtractive
+  blending, no `CubeUVReflectionMapping`/`ENVMAP_TYPE_CUBE_UV` in our shaders; `setViewport` only with no target bound.
+- A measuring change, not a cost: `renderer.info.render.calls` now counts the shadow pass's draws too (r187 resets
+  the counter before the shadow maps, r169 after them): the Rig's and the culling overlay's call counts read higher.
+  The draws themselves are the same (windowEntry, counted one by one on both: 248 a frame outside the shadow pass).
+
+**The shader patches**: test/shaderAnchors.test.js scans src/ for every fixed text a shader patch searches for (the
+first argument of replace/replaceAll/indexOf/includes/split in the files that patch shaders, a literal or a const
+naming one: 365 anchors in 60 files) and requires each to be found in the installed three's ShaderChunk/ShaderLib, or
+to be one of our own texts (listed, or written by our code in the same file). Run against r169 and r187 side by side,
+every anchor three had is found in the same chunks and programs on r187 (`distanceRGBA` is renamed `distance`, where
+`#include <common>` is still found): none lost. It also checks the point lights' loop is replaced and Lambert's
+environment light is off.
+
+**Adopted from r170–r187 (WebGL)**, by the upgrade itself: soft PCF shadows (r182: hardware-compared depth, a 5-tap
+Vogel disk turned per pixel, `shadow.radius` still its width), the better indirect specular of rough materials and the
+cube PMREM (r181, r187), multi-scattering energy compensation for direct light, cube depth maps for point lights;
+`Timer`. **On WebGL, not adopted** (not cheap, or another phase's): `LightProbeGridWebGL` (r186: an L2 SH probe grid
+the core shaders read; its bake is a cube capture per probe: A4), `SunLight` (r187 addon: a sun with two shadow
+cascades, read by WebGLLights; our sun, its fit and the patches that find the directional loop would move to it: A12),
+`compileAsync` (render/asyncCompile.js does its own). **WebGPU/TSL only**: the SSR, TRAA, SSGI and screen-space
+shadow nodes, clustered lights, the LightMapper (r187, imports `three/webgpu`), VXGI.
+
+**Look and frame** (headless Chrome, the laptop's integrated GPU, 1280×720, medium unless said; the scene's own
+starting camera, the sim stopped; frame = median ms of 150 frames; draws = draw calls a frame outside the shadow pass;
+light = the mean luminance's change; the frame times swing ±30 % with the other agents' load, so the side-by-side runs
+(r169 and r187 one after the other in the same browser, through a proxy serving the pre-upgrade src with r169) are the
+ones to read for speed):
+
+| shot | frame r169 → r187 | draws r169 → r187 | light |
+|---|---|---|---|
+| windowEntry | 27.3 → 27.1 | 249 → 249 | +1.8 % |
+| dunes | 31.7 → 20.5 | 66 → 67 | +3.9 % (the waves' line) |
+| armoury | 50.4 → 43.9 | 397 → 396 | −2.2 % |
+| cenote | 43.9 → 35.3 | 96 → 96 | −1.3 % |
+| oldWood | 35.0 → 34.8 | 92 → 91 | +6.3 % (a dark wood: +2 levels; the rain's streaks) |
+| aviary | 33.0 → 26.3 | 92 → 92 | +2.8 % |
+| rescueTeam | 61.3 → 44.1 | 165 → 168 | +1.4 % |
+| portCity | 56.2 → 45.4 | 203 → 203 | +2.5 % |
+| campNight (night, point-light shadows) | 101.8 → 99.9 | 1229 → 1228 | −0.7 % |
+| the Rig (side by side; alone 11.0 → 6.6) | 12.9 → 15.8 | | +1.0 % |
+| the editor, windowEntry (side by side) | 13.9 → 16.0 | 151 → 151 | |
+| windowEntry, high (side by side) | 71.3 → 67.5 | 255 → 253 | +2.0 % |
+| cenote, high (side by side) | 72.2 → 72.1 | 101 → 112 | +0.8 % |
+
+No shift from a changed default is left: the one found (Lambert's environment light) is undone; what remains is
+±2–4 % either way by scene (the better indirect specular of rough materials and the multi-scatter term, a little
+brighter on rough ground in low sun) plus the sim's own changes between loads (waves, rain, mist, people). Shader
+programs per scene are more (windowEntry high 60 → 85): r187's depth and distance programs and its lights' variants.
+
+**Tests**: test/shaderAnchors.test.js (new, 3); every render/material/shader test file and as many more as time
+allowed, one file at a time: 79 files, all passing but two failures that are the same on r169 (seaDrawn: 2 of 4, the
+moored launch's drawn sea; village: 1 of 7, the dung prop's bounds).
+
+**Browser** (headless Chrome, medium and high): windowEntry, dunes, armoury, cenote, oldWood, aviary, rescueTeam,
+portCity, campNight, windowEntry and cenote on high, the Rig (`rig.html`) and the editor (`?scenario=windowEntry&mode=edit`)
+load with no page errors and no shader compile errors (world built, `sceneReady()` ready). The D3D compiler's
+"potentially uninitialized variable" warnings in our functions (pbrSampleD, pbrMain, crowdSwing, oDepth, wxRegion) are
+as on r169; three's FXAA shader now adds one; r169's "Sample Bias" warning is gone.
+
+**Left**: the D3D compiler's warnings above (our functions' early returns: a later tidy); the probe grid (A4) and the
+two-cascade SunLight (A12) on WebGL; the extra shader programs' compile time at load.
+
+**At merge**: package.json and package-lock.json changed (three 0.187.0, `--save-exact`): run `npm install` in the main
+repo once.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`), FH (body design: `bodyDesign`), FI (culling, second pass: `culling2`), FK (feathers: `feathers`), FL (water with weight and force: `waterForce`), FO (the round-5 look problems: `backlogLook`), FP (the backlog verified: `backlogVerify`), FQ (feathers like the fur: `featherFur`), FR (the MCP test drive and teaser: `mcpShowcase`), FS (seamless areas: `seamless`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.), FG (sails on the line solver: `sails`), FJ (trees in detail: `treeDetail`), FM (the MCP assistant: `mcpAssistant`), FN (annotations: `annotations`), FU (seamless areas finished: `seamless2`), FT (the missing MCP tools and script CRUD: `mcpTools`)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`); then the requests of 2026-11-27, a branch or more each: CJ (the top bar: `editorUx`), CK (the Rig around named agents: `rigAgents`), CL (editing any animation: `animEdit2`, `animEdit3`), CM (sculpting: `sculptBody`, `sculptSkin`, `sculptLook`, then `sculptFur`), CN (the terrain take-over: `terrainTake`), CO (gravity and time zones: `zones`, `zonesFix`), CP (the winter look: `winterRoad`, `winterLook`), CQ (riders and bikes: `riders`, `bikeLook`, `kitFix`), CR (the office look and the film light: `officeLook`, `filmLight`), CS (Groups: `groups`), CT (Objects: `objects`), CU (the night sky: `nightSky`), CV (weapons as things, attachments, the sniper, the view, the follow cam: `weapons`); then the requests of 2026-11-30: CW (the Terrain editor, more: `terrainEditor2`, part 1 of 3), CX (water on the land and the sea by its floor: `terrainWater`, part 2 of 3), CY (vibration and pressure waves: `terrainShake`, part 3 of 3); then the requests of 2026-12-01: CZ (nature's forces: `natureForces`), DA (rigged vehicles and doors, getting in and out by a clip, a clip's soundtrack: `rigVehicles`), DB (sculpted faces: `sculptFaces`), DD (moving through water and blood in it: `waterFx`), DC (forces, damage and destruction: `destruction`), DE (clouds, the wind on the map, bamboo: `weatherLook`), DF (spells, bodies, senses: `bodyCombat`), DG (crews, groups, ship damage: `crewsShips`), DH (scene files: `sceneFiles`), DJ (scene looks: `sceneLook`), DI (open points: `openFixes`), DK (skyValley: `skyValley`), DL (water and sand: `waterSand`), DN (help: `helpPages`), DM (glass and hail: `glassHail`), DP (climbing: `climbTech`), DO (films: `filmScript`), DQ (anatomy: `anatomy`), DR (climbing gym: `climbGym`), DS (leftovers: `leftovers`), DT (ground and dust: `groundDust`), DU (water: `oneWater`), DV (vehicles: `oneVehicles`), DW (spell hall: `spellHall`), DX (bodies and sound: `bodiesSound`), DY (spell fixes: `spellFix`), DZ (sim core: `simCore`), EA (render core: `renderCore`), EB (fire and particles: `fireFx`), EC (lookups: `lookups`), ED (people drawn: `peopleDrawn`), EF (blasts and rays: `blastRays`), EE (navigation: `pathfinding`), EH (small merges: `smallMerges`), EG (ropes and cloth: `ropes`), EJ (editor stages: `editorStages`), EI (materials: `materials`), EK (flung bodies: `flungBody`), EL (film looks: `filmLooks`), EM (formations: `formations`), EN (voices: `voices`), EO (diver bubbles: `diverBubbles`), EP (example projects: `examples`), EQ (mirrors and reflections: `mirrors`), ER (pass-through spell: `passThrough`), ES (close combat: `closeCombat`), ET (figure looks: `figureLooks`), EU (tyres: `tyres`), EV (agent kit: `agentKit`), EW (settling dust: `dustLayer`), EY (culling: `culling`), EX (cloth cut and torn: `clothCut`), EZ (cenote: `cenote`), FA (the dragon breaks walls: `dragonWalls`), FB (martial arts and wall moves: `moves`), FC (insects: `insects`), FD (one collision rule: `collisions`), FF (soft bodies: `softBodies`), FE (animal moods and seasons: `animalLife`), FH (body design: `bodyDesign`), FI (culling, second pass: `culling2`), FK (feathers: `feathers`), FL (water with weight and force: `waterForce`), FO (the round-5 look problems: `backlogLook`), FP (the backlog verified: `backlogVerify`), FQ (feathers like the fur: `featherFur`), FR (the MCP test drive and teaser: `mcpShowcase`), FS (seamless areas: `seamless`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.), FG (sails on the line solver: `sails`), FJ (trees in detail: `treeDetail`), FM (the MCP assistant: `mcpAssistant`), FN (annotations: `annotations`), FU (seamless areas finished: `seamless2`), FT (the missing MCP tools and script CRUD: `mcpTools`), FV (three.js r187: `threeUpgrade`)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
