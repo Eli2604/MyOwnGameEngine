@@ -14,7 +14,8 @@ The library's edits (the agents, the groups) stay in the browser's library, so a
 scene is kept between sessions by `exportScene` (the `save` stage) and opened again by `loadScene` (`load`).
 
 The scene it made is the example `rescueTeam` (src/scenes/rescueTeam.js; File › Open › Examples; the showcase's
-card); the teaser is public/media/rescue-team-teaser.webm.
+card). The first teaser (58.7 s, PLAN3 FR) was taken out of the repo on 2026-12-11; the new one is planned below
+("The teaser, to be made") and is made later.
 
 ## The stages and their MCP calls
 
@@ -52,9 +53,8 @@ Every call is `tools/call` with the tool's name and arguments; an edit with `app
    · `setMode` play · `wait` { ready } · `listPeople` · `setCamera` · `screenshot` · `exportScene`.
 8. **The work** — `listPeople` · `groundAt` { the door, the hall, the yard… } · `editFilmScript` { replace: three
    beats } · `addShot` ×4 · `getFilmScript`; then `playMovie` · `wait` · `screenshot` (stills of it).
-9. **The teaser** — `record` { start: 1280 × 720, 30 fps, 3.5 Mb/s } · titles (`record` { title }) · `setCamera` and
-   `wait` { orbit, dolly } on the land and the house · cuts (`record` { pause } … { resume }) to `showAgent` for each
-   step of her body · the team · `playMovie` · `record` { stop } · `getRecording` in pieces → the .webm.
+9. **The teaser** — see "The teaser, to be made" below: recorded with `record` / `getRecording` (WebCodecs, VP8, on
+   the movie's own clock), cut from the stages above as they are run.
 
 ## The film's script (the place's movie)
 
@@ -73,17 +73,63 @@ Look: Warm grade, grain 0.12, vignette 0.35 (each shot's camera: depth of field 
 | Cam 3 · the hall | inside, by the door | 28 mm, handheld 0.15, a dissolve in | 9–18 s |
 | Cam 4 · out | the yard, the house behind | 40 mm, truck −2 m | 18–30 s |
 
-## The teaser's shot list
+## The teaser, to be made
 
-| # | s | Shot | Title |
+**The idea** (the user, 2026-12-11): the whole build-up at a quick pace, like a LEGO build or a construction
+time-lapse — from the plan to the finished model. Every step is seen happening in the editor (its panels, the brush,
+the selection, the gizmo), but fast: each step a second or two, sped up where it repeats, cut on the beat. Then the
+best of what the engine can already do, from showcases chosen later.
+
+**Style**
+- The look of a build film: it opens on a blueprint (the film look `blueprint` of PLAN3 EL: ink lines on blue paper)
+  and each part "materialises" out of its plan into its finished look — the blueprint wiping to the real render, the
+  way an instruction booklet's step becomes the brick.
+- The editor in view for the build acts (its UI showing, the cursor and its tool visible); full frame and in-game
+  for the finale.
+- Time-lapse: repeated strokes and placements at 4–16× (speed ramps, PLAN3 EL), the camera turning slowly round the
+  piece as it grows (a turntable for the agent, a crane round the land), a hard cut or a quick wipe between steps.
+- Step titles small in a corner, like a booklet's step numbers ("1 · the shapes", "2 · the skeleton", …), the act's
+  title large and short.
+- About 60–90 s in all; 1280 × 720 at 30 fps (1920 × 1080 when the machine allows); music and the build's own sounds
+  (clicks, the brush, the bricks of the walls landing) to be decided.
+
+**Act 1 — one agent, from a shape to a person** (about 25 s; on the Rig's stage, a turntable)
+| Step | s | What is seen | MCP calls |
 |---|---|---|---|
-| 1 | 4 | The land from high in the south-east, orbiting in | Built through MCP |
-| 2 | 3.5 | On, lower | The land |
-| 3 | 3.5 | The house from the track | The house |
-| 4–10 | 7 × 2.4 | Lena on the Rig's stage, orbiting: simple shapes · skeleton · muscle · skin and the brush · face and hair · garments · kit | each step's tools |
-| 11 | 4.2 | Tom, Ines, Ravi, upper | Her team |
-| 12 | 22 | The place's movie: the search, first aid, out of the house | At work |
-| 13 | 3.6 | The last frame | Search and rescue at the farmhouse |
+| 0 | 2 | The blueprint of a human: front and side outlines, the proportions marked | `showAgent` { view: blueprint } *(to build)* |
+| 1 | 2 | A single simple shape (a capsule) | `designBody` { reset } · `showAgent` { shapes, one } *(to build: from one shape)* |
+| 2 | 2 | The shapes multiplying onto the bones: a mannequin | `showAgent` { shapes } |
+| 3 | 2 | The skeleton: the bones lengthen and settle to her proportions | `designBody` { bones } · `showAgent` { skeleton } |
+| 4 | 3 | Muscle, group by group, growing on the bones | `designBody` { muscle } · `showAgent` { muscle } |
+| 5 | 2 | Fat and posture | `designBody` { fat, posture } |
+| 6 | 3 | Skin, sculpted with the brush (the strokes sped up), the details | `sculptBody` · `designBody` { skin } |
+| 7 | 3 | The face sculpted and the eyes, the hair groomed strand by strand | face brushes · groom brushes (PLAN3 FT) |
+| 8 | 3 | The garments cut on her: panels, seams, draped | `dressAgent` · garment panel tools (PLAN3 FT) |
+| 9 | 2 | Kit, skills | `setAgentKit` · `setAgentSkills` |
+| 10 | 2 | She comes alive: rigged, a step, a look round | `showAgent` { clip } |
+
+**Act 2 — the team and its world, step by step in the editor** (about 30 s)
+| Step | s | What is seen | MCP calls |
+|---|---|---|---|
+| 11 | 3 | Her team built the same way at 16× (three people side by side growing together), the dog | `newAgent` · `designBody` { random } · `setAgentLooks` · dog |
+| 12 | 2 | The group made: they line up | `makeGroup` |
+| 13 | 2 | A blank scene: a flat plane on blueprint paper | `newScene` |
+| 14 | 4 | The terrain shaped stroke by stroke: the hill rising, the valley, the pond dug | `paintTerrain` (strokes) |
+| 15 | 3 | The ground painted, the forest planted patch by patch | `paintTerrain` { paint } · `placeForest` |
+| 16 | 5 | The house built like a model: its plan drawn on the ground, the walls rising course by course, the roof, the windows, the furniture placed | `placeObject` { furnishedHouse } with a build animation *(to build: an object's construction played in order)* |
+| 17 | 3 | Light and weather set: the sun swinging to evening | `setTime` · `setWeather` |
+| 18 | 4 | The team placed and walking in | `placeGroup` · `play` |
+| 19 | 4 | A few seconds of them at work (the search, the dog) | `playMovie` |
+
+**Act 3 — what the engine can do** (about 20 s; full frame, in-game)
+Highlights from existing showcases, chosen later by the user: the best photoreal and spectacular shots (for example
+the sea and the storm, fire, the city, the dragon, water works, the cenote's light, the battle formations), each
+2–3 s, ending on the title.
+
+**To build before it can be made** (filed in docs/TODO.md): a blueprint view of an agent and of an object; starting
+an agent from one shape; an object's construction played in order (a house's plan → walls by courses → roof →
+fittings; usable for any building); recording the editor's UI with the view (today `record` takes the canvas only);
+the time-lapse speed per shot in the recording; and the showcase highlights picked by the user.
 
 ## What the screenshots show
 

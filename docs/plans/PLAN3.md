@@ -7835,7 +7835,7 @@ orbited or dollied), getRecording.
   him): the client makes her from the civilian.
 
 **Made**: the scene `rescueTeam` (src/scenes/rescueTeam.js, the example and its showcase card: 75 cards); the teaser
-public/media/rescue-team-teaser.webm (58.7 s, 1280 × 720, 30 fps, VP8 at 3.5 Mb/s, 21.9 MB, 1761 frames, on the movie's
+(taken out of the repo 2026-12-11; the new teaser is planned in docs/showcase/rescue-team-script.md) public/media/rescue-team-teaser.webm (58.7 s, 1280 × 720, 30 fps, VP8 at 3.5 Mb/s, 21.9 MB, 1761 frames, on the movie's
 clock: the Rig's shots drawn at about the real rate, the world's at about 4 frames a second in headless Chrome, a smooth
 30 fps either way). The tool table: 39 → 62 tools (and the bridge's bridgeStatus).
 
