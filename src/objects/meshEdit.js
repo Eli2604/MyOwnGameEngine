@@ -235,7 +235,7 @@ export const bevelFaces = (m, faces, k = 0.8, d = 0.03) => inset(m, faces, k, d)
  * Every face across the plane through p (normal n) cut along it: a loop of new vertices where it
  * crosses each edge (one a place: the neighbours share it), each face cut in a triangle and a quad.
  */
-export function loopCut(m, p, n) {
+export function loopCut(m, p, n, keep = null) {
   const N = norm(n);
   const B = builder(m);
   const I = m.idx;
@@ -258,6 +258,11 @@ export function loopCut(m, p, n) {
     const c = [I[t * 3], I[t * 3 + 1], I[t * 3 + 2]];
     const s = c.map(side);
     const r = m.reg[t];
+    // (only the faces keep(t) takes: a knife's, a bevel's strip; the T-junctions left are closed after)
+    if (keep && !keep(t)) {
+      B.tri(c[0], c[1], c[2], r);
+      continue;
+    }
     // the corner alone on its side (the others on the other, or on the plane: no cut)
     let lone = -1;
     for (let k = 0; k < 3; k++) {
@@ -422,11 +427,41 @@ function neighbours(m, W) {
  * The loop through edge a–b (two places): on from b by the neighbour straightest ahead (within 40°),
  * both ways, until it closes or turns too much. → the edges' keys (and the places, `places`).
  */
-export function edgeLoop(m, a, b, { maxTurn = 40 } = {}) {
+export function edgeLoop(m, a, b, { maxTurn = 40, across = true } = {}) {
   const W = weldMap(m.pos);
   const nb = neighbours(m, W);
   const cosMax = Math.cos((maxTurn * Math.PI) / 180);
   const P = (v) => V3(m, v);
+  // (across a sharp corner, PLAN3 GE: the faces' normals by edge, to find the crease and step over it square to it)
+  const fN = new Map();
+  if (across)
+    for (let t = 0; t < m.idx.length / 3; t++) {
+      const v = [0, 1, 2].map((k) => m.idx[t * 3 + k]);
+      const n = norm(cross(sub(P(v[1]), P(v[0])), sub(P(v[2]), P(v[0]))));
+      for (let k = 0; k < 3; k++) {
+        const key = edgeKey(W[v[k]], W[v[(k + 1) % 3]]);
+        (fN.get(key) ?? fN.set(key, []).get(key)).push(n);
+      }
+    }
+  const sharpEdge = (x, y) => {
+    const L = fN.get(edgeKey(x, y));
+    return L?.length === 2 && L[0][0] * L[1][0] + L[0][1] * L[1][1] + L[0][2] * L[1][2] < cosMax;
+  };
+  /** Stuck at q (a corner sharper than maxTurn): the way on over the crease, square to it; -1: none. */
+  const over = (p, q, dir, seen) => {
+    const crease = [...(nb.get(q) ?? [])].filter((r) => sharpEdge(q, r));
+    if (!crease.length || sharpEdge(p, q)) return -1;
+    const c = norm(sub(P(crease[0]), P(q)));
+    let best = -1, bs = 0.35;
+    for (const r of nb.get(q) ?? []) {
+      if (r === p || seen.has(r) || crease.includes(r)) continue;
+      const d = norm(sub(P(r), P(q)));
+      if (d[0] * dir[0] + d[1] * dir[1] + d[2] * dir[2] < -0.2) continue;
+      const s = Math.abs(d[0] * c[0] + d[1] * c[1] + d[2] * c[2]);
+      if (s < bs) (bs = s), (best = r);
+    }
+    return best;
+  };
   const walk = (from, to) => {
     const out = [];
     let p = from, q = to;
@@ -440,6 +475,7 @@ export function edgeLoop(m, a, b, { maxTurn = 40 } = {}) {
         const c = d[0] * dir[0] + d[1] * dir[1] + d[2] * dir[2];
         if (c > bd) (bd = c), (best = r);
       }
+      if (best < 0 && across) best = over(p, q, dir, seen);
       if (best < 0) break;
       out.push(edgeKey(q, best));
       if (seen.has(best)) break;
@@ -453,6 +489,212 @@ export function edgeLoop(m, a, b, { maxTurn = 40 } = {}) {
   const placesOn = new Set();
   for (const e of edges) for (const v of e.split(',').map(Number)) placesOn.add(v);
   return { edges, places: placesOn };
+}
+/* ---------------- PLAN3 GE: edge bevels, the knife, a bridge ---------------- */
+/** The sharp edges (turning more than sharp degrees) among some faces: [{ a, b (places), n1, n2, u1, u2 }]. */
+function sharpEdges(m, faces, sharp, W) {
+  const byEdge = new Map();
+  const I = m.idx;
+  for (let t = 0; t < I.length / 3; t++) {
+    for (let k = 0; k < 3; k++) {
+      const a = W[I[t * 3 + k]], b = W[I[t * 3 + ((k + 1) % 3)]];
+      if (a === b) continue;
+      const key = edgeKey(a, b);
+      (byEdge.get(key) ?? byEdge.set(key, []).get(key)).push(t);
+    }
+  }
+  const cs = Math.cos((sharp * Math.PI) / 180);
+  const out = [];
+  for (const [key, F] of byEdge) {
+    if (F.length !== 2 || (faces && faces.size && !(faces.has(F[0]) && faces.has(F[1])))) continue;
+    const n1 = faceNormal(m, F[0]), n2 = faceNormal(m, F[1]);
+    if (n1[0] * n2[0] + n1[1] * n2[1] + n1[2] * n2[2] > cs) continue;
+    const [a, b] = key.split(',').map(Number);
+    const e = norm(sub(V3(m, b), V3(m, a)));
+    // (into each face from the edge, square to it, in its plane)
+    const into = (n, t) => {
+      let u = norm(cross(n, e));
+      const c = centroid(m, t);
+      const A = V3(m, a);
+      if ((c[0] - A[0]) * u[0] + (c[1] - A[1]) * u[1] + (c[2] - A[2]) * u[2] < 0) u = u.map((x) => -x);
+      return u;
+    };
+    out.push({ a, b, n1, n2, u1: into(n1, F[0]), u2: into(n2, F[1]) });
+  }
+  return out;
+}
+const segDist = (p, A, B) => {
+  const d = sub(B, A);
+  const l = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1e-12;
+  const t = Math.max(0, Math.min(1, ((p[0] - A[0]) * d[0] + (p[1] - A[1]) * d[1] + (p[2] - A[2]) * d[2]) / l));
+  return Math.hypot(p[0] - A[0] - d[0] * t, p[1] - A[1] - d[1] * t, p[2] - A[2] - d[2] * t);
+};
+const centroid = (m, t) => [0, 1, 2].map((k) => (m.pos[m.idx[t * 3] * 3 + k] + m.pos[m.idx[t * 3 + 1] * 3 + k] + m.pos[m.idx[t * 3 + 2] * 3 + k]) / 3);
+const longest = (m, t) => Math.max(...[0, 1, 2].map((k) => Math.hypot(...sub(V3(m, m.idx[t * 3 + k]), V3(m, m.idx[t * 3 + ((k + 1) % 3)])))));
+/** Open edges closed where a vertex of the other side lies on them (a local cut's T-junctions). */
+function closeT(m) {
+  for (let pass = 0; pass < 6; pass++) {
+    const W = weldMap(m.pos);
+    const I = m.idx;
+    const cnt = new Map();
+    for (let t = 0; t < I.length / 3; t++)
+      for (let k = 0; k < 3; k++) {
+        const key = edgeKey(W[I[t * 3 + k]], W[I[t * 3 + ((k + 1) % 3)]]);
+        cnt.set(key, (cnt.get(key) ?? 0) + 1);
+      }
+    const openV = new Set();
+    for (const [key, c] of cnt) if (c === 1) key.split(',').forEach((v) => openV.add(+v));
+    if (!openV.size) return m;
+    const B = builder(m);
+    let split = 0;
+    for (let t = 0; t < I.length / 3; t++) {
+      const c = [I[t * 3], I[t * 3 + 1], I[t * 3 + 2]];
+      let done = false;
+      for (let k = 0; k < 3 && !done; k++) {
+        const a = c[k], b = c[(k + 1) % 3], q = c[(k + 2) % 3];
+        if (cnt.get(edgeKey(W[a], W[b])) !== 1) continue;
+        const A = V3(m, a), Bp = V3(m, b);
+        const L = Math.hypot(...sub(Bp, A));
+        // (the nearest to a's end first: a run of them split one per pass)
+        let best = -1, bs = 2;
+        for (const v of openV) {
+          if (v === W[a] || v === W[b]) continue;
+          const P = V3(m, v);
+          const s = ((P[0] - A[0]) * (Bp[0] - A[0]) + (P[1] - A[1]) * (Bp[1] - A[1]) + (P[2] - A[2]) * (Bp[2] - A[2])) / (L * L);
+          if (s <= 1e-4 || s >= 1 - 1e-4 || segDist(P, A, Bp) > L * 1e-4 + 1e-7) continue;
+          if (s < bs) (bs = s), (best = v);
+        }
+        if (best < 0) continue;
+        const nv = B.vert(V3(m, best), [[a, 1 - bs], [b, bs]]);
+        B.tri(a, nv, q, m.reg[t]);
+        B.tri(nv, b, q, m.reg[t]);
+        split++;
+        done = true;
+      }
+      if (!done) B.tri(c[0], c[1], c[2], m.reg[t]);
+    }
+    m = B.done();
+    if (!split) return m;
+  }
+  return m;
+}
+/**
+ * The sharp edges (turning more than `sharp` degrees) among the faces given (or all) bevelled: a flat chamfer d
+ * wide each side (each face cut d from the edge, the edge's vertices moved onto the chamfer's plane; where three
+ * meet, a small corner). → a new mesh (bevelled: how many edges).
+ */
+export function bevelEdges(m, faces = null, d = 0.03, { sharp = 30, moveIt = true } = {}) {
+  let W = weldMap(m.pos);
+  const E = sharpEdges(m, faces, sharp, W);
+  if (!E.length) return Object.assign(cloneMesh(m), { bevelled: 0 });
+  const ends = E.map((e) => [V3(m, e.a), V3(m, e.b)]);
+  // each side's cut: grouped by plane (one cut for a straight run of edges), only near the run
+  const cuts = new Map();
+  E.forEach((e, i) => {
+    for (const [n, u] of [[e.n1, e.u1], [e.n2, e.u2]]) {
+      const p = ends[i][0].map((x, k) => x + u[k] * d);
+      const key = [...u, ...n].map((x) => x.toFixed(3)).join(',') + '|' + (p[0] * u[0] + p[1] * u[1] + p[2] * u[2]).toFixed(4);
+      (cuts.get(key) ?? cuts.set(key, { p, u, n, segs: [] }).get(key)).segs.push(ends[i]);
+    }
+  });
+  let R = m;
+  for (const C of cuts.values()) {
+    const M = R;
+    R = loopCut(M, C.p, C.u, (t) => {
+      const fn = faceNormal(M, t);
+      if (fn[0] * C.n[0] + fn[1] * C.n[1] + fn[2] * C.n[2] < 0.95) return false;
+      // (the whole of its plane: a cut that stops makes T-junctions where the next face is not cut)
+      return true;
+    });
+  }
+  delete R.cuts;
+  R = closeT(R);
+  if (!moveIt) return R;
+  // each vertex near an edge clamped to the edge's chamfer plane (convex: not beyond it; concave: not short of it),
+  // a few passes (where three edges meet, the corner where their planes cross); the cuts at d are where the
+  // planes meet the faces, so the faces between are the chamfer, flat
+  W = weldMap(R.pos);
+  const planes = E.map((e, i) => {
+    const nc = norm([e.n1[0] + e.n2[0], e.n1[1] + e.n2[1], e.n1[2] + e.n2[2]]);
+    const A = ends[i][0];
+    const q = [A[0] + e.u1[0] * d, A[1] + e.u1[1] * d, A[2] + e.u1[2] * d];
+    // (convex: the edge stands out of the plane, on the side its normal faces)
+    const convex = (A[0] - q[0]) * nc[0] + (A[1] - q[1]) * nc[1] + (A[2] - q[2]) * nc[2] > 0;
+    return { nc, q, convex, A, B: ends[i][1] };
+  });
+  for (let v = 0; v < W.length; v++) {
+    if (W[v] !== v) continue;
+    const p = V3(R, v);
+    const near = planes.filter((P) => segDist(p, P.A, P.B) < d * 1.5);
+    if (!near.length) continue;
+    for (let pass = 0; pass < 8; pass++) {
+      let moved = false;
+      for (const P of near) {
+        const h = (p[0] - P.q[0]) * P.nc[0] + (p[1] - P.q[1]) * P.nc[1] + (p[2] - P.q[2]) * P.nc[2];
+        if (P.convex ? h <= 1e-9 : h >= -1e-9) continue;
+        for (let k = 0; k < 3; k++) p[k] -= P.nc[k] * h;
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    for (let i = 0; i < W.length; i++) if (W[i] === v) R.pos.set(p, i * 3);
+  }
+  return Object.assign(R, { bevelled: E.length });
+}
+/**
+ * The knife: the faces seen along `view` between `from` and `to` (points on its surface) cut along the line
+ * between them (the plane through it and the view). → a new mesh (cuts: faces cut).
+ */
+export function knifeCut(m, from, to, view = [0, 0, -1]) {
+  const dir = sub(to, from);
+  const len = Math.hypot(...dir) || 1;
+  const e = dir.map((x) => x / len);
+  const n = norm(cross(dir, view));
+  const V = norm(view);
+  const R = loopCut(m, from, n, (t) => {
+    const fn = faceNormal(m, t);
+    if (fn[0] * V[0] + fn[1] * V[1] + fn[2] * V[2] > -0.2) return false;
+    const c = centroid(m, t);
+    const s = (c[0] - from[0]) * e[0] + (c[1] - from[1]) * e[1] + (c[2] - from[2]) * e[2];
+    const size = longest(m, t);
+    return s > -size * 0.5 && s < len + size * 0.5;
+  });
+  const cuts = R.cuts;
+  delete R.cuts;
+  return Object.assign(closeT(R), { cuts });
+}
+/** Two open rims (the ones with these places, or the first two) joined by a band of faces. → a new mesh. */
+export function bridgeLoops(m, placeA = null, placeB = null) {
+  const L = openRims(m);
+  if (L.length < 2) throw new Error(`Bridge: two open rims are needed (it has ${L.length}; Delete faces to open them).`);
+  const pick = (p, not) => (p != null ? L.find((l) => l !== not && l.places.includes(p)) : null) ?? L.find((l) => l !== not);
+  const A = pick(placeA, null), B0 = pick(placeB, A);
+  const P = (v) => V3(m, v);
+  // (openRims runs each rim as a fill's face would; the band runs one rim that way and the other against it)
+  const B = [...B0.verts].reverse();
+  const nA = A.verts.length, nB = B.length;
+  let j0 = 0, bd = Infinity;
+  for (let j = 0; j < nB; j++) {
+    const dd = Math.hypot(...sub(P(A.verts[0]), P(B[j])));
+    if (dd < bd) (bd = dd), (j0 = j);
+  }
+  const Bv = B.slice(j0).concat(B.slice(0, j0));
+  const R = builder(m);
+  for (let t = 0; t < m.idx.length / 3; t++) R.tri(m.idx[t * 3], m.idx[t * 3 + 1], m.idx[t * 3 + 2], m.reg[t]);
+  let i = 0, j = 0;
+  const r = A.region;
+  while (i < nA || j < nB) {
+    const a = A.verts[i % nA], a1 = A.verts[(i + 1) % nA], b = Bv[j % nB], b1 = Bv[(j + 1) % nB];
+    const stepA = i < nA && (j >= nB || Math.hypot(...sub(P(a1), P(b))) <= Math.hypot(...sub(P(a), P(b1))));
+    if (stepA) {
+      R.tri(a, a1, b, r);
+      i++;
+    } else {
+      R.tri(a, b1, b, r);
+      j++;
+    }
+  }
+  return R.done();
 }
 /** Every face joined (by an edge) to these. */
 export function linked(m, faces) {

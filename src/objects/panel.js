@@ -39,6 +39,7 @@ import { PRIMITIVES, PRIMITIVE_KEYS, meshBounds, triangleCount, vertexCount, tra
 import { MeshSculpt, OBJECT_BRUSHES, FALLOFFS } from './sculptMesh.js';
 import { booleanMesh, booleanAsync, CSG_WORKER, BOOLEAN_OPS } from './csg.js';
 import { emptySel, selVerts, selFaces, selCenter, selCount, extrude, inset, bevelFaces, loopCut, mergeVerts, deleteSel, fillHoles, mirror, setOrigin, transformAll, linked, allEdges, EDIT_MODES } from './meshEdit.js';
+import { bevelEdges, knifeCut, bridgeLoops } from './meshEdit.js';
 import { lookCatalog, searchLooks, LOOK_CATEGORIES, keepLook, simForLook, regionLook } from './looks.js';
 import { drawTexturesUv } from './texturePanel.js';
 import { drawLayers as drawMaterialLayers, pickedLayer } from './layerPanel.js';
@@ -353,6 +354,12 @@ export function mountObjectsPanel(root, o = {}) {
     to.append(field('Operation', select(Object.entries(BOOLEAN_OPS), boolT.op, (v) => ((boolT.op = v), draw(), tool('boolean')), 'objBoolOp')));
     to.append(field('Shape', select(PRIMITIVE_KEYS.filter((k) => k !== 'plane').map((k) => [k, PRIMITIVES[k]]), boolT.tool, (v) => ((boolT.tool = v), tool('boolean')), 'objBoolTool')));
     to.append(field('Size (m)', num(boolT.size, 0.01, 50, 0.05, (v) => ((boolT.size = v), tool('boolean')), 'objBoolSize')));
+    // (scaled on one axis by the gizmo: S then X, Y or Z; PLAN3 GE)
+    if (boolT.scale) {
+      const r = mk('div', 'row');
+      r.append(mk('span', 'hint', `Its size: ${boolT.scale.map((k) => (k * boolT.size).toFixed(3)).join(' × ')} m`), btn('Even', () => ((boolT.scale = null), tool('boolean'), draw()), 'The same size on every axis again', '', 'objBoolEven'));
+      to.append(r);
+    }
     const at = mk('div', 'row');
     ['x', 'y', 'z'].forEach((a, k) => at.append(mk('span', null, a), num(+boolT.at[k].toFixed(3), -50, 50, 0.05, (v) => ((boolT.at[k] = v), tool('boolean')), `objBoolAt-${a}`)));
     to.append(field('Its middle at (m)', at));
@@ -391,6 +398,9 @@ export function mountObjectsPanel(root, o = {}) {
   function boolTool(detail = 0.5) {
     const T = primitive(boolT.tool, { size: boolT.size, detail });
     T.regions = [{ ...defaultRegion(D.mesh?.regions.length ?? 1), name: boolT.op === 'subtract' ? 'Cut' : PRIMITIVES[boolT.tool] }];
+    // (its size on each axis of its own, PLAN3 GE: the ghost scaled on one)
+    const k = boolT.scale;
+    if (k) transformMesh(T, [k[0], 0, 0, 0, 0, k[1], 0, 0, 0, 0, k[2], 0, 0, 0, 0, 1]);
     transformMesh(T, toolMatrix());
     return T;
   }
@@ -403,7 +413,7 @@ export function mountObjectsPanel(root, o = {}) {
     return m;
   }
   /** What the tool is now (a preview computed for it is the one applied). */
-  const boolKey = () => JSON.stringify([boolT.op, boolT.tool, boolT.size, boolT.at.map((v) => +v.toFixed(5)), boolT.rot.map((v) => +v.toFixed(3)), D.mesh?.pos.length, D.sculpt?.undoStack.length]);
+  const boolKey = () => JSON.stringify([boolT.op, boolT.tool, boolT.size, boolT.scale ?? null, boolT.at.map((v) => +v.toFixed(5)), boolT.rot.map((v) => +v.toFixed(3)), D.mesh?.pos.length, D.sculpt?.undoStack.length]);
   /** The fields of the tool set to it again (the ghost moved it). */
   function syncBool() {
     const set = (id, v) => {
@@ -489,6 +499,10 @@ export function mountObjectsPanel(root, o = {}) {
       btn('Delete (X)', () => editOp('delete'), 'The faces picked (or touching the vertices, edges picked) taken out', '', 'objEditDelete'),
       btn('Fill holes (F)', () => editOp('fill'), 'Each open rim (touching what is picked, else all) closed', '', 'objEditFill'),
       btn('Mirror', () => editOp('mirror'), 'Mirrored across the axis below (through its origin); with both halves when kept', '', 'objEditMirror'),
+      btn('Bevel edges (Ctrl+B)', () => editOp('bevelEdges'), 'The sharp edges among the faces picked (none: all) chamfered, the distance wide each side', '', 'objEditBevelEdges'),
+      btn('Slide a loop cut', () => o.onTool?.('slide'), 'A loop cut that follows the mouse along the axis below; a click makes it (Ctrl+R)', '', 'objEditSlide'),
+      btn('Knife (K)', () => o.onTool?.('knife'), 'Two clicks on the object: the faces between cut along the line, as seen', '', 'objEditKnife'),
+      btn('Bridge', () => editOp('bridge'), 'Two open rims (delete faces to open them) joined by a band of faces', '', 'objEditBridge'),
     );
     to.append(f);
     to.append(field('Axis (loop cut, mirror)', select([['x', 'x'], ['y', 'y'], ['z', 'z']], edit.axis, (v) => (edit.axis = v), 'objEditAxis')));
@@ -525,7 +539,7 @@ export function mountObjectsPanel(root, o = {}) {
     o.onTool?.('edit');
   }
   /** An edit operation by name (the buttons, the stage's keys, the assistant). → true when it did something. */
-  function editOp(name) {
+  function editOp(name, arg = null) {
     const m = D.mesh;
     if (!m) return false;
     const S = edit.sel;
@@ -567,6 +581,30 @@ export function mountObjectsPanel(root, o = {}) {
         const c = selCenter(m, S) ?? meshBounds(m).center;
         const R = loopCut(m, c, axisN);
         applyMesh(R, 'edit', `Loop cut across ${edit.axis} at ${c.map((v) => v.toFixed(2)).join(', ')}: ${R.cuts} faces cut.`);
+        return true;
+      }
+      case 'loopcutAt': {
+        const R = loopCut(m, arg, axisN);
+        applyMesh(R, 'edit', `Loop cut across ${edit.axis} at ${arg.map((v) => v.toFixed(3)).join(', ')}: ${R.cuts} faces cut.`);
+        return true;
+      }
+      case 'bevelEdges': {
+        const R = bevelEdges(m, F().size ? F() : null, edit.amount);
+        if (!R.bevelled) return say('Bevel edges: no sharp edge (turning 30° or more) among those picked.'), false;
+        applyMesh(R, 'edit', `${R.bevelled} edges bevelled ${edit.amount} m each side.`);
+        return true;
+      }
+      case 'knife': {
+        const R = knifeCut(m, arg.from, arg.to, arg.view);
+        applyMesh(R, 'edit', `Knife: ${R.cuts} faces cut.`);
+        return true;
+      }
+      case 'bridge': {
+        try {
+          applyMesh(bridgeLoops(m), 'edit', 'Two rims bridged.');
+        } catch (e) {
+          return say(e.message), false;
+        }
         return true;
       }
       case 'merge':
@@ -1160,6 +1198,7 @@ export function mountObjectsPanel(root, o = {}) {
     assignLook,
     layerDab,
     layerCtx,
+    store,
     photo,
     select: open,
     section,

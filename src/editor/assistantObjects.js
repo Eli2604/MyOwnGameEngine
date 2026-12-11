@@ -1,0 +1,356 @@
+/**
+ * The assistant's tools for the 📦 Objects (PLAN3 GE, FEAT-60; editor/assistantTools.js's table, its "objects" group):
+ * the object open in the Objects module (or one named: opened there) read (getObject), shown (setObjectView: the
+ * view mode, the section, the camera), and changed: editMesh (the Edit mode's operations on a selection made by
+ * the tool's arguments), previewBoolean (the tool's middle, turn and size; the result shown before it is done),
+ * importTexture (an image into a region's slot), setMaterialLayers (a region's material layers), unwrapUV.
+ *
+ * Each edit is planned on a copy of the object's mesh (objects/design.js cloneMesh) and shown on the Objects' stage
+ * in its place (the preview: stage.previewMesh); applied, the mesh is put in as one step of the Objects' own undo
+ * (panel.applyMesh) and one of the editor's (the undo tool, Ctrl+Z), which puts the mesh before it back.
+ *
+ *   objectTarget(api, args, copy)   → { obj: { mesh, P, st } }   (assistantApi.js target, 'object')
+ *   objectPart(t)                   what a preview's changes are listed by: the object in brief
+ *   applyObject(api, T, args)       the edit done (one undo step)
+ */
+import { cloneMesh, primitive, transformMesh, defaultRegion, meshBounds } from '../objects/design.js';
+import { emptySel, selVerts, extrude, inset, bevelFaces, bevelEdges, loopCut, mergeVerts, deleteSel, fillHoles, mirror, moveVerts, setOrigin, bridgeLoops, knifeCut } from '../objects/meshEdit.js';
+import { unwrap, islands } from '../objects/uv.js';
+import { booleanAsync } from '../objects/csg.js';
+import { newLayer, normalizeLayer, normalizeLayers, MAX_LAYERS } from '../objects/materialLayers.js';
+import { setSlot } from '../objects/texturePanel.js';
+
+/** The edits of an object's mesh: their own undo (assistantApi.js). */
+export const OBJECT_EDITS = ['editMesh', 'previewBoolean', 'importTexture', 'setMaterialLayers', 'unwrapUV'];
+export const OBJECT_LIBRARY = Object.fromEntries(OBJECT_EDITS.map((n) => [n, 'object']));
+
+/** The Objects module's stage (the page's; a test's own: api.o.objects), shown. */
+export async function objectsStage(api, show = true) {
+  if (api.o?.objects) return api.o.objects;
+  const ed = api.ed;
+  if (show && ed.mode !== 'objects') await ed.setMode?.('objects');
+  const st = await ed.stage?.('objects');
+  if (!st?.panel) throw new Error('The 📦 Objects module is not in this editor.');
+  return st;
+}
+/** The object the tool means (an id or a name of the library: opened), its document. */
+async function docOf(api, args) {
+  const st = await objectsStage(api);
+  const P = st.panel;
+  if (args.object != null && args.object !== '') {
+    const all = (await P.store?.list?.()) ?? [];
+    const w = String(args.object).toLowerCase();
+    const E = all.find((e) => e.id === args.object) ?? all.find((e) => e.name.toLowerCase() === w) ?? all.find((e) => e.name.toLowerCase().includes(w));
+    if (!E) throw new Error(`No object "${args.object}" in the library (${all.slice(0, 12).map((e) => e.name).join(', ')}${all.length > 12 ? '…' : ''}).`);
+    if (P.doc().entry?.id !== E.id) await P.select(E.id);
+  }
+  const D = P.doc();
+  if (!D.entry) throw new Error('No object open in 📦 Objects: name one (object), or open one there.');
+  if (!D.mesh) throw new Error(`${D.entry.name}: ${D.error ?? 'its mesh is not read yet'}.`);
+  return { st, P, D };
+}
+export async function objectTarget(api, args, copy) {
+  const { st, P, D } = await docOf(api, args);
+  return { obj: { mesh: cloneMesh(D.mesh), P, st, name: D.entry.name, copy } };
+}
+/** The object in brief (what a preview's changes list). */
+export function objectBrief(m, name = null) {
+  const B = meshBounds(m);
+  return {
+    ...(name ? { name } : {}),
+    faces: m.idx.length / 3,
+    vertices: m.pos.length / 3,
+    size: B.size.map((v) => +v.toFixed(3)),
+    uv: m.uv ? `${islands(m).length} islands` : 'none',
+    regions: m.regions.map((r, k) => ({
+      index: k,
+      name: r.name,
+      material: r.material,
+      faces: m.reg.reduce((s, x) => s + (x === k ? 1 : 0), 0),
+      ...(r.look ? { look: r.look.name } : {}),
+      ...(r.map || r.maps ? { maps: [...(r.map ? ['map'] : []), ...Object.keys(r.maps ?? {})] } : {}),
+      ...(r.tex ? { tex: r.tex } : {}),
+      ...(r.layers?.length ? { layers: r.layers.map((l) => ({ name: l.name, kind: l.kind, on: l.on, color: l.color, opacity: l.opacity, blend: l.blend, mask: l.mask.src, painted: l.mask.strokes?.length ?? 0 })) } : {}),
+    })),
+  };
+}
+export const objectPart = (t) => objectBrief(t.obj.mesh, t.obj.name);
+
+/** A region by its index or name. */
+function regionOf(m, which) {
+  if (which == null) return 0;
+  if (Number.isInteger(+which) && m.regions[+which]) return +which;
+  const w = String(which).toLowerCase();
+  const k = m.regions.findIndex((r) => r.name.toLowerCase() === w);
+  if (k < 0) throw new Error(`No region "${which}" (its regions: ${m.regions.map((r, i) => `${i} ${r.name}`).join(', ')}).`);
+  return k;
+}
+/** Faces picked by the arguments: all, their numbers, those facing a direction, those in a box, a region's. */
+export function facesOf(m, sel = {}) {
+  const nt = m.idx.length / 3;
+  const out = new Set();
+  const P = m.pos;
+  const cos = Math.cos(((sel.angle ?? 30) * Math.PI) / 180);
+  let n = sel.facing ?? null;
+  if (typeof n === 'string') n = { up: [0, 1, 0], down: [0, -1, 0], front: [0, 0, 1], back: [0, 0, -1], right: [1, 0, 0], left: [-1, 0, 0], top: [0, 1, 0], bottom: [0, -1, 0] }[n] ?? null;
+  const region = sel.region != null ? regionOf(m, sel.region) : null;
+  const want = sel.faces ? new Set(sel.faces) : null;
+  for (let t = 0; t < nt; t++) {
+    if (want && !want.has(t)) continue;
+    if (region != null && m.reg[t] !== region) continue;
+    const a = m.idx[t * 3] * 3, b = m.idx[t * 3 + 1] * 3, c = m.idx[t * 3 + 2] * 3;
+    if (n) {
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+      const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+      const l = Math.hypot(x, y, z) * Math.hypot(...n) || 1;
+      if ((x * n[0] + y * n[1] + z * n[2]) / l < cos) continue;
+    }
+    if (sel.box) {
+      const cx = (P[a] + P[b] + P[c]) / 3, cy = (P[a + 1] + P[b + 1] + P[c + 1]) / 3, cz = (P[a + 2] + P[b + 2] + P[c + 2]) / 3;
+      const [lo, hi] = [sel.box.min ?? [-Infinity, -Infinity, -Infinity], sel.box.max ?? [Infinity, Infinity, Infinity]];
+      if (cx < lo[0] || cy < lo[1] || cz < lo[2] || cx > hi[0] || cy > hi[1] || cz > hi[2]) continue;
+    }
+    if (!sel.all && !n && !sel.box && !want && region == null) continue;
+    out.add(t);
+  }
+  return out;
+}
+
+const EDIT_OPS = ['extrude', 'inset', 'bevel', 'bevelEdges', 'loopCut', 'merge', 'delete', 'fill', 'mirror', 'move', 'scale', 'origin', 'knife', 'bridge'];
+export { EDIT_OPS };
+
+/** The edits' plans (args, target) → { summary }: target.obj.mesh replaced by the result. */
+export const objectPlans = {
+  async editMesh(a, T) {
+    const m = T.obj.mesh;
+    const F = facesOf(m, a.select ?? {});
+    const S = { ...emptySel('face'), faces: F };
+    const need = () => {
+      if (!F.size) throw new Error('Nothing picked: select { all, facing ("up", or [x, y, z]), box { min, max }, region, faces [numbers] }.');
+    };
+    let R, what;
+    const axis = a.axis ?? 'x';
+    switch (a.op) {
+      case 'extrude':
+        need();
+        (R = extrude(m, F, a.amount ?? 0.1)), (what = `${F.size} faces extruded ${a.amount ?? 0.1} m`);
+        break;
+      case 'inset':
+        need();
+        (R = inset(m, F, a.k ?? 0.7)), (what = `${F.size} faces inset`);
+        break;
+      case 'bevel':
+        need();
+        (R = bevelFaces(m, F, a.k ?? 0.7, a.amount ?? 0.05)), (what = `${F.size} faces bevelled`);
+        break;
+      case 'bevelEdges': {
+        need();
+        R = bevelEdges(m, F, a.amount ?? 0.03, { sharp: a.angleSharp ?? 30 });
+        what = `${R.bevelled ?? 0} edges bevelled by ${a.amount ?? 0.03} m`;
+        break;
+      }
+      case 'loopCut': {
+        const B = meshBounds(m);
+        const at = a.at ?? B.center;
+        R = loopCut(m, at, { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }[axis]);
+        what = `a loop cut across ${axis} at ${at.map((v) => +v.toFixed(3)).join(', ')} (${R.cuts} faces cut)`;
+        break;
+      }
+      case 'merge':
+        need();
+        (R = mergeVerts(m, selVerts(m, S))), (what = `${selVerts(m, S).size} vertices merged`);
+        break;
+      case 'delete':
+        need();
+        (R = deleteSel(m, S)), (what = `${F.size} faces deleted`);
+        break;
+      case 'fill':
+        (R = fillHoles(m, F.size ? selVerts(m, S) : null)), (what = 'holes filled');
+        break;
+      case 'mirror':
+        (R = mirror(m, axis, a.keep !== false)), (what = `mirrored across ${axis}`);
+        break;
+      case 'move': {
+        need();
+        const d = a.move ?? [0, 0, 0];
+        R = moveVerts(m, selVerts(m, S), [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, d[0], d[1], d[2], 1]);
+        what = `${F.size} faces moved by ${d.join(', ')} m`;
+        break;
+      }
+      case 'scale': {
+        need();
+        const k = a.scale ?? 1;
+        const ks = Array.isArray(k) ? k : [k, k, k];
+        const c = a.at ?? (() => {
+          const V = selVerts(m, S);
+          const s = [0, 0, 0];
+          for (const i of V) for (let q = 0; q < 3; q++) s[q] += m.pos[i * 3 + q] / V.size;
+          return s;
+        })();
+        R = moveVerts(m, selVerts(m, S), [ks[0], 0, 0, 0, 0, ks[1], 0, 0, 0, 0, ks[2], 0, c[0] * (1 - ks[0]), c[1] * (1 - ks[1]), c[2] * (1 - ks[2]), 1]);
+        what = `${F.size} faces scaled ${ks.join(' × ')}`;
+        break;
+      }
+      case 'origin':
+        (R = setOrigin(m, a.at ?? a.where ?? 'base')), (what = `its origin at ${JSON.stringify(a.at ?? a.where ?? 'base')}`);
+        break;
+      case 'knife': {
+        if (!a.from || !a.to) throw new Error('knife: from and to ([x, y, z] on its surface) and the direction it is seen along (view, default the -z).');
+        R = knifeCut(m, a.from, a.to, a.view ?? [0, 0, -1]);
+        what = `a knife cut (${R.cuts ?? 0} faces cut)`;
+        break;
+      }
+      case 'bridge':
+        R = bridgeLoops(m);
+        what = 'two open rims bridged';
+        break;
+      default:
+        throw new Error(`No operation "${a.op}" (${EDIT_OPS.join(', ')}).`);
+    }
+    delete R.sel;
+    delete R.cuts;
+    delete R.bevelled;
+    T.obj.mesh = R;
+    return { summary: `${T.obj.name}: ${what}.` };
+  },
+  async previewBoolean(a, T) {
+    const m = T.obj.mesh;
+    const P = T.obj.P;
+    const op = a.op ?? 'subtract';
+    const kind = a.tool ?? 'sphere';
+    const size = a.size ?? 0.5;
+    const sz = Array.isArray(size) ? size : [size, size, size];
+    const tool = primitive(kind, { size: 1, detail: 0.5 });
+    tool.regions = [{ ...defaultRegion(m.regions.length), name: op === 'subtract' ? 'Cut' : kind }];
+    const at = a.at ?? [0, 0, 0];
+    const [x, y, z] = (a.rot ?? [0, 0, 0]).map((d) => (d * Math.PI) / 180);
+    const ca = Math.cos(x), sa = Math.sin(x), cb = Math.cos(y), sb = Math.sin(y), cc = Math.cos(z), sc = Math.sin(z);
+    // (three.js's Euler XYZ, then its size on each axis of its own)
+    const R = [cb * cc, ca * sc + sa * sb * cc, sa * sc - ca * sb * cc, -cb * sc, ca * cc - sa * sb * sc, sa * cc + ca * sb * sc, sb, -sa * cb, ca * cb];
+    transformMesh(tool, [R[0] * sz[0], R[1] * sz[0], R[2] * sz[0], 0, R[3] * sz[1], R[4] * sz[1], R[5] * sz[1], 0, R[6] * sz[2], R[7] * sz[2], R[8] * sz[2], 0, at[0], at[1], at[2], 1]);
+    // (the stage's ghost at the tool: shown where it goes)
+    if (P?.boolean) {
+      Object.assign(P.boolean, { op, tool: kind, at: at.slice(), rot: (a.rot ?? [0, 0, 0]).slice(), size: Math.max(...sz), ...(Array.isArray(size) ? { scale: sz.map((v) => v / Math.max(...sz)) } : { scale: null }) });
+      try {
+        P.section?.('shape');
+        T.obj.st?.tools?.tool?.('boolean');
+      } catch {
+        /* (no stage: a test) */
+      }
+    }
+    const out = await booleanAsync(m, tool, op);
+    T.obj.mesh = out;
+    return { summary: `${T.obj.name}: ${op} a ${kind} of ${sz.map((v) => +v.toFixed(3)).join(' × ')} m at ${at.map((v) => +v.toFixed(3)).join(', ')}${a.rot ? ` turned ${a.rot.join(', ')}°` : ''} (${m.idx.length / 3} → ${out.idx.length / 3} faces).` };
+  },
+  async importTexture(a, T) {
+    let m = T.obj.mesh;
+    const k = regionOf(m, a.region);
+    const slot = a.slot ?? 'map';
+    const src = String(a.image ?? '');
+    let mime = a.mime ?? 'image/png', data;
+    const du = /^data:(image\/[a-z]+);base64,(.*)$/i.exec(src);
+    if (du) (mime = du[1]), (data = Uint8Array.from(atob(du[2]), (c) => c.charCodeAt(0)));
+    else if (/^(https?:|\/)/.test(src) && typeof fetch !== 'undefined') {
+      const r = await fetch(src);
+      if (!r.ok) throw new Error(`${src}: ${r.status}`);
+      mime = r.headers.get('content-type')?.split(';')[0] || mime;
+      data = new Uint8Array(await r.arrayBuffer());
+    } else if (src) data = Uint8Array.from(atob(src), (c) => c.charCodeAt(0));
+    if (!data?.length) throw new Error('image: a data URL (data:image/png;base64,…), base64 of a PNG / JPG / WebP, or a URL the page can fetch.');
+    const name = a.name ?? `${slot}.${mime.split('/')[1] === 'jpeg' ? 'jpg' : mime.split('/')[1]}`;
+    let first = '';
+    if (!m.uv) (m = unwrap(m, 'smart', { seams: T.obj.P?.edit?.seams })), (first = '; it had no uv: unwrapped (smart) first');
+    setSlot(m.regions[k], slot, { name, mime, data, ...(a.packed ? { packed: true } : {}) });
+    if (a.tint || a.repeat || a.offset) m.regions[k].tex = { tint: a.tint ?? m.regions[k].tex?.tint ?? '#ffffff', repeat: a.repeat ?? m.regions[k].tex?.repeat ?? [1, 1], offset: a.offset ?? m.regions[k].tex?.offset ?? [0, 0], ...(m.regions[k].tex?.slots ? { slots: m.regions[k].tex.slots } : {}) };
+    if (a.slotRepeat) m.regions[k].tex = { ...(m.regions[k].tex ?? { tint: '#ffffff', repeat: [1, 1], offset: [0, 0] }), slots: { ...(m.regions[k].tex?.slots ?? {}), [slot]: { repeat: a.slotRepeat, offset: a.slotOffset ?? [0, 0] } } };
+    T.obj.mesh = m;
+    return { summary: `${T.obj.name} › ${m.regions[k].name}: ${name} as its ${slot} map (${data.length} bytes)${first}.` };
+  },
+  async setMaterialLayers(a, T) {
+    let m = T.obj.mesh;
+    const k = regionOf(m, a.region);
+    const r = m.regions[k];
+    const make = (d) => (d?.id && r.layers?.some((l) => l.id === d.id) ? normalizeLayer(d) : newLayer(d?.kind ?? 'custom', d ?? {}));
+    let L = normalizeLayers(r.layers);
+    if (a.layers) L = a.layers.map(make);
+    const find = (w) => L.findIndex((l) => l.id === w || l.name.toLowerCase() === String(w).toLowerCase());
+    for (const w of a.remove ?? []) {
+      const i = find(w);
+      if (i < 0) throw new Error(`No layer "${w}" (its layers: ${L.map((l) => l.name).join(', ') || 'none'}).`);
+      L.splice(i, 1);
+    }
+    for (const [w, patch] of Object.entries(a.set ?? {})) {
+      const i = find(w);
+      if (i < 0) throw new Error(`No layer "${w}" (its layers: ${L.map((l) => l.name).join(', ') || 'none'}).`);
+      L[i] = normalizeLayer({ ...L[i], ...patch, mask: { ...L[i].mask, ...(patch.mask ?? {}) }, ...(patch.decal || L[i].decal ? { decal: { ...(L[i].decal ?? {}), ...(patch.decal ?? {}) } } : {}) });
+    }
+    for (const d of a.add ?? []) L.push(make(d));
+    if (L.length > MAX_LAYERS) throw new Error(`At most ${MAX_LAYERS} layers.`);
+    let first = '';
+    if (L.length && !m.uv) (m = unwrap(m, 'smart', { seams: T.obj.P?.edit?.seams })), (first = '; it had no uv: unwrapped (smart) first');
+    if (L.length) m.regions[k].layers = L;
+    else delete m.regions[k].layers;
+    T.obj.mesh = m;
+    return { summary: `${T.obj.name} › ${m.regions[k].name}: ${L.length ? L.map((l) => `${l.name} (${l.kind}, ${l.mask.src}${l.opacity < 1 ? `, ${l.opacity}` : ''})`).join(' under ') : 'no layers'}${first}; its sim material (${m.regions[k].material}) as it was.` };
+  },
+  async unwrapUV(a, T) {
+    const m = T.obj.mesh;
+    const kind = a.kind ?? 'smart';
+    const U = unwrap(m, kind, { seams: T.obj.P?.edit?.seams, ...(a.axis ? { axis: a.axis } : {}), ...(a.angle ? { angle: a.angle } : {}) });
+    T.obj.mesh = U;
+    return { summary: `${T.obj.name}: unwrapped (${kind}): ${islands(U).length} islands.` };
+  },
+};
+
+/** The edit done: the plan on a copy, put in as one step of the Objects' undo and of the editor's. */
+export async function applyObject(api, T, args) {
+  const target = await objectTarget(api, args, false);
+  const { P } = target.obj;
+  const before = cloneMesh(P.doc().mesh);
+  const entryId = P.doc().entry.id;
+  const r = await objectPlans[T.name].call(api, args, target);
+  const after = target.obj.mesh;
+  const put = async (m) => {
+    if (P.doc().entry?.id !== entryId) await P.select(entryId);
+    P.applyMesh(cloneMesh(m), 'edit', '');
+  };
+  await put(after);
+  const entry = { label: r.summary, undo: () => put(before), redo: () => put(after) };
+  if (api.ed.pushUndo) api.ed.pushUndo(entry);
+  else (api.ed.undo ??= []).push(entry);
+  return r;
+}
+
+/** The reads and views: getObject, setObjectView. */
+export const objectMethods = {
+  async getObject(args = {}) {
+    const { st, P, D } = await docOf(this, args);
+    const all = (await P.store?.list?.()) ?? [];
+    return {
+      object: { id: D.entry.id, ...objectBrief(D.mesh, D.entry.name) },
+      section: P.active?.(),
+      view: st.tools?.state?.view ?? null,
+      library: all.slice(0, 60).map((e) => ({ id: e.id, name: e.name })),
+      note: 'Positions are the object’s own metres (its middle at x = z = 0); editMesh picks faces by select { all, facing, box, region, faces }.',
+    };
+  },
+  async setObjectView(args = {}) {
+    const { st, P, D } = await docOf(this, args);
+    if (args.section) P.section(args.section);
+    if (args.view) {
+      if (!st.tools?.VIEW_MODES?.[args.view] && st.tools) throw new Error(`No view "${args.view}" (${Object.keys(st.tools.VIEW_MODES).join(', ')}).`);
+      st.tools?.setView?.(args.view);
+    }
+    if (args.camera && st.camera && st.controls) {
+      const B = meshBounds(D.mesh);
+      const r = Math.max(0.2, Math.hypot(...B.size) / 2) * (args.distance ?? 2.6);
+      const dir = { front: [0, 0.15, 1], back: [0, 0.15, -1], left: [-1, 0.15, 0], right: [1, 0.15, 0], top: [0.001, 1, 0.001], bottom: [0.001, -1, 0.001], threeQuarter: [0.6, 0.45, 0.8] }[args.camera] ?? args.camera;
+      const l = Math.hypot(...dir) || 1;
+      const c = [0, B.size[1] / 2, 0];
+      st.controls.target.set(...c);
+      st.camera.position.set(c[0] + (dir[0] / l) * r, c[1] + (dir[1] / l) * r, c[2] + (dir[2] / l) * r);
+      st.controls.update?.();
+    }
+    return { object: D.entry.name, section: P.active?.(), view: st.tools?.state?.view ?? args.view ?? null, camera: args.camera ?? null };
+  },
+};

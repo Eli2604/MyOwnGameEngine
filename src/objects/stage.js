@@ -156,7 +156,7 @@ export function mountObjects(root, opts = {}) {
             return q;
           }
         }
-        const own = r.map?.data && m.uv ? slotTex(r, r.map, true) : null;
+        const own = r.map?.data && m.uv ? slotTex(r, r.map, true, 'map') : null;
         const map = own ?? texture;
         return lookMaterial(regionLook(r), { color: r.color, tint: own ? r.tex?.tint : null, map, vertexColors: !!m.col, side: THREE.DoubleSide, textured: !!ctx, context: ctx }).then((q) => withSlots(q, r, m));
       }),
@@ -169,14 +169,16 @@ export function mountObjects(root, opts = {}) {
   }
   /** A region's map with its tiling and offset (a copy of the decoded one: its image shared). */
   const made = [];
-  function slotTex(r, T, colour) {
+  function slotTex(r, T, colour, slot = 'map') {
     const base = regionTex.get(T.data);
     if (!base) return null;
     const t = base.clone();
     t.colorSpace = colour ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(...(r.tex?.repeat ?? [1, 1]));
-    t.offset.set(...(r.tex?.offset ?? [0, 0]));
+    // (a slot's own tiling over the region's, PLAN3 GE)
+    const own = r.tex?.slots?.[slot];
+    t.repeat.set(...(own?.repeat ?? r.tex?.repeat ?? [1, 1]));
+    t.offset.set(...(own?.offset ?? r.tex?.offset ?? [0, 0]));
     t.needsUpdate = true;
     made.push(t);
     return t;
@@ -185,15 +187,15 @@ export function mountObjects(root, opts = {}) {
   function withSlots(q, r, m) {
     if (!m.uv || !r.maps) return q;
     const S = r.maps;
-    if (S.normal?.data) q.normalMap = slotTex(r, S.normal, false);
+    if (S.normal?.data) q.normalMap = slotTex(r, S.normal, false, 'normal');
     if (S.rough?.data) {
-      q.roughnessMap = slotTex(r, S.rough, false);
+      q.roughnessMap = slotTex(r, S.rough, false, 'rough');
       if (S.rough.packed) (q.metalnessMap = q.roughnessMap), (q.metalness = 1);
       q.roughness = 1;
     }
-    if (S.metal?.data) (q.metalnessMap = slotTex(r, S.metal, false)), (q.metalness = 1);
-    if (S.ao?.data) q.aoMap = slotTex(r, S.ao, false);
-    if (S.emissive?.data) (q.emissiveMap = slotTex(r, S.emissive, true)), q.emissive?.set(0xffffff);
+    if (S.metal?.data) (q.metalnessMap = slotTex(r, S.metal, false, 'metal')), (q.metalness = 1);
+    if (S.ao?.data) q.aoMap = slotTex(r, S.ao, false, 'ao');
+    if (S.emissive?.data) (q.emissiveMap = slotTex(r, S.emissive, true, 'emissive')), q.emissive?.set(0xffffff);
     q.needsUpdate = true;
     return q;
   }
@@ -501,6 +503,13 @@ export function mountObjects(root, opts = {}) {
     renderer,
     /** The object's mesh drawn (the captures: its materials). */
     view: () => view,
+    /**
+     * A mesh shown in the object's place (the assistant's preview of an edit, PLAN3 GE: editor/assistantObjects.js);
+     * null: the object as it is again.
+     */
+    async previewMesh(m) {
+      await redraw(m ? { mesh: m } : panel.doc(), 'regions');
+    },
     frame: () => renderer.render(scene, camera),
   };
 }
