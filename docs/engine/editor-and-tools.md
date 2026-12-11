@@ -2323,7 +2323,38 @@ token). Resources: `engine://scene`, `engine://selection`, `engine://film-script
 Room left for TODO 49 (models from text or photos: `edit` tools on the model library, reviewed step by
 step as previews are). Not done: rigging a model ("rig this" can set an agent's kit, body and voice and select
 him in the Rig; the Rig's skeleton fitting is not a tool), keying a clip's poses (makeClip makes its copy or a
-blank clip to key in the Rig), the camera moved by the model, streaming replies.
+blank clip to key in the Rig), streaming replies.
+
+**The studio tools** (PLAN3 FR, src/editor/assistantStudio.js; the MCP test drive scripts/mcp-showcase.mjs builds a
+whole scene with them alone, docs/showcase/rescue-team-script.md). In the same table, previewed and undone as the
+others (a library's edit its own undo entry, the scene's a snapshot):
+
+- *A scene from nothing*: `newScene` (name, world size, voxel, ground; undo brings the old one back), then
+  `placeObject` (a `terrain` with its `areas`: hills, a pond, a levelled yard; a house), `paintTerrain`,
+  `placeForest`; `exportScene` (the .scene.json) and `loadScene` (one opened in its place: a client keeps its work
+  between sessions).
+- *People*: `newAgent` (a copy of another agent or a preset; a dog of a breed); `designBody` (sim/bodyDesign.js's
+  handles: a whole design or a random body, the skeleton's factors, build and definition, body fat, muscle per group,
+  fat per region, age, posture and asymmetry, the skin's veins, tendons and scars); `sculptBody` (the Rig's sculpt
+  mode's brushes on his skin, at a bone seen from a side, dabs along a line, mirrored: applied live in the sculpt mode,
+  kept in his body's sculpt); `setAgentLooks` (his looks, his groom merged region by region, his face's sliders merged;
+  a dog's fields) and `listLooks` (every field, slider, template, cloth, print and breed with its range);
+  `dressAgent` (garments from their templates, cut on his body by patterns: a cloth, colours, a print, ease, layer);
+  `setAgentSkills` (a preset tree, nodes added with what they need, taken away with what needs them) and
+  `listSkills`.
+- *Groups*: `makeGroup` (made, or the one of that name changed: kind, side, members, formation, behaviour) and
+  `placeGroup` (the group as one object in the scene, its agents' definitions copied in).
+- *Seeing it*: `showAgent` (an agent on the Rig's stage: his layers, from the simple shapes (a capsule on each bone)
+  through the skeleton, the muscle, him bare, to his clothes and his kit; the far or the close rung; a shot: full,
+  three-quarter, upper, face, hands, side, back, feet; turned; a clip played or held: the body's triangles reported);
+  `setCamera` (the view's camera, the world's or the Rig's); `listPeople` (who is in the world, where, doing what: the
+  names a film's script takes; dogs too) and `groundAt` (the ground's or a floor's height at points).
+- *A movie*: `addShot` (a film camera aimed at a point, its lens, grade, grain, depth of field, shake and move, laid on
+  the place's movie timeline), `editFilmScript` (its beats and cues: walk, run, put, play a clip, say; a dog cast by
+  name), `playMovie`; `record` (start, title, pause and resume, stop: the view to a WebM movie by WebCodecs, on the
+  movie's own clock, cinema/recorder.js and cinema/webmWriter.js), `wait` (the page's or the movie's seconds; the camera
+  orbited or dollied meanwhile; until the scene is all in: `ready`), `getRecording` (the movie in base64 pieces).
+- The bridge waits up to 10 minutes for the long ones (wait, record, showAgent, sculptBody, a new scene, a group placed).
 
 ### Annotations (📌 Note; TODO 43, PLAN3 FN)
 

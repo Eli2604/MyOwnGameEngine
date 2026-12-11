@@ -114,7 +114,7 @@ test('read-only tools read the editor and change nothing (the scene, the undo st
   const before = ed.state();
   const libBefore = JSON.stringify([...Array(storage.length ?? 0)]);
   for (const T of TOOLS.filter((t) => t.kind === 'read' && t.name !== 'screenshot')) {
-    const args = T.name === 'getAgent' ? { name: 'Foot soldier' } : T.name === 'help' ? { topic: 'editor-assistant' } : {};
+    const args = T.name === 'getAgent' ? { name: 'Foot soldier' } : T.name === 'help' ? { topic: 'editor-assistant' } : T.name === 'groundAt' ? { points: [[5, 6]] } : {};
     const r = await api.call(T.name, args);
     assert.ok(r && !r.error, `${T.name}: ${r?.error}`);
   }
@@ -450,4 +450,120 @@ test('the help has the assistant’s topic, its source files and setup', async (
   assert.match(T.text, /claude mcp add/);
   assert.match(T.text, /ollama pull/i);
   assert.match(T.text, /scripts\/mcp-server\.mjs/);
+});
+
+test('the studio (PLAN3 FR): its lists are the engine’s; a scene from nothing; an agent made, his body designed, groomed, dressed, skilled; a group placed; each one undo step', async () => {
+  const { BODY_DESIGNS, MUSCLE_GROUPS, FAT_REGIONS, SCULPT_BRUSHES } = await import('../src/editor/assistantTools.js');
+  const D = await import('../src/sim/bodyDesign.js');
+  const { FAT_KEYS } = await import('../src/sim/bodyLayers.js');
+  const { BRUSH_KEYS } = await import('../src/sim/bodySculpt.js');
+  assert.deepEqual(BODY_DESIGNS, D.DESIGN_KEYS);
+  assert.deepEqual(MUSCLE_GROUPS, D.MUSCLE_GROUP_KEYS);
+  assert.deepEqual(FAT_REGIONS, FAT_KEYS);
+  assert.ok(SCULPT_BRUSHES.every((b) => BRUSH_KEYS.includes(b)));
+  const { ed, api } = await makeApi();
+  const { ensureLibrary } = await import('../src/ai/agents.js');
+  const agent = (n) => ensureLibrary(storage).find((a) => a.name === n);
+  // a new scene: previewed (nothing changed), applied (one step), undone (the old one back)
+  const p = await api.call('newScene', { name: 'The rescue', size: [50, 12, 40] });
+  assert.ok(p.preview && ed.ctx.scene.name === 'Assistant test', p.error);
+  const s = await api.call('newScene', { name: 'The rescue', size: [50, 12, 40], apply: true });
+  assert.ok(s.applied, s.error);
+  assert.equal(ed.ctx.scene.name, 'The rescue');
+  assert.deepEqual(ed.ctx.scene.world.size, [50, 12, 40]);
+  assert.equal(ed.ctx.scene.objects.length, 0);
+  assert.equal((await api.call('exportScene', { id: 'rescue' })).scene.name, 'The rescue');
+  await api.call('undo');
+  assert.equal(ed.ctx.scene.name, 'Assistant test', 'undone');
+  // a scene file opened in its place (what exportScene gave)
+  const file = await api.call('exportScene');
+  await api.call('newScene', { name: 'Empty', apply: true });
+  const ls = await api.call('loadScene', { file, apply: true });
+  assert.ok(ls.applied, ls.error);
+  assert.equal(ed.ctx.scene.name, 'Assistant test');
+  assert.equal(ed.ctx.scene.objects.length, 2);
+  // a camera shot of the movie: a film camera aimed at a point, laid on the timeline after the last
+  const sh = await api.call('addShot', { name: 'Cam 1', position: [4, 2, 4], target: [10, 1, 10], dur: 3, grade: 'Warm', transition: 'fade', apply: true });
+  assert.ok(sh.applied, sh.error);
+  const cam = ed.ctx.scene.objects.at(-1);
+  assert.deepEqual([cam.type, cam.params.name, cam.params.look, cam.aimPoint], ['camera', 'Cam 1', 'point', [10, 1, 10]]);
+  const sh2 = await api.call('addShot', { name: 'Cam 2', position: [8, 2, 4], target: [10, 1, 10], dur: 2, apply: true });
+  assert.equal(sh2.start, 3, 'after the last');
+  assert.equal((await api.call('getFilmScript')).clips, 2);
+  await api.call('addShot', { name: 'Cam 9', position: [8, 2, 4], target: [10, 1, 10], first: true, apply: true });
+  assert.equal((await api.call('getFilmScript')).clips, 1, 'a new cut: the timeline cleared first');
+  assert.ok(!ed.ctx.scene.objects.some((o) => o.params?.name === 'Cam 1'), 'its cameras too');
+  assert.match((await api.call('addShot', { name: 'Cam 3', position: [1, 1, 1], target: [2, 1, 2], grade: 'Purple' })).error, /grade is one of/);
+  // an agent: a copy of another, then his body from the inside out
+  const n = await api.call('newAgent', { name: 'Mara', from: 'Medic', apply: true });
+  assert.ok(n.applied, n.error);
+  assert.equal(agent('Mara').archetype, agent('Medic').archetype);
+  const b = await api.call('designBody', { name: 'Mara', design: 'tallWoman', bones: { shoulders: 0.95, nope: 2 }, build: 0.3, definition: 0.6, fat: 0.2, muscle: { thighs: { v: 0.5, d: 0.7 } }, fatRegions: { belly: 0.6 }, posture: { stoop: 0.1 }, skin: { veins: 0.4, scars: [[0.05, 1.1, 0.12, 0.1, 1.05, 0.12, 0.006]] }, apply: true });
+  assert.ok(b.applied, b.error);
+  assert.match(b.summary, /not taken: bones\.nope/);
+  const B = agent('Mara').body;
+  assert.equal(B.preset, 'woman');
+  assert.equal(B.shoulders, 0.95);
+  assert.equal(B.layers.fat.total, 0.2);
+  assert.equal(B.layers.skin.scars.length, 1);
+  assert.ok(b.stature > 1.5 && b.stature < 2);
+  // the sculpt's brushes: a preview here (they need the Rig's figure)
+  const sc = await api.call('sculptBody', { name: 'Mara', strokes: [{ brush: 'inflate', at: 'upperArmL', dabs: 3 }] });
+  assert.ok(sc.preview && /inflate at upperArmL ×3/.test(sc.summary), sc.error);
+  // her looks: the groom merged region by region, the face merged
+  await api.call('setAgentLooks', { name: 'Mara', looks: { hair: 'ponytail', groom: { regions: { scalp: { len: 0.3, root: '#3a2414' } } }, face: { jaw: -0.2 } }, apply: true });
+  const l = await api.call('setAgentLooks', { name: 'Mara', looks: { groom: { regions: { scalp: { curl: 0.4 } } }, face: { noseWidth: 0.1, nose: 1 } }, apply: true });
+  assert.match(l.summary, /not taken: .*face.nose/);
+  assert.ok(l.applied, l.error);
+  const L = agent('Mara').looks;
+  assert.deepEqual([L.hair, L.groom.regions.scalp.len, L.groom.regions.scalp.curl, L.face.jaw, L.face.noseWidth], ['ponytail', 0.3, 0.4, -0.2, 0.1]);
+  // her clothes by patterns
+  const d = await api.call('dressAgent', { name: 'Mara', garments: [{ template: 'jacket', material: 'canvas', colour: '#c04020' }, { template: 'trousers', colour: '#2a2a2e' }, { template: 'boots' }], apply: true });
+  assert.ok(d.applied, d.error);
+  const { normalizeCloth } = await import('../src/sim/clothPattern.js');
+  assert.deepEqual(normalizeCloth(agent('Mara').looks.cloth).g.map((g) => [g.t, g.mat]), [['jacket', 'canvas'], ['trousers', 'cotton'], ['boots', 'leather']]);
+  assert.match((await api.call('dressAgent', { name: 'Mara', garments: [{ template: 'spacesuit' }] })).error, /No garment spacesuit/);
+  // her skills: a preset, a node with what it needs
+  const k = await api.call('setAgentSkills', { name: 'Mara', preset: { archetype: 'civilian', level: 'regular' }, add: ['medic'], apply: true });
+  assert.ok(k.applied, k.error);
+  assert.ok(agent('Mara').skills.includes('medic'));
+  assert.ok((await api.call('listSkills', { query: 'medic' })).disciplines.length);
+  // a dog, a group of them, placed
+  const g = await api.call('newAgent', { name: 'Kaya', kind: 'dog', breed: 'malinois', apply: true });
+  assert.ok(g.applied, g.error);
+  assert.equal(agent('Kaya').dog.breed, 'malinois');
+  const m = await api.call('makeGroup', { name: 'Rescue team', kind: 'squad', side: 'friend', members: [{ agent: 'Mara', count: 1 }, { agent: 'Kaya', count: 1 }], formation: { shape: 'line', spacing: 2 }, behaviour: { mode: 'hold' }, apply: true });
+  assert.ok(m.applied, m.error);
+  const { ensureGroups } = await import('../src/ai/groups.js');
+  assert.equal(ensureGroups(storage).find((q) => q.name === 'Rescue team').members.length, 2);
+  const steps = ed.undo.length;
+  const pg = await api.call('placeGroup', { group: 'Rescue team', x: 12, z: 14, apply: true });
+  assert.ok(pg.applied, pg.error);
+  const node = ed.ctx.scene.objects.at(-1);
+  assert.equal(node.type, 'agentGroup');
+  assert.equal(node.params.def.members[0].agentDef.name, 'Mara', 'her definition copied in');
+  assert.equal(ed.undo.length, steps + 1);
+  const del = await api.call('deleteAgent', { name: 'Kaya', apply: true });
+  assert.ok(del.applied && !agent('Kaya'), del.error);
+  await api.call('undo');
+  assert.ok(agent('Kaya'), 'undone: back');
+  // the library's edits undone one by one: the group gone from the library
+  await api.call('undo');
+  await api.call('undo');
+  assert.ok(!ensureGroups(storage).some((q) => q.name === 'Rescue team'));
+  // the ground's height: over a terrain's shell, not in the hollow under it (a floor with room to stand over it)
+  { const nx = 4, ny = 24, nz = 4, mat = new Uint8Array(nx * ny * nz), idx = (x, y, z) => x + nx * (y + ny * z);
+    for (let x = 0; x < nx; x++) for (let z = 0; z < nz; z++) { mat[idx(x, 0, z)] = 1; for (let y = 2; y < 7; y++) mat[idx(x, y, z)] = 1; }
+    ed.ctx.sim = { world: { h: 0.25, nx, ny, nz, mat, idx } };
+    assert.deepEqual((await api.call('groundAt', { points: [[0.5, 0.5]] })).points[0], [0.5, 1.75, 0.5]);
+    ed.ctx.sim = null; }
+  // the recording read without one; a movie's file written and read back
+  assert.equal((await api.call('getRecording')).movie, null);
+  const { WebmWriter, readEbml } = await import('../src/cinema/webmWriter.js');
+  const W = new WebmWriter({ width: 64, height: 32, fps: 30 });
+  for (let f = 0; f < 90; f++) W.add(new Uint8Array([f, 1, 2]), (f * 1e6) / 30, f % 60 === 0);
+  const T = readEbml(W.finish());
+  assert.deepEqual(T.map((e) => e.id), ['1a45dfa3', '18538067']);
+  assert.deepEqual(T[1].kids.map((e) => e.id), ['1549a966', '1654ae6b', '1f43b675', '1f43b675', '1c53bb6b']);
+  assert.equal(Math.round(W.duration), 3000);
 });

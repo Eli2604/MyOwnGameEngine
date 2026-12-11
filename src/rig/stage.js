@@ -607,16 +607,18 @@ export function mountRig(root, opts = {}) {
     c.height = 512;
     const g = c.getContext('2d');
     const gr = g.createLinearGradient(0, 0, 0, 512);
-    gr.addColorStop(0, '#0f4c99');
-    gr.addColorStop(0.6, '#2f78c2');
-    gr.addColorStop(1, '#a9c9e4');
+    // (a photographer's studio, not a desert noon: a soft graded grey backdrop the figure reads against; PLAN3 FR,
+    // the MCP test drive's close-ups, where the saturated blue over a sand floor made every figure a toy)
+    gr.addColorStop(0, '#2c3036');
+    gr.addColorStop(0.6, '#5d636b');
+    gr.addColorStop(1, '#a4a8ad');
     g.fillStyle = gr;
     g.fillRect(0, 0, 4, 512);
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     scene.background = t;
   }
-  scene.fog = new THREE.Fog('#b9cfe2', 30, 90);
+  scene.fog = new THREE.Fog('#9fa3a8', 22, 80);
   const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 250);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
@@ -634,12 +636,12 @@ export function mountRig(root, opts = {}) {
     const r = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 512 * 512; i++) {
       const n = 0.86 + r() * 0.14;
-      id.data.set([178 * n, 150 * n, 112 * n, 255], i * 4);
+      id.data.set([128 * n, 126 * n, 122 * n, 255], i * 4);
     }
     g.putImageData(id, 0, 0);
     g.globalAlpha = 0.12;
     for (let i = 0; i < 60; i++) {
-      g.fillStyle = r() < 0.5 ? '#8f7552' : '#e2cfa8';
+      g.fillStyle = r() < 0.5 ? '#6a6864' : '#a8a5a0';
       g.beginPath();
       g.ellipse(r() * 512, r() * 512, 20 + r() * 70, 8 + r() * 30, r() * 3, 0, 7);
       g.fill();
@@ -664,9 +666,11 @@ export function mountRig(root, opts = {}) {
   const soldiers = [];
   const GEAR = { armour: true, reload: 1, look: 0, recoil: 1, fireMode: 'burst' };
   /** The settings on a (new) figure. */
-  function applyGear(f, skill = 'regular') {
+  function applyGear(f, skill = 'regular', kit = null) {
     const K = SKILL[skill] ?? SKILL.regular;
-    f.setArmour(GEAR.armour);
+    // (the stage's armour toggle, and his own kit's: an agent with no armour in his kit (a rescuer, a civilian) wore the
+    // plate carrier on every new figure till his kit was worn again: PLAN3 FR)
+    f.setArmour(GEAR.armour && (kit?.armour ?? 'plates') !== 'none');
     f.setClipSpeed('reload', GEAR.reload / K.reload);
     // (switching, dropping and picking up go at his pace too)
     for (const n of ['holsterRifle', 'drawRifle', 'holsterSecondary', 'drawSecondary', 'drawKnife', 'sheathKnife', 'fistsUp', 'dropWeapon', 'pickup', 'pickupOne']) f.setClipSpeed(n, 1 / K.reload);
@@ -737,7 +741,7 @@ export function mountRig(root, opts = {}) {
       f.onRelease = (p) => throwGrenade(p.toArray(), aimVel(p.toArray(), aheadOf(this)));
       f.onFlashRelease = (p) => throwGrenade(p.toArray(), aimVel(p.toArray(), aheadOf(this)), 'flash');
       f.onFinished = (name) => name === 'pickup' && f.reequip(['rifle']);
-      applyGear(f, this.skill);
+      applyGear(f, this.skill, this.kit);
       if (this.kit) f.setLoadout(this.kit); // (the Loadout panel's: what he carries, drawn)
       // what he is deployed as and has learnt (the Skills tab: ai/archetypes.js, ai/skills.js)
       f.skills = this.skills ?? undefined;
@@ -1288,7 +1292,7 @@ export function mountRig(root, opts = {}) {
     if ((lo === 'torch') !== (e.loadout === 'torch') || (lo === 'unarmed') !== (e.loadout === 'unarmed')) return e.setLoadout(lo);
     e.loadout = lo;
     e.fig.setLoadout(e.kit);
-    applyGear(e.fig, e.skill);
+    applyGear(e.fig, e.skill, e.kit);
     e.fig.setArmour(e.kit.armour !== 'none');
     recoilChanged();
   }
@@ -1430,7 +1434,9 @@ export function mountRig(root, opts = {}) {
   var agentUI = null;
   // eslint-disable-next-line no-var
   var anatomyMode = 'off';
-  agentUI = mountAgentPanel($('agentPanel'), {
+  // eslint-disable-next-line no-var
+  var agentOpts = null;
+  agentUI = mountAgentPanel($('agentPanel'), (agentOpts = {
     panes: { looks: $('looksPanel'), body: $('bodyPanel'), skills: $('kindSkills') },
     host: root,
     selected: () => selected,
@@ -1528,7 +1534,7 @@ export function mountRig(root, opts = {}) {
         anatomyMode: () => anatomyMode,
       });
     },
-  });
+  }));
   /**
    * A dog's or an animal's agent groomed (the Looks section's ✂ Groom…): on a stand-in of its kind on
    * the stage (rig/groomPanel.js openCreatureGroom), its groom saved with the agent.
@@ -1585,7 +1591,7 @@ export function mountRig(root, opts = {}) {
     // (his figure made again: the loadout his primary needs, his kit drawn, his outfit, looks, body: makeFigure)
     e.loadout = KIT_PRIMARY[kit.primary]?.rig ?? 'rifle';
     e.makeFigure();
-    applyGear(e.fig, e.skill);
+    applyGear(e.fig, e.skill, e.kit);
     if (e === selected) objPropsUI?.refresh();
     onChange();
   }
@@ -2784,7 +2790,7 @@ export function mountRig(root, opts = {}) {
   $('skillSel').onchange = () => {
     for (const e of gearTargets()) {
       e.skill = $('skillSel').value;
-      applyGear(e.fig, e.skill);
+      applyGear(e.fig, e.skill, e.kit);
     }
     onChange();
   };
@@ -2804,7 +2810,7 @@ export function mountRig(root, opts = {}) {
       else {
         e.loadout = k;
         e.fig.setPrimary(k);
-        applyGear(e.fig, e.skill);
+        applyGear(e.fig, e.skill, e.kit);
       }
     }
     recoilChanged();
@@ -3776,5 +3782,16 @@ export function mountRig(root, opts = {}) {
     get kind() {
       return kind;
     },
+    /** Its view (the assistant's screenshot, camera and recording: editor/assistantStudio.js): renderer, camera, controls, scene. */
+    renderer,
+    camera,
+    controls,
+    scene,
+    /** The figure selected ({ name, fig, body, looks, … }), or null. */
+    get selected() {
+      return selected;
+    },
+    /** The sculpt mode opened on the selected man (as the Body section's 🗿 Sculpt…): rig/sculptPanel.js's handle. */
+    openSculpt: () => agentOpts?.openSculpt?.() ?? null,
   };
 }

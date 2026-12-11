@@ -248,6 +248,18 @@ export const DISCIPLINES = {
       fireParty: { label: 'Fighting a fire aboard (buckets, wet swabs, the hoses)', tier: 1, acts: ['fightFire'] },
     },
   },
+  // search and rescue (PLAN3 FR): a rescuer's own; the casualty's care and carries are the military's medic node (its
+  // acts are one node's each); a dog's handler works the dog (sim/dogs.js commandDog). Not in any archetype's own list.
+  rescue: {
+    label: 'Search and rescue',
+    icon: '⛑',
+    nodes: {
+      searchRubble: { label: 'Searching a building or rubble: room by room, calling, listening, marking', tier: 1, acts: ['searchRubble', 'markSearched'] },
+      triage: { label: 'Triage: the casualties found sorted by how urgent', tier: 2, acts: ['triage'], requires: ['medic'] },
+      dogHandling: { label: 'Handling a search dog: sent to search, its indication read, called back', tier: 2, acts: ['commandDog', 'sendDog'], requires: ['searchRubble'] },
+      rescueCommand: { label: 'Leading a rescue team: the search split, the way out kept, the radio', tier: 3, acts: ['leadRescue'], requires: ['searchRubble', 'radio'] },
+    },
+  },
   // the bow (sim/explosions.js the fire arrow: it sticks and sets alight; a ship's deck and sails: src/ship/shipParts.js)
   archery: {
     label: 'Archery',

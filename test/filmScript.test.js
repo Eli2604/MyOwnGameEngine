@@ -251,3 +251,19 @@ test('the film pane edits a film’s shots: a new one from the view at its time,
   const S = H.beats.find((b) => b.id === 'upstairs').shots.find((q) => q.key === 'throw');
   assert.deepEqual(S.look, [27, 5, 16.4]);
 });
+
+test('a film casts a dog by name (PLAN3 FR): walked and made to sit; its own AI holds off while the film has it', async () => {
+  const { stepDogs } = await import('../src/sim/dogs.js');
+  const sim = fakeSim();
+  sim.world.dogs = [{ name: 'Kaya', p: [0, 0, 0], yaw: 0, mode: 'heel', skills: {}, anim: 'stand', speed: 0 }];
+  const P = new ScriptPlayer({ script: { beats: [{ id: 'b', title: 'Search', dur: 10, cues: [{ at: 0, do: [{ act: 'walk', who: 'Kaya', to: [[4, 0, 0]], speed: 1.4, anim: 'sit' }] }] }] }, getSim: () => sim });
+  for (let k = 0; k < 10; k++) {
+    P.update(0.5);
+    stepDogs(sim, 0.5);
+    sim.world.time += 0.5;
+  }
+  const d = sim.world.dogs[0];
+  assert.equal(d.actTask, 'film');
+  assert.ok(Math.abs(d.p[0] - 4) < 0.01, `walked there: ${d.p}`);
+  assert.equal(d.anim, 'sit');
+});

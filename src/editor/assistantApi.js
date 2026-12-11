@@ -24,6 +24,7 @@ export { helpTopics };
 import { MODELS, defaultParams, resolveParams } from '../models/index.js';
 import { flattenObjects, isPlace, uniquifyPlaces, placeKeys, rotationMatrix } from '../models/composite.js';
 import { GROUPS } from './editor.js';
+import { studioMethods, studioPlans, STUDIO_LIBRARY } from './assistantStudio.js';
 import { notesOf, setNotes, notePosition, objectIndex, ensureUid, filterNotes, noteBrief, findNote, addNote, replyNote, resolveNote, notesContext, RIG_PARTS } from './annotations.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -175,7 +176,11 @@ export class AssistantApi {
     const lib = LIBRARY_TOOLS[name];
     if (lib === 'agents') {
       const { ensureLibrary } = await import('../ai/agents.js');
-      return { lib: ensureLibrary(this.o.storage) };
+      return { lib: ensureLibrary(this.o.storage), live: !copy };
+    }
+    if (lib === 'groups') {
+      const { ensureGroups } = await import('../ai/groups.js');
+      return { lib: ensureGroups(this.o.storage), live: !copy };
     }
     if (lib === 'clips') {
       const { loadCustom } = await import('../ai/customAnims.js');
@@ -206,15 +211,48 @@ export class AssistantApi {
         this.ed.annotations?.refresh?.();
       };
     if (kind === 'agents') {
-      const { saveLibrary } = await import('../ai/agents.js');
+      const { saveLibrary, loadLibrary } = await import('../ai/agents.js');
       return (v) => {
+        const was = loadLibrary(this.o.storage).find((a) => a.name === this.ed.rigAgent);
         saveLibrary(v, this.o.storage);
-        // (the Rig's copy read again, its name in the bar)
+        // (the Rig's copy read again, its name in the bar; the agent it shows put on its figure again, his new
+        // definition whole: a body, looks or clothes changed by a tool show at once)
         try {
-          this.ed.stages?.rig?.agents?.reload?.();
+          const rig = this.ed.stages?.rig;
+          rig?.agents?.reload?.();
+          const shown = this.ed.rigAgent;
+          const now = v.find((a) => a.name === shown);
+          if (rig && now) {
+            // (the sculpt mode open on him and only his body changed: set on him there, live (its bare body is not
+            // made again); his brush strokes made there by the tool (keepSculpt): as they are; else put on him whole)
+            const S = globalThis.window?.rigSculpt;
+            const strip = (a) => JSON.stringify({ ...a, body: null });
+            const onlyBody = S && was && strip(was) === strip(now);
+            const sameSculpt = JSON.stringify(was?.body?.sculpt ?? null) === JSON.stringify(now.body?.sculpt ?? null);
+            // (another agent changed, not the one shown: he is left as he is)
+            if (was && JSON.stringify(was) === JSON.stringify(now)) void 0;
+            else if (onlyBody && this.keepSculpt) void 0;
+            else if (onlyBody && sameSculpt) S.setDesign(now.body);
+            else {
+              S?.close();
+              rig.selectAgent?.(shown);
+            }
+          }
+          this.keepSculpt = false;
           if (this.ed.topBar) this.ed.showRigSelection?.();
         } catch (e) {
           console.warn('assistant: the Rig not refreshed', e);
+        }
+      };
+    }
+    if (kind === 'groups') {
+      const { saveGroups } = await import('../ai/groups.js');
+      return (v) => {
+        saveGroups(v, this.o.storage);
+        try {
+          this.ed.stages?.groups?.reload?.();
+        } catch (e) {
+          console.warn('assistant: the Groups not refreshed', e);
         }
       };
     }
@@ -246,7 +284,15 @@ export class AssistantApi {
     if (!w?.mat || !w.idx) return 0;
     const col = (cx, cz) => {
       if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return Infinity;
-      for (let y = 1; y < w.ny; y++) if (!w.mat[w.idx(cx, y, cz)] && w.mat[w.idx(cx, y - 1, cz)]) return y * w.h;
+      // (with room to stand over it: the hollow under a terrain's shell (its base thicker than its shell), a cellar's crawl
+      // space, are not the ground: PLAN3 FR, the test drive's casualty put under the farmhouse's yard)
+      const room = Math.max(2, Math.round(1.2 / w.h));
+      for (let y = 1; y < w.ny; y++) {
+        if (w.mat[w.idx(cx, y, cz)] || !w.mat[w.idx(cx, y - 1, cz)]) continue;
+        let free = true;
+        for (let k = 1; k < room && y + k < w.ny; k++) if (w.mat[w.idx(cx, y + k, cz)]) (free = false), (k = room);
+        if (free) return y * w.h;
+      }
       return Infinity;
     };
     // (the lowest round it, a metre each way: beside a wall, the floor it stands on, not the wall's top)
@@ -423,7 +469,8 @@ export class AssistantApi {
     return this.weatherNow();
   }
   async screenshot({ width = 800 } = {}) {
-    const cv = this.ed.ctx.view?.renderer?.domElement;
+    // (the view shown: the Rig's stage in the Rig, the world's otherwise)
+    const cv = this.viewNow().canvas;
     if (!cv?.toDataURL) throw new Error('No view to take a picture of.');
     // (after the next frame is drawn: its drawing buffer is still there in the same task)
     await new Promise((r) => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => r()) : r()));
@@ -570,7 +617,7 @@ export class AssistantApi {
 }
 
 /** The edits of a library (not the scene): their own undo entry. */
-const LIBRARY_TOOLS = { setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes' };
+const LIBRARY_TOOLS = { setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes', ...STUDIO_LIBRARY };
 const NOTE_COLOUR = { open: 0xffc040, question: 0x40a0ff, done: 0x40c060 };
 
 /**
@@ -876,3 +923,7 @@ Object.assign(AssistantApi.prototype, {
     return { summary: `${name}’s ${field}: ${kept.map((k) => `${k} ${JSON.stringify(was[k] ?? null)} → ${JSON.stringify(next[field][k])}`).join(', ')}${dropped.length ? ` (not taken: ${dropped.join(', ')})` : ''}` };
   },
 });
+
+// the studio's tools (PLAN3 FR: editor/assistantStudio.js): its reads and views as methods, its edits as plans
+Object.assign(AssistantApi.prototype, studioMethods);
+Object.assign(AssistantApi.prototype.plans, studioPlans);

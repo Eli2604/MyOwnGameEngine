@@ -49,7 +49,9 @@ export function layoutTree(expanded = null, size = 360) {
   const at = (a, R) => ({ x: c + Math.cos(a) * R, y: c + Math.sin(a) * R });
   if (ei < 0) {
     // all closed: one ring, spaced for however many; past what fits at its radius, a wider ring
-    const r = s * 0.06;
+    // (each as large as the ring still fits in the square at: many disciplines, a little smaller; PLAN3 FR, the seventeenth)
+    const fit = (c - 9 - TREE_TEXT.line - (n * s * 0.045) / TAU) / ((2 * n) / TAU + 1);
+    const r = Math.min(s * 0.06, Math.max(s * 0.04, fit));
     const pitch = Math.max(2 * r + s * 0.045, ...keys.map((k) => discLabelW(k) + 8));
     const R = Math.max(s * 0.3, center.r + r + 16, (n * pitch) / TAU);
     keys.forEach((key, i) => {

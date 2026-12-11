@@ -1,0 +1,585 @@
+/**
+ * The assistant's studio tools (PLAN3 FR; editor/assistantTools.js's table, its "studio" part): what an AI client
+ * needs to make a scene from nothing and people in it, through the editor's own data and commands, each edit
+ * previewed and applied as one undo step as the other tools are (editor/assistantApi.js mixes these in):
+ *
+ *  - a new scene (newScene; then the terrain, the house: placeObject, paintTerrain, placeForest), the scene as its
+ *    file (exportScene);
+ *  - people: a new agent (newAgent: a copy of another, a dog of a breed), his body designed (designBody:
+ *    sim/bodyDesign.js's handles: a design, a random body, bones, build, fat, muscle per group, fat per region,
+ *    age, posture, asymmetry, the skin), brushed (sculptBody: the Rig's sculpt mode, sim/bodySculpt.js), his looks
+ *    (setAgentLooks: groom and face merged), his clothes cut by patterns (dressAgent: sim/clothPattern.js), his skill
+ *    tree (setAgentSkills, listSkills);
+ *  - groups (makeGroup, placeGroup: ai/groups.js, models/agentGroup.js);
+ *  - seeing it (showAgent: an agent on the Rig's stage by his layers, his level of detail, a shot; setCamera) and a
+ *    movie of it (record, wait, getRecording: cinema/recorder.js on the movie's own clock).
+ *
+ * The plans (edits) run on what assistantApi's target() gives them: the agents' or the groups' library (a copy for a
+ * preview), or the scene; the methods (read, view) on the editor.
+ */
+import { toolNamed } from './assistantTools.js';
+
+const r2 = (v) => Math.round(v * 100) / 100;
+const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+const nextFrame = () => new Promise((r) => (globalThis.requestAnimationFrame ? requestAnimationFrame(() => r()) : setTimeout(r, 0)));
+
+/** The libraries these edit (their own undo entries). */
+export const STUDIO_LIBRARY = { newAgent: 'agents', deleteAgent: 'agents', designBody: 'agents', sculptBody: 'agents', setAgentLooks: 'agents', dressAgent: 'agents', setAgentSkills: 'agents', makeGroup: 'groups' };
+
+/** The movie last recorded: { bytes, mime, seconds, frames, mode } (getRecording reads it). */
+let lastMovie = null;
+let recorder = null;
+
+function agentIn(T, a, api, kinds = null) {
+  const name = a.name ?? api.ed.rigAgent;
+  const i = T.lib.findIndex((q) => q.name === name);
+  if (i < 0) throw new Error(name ? `No agent "${name}" (listAgents lists them; newAgent makes one).` : 'Which agent? Give his name (listAgents).');
+  if (kinds && !kinds.includes(T.lib[i].kind)) throw new Error(`${name} is a ${T.lib[i].kind}: this is for a ${kinds.join(' or ')}.`);
+  return { A: T.lib[i], i, name };
+}
+
+/* ------------------------------------------------------------------ read and view */
+
+export const studioMethods = {
+  async listSkills({ query } = {}) {
+    const { DISCIPLINES } = await import('../ai/skills.js');
+    const words = String(query ?? '').toLowerCase().split(/\s+/).filter(Boolean);
+    const out = [];
+    for (const [d, D] of Object.entries(DISCIPLINES)) {
+      const nodes = Object.entries(D.nodes)
+        .filter(([id, n]) => words.every((w) => `${d} ${D.label} ${id} ${n.label}`.toLowerCase().includes(w)))
+        .map(([id, n]) => ({ id, label: n.label, tier: n.tier, ...(n.requires?.length ? { requires: n.requires } : {}), acts: n.acts }));
+      if (nodes.length) out.push({ discipline: d, label: D.label, nodes });
+    }
+    return { disciplines: out, presets: 'setAgentSkills { preset: { archetype, level } } (archetypes: soldier, marksman, medic, officer, civilian, knight, king, magician, kungfu, samurai, legionary, phalangite…)' };
+  },
+  async listLooks() {
+    const [{ LOOKS }, F, G, P, { BREEDS }, { BODY_FIELDS }] = await Promise.all([import('../ai/agents.js'), import('../sim/faceSculpt.js'), import('../sim/groom.js'), import('../sim/clothPattern.js'), import('../models/dog.js'), import('../sim/body.js')]);
+    return {
+      looks: Object.fromEntries(Object.entries(LOOKS).map(([k, f]) => [k, { label: f.label, value: f.value, ...(f.options ? { options: f.options } : {}), ...(f.min !== undefined ? { min: f.min, max: f.max } : {}) }])),
+      groom: { regions: G.HUMAN_REGIONS, fields: { len: 'length (m, 0..1.2)', dens: 'density 0..1', clump: '0..1', curl: '0..1', lie: 'how flat it lies 0..1', root: '#rrggbb', tip: '#rrggbb' }, hairStyles: Object.keys(G.HAIR_STYLES), beardStyles: Object.keys(G.BEARD_STYLES) },
+      face: { sliders: Object.fromEntries(Object.entries(F.FACE_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])), colours: F.FACE_COLOURS, irises: F.IRISES, presets: F.FACE_PRESET_KEYS },
+      garments: { templates: Object.fromEntries(Object.entries(P.CLOTH_TEMPLATES).map(([k, t]) => [k, t.label])), cloths: P.CLOTH_MATERIAL_KEYS, prints: P.PRINTS },
+      dogBreeds: Object.fromEntries(Object.entries(BREEDS).map(([k, b]) => [k, b.label])),
+      bones: Object.fromEntries(Object.entries(BODY_FIELDS).map(([k, f]) => [k, { label: f.label, min: f.min, max: f.max }])),
+    };
+  },
+  async exportScene({ id } = {}) {
+    const { toSceneFile } = await import('./sceneFile.js');
+    const C = this.ed.ctx;
+    return toSceneFile(C.scene, { weather: C.weather?.(), ...(id ? { id } : {}) });
+  },
+  listPeople({ near, radius } = {}) {
+    const w = this.ed.ctx.sim?.world;
+    if (!w) return { people: [], dogs: [], animals: 0, note: 'No world built.' };
+    const pos = (p) => (p ? p.slice(0, 3).map(r2) : null);
+    const ok = (p) => !near || !p || Math.hypot(p[0] - near[0], p[2] - near[1]) <= (radius ?? 15);
+    const people = (w.enemies ?? []).filter((e) => ok(e.p)).map((e) => ({ name: e.name ?? e.id ?? null, ...(e.group ? { group: e.group } : {}), side: e.side ?? null, at: pos(e.p), anim: e.anim ?? null, ...(e.actTask ? { task: e.actTask } : {}), ...(e.dead ? { dead: true } : {}) }));
+    const dogs = (w.dogs ?? []).filter((d) => ok(d.p)).map((d) => ({ name: d.name ?? null, breed: d.breed, ...(d.group ? { group: d.group } : {}), order: d.mode ?? null, at: pos(d.p), anim: d.anim ?? null }));
+    return { people, dogs, animals: (w.animals ?? []).length };
+  },
+  groundAt({ points }) {
+    return { points: points.map(([x, z]) => [r2(x), r2(this.groundY(x, z)), r2(z)]) };
+  },
+  getRecording({ offset = 0, length = 4000000 } = {}) {
+    if (recorder) return { recording: true, seconds: r2(recorder.t), frames: recorder.frames, mode: recorder.mode, note: 'record { action: "stop" } first.' };
+    if (!lastMovie) return { recording: false, movie: null, note: 'Nothing recorded yet (record { action: "start" }).' };
+    const B = lastMovie.bytes;
+    const part = B.subarray(Math.min(offset, B.length), Math.min(B.length, offset + length));
+    let bin = '';
+    for (let k = 0; k < part.length; k += 0x8000) bin += String.fromCharCode.apply(null, part.subarray(k, k + 0x8000));
+    const b64 = typeof btoa === 'function' ? btoa(bin) : Buffer.from(part).toString('base64');
+    return { recording: false, mime: lastMovie.mime, bytes: B.length, seconds: lastMovie.seconds, frames: lastMovie.frames, mode: lastMovie.mode, offset, length: part.length, done: offset + part.length >= B.length, base64: b64 };
+  },
+  /** The Rig's stage, mounted (and shown when show). */
+  async rigStage(show = false) {
+    const ed = this.ed;
+    if (show && ed.mode !== 'rig') await ed.setMode('rig');
+    const st = await ed.stage('rig');
+    await st.ready;
+    return st;
+  },
+  async showAgent(a = {}) {
+    const ed = this.ed;
+    const { ensureLibrary } = await import('../ai/agents.js');
+    const name = a.name ?? ed.rigAgent;
+    const A = ensureLibrary(this.o.storage).find((q) => q.name === name);
+    if (!A) throw new Error(`No agent "${name}" (listAgents).`);
+    if (A.kind !== 'human') throw new Error(`${name} is a ${A.kind}: the Rig shows the humans (a ${A.kind} is seen in the world: placeGroup, setCamera).`);
+    const S0 = globalThis.window?.rigSculpt;
+    if (S0 && (ed.rigAgent !== name || !a.view || a.view === 'figure')) S0.close();
+    if (ed.mode !== 'rig' || ed.rigAgent !== name) await ed.selectAgent(name);
+    const st = await this.rigStage(true);
+    for (let k = 0; k < 40 && st.selected?.name !== name; k++) await nextFrame();
+    const man = st.selected;
+    if (!man?.fig) throw new Error('The Rig has no figure yet.');
+    // (the close rung back before the sculpt mode bakes his meshes: it draws on them)
+    if (a.view && a.view !== 'figure' && man.fig.detail === false && !globalThis.window?.rigSculpt) man.fig.setDetail(true);
+    let view = 'figure';
+    // (the simple shapes: a capsule on each bone, his hit zones (operator/rig.js ZONES), drawn solid over his bones)
+    const { ZONES, showZones } = await import('../operator/rig.js');
+    if (a.view === 'shapes') {
+      for (const z of ZONES) Object.assign(z.fill, { visible: true, opacity: 0.92, depthTest: true, depthWrite: true, transparent: false }), Object.assign(z.wire, { visible: true, opacity: 0.6, depthTest: true }), (z.fill.needsUpdate = true);
+    } else if (this.zonesShown) {
+      for (const z of ZONES) Object.assign(z.fill, { transparent: true, depthWrite: false }), (z.fill.needsUpdate = true);
+      showZones(false);
+    }
+    this.zonesShown = a.view === 'shapes';
+    if (a.view && a.view !== 'figure') {
+      const S = globalThis.window?.rigSculpt ?? st.openSculpt();
+      if (!S) throw new Error('The sculpt mode did not open.');
+      await S.ready;
+      for (let k = 0; k < 600 && S.waiting; k++) await nextFrame();
+      S.setLayerView(a.view === 'shapes' ? 'skeleton' : a.view);
+      view = a.view;
+    }
+    const fig = st.selected.fig;
+    // (the far rung's meshes only on the figure as he is drawn in the world: the sculpt mode's views are its close rung)
+    if (a.detail && view === 'figure') {
+      await fig.A.loReady;
+      fig.setDetail(a.detail !== 'low');
+    }
+    if (a.clip) st.selected.play?.(a.clip);
+    if (a.hold !== undefined) {
+      const c = fig.current;
+      fig.setPhase(a.hold && c ? c.time / Math.max(1e-3, c.getClip().duration) : null);
+    }
+    await nextFrame();
+    const shot = this.frameShot(st, fig, a);
+    await nextFrame();
+    await nextFrame();
+    // (his body's own meshes, as the ladder swaps them: the person's, the head's, the hands'; not the kit hidden)
+    let tris = 0, meshes = 0;
+    for (const [m] of fig.lod ?? []) {
+      if (!m?.geometry || m.visible === false) continue;
+      meshes++;
+      tris += (m.geometry.index?.count ?? m.geometry.attributes.position?.count ?? 0) / 3;
+    }
+    return { agent: name, view, detail: fig.detail === false ? 'low' : 'high', shot, triangles: Math.round(tris), meshes, clip: fig.shown ?? null };
+  },
+  /** The Rig's camera on a figure: the shot's target and distance, turned. */
+  frameShot(st, fig, a) {
+    const V = st.camera.position.constructor;
+    fig.group.updateMatrixWorld(true);
+    const at = (b) => (fig.bones[b] ? fig.bones[b].getWorldPosition(new V()) : fig.group.getWorldPosition(new V()));
+    const q = fig.group.getWorldQuaternion(new st.camera.quaternion.constructor());
+    const fwd = new V(0, 0, 1).applyQuaternion(q).setY(0).normalize();
+    const shot = a.shot ?? 'full';
+    const S = {
+      full: [at('hips').add(new V(0, -0.02, 0)), 3.4, 0, 0.1],
+      threeQuarter: [at('hips'), 3.2, 35, 0.12],
+      upper: [at('chest').add(new V(0, 0.08, 0)), 1.5, 15, 0.05],
+      face: [at('head').add(new V(0, 0.07, 0)), 0.62, 12, 0.0],
+      hands: [at('handR'), 0.75, 30, 0.15],
+      side: [at('hips'), 3.2, 90, 0.08],
+      back: [at('hips'), 3.2, 180, 0.12],
+      feet: [at('footR').add(at('footL')).multiplyScalar(0.5).add(new V(0, 0.08, 0)), 1.1, 20, 0.3],
+    }[shot];
+    const [target, dist0, turn0, up] = S;
+    const d = a.distance ?? dist0;
+    const ang = ((turn0 + (a.turn ?? 0)) * Math.PI) / 180;
+    const dir = fwd.clone().applyAxisAngle(new V(0, 1, 0), ang);
+    // (framed in the middle of the picture: the sculpt mode shifts it right of its panel, which a screenshot does not have)
+    st.camera.clearViewOffset?.();
+    st.camera.updateProjectionMatrix?.();
+    st.controls.target.copy(target);
+    st.camera.position.copy(target).addScaledVector(dir, d).add(new V(0, up * d, 0));
+    st.controls.update();
+    return { shot, target: target.toArray().map(r2), camera: st.camera.position.toArray().map(r2) };
+  },
+  /** The view shown: the Rig's stage in the Rig, else the world's. */
+  viewNow() {
+    const ed = this.ed;
+    const rig = ed.mode === 'rig' ? ed.stages?.rig : null;
+    if (rig?.renderer) return { kind: 'rig', canvas: rig.renderer.domElement, camera: rig.camera, controls: rig.controls, toWorld: (p) => p, toLocal: (p) => p };
+    const v = ed.ctx.view;
+    const root = v?.root;
+    return {
+      kind: 'world',
+      canvas: v?.renderer?.domElement,
+      camera: v?.camera,
+      controls: v?.controls,
+      toWorld: (p) => (root ? root.localToWorld(p) : p),
+      toLocal: (p) => (root ? root.worldToLocal(p) : p),
+    };
+  },
+  setCamera({ position, target, fov } = {}) {
+    const N = this.viewNow();
+    if (!N.camera) throw new Error('No view.');
+    const V = N.camera.position.constructor;
+    if (target && N.controls) N.controls.target.copy(N.toWorld(new V(...target)));
+    if (position) N.camera.position.copy(N.toWorld(new V(...position)));
+    if (fov) (N.camera.fov = fov), N.camera.updateProjectionMatrix();
+    if (N.controls) N.controls.update();
+    else if (target) N.camera.lookAt(N.toWorld(new V(...target)));
+    const p = N.toLocal(N.camera.position.clone()), t = N.controls ? N.toLocal(N.controls.target.clone()) : null;
+    return { view: N.kind, position: p.toArray().map(r2), target: t ? t.toArray().map(r2) : null, fov: N.camera.fov };
+  },
+  async record(a = {}) {
+    if (a.action === 'start') {
+      if (recorder) throw new Error('Already recording (record { action: "stop" }).');
+      const { startRecording } = await import('../cinema/recorder.js');
+      recorder = await startRecording({ source: () => this.viewNow().canvas, width: a.width, height: a.height, fps: a.fps, bitrate: a.bitrate, fixed: a.fixed, codec: a.codec });
+      return { recording: true, mode: recorder.mode, width: recorder.width, height: recorder.height, fps: recorder.fps, bitrate: recorder.bitrate };
+    }
+    if (!recorder) throw new Error('Not recording (record { action: "start" }).');
+    if (a.action === 'pause' || a.action === 'resume') {
+      recorder.pause(a.action === 'pause');
+      return { paused: a.action === 'pause', at: r2(recorder.t), frames: recorder.frames };
+    }
+    if (a.action === 'title') {
+      recorder.title(a.text ? { text: a.text, sub: a.sub, dur: a.dur, at: a.at } : null);
+      return { title: a.text ?? null, at: r2(recorder.t) };
+    }
+    const R = recorder;
+    recorder = null;
+    lastMovie = await R.stop();
+    return { recording: false, mime: lastMovie.mime, bytes: lastMovie.bytes.length, seconds: lastMovie.seconds, frames: lastMovie.frames, mode: lastMovie.mode, error: lastMovie.error ?? null, next: 'getRecording { offset } reads it in pieces.' };
+  },
+  async playMovie({ sequence, stop = false, restart = true } = {}) {
+    const D = this.ed.cinema?.director;
+    if (!D) throw new Error('No movie player here.');
+    if (stop) {
+      D.stop();
+      return { playing: false };
+    }
+    const { place, seq } = this.movieOf(this.ed.ctx.scene);
+    if (!seq?.clips?.length) throw new Error('The movie has no shots yet (addShot).');
+    // (restart false, in Play: the world as it is, the film's script puts its cast where it wants them)
+    const C = this.ed.ctx, R = C.restart;
+    if (restart === false && this.ed.mode === 'play') C.restart = () => {};
+    try {
+      await D.playMovie({ sequence });
+    } finally {
+      C.restart = R;
+    }
+    const { sequenceDuration } = await import('../cinema/timeline.js');
+    return { playing: !!D.active, place: place.name ?? null, sequence: seq.name, seconds: sequenceDuration(seq), shots: seq.clips.length, beats: seq.script?.beats?.length ?? 0 };
+  },
+  async wait({ seconds = 1, orbit = 0, dolly = 1, ready = false } = {}) {
+    // (the scene all in: the page's own measure, main.js sceneReady)
+    const isReady = () => { try { return !!(this.ed.ctx.sceneReady ?? globalThis.fire?.sceneReady)?.()?.ready; } catch { return true; } };
+    const N = this.viewNow();
+    const V = N.camera?.position.constructor;
+    const t0 = performance.now();
+    const off = N.camera && N.controls ? N.camera.position.clone().sub(N.controls.target) : null;
+    let f = 0;
+    while (f < 1 && !(ready && isReady())) {
+      await nextFrame();
+      f = Math.min(1, (performance.now() - t0) / 1000 / Math.max(1e-3, seconds));
+      if (off && (orbit || dolly !== 1)) {
+        const e = f * f * (3 - 2 * f);
+        const o = off.clone().applyAxisAngle(new V(0, 1, 0), (orbit * Math.PI * e) / 180).multiplyScalar(1 + (dolly - 1) * e);
+        N.camera.position.copy(N.controls.target).add(o);
+        N.controls.update();
+      }
+      if (!globalThis.requestAnimationFrame) break;
+    }
+    return { waited: r2((performance.now() - t0) / 1000), ...(ready ? { ready: isReady() } : {}), ...(recorder ? { movieAt: r2(recorder.t) } : {}) };
+  },
+};
+
+/* ------------------------------------------------------------------ the edits */
+
+export const studioPlans = {
+  newScene(a, T) {
+    const S = T.scene;
+    const size = a.size ?? [60, 14, 60];
+    const fresh = { name: a.name, description: a.description ?? '', world: { size: size.map((v) => Math.max(4, Math.min(400, v))), h: a.voxel ?? 0.25, ground: a.ground ?? 'soil' }, objects: [], view: { camera: [size[0] / 2 + 14, 9, size[2] / 2 + 18], target: [size[0] / 2, 1, size[2] / 2] } };
+    for (const k of Object.keys(S)) if (k !== 'weather') delete S[k];
+    Object.assign(S, fresh);
+    if (T.weather) Object.assign(T.weather, { time: 16.5, sunshine: 0.85, rain: 0, fog: 0, windSpeed: 2 });
+    return { summary: `A new scene "${a.name}": ${fresh.world.size.join(' × ')} m, voxel ${fresh.world.h} m, ${fresh.world.ground} ground`, select: null };
+  },
+  async loadScene(a, T) {
+    const { readSceneFile, sceneOfFile } = await import('./sceneFile.js');
+    const read = readSceneFile(a.file);
+    const d = await sceneOfFile(read);
+    const S = T.scene;
+    const W = d.weather;
+    delete d.weather;
+    for (const k of Object.keys(S)) if (k !== 'weather') delete S[k];
+    Object.assign(S, d);
+    if (W && T.weather) Object.assign(T.weather, W);
+    return { summary: `Open the scene "${read.name ?? d.name ?? 'Untitled'}" (${this.entries(S).length} objects)`, select: null };
+  },
+  async addShot(a, T) {
+    const { MODELS } = await import('../models/index.js');
+    const { migrateMovie, addClip, sequenceDuration } = await import('../cinema/timeline.js');
+    const P = MODELS.camera?.params ?? {};
+    // (motion blur along the camera's own move: the frames-before blur drew the people who walk through the shot as ghosts)
+    const params = { name: a.name, look: 'point', focal: a.focal ?? 35, move: a.move ?? 'static', motionBlur: 'velocity' };
+    const opt = (k, v) => {
+      if (v === undefined) return;
+      if (P[k]?.options && !P[k].options.includes(v)) throw new Error(`A camera's ${k} is one of: ${P[k].options.join(', ')}.`);
+      params[k] = v;
+    };
+    opt('grade', a.grade);
+    for (const k of ['travel', 'speed', 'grain', 'vignette', 'bloom', 'fstop', 'shake']) opt(k, a[k]);
+    if (a.dof !== undefined) params.dof = a.dof;
+    const [x, y, z] = a.position;
+    const dist = Math.hypot(a.target[0] - x, a.target[1] - (y + this.groundY(x, z)), a.target[2] - z);
+    params.focus = r2(Math.max(0.3, dist));
+    if (a.move === 'orbit') params.radius = r2(Math.max(0.5, Math.hypot(a.target[0] - x, a.target[2] - z)));
+    const node = { type: 'camera', params, x: r2(x), z: r2(z), y: r2(y), rotation: 0, aimPoint: a.target.map(r2) };
+    // (the movie's sequence shown, made if the place has none)
+    const { place } = this.movieOf(T.scene);
+    place.movie = migrateMovie(place.movie);
+    const seq = place.movie.sequences[place.movie.active ?? 0];
+    if (a.first) {
+      const gone = new Set(seq.clips.map((c) => c.camera));
+      seq.clips.length = 0;
+      T.scene.objects = (T.scene.objects ?? []).filter((o) => !(o.type === 'camera' && gone.has(o.params?.name)));
+    }
+    const old = (T.scene.objects ?? []).findIndex((o) => o.type === 'camera' && o.params?.name === a.name);
+    if (old >= 0) T.scene.objects.splice(old, 1, node);
+    else T.scene.objects.push(node);
+    const start = a.start ?? sequenceDuration(seq);
+    const clip = addClip(seq, a.name, start, a.dur ?? 4, { snap: false });
+    if (clip) Object.assign(clip, { transition: a.transition ?? 'cut', ...(a.tdur !== undefined ? { tdur: a.tdur } : {}) });
+    return { summary: `A shot "${a.name}" at ${clip?.start ?? start} s for ${a.dur ?? 4} s (${a.focal ?? 35} mm, ${params.move}${a.grade ? `, ${a.grade}` : ''}${a.transition && a.transition !== 'cut' ? `, a ${a.transition} in` : ''})`, ghost: { rings: [[x, z, 0.5]], colour: 0xffc040 }, filmOnly: false, result: { start: clip?.start ?? null, sequence: seq.name, shots: seq.clips.length } };
+  },
+  async newAgent(a, T) {
+    const { newAgent, normalizeAgent, AGENT_PRESETS } = await import('../ai/agents.js');
+    let from = '';
+    let kind = a.kind;
+    if (a.from) {
+      const L = T.lib.find((q) => q.name === a.from);
+      const P = AGENT_PRESETS.find((q) => q.name === a.from);
+      if (!L && !P) throw new Error(`No agent or preset "${a.from}" (listAgents).`);
+      from = L ? `l:${a.from}` : `p:${a.from}`;
+      kind ??= (L ?? P).kind;
+    }
+    kind ??= a.breed ? 'dog' : 'human';
+    const g = newAgent(T.lib, { name: a.name, kind, from });
+    const i = T.lib.indexOf(g);
+    if (a.breed && kind === 'dog') {
+      const { BREEDS } = await import('../models/dog.js');
+      if (!BREEDS[a.breed]) throw new Error(`No breed "${a.breed}" (${Object.keys(BREEDS).join(', ')}).`);
+      g.dog = { ...(g.dog ?? {}), breed: a.breed };
+    }
+    if (a.notes) g.notes = a.notes;
+    T.lib[i] = normalizeAgent(g);
+    return { summary: `A new ${kind} "${g.name}"${a.from ? ` (a copy of ${a.from})` : ''}${a.breed ? `, a ${a.breed}` : ''}`, result: { name: g.name } };
+  },
+  deleteAgent(a, T) {
+    const { i, name } = agentIn(T, a, this);
+    T.lib.splice(i, 1);
+    return { summary: `${name} taken out of the library` };
+  },
+  async designBody(a, T) {
+    const D = await import('../sim/bodyDesign.js');
+    const { normalizeBody, BODY_KEYS, POSTURE_FIELDS, ASYM_FIELDS } = await import('../sim/body.js');
+    const { normalizeAgent } = await import('../ai/agents.js');
+    const { A, i, name } = agentIn(T, a, this, ['human']);
+    let B = A.body ? clone(A.body) : null;
+    const did = [], left = [];
+    if (a.reset) (B = B?.sculpt ? normalizeBody({ sculpt: B.sculpt }) : null), did.push('the average man');
+    if (a.design) {
+      if (!D.DESIGNS[a.design]) throw new Error(`No design "${a.design}" (${D.DESIGN_KEYS.join(', ')}).`);
+      B = D.designBody(a.design, B);
+      did.push(`design ${a.design}`);
+    }
+    if (a.random) (B = D.randomBody(a.random.seed ?? 1, { sex: a.random.sex ?? null, keep: B })), did.push(`a random ${a.random.sex ?? 'body'} (seed ${a.random.seed ?? 1})`);
+    if (a.bones) {
+      const ok = Object.entries(a.bones).filter(([k, v]) => BODY_KEYS.includes(k) && Number.isFinite(v));
+      for (const k of Object.keys(a.bones)) if (!BODY_KEYS.includes(k)) left.push(`bones.${k}`);
+      if (ok.length) (B = normalizeBody({ ...(B ?? {}), ...Object.fromEntries(ok) })), did.push(`bones ${ok.map(([k, v]) => `${k} ${v}`).join(', ')}`);
+    }
+    if (a.build !== undefined || a.definition !== undefined) {
+      B = D.setBuild(B, a.build ?? D.buildOf(B), a.definition ?? null);
+      did.push(`build ${a.build ?? D.buildOf(B)}${a.definition !== undefined ? `, definition ${a.definition}` : ''}`);
+    }
+    for (const [g, v] of Object.entries(a.muscle ?? {})) {
+      if (!D.MUSCLE_GROUPS[g] || !v || typeof v !== 'object') {
+        left.push(`muscle.${g}`);
+        continue;
+      }
+      B = D.setGroup(B, g, v);
+      did.push(`${g} ${JSON.stringify(v)}`);
+    }
+    if (a.fat !== undefined) (B = D.setBodyFat(B, a.fat)), did.push(`fat ${Math.round(a.fat * 100)} %`);
+    for (const [r, k] of Object.entries(a.fatRegions ?? {})) {
+      if (!Number.isFinite(k) || !(r in (await import('../sim/bodyLayers.js')).FAT_REGIONS)) {
+        left.push(`fatRegions.${r}`);
+        continue;
+      }
+      B = D.setFatRegion(B, r, k);
+      did.push(`${r} fat ×${k}`);
+    }
+    if (a.age !== undefined) (B = D.setAge(B, a.age)), did.push(`age ${a.age}`);
+    for (const [k, v] of Object.entries({ ...(a.posture ?? {}), ...(a.asym ?? {}) })) {
+      if (!(k in POSTURE_FIELDS || k in ASYM_FIELDS) || !Number.isFinite(v)) {
+        left.push(k);
+        continue;
+      }
+      B = D.setPosture(B, k, v);
+      did.push(`${k} ${v}`);
+    }
+    if (a.skin) {
+      const L = D.layersFull(B);
+      if (a.skin.veins !== undefined) L.skin.veins = a.skin.veins;
+      if (a.skin.tendons !== undefined) L.skin.tendons = a.skin.tendons;
+      if (a.skin.scars) L.skin.scars = a.skin.scars.filter((s) => s.length === 7 && s.every(Number.isFinite));
+      B = normalizeBody({ ...(B ?? {}), layers: L });
+      did.push(`skin ${Object.keys(a.skin).join(', ')}`);
+    }
+    if (!did.length) throw new Error(`Nothing to design${left.length ? ` (not taken: ${left.join(', ')})` : ''}: give a design, random, bones, build, fat, muscle, fatRegions, age, posture, asym or skin.`);
+    T.lib[i] = normalizeAgent({ ...A, body: B });
+    const stats = D.physicsText(T.lib[i].body);
+    return { summary: `${name}’s body: ${did.join('; ')}${left.length ? ` (not taken: ${left.join(', ')})` : ''} → ${stats}`, result: { stature: r2(D.stature(T.lib[i].body)), physics: stats } };
+  },
+  async sculptBody(a, T, live) {
+    const { normalizeAgent } = await import('../ai/agents.js');
+    const { normalizeBody } = await import('../sim/body.js');
+    const { A, i, name } = agentIn(T, a, this, ['human']);
+    const strokes = a.strokes;
+    const words = strokes.map((s) => `${s.brush} at ${s.at}${s.side && s.side !== 'front' ? ` (${s.side})` : ''}${(s.dabs ?? 1) > 1 ? ` ×${s.dabs}` : ''}`);
+    // a preview: what it would do (the brush needs his figure in the sculpt mode, which only applying opens)
+    if (!T.live) return { summary: `${name}: ${strokes.length} stroke${strokes.length > 1 ? 's' : ''} (${words.join(', ')})${a.symmetry === false ? '' : ', mirrored'}` };
+    const st = await this.rigStage(false);
+    if (this.ed.rigAgent !== name || this.ed.mode !== 'rig') await this.ed.selectAgent(name);
+    for (let k = 0; k < 40 && st.selected?.name !== name; k++) await nextFrame();
+    const SC = globalThis.window?.rigSculpt ?? st.openSculpt();
+    if (!SC) throw new Error('The sculpt mode did not open (the Rig on a human?).');
+    await SC.ready;
+    for (let k = 0; k < 600 && SC.waiting; k++) await nextFrame();
+    const fig = st.selected.fig;
+    const V = st.camera.position.constructor;
+    fig.group.updateMatrixWorld(true);
+    const q = fig.group.getWorldQuaternion(new st.camera.quaternion.constructor());
+    const his = (v) => new V(...v).applyQuaternion(q);
+    const SIDE = { front: [0, 0, 1], back: [0, 0, -1], left: [1, 0, 0], right: [-1, 0, 0] };
+    let hits = 0, missed = 0;
+    for (const s of strokes) {
+      const bone = fig.bones[s.at];
+      if (!bone) throw new Error(`No bone "${s.at}" (head, neck, chest, spine, hips, upperArmL/R, foreArmL/R, handL/R, thighL/R, shinL/R, footL/R).`);
+      const S = SC.api;
+      const brush = { kind: s.brush, radius: s.radius ?? 0.04, strength: s.strength ?? 0.5, falloff: 'smooth', mirror: a.symmetry !== false };
+      const n = s.dabs ?? 1;
+      const dir = his(SIDE[s.side ?? 'front']);
+      S.begin();
+      for (let k = 0; k < n; k++) {
+        const u = n > 1 ? k / (n - 1) - 0.5 : 0;
+        const p = bone.getWorldPosition(new V()).add(his(s.offset ?? [0, 0, 0])).add(his(s.along ?? [0, 0, 0]).multiplyScalar(u));
+        const o = p.clone().addScaledVector(dir, 0.6);
+        const h = S.pick(o.toArray(), dir.clone().negate().toArray());
+        if (!h) {
+          missed++;
+          continue;
+        }
+        S.stroke(brush, h);
+        hits++;
+      }
+      S.end();
+    }
+    if (!hits) throw new Error('No stroke met his skin (an offset off him? the side he is seen from?).');
+    const B = normalizeBody({ ...(A.body ?? {}), sculpt: SC.api.body().sculpt });
+    // (made on him live: the library's put keeps the sculpt mode as it is; an undo puts him back whole)
+    this.keepSculpt = true;
+    T.lib[i] = normalizeAgent({ ...A, body: B });
+    return { summary: `${name}: ${words.join(', ')} (${hits} dab${hits > 1 ? 's' : ''} on him${missed ? `, ${missed} missed` : ''})`, result: { dabs: hits, missed } };
+  },
+  async setAgentLooks(a, T) {
+    const { normalizeAgent } = await import('../ai/agents.js');
+    const { A, i, name } = agentIn(T, a, this);
+    const want = clone(a.looks ?? {});
+    const L = clone(A.looks ?? {});
+    if (want.groom) {
+      const g0 = L.groom ?? { v: 1 };
+      const regions = { ...(g0.regions ?? {}) };
+      for (const [k, r] of Object.entries(want.groom.regions ?? {})) regions[k] = { ...(regions[k] ?? {}), ...r };
+      want.groom = { ...g0, ...want.groom, regions };
+    }
+    if (want.face) want.face = { ...(L.face ?? {}), ...want.face };
+    const next = normalizeAgent({ ...A, looks: { ...L, ...want }, ...(a.dog && A.kind === 'dog' ? { dog: { ...A.dog, ...a.dog } } : {}) });
+    const changed = Object.keys(want).filter((k) => JSON.stringify(next.looks[k]) !== JSON.stringify(L[k]));
+    const dogCh = a.dog ? Object.keys(a.dog).filter((k) => JSON.stringify(next.dog?.[k]) !== JSON.stringify(A.dog?.[k])) : [];
+    const kept = Object.keys(want).filter((k) => !changed.includes(k) && JSON.stringify(L[k]) !== JSON.stringify(want[k]) && k !== 'face' && k !== 'groom');
+    // (a face's slider or a groom's field it does not know: said, not silently dropped)
+    for (const k of Object.keys(a.looks?.face ?? {})) if (next.looks.face?.[k] === undefined) kept.push(`face.${k}`);
+    for (const [r, R] of Object.entries(a.looks?.groom?.regions ?? {})) for (const k of Object.keys(R ?? {})) if (next.looks.groom?.regions?.[r]?.[k] === undefined) kept.push(`groom.${r}.${k}`);
+    if (!changed.length && !dogCh.length) throw new Error(`Nothing changed${kept.length ? ` (not taken: ${kept.join(', ')})` : ''}. getAgent shows his looks.`);
+    T.lib[i] = next;
+    return { summary: `${name}’s looks: ${[...changed, ...dogCh.map((k) => `dog.${k}`)].join(', ')}${kept.length ? ` (not taken: ${kept.join(', ')})` : ''}` };
+  },
+  async dressAgent(a, T) {
+    const { normalizeAgent } = await import('../ai/agents.js');
+    const P = await import('../sim/clothPattern.js');
+    const { A, i, name } = agentIn(T, a, this, ['human']);
+    const bad = a.garments.filter((g) => !P.CLOTH_TEMPLATES[g.template]).map((g) => g.template);
+    if (bad.length) throw new Error(`No garment ${bad.join(', ')} (the templates: ${P.CLOTH_TEMPLATE_KEYS.join(', ')}).`);
+    const badMat = a.garments.filter((g) => g.material && !P.CLOTH_MATERIALS[g.material]).map((g) => g.material);
+    if (badMat.length) throw new Error(`No cloth ${badMat.join(', ')} (${P.CLOTH_MATERIAL_KEYS.join(', ')}).`);
+    const made = a.garments.map((g) => P.templateGarment(g.template, { ...(g.material ? { mat: g.material, thick: P.CLOTH_MATERIALS[g.material].thick } : {}), ...(g.colour ? { col: g.colour } : {}), ...(g.colour2 ? { col2: g.colour2 } : {}), ...(g.print ? { print: g.print } : {}), ...(g.ease !== undefined ? { ease: g.ease } : {}), ...(g.layer !== undefined ? { layer: g.layer } : {}), ...(g.name ? { n: g.name } : {}) }));
+    const had = a.keep ? P.normalizeCloth(A.looks?.cloth)?.g ?? [] : [];
+    const cloth = P.normalizeCloth({ v: 1, g: [...had, ...made] });
+    const looks = { ...(A.looks ?? {}) };
+    if (cloth) looks.cloth = P.encodeCloth(cloth);
+    else delete looks.cloth;
+    T.lib[i] = normalizeAgent({ ...A, looks });
+    return { summary: `${name} dressed: ${made.length ? made.map((g) => `${g.n} (${g.mat}, ${g.col}${g.print !== 'plain' ? `, ${g.print}` : ''})`).join(', ') : 'nothing'}${had.length ? ` over what he wore (${had.length})` : ''}` };
+  },
+  async setAgentSkills(a, T) {
+    const { normalizeAgent } = await import('../ai/agents.js');
+    const { NODES, presetTree, closeTree, treePoints, levelFromTree } = await import('../ai/skills.js');
+    const { A, i, name } = agentIn(T, a, this, ['human']);
+    let ids = a.preset ? presetTree(a.preset.archetype ?? A.archetype, a.preset.level ?? 'regular') ?? [] : A.skills ? A.skills.slice() : [];
+    const bad = [...(a.add ?? []), ...(a.remove ?? [])].filter((id) => !NODES[id]);
+    if (bad.length) throw new Error(`No skill ${bad.join(', ')} (listSkills lists them).`);
+    if (a.add?.length) {
+      // (with what each needs first)
+      const S = new Set(ids);
+      const need = (id) => {
+        if (S.has(id) && !a.add.includes(id)) return;
+        S.add(id);
+        for (const r of NODES[id].requires ?? []) if (!S.has(r)) need(r);
+      };
+      a.add.forEach(need);
+      ids = closeTree([...S]);
+    }
+    if (a.remove?.length) {
+      const gone = new Set(a.remove);
+      let more = true;
+      while (more) {
+        more = false;
+        for (const id of ids) if (!gone.has(id) && (NODES[id].requires ?? []).some((r) => gone.has(r))) (gone.add(id), (more = true));
+      }
+      ids = ids.filter((id) => !gone.has(id));
+    }
+    if (!a.preset && !a.add?.length && !a.remove?.length) throw new Error('Give a preset, add or remove.');
+    T.lib[i] = normalizeAgent({ ...A, skills: ids });
+    return { summary: `${name}’s skills: ${ids.length} nodes (${treePoints(ids)} points, ${levelFromTree(ids, A.archetype)})${a.add?.length ? `, learnt ${a.add.join(', ')}` : ''}${a.remove?.length ? `, forgot ${a.remove.join(', ')}` : ''}`, result: { skills: ids } };
+  },
+  async makeGroup(a, T) {
+    const G = await import('../ai/groups.js');
+    const { ensureLibrary } = await import('../ai/agents.js');
+    const agents = ensureLibrary(this.o.storage);
+    const lib = T.lib;
+    let g = G.groupByName(lib, a.name);
+    const made = !g;
+    if (!g) g = G.newGroup(lib, { name: a.name, kind: a.kind ?? 'squad' });
+    const i = lib.indexOf(g);
+    const missing = (a.members ?? []).filter((m) => m.agent && !agents.some((q) => q.name === m.agent)).map((m) => m.agent);
+    if (missing.length) throw new Error(`No agent ${missing.join(', ')} in the library (newAgent).`);
+    const beh = a.behaviour ? { ...g.behaviour, ...clone(a.behaviour) } : g.behaviour;
+    if (a.behaviour?.route) beh.route = a.behaviour.route.map((p) => (Array.isArray(p) ? { x: p[0], z: p[1], wait: p[2] ?? 0, ...(p[2] ? { post: true } : {}) } : p));
+    const next = G.normalizeGroup({ ...g, ...(a.kind ? { kind: a.kind } : {}), ...(a.side ? { side: a.side } : {}), ...(a.members ? { members: a.members } : {}), ...(a.formation ? { formation: { ...g.formation, ...a.formation } } : {}), behaviour: beh, ...(a.notes !== undefined ? { notes: a.notes } : {}), name: g.name });
+    lib[i] = next;
+    return { summary: `${made ? 'A new group' : 'The group'} "${next.name}": ${G.describeGroup(next, agents)}`, result: { group: next.name, id: next.id } };
+  },
+  async placeGroup(a, T) {
+    const G = await import('../ai/groups.js');
+    const { ensureLibrary, loadAnimSets } = await import('../ai/agents.js');
+    const g = G.groupByName(G.ensureGroups(this.o.storage), a.group);
+    if (!g) throw new Error(`No group "${a.group}" (makeGroup makes one).`);
+    const node = G.groupObject(g, ensureLibrary(this.o.storage), { animSets: loadAnimSets(this.o.storage) });
+    Object.assign(node, { x: r2(a.x), z: r2(a.z), rotation: a.rotation ?? 0 });
+    T.scene.objects.push(node);
+    const id = this.entries(T.scene).findIndex((e) => e.node === node);
+    return { summary: `Place the group ${g.name} at ${node.x}, ${node.z} (${G.describeGroup(g, ensureLibrary(this.o.storage))})`, ghost: { rings: [[node.x, node.z, Math.max(2, g.formation.spacing * 2)]], colour: 0x3fa0ff }, select: node, result: { id } };
+  },
+};
+
+/** Whether a tool is one of these (the table has it). */
+export const isStudio = (name) => !!toolNamed(name) && (name in studioMethods || name in studioPlans);

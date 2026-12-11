@@ -147,6 +147,7 @@ function notConnected() {
 
 // ---------------------------------------------------------------------------- MCP over stdio
 
+const LONG = new Set(['wait', 'record', 'showAgent', 'sculptBody', 'newScene', 'loadScene', 'placeGroup', 'applyPreview', 'playMovie', 'newAgent', 'designBody', 'setAgentLooks', 'dressAgent', 'setAgentKit', 'setAgentBody', 'setAgentSkills', 'deleteAgent']);
 const BRIDGE_TOOL = { name: 'bridgeStatus', title: 'Bridge status', description: 'Whether the editor page is connected to this MCP server, and the port and token to connect it (🤖 Assistant › 🔌 MCP bridge in the editor).', inputSchema: { type: 'object', properties: {}, additionalProperties: false }, annotations: { readOnlyHint: true, openWorldHint: false } };
 const RESOURCES = [
   { uri: 'engine://scene', name: 'scene', title: 'The open scene', description: 'The scene in the editor: its world, weather and objects (getScene).', mimeType: 'application/json' },
@@ -203,7 +204,8 @@ async function handle(msg) {
       if (name === 'bridgeStatus') return ok(toolResult({ connected: !!page, since: page ? new Date(page.since).toISOString() : null, port, token: TOKEN, howTo: page ? 'Connected.' : notConnected() }));
       if (!toolNamed(name)) return fail(-32602, `Unknown tool: ${name}`);
       try {
-        return ok(toolResult(await askPage({ kind: 'call', name, args: params.arguments ?? {} })));
+        // (the studio's long ones: a wait of the movie's clock, a recording stopped, the Rig's sculpt mode opened: up to 10 min)
+        return ok(toolResult(await askPage({ kind: 'call', name, args: params.arguments ?? {} }, LONG.has(name) ? 600000 : 120000)));
       } catch (e) {
         return ok({ content: [{ type: 'text', text: e.message }], isError: true });
       }

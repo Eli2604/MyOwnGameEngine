@@ -1,0 +1,17 @@
+{
+ "format": "fireSim.project",
+ "version": 1,
+ "id": "rescueTeam",
+ "title": "Search and rescue at the farmhouse",
+ "description": "A farmhouse in a fold of the hills at the end of an autumn afternoon: a search-and-rescue team (a rescuer, her colleagues and their dog) built through the engine’s MCP tools from the base body up, searching the house and bringing a casualty out (PLAN3 FR; docs/showcase/rescue-team-script.md).",
+ "category": "Humans, skills and squads",
+ "start": {
+  "scene": "rescueTeam.scene.json",
+  "as": "environment"
+ },
+ "scenes": [
+  "rescueTeam.scene.json"
+ ],
+ "thumbnail": "thumbnail.svg",
+ "showcase": "rescueTeam"
+}
