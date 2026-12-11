@@ -94,10 +94,24 @@ export class SmokeRenderer {
   }
 
   setWorld(world) {
-    this.world = world;
+    // (the last two worlds' points kept: an area walked back into not laid out again, PLAN3 FU)
     if (this.points) {
       this.scene.remove(this.points);
-      this.points.geometry.dispose();
+      (this.kept ??= new Map()).set(this.world, { points: this.points, color: this.color, wisp: this.wisp, colAttr: this.colAttr, wispAttr: this.wispAttr, material: this.material });
+      while (this.kept.size > 2) {
+        const [w, k] = this.kept.entries().next().value;
+        k.points.geometry.dispose();
+        this.kept.delete(w);
+      }
+      this.points = null;
+    }
+    this.world = world;
+    const K = this.kept?.get(world);
+    if (K && K.color.length === world.NA * 4) {
+      this.kept.delete(world);
+      Object.assign(this, K);
+      this.scene.add(this.points);
+      return;
     }
     const { anx, any, anz, ah, NA } = world;
     const pos = new Float32Array(NA * 3);

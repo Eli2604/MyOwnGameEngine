@@ -295,14 +295,14 @@ function activateZone(name, keepView = false, soft = false) {
   $('title').textContent = `${scene.name} – ${zd.name}`;
   // (walked into across a border: the panels made again a frame or two later, one at a time, not in the
   // frame of the crossing: PLAN3 FS)
-  if (soft) afterFrames([updateMenu, buildWeatherFolder, buildObjectsFolder]);
+  if (soft) afterFrames([() => updateProxies(true), updateMenu, buildWeatherFolder, buildObjectsFolder]);
   else {
     updateMenu();
     buildWeatherFolder();
     buildObjectsFolder();
   }
   M.gui = performance.now();
-  updateProxies(true);
+  updateProxies(true, soft);
   M.proxies = performance.now();
   for (const k of Object.keys(M)) if (k !== 't0') M[k] = Math.round(M[k] - M.t0);
   return sim;
@@ -578,16 +578,19 @@ const zonesApi = {
 
 /** Distant stand-ins for the other open-air zones (what you see from the jet). */
 let proxyNext = 0;
-function updateProxies(now = false) {
+function updateProxies(now = false, light = false) {
   // (about once a second, however slow the frames)
   if (!now && performance.now() < proxyNext) return;
   proxyNext = performance.now() + 1000;
-  trimAreas(); // (the built areas within the tier's memory: PLAN3 FS)
+  // (light: only the places' list in the new frame, in the frame of a crossing; what is to be built ahead
+  // (each want measures its place's description: the city's interiors, 15-45 ms) the next frame: PLAN3 FU)
+  if (!light) trimAreas(); // (the built areas within the tier's memory: PLAN3 FS)
   // Indoor places are not visible as distant scenery. Build direct children ahead so entering
   // one (for example the HQ corridor) does not synchronously voxelise it on the main thread.
-  for (const [name, z] of Object.entries(scene.zones ?? {})) {
-    if (z.within === scene.zone && z.indoor && !zoneSims[name]) prebuild.want(name, zoneDesc(name), 5000);
-  }
+  if (!light)
+    for (const [name, z] of Object.entries(scene.zones ?? {})) {
+      if (z.within === scene.zone && z.indoor && !zoneSims[name]) prebuild.want(name, zoneDesc(name), 5000);
+    }
   const here = scene.zones?.[scene.zone]?.origin;
   if (!here) return view.proxies.update([]);
   const list = [];
@@ -597,7 +600,7 @@ function updateProxies(now = false) {
     const offset = z.origin.map((v, k) => v - here[k]);
     // (a place in the open not built yet, big enough on the screen: built ahead, the biggest first)
     const ahead = s ? null : prebuild.world(name);
-    if (!s && lod.cam && !z.indoor && exposureOf(z) === 'outdoor') {
+    if (!light && !s && lod.cam && !z.indoor && exposureOf(z) === 'outdoor') {
       const [sx, sy, sz] = z.world.size;
       const px = lod.size(offset[0] + sx / 2, offset[1] + sy / 2, offset[2] + sz / 2, 0.5 * Math.hypot(sx, sz));
       if (px > 36) prebuild.want(name, zoneDesc(name), px); // (as it comes up to its coarse level: render/scenery.js)
@@ -613,6 +616,7 @@ function updateProxies(now = false) {
     });
   }
   view.proxies.update(list);
+  if (light) return;
   // (a city's buildings near the camera: their insides, places of their own, built ahead so their doors open at once: src/city/cityPlace.js)
   for (const { name, d } of interiorsNear(scene.zones, scene.zone, view.cameraLocal())) if (!zoneSims[name]) prebuild.want(name, zoneDesc(name), 1000 - d);
 }
