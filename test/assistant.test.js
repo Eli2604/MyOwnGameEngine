@@ -614,3 +614,10 @@ test('the studio (PLAN3 FR): its lists are the engine’s; a scene from nothing;
   assert.deepEqual(T[1].kids.map((e) => e.id), ['1549a966', '1654ae6b', '1f43b675', '1f43b675', '1c53bb6b']);
   assert.equal(Math.round(W.duration), 3000);
 });
+
+test('placeObject with a type that is none: the error names the nearest types', async () => {
+  const { nearTypes } = await import('../src/editor/assistantApi.js');
+  assert.equal(nearTypes('jetFighter')[0], 'jet');
+  assert.equal(nearTypes('aircraftCarrier')[0], 'carrier');
+  assert.deepEqual(nearTypes('zzz'), []);
+});
