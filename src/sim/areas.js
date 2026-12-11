@@ -195,6 +195,8 @@ export function landCarried(w, c) {
   }
   c.aboard = null;
   c.owner = owner;
+  // (a car's own voxels: not ground to its wheels, not hard to it, sim/ground.js, sim/cars.js hard: as w's cars' are)
+  (w.carOwners ??= new Set()).add(owner);
   c.body = null;
   c.carried = false;
   w.listDirty = true;

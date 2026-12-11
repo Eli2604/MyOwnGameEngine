@@ -268,6 +268,7 @@ test('a car driven across carries its voxels: held aboard while it straddles the
   for (let i = 0; i < to.N; i++) if (to.mat[i] && to.owner[i] === car.owner) mine.push(i);
   assert.equal(mine.length, 6, 'its six voxels in the next area, its own owner');
   assert.ok(car.owner >= 30000 && !car.carried && car.body === null, 'a body of its own taken up at its next step');
+  assert.ok(to.carOwners.has(car.owner), 'its voxels not ground to its own wheels');
   const ch = mine.map((i) => to.char[i]).sort((a, b) => b - a);
   assert.ok(Math.abs(ch[0] - 0.8) < 1e-6, 'the charred one still charred');
   assert.ok(mine.some((i) => Math.abs(to.temp[i] - 300) < 1e-3), 'and hot');
