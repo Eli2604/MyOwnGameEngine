@@ -245,3 +245,31 @@ test('a coarse chunk sent fine and made coarse where it is meshed: the topmost s
         assert.equal(D[k], m);
       }
 });
+
+test('the Port city’s kerb: the highway rises to the city’s level at its end, walked up shallow steps, driven up as a slope (PLAN3 FU)', async () => {
+  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { CITY_RAMP, HIGHWAY, CITY, SEA_Y, LAND } = await import('../src/models/portCoast.js');
+  const { smoothGround } = await import('../src/sim/cars.js');
+  const W = createSimulation({ ...cloneScene(SCENARIOS.portCity), zone: 'highway' }).world;
+  const oy = HIGHWAY.origin[1];
+  const city = SEA_Y + LAND + 1; // (the city's streets: a voxel over its ground layer, at the land's level)
+  assert.equal(CITY.origin[1] + 2, city, 'the city’s streets a metre over the land, as the railway keeps them');
+  const at = (u, z = 20) => groundAt(W, u + 0.5, z + 0.5).y + oy;
+  assert.equal(at(CITY_RAMP.u0 - 4), SEA_Y + LAND, 'the highway at the land’s level');
+  assert.equal(at(HIGHWAY.size[0] - 1), city, 'its end level with the city’s edge');
+  // walked: no step over a few cm on the way up
+  let last = at(CITY_RAMP.u0 - 2);
+  for (let u = CITY_RAMP.u0 - 2; u < HIGHWAY.size[0]; u += 0.25) {
+    const y = groundAt(W, u, 20.5).y + oy;
+    assert.ok(y - last < 0.2, `a step of ${(y - last).toFixed(2)} m at ${u}`);
+    last = y;
+  }
+  // driven: the voxels' metre smoothed into a slope
+  let prev = smoothGround(W, CITY_RAMP.u1 - 4, 20.5, 5).y;
+  for (let u = CITY_RAMP.u1 - 4; u < CITY_RAMP.u1 + 4; u += 0.25) {
+    const y = smoothGround(W, u, 20.5, 5).y;
+    assert.ok(y - prev < 0.35, `a wheel's step of ${(y - prev).toFixed(2)} m at ${u}`);
+    prev = y;
+  }
+});
