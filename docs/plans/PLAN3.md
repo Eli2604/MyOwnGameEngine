@@ -7756,7 +7756,7 @@ the city's metre; the Fantasy isle's crossings checked in the browser (the gaps 
 car's hand-over, the ground and the collisions past an open edge, the schedule, the near rate, the memory budget, the
 tier table); test/scenery.test.js (the size ladder with the tier's distance kept short).
 
-**Browser**: BROWSERLINE
+**Browser** (headless Chrome, medium): portCity (walked across harbour ↔ highway three times), fantasy, carrier, officeMovie, `?scenario=windowEntry` and `?scenario=dunes` (no zones) load with no page errors (`sceneReady` ready). A neighbour's full surface comes in at ~2.5 chunks a second on the loaded laptop (its samples gathered on the page's thread, 4 ms a frame: the highway's 125 chunks in ~50 s), so walking up to a big area quickly you see its coarse level first; shots in %TEMP%/claude/seamless-work/shots/ (c5-*: the crossing, lk1-*: before and after).
 
 ## Order
 
