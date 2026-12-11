@@ -157,3 +157,13 @@ test("the point lights' loop is replaced on this three (render/lightLoops.js)", 
   // the loop three wrote is gone (one loop over the shadowless lights instead)
   assert.ok(!/for \( int i = 0; i < NUM_POINT_LIGHTS; i \+\+ \)/.test(chunks.lights_fragment_begin));
 });
+
+test("Lambert and Phong are not lit by the scene's environment on top of the hemisphere (as on r169)", async () => {
+  const { installNoLambertIBL } = await import('../src/render/lightLoops.js');
+  assert.ok(installNoLambertIBL(), "three's line found and changed");
+  const c = THREE.ShaderChunk.lights_fragment_maps;
+  assert.match(c, /#if defined\( STANDARD \) \/\/ \(no Lambert IBL/);
+  assert.ok(!/defined\( LAMBERT \)/.test(c), 'the diffuse IBL only for the standard materials');
+  installNoLambertIBL();
+  assert.equal(THREE.ShaderChunk.lights_fragment_maps, c, 'idempotent');
+});

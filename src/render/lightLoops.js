@@ -66,4 +66,21 @@ export function installLightLoops(chunks = THREE.ShaderChunk) {
   return true;
 }
 
+/**
+ * Lambert and Phong materials lit as before three r187: by the lights and the hemisphere, not also by the
+ * scene's environment map. three r187 adds the environment's diffuse light (scene.environment, our sky's PMREM)
+ * to them as it does to the standard ones (r169 did not); ours are the grass, the shore's tufts and wrack, small
+ * props, lit by the hemisphere light that stands for the sky already, so with both they were drawn near white (PLAN3 FV).
+ * The standard and physical materials keep it. Returns whether three's chunk had the line (idempotent).
+ */
+const IBL_KINDS = '#if defined( STANDARD ) || defined( LAMBERT ) || defined( PHONG )';
+export function installNoLambertIBL(chunks = THREE.ShaderChunk) {
+  const src = chunks.lights_fragment_maps;
+  if (src.includes('(no Lambert IBL')) return true;
+  if (!src.includes(IBL_KINDS)) return false; // (another three: left as it is)
+  chunks.lights_fragment_maps = src.replace(IBL_KINDS, '#if defined( STANDARD ) // (no Lambert IBL: render/lightLoops.js)');
+  return true;
+}
+
 installLightLoops();
+installNoLambertIBL();

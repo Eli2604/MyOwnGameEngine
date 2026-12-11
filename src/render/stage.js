@@ -4,6 +4,7 @@ import { LightRig, theRig } from './lightRig.js';
 import { SkyRenderer, skyColors, sunColor } from './sky.js';
 import { CLOUD_UNIFORMS } from './clouds.js';
 import { Owned } from './rendererSet.js';
+import './lightLoops.js'; // (three's chunks as the view has them: the point lights' loop, Lambert without the environment's light)
 
 /**
  * The editor's one stage (PLAN3 EJ; docs/engine/engine-audit.md §11): every editor view that shows
