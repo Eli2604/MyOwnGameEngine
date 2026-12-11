@@ -208,8 +208,13 @@ export function installAsyncCompile(renderer, opts = {}) {
       const f = inflight[i];
       let ready = true;
       try {
-        const prog = renderer.properties.get(f.material)?.currentProgram;
-        ready = !prog || prog.isReady() || t - f.at > 120000;
+        // (every program of the material, not its current one: a material drawn two ways (on a plain mesh and an
+        // instanced one, with and without its instances' colours) has a program for each, and its current one is
+        // the last drawn: ready while the other still compiled, it was let through, drawn, and waited for at once,
+        // 160-240 ms in a frame after a crossing; PLAN3 GF)
+        const P = renderer.properties.get(f.material);
+        const progs = P?.programs?.size ? [...P.programs.values()] : P?.currentProgram ? [P.currentProgram] : [];
+        ready = !progs.length || progs.every((p) => (p.isReady ? p.isReady() : true)) || t - f.at > 120000;
       } catch {
         ready = true;
       }

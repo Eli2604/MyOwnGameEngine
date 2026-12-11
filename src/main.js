@@ -255,7 +255,11 @@ function activateZone(name, keepView = false, soft = false) {
   const next = zoneSim(name);
   M.sim = performance.now();
   zoneSims[scene.zone] = sim; // frozen while you are away
-  sim.airSolver.release(); // (its GPU memory: sent again when it runs again)
+  // (its GPU memory: sent again when it runs again; an area left over a border is the neighbour that runs near,
+  // its grid kept there till it is parked (runNeighbours): sent again whole, its first step near after the crossing
+  // took 50 ms more; PLAN3 GF)
+  if (scene.zones[scene.zone]?.origin) airHeld.add(sim);
+  else sim.airSolver.release();
   const leftName = scene.zone;
   useZone(name);
   const zd = scene.zones[name];
@@ -460,8 +464,8 @@ function crossBorder(c, car) {
   const from = scene.zone;
   const left = sim;
   const next = zoneSim(c.to);
-  // (your car: out of the area it leaves, its voxels with it, into the next one's list: sim/areas.js carryCar)
-  if (car) carryCar(car, left.world, next.world, c.d, (i) => left.world.clearVoxel(i));
+  // (your car: out of the area it leaves, its voxels with it, into the next one's list: sim/areas.js carryCar, landCarried)
+  if (car) carryCar(car, left.world, next.world, c.d, (i) => left.world.clearVoxel(i), { voxels: true }); // (its voxels aboard, put down in the next once over it: PLAN3 GF)
   // (its surface as the scenery drew it in full: taken as it is, not meshed again: render/worldSurface.js adopt)
   const full = view.scenery.items.get(c.to)?.full;
   const adopted = !!(full?.surface && view.surface?.adopt(full.surface));
@@ -487,6 +491,7 @@ function crossBorder(c, car) {
  */
 const nearAcc = new Map();
 let nearTurn = 0;
+const airHeld = new Set(); // (areas left whose air solver keeps its GPU memory while they run near: activateZone)
 function runNeighbours(dt, overloaded) {
   const A = LIVE.areas;
   if (!scene.zones || !A) return;
@@ -506,6 +511,12 @@ function runNeighbours(dt, overloaded) {
     return;
   }
   prepareNext(sch, overloaded);
+  for (const s of airHeld)
+    if (s === sim || !Object.values(zoneSims).includes(s)) airHeld.delete(s);
+    else if (!(A.simHz > 0) || !sch.get(Object.keys(zoneSims).find((n) => zoneSims[n] === s))?.run) {
+      s.airSolver.release();
+      airHeld.delete(s);
+    }
   if (!(A.simHz > 0) || overloaded || !state.running) return;
   const due = [];
   for (const [name, q] of sch) {

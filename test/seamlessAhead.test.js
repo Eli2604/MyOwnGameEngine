@@ -10,6 +10,8 @@ import { CityLifeRenderer } from '../src/render/cityLife.js';
 import { World } from '../src/sim/world.js';
 import { MAT } from '../src/sim/materials.js';
 import { QUALITY_LEVELS, QUALITY_PRESETS } from '../src/render/quality.js';
+import { carryCar, landCarried } from '../src/sim/areas.js';
+import { captureBody } from '../src/sim/carBody.js';
 
 // PLAN3 GF (docs/plans/engine-plan.md ENG-13): the crossing between areas side by side made ahead or kept, so the frames
 // round it stay within about twice a frame; the areas past a gap built ahead however full the budget; a neighbour city's
@@ -216,4 +218,85 @@ test('a neighbour city’s residents and traffic drawn within the tier’s budge
   const T = QUALITY_LEVELS.map((L) => QUALITY_PRESETS[L].areas.traffic);
   for (let k = 1; k < T.length; k++) assert.ok(T[k] <= T[k - 1], 'fewer cars going down the tiers');
   assert.equal(QUALITY_PRESETS.lowest.areas.traffic, 0);
+});
+
+test('a car driven across carries its voxels: held aboard while it straddles the border, put down in the next area once over it, as they were', () => {
+  const from = new World({ size: [20, 6, 10], h: 1 });
+  const to = new World({ size: [20, 6, 10], h: 1 });
+  // a small car of steel, one voxel of it charred: owner 4, as built, taken up as its body
+  const cells = [];
+  for (let x = 15; x < 18; x++) for (let y = 1; y < 3; y++) {
+    const i = from.idx(x, y, 5);
+    from.setVoxel(i, MAT.steel, { owner: 4 });
+    cells.push(i);
+  }
+  from.char[from.idx(17, 2, 5)] = 0.8;
+  from.temp[from.idx(17, 2, 5)] = 300;
+  const car = { isCar: true, owner: 4, x: 16.5, y: 1, z: 5.5, yaw: 0, pitch: 0, roll: 0, vx: 8, vz: 0 };
+  car.body = captureBody(from, 4, [car.x, car.y, car.z], 0);
+  from.cars = [car];
+  // over the border at x 20 (the next area's origin 18 m on): its back still over the area it leaves
+  car.x = 19.6;
+  carryCar(car, from, to, [18, 0, 0], (i) => from.clearVoxel(i), { voxels: true });
+  assert.equal(cells.filter((i) => from.mat[i]).length, 0, 'gone from the area left');
+  assert.equal(car.aboard?.n, 6, 'all six aboard');
+  assert.ok(car.carried && car.owner === -1, 'drawn as itself meanwhile');
+  // still straddling (x 1.6 in the next frame: its back at 0.1): put down once all of it lands on cells of this grid
+  car.x = 0.6;
+  assert.equal(landCarried(to, car), false, 'not yet: part of it past the grid');
+  car.x = 3.5;
+  assert.equal(landCarried(to, car), true);
+  const mine = [];
+  for (let i = 0; i < to.N; i++) if (to.mat[i] && to.owner[i] === car.owner) mine.push(i);
+  assert.equal(mine.length, 6, 'its six voxels in the next area, its own owner');
+  assert.ok(car.owner >= 30000 && !car.carried && car.body === null, 'a body of its own taken up at its next step');
+  const ch = mine.map((i) => to.char[i]).sort((a, b) => b - a);
+  assert.ok(Math.abs(ch[0] - 0.8) < 1e-6, 'the charred one still charred');
+  assert.ok(mine.some((i) => Math.abs(to.temp[i] - 300) < 1e-3), 'and hot');
+});
+
+test('a material drawn two ways waits for each way’s program: its current program ready (the other way’s) does not let the new one through', () => {
+  const { R, drawn } = fakeRenderer();
+  // (three: a program per way the material is drawn, its current one the last drawn)
+  const progs = new Map();
+  R.compile = (only) =>
+    only.traverse((o) => {
+      const P = R.properties.get(o.material);
+      P.programs ??= new Map();
+      const key = o.isInstancedMesh ? 'i' : 'plain';
+      if (!P.programs.has(key)) P.programs.set(key, (progs[key + o.material.uuid] = { ready: false, isReady() {
+        return this.ready;
+      } }));
+      P.currentProgram = P.programs.get(key);
+    });
+  // (and drawing a way makes its program the current one)
+  R.renderBufferDirect = (cam, sc, geo, mat, o) => {
+    drawn.push(mat);
+    const P = R.properties.get(mat);
+    if (P.programs?.has(o.isInstancedMesh ? 'i' : 'plain')) P.currentProgram = P.programs.get(o.isInstancedMesh ? 'i' : 'plain');
+  };
+  const ac = installAsyncCompile(R);
+  const scene = new THREE.Scene();
+  const m = new THREE.MeshStandardMaterial({ color: 0x884422 });
+  const inst = new THREE.InstancedMesh(new THREE.BoxGeometry(), m, 4);
+  const plain = new THREE.Mesh(new THREE.BoxGeometry(), m);
+  const frame = (objs) => {
+    drawn.length = 0;
+    for (const o of objs) R.renderBufferDirect(null, scene, o.geometry, m, o, null);
+    ac.flush();
+  };
+  frame([inst]);
+  progs['i' + m.uuid].ready = true;
+  frame([inst]);
+  frame([inst]);
+  assert.ok(drawn.includes(m), 'the instanced way drawn');
+  // now drawn on a plain mesh too: its program compiling; the current one (the instanced way's, ready) is not it
+  frame([plain, inst]);
+  frame([plain, inst]);
+  frame([plain, inst]);
+  assert.equal(drawn.filter((q) => q === m).length, 1, 'the plain way not drawn with its own while its program compiles');
+  progs['plain' + m.uuid].ready = true;
+  frame([inst, plain]);
+  frame([inst, plain]);
+  assert.equal(drawn.filter((q) => q === m).length, 2, 'both ways once both are in');
 });

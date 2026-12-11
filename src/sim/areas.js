@@ -21,6 +21,9 @@
  * Indoor places, a building's insides and places without an origin (below deck) are not areas of
  * the open world: they are entered by their doors, hatches and ladders as before.
  */
+import { syncBody } from './movingBody.js';
+import { bodyPose } from './carBody.js';
+
 
 /** The areas of a scene's zones: [{ name, origin, size, min, max }] (world frame, m). */
 export function areaBoxes(zones) {
@@ -119,8 +122,18 @@ export function shiftPoint(p, d) {
  * are cleared there (`clear(i)` for each of its cells: the caller's world.clearVoxel); in the next
  * area it is drawn by its shaped body (render/cars.js: `carried`) and has no voxels of its own (as
  * the city's cars under the world's dynamics: city/traffic.js makePhysics). Returns the car.
+ * o.voxels (PLAN3 GF): its voxels go with it, as they are (burnt, holed, hot, its fuel): read from the
+ * area it leaves, held aboard (c.aboard) while it straddles the border, put into the next area's grid
+ * once all of it is over it (landCarried, sim/cars.js stepCars), then a body of its own there again.
  */
-export function carryCar(c, from, to, d, clear = null) {
+export function carryCar(c, from, to, d, clear = null, o = {}) {
+  // (its voxels' state now, each with where it is in the car: aboard, till it can be put down in the next area)
+  if (o.voxels && c.body && from?.mat && to?.mat && Math.abs(from.h - to.h) < 1e-9) {
+    syncBody(from, c.body);
+    const B = c.body, S = B.s, keep = [];
+    for (let k = 0; k < B.n; k++) if (S.mat[k]) keep.push(k);
+    c.aboard = { n: keep.length, local: Float32Array.from(keep.flatMap((k) => [B.local[3 * k], B.local[3 * k + 1], B.local[3 * k + 2]])), s: Object.fromEntries(Object.entries(S).map(([f, a]) => [f, f === 'tint' ? Uint8Array.from(keep.flatMap((k) => [a[3 * k], a[3 * k + 1], a[3 * k + 2]])) : a.constructor.from(keep, (k) => a[k])])) };
+  } else if (!o.voxels || c.body) c.aboard = null;
   if (c.body && clear) {
     const w = from;
     for (let i = 0, n = w.N ?? 0; i < n; i++) if (w.owner?.[i] === c.owner && w.mat?.[i]) clear(i);
@@ -143,6 +156,50 @@ export function carryCar(c, from, to, d, clear = null) {
   c.world = to;
   to._carCtx = null; // (its context made again with the next area's world)
   return c;
+}
+
+/**
+ * A car's voxels held aboard (carryCar's o.voxels) put into world w's grid at its pose now, once every one
+ * of them lands in the grid on a cell that is empty (it has left the border behind it); a new owner of
+ * w's for them (30000 up: not a scene object's), the car no longer `carried`: a body of its own is taken up
+ * from them at its next step (sim/cars.js ensureBody), drawn as any car of w. Whether they were put down.
+ */
+export function landCarried(w, c) {
+  const A = c.aboard;
+  if (!A || !w?.mat) return false;
+  const P = bodyPose(c), R = P.R, p = P.p, h = w.h;
+  const cells = new Int32Array(A.n);
+  for (let k = 0; k < A.n; k++) {
+    const lx = A.local[3 * k], ly = A.local[3 * k + 1], lz = A.local[3 * k + 2];
+    const x = Math.floor((p[0] + R[0] * lx + R[1] * ly + R[2] * lz) / h);
+    const y = Math.floor((p[1] + R[3] * lx + R[4] * ly + R[5] * lz) / h);
+    const z = Math.floor((p[2] + R[6] * lx + R[7] * ly + R[8] * lz) / h);
+    if (!w.inBounds(x, y, z)) return false;
+    const i = w.idx(x, y, z);
+    if (w.mat[i]) return false; // (something in the way: on, till it is clear)
+    cells[k] = i;
+  }
+  w.carriedOwners = (w.carriedOwners ?? 30000) + 1;
+  const owner = w.carriedOwners;
+  const S = A.s;
+  for (let k = 0; k < A.n; k++) {
+    const i = cells[k];
+    w.setVoxel(i, S.mat[k], { owner, anchored: true });
+    for (const [f, a] of Object.entries(S)) {
+      if (f === 'mat' || f === 'owner' || f === 'group') continue;
+      const to = w[f];
+      if (!to) continue;
+      if (f === 'tint') for (let e = 0; e < 3; e++) to[3 * i + e] = a[3 * k + e];
+      else if (to.length === w.N) to[i] = a[k];
+    }
+  }
+  c.aboard = null;
+  c.owner = owner;
+  c.body = null;
+  c.carried = false;
+  w.listDirty = true;
+  w.geomVersion = (w.geomVersion ?? 0) + 1;
+  return true;
 }
 
 /** Bytes held by a built world's arrays (a simulation's grids: what keeping an area built costs). */

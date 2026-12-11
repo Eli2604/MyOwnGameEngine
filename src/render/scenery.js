@@ -583,7 +583,9 @@ export function* coarseSurface(w, sea, box, mat, done, alive = () => true) {
   const col = new Float32Array(Math.max(1, cells.length) * 3);
   const glow = new Float32Array(col.length);
   const s = k * h;
-  cells.forEach((c, j) => {
+  // (placed and shaded a share a step: all at once, the area just left made coarse took 30 ms of a frame; PLAN3 GF)
+  for (let j = 0; j < cells.length; j++) {
+    const c = cells[j];
     const x = c % cx;
     const r = (c - x) / cx;
     const y = r % cy;
@@ -592,7 +594,11 @@ export function* coarseSurface(w, sea, box, mat, done, alive = () => true) {
     m.setPosition(x * s, y * s, z * s);
     mesh.setMatrixAt(j, m);
     shadeVoxel(w, rep[c], 0, 'realistic', col, glow, j * 3);
-  });
+    if (j % 3000 === 2999) {
+      yield;
+      if (!alive()) return mesh.dispose();
+    }
+  }
   mesh.instanceColor = new THREE.InstancedBufferAttribute(col, 3);
   mesh.count = cells.length;
   mesh.castShadow = false;

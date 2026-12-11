@@ -866,7 +866,7 @@ export class TreeRenderer {
     this.trimKept();
     this.bringBack(st);
     this.fur.setWorld(st.grass ? world : null);
-    this.windU.uFurR.value = this.fur.meshes.length ? FUR_RINGS[FUR_RINGS.length - 1].radius : 0;
+    this.windU.uFurR.value = this.fur.ground ? FUR_RINGS[FUR_RINGS.length - 1].radius : 0; // (its meshes kept across worlds: whether this one has grass)
     this.fur.setSeason(GRASS_SEASON[this.season.name]);
     world.geomVersion++;
   }
@@ -1439,10 +1439,11 @@ export class TreeRenderer {
     if (this.fur.enabled === on && Math.abs(this.fur.scale - k) < 1e-3) return;
     this.fur.enabled = on;
     this.fur.scale = Math.max(0.05, k);
+    this.fur.dispose(); // (its meshes made again at the new density)
     if (this.world) {
       const grass = this.items.some((it) => it.grass);
       this.fur.setWorld(grass && on ? this.world : null);
-      this.windU.uFurR.value = this.fur.meshes.length ? FUR_RINGS[FUR_RINGS.length - 1].radius : 0;
+      this.windU.uFurR.value = this.fur.ground ? FUR_RINGS[FUR_RINGS.length - 1].radius : 0;
     }
   }
 
