@@ -788,7 +788,9 @@ function load(desc, fresh = true) {
   for (const s of oldSims) s?.dispose?.();
   const tb = performance.now();
   const baked = bakes.take(scene); // (its bake, if it has one that holds this place as it is now)
+  const was = fresh ? null : sim?.world; // (a restart: the place built again, its surface's meshes kept where nothing changed)
   sim = createSimulation(scene, baked);
+  if (was) sim.world.rebuildOf = was; // (render/worldSurface.js carry; let go below)
   if (scene.zones) sim.world.beyond = areaBeyond; // (its edges open onto the areas beside it: areaBeyond)
   lastBuild = { ms: Math.round(performance.now() - tb), baked: !!baked, at: Date.now() };
   useSolver(sim);
@@ -807,6 +809,7 @@ function load(desc, fresh = true) {
   // ("follow the battle": the orbit camera kept on the ships at sea, src/render/followShips.js)
   if (fresh) Object.assign(shipCam, { on: scene.view?.follow === 'ships', dist: null, userT: 0 });
   view.setWorld(sim.world, scene.view?.camera, !fresh, sim.markers);
+  delete sim.world.rebuildOf;
   fitPlaces();
   updateProxies(true);
   view.markers.visible = state.markers;

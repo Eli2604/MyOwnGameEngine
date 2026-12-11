@@ -178,6 +178,15 @@ export class WorldSurface {
     // sea rebuilt the whole surface)
     const back = this.kept?.get(world);
     if (back) this.kept.delete(world);
+    // (the same place built again by an edit, main.js load: world.rebuildOf the world it replaces; its
+    // chunks' meshes kept where their voxels are the same, the rest meshed again with the old mesh shown
+    // till then: a group placed in the dunes drew the beach's voxel cubes for 20 s, PLAN3 GB)
+    const old = this.world;
+    if (!back && old && old !== world && world.rebuildOf === old && this.chunks?.some((c) => c.built) && sameFrame(old, world)) {
+      this.gen = (this.gen ?? 0) + 1;
+      this.trimKept();
+      return this.carry(old, world);
+    }
     if (this.world && this.world !== world && this.keep > 0) this.stash();
     else for (const b of this.batches ?? []) this.disposeBatch(b);
     this.trimKept();
@@ -209,6 +218,42 @@ export class WorldSurface {
     this.version = -1;
     this.forceAll = true;
     this.ready = false; // (every chunk meshed once: the view shows the cubes till then)
+  }
+
+  /**
+   * The world `old` built again as `world` (an edit; the same size and frame: sameFrame): its chunks and
+   * batches kept, drawn as they are; the chunks near a column whose voxels changed (changedColumns: their
+   * material, hidden, colour, finish, or the crowns' cover over them) marked to mesh again, each batch's
+   * old mesh shown till all its chunks are back (buildBatch); every batch shaded again from the new world;
+   * the chunks' hashes swept against it after (findDirty: anything else that changed). `ready` as it was:
+   * no voxel cubes for what had a mesh.
+   */
+  carry(old, world) {
+    const t0 = performance.now();
+    // (what was out at a worker or landed for the old world: meshed again)
+    for (const ch of this.chunks)
+      if (ch.inFlight) {
+        ch.inFlight = 0;
+        ch.dirty = true;
+      }
+    for (const { ch } of this.landed ?? []) ch.dirty = true;
+    if (this.gathering) this.gathering.ch.dirty = true;
+    this.gathering = null;
+    this.landed = [];
+    this.world = world;
+    const canopy = canopyOf(world);
+    const floor = canopy.any ? canopy : null;
+    const col = changedColumns(old, world, this.floor, floor);
+    this.floor = floor;
+    const n = col ? markChunks(this.chunks, col, world.nx, world.nz, CHUNK) : this.chunks.length;
+    if (!col) for (const ch of this.chunks) ch.dirty = true;
+    for (const ch of this.chunks) if (ch.dirty) ch.hash = -1;
+    for (const b of this.batches) b.shaded = false;
+    this.memo(world.N);
+    this.version = -1;
+    this.lastHash = -1e9;
+    this.forceAll = false;
+    this.carried = { chunks: this.chunks.length, changed: n, ms: Math.round(performance.now() - t0) };
   }
 
   /**
@@ -351,12 +396,17 @@ export class WorldSurface {
     return m && !(w.flags[i] & F_HIDDEN) ? m : 0;
   }
 
-  /** Occupancy hash of what a chunk's mesh depends on (its voxels and a margin round them). */
+  /**
+   * Occupancy hash of what a chunk's mesh depends on (its voxels and a margin round them). Not its detail
+   * (lod): a change of that marks the chunk itself (findDirty); in the hash, every chunk whose detail had
+   * changed since it was last hashed (the far ones, coarse after the first meshing) was meshed again at
+   * the next change of the world's shape anywhere: ~75 of the dunes' chunks, for tens of seconds, PLAN3 GB.
+   */
   chunkHash(ch) {
     const C = CHUNK;
     const w = this.world;
     const { nx, ny, nz, mat, flags } = w;
-    let hsh = (2166136261 ^ this.cutZ ^ (ch.lod << 20)) >>> 0;
+    let hsh = (2166136261 ^ this.cutZ) >>> 0;
     const top = this.waterTop(), water = MAT.water;
     const xa = Math.max(0, ch.x * C - 5), xb = Math.min(nx - 1, ch.x * C + C + 5);
     const ya = Math.max(0, ch.y * C - 5), yb = Math.min(ny - 1, ch.y * C + C + 5);
@@ -1159,3 +1209,99 @@ export function roofShare(w, pos, nrm, nv) {
 }
 const ROUND5 = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
 const OPEN_OVER = new Set(['leaves', 'needles', 'twigs', 'bark', 'oak', 'pine', 'willow', 'deadWood'].map((n) => MAT[n]).filter((m) => m != null));
+
+/** Whether world b is laid out as world a (its size in voxels, their size, its sea): a's chunks are b's (WorldSurface carry). */
+export function sameFrame(a, b) {
+  return a.nx === b.nx && a.ny === b.ny && a.nz === b.nz && a.h === b.h && a.mat.constructor === b.mat.constructor && (a.sea?.level ?? null) === (b.sea?.level ?? null) && !!a.vacuum === !!b.vacuum;
+}
+
+/**
+ * The columns (x + nx·z) where world b differs from world a in what the surface draws: a voxel's
+ * material, its hidden flag, its colour, its finish; and the crowns' cover over the ground (fa, fb:
+ * render/forestFloor.js canopyOf, or null). A Uint8Array of nx·nz, 1 where changed; null when they
+ * cannot be compared. The arrays compared four bytes at a time where they line up (~20 MB of voxels
+ * in a few tens of ms).
+ */
+export function changedColumns(a, b, fa = null, fb = null) {
+  if (!sameFrame(a, b)) return null;
+  const { nx, ny, nz } = b;
+  const col = new Uint8Array(nx * nz);
+  const plane = nx * ny;
+  const mark = (i) => {
+    col[(i % nx) + nx * ((i / plane) | 0)] = 1;
+  };
+  diffArrays(a.mat, b.mat, 0, mark);
+  diffArrays(a.flags, b.flags, F_HIDDEN, mark);
+  diffArrays(a.tint, b.tint, 0, mark, 3);
+  if (a.finish || b.finish) {
+    if (a.finish && b.finish) diffArrays(a.finish, b.finish, 0, mark);
+    else for (let i = 0, f = a.finish ?? b.finish; i < f.length; i++) if (f[i]) mark(i);
+  }
+  // (the litter under the crowns, blurred past their edges: where its cover changed)
+  if (fa || fb) {
+    const z0 = new Float32Array(nx * nz);
+    const la = fa?.leaf ?? z0, lb = fb?.leaf ?? z0, na = fa?.needle ?? z0, nb = fb?.needle ?? z0;
+    for (let c = 0; c < nx * nz; c++) if (la[c] !== lb[c] || na[c] !== nb[c]) col[c] = 1;
+  }
+  return col;
+}
+
+/**
+ * Where typed arrays a and b differ (in the bits of `mask` per element when given, else in all of
+ * them): mark(i) for each voxel i that differs (per: elements a voxel). A word of four bytes at a time
+ * where both line up, then the elements of a word that differs.
+ */
+function diffArrays(a, b, mask, mark, per = 1) {
+  if (!a || !b) return;
+  const n = Math.min(a.length, b.length);
+  const bytes = a.BYTES_PER_ELEMENT;
+  const words = bytes === 1 && a.byteOffset % 4 === 0 && b.byteOffset % 4 === 0;
+  let i = 0;
+  if (words) {
+    const W = n >> 2;
+    const A = new Uint32Array(a.buffer, a.byteOffset, W), B = new Uint32Array(b.buffer, b.byteOffset, W);
+    const M = mask ? (mask | (mask << 8) | (mask << 16) | (mask << 24)) >>> 0 : 0xffffffff;
+    for (let k = 0; k < W; k++) {
+      if (((A[k] ^ B[k]) & M) === 0) continue;
+      for (let j = k * 4; j < k * 4 + 4; j++) if ((mask ? (a[j] ^ b[j]) & mask : a[j] !== b[j])) mark((j / per) | 0);
+    }
+    i = W * 4;
+  }
+  for (; i < n; i++) if (mask ? (a[i] ^ b[i]) & mask : a[i] !== b[i]) mark((i / per) | 0);
+  // (one longer than the other: the rest differs)
+  for (let j = n; j < Math.max(a.length, b.length); j++) mark((j / per) | 0);
+}
+
+/**
+ * The chunks within a margin of a changed column (col: changedColumns') marked dirty, every chunk of
+ * the column of chunks (a column's ground top and the roofs over it are the whole column's); the
+ * margin is chunkHash's (5 voxels round a chunk), twice that for a coarse one. How many.
+ */
+export function markChunks(chunks, col, nx, nz, C = CHUNK) {
+  // (a sum over the columns: any changed in a box of them at once)
+  const S = new Int32Array((nx + 1) * (nz + 1));
+  for (let z = 0; z < nz; z++) {
+    let run = 0;
+    for (let x = 0; x < nx; x++) {
+      run += col[x + nx * z];
+      S[x + 1 + (nx + 1) * (z + 1)] = S[x + 1 + (nx + 1) * z] + run;
+    }
+  }
+  const any = (x0, z0, x1, z1) => {
+    x0 = Math.max(0, x0);
+    z0 = Math.max(0, z0);
+    x1 = Math.min(nx, x1);
+    z1 = Math.min(nz, z1);
+    if (x1 <= x0 || z1 <= z0) return false;
+    const W = nx + 1;
+    return S[x1 + W * z1] - S[x0 + W * z1] - S[x1 + W * z0] + S[x0 + W * z0] > 0;
+  };
+  let n = 0;
+  for (const ch of chunks) {
+    const m = ch.lod ? 12 : 6;
+    if (!ch.dirty && !any(ch.x * C - m, ch.z * C - m, ch.x * C + C + m, ch.z * C + C + m)) continue;
+    ch.dirty = true;
+    n++;
+  }
+  return n;
+}
