@@ -653,6 +653,21 @@ const libraryOf = (name, args) => {
   const L = LIBRARY_TOOLS[name];
   return typeof L === 'function' ? L(args ?? {}) : L ?? null;
 };
+/** The object types nearest to a name that is none (its words in a type's name or label): at most 3. */
+export function nearTypes(name) {
+  const words = String(name ?? '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 1);
+  const flat = String(name ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return Object.keys(MODELS)
+    .filter((t) => t !== 'imported' && t !== 'agentGroup')
+    .map((t) => {
+      const text = `${t} ${MODELS[t]?.label ?? ''}`.toLowerCase();
+      return { t, score: words.filter((w) => text.includes(w)).length + (t.length > 2 && flat.includes(t.toLowerCase()) ? 1 : 0) };
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.t.length - b.t.length)
+    .slice(0, 3)
+    .map((x) => x.t);
+}
 const NOTE_COLOUR = { open: 0xffc040, question: 0x40a0ff, done: 0x40c060 };
 
 /**
@@ -662,7 +677,10 @@ const NOTE_COLOUR = { open: 0xffc040, question: 0x40a0ff, done: 0x40c060 };
 AssistantApi.prototype.plans = {
   placeObject(a, T) {
     const M = MODELS[a.type];
-    if (!M || a.type === 'imported') throw new Error(`No object type "${a.type}" (listObjectTypes lists them).`);
+    if (!M || a.type === 'imported') {
+      const near = nearTypes(a.type);
+      throw new Error(`No object type "${a.type}". ${near.length ? `Did you mean ${near.map((t) => `"${t}" (${MODELS[t].label})`).join(', ')}? Use the type exactly as listObjectTypes gives it.` : 'listObjectTypes lists them (its query finds them by words).'}`);
+    }
     const P = { ...defaultParams(a.type) };
     const bad = [];
     for (const [k, v] of Object.entries(a.params ?? {})) (k in M.params ? (P[k] = v) : bad.push(k));
