@@ -8,7 +8,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test test/",
+    "test": "node --test \"test/**/*.test.js\"",
+    "test:file": "node --test",
+    "ctx": "node scripts/ctx.mjs",
     "headless": "node scripts/headless.js",
     "build:rig": "node scripts/build-rig-artifact.mjs",
     "serve": "node scripts/serve.mjs"

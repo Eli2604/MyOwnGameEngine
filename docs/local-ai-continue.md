@@ -1,0 +1,289 @@
+# Fixing tests with a local AI (Continue + Ollama)
+
+How this repo is set up so that [Continue](https://continue.dev) in VS Code, running a local model
+through Ollama, fixes failing tests by itself: it runs the test, reads the code, edits it and runs
+the test again, without you typing the commands.
+
+## What is where
+
+| File | What it does |
+|---|---|
+| [.continue/rules/project.md](../.continue/rules/project.md) | Rules sent with every chat in this repo: the layout, how to run one test, never edit `vendor/`, fix the code not the test, use the tools instead of handing out steps. |
+| [.continue/rules/context-budget.md](../.continue/rules/context-budget.md) | Rules sent with every chat: the model's token budget, check sizes before reading, split the work, hand over before it runs out, and when to ask for a bigger model. |
+| [.continue/prompts/fix-test.md](../.continue/prompts/fix-test.md) | The `/fix-test` command: run → read → edit → rerun (3 tries at most) → report. No commit. |
+| [.continue/prompts/resume.md](../.continue/prompts/resume.md) | The `/resume` command: carry on from `.continue/handoff.md` (in a new chat, or after switching models). |
+| [.continue/failing-tests.md](../.continue/failing-tests.md) | One brief per failing test, easiest first: the command to run, the error, the files to look at. |
+| `.continue/handoff.md` | Written by the model when it hands a task over (not in git). |
+| [scripts/ctx.mjs](../scripts/ctx.mjs) | `npm run ctx -- size / lines / find`: bounded views of the code (sizes in tokens, at most 150 lines, at most 40 matches), so one read cannot fill the model's memory. |
+| [.continue/mcpServers/engine.yaml](../.continue/mcpServers/engine.yaml) | The engine editor's tools for the model, through [scripts/mcp-server.mjs](../scripts/mcp-server.mjs): see *The engine's tools (MCP)*. |
+| `~/.continue/.env` | Your secrets (not in the repo): `ENGINE_MCP_TOKEN` (the editor bridge's token), `ANTHROPIC_API_KEY`. |
+| `~/.continue/config.yaml` | Your own Continue config (not in the repo): the models and their context size. |
+
+## Small window: budget, handover, bigger models
+
+A local model has about 20 000 tokens of context. It cannot see how much it has used, nor enlarge
+it, so the rules make it work like someone with a small notebook:
+
+- **Budget**: it estimates what it has read (1 token ≈ 3.5 characters), checks a file's size before
+  reading it (`npm run ctx -- size`), reads big files in parts (`find`, then `lines`), and never
+  runs a command with long output.
+- **Split**: it breaks the task into small steps and checks each before the next.
+- **Handover**: at about three quarters of its budget (or ~12 tool calls) it writes
+  `.continue/handoff.md` (task, done, found with file:line, next steps, what it needs) and stops.
+- **Escalate**: the handover says what it needs, and its last message says what to do:
+  - *nothing more*: start a new chat (same model), type `/resume`.
+  - *more memory*: pick **Qwen3 Coder 30B - 40k (more memory)** in the model menu, type `/resume`.
+    Same model, 40 960 tokens, ~2 GB more RAM (close other programs; on 28 GB it is tight).
+  - *a stronger model*: pick **Claude Opus 5.5 - online**, type `/resume`.
+
+You can also switch the model in the menu in the middle of a chat: the new model gets the whole
+chat so far. A new chat with `/resume` is cheaper, since it starts from the short handover instead.
+
+**Claude (online)**: Claude Opus 5.5 through the Anthropic API (`provider: anthropic`), billed per
+token: $4 per million in, $20 out; with `cacheBehavior` on, re-sent context is read from the cache at
+$0.20 per million. Its window is capped at 200 000 tokens in the config. It needs an API key: create
+one in the Claude Console (console.anthropic.com, *API keys*; a Console account is separate from
+claude.ai) and put it in `~/.continue/.env` as `ANTHROPIC_API_KEY=sk-ant-...` (the config reads it
+with `${{ secrets.ANTHROPIC_API_KEY }}`). The config sends no temperature and no thinking setting:
+Opus 5.5 rejects both; left out, it decides itself how much to think.
+
+## The model and the machine
+
+- Agent model: `qwen3-coder-agent`, which is `qwen3-coder:30b` (Q4_K_M, 18 GB on disk; a mixture
+  of experts, ~3B of its 30B parameters active per token) with a 20480-token context built in,
+  served by Ollama. It supports tool calls (`ollama show qwen3-coder:30b` lists `tools`). Made once
+  with this Modelfile (it shares the weights, no extra disk):
+
+  ```text
+  FROM qwen3-coder:30b
+  PARAMETER num_ctx 20480
+  PARAMETER temperature 0.1
+  ```
+
+  `ollama pull qwen3-coder:30b`, then `ollama create qwen3-coder-agent -f Modelfile`
+- Autocomplete `qwen2.5-coder:1.5b`; embeddings `nomic-embed-text`.
+- This PC: AMD Radeon 780M (integrated) and 28 GB RAM. Ollama runs the model on the CPU
+  (`size_vram: 0` in `curl localhost:11434/api/ps`), about 21 GB in RAM at 20480. A step takes
+  10–60 s (most of it reading the prompt; Ollama caches what it read before), the first after
+  loading about 80 s.
+
+## The settings that matter
+
+In `~/.continue/config.yaml`, under the agent model:
+
+```yaml
+  - name: Qwen3 Coder 30B - Coding Agent
+    provider: openai                     # not "ollama": see below
+    model: qwen3-coder-agent
+    apiBase: http://localhost:11434/v1   # Ollama's OpenAI-compatible endpoint
+    apiKey: ollama                       # any value
+    capabilities:
+      - tool_use          # without this Continue does not give the model its tools
+    chatOptions:
+      baseAgentSystemMessage: |
+        You are a coding agent in agent mode, working in the user's open workspace.
+        Act only by calling the provided tools: ...
+        Never write commands, tool arguments or code changes as text or code blocks for the user to apply.
+        Keep going, one tool call after another, until the task is done; then reply briefly with what you did.
+    defaultCompletionOptions:
+      contextLength: 20480
+      temperature: 0.1
+      maxTokens: 4096
+```
+
+- **provider: openai** with Ollama's `/v1` endpoint, not `provider: ollama`. Continue 2.0's Ollama
+  provider sends the tools only when the last message is the user's
+  (`if (options.tools?.length && ollamaMessages.at(-1)?.role === "user")`), so after the first
+  command's output the model gets no tools: it writes the next call as text
+  (`[{"name": "read_file", …}]`) and the agent stops after one step. Its OpenAI provider sends them
+  every turn. The `/v1` endpoint ignores a context size sent with the request, hence
+  `qwen3-coder-agent` with `num_ctx` in its Modelfile; keep `contextLength` below equal to it.
+- **baseAgentSystemMessage** replaces Continue's own agent instructions. Those tell the model how
+  to format code blocks, and Devstral (the model used before) then wrote its tool calls as a JSON code block in its text
+  ("let's run the test: ```json {"command": …}```") instead of calling the tool, so Continue runs
+  nothing and the turn ends. Found on 2026-12-10 by replaying Continue's request to Ollama: with
+  Continue's text no tool call, with this one `run_terminal_command` with the right command. The
+  project rules are still added after it.
+- **contextLength** becomes Ollama's `num_ctx`. At 8192 the agent's instructions and tool
+  definitions take most of it, and the model forgets it has tools: it answers with steps for you
+  to do by hand. 20480 leaves room for a test, a source file and the command output. The model
+  supports far more, but the memory grows with it: about 21 GB in RAM at 20480 on 28 GB. Go
+  higher only with other programs closed.
+- **maxTokens** is the most the model may write in one answer. Continue reserves it out of the
+  context, so it must stay well below `contextLength`. (At 16384 with a context of 8192 there was
+  no room left for your message at all.)
+- A copy of the config before these changes: `~/.continue/config.yaml.bak-2026-12-10`.
+
+## Using it
+
+1. Start Ollama (it runs as a service; check with `ollama ps`).
+2. In VS Code, reload Continue (or the window) after changing the config.
+3. In the Continue panel, pick **Agent** mode (the mode switch under the input box; Chat and Plan
+   cannot edit files or run commands) and the model **Qwen3 Coder 30B - Coding Agent**.
+4. Let it act without asking every time: open the tools menu in the Continue input bar and set
+   the terminal command and file edit tools to **Automatic**. Left on "Ask first", you click
+   *Accept* for each command and edit. In the same menu set the tools this task never needs to
+   **Excluded** (`search_web`, `fetch_url_content`, `read_skill`, `read_currently_open_file`,
+   `view_diff`): fewer tools, a shorter prompt, a model that stalls less.
+
+   **Automatic is not enough for every command.** Continue checks each terminal command itself
+   and asks anyway unless the command is on its built-in safe list (`ls`, `cat`, `head`,
+   `git status|log|diff|show|branch`, `npm|yarn|pnpm test|run|build|start <something>`, …).
+   `node --test …` is not on it, so it always asks. That is why the tests run through
+   `npm run test:file -- …` (a script in `package.json`, `node --test` with the arguments passed
+   on): on the safe list, it runs without asking.
+5. **Start a new chat** (the `+` at the top) for each test. Old messages and tool output from a
+   previous task fill the context and the model loses the thread.
+6. Type `/fix-test`, then paste one block from [failing-tests.md](../.continue/failing-tests.md)
+   (from `## n.` to the next `---`), and send.
+7. When it reports, check the change in the Source Control view (`git diff`) and rerun the test
+   yourself: `npm run test:file -- test/NAME.test.js`. Keep it or discard it there; nothing is
+   committed.
+
+## When it still only describes the steps
+
+- It does the first step (runs the test) and then writes `[{"name": …}]` as text: the model is
+  on `provider: ollama` again (see above).
+- It writes the command in a ```json block and stops: the `baseAgentSystemMessage` above is
+  missing or Continue did not reload the config.
+- The mode is not **Agent**, or the model has no `tool_use` capability in the config.
+- Continue logs every request it sends, with the tools it offered and the answer, in
+  `~/.continue/dev_data/0.2.0/chatInteraction.jsonl`; Ollama logs each call (tokens in, time) in
+  `%LOCALAPPDATA%\Ollama\server.log`.
+- It gives an empty answer after a tool result and the turn ends (seen 2026-12-10 after it read
+  `test/materials.test.js`; the same request replayed to Ollama by hand went on with the right
+  next step, with and without the old messages): exclude the unneeded tools (step 4), start a new
+  chat, and type "continue" to give it another turn.
+- After "Compact conversation" (or a long chat) it loses the plot, writes `<tool_call>` as text and
+  stops (seen 2026-12-10). Continue fits a long chat into the window by dropping the oldest
+  messages, or replacing them with a summary in the system message, and the user's task goes with
+  them. In that run the overflow came from `read_file`: Continue's read_file has only `filepath`
+  and always returns the whole file; the model asked three times for `"lines": "[360, 370]"` of
+  `src/render/dogs.js` and got all 21 500 characters each time (80 000 characters of tool output in
+  one chat). Now the rules say read_file has no range (use `npm run ctx -- lines`), `/fix-test`
+  first writes the brief to `.continue/handoff.md`, and a model that no longer sees its task reads
+  it from there. To rule it out completely, set **read_file** to *Excluded* in the tools menu: the
+  model then reads only through `npm run ctx`, which is always bounded.
+- Ollama is very slow (minutes for a step that took seconds): the PC is out of memory and
+  swapping. Qwen at 20k takes ~21 GB of the 28; with VS Code, a browser and the rest, free memory
+  fell to 0.5 GB on 2026-12-10. Close other programs; check with Task Manager (Memory).
+- "Message exceeds context limit": one command printed more than fits in 20 000 tokens (seen
+  2026-12-10: `git show` of a commit that touched 136 files, 72 000 characters). The rules forbid
+  such commands; a brief that names the files and lines to change saves the model the search
+  that leads to them. Start a new chat afterwards: the big output stays in the old one.
+- The chat is long: start a new one.
+- A big file got pulled in whole (`src/scenarios.js` has lines of thousands of characters): ask it
+  to search the file instead.
+- Check the request it got: Continue keeps each chat in `~/.continue/sessions/*.json`; an
+  assistant message with `toolCalls` used its tools, one without only wrote text.
+- Check that tool calling works at all, outside Continue:
+
+  ```bash
+  curl -s localhost:11434/api/chat -d '{"model":"qwen3-coder-agent","stream":false,
+    "messages":[{"role":"user","content":"Run the test file test/materials.test.js."}],
+    "tools":[{"type":"function","function":{"name":"run_terminal_command","description":"Run a shell command",
+      "parameters":{"type":"object","properties":{"command":{"type":"string"}},"required":["command"]}}}]}'
+  ```
+
+  The answer should hold `tool_calls` with `run_terminal_command`, not a text reply.
+
+## The engine's tools (MCP)
+
+[.continue/mcpServers/engine.yaml](../.continue/mcpServers/engine.yaml) starts the engine's MCP server
+([scripts/mcp-server.mjs](../scripts/mcp-server.mjs)) when Continue loads, so the model can look at and
+change the scene in the running editor: `getScene`, `describe`, `placeObject`, `setParams`, `undo`…
+
+### The token: `~/.continue/.env`
+
+The bridge between the server and the editor page needs a token; Continue gives the server the one in
+**`C:\Users\<you>\.continue\.env`**: your *user* folder's `.continue`, not the project's
+`.continue/` (that one holds the rules and prompts and is in git; the token must not be).
+
+```
+ENGINE_MCP_TOKEN=<8–128 of A-Z a-z 0-9 _ ->
+```
+
+Open it with `code $env:USERPROFILE\.continue\.env` (PowerShell), or type `%USERPROFILE%\.continue` in
+Explorer's address bar. Missing? Make one:
+`node -e "require('fs').appendFileSync(require('os').homedir() + '/.continue/.env', '\nENGINE_MCP_TOKEN=' + require('crypto').randomBytes(18).toString('base64url') + '\n')"`
+(not PowerShell's `>>`: Windows PowerShell writes UTF-16, which Continue cannot read).
+The same file holds `ANTHROPIC_API_KEY=…` for the Claude model. After changing it, reload VS Code
+(*Developer: Reload Window*).
+
+### The server in Continue
+
+- **See it:** Continue's sidebar › the gear (*Open settings*) at the top › tab **Tools**
+  (“Manage MCP servers and tool policies”). Under **MCP Servers** is `engine`: a green dot when it runs,
+  its tools when expanded, a reload button, and its error (red) when it failed to start.
+- **The tool policies:** in the same tab, or in the chat box (Agent mode) the tools button
+  (*Configure tools*): per tool *Ask first*, *Automatic* or *Excluded*. Set the engine tools you use
+  to *Automatic*; *Excluded* ones are not sent at all (saves tokens).
+- **Agent mode only:** in *Chat* mode no tools are sent; *Plan* mode sends only read-only ones.
+- **Changed engine.yaml or .env?** Use the reload button by the server, or reload the window.
+- **Its log:** the server's messages (its port and token, “connected”) show in the error text when it fails;
+  otherwise *View › Output* › *Continue*.
+
+### Connect the editor and use it
+
+1. Start the editor: `npm run serve`, open http://localhost:5173/?mode=edit.
+2. In it: 🤖 Assistant › 🔌 MCP bridge › port `5245`, the token from `ENGINE_MCP_TOKEN` › Connect.
+   The pane remembers both; the token stays the same across restarts.
+3. In Continue (Agent mode) ask e.g. “what is selected in the editor?” or “put a crate next to the
+   selected wall”. If the model says the editor is not connected, it calls `bridgeStatus`, which tells why.
+
+An edit tool only previews (`applyPreview` / `discardPreview`) unless called with `apply: true`; each applied
+edit is one undo step.
+
+**Only some tools.** The whole tool list goes with every request; all 90 tools are ~31 000 tokens,
+more than the local model's window. `--tools` in engine.yaml picks tool groups and names:
+
+| Group | Tools | ≈ tokens |
+|---|---|---|
+| `look` | getScene, getSelection, describe, listObjectTypes, listMaterials, help, select | 1 000 |
+| `scene` | placeObject, moveObject, deleteObject, setParams, setMaterial, setWeather, setTime, applyPreview, discardPreview, undo, redo, play, pause | 2 500 |
+| `notes` | the annotations: list, get, add, reply, resolve | 1 500 |
+| `scripts` | the film scripts: steps, events, play | 8 300 |
+| `all` | all 90 (for Claude) | 31 000 |
+
+The default is `look,scene` (~3 500 tokens; the budget rule counts it). One server listens on port 5245, and
+the config applies to every model, so for Claude change the args to `all` (Continue restarts the server
+when the file changes), and back to `look,scene` for Qwen. Or set single tools to *Excluded* in
+Continue's tool settings: an excluded tool is not sent. `getScene` on a big scene is long: let the model
+`describe` or `select` one thing instead.
+
+If Continue shows the server as failed: port 5245 in use (another `node scripts/mcp-server.mjs`, e.g.
+Claude Code's), or `ENGINE_MCP_TOKEN` missing from `~/.continue/.env` (the server needs 8–128 of
+`A-Z a-z 0-9 _ -`).
+
+## Running the tests (for you and for it)
+
+- One file: `npm run test:file -- test/NAME.test.js`; one test in it:
+  `npm run test:file -- --test-name-pattern=start.of.its.name test/NAME.test.js`.
+- All: `npm test` (`node --test "test/**/*.test.js"`; a folder, `node --test test/`, no longer
+  works on Node 24).
+- `test/camp.test.js` needs the `vendor/drones` submodule: `git submodule update --init`.
+
+## Why not Devstral (replaced 2026-12-10)
+
+The first agent model was `devstral:24b` (Q4_K_M). With every setting above in place and
+Continue's requests captured through a logging proxy, it got two steps into a fix (ran the test,
+read the test file) and broke down at the third, differently on different runs: an empty answer
+(one token, then end), or a made-up tool *result* (`[TOOL_CALLS]{"content": "…/src/sim/creatures.js:new
+THREE.MeshStandardMaterial(…"`, files that do not exist) that went on for 27 minutes. At ~2
+tokens/s on this CPU each step also took 1–3 minutes. It was removed.
+
+`qwen3-coder:30b` given the same three captured requests (Continue's exact messages and tools)
+answered each with the right tool call, the third three times out of three: run the test, read
+the test file, then `git log -S "new THREE.MeshStandardMaterial(" …` as the brief says. To repeat
+that check with another model: capture Continue's requests through a small logging proxy (point
+`apiBase` at it), then send them again with `"model"` changed and `max_tokens` capped.
+
+Also on Windows: npm drops the quotes around an argument it passes on, so
+`npm run test:file -- --test-name-pattern="a b"` reaches node as `--test-name-pattern=a b`.
+Write test-name patterns without spaces (`a.b`; it is a regular expression).
+
+## What a small local model does well, and not
+
+The briefs 1–8 in `failing-tests.md` are local fixes in one or two files: good tasks for it.
+The later ones (the frigate battle, save and load) need following state across many files and
+long, slow tests; a bigger model does those better.

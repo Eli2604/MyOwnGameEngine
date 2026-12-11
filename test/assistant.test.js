@@ -319,9 +319,9 @@ test('the Ollama loop: tool calls done and fed back until it answers (a mocked O
 });
 
 /** The bridge run as an MCP client runs it, a fake editor page connected to it. */
-function startBridge(token) {
+function startBridge(token, extra = []) {
   const script = fileURLToPath(new URL('../scripts/mcp-server.mjs', import.meta.url));
-  const p = spawn(process.execPath, [script, '--port', '0', '--token', token], { stdio: ['pipe', 'pipe', 'pipe'] });
+  const p = spawn(process.execPath, [script, '--port', '0', '--token', token, ...extra], { stdio: ['pipe', 'pipe', 'pipe'] });
   let buf = '';
   const waiting = new Map();
   p.stdout.on('data', (d) => {
@@ -386,6 +386,21 @@ function fakePage(port, token, answer) {
     });
   });
 }
+
+test('the MCP server --tools: only the named tools and groups are listed and callable; bridgeStatus always', async (t) => {
+  const B = startBridge('tok_' + Math.random().toString(36).slice(2, 12), ['--tools', 'look,addAnnotation,noSuchTool']);
+  t.after(() => B.p.kill());
+  await B.port;
+  await B.rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
+  const names = (await B.rpc('tools/list', {})).result.tools.map((x) => x.name);
+  for (const n of ['getScene', 'getSelection', 'help', 'addAnnotation', 'bridgeStatus']) assert.ok(names.includes(n), n);
+  assert.ok(!names.includes('placeObject') && !names.includes('noSuchTool'));
+  assert.ok(names.length < TOOLS.length / 3, 'a small set');
+  const refused = await B.rpc('tools/call', { name: 'placeObject', arguments: {} });
+  assert.match(refused.error.message, /not offered/);
+  const status = await B.rpc('tools/call', { name: 'bridgeStatus', arguments: {} });
+  assert.ok(!status.error);
+});
 
 test('the MCP server over stdio: initialize, tools/list, tools/call and resources through a fake page; strangers refused', async (t) => {
   const token = 'tok_' + Math.random().toString(36).slice(2, 12);

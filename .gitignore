@@ -7,3 +7,4 @@ dist/
 src/render/models/*/
 src/render/photo/
 public/examples/*/*.bake
+.continue/handoff.md

@@ -1,0 +1,19 @@
+name: Engine editor
+version: 0.0.1
+schema: v1
+# The engine's MCP server (scripts/mcp-server.mjs): the editor's assistant tools for the model.
+# The editor page connects to it: npm run serve, http://localhost:5173/?mode=edit,
+# 🤖 Assistant › 🔌 MCP bridge › port 5245 and the token in ~/.continue/.env › Connect.
+# --tools keeps the list small: every request carries it (all 90 tools are ~31k tokens, more than
+# the local model's whole window). look+scene ≈ 3.5k tokens. Groups: look, scene, notes, scripts,
+# or tool names; "all" for Claude. See docs/local-ai-continue.md.
+mcpServers:
+  - name: engine
+    command: node
+    args:
+      - scripts/mcp-server.mjs
+      - --tools
+      - look,scene
+    env:
+      ENGINE_MCP_PORT: "5245"
+      ENGINE_MCP_TOKEN: ${{ secrets.ENGINE_MCP_TOKEN }}

@@ -41,12 +41,15 @@ Deep links open a scene directly, e.g. `?scenario=catacombs` (a key of `src/scen
 ## Tests
 
 ```bash
-node --test test/      # or npm test: the physics, scene, AI and vehicle suites (node:test)
-node --test test/gas.test.js   # one suite
+npm test                                # all: the physics, scene, AI and vehicle suites (node:test)
+npm run test:file -- test/gas.test.js   # one suite (node --test, the arguments passed on)
+git submodule update --init             # once: vendor/drones, which test/camp.test.js needs
 ```
 
 The full suite takes about 35–40 minutes. A few tests fail now and then under a loaded machine;
 they are listed in [docs/TODO.md](docs/TODO.md#verification).
+
+Fixing failing tests with a local model (Continue + Ollama in VS Code): [docs/local-ai-continue.md](docs/local-ai-continue.md).
 
 ## The source
 
