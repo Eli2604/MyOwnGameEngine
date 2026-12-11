@@ -27,6 +27,7 @@ import { cloneMesh, toGeometry, weldMap, primitive } from './design.js';
 import { booleanAsync } from './csg.js';
 import { selVerts, selCenter, moveVerts, edgeLoop, linked, edgeKey, emptySel, faceNormal } from './meshEdit.js';
 import { regionLook, lookMaterial, lookKey } from './looks.js';
+import { stagePatterns, fillStagePatterns } from './layerTextures.js';
 import { seamKey } from './uv.js';
 
 export const VIEW_MODES = { shaded: 'Shaded', wire: 'Wireframe', shadedWire: 'Shaded + wireframe', xray: 'X-ray', flat: 'Flat colours per region', normals: 'Normals', clay: 'Clay (matcap)', checker: 'UV checker' };
@@ -752,7 +753,10 @@ export function stageTools(ctx) {
       applyView(v, mats);
       return;
     }
-    const m = await lookMaterial(look, { side: THREE.DoubleSide, textured: false });
+    // (its pattern with the stage's copies of the patterns' textures: PLAN3 GE)
+    const ctxP = await stagePatterns().catch(() => null);
+    const m = await lookMaterial(look, { side: THREE.DoubleSide, textured: !!ctxP, context: ctxP });
+    if (ctxP) fillStagePatterns().catch(() => {});
     const D = P().doc();
     if (hoverMats) hoverMats.forEach((q) => q.dispose?.());
     hoverMats = [m];
