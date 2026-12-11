@@ -528,6 +528,14 @@ const PREPARE_NEAR = 40;
 function prepareNext(sch, overloaded) {
   let best = null;
   for (const [name, q] of sch) if (q.gap < PREPARE_NEAR && (!best || q.gap < best[1].gap)) best = [name, q];
+  // (the areas you are near and not built yet: asked for first, and not let go as small on the screen: an
+  // edge holds until the area past it is built, PLAN3 FU)
+  areaStats.near = new Set();
+  for (const [name, q] of sch)
+    if (q.gap < PREPARE_NEAR && name !== scene.zone) {
+      areaStats.near.add(name);
+      if (!zoneSims[name] && !prebuild.world(name)) wantArea(name, 1e7 - q.gap);
+    }
   const w = best && (zoneSims[best[0]]?.world ?? prebuild.world(best[0]));
   if (w && view.archipelago && scene.archipelago) view.archipelago.prepare(scene.archipelago, scene.zones[best[0]].origin, w);
   view.archipelago?.pump(overloaded ? 1 : 3);
@@ -604,7 +612,7 @@ function updateProxies(now = false, light = false) {
       const [sx, sy, sz] = z.world.size;
       const px = lod.size(offset[0] + sx / 2, offset[1] + sy / 2, offset[2] + sz / 2, 0.5 * Math.hypot(sx, sz));
       if (px > 36) prebuild.want(name, zoneDesc(name), px); // (as it comes up to its coarse level: render/scenery.js)
-      else prebuild.drop(name);
+      else if (!areaStats.near?.has(name)) prebuild.drop(name); // (one you are near is wanted however small it looks: prepareNext)
     }
     list.push({
       name,
