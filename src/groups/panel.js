@@ -21,15 +21,24 @@
  *
  * Every change is saved to the group in the library a moment later (as the Rig's agents are).
  *
+ * Members (PLAN3 FY): dragged in from the palette of the Members section (the library's agents by
+ * kind, the species by kind; searched) onto the members' list or the stage (where it lands: the
+ * nearest place in the formation, groups/stage.js); a click on a tile adds one too. Dragged out of the
+ * list (onto anywhere but it), or Delete on one picked: taken out. A kind's ×n is the count of a big
+ * herd or flock at once. One undo step per add or remove (Ctrl+Z, Ctrl+Y). The members' list is a
+ * tree (ui/tree.js): each kind of member a branch, folding; the docks fold to tabs (ui/panes.js).
+ *
  *   const P = mountGroupsPanel(root, { toolbar, groups(), agents(), save(lib), groupId, onGroup(G),
  *                                      onChange(G), place(G), preview: { play, pause, reset, threat } });
  *   P.select(id); P.section('formation'); P.group(); P.reload();
  */
-import { GROUP_KINDS, GROUP_CATS, SIDES, UNITS, FORMATIONS, BEHAVIOURS, GROUP_SPECIES, normalizeGroup, describeGroup, memberList, renameGroup, putGroup, newGroup, groupTemplatesFor, exportGroups, importGroups, homePolygon } from '../ai/groups.js';
+import { GROUP_KINDS, GROUP_CATS, SIDES, UNITS, FORMATIONS, BEHAVIOURS, GROUP_SPECIES, normalizeGroup, describeGroup, memberList, placeMembers, renameGroup, putGroup, newGroup, groupTemplatesFor, exportGroups, importGroups, homePolygon } from '../ai/groups.js';
 import { KINDS, KIND_LABELS, describeAgent, SQUAD_VEHICLES } from '../ai/agents.js';
 import { SQUAD_TREE } from '../ai/squadSkills.js';
 import { openOverlay, setOverlaySection } from '../ui/overlay.js';
 import { mk, slider as rangeRow } from '../ui/dom.js';
+import { registerPane, typing } from '../ui/panes.js';
+import { mountTree, treeTools, foldHeadings } from '../ui/tree.js';
 
 /** The sections, in the bar's order. */
 export const GROUP_SECTIONS = [
@@ -92,6 +101,130 @@ export function mountGroupsPanel(root, o = {}) {
   let active = 'members';
   let saveT = null;
   const status = { text: '' };
+  let picked = null; // the member picked in the list (Delete takes it out)
+  let dragged = null; // a palette tile being dragged ({ agent } or { species })
+  let out = null; // a member being dragged out of the list
+  let query = ''; // the palette's search
+  // undo / redo: one step per member added or taken out (and the ×n, the + species)
+  const U = [], R = [];
+  const snap = () => {
+    if (!G) return;
+    U.push(JSON.stringify(G));
+    if (U.length > 60) U.shift();
+    R.length = 0;
+  };
+  const back = (from, to) => {
+    if (!G || !from.length) return false;
+    to.push(JSON.stringify(G));
+    G = normalizeGroup(JSON.parse(from.pop()));
+    picked = null;
+    touch();
+    draw();
+    return true;
+  };
+  /** A member's icon (its kind's). */
+  const iconOf = (m) => {
+    if (m.agent) return { human: '🧍', dog: '🐕', animal: '🐾', vehicle: '🚙' }[(m.agentDef ?? agents().find((a) => a.name === m.agent))?.kind] ?? '🧍';
+    const S = GROUP_SPECIES[m.species];
+    return S?.as === 'fish' ? '🐟' : S?.as === 'ape' ? '🦍' : S?.as === 'dog' ? '🐺' : S?.flies ? '🐦' : '🦌';
+  };
+  /** What a drop carries: the tile dragged (or its data). */
+  const takeDrag = (e) => {
+    let m = dragged;
+    if (!m) {
+      try {
+        m = JSON.parse(e?.dataTransfer?.getData?.('application/x-group-member') || 'null');
+      } catch {
+        m = null;
+      }
+    }
+    dragged = null;
+    return m && (m.agent || m.species) ? (m.agent ? { agent: m.agent } : { species: m.species }) : null;
+  };
+  /** One member added: at the end, or where at [x, z] is nearest in the formation (the stage's drop). → its index. */
+  function addMember(m, at = null) {
+    if (!G || !(m?.agent || m?.species)) return -1;
+    snap();
+    const same = (q) => (m.agent ? q.agent === m.agent && !q.agentDef : q.species === m.species);
+    let j = memberList(G, agents()).length;
+    if (at) {
+      // (the slots with one more: the nearest to where it landed)
+      const trial = normalizeGroup({ ...G, members: [...G.members, { ...m, count: 1 }] });
+      const P = placeMembers(trial, agents());
+      let best = Infinity;
+      P.forEach((q, k) => {
+        if (!q.slot) return;
+        const d = Math.hypot(q.slot[0] - at[0], q.slot[2] - at[1]);
+        if (d < best) (best = d), (j = k);
+      });
+    }
+    // into the members at j: an entry split there (the counts kept), or one more of its own kind
+    const M = [];
+    let c = 0, done = false;
+    for (const q of G.members) {
+      if (!done && j >= c && j <= c + q.count && (same(q) && q.count < (m.agent ? 24 : 200))) {
+        M.push({ ...q, count: q.count + 1 });
+        done = true;
+      } else if (!done && j > c && j < c + q.count) {
+        M.push({ ...q, count: j - c }, { ...m, count: 1 }, { ...q, count: c + q.count - j });
+        done = true;
+      } else if (!done && j === c) {
+        M.push({ ...m, count: 1 }, q);
+        done = true;
+      } else M.push(q);
+      c += q.count;
+    }
+    if (!done) M.push({ ...m, count: 1 });
+    G.members = mergeRuns(M);
+    picked = j;
+    touch();
+    draw();
+    return j;
+  }
+  /** The member k taken out (its kind's count one less). */
+  function removeMember(k) {
+    if (!G) return false;
+    let c = 0;
+    for (let i = 0; i < G.members.length; i++) {
+      const q = G.members[i];
+      if (k < c + q.count) {
+        snap();
+        if (q.count > 1) G.members[i] = { ...q, count: q.count - 1 };
+        else G.members.splice(i, 1);
+        G.members = mergeRuns(G.members);
+        picked = null;
+        touch();
+        draw();
+        return true;
+      }
+      c += q.count;
+    }
+    return false;
+  }
+  /** Neighbours of the same kind as one entry (counts added, up to the limit). */
+  function mergeRuns(M) {
+    const out = [];
+    for (const q of M) {
+      const p = out.at(-1);
+      const lim = q.agent ? 24 : 200;
+      if (p && !p.agentDef && !q.agentDef && ((q.agent && p.agent === q.agent) || (q.species && p.species === q.species)) && p.count + q.count <= lim) p.count += q.count;
+      else out.push({ ...q });
+    }
+    return out;
+  }
+  // the keys: Delete the member picked; Ctrl+Z / Ctrl+Y (not while typing; only while the list is on the screen)
+  const onKey = (e) => {
+    if (!G || list.hidden || !list.isConnected || typing(e.target) || root.hidden) return;
+    if (globalThis.document?.querySelector?.('.ov-back:not([hidden])')) return;
+    const mod = e.ctrlKey || e.metaKey;
+    const k = e.code ?? e.key;
+    let done = false;
+    if ((k === 'Delete' || k === 'Backspace') && !mod && picked != null) done = removeMember(picked);
+    else if (mod && k === 'KeyZ') done = e.shiftKey ? back(R, U) : back(U, R);
+    else if (mod && k === 'KeyY') done = back(R, U);
+    if (done) (e.preventDefault?.(), e.stopPropagation?.());
+  };
+  globalThis.addEventListener?.('keydown', onKey);
 
   const list = mk('div', 'ed-outliner grp-list');
   list.dataset.id = 'grpList';
@@ -100,6 +233,9 @@ export function mountGroupsPanel(root, o = {}) {
   const strip = mk('div', 'grp-strip');
   strip.dataset.id = 'grpStrip';
   root.append(list, props, strip);
+  // each dock folds to a tab at its edge (ui/panes.js); the view framed in the room left (groups/stage.js)
+  registerPane(list, { module: 'groups', id: 'members', label: 'Members', side: 'left', onChange: (h) => (root.classList.toggle('dockLOff', h), o.onLayout?.()) });
+  registerPane(props, { module: 'groups', id: 'properties', label: 'Properties', side: 'right', onChange: (h) => (root.classList.toggle('dockROff', h), o.onLayout?.()) });
   // the sections in the bar's second row
   const tabs = mk('div', 'grpTabs');
   const tabBtns = {};
@@ -131,7 +267,19 @@ export function mountGroupsPanel(root, o = {}) {
     else saveT = setTimeout(doSave, 300);
   }
 
+  // (the list drawn for: its members, name, the one picked; a change of anything else, a slider dragged, only its words)
+  let listKey = '';
   function drawList() {
+    const key = G ? JSON.stringify([G.id, G.name, G.kind, G.members, picked]) : '';
+    const stEl = list.querySelector('[data-id="grpStatus"]');
+    if (G && key === listKey && stEl) {
+      stEl.textContent = status.text;
+      const d = list.querySelector('.grp-desc');
+      if (d) d.textContent = describeGroup(G, agents());
+      readout.textContent = `${memberList(G, agents()).length} members · ${FORMATIONS[G.formation.shape].label.toLowerCase()} · ${G.behaviour.mode}`;
+      return;
+    }
+    listKey = key;
     list.replaceChildren();
     const h = mk('h3', null, G ? `${GROUP_KINDS[G.kind].icon} ${G.name}` : 'No group');
     list.append(h);
@@ -139,22 +287,80 @@ export function mountGroupsPanel(root, o = {}) {
       list.append(mk('p', 'hint', 'Make one in the top bar: 👥 Groups ▾ › + New group…'));
       return;
     }
-    list.append(mk('h4', null, 'Members'));
+    const head = mk('h4', null, 'Members');
+    list.append(head);
     const L = memberList(G, agents());
-    const box = mk('div', 'list');
+    const box = mk('div', 'list grp-drop');
     box.dataset.id = 'grpMembers';
-    L.forEach((m, k) => {
-      const name = m.agent ? `${m.agent.name} (${describeAgent(m.agent)})` : GROUP_SPECIES[m.species]?.label ?? m.species;
-      const b = mk('button', k === 0 ? 'leader' : '', `${k === 0 ? '★ ' : ''}${k + 1}. ${name}`);
-      b.type = 'button';
-      b.dataset.member = String(k);
-      b.title = k === 0 ? 'The leader (the others follow him)' : '';
-      b.addEventListener('click', () => o.onMember?.(k));
-      box.append(b);
+    // the members by kind (each entry of the group a branch: its ×n), one leaf each; the leader first
+    let k = 0;
+    const nodes = [];
+    G.members.forEach((m, i) => {
+      const A = m.agent ? (m.agentDef ?? agents().find((a) => a.name === m.agent)) : null;
+      if (m.agent && !A) return;
+      const name = m.agent ? m.agent : GROUP_SPECIES[m.species]?.label.replace(/ \(.*/, '') ?? m.species;
+      const kids = [];
+      for (let c = 0; c < m.count; c++, k++) {
+        const j = k;
+        kids.push({
+          id: `m:${j}`,
+          icon: j === 0 ? '★' : String(j + 1),
+          label: name,
+          labelCls: j === 0 ? 'leader' : '',
+          labelData: { member: j },
+          title: `${j === 0 ? 'The leader (the others follow him). ' : ''}Drag it out of the list, or Delete: taken out`,
+          onClick: () => ((picked = j), o.onMember?.(j)),
+        });
+      }
+      const cnt = mk('input', 'cnt');
+      cnt.type = 'number';
+      cnt.min = 1;
+      cnt.max = m.agent ? 24 : 200;
+      cnt.value = m.count;
+      cnt.title = 'How many (a big herd or flock at once; dragging tiles in adds one each)';
+      cnt.addEventListener('change', () => {
+        const n = Math.max(1, Math.min(+cnt.max, Math.round(+cnt.value) || 1));
+        if (n === m.count) return;
+        snap();
+        m.count = n;
+        touch();
+        draw();
+      });
+      nodes.push({ id: `e:${i}:${m.agent ?? m.species}`, icon: iconOf(m), label: name, count: false, folded: m.count > 6, children: kids, extra: [mk('span', 'times', '×'), cnt] });
     });
-    if (!L.length) box.append(mk('p', 'hint', 'No members yet: add them in Members.'));
+    const T = mountTree(box, nodes, { key: `groups:${G.id}`, selected: picked != null ? `m:${picked}` : null, counts: false });
+    head.append(treeTools(T));
+    if (!L.length) box.append(mk('p', 'hint', 'No members yet: drag them in from the palette (Members, on the right) onto this list or the stage.'));
+    // a tile dropped here: one more; a member dragged out of the list: taken out
+    box.addEventListener('dragover', (e) => {
+      if (!dragged) return;
+      e.preventDefault?.();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      box.classList.add('over');
+    });
+    box.addEventListener('dragleave', () => box.classList.remove('over'));
+    box.addEventListener('drop', (e) => {
+      box.classList.remove('over');
+      const m = takeDrag(e);
+      if (m) (e.preventDefault?.(), addMember(m));
+    });
+    for (const [id, R] of T.rows) {
+      if (!id.startsWith('m:')) continue;
+      const j = +id.slice(2);
+      R.row.draggable = true;
+      R.row.addEventListener('dragstart', (e) => {
+        out = { k: j, inside: false };
+        e.dataTransfer?.setData?.('text/plain', `member ${j}`);
+        if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
+      });
+      R.row.addEventListener('dragend', () => {
+        const q = out;
+        out = null;
+        if (q && !q.inside) removeMember(q.k);
+      });
+    }
     list.append(box);
-    list.append(mk('p', 'hint', describeGroup(G, agents())));
+    list.append(mk('p', 'hint grp-desc', describeGroup(G, agents())));
     const st = mk('p', 'grp-status', status.text);
     st.dataset.id = 'grpStatus';
     list.append(st);
@@ -185,46 +391,65 @@ export function mountGroupsPanel(root, o = {}) {
     notes.value = G.notes;
     notes.addEventListener('input', () => ((G.notes = notes.value), touch()));
     to.append(field('Notes', notes));
-    // the library's agents, how many of each (the squad designer's members)
-    const lab = mk('div', 'lab', 'From the agent library (how many of each)');
-    to.append(lab);
-    const A = agents();
-    const count = (name) => G.members.find((m) => m.agent === name)?.count ?? 0;
-    const setCount = (name, n) => {
-      const i = G.members.findIndex((m) => m.agent === name);
-      if (n <= 0) i >= 0 && G.members.splice(i, 1);
-      else if (i >= 0) {
-        G.members[i].count = n;
-        delete G.members[i].agentDef;
-      } else G.members.push({ agent: name, count: n });
-      touch();
-    };
-    const order = GROUP_KINDS[G.kind].cat === 'units' ? KINDS : [...KINDS].reverse();
-    for (const kind of order) {
-      const of = A.filter((a) => a.kind === kind);
-      if (!of.length) continue;
-      to.append(mk('div', 'sub', KIND_LABELS[kind].replace(/ \(.*/, '') + 's'));
-      for (const a of of) {
-        const r = field(`${a.name} (${describeAgent(a)})`, num(count(a.name), 0, 24, 1, (n) => setCount(a.name, n)));
-        r.dataset.member = a.name;
-        to.append(r);
+    // the palette (PLAN3 FY): the library's agents and the species, by kind, searched; a tile dragged
+    // onto the members' list or the stage adds one there (a click: at the end); the kinds fold
+    to.append(mk('div', 'lab', 'Add members: drag them in'));
+    const q = mk('input');
+    q.type = 'search';
+    q.placeholder = 'Search agents and species…';
+    q.value = query;
+    q.dataset.id = 'grpPalSearch';
+    const pal = mk('div', 'grp-pal');
+    pal.dataset.id = 'grpPalette';
+    const fill = () => {
+      query = q.value;
+      pal.replaceChildren();
+      const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+      const hit = (t) => words.every((w) => t.toLowerCase().includes(w));
+      const tile = (m, label, title) => {
+        const b = mk('button', 'mtile');
+        b.type = 'button';
+        b.draggable = true;
+        b.title = `${title}: drag onto the members or the stage (a click adds one)`;
+        if (m.agent) b.dataset.member = m.agent;
+        else b.dataset.species = m.species;
+        b.append(mk('span', 'ic', iconOf(m)), mk('span', 'nm', label));
+        b.addEventListener('dragstart', (e) => {
+          dragged = m;
+          e.dataTransfer?.setData?.('application/x-group-member', JSON.stringify(m));
+          e.dataTransfer?.setData?.('text/plain', label);
+          if (e.dataTransfer) e.dataTransfer.effectAllowed = 'copy';
+        });
+        b.addEventListener('dragend', () => (dragged = null));
+        b.addEventListener('click', () => addMember(m));
+        return b;
+      };
+      const units = GROUP_KINDS[G.kind].cat === 'units';
+      const A = agents();
+      const kinds = [
+        ...(units ? KINDS : [...KINDS].reverse()).map((kind) => [`${KIND_LABELS[kind].replace(/ \(.*/, '')}s`, A.filter((a) => a.kind === kind && hit(`${a.name} ${describeAgent(a)}`)).map((a) => tile({ agent: a.name }, a.name, `${a.name} (${describeAgent(a)})`))]),
+        ...[['animal', 'Animal species'], ['dog', 'Wolves and dogs'], ['ape', 'Apes'], ['fish', 'Fish']].map(([as, title]) => [title, Object.entries(GROUP_SPECIES).filter(([k, S]) => S.as === as && hit(`${S.label} ${k}`)).map(([k, S]) => tile({ species: k }, S.label.replace(/ \(.*/, ''), S.label))]),
+      ];
+      // (a herd's species first; a squad's agents first)
+      if (!units) kinds.push(...kinds.splice(0, KINDS.length));
+      for (const [title, tiles] of kinds) {
+        if (!tiles.length) continue;
+        const h = mk('h5', 'sub', `${title} `);
+        h.dataset.fold = title;
+        h.append(mk('span', 'n', String(tiles.length)));
+        const grid = mk('div', 'mtiles');
+        grid.append(...tiles);
+        pal.append(h, grid);
       }
-    }
-    // species, how many of each
-    to.append(mk('div', 'lab', 'Species (how many of each)'));
-    const sp = G.members.filter((m) => m.species);
-    sp.forEach((m) => {
-      const r = mk('div', 'row');
-      r.dataset.species = m.species;
-      r.append(
-        select(Object.entries(GROUP_SPECIES).map(([k, S]) => [k, S.label]), m.species, (v) => ((m.species = v), touch(), draw())),
-        num(m.count, 1, 200, 1, (n) => ((m.count = n), touch())),
-        btn('✕', () => ((G.members = G.members.filter((q) => q !== m)), touch(), draw()), 'Take them out', 'x'),
-      );
-      to.append(r);
-    });
+      if (!pal.children.length) pal.append(mk('p', 'hint', 'Nothing matches.'));
+      if (!words.length) foldHeadings(pal, 'groups.palette', { heading: 'h5' });
+    };
+    q.addEventListener('input', fill);
+    fill();
+    to.append(q, pal);
     const first = { flock: 'starling', herd: 'deer', pack: 'wolf', school: 'sardine', troop: 'gorilla' }[G.kind] ?? 'deer';
-    to.append(btn('+ Species', () => (G.members.push({ species: GROUP_SPECIES[first] ? first : Object.keys(GROUP_SPECIES)[0], count: 6 }), touch(), draw()), 'Animals of a species, how many', '', 'grpAddSpecies'));
+    to.append(btn('+ 6 of a species', () => (snap(), G.members.push({ species: GROUP_SPECIES[first] ? first : Object.keys(GROUP_SPECIES)[0], count: 6 }), touch(), draw()), 'Six animals of the group’s species at once (their count on the left: ×n)', '', 'grpAddSpecies'));
+    to.append(mk('p', 'hint', 'On the left: drag a member out of the list, or pick it and press Delete, to take it out; ×n sets how many of a kind at once. Ctrl+Z undoes.'));
   }
 
   function drawFormation(to) {
@@ -403,6 +628,13 @@ export function mountGroupsPanel(root, o = {}) {
     group: () => G,
     reload: () => (G ? pick(G.id) : ((lib = groups()), (G = lib[0] ?? null), draw(), G)),
     flush: () => (clearTimeout(saveT), G && touch(true)),
+    /** (the stage, the tests) a member added (at [x, z]: the nearest place), taken out; what is being dragged in (from a drop event). */
+    addMember,
+    removeMember,
+    dragging: (e) => (e ? takeDrag(e) : dragged),
+    undo: () => back(U, R),
+    redo: () => back(R, U),
+    dispose: () => globalThis.removeEventListener?.('keydown', onKey),
   };
 }
 

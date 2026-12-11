@@ -615,6 +615,20 @@ export class AssistantApi {
     await this.ed.setMode(mode, mode === 'rig' ? this.ed.rigTarget?.() : undefined);
     return { mode: this.ed.mode };
   }
+  /** The panes of a module shown or hidden (ui/panes.js). */
+  async setPanes({ module, show = [], hide = [], hideAll, reset }) {
+    const P = await import('../ui/panes.js');
+    const { moduleOf } = await import('./topBar.js');
+    const m = module ?? moduleOf(this.ed.mode);
+    const known = new Set(P.panesOf(m).map((q) => q.id));
+    const bad = [...show, ...hide].filter((id) => !known.has(id));
+    if (bad.length) throw new Error(`No pane ${bad.join(', ')} in ${m} (its panes: ${[...known].join(', ') || 'none yet: open the module first'}).`);
+    if (reset) P.resetPanes(m);
+    if (hideAll !== undefined) P.hideAllPanes(m, !!hideAll);
+    for (const id of show) P.setPane(m, id, false);
+    for (const id of hide) P.setPane(m, id, true);
+    return { module: m, panes: P.panesOf(m).map((q) => ({ id: q.id, label: q.label, hidden: q.hidden, onScreen: q.shown })) };
+  }
   async play() {
     if (this.ed.mode !== 'play') await this.ed.setMode('play');
     this.ed.ctx.state.running = true;

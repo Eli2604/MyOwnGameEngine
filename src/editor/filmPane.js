@@ -27,6 +27,7 @@ import { addClip, clipEnd, sortClips } from '../cinema/timeline.js';
 import { nextCameraName } from '../cinema/sequence.js';
 import { defaultParams } from '../models/index.js';
 import { el } from '../ui/dom.js';
+import { registerPane } from '../ui/panes.js';
 
 const r2 = (v) => +(+v).toFixed(2);
 const STORE = 'filmPane';
@@ -83,6 +84,8 @@ export class FilmPane {
     this.form = el('div', { class: 'form' });
     this.root.append(this.tree, this.form);
     document.body.append(this.root);
+    // (folds to a tab at its edge: ui/panes.js)
+    registerPane(this.root, { module: 'scene', id: 'film', label: 'Film', side: 'left' });
   }
   get shown() {
     return !this.root.hidden;

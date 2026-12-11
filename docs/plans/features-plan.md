@@ -120,7 +120,7 @@ Counts: 53 items — 52 open, 1 in progress; P1 4, P2 13, P3 36.
 - **FEAT-18** · open · P3 · L — **AI and tools** (old "Later"): a behaviour-tree editor and a debug view of AI
   decisions; an asset browser; visual scripting. (A navigation mesh: [ENG-18](engine-plan.md#solvers-and-physics-cores).)
 - **FEAT-54** · open · P3 · M — **Library files, what FW left**: an object exported only with its files embedded (base64), not as a folder (a big imported model makes a big file); a project folder's library.json not split into per-item files, and the Open dialog's "Yours" tab shows only this browser's library; the Rig's animation-library export (clips and agents) still its own file with no kind of its own (Import… reads it); a .glb or other 3D model dropped on the Objects page not handled by the page drop (Import/Export only); a renamed imported object not renamed in the stories of the same file that name it by name (by id they follow).
-- **FEAT-55** · in progress (FY, `panes`) · P1 · M — **Panes hidden and reinstated, folding in every list and hierarchy; the Story board's menus and keys; the Groups pane's speed, camera and members by drag and drop** (the user, 2026-12-11).
+- **FEAT-55** · done ([FY](PLAN3.md#phase-fy--panes-hidden-and-folding-the-story-boards-menus-panes)) · P1 · M — **Panes hidden and reinstated, folding in every list and hierarchy; the Story board's menus and keys; the Groups pane's speed, camera and members by drag and drop** (the user, 2026-12-11). Left: FEAT-57, FEAT-58.
 - **FEAT-56** · open (next: `objectsTools`) · P1 · L — **Objects: view modes (wireframe, x-ray, normals, clay…); the boolean join that does not work; the operation previewed as a ghost placed and turned by the mouse; editing after a start shape or an import (an edit mode: vertices, edges, faces, extrude, bevel…); a material browser with rendered previews, the look shown on the object** (the user, 2026-12-11).
 
 ## Showcases
@@ -253,6 +253,17 @@ Counts: 53 items — 52 open, 1 in progress; P1 4, P2 13, P3 36.
 - **FEAT-44** · open · P2 · M — **Audio** (old "Later"): recorded samples beside the synthesised sounds (no sample loader
   yet); sound muffled through walls and doors, mixing groups, a better 3D model; room acoustics (echo and reverb from a
   space's size and contents; listed "in progress" in the old list, no branch named).
+- **FEAT-57** · open · P3 · M — **Panes and folding, the rest** ([FY](PLAN3.md#phase-fy--panes-hidden-and-folding-the-story-boards-menus-panes)):
+  panes dragged to another edge or resized (only hidden and shown now); the film pane's own sections fold as before
+  but are not a ui/tree.js tree; the model library overlay's categories (editor/modelLibraryUi.js) and the
+  conversation editor's tree do not fold yet; the outliner's groups do not list an agent group's members (they are
+  not scene objects); keyboard in folding headings is Enter / ← / → only (no ↑ ↓ between headings).
+- **FEAT-58** · open · P3 · S — **The board's menus elsewhere and the Groups' stage** ([FY](PLAN3.md#phase-fy--panes-hidden-and-folding-the-story-boards-menus-panes)):
+  ui/contextMenu.js is used by the Story board only (the outliner, the film pane and the Groups' members could use
+  it); the board has no zoom or pan of its own (Fit view redraws: it fits as before); the Groups' members cannot be
+  moved on the stage to another place in the formation (a drop picks the nearest place; moving one is drag out and
+  in again); picking a group the first time still takes seconds (its figures built and compiled: 3.9 s for the
+  starlings in headless Chrome).
 - **FEAT-53** · open · P3 · M — **The 2026-11-23 requests' leftovers**, each under its phase's *What's left* (the old
   list gave only the pointers): faces ([BV](PLAN3.md#phase-bv--faces-that-move): lips by sound, wrinkles, beards),
   clouds ([BW](PLAN3.md#phase-bw--clouds-with-shading)), shores ([BX](PLAN3.md#phase-bx--shores-sand-banks-the-swash-and-dunes)),

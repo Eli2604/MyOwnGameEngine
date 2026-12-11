@@ -1,29 +1,42 @@
 import { saveFile } from '../ui/saveFile.js';
-import { NODE_KINDS, EVENTS, newStory, addNode, addEdge, removeNode, removeEdge, nodeOf, storylines, loadStories, saveStories } from './story.js';
+import { NODE_KINDS, EVENTS, newStory, addNode, nodeOf, storylines, loadStories, saveStories } from './story.js';
 import { newConversation, endingsOf, replyOf } from './dialogue.js';
 import { exampleStories } from './examples.js';
 import { loadGroups } from '../ai/groups.js';
 import { libraryEntries } from '../models/modelLibrary.js';
 import { TRAINING_PLACES, TRAIN, trainForm, trainOfForm } from '../ai/training.js';
 import { DISCIPLINES } from '../ai/skills.js';
+import { openContextMenu, closeContextMenu, contextMenuOpen } from '../ui/contextMenu.js';
+import { registerPane, typing } from '../ui/panes.js';
+import { mountTree, treeTools } from '../ui/tree.js';
+import { storyHistory, connectNodes, copyNodes, pasteNodes, duplicateNodes, deleteSelection, reverseEdge, setStart } from './boardOps.js';
 
 /**
  * The Story mode (PLAN3 AA): the storylines drawn as a graph, edited here, run in Play.
  *
- *  - Nodes (drag them): the start, scenes (a scenario to play, a place in it), moments (what
- *    happens in one), endings. Edges (✚ Connect, then click two nodes): the player's choices,
+ *  - Nodes (drag them; Shift/Ctrl-click: more than one): the start, scenes (a scenario to play, a
+ *    place in it), moments (what happens in one), talks, endings. Choices (edges): drag from a node's
+ *    ● handle to another node, or right-click a node › Connect from here and click the one it leads to;
  *    each with its condition (an event of the world, so many times, matching a name or a unit; a
  *    place reached; a time in the node; a flag; a counter; or all / any / not of these as JSON),
  *    what it sets (flags, counters) and what the game does (load a scene, show a message).
- *  - ▶ Play story: from its start in Play, the world's events fed through it (main.js); the path
- *    taken lit up here, kept as a playthrough (the list beside it: replay, delete).
- *  - Talk nodes (+ Talk): a conversation with an agent; 💬 Conversations edits the dialogue trees
- *    (story/conversationEditor.js, in an overlay): lines, the player's replies, their conditions and
- *    effects, a preview. A choice can wait on a reply said or a conversation ended (at a line).
+ *  - The board's menus (PLAN3 FY, ui/contextMenu.js): right-click the board (add a scene, moment,
+ *    ending or talk there; paste; select all; fit; the conversations; undo, redo), a node (connect
+ *    from here, edit, duplicate, delete, set as start, play from here), a choice (edit its condition
+ *    and effects, reverse, delete). Keys (not while typing): Delete / Backspace the selection, Ctrl+D
+ *    duplicate, Ctrl+A all, Ctrl+C / Ctrl+V, Esc (a connection left), Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z):
+ *    undo, redo, one step per action (story/boardOps.js).
+ *  - ▶ Play story / ▶ Run: from its start in Play, the world's events fed through it (main.js); the
+ *    path taken lit up here, kept as a playthrough (the list beside it).
+ *  - Talk nodes: a conversation with an agent; 💬 Conversations (the board's menu, the side panel)
+ *    edits the dialogue trees (story/conversationEditor.js, in an overlay): lines, the player's replies,
+ *    their conditions and effects, a preview. A choice can wait on a reply said or a conversation
+ *    ended (at a line).
  *  - The stories kept in the browser (an empty library starts with the castle gate: story/
- *    examples.js); ⤓ / ⤒ export and import one as JSON.
+ *    examples.js); ⤓ / ⤒ export and import one as JSON. The top bar keeps the story's file actions
+ *    only (New, Export, Import, Run); the side panel folds to a tab (ui/panes.js).
  *
- * mountStory(root, { scenes: [[key, name]], play(story), run() → the current run or null, onExit })
+ * mountStory(root, { scenes: [[key, name]], play(story, at?), run() → the current run or null, onExit })
  */
 export function mountStory(root, o = {}) {
   root.classList.add('story');
@@ -33,20 +46,32 @@ export function mountStory(root, o = {}) {
 .story .st-bar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;border-bottom:1px solid #2a2e35;align-items:center}
 .story button,.story select,.story input,.story textarea{background:#23262c;color:#e6e6e6;border:1px solid #3a3f48;border-radius:6px;padding:5px 8px;font:inherit}
 .story button.on{background:#e8673a;border-color:#e8673a;color:#fff}
-.story svg{flex:1;width:100%;min-height:0;cursor:default;background:radial-gradient(#1a1d22 1px,transparent 1px) 0 0/22px 22px}
-.story .st-side{width:320px;border-left:1px solid #2a2e35;padding:10px;overflow:auto}
-.story .st-side h3{margin:4px 0 8px;font-size:14px}
+.story .st-board{position:relative;flex:1;min-height:0;display:flex}
+.story svg{flex:1;width:100%;min-height:0;cursor:default;outline:none;background:radial-gradient(#1a1d22 1px,transparent 1px) 0 0/22px 22px;user-select:none}
+.story .st-hint{position:absolute;left:10px;bottom:8px;color:#8a9098;font-size:11.5px;pointer-events:none;background:rgba(18,20,24,.8);padding:3px 8px;border-radius:5px}
+.story .st-hint.connecting{color:#fff;background:rgba(232,103,58,.85)}
+.story .st-side{position:relative;width:320px;border-left:1px solid #2a2e35;padding:10px;overflow:auto;box-sizing:border-box}
+.story .st-side h3{margin:4px 0 8px;font-size:14px;padding-right:22px}
 .story .st-side label{display:block;margin:6px 0 2px;color:#9aa0a6;font-size:12px}
 .story .st-side input,.story .st-side select,.story .st-side textarea{width:100%;box-sizing:border-box}
-.story .st-node rect{rx:10;stroke-width:2}
+.story .st-side .ftree button.tlabel{background:none;border:0;border-radius:4px;padding:3px 6px;text-align:left;width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.story .st-side .ftree button.tlabel:hover{background:#23262c}
+.story .st-side .ftree button.tlabel.on{background:rgba(232,103,58,.3)}
+.story .st-side .ftree .tag{margin-left:6px;color:#9aa0a6;font-size:11px}
+.story .st-node rect.box{rx:10;stroke-width:2}
 .story .st-node text{fill:#eee;font-size:12px;pointer-events:none}
-.story .st-node.sel rect{stroke:#ffb38a}
+.story .st-node.sel rect.box{stroke:#ffb38a}
+.story .st-node .st-port{fill:#e8673a;stroke:#121418;stroke-width:2;opacity:0;cursor:crosshair;transition:opacity .12s}
+.story .st-node:hover .st-port,.story .st-node.sel .st-port{opacity:1}
+.story .st-node.target rect.box{stroke:#ffd166;stroke-width:3}
 .story .st-edge path{fill:none;stroke:#6b7280;stroke-width:2}
 .story .st-edge.sel path,.story .st-edge.lit path{stroke:#e8673a}
+.story .st-edge:hover path.line{stroke:#9aa3b0}
 .story .st-edge text{fill:#aab;font-size:11px}
+.story .st-ghost{fill:none;stroke:#e8673a;stroke-width:2;stroke-dasharray:6 4;pointer-events:none}
 .story .st-runs div{display:flex;gap:6px;align-items:center;margin:3px 0}
 </style>
-<div class="st-main"><div class="st-bar" data-s="bar"></div><svg data-s="svg"></svg></div><div class="st-side" data-s="side"></div>`;
+<div class="st-main"><div class="st-bar" data-s="bar"></div><div class="st-board"><svg data-s="svg" tabindex="0"></svg><div class="st-hint" data-s="hint"></div></div></div><div class="st-side" data-s="side"></div>`;
   const $ = (k) => root.querySelector(`[data-s="${k}"]`);
   const svg = $('svg');
   const NS = 'http://www.w3.org/2000/svg';
@@ -71,9 +96,43 @@ export function mountStory(root, o = {}) {
   for (const s of stories) s.conversations ??= [];
   // (the storyline the editor's top bar has selected: editor/topBar.js)
   let S = stories.find((q) => q.id === o.storyId) ?? stories[0];
-  let sel = null; // { kind: 'node' | 'edge', id }
-  let connect = null; // the node an edge is being drawn from (✚ Connect)
+  let sel = null; // { kind: 'node' | 'edge', id }: the one the side panel edits
+  let multi = new Set(); // the nodes selected (Shift/Ctrl-click, Ctrl+A); sel's node among them
+  let connect = null; // the node a choice is being drawn from (the node's menu › Connect from here)
+  let clip = null; // the nodes copied (Ctrl+C, the node's menu)
   const save = () => saveStories(stories);
+  // undo / redo: one history per story (story/boardOps.js), one step per action
+  const hists = new Map();
+  const hist = () => {
+    if (!hists.has(S)) hists.set(S, storyHistory(S));
+    return hists.get(S);
+  };
+  /** An action on the board: the story kept for undo first, then saved and drawn. */
+  const act = (fn) => {
+    hist().snap();
+    const r = fn();
+    save();
+    draw();
+    return r;
+  };
+  const undo = () => hist().undo() && (resetSel(), save(), draw());
+  const redo = () => hist().redo() && (resetSel(), save(), draw());
+  const resetSel = () => {
+    if (sel?.kind === 'node' && !nodeOf(S, sel.id)) sel = null;
+    if (sel?.kind === 'edge' && !S.edges.some((e) => e.id === sel.id)) sel = null;
+    multi = new Set([...multi].filter((id) => nodeOf(S, id)));
+  };
+  const selectNode = (id, add = false) => {
+    if (add) {
+      if (multi.has(id)) multi.delete(id);
+      else multi.add(id);
+      sel = multi.size ? { kind: 'node', id: multi.has(id) ? id : [...multi].at(-1) } : null;
+    } else {
+      multi = new Set([id]);
+      sel = { kind: 'node', id };
+    }
+  };
+  const selectedNodes = () => (multi.size ? [...multi] : sel?.kind === 'node' ? [sel.id] : []);
   const RUNS = 'fireSim.storyRuns';
   const runs = () => {
     try {
@@ -86,9 +145,11 @@ export function mountStory(root, o = {}) {
   // 💬 the conversation editor (an overlay), on one of the story's conversations
   const talks = async (id = null) => {
     const [{ openOverlay }, { mountConversations }] = await Promise.all([import('../ui/overlay.js'), import('./conversationEditor.js')]);
-    openOverlay({ title: '💬 Conversations', subtitle: S.name, wide: true, mount: (body) => mountConversations(body, { story: S, focus: id, save }), onClose: () => (save(), draw()) });
+    hist().snap();
+    openOverlay({ title: '💬 Conversations', subtitle: S.name, wide: true, mount: (body) => mountConversations(body, { story: S, focus: id, save }), onClose: () => (hist().drop(), save(), draw()) });
   };
 
+  // the top bar: the story's file actions only (the board's own actions are in its menus and keys)
   const bar = () => {
     // (in the editor, its tools are in the top bar's second row and its storyline picked in the bar: editor/topBar.js)
     const B = o.toolbar ?? $('bar');
@@ -107,32 +168,10 @@ export function mountStory(root, o = {}) {
       if (o.onExit) b('← Back to the world', () => o.onExit());
       const pick = document.createElement('select');
       for (const s of stories) pick.add(new Option(s.name, s.id, false, s === S));
-      pick.addEventListener('change', () => ((S = stories.find((q) => q.id === pick.value)), (sel = null), draw()));
+      pick.addEventListener('change', () => ((S = stories.find((q) => q.id === pick.value)), (sel = null), (multi = new Set()), draw()));
       B.append(pick);
     }
     b('New story', create);
-    const at = () => ({ x: 120 + Math.random() * 400, y: 80 + Math.random() * 300 });
-    b('+ Scene', () => (addNode(S, { kind: 'scene', label: 'A scene', scene: o.scenes?.[0]?.[0], ...at() }), save(), draw()));
-    b('+ Moment', () => (addNode(S, { kind: 'moment', label: 'A moment', ...at() }), save(), draw()));
-    b('+ Ending', () => (addNode(S, { kind: 'ending', label: 'An ending', ...at() }), save(), draw()));
-    b('+ Talk', () => {
-      S.conversations ??= [];
-      if (!S.conversations.length) S.conversations.push(newConversation('A conversation'));
-      const c = S.conversations[0];
-      const n = addNode(S, { kind: 'talk', label: `Talk: ${c.name}`, with: c.with, conversation: c.id, ...at() });
-      sel = { kind: 'node', id: n.id };
-      save();
-      draw();
-    }, 'A conversation with an agent: open in Play while the story is here');
-    b('💬 Conversations', () => talks(), 'The dialogue trees: lines, replies, their conditions and effects');
-    b(connect ? '✚ Click the node it leads to' : '✚ Connect', () => ((connect = connect ? null : sel?.kind === 'node' ? sel.id : '?'), draw()), 'Click the node it starts from, then the one it leads to', !!connect);
-    b('✕ Delete', () => {
-      if (sel?.kind === 'node' && nodeOf(S, sel.id)?.kind !== 'start') removeNode(S, sel.id);
-      else if (sel?.kind === 'edge') removeEdge(S, sel.id);
-      sel = null;
-      save();
-      draw();
-    });
     if (!o.toolbar) b('▶ Play story', () => o.play?.(S), 'From its start, in Play: the world’s events taken through it');
     // (in the editor: its files, editor/libraryFileMenu.js, as the File menu's: PLAN3 FW)
     b('⤓ Export', () => {
@@ -163,6 +202,7 @@ export function mountStory(root, o = {}) {
     const info = document.createElement('span');
     info.style.color = '#9aa0a6';
     info.textContent = `${S.nodes.length} nodes · ${S.edges.length} choices · ${lines.length} storylines`;
+    info.title = 'Right-click the board, a node or a choice for its actions · drag a node’s ● to another to connect · Delete removes · Ctrl+Z undo';
     B.append(info);
     if (o.toolbar) {
       info.className = 'info';
@@ -174,9 +214,169 @@ export function mountStory(root, o = {}) {
     const s = newStory(prompt('Its name?', 'A story') || 'A story');
     stories.push(s);
     S = s;
+    sel = null;
+    multi = new Set();
     save();
     draw();
   }
+
+  /* ---------------- the board's actions (its menus and keys) ---------------- */
+  const W = 150, H = 46;
+  /** A point of the window (a mouse's clientX/Y) on the board, in the story's coordinates. */
+  const boardAt = (cx, cy) => {
+    const m = svg.getScreenCTM?.();
+    if (m && svg.createSVGPoint) {
+      const p = svg.createSVGPoint();
+      p.x = cx;
+      p.y = cy;
+      const q = p.matrixTransform(m.inverse());
+      return { x: Math.round(q.x), y: Math.round(q.y) };
+    }
+    const r = svg.getBoundingClientRect?.() ?? { left: 0, top: 0 };
+    return { x: Math.round((cx - r.left) / fitK), y: Math.round((cy - r.top) / fitK) };
+  };
+  const addKind = (kind, at = { x: 120 + Math.random() * 400, y: 80 + Math.random() * 300 }) =>
+    act(() => {
+      const p = { x: Math.round(at.x - W / 2), y: Math.round(at.y - H / 2) };
+      let n;
+      if (kind === 'talk') {
+        S.conversations ??= [];
+        if (!S.conversations.length) S.conversations.push(newConversation('A conversation'));
+        const c = S.conversations[0];
+        n = addNode(S, { kind: 'talk', label: `Talk: ${c.name}`, with: c.with, conversation: c.id, ...p });
+      } else n = addNode(S, { kind, label: { scene: 'A scene', moment: 'A moment', ending: 'An ending' }[kind] ?? NODE_KINDS[kind], ...(kind === 'scene' ? { scene: o.scenes?.[0]?.[0] } : {}), ...p });
+      selectNode(n.id);
+      return n;
+    });
+  const delSel = () => {
+    const nodes = selectedNodes().filter((id) => nodeOf(S, id)?.kind !== 'start');
+    const edge = sel?.kind === 'edge' ? sel.id : null;
+    if (!nodes.length && !edge) return 0;
+    const n = act(() => deleteSelection(S, { nodes, edge }));
+    sel = null;
+    multi = new Set();
+    draw();
+    return n;
+  };
+  const dupSel = () => {
+    const ids = selectedNodes();
+    if (!copyNodes(S, ids).nodes.length) return;
+    const made = act(() => duplicateNodes(S, ids));
+    multi = new Set(made);
+    sel = made.length ? { kind: 'node', id: made[0] } : null;
+    draw();
+  };
+  const copySel = () => {
+    const c = copyNodes(S, selectedNodes());
+    if (c.nodes.length) clip = c;
+  };
+  const paste = (at = null) => {
+    if (!clip) return;
+    const made = act(() => pasteNodes(S, clip, at));
+    multi = new Set(made);
+    sel = made.length ? { kind: 'node', id: made[0] } : null;
+    draw();
+  };
+  const selectAll = () => {
+    multi = new Set(S.nodes.map((n) => n.id));
+    sel = S.nodes[0] ? { kind: 'node', id: S.nodes[0].id } : null;
+    draw();
+  };
+  const startConnect = (id) => ((connect = id), draw());
+  const finishConnect = (to) => {
+    const from = connect;
+    connect = null;
+    if (!from || from === to) return draw();
+    const e = act(() => connectNodes(S, from, to));
+    if (e) sel = { kind: 'edge', id: e.id };
+    draw();
+  };
+  const playFrom = (id) => o.play?.(S, id);
+  // the menus
+  const boardMenu = (ev) => {
+    const at = boardAt(ev.clientX, ev.clientY);
+    openContextMenu({
+      x: ev.clientX,
+      y: ev.clientY,
+      title: S.name,
+      items: [
+        { label: '+ Scene here', action: () => addKind('scene', at), title: 'A scenario to play (a place in it)' },
+        { label: '+ Moment here', action: () => addKind('moment', at), title: 'What happens in a scene' },
+        { label: '+ Ending here', action: () => addKind('ending', at) },
+        { label: '+ Talk here', action: () => addKind('talk', at), title: 'A conversation with an agent: open in Play while the story is here' },
+        '-',
+        { label: 'Paste', key: 'Ctrl+V', disabled: !clip, action: () => paste(at) },
+        { label: 'Select all', key: 'Ctrl+A', action: selectAll },
+        { label: 'Fit view', action: () => draw() },
+        '-',
+        { label: '💬 Conversations…', action: () => talks(), title: 'The dialogue trees: lines, replies, their conditions and effects' },
+        { label: '↶ Undo', key: 'Ctrl+Z', disabled: !hist().canUndo, action: undo },
+        { label: '↷ Redo', key: 'Ctrl+Y', disabled: !hist().canRedo, action: redo },
+      ],
+    });
+  };
+  const nodeMenu = (ev, n) => {
+    if (!multi.has(n.id)) selectNode(n.id);
+    draw();
+    const many = multi.size > 1;
+    openContextMenu({
+      x: ev.clientX,
+      y: ev.clientY,
+      title: many ? `${multi.size} nodes` : `${NODE_KINDS[n.kind]}: ${n.label}`,
+      items: [
+        { label: '✚ Connect from here…', disabled: many, action: () => startConnect(n.id), title: 'Then click the node it leads to (or drag from its ● handle)' },
+        { label: '✎ Edit', disabled: many, action: () => (selectNode(n.id), draw(), $('side').querySelector('input')?.focus?.()) },
+        { label: 'Duplicate', key: 'Ctrl+D', disabled: n.kind === 'start' && !many, action: dupSel },
+        { label: 'Copy', key: 'Ctrl+C', disabled: n.kind === 'start' && !many, action: copySel },
+        { label: 'Set as start', disabled: many || n.kind === 'start', action: () => act(() => setStart(S, n.id)), title: 'The Start leads here at once (its other choices taken out)' },
+        { label: '▶ Play from here', disabled: many || !o.play, action: () => playFrom(n.id), title: 'In Play, the story at this node' },
+        n.kind === 'talk' && !many ? { label: '💬 Edit the conversation', action: () => talks(n.conversation) } : null,
+        '-',
+        { label: many ? `Delete ${multi.size} nodes` : 'Delete', key: 'Del', danger: true, disabled: !many && n.kind === 'start', action: delSel, title: n.kind === 'start' ? 'The start stays' : '' },
+      ],
+    });
+  };
+  const edgeMenu = (ev, e) => {
+    sel = { kind: 'edge', id: e.id };
+    multi = new Set();
+    draw();
+    openContextMenu({
+      x: ev.clientX,
+      y: ev.clientY,
+      title: `Choice: ${nodeOf(S, e.from)?.label} → ${nodeOf(S, e.to)?.label}`,
+      items: [
+        { label: '✎ Edit condition and effects', action: () => (draw(), $('side').querySelector('select, input')?.focus?.()) },
+        { label: '⇄ Reverse', action: () => act(() => reverseEdge(S, e.id)) },
+        '-',
+        { label: 'Delete', key: 'Del', danger: true, action: delSel },
+      ],
+    });
+  };
+  // the keys (the board's, while it is on the screen; not while typing, nor under an overlay)
+  const onKey = (e) => {
+    if (root.hidden || !root.isConnected || typing(e.target) || contextMenuOpen()) return;
+    if (globalThis.document?.querySelector?.('.ov-back:not([hidden])')) return;
+    const mod = e.ctrlKey || e.metaKey;
+    const k = e.code ?? e.key;
+    let done = true;
+    if ((k === 'Delete' || k === 'Backspace') && !mod) done = !!delSel() || !!sel;
+    else if (k === 'Escape') {
+      if (connect) (connect = null), draw();
+      else if (sel || multi.size) (sel = null), (multi = new Set()), draw();
+      else done = false;
+    } else if (mod && k === 'KeyD') dupSel();
+    else if (mod && k === 'KeyA') selectAll();
+    else if (mod && k === 'KeyC') done = (copySel(), !!selectedNodes().length);
+    else if (mod && k === 'KeyV') paste();
+    else if (mod && k === 'KeyZ') e.shiftKey ? redo() : undo();
+    else if (mod && k === 'KeyY') redo();
+    else done = false;
+    if (done) {
+      e.preventDefault?.();
+      e.stopPropagation?.();
+    }
+  };
+  globalThis.addEventListener?.('keydown', onKey, true);
 
   const draw = () => {
     bar();
@@ -184,27 +384,40 @@ export function mountStory(root, o = {}) {
     svg.replaceChildren();
     const run = o.run?.();
     const lit = new Set(run && run.story === S.id ? run.path.map((p) => p.edge) : []);
-    const W = 150, H = 46;
     const mk = (t, a = {}) => {
       const e = document.createElementNS(NS, t);
       for (const [k, v] of Object.entries(a)) e.setAttribute(k, v);
       return e;
     };
+    const hint = $('hint');
+    hint.className = `st-hint${connect ? ' connecting' : ''}`;
+    hint.textContent = connect ? `✚ From ${nodeOf(S, connect)?.label ?? '?'}: click the node it leads to (Esc: none)` : 'Right-click: add, paste, edit · drag a node’s ● to another: a choice · Del deletes · Ctrl+Z undo';
     // the edges under the nodes: a curve from one's right to the other's left, its label in the middle
     for (const e of S.edges) {
       const a = nodeOf(S, e.from), z = nodeOf(S, e.to);
       if (!a || !z) continue;
       const x1 = a.x + W, y1 = a.y + H / 2, x2 = z.x, y2 = z.y + H / 2;
       const g = mk('g', { class: `st-edge${sel?.id === e.id ? ' sel' : ''}${lit.has(e.id) ? ' lit' : ''}` });
+      g.dataset.edge = e.id;
       const dx = Math.max(40, Math.abs(x2 - x1) / 2);
-      g.append(mk('path', { d: `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`, 'marker-end': 'url(#arrow)' }));
+      g.append(mk('path', { class: 'line', d: `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`, 'marker-end': 'url(#arrow)' }));
       const t = mk('text', { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 6, 'text-anchor': 'middle' });
       t.textContent = e.label || describe(e.when, S);
       g.append(t);
       // (a wide invisible stroke to click)
       const hit = mk('path', { d: `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`, stroke: 'transparent', 'stroke-width': 12, fill: 'none' });
       hit.style.cursor = 'pointer';
-      hit.addEventListener('mousedown', (ev) => (ev.stopPropagation(), (sel = { kind: 'edge', id: e.id }), draw()));
+      const tip = mk('title');
+      tip.textContent = 'A choice: click to edit its condition and effects · right-click: reverse, delete';
+      hit.append(tip);
+      hit.addEventListener('mousedown', (ev) => {
+        ev.stopPropagation();
+        if (ev.button === 2) return;
+        sel = { kind: 'edge', id: e.id };
+        multi = new Set();
+        draw();
+      });
+      hit.addEventListener('contextmenu', (ev) => (ev.preventDefault(), ev.stopPropagation(), edgeMenu(ev, e)));
       g.append(hit);
       svg.append(g);
     }
@@ -215,51 +428,113 @@ export function mountStory(root, o = {}) {
     svg.prepend(defs);
     for (const n of S.nodes) {
       const here = run && run.story === S.id && run.at === n.id;
-      const g = mk('g', { class: `st-node${sel?.id === n.id ? ' sel' : ''}`, transform: `translate(${n.x},${n.y})` });
-      g.append(mk('rect', { width: W, height: H, fill: C.node[n.kind] ?? '#333', stroke: here ? '#ffd166' : '#000', 'stroke-width': here ? 3 : 2 }));
+      const on = sel?.id === n.id || multi.has(n.id);
+      const g = mk('g', { class: `st-node${on ? ' sel' : ''}`, transform: `translate(${n.x},${n.y})` });
+      g.dataset.node = n.id;
+      g.append(mk('rect', { class: 'box', width: W, height: H, fill: C.node[n.kind] ?? '#333', stroke: here ? '#ffd166' : '#000', 'stroke-width': here ? 3 : 2 }));
       const t1 = mk('text', { x: 10, y: 18 });
       t1.textContent = n.label;
       const t2 = mk('text', { x: 10, y: 35, style: 'fill:#bbb;font-size:11px' });
       t2.textContent = `${NODE_KINDS[n.kind]}${n.kind === 'talk' ? ` · with ${n.with || 'anyone'}` : ''}${n.scene ? ` · ${n.scene}` : ''}${n.place ? ` › ${n.place}` : ''}${here ? ' · you are here' : ''}`;
-      g.append(t1, t2);
+      const tip = mk('title');
+      tip.textContent = `${n.label}: drag to move · drag its ● to another node: a choice · right-click: connect, duplicate, delete, play from here`;
+      g.append(tip, t1, t2);
+      // the handle: drag from it to another node, a choice between them (not from an ending)
+      if (n.kind !== 'ending') {
+        const port = mk('circle', { class: 'st-port', cx: W, cy: H / 2, r: 7 });
+        port.addEventListener('mousedown', (ev) => {
+          if (ev.button !== 0) return;
+          ev.stopPropagation();
+          ev.preventDefault?.();
+          dragConnect(n, ev);
+        });
+        g.append(port);
+      }
       g.style.cursor = 'move';
+      g.addEventListener('contextmenu', (ev) => (ev.preventDefault(), ev.stopPropagation(), nodeMenu(ev, n)));
       g.addEventListener('mousedown', (ev) => {
         ev.stopPropagation();
-        if (connect) {
-          if (connect === '?') connect = n.id;
-          else if (connect !== n.id) {
-            // (from a talk node: on its conversation's end)
-            const f = nodeOf(S, connect);
-            const e = addEdge(S, connect, n.id, { label: '', when: f?.kind === 'talk' && f.conversation ? { talked: f.conversation } : { event: 'enemyDown', count: 1 } });
-            connect = null;
-            sel = { kind: 'edge', id: e.id };
-            save();
-          }
-          return draw();
-        }
-        sel = { kind: 'node', id: n.id };
-        const p0 = [ev.clientX, ev.clientY], q0 = [n.x, n.y];
+        if (ev.button === 2) return;
+        if (connect) return finishConnect(n.id);
+        const add = ev.shiftKey || ev.ctrlKey || ev.metaKey;
+        if (add) return (selectNode(n.id, true), draw());
+        if (!multi.has(n.id)) selectNode(n.id);
+        else sel = { kind: 'node', id: n.id };
+        // (the selected nodes moved together; one undo step for the drag)
+        const moving = [...multi].map((id) => nodeOf(S, id)).filter(Boolean);
+        const p0 = [ev.clientX, ev.clientY], q0 = moving.map((q) => [q.x, q.y]);
+        const before = JSON.stringify(S.nodes.map((q) => [q.x, q.y]));
+        hist().snap();
+        const els = moving.map((q) => svg.querySelector(`[data-node="${q.id}"]`));
         const move = (e2) => {
-          n.x = Math.round(q0[0] + (e2.clientX - p0[0]) / fitK);
-          n.y = Math.round(q0[1] + (e2.clientY - p0[1]) / fitK);
-          g.setAttribute('transform', `translate(${n.x},${n.y})`);
+          moving.forEach((q, k) => {
+            q.x = Math.round(q0[k][0] + (e2.clientX - p0[0]) / fitK);
+            q.y = Math.round(q0[k][1] + (e2.clientY - p0[1]) / fitK);
+            els[k]?.setAttribute('transform', `translate(${q.x},${q.y})`);
+          });
         };
         const up = () => {
           window.removeEventListener('mousemove', move);
           window.removeEventListener('mouseup', up);
+          if (JSON.stringify(S.nodes.map((q) => [q.x, q.y])) === before) hist().drop();
           save();
           draw();
         };
         window.addEventListener('mousemove', move);
         window.addEventListener('mouseup', up);
         side();
+        // (selected: lit at once)
+        for (const x of svg.querySelectorAll('.st-node')) x.classList.toggle('sel', multi.has(x.dataset.node));
       });
       svg.append(g);
     }
     fitGraph(S, W, H);
     side();
   };
-  svg.addEventListener('mousedown', () => ((sel = null), draw()));
+  /** Drag from a node's handle: a dashed line to the mouse; let go over a node: a choice to it. */
+  function dragConnect(n, ev) {
+    const ghost = document.createElementNS(NS, 'path');
+    ghost.setAttribute('class', 'st-ghost');
+    svg.append(ghost);
+    const x1 = n.x + W, y1 = n.y + H / 2;
+    let over = null;
+    const nodeAt = (e) => {
+      const g = e.target?.closest?.('[data-node]') ?? globalThis.document?.elementFromPoint?.(e.clientX, e.clientY)?.closest?.('[data-node]');
+      return g && g.dataset.node !== n.id ? g : null;
+    };
+    const move = (e) => {
+      const p = boardAt(e.clientX, e.clientY);
+      const dx = Math.max(40, Math.abs(p.x - x1) / 2);
+      ghost.setAttribute('d', `M${x1},${y1} C${x1 + dx},${y1} ${p.x - dx},${p.y} ${p.x},${p.y}`);
+      const g = nodeAt(e);
+      if (g !== over) {
+        over?.classList.remove('target');
+        over = g;
+        over?.classList.add('target');
+      }
+    };
+    const up = (e) => {
+      window.removeEventListener('mousemove', move);
+      window.removeEventListener('mouseup', up);
+      ghost.remove();
+      const g = nodeAt(e);
+      if (g) {
+        connect = n.id;
+        finishConnect(g.dataset.node);
+      } else draw();
+    };
+    move(ev);
+    window.addEventListener('mousemove', move);
+    window.addEventListener('mouseup', up);
+  }
+  svg.addEventListener('mousedown', (ev) => {
+    if (ev.button === 2) return;
+    if (connect) connect = null;
+    sel = null;
+    multi = new Set();
+    draw();
+  });
+  svg.addEventListener('contextmenu', (ev) => (ev.preventDefault(), boardMenu(ev)));
   /**
    * The graph made to fit what the view has free (the side panel takes the right): wider or taller
    * than it, drawn smaller (a viewBox), so no node is cut off under the panel; drags scaled back.
@@ -276,7 +551,6 @@ export function mountStory(root, o = {}) {
     if (fitK >= 1 && x0 === 0 && y0 === 0) return void svg.removeAttribute('viewBox');
     svg.setAttribute('viewBox', `${x0} ${y0} ${cw / fitK} ${ch / fitK}`);
   }
-
   const side = () => {
     const P = $('side');
     P.replaceChildren();
@@ -288,13 +562,13 @@ export function mountStory(root, o = {}) {
     const text = (v, on) => {
       const i = document.createElement('input');
       i.value = v ?? '';
-      i.addEventListener('change', () => (on(i.value), save(), draw()));
+      i.addEventListener('change', () => (hist().snap(), on(i.value), save(), draw()));
       return i;
     };
     const select = (opts, v, on) => {
       const s = document.createElement('select');
       for (const [k, l] of opts) s.add(new Option(l, k, false, k === v));
-      s.addEventListener('change', () => (on(s.value), save(), draw()));
+      s.addEventListener('change', () => (hist().snap(), on(s.value), save(), draw()));
       return s;
     };
     if (sel?.kind === 'node') {
@@ -443,8 +717,26 @@ export function mountStory(root, o = {}) {
       field('Story name', text(S.name, (v) => (S.name = v)));
       const p = document.createElement('p');
       p.style.color = '#9aa0a6';
-      p.textContent = 'Click a node or a choice to edit it; drag nodes; ✚ Connect draws a choice from one node to another. ▶ Run (▶ Play story) runs it in Play: the path you take lights up here.';
+      p.textContent = 'Click a node or a choice to edit it; drag nodes (Shift-click: more than one); drag a node’s ● handle to another for a choice. Right-click the board, a node or a choice for its menu; Delete removes, Ctrl+D duplicates, Ctrl+Z undoes. ▶ Run (▶ Play story) runs it in Play: the path you take lights up here.';
       P.append(p);
+      // the storylines, their conversations and their nodes by kind: a tree that folds (ui/tree.js)
+      const hd = document.createElement('h3');
+      hd.textContent = 'Storylines';
+      P.append(hd);
+      const T = mountTree(null, stories.map((q) => ({
+        id: q.id,
+        label: q.name,
+        labelCls: q === S ? 'on' : '',
+        title: q === S ? 'The storyline on the board' : 'Show it on the board',
+        onClick: () => (q === S ? null : ((S = q), (sel = null), (multi = new Set()), draw())),
+        folded: q !== S,
+        children: [
+          ...((q.conversations ?? []).length ? [{ id: `${q.id}:talks`, label: '💬 Conversations', children: q.conversations.map((c) => ({ id: `${q.id}:c:${c.id}`, label: c.name, tag: c.with || '', title: 'Edit this conversation', onClick: () => (q === S ? talks(c.id) : ((S = q), draw(), talks(c.id))) })) }] : []),
+          ...Object.entries(NODE_KINDS).map(([k, label]) => ({ k, label, of: q.nodes.filter((n) => n.kind === k) })).filter((g) => g.of.length).map((g) => ({ id: `${q.id}:k:${g.k}`, label: `${g.label}s`, folded: true, children: g.of.map((n) => ({ id: `${q.id}:n:${n.id}`, label: n.label, title: 'Select it on the board', onClick: () => ((S = q), selectNode(n.id), draw()) })) })),
+        ],
+      })), { key: 'story.storylines', selected: S.id });
+      hd.append(treeTools(T));
+      P.append(T.el);
       const R = runs();
       h(`Playthroughs (${R.length})`);
       const box = document.createElement('div');
@@ -458,6 +750,8 @@ export function mountStory(root, o = {}) {
     }
   };
 
+  // the side panel folds to a tab (ui/panes.js); the board takes its room
+  registerPane($('side'), { module: 'story', id: 'properties', label: 'Properties', side: 'right', onChange: () => root.isConnected && draw() });
   draw();
   return {
     show() {
@@ -469,8 +763,30 @@ export function mountStory(root, o = {}) {
     },
     hide() {
       root.hidden = true;
+      connect = null;
+      closeContextMenu();
+    },
+    dispose() {
+      globalThis.removeEventListener?.('keydown', onKey, true);
+      closeContextMenu();
     },
     refresh: draw,
+    /** (the tests, the assistant) the board's actions: undo, redo, delete the selection, select a node. */
+    board: {
+      undo,
+      redo,
+      deleteSelection: delSel,
+      duplicate: dupSel,
+      selectAll,
+      select: (id) => (selectNode(id), draw()),
+      addKind,
+      connect: (a, b) => ((connect = a), finishConnect(b)),
+      key: onKey,
+      menu: { board: boardMenu, node: (ev, id) => nodeMenu(ev, nodeOf(S, id)), edge: (ev, id) => edgeMenu(ev, S.edges.find((e) => e.id === id)) },
+      get selection() {
+        return { sel, nodes: [...multi] };
+      },
+    },
     /** The storylines (the editor's picker lists them). */
     list: () => stories,
     /** Show storyline id (picked in the editor's top bar). */
@@ -479,6 +795,7 @@ export function mountStory(root, o = {}) {
       if (!s || s === S) return;
       S = s;
       sel = null;
+      multi = new Set();
       draw();
     },
     create,

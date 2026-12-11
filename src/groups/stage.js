@@ -13,9 +13,14 @@
  *   const st = mountGroups(box, { toolbar, groups(), agents(), save(lib), groupId, onGroup(G), place(G), files });
  *   (files: editor/libraryFileMenu.js, its Export and Import; without it: exportJson(text, name), importJson(take))
  *   st.show(); st.hide(); st.select(id); st.panel
+ *
+ * PLAN3 FY: the camera is the Rig's and the Objects' (render/stageControls.js: left drag turns, right
+ * pans, the wheel zooms; framed between the docks open); members dragged in from the Members
+ * palette land where they are dropped (the nearest place in the formation); a change that keeps the
+ * members (spacing, facing, shape, home area) moves the figures drawn instead of building them again,
+ * and a burst of changes (a slider dragged) is laid out once a frame.
  */
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mountGroupsPanel } from './panel.js';
 import { previewWorld, stepGroup } from '../ai/groupBehaviour.js';
 import { homePolygon } from '../ai/groups.js';
@@ -24,11 +29,16 @@ import { DogRenderer } from '../render/dogs.js';
 import { AnimalRenderer } from '../render/animals.js';
 import { ApeRenderer } from '../render/apes.js';
 import { SEA_SPECIES } from '../models/seaLife.js';
-import { DOCK_CSS, RIG_LAYOUT } from '../rig/layout.js';
+import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, RIG_LAYOUT } from '../rig/layout.js';
+import { stageOrbit, frameBetweenDocks } from '../render/stageControls.js';
+import { placeMembers } from '../ai/groups.js';
 import { editorStage } from '../render/stage.js';
 
 const CSS = `
 .grpst{${DOCK_CSS};background:#15181a;overflow:hidden}
+.grpst.dockLOff{${DOCK_CSS_FOLD}}
+.grpst.dockROff{${DOCK_CSS_FOLD_R}}
+.grpst canvas.grp-view.dropping{outline:2px dashed #ff9a4a;outline-offset:-6px}
 .grpst canvas.grp-view{position:absolute;inset:0;width:100%;height:100%;display:block}
 .grpst .grp-strip{position:absolute;left:var(--dockL);right:var(--dockR);bottom:8px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;z-index:12;pointer-events:none}
 .grpst .grp-strip>*{pointer-events:auto}
@@ -52,6 +62,21 @@ const CSS = `
 .grpst .ed-props .hint,.grpst .ed-outliner .hint{color:#a9a6a0;font-size:11.5px}
 .grpst .ed-outliner .list button.leader{color:#ffd27a}
 .grpst .ed-outliner .grp-status{color:#9ccc65;font-size:11.5px}
+.grpst .grp-pal .mtiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:4px;margin:2px 0 6px}
+.grpst .grp-pal .mtile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px!important;text-align:center!important;cursor:grab;border:1px solid rgba(255,255,255,.08)!important}
+.grpst .grp-pal .mtile:hover{border-color:#ff9a4a!important}
+.grpst .grp-pal .mtile .ic{font-size:20px;line-height:1}
+.grpst .grp-pal .mtile .nm{font-size:11px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+.grpst .grp-pal h5{margin:8px 0 3px;font-size:11.5px;color:#a9a6a0;font-weight:600}
+.grpst .grp-pal h5 .n{font-weight:400;opacity:.7}
+.grpst .ed-props input[type=search]{width:100%;box-sizing:border-box;margin:2px 0 4px}
+.grpst .ed-outliner .grp-drop{min-height:60px;border-radius:6px}
+.grpst .ed-outliner .grp-drop.over{outline:2px dashed #ff9a4a;outline-offset:2px}
+.grpst .ed-outliner .ftree .trow{gap:3px}
+.grpst .ed-outliner .ftree .trow[draggable=true]{cursor:grab}
+.grpst .ed-outliner .ftree .times{color:#a9a6a0;font-size:11px}
+.grpst .ed-outliner .ftree input.cnt{width:46px;background:#2a2c30;color:#eceae6;border:0;border-radius:4px;padding:2px 4px;font:inherit;font-size:11px}
+.grpst .ed-outliner .ftree button.tlabel.leader{color:#ffd27a}
 #modebar .grpTabs{display:flex;gap:4px}
 #modebar .grp-read{padding:0 8px;font:11px/1.2 ui-monospace,monospace;color:#a9a6a0;white-space:nowrap}
 `;
@@ -90,9 +115,8 @@ export function mountGroups(root, opts = {}) {
   scene.fog = new THREE.Fog(0x9fb4c4, 90, 260);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 600);
   camera.position.set(18, 16, 26);
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  controls.maxPolarAngle = Math.PI * 0.49;
+  // (the stages' one orbit: the Rig's, the Objects'; render/stageControls.js)
+  const controls = stageOrbit(camera, renderer.domElement, { min: 2, max: 260 });
   // the ground: a meadow (the sea for a school: water over sand)
   const groundMat = new THREE.MeshStandardMaterial({ color: 0x5f7a3e, roughness: 0.95 });
   const ground = new THREE.Mesh(new THREE.CircleGeometry(220, 64), groundMat);
@@ -188,8 +212,50 @@ export function mountGroups(root, opts = {}) {
     fishMesh.instanceMatrix.needsUpdate = true;
   }
 
+  /** What the figures drawn depend on (a change of anything else only moves them). */
+  const castOf = (G) => (G ? JSON.stringify([G.id, G.kind, G.side, G.members]) : '');
+  let cast = '';
+  /** The same members in their new places (spacing, facing, shape): the figures kept, moved. → done. */
+  function relayout(G) {
+    if (!W || !G || castOf(G) !== cast || W.fish.length || W.apes.length) return false;
+    const L = placeMembers(G, opts.agents?.() ?? []);
+    if (L.length !== W.members.length) return false;
+    W.group = G;
+    W.members.forEach((m, k) => {
+      const q = L[k].slot;
+      if (!q) return;
+      m.p = q.slice();
+      m.slot = q.slice();
+      m.home = q.slice();
+      m.vel = [0, 0, 0];
+      m.speed = 0;
+    });
+    W.threat = null;
+    W.time = 0;
+    drawMarks(G);
+    threatMark.visible = false;
+    playing = false;
+    panel?.el.strip.querySelector('[data-id="grpPlay"]')?.classList.remove('on');
+    fit(G);
+    return true;
+  }
+  /** A change: laid out at the next frame (a slider's burst of changes: once). */
+  let pending = null, pendRaf = 0;
+  function changed(G) {
+    pending = G;
+    if (pendRaf) return;
+    const go = () => {
+      pendRaf = 0;
+      const g = pending;
+      pending = null;
+      rebuild(g);
+    };
+    pendRaf = shown && typeof requestAnimationFrame === 'function' ? requestAnimationFrame(go) : (go(), 0);
+  }
   /** The group laid out again (a change in a section): in formation, the preview stopped. */
   function rebuild(G) {
+    if (relayout(G)) return void frame(0);
+    cast = castOf(G);
     W = G ? previewWorld(G, opts.agents?.() ?? []) : null;
     // (a school in the water)
     const wet = !!W?.fish.length;
@@ -221,11 +287,9 @@ export function mountGroups(root, opts = {}) {
     sv.setSize(w, h);
     camera.aspect = w / h;
     // (framed between the docks: the left's outliner, the right's properties)
-    const dl = RIG_LAYOUT.gap * 2 + RIG_LAYOUT.outliner, dr = RIG_LAYOUT.props + RIG_LAYOUT.gap * 2;
-    const shift = (dr - dl) / 2;
-    if (w > dl + dr + 200) camera.setViewOffset(w, h, shift, 0, w, h);
-    else camera.clearViewOffset();
-    camera.updateProjectionMatrix();
+    // (a dock folded to its tab gives the view its room: render/stageControls.js)
+    if (panel) frameBetweenDocks(camera, root, [panel.el.list, panel.el.props], w, h);
+    else camera.updateProjectionMatrix();
   }
   function frame(dt) {
     if (W && playing) {
@@ -260,7 +324,9 @@ export function mountGroups(root, opts = {}) {
 
   panel = mountGroupsPanel(root, {
     ...opts,
-    onChange: (G) => rebuild(G),
+    onChange: (G) => changed(G),
+    // (a dock folded or shown: the view framed again)
+    onLayout: () => shown && resize(),
     preview: {
       play: () => {
         playing = !playing;
@@ -284,6 +350,29 @@ export function mountGroups(root, opts = {}) {
     },
   });
   addEventListener('resize', resize);
+  // a member dragged in from the Members palette (groups/panel.js): where it lands on the ground (or the water), the nearest place in the formation
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
+  const groundAt = (e) => {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const y = water.visible ? water.position.y : 0;
+    return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), hit) ? [hit.x, hit.z] : null;
+  };
+  canvas.addEventListener('dragover', (e) => {
+    if (!panel.dragging()) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    canvas.classList.add('dropping');
+  });
+  canvas.addEventListener('dragleave', () => canvas.classList.remove('dropping'));
+  canvas.addEventListener('drop', (e) => {
+    canvas.classList.remove('dropping');
+    const m = panel.dragging(e);
+    if (!m) return;
+    e.preventDefault();
+    panel.addMember(m, groundAt(e));
+  });
   rebuild(panel.group());
 
   return {
@@ -302,6 +391,7 @@ export function mountGroups(root, opts = {}) {
     hide() {
       shown = false;
       cancelAnimationFrame(raf);
+      if (pendRaf) (cancelAnimationFrame(pendRaf), (pendRaf = 0), rebuild(pending));
       panel.flush();
     },
     select(id) {

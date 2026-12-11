@@ -58,6 +58,8 @@ import { routeToggleButton } from '../ui/routeToggle.js';
 import { Owned } from '../render/rendererSet.js';
 import { disposeEditorStage } from '../render/stage.js';
 import { el } from '../ui/dom.js';
+import { registerPane, paneKey } from '../ui/panes.js';
+import { mountTree, treeTools, foldHeadings, rememberFolders } from '../ui/tree.js';
 import { AnnotationsUi } from './annotationsUi.js';
 import { stripUids } from './annotations.js';
 
@@ -118,6 +120,22 @@ export const GROUPS = [
   // the railway between the Port city and Eastgate (models/rail.js: src/rail/line.js)
   ['Railway', ['railTrack', 'railStation', 'railBridge', 'levelCrossing', 'railTrain']],
 ];
+
+/** The outliner's branches (PLAN3 FY), in order: [name, icon]; an object's: outlinerCategory(ob). */
+export const OUTLINER_CATS = [['World & ground', '⛰'], ['People', '🧍'], ['Groups', '👥'], ['Lights', '💡'], ['Cameras & film', '🎥'], ['Places & rooms', '⌂'], ['Imported', '📦'], ...GROUPS.map(([t]) => [t, '▦']), ['Other', '▦']];
+const LIGHT_TYPES = new Set(['torch', 'candle', 'candelabra', 'lightMast', 'burner']);
+const GROUND_TYPES = new Set(['terrain', 'beach', 'volcano', 'portLand', 'island', 'fantasyLand']);
+/** The outliner's branch of a scene object: its ground, people, groups, lights, cameras, places, or its kind's palette heading. */
+export function outlinerCategory(ob) {
+  if (isPlace(ob) || ob.type === 'place') return 'Places & rooms';
+  if (ob.type === 'agentGroup' || ob.type === 'group') return 'Groups';
+  if (CHARACTERS[ob.type] || ob.type === 'campPatrol') return 'People';
+  if (LIGHT_TYPES.has(ob.type)) return 'Lights';
+  if (ob.type === 'camera') return 'Cameras & film';
+  if (GROUND_TYPES.has(ob.type)) return 'World & ground';
+  if (ob.type === 'imported') return 'Imported';
+  return GROUPS.find(([, ks]) => ks.includes(ob.type))?.[0] ?? 'Other';
+}
 
 const store = {
   all() {
@@ -332,6 +350,9 @@ export class Editor {
     this.palette = el('div', { id: 'palette', hidden: true });
     this.stageRoot = el('div', { id: 'stageRoot', hidden: true });
     document.body.append(this.outliner, this.props, this.palette, this.stageRoot);
+    // each folds to a tab at its edge (its ✕, the View menu, Tab: ui/panes.js); the palette beside the outliner follows it
+    registerPane(this.outliner, { module: 'scene', id: 'outliner', label: 'Outliner', side: 'left', onChange: (h) => document.body.classList.toggle('outlinerOff', h) });
+    registerPane(this.props, { module: 'scene', id: 'properties', label: 'Properties', side: 'right' });
     this.hint = el('div', { id: 'editHint', hidden: true });
     document.body.append(this.hint);
     // the scene's name in the bar (a scene is loaded from elsewhere too: a story's action, a place, the Play GUI)
@@ -496,8 +517,16 @@ export class Editor {
               onStory: (S) => this.setStory(S, true),
               scenes: Object.entries(SCENARIOS).filter(([, s]) => !s.page).map(([k, s]) => [k, s.name]),
               // ▶ Run: the storyline from its start, in Play (main.js runs it: story/runner.js)
-              play: (S) => {
-                this.ctx.story?.start(S);
+              play: async (S, at = null) => {
+                const R = this.ctx.story;
+                R?.start(S);
+                // (from a node of the board: story/storyPage.js's ▶ Play from here)
+                if (R && at) {
+                  const { newRun } = await import('../story/story.js');
+                  R.run = newRun(S, at);
+                  R.mark?.();
+                  R.frame?.(0);
+                }
                 this.setMode('play');
               },
               run: () => this.ctx.story?.run ?? null,
@@ -600,6 +629,8 @@ export class Editor {
     const m = this.menu;
     m.replaceChildren();
     m.dataset.module = key;
+    // (its headings fold, as they were: ui/tree.js; once it is built)
+    setTimeout(() => !m.hidden && m.dataset.module === key && foldHeadings(m, `menu:${key}`), 0);
     const item = (label, fn, cls, title) => el('button', { class: cls, title, onclick: () => (this.toggleMenu(false), fn()) }, label);
     if (key === 'rig') return this.rigMenu(m, item);
     if (key === 'story') return void this.storyMenu(m, item);
@@ -892,6 +923,8 @@ export class Editor {
         for (const E of h.entries) box.append(item(`📦 ${E.name}`, () => this.selectObject(E.id), E.id === this.objectId ? 'on' : '', `${E.name}: ${(E.shape?.size ?? []).map((v) => v.toFixed(2)).join(' × ')} m${E.tags.length ? ` · ${E.tags.join(', ')}` : ''}`));
       }
       if (!box.children.length) box.append(el('p', { class: 'hint' }, all.length ? 'Nothing matches.' : 'No objects yet: make one.'));
+      // (by heading, each folding; a search shows them all)
+      if (!q.value) foldHeadings(box, 'menu:objects.lib');
     };
     q.addEventListener('input', fill);
     m.append(q, box);
@@ -1115,33 +1148,54 @@ export class Editor {
       o.append(places);
       o.append(el('h4', { class: 'muted' }, 'Objects here'));
     }
-    // the objects as a tree: what is in an object under it, indented; a place in an object (below
-    // deck in the carrier) is a world of its own: a click goes there, to its objects
+    // the objects as a tree (ui/tree.js), grouped: the world and its ground, the people, the groups,
+    // the lights, the cameras, the places and rooms, then the objects by kind (the palette's
+    // headings); what is in an object under it; a place in an object (below deck in the carrier) is
+    // a world of its own: a click goes there, to its objects. Each branch folds (Alt: all under it).
     const list = el('div', { class: 'list tree' });
     const index = new Map(entries.map((e, i) => [e.node, i]));
-    const row = (ob, depth) => {
-      const pad = depth ? `padding-left:${6 + depth * 14}px` : null;
+    const nodeOf = (ob) => {
       if (isPlace(ob)) {
         const n = ob.objects?.length ?? 0;
         const go = () => (C.goToPlace ? C.goToPlace(ob.key) : (this.select(-1), C.activateZone(ob.key), this.refresh()));
-        list.append(
-          el(
-            'div',
-            { class: 'row place' },
-            el('button', { style: pad, title: `${ob.name ?? ob.key}: a place of its own, ${n} object${n === 1 ? '' : 's'} in it. Click: go there`, onclick: go }, el('span', { class: 'n' }, '⌂'), ob.label ?? ob.name ?? ob.key, el('span', { class: 'tag' }, 'place')),
-            el('button', { class: 'x', title: 'Delete this place and everything in it', onclick: () => this.removePlace(ob) }, '✕'),
-          ),
-        );
-        return;
+        return {
+          id: `place:${ob.key}`,
+          icon: '⌂',
+          label: ob.label ?? ob.name ?? ob.key,
+          tag: 'place',
+          cls: 'place',
+          title: `${ob.name ?? ob.key}: a place of its own, ${n} object${n === 1 ? '' : 's'} in it. Click: go there`,
+          onClick: go,
+          extra: [el('button', { class: 'x', title: 'Delete this place and everything in it', onclick: () => this.removePlace(ob) }, '✕')],
+        };
       }
       const i = index.get(ob);
       const M = MODELS[ob.type];
       const kids = kidsOf(ob).length;
-      const tag = ob.type === 'camera' ? ob.params?.name ?? '' : ob.ref ? ob.ref : CHARACTERS[ob.type] ? (ob.type === 'squad' ? ob.params?.unit ?? 'team' : CHARACTERS[ob.type]) : kids ? `${kids} in it` : '';
-      list.append(el('button', { style: pad, class: i === this.sel ? 'on' : '', onclick: () => this.select(i, true) }, el('span', { class: 'n' }, String(i + 1)), ob.type === 'imported' ? (getEntry(ob.params?.id)?.name ?? (ob.params?.def ? `${ob.params.def.name ?? ob.params.name} (its copy)` : `Missing: ${ob.params?.name || 'model'}`)) : M?.label?.replace(/ \(.*\)$/, '') ?? ob.type, tag ? el('span', { class: 'tag' }, tag) : null));
-      for (const k of ob.children ?? []) row(k, depth + 1);
+      const tag = ob.type === 'camera' ? ob.params?.name ?? '' : ob.ref ? ob.ref : CHARACTERS[ob.type] ? (ob.type === 'squad' ? ob.params?.unit ?? 'team' : CHARACTERS[ob.type]) : ob.type === 'agentGroup' ? ob.params?.name ?? 'group' : kids ? `${kids} in it` : '';
+      const name = ob.type === 'imported' ? (getEntry(ob.params?.id)?.name ?? (ob.params?.def ? `${ob.params.def.name ?? ob.params.name} (its copy)` : `Missing: ${ob.params?.name || 'model'}`)) : M?.label?.replace(/ \(.*\)$/, '') ?? ob.type;
+      return { id: `o:${i}`, icon: String(i + 1), label: name, tag, labelCls: i === this.sel ? 'on' : '', count: false, onClick: () => this.select(i, true), children: (ob.children ?? []).map(nodeOf) };
     };
-    for (const ob of S.objects) row(ob, 0);
+    // (three or more of one kind in a branch: a branch of their own, Window ×12)
+    const byType = (c, kids) => {
+      const by = new Map();
+      for (const k of kids) by.set(k.label, [...(by.get(k.label) ?? []), k]);
+      return [...by].flatMap(([label, L]) => (L.length >= 3 ? [{ id: `type:${c}:${label}`, label: `${label} ×${L.length}`, count: false, folded: L.length > 8, children: L }] : L));
+    };
+    const cats = new Map();
+    for (const ob of S.objects) {
+      const c = outlinerCategory(ob);
+      if (!cats.has(c)) cats.set(c, []);
+      cats.get(c).push(nodeOf(ob));
+    }
+    const order = OUTLINER_CATS.map((c) => c[0]);
+    const nodes = [...cats.entries()]
+      .sort((a, b) => (order.indexOf(a[0]) + 1 || 99) - (order.indexOf(b[0]) + 1 || 99))
+      .map(([c, kids]) => ({ id: `cat:${c}`, label: `${OUTLINER_CATS.find((q) => q[0] === c)?.[1] ?? ''} ${c}`.trim(), children: byType(c, kids) }));
+    // (the world itself first: its properties when nothing is selected)
+    nodes.unshift({ id: 'world', icon: '🌍', label: 'World', labelCls: this.sel < 0 ? 'on' : '', title: 'The world itself: its size, ground, weather, sky (the properties)', onClick: () => this.select(-1) });
+    const tree = (this.outlinerTree = mountTree(list, nodes, { key: `outliner:${S.name ?? 'scene'}`, selected: this.sel >= 0 ? `o:${this.sel}` : 'world' }));
+    o.firstChild?.append?.(treeTools(tree));
     if (!S.objects.length) list.append(el('p', { class: 'muted' }, 'No objects yet.'));
     o.append(list);
     o.append(
@@ -1172,7 +1226,10 @@ export class Editor {
     }
     // the notes (editor/annotationsUi.js): filtered, a click goes there
     this.annotations?.listInto(o);
+    foldHeadings(o, 'outliner.heads');
     this.buildProps();
+    // (its folders open or closed as they were, per kind of object: ui/tree.js)
+    rememberFolders(this.propsGui, 'props:' + (this.cur()?.node?.type ?? 'world'));
   }
 
   buildProps() {
@@ -1406,6 +1463,8 @@ export class Editor {
     }
     for (const [t, ks] of GROUPS) add(t, ks);
     add('Other', Object.keys(MODELS).filter((k) => k !== 'imported' && k !== 'agentGroup')); // (an imported model: from the library)
+    // (the library by category: each heading folds, as it was: ui/tree.js)
+    foldHeadings(p, 'palette');
   }
 
   startPlacing(type, params = null) {
@@ -1757,6 +1816,8 @@ export class Editor {
     if (document.querySelector('.ov-back')) return; // (an overlay open over it: the model library, the object editor)
     const C = this.ctx;
     if (C.walk.active) return;
+    // Tab: every pane of the module away, Tab again: back (ui/panes.js; not while typing)
+    if (this.mode !== 'play' && paneKey(e, moduleOf(this.mode))) return;
     // Ctrl+S save, Ctrl+Shift+S save as, Ctrl+O open (the scene's files: editor/fileMenu.js)
     if (moduleOf(this.mode) === 'scene' && this.mode !== 'camp' && this.files.key(e)) return;
     // the same keys in the Rig, Groups, Objects, Story: their files (editor/libraryFileMenu.js)

@@ -13,16 +13,18 @@
  *   st.show(); st.hide(); st.select(id); st.panel
  */
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { mountObjectsPanel } from './panel.js';
 import { toGeometry, meshBounds } from './design.js';
 import { download } from './glb.js';
 import { placedModel } from '../models/meshTools.js';
-import { DOCK_CSS, RIG_LAYOUT } from '../rig/layout.js';
+import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_FOLD_R, RIG_LAYOUT } from '../rig/layout.js';
+import { stageOrbit, frameBetweenDocks } from '../render/stageControls.js';
 import { editorStage } from '../render/stage.js';
 
 const CSS = `
 .objst{${DOCK_CSS};background:#17191c;overflow:hidden}
+.objst.dockLOff{${DOCK_CSS_FOLD}}
+.objst.dockROff{${DOCK_CSS_FOLD_R}}
 .objst canvas.obj-view{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .objst .ed-props{right:8px;width:${RIG_LAYOUT.props - 16}px;max-height:calc(100vh - var(--bar-h) - 24px);overflow-y:auto;padding:8px;color:#eceae6;font:12.5px/1.4 system-ui,sans-serif}
 .objst .ed-props .lab{font-weight:600;color:#ff9a4a;margin:10px 0 4px}
@@ -77,10 +79,8 @@ export function mountObjects(root, opts = {}) {
   scene.background = new THREE.Color(0x24282e);
   const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 500);
   camera.position.set(1.6, 1.3, 2.2);
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  // (the left button is the brush's: the right turns, the middle pans)
-  controls.mouseButtons = { LEFT: null, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.ROTATE };
+  // (the stages' one orbit, render/stageControls.js; the left button is the brush's: the right turns, the middle pans)
+  const controls = stageOrbit(camera, renderer.domElement, { min: 0.05, max: 120, brush: true });
   const floor = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.95 }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
@@ -329,10 +329,9 @@ export function mountObjects(root, opts = {}) {
     // window moved to another screen changes the ratio)
     sv.setSize(w, h);
     camera.aspect = w / h;
-    const dl = RIG_LAYOUT.gap * 2 + RIG_LAYOUT.outliner, dr = RIG_LAYOUT.props + RIG_LAYOUT.gap * 2;
-    if (w > dl + dr + 200) camera.setViewOffset(w, h, (dr - dl) / 2, 0, w, h);
-    else camera.clearViewOffset();
-    camera.updateProjectionMatrix();
+    // (framed between the docks open: a dock folded to its tab gives the view its room)
+    if (panel) frameBetweenDocks(camera, root, [panel.el.list, panel.el.props], w, h);
+    else camera.updateProjectionMatrix();
   }
   function loop() {
     if (!shown) return;
@@ -347,6 +346,8 @@ export function mountObjects(root, opts = {}) {
     download: opts.download ?? download,
     onMesh: (D, what) => redraw(D, what),
     onObject: (E) => opts.onObject?.(E),
+    // (a dock folded or shown: the view framed again)
+    onLayout: () => shown && resize(),
   });
   addEventListener('resize', resize);
   // (and when the stage's own box changes size: the docks, the bar's rows, shown after being hidden)

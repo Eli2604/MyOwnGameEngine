@@ -1352,13 +1352,13 @@ is open.
 
 ### The editor's layout
 
-One rule for the Rig (rig/layout.js `RIG_LAYOUT`, `rigBoxes`; rig/stage.js's CSS is written from
-it):
+One rule for every module (ui/panes.js `dockBoxes`, `MODULE_DOCKS`); the Rig's numbers and its overlay and
+sculpt cases: rig/layout.js `RIG_LAYOUT`, `rigBoxes` (rig/stage.js's CSS is written from it):
 
 - **one left dock**: the outliner (the figures, the acts; the hit zones in the Hit zones section),
   or the section's overlay in its place (the skill tree, the animations, the sculpt panel, a clip
-  editor); « Fold folds it to a tab;
-- **one right dock**: the properties, the active section's panel only;
+  editor); its ✕ folds it to a tab (*Panes hidden and reinstated* below);
+- **one right dock**: the properties, the active section's panel only; it folds to a tab too;
 - **the stage's own tools** (the transport bar, the Force box) in one strip along the bottom between
   the docks, only in the sections that use them (Clips, a creature's or vehicle's acts); the docks
   never cover it;
@@ -1377,6 +1377,89 @@ it):
   framed in the free stage;
 - the Force read-out takes contacts from clips **played** only: one held, scrubbed or stepped by the
   transport or an editor gives none (its parts jump between frames).
+
+#### Panes hidden and reinstated (PLAN3 FY)
+
+Every pane of every module folds away and comes back (ui/panes.js `registerPane`): the world editor's
+outliner (#outliner) and properties (#props), the Terrain's panel (#terrainMode), the film pane (#filmPane) and the
+movie's timeline (#moviePanel, at the bottom), the Rig's outliner and properties, the Groups' members and
+properties, the Objects' outliner and properties, the Story's side panel, and the 🤖 Assistant (listed in every
+module).
+
+- **its ✕** (the pane's top right corner) folds it to a **slim tab at its edge** (its name written down it; at the
+  bottom: across); the tab brings it back. The view takes the room: the Rig's, Groups' and Objects' stages move
+  their docks' edges (`dockLOff` / `dockROff`: `DOCK_CSS_FOLD`, `DOCK_CSS_FOLD_R`) and frame the subject between
+  the docks that are open (render/stageControls.js `frameBetweenDocks`, the boxes measured); the Story's board
+  (a flex row) widens; Edit world's palette follows the outliner (`body.outlinerOff`).
+- **▦ View** in the top bar (editor/topBar.js `drawView`): the active module's panes, a tick on each shown (a
+  click hides or shows it; one not on the screen in this mode says so), **Hide all panes** (Tab) and **Reset
+  layout** (all shown).
+- **Tab** hides every pane of the module, Tab again brings back the ones that were open (`paneKey`, from
+  editor.js `key`): not while typing in a field (Tab moves on there), not with Shift/Ctrl/Alt, not in Play,
+  and not when the module has no pane on the screen (the key is then left alone). No other editor key used Tab.
+- **Remembered per module** (localStorage `fireSim.panes`, in try/catch: without storage it works, unkept).
+- **MCP**: `setPanes { module, show, hide, hideAll, reset }` (editor/assistantApi.js).
+
+The layout test (test/panes.test.js) checks `dockBoxes` for every module's docks at 1280×720, 1366×768 and
+1920×1080, each dock open or folded, with and without a strip: no two panels overlap, the view keeps 300 px and
+takes what a fold frees; the Rig's own tests keep checking `rigBoxes`.
+
+#### Folding in lists and hierarchies (PLAN3 FY)
+
+One tree (ui/tree.js `mountTree`) and one folding rule for headings (`foldHeadings`):
+
+- **Edit world's outliner** is a tree: 🌍 World first (its properties), then ⛰ World & ground, 🧍 People,
+  👥 Groups (agent groups and composite groups, their members inside), 💡 Lights, 🎥 Cameras & film,
+  ⌂ Places & rooms, 📦 Imported, then the objects by the palette's headings (editor.js `OUTLINER_CATS`,
+  `outlinerCategory`); three or more of one kind in a branch get their own (*Window ×12*); what is inside an
+  object stays under it. Its headings (Places, the notes) fold too.
+- **The Groups' members** (by kind, ×n on each), **the Story's storylines** (their conversations, their nodes by
+  kind), **the pickers** of the top bar (scenes and projects, agents, groups, objects by heading), **the palette**
+  (+ Add: the library by category), **the Open dialog's** examples (by category when All is shown and nothing
+  is searched), **the Rig's outliner** headings, the Groups' palette by kind.
+- The properties' lil-gui folders open or closed as they were, per kind of object (`rememberFolders`).
+- A branch's ▸/▾ folds it; **Alt-click** folds it and every branch under it; ⊞ / ⊟ unfold or fold all; the
+  **selected item unfolds its parents**; in a focused tree **↑ ↓** move over the rows shown, **→** unfolds (then
+  goes in), **←** folds (then goes to the parent), Home / End, Enter. Folds are kept per list
+  (localStorage `fireSim.folds`).
+
+#### The Story board's menus (PLAN3 FY)
+
+The Story's top bar keeps the story's file actions (New story, ⤓ Export, ⤒ Import, ▶ Run); the board's own
+actions are on it (ui/contextMenu.js, the one context menu any board or list can use; story/boardOps.js the
+actions as plain functions):
+
+- **right-click the board**: + Scene / Moment / Ending / Talk *here*, Paste, Select all, Fit view, 💬
+  Conversations…, Undo, Redo;
+- **right-click a node**: ✚ Connect from here… (then click the node it leads to), ✎ Edit, Duplicate, Copy, Set
+  as start (the Start leads there at once), ▶ Play from here (editor.js: the run begun at that node),
+  💬 Edit the conversation (a talk), Delete;
+- **right-click a choice**: ✎ Edit condition and effects, ⇄ Reverse, Delete;
+- **drag a node's ● handle** (shown on hover) to another node: a choice between them (a dashed line follows the
+  mouse, the target lit);
+- **keys** (not while typing, not under an overlay): Delete / Backspace the selection, Ctrl+D duplicate, Ctrl+A
+  select all, Ctrl+C / Ctrl+V, Esc (a connection left, then the selection), Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z):
+  undo and redo, one step per action (a drag, a field changed, a menu action: `storyHistory`);
+- Shift- or Ctrl-click selects more than one; they are dragged together;
+- a hint line along the board's foot says what the mouse can do (and, connecting, where the choice goes).
+
+#### The Groups: speed, the camera, members by drag and drop (PLAN3 FY)
+
+- **Speed**: a slider in the Groups (spacing, facing) used to build the preview world and its figures anew on
+  every input event: 349 ms an event for the starlings, 42 ms for the deer, 421 ms for the fire team (headless
+  Chrome on the laptop, 20 events each). Now a change that keeps the members only moves the figures
+  (groups/stage.js `relayout`), changes are laid out once a frame, and the members' list is drawn again only
+  when the members change: about 11, 16 and 16 ms an event, a frame after one 40, 36 and 42 ms (was 366, 52 and
+  444). The stage's loop stops when the module is left (0 frames drawn while hidden, before and after).
+- **The camera** is the Rig's (render/stageControls.js `stageOrbit`: left drag turns, right drag pans, the wheel
+  zooms, the same damping and limits; the Objects' the same with the brush's left button); framed between the
+  docks that are open.
+- **Members by drag and drop**: the Members section is a palette (the library's agents by kind, the species by
+  kind; searched; each kind folding); a tile dragged onto the members' list or onto the stage adds one (on the
+  stage: at the nearest place of the formation, the members' order split there); a click adds one at the end;
+  a member dragged out of the list, or picked and Delete, is taken out; a kind's **×n** sets the count of a big
+  herd or flock at once; one undo step each (Ctrl+Z, Ctrl+Y). The group's data are as before (`members`:
+  `{ agent | species, count }`), so the MCP's `editGroup` works on them unchanged.
 
 **Swords in both hands** (operator/rig.js): a knight's longsword or a samurai's katana is held in
 both hands: *Sword: on guard* (`swordGuard`, chūdan), *cut* (`swordCut`: over the shoulder and down
@@ -2352,7 +2435,7 @@ Nothing leaves the machine: the pane talks to Ollama on 127.0.0.1, the MCP bridg
 | Kind | Tools |
 | --- | --- |
 | read | `getScene`, `getSelection`, `describe` (an object's parameters with their options and ranges), `listObjectTypes`, `listAgents`, `getAgent`, `listMaterials`, `listClips`, `getFilmScript`, `getWeather`, `screenshot` (a JPEG of the view), `help`, `listAnnotations`, `getAnnotation`, `listExamples`, `exportItem` (the library files: below) |
-| view | `select`, `setMode`, `play`, `pause`, `undo`, `redo`, `applyPreview`, `discardPreview` |
+| view | `select`, `setMode`, `setPanes`, `play`, `pause`, `undo`, `redo`, `applyPreview`, `discardPreview` |
 | edit | `placeObject`, `moveObject`, `deleteObject`, `setParams`, `setMaterial`, `paintTerrain` (raise, lower, smooth, flatten, noise, paint, vegetation, erase), `placeForest` (needle, broadleaf, jungle, bamboo: the Plant brush, or a vegetation patch without a terrain), `setWeather`, `setTime`, `setAgentKit`, `setAgentBody`, `setAgentVoice`, `makeClip`, `editFilmScript`, `addAnnotation`, `replyToAnnotation`, `resolveAnnotation` (the notes: below), `openExample`, `importItem` (the library files: below) |
 
 Object ids are the editor's numbers (depth first, as the outliner lists them); left out, the selection.

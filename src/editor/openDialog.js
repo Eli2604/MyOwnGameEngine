@@ -19,6 +19,7 @@
  * card(e, go), yourCard(e, go), computer(go) } (a kind's: libraryFileMenu.js sourceOf).
  */
 import { el } from '../ui/dom.js';
+import { foldHeadings } from '../ui/tree.js';
 import { filterExamples, categoriesOf, EXAMPLES_DIR } from './project.js';
 
 const START_TAG = { movie: '🎬 Film', edit: '✎ Edit', environment: '' };
@@ -115,6 +116,16 @@ export async function showOpenDialog(files, { tab = 'examples' } = {}) {
       const fill = () => {
         const list = filterExamples(I.projects, state);
         const none = mine ? D.yoursEmpty ?? 'Nothing in your library yet.' : `No examples found (${D.indexPath ?? 'public/examples/index.json'}).`;
+        // (All, not searched: by category, each heading folding as it was, ui/tree.js; else the cards found)
+        const grouped = !state.category && !state.query && list.length;
+        grid.classList.toggle('grouped', !!grouped);
+        if (grouped) {
+          const by = new Map();
+          for (const e of list) (by.get(e.category ?? 'Other') ?? by.set(e.category ?? 'Other', []).get(e.category ?? 'Other')).push(e);
+          grid.replaceChildren(...[...by].flatMap(([c, L]) => [el('h4', { class: 'openCat', 'data-fold': c }, `${c} `, el('span', { class: 'n' }, String(L.length))), el('div', { class: 'openGrid' }, ...L.map((e) => card(e, mine)))]));
+          foldHeadings(grid, `open.${D.kind ?? 'scene'}.${mine ? 'yours' : 'examples'}`);
+          return;
+        }
         grid.replaceChildren(...(list.length ? list.map((e) => card(e, mine)) : [el('p', { class: 'small' }, I.projects.length ? (mine ? 'Nothing matches.' : 'No example matches.') : none)]));
       };
       search.addEventListener('input', () => ((state.query = search.value), fill()));
