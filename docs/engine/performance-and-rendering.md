@@ -1672,6 +1672,11 @@ What r170–r187 changed that the engine depends on:
 - **PMREM is a cube render target** (r187); the indirect specular of rough materials is a little brighter (r181);
   direct light has multi-scattering energy compensation.
 - **three caches the pixel storage state** (r184): raw `gl.pixelStorei` goes through `renderer.state.pixelStorei`.
+- **Lambert and Phong take the scene's environment** (r187) as the standard materials do: ours are lit by the
+  hemisphere light that stands for the sky, so render/lightLoops.js `installNoLambertIBL` keeps the environment's
+  diffuse light for the standard materials only (as on r169; the grass and the shore's tufts were drawn near white).
+- `renderer.info.render.calls` counts the shadow pass's draws too (r187 resets it before the shadow maps, r169 after):
+  the call counts on the Rig's and the culling overlay's readouts are higher for the same draws.
 - `THREE.Timer` instead of `THREE.Clock` (r183, call `update()` each frame); `transformDirectionByInverseViewMatrix`
   instead of `inverseTransformDirection` in GLSL (r185).
 
