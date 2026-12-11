@@ -485,6 +485,7 @@
         <ul>
           <li><b>🤖 Assistant</b> (the top bar, beside ? Help) opens its pane on the right. The model sees what you have selected (the object, the Rig’s agent, the terrain) and uses the editor’s tools: read the scene, the selection, an object’s parameters, the agents, the materials, the clips, the film script, the weather, the help, a picture of the view; select, switch mode, play, pause, undo.</li>
           <li>Its changes: place, move, delete an object, set its parameters or its material, a stroke of the Terrain brushes, a forest planted, the weather and the time of day, an agent’s kit, body or voice, a new clip, the film script, <a href="#editor-annotations">📌 notes</a> of its own. Each is first a <b>preview</b>: a cyan ghost in the view (red for what would go) and a card with what would change; <b>Apply</b> does it as one undo step (<kbd>Ctrl</kbd>+<kbd>Z</kbd> takes it back), <b>Discard</b> drops it. “Apply the model’s changes without asking” lets it apply them itself (undo still works).</li>
+          <li>Scripts too: the movie’s film scripts, the scene’s film, the 📖 stories and their conversations, each created, read, changed, deleted and played through its tools (listScripts, getScript, add/update/delete/moveScriptStep: beats, cues, actions, nodes, lines, replies; setScriptEvent: a beat’s end, a cue’s trigger, a story’s edges and their conditions, a reply’s; playScript from a step, fireEvent, chooseReply). And the Rig’s: the face’s and the groom’s brushes, a garment’s pattern (a dart, a seam), a clip’s keys, a base sculpt, a dog on the stage, groups changed or deleted, the material library.</li>
           <li>Nothing leaves this machine: the pane talks to Ollama at 127.0.0.1, the bridge listens on 127.0.0.1 only.</li>
         </ul>
         <h4>With Ollama (a model on this machine)</h4>
@@ -501,7 +502,7 @@
         <h4>Open it</h4>
         <div class="links"><a href="./?mode=edit">Edit world</a></div>
         <h4>Source files</h4>
-        <p class="src">editor/assistantTools.js · editor/assistantApi.js · editor/assistantPane.js · editor/assistantOllama.js · editor/assistantBridge.js · scripts/mcp-server.mjs</p>
+        <p class="src">editor/assistantTools.js · editor/assistantApi.js · editor/assistantStudio.js · editor/assistantAuthoring.js · editor/assistantScripts.js · render/materialLibrary.js · editor/assistantPane.js · editor/assistantOllama.js · editor/assistantBridge.js · scripts/mcp-server.mjs</p>
       </article>
       <article class="topic" id="editor-annotations">
         <h3>📌 Notes: annotations in the world, for you and the assistant</h3>
