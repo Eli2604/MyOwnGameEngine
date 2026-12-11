@@ -635,6 +635,23 @@ export class View {
     this.envKey = '';
     this.envT = -1e9;
     this.updateEnvironment(true);
+    // (the dome's program as the map draws it, into a target, started now in the background where the browser
+    // can: the sky is shown only once a world is in, and its first map then compiled it at once, the page
+    // waiting ~1 s on D3D at the first frame; PLAN3 GC)
+    if (this.renderer.extensions?.has?.('KHR_parallel_shader_compile')) {
+      const R = this.renderer, was = R.getRenderTarget(), seen = this.envDome.visible;
+      const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType });
+      try {
+        this.envDome.visible = true;
+        R.setRenderTarget(rt);
+        R.compile(es, new THREE.PerspectiveCamera(90, 1, 0.1, 100));
+      } catch {
+        // (compiled when first drawn, then)
+      }
+      R.setRenderTarget(was);
+      this.envDome.visible = seen;
+      rt.dispose();
+    }
   }
 
   /**
