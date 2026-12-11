@@ -116,30 +116,31 @@ test('a column with no ground material: its lowest solid run is the ground (a qu
   assert.equal(fake.groundTop[1], 2, 'the soil, as before');
 });
 
-test('the point lights: only those with a shadow written out, the rest one loop the compiler cannot count', async () => {
+test('the lights: their shadows written out, every light of a kind one loop the compiler cannot count', async () => {
   const { installLightLoops } = await import('../src/render/lightLoops.js');
   assert.ok(installLightLoops());
   const c = THREE.ShaderChunk.lights_fragment_begin;
-  assert.match(c, /for \( int i = plFirst; i < NUM_POINT_LIGHTS \+ uLightLoop0; i \+\+ \)/);
   assert.match(THREE.ShaderChunk.lights_pars_begin, /uniform int uLightLoop0;/);
-  // (the shadowed ones still unrolled: their maps by constant index)
+  // the point lights: the shadowed ones' shadows unrolled into an array (their maps by constant index), then
+  // every point light one loop, its light times its shadow (PLAN3 GC: the shadowed ones' lighting no longer copied)
+  const has = (s) => assert.ok(c.includes(s), s);
   assert.match(c, /#pragma unroll_loop_start\s+for \( int i = 0; i < NUM_POINT_LIGHT_SHADOWS; i \+\+ \)/);
-  // the spot lights and the rest untouched; idempotent
-  assert.match(c, /NUM_SPOT_LIGHTS/);
+  has('plShadow[ i ] = ');
+  has('for ( int i = 0; i < NUM_POINT_LIGHTS + uLightLoop0; i ++ )');
+  // the spot lights the same; three's own block kept after an #elif for spot lights that project a picture
+  has('#if ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct ) && ( NUM_SPOT_LIGHT_MAPS == 0 )');
+  has('slShadow[ i ] = ');
+  has('for ( int i = 0; i < NUM_SPOT_LIGHTS + uLightLoop0; i ++ )');
+  const el = c.indexOf('#elif ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )');
+  assert.ok(el > 0, "three's own spot block after an #elif");
+  // idempotent
   const once = c;
   installLightLoops();
   assert.equal(THREE.ShaderChunk.lights_fragment_begin, once);
-  // the spot lights the same (PLAN3 GC): the shadowed written out, the rest one loop; three's own block kept
-  // after an #elif for a scene whose spot lights project a picture (NUM_SPOT_LIGHT_MAPS)
-  assert.match(c, /#if \( NUM_SPOT_LIGHTS > 0 \) && defined\( RE_Direct \) && \( NUM_SPOT_LIGHT_MAPS == 0 \)/);
-  assert.match(c, /for \( int i = slFirst; i < NUM_SPOT_LIGHTS \+ uLightLoop0; i \+\+ \)/);
-  assert.match(c, /#pragma unroll_loop_start\s+for \( int i = 0; i < NUM_SPOT_LIGHT_SHADOWS; i \+\+ \)/);
-  const el = c.indexOf('#elif ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )');
-  assert.ok(el > 0, "three's own spot block after an #elif");
-  // a standard material's shader, as three resolves it (no light maps), keeps one RE_Direct per kind of light
+  // as three resolves it (no light maps): one RE_Direct per kind of light (point, spot, directional, sun, area)
   const live = c.slice(0, el) + c.slice(c.indexOf('#pragma unroll_loop_end', el));
-  const sh = live.match(/RE_Direct\(/g).length;
-  assert.ok(sh <= 6, `${sh} RE_Direct calls`);
+  const sh = live.split('RE_Direct(').length - 1;
+  assert.ok(sh <= 4, sh + ' RE_Direct calls');
 });
 
 test("the library's tables go to each program once, and again only when they change", async () => {

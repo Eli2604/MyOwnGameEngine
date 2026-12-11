@@ -5,18 +5,22 @@ import * as THREE from 'three';
  * (#pragma unroll_loop_start), the whole lighting model (the physical one: specular, sheen,
  * clearcoat) copied for each: with the scene's sixteen point lights (torches, lamps, fires, the
  * crews' lanterns, most of them off) every lit shader was over 100 KB, and on D3D (ANGLE) each took
- * 1-5 s to compile, the page frozen meanwhile. Here only the lights that cast a shadow are written
- * out (their shadow maps must be indexed by a constant); the rest are one loop whose bound the
- * compiler cannot count (uLightLoop0 is a uniform never set: 0), so it compiles its body once.
- * The same lights, the same light: only the shader is smaller.
+ * 1-5 s to compile, the page frozen meanwhile. Here only the shadows of the lights that cast one are
+ * written out (their shadow maps must be indexed by a constant), each into an array; then every light,
+ * shadowed or not, is one loop whose bound the compiler cannot count (uLightLoop0 is a uniform never
+ * set: 0), its light times its shadow from the array, so the lighting model is compiled once per kind
+ * of light (until PLAN3 GC the shadowed ones each had their own copy of it too). The same lights, the
+ * same light, the same shadow samples: only the shader is smaller.
  */
 export const POINT_LOOP_GLSL = /* glsl */ `
 #if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )
 
 	PointLight pointLight;
-	#if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0
+	#if defined( USE_SHADOWMAP ) && NUM_POINT_LIGHT_SHADOWS > 0 && ( defined( SHADOWMAP_TYPE_PCF ) || defined( SHADOWMAP_TYPE_BASIC ) )
 	PointLightShadow pointLightShadow;
+	float plShadow[ NUM_POINT_LIGHT_SHADOWS ];
 
+	// (the shadowed ones' shadows first, each map by a constant index; their light in the loop below)
 	#pragma unroll_loop_start
 	for ( int i = 0; i < NUM_POINT_LIGHT_SHADOWS; i ++ ) {
 
@@ -24,29 +28,28 @@ export const POINT_LOOP_GLSL = /* glsl */ `
 
 		getPointLightInfo( pointLight, geometryPosition, directLight );
 
-		#if defined( SHADOWMAP_TYPE_PCF ) || defined( SHADOWMAP_TYPE_BASIC )
 		pointLightShadow = pointLightShadows[ i ];
-		directLight.color *= ( directLight.visible && receiveShadow ) ? getPointShadow( pointShadowMap[ i ], pointLightShadow.shadowMapSize, pointLightShadow.shadowIntensity, pointLightShadow.shadowBias, pointLightShadow.shadowRadius, vPointShadowCoord[ i ], pointLightShadow.shadowCameraNear, pointLightShadow.shadowCameraFar ) : 1.0;
-		#endif
-
-		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+		plShadow[ i ] = ( directLight.visible && receiveShadow ) ? getPointShadow( pointShadowMap[ i ], pointLightShadow.shadowMapSize, pointLightShadow.shadowIntensity, pointLightShadow.shadowBias, pointLightShadow.shadowRadius, vPointShadowCoord[ i ], pointLightShadow.shadowCameraNear, pointLightShadow.shadowCameraFar ) : 1.0;
 
 	}
 	#pragma unroll_loop_end
-	int plFirst = NUM_POINT_LIGHT_SHADOWS;
+	#define PL_SHADOW( i ) ( ( i ) < NUM_POINT_LIGHT_SHADOWS ? plShadow[ min( i, NUM_POINT_LIGHT_SHADOWS - 1 ) ] : 1.0 )
 	#else
-	int plFirst = 0;
+	#define PL_SHADOW( i ) 1.0
 	#endif
 
-	for ( int i = plFirst; i < NUM_POINT_LIGHTS + uLightLoop0; i ++ ) {
+	for ( int i = 0; i < NUM_POINT_LIGHTS + uLightLoop0; i ++ ) {
 
 		pointLight = pointLights[ i ];
 
 		getPointLightInfo( pointLight, geometryPosition, directLight );
 
+		directLight.color *= PL_SHADOW( i );
+
 		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 
 	}
+	#undef PL_SHADOW
 
 #endif
 `;
@@ -54,8 +57,8 @@ export const POINT_LOOP_GLSL = /* glsl */ `
 /**
  * The spot lights' loop the same (PLAN3 GC): the scene's eight spot lights (the flashlights, the
  * lamps' cones), three of them shadowed, were written out eight times, each a copy of the lighting
- * model (on D3D the figures' program took ~60 s from a cold cache, the smooth surface's ~26 s).
- * The shadowed ones stay written out (their maps by a constant index); the rest are one loop. Only
+ * model (on D3D the figures' program took over 60 s from a cold cache, the smooth surface's ~26 s).
+ * The shadows written out (their maps by a constant index), then every light one loop. Only
  * where no spot light projects a picture (NUM_SPOT_LIGHT_MAPS 0: the engine has none); else three's own.
  */
 export const SPOT_LOOP_GLSL = /* glsl */ `
@@ -64,6 +67,7 @@ export const SPOT_LOOP_GLSL = /* glsl */ `
 	SpotLight spotLight;
 	#if defined( USE_SHADOWMAP ) && NUM_SPOT_LIGHT_SHADOWS > 0
 	SpotLightShadow spotLightShadow;
+	float slShadow[ NUM_SPOT_LIGHT_SHADOWS ];
 
 	#pragma unroll_loop_start
 	for ( int i = 0; i < NUM_SPOT_LIGHT_SHADOWS; i ++ ) {
@@ -73,26 +77,27 @@ export const SPOT_LOOP_GLSL = /* glsl */ `
 		getSpotLightInfo( spotLight, geometryPosition, directLight );
 
 		spotLightShadow = spotLightShadows[ i ];
-		directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( spotShadowMap[ i ], spotLightShadow.shadowMapSize, spotLightShadow.shadowIntensity, spotLightShadow.shadowBias, spotLightShadow.shadowRadius, vSpotLightCoord[ i ] ) : 1.0;
-
-		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
+		slShadow[ i ] = ( directLight.visible && receiveShadow ) ? getShadow( spotShadowMap[ i ], spotLightShadow.shadowMapSize, spotLightShadow.shadowIntensity, spotLightShadow.shadowBias, spotLightShadow.shadowRadius, vSpotLightCoord[ i ] ) : 1.0;
 
 	}
 	#pragma unroll_loop_end
-	int slFirst = NUM_SPOT_LIGHT_SHADOWS;
+	#define SL_SHADOW( i ) ( ( i ) < NUM_SPOT_LIGHT_SHADOWS ? slShadow[ min( i, NUM_SPOT_LIGHT_SHADOWS - 1 ) ] : 1.0 )
 	#else
-	int slFirst = 0;
+	#define SL_SHADOW( i ) 1.0
 	#endif
 
-	for ( int i = slFirst; i < NUM_SPOT_LIGHTS + uLightLoop0; i ++ ) {
+	for ( int i = 0; i < NUM_SPOT_LIGHTS + uLightLoop0; i ++ ) {
 
 		spotLight = spotLights[ i ];
 
 		getSpotLightInfo( spotLight, geometryPosition, directLight );
 
+		directLight.color *= SL_SHADOW( i );
+
 		RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
 
 	}
+	#undef SL_SHADOW
 
 #elif ( NUM_SPOT_LIGHTS > 0 ) && defined( RE_Direct )
 `;
