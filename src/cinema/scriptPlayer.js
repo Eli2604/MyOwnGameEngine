@@ -295,6 +295,18 @@ export class ScriptPlayer {
     B.enter?.(this);
     this.mark(`beat:${B.id}`, { again: true });
   }
+  /**
+   * Played from beat k on (the assistant's playScript from a step, PLAN3 FT): its own setup (enter) as it would be
+   * reached, the film's time at its start; the world's events from now. false: no such beat.
+   */
+  jump(k) {
+    if (!this.beats[k]) return false;
+    if (this.bi < 0) (this.world = this.w), cursor(this, 'watch', { from: 'now' }).reset(eventsOf(this.world));
+    this.done = false;
+    this.t = this.beats.slice(0, k).reduce((s, B) => s + B.dur, 0);
+    this.enter(k);
+    return true;
+  }
   /** The world's new events (for the cues that wait on them). */
   watch() {
     const w = this.w;

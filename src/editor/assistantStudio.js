@@ -105,7 +105,15 @@ export const studioMethods = {
     const name = a.name ?? ed.rigAgent;
     const A = ensureLibrary(this.o.storage).find((q) => q.name === name);
     if (!A) throw new Error(`No agent "${name}" (listAgents).`);
-    if (A.kind !== 'human') throw new Error(`${name} is a ${A.kind}: the Rig shows the humans (a ${A.kind} is seen in the world: placeGroup, setCamera).`);
+    // (a dog or an animal: its stand-in on the stage, PLAN3 FT: editor/assistantAuthoring.js showCreature)
+    if (A.kind === 'dog' || A.kind === 'animal') return this.showCreature(A, a);
+    if (A.kind !== 'human') throw new Error(`${name} is a ${A.kind}: the Rig shows the humans, dogs and animals (a ${A.kind} is seen in the world: placeGroup, setCamera).`);
+    try {
+      this.creature?.close?.();
+    } catch {
+      /* (gone already) */
+    }
+    this.creature = null;
     const S0 = globalThis.window?.rigSculpt;
     if (S0 && (ed.rigAgent !== name || !a.view || a.view === 'figure')) S0.close();
     if (ed.mode !== 'rig' || ed.rigAgent !== name) await ed.selectAgent(name);
@@ -359,8 +367,15 @@ export const studioPlans = {
       g.dog = { ...(g.dog ?? {}), breed: a.breed };
     }
     if (a.notes) g.notes = a.notes;
+    // (his base sculpt, PLAN3 FT: his body, looks and clothes from an archetype's sculpt, ai/archetypes.js)
+    if (a.sculpt) {
+      if (kind !== 'human') throw new Error('sculpt: a human’s.');
+      const X = await import('../ai/archetypes.js');
+      if (!X.SCULPTS[a.sculpt]) throw new Error(`No sculpt "${a.sculpt}" (${X.SCULPT_KEYS.join(', ')}).`);
+      Object.assign(g, { sculpt: a.sculpt, body: X.sculptBody(a.sculpt), looks: X.sculptedLooks(a.sculpt) });
+    }
     T.lib[i] = normalizeAgent(g);
-    return { summary: `A new ${kind} "${g.name}"${a.from ? ` (a copy of ${a.from})` : ''}${a.breed ? `, a ${a.breed}` : ''}`, result: { name: g.name } };
+    return { summary: `A new ${kind} "${g.name}"${a.from ? ` (a copy of ${a.from})` : ''}${a.sculpt ? `, from the sculpt ${a.sculpt}` : ''}${a.breed ? `, a ${a.breed}` : ''}`, result: { name: g.name } };
   },
   deleteAgent(a, T) {
     const { i, name } = agentIn(T, a, this);

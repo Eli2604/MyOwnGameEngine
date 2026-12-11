@@ -3752,6 +3752,8 @@ export function mountRig(root, opts = {}) {
     select: selectWhat,
     /** An agent of the library (its name) on the figure, whole: the top bar's picker. */
     selectAgent: (name) => selectWhat({ kind: 'human', agent: name }),
+    /** A dog's or an animal's agent on a stand-in of its kind (rig/groomPanel.js; the assistant's showAgent, PLAN3 FT): its groom tab's api, close(). */
+    showCreature: (A) => openGroomStandIn(A),
     /** The agent being made (rig/agentPanel.js): agent(), current(), library(), reload(), save(). */
     get agents() {
       return agentUI;

@@ -25,6 +25,8 @@ import { MODELS, defaultParams, resolveParams } from '../models/index.js';
 import { flattenObjects, isPlace, uniquifyPlaces, placeKeys, rotationMatrix } from '../models/composite.js';
 import { GROUPS } from './editor.js';
 import { studioMethods, studioPlans, STUDIO_LIBRARY } from './assistantStudio.js';
+import { scriptMethods, scriptPlans, scriptLibrary, SCRIPT_EDITS } from './assistantScripts.js';
+import { authoringMethods, authoringPlans, AUTHORING_LIBRARY } from './assistantAuthoring.js';
 import { notesOf, setNotes, notePosition, objectIndex, ensureUid, filterNotes, noteBrief, findNote, addNote, replyNote, resolveNote, notesContext, RIG_PARTS } from './annotations.js';
 
 const r2 = (v) => Math.round(v * 100) / 100;
@@ -121,7 +123,7 @@ export class AssistantApi {
   /** The plan run on a copy: what would change, nothing changed. */
   async preview(T, args) {
     const plan = this.plans[T.name];
-    const target = await this.target(T.name, true);
+    const target = await this.target(T.name, true, args);
     const before = clone(this.part(target));
     const r = await plan.call(this, args, target);
     const changes = diffJson(before, this.part(target));
@@ -137,10 +139,10 @@ export class AssistantApi {
     const ed = this.ed;
     const C = ed.ctx;
     const plan = this.plans[T.name];
-    const lib = LIBRARY_TOOLS[T.name];
+    const lib = libraryOf(T.name, args);
     let r;
     if (lib) {
-      const target = await this.target(T.name, false);
+      const target = await this.target(T.name, false, args);
       const before = clone(this.part(target));
       r = await plan.call(this, args, target);
       const after = clone(this.part(target));
@@ -150,7 +152,7 @@ export class AssistantApi {
       if (ed.pushUndo) ed.pushUndo(entry);
       else (ed.undo ??= []).push(entry);
     } else {
-      const target = await this.target(T.name, false);
+      const target = await this.target(T.name, false, args);
       ed.snapshot();
       try {
         r = await plan.call(this, args, target);
@@ -171,9 +173,9 @@ export class AssistantApi {
     return out;
   }
   /** What a tool changes, live or a copy: { scene, weather } or { lib } or { clips }. */
-  async target(name, copy) {
+  async target(name, copy, args = {}) {
     const C = this.ed.ctx;
-    const lib = LIBRARY_TOOLS[name];
+    const lib = libraryOf(name, args);
     if (lib === 'agents') {
       const { ensureLibrary } = await import('../ai/agents.js');
       return { lib: ensureLibrary(this.o.storage), live: !copy };
@@ -185,6 +187,16 @@ export class AssistantApi {
     if (lib === 'clips') {
       const { loadCustom } = await import('../ai/customAnims.js');
       return { clips: loadCustom(this.o.storage) };
+    }
+    // (the Story library's storylines and their conversations: PLAN3 FT's script tools)
+    if (lib === 'stories') {
+      const { loadStories } = await import('../story/story.js');
+      return { lib: loadStories(this.o.storage), live: !copy };
+    }
+    // (the material library: render/materialLibrary.js)
+    if (lib === 'materials') {
+      const { loadMaterialLibrary } = await import('../render/materialLibrary.js');
+      return { lib: loadMaterialLibrary(this.o.storage), live: !copy };
     }
     // (the scene's notes: a copy either way, put in place whole: editor/annotations.js)
     if (lib === 'notes') return { notes: clone(notesOf(C.scene)), live: !copy };
@@ -244,6 +256,22 @@ export class AssistantApi {
           console.warn('assistant: the Rig not refreshed', e);
         }
       };
+    }
+    if (kind === 'stories') {
+      const { saveStories } = await import('../story/story.js');
+      return (v) => {
+        saveStories(v, this.o.storage);
+        try {
+          // (the Story page reads the library again when shown: now if it is)
+          if (this.ed.mode === 'story') this.ed.stages?.story?.show?.();
+        } catch (e) {
+          console.warn('assistant: the Story page not refreshed', e);
+        }
+      };
+    }
+    if (kind === 'materials') {
+      const { saveMaterialLibrary } = await import('../render/materialLibrary.js');
+      return (v) => saveMaterialLibrary(v, this.o.storage);
     }
     if (kind === 'groups') {
       const { saveGroups } = await import('../ai/groups.js');
@@ -428,7 +456,9 @@ export class AssistantApi {
     } catch {
       /* (no three.js here: the simulation's alone) */
     }
-    const out = { simulation: MATERIAL_NAMES, look: kinds };
+    const ML = await import('../render/materialLibrary.js');
+    // (the material library's own: PLAN3 FT, makeMaterial, assignMaterial)
+    const out = { simulation: MATERIAL_NAMES, look: kinds, library: ML.loadMaterialLibrary(this.o.storage), patterns: ML.PATTERNS, detailMaps: ML.DETAIL_MAPS };
     if (id !== undefined || this.ed.sel >= 0) {
       try {
         const e = this.entry(id);
@@ -617,7 +647,12 @@ export class AssistantApi {
 }
 
 /** The edits of a library (not the scene): their own undo entry. */
-const LIBRARY_TOOLS = { setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes', ...STUDIO_LIBRARY };
+const LIBRARY_TOOLS = { setAgentKit: 'agents', setAgentBody: 'agents', setAgentVoice: 'agents', makeClip: 'clips', addAnnotation: 'notes', replyToAnnotation: 'notes', resolveAnnotation: 'notes', ...STUDIO_LIBRARY, ...AUTHORING_LIBRARY, ...Object.fromEntries(SCRIPT_EDITS.map((n) => [n, scriptLibrary])) };
+/** The library a tool edits (a name; or by its arguments: the script tools, a story's or a film's); null: the scene. */
+const libraryOf = (name, args) => {
+  const L = LIBRARY_TOOLS[name];
+  return typeof L === 'function' ? L(args ?? {}) : L ?? null;
+};
 const NOTE_COLOUR = { open: 0xffc040, question: 0x40a0ff, done: 0x40c060 };
 
 /**
@@ -927,3 +962,6 @@ Object.assign(AssistantApi.prototype, {
 // the studio's tools (PLAN3 FR: editor/assistantStudio.js): its reads and views as methods, its edits as plans
 Object.assign(AssistantApi.prototype, studioMethods);
 Object.assign(AssistantApi.prototype.plans, studioPlans);
+// the scripts' tools (PLAN3 FT: editor/assistantScripts.js) and the authoring tools (editor/assistantAuthoring.js)
+Object.assign(AssistantApi.prototype, scriptMethods, authoringMethods);
+Object.assign(AssistantApi.prototype.plans, scriptPlans, authoringPlans);
