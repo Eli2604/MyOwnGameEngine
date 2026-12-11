@@ -451,11 +451,13 @@ export const TIER_SECTIONS = {
     // on the laptop, on the frames that have room)
     // (people, lights: what of a neighbour drawn in full is drawn of them, PLAN3 FU: its people as the far crowd's
     // figures, at most `people`, within peopleFar m; its burning torches and fires lit by the light rig, at most `lights`)
-    ultra: { full: 3, fullNear: 260, coarseFar: 2600, simNear: 120, simHz: 8, memMB: 2400, dropFar: 300, people: 600, peopleFar: 260, lights: 4 },
-    high: { full: 2, fullNear: 180, coarseFar: 1800, simNear: 90, simHz: 5, memMB: 1600, dropFar: 250, people: 400, peopleFar: 180, lights: 3 },
-    medium: { full: 1, fullNear: 120, coarseFar: 1200, simNear: 60, simHz: 2, memMB: 1000, dropFar: 200, people: 200, peopleFar: 120, lights: 2 },
-    low: { full: 1, fullNear: 60, coarseFar: 800, simNear: 0, simHz: 0, memMB: 700, dropFar: 150, people: 80, peopleFar: 60, lights: 1 },
-    lowest: { full: 0, fullNear: 0, coarseFar: 500, simNear: 0, simHz: 0, memMB: 450, dropFar: 100, people: 0, peopleFar: 0, lights: 0 },
+    // (traffic: of a neighbour city drawn in full, at most this many of its cars, buses and service vehicles, with
+    // its residents out of doors within people: render/cityLife.js, PLAN3 GF)
+    ultra: { full: 3, fullNear: 260, coarseFar: 2600, simNear: 120, simHz: 8, memMB: 2400, dropFar: 300, people: 600, peopleFar: 260, lights: 4, traffic: 300 },
+    high: { full: 2, fullNear: 180, coarseFar: 1800, simNear: 90, simHz: 5, memMB: 1600, dropFar: 250, people: 400, peopleFar: 180, lights: 3, traffic: 200 },
+    medium: { full: 1, fullNear: 120, coarseFar: 1200, simNear: 60, simHz: 2, memMB: 1000, dropFar: 200, people: 200, peopleFar: 120, lights: 2, traffic: 120 },
+    low: { full: 1, fullNear: 60, coarseFar: 800, simNear: 0, simHz: 0, memMB: 700, dropFar: 150, people: 80, peopleFar: 60, lights: 1, traffic: 40 },
+    lowest: { full: 0, fullNear: 0, coarseFar: 500, simNear: 0, simHz: 0, memMB: 450, dropFar: 100, people: 0, peopleFar: 0, lights: 0, traffic: 0 },
   },
 };
 for (const L of QUALITY_LEVELS) for (const [k, S] of Object.entries(TIER_SECTIONS)) QUALITY_PRESETS[L][k] = S[L];

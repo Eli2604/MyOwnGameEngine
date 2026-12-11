@@ -28,8 +28,10 @@ export class TrainsRenderer {
   }
   setWorld(world) {
     this.world = world;
-    for (const [, d] of this.units) freeGeometry(d.T.group); // (let go, not only taken off)
-    this.units.clear();
+    // (the line's units are the line's, not a place's (src/rail/trains.js: one service through its places):
+    // kept built across a change of place, each set to where it is in the new one's frame at the next update;
+    // those it no longer has let go there. Built again, a crossing from the highway into the harbour took
+    // 93 ms in its first frame; PLAN3 GF)
     if (this.lane) this.lane.visible = false;
   }
   update() {
@@ -40,14 +42,16 @@ export class TrainsRenderer {
     }
     this.group.visible = true;
     const size = this.world.size;
+    const live = new Set();
     for (const u of R.units) {
+      live.add(u.k);
       const c0 = u.cars[0].origin, cN = u.cars.at(-1).origin;
       const out = (p) => Math.max(-p[0], p[0] - size[0], -p[2], p[2] - size[2], 0);
       const near = Math.min(out(c0), out(cN)) < SIGHT;
       let d = this.units.get(u.k);
       const dest = u.route.startsWith('east') ? 'Eastgate' : 'Port City Central';
       if (d && (!near || d.dest !== dest)) {
-        this.group.remove(d.T.group);
+        freeGeometry(d.T.group); // (let go, not only taken off)
         this.units.delete(u.k);
         d = null;
       }
@@ -70,6 +74,11 @@ export class TrainsRenderer {
         d.side = side;
       }
     }
+    for (const [k, d] of this.units)
+      if (!live.has(k)) {
+        freeGeometry(d.T.group);
+        this.units.delete(k);
+      }
     this.drawLane(R);
   }
   /** The lane's cars (world.rail.lane: x, z in the world; drawn in the place's frame). */

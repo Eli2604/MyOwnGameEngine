@@ -12,6 +12,7 @@ import { IceField } from '../sim/ice.js';
 import { exposureOf } from '../sim/weather.js';
 
 const SEA = -2; // (sim/ice.js: a column of open sea)
+const WATER = new WeakMap(); // world → { water, freshWater } (no ice field of its own yet)
 
 /**
  * What the menu needs to know of a built world (`place`: the zone or scene it was built from,
@@ -24,7 +25,11 @@ export function summarizeWorld(world, place = null) {
   // water open to the sky (what freezes: sim/ice.js), not in the dark, in vacuum or indoors
   if (world && exposure === 'outdoor' && !world.dark && !world.vacuum && !world.indoor && world.colTop) {
     let top = world.ice?.top;
-    if (!top) {
+    // (a world without its ice yet: what an ice field of it would find, once per world: made again at every
+    // change of place it was 10-25 ms in a frame after a crossing; PLAN3 GF)
+    const known = !top && WATER.get(world);
+    if (known) ({ water, freshWater } = known);
+    else if (!top) {
       try {
         top = new IceField(world).top;
       } catch {
@@ -39,6 +44,7 @@ export function summarizeWorld(world, place = null) {
         }
         if (top[c] === SEA) water = true;
       }
+    if (!world.ice?.top && !known) WATER.set(world, { water, freshWater });
   }
   return {
     exposure,

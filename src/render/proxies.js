@@ -26,13 +26,29 @@ export class ProxyRenderer {
    */
   update(zones) {
     const keep = new Set();
+    const t = performance.now();
+    let stale = 0;
     for (const z of zones) {
       keep.add(z.name);
       let it = this.items.get(z.name);
+      // (one put aside or made ahead for this world: the area you just left, its stand-in made on the way to
+      // the border (prepare), not in the frame of the crossing, 17 ms on the harbour; PLAN3 GF)
+      const st = !it && this.stash?.get(z.name);
+      if (st && st.world === (z.world ?? null)) {
+        this.stash.delete(z.name);
+        it = st;
+        it.t = t; // (made again, if its world changed while it was aside, 2 s on: not in the crossing's frames)
+        this.items.set(z.name, it);
+        this.group.add(it.obj);
+        it.obj.visible = it.allowed;
+      }
       const version = z.world ? z.world.geomVersion : -1;
-      if (!it || it.version !== version) {
+      // (another world, or none before: made now; the same world changed since (a crater, a fire's
+      // char): made again once it is 2 s old, one a call: a stand-in far off a moment behind)
+      const redo = !it || it.world !== (z.world ?? null) || (it.version !== version && t - (it.t ?? 0) > 2000 && !stale++);
+      if (redo) {
         if (it) this.drop(it);
-        it = { obj: z.world ? this.built(z) : this.placeholder(z), version, allowed: it?.allowed ?? true, covered: false };
+        it = { obj: z.world ? this.built(z) : this.placeholder(z), version, world: z.world ?? null, t, allowed: it?.allowed ?? true, covered: false };
         this.items.set(z.name, it);
         this.group.add(it.obj);
         it.obj.visible = it.allowed;
@@ -42,9 +58,37 @@ export class ProxyRenderer {
     }
     for (const [name, it] of this.items)
       if (!keep.has(name)) {
-        this.drop(it);
         this.items.delete(name);
+        this.put(name, it);
       }
+  }
+
+  /** A stand-in no longer listed (the area you walked into) put aside, built, for when it is listed again. */
+  put(name, it) {
+    if (!it.world) return this.drop(it);
+    this.group.remove(it.obj);
+    this.stash ??= new Map();
+    const old = this.stash.get(name);
+    if (old && old !== it) this.drop(old);
+    this.stash.delete(name);
+    this.stash.set(name, it);
+    while (this.stash.size > 4) {
+      const [n0, o] = this.stash.entries().next().value;
+      this.stash.delete(n0);
+      this.drop(o);
+    }
+  }
+
+  /**
+   * A zone's stand-in made ahead (z as update's), put aside till it is listed: the area you are in, made on
+   * your way to a border (main.js prepareNext), so the crossing's frame does not make it. Whether it is made.
+   */
+  prepare(z) {
+    if (!z.world || this.items.has(z.name)) return true;
+    const st = this.stash?.get(z.name);
+    if (st?.world === z.world) return true;
+    this.put(z.name, { obj: this.built(z), version: z.world.geomVersion, world: z.world, t: performance.now(), allowed: true, covered: false });
+    return true;
   }
 
   /** Show or hide a zone's stand-in (a place far off is drawn as its box: render/places.js). */

@@ -96,9 +96,22 @@ export function installAsyncCompile(renderer, opts = {}) {
   let queued = 0;
   const inflight = []; // { material, kind, at }
   const has = (map, m, k) => map.get(m)?.has(k);
+  // (a material disposed loses its program with three's state for it: drawn again (an area walked back
+  // into, its trees and props kept, a material of theirs let go meanwhile) it is compiled again, and was
+  // compiled at once, as seen: 160-230 ms in a frame after the crossing; forgotten here, it waits as a new
+  // one does; PLAN3 GF)
+  const forget = (e) => {
+    const m = e.target;
+    m.removeEventListener('dispose', forget);
+    seen.delete(m);
+    waiting.delete(m);
+  };
   const add = (map, m, k) => {
     let s = map.get(m);
-    if (!s) map.set(m, (s = new Set()));
+    if (!s) {
+      map.set(m, (s = new Set()));
+      if (map === seen) m.addEventListener?.('dispose', forget);
+    }
     s.add(k);
   };
   // the stand-ins: plain and unlit (a lit one was a program for every count of lights, each compiled

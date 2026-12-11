@@ -31,6 +31,8 @@ import { mat } from './materials.js';
  *  - Its focus of detail: the camera (when nobody walks: the near ones are near the camera).
  *
  *   const R = new CityLifeRenderer(parent); R.setWorld(world); R.update(dt, cameraPos)
+ *   (opts: maxPeople, maxCars: at most these drawn; countAs: whose far people render/people.js counts them as.
+ *   A neighbour city drawn in full is drawn by one of its own within the tier's budget: render/scenery.js neighbourLife)
  */
 const MAX_P = 1500, MAX_C = 600;
 /** The clips in which one goes somewhere (the far figures swing their legs and arms). */
@@ -38,10 +40,13 @@ const WALKS = { walk: 1, run: 1, stairsUp: 1, stairsDown: 1, boundWalk: 1, aimWa
 const KIND = { car: [4.4, 1.8, 1.45], suv: [4.8, 1.95, 1.7], bus: [12, 2.5, 3.1], police: [4.8, 1.9, 1.5], van: [5.4, 2.0, 2.3], fire: [8.5, 2.5, 3.1] };
 
 export class CityLifeRenderer {
-  constructor(parent) {
+  constructor(parent, { maxPeople = MAX_P, maxCars = MAX_C, countAs = 'city' } = {}) {
     this.group = new THREE.Group();
     parent.add(this.group);
-    this.people = new CrowdFigures(MAX_P);
+    this.maxPeople = Math.min(MAX_P, maxPeople);
+    this.maxCars = Math.min(MAX_C, maxCars);
+    this.countAs = countAs;
+    this.people = new CrowdFigures(this.maxPeople);
     this.group.add(this.people.mesh);
     this.looks = new WeakMap(); // person → { key, look } (figureLook, again when his outfit changes)
     // the cars' bodies: per family its paint (the instance's colour), glass and detail (render/carBodies.js)
@@ -123,7 +128,7 @@ export class CityLifeRenderer {
     const P = this.people;
     P.begin();
     for (const r of city.residents) {
-      if (r.near || r.dead || P.n >= MAX_P) continue;
+      if (r.near || r.dead || P.n >= this.maxPeople) continue;
       posNow(city, r, t);
       if (r.inside) continue;
       const L = r.trip?.legs[r.trip.li];
@@ -132,13 +137,13 @@ export class CityLifeRenderer {
     }
     // the city's other people far off (officers on foot, a riot's crowd: src/city/crowd.js)
     for (const a of city.agents ?? []) {
-      if (a.near || a.inCar || a.gone || P.n >= MAX_P) continue;
+      if (a.near || a.inCar || a.gone || P.n >= this.maxPeople) continue;
       const down = a.dead || a.downed || a.anim === 'downed';
       const moving = WALKS[a.act?.anim ?? a.anim];
       P.add(a.p[0], a.p[1], a.p[2], a.yaw, this.lookOf(a), { speed: moving ? a.speed ?? 1.4 : 0, run: a.anim === 'run', down, seed: seedOf(a.id) });
     }
     P.end(this.world.time ?? t);
-    people.count('city', LEVEL.CROWD, P.n); // (the city's far people, counted with everyone's: render/people.js)
+    people.count(this.countAs, LEVEL.CROWD, P.n); // (the city's far people, counted with everyone's: render/people.js)
     // the cars
     const y0 = city.S.y;
     let c0 = 0, b = 0, bn = 0;
@@ -151,7 +156,7 @@ export class CityLifeRenderer {
         this.carMesh(c.phys, c, flash);
         continue;
       }
-      if (c0 >= MAX_C) break;
+      if (c0 >= this.maxCars) break;
       const [L, W, H] = KIND[c.kind] ?? KIND.car;
       const yaw = c.yaw;
       const big = c.kind === 'bus' || c.kind === 'fire';

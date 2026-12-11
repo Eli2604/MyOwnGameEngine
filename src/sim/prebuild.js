@@ -19,6 +19,9 @@ import { workers } from '../ui/workers.js';
  * Without workers (tests, a page that cannot start one) it builds on the main thread, one place
  * per idle moment.
  */
+/** A want at or over this is an area you are about to walk into (main.js wantArea), not scenery seen. */
+export const URGENT = 1e6;
+
 export class Prebuild {
   constructor({ makeWorker = defaultWorker, delay = 1.5 } = {}) {
     this.makeWorker = makeWorker;
@@ -62,11 +65,16 @@ export class Prebuild {
 
   /**
    * Make room for `need` more bytes: the worlds not asked for the longest go first (none asked
-   * for in the last `keep` s). Whether there is room now.
+   * for in the last `keep` s). urgent (an area you are about to walk into, whose edge holds till it
+   * is built: main.js prepareNext): then also those asked for only as scenery (priority under
+   * URGENT), the least wanted first, however lately (PLAN3 GF: the Fantasy isle's village held at
+   * its edges to the island and the siege, the places seen round it filling the budget). Whether
+   * there is room now.
    */
-  makeRoom(need) {
+  makeRoom(need, urgent = false) {
     const t = now();
     const old = [...this.built].filter(([, e]) => t - e.seen > this.keep).sort((a, b) => a[1].seen - b[1].seen);
+    if (urgent) old.push(...[...this.built].filter(([, e]) => t - e.seen <= this.keep && !((e.priority ?? 0) >= URGENT)).sort((a, b) => (a[1].priority ?? 0) - (b[1].priority ?? 0)));
     while (this.bytes() + need > this.maxBytes && old.length) {
       this.built.delete(old.shift()[0]);
       this.stats.evicted++;
@@ -81,7 +89,10 @@ export class Prebuild {
    */
   want(name, desc, priority = 0) {
     const b = this.built.get(name);
-    if (b) b.seen = now(); // (still wanted: kept)
+    if (b) {
+      b.seen = now(); // (still wanted: kept)
+      b.priority = priority;
+    }
     if (this.has(name)) return;
     const sig = signature(desc);
     this.wanted.set(name, { desc, sig, priority });
@@ -108,15 +119,22 @@ export class Prebuild {
   /** Start the next build, if none is under way and the page has had its moment. */
   pump() {
     if (this.busy || !this.wanted.size || now() - this.since < this.delay) return;
+    // (the most wanted there is room for: one too big for now does not hold up the rest, PLAN3 GF)
     let best = null;
-    for (const [name, q] of this.wanted) if (!best || q.priority > best[1].priority) best = [name, q];
+    for (const e of [...this.wanted].sort((a, b) => b[1].priority - a[1].priority)) {
+      const q = e[1];
+      // (room for it: about as big as its grid: ~120 bytes a voxel)
+      const [sx, sy, sz] = q.desc.world?.size ?? [0, 0, 0];
+      const h = q.desc.world?.h ?? 1;
+      if (this.makeRoom(120 * (sx / h) * (sy / h) * (sz / h), q.priority >= URGENT)) {
+        best = e;
+        break;
+      }
+    }
+    if (!best) return;
     const [name, q] = best;
-    // (room for it: about as big as its grid: ~120 bytes a voxel)
-    const [sx, sy, sz] = q.desc.world?.size ?? [0, 0, 0];
-    const h = q.desc.world?.h ?? 1;
-    if (!this.makeRoom(120 * (sx / h) * (sy / h) * (sz / h))) return;
     this.wanted.delete(name);
-    const job = { name, sig: q.sig, gen: this.gen, t0: now() };
+    const job = { name, sig: q.sig, gen: this.gen, t0: now(), priority: q.priority };
     this.busy = job;
     if (this.worker === undefined) {
       try {
@@ -175,7 +193,7 @@ export class Prebuild {
       let bytes = 0;
       const bufs = new Set();
       for (const v of Object.values(built.world)) if (ArrayBuffer.isView(v) && !bufs.has(v.buffer)) bufs.add(v.buffer) && (bytes += v.buffer.byteLength);
-      this.built.set(job.name, { sig: job.sig, built, bytes, seen: now() });
+      this.built.set(job.name, { sig: job.sig, built, bytes, seen: now(), priority: job.priority });
       this.stats.bytes = this.bytes();
       this.stats.builds++;
       this.stats.last = { name: job.name, ms: Math.round(now() - job.t0) };

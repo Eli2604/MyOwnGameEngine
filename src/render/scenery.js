@@ -16,6 +16,7 @@ import { mat } from './materials.js';
 import { LIVE } from './quality.js';
 import { areaSchedule } from '../sim/areas.js';
 import { CrowdFigures, figureLook, seedOf } from './crowdFigures.js';
+import { CityLifeRenderer } from './cityLife.js';
 import { InlandWaterRenderer } from './waterSurface.js';
 import { waterSettings } from './waterOptics.js';
 import { requestLight } from './lightRig.js';
@@ -255,6 +256,26 @@ export class PlaceScenery {
       }
       f.people.mesh.visible = true;
     } else if (f.people) f.people.mesh.visible = false;
+    // a city's residents out of doors and its traffic (src/city/life.js, world.city: a neighbour city that runs, built
+    // or near), drawn as the city you are in draws them far off (render/cityLife.js), within the tier's people and
+    // traffic, placed five times a second; PLAN3 GF
+    const capT = A.traffic ?? 0;
+    if (w.city && !w.city.view && near < (A.peopleFar ?? 0) && (cap > 0 || capT > 0)) {
+      if (!f.cityLife) {
+        f.cityLife = new CityLifeRenderer(f.group, { maxPeople: Math.max(1, cap), maxCars: capT, countAs: 'city:' + it.name });
+        f.cityLife.setWorld(w);
+        f.cityLifeT = 1;
+      }
+      f.cityLife.maxPeople = Math.min(f.cityLife.people.max ?? cap, cap);
+      f.cityLife.maxCars = Math.min(f.cityLife.bodies.sedan.cap, capT);
+      f.cityLifeT += dt;
+      if (f.cityLifeT >= 0.2) {
+        f.cityLifeT = 0;
+        f.cityLife.update(dt, cam);
+        f.cityLife.group.traverse((o) => o.isMesh && (o.castShadow = false));
+      }
+      f.cityLife.group.visible = true;
+    } else if (f.cityLife) f.cityLife.group.visible = false;
     // its water (ponds, channels, a pool: not the sea, the one sea drawn round you)
     if (!f.water) {
       f.water = new InlandWaterRenderer(f.group);

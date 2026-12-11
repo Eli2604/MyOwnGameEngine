@@ -914,6 +914,7 @@ export class View {
     // (what the last world drew: freed below once the new one is built, what it no longer draws)
     // (where a change of world spends its time, ms: main.js areas, PLAN3 FS)
     const T = (this.setWorldMs = { t0: performance.now() });
+    this.sweepNow(); // (one put off from the last change, if it has not run yet)
     const before = this.world ? gpuOf([this.scene, this.overlay]) : null;
     T.gpuOf = performance.now();
     this.world = world;
@@ -1041,7 +1042,9 @@ export class View {
     this.sizeShadows(world, diag);
     // the last world's geometries, materials and textures no longer drawn: let go (render/rendererSet.js)
     T.shadows = performance.now();
-    if (before) this.lastSweep = sweepGpu([this.scene, this.overlay], before);
+    // (a few frames later, not in this one: a second walk over the scene's graph and the freeing, 10-22 ms in
+    // the frame of a crossing; PLAN3 GF)
+    if (before) this.sweepLater = { before, frames: 3 };
     T.sweep = performance.now();
     this.lightRig.reset();
     let last = T.t0;
@@ -1166,7 +1169,7 @@ export class View {
   /** The fewest places left kept built while something plays (keptPlaces): the intro movie asks for its docks. */
   setKeepFloor(n = 0) {
     this.keepFloor = n;
-    if (this.surface) this.surface.keep = this.props.keep = this.trees.keep = keptPlaces(this.preset?.keepPlaces, n);
+    if (this.surface) this.surface.keep = this.props.keep = this.trees.keep = this.cars.keep = keptPlaces(this.preset?.keepPlaces, n);
   }
 
   /**
@@ -1801,7 +1804,7 @@ export class View {
         this.surface.invalidate();
       }
       // (the places left whose surface and props are kept built, hidden: a jump back is not a rebuild)
-      this.surface.keep = this.props.keep = this.trees.keep = keptPlaces(P.keepPlaces, this.keepFloor);
+      this.surface.keep = this.props.keep = this.trees.keep = this.cars.keep = keptPlaces(P.keepPlaces, this.keepFloor);
     }
     // the sun's shadow map: its size (a new map, no compile), its softness
     if (this.sun.shadow.mapSize.x !== P.shadowMap) {
@@ -1956,7 +1959,15 @@ export class View {
     }
   }
 
+  /** The last world's geometries and textures no longer drawn let go (setWorld's, put off a few frames). */
+  sweepNow() {
+    const S = this.sweepLater;
+    this.sweepLater = null;
+    if (S) this.lastSweep = sweepGpu([this.scene, this.overlay], S.before);
+  }
+
   render(dt, sim) {
+    if (this.sweepLater && --this.sweepLater.frames <= 0) this.sweepNow();
     const stats = sim.stats;
     this.lightRig.nextFrame(); // (the lights given out again at this frame's first draw: render/lightRig.js)
     // the material layers asked for since the last frame (render/pbr.js: lazily, cached)
