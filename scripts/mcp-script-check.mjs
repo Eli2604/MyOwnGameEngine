@@ -141,7 +141,7 @@ async function openPage() {
     await sleep(2000);
     if (await ev(`return !!window.fire?.sim?.world && !!JSON.parse(JSON.stringify(window.fire.sceneReady?.() ?? {})).ready`)) break;
   }
-  log('CONNECT', await ev(`try { window.fire?.walk?.menu?.isOpen && window.fire.walk.menu.close(); } catch {}
+  const status = await ev(`try { window.fire?.walk?.menu?.isOpen && window.fire.walk.menu.close(); } catch {}
     await fire.editor.openAssistant(true);
     const p = document.querySelector('#assistantPane');
     p.querySelector('details.bridge').open = true;
@@ -150,7 +150,9 @@ async function openPage() {
     [...p.querySelectorAll('button')].find((b) => b.textContent === 'Connect').click();
     for (let i = 0; i < 60 && fire.editor.assistant.bridge.status !== 'connected'; i++) await new Promise((r) => setTimeout(r, 250));
     await fire.editor.openAssistant(false);
-    return fire.editor.assistant.bridge.status`));
+    return fire.editor.assistant.bridge.status`);
+  log('CONNECT', status);
+  if (status !== 'connected') throw new Error(`The page did not connect (${JSON.stringify(status)}): not loaded in time?`);
   openPage.ws = ws;
 }
 
