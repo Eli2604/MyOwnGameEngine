@@ -269,7 +269,7 @@ export function helpTopics(html) {
 }
 
 // ------------------------------------------------------------------ tool groups: a small model's set
-// Every request carries its tools' definitions: all of them are ~31 000 tokens, more than a local
+// Every request carries its tools' definitions: all of them are ~26 000 tokens, more than a local
 // model's whole window (and minutes of reading on a CPU). So a local model gets the groups its
 // request needs (pickToolGroups: its words), and moreTools to load another group if one is missing.
 

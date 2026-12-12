@@ -6,7 +6,7 @@
  *
  *   node scripts/mcp-server.mjs [--port 5245] [--token <token>] [--tools <names>] [--no-load] [--sizes]
  *     (env: ENGINE_MCP_PORT, ENGINE_MCP_TOKEN, ENGINE_MCP_TOOLS, ENGINE_MCP_LOAD=0; the token is random when not given)
- *   --tools: only these tools, for a client with a small context window (all 102 take ~29 500
+ *   --tools: only these tools, for a client with a small context window (all 102 take ~26 200
  *     tokens in every request): tool names and groups (TOOL_GROUPS in src/editor/assistantTools.js), comma-separated, e.g.
  *     --tools look,scene,addAnnotation. bridgeStatus is always there. Default: all.
  *   With a subset (PLAN3 GG) the client is also offered loadTools and unloadTools: they add or drop

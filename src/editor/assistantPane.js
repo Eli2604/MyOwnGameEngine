@@ -77,7 +77,7 @@ export class AssistantPane {
     const auto = el('input', { type: 'checkbox' });
     auto.checked = !!S.autoApply;
     auto.addEventListener('change', () => ((S.autoApply = auto.checked), this.keep()));
-    const toolSet = el('select', { title: 'The tools sent with each question. All: ~31 000 tokens, minutes of reading for a local model on a CPU, more than a small window. Picked: the groups the question’s words call for (~2 000–8 000 tokens); the model can load more (moreTools).' },
+    const toolSet = el('select', { title: 'The tools sent with each question. All: ~26 000 tokens, minutes of reading for a local model on a CPU, more than a small window. Picked: the groups the question’s words call for (~2 000–8 000 tokens); the model can load more (moreTools).' },
       el('option', { value: 'smart' }, 'Picked from the question'),
       el('option', { value: 'all' }, 'All (a big model)'));
     toolSet.value = S.tools === 'all' ? 'all' : 'smart';

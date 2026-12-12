@@ -234,38 +234,51 @@ The same file holds `ANTHROPIC_API_KEY=…` for the Claude model. After changing
 An edit tool only previews (`applyPreview` / `discardPreview`) unless called with `apply: true`; each applied
 edit is one undo step.
 
-**Only some tools.** The whole tool list goes with every request; all 102 tools are ~29 500 tokens,
+**Only some tools.** The whole tool list goes with every request; all 102 tools are ~26 200 tokens,
 more than the local model's window. `--tools` in engine.yaml picks tool groups and names. The sizes
 are one measure for every group: the JSON of the group's tools as `tools/list` sends them, at ~4
 characters a token (`node scripts/mcp-server.mjs --sizes` prints them; `bridgeStatus` adds ~85).
 What the model reads is a little less (Continue passes it the name, description and schema, not the
-titles and hints: `look,scene,world` is ~3 800 of its ~4 700).
+titles and hints: `look,scene,world` is ~3 250 of its ~4 150).
 
-| Group | Tools | ≈ tokens |
-|---|---|---|
-| `look` | getScene, getSelection, describe, listObjectTypes, listMaterials, help, select, groundAt, screenshot | 1 150 |
-| `scene` | placeObject, moveObject, deleteObject, setParams, setMaterial, applyPreview, discardPreview, undo, redo | 1 500 |
-| `world` | weather, time of day, terrain, forests, play, pause, setMode, setPanes, listPeople | 2 000 |
-| `files` | newScene, loadScene, exportScene, the examples, export and import an item | 1 600 |
-| `notes` | the annotations: list, get, add, reply, resolve | 1 200 |
-| `agents` | the agents' library: new, delete, kit, body, voice, skills, looks, showAgent | 2 600 |
-| `body` | designBody, sculptBody, sculptFace, setAgentSculpt, groomBrush, dressAgent, garments | 4 600 |
-| `animation` | listClips, getClip, makeClip, keyClip | 1 050 |
-| `groups` | the 👥 Groups library | 1 250 |
-| `materials` | the material library | 1 400 |
-| `objects` | the 📦 Objects module: getObject, setObjectView, editMesh, previewBoolean, importTexture, setMaterialLayers, unwrapUV | 2 500 (was 3 100 before PLAN3 GG trimmed it) |
-| `movie` | the film script, shots, camera, playMovie, record | 2 500 |
-| `scripts` | scripts: steps, events, dialogue, play | 6 350 (was 7 200) |
-| `all` | all 102 (for Claude) | 29 500 (was 32 000) |
+| Group | Tools | ≈ tokens (chars/4) | before GH | Qwen3 Coder's own tokens |
+|---|---|---|---|---|
+| `look` | getScene, getSelection, describe, listObjectTypes, listMaterials, help, select, groundAt, screenshot | 1 050 | 1 150 | not measured yet |
+| `scene` | placeObject, moveObject, deleteObject, setParams, setMaterial, applyPreview, discardPreview, undo, redo | 1 350 | 1 500 | not measured yet |
+| `world` | weather, time of day, terrain, forests, play, pause, setMode, setPanes, listPeople | 1 700 | 2 000 | not measured yet |
+| `files` | newScene, loadScene, exportScene, the examples, export and import an item | 1 300 | 1 600 | not measured yet |
+| `notes` | the annotations: list, get, add, reply, resolve | 1 050 | 1 200 | not measured yet |
+| `agents` | the agents' library: new, delete, kit, body, voice, skills, looks, showAgent | 2 100 | 2 600 | not measured yet |
+| `body` | designBody, sculptBody, sculptFace, setAgentSculpt, groomBrush, dressAgent, garments | 3 800 | 4 600 | not measured yet |
+| `animation` | listClips, getClip, makeClip, keyClip | 950 | 1 050 | not measured yet |
+| `groups` | the 👥 Groups library | 1 050 | 1 250 | not measured yet |
+| `materials` | the material library | 1 200 | 1 400 | not measured yet |
+| `objects` | the 📦 Objects module: getObject, setObjectView, editMesh, previewBoolean, importTexture, setMaterialLayers, unwrapUV | 2 450 | 2 500 (3 100 before GG) | not measured yet |
+| `movie` | the film script, shots, camera, playMovie, record | 2 050 | 2 500 | not measured yet |
+| `scripts` | scripts: steps, events, dialogue, play | 6 350 | 6 350 (7 200 before GG) | not measured yet |
+| `all` | all 102 (for Claude) | 26 200 | 29 500 (32 000 before GG) | not measured yet |
+
+PLAN3 GH trimmed every group's descriptions and argument texts (defaults in brackets, no prose the
+schema already says); the schemas are the same (types, enums, ranges, required).
+
+**In the model's own tokens.** chars/4 is an estimate; the model's tokenizer decides. With Ollama
+running and the model pulled, `node scripts/toolTokens.mjs` (or `node scripts/mcp-server.mjs --sizes
+--ollama qwen3-coder-agent`) sends each group's tools to the model as Continue sends them (OpenAI
+function tools, with `apply`), reads Ollama's `prompt_eval_count`, and takes off the same request
+without tools; a nonce at the start of each request keeps Ollama's prompt cache from shortening the
+count. `--api openai --base <url>` counts on an OpenAI-style server instead (`usage.prompt_tokens`),
+`--groups look+objects,body` measures only those. The last column is to be filled from that run:
+Ollama was not installed on the machine where GH was done, so the script was only tested against a
+mocked server (test/toolTokens.test.js); the real numbers are not measured yet.
 
 Ready-made `--tools` lines (with `bridgeStatus`):
 
 | For | `--tools` | ≈ tokens |
 |---|---|---|
-| placing and changing things, weather, terrain (the default) | `look,scene,world` | 4 700 |
-| 📦 Objects work: read and show the object, edit its mesh, booleans, uv, textures, material layers | `look,objects` | 3 700 |
-| … with the material library | `look,objects,materials` | 5 000 |
-| … and placing it in the scene | `look,scene,objects` | 5 200 |
+| placing and changing things, weather, terrain (the default) | `look,scene,world` | 4 150 (was 4 700) |
+| 📦 Objects work: read and show the object, edit its mesh, booleans, uv, textures, material layers | `look,objects` | 3 600 (was 3 700) |
+| … with the material library | `look,objects,materials` | 4 700 (was 5 000) |
+| … and placing it in the scene | `look,scene,objects` | 4 950 (was 5 200) |
 
 The groups are `TOOL_GROUPS` in [src/editor/assistantTools.js](../src/editor/assistantTools.js). One
 server listens on port 5245, and the config applies to every model, so for Claude change the args to
@@ -286,7 +299,9 @@ the static `--tools` line above: change it and reload the server. Clients that r
 
 **The editor's own Chat** (🤖 Assistant, a model in Ollama) picks its tools from the question: *Tools ›
 Picked from the question* (the default) sends `look` and the groups the question's words call for
-(`pickToolGroups`: “add a jet on the deck” → look + scene, ~2 400 tokens; “make it rain” → look + world),
+(`pickToolGroups`: “add a jet on the deck” → look + scene, ~2 400 tokens; “make it rain” → look + world;
+“make the lid thicker” → look + objects, but “build a bridge over the river” not: a word the 📦 Objects
+share with the world counts only beside an object’s word, PLAN3 GH),
 plus `moreTools`, with which the model loads a group the words missed. The groups stay for the rest of the
 conversation (🗑 clears them). *All* sends every tool: only for a big model, on a CPU a local model
 reads 30 000 tokens for ~15 minutes before it answers.
