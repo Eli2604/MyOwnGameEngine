@@ -6,7 +6,10 @@
  *  - nodes: 'start' (where it begins), 'scene' (a scenario to play: scene key, a place in it), 'moment'
  *    (something that happens in a scene: a man killed, a door opened, a place reached), 'talk' (a
  *    conversation with an agent: `with` whom, `conversation` its id in story.conversations: open
- *    while the story is there, story/dialogue.js), 'ending'.
+ *    while the story is there, story/dialogue.js), 'movie' (a movie played there: `film` a film of the
+ *    game, MOVIES: the intro…; or `sequence` a named sequence of the 🎬 Movie of the place he is in;
+ *    `skip: false` it cannot be skipped. The story waits there till it ends or is skipped, then goes
+ *    on along the node's edges: story/runner.js plays it, watched() marks it seen), 'ending'.
  *  - edges: the player's choices and what follows from them. `when` the condition (CONDITIONS):
  *      { event: 'enemyDown', match: { name?, unit?, … }, count: 1 }  that many of the world's events
  *      { reach: 'temple' }        a place of the world reached (the walk-through's zone)
@@ -41,7 +44,35 @@
  * ('said': the reply, its effects; 'talkEnded': the line it ended at), kept on the run (said,
  * talked, items) and their effects in its path, so a replay sets the same flags.
  */
-export const NODE_KINDS = { start: 'Start', scene: 'Scene', moment: 'Moment', talk: 'Talk', ending: 'Ending' };
+export const NODE_KINDS = { start: 'Start', scene: 'Scene', moment: 'Moment', talk: 'Talk', movie: 'Movie', ending: 'Ending' };
+/**
+ * The films a movie node can play (their scenario keys: a scene that is a film, played by the intro's
+ * player, src/intro/introPlayer.js), with what to call them. A movie node names one (`film`) or a
+ * sequence of the 🎬 Movie of the place he is in (`sequence`: its name, cinema/timeline.js).
+ */
+export const MOVIES = {
+  intro: 'The intro: a passage on a frigate, wrecked on Wreck Point',
+  officeMovie: 'The office raid',
+  spellHall: 'The spell hall',
+};
+/** A movie node's movie, made sound: { film } or { sequence }, and skip (false: it cannot be skipped). */
+export function movieOf(n) {
+  const seq = typeof n?.sequence === 'string' || typeof n?.sequence === 'number' ? n.sequence : null;
+  const film = typeof n?.film === 'string' && n.film ? n.film : null;
+  return seq != null && !film ? { film: null, sequence: seq, skip: n?.skip !== false } : { film: film ?? 'intro', sequence: null, skip: n?.skip !== false };
+}
+/** A story's nodes made sound as they are read back (a file, the browser's store): a movie node's fields. */
+export function normalizeNodes(s) {
+  for (const n of s?.nodes ?? []) {
+    if (n?.kind !== 'movie') continue;
+    const m = movieOf(n);
+    delete n.film, delete n.sequence, delete n.skip;
+    if (m.sequence != null) n.sequence = m.sequence;
+    else n.film = m.film;
+    if (!m.skip) n.skip = false;
+  }
+  return s;
+}
 /** The world's events a story can wait for (w.events types), with what to call them. */
 export const EVENTS = {
   enemyDown: 'an agent killed', dogFound: 'found by a dog', trailFound: 'a trail found', boarded: 'got into a vehicle', crash: 'a crash', ejected: 'thrown from a vehicle',
@@ -64,7 +95,8 @@ export function newStory(name = 'A story') {
   return s;
 }
 export function addNode(s, o = {}) {
-  const n = { id: nid('n'), kind: o.kind ?? 'scene', label: o.label ?? NODE_KINDS[o.kind ?? 'scene'], x: o.x ?? 100, y: o.y ?? 100, ...(o.scene ? { scene: o.scene } : {}), ...(o.place ? { place: o.place } : {}), ...(o.text ? { text: o.text } : {}), ...(o.with ? { with: o.with } : {}), ...(o.conversation ? { conversation: o.conversation } : {}) };
+  const n = { id: nid('n'), kind: o.kind ?? 'scene', label: o.label ?? NODE_KINDS[o.kind ?? 'scene'], x: o.x ?? 100, y: o.y ?? 100, ...(o.scene ? { scene: o.scene } : {}), ...(o.place ? { place: o.place } : {}), ...(o.text ? { text: o.text } : {}), ...(o.with ? { with: o.with } : {}), ...(o.conversation ? { conversation: o.conversation } : {}), ...(o.film ? { film: o.film } : {}), ...(o.sequence != null ? { sequence: o.sequence } : {}), ...(o.skip === false ? { skip: false } : {}) };
+  if (n.kind === 'movie') normalizeNodes({ nodes: [n] });
   s.nodes.push(n);
   return n;
 }
@@ -84,7 +116,7 @@ export const outOf = (s, id) => s.edges.filter((e) => e.from === id);
 /** A playthrough from the start (or a node). */
 export function newRun(s, at = null) {
   const start = at ?? s.nodes.find((n) => n.kind === 'start')?.id ?? s.nodes[0]?.id ?? null;
-  return { story: s.id, at: start, flags: {}, counters: {}, counts: {}, since: 0, t: 0, path: [], said: {}, talked: {}, items: [], done: nodeOf(s, start)?.kind === 'ending' };
+  return { story: s.id, at: start, flags: {}, counters: {}, counts: {}, since: 0, t: 0, path: [], said: {}, talked: {}, items: [], watched: {}, done: nodeOf(s, start)?.kind === 'ending' };
 }
 
 /** Does a world event match an edge's event condition? */
@@ -151,6 +183,8 @@ export function feed(s, run, events = [], dt = 0, ctx = {}) {
   }
   const taken = [];
   for (let guard = 0; guard < 16; guard++) {
+    // (a movie playing: the story waits till it ends or is skipped, watched())
+    if (waiting(s, run)) break;
     const E = outOf(s, run.at);
     // (count what this node's edges wait for)
     if (guard === 0)
@@ -167,6 +201,24 @@ export function feed(s, run, events = [], dt = 0, ctx = {}) {
   return taken;
 }
 
+/** Is the run held at a movie node not yet watched? (its edges wait till it ends: watched) */
+export function waiting(s, run) {
+  return !!run.at && nodeOf(s, run.at)?.kind === 'movie' && !run.watched?.[run.at];
+}
+
+/**
+ * The movie of the node the run is at ended (how: 'ended' | 'skipped' | 'missing': it could not be
+ * played): kept in the path, the time in the node counted from now. → false when it is not at a movie.
+ */
+export function watched(s, run, how = 'ended') {
+  if (!run.at || nodeOf(s, run.at)?.kind !== 'movie') return false;
+  (run.watched ??= {})[run.at] = how;
+  run.path.push({ movie: run.at, how, t: +run.t.toFixed(2) });
+  run.counts = {};
+  run.since = 0;
+  return true;
+}
+
 /** A reply said (a path entry): kept, its effects into the run. */
 function heard(run, p) {
   (run.said ??= {})[p.said] = true;
@@ -181,6 +233,7 @@ export function take(s, run, e) {
   for (const [k, v] of Object.entries(e.set?.add ?? {})) run.counters[k] = (run.counters[k] ?? 0) + v;
   run.path.push({ edge: e.id, from: e.from, to: e.to, t: +run.t.toFixed(2) });
   run.at = e.to;
+  if (run.watched) delete run.watched[e.to]; // (a movie come to again is played again)
   run.counts = {};
   run.since = 0;
   run.done = nodeOf(s, e.to)?.kind === 'ending';
@@ -194,6 +247,12 @@ export function replay(s, path) {
     if (p.said) {
       if (p.from !== run.at) break;
       heard(run, p);
+      continue;
+    }
+    // (a movie watched there)
+    if (p.movie) {
+      if (p.movie !== run.at) break;
+      (run.watched ??= {})[p.movie] = p.how ?? 'ended';
       continue;
     }
     const e = s.edges.find((q) => q.id === p.edge);
@@ -274,7 +333,7 @@ const KEY = 'fireSim.stories';
 export function loadStories(storage = globalThis.localStorage) {
   try {
     const L = JSON.parse(storage?.getItem(KEY) ?? '[]');
-    return Array.isArray(L) ? L : [];
+    return Array.isArray(L) ? L.map(normalizeNodes) : [];
   } catch {
     return [];
   }

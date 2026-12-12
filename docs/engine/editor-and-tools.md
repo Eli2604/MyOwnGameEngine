@@ -2381,7 +2381,8 @@ in test/fixtures: `chair.glb`, `post.obj` and `post.mtl`, made by test/fixtures/
 ## Story (the storylines)
 
 **📖 Story**, the fourth mode beside Play, Edit world and the Rig, draws the storylines as a graph
-(story/storyPage.js): the start, scenes (a scenario and a place in it), moments, endings, and between
+(story/storyPage.js): the start, scenes (a scenario and a place in it), moments, talks, movies
+([Movies in a story](#movies-in-a-story)), endings, and between
 them the player's **choices**, each with its condition: an event of the world (an agent killed, found
 by a dog, a crash, a door opened, the phoenix freed, a place reached…), so many times, of someone
 (name or unit); a place reached; a time in the node; a flag or a counter; or all / any / not of these
@@ -2397,6 +2398,37 @@ who, where, within how far, the disciplines, the nodes he came for, the master: 
 from the start to the endings. **▶ Run** (in the bar's second row; the storyline is the one picked in **📖 Story ▾**) plays it from its start: the world's events go through
 it each frame (story/runner.js), the path taken lights up in the graph, and an ending keeps the
 playthrough. The stories are kept in the browser; ⤓ Export / ⤒ Import as JSON.
+
+### Movies in a story
+
+A **movie** node (**+ Movie here** in the board's menu; story/story.js `kind: 'movie'`) plays a movie
+at that point of the story: a film of the game (`film`: story.js `MOVIES`, the scenes that are films:
+`intro` the [intro movie](#the-intro-movie-srcintro), `officeMovie`, `spellHall`), or a sequence of the
+🎬 Movie of the place you are in (`sequence`: its name in the Movie panel, saved with the scene;
+cinema/director.js `playMovie`). Its side panel picks the movie and whether it **can be skipped**
+(`skip: false`: no skip button, Esc does nothing). In Play the story **waits** there: the runner
+(story/runner.js `playMovie`) hands it to main.js (`playStoryMovie`: a film's scene opened if it is not
+the one shown, then played by the intro's player; at its end you walk where the film leaves you) on
+the first frame it can (in Play, nothing loading, no other film playing). Its edges wait till it
+**ends or is skipped** (story.js `waiting`, `watched(run, how)`: `ended`, `skipped`, or `missing` when
+it could not be played, and the story goes on); a choice *at once* then follows it, and a choice's
+time in the node counts from the movie's end. The run's path keeps `{ movie, how }`, so a replay goes
+through it; a movie node come to again plays again. Read back from a file or the browser's store a
+movie node is made sound (`normalizeNodes`: one film or one sequence, `skip` only when false). The
+assistant's story tools take it (`addScriptStep` / `updateScriptStep` fields `film`, `sequence`, `skip`;
+`listScriptEvents`' words list the films; `getScriptState` shows the movie playing).
+
+**Castaway on Wreck Point** (story/examples.js `wreckStory`, an example story,
+public/examples/stories/castaway-on-wreck-point.story.json) is a story of the Fantasy world that
+begins with the intro: Start → the movie *A passage on a frigate* (the intro, skippable) → *The beach
+at Wreck Point* (the intro's scene, place `wreck`: the movie already leaves you there) → *Alone on the
+sand* (8 s) → *Wreckage on the tideline* (15 s, the flag `salvaged`) → *Castaway* at nightfall (45 s),
+or *Taken by the sea* if you wade out and are swept away.
+
+Limits: not played through in the browser here (the runner, the hooks and the story are tested in
+node: test/storyMovie.test.js); a sequence is the Movie of the place you are in when the node is
+reached (none by that name: `missing`, the story goes on); a film other than the intro ends where its
+own hand-over leaves you (the office raid's lab, the spell hall).
 
 ### Conversations with agents
 
@@ -2428,7 +2460,8 @@ starts with **The castle gate** (story/examples.js): the guard at the Fantasy ca
 past (with the smith's errand), bribed with the story's gold, asked for another way in (the postern)
 or fought; and **Riots in the streets** (`riotStory`): a riot in the city, joined, helped against,
 a shop stood by, or slipped away from (*The city's police and riots* in
-[people-and-ai.md](people-and-ai.md#the-citys-police-and-riots)).
+[people-and-ai.md](people-and-ai.md#the-citys-police-and-riots)); and **Castaway on Wreck Point**
+(`wreckStory`), which begins with the intro movie ([Movies in a story](#movies-in-a-story)).
 
 ## Terrain (the ground from above)
 

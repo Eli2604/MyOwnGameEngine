@@ -1,5 +1,5 @@
 import { saveFile } from '../ui/saveFile.js';
-import { NODE_KINDS, EVENTS, newStory, addNode, nodeOf, storylines, loadStories, saveStories } from './story.js';
+import { NODE_KINDS, EVENTS, MOVIES, newStory, addNode, nodeOf, storylines, loadStories, saveStories, normalizeNodes } from './story.js';
 import { newConversation, endingsOf, replyOf } from './dialogue.js';
 import { exampleStories } from './examples.js';
 import { loadGroups } from '../ai/groups.js';
@@ -16,13 +16,15 @@ import { fail, askText, notify } from '../ui/dialogs.js';
  * The Story mode (PLAN3 AA): the storylines drawn as a graph, edited here, run in Play.
  *
  *  - Nodes (drag them; Shift/Ctrl-click: more than one): the start, scenes (a scenario to play, a
- *    place in it), moments (what happens in one), talks, endings. Choices (edges): drag from a node's
+ *    place in it), moments (what happens in one), talks, movies (the intro or another film, or a sequence
+ *    of the place's 🎬 Movie: the story waits till it ends or is skipped; skippable or not), endings.
+ *    Choices (edges): drag from a node's
  *    ● handle to another node, or right-click a node › Connect from here and click the one it leads to;
  *    each with its condition (an event of the world, so many times, matching a name or a unit; a
  *    place reached; a time in the node; a flag; a counter; or all / any / not of these as JSON),
  *    what it sets (flags, counters) and what the game does (load a scene, show a message).
  *  - The board's menus (PLAN3 FY, ui/contextMenu.js): right-click the board (add a scene, moment,
- *    ending or talk there; paste; select all; fit; the conversations; undo, redo), a node (connect
+ *    ending, talk or movie there; paste; select all; fit; the conversations; undo, redo), a node (connect
  *    from here, edit, duplicate, delete, set as start, play from here), a choice (edit its condition
  *    and effects, reverse, delete). Keys (not while typing): Delete / Backspace the selection, Ctrl+D
  *    duplicate, Ctrl+A all, Ctrl+C / Ctrl+V, Esc (a connection left), Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z):
@@ -153,7 +155,7 @@ export function mountStory(root, o = {}) {
       return [];
     }
   };
-  const C = { node: { start: '#3b6e4a', scene: '#2f4f74', moment: '#5b4a7a', talk: '#7a6230', ending: '#7a3b3b' } };
+  const C = { node: { start: '#3b6e4a', scene: '#2f4f74', moment: '#5b4a7a', talk: '#7a6230', movie: '#2c6a6e', ending: '#7a3b3b' } };
   // 💬 the conversation editor (an overlay), on one of the story's conversations
   const talks = async (id = null) => {
     const [{ openOverlay }, { mountConversations }] = await Promise.all([import('../ui/overlay.js'), import('./conversationEditor.js')]);
@@ -200,6 +202,7 @@ export function mountStory(root, o = {}) {
           const s = JSON.parse(await i.files[0].text());
           if (!Array.isArray(s.nodes) || !Array.isArray(s.edges)) throw new Error('not a story');
           s.conversations ??= [];
+          normalizeNodes(s);
           stories.push(s);
           S = s;
           save();
@@ -258,7 +261,7 @@ export function mountStory(root, o = {}) {
         if (!S.conversations.length) S.conversations.push(newConversation('A conversation'));
         const c = S.conversations[0];
         n = addNode(S, { kind: 'talk', label: `Talk: ${c.name}`, with: c.with, conversation: c.id, ...p });
-      } else n = addNode(S, { kind, label: { scene: 'A scene', moment: 'A moment', ending: 'An ending' }[kind] ?? NODE_KINDS[kind], ...(kind === 'scene' ? { scene: o.scenes?.[0]?.[0] } : {}), ...p });
+      } else n = addNode(S, { kind, label: { scene: 'A scene', moment: 'A moment', ending: 'An ending', movie: 'A movie' }[kind] ?? NODE_KINDS[kind], ...(kind === 'scene' ? { scene: o.scenes?.[0]?.[0] } : {}), ...(kind === 'movie' ? { film: 'intro' } : {}), ...p });
       selectNode(n.id);
       return n;
     });
@@ -318,6 +321,7 @@ export function mountStory(root, o = {}) {
         { label: '+ Moment here', action: () => addKind('moment', at), title: 'What happens in a scene' },
         { label: '+ Ending here', action: () => addKind('ending', at) },
         { label: '+ Talk here', action: () => addKind('talk', at), title: 'A conversation with an agent: open in Play while the story is here' },
+        { label: '+ Movie here', action: () => addKind('movie', at), title: 'A movie played here (the intro, another film, a sequence of the place’s 🎬 Movie): the story waits till it ends or is skipped' },
         '-',
         { label: 'Paste', key: 'Ctrl+V', disabled: !clip, action: () => paste(at) },
         { label: 'Select all', key: 'Ctrl+A', action: selectAll },
@@ -454,7 +458,7 @@ export function mountStory(root, o = {}) {
       const t1 = mk('text', { x: 10, y: 18 });
       t1.textContent = n.label;
       const t2 = mk('text', { x: 10, y: 35, style: 'fill:#bbb;font-size:11px' });
-      t2.textContent = `${NODE_KINDS[n.kind]}${n.kind === 'talk' ? ` · with ${n.with || 'anyone'}` : ''}${n.scene ? ` · ${n.scene}` : ''}${n.place ? ` › ${n.place}` : ''}${here ? ' · you are here' : ''}`;
+      t2.textContent = `${NODE_KINDS[n.kind]}${n.kind === 'talk' ? ` · with ${n.with || 'anyone'}` : ''}${n.kind === 'movie' ? ` · 🎬 ${n.sequence != null ? `sequence ${n.sequence}` : n.film ?? 'intro'}${n.skip === false ? ' · no skip' : ''}` : ''}${n.scene ? ` · ${n.scene}` : ''}${n.place ? ` › ${n.place}` : ''}${here ? ' · you are here' : ''}`;
       const tip = mk('title');
       tip.textContent = `${n.label}: drag to move · drag its ● to another node: a choice · right-click: connect, duplicate, delete, play from here`;
       g.append(tip, t1, t2);
@@ -762,7 +766,31 @@ export function mountStory(root, o = {}) {
       if (!n) return;
       h(`${NODE_KINDS[n.kind]}: ${n.label}`);
       field('Name', text(n.label, (v) => (n.label = v)));
-      if (n.kind !== 'start') field('Kind', select(Object.entries(NODE_KINDS).filter(([k]) => k !== 'start'), n.kind, (v) => (n.kind = v)));
+      if (n.kind !== 'start') field('Kind', select(Object.entries(NODE_KINDS).filter(([k]) => k !== 'start'), n.kind, (v) => ((n.kind = v), v === 'movie' && n.film == null && n.sequence == null && (n.film = 'intro'))));
+      if (n.kind === 'movie') {
+        // the movie: a film of the game (story.js MOVIES), or a sequence of the 🎬 Movie of the place he is in (by its name)
+        const SEQ = '(seq)';
+        const film = n.sequence != null && !n.film ? SEQ : n.film ?? 'intro';
+        const opts = Object.entries(MOVIES);
+        if (film !== SEQ && !(film in MOVIES)) opts.push([film, film]);
+        field('Movie', select([...opts, [SEQ, 'A sequence of the place’s 🎬 Movie…']], film, (v) => {
+          if (v === SEQ) (delete n.film, (n.sequence ??= ''));
+          else (delete n.sequence, (n.film = v));
+        }));
+        if (film === SEQ) field('The sequence (its name in the 🎬 Movie panel of the place he is in)', text(n.sequence, (v) => (n.sequence = v)));
+        const sk = document.createElement('input');
+        sk.type = 'checkbox';
+        sk.checked = n.skip !== false;
+        sk.addEventListener('change', () => (hist().snap(), sk.checked ? delete n.skip : (n.skip = false), save(), draw()));
+        const lab = document.createElement('label');
+        lab.style.cssText = 'display:flex;gap:6px;align-items:center;margin-top:8px';
+        lab.append(sk, 'Can be skipped (Esc, the skip button)');
+        P.append(lab);
+        const tip = document.createElement('p');
+        tip.style.cssText = 'color:#8a9098;font-size:11.5px;margin:6px 0';
+        tip.textContent = 'In Play the story waits here while the movie plays, then goes on along this node’s choices (a choice “at once” follows it as soon as it is over).';
+        P.append(tip);
+      }
       if (n.kind === 'scene') {
         field('Scenario', select(o.scenes ?? [], n.scene, (v) => (n.scene = v)));
         field('Place in it (a zone; empty: its own start)', text(n.place, (v) => (n.place = v || undefined)));
